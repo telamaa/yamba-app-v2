@@ -111,6 +111,47 @@ export const CHAMPS_DE_L_INSCRIPTION = ["#firstName", "#lastName", "#email", "#p
 export const SEPARATEUR_SOCIAL_DE_L_INSCRIPTION = "ou continue avec";
 
 /**
+ * L'écran du code à six chiffres (`/fr/register/verify`), cahier 01-WEB § 5.2.
+ *
+ * Refait par D92 puis FUSIONNÉ avec son jumeau par D97 (`OtpVerifyView`, 1 518 → 857 lignes).
+ * Trois chaînes du cahier ont disparu dans ce mouvement : la pilule « Vérification sécurisée »
+ * (même famille que celle retirée par D91 de l'inscription), l'accroche « Trompé d'adresse
+ * e-mail ? », et le bouton « Recommencer » devenu « Modifier ». Mesuré le 28/11 : aucune des trois
+ * n'existe plus dans `apps/user-ui`.
+ */
+export const ECRAN_DU_CODE = {
+  titre: "Plus qu'une étape !",
+  adresseEnvoyee: "Nous avons envoyé un code à 6 chiffres à :",
+  /** Le geste qui permet de corriger l'adresse — il ANNULE l'inscription en cours. */
+  modifierLAdresse: "Modifier",
+  /** La question posée AVANT de détruire l'inscription en attente. */
+  confirmation: "Tu devras recommencer ton inscription depuis le début. Continuer ?",
+  /**
+   * La validité du code. **Il n'y a PLUS de compte à rebours vivant** : le cahier décrivait
+   * « Code valable » suivi d'un chronomètre qui décroissait seconde par seconde. L'écran refait
+   * annonce une durée STATIQUE et consacre la place gagnée à trois repères qui répondent à la
+   * seule question du moment (« où est mon code ? »). Mesuré sur l'instantané Playwright du 28/11.
+   */
+  enRoute: "Ton code est en route.",
+  validite: "Il reste valable 10 minutes.",
+  reperes: ["Sous une minute, en général", "Regarde tes spams", "L'adresse reste modifiable"],
+} as const;
+
+/**
+ * Le décompte des essais restants sur un code erroné.
+ *
+ * Le cahier disait « N essais restants avant invalidation du code » ; le produit dit
+ * « **Encore** N essais avant invalidation du code. » (`auth.json`, `otp.attemptsLeft`, un pluriel
+ * ICU). La phrase a été réécrite, pas seulement renommée.
+ *
+ * À quoi ce gabarit sert vraiment : un balayage qui compare des FRAGMENTS (« essais », « avant
+ * invalidation du code ») déclare cette dérive conforme — mesuré le 28/11, mon propre détecteur
+ * l'a fait. Une phrase se compare ENTIÈRE, placeholders résolus, ou pas du tout.
+ */
+export const essaisRestants = (n: number): string =>
+  `Encore ${n} ${n === 1 ? "essai" : "essais"} avant invalidation du code.`;
+
+/**
  * La carte d'alerte « versement en échec » du back-office, titre et phrase de détail.
  *
  * Générées par `apps/deal-service/src/services/ops-alerts.rules.ts` (D59 3A), avec le SEUIL

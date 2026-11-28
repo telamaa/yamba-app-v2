@@ -661,18 +661,26 @@ en français, sous le champ « Mot de passe ». Un message générique est une a
 **Résultat attendu**
 - Étape 3 : le compte n'est **pas** créé ; un message dit que l'acceptation est nécessaire.
 - Étape 5 : l'écran passe à la vérification, adresse `/fr/register/verify`.
-- Le nouvel écran porte « Vérification sécurisée », le titre « Plus qu'une étape ! » et le sous-titre
-  « Nous avons envoyé un code à 6 chiffres à : » suivi de l'adresse **masquée** (par exemple
-  `n*********5@r***.dev`).
+- Le nouvel écran porte le titre « Plus qu'une étape ! » et le sous-titre
+  « Nous avons envoyé un code à 6 chiffres à : » suivi de l'adresse **en clair**. Il ne porte
+  **plus** de mention « Vérification sécurisée » (partie avec les pilules de sécurité de D91, quand
+  D97 a fusionné les deux écrans de saisie de code).
 
-> **Écart connu, vérifié le 18/09/2026 — décision de produit en attente.** Ce cahier attendait
-> l'adresse **saisie**, en clair. Le produit la masque (`lib/auth/email-mask.ts`, `maskEmail`).
-> L'intention est saine sur un écran où l'adresse n'a **pas** été saisie à l'instant (récupération de
-> mot de passe, écran rouvert dans un autre onglet) ; elle l'est moins ici, où le membre vient de
-> taper cette adresse trois secondes plus tôt et où le masque l'empêche de relire une faute de frappe
-> — la cause n° 1 d'un code qui n'arrive jamais. Question posée le 09/09, **rien n'a été changé** :
-> ne pas consigner en anomalie.
-- Un compte à rebours « Code valable » démarre à **10:00** et décroît seconde par seconde.
+> **Écart CLOS — tranché en faveur de ce cahier.** Ce cahier attendait l'adresse **saisie**, en
+> clair ; le produit la masquait, et l'écart était consigné « décision en attente » depuis le 09/09,
+> revérifié le 18/09. L'argument du cahier était qu'ici le membre vient de taper cette adresse trois
+> secondes plus tôt, et que le masque l'empêche de relire une faute de frappe — la cause n° 1 d'un
+> code qui n'arrive jamais. **D92 2A a tranché dans ce sens** : `OtpVerifyView.tsx:77` porte le
+> commentaire « L'adresse, EN CLAIR (D92 2A) — jamais masquée : c'est elle qu'on relit », et
+> `lib/auth/email-mask.ts` a été **supprimé** (plus aucun écran ne masque — vérifié le 28/11).
+> **La fiche, elle, avait été réécrite pour épingler le masquage** : elle exigeait donc le défaut, et
+> elle a rougi le jour où le produit a eu raison. C'est le motif que D126 nomme — un écart ouvert se
+> nomme comme tel dans la fiche, il ne s'inscrit jamais en résultat attendu.
+- L'écran annonce « Ton code est en route. » et « Il reste valable 10 minutes. » — une durée dite
+  **une fois**, et non plus un compte à rebours vivant (« Code valable » suivi d'un chronomètre
+  décroissant, supprimé lors de la refonte). La place gagnée porte trois repères qui répondent à
+  la seule question du moment : « Sous une minute, en général », « Regarde tes spams »,
+  « L'adresse reste modifiable ». La fiche assère aussi l'**absence** de l'ancien chronomètre.
 - Un champ « Saisis ton code » à six cases, l'indice « Astuce : tu peux coller le code directement. », et le bouton « Valider mon code ».
 
 **Vérification complémentaire** — Dans Mailpit, un email dont le sujet contient « Ton code d'activation Yamba » est arrivé, avec un code à six chiffres. Le message doit annoncer la **même** validité de 10 minutes que l'écran.
@@ -689,7 +697,7 @@ en français, sous le champ « Mot de passe ». Un message générique est une a
 3. Saisis une 5ᵉ valeur fausse, `000004`.
 
 **Résultat attendu**
-- Erreurs 1 à 4 : « Code incorrect. » suivie du nombre d'essais restants (« … essais restants avant invalidation du code », ou « … essai restant … » au singulier).
+- Erreurs 1 à 4 : « Code incorrect. » suivie du décompte « **Encore N essais avant invalidation du code.** » (« Encore 1 essai … » au singulier). La formulation « N essais restants » est l'ancienne.
 - 5ᵉ erreur : « Saisie bloquée temporairement. » avec « Réessaie dans » et un compte à rebours d'environ **1 minute**, plus l'explication « Pour ta sécurité, la saisie est bloquée après plusieurs tentatives incorrectes. »
 - La saisie est désactivée pendant le blocage.
 

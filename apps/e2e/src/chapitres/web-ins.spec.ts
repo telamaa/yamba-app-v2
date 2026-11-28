@@ -16,7 +16,7 @@
 import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import { COMPTES } from "../fixtures/comptes";
-import { CHAMPS_DE_L_INSCRIPTION, INDICES_DE_L_INSCRIPTION, SEPARATEUR_SOCIAL_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION, TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
+import { CHAMPS_DE_L_INSCRIPTION, ECRAN_DU_CODE, essaisRestants, INDICES_DE_L_INSCRIPTION, SEPARATEUR_SOCIAL_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION, TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 const GOOGLE_CONFIGURE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
@@ -252,19 +252,27 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       expect(r?.ok(), "POST /auth/register").toBe(true);
       await expect(page).toHaveURL(/\/fr\/register\/verify/, { timeout: 60_000 });
 
-      await expect(page.getByText("Vérification sécurisée")).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole("heading", { name: "Plus qu'une étape !" })).toBeVisible();
-      await expect(page.getByText("Nous avons envoyé un code à 6 chiffres à :")).toBeVisible();
-      // Écart consigné (5.2) : l'écran MASQUE volontairement l'adresse (« n*********5@r***.dev »), le cahier
-      // attendait « l'adresse saisie ». On vérifie le premier caractère, le « @ » et le domaine.
-      await expect(page.getByText(new RegExp(`^${compte.email[0]}\\*+.*@.*\\.dev$`))).toBeVisible();
-      await expect(page.getByText("Code valable")).toBeVisible();
-      const compteARebours = page.getByText(/^(09|10):[0-5]\d$/).first();
-      await expect(compteARebours).toBeVisible();
-      const t1 = await compteARebours.innerText();
-      await page.waitForTimeout(2_100);
-      const t2 = await compteARebours.innerText();
-      expect(t1 <= "10:00" && t2 < t1, `le compte à rebours décroît (${t1} → ${t2})`).toBe(true);
+      /* D91 a retiré les pilules de sécurité ; celle-ci est partie avec, quand D97 a fusionné les
+         deux écrans de saisie de code. On assère son absence — une suppression se garde. */
+      await expect(page.getByText("Vérification sécurisée"), "plus de pilule de sécurité (D91)").toHaveCount(0);
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.titre })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByText(ECRAN_DU_CODE.adresseEnvoyee)).toBeVisible();
+      /* L'adresse est EN CLAIR, et c'est une DÉCISION : D92 2A, dont le commentaire tient dans
+         `OtpVerifyView.tsx:77` — « jamais masquée : c'est elle qu'on relit ». Le cahier demandait
+         l'adresse saisie, le produit la masquait (écart consigné le 09/09, revérifié le 18/09), et
+         D92 2A a tranché EN FAVEUR DU CAHIER : `lib/auth/email-mask.ts` est supprimé, plus aucun
+         écran ne masque. La fiche avait été réécrite pour épingler le MASQUAGE — donc pour exiger
+         le défaut : elle bloquait sa propre correction. Troisième fois ce soir. */
+      await expect(page.getByText(compte.email, { exact: true }), "l'adresse se relit en clair (D92 2A)").toBeVisible();
+      /* Le COMPTE À REBOURS VIVANT a disparu de l'écran refait : plus de « Code valable » suivi
+         d'un chronomètre décroissant. À sa place, une durée annoncée une fois et trois repères qui
+         répondent à la seule question du moment (« où est mon code ? »). On assère la nouvelle
+         forme ET l'absence de l'ancienne — sinon le chronomètre peut revenir sans que rien le dise. */
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.enRoute })).toBeVisible();
+      await expect(page.getByText(ECRAN_DU_CODE.validite)).toBeVisible();
+      for (const repere of ECRAN_DU_CODE.reperes) await expect(page.getByText(repere)).toBeVisible();
+      await expect(page.getByText("Code valable"), "plus de compte à rebours vivant").toHaveCount(0);
+      await expect(page.getByText(/^(09|10):[0-5]\d$/), "ni son chronomètre").toHaveCount(0);
       await expect(page.getByText("Saisis ton code")).toBeVisible();
       await expect(page.getByLabel("Saisis ton code 6/6")).toBeVisible();
       await expect(page.getByText("Astuce : tu peux coller le code directement.")).toBeVisible();
@@ -283,8 +291,8 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
         const r = await saisirLeCode(page, code);
         expect(r.ok(), `code ${code} refusé`).toBe(false);
         await expect(page.getByText("Code incorrect.")).toBeVisible();
-        const attendu = restants === 1 ? /1\s+essai restant avant invalidation du code/ : new RegExp(`${restants}\\s+essais restants avant invalidation du code`);
-        await expect(page.locator("main").getByText(attendu)).toBeVisible();
+        /* Le produit dit « Encore N essais … » (pluriel ICU) et non « N essais restants … ». */
+        await expect(page.locator("main").getByText(essaisRestants(restants))).toBeVisible();
         restants -= 1;
       }
       // La cinquième : bloqué une minute, la saisie désactivée.
@@ -331,10 +339,10 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       // ailleurs : le serveur compte 6, pas 1 — un 7e dirait « 3 », un premier échec dirait « 4 ».
       const r6 = await saisirLeCode(page, "000006");
       expect(r6.ok()).toBe(false);
-      await expect(page.locator("main").getByText(/4\s+essais restants avant invalidation du code/)).toBeVisible();
+      await expect(page.locator("main").getByText(essaisRestants(4))).toBeVisible();
       const r7 = await saisirLeCode(page, "000007");
       expect(r7.ok()).toBe(false);
-      await expect(page.locator("main").getByText(/3\s+essais restants avant invalidation du code/)).toBeVisible();
+      await expect(page.locator("main").getByText(essaisRestants(3))).toBeVisible();
     });
 
     await test.step("WEB-INS-9 · activation du compte avec le bon code", async () => {
@@ -394,16 +402,18 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     const compte = compteNeuf("Recette", "Neuf");
     await jusquAuCode(page, compte);
 
-    await expect(page.getByText("Trompé d'adresse e-mail ?")).toBeVisible();
+    /* L'accroche « Trompé d'adresse e-mail ? » a disparu avec la fusion des deux écrans (D97) :
+       le geste est désormais un bouton « Modifier » à côté de l'adresse masquée. */
+    await expect(page.getByRole("button", { name: ECRAN_DU_CODE.modifierLAdresse })).toBeVisible();
     let question = "";
     page.once("dialog", (d) => {
       question = d.message();
       void d.accept();
     });
     const annulation = page.waitForResponse((r) => r.url().includes("/auth/register/cancel") && r.request().method() === "POST", { timeout: 30_000 });
-    await page.getByRole("button", { name: "Recommencer" }).click();
+    await page.getByRole("button", { name: ECRAN_DU_CODE.modifierLAdresse }).click();
     expect((await annulation).ok(), "POST /auth/register/cancel").toBe(true);
-    expect(question).toBe("Sûr·e ? Tu devras recommencer toute l'inscription depuis le début.");
+    expect(question, "la question posée avant de détruire l'inscription en attente").toBe(ECRAN_DU_CODE.confirmation);
 
     await expect(page).toHaveURL(/\/fr\/register$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
