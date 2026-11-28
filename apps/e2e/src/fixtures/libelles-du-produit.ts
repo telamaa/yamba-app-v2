@@ -78,6 +78,31 @@ export const TITRE_DE_L_INSCRIPTION = "Crée ton compte";
 /** Le sous-titre du même écran — inchangé depuis le cahier. */
 export const SOUS_TITRE_DE_L_INSCRIPTION = "Envoie ou transporte des colis, en toute simplicité.";
 
+/**
+ * La carte d'alerte « versement en échec » du back-office, titre et phrase de détail.
+ *
+ * Générées par `apps/deal-service/src/services/ops-alerts.rules.ts` (D59 3A), avec le SEUIL
+ * interpolé — d'où la fonction plutôt que deux constantes.
+ *
+ * **A198 c a changé le SUJET de la mesure**, et donc quatre chaînes : le libellé du paramètre, le
+ * titre de la carte, sa phrase de détail, et le texte par lequel une fiche la retrouve. La passe
+ * qui a suivi A198 c en a corrigé UNE (le titre, son commentaire le dit), D126 en a corrigé une
+ * autre (le libellé, douze lignes), et le REJEU du 28/11 a trouvé les deux dernières. Quatre
+ * chaînes, trois passes, un seul renommage : **compter les copies ne suffit pas si l'on ne compte
+ * que la forme qu'on a en tête** — le balayage de D126 visait les libellés du catalogue
+ * (`getByLabel`), pas la copie d'une carte.
+ *
+ * Régime ② et non ① : relire ces phrases dans `ops-alerts.rules.ts` validerait n'importe quelle
+ * formulation, y compris une phrase fausse. Elles sont donc écrites ici, une fois, et toute fiche
+ * qui parle de cette carte les prend d'ici.
+ */
+export const alertePaiementEnEchec = (seuilHeures: number) => ({
+  regle: "PAYOUT_FAILED_48H", // identifiant figé : il garde « 48H » quel que soit le seuil (attendu)
+  titre: `Versements non partis ${seuilHeures} h après la fin du deal`,
+  detail: (deals: number) =>
+    `${deals} deal(s) terminé(s) depuis plus de ${seuilHeures} h dont le versement est toujours en échec.`,
+});
+
 /* ═══ Outil ═══════════════════════════════════════════════════════════════════════════════ */
 
 /**

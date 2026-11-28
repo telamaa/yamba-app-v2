@@ -16,7 +16,7 @@ import { JeuEssai } from "../fixtures/jeu-essai";
 import { adresseDeLApiAdmin, adresseDuBackOffice } from "../fixtures/adresses";
 import { lireLeJournal } from "../pages/journal-admin";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, MOTIF_DE_RECETTE } from "../pages/ecran-admin";
-import { libelleDuParametre } from "../fixtures/libelles-du-produit";
+import { alertePaiementEnEchec, libelleDuParametre } from "../fixtures/libelles-du-produit";
 
 /* Le libellé du seuil est LU DANS LE CATALOGUE (D62) : un renommage comme A198 c ne doit pas rougir quatre fiches. */
 const SEUIL_VERSEMENT = libelleDuParametre("alerts.payoutFailedHours");
@@ -140,11 +140,15 @@ test.describe("ADM-ALR — alertes de seuil (cahier 02-ADMIN § 5.2)", () => {
       await attendreLeChargement(lp);
       const critiques = lp.locator("section").filter({ has: lp.getByRole("heading", { name: /^Critiques · \d+$/ }) });
       await expect(critiques.getByRole("heading"), "le groupe « Critiques · 1 »").toHaveText("Critiques · 1", { timeout: 30_000 });
-      const carte = critiques.locator("li").filter({ hasText: "PAYOUT_FAILED_48H" });
+      /* A198 c a change le SUJET de la mesure : la carte parle du DEAL TERMINE, plus du premier
+         echec. Titre et detail viennent du gabarit partage — la passe qui a suivi A198 c avait
+         corrige le titre ici meme et oublie la phrase de detail, deux lignes plus bas. */
+      const alerte = alertePaiementEnEchec(1);
+      const carte = critiques.locator("li").filter({ hasText: alerte.regle });
       await expect(carte).toHaveCount(1);
-      await expect(carte).toContainText("Versements non partis 1 h après la fin du deal"); // A198 (c)
+      await expect(carte).toContainText(alerte.titre);
       await expect(carte).toContainText("1 concerné");
-      await expect(carte).toContainText("1 versement(s) rejoué(s) sans succès depuis plus de 1 h.");
+      await expect(carte).toContainText(alerte.detail(1));
       test.info().annotations.push({ type: "constat", description: `carte : « ${(await carte.innerText()).replace(/\s+/g, " ").trim()} » — le code garde « 48H » avec un seuil à 1 h (identifiant, pas une valeur : attendu)` });
       /* 5. « Aller traiter → ». */
       await carte.getByText("Aller traiter →").click();
