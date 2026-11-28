@@ -10396,3 +10396,35 @@ tort** ; deux d'entre eux exigeaient même que le produit **reste faux**.
   cahier admin ne peut pas être prononcé conforme avant ce rejeu.
 - **ADM-ETA-2 et ADM-E2E-7** restent ouverts, sans diagnostic : ils demandent un écran, pas une
   relecture.
+
+---
+
+# D126 bis — Les deux dernières chaînes d'A198 c (28/11/2026)
+
+## Le besoin
+
+D126 a été instruit **hors pile** et livré. Le rejeu contre la vraie pile a trouvé **deux chaînes
+de plus** dans le périmètre exact du lot. La question métier : *pourquoi un lot dont le sujet était
+« compter les copies » en a-t-il laissé deux ?*
+
+Réponse mesurée : son balayage comptait les **libellés de champs** (ceux que la fiche atteint par
+`getByLabel`), pas la **copie d'une carte** (atteinte par son texte). Le critère était le sélecteur,
+pas la nature de la chaîne.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D126b-1** | Un balayage porte sur ce que la chaîne **est** (un texte servi par le produit), jamais sur le **sélecteur** par lequel une fiche l'atteint. | Deux chaînes ont survécu à un lot dont c'était le sujet, parce qu'elles n'étaient pas atteintes par `getByLabel`. |
+| **RG-D126b-2** | Quand un changement déplace le **sujet d'une mesure**, toutes les phrases qui décrivent cette mesure sont recensées — titre, détail, et les textes par lesquels on la retrouve. | A198 c a changé « versement en échec depuis X h » en « deal terminé depuis X h dont le versement est en échec » : quatre chaînes, trois passes. |
+| **RG-D126b-3** | Un commentaire du type « traité ici pour telle raison » n'atteste **que** de la ligne qu'il touche. | Le `// A198 (c)` de la ligne 145 a endormi trois relectures, à deux lignes de la phrase oubliée. |
+| **RG-D126b-4** | Une phrase rédigée par le serveur et lue par un humain reste en **régime ②** : écrite une fois dans le harnais, jamais relue dans le code qui la produit. | La relire dans `ops-alerts.rules.ts` validerait une phrase fausse. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Abaisser `alerts.payoutFailedHours` à 1 h, provoquer l'alerte | La carte porte le titre **et** la phrase de détail du seuil courant ; `ADM-ALR-2` verte |
+| **2** | Changer la phrase de détail dans `ops-alerts.rules.ts` sans toucher au harnais | `ADM-ALR-2` **rouge** — c'est le travail attendu d'une fiche en régime ② |
+| **3** | Renommer le titre de la carte | `ADM-ALR-2` **et** `ADM-E2E-7` rougissent — elles prennent la chaîne au même endroit |
+| **4** | Jouer `ADM-ALR` avant correction | **Rouge** sur la phrase de détail (mesuré le 28/11, puis vert après : 4/4 en 2,4 min) |
