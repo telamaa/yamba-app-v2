@@ -239,7 +239,30 @@ test.describe("ADM-BIL — billets à vérifier (cahier 02-ADMIN § 5.8)", () =>
     await expect(bouton).toBeVisible();
     const [onglet] = await Promise.all([sup.contexte.waitForEvent("page", { timeout: 30_000 }), bouton.click()]);
     await onglet.waitForURL((u) => u.toString() !== "about:blank", { timeout: 30_000 }).catch(() => undefined);
-    expect(onglet.url(), "l'onglet ouvre l'URL du document").toBe(brut.url);
+    /* A198 ter — l'onglet ouvre une URL SIGNÉE : l'URL nue de la base, plus une empreinte et une
+       échéance (`signedImageKitUrl`, 300 s). Le lien recopié cesse donc de fonctionner.
+       Cette fiche assérait l'égalité avec l'URL NUE : elle ne pouvait être verte que tant que le
+       produit ne signait pas, autrement dit elle gardait contre son propre correctif.
+       La règle a DEUX branches, et les deux sont du produit : sans `IMAGEKIT_PRIVATE_KEY`
+       (développement), la lib rend l'URL telle quelle à dessein — un justificatif illisible en
+       développement coûterait plus que le risque couvert. On épingle la règle, pas le poste. */
+    const servie = new URL(onglet.url());
+    const nue = new URL(brut.url);
+    expect(`${servie.origin}${servie.pathname}`, "l'onglet ouvre bien CE document").toBe(`${nue.origin}${nue.pathname}`);
+    const empreinte = servie.searchParams.get("ik-s");
+    const echeance = Number(servie.searchParams.get("ik-t") ?? "0");
+    if (empreinte) {
+      expect(empreinte, "l'empreinte est une signature hexadécimale").toMatch(/^[0-9a-f]{16,}$/);
+      const maintenant = Math.floor(Date.now() / 1000);
+      /* Bornée, et pas dans un futur lointain : c'est l'échéance qui fait qu'un lien recopié meurt.
+         Fenêtre large à dessein (300 s attendues) — une fiche calibrée à la seconde serait instable. */
+      expect(echeance, "l'échéance est proche, donc réelle").toBeGreaterThan(maintenant - 60);
+      expect(echeance, "l'échéance est bornée").toBeLessThan(maintenant + 900);
+      test.info().annotations.push({ type: "constat", description: `URL signée servie (A198 ter) : échéance dans ${echeance - maintenant} s` });
+    } else {
+      expect(servie.href, "sans clé privée, la lib rend l'URL nue — jamais une URL à moitié signée").toBe(nue.href);
+      test.info().annotations.push({ type: "constat", description: "URL NON signée : IMAGEKIT_PRIVATE_KEY absente du poste (repli documenté de signedImageKitUrl)" });
+    }
     await onglet.close();
     /* 3. Journal : DOCUMENT_VIEWED TRIP · id, { documentId }. */
     const lignes = await lireLeJournal(lecteur.contexte.request, { from: debut, adminUserId: jeuEssai.admin("support").id });
@@ -253,7 +276,7 @@ test.describe("ADM-BIL — billets à vérifier (cahier 02-ADMIN § 5.8)", () =>
     const inexistant = await sup.contexte.request.get(`${apiAdmin()}/admin/tickets/0123456789abcdef01234567`, { failOnStatusCode: false });
     expect(inexistant.status()).toBe(404);
     expect((await lireLeJournal(lecteur.contexte.request, { from: debut2, adminUserId: jeuEssai.admin("support").id })).map((l) => l.action), "un 404 n'écrit rien").toEqual([]);
-    test.info().annotations.push({ type: "constat", description: `URL servie : ${brut.url} — une URL ImageKit publique et permanente (voir « à trancher »)` });
+    test.info().annotations.push({ type: "constat", description: `document en base : ${brut.url} — l'écart « URL publique et permanente » a été tranché par A198 ter (signature + échéance)` });
   });
 
   test("ADM-BIL-3 · valider un billet", async ({ navigateurAdmin, navigateurVisiteur, jeuEssai, mailpit }) => {

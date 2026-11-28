@@ -16,6 +16,10 @@ import { JeuEssai } from "../fixtures/jeu-essai";
 import { adresseDeLApiAdmin, adresseDuBackOffice } from "../fixtures/adresses";
 import { lireLeJournal } from "../pages/journal-admin";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, MOTIF_DE_RECETTE } from "../pages/ecran-admin";
+import { libelleDuParametre } from "../fixtures/libelles-du-produit";
+
+/* Le libellé du seuil est LU DANS LE CATALOGUE (D62) : un renommage comme A198 c ne doit pas rougir quatre fiches. */
+const SEUIL_VERSEMENT = libelleDuParametre("alerts.payoutFailedHours");
 
 const api = () => adresseDeLApiAdmin();
 const bo = () => adresseDuBackOffice();
@@ -122,7 +126,7 @@ test.describe("ADM-ALR — alertes de seuil (cahier 02-ADMIN § 5.2)", () => {
       /* 1-3. Session Exploitation, /settings, 336 → 1, motif du cahier, « Enregistrer ». */
       const { page } = ops;
       await page.goto(`${bo()}/settings`, { waitUntil: "domcontentloaded" });
-      const champ = page.getByLabel("Versement en échec depuis", { exact: true });
+      const champ = page.getByLabel(SEUIL_VERSEMENT, { exact: true });
       await expect(champ).toBeVisible({ timeout: 60_000 });
       await champ.fill("1");
       await page.getByPlaceholder("Pourquoi ce changement, pour qui le relira dans six mois.").fill(motif);
@@ -148,9 +152,9 @@ test.describe("ADM-ALR — alertes de seuil (cahier 02-ADMIN § 5.2)", () => {
       await expect(lp.getByRole("button", { name: "Versements en échec", exact: true }), "onglet présélectionné").toHaveClass(/bg-slate-900/, { timeout: 30_000 });
       /* 6. « remettre » puis « Enregistrer » → 48. */
       await page.reload({ waitUntil: "domcontentloaded" });
-      const ligne = page.locator("tr").filter({ has: page.getByLabel("Versement en échec depuis", { exact: true }) });
+      const ligne = page.locator("tr").filter({ has: page.getByLabel(SEUIL_VERSEMENT, { exact: true }) });
       await ligne.getByRole("button", { name: "remettre", exact: true }).click();
-      await expect(page.getByLabel("Versement en échec depuis", { exact: true })).toHaveValue("48");
+      await expect(page.getByLabel(SEUIL_VERSEMENT, { exact: true })).toHaveValue("48");
       await page.getByPlaceholder("Pourquoi ce changement, pour qui le relira dans six mois.").fill("Recette ADM-ALR-2 : retour du seuil à sa valeur par défaut");
       const remis = page.waitForResponse((r) => r.url().includes("/admin/settings") && r.request().method() === "PATCH");
       await page.getByRole("button", { name: "Enregistrer (journalisé, email aux super administrateurs)" }).click();

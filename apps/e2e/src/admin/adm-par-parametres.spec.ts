@@ -19,6 +19,10 @@ import { adresseDeLApi, adresseDeLApiAdmin, adresseDuBackOffice } from "../fixtu
 import { lireLeJournal } from "../pages/journal-admin";
 import { AssistantReservation } from "../pages/reservation";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, MOTIF_DE_RECETTE } from "../pages/ecran-admin";
+import { libelleDuParametre } from "../fixtures/libelles-du-produit";
+
+/* Le libellé du seuil est LU DANS LE CATALOGUE (D62) : un renommage comme A198 c ne doit pas rougir quatre fiches. */
+const SEUIL_VERSEMENT = libelleDuParametre("alerts.payoutFailedHours");
 
 const api = () => adresseDeLApiAdmin();
 const bo = () => adresseDuBackOffice();
@@ -211,7 +215,7 @@ test.describe("ADM-PAR — paramètres de la plateforme (cahier 02-ADMIN § 5.20
     const { page } = ops;
     await page.goto(`${bo()}/settings`, { waitUntil: "domcontentloaded" });
     await attendreLeChargement(page);
-    await page.getByLabel("Versement en échec depuis").fill("50");
+    await page.getByLabel(SEUIL_VERSEMENT).fill("50");
     await page.getByLabel("Retenue non arbitrée depuis").fill("8");
     await page.getByLabel("Emails en échec : fenêtre").fill("30");
     const panneau = page.locator("section").filter({ has: page.getByRole("heading", { name: /^À valider — / }) });
@@ -233,7 +237,7 @@ test.describe("ADM-PAR — paramètres de la plateforme (cahier 02-ADMIN § 5.20
     await expect.poll(() => mailpit.compter({ pour: destinataire.email, sujet: /Paramètres de la plateforme modifiés/ }), { timeout: 45_000 }).toBe(avantCourriels + 1);
     const email = await mailpit.attendreEmail({ pour: destinataire.email, sujet: /Paramètres de la plateforme modifiés/ });
     constat(`email : ${email.texte.split("\n").filter((l) => l.includes("→")).join(" | ")}`);
-    expect(email.texte).toContain("Versement en échec depuis : 48 h → 50 h");
+    expect(email.texte).toContain(`${SEUIL_VERSEMENT} : 48 h → 50 h`);
     expect(email.texte).toContain("Retenue non arbitrée depuis : 7 j → 8 j");
     expect(email.texte).not.toMatch(/\b(hours|days)\b/);
   });

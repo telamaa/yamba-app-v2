@@ -23,6 +23,10 @@ import { COMPTES, MOT_DE_PASSE_SEED } from "../fixtures/comptes";
 import { lireLeJournal } from "../pages/journal-admin";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, MOTIF_DE_RECETTE } from "../pages/ecran-admin";
 import { totpCode, TOTP_STEP_SECONDS } from "../../../../packages/libs/totp/src";
+import { libelleDuParametre } from "../fixtures/libelles-du-produit";
+
+/* Le libellé du seuil est LU DANS LE CATALOGUE (D62) : un renommage comme A198 c ne doit pas rougir quatre fiches. */
+const SEUIL_VERSEMENT = libelleDuParametre("alerts.payoutFailedHours");
 
 const api = () => adresseDeLApiAdmin();
 const apiMembre = () => adresseDeLApi();
@@ -246,7 +250,7 @@ test.describe("ADM-NRG — non-régression (cahier 02-ADMIN § 7)", () => {
     await expect(page.getByRole("heading", { name: "Paramètres de la plateforme" })).toBeVisible({ timeout: 60_000 });
 
     /* 3. Une seule ligne saisie, dans le groupe « alertes ». */
-    const saisie = page.getByLabel("Versement en échec depuis", { exact: true });
+    const saisie = page.getByLabel(SEUIL_VERSEMENT, { exact: true });
     const voisine = page.getByLabel("Litige décidable sans décision depuis", { exact: true });
     const avant = await saisie.inputValue();
     const nouvelle = String(Number(avant) + 2);
@@ -260,16 +264,16 @@ test.describe("ADM-NRG — non-régression (cahier 02-ADMIN § 7)", () => {
     await expect(voisine, "la ligne voisine n'a rien reçu").not.toHaveValue(nouvelle);
 
     /* 5. Panneaux d'explication ouverts et refermés dans le désordre. */
-    for (const libelle of ["Litige décidable sans décision depuis", "Versement en échec depuis", "Retenue non arbitrée depuis"]) {
+    for (const libelle of ["Litige décidable sans décision depuis", SEUIL_VERSEMENT, "Retenue non arbitrée depuis"]) {
       await page.getByRole("button", { name: libelle, exact: true }).click();
     }
-    await page.getByRole("button", { name: "Versement en échec depuis", exact: true }).click();
+    await page.getByRole("button", { name: SEUIL_VERSEMENT, exact: true }).click();
     await expect(saisie, "après cinq ouvertures, la saisie n'a pas migré").toHaveValue(nouvelle);
 
     /* 6. Le panneau collant « À valider » : une seule modification, le bon libellé, le bon avant → après. */
     const aValider = page.locator("section").filter({ has: page.getByRole("heading", { name: /^À valider — / }) });
     await expect(page.getByRole("heading", { name: "À valider — 1 modification(s)" }), "une seule ligne annoncée").toBeVisible({ timeout: 30_000 });
-    await expect(aValider, "le libellé du paramètre saisi").toContainText("Versement en échec depuis");
+    await expect(aValider, "le libellé du paramètre saisi").toContainText(SEUIL_VERSEMENT);
     await expect(aValider, "le couple avant → après de CETTE ligne").toContainText(new RegExp(`${avant}\\s*h.*→.*${nouvelle}\\s*h`));
     /* Rien n'est enregistré : la page est quittée sans « Enregistrer » — aucune ligne SETTING_CHANGED ne doit naître d'une lecture. */
     const cles = avertissements.filter((t) => /unique "key" prop|each child in a list/i.test(t));
