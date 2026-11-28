@@ -79,6 +79,38 @@ export const TITRE_DE_L_INSCRIPTION = "Crée ton compte";
 export const SOUS_TITRE_DE_L_INSCRIPTION = "Envoie ou transporte des colis, en toute simplicité.";
 
 /**
+ * Les indices (placeholders) du formulaire d'inscription, cahier 01-WEB § 5.2.
+ *
+ * Ils disaient « Aminata » / « Diallo » / « prenom@email.com » — les prénoms du jeu d'essai. Le
+ * produit sert « Marie » / « Love » / « marielove@email.com ». Mesuré sur le HTML servi le 28/11.
+ */
+export const INDICES_DE_L_INSCRIPTION = {
+  prenom: "Marie",
+  nom: "Love",
+  email: "marielove@email.com",
+} as const;
+
+/**
+ * Les champs du formulaire d'inscription, dans l'ordre de l'écran.
+ *
+ * **Le champ de confirmation du mot de passe N'EXISTE PLUS** — vérifié sur le HTML servi *et* par
+ * recherche dans tout `apps/user-ui` : aucun `id="passwordConfirm"` nulle part. Six endroits du
+ * harnais le remplissaient encore, dont l'objet de page de l'inscription. Son absence est assérée
+ * explicitement (comme la pilule de D91) : une suppression d'interface se garde, sinon elle
+ * revient par recopie.
+ */
+export const CHAMPS_DE_L_INSCRIPTION = ["#firstName", "#lastName", "#email", "#password"] as const;
+
+/**
+ * Le séparateur au-dessus des boutons sociaux de l'inscription.
+ *
+ * Il disait « ou par e-mail » quand le bloc social était AU-DESSUS du formulaire ; il a été
+ * déplacé sous le formulaire (un commentaire de `RegisterForm.tsx` le dit : « le bloc social
+ * créait cette respiration quand il était au dessus »), et la phrase a suivi le déplacement.
+ */
+export const SEPARATEUR_SOCIAL_DE_L_INSCRIPTION = "ou continue avec";
+
+/**
  * La carte d'alerte « versement en échec » du back-office, titre et phrase de détail.
  *
  * Générées par `apps/deal-service/src/services/ops-alerts.rules.ts` (D59 3A), avec le SEUIL

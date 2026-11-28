@@ -16,7 +16,7 @@
 import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import { COMPTES } from "../fixtures/comptes";
-import { TITRE_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
+import { CHAMPS_DE_L_INSCRIPTION, INDICES_DE_L_INSCRIPTION, SEPARATEUR_SOCIAL_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION, TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 const GOOGLE_CONFIGURE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
@@ -35,13 +35,12 @@ async function ouvrirLInscription(page: Navigateur["page"]): Promise<void> {
   await page.waitForResponse((r) => r.url().includes("/api/"), { timeout: 30_000 }).catch(() => undefined);
 }
 
-async function remplir(page: Navigateur["page"], champs: Partial<Record<"prenom" | "nom" | "email" | "motDePasse" | "confirmation", string>>): Promise<void> {
+async function remplir(page: Navigateur["page"], champs: Partial<Record<"prenom" | "nom" | "email" | "motDePasse", string>>): Promise<void> {
   const f = formulaire(page);
   if (champs.prenom !== undefined) await f.locator("#firstName").fill(champs.prenom);
   if (champs.nom !== undefined) await f.locator("#lastName").fill(champs.nom);
   if (champs.email !== undefined) await f.locator("#email").fill(champs.email);
   if (champs.motDePasse !== undefined) await f.locator("#password").fill(champs.motDePasse);
-  if (champs.confirmation !== undefined) await f.locator("#passwordConfirm").fill(champs.confirmation);
 }
 
 /** Le message d'erreur affiché sous un champ (`aria-describedby` → `#<champ>-error`). */
@@ -61,7 +60,7 @@ async function creerMonCompte(page: Navigateur["page"], attenteMs = 5_000) {
 /** Lance une inscription complète jusqu'à l'écran du code, et rend le compte utilisé. */
 async function jusquAuCode(page: Navigateur["page"], compte: CompteNeuf): Promise<void> {
   await ouvrirLInscription(page);
-  await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+  await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse });
   await formulaire(page).locator('input[type="checkbox"]').check();
   const r = await creerMonCompte(page, 30_000);
   expect(r?.ok(), "POST /auth/register").toBe(true);
@@ -119,14 +118,18 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await expect(page.getByText(SOUS_TITRE_DE_L_INSCRIPTION)).toBeVisible();
 
     const f = formulaire(page);
-    await expect(f.locator("#firstName")).toHaveAttribute("placeholder", "Aminata");
-    await expect(f.locator("#lastName")).toHaveAttribute("placeholder", "Diallo");
-    await expect(f.locator("#email")).toHaveAttribute("placeholder", "prenom@email.com");
+    await expect(f.locator("#firstName")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.prenom);
+    await expect(f.locator("#lastName")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.nom);
+    await expect(f.locator("#email")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.email);
     await expect(f.getByText("Prénom", { exact: true })).toBeVisible();
     await expect(f.getByText("Nom", { exact: true })).toBeVisible();
     await expect(f.getByText("E-mail", { exact: true })).toBeVisible();
     await expect(f.getByText("Mot de passe", { exact: true })).toBeVisible();
-    await expect(f.getByText("Confirmer le mot de passe", { exact: true })).toBeVisible();
+    /* Le champ de confirmation a été RETIRÉ du produit (vérifié sur le HTML servi et par recherche
+       dans tout apps/user-ui : aucun id="passwordConfirm"). On assère son absence — une suppression
+       d'interface se garde, sinon elle revient par recopie. */
+    await expect(f.getByText("Confirmer le mot de passe", { exact: true }), "le champ de confirmation a été retiré").toHaveCount(0);
+    await expect(f.locator("#passwordConfirm"), "et son champ avec").toHaveCount(0);
 
     await expect(f.locator('input[type="checkbox"]')).toHaveCount(1);
     await expect(f.getByText(/J'accepte les/)).toBeVisible();
@@ -135,7 +138,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await expect(f.getByText(/de Yamba\./)).toBeVisible();
 
     await expect(f.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
-    await expect(page.locator("main").getByText("ou par e-mail")).toBeVisible();
+    await expect(page.locator("main").getByText(SEPARATEUR_SOCIAL_DE_L_INSCRIPTION)).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: /Google/ })).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: "Continuer avec Facebook" })).toBeVisible();
     await expect(page.locator("main").getByText("Déjà membre ?")).toBeVisible();
@@ -208,7 +211,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     ];
     const phrases: string[] = [];
     for (const [lettre, motDePasse, attendu] of cas) {
-      await remplir(page, { motDePasse, confirmation: motDePasse });
+      await remplir(page, { motDePasse });
       const r = await creerMonCompte(page, 2_500);
       expect(r, `cas ${lettre} : rien ne part au serveur`).toBeNull();
       const message = erreurSous(page, "password");
@@ -235,7 +238,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
 
     await test.step("WEB-INS-6 · création du compte neuf jusqu'au code", async () => {
       await ouvrirLInscription(page);
-      await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+      await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse });
 
       // Étape 3 : sans la case — refus, rien ne part.
       const refus = await creerMonCompte(page, 3_000);
@@ -374,7 +377,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await ouvrirLInscription(page);
     const compte = compteNeuf("Recette", "Neuf");
     const emailsAvant = (await mailpit.emailsPour(COMPTES.aminata.email)).length;
-    await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: COMPTES.aminata.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+    await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: COMPTES.aminata.email, motDePasse: compte.motDePasse });
     await formulaire(page).locator('input[type="checkbox"]').check();
     const r = await creerMonCompte(page, 30_000);
     expect(r?.status(), "refus serveur").toBeGreaterThanOrEqual(400);
@@ -404,7 +407,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
 
     await expect(page).toHaveURL(/\/fr\/register$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
-    for (const champ of ["#firstName", "#lastName", "#email", "#password", "#passwordConfirm"]) {
+    for (const champ of CHAMPS_DE_L_INSCRIPTION) {
       await expect(formulaire(page).locator(champ), `${champ} vide`).toHaveValue("");
     }
     await expect(formulaire(page).locator('input[type="checkbox"]')).not.toBeChecked();

@@ -162,7 +162,6 @@ test.describe("WEB-PRF — préférences, langue et relances (chapitre 5.26)", (
     await formulaire.locator("#firstName").fill(neuf.prenom);
     await formulaire.locator("#lastName").fill(neuf.nom);
     await remplirConnexion(page, formulaire, neuf.email, neuf.motDePasse);
-    await formulaire.locator("#passwordConfirm").fill(neuf.motDePasse);
     await formulaire.locator('input[type="checkbox"]').check();
     const reponse = page.waitForResponse((r) => r.url().includes("/auth/register") && r.request().method() === "POST", { timeout: 30_000 });
     await formulaire.getByRole("button", { name: /Create my account|Créer mon compte/ }).click();

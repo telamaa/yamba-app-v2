@@ -559,9 +559,9 @@ Brazzaville → Paris » (probablement aucun trajet : voir WEB-RCH-9).
 **Résultat attendu**
 - L'adresse est `/fr/register`.
 - L'écran porte le titre « Crée ton compte » et le sous-titre « Envoie ou transporte des colis, en toute simplicité. » Il ne porte **plus** de mention « Inscription sécurisée » (retirée par D91 : une affirmation de sécurité que l'on se décerne à soi-même n'ajoute aucune preuve et occupait le premier point de fixation de la colonne ; la réassurance vérifiable est sous le bouton).
-- Les champs sont : « Prénom » (indice « Aminata »), « Nom » (indice « Diallo »), « E-mail » (indice « prenom@email.com »), « Mot de passe », « Confirmer le mot de passe ».
+- Les champs sont : « Prénom » (indice « Marie »), « Nom » (indice « Love »), « E-mail » (indice « marielove@email.com »), « Mot de passe ». **Il n'y a plus de champ « Confirmer le mot de passe »** — retiré du produit ; son absence est assérée par la fiche, pour qu'il ne revienne pas par recopie.
 - Une case unique d'acceptation : « J'accepte les **Conditions générales d'utilisation** et la **Politique de confidentialité** de Yamba. », les deux textes en gras étant des liens.
-- Un bouton « Créer mon compte », un séparateur « ou par e-mail », un bouton Google et un bouton « Continuer avec Facebook ».
+- Un bouton « Créer mon compte », un séparateur « ou continue avec » (le bloc social est passé SOUS le formulaire, et la phrase a suivi), un bouton « Connexion Google bientôt disponible » (inerte) et un bouton « Continuer avec Facebook » (inerte, conservé à dessein — décision du 03/09).
 - En bas : « Déjà membre ? » suivi de « Connecte-toi ».
 
 **Note de recette** — L'écart de libellé que ce paragraphe portait ouvert est **CLOS**.
@@ -653,7 +653,7 @@ en français, sous le champ « Mot de passe ». Un message générique est une a
 
 **Étapes**
 1. Prénom `Recette`, Nom `Neuf`, E-mail `recette+neuf@seed.yamba.dev`.
-2. Mot de passe `Yamba-Dev-2026!`, puis le même dans « Confirmer le mot de passe ».
+2. Mot de passe `Yamba-Dev-2026!` (il n'y a plus de champ de confirmation).
 3. **Ne coche pas** la case d'acceptation. Clique « Créer mon compte ».
 4. Constate le refus, puis coche la case.
 5. Clique « Créer mon compte ».
@@ -836,7 +836,7 @@ en français, sous le champ « Mot de passe ». Un message générique est une a
 - Champs « E-mail » (indice « prenom@email.com ») et « Mot de passe », avec un bouton d'affichage du mot de passe (libellé accessible « Afficher le mot de passe »).
 - Le lien « Oublié ? » à côté du champ mot de passe.
 - Une case **décochée** « Rester connecté sur cet appareil » avec l'aide « Coché : 7 jours sans activité. Sinon : déconnexion après 60 minutes sans activité. »
-- Le bouton « Se connecter », le séparateur « ou par e-mail », le bouton Google, « Continuer avec Facebook », et en bas « Pas encore membre ? » / « Inscris-toi ».
+- Le bouton « Se connecter », **aucun séparateur** au-dessus du bloc social (mesuré le 28/11 : l'écran de connexion n'en porte pas, contrairement à l'inscription), le bouton « Connexion Google bientôt disponible », « Continuer avec Facebook », et en bas « Pas encore membre ? » / « Inscris-toi ».
 
 **Vérification complémentaire** — La case « Rester connecté sur cet appareil » doit être **décochée** à l'ouverture. Cochée par défaut = anomalie **majeure**.
 **Verdict** ⬜   **Note** :
