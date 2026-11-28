@@ -1,9 +1,9 @@
 # YAMBA — SUIVI DE PROJET DE BOUT EN BOUT
-### État au 28 novembre 2026 (soir) · `dev` = merge de **#439**
+### État au 28 novembre 2026 (nuit) · `dev` = merge de **#440** · un lot OUVERT (`fix/le-cahier-revient-a-l-ecran`, D126)
 
 **Le produit entier existe en natif**, et la pile ouverte le matin est **close** : neuf PR fusionnées dans la journée, de #427 à #439.
 
-**Les cinq derniers lots, dans l'ordre où ils sont entrés dans `dev`** :
+**Les derniers lots, dans l'ordre où ils sont entrés dans `dev`** (la dernière ligne n'y est pas encore) :
 
 | PR | Lot | Ce qu'il corrige |
 |---|---|---|
@@ -12,12 +12,16 @@
 | #437 | **D123** | l'argent s'écrit dans la langue du lecteur, **symbole compris** — 39 mises en forme supprimées |
 | #438 | **D124** | un fil existe parce que le **deal** le dit, pas parce qu'une ligne existe en base |
 | #439 | **D125** | l'écran va à l'essentiel : ce qui manque, ce qui ment, ce qui ne sert plus |
+| #440 | — | 21 contrôles REQUIS sur 21, et la ligne de référence des tests remesurée |
+| *ouverte* | **D126** | le cahier et le harnais reviennent à l'écran : quatre fiches accusaient le produit à tort, deux exigeaient qu'il reste faux |
 
 **LA PROTECTION DE `dev` EST ENFIN COMPLÈTE : 21 contrôles REQUIS sur 21 qui tournent** (coché le 28/11). Les quatre consultatifs de longue date — `TypeScript (fiches de test)`, `Tests unitaires (mobile)`, `Tests unitaires (user-ui)`, `Build des fronts (next)` — bloquent désormais une fusion. **Un job ajouté à `ci.yml` ne devient jamais requis tout seul** : ce trou a coûté une semaine de site inconstructible (D122) et une PR rouge que rien n'aurait arrêtée (#438).
 
 **Chiffres MESURÉS sur `dev` le 28/11 au soir** (et non recopiés) : auth **407** · trip **430** · deal **740** · notification **136** · message **92** · user-ui **345** (24 suites) · mobile **1 573** (70 suites) — **3 723 fiches** au total.
 
-**Ce qui n'a pas été vu** : aucun écran des lots D112→D125 n'a été regardé CONNECTÉ au simulateur. D107 a gravé qu'un correctif d'interface non vu est une hypothèse déployée.
+**UN PASSAGE DE RECETTE NAVIGATEUR A ÉTÉ INTERROMPU** le 28/11 à 20 h 23 — le Mac a redémarré seul, sous six services, deux fronts Next, Chrome piloté et quatre conteneurs. Le passage (cahier 02-ADMIN, 19 h 37 → 20 h 23) avait joué **15 fichiers sur 33** (~90 scénarios) et laissé **25 échecs** sur le disque. Triés **hors pile** (les `error-context.md` suffisent) : **quatre causes, pas 25 défauts** — **19** une seule cause d'environnement (aucun email n'atteignait Mailpit, qui répondait pourtant), **4** des fiches décrivant un produit disparu (corrigées par D126), **2** à rejouer (ADM-ETA-2, ADM-E2E-7). **Le cahier admin ne peut pas être prononcé conforme avant ce rejeu** ; les 18 fichiers suivants n'ont jamais été atteints.
+
+**Ce qui n'a pas été vu** : aucun écran des lots D112→D125 n'a été regardé CONNECTÉ au simulateur, et les quatre fiches corrigées par D126 n'ont pas été rejouées au navigateur. D107 a gravé qu'un correctif d'interface non vu est une hypothèse déployée.
 
 **Ce qui n'a pas été rejoué** : le harnais navigateur complet (550 scénarios). Onze chapitres sont verts (95 scénarios, 0 échec) ; les 64 autres fichiers et le cahier 02-ADMIN demandent **Mailpit** (Docker), absent du poste. `web-msg` et `web-nrg` n'ont donc pas éprouvé D124.
 

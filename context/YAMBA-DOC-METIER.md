@@ -10351,3 +10351,48 @@ Trois choses, dans l'ordre où le membre les rencontre :
 | 5 | Je touche l'enveloppe d'une alerte | l'e-mail passe de « activé » à « coupé », et inversement |
 | 6 | Je cherche « En pause » sur une alerte | il n'y a rien : l'état n'existe pas |
 | 7 | La liste des alertes est vide | un seul bloc : icône, titre, une phrase |
+
+---
+
+# D126 — Le cahier et le harnais reviennent à l'écran (28/11/2026)
+
+## Le besoin
+
+Un passage du cahier de recette **02-ADMIN** a laissé 25 scénarios en échec. La question métier
+n'est pas « comment les faire passer » mais **lesquels accusent le produit à tort** : une fiche de
+recette qui se trompe coûte deux fois — on corrige un produit qui n'a rien, et on cesse de croire
+aux fiches.
+
+Le triage a donné quatre causes pour 25 échecs. **Quatre scénarios sur 25 accusaient le produit à
+tort** ; deux d'entre eux exigeaient même que le produit **reste faux**.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D126-1** | Un libellé que le produit sert depuis une **source unique** (le catalogue des paramètres, D62) est **lu** dans cette source par la fiche, jamais recopié. | Renommer un libellé n'est pas un défaut. Une fiche qui rougit pour cela est un faux positif, et un faux positif finit désactivé. |
+| **RG-D126-2** | Une chaîne dont la règle est « l'écran affiche **cette** phrase, revue par un humain » est écrite en **un endroit** du harnais, avec sa date et son motif, et le cahier porte la même. | La relire dans le composant serait une tautologie : la fiche validerait n'importe quel texte, y compris changé par accident. |
+| **RG-D126-3** | Un écart **ouvert** se nomme comme tel dans la fiche (attendu correct, ou `it.failing`). Il ne s'inscrit **jamais** en résultat attendu. | Sinon la fiche garde contre sa propre correction : c'est arrivé deux fois le même jour (le titre de l'inscription, l'URL signée). |
+| **RG-D126-4** | Quand un écart est **tranché**, le paragraphe du cahier qui le portait est **fermé** dans le même mouvement. | Le titre de l'inscription a été corrigé le 10/11 ; le cahier l'annonçait encore « en attente » dix-sept jours plus tard. |
+| **RG-D126-5** | Une fiche épingle la **règle**, avec toutes ses branches, et non le comportement d'un poste. | `signedImageKitUrl` signe quand une clé privée est présente et rend l'URL nue sinon : les deux sont du produit. |
+| **RG-D126-6** | Ce qui peut être attrapé par un contrôle **déjà requis** doit l'être. | Le harnais n'est pas en CI ; la **clé** d'un paramètre, typée, rend une dérive visible le jour même. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Renommer le libellé d'un paramètre dans le catalogue, sans toucher aux fiches | Le cahier admin reste **vert** : rien n'a cassé, le libellé est lu |
+| **2** | Renommer la **clé** `alerts.payoutFailedHours` dans le catalogue | `nx typecheck e2e` **rouge** — mesuré |
+| **3** | Retirer une clé du catalogue et appeler `libelleDuParametre` avec elle | Levée d'exception explicite nommant la clé et le nombre de clés connues, jamais un `undefined` silencieux |
+| **4** | Changer le titre de l'écran d'inscription | WEB-INS, WEB-VOY, WEB-MDP, ADM-E2E-6 **rougissent** — et c'est le travail attendu |
+| **5** | Remettre la pilule « Inscription sécurisée » sur l'inscription | WEB-INS **rouge** (la décision D91 est gardée, pas seulement respectée) |
+| **6** | Jouer ADM-BIL-2 sur un poste **sans** `IMAGEKIT_PRIVATE_KEY` | **Vert**, avec un constat consigné disant que l'URL n'est pas signée et pourquoi |
+| **7** | Jouer ADM-BIL-2 sur un poste **avec** la clé | **Vert**, avec l'échéance de signature consignée en secondes |
+| **8** | Servir une URL de document signée par **un autre** compte, ou sans échéance | ADM-BIL-2 **rouge** (empreinte non hexadécimale, ou échéance hors fenêtre) |
+
+## Ce qui reste dû au métier
+
+- **Les 19 échecs d'email ne sont pas un verdict produit** : aucun email n'atteignait Mailpit. Le
+  cahier admin ne peut pas être prononcé conforme avant ce rejeu.
+- **ADM-ETA-2 et ADM-E2E-7** restent ouverts, sans diagnostic : ils demandent un écran, pas une
+  relecture.
