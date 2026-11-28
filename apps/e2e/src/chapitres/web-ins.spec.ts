@@ -304,17 +304,23 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       await expect(page.getByLabel("Saisis ton code 1/6")).toBeDisabled();
       await expect(page.getByRole("button", { name: "Valider mon code" })).toBeDisabled();
 
-      // Le blocage survit à un rechargement : le compteur vit sur le serveur.
+      /* Le blocage survit à un rechargement, et la PREUVE a changé de forme.
+         La fiche rechargeait puis CLIQUAIT « Valider mon code » pour lire le refus `OTP_LOCKED` du
+         serveur. L'écran refait désactive le bouton ET les six cases pendant le verrou : le clic est
+         désormais impossible, et c'est un progrès (on ne laisse plus tenter un geste voué au refus).
+         L'argument tient autrement, et même mieux : une page FRAÎCHEMENT chargée qui affiche encore
+         le verrou ne peut le savoir que du serveur — le client vient de naître. Le refus typé, lui,
+         est lu sur la réponse de la cinquième tentative, où il est disponible. */
+      const corps5 = (await r5.json().catch(() => ({}))) as { details?: { code?: string; lockUntilSeconds?: number } };
+      expect(corps5.details?.code, "OTP_LOCKED servi par le serveur").toBe("OTP_LOCKED");
+      expect(corps5.details?.lockUntilSeconds ?? 0).toBeGreaterThan(0);
+      expect(corps5.details?.lockUntilSeconds ?? 0).toBeLessThanOrEqual(60);
       await page.reload({ waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "Plus qu'une étape !" })).toBeVisible({ timeout: 60_000 });
-      const apresRechargement = await saisirLeCode(page, "000005");
-      expect(apresRechargement.status(), "toujours bloqué côté serveur").toBeGreaterThanOrEqual(400);
-      const corps = (await apresRechargement.json().catch(() => ({}))) as { details?: { code?: string; lockUntilSeconds?: number } };
-      expect(corps.details?.code, "OTP_LOCKED après rechargement").toBe("OTP_LOCKED");
-      expect(corps.details?.lockUntilSeconds ?? 0).toBeGreaterThan(0);
-      expect(corps.details?.lockUntilSeconds ?? 0).toBeLessThanOrEqual(60);
-      await expect(page.getByText("Saisie bloquée temporairement.")).toBeVisible();
-      test.info().annotations.push({ type: "mesure", description: `verrou restant après rechargement : ${corps.details?.lockUntilSeconds} s` });
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.titre })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByText("Saisie bloquée temporairement."), "un client neuf connaît le verrou : il vient du serveur").toBeVisible({ timeout: 60_000 });
+      await expect(page.getByLabel("Saisis ton code 1/6")).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Valider mon code" })).toBeDisabled();
+      test.info().annotations.push({ type: "mesure", description: `verrou servi par le serveur : ${corps5.details?.lockUntilSeconds} s, encore affiche apres rechargement` });
     });
 
     await test.step("WEB-INS-8 · « Renvoyer le code » et son délai", async () => {
