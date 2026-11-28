@@ -16,6 +16,7 @@ import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba
 import { adresseDeLApi } from "../fixtures/adresses";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import type { Mailpit } from "../fixtures/mailpit";
+import { TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 type Page = Navigateur["page"];
 type Contexte = Navigateur["contexte"];
@@ -35,7 +36,7 @@ const attendreHydratation = (page: Page) => page.waitForResponse((r) => r.url().
 
 async function creerCompteActive(page: Page, mailpit: Mailpit, compte: CompteNeuf): Promise<void> {
   await page.goto("/fr/register", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
   await attendreHydratation(page);
   const f = formulaire(page);
   await f.locator("#firstName").fill(compte.prenom);

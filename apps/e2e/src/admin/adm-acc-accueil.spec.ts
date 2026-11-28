@@ -15,6 +15,10 @@ import { adresseDeLApiAdmin, adresseDuBackOffice } from "../fixtures/adresses";
 import { actionsDuJournal, lireLeJournal } from "../pages/journal-admin";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, MOTIF_DE_RECETTE, tuilesDeLaSection } from "../pages/ecran-admin";
 import { adminRolesAllow, type AdminPermission, type AdminRole } from "../../../../packages/libs/api-contracts/src/admin/admin-users.schema";
+import { libelleDuParametre, pourRegExp } from "../fixtures/libelles-du-produit";
+
+/* Le libellé du seuil est LU DANS LE CATALOGUE (D62) : un renommage comme A198 c ne doit pas rougir quatre fiches. */
+const SEUIL_VERSEMENT = libelleDuParametre("alerts.payoutFailedHours");
 
 const api = () => adresseDeLApiAdmin();
 const bo = () => adresseDuBackOffice();
@@ -174,7 +178,7 @@ test.describe("ADM-ACC — accueil et compteurs (cahier 02-ADMIN § 5.1)", () =>
     const valeur = avant.values[cle];
     const debut = await debutDuScenario();
     await ops.page.goto(`${bo()}/settings`, { waitUntil: "domcontentloaded" });
-    const champ = ops.page.getByLabel("Versement en échec depuis", { exact: true });
+    const champ = ops.page.getByLabel(SEUIL_VERSEMENT, { exact: true });
     await expect(champ).toBeVisible({ timeout: 60_000 });
     await champ.fill("336");
     await ops.page.getByPlaceholder("Pourquoi ce changement, pour qui le relira dans six mois.").fill(MOTIF_DE_RECETTE("ADM-ACC-3"));
@@ -192,9 +196,11 @@ test.describe("ADM-ACC — accueil et compteurs (cahier 02-ADMIN § 5.1)", () =>
       }, { timeout: 90_000, intervals: [5_000], message: "le résumé passe au vert une fois le seuil relevé (≤ 30 s de cache)" }).toBe(true);
       const bandeau = ops.page.locator("p").filter({ hasText: /^Paramètres modifiés le / });
       await expect(bandeau).toBeVisible({ timeout: 30_000 });
-      // Recette § 5.20 : le bandeau nomme le LIBELLÉ du paramètre (« Versement en échec depuis »), plus sa clé technique ;
+      // Recette § 5.20 : le bandeau nomme le LIBELLÉ du paramètre (celui du catalogue, LU — jamais recopié), plus sa clé technique ;
       // ANO-ADM-56 : seule la dernière écriture, même si le document a été remis à zéro entre-temps (version réutilisée).
-      await expect(bandeau).toContainText(/^Paramètres modifiés le \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} par .+ : Versement en échec depuis — voir les paramètres$/);
+      await expect(bandeau).toContainText(
+        new RegExp(`^Paramètres modifiés le \\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}:\\d{2} par .+ : ${pourRegExp(SEUIL_VERSEMENT)} — voir les paramètres$`)
+      );
       await expect(bandeau.getByRole("link", { name: "voir les paramètres" })).toHaveAttribute("href", "/settings");
       test.info().annotations.push({ type: "constat", description: `bandeau : « ${(await bandeau.innerText()).trim()} »` });
       /* Journal : une ligne SETTING_CHANGED sur SETTINGS · clé. */

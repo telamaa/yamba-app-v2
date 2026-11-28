@@ -1301,7 +1301,7 @@ Règle source : D29 ① · REP-03.
 
 | Clé | Libellé | Défaut | Bornes |
 |---|---|---|---|
-| `alerts.payoutFailedHours` | Versement en échec depuis | 48 h | 1 → 336 h |
+| `alerts.payoutFailedHours` | Deal terminé, versement toujours en échec depuis | 48 h | 1 → 336 h |
 | `alerts.disputeUndecidedHours` | Litige décidable sans décision depuis | 72 h | 1 → 336 h |
 | `alerts.retentionHeldDays` | Retenue non arbitrée depuis | 7 j | 1 → 60 j |
 | `alerts.reversalOpenHours` | Renversement ouvert depuis | 48 h | 1 → 336 h |

@@ -21983,3 +21983,171 @@ vérité » : c'était faux, et la vérification l'a montré avant qu'on y touch
 - **Mettre une alerte en pause** n'existe nulle part — ni client, ni serveur. À décider.
 - **Prolonger une alerte** existe côté serveur et reste absent du téléphone : l'écran ne sait pas
   encore dire *de combien*.
+
+---
+
+# D126 — Le cahier et le harnais reviennent à l'écran (28/11/2026)
+
+**Branche** `fix/le-cahier-revient-a-l-ecran` · **Aucun service touché** · `nx typecheck e2e` vert
+
+## D'où vient ce lot
+
+Pas d'une demande : d'une panne. Un passage du cahier de recette **02-ADMIN** a été lancé à 19 h 37
+et le Mac a redémarré seul à 20 h 23, en pleine fiche `adm-mnt-maintenance`. Il avait joué 15
+fichiers sur 33 (~90 scénarios) et laissé **25 dossiers d'échec** dans `apps/e2e/resultats/`.
+
+Premier choix du lot, et il a tout décidé : **trier hors pile**. Chaque échec de Playwright laisse
+un `error-context.md` sur le disque — le nom de la fiche, l'assertion, le message, et un instantané
+de la page. Les relire et les confronter au code ne demande ni service ni navigateur. Relancer
+aurait redonné les mêmes 25 lignes et rejoué le redémarrage (six services, deux fronts Next en
+mode développement, Chrome piloté et quatre conteneurs sur un portable de 2017).
+
+## Les 25 échecs sont quatre causes
+
+| Nombre | Cause | Statut |
+|---|---|---|
+| **19** | Aucun email n'arrivait dans **Mailpit** : « (boîte vide) » dans chaque vérification, y compris les cinq échecs qui ne font que *compter* un email (`Expected: 1, Received: 0`) | **Environnement** — Mailpit répondait (le harnais refuse de démarrer sinon, `yamba.ts:349`), donc rien n'était émis vers lui. À rejouer après la bascule décrite dans `.env.example:19-24` |
+| **4** | Des fiches décrivaient un produit disparu | **Corrigés par ce lot** |
+| **2** | ADM-ETA-2 (un battement de cron dépend de ce qui a tourné sur le poste) et ADM-E2E-7 | **À rejouer** |
+
+Deux remarques de méthode. D'abord, ADM-E2E-4 et ADM-E2E-5 avaient l'air d'être des défauts
+distincts (`toBeGreaterThan(0)` en délai dépassé) : en remontant à la ligne exacte — 420 et 127 —
+les deux comptaient des **emails**. Un symptôme différent n'est pas une cause différente. Ensuite,
+ADM-E2E-6 cherchait un titre d'écran côté **site**, pas côté admin : il passait par l'objet de page
+de l'inscription. Ce n'était pas un défaut du back-office.
+
+## ① Un libellé renommé, douze lignes dans cinq fichiers
+
+`getByLabel("Versement en échec depuis", { exact: true })` ne trouvait rien. Le catalogue
+(`packages/libs/api-contracts/src/admin/platform-settings.schema.ts:100`) dit :
+
+```ts
+{ key: "alerts.payoutFailedHours", …, label: "Deal terminé, versement toujours en échec depuis", … }
+```
+
+Renommé par **A198 c** — la mesure porte sur la fin du deal (l'argent dû au Voyageur est en retard),
+pas sur la date du premier échec. Le produit a raison, la fiche a vieilli.
+
+Le relevé est le vrai travail : le littéral existait **douze fois dans cinq fichiers**
+(`adm-acc-accueil`, `adm-alr-alertes`, `adm-nrg-non-regression`, `adm-par-parametres`, plus un corps
+d'email), et **deux de ces fichiers n'avaient pas été atteints** par le passage. Mieux : la passe qui
+avait suivi A198 c avait corrigé le texte de la **carte** d'alerte — son commentaire dit `// A198 (c)`
+— et oublié le libellé du **champ**, trois lignes plus bas.
+
+Un balayage a confirmé qu'il n'y en avait qu'un : tous les libellés du catalogue cités par le harnais
+(`Litige décidable sans décision depuis`, `Retenue non arbitrée depuis`, `Emails en échec : fenêtre`,
+`Relais en retard depuis`, `Commission Yamba`, `Fenêtre de notation`) sont justes.
+
+## ② Deux régimes de fiche, et la distinction compte plus que le module
+
+`apps/e2e/src/fixtures/libelles-du-produit.ts` (nouveau, 88 lignes) tient ces chaînes en un endroit
+et sépare deux cas :
+
+```ts
+/* ① LU DANS LE PRODUIT — le produit a une source unique, la règle est « l'écran l'affiche ». */
+export function libelleDuParametre(cle: SettingKey): string { … }
+
+/* ② RECOPIÉ DU CAHIER — la règle est « l'écran affiche CETTE chaîne, revue par un humain ». */
+export const TITRE_DE_L_INSCRIPTION = "Crée ton compte";
+```
+
+Pourquoi deux régimes et pas un seul ? Parce qu'un titre d'écran relu dans le composant serait une
+**tautologie** : la fiche validerait n'importe quel titre, y compris changé par accident. Tandis que
+le libellé d'un paramètre est servi par le catalogue (D62 : source unique de la page admin, de ses
+infobulles, de l'OpenAPI et de `YAMBA-PARAMETRES.md`) — la règle de recette est « la page affiche ce
+que dit le catalogue », donc la fiche doit le lire. Et renommer un libellé n'est **pas** un défaut :
+une fiche qui rougit pour cela est un faux positif, et un faux positif finit désactivé (D110).
+
+Détail technique corrigé en route : le premier jet lisait le catalogue avec `readFileSync` + une
+expression régulière, par application de la doctrine « jamais un import » des fiches de parité (D93).
+C'était un contresens. Cette doctrine vise les fronts, où un `import` crée une **dépendance de build**
+entre deux projets Nx (`targetDefaults.test.dependsOn = ["^build"]`). Le harnais, lui, importe déjà
+des contrats par chemin relatif — `adm-acc-accueil.spec.ts:17` prend `admin-users.schema`,
+`adm-nrg:25` prend `@packages/libs/totp`. Un import typé est donc meilleur : il a remplacé la regex.
+
+## ③ Un titre tranché sans le savoir, et une fiche qui gardait contre la correction
+
+Le titre de l'inscription dit **« Crée ton compte »** depuis la revue du 10/11
+(`RegisterForm.tsx:69`, motif écrit : « Yamba » sortait du titre, 25 caractères passaient sur deux
+lignes sur un iPhone). Le harnais exigeait encore « Deviens Voyageur » à **six endroits**, dont
+`src/pages/inscription.ts:19` — l'objet de page que **toute** fiche créant un compte traverse, d'où
+ADM-E2E-6 et, sans que personne le sache, WEB-INS, WEB-VOY et WEB-MDP.
+
+La cause est dans le cahier, pas dans la fiche. `docs/recette/RECETTE-01-WEB.md` portait :
+
+> **Écart connu, vérifié le 18/09/2026 — décision de produit en attente.** Le libellé est **toujours**
+> « Deviens Voyageur ». La question a été posée le 09/09 et **rien n'a été changé**.
+
+L'objection du cahier était qu'un Expéditeur qui s'inscrit n'a pas vocation à devenir Voyageur. La
+revue du 10/11 y a répondu mot pour mot — pour une autre raison — et personne n'a fermé le
+paragraphe. Pendant dix-sept jours, la fiche a donc **exigé le défaut**.
+
+La pilule « Inscription sécurisée » a suivi le même chemin : retirée par **D91**, avec son motif dans
+le code. On assère désormais son **absence** (`toHaveCount(0)`) plutôt que de retirer la ligne — une
+décision d'interface se garde.
+
+## ④ ADM-BIL-2 : la fiche gardait contre son propre correctif
+
+```ts
+// avant
+expect(onglet.url(), "l'onglet ouvre l'URL du document").toBe(brut.url);
+```
+
+L'onglet servait `…/image10.jpeg?ik-t=1795891534&ik-s=0f2a776a…` : une **URL signée** (A198 ter,
+`signedImageKitUrl`, 300 s). L'égalité avec l'URL nue ne pouvait donc être verte que tant que le
+produit **ne signait pas**. Son annotation disait même « une URL ImageKit publique et permanente
+(voir « à trancher ») » — un écart déjà tranché.
+
+La fiche épingle maintenant la règle, qui a **deux branches** et les deux sont du produit :
+`signedImageKitUrl` rend l'URL **telle quelle** sans `IMAGEKIT_PRIVATE_KEY` (développement), à
+dessein. On vérifie donc : même document (origine + chemin), puis — si une empreinte est présente —
+`ik-s` hexadécimal et `ik-t` dans une fenêtre bornée autour de maintenant (`-60 s` / `+900 s` pour
+300 s attendues ; calibrer à la seconde rendrait la fiche instable). L'échéance mesurée dans la
+trace tombait à 19 h 45 UTC pour un clic à 19 h 40 Paris : 300 s, confirmé.
+
+## ⑤ Le garde-fou est structurel, pas mémoriel
+
+Le harnais **n'est pas un contrôle de CI**, et c'est un choix assumé (il lui faudrait six services,
+trois bases et un courtier). Une dérive y reste donc invisible jusqu'au prochain passage à la main :
+dix-sept jours, ici. Mais `TypeScript (fiches de test)` typecheck déjà `apps/e2e`
+(`run-many --target=typecheck --all`). En typant la **clé** :
+
+```ts
+export function libelleDuParametre(cle: SettingKey): string
+```
+
+une clé retirée ou renommée du catalogue devient une **erreur de compilation**, attrapée par un
+contrôle **requis**, le jour même — là où le libellé reste libre de changer. C'est la forme de D105
+(le `BackButton` sans prop `size`) et de D110 (le littéral qui n'existe plus qu'en un endroit).
+
+Contre-épreuve jouée, parce qu'une fiche qu'on n'a pas vue rougir ne garde rien : clé renommée →
+`typecheck` **rouge** ; clé réelle → **vert**.
+
+## Mesures
+
+- `nx typecheck e2e` : **vert** (et rouge sur la contre-épreuve de clé).
+- Harnais : **11 fichiers**, +177 / −32 lignes, dont un module neuf de 88 lignes.
+- Libellé du catalogue : **12 occurrences → 0** (lecture unique), vérifié par relevé.
+- Titre de l'inscription : **6 occurrences → 1** (une constante).
+- Lecteur de catalogue exécuté hors pile : les quatre libellés d'alerte lus correctement, apostrophe
+  comprise, et levée d'exception sur une clé absente.
+- Motif reconstruit du bandeau des paramètres : testé **positivement et négativement** (bon libellé
+  accepté, autre libellé refusé, date absente refusée).
+
+## Reste ouvert (nommé)
+
+- **Les quatre correctifs d'écran ne sont pas encore VUS.** « Un correctif d'interface non vu est une
+  hypothèse déployée » (D107) : le rejeu du cahier admin reste dû.
+- **19 échecs d'email** à rejouer après la bascule Mailpit (`.env.example:19-24` ; le `.env` n'est lu
+  qu'au **démarrage** d'un service).
+- **ADM-E2E-7** : la carte d'alerte est cherchée par `getByRole("link", { name: "Aller traiter →" })`
+  alors qu'ADM-ACC et ADM-ALR la visent par `getByText`. Hypothèse à vérifier à l'écran, pas à
+  corriger à l'aveugle.
+- **`docs/livrables/_api-reference.generated.md` est périmé de 718 lignes** (A201, D78 y manquent).
+  Un document **généré que rien ne régénère** dérive en silence : aucun des 21 contrôles ne le
+  regarde. Lot d'une commande (`python3 scripts/build-api-reference.py`), volontairement hors de
+  celui-ci pour ne pas enterrer onze fichiers sous sept cents lignes.
+- **`RACINE` est déclaré 24 fois** dans le harnais. Forme D110, mais une expression identique qui
+  plante immédiatement si elle est fausse : nommée, pas corrigée.
+- **60 dossiers `apps/e2e/resultats-*/` non suivis** polluent `git status` à chaque commande
+  (`resultats/` est ignoré, pas ses variantes).

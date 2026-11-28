@@ -16,6 +16,7 @@
 import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import { COMPTES } from "../fixtures/comptes";
+import { TITRE_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 const GOOGLE_CONFIGURE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
@@ -29,7 +30,7 @@ function formulaire(page: Navigateur["page"]) {
 async function ouvrirLInscription(page: Navigateur["page"]): Promise<void> {
   await page.goto("/fr/register", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle").catch(() => undefined);
-  await expect(page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
   // Le formulaire est hydraté quand React a pris la main : un premier appel d'API du client.
   await page.waitForResponse((r) => r.url().includes("/api/"), { timeout: 30_000 }).catch(() => undefined);
 }
@@ -104,11 +105,18 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await page.locator("main").getByRole("link", { name: /Créer un compte|Crée ton compte|Inscris-toi/ }).first().click();
     await expect(page).toHaveURL(/\/fr\/register$/);
 
-    await expect(page.getByText("Inscription sécurisée")).toBeVisible({ timeout: 60_000 });
-    // Note de recette du cahier : « Deviens Voyageur » sur un écran d'inscription générique est
-    // un écart de libellé mineur (décision du 03/09 : le rôle s'appelle Voyageur ; à trancher).
-    await expect(page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible();
-    await expect(page.getByText("Envoie ou transporte des colis, en toute simplicité.")).toBeVisible();
+    /* D91 — la pilule « Inscription sécurisée » a été RETIRÉE de la tête de colonne, avec son motif
+       écrit dans `RegisterForm.tsx` : une affirmation de sécurité que l'on se décerne à soi-même
+       n'ajoute aucune preuve, elle installe la question que personne ne se posait, et elle occupait
+       le premier point de fixation de la colonne. La réassurance VÉRIFIABLE est sous le bouton.
+       On assère son absence plutôt que de retirer la ligne : une décision d'interface se garde. */
+    await expect(page.getByText("Inscription sécurisée"), "D91 : plus de pilule de sécurité en tête de colonne").toHaveCount(0);
+    /* Le titre. L'écart que le cahier portait ouvert depuis le 09/09 (« un Expéditeur qui s'inscrit
+       n'a pas vocation à devenir Voyageur ») a été TRANCHÉ par la revue du 10/11 : « Crée ton compte ».
+       La note du cahier a été fermée avec ce lot — une fiche qui épingle un défaut connu comme
+       résultat attendu finit par garder contre sa correction (c'est ce qui s'est passé ici). */
+    await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(SOUS_TITRE_DE_L_INSCRIPTION)).toBeVisible();
 
     const f = formulaire(page);
     await expect(f.locator("#firstName")).toHaveAttribute("placeholder", "Aminata");
@@ -395,7 +403,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     expect(question).toBe("Sûr·e ? Tu devras recommencer toute l'inscription depuis le début.");
 
     await expect(page).toHaveURL(/\/fr\/register$/, { timeout: 60_000 });
-    await expect(page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
     for (const champ of ["#firstName", "#lastName", "#email", "#password", "#passwordConfirm"]) {
       await expect(formulaire(page).locator(champ), `${champ} vide`).toHaveValue("");
     }

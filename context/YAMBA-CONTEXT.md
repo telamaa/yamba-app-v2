@@ -2907,5 +2907,29 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
 - Anti-fuite avant push : git ls-files avec grep sur env/secret.
 - Apres chaque commit : git log --oneline -1.
 - curl de preuve : toujours -w "HTTP %{http_code}".
-- Branche de base : dev, protegee par 12 required checks. PRs depuis des
-  branches feat/*. Numero de PR note au merge.
+- Branche de base : dev, protegee par 21 required checks (21 sur 21 qui
+  TOURNENT, coche le 28/11/2026 ; la ligne disait 12, perimee). PRs depuis
+  des branches feat/* ou chore/*. Numero de PR note au merge.
+
+## Recette navigateur — etat au 28/11/2026 (nuit)
+
+- Passage du cahier 02-ADMIN lance le 28/11 a 19h37, INTERROMPU a 20h23 (le Mac
+  a redemarre seul sous six services, deux fronts Next, Chrome pilote et quatre
+  conteneurs). 15 fichiers sur 33 joues (~90 scenarios), 25 echecs laisses sur
+  le disque dans apps/e2e/resultats/.
+- TRIES HORS PILE (les error-context.md suffisent, aucun service requis) :
+  quatre causes, pas 25 defauts.
+  * 19 = UNE cause d'environnement : aucun email n'atteignait Mailpit, qui
+    repondait pourtant (le harnais refuse de demarrer sinon). Bascule decrite
+    dans .env.example lignes 19-24 ; le .env n'est lu qu'au DEMARRAGE.
+  * 4 = des fiches decrivant un produit disparu -> corrigees par D126
+    (branche fix/le-cahier-revient-a-l-ecran).
+  * 2 = a rejouer : ADM-ETA-2 (un battement de cron depend de ce qui a tourne
+    sur le poste) et ADM-E2E-7.
+- LE CAHIER ADMIN N'EST PAS PRONONCE CONFORME : le rejeu est du, et les 18
+  fichiers suivants (nrg, par, pil, prm x2, rap, ret, rgp, rmb, rpt, sec x2,
+  ses, sig, snc, trj, usr, ver) n'ont jamais ete atteints.
+- Le harnais n'est PAS un controle de CI (choix assume). Une derive y reste donc
+  invisible jusqu'au prochain passage a la main : 17 jours, mesures sur le titre
+  de l'inscription. D126 deplace ce qui peut l'etre vers le typecheck, qui est
+  requis.

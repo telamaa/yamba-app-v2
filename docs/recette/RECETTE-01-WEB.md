@@ -558,18 +558,23 @@ Brazzaville → Paris » (probablement aucun trajet : voir WEB-RCH-9).
 
 **Résultat attendu**
 - L'adresse est `/fr/register`.
-- L'écran porte la mention de confiance « Inscription sécurisée », le titre « Deviens Voyageur » et le sous-titre « Envoie ou transporte des colis, en toute simplicité. »
+- L'écran porte le titre « Crée ton compte » et le sous-titre « Envoie ou transporte des colis, en toute simplicité. » Il ne porte **plus** de mention « Inscription sécurisée » (retirée par D91 : une affirmation de sécurité que l'on se décerne à soi-même n'ajoute aucune preuve et occupait le premier point de fixation de la colonne ; la réassurance vérifiable est sous le bouton).
 - Les champs sont : « Prénom » (indice « Aminata »), « Nom » (indice « Diallo »), « E-mail » (indice « prenom@email.com »), « Mot de passe », « Confirmer le mot de passe ».
 - Une case unique d'acceptation : « J'accepte les **Conditions générales d'utilisation** et la **Politique de confidentialité** de Yamba. », les deux textes en gras étant des liens.
 - Un bouton « Créer mon compte », un séparateur « ou par e-mail », un bouton Google et un bouton « Continuer avec Facebook ».
 - En bas : « Déjà membre ? » suivi de « Connecte-toi ».
 
-**Note de recette** — Le titre « Deviens Voyageur » sur un écran d'inscription générique (un Expéditeur
-qui s'inscrit n'a pas vocation à devenir Voyageur) est un **écart de libellé, gravité mineure**.
+**Note de recette** — L'écart de libellé que ce paragraphe portait ouvert est **CLOS**.
 
-> **Écart connu, vérifié le 18/09/2026 — décision de produit en attente.** Le libellé est **toujours**
-> « Deviens Voyageur ». La question a été posée le 09/09 et **rien n'a été changé** : inutile de la
-> rouvrir en anomalie à chaque passe. Le verdict du scénario reste ✅ si tout le reste est conforme.
+> **Écart CLOS le 10/11/2026.** Le cahier signalait depuis le 09/09 que « Deviens Voyageur » sur un
+> écran d'inscription générique était un écart mineur — un Expéditeur qui s'inscrit n'a pas vocation
+> à devenir Voyageur — et la décision de produit était « en attente », revérifiée le 18/09. La revue
+> du 10/11 a renommé le titre en « Crée ton compte » pour une autre raison (« Yamba » sortait du
+> titre : 25 caractères passaient sur deux lignes sur un iPhone) et a donc tranché cet écart **sans
+> le savoir**. Personne n'a fermé le paragraphe, et la fiche a continué d'exiger l'ancien titre
+> pendant dix-sept jours : **une fiche qui épingle un défaut connu comme résultat attendu garde
+> contre sa propre correction.** Quand un écart reste ouvert, la fiche doit nommer le défaut comme
+> tel (`it.failing`, ou une assertion portant l'attendu CORRECT) — jamais l'inscrire en conforme.
 **Verdict** ⬜   **Note** :
 
 ---

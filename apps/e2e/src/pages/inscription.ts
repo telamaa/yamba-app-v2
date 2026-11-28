@@ -8,6 +8,7 @@
 import { expect, type Page } from "@playwright/test";
 import type { CompteNeuf } from "../fixtures/compte-neuf";
 import type { Mailpit } from "../fixtures/mailpit";
+import { TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 export class Inscription {
   constructor(private readonly page: Page) {}
@@ -16,7 +17,7 @@ export class Inscription {
     await this.page.goto("/fr/register", { waitUntil: "domcontentloaded" });
     await this.page.waitForLoadState("networkidle").catch(() => undefined);
     const formulaire = this.page.locator("main form").first();
-    await expect(this.page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible({ timeout: 60_000 });
+    await expect(this.page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
     await formulaire.locator("#firstName").fill(compte.prenom);
     await formulaire.locator("#lastName").fill(compte.nom);
     await formulaire.locator("#email").fill(compte.email);

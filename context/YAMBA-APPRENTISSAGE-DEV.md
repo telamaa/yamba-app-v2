@@ -13789,3 +13789,242 @@ bandeau. **Avant de corriger, vérifier que c'est cassé.**
 - Registre : **D100** (un écran qui affirme ce que le produit ne fait pas), **D104**/**D124**
   (défauts de composition), **D110** (une source de vérité qu'on n'importe pas), **D118 6A** (on
   n'invente pas une route depuis le client).
+
+---
+
+# Chapitre — Une fiche de test a deux régimes, et se tromper ne se voit pas (D126)
+
+## 1. Le problème, tel qu'il arrive
+
+Tu lances une campagne de tests de bout en bout. Le poste redémarre au milieu. Il reste 25 dossiers
+d'échec sur le disque. Première question, et elle n'est pas technique : **est-ce que je relance ?**
+
+Non. Un échec Playwright laisse un `error-context.md` : nom de la fiche, assertion, message d'erreur,
+et un instantané de la page sous forme d'arbre d'accessibilité. Tout cela se lit **sans pile**.
+Relancer aurait coûté 46 minutes, le même risque de redémarrage, et rendu les mêmes 25 lignes.
+
+```sh
+# le triage, en une commande
+for d in resultats/*/; do
+  grep -m1 '^- Name:' "$d/error-context.md"
+  sed -n '/# Error details/,/^```yaml/p' "$d/error-context.md" | head -8
+done
+```
+
+Résultat : **25 échecs, quatre causes**. Dont **19** une seule cause d'environnement. Le rapport
+« 25 défauts » qu'on aurait annoncé sans trier aurait été faux à 76 %.
+
+**Leçon de méthode** : un échec de test est une *observation*, pas un défaut. Le nombre de défauts
+n'est connu qu'après regroupement par cause.
+
+## 2. Le concept central : deux régimes de vérité pour une fiche
+
+C'est l'idée à retenir du chapitre, et elle vaut dans n'importe quel langage.
+
+Une fiche de test cite des chaînes : un libellé de bouton, un titre, un message. D'où vient
+l'attendu ?
+
+**Régime ① — lu dans le produit.** Le produit a déjà une source unique, et la règle que tu veux
+garder est « l'écran affiche *ce que dit* cette source ». Exemple : la page admin des paramètres
+affiche les libellés du catalogue `SETTINGS_CATALOG`, qui sert aussi les infobulles, l'OpenAPI et la
+documentation générée. La règle n'est pas « le champ s'appelle X », elle est « le champ s'appelle
+comme le catalogue le dit ». Donc **la fiche lit le catalogue**.
+
+```ts
+// apps/e2e/src/fixtures/libelles-du-produit.ts
+import { SETTINGS_CATALOG, type SettingKey } from ".../platform-settings.schema";
+
+export function libelleDuParametre(cle: SettingKey): string {
+  const entree = SETTINGS_CATALOG.find((p) => p.key === cle);
+  if (!entree) throw new Error(`aucune entrée « ${cle} » dans le catalogue (${SETTINGS_CATALOG.length} clés)`);
+  return entree.label;
+}
+```
+
+**Régime ② — recopié de la référence.** La règle est « l'écran affiche *cette* phrase, revue par un
+humain ». Un titre d'écran est de ce type. Si tu le relis dans le composant, tu écris une
+**tautologie** :
+
+```ts
+// ✗ cette fiche passe quel que soit le titre, y compris changé par accident
+const titre = extraireTitreDe("RegisterForm.tsx");
+await expect(page.getByRole("heading", { name: titre })).toBeVisible();
+```
+
+Donc la chaîne est **écrite**, une fois, avec sa date et son motif :
+
+```ts
+// ✓ une seule copie, et un changement de produit fait rougir — c'est le travail
+export const TITRE_DE_L_INSCRIPTION = "Crée ton compte";
+```
+
+**Et voici ce qui rend le sujet piégeux : le mauvais régime ne se voit pas.** En ① tu ne gardes
+rien (la fiche suit le code, donc elle ne peut pas le contredire). En ② tu rougis pour un renommage
+légitime, et on finit par désactiver la fiche. Les deux échouent **silencieusement**, dans des
+directions opposées. Le choix se fait chaîne par chaîne, jamais fichier par fichier.
+
+## 3. Pourquoi l'oubli coûte douze lignes et pas une
+
+Le libellé `alerts.payoutFailedHours` a été renommé par A198 c. Combien de fiches l'écrivaient ?
+
+```sh
+$ grep -rn "Versement en échec depuis" apps/e2e/src/ | wc -l
+12          # dans CINQ fichiers
+```
+
+Et **deux de ces fichiers n'avaient même pas été atteints** par le passage interrompu : la dette
+était plus grande que le symptôme. Mieux encore, la passe qui avait suivi A198 c avait corrigé le
+texte de la **carte** d'alerte — son commentaire dit `// A198 (c)` — et oublié le libellé du
+**champ**, trois lignes plus bas, dans le même fichier.
+
+**Le réflexe à acquérir** : après avoir corrigé une chose, ne cherche pas *le* jumeau — **compte les
+copies**. Et fais-les compter par un outil, parce qu'un outil ne suppose rien :
+
+```sh
+# tous les libellés du catalogue cités par le harnais, confrontés au catalogue réel
+npx tsx -e "const {SETTINGS_CATALOG}=require('.../platform-settings.schema.ts'); …"
+```
+
+Ce balayage a répondu en trois secondes : **un seul** libellé avait dérivé, les six autres cités
+étaient justes. Sans lui, on aurait corrigé le symptôme et supposé le reste.
+
+## 4. Le piège le plus instructif : une fiche qui garde contre sa correction
+
+Le cahier de recette portait, depuis le 09/09 :
+
+> **Écart connu, décision de produit en attente.** Le libellé est **toujours** « Deviens Voyageur ».
+
+Autrement dit : *on sait que c'est discutable, on l'inscrit comme attendu.* La fiche faisait donc :
+
+```ts
+await expect(page.getByRole("heading", { name: "Deviens Voyageur" })).toBeVisible();
+```
+
+Le 10/11, une revue d'interface renomme le titre en « Crée ton compte », pour une raison de gabarit
+(25 caractères passaient sur deux lignes sur un iPhone) — et répond ainsi, **sans le savoir**, à
+l'objection que le cahier portait. Résultat : la fiche devient rouge **parce que le produit est
+devenu juste**. Pendant dix-sept jours, elle a exigé le défaut.
+
+La même chose, deux fiches plus loin, sur une URL de document :
+
+```ts
+// ✗ verte seulement tant que le produit ne signe PAS ses URL
+expect(onglet.url()).toBe(brut.url);
+```
+
+Son annotation disait même « une URL publique et permanente, voir *à trancher* » — un écart tranché
+depuis par A198 ter (signature + échéance).
+
+**La règle qui en sort** : un écart ouvert se nomme comme tel. Deux formes acceptables —
+`it.failing` avec l'attendu **correct** (ce que ce dépôt a fait pour `toE164`), ou une assertion
+portant l'attendu correct documentée comme attendue-en-échec. Jamais une assertion verte sur le
+comportement fautif. Un test est une **spécification exécutable** : y écrire un défaut, c'est le
+spécifier.
+
+## 5. Épingler la règle, pas le poste
+
+La correction naïve de l'URL aurait été :
+
+```ts
+expect(onglet.url()).toContain("ik-s=");   // ✗ rouge sur toute machine sans clé privée
+```
+
+Or la fonction du produit a **deux branches**, et les deux sont voulues :
+
+```ts
+export function signedImageKitUrl(url: string, expireSeconds = 300): string {
+  if (!url || !process.env.IMAGEKIT_PRIVATE_KEY) return url;   // ← développement, assumé
+  try { return imagekit.url({ src: url, signed: true, expireSeconds }); }
+  catch { return url; }
+}
+```
+
+La fiche doit donc épingler la **règle**, pas l'environnement :
+
+```ts
+const servie = new URL(onglet.url()), nue = new URL(brut.url);
+expect(`${servie.origin}${servie.pathname}`).toBe(`${nue.origin}${nue.pathname}`);
+const empreinte = servie.searchParams.get("ik-s");
+if (empreinte) {
+  expect(empreinte).toMatch(/^[0-9a-f]{16,}$/);
+  const maintenant = Math.floor(Date.now() / 1000);
+  expect(Number(servie.searchParams.get("ik-t"))).toBeGreaterThan(maintenant - 60);
+  expect(Number(servie.searchParams.get("ik-t"))).toBeLessThan(maintenant + 900);
+} else {
+  expect(servie.href).toBe(nue.href);   // jamais une URL à moitié signée
+}
+```
+
+Deux détails de métier d'ingénieur. Le `else` n'est pas une complaisance : il interdit l'état
+intermédiaire (une URL portant `ik-t` sans `ik-s`, par exemple). Et la fenêtre de l'échéance est
+**large à dessein** — 300 s attendues, tolérance `[-60 s, +900 s]`. Calibrer à la seconde près
+produirait une fiche instable, et une fiche instable est désactivée dans la semaine.
+
+## 6. Le garde-fou : déplacer la détection vers un contrôle qui tourne déjà
+
+Fait structurel : le harnais de recette **n'est pas en CI** (il lui faudrait six services, trois
+bases et un courtier). Donc toute dérive y reste invisible jusqu'au prochain passage manuel.
+
+Mais `apps/e2e` est **typecheckée** par un contrôle requis (`run-many --target=typecheck --all`).
+D'où l'astuce, qui ne coûte qu'une annotation :
+
+```ts
+export function libelleDuParametre(cle: SettingKey): string   // et non `cle: string`
+```
+
+`SettingKey` est l'union des clés dérivée du catalogue :
+
+```ts
+export type SettingKey = (typeof SETTINGS_CATALOG)[number]["key"];
+```
+
+Conséquence : un **libellé** renommé ne casse rien (c'est voulu), mais une **clé** renommée ou
+retirée devient une **erreur de compilation**, attrapée le jour même par un contrôle qui bloque la
+fusion. On a déplacé la détection d'un contrôle qui ne tourne jamais vers un contrôle qui tourne
+toujours — sans ajouter de contrôle.
+
+Et on le **prouve**, parce qu'une garde qu'on n'a pas vue mordre ne garde rien :
+
+```sh
+$ sed -i 's/alerts.payoutFailedHours/alerts.payoutFailedHoursRENOMMEE/' …spec.ts
+$ npx nx typecheck e2e        # → failed      ✓ la garde mord
+$ git checkout …spec.ts && npx nx typecheck e2e   # → Successfully ran   ✓ et pas de faux positif
+```
+
+## 7. Une erreur que j'ai commise dans ce lot, et qui vaut d'être lue
+
+Premier jet : le catalogue était lu avec `readFileSync` et une expression régulière, par application
+d'une doctrine du dépôt (« les fiches de parité lisent l'autre front avec `readFileSync`, jamais un
+`import` »). C'était un **contresens sur la raison** de la doctrine.
+
+Cette doctrine existe parce qu'un `import` à travers une frontière de projet Nx crée une
+**dépendance de build** (`targetDefaults.test.dependsOn = ["^build"]`) : importer du code du site
+dans une fiche du mobile fait construire le site avant de tester le mobile, et couple deux contrôles
+de CI. Le harnais de recette, lui, n'a pas cette contrainte — et il **importait déjà** des contrats
+par chemin relatif (`adm-acc-accueil.spec.ts:17`). La regex a donc été remplacée par un import
+typé : moins de code, vérifié à la compilation, et c'est ce qui a rendu possible le garde-fou du § 6.
+
+**Leçon** : une règle apprise sans sa raison s'applique au mauvais endroit. Quand tu invoques une
+doctrine, redis sa raison à voix haute — si la raison ne s'applique pas, la règle non plus.
+
+## 8. Ce que ce lot ne prouve pas
+
+Les quatre fiches corrigées **n'ont pas été rejouées** : il aurait fallu remonter la pile sur une
+machine qui venait de redémarrer seule sous cette charge. Ce qui est prouvé est borné, et il faut
+savoir le dire : le typecheck passe, le lecteur de catalogue a été exécuté, le motif du bandeau a
+été testé positivement *et* négativement, la garde a été vue rougir. Ce qui n'est pas prouvé : le
+comportement au navigateur.
+
+« Un correctif d'interface non vu est une hypothèse déployée » (D107). Le rejeu reste dû, et le
+dire fait partie du travail.
+
+## Pour aller plus loin
+
+- **Command-Query Separation** (CQS, Meyer) : une fonction qui répond à une question n'écrit jamais.
+  Ce dépôt l'a payé en D83 puis rappelé en D124.
+- **Test as specification** : un test vert sur un comportement fautif *spécifie* le défaut. C'est le
+  cœur du § 4.
+- Registre : **D62** (le catalogue, source unique), **D91** (la pilule retirée), **D93** (pourquoi
+  les fiches de parité n'importent pas), **D105** / **D110** (rendre une règle structurelle),
+  **D107** (un correctif non vu), **A198 c** / **A198 ter**, **A224 lot 5** (recenser plutôt que
+  mesurer une couverture).
