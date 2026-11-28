@@ -2923,7 +2923,7 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
     repondait pourtant (le harnais refuse de demarrer sinon). Bascule decrite
     dans .env.example lignes 19-24 ; le .env n'est lu qu'au DEMARRAGE.
   * 4 = des fiches decrivant un produit disparu -> corrigees par D126
-    (branche fix/le-cahier-revient-a-l-ecran).
+    (PR #441, mergee le 28/11, 21 controles sur 21).
   * 2 = a rejouer : ADM-ETA-2 (un battement de cron depend de ce qui a tourne
     sur le poste) et ADM-E2E-7.
 - LE CAHIER ADMIN N'EST PAS PRONONCE CONFORME : le rejeu est du, et les 18
