@@ -22151,3 +22151,73 @@ Contre-épreuve jouée, parce qu'une fiche qu'on n'a pas vue rougir ne garde rie
   plante immédiatement si elle est fausse : nommée, pas corrigée.
 - **60 dossiers `apps/e2e/resultats-*/` non suivis** polluent `git status` à chaque commande
   (`resultats/` est ignoré, pas ses variantes).
+
+---
+
+# D126 bis — Les deux dernières chaînes d'A198 c, trouvées par le rejeu (28/11/2026)
+
+**Branche** `fix/les-dernieres-chaines-d-a198c` · **Aucun service touché** · suite immédiate de D126
+
+## Ce que le rejeu a appris que la relecture n'avait pas vu
+
+D126 a été corrigé **hors pile** : les 25 contextes d'erreur sur le disque, confrontés au code.
+Le rejeu, lui, a fait tourner les fiches contre la vraie pile — et il a trouvé **deux chaînes de
+plus**, dans le périmètre exact du lot qui venait d'être livré.
+
+**A198 c n'a pas renommé un libellé : il a changé le SUJET de la mesure.** L'alerte ne parle plus
+de « un versement en échec depuis X heures » mais de « un deal terminé depuis X heures dont le
+versement est toujours en échec ». Quatre chaînes en dépendaient :
+
+| # | Chaîne | Corrigée par |
+|---|---|---|
+| 1 | le **titre** de la carte d'alerte | la passe qui a suivi A198 c — son commentaire `// A198 (c)` est resté à côté des trois autres, intact |
+| 2 | le **libellé du paramètre** (`alerts.payoutFailedHours`) | **D126** — douze lignes, cinq fichiers |
+| 3 | la **phrase de détail** de la carte | **ce lot** — trouvée par ADM-ALR-2 au rejeu |
+| 4 | le texte par lequel **ADM-E2E-7 retrouve** cette carte | **ce lot** — c'était le second des deux échecs que D126 avait laissés « sans diagnostic » |
+
+Trois passes pour un seul renommage.
+
+## La leçon, et elle corrige la mienne
+
+D126 écrit : « ne cherche pas le jumeau, **compte les copies** ». Le lot a fait le balayage, et il
+était **trop étroit** : il confrontait au catalogue les libellés cités par `getByLabel` — donc les
+champs de formulaire. La copie d'une **carte** (`toContainText` sur une phrase rédigée) lui était
+invisible. Deux chaînes ont survécu à un lot dont c'était précisément le sujet.
+
+**Compter les copies ne suffit pas si l'on ne compte que la forme qu'on a en tête.** Le balayage
+doit porter sur ce que la chaîne *est* (un texte servi par le produit), pas sur le *sélecteur* par
+lequel la fiche l'atteint.
+
+Et le détail qui pique : la ligne 145 d'`adm-alr-alertes.spec.ts` portait `// A198 (c)` — la preuve
+écrite que quelqu'un était passé là pour cette raison — à **deux lignes** de la phrase oubliée.
+Un commentaire qui dit « j'ai traité ce sujet ici » endort la relecture suivante.
+
+## Ce qui a été fait
+
+Titre et détail viennent d'un gabarit partagé, seuil interpolé :
+
+```ts
+// apps/e2e/src/fixtures/libelles-du-produit.ts
+export const alertePaiementEnEchec = (seuilHeures: number) => ({
+  regle: "PAYOUT_FAILED_48H", // identifiant figé : garde « 48H » quel que soit le seuil (attendu)
+  titre: `Versements non partis ${seuilHeures} h après la fin du deal`,
+  detail: (deals: number) =>
+    `${deals} deal(s) terminé(s) depuis plus de ${seuilHeures} h dont le versement est toujours en échec.`,
+});
+```
+
+**Régime ② de D126, pas ①** : relire ces phrases dans `ops-alerts.rules.ts` validerait n'importe
+quelle formulation, phrase fausse comprise. Elles sont écrites une fois, et les deux fiches qui
+parlent de cette carte les prennent là.
+
+ADM-E2E-7 cherchait sa carte par `filter({ hasText: /Versements? en échec/ })` — un texte que A198 c
+a fait disparaître du titre. Elle la retrouve maintenant par le titre du gabarit, seuil compris.
+
+## Mesures
+
+- `nx typecheck e2e` : **vert**.
+- **ADM-ALR : 4/4 vert (2,4 min)** après correction, la même fiche étant rouge avant — mesuré dans
+  les deux sens, pas déduit.
+- Rejeu cumulé de la soirée : **ADM-CPT 13/13**, **ADM-ACC 3/3**, **ADM-BIL 8/8**, **ADM-ALR 4/4**.
+- **10 des 25 échecs** du passage interrompu sont résolus ET vérifiés à l'écran.
+- ADM-E2E-7 reste à rejouer (pile complète).

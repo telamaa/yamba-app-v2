@@ -22,7 +22,6 @@ export class Inscription {
     await formulaire.locator("#lastName").fill(compte.nom);
     await formulaire.locator("#email").fill(compte.email);
     await formulaire.locator("#password").fill(compte.motDePasse);
-    await formulaire.locator("#passwordConfirm").fill(compte.motDePasse);
     await formulaire.locator('input[type="checkbox"]').check();
     const reponse = this.page.waitForResponse((r) => r.url().includes("/auth/register") && r.request().method() === "POST", { timeout: 30_000 });
     await formulaire.getByRole("button", { name: "Créer mon compte" }).click();

@@ -16,7 +16,7 @@
 import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import { COMPTES } from "../fixtures/comptes";
-import { TITRE_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
+import { CHAMPS_DE_L_INSCRIPTION, ECRAN_DU_CODE, essaisRestants, INDICES_DE_L_INSCRIPTION, SEPARATEUR_SOCIAL_DE_L_INSCRIPTION, SOUS_TITRE_DE_L_INSCRIPTION, TITRE_DE_L_INSCRIPTION } from "../fixtures/libelles-du-produit";
 
 const GOOGLE_CONFIGURE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
@@ -35,13 +35,12 @@ async function ouvrirLInscription(page: Navigateur["page"]): Promise<void> {
   await page.waitForResponse((r) => r.url().includes("/api/"), { timeout: 30_000 }).catch(() => undefined);
 }
 
-async function remplir(page: Navigateur["page"], champs: Partial<Record<"prenom" | "nom" | "email" | "motDePasse" | "confirmation", string>>): Promise<void> {
+async function remplir(page: Navigateur["page"], champs: Partial<Record<"prenom" | "nom" | "email" | "motDePasse", string>>): Promise<void> {
   const f = formulaire(page);
   if (champs.prenom !== undefined) await f.locator("#firstName").fill(champs.prenom);
   if (champs.nom !== undefined) await f.locator("#lastName").fill(champs.nom);
   if (champs.email !== undefined) await f.locator("#email").fill(champs.email);
   if (champs.motDePasse !== undefined) await f.locator("#password").fill(champs.motDePasse);
-  if (champs.confirmation !== undefined) await f.locator("#passwordConfirm").fill(champs.confirmation);
 }
 
 /** Le message d'erreur affiché sous un champ (`aria-describedby` → `#<champ>-error`). */
@@ -61,7 +60,7 @@ async function creerMonCompte(page: Navigateur["page"], attenteMs = 5_000) {
 /** Lance une inscription complète jusqu'à l'écran du code, et rend le compte utilisé. */
 async function jusquAuCode(page: Navigateur["page"], compte: CompteNeuf): Promise<void> {
   await ouvrirLInscription(page);
-  await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+  await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse });
   await formulaire(page).locator('input[type="checkbox"]').check();
   const r = await creerMonCompte(page, 30_000);
   expect(r?.ok(), "POST /auth/register").toBe(true);
@@ -119,14 +118,18 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await expect(page.getByText(SOUS_TITRE_DE_L_INSCRIPTION)).toBeVisible();
 
     const f = formulaire(page);
-    await expect(f.locator("#firstName")).toHaveAttribute("placeholder", "Aminata");
-    await expect(f.locator("#lastName")).toHaveAttribute("placeholder", "Diallo");
-    await expect(f.locator("#email")).toHaveAttribute("placeholder", "prenom@email.com");
+    await expect(f.locator("#firstName")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.prenom);
+    await expect(f.locator("#lastName")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.nom);
+    await expect(f.locator("#email")).toHaveAttribute("placeholder", INDICES_DE_L_INSCRIPTION.email);
     await expect(f.getByText("Prénom", { exact: true })).toBeVisible();
     await expect(f.getByText("Nom", { exact: true })).toBeVisible();
     await expect(f.getByText("E-mail", { exact: true })).toBeVisible();
     await expect(f.getByText("Mot de passe", { exact: true })).toBeVisible();
-    await expect(f.getByText("Confirmer le mot de passe", { exact: true })).toBeVisible();
+    /* Le champ de confirmation a été RETIRÉ du produit (vérifié sur le HTML servi et par recherche
+       dans tout apps/user-ui : aucun id="passwordConfirm"). On assère son absence — une suppression
+       d'interface se garde, sinon elle revient par recopie. */
+    await expect(f.getByText("Confirmer le mot de passe", { exact: true }), "le champ de confirmation a été retiré").toHaveCount(0);
+    await expect(f.locator("#passwordConfirm"), "et son champ avec").toHaveCount(0);
 
     await expect(f.locator('input[type="checkbox"]')).toHaveCount(1);
     await expect(f.getByText(/J'accepte les/)).toBeVisible();
@@ -135,7 +138,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await expect(f.getByText(/de Yamba\./)).toBeVisible();
 
     await expect(f.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
-    await expect(page.locator("main").getByText("ou par e-mail")).toBeVisible();
+    await expect(page.locator("main").getByText(SEPARATEUR_SOCIAL_DE_L_INSCRIPTION)).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: /Google/ })).toBeVisible();
     await expect(page.locator("main").getByRole("button", { name: "Continuer avec Facebook" })).toBeVisible();
     await expect(page.locator("main").getByText("Déjà membre ?")).toBeVisible();
@@ -208,7 +211,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     ];
     const phrases: string[] = [];
     for (const [lettre, motDePasse, attendu] of cas) {
-      await remplir(page, { motDePasse, confirmation: motDePasse });
+      await remplir(page, { motDePasse });
       const r = await creerMonCompte(page, 2_500);
       expect(r, `cas ${lettre} : rien ne part au serveur`).toBeNull();
       const message = erreurSous(page, "password");
@@ -235,7 +238,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
 
     await test.step("WEB-INS-6 · création du compte neuf jusqu'au code", async () => {
       await ouvrirLInscription(page);
-      await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+      await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: compte.email, motDePasse: compte.motDePasse });
 
       // Étape 3 : sans la case — refus, rien ne part.
       const refus = await creerMonCompte(page, 3_000);
@@ -249,19 +252,27 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       expect(r?.ok(), "POST /auth/register").toBe(true);
       await expect(page).toHaveURL(/\/fr\/register\/verify/, { timeout: 60_000 });
 
-      await expect(page.getByText("Vérification sécurisée")).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByRole("heading", { name: "Plus qu'une étape !" })).toBeVisible();
-      await expect(page.getByText("Nous avons envoyé un code à 6 chiffres à :")).toBeVisible();
-      // Écart consigné (5.2) : l'écran MASQUE volontairement l'adresse (« n*********5@r***.dev »), le cahier
-      // attendait « l'adresse saisie ». On vérifie le premier caractère, le « @ » et le domaine.
-      await expect(page.getByText(new RegExp(`^${compte.email[0]}\\*+.*@.*\\.dev$`))).toBeVisible();
-      await expect(page.getByText("Code valable")).toBeVisible();
-      const compteARebours = page.getByText(/^(09|10):[0-5]\d$/).first();
-      await expect(compteARebours).toBeVisible();
-      const t1 = await compteARebours.innerText();
-      await page.waitForTimeout(2_100);
-      const t2 = await compteARebours.innerText();
-      expect(t1 <= "10:00" && t2 < t1, `le compte à rebours décroît (${t1} → ${t2})`).toBe(true);
+      /* D91 a retiré les pilules de sécurité ; celle-ci est partie avec, quand D97 a fusionné les
+         deux écrans de saisie de code. On assère son absence — une suppression se garde. */
+      await expect(page.getByText("Vérification sécurisée"), "plus de pilule de sécurité (D91)").toHaveCount(0);
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.titre })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByText(ECRAN_DU_CODE.adresseEnvoyee)).toBeVisible();
+      /* L'adresse est EN CLAIR, et c'est une DÉCISION : D92 2A, dont le commentaire tient dans
+         `OtpVerifyView.tsx:77` — « jamais masquée : c'est elle qu'on relit ». Le cahier demandait
+         l'adresse saisie, le produit la masquait (écart consigné le 09/09, revérifié le 18/09), et
+         D92 2A a tranché EN FAVEUR DU CAHIER : `lib/auth/email-mask.ts` est supprimé, plus aucun
+         écran ne masque. La fiche avait été réécrite pour épingler le MASQUAGE — donc pour exiger
+         le défaut : elle bloquait sa propre correction. Troisième fois ce soir. */
+      await expect(page.getByText(compte.email, { exact: true }), "l'adresse se relit en clair (D92 2A)").toBeVisible();
+      /* Le COMPTE À REBOURS VIVANT a disparu de l'écran refait : plus de « Code valable » suivi
+         d'un chronomètre décroissant. À sa place, une durée annoncée une fois et trois repères qui
+         répondent à la seule question du moment (« où est mon code ? »). On assère la nouvelle
+         forme ET l'absence de l'ancienne — sinon le chronomètre peut revenir sans que rien le dise. */
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.enRoute })).toBeVisible();
+      await expect(page.getByText(ECRAN_DU_CODE.validite)).toBeVisible();
+      for (const repere of ECRAN_DU_CODE.reperes) await expect(page.getByText(repere)).toBeVisible();
+      await expect(page.getByText("Code valable"), "plus de compte à rebours vivant").toHaveCount(0);
+      await expect(page.getByText(/^(09|10):[0-5]\d$/), "ni son chronomètre").toHaveCount(0);
       await expect(page.getByText("Saisis ton code")).toBeVisible();
       await expect(page.getByLabel("Saisis ton code 6/6")).toBeVisible();
       await expect(page.getByText("Astuce : tu peux coller le code directement.")).toBeVisible();
@@ -280,8 +291,8 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
         const r = await saisirLeCode(page, code);
         expect(r.ok(), `code ${code} refusé`).toBe(false);
         await expect(page.getByText("Code incorrect.")).toBeVisible();
-        const attendu = restants === 1 ? /1\s+essai restant avant invalidation du code/ : new RegExp(`${restants}\\s+essais restants avant invalidation du code`);
-        await expect(page.locator("main").getByText(attendu)).toBeVisible();
+        /* Le produit dit « Encore N essais … » (pluriel ICU) et non « N essais restants … ». */
+        await expect(page.locator("main").getByText(essaisRestants(restants))).toBeVisible();
         restants -= 1;
       }
       // La cinquième : bloqué une minute, la saisie désactivée.
@@ -293,17 +304,23 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       await expect(page.getByLabel("Saisis ton code 1/6")).toBeDisabled();
       await expect(page.getByRole("button", { name: "Valider mon code" })).toBeDisabled();
 
-      // Le blocage survit à un rechargement : le compteur vit sur le serveur.
+      /* Le blocage survit à un rechargement, et la PREUVE a changé de forme.
+         La fiche rechargeait puis CLIQUAIT « Valider mon code » pour lire le refus `OTP_LOCKED` du
+         serveur. L'écran refait désactive le bouton ET les six cases pendant le verrou : le clic est
+         désormais impossible, et c'est un progrès (on ne laisse plus tenter un geste voué au refus).
+         L'argument tient autrement, et même mieux : une page FRAÎCHEMENT chargée qui affiche encore
+         le verrou ne peut le savoir que du serveur — le client vient de naître. Le refus typé, lui,
+         est lu sur la réponse de la cinquième tentative, où il est disponible. */
+      const corps5 = (await r5.json().catch(() => ({}))) as { details?: { code?: string; lockUntilSeconds?: number } };
+      expect(corps5.details?.code, "OTP_LOCKED servi par le serveur").toBe("OTP_LOCKED");
+      expect(corps5.details?.lockUntilSeconds ?? 0).toBeGreaterThan(0);
+      expect(corps5.details?.lockUntilSeconds ?? 0).toBeLessThanOrEqual(60);
       await page.reload({ waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "Plus qu'une étape !" })).toBeVisible({ timeout: 60_000 });
-      const apresRechargement = await saisirLeCode(page, "000005");
-      expect(apresRechargement.status(), "toujours bloqué côté serveur").toBeGreaterThanOrEqual(400);
-      const corps = (await apresRechargement.json().catch(() => ({}))) as { details?: { code?: string; lockUntilSeconds?: number } };
-      expect(corps.details?.code, "OTP_LOCKED après rechargement").toBe("OTP_LOCKED");
-      expect(corps.details?.lockUntilSeconds ?? 0).toBeGreaterThan(0);
-      expect(corps.details?.lockUntilSeconds ?? 0).toBeLessThanOrEqual(60);
-      await expect(page.getByText("Saisie bloquée temporairement.")).toBeVisible();
-      test.info().annotations.push({ type: "mesure", description: `verrou restant après rechargement : ${corps.details?.lockUntilSeconds} s` });
+      await expect(page.getByRole("heading", { name: ECRAN_DU_CODE.titre })).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByText("Saisie bloquée temporairement."), "un client neuf connaît le verrou : il vient du serveur").toBeVisible({ timeout: 60_000 });
+      await expect(page.getByLabel("Saisis ton code 1/6")).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Valider mon code" })).toBeDisabled();
+      test.info().annotations.push({ type: "mesure", description: `verrou servi par le serveur : ${corps5.details?.lockUntilSeconds} s, encore affiche apres rechargement` });
     });
 
     await test.step("WEB-INS-8 · « Renvoyer le code » et son délai", async () => {
@@ -328,10 +345,10 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
       // ailleurs : le serveur compte 6, pas 1 — un 7e dirait « 3 », un premier échec dirait « 4 ».
       const r6 = await saisirLeCode(page, "000006");
       expect(r6.ok()).toBe(false);
-      await expect(page.locator("main").getByText(/4\s+essais restants avant invalidation du code/)).toBeVisible();
+      await expect(page.locator("main").getByText(essaisRestants(4))).toBeVisible();
       const r7 = await saisirLeCode(page, "000007");
       expect(r7.ok()).toBe(false);
-      await expect(page.locator("main").getByText(/3\s+essais restants avant invalidation du code/)).toBeVisible();
+      await expect(page.locator("main").getByText(essaisRestants(3))).toBeVisible();
     });
 
     await test.step("WEB-INS-9 · activation du compte avec le bon code", async () => {
@@ -374,7 +391,7 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     await ouvrirLInscription(page);
     const compte = compteNeuf("Recette", "Neuf");
     const emailsAvant = (await mailpit.emailsPour(COMPTES.aminata.email)).length;
-    await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: COMPTES.aminata.email, motDePasse: compte.motDePasse, confirmation: compte.motDePasse });
+    await remplir(page, { prenom: compte.prenom, nom: compte.nom, email: COMPTES.aminata.email, motDePasse: compte.motDePasse });
     await formulaire(page).locator('input[type="checkbox"]').check();
     const r = await creerMonCompte(page, 30_000);
     expect(r?.status(), "refus serveur").toBeGreaterThanOrEqual(400);
@@ -391,20 +408,22 @@ test.describe("WEB-INS — inscription par code email, consentement, Google (cha
     const compte = compteNeuf("Recette", "Neuf");
     await jusquAuCode(page, compte);
 
-    await expect(page.getByText("Trompé d'adresse e-mail ?")).toBeVisible();
+    /* L'accroche « Trompé d'adresse e-mail ? » a disparu avec la fusion des deux écrans (D97) :
+       le geste est désormais un bouton « Modifier » à côté de l'adresse masquée. */
+    await expect(page.getByRole("button", { name: ECRAN_DU_CODE.modifierLAdresse })).toBeVisible();
     let question = "";
     page.once("dialog", (d) => {
       question = d.message();
       void d.accept();
     });
     const annulation = page.waitForResponse((r) => r.url().includes("/auth/register/cancel") && r.request().method() === "POST", { timeout: 30_000 });
-    await page.getByRole("button", { name: "Recommencer" }).click();
+    await page.getByRole("button", { name: ECRAN_DU_CODE.modifierLAdresse }).click();
     expect((await annulation).ok(), "POST /auth/register/cancel").toBe(true);
-    expect(question).toBe("Sûr·e ? Tu devras recommencer toute l'inscription depuis le début.");
+    expect(question, "la question posée avant de détruire l'inscription en attente").toBe(ECRAN_DU_CODE.confirmation);
 
     await expect(page).toHaveURL(/\/fr\/register$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { name: TITRE_DE_L_INSCRIPTION })).toBeVisible({ timeout: 60_000 });
-    for (const champ of ["#firstName", "#lastName", "#email", "#password", "#passwordConfirm"]) {
+    for (const champ of CHAMPS_DE_L_INSCRIPTION) {
       await expect(formulaire(page).locator(champ), `${champ} vide`).toHaveValue("");
     }
     await expect(formulaire(page).locator('input[type="checkbox"]')).not.toBeChecked();

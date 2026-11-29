@@ -43,7 +43,6 @@ async function creerCompteActive(page: Page, mailpit: Mailpit, compte: CompteNeu
   await f.locator("#lastName").fill(compte.nom);
   await f.locator("#email").fill(compte.email);
   await f.locator("#password").fill(compte.motDePasse);
-  await f.locator("#passwordConfirm").fill(compte.motDePasse);
   await f.locator('input[type="checkbox"]').check();
   const reg = page.waitForResponse((r) => r.url().includes("/auth/register") && !r.url().includes("/register/") && r.request().method() === "POST", { timeout: 30_000 });
   await f.getByRole("button", { name: "Créer mon compte" }).click();

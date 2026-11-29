@@ -22,6 +22,7 @@ import { Inscription } from "../pages/inscription";
 import { adresseDeLApi, adresseDeLApiAdmin, adresseDuBackOffice } from "../fixtures/adresses";
 import { lireLeJournal } from "../pages/journal-admin";
 import { attendreLeChargement, debutDuScenario, lireCoteServeur, tuilesDeLaSection } from "../pages/ecran-admin";
+import { alertePaiementEnEchec } from "../fixtures/libelles-du-produit";
 
 const RACINE = resolve(__dirname, "../../../..");
 const apiAdmin = () => adresseDeLApiAdmin();
@@ -311,7 +312,10 @@ test.describe("ADM-E2E — cas de bout en bout 5 à 8 (cahier 02-ADMIN § 6)", (
       /* 3-4. /alerts → carte critique → « Aller traiter → ». */
       await page.goto(`${bo()}/alerts`, { waitUntil: "domcontentloaded" });
       await attendreLeChargement(page);
-      const carteAlerte = page.locator("section, li, article").filter({ hasText: /Versements? en échec/ }).filter({ has: page.getByRole("link", { name: "Aller traiter →" }) }).first();
+      /* La carte se retrouvait par « Versements en échec » — un texte que A198 c a fait disparaître
+         du titre (« Versements NON PARTIS … après la fin du deal »). On la retrouve par le titre
+         du gabarit partagé, seuil compris : le seuil vient d'être posé à 1 h juste au-dessus. */
+      const carteAlerte = page.locator("section, li, article").filter({ hasText: alertePaiementEnEchec(1).titre }).filter({ has: page.getByRole("link", { name: "Aller traiter →" }) }).first();
       await expect(carteAlerte).toBeVisible({ timeout: 60_000 });
       await expect(carteAlerte).toContainText(/1 concerné/);
       await carteAlerte.getByRole("link", { name: "Aller traiter →" }).click();

@@ -14028,3 +14028,137 @@ dire fait partie du travail.
   les fiches de parité n'importent pas), **D105** / **D110** (rendre une règle structurelle),
   **D107** (un correctif non vu), **A198 c** / **A198 ter**, **A224 lot 5** (recenser plutôt que
   mesurer une couverture).
+
+---
+
+# Chapitre — Un balayage ne voit que ce que son critère décrit (D126 bis)
+
+## 1. La situation
+
+Un lot vient d'être livré. Son sujet, écrit noir sur blanc : *« ne cherche pas le jumeau, compte les
+copies »*. Il a fait le balayage, trouvé une chaîne dérivée, corrigé douze lignes dans cinq
+fichiers. Puis on rejoue les fiches contre la vraie pile, et **deux chaînes de plus** tombent — dans
+le périmètre exact du lot.
+
+Ce chapitre explique pourquoi, parce que l'erreur est subtile et très réutilisable.
+
+## 2. Le balayage qui a manqué, et son critère
+
+Voici, en substance, ce que faisait le balayage de D126 :
+
+```js
+// pour chaque fiche, les chaînes citées via getByLabel(...)
+for (const m of src.matchAll(/getByLabel\("([^"]{8,70})"/g)) { … }
+// puis : cette chaîne est-elle un libellé du catalogue des paramètres ?
+```
+
+Il répond très bien à la question **« quel libellé de champ a dérivé ? »**. Mais la chaîne oubliée
+était là :
+
+```ts
+await expect(carte).toContainText("1 versement(s) rejoué(s) sans succès depuis plus de 1 h.");
+```
+
+Ce n'est pas un `getByLabel`, ce n'est pas un libellé de catalogue, c'est la **phrase de détail
+d'une carte** générée par un fichier de règles serveur. Le balayage ne pouvait pas la voir : **son
+critère décrivait le sélecteur, pas la nature de la chaîne.**
+
+**La règle à emporter** : quand tu écris un détecteur, demande-toi *ce que je cherche est-il défini
+par ce que c'est, ou par la façon dont j'y accède ?* Le second est toujours plus étroit que tu ne
+le crois. C'est le cousin d'un défaut que ce dépôt a déjà payé cinq fois sous une autre forme —
+viser **le mot** plutôt que **l'usage** (un `not.toContain('jsdom')` qui attrapait le commentaire
+expliquant l'absence de jsdom).
+
+## 3. Pourquoi quatre chaînes et pas une : le sujet de la mesure a bougé
+
+Le changement d'origine (A198 c) est souvent résumé comme « un renommage de libellé ». C'est faux,
+et c'est la racine de l'affaire. Avant, l'alerte comptait *« un versement en échec depuis X heures »*.
+Après, elle compte *« un deal terminé depuis X heures dont le versement est toujours en échec »* —
+parce que ce qui est en retard, c'est **l'argent dû au Voyageur**, pas l'ancienneté d'un échec
+technique.
+
+Un changement de **sujet de mesure** touche tout ce qui décrit cette mesure :
+
+```ts
+// apps/deal-service/src/services/ops-alerts.rules.ts:46
+{ rule: "PAYOUT_FAILED_48H",
+  title:  `Versements non partis ${T.payoutFailedHours} h après la fin du deal`,
+  detail: `${n} deal(s) terminé(s) depuis plus de ${T.payoutFailedHours} h dont le versement est toujours en échec.` }
+```
+
+… plus le libellé du paramètre dans le catalogue, plus **le texte par lequel une fiche retrouve la
+carte** :
+
+```ts
+// ✗ ce filtre ne matche plus : « en échec » a quitté le TITRE
+page.locator("section, li, article").filter({ hasText: /Versements? en échec/ })
+```
+
+Quatre chaînes. Trois passes pour les trouver. **Quand tu lis un changelog qui dit « renommage »,
+vérifie si c'est un renommage ou un déplacement de sens.**
+
+## 4. Le piège le plus humain du lot : le commentaire qui rassure
+
+À la ligne 145 du fichier fautif :
+
+```ts
+await expect(carte).toContainText("Versements non partis 1 h après la fin du deal"); // A198 (c)
+await expect(carte).toContainText("1 concerné");
+await expect(carte).toContainText("1 versement(s) rejoué(s) sans succès depuis plus de 1 h."); // ← oubliée
+```
+
+Le `// A198 (c)` est la **preuve écrite** que quelqu'un est passé là, exprès, pour cette raison. Et
+c'est précisément ce qui a endormi les relectures suivantes : on lit la marque, on conclut « ce
+sujet est traité ici », on passe. La phrase fautive était à **deux lignes**.
+
+**Un commentaire de traçabilité n'atteste que de la ligne qu'il touche.** Quand tu en poses un,
+pose-le sur le bloc que tu as vérifié, pas sur la première ligne du bloc.
+
+## 5. La correction, et le choix de régime
+
+```ts
+// apps/e2e/src/fixtures/libelles-du-produit.ts
+export const alertePaiementEnEchec = (seuilHeures: number) => ({
+  regle: "PAYOUT_FAILED_48H",
+  titre: `Versements non partis ${seuilHeures} h après la fin du deal`,
+  detail: (deals: number) =>
+    `${deals} deal(s) terminé(s) depuis plus de ${seuilHeures} h dont le versement est toujours en échec.`,
+});
+```
+
+Une **fonction** et non deux constantes, parce que le seuil est interpolé et que la fiche le pose
+elle-même à 1 h. Et **régime ②** (chaîne écrite) plutôt que ① (chaîne lue dans le produit) : relire
+ces phrases dans `ops-alerts.rules.ts` rendrait la fiche aveugle à une formulation fausse. La règle
+de recette ici est bien « la carte dit *cette* phrase », pas « la carte dit ce que le code dit ».
+
+## 6. La vérification, dans les deux sens
+
+Ce qui distingue une correction d'une hypothèse :
+
+```sh
+# avant : la fiche est rouge sur la phrase de détail (trace Playwright, 15 s de délai dépassé)
+# après :
+$ npx nx e2e e2e -- --output=apps/e2e/resultats-alr-2811 adm-alr-alertes
+  4 passed (2.4m)
+```
+
+Rouge mesuré, puis vert mesuré, sur la même fiche. Et pour l'autre chaîne (ADM-E2E-7), le diagnostic
+est écrit comme **hypothèse** jusqu'à son propre rejeu : le titre ne contient plus « en échec », donc
+le filtre ne peut plus matcher — c'est lu dans le code, pas encore vu à l'écran, et la différence
+est dite.
+
+## 7. Ce que le rejeu apporte que la relecture n'apporte pas
+
+D126 a été instruit hors pile, et c'était le bon choix : quatre causes trouvées pour 25 échecs, sans
+rallumer une machine qui venait de redémarrer. Mais une relecture ne voit que ce qu'elle sait
+chercher. **Le rejeu, lui, ne sait rien et regarde tout** — c'est pour cela qu'il a trouvé deux
+chaînes qu'un balayage bien écrit avait manquées.
+
+Les deux ne s'opposent pas, ils se succèdent : trier hors pile pour savoir **quoi** rejouer, rejouer
+pour savoir **si** on avait raison.
+
+## Pour aller plus loin
+
+- Registre : **D126** (les deux régimes de fiche), **A198 c** (le déplacement du sujet de mesure),
+  **D59 3A** (`ops-alerts.rules.ts`), **A224 lot 5** (un détecteur qui contenait son propre angle
+  mort), **D110** (un faux positif finit désactivé).
