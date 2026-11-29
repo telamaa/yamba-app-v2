@@ -26,6 +26,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-nat
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLocalSearchParams } from 'expo-router';
 import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
@@ -79,7 +80,21 @@ export default function FavoritesScreen() {
 
 function FavoritesContent() {
   const t = useTranslations('favorites');
-  const [segment, setSegment] = useState<Segment>('trips');
+  /**
+   * D134 2C — LE SEGMENT S'OUVRE PAR LIEN.
+   *
+   * Il vivait en mémoire locale : aucun appelant ne pouvait ouvrir l'onglet
+   * sur « Souhaits ». Les deux rangées du groupe Alertes du profil auraient
+   * donc mené toutes les deux au même endroit — une porte qui s'ouvre
+   * toujours sur la même pièce est une porte de trop.
+   *
+   * Le paramètre n'est lu qu'au MONTAGE (état initial) : une fois dans
+   * l'onglet, c'est le doigt qui commande, pas l'URL.
+   */
+  const { segment: demande } = useLocalSearchParams<{ segment?: string }>();
+  const [segment, setSegment] = useState<Segment>(
+    (SEGMENTS as readonly string[]).includes(demande ?? '') ? (demande as Segment) : 'trips'
+  );
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   // D88 — le défilement escamote la barre d'onglets (worklet, fil d'interface).
   const onScroll = useTabBarHideOnScroll();
