@@ -3,6 +3,12 @@
 # (même règle que les captures de recette, cf. context/fiches-pr).
 rapport/
 resultats/
+# Et les sorties NOMMÉES par tranche : le harnais se joue fichier par fichier avec
+# `--output=apps/e2e/resultats-<tranche>` pour qu'un passage ne piétine pas les traces du
+# précédent (c'est ainsi que les 25 échecs du 28/11 ont pu être triés HORS PILE, les
+# `error-context.md` étant restés sur le disque). Même nature que `resultats/`, même règle —
+# mesuré le 29/11 : 70 dossiers non suivis, soit un `git status` illisible à chaque commande.
+resultats-*/
 out-tsc/
 
 # Sessions mémorisées par le harnais (cookies des comptes du seed, poste de recette seulement).
