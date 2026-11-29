@@ -24,7 +24,7 @@ import {
   clampedCarrierStats,
   type TripStatus,
 } from "../services/trip-state-machine";
-import { countActiveBookings, hasActiveBookings } from "../services/booking-queries";
+import { countActiveBookings, hasActiveBookings, tripIdsWithActiveBookings } from "../services/booking-queries";
 // ⭐ A28 — gate de publication bi-moteur (D13/D14)
 import {
   resolvePricingEngine,
@@ -34,6 +34,8 @@ import {
 } from "../services/pricing-gate";
 import { chunkUpdateData } from "../lib/mongo-update-chunks";
 import { publicTripWhere } from "../lib/public-visibility.rules";
+// ⭐ D128 — ce qui sort vers le propriétaire est DÉRIVÉ du contrat, jamais recopié
+import { toOwnerTrip } from "../lib/owner-trip.dto";
 import { changedTicketFacts, tripTicketStatusFromDocuments } from "../lib/ticket-status.rules";
 import { computeComparablePriceCents, comparableParamsFromSettings, DEFAULT_COMPARABLE_PARAMS, type ComparableParams } from "../lib/comparable-price";
 import { platformSettings } from "@packages/libs/settings/default";
@@ -339,7 +341,7 @@ export const createTrip = async (
     return res.status(201).json({
       success: true,
       message: shouldPublish ? "Trip published!" : "Draft saved.",
-      trip,
+      trip: toOwnerTrip(trip),
     });
   } catch (error) {
     return next(error);
@@ -496,7 +498,7 @@ export const updateTrip = async (
     return res.status(200).json({
       success: true,
       message: "Trip updated.",
-      trip: updated,
+      trip: toOwnerTrip(updated),
     });
   } catch (error) {
     return next(error);
@@ -562,7 +564,7 @@ export const addTripDocuments = async (
       return res.status(200).json({
         success: true,
         message: "No new documents to add.",
-        trip: updatedTrip,
+        trip: updatedTrip === null ? null : toOwnerTrip(updatedTrip),
       });
     }
 
@@ -614,7 +616,7 @@ export const addTripDocuments = async (
     return res.status(201).json({
       success: true,
       message: `${created.count} document(s) added.`,
-      trip: updatedTrip,
+      trip: updatedTrip === null ? null : toOwnerTrip(updatedTrip),
     });
   } catch (error) {
     return next(error);
@@ -909,7 +911,7 @@ export const getTrip = async (
     const ctx = await buildLifecycleCtx(trip.id);
     const allowedActions = getAllowedActions(trip, ctx);
 
-    return res.status(200).json({ success: true, trip: { ...trip, allowedActions } });
+    return res.status(200).json({ success: true, trip: toOwnerTrip(trip, { allowedActions }) });
   } catch (error) {
     return next(error);
   }
@@ -944,13 +946,18 @@ export const getMyTrips = async (
       },
     });
 
-    // ⭐ Lot 2 — allowedActions par trip (stub booking → coût nul ;
-    // au chantier Booking, remplacer par un count groupé par tripId).
-    const withActions = await Promise.all(
-      trips.map(async (t) => ({
-        ...t,
-        allowedActions: getAllowedActions(t, await buildLifecycleCtx(t.id)),
-      }))
+    // ⭐ D128 3A — la dette que le commentaire précédent nommait est payée :
+    // une seule lecture des réservations pour toute la liste, là où il y avait
+    // un `booking.count` par trajet. L'absence d'un id vaut « aucune ».
+    const avecReservation = await tripIdsWithActiveBookings(trips.map((t) => t.id));
+
+    // ⭐ D128 1A — ce qui sort est DÉRIVÉ du contrat, jamais l'objet Prisma.
+    const withActions = trips.map((t) =>
+      toOwnerTrip(t, {
+        allowedActions: getAllowedActions(t, {
+          hasActiveBookings: avecReservation.has(t.id),
+        }),
+      })
     );
 
     return res.status(200).json({ success: true, trips: withActions, count: withActions.length });

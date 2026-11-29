@@ -37,6 +37,35 @@ export async function hasActiveBookings(tripId: string): Promise<boolean> {
   return count > 0;
 }
 
+/**
+ * D128 3A — la MÊME question, posée pour toute une liste en UNE lecture.
+ *
+ * `getMyTrips` appelait `hasActiveBookings(t.id)` trajet par trajet, soit un
+ * `booking.count` par trajet sur l'écran le plus chaud du Voyageur — le
+ * commentaire du contrôleur nommait déjà la dette (« au chantier Booking,
+ * remplacer par un count groupé par tripId »). Rend l'ENSEMBLE des trajets
+ * qui portent au moins une réservation active ; l'absence d'un id dans
+ * l'ensemble vaut « aucune », exactement comme `hasActiveBookings` → false.
+ *
+ * Liste vide : aucune requête. Un `tripId: { in: [] }` est une lecture qui
+ * ne peut rien rendre, et la poser quand même est le genre de détail qui
+ * reste dans les logs d'une base partagée.
+ */
+export async function tripIdsWithActiveBookings(
+  tripIds: readonly string[]
+): Promise<Set<string>> {
+  if (tripIds.length === 0) return new Set();
+  const lignes = await prisma.booking.findMany({
+    where: {
+      tripId: { in: [...tripIds] },
+      isDeleted: false,
+      status: { in: [...BOOKING_ACTIVE_STATUSES] },
+    },
+    select: { tripId: true },
+  });
+  return new Set(lignes.map((ligne) => ligne.tripId));
+}
+
 /** D72 — combien de deals vivants sur ce trajet (message de refus de l'annulation). */
 export async function countActiveBookings(tripId: string): Promise<number> {
   return prisma.booking.count({
