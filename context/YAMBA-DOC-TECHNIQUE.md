@@ -23013,3 +23013,73 @@ Un trajet sans code pays (données anciennes) affiche la ville seule, sans virgu
 - **Aucun sélecteur de tri** : l'ordre existe et il est documenté ; un contrôle au-dessus de trois
   à dix lignes déjà groupées est un bouton que personne n'ouvre. Il se posera sur la règle
   existante si l'usage le dément.
+
+---
+
+# D134 — L'ordre du web, et sept portes qu'on n'ouvre pas (29/11/2026)
+
+Branche `feat/activite-et-profil`. Lot E, dernier des cinq de la recette du 29/11.
+
+## ① Aligner deux écrans : la mesure réduit le travail de moitié
+
+« L'ordre n'est pas le même et certains libellés ne correspondent pas ». Mesure des deux écrans :
+
+| | web | téléphone (avant) |
+|---|---|---|
+| ordre | Mes trajets · Mes envois · Mes favoris | Mes envois · Demandes reçues · Mes trajets |
+| libellés | « Mes trajets », « Mes envois » | **identiques** |
+| porte en plus | — | **Demandes reçues** |
+
+**Les libellés correspondaient déjà.** Ce qui divergeait, c'est l'ordre — et une porte que le
+téléphone a en plus.
+
+## ② Cette porte en plus ne se referme pas
+
+Sur le site, les demandes reçues sont une **bande** dans le module trajets (A44). Sur le
+téléphone, `deals/mine` est un écran réel, ouvert par **D113** parce qu'un compteur affichait un
+nombre « sans que rien ne permette d'y aller — troisième fois que ce dépôt paie le même défaut, et
+la plus chère : une demande meurt en 24 h ».
+
+**Aligner en la refermant aurait défait D113 pour une symétrie.** Elle prend sa place *avec* les
+trajets, du côté Voyageur : `trajets · demandes · envois`.
+
+## ③ L'écran disait quatre fois qu'il n'y avait rien
+
+```
+« Rien ne t'attend. Tout est à jour. »      ← l'état de la boîte
+« Rien à traiter »                          ← compteur à zéro
+« Aucune demande en attente »               ← compteur à zéro
+« Aucun trajet à finaliser »                ← compteur à zéro
+```
+
+Trois compteurs **toujours présents**, donc trois non-signaux — « un signal toujours là n'est pas
+un signal » (D100, D101). Le nombre n'apparaît qu'à partir de un ; la porte, elle, reste ouverte.
+
+## ④ Le profil reçoit les groupes du web — et seulement ce qui existe
+
+Le site propose **neuf** destinations dans Compte / Alertes / Réglages. L'app en possède **deux** :
+les alertes de route et les Voyageurs suivis, qui sont deux segments de l'onglet Favoris. Profil
+éditable, Sécurité, Paramètres, Aide : **aucun écran natif**.
+
+Poser les sept autres — rangées mortes ou renvois au site — c'est exactement ce que **D125 1B a
+retiré de cet écran deux jours plus tôt** (« un écran qui annonce un lot à venir est une promesse,
+pas une fonction ») et ce que la doctrine A205 interdit.
+
+**On livre les deux portes qui existent, on nomme les sept qui manquent.** L'écran cesse aussi de
+se centrer : trois lignes pouvaient se centrer, des destinations se lisent de haut en bas.
+
+## ⑤ Une rangée qui mène à un segment doit pouvoir l'ouvrir
+
+L'onglet Favoris choisissait son segment en mémoire locale : **aucun lien ne pouvait l'ouvrir sur
+« Souhaits »**. Il accepte désormais un paramètre, validé contre la liste des segments et lu au
+seul montage — une fois dans l'onglet, c'est le doigt qui commande. Sans cela, les deux rangées du
+groupe Alertes auraient mené au même endroit : *une porte qui s'ouvre toujours sur la même pièce
+est une porte de trop.*
+
+## Mesures
+
+- **mobile 1 622 → 1 633** (75 suites) · 11 typechecks, 7 suites, contrôle i18n : verts
+- **Non vu à l'écran** : le simulateur a perdu sa session pendant le lot ; la porte d'identité
+  s'est affichée à sa place — avec son retour, ce qui vérifie D104 au passage.
+- Le contrôle i18n a attrapé une règle maison au passage : « Traveler » porte une majuscule
+  (A144, décision du 13/09).

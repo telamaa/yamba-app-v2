@@ -15084,3 +15084,94 @@ retour à la ligne, chevauchement — ce sont les trois façons dont une mise en
   sans déclaration, dans la requête, sous un nom qui n'existe pas, et **dans la projection du
   client**. La question à poser devant un écran vide n'est jamais « le serveur l'envoie-t-il ? »
   seule — c'est « à quel étage meurt-il ? ».
+
+---
+
+# Chapitre — Aligner deux écrans sans appauvrir le meilleur des deux (D134)
+
+> Lot `feat/activite-et-profil`. Ce que l'on apprend ici : pourquoi « aligner » se mesure avant de
+> se faire, comment on refuse de livrer une structure demandée sans refuser la demande, et ce
+> qu'un paramètre de route coûte quand on l'oublie.
+
+## 1. Mesurer l'écart avant de le combler
+
+Demande : « le bloc Activité sur mobile n'est pas aligné avec le web, l'ordre n'est pas le même et
+certains libellés ne correspondent pas ».
+
+Trois affirmations, et la mesure n'en confirme qu'une et demie :
+
+| | web | téléphone |
+|---|---|---|
+| libellés | « Mes trajets », « Mes envois » | **identiques** |
+| ordre | trajets, envois | envois, demandes, trajets |
+| portes | 3 | 3, dont **une que le web n'a pas** |
+
+Le travail réel : **réordonner**. Et surtout, ne pas supprimer la porte en plus — elle existe
+parce qu'un compteur de demandes ne menait nulle part et qu'une demande **meurt en 24 h** (D113).
+
+**Aligner ne veut pas dire rendre identique.** Quand un des deux fronts a quelque chose de mieux,
+l'alignement se fait dans l'autre sens, ou pas du tout.
+
+## 2. Refuser de livrer une structure sans refuser la demande
+
+« Revoir cette page pour contenir les blocs Compte > Profil, Alertes, Réglages comme dans le web ».
+
+Mesure : le web propose **neuf** destinations dans ces groupes ; l'app en possède **deux**.
+
+On pourrait poser les neuf rangées : sept mèneraient à un écran vide, à une page « bientôt », ou
+au site. L'écran paraîtrait riche, et il serait **moins honnête qu'avant** — deux jours après que
+D125 a retiré de cet écran précisément ce genre de promesse (« un écran qui annonce un lot à venir
+est une promesse, pas une fonction »).
+
+La réponse n'est ni « non » ni « oui » : **on livre les deux portes qui existent, et on nomme les
+sept qui manquent** — dans la décision, pas à l'écran. La demande est satisfaite à hauteur de ce
+que le produit sait faire, et l'écart est écrit noir sur blanc pour le lot qui le comblera.
+
+## 3. Un état local interdit le lien
+
+```ts
+const [segment, setSegment] = useState<Segment>('trips');   // avant
+```
+
+Le segment de l'onglet Favoris vivait en mémoire locale. Conséquence invisible jusqu'au jour où
+l'on veut y mener : **les deux rangées du groupe Alertes auraient ouvert le même segment**.
+
+```ts
+const { segment: demande } = useLocalSearchParams<{ segment?: string }>();
+const [segment, setSegment] = useState<Segment>(
+  (SEGMENTS as readonly string[]).includes(demande ?? '') ? (demande as Segment) : 'trips'
+);
+```
+
+Deux détails qui comptent : la valeur est **validée** contre la liste des segments (un paramètre
+venu d'un lien profond est une entrée comme une autre), et elle n'est lue qu'au **montage** — une
+fois dans l'onglet, c'est le doigt qui commande, pas l'URL.
+
+Règle à retenir : **tout état qui décide de ce qu'on voit finit par devoir être adressable.**
+Onglet actif, filtre, section dépliée : si une autre partie du produit peut vouloir y mener,
+l'état doit pouvoir venir de la route.
+
+## 4. Quand un outil de contrôle connaît la charte mieux que vous
+
+```
+- [mobile en/tabs.json] the role is capitalized: « Traveler » (decision of 13/09)
+  : profile.following = « Followed travelers »
+```
+
+J'avais écrit « Followed travelers ». Le contrôle i18n de la CI connaît A144 — « Voyageur » et
+« Traveler » portent une majuscule partout, parce que c'est un **rôle du produit**, pas un nom
+commun. Trois secondes pour corriger, et la règle n'a jamais eu besoin d'être mémorisée par qui
+que ce soit.
+
+C'est l'argument entier de ce dépôt pour les balayages : **ce qui empêche la répétition est la
+structure, pas la mémoire.**
+
+## 5. Pour aller plus loin
+
+- La section « portes » de l'écran Activité est maintenant dans l'ordre du web. Si le web change
+  le sien, rien ne rougira : c'est une **parité de composition**, qu'aucune fiche ne peut tenir
+  sans devenir une tautologie. Ce qui est gardé, c'est l'ordre *du téléphone* — et une fiche le
+  pin, pour qu'il ne dérive pas tout seul.
+- Un compteur conditionné à `> 0` plutôt qu'un pluriel ICU avec un cas `=0` : les deux sont
+  justes, mais le second affiche *toujours* quelque chose. Le choix dépend de ce que l'absence
+  doit dire — ici, rien.
