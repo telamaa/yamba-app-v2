@@ -115,7 +115,12 @@ function brouillonPubliable(over: Record<string, unknown> = {}) {
     currentStep: 3,
     transportMode: "PLANE",
     originCity: "Paris",
+    // D140 2A — la porte de publication exige désormais un pays des deux
+    // côtés. Le brouillon « publiable » doit donc en porter un : une fixture
+    // qui ne peut plus passer la porte dit la vérité sur le produit.
+    originCountryCode: "FR",
     destinationCity: "Brazzaville",
+    destinationCountryCode: "CG",
     acceptedCategories: ["DOCUMENTS"],
     categoryConditions: [{ category: "DOCUMENTS", priceAmountCents: 1500, priceMode: "FIXED" }],
     pickupLocations: [{ kind: "ADDRESS", label: "Gare de Lyon" }],

@@ -15,7 +15,9 @@ import {
   createTripSchema,
   updateTripSchema,
   formatZodError,
+  completerLesCodesPays, // D140 1A
 } from "../schemas/trip.schema";
+import { codePaysAEcrire } from "@packages/country"; // D140 2A
 // ⭐ Lot 2 — State machine : source de vérité des transitions
 import {
   canPerform,
@@ -203,7 +205,9 @@ export const createTrip = async (
     if (!parsed.success) {
       return next(new ValidationError(formatZodError(parsed.error)));
     }
-    const data = parsed.data;
+    // D140 1A — le serveur complète le code pays à partir du nom. Le client
+    // n'a plus à bien faire : 17 trajets sur 45 n'avaient que le nom.
+    const data = completerLesCodesPays(parsed.data);
     const userId = req.user.id;
     const shouldPublish = data.publish === true;
 
@@ -368,7 +372,9 @@ export const updateTrip = async (
     if (!parsed.success) {
       return next(new ValidationError(formatZodError(parsed.error)));
     }
-    const { publish, ...data } = parsed.data;
+    // D140 1A — même règle qu'à la création : le serveur complète le code pays
+    // des côtés que le patch touche, et ne réveille pas ceux qu'il ignore.
+    const { publish, ...data } = completerLesCodesPays(parsed.data);
 
     const { trip, error, code } = await findOwnedTrip(id, userId);
     if (!trip) return next(ownershipError(code, error));
@@ -1040,6 +1046,17 @@ export const publishTrip = async (
     }
     if (!trip.departureAt) {
       return next(new ValidationError("Departure date is required to publish.", { code: "PUBLISH_DEPARTURE_REQUIRED" }));
+    }
+    // D140 2A — ON NE PUBLIE PAS UN TRAJET DONT ON NE SAIT PAS DIRE LE PAYS.
+    //
+    // La déduction de D140 1A a déjà tourné à l'écriture : ce refus ne tombe
+    // donc que si NI le code NI un nom reconnaissable n'existent — c'est-à-dire
+    // quand le trajet ne sait réellement pas où il va. Un membre qui a tapé
+    // « Brazzaville » sans passer par Places reste publiable.
+    const paysOrigine = codePaysAEcrire({ code: trip.originCountryCode, nom: trip.originCountry });
+    const paysDestination = codePaysAEcrire({ code: trip.destinationCountryCode, nom: trip.destinationCountry });
+    if (!paysOrigine || !paysDestination) {
+      return next(new ValidationError("The country of origin and destination are required to publish.", { code: "PUBLISH_COUNTRY_REQUIRED" }));
     }
     // ⭐ A28 — UN moteur de pricing COMPLET est exige pour publier.
     const pricingEngine = resolvePricingEngine({

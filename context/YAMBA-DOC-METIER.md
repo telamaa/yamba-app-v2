@@ -10986,3 +10986,43 @@ quarante-cinq trajets vivants.
 du pays, **17 le nom seul**, **13 le code seul**, 3 aucun des deux. Tant que ce n'est pas réparé,
 **dix-sept trajets n'affichent aucun drapeau** sur la page de recherche. C'est un lot à part :
 remplir le code partout, et l'exiger des écrivains.
+
+---
+
+# D140 — Un pays, une seule source (29/11/2026)
+
+## Le besoin
+
+Dix-sept trajets sur quarante-cinq n'affichaient **aucun drapeau** sur la page de recherche, et
+treize **aucun pays** sur leur fiche. Personne ne l'avait signalé : chaque écran paraissait
+normal, parce qu'aucun n'était muet sur les mêmes trajets.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D140-1** | Le pays d'un trajet est identifié par son **code ISO**. Le nom s'écrit à la lecture. | Un nom stocké est figé dans la langue de celui qui a publié. |
+| **RG-D140-2** | Le **serveur** complète le code à partir du nom. | Le membre n'a pas à savoir qu'il existe deux colonnes. |
+| **RG-D140-3** | Un code déjà connu n'est **jamais** remplacé par une déduction. | Le code est la source ; le nom n'est qu'un indice. |
+| **RG-D140-4** | Un nom de pays non reconnu **ne produit rien**. | Un code approximatif placerait un colis dans le mauvais pays. |
+| **RG-D140-5** | On ne **publie** pas un trajet dont on ne sait pas dire le pays. | Un trajet qui ne dit pas où il va n'est pas comparable, et son prix non plus. |
+| **RG-D140-6** | Les noms d'usage des pays du produit sont **nommés explicitement**. | « République du Congo » et « Côte d'Ivoire » ne sont pas des fautes : ce sont les noms que les membres écrivent. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Publier un trajet « Brazzaville, République du Congo » sans passer par la saisie assistée | Publication **acceptée**, drapeau 🇨🇬 sur la recherche |
+| **2** | Publier un trajet dont la ville n'est accompagnée d'aucun pays | **Refus** explicite : le pays est requis |
+| **3** | Ouvrir une fiche de trajet | « Ville, **Pays** », le pays dans la langue du lecteur |
+| **4** | Basculer en anglais | « New York, **United States** » |
+| **5** | Un trajet publié avant la réparation | Même affichage : la donnée a été complétée |
+
+## Ce qui reste dû au métier
+
+Les **instantanés de réservation** (`Booking`) portent le même double stockage. Ils n'alimentent
+aujourd'hui que les écrans de **suivi**, où le pays ne s'affiche pas (décision confirmée). Ils
+seront repris le jour où un écran en dépendra.
+
+Et **trois trajets** restent sans pays : ils n'en ont jamais porté, sous aucune forme. On ne devine
+pas un pays à partir d'une ville — « Paris » existe aussi au Texas.

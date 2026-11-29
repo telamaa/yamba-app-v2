@@ -242,15 +242,21 @@ describe('D139 — la fiche d’un trajet montre « Ville, Pays », et elle part
     expect(ecran()).toContain('pays ? `${SEPARATEUR_VILLE_PAYS}${pays}` : \'\'');
   });
 
-  it('le pays vient du CODE, et le nom stocké n’est qu’un repli', () => {
-    // MESURÉ le 29/11 sur les 45 trajets vivants : 12 ont le nom ET le code,
-    // 17 le nom seul, 13 le code seul, 3 aucun. Chaque front lisait une
-    // colonne, donc chacun était aveugle sur un sous-ensemble différent.
+  it('le pays vient du CODE, et PLUS DU TOUT du nom stocké (D140)', () => {
+    // Cette fiche a changé d'attendu, et c'est une DÉCISION, pas un
+    // assouplissement : D139 avait posé le repli `?? lieu.country` en
+    // annonçant sa disparition avec la réparation des données. D140 l'a faite
+    // — 18 trajets réparés, 42 des 45 vivants portent les deux codes, et les
+    // 3 restants n'ont aucun nom de pays. Le repli ne pouvait donc plus rien
+    // servir, et un repli que la donnée rend inatteignable est du code mort
+    // qui ressemble à un filet.
     const code = ecran();
-    expect(code).toContain('countryName(lieu.countryCode, locale) ?? lieu.country');
-    // L'ordre compte : partir du nom stocké afficherait « France » à un
-    // lecteur anglophone, ce que D108 interdit.
-    expect(code).not.toContain('lieu.country ?? countryName');
+    expect(code).toContain('return countryName(lieu.countryCode, locale);');
+    // On vise le REPLI, pas le mot : `lieu.country` est un PRÉFIXE de
+    // `lieu.countryCode`, donc l'interdire interdit aussi le bon usage.
+    // Douzième critère trop large du mois, et le plus bête — attrapé par sa
+    // propre fiche à la première exécution.
+    expect(code).not.toMatch(/\?\?\s*lieu\.country\b/);
   });
 
   it('l’ancienne ligne de pays, qui ne s’affichait jamais, a disparu', () => {

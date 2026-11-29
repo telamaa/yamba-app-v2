@@ -58,8 +58,17 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
 
   // Pays localisé pour le VISITEUR — le texte `country` stocké est figé dans la
   // locale du créateur du trajet, et le jeu d'essai ne remplit que le code ISO.
-  const originCountry = countryName(trip.origin.countryCode, locale, trip.origin.country);
-  const destinationCountry = countryName(trip.destination.countryCode, locale, trip.destination.country);
+  // D140 3A — LE REPLI SUR LE NOM STOCKÉ DISPARAÎT.
+  //
+  // Le 3ᵉ argument servait de filet quand le code manquait. Il ne peut plus
+  // rien servir : le serveur remplit le code à l'écriture, et la réparation a
+  // complété 18 trajets (45 vivants → 42 avec les deux codes ; les 3 restants
+  // n'ont AUCUN nom de pays, donc le repli était vide pour eux aussi). **Un
+  // repli que la donnée rend inatteignable est du code mort qui ressemble à
+  // un filet** — et il fait vivre un nom figé dans la langue du publieur,
+  // ce que D108 a chassé des deux fronts.
+  const originCountry = countryName(trip.origin.countryCode, locale);
+  const destinationCountry = countryName(trip.destination.countryCode, locale);
 
   // Détermination des stopovers selon le mode
   const stopoverCities = (() => {
@@ -152,71 +161,6 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
         </div>
       </div>
 
-      {/*/!* Timeline style BlaBlaCar *!/*/}
-      {/*<div className="flex gap-x-4">*/}
-      {/*  /!* Col 1 : heures + durée *!/*/}
-      {/*  <div className="flex flex-col py-1">*/}
-      {/*    <div className="text-base font-bold leading-none tabular-nums text-slate-900 dark:text-white">*/}
-      {/*      {departureTime}*/}
-      {/*    </div>*/}
-      {/*    <div className="flex flex-1 items-center py-2">*/}
-      {/*      {duration && (*/}
-      {/*        <span className="text-[11px] text-slate-500 dark:text-slate-400">*/}
-      {/*          {duration}*/}
-      {/*        </span>*/}
-      {/*      )}*/}
-      {/*    </div>*/}
-      {/*    <div className="text-base font-bold leading-none tabular-nums text-slate-900 dark:text-white">*/}
-      {/*      {arrivalTime}*/}
-      {/*    </div>*/}
-      {/*  </div>*/}
-
-      {/*  /!* Col 2 : 2 dots reliés par ligne continue + icône transport au centre *!/*/}
-      {/*  <div className="relative flex flex-col items-center py-1">*/}
-      {/*    <div className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[#FF9900] bg-white dark:bg-slate-950" />*/}
-      {/*    <div className="my-1 w-px flex-1 bg-slate-300 dark:bg-slate-700" />*/}
-      {/*    <div className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF9900]" />*/}
-
-      {/*    /!* Icône transport au milieu — fond opaque qui cache la ligne derrière *!/*/}
-      {/*    <div className="absolute left-1/2 top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-slate-500 dark:bg-slate-950 dark:text-slate-400">*/}
-      {/*      <TransportIcon size={12} />*/}
-      {/*    </div>*/}
-      {/*  </div>*/}
-
-      {/*  /!* Col 3 : villes + pays *!/*/}
-      {/*  <div className="flex min-w-0 flex-1 flex-col gap-y-8">*/}
-      {/*    <div>*/}
-      {/*      <div className="text-base font-bold leading-tight text-slate-900 dark:text-white">*/}
-      {/*        {trip.origin.city}*/}
-      {/*        {trip.origin.cityCode && (*/}
-      {/*          <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">*/}
-      {/*      {trip.origin.cityCode}*/}
-      {/*    </span>*/}
-      {/*        )}*/}
-      {/*      </div>*/}
-      {/*      {trip.origin.country && (*/}
-      {/*        <div className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">*/}
-      {/*          {trip.origin.country}*/}
-      {/*        </div>*/}
-      {/*      )}*/}
-      {/*    </div>*/}
-      {/*    <div>*/}
-      {/*      <div className="text-base font-bold leading-tight text-slate-900 dark:text-white">*/}
-      {/*        {trip.destination.city}*/}
-      {/*        {trip.destination.cityCode && (*/}
-      {/*          <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">*/}
-      {/*      {trip.destination.cityCode}*/}
-      {/*    </span>*/}
-      {/*        )}*/}
-      {/*      </div>*/}
-      {/*      {trip.destination.country && (*/}
-      {/*        <div className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">*/}
-      {/*          {trip.destination.country}*/}
-      {/*        </div>*/}
-      {/*      )}*/}
-      {/*    </div>*/}
-      {/*  </div>*/}
-      {/*</div>*/}
 
       {/* Timeline adaptative */}
       {stopoverCities.length === 0 ? (

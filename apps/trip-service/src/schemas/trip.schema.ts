@@ -49,6 +49,8 @@ const optionalTrimmedString = (max: number) =>
   z.string().trim().max(max).optional().nullable();
 
 // ISO code: trim + uppercase, allow null/empty
+import { codePaysAEcrire } from "@packages/country"; // D140 1A
+
 const isoCodeSchema = z
   .union([z.string(), z.null()])
   .transform((v) => {
@@ -339,6 +341,39 @@ export const updateTripSchema = z.object({
 
   publish: z.boolean().optional(),
 });
+
+
+/* ── D140 1A — LE SERVEUR REMPLIT LE CODE PAYS ───────── */
+
+/**
+ * Le client envoyait un nom, un code, ou les deux — et rien ne l'y obligeait.
+ * Résultat mesuré sur 45 trajets : 17 n'avaient que le nom, 13 que le code.
+ * **Le serveur ne demande plus au client de bien faire : il complète.**
+ *
+ * Un code présent gagne toujours (il est la source) ; sinon on le DÉDUIT du
+ * nom. Un nom inconnu laisse `null` — la porte de publication tranchera, et
+ * un brouillon a le droit d'être incomplet.
+ *
+ * S'applique AUX DEUX schémas : deux endroits qui rempliraient ce champ
+ * divergeraient (D110).
+ */
+export function completerLesCodesPays<T extends Record<string, unknown>>(data: T): T {
+  const sortie = { ...data } as Record<string, unknown>;
+  for (const cote of ["origin", "destination"] as const) {
+    const cleCode = `${cote}CountryCode`;
+    const cleNom = `${cote}Country`;
+    // Un champ ABSENT du patch n'est pas modifié : on ne réveille pas une
+    // colonne que l'appelant n'a pas touchée (règle des mises à jour
+    // partielles).
+    if (!(cleCode in sortie) && !(cleNom in sortie)) continue;
+    const deduit = codePaysAEcrire({
+      code: sortie[cleCode] as string | null | undefined,
+      nom: sortie[cleNom] as string | null | undefined,
+    });
+    if (deduit) sortie[cleCode] = deduit;
+  }
+  return sortie as T;
+}
 
 /* ── Inferred types ────────────────────────────────── */
 
