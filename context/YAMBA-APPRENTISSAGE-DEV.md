@@ -14162,3 +14162,165 @@ pour savoir **si** on avait raison.
 - Registre : **D126** (les deux régimes de fiche), **A198 c** (le déplacement du sujet de mesure),
   **D59 3A** (`ops-alerts.rules.ts`), **A224 lot 5** (un détecteur qui contenait son propre angle
   mort), **D110** (un faux positif finit désactivé).
+
+---
+
+# Chapitre — Quand l'instrument est le coupable (D127)
+
+## 1. Le point de départ : une remarque de deux lignes
+
+« Dans les trajets je n'ai pas le même affichage Ville, Pays que dans la recherche. »
+
+Une remarque d'interface. Elle a produit un lot de code minuscule et **trois erreurs de méthode
+instructives**, toutes du même genre : à chaque fois, ce qui était faux n'était pas le produit,
+c'était **l'outil avec lequel je le regardais**.
+
+## 2. Première erreur : lire le mauvais fichier
+
+J'ai trouvé `dashboard/trips/trips.api.ts`, qui ne fait **aucun appel réseau** :
+
+```ts
+export async function getMyTrips(): Promise<CarrierTripItem[]> {
+  await sleep(600);              // délai simulé
+  return [...mockCarrierTrips];  // cinq trajets inventés
+}
+```
+
+Conclusion : « la page est sur bouchon ». J'ai même gravé la décision en ce sens. **Faux.** La
+route dit autre chose :
+
+```tsx
+// app/[locale]/dashboard/trips/page.tsx
+import MyTripsList from "@/components/trips/list/MyTripsList";
+export default function TripsPage() { return <MyTripsList />; }
+```
+
+Il existait **deux** modules « mes trajets » : un ancien à bouchon (servant une route d'aperçu) et
+celui, réel, que la page monte. Le bouchon était vrai, mais hors du chemin de l'utilisateur.
+
+**La règle** : quand deux implémentations se disputent un écran, la question n'est pas « que fait
+ce composant » mais « **que monte la route** ». On ouvre `page.tsx` d'abord. Un inventaire vaut un
+diagnostic, mais seule la route dit ce que l'écran rend.
+
+## 3. La vraie cause : un champ qui meurt à la déclaration
+
+```ts
+const res = await apiClient.get(url, { requireAuth: true });
+return withLocalDatesInList<TripListItem>(res.data);   // un CAST, pas un mapping
+```
+
+Mesuré sur la pile, avec une vraie session :
+
+```
+clés pays : originCountry, originCountryCode, destinationCountry, destinationCountryCode
+valeurs   : { originCity: "Paris", originCountryCode: "FR", … }
+```
+
+Le serveur envoyait le pays. Le type ne le déclarait pas. Comme rien ne *mappe* — on **caste** —
+la donnée existait à l'exécution et était invisible au développeur. Le correctif tient en quatre
+lignes de type.
+
+**À retenir** : un `as T` ne retire pas de champs à l'exécution, mais il les retire de votre
+**vision**. C'est une forme douce du défaut que ce dépôt appelle D102 (« des compteurs
+traversaient le réseau et mouraient au `JSON.parse` »). Quand un écran ne montre pas une donnée
+que l'API sert, regardez le TYPE avant de regarder le serveur.
+
+## 4. Deuxième erreur : un détecteur qui accepte l'à-peu-près
+
+La fiche de recensement devait rougir si une surface perdait son pays. Critère du premier jet :
+
+```ts
+const COUVERT = /VilleEtPays|countryName\(/;
+```
+
+Contre-épreuve : je retire `<VilleEtPays>` de la liste… **la fiche reste verte**. Pourquoi ?
+Parce que le fichier contient toujours `countryName(` — il **calcule** encore le pays pour son
+`aria-label`, sans l'afficher.
+
+```ts
+// le critère corrigé distingue ce qu'on garde de ce qui l'accompagne
+const MONTE_LE_COMPOSANT = /<VilleEtPays\b/;   // pour les surfaces en ligne
+const LOCALISE_LE_PAYS   = /countryName\(/;    // pour celles qui ont leur propre forme
+```
+
+**La règle** : un critère vise **ce qu'on garde**, jamais ce qui l'accompagne. Calculer n'est pas
+afficher. Et la seule façon de le savoir est la contre-épreuve : **casser exprès, et vérifier que
+ça rougit**. Une fiche qu'on n'a pas vue rougir ne garde rien.
+
+## 5. Troisième erreur : une sonde braquée à côté
+
+Le correctif écrit, testé, typé — je mesure à l'écran :
+
+```ts
+const ligne = page.locator("main").getByText("→", { exact: false }).first();
+// → « · Paris → Brazzaville · mar. 8 déc. »   (pas de pays !)
+```
+
+Deux heures de doute possibles ici. Ce qui a tranché : poser un marqueur impossible à manquer
+dans le code modifié.
+
+```tsx
+ZZMARQUEUR<VilleEtPays ville={from} … />
+```
+
+Le marqueur **n'apparaît pas** → ce n'est pas ce code qui rend cette ligne. En lisant alors le
+texte **entier** de la page :
+
+```
+À TRAITER
+Demande de Aminata· Paris → Brazzaville · mar. 8 déc.      ← ce que ma sonde lisait
+TRAJETS À VENIR
+Paris, France→Brazzaville, Congo-Brazzaville               ← ce que mon correctif a fait
+```
+
+Le correctif marchait depuis le début. `.first()` attrapait la **bande d'actions**, un autre
+composant.
+
+**Les deux règles qui en sortent** : `.first()` est un pari sur l'ordre du DOM — on cible par ce
+qui identifie l'élément, pas par son rang. Et avant de déclarer « ça ne marche pas », **prouvez
+que vous regardez le bon élément** : un marqueur absurde dans le code répond en une minute, là où
+la relecture tourne en rond.
+
+## 6. Pourquoi « uniformiser » aurait été une faute
+
+Le plan disait : cinq composants recopient la même composition, mettons-la en commun. La mesure a
+dit non.
+
+| composant | forme du pays | raison |
+|---|---|---|
+| carte de recherche desktop | en ligne, 12 px | la référence |
+| carte de recherche **mobile** | sa propre ligne, **10 px** | pas de place en ligne sur un téléphone |
+| page de détail | sous-ligne « **Région**, Pays » | la forme en ligne ne sait pas rendre la région |
+| bloc itinéraire | sous-ligne 14 px sous l'heure | le lieu n'est pas un suffixe de la ville |
+| vignette d'accueil | une **chaîne** dans une pastille | pas de place pour deux rangs typographiques |
+
+Deux surfaces partagent vraiment la forme en ligne. Les trois autres divergent **pour une raison
+de place**. Les forcer dans un composant commun aurait détruit quatre mises en page réfléchies.
+
+**La règle** : une fiche de cohérence ne demande pas que tout se ressemble, elle demande que
+**toute différence soit une décision écrite**. C'est la différence entre une convention et une
+uniformisation — et c'est ce qui fait qu'on ne désactive pas la fiche six mois plus tard.
+
+## 7. Le garde-fou du dépôt a attrapé ce lot — et avait lui aussi un trou
+
+`recensement.spec.ts` (A224) exige qu'un module pur de `src/lib` soit couvert par une fiche ou
+nommé en exception. Il a rougi sur mon nouveau module le jour même : **le système fonctionne.**
+
+Mais ma fiche existait. Il ne la voyait pas :
+
+```ts
+for (const m of source.matchAll(/from ['"](\.[^'"]+)['"]/g)) { … }   // `import … from` seulement
+```
+
+Je chargeais le module par `require("./ville-et-pays")`. **Troisième angle mort de la même famille
+dans un fichier qui écrit déjà deux fois « on vise l'usage, jamais une orthographe ».** Écrire la
+leçon ne suffit pas : il faut que le **critère** la porte. Les deux côtés ont été corrigés.
+
+## Pour aller plus loin
+
+- Registre : **D99 bis** (la hiérarchie typographique du pays), **D100 3B** (le séparateur
+  orphelin), **D102** (un champ qui meurt à la frontière), **D105** / **D110** (rendre une règle
+  structurelle plutôt que documentée), **D107** (un correctif non vu est une hypothèse déployée),
+  **A224 lot 5** (recenser plutôt que couvrir).
+- `Intl.DisplayNames` : traduire un code ISO sans dictionnaire à maintenir — et pourquoi partir du
+  code plutôt que d'un texte stocké (`lib/country-name.ts`).

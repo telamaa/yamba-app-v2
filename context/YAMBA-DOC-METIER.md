@@ -10428,3 +10428,46 @@ pas la nature de la chaîne.
 | **2** | Changer la phrase de détail dans `ops-alerts.rules.ts` sans toucher au harnais | `ADM-ALR-2` **rouge** — c'est le travail attendu d'une fiche en régime ② |
 | **3** | Renommer le titre de la carte | `ADM-ALR-2` **et** `ADM-E2E-7` rougissent — elles prennent la chaîne au même endroit |
 | **4** | Jouer `ADM-ALR` avant correction | **Rouge** sur la phrase de détail (mesuré le 28/11, puis vert après : 4/4 en 2,4 min) |
+
+---
+
+# D127 — « Ville, Pays » partout pareil (29/11/2026)
+
+## Le besoin
+
+Un membre passe de la recherche à ses propres trajets. Dans la recherche, chaque trajet dit
+« Paris, France → Brazzaville, Congo » ; dans ses trajets, « Paris → Brazzaville ». Le pays
+disparaît sans raison, et deux villes homonymes deviennent indistinguables.
+
+Les deux écrans sont justes pris séparément. C'est leur **collection** qui ment — troisième
+défaut de composition du mois (D104, D124, celui-ci).
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D127-1** | Le pays d'un trajet s'écrit **plus petit et plus clair** que sa ville. | Au même rang typographique, ville et pays se lisent comme deux noms de même importance ; une différence de couleur n'est pas une hiérarchie (D99 bis). |
+| **RG-D127-2** | Le pays se lit dans la langue du **lecteur**, jamais dans celle du créateur du trajet. | `Trip.originCountry` est figé à la publication : un trajet créé en français afficherait « Belgique » à un lecteur anglophone. Le **code ISO** est la source de vérité. |
+| **RG-D127-3** | Un séparateur ne s'affiche **jamais** sans la valeur qu'il introduit. | « Paris, » qui finit dans le vide — défaut déjà mesuré sur « Thomas N. · » (D100 3B). |
+| **RG-D127-4** | Toute surface où un trajet est **l'objet du regard** affiche son pays, ou nomme sa raison de ne pas le faire. | Sans recensement, la treizième carte repartira sans pays, en silence. |
+| **RG-D127-5** | Un champ servi par l'API ne doit pas être **omis du type** du client. | La donnée traversait le réseau et mourait à la déclaration : l'écran ne pouvait pas afficher ce que le serveur envoyait. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir `/fr/dashboard/trips` avec un trajet Paris → Brazzaville | « Paris, **France** → Brazzaville, **Congo-Brazzaville** », le pays plus petit et plus clair — **mesuré à l'écran le 29/11** |
+| **2** | La même page en `/en` | Le pays en anglais : le texte stocké n'est jamais affiché seul |
+| **3** | Un trajet dont le code pays est absent ou inconnu | La ville seule, **sans virgule orpheline** |
+| **4** | Retirer le pays d'une surface recensée | Le recensement **rougit en nommant le fichier** — contre-épreuve jouée |
+| **5** | Recopier la taille/couleur du pays dans un composant | Le recensement **rougit** : la mesure n'a qu'un domicile — contre-épreuve jouée |
+| **6** | Ajouter un nouveau module de règle sans fiche | Le recensement d'A224 rougit (il a attrapé ce lot le jour même) |
+
+## Ce qui reste dû au métier
+
+- La bande « À traiter » de la même page affiche le corridor **sans pays** : son libellé est un
+  gabarit i18n (une phrase traduite ne peut pas porter deux rangs typographiques) et la ligne
+  s'identifie par le prénom de la contrepartie. **Exception nommée, arbitrage ouvert** si l'on
+  juge l'écart visible gênant sur un même écran.
+- L'accueil du tableau de bord mélange des données **réelles et inventées** (deux fonctions à
+  bouchon encore vivantes). À trancher dans un lot à part.
