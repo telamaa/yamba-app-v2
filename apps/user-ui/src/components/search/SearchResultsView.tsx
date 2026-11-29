@@ -31,6 +31,26 @@ type FilterMode = "all" | TransportMode;
 const HEADER_HEIGHT = HAUTEUR_D_EN_TETE;
 const SEARCH_BAR_FIXED_HEIGHT = 96;
 const SIDEBAR_TOP = HEADER_HEIGHT + SEARCH_BAR_FIXED_HEIGHT + 16;
+
+/**
+ * D130 1B — CE QUI SUIT LA GRILLE DÉCIDE DE LA HAUTEUR DU PANNEAU.
+ *
+ * Un élément collant ne peut pas sortir de son bloc conteneur : quand le bas
+ * de la grille arrive, il est POUSSÉ vers le haut et passe derrière la barre
+ * de recherche fixe. Démonstration par les nombres, mesurés dans le DOM le
+ * 29/11 (1440 × 900) : grille 898 px à 337 px du haut, 112 px de contenu
+ * SOUS elle, page 1347 px, donc 447 px de défilement ; le panneau reste collé
+ * tant que `basDeGrille − hauteurPanneau ≥ SIDEBAR_TOP`, soit jusqu'à 359 px
+ * de défilement. **Il manquait exactement 88 px = 112 − 24.**
+ *
+ * Et AGRANDIR le conteneur ne corrige rien : chaque pixel ajouté à la grille
+ * ajoute un pixel à la page, donc un pixel de défilement. L'algèbre le dit —
+ * le premier correctif de ce lot, une `min-height` sur la grille, a été
+ * MESURÉ INERTE avant d'être remplacé par celui-ci. Ce qui se règle, c'est la
+ * HAUTEUR du panneau : il doit tenir dans la fenêtre MOINS ce qui suit la
+ * grille, sinon il n'a pas de quoi rester en place jusqu'au bout.
+ */
+const ESPACE_SOUS_LA_GRILLE = 112;
 const WEIGHT_STORAGE_KEY = "yamba.search.weightKg";
 
 /**
@@ -649,15 +669,28 @@ export default function SearchResultsView() {
                 />
               </div>
 
-              <div className="grid gap-6 md:grid-cols-[280px_1fr] md:items-start">
+              <div
+                className="grid gap-6 md:grid-cols-[280px_1fr] md:items-start"
+                style={{ minHeight: `calc(100vh - ${SIDEBAR_TOP}px)` }}
+              >
                 {/* Sidebar collante : CSS natif (pas de JS au scroll → pas de retard).
                     Le grid a `md:items-start` (indispensable au sticky) et aucun
-                    ancêtre n'a d'overflow hidden — cf. pièges CLAUDE.md. */}
+                    ancêtre n'a d'overflow hidden — cf. pièges CLAUDE.md.
+
+                    D130 1B — ET IL LUI FAUT DE LA COURSE. Un élément collant ne
+                    peut pas sortir de son BLOC CONTENEUR : mesuré dans le DOM,
+                    grille de 898 px pour un panneau de 686 = 212 px de course,
+                    quand la page en scrollait 447. Le panneau collait, puis
+                    repartait vers le haut et finissait DERRIÈRE la barre de
+                    recherche fixe. Avec peu de résultats, la colonne de droite
+                    est courte — donc la grille l'était aussi. La hauteur
+                    minimale rend la course au moins égale à ce que la page
+                    peut scroller tant que les résultats ne dépassent pas. */}
                 <aside
                   className="yamba-sidebar-scroll hidden overflow-y-auto rounded-2xl md:sticky md:block"
                   style={{
                     top: SIDEBAR_TOP,
-                    maxHeight: `calc(100vh - ${SIDEBAR_TOP}px - 24px)`,
+                    maxHeight: `calc(100vh - ${SIDEBAR_TOP + ESPACE_SOUS_LA_GRILLE}px - 24px)`,
                   }}
                 >
                   <SearchFiltersSidebar {...sidebarProps} />

@@ -219,6 +219,7 @@
     "pickup": "Remise",
     "delivery": "Livraison",
     "documentsTitle": "Documents",
+    "documentsHint": "PDF, JPG, PNG, HEIC · {max, number} Mo max",
     "notesTitle": "Notes",
     "actionsTitle": "Actions",
     "requestsTitle": "Demandes",

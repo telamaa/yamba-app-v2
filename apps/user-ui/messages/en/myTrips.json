@@ -219,6 +219,7 @@
     "pickup": "Pickup",
     "delivery": "Delivery",
     "documentsTitle": "Documents",
+    "documentsHint": "PDF, JPG, PNG, HEIC · {max, number} MB max",
     "notesTitle": "Notes",
     "actionsTitle": "Actions",
     "requestsTitle": "Requests",

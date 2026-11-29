@@ -27,6 +27,8 @@ const ALLOWED_MIME_TYPES = [
 ];
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+/** D130 1D — le plafond s'AFFICHE aussi : un seul domicile pour le nombre. */
+export const MAX_SIZE_MB = Math.round(MAX_SIZE_BYTES / (1024 * 1024));
 
 type AuthParams = {
   token: string;
