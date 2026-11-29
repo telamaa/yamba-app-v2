@@ -91,8 +91,8 @@
   "tripper": {
     "title": "Le Voyageur",
     "memberSince": "Membre depuis {date}",
-    "newTripper": "Nouveau Voyageur",
-    "rating": "★ {rating} · {count, plural, =1 {# avis} other {# avis}}"
+    "rating": "★ {rating} · {count, plural, =1 {# avis} other {# avis}}",
+    "openProfile": "Voir le profil de {name}"
   },
   "notes": {
     "title": "Notes du Voyageur"

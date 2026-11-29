@@ -23722,3 +23722,82 @@ avait annoncé cette disparition.
 Les instantanés `Booking` portent le même double stockage. Leurs écrans sont ceux du **suivi**,
 exclus de l'affichage du pays par D131 et confirmés par l'arbitrage de D139 : on les nomme, et ils
 attendront d'avoir un écran qui en dépende.
+
+---
+
+# D141 — La réputation se montre, elle ne se déduit pas (29/11/2026)
+
+Branche `feat/la-reputation-se-montre`. La dette D29 ①, nommée depuis D136.
+
+## Le constat, en deux temps
+
+```
+$ grep -rn "reputation" apps/mobile/src | wc -l
+0
+```
+
+`GET /users/:slug/public` sert **exactement** les faits de D29 ① — niveau NEW/CONFIRMED/TOP, note
+moyenne, nombre d'avis, courses terminées, annulations tardives, ancienneté, aperçu des avis,
+compteurs d'abonnés. Le serveur est prêt depuis B5 ; **aucune route de l'app ne menait au profil
+d'un membre**.
+
+Et le seul endroit où l'app parlait de réputation, **elle la déduisait** :
+
+```tsx
+{ratedCarrier !== null ? t('tripper.rating', …) : t('tripper.newTripper')}
+```
+
+« Nouveau Voyageur » s'affichait dès que le nombre d'avis valait zéro — **pas** quand le serveur
+dit `level: "NEW"`. Les deux divergent dans un cas qui n'a rien de théorique : un Voyageur qui a
+terminé douze courses sans qu'aucune note soit encore **révélée** est `CONFIRMED` au serveur et
+« Nouveau » à l'écran. **Et c'est exactement la situation que D136 vient de réparer** — le
+double-aveugle de D53 retardait les révélations parce que le Voyageur ne pouvait pas noter.
+
+Septième fois cette semaine : **un verdict servi remplacé par une déduction cliente.**
+
+## Et l'onglet « Voyageurs suivis » ne pouvait pas se remplir
+
+`listMyFollowing` existe depuis toujours, D131 a corrigé son affichage, et **aucun écran ne savait
+appeler `POST /users/:slug/follow`**. Un membre qui ne vit que dans l'app voyait un onglet condamné
+à rester vide.
+
+> **Une liste que l'on sait lire et pas remplir est une promesse à sens unique** — le défaut que
+> D134 a retiré du profil (une porte qui ne mène nulle part), vu de l'autre côté.
+
+## L'écran montre des faits, jamais un badge seul
+
+`user/[slug]` : identité, ancienneté, les deux marqueurs rares, puis **le niveau avec ce qui le
+compose** — note moyenne et nombre d'avis, courses terminées, annulations tardives.
+
+**Les libellés et leurs critères sont ceux du site, mot pour mot**, et une fiche compare les deux
+dictionnaires : le site avait déjà « Top Voyageur · Au moins 10 Deals terminés, une moyenne ≥ 4,8
+et aucune annulation tardive ». **Les critères affichés sont une exigence de D29 ①** — j'avais
+commencé par inventer une prose approximative ; lire le site a donné mieux, et gratuitement.
+
+La clé est calculée sur **deux** dimensions (`reputation.${role}.${niveau}.label`) : angle mort de
+D83 2A, épinglé par une fiche dans les deux langues.
+
+## Trois frontières payées, toutes déjà connues
+
+1. **A223.** Les constantes vivaient dans `public-user.api.ts` ; le harnais ne peut pas le charger
+   (il tire `expo-constants`). *Quand un test ne peut pas charger ton code, il te dit où est la
+   frontière : on déplace le code, pas la frontière.* → `lib/reputation.ts`, zéro import.
+2. **D107.** `useTopInset()` **et** `edges={['top']}` comptaient la marge haute deux fois — vu à
+   l'écran, le retour descendait d'un pouce. Le bord haut appartient à l'un des deux, jamais aux
+   deux.
+3. **Le recensement des textes (D125 2B)** a trouvé `tripDetail:tripper.newTripper` devenue
+   orpheline. **Supprimée des deux dictionnaires, pas exceptée** : une clé morte n'est pas une
+   exception, c'est un reste.
+
+## Mesures
+
+- mobile **1 709 → 1 727** (82 suites) · trip-service 514 · user-ui 402 · 11 typechecks, i18n :
+  verts
+- OpenAPI : 10 lignes par fichier
+- **Vu à l'écran** : le profil public natif, « Comme Expéditeur · Nouvel Expéditeur · Moins de 3
+  envois terminés » et les trois faits — puis la marge haute corrigée et re-vérifiée
+
+## Reste ouvert
+
+La **liste complète des avis** (le profil sert un aperçu, l'app le montre ; `/public/reviews` et sa
+pagination attendront un écran qui la demande) et la **liste des trajets** d'un Voyageur.

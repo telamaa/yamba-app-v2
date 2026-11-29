@@ -16326,3 +16326,149 @@ La fiche de D139 change d'attendu, et le dit : *c'est une décision, pas un asso
   supprimées
 - **Vu à l'écran** : « Paris, France → New York, États-Unis » sur un trajet dont le code venait
   d'être réparé
+
+---
+
+# Chapitre — Un verdict servi, une liste à sens unique (D141)
+
+## Le point de départ
+
+```sh
+$ grep -rn "reputation" apps/mobile/src | wc -l
+0
+```
+
+Le serveur calcule la réputation visible depuis B5. L'app n'en lisait rien, et aucune route ne
+menait au profil d'un membre.
+
+Mais le vrai départ est une ligne de la fiche d'un trajet :
+
+```tsx
+{ratedCarrier !== null ? t('tripper.rating', …) : t('tripper.newTripper')}
+```
+
+### La notion : une déduction qui coïncide n'est pas une règle
+
+« Zéro avis donc Nouveau » est vrai *la plupart du temps*. Il est faux pour un Voyageur qui a
+terminé douze courses dont aucune note n'est encore **révélée** — et le double-aveugle de D53
+produit exactement cette situation, par construction.
+
+> **Une déduction cliente qui coïncide avec le verdict serveur dans 90 % des cas est pire qu'une
+> déduction toujours fausse : les 10 % restants ne ressemblent pas à un bug.**
+
+Et le lien se referme : **D136 venait de réparer la cause** de ces révélations en retard. Le lot
+qui corrige une cause rend visible ce que la cause masquait.
+
+## Étape 1 — Lire l'autre front avant d'écrire ses textes
+
+Premier jet du dictionnaire : trois niveaux, et une prose de mon cru.
+
+```json
+"levelWhy": { "NEW": "Les premières courses comptent double…" }
+```
+
+Le contrôle i18n a rougi sur un mot de rôle, ce qui m'a fait ouvrir le dictionnaire du site. Il
+contenait déjà, **par rôle**, le libellé **et son critère** :
+
+```
+reputation.carrier.TOP.label    = Top Voyageur
+reputation.carrier.TOP.criteria = Au moins 10 Deals terminés, une moyenne ≥ 4,8 et aucune annulation tardive.
+```
+
+D29 ① demande « critères affichés ». Le site les avait ; j'allais en inventer d'approximatifs.
+
+> **Avant d'écrire une chaîne destinée au membre, chercher si l'autre front l'a déjà écrite.**
+> Quatrième fois ce mois-ci qu'un lot gagne à lire le jumeau — et la première où ça évite une
+> invention plutôt qu'un bug.
+
+La clé devient calculée sur **deux** dimensions :
+
+```tsx
+{t(`reputation.${role}.${reputation.niveau}.label`)}
+```
+
+…donc invisible à `tsc`, au contrôle i18n (il compare FR et EN entre eux) et au harnais. C'est
+l'angle mort de D83 2A, et une fiche le couvre dans les deux langues, pour les six combinaisons.
+
+## Étape 2 — Trois frontières, toutes déjà connues
+
+**A223 — le harnais ne peut pas charger un écran.**
+
+```
+SyntaxError: Cannot use import statement outside a module
+```
+
+La fiche importait `NIVEAUX_DE_REPUTATION` depuis `api/public-user.api.ts`, qui tire `client.ts` →
+`base-url.ts` → `expo-constants`.
+
+> *Quand un test ne peut pas charger ton code, il te dit où est la frontière : on déplace le code,
+> pas la frontière.* (D102, `search-filters.ts`.)
+
+Les constantes, le normaliseur de niveau et le ton descendent dans `lib/reputation.ts`, **zéro
+import** — et une fiche vérifie ce zéro, parce que c'est lui qui garde la porte ouverte.
+
+**D107 — la marge haute comptée deux fois.**
+
+```tsx
+<SafeAreaView edges={['top', 'left', 'right']}>
+  <View style={{ paddingTop: useTopInset() }}>
+```
+
+`useTopInset()` rend déjà le plus grand de l'inset mesuré et de `statusBarHeight`. Le demander
+aussi au `SafeAreaView` l'ajoute une seconde fois : **vu à l'écran**, le bouton de retour
+descendait d'un pouce. *Le bord haut appartient à l'un des deux, jamais aux deux.*
+
+Aucun typecheck, aucune fiche ne pouvait le dire. **Un défaut de mise en page se regarde.**
+
+**D125 2B — le recensement des textes.** En cessant d'utiliser `tripper.newTripper`, je l'ai rendue
+orpheline ; le recensement l'a dit immédiatement. **Supprimée des deux dictionnaires, pas
+exceptée** : *une clé morte n'est pas une exception, c'est un reste.*
+
+## Étape 3 — Une liste que l'on sait lire et pas remplir
+
+```sh
+$ grep -rn "follow" apps/mobile/src | grep -i "post\|unfollow"
+(rien)
+```
+
+`listMyFollowing` existe, D131 a corrigé son affichage — et rien ne sait **créer** un abonnement.
+L'onglet « Voyageurs suivis » d'un membre qui ne vit que dans l'app est condamné à rester vide.
+
+> **Une liste que l'on sait lire et pas remplir est une promesse à sens unique.** C'est le défaut
+> que D134 a retiré du profil (une porte qui ne mène nulle part), vu de l'autre côté : ici la porte
+> existe, c'est la clé qui manque.
+
+Deux détails portent le geste :
+
+```tsx
+{etat.profil.suiviParMoi !== null && !etat.profil.cestMoi ? …}
+await suivreLeVoyageur(profil.slug, !profil.suiviParMoi);
+await charger();            // on RELIT : l'état appartient au serveur
+```
+
+`isFollowedByMe` vaut `null` hors session — **on ne propose pas un geste qui finirait en 401**. Et
+on ne bascule pas l'état localement : une bascule optimiste qui échoue laisse croire que c'est
+fait.
+
+## Pièges payés dans ce lot
+
+1. **Treizième critère trop large du mois** : `expect(ecran).toContain('facts.rating')` cherchait
+   une chaîne que le code n'écrit jamais — la clé est calculée. On vise les trois **identifiants**
+   que l'écran énumère, plus la forme calculée, plus l'existence des clés dans les dictionnaires.
+2. **Une fixture partagée casse tout le harnais.** Ajouter `reputationLevel` au contrat a rougi
+   `test-support/fixtures.ts` : c'est son rôle, et on la complète plutôt que de rendre le champ
+   optionnel « pour que ça passe ».
+3. **Le bundle servi n'est pas le fichier sur le disque** (D102, troisième fois aujourd'hui) : une
+   erreur de parse affichée par Metro pointait un `</View>` que j'avais déjà remplacé.
+
+## Pour aller plus loin
+
+- **Chercher les autres verdicts déduits** : `grep -rn "Count === 0\|length === 0" apps/mobile/src`
+  — chaque occurrence qui débouche sur un LIBELLÉ mérite la question « le serveur ne le dit-il pas
+  déjà ? ».
+- **Les listes à sens unique** : pour chaque `GET /me/<liste>`, demander quel écran écrit dedans.
+
+## Mesures
+
+- mobile **1 709 → 1 727** (82 suites) · trip-service 514 · user-ui 402
+- **Vu à l'écran** : le profil public natif avec le niveau, son critère et ses trois faits

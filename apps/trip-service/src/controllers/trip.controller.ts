@@ -1274,6 +1274,7 @@ export const getPublicTrip: RequestHandler = async (req, res, next) => {
                 bio: true,
                 isVerified: true,
                 isSuperCarrier: true,
+                reputationLevel: true, // D141 1A
                 ratingsAvg: true,
                 ratingsCount: true,
                 totalTripsPublished: true,
@@ -1400,6 +1401,9 @@ export const getPublicTrip: RequestHandler = async (req, res, next) => {
             bio: carrierPage.bio,
             isVerified: carrierPage.isVerified,
             isSuperCarrier: carrierPage.isSuperCarrier,
+            // D141 1A — « NEW » quand la dénormalisation n'a pas encore
+            // tourné : c'est le niveau de départ, pas une absence.
+            reputationLevel: (carrierPage.reputationLevel ?? "NEW") as "NEW" | "CONFIRMED" | "TOP",
             ratingsAvg: carrierPage.ratingsAvg,
             ratingsCount: carrierPage.ratingsCount,
             totalTripsPublished: carrierPage.totalTripsPublished,

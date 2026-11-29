@@ -6953,6 +6953,15 @@
           "isSuperCarrier": {
             "type": "boolean"
           },
+          "reputationLevel": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONFIRMED",
+              "TOP"
+            ],
+            "description": "Visible reputation level (D29 ①) — served, never deduced from the absence of ratings (D141)"
+          },
           "ratingsAvg": {
             "anyOf": [
               {
@@ -6983,6 +6992,7 @@
           "id",
           "isVerified",
           "isSuperCarrier",
+          "reputationLevel",
           "ratingsCount",
           "totalTripsPublished",
           "totalParcelsCarried"

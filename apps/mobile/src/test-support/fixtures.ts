@@ -148,6 +148,9 @@ export function aTrip(patch: Partial<PublicTrip> = {}): PublicTrip {
         bio: null,
         isVerified: true,
         isSuperCarrier: false,
+      // D141 1A — le niveau est SERVI : une fixture sans lui ne décrit plus
+      // ce que le serveur rend.
+      reputationLevel: 'NEW' as const,
         ratingsAvg: 4.8,
         ratingsCount: 12,
         totalTripsPublished: 7,

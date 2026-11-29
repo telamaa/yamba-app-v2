@@ -14,6 +14,7 @@ import authEn from '../../messages/en/auth.json';
 import bookingEn from '../../messages/en/booking.json';
 import favoritesEn from '../../messages/en/favorites.json';
 import myDealsEn from '../../messages/en/myDeals.json';
+import publicProfileEn from '../../messages/en/publicProfile.json'; // D141
 import messagingEn from '../../messages/en/messaging.json';
 import notificationsEn from '../../messages/en/notifications.json';
 import myShipmentsEn from '../../messages/en/myShipments.json';
@@ -30,6 +31,7 @@ import authFr from '../../messages/fr/auth.json';
 import bookingFr from '../../messages/fr/booking.json';
 import favoritesFr from '../../messages/fr/favorites.json';
 import myDealsFr from '../../messages/fr/myDeals.json';
+import publicProfileFr from '../../messages/fr/publicProfile.json'; // D141
 import messagingFr from '../../messages/fr/messaging.json';
 import notificationsFr from '../../messages/fr/notifications.json';
 import myShipmentsFr from '../../messages/fr/myShipments.json';
@@ -49,6 +51,7 @@ export const MESSAGES = {
     booking: bookingFr,
     favorites: favoritesFr,
     myDeals: myDealsFr,
+    publicProfile: publicProfileFr,
     messaging: messagingFr,
     notifications: notificationsFr,
     myShipments: myShipmentsFr,
@@ -67,6 +70,7 @@ export const MESSAGES = {
     booking: bookingEn,
     favorites: favoritesEn,
     myDeals: myDealsEn,
+    publicProfile: publicProfileEn,
     messaging: messagingEn,
     notifications: notificationsEn,
     myShipments: myShipmentsEn,

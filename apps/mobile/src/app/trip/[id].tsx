@@ -564,6 +564,9 @@ function Itinerary({ trip }: { trip: PublicTrip }) {
 
 function Tripper({ trip }: { trip: PublicTrip }) {
   const t = useTranslations('tripDetail');
+  // Le niveau parle le dictionnaire du PROFIL PUBLIC : un même niveau ne
+  // s'écrit pas de deux façons selon l'écran qui le montre (D141 2A).
+  const tp = useTranslations('publicProfile');
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
@@ -581,7 +584,18 @@ function Tripper({ trip }: { trip: PublicTrip }) {
 
   return (
     <Section>
-      <View style={styles.tripperRow}>
+      {/* D141 1C — LA RANGÉE DEVIENT UNE PORTE.
+          Elle affichait des faits sur une personne et ne menait nulle part :
+          un bloc qui donne envie d'en savoir plus sans offrir aucun geste est
+          une impasse d'interface. Le profil public existe maintenant
+          (`user/[slug]`), donc le chevron cesse d'être un mensonge. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('tripper.openProfile', {
+          name: [trip.tripper.firstName, trip.tripper.lastInitial].filter(Boolean).join(' '),
+        })}
+        onPress={() => router.push(`/user/${trip.tripper.publicSlug}`)}
+        style={({ pressed }) => [styles.tripperRow, pressed && { opacity: 0.7 }]}>
         {trip.tripper.avatarUrl ? (
           <Image source={{ uri: trip.tripper.avatarUrl }} style={styles.avatar} />
         ) : (
@@ -596,20 +610,26 @@ function Tripper({ trip }: { trip: PublicTrip }) {
             </ThemedText>
           </View>
         )}
-        {/* Pas de chevron : la fiche profil publique n'existe pas dans
-            l'app — on informe sans promettre de navigation (A210). */}
+        {/* Le chevron dit la porte. Il était absent tant que l'écran
+            n'existait pas — promettre une navigation qui n'existe pas est
+            pire que de ne rien promettre (A210). */}
         <View style={styles.tripperIdentity}>
           <ThemedText type="smallBold" style={styles.tripperName} numberOfLines={1}>
             {trip.tripper.firstName}
             {trip.tripper.lastInitial ? ` ${trip.tripper.lastInitial}.` : ''}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            {/* D141 1A — LE NIVEAU EST SERVI, PLUS DÉDUIT.
+                « Nouveau Voyageur » s'affichait dès que le nombre d'avis
+                valait zéro ; c'est faux pour un Voyageur ayant terminé douze
+                courses dont aucune note n'est encore révélée — et le
+                double-aveugle de D53 produit exactement ce cas. */}
             {ratedCarrier !== null
               ? t('tripper.rating', {
                   rating: formatRating(ratedCarrier.ratingsAvg, intlTagFor(locale)),
                   count: ratedCarrier.ratingsCount,
                 })
-              : t('tripper.newTripper')}
+              : tp(`reputation.carrier.${carrier?.reputationLevel ?? 'NEW'}.label`)}
             {' · '}
             {t('tripper.memberSince', {
               date: formatMemberSince(trip.tripper.memberSince, locale),
@@ -626,7 +646,8 @@ function Tripper({ trip }: { trip: PublicTrip }) {
         {carrier !== null && carrier.isSuperCarrier && (
           <Chip label={t('badges.superTripper')} tone="mango" />
         )}
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      </Pressable>
 
       {carrier?.bio ? (
         // Deux lignes : une présentation s'entrevoit, elle ne s'étale pas.
