@@ -93,7 +93,7 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
       "Suivi d'UN envoi déjà réservé : le corridor y est un rappel de contexte. Le choix est fait, le pays n'aide plus à décider.",
   },
   {
-    fichier: 'src/app/shipment/[id]/rate.tsx',
+    fichier: 'src/components/rating/ecran-de-notation.tsx',
     raison:
       "Notation d'un envoi terminé : le corridor rappelle de quel envoi on parle, en une ligne, au-dessus des étoiles.",
   },

@@ -106,6 +106,14 @@ export type DemandeDeLaListe = {
   /** Ce que le SERVEUR autorise. Lu, jamais déduit. */
   actions: ActionDemande[];
   /**
+   * D136 2A — PEUT-ON NOTER ? C'est le verdict du serveur (`rating.canRate` :
+   * deal terminé, fenêtre de quatorze jours ouverte, pas encore noté par ce
+   * rôle). Il était SERVI par `GET /deals/:id` et absent de ce type —
+   * **sixième forme du défaut de D127 en quatre jours** : un champ qui
+   * traverse le réseau et meurt, ici dans le type du client.
+   */
+  peutNoter: boolean;
+  /**
    * LA REMISE (D116) — ce que le serveur annonce de la saisie du code (A38).
    * `essaisRestants` vaut `null` quand le champ n'est pas servi : on ne
    * suppose pas trois essais, on ne montre rien.
@@ -166,6 +174,7 @@ export function demandeDeLApi(brut: unknown): DemandeDeLaListe | null {
 
   const local = localDateTime(texte(trip.departureAt) || null, texte(trip.originTimezone) || null);
 
+  const notation = objet(demande.rating);
   const actions = Array.isArray(demande.allowedActions)
     ? (demande.allowedActions.filter(
         (a): a is ActionDemande => typeof a === 'string' && ACTIONS.includes(a as ActionDemande)
@@ -186,6 +195,7 @@ export function demandeDeLApi(brut: unknown): DemandeDeLaListe | null {
     devise: texte(pricing.currencyCode) || 'EUR',
     expireLe: statut === 'PENDING' ? texte(demande.expiresAt) || null : null,
     actions,
+    peutNoter: notation.canRate === true,
     essaisRestants: nombreOuNull(demande.deliveryAttemptsLeft),
     verrouJusqua: texte(demande.deliveryLockedUntil) || null,
     jalons: demande.trackingEvents,

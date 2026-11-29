@@ -410,6 +410,14 @@
       "PARCEL_CARE": {
         "name": "Care for the parcel",
         "desc": "Parcel arrived intact, handled well?"
+      },
+      "DECLARATION_CLARITY": {
+        "name": "Clear declaration",
+        "desc": "Did the parcel match what was announced?"
+      },
+      "RESPONSIVENESS": {
+        "name": "Responsiveness",
+        "desc": "Quick replies before and during the trip?"
       }
     },
     "comment": {
@@ -442,16 +450,14 @@
       "title": "Rating unavailable",
       "body": "This shipment cannot be rated at the moment."
     },
-    "wrongRole": {
-      "title": "Not this side",
-      "body": "On this shipment the signed-in account is the Traveler: rating from the Traveler side is not in the app yet."
-    },
     "errors": {
       "conflict": "This shipment can no longer be rated — already rated, or the window closed.",
       "notFound": "This shipment does not exist, or cannot be rated.",
       "validation": "The review was refused: check the rating and the comment.",
       "generic": "Publishing failed. Try again in a moment."
-    }
+    },
+    "roleCarrier": "the Traveler",
+    "roleShipper": "the Shipper"
   },
   "actions": {
     "title": "Your options",

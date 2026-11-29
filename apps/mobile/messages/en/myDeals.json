@@ -65,7 +65,9 @@
     "pickupCta": "Confirm hand-over",
     "pickupCtaWhy": "Are you with the Shipper? Open the parcel, check it, take the photos.",
     "deliverCta": "Confirm hand-over",
-    "deliverCtaWhy": "Are you with the recipient? They received a six-digit code."
+    "deliverCtaWhy": "Are you with the recipient? They received a six-digit code.",
+    "rateCta": "Rate the Shipper",
+    "rateCtaWhy": "Your review stays hidden until they rate you too."
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papers",

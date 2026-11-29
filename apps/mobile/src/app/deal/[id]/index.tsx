@@ -315,6 +315,29 @@ function DemandeContent() {
             </View>
           )}
 
+          {/* D136 2B — NOTER L'EXPÉDITEUR. L'entrée n'existait pas : l'app
+              savait publier, accepter, prendre en charge et remettre, mais pas
+              noter. Comme tous les gestes de cet écran, elle n'apparaît que si
+              le SERVEUR l'autorise (`rating.canRate`) — jamais désactivée,
+              jamais déduite (A209, RG-MOB-1). */}
+          {demande.peutNoter && (
+            <View style={styles.reponses}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('detail.rateCtaWhy')}
+              </ThemedText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({ pathname: '/deal/[id]/rate', params: { id: demande.id } })
+                }
+                style={({ pressed }) => [styles.principal, { opacity: pressed ? 0.85 : 1 }]}>
+                <ThemedText type="smallBold" style={styles.principalLabel}>
+                  {t('detail.rateCta')}
+                </ThemedText>
+              </Pressable>
+            </View>
+          )}
+
           {peutRepondre && (
             <View style={styles.reponses}>
               {/* L'engagement est DIT, juste au-dessus du bouton. C'est ce

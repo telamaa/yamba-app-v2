@@ -10811,3 +10811,53 @@ composants), c'est le **site** qui se répète.
 Les deux trous de conformité du téléphone : **la notation côté Voyageur** (un Voyageur qui vit
 dans l'app ne peut pas noter son Expéditeur — la note reste invisible 14 jours) et **le partage du
 lien de suivi** au destinataire.
+
+---
+
+# D136 — Un Voyageur qui vit dans l'app doit pouvoir noter (29/11/2026)
+
+## Le besoin
+
+La revue des parcours d'après-réservation (D135) a mesuré **deux** trous de conformité sur le
+téléphone. Voici le premier : **un Voyageur ne pouvait pas noter son Expéditeur depuis l'app.**
+
+Le serveur l'autorisait — `GET /deals/:id/rating` répond `canRate: true` à un Voyageur dont la
+course est terminée. L'app refusait, et sans rien dire : aucune entrée sur l'écran du deal, même
+pas désactivée, et l'écran de notation jetait une erreur si on l'atteignait.
+
+## Pourquoi ce n'était pas une gêne d'écran
+
+La notation Yamba est **mutuelle et double-aveugle** (RG-NOT-*, D53) : rien n'est publié tant que
+les deux n'ont pas noté, ou tant que les **quatorze jours** ne sont pas écoulés.
+
+Conséquence mesurée : un Voyageur qui ne note jamais **retarde la révélation de la note qu'il a
+reçue**, à chaque course. Le trou ne privait pas seulement l'Expéditeur d'un avis — **il gelait la
+réputation de celui qui ne notait pas**.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D136-1** | Les **deux** rôles notent, depuis le front où ils vivent. | Une réputation à sens unique n'est pas une réputation : la révélation dépend des deux. |
+| **RG-D136-2** | L'entrée « Noter » n'apparaît **que si le serveur l'autorise** (`canRate`). | Jamais désactivée, jamais déduite d'un statut : le front reflète `allowedActions`, il ne décide pas (A209). |
+| **RG-D136-3** | Les critères notés sont ceux du **rôle évalué**, lu dans la réponse du serveur. | Un Expéditeur est jugé sur la clarté de sa déclaration, pas sur sa communication de voyage ; le rôle vient de `ratedRole`, pas d'une constante d'écran. |
+| **RG-D136-4** | Tout le reste de l'expérience est **identique** d'un rôle à l'autre. | Fenêtre, limite de 280 caractères, double aveugle, avertissement de publicité : une seule règle, un seul écran. |
+| **RG-D136-5** | L'écran poussé se referme **là d'où il vient**. | Le même écran s'ouvre depuis un envoi et depuis un deal : la sortie appartient à l'appelant (D104/D105). |
+| **RG-D136-6** | Un garde-fou dont la raison a disparu est **supprimé**, pas contourné. | Le refus était juste quand il a été écrit (l'app n'avait pas de mode Voyageur) ; il a survécu à D111→D116. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Voyageur, deal terminé, aucune note donnée | La rangée **« Noter l'Expéditeur »** sur l'écran du deal |
+| **2** | La taper | L'écran de notation, **trois critères d'Expéditeur** (clarté de la déclaration, réactivité, ponctualité) |
+| **3** | Envoyer la note | « Note envoyée », la note **reste cachée** tant que l'autre n'a pas noté |
+| **4** | Revenir en arrière | **L'écran du deal** — pas la liste des envois |
+| **5** | Expéditeur, même parcours | Inchangé : son écran, ses trois critères de Voyageur, retour vers son envoi |
+| **6** | Deal dont la fenêtre est fermée | **Aucune rangée** « Noter » |
+
+## Ce qui reste dû au métier
+
+La **réputation visible** (D29 ①) : le serveur calcule le niveau et ses facteurs, **aucun écran
+natif ne les montre**. Noter sans jamais voir le résultat est un demi-parcours. Et le partage du
+lien de suivi public depuis le téléphone — second trou de la revue, lot H.
