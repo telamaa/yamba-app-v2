@@ -22647,3 +22647,91 @@ Deux fiches existantes sont devenues rouges, et **aucune des deux n'était un d�
 4. **Rien de ce lot n'a été VU à l'écran** : les deux blocs sont testés, pas regardés. D107 a
    gravé qu'un correctif d'interface non vu est une hypothèse déployée — la vérification demande
    un trajet dont le billet est refusé, donc la pile et un geste d'administrateur.
+
+---
+
+# D130 — Ce que le regard a trouvé, et ce que la mesure a corrigé (29/11/2026)
+
+Branche `fix/ce-que-le-regard-a-trouve`. Premier des cinq lots ouverts par la recette du 29/11.
+Cinq défauts sans rien de commun **sauf la façon dont ils ont été trouvés** : en regardant.
+
+## ① La devise est un code — et le contrat disait le contraire
+
+```
+GET /trips/search → "currency": "€"      ← mesuré sur la pile
+trip-search.schema.ts → example: "€", description: "Symbole, pas le code ISO"
+apps/user-ui …  → « D123 — trip.currency est un CODE ISO 4217, pas un symbole »
+apps/mobile …   → « D123 — trip.currency est un CODE ISO 4217, pas un symbole »
+```
+
+**Le contrat et ses deux clients se contredisent par écrit, chacun dans un commentaire.** La carte
+passe « € » à `Intl` comme code devise ; `Intl` refuse ; le repli `${toFixed(2)} ${currency}` rend
+**« 24.85 € »** — point décimal anglais, symbole à la française : juste dans **aucune** des deux
+langues. Mesuré dans le DOM en `fr` comme en `en`, à 1440 px comme à 390 px.
+
+**Un défaut qui a l'air correct dans la langue par défaut survit à toutes les relectures.**
+
+Le mappeur sert désormais `trip.currencyCode`, `symbolFor` et sa table disparaissent (c'était la
+dernière des « deux tables devise→symbole » que D123 dénonçait), et le contrat annonce ISO 4217.
+**Vu à l'écran après correction** : `fr → 24,85 €` · `en → €24.85`.
+
+## ② Les filtres qui décrochent — et le correctif qui ne marchait pas
+
+Diagnostic par la mesure, pas par la lecture :
+
+| | |
+|---|---|
+| `position: sticky` | présent, `top: 190px` |
+| ancêtre qui le casse | **aucun** (le piège `overflow-x: clip` du dépôt est respecté) |
+| grille (bloc conteneur) | **898 px**, à 337 px du haut |
+| panneau | **686 px** |
+| sous la grille | **112 px** |
+| page / défilement | 1347 px / **447 px** |
+
+Le panneau reste collé tant que `basDeGrille − hauteurPanneau ≥ 190`, soit **jusqu'à 359 px** de
+défilement : au-delà il est poussé et finit **derrière la barre de recherche fixe** (102 px). Il
+manquait exactement **88 px = 112 − 24**.
+
+**Premier correctif : une `min-height` sur la grille. MESURÉ INERTE** — `calc(100vh − 190px)` vaut
+710 px quand la grille en fait déjà 898. Et l'algèbre dit qu'aucune hauteur de conteneur ne peut
+corriger : **chaque pixel ajouté à la grille ajoute un pixel de défilement**, la course et le
+besoin grandissent ensemble. Ce qui se règle, c'est la **hauteur du panneau** : il doit tenir dans
+la fenêtre moins son collage moins ce qui suit la grille. **Vérifié dans le DOM, à 900 px et à
+790 px de haut : 190 px du haut à tous les défilements** (il finissait à 102).
+
+La `min-height` est conservée pour un autre cas : **zéro résultat**, où la colonne de droite est
+plus courte que le panneau et la course serait négative.
+
+## ③ « · Rejeté » — un séparateur sans sa valeur, troisième fois
+
+`formatSize` rend `""` quand la taille est absente, et le point médian s'affichait quand même.
+RG-D127-3 mot pour mot, déjà payé sur « Thomas N. · » (D100 3B). **Une règle vaut par son
+balayage, pas par son énoncé** : la fiche qui l'interdit existait pour les cartes de recherche.
+
+## ④ « 5 Mo max » sur la page anglaise
+
+Unité française en dur. Le plafond a maintenant **un domicile** (`MAX_SIZE_MB`, exporté du hook qui
+l'applique) et le texte vit dans les deux dictionnaires. **Dette nommée et COMPTÉE** : neuf
+ternaires `isFr ? … : …` subsistent dans ce composant, et une fiche interdit le dixième.
+
+## ⑤ Un refus ne se répare pas sur un trajet qui est parti
+
+Défaut de D129, **trouvé en regardant la section « Passés » de « Mes trajets »** : le bloc
+proposait de redéposer un billet sur un trajet terminé, alors que le serveur **refuse** de revoir
+le billet d'un trajet parti, annulé, terminé ou archivé (`ticketNotReviewableReason`). L'écran
+promettait un geste que l'API rejette. Le motif dérivé se gouverne donc par **la même règle que la
+revue**, appelée et non réécrite — et la liste juge tous ses trajets au **même instant** (A199).
+
+## Mesures
+
+- **trip-service 476 → 484** (33 suites) · **user-ui 366 → 374** (27 suites)
+- 11 typechecks, 7 suites, contrôle i18n : verts · cinq `openapi.json` : +5/−5 lignes
+- Deux correctifs **VUS à l'écran** après coup (la devise, les filtres), un **mesuré inerte puis
+  remplacé** (la `min-height`)
+
+## Ce que ce lot dit de la méthode
+
+D129 a livré 34 fiches vertes, et **trois de ses propres défauts n'étaient visibles qu'à l'œil**.
+Mais la réciproque est aussi vraie : **le regard ne remplace pas la mesure** — c'est le DOM qui a
+donné les 212 px de course et le repli d'`Intl`, pas un coup d'œil. Et c'est la mesure qui a
+invalidé mon premier correctif **après** que je l'aie écrit, commenté et justifié.

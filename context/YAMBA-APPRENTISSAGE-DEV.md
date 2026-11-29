@@ -14670,3 +14670,108 @@ le fichier qui s'en sert encore ne compile plus. Il faut `import` **puis** `expo
 - Lire ensemble `ticket-status.rules.ts` (la synthèse et le motif, 40 lignes) et les 34 fiches du
   lot : le rapport est de un à trois, et c'est le rapport normal quand la difficulté est **où** la
   règle vit, pas ce qu'elle calcule.
+
+---
+
+# Chapitre — Quand l'algèbre tranche un bug de mise en page (D130)
+
+> Lot `fix/ce-que-le-regard-a-trouve`. Ce que l'on apprend ici : pourquoi un `position: sticky`
+> peut être parfaitement écrit et ne pas tenir, comment on le prouve par le calcul plutôt que par
+> l'essai, et ce qu'un repli silencieux peut cacher pendant des mois.
+
+## 1. Un élément collant vit dans une cage
+
+`position: sticky` ne colle pas « à la fenêtre ». Il colle **à l'intérieur de son bloc
+conteneur** : dès que le bas de ce bloc arrive, l'élément est poussé et repart avec la page.
+
+Les filtres de `/search` étaient écrits juste — `top`, `max-height`, `items-start`, et même le
+piège maison évité (`overflow-x: clip` au lieu de `hidden`, sans quoi le collage meurt). Et ils
+décrochaient quand même. **Mesurer d'abord, dans le DOM** :
+
+```js
+grille 898 px (à 337 du haut) · panneau 686 px · sous la grille 112 px
+page 1347 px · fenêtre 900 px → 447 px de défilement
+```
+
+La condition de collage s'écrit alors, et c'est une ligne :
+
+```
+basDeGrille(fenêtre) − hauteurPanneau ≥ top
+(337 + 898 − défilement) − 686 ≥ 190        →  défilement ≤ 359
+```
+
+447 > 359 : il manque **88 px**, c'est-à-dire exactement `112 − 24` (ce qui suit la grille, moins
+la marge laissée dans `max-height`). **Un nombre, pas une impression.**
+
+## 2. Le correctif « évident » était inerte, et l'algèbre le disait
+
+Mon premier réflexe : agrandir le conteneur.
+
+```tsx
+style={{ minHeight: `calc(100vh - ${SIDEBAR_TOP}px)` }}   // 710 px
+```
+
+Mesuré : `minHeightApplique: "710px"` pour une grille qui fait **898**. Un plancher sous le sol —
+**zéro effet**. Et même s'il avait mordu, il n'aurait rien réglé : notons `G` la hauteur ajoutée à
+la grille. La page grandit de `G`, donc le défilement aussi ; la limite de collage grandit de `G`
+également :
+
+```
+défilement ≤ 359 + G   et   défilement = 447 + G      →  447 ≤ 359, toujours faux
+```
+
+**Aucune hauteur de conteneur ne peut corriger ce décrochage.** La variable qui reste est la
+**hauteur du panneau** : il doit tenir dans la fenêtre moins son collage moins ce qui suit la
+grille.
+
+```tsx
+maxHeight: `calc(100vh - ${SIDEBAR_TOP + ESPACE_SOUS_LA_GRILLE}px - 24px)`
+```
+
+Vérifié ensuite dans le DOM à **deux** hauteurs de fenêtre (900 et 790) : 190 px à tous les
+défilements. La leçon de méthode : **quand un correctif de mise en page « devrait » marcher,
+écris l'inégalité.** Elle coûte deux minutes et elle élimine une famille entière d'essais.
+
+## 3. Un repli qui ment mieux que l'erreur
+
+```ts
+try {
+  return amount.toLocaleString(tag, { style: 'currency', currency });   // currency = "€"
+} catch {
+  return `${amount.toFixed(2)} ${currency}`;                            // → "24.85 €"
+}
+```
+
+`Intl` exige un **code ISO 4217**. On lui donnait « € ». Il jette, le repli s'exécute, et il rend
+une chaîne **plausible en français** — c'est pour cela que personne ne l'a vue pendant des mois,
+en français comme en anglais.
+
+Deux enseignements :
+
+- **un repli doit être reconnaissable.** Celui-ci imite si bien le format français qu'il le
+  remplace sans bruit. Un repli qui produit « 24.85 EUR » aurait été corrigé le premier jour ;
+- **quand trois endroits documentent la même donnée, lis-les ensemble.** Le contrat disait
+  « Symbole, pas le code ISO » ; les deux fronts disaient, chacun dans un commentaire, « c'est un
+  code ISO ». Trois vérités écrites, aucune confrontation. C'est le défaut de D128 dans l'autre
+  sens : là le contrat n'était pas appliqué, ici il était appliqué **à l'envers**.
+
+## 4. Ne jamais proposer un geste que l'API refusera
+
+Le bloc « redépose un billet » s'affichait sur un trajet **terminé**. Le serveur, lui, refuse
+depuis toujours de revoir le billet d'un trajet parti :
+
+```ts
+if (ticketNotReviewableReason(trajet, now) !== null) return null;   // la règle existait
+```
+
+On l'**appelle**, on ne la réécrit pas. Et l'instant de jugement est pris **une seule fois** pour
+toute la liste : deux trajets d'une même page ne se jugent pas à deux moments différents (A199).
+
+## 5. Pour aller plus loin
+
+- Les trois défauts de rendu de ce lot (séparateur, unité, bloc au mauvais moment) sont gardés par
+  des fiches qui **lisent le composant comme du texte**. C'est la frontière assumée du harnais du
+  site (A224) : pas de rendu React. Quand une règle mérite mieux, elle **sort** du composant.
+- `Object.freeze` sur une liste exportée, un plafond exporté depuis le hook qui l'applique, une
+  énumération descendue dans sa famille : trois formes d'une même règle — **un nombre, une règle,
+  un domicile** (D110).

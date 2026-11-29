@@ -10578,3 +10578,42 @@ ni pourquoi ni quoi faire. Il peut redéposer dix fois la même photo illisible.
   rien. Un Voyageur qui n'ouvre pas ses emails ne l'apprend qu'en revenant sur son trajet.
 - L'URL du billet part **nue** côté membre alors que le back-office la signe (A198 ter) : dette
   ouverte de D128.
+
+---
+
+# D130 — Cinq mensonges d'écran, trouvés en regardant (29/11/2026)
+
+## Le besoin
+
+Une passe de recette sur la pile réelle. Cinq défauts qu'aucune fiche ne cherchait, parce qu'ils ne
+se voient qu'à l'écran — ou ne se prouvent qu'en mesurant le DOM.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D130-1** | Un montant s'affiche dans la langue du lecteur **sur toutes les surfaces**, la carte de recherche comprise. | « 24.85 € » n'est ni français ni anglais. L'écran le plus consulté du produit l'affichait ainsi. |
+| **RG-D130-2** | Une **devise** qui circule entre serveur et client est un **code ISO 4217**, jamais un symbole. | Le symbole est une MISE EN FORME, et elle dépend de la langue du lecteur — seul `Intl` sait la faire. |
+| **RG-D130-3** | Un panneau annoncé « collant » le reste **jusqu'au bas de la page**. | Sinon il passe derrière la barre fixe et le membre perd ses filtres au milieu de sa lecture. |
+| **RG-D130-4** | Un séparateur ne s'affiche **jamais** sans la valeur qu'il introduit. | Troisième occurrence (RG-D127-3, D100 3B). « · Rejeté » se lit comme une ligne cassée. |
+| **RG-D130-5** | Un plafond affiché (« 5 Mo ») vient du **plafond appliqué**, et s'écrit dans la langue du lecteur. | Deux nombres divergent toujours ; et « Mo » sur une page anglaise est faux. |
+| **RG-D130-6** | Un écran ne propose **jamais** un geste que l'API refusera. | Un billet refusé sur un trajet déjà parti ne se redépose plus : le serveur l'interdit, l'écran doit se taire. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir `/fr/search` puis `/en/search` | **« 24,85 € »** et **« €24.85 »** — vu à l'écran le 29/11 |
+| **2** | Faire défiler `/search` jusqu'en bas | Le panneau de filtres reste à **190 px du haut** — mesuré à 900 px et 790 px de fenêtre |
+| **3** | Une page de recherche **sans résultat** | Le panneau ne décroche pas davantage (plancher de grille) |
+| **4** | Un document sans taille connue | « Rejeté » **sans point médian orphelin** |
+| **5** | La fiche d'un trajet en anglais | « PDF, JPG, PNG, HEIC · 5 **MB** max » |
+| **6** | Un billet refusé sur un trajet **terminé ou parti** | **Aucun** bloc de refus : la réparation n'existe plus |
+| **7** | Le même billet refusé sur un trajet à venir | Le bloc s'affiche — contre-épreuve jouée |
+
+## Ce qui reste dû au métier
+
+- **Neuf** ternaires de langue (`isFr ? … : …`) subsistent dans `TripDocumentsManager` : comptés,
+  gardés par une fiche qui interdit le dixième, non corrigés.
+- Le message d'erreur du téléversement (« Le fichier dépasse 5 Mo. ») reste en français en dur
+  dans `useImageKitUpload`.
