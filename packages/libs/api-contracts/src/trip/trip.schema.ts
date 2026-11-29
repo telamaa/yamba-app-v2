@@ -178,6 +178,16 @@ export const TripSchema = z
     publishedAt: z.iso.datetime().nullish(),
     cancelledAt: z.iso.datetime().nullish(),
     archivedAt: z.iso.datetime().nullish(),
+    /**
+     * D128 0D — le FAIT du masquage, et lui seul. Le propriétaire doit savoir
+     * que son annonce est masquée par Yamba (le site affiche le bandeau depuis
+     * C-PR4/D57) ; le MOTIF (`hiddenReason`), l'AUTEUR (`hiddenByAdminId`) et
+     * la délibération à quatre yeux (`hideProposed*`) restent au back-office.
+     * Le site lisait ce champ sans qu'il soit déclaré — D127 à l'envers.
+     */
+    hiddenByAdminAt: z.iso.datetime().nullish().meta({
+      description: "D57 — hidden by Yamba (reversible, distinct from PAUSED). Reason and admin id stay back-office",
+    }),
     isDeleted: z.boolean().optional(),
     deletedAt: z.iso.datetime().nullish(),
     createdAt: z.iso.datetime(),
