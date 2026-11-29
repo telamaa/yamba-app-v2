@@ -13,7 +13,15 @@ import { track } from "@/lib/analytics";
 import { issueTrackingLink } from "../booking-tracker.api";
 import type { Booking } from "../booking-tracker.types";
 
-export default function BookingTrackingLinkCard({ booking, compact = false }: { booking: Booking; compact?: boolean }) {
+export default function BookingTrackingLinkCard({
+  booking,
+  compact = false,
+  sansCadre = false,
+}: {
+  booking: Booking;
+  compact?: boolean;
+  sansCadre?: boolean;
+}) {
   const t = useTranslations("bookingTracker.trackingLink");
   const [link, setLink] = useState<{ url: string; phone: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,8 +63,15 @@ export default function BookingTrackingLinkCard({ booking, compact = false }: { 
   }
 
   const btn = "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
+  /**
+   * D135 2A — `sansCadre` : le bloc vit DANS celui du partage du code quand il
+   * y a un code (état « pris en charge »), et seul quand il n'y en a pas encore
+   * (état « accepté »). Deux contextes réels, donc une variante assumée — pas
+   * une prop de confort (D105).
+   */
+  const Cadre = sansCadre ? "div" : "section";
   return (
-    <section className={`rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl ${compact ? "p-4" : "p-5"}`}>
+    <Cadre className={sansCadre ? "" : `rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-white"><Link2 size={15} className="text-[#0F766E]" />{t("title", { recipientFirstName })}</div>
       <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">{t("subtitle", { recipientFirstName })}</p>{/* ANO-WEB-54 : sans la variable, next-intl rendait la clé brute */}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -66,6 +81,6 @@ export default function BookingTrackingLinkCard({ booking, compact = false }: { 
       </div>
       {link && <p className="mt-2 break-all text-[11.5px] text-slate-500">{link.url}</p>}
       {error && <p className="mt-2 text-[12px] text-red-600">{error}</p>}
-    </section>
+    </Cadre>
   );
 }

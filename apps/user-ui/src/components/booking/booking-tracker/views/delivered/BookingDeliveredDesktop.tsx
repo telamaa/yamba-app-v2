@@ -13,7 +13,6 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import BookingAcceptedHeader from "../accepted/BookingAcceptedHeader";
 import BookingCarrierCard from "../accepted/BookingCarrierCard";
-import BookingTipList from "../../shared/BookingTipList";
 import ConfirmAllGoodCard from "./ConfirmAllGoodCard";
 import DeliveryRecapCard from "./DeliveryRecapCard";
 import PayoutCountdownCard from "./PayoutCountdownCard";
@@ -43,12 +42,6 @@ export default function BookingDeliveredDesktop({ booking, onCloseAction, onConf
     ? new Date(booking.delivery.deliveredAt)
     : null;
   const whenStr = deliveredAt ? formatWhen(deliveredAt, locale, t) : "";
-
-  const tipItems = [
-    t("delivered.howItWorks.confirm", { carrierFirstName }),
-    t("delivered.howItWorks.nothing"),
-    t("delivered.howItWorks.report"),
-  ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
@@ -94,11 +87,6 @@ export default function BookingDeliveredDesktop({ booking, onCloseAction, onConf
             <ConfirmAllGoodCard booking={booking} onConfirmedAction={onConfirmedAction} />
 
             <DeliveryRecapCard booking={booking} />
-
-            <BookingTipList
-              title={t("delivered.howItWorks.title")}
-              items={tipItems}
-            />
           </div>
 
           {/* Sidebar */}

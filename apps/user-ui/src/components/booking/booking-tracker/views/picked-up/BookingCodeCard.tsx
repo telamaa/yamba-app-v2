@@ -39,6 +39,7 @@ export default function BookingCodeCard({
   const regeneratedCount = booking.deliveryCode.regeneratedCount ?? 0;
   const regenerationsLeft = MAX_CODE_REGENERATIONS - regeneratedCount;
   const recipientFirstName = booking.recipient.firstName;
+  const carrierFirstName = booking.carrier.firstName;
 
   const formattedCode = `${code.slice(0, 3)} ${code.slice(3)}`;
 
@@ -177,7 +178,14 @@ export default function BookingCodeCard({
         </div>
       ) : (
         <p className="mx-auto mt-3 max-w-md text-center text-[11.5px] leading-snug text-amber-800/90 dark:text-amber-300/90 sm:text-[12px]">
-          {t("pickedUp.code.confidentialHint")}{" "}
+          {/* D135 2B — LA CARTE CESSE DE SE CONTREDIRE. Elle disait « garde ce
+              code confidentiel » juste au-dessus d'un bloc qui demande de
+              l'envoyer par WhatsApp. Le risque réel n'est pas la diffusion :
+              c'est que le code arrive au VOYAGEUR sans passer par le
+              destinataire. Cette phrase porte donc la règle ET la mécanique
+              d'arrivée, qui vivait jusqu'ici dans l'encadré d'explication du
+              bas de page (D135 1A). */}
+          {t("pickedUp.code.confidentialHint", { recipientFirstName, carrierFirstName })}{" "}
           {/* ANO-WEB-57 (recette 5.17) : le compteur ne vivait que dans la boîte de confirmation —
               « Aucune régénération restante » était donc impossible à lire, le bouton étant inactif. */}
           <span className="whitespace-nowrap font-semibold">

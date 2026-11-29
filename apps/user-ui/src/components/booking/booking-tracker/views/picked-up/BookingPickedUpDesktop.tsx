@@ -9,7 +9,6 @@
 "use client";
 
 import DisputeInTransitLink from "../../shared/DisputeInTransitLink";
-import BookingTrackingLinkCard from "@/components/booking/booking-tracker/shared/BookingTrackingLinkCard"; // D69
 
 import { useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
@@ -18,7 +17,6 @@ import DealStepper, {
 } from "@/components/carrier/deal/shared/DealStepper";
 import BookingAcceptedHeader from "../accepted/BookingAcceptedHeader";
 import BookingCarrierCard from "../accepted/BookingCarrierCard";
-import BookingTipList from "../../shared/BookingTipList";
 import BookingCodeCard from "./BookingCodeCard";
 import BookingPickedUpBanner from "./BookingPickedUpBanner";
 import BookingPickupPhotos from "./BookingPickupPhotos";
@@ -39,26 +37,12 @@ export default function BookingPickedUpDesktop({
                                                }: Props) {
   const t = useTranslations("bookingTracker");
 
-  const carrierFirstName = booking.carrier.firstName;
-  const recipientFirstName = booking.recipient.firstName;
-
   const steps: StepperStep[] = [
     { id: "accepted", label: t("timeline.steps.accepted") },
     { id: "pickup", label: t("timeline.steps.pickup") },
     { id: "transport", label: t("timeline.steps.transport") },
     { id: "delivery", label: t("timeline.steps.delivery") },
     { id: "verification", label: t("timeline.steps.verification") },
-  ];
-
-  const tipItems = [
-    t("pickedUp.nextSteps.items.transmit", { recipientFirstName }),
-    t("pickedUp.nextSteps.items.travel", {
-      carrierFirstName,
-      originCity: booking.trip.originCity,
-      destinationCity: booking.trip.destinationCity,
-    }),
-    t("pickedUp.nextSteps.items.arrival", { carrierFirstName, recipientFirstName }),
-    t("pickedUp.nextSteps.items.verification"),
   ];
 
   return (
@@ -81,9 +65,6 @@ export default function BookingPickedUpDesktop({
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
                 {t("pickedUp.h1")}
               </h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {t("pickedUp.h1Subtitle", { recipientFirstName, carrierFirstName })}
-              </p>
             </header>
 
             <DealStepper
@@ -99,17 +80,7 @@ export default function BookingPickedUpDesktop({
 
             <BookingShareCode booking={booking} />
 
-            <BookingTrackingLinkCard booking={booking} />
-
             <BookingPickupPhotos booking={booking} />
-
-            <BookingTipList
-              title={t("pickedUp.nextSteps.title")}
-              items={tipItems}
-            />
-
-            {/* B4-PR2 (A72) : « non livré » — 48 h après le départ. */}
-            <DisputeInTransitLink booking={booking} />
           </div>
 
           {/* Sidebar */}
@@ -117,6 +88,14 @@ export default function BookingPickedUpDesktop({
             <div className="sticky top-[88px] space-y-4">
               <BookingTrackingSidebar booking={booking} />
               <BookingCarrierCard booking={booking} compact />
+
+              {/* D135 3A — « SIGNALER » A UNE PLACE, ET ELLE NE BOUGE PAS.
+                  Le lien vivait en bas de la colonne principale ici, et dans
+                  une carte de la colonne de droite à l'état livré : on ne
+                  savait pas où le chercher. Il est désormais au même endroit
+                  pendant toute la durée du suivi — dans la colonne, après le
+                  Voyageur, loin de l'action principale mais toujours visible. */}
+              <DisputeInTransitLink booking={booking} align="center" />
             </div>
           </aside>
         </div>

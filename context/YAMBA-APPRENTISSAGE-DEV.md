@@ -15175,3 +15175,105 @@ structure, pas la mémoire.**
 - Un compteur conditionné à `> 0` plutôt qu'un pluriel ICU avec un cas `=0` : les deux sont
   justes, mais le second affiche *toujours* quelque chose. Le choix dépend de ce que l'absence
   doit dire — ici, rien.
+
+---
+
+# Chapitre — Quand la revue renverse la question (D135)
+
+> Lot `fix/le-suivi-ne-se-repete-pas`. Ce que l'on apprend ici : comment mesurer une redite,
+> pourquoi un encadré d'explication est un symptôme, et comment supprimer sans amputer.
+
+## 1. La mesure a désigné l'autre coupable
+
+La demande : « vérifier si les pages de suivi sont conformes **sur le mobile**, et challenger les
+deux versions ». On part donc chercher ce qui manque au téléphone.
+
+```
+site     : 53 composants · 6 803 lignes · 436 chaînes
+téléphone:  1 écran      · 1 453 lignes · 339 chaînes
+la règle des 3 jours : 17 chaînes côté site, 2 côté téléphone
+```
+
+C'est le site qui est chargé. Le suivi natif avait été écrit **contre** la transposition, et son
+en-tête le disait déjà : « ce serait empiler quinze boîtes grises sur un téléphone ».
+
+**Une revue comparative doit pouvoir conclure que le front qu'on soupçonnait est le bon.** Si la
+mesure ne peut pas renverser la question de départ, ce n'est pas une mesure, c'est une
+illustration.
+
+## 2. Comment on compte une redite
+
+Pas une longueur de phrase, pas un taux de couverture : **le nombre de chaînes qui énoncent la
+même règle**.
+
+```ts
+const dites = chaines(dictionnaire).filter((c) => /3\s*jours|J\+4/i.test(c.texte));
+expect(dites.length <= plafond ? [] : dites.map((d) => d.cle)).toEqual([]);
+```
+
+Deux détails font la différence entre une fiche utile et une fiche qu'on désactive :
+
+- **le message d'échec nomme les chaînes fautives** (`.map((d) => d.cle)`), donc on sait quoi
+  couper sans relire le dictionnaire ;
+- **le plafond porte sa raison**, parce qu'un plafond sans justification est un chiffre arbitraire
+  que le prochain augmentera.
+
+## 3. Le périmètre d'un compteur, c'est l'ÉCRAN — pas le fichier
+
+Premier jet : la fiche comptait tout `bookingTracker.json` et accusait quatre chaînes
+parfaitement justes. Elles appartenaient au **formulaire de signalement** et à la **page publique
+de suivi**, lue par le destinataire — qui n'a aucun des écrans du suivi sous les yeux et a donc
+besoin qu'on lui redise la règle.
+
+```ts
+const AUTRES_ECRANS = [
+  { prefixe: "report.", raison: "…il n'a rien du suivi à l'écran, il doit se suffire." },
+  { prefixe: "senderTracking.", raison: "…lue par le DESTINATAIRE, qui n'a ni compte ni accès." },
+];
+```
+
+C'est la dixième fois ce mois-ci qu'un critère vise trop large dans ce dépôt, et toujours la même
+correction : **l'unité qu'on mesure est celle qui décide** — ici, l'écran que la personne a sous
+les yeux.
+
+## 4. Supprimer sans amputer
+
+Trois encadrés d'explication à retirer. La tentation : les supprimer en bloc. La méthode :
+confronter **chaque puce** à ce que la page affiche déjà.
+
+| encadré | puces | verdict |
+|---|---|---|
+| accepté | 5 | la frise les dit toutes → tout part |
+| pris en charge | 4 | **1** est neuve → elle remonte dans la carte du code |
+| livré | 3 | **1** information est neuve (« 48 h ouvrées ») → elle rejoint la carte de signalement |
+
+Sur douze puces, **deux portaient quelque chose**. Les dix autres étaient le symptôme : *si l'on
+éprouve le besoin de réexpliquer ce qu'on vient de montrer, c'est que ce qu'on a montré n'est pas
+clair.* La bonne réponse est en haut de la page, pas en bas.
+
+## 5. Une phrase qui contredit son écran
+
+```
+« Garde ce code confidentiel. »          ← la carte
+« Partage le code à Clarisse »           ← le bloc juste en dessous
+```
+
+Les deux sont vrais séparément, et ensemble ils ne veulent plus rien dire. Le vrai risque n'est
+pas la diffusion : c'est que le code arrive **au Voyageur** sans passer par le destinataire. Une
+seule phrase le dit — et elle porte en prime la mécanique d'arrivée qu'on vient de supprimer de
+l'encadré :
+
+> « Donne-le à Clarisse, jamais à Thomas : c'est elle qui le lui remettra à l'arrivée, et c'est ce
+> qui valide la livraison. »
+
+**Une consigne se relit toujours avec ce qui l'entoure.** Isolée, elle a l'air juste.
+
+## 6. Pour aller plus loin
+
+- Le résultat se mesure aussi en pixels : la page de l'état « pris en charge » passe de 1 580 à
+  1 290 px, celle de l'état « livré » de 1 449 à 1 242. Une page plus courte n'est pas un but en
+  soi — c'est le signe qu'on a retiré ce qui ne décidait rien.
+- `sansCadre` sur le bloc du lien de suivi : une variante assumée (deux contextes réels — avec et
+  sans code) et non une prop de confort. La frontière avec D105 (« le `BackButton` sans prop
+  `size` ») est là : une prop qui exprime un CONTEXTE est légitime, une prop qui laisse choisir un
+  STYLE ne l'est pas.

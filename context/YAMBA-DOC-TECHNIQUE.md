@@ -23083,3 +23083,80 @@ est une porte de trop.*
   s'est affichée à sa place — avec son retour, ce qui vérifie D104 au passage.
 - Le contrôle i18n a attrapé une règle maison au passage : « Traveler » porte une majuscule
   (A144, décision du 13/09).
+
+---
+
+# D135 — Le suivi montre, il ne se ré-explique pas (29/11/2026)
+
+Branche `fix/le-suivi-ne-se-repete-pas`. Lot F, premier des trois ouverts par la revue des
+parcours d'après-réservation.
+
+## La revue a renversé la question
+
+On cherchait ce qui manquait au téléphone. La mesure dit l'inverse :
+
+| | site | téléphone |
+|---|---|---|
+| fichiers | **53** composants, 6 803 lignes | **1** écran, 1 453 lignes |
+| chaînes | 436 | 339 |
+| la règle des 3 jours est dite dans… | **17 chaînes** | 2 |
+
+Le suivi natif avait été écrit **contre** la transposition (« ce serait empiler quinze boîtes
+grises sur un téléphone ») : page à plat, filets, une seule carte. **Il est déjà la version
+épurée.** La dette est côté site.
+
+## Le défaut a un nom : la page montre, puis se ré-explique
+
+Vu à l'écran avant le lot :
+
+- **état livré** — le délai de trois jours apparaît **cinq fois** sur un seul écran : sous-titre,
+  barre « versement automatique dans 3 jours », « Bloqué jusqu'à J+4 », carte de signalement,
+  encadré « si tu ne fais rien » ;
+- **état pris en charge** — « transmets le code » écrit **trois fois** (titre, étiquette de la
+  carte, titre du bloc de partage), et **deux blocs de partage** qui se suivent (4 boutons puis
+  3) pour deux objets que l'œil confond ;
+- **état accepté** — la frise à cinq étapes **et** l'encadré à cinq puces disent la même chose.
+
+## Épurer, c'est déplacer ce qui sert — pas amputer
+
+Chaque puce des trois encadrés a été confrontée à ce que la page affiche déjà :
+
+| encadré | verdict |
+|---|---|
+| **accepté** (5 puces) | la frise les dit toutes → l'encadré part entier |
+| **pris en charge** (4 puces) | une seule est neuve — « à l'arrivée, {destinataire} communique le code » → **elle devient la phrase de la carte du code** |
+| **livré** (3 puces) | une seule information est neuve — « réponse sous 48 h ouvrées » → **elle rejoint la carte de signalement** |
+
+Et la carte du code cessait de se contredire au passage : « Garde ce code confidentiel » vivait
+juste au-dessus d'un bloc qui demande de l'envoyer par WhatsApp. Le risque réel n'est pas la
+diffusion, c'est que **le code arrive au Voyageur sans passer par le destinataire** — une seule
+phrase porte désormais la règle *et* la mécanique.
+
+## Résultat, mesuré
+
+| | avant | après |
+|---|---|---|
+| la règle des 3 jours, dans les écrans du suivi | **17 chaînes** | **1** (+1 sur la page publique, autre écran) |
+| blocs de partage | 2 (7 boutons) | **1** |
+| hauteur de page · état pris en charge | 1 580 px | **1 290 px** (−18 %) |
+| hauteur de page · état livré | 1 449 px | **1 242 px** (−14 %) |
+| composants | — | **2 supprimés** (`BookingTipList`, `BookingNextStepsTip`) |
+
+**Vu à l'écran** dans les deux états après correction.
+
+## La fiche compte les redites — et son premier jet accusait quatre innocents
+
+Pas un seuil de longueur, pas une couverture : **le nombre de chaînes qui énoncent la même
+règle**, avec un plafond et sa raison. C'est le recensement (A224 lot 5, D131) appliqué à la
+copie — la seule forme qui empêche la dix-huitième répétition, parce qu'une relecture ne voit
+jamais qu'un écran à la fois.
+
+Premier jet : elle comptait **tout le namespace** et accusait le formulaire de signalement et la
+page publique de suivi, qui sont des **écrans à part** — lus par quelqu'un qui n'a pas le suivi
+sous les yeux. Elle compte maintenant **par écran**, et chaque écran écarté porte sa raison.
+*Dixième critère trop large du mois.*
+
+## Reste ouvert
+
+Les **deux trous de conformité du téléphone**, mesurés dans la même revue : la notation côté
+Voyageur (lot G) et le partage du lien de suivi (lot H).
