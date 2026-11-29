@@ -40,5 +40,24 @@
   "failedDeals": "Ce trajet porte des réservations : annule-les d'abord.",
   "emptyTitle": "Aucun trajet pour l'instant",
   "emptyBody": "Tes kilos libres rapportent.",
-  "emptyCta": "Publier un trajet"
+  "emptyCta": "Publier un trajet",
+  "ticket": {
+    "refusedTitle": "Ton billet a été refusé",
+    "rejection": {
+      "ILLEGIBLE": "La photo n'est pas lisible. Reprends-la en entier, à plat et bien éclairée.",
+      "DATES_MISMATCH": "Les dates du billet ne correspondent pas à celles du trajet. Corrige le trajet, ou dépose le bon billet.",
+      "NAME_MISMATCH": "Le nom du billet ne correspond pas à celui de ton compte. Dépose un billet à ton nom.",
+      "SUSPICIOUS": "Ce document n'est pas recevable. Dépose un billet officiel, ou écris-nous."
+    },
+    "rejectionUnknown": "Ce billet n'a pas pu être validé. Dépose-en un autre, ou écris-nous.",
+    "consequence": "Ton trajet reste en ligne, mais il n'affiche plus le badge « Voyage vérifié » et il sort des recherches filtrées sur ce badge.",
+    "resubmit": "Redéposer un billet",
+    "sending": "Envoi…",
+    "resubmitted": "Billet envoyé : il repasse en vérification.",
+    "errorINVALID_TYPE": "Format d'image non accepté.",
+    "errorTOO_LARGE": "Image trop lourde ({max, number} Mo max).",
+    "errorFAILED": "L'envoi a échoué. Réessaie.",
+    "permissionTitle": "Accès aux photos",
+    "permissionBody": "Autorise l'accès pour choisir ton billet."
+  }
 }

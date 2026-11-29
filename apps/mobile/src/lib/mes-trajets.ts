@@ -48,6 +48,18 @@ export type ActionTrajet =
   | 'viewPublic'
   | 'duplicate';
 
+/**
+ * L'état du billet, SYNTHÈSE calculée par le serveur à partir de tous les
+ * billets du trajet (`ticket-status.rules.ts`) : un billet vérifié gagne sur
+ * un rejet, un billet en attente aussi. L'app ne la recalcule pas.
+ */
+export const ETATS_DU_BILLET = ['NOT_SUBMITTED', 'PENDING', 'VERIFIED', 'REJECTED'] as const;
+export type EtatDuBillet = (typeof ETATS_DU_BILLET)[number];
+
+/** D129 — les quatre motifs de refus, dans l'ordre du contrat. */
+export const MOTIFS_DE_REFUS = ['ILLEGIBLE', 'DATES_MISMATCH', 'NAME_MISMATCH', 'SUSPICIOUS'] as const;
+export type MotifDeRefus = (typeof MOTIFS_DE_REFUS)[number];
+
 export type TrajetDeLaListe = {
   id: string;
   statut: StatutTrajet;
@@ -58,6 +70,17 @@ export type TrajetDeLaListe = {
   heureDepart: string;
   prixParKiloCents: number | null;
   capaciteKg: number | null;
+  /**
+   * D129 — l'état du billet, et le motif QUAND il est refusé.
+   *
+   * Les deux sont servis par `GET /trips/my` : l'app ne déduit ni l'un ni
+   * l'autre. Le motif vaut `null` aussi bien quand il n'y a pas de refus que
+   * quand le refus est trop ancien pour en porter un (billets d'avant C-PR4) :
+   * c'est `billet === 'REJECTED'` qui décide d'afficher le bloc, et le motif
+   * qui décide seulement de LA PHRASE.
+   */
+  billet: EtatDuBillet;
+  motifDuRefus: MotifDeRefus | null;
   /** Ce que le SERVEUR autorise. Lu, jamais déduit. */
   actions: ActionTrajet[];
 };
@@ -88,9 +111,18 @@ export function trajetDeLApi(brut: unknown): TrajetDeLaListe | null {
     ? (trajet.allowedActions.filter((a) => typeof a === 'string') as ActionTrajet[])
     : [];
 
+  const billetBrut = texte(trajet.ticketVerificationStatus);
+  const motifBrut = texte(trajet.ticketRejectionReason);
+
   return {
     id,
     statut,
+    billet: (ETATS_DU_BILLET as readonly string[]).includes(billetBrut)
+      ? (billetBrut as EtatDuBillet)
+      : 'NOT_SUBMITTED',
+    motifDuRefus: (MOTIFS_DE_REFUS as readonly string[]).includes(motifBrut)
+      ? (motifBrut as MotifDeRefus)
+      : null,
     depart: texte(trajet.originCity),
     arrivee: texte(trajet.destinationCity),
     dateDepart: texte(trajet.departureDateLocal) || null,

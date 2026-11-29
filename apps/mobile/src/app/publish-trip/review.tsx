@@ -27,7 +27,6 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -39,10 +38,11 @@ import type { SupportedLocale } from '@packages/api-contracts/locale';
 import { PublishStepFrame } from '@/components/publish/publish-step-frame';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Spacing } from '@/constants/theme';
+import { useChoixDuBillet } from '@/hooks/use-choix-du-billet';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
 import { attacherLeBillet, publierLeBrouillon, publierLeTrajet } from '@/lib/api/publish.api';
-import { PHOTO_MAX_MB, uploadTripTicket, type UploadFailureCode } from '@/lib/api/upload.api';
+import { PHOTO_MAX_MB } from '@/lib/api/upload.api';
 import { intlTagFor } from '@/lib/number-format';
 import { formatMoney, formatMoneyFromCents, formatPerKg } from '@/lib/pricing-example';
 import {
@@ -69,8 +69,6 @@ export default function PublishReviewScreen() {
 
   const [envoiEnCours, setEnvoiEnCours] = useState(false);
   const [refus, setRefus] = useState<string | null>(null);
-  const [envoiDuBillet, setEnvoiDuBillet] = useState(false);
-  const [erreurDuBillet, setErreurDuBillet] = useState<UploadFailureCode | null>(null);
   const [montreLesManques, setMontreLesManques] = useState(false);
 
   /**
@@ -93,30 +91,18 @@ export default function PublishReviewScreen() {
    * Un échec d'image doit se voir là où on l'ajoute — sous le bouton
    * « Publier », il obligerait à choisir entre publier sans billet et tout
    * reprendre. Ici, il suffit d'en choisir un autre.
+   *
+   * D129 — le geste lui-même vit dans `useChoixDuBillet` : « Mes trajets » le
+   * rejoue pour redéposer un billet refusé, et deux copies divergeraient.
    */
-  const choisirLeBillet = useCallback(async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(t('ticket.permissionTitle'), t('ticket.permissionBody'));
-      return;
-    }
-    const choix = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (choix.canceled) return;
-    const asset = choix.assets[0];
-    if (!asset) return;
+  const { choisir, envoiEnCours: envoiDuBillet, erreur: erreurDuBillet } = useChoixDuBillet({
+    onRefus: () => Alert.alert(t('ticket.permissionTitle'), t('ticket.permissionBody')),
+  });
 
-    setErreurDuBillet(null);
-    setEnvoiDuBillet(true);
-    const resultat = await uploadTripTicket({
-      uri: asset.uri,
-      mimeType: asset.mimeType ?? null,
-      fileName: asset.fileName ?? null,
-      sizeBytes: asset.fileSize ?? null,
-    });
-    setEnvoiDuBillet(false);
-    if (resultat.ok) setPublishDraft({ billet: resultat.document });
-    else setErreurDuBillet(resultat.code);
-  }, [t]);
+  const choisirLeBillet = useCallback(async () => {
+    const document = await choisir();
+    if (document !== null) setPublishDraft({ billet: document });
+  }, [choisir]);
 
   const publier = useCallback(async () => {
     if (manques.length > 0) {
