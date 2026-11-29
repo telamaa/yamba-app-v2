@@ -29,6 +29,7 @@ import { Font } from '@/constants/typography';
 import { ApiError } from '@/lib/api/client';
 import { getLoginEmail, setLoginEmail } from '@/lib/auth-flow-state';
 import { isValidEmail } from '@/lib/email';
+import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
 
 const TRANSLATED_ERROR_CODES = new Set([
@@ -36,11 +37,6 @@ const TRANSLATED_ERROR_CODES = new Set([
   'TOO_MANY_ATTEMPTS',
   'ACCOUNT_SUSPENDED',
 ]);
-
-function closeAuthSheet() {
-  if (router.canDismiss()) router.dismiss();
-  else router.replace('/');
-}
 
 export default function LoginPasswordScreen() {
   const t = useTranslations('auth');
@@ -80,7 +76,7 @@ export default function LoginPasswordScreen() {
     try {
       await signIn(normalized, password, remember);
       setLoginEmail(null);
-      closeAuthSheet();
+      fermerLaParentheseAuth();
     } catch (err) {
       setError(messageOf(err));
     } finally {
