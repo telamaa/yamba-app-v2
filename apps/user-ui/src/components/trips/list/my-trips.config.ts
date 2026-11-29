@@ -41,6 +41,14 @@ export type TripListItem = {
   arrivalAt?: string | null;
   originTimezone?: string | null;
   destinationTimezone?: string | null;
+  /**
+   * D129 — l'état du billet (SYNTHÈSE calculée par le serveur depuis tous les
+   * billets du trajet) et le motif de son refus, qui ne l'accompagne que
+   * lorsque cet état vaut `REJECTED`. Déclarés ici parce qu'ils sont SERVIS :
+   * un champ servi qu'un type omet meurt à la déclaration (D127).
+   */
+  ticketVerificationStatus?: "NOT_SUBMITTED" | "PENDING" | "VERIFIED" | "REJECTED" | null;
+  ticketRejectionReason?: string | null;
   travelReference: string | null;
   acceptedCategories: string[];
   handDeliveryOnly: boolean;

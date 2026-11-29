@@ -18,6 +18,8 @@ import { setFlashToast } from "@/lib/flash-toast";
 import { countryName } from "@/lib/country-name";
 import TripDocumentsManager from "@/components/trips/create/TripDocumentsManager";
 import TripDealsSection from "@/components/dashboard/trips/TripDealsSection";
+// D129 — quelle phrase pour quel refus : la règle vit hors du composant.
+import { cleDuMotifDeRefus } from "@/lib/trips/billet-refuse";
 import { formatMoneyFromCents, formatPerKg } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import {
@@ -550,6 +552,23 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                 )}
               </div>
             </Section>
+          )}
+
+          {/* D129 — UN REFUS DIT POURQUOI, CE QU'IL COÛTE, ET COMMENT EN SORTIR.
+              Placé JUSTE AU-DESSUS de « Documents », parce que la sortie est là :
+              déposer un nouveau billet remet la vérification en attente côté
+              serveur (`ticket-status.rules.ts`). Une sortie que l'écran ne montre
+              pas n'est pas une sortie (D103).
+              L'état vient de la SYNTHÈSE serveur et le motif ne l'accompagne que
+              lorsqu'elle vaut « rejeté » : un billet redéposé rend le rejet caduc,
+              et c'est le serveur qui le sait (D129 1A). */}
+          {trip.ticketVerificationStatus === "REJECTED" && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-[13px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+              <p className="font-semibold">{t("detail.ticketRefused.title")}</p>
+              <p className="mt-1">{t(cleDuMotifDeRefus(trip.ticketRejectionReason))}</p>
+              <p className="mt-1.5 text-amber-800 dark:text-amber-200/90">{t("detail.ticketRefused.consequence")}</p>
+              <p className="mt-1.5 text-amber-800 dark:text-amber-200/90">{t("detail.ticketRefused.howTo")}</p>
+            </div>
           )}
 
           <Section icon={FileText} title={t("detail.documentsTitle")}>
