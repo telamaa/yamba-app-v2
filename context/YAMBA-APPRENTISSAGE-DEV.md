@@ -15482,3 +15482,285 @@ six mois et le croira.
 - mobile **1 635 → 1 645 fiches** (76 suites) · 11 typechecks, 7 suites de service, i18n : verts
 - Un écran de 652 lignes sorti des routes, **zéro duplication**, deux routes minces
 - Un refus supprimé de bout en bout, une fiche qui interdit son retour
+
+---
+
+# Chapitre — Qui connaît l'hôte ? (D137)
+
+## Le point de départ
+
+Un champ, et son commentaire :
+
+```ts
+// packages/libs/api-contracts/src/booking/tracking-link.schema.ts (avant D137)
+/** Chemin public côté front : `/track/{token}` (l'hôte est celui du front). */
+path: z.string(),
+```
+
+Et son unique lecteur :
+
+```tsx
+// apps/user-ui/.../BookingTrackingLinkCard.tsx (avant D137)
+const next = { url: `${window.location.origin}${r.path}`, phone: r.recipientPhoneE164 };
+```
+
+Ça marche. Ça marche même très bien — **et c'est une coïncidence.** La page qui partage le lien est
+servie par le même hôte que celui qui rend `/track/:token`, donc `origin` est le bon. Rien dans le
+code ne dit que ce sera toujours vrai, et rien ne le garantit.
+
+### La notion : une coïncidence est une dépendance que personne n'a écrite
+
+Un code correct **pour une raison qu'il n'énonce pas** est un code qui cassera sans prévenir. Ici la
+raison non écrite est « le front qui partage et le front qui affiche sont le même déploiement ».
+
+Deux faits la cassent :
+
+1. **Un téléphone n'a pas d'`origin`.** Il n'y a littéralement rien à lire.
+2. **Même sur le site, `origin` est parfois faux** : en développement il vaut
+   `http://localhost:3000`, et le lien partagé est alors **mort pour le destinataire**.
+
+Le second est le plus instructif : le défaut existait déjà, sur le front où « ça marchait ».
+
+## Étape 1 — Qui a le droit de répondre ?
+
+La question « quel est l'hôte du site ? » a exactement deux réponses possibles côté client :
+
+```
+① la graver dans le binaire   EXPO_PUBLIC_SITE_URL=https://yamba.com
+② la demander au serveur      { url: "https://yamba.com/track/…" }
+```
+
+① est la faute que D110 a payée cinquante et une fois (`max-w-7xl` recopié) — **une source de
+vérité recopiée est un commentaire** — aggravée par un détail propre au mobile : **un binaire publié
+ne se corrige pas**. Le jour où le domaine change, ① demande une nouvelle version sur les stores et
+une mise à jour de chaque téléphone.
+
+② coûte un champ. Et le serveur **répond déjà à cette question**, onze fois, pour les liens qu'il
+met dans ses emails.
+
+```ts
+// packages/libs/api-contracts/src/booking/tracking-link.schema.ts
+url: z.string().meta({ description: "Absolute public URL of the tracking page — built server-side, never guessed by a client (D137)" }),
+```
+
+> **Le client ne devine pas ce que le serveur sait.** C'est la même phrase que « le front reflète
+> `allowedActions`, il ne décide pas », appliquée non plus à un droit mais à un **fait**.
+
+## Étape 2 — Mesurer la variable d'environnement avant de s'y fier
+
+```sh
+$ grep -rn "USER_APP_URL" --include='*.ts' apps packages | wc -l
+11
+```
+
+Onze lectures, cinq fichiers, et **trois traitements différents de l'absence** :
+
+```ts
+const APP_URL = process.env.USER_APP_URL ?? "http://localhost:3000";                 // ×4
+const USER_APP_URL = (process.env.USER_APP_URL || "http://…").replace(/\/$/, "");    // ×1  ← le seul qui normalise
+env.USER_APP_URL ? `${env.USER_APP_URL}/…` : undefined;                             // ×2
+```
+
+Une seule des onze retire le `/` final. **Un slash de trop dans la variable donnerait
+`https://yamba.com//track/…` dans dix cas sur onze.**
+
+La règle descend donc dans un module pur :
+
+```ts
+// apps/deal-service/src/lib/tracking-link.rules.ts
+export const SITE_BASE_URL_FALLBACK = "http://localhost:3000";
+
+export function resolveSiteBaseUrl(input: { raw?: string | null; nodeEnv?: string | null } = {}): string | null {
+  const brut = (input.raw ?? "").trim();
+  if (brut) return brut.replace(/\/+$/, "");
+  return input.nodeEnv === "production" ? null : SITE_BASE_URL_FALLBACK;
+}
+```
+
+### La notion : échouer franchement vaut mieux que réussir faux
+
+En production sans configuration, la fonction rend `null` et le service **refuse** :
+
+```ts
+const base = siteBase();
+if (!base) throw new AppError("Public site URL is not configured.", 500, false);
+```
+
+Le réflexe serait de servir le repli. Mais le repli produit un lien vers `localhost` **envoyé à un
+tiers**, c'est-à-dire un lien mort. **Un échec franc se corrige ; un lien mort se constate chez
+quelqu'un d'autre, trop tard.** Le dépôt a déjà ce précédent : A220 refuse le fournisseur de
+paiement Fake en production, *même demandé explicitement*.
+
+Noter aussi ce qu'il n'y a **pas** : de `details`. Un 500 de configuration ne porte aucun code
+qu'un client puisse exploiter, et la règle maison interdit de ranger à côté d'un code ce qui n'est
+pas destiné au client.
+
+## Étape 3 — Injecter ce qui vient de l'environnement
+
+Première exécution des fiches après le changement :
+
+```
+- "path": "/track/tok-1",
++ "url": "http://192.168.1.155:3000/track/tok-1",
+```
+
+La fiche lisait le `.env` **du poste**. Elle serait verte chez moi, rouge ailleurs, et dirait
+quelque chose de différent chaque jour.
+
+```ts
+const siteBase =
+  deps.siteBase ?? (() => resolveSiteBaseUrl({ raw: process.env.USER_APP_URL, nodeEnv: process.env.NODE_ENV }));
+```
+
+> **Tout ce qui vient de l'environnement s'injecte** (A199). La lecture reste le défaut : on ne
+> complique pas l'appelant réel pour faire plaisir à une fiche.
+
+## Étape 4 — Un droit se sert, il ne se déduit pas
+
+```ts
+// apps/deal-service/src/lib/tracking-link.rules.ts
+export const TRACKING_ISSUABLE_STATUSES = ["ACCEPTED", "PICKED_UP", "DELIVERED", "COMPLETED", "DISPUTED"] as const;
+```
+
+Cette liste **garde l'endpoint**. Le site, lui, montait la carte dans quatre vues choisies à la
+main — donc plus étroitement que le serveur, et sans le savoir. Écrire une **troisième** liste sur
+le téléphone aurait donné trois réponses à une question qui n'en a qu'une.
+
+```ts
+// apps/deal-service/src/services/booking-view.mapper.ts
+canShareTracking: canIssueTrackingLink(booking.status),
+```
+
+Et la fiche ne recopie pas la liste : elle **compare** les deux.
+
+```ts
+expect(view.canShareTracking).toBe(canIssueTrackingLink(status));
+```
+
+### La notion : une fiche qui recopie la règle ne teste rien
+
+Si la fiche écrivait `["ACCEPTED", …]` en dur, changer la règle rendrait la fiche rouge et on
+corrigerait… la fiche. En comparant les **deux chemins** (le drapeau servi et la règle de garde),
+elle n'est rouge que s'ils **divergent**, ce qui est exactement le défaut qu'on craint.
+
+## Étape 5 — Copier le contrat, pas le widget
+
+Le site propose trois boutons : WhatsApp, SMS, copier. Un navigateur n'a pas de feuille de partage.
+
+Un téléphone en a une — et **la même carte s'en sert déjà** pour le code, six lignes plus haut :
+
+```tsx
+await Share.share({ message: t('trackingLink.message', { recipientFirstName, carrierFirstName, url: lien.url }) });
+```
+
+C'est la leçon de D101, qui avait refusé de porter le **slider** du site sur un écran de 390 px :
+**la parité se mesure sur ce que chaque front peut EXERCER du contrat**, pas sur la ressemblance de
+ses boutons. La fiche le dit dans les deux sens :
+
+```ts
+for (const widget of ['wa.me', 'whatsapp', 'sms:', 'Clipboard', 'setStringAsync']) {
+  expect(bloc.toLowerCase()).not.toContain(widget.toLowerCase());
+}
+```
+
+…et elle le dit sur **une tranche** de l'écran, pas sur ses 1 500 lignes :
+
+```ts
+const debut = code.indexOf('trackingLink.title');
+const fin = code.indexOf('trackingLink.failed');
+expect(debut).toBeGreaterThan(0);
+expect(fin).toBeGreaterThan(debut); // sinon la tranche est VIDE et tout passe
+```
+
+Cette deuxième assertion vient de D98 : `slice(indexOf(x), indexOf(y))` sans vérifier les bornes
+rend `""`, qui satisfait tous les `not.toContain` du monde. **Une fiche verte n'est pas une fiche
+correcte.**
+
+Enfin, un champ servi et **délibérément** non lu se dit :
+
+```ts
+expect(api).toContain('recipientPhoneE164');
+expect(api).toContain('volontairement non lu');
+```
+
+Après six lots sur des champs qui meurent avant l'écran, un silence sur un champ servi n'est plus
+lisible comme une décision.
+
+## Étape 6 — Et puis on regarde l'écran
+
+Tout était vert : 1 667 fiches, 11 typechecks, le contrôle i18n, et la pile mesurée au `curl`.
+Capture du simulateur :
+
+> Donne-le à **{recipientFirstName}**, jamais à **{carrierFirstName}** : …
+
+Accolades comprises, sous un code de livraison à six chiffres.
+
+La phrase venait de gagner des variables (on la reprenait du site, où D135 l'avait corrigée) ; son
+**appel**, lui, n'en passait aucune — l'ancienne version n'en avait pas :
+
+```tsx
+{t('code.hint')}                                              // avant
+{t('code.hint', { recipientFirstName, carrierFirstName })}    // après
+```
+
+### La notion : l'angle mort est toujours à la RENCONTRE de deux choses correctes
+
+Aucun contrôle ne pouvait le voir, et chacun pour une bonne raison :
+
+| contrôle | ce qu'il regarde | pourquoi il est aveugle |
+|---|---|---|
+| `tsc` | les types | un gabarit de message se type toujours |
+| i18n CI | FR vs EN | les deux dictionnaires étaient **corrects** |
+| fiches i18n | le dictionnaire | la phrase est bien formée |
+| fiches d'écran | le code | l'appel est bien formé |
+
+Le défaut n'est ni dans le dictionnaire ni dans l'écran : il est **entre les deux**. C'est
+exactement la forme de l'angle mort de D83 2A (une clé *calculée* qui n'existe dans aucun
+dictionnaire) — ici, une variable *déclarée* que personne ne passe.
+
+D'où un balayage qui regarde la rencontre :
+
+```ts
+const liaisons = [...code.matchAll(/const\s+(\w+)\s*=\s*useTranslations\('([\w.]+)'\)/g)];
+// → pour chaque `t`, son namespace ; pour chaque clé, sa phrase ; pour chaque phrase, ses variables
+const absentes = attendues.filter((v) => !new RegExp(`\\b${v}\\b`).test(args));
+```
+
+Deux détails font tout le travail :
+
+1. **Les arguments sont lus en comptant les parenthèses**, pas sur une fenêtre de N caractères. Le
+   premier jet, à 300 caractères, accusait un appel parfaitement correct dont le dernier argument
+   tombait au-delà. **Onzième critère trop large du mois** — celui-là corrigé *avant* d'être écrit,
+   ce qui est la seule amélioration qui compte.
+2. **Le balayage se garde lui-même** : `fichiersVus >= 60`, `appelsVerifies >= 600`. Un balayage qui
+   ne balaie rien est vert pour la pire des raisons.
+
+**701 appels à variables vérifiés dans 65 fichiers.**
+
+## Pièges payés dans ce lot
+
+1. **Une fixture qui ÉNUMÈRE rougit sur un champ neuf — et c'est son métier.** `toEqual({token,
+   path, …})` a attrapé `url` immédiatement. On complète l'attendu, on ne l'assouplit pas.
+2. **L'OpenAPI est régénéré et son diff se regarde** : 11 lignes par fichier. D129 avait payé
+   17 571 lignes pour un seul champ, parce qu'un import entre familles avait réordonné tout le
+   document.
+3. **Le jumeau oublié, quatrième fois ce mois-ci.** D135 avait corrigé la consigne du code sur le
+   site ; le téléphone portait encore la phrase d'origine, mot pour mot. La règle de D97 reste la
+   bonne, avec son correctif d'A224 lot 4 : **ne cherchez pas LE jumeau, comptez les copies.**
+4. **Une phrase ne présume pas le genre de celui qu'elle nomme.** Le site disait « c'est **elle**
+   qui le lui remettra ». On ne propage pas une présomption à un second front : elle devient neutre
+   des deux côtés, et le prénom servi suffit.
+
+## Pour aller plus loin
+
+- **Chercher les autres coïncidences** : `grep -rn "window.location" apps/user-ui/src` — chaque
+  occurrence répond à une question que quelqu'un d'autre sait peut-être mieux.
+- **Le balayage des variables est portable sur le site** : `apps/user-ui` a le même `useTranslations`
+  et la même forme d'appel. Il n'y est pas encore.
+- **La dette nommée** : les dix autres lectures de `USER_APP_URL` attendent leur `chore`.
+
+## Mesures
+
+- deal-service **740 → 769** · mobile **1 645 → 1 671** (78 suites) · user-ui **385 → 395**
+- Contre-épreuves jouées : l'hôte recomposé côté client, le statut déduit au lieu du drapeau, et les
+  variables retirées de l'appel — **trois rouges attendus, trois rouges obtenus**

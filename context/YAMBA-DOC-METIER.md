@@ -10861,3 +10861,47 @@ réputation de celui qui ne notait pas**.
 La **réputation visible** (D29 ①) : le serveur calcule le niveau et ses facteurs, **aucun écran
 natif ne les montre**. Noter sans jamais voir le résultat est un demi-parcours. Et le partage du
 lien de suivi public depuis le téléphone — second trou de la revue, lot H.
+
+---
+
+# D137 — Partager le suivi depuis le téléphone (29/11/2026)
+
+## Le besoin
+
+Second des deux trous de conformité mesurés par la revue (D135), et le dernier : **un Expéditeur
+qui vit dans l'app ne pouvait pas donner à son destinataire le lien de suivi.**
+
+Ce lien (D69) est fait pour quelqu'un qui n'a **pas de compte** : il montre où en est le colis, et
+rien d'autre — jamais l'adresse, le numéro, le code de livraison, les photos ni les montants. Sans
+lui, l'Expéditeur répond lui-même aux questions, par message, avec ce qu'il croit savoir.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D137-1** | Le lien partagé est **absolu**, et c'est le **serveur** qui l'écrit. | Un client ne peut pas deviner l'hôte d'une page qu'il ne sert pas ; le site s'en sortait par coïncidence, et partageait `localhost` en développement. |
+| **RG-D137-2** | Sans adresse de site configurée **en production**, le partage **échoue franchement**. | Un échec se corrige ; un lien mort se constate chez le destinataire, trop tard. |
+| **RG-D137-3** | Le droit de partager est **servi** (`canShareTracking`), jamais déduit d'un statut. | La règle garde déjà l'endpoint : trois déductions de front donneraient trois réponses à une question qui n'en a qu'une. |
+| **RG-D137-4** | Le partage est le geste de l'**Expéditeur** seul. | Le Voyageur n'a pas à diffuser le suivi d'un colis qui n'est pas le sien (403 `SHIPPER_ONLY`). |
+| **RG-D137-5** | Sur le téléphone, **un seul geste** : la feuille de partage du système. | Le membre y retrouve les conversations qu'il utilise vraiment ; viser une application tierce exclurait qui ne l'a pas. |
+| **RG-D137-6** | Le code de livraison se donne **au destinataire, jamais au Voyageur**. | C'est le destinataire qui le remet à l'arrivée : c'est ce geste qui valide la livraison. |
+| **RG-D137-7** | Une phrase ne **présume pas le genre** de la personne qu'elle nomme. | Elle la nomme : le prénom est servi, il suffit. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Expéditeur, envoi accepté ou en transit | Dans la carte du code, après un filet : **« Partage le suivi à {destinataire} »** |
+| **2** | Taper « Envoyer le lien de suivi » | La **feuille de partage** du téléphone, message prérempli, lien complet |
+| **3** | Ouvrir ce lien **sans être connecté** | La page publique : jalons, corridor, prénoms — **ni adresse, ni numéro, ni code** |
+| **4** | Envoi annulé ou en attente d'acceptation | **Aucun bloc** de partage |
+| **5** | Lire la phrase sous le code | « Donne-le à **{destinataire}**, jamais à **{voyageur}** » — avec les vrais prénoms |
+| **6** | Même envoi, côté Voyageur | Aucun partage de suivi : ce n'est pas son geste |
+
+## Ce qui reste dû au métier
+
+**Révoquer un lien partagé** : le champ existe côté serveur (`revokedAt`, et la page répond alors
+404 comme pour un lien inconnu), mais **aucun geste ne l'écrit sur aucun front**. Un Expéditeur qui
+s'est trompé de destinataire ne peut pas refermer la porte.
+
+Et la **réputation visible** (D29 ①), toujours absente de l'app.

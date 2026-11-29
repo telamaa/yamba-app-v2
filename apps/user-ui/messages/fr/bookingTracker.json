@@ -100,7 +100,7 @@
       "copy": "Copier le code",
       "copied": "Code copié !",
       "regenerate": "Régénérer le code",
-      "confidentialHint": "Donne-le à {recipientFirstName}, jamais à {carrierFirstName} : c'est elle qui le lui remettra à l'arrivée, et c'est ce qui valide la livraison.",
+      "confidentialHint": "Donne-le à {recipientFirstName}, jamais à {carrierFirstName} : {recipientFirstName} le lui remettra à l'arrivée, et c'est ce qui valide la livraison.",
       "regenerationsLeft": "{count, plural, =0 {Aucune régénération restante} =1 {# régénération restante} other {# régénérations restantes}}",
       "confirmTitle": "Régénérer le code ?",
       "confirmText": "L''ancien code ne fonctionnera plus. Pense à renvoyer le nouveau à {recipientFirstName}.",

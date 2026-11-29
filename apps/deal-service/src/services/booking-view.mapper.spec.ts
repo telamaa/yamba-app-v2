@@ -5,6 +5,7 @@ import {
   type BookingRecord,
   type CounterpartRecord,
 } from "./booking-view.mapper";
+import { canIssueTrackingLink } from "../lib/tracking-link.rules"; // D137 2A
 
 /**
  * booking-view.mapper.spec.ts — la frontière de sécurité, prouvée (D30)
@@ -301,6 +302,40 @@ describe("allowedActions — le front reflète, ne décide jamais", () => {
     });
     expect(toShipperBookingView(delivered, CARRIER).allowedActions.sort()).toEqual(["confirmEarly", "dispute"]);
     expect(toCarrierBookingView(delivered, SHIPPER).allowedActions).toEqual([]);
+  });
+});
+
+/* ══ canShareTracking — D137 2A : servi, jamais déduit par un front ═ */
+
+describe("canShareTracking — le droit de partager le suivi est servi (D137)", () => {
+  /**
+   * Les deux fronts déduisaient ce droit du statut, et le site plus
+   * étroitement que le serveur. La fiche compare le drapeau servi à la règle
+   * qui GARDE l'endpoint : si l'une bouge sans l'autre, elle rougit.
+   */
+  const partageable = ["ACCEPTED", "PICKED_UP", "DELIVERED", "COMPLETED", "DISPUTED"] as const;
+  const fermes = ["PENDING", "DECLINED", "EXPIRED", "CANCELLED"] as const;
+
+  it.each(partageable)("%s : le lien se partage", (status) => {
+    const view = toShipperBookingView(makeBooking({ status, pickedUpAt: T0, deliveredAt: T0 }), CARRIER);
+    expect(view.canShareTracking).toBe(true);
+  });
+
+  it.each(fermes)("%s : pas de lien", (status) => {
+    const view = toShipperBookingView(makeBooking({ status, acceptedAt: null }), CARRIER);
+    expect(view.canShareTracking).toBe(false);
+  });
+
+  it("le drapeau SUIT la règle de l'endpoint, il ne la recopie pas", () => {
+    for (const status of [...partageable, ...fermes]) {
+      const view = toShipperBookingView(makeBooking({ status, acceptedAt: status === "PENDING" ? null : T0 }), CARRIER);
+      expect(view.canShareTracking).toBe(canIssueTrackingLink(status));
+    }
+  });
+
+  it("le Voyageur ne reçoit pas ce droit : partager est le geste de l'Expéditeur (403 SHIPPER_ONLY)", () => {
+    const view = toCarrierBookingView(makeBooking({ status: "PICKED_UP", pickedUpAt: T0 }), SHIPPER);
+    expect(view).not.toHaveProperty("canShareTracking");
   });
 });
 

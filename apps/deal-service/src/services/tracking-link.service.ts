@@ -9,7 +9,14 @@ import { randomBytes } from "crypto";
 import prisma from "@packages/libs/prisma";
 import { AppError, ForbiddenError, NotFoundError } from "@packages/error-handler";
 import type { PublicTrackingResponse, TrackingLinkResponse } from "@packages/api-contracts";
-import { canIssueTrackingLink, isTrackingVisible, publicMilestones } from "../lib/tracking-link.rules";
+import {
+  TRACKING_PATH_PREFIX,
+  canIssueTrackingLink,
+  isTrackingVisible,
+  publicMilestones,
+  publicTrackingUrl,
+  resolveSiteBaseUrl,
+} from "../lib/tracking-link.rules";
 
 type Row = Record<string, unknown>;
 export type TrackingDb = {
@@ -19,12 +26,20 @@ export type TrackingDb = {
   trip: { findUnique(args: Row): Promise<Row | null> };
 };
 
-export const TRACKING_PATH_PREFIX = "/track/";
+/** Réexporté depuis la règle pure : un préfixe, un domicile (D137 1A). */
+export { TRACKING_PATH_PREFIX };
 const iso = (d: unknown) => (d && typeof (d as Date).toISOString === "function" ? (d as Date).toISOString() : null);
 
-export function makeTrackingLinkService(deps: { db?: TrackingDb; token?: () => string } = {}) {
+export function makeTrackingLinkService(
+  deps: { db?: TrackingDb; token?: () => string; siteBase?: () => string | null } = {}
+) {
   const db = deps.db ?? (prisma as unknown as TrackingDb);
   const newToken = deps.token ?? (() => randomBytes(32).toString("base64url"));
+  // A199 — l'hôte est INJECTABLE : une fiche qui lirait `process.env` passerait
+  // ou non selon le `.env` du poste (mesuré : la fiche de D69 a rougi sur
+  // l'adresse LAN du Mac). La lecture d'environnement reste le défaut.
+  const siteBase =
+    deps.siteBase ?? (() => resolveSiteBaseUrl({ raw: process.env.USER_APP_URL, nodeEnv: process.env.NODE_ENV }));
 
   return {
     /** POST /deals/:id/tracking-link — Expéditeur seul (403 Voyageur), 409 TRACKING_NOT_AVAILABLE hors statuts. */
@@ -39,7 +54,23 @@ export function makeTrackingLinkService(deps: { db?: TrackingDb; token?: () => s
       let link = await db.trackingLink.findUnique({ where: { bookingId: booking.id }, select: { token: true, revokedAt: true } });
       if (!link) link = await db.trackingLink.create({ data: { bookingId: booking.id, token: newToken(), revokedAt: null }, select: { token: true, revokedAt: true } });
       const recipient = (booking.recipient as { firstName?: string; phoneE164?: string | null } | null) ?? {};
-      return { token: link.token as string, path: `${TRACKING_PATH_PREFIX}${link.token as string}`, recipientFirstName: recipient.firstName ?? "", recipientPhoneE164: recipient.phoneE164 ?? null };
+      const token = link.token as string;
+      // D137 1A/1C — l'hôte vient du serveur. En production sans
+      // `USER_APP_URL`, on REFUSE : un lien vers localhost partagé à un
+      // destinataire est un lien mort, et un échec franc se corrige, un lien
+      // mort se constate chez le destinataire.
+      const base = siteBase();
+      // Pas de `details` : un 500 de configuration n'a aucun code qu'un client
+      // puisse exploiter, et la règle du dépôt interdit de ranger à côté d'un
+      // code ce qui n'est pas destiné au client. Sentry reçoit le message.
+      if (!base) throw new AppError("Public site URL is not configured.", 500, false);
+      return {
+        token,
+        path: `${TRACKING_PATH_PREFIX}${token}`,
+        url: publicTrackingUrl(base, token),
+        recipientFirstName: recipient.firstName ?? "",
+        recipientPhoneE164: recipient.phoneE164 ?? null,
+      };
     },
 
     /** GET /track/:token — sans session. Contenu minimal, 404 uniforme. */

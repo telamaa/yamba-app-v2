@@ -69,7 +69,10 @@ import {
   WrongViewerRoleError,
   type ShipperShipmentDto,
 } from '@/lib/api/shipment.api';
+import { obtenirLeLienDeSuivi } from '@/lib/api/tracking-link.api'; // D137
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { habillageDuTon } from '@/lib/ton-du-statut'; // D133 — l'encre d'un ton, jamais un littéral
 import {
   closureDate,
   closureKey,
@@ -151,6 +154,7 @@ export default function ShipmentScreen() {
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sombre = useColorScheme() === 'dark';
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [sheet, setSheet] = useState<Geste | null>(null);
@@ -159,6 +163,8 @@ export default function ShipmentScreen() {
   /** Le dernier geste réussi, dit en clair — un geste qui ne dit rien laisse
    *  croire qu'il n'a rien fait. Effacé à la relecture suivante. */
   const [flash, setFlash] = useState<string | null>(null);
+  /** D137 3A — la création du lien de suivi a échoué : on le dit sous le geste. */
+  const [trackingError, setTrackingError] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -313,6 +319,39 @@ export default function ShipmentScreen() {
   const canRegenerate =
     code !== null && (phase === 'PICKED_UP' || phase === 'IN_TRANSIT') && shipment.codeRegenerationsLeft > 0;
 
+  /**
+   * D137 3A — UN SEUL GESTE : la feuille de partage du système.
+   *
+   * Le site offre WhatsApp, SMS et copie parce qu'un navigateur n'a pas de
+   * feuille système. Le téléphone en a une, et la carte s'en sert déjà pour le
+   * code juste au-dessus. Recopier les trois boutons serait la faute de D101 —
+   * copier le WIDGET de l'autre front au lieu du CONTRAT.
+   *
+   * Le numéro du destinataire est SERVI par l'endpoint et volontairement non
+   * utilisé : viser WhatsApp demanderait de déclarer un schéma tiers dans le
+   * binaire et échouerait pour qui ne l'a pas, là où la feuille propose les
+   * conversations que le membre utilise vraiment.
+   */
+  const shareTracking = async () => {
+    setTrackingError(false);
+    try {
+      const lien = await obtenirLeLienDeSuivi(shipment.id);
+      await Share.share({
+        message: t('trackingLink.message', {
+          recipientFirstName,
+          carrierFirstName,
+          url: lien.url,
+        }),
+      });
+    } catch {
+      // L'échec de la CRÉATION du lien se dit (le membre a tapé, rien ne s'est
+      // passé) ; une feuille refermée par l'OS n'est pas un échec, et les deux
+      // arrivent ici — on préfère un message de trop à un geste muet, parce
+      // que le second laisse croire que le partage a eu lieu.
+      setTrackingError(true);
+    }
+  };
+
   const shareCode = async () => {
     if (!code) return;
     try {
@@ -430,6 +469,9 @@ export default function ShipmentScreen() {
             carrierFirstName={carrierFirstName}
             recipientFirstName={recipientFirstName}
             onShareAction={shareCode}
+            onShareTrackingAction={shareTracking}
+            trackingError={trackingError}
+            sombre={sombre}
             onRegenerateAction={canRegenerate ? () => openSheet('regenerate') : undefined}
           />
 
@@ -1035,6 +1077,9 @@ function CodeCard({
   carrierFirstName,
   recipientFirstName,
   onShareAction,
+  onShareTrackingAction,
+  trackingError,
+  sombre,
   onRegenerateAction,
 }: {
   shipment: ShipperShipmentDto;
@@ -1042,6 +1087,9 @@ function CodeCard({
   carrierFirstName: string;
   recipientFirstName: string;
   onShareAction: () => Promise<void>;
+  onShareTrackingAction: () => Promise<void>;
+  trackingError: boolean;
+  sombre: boolean;
   onRegenerateAction?: () => void;
 }) {
   const t = useTranslations('shipment');
@@ -1080,7 +1128,7 @@ function CodeCard({
           <Overline>{t('code.label', { recipientFirstName })}</Overline>
           <ThemedText style={styles.code}>{groupDeliveryCode(code)}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {t('code.hint')}
+            {t('code.hint', { recipientFirstName, carrierFirstName })}
           </ThemedText>
           <View style={styles.cardActions}>
             <Action
@@ -1118,6 +1166,34 @@ function CodeCard({
         <ThemedText type="small" themeColor="textSecondary">
           {t('code.unavailable')}
         </ThemedText>
+      ) : null}
+
+      {/* D137 3B — le lien de suivi, APRÈS UN FILET, dans la même carte.
+          Même forme que le site depuis D135 2A : un seul bloc, le code en
+          geste principal, le lien en second et nommé pour ce qu'il est. Il
+          existe AVANT le code (dès l'acceptation), donc l'état d'attente le
+          porte aussi — et c'est le serveur qui dit quand, jamais le statut lu
+          ici (D137 2A). */}
+      {shipment.canShareTracking ? (
+        <View style={[styles.cardAside, { borderTopColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">{t('trackingLink.title', { recipientFirstName })}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('trackingLink.subtitle', { recipientFirstName })}
+          </ThemedText>
+          <Action
+            label={t('trackingLink.action')}
+            icon="link-outline"
+            tone="quiet"
+            onPressAction={() => void onShareTrackingAction()}
+          />
+          {trackingError ? (
+            // D133 — l'encre d'un refus vient de la TABLE DES TONS, jamais
+            // d'un littéral : c'est elle que la fiche de parité surveille.
+            <ThemedText type="small" style={{ color: habillageDuTon('alerte', sombre).encre }}>
+              {t('trackingLink.failed')}
+            </ThemedText>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -1426,6 +1502,12 @@ const styles = StyleSheet.create({
   pill: { borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
   code: { fontSize: 38, lineHeight: 52, fontFamily: Font.extrabold, letterSpacing: 4 },
   cardActions: { gap: Spacing.two, paddingTop: Spacing.one },
+  cardAside: {
+    gap: Spacing.one,
+    paddingTop: Spacing.three,
+    marginTop: Spacing.one,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
 
   journeyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   journeyDot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },

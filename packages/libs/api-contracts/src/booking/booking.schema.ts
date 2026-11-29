@@ -302,6 +302,19 @@ export const ShipperBookingViewSchema = z
         "PICKED_UP only: when the 'not delivered' dispute becomes possible (trip departure + 48h — B4/D51). " +
         "Served, never computed by the front (A72). null otherwise.",
     }),
+
+    /**
+     * D137 2A — LE DROIT DE PARTAGER LE SUIVI, SERVI.
+     *
+     * `TRACKING_ISSUABLE_STATUSES` garde l'endpoint côté deal-service ; les
+     * fronts le DÉDUISAIENT du statut, et le site plus étroitement que le
+     * serveur. Une troisième déduction sur le téléphone aurait donné trois
+     * réponses à une question qui n'en a qu'une. Même raison que
+     * `disputeOpensAt` juste au-dessus : servi, jamais calculé par le front.
+     */
+    canShareTracking: z.boolean().meta({
+      description: "Whether POST /deals/:id/tracking-link would succeed for this deal — served, never deduced by a front (D137)",
+    }),
   })
   .meta({
     id: "ShipperBookingView",

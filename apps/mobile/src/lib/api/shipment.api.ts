@@ -210,6 +210,17 @@ export type ShipperShipmentDto = {
   trackingEvents: { step: ShipmentTrackingStep; confirmedAt: string }[];
   /** La machine d'état du serveur : les gestes possibles, et eux seuls. */
   allowedActions: string[];
+  /**
+   * D137 2A — le droit de partager le lien de suivi du destinataire. Partager
+   * n'est pas une transition de la machine (le lien ne change aucun statut) :
+   * le serveur le sert donc à part, de la règle MÊME qui garde l'endpoint. On
+   * ne le déduit pas du statut — le site le faisait, plus étroitement que le
+   * serveur, et une troisième déduction aurait donné une troisième réponse.
+   *
+   * Optionnel au type : un DTO servi par une version antérieure n'a pas le
+   * champ, et l'absence ne doit pas faire croire à une interdiction.
+   */
+  canShareTracking?: boolean;
 };
 
 type DealResponse = {

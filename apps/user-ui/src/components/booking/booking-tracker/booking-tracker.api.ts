@@ -20,7 +20,13 @@ import { MAX_CODE_REGENERATIONS, type Booking } from "./booking-tracker.types";
 import { toBooking, type ShipperBookingViewDto } from "./booking-tracker.adapter";
 
 /** D69 — lien de suivi du destinataire : POST /deals/:id/tracking-link (créé une fois, Expéditeur seul). */
-export type TrackingLinkDto = { token: string; path: string; recipientFirstName: string; recipientPhoneE164: string | null };
+/**
+ * D137 1A — `url` est ABSOLUE et vient du serveur. `path` reste servi (D69) ;
+ * on ne le lit plus : le compléter avec `window.location.origin` donnait un
+ * lien vers `localhost` quand l'Expéditeur travaille en local, donc un lien
+ * mort pour le destinataire.
+ */
+export type TrackingLinkDto = { token: string; path: string; url: string; recipientFirstName: string; recipientPhoneE164: string | null };
 export async function issueTrackingLink(bookingId: string): Promise<TrackingLinkDto> {
   const res = await apiClient.post<TrackingLinkDto>(`/deals/${bookingId}/tracking-link`, undefined, { requireAuth: true });
   return res.data;

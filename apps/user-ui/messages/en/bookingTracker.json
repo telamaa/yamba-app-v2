@@ -100,7 +100,7 @@
       "copy": "Copy code",
       "copied": "Code copied!",
       "regenerate": "Regenerate code",
-      "confidentialHint": "Give it to {recipientFirstName}, never to {carrierFirstName}: she is the one who hands it over on arrival, and that is what validates the delivery.",
+      "confidentialHint": "Give it to {recipientFirstName}, never to {carrierFirstName}: {recipientFirstName} hands it over on arrival, and that is what validates the delivery.",
       "regenerationsLeft": "{count, plural, =0 {No regenerations left} =1 {# regeneration left} other {# regenerations left}}",
       "confirmTitle": "Regenerate the code?",
       "confirmText": "The old code will stop working. Remember to send the new one to {recipientFirstName}.",
