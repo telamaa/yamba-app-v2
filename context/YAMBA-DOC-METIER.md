@@ -10658,3 +10658,46 @@ Juste, et la cause est plus large : le recensement de D127 **énumérait six fic
   390 px. À trancher.
 - « Mes trajets » et « Mes envois » du téléphone recevront le pays avec leur lot (statuts
   colorés et tri).
+
+---
+
+# D132 — Une parenthèse qui se referme, une pastille qui nomme (29/11/2026)
+
+## Le besoin
+
+Deux retours de recette, de natures opposées : un écran qui s'affiche de travers **à la première
+arrivée** et se corrige tout seul ensuite, et un libellé d'onglet que l'on veut **dans** le bloc
+de sélection.
+
+Le premier a d'abord été décrit comme un défaut de design. La précision de l'utilisateur — « on
+dirait un cache qui surcharge l'affichage » — a désigné la vraie cause : une **parenthèse
+d'authentification restée ouverte** sous l'écran d'accueil.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D132-1** | La sortie d'un tunnel d'authentification **vide toute la pile** et **nomme** sa destination. | Un seul niveau refermé laisse l'app dessiner à l'intérieur d'une modale : contenu décalé, arête de carte. |
+| **RG-D132-2** | Cette sortie n'a **qu'un domicile**. | Elle était recopiée dans deux écrans ; un troisième parcours en aurait fait une troisième copie. |
+| **RG-D132-3** | Un indicateur de sélection peut **contenir le libellé** tant que l'addition laisse au mot sa taille minimale (10 pt iOS, 11 pt Material 3). | La contrainte de novembre portait sur une barre de 52 pt ; elle en fait 60. Une contrainte se re-mesure avant d'être opposée. |
+| **RG-D132-4** | Les **cinq** onglets portent leur mot, sélectionné ou non. | Deux glyphes sur cinq sont indevinables (le cube, le squircle). Le mot est utile là où l'on n'est PAS. |
+| **RG-D132-5** | La géométrie d'un onglet ne change **pas** à la sélection : seul le fond change. | Sinon les quatre voisines se déplacent à chaque tape. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Se connecter depuis le téléphone | L'app atterrit sur les onglets **sans arête de carte ni décalage** — à vérifier à l'œil, non mesuré à ce jour |
+| **2** | Valider son code à l'inscription | Même sortie, par la même fonction |
+| **3** | Ajouter un écran d'auth qui se referme lui-même | La fiche **rougit** : la sortie n'a qu'un domicile |
+| **4** | Regarder la barre d'onglets | La pastille **enferme l'icône et le mot** — vu à l'écran le 29/11 |
+| **5** | Changer d'onglet | Aucune cellule ne grandit, aucune voisine ne bouge |
+| **6** | Réduire la hauteur de barre sous l'addition | La fiche **rougit** : le mot perdrait sa taille minimale |
+
+## Ce qui reste dû au métier
+
+- **La sortie d'authentification n'a pas été vue à l'œil** : elle demande une connexion réelle sur
+  le simulateur, et l'outil ne sait ni taper ni piloter la fenêtre. La cause est lue dans le code
+  et appuyée sur une capture, pas mesurée.
+- Le premier rendu de l'écran de **recherche** dépend probablement de la même parenthèse ; il se
+  mesure séparément.

@@ -14880,3 +14880,115 @@ reste de l'application fait déjà**.
 - Une décision validée sur maquette (le drapeau de la carte de résultat, A215) ne se renverse pas
   au détour d'un lot : on l'isole, on l'écrit dans le recensement comme une forme à part entière,
   et on pose la question.
+
+---
+
+# Chapitre — Ce que l'utilisateur voit, et ce qu'il en déduit (D132)
+
+> Lot `feat/parenthese-et-pastille`. Ce que l'on apprend ici : pourquoi une question bien posée
+> vaut un jour de travail, comment on referme une pile de navigation sans savoir sa forme exacte,
+> et comment une contrainte chiffrée devient fausse toute seule.
+
+## 1. La question qui a changé le lot
+
+Premier retour : « le design ne correspond pas aux attentes, c'est pas comme ça que je liste les
+voyages ». Lu tel quel, c'est une **refonte d'écran**.
+
+J'ai demandé ce qu'il voyait. Réponse :
+
+> « j'ai l'impression qu'il y a un cache qui surcharge l'affichage, quand je clique sur un trajet
+> ça s'affiche correctement après »
+
+Ce n'est plus la même demande : un écran qui se corrige **à la navigation suivante** n'a pas un
+problème de maquette, il a un problème d'**état**. Et la capture le disait déjà — contenu
+descendu, arête de carte arrondie en haut : la signature d'une modale.
+
+**La leçon n'est pas « demander des précisions ».** C'est de distinguer, dans un retour, ce que la
+personne **voit** (« le haut est décalé », « ça se corrige après ») de ce qu'elle en **déduit**
+(« le design est mauvais »). Le premier est une donnée, le second est une hypothèse — et c'est la
+donnée qui mène à la cause.
+
+## 2. Refermer une pile dont on ne connaît pas la forme
+
+```ts
+// (auth) est UNE modale qui contient sa propre pile : login → login-password
+if (router.canDismiss()) router.dismiss();   // un seul niveau
+```
+
+La forme exacte de l'empilement dépend du routeur, de la plateforme et du groupe. Je n'ai pas pu
+la mesurer : `simctl` ne sait pas taper, et macOS refuse le pilotage de la fenêtre du simulateur.
+
+Deux attitudes possibles. **Attendre la preuve** — l'écran reste faux. **Cesser d'en dépendre** :
+
+```ts
+if (router.canDismiss()) router.dismissAll();   // toute la pile, quelle qu'elle soit
+router.replace(APRES_AUTHENTIFICATION);          // et la destination est dite
+```
+
+C'est la doctrine de D107, écrite pour un inset de statut : *redondance plutôt que compréhension
+quand le coût de l'échec dépasse celui de la redondance*. Trois lignes ici, et elles sont justes
+que la pile ait un, deux ou trois niveaux.
+
+Le corollaire honnête : **la décision le dit**. « La cause reste lue et non mesurée » est écrit au
+registre et dans la documentation. Un correctif robuste n'est pas un diagnostic prouvé.
+
+## 3. Une contrainte chiffrée peut devenir fausse sans que personne la rouvre
+
+En novembre, D109 avait sorti le libellé de la pastille, et sa raison était excellente :
+
+```
+pastille 42 dans une barre de 52 → 11 pt de fente → 9 pt de police
+(minimum iOS : 10 · Material 3 : 11)
+```
+
+Sauf que **le même lot a fait passer la barre à 60 pt**. L'addition redevient :
+
+```
+5 + 22 (icône) + 4 (écart) + 14 (ligne du mot) + 5 = 50   dans 60
+```
+
+La contrainte ne tenait plus depuis le jour même. **Avant d'opposer une décision passée à une
+demande, re-mesure ce sur quoi elle reposait** — surtout si le chiffre qui la fondait a été touché
+par la même décision.
+
+Et la fiche ne recopie pas le résultat, elle **refait l'addition** :
+
+```ts
+const pastille = pad + ICON_SIZE + STACK_GAP + LABEL_LINE_HEIGHT + pad;
+expect(pastille).toBeLessThanOrEqual(barHeight());
+expect(barHeight() - pastille).toBeGreaterThanOrEqual(8);
+```
+
+Si quelqu'un réduit la barre demain, c'est cette inégalité qui rougit — pas un nombre périmé.
+
+## 4. Quand le harnais refuse de charger ton module, écoute-le
+
+```
+Jest encountered an unexpected token
+```
+
+La fiche voulait importer `parenthese-auth.ts`, qui importe `expo-router`. Le harnais du mobile
+tourne en `node`, sans transformation du natif (A223) : il **ne peut pas** charger ce fichier.
+
+Deux réponses possibles, et une seule est bonne. Élargir le harnais (ajouter des transformations,
+des bouchons) — on grossit l'outil pour accueillir du code mal placé. Ou **écouter la frontière** :
+le module qui parle au routeur se lit comme du **texte**, et ce qui doit être CALCULÉ (les mesures
+de la barre) vit dans un module pur — ce qui était déjà le cas ici (`lib/tab-bar-geometry.ts`).
+
+La fiche va même plus loin : elle vérifie que ce module n'importe **que** le routeur.
+
+```ts
+const imports = sortie().match(/^import .*$/gm) ?? [];
+expect(imports).toEqual(["import { router } from 'expo-router';"]);
+```
+
+Un import de plus, et le module serait devenu un écran déguisé.
+
+## 5. Pour aller plus loin
+
+- `dismiss()` / `dismissAll()` / `back()` / `replace()` : quatre gestes qui se ressemblent et ne
+  font pas la même chose. Le dépôt a maintenant **un seul endroit** qui décide de la sortie d'une
+  parenthèse — c'est le même principe que `BackButton` (D105) ou `largeur-de-page` (D110).
+- Un indicateur dont la hauteur est une **conséquence** du contenu plutôt qu'une constante : le
+  même raisonnement que la `max-height` des filtres dans D130. Une mise en page qui se calcule
+  survit au prochain changement de police ; une mise en page qui se pose casse.

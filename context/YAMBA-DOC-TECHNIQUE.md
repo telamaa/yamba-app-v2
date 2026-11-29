@@ -22830,3 +22830,99 @@ d'une famille nommée déclenche un gras de SYNTHÈSE). Il cherchait le **mot** 
 explique pourquoi on n'écrit pas de graisse le faisait rougir. **Huitième détecteur trop grossier
 du dépôt ce mois-ci**, et toujours la même correction — dépouiller les commentaires, viser l'usage
 et jamais l'orthographe.
+
+---
+
+# D132 — La parenthèse qui se referme, et la pastille qui contient son mot (29/11/2026)
+
+Branche `feat/parenthese-et-pastille`. Lot C des cinq de la recette du 29/11.
+
+## ① « Le design ne correspond pas aux attentes » n'était pas un problème de design
+
+La remarque initiale désignait l'écran ; la précision de l'utilisateur a tout changé :
+
+> « j'ai l'impression qu'il y a un cache qui surcharge l'affichage, quand je clique sur un trajet
+> ça s'affiche correctement après »
+
+Capture à l'appui : contenu descendu d'environ 160 px et **une arête de carte arrondie en haut**
+— signature iOS d'un écran présenté **en modale par-dessus un autre**. L'app ne dessinait pas
+mal : elle dessinait l'accueil **à l'intérieur d'une parenthèse restée ouverte**.
+
+```ts
+// (auth)/_layout.tsx : le groupe entier est UNE feuille modale, avec sa propre pile
+// login → push('/login-password')          ← deux niveaux
+function closeAuthSheet() {
+  if (router.canDismiss()) router.dismiss();   // ← UN seul
+  else router.replace('/');
+}
+```
+
+Et cette fonction était **recopiée à l'identique dans deux fichiers**. Le dépôt a pourtant
+l'idiome juste **deux fois** (`booking/payment`, `publish-trip/done` : `dismissAll`).
+
+**Demander ce que l'utilisateur VOIT plutôt que ce qu'il déduit a transformé un chantier de
+refonte en trois lignes.**
+
+## Pourquoi deux gestes plutôt qu'un
+
+Je n'ai **pas pu rejouer la connexion** au simulateur : `simctl` ne sait pas taper, et macOS
+refuse le pilotage de la fenêtre (« Non autorisé à envoyer des évènements Apple », −1743). La
+cause exacte est donc **lue dans le code et appuyée sur une capture, pas mesurée**.
+
+D107 a gravé qu'un plausible n'est pas un prouvé. La conséquence n'est pas d'attendre la preuve,
+c'est de **cesser d'en dépendre** :
+
+```ts
+export function fermerLaParentheseAuth(): void {
+  if (router.canDismiss()) router.dismissAll();   // toute la pile, quelle que soit sa forme
+  router.replace(APRES_AUTHENTIFICATION);          // et la destination est DITE, pas déduite
+}
+```
+
+*Redondance plutôt que compréhension quand le coût de l'échec dépasse celui de la redondance.*
+
+## ② La pastille contient son mot — parce que l'addition a changé, pas la règle
+
+D109 1B avait sorti le libellé de l'indicateur pour une raison **chiffrée et juste** :
+
+```
+pastille 42  dans une barre de 52  →  11 pt de fente  →  9 pt de police
+                                      (minimum iOS : 10 · Material 3 : 11)
+```
+
+Mais **la barre fait 60 pt depuis ce même lot**. L'addition redevient :
+
+```
+5 (pad) + icône 22 + écart 4 + ligne du mot 14 + 5 (pad) = 50   dans 60
+```
+
+**Le mot rentre sans perdre un point de police.** Une contrainte se re-mesure avant d'être
+opposée — et la fiche vérifie l'inégalité plutôt que de recopier un nombre.
+
+Deux choses ne changent pas, et c'est délibéré :
+
+- **les cinq onglets gardent leur mot** (D109 1A : deux des cinq glyphes sont indevinables — le
+  cube d'Activité, le squircle de Publier). La demande portait sur la PLACE du libellé, jamais
+  sur sa présence ; l'arbitrage a été proposé à l'utilisateur et confirmé ;
+- **la géométrie reste identique d'un onglet à l'autre** : seul le FOND change, donc aucune
+  cellule ne grandit et aucune voisine ne se déplace (revue du 08/11, arbitrage conservé).
+
+La hauteur de l'indicateur n'est d'ailleurs plus une constante mais une **conséquence** : on pose
+le rembourrage, le contenu fait le reste. Une hauteur figée recréerait la fente trop courte au
+premier changement de police.
+
+## Ce que la frontière du harnais a rappelé, encore
+
+La fiche ne peut pas **importer** `parenthese-auth.ts` : il importe `expo-router`, que le harnais
+(`testEnvironment: node`, A223) ne sait pas charger. Elle le lit donc comme du texte — et la
+fiche vérifie que ce module n'importe **que** le routeur : un import de plus et il deviendrait un
+écran déguisé. Les mesures de la barre, elles, vivaient déjà dans un module pur
+(`lib/tab-bar-geometry.ts`), ce qui permet à la fiche de **calculer** l'addition.
+
+## Mesures
+
+- **mobile 1 601 → 1 610** (73 suites) · 11 typechecks, 7 suites de tests : verts
+- **Vu à l'écran** (simulateur, lien profond) : la pastille enferme l'icône et le mot, les quatre
+  autres onglets gardent leur libellé, la barre n'a pas bougé
+- **Non vu** : la sortie d'authentification, qui demande une connexion réelle — deux gestes que
+  l'outil ne sait pas faire
