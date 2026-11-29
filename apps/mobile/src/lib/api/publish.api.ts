@@ -132,26 +132,50 @@ export async function supprimerLeBrouillon(tripId: string): Promise<void> {
  */
 export async function attacherLeBillet(
   tripId: string,
-  document: { url: string; fileId: string; name: string; mimeType: string; sizeBytes: number | null }
+  document: BilletAEnvoyer
 ): Promise<boolean> {
   try {
-    await apiFetch(`/trips/${tripId}/documents`, {
-      method: 'POST',
-      body: {
-        documents: [
-          {
-            type: 'TICKET_PROOF',
-            fileId: document.fileId,
-            url: document.url,
-            originalName: document.name,
-            mimeType: document.mimeType,
-            ...(document.sizeBytes === null ? {} : { sizeBytes: document.sizeBytes }),
-          },
-        ],
-      },
-    });
+    await deposerLeBillet(tripId, document);
     return true;
   } catch {
     return false;
   }
+}
+
+export type BilletAEnvoyer = {
+  url: string;
+  fileId: string;
+  name: string;
+  mimeType: string;
+  sizeBytes: number | null;
+};
+
+/**
+ * Le MÊME dépôt, mais qui JETTE — D129.
+ *
+ * `attacherLeBillet` avale son échec, et c'est juste dans son contexte : il
+ * suit une publication déjà réussie, où mieux vaut un trajet en ligne sans
+ * badge qu'un trajet perdu. Redéposer un billet refusé est l'inverse : c'est
+ * un geste DEMANDÉ, seul, dont l'échec doit se voir — sinon l'écran laisse
+ * croire que le billet repart en vérification alors que rien n'est parti.
+ *
+ * Deux noms pour une requête, parce que ce sont deux CONTRATS d'échec. La
+ * requête, elle, n'a qu'un domicile.
+ */
+export async function deposerLeBillet(tripId: string, document: BilletAEnvoyer): Promise<void> {
+  await apiFetch(`/trips/${tripId}/documents`, {
+    method: 'POST',
+    body: {
+      documents: [
+        {
+          type: 'TICKET_PROOF',
+          fileId: document.fileId,
+          url: document.url,
+          originalName: document.name,
+          mimeType: document.mimeType,
+          ...(document.sizeBytes === null ? {} : { sizeBytes: document.sizeBytes }),
+        },
+      ],
+    },
+  });
 }

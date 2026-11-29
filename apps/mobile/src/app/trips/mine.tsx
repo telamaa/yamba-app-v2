@@ -36,9 +36,11 @@ import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useChoixDuBillet } from '@/hooks/use-choix-du-billet';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
+import { PHOTO_MAX_MB } from '@/lib/api/upload.api';
 import {
   annulerLeTrajet,
   mesTrajets,
@@ -46,7 +48,7 @@ import {
   remettreEnLigne,
   restaurerLeTrajet,
 } from '@/lib/api/my-trips.api';
-import { supprimerLeBrouillon } from '@/lib/api/publish.api';
+import { deposerLeBillet, supprimerLeBrouillon } from '@/lib/api/publish.api';
 import {
   actionMiseEnAvant,
   compteEnCours,
@@ -113,6 +115,40 @@ function MesTrajetsContent() {
       }
     },
     [recharger, t]
+  );
+
+  /**
+   * D129 — REDÉPOSER UN BILLET REFUSÉ, NATIVEMENT.
+   *
+   * Le geste de choix vit dans `useChoixDuBillet` (il sert aussi au tunnel de
+   * publication) ; le dépôt JETTE ici, au contraire de la publication : c'est
+   * un geste demandé, seul, dont l'échec doit se voir.
+   *
+   * Et on RECHARGE : le serveur remet la synthèse « en attente » dès qu'un
+   * billet arrive (`ticket-status.rules.ts`), donc le bloc de refus doit
+   * disparaître de lui-même. Le dire sans le relire serait affirmer un état
+   * qu'on n'a pas vérifié.
+   */
+  const { choisir, envoiEnCours: envoiDuBillet, erreur: erreurDuBillet } = useChoixDuBillet({
+    onRefus: () => Alert.alert(t('ticket.permissionTitle'), t('ticket.permissionBody')),
+  });
+
+  const redeposerLeBillet = useCallback(
+    async (trajet: TrajetDeLaListe) => {
+      const document = await choisir();
+      if (document === null) return;
+      setOccupe(trajet.id);
+      try {
+        await deposerLeBillet(trajet.id, document);
+        await recharger();
+        Alert.alert(t('ticket.refusedTitle'), t('ticket.resubmitted'));
+      } catch {
+        Alert.alert(t('ticket.refusedTitle'), t('ticket.errorFAILED'));
+      } finally {
+        setOccupe(null);
+      }
+    },
+    [choisir, recharger, t]
   );
 
   const continuer = useCallback((trajet: Record<string, unknown>) => {
@@ -228,6 +264,36 @@ function MesTrajetsContent() {
                 capacity: trajet.capaciteKg,
               })}
         </ThemedText>
+
+        {/* D129 — UN REFUS DIT POURQUOI, CE QU'IL COÛTE, ET COMMENT EN SORTIR.
+            L'état du billet est la SYNTHÈSE du serveur, et le motif ne l'accompagne
+            que lorsqu'elle vaut « rejeté » : un billet redéposé rend le rejet caduc,
+            et c'est le serveur qui le sait (D129 1A). Le bouton vit DANS le bloc,
+            pas dans la rangée du cycle de vie : une action se lit à côté de la
+            phrase qui la motive, et `actionMiseEnAvant` garde sa règle. */}
+        {trajet.billet === 'REJECTED' ? (
+          <View style={[styles.refus, { borderColor: Brand.mango }]}>
+            <ThemedText type="smallBold">{t('ticket.refusedTitle')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {trajet.motifDuRefus === null
+                ? t('ticket.rejectionUnknown')
+                : t(`ticket.rejection.${trajet.motifDuRefus}`)}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('ticket.consequence')}
+            </ThemedText>
+            {erreurDuBillet !== null ? (
+              <ThemedText type="small" style={{ color: Brand.mango }}>
+                {t(`ticket.error${erreurDuBillet}`, { max: PHOTO_MAX_MB })}
+              </ThemedText>
+            ) : null}
+            <Bouton
+              label={envoiDuBillet ? t('ticket.sending') : t('ticket.resubmit')}
+              principal
+              onPressAction={() => void redeposerLeBillet(trajet)}
+            />
+          </View>
+        ) : null}
 
         <View style={styles.actions}>
           {enCours ? <ActivityIndicator size="small" color={Brand.mango} /> : null}
@@ -385,6 +451,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  /**
+   * D129 — le bloc du refus. Encadré mangue plutôt que fond rouge : il
+   * APPELLE un geste, il n'annonce pas une panne (le trajet est toujours en
+   * ligne). Marge haute pour qu'il ne se lise pas comme la suite de l'offre.
+   */
+  refus: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+    marginTop: Spacing.two,
+    gap: Spacing.one,
   },
   route: {
     flex: 1,

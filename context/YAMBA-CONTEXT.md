@@ -2690,9 +2690,14 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)
 
 **Ouvertes, nommees par D128 (29/11/2026) :**
-- Un billet refuse ne dit pas POURQUOI : `rejectionReason` (ILLEGIBLE /
-  DATES_MISMATCH / NAME_MISMATCH / SUSPICIOUS, C-PR4) est declare au contrat,
-  servi au Voyageur, et lu par ZERO fichier des deux fronts. Inverse de D83.
+- ~~Un billet refuse ne dit pas POURQUOI~~ FERMEE par **D129** le meme jour :
+  le motif est un champ DERIVE (`ticketRejectionReason` dans `TripWithActions`,
+  calcule a la lecture a cote de la SYNTHESE des billets — un billet redepose
+  rend le rejet caduc), affiche sur les DEUX fronts avec sa consequence et sa
+  sortie, et redepose NATIVEMENT depuis le telephone. **Reste ouvert, et c'est
+  ecrit dans la decision : le refus n'a toujours qu'UN canal de notification
+  (l'email) — la revue d'un billet n'emet aucun evenement, et trip-service n'a
+  pas d'outbox.**
 - L'URL ImageKit du billet part NUE cote membre la ou le back-office la SIGNE
   (A198 ter) : elle cessera de s'afficher le jour de l'activation de
   « Restrict unsigned URLs » chez ImageKit (reste a faire, jalon 2).

@@ -260,6 +260,18 @@
       "VERIFIED": "Verified",
       "REJECTED": "Rejected"
     },
+    "ticketRefused": {
+      "title": "Your ticket was refused",
+      "rejection": {
+        "ILLEGIBLE": "The photo is not readable. Take it again in full, flat and well lit.",
+        "DATES_MISMATCH": "The ticket dates do not match the trip. Fix the trip, or upload the right ticket.",
+        "NAME_MISMATCH": "The name on the ticket does not match your account. Upload a ticket in your name.",
+        "SUSPICIOUS": "This document is not acceptable. Upload an official ticket, or write to us."
+      },
+      "rejectionUnknown": "This ticket could not be validated. Upload another one, or write to us.",
+      "consequence": "Your trip stays online, but it no longer shows the « Verified trip » badge and it drops out of searches filtered on that badge.",
+      "howTo": "Add a new ticket under « Documents » just below: it goes straight back into review."
+    },
     "locationKinds": {
       "AIRPORT": "At the airport",
       "TRAIN_STATION": "At the train station",

@@ -12,6 +12,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useImageKitUpload } from "@/hooks/useImageKitUpload";
 import apiClient from "@/lib/api-client";
@@ -49,6 +50,12 @@ function formatSize(bytes: number | null): string {
 function isImage(mimeType: string | null): boolean {
   return !!mimeType && mimeType.startsWith("image/");
 }
+
+const STATUS_COLOR: Record<"PENDING" | "VERIFIED" | "REJECTED", string> = {
+  PENDING: "text-amber-500",
+  VERIFIED: "text-green-500",
+  REJECTED: "text-red-500",
+};
 
 function getStatus(doc: TripDocument): "PENDING" | "VERIFIED" | "REJECTED" {
   return (doc.status || doc.verificationStatus || "PENDING") as any;
@@ -119,6 +126,10 @@ export default function TripDocumentsManager({
                                                maxDocuments = 5,
                                                canEdit = true,
                                              }: Props) {
+  // D129 3A — un seul domicile pour les mots du statut d'un billet. Le
+  // namespace est `myTrips` parce que ce composant n'a qu'UN appelant : la
+  // fiche d'un trajet (mesuré — il vit dans `create/` par héritage).
+  const t = useTranslations("myTrips");
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -352,21 +363,15 @@ export default function TripDocumentsManager({
                     <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500">
                       <span>{formatSize(doc.sizeBytes)}</span>
                       <span>·</span>
-                      {status === "PENDING" && (
-                        <span className="text-amber-500">
-                          {isFr ? "En vérification" : "Pending"}
-                        </span>
-                      )}
-                      {status === "VERIFIED" && (
-                        <span className="text-green-500">
-                          {isFr ? "Vérifié" : "Verified"}
-                        </span>
-                      )}
-                      {status === "REJECTED" && (
-                        <span className="text-red-500">
-                          {isFr ? "Rejeté" : "Rejected"}
-                        </span>
-                      )}
+                      {/* D129 3A — les mots du statut d'un billet avaient DEUX
+                          domiciles sur le site : le dictionnaire
+                          (`detail.ticketStatus.*`, lu par la colonne de droite de
+                          la fiche) et ces trois ternaires. Deux copies divergent
+                          (D110), et la règle du dépôt interdit mot pour mot
+                          d'écrire un nouveau `fr ? … : …`. Il n'en reste qu'un. */}
+                      <span className={STATUS_COLOR[status]}>
+                        {t(`detail.ticketStatus.${status}`)}
+                      </span>
                     </div>
                   </button>
                 </div>

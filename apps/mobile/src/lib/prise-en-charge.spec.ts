@@ -19,7 +19,7 @@
  * `readFileSync` et jamais importé — un import à travers une frontière de
  * projet est une dépendance de build (D93).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import {
@@ -286,28 +286,56 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
     expect(etagere.indexOf('textes.prendre')).toBeLessThan(etagere.indexOf('textes.photothèque'));
   });
 
-  it('la prise de photo n’a pas été recopiée une QUATRIÈME fois', () => {
+  it('la prise de photo n’a pas été recopiée une fois de plus', () => {
     // On factorise au moment où l'on devient le quatrième, pas le deuxième.
     // Les copies existantes survivent — nommées, COMPTÉES, pas corrigées :
-    // une dette comptée se rembourse, une dette promise s'oublie. Le
-    // prochain qui en ajoute une rougit ici.
+    // une dette comptée se rembourse, une dette promise s'oublie.
     //
     // ET LE COMPTE A CORRIGÉ LA DÉCISION QUI L'A DEMANDÉ. D115 3A annonçait
     // « recopiée TROIS fois » ; mesure : trois écrans SÉLECTIONNENT une
     // image, mais seuls DEUX ouvrent l'appareil photo —
-    // `publish-trip/review.tsx` ne prend pas de photo, il joint un BILLET,
-    // qui est un fichier déjà reçu. La nuance n'est pas comptable : un
-    // billet ne se photographie pas, donc ce troisième écran n'était pas
-    // candidat au composant. Un constat se COMPTE (D105/D110).
-    const copies = (motif: string) =>
-      ['src/app/booking/content.tsx', 'src/app/shipment/[id]/report.tsx', 'src/app/publish-trip/review.tsx'].filter(
-        (chemin) => readFileSync(join(MOBILE, chemin), 'utf8').includes(motif)
+    // `publish-trip/review.tsx` ne prenait pas de photo, il joignait un
+    // BILLET, qui est un fichier déjà reçu. Un constat se COMPTE (D105/D110).
+    //
+    // D129 A PAYÉ CETTE TROISIÈME COPIE, et la fiche a rougi pour cette
+    // raison — une dette remboursée fait rougir le compteur qui la surveille.
+    // Elle change donc de NATURE plutôt que de chiffre (précédent D110) : au
+    // lieu de compter trois chemins écrits à la main, elle BALAIE tous les
+    // écrans et exige que les porteurs d'une copie soient exactement ceux
+    // qui sont nommés ici, avec leur raison. Une liste figée de trois
+    // fichiers ne pouvait pas voir une copie ailleurs.
+    const COPIES_ADMISES: Record<string, string> = {
+      'src/app/booking/content.tsx':
+        'Déclaration du colis : appareil photo ET photothèque, avec sa propre étagère de plusieurs photos (antérieur à usePhotos).',
+      'src/app/shipment/[id]/report.tsx':
+        'Signalement : mêmes deux sources, et c\'est de cet écran que usePhotos a été extrait (D115) sans le réécrire.',
+    };
+    const ecrans = (dossier: string): string[] =>
+      readdirSync(join(MOBILE, dossier), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory()
+          ? ecrans(`${dossier}/${e.name}`)
+          : e.name.endsWith('.tsx')
+            ? [`${dossier}/${e.name}`]
+            : []
       );
-    expect(copies('launchImageLibraryAsync')).toHaveLength(3);
-    expect(copies('launchCameraAsync')).toEqual([
-      'src/app/booking/content.tsx',
-      'src/app/shipment/[id]/report.tsx',
-    ]);
+    const porteurs = ecrans('src/app').filter((chemin) => {
+      const code = readFileSync(join(MOBILE, chemin), 'utf8');
+      return code.includes('launchImageLibraryAsync') || code.includes('launchCameraAsync');
+    });
+    expect(ecrans('src/app').length).toBeGreaterThanOrEqual(40); // le balayage a balayé
+    expect(porteurs.sort()).toEqual(Object.keys(COPIES_ADMISES).sort());
+    for (const raison of Object.values(COPIES_ADMISES)) {
+      expect(raison.length).toBeGreaterThan(20);
+    }
+
+    // Les DEUX gestes partagés existent, et chacun a son objet : une étagère
+    // de photos (usePhotos, D115) et UN billet (useChoixDuBillet, D129).
+    expect(
+      readFileSync(join(MOBILE, 'src/app/publish-trip/review.tsx'), 'utf8')
+    ).toContain('useChoixDuBillet');
+    expect(
+      readFileSync(join(MOBILE, 'src/app/trips/mine.tsx'), 'utf8')
+    ).toContain('useChoixDuBillet');
 
     // Et l'écran neuf n'en est pas une : il passe par le hook partagé.
     expect(ecran).not.toContain('launchCameraAsync');

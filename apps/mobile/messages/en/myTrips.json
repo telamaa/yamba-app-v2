@@ -40,5 +40,24 @@
   "failedDeals": "This trip has bookings: cancel them first.",
   "emptyTitle": "No trip yet",
   "emptyBody": "Your spare kilos pay off.",
-  "emptyCta": "Publish a trip"
+  "emptyCta": "Publish a trip",
+  "ticket": {
+    "refusedTitle": "Your ticket was refused",
+    "rejection": {
+      "ILLEGIBLE": "The photo is not readable. Take it again in full, flat and well lit.",
+      "DATES_MISMATCH": "The ticket dates do not match the trip. Fix the trip, or upload the right ticket.",
+      "NAME_MISMATCH": "The name on the ticket does not match your account. Upload a ticket in your name.",
+      "SUSPICIOUS": "This document is not acceptable. Upload an official ticket, or write to us."
+    },
+    "rejectionUnknown": "This ticket could not be validated. Upload another one, or write to us.",
+    "consequence": "Your trip stays online, but it no longer shows the « Verified trip » badge and it drops out of searches filtered on that badge.",
+    "resubmit": "Upload a new ticket",
+    "sending": "Sending…",
+    "resubmitted": "Ticket sent: it is back in review.",
+    "errorINVALID_TYPE": "Image format not accepted.",
+    "errorTOO_LARGE": "Image too large ({max, number} MB max).",
+    "errorFAILED": "Upload failed. Try again.",
+    "permissionTitle": "Photo access",
+    "permissionBody": "Allow access to choose your ticket."
+  }
 }

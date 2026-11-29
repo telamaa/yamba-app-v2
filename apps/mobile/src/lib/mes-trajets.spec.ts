@@ -53,8 +53,36 @@ describe('① la projection ne fait pas confiance à la base', () => {
       heureDepart: '10:00',
       prixParKiloCents: 1000,
       capaciteKg: 12,
+      billet: 'NOT_SUBMITTED',
+      motifDuRefus: null,
       actions: ['view', 'viewPublic', 'pause', 'cancel', 'edit'],
     });
+  });
+
+  /* ── D129 — l'état du billet et son motif sont LUS, jamais déduits ── */
+
+  it('lit l’état du billet et son motif, tels que le serveur les sert', () => {
+    const trajet = projete({ ticketVerificationStatus: 'REJECTED', ticketRejectionReason: 'NAME_MISMATCH' });
+    expect(trajet.billet).toBe('REJECTED');
+    expect(trajet.motifDuRefus).toBe('NAME_MISMATCH');
+  });
+
+  it('un état ou un motif inconnu ne devient JAMAIS un affichage', () => {
+    // Le serveur ne sert que les quatre codes du contrat ; une valeur
+    // inattendue (version antérieure, seed, panne) ne doit pas se retrouver
+    // telle quelle à l'écran — D83, un identifiant technique ne se montre pas.
+    expect(projete({ ticketVerificationStatus: 'EN_COURS' }).billet).toBe('NOT_SUBMITTED');
+    expect(projete({ ticketRejectionReason: 'MOTIF_INVENTE' }).motifDuRefus).toBeNull();
+    expect(projete({ ticketRejectionReason: 'illegible' }).motifDuRefus).toBeNull();
+    expect(projete({ ticketVerificationStatus: 42, ticketRejectionReason: {} }).billet).toBe('NOT_SUBMITTED');
+  });
+
+  it('un refus SANS motif reste un refus', () => {
+    // Billets refusés avant C-PR4 : le bloc s'affiche (l'état décide), et
+    // c'est la PHRASE qui change (le motif décide).
+    const trajet = projete({ ticketVerificationStatus: 'REJECTED' });
+    expect(trajet.billet).toBe('REJECTED');
+    expect(trajet.motifDuRefus).toBeNull();
   });
 
   it('jette une ligne sans identifiant ou sans statut connu', () => {

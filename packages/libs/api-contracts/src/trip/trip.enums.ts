@@ -40,6 +40,20 @@ export const CarTripFlexibilitySchema = z
   .meta({ id: "CarTripFlexibility" });
 export type CarTripFlexibility = z.infer<typeof CarTripFlexibilitySchema>;
 
+/**
+ * D129 — pourquoi un billet a été refusé (C-PR4). Il vit ICI, avec les autres
+ * énumérations du billet, et non dans le schéma admin : il traverse désormais
+ * les DEUX surfaces (la revue par l'administrateur, et la lecture du
+ * propriétaire qui doit savoir quoi refaire). Importer le schéma admin depuis
+ * le schéma trajet changeait l'ORDRE d'enregistrement des schémas de l'OAS —
+ * 17 571 lignes de diff pour un champ, mesurées : du bruit où un vrai
+ * changement va se cacher.
+ */
+export const TicketRejectionReasonSchema = z
+  .enum(["ILLEGIBLE", "DATES_MISMATCH", "NAME_MISMATCH", "SUSPICIOUS"])
+  .meta({ id: "TicketRejectionReason" });
+export type TicketRejectionReason = z.infer<typeof TicketRejectionReasonSchema>;
+
 export const TicketVerificationStatusSchema = z
   .enum(["NOT_SUBMITTED", "PENDING", "VERIFIED", "REJECTED"])
   .meta({ id: "TicketVerificationStatus" });

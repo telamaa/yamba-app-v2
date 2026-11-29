@@ -260,6 +260,18 @@
       "VERIFIED": "Vérifié",
       "REJECTED": "Rejeté"
     },
+    "ticketRefused": {
+      "title": "Ton billet a été refusé",
+      "rejection": {
+        "ILLEGIBLE": "La photo n'est pas lisible. Reprends-la en entier, à plat et bien éclairée.",
+        "DATES_MISMATCH": "Les dates du billet ne correspondent pas à celles du trajet. Corrige le trajet, ou dépose le bon billet.",
+        "NAME_MISMATCH": "Le nom du billet ne correspond pas à celui de ton compte. Dépose un billet à ton nom.",
+        "SUSPICIOUS": "Ce document n'est pas recevable. Dépose un billet officiel, ou écris-nous."
+      },
+      "rejectionUnknown": "Ce billet n'a pas pu être validé. Dépose-en un autre, ou écris-nous.",
+      "consequence": "Ton trajet reste en ligne, mais il n'affiche plus le badge « Voyage vérifié » et il sort des recherches filtrées sur ce badge.",
+      "howTo": "Ajoute un nouveau billet dans « Documents » juste en dessous : il repasse aussitôt en vérification."
+    },
     "locationKinds": {
       "AIRPORT": "À l'aéroport",
       "TRAIN_STATION": "À la gare",

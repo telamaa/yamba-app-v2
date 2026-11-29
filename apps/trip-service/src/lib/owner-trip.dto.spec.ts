@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TripSchema, TripDocumentSchema } from "@packages/api-contracts";
+import { TripSchema, TripWithActionsSchema, TripDocumentSchema } from "@packages/api-contracts";
 import {
   CLES_DOCUMENT_PROPRIETAIRE,
+  CLES_TRAJET_ENRICHI,
   CLES_TRAJET_PROPRIETAIRE,
   toOwnerTrip,
   toOwnerTripDocument,
@@ -59,9 +60,17 @@ describe("D128 ① — la réponse propriétaire est dérivée du contrat", () =
   };
 
   it("ne laisse sortir AUCUNE clé que le contrat ne déclare pas", () => {
-    const sortie = toOwnerTrip(trajetComplet(), { allowedActions: ["edit"] });
-    const declarees = new Set([...Object.keys(TripSchema.shape), "allowedActions"]);
+    // Les DEUX dérivés sont passés : une fiche qui n'en passe aucun ne dit
+    // rien de la surface enrichie, qui est celle des deux routes de lecture.
+    const sortie = toOwnerTrip(trajetComplet(), {
+      allowedActions: ["edit"],
+      ticketRejectionReason: "ILLEGIBLE",
+    });
+    const declarees = new Set(CLES_TRAJET_ENRICHI);
     expect(Object.keys(sortie).filter((c) => !declarees.has(c))).toEqual([]);
+    // Et la surface enrichie EST celle du contrat, dérivés compris.
+    expect([...declarees].sort()).toEqual(Object.keys(TripWithActionsSchema.shape).sort());
+    expect(declarees.has("ticketRejectionReason")).toBe(true);
   });
 
   it("retient nommément les cinq champs de la délibération de modération (D57)", () => {
@@ -108,11 +117,29 @@ describe("D128 ① — la réponse propriétaire est dérivée du contrat", () =
     expect("notes" in sortie).toBe(false);
   });
 
-  it("n'ajoute `allowedActions` que si l'appelant en passe", () => {
-    // Deux des six réponses n'en servent pas, et le contrat le dit depuis
+  it("n'ajoute un dérivé que si l'appelant en passe", () => {
+    // Deux des six réponses n'en servent aucun, et le contrat le dit depuis
     // toujours (`TripMutationResponse` : « sans allowedActions »).
-    expect("allowedActions" in toOwnerTrip({ id: "t" })).toBe(false);
+    const nu = toOwnerTrip({ id: "t" });
+    expect("allowedActions" in nu).toBe(false);
+    expect("ticketRejectionReason" in nu).toBe(false);
     expect(toOwnerTrip({ id: "t" }, { allowedActions: [] }).allowedActions).toEqual([]);
+  });
+
+  it("sert un motif NUL comme une valeur, pas comme une absence", () => {
+    // « rejeté sans motif lisible » est un état que l'écran doit distinguer de
+    // « pas de refus » : la clé est donc présente, à null.
+    const sortie = toOwnerTrip({ id: "t" }, { ticketRejectionReason: null });
+    expect("ticketRejectionReason" in sortie).toBe(true);
+    expect(sortie.ticketRejectionReason).toBeNull();
+  });
+
+  it("ne projette JAMAIS un dérivé depuis le trajet lui-même", () => {
+    // Un document de base qui porterait par accident une clé dérivée ne doit
+    // pas la voir ressortir : seul l'appelant décide d'un dérivé.
+    const sortie = toOwnerTrip({ id: "t", allowedActions: ["cancel"], ticketRejectionReason: "SUSPICIOUS" });
+    expect("allowedActions" in sortie).toBe(false);
+    expect("ticketRejectionReason" in sortie).toBe(false);
   });
 
   it("tient debout sur une liste de documents vide ou cabossée", () => {
@@ -238,7 +265,14 @@ const HORS_API: Record<string, string> = {
 };
 
 describe("D128 ③ — tout champ qu'un front lit est déclaré au contrat", () => {
-  const declarees = new Set([...Object.keys(TripSchema.shape), "allowedActions"]);
+  /**
+   * La surface à comparer est celle que les fronts REÇOIVENT des deux routes
+   * de lecture, dérivés compris (`TripWithActions`). Le premier jet prenait
+   * `TripSchema` + `allowedActions` : il a rougi dès que D129 a ajouté un
+   * second dérivé, et il avait tort — la fiche définissait « déclaré » plus
+   * étroitement que le contrat.
+   */
+  const declarees = new Set(CLES_TRAJET_ENRICHI);
 
   /**
    * Les commentaires et les imports sont DÉPOUILLÉS avant de chercher : un
