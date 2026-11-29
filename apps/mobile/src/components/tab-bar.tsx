@@ -5,7 +5,11 @@
  * défilement. Référence de composition : la barre flottante de YouTube,
  * revue avec l'utilisateur écran en main ; référence de STRUCTURE depuis
  * D109 : la barre de navigation Material 3, dont l'indicateur de sélection
- * se place derrière l'ICÔNE seule, le libellé vivant dessous et dehors.
+ * se plaçait derrière l'ICÔNE seule, le libellé vivant dessous et dehors.
+ * **D132 2A l'a rouvert** : la pastille contient de nouveau son mot, parce que
+ * la barre fait 60 pt depuis D109 et que l'addition retombe juste (voir le
+ * style `indicator`). La raison chiffrée de D109 — 9 pt de police — portait
+ * sur une barre de 52.
  *
  * POURQUOI ELLE N'EST PLUS NATIVE (D88 0A). D36 avait choisi `NativeTabs` —
  * la vraie `UITabBar` d'iOS, la barre Material 3 d'Android — en écartant
@@ -148,7 +152,15 @@ const ONGLETS: Record<string, Onglet> = {
  * milieu ne touchent aucun bord : le défaut y est invisible, ce qui est
  * précisément pourquoi il se rate.
  */
-const INDICATOR_RADIUS = INDICATOR_HEIGHT / 2;
+/**
+ * D132 2A — le rembourrage de la pastille, déduit de l'addition de `TabBar` :
+ * l'ancienne pastille faisait 32 pour une icône de 22, soit 5 de chaque côté.
+ * On garde ces 5 et c'est le CONTENU (icône + écart + mot) qui donne la
+ * hauteur.
+ */
+const INDICATOR_PAD = (INDICATOR_HEIGHT - ICON_SIZE) / 2;
+/** Le rayon suit la hauteur TOTALE de la pastille : icône + écart + mot + 2 × pad. */
+const INDICATOR_RADIUS = (INDICATOR_HEIGHT + STACK_GAP + LABEL_LINE_HEIGHT) / 2;
 
 /** La transition de largeur de l'indicateur actif. Reanimated respecte seul
  *  « Réduire les animations » du système (`ReduceMotion.System` par défaut) :
@@ -333,8 +345,6 @@ export function YambaTabBar({ state, navigation }: BottomTabBarProps) {
                   )}
                   </View>
 
-                  </Animated.View>
-
                   {/* D109 1A — LES CINQ onglets portent leur mot, toujours.
                     D88 2A ne le montrait que sur l'onglet ACTIF : c'est-à-dire
                     là où il ne sert à rien, puisque l'écran dit déjà où l'on
@@ -356,6 +366,7 @@ export function YambaTabBar({ state, navigation }: BottomTabBarProps) {
                     ]}>
                     {label}
                   </Text>
+                  </Animated.View>
                 </View>
               </Pressable>
             </View>
@@ -427,14 +438,17 @@ const styles = StyleSheet.create({
     // rembourrage de la barre elle-même qui s'en charge.
   },
   stack: {
-    // L'EMPILEMENT de la cellule : l'indicateur (qui tient l'icône) puis le
-    // mot, dessous et DEHORS. Le mot est sous l'icône et non à côté — à côté,
-    // il pousserait les quatre autres onglets à chaque sélection (revue du
-    // 08/11, arbitrage conservé par D109).
+    // L'EMPILEMENT de la cellule. Le mot est sous l'icône et non à côté — à
+    // côté, il pousserait les quatre autres onglets à chaque sélection (revue
+    // du 08/11, arbitrage conservé par D109 puis par D132).
+    //
+    // D132 2A — l'écart entre l'icône et le mot est passé DANS la pastille,
+    // qui les contient tous les deux désormais. La géométrie reste la MÊME
+    // pour les cinq onglets : seul le FOND change à la sélection, donc aucune
+    // cellule ne grandit et aucune voisine ne bouge.
     flexDirection: 'column',
     alignItems: 'center',
     alignSelf: 'stretch',
-    gap: STACK_GAP,
   },
   indicator: {
     /**
@@ -454,11 +468,27 @@ const styles = StyleSheet.create({
      * Ce qui change vraiment : il ne DICTE plus la géométrie du texte. Il
      * occupait 42 des 52 pt de la barre pour un signal que personne ne voit.
      */
-    height: INDICATOR_HEIGHT,
+    /**
+     * D132 2A — LA PASTILLE CONTIENT SON MOT, ET L'ADDITION LE PERMET MAINTENANT.
+     *
+     * D109 1B avait sorti le mot de la pastille pour une raison chiffrée et
+     * juste : 42 pt de pastille dans une barre de 52 ne laissaient que 11 pt
+     * de fente, donc **9 pt de police — sous le minimum d'iOS (10) comme de
+     * Material 3 (11)**. La barre fait 60 depuis ce même lot, et l'addition
+     * redevient : `5 + icône 22 + écart 4 + ligne du mot 14 + 5 = 50` dans 60.
+     * **Le mot rentre sans perdre un point de police** : ce qui avait changé,
+     * c'était la hauteur de la BARRE, pas la règle.
+     *
+     * La hauteur n'est donc plus une constante mais une conséquence : on pose
+     * le rembourrage, le contenu fait le reste. Une hauteur figée ici
+     * recréerait la fente trop courte au premier changement de police.
+     */
+    paddingVertical: INDICATOR_PAD,
     borderRadius: INDICATOR_RADIUS,
     alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: STACK_GAP,
   },
   iconBox: {
     width: ICON_SIZE,
