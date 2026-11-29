@@ -46,7 +46,15 @@ describe('① plus aucun `fontWeight` dans l’application', () => {
       .filter((f) => {
         const rel = relative(SRC, f);
         if (rel === EXCEPTION_MONO || QUI_EN_PARLENT.includes(rel)) return false;
-        return readFileSync(f, 'utf8').includes('fontWeight');
+        // D131 — on DÉPOUILLE les commentaires avant de chercher. Le premier
+        // jet visait le MOT : un commentaire qui explique pourquoi on n'écrit
+        // pas de graisse faisait rougir la fiche. Huitième détecteur trop
+        // grossier de ce dépôt ce mois-ci, et toujours la même correction —
+        // viser l'USAGE, jamais l'orthographe (A224 lot 5, D110, D131).
+        const code = readFileSync(f, 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, ' ')
+          .replace(/\/\/[^\n]*/g, ' ');
+        return code.includes('fontWeight');
       })
       .map((f) => relative(SRC, f));
     // Un `fontWeight` posé À CÔTÉ d'une famille nommée déclenche un gras de

@@ -93,13 +93,27 @@ export type FollowedCarrier = {
     carrierRatingAvg: number | null;
     carrierRatingCount: number;
     totalTripsPublished: number;
+    /**
+     * D131 — LE PROCHAIN TRAJET ÉTAIT DÉCLARÉ AU MAUVAIS ENDROIT, SOUS LE
+     * MAUVAIS NOM. Le serveur le sert dans `user.nextUpcomingTrip`
+     * (`listMyFollowing`, auth-service) ; l'app déclarait `nextTrip` À LA
+     * RACINE de l'élément. Conséquence : l'onglet « Voyageurs » affichait
+     * « Pas de prochain trajet » **quoi qu'il arrive**.
+     *
+     * Troisième forme de D127 en trois jours : un champ qui traverse le
+     * réseau et meurt à la déclaration — ici parce que le nom n'existe pas.
+     */
+    nextUpcomingTrip: {
+      id: string;
+      originCity: string;
+      destinationCity: string;
+      originCountryCode: string | null;
+      originCountry: string | null;
+      destinationCountryCode: string | null;
+      destinationCountry: string | null;
+      departureAt: string;
+    } | null;
   };
-  nextTrip: {
-    id: string;
-    originCity: string;
-    destinationCity: string;
-    departureAt: string;
-  } | null;
   followedAt: string;
   notifyNextTrip: boolean;
 };
