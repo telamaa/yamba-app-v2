@@ -2689,6 +2689,23 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
 
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)
 
+**Ouvertes, nommees par D128 (29/11/2026) :**
+- Un billet refuse ne dit pas POURQUOI : `rejectionReason` (ILLEGIBLE /
+  DATES_MISMATCH / NAME_MISMATCH / SUSPICIOUS, C-PR4) est declare au contrat,
+  servi au Voyageur, et lu par ZERO fichier des deux fronts. Inverse de D83.
+- L'URL ImageKit du billet part NUE cote membre la ou le back-office la SIGNE
+  (A198 ter) : elle cessera de s'afficher le jour de l'activation de
+  « Restrict unsigned URLs » chez ImageKit (reste a faire, jalon 2).
+- Le DTO public de `GET /trips/:id/public` reste ecrit a la main dans le
+  controleur : juste, mais non derive de son contrat.
+- Les deux fonctions a BOUCHON du tableau de bord (dettes 1 et 2 de D127)
+  restent vivantes : `getMyTrips()` de `dashboard/trips/trips.api.ts` et
+  `getMyShipmentsPreview()`. MESURE le 29/11 : elles ne sont atteignables que
+  par `/dashboard/{home,trips}/preview`, qui repondent `notFound()` en
+  production, et la branche `source="preview"` de `ShipmentsClient` est MORTE
+  (aucun appelant). L'accueil « live » ne lit que du reel — la formule « il
+  melange vrai et faux » visait la route d'apercu.
+
 **Fermees :**
 - ~~`toE164` ampute les numeros du Congo-Brazzaville et de la Cote d'Ivoire~~
   FERMEE par **D121** (PR #432). Les deux `it.failing` d'A223 sont levees.
@@ -2881,7 +2898,11 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
 ## Regles de code NON NEGOCIABLES
 
 - Montants monetaires en centimes Int, jamais Float. Champ currency partout.
-- DTOs par role = whitelists strictes (jamais spread+delete).
+- DTOs par role = whitelists strictes (jamais spread+delete). D128 : la liste
+  n'est pas RECOPIEE, elle est LUE dans le contrat Zod qui genere l'OpenAPI
+  (`Object.keys(TripSchema.shape)`) — ajouter un champ a Prisma ne l'ajoute
+  nulle part. Un champ du modele est au contrat ou excepte AVEC sa raison
+  (recensement), et tout champ qu'un front LIT doit etre declare.
 - Le code de livraison ne voyage jamais dans les events ni les emails.
 - Aucun changement d'etat sans event outbox dans la meme transaction Mongo.
 - Snapshot pricing immuable dans le Booking (D17) — jamais recalcule.

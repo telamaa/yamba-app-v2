@@ -10471,3 +10471,59 @@ défaut de composition du mois (D104, D124, celui-ci).
   juge l'écart visible gênant sur un même écran.
 - L'accueil du tableau de bord mélange des données **réelles et inventées** (deux fonctions à
   bouchon encore vivantes). À trancher dans un lot à part.
+
+---
+
+# D128 — Ce qui sort d'un trajet vers son propriétaire (29/11/2026)
+
+## Le besoin
+
+Un Voyageur ouvre ses trajets. La réponse de l'API lui apporte, sans que rien ne l'affiche à
+l'écran, **la délibération de modération** que Yamba mène sur son annonce : le motif écrit par
+un administrateur, l'identifiant de cet administrateur, et la date d'une proposition de masquage
+qui n'est pas encore décidée. Il suffit d'ouvrir l'onglet réseau de son propre navigateur.
+
+Personne n'avait « vu » ces champs, parce qu'ils ne s'affichent nulle part. Le constat ne se lit
+pas, il se **compte** : **81 champs au modèle Prisma, 73 clés au contrat** — sept champs servis
+sans être déclarés. Et dans l'autre sens, un champ que le site **lit** depuis des mois
+(`hiddenByAdminAt`, le bandeau « masqué par Yamba ») n'était déclaré nulle part.
+
+Troisième et dernière dette nommée par D127. Quatrième défaut de composition du mois : la règle
+existait, le contrat existait, et c'est le contrôleur qui parlait.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D128-1** | Une réponse d'API ne sert **jamais** l'objet de la base : elle sert ce que le contrat déclare, champ par champ. | Règle non négociable du dépôt depuis le premier jour. Un `{ ...trip }` fait sortir tout ce que le modèle gagnera demain. |
+| **RG-D128-2** | La liste blanche n'est pas **recopiée** : elle est **lue** dans le contrat qui génère déjà l'OpenAPI. | Une deuxième copie dérive. « Une source de vérité que l'on n'importe pas est un commentaire » (D110). |
+| **RG-D128-3** | Le propriétaire apprend le **fait** qu'une annonce est masquée ; jamais le **motif**, jamais l'**auteur**, jamais une procédure **en cours**. | Le masquage proposé est une délibération à quatre yeux (D57) : un MEDIATOR propose, un SUPER_ADMIN confirme. La révéler, c'est révéler la modération avant sa décision. |
+| **RG-D128-4** | Un identifiant interne d'administrateur ne sort **jamais** vers un membre. | L'admin lui-même ne le lit que remplacé par un nom (`adminNames`). |
+| **RG-D128-5** | Tout champ du modèle est **au contrat** ou **excepté avec sa raison écrite**. | Un recensement dit quel champ personne ne surveille ; une couverture dit seulement combien de code tourne (A224 lot 5). |
+| **RG-D128-6** | Tout champ qu'un client **lit** est déclaré au contrat. | Vérifier le contrat dans un seul sens laisse passer la donnée qui vit sans déclaration (D101/D102). C'est cette règle qui a trouvé `hiddenByAdminAt`. |
+| **RG-D128-7** | Une projection ne **matérialise pas** ce que la base n'a pas. | Sur Mongo, un champ absent et un champ nul ne sont pas la même chose — confusion payée six fois dans ce dépôt. |
+| **RG-D128-8** | Une liste d'objets ne pose **pas une question par ligne** à la base. | La liste des trajets lançait un comptage de réservations par trajet, sur l'écran le plus consulté du Voyageur. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Lire un trajet réel de la base de recette et le projeter | **78 clés brutes → 73 clés servies** ; six retirées (les cinq de modération + la clé de tri interne) — **mesuré le 29/11 sur trois trajets** |
+| **2** | Chercher les cinq champs de modération dans la réponse | **Aucun**, sur les six réponses du propriétaire |
+| **3** | Masquer un trajet côté back-office | Le propriétaire voit le bandeau « masqué par Yamba » : le **fait** passe, le motif et l'auteur non |
+| **4** | Ajouter un champ au modèle Prisma sans toucher au contrat | Le recensement **rougit en nommant le champ** — il ne fuit pas, et il ne manque pas en silence |
+| **5** | Retirer un champ du contrat qu'un front lit | Le balayage des deux fronts **rougit** — contre-épreuve jouée sur `hiddenByAdminAt` : 3 fiches rouges |
+| **6** | Ajouter une septième réponse servant un trajet | Le balayage du contrôleur **rougit** : la liste des contrôleurs qui servent un trajet est connue |
+| **7** | Ouvrir la liste des trajets d'un Voyageur | **Une** lecture des réservations pour toute la liste, et les mêmes actions autorisées qu'avant |
+| **8** | Projeter un document absent, nul ou cabossé | Aucune exception : une réponse ne tombe pas sur une donnée ancienne |
+
+## Ce qui reste dû au métier
+
+- **Un billet refusé ne dit pas pourquoi.** `rejectionReason` (ILLEGIBLE / DATES_MISMATCH /
+  NAME_MISMATCH / SUSPICIOUS, C-PR4) est servi au Voyageur et lu par **zéro écran** des deux
+  fronts. L'inverse exact de D83 : là un code technique était montré tel quel, ici la raison
+  existe et personne ne l'affiche.
+- **L'URL du billet part nue côté membre** alors que le back-office la signe (A198 ter). Le jour
+  où « Restrict unsigned URLs » sera activé chez ImageKit, le Voyageur ne verra plus son billet.
+- Le DTO de la **vue publique** reste écrit à la main dans le contrôleur : il est juste, il n'est
+  pas dérivé de son contrat.

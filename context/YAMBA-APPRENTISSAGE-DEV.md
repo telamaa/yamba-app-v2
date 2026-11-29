@@ -14324,3 +14324,176 @@ leçon ne suffit pas : il faut que le **critère** la porte. Les deux côtés on
   **A224 lot 5** (recenser plutôt que couvrir).
 - `Intl.DisplayNames` : traduire un code ISO sans dictionnaire à maintenir — et pourquoi partir du
   code plutôt que d'un texte stocké (`lib/country-name.ts`).
+
+---
+
+# Chapitre — Une liste blanche qu'on n'écrit pas (D128)
+
+> Lot `fix/le-contrat-decide-ce-qui-sort`. Ce que l'on apprend ici : pourquoi une liste blanche
+> **dérivée** vaut mieux qu'une liste blanche **écrite**, comment on mesure ce qu'une API laisse
+> sortir quand aucun écran ne l'affiche, et pourquoi un contrat se vérifie dans les **deux** sens.
+
+## 1. Liste noire, liste blanche, liste dérivée
+
+Trois façons de décider ce qu'une réponse contient :
+
+```ts
+// ① liste NOIRE — on retire ce qui gêne
+const { hiddenReason, hiddenByAdminId, ...reste } = trip;   // le champ de DEMAIN sortira
+return reste;
+
+// ② liste BLANCHE écrite — on nomme ce qui sort
+return { id: trip.id, status: trip.status, originCity: trip.originCity /* … 70 lignes */ };
+
+// ③ liste blanche DÉRIVÉE — on nomme OÙ la liste est écrite
+return projeter(trip, Object.keys(TripSchema.shape));
+```
+
+① est la faute classique : elle protège du passé. La règle non négociable du dépôt l'interdit
+mot pour mot (« jamais spread+delete »). ② est correcte **le jour où on l'écrit** ; six mois plus
+tard elle est une deuxième copie du contrat, et deux copies divergent toujours — ce dépôt l'a payé
+sur `max-w-7xl` (51 copies, D110), sur `getInitials` (quatre copies, A224 lot 4), sur les libellés
+d'A198 c (douze lignes dans cinq fichiers, D126).
+
+③ ne décide rien de neuf : elle fait **dépendre** la réponse de la déclaration qui existait déjà.
+
+```ts
+const CLES = Object.freeze(Object.keys(TripSchema.shape));
+```
+
+`TripSchema` est un objet Zod ; `.shape` est son dictionnaire de champs, donc `Object.keys` donne
+l'ordre de déclaration. Ce détail compte : ces clés sont **exportées**, donc partagées par tout le
+service. Un appelant qui les trierait « pour voir » changerait l'ordre des clés de toutes les
+réponses — d'où le `Object.freeze`, un mot qui supprime la question.
+
+**Pourquoi ne pas valider plutôt que projeter ?** `TripSchema.parse(trip)` semble plus fort : il
+vérifierait *aussi* les types. Mais Prisma rend des `Date`, le contrat déclare des chaînes ISO
+(la conversion est faite par `JSON.stringify`), et surtout un trajet écrit il y a six mois par une
+version antérieure du produit ferait **jeter** la réponse. Une lecture qui s'effondre sur une
+donnée ancienne est un défaut plus grave que celui qu'on corrige. On projette.
+
+## 2. Mesurer ce qu'aucun écran n'affiche
+
+Le défaut de ce lot est invisible : les sept champs qui sortaient ne sont rendus nulle part. Les
+chercher à l'œil, c'est les manquer. On écrit donc **l'instrument** :
+
+```js
+const bloc = prisma.match(/^model Trip \{[\s\S]*?^\}/m)[0];
+const champs = [...bloc.matchAll(/^\s{2}([a-z][A-Za-z0-9_]*)\s+\S/gm)].map((m) => m[1]);
+// … puis les clés du contrat, et la différence des deux ensembles
+```
+
+Résultat : `81` contre `73`. Un nombre tranche une discussion que trois jours de relecture ne
+tranchent pas — c'est la leçon de D105 (`grep -o 'size={[0-9]*}' | sort | uniq -c` a diagnostiqué
+en trois secondes ce que personne ne voyait) et de D110 (51 copies, cinq gouttières).
+
+**Et l'instrument se trompe** : D127, la veille, a consigné trois erreurs de méthode dont deux
+étaient des détecteurs trop grossiers. Ici, le premier jet du balayage ③ aurait pris
+`from "./trip.types"` pour une lecture de champ. D'où le dépouillement avant la recherche :
+
+```ts
+const code = lire(chemin)
+  .replace(/\/\*[\s\S]*?\*\//g, " ")   // commentaires de bloc
+  .replace(/\/\/[^\n]*/g, " ")         // commentaires de ligne
+  .replace(/^\s*import[\s\S]*?;\s*$/gm, " ");
+```
+
+**Un faux positif coûte autant qu'un trou, parce qu'on finit par le désactiver.**
+
+## 3. Un contrat se vérifie dans les deux sens
+
+D101 et D102 avaient déjà écrit la règle sur deux fronts : il faut vérifier ce que le client sait
+**émettre** *et* ce qu'il sait **lire**. D128 l'applique à un seul endpoint, et la deuxième
+direction trouve immédiatement quelque chose :
+
+```
+TripDetails.tsx → 37 champs lus | HORS CONTRAT: hiddenByAdminAt
+```
+
+Le site affichait depuis des mois le bandeau « masqué par Yamba » en lisant un champ que **le
+contrat ne déclarait pas**. C'est l'exact symétrique de D127 (la donnée qui meurt au type) : ici
+la donnée **vit sans déclaration**. Si l'on avait écrit la liste blanche de mémoire, on aurait
+cassé le bandeau — et on l'aurait découvert à l'écran, des semaines plus tard.
+
+La leçon de méthode est générale : **avant de restreindre ce qui sort, mesurer ce qui est lu.**
+
+Un détail technique mérite d'être retenu : les fronts sont lus avec `readFileSync`, **jamais
+importés**. `targetDefaults.test.dependsOn = ["^build"]` dans `nx.json` fait qu'un `import` qui
+franchit la frontière de projet **fait bâtir le front pour tester le service** (53,6 s mesurées
+par D93) et couple deux contrôles de CI. Lire un fichier comme du texte n'a aucune de ces
+conséquences.
+
+## 4. L'unité qui décide n'est pas celle qu'on regarde
+
+Le balayage ④ devait vérifier que chaque réponse passe par le DTO. Premier jet, rouge :
+
+```
+Expected pattern: /toOwnerTrip|publicDto/
+Received string:  "{ success: true, trips: withActions, count: withActions.length }"
+```
+
+Le code était juste : `withActions` est construit par `toOwnerTrip` trois lignes plus haut. C'est
+la **fiche** qui visait mal. Un corps de réponse ne peut pas répondre à la question « d'où vient
+cette valeur ? » ; le **contrôleur** peut. La correction consiste à découper le fichier aux
+`export const` et à poser la question sur chaque bloc :
+
+```ts
+const bornes = [...source.matchAll(/^export const ([a-zA-Z]+)[^\n]*$/gm)];
+// pour chaque borne : le bloc va de son index à celui de la suivante
+```
+
+C'est D127 0D mot pour mot : « on mesure l'unité qui décide (la fonction), jamais son
+contenant ». Et comme un balayage ne vaut que s'il se garde lui-même, la liste des contrôleurs
+qui servent un trajet est **épinglée** : un septième se verra.
+
+## 5. N+1 : la question posée une fois pour toute une liste
+
+```ts
+// avant : une requête par ligne
+await Promise.all(trips.map(async (t) => hasActiveBookings(t.id)));
+
+// après : une requête, puis une appartenance d'ensemble
+const avecReservation = await tripIdsWithActiveBookings(trips.map((t) => t.id));
+avecReservation.has(t.id);
+```
+
+Deux points de conception plutôt que de performance :
+
+- **l'absence est une réponse.** Le `Set` ne contient que les trajets qui ont au moins une
+  réservation active ; ne pas y être signifie « aucune ». C'est la même sémantique que l'ancienne
+  fonction (`count > 0 → false`), ce qui permet de ne rien changer à la machine à états ;
+- **une liste vide ne se demande pas.** `tripId: { in: [] }` est une lecture qui ne peut rien
+  rendre. On s'en passe explicitement.
+
+`Promise.all` ne sauve rien ici : paralléliser vingt requêtes reste vingt requêtes pour la base.
+
+## 6. Le piège du jour : `git checkout` sur un fichier modifié non indexé
+
+Après avoir joué la contre-épreuve (retirer le champ du contrat pour vérifier que la fiche
+rougit — elle a rougi, 3 fiches), j'ai « restauré » le fichier :
+
+```sh
+git checkout packages/libs/api-contracts/src/trip/trip.schema.ts
+```
+
+`git checkout <chemin>` restaure depuis l'**index**, pas depuis l'état d'avant la commande. Le
+champ `hiddenByAdminAt` n'avait jamais été indexé : il a donc disparu, silencieusement, et c'est
+un `grep -c` de contrôle dans la même commande qui l'a dit (`0`).
+
+À retenir : **pour une contre-épreuve, on inverse la modification, on ne « restaure » pas** — ou
+l'on indexe d'abord. Et la vérification qui sauve est celle qui compte quelque chose après le
+geste, jamais la confiance dans le geste. C'est, au passage, la même famille de défaut que celui
+consigné par D106 : « un script d'édition qui mute en mémoire puis jette sur une assertion plus
+loin n'écrit jamais le fichier ».
+
+## 7. Pour aller plus loin
+
+- `Object.keys()` sur un `shape` Zod donne l'ordre de déclaration : c'est garanti par la
+  spécification pour des clés non numériques. C'est ce qui permet de dire que le JSON servi suit
+  l'ordre du contrat.
+- La même technique s'applique à `TripPublicSchema` (le DTO public, encore écrit à la main dans le
+  contrôleur) et à n'importe quel `select` Prisma que l'on voudrait dériver du contrat plutôt que
+  recopier — la suite naturelle de ce lot, nommée dans la décision.
+- Lire le diff `apps/trip-service/src/lib/owner-trip.dto.ts` puis sa fiche jumelle : 113 lignes de
+  code, 31 fiches. Ce rapport n'est pas une anomalie — « le correctif est minuscule et la garde
+  est tout le lot » (D127).

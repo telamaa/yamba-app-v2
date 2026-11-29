@@ -22356,3 +22356,153 @@ coupable, ma sonde.
   avec D125, la branche est restée).
 - **`GET /trips/my` renvoie le trajet Prisma entier** (`...t`) là où la règle non négociable exige
   une liste blanche. Risque faible (c'est le trajet de l'appelant), dette nommée.
+
+---
+
+# D128 — Le contrat décide ce qui sort (29/11/2026)
+
+Branche `fix/le-contrat-decide-ce-qui-sort`. Troisième et dernière dette nommée par D127 3A.
+Aucun écran touché, aucun service nouveau : **six réponses**, **un module**, **quatre balayages**.
+
+## Le constat se compte, il ne se lit pas
+
+`trip.controller.ts` renvoyait l'objet Prisma **entier** dans six réponses du Voyageur
+propriétaire :
+
+| Réponse | Avant |
+|---|---|
+| `POST /trips` (201) | `trip` |
+| `PUT /trips/:id` (200) | `trip: updated` |
+| `POST /trips/:id/documents` (200, « rien de neuf ») | `trip: updatedTrip` |
+| `POST /trips/:id/documents` (201) | `trip: updatedTrip` |
+| `GET /trips/:id` (200) | `trip: { ...trip, allowedActions }` |
+| `GET /trips/my` (200) | `trips: [{ ...t, allowedActions }]` |
+
+Ces champs ne s'affichent nulle part : aucune relecture d'écran ne pouvait les trouver. Le
+diagnostic vient d'un **script**, pas d'un regard — on diffe le modèle contre le contrat :
+
+```js
+// champs du modèle Prisma Trip   ↔   clés de TripSchema (le contrat)
+→ champs Prisma ABSENTS du contrat :
+   comparablePriceCents
+   hiddenByAdminAt
+   hiddenReason
+   hiddenByAdminId
+   hideProposedReason
+   hideProposedByAdminId
+   hideProposedAt
+   favorites
+total Prisma 81 | total contrat 73
+```
+
+**Cinq de ces sept sont la délibération de modération de D57** : un MEDIATOR *propose* un
+masquage, un SUPER_ADMIN le *confirme*. Servir `hideProposedAt` au Voyageur, c'est lui dire qu'une
+procédure est ouverte sur son trajet ; servir `hiddenReason` et `hiddenByAdminId`, c'est lui
+donner le motif interne et l'auteur. Le même dépôt sait très bien faire **à trois fichiers de
+là** : `admin-trips.controller.ts` sélectionne ces champs un par un et remplace l'identifiant
+par un nom (`adminNames`).
+
+Même mesure sur les documents : `reviewedByAdminId` et `expiredAt` ne sont pas au contrat et
+sortaient par le `documents: true` de la vue détail.
+
+## Le contrat disait déjà ce qui sort — personne ne l'appliquait
+
+`packages/libs/api-contracts/src/trip/trip.schema.ts` énumère la vue propriétaire champ par
+champ, et c'est la **source unique des cinq `openapi.json`** (D3). Le correctif ne refait donc
+pas la liste : **il la lit.**
+
+```ts
+// apps/trip-service/src/lib/owner-trip.dto.ts
+export const CLES_TRAJET_PROPRIETAIRE: readonly string[] = Object.freeze(
+  Object.keys(TripSchema.shape).filter((cle) => !CLES_IMBRIQUEES.includes(cle))
+);
+
+function projeter(source: Objet, cles: readonly string[]): Objet {
+  const sortie: Objet = {};
+  for (const cle of cles) {
+    if (cle in source) sortie[cle] = source[cle];   // PRÉSENCE, pas `!== undefined`
+  }
+  return sortie;
+}
+```
+
+Deux propriétés qui font tout le lot :
+
+- **ajouter un champ au contrat l'ajoute à la réponse ; ajouter un champ à Prisma ne l'ajoute
+  nulle part.** C'est la forme de D105 (le `BackButton` sans prop `size`) et de D110 (le littéral
+  qui n'existe plus qu'en un endroit) : l'écart devient *impossible*, pas *interdit* ;
+- le test est `in` et non `!== undefined` : sur Mongo un champ **absent** et un champ **nul** ne
+  sont pas la même chose, et matérialiser `undefined` ferait apparaître dans le JSON des clés que
+  la base n'a pas.
+
+On **projette**, on ne **valide** pas : un `TripSchema.parse()` à la sortie transformerait un
+trajet ancien en **500**. Une réponse ne tombe pas sur une donnée d'hier.
+
+## Et un champ manquait dans l'autre sens
+
+`hiddenByAdminAt` n'était **pas** au contrat, et `TripDetails.tsx:445` le **lit** pour afficher
+le bandeau « masqué par Yamba ». C'est D127 à l'envers : là la donnée mourait au type, ici elle
+vivait sans déclaration. Une liste blanche écrite de mémoire aurait **cassé un bandeau** — d'où
+la méthode : on mesure ce que les clients lisent **avant** de décider ce qui sort. Le champ entre
+au contrat (le propriétaire doit savoir que son annonce est masquée) ; `comparablePriceCents`
+reste dehors (clé de tri dénormalisée D33, lue par zéro fichier des deux fronts).
+
+## Les quatre balayages, et ils ne posent pas la même question
+
+`apps/trip-service/src/lib/owner-trip.dto.spec.ts` — **31 fiches** :
+
+| # | Question | Forme |
+|---|---|---|
+| ① | la projection ne rend-elle QUE ce que le contrat déclare ? | jeu d'essai **construit depuis le modèle Prisma** : un champ ajouté demain entre tout seul dans l'épreuve |
+| ② | tout champ des deux modèles est-il au contrat, ou excepté **avec sa raison** ? | recensement (A224 lot 5) : raison > 20 caractères, exception qui nomme un champ disparu = rouge, et le balayage prouve qu'il a balayé |
+| ③ | tout champ que les deux fronts **lisent** est-il déclaré ? | 9 lectures de fichier (`readFileSync`, **jamais un `import`** — D93), commentaires et imports dépouillés |
+| ④ | les réponses passent-elles toutes par le DTO ? | équilibrage d'accolades sur `.json(`, puis la liste **connue** des contrôleurs qui servent un trajet |
+
+③ est le balayage qui a trouvé `hiddenByAdminAt`. Il couvre neuf couples (fichier, variable), dont
+**deux noms de variable pour le même fichier** : `TripDetails.tsx` relit la réponse brute sous
+`const o = res.data.trip`, et `useDuplicateTrip` recopie 22 champs d'un trajet pour en créer un
+autre. Une sonde braquée sur le seul nom « trip » aurait manqué **46 lectures**.
+
+④ a rougi à son premier jet, et c'était la **fiche** qui visait mal : la liste sert une variable
+(`trips: withActions`) construite trois lignes plus haut, donc le corps littéral ne peut pas
+répondre. L'unité qui décide est le **contrôleur** — D127 0D, mot pour mot.
+
+## Le N+1 que le code nommait lui-même
+
+```ts
+// avant — un `booking.count` par trajet
+const withActions = await Promise.all(
+  trips.map(async (t) => ({ ...t, allowedActions: getAllowedActions(t, await buildLifecycleCtx(t.id)) }))
+);
+
+// après — une lecture pour toute la liste
+const avecReservation = await tripIdsWithActiveBookings(trips.map((t) => t.id));
+const withActions = trips.map((t) =>
+  toOwnerTrip(t, { allowedActions: getAllowedActions(t, { hasActiveBookings: avecReservation.has(t.id) }) })
+);
+```
+
+Le commentaire supprimé disait « au chantier Booking, remplacer par un count groupé par tripId ».
+`tripIdsWithActiveBookings` rend un `Set` ; **l'absence d'un id vaut « aucune »**, exactement
+comme `hasActiveBookings → false`. Liste vide : aucune requête (un `tripId: { in: [] }` est une
+lecture qui ne peut rien rendre).
+
+## Mesures
+
+- **trip-service 430 → 461 fiches / 31 suites** (+31, toutes dans la nouvelle suite).
+- **Mesuré sur la base de recette**, trois trajets réels : **78 clés brutes → 73 clés servies**,
+  six retirées, `interdits présents : AUCUN`, `attendus manquants : AUCUN`.
+- **Contre-épreuve jouée** : champ retiré du contrat → **3 fiches rouges**, dont ③ qui nomme
+  `hiddenByAdminAt`.
+- 11 projets au typecheck, 7 projets au test, **tous verts** ; `nx build trip-service` vert et
+  `scripts/smoke-services.sh` **6/6 `ok`** (le DTO importe le contrat dans le bundle).
+- Cinq `openapi.json` régénérés : **+26 lignes chacun, zéro suppression**.
+
+## Reste ouvert (nommé)
+
+1. **Un billet refusé ne dit pas pourquoi** : `rejectionReason` est servi, et lu par zéro écran.
+2. **L'URL ImageKit du billet part nue côté membre** là où le back-office la signe (A198 ter) :
+   elle cessera de s'afficher le jour de l'activation de « Restrict unsigned URLs ».
+3. Le DTO de la **vue publique** reste écrit à la main dans le contrôleur.
+4. Les deux fonctions à **bouchon** du tableau de bord (dettes ① et ② de D127) restent vivantes —
+   atteignables seulement par les routes d'aperçu, qui répondent `notFound()` en production.
