@@ -31,14 +31,10 @@ import {
   setLoginPrefill,
   setPendingRegistration,
 } from '@/lib/auth-flow-state';
+import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
 
 const FATAL_CODES = new Set(['REGISTRATION_EXPIRED', 'VERIFICATION_EXPIRED']);
-
-function closeAuthSheet() {
-  if (router.canDismiss()) router.dismiss();
-  else router.replace('/');
-}
 
 export default function RegisterVerifyScreen() {
   const t = useTranslations('auth');
@@ -73,7 +69,7 @@ export default function RegisterVerifyScreen() {
       // connexion prérempli — jamais un compte activé bloqué sur un écran.
       try {
         await signIn(email, password);
-        closeAuthSheet();
+        fermerLaParentheseAuth();
         return;
       } catch {
         // continue vers la connexion préremplie
