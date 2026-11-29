@@ -55,17 +55,26 @@ describe("ticket-status.rules (recette 02-ADMIN § 5.8)", () => {
       ...(rejectedAt === undefined ? {} : { rejectedAt }),
     });
 
+    // Un trajet encore DÉCIDABLE : publié, à venir, vivant. C'est la seule
+    // situation où un refus peut encore se réparer (D130 1E).
+    const MAINTENANT = new Date("2026-11-29T12:00:00Z");
+    const AVENIR = { status: "PUBLISHED", isDeleted: false, departureAt: new Date("2026-12-20T08:00:00Z") };
+    const motif = (
+      documents: Parameters<typeof tripTicketRejectionReason>[0],
+      trajet: Parameters<typeof tripTicketRejectionReason>[1] = AVENIR
+    ) => tripTicketRejectionReason(documents, trajet, MAINTENANT);
+
     it("un rejet seul donne son motif", () => {
-      expect(tripTicketRejectionReason([rejete("ILLEGIBLE")])).toBe("ILLEGIBLE");
+      expect(motif([rejete("ILLEGIBLE")])).toBe("ILLEGIBLE");
     });
 
     it("UN BILLET REDÉPOSÉ REND LE REJET CADUC : aucun motif", () => {
       // C'est tout l'objet de la règle. Lire « le dernier rejet » aurait
       // affiché un refus sur un trajet en cours de nouvelle vérification.
       expect(tripTicketStatusFromDocuments([rejete("ILLEGIBLE"), billet("PENDING")])).toBe("PENDING");
-      expect(tripTicketRejectionReason([rejete("ILLEGIBLE"), billet("PENDING")])).toBeNull();
-      expect(tripTicketRejectionReason([rejete("ILLEGIBLE"), billet("VERIFIED")])).toBeNull();
-      expect(tripTicketRejectionReason([])).toBeNull();
+      expect(motif([rejete("ILLEGIBLE"), billet("PENDING")])).toBeNull();
+      expect(motif([rejete("ILLEGIBLE"), billet("VERIFIED")])).toBeNull();
+      expect(motif([])).toBeNull();
     });
 
     it("entre deux rejets, le plus RÉCENT parle", () => {
@@ -73,15 +82,15 @@ describe("ticket-status.rules (recette 02-ADMIN § 5.8)", () => {
         rejete("ILLEGIBLE", "2026-11-01T10:00:00Z"),
         rejete("NAME_MISMATCH", "2026-11-20T10:00:00Z"),
       ];
-      expect(tripTicketRejectionReason(documents)).toBe("NAME_MISMATCH");
-      expect(tripTicketRejectionReason([...documents].reverse())).toBe("NAME_MISMATCH");
+      expect(motif(documents)).toBe("NAME_MISMATCH");
+      expect(motif([...documents].reverse())).toBe("NAME_MISMATCH");
     });
 
     it("un rejet SANS date ne gagne pas par hasard", () => {
       // `rejectedAt` peut manquer sur un document ancien : les sans-date
       // passent en dernier, sinon l'ordre de la base déciderait du message.
       expect(
-        tripTicketRejectionReason([rejete("SUSPICIOUS"), rejete("DATES_MISMATCH", "2026-11-20T10:00:00Z")])
+        motif([rejete("SUSPICIOUS"), rejete("DATES_MISMATCH", "2026-11-20T10:00:00Z")])
       ).toBe("DATES_MISMATCH");
     });
 
@@ -89,14 +98,14 @@ describe("ticket-status.rules (recette 02-ADMIN § 5.8)", () => {
       // D83 : l'écran préfère sa phrase générique à un code qu'il ne sait pas
       // traduire. Deux cas réels : le motif absent (rejets d'avant C-PR4) et
       // une valeur hors de l'énumération.
-      expect(tripTicketRejectionReason([rejete(null)])).toBeNull();
-      expect(tripTicketRejectionReason([rejete("MOTIF_INVENTE")])).toBeNull();
-      expect(tripTicketRejectionReason([rejete("illegible")])).toBeNull(); // la casse compte
+      expect(motif([rejete(null)])).toBeNull();
+      expect(motif([rejete("MOTIF_INVENTE")])).toBeNull();
+      expect(motif([rejete("illegible")])).toBeNull(); // la casse compte
     });
 
     it("et un rejet sans motif laisse parler un rejet qui en a un", () => {
       expect(
-        tripTicketRejectionReason([
+        motif([
           rejete(null, "2026-11-25T10:00:00Z"),
           rejete("NAME_MISMATCH", "2026-11-20T10:00:00Z"),
         ])
@@ -105,8 +114,40 @@ describe("ticket-status.rules (recette 02-ADMIN § 5.8)", () => {
 
     it("les autres documents ne refusent rien", () => {
       expect(
-        tripTicketRejectionReason([{ type: "IDENTITY_PROOF", status: "REJECTED", rejectionReason: "ILLEGIBLE" }])
+        motif([{ type: "IDENTITY_PROOF", status: "REJECTED", rejectionReason: "ILLEGIBLE" }])
       ).toBeNull();
+    });
+    /* ── D130 1E — un refus ne se répare pas sur un trajet qui est parti ── */
+
+    it("un trajet PARTI ne montre plus de motif, même refusé", () => {
+      // Le serveur refuse de revoir le billet d'un trajet parti : la sortie
+      // annoncée n'existe plus. L'écran se tait plutôt que de promettre.
+      const parti = { status: "PUBLISHED", isDeleted: false, departureAt: new Date("2026-11-20T08:00:00Z") };
+      expect(motif([rejete("ILLEGIBLE")], parti)).toBeNull();
+      expect(motif([rejete("ILLEGIBLE")])).toBe("ILLEGIBLE"); // contre-épreuve : à venir, il parle
+    });
+
+    it("annulé, terminé, archivé, supprimé : aucun motif", () => {
+      for (const status of ["CANCELLED", "COMPLETED", "ARCHIVED"]) {
+        expect(motif([rejete("NAME_MISMATCH")], { status, isDeleted: false, departureAt: new Date("2026-12-20T08:00:00Z") })).toBeNull();
+      }
+      expect(motif([rejete("NAME_MISMATCH")], { ...AVENIR, isDeleted: true })).toBeNull();
+    });
+
+    it("brouillon et pause gardent leur motif : le billet s'y redépose", () => {
+      for (const status of ["DRAFT", "PAUSED"]) {
+        expect(motif([rejete("DATES_MISMATCH")], { status, isDeleted: false, departureAt: new Date("2026-12-20T08:00:00Z") })).toBe("DATES_MISMATCH");
+      }
+      // Sans date de départ (brouillon à peine commencé), rien n'est parti.
+      expect(motif([rejete("DATES_MISMATCH")], { status: "DRAFT", isDeleted: false, departureAt: null })).toBe("DATES_MISMATCH");
+    });
+
+    it("et c'est la MÊME règle que la revue d'un billet", () => {
+      // Si les deux divergeaient, l'écran proposerait un geste que l'API
+      // refuse — ou tairait un refus encore réparable.
+      const parti = { status: "PUBLISHED", isDeleted: false, departureAt: new Date("2026-11-20T08:00:00Z") };
+      expect(ticketNotReviewableReason(parti, MAINTENANT)).toBe("TICKET_TRIP_DEPARTED");
+      expect(motif([rejete("ILLEGIBLE")], parti)).toBeNull();
     });
   });
 });

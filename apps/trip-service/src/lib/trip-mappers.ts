@@ -9,7 +9,9 @@ import {
   TransportMode as DbTransportMode,
   ParcelCategory as DbParcelCategory,
 } from "@prisma/client";
-import { symbolFor } from "./currency";
+/** D130 1A — une devise absente en base reste une devise VALIDE pour `Intl`. */
+const DEVISE_PAR_DEFAUT = "EUR";
+
 import {
   formatTripDate,
   formatTripTime,
@@ -66,7 +68,14 @@ export type YambaTripResultDto = {
   totalForWeight?: number | null;
   /** D14 — positions ≠ ACCEPT seulement (compact) */
   familyConditions?: Array<{ familyKey: string; mode: "SURCHARGE" | "REFUSE"; surchargePct?: number | null }>;
-  currency: string;              // "€", "$", etc.
+  /**
+   * D130 1A — un CODE ISO 4217 (« EUR »), jamais un symbole. Les deux fronts le
+   * passent à `Intl` comme code devise : « € » le fait JETER, et le repli rend
+   * « 24.85 € » — un point décimal anglais et un symbole à la française, donc
+   * juste dans aucune des deux langues. C'est `Intl` qui place le symbole et
+   * choisit le séparateur, parce que lui seul connaît la langue du lecteur.
+   */
+  currency: string;
   transportMode: UiTransportMode;
   allowedCategories: UiParcelCategory[];
   remainingSlots?: number;
@@ -244,7 +253,7 @@ export const TRIP_SEARCH_INCLUDE = {
  * Règles importantes :
  * - travelerLastName = juste l'initiale (privacy par défaut)
  * - rating/reviewCount = undefined si ratingsCount === 0 (pas de "0,0")
- * - currency = symbole ("€"), pas le code ISO
+ * - currency = le CODE ISO 4217 ("EUR") — D130 1A, voir le type
  * - dates/heures formatées dans la TZ correcte (origin pour départ, dest pour arrivée)
  * - remainingSlots = undefined si maxSlots null (capacité illimitée → pas de badge UI)
  */
@@ -370,7 +379,7 @@ export function mapTripToYambaResult(
     familyConditions: ((trip.familyConditions ?? []) as Array<{ familyKey: string; mode: string; surchargePct?: number | null }>)
       .filter((c) => c.mode !== "ACCEPT")
       .map((c) => ({ familyKey: c.familyKey, mode: c.mode as "SURCHARGE" | "REFUSE", surchargePct: c.surchargePct ?? null })),
-    currency: symbolFor(trip.currencyCode),
+    currency: trip.currencyCode || DEVISE_PAR_DEFAUT,
     transportMode: transportModeDbToUi(trip.transportMode),
     allowedCategories: trip.acceptedCategories.map(parcelCategoryDbToUi),
     remainingSlots,

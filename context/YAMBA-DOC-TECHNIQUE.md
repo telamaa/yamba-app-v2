@@ -22647,3 +22647,186 @@ Deux fiches existantes sont devenues rouges, et **aucune des deux n'était un d�
 4. **Rien de ce lot n'a été VU à l'écran** : les deux blocs sont testés, pas regardés. D107 a
    gravé qu'un correctif d'interface non vu est une hypothèse déployée — la vérification demande
    un trajet dont le billet est refusé, donc la pile et un geste d'administrateur.
+
+---
+
+# D130 — Ce que le regard a trouvé, et ce que la mesure a corrigé (29/11/2026)
+
+Branche `fix/ce-que-le-regard-a-trouve`. Premier des cinq lots ouverts par la recette du 29/11.
+Cinq défauts sans rien de commun **sauf la façon dont ils ont été trouvés** : en regardant.
+
+## ① La devise est un code — et le contrat disait le contraire
+
+```
+GET /trips/search → "currency": "€"      ← mesuré sur la pile
+trip-search.schema.ts → example: "€", description: "Symbole, pas le code ISO"
+apps/user-ui …  → « D123 — trip.currency est un CODE ISO 4217, pas un symbole »
+apps/mobile …   → « D123 — trip.currency est un CODE ISO 4217, pas un symbole »
+```
+
+**Le contrat et ses deux clients se contredisent par écrit, chacun dans un commentaire.** La carte
+passe « € » à `Intl` comme code devise ; `Intl` refuse ; le repli `${toFixed(2)} ${currency}` rend
+**« 24.85 € »** — point décimal anglais, symbole à la française : juste dans **aucune** des deux
+langues. Mesuré dans le DOM en `fr` comme en `en`, à 1440 px comme à 390 px.
+
+**Un défaut qui a l'air correct dans la langue par défaut survit à toutes les relectures.**
+
+Le mappeur sert désormais `trip.currencyCode`, `symbolFor` et sa table disparaissent (c'était la
+dernière des « deux tables devise→symbole » que D123 dénonçait), et le contrat annonce ISO 4217.
+**Vu à l'écran après correction** : `fr → 24,85 €` · `en → €24.85`.
+
+## ② Les filtres qui décrochent — et le correctif qui ne marchait pas
+
+Diagnostic par la mesure, pas par la lecture :
+
+| | |
+|---|---|
+| `position: sticky` | présent, `top: 190px` |
+| ancêtre qui le casse | **aucun** (le piège `overflow-x: clip` du dépôt est respecté) |
+| grille (bloc conteneur) | **898 px**, à 337 px du haut |
+| panneau | **686 px** |
+| sous la grille | **112 px** |
+| page / défilement | 1347 px / **447 px** |
+
+Le panneau reste collé tant que `basDeGrille − hauteurPanneau ≥ 190`, soit **jusqu'à 359 px** de
+défilement : au-delà il est poussé et finit **derrière la barre de recherche fixe** (102 px). Il
+manquait exactement **88 px = 112 − 24**.
+
+**Premier correctif : une `min-height` sur la grille. MESURÉ INERTE** — `calc(100vh − 190px)` vaut
+710 px quand la grille en fait déjà 898. Et l'algèbre dit qu'aucune hauteur de conteneur ne peut
+corriger : **chaque pixel ajouté à la grille ajoute un pixel de défilement**, la course et le
+besoin grandissent ensemble. Ce qui se règle, c'est la **hauteur du panneau** : il doit tenir dans
+la fenêtre moins son collage moins ce qui suit la grille. **Vérifié dans le DOM, à 900 px et à
+790 px de haut : 190 px du haut à tous les défilements** (il finissait à 102).
+
+La `min-height` est conservée pour un autre cas : **zéro résultat**, où la colonne de droite est
+plus courte que le panneau et la course serait négative.
+
+## ③ « · Rejeté » — un séparateur sans sa valeur, troisième fois
+
+`formatSize` rend `""` quand la taille est absente, et le point médian s'affichait quand même.
+RG-D127-3 mot pour mot, déjà payé sur « Thomas N. · » (D100 3B). **Une règle vaut par son
+balayage, pas par son énoncé** : la fiche qui l'interdit existait pour les cartes de recherche.
+
+## ④ « 5 Mo max » sur la page anglaise
+
+Unité française en dur. Le plafond a maintenant **un domicile** (`MAX_SIZE_MB`, exporté du hook qui
+l'applique) et le texte vit dans les deux dictionnaires. **Dette nommée et COMPTÉE** : neuf
+ternaires `isFr ? … : …` subsistent dans ce composant, et une fiche interdit le dixième.
+
+## ⑤ Un refus ne se répare pas sur un trajet qui est parti
+
+Défaut de D129, **trouvé en regardant la section « Passés » de « Mes trajets »** : le bloc
+proposait de redéposer un billet sur un trajet terminé, alors que le serveur **refuse** de revoir
+le billet d'un trajet parti, annulé, terminé ou archivé (`ticketNotReviewableReason`). L'écran
+promettait un geste que l'API rejette. Le motif dérivé se gouverne donc par **la même règle que la
+revue**, appelée et non réécrite — et la liste juge tous ses trajets au **même instant** (A199).
+
+## Mesures
+
+- **trip-service 476 → 484** (33 suites) · **user-ui 366 → 374** (27 suites)
+- 11 typechecks, 7 suites, contrôle i18n : verts · cinq `openapi.json` : +5/−5 lignes
+- Deux correctifs **VUS à l'écran** après coup (la devise, les filtres), un **mesuré inerte puis
+  remplacé** (la `min-height`)
+
+## Ce que ce lot dit de la méthode
+
+D129 a livré 34 fiches vertes, et **trois de ses propres défauts n'étaient visibles qu'à l'œil**.
+Mais la réciproque est aussi vraie : **le regard ne remplace pas la mesure** — c'est le DOM qui a
+donné les 212 px de course et le repli d'`Intl`, pas un coup d'œil. Et c'est la mesure qui a
+invalidé mon premier correctif **après** que je l'aie écrit, commenté et justifié.
+
+---
+
+# D131 — Un recensement qui balaie, et un onglet qui n'a jamais rien dit (29/11/2026)
+
+Branche `feat/ville-pays-balaye`. Lot B des cinq de la recette du 29/11.
+
+> **Note de méthode, écrite d'abord parce qu'elle compte** : cette décision a été gravée au
+> registre **après** le code, ce que la règle du dépôt interdit. D98, D99 bis et D126 l'ont été
+> aussi, mais parce qu'elles avaient été TROUVÉES ; ici la moitié du lot était raisonnée d'avance.
+> C'est un manquement, pas une exception.
+
+## Le constat : l'énoncé était juste, le gardien ne gardait qu'une partie
+
+D127 avait écrit la règle — « toute surface où un trajet est l'objet du regard affiche son pays »
+— et l'avait confiée à une **liste de six fichiers écrite à la main**. Les trois onglets des
+favoris n'y étaient pas. Résultat : aucun pays nulle part dans les favoris, **sur aucun des deux
+fronts**, et un recensement vert pendant tout ce temps.
+
+**C'est la troisième fois ce mois-ci qu'un balayage écrit à la main manque ce qu'il devait voir** :
+le compteur de copies du geste photo (D130), ce recensement, et le détecteur de graisse qui visait
+un MOT plutôt qu'un usage (corrigé dans ce lot).
+
+## La forme qui tient : un périmètre déclaré, et l'interdiction d'en sortir sans se nommer
+
+Le jugement « un trajet est-il l'objet du regard ici ? » ne se mécanise pas. Le **périmètre**, si :
+
+```ts
+const FAMILLES = [
+  { dossier: "src/components/search",       raison: "…on y compare des trajets entre eux." },
+  { dossier: "src/components/trips",        raison: "…le trajet y est l'objet du regard." },
+  { dossier: "src/components/following",    raison: "…le prochain trajet se lit comme une offre." },
+  { dossier: "src/components/saved-routes", raison: "…le corridor que le membre doit reconnaître." },
+];
+// dans ces dossiers, TOUT fichier qui rend un corridor doit être classé
+```
+
+**Premier passage : quatre fichiers non classés côté site, quatre côté mobile.** Tous légitimes,
+tous désormais nommés avec leur raison (coquille de page, liste de prix d'un trajet déjà ouvert,
+formulaire de création, appel à l'action après une recherche vide…).
+
+## Ce que le balayage a trouvé, et qui valait mieux que ce qu'il cherchait
+
+```ts
+// apps/mobile — AVANT
+export type FollowedCarrier = {
+  user: { … };
+  nextTrip: { … } | null;     // ← à la RACINE
+};
+// apps/auth-service — ce que le serveur sert
+{ user: { …, nextUpcomingTrip }, followedAt, notifyNextTrip }
+```
+
+Le champ n'existait pas sous ce nom : l'onglet « Voyageurs » du téléphone affichait **« Pas de
+prochain trajet » quoi qu'il arrive**. Personne ne l'avait signalé — *« aucun prochain trajet »
+est une phrase plausible*.
+
+**Quatrième forme de D127 en trois jours** : un champ qui traverse le réseau et meurt à la
+déclaration — au TYPE (D127), sans DÉCLARATION (D128), dans la REQUÊTE (D129 2B), **sous un nom
+qui n'existe pas** (ici).
+
+Le serveur, lui, ne servait pas le pays du prochain trajet (son DTO est une liste blanche) :
+quatre champs y entrent, code ISO en tête.
+
+## Le téléphone a son jumeau — et son arbitrage reste ouvert
+
+`apps/mobile/src/lib/ville-et-pays.ts` (pur, zéro import) + un recensement mobile, qui n'existait
+pas. Mais **la carte de résultat garde son drapeau** : A215 l'a validé sur maquette le 28/09 et
+confirmé le 17/10 — zéro ligne consommée sur 390 px, Congo/RDC levés, pays dits en toutes lettres
+dans le nom accessible. **On ne renverse pas une décision de maquette en passant** : la question
+est posée, elle n'est pas tranchée ici.
+
+Et pour la ligne « prochain trajet », composée **dans** un gabarit i18n : le pays y entre au même
+rang que la ville. Un gabarit traduit ne porte pas deux rangs typographiques — mieux vaut un pays
+nommé qu'un pays absent.
+
+## Supprimer un souhait : l'alerte du système
+
+Le dépliement en place poussait les cartes du dessous **pendant que le pouce visait**. L'app
+confirmait déjà ainsi l'annulation et la suppression d'un trajet : une seule façon de demander
+« es-tu sûr ? », avec le style `destructive` du système.
+
+## Mesures
+
+- **mobile 1 587 → 1 601** (72 suites) · **user-ui 374 → 376** (27 suites) · auth-service 407
+- 11 typechecks, 7 suites, contrôle i18n : verts
+- Navigation vérifiée au simulateur par lien profond (`exp://…/--/favorites`)
+
+## Un détecteur corrigé en passant
+
+`typography.spec.ts` interdit tout `fontWeight` dans l'app (sur Android, une graisse posée à côté
+d'une famille nommée déclenche un gras de SYNTHÈSE). Il cherchait le **mot** : un commentaire qui
+explique pourquoi on n'écrit pas de graisse le faisait rougir. **Huitième détecteur trop grossier
+du dépôt ce mois-ci**, et toujours la même correction — dépouiller les commentaires, viser l'usage
+et jamais l'orthographe.

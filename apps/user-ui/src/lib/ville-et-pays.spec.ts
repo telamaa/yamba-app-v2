@@ -21,7 +21,7 @@
  * grossit, et une liste qui grossit est un contrôle qui meurt. La fiche garde donc les
  * surfaces d'IDENTITÉ : celles où le trajet est l'objet du regard.
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CLASSE_DU_PAYS, SEPARATEUR_VILLE_PAYS, libelleVilleEtPays } from "./ville-et-pays";
 
@@ -52,6 +52,11 @@ const LOCALISE_LE_PAYS = /countryName\(/;
 const SURFACES: ReadonlyArray<{ fichier: string; forme: "composant" | "propre"; raison?: string }> = [
   { fichier: "src/components/search/TripResultCard.tsx", forme: "composant" },
   { fichier: "src/components/trips/list/MyTripsList.tsx", forme: "composant" },
+  // D131 — les deux surfaces des FAVORIS que D127 n'avait pas vues : son
+  // recensement énumérait six fichiers à la main, donc un écran que personne
+  // n'avait listé lui était invisible. Le balayage ci-dessous le corrige.
+  { fichier: "src/components/following/FollowedTripperCard.tsx", forme: "composant" },
+  { fichier: "src/components/saved-routes/SavedRouteCard.tsx", forme: "composant" },
   {
     fichier: "src/components/search/TripResultCardMobile.tsx",
     forme: "propre",
@@ -85,17 +90,88 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     raison:
       "Module d'APERÇU (route /dashboard/trips/preview) servi par un bouchon : ses trajets sont inventés et n'ont pas de code pays. La page réelle est MyTripsList. Dette nommée en D127 3A.",
   },
+  // D131 — les quatre fichiers que le balayage des familles a fait sortir le
+  // premier jour. Aucun n'est une surface de comparaison ; chacun dit pourquoi.
+  {
+    fichier: "src/components/search/SearchResultsView.tsx",
+    raison:
+      "Coquille de la page : elle passe les villes SAISIES (le brouillon de recherche) au CTA d'alerte et aux états vides. Les trajets, eux, sont rendus par les deux cartes, qui sont des surfaces recensées.",
+  },
+  {
+    fichier: "src/components/search/TripPricingList.tsx",
+    raison:
+      "Liste des prix par catégorie d'un trajet DÉJÀ ouvert : le corridor y est un rappel de contexte sur une ligne unique (« Paris → Orléans · 14 mai »), pas un élément de choix entre trajets.",
+  },
+  {
+    fichier: "src/components/saved-routes/CreateSavedRouteModal.tsx",
+    raison:
+      "Formulaire de création : le membre CHOISIT ses villes dans un sélecteur de lieux qui affiche déjà le pays à la sélection. Répéter le pays sous le champ qu'on vient de remplir n'ajoute rien.",
+  },
+  {
+    fichier: "src/components/saved-routes/SavedRouteCTA.tsx",
+    raison:
+      "Appel à l'action après une recherche sans résultat : il reprend les villes que le membre VIENT de taper, dans une phrase traduite (« Être alerté pour Paris → Dakar »), et un gabarit i18n ne porte pas deux rangs typographiques.",
+  },
   {
     fichier: "src/components/dashboard/trips/TripActionRow.tsx",
     raison:
       "Bande « À traiter » : le corridor est composé DANS un gabarit i18n (t(\"action.tripMeta\", { origin, destination, date })). Une chaîne traduite ne peut pas porter deux rangs typographiques, et la ligne identifie l'action par le prénom de la contrepartie, pas par le trajet. Mesuré le 29/11 sur la page réelle.",
   },
-  {
-    fichier: "src/components/saved-routes/SavedRouteCard.tsx",
-    raison:
-      "Une alerte de route porte le corridor que le MEMBRE a saisi lui-même : il connaît le pays qu'il a choisi, et la carte sert à retrouver SON alerte, pas à comparer des trajets.",
-  },
 ];
+
+/**
+ * D131 — LE RECENSEMENT BALAIE, IL N'ÉNUMÈRE PLUS.
+ *
+ * D127 listait six fichiers à la main : un écran que personne n'avait listé lui était
+ * invisible, et c'est exactement ce qui est arrivé aux favoris (trois onglets, aucun pays).
+ * **Une liste écrite à la main ne garde que ce qu'on a pensé à y mettre.**
+ *
+ * Le balayage ne peut pas deviner si « un trajet est l'objet du regard » — c'est un jugement.
+ * Ce qui se mécanise, c'est le PÉRIMÈTRE : les familles d'écrans où l'on CHOISIT ou COMPARE un
+ * trajet sont déclarées ici, avec leur raison, et **dans ces familles aucun fichier n'échappe**
+ * au classement. Un nouveau fichier y entre rouge ; une famille de plus est un geste explicite.
+ *
+ * Hors de ces familles (suivi d'un colis, fil de messages, ligne d'argent), le corridor est un
+ * CONTEXTE : on l'a déjà choisi, et le pays n'aide plus à décider.
+ */
+const FAMILLES: ReadonlyArray<{ dossier: string; raison: string }> = [
+  { dossier: "src/components/search", raison: "Résultats de recherche : c'est l'écran où l'on compare des trajets entre eux." },
+  { dossier: "src/components/trips", raison: "Mes trajets et la fiche d'un trajet : le trajet y est l'objet du regard." },
+  { dossier: "src/components/following", raison: "Voyageurs suivis : le prochain trajet d'un Voyageur se lit comme une offre." },
+  { dossier: "src/components/saved-routes", raison: "Souhaits : le corridor saisi par le membre, qu'il doit reconnaître parmi d'autres." },
+];
+
+function fichiersQuiRendentUnCorridor(dossier: string): string[] {
+  const chemin = join(RACINE, dossier);
+  if (!existsSync(chemin)) return [];
+  const entrees = readdirSync(chemin, { withFileTypes: true });
+  return entrees.flatMap((e) => {
+    const relatif = `${dossier}/${e.name}`;
+    if (e.isDirectory()) return fichiersQuiRendentUnCorridor(relatif);
+    if (!e.name.endsWith(".tsx")) return [];
+    const code = lire(relatif);
+    // On vise le RENDU : les deux villes citées dans le même fichier de composant.
+    const rend = /\boriginCity\b|\bfromCity\b/.test(code) && /\bdestinationCity\b|\btoCity\b/.test(code);
+    return rend ? [relatif] : [];
+  });
+}
+
+describe("D131 — le balayage des familles où un trajet se compare", () => {
+  it("aucun fichier de ces familles n'échappe au classement", () => {
+    const classes = new Set<string>([...SURFACES.map((s) => s.fichier), ...EXCEPTIONS.map((e) => e.fichier)]);
+    const oublies = FAMILLES.flatMap((f) => fichiersQuiRendentUnCorridor(f.dossier)).filter((f) => !classes.has(f));
+    expect(oublies).toEqual([]);
+  });
+
+  it("chaque famille porte sa raison, et le balayage a balayé", () => {
+    for (const famille of FAMILLES) {
+      expect(famille.raison.trim().length).toBeGreaterThan(20);
+      expect(existsSync(join(RACINE, famille.dossier))).toBe(true);
+    }
+    // Un balayage qui ne trouve aucun fichier est vert pour la pire des raisons.
+    expect(FAMILLES.flatMap((f) => fichiersQuiRendentUnCorridor(f.dossier)).length).toBeGreaterThanOrEqual(5);
+  });
+});
 
 describe("D127 — recensement des surfaces qui écrivent « Ville, Pays »", () => {
   it("toute surface d'identité affiche le pays, ou figure en exception avec sa raison", () => {

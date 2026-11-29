@@ -14,7 +14,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { useImageKitUpload } from "@/hooks/useImageKitUpload";
+import { useImageKitUpload, MAX_SIZE_MB } from "@/hooks/useImageKitUpload";
 import apiClient from "@/lib/api-client";
 
 type TripDocument = {
@@ -287,7 +287,7 @@ export default function TripDocumentsManager({
                 {isFr ? "Ajouter un billet ou justificatif" : "Add a ticket or proof"}
               </p>
               <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
-                PDF, JPG, PNG, HEIC · 5 Mo max
+                {t("detail.documentsHint", { max: MAX_SIZE_MB })}
               </p>
             </>
           )}
@@ -316,6 +316,7 @@ export default function TripDocumentsManager({
           {documents.map((doc) => {
             const Icon = isImage(doc.mimeType) ? ImageIcon : FileText;
             const status = getStatus(doc);
+            const taille = formatSize(doc.sizeBytes);
             const imagePreview = isImage(doc.mimeType);
             return (
               <div
@@ -361,8 +362,16 @@ export default function TripDocumentsManager({
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500">
-                      <span>{formatSize(doc.sizeBytes)}</span>
-                      <span>·</span>
+                      {/* D130 1C — le point médian ne s'affiche QU'AVEC sa valeur.
+                          `formatSize` rend "" quand la taille est absente, et la
+                          ligne se lisait « · Rejeté ». RG-D127-3, troisième fois
+                          dans ce dépôt (après « Thomas N. · », D100 3B). */}
+                      {taille.length > 0 && (
+                        <>
+                          <span>{taille}</span>
+                          <span>·</span>
+                        </>
+                      )}
                       {/* D129 3A — les mots du statut d'un billet avaient DEUX
                           domiciles sur le site : le dictionnaire
                           (`detail.ticketStatus.*`, lu par la colonne de droite de

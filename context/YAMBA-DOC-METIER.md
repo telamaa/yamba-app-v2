@@ -10578,3 +10578,83 @@ ni pourquoi ni quoi faire. Il peut redéposer dix fois la même photo illisible.
   rien. Un Voyageur qui n'ouvre pas ses emails ne l'apprend qu'en revenant sur son trajet.
 - L'URL du billet part **nue** côté membre alors que le back-office la signe (A198 ter) : dette
   ouverte de D128.
+
+---
+
+# D130 — Cinq mensonges d'écran, trouvés en regardant (29/11/2026)
+
+## Le besoin
+
+Une passe de recette sur la pile réelle. Cinq défauts qu'aucune fiche ne cherchait, parce qu'ils ne
+se voient qu'à l'écran — ou ne se prouvent qu'en mesurant le DOM.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D130-1** | Un montant s'affiche dans la langue du lecteur **sur toutes les surfaces**, la carte de recherche comprise. | « 24.85 € » n'est ni français ni anglais. L'écran le plus consulté du produit l'affichait ainsi. |
+| **RG-D130-2** | Une **devise** qui circule entre serveur et client est un **code ISO 4217**, jamais un symbole. | Le symbole est une MISE EN FORME, et elle dépend de la langue du lecteur — seul `Intl` sait la faire. |
+| **RG-D130-3** | Un panneau annoncé « collant » le reste **jusqu'au bas de la page**. | Sinon il passe derrière la barre fixe et le membre perd ses filtres au milieu de sa lecture. |
+| **RG-D130-4** | Un séparateur ne s'affiche **jamais** sans la valeur qu'il introduit. | Troisième occurrence (RG-D127-3, D100 3B). « · Rejeté » se lit comme une ligne cassée. |
+| **RG-D130-5** | Un plafond affiché (« 5 Mo ») vient du **plafond appliqué**, et s'écrit dans la langue du lecteur. | Deux nombres divergent toujours ; et « Mo » sur une page anglaise est faux. |
+| **RG-D130-6** | Un écran ne propose **jamais** un geste que l'API refusera. | Un billet refusé sur un trajet déjà parti ne se redépose plus : le serveur l'interdit, l'écran doit se taire. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir `/fr/search` puis `/en/search` | **« 24,85 € »** et **« €24.85 »** — vu à l'écran le 29/11 |
+| **2** | Faire défiler `/search` jusqu'en bas | Le panneau de filtres reste à **190 px du haut** — mesuré à 900 px et 790 px de fenêtre |
+| **3** | Une page de recherche **sans résultat** | Le panneau ne décroche pas davantage (plancher de grille) |
+| **4** | Un document sans taille connue | « Rejeté » **sans point médian orphelin** |
+| **5** | La fiche d'un trajet en anglais | « PDF, JPG, PNG, HEIC · 5 **MB** max » |
+| **6** | Un billet refusé sur un trajet **terminé ou parti** | **Aucun** bloc de refus : la réparation n'existe plus |
+| **7** | Le même billet refusé sur un trajet à venir | Le bloc s'affiche — contre-épreuve jouée |
+
+## Ce qui reste dû au métier
+
+- **Neuf** ternaires de langue (`isFr ? … : …`) subsistent dans `TripDocumentsManager` : comptés,
+  gardés par une fiche qui interdit le dixième, non corrigés.
+- Le message d'erreur du téléversement (« Le fichier dépasse 5 Mo. ») reste en français en dur
+  dans `useImageKitUpload`.
+
+---
+
+# D131 — Le pays dans les favoris, et un onglet qui disait faux (29/11/2026)
+
+## Le besoin
+
+« Dans favoris, l'affichage des villes ne prend pas en compte le format ville, pays — corriger
+partout : Trajets, Souhaits, Voyageurs. »
+
+Juste, et la cause est plus large : le recensement de D127 **énumérait six fichiers**, donc tout
+écran que personne n'avait listé lui était invisible.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D131-1** | Le pays s'affiche sur **toutes** les surfaces où l'on choisit ou compare un trajet — favoris, souhaits, Voyageurs suivis compris. | Deux villes homonymes ne se distinguent pas, et « Congo » ne dit pas lequel. |
+| **RG-D131-2** | Le gardien de cette règle **balaie une famille d'écrans** ; il n'énumère pas des fichiers. | Une liste écrite à la main ne garde que ce qu'on a pensé à y mettre. Troisième fois ce mois-ci. |
+| **RG-D131-3** | Hors de ces familles, le corridor est un **contexte** (suivi d'un envoi, fil de messages) : il n'a pas à porter le pays, et sa raison est écrite. | Le choix est déjà fait ; le pays n'aide plus à décider et alourdit l'écran. |
+| **RG-D131-4** | Dans une phrase traduite, le pays entre **au même rang** que la ville. | Un gabarit i18n ne porte pas deux rangs typographiques. Un pays nommé vaut mieux qu'un pays absent. |
+| **RG-D131-5** | Une destruction se confirme par l'**alerte du système**, jamais par un dépliement qui déplace la liste. | Un décalage de mise en page sous le doigt est la cause classique du geste raté. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir Favoris → Souhaits (téléphone) | « Paris**, France** → Perpignan**, France** », le pays plus petit et plus clair |
+| **2** | Ouvrir Favoris → Voyageurs (téléphone) | Le **prochain trajet s'affiche** (il disait « Pas de prochain trajet » quoi qu'il arrive) avec son pays |
+| **3** | Ouvrir « Voyageurs suivis » et « Alertes route » (site) | Même format « Ville, Pays », traduit pour le lecteur |
+| **4** | Supprimer un souhait (téléphone) | Une **alerte système**, bouton de destruction rouge, annulation par défaut |
+| **5** | Ajouter un écran qui compare des trajets sans afficher le pays | Le balayage **rougit en nommant le fichier** — il a sorti 8 fichiers à son premier passage |
+| **6** | La carte de résultat du téléphone | **Inchangée** : le pays y est un drapeau (A215), les pays sont dits dans le nom accessible |
+
+## Ce qui reste dû au métier
+
+- **Arbitrage ouvert** : sur la carte de résultat du téléphone, le pays est un **drapeau**
+  (validé sur maquette le 28/09). Le nommer en toutes lettres coûte une ligne ou un repli sur
+  390 px. À trancher.
+- « Mes trajets » et « Mes envois » du téléphone recevront le pays avec leur lot (statuts
+  colorés et tri).

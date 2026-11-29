@@ -1,0 +1,192 @@
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import {
+  SEPARATEUR_VILLE_PAYS,
+  TAILLE_DU_PAYS,
+  libelleDuCorridor,
+  libelleVilleEtPays,
+} from '@/lib/ville-et-pays';
+
+/**
+ * D131 — « Ville, Pays » sur le téléphone, et un recensement qui BALAIE.
+ *
+ * Le site avait son recensement depuis D127 ; le mobile n'en avait aucun, et
+ * c'est pour cela que ses trois onglets de favoris n'ont jamais montré un
+ * pays. Cette fiche est le jumeau natif, avec la correction que D131 apporte
+ * des deux côtés : **on balaie une FAMILLE d'écrans, on n'énumère plus des
+ * fichiers** — une liste écrite à la main ne garde que ce qu'on a pensé à y
+ * mettre.
+ */
+const MOBILE = resolve(__dirname, '../..');
+const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
+
+describe('D131 ① — la règle, et le séparateur qui ne ment pas', () => {
+  it('compose la ville et son pays', () => {
+    expect(libelleVilleEtPays('Paris', 'France')).toBe('Paris, France');
+    expect(SEPARATEUR_VILLE_PAYS).toBe(', ');
+  });
+
+  it("ne rend JAMAIS une virgule orpheline", () => {
+    // Troisième fois dans ce dépôt (D100 3B, D127, D130) : un séparateur ne
+    // s'affiche pas sans la valeur qu'il introduit.
+    for (const pays of [null, undefined, '', '   ']) {
+      expect(libelleVilleEtPays('Paris', pays)).toBe('Paris');
+    }
+    expect(libelleVilleEtPays('  Paris  ', 'France')).toBe('Paris, France');
+  });
+
+  it('tient debout sur une ville absente', () => {
+    expect(libelleVilleEtPays(null, 'France')).toBe('France');
+    expect(libelleVilleEtPays(undefined, null)).toBe('');
+  });
+
+  it('compose un corridor des deux côtés de la flèche', () => {
+    expect(
+      libelleDuCorridor({ ville: 'Paris', pays: 'France' }, { ville: 'Brazzaville', pays: 'Congo' })
+    ).toBe('Paris, France → Brazzaville, Congo');
+    expect(
+      libelleDuCorridor({ ville: 'Lyon', pays: null }, { ville: 'Genève', pays: 'Suisse' })
+    ).toBe('Lyon → Genève, Suisse');
+  });
+
+  it("la mesure du pays n'a qu'un domicile", () => {
+    // D110 : un littéral recopié diverge. La taille vit ici, les écrans l'importent.
+    expect(TAILLE_DU_PAYS).toBe(12);
+    expect(lire('src/app/(tabs)/favorites.tsx')).toContain('TAILLE_DU_PAYS');
+    expect(lire('src/lib/ville-et-pays.ts')).not.toMatch(/^import /m);
+  });
+});
+
+/**
+ * Les familles d'écrans où un trajet (ou un corridor) est l'OBJET DU REGARD.
+ * Dans ces fichiers, aucun corridor ne s'affiche sans son pays — sous forme de
+ * texte, ou de DRAPEAU pour la carte de résultat (A215, validé sur maquette le
+ * 28/09 : le drapeau ne consomme aucune ligne et lève Congo/RDC, et le nom
+ * accessible de la carte dit les pays en toutes lettres).
+ */
+const SURFACES: ReadonlyArray<{ fichier: string; forme: 'texte' | 'drapeau'; raison?: string }> = [
+  {
+    fichier: 'src/components/trip-result-card.tsx',
+    forme: 'drapeau',
+    raison:
+      "Carte de résultat : le pays est un DRAPEAU depuis A215 (maquette du 28/09, confirmée le 17/10) — zéro ligne consommée sur un écran de 390 px, et les pays sont dits en toutes lettres dans le nom accessible.",
+  },
+  { fichier: 'src/app/(tabs)/favorites.tsx', forme: 'texte' },
+];
+
+const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
+  {
+    fichier: 'src/app/(tabs)/index.tsx',
+    raison:
+      "Accueil : les corridors y sont AGRÉGÉS (« Paris → Brazzaville · 2 trajets »), ce sont des raccourcis de recherche sur une ligne, pas des trajets que l'on compare.",
+  },
+  {
+    fichier: 'src/app/shipment/[id]/index.tsx',
+    raison:
+      "Suivi d'UN envoi déjà réservé : le corridor y est un rappel de contexte. Le choix est fait, le pays n'aide plus à décider.",
+  },
+  {
+    fichier: 'src/app/shipment/[id]/rate.tsx',
+    raison:
+      "Notation d'un envoi terminé : le corridor rappelle de quel envoi on parle, en une ligne, au-dessus des étoiles.",
+  },
+  {
+    fichier: 'src/app/shipment/[id]/report.tsx',
+    raison:
+      "Signalement d'un envoi : même rappel de contexte, et l'écran porte déjà beaucoup de texte à lire avant d'agir.",
+  },
+];
+
+describe('D131 ② — le recensement du téléphone balaie, il n’énumère pas', () => {
+  const ecrans = (dossier: string): string[] => {
+    const chemin = join(MOBILE, dossier);
+    if (!existsSync(chemin)) return [];
+    return readdirSync(chemin, { withFileTypes: true }).flatMap((e) => {
+      const relatif = `${dossier}/${e.name}`;
+      if (e.isDirectory()) return ecrans(relatif);
+      if (!e.name.endsWith('.tsx')) return [];
+      const code = lire(relatif);
+      // On vise les champs que l'API SERT (`originCity`/`fromCity` et leur
+      // destination), pas les mots français du tunnel de publication : un
+      // premier jet qui ramassait `depart`/`arrivee` déclarait seize écrans
+      // « oubliés », dont sept formulaires de saisie. **Un faux positif dans
+      // un balayage coûte autant qu'un trou** (D110), parce qu'on finit par le
+      // désactiver — septième fois ce mois-ci dans ce dépôt.
+      const rend = /\b(originCity|fromCity)\b/.test(code) && /\b(destinationCity|toCity)\b/.test(code);
+      return rend ? [relatif] : [];
+    });
+  };
+
+  it('aucun écran qui rend un corridor n’échappe au classement', () => {
+    const classes = new Set([...SURFACES.map((s) => s.fichier), ...EXCEPTIONS.map((e) => e.fichier)]);
+    const oublies = [...ecrans('src/app'), ...ecrans('src/components')].filter((f) => !classes.has(f));
+    expect(oublies).toEqual([]);
+  });
+
+  it('une surface de TEXTE nomme vraiment le pays', () => {
+    for (const surface of SURFACES.filter((s) => s.forme === 'texte')) {
+      expect(lire(surface.fichier)).toMatch(/countryName\(|libelleDuCorridor\(/);
+    }
+  });
+
+  it('une surface à DRAPEAU dit les pays dans son nom accessible', () => {
+    for (const surface of SURFACES.filter((s) => s.forme === 'drapeau')) {
+      const code = lire(surface.fichier);
+      expect(code).toContain('countryFlag');
+      expect(code).toContain('countryName'); // le nom accessible, pour VoiceOver
+      expect((surface.raison ?? '').length).toBeGreaterThan(20);
+    }
+  });
+
+  it('chaque exception existe, et porte sa raison', () => {
+    for (const exception of EXCEPTIONS) {
+      expect(existsSync(join(MOBILE, exception.fichier))).toBe(true);
+      expect(exception.raison.trim().length).toBeGreaterThan(20);
+    }
+    // Un balayage qui ne balaie rien est vert pour la pire des raisons.
+    expect([...ecrans('src/app'), ...ecrans('src/components')].length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('D131 ③ — l’onglet Voyageurs lisait un champ qui n’existe pas', () => {
+  it('le type suit ce que le serveur sert', () => {
+    // Le serveur rend `user.nextUpcomingTrip` ; l'app déclarait `nextTrip` À LA
+    // RACINE, donc l'onglet affichait « Pas de prochain trajet » quoi qu'il
+    // arrive. Troisième forme de D127 en trois jours.
+    const api = lire('src/lib/api/favorite.api.ts');
+    expect(api).toContain('nextUpcomingTrip');
+    expect(api).not.toMatch(/^\s{2}nextTrip:/m);
+    expect(lire('src/app/(tabs)/favorites.tsx')).toContain('user.nextUpcomingTrip');
+  });
+
+  it('et le pays du prochain trajet est déclaré', () => {
+    const api = lire('src/lib/api/favorite.api.ts');
+    for (const champ of ['originCountryCode', 'destinationCountryCode']) {
+      expect(api).toContain(champ);
+    }
+  });
+});
+
+describe('D131 ④ — supprimer un souhait passe par l’alerte du système', () => {
+  const ecran = () => lire('src/app/(tabs)/favorites.tsx');
+
+  it('la confirmation est une alerte native, destructive', () => {
+    const code = ecran();
+    expect(code).toContain('Alert.alert');
+    expect(code).toContain("style: 'destructive'");
+    expect(code).toContain("style: 'cancel'");
+  });
+
+  it('le dépliement en place a disparu', () => {
+    // Il poussait les cartes du dessous pendant que le pouce visait.
+    const code = ecran();
+    expect(code).not.toContain('aSupprimer');
+    expect(code).not.toContain('wishConfirm');
+  });
+
+  it("l'app n'a qu'une façon de demander « es-tu sûr ? »", () => {
+    // `trips/mine.tsx` confirme déjà ainsi l'annulation et la suppression.
+    expect(lire('src/app/trips/mine.tsx')).toContain('Alert.alert');
+  });
+});

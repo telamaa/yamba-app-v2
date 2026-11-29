@@ -21,6 +21,7 @@ import {
   useUpdateFollowPreferences,
 } from "@/hooks/useFollowMutations";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import VilleEtPays from "@/components/shared/VilleEtPays";
 
 type Props = {
   item: FollowingItem;
@@ -155,9 +156,15 @@ export default function FollowedTripperCard({ item }: Props) {
           </p>
           <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
             <MapPin size={13} className="shrink-0 text-[#FF9900]" />
-            <span className="truncate">{trip.originCity}</span>
+            {/* D131 — « Ville, Pays », par le composant partagé : le pays dans la
+                langue du LECTEUR, plus petit et plus clair que la ville (D127). */}
+            <span className="truncate">
+              <VilleEtPays ville={trip.originCity} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
+            </span>
             <ArrowRight size={11} className="shrink-0 text-slate-400" />
-            <span className="truncate">{trip.destinationCity}</span>
+            <span className="truncate">
+              <VilleEtPays ville={trip.destinationCity} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
+            </span>
           </div>
           <p className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400">
             <Calendar size={10} />

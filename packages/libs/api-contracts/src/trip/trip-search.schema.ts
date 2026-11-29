@@ -108,7 +108,7 @@ export const YambaTripResultSchema = z
     pricesByCategory: z.record(z.string(), z.number()).meta({
       description: "Clés = UiParcelCategory, valeurs en unités (euros)",
     }),
-    currency: z.string().meta({ example: "€", description: "Symbole, pas le code ISO" }),
+    currency: z.string().meta({ example: "EUR", description: "D130 — ISO 4217 code, never a symbol: the client gives it to Intl, which places the symbol in the reader's language" }),
     transportMode: UiTransportModeSchema,
     allowedCategories: z.array(UiParcelCategorySchema),
     remainingSlots: z.number().int().optional().meta({ description: "Absent si capacité illimitée (maxSlots null)" }),

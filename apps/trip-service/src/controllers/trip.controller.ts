@@ -922,7 +922,9 @@ export const getTrip = async (
             status: String(d.status),
             rejectionReason: d.rejectionReason,
             rejectedAt: d.rejectedAt,
-          }))
+          })),
+          { status: String(trip.status), isDeleted: trip.isDeleted, departureAt: trip.departureAt },
+          new Date()
         ),
       }),
     });
@@ -970,6 +972,9 @@ export const getMyTrips = async (
     // une seule lecture des réservations pour toute la liste, là où il y avait
     // un `booking.count` par trajet. L'absence d'un id vaut « aucune ».
     const avecReservation = await tripIdsWithActiveBookings(trips.map((t) => t.id));
+    // Un SEUL instant pour toute la liste : deux trajets de la même page ne se
+    // jugent pas à deux moments différents (A199, le déterminisme).
+    const maintenant = new Date();
 
     // ⭐ D128 1A — ce qui sort est DÉRIVÉ du contrat, jamais l'objet Prisma.
     const withActions = trips.map((t) =>
@@ -984,7 +989,9 @@ export const getMyTrips = async (
             status: String(d.status),
             rejectionReason: d.rejectionReason,
             rejectedAt: d.rejectedAt,
-          }))
+          })),
+          { status: String(t.status), isDeleted: t.isDeleted, departureAt: t.departureAt },
+          maintenant
         ),
       })
     );

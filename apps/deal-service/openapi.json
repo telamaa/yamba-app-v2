@@ -7131,8 +7131,8 @@
           },
           "currency": {
             "type": "string",
-            "example": "€",
-            "description": "Symbole, pas le code ISO"
+            "example": "EUR",
+            "description": "D130 — ISO 4217 code, never a symbol: the client gives it to Intl, which places the symbol in the reader's language"
           },
           "transportMode": {
             "$ref": "#/components/schemas/UiTransportMode"

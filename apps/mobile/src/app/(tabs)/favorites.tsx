@@ -22,7 +22,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -38,6 +38,8 @@ import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
 import { Brand, BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { countryName } from '@/lib/country-name';
+import { TAILLE_DU_PAYS, libelleDuCorridor } from '@/lib/ville-et-pays';
 import { useTabBarHideOnScroll } from '@/lib/tab-bar-visibility';
 import { ApiError } from '@/lib/api/client';
 import {
@@ -239,6 +241,16 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
   );
 }
 
+/**
+ * Le pays dans la langue du LECTEUR. Le code ISO est la source de vérité ; le
+ * texte stocké (figé dans la langue du créateur) ne sert qu'en dernier recours.
+ */
+function paysDe(code: string | null | undefined, locale: string, texte?: string | null): string {
+  // `countryName` ne prend que le code : le texte stocké est le dernier
+  // recours, et il est déjà figé dans la langue de celui qui a créé l'objet.
+  return countryName(code, locale) ?? (texte ?? '').trim();
+}
+
 /* ── Segment « Souhaits » ────────────────────────────────────────────────── */
 
 function WishesSegment({
@@ -251,8 +263,6 @@ function WishesSegment({
   const t = useTranslations('favorites');
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
-  /** L'alerte dont la suppression attend une confirmation. */
-  const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const [geste, setGeste] = useState(false);
 
   const basculerEmail = useCallback(
@@ -275,13 +285,31 @@ function WishesSegment({
       setGeste(true);
       try {
         await deleteSavedRoute(id);
-        setASupprimer(null);
         onChangedAction();
       } finally {
         setGeste(false);
       }
     },
     [geste, onChangedAction]
+  );
+
+  const demanderLaSuppression = useCallback(
+    (alerte: SavedRoute) => {
+      Alert.alert(
+        t('wishes.deleteTitle'),
+        t('wishes.deleteBody', {
+          route: libelleDuCorridor(
+            { ville: alerte.originCity, pays: paysDe(alerte.originCountryCode, locale) },
+            { ville: alerte.destinationCity, pays: paysDe(alerte.destinationCountryCode, locale) }
+          ),
+        }),
+        [
+          { text: t('wishes.deleteCancel'), style: 'cancel' },
+          { text: t('wishes.delete'), style: 'destructive', onPress: () => void supprimer(alerte.id) },
+        ]
+      );
+    },
+    [locale, supprimer, t]
   );
 
   if (wishes.length === 0) {
@@ -302,8 +330,19 @@ function WishesSegment({
               à `true`, filtré sur `true`, et écrit à `false` NULLE PART (ni
               route membre, ni cron, ni admin). Elle nommait un état que rien
               dans le produit ne peut produire — le défaut de D100. */}
+          {/* D131 — « Ville, Pays », comme sur le site : le pays plus petit et
+              plus clair que la ville, et traduit pour le LECTEUR (le code ISO
+              est la source de vérité). */}
           <ThemedText type="smallBold" style={styles.route}>
-            {wish.originCity} <ThemedText style={styles.arrow}>→</ThemedText> {wish.destinationCity}
+            {wish.originCity}
+            <ThemedText type="small" themeColor="textSecondary" style={styles.pays}>
+              {paysDe(wish.originCountryCode, locale) ? `, ${paysDe(wish.originCountryCode, locale)}` : ''}
+            </ThemedText>
+            <ThemedText style={styles.arrow}> → </ThemedText>
+            {wish.destinationCity}
+            <ThemedText type="small" themeColor="textSecondary" style={styles.pays}>
+              {paysDe(wish.destinationCountryCode, locale) ? `, ${paysDe(wish.destinationCountryCode, locale)}` : ''}
+            </ThemedText>
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {wish.earliestDate
@@ -337,33 +376,23 @@ function WishesSegment({
               </ThemedText>
             </Pressable>
 
-            {aSupprimer === wish.id ? (
-              <View style={styles.wishConfirm}>
-                <Pressable
-                  onPress={() => void supprimer(wish.id)}
-                  disabled={geste}
-                  accessibilityRole="button"
-                  style={[styles.wishAction, { borderColor: Brand.mango }]}>
-                  <ThemedText type="small">{t('wishes.deleteConfirm')}</ThemedText>
-                </Pressable>
-                <Pressable
-                  onPress={() => setASupprimer(null)}
-                  accessibilityRole="button"
-                  style={[styles.wishAction, { borderColor: theme.backgroundSelected }]}>
-                  <ThemedText type="small">{t('wishes.deleteCancel')}</ThemedText>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable
-                onPress={() => setASupprimer(wish.id)}
-                disabled={geste}
-                accessibilityRole="button"
-                accessibilityLabel={t('wishes.delete')}
-                style={[styles.wishAction, { borderColor: theme.backgroundSelected }]}>
-                <Ionicons name="trash-outline" size={15} color={theme.textSecondary} />
-                <ThemedText type="small">{t('wishes.delete')}</ThemedText>
-              </Pressable>
-            )}
+            {/* D131 — LA CONFIRMATION EST UNE ALERTE NATIVE, pas un dépliement.
+                Le dépliement poussait les cartes du dessous PENDANT que le
+                pouce visait — un décalage de mise en page sous le doigt est la
+                cause classique du geste raté. Et l'app confirme déjà ainsi
+                l'annulation et la suppression d'un trajet (`trips/mine.tsx`) :
+                une seule façon de demander « es-tu sûr ? ». Le bouton de
+                destruction porte le style `destructive` du système : rouge,
+                annoncé comme tel par VoiceOver, annulation par défaut. */}
+            <Pressable
+              onPress={() => demanderLaSuppression(wish)}
+              disabled={geste}
+              accessibilityRole="button"
+              accessibilityLabel={t('wishes.delete')}
+              style={[styles.wishAction, { borderColor: theme.backgroundSelected }]}>
+              <Ionicons name="trash-outline" size={15} color={theme.textSecondary} />
+              <ThemedText type="small">{t('wishes.delete')}</ThemedText>
+            </Pressable>
           </View>
         </ThemedView>
       ))}
@@ -393,7 +422,7 @@ function CarriersSegment({ carriers }: { carriers: FollowedCarrier[] }) {
       {/* La fiche profil public n'existe pas encore dans l'app : la carte
           INFORME sans naviguer — on ne promet jamais une navigation absente
           (doctrine A205). Elle deviendra touchable avec son lot. */}
-      {carriers.map(({ user, nextTrip }) => (
+      {carriers.map(({ user }) => (
         <View key={user.id}>
           <ThemedView type="backgroundElement" style={[styles.card, styles.carrierCard]}>
             {user.avatarUrl ? (
@@ -419,10 +448,23 @@ function CarriersSegment({ carriers }: { carriers: FollowedCarrier[] }) {
                   ? `★ ${formatRating(user.carrierRatingAvg ?? 0, intlTagFor(locale))} · ${t('carriers.trips', { count: user.totalTripsPublished })}`
                   : t('carriers.newCarrier')}
               </ThemedText>
-              <ThemedText type="small" themeColor={nextTrip ? 'tint' : 'textSecondary'}>
-                {nextTrip
+              {/* D131 — le corridor est composé DANS un gabarit i18n, qui ne
+                  porte qu'un seul rang typographique : le pays y entre donc au
+                  même rang que la ville, en toutes lettres. Mieux vaut un pays
+                  nommé qu'un pays absent. */}
+              <ThemedText type="small" themeColor={user.nextUpcomingTrip ? 'tint' : 'textSecondary'}>
+                {user.nextUpcomingTrip
                   ? t('carriers.nextTrip', {
-                      route: `${nextTrip.originCity} → ${nextTrip.destinationCity}`,
+                      route: libelleDuCorridor(
+                        {
+                          ville: user.nextUpcomingTrip.originCity,
+                          pays: paysDe(user.nextUpcomingTrip.originCountryCode, locale, user.nextUpcomingTrip.originCountry),
+                        },
+                        {
+                          ville: user.nextUpcomingTrip.destinationCity,
+                          pays: paysDe(user.nextUpcomingTrip.destinationCountryCode, locale, user.nextUpcomingTrip.destinationCountry),
+                        }
+                      ),
                     })
                   : t('carriers.noNextTrip')}
               </ThemedText>
@@ -443,9 +485,17 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingTop: Spacing.two,
   },
-  wishConfirm: {
-    flexDirection: 'row',
-    gap: Spacing.two,
+  /**
+   * D131 — le pays, deux points sous la ville. La mesure vient de
+   * `lib/ville-et-pays.ts` : un littéral ici serait une deuxième copie, et
+   * deux copies divergent (D110).
+   */
+  pays: {
+    // Pas de `fontWeight` : la graisse vient de la FAMILLE (règle du dépôt —
+    // sur Android le système épaissit un dessin déjà épais). Le pays est rendu
+    // par un `ThemedText type="small"`, dont la famille est déjà la régulière ;
+    // il ne reste ici que la TAILLE, qui vient de `lib/ville-et-pays.ts`.
+    fontSize: TAILLE_DU_PAYS,
   },
   wishAction: {
     // 44 pt de haut : la cible tactile minimale de l'application.

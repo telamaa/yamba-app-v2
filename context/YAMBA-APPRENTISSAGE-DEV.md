@@ -14670,3 +14670,213 @@ le fichier qui s'en sert encore ne compile plus. Il faut `import` **puis** `expo
 - Lire ensemble `ticket-status.rules.ts` (la synthèse et le motif, 40 lignes) et les 34 fiches du
   lot : le rapport est de un à trois, et c'est le rapport normal quand la difficulté est **où** la
   règle vit, pas ce qu'elle calcule.
+
+---
+
+# Chapitre — Quand l'algèbre tranche un bug de mise en page (D130)
+
+> Lot `fix/ce-que-le-regard-a-trouve`. Ce que l'on apprend ici : pourquoi un `position: sticky`
+> peut être parfaitement écrit et ne pas tenir, comment on le prouve par le calcul plutôt que par
+> l'essai, et ce qu'un repli silencieux peut cacher pendant des mois.
+
+## 1. Un élément collant vit dans une cage
+
+`position: sticky` ne colle pas « à la fenêtre ». Il colle **à l'intérieur de son bloc
+conteneur** : dès que le bas de ce bloc arrive, l'élément est poussé et repart avec la page.
+
+Les filtres de `/search` étaient écrits juste — `top`, `max-height`, `items-start`, et même le
+piège maison évité (`overflow-x: clip` au lieu de `hidden`, sans quoi le collage meurt). Et ils
+décrochaient quand même. **Mesurer d'abord, dans le DOM** :
+
+```js
+grille 898 px (à 337 du haut) · panneau 686 px · sous la grille 112 px
+page 1347 px · fenêtre 900 px → 447 px de défilement
+```
+
+La condition de collage s'écrit alors, et c'est une ligne :
+
+```
+basDeGrille(fenêtre) − hauteurPanneau ≥ top
+(337 + 898 − défilement) − 686 ≥ 190        →  défilement ≤ 359
+```
+
+447 > 359 : il manque **88 px**, c'est-à-dire exactement `112 − 24` (ce qui suit la grille, moins
+la marge laissée dans `max-height`). **Un nombre, pas une impression.**
+
+## 2. Le correctif « évident » était inerte, et l'algèbre le disait
+
+Mon premier réflexe : agrandir le conteneur.
+
+```tsx
+style={{ minHeight: `calc(100vh - ${SIDEBAR_TOP}px)` }}   // 710 px
+```
+
+Mesuré : `minHeightApplique: "710px"` pour une grille qui fait **898**. Un plancher sous le sol —
+**zéro effet**. Et même s'il avait mordu, il n'aurait rien réglé : notons `G` la hauteur ajoutée à
+la grille. La page grandit de `G`, donc le défilement aussi ; la limite de collage grandit de `G`
+également :
+
+```
+défilement ≤ 359 + G   et   défilement = 447 + G      →  447 ≤ 359, toujours faux
+```
+
+**Aucune hauteur de conteneur ne peut corriger ce décrochage.** La variable qui reste est la
+**hauteur du panneau** : il doit tenir dans la fenêtre moins son collage moins ce qui suit la
+grille.
+
+```tsx
+maxHeight: `calc(100vh - ${SIDEBAR_TOP + ESPACE_SOUS_LA_GRILLE}px - 24px)`
+```
+
+Vérifié ensuite dans le DOM à **deux** hauteurs de fenêtre (900 et 790) : 190 px à tous les
+défilements. La leçon de méthode : **quand un correctif de mise en page « devrait » marcher,
+écris l'inégalité.** Elle coûte deux minutes et elle élimine une famille entière d'essais.
+
+## 3. Un repli qui ment mieux que l'erreur
+
+```ts
+try {
+  return amount.toLocaleString(tag, { style: 'currency', currency });   // currency = "€"
+} catch {
+  return `${amount.toFixed(2)} ${currency}`;                            // → "24.85 €"
+}
+```
+
+`Intl` exige un **code ISO 4217**. On lui donnait « € ». Il jette, le repli s'exécute, et il rend
+une chaîne **plausible en français** — c'est pour cela que personne ne l'a vue pendant des mois,
+en français comme en anglais.
+
+Deux enseignements :
+
+- **un repli doit être reconnaissable.** Celui-ci imite si bien le format français qu'il le
+  remplace sans bruit. Un repli qui produit « 24.85 EUR » aurait été corrigé le premier jour ;
+- **quand trois endroits documentent la même donnée, lis-les ensemble.** Le contrat disait
+  « Symbole, pas le code ISO » ; les deux fronts disaient, chacun dans un commentaire, « c'est un
+  code ISO ». Trois vérités écrites, aucune confrontation. C'est le défaut de D128 dans l'autre
+  sens : là le contrat n'était pas appliqué, ici il était appliqué **à l'envers**.
+
+## 4. Ne jamais proposer un geste que l'API refusera
+
+Le bloc « redépose un billet » s'affichait sur un trajet **terminé**. Le serveur, lui, refuse
+depuis toujours de revoir le billet d'un trajet parti :
+
+```ts
+if (ticketNotReviewableReason(trajet, now) !== null) return null;   // la règle existait
+```
+
+On l'**appelle**, on ne la réécrit pas. Et l'instant de jugement est pris **une seule fois** pour
+toute la liste : deux trajets d'une même page ne se jugent pas à deux moments différents (A199).
+
+## 5. Pour aller plus loin
+
+- Les trois défauts de rendu de ce lot (séparateur, unité, bloc au mauvais moment) sont gardés par
+  des fiches qui **lisent le composant comme du texte**. C'est la frontière assumée du harnais du
+  site (A224) : pas de rendu React. Quand une règle mérite mieux, elle **sort** du composant.
+- `Object.freeze` sur une liste exportée, un plafond exporté depuis le hook qui l'applique, une
+  énumération descendue dans sa famille : trois formes d'une même règle — **un nombre, une règle,
+  un domicile** (D110).
+
+---
+
+# Chapitre — Un gardien qui énumère ne garde que ce qu'on lui a dit (D131)
+
+> Lot `feat/ville-pays-balaye`. Ce que l'on apprend ici : la différence entre une liste et un
+> balayage, pourquoi un faux positif coûte aussi cher qu'un trou, et comment un champ peut
+> traverser le réseau et mourir de **quatre** façons différentes.
+
+## 1. Liste contre balayage
+
+D127 voulait garantir une règle sur « toutes les surfaces ». Son gardien :
+
+```ts
+const SURFACES = [
+  { fichier: "src/components/search/TripResultCard.tsx", … },
+  // … six fichiers écrits à la main
+];
+```
+
+Ce gardien est **vert par construction** sur tout écran qu'on a oublié d'y inscrire. Et c'est
+exactement ce qui est arrivé : trois onglets de favoris, deux fronts, aucun pays, zéro alerte.
+
+Le piège est subtil parce que la fiche *paraît* exhaustive : elle contient des exceptions, des
+raisons, un garde-fou « le recensement se garde lui-même ». Tout cela garde la QUALITÉ de ce qui
+est listé, jamais la COMPLÉTUDE de la liste.
+
+La forme qui tient sépare deux choses :
+
+```ts
+// 1. le PÉRIMÈTRE, mécanisable
+const FAMILLES = [{ dossier: "src/components/following", raison: "…" }, …];
+
+// 2. le JUGEMENT, humain, mais obligatoire à l'intérieur du périmètre
+const oublies = FAMILLES.flatMap(fichiersQuiRendentUnCorridor).filter((f) => !classes.has(f));
+expect(oublies).toEqual([]);
+```
+
+On n'automatise pas « est-ce une surface de comparaison ? » — on automatise **« as-tu répondu à
+la question pour ce fichier ? »**. Premier passage : huit fichiers sans réponse.
+
+## 2. Le détecteur doit viser l'usage, jamais l'orthographe
+
+Premier jet du balayage mobile :
+
+```ts
+const rend = /\boriginCity\b|\bfromCity\b|\bdepart\b/.test(code) && /…|\barrivee\b/.test(code);
+```
+
+Seize écrans déclarés « oubliés », dont sept **formulaires de saisie** du tunnel de publication,
+où `depart` est le nom d'un champ de brouillon. Un balayage qui crie au loup seize fois finit
+désactivé — **un faux positif coûte autant qu'un trou**. Le critère juste vise les champs que
+l'API SERT (`originCity`, `fromCity`) : six fichiers, tous pertinents.
+
+Même histoire, le même jour, sur une autre fiche : `typography.spec.ts` interdit `fontWeight` dans
+l'app et cherchait le **mot** — un commentaire expliquant pourquoi on n'en écrit pas la faisait
+rougir. La correction est toujours la même, et elle a maintenant son idiome dans ce dépôt :
+
+```ts
+const code = readFileSync(f, 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, ' ')
+  .replace(/\/\/[^\n]*/g, ' ');
+```
+
+## 3. Quatre façons pour un champ de mourir entre le serveur et l'écran
+
+En trois jours, ce dépôt a payé les quatre :
+
+| | Le champ… | Lot |
+|---|---|---|
+| ① | est servi, mais **le type du client ne le déclare pas** | D127 |
+| ② | est lu par le client, mais **le contrat ne le déclare pas** | D128 |
+| ③ | est déclaré partout, mais **la requête ne le demande pas** (`select`) | D129 |
+| ④ | est servi et déclaré, mais **sous un nom qui n'existe pas** | D131 |
+
+Le quatrième est le plus silencieux : le client lisait `nextTrip` à la racine quand le serveur
+sert `user.nextUpcomingTrip`. Aucune erreur, aucun type faux — `undefined` est une valeur
+parfaitement valide pour un champ optionnel — et un écran qui affiche sereinement **« Pas de
+prochain trajet » pour tout le monde, depuis toujours**.
+
+La leçon pratique : **quand un écran affiche un état vide plausible, va vérifier le NOM du champ
+dans la réponse réelle**, pas seulement son type.
+
+## 4. Confirmer une destruction : trois patrons, un choix
+
+- **le dépliement en place** (ce que faisait l'app) : la carte grandit, les cartes du dessous
+  descendent **pendant que le pouce vise**. C'est la cause classique du geste raté ;
+- **l'alerte du système** : rien ne bouge, le bouton destructif est rouge par le système,
+  VoiceOver l'annonce comme tel, l'annulation est le défaut. C'est ce que l'app faisait déjà pour
+  annuler ou supprimer un trajet ;
+- **détruire puis offrir « Annuler » cinq secondes** (Gmail) : un geste au lieu de deux, et
+  récupérable. **Meilleur dans l'absolu** — écarté ici faute de file de gestes dans le dépôt, et
+  parce qu'un souhait est pénible à ressaisir si l'annulation échoue.
+
+Le critère qui tranche n'est pas l'esthétique : c'est **ce que coûte l'erreur**, et **ce que le
+reste de l'application fait déjà**.
+
+## 5. Pour aller plus loin
+
+- Le mobile a maintenant son `lib/ville-et-pays.ts` pur, jumeau de celui du site. Ils ne
+  partagent pas de code (frontière de projet, D93) mais partagent leurs MESURES par recopie
+  gardée — le patron de `pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`.
+- Une décision validée sur maquette (le drapeau de la carte de résultat, A215) ne se renverse pas
+  au détour d'un lot : on l'isole, on l'écrit dans le recensement comme une forme à part entière,
+  et on pose la question.
