@@ -23485,3 +23485,114 @@ GET    /api/track/1hnO…   → 200
 Sur l'écran d'un envoi, une **session expirée se lit comme une panne de réseau** (« Impossible
 d'afficher ton envoi · Vérifie ta connexion ») là où les onglets affichent la porte d'identité. Le
 diagnostic est faux et le membre cherche son réseau au lieu de se reconnecter. Lot à part.
+
+---
+
+# D139 — Un pays stocké deux fois n'est garanti nulle part (29/11/2026)
+
+Branche `feat/le-pays-sur-la-fiche`. Retour de recette : « le mobile n'affiche pas le format Ville,
+Pays dans le search et dans les pages détails ».
+
+## L'arbitrage du drapeau est clos
+
+**Par l'utilisateur, en faveur du drapeau.** La carte de résultat garde `countryFlag` (A215, validé
+sur maquette le 28/09) : zéro ligne consommée sur 390 px, Congo/RDC levés d'un coup d'œil, pays
+dits en toutes lettres dans le nom accessible. Il était ouvert depuis deux mois et signalé deux
+fois « en attente » — **il est maintenant une décision**. Les écrans de suivi gardent leurs
+exceptions D131. **Seule la fiche d'un trajet change.**
+
+## Et le retour ne disait pas ce qu'il avait l'air de dire
+
+La fiche **portait déjà** une ligne de pays :
+
+```tsx
+{trip.origin.country ? (<ThemedText …>{trip.origin.country}</ThemedText>) : null}
+```
+
+Elle lit `country` — le **nom d'affichage**. Le serveur de ce trajet sert `countryCode: "FR"` et
+`country: null`. **Elle n'a donc jamais rien montré sur ces trajets-là.** Septième forme du défaut
+de D127, jumelle exacte de D131 ③ (l'onglet Voyageurs lisait `nextTrip` quand le serveur servait
+`user.nextUpcomingTrip`) : un champ qui n'existe pas sous ce nom, et une absence plausible qui
+couvre le silence.
+
+## La mesure déplace le défaut du front vers la donnée
+
+Sur les **45 trajets vivants** :
+
+| | |
+|---|---|
+| nom **et** code | **12** |
+| **nom seul** | **17** → la carte de résultat n'affiche **aucun drapeau** |
+| **code seul** | **13** → la fiche n'affichait **aucun pays** |
+| ni l'un ni l'autre | **3** |
+
+**Trente-trois sur quarante-cinq sont muets quelque part, et les deux fronts sont aveugles sur des
+sous-ensembles différents** — ce qui explique qu'aucun des deux n'ait jamais eu l'air cassé en
+permanence. `Trip.originCountry` (« Affichage (locale-dependent) », dit le schéma) et
+`Trip.originCountryCode` (ISO 3166-1) sont **deux stockages du même fait**, et rien n'oblige à
+remplir l'un ou l'autre.
+
+## Le code est le fait, le nom est un affichage
+
+Un nom stocké est figé dans la langue de celui qui a publié : « France » s'afficherait tel quel à
+un lecteur anglophone, ce que **D108 interdit**. Le code est indépendant de la langue, et l'app
+sait déjà en tirer le nom.
+
+```ts
+function paysAffiche(lieu: { country: string | null; countryCode: string | null }, locale: string): string | null {
+  return countryName(lieu.countryCode, locale) ?? lieu.country;
+}
+```
+
+L'ordre est la décision : le nom stocké n'est qu'un **repli**, pour les trajets qui n'ont que lui.
+Il disparaîtra avec le lot qui réparera la donnée.
+
+## Le pays n'est pas à la taille de la ville
+
+Premier jet : une seule chaîne, `libelleVilleEtPays(...)`, dans un `ThemedText` gras. **Le pays
+héritait de la graisse et de la taille de la ville** — exactement le défaut que D99 bis 3 avait
+payé le 14/11 sur la carte de résultat : *un pays écrit à la taille de la ville ne diffère que par
+la couleur, et une couleur n'est pas une hiérarchie*. Relevé à la relecture d'écran.
+
+Le dépôt **avait déjà la règle**, posée par D131 et utilisée par les favoris : le pays imbriqué
+dans la ligne de la ville, deux points plus petit (`TAILLE_DU_PAYS`), en encre secondaire. C'est ce
+motif qui est repris — et la taille vient du module partagé, jamais d'un littéral (D110).
+
+```tsx
+<ThemedText type="smallBold" style={styles.placeCity} numberOfLines={2}>
+  {trip.origin.city}
+  <ThemedText type="small" themeColor="textSecondary" style={styles.placeCountry}>
+    {suffixeDuPays(paysAffiche(trip.origin, locale))}
+  </ThemedText>
+</ThemedText>
+```
+
+La virgule appartient au pays (`suffixeDuPays`) : jamais d'orpheline — troisième fois dans ce dépôt
+(D100 3B, D127, D130).
+
+## Le recensement était trop ÉTROIT, et c'est le pire des deux défauts
+
+Son détecteur exigeait `originCity|fromCity` **et** `destinationCity|toCity`. La fiche d'un trajet
+nomme les siens `origin.city` / `destination.city` dans son propre DTO : **elle n'a jamais été
+balayée**. Ce dépôt a corrigé **onze détecteurs trop LARGES** ce mois-ci ; celui-ci était trop
+étroit — et **un faux négatif est pire qu'un faux positif parce qu'il rassure** (A224 lot 5, mot
+pour mot).
+
+Le balayage apprend la forme imbriquée, et **trouve un écran de plus dès sa première passe** :
+`booking/parcel.tsx`, étape 1 du tunnel, classé en exception avec sa raison (le corridor y rappelle
+le trajet déjà choisi, et porte son drapeau).
+
+## Mesures
+
+- mobile **1 688 → 1 694** (79 suites) · 11 typechecks, 7 suites de service, i18n : verts
+- **Vu à l'écran** : « **Paris**, France → **Montréal**, Canada » sur un trajet qui n'avait **que le
+  code** — il n'affichait rien avant
+- Piège de D102 repayé en chemin : un `import` ajouté après coup, `ReferenceError: Property
+  'libelleVilleEtPays' doesn't exist` avec typecheck et 1 692 fiches vertes. Un `touch` ne suffit
+  pas : il faut `--clear` et un redémarrage **froid** de l'app
+
+## Reste ouvert, et c'est le vrai lot suivant
+
+**Le double stockage lui-même** : remplir `*CountryCode` partout (script de réparation, précédent
+`repair-absent-scalars.ts`), obliger les écrivains à le poser, cesser de servir un nom stocké. Tant
+que ce n'est pas fait, **17 trajets n'ont pas de drapeau** sur la recherche.

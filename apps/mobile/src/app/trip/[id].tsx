@@ -32,6 +32,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useLocale, useTranslations } from 'use-intl';
 
+import { countryName } from '@/lib/country-name'; // D139
+import { SEPARATEUR_VILLE_PAYS, TAILLE_DU_PAYS } from '@/lib/ville-et-pays'; // D131, D139 1B
+
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { ReportSheet } from '@/components/report-sheet';
@@ -525,26 +528,27 @@ function Itinerary({ trip }: { trip: PublicTrip }) {
         </View>
 
         <View style={styles.timelinePlaces}>
+          {/* D139 1B — « Ville, Pays », avec la HIÉRARCHIE de D131 : le pays
+              deux points plus petit et secondaire, imbriqué dans la ligne de
+              la ville. Un pays écrit à la taille de la ville ne diffère que
+              par la couleur, et une couleur n'est pas une hiérarchie
+              (D99 bis 3, payé sur la carte de résultat le 14/11). */}
           <View style={styles.stopRow}>
-            <ThemedText type="smallBold" style={styles.placeCity} numberOfLines={1}>
+            <ThemedText type="smallBold" style={styles.placeCity} numberOfLines={2}>
               {trip.origin.city}
-            </ThemedText>
-            {trip.origin.country ? (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {trip.origin.country}
+              <ThemedText type="small" themeColor="textSecondary" style={styles.placeCountry}>
+                {suffixeDuPays(paysAffiche(trip.origin, locale))}
               </ThemedText>
-            ) : null}
+            </ThemedText>
           </View>
           <View style={styles.gapRow} />
           <View style={styles.stopRow}>
-            <ThemedText type="smallBold" style={styles.placeCity} numberOfLines={1}>
+            <ThemedText type="smallBold" style={styles.placeCity} numberOfLines={2}>
               {trip.destination.city}
-            </ThemedText>
-            {trip.destination.country ? (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {trip.destination.country}
+              <ThemedText type="small" themeColor="textSecondary" style={styles.placeCountry}>
+                {suffixeDuPays(paysAffiche(trip.destination, locale))}
               </ThemedText>
-            ) : null}
+            </ThemedText>
           </View>
         </View>
       </View>
@@ -1179,6 +1183,12 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
   },
+  placeCountry: {
+    // Pas de `fontWeight` : la graisse vient de la FAMILLE (règle du dépôt).
+    // Il ne reste que la TAILLE, et elle vient de `lib/ville-et-pays.ts` —
+    // un littéral recopié diverge (D110).
+    fontSize: TAILLE_DU_PAYS,
+  },
   placeCity: {
     fontSize: 17,
     lineHeight: 23,
@@ -1359,3 +1369,36 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
 });
+
+/**
+ * D139 1A — LE CODE EST LE FAIT, LE NOM EST UN AFFICHAGE.
+ *
+ * `Trip` stocke le pays DEUX FOIS : `originCountry` (« Affichage
+ * (locale-dependent) », dit le schéma) et `originCountryCode` (ISO 3166-1).
+ * Rien n'oblige à remplir l'un ou l'autre, et **mesuré le 29/11 sur les 45
+ * trajets vivants : 12 ont les deux, 17 le nom seul, 13 le code seul, 3
+ * aucun**. Chaque front lisait une colonne différente et était donc aveugle
+ * sur un sous-ensemble différent — cet écran ne lisait que `country`, et
+ * n'avait jamais rien montré sur treize trajets.
+ *
+ * On part du CODE : il est indépendant de la langue, et `countryName` en tire
+ * le nom dans celle du lecteur (D108 — un nom stocké est figé dans la langue
+ * de celui qui a publié). Le nom stocké n'est qu'un REPLI, pour les trajets
+ * qui n'ont que lui ; il disparaîtra avec le lot qui réparera la donnée
+ * (D139 3A).
+ */
+/**
+ * `, Pays` — ou rien. La virgule appartient au pays : elle ne s'affiche
+ * jamais sans lui (troisième fois dans ce dépôt — D100 3B, D127, D130).
+ * `SEPARATEUR_VILLE_PAYS` vient de la règle partagée, jamais recopié.
+ */
+function suffixeDuPays(pays: string | null): string {
+  return pays ? `${SEPARATEUR_VILLE_PAYS}${pays}` : '';
+}
+
+function paysAffiche(
+  lieu: { country: string | null; countryCode: string | null },
+  locale: string
+): string | null {
+  return countryName(lieu.countryCode, locale) ?? lieu.country;
+}
