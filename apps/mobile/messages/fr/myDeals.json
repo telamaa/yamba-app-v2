@@ -65,7 +65,9 @@
     "pickupCta": "Confirmer la prise en charge",
     "pickupCtaWhy": "Tu es devant l'Expéditeur ? Ouvre le colis, vérifie, prends les photos.",
     "deliverCta": "Valider la remise",
-    "deliverCtaWhy": "Tu es devant le destinataire ? Il a reçu un code à six chiffres."
+    "deliverCtaWhy": "Tu es devant le destinataire ? Il a reçu un code à six chiffres.",
+    "rateCta": "Noter l'Expéditeur",
+    "rateCtaWhy": "Ton avis reste invisible tant qu'il n'a pas noté de son côté."
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papiers",

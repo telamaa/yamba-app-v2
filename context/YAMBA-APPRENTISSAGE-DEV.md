@@ -15277,3 +15277,208 @@ l'encadré :
   sans code) et non une prop de confort. La frontière avec D105 (« le `BackButton` sans prop
   `size` ») est là : une prop qui exprime un CONTEXTE est légitime, une prop qui laisse choisir un
   STYLE ne l'est pas.
+
+---
+
+# Chapitre — Un garde-fou qui survit à sa raison (D136)
+
+## Le point de départ
+
+Deux lignes, dans deux fichiers du mobile :
+
+```ts
+// apps/mobile/src/lib/api/rating.api.ts (avant D136)
+if (context.viewerRole !== 'SHIPPER') throw new WrongRatingSideError();
+```
+
+```tsx
+// apps/mobile/src/app/shipment/[id]/rate.tsx (avant D136)
+if (etat === 'wrongRole') return <EcranDErreur … />;
+```
+
+Et le commentaire au-dessus du `throw` disait pourquoi, honnêtement :
+
+> « l'app n'a pas encore son mode Voyageur ; les critères de notation d'un Expéditeur, leurs
+> textes et la fiche qui va avec n'existent pas »
+
+**C'était vrai le jour où ça a été écrit.** Le mode Voyageur du téléphone est arrivé ensuite, par
+D111 → D116 : publier un trajet, accepter une demande, prendre en charge un colis, le remettre.
+Le refus, lui, est resté.
+
+### La notion : un garde-fou est daté
+
+Un `throw` défensif encode **l'état du monde au moment où on l'écrit**. Il n'a aucun moyen
+d'apprendre que ce monde a changé. Un commentaire qui dit « pas encore » est une **date implicite**,
+et rien dans le dépôt ne la relit.
+
+> **Un garde-fou qui survit à sa raison devient le défaut qu'il protégeait.**
+
+Le repérer ne demande pas de relire le code : il demande de **mesurer ce que le serveur sert**.
+
+## Étape 1 — Mesurer avant d'écrire
+
+```
+GET /deals/:id/rating   (compte Voyageur, deal COMPLETED)
+→ viewerRole: "CARRIER" · ratedRole: "SHIPPER" · canRate: true · cannotRateReason: null
+GET /deals/:id
+→ rating: { canRate: true, windowEndsAt: "…", ratedByMe: false }
+```
+
+Le serveur était prêt **des deux côtés** : il nomme le rôle évalué et il donne le verdict. Aucune
+ligne de deal-service n'a été écrite dans ce lot — comme D100, D101 et D102, trois lots de parité
+où le serveur avait raison.
+
+## Étape 2 — Le rôle vient de la réponse, jamais d'une constante
+
+Le piège serait d'écrire « si je suis Voyageur, prends les critères d'Expéditeur ». C'est une
+déduction, et une déduction se trompe le jour où un troisième cas apparaît. Le serveur **nomme**
+déjà le rôle évalué :
+
+```ts
+// apps/mobile/src/lib/rating-form.ts
+export type RoleNote = 'CARRIER' | 'SHIPPER';
+
+/** Les critères du rôle ÉVALUÉ — `ratedRole` vient du serveur, jamais d'une déduction. */
+export function criteresPour(roleNote: RoleNote): readonly RatingCriterion[] {
+  return roleNote === 'CARRIER' ? CARRIER_CRITERIA : SHIPPER_CRITERIA;
+}
+```
+
+Et l'écran :
+
+```tsx
+const criteres = criteresPour(context.ratedRole);
+```
+
+### La notion : contrat recopié, contrat confronté
+
+`zod` est **hors du bundle Metro** (A223) : un écran du téléphone ne peut pas importer
+`@packages/api-contracts`. Les six critères sont donc **recopiés**, et une fiche les confronte à la
+source — le second programme TypeScript du mobile (`tsconfig.spec.json`) voit le contrat, lui :
+
+```ts
+// apps/mobile/src/lib/noter-des-deux-cotes.spec.ts
+import { CARRIER_RATING_CRITERIA, SHIPPER_RATING_CRITERIA } from '@packages/api-contracts';
+
+it('les critères recopiés sont ceux du contrat', () => {
+  expect([...CARRIER_CRITERIA]).toEqual([...CARRIER_RATING_CRITERIA]);
+  expect([...SHIPPER_CRITERIA]).toEqual([...SHIPPER_RATING_CRITERIA]);
+});
+```
+
+**Recopier n'est pas dupliquer** quand une fiche garde la copie. Dupliquer, c'est recopier sans
+garde — ce que D110 a payé sur `max-w-7xl`, cinquante et une fois.
+
+## Étape 3 — Un écran, deux routes, deux sorties
+
+Tout est identique d'un rôle à l'autre : les quatre visages (formulaire, envoyé, révélé, clos), la
+fenêtre de quatorze jours, la limite de 280 caractères, l'avertissement de publicité. **Seuls
+changent les trois critères et le prénom.** Dupliquer l'écran serait garantir qu'ils divergent.
+
+L'écran sort donc de la route :
+
+```
+apps/mobile/src/components/rating/ecran-de-notation.tsx   (652 lignes, prend { dealId, retourAction })
+apps/mobile/src/app/shipment/[id]/rate.tsx                (route mince — retour vers l'envoi)
+apps/mobile/src/app/deal/[id]/rate.tsx                    (route mince — retour vers le deal)
+```
+
+```tsx
+// apps/mobile/src/app/deal/[id]/rate.tsx — en entier, ou presque
+export default function NoterDepuisLeDeal() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <EcranDeNotation
+      dealId={id}
+      retourAction={() => router.replace(`/deal/${id}`)}
+    />
+  );
+}
+```
+
+### La notion : la sortie appartient à l'appelant
+
+D104 et D105 l'avaient déjà établi pour le bouton de retour. Ici c'est la même règle à l'échelle
+d'un écran **partagé** : un composant poussé depuis deux endroits ne peut pas savoir où revenir.
+S'il le devinait (`router.back()`), il dépendrait de l'historique — donc du chemin par lequel on
+est arrivé, qui n'est pas le chemin par lequel on doit sortir.
+
+**Un composant partagé ne connaît pas ses appelants ; il leur demande ce qu'il lui manque.**
+
+## Étape 4 — Le verdict doit entrer dans le type
+
+`GET /deals/:id` sert `rating.canRate` depuis toujours. Le DTO du téléphone ne le déclarait pas :
+
+```ts
+// apps/mobile/src/lib/mes-demandes.ts
+export type MaDemande = {
+  …
+  peutNoter: boolean;   // ← ajouté
+};
+
+// et dans la projection
+peutNoter: notation.canRate === true,
+```
+
+### La notion : les six morts d'un champ servi
+
+En quatre jours, ce dépôt a vu **six** façons pour un champ servi par le serveur de mourir avant
+l'écran :
+
+| | Où il meurt | Décision |
+|---|---|---|
+| 1 | Au **type** du serveur | D127 |
+| 2 | Sans **déclaration** dans le DTO de sortie | D128 |
+| 3 | Dans le `select` de la **requête** | D129 |
+| 4 | Sous un **nom qui n'existe pas** | D131 |
+| 5 | Dans la **projection** du client | D133 |
+| 6 | Dans le **type** du client | D136 |
+
+Aucune n'est une faute de frappe : chacune est une étape de la chaîne où quelqu'un a cru qu'un
+champ se propageait tout seul. **Un champ servi n'arrive à l'écran que si chaque maillon le nomme.**
+
+Et `=== true` n'est pas de la superstition : la réponse peut omettre le bloc `rating`, et
+`undefined` doit valoir « non », pas « peut-être ».
+
+## Étape 5 — Supprimer, pas contourner
+
+Le refus a été **supprimé de bout en bout** : la classe `WrongRatingSideError`, le `throw`, l'état
+`wrongRole`, son écran d'erreur, ses deux textes de dictionnaire. Et une fiche interdit son retour :
+
+```ts
+it('le refus par rôle n’existe plus nulle part', () => {
+  expect(lire('src/lib/api/rating.api.ts')).not.toContain('WrongRatingSideError');
+  expect(lire('src/components/rating/ecran-de-notation.tsx')).not.toContain('wrongRole');
+});
+```
+
+**Un garde-fou désactivé mais présent revient.** Quelqu'un lira le commentaire « pas encore » dans
+six mois et le croira.
+
+## Pièges payés dans ce lot
+
+1. **Une fixture périmée fait rougir une fiche saine.** Ajouter `peutNoter` au type a cassé
+   `mes-demandes.spec.ts`, dont l'attendu énumérait l'objet complet. L'attendu a été complété, pas
+   assoupli : une fiche qui énumère est précisément celle qui attrape un champ oublié.
+2. **Le recensement de D131 a attrapé le nouveau composant le jour même.** Il rend un corridor, il
+   devait donc être classé — rappel de contexte, donc **exception avec sa raison** (> 20 caractères,
+   exigé par la fiche), pas une ligne retirée du balayage. L'exception a été **déplacée** depuis
+   l'ancienne route : une exception qui nomme un fichier disparu rougit, par construction.
+3. **Six textes dans deux langues.** Les critères d'Expéditeur n'existaient dans aucun
+   dictionnaire. Le contrôle i18n de la CI compare FR et EN **entre eux** : deux absences se
+   répondent. C'est la fiche qui exige que chaque critère ait sa phrase, dans les deux langues, et
+   qu'elles **diffèrent**.
+
+## Pour aller plus loin
+
+- **Chercher les garde-fous datés** : `grep -rn "pas encore\|not yet\|TODO.*quand" apps/` donne une
+  liste de dates implicites. Chacune mérite la question « est-ce toujours vrai ? ».
+- **Le prochain maillon** : la réputation calculée (D29 ①) existe côté serveur et n'a **aucun
+  écran natif**. C'est la septième mort possible d'un champ servi — celle où personne ne l'a
+  jamais demandé.
+
+## Mesures
+
+- mobile **1 635 → 1 645 fiches** (76 suites) · 11 typechecks, 7 suites de service, i18n : verts
+- Un écran de 652 lignes sorti des routes, **zéro duplication**, deux routes minces
+- Un refus supprimé de bout en bout, une fiche qui interdit son retour

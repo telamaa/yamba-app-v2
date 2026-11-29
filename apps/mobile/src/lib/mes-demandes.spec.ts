@@ -84,6 +84,7 @@ describe('① la projection ne fait pas confiance à la base', () => {
       devise: 'EUR',
       expireLe: '2026-11-28T10:00:00.000Z',
       actions: ['accept', 'decline'],
+      peutNoter: false,
       // D116 — ce que le serveur annonce de la REMISE. Une demande en
       // attente n'a ni essai consommé, ni verrou, ni jalon, et son
       // destinataire n'est pas encore servi : la projection le dit en

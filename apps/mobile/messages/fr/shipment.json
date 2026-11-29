@@ -410,6 +410,14 @@
       "PARCEL_CARE": {
         "name": "Soin du colis",
         "desc": "Colis arrivé intact, bien manipulé ?"
+      },
+      "DECLARATION_CLARITY": {
+        "name": "Clarté de la déclaration",
+        "desc": "Le colis correspondait à ce qui était annoncé ?"
+      },
+      "RESPONSIVENESS": {
+        "name": "Réactivité",
+        "desc": "Réponses rapides avant et pendant le trajet ?"
       }
     },
     "comment": {
@@ -442,16 +450,14 @@
       "title": "Notation indisponible",
       "body": "Cet envoi ne peut pas être noté pour le moment."
     },
-    "wrongRole": {
-      "title": "Pas de ce côté-ci",
-      "body": "Sur cet envoi, le compte connecté est le Voyageur : la notation côté Voyageur n'est pas encore dans l'app."
-    },
     "errors": {
       "conflict": "Cet envoi ne peut plus être noté — déjà noté, ou fenêtre fermée.",
       "notFound": "Cet envoi n'existe pas, ou ne peut pas être noté.",
       "validation": "L'avis a été refusé : vérifie la note et le commentaire.",
       "generic": "La publication n'a pas abouti. Réessaie dans un instant."
-    }
+    },
+    "roleCarrier": "le Voyageur",
+    "roleShipper": "l'Expéditeur"
   },
   "actions": {
     "title": "Tes gestes",

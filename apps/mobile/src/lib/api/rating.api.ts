@@ -55,23 +55,11 @@ type RatingContextDto = {
 export type RatingContext = RatingContextDto;
 
 export async function getRatingContext(dealId: string): Promise<RatingContext> {
-  const context = await apiFetch<RatingContextDto>(`/deals/${dealId}/rating`);
-  if (context.viewerRole !== 'SHIPPER') throw new WrongRatingSideError();
-  return context;
-}
-
-/**
- * Le compte connecté est le VOYAGEUR de ce deal. L'app n'a pas encore son
- * mode Voyageur : les critères de notation d'un Expéditeur, leurs textes et
- * la fiche qui va avec n'existent pas. On le dit plutôt que d'afficher un
- * écran à moitié traduit (A203).
- */
-export class WrongRatingSideError extends Error {
-  readonly code = 'WRONG_VIEWER_ROLE';
-  constructor() {
-    super('Not the shipper of this deal');
-    this.name = 'WrongRatingSideError';
-  }
+  // D136 — LES DEUX RÔLES PASSENT. L'app jetait dès que le lecteur était le
+  // Voyageur, pour une raison qui a expiré : le mode Voyageur existe depuis
+  // D111→D116. Le serveur, lui, répondait déjà `viewerRole: CARRIER ·
+  // ratedRole: SHIPPER · canRate: true` (mesuré sur la pile le 29/11).
+  return apiFetch<RatingContextDto>(`/deals/${dealId}/rating`);
 }
 
 export type SubmitRatingInput = {

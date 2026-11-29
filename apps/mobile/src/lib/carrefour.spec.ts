@@ -53,6 +53,7 @@ function demande(extra: Partial<DemandeDeLaListe> = {}): DemandeDeLaListe {
     devise: 'EUR',
     expireLe: '2026-11-28T10:00:00.000Z',
     actions: ['accept', 'decline'],
+    peutNoter: false,
     essaisRestants: null,
     verrouJusqua: null,
     jalons: [],

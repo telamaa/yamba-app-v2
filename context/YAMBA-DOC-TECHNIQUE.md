@@ -23160,3 +23160,85 @@ sous les yeux. Elle compte maintenant **par écran**, et chaque écran écarté 
 
 Les **deux trous de conformité du téléphone**, mesurés dans la même revue : la notation côté
 Voyageur (lot G) et le partage du lien de suivi (lot H).
+
+---
+
+# D136 — Un Voyageur qui vit dans l'app doit pouvoir noter (29/11/2026)
+
+Branche `feat/le-voyageur-note-aussi`. Lot G — le premier des deux trous de conformité mesurés par
+la revue des parcours d'après-réservation.
+
+## Le serveur était prêt ; c'est l'app qui refusait
+
+```
+GET /deals/:id/rating  (compte Voyageur, deal COMPLETED)
+→ viewerRole: CARRIER · ratedRole: SHIPPER · canRate: true · cannotRateReason: null
+GET /deals/:id        → rating: { canRate: true, windowEndsAt: …, ratedByMe: false }
+```
+
+Mesuré sur la pile le 29/11. Côté app :
+
+```ts
+if (context.viewerRole !== 'SHIPPER') throw new WrongRatingSideError();
+```
+
+…et **aucun point d'entrée** sur l'écran du deal — pas même désactivé.
+
+## Le refus était juste quand il a été écrit
+
+Son commentaire le disait : « l'app n'a pas encore son mode Voyageur ; les critères de notation
+d'un Expéditeur, leurs textes et la fiche qui va avec n'existent pas ». **C'était vrai. Ça ne
+l'est plus** : le mode Voyageur existe depuis D111→D116 (publier, accepter, prendre en charge,
+remettre).
+
+**Un garde-fou qui survit à sa raison devient le défaut qu'il protégeait.**
+
+## Ce que le trou coûtait, et ce n'était pas une gêne d'écran
+
+La notation est **mutuelle et double-aveugle** (D53) : rien n'est public tant que les deux n'ont
+pas noté, ou tant que les quatorze jours ne sont pas écoulés.
+
+Un Voyageur qui ne note jamais **retarde donc systématiquement la révélation de la note qu'il a
+reçue**. Le trou ne privait pas seulement l'Expéditeur d'un avis : **il gelait la réputation de
+celui qui ne notait pas**, à chaque course — la réputation même que D29 ① veut rendre visible.
+
+## Un seul écran, deux routes, deux sorties
+
+Tout est identique d'un rôle à l'autre : les quatre visages (formulaire, envoyé, révélé, clos), la
+fenêtre, la limite de 280 caractères, l'avertissement de publicité. **Seuls changent les trois
+critères et le prénom.**
+
+L'écran de 652 lignes sort donc des routes (`components/rating/ecran-de-notation.tsx`) et les deux
+routes deviennent minces — chacune donnant **sa** sortie, parce qu'un écran poussé se referme là
+d'où il vient (D104/D105) :
+
+| route | rôle | retour |
+|---|---|---|
+| `shipment/[id]/rate` | Expéditeur | son envoi |
+| `deal/[id]/rate` | Voyageur | son deal |
+
+Les critères viennent de `criteresPour(context.ratedRole)` — du **rôle servi**, jamais d'une
+constante. Les deux listes sont recopiées du contrat (zod est hors du bundle Metro, A223) et une
+fiche les y confronte.
+
+## Et le verdict entre dans le type
+
+`GET /deals/:id` servait `rating.canRate` ; le DTO du téléphone ne le déclarait pas. **Sixième
+forme du défaut de D127 en quatre jours** : au type (D127), sans déclaration (D128), dans la
+requête (D129), sous un nom qui n'existe pas (D131), dans la projection (D133), et ici **dans le
+type du client**.
+
+L'entrée n'apparaît que si le serveur l'autorise — jamais désactivée, jamais déduite (A209).
+
+## Mesures
+
+- **mobile 1 635 → 1 645 fiches** (76 suites) · 11 typechecks, 7 suites, i18n : verts
+- Six textes de critères écrits dans deux langues ; l'état `wrongRole` et sa classe d'erreur
+  supprimés de bout en bout
+- Le recensement de D131 a attrapé le nouveau composant **le jour même** : il rend un corridor,
+  il devait être classé — rappel de contexte, donc exception avec sa raison
+
+## Reste ouvert
+
+Le partage du lien de suivi (lot H), et la **réputation visible** côté app (D29 ①) : le serveur
+calcule le niveau et ses facteurs, aucun écran natif ne les montre.

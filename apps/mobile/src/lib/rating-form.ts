@@ -18,15 +18,34 @@ export const RATING_MIN = 1;
 export const RATING_MAX = 5;
 
 /**
- * Les trois critères du rôle VOYAGEUR, dans l'ordre d'affichage du site.
- * Le contrat en porte trois autres pour le rôle Expéditeur
- * (`SHIPPER_RATING_CRITERIA`) : ils arriveront avec le mode Voyageur de
- * l'app, avec leurs textes. Les déclarer ici sans écran ni traduction
- * ferait une liste que rien ne sait afficher.
+ * Les critères, PAR RÔLE NOTÉ, dans l'ordre d'affichage du site.
+ *
+ * D136 — les trois critères de l'Expéditeur manquaient, et leur absence était
+ * motivée : « ils arriveront avec le mode Voyageur de l'app ». Ce mode existe
+ * depuis D111→D116, donc la raison a expiré — **un garde-fou qui survit à sa
+ * raison devient le défaut qu'il protégeait**.
+ *
+ * Les deux listes sont RECOPIÉES du contrat (`CARRIER_RATING_CRITERIA`,
+ * `SHIPPER_RATING_CRITERIA`) : un écran ne peut pas importer le contrat, zod
+ * est hors du bundle Metro (A223). Une fiche confronte la copie à la source.
  */
 export const CARRIER_CRITERIA = ['PUNCTUALITY', 'COMMUNICATION', 'PARCEL_CARE'] as const;
-export type RatingCriterion = (typeof CARRIER_CRITERIA)[number];
+export const SHIPPER_CRITERIA = ['DECLARATION_CLARITY', 'RESPONSIVENESS', 'PUNCTUALITY'] as const;
+export type RatingCriterion =
+  | (typeof CARRIER_CRITERIA)[number]
+  | (typeof SHIPPER_CRITERIA)[number];
 export type CriterionVote = 'UP' | 'DOWN';
+
+/** Le rôle que l'on NOTE — c'est lui qui commande la liste des critères. */
+export type RoleNote = 'CARRIER' | 'SHIPPER';
+
+/**
+ * Les critères à afficher. Le serveur ne garde de toute façon que ceux du rôle
+ * noté : envoyer les autres serait sans effet, les afficher serait un mensonge.
+ */
+export function criteresPour(roleNote: RoleNote): readonly RatingCriterion[] {
+  return roleNote === 'CARRIER' ? CARRIER_CRITERIA : SHIPPER_CRITERIA;
+}
 
 /* ── Les quatre visages de l'écran ──────────────────────────────────────── */
 
