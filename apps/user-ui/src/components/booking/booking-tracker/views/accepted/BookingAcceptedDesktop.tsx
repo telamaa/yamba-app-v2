@@ -19,7 +19,6 @@ import BookingAcceptedHeader from "./BookingAcceptedHeader";
 import BookingAcceptedRecap from "./BookingAcceptedRecap";
 import BookingCarrierCard from "./BookingCarrierCard";
 import BookingDeliveryCodeCard from "./BookingDeliveryCodeCard";
-import BookingNextStepsTip from "./BookingNextStepsTip";
 import BookingParcelChecklist from "./BookingParcelChecklist";
 import BookingPaymentBlock from "./BookingPaymentBlock";
 import BookingTripSidebar from "./BookingTripSidebar";
@@ -88,8 +87,6 @@ export default function BookingAcceptedDesktop({
             <BookingTrackingLinkCard booking={booking} />
 
             <BookingAcceptedRecap booking={booking} />
-
-            <BookingNextStepsTip booking={booking} />
           </div>
 
           {/* Sidebar sticky */}

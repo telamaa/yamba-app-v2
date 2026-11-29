@@ -10,6 +10,7 @@
 
 import { Check, Copy, Mail, MessageCircle, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
+import BookingTrackingLinkCard from "@/components/booking/booking-tracker/shared/BookingTrackingLinkCard";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
@@ -144,6 +145,15 @@ export default function BookingShareCode({ booking, compact = false }: Props) {
             </span>
           </button>
         ))}
+      </div>
+
+      {/* D135 2A — UN SEUL BLOC DE PARTAGE. « Partage le code » et « Partage le
+          suivi » se suivaient, se ressemblaient (quatre boutons puis trois) et
+          portaient deux objets que l'œil confond : sept boutons pour une seule
+          intention. Le code reste le geste PRINCIPAL ; le lien de suivi vient
+          après un filet, nommé pour ce qu'il est. */}
+      <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <BookingTrackingLinkCard booking={booking} compact={compact} sansCadre />
       </div>
     </section>
   );

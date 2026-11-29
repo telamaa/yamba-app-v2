@@ -73,8 +73,6 @@ export default function BookingInTransitDesktop({
               </div>
             </div>
 
-            {/* B4-PR2 (A72) : « non livré » — actif 48 h après le départ, sinon désactivé avec la date servie. */}
-            <DisputeInTransitLink booking={booking} />
           </div>
 
           {/* Sidebar */}
@@ -83,6 +81,12 @@ export default function BookingInTransitDesktop({
               <SenderParcelCard booking={booking} />
               <SenderPaymentCard booking={booking} />
               <SenderCoverageCard booking={booking} />
+
+              {/* D135 3A — « Signaler » a UNE place pendant tout le suivi :
+                  la colonne de droite, loin de l'action principale mais
+                  toujours visible. B4-PR2 (A72) : « non livré » est actif
+                  48 h après le départ, sinon désactivé avec la date servie. */}
+              <DisputeInTransitLink booking={booking} align="center" />
             </div>
           </aside>
         </div>

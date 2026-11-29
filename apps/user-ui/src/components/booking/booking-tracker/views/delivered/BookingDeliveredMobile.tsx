@@ -10,7 +10,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import BookingAcceptedHeader from "../accepted/BookingAcceptedHeader";
-import BookingTipList from "../../shared/BookingTipList";
 import ConfirmAllGoodCard from "./ConfirmAllGoodCard";
 import DeliveryRecapCard from "./DeliveryRecapCard";
 import PayoutCountdownCard from "./PayoutCountdownCard";
@@ -29,8 +28,6 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
   const router = useRouter();
 
   const locale = useLocale();
-
-  const carrierFirstName = booking.carrier.firstName;
   const recipientFirstName = booking.recipient.firstName;
   // Le serveur décide (fenêtre J+4) : le front reflète `allowedActions`.
   const canDispute = booking.allowedActions?.includes("dispute") ?? false;
@@ -40,12 +37,6 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
     : null;
   const timeStr = deliveredAt ? formatTime(deliveredAt, locale) : "";
   const whenLabel = deliveredAt ? relativeDay(deliveredAt, t) : "";
-
-  const tipItems = [
-    t("delivered.howItWorks.confirmShort", { carrierFirstName }),
-    t("delivered.howItWorks.nothingShort"),
-    t("delivered.howItWorks.reportShort"),
-  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-slate-950">
@@ -100,11 +91,6 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
         <ConfirmAllGoodCard booking={booking} onConfirmedAction={onConfirmedAction} compact />
 
         <DeliveryRecapCard booking={booking} compact />
-
-        <BookingTipList
-          title={t("delivered.howItWorks.title")}
-          items={tipItems}
-        />
 
         {/* Notation : B5 — aucun CTA « Noter » avant (décision 10). */}
         <DeliveredPaymentCard booking={booking} isConfirmed={false} />

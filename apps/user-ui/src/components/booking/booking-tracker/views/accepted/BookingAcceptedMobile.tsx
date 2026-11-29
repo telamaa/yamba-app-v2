@@ -24,7 +24,6 @@ import BookingAcceptedHeader from "./BookingAcceptedHeader";
 import BookingAcceptedRecap from "./BookingAcceptedRecap";
 import BookingCarrierCard from "./BookingCarrierCard";
 import BookingDeliveryCodeCard from "./BookingDeliveryCodeCard";
-import BookingNextStepsTip from "./BookingNextStepsTip";
 import BookingParcelChecklist from "./BookingParcelChecklist";
 import BookingPaymentBlock from "./BookingPaymentBlock";
 
@@ -88,8 +87,6 @@ export default function BookingAcceptedMobile({ booking, onCloseAction }: Props)
         <BookingAcceptedRecap booking={booking} compact />
 
         <BookingPaymentBlock booking={booking} variant="inline" />
-
-        <BookingNextStepsTip booking={booking} compact />
       </div>
     </div>
   );

@@ -10774,3 +10774,40 @@ Réglages).
 **Sept destinations du web n'existent pas sur le téléphone** : Profil éditable, Sécurité,
 Paramètres, Aide, Finances, réglages de notifications, préférences. Ce sont des **chantiers**,
 chacun avec son contrat serveur — pas des rangées à poser.
+
+---
+
+# D135 — Un écran montre, ou il explique (29/11/2026)
+
+## Le besoin
+
+Vérifier la conformité des parcours d'après-réservation sur le téléphone, et **épurer** les deux
+versions. La mesure a renversé la demande : le téléphone est déjà épuré (un écran contre 53
+composants), c'est le **site** qui se répète.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D135-1** | Un écran **montre** une information, ou il **l'explique** — jamais les deux. | Un encadré qui ré-explique est le symptôme d'un écran qui ne se fait pas confiance : la réponse est de clarifier le haut, pas d'ajouter du bas. |
+| **RG-D135-2** | Une règle se dit **une fois**, là où elle se décide. | Cinq énoncés du même délai ne sont pas cinq rappels : ce sont cinq occasions de se contredire le jour où le délai change. |
+| **RG-D135-3** | Deux blocs qui se ressemblent et se suivent n'en font **qu'un**. | Sept boutons pour une intention : l'œil confond les deux objets. |
+| **RG-D135-4** | Une consigne ne contredit pas l'écran qui la porte. | « Garde ce code confidentiel » au-dessus d'un bloc qui demande de l'envoyer. |
+| **RG-D135-5** | Une sortie de secours (« Signaler ») a **une** place, pour toute la durée du parcours. | Lien en bas ici, carte en colonne là : on ne sait pas où la chercher. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir un envoi pris en charge | **Aucun encadré d'explication** en bas de page — vu à l'écran le 29/11 |
+| **2** | Lire la carte du code | « Donne-le à {destinataire}, **jamais** à {voyageur} : c'est elle qui le lui remettra à l'arrivée » |
+| **3** | Compter les blocs de partage | **Un seul**, code puis lien de suivi après un filet |
+| **4** | Ouvrir un envoi livré | Le délai dit **une fois** (bloc paiement) + le compte à rebours ; « Bloqué » sans date |
+| **5** | Chercher « Signaler » à deux états différents | **Même place** : colonne de droite |
+| **6** | Ajouter une 2ᵉ chaîne qui redit le délai | La fiche **rougit en nommant la chaîne** |
+
+## Ce qui reste dû au métier
+
+Les deux trous de conformité du téléphone : **la notation côté Voyageur** (un Voyageur qui vit
+dans l'app ne peut pas noter son Expéditeur — la note reste invisible 14 jours) et **le partage du
+lien de suivi** au destinataire.
