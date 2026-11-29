@@ -19,6 +19,11 @@ export type FollowingUser = {
     id: string;
     originCity: string;
     destinationCity: string;
+    /** D131 — le pays, servi par `GET /me/following`. Le CODE est la source de vérité. */
+    originCountryCode: string | null;
+    originCountry: string | null;
+    destinationCountryCode: string | null;
+    destinationCountry: string | null;
     departureAt: string; // ISO
   } | null;
 };

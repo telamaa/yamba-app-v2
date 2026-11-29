@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import VilleEtPays from "@/components/shared/VilleEtPays";
 import {
   MapPin,
   ArrowRight,
@@ -109,9 +110,13 @@ export default function SavedRouteCard({ savedRoute }: Props) {
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
           <MapPin size={15} className="shrink-0 text-[#FF9900]" />
-          <span className="truncate">{savedRoute.originCity}</span>
+          <span className="truncate">
+            <VilleEtPays ville={savedRoute.originCity} codePays={savedRoute.originCountryCode} paysStocke={savedRoute.originCountry} locale={locale} />
+          </span>
           <ArrowRight size={13} className="shrink-0 text-slate-400" />
-          <span className="truncate">{savedRoute.destinationCity}</span>
+          <span className="truncate">
+            <VilleEtPays ville={savedRoute.destinationCity} codePays={savedRoute.destinationCountryCode} paysStocke={savedRoute.destinationCountry} locale={locale} />
+          </span>
         </div>
       </div>
 

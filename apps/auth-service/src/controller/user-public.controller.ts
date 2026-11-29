@@ -777,6 +777,10 @@ type FollowingUserDto = {
     id: string;
     originCity: string;
     destinationCity: string;
+    originCountryCode: string | null;
+    originCountry: string | null;
+    destinationCountryCode: string | null;
+    destinationCountry: string | null;
     departureAt: Date;
   } | null;
 };
@@ -824,6 +828,13 @@ export const listMyFollowing: RequestHandler = async (
                 id: true,
                 originCity: true,
                 destinationCity: true,
+                // D131 — le PAYS voyage avec la ville. Le code ISO est la source
+                // de vérité (le texte stocké est figé dans la langue du créateur
+                // du trajet) ; le texte ne sert qu'en dernier recours.
+                originCountryCode: true,
+                originCountry: true,
+                destinationCountryCode: true,
+                destinationCountry: true,
                 departureAt: true,
               },
             },
@@ -849,6 +860,10 @@ export const listMyFollowing: RequestHandler = async (
             id: tripCandidate.id,
             originCity: tripCandidate.originCity,
             destinationCity: tripCandidate.destinationCity,
+            originCountryCode: tripCandidate.originCountryCode,
+            originCountry: tripCandidate.originCountry,
+            destinationCountryCode: tripCandidate.destinationCountryCode,
+            destinationCountry: tripCandidate.destinationCountry,
             departureAt: tripCandidate.departureAt,
           }
           : null;
