@@ -28,8 +28,11 @@ Always run tasks through Nx (see also `AGENTS.md`):
 > (TS6310), i.e. the `TypeScript (fiches de test)` CI check. Passing `--skip-sync` on the npm script is NOT
 > enough: it does not propagate to the nested `serve` tasks (measured — three services still refused).
 >
-> Also: `nx build user-ui` / `nx build admin-ui` REWRITE the tracked `next-env.d.ts` (a production build
-> writes `./.next/types/…`, `next dev` writes `./.next/dev/types/…`). Check `git status --short` afterwards.
+> Also: `nx build` **and `nx dev`** on user-ui / admin-ui REWRITE the tracked `next-env.d.ts` (a production
+> build writes `./.next/types/…`, `next dev` writes `./.next/dev/types/…`). Check `git status --short`
+> afterwards — **measured 29/11: `nx dev admin-ui` did it, and 70 untracked `apps/e2e/resultats-*/` folders
+> hid the one modified line for a whole session.** Noise in `git status` is not harmless: it is where a real
+> change goes to hide. Those folders are now ignored (`apps/e2e/.gitignore`).
 
 ```sh
 npm run dev                        # the SIX services only (nx run-many serve) — the two Next fronts start separately (below)
