@@ -23,6 +23,7 @@
  */
 import {
   TripSchema,
+  TripWithActionsSchema,
   TripDocumentSchema,
   TripUserSummarySchema,
   TripCarrierSummarySchema,
@@ -30,6 +31,13 @@ import {
 
 /** Les trois sous-objets ont leur propre contrat : ils sont projetés à part. */
 const CLES_IMBRIQUEES = ["documents", "user", "carrierPage"] as const;
+
+/**
+ * Les champs DÉRIVÉS, que la base ne porte pas : la machine à états les
+ * calcule à la lecture. Ils ne sont donc jamais projetés depuis le trajet —
+ * l'appelant les passe, ou ils n'existent pas dans la réponse.
+ */
+const CLES_DERIVEES = ["allowedActions", "ticketRejectionReason"] as const;
 
 /**
  * Les clés du contrat, dans l'ordre où il les déclare.
@@ -42,6 +50,11 @@ export const CLES_TRAJET_PROPRIETAIRE: readonly string[] = Object.freeze(
   Object.keys(TripSchema.shape).filter(
     (cle) => !(CLES_IMBRIQUEES as readonly string[]).includes(cle)
   )
+);
+
+/** Tout ce que la réponse enrichie peut porter : le contrat, dérivés compris. */
+export const CLES_TRAJET_ENRICHI: readonly string[] = Object.freeze(
+  Object.keys(TripWithActionsSchema.shape)
 );
 
 export const CLES_DOCUMENT_PROPRIETAIRE: readonly string[] = Object.freeze(
@@ -78,14 +91,20 @@ export function toOwnerTripDocument(document: Objet): Objet {
 /**
  * Un trajet vers son propriétaire.
  *
- * `allowedActions` est passé par l'appelant plutôt que lu dans le trajet :
- * c'est la machine à états qui le calcule (`getAllowedActions`), et deux des
- * six réponses n'en servent pas (création et modification — le contrat
- * `TripMutationResponse` le dit depuis toujours).
+ * Les champs DÉRIVÉS sont passés par l'appelant plutôt que lus dans le trajet :
+ * c'est la machine à états qui calcule `allowedActions` (`getAllowedActions`),
+ * et c'est `tripTicketRejectionReason` qui déduit le motif du refus de la
+ * SYNTHÈSE des billets (D129 1A). Deux des six réponses n'en servent aucun
+ * (création et modification — le contrat `TripMutationResponse` le dit depuis
+ * toujours), et un dérivé absent ne doit pas apparaître dans le corps.
  */
 export function toOwnerTrip(
   trip: Objet,
-  options: { allowedActions?: readonly string[] } = {}
+  options: {
+    allowedActions?: readonly string[];
+    /** `null` est une VALEUR (« rejeté sans motif lisible »), pas une absence. */
+    ticketRejectionReason?: string | null;
+  } = {}
 ): Objet {
   const sortie = projeter(trip, CLES_TRAJET_PROPRIETAIRE);
 
@@ -105,8 +124,8 @@ export function toOwnerTrip(
     sortie.carrierPage = projeter(trip.carrierPage as Objet, CLES_CARRIER_PAGE);
   }
 
-  if (options.allowedActions !== undefined) {
-    sortie.allowedActions = options.allowedActions;
+  for (const cle of CLES_DERIVEES) {
+    if (cle in options) sortie[cle] = (options as Objet)[cle];
   }
 
   return sortie;

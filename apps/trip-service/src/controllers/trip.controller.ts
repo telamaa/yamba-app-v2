@@ -36,7 +36,7 @@ import { chunkUpdateData } from "../lib/mongo-update-chunks";
 import { publicTripWhere } from "../lib/public-visibility.rules";
 // ⭐ D128 — ce qui sort vers le propriétaire est DÉRIVÉ du contrat, jamais recopié
 import { toOwnerTrip } from "../lib/owner-trip.dto";
-import { changedTicketFacts, tripTicketStatusFromDocuments } from "../lib/ticket-status.rules";
+import { changedTicketFacts, tripTicketRejectionReason, tripTicketStatusFromDocuments } from "../lib/ticket-status.rules";
 import { computeComparablePriceCents, comparableParamsFromSettings, DEFAULT_COMPARABLE_PARAMS, type ComparableParams } from "../lib/comparable-price";
 import { platformSettings } from "@packages/libs/settings/default";
 import { withWriteConflictRetry } from "@packages/libs/prisma/write-conflict-retry";
@@ -911,7 +911,21 @@ export const getTrip = async (
     const ctx = await buildLifecycleCtx(trip.id);
     const allowedActions = getAllowedActions(trip, ctx);
 
-    return res.status(200).json({ success: true, trip: toOwnerTrip(trip, { allowedActions }) });
+    return res.status(200).json({
+      success: true,
+      trip: toOwnerTrip(trip, {
+        allowedActions,
+        // ⭐ D129 1A — même règle, même source : la synthèse des billets.
+        ticketRejectionReason: tripTicketRejectionReason(
+          trip.documents.map((d) => ({
+            type: String(d.type),
+            status: String(d.status),
+            rejectionReason: d.rejectionReason,
+            rejectedAt: d.rejectedAt,
+          }))
+        ),
+      }),
+    });
   } catch (error) {
     return next(error);
   }
@@ -942,7 +956,13 @@ export const getMyTrips = async (
       where,
       orderBy: { createdAt: "desc" },
       include: {
-        documents: { select: { id: true, type: true, status: true, url: true } },
+        // ⭐ D129 2B — `rejectionReason` et `rejectedAt` ENTRENT dans le select :
+        // sans eux, le motif du refus ne pouvait pas arriver jusqu'à l'écran,
+        // même déclaré au contrat (troisième forme du même défaut en deux
+        // jours — D127 au type, D128 à la déclaration, ici à la REQUÊTE).
+        documents: {
+          select: { id: true, type: true, status: true, url: true, rejectionReason: true, rejectedAt: true },
+        },
       },
     });
 
@@ -957,6 +977,15 @@ export const getMyTrips = async (
         allowedActions: getAllowedActions(t, {
           hasActiveBookings: avecReservation.has(t.id),
         }),
+        // ⭐ D129 1A — le motif accompagne la SYNTHÈSE, et il se calcule ici.
+        ticketRejectionReason: tripTicketRejectionReason(
+          t.documents.map((d) => ({
+            type: String(d.type),
+            status: String(d.status),
+            rejectionReason: d.rejectionReason,
+            rejectedAt: d.rejectedAt,
+          }))
+        ),
       })
     );
 

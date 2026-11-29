@@ -5,8 +5,10 @@
 import { z } from "zod";
 import { ObjectIdSchema } from "../common";
 
-export const TicketRejectionReasonSchema = z.enum(["ILLEGIBLE", "DATES_MISMATCH", "NAME_MISMATCH", "SUSPICIOUS"]).meta({ id: "TicketRejectionReason" });
-export type TicketRejectionReason = z.infer<typeof TicketRejectionReasonSchema>;
+// D129 — l'enum a descendu dans trip.enums.ts (sa famille : les enums du
+// billet) ; importee ET re-exportee ici pour ne rien casser des appelants admin.
+import { TicketRejectionReasonSchema, type TicketRejectionReason } from "../trip/trip.enums";
+export { TicketRejectionReasonSchema, type TicketRejectionReason };
 
 export const HIDE_MIN_REASON_LENGTH = 20;
 

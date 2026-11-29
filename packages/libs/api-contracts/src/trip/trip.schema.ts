@@ -6,6 +6,7 @@ import {
   TrainTripTypeSchema, CarTripFlexibilitySchema, TicketVerificationStatusSchema,
   LocationKindSchema, LocationFlexibilitySchema, ParcelCategorySchema,
   TripDocumentTypeSchema, TripDocumentStatusSchema, TripActionSchema,
+  TicketRejectionReasonSchema,
 } from "./trip.enums";
 
 /**
@@ -204,7 +205,20 @@ export const AllowedActionsSchema = z
 
 /** Trip enrichi par la state machine — allowedActions IMBRIQUÉ dans trip. */
 export const TripWithActionsSchema = TripSchema
-  .extend({ allowedActions: AllowedActionsSchema })
+  .extend({
+    allowedActions: AllowedActionsSchema,
+    /**
+     * D129 1A — le motif du refus du billet, DÉRIVÉ : il accompagne la
+     * SYNTHÈSE `ticketVerificationStatus` et vaut `null` dès qu'elle n'est pas
+     * `REJECTED` (un billet redéposé rend le rejet caduc). Calculé à la
+     * lecture, jamais stocké — forme du TrustScore (D71). Il vit ici, et non
+     * dans `Trip`, parce que seules les DEUX routes de lecture propriétaire
+     * chargent les documents nécessaires à ce calcul.
+     */
+    ticketRejectionReason: TicketRejectionReasonSchema.nullish().meta({
+      description: "D129 — why the ticket was refused, derived from the trip's documents; null unless ticketVerificationStatus is REJECTED",
+    }),
+  })
   .meta({
     id: "TripWithActions",
     description: "Trip + allowedActions (getAllowedActions) — pilote les CTAs front",

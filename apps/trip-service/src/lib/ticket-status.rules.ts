@@ -23,6 +23,45 @@ export function tripTicketStatusFromDocuments(documents: ReadonlyArray<{ type: s
   return "NOT_SUBMITTED";
 }
 
+/**
+ * D129 1A — LE MOTIF QUI S'AFFICHE EST CELUI DE LA SYNTHÈSE.
+ *
+ * Afficher `rejectionReason` du dernier document rejeté serait FAUX : un billet
+ * redéposé rend le rejet caduc (la synthèse repasse « en attente » juste
+ * au-dessus), et seul ce fichier connaît cette règle. Le motif se calcule donc
+ * ICI, à côté d'elle, et vaut `null` dès que le trajet n'est pas « rejeté » —
+ * sinon les deux fronts recopieraient la synthèse, défaut que ce dépôt paie en
+ * boucle (D110, A224 lot 4, D126).
+ *
+ * Le plus RÉCENT des rejets gagne : `rejectedAt` peut manquer sur un document
+ * ancien, donc les sans-date passent en dernier plutôt que de gagner par
+ * hasard. Un rejet SANS motif reste possible pour les billets refusés avant
+ * C-PR4 (depuis, le motif est exigé deux fois : au contrat Zod et par
+ * `ticketReviewOutcome`, qui jette) : on rend alors `null`, et l'écran dit la
+ * phrase générique — jamais un identifiant technique (D83).
+ */
+export const TICKET_REJECTION_REASONS = ["ILLEGIBLE", "DATES_MISMATCH", "NAME_MISMATCH", "SUSPICIOUS"] as const;
+export type TicketRejectionReasonValue = (typeof TICKET_REJECTION_REASONS)[number];
+
+export function tripTicketRejectionReason(
+  documents: ReadonlyArray<{ type: string; status: string; rejectionReason?: string | null; rejectedAt?: Date | string | null }>
+): TicketRejectionReasonValue | null {
+  if (tripTicketStatusFromDocuments(documents) !== "REJECTED") return null;
+  const instant = (v: Date | string | null | undefined) => (v == null ? -1 : new Date(v).getTime());
+  const rejetes = documents
+    .filter((d) => d.type === "TICKET_PROOF" && d.status === "REJECTED")
+    .sort((a, b) => instant(b.rejectedAt) - instant(a.rejectedAt));
+  for (const document of rejetes) {
+    const motif = document.rejectionReason;
+    // Une valeur hors de l'énumération ne sort pas : l'écran préfère sa phrase
+    // générique à un code qu'il ne sait pas traduire.
+    if (typeof motif === "string" && (TICKET_REJECTION_REASONS as readonly string[]).includes(motif)) {
+      return motif as TicketRejectionReasonValue;
+    }
+  }
+  return null;
+}
+
 /** Ce qu'un administrateur compare en validant un billet (sous-titre de `/tickets`) — le nom se lit sur le compte. */
 export const TICKET_FACT_FIELDS = ["departureAt", "originCity", "destinationCity"] as const;
 export type TicketFactField = (typeof TICKET_FACT_FIELDS)[number];

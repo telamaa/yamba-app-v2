@@ -2962,6 +2962,15 @@
           "DETOUR_BY_AGREEMENT"
         ]
       },
+      "TicketRejectionReason": {
+        "type": "string",
+        "enum": [
+          "ILLEGIBLE",
+          "DATES_MISMATCH",
+          "NAME_MISMATCH",
+          "SUSPICIOUS"
+        ]
+      },
       "TicketVerificationStatus": {
         "type": "string",
         "enum": [
@@ -4915,6 +4924,17 @@
           },
           "allowedActions": {
             "$ref": "#/components/schemas/AllowedActions"
+          },
+          "ticketRejectionReason": {
+            "description": "D129 — why the ticket was refused, derived from the trip's documents; null unless ticketVerificationStatus is REJECTED",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TicketRejectionReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -16913,15 +16933,6 @@
         ],
         "additionalProperties": false,
         "description": "D79 — ce que la plateforme a envoyé à ce membre : types et statuts seulement, jamais un contenu ni le code de livraison"
-      },
-      "TicketRejectionReason": {
-        "type": "string",
-        "enum": [
-          "ILLEGIBLE",
-          "DATES_MISMATCH",
-          "NAME_MISMATCH",
-          "SUSPICIOUS"
-        ]
       },
       "AdminTripSummary": {
         "type": "object",
