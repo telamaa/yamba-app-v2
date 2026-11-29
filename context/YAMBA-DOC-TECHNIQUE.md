@@ -23242,3 +23242,138 @@ L'entrée n'apparaît que si le serveur l'autorise — jamais désactivée, jama
 
 Le partage du lien de suivi (lot H), et la **réputation visible** côté app (D29 ①) : le serveur
 calcule le niveau et ses facteurs, aucun écran natif ne les montre.
+
+---
+
+# D137 — L'hôte d'une page publique est un fait du serveur (29/11/2026)
+
+Branche `feat/partager-le-suivi`. Lot H — le second des deux trous de conformité mesurés par la
+revue des parcours d'après-réservation (D135), et le dernier.
+
+## Le constat
+
+Le lien de suivi du destinataire existe depuis D69 : `POST /deals/:id/tracking-link` crée un jeton
+CSPRNG, `GET /track/:token` sert une page **sans session** au contenu minimal (jamais l'adresse, le
+numéro, le code, les photos ni les montants). Le site le partage. Et :
+
+```
+$ grep -rn "tracking-link" apps/mobile/ | wc -l
+0
+```
+
+Un Expéditeur qui vit dans l'app n'avait **aucun moyen** de dire à son destinataire où est son
+colis.
+
+## Ce n'est pas « renvoyer au site »
+
+La doctrine du 11/10 interdit qu'un parcours natif se termine par un renvoi au web. Elle ne
+s'applique pas ici : `/track/:token` est faite pour **quelqu'un qui n'a pas de compte et n'aura
+pas l'app**. C'est le produit, pas un repli. Ce qui doit être natif, c'est le **geste**.
+
+## 1. L'URL devient absolue, et c'est le serveur qui l'écrit
+
+La réponse ne servait qu'un **chemin**, avec ce commentaire : « l'hôte est celui du front ». Le
+site complétait avec `window.location.origin` — **juste par accident**, puisque la page qui partage
+est servie par l'hôte qui rend `/track/:token`.
+
+Un téléphone n'a aucun `origin`. Deux réponses possibles :
+
+| | coût |
+|---|---|
+| graver l'hôte dans le binaire (`EXPO_PUBLIC_…`) | **une seconde source de vérité, figée à la compilation** — incorrigible sans une nouvelle version sur les stores |
+| le demander au serveur | il y répond **déjà**, pour chaque email qu'il envoie (`USER_APP_URL`) |
+
+`url` entre donc dans `TrackingLinkResponse`, `path` est **conservé** (rien ne casse), et **les deux
+fronts lisent `url`**. C'est plus correct même sur le site : `window.location.origin` vaut
+`http://localhost:3000` quand l'Expéditeur travaille en local, et le lien partagé est alors **mort**
+pour le destinataire.
+
+**Mesuré sur la pile le 29/11** (compte `aminata.shipper`, deal PICKED_UP) :
+
+```
+POST /api/deals/6b0b…1e33/tracking-link
+→ url  "http://192.168.1.155:3000/track/EhSH3ySN-963BFxuJdPyAroxWwh9iOtjSGxROzFAYHM"
+   path "/track/EhSH3ySN-…"
+GET  http://192.168.1.155:3000/track/EhSH…   → 307 → /fr/track/EhSH…  → 200
+GET  /api/track/EhSH…  (sans session)        → milestone PICKED_UP, 0 champ sensible
+```
+
+Le jeton contient un `-` : c'est pourquoi une fiche interdit de le ré-encoder — `base64url` n'a rien
+à échapper, et l'encoder produirait une URL qui ne répond pas.
+
+## 2. Une base absente ne produit pas un lien mort
+
+`USER_APP_URL` est lu **onze fois dans cinq fichiers**, avec **trois traitements de son absence**
+(repli localhost ×4, `undefined` ×2) et **une seule** normalisation du `/` final — un slash de trop
+donnerait `https://yamba.com//track/…` dans dix cas sur onze.
+
+La règle devient pure et tenue (`resolveSiteBaseUrl`), et **en production sans configuration elle
+rend `null`** : le partage échoue franchement plutôt que de donner un lien vers `localhost`.
+Précédent A220. Un échec franc se corrige ; un lien mort se constate chez le destinataire.
+
+Les dix autres lectures sont une **dette nommée**, pas un passage en force dans une PR de
+fonctionnalité.
+
+## 3. Le droit de partager est servi, pas déduit
+
+`TRACKING_ISSUABLE_STATUSES` (ACCEPTED, PICKED_UP, DELIVERED, COMPLETED, DISPUTED) garde
+l'endpoint. Le site ne s'en servait pas : il monte la carte dans **quatre vues**, donc **plus
+étroitement** que le serveur. En écrire une **troisième** sur le téléphone aurait donné trois
+réponses à une question qui n'en a qu'une.
+
+`ShipperBookingView` gagne `canShareTracking`, calculé de la règle **même** qui garde l'endpoint —
+précédent `disputeOpensAt` dans le même mapper (A72 : « servi, jamais calculé par le front »).
+Mesuré sur la pile : `CANCELLED → false`, `PENDING → false`, `PICKED_UP / DELIVERED / COMPLETED →
+true`, et un POST sur le CANCELLED répond bien **409 `TRACKING_NOT_AVAILABLE`**.
+
+Le site s'y branche **sans déplacer un pixel** (le drapeau est vrai dans ses quatre vues) : ce qui
+disparaît, c'est la possibilité d'afficher un bouton dont le POST répondrait 409.
+
+## 4. Le geste est natif : une feuille, pas trois boutons
+
+Le site offre WhatsApp, SMS et copie parce qu'un navigateur n'a pas de feuille système. Le téléphone
+en a une, et **la même carte s'en sert déjà** pour le code. Recopier les trois boutons serait la
+faute de D101 — copier le **widget** de l'autre front au lieu du **contrat**.
+
+Le numéro du destinataire est **servi et volontairement non lu** : viser WhatsApp demanderait de
+déclarer un schéma tiers dans le binaire et échouerait pour qui ne l'a pas installé. Après six lots
+sur des champs qui meurent avant l'écran, **un champ servi et non utilisé se dit**.
+
+Le bloc vit **dans la carte du code, après un filet** — la forme que D135 2A a donnée au site. Il
+existe avant le code (dès l'acceptation), donc l'état d'attente le porte aussi.
+
+## 5. Et le regard a trouvé ce qu'aucune fiche ne voyait
+
+D135 2B avait corrigé sur le site la consigne qui se contredisait (« garde ce code confidentiel »
+au-dessus d'un bloc qui demande de l'envoyer). **Le téléphone portait encore la phrase d'origine,
+mot pour mot** — quatrième fois ce mois-ci qu'une correction d'écran oublie sa copie (D97, A224
+lots 3 et 4). La phrase du site **présumait le genre du destinataire** (« c'est elle qui le lui
+remettra ») : elle devient neutre **des deux côtés**.
+
+Et en la portant, le défaut suivant est apparu **à l'écran** :
+
+> « Donne-le à **{recipientFirstName}**, jamais à **{carrierFirstName}** : … »
+
+accolades comprises. La phrase avait gagné des variables ; son appel n'en passait aucune, parce que
+l'ancienne version n'en avait pas. **Aucun contrôle existant ne pouvait le voir** : `tsc` ne type
+pas les valeurs d'un gabarit, le contrôle i18n compare FR et EN entre eux (les deux étaient
+corrects), et les fiches lisent le dictionnaire **ou** l'écran, jamais leur rencontre. C'est le
+jumeau de l'angle mort de D83 2A.
+
+D'où un balayage : chaque `t` lié à son namespace, chaque clé résolue, chaque variable déclarée
+exigée dans les arguments de l'appel — **lus en comptant les parenthèses**, jamais par une fenêtre
+de N caractères (un premier jet à 300 accusait un appel correct dont le dernier argument tombait
+au-delà : onzième critère trop large du mois, corrigé avant d'être écrit). **701 appels à variables
+vérifiés dans 65 fichiers.**
+
+## Mesures
+
+- deal-service **740 → 769** (52 suites) · mobile **1 645 → 1 671** (78 suites) · user-ui **385 →
+  395** (29 suites) · 11 typechecks, i18n : verts
+- OpenAPI : **11 lignes** par fichier (D129 avait payé 17 571 pour un champ)
+- **Vu à l'écran** : le bloc de partage, et la phrase du code enfin rendue avec ses prénoms
+
+## Reste ouvert
+
+Les dix autres lectures de `USER_APP_URL` ; la **révocation** d'un lien (`revokedAt` existe, aucun
+geste ne l'écrit sur aucun front) ; et la **réputation visible** (D29 ①).

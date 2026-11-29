@@ -6252,6 +6252,10 @@
               }
             ],
             "description": "PICKED_UP only: when the 'not delivered' dispute becomes possible (trip departure + 48h — B4/D51). Served, never computed by the front (A72). null otherwise."
+          },
+          "canShareTracking": {
+            "type": "boolean",
+            "description": "Whether POST /deals/:id/tracking-link would succeed for this deal — served, never deduced by a front (D137)"
           }
         },
         "required": [
@@ -6275,7 +6279,8 @@
           "allowedActions",
           "cancellationPreview",
           "rating",
-          "disputeOpensAt"
+          "disputeOpensAt",
+          "canShareTracking"
         ],
         "additionalProperties": false,
         "description": "Deal as seen by the shipper ('Mes envois')"
@@ -21619,6 +21624,10 @@
           "path": {
             "type": "string"
           },
+          "url": {
+            "type": "string",
+            "description": "Absolute public URL of the tracking page — built server-side, never guessed by a client (D137)"
+          },
           "recipientFirstName": {
             "type": "string"
           },
@@ -21636,6 +21645,7 @@
         "required": [
           "token",
           "path",
+          "url",
           "recipientFirstName",
           "recipientPhoneE164"
         ],

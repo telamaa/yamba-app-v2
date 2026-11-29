@@ -108,11 +108,18 @@
     "waitingBadge": "En attente",
     "waitingBody": "Tu le recevras dès que {carrierFirstName} confirmera la prise en charge de ton colis.",
     "label": "À transmettre à {recipientFirstName}",
-    "hint": "Garde-le confidentiel : il vaut signature de la livraison.",
+    "hint": "Donne-le à {recipientFirstName}, jamais à {carrierFirstName} : {recipientFirstName} le lui remettra à l'arrivée, et c'est ce qui valide la livraison.",
     "validatedBadge": "Validé",
     "validatedBody": "{carrierFirstName} l'a saisi à la remise. Il ne sert plus à rien.",
     "unavailable": "Ce code n'est pas disponible pour cet envoi.",
     "regenerationsLeft": "{count, plural, =0 {Aucune régénération restante} =1 {# régénération restante} other {# régénérations restantes}}"
+  },
+  "trackingLink": {
+    "title": "Partage le suivi à {recipientFirstName}",
+    "subtitle": "Un lien sans compte : {recipientFirstName} voit où en est le colis, sans ton adresse ni le code.",
+    "action": "Envoyer le lien de suivi",
+    "message": "Bonjour {recipientFirstName} ! Ton colis arrive avec {carrierFirstName}. Suis-le ici : {url}",
+    "failed": "Impossible de créer le lien pour le moment."
   },
   "parcel": {
     "title": "Ton colis",

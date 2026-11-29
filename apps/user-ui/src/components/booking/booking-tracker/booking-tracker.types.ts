@@ -120,6 +120,13 @@ export type Booking = {
   completedAt?: string;
   /** PICKED_UP : quand « signaler un colis non livré » devient possible (servi, A72). */
   disputeOpensAt?: string;
+  /**
+   * D137 2A — le droit de partager le lien de suivi, SERVI. Absent d'un DTO
+   * ancien : on traite alors l'absence comme « autorisé », parce que la carte
+   * était déjà montée dans ces états avant que le drapeau existe — un champ
+   * neuf ne doit pas retirer une fonction le temps d'un déploiement.
+   */
+  canShareTracking?: boolean;
   /** B5 — état de notation de MON rôle (servi) : bouton, note envoyée, révélé. */
   rating?: { windowEndsAt: string | null; ratedByMe: boolean; counterpartHasRated: boolean; revealedAt: string | null; canRate: boolean } | null;
   /** Machine d'état serveur — les CTA reflètent, ne décident jamais. */

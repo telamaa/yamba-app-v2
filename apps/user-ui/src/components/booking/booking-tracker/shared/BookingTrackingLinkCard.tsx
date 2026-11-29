@@ -23,6 +23,12 @@ export default function BookingTrackingLinkCard({
   sansCadre?: boolean;
 }) {
   const t = useTranslations("bookingTracker.trackingLink");
+  /**
+   * D137 2A — le droit vient du serveur. Il est vrai dans les quatre vues qui
+   * montent déjà cette carte : ce garde ne déplace aucun pixel, il supprime la
+   * possibilité d'afficher un bouton dont le POST répondrait 409.
+   */
+  const partageAutorise = booking.canShareTracking ?? true;
   const [link, setLink] = useState<{ url: string; phone: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -35,7 +41,8 @@ export default function BookingTrackingLinkCard({
     setError(null);
     try {
       const r = await issueTrackingLink(booking.id);
-      const next = { url: `${window.location.origin}${r.path}`, phone: r.recipientPhoneE164 };
+      // D137 1A — l'hôte est celui que le SERVEUR nomme, jamais celui de l'onglet.
+      const next = { url: r.url, phone: r.recipientPhoneE164 };
       setLink(next);
       return next;
     } catch {
@@ -70,6 +77,7 @@ export default function BookingTrackingLinkCard({
    * une prop de confort (D105).
    */
   const Cadre = sansCadre ? "div" : "section";
+  if (!partageAutorise) return null;
   return (
     <Cadre className={sansCadre ? "" : `rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-white"><Link2 size={15} className="text-[#0F766E]" />{t("title", { recipientFirstName })}</div>

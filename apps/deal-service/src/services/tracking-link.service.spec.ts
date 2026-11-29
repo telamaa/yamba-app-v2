@@ -27,9 +27,16 @@ const booking = { id: "b1", shipperId: "u-awa", carrierId: "u-moussa", tripId: "
 describe("issue (D69 1A)", () => {
   it("l'Expéditeur obtient un lien, le même au second appel ; le contact du destinataire est celui qu'il a saisi", async () => {
     const db = fakeDb({ booking: [booking] });
-    const svc = makeTrackingLinkService({ db, token: () => "tok-1" });
+    const svc = makeTrackingLinkService({ db, token: () => "tok-1", siteBase: () => "https://yamba.com" });
     const a = await svc.issue("u-awa", "b1");
-    expect(a).toEqual({ token: "tok-1", path: "/track/tok-1", recipientFirstName: "Fatou", recipientPhoneE164: "+221770000000" });
+    // D137 1A — l'URL ABSOLUE est servie, et `path` reste (rien ne casse).
+    expect(a).toEqual({
+      token: "tok-1",
+      path: "/track/tok-1",
+      url: "https://yamba.com/track/tok-1",
+      recipientFirstName: "Fatou",
+      recipientPhoneE164: "+221770000000",
+    });
     const b = await svc.issue("u-awa", "b1");
     expect(b.token).toBe("tok-1");
     expect(db.tables.trackingLink).toHaveLength(1);

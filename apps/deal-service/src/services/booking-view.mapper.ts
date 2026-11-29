@@ -20,6 +20,7 @@ import {
 } from "./booking-lifecycle";
 import { DISPUTE_RESPONSE_DELAY_HOURS, type DisputeResolutionView, type PlatformSettingsValues, type RetentionDecisionView } from "@packages/api-contracts";
 import { recipientForCarrier, type RecipientSnapshot } from "../lib/recipient-minimisation";
+import { canIssueTrackingLink } from "../lib/tracking-link.rules"; // D137 2A
 
 /** D62 — ce que les vues lisent dans les paramètres (défauts = les anciennes constantes). */
 export type ViewParams = { cancellation: CancellationParams; disputeResponseDelayHours: number };
@@ -428,6 +429,11 @@ export function toShipperBookingView(
 
     // B5 — état de notation du rôle Expéditeur.
     rating: toRatingState(booking, "SHIPPER", now),
+
+    // D137 2A — le droit de partager le lien de suivi est SERVI, de la règle
+    // MÊME qui garde l'endpoint : trois déductions de front pour une question
+    // qui n'en a qu'une, c'est trois réponses.
+    canShareTracking: canIssueTrackingLink(booking.status),
 
     // A72 — la date d'ouverture du litige « non livré » est SERVIE (jamais calculée par le front).
     disputeOpensAt:

@@ -98,6 +98,7 @@ export type ShipperBookingViewDto = {
   payoutStatus?: "PENDING" | "SENT" | "FAILED" | "FROZEN" | null;
   completedBy?: string | null;
   disputeOpensAt?: string | null;
+  canShareTracking?: boolean; // D137 2A
   dispute?: {
     ticketNumber: string;
     category: string;
@@ -219,6 +220,7 @@ export function toBooking(view: ShipperBookingViewDto): Booking {
     completedBy: view.completedBy === "SHIPPER" || view.completedBy === "SYSTEM" || view.completedBy === "ADMIN" ? view.completedBy : undefined,
     completedAt: view.completedAt ?? undefined,
     disputeOpensAt: view.disputeOpensAt ?? undefined,
+    canShareTracking: view.canShareTracking,
     rating: view.rating ?? null,
 
     carrier: {

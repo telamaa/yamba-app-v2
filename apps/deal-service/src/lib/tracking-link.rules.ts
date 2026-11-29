@@ -19,6 +19,41 @@ export function isTrackingVisible(input: { isDeleted: boolean; recipientRedacted
   return !input.isDeleted && !input.recipientRedactedAt && !input.revokedAt;
 }
 
+/**
+ * D137 1A/1C — L'HÔTE DE LA PAGE PUBLIQUE, NORMALISÉ, ET SON ABSENCE TRAITÉE.
+ *
+ * `USER_APP_URL` est lu ONZE fois dans CINQ fichiers du dépôt, avec TROIS
+ * traitements différents de son absence (repli localhost ×4, `undefined` ×2) et
+ * UNE SEULE normalisation du `/` final — un slash de trop donnerait
+ * `https://yamba.com//track/…` dans dix cas sur onze. La règle vit donc ici,
+ * pure et tenue par des fiches ; les dix autres lectures sont une dette NOMMÉE
+ * (D137 5A), pas un passage en force dans une PR de fonctionnalité.
+ *
+ * En production SANS configuration, on rend `null` : le partage échouera
+ * franchement plutôt que de donner à un destinataire un lien vers `localhost`,
+ * qui est mort pour lui. Précédent A220 — le fournisseur Fake est refusé en
+ * production même demandé explicitement.
+ */
+export const SITE_BASE_URL_FALLBACK = "http://localhost:3000";
+
+export function resolveSiteBaseUrl(input: { raw?: string | null; nodeEnv?: string | null } = {}): string | null {
+  const brut = (input.raw ?? "").trim();
+  if (brut) return brut.replace(/\/+$/, "");
+  return input.nodeEnv === "production" ? null : SITE_BASE_URL_FALLBACK;
+}
+
+/**
+ * Le lien qu'un Expéditeur envoie à son destinataire. Le jeton n'est pas
+ * ré-encodé : il est déjà `base64url` (CSPRNG, `randomBytes(32)`), donc sans
+ * caractère à échapper — l'encoder produirait une URL qui ne répond pas.
+ */
+export function publicTrackingUrl(base: string, token: string): string {
+  return `${base.replace(/\/+$/, "")}${TRACKING_PATH_PREFIX}${token}`;
+}
+
+/** Le préfixe public, unique : le service le réexporte, il ne le réécrit pas. */
+export const TRACKING_PATH_PREFIX = "/track/";
+
 export type TrackingSource = {
   status: string;
   acceptedAt: Date | null;
