@@ -16138,3 +16138,191 @@ mérite qu'on se demande s'il a vraiment été élargi.
 - mobile **1 688 → 1 694** (79 suites) · 11 typechecks, 7 suites de service, i18n : verts
 - **Vu à l'écran** : « **Paris**, France → **Montréal**, Canada » sur un trajet qui n'avait que le
   code — il n'affichait rien avant
+
+---
+
+# Chapitre — Deux colonnes pour un même fait (D140)
+
+## Le point de départ
+
+```prisma
+originCountry     String? // Texte affichable (locale-dependent)
+originCountryCode String? // ISO 3166-1 alpha-2 ("FR", "CZ")
+```
+
+Deux colonnes, un seul fait, **aucune obligatoire**. Le schéma dit lui-même laquelle est un
+affichage et laquelle est un fait — et rien n'en tire la conséquence.
+
+```
+45 trajets vivants : 12 ont les deux · 17 le nom seul · 13 le code seul · 3 aucun
+```
+
+### La notion : la divergence n'est pas un accident, elle est une conséquence
+
+Quand un fait a deux domiciles et qu'aucun n'est requis, chaque écrivain remplit celui qu'il a sous
+la main et chaque lecteur lit celui qu'il connaît. **Ce n'est pas de la négligence : c'est la
+structure qui le produit.** La preuve est dans les chiffres — les deux fronts avaient choisi des
+colonnes différentes, donc chacun était muet sur un sous-ensemble différent, donc **aucun n'a jamais
+eu l'air cassé en permanence**.
+
+C'est pour ça que le défaut a survécu : *un bug intermittent qui dépend de la donnée ressemble à une
+donnée incomplète, pas à un bug.*
+
+## Étape 0 — Corriger la prémisse avant d'écrire
+
+L'entrée au registre disait : « le site aussi est muet, son bloc pays est entièrement en
+commentaire ». La lecture complète du fichier dit autre chose : il y a **deux** blocs, un mort et
+un vivant, et le vivant marche.
+
+> **Troisième prémisse corrigée avant le code ce mois-ci** (D127 0C, D133). Le coût d'une prémisse
+> fausse n'est pas le temps perdu à la corriger : c'est le code qu'on aurait écrit pour un problème
+> qui n'existe pas.
+
+Ce qui restait vrai méritait quand même le lot : **du code mort qui ressemble à une fonctionnalité
+en attente est une dette qui ne se déclare pas.**
+
+## Étape 1 — Déduire sans deviner
+
+```ts
+export function codePaysDepuisLeNom(nom: string | null | undefined): string | null {
+  const cle = normaliserNomDePays(nom);
+  return ALIAS_DE_PAYS[cle] ?? indexDesNoms().get(cle) ?? null;
+}
+```
+
+L'index vient d'`Intl.DisplayNames`, balayé sur A..Z × A..Z : `Intl` ne rend un nom que pour les
+régions réelles, donc le balayage **se filtre tout seul**. Énumérer 250 pays serait les recopier —
+et une liste recopiée est la dette de D110.
+
+### Deux défauts, trouvés par la fiche à sa première exécution
+
+**1. `codePaysDepuisLeNom("France")` rendait `FX`.**
+
+```
+"france"      → FR, FX     (FX = France métropolitaine, code historique)
+"congo-kinshasa" → CD, ZR  (ZR = Zaïre)
+"russie"      → RU, SU
+```
+
+22 collisions sur 439 noms, **toutes** entre un code périmé et son successeur. Le dernier balayé
+écrasait le bon.
+
+Le réflexe « premier arrivé gagne » aurait marché pour `FR`/`FX`… **par ordre alphabétique**,
+c'est-à-dire par hasard. La règle juste est nommée : `CODES_SUPERSEDES`, et une fiche vérifie
+qu'**aucune collision ne subsiste** — si CLDR en introduit une 23ᵉ, elle rougit.
+
+> **Quand deux candidats se disputent une clé, le départage doit être une décision écrite, pas un
+> effet de bord de l'ordre d'itération.**
+
+**2. Les alias ne se lisaient jamais.** Je les avais écrits sans accents (`"republique du congo"`)
+alors que la normalisation les conservait. La fiche qui exigeait « chaque alias est écrit déjà
+normalisé » l'a dit immédiatement.
+
+> Une fiche qui vérifie la **cohérence interne** d'une table (ses clés sont-elles dans la forme que
+> le code cherchera ?) attrape une classe entière de bugs silencieux.
+
+### Et la décision sur les accents a changé sous la mesure
+
+J'avais écrit qu'il fallait **conserver** les accents, « pour ne pas faire collisionner des noms
+distincts ». Le balayage dit l'inverse : aucune collision entre deux pays réels une fois les
+accents dépouillés — et un membre écrit « Cote d'Ivoire » aussi souvent que « Côte d'Ivoire ».
+
+> **Une intuition sur un risque se vérifie avant d'être érigée en règle.** La fiche porte
+> aujourd'hui l'argument inverse de celui que j'avais écrit, et elle dit pourquoi.
+
+## Étape 2 — Le serveur complète, il ne demande pas
+
+```ts
+export function completerLesCodesPays<T extends Record<string, unknown>>(data: T): T {
+  for (const cote of ["origin", "destination"] as const) {
+    if (!(`${cote}CountryCode` in sortie) && !(`${cote}Country` in sortie)) continue;
+    const deduit = codePaysAEcrire({ code: …, nom: … });
+    if (deduit) sortie[`${cote}CountryCode`] = deduit;
+  }
+}
+```
+
+Trois décisions tiennent dans ces lignes :
+
+1. **Un code présent gagne** — il est la source, le nom n'est qu'un indice.
+2. **Un côté absent du patch n'est pas réveillé.** Sans ce `continue`, une mise à jour du seul prix
+   écrirait un pays, et l'écriture partielle cesserait d'être partielle.
+3. **La fonction rend une copie.** Muter l'entrée ferait qu'un appelant qui réutilise son objet
+   observerait un champ apparu de nulle part.
+
+Et elle s'applique **aux deux portes**. Une fiche le vérifie nommément — *une seule des deux
+laisserait une porte ouverte, et c'est précisément par là que les 17 trajets sans code sont
+entrés.*
+
+## Étape 3 — Une porte qui ne bloque que l'ignorance réelle
+
+```ts
+const paysOrigine = codePaysAEcrire({ code: trip.originCountryCode, nom: trip.originCountry });
+if (!paysOrigine || !paysDestination) return next(new ValidationError(…, { code: "PUBLISH_COUNTRY_REQUIRED" }));
+```
+
+La tentation serait de tester `!trip.originCountryCode`. Ce serait **bloquer des membres pour un
+champ que le serveur sait remplir**. En rejouant la déduction dans la porte, le refus ne tombe que
+quand le trajet ne sait réellement pas où il va.
+
+> **Une règle de refus se teste sur ce que le système PEUT savoir, pas sur ce qu'il a déjà écrit.**
+
+Une fixture de concurrence a rougi — elle publiait un trajet sans pays. **Une fixture qui ne peut
+plus passer la porte dit la vérité sur le produit :** on la complète, on n'assouplit pas la porte.
+
+## Étape 4 — Quand `tsc` dit où le code doit vivre
+
+Le script de réparation importait la règle depuis `apps/trip-service/src/lib/` :
+
+```
+TS6307: File '…/apps/trip-service/src/lib/country-code.ts' is not listed within the file list of
+project '…/apps/api-gateway/tsconfig.app.json'.
+```
+
+La réaction paresseuse est d'élargir un `include`. La bonne lecture : **deux appelants partagent
+cette règle, donc elle n'appartient à aucun des deux.** Elle devient `@packages/country` — même
+raison que `@packages/delivery-code`, que le seed importe relativement.
+
+> **La frontière n'était pas un obstacle : elle disait où le code devait vivre.**
+
+Piège connu du dépôt payé au passage : un nouvel alias `@packages/*` doit être déclaré **dans
+`tsconfig.base.json` ET dans le webpack de chaque service consommateur** — `tsc` résout l'un, `nx
+serve` l'autre. `scripts/smoke-services.sh` est ce qui le prouve, parce qu'un build vert n'est pas
+un service démarré.
+
+## Étape 5 — Supprimer un filet que la donnée rend inatteignable
+
+D139 avait posé `countryName(code, locale) ?? lieu.country` **en annonçant sa disparition**. D140 la
+fait : 18 trajets réparés, 42 des 45 vivants portent les deux codes, et les 3 restants n'ont aucun
+nom — le repli ne pouvait donc plus rien servir.
+
+> **Un repli que la donnée rend inatteignable est du code mort qui ressemble à un filet.**
+
+La fiche de D139 change d'attendu, et le dit : *c'est une décision, pas un assouplissement.*
+
+## Pièges payés dans ce lot
+
+1. **`not.toContain('lieu.country')` interdit aussi `lieu.countryCode`**, dont il est le **préfixe**.
+   Douzième critère trop large du mois, et le plus bête — attrapé par sa propre fiche à la première
+   exécution. On vise le **repli** (`/\?\?\s*lieu\.country\b/`), pas le mot.
+2. **On ne déduit pas un pays d'une ville.** Les 6 côtés irrésolus n'ont aucun nom de pays ;
+   « Paris » suffirait à tenter une déduction, et « Paris » existe au Texas.
+3. **Une réparation ne s'exécute pas par défaut.** Sans `--apply`, le script compte et nomme. Une
+   réparation qui part toute seule est une réparation qu'on lance par accident.
+
+## Pour aller plus loin
+
+- **Chercher les autres doubles stockages** : pour chaque paire `<x>` / `<x>Code` du schéma,
+  demander laquelle est obligatoire. Si la réponse est « aucune », c'est un D140 en attente —
+  `Booking` en porte un, nommé.
+- **La table d'alias grandira avec les corridors.** C'est voulu : un alias est une décision, pas
+  une règle mécanisable, et le script de réparation **demande** celles qui manquent au lieu de les
+  prendre.
+
+## Mesures
+
+- trip-service **506 → 514** · mobile **1 694 → 1 706** (80 suites) · user-ui 402
+- 18 trajets réparés ; 12 → **42** trajets portant les deux codes ; 65 lignes de code mort
+  supprimées
+- **Vu à l'écran** : « Paris, France → New York, États-Unis » sur un trajet dont le code venait
+  d'être réparé

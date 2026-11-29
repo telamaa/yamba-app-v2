@@ -23596,3 +23596,129 @@ le trajet déjà choisi, et porte son drapeau).
 **Le double stockage lui-même** : remplir `*CountryCode` partout (script de réparation, précédent
 `repair-absent-scalars.ts`), obliger les écrivains à le poser, cesser de servir un nom stocké. Tant
 que ce n'est pas fait, **17 trajets n'ont pas de drapeau** sur la recherche.
+
+---
+
+# D140 — Un fait a une seule source (29/11/2026)
+
+Branche `feat/le-pays-a-une-seule-source`. La dette nommée par D139 3A.
+
+## L'état mesuré
+
+`Trip` portait le pays **deux fois** — `originCountry` (« Texte affichable (locale-dependent) », dit
+le schéma) et `originCountryCode` — **tous deux optionnels**, au schéma comme au contrat Zod. Sur
+45 trajets vivants : 12 avaient les deux, **17 le nom seul**, **13 le code seul**, 3 aucun.
+
+Chaque front avait choisi sa colonne, donc chacun était aveugle sur un sous-ensemble différent.
+
+## Prémisse corrigée avant la première ligne de code
+
+J'avais écrit que le site aussi était muet, « son bloc pays entièrement en commentaire ». **C'est
+faux.** La lecture complète du fichier montre **deux** blocs : 65 lignes mortes en commentaire, qui
+lisent le mauvais champ, **et un bloc vivant** qui appelle `countryName(countryCode, locale,
+country)` et affiche le pays sous la ville. **Le site fonctionnait ; c'est le téléphone qui était
+muet** (corrigé par D139). Troisième prémisse corrigée avant le code ce mois-ci (D127 0C, D133).
+
+Ce qui reste vrai, et qui est le défaut traité : **du code mort qui ressemble à une fonctionnalité
+en attente est une dette qui ne se déclare pas.**
+
+## La déduction, et pourquoi elle a une table d'alias
+
+450 noms viennent d'`Intl.DisplayNames` (fr + en). **Mesuré : 29 des 34 codes manquants se
+résolvent ainsi.** Les 5 qui résistent sont « République du Congo », « Republic of the Congo » et
+« Côte d'Ivoire » — **exactement les deux pays pour lesquels ce produit a été construit**, celui du
++242 et celui du +225.
+
+Deux causes distinctes, et les confondre ferait passer un défaut de données pour un défaut de
+nommage :
+
+| cause | exemple |
+|---|---|
+| **l'apostrophe** | la donnée écrit `Côte d'Ivoire` (U+0027), CLDR écrit `Côte d’Ivoire` (U+2019) |
+| **le nom d'usage** | CLDR dit « Congo-Brazzaville », le membre écrit « République du Congo » |
+
+La première est une normalisation ; la seconde est une **table d'alias**, c'est-à-dire une suite de
+décisions (« ce nom désigne ce pays »).
+
+## Deux défauts trouvés par la fiche, à sa première exécution
+
+1. **`codePaysDepuisLeNom("France")` rendait `FX`.** Le balayage A..Z rencontre aussi les codes
+   **historiques**, dont `Intl` rend le nom moderne : `FX` (France métropolitaine) rend « France »,
+   `ZR` rend « Congo-Kinshasa », `SU` rend « Russie ». Le dernier balayé écrasait le bon. Mesuré :
+   **22 collisions sur 439 noms, toutes entre un code périmé et son successeur** — d'où
+   `CODES_SUPERSEDES`, et une fiche qui interdit qu'une 23ᵉ apparaisse sans qu'on le sache.
+2. **Les alias ne se lisaient jamais.** Je les avais écrits sans accents alors que la normalisation
+   les conservait. La fiche « chaque alias est écrit déjà normalisé » l'a dit.
+
+Et la décision sur les accents a **changé sous la mesure** : j'avais écrit qu'il fallait les
+conserver « pour ne pas faire collisionner des noms distincts ». Le balayage dit l'inverse — aucune
+collision entre deux pays réels une fois les accents dépouillés, et un membre écrit « Cote
+d'Ivoire » aussi souvent que « Côte d'Ivoire ». **Une intuition sur un risque se vérifie avant
+d'être érigée en règle.**
+
+## Le serveur remplit, le client n'a plus à bien faire
+
+`completerLesCodesPays` s'applique **aux deux portes** (création et mise à jour) : un code présent
+gagne toujours, sinon il se déduit du nom, et **un côté absent du patch n'est pas réveillé** — on ne
+touche pas ce que l'appelant n'a pas nommé.
+
+## On ne publie pas un trajet dont on ne sait pas dire le pays
+
+La porte de publication exige désormais un code pays aux deux bouts (`PUBLISH_COUNTRY_REQUIRED`).
+**Elle n'ajoute aucun blocage nouveau** : la déduction tourne d'abord, donc un membre qui a tapé
+« Brazzaville » sans passer par Places reste publiable. Le refus ne tombe que quand le trajet ne
+sait réellement pas où il va.
+
+Une fixture de concurrence (A196) a rougi : elle publiait un trajet sans pays. **Une fixture qui ne
+peut plus passer la porte dit la vérité sur le produit** — on la complète, on n'assouplit pas la
+porte.
+
+## La réparation partage la règle
+
+```
+trajets examinés      : 46
+déjà complets         : 25
+réparables            : 18 (réparés : 18)
+côtés IRRÉSOLUS       : 6      ← tous sans AUCUN nom de pays
+```
+
+Après : **42 des 45 trajets vivants** portent les deux codes (contre 12 avant). Les 3 restants
+n'ont aucun nom — et **on ne déduit pas un pays d'une ville** : « Paris » existe aussi au Texas, et
+un code approximatif placerait un colis dans le mauvais pays.
+
+Le script ne touche à rien sans `--apply` (une réparation qui s'exécute par défaut est une
+réparation qu'on lance par accident) et il **nomme** ce qu'il ne sait pas résoudre.
+
+## La frontière de projet disait où le code devait vivre
+
+Le script importait la règle depuis `apps/trip-service/src/lib/` : `tsc` a répondu **TS6307**. La
+règle est donc devenue `@packages/country` — même raison que `@packages/delivery-code`, que le seed
+importe relativement. **La frontière n'était pas un obstacle : elle disait où le code devait
+vivre.** Nouvel alias dans `tsconfig.base.json` **et** dans le webpack de trip-service (piège connu
+du dépôt), vérifié par `scripts/smoke-services.sh`.
+
+## Les deux replis disparaissent
+
+Côté téléphone le `?? lieu.country`, côté site le 3ᵉ argument de `countryName`. Après la
+réparation, ils ne peuvent plus rien servir : **un repli que la donnée rend inatteignable est du
+code mort qui ressemble à un filet** — et il fait vivre un nom figé dans la langue du publieur, ce
+que D108 a chassé.
+
+La fiche de D139 qui l'épinglait **change d'attendu, et c'est écrit comme une décision** : D139
+avait annoncé cette disparition.
+
+## Mesures
+
+- trip-service **506 → 514** (34 suites) · mobile **1 694 → 1 706** (80 suites) · user-ui 402 ·
+  11 typechecks, i18n, et `smoke-services.sh` : verts
+- 65 lignes de code mort supprimées du site
+- **Vu à l'écran** : « **Paris**, France → **New York**, États-Unis » sur un trajet dont le code
+  destination venait d'être réparé
+- Douzième critère trop large du mois, et le plus bête : `not.toContain('lieu.country')` interdit
+  aussi `lieu.countryCode`, dont il est le **préfixe**
+
+## Reste ouvert
+
+Les instantanés `Booking` portent le même double stockage. Leurs écrans sont ceux du **suivi**,
+exclus de l'affichage du pays par D131 et confirmés par l'arbitrage de D139 : on les nomme, et ils
+attendront d'avoir un écran qui en dépende.

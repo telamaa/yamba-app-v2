@@ -1386,6 +1386,12 @@ const styles = StyleSheet.create({
  * de celui qui a publié). Le nom stocké n'est qu'un REPLI, pour les trajets
  * qui n'ont que lui ; il disparaîtra avec le lot qui réparera la donnée
  * (D139 3A).
+ *
+ * **D140 — IL A DISPARU, ET C'EST MESURÉ.** Le serveur remplit désormais le
+ * code à l'écriture, et le script de réparation a complété 18 trajets : sur
+ * les 45 vivants, 42 portent les deux codes et les 3 restants n'ont AUCUN nom
+ * de pays — le repli ne pouvait donc plus rien servir. Un repli que la donnée
+ * rend inatteignable est du code mort qui ressemble à un filet.
  */
 /**
  * `, Pays` — ou rien. La virgule appartient au pays : elle ne s'affiche
@@ -1397,8 +1403,8 @@ function suffixeDuPays(pays: string | null): string {
 }
 
 function paysAffiche(
-  lieu: { country: string | null; countryCode: string | null },
+  lieu: { countryCode: string | null },
   locale: string
 ): string | null {
-  return countryName(lieu.countryCode, locale) ?? lieu.country;
+  return countryName(lieu.countryCode, locale);
 }

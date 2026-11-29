@@ -13,6 +13,7 @@ module.exports = {
         __dirname,
         "../../packages/libs/api-contracts/src"
       ),
+      "@packages/country": resolve(__dirname, "../../packages/libs/country/src"), // D140
       "@packages/email": resolve(__dirname, "../../packages/libs/email/src"),
       "@packages/admin-audit": resolve(__dirname, "../../packages/libs/admin-audit/src"),
       "@packages": resolve(__dirname, "../../packages"),
