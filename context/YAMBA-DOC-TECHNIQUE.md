@@ -22506,3 +22506,144 @@ lecture qui ne peut rien rendre).
 3. Le DTO de la **vue publique** reste écrit à la main dans le contrôleur.
 4. Les deux fonctions à **bouchon** du tableau de bord (dettes ① et ② de D127) restent vivantes —
    atteignables seulement par les routes d'aperçu, qui répondent `notFound()` en production.
+
+---
+
+# D129 — Un refus dit pourquoi, et le motif suit la synthèse (29/11/2026)
+
+Branche `fix/un-refus-dit-pourquoi`, empilée sur celle de D128. Dette nommée par **D128 4A ①**.
+Un champ dérivé, deux écrans, deux dictionnaires × deux fronts, **34 fiches**.
+
+## Ce que le produit savait déjà dire — et où
+
+| Surface | Avant |
+|---|---|
+| Email de refus | **le motif, traduit** (`TICKET_REJECTION_LABELS`, deux langues, depuis C-PR4) |
+| Site — colonne de droite | « Billet vérifié : **Rejeté** » (un libellé qui se contredit) |
+| Site — liste des documents | « Rejeté » en rouge **10 px**, à côté de la taille du fichier |
+| Téléphone | **rien** : `ticketVerificationStatus` n'est lu dans aucun fichier de `apps/mobile` |
+| Boîte in-app (D119) | **rien** : la revue d'un billet n'émet aucun événement |
+
+Le refus avait donc **un seul canal, et c'est celui qu'un membre peut avoir coupé**. Et le
+téléphone promettait, à l'envoi, que le billet « débloque le badge *Voyage vérifié* » — une
+promesse jamais réglée à l'arrivée (famille D100).
+
+## La décision qui structure le lot : le motif suit la SYNTHÈSE
+
+La tentation évidente — afficher `rejectionReason` du dernier document refusé — est **fausse** :
+
+```ts
+// apps/trip-service/src/lib/ticket-status.rules.ts
+export function tripTicketStatusFromDocuments(documents) {
+  if (billets.some((d) => d.status === "VERIFIED")) return "VERIFIED";
+  if (billets.some((d) => d.status === "PENDING" || d.status === "EXPIRED")) return "PENDING";
+  if (billets.some((d) => d.status === "REJECTED")) return "REJECTED";
+  return "NOT_SUBMITTED";
+}
+```
+
+Un billet **redéposé** rend le rejet caduc : le trajet est « en attente », et aucun motif ne doit
+s'afficher. Seule cette règle le sait. Le motif se calcule donc **à côté d'elle**, côté serveur :
+
+```ts
+export function tripTicketRejectionReason(documents) {
+  if (tripTicketStatusFromDocuments(documents) !== "REJECTED") return null;   // ← le cœur du lot
+  // le plus RÉCENT des rejets parle ; les sans-date passent en dernier
+  // (`rejectedAt` manque sur les documents anciens)
+  // et une valeur hors de l'énumération ne sort pas (D83)
+}
+```
+
+Le calculer dans les clients aurait obligé à **recopier la synthèse sur deux fronts** — le défaut
+que ce dépôt paie en boucle (D110, A224 lot 4, D126). Le champ est donc **dérivé** : il vit dans
+`TripWithActions`, à côté d'`allowedActions`, calculé à la lecture, **jamais stocké** (forme du
+TrustScore, D71). Il n'est pas dans `Trip` parce que seules les **deux** routes de lecture
+propriétaire chargent les documents nécessaires à son calcul.
+
+## Le champ que la requête ne demandait pas
+
+```ts
+// avant : même déclaré au contrat, le motif ne pouvait pas arriver
+documents: { select: { id: true, type: true, status: true, url: true } },
+```
+
+**Troisième forme du même défaut en deux jours** : D127 un champ qui meurt au **type**, D128 un
+champ qui vit **sans déclaration**, D129 un champ que la **requête** ne demande pas. La question
+« le client peut-il lire ce champ ? » a donc trois façons de répondre non, et aucune ne se voit
+depuis l'écran.
+
+## Le geste de sortie, natif
+
+Le téléphone avait déjà les deux moitiés (`uploadTripTicket` vers ImageKit, un POST vers
+`/trips/:id/documents`) ; il lui manquait de les joindre hors du tunnel de publication. Deux
+extractions, et chacune répond à une raison écrite :
+
+- **`hooks/use-choix-du-billet.ts`** — le geste « choisir une image et l'envoyer » avait deux
+  appelants au lieu d'un, donc il descend dans un hook. Il ne connaît **aucun dictionnaire** (le
+  refus de permission remonte à l'appelant) et ne connaît pas la **suite** : `review.tsx` range le
+  document dans son brouillon, « Mes trajets » l'attache à un trajet publié.
+- **`deposerLeBillet`** à côté de `attacherLeBillet` — **deux contrats d'échec pour une requête**.
+  `attacherLeBillet` avale son erreur, et c'est juste dans son contexte (il suit une publication
+  réussie : mieux vaut un trajet en ligne sans badge qu'un trajet perdu). Redéposer est un geste
+  **demandé, seul** : son échec doit se voir, sinon l'écran laisse croire que le billet repart en
+  vérification.
+
+Le bouton vit **dans le bloc du refus**, pas dans la rangée d'actions du cycle de vie :
+`actionMiseEnAvant` garde sa règle (« une action par carte, celle qui fait avancer ») et une action
+se lit à côté de la phrase qui la motive.
+
+## Côté site : la règle sort du composant, et un domicile disparaît
+
+La correspondance code → phrase est une règle, donc elle quitte `TripDetails.tsx` pour
+`lib/trips/billet-refuse.ts` (pur, zéro import) — précédents `tunnel.ts` (D93),
+`search-facets.ts` (D100), `parcel-weight.ts` (D101) : **quand un composant porte une règle qu'on
+veut tester, c'est la règle qui sort, pas le harnais qui grossit** (A224).
+
+Et les mots du statut d'un billet avaient **deux** domiciles sur le site : le dictionnaire
+(`detail.ticketStatus.*`) et trois ternaires `isFr ? … : …` dans `TripDocumentsManager`, que la
+règle du dépôt interdit mot pour mot. Il n'en reste qu'un. **Dette nommée, non corrigée : neuf
+autres `isFr ?` subsistent dans ce composant** (12 mesurés, 3 supprimés).
+
+## Les fiches, et les deux qui ont rougi pour la bonne raison
+
+**34 fiches** : 8 sur la règle dérivée (`ticket-status.rules.spec.ts`), 6 sur le recensement des
+cinq domiciles d'un code (`motif-de-refus.spec.ts`), 11 sur le téléphone
+(`billet-refuse.spec.ts`), 13 sur le site (`lib/trips/billet-refuse.spec.ts`), plus trois ajoutées
+à la projection du mobile.
+
+Deux fiches existantes sont devenues rouges, et **aucune des deux n'était un défaut du lot** :
+
+1. **« la prise de photo n'a pas été recopiée une QUATRIÈME fois »** attendait **trois** copies du
+   choix d'image, dont `review.tsx`. L'extraction du hook l'a payée, donc le compteur a rougi :
+   **une dette remboursée fait rougir le compteur qui la surveille.** La fiche change de
+   **nature** plutôt que de chiffre (précédent D110) : elle **balaie** désormais tous les écrans
+   de `src/app` et exige que les porteurs d'une copie soient exactement ceux qui sont **nommés
+   avec leur raison**. Une liste figée de trois fichiers ne pouvait pas voir une copie ailleurs.
+2. **La fiche ③ de D128** (« tout champ qu'un front lit est déclaré ») calculait « déclaré »
+   comme `TripSchema` + `allowedActions`. Dès qu'un **second** dérivé est né, elle a rougi — et
+   elle avait tort : la surface que les fronts reçoivent est `TripWithActions`. La fiche
+   définissait « déclaré » plus étroitement que le contrat.
+
+## Mesures
+
+- **trip-service 461 → 476** (32 suites) · **mobile 1 573 → 1 587** (71 suites) ·
+  **user-ui 353 → 366** (26 suites).
+- 11 projets au typecheck, 7 aux tests, `nx build user-ui` vert, `check-i18n-messages` vert
+  (30 namespaces, miroir parfait).
+- Cinq `openapi.json` régénérés : **+29 / −9 lignes chacun**.
+- **Piège payé et consigné** : importer le schéma **admin** depuis le schéma **trajet** a changé
+  l'ordre d'enregistrement des schémas de l'OAS — **17 571 lignes de diff pour un champ**,
+  mesurées. L'énumération a donc descendu dans `trip/trip.enums.ts` (sa famille, déjà importée par
+  `trip.schema.ts` : aucune arête nouvelle dans le graphe), et le schéma admin la **re-exporte**.
+  Diff final : 29 lignes. *Du bruit dans un diff est l'endroit où un vrai changement se cache.*
+- **Piège payé** : `nx build user-ui` réécrit `next-env.d.ts`, fichier **suivi** — restauré.
+
+## Reste ouvert (nommé)
+
+1. **Le refus n'a toujours qu'un seul canal de notification** : la revue d'un billet n'émet aucun
+   événement, et trip-service n'a pas d'outbox. C'est un chantier, pas une ligne.
+2. Neuf ternaires `isFr ? … : …` subsistent dans `TripDocumentsManager`.
+3. L'URL ImageKit du billet part **nue** côté membre (dette D128).
+4. **Rien de ce lot n'a été VU à l'écran** : les deux blocs sont testés, pas regardés. D107 a
+   gravé qu'un correctif d'interface non vu est une hypothèse déployée — la vérification demande
+   un trajet dont le billet est refusé, donc la pile et un geste d'administrateur.

@@ -14497,3 +14497,176 @@ loin n'écrit jamais le fichier ».
 - Lire le diff `apps/trip-service/src/lib/owner-trip.dto.ts` puis sa fiche jumelle : 113 lignes de
   code, 31 fiches. Ce rapport n'est pas une anomalie — « le correctif est minuscule et la garde
   est tout le lot » (D127).
+
+---
+
+# Chapitre — Où vit une règle qui décide d'une phrase (D129)
+
+> Lot `fix/un-refus-dit-pourquoi`. Ce que l'on apprend ici : pourquoi un champ **dérivé** vaut
+> mieux qu'un calcul côté client, comment on teste une clé de traduction **calculée**, et ce que
+> veut dire « deux contrats d'échec pour une seule requête ».
+
+## 1. Le piège du « dernier document »
+
+Le besoin paraît trivial : afficher pourquoi un billet a été refusé. Le code évident :
+
+```ts
+// FAUX
+const motif = documents.filter((d) => d.status === "REJECTED").at(-1)?.rejectionReason;
+```
+
+Il est faux pour une raison qu'aucun écran ne montre : **un billet redéposé rend le rejet caduc**.
+La règle existait déjà, écrite trois mois plus tôt, à un endroit que personne ne regardait en
+écrivant l'écran :
+
+```ts
+if (billets.some((d) => d.status === "VERIFIED")) return "VERIFIED";
+if (billets.some((d) => d.status === "PENDING" || d.status === "EXPIRED")) return "PENDING";
+if (billets.some((d) => d.status === "REJECTED")) return "REJECTED";
+```
+
+Le motif n'a donc de sens que **lorsque la synthèse vaut « rejeté »**, et le calcul doit vivre à
+côté de la synthèse. La question utile n'est pas « comment affiche-t-on le motif ? » mais **« qui
+sait si ce refus est encore vrai ? »**.
+
+Règle générale à retenir : **quand une donnée n'a de sens que relativement à un état calculé, elle
+se calcule au même endroit que cet état.** Sinon deux endroits doivent connaître la même règle, et
+l'un des deux finira par se tromper.
+
+## 2. Un champ dérivé : ce que ça veut dire, et où le déclarer
+
+Un champ **dérivé** n'existe pas en base : il est calculé à chaque lecture.
+
+```ts
+export const TripWithActionsSchema = TripSchema.extend({
+  allowedActions: AllowedActionsSchema,
+  ticketRejectionReason: TicketRejectionReasonSchema.nullish(),   // D129
+});
+```
+
+Pourquoi dans `TripWithActions` et pas dans `Trip` ? Parce que `Trip` est servi par **six**
+réponses, dont quatre qui ne chargent pas les documents nécessaires au calcul. Déclarer le champ
+sur `Trip` promettrait une donnée que quatre réponses ne peuvent pas tenir. **Un contrat ne
+déclare que ce que toutes ses surfaces savent servir.**
+
+Et côté DTO (D128), les dérivés ne se projettent **jamais** depuis l'objet de base :
+
+```ts
+const CLES_DERIVEES = ["allowedActions", "ticketRejectionReason"] as const;
+for (const cle of CLES_DERIVEES) if (cle in options) sortie[cle] = options[cle];
+```
+
+Le test est `in options`, pas `options[cle] !== undefined` : `null` est une **valeur** ici (« refusé
+sans motif lisible »), distincte de l'absence (« pas de refus du tout »). Une fiche l'épingle.
+
+## 3. Tester une clé de traduction CALCULÉE
+
+```tsx
+{t(`detail.ticketRefused.rejection.${code}`)}
+```
+
+Cette ligne est un angle mort complet :
+
+- `tsc` ne dit rien — un gabarit de chaîne se type toujours ;
+- le contrôle i18n de la CI ne dit rien — il compare les dictionnaires **entre eux**, donc deux
+  absences symétriques se répondent ;
+- le harnais navigateur ne dit rien — il ne joue pas cet écran.
+
+Et la conséquence est visible par l'utilisateur : next-intl affiche le **chemin de la clé**. C'est
+le défaut que D83 avait déjà payé sur le paiement (58 fiches à l'époque). La parade tient en deux
+mouvements :
+
+```ts
+// 1) la correspondance sort du composant : c'est une RÈGLE
+export function cleDuMotifDeRefus(motif: unknown): string {
+  return typeof motif === "string" && MOTIFS_DE_REFUS.includes(motif)
+    ? `detail.ticketRefused.rejection.${motif}`
+    : "detail.ticketRefused.rejectionUnknown";
+}
+
+// 2) la fiche lit les DICTIONNAIRES et répond à toutes les clés possibles
+for (const code of MOTIFS_DE_REFUS) expect(typeof rejection[code]).toBe("string");
+```
+
+Noter le `typeof motif === "string"` : le dernier cas d'une cascade est un **fourre-tout**, pas un
+cas (A224 lot 3 l'a payé avec « NaN mois »). `null`, `undefined`, un nombre, un objet, un code
+d'une version ultérieure : tout tombe sur la phrase générique, et **jamais** sur l'identifiant.
+
+## 4. Deux contrats d'échec pour une seule requête
+
+Le même POST existe maintenant sous deux noms, et ce n'est pas une duplication :
+
+```ts
+export async function attacherLeBillet(...): Promise<boolean> {   // avale
+  try { await deposerLeBillet(...); return true; } catch { return false; }
+}
+export async function deposerLeBillet(...): Promise<void> { /* jette */ }
+```
+
+Le choix dépend de **ce que l'échec signifie pour l'utilisateur** :
+
+- après une publication réussie, l'échec de l'envoi du billet est un détail : mieux vaut un trajet
+  en ligne sans badge qu'un trajet perdu parce qu'une image n'est pas passée ;
+- quand l'utilisateur **demande** ce dépôt, seul, un échec silencieux est un mensonge : l'écran
+  laisserait croire que la vérification repart.
+
+La requête, elle, n'a qu'un domicile. **Ce qui se duplique, c'est le contrat d'échec, pas le
+code.** C'est le même raisonnement que « une lecture ne jette pas, un geste jette » appliqué deux
+fois à la même route.
+
+## 5. Quand une fiche rougit parce qu'une dette a été payée
+
+Une fiche du dépôt comptait les copies du geste « choisir une image » :
+
+```ts
+expect(copies('launchImageLibraryAsync')).toHaveLength(3);
+```
+
+L'extraction du hook a ramené le compte à 2, et la fiche est devenue rouge. **Une dette remboursée
+fait rougir le compteur qui la surveille** — et la bonne réaction n'est pas de changer `3` en `2`.
+Un compteur de copies écrit à la main ne peut pas voir une copie **ailleurs** ; il surveille trois
+fichiers, pas un dépôt. La fiche change donc de nature :
+
+```ts
+const porteurs = ecrans('src/app').filter((f) => code(f).includes('launchImageLibraryAsync'));
+expect(ecrans('src/app').length).toBeGreaterThanOrEqual(40);     // le balayage a balayé
+expect(porteurs.sort()).toEqual(Object.keys(COPIES_ADMISES).sort());
+```
+
+C'est la leçon de D110 : **quand une fiche a tort, on change sa nature, pas son chiffre.** Et comme
+toujours ici, les exceptions portent leur raison, et le balayage prouve qu'il a balayé.
+
+## 6. Le piège du jour : un import qui réordonne 17 571 lignes
+
+L'énumération des motifs vivait dans le schéma **admin**. Le schéma **trajet** en avait besoin :
+
+```ts
+import { TicketRejectionReasonSchema } from "../admin/admin-trips.schema";
+```
+
+Typecheck vert, tests verts — et le diff de l'OpenAPI : **8 791 insertions, 8 780 suppressions sur
+cinq fichiers**, pour un champ. Le générateur enregistre les schémas dans l'ordre où les modules
+sont **importés** : une arête nouvelle dans le graphe, et tout `components.schemas` se décale.
+
+La correction n'est pas de subir le diff mais d'enlever la cause : l'énumération descend dans
+`trip/trip.enums.ts` — sa famille, **déjà importée** par `trip.schema.ts`, donc aucune arête
+nouvelle — et le schéma admin l'**importe et la re-exporte** pour ne rien casser de ses appelants.
+Diff final : **29 lignes**.
+
+À retenir, et c'est écrit dans `CLAUDE.md` depuis un mois : **le bruit dans un diff n'est pas
+anodin, c'est l'endroit où un vrai changement va se cacher.** Deuxième détail utile :
+`export { X } from "…"` **re-exporte sans importer** — le nom n'entre pas dans la portée locale, et
+le fichier qui s'en sert encore ne compile plus. Il faut `import` **puis** `export`.
+
+## 7. Pour aller plus loin
+
+- La même paire de vérifications (règle extraite + fiche sur les dictionnaires) s'applique à
+  n'importe quelle clé calculée : `errors.${code}`, `status.${statut}`, `methods.${k}.label`. Ce
+  dépôt en a déjà quatre familles.
+- `tripTicketRejectionReason` est volontairement **pure** et recopie les quatre codes plutôt que
+  d'importer le contrat : elle est appelée à chaud, sur chaque trajet de chaque liste. Une fiche
+  confronte la copie au contrat — c'est le motif d'A223, et c'est le bon compromis entre « une
+  seule source » et « zéro dépendance dans un chemin chaud ».
+- Lire ensemble `ticket-status.rules.ts` (la synthèse et le motif, 40 lignes) et les 34 fiches du
+  lot : le rapport est de un à trois, et c'est le rapport normal quand la difficulté est **où** la
+  règle vit, pas ce qu'elle calcule.

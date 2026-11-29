@@ -10527,3 +10527,54 @@ existait, le contrat existait, et c'est le contrôleur qui parlait.
   où « Restrict unsigned URLs » sera activé chez ImageKit, le Voyageur ne verra plus son billet.
 - Le DTO de la **vue publique** reste écrit à la main dans le contrôleur : il est juste, il n'est
   pas dérivé de son contrat.
+
+---
+
+# D129 — Un refus dit pourquoi, ce qu'il coûte, et comment en sortir (29/11/2026)
+
+## Le besoin
+
+Un administrateur refuse le billet d'un Voyageur avec **un motif** parmi quatre (illisible, dates
+qui ne correspondent pas, nom qui ne correspond pas, document non recevable). Ce motif part dans
+**un email** — et nulle part ailleurs.
+
+Sur le site, l'écran du trajet affiche « Rejeté » en rouge, **10 px, à côté de la taille du
+fichier**, et dans la colonne de droite une ligne qui se contredit : « Billet vérifié : Rejeté ».
+Sur le téléphone, **rien du tout** : aucun fichier de l'app ne lit l'état du billet, alors que
+l'app sait en envoyer un et promet, à l'écran, qu'il « débloque le badge *Voyage vérifié* ».
+
+Un Voyageur qui n'ouvre pas ses emails perd donc le badge — donc des réservations — sans savoir
+ni pourquoi ni quoi faire. Il peut redéposer dix fois la même photo illisible.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D129-1** | Un refus affiché dit **trois choses** : pourquoi, ce qu'il coûte, et comment en sortir. | Une pastille rouge ne se répare pas. Les trois ensemble transforment un constat en geste. |
+| **RG-D129-2** | Le motif affiché est celui de la **synthèse** des billets du trajet, calculée par le serveur. Un billet redéposé rend le refus **caduc** : plus aucun motif. | Afficher le dernier document refusé accuserait un trajet déjà en nouvelle vérification. Et la synthèse ne se recopie pas dans les clients. |
+| **RG-D129-3** | Le motif se lit dans la langue du **lecteur**. Un code inconnu, ou un refus sans motif, donne une **phrase générique** — jamais l'identifiant technique. | D83 : un identifiant montré tel quel est un défaut. Les refus d'avant C-PR4 n'ont pas de motif, et ce cas est réel. |
+| **RG-D129-4** | Les quatre motifs ne sont **pas également explicites**, et c'est une décision : « document non recevable » reste vague et renvoie au support. | On n'apprend pas à un fraudeur ce qui l'a trahi. Écrit pour que personne ne « précise » cette phrase plus tard. |
+| **RG-D129-5** | La conséquence est dite **telle qu'elle est** : le trajet reste en ligne et réservable ; il perd le badge, 2 points de pertinence au classement, et le filtre « billet vérifié » de la recherche. | Ni dramatisation (le trajet n'est pas suspendu) ni minimisation (le coût est réel, et c'est lui qui motive). |
+| **RG-D129-6** | La sortie est **montrée**, et elle est **native** sur le téléphone. | Redéposer remet la vérification en attente : la sortie existait, l'écran ne la montrait pas. Renvoyer au site est interdit depuis le 11/10. |
+| **RG-D129-7** | Les **mots** d'un refus ont un seul domicile par front ; les **codes** sont comptés dans leurs cinq domiciles. | Les registres diffèrent à dessein (un fragment d'email n'est pas une phrase d'écran) ; la liste des codes, jamais. Un cinquième motif sans sa phrase ferait lire un chemin de clé. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Un administrateur refuse un billet pour « nom qui ne correspond pas » | Le Voyageur voit, sur son trajet (site **et** téléphone), le titre du refus, la phrase du motif, la conséquence et la sortie |
+| **2** | La même page en anglais | Toutes les phrases traduites ; aucune n'est restée en français (fiche dédiée : le contrôle i18n de la CI ne voit pas cette classe de défaut) |
+| **3** | Le Voyageur redépose un billet depuis le téléphone | Le billet part, la liste se recharge, le bloc **disparaît** : la vérification est de nouveau en attente |
+| **4** | Un trajet a un billet refusé **et** un billet redéposé | **Aucun** bloc de refus : la synthèse vaut « en attente » |
+| **5** | Un billet refusé avant C-PR4 (sans motif) | Le bloc s'affiche avec la phrase générique — jamais un code |
+| **6** | Un code de refus inconnu de l'app | Même phrase générique ; aucun identifiant technique à l'écran |
+| **7** | Ajouter un cinquième motif au contrat sans sa phrase | Le recensement des cinq domiciles **rougit** |
+| **8** | Le dépôt du billet échoue (réseau) | Le refus se **voit** : le geste est demandé, il ne s'avale pas |
+
+## Ce qui reste dû au métier
+
+- **Le refus n'a toujours qu'un seul canal de notification : l'email.** La revue d'un billet
+  n'émet aucun événement, donc la boîte in-app (qui sait nommer vingt-cinq événements) ne dit
+  rien. Un Voyageur qui n'ouvre pas ses emails ne l'apprend qu'en revenant sur son trajet.
+- L'URL du billet part **nue** côté membre alors que le back-office la signe (A198 ter) : dette
+  ouverte de D128.
