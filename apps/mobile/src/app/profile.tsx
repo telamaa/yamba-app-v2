@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +9,8 @@ import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/session-context';
 
 // Profil : derrière la porte d'identité. Identité du compte + déconnexion
@@ -38,17 +40,44 @@ function ProfileContent() {
 
         {/* D125 1B — la phrase « la gestion du profil arrive dans un prochain
             lot » est partie. Un écran qui annonce un lot à venir est une
-            promesse, pas une fonction : il occupe la place, ne répond à rien,
-            et date l'application. Ce qui reste est peu, mais vrai. */}
+            promesse, pas une fonction. D134 2B tient la même ligne : l'écran
+            reçoit les groupes du web, mais SEULEMENT les destinations qui
+            existent en natif. Le site en propose neuf dans Compte / Alertes /
+            Réglages ; l'app en possède DEUX. Les sept autres sont nommées dans
+            la décision, pas simulées ici — une rangée qui ne mène nulle part
+            est exactement ce que D125 a retiré de cet écran. */}
         <View style={styles.contenu}>
-          <ThemedText type="subtitle" style={styles.centered}>
-            {user !== null ? `${user.firstName} ${user.lastName}` : t('profile.title')}
-          </ThemedText>
-          {user !== null && (
-            <ThemedText themeColor="textSecondary" style={styles.centered}>
-              {user.email}
+          <View style={styles.identite}>
+            <ThemedText type="subtitle">
+              {user !== null ? `${user.firstName} ${user.lastName}` : t('profile.title')}
             </ThemedText>
-          )}
+            {user !== null && (
+              <ThemedText themeColor="textSecondary">{user.email}</ThemedText>
+            )}
+          </View>
+
+          <View style={styles.groupe}>
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              {t('profile.alertsTitle')}
+            </ThemedText>
+            <Rangee
+              libelle={t('profile.savedRoutes')}
+              icone="notifications-outline"
+              onPressAction={() =>
+                router.push({ pathname: '/(tabs)/favorites', params: { segment: 'wishes' } })
+              }
+            />
+            <Rangee
+              libelle={t('profile.following')}
+              icone="person-add-outline"
+              onPressAction={() =>
+                router.push({ pathname: '/(tabs)/favorites', params: { segment: 'carriers' } })
+              }
+            />
+          </View>
+
+          {/* La déconnexion est SÉPARÉE : elle ne se range pas parmi les
+              destinations, et on ne la frôle pas en visant une rangée. */}
           <Pressable
             onPress={() => void signOut()}
             accessibilityRole="button"
@@ -58,6 +87,34 @@ function ProfileContent() {
         </View>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+/** Une rangée de destination : libellé, chevron, 44 pt de cible. */
+function Rangee({
+  libelle,
+  icone,
+  onPressAction,
+}: {
+  libelle: string;
+  icone: 'notifications-outline' | 'person-add-outline';
+  onPressAction: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPressAction}
+      style={({ pressed }) => [
+        styles.rangee,
+        { borderColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
+      ]}>
+      <Ionicons name={icone} size={18} color={theme.textSecondary} />
+      <ThemedText type="smallBold" style={styles.rangeeLibelle}>
+        {libelle}
+      </ThemedText>
+      <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
+    </Pressable>
   );
 }
 
@@ -91,12 +148,34 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     alignSelf: 'flex-start',
   },
-  /** Le contenu, lui, se centre dans ce qui reste. */
+  /**
+   * D134 — le contenu ne se CENTRE plus : il s'empile depuis le haut. Un
+   * écran qui portait trois lignes pouvait se centrer ; un écran qui porte
+   * des destinations se lit de haut en bas, comme toutes les listes de
+   * l'app.
+   */
   contenu: {
     flex: 1,
+    gap: Spacing.four,
+    paddingTop: Spacing.four,
+  },
+  identite: {
+    gap: Spacing.one,
+  },
+  groupe: {
+    gap: Spacing.two,
+  },
+  rangee: {
+    minHeight: 44,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  rangeeLibelle: {
+    flex: 1,
   },
   deconnexion: {
     minHeight: 44,

@@ -43,7 +43,10 @@
   "profile": {
     "title": "Profil",
     "logout": "Se déconnecter",
-    "back": "Retour"
+    "back": "Retour",
+    "alertsTitle": "Alertes",
+    "savedRoutes": "Alertes route",
+    "following": "Voyageurs suivis"
   },
   "activity": {
     "title": "Activité",

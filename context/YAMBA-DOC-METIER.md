@@ -10737,3 +10737,40 @@ pas de valorisation Ville, Pays » — sur « Mes envois », puis « même remar
 - **Aucun sélecteur de tri** : l'ordre existe (le plus récent d'abord pour les envois, par date
   pour les trajets) et il est documenté. Choix assumé, à rouvrir si l'usage le dément.
 - **Aucune pastille de filtre** : décision D125 4A, confirmée.
+
+---
+
+# D134 — Le même ordre des deux côtés, et aucune porte qui ment (29/11/2026)
+
+## Le besoin
+
+Deux écrans du téléphone à rapprocher du site : « Activité », dont l'ordre et un libellé
+divergeaient, et le « Profil », que l'utilisateur veut structuré comme le web (Compte, Alertes,
+Réglages).
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D134-1** | Les listes du membre se lisent **dans le même ordre** sur les deux fronts. | Passer d'un écran à l'autre ne doit pas obliger à réapprendre où regarder. |
+| **RG-D134-2** | Une destination que le téléphone a **en plus** ne se supprime pas pour faire symétrie. | « Demandes reçues » existe parce qu'une demande meurt en 24 h (D113). |
+| **RG-D134-3** | Un compteur à **zéro** ne s'affiche pas. | Un signal toujours présent n'est pas un signal — l'écran disait quatre fois qu'il n'y avait rien. |
+| **RG-D134-4** | Une rangée ne s'affiche que si **sa destination existe en natif**. | Sept des neuf destinations du web n'ont pas d'écran : les simuler rendrait l'app moins honnête. |
+| **RG-D134-5** | Deux rangées différentes mènent à **deux endroits différents**. | Une porte qui s'ouvre toujours sur la même pièce est une porte de trop. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir « Activité » en tant que Voyageur | **Mes trajets, Demandes reçues, Mes envois** — dans cet ordre |
+| **2** | Le même écran sans aucune attente | **Une** phrase d'état, et aucun « Aucun… » sous les portes |
+| **3** | Un compte sans rôle Voyageur | La seule porte « Mes envois », comme avant |
+| **4** | Ouvrir « Profil » | Identité, groupe **Alertes** à deux rangées, déconnexion séparée |
+| **5** | Taper « Alertes route » puis « Voyageurs suivis » | **Deux segments différents** de l'onglet Favoris |
+| **6** | Chercher une rangée Sécurité / Paramètres / Aide | **Aucune** : ces écrans n'existent pas en natif |
+
+## Ce qui reste dû au métier
+
+**Sept destinations du web n'existent pas sur le téléphone** : Profil éditable, Sécurité,
+Paramètres, Aide, Finances, réglages de notifications, préférences. Ce sont des **chantiers**,
+chacun avec son contrat serveur — pas des rangées à poser.
