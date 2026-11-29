@@ -10701,3 +10701,39 @@ d'authentification restée ouverte** sous l'écran d'accueil.
   et appuyée sur une capture, pas mesurée.
 - Le premier rendu de l'écran de **recherche** dépend probablement de la même parenthèse ; il se
   mesure séparément.
+
+---
+
+# D133 — Un statut se voit avant d'être lu (29/11/2026)
+
+## Le besoin
+
+« La page est fade, statut "en route" et "terminé" même couleur, pas moyen de filtrer et de trier,
+pas de valorisation Ville, Pays » — sur « Mes envois », puis « même remarque » sur « Mes trajets ».
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D133-1** | Un statut porte une **couleur qui dit sa famille** : rien à faire, en cours, à toi de jouer, c'est fait, ça s'est mal passé. | Sur une liste parcourue au pouce, la couleur est la seule information qu'on lit sans lire. |
+| **RG-D133-2** | La couleur **ne remplace jamais le mot**. | WCAG 1.4.1 : une information ne se porte pas par la seule couleur. |
+| **RG-D133-3** | Le téléphone et le site donnent **le même ton au même statut**. | Deux produits qui colorient différemment le même état sont pires qu'un produit qui ne colorie pas. |
+| **RG-D133-4** | Un statut **inconnu** est neutre. | Une valeur d'une version ultérieure ne doit pas peindre un écran en rouge. |
+| **RG-D133-5** | Les deux listes écrivent « Ville, Pays », et un corridor **ne se tronque pas**. | Un corridor coupé ne dit plus où va le colis — ce que le pays venait justement ajouter. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir « Mes trajets » | Pastille **colorée** par famille d'état — vu à l'écran le 29/11 |
+| **2** | Ouvrir « Mes envois » avec un envoi en route et un terminé | **Deux couleurs différentes**, fiche dédiée |
+| **3** | Un trajet Bruxelles → Kinshasa | « Bruxelles, Belgique → Kinshasa, Congo-Kinshasa » sur deux lignes, **non tronqué** |
+| **4** | Un trajet sans code pays (données anciennes) | La ville seule, **sans virgule orpheline** |
+| **5** | Changer le ton d'un statut sur un seul front | La fiche de parité **rougit en nommant le statut** — elle l'a fait le jour même |
+| **6** | Un statut inconnu de l'app | Pastille **neutre**, jamais une alerte |
+
+## Ce qui reste dû au métier
+
+- **Aucun sélecteur de tri** : l'ordre existe (le plus récent d'abord pour les envois, par date
+  pour les trajets) et il est documenté. Choix assumé, à rouvrir si l'usage le dément.
+- **Aucune pastille de filtre** : décision D125 4A, confirmée.
