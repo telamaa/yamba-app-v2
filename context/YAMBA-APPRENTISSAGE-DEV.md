@@ -16472,3 +16472,134 @@ fait.
 
 - mobile **1 709 → 1 727** (82 suites) · trip-service 514 · user-ui 402
 - **Vu à l'écran** : le profil public natif avec le niveau, son critère et ses trois faits
+
+---
+
+# Chapitre — Le mauvais diagnostic (D142)
+
+## Le point de départ
+
+Une capture, prise en vérifiant autre chose :
+
+> **Impossible d'afficher ton envoi** — Vérifie ta connexion et réessaie.
+
+La connexion allait très bien. La **session** était finie.
+
+### La notion : une erreur mal rangée est plus coûteuse qu'une erreur non traitée
+
+Un écran sans message laisse le membre perplexe. Un écran qui dit « vérifie ta connexion » le rend
+**actif dans la mauvaise direction** : il change de réseau, redémarre son téléphone, réinstalle
+l'app. Chaque minute passée là est une minute où le produit a l'air cassé.
+
+> **Un mauvais diagnostic coûte plus cher qu'une absence de diagnostic.**
+
+## Étape 1 — Compter avant de corriger
+
+```sh
+$ grep -rln "kind: 'error'" apps/mobile/src/app   # 6 écrans attrapent un échec
+$ grep -rn  "401"           apps/mobile/src/app   # 1 seul le reconnaît, pour lui seul
+```
+
+Six écrans, une seule conclusion partout : « panne ». Ce n'est pas six bugs, c'est **un diagnostic
+qui n'a pas de domicile** — la forme exacte de D105 (quatre costumes pour un bouton de retour) et
+de D110 (une classe recopiée cinquante et une fois).
+
+## Étape 2 — Et le pire n'était pas le message
+
+```ts
+if (!ok) {
+  lastRefreshFailureAt = Date.now();
+  await clearTokens();          // les jetons partent…
+}                                // …et personne n'est prévenu
+```
+
+```tsx
+const [status, setStatus] = useState<SessionStatus>('loading');
+useEffect(() => { /* … une fois, au montage … */ }, []);
+```
+
+**Le `status` était une photo prise au démarrage.** La session pouvait mourir à 10 h 03 ; l'app se
+croyait connectée jusqu'au prochain lancement, affichait une identité qui n'existait plus et
+proposait des gestes condamnés.
+
+> **Quand un composant apprend un fait que d'autres doivent connaître, le silence est un bug.**
+> C'est la même règle que ce dépôt applique aux données depuis six lots (« le verdict est servi »),
+> transposée à l'état local.
+
+## Étape 3 — Trois corrections, une par étage
+
+**La règle pure, parce qu'un 401 est un 401 partout :**
+
+```ts
+export function natureDeLEchec(echec: { status?: number | null; role?: boolean } = {}): NatureDeLEchec {
+  if (echec.role === true) return 'role';
+  if (echec.status === 401) return 'session';
+  if (echec.status === 403 || echec.status === 404) return 'absent';
+  return 'panne';
+}
+```
+
+Deux détails portent la décision :
+
+1. **Elle lit une FORME, pas une classe.** Un `instanceof ApiError` traverserait la frontière A223
+   et le harnais ne pourrait plus la charger. L'appelant passe ce qu'il a.
+2. **`seReessaye()` dit l'autre moitié.** Proposer « Réessayer » sur une session morte, c'est
+   promettre que ça peut marcher. *Le bouton ment.*
+
+**Le canal, le plus petit possible :**
+
+```ts
+export function auxSessionsPerdues(ecouteur: Ecouteur): () => void { … }   // rend le désabonnement
+export function laSessionEstPerdue(): void {
+  for (const ecouteur of [...ecouteurs]) { try { ecouteur(); } catch { /* … */ } }
+}
+```
+
+Trois choix s'y lisent : la copie du `Set` (un écouteur qui se désabonne pendant l'émission ne
+casse pas la boucle), le `try` par écouteur (**une notification qui s'interrompt à mi-chemin laisse
+l'app dans deux états**), et le retour de la fonction de désabonnement (un écouteur qui survit à
+son composant fuit).
+
+Et dans le contexte :
+
+```tsx
+useEffect(() => auxSessionsPerdues(() => { setUser(null); setStatus('anonymous'); … }), [...]);
+```
+
+**On n'appelle pas `signOut()`** : il parle au serveur, et le serveur vient de refuser. *On
+enregistre ce qui est vrai, on ne redemande pas la permission de l'être.*
+
+**Le balayage, pour savoir où brancher la porte :**
+
+```sh
+# écran membre ET sans IdentityGate
+→ shipment/[id]/index.tsx
+→ shipment/[id]/report.tsx
+```
+
+Exactement deux. Et les deux écrans **publics** sont nommés avec leur raison — les mettre derrière
+la porte interdirait à un visiteur de voir ce que le produit veut justement lui montrer.
+
+## Pièges payés dans ce lot
+
+1. **Un plancher de balayage inventé est un plancher faux.** J'avais écrit `>= 6` par habitude ; la
+   mesure dit 5. Pire, compter les seuls écrans *détectés par leurs appels* donne un plancher **qui
+   baisse quand on corrige** — puisque corriger consiste à les faire passer derrière la porte. Le
+   plancher porte donc sur l'ENSEMBLE (détectés + déjà gardés) : **un plancher doit monter avec le
+   travail, jamais descendre.**
+2. **L'écran de secours doit disparaître, pas se taire.** Pendant l'instant qui sépare l'échec du
+   passage à `anonymous`, l'écran revient à `loading` plutôt que d'afficher une panne : un faux
+   diagnostic, même bref, est lu.
+
+## Pour aller plus loin
+
+- **Chercher les autres diagnostics dispersés** : `grep -rn "Vérifie ta connexion\|réessaie"` —
+  chaque message de panne mérite la question « et si ce n'était pas une panne ? ».
+- **Rejouer le geste interrompu** après reconnexion : le site le fait (`SudoGate`, D65), l'app pas
+  encore. C'est un lot à part, et il demande de mémoriser une intention.
+
+## Mesures
+
+- mobile **1 727 → 1 743** (81 → 82 suites, MESURÉ des deux côtés : +14 fiches neuves et +2 que le balayage de `porte-avec-sortie` s’est donné lui-même en voyant deux écrans de plus derrière la porte)
+- **Vu à l'écran** : le même envoi affiche la porte d'identité et son retour
+- Contre-épreuves : l'annonce retirée, la porte décrochée — deux rouges attendus, deux obtenus

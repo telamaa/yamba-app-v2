@@ -11064,3 +11064,37 @@ seul niveau affiché (« Nouveau Voyageur ») était **deviné** à partir de l'
 
 La **liste complète des avis** d'un membre (l'app en montre les plus récents) et la **liste de ses
 trajets**. Deux écrans qui n'existent pas encore côté natif.
+
+---
+
+# D142 — Comprendre qu'on a été déconnecté (29/11/2026)
+
+## Le besoin
+
+Une session expire. Sur l'écran d'un envoi, le membre lisait « **Vérifie ta connexion et
+réessaie** » — alors que sa connexion allait très bien. Il cherchait une panne qui n'existait pas.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D142-1** | Une session finie se dit comme telle, **jamais comme une panne**. | Le membre doit savoir quoi faire : se reconnecter, pas changer de réseau. |
+| **RG-D142-2** | On ne propose pas de **réessayer** ce qui ne peut pas marcher. | Un bouton qui échoue à chaque fois use la confiance. |
+| **RG-D142-3** | Quand la session meurt, **toute l'app l'apprend**. | Sinon elle propose des gestes qui échoueront tous. |
+| **RG-D142-4** | Tout écran réservé aux membres montre **la porte**, jamais un écran vide ni une erreur. | C'est déjà la règle des onglets ; elle vaut partout. |
+| **RG-D142-5** | Un écran **public** reste public. | Un visiteur doit pouvoir voir un trajet et un profil avant d'avoir un compte. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Laisser la session expirer, ouvrir un envoi | **La porte d'identité**, avec « Se connecter » |
+| **2** | Le même écran | **Aucun** message de réseau, aucune référence technique |
+| **3** | Revenir en arrière | Le retour fonctionne |
+| **4** | Regarder le reste de l'app | Elle ne se prétend plus connectée |
+| **5** | Ouvrir un trajet sans être connecté | Il **s'affiche** : c'est une page publique |
+
+## Ce qui reste dû au métier
+
+Après reconnexion, **le geste interrompu n'est pas rejoué** : le membre revient à l'écran, pas à
+son action. Le site sait le faire (D65) ; l'app pas encore.

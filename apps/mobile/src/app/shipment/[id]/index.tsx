@@ -55,6 +55,7 @@ import {
   ShipmentTopBar,
   Steps,
 } from '@/components/shipment/shipment-kit';
+import { IdentityGate } from '@/components/identity-gate'; // D142 1C
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -72,6 +73,7 @@ import {
 import { couperLeLienDeSuivi, obtenirLeLienDeSuivi } from '@/lib/api/tracking-link.api'; // D137, D138
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { natureDeLEchec } from '@/lib/nature-de-l-echec'; // D142 1A
 import { habillageDuTon } from '@/lib/ton-du-statut'; // D133 — l'encre d'un ton, jamais un littéral
 import {
   closureDate,
@@ -148,7 +150,24 @@ type LoadState =
 /** Les trois gestes qui passent par une feuille de confirmation. */
 type Geste = 'cancel' | 'regenerate' | 'confirm';
 
+/**
+ * D142 1C — L'ÉCRAN MONTRE LA PORTE, PAS UNE PANNE.
+ *
+ * Une session expirée affichait ici « Impossible d'afficher ton envoi ·
+ * Vérifie ta connexion » : un diagnostic FAUX, qui envoie le membre regarder
+ * son wifi. Les onglets répondaient déjà juste (D104) ; cet écran poussé
+ * n'était simplement pas branché. **La réponse existait, elle n'était pas
+ * branchée** — et un écran poussé passe toujours sa sortie (D104).
+ */
 export default function ShipmentScreen() {
+  return (
+    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+      <ShipmentScreenContent />
+    </IdentityGate>
+  );
+}
+
+function ShipmentScreenContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations('shipment');
   const locale = useLocale() as SupportedLocale;
@@ -175,9 +194,20 @@ export default function ShipmentScreen() {
         setState({ kind: 'wrongRole' });
         return;
       }
+      // D142 1A — LA NATURE DE L'ÉCHEC SE DÉCIDE À UN SEUL ENDROIT.
+      // Six écrans tiraient la même conclusion (« panne de réseau ») de
+      // n'importe quel échec ; un seul endroit de l'app reconnaissait un 401.
+      const nature = natureDeLEchec({ status: err instanceof ApiError ? err.status : null });
       // 404 = inexistant OU pas à toi : indiscernables à dessein (403 vs 404).
-      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+      if (nature === 'absent') {
         setState({ kind: 'notFound' });
+        return;
+      }
+      // `session` : la porte d'identité prend le relais dès que le contexte
+      // apprend la perte (D142 1B). On n'affiche surtout pas une panne de
+      // réseau en attendant — c'est le faux diagnostic qu'on retire.
+      if (nature === 'session') {
+        setState({ kind: 'loading' });
         return;
       }
       setState({

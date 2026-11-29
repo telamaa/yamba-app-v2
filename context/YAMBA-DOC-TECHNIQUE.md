@@ -23801,3 +23801,79 @@ D83 2A, épinglé par une fiche dans les deux langues.
 
 La **liste complète des avis** (le profil sert un aperçu, l'app le montre ; `/public/reviews` et sa
 pagination attendront un écran qui la demande) et la **liste des trajets** d'un Voyageur.
+
+---
+
+# D142 — Une session qui meurt se dit (29/11/2026)
+
+Branche `fix/une-session-qui-meurt-se-dit`. Dette relevée en chemin pendant D138.
+
+## Le constat, vu à l'écran
+
+Sur le suivi d'un envoi, une session expirée affichait :
+
+> **Impossible d'afficher ton envoi** · Vérifie ta connexion et réessaie. · *Référence technique :
+> mob-mx245x2p-eucgdy1t*
+
+**Le diagnostic est faux, et il envoie le membre au mauvais endroit** : il va regarder son wifi,
+puis redémarrer son téléphone, puis conclure que l'app est cassée — alors qu'un bouton « Se
+connecter » réglait tout en deux secondes.
+
+> **Un mauvais diagnostic coûte plus cher qu'une absence de diagnostic.**
+
+Les onglets, eux, répondaient juste depuis D104. **La réponse existait ; elle n'était pas
+branchée.**
+
+## Six écrans, un seul qui savait
+
+```
+$ grep -rln "kind: 'error'" apps/mobile/src/app   → 6
+$ grep -rn  "401" apps/mobile/src/app             → 1   (booking/payment, pour lui seul)
+```
+
+Un refus d'authentification était rangé avec les pannes de réseau, c'est-à-dire **avec ce qui se
+répare en attendant**.
+
+## Et le pire n'était pas le message
+
+```ts
+if (!ok) {
+  lastRefreshFailureAt = Date.now();
+  await clearTokens();          // les jetons partent…
+}                                // …et personne n'est prévenu
+```
+
+`SessionProvider` calcule son `status` **une seule fois, au montage**. L'app continuait donc de se
+croire connectée jusqu'au prochain démarrage : elle proposait des gestes qui échoueraient tous, et
+chaque échec aurait porté le même faux diagnostic.
+
+> **L'app apprenait que sa session était morte et ne le disait à personne.**
+
+## Trois corrections, une par étage
+
+**1. Le diagnostic a un domicile.** `natureDeLEchec` (pur, zéro import — frontière A223) rend
+`session` / `absent` / `role` / `panne`. Six chaînes de `if` recopiées divergeraient : c'est D105
+(un seul `BackButton`) et D110 (une seule source) appliqués à un diagnostic. Et `seReessaye()` dit
+l'autre moitié : **un échec de session ne se réessaie pas — le bouton « Réessayer » ment.**
+
+**2. La mort s'annonce.** Un canal minuscule (`session-events.ts`) : le client HTTP émet là où les
+jetons sont jetés, le contexte écoute et passe à `anonymous`. **Le `status` cesse d'être une photo
+prise au démarrage pour devenir un état.** On n'appelle pas `signOut()` — il parle au serveur, et
+le serveur a déjà refusé ; on enregistre seulement ce qui est vrai.
+
+**3. L'écran montre la porte.** Un balayage trouve **exactement deux** écrans membres sans porte
+(`shipment/[id]/index`, `shipment/[id]/report`) ; ils passent derrière `IdentityGate` avec leur
+sortie (D104). Les deux écrans **publics** sont nommés avec leur raison — un visiteur doit pouvoir
+voir un trajet et un profil.
+
+## Mesures
+
+- mobile **1 727 → 1 743** (81 → 82 suites, MESURÉ des deux côtés : +14 fiches neuves et +2 que le balayage de `porte-avec-sortie` s’est donné lui-même en voyant deux écrans de plus derrière la porte) · 11 typechecks, 7 suites de service, i18n : verts
+- **Vu à l'écran** : le même envoi affiche désormais « Activité · Tes envois et tes trajets, ici ·
+  Se connecter / Créer un compte », avec son retour
+- Contre-épreuves : l'annonce retirée et la porte décrochée — deux rouges attendus, deux obtenus
+
+## Reste ouvert
+
+**Rejouer le geste interrompu après reconnexion.** C'est le `SudoGate` du site (D65) transposé, et
+il demande de mémoriser une intention. Lot à part — il ne doit pas se glisser dans celui-ci.

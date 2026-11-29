@@ -20,6 +20,7 @@ import {
   setAccessToken,
   setRefreshToken,
 } from './token-store';
+import { laSessionEstPerdue } from './session-events'; // D142 1B
 
 export class ApiError extends Error {
   readonly status: number;
@@ -121,6 +122,10 @@ export async function refreshSession(): Promise<boolean> {
         if (!ok) {
           lastRefreshFailureAt = Date.now();
           await clearTokens();
+          // D142 1B — les jetons sont jetés ; il faut que l'APP l'apprenne.
+          // Sans cette ligne, `SessionProvider` garde son `status` du montage
+          // et l'app se croit connectée jusqu'au prochain démarrage.
+          laSessionEstPerdue();
         }
         return ok;
       })
