@@ -45,9 +45,9 @@ import {
   YambaTripResult,
 } from "./search-results.types";
 import { SurchargePills } from "./SurchargePills";
-import { countryName } from "@/lib/country-name";
 import TripPricingPopover from "./TripPricingPopover";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import VilleEtPays from "@/components/shared/VilleEtPays";
 
 type Props = {
   item: YambaTripResult;
@@ -139,11 +139,10 @@ export default function TripResultCard({
     [item.departureTime, item.arrivalTime, item.durationMinutes, item.nextDay]
   );
 
-  // Pays localisé pour le VISITEUR (le texte fromCountry est figé dans la locale du créateur).
-  // Affiché DANS la ligne ville (« Paris, France ») : le pays qualifie la ville, pas l'heure —
-  // et c'est la langue de l'autocomplétion (#353).
-  const fromCountry = countryName(item.fromCountryCode, locale, item.fromCountry);
-  const toCountry = countryName(item.toCountryCode, locale, item.toCountry);
+  /* D127 — le pays était composé ici, à la main : « , {pays} » dans un span 12 px gris. La règle
+     (le pays qualifie la ville, donc plus petit et plus clair qu'elle ; et traduit pour le LECTEUR
+     car le texte stocké est figé dans la langue du créateur — #353) vit maintenant dans
+     `VilleEtPays`, que la liste « Mes trajets » consomme aussi. */
 
   const formattedDate = item.travelDate;
 
@@ -263,10 +262,7 @@ export default function TripResultCard({
         {/* Départ */}
         <div className="min-w-0">
           <div className="truncate text-[15px] font-semibold leading-tight text-slate-950 dark:text-white">
-            {item.fromCity}
-            {fromCountry && (
-              <span className="text-[12px] font-normal text-slate-400 dark:text-slate-500">, {fromCountry}</span>
-            )}
+            <VilleEtPays ville={item.fromCity} codePays={item.fromCountryCode} paysStocke={item.fromCountry} locale={locale} />
           </div>
           {times.departure && (
             <div className="mt-0.5 text-[13px] font-semibold tabular-nums text-slate-700 dark:text-slate-200">
@@ -301,10 +297,7 @@ export default function TripResultCard({
         {/* Arrivée */}
         <div className="min-w-0 text-right">
           <div className="truncate text-[15px] font-semibold leading-tight text-slate-950 dark:text-white">
-            {item.toCity}
-            {toCountry && (
-              <span className="text-[12px] font-normal text-slate-400 dark:text-slate-500">, {toCountry}</span>
-            )}
+            <VilleEtPays ville={item.toCity} codePays={item.toCountryCode} paysStocke={item.toCountry} locale={locale} />
           </div>
           {times.arrival && (
             <div className="mt-0.5 inline-flex items-baseline gap-1">

@@ -48,6 +48,9 @@ import {
   type TripListItem,
 } from "./my-trips.config";
 import MyTripsSkeleton from "@/components/dashboard/trips/list/MyTripsSkeleton";
+import VilleEtPays from "@/components/shared/VilleEtPays";
+import { countryName } from "@/lib/country-name";
+import { libelleVilleEtPays } from "@/lib/ville-et-pays";
 
 /**
  * Mes trajets — vue réelle (trip-service + deal-service), identité
@@ -104,6 +107,11 @@ function TripRow({
 
   const from = trip.originCity ?? trip.originLabel ?? "—";
   const to = trip.destinationCity ?? trip.destinationLabel ?? "—";
+  /* D127 — le pays s'affiche comme sur la carte de recherche, et dans la langue du lecteur.
+     Le libellé textuel sert au lecteur d'écran : « Paris, France → Brazzaville, Congo » dit le
+     corridor mieux que deux villes seules, surtout entre deux pays qui partagent un nom de ville. */
+  const paysDepart = countryName(trip.originCountryCode, locale, trip.originCountry);
+  const paysArrivee = countryName(trip.destinationCountryCode, locale, trip.destinationCountry);
 
   const transportLabel = trip.transportMode
     ? t(TRANSPORT_LABEL_KEYS[trip.transportMode])
@@ -192,7 +200,7 @@ function TripRow({
       <Link
         href={`/dashboard/trips/${trip.id}`}
         className="absolute inset-0 z-0 rounded-lg"
-        aria-label={`${from} → ${to}`}
+        aria-label={`${libelleVilleEtPays(from, paysDepart)} → ${libelleVilleEtPays(to, paysArrivee)}`}
       />
 
       <div className={iconWrapperClass}>
@@ -201,9 +209,9 @@ function TripRow({
 
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
-          {from}
+          <VilleEtPays ville={from} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
           <span className="mx-1 font-normal text-slate-400">→</span>
-          {to}
+          <VilleEtPays ville={to} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
           {subParts.filter(Boolean).join(" · ")}

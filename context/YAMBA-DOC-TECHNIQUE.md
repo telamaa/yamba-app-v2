@@ -22221,3 +22221,138 @@ a fait disparaître du titre. Elle la retrouve maintenant par le titre du gabari
 - Rejeu cumulé de la soirée : **ADM-CPT 13/13**, **ADM-ACC 3/3**, **ADM-BIL 8/8**, **ADM-ALR 4/4**.
 - **10 des 25 échecs** du passage interrompu sont résolus ET vérifiés à l'écran.
 - ADM-E2E-7 reste à rejouer (pile complète).
+
+---
+
+# D127 — « Ville, Pays » n'a qu'un domicile, et le pays cesse de mourir au type (29/11/2026)
+
+**Branche** `feat/mes-trajets-cessent-d-etre-inventes` · **Aucun service touché** · site : 345 → **353 fiches / 25 suites**
+
+## La remarque, et ce qu'elle cachait
+
+« Dans `/fr/dashboard/trips` je n'ai pas le même affichage Ville, Pays que dans `/fr/search`. »
+Exact, et mesuré :
+
+| | ville | pays |
+|---|---|---|
+| `/fr/search` (`TripResultCard.tsx`) | sa taille propre | « , Pays » en **12 px gris**, **localisé pour le lecteur** |
+| `/fr/dashboard/trips` (`MyTripsList.tsx:105`) | sa taille propre | **aucun** |
+
+Ce n'était pas un écart de style : **la liste n'avait rien à afficher.**
+
+## La cause : une frontière de type, pas un manque de donnée
+
+```ts
+// apps/user-ui/src/hooks/useTrip.ts
+const res = await apiClient.get(url, { requireAuth: true });
+return withLocalDatesInList<TripListItem>(res.data);   // un CAST, aucun mapping
+```
+
+`GET /trips/my` renvoie le trajet entier ; le modèle Prisma porte `originCountry` (texte figé
+dans la langue du créateur) **et** `originCountryCode` (ISO). Mesuré sur la pile avec la session
+d'un Voyageur du jeu d'essai :
+
+```
+clés pays : originCountry, originCountryCode, destinationCountry, destinationCountryCode
+valeurs   : { originCity: "Paris", originCountryCode: "FR", originCountry: null, … }
+```
+
+La donnée était donc **sur le réseau** et mourait à la **déclaration** : `TripListItem` ne
+nommait ni le code ni le texte. C'est **D102** — « cinq compteurs traversaient le réseau et
+mouraient au `JSON.parse` » — à l'intérieur d'un seul front. Quatre champs déclarés, et le pays
+s'affiche : aucune route, aucun service, aucun mapping.
+
+## La règle sort des composants
+
+`src/lib/ville-et-pays.ts` (pur, **zéro import**, donc lisible par le harnais `node` d'A224) :
+
+```ts
+export const SEPARATEUR_VILLE_PAYS = ", ";
+export const CLASSE_DU_PAYS = "text-[12px] font-normal text-slate-400 dark:text-slate-500";
+export function libelleVilleEtPays(ville: string, pays?: string | null): string { … }
+```
+
+`components/shared/VilleEtPays.tsx` est le seul à les consommer, et **deux** surfaces le montent :
+la carte de recherche desktop (migrée — son span fait main a disparu) et la liste de mes trajets.
+Un gabarit qu'un seul écran importe est un commentaire (**D110**).
+
+## Une mesure corrigée en route
+
+Le plan annonçait que **cinq** composants recopiaient la même composition. Faux, et mesuré :
+
+- `TripResultCardMobile` met le pays sur **sa propre ligne en 10 px** — une carte de téléphone
+  n'a pas la place en ligne ;
+- `TripDetails` compose « **Région, Pays** » en sous-ligne, ce que la forme en ligne ne sait pas
+  rendre ;
+- `ItineraryCard` en fait une sous-ligne de 14 px sous l'heure ;
+- `CorridorsSection` construit une **chaîne** pour tenir dans une pastille.
+
+Ce sont des divergences **justifiées**. Les uniformiser de force aurait détruit quatre mises en
+page réfléchies. La fiche les nomme donc avec leur raison, au lieu d'exiger qu'elles se
+ressemblent.
+
+## Le recensement, qui est le vrai livrable
+
+`src/lib/ville-et-pays.spec.ts` — toute surface où un trajet est **l'objet du regard** affiche
+son pays : soit en montant le composant partagé (`forme: "composant"`), soit avec sa propre forme
+**et sa raison écrite** (`forme: "propre"`). Une surface qui n'affiche pas le pays du tout passe
+par `EXCEPTIONS`, raison obligatoire.
+
+**Le périmètre est nommé, et c'est une décision.** 41 fichiers du site citent une ville de
+trajet ; la plupart (suivi d'une livraison, fil de discussion, lignes du portefeuille, écrans de
+deal) montrent un corridor **en contexte**, où le pays serait du bruit. Exiger une raison écrite
+pour les 36 produirait une liste qui grossit — et une liste qui grossit est un contrôle qui meurt.
+
+## Deux contre-épreuves, parce qu'une fiche verte n'est pas une fiche correcte
+
+| geste | attendu | mesuré |
+|---|---|---|
+| retirer `<VilleEtPays>` de la liste | rouge, en nommant le fichier | ✅ `+ "src/components/trips/list/MyTripsList.tsx"` |
+| recopier le littéral de style dans un composant | rouge | ✅ deux fiches rouges |
+| restaurer | vert | ✅ 8/8 |
+
+**Le premier jet restait VERT dans les deux cas.** Son critère était
+`/VilleEtPays|countryName\(/` — et le fichier contient encore `countryName(` pour composer son
+`aria-label`. **Neuvième détecteur trop permissif de ce dépôt ce mois-ci.** Un critère vise ce
+qu'on garde — ici l'**affichage** — jamais ce qui l'accompagne.
+
+## Le recensement d'A224 a attrapé ce lot, et lui aussi avait un angle mort
+
+`recensement.spec.ts` (A224 lot 5) a rougi le jour même : un module pur de `src/lib` doit être
+couvert par une fiche ou nommé en exception. Sauf que ma fiche **existait** — il ne la voyait pas,
+parce que son détecteur ne cherchait que `import … from` et que je chargeais le module par
+`require()`. **Troisième angle mort de la même famille dans le fichier qui écrit déjà deux fois
+« on vise l'usage, jamais une orthographe ».** Les deux côtés sont corrigés : ma fiche adopte
+l'import (style de la maison), et le détecteur voit désormais les deux formes.
+
+## Vu à l'écran, pas seulement testé
+
+Texte réel de `/fr/dashboard/trips`, relevé avec la session d'un Voyageur :
+
+```
+TRAJETS À VENIR
+Paris, France→Brazzaville, Congo-Brazzaville
+8 déc. 2026 · → 9 déc. 2026 · Avion
+```
+
+… et en `/en`, le pays traduit pour le lecteur. **Trois sondes fausses avant la bonne** : la
+première lisait la bande « À traiter » et non la liste, d'où un « ça ne marche pas » qui était
+faux. Un marqueur posé dans le code, invisible à l'écran, a tranché — et a désigné la vraie
+coupable, ma sonde.
+
+## Mesures
+
+- Site : **345 → 353 fiches / 25 suites**, `nx typecheck user-ui` vert.
+- Littéral de style : **0 occurrence** hors `lib/ville-et-pays.ts`.
+- Surfaces recensées : **6** (2 en composant, 4 en forme propre raisonnée) + **3** exceptions.
+
+## Reste ouvert (nommé)
+
+- **Deux fonctions à bouchon vivent encore** : `getMyTrips()` (route d'aperçu assumée
+  `/dashboard/trips/preview`, plus la section héritée `dashboard/[section]`) et
+  `getMyShipmentsPreview()`, **appelé par l'accueil du tableau de bord** — qui mélange donc vrai
+  et faux. Balayage **par fonction** : ce sont les deux seules du site.
+- **La branche `source="preview"` de `ShipmentsClient` est morte** (son seul appelant est parti
+  avec D125, la branche est restée).
+- **`GET /trips/my` renvoie le trajet Prisma entier** (`...t`) là où la règle non négociable exige
+  une liste blanche. Risque faible (c'est le trajet de l'appelant), dette nommée.

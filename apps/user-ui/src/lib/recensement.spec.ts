@@ -86,6 +86,18 @@ function modulesCouverts(): Set<string> {
       const resolu = resolve(dirname(fiche), m[1]);
       couverts.add(`${relative(LIB, resolu)}.ts`);
     }
+    // ET les `require(...)`. Mesuré le 29/11 : une fiche qui chargeait son module par
+    // `require("./ville-et-pays")` était déclarée ABSENTE, donc son module « oublié ».
+    // C'est la TROISIÈME fois que ce détecteur vise une orthographe (`from`) au lieu de
+    // l'usage (charger le module), dans le fichier même où la leçon est écrite deux fois.
+    // Écrire la leçon ne suffit pas : il faut que le CRITÈRE la porte.
+    for (const m of source.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)) {
+      const resolu = resolve(dirname(fiche), m[1]);
+      couverts.add(`${relative(LIB, resolu)}.ts`);
+    }
+    for (const m of source.matchAll(/require\(['"]@\/lib\/([^'"]+)['"]\)/g)) {
+      couverts.add(`${m[1]}.ts`);
+    }
   }
   return couverts;
 }

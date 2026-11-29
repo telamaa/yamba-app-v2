@@ -19,6 +19,19 @@ export type TripListItem = {
   originCity: string | null;
   destinationLabel: string | null;
   destinationCity: string | null;
+  /**
+   * D127 — le pays, servi par `GET /trips/my` depuis toujours et jusqu'ici **jamais déclaré** :
+   * la donnée traversait le réseau et mourait au type (`useMyTrips` CAST le corps, il ne mappe
+   * aucun champ), si bien que la liste ne pouvait pas afficher ce que la recherche affiche.
+   * C'est le défaut D102 à l'intérieur d'un seul front.
+   *
+   * Le CODE est la source de vérité (ISO 3166-1 alpha-2) ; le texte est figé dans la langue du
+   * créateur du trajet et ne sert qu'en dernier recours — voir `lib/country-name.ts`.
+   */
+  originCountryCode?: string | null;
+  originCountry?: string | null;
+  destinationCountryCode?: string | null;
+  destinationCountry?: string | null;
   departureDateLocal: string | null;
   arrivalDateLocal: string | null;
   departureTimeLocal: string | null;
