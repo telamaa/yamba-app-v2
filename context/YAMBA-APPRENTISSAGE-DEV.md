@@ -15764,3 +15764,206 @@ Deux détails font tout le travail :
 - deal-service **740 → 769** · mobile **1 645 → 1 671** (78 suites) · user-ui **385 → 395**
 - Contre-épreuves jouées : l'hôte recomposé côté client, le statut déduit au lieu du drapeau, et les
   variables retirées de l'appel — **trois rouges attendus, trois rouges obtenus**
+
+---
+
+# Chapitre — La moitié câblée (D138)
+
+## Le point de départ
+
+Une dette d'une ligne, notée la veille : « `revokedAt` existe, aucun geste ne l'écrit ».
+
+```ts
+// apps/deal-service/src/lib/tracking-link.rules.ts
+export function isTrackingVisible(input: { isDeleted: boolean; recipientRedactedAt: Date | null; revokedAt: Date | null }): boolean {
+  return !input.isDeleted && !input.recipientRedactedAt && !input.revokedAt;
+}
+```
+
+La règle **lit** le champ. Le modèle Prisma **a** le champ. La page publique **respecte** le champ.
+Et rien, nulle part, ne l'écrit jamais.
+
+### La notion : une fonction à moitié câblée ment mieux qu'une fonction absente
+
+Si la révocation n'existait pas du tout, le premier développeur à en avoir besoin l'aurait
+construite. Là, il lit `isTrackingVisible`, voit `revokedAt`, et conclut que c'est fait.
+
+> **Un champ lu par une règle et écrit par personne est pire qu'un champ absent : il donne au
+> lecteur du code la certitude que la fonction existe.**
+
+Le repère pratique : chercher les écritures avant de croire les lectures.
+
+```sh
+$ grep -rn "revokedAt" apps/deal-service/src | grep -c "data:"
+0
+```
+
+## Étape 1 — Mesurer avant d'écrire le geste
+
+Première lecture de ce que `issue` fait réellement :
+
+```ts
+let link = await db.trackingLink.findUnique({ where: { bookingId: booking.id }, select: { token: true, revokedAt: true } });
+if (!link) link = await db.trackingLink.create({ … });
+```
+
+Elle sélectionne `revokedAt`… et ne s'en sert pas. Donc le jour où la révocation arrive :
+
+1. l'Expéditeur coupe → `revokedAt` est posée ;
+2. il repartage → `findUnique` trouve la ligne → **le même jeton, mort**, est rendu ;
+3. le destinataire reçoit un 404.
+
+**Le geste manquant aurait transformé un trou en mensonge.** D'où la réparation, dans le même lot :
+
+```ts
+if (!link) {
+  link = await db.trackingLink.create({ … });
+} else if (link.revokedAt) {
+  link = await db.trackingLink.update({
+    where: { bookingId: booking.id },
+    data: { token: newToken(), revokedAt: null, createdAt: new Date() },
+    select: { token: true, revokedAt: true },
+  });
+}
+```
+
+Pourquoi `update` et non `create` : la table porte `bookingId @unique`. **Le schéma décide de la
+forme du code**, et le lire évite une violation de contrainte en production.
+
+## Étape 2 — Choisir la primitive, pas le bouton
+
+La tentation est d'écrire « Remplacer le lien ». Mais l'inquiétude du membre n'est pas « je veux un
+autre lien », c'est **« qui peut voir ? »**. Couper y répond ; obtenir un nouveau lien est le geste
+de partage qui existe déjà.
+
+> **Deux primitives en main, on n'en invente pas une troisième.** Un verbe de plus, c'est un mode de
+> plus à expliquer, à traduire, à tester et à maintenir.
+
+```
+DELETE /deals/:id/tracking-link   → coupe
+POST   /deals/:id/tracking-link   → (re)crée
+```
+
+### La notion : deux droits, deux portes — si les objets n'ont pas la même durée de vie
+
+La création est fermée hors des cinq statuts partageables. On pourrait croire que la révocation
+doit l'être aussi : c'est faux, et la raison se lit dans le code public.
+
+```ts
+// publicView ne regarde PAS le statut du deal
+```
+
+Un lien **survit** à la fin de l'envoi. Le pouvoir de le couper doit lui survivre aussi. Une fiche
+pin l'asymétrie pour que personne ne l'« aligne » :
+
+```ts
+await expect(svc.issue("u-awa", "b1")).rejects.toMatchObject({ details: { code: "TRACKING_NOT_AVAILABLE" } });
+expect(await svc.revoke("u-awa", "b1")).toEqual({ revoked: true });
+```
+
+## Étape 3 — Idempotence : ne pas transformer un état atteint en échec
+
+Couper deux fois, ou couper quand rien n'est partagé, répond **200** :
+
+```ts
+if (!link || link.revokedAt) return { revoked: false };
+```
+
+Le réflexe serait un 404 « il n'y a rien à couper ». Mais le membre demande que **plus personne ne
+voie**, et c'est déjà vrai. La réponse dit ce qui s'est passé sans qualifier d'erreur ce qui est le
+résultat voulu.
+
+> **Le code d'erreur décrit l'écart entre la demande et le monde, pas l'écart entre la demande et
+> le travail qu'on a eu à faire.**
+
+## Étape 4 — Servir le fait, sans mentir sur ce qu'on sait
+
+Proposer « couper » sans savoir s'il y a un lien serait une porte qui ne mène nulle part (D134).
+Le champ s'appelle donc :
+
+```ts
+trackingLinkIssuedAt: z.iso.datetime().nullable()
+```
+
+…et **pas** `trackingLinkSharedAt`. Le serveur sait qu'un lien a été **créé** ; il ne sait pas si le
+membre a validé la feuille de partage. Le nom conditionne la phrase d'écran, qui n'affirme que le
+vrai : « un lien est actif depuis le … ».
+
+### La notion : un même `null` ne peut pas vouloir dire deux choses
+
+Le servir au détail et l'oublier en liste donnerait un `null` qui vaut « pas de lien » d'un côté et
+« on n'a pas regardé » de l'autre — le piège de D106. Les deux points de service l'attachent donc,
+et la liste en **une** lecture (D128 3A) :
+
+```ts
+const liensActifs = await activeTrackingLinkDates(bookings.map((b) => b.id));
+```
+
+Deux détails portent cette requête :
+
+```ts
+if (bookingIds.length === 0) return new Map();          // un `in: []` est une lecture qui ne peut rien rendre
+OR: [{ revokedAt: null }, { revokedAt: { isSet: false } }]  // le champ ABSENT, pas seulement null
+```
+
+Le second est le piège Prisma+Mongo que ce dépôt a payé **six fois** (readAt, reservedKg, outbox,
+trackingEvents, `Dispute.resolvedAt`, `profilePublic`). Et la fiche ne vérifie pas le résultat : elle
+lit **la requête réellement posée**.
+
+```ts
+const where = db.appels[0].where as { OR: Record<string, unknown>[] };
+expect(where.OR).toEqual([{ revokedAt: null }, { revokedAt: { isSet: false } }]);
+```
+
+### Où ranger un champ qui n'est pas une colonne
+
+`TrackingLink` n'a **aucune relation Prisma** vers `Booking` : pas d'`include` possible. Le mapper
+doit pourtant rester pur (il ne lit aucune base — c'est ce qui permet de le tester à nu). La
+réponse : **c'est l'appelant qui attache.**
+
+```ts
+toShipperBookingView({ ...b, trackingLinkIssuedAt: liensActifs.get(b.id) ?? null }, …)
+```
+
+Et surtout **pas** un septième paramètre positionnel : c'est exactement ce que D101 a refusé quand
+`weightKg` menaçait d'être le sixième, avec deux unions de chaînes voisines.
+
+## Étape 5 — Rejouer une règle avec son motif
+
+D131 4A avait remplacé un dépliement en place par l'alerte native, pour une raison écrite : **le
+dépliement poussait les cartes du dessous pendant que le pouce visait**.
+
+Sur le site, cette raison n'existe pas — une souris ne vise pas en aveugle. La confirmation y est
+donc en deux temps, dans le bloc.
+
+> **Une règle se rejoue avec son motif, pas avec sa conclusion.** Recopier la conclusion d'une
+> décision dans un contexte qui n'a pas sa cause, c'est du cargo cult.
+
+## Pièges payés dans ce lot
+
+1. **Un faux Prisma doit apprendre les verbes qu'on utilise.** La révocation a besoin d'`update` :
+   le fake en mémoire des fiches de D69 ne l'avait pas. On l'ajoute (et on le fait **jeter** sur une
+   ligne absente, sinon il absout un bug réel).
+2. **Une capture d'écran rouge n'accuse pas forcément le lot.** « Impossible d'afficher ton envoi »
+   semblait venir de D138 ; une requête directe sur la pile a montré que la lecture groupée
+   répondait correctement, et l'écran suivant a donné la vraie cause : **l'app était déconnectée**.
+   Chercher la cause en descendant d'un cran a coûté deux minutes ; l'accuser aurait coûté une
+   réécriture.
+3. **Et la vraie cause en cachait une autre, qui est un défaut**: sur l'écran d'un envoi, une session
+   expirée se présente comme une panne de réseau (« Vérifie ta connexion ») là où les onglets
+   affichent la porte d'identité. Nommé, non corrigé — un lot à part.
+
+## Pour aller plus loin
+
+- **Chercher les autres moitiés câblées** : pour chaque champ nullable d'un modèle, demander *qui
+  l'écrit*. `grep -rn "<champ>" | grep "data:"` répond en une seconde.
+- **La révocation n'a pas de plafond**, là où le code de livraison en a cinq. L'asymétrie est
+  voulue et écrite : régénérer un code coûte un message au destinataire qui détient l'ancien ;
+  couper un lien ne coûte qu'à celui qui ne devrait plus l'avoir.
+
+## Mesures
+
+- deal-service **769 → 787** · mobile **1 671 → 1 688** (79 suites) · user-ui **395 → 402**
+- Cycle complet mesuré sur la pile : créer → actif en liste → couper → 404 → recouper → jeton neuf
+  qui répond 200
+- Contre-épreuves : quatre rouges attendus, quatre obtenus

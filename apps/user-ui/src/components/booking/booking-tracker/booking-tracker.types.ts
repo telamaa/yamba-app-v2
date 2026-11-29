@@ -127,6 +127,8 @@ export type Booking = {
    * neuf ne doit pas retirer une fonction le temps d'un déploiement.
    */
   canShareTracking?: boolean;
+  /** D138 2A — date de création du lien ACTIF ; absente quand il n'y en a pas. */
+  trackingLinkIssuedAt?: string | null;
   /** B5 — état de notation de MON rôle (servi) : bouton, note envoyée, révélé. */
   rating?: { windowEndsAt: string | null; ratedByMe: boolean; counterpartHasRated: boolean; revealedAt: string | null; canRate: boolean } | null;
   /** Machine d'état serveur — les CTA reflètent, ne décident jamais. */

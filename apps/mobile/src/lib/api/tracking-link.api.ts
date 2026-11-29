@@ -39,3 +39,21 @@ export async function obtenirLeLienDeSuivi(dealId: string): Promise<LienDeSuivi>
   });
   return { url: reponse.url };
 }
+
+/**
+ * D138 1A — COUPER le lien actif. Le même endpoint, l'autre verbe.
+ *
+ * Idempotent : couper deux fois, ou couper sans lien, n'est pas une erreur. La
+ * réponse dit seulement ce qui s'est réellement passé — l'écran n'a donc rien
+ * à deviner, et surtout rien à annoncer qui ne soit pas arrivé.
+ *
+ * Et après une coupure, `obtenirLeLienDeSuivi` rend un jeton NEUF : c'est le
+ * serveur qui s'en charge (D138 0B), pas l'app.
+ */
+export async function couperLeLienDeSuivi(dealId: string): Promise<{ coupe: boolean }> {
+  const reponse = await apiFetch<{ revoked: boolean }>(`/deals/${dealId}/tracking-link`, {
+    method: 'DELETE',
+    requireAuth: true,
+  });
+  return { coupe: reponse.revoked === true };
+}

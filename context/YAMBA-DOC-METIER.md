@@ -10905,3 +10905,43 @@ lui, l'Expéditeur répond lui-même aux questions, par message, avec ce qu'il c
 s'est trompé de destinataire ne peut pas refermer la porte.
 
 Et la **réputation visible** (D29 ①), toujours absente de l'app.
+
+---
+
+# D138 — Reprendre un lien de suivi partagé (29/11/2026)
+
+## Le besoin
+
+Un Expéditeur partage le lien de suivi (D69) par message. Puis il se trompe de destinataire, ou le
+message part dans un groupe, ou la relation change. **Il ne pouvait rien faire** : le produit avait
+prévu la révocation côté serveur et ne l'avait proposée nulle part.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D138-1** | L'Expéditeur peut **couper** le lien de suivi à tout moment. | Il a ouvert la porte, il doit pouvoir la refermer. |
+| **RG-D138-2** | Couper reste possible **même quand l'envoi est terminé ou annulé**. | Le lien survit à la livraison : le pouvoir de le couper doit lui survivre aussi. |
+| **RG-D138-3** | Après une coupure, repartager donne un **lien neuf**. | L'ancien est mort : le reproposer serait promettre un suivi que le destinataire ne verra pas. |
+| **RG-D138-4** | Couper deux fois, ou couper sans lien, **n'est pas une erreur**. | Le membre demande que plus personne ne voie ; c'est vrai dans les trois cas. |
+| **RG-D138-5** | Seul l'**Expéditeur** coupe. | Le Voyageur ne diffuse pas le suivi d'un colis qui n'est pas le sien ; il ne le reprend pas non plus. |
+| **RG-D138-6** | L'écran ne propose de couper **que s'il y a un lien actif**. | Une porte qui ne mène nulle part est une porte de trop. |
+| **RG-D138-7** | L'écran dit qu'un lien est **actif**, jamais qu'il a été **envoyé**. | Le serveur sait qu'un lien a été créé ; il ne sait pas si le message est parti. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Partager le suivi, revenir sur l'envoi | « **Un lien est actif depuis le {date}.** » et « Couper le lien » |
+| **2** | Couper, confirmer | Le destinataire qui ouvre l'ancien lien voit la **page introuvable** |
+| **3** | Repartager après avoir coupé | Un **nouveau** lien, qui fonctionne |
+| **4** | Couper une seconde fois | Aucune erreur |
+| **5** | Envoi sans lien partagé | **Aucune** proposition de couper |
+| **6** | Même envoi, côté Voyageur | Ni partage ni coupure |
+| **7** | Envoi terminé avec un lien actif | Couper reste possible |
+
+## Ce qui reste dû au métier
+
+Rien sur ce parcours. Reste la **réputation visible** (D29 ①), absente de l'app, et une gêne
+relevée en chemin : sur l'écran d'un envoi, **une session expirée se présente comme une panne de
+réseau** — le membre cherche son réseau au lieu de se reconnecter.

@@ -119,7 +119,13 @@
     "subtitle": "A link with no account needed: {recipientFirstName} sees where the parcel is, without your address or the code.",
     "action": "Send the tracking link",
     "message": "Hi {recipientFirstName}! Your parcel is on its way with {carrierFirstName}. Track it here: {url}",
-    "failed": "The link can't be created right now."
+    "failed": "The link can't be created right now.",
+    "active": "A link has been active since {date}.",
+    "cut": "Cut the link",
+    "cutTitle": "Cut the tracking link?",
+    "cutBody": "{recipientFirstName} will no longer see where the parcel is. You can share a new one whenever you want.",
+    "cutCancel": "Cancel",
+    "cutDone": "Link cut. Nobody can track this parcel any more."
   },
   "parcel": {
     "title": "Your parcel",

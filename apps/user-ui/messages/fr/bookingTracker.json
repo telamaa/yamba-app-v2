@@ -536,6 +536,11 @@
     "copy": "Copier le message",
     "copied": "Copié !",
     "failed": "Impossible de créer le lien pour le moment.",
-    "messageTemplate": "Bonjour {recipientFirstName} ! Ton colis arrive avec {carrierFirstName}. Suis-le ici : {url}"
+    "messageTemplate": "Bonjour {recipientFirstName} ! Ton colis arrive avec {carrierFirstName}. Suis-le ici : {url}",
+    "active": "Un lien est actif depuis le {date}.",
+    "cut": "Couper le lien",
+    "cutCancel": "Annuler",
+    "cutConfirm": "{recipientFirstName} ne verra plus rien.",
+    "cutFailed": "Impossible de couper le lien pour le moment."
   }
 }

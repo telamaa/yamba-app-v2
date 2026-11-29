@@ -109,6 +109,7 @@ router.post("/deals/:id/dispute/statement", isAuthenticated, dealMediation.respo
 // D69 — page destinataire : lien de suivi (Expéditeur) et lecture publique (sans session)
 const trackingLink = makeTrackingLinkController(makeTrackingLinkService());
 router.post("/deals/:id/tracking-link", isAuthenticated, trackingLink.issue);
+router.delete("/deals/:id/tracking-link", isAuthenticated, trackingLink.revoke); // D138
 router.get("/track/:token", trackingLink.publicView);
 router.get("/deals/:id/rating", isAuthenticated, dealRating.getContext);
 router.post("/deals/:id/rating", isAuthenticated, dealRating.submit);

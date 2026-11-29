@@ -13,6 +13,12 @@ function fakeDb(seed: Partial<Record<"booking" | "trackingLink" | "user" | "trip
       async findUnique({ where }: { where: Row }) { return rows().find((r) => matches(r, where)) ?? null; },
       async findMany({ where }: { where?: Row }) { return rows().filter((r) => matches(r, where ?? {})); },
       async create({ data }: { data: Row }) { const r = { id: `${name}-${rows().length + 1}`, ...data }; rows().push(r); return r; },
+      async update({ where, data }: { where: Row; data: Row }) {
+        const r = rows().find((x) => matches(x, where));
+        if (!r) throw new Error("update sur une ligne absente");
+        Object.assign(r, data);
+        return r;
+      },
     };
   };
   const db = Object.fromEntries(["booking", "trackingLink", "user", "trip"].map((n) => [n, delegate(n)])) as unknown as TrackingDb & { tables: typeof tables };
@@ -77,5 +83,99 @@ describe("publicView (D69 2A/3A)", () => {
     });
     const svc = makeTrackingLinkService({ db });
     for (const token of ["nope", "revoked", "redacted", "deleted"]) await expect(svc.publicView(token)).rejects.toMatchObject({ statusCode: 404 });
+  });
+});
+
+
+/* ══ D138 — un lien partagé se reprend ═══════════════════════════ */
+
+describe("revoke (D138 1A) — couper le lien actif", () => {
+  const service = (db: ReturnType<typeof fakeDb>, token = "tok-1") =>
+    makeTrackingLinkService({ db, token: () => token, siteBase: () => "https://yamba.com" });
+
+  it("l'Expéditeur coupe, et la page du destinataire répond le 404 uniforme", async () => {
+    const db = fakeDb({ booking: [booking] });
+    const svc = service(db);
+    const { token } = await svc.issue("u-awa", "b1");
+    expect(await svc.revoke("u-awa", "b1")).toEqual({ revoked: true });
+    await expect(svc.publicView(token)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("couper DEUX fois n'est pas une erreur, et le dit", async () => {
+    // Le membre demande que plus personne ne voie : c'est vrai la seconde fois
+    // aussi. On ne transforme pas un état déjà atteint en échec.
+    const db = fakeDb({ booking: [booking] });
+    const svc = service(db);
+    await svc.issue("u-awa", "b1");
+    expect(await svc.revoke("u-awa", "b1")).toEqual({ revoked: true });
+    expect(await svc.revoke("u-awa", "b1")).toEqual({ revoked: false });
+  });
+
+  it("couper sans lien ne crée rien et ne jette pas", async () => {
+    const db = fakeDb({ booking: [booking] });
+    expect(await service(db).revoke("u-awa", "b1")).toEqual({ revoked: false });
+    expect(db.tables.trackingLink).toHaveLength(0);
+  });
+
+  it("le Voyageur ne coupe pas : 403 SHIPPER_ONLY, comme pour la création", async () => {
+    const db = fakeDb({ booking: [booking] });
+    const svc = service(db);
+    await svc.issue("u-awa", "b1");
+    await expect(svc.revoke("u-moussa", "b1")).rejects.toMatchObject({ statusCode: 403, details: { code: "SHIPPER_ONLY" } });
+  });
+
+  it("un tiers n'apprend pas que le deal existe : 403 NOT_A_PARTY", async () => {
+    const db = fakeDb({ booking: [booking] });
+    await expect(service(db).revoke("u-inconnu", "b1")).rejects.toMatchObject({ details: { code: "NOT_A_PARTY" } });
+  });
+
+  it("un deal inconnu ou supprimé : 404", async () => {
+    const db = fakeDb({ booking: [{ ...booking, id: "b2", isDeleted: true }] });
+    await expect(service(db).revoke("u-awa", "b-absent")).rejects.toMatchObject({ statusCode: 404 });
+    await expect(service(db).revoke("u-awa", "b2")).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("D138 1B — couper reste possible quand CRÉER ne l'est plus", async () => {
+    // Asymétrie VOULUE : la page publique ne regarde pas le statut du deal,
+    // donc un lien survit à la fin de l'envoi — le pouvoir de le couper doit
+    // lui survivre aussi. Si quelqu'un « aligne » les deux portes un jour,
+    // cette fiche rougit.
+    const db = fakeDb({ booking: [{ ...booking, status: "ACCEPTED" }] });
+    const svc = service(db);
+    await svc.issue("u-awa", "b1");
+    db.tables.booking[0].status = "CANCELLED";
+    await expect(svc.issue("u-awa", "b1")).rejects.toMatchObject({ details: { code: "TRACKING_NOT_AVAILABLE" } });
+    expect(await svc.revoke("u-awa", "b1")).toEqual({ revoked: true });
+  });
+});
+
+describe("issue APRÈS une coupure (D138 0B) — le défaut que la révocation aurait révélé", () => {
+  it("rend un jeton NEUF, jamais le jeton mort", async () => {
+    // Avant D138, `issue` rendait la ligne existante quel que soit `revokedAt` :
+    // l'Expéditeur aurait repartagé le même jeton mort en croyant envoyer un
+    // lien qui marche, et le destinataire aurait reçu un 404.
+    const db = fakeDb({ booking: [booking] });
+    let n = 0;
+    const svc = makeTrackingLinkService({ db, token: () => `tok-${++n}`, siteBase: () => "https://yamba.com" });
+    const premier = await svc.issue("u-awa", "b1");
+    await svc.revoke("u-awa", "b1");
+    const second = await svc.issue("u-awa", "b1");
+
+    expect(second.token).not.toBe(premier.token);
+    expect(second.url).toBe("https://yamba.com/track/tok-2");
+    // Et le nouveau lien VIT : c'est la moitié de la réparation qui compte.
+    await expect(svc.publicView(second.token)).resolves.toMatchObject({ milestone: "IN_TRANSIT" });
+    await expect(svc.publicView(premier.token)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("et il n'y a toujours QU'UNE ligne : la table porte bookingId @unique", async () => {
+    const db = fakeDb({ booking: [booking] });
+    let n = 0;
+    const svc = makeTrackingLinkService({ db, token: () => `tok-${++n}`, siteBase: () => "https://yamba.com" });
+    await svc.issue("u-awa", "b1");
+    await svc.revoke("u-awa", "b1");
+    await svc.issue("u-awa", "b1");
+    expect(db.tables.trackingLink).toHaveLength(1);
+    expect(db.tables.trackingLink[0].revokedAt).toBeNull();
   });
 });

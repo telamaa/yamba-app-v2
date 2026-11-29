@@ -30,6 +30,20 @@ export const TrackingLinkResponseSchema = z
   .meta({ id: "TrackingLinkResponse" });
 export type TrackingLinkResponse = z.infer<typeof TrackingLinkResponseSchema>;
 
+/**
+ * D138 1C — COUPER EST IDEMPOTENT.
+ *
+ * Le membre demande « que plus personne ne voie » : c'est vrai qu'il y ait eu
+ * un lien actif ou non. La réponse dit ce qui s'est réellement passé sans
+ * transformer un état déjà atteint en échec.
+ */
+export const TrackingLinkRevocationResponseSchema = z
+  .object({
+    revoked: z.boolean().meta({ description: "true when an active link was cut, false when there was none — never an error (D138)" }),
+  })
+  .meta({ id: "TrackingLinkRevocationResponse" });
+export type TrackingLinkRevocationResponse = z.infer<typeof TrackingLinkRevocationResponseSchema>;
+
 export const TRACKING_MILESTONES = ["ACCEPTED", "PICKED_UP", "IN_TRANSIT", "ARRIVED", "DELIVERED", "CLOSED"] as const;
 export const TrackingMilestoneSchema = z.enum(TRACKING_MILESTONES).meta({ id: "TrackingMilestone" });
 export type TrackingMilestone = z.infer<typeof TrackingMilestoneSchema>;

@@ -99,6 +99,7 @@ export type ShipperBookingViewDto = {
   completedBy?: string | null;
   disputeOpensAt?: string | null;
   canShareTracking?: boolean; // D137 2A
+  trackingLinkIssuedAt?: string | null; // D138 2A
   dispute?: {
     ticketNumber: string;
     category: string;
@@ -221,6 +222,7 @@ export function toBooking(view: ShipperBookingViewDto): Booking {
     completedAt: view.completedAt ?? undefined,
     disputeOpensAt: view.disputeOpensAt ?? undefined,
     canShareTracking: view.canShareTracking,
+    trackingLinkIssuedAt: view.trackingLinkIssuedAt ?? null,
     rating: view.rating ?? null,
 
     carrier: {

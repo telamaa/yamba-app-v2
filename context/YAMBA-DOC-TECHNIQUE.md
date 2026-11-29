@@ -23377,3 +23377,111 @@ vérifiés dans 65 fichiers.**
 
 Les dix autres lectures de `USER_APP_URL` ; la **révocation** d'un lien (`revokedAt` existe, aucun
 geste ne l'écrit sur aucun front) ; et la **réputation visible** (D29 ①).
+
+---
+
+# D138 — Un lien partagé se reprend (29/11/2026)
+
+Branche `feat/reprendre-le-lien`. La dette nommée par D137 5A, attaquée sur demande.
+
+## Le constat, et pourquoi il est pire qu'un trou
+
+`TrackingLink.revokedAt` existe depuis D69, et la règle publique **le lit** :
+
+```ts
+export function isTrackingVisible(input: { isDeleted: boolean; recipientRedactedAt: Date | null; revokedAt: Date | null }): boolean {
+  return !input.isDeleted && !input.recipientRedactedAt && !input.revokedAt;
+}
+```
+
+Mais **aucun geste ne l'écrit, sur aucun front**, et `deal.routes.ts` ne déclarait que deux routes
+(`POST .../tracking-link`, `GET /track/:token`).
+
+> **Un champ lu par une règle et écrit par personne est pire qu'un champ absent : il donne au
+> lecteur du code la certitude que la fonction existe.**
+
+## Et la moitié câblée cachait un défaut actif
+
+```ts
+// avant D138
+let link = await db.trackingLink.findUnique({ where: { bookingId: booking.id }, select: { token: true, revokedAt: true } });
+if (!link) link = await db.trackingLink.create({ … });
+```
+
+Cette lecture rend le jeton existant **quel que soit `revokedAt`**. Le jour où la révocation
+arrive, sans toucher à `issue` : l'Expéditeur coupe, puis repartage… **le même jeton mort**, en
+croyant envoyer un lien qui marche. Le destinataire reçoit un 404.
+
+**Livrer le geste sans réparer la lecture aurait livré un mensonge au lieu d'un trou.** La table
+porte `bookingId @unique` : un seul lien vivant par envoi, donc la ligne est **mise à jour**.
+
+## Le geste est « couper », pas « remplacer »
+
+L'inquiétude du membre n'est pas « je veux un autre lien », c'est **« qui peut voir ? »**. Couper y
+répond. Obtenir un nouveau lien est le geste de partage **qui existe déjà** — deux primitives en
+main, on n'en invente pas une troisième.
+
+| | |
+|---|---|
+| `DELETE /deals/:id/tracking-link` | coupe le lien actif |
+| `POST /deals/:id/tracking-link` | crée un jeton **neuf** quand le précédent est coupé |
+
+**Couper reste possible quand créer ne l'est plus.** `canIssueTrackingLink` ferme hors des cinq
+statuts partageables ; la révocation n'a pas la même porte, et c'est délibéré : la page publique
+ne regarde pas le statut du deal, donc **un lien survit à la fin de l'envoi** — le pouvoir de le
+couper doit lui survivre aussi. Une symétrie d'apparence entre deux droits est une erreur dès que
+les objets qu'ils gardent n'ont pas la même durée de vie.
+
+**Couper est idempotent** : le membre demande que plus personne ne voie, et c'est vrai qu'il y ait
+eu un lien ou non. La réponse dit seulement ce qui s'est passé (`revoked: true|false`), sans
+transformer un état déjà atteint en échec. Le 403 `SHIPPER_ONLY` reste le même que pour la
+création : le Voyageur ne diffuse pas, il ne coupe pas non plus.
+
+## Le fait est servi, jamais déduit
+
+Proposer « couper » sans savoir s'il y a quelque chose à couper serait une porte qui ne mène nulle
+part (D134). `ShipperBookingView` gagne `trackingLinkIssuedAt`, **nul quand aucun lien n'est
+actif** — et le nom dit la vérité : le serveur sait qu'un lien a été **créé**, pas que le membre
+l'a envoyé (la feuille de partage peut être refermée). D'où la phrase d'écran, qui n'affirme que
+le vrai : « **un lien est actif depuis le …** ».
+
+Servi **aux deux endroits**. Le servir au détail et pas en liste ferait d'un même `null` deux
+significations (« pas de lien » ici, « on n'a pas regardé » là) — le piège de D106. La liste le
+charge **groupé**, comme D128 3A : une lecture pour tous les envois, jamais une par ligne. Et le
+filtre prévoit le champ **absent**, pas seulement `null` — le piège Prisma+Mongo payé six fois.
+
+## La confirmation prend la forme de son appareil
+
+Téléphone : alerte native destructive (D131 4A). Site : confirmation en deux temps dans le bloc —
+**parce que la raison de D131 4A était le pouce** (le dépliement poussait les cartes pendant qu'il
+visait) et qu'elle ne se transpose pas à une souris.
+
+> **Une règle se rejoue avec son motif, pas avec sa conclusion.**
+
+## Mesuré sur la pile, le cycle entier
+
+```
+POST   .../tracking-link  → EhSH3ySN-963BFxuJdPyAroxWwh9iOtjSGxROzFAYHM
+GET    /me/bookings       → trackingLinkIssuedAt = 2026-11-29T15:44:29.032Z
+DELETE .../tracking-link  → { "revoked": true }
+GET    /api/track/EhSH…   → 404
+DELETE .../tracking-link  → { "revoked": false }        ← idempotent
+POST   .../tracking-link  → 1hnOZQa4bPMk4E9WY8FG1CqsQGNoEbm7nXnhJnNvUio  ← jeton NEUF
+GET    /api/track/1hnO…   → 200
+```
+
+## Mesures
+
+- deal-service **769 → 787** (53 suites) · mobile **1 671 → 1 688** (79 suites) · user-ui **395 →
+  402** · 11 typechecks, i18n : verts
+- Contre-épreuves : la lecture d'origine rétablie (2 fiches rouges) et le garde du bloc remplacé
+  par `true` (2 fiches rouges) — quatre rouges attendus, quatre obtenus
+- **Non vu à l'écran** : le redémarrage de Metro a emporté la session du simulateur, et `simctl` ne
+  sait pas taper. Le bloc qui porte l'ajout a été vu la veille au soir (D137) ; **ces deux lignes-ci
+  ne l'ont pas été**, et c'est dit plutôt que supposé.
+
+## Trouvé en chemin, non corrigé
+
+Sur l'écran d'un envoi, une **session expirée se lit comme une panne de réseau** (« Impossible
+d'afficher ton envoi · Vérifie ta connexion ») là où les onglets affichent la porte d'identité. Le
+diagnostic est faux et le membre cherche son réseau au lieu de se reconnecter. Lot à part.

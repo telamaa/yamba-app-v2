@@ -536,6 +536,11 @@
     "copy": "Copy the message",
     "copied": "Copied!",
     "failed": "The link can't be created right now.",
-    "messageTemplate": "Hi {recipientFirstName}! Your parcel is on its way with {carrierFirstName}. Track it here: {url}"
+    "messageTemplate": "Hi {recipientFirstName}! Your parcel is on its way with {carrierFirstName}. Track it here: {url}",
+    "active": "A link has been active since {date}.",
+    "cut": "Cut the link",
+    "cutCancel": "Cancel",
+    "cutConfirm": "{recipientFirstName} will no longer see anything.",
+    "cutFailed": "The link can't be cut right now."
   }
 }

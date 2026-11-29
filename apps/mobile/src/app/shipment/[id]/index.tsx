@@ -38,7 +38,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocale, useTranslations } from 'use-intl';
@@ -69,7 +69,7 @@ import {
   WrongViewerRoleError,
   type ShipperShipmentDto,
 } from '@/lib/api/shipment.api';
-import { obtenirLeLienDeSuivi } from '@/lib/api/tracking-link.api'; // D137
+import { couperLeLienDeSuivi, obtenirLeLienDeSuivi } from '@/lib/api/tracking-link.api'; // D137, D138
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { habillageDuTon } from '@/lib/ton-du-statut'; // D133 — l'encre d'un ton, jamais un littéral
@@ -352,6 +352,36 @@ export default function ShipmentScreen() {
     }
   };
 
+  /**
+   * D138 1A/3A — COUPER, derrière l'alerte native destructive.
+   *
+   * La forme vient de D131 4A : le dépliement en place poussait les cartes du
+   * dessous pendant que le pouce visait. Sur le site la même décision prend
+   * une autre forme — la raison était le POUCE, et elle ne se transpose pas à
+   * une souris. **Une règle se rejoue avec son motif, pas avec sa conclusion.**
+   */
+  const couperLeLien = () => {
+    Alert.alert(t('trackingLink.cutTitle'), t('trackingLink.cutBody', { recipientFirstName }), [
+      { text: t('trackingLink.cutCancel'), style: 'cancel' },
+      {
+        text: t('trackingLink.cut'),
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setTrackingError(false);
+            try {
+              await couperLeLienDeSuivi(shipment.id);
+              setFlash(t('trackingLink.cutDone'));
+              await load();
+            } catch {
+              setTrackingError(true);
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
   const shareCode = async () => {
     if (!code) return;
     try {
@@ -470,8 +500,10 @@ export default function ShipmentScreen() {
             recipientFirstName={recipientFirstName}
             onShareAction={shareCode}
             onShareTrackingAction={shareTracking}
+            onRevokeTrackingAction={couperLeLien}
             trackingError={trackingError}
             sombre={sombre}
+            locale={locale}
             onRegenerateAction={canRegenerate ? () => openSheet('regenerate') : undefined}
           />
 
@@ -1078,8 +1110,10 @@ function CodeCard({
   recipientFirstName,
   onShareAction,
   onShareTrackingAction,
+  onRevokeTrackingAction,
   trackingError,
   sombre,
+  locale,
   onRegenerateAction,
 }: {
   shipment: ShipperShipmentDto;
@@ -1088,8 +1122,10 @@ function CodeCard({
   recipientFirstName: string;
   onShareAction: () => Promise<void>;
   onShareTrackingAction: () => Promise<void>;
+  onRevokeTrackingAction: () => void;
   trackingError: boolean;
   sombre: boolean;
+  locale: SupportedLocale;
   onRegenerateAction?: () => void;
 }) {
   const t = useTranslations('shipment');
@@ -1186,6 +1222,18 @@ function CodeCard({
             tone="quiet"
             onPressAction={() => void onShareTrackingAction()}
           />
+          {/* D138 2A — on ne propose de couper que s'il y a quelque chose à
+              couper : une porte qui ne mène nulle part est le défaut de D134.
+              Et la phrase n'affirme que le vrai — le serveur sait qu'un lien a
+              été CRÉÉ, pas qu'il a été envoyé. */}
+          {shipment.trackingLinkIssuedAt ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('trackingLink.active', { date: formatLongDate(shipment.trackingLinkIssuedAt, locale) })}
+              </ThemedText>
+              <Action label={t('trackingLink.cut')} tone="quiet" onPressAction={onRevokeTrackingAction} />
+            </>
+          ) : null}
           {trackingError ? (
             // D133 — l'encre d'un refus vient de la TABLE DES TONS, jamais
             // d'un littéral : c'est elle que la fiche de parité surveille.
