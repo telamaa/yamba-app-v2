@@ -161,6 +161,49 @@ function ActivityContent() {
           {t('activity.doorsTitle')}
         </ThemedText>
 
+        {/* D134 1A — L'ORDRE DU WEB : trajets, demandes, envois. Le membre qui
+            passe d'un écran à l'autre ne doit pas réapprendre où regarder.
+            La porte « Demandes reçues » n'a pas de jumelle sur le site (où
+            elle est une BANDE dans le module trajets, A44) : elle reste,
+            parce que D113 l'a ouverte pour une raison qui tient — un
+            compteur qui ne menait nulle part, sur des demandes qui meurent
+            en 24 h.
+
+            D134 1B — UN COMPTEUR À ZÉRO NE S'AFFICHE PAS. L'écran disait
+            QUATRE fois qu'il n'y avait rien : la phrase d'état en haut, puis
+            trois compteurs toujours présents — donc trois non-signaux (« un
+            signal toujours là n'est pas un signal », D100/D101). La porte
+            reste ouverte, le nombre n'apparaît qu'à partir de un. */}
+        {isCarrier && (
+          <View style={styles.counters}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/trips/mine')}
+              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
+              <ThemedText type="smallBold">{t('activity.myTrips')}</ThemedText>
+              {badges.draftTrips > 0 && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
+                  {t('activity.draftTrips', { count: badges.draftTrips })}
+                </ThemedText>
+              )}
+              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/deals/mine')}
+              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
+              <ThemedText type="smallBold">{t('activity.myDeals')}</ThemedText>
+              {badges.pendingDeals > 0 && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
+                  {t('activity.pendingDeals', { count: badges.pendingDeals })}
+                </ThemedText>
+              )}
+              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
+            </Pressable>
+          </View>
+        )}
+
         {/* D112 — LA FACE EXPÉDITEUR, qui n'existait pas. `isCarrier &&`
             masquait les seuls compteurs de l'écran : un compte sans rôle
             Voyageur ne voyait qu'une phrase d'attente et une invitation à
@@ -181,38 +224,6 @@ function ActivityContent() {
             <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
           </Pressable>
         </View>
-
-        {/* D134 1A — L'ORDRE DU WEB : trajets, demandes, envois. Le membre qui
-            passe d'un écran à l'autre ne doit pas réapprendre où regarder. La
-            porte « Demandes reçues » n'a pas de jumelle sur le site (où elle
-            est une BANDE dans le module trajets, A44) : elle reste, parce que
-            D113 l'a ouverte pour une raison qui tient — un compteur qui ne
-            mène nulle part, sur des demandes qui meurent en 24 h. */}
-        {isCarrier && (
-          <View style={styles.counters}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/trips/mine')}
-              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
-              <ThemedText type="smallBold">{t('activity.myTrips')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
-                {t('activity.draftTrips', { count: badges.draftTrips })}
-              </ThemedText>
-              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/deals/mine')}
-              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
-              <ThemedText type="smallBold">{t('activity.myDeals')}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
-                {t('activity.pendingDeals', { count: badges.pendingDeals })}
-              </ThemedText>
-              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-            </Pressable>
-          </View>
-        )}
 
         {/* La porte de « Publier ». Le bouton est né AVEC le formulaire, et
             actif du premier jour — c'est ce que cette carte promettait depuis
