@@ -65,6 +65,9 @@ export type TrajetDeLaListe = {
   statut: StatutTrajet;
   depart: string;
   arrivee: string;
+  /** D133 — le pays, servi par `GET /trips/my` depuis D127 (code ISO). */
+  paysDepart: string | null;
+  paysArrivee: string | null;
   /** `yyyy-mm-dd`, ou `null` — un brouillon peut n'avoir aucune date. */
   dateDepart: string | null;
   heureDepart: string;
@@ -125,6 +128,8 @@ export function trajetDeLApi(brut: unknown): TrajetDeLaListe | null {
       : null,
     depart: texte(trajet.originCity),
     arrivee: texte(trajet.destinationCity),
+    paysDepart: texte(trajet.originCountryCode) || null,
+    paysArrivee: texte(trajet.destinationCountryCode) || null,
     dateDepart: texte(trajet.departureDateLocal) || null,
     heureDepart: texte(trajet.departureTimeLocal),
     prixParKiloCents: nombreOuNull(trajet.pricePerKgCents),

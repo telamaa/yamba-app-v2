@@ -37,6 +37,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useChoixDuBillet } from '@/hooks/use-choix-du-billet';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
@@ -62,12 +63,21 @@ import { formatPerKg } from '@/lib/pricing-example';
 import { remplacerLeBrouillon } from '@/lib/publish-draft';
 import { brouillonDepuisLeTrajet } from '@/lib/publish-reverse';
 import { formatDayMonth } from '@/lib/trip-format';
+import { countryName } from '@/lib/country-name';
+import { habillageDuTon, tonDuTrajet } from '@/lib/ton-du-statut';
+import { libelleVilleEtPays } from '@/lib/ville-et-pays';
+
+/** Le pays dans la langue du LECTEUR ; vide si le code est inconnu. */
+function paysDe(code: string | null, locale: string): string {
+  return countryName(code, locale) ?? '';
+}
 
 function MesTrajetsContent() {
   const t = useTranslations('myTrips');
   const locale = useLocale() as SupportedLocale;
   const tag = intlTagFor(locale);
   const theme = useTheme();
+  const sombre = useColorScheme() === 'dark';
   const topInset = useTopInset();
 
   const [bruts, setBruts] = useState<Record<string, unknown>[] | null>(null);
@@ -225,12 +235,16 @@ function MesTrajetsContent() {
 
   function Carte({ trajet }: { trajet: TrajetDeLaListe }) {
     const enAvant = actionMiseEnAvant(trajet);
+    const habillage = habillageDuTon(tonDuTrajet(trajet.statut), sombre);
     const enCours = occupe === trajet.id;
     const brut = (bruts ?? []).find((t) => t.id === trajet.id) ?? {};
 
     const route =
       trajet.depart.length > 0 && trajet.arrivee.length > 0
-        ? t('route', { from: trajet.depart, to: trajet.arrivee })
+        ? t('route', {
+            from: libelleVilleEtPays(trajet.depart, paysDe(trajet.paysDepart, locale)),
+            to: libelleVilleEtPays(trajet.arrivee, paysDe(trajet.paysArrivee, locale)),
+          })
         : t('noRoute');
 
     const quand =
@@ -243,11 +257,19 @@ function MesTrajetsContent() {
     return (
       <View style={[styles.carte, { borderColor: theme.backgroundElement }]}>
         <View style={styles.enTete}>
-          <ThemedText type="smallBold" style={styles.route} numberOfLines={1}>
+          {/* D133 — DEUX lignes depuis que le pays est là. Vu à l'écran :
+              « Bruxelles, Belgique → Kinshasa, C… » — un corridor tronqué ne
+              dit plus où va le colis, et c'est précisément ce que le pays
+              venait ajouter. La carte grandit d'une ligne quand il le faut ;
+              elle n'en perd aucune quand le pays manque. */}
+          <ThemedText type="smallBold" style={styles.route} numberOfLines={2}>
             {route}
           </ThemedText>
-          <View style={[styles.badge, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" themeColor="textSecondary">
+          {/* D133 — le statut se voit avant d'être lu : le ton vient de
+              `lib/ton-du-statut.ts`, miroir de `STATUS_CONFIG` du site. Le mot
+              reste (WCAG 1.4.1 : la couleur ne porte jamais seule). */}
+          <View style={[styles.badge, { backgroundColor: habillage.fond }]}>
+            <ThemedText type="small" style={{ color: habillage.encre }}>
               {t(`status.${trajet.statut}`)}
             </ThemedText>
           </View>

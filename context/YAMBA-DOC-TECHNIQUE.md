@@ -22926,3 +22926,90 @@ fiche vérifie que ce module n'importe **que** le routeur : un import de plus et
   autres onglets gardent leur libellé, la barre n'a pas bougé
 - **Non vu** : la sortie d'authentification, qui demande une connexion réelle — deux gestes que
   l'outil ne sait pas faire
+
+---
+
+# D133 — Un statut se voit, et la prémisse du tri était fausse (29/11/2026)
+
+Branche `feat/listes-du-telephone`. Lot D des cinq de la recette du 29/11.
+
+## ① Le défaut rapporté était exact, et le dépôt avait déjà la règle
+
+« Statut "en route" et "terminé" même couleur » : les deux listes du téléphone peignaient **tous**
+leurs statuts avec `theme.backgroundElement`. Neuf statuts d'envoi, six de trajet, une seule
+encre — il fallait **lire** le mot pour savoir où l'on en était, sur un écran qu'on parcourt du
+pouce.
+
+Le site, lui, a la règle depuis la spec fonctionnelle : `getShipmentPresentation` donne un ton
+parmi cinq à chaque statut, `STATUS_CONFIG` fait de même pour les trajets. **Le téléphone n'avait
+pas un problème de design : il lui manquait une règle que le dépôt possédait déjà.**
+
+`lib/ton-du-statut.ts` (pur, zéro import) la miroite — les **tons**, jamais les classes CSS — et
+une fiche compare les deux tables, celle du site lue avec `readFileSync` (D93).
+
+**La fiche a trouvé une divergence le jour même : la mienne.** J'avais écrit `CANCELLED: 'alerte'`
+par réflexe ; le site dit `slate`, et il a raison — une annulation est une fin sans histoire,
+souvent décidée par le membre lui-même, et le rouge alarmerait sur un geste volontaire.
+
+## ② « Pas moyen de trier » : la prémisse était fausse, et la décision l'a dit avant le code
+
+J'avais gravé que `grouperLesEnvois` « ne trie rien, donc l'ordre est celui de l'API, c'est-à-dire
+un ordre dont personne n'a décidé ». **Mesure :**
+
+```ts
+// deal-service, getMyBookings
+orderBy: { createdAt: "desc" }
+// et le module du téléphone le DOCUMENTE :
+// « le plus récent d'abord […] on suit le dernier colis parti, on ne planifie rien »
+```
+
+L'ordre existe, il est décidé, il est écrit — et « Mes trajets » trie déjà par date. **La décision
+a été corrigée au registre avant la première ligne de code** (précédents D125 1C et D127 0C).
+
+Conséquence : **aucun tri n'est ajouté, ni règle ni bouton.** Ce que l'utilisateur a pris pour un
+désordre était une **hiérarchie invisible** — quand tout a la même couleur, l'œil ne voit pas
+l'ordre qui est pourtant là. On traite la cause, pas le symptôme supposé.
+
+## ③ Le pays, et la cinquième façon de mourir
+
+`GET /me/bookings` sert `originCountryCode` et `destinationCountryCode` **depuis toujours**
+(mesuré sur la pile) ; `envoiDeLApi` les jetait à la projection.
+
+**Cinquième forme du défaut de D127 en trois jours** : un champ qui traverse le réseau et meurt
+— au TYPE (D127), sans DÉCLARATION (D128), dans la REQUÊTE (D129), sous un NOM qui n'existe pas
+(D131), et **dans la projection du client** (ici).
+
+Les deux listes sortent donc des exceptions du recensement de D131, où elles étaient entrées la
+veille avec une raison honnête (« ce sont MES trajets, je sais d'où je pars ») que l'utilisateur
+renverse. **Une exception se lève par une décision, jamais par un oubli** : la raison est retirée,
+pas contournée.
+
+## ④ Et le regard a trouvé ce que les fiches ne pouvaient pas voir
+
+Première capture après le correctif :
+
+```
+Bruxelles, Belgique → Kinshasa, C…      ← tronqué
+```
+
+Le pays rendait la route trop longue pour une ligne, et **un corridor tronqué ne dit plus où va le
+colis** — c'est-à-dire exactement ce que le pays venait ajouter. Deux lignes autorisées, vérifié à
+l'écran : « Bruxelles, Belgique → Kinshasa, Congo-Kinshasa ».
+
+Un trajet sans code pays (données anciennes) affiche la ville seule, sans virgule orpheline.
+
+## Mesures
+
+- **mobile 1 610 → 1 622** (74 suites) · 11 typechecks, 7 suites de tests : verts
+- **Vu à l'écran** (simulateur) : pastille teal « Terminé », corridor complet sur deux lignes
+- La palette : cinq tons × deux thèmes, valeurs du site résolues depuis ses jetons Tailwind
+  (le fond sombre garde son alpha — un aplat opaque sur une carte sombre se lit comme une
+  vignette collée)
+
+## Ce qui n'a pas été fait, et pourquoi
+
+- **Aucune pastille de filtre** : D125 4A l'a tranché (« un vide qu'on a provoqué soi-même se lit
+  comme une panne »), l'utilisateur l'a confirmé.
+- **Aucun sélecteur de tri** : l'ordre existe et il est documenté ; un contrôle au-dessus de trois
+  à dix lignes déjà groupées est un bouton que personne n'ouvre. Il se posera sur la règle
+  existante si l'usage le dément.

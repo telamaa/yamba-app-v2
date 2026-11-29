@@ -73,6 +73,12 @@ const SURFACES: ReadonlyArray<{ fichier: string; forme: 'texte' | 'drapeau'; rai
       "Carte de résultat : le pays est un DRAPEAU depuis A215 (maquette du 28/09, confirmée le 17/10) — zéro ligne consommée sur un écran de 390 px, et les pays sont dits en toutes lettres dans le nom accessible.",
   },
   { fichier: 'src/app/(tabs)/favorites.tsx', forme: 'texte' },
+  // D133 — les deux listes sortent des exceptions : elles affichent le pays.
+  // Une exception se lève par une DÉCISION (la demande de l'utilisateur du
+  // 29/11), jamais par un oubli — sa raison écrite la veille (« ce sont MES
+  // trajets, je sais d'où je pars ») est donc retirée, pas contournée.
+  { fichier: 'src/app/trips/mine.tsx', forme: 'texte' },
+  { fichier: 'src/app/shipments/mine.tsx', forme: 'texte' },
 ];
 
 const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [

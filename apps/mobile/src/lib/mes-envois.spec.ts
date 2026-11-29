@@ -61,6 +61,8 @@ describe('① la projection ne fait pas confiance à la base', () => {
       statut: 'ACCEPTED',
       depart: 'Paris',
       arrivee: 'Dubaï',
+      paysDepart: null,
+      paysArrivee: null,
       dateDepart: '2026-11-25',
       heureDepart: '21:00',
       voyageur: 'Thomas N.',

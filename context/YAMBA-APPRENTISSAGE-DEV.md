@@ -14992,3 +14992,95 @@ Un import de plus, et le module serait devenu un écran déguisé.
 - Un indicateur dont la hauteur est une **conséquence** du contenu plutôt qu'une constante : le
   même raisonnement que la `max-height` des filtres dans D130. Une mise en page qui se calcule
   survit au prochain changement de police ; une mise en page qui se pose casse.
+
+---
+
+# Chapitre — Vérifier la prémisse, et croire sa propre fiche (D133)
+
+> Lot `feat/listes-du-telephone`. Ce que l'on apprend ici : pourquoi une demande d'utilisateur se
+> vérifie avant d'être satisfaite, comment une fiche de parité attrape **son auteur**, et
+> pourquoi une correction juste peut casser l'écran qu'elle améliore.
+
+## 1. « Pas moyen de trier » ne veut pas dire « ce n'est pas trié »
+
+La demande était claire, et j'ai commencé par écrire dans la décision :
+
+> `grouperLesEnvois` filtre par section et **ne trie rien** — l'ordre dans un groupe est celui que
+> l'API a renvoyé, c'est-à-dire un ordre dont personne n'a décidé.
+
+Puis j'ai lu le serveur :
+
+```ts
+// deal-service, getMyBookings
+orderBy: { createdAt: "desc" }
+```
+
+…et le commentaire du module mobile, qui **documentait ce choix** : « le plus récent d'abord, ce
+qui est le bon ordre pour une liste d'envois : on suit le dernier colis parti, on ne planifie
+rien ».
+
+Ma prémisse était fausse. **La correction ne va pas dans le code, elle va dans la décision** — et
+avant la première ligne (précédents D125 1C, D127 0C). Ce qui restait vrai : l'utilisateur ne
+VOYAIT pas l'ordre. Mais la cause n'était pas le tri, c'était que **tout avait la même couleur**.
+
+Règle générale : **un symptôme nomme rarement sa cause.** « Pas moyen de trier » décrivait une
+absence de bouton ; la gêne réelle était une hiérarchie invisible. Ajouter un sélecteur aurait
+offert le choix entre deux ordres identiques.
+
+## 2. Une fiche de parité attrape d'abord son auteur
+
+La table des tons devait miroiter celle du site. Je l'ai écrite de mémoire, et la fiche a rougi :
+
+```
+Array [ "CANCELLED: site=neutre · mobile=alerte" ]
+```
+
+Le site avait raison : une annulation est une fin **sans histoire**, souvent décidée par le membre
+lui-même ; le rouge alarmerait sur un geste volontaire. J'avais mis du rouge par réflexe — « annulé
+= mauvais » — sans me demander *pour qui*.
+
+La valeur d'une fiche de parité ne se mesure pas aux régressions futures qu'elle attrapera : elle
+se mesure **le jour où on l'écrit**. Celle-ci a corrigé la main qui la tapait.
+
+Son mécanisme vaut d'être noté : elle ne compare pas des couleurs (le site a des classes Tailwind,
+le téléphone des hexadécimaux — ils ne peuvent pas être égaux) mais des **sens**, via une table
+d'équivalence explicite :
+
+```ts
+const EQUIVALENCES = { slate: 'neutre', teal: 'encours', amber: 'attention', emerald: 'fait', red: 'alerte' };
+```
+
+**Deux fronts ne partagent pas des valeurs, ils partagent des intentions.**
+
+## 3. Une amélioration qui casse l'écran qu'elle améliore
+
+Le pays ajouté, première capture :
+
+```
+Bruxelles, Belgique → Kinshasa, C…
+```
+
+`numberOfLines={1}` était juste tant que la route faisait « Bruxelles → Kinshasa ». Avec le pays,
+la ligne déborde — et **un corridor tronqué ne dit plus où va le colis**, c'est-à-dire exactement
+ce que le pays venait ajouter. La correction s'annulait elle-même.
+
+Aucune fiche ne pouvait le voir : toutes passaient au vert, le texte était bien composé, le pays
+bien traduit. **C'est une propriété du RENDU, et le rendu se regarde.** Deux lignes autorisées,
+re-capture, vérifié.
+
+Le réflexe à prendre : **quand on allonge un contenu, on va voir le contenant.** Troncature,
+retour à la ligne, chevauchement — ce sont les trois façons dont une mise en page dit non.
+
+## 4. Pour aller plus loin
+
+- Cinq tons nommés par ce qu'ils DISENT (`neutre`, `encours`, `attention`, `fait`, `alerte`) et
+  non par leur teinte : le jour où la charte change de vert, on change une valeur, pas un sens.
+  C'est la même idée que `TonDeStatut` côté site (`slate | teal | …` y est une dette : les noms
+  y sont des couleurs).
+- Les fonds sombres gardent leur **alpha** (`rgba(…, 0.30)`) au lieu d'être aplatis : un aplat
+  opaque posé sur une carte sombre se lit comme une vignette collée — même raisonnement que
+  l'indicateur de la barre d'onglets (D109 1C).
+- Cinquième façon pour un champ de mourir entre le serveur et l'écran, en trois jours : au type,
+  sans déclaration, dans la requête, sous un nom qui n'existe pas, et **dans la projection du
+  client**. La question à poser devant un écran vide n'est jamais « le serveur l'envoie-t-il ? »
+  seule — c'est « à quel étage meurt-il ? ».

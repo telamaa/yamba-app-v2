@@ -23,6 +23,8 @@ function envoi(extra: Partial<EnvoiDeLaListe> = {}): EnvoiDeLaListe {
     statut: 'DELIVERED',
     depart: 'Paris',
     arrivee: 'Dubaï',
+    paysDepart: 'FR',
+    paysArrivee: 'AE',
     dateDepart: '2026-11-25',
     heureDepart: '21:00',
     voyageur: 'Thomas N.',

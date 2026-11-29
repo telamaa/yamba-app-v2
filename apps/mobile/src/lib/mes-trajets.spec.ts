@@ -49,6 +49,8 @@ describe('① la projection ne fait pas confiance à la base', () => {
       statut: 'PUBLISHED',
       depart: 'Paris',
       arrivee: 'Berlin',
+      paysDepart: null,
+      paysArrivee: null,
       dateDepart: '2026-11-28',
       heureDepart: '10:00',
       prixParKiloCents: 1000,

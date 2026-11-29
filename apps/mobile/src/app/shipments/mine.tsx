@@ -34,6 +34,7 @@ import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { mesEnvois } from '@/lib/api/shipment.api';
@@ -48,6 +49,9 @@ import { intlTagFor } from '@/lib/number-format';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
 import { formatDayMonth } from '@/lib/trip-format';
+import { countryName } from '@/lib/country-name';
+import { habillageDuTon, tonDeLEnvoi } from '@/lib/ton-du-statut';
+import { libelleVilleEtPays } from '@/lib/ville-et-pays';
 
 function MesEnvoisContent() {
   const t = useTranslations('myShipments');
@@ -57,6 +61,7 @@ function MesEnvoisContent() {
   const locale = useLocale() as SupportedLocale;
   const tag = intlTagFor(locale);
   const theme = useTheme();
+  const sombre = useColorScheme() === 'dark';
   const topInset = useTopInset();
 
   const [bruts, setBruts] = useState<unknown[] | null>(null);
@@ -146,7 +151,10 @@ function MesEnvoisContent() {
 
     const route =
       envoi.depart.length > 0 && envoi.arrivee.length > 0
-        ? t('route', { from: envoi.depart, to: envoi.arrivee })
+        ? t('route', {
+            from: libelleVilleEtPays(envoi.depart, paysDe(envoi.paysDepart, locale)),
+            to: libelleVilleEtPays(envoi.arrivee, paysDe(envoi.paysArrivee, locale)),
+          })
         : t('noRoute');
 
     const quand =
@@ -159,6 +167,7 @@ function MesEnvoisContent() {
     // La demande en attente est la seule qui MEURT toute seule (DEA-01) :
     // c'est la seule qui mérite un décompte. Recalculé au rendu, pas à la
     // seconde — un délai en heures n'a pas besoin d'une horloge.
+    const habillage = habillageDuTon(tonDeLEnvoi(envoi.statut), sombre);
     const left = envoi.expireLe ? remainingUntil(envoi.expireLe, Date.now()) : null;
     const attente = envoi.expireLe
       ? left
@@ -177,11 +186,22 @@ function MesEnvoisContent() {
           { borderColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
         ]}>
         <View style={styles.enTete}>
-          <ThemedText type="smallBold" style={styles.route} numberOfLines={1}>
+          {/* D133 — DEUX lignes depuis que le pays est là. Vu à l'écran :
+              « Bruxelles, Belgique → Kinshasa, C… » — un corridor tronqué ne
+              dit plus où va le colis, et c'est précisément ce que le pays
+              venait ajouter. La carte grandit d'une ligne quand il le faut ;
+              elle n'en perd aucune quand le pays manque. */}
+          <ThemedText type="smallBold" style={styles.route} numberOfLines={2}>
             {route}
           </ThemedText>
-          <View style={[styles.badge, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" themeColor="textSecondary">
+          {/* D133 — LE STATUT SE VOIT AVANT D'ÊTRE LU. Les neuf statuts se
+              peignaient de la même encre : « En route » et « Terminé » étaient
+              indiscernables sur une liste qu'on parcourt du pouce. Le ton vient
+              de `lib/ton-du-statut.ts`, miroir de la règle du site. Le MOT
+              reste : la couleur accélère la lecture, elle ne la remplace pas
+              (WCAG 1.4.1). */}
+          <View style={[styles.badge, { backgroundColor: habillage.fond }]}>
+            <ThemedText type="small" style={{ color: habillage.encre }}>
               {t(`status.${envoi.statut}`)}
             </ThemedText>
           </View>
@@ -224,6 +244,11 @@ function MesEnvoisContent() {
       </Pressable>
     );
   }
+}
+
+/** Le pays dans la langue du LECTEUR ; vide si le code est inconnu. */
+function paysDe(code: string | null, locale: string): string {
+  return countryName(code, locale) ?? '';
 }
 
 export default function MesEnvoisScreen() {
