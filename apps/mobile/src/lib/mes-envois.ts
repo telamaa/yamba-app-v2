@@ -60,6 +60,15 @@ export type EnvoiDeLaListe = {
   statut: StatutEnvoi;
   depart: string;
   arrivee: string;
+  /**
+   * D133 — le PAYS, servi par `GET /me/bookings` depuis toujours (mesuré sur
+   * la pile : `originCountryCode`, `destinationCountryCode`) et jeté ici à la
+   * projection. **Cinquième forme du défaut de D127** : un champ qui traverse
+   * le réseau et meurt — au type, sans déclaration, dans la requête, sous un
+   * nom qui n'existe pas, et maintenant dans la PROJECTION du client.
+   */
+  paysDepart: string | null;
+  paysArrivee: string | null;
   /** `yyyy-mm-dd` dans le fuseau du lieu de DÉPART, ou `null`. */
   dateDepart: string | null;
   heureDepart: string;
@@ -139,6 +148,8 @@ export function envoiDeLApi(brut: unknown): EnvoiDeLaListe | null {
     statut,
     depart: texte(trip.originCity),
     arrivee: texte(trip.destinationCity),
+    paysDepart: texte(trip.originCountryCode) || null,
+    paysArrivee: texte(trip.destinationCountryCode) || null,
     dateDepart: local?.date ?? null,
     heureDepart: local?.time ?? '',
     voyageur: nomDuVoyageur(objet(envoi.carrier)),
