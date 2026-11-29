@@ -339,6 +339,31 @@ describe("canShareTracking — le droit de partager le suivi est servi (D137)", 
   });
 });
 
+describe("trackingLinkIssuedAt — un lien actif est un fait servi (D138 2A)", () => {
+  it("absent du record : null, et surtout pas une date inventée", () => {
+    const view = toShipperBookingView(makeBooking({ status: "PICKED_UP", pickedUpAt: T0 }), CARRIER);
+    expect(view.trackingLinkIssuedAt).toBeNull();
+  });
+
+  it("attaché par l'appelant : servi en ISO", () => {
+    const record = { ...makeBooking({ status: "PICKED_UP", pickedUpAt: T0 }), trackingLinkIssuedAt: new Date("2026-11-20T10:00:00.000Z") };
+    expect(toShipperBookingView(record, CARRIER).trackingLinkIssuedAt).toBe("2026-11-20T10:00:00.000Z");
+  });
+
+  it("le mapper ne lit AUCUNE base : c'est l'appelant qui attache", () => {
+    // La table `TrackingLink` n'a aucune relation Prisma vers `Booking`, donc
+    // pas d'`include` possible. Le mapper reste pur (A13) et la lecture se
+    // fait groupée, côté contrôleur (D128 3A).
+    const record = { ...makeBooking({ status: "ACCEPTED" }), trackingLinkIssuedAt: null };
+    expect(toShipperBookingView(record, CARRIER).trackingLinkIssuedAt).toBeNull();
+  });
+
+  it("le Voyageur ne le reçoit pas : ce n'est pas son lien", () => {
+    const record = { ...makeBooking({ status: "PICKED_UP", pickedUpAt: T0 }), trackingLinkIssuedAt: new Date("2026-11-20T10:00:00.000Z") };
+    expect(toCarrierBookingView(record, SHIPPER)).not.toHaveProperty("trackingLinkIssuedAt");
+  });
+});
+
 /* ══ cancellationPreview — ANN-01 servie, jamais recalculée front ═ */
 
 describe("cancellationPreview — le serveur annonce le remboursement (ANN-01/D39)", () => {

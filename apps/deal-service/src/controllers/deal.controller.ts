@@ -22,6 +22,7 @@ import {
   type BookingRecord,
   type CounterpartRecord,
 } from "../services/booking-view.mapper";
+import { activeTrackingLinkDates } from "../services/tracking-link.queries"; // D138 2A
 
 /**
  * deal.controller.ts — lecture seule (PR3, périmètre B1)
@@ -152,10 +153,15 @@ export const getDeal = async (
         : null;
 
     const viewParams = viewParamsFromSettings(await platformSettings().get()); // D62
+    // D138 2A — qu'un lien de suivi soit actif est un FAIT servi, et il est
+    // attaché AUX DEUX points de service : un `null` qui voudrait dire « pas
+    // de lien » ici et « on n'a pas regardé » là est le piège de D106.
+    const liensActifs = await activeTrackingLinkDates([booking.id]);
+    const dealAvecLien = { ...booking, trackingLinkIssuedAt: liensActifs.get(booking.id) ?? null };
     return res.status(200).json({
       success: true,
       viewerRole,
-      deal: toBookingView(booking, viewerRole, counterpart, deliveryCode, dispute, viewParams),
+      deal: toBookingView(dealAvecLien, viewerRole, counterpart, deliveryCode, dispute, viewParams),
     });
   } catch (error) {
     return next(error);
@@ -190,9 +196,11 @@ export const getMyBookings = async (
     );
 
     const viewParams = viewParamsFromSettings(await platformSettings().get()); // D62
+    // D138 2A — UNE lecture pour toute la liste (D128 3A), jamais une par ligne.
+    const liensActifs = await activeTrackingLinkDates(bookings.map((b) => b.id));
     const views = bookings.map((b) =>
       toShipperBookingView(
-        b,
+        { ...b, trackingLinkIssuedAt: liensActifs.get(b.id) ?? null },
         counterparts.get(b.carrierId) ?? GHOST_COUNTERPART(b.carrierId),
         new Date(),
         null,

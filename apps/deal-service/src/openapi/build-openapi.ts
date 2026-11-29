@@ -552,6 +552,18 @@ export function buildOpenApiDocument() {
           parameters: [dealIdPathParam],
           responses: { "200": jsonResponse("TrackingLinkResponse", "Tracking link"), "401": response401, "403": response403, "404": response404, "409": response409, "500": response500 },
         },
+        delete: {
+          tags: ["deals"],
+          summary: "Cut the active tracking link (D138) — shipper only, idempotent",
+          description:
+            "The recipient's page answers the uniform 404 from then on, and the next POST creates a NEW token. " +
+            "Unlike the creation, this is allowed whatever the deal status: a link outlives the delivery, so the power to cut it must too. " +
+            "Answers 200 with revoked=false when no link was active — the member asks that nobody sees, which is already true. 403 for the carrier.",
+          operationId: "revokeTrackingLink",
+          security: authSecurity,
+          parameters: [dealIdPathParam],
+          responses: { "200": jsonResponse("TrackingLinkRevocationResponse", "Revocation outcome"), "401": response401, "403": response403, "404": response404, "500": response500 },
+        },
       },
       "/track/{token}": {
         get: {

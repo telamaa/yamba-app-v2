@@ -119,7 +119,13 @@
     "subtitle": "Un lien sans compte : {recipientFirstName} voit où en est le colis, sans ton adresse ni le code.",
     "action": "Envoyer le lien de suivi",
     "message": "Bonjour {recipientFirstName} ! Ton colis arrive avec {carrierFirstName}. Suis-le ici : {url}",
-    "failed": "Impossible de créer le lien pour le moment."
+    "failed": "Impossible de créer le lien pour le moment.",
+    "active": "Un lien est actif depuis le {date}.",
+    "cut": "Couper le lien",
+    "cutTitle": "Couper le lien de suivi ?",
+    "cutBody": "{recipientFirstName} ne verra plus où en est le colis. Tu pourras en partager un nouveau quand tu veux.",
+    "cutCancel": "Annuler",
+    "cutDone": "Lien coupé. Plus personne ne peut suivre ce colis."
   },
   "parcel": {
     "title": "Ton colis",

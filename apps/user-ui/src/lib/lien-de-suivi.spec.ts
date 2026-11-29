@@ -75,3 +75,46 @@ describe("D137 ④ — la consigne du code ne présume plus le genre du destinat
     expect(dico("en").pickedUp.code.confidentialHint).toMatch(/never to \{carrierFirstName\}/);
   });
 });
+
+describe("D138 — couper le lien, côté site", () => {
+  const dico = (langue: "fr" | "en") =>
+    (JSON.parse(lire(`messages/${langue}/bookingTracker.json`)) as Record<string, any>).trackingLink;
+
+  it("le geste n'apparaît que s'il y a un lien actif", () => {
+    const code = lire(CARTE);
+    expect(code).toContain("booking.trackingLinkIssuedAt");
+    expect(code).toContain("{lienActifDepuis && (");
+  });
+
+  it("la confirmation est en DEUX TEMPS, dans le bloc", () => {
+    // D138 3A — le téléphone ouvre l'alerte native (D131 4A : le dépliement
+    // poussait les cartes pendant que le pouce visait) ; ici la raison ne
+    // s'applique pas. Une règle se rejoue avec son motif, pas sa conclusion.
+    const code = lire(CARTE);
+    expect(code).toContain("confirmeLaCoupure");
+    expect(code).toContain('t("cutCancel")');
+  });
+
+  it("couper passe par DELETE, et le lien en mémoire meurt avec", () => {
+    const code = lire(CARTE);
+    expect(code).toContain("revokeTrackingLink(booking.id)");
+    expect(code).toContain("setLink(null)");
+    expect(lire(API)).toContain("apiClient.delete");
+  });
+
+  it("l'écran RELIT au lieu de deviner le nouvel état", () => {
+    expect(lire(CARTE)).toContain("router.refresh()");
+  });
+
+  it.each(["fr", "en"] as const)("%s : la phrase d'état n'affirme que le vrai", (langue) => {
+    const phrase = dico(langue).active as string;
+    expect(phrase).toMatch(/\{date\}/);
+    expect(phrase).not.toMatch(/envoyé|partagé|sent|shared/i);
+  });
+
+  it("la date est écrite dans la langue du lecteur (D108)", () => {
+    const code = lire(CARTE);
+    expect(code).toContain("Intl.DateTimeFormat");
+    expect(code).not.toContain('toLocaleDateString("fr-FR")');
+  });
+});

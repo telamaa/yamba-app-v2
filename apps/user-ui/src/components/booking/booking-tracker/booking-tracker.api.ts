@@ -32,6 +32,16 @@ export async function issueTrackingLink(bookingId: string): Promise<TrackingLink
   return res.data;
 }
 
+/**
+ * D138 1A — couper le lien actif. Idempotent : `revoked: false` quand il n'y
+ * en avait aucun, et ce n'est pas une erreur. Après une coupure, `issueTrackingLink`
+ * rend un jeton NEUF — c'est le serveur qui s'en charge (D138 0B).
+ */
+export async function revokeTrackingLink(bookingId: string): Promise<{ revoked: boolean }> {
+  const res = await apiClient.delete<{ revoked: boolean }>(`/deals/${bookingId}/tracking-link`, { requireAuth: true });
+  return res.data;
+}
+
 /* ══ Erreur métier (pattern DealApiError, module carrier/deal) ═ */
 
 export type BookingApiErrorCode =

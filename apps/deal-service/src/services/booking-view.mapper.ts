@@ -52,6 +52,18 @@ export function viewParamsFromSettings(v: PlatformSettingsValues): ViewParams {
 
 export type BookingRecord = {
   id: string;
+  /**
+   * D138 2A — PAS UNE COLONNE DE `Booking` : le lien de suivi vit dans sa
+   * propre table (`TrackingLink`, `bookingId @unique`), sans relation Prisma
+   * déclarée. C'est l'APPELANT qui l'attache, en une lecture groupée pour une
+   * liste (D128 3A) ; le mapper reste pur et ne lit aucune base.
+   *
+   * Absent = « personne n'a regardé » ; c'est le seul cas où `null` et
+   * `undefined` ne disent pas la même chose ici, et c'est pour cela que les
+   * DEUX points de service l'attachent (D106 : demande toujours ce que vaut
+   * ta valeur vide).
+   */
+  trackingLinkIssuedAt?: Date | null;
   /** A172 — conditions d'annulation figées à la création (absentes sur les réservations antérieures). */
   cancellationTerms?: CancellationParams | null;
   tripId: string;
@@ -434,6 +446,7 @@ export function toShipperBookingView(
     // MÊME qui garde l'endpoint : trois déductions de front pour une question
     // qui n'en a qu'une, c'est trois réponses.
     canShareTracking: canIssueTrackingLink(booking.status),
+    trackingLinkIssuedAt: toIso(booking.trackingLinkIssuedAt ?? null),
 
     // A72 — la date d'ouverture du litige « non livré » est SERVIE (jamais calculée par le front).
     disputeOpensAt:

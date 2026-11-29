@@ -221,6 +221,13 @@ export type ShipperShipmentDto = {
    * champ, et l'absence ne doit pas faire croire à une interdiction.
    */
   canShareTracking?: boolean;
+  /**
+   * D138 2A — la date de création du lien ACTIF, nulle quand il n'y en a pas
+   * (jamais créé, ou coupé). Le nom dit la vérité : le serveur sait qu'un lien
+   * a été créé, pas que le membre l'a envoyé — la feuille de partage peut
+   * avoir été refermée.
+   */
+  trackingLinkIssuedAt?: string | null;
 };
 
 type DealResponse = {

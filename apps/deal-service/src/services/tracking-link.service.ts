@@ -8,7 +8,7 @@
 import { randomBytes } from "crypto";
 import prisma from "@packages/libs/prisma";
 import { AppError, ForbiddenError, NotFoundError } from "@packages/error-handler";
-import type { PublicTrackingResponse, TrackingLinkResponse } from "@packages/api-contracts";
+import type { PublicTrackingResponse, TrackingLinkResponse, TrackingLinkRevocationResponse } from "@packages/api-contracts";
 import {
   TRACKING_PATH_PREFIX,
   canIssueTrackingLink,
@@ -21,7 +21,11 @@ import {
 type Row = Record<string, unknown>;
 export type TrackingDb = {
   booking: { findUnique(args: Row): Promise<Row | null> };
-  trackingLink: { findUnique(args: Row): Promise<Row | null>; create(args: Row): Promise<Row> };
+  trackingLink: {
+    findUnique(args: Row): Promise<Row | null>;
+    create(args: Row): Promise<Row>;
+    update(args: Row): Promise<Row>;
+  };
   user: { findMany(args: Row): Promise<Row[]> };
   trip: { findUnique(args: Row): Promise<Row | null> };
 };
@@ -51,8 +55,26 @@ export function makeTrackingLinkService(
         throw new ForbiddenError("You are not a party to this deal.", { code: "NOT_A_PARTY" });
       }
       if (!canIssueTrackingLink(booking.status as string)) throw new AppError("Tracking is not available for this deal.", 409, true, { type: "booking", code: "TRACKING_NOT_AVAILABLE" });
+      // D138 0B — UN LIEN COUPÉ NE SE REPARTAGE PAS, IL SE REFAIT.
+      //
+      // Cette lecture rendait le jeton existant QUEL QUE SOIT `revokedAt` :
+      // après une coupure, l'Expéditeur aurait repartagé le même jeton mort en
+      // croyant envoyer un lien qui marche, et le destinataire aurait reçu un
+      // 404. Livrer la révocation sans réparer ceci aurait livré un mensonge
+      // au lieu d'un trou.
+      //
+      // La table porte `bookingId @unique` : un seul lien vivant par envoi,
+      // donc on MET À JOUR la ligne — jamais une seconde.
       let link = await db.trackingLink.findUnique({ where: { bookingId: booking.id }, select: { token: true, revokedAt: true } });
-      if (!link) link = await db.trackingLink.create({ data: { bookingId: booking.id, token: newToken(), revokedAt: null }, select: { token: true, revokedAt: true } });
+      if (!link) {
+        link = await db.trackingLink.create({ data: { bookingId: booking.id, token: newToken(), revokedAt: null }, select: { token: true, revokedAt: true } });
+      } else if (link.revokedAt) {
+        link = await db.trackingLink.update({
+          where: { bookingId: booking.id },
+          data: { token: newToken(), revokedAt: null, createdAt: new Date() },
+          select: { token: true, revokedAt: true },
+        });
+      }
       const recipient = (booking.recipient as { firstName?: string; phoneE164?: string | null } | null) ?? {};
       const token = link.token as string;
       // D137 1A/1C — l'hôte vient du serveur. En production sans
@@ -71,6 +93,32 @@ export function makeTrackingLinkService(
         recipientFirstName: recipient.firstName ?? "",
         recipientPhoneE164: recipient.phoneE164 ?? null,
       };
+    },
+
+    /**
+     * DELETE /deals/:id/tracking-link — D138 1A/1B/1C.
+     *
+     * L'Expéditeur SEUL (403 `SHIPPER_ONLY` au Voyageur, comme pour la
+     * création). Mais **pas la même porte que la création** : `canIssueTrackingLink`
+     * ferme hors des cinq statuts partageables, alors que la page publique ne
+     * regarde pas le statut du deal — un lien SURVIT à la fin de l'envoi, donc
+     * le pouvoir de le couper doit lui survivre aussi.
+     *
+     * Idempotent : couper deux fois, ou couper sans lien, n'est pas une
+     * erreur — le membre demande que plus personne ne voie, et c'est vrai dans
+     * les trois cas. La réponse dit seulement ce qui s'est réellement passé.
+     */
+    async revoke(userId: string, bookingId: string): Promise<TrackingLinkRevocationResponse> {
+      const booking = await db.booking.findUnique({ where: { id: bookingId }, select: { id: true, shipperId: true, carrierId: true, isDeleted: true } });
+      if (!booking || booking.isDeleted) throw new NotFoundError("Deal not found.", { code: "DEAL_NOT_FOUND" });
+      if (booking.shipperId !== userId) {
+        if (booking.carrierId === userId) throw new ForbiddenError("Only the shipper shares the tracking link.", { code: "SHIPPER_ONLY" });
+        throw new ForbiddenError("You are not a party to this deal.", { code: "NOT_A_PARTY" });
+      }
+      const link = await db.trackingLink.findUnique({ where: { bookingId: booking.id }, select: { revokedAt: true } });
+      if (!link || link.revokedAt) return { revoked: false };
+      await db.trackingLink.update({ where: { bookingId: booking.id }, data: { revokedAt: new Date() }, select: { revokedAt: true } });
+      return { revoked: true };
     },
 
     /** GET /track/:token — sans session. Contenu minimal, 404 uniforme. */

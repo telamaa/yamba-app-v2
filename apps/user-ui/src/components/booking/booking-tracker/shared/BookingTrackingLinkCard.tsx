@@ -7,10 +7,11 @@
  * lui-même : WhatsApp vers le numéro qu'il a saisi, SMS natif, copie. Yamba n'envoie rien.
  */
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, Copy, Link2, MessageCircle, MessageSquare } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
 import { track } from "@/lib/analytics";
-import { issueTrackingLink } from "../booking-tracker.api";
+import { issueTrackingLink, revokeTrackingLink } from "../booking-tracker.api";
 import type { Booking } from "../booking-tracker.types";
 
 export default function BookingTrackingLinkCard({
@@ -23,6 +24,7 @@ export default function BookingTrackingLinkCard({
   sansCadre?: boolean;
 }) {
   const t = useTranslations("bookingTracker.trackingLink");
+  const locale = useLocale();
   /**
    * D137 2A — le droit vient du serveur. Il est vrai dans les quatre vues qui
    * montent déjà cette carte : ce garde ne déplace aucun pixel, il supprime la
@@ -33,7 +35,17 @@ export default function BookingTrackingLinkCard({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * D138 3A — la confirmation prend la forme de son appareil. Le téléphone
+   * ouvre l'alerte native (D131 4A : le dépliement poussait les cartes pendant
+   * que le pouce visait) ; ici, deux temps dans le bloc, parce que la raison
+   * de D131 4A était le POUCE et qu'elle ne se transpose pas à une souris.
+   * Une règle se rejoue avec son motif, pas avec sa conclusion.
+   */
+  const [confirmeLaCoupure, setConfirmeLaCoupure] = useState(false);
+  const router = useRouter();
   const recipientFirstName = booking.recipient.firstName;
+  const lienActifDepuis = booking.trackingLinkIssuedAt ?? null;
 
   async function ensureLink(): Promise<{ url: string; phone: string | null } | null> {
     if (link) return link;
@@ -69,6 +81,22 @@ export default function BookingTrackingLinkCard({
     }
   }
 
+  async function cut() {
+    setBusy(true);
+    setError(null);
+    try {
+      await revokeTrackingLink(booking.id);
+      void track("tracking_link_revoked", { bookingId: booking.id });
+      setConfirmeLaCoupure(false);
+      setLink(null); // le lien en mémoire est mort : on ne le réaffiche pas
+      router.refresh();
+    } catch {
+      setError(t("cutFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const btn = "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-[12.5px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
   /**
    * D135 2A — `sansCadre` : le bloc vit DANS celui du partage du code quand il
@@ -88,7 +116,35 @@ export default function BookingTrackingLinkCard({
         <button type="button" disabled={busy} onClick={() => share("copy")} className={btn}>{copied ? <Check size={13} /> : <Copy size={13} />}{copied ? t("copied") : t("copy")}</button>
       </div>
       {link && <p className="mt-2 break-all text-[11.5px] text-slate-500">{link.url}</p>}
+      {/* D138 2A — on ne propose de couper que s'il y a quelque chose à couper,
+          et la phrase n'affirme que le vrai : le serveur sait qu'un lien a été
+          CRÉÉ, pas que l'Expéditeur l'a envoyé. */}
+      {lienActifDepuis && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
+          <span>{t("active", { date: formatDay(lienActifDepuis, locale) })}</span>
+          {confirmeLaCoupure ? (
+            <>
+              <span className="text-slate-700 dark:text-slate-300">{t("cutConfirm", { recipientFirstName })}</span>
+              <button type="button" disabled={busy} onClick={cut} className="font-semibold text-red-600 underline underline-offset-2 disabled:opacity-60">
+                {t("cut")}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setConfirmeLaCoupure(false)} className="underline underline-offset-2">
+                {t("cutCancel")}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmeLaCoupure(true)} className="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200">
+              {t("cut")}
+            </button>
+          )}
+        </div>
+      )}
       {error && <p className="mt-2 text-[12px] text-red-600">{error}</p>}
     </Cadre>
   );
+}
+
+/** Le jour, dans la langue du lecteur (D108 : un nombre affiché s'écrit dans la langue de celui qui le lit). */
+function formatDay(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", { day: "numeric", month: "long" }).format(new Date(iso));
 }

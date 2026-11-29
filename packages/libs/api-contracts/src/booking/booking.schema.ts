@@ -315,6 +315,22 @@ export const ShipperBookingViewSchema = z
     canShareTracking: z.boolean().meta({
       description: "Whether POST /deals/:id/tracking-link would succeed for this deal — served, never deduced by a front (D137)",
     }),
+
+    /**
+     * D138 2A — QU'UN LIEN SOIT ACTIF EST UN FAIT, PAS UNE DÉDUCTION.
+     *
+     * Proposer « couper le lien » sans savoir s'il y a quelque chose à couper
+     * serait une porte qui ne mène nulle part (D134). Le NOM dit la vérité :
+     * le serveur sait qu'un lien a été CRÉÉ, jamais que le membre l'a envoyé —
+     * la feuille de partage peut être refermée.
+     *
+     * Nul quand aucun lien n'est actif (jamais créé, ou coupé). Servi au
+     * détail ET en liste : un même `null` qui voudrait dire « pas de lien »
+     * ici et « on n'a pas regardé » là est le piège de D106.
+     */
+    trackingLinkIssuedAt: z.iso.datetime().nullable().meta({
+      description: "When the currently ACTIVE tracking link was created; null when none is active (never issued, or revoked) — D138",
+    }),
   })
   .meta({
     id: "ShipperBookingView",
