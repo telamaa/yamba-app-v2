@@ -44,8 +44,19 @@ export const TICKET_REJECTION_REASONS = ["ILLEGIBLE", "DATES_MISMATCH", "NAME_MI
 export type TicketRejectionReasonValue = (typeof TICKET_REJECTION_REASONS)[number];
 
 export function tripTicketRejectionReason(
-  documents: ReadonlyArray<{ type: string; status: string; rejectionReason?: string | null; rejectedAt?: Date | string | null }>
+  documents: ReadonlyArray<{ type: string; status: string; rejectionReason?: string | null; rejectedAt?: Date | string | null }>,
+  trajet: { status: string; isDeleted: boolean; departureAt: Date | null },
+  now: Date = new Date()
 ): TicketRejectionReasonValue | null {
+  // D130 1E — UN REFUS NE SE RÉPARE PAS SUR UN TRAJET QUI EST PARTI.
+  //
+  // Vu à l'écran dans la section « Passés » de « Mes trajets » : le bloc
+  // proposait de redéposer un billet sur un trajet terminé. Or le serveur
+  // REFUSE de revoir le billet d'un trajet parti, annulé, terminé, archivé ou
+  // supprimé — donc la sortie annoncée n'existe plus, et l'écran promettait un
+  // geste que l'API rejette. La règle existe déjà juste en dessous : on
+  // l'appelle, on ne la réécrit pas.
+  if (ticketNotReviewableReason(trajet, now) !== null) return null;
   if (tripTicketStatusFromDocuments(documents) !== "REJECTED") return null;
   const instant = (v: Date | string | null | undefined) => (v == null ? -1 : new Date(v).getTime());
   const rejetes = documents
