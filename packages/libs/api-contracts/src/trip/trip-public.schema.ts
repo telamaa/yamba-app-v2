@@ -56,6 +56,17 @@ export const PublicCarrierSchema = z
     bio: z.string().nullish(),
     isVerified: z.boolean(),
     isSuperCarrier: z.boolean(),
+    /**
+     * D141 1A — LE NIVEAU DE RÉPUTATION, SERVI.
+     *
+     * L'app l'écrivait « Nouveau Voyageur » dès que `ratingsCount` valait 0 —
+     * une DÉDUCTION, qui ment pour un Voyageur ayant terminé douze courses
+     * dont aucune note n'est encore révélée (le double-aveugle de D53). Le
+     * serveur le calcule déjà ; il le sert.
+     */
+    reputationLevel: z.enum(["NEW", "CONFIRMED", "TOP"]).meta({
+      description: "Visible reputation level (D29 ①) — served, never deduced from the absence of ratings (D141)",
+    }),
     ratingsAvg: z.number().nullish(),
     ratingsCount: z.number().int(),
     totalTripsPublished: z.number().int(),

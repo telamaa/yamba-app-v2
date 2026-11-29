@@ -81,6 +81,8 @@ export type PublicCarrier = {
   bio: string | null;
   isVerified: boolean;
   isSuperCarrier: boolean;
+  /** D141 1A — le niveau de réputation, SERVI (jamais déduit du nombre d'avis). */
+  reputationLevel: 'NEW' | 'CONFIRMED' | 'TOP';
   ratingsAvg: number;
   ratingsCount: number;
   totalTripsPublished: number;

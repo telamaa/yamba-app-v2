@@ -11026,3 +11026,41 @@ seront repris le jour où un écran en dépendra.
 
 Et **trois trajets** restent sans pays : ils n'en ont jamais porté, sous aucune forme. On ne devine
 pas un pays à partir d'une ville — « Paris » existe aussi au Texas.
+
+---
+
+# D141 — Voir la réputation, et suivre un Voyageur (29/11/2026)
+
+## Le besoin
+
+Le produit demande à ses membres de se noter — D136 vient d'ouvrir ce geste aux Voyageurs — et ne
+leur montrait **jamais le résultat**. Aucun écran de l'app ne menait au profil d'un membre, et le
+seul niveau affiché (« Nouveau Voyageur ») était **deviné** à partir de l'absence d'avis.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D141-1** | Le niveau de réputation est **servi par le serveur**, jamais déduit de l'absence d'avis. | Un Voyageur confirmé dont les notes ne sont pas encore révélées serait affiché « Nouveau ». |
+| **RG-D141-2** | Un niveau ne s'affiche **jamais seul** : ses critères l'accompagnent. | D29 ① : des faits explicables, jamais une note globale opaque. |
+| **RG-D141-3** | Les faits montrés sont ceux que le membre **contrôle** : note, courses terminées, annulations tardives. | On ne juge pas quelqu'un sur ce qu'il ne peut pas changer. |
+| **RG-D141-4** | Les libellés et critères sont **identiques sur les deux fronts**. | Un même niveau ne se raconte pas de deux façons. |
+| **RG-D141-5** | Le profil d'un membre est **atteignable** depuis un trajet. | Un bloc qui donne envie d'en savoir plus sans offrir de geste est une impasse. |
+| **RG-D141-6** | Suivre un Voyageur se fait **depuis son profil**, et l'état vient du serveur. | Le membre décide là où il regarde la personne. |
+| **RG-D141-7** | Un visiteur non connecté ne se voit pas proposer de suivre. | On ne propose pas un geste qui finirait en refus. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir un trajet, taper la ligne du Voyageur | Son **profil public** |
+| **2** | Lire le bloc « Comme Voyageur » | Le niveau, **son critère**, et les trois faits |
+| **3** | Un Voyageur avec 12 courses et aucun avis révélé | **Confirmé**, pas « Nouveau » |
+| **4** | Taper « Suivre » | Il apparaît dans **Favoris › Voyageurs suivis** |
+| **5** | Taper à nouveau | Il en disparaît |
+| **6** | Visiteur non connecté | Le profil se lit, **aucun bouton Suivre** |
+
+## Ce qui reste dû au métier
+
+La **liste complète des avis** d'un membre (l'app en montre les plus récents) et la **liste de ses
+trajets**. Deux écrans qui n'existent pas encore côté natif.
