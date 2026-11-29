@@ -79,9 +79,21 @@ const SURFACES: ReadonlyArray<{ fichier: string; forme: 'texte' | 'drapeau'; rai
   // trajets, je sais d'où je pars ») est donc retirée, pas contournée.
   { fichier: 'src/app/trips/mine.tsx', forme: 'texte' },
   { fichier: 'src/app/shipments/mine.tsx', forme: 'texte' },
+  // D139 — la fiche d'un trajet : elle PORTAIT une ligne de pays, qui lisait
+  // `country` (le nom d'affichage) là où le serveur sert `countryCode` sur
+  // treize trajets vivants. Elle n'avait donc jamais rien montré sur ceux-là.
+  { fichier: 'src/app/trip/[id].tsx', forme: 'texte' },
 ];
 
 const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
+  {
+    // Trouvé par le détecteur ÉLARGI de D139, dès sa première passe : il
+    // nomme ses champs `origin.countryCode` / `origin.city`, forme que
+    // l'ancien balayage ne voyait pas.
+    fichier: 'src/app/booking/parcel.tsx',
+    raison:
+      "Étape 1 du tunnel de réservation : le corridor y est le rappel du trajet DÉJÀ choisi, en une ligne de rappel sous le titre — et il porte son DRAPEAU, qui lève Congo/RDC sans consommer de hauteur sur un écran où sept étapes s'enchaînent.",
+  },
   {
     fichier: 'src/app/(tabs)/index.tsx',
     raison:
@@ -119,7 +131,17 @@ describe('D131 ② — le recensement du téléphone balaie, il n’énumère pa
       // « oubliés », dont sept formulaires de saisie. **Un faux positif dans
       // un balayage coûte autant qu'un trou** (D110), parce qu'on finit par le
       // désactiver — septième fois ce mois-ci dans ce dépôt.
-      const rend = /\b(originCity|fromCity)\b/.test(code) && /\b(destinationCity|toCity)\b/.test(code);
+      // D139 2A — IL ÉTAIT TROP ÉTROIT, ET C'EST LE PIRE DES DEUX DÉFAUTS.
+      //
+      // Il n'acceptait que les noms PLATS de l'API ; la fiche d'un trajet
+      // nomme les siens `origin.city` / `destination.city` dans son propre
+      // DTO, donc elle n'a jamais été balayée — et elle n'avait jamais montré
+      // un pays. Ce dépôt a corrigé onze détecteurs trop LARGES ce mois-ci ;
+      // celui-ci était trop ÉTROIT, et **un faux négatif est pire qu'un faux
+      // positif parce qu'il rassure** (A224 lot 5, mot pour mot).
+      const depart = /\b(originCity|fromCity)\b/.test(code) || /\borigin\.city\b/.test(code);
+      const arrivee = /\b(destinationCity|toCity)\b/.test(code) || /\bdestination\.city\b/.test(code);
+      const rend = depart && arrivee;
       return rend ? [relatif] : [];
     });
   };
@@ -194,5 +216,51 @@ describe('D131 ④ — supprimer un souhait passe par l’alerte du système', (
   it("l'app n'a qu'une façon de demander « es-tu sûr ? »", () => {
     // `trips/mine.tsx` confirme déjà ainsi l'annulation et la suppression.
     expect(lire('src/app/trips/mine.tsx')).toContain('Alert.alert');
+  });
+});
+
+describe('D139 — la fiche d’un trajet montre « Ville, Pays », et elle part du CODE', () => {
+  const ecran = () => lire('src/app/trip/[id].tsx');
+
+  it('le format est sur UNE ligne, le pays imbriqué dans la ville', () => {
+    const code = ecran();
+    expect(code).toContain('suffixeDuPays(paysAffiche(trip.origin, locale))');
+    expect(code).toContain('suffixeDuPays(paysAffiche(trip.destination, locale))');
+  });
+
+  it('le pays n’est PAS à la taille de la ville — une couleur n’est pas une hiérarchie', () => {
+    // D99 bis 3, payé le 14/11 sur la carte de résultat : un pays écrit à
+    // 15 px à côté d'une ville à 15 px ne diffère que par la teinte.
+    const code = ecran();
+    expect(code).toContain('fontSize: TAILLE_DU_PAYS');
+    expect(code).toContain('themeColor="textSecondary"');
+    // La taille vient de la règle partagée, jamais d'un littéral (D110).
+    expect(code).not.toMatch(/fontSize:\s*12\b/);
+  });
+
+  it('la virgule appartient au pays : jamais d’orpheline', () => {
+    expect(ecran()).toContain('pays ? `${SEPARATEUR_VILLE_PAYS}${pays}` : \'\'');
+  });
+
+  it('le pays vient du CODE, et le nom stocké n’est qu’un repli', () => {
+    // MESURÉ le 29/11 sur les 45 trajets vivants : 12 ont le nom ET le code,
+    // 17 le nom seul, 13 le code seul, 3 aucun. Chaque front lisait une
+    // colonne, donc chacun était aveugle sur un sous-ensemble différent.
+    const code = ecran();
+    expect(code).toContain('countryName(lieu.countryCode, locale) ?? lieu.country');
+    // L'ordre compte : partir du nom stocké afficherait « France » à un
+    // lecteur anglophone, ce que D108 interdit.
+    expect(code).not.toContain('lieu.country ?? countryName');
+  });
+
+  it('l’ancienne ligne de pays, qui ne s’affichait jamais, a disparu', () => {
+    expect(ecran()).not.toContain('{trip.origin.country ? (');
+    expect(ecran()).not.toContain('{trip.destination.country ? (');
+  });
+
+  it('et le libellé peut tenir sur deux lignes : « Brazzaville, Congo » est long', () => {
+    // D133 avait payé la troncature (« Kinshasa, C… ») : un corridor tronqué
+    // ne dit plus où va le colis.
+    expect(ecran()).toContain('numberOfLines={2}');
   });
 });

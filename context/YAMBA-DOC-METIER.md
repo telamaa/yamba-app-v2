@@ -10945,3 +10945,44 @@ prévu la révocation côté serveur et ne l'avait proposée nulle part.
 Rien sur ce parcours. Reste la **réputation visible** (D29 ①), absente de l'app, et une gêne
 relevée en chemin : sur l'écran d'un envoi, **une session expirée se présente comme une panne de
 réseau** — le membre cherche son réseau au lieu de se reconnecter.
+
+---
+
+# D139 — Le pays sur la fiche d'un trajet (29/11/2026)
+
+## Le besoin
+
+Un Expéditeur compare des trajets. « Paris → Montréal » ne dit pas où il envoie tant que le pays
+n'est pas là — et deux villes homonymes existent plus souvent qu'on ne croit (Brazzaville / Kinshasa,
+Londres / London, Cambridge).
+
+La fiche d'un trajet **portait** une ligne de pays qui ne s'affichait jamais sur treize des
+quarante-cinq trajets vivants.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D139-1** | Sur la fiche d'un trajet, le lieu s'écrit « **Ville, Pays** ». | Le pays fait partie de l'adresse quand on compare deux trajets. |
+| **RG-D139-2** | Le pays est écrit **plus petit et plus clair** que la ville. | Un pays à la taille de la ville ne diffère que par la couleur, et une couleur n'est pas une hiérarchie. |
+| **RG-D139-3** | Le pays s'affiche dans la **langue du lecteur**. | Un nom figé à la publication s'afficherait en français à un lecteur anglophone. |
+| **RG-D139-4** | La virgule ne s'affiche **jamais sans le pays**. | « Paris, » n'est pas une adresse. |
+| **RG-D139-5** | La carte de résultat garde son **drapeau**. | Décision du 28/09, confirmée : zéro ligne consommée, et Congo/RDC levés d'un coup d'œil. |
+| **RG-D139-6** | Les écrans de **suivi** n'affichent pas le pays. | Le choix est fait : le corridor y est un rappel de contexte, pas une comparaison. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir une fiche de trajet | « **Paris**, France » et « **Montréal**, Canada » dans la frise |
+| **2** | Regarder la taille | Le pays visiblement **plus petit** et plus clair que la ville |
+| **3** | Basculer l'app en anglais | « Paris, **France** » → « Paris, **France** », « Montréal, **Canada** » |
+| **4** | Un trajet sans pays connu | La ville **seule**, sans virgule |
+| **5** | Revenir à la recherche | Le **drapeau**, comme avant |
+
+## Ce qui reste dû au métier
+
+**La donnée elle-même.** Mesuré le 29/11 sur les 45 trajets vivants : 12 portent le nom et le code
+du pays, **17 le nom seul**, **13 le code seul**, 3 aucun des deux. Tant que ce n'est pas réparé,
+**dix-sept trajets n'affichent aucun drapeau** sur la page de recherche. C'est un lot à part :
+remplir le code partout, et l'exiger des écrivains.

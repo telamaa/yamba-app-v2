@@ -15967,3 +15967,174 @@ donc en deux temps, dans le bloc.
 - Cycle complet mesuré sur la pile : créer → actif en liste → couper → 404 → recouper → jeton neuf
   qui répond 200
 - Contre-épreuves : quatre rouges attendus, quatre obtenus
+
+---
+
+# Chapitre — Le détecteur trop étroit (D139)
+
+## Le point de départ
+
+Un retour de recette d'une ligne : « le mobile n'affiche pas le format Ville, Pays ». La réponse
+paresseuse serait d'aller changer une mise en page. La réponse juste commence par **lire l'écran
+accusé** :
+
+```tsx
+{trip.origin.country ? (
+  <ThemedText type="small" themeColor="textSecondary">{trip.origin.country}</ThemedText>
+) : null}
+```
+
+La ligne existe. Elle est correcte. Elle ne s'affiche jamais.
+
+```
+GET /api/trips/<id>/public
+→ origin → city='Paris' | country=None | countryCode='FR'
+```
+
+### La notion : un `? :` qui ne s'affiche pas ne ressemble pas à un bug
+
+Le code ne plante pas, aucun test ne rougit, et l'absence est **plausible** — « ce trajet n'a pas
+de pays renseigné ». C'est le même masque que D131 ③ (« Pas de prochain trajet », affiché quoi
+qu'il arrive) : **une phrase d'absence crédible couvre un silence indéfiniment**.
+
+Le réflexe à prendre : quand un champ ne s'affiche jamais, **demander au serveur ce qu'il sert
+réellement**, pas relire le composant.
+
+## Étape 1 — Compter avant de conclure
+
+Le serveur sert `countryCode` et pas `country` pour CE trajet. Est-ce la règle ou l'exception ?
+
+```ts
+const rows = await prisma.trip.findMany({ where: { isDeleted: false }, select: { originCountry: true, originCountryCode: true, … } });
+```
+
+```
+trajets vivants : 45
+  nom ET code        : 12
+  nom SEUL           : 17   → la carte de résultat n'affiche AUCUN drapeau
+  code SEUL          : 13   → la fiche n'affiche AUCUN pays
+  ni l'un ni l'autre : 3
+```
+
+**Trente-trois sur quarante-cinq.** Et surtout : **les deux fronts sont aveugles sur des
+sous-ensembles différents**, parce qu'ils lisent des colonnes différentes. C'est ce qui a permis au
+défaut de vivre si longtemps — aucun des deux n'a jamais eu l'air cassé *en permanence*.
+
+> **Un même fait stocké dans deux colonnes dont aucune n'est obligatoire est une invitation
+> permanente à la divergence.** Elle a été acceptée : chaque front a choisi sa colonne.
+
+## Étape 2 — Choisir laquelle est le fait
+
+```prisma
+originCountry     String // Affichage (locale-dependent)
+originCountryCode String // ISO 3166-1 alpha-2 (ex: "FR")
+```
+
+Le schéma le dit lui-même : l'un est un **affichage**, l'autre est un **fait**. Un affichage stocké
+est figé dans la langue de celui qui a publié — ce que D108 a chassé des deux fronts huit jours
+plus tôt. Le code, lui, se traduit à la lecture :
+
+```ts
+function paysAffiche(lieu: { country: string | null; countryCode: string | null }, locale: string): string | null {
+  return countryName(lieu.countryCode, locale) ?? lieu.country;
+}
+```
+
+**L'ordre EST la décision.** `lieu.country ?? countryName(...)` compilerait aussi bien et serait
+faux : il préférerait la chaîne figée. Une fiche épingle donc l'ordre, pas seulement la présence :
+
+```ts
+expect(code).toContain('countryName(lieu.countryCode, locale) ?? lieu.country');
+expect(code).not.toContain('lieu.country ?? countryName');
+```
+
+## Étape 3 — Le défaut que seule la relecture d'écran attrape
+
+Premier jet :
+
+```tsx
+<ThemedText type="smallBold" style={styles.placeCity}>
+  {libelleVilleEtPays(trip.origin.city, paysAffiche(trip.origin, locale))}
+</ThemedText>
+```
+
+Une chaîne, un style. **Le pays hérite de la graisse et de la taille de la ville.** C'est exactement
+ce que D99 bis 3 avait corrigé le 14/11 sur la carte de résultat : *un pays écrit à la taille de la
+ville ne diffère que par la couleur, et une couleur n'est pas une hiérarchie*.
+
+Et le dépôt **avait déjà la règle**, posée par D131 et utilisée par les favoris :
+
+```tsx
+<ThemedText type="smallBold" style={styles.placeCity} numberOfLines={2}>
+  {trip.origin.city}
+  <ThemedText type="small" themeColor="textSecondary" style={styles.placeCountry}>
+    {suffixeDuPays(paysAffiche(trip.origin, locale))}
+  </ThemedText>
+</ThemedText>
+```
+
+Trois choses se jouent dans ces six lignes :
+
+1. **Le `Text` imbriqué** est le seul moyen, en React Native, d'avoir deux styles sur une ligne qui
+   se renvoie à la ligne proprement. Ce n'est pas un détail de goût : deux `Text` côte à côte dans
+   une `View` ne partagent pas le même flux de texte.
+2. **`fontSize: TAILLE_DU_PAYS`** vient du module partagé. Écrire `12` ici serait la faute de D110 —
+   un littéral recopié diverge. Et pas de `fontWeight` : dans ce dépôt la graisse vient de la
+   **famille** (sur Android le système épaissit un dessin déjà épais).
+3. **`suffixeDuPays`** attache la virgule au pays. Troisième fois que ce dépôt l'écrit (D100 3B,
+   D127, D130) : *un séparateur ne s'affiche pas sans la valeur qu'il introduit*.
+
+## Étape 4 — Un détecteur peut être trop ÉTROIT
+
+Pourquoi le recensement de D131, qui balaie tous les écrans rendant un corridor, n'a-t-il jamais
+signalé cette fiche ?
+
+```ts
+const rend = /\b(originCity|fromCity)\b/.test(code) && /\b(destinationCity|toCity)\b/.test(code);
+```
+
+Il n'accepte que les noms **plats** de l'API. Cet écran nomme les siens `origin.city` /
+`destination.city` dans son propre DTO. **Il était invisible.**
+
+### La notion : les deux erreurs d'un balayage ne se valent pas
+
+Ce dépôt a corrigé **onze détecteurs trop LARGES** ce mois-ci : un `fontWeight` trouvé dans un
+commentaire, `depart|arrivee` qui ramassait seize écrans, une fenêtre de 300 caractères qui
+accusait un appel correct. Un faux positif est bruyant, agaçant — et **il se voit**.
+
+Celui-ci était trop **étroit**, et c'est le pire des deux :
+
+> **Un faux négatif est pire qu'un faux positif parce qu'il rassure.** (A224 lot 5, mot pour mot,
+> le jour où son propre détecteur ne matchait que les guillemets doubles.)
+
+Le correctif accepte les deux formes — et **trouve un écran de plus dès sa première passe**,
+`booking/parcel.tsx`, classé en exception avec sa raison. Un balayage élargi qui ne trouve rien
+mérite qu'on se demande s'il a vraiment été élargi.
+
+## Pièges payés dans ce lot
+
+1. **Le piège de D102, à la lettre.** Import ajouté dans une passe *postérieure* à son usage →
+   Metro sert la transformation intermédiaire → `ReferenceError: Property 'libelleVilleEtPays'
+   doesn't exist`, avec typecheck et 1 692 fiches **vertes**. Un `touch` ne suffit pas : `--clear`,
+   **et** un redémarrage froid de l'app (`simctl terminate host.exp.Exponent`).
+2. **Une capture rouge n'accuse pas forcément le lot** (payé deux fois aujourd'hui) : « Impossible
+   d'afficher ton envoi » venait d'une **session perdue**, pas du code. Descendre d'un cran a coûté
+   deux minutes ; accuser aurait coûté une réécriture.
+3. **Un arbitrage ouvert trop longtemps finit par ressembler à un oubli.** Le drapeau de la carte de
+   résultat attendait depuis le 28/09 et avait été signalé deux fois « en attente ». Posé comme une
+   question tranchée, il a été réglé en une phrase — et il est maintenant **écrit** comme une
+   décision.
+
+## Pour aller plus loin
+
+- **Le vrai lot suivant est la donnée** : remplir `*CountryCode` partout (précédent
+  `repair-absent-scalars.ts`), l'exiger des écrivains, cesser de servir un nom stocké. Tant que ce
+  n'est pas fait, **dix-sept trajets n'ont pas de drapeau**.
+- **Chercher les autres doubles stockages** : pour chaque paire `<x>` / `<x>Code` du schéma,
+  demander laquelle est obligatoire. Si la réponse est « aucune », c'est un D139 en attente.
+
+## Mesures
+
+- mobile **1 688 → 1 694** (79 suites) · 11 typechecks, 7 suites de service, i18n : verts
+- **Vu à l'écran** : « **Paris**, France → **Montréal**, Canada » sur un trajet qui n'avait que le
+  code — il n'affichait rien avant
