@@ -22735,3 +22735,98 @@ D129 a livré 34 fiches vertes, et **trois de ses propres défauts n'étaient vi
 Mais la réciproque est aussi vraie : **le regard ne remplace pas la mesure** — c'est le DOM qui a
 donné les 212 px de course et le repli d'`Intl`, pas un coup d'œil. Et c'est la mesure qui a
 invalidé mon premier correctif **après** que je l'aie écrit, commenté et justifié.
+
+---
+
+# D131 — Un recensement qui balaie, et un onglet qui n'a jamais rien dit (29/11/2026)
+
+Branche `feat/ville-pays-balaye`. Lot B des cinq de la recette du 29/11.
+
+> **Note de méthode, écrite d'abord parce qu'elle compte** : cette décision a été gravée au
+> registre **après** le code, ce que la règle du dépôt interdit. D98, D99 bis et D126 l'ont été
+> aussi, mais parce qu'elles avaient été TROUVÉES ; ici la moitié du lot était raisonnée d'avance.
+> C'est un manquement, pas une exception.
+
+## Le constat : l'énoncé était juste, le gardien ne gardait qu'une partie
+
+D127 avait écrit la règle — « toute surface où un trajet est l'objet du regard affiche son pays »
+— et l'avait confiée à une **liste de six fichiers écrite à la main**. Les trois onglets des
+favoris n'y étaient pas. Résultat : aucun pays nulle part dans les favoris, **sur aucun des deux
+fronts**, et un recensement vert pendant tout ce temps.
+
+**C'est la troisième fois ce mois-ci qu'un balayage écrit à la main manque ce qu'il devait voir** :
+le compteur de copies du geste photo (D130), ce recensement, et le détecteur de graisse qui visait
+un MOT plutôt qu'un usage (corrigé dans ce lot).
+
+## La forme qui tient : un périmètre déclaré, et l'interdiction d'en sortir sans se nommer
+
+Le jugement « un trajet est-il l'objet du regard ici ? » ne se mécanise pas. Le **périmètre**, si :
+
+```ts
+const FAMILLES = [
+  { dossier: "src/components/search",       raison: "…on y compare des trajets entre eux." },
+  { dossier: "src/components/trips",        raison: "…le trajet y est l'objet du regard." },
+  { dossier: "src/components/following",    raison: "…le prochain trajet se lit comme une offre." },
+  { dossier: "src/components/saved-routes", raison: "…le corridor que le membre doit reconnaître." },
+];
+// dans ces dossiers, TOUT fichier qui rend un corridor doit être classé
+```
+
+**Premier passage : quatre fichiers non classés côté site, quatre côté mobile.** Tous légitimes,
+tous désormais nommés avec leur raison (coquille de page, liste de prix d'un trajet déjà ouvert,
+formulaire de création, appel à l'action après une recherche vide…).
+
+## Ce que le balayage a trouvé, et qui valait mieux que ce qu'il cherchait
+
+```ts
+// apps/mobile — AVANT
+export type FollowedCarrier = {
+  user: { … };
+  nextTrip: { … } | null;     // ← à la RACINE
+};
+// apps/auth-service — ce que le serveur sert
+{ user: { …, nextUpcomingTrip }, followedAt, notifyNextTrip }
+```
+
+Le champ n'existait pas sous ce nom : l'onglet « Voyageurs » du téléphone affichait **« Pas de
+prochain trajet » quoi qu'il arrive**. Personne ne l'avait signalé — *« aucun prochain trajet »
+est une phrase plausible*.
+
+**Quatrième forme de D127 en trois jours** : un champ qui traverse le réseau et meurt à la
+déclaration — au TYPE (D127), sans DÉCLARATION (D128), dans la REQUÊTE (D129 2B), **sous un nom
+qui n'existe pas** (ici).
+
+Le serveur, lui, ne servait pas le pays du prochain trajet (son DTO est une liste blanche) :
+quatre champs y entrent, code ISO en tête.
+
+## Le téléphone a son jumeau — et son arbitrage reste ouvert
+
+`apps/mobile/src/lib/ville-et-pays.ts` (pur, zéro import) + un recensement mobile, qui n'existait
+pas. Mais **la carte de résultat garde son drapeau** : A215 l'a validé sur maquette le 28/09 et
+confirmé le 17/10 — zéro ligne consommée sur 390 px, Congo/RDC levés, pays dits en toutes lettres
+dans le nom accessible. **On ne renverse pas une décision de maquette en passant** : la question
+est posée, elle n'est pas tranchée ici.
+
+Et pour la ligne « prochain trajet », composée **dans** un gabarit i18n : le pays y entre au même
+rang que la ville. Un gabarit traduit ne porte pas deux rangs typographiques — mieux vaut un pays
+nommé qu'un pays absent.
+
+## Supprimer un souhait : l'alerte du système
+
+Le dépliement en place poussait les cartes du dessous **pendant que le pouce visait**. L'app
+confirmait déjà ainsi l'annulation et la suppression d'un trajet : une seule façon de demander
+« es-tu sûr ? », avec le style `destructive` du système.
+
+## Mesures
+
+- **mobile 1 587 → 1 601** (72 suites) · **user-ui 374 → 376** (27 suites) · auth-service 407
+- 11 typechecks, 7 suites, contrôle i18n : verts
+- Navigation vérifiée au simulateur par lien profond (`exp://…/--/favorites`)
+
+## Un détecteur corrigé en passant
+
+`typography.spec.ts` interdit tout `fontWeight` dans l'app (sur Android, une graisse posée à côté
+d'une famille nommée déclenche un gras de SYNTHÈSE). Il cherchait le **mot** : un commentaire qui
+explique pourquoi on n'écrit pas de graisse le faisait rougir. **Huitième détecteur trop grossier
+du dépôt ce mois-ci**, et toujours la même correction — dépouiller les commentaires, viser l'usage
+et jamais l'orthographe.

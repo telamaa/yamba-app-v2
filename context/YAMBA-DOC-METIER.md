@@ -10617,3 +10617,44 @@ se voient qu'à l'écran — ou ne se prouvent qu'en mesurant le DOM.
   gardés par une fiche qui interdit le dixième, non corrigés.
 - Le message d'erreur du téléversement (« Le fichier dépasse 5 Mo. ») reste en français en dur
   dans `useImageKitUpload`.
+
+---
+
+# D131 — Le pays dans les favoris, et un onglet qui disait faux (29/11/2026)
+
+## Le besoin
+
+« Dans favoris, l'affichage des villes ne prend pas en compte le format ville, pays — corriger
+partout : Trajets, Souhaits, Voyageurs. »
+
+Juste, et la cause est plus large : le recensement de D127 **énumérait six fichiers**, donc tout
+écran que personne n'avait listé lui était invisible.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D131-1** | Le pays s'affiche sur **toutes** les surfaces où l'on choisit ou compare un trajet — favoris, souhaits, Voyageurs suivis compris. | Deux villes homonymes ne se distinguent pas, et « Congo » ne dit pas lequel. |
+| **RG-D131-2** | Le gardien de cette règle **balaie une famille d'écrans** ; il n'énumère pas des fichiers. | Une liste écrite à la main ne garde que ce qu'on a pensé à y mettre. Troisième fois ce mois-ci. |
+| **RG-D131-3** | Hors de ces familles, le corridor est un **contexte** (suivi d'un envoi, fil de messages) : il n'a pas à porter le pays, et sa raison est écrite. | Le choix est déjà fait ; le pays n'aide plus à décider et alourdit l'écran. |
+| **RG-D131-4** | Dans une phrase traduite, le pays entre **au même rang** que la ville. | Un gabarit i18n ne porte pas deux rangs typographiques. Un pays nommé vaut mieux qu'un pays absent. |
+| **RG-D131-5** | Une destruction se confirme par l'**alerte du système**, jamais par un dépliement qui déplace la liste. | Un décalage de mise en page sous le doigt est la cause classique du geste raté. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir Favoris → Souhaits (téléphone) | « Paris**, France** → Perpignan**, France** », le pays plus petit et plus clair |
+| **2** | Ouvrir Favoris → Voyageurs (téléphone) | Le **prochain trajet s'affiche** (il disait « Pas de prochain trajet » quoi qu'il arrive) avec son pays |
+| **3** | Ouvrir « Voyageurs suivis » et « Alertes route » (site) | Même format « Ville, Pays », traduit pour le lecteur |
+| **4** | Supprimer un souhait (téléphone) | Une **alerte système**, bouton de destruction rouge, annulation par défaut |
+| **5** | Ajouter un écran qui compare des trajets sans afficher le pays | Le balayage **rougit en nommant le fichier** — il a sorti 8 fichiers à son premier passage |
+| **6** | La carte de résultat du téléphone | **Inchangée** : le pays y est un drapeau (A215), les pays sont dits dans le nom accessible |
+
+## Ce qui reste dû au métier
+
+- **Arbitrage ouvert** : sur la carte de résultat du téléphone, le pays est un **drapeau**
+  (validé sur maquette le 28/09). Le nommer en toutes lettres coûte une ligne ou un repli sur
+  390 px. À trancher.
+- « Mes trajets » et « Mes envois » du téléphone recevront le pays avec leur lot (statuts
+  colorés et tri).

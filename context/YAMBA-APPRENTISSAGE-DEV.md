@@ -14775,3 +14775,108 @@ toute la liste : deux trajets d'une même page ne se jugent pas à deux moments 
 - `Object.freeze` sur une liste exportée, un plafond exporté depuis le hook qui l'applique, une
   énumération descendue dans sa famille : trois formes d'une même règle — **un nombre, une règle,
   un domicile** (D110).
+
+---
+
+# Chapitre — Un gardien qui énumère ne garde que ce qu'on lui a dit (D131)
+
+> Lot `feat/ville-pays-balaye`. Ce que l'on apprend ici : la différence entre une liste et un
+> balayage, pourquoi un faux positif coûte aussi cher qu'un trou, et comment un champ peut
+> traverser le réseau et mourir de **quatre** façons différentes.
+
+## 1. Liste contre balayage
+
+D127 voulait garantir une règle sur « toutes les surfaces ». Son gardien :
+
+```ts
+const SURFACES = [
+  { fichier: "src/components/search/TripResultCard.tsx", … },
+  // … six fichiers écrits à la main
+];
+```
+
+Ce gardien est **vert par construction** sur tout écran qu'on a oublié d'y inscrire. Et c'est
+exactement ce qui est arrivé : trois onglets de favoris, deux fronts, aucun pays, zéro alerte.
+
+Le piège est subtil parce que la fiche *paraît* exhaustive : elle contient des exceptions, des
+raisons, un garde-fou « le recensement se garde lui-même ». Tout cela garde la QUALITÉ de ce qui
+est listé, jamais la COMPLÉTUDE de la liste.
+
+La forme qui tient sépare deux choses :
+
+```ts
+// 1. le PÉRIMÈTRE, mécanisable
+const FAMILLES = [{ dossier: "src/components/following", raison: "…" }, …];
+
+// 2. le JUGEMENT, humain, mais obligatoire à l'intérieur du périmètre
+const oublies = FAMILLES.flatMap(fichiersQuiRendentUnCorridor).filter((f) => !classes.has(f));
+expect(oublies).toEqual([]);
+```
+
+On n'automatise pas « est-ce une surface de comparaison ? » — on automatise **« as-tu répondu à
+la question pour ce fichier ? »**. Premier passage : huit fichiers sans réponse.
+
+## 2. Le détecteur doit viser l'usage, jamais l'orthographe
+
+Premier jet du balayage mobile :
+
+```ts
+const rend = /\boriginCity\b|\bfromCity\b|\bdepart\b/.test(code) && /…|\barrivee\b/.test(code);
+```
+
+Seize écrans déclarés « oubliés », dont sept **formulaires de saisie** du tunnel de publication,
+où `depart` est le nom d'un champ de brouillon. Un balayage qui crie au loup seize fois finit
+désactivé — **un faux positif coûte autant qu'un trou**. Le critère juste vise les champs que
+l'API SERT (`originCity`, `fromCity`) : six fichiers, tous pertinents.
+
+Même histoire, le même jour, sur une autre fiche : `typography.spec.ts` interdit `fontWeight` dans
+l'app et cherchait le **mot** — un commentaire expliquant pourquoi on n'en écrit pas la faisait
+rougir. La correction est toujours la même, et elle a maintenant son idiome dans ce dépôt :
+
+```ts
+const code = readFileSync(f, 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, ' ')
+  .replace(/\/\/[^\n]*/g, ' ');
+```
+
+## 3. Quatre façons pour un champ de mourir entre le serveur et l'écran
+
+En trois jours, ce dépôt a payé les quatre :
+
+| | Le champ… | Lot |
+|---|---|---|
+| ① | est servi, mais **le type du client ne le déclare pas** | D127 |
+| ② | est lu par le client, mais **le contrat ne le déclare pas** | D128 |
+| ③ | est déclaré partout, mais **la requête ne le demande pas** (`select`) | D129 |
+| ④ | est servi et déclaré, mais **sous un nom qui n'existe pas** | D131 |
+
+Le quatrième est le plus silencieux : le client lisait `nextTrip` à la racine quand le serveur
+sert `user.nextUpcomingTrip`. Aucune erreur, aucun type faux — `undefined` est une valeur
+parfaitement valide pour un champ optionnel — et un écran qui affiche sereinement **« Pas de
+prochain trajet » pour tout le monde, depuis toujours**.
+
+La leçon pratique : **quand un écran affiche un état vide plausible, va vérifier le NOM du champ
+dans la réponse réelle**, pas seulement son type.
+
+## 4. Confirmer une destruction : trois patrons, un choix
+
+- **le dépliement en place** (ce que faisait l'app) : la carte grandit, les cartes du dessous
+  descendent **pendant que le pouce vise**. C'est la cause classique du geste raté ;
+- **l'alerte du système** : rien ne bouge, le bouton destructif est rouge par le système,
+  VoiceOver l'annonce comme tel, l'annulation est le défaut. C'est ce que l'app faisait déjà pour
+  annuler ou supprimer un trajet ;
+- **détruire puis offrir « Annuler » cinq secondes** (Gmail) : un geste au lieu de deux, et
+  récupérable. **Meilleur dans l'absolu** — écarté ici faute de file de gestes dans le dépôt, et
+  parce qu'un souhait est pénible à ressaisir si l'annulation échoue.
+
+Le critère qui tranche n'est pas l'esthétique : c'est **ce que coûte l'erreur**, et **ce que le
+reste de l'application fait déjà**.
+
+## 5. Pour aller plus loin
+
+- Le mobile a maintenant son `lib/ville-et-pays.ts` pur, jumeau de celui du site. Ils ne
+  partagent pas de code (frontière de projet, D93) mais partagent leurs MESURES par recopie
+  gardée — le patron de `pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`.
+- Une décision validée sur maquette (le drapeau de la carte de résultat, A215) ne se renverse pas
+  au détour d'un lot : on l'isole, on l'écrit dans le recensement comme une forme à part entière,
+  et on pose la question.
