@@ -62,6 +62,7 @@ import {
   ShipmentTopBar,
   Steps,
 } from '@/components/shipment/shipment-kit';
+import { IdentityGate } from '@/components/identity-gate'; // D142 1C
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -110,7 +111,24 @@ type LoadState =
   | { kind: 'error'; correlationId: string | null }
   | { kind: 'loaded'; shipment: ShipperShipmentDto };
 
+/**
+ * D142 1C — L'ÉCRAN MONTRE LA PORTE, PAS UNE PANNE.
+ *
+ * Une session expirée affichait ici « Impossible d'afficher ton envoi ·
+ * Vérifie ta connexion » : un diagnostic FAUX, qui envoie le membre regarder
+ * son wifi. Les onglets répondaient déjà juste (D104) ; cet écran poussé
+ * n'était simplement pas branché. **La réponse existait, elle n'était pas
+ * branchée** — et un écran poussé passe toujours sa sortie (D104).
+ */
 export default function ShipmentReportScreen() {
+  return (
+    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+      <ShipmentReportScreenContent />
+    </IdentityGate>
+  );
+}
+
+function ShipmentReportScreenContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations('shipment');
   const locale = useLocale() as SupportedLocale;

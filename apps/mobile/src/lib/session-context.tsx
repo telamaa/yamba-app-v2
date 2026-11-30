@@ -20,6 +20,7 @@ import {
 
 import { usePreferredLocaleSetter } from '@/i18n/provider';
 import { forgetLastSearch } from '@/lib/last-search';
+import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
 import { clearPublishMemory } from '@/lib/publish-draft';
 import {
   bootstrapSession,
@@ -70,6 +71,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [setPreferredLocale]);
+
+  /**
+   * D142 1B — LE `status` CESSE D'ÊTRE UNE PHOTO PRISE AU DÉMARRAGE.
+   *
+   * Il était calculé une seule fois, au montage. Quand le rafraîchissement
+   * échouait en cours de route, le client jetait les jetons et **personne
+   * n'était prévenu** : l'app se croyait connectée jusqu'au prochain
+   * démarrage, proposait des gestes qui échouaient tous, et affichait une
+   * identité qui n'existait plus.
+   *
+   * On n'appelle PAS `signOut()` ici : il parle au serveur, et le serveur a
+   * déjà refusé. On enregistre seulement ce qui est vrai.
+   */
+  useEffect(
+    () =>
+      auxSessionsPerdues(() => {
+        setUser(null);
+        setPreferredLocale(null);
+        setStatus('anonymous');
+        clearPublishMemory();
+      }),
+    [setPreferredLocale]
+  );
 
   const signIn = useCallback(
     async (email: string, password: string, rememberMe = false) => {
