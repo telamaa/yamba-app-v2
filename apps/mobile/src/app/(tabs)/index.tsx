@@ -500,7 +500,25 @@ export default function SearchScreen() {
         }),
         true
       );
+      return;
     }
+
+    /**
+     * D145 — L'ACCUEIL MONTRE L'OFFRE, QUELLE QUE SOIT LA PORTE.
+     *
+     * Rien à consommer, rien à rejouer : on lance quand même la recherche large.
+     * Avant ce lot, seul le bouton « Parcourir les trajets sans compte » de l'écran de
+     * bienvenue posait le drapeau — donc un membre CONNECTÉ qui rouvrait l'app
+     * atterrissait sur un écran sans un seul trajet, avec pour tout contenu quatre
+     * suggestions de corridors. **Plus le membre était fidèle, plus son accueil était
+     * vide.** L'intention était pourtant déjà écrite dans `welcome.tsx` (« de vrais
+     * trajets, pas un formulaire vide ») : elle vivait juste du mauvais côté d'une
+     * condition — la famille de D104.
+     *
+     * L'ORDRE EST CELUI DE D106 et il compte : un rejeu l'emporte sur la recherche
+     * large, sinon on écraserait les résultats que le membre avait déjà.
+     */
+    void runSearchWith(paramsFor({ mode: 'all', sort: 'relevance' }), true);
     // Au montage uniquement : le drapeau est un geste d'atterrissage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

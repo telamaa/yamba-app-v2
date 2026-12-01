@@ -141,3 +141,50 @@ describe('l’écran consomme bien la mémoire', () => {
     expect(rejeu).toBeGreaterThan(atterrissage);
   });
 });
+
+describe('D145 — l’accueil montre l’offre, quelle que soit la porte', () => {
+  const ACCUEIL = readFileSync(
+    join(resolve(__dirname, '../..'), 'src/app/(tabs)/index.tsx'),
+    'utf8'
+  );
+
+  /** Les trois branches de l'effet de montage, dans l'ordre où elles s'exécutent. */
+  function branchesDeMontage(): string[] {
+    const debut = ACCUEIL.indexOf('if (consumeBrowseOnLanding())');
+    const fin = ACCUEIL.indexOf('}, []);', debut);
+    expect(debut).toBeGreaterThan(0);
+    const bloc = ACCUEIL.slice(debut, fin);
+    return bloc
+      .split('\n')
+      .filter((l) => /if \(|runSearchWith\(/.test(l))
+      .map((l) => l.trim());
+  }
+
+  it('aucune arrivée ne laisse l’écran VIDE : une recherche part toujours', () => {
+    // Avant D145, seul « Parcourir les trajets sans compte » posait le drapeau : un
+    // membre connecté qui rouvrait l'app atterrissait sur un écran sans un seul
+    // trajet. Plus il était fidèle, plus son accueil était vide.
+    const branches = branchesDeMontage();
+    // Deux conditions (drapeau, rejeu) et TROIS lancements : le dernier est le repli.
+    expect(branches.filter((l) => l.startsWith('if ('))).toHaveLength(2);
+    expect(branches.filter((l) => l.includes('runSearchWith(')).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('le REJEU passe AVANT la recherche large — sinon on écrase ce que le membre avait', () => {
+    // L'ordre est la règle de D106 : replayer par-dessus des résultats affichés
+    // rouvrirait le scintillement du 11/10 que `keepResults` avait corrigé.
+    const branches = branchesDeMontage();
+    const iRejeu = branches.findIndex((l) => l.includes('shouldReplayLastSearch'));
+    const iLarge = branches.length - 1;
+    expect(iRejeu).toBeGreaterThan(-1);
+    expect(iRejeu).toBeLessThan(iLarge);
+    expect(branches[iLarge]).toContain("mode: 'all'");
+  });
+
+  it('chaque branche conditionnelle SORT — sans quoi deux recherches partiraient', () => {
+    const debut = ACCUEIL.indexOf('if (consumeBrowseOnLanding())');
+    const bloc = ACCUEIL.slice(debut, ACCUEIL.indexOf('}, []);', debut));
+    // Deux `return;` : un par branche conditionnelle.
+    expect(bloc.match(/return;/g) ?? []).toHaveLength(2);
+  });
+});
