@@ -27,7 +27,7 @@
       "title": "Your spare kilos can earn",
       "body": "Announce your next journey and receive parcel requests along your route."
     },
-    "profile": {
+    "parametres": {
       "title": "Your Yamba account",
       "body": "Your details, your payment methods and your preferences, all in one place."
     }
@@ -39,14 +39,6 @@
   "messages": {
     "title": "Messages",
     "unread": "{count, plural, =0 {No unread messages} one {# unread message} other {# unread messages}}"
-  },
-  "profile": {
-    "title": "Profile",
-    "logout": "Log out",
-    "back": "Back",
-    "alertsTitle": "Alerts",
-    "savedRoutes": "Route alerts",
-    "following": "Followed Travelers"
   },
   "activity": {
     "title": "Activity",
@@ -74,7 +66,7 @@
   "suppression": {
     "entree": "Delete my account",
     "titre": "Delete your account",
-    "retour": "Back to profile",
+    "retour": "Back to settings",
     "intro": "This cannot be undone. Your Deals, disputes, reviews and messages remain, but your identity is removed from them: nobody will be able to trace them back to you.",
     "verification": "Checking…",
     "bloqueTitre": "Not possible yet",
@@ -105,19 +97,24 @@
     "sessionExpiree": "The confirmation window closed. Ask for a new code."
   },
   "reglages": {
-    "entree": "Settings",
-    "titre": "Settings",
-    "retour": "Back to profile",
-    "apparenceTitre": "Appearance",
     "apparenceChamp": "Theme",
-    "apparenceAide": "“Automatic” follows your phone's setting, and keeps following it live.",
     "themes": {
       "system": "Automatic",
       "light": "Light",
       "dark": "Dark"
     },
-    "langueTitre": "Language",
-    "langueChamp": "Language",
-    "langueAide": "The language of the app, and of your emails. It follows your account, on every device."
+    "langueChamp": "Language"
+  },
+  "parametres": {
+    "titre": "Settings",
+    "retour": "Back",
+    "carteAction": "view my public profile",
+    "preferencesTitre": "Preferences",
+    "preferencesAide": "“Automatic” follows your phone's setting, and keeps following it live. Your language, on the other hand, follows your account on every device — and it's the language of your emails too.",
+    "donneesTitre": "Notifications and data",
+    "rappels": "Email reminders",
+    "audience": "Usage measurement",
+    "donneesAide": "Reminders email you when a message goes unanswered. Usage measurement helps us understand what works in Yamba; you can turn it down at any time, and nothing about your use of Yamba changes.",
+    "deconnexion": "Log out"
   }
 }

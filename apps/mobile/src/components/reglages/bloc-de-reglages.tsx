@@ -23,7 +23,23 @@ import {
   porteUnSeparateur,
 } from '@/lib/gabarit-de-reglages';
 
-export function BlocDeReglages({ titre, children }: { titre?: string; children: ReactNode }) {
+/**
+ * `pied` — LA PHRASE SOUS LE BLOC, ET C'EST LA GRAMMAIRE DU SYSTEME.
+ * Les listes groupees d'iOS mettent l'explication d'un reglage SOUS son bloc,
+ * en petit, hors du cadre : elle appartient au groupe, pas a une rangee. Sans
+ * elle, les deux phrases que D147 doit au membre (« Automatique » suit le
+ * telephone ; la langue suit le compte) n'auraient nulle part ou vivre — et
+ * **une regle asymetrique que le produit n'enonce pas se lit comme un bug.**
+ */
+export function BlocDeReglages({
+  titre,
+  pied,
+  children,
+}: {
+  titre?: string;
+  pied?: string;
+  children: ReactNode;
+}) {
   const theme = useTheme();
   // `Children.toArray` écarte les `null` et les `false` : un bloc dont une
   // rangée est conditionnelle ne doit pas garder un séparateur fantôme pour
@@ -55,6 +71,11 @@ export function BlocDeReglages({ titre, children }: { titre?: string; children: 
           </Fragment>
         ))}
       </View>
+      {pied ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.pied}>
+          {pied}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
@@ -66,4 +87,7 @@ const styles = StyleSheet.create({
   titre: { marginBottom: 8, marginLeft: 4, letterSpacing: 0.6 },
   bloc: { borderRadius: RAYON_DE_BLOC, paddingHorizontal: 12, overflow: 'hidden' },
   separateur: { height: StyleSheet.hairlineWidth },
+  // Aligne sur le titre (4 px), pas sur le bloc : le titre au-dessus et le pied
+  // en dessous encadrent le groupe, et ils doivent partager la meme marge.
+  pied: { marginTop: 8, marginLeft: 4, marginRight: 4 },
 });

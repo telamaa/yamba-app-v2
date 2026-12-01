@@ -48,6 +48,16 @@ export const RETRAIT_DE_SEPARATEUR = COTE_DE_LICONE + ECART_ICONE_LIBELLE;
 export const ESPACE_ENTRE_BLOCS = 24;
 
 /**
+ * Le cote de la photo, en tete de page.
+ * ---------------------------------------
+ * 60 pt : la carte de compte est plus HAUTE qu'une rangee, parce qu'elle porte
+ * deux lignes de texte. Elle est donc la seule du gabarit a ne pas se mesurer
+ * depuis `HAUTEUR_DE_RANGEE` — et c'est voulu : ce n'est pas une rangee, c'est
+ * l'identite. *Une exception nommee vaut mieux qu'une regle qu'on plie.*
+ */
+export const COTE_DE_LA_PHOTO = 60;
+
+/**
  * Faut-il un séparateur sous cette rangée ?
  *
  * **La dernière d'un bloc n'en porte pas** — sinon une ligne flotte au-dessus du

@@ -101,7 +101,8 @@ describe('l’écran', () => {
 
   it('existe, et le profil y mène', () => {
     expect(ecran().length).toBeGreaterThan(500);
-    expect(lire('src/app/profile.tsx')).toContain("router.push('/suppression-de-compte')");
+    // D149 — la porte était dans `profile.tsx`, absorbé par `parametres.tsx`.
+    expect(lire('src/app/parametres.tsx')).toContain("router.push('/suppression-de-compte')");
   });
 
   it('est derrière la porte d’identité, AVEC sa sortie (D104)', () => {

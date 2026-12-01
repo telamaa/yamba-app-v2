@@ -27,7 +27,7 @@
       "title": "Tes kilos libres peuvent rapporter",
       "body": "Annonce ton prochain voyage et reçois des demandes de colis sur ton trajet."
     },
-    "profile": {
+    "parametres": {
       "title": "Ton compte Yamba",
       "body": "Tes informations, tes moyens de paiement et tes préférences, au même endroit."
     }
@@ -39,14 +39,6 @@
   "messages": {
     "title": "Messages",
     "unread": "{count, plural, =0 {Aucun message non lu} one {# message non lu} other {# messages non lus}}"
-  },
-  "profile": {
-    "title": "Profil",
-    "logout": "Se déconnecter",
-    "back": "Retour",
-    "alertsTitle": "Alertes",
-    "savedRoutes": "Alertes route",
-    "following": "Voyageurs suivis"
   },
   "activity": {
     "title": "Activité",
@@ -74,7 +66,7 @@
   "suppression": {
     "entree": "Supprimer mon compte",
     "titre": "Supprimer ton compte",
-    "retour": "Revenir au profil",
+    "retour": "Revenir aux paramètres",
     "intro": "Cette action est définitive. Tes Deals, litiges, avis et messages restent, mais ton identité en est retirée : personne ne pourra plus remonter jusqu'à toi.",
     "verification": "Vérification en cours…",
     "bloqueTitre": "Pas encore possible",
@@ -105,19 +97,24 @@
     "sessionExpiree": "La fenêtre de confirmation s'est refermée. Redemande un code."
   },
   "reglages": {
-    "entree": "Réglages",
-    "titre": "Réglages",
-    "retour": "Revenir au profil",
-    "apparenceTitre": "Apparence",
     "apparenceChamp": "Thème",
-    "apparenceAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct.",
     "themes": {
       "system": "Automatique",
       "light": "Clair",
       "dark": "Sombre"
     },
-    "langueTitre": "Langue",
-    "langueChamp": "Langue",
-    "langueAide": "La langue de l'app, et celle de tes e-mails. Elle suit ton compte, sur tous tes appareils."
+    "langueChamp": "Langue"
+  },
+  "parametres": {
+    "titre": "Paramètres",
+    "retour": "Retour",
+    "carteAction": "voir mon profil public",
+    "preferencesTitre": "Préférences",
+    "preferencesAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct. La langue, elle, suit ton compte sur tous tes appareils — et c'est aussi celle de tes e-mails.",
+    "donneesTitre": "Notifications et données",
+    "rappels": "Rappels par e-mail",
+    "audience": "Mesure d'audience",
+    "donneesAide": "Les rappels te préviennent par e-mail quand un message reste sans réponse. La mesure d'audience aide à comprendre ce qui marche dans Yamba ; tu peux la refuser à tout moment, sans rien changer à ton usage.",
+    "deconnexion": "Se déconnecter"
   }
 }

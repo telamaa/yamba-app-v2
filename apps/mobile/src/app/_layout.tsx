@@ -192,10 +192,14 @@ export default function RootLayout() {
                 revient pendant des jours — d'où sa pile à part de `booking`,
                 dont le retour retomberait sur une étape de paiement. */}
             <Stack.Screen name="shipment" />
-            {/* Profil n'est plus un onglet (A210) : il se pousse par-dessus. */}
-            <Stack.Screen name="profile" />
-            {/* D147 — les reglages se poussent, comme le profil. */}
-            <Stack.Screen name="settings" />
+            {/* D149 — LES PARAMETRES REMPLACENT « profile » ET « settings ».
+                Les deux declarations sont parties AVEC leurs fichiers : une
+                `Stack.Screen` qui nomme une route absente ne casse rien et ne
+                dit rien — Metro la signale en avertissement, et personne ne lit
+                un avertissement. Surtout, la route NEUVE n'etait pas declaree :
+                elle n'heritait donc d'aucune des options de cette pile. *Un
+                renommage se termine dans le fichier qui enumere les routes.* */}
+            <Stack.Screen name="parametres" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />

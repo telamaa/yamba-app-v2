@@ -26,6 +26,21 @@ export type SessionUser = {
    * initiales jusqu'au premier `/auth/me`.
    */
   avatar?: { url: string } | null;
+  /**
+   * D149 — l'adresse du profil public (`/user/[slug]`). Elle n'ouvre la carte de
+   * compte des Paramètres QUE si elle existe : une porte sans destination n'est
+   * pas une porte.
+   */
+  publicSlug?: string | null;
+  /**
+   * D149 — les deux préférences que `privacy.api.ts` savait écrire depuis D147
+   * et qu'AUCUN écran n'envoyait. Elles sont dans la liste blanche
+   * `ME_USER_SELECT` du serveur depuis bien avant : rien à ouvrir côté API,
+   * seulement à déclarer ici. *Un champ servi que le client ne déclare pas est
+   * jeté au `JSON.parse` — le défaut de D102, cinq compteurs en moins.*
+   */
+  messagingReminderEmails?: boolean | null;
+  analyticsOptIn?: boolean | null;
 };
 
 type LoginResponse = {

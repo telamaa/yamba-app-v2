@@ -1,6 +1,10 @@
 /**
- * profile-avatar-button.tsx — l'accès au Profil, depuis l'en-tête (A210).
- * =======================================================================
+ * profile-avatar-button.tsx — l'accès aux Paramètres, depuis l'en-tête (A210).
+ * ===========================================================================
+ *
+ * D149 — la pastille menait à `profile.tsx`, qui n'existe plus : le compte a une
+ * seule page, et c'est `parametres.tsx`. Le nom de ce fichier reste, lui : le
+ * renommer toucherait les cinq écrans qui l'importent pour un gain nul.
  * Profil a quitté la barre d'onglets pour libérer sa place au « + » de
  * publication. Son accès devient une PASTILLE d'angle — le motif de Gmail,
  * Spotify, Google Maps et Revolut (la référence du lot auth, A209) : un
@@ -40,9 +44,9 @@ export function ProfileAvatarButton() {
 
   return (
     <Pressable
-      onPress={() => router.push('/profile')}
+      onPress={() => router.push('/parametres')}
       accessibilityRole="button"
-      accessibilityLabel={t('profile.title')}
+      accessibilityLabel={t('parametres.titre')}
       hitSlop={8}
       style={({ pressed }) => [
         styles.button,
