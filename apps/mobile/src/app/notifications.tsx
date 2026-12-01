@@ -155,7 +155,7 @@ function BoiteContent() {
                   {t('emptyWhy')}
                 </ThemedText>
               </View>
-            ) : null
+            ) : undefined
           }
         />
       </SafeAreaView>

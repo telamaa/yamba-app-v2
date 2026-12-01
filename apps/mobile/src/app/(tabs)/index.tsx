@@ -33,6 +33,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type ViewInstance,
 } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -190,7 +191,7 @@ export default function SearchScreen() {
   const insets = useSafeAreaInsets();
   const [headerHeight, setHeaderHeight] = useState(0);
   // La cible Android du flou (iOS floute nativement ce qui passe dessous).
-  const blurTargetRef = useRef<View | null>(null);
+  const blurTargetRef = useRef<ViewInstance | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -774,7 +775,7 @@ export default function SearchScreen() {
                         {t('results', { count: state.page.totalCount })}
                       </ThemedText>
                     </View>
-                  ) : null
+                  ) : undefined
                 }
                 ListEmptyComponent={
                   <View style={styles.empty}>
@@ -793,7 +794,7 @@ export default function SearchScreen() {
                 ListFooterComponent={
                   state.loadingMore ? (
                     <ActivityIndicator color={Brand.mango} style={styles.spinner} />
-                  ) : null
+                  ) : undefined
                 }
                 onEndReached={loadMore}
                 onEndReachedThreshold={0.4}

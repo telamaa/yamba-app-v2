@@ -33,7 +33,7 @@
  * silencieuse.
  */
 import { useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Brand, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -66,7 +66,7 @@ export function CodeInput({
   autoFocus?: boolean;
   disabled?: boolean;
 }) {
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
 
   return (
     <Pressable onPress={() => input.current?.focus()} disabled={disabled}>

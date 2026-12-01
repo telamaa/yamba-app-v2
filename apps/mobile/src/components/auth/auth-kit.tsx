@@ -24,6 +24,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type TextInputInstance,
 } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -77,7 +78,7 @@ export function FieldLabel({ children, right }: { children: ReactNode; right?: R
 
 /* ── Champ texte ─────────────────────────────────────────────────────────── */
 
-export function AuthTextField(props: TextInputProps & { ref?: Ref<TextInput> }) {
+export function AuthTextField(props: TextInputProps & { ref?: Ref<TextInputInstance> }) {
   const palette = useAuthPalette();
   const { style, ...rest } = props;
   return (

@@ -12,7 +12,7 @@
  */
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInput , Platform } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type TextInputInstance , Platform } from 'react-native';
 
 import { Image } from 'expo-image';
 import { useTranslations } from 'use-intl';
@@ -97,9 +97,9 @@ export default function RegisterScreen() {
     if (reponse.status !== 'LOGGED_IN' || !reponse.tokens) return;
     void adopterLesJetons(reponse.tokens).then(fermerLaParentheseAuth).catch(() => undefined);
   }, [adopterLesJetons, etatSocial]);
-  const lastNameRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const lastNameRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');

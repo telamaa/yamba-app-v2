@@ -243,7 +243,7 @@ export function CityPicker({
                   </ThemedText>
                 </Pressable>
               </View>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <Pressable

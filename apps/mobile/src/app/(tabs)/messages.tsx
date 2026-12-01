@@ -106,7 +106,7 @@ function MessagesContent() {
                   {t('list.emptyWhy')}
                 </ThemedText>
               </View>
-            ) : null
+            ) : undefined
           }
         />
       </SafeAreaView>

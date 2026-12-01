@@ -43,8 +43,10 @@ describe('② la compilation', () => {
    * il avait tort pour une raison vérifiable : d'après la table officielle d'EAS,
    * `latest` pointe aujourd'hui sur `macos-tahoe-26.6-xcode-27.1`, c'est-à-dire un Xcode
    * **RC**. Pour une soumission, l'alias à retenir est celui que Expo MAINTIENT pour le
-   * SDK du projet — `sdk-57`, soit Xcode 26.6 — qui satisfait déjà l'exigence d'Apple
-   * (Xcode 26 / SDK iOS 26 depuis le 28/04/2026).
+   * SDK du projet — depuis D146, `sdk-58` — qui satisfait l'exigence d'Apple (Xcode 26 /
+   * SDK iOS 26 depuis le 28/04/2026). *L'image suit le SDK du projet, pas le calendrier* :
+   * laisser `sdk-57` sur un projet monté en 58 serait compiler avec la chaîne d'un autre
+   * SDK, et c'est exactement le ② que cette fiche existe pour tenir.
    *
    * *Une fiche qui épingle un NOM épingle la mise en œuvre ; une fiche qui épingle une
    * PROPRIÉTÉ épingle la décision.* C'est la leçon de D98 (« une fiche doit tenir ce qui
@@ -86,12 +88,39 @@ describe('① ce que l’app déclare', () => {
     expect(layout).not.toMatch(/isLiquidGlassAvailable/);
   });
 
-  it('importe la barre native par le chemin du SDK 57, et le dira au passage au SDK 58', () => {
-    // La doc v57 : « For SDK 58 and later: 'expo-router/native-tabs'. For SDK 54–57,
-    // use 'expo-router/unstable-native-tabs' ». Cette fiche rougira à la montée de
-    // version, ce qui est exactement son office.
-    expect(layout).toContain("from 'expo-router/unstable-native-tabs'");
+  /**
+   * **D146 — CETTE FICHE A ROUGI, ET C'ÉTAIT SON OFFICE.** Son premier jet épinglait le
+   * littéral `expo-router/unstable-native-tabs` et `expo ^57.` : à la montée au SDK 58
+   * elle est devenue rouge, ce pour quoi elle avait été écrite. Mais une fiche qui doit
+   * être RÉÉCRITE à chaque montée n'est qu'un rappel déguisé en test — et un rappel
+   * qu'on réécrit sous la pression d'une suite rouge finit par être réécrit *dans le
+   * sens qui la calme*.
+   *
+   * Elle épingle donc désormais la RELATION et non la valeur : *le chemin d'import est
+   * celui que le SDK installé exige.* La doc d'Expo : « For SDK 58 and later:
+   * 'expo-router/native-tabs'. For SDK 54–57, use 'expo-router/unstable-native-tabs' ».
+   * La fiche sait lire les deux côtés et n'a plus besoin qu'on la touche.
+   *
+   * *Une fiche qui épingle un NOM épingle la mise en œuvre ; une fiche qui épingle une
+   * PROPRIÉTÉ épingle la décision* — la même phrase qu'au bloc des images EAS, payée
+   * deux fois dans le même fichier.
+   */
+  it('importe la barre native par le chemin que le SDK installé exige', () => {
     const sdk = JSON.parse(lire('package.json')) as { dependencies: Record<string, string> };
-    expect(sdk.dependencies.expo).toMatch(/^[~^]?57\./);
+    const majeur = Number(/(\d+)\./.exec(sdk.dependencies.expo)?.[1]);
+    expect(Number.isFinite(majeur)).toBe(true);
+
+    const ANCIEN = "from 'expo-router/unstable-native-tabs'";
+    const NOUVEAU = "from 'expo-router/native-tabs'";
+
+    if (majeur >= 58) {
+      expect(layout).toContain(NOUVEAU);
+      // Et SURTOUT pas l'ancien : en 58 il existe encore, mais il crie un
+      // `console.warn` de dépréciation au chargement du module. Un avertissement
+      // permanent dans la console est un avertissement que l'on cesse de lire.
+      expect(layout).not.toContain(ANCIEN);
+    } else {
+      expect(layout).toContain(ANCIEN);
+    }
   });
 });

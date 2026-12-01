@@ -10,7 +10,7 @@
  * champ dimensionné pour un glyphe.
  */
 import { useState, type Ref } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslations } from 'use-intl';
@@ -20,7 +20,7 @@ import { AuthFieldHeight, AuthRadius, useAuthPalette } from '@/components/auth/a
 
 // La ref passe en PROP (React 19) : le chaînage clavier des écrans
 // (`returnKeyType="next"` → focus du champ suivant) en a besoin.
-type Props = Omit<TextInputProps, 'secureTextEntry'> & { ref?: Ref<TextInput> };
+type Props = Omit<TextInputProps, 'secureTextEntry'> & { ref?: Ref<TextInputInstance> };
 
 export function PasswordInput({ style, value, ...rest }: Props) {
   const t = useTranslations('auth');

@@ -66,6 +66,7 @@ import {
   type NativeSyntheticEvent,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -114,7 +115,7 @@ export default function WelcomeScreen() {
   // d'identité les partage désormais.
   const c = useInviteColors();
 
-  const pager = useRef<ScrollView>(null);
+  const pager = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
 
