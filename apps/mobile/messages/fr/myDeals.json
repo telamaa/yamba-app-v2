@@ -92,5 +92,8 @@
     "OTHER_ELECTRONICS": "Autre électronique",
     "CHECKED_BAG_23KG": "Bagage en soute 23 kg",
     "CABIN_BAG_12KG": "Bagage cabine 12 kg"
-  }
+  },
+  "filterLabel": "Filtrer les demandes",
+  "sectionWithCount": "{section} ({count, number})",
+  "sectionEmpty": "Rien dans cette section."
 }

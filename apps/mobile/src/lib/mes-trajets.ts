@@ -147,7 +147,11 @@ export function peut(trajet: TrajetDeLaListe, action: ActionTrajet): boolean {
 
 export type SectionDesTrajets = 'aFinaliser' | 'enLigne' | 'passes';
 
-export const SECTIONS: readonly SectionDesTrajets[] = ['aFinaliser', 'enLigne', 'passes'];
+// D150 — un N-UPLET, pas un tableau : `segmentDOuverture` exige au moins une
+// section, et `as const satisfies` le garantit AU TYPAGE tout en verifiant que
+// chaque valeur appartient bien a l'union. *Un garde que le compilateur tient
+// ne se contourne pas par distraction.*
+export const SECTIONS = ['aFinaliser', 'enLigne', 'passes'] as const satisfies readonly SectionDesTrajets[];
 
 /**
  * Trois sections, et pas de filtre à choisir.

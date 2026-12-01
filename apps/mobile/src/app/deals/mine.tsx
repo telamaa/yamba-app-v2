@@ -27,6 +27,8 @@ import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
+import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -34,12 +36,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { mesDemandes } from '@/lib/api/my-deals.api';
 import {
-  compteARepondre,
   demandeDeLApi,
   grouperLesDemandes,
+  SECTIONS,
   urgenceDeLaDemande,
   type DemandeDeLaListe,
+  type SectionDesDemandes,
 } from '@/lib/mes-demandes';
+import { segmentDOuverture } from '@/lib/segment-d-ouverture';
 import { intlTagFor } from '@/lib/number-format';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
@@ -54,6 +58,8 @@ function MesDemandesContent() {
   const topInset = useTopInset();
 
   const [bruts, setBruts] = useState<unknown[] | null>(null);
+  /** `null` = « le membre n'a pas choisi », pas « aucune section » (D106). */
+  const [choisie, setChoisie] = useState<SectionDesDemandes | null>(null);
 
   // À chaque RETOUR : on en revient après avoir accepté ou refusé.
   useFocusEffect(
@@ -72,6 +78,13 @@ function MesDemandesContent() {
     .map(demandeDeLApi)
     .filter((demande): demande is DemandeDeLaListe => demande !== null);
   const groupes = grouperLesDemandes(demandes);
+
+  /** Combien de lignes porte une section — `grouperLesDemandes` retire les vides. */
+  const compterLaSection = (section: SectionDesDemandes) =>
+    groupes.find((groupe) => groupe.section === section)?.demandes.length ?? 0;
+
+  const section = choisie ?? segmentDOuverture(SECTIONS, compterLaSection);
+  const visibles = groupes.find((groupe) => groupe.section === section)?.demandes ?? [];
 
   return (
     <ThemedView style={styles.container}>
@@ -107,22 +120,34 @@ function MesDemandesContent() {
             </Pressable>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.liste}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('count', { count: compteARepondre(demandes) })}
-            </ThemedText>
-
-            {groupes.map((groupe) => (
-              <View key={groupe.section} style={styles.groupe}>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {t(`sections.${groupe.section}`)}
+          <>
+            <FiltreDeSections
+              segments={SECTIONS.map((nom) => ({
+                section: nom,
+                libelle: t(`sections.${nom}`),
+                compte: compterLaSection(nom),
+              }))}
+              courant={section}
+              onChangeAction={setChoisie}
+              nomAccessible={t('filterLabel')}
+              formaterLeCompte={(libelle, compte) =>
+                t('sectionWithCount', { section: libelle, count: compte })
+              }
+            />
+            <ScrollView contentContainerStyle={styles.liste}>
+              {visibles.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
+                  {t('sectionEmpty')}
                 </ThemedText>
-                {groupe.demandes.map((demande) => (
-                  <Carte key={demande.id} demande={demande} />
-                ))}
-              </View>
-            ))}
-          </ScrollView>
+              ) : (
+                <BlocDeReglages retrait={0}>
+                  {visibles.map((demande) => (
+                    <Carte key={demande.id} demande={demande} />
+                  ))}
+                </BlocDeReglages>
+              )}
+            </ScrollView>
+          </>
         )}
       </SafeAreaView>
     </ThemedView>
@@ -162,11 +187,16 @@ function MesDemandesContent() {
         onPress={() => router.push({ pathname: '/deal/[id]', params: { id: demande.id } })}
         style={({ pressed }) => [
           styles.carte,
-          { borderColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
-          // L'urgence se marque d'UN liseré, pas d'une couleur de fond :
-          // une carte peinte en orange crie, et dix cartes qui crient ne
-          // disent plus rien.
-          urgence === 'bientot' && { borderColor: Brand.mango, borderLeftWidth: 3 },
+          { opacity: pressed ? 0.7 : 1 },
+          // L'urgence se marque d'UN liseré, pas d'une couleur de fond : une
+          // carte peinte en orange crie, et dix cartes qui crient ne disent plus
+          // rien. **D150 1G retire le CADRE générique, jamais ce liseré-ci** :
+          // changer un conteneur ne doit pas supprimer un signal au passage.
+          urgence === 'bientot' && {
+            borderLeftColor: Brand.mango,
+            borderLeftWidth: 3,
+            paddingLeft: Spacing.two,
+          },
         ]}>
         <View style={styles.enTete}>
           <ThemedText type="smallBold" style={styles.route} numberOfLines={1}>
@@ -254,11 +284,10 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.five,
     gap: Spacing.four,
   },
-  groupe: { gap: Spacing.two },
+  // D150 1G — plus de cadre ni de rayon : le bloc groupé les porte une fois
+  // pour toute la section. Le liseré d'urgence, lui, reste posé sur la rangée.
   carte: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.four,
+    paddingVertical: Spacing.three,
     gap: Spacing.one,
   },
   enTete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

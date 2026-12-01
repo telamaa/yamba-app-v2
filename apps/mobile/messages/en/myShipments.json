@@ -32,5 +32,8 @@
   "emptyTitle": "No shipment yet",
   "emptyBody": "Find a Traveler on your route and send your first parcel.",
   "emptyCta": "Find a trip",
-  "loadError": "Your shipments cannot be loaded right now."
+  "loadError": "Your shipments cannot be loaded right now.",
+  "filterLabel": "Filter shipments",
+  "sectionWithCount": "{section} ({count, number})",
+  "sectionEmpty": "Nothing in this section."
 }
