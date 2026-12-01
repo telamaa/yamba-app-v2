@@ -795,7 +795,11 @@ export default function SearchScreen() {
                 ref={listRef}
                 data={state.page.trips}
                 keyExtractor={(trip) => trip.id}
-                renderItem={({ item }) => <TripResultCard trip={item} />}
+                renderItem={({ item }) => (
+                  // Le poids CHOISI par le membre, qui décide du libellé de la
+                  // mention — jamais celui que le serveur a utilisé (D99 bis).
+                  <TripResultCard trip={item} poidsChoisiKg={weightKg} />
+                )}
                 // Le titre et le compte DÉFILENT avec la liste (seuls la
                 // barre récap et les pastilles collent). Deux coupes du
                 // 16/10, ~60 pt récupérés en haut d'un écran de 844 :
