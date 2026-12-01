@@ -19,6 +19,7 @@ import {
 } from 'react';
 
 import { usePreferredLocaleSetter } from '@/i18n/provider';
+import { oublierTousLesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { useThemeDuCompteSetter } from '@/lib/preference-de-theme-context'; // D147
 import { forgetLastSearch } from '@/lib/last-search';
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
@@ -166,6 +167,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     forgetLastSearch();
     // Même raison : un trajet à demi écrit appartient à celui qui l'écrivait.
     clearPublishMemory();
+    // D148 1A — et les écarts de favoris : un favori dit quelque chose de celui
+    // qui l'a posé. Contrairement au THÈME (D147), qui est une propriété de
+    // l'appareil et reste, un favori est une propriété de la personne et part.
+    oublierTousLesFavoris();
   }, [setPreferredLocale, setThemeDuCompte]);
 
   const value = useMemo(

@@ -37,6 +37,7 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
+import { estFavori, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
@@ -215,15 +216,32 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
   const t = useTranslations('favorites');
   const [showPast, setShowPast] = useState(false);
 
+  /**
+   * **D148 1A — LE RETRAIT SE VOIT ICI, SANS RECHARGER.** L'écran gardait sa
+   * liste dans un `useState` chargé UNE fois : retirer un favori laissait
+   * l'élément en place, cœur décoché — le symptôme ② du retour de recette.
+   *
+   * On s'abonne à la VERSION de la mémoire plutôt qu'à chaque trajet : un hook
+   * par trajet ferait varier le nombre de hooks avec la longueur de la liste,
+   * ce que React interdit. La version change à chaque écriture, le filtre
+   * ci-dessous est pur, et `estFavori` tranche trajet par trajet.
+   *
+   * *Rien n'est rechargé* : le serveur reste la source, l'écart local ne fait
+   * que masquer. C'est aussi ce qui rend l'annulation gratuite — oublier
+   * l'écart fait réapparaître la ligne, sans aller-retour.
+   */
+  useVersionDesFavoris();
+  const visibles = trips.filter((trip) => estFavori(trip.id, trip.isFavorite));
+
   // D46 : un favori survit à la fin du trajet. On montre les ENCORE EN LIGNE,
   // et les passés restent accessibles d'un toucher — jamais supprimés.
   const now = Date.now();
   const isPast = (trip: TripSearchResult) =>
     typeof trip.departureAt === 'string' && new Date(trip.departureAt).getTime() <= now;
-  const active = trips.filter((trip) => !isPast(trip));
-  const past = trips.filter(isPast);
+  const active = visibles.filter((trip) => !isPast(trip));
+  const past = visibles.filter(isPast);
 
-  if (trips.length === 0) {
+  if (visibles.length === 0) {
     return <EtatVide icon="heart-outline" titre={t('trips.emptyTitle')} corps={t('trips.emptyBody')} />;
   }
 

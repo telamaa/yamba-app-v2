@@ -47,6 +47,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
+import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { getPublicTrip, type PublicTrip, type TripLocationPoint } from '@/lib/api/trip.api';
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import {
@@ -206,9 +207,15 @@ function FavoriteButton({ trip }: { trip: PublicTrip }) {
   const t = useTranslations('tripDetail');
   const theme = useTheme();
   const { status } = useSession();
-  const [override, setOverride] = useState<boolean | null>(null);
+  /**
+   * **D148 1A — LA SECONDE COPIE DU MÊME DÉFAUT.** Cet écran portait son propre
+   * `override` local, exactement comme `trip-result-card.tsx` : le dépôt tenait
+   * DEUX implémentations du même cœur, et aucune ne parlait à l'autre. *Après
+   * avoir corrigé une fonction, on COMPTE ses copies* (D88, A224 lot 4) — il y
+   * en avait deux, elles sont maintenant une.
+   */
+  const favorite = useFavori(trip.id, trip.isFavorite);
   const [pending, setPending] = useState(false);
-  const favorite = override ?? trip.isFavorite ?? false;
 
   const toggle = async () => {
     if (pending) return;
@@ -217,12 +224,12 @@ function FavoriteButton({ trip }: { trip: PublicTrip }) {
       return;
     }
     const next = !favorite;
-    setOverride(next);
+    poserLEcart(trip.id, next);
     setPending(true);
     try {
       await (next ? addTripFavorite(trip.id) : removeTripFavorite(trip.id));
     } catch (err) {
-      setOverride(!next);
+      oublierLEcart(trip.id);
       const code = err instanceof ApiError ? err.code : null;
       Alert.alert(
         code === 'OWN_TRIP'
