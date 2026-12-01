@@ -11613,3 +11613,47 @@ choisissable que deux jours plus tôt**.
 | **1** | Passer l'app en thème **sombre**, toucher un onglet | Son libellé est **lisible**, et c'est le plus net des cinq |
 | **2** | Repasser en thème **clair** | Toujours lisible — aucun des deux thèmes n'est sacrifié à l'autre |
 | **3** | Comparer les cinq libellés | Les quatre inactifs restent lisibles, sans crier |
+
+# D149 ter — Sur le site aussi, l'avatar est la porte du compte (01/12/2026)
+
+## Le besoin
+
+Point C1-d : « la même architecture sur le web ». **Mesuré d'abord : le site a déjà la porte** — le
+menu ouvert par l'avatar, présent sur toutes les pages. Mais il ne contenait que « mes affaires » :
+envois, trajets, favoris, notifications, messages.
+
+**Ni Paramètres, ni Sécurité, ni Finances.** Un membre sur ordinateur ne pouvait donc pas atteindre
+les réglages de son compte par le geste qui, sur le téléphone, les ouvre : il devait aller au tableau
+de bord et chercher dans la colonne de gauche.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D149ter-1** | **Toucher son avatar veut dire la même chose sur les deux fronts** : cela ouvre le compte. | Un même geste qui mène à deux endroits différents selon l'appareil s'apprend deux fois. |
+| **RG-D149ter-2** | L'**argent** vient en premier dans les destinations du compte. | C'est ce qu'un Voyageur vient vérifier le plus souvent (arbitrage de produit, D149). |
+| **RG-D149ter-3** | Un libellé **nomme ce qu'il ouvre**. « Mon compte » ne mène pas à l'accueil du tableau de bord. | Une porte mal nommée fait chercher ailleurs ce qu'elle contenait. |
+| **RG-D149ter-4** | **Aucun groupe de navigation ne compte une seule entrée** — y compris quand une entrée conditionnelle se masque. | Un groupe d'un n'est pas un groupe : c'est un titre qui coûte une ligne. |
+| **RG-D149ter-5** | Les **souhaits permanents sont ensemble** : un favori, une alerte de route et un Voyageur suivi sont la même chose — *ce que j'attends sans rien faire.* | Les séparer oblige à chercher dans deux rubriques ce qui répond à une seule question. |
+| **RG-D149ter-6** | Un **ancien lien continue de fonctionner** même quand la section qu'il désignait a fusionné. | Un lien partagé ou mis en favori ne doit pas atterrir sur l'accueil sans explication. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Toucher son avatar, sur n'importe quelle page du site | Un groupe « **Mon compte** » avec Finances, Paramètres, Sécurité |
+| **2** | Lire l'ordre de ce groupe | **Finances en premier** |
+| **3** | Chercher « Mon compte » dans la liste | Il s'appelle désormais « **Tableau de bord** », et c'est ce qu'il ouvre |
+| **4** | Toucher la carte en haut du menu | Le **profil**, comme avant |
+| **5** | Ouvrir le tableau de bord **en tant que Voyageur** | Le groupe « Compte » garde **au moins deux** entrées, alors que « Devenir Voyageur » est masqué |
+| **6** | Chercher ses favoris, ses alertes de route et ses Voyageurs suivis | **Un seul groupe**, « Mes listes » |
+| **7** | Ouvrir un ancien lien `/dashboard/wallet` | La page **Finances** s'affiche |
+
+## Trois arbitrages du téléphone qui ne se transposent pas
+
+- **Le compte de versement ne sort pas de Finances** : l'IBAN vit chez Stripe, derrière une
+  confirmation de sécurité. Une entrée de menu qui ne contiendrait qu'un bouton sortant n'est pas une
+  destination.
+- **Vérification d'identité** : elle n'existe sur aucun des deux fronts. L'arbitrage attend l'objet.
+- **Sécurité et Confidentialité** : **déjà réunies** sur le site, avant même que la règle ne soit
+  écrite.

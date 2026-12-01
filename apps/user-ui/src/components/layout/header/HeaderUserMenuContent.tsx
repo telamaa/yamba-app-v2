@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
 import { logoutUser as logoutApi } from "@/services/auth.api";
 import {
+  ACCOUNT_MENU_ITEMS,
   AUTHENTICATED_MENU_ITEMS,
   SUPPORT_MENU_ITEM,
   type MenuItem,
@@ -184,6 +185,17 @@ export default function HeaderUserMenuContent({
       <div className={sectionPadding}>
         {isSheet && renderSectionLabel("account")}
         {AUTHENTICATED_MENU_ITEMS.map((item, i) => renderItem(item, `acc-${i}`))}
+      </div>
+
+      {/* D149 ter — LES DESTINATIONS DU COMPTE. Elles manquaient : sur le
+          téléphone l'avatar mène au compte, ici il ne menait qu'à l'activité.
+          Le libellé de section s'affiche dans les DEUX variantes — contrairement
+          aux autres, qui ne le montrent qu'en feuille : sans lui, ces trois
+          lignes se liraient comme la suite des raccourcis d'activité. */}
+      <div className="h-px bg-slate-200 dark:bg-slate-800" aria-hidden />
+      <div className={sectionPadding}>
+        {renderSectionLabel("myAccount")}
+        {ACCOUNT_MENU_ITEMS.map((item, i) => renderItem(item, `me-${i}`))}
       </div>
 
       {/* Preferences section (sheet only) */}

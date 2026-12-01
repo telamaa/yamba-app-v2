@@ -18548,3 +18548,141 @@ L'audit de D1 (Messages) a aussi conclu qu'il n'y avait **rien à refondre** :
 | mobile | 101 / 2 172 | **101 / 2 177** |
 
 Contraste mesuré à l'écran après correction : **16,44:1**, contre 1,15:1 avant.
+
+# Chapitre — Transposer une décision sans la recopier (D149 ter)
+
+Deux fronts, une même intention, deux contraintes différentes. Ce chapitre porte sur la question la
+plus facile à bâcler d'un travail de parité : **qu'est-ce qui se transpose, au juste ?**
+
+## Partie 1 — Lire la décision avant de l'appliquer
+
+C1-d demandait « la même architecture sur le web ». La lecture littérale aurait donné : recopier la
+page Paramètres du téléphone, et retirer le tableau de bord du site.
+
+Or la décision du téléphone (D149 1A) disait, mot pour mot : *un tableau de bord est ce qu'on met dans
+un site qui n'a pas de barre d'onglets.* Le site n'en a pas. **La lecture littérale aurait donc
+appliqué à l'envers la décision qu'elle prétendait transposer.**
+
+> Ce qui voyage d'un front à l'autre, ce n'est pas la mise en page : ce sont les **principes** qui
+> l'ont produite. Et ils se relisent dans la décision, pas dans son résultat.
+
+## Partie 2 — Mesurer les deux surfaces avant de conclure au doublon
+
+Le menu d'avatar du site contenait Mes envois, Mes trajets, Mes favoris — qui sont **aussi** dans la
+colonne du tableau de bord. Réflexe : des doublons, C3 les supprime.
+
+```
+DashboardSidebar  →  hidden md:block   ET  seulement sous /dashboard
+HeaderUserMenu    →  dans l'en-tête de TOUTE page
+```
+
+Ils ne se recouvrent donc jamais complètement : l'un est un raccourci **global**, l'autre une
+navigation **locale**. **Sans cette mesure, je les aurais retirés au nom d'une règle juste appliquée
+au mauvais cas.**
+
+> « Doublon » est une propriété de deux portes **et de leurs portées**. Deux libellés identiques ne
+> suffisent pas à la prouver.
+
+## Partie 3 — Vérifier chaque arbitrage sur le front d'arrivée
+
+D149 portait quatre arbitrages. Transposés un par un :
+
+| | Résultat sur le site |
+|---|---|
+| Le versement sort de Finances | **Impossible** : l'IBAN vit chez Stripe, derrière une fenêtre sudo. L'« extraire » créerait une entrée contenant un bouton sortant. |
+| Identité + Voyageur en un bloc | **Sans objet** : aucune vérification d'identité n'existe, sur aucun front. |
+| Sécurité + Confidentialité | **Déjà fait** — avant que la règle ne soit écrite. |
+| Déconnexion/suppression à part | Déjà le cas (isolée en bas, en rouge). |
+
+Un seul des quatre demandait du travail. *Un arbitrage se vérifie sur le front où on le transpose ; il
+n'est pas applicable d'office parce qu'il était juste ailleurs.*
+
+## Partie 4 — Un type qui invite à l'erreur
+
+```ts
+export type SectionKey =
+  | "finances"
+  | "payments"   // ⚠️ deprecated — segment aliasé vers finances
+  | "wallet"     // ⚠️ deprecated — segment aliasé vers finances
+```
+
+Le commentaire dit « déprécié » ; le **type**, lui, dit « section vivante ». Et deux composants
+(`Payments.tsx`, `WalletSection.tsx`) existaient encore, sans aucun importeur.
+
+> **Un segment déprécié typé comme une section vivante est une invitation à le réutiliser.** Un
+> commentaire n'empêche rien ; un type, si.
+
+Mais la compatibilité ascendante, elle, **n'est pas du code mort** :
+
+```ts
+const SEGMENT_ALIASES: Record<string, SectionKey> = { payments: "finances", wallet: "finances" };
+```
+
+Les alias n'ont jamais eu besoin d'être des `SectionKey` — ce sont des **chaînes d'URL** qu'on résout.
+La signature le disait déjà : `Record<string, SectionKey>`, et non l'inverse. *Sortir une valeur d'une
+union ne supprime pas la capacité de la reconnaître.*
+
+Et les `case` du `switch` partent avec elles : *un garde posé après la conversion garde contre un type
+qui n'existe plus.*
+
+## Partie 5 — Compter les groupes, y compris dans leur pire état
+
+Deux groupes de la navigation comptaient une seule entrée — mais l'un seulement **en apparence** :
+
+```tsx
+// DashboardSidebar : « Devenir Voyageur » est masqué si le membre EST Voyageur
+const isCarrier = Boolean(user?.roles?.includes("CARRIER"));
+```
+
+Donc « Compte » (profil + yamber) tombe à **une** entrée pour tout Voyageur — c'est-à-dire pour la
+moitié du produit. Une lecture de la configuration ne le dit pas ; il faut lire **le composant qui la
+consomme**.
+
+> Un groupe se compte dans son **état le plus pauvre**, pas dans sa déclaration. La fiche exige donc
+> trois entrées déclarées pour qu'il en reste deux.
+
+## Partie 6 — Lire un fichier qu'on ne peut pas importer
+
+Les deux catalogues importent `lucide-react`. Les charger ferait entrer des composants React dans un
+harnais `testEnvironment: "node"` qui n'en rend volontairement aucun (A224).
+
+```ts
+const NAV = readFileSync(resolve(__dirname, "../app/[locale]/dashboard/dashboard.config.ts"), "utf8");
+```
+
+> *Quand un test ne peut pas charger votre code, il vous dit où est la frontière.* Deux réponses sont
+> possibles : déplacer la règle hors du fichier (ce que D93, D100 et D101 ont fait), ou **lire le
+> fichier**. On choisit la seconde quand ce qu'on garde est la FORME du catalogue, pas une fonction.
+
+**Et le piège qui va avec** : un découpage parti de `indexOf("ACCOUNT_MENU_ITEMS")` tombe sur
+**l'import**, en haut du fichier. On vise l'usage — `ACCOUNT_MENU_ITEMS.map` — pas la première
+occurrence du nom.
+
+## Partie 7 — Vérifier sur le cas qui compte
+
+La capture de la colonne a été prise **connecté comme Voyageur**, c'est-à-dire dans l'état où
+« Devenir Voyageur » est masqué : exactement celui où le groupe tombait à une entrée.
+
+> Une capture prise dans l'état confortable ne vérifie que le confort. **On choisit l'état qui
+> portait le défaut.**
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Transposer la mise en page au lieu des principes | appliquer à l'envers la décision qu'on cite | relire la décision, pas son résultat |
+| Conclure au doublon sur deux libellés identiques | retirer un raccourci global utile | mesurer la **portée** de chaque surface |
+| Appliquer un arbitrage sans le re-vérifier | une entrée contenant un bouton sortant | vérifier arbitrage par arbitrage sur le front d'arrivée |
+| Un « déprécié » qui n'est que dans un commentaire | le segment se réutilise | le sortir du **type** |
+| Supprimer l'alias avec la clé | un ancien lien atterrit sur l'accueil, en silence | la compatibilité n'est pas du code mort |
+| Compter un groupe dans sa déclaration | un groupe d'un pour la moitié des membres | le compter dans son état le plus pauvre |
+| `indexOf` sur un nom importé | le découpage ramasse l'en-tête du fichier | viser l'**usage** |
+| Vérifier dans l'état confortable | on ne vérifie que le confort | se placer dans l'état qui portait le défaut |
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| user-ui | 30 / 455 | **31 / 473** |
+
+Typecheck vert · build Next vert (67 pages) · **vu dans un vrai Chrome**, connecté comme Voyageur.

@@ -25404,3 +25404,116 @@ mobile **101 suites / 2 172 → 101 suites / 2 177** · typecheck des deux progr
 
 **Mesuré à l'écran après correction** (Pixel 6, sombre) : **16,44:1**, contre 1,15:1 avant. Et vu :
 « Messages » passe d'un gris sur gris illisible à un blanc net, devenant le plus lisible des cinq.
+
+# D149 ter — « La même architecture » ne veut pas dire « la même page » (01/12/2026)
+
+## Ce que C1-d ne pouvait pas vouloir dire
+
+D149 1A avait tranché que *un tableau de bord est ce qu'on met dans un site qui n'a pas de barre
+d'onglets* — et le site **n'en a pas**. Recopier la page Paramètres du téléphone en supprimant son
+tableau de bord appliquerait **à l'envers** la décision qui l'écartait.
+
+> Ce qui se transpose d'un front à l'autre, ce n'est pas la page : ce sont ses **principes de
+> regroupement**.
+
+## Le constat, mesuré écran par écran
+
+```
+HeaderUserMenuContent  → ouvert par l'avatar, présent sur TOUTE page du site
+DashboardSidebar       → `hidden md:block`, et seulement sous /dashboard
+```
+
+Le site avait donc déjà la porte. Mais son contenu était « mes affaires » : Mon compte, Mes envois,
+Mes trajets, Mes favoris, Notifications, Messages, Centre d'aide, Déconnexion. **Ni Paramètres, ni
+Sécurité, ni Finances.**
+
+> *Sur le téléphone l'avatar mène au compte ; sur le site il menait à l'activité — le même geste, deux
+> significations.*
+
+Les trois destinations entrent, **l'argent en premier**, et leur titre de section s'affiche dans les
+**deux** variantes (les autres ne le montrent qu'en feuille) : sans titre, ces trois lignes se
+liraient comme la suite des raccourcis d'activité juste au-dessus.
+
+## « Mon compte » ouvrait l'accueil du tableau de bord
+
+Deux choses la rendaient fausse : la **carte** du menu mène déjà au compte (`/dashboard/profile`), et
+`/dashboard/home` est une page d'atterrissage. *Un libellé qui nomme une chose et en ouvre une autre
+est la famille de D100.* Elle garde sa destination — le raccourci est utile depuis n'importe où — et
+prend le nom de ce qu'elle ouvre.
+
+## Les raccourcis d'activité restent, et c'est la mesure qui l'a décidé
+
+Ils **ressemblent** à des doublons de la barre latérale, et C3 inviterait à les retirer. Ils n'en sont
+pas : la barre est `hidden md:block` et ne vit que sous `/dashboard`, ce menu vit dans l'en-tête de
+tout le site. **Sans cette mesure je les aurais supprimés.**
+
+## Trois arbitrages de D149 ne se transposent pas
+
+| Arbitrage | Pourquoi il ne s'applique pas ici |
+|---|---|
+| ① Le compte de versement sort de Finances | **L'IBAN vit chez Stripe**, atteint par `/carrier/stripe/dashboard-link` derrière une fenêtre sudo (D65). Une entrée qui ne contient qu'un bouton sortant n'est pas une destination. |
+| ② Identité + « Devenir Voyageur » en un bloc | **Aucune vérification d'identité n'existe**, sur aucun front. L'arbitrage n'a pas d'objet. |
+| ③ Sécurité + Confidentialité se rejoignent | **Déjà fait** : `Security.tsx` importe `PrivacySection`. Le site l'avait fait avant que la règle ne soit écrite. |
+
+> *Un arbitrage se vérifie sur le front où on le transpose ; il n'est pas applicable d'office parce
+> qu'il était juste ailleurs.*
+
+## Deux composants morts, deux clés mortes, et un alias qui reste
+
+```
+Payments.tsx       34 lignes   aucun importeur
+WalletSection.tsx  21 lignes   aucun importeur
+```
+
+Et `payments` / `wallet` restaient dans l'union `SectionKey`, avec leurs libellés au dictionnaire,
+alors qu'ils sont aliasés vers `finances` depuis la fusion.
+
+> **Un segment déprécié typé comme une section vivante est une invitation à le réutiliser.**
+
+Mais **les alias d'URL restent** : `BecomeYamber` pointe encore sur `/dashboard/wallet`, et retirer
+l'alias enverrait ce lien sur l'accueil **en silence**. Ils n'ont jamais eu besoin d'être des
+`SectionKey` — `SEGMENT_ALIASES` est un `Record<string, SectionKey>`, pas l'inverse. Et les deux
+`case` du `switch` partent : *un garde posé après la conversion garde contre un type qui n'existe
+plus.*
+
+## Aucun groupe ne compte une seule entrée
+
+| Groupe | Avant | Après |
+|---|---|---|
+| Activité | trajets, envois, **favoris** | trajets, envois |
+| Communication | messages, notifications | inchangé |
+| Alertes → **Mes listes** | alertes route, suivis | **favoris**, alertes route, suivis |
+| Finances | **finances** *(un seul)* | *(absorbé)* |
+| Compte | profil, yamber *(→ un seul dès qu'on est Voyageur)* | **finances**, profil, yamber |
+| Réglages | sécurité, paramètres, aide | inchangé |
+
+*Un groupe d'un n'est pas un groupe, c'est un libellé qui coûte une ligne.* Et la fiche garde la
+règle **sur le cas difficile** : « Compte » doit tenir trois entrées déclarées, pour qu'il en reste
+deux quand `yamber` se masque.
+
+## La fiche lit les sources, elle ne les importe pas
+
+Les deux catalogues importent `lucide-react` : les charger ferait entrer des composants dans un
+harnais `testEnvironment: "node"` qui ne rend volontairement aucun React (A224).
+
+> *Quand un test ne peut pas charger votre code, il vous dit où est la frontière* — et ici on lit le
+> fichier plutôt que de déplacer la frontière.
+
+**Défaut commis en l'écrivant** : un découpage partait de `indexOf("ACCOUNT_MENU_ITEMS")`, qui tombe
+sur **l'import** en haut du fichier. On vise l'**usage** (`ACCOUNT_MENU_ITEMS.map`).
+
+## Mesures
+
+user-ui **30 suites / 455 fiches → 31 suites / 473** · typecheck vert · **build Next vert** (67 pages)
+· miroir FR/EN de `common.json` et `dashboard.json` vérifié clé par clé.
+
+**Vu dans un vrai Chrome** (1440×900, connecté comme Voyageur) :
+
+- le menu d'avatar porte « **MON COMPTE** » avec Finances, Paramètres, Sécurité, et « Tableau de
+  bord » au lieu de « Mon compte » ;
+- la colonne du tableau de bord montre « **MES LISTES** » (favoris, alertes route, Voyageurs suivis)
+  et un groupe « **Compte** » à deux entrées — **alors que « Devenir Voyageur » est masqué**, puisque
+  le membre connecté EST Voyageur. C'est exactement le cas où le groupe tombait à une seule entrée.
+
+Le `next-env.d.ts` réécrit par le build a été **restauré** avant le commit (piège nommé dans
+`CLAUDE.md`).
