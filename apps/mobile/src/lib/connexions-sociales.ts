@@ -22,11 +22,15 @@
  */
 
 /** Les fournisseurs tiers que Yamba sait nommer. */
-export type FournisseurSocial = 'google' | 'facebook';
+export type FournisseurSocial = 'google' | 'facebook' | 'apple';
 
 /** Ce que chaque plateforme propose, et c'est la SEULE déclaration. */
 export const FOURNISSEURS_PAR_PLATEFORME = {
-  ios: ['google'],
+  // **Apple EN PREMIER sur iOS, et ce n'est pas une préférence.** Les consignes d'Apple
+  // (Human Interface Guidelines, « Sign in with Apple ») demandent que son bouton soit
+  // affiché au moins aussi haut que les autres connexions tierces. Le mettre en second
+  // serait un motif de refus au même titre que son absence.
+  ios: ['apple', 'google'],
   android: ['google', 'facebook'],
 } as const satisfies Record<'ios' | 'android', readonly FournisseurSocial[]>;
 
@@ -42,9 +46,25 @@ export function fournisseursDe(plateforme: 'ios' | 'android'): readonly Fourniss
  * `POST /auth/google` (D47). Tant qu'un fournisseur n'est pas ici, son bouton ne peut
  * pas être autre chose qu'inerte — et un bouton inerte est un défaut, pas une promesse.
  */
-export const FOURNISSEURS_SERVIS: readonly FournisseurSocial[] = ['google'];
+export const FOURNISSEURS_SERVIS: readonly FournisseurSocial[] = ['google', 'facebook', 'apple'];
 
-/** Vrai quand le bouton peut mener quelque part. */
+/**
+ * Ceux dont le CLIENT sait obtenir un jeton (D144 lot 2).
+ *
+ * **Deux listes et non une, parce que les deux manquent séparément.** Le serveur sait
+ * traiter les trois depuis D144 ; le téléphone ne sait en obtenir que deux — il n'y a
+ * aucun SDK Facebook ici, et `expo-auth-session` ne couvre pas son flux. *Un bouton est
+ * vivant quand les DEUX bouts existent*, et confondre les deux conditions ferait
+ * réapparaître le bouton mort que ce lot vient de retirer.
+ */
+export const FOURNISSEURS_BRANCHES: readonly FournisseurSocial[] = ['google', 'apple'];
+
+/** Vrai quand le serveur sait traiter le jeton de ce fournisseur. */
 export function estServi(fournisseur: FournisseurSocial): boolean {
   return FOURNISSEURS_SERVIS.includes(fournisseur);
+}
+
+/** Vrai quand le bouton peut vraiment mener quelque part — serveur ET client. */
+export function estVivant(fournisseur: FournisseurSocial): boolean {
+  return estServi(fournisseur) && FOURNISSEURS_BRANCHES.includes(fournisseur);
 }

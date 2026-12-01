@@ -14,7 +14,7 @@
  * le jour du lot, cette navigation bascule vers le parcours code.
  */
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View , Platform } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -38,7 +38,11 @@ import {
 } from '@/lib/auth-flow-state';
 import { isValidEmail } from '@/lib/email';
 
-import { fournisseursDe } from '@/lib/connexions-sociales';
+import { estVivant, fournisseursDe, type FournisseurSocial } from '@/lib/connexions-sociales';
+import { useConnexionSociale } from '@/hooks/use-connexion-sociale';
+import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
+import { useSession } from '@/lib/session-context';
+import { LogoApple } from '@/components/ui/logo-apple';
 
 /** Les logos, résolus à la compilation (Metro exige un `require` littéral). */
 const LOGOS = {
@@ -46,12 +50,47 @@ const LOGOS = {
   facebook: require('@/assets/images/facebook-f.svg'),
 } as const;
 
+/**
+ * L'icône d'un fournisseur. Apple ne s'embarque PAS en image : sa marque est servie par
+ * son SF Symbol officiel (`apple.logo`), qu'Apple exige et qui suit la teinte du système.
+ */
+function LogoDuFournisseur({ fournisseur, couleur }: { fournisseur: FournisseurSocial; couleur: string }) {
+  if (fournisseur === 'apple') return <LogoApple taille={LOGO_TAILLE} couleur={couleur} />;
+  return <Image source={LOGOS[fournisseur]} style={styles.logo} />;
+}
+
+const LOGO_TAILLE = 18;
+
 /** La plateforme, lue une fois ; `web` suit iOS (pas de Facebook). */
 const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export default function LoginScreen() {
   const t = useTranslations('auth');
   const palette = useAuthPalette();
+  // Pas de consentement ici : à la CONNEXION, personne n'a coché les CGU. Un compte
+  // neuf reviendra donc en `CONSENT_REQUIRED`, et on l'envoie s'inscrire plutôt que de
+  // créer un compte sans consentement — ce que le serveur refuse de toute façon.
+  const { adopterLesJetons } = useSession();
+  const { etat: etatSocial, connecter } = useConnexionSociale();
+
+  // D144 lot 2 — CE QUE L'ON FAIT DE LA RÉPONSE DU SERVEUR.
+  // `LOGGED_IN` : les jetons sont là, la session s'adopte et la parenthèse d'auth se
+  // referme (D132) — exactement comme après un mot de passe, parce qu'une session ne
+  // doit pas différer selon la porte d'entrée.
+  // `CONSENT_REQUIRED` : compte NEUF sans CGU acceptées. Ce n'est pas une erreur, c'est
+  // un état du produit — on envoie s'inscrire plutôt que de créer un compte sans
+  // consentement, ce que le serveur refuse de toute façon.
+  useEffect(() => {
+    if (etatSocial.etat !== 'reponse') return;
+    const { reponse } = etatSocial;
+    if (reponse.status === 'CONSENT_REQUIRED') {
+      router.push('/register');
+      return;
+    }
+    if (!reponse.tokens) return;
+    void adopterLesJetons(reponse.tokens).then(fermerLaParentheseAuth).catch(() => undefined);
+  }, [adopterLesJetons, etatSocial]);
+
   const [email, setEmail] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<LoginNotice | null>(null);
@@ -132,8 +171,13 @@ export default function LoginScreen() {
       {fournisseursDe(PLATEFORME).map((fournisseur) => (
         <MethodButton
           key={fournisseur}
-          icon={<Image source={LOGOS[fournisseur]} style={styles.logo} />}
+          icon={<LogoDuFournisseur fournisseur={fournisseur} couleur={palette.title} />}
           label={t(`social.${fournisseur}`)}
+          // D144 lot 2 — un bouton n'est VIVANT que si les deux bouts existent : le
+          // serveur sait traiter le jeton ET le client sait l'obtenir. Facebook n'a
+          // pas de second bout ici, et son bouton reste donc sans geste — la dette
+          // est nommée dans `lib/connexions-sociales.ts`, pas dispersée ici.
+          onPressAction={estVivant(fournisseur) ? () => void connecter(fournisseur) : undefined}
         />
       ))}
 

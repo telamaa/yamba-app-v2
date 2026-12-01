@@ -58,7 +58,7 @@ function newCorrelationId(): string {
   return `mob-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-type SessionTokens = {
+export type SessionTokens = {
   accessToken: string;
   refreshToken: string;
   accessTokenExpiresInSeconds: number;
