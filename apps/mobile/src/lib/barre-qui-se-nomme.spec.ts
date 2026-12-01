@@ -1,50 +1,34 @@
 /**
- * barre-qui-se-nomme.spec.ts — la barre d'onglets nomme ses destinations,
- * et sa géométrie ne dépend plus d'un signal invisible (D109).
- * ========================================================================
- * Née d'une autopsie demandée par l'utilisateur, deux constats en ouverture :
- * « il y a le texte que sur l'icône active » et « le bouton + n'est pas pro ».
+ * barre-qui-se-nomme.spec.ts — la barre nomme ses destinations (D109),
+ * désormais dans la barre du SYSTÈME (D143 lot 2).
+ * ====================================================================
+ * Née d'une autopsie demandée par l'utilisateur : « il y a le texte que sur l'icône
+ * active » et « le bouton + n'est pas pro ».
  *
- * Ce que ces fiches épinglent est la RÈGLE, pas l'effet du jour (leçon D98,
- * où l'effet a changé cinq fois en une journée). Concrètement : que les cinq
- * onglets se nomment, que le texte soit au-dessus des minimums des deux
- * plateformes, que la hauteur de la barre reste une SOMME, et qu'un objet
- * graphique atteigne le contraste que la norme lui demande.
+ * **CE QUE LE PASSAGE AU NATIF EMPORTE, ET CE QU'IL NE PEUT PAS EMPORTER.** Les douze
+ * fiches de géométrie (hauteur-somme, fente de l'indicateur, taille du squircle,
+ * contraste de la marque dessinée) n'ont plus d'objet : la barre est celle d'iOS et
+ * d'Android, et *quand on rend un travail au système, on lui rend aussi ses mesures.*
  *
- * Lecture des composants par `readFileSync` : une fiche ne peut pas importer
- * `tab-bar.tsx`, qui tire `react-native` — le harnais est `testEnvironment:
- * node` (A223). C'est pour cela que les mesures vivent dans un module pur,
- * comme `back-affordance.ts` l'a fait pour le retour (D105) : quand un test
- * ne peut pas charger votre code, il vous dit où est la frontière.
+ * **Les RÈGLES, elles, survivent toutes — et c'est le test du lot.** Si une seule
+ * devenait intenable en natif, c'est le passage au natif qu'il faudrait rediscuter,
+ * pas la règle. Elles sont quatre :
+ *
+ *   ① les cinq destinations sont nommées, en permanence, dans les deux langues ;
+ *   ② la sélection ne repose JAMAIS sur la seule couleur ;
+ *   ③ la barre emprunte à la marque sa TEINTE, jamais sa typographie ;
+ *   ④ ce que la marque pose sur la barre atteint le contraste que la norme exige.
+ *
+ * Chacune tient, et aucune n'a eu besoin d'un pixel dessiné.
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import {
-  BAR_BREATHING,
-  ICON_SIZE,
-  INDICATOR_HEIGHT,
-  LABEL_LINE_HEIGHT,
-  LABEL_SIZE,
-  BAR_DARK,
-  BAR_LIGHT,
-  MARK_BG,
-  MARK_BG_DEEP,
-  MARK_GLYPH,
-  MARK_INK,
-  MARK_SIZE,
-  STACK_GAP,
-  barHeight,
-  markBackground,
-  labelRatio,
-} from '@/lib/tab-bar-geometry';
+import { COULEURS_DE_BARRE, LIBELLES_PERMANENTS, ONGLETS_NATIFS } from '@/lib/barre-native';
 
 const MOBILE = resolve(__dirname, '../..');
-const BARRE = join(MOBILE, 'src/components/tab-bar.tsx');
-const THEME = join(MOBILE, 'src/constants/theme.ts');
-const FICHE_TYPO = join(MOBILE, 'src/lib/typography.spec.ts');
-
-const lire = (chemin: string) => readFileSync(chemin, 'utf8');
+const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
+const LAYOUT = 'src/app/(tabs)/_layout.tsx';
 
 /** Luminance relative WCAG d'une couleur `#rrggbb`. */
 function luminance(hex: string): number {
@@ -58,174 +42,133 @@ function contraste(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-describe('les cinq onglets se nomment', () => {
+describe('① les cinq destinations se nomment', () => {
   it('le libellé n’est PAS conditionné à la sélection', () => {
-    /**
-     * Le défaut d'origine, et c'est le plus coûteux du lot : D88 2A montrait
-     * le mot sur l'onglet ACTIF, c'est-à-dire là où il ne sert à rien —
-     * l'écran dit déjà où l'on est — pendant que les quatre destinations
-     * possibles restaient anonymes, dont deux que le fichier reconnaissait
-     * lui-même indevinables (le cube, le squircle).
-     *
-     * On vise la FORME qui le produisait (`{focused && <...Text`), pas un
-     * libellé particulier : c'est elle qui reviendrait.
-     */
-    const source = lire(BARRE);
-    expect(source).not.toMatch(/\{focused &&\s*\(?\s*<Animated\.Text/);
-    expect(source).not.toMatch(/labelSlot/);
+    // D88 2A ne montrait le mot que sur l'onglet ACTIF, c'est-à-dire là où il ne
+    // sert à rien : l'écran l'annonce déjà, pendant que les quatre destinations
+    // POSSIBLES restaient anonymes. `UITabBar` nomme toujours ; sur Android c'est
+    // `labelVisibilityMode` qui le tient.
+    expect(LIBELLES_PERMANENTS).toBe('labeled');
+    expect(lire(LAYOUT)).toContain('labelVisibilityMode={LIBELLES_PERMANENTS}');
   });
 
   it('les cinq routes ont un mot, dans les DEUX langues', () => {
-    /**
-     * Première écriture de cette fiche : compter les occurrences de
-     * `{label}` dans la source. Elle comptait aussi `accessibilityLabel` et
-     * partait au rouge pour rien — une fiche qui vise une ORTHOGRAPHE, pour
-     * la sixième fois ce mois-ci. Ce qui compte n'est pas combien de fois la
-     * chaîne apparaît : c'est que chaque onglet ait un mot à afficher.
-     */
-    const source = lire(BARRE);
-    const cles = [...source.matchAll(/labelKey: '([a-z]+)'/g)].map((m) => m[1]);
-    expect(cles).toEqual(['home', 'favorites', 'publish', 'activity', 'messages']);
-
-    for (const langue of ['fr', 'en']) {
-      const dico = JSON.parse(lire(join(MOBILE, `messages/${langue}/tabs.json`)));
-      for (const cle of cles) {
-        expect(typeof dico.bar?.[cle]).toBe('string');
-        expect(dico.bar[cle].length).toBeGreaterThan(0);
-      }
+    const fr = JSON.parse(lire('messages/fr/tabs.json')) as { bar: Record<string, string> };
+    const en = JSON.parse(lire('messages/en/tabs.json')) as { bar: Record<string, string> };
+    expect(ONGLETS_NATIFS).toHaveLength(5);
+    for (const { cleDeLibelle } of ONGLETS_NATIFS) {
+      expect(fr.bar[cleDeLibelle]?.trim().length).toBeGreaterThan(0);
+      expect(en.bar[cleDeLibelle]?.trim().length).toBeGreaterThan(0);
     }
   });
 
-  it('la sélection garde TROIS signaux non colorés', () => {
-    // WCAG 1.4.1 : l'état ne doit pas tenir à la seule couleur. Glyphe plein
-    // contre contour (une FORME), encre contre gris, et graisse du mot.
-    const source = lire(BARRE);
-    expect(source).toContain('focused ? onglet.on : onglet.off');
-    expect(source).toContain('focused ? actif : theme.textSecondary');
-    expect(source).toContain('labelFocused');
+  it('le mot vient du dictionnaire, jamais du code', () => {
+    const layout = lire(LAYOUT);
+    expect(layout).toContain('t(`bar.${onglet.cleDeLibelle}`)');
+    // Aucune chaîne visible en dur : ce serait la porte d'entrée d'un libellé
+    // anglais dans une interface française (défaut D101 3B).
+    for (const mot of ['Accueil', 'Favoris', 'Publier', 'Activité', 'Messages', 'Home', 'Saved']) {
+      expect(layout).not.toContain(`>${mot}<`);
+    }
   });
 });
 
-describe('le texte est au-dessus des minimums, et l’exception a disparu', () => {
-  it('le libellé fait au moins 10 pt', () => {
-    // 10 pt est le minimum d'un libellé d'onglet iOS ; Material 3 descend à
-    // 11 sp. Les 9 pt d'avant n'étaient pas un choix typographique : ils
-    // étaient le reste d'une fente de 11.
-    expect(LABEL_SIZE).toBeGreaterThanOrEqual(10);
-  });
-
-  it('son interligne tient le plancher maison de 1,35', () => {
-    expect(labelRatio()).toBeGreaterThanOrEqual(1.35);
-  });
-
-  it('`typography.spec.ts` n’exempte PLUS la barre — c’est la mesure du lot', () => {
-    /**
-     * L'exception existait, et sa raison écrite n'était pas une propriété du
-     * texte mais un COÛT : « toucher à la fente rouvre D88 ». Une exception
-     * qui parle du coût du changement est une dette qui a trouvé où se
-     * cacher — et la fiche qui la porte la reconduit à chaque passage.
-     */
-    expect(lire(FICHE_TYPO)).not.toContain("'components/tab-bar.tsx'");
-  });
-});
-
-describe('la hauteur de la barre est une somme, pas un nombre', () => {
-  it('elle se recalcule depuis ses termes', () => {
-    expect(barHeight()).toBe(INDICATOR_HEIGHT + STACK_GAP + LABEL_LINE_HEIGHT + BAR_BREATHING * 2);
-  });
-
-  it('l’indicateur loge l’icône, et RIEN d’autre', () => {
-    // C'est le geste structurel de D109 : tant que l'indicateur contenait le
-    // mot, la taille du texte était dictée par une hauteur de pilule.
-    expect(INDICATOR_HEIGHT).toBeGreaterThanOrEqual(ICON_SIZE);
-    expect(INDICATOR_HEIGHT).toBeLessThan(ICON_SIZE + LABEL_LINE_HEIGHT);
-  });
-
-  it('le thème ne réécrit pas la hauteur à la main', () => {
-    // Un nombre posé une fois devient la contrainte de tout ce qu'il
-    // contient : c'est exactement comment 52 a produit 9 pt de police.
-    const source = lire(THEME);
-    expect(source).toContain('height: barHeight()');
-    expect(source).not.toMatch(/height:\s*\d+,\s*\n\s*\/\*\* Son écart/);
-  });
-
-  it('la cible tactile reste la cellule entière', () => {
-    // Acquis de D88 à ne pas perdre : 64 × 60, bien au-delà des 44 pt
-    // qu'exige RG-D105-2.
-    expect(barHeight()).toBeGreaterThanOrEqual(44);
-    expect(lire(BARRE)).toMatch(/hit: \{[\s\S]*?flex: 1,/);
-  });
-});
-
-describe('la marque « Publier » est dessinée, pas collée', () => {
-  it('aucune image matricielle dans la barre', () => {
-    /**
-     * `tab-publish.png` en @1x/@2x/@3x, sans source vectorielle ni variante
-     * sombre, était le seul élément de la barre que le thème ne gouvernait
-     * pas : ni teinte, ni état pressé, ni Dynamic Type.
-     */
-    const source = lire(BARRE);
-    expect(source).not.toContain('tab-publish');
-    expect(source).not.toMatch(/require\(.*\.png.*\)/);
-    expect(source).not.toContain("from 'expo-image'");
-  });
-
-  it('elle pèse plus que les quatre contours — c’est ce qui en fait une action', () => {
-    expect(MARK_SIZE).toBeGreaterThan(ICON_SIZE);
-  });
-
-  it('son glyphe atteint les 3:1 de WCAG 1.4.11', () => {
-    // Mesuré avant de choisir : du BLANC sur cette mangue vaut 2,14:1 et
-    // échoue. L'encre retenue est déjà celle de la pastille de badge de cette
-    // barre — on suit le précédent de la maison plutôt que d'en inventer un.
-    expect(contraste(MARK_INK, MARK_BG)).toBeGreaterThanOrEqual(3);
-    expect(contraste('#FFFFFF', MARK_BG)).toBeLessThan(3);
-  });
-
-  it('le glyphe tient dans le squircle avec de la marge', () => {
-    expect(MARK_GLYPH).toBeLessThan(MARK_SIZE);
-    expect(MARK_SIZE - MARK_GLYPH).toBeGreaterThanOrEqual(8);
-  });
-
-  it('elle porte un état actif, comme les quatre autres', () => {
-    // Le code disait « la même image qu'on y soit ou non ». Mais `publish`
-    // EST un onglet : il se sélectionne, et il lui manquait justement le
-    // signal le plus fort.
-    expect(lire(BARRE)).toContain('markBackground(dark, focused)');
-  });
-});
-
-describe('la marque change de teinte selon le THÈME, pas seulement l’état', () => {
+describe('② la sélection ne repose jamais sur la seule couleur', () => {
   /**
-   * Trouvé en REGARDANT le mode sombre, pas en relisant le code : l'état
-   * actif employait `mangoDark`, dont le jeton dit lui-même « pour l'état
-   * actif sur fond CLAIR ». Sur une barre sombre, assombrir rend la marque
-   * moins visible au moment où elle doit l'être le plus — défaut ① de D88,
-   * rejoué sur la même barre : un même jeton ne vaut pas sur deux supports.
+   * WCAG 1.4.1 : *la couleur n'est jamais le SEUL vecteur d'une information.* Un
+   * membre daltonien, un écran en plein soleil, un mode à contraste réduit — trois
+   * façons de perdre une teinte, aucune de perdre une FORME.
    */
-  it('l’état actif s’ÉLOIGNE toujours de la luminance de sa barre', () => {
-    const clair = contraste(markBackground(false, true), BAR_LIGHT);
-    const clairRepos = contraste(markBackground(false, false), BAR_LIGHT);
-    expect(clair).toBeGreaterThan(clairRepos);
+  it.each(ONGLETS_NATIFS.map((o) => [o.route, o] as const))(
+    '« %s » change de GLYPHE à la sélection sur iOS, pas seulement de teinte',
+    (_route, onglet) => {
+      expect(onglet.sf.selected).not.toBe(onglet.sf.default);
+    },
+  );
 
-    const sombre = contraste(markBackground(true, true), BAR_DARK);
-    const sombreRepos = contraste(markBackground(true, false), BAR_DARK);
-    expect(sombre).toBeGreaterThan(sombreRepos);
+  it('Android s’en remet à la pastille Material 3 — exception NOMMÉE, avec sa raison', () => {
+    /**
+     * Material 3 ne publie pas de paire contour/plein pour tous ses symboles, et son
+     * motif de sélection n'est pas le remplissage du glyphe mais **l'indicateur en
+     * pilule derrière lui** — un changement de FORME, donc la règle ① tient par un
+     * autre moyen. L'exception est écrite ici plutôt que supposée : *une exception
+     * sans raison est une omission déguisée* (A224 lot 5).
+     */
+    const memeGlyphe = ONGLETS_NATIFS.filter((o) => o.md.selected === o.md.default);
+    expect(memeGlyphe.length).toBeGreaterThan(0);
+    expect(lire(LAYOUT)).toContain('indicatorColor={COULEURS_DE_BARRE.indicateur}');
+  });
+});
+
+describe('③ la barre emprunte sa teinte, jamais sa typographie', () => {
+  it('aucune taille de police n’est imposée à la barre du système', () => {
+    // Le Dynamic Type d'iOS et l'échelle Material 3 gouvernent ce texte. Lui
+    // imposer un `fontSize`, c'est reprendre au système ce qu'on vient de lui
+    // rendre — et casser l'accessibilité de celui qui agrandit ses polices.
+    const layout = lire(LAYOUT);
+    expect(layout).not.toMatch(/fontSize/);
+    expect(layout).not.toMatch(/fontFamily/);
+    // `labelStyle` ne porte QUE la couleur de l'état sélectionné.
+    expect(layout).toContain('labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}');
   });
 
-  it('les deux thèmes n’utilisent PAS la même paire', () => {
-    // Le défaut tenait précisément à croire que si.
-    expect(markBackground(false, true)).toBe(MARK_BG_DEEP);
-    expect(markBackground(true, true)).toBe(MARK_BG);
+  it('`typography.spec.ts` n’exempte PLUS la barre', () => {
+    /**
+     * L'exception existait, et sa raison écrite n'était pas une propriété du texte
+     * mais un COÛT : « toucher à la fente rouvre D88 ». *Une exception qui parle du
+     * coût du changement est une dette qui a trouvé où se cacher.* Elle a été
+     * SUPPRIMÉE par D109, et le fichier qu'elle visait n'existe même plus.
+     */
+    expect(lire('src/lib/typography.spec.ts')).not.toContain("'components/tab-bar.tsx'");
   });
 
-  it('l’état actif atteint les 3:1 dans les DEUX thèmes', () => {
-    expect(contraste(markBackground(false, true), BAR_LIGHT)).toBeGreaterThanOrEqual(3);
-    expect(contraste(markBackground(true, true), BAR_DARK)).toBeGreaterThanOrEqual(3);
+  it('la barre garde son matériau — la lisibilité ne dépend pas d’une détection', () => {
+    /**
+     * **VU À L'ÉCRAN le 01/12.** iOS garde l'apparence « bord de défilement »
+     * (transparente) tant qu'il ne RECONNAÎT pas le défilement de l'écran. La liste
+     * d'accueil étant imbriquée sous un `BlurTargetView`, il ne la voyait pas : les
+     * cinq libellés s'affichaient par-dessus une carte de trajet, illisibles.
+     *
+     * *Une barre dont l'apparence dépend d'une vue qu'elle ne voit pas se rabat sur le
+     * pire des deux cas.* Même cause que la réserve basse absente — **deux symptômes,
+     * une cause**, et c'est pour cela qu'ils sont corrigés ensemble.
+     */
+    expect(lire(LAYOUT)).toContain('disableTransparentOnScrollEdge');
   });
 
-  it('le glyphe reste lisible sur les DEUX mangues', () => {
-    expect(contraste(MARK_INK, MARK_BG)).toBeGreaterThanOrEqual(3);
-    expect(contraste(MARK_INK, MARK_BG_DEEP)).toBeGreaterThanOrEqual(3);
+  it('la barre dessinée a bien disparu, elle n’est pas seulement débranchée', () => {
+    // Un composant orphelin revient toujours : quelqu'un le réimporte « parce
+    // qu'il existe ». Le balayage vérifie l'absence du FICHIER.
+    for (const mort of [
+      'src/components/tab-bar.tsx',
+      'src/lib/tab-bar-geometry.ts',
+      'src/lib/tab-bar-visibility.tsx',
+    ]) {
+      let existe = true;
+      try {
+        lire(mort);
+      } catch {
+        existe = false;
+      }
+      expect(existe).toBe(false);
+    }
+  });
+});
+
+describe('④ ce que la marque pose sur la barre est lisible', () => {
+  it('l’icône sélectionnée atteint les 3:1 de WCAG 1.4.11 sur la pastille', () => {
+    // 1.4.11 vise les objets GRAPHIQUES : un glyphe qui porte le sens de
+    // « vous êtes ici » en fait partie. C'est le défaut vu à l'écran le
+    // 01/12 — la pastille mangue sans icône dedans, faute d'avoir posé la
+    // couleur de ce qui se pose DESSUS.
+    expect(contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('le libellé actif atteint les 4,5:1 d’un texte courant', () => {
+    expect(contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('l’icône au repos se distingue de l’icône active — sinon rien ne désigne la page', () => {
+    expect(contraste(COULEURS_DE_BARRE.icôneAuRepos, COULEURS_DE_BARRE.icôneActive)).toBeGreaterThanOrEqual(1.5);
   });
 });

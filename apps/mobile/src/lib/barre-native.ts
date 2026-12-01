@@ -71,7 +71,7 @@ export const ONGLETS_NATIFS = [
   {
     route: 'publish',
     cleDeLibelle: 'publish',
-    sf: { default: 'plus.circle.fill', selected: 'plus.circle.fill' },
+    sf: { default: 'plus.circle', selected: 'plus.circle.fill' },
     md: { default: 'add_circle', selected: 'add_circle' },
     estUneAction: true,
   },
@@ -161,3 +161,33 @@ export const COULEURS_DE_BARRE = {
 
 /** Les cinq destinations sont nommées en permanence (D109 1A, tenue en natif). */
 export const LIBELLES_PERMANENTS = 'labeled' as const;
+
+/**
+ * CE QU'UN CONTENU DÉFILANT RÉSERVE SOUS LUI — VU À L'ÉCRAN LE 01/12/2026.
+ *
+ * Le lot 2 avait retiré l'ancienne réserve (`BottomTabInset`, ~102 pt) en se fiant aux
+ * marges automatiques de la barre native. **La capture a montré l'inverse** : la
+ * dernière carte passait sous les libellés, et la barre restait TRANSPARENTE au lieu de
+ * prendre son matériau. **Les deux symptômes n'en font qu'un** — la barre ne « voit »
+ * pas cette liste, imbriquée sous un `BlurTargetView` et un `Animated.View` plutôt
+ * qu'offerte comme le défilement principal de l'écran. *Quand deux symptômes
+ * apparaissent ensemble, chercher la cause unique avant de corriger deux fois.*
+ *
+ * On réserve donc à nouveau — mais avec les hauteurs **du système**, pas celles d'une
+ * barre que l'on dessinait : 49 pt pour `UITabBar` (HIG), 80 dp pour la NavigationBar
+ * Material 3. Ce ne sont pas des planchers inventés (ce que la fiche de D107 interdit),
+ * ce sont les mesures publiées des deux plateformes.
+ *
+ * **Dette NOMMÉE, non corrigée** : offrir la liste d'accueil comme défilement principal
+ * pour que la barre l'inseste et se teinte elle-même. Cela demande de défaire
+ * l'empilement `BlurTargetView` de l'en-tête collant — un lot à part.
+ */
+export const HAUTEUR_DE_BARRE_SYSTEME = { ios: 49, android: 80 } as const;
+
+/** Le pire bas de zone sûre du parc : 34 pt sous un iPhone à encoche, 24 sur Android. */
+export const PIRE_INSET_BAS = { ios: 34, android: 24 } as const;
+
+/** Ce qu'un contenu défilant réserve pour que sa dernière carte se dégage de la barre. */
+export function reserveBasse(plateforme: 'ios' | 'android'): number {
+  return HAUTEUR_DE_BARRE_SYSTEME[plateforme] + PIRE_INSET_BAS[plateforme];
+}

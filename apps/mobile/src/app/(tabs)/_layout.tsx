@@ -30,7 +30,6 @@ import {
   ONGLETS_NATIFS,
   REPLI_IOS,
 } from '@/lib/barre-native';
-import { TabBarVisibilityProvider } from '@/lib/tab-bar-visibility';
 import { Brand } from '@/constants/theme';
 
 export default function TabsLayout() {
@@ -43,8 +42,7 @@ export default function TabsLayout() {
   };
 
   return (
-    <TabBarVisibilityProvider>
-      <NativeTabs
+    <NativeTabs
         // iOS 26 : la barre se réduit au défilement et revient en remontant. Sur un
         // iOS antérieur, le système ignore la valeur — la forme suit l'OS du membre.
         minimizeBehavior={REPLI_IOS}
@@ -60,7 +58,16 @@ export default function TabsLayout() {
         }}
         labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}
         rippleColor={COULEURS_DE_BARRE.ondulation}
-        labelVisibilityMode={LIBELLES_PERMANENTS}>
+        labelVisibilityMode={LIBELLES_PERMANENTS}
+        // VU À L'ÉCRAN le 01/12 : la barre restait TRANSPARENTE au-dessus du contenu,
+        // libellés illisibles par-dessus une carte de trajet. iOS garde l'apparence
+        // « bord de défilement » (transparente) tant qu'il ne RECONNAÎT pas le
+        // défilement de l'écran — et la liste d'accueil est imbriquée sous un
+        // `BlurTargetView`, donc invisible pour lui. **Une barre dont l'apparence
+        // dépend d'une vue qu'elle ne voit pas se rabat sur le pire des deux cas.**
+        // Ce réglage lui fait garder son matériau en toutes circonstances : la
+        // lisibilité ne doit pas dépendre d'une détection.
+        disableTransparentOnScrollEdge>
         {ONGLETS_NATIFS.map((onglet) => {
           // `in` plutôt qu'un accès optionnel : le tableau est `as const`, donc les
           // onglets sans compteur n'ont littéralement pas la propriété — c'est ce qui
@@ -69,13 +76,12 @@ export default function TabsLayout() {
             'compteur' in onglet ? libelleDePastille(compteurs[onglet.compteur]) : undefined;
           return (
             <NativeTabTrigger key={onglet.route} name={onglet.route}>
-              <NativeTabs.Trigger.Icon sf={onglet.sf} md={onglet.md} />
-              <NativeTabs.Trigger.Label>{t(`bar.${onglet.cleDeLibelle}`)}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon sf={onglet.sf} md={onglet.md} />
+            <NativeTabs.Trigger.Label>{t(`bar.${onglet.cleDeLibelle}`)}</NativeTabs.Trigger.Label>
               {pastille ? <NativeTabs.Trigger.Badge>{pastille}</NativeTabs.Trigger.Badge> : null}
             </NativeTabTrigger>
           );
         })}
-      </NativeTabs>
-    </TabBarVisibilityProvider>
+    </NativeTabs>
   );
 }

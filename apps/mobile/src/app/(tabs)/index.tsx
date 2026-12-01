@@ -45,7 +45,7 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
-import { BottomTabInset, Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -81,7 +81,6 @@ import {
   type SearchTransportFilter,
   type TripSearchResult,
 } from '@/lib/api/search.api';
-import { useTabBarHideOnScroll } from '@/lib/tab-bar-visibility';
 import { readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
 
@@ -260,7 +259,6 @@ export default function SearchScreen() {
   // D88 — c'est le DÉFILEMENT de cette liste qui escamote la barre
   // d'onglets. Le gestionnaire est un worklet : il écrit une valeur
   // partagée sur le fil d'interface, l'écran ne se rend jamais pour ça.
-  const onListScroll = useTabBarHideOnScroll();
   const pendingScrollTop = useRef(false);
   const listOpacity = useRef(new Animated.Value(1)).current;
   const sweep = useRef(new Animated.Value(0)).current;
@@ -790,8 +788,6 @@ export default function SearchScreen() {
                 ]}
                 scrollIndicatorInsets={{ top: Math.max(0, headerHeight - insets.top) }}
                 keyboardShouldPersistTaps="handled"
-                onScroll={onListScroll}
-                scrollEventThrottle={16}
               />
               </Animated.View>
             </BlurTargetView>
@@ -1475,9 +1471,10 @@ const styles = StyleSheet.create({
     // Occupe la fenêtre même vide : c'est ce qui permet à l'état vide de se
     // centrer au lieu de se tasser sous l'en-tête.
     flexGrow: 1,
-    // La barre d'onglets FLOTTE sur le contenu : sans cette marge, la
-    // dernière carte meurt dessous (capture du 28/09 au soir). Le haut est
-    // dégagé dynamiquement par la hauteur mesurée de l'en-tête collant.
-    paddingBottom: BottomTabInset + Spacing.six,
+    // La barre du SYSTÈME passe sur le contenu : sans cette réserve, la dernière
+    // carte meurt dessous (capture du 28/09 au soir, revue le 01/12 avec la barre
+    // native). Le haut est dégagé dynamiquement par la hauteur mesurée de
+    // l'en-tête collant.
+    paddingBottom: ReserveBasse + Spacing.six,
   },
 });

@@ -31,7 +31,7 @@ import { useTranslations } from 'use-intl';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { mesBrouillons, supprimerLeBrouillon, type TrajetServeur } from '@/lib/api/publish.api';
 import {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.four,
+    paddingBottom: ReserveBasse + Spacing.four,
     gap: Spacing.four,
   },
   body: {

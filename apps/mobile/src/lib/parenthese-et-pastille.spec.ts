@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { ICON_SIZE, INDICATOR_HEIGHT, LABEL_LINE_HEIGHT, STACK_GAP, barHeight } from '@/lib/tab-bar-geometry';
+import { LIBELLES_PERMANENTS, ONGLETS_NATIFS } from '@/lib/barre-native';
 
 /**
  * D132 — la parenthèse d'authentification, et la pastille qui contient son mot.
@@ -53,55 +53,51 @@ describe('D132 ① — la parenthèse se referme ENTIÈREMENT', () => {
   });
 });
 
-describe('D132 ② — la pastille contient son mot', () => {
-  const barre = () => lire('src/components/tab-bar.tsx');
-
-  it("le libellé est DANS l'indicateur, pas sous lui", () => {
-    const code = barre();
-    const debutIndicateur = code.indexOf('style={[styles.indicator');
-    const finIndicateur = code.indexOf('</Animated.View>', debutIndicateur);
-    const libelle = code.indexOf('{label}', debutIndicateur);
-    expect(debutIndicateur).toBeGreaterThan(0);
-    expect(libelle).toBeGreaterThan(debutIndicateur);
-    expect(libelle).toBeLessThan(finIndicateur);
+describe("D132 ② — le mot de l'onglet, rendu à la barre du système (D143 lot 2)", () => {
+  /**
+   * **CE QUI MEURT AVEC LA BARRE DESSINÉE, ET CE QUI SURVIT.**
+   *
+   * D132 ② épinglait une GÉOMÉTRIE : le libellé dans l'indicateur, la hauteur donnée
+   * par le contenu, l'addition 32 + 4 + 14 tenant dans 60 pt. Cette arithmétique
+   * n'existe plus — la barre est celle du système, et *quand on rend un travail au
+   * système, on lui rend aussi ses mesures.*
+   *
+   * **Ce qui survit est la DEMANDE, pas sa réalisation** : les cinq destinations sont
+   * nommées, en permanence. D88 2A ne nommait que l'onglet actif, D109 1A l'a corrigé
+   * pour une raison qui n'a pas vieilli — *le mot était montré là où il ne sert à rien,
+   * pendant que les quatre destinations possibles restaient anonymes*. Sur iOS,
+   * `UITabBar` nomme toujours ; sur Android, c'est `labelVisibilityMode` qui le tient.
+   * La fiche garde donc la règle à l'endroit où elle vit désormais.
+   */
+  it('les cinq destinations sont nommées, en permanence', () => {
+    expect(LIBELLES_PERMANENTS).toBe('labeled');
+    expect(lire('src/app/(tabs)/_layout.tsx')).toContain('labelVisibilityMode={LIBELLES_PERMANENTS}');
   });
 
-  it("l'indicateur n'impose plus de hauteur : c'est son contenu qui la donne", () => {
-    // Une hauteur figée recréerait la fente trop courte de D109 au premier
-    // changement de police.
-    const styles = barre().slice(barre().indexOf('  indicator: {'), barre().indexOf('  iconBox: {'));
-    expect(styles).toContain('paddingVertical: INDICATOR_PAD');
-    expect(styles).not.toMatch(/\bheight: INDICATOR_HEIGHT\b/);
+  it('chacune des cinq porte un libellé, et il vient du dictionnaire', () => {
+    const layout = lire('src/app/(tabs)/_layout.tsx');
+    expect(layout).toContain('<NativeTabs.Trigger.Label>{t(`bar.${onglet.cleDeLibelle}`)}</NativeTabs.Trigger.Label>');
+    expect(ONGLETS_NATIFS).toHaveLength(5);
+    for (const onglet of ONGLETS_NATIFS) expect(onglet.cleDeLibelle.length).toBeGreaterThan(0);
   });
 
-  it("L'ADDITION TIENT : le mot ne perd pas un point de police", () => {
-    // D109 1B avait sorti le mot pour une raison chiffrée : 42 pt de pastille
-    // dans une barre de 52 ne laissaient que 11 pt de fente, donc 9 pt de
-    // police — sous le minimum d'iOS (10) et de Material 3 (11). La barre
-    // fait 60 depuis ce lot-là : l'addition redevient possible.
-    const pad = (INDICATOR_HEIGHT - ICON_SIZE) / 2;
-    const pastille = pad + ICON_SIZE + STACK_GAP + LABEL_LINE_HEIGHT + pad;
-    expect(pastille).toBeLessThanOrEqual(barHeight());
-    // Et il reste de la respiration de chaque côté.
-    expect(barHeight() - pastille).toBeGreaterThanOrEqual(8);
+  it("le mot n'est JAMAIS conditionné à la sélection", () => {
+    const layout = lire('src/app/(tabs)/_layout.tsx');
+    expect(layout).not.toMatch(/focused\s*&&[\s\S]{0,40}Label/);
+    expect(layout).not.toMatch(/Label[\s\S]{0,20}hidden/);
   });
 
-  it('les CINQ onglets gardent leur mot', () => {
-    // D109 1A : deux des cinq glyphes sont indevinables (le cube d'Activité,
-    // le squircle de Publier). La demande portait sur la PLACE du libellé,
-    // jamais sur sa présence.
-    const code = barre();
-    expect(code).toContain('{label}');
-    // Aucune condition de focus autour du rendu du mot.
-    expect(code).not.toMatch(/focused\s*&&\s*\(?\s*<Text/);
-  });
-
-  it('la géométrie est la même pour les cinq : rien ne bouge à la sélection', () => {
-    // Seul le FOND change. Si la cellule grandissait, les quatre voisines se
-    // déplaceraient à chaque tape (revue du 08/11, arbitrage conservé).
-    const code = barre();
-    expect(code).toContain("const fond = focused ? indicateur : 'transparent'");
-    const styles = code.slice(code.indexOf('  stack: {'), code.indexOf('  indicator: {'));
-    expect(styles).not.toContain('gap:'); // l'écart vit dans la pastille
+  it("plus personne ne redéclare la hauteur d'une barre que l'on ne dessine plus", () => {
+    // Une hauteur figée quelque part serait le premier pas vers une barre
+    // redessinée — et la géométrie appartient au système, sur les deux OS.
+    // On vise la DÉCLARATION, pas le mot : le commentaire qui explique la
+    // disparition de `BottomTabInset` le cite forcément, et une fiche qui rougit
+    // là-dessus est un faux positif — septième du mois dans ce dépôt, dont une
+    // dans le détecteur d'omissions d'A224 lot 5 et une dans `icones.spec.ts`
+    // ce matin même. *On vise un USAGE, jamais une orthographe.*
+    const theme = lire('src/constants/theme.ts');
+    expect(theme).not.toMatch(/from '@\/lib\/tab-bar-geometry'/);
+    expect(theme).not.toMatch(/export const TabBar\b/);
+    expect(theme).not.toMatch(/export const BottomTabInset\b/);
   });
 });

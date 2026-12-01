@@ -38,7 +38,7 @@ import { IdentityGate } from '@/components/identity-gate';
 import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useActivite, useTabBadges } from '@/lib/activite-context';
 import { choseQuiAttendent, teteDePile, type ChoseQuiAttend } from '@/lib/carrefour';
 import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     // La barre d'onglets FLOTTE au-dessus du contenu (D88) : cet écran ne
     // défile pas, c'est donc ici qu'il lui réserve sa place — sans quoi son
     // bas se centrerait SOUS la pilule.
-    paddingBottom: BottomTabInset,
+    paddingBottom: ReserveBasse,
   },
   titleRow: {
     flexDirection: 'row',

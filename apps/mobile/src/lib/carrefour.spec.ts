@@ -253,8 +253,12 @@ describe('④ UNE source : le badge ne peut pas contredire l’écran', () => {
   });
 
   it('les trois appelants lisent le fournisseur', () => {
+    // D143 lot 2 : la barre DESSINÉE a disparu, et c'est son layout qui lit
+    // désormais les compteurs pour les passer aux pastilles natives. L'appelant
+    // change de nom, la règle ne change pas — *une source unique pour un badge
+    // qui ne peut pas contredire l'écran*.
     for (const fichier of [
-      'src/components/tab-bar.tsx',
+      'src/app/(tabs)/_layout.tsx',
       'src/app/(tabs)/messages.tsx',
       'src/app/(tabs)/activity.tsx',
     ]) {
