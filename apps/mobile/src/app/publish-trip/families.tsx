@@ -220,6 +220,7 @@ export default function PublishFamiliesScreen() {
         </ThemedText>
         <View style={[styles.carteFamille, { borderColor: theme.backgroundElement }]}>
           <LigneForfait
+            tag={tag}
             nom={t('families.checkedBag')}
             franchiseKg={FRANCHISE_SOUTE_KG}
             valeur={draft.forfaitSouteEur}
@@ -228,6 +229,7 @@ export default function PublishFamiliesScreen() {
           />
           <View style={[styles.filet, { backgroundColor: theme.backgroundElement }]} />
           <LigneForfait
+            tag={tag}
             nom={t('families.cabinBag')}
             franchiseKg={FRANCHISE_CABINE_KG}
             valeur={draft.forfaitCabineEur}
@@ -239,61 +241,78 @@ export default function PublishFamiliesScreen() {
     </PublishStepFrame>
   );
 
-  function LigneForfait({
-    nom,
-    franchiseKg,
-    valeur,
-    actif,
-    onChangeAction,
-  }: {
-    nom: string;
-    franchiseKg: number;
-    valeur: number | null;
-    actif: boolean;
-    onChangeAction: (prix: number | null) => void;
-  }) {
-    const parKilo = forfaitParKilo(valeur, franchiseKg);
-    // Capacité insuffisante : le forfait est SUSPENDU, pas fautif (RG-B-29).
-    const suspendu = valeur !== null && valeur > 0 && !actif;
+}
 
-    return (
-      <View style={styles.ligneForfait}>
-        <View style={styles.ligneForfaitTetes}>
-          <View style={styles.ligneForfaitTextes}>
-            <ThemedText type="smallBold">{nom}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('families.bagFranchise', { kg: franchiseKg })}
-            </ThemedText>
-          </View>
-          <TextInput
-            style={[styles.prix, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-            value={valeur === null ? '' : String(valeur)}
-            onChangeText={(saisie) => {
-              const chiffres = saisie.replace(/[^0-9]/g, '').slice(0, 4);
-              onChangeAction(chiffres === '' ? null : Number(chiffres));
-            }}
-            placeholder={t('families.bagPlaceholder')}
-            placeholderTextColor={theme.textSecondary}
-            keyboardType="number-pad"
-            accessibilityLabel={nom}
-          />
-        </View>
-        {parKilo !== null && !suspendu ? (
+/**
+ * **D148 1B — SORTI DU CORPS DE L'ÉCRAN.** Il porte un champ de prix : imbriqué,
+ * il changeait d'identité à chaque rendu, donc le champ était détruit et recréé
+ * et le focus partait à chaque caractère.
+ *
+ * **Ce site-là, la lecture à l'œil ne l'avait PAS trouvé** — c'est le balayage
+ * de `un-composant-par-module.spec.ts` qui l'a signalé, en couvrant
+ * `src/components` que ma première mesure ignorait. *Un détecteur vaut mieux
+ * qu'un regard attentif, parce qu'il ne se lasse pas au douzième fichier.*
+ */
+function LigneForfait({
+  nom,
+  franchiseKg,
+  valeur,
+  actif,
+  tag,
+  onChangeAction,
+}: {
+  nom: string;
+  franchiseKg: number;
+  valeur: number | null;
+  actif: boolean;
+  /** L'étiquette i18n du nombre, CALCULÉE par l'écran : un composant ne
+   *  redérive pas ce que son parent a déjà sous la main. */
+  tag: string;
+  onChangeAction: (prix: number | null) => void;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  const parKilo = forfaitParKilo(valeur, franchiseKg);
+  // Capacité insuffisante : le forfait est SUSPENDU, pas fautif (RG-B-29).
+  const suspendu = valeur !== null && valeur > 0 && !actif;
+
+  return (
+    <View style={styles.ligneForfait}>
+      <View style={styles.ligneForfaitTetes}>
+        <View style={styles.ligneForfaitTextes}>
+          <ThemedText type="smallBold">{nom}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {t('families.bagPerKg', { value: formatPerKg(parKilo, tag) })}
+            {t('families.bagFranchise', { kg: franchiseKg })}
           </ThemedText>
-        ) : null}
-        {suspendu ? (
-          <View style={styles.manque}>
-            <Ionicons name="alert-circle-outline" size={15} color={Brand.mango} />
-            <ThemedText type="small" style={{ color: Brand.mango }}>
-              {t('families.bagSuspended', { kg: franchiseKg })}
-            </ThemedText>
-          </View>
-        ) : null}
+        </View>
+        <TextInput
+          style={[styles.prix, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+          value={valeur === null ? '' : String(valeur)}
+          onChangeText={(saisie) => {
+            const chiffres = saisie.replace(/[^0-9]/g, '').slice(0, 4);
+            onChangeAction(chiffres === '' ? null : Number(chiffres));
+          }}
+          placeholder={t('families.bagPlaceholder')}
+          placeholderTextColor={theme.textSecondary}
+          keyboardType="number-pad"
+          accessibilityLabel={nom}
+        />
       </View>
-    );
-  }
+      {parKilo !== null && !suspendu ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('families.bagPerKg', { value: formatPerKg(parKilo, tag) })}
+        </ThemedText>
+      ) : null}
+      {suspendu ? (
+        <View style={styles.manque}>
+          <Ionicons name="alert-circle-outline" size={15} color={Brand.mango} />
+          <ThemedText type="small" style={{ color: Brand.mango }}>
+            {t('families.bagSuspended', { kg: franchiseKg })}
+          </ThemedText>
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
