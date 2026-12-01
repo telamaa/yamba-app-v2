@@ -15,7 +15,7 @@
  */
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View , Platform } from 'react-native';
 
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,6 +37,17 @@ import {
   type LoginNotice,
 } from '@/lib/auth-flow-state';
 import { isValidEmail } from '@/lib/email';
+
+import { fournisseursDe } from '@/lib/connexions-sociales';
+
+/** Les logos, résolus à la compilation (Metro exige un `require` littéral). */
+const LOGOS = {
+  google: require('@/assets/images/google-g.svg'),
+  facebook: require('@/assets/images/facebook-f.svg'),
+} as const;
+
+/** La plateforme, lue une fois ; `web` suit iOS (pas de Facebook). */
+const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export default function LoginScreen() {
   const t = useTranslations('auth');
@@ -113,15 +124,18 @@ export default function LoginScreen() {
         label={t('login.methodPassword')}
         onPressAction={openPasswordMethod}
       />
-      {/* Inertes tant que les flux natifs n'existent pas (Google : lot A201). */}
-      <MethodButton
-        icon={<Image source={require('@/assets/images/google-g.svg')} style={styles.logo} />}
-        label={t('social.google')}
-      />
-      <MethodButton
-        icon={<Image source={require('@/assets/images/facebook-f.svg')} style={styles.logo} />}
-        label={t('social.facebook')}
-      />
+      {/* La liste vient de `lib/connexions-sociales.ts` : un seul domicile pour les deux
+          écrans (D105). Facebook ne paraît plus sur iOS — règle 4.8 de l'App Store, et
+          aucune route `/auth/facebook` côté serveur. Les boutons restent INERTES tant
+          que le flux natif n'existe pas (lot à part) : la dette est nommée dans la
+          règle, elle n'est plus dispersée dans les écrans. */}
+      {fournisseursDe(PLATEFORME).map((fournisseur) => (
+        <MethodButton
+          key={fournisseur}
+          icon={<Image source={LOGOS[fournisseur]} style={styles.logo} />}
+          label={t(`social.${fournisseur}`)}
+        />
+      ))}
 
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: palette.text }]}>{t('login.noAccount')}</Text>

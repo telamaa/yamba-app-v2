@@ -22,6 +22,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { fournisseursDe } from './connexions-sociales';
+
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
 const FORMULAIRE_WEB = join(WEB, 'src/components/auth/forms/RegisterForm.tsx');
@@ -94,13 +96,24 @@ describe('③ la confirmation du mot de passe reste supprimée des deux côtés'
   });
 });
 
-describe('④ les deux fronts offrent les MÊMES fournisseurs sociaux', () => {
+describe('④ les fournisseurs sociaux : parité, sauf divergence NOMMÉE', () => {
   /**
-   * Arbitrage du 09/11/2026 : Google et Facebook restent à l'écran des deux
-   * côtés, inertes, le paramétrage viendra après. La règle que l'on tient
-   * ici n'est donc pas « branché ou caché » mais **la parité** : un front qui
-   * perdrait un fournisseur que l'autre garde est une divergence, et c'est
-   * exactement par là que cette page avait commencé à se dédoubler.
+   * **LA RÈGLE A CHANGÉ DE NATURE LE 01/12/2026, ET C'EST ASSUMÉ.**
+   *
+   * L'arbitrage du 09/11 tenait la **parité** : « un front qui perdrait un fournisseur
+   * que l'autre garde est une divergence, et c'est exactement par là que cette page
+   * avait commencé à se dédoubler ». Le motif reste juste — mais il visait une
+   * divergence née de l'OUBLI, pas d'une règle de plateforme.
+   *
+   * Facebook quitte iOS sur décision du 01/12, pour la **règle 4.8 de l'App Store** :
+   * toute connexion sociale tierce oblige à offrir « Sign in with Apple ». Ce n'est pas
+   * le téléphone qui diverge du site par négligence, c'est Apple qui impose une
+   * contrepartie que le web n'a pas.
+   *
+   * La fiche garde donc ce qui se garde : **la liste a UN domicile, et toute différence
+   * entre fronts est écrite avec sa raison.** *Une parité imposée malgré une règle de
+   * plateforme n'est plus une parité, c'est un déni* — et la fiche aurait fini par être
+   * désactivée, ce qui est pire qu'une exception.
    */
   it('le site propose Google et Facebook', () => {
     const source = sourceWeb();
@@ -108,10 +121,26 @@ describe('④ les deux fronts offrent les MÊMES fournisseurs sociaux', () => {
     expect(source).toContain('copy.facebook');
   });
 
-  it('le téléphone propose les deux, par le dictionnaire', () => {
-    const ecran = readFileSync(join(MOBILE, 'src/app/(auth)/register.tsx'), 'utf8');
-    expect(ecran).toContain("t('social.googleShort')");
-    expect(ecran).toContain("t('social.facebookShort')");
+  it('Google est offert PARTOUT — c’est le fournisseur que les deux fronts partagent', () => {
+    expect(fournisseursDe('ios')).toContain('google');
+    expect(fournisseursDe('android')).toContain('google');
+    expect(sourceWeb()).toContain('<GoogleSignInButton');
+  });
+
+  it('la divergence porte sur Facebook, et seulement sur iOS', () => {
+    expect(fournisseursDe('android')).toContain('facebook');
+    expect(fournisseursDe('ios')).not.toContain('facebook');
+  });
+
+  it('la raison de la divergence est ÉCRITE là où la liste vit', () => {
+    // Une exception sans raison est une omission déguisée (A224 lot 5). On vérifie que
+    // le fichier qui décide nomme la règle d'Apple, et pas seulement le fait.
+    const regle = readFileSync(join(MOBILE, 'src/lib/connexions-sociales.ts'), 'utf8');
+    expect(regle).toContain('4.8');
+    expect(regle).toMatch(/Sign in with Apple/);
+  });
+
+  it('le dictionnaire garde les quatre clés — Android sert encore Facebook', () => {
     for (const locale of ['fr', 'en']) {
       const social = (dictionnaire(MOBILE, locale) as unknown as {
         social: Record<string, string>;
@@ -130,8 +159,8 @@ describe('④ les deux fronts offrent les MÊMES fournisseurs sociaux', () => {
      * de son contexte : sans `accessibilityLabel`, il dirait « Google,
      * bouton », ce qui ne dit pas ce qui va se passer.
      */
+    // La clé est CALCULÉE depuis la liste : le verbe suit le fournisseur, quel qu'il soit.
     const ecran = readFileSync(join(MOBILE, 'src/app/(auth)/register.tsx'), 'utf8');
-    expect(ecran).toContain("accessibilityLabel={t('social.google')}");
-    expect(ecran).toContain("accessibilityLabel={t('social.facebook')}");
+    expect(ecran).toContain('accessibilityLabel={t(`social.${fournisseur}`)}');
   });
 });

@@ -12,7 +12,7 @@
  */
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInput } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type TextInput , Platform } from 'react-native';
 
 import { Image } from 'expo-image';
 import { useTranslations } from 'use-intl';
@@ -39,6 +39,17 @@ import { ApiError } from '@/lib/api/client';
 import { setPendingRegistration } from '@/lib/auth-flow-state';
 import { EMAIL_REGEX } from '@/lib/email';
 import { getPasswordChecks, isPasswordValid } from '@/lib/password-rules';
+
+import { fournisseursDe } from '@/lib/connexions-sociales';
+
+/** Les logos, résolus à la compilation (Metro exige un `require` littéral). */
+const LOGOS = {
+  google: require('@/assets/images/google-g.svg'),
+  facebook: require('@/assets/images/facebook-f.svg'),
+} as const;
+
+/** La plateforme, lue une fois ; `web` suit iOS (pas de Facebook). */
+const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export default function RegisterScreen() {
   const t = useTranslations('auth');
@@ -212,20 +223,15 @@ export default function RegisterScreen() {
         la place, et le bouton officiel de Google veut sa largeur.
       */}
       <View style={styles.socialRow}>
-        <View style={styles.socialCol}>
-          <MethodButton
-            icon={<Image source={require('@/assets/images/google-g.svg')} style={styles.logo} />}
-            label={t('social.googleShort')}
-            accessibilityLabel={t('social.google')}
-          />
-        </View>
-        <View style={styles.socialCol}>
-          <MethodButton
-            icon={<Image source={require('@/assets/images/facebook-f.svg')} style={styles.logo} />}
-            label={t('social.facebookShort')}
-            accessibilityLabel={t('social.facebook')}
-          />
-        </View>
+        {fournisseursDe(PLATEFORME).map((fournisseur) => (
+          <View key={fournisseur} style={styles.socialCol}>
+            <MethodButton
+              icon={<Image source={LOGOS[fournisseur]} style={styles.logo} />}
+              label={t(`social.${fournisseur}Short`)}
+              accessibilityLabel={t(`social.${fournisseur}`)}
+            />
+          </View>
+        ))}
       </View>
 
       <View style={styles.footer}>
