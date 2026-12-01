@@ -25116,3 +25116,91 @@ sur les trois écrans, l'ouverture sur « En ligne (1) » quand « À finaliser 
 absent des segments vides, « Rien dans cette section » sur un segment vide touché volontairement, et
 deux rangées de demandes dans un seul bloc avec leur séparateur en retrait. **Non vu** : iOS, où
 `simctl` ne sait pas taper.
+
+# A3 — Une capitale, et ce qu'elle a trouvé derrière (01/12/2026)
+
+## Le balayage n'a pas eu lieu, et c'est la mesure qui l'a décidé
+
+Avant d'écrire une ligne :
+
+```
+$ # les chaînes FR du mobile qui commencent par une minuscule
+36
+```
+
+Et la très grande majorité le **doit** : des fragments insérés dans une phrase (« de {name} »,
+« sous {remaining} », « quelqu'un »), des items de liste après une amorce (les critères de mot de
+passe, les engagements de la charte), des unités (« kg »), des substituts
+(« prenom@email.com »), des connecteurs (« ou », « dès »).
+
+> *Un faux positif coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110).
+
+**Le défaut n'est donc pas systémique : il tient en trois chaînes.** `lignes-autonomes.spec.ts`
+épingle les trois — et, ce qui compte davantage, **cinq fragments qui doivent rester en minuscule**,
+chacun avec sa raison (vérifiée à plus de vingt caractères, A224 lot 5). C'est cette seconde moitié
+qui empêche de « corriger » la règle à l'envers.
+
+## La capitale a fait diverger les deux fronts, puis a trouvé plus gros
+
+Deux fiches de parité ont rougi dans l'heure : **la chaîne existe des deux côtés**, et je venais de
+capitaliser un seul front — le défaut exact que D99 bis avait déjà payé. Le site suit donc, et son
+**jumeau** avec : `card.totalForMyWeight` occupe le même emplacement.
+
+Et c'est là que la troisième fiche a révélé le vrai défaut : **le téléphone n'avait pas ce jumeau du
+tout.** La règle de D99 bis — « pour ton colis de {kg} kg » une fois le poids choisi — n'était tenue
+que par le site, depuis le 14/11.
+
+## Un garde-fou qui a survécu à sa raison
+
+Pire : une fiche **exigeait** que le téléphone ne porte pas `totalForMyWeight` :
+
+```ts
+it('le téléphone ne porte pas la variante qu’il n’utilise pas', () => {
+  // Il n'a pas de curseur de poids : « pour ton colis » y serait une clé morte.
+  expect(fr.card.totalForMyWeight).toBeUndefined();
+});
+```
+
+La raison était **vraie le jour où elle a été écrite** (D99 bis, 14/11) — et **D101 a donné au
+téléphone son pas-à-pas et ses préréglages** juste après. La raison est tombée ; rien ne l'a relue.
+
+> **D136 mot pour mot** : *un garde-fou qui survit à sa raison devient le défaut qu'il protégeait.*
+
+Et pire qu'un garde inerte : la fiche **inscrivait l'écart comme le résultat attendu**, ce que
+**D126** interdit. Elle garantissait que le téléphone resterait en retard sur le site.
+
+## Le défaut que j'ai introduit, et que l'écran a attrapé
+
+Mon premier jet lisait `trip.weightKg` pour les **deux** questions :
+
+```tsx
+const poidsChoisi = typeof trip.weightKg === 'number';   // ❌
+```
+
+Vu à l'écran : « Pour ton colis de 2,3 kg » sur une recherche où **aucun poids n'avait été posé**. Le
+DTO porte **toujours** un poids — le serveur en applique un par défaut.
+
+> **Un écho du serveur n'est pas une intention du membre.**
+
+Même famille que le `null` contre l'absent payé six fois sur Mongo, et que D106 sur l'état d'écran.
+Le site tenait déjà la distinction, et son commentaire la nomme : *« Le poids vient du DTO
+(`item.weightKg`), pas de la prop »*. Deux sources, deux questions :
+
+```tsx
+const poidsChoisi = typeof poidsChoisiKg === 'number';          // l'INTENTION, en prop
+const poidsAffiche = billedKg(
+  typeof trip.weightKg === 'number' ? trip.weightKg : exampleKg // le NOMBRE, du DTO
+);
+```
+
+Une fiche épingle les deux sources, **et une autre vérifie que l'accueil passe la prop** : *une prop
+que personne ne remplit rend le défaut silencieux* — la carte dirait « Estimation » pour toujours.
+
+## Mesures
+
+mobile **100 suites / 2 132 fiches** · user-ui 30 / 455 · typecheck des deux fronts à 0.
+
+**Vu à l'écran** (Pixel 6, Expo Go 58.0.6, connecté), les deux variantes : « Estimation pour 2,3 kg »
+sans choix, puis « Pour ton colis de 2,5 kg » après le « + », avec le prix qui suit
+(24,85 € → 26,75 €) ; et la paire du panneau de poids qui bascule de « Estimation — choisis ton
+poids » à « Prix et places pour ce poids ».

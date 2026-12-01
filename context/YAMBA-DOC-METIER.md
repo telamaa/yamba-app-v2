@@ -11507,3 +11507,35 @@ suite : pour atteindre la dernière il fallait faire défiler les deux autres.
 **La pagination elle-même.** Une liste non bornée est une dette de performance autant que
 d'ergonomie, et elle touche deux services. Le filtre la rend plus visible sans la résoudre — et le
 jour où elle arrivera, le filtre devra passer au serveur, qui sait déjà l'accepter pour les trajets.
+
+# A3 — « Estimation » cesse de mentir (01/12/2026)
+
+## Le besoin
+
+Trois mots de recette : le libellé « Estimation », en minuscule, sous le prix de chaque carte de
+résultat. Il se lisait comme une faute de frappe.
+
+En tirant le fil, un défaut plus sérieux : **la mention disait « Estimation » même après que
+l'Expéditeur eut choisi son poids**. La règle existait depuis D99 bis — « estimation pour {kg} kg »
+quand le poids est supposé, « pour ton colis de {kg} kg » une fois choisi — et **seul le site la
+tenait**.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-A3-1** | Une ligne qui **ne continue aucune phrase** prend la capitale. Un morceau qui s'insère dans une autre, non. | « de {name} » capitalisé donnerait « Thomas N. De Marie ». La distinction n'est pas décorative. |
+| **RG-A3-2** | Deux libellés qui occupent le **même emplacement** se capitalisent ensemble. | En capitaliser un seul remplace une incohérence par une autre. |
+| **RG-A3-3** | « Estimation » ne s'écrit que tant que le poids est **supposé**. Une fois choisi, la mention devient « Pour ton colis de {kg} kg ». | Appeler « estimation » un prix calculé pour le colis qu'on vient de décrire fait douter du prix. |
+| **RG-A3-4** | Le **nombre** affiché est le poids **facturé** par le serveur ; le **libellé** suit ce que le membre a **choisi**. Ce sont deux faits distincts. | Le serveur renvoie toujours un poids : le lire comme un choix fait annoncer « ton colis » à quelqu'un qui n'a rien demandé. |
+| **RG-A3-5** | Les deux fronts emploient la **même phrase**, pas seulement la même règle. | Deux fronts corrigés dans la même passe ont déjà divergé (D99 bis). |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Chercher sans poser de poids | « **Estimation** pour 2,3 kg » sous le prix |
+| **2** | Ouvrir les filtres, toucher « + » | La légende du panneau passe de « Estimation — choisis ton poids » à « **Prix et places pour ce poids** » |
+| **3** | Fermer la feuille | La carte dit « **Pour ton colis de 2,5 kg** », et le prix a suivi |
+| **4** | Toucher « Tous les poids » | La carte revient à « **Estimation** pour 2,3 kg » |
+| **5** | Comparer la même carte sur le site et sur le téléphone | **La même phrase**, au mot près |
