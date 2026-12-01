@@ -28,7 +28,9 @@ export type NomDIcone =
   | 'aide'
   | 'alerte'
   | 'alerte-pleine'
+  | 'apparence'
   | 'avion'
+  | 'banque'
   | 'bouclier'
   | 'bouclier-plein'
   | 'cadenas'
@@ -44,6 +46,7 @@ export type NomDIcone =
   | 'coche-cercle'
   | 'coche-cercle-contour'
   | 'coche-double'
+  | 'document'
   | 'corbeille'
   | 'courriel'
   | 'echanger'
@@ -56,15 +59,18 @@ export type NomDIcone =
   | 'idee'
   | 'image'
   | 'info'
+  | 'langue'
   | 'lieu'
   | 'message'
   | 'oeil'
+  | 'portefeuille'
   | 'personne'
   | 'rafraichir'
   | 'recherche'
   | 'reglages'
   | 'retirer'
   | 'signaler'
+  | 'sortie'
   | 'telephone';
 
 /** Les trois vocabulaires, réunis ici et nulle part ailleurs. */
@@ -82,7 +88,9 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   aide: { sf: 'questionmark.circle', material: 'help-outline', ionicon: 'help-circle-outline' },
   alerte: { sf: 'exclamationmark.circle', material: 'error-outline', ionicon: 'alert-circle-outline' },
   'alerte-pleine': { sf: 'exclamationmark.circle.fill', material: 'error', ionicon: 'alert-circle' },
+  apparence: { sf: 'circle.lefthalf.filled', material: 'contrast', ionicon: 'contrast-outline' },
   avion: { sf: 'airplane', material: 'flight', ionicon: 'airplane-outline' },
+  banque: { sf: 'building.columns', material: 'account-balance', ionicon: 'business-outline' },
   bouclier: { sf: 'checkmark.shield', material: 'verified-user', ionicon: 'shield-checkmark-outline' },
   'bouclier-plein': { sf: 'checkmark.shield.fill', material: 'verified-user', ionicon: 'shield-checkmark' },
   cadenas: { sf: 'lock', material: 'lock-outline', ionicon: 'lock-closed-outline' },
@@ -98,6 +106,7 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   'coche-cercle': { sf: 'checkmark.circle.fill', material: 'check-circle', ionicon: 'checkmark-circle' },
   'coche-cercle-contour': { sf: 'checkmark.circle', material: 'check-circle-outline', ionicon: 'checkmark-circle-outline' },
   'coche-double': { sf: 'checkmark.seal', material: 'task-alt', ionicon: 'checkmark-done-circle-outline' },
+  document: { sf: 'doc.text', material: 'description', ionicon: 'document-text-outline' },
   corbeille: { sf: 'trash', material: 'delete-outline', ionicon: 'trash-outline' },
   courriel: { sf: 'envelope', material: 'mail-outline', ionicon: 'mail-outline' },
   echanger: { sf: 'arrow.up.arrow.down', material: 'swap-vert', ionicon: 'swap-vertical' },
@@ -110,15 +119,18 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   idee: { sf: 'lightbulb', material: 'lightbulb', ionicon: 'bulb-outline' },
   image: { sf: 'photo', material: 'image', ionicon: 'image-outline' },
   info: { sf: 'info.circle', material: 'info-outline', ionicon: 'information-circle-outline' },
+  langue: { sf: 'globe', material: 'language', ionicon: 'language-outline' },
   lieu: { sf: 'mappin.and.ellipse', material: 'place', ionicon: 'location-outline' },
   message: { sf: 'bubble.left', material: 'chat-bubble-outline', ionicon: 'chatbubble-outline' },
   oeil: { sf: 'eye', material: 'visibility', ionicon: 'eye-outline' },
+  portefeuille: { sf: 'wallet.bifold', material: 'account-balance-wallet', ionicon: 'wallet-outline' },
   personne: { sf: 'person', material: 'person-outline', ionicon: 'person-outline' },
   rafraichir: { sf: 'arrow.clockwise', material: 'refresh', ionicon: 'refresh' },
   recherche: { sf: 'magnifyingglass', material: 'search', ionicon: 'search' },
   reglages: { sf: 'slider.horizontal.3', material: 'tune', ionicon: 'options-outline' },
   retirer: { sf: 'minus', material: 'remove', ionicon: 'remove' },
   signaler: { sf: 'flag', material: 'flag', ionicon: 'flag-outline' },
+  sortie: { sf: 'rectangle.portrait.and.arrow.right', material: 'logout', ionicon: 'log-out-outline' },
   telephone: { sf: 'phone', material: 'call', ionicon: 'call-outline' },
 };
 
