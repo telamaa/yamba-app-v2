@@ -11657,3 +11657,42 @@ de bord et chercher dans la colonne de gauche.
 - **Vérification d'identité** : elle n'existe sur aucun des deux fronts. L'arbitrage attend l'objet.
 - **Sécurité et Confidentialité** : **déjà réunies** sur le site, avant même que la règle ne soit
   écrite.
+
+# D152 — Un moment de réussite en fin de publication (02/12/2026)
+
+## Le besoin
+
+Point B2 : « un moment de réussite à la fin de la création, en respectant *Réduire les animations* ».
+Périmètre tranché : **publier un trajet, uniquement**.
+
+L'écran de fin existait et disait les bonnes choses, mais sa coche de réussite était **statique** —
+un état, pas un moment. Le seul instant où le Voyageur est à la fois convaincu et disponible passait
+sans être marqué.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D152-1** | La fin d'une publication est **marquée** : la coche arrive, une auréole s'ouvre, l'appareil confirme. | C'est le seul instant où le Voyageur est convaincu et disponible. |
+| **RG-D152-2** | **Un seul parcours de création** est célébré. | Une célébration posée partout cesse d'être une célébration. |
+| **RG-D152-3** | Quand le membre a demandé de **réduire les animations**, rien ne bouge — mais **la coche reste**, à sa taille finale. | Le réglage demande de ne rien faire bouger, pas de retirer ce qui informe. |
+| **RG-D152-4** | La **vibration de confirmation reste active** même quand les animations sont réduites. | Une vibration n'est pas un mouvement — et elle devient alors le seul accusé de réception. |
+| **RG-D152-5** | Tant que le réglage d'accessibilité n'a pas répondu, **rien ne se déclenche**. | Un mouvement lancé puis regretté ne se rattrape pas. |
+| **RG-D152-6** | L'absence de moteur haptique **n'est pas une erreur** : la réussite reste visible. | Un écran de réussite ne plante pas parce que l'appareil ne sait pas vibrer. |
+| **RG-D152-7** | **Aucune vibration sur un bouton ordinaire.** | Une application qui vibre à chaque toucher apprend au membre à ignorer ses vibrations. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Publier un trajet jusqu'au bout | La coche **arrive** (elle ne s'affiche pas d'un coup), et l'appareil **confirme** |
+| **2** | Activer « Réduire les animations », puis publier | La coche est **là, immobile et entière** ; l'auréole ne s'affiche pas |
+| **3** | Même cas | L'appareil **confirme quand même** |
+| **4** | Publier sur un appareil sans moteur haptique | L'écran s'affiche **normalement**, sans erreur |
+| **5** | Terminer une réservation ou déposer un billet | **Aucune célébration** — c'est voulu, et nommé |
+| **6** | Écouter l'écran au lecteur d'écran | La marque est annoncée par le **titre de réussite**, pas par « image » |
+
+## Ce que ce lot ne fait pas, et c'est nommé
+
+Les deux autres parcours de création (réserver un envoi, déposer un billet) restent sans célébration,
+et aucune vibration n'est posée ailleurs dans l'app.
