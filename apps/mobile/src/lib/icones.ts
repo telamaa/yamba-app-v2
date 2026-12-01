@@ -1,0 +1,142 @@
+/**
+ * icones.ts — un nom YAMBA, deux rendus natifs (D143 1B).
+ * ========================================================
+ * Le dépôt servait 44 noms d'Ionicons répartis dans 59 fichiers — c'est-à-dire le
+ * vocabulaire d'une TROISIÈME bibliothèque, ni celle d'Apple ni celle de Google,
+ * dessinée à la place des deux.
+ *
+ * LA RÈGLE : **un écran nomme ce qu'il veut DIRE, jamais le glyphe qu'il veut voir.**
+ * `'retour'`, pas `chevron.left` (Apple) ni `arrow_back` (Google) ni `chevron-back`
+ * (Ionicons). Le catalogue ci-dessous est le seul endroit du dépôt où les trois
+ * vocabulaires se rencontrent, et une fiche prouve que la table est TOTALE : une
+ * icône sans équivalent de l'autre côté est un DÉFAUT, pas un repli.
+ *
+ * POURQUOI CETTE INSISTANCE SUR LA TOTALITÉ. Le 09/11/2026, quatre écrans
+ * d'authentification servaient des SF Symbols — module `['apple']` — avec un repli
+ * textuel parfaitement typé. Android affichait donc le MOT « Afficher » à la place
+ * de l'œil du mot de passe, et 🔑 devant « Continuer ». **Rien ne cassait : c'est
+ * pire qu'une panne, parce que rien ne le signale.** Un repli silencieux est la
+ * forme que prend une icône manquante quand personne ne compte.
+ *
+ * Ce fichier est PUR (zéro import) : le harnais d'A223 le charge, et c'est lui qui
+ * compte à notre place.
+ */
+
+/** Ce qu'une icône VEUT DIRE, dans le vocabulaire de Yamba. */
+export type NomDIcone =
+  | 'ajouter'
+  | 'aide'
+  | 'alerte'
+  | 'alerte-pleine'
+  | 'avion'
+  | 'bouclier'
+  | 'bouclier-plein'
+  | 'cadenas'
+  | 'cadenas-plein'
+  | 'calendrier'
+  | 'carte-bancaire'
+  | 'chevron-arriere'
+  | 'chevron-avant'
+  | 'chevron-bas'
+  | 'cle'
+  | 'cloche'
+  | 'coche'
+  | 'coche-cercle'
+  | 'coche-cercle-contour'
+  | 'coche-double'
+  | 'corbeille'
+  | 'courriel'
+  | 'echanger'
+  | 'eprouvette'
+  | 'fermer'
+  | 'feuille'
+  | 'flamme'
+  | 'fleche-avant'
+  | 'horloge'
+  | 'idee'
+  | 'image'
+  | 'info'
+  | 'lieu'
+  | 'message'
+  | 'oeil'
+  | 'personne'
+  | 'rafraichir'
+  | 'recherche'
+  | 'reglages'
+  | 'retirer'
+  | 'signaler'
+  | 'telephone';
+
+/** Les trois vocabulaires, réunis ici et nulle part ailleurs. */
+export type EntreeDIcone = {
+  /** Le nom Apple (SF Symbols), servi par `expo-symbols` sur iOS. */
+  readonly sf: string;
+  /** Le nom Google (Material Symbols), servi par `@expo/vector-icons` sur Android. */
+  readonly material: string;
+  /** Le repli générique (web, outils) — jamais servi sur un téléphone. */
+  readonly ionicon: string;
+};
+
+export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
+  ajouter: { sf: 'plus', material: 'add', ionicon: 'add' },
+  aide: { sf: 'questionmark.circle', material: 'help-outline', ionicon: 'help-circle-outline' },
+  alerte: { sf: 'exclamationmark.circle', material: 'error-outline', ionicon: 'alert-circle-outline' },
+  'alerte-pleine': { sf: 'exclamationmark.circle.fill', material: 'error', ionicon: 'alert-circle' },
+  avion: { sf: 'airplane', material: 'flight', ionicon: 'airplane-outline' },
+  bouclier: { sf: 'checkmark.shield', material: 'verified-user', ionicon: 'shield-checkmark-outline' },
+  'bouclier-plein': { sf: 'checkmark.shield.fill', material: 'verified-user', ionicon: 'shield-checkmark' },
+  cadenas: { sf: 'lock', material: 'lock-outline', ionicon: 'lock-closed-outline' },
+  'cadenas-plein': { sf: 'lock.fill', material: 'lock', ionicon: 'lock-closed' },
+  calendrier: { sf: 'calendar', material: 'calendar-today', ionicon: 'calendar-outline' },
+  'carte-bancaire': { sf: 'creditcard', material: 'credit-card', ionicon: 'card-outline' },
+  'chevron-arriere': { sf: 'chevron.left', material: 'chevron-left', ionicon: 'chevron-back' },
+  'chevron-avant': { sf: 'chevron.right', material: 'chevron-right', ionicon: 'chevron-forward' },
+  'chevron-bas': { sf: 'chevron.down', material: 'expand-more', ionicon: 'chevron-down' },
+  cle: { sf: 'key.fill', material: 'vpn-key', ionicon: 'key' },
+  cloche: { sf: 'bell', material: 'notifications-none', ionicon: 'notifications-outline' },
+  coche: { sf: 'checkmark', material: 'check', ionicon: 'checkmark' },
+  'coche-cercle': { sf: 'checkmark.circle.fill', material: 'check-circle', ionicon: 'checkmark-circle' },
+  'coche-cercle-contour': { sf: 'checkmark.circle', material: 'check-circle-outline', ionicon: 'checkmark-circle-outline' },
+  'coche-double': { sf: 'checkmark.seal', material: 'task-alt', ionicon: 'checkmark-done-circle-outline' },
+  corbeille: { sf: 'trash', material: 'delete-outline', ionicon: 'trash-outline' },
+  courriel: { sf: 'envelope', material: 'mail-outline', ionicon: 'mail-outline' },
+  echanger: { sf: 'arrow.up.arrow.down', material: 'swap-vert', ionicon: 'swap-vertical' },
+  eprouvette: { sf: 'testtube.2', material: 'science', ionicon: 'flask-outline' },
+  fermer: { sf: 'xmark', material: 'close', ionicon: 'close' },
+  feuille: { sf: 'leaf', material: 'eco', ionicon: 'leaf-outline' },
+  flamme: { sf: 'flame', material: 'local-fire-department', ionicon: 'flame-outline' },
+  'fleche-avant': { sf: 'arrow.right', material: 'arrow-forward', ionicon: 'arrow-forward' },
+  horloge: { sf: 'clock', material: 'schedule', ionicon: 'time-outline' },
+  idee: { sf: 'lightbulb', material: 'lightbulb', ionicon: 'bulb-outline' },
+  image: { sf: 'photo', material: 'image', ionicon: 'image-outline' },
+  info: { sf: 'info.circle', material: 'info-outline', ionicon: 'information-circle-outline' },
+  lieu: { sf: 'mappin.and.ellipse', material: 'place', ionicon: 'location-outline' },
+  message: { sf: 'bubble.left', material: 'chat-bubble-outline', ionicon: 'chatbubble-outline' },
+  oeil: { sf: 'eye', material: 'visibility', ionicon: 'eye-outline' },
+  personne: { sf: 'person', material: 'person-outline', ionicon: 'person-outline' },
+  rafraichir: { sf: 'arrow.clockwise', material: 'refresh', ionicon: 'refresh' },
+  recherche: { sf: 'magnifyingglass', material: 'search', ionicon: 'search' },
+  reglages: { sf: 'slider.horizontal.3', material: 'tune', ionicon: 'options-outline' },
+  retirer: { sf: 'minus', material: 'remove', ionicon: 'remove' },
+  signaler: { sf: 'flag', material: 'flag', ionicon: 'flag-outline' },
+  telephone: { sf: 'phone', material: 'call', ionicon: 'call-outline' },
+};
+
+/** Tous les noms du catalogue — c'est ce que la fiche compte. */
+export function nomsDIcones(): NomDIcone[] {
+  return Object.keys(CATALOGUE_DICONES) as NomDIcone[];
+}
+
+/**
+ * La TAILLE d'une icône, en points.
+ *
+ * Les deux systèmes visent la même cible tactile : 44 pt chez Apple (HIG), 48 dp
+ * chez Google (Material). Le GLYPHE, lui, est plus petit que sa cible — c'est la
+ * zone tactile qui porte le minimum, jamais le dessin. D105 avait compté NEUF
+ * tailles de chevron dans ce dépôt ; il n'y en a plus que trois, et elles ont un nom.
+ */
+export const TAILLES_DICONE = { petite: 16, moyenne: 20, grande: 24 } as const;
+export type TailleDIcone = keyof typeof TAILLES_DICONE;
+
+/** La cible tactile minimale, le plus exigeant des deux systèmes gagnant. */
+export const CIBLE_TACTILE_MINIMALE = 48;

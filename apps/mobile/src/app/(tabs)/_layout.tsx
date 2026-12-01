@@ -1,64 +1,81 @@
 /**
- * (tabs)/_layout.tsx — le groupe d'onglets.
- * =========================================
+ * (tabs)/_layout.tsx — la barre d'onglets, redevenue celle du système (D143 1C).
+ * ===============================================================================
  * CINQ ROUTES, DONT UNE ACTION — la barre cible (A210) :
  *
  *     Accueil · Favoris · [ + ] · Activité · Messages
  *
- * Le « + » n'est pas une destination : c'est l'action de PUBLIER, logée au
- * centre de la barre — le motif de Vinted, Leboncoin, Instagram. Il est là
- * parce que le goulot d'une place de marché est l'OFFRE, et que celle de
- * Yamba est *casual* : la même personne envoie un colis, puis transporte
- * quand elle voyage. Son icône est une MARQUE et non un pictogramme — un
- * « + » balayé par un ARC qui se termine par un point, les deux grands arcs
- * du splash (« le réseau des corridors ») réduits à un geste : publier, c'est
- * mettre un trajet sur le réseau. Elle est servie en image (le squircle en
- * dégradé mangue, en @1x/@2x/@3x) et reste la seule tache chaude et saturée
- * de la barre : l'œil la lit comme une ACTION avant d'avoir lu le mot.
+ * Le « + » n'est pas une destination : c'est l'action de PUBLIER, logée au centre.
+ * **La barre native ne connaît que des destinations** — c'est le seul endroit où le
+ * système ne sait pas dire ce que le produit veut dire, et il est NOMMÉ (`estUneAction`
+ * dans `lib/barre-native.ts`) plutôt que masqué. Son sort se tranche à l'écran.
  *
- * **Profil a quitté la barre** au profit du « + ». Il se POUSSE au-dessus des
- * onglets depuis la pastille d'angle (`ProfileAvatarButton`), présente sur
- * Accueil, Favoris et Activité dans une rangée qui EXISTE DÉJÀ — zéro hauteur
- * ajoutée. C'est le motif Gmail / Spotify / Revolut : un compte se visite
- * délibérément, il ne se navigue pas.
+ * CE FICHIER NE DESSINE RIEN. Les cinq destinations, leurs glyphes et leurs pastilles
+ * vivent dans `lib/barre-native.ts`, pur et éprouvé ; ici il n'y a que le branchement.
+ * C'est la forme de D110 : *une source de vérité que l'on n'importe pas est un
+ * commentaire*.
  *
- * Les quatre destinations hors Accueil sont derrière la porte d'identité
- * (A58/A63) : l'onglet reste VISIBLE et montre la porte.
- *
- * LA BARRE N'EST PLUS NATIVE (D88). `NativeTabs` est remplacé par le
- * navigateur JS et une barre DESSINÉE (`components/tab-bar.tsx`) : pilule
- * flottante, les CINQ destinations nommées (D109 1A, qui revient sur D88 2A :
- * le mot n'était que sur l'onglet actif, c'est-à-dire là où l'écran le dit
- * déjà), indicateur derrière l'icône seule, escamotage au
- * défilement. Le pourquoi — trois demandes hors d'atteinte du natif, et ce
- * qu'on paie en échange — est gravé dans ce fichier-là, au plus près du code
- * qui le porte.
- *
- * CE FICHIER NE FAIT DONC PLUS QUE DEUX CHOSES : déclarer l'ORDRE des cinq
- * routes (sans ces déclarations, expo-router suivrait l'ordre alphabétique
- * des fichiers et la barre lirait « Activité · Favoris · Accueil · Messages ·
- * Publier »), et ouvrir la valeur partagée d'escamotage pour que la barre et
- * les écrans la partagent.
+ * Profil reste hors de la barre (A210) : il se POUSSE depuis la pastille d'angle.
+ * Les quatre destinations hors Accueil restent derrière la porte d'identité (A58/A63,
+ * D104) : l'onglet est visible et montre la porte.
  */
-import { Tabs } from 'expo-router/js-tabs';
+import { NativeTabs, NativeTabTrigger } from 'expo-router/unstable-native-tabs';
+import { useTranslations } from 'use-intl';
 
-import { YambaTabBar } from '@/components/tab-bar';
+import { useTabBadges } from '@/lib/activite-context';
+import {
+  COULEURS_DE_BARRE,
+  libelleDePastille,
+  LIBELLES_PERMANENTS,
+  ONGLETS_NATIFS,
+  REPLI_IOS,
+} from '@/lib/barre-native';
 import { TabBarVisibilityProvider } from '@/lib/tab-bar-visibility';
+import { Brand } from '@/constants/theme';
 
 export default function TabsLayout() {
+  const t = useTranslations('tabs');
+  const badges = useTabBadges();
+
+  const compteurs = {
+    activite: badges.pendingDeals + badges.draftTrips,
+    messages: badges.unreadMessages,
+  };
+
   return (
     <TabBarVisibilityProvider>
-      <Tabs
-        tabBar={(props) => <YambaTabBar {...props} />}
-        // Le navigateur JS monte un en-tête par défaut, là où `NativeTabs`
-        // n'en avait pas : chaque écran porte déjà son propre titre.
-        screenOptions={{ headerShown: false }}>
-        <Tabs.Screen name="index" />
-        <Tabs.Screen name="favorites" />
-        <Tabs.Screen name="publish" />
-        <Tabs.Screen name="activity" />
-        <Tabs.Screen name="messages" />
-      </Tabs>
+      <NativeTabs
+        // iOS 26 : la barre se réduit au défilement et revient en remontant. Sur un
+        // iOS antérieur, le système ignore la valeur — la forme suit l'OS du membre.
+        minimizeBehavior={REPLI_IOS}
+        // La marque teinte la sélection ; le reste suit le système (matériau, flou,
+        // hauteur, typographie), parce que c'est précisément ce qu'on vient chercher.
+        tintColor={Brand.mango}
+        // Android (Material 3) : la pastille ET ce qui se pose dessus. Poser l'une
+        // sans l'autre, c'est le demi-réglage qui a fait disparaître l'icône active.
+        indicatorColor={COULEURS_DE_BARRE.indicateur}
+        iconColor={{
+          default: COULEURS_DE_BARRE.icôneAuRepos,
+          selected: COULEURS_DE_BARRE.icôneActive,
+        }}
+        labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}
+        rippleColor={COULEURS_DE_BARRE.ondulation}
+        labelVisibilityMode={LIBELLES_PERMANENTS}>
+        {ONGLETS_NATIFS.map((onglet) => {
+          // `in` plutôt qu'un accès optionnel : le tableau est `as const`, donc les
+          // onglets sans compteur n'ont littéralement pas la propriété — c'est ce qui
+          // permet à `tsc` d'attraper un nom de glyphe inventé.
+          const pastille =
+            'compteur' in onglet ? libelleDePastille(compteurs[onglet.compteur]) : undefined;
+          return (
+            <NativeTabTrigger key={onglet.route} name={onglet.route}>
+              <NativeTabs.Trigger.Icon sf={onglet.sf} md={onglet.md} />
+              <NativeTabs.Trigger.Label>{t(`bar.${onglet.cleDeLibelle}`)}</NativeTabs.Trigger.Label>
+              {pastille ? <NativeTabs.Trigger.Badge>{pastille}</NativeTabs.Trigger.Badge> : null}
+            </NativeTabTrigger>
+          );
+        })}
+      </NativeTabs>
     </TabBarVisibilityProvider>
   );
 }

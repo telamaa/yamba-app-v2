@@ -1,0 +1,163 @@
+/**
+ * barre-native.ts — les cinq destinations, dites une seule fois (D143 1C).
+ * =========================================================================
+ * La barre redevient celle du système : `UITabBar` sur iOS, NavigationBar Material 3
+ * sur Android, la barre latérale d'iPadOS quand l'écran est large. Ce fichier ne
+ * DESSINE rien — il déclare ce que la barre doit savoir, et il est pur (zéro import),
+ * donc chargeable par le harnais (A223).
+ *
+ * POURQUOI D88 EST LEVÉE. Ses trois motifs n'étaient pas faux, ils étaient DATÉS, et
+ * D88 le disait elle-même : « l'escamotage au défilement existe (`minimizeBehavior`)
+ * mais seulement à partir d'iOS 26 », « les icônes sans libellé sont Android
+ * SEULEMENT ». Les deux API sont là (`expo-router@57`), et la barre d'iOS 26 flotte
+ * d'elle-même. **Une décision adossée à une limite technique a une date de péremption :
+ * quand la limite tombe, c'est à la décision qu'il faut revenir** — sinon le dépôt
+ * garde une imitation dont le motif a disparu.
+ *
+ * CE QUE LE NATIF REND, ET QUE L'IMITATION NE RENDAIT PAS : les badges d'onglet du
+ * système, le retour en haut au second appui, l'haptique idiomatique, le repli au
+ * défilement, l'évitement du clavier, le Dynamic Type — et la barre latérale sur iPad,
+ * gratuitement.
+ */
+
+/**
+ * La FORME d'une destination. Elle sert de contrat (`satisfies` plus bas) et non
+ * d'annotation : annoter le tableau élargirait `'house'` en `string`, et les deux
+ * bibliothèques de glyphes exigent leurs **unions littérales** (`SFSymbols7_0` côté
+ * Apple, ~4 000 noms Material côté Google). `satisfies` vérifie la forme ET garde les
+ * littéraux — c'est exactement ce qu'il faut ici, et c'est `tsc` qui attrapera un nom
+ * de glyphe inventé, pas le simulateur.
+ */
+export type FormeDOnglet = {
+  /** Le nom du fichier de route dans `app/(tabs)/`. */
+  route: string;
+  /** La clé i18n du libellé, dans `messages/<locale>/tabs.json`. */
+  cleDeLibelle: string;
+  /** Le SF Symbol, au repos et sélectionné (Apple distingue contour et plein). */
+  sf: { default: string; selected: string };
+  /**
+   * Le Material Symbol, au repos et sélectionné.
+   *
+   * **Attention, deux vocabulaires cohabitent dans ce dépôt** : `expo-router` attend
+   * les noms Material Symbols en TIRETS BAS (`favorite_border`), là où
+   * `@expo/vector-icons` — servi par `lib/icones.ts` — les attend en TIRETS
+   * (`favorite-border`). Les confondre ne casse rien à la compilation côté image : ça
+   * rend une icône vide. Une fiche garde chacun des deux.
+   */
+  md: { default: string; selected: string };
+  /**
+   * Vrai pour « Publier » : **ce n'est pas une destination, c'est une ACTION** (A210).
+   * La barre native ne connaît que des destinations — c'est le seul point où le natif
+   * ne sait pas dire ce que le produit veut dire, et il est NOMMÉ plutôt que masqué.
+   */
+  estUneAction?: true;
+  /** Le compteur affiché en pastille, s'il y en a un. */
+  compteur?: 'activite' | 'messages';
+};
+
+export const ONGLETS_NATIFS = [
+  {
+    route: 'index',
+    cleDeLibelle: 'home',
+    sf: { default: 'house', selected: 'house.fill' },
+    md: { default: 'home', selected: 'home' },
+  },
+  {
+    route: 'favorites',
+    cleDeLibelle: 'favorites',
+    sf: { default: 'heart', selected: 'heart.fill' },
+    md: { default: 'favorite_border', selected: 'favorite' },
+  },
+  {
+    route: 'publish',
+    cleDeLibelle: 'publish',
+    sf: { default: 'plus.circle.fill', selected: 'plus.circle.fill' },
+    md: { default: 'add_circle', selected: 'add_circle' },
+    estUneAction: true,
+  },
+  {
+    route: 'activity',
+    cleDeLibelle: 'activity',
+    sf: { default: 'shippingbox', selected: 'shippingbox.fill' },
+    md: { default: 'inventory_2', selected: 'inventory_2' },
+    compteur: 'activite',
+  },
+  {
+    route: 'messages',
+    cleDeLibelle: 'messages',
+    sf: { default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' },
+    md: { default: 'forum', selected: 'forum' },
+    compteur: 'messages',
+  },
+] as const satisfies readonly FormeDOnglet[];
+
+/** Une destination, telle qu'elle est réellement déclarée (littéraux conservés). */
+export type OngletNatif = (typeof ONGLETS_NATIFS)[number];
+
+/**
+ * La pastille d'un compteur.
+ *
+ * Zéro ne s'affiche PAS : *un signal toujours présent n'est pas un signal* — la leçon
+ * que ce dépôt a payée trois fois (D100, D101, et la pastille mangue de la recherche).
+ * Au-delà de 99, on dit « 99+ » : un nombre à quatre chiffres déforme la pastille et
+ * n'apprend rien de plus à personne.
+ */
+export const PASTILLE_MAXIMALE = 99;
+
+export function libelleDePastille(compte: number): string | undefined {
+  if (!Number.isFinite(compte) || compte <= 0) return undefined;
+  const entier = Math.floor(compte);
+  return entier > PASTILLE_MAXIMALE ? `${PASTILLE_MAXIMALE}+` : String(entier);
+}
+
+/**
+ * Le comportement de repli de la barre sur iOS.
+ *
+ * `onScrollDown` est l'API d'**iOS 26** : la barre se réduit quand on descend et
+ * revient quand on remonte — c'est ce que D88 réclamait et ne pouvait pas avoir.
+ * Sur un iOS antérieur, le système ignore la valeur et garde sa barre ancrée : la
+ * forme suit l'OS du membre, et **on ne promet rien que l'appareil ne tienne**.
+ */
+export const REPLI_IOS = 'onScrollDown' as const;
+
+/** Les cinq routes, dans l'ordre — sans quoi expo-router suivrait l'alphabet. */
+export function routesDesOnglets(): string[] {
+  return ONGLETS_NATIFS.map((o) => o.route);
+}
+
+/**
+ * CE QUE LA BARRE EMPRUNTE À LA MARQUE, ET CE QU'ELLE LAISSE AU SYSTÈME.
+ *
+ * Vu à l'écran le 01/12/2026 sur l'émulateur Android, **deux défauts que le typecheck
+ * et les 1 825 fiches laissaient passer** :
+ *
+ * ① **la pastille active était une tache mangue SANS ICÔNE.** `indicatorColor` était
+ *    posé sans `selectedIconColor` : l'icône sélectionnée gardait sa couleur de repos
+ *    et disparaissait sur le mangue. C'est **D109 ① rejoué en natif** — « l'indicateur
+ *    ne se voyait pas », mesuré à 3 % d'écart de luminance à l'époque. *Un jeton de
+ *    marque ne vaut pas sur deux supports*, et poser une couleur de fond sans poser
+ *    celle de ce qui se pose DESSUS est un demi-réglage.
+ * ② **Android ne nommait que l'onglet actif.** C'est le défaut exact de D88 2A, que
+ *    D109 1A avait corrigé : *le mot était montré là où il ne sert à rien — sur
+ *    l'onglet où l'on se trouve, que l'écran annonce déjà — pendant que les quatre
+ *    destinations possibles restaient anonymes.* Material 3 recommande l'étiquette
+ *    permanente dès qu'une icône est ambiguë, et deux des cinq le sont ici (le colis,
+ *    le « + »). `labelVisibilityMode: 'labeled'` rétablit la règle **dans la barre du
+ *    système**, sans la redessiner.
+ *
+ * **Ce lot ne garde donc pas « la charte contre le natif » : il réinstalle une règle
+ * de la charte DANS le natif.** C'est toute la différence entre imiter et paramétrer.
+ */
+export const COULEURS_DE_BARRE = {
+  /** La pastille Material 3 derrière l'icône active. */
+  indicateur: '#FF9900',
+  /** L'icône POSÉE sur la pastille : encre, pour ~9:1 sur le mangue. */
+  icôneActive: '#111111',
+  /** Les quatre autres icônes, au repos. */
+  icôneAuRepos: '#60646C',
+  /** L'ondulation Material au toucher. */
+  ondulation: 'rgba(255,153,0,0.20)',
+} as const;
+
+/** Les cinq destinations sont nommées en permanence (D109 1A, tenue en natif). */
+export const LIBELLES_PERMANENTS = 'labeled' as const;

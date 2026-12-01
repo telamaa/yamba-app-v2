@@ -4,7 +4,7 @@
     "slug": "yamba",
     "owner": "telamas-team",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "yamba",
     "userInterfaceStyle": "automatic",
@@ -19,7 +19,8 @@
       "predictiveBackGestureEnabled": false
     },
     "ios": {
-      "bundleIdentifier": "com.telama.yamba"
+      "bundleIdentifier": "com.telama.yamba",
+      "supportsTablet": true
     },
     "web": {
       "output": "static",
