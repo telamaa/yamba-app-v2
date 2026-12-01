@@ -84,7 +84,7 @@ import {
 } from '@/lib/api/search.api';
 import { readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
-import { BottomSheet } from '@expo/ui';
+import { BottomSheet, RNHostView } from '@expo/ui';
 
 const PAGE_SIZE = 20;
 
@@ -966,6 +966,30 @@ export default function SearchScreen() {
           isPresented={filtersOpen}
           onDismiss={() => setFiltersOpen(false)}
           snapPoints={['half', 'full']}>
+          {/* **D148 1D — `RNHostView` N'EST PAS UN ORNEMENT : SANS LUI, RIEN NE RÉPOND.**
+              Signalé sur iPhone (« la feuille s'ouvre, rien ne répond dedans ») et
+              REPRODUIT sur l'émulateur Android — donc la cause est commune, pas
+              propre à une plateforme.
+
+              `@expo/ui` 58 monte l'hôte de la feuille avec `pointerEvents: "none"`
+              (lu dans `index.ios.js` ET `index.android.js`) : son chrome natif reste
+              interactif — poignée, voile — mais le sous-arbre React Native hébergé
+              ne reçoit AUCUN toucher. La bibliothèque le dit elle-même dans son
+              avertissement de `Host` imbriqué : « React Native can't see where, so
+              its layout and `measure()` can be wrong, and a `Pressable` inside it
+              can cancel its press. Wrap the nested `Host` in `RNHostView` ».
+
+              Les DEUX symptômes y étaient, mesurés par `uiautomator dump` :
+                · `clickable=false` sur TOUS les nœuds, rangées de tri comprises ;
+                · bornes `[0,0][0,0]` sur l'indication de poids et les cinq
+                  préréglages — ils se peignaient sans rien occuper.
+
+              `matchContents={{ vertical: true }}` : la largeur vient de la feuille,
+              la hauteur du contenu. C'est aussi pourquoi `maxHeight: '85%'` a
+              disparu du style — un pourcentage dans un hôte de hauteur
+              indéterminée est précisément ce qui produisait les bornes à zéro ; ce
+              sont les détentes de la feuille qui plafonnent, désormais. */}
+          <RNHostView matchContents={{ vertical: true }}>
           <ThemedView style={styles.sheet}>
             <ThemedText type="smallBold" style={styles.sheetTitle}>
               {t('filters.title')}
@@ -1190,7 +1214,8 @@ export default function SearchScreen() {
               </View>
             </View>
             </ScrollView>
-          </ThemedView>
+            </ThemedView>
+          </RNHostView>
         </BottomSheet>
       </SafeAreaView>
     </ThemedView>
@@ -1351,9 +1376,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.five,
-    // D102 — quatre sections : la feuille se plafonne et défile, au lieu de
-    // pousser ses dernières lignes sous le bord de l'écran.
-    maxHeight: '85%',
+    // D148 1D — `maxHeight: '85%'` a été RETIRÉ. Un pourcentage exige un parent
+    // de hauteur définie ; dans un hôte natif la hauteur est indéterminée, et le
+    // pourcentage produisait des bornes à zéro. Ce sont les détentes de la
+    // feuille (`snapPoints`) qui plafonnent, et le `ScrollView` qui défile —
+    // l'intention de D102 est tenue, par le bon mécanisme.
   },
   sheetScroll: {
     flexGrow: 0,
