@@ -40,7 +40,8 @@
     "heavier": "Heavier parcel",
     "lightParcel": "Light parcel (envelope, passport, glasses…): billed at {kg, number} kg minimum.",
     "trustSafety": "Trust and safety",
-    "families": "What are you sending?"
+    "families": "What are you sending?",
+    "presetKg": "{kg, number} kg"
   },
   "corridors": {
     "label": "Right now",

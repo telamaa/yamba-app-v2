@@ -984,12 +984,17 @@ export default function SearchScreen() {
                 · bornes `[0,0][0,0]` sur l'indication de poids et les cinq
                   préréglages — ils se peignaient sans rien occuper.
 
-              `matchContents={{ vertical: true }}` : la largeur vient de la feuille,
-              la hauteur du contenu. C'est aussi pourquoi `maxHeight: '85%'` a
-              disparu du style — un pourcentage dans un hôte de hauteur
-              indéterminée est précisément ce qui produisait les bornes à zéro ; ce
-              sont les détentes de la feuille qui plafonnent, désormais. */}
-          <RNHostView matchContents={{ vertical: true }}>
+              **`matchContents` RESTE À SON DÉFAUT (`false`), ET C'EST UNE CORRECTION.**
+              Le premier jet passait `{{ vertical: true }}` — « la hauteur vient du
+              contenu » — et le contenu dépassait alors la détente de la feuille :
+              les dernières lignes étaient TRONQUÉES. Régression vue à l'écran et
+              signalée dans l'heure.
+
+              Le défaut rend la taille du PARENT, donc celle de la détente : le
+              contenu s'y inscrit et c'est le `ScrollView` qui défile. *Une feuille
+              à détentes connaît déjà sa hauteur ; lui faire prendre celle de son
+              contenu, c'est lui retirer la seule chose qu'elle savait.* */}
+          <RNHostView>
           <ThemedView style={styles.sheet}>
             <ThemedText type="smallBold" style={styles.sheetTitle}>
               {t('filters.title')}
@@ -1087,34 +1092,47 @@ export default function SearchScreen() {
                 </Pressable>
               </View>
 
-              <View style={styles.presetsRow}>
-                {PARCEL_PRESETS_KG.map((preset) => {
-                  const choisi = weightKg === preset;
-                  return (
-                    <Pressable
-                      key={preset}
-                      onPress={() => pickWeight(preset)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: choisi }}
-                      style={({ pressed }) => [
-                        styles.preset,
-                        {
-                          backgroundColor: choisi
-                            ? dark ? 'rgba(255,153,0,0.15)' : '#FFF6E8'
-                            : theme.backgroundElement,
-                          borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
-                        },
-                        pressed && styles.pressed,
-                      ]}>
-                      <ThemedText
-                        type="smallBold"
-                        style={{ color: choisi ? (dark ? '#FFB84D' : '#B45309') : theme.textSecondary }}>
-                        {formatParcelKg(preset, localeTag)} kg
-                      </ThemedText>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {/* **D148 1D — LES PRÉRÉGLAGES SONT DES LIGNES, PLUS DES PASTILLES.**
+                  C'est un choix de FORME, pas un correctif — et il faut le dire,
+                  parce que j'ai d'abord cru le contraire.
+
+                  `uiautomator dump` donnait `[0,0][0,0]` sur les cinq pastilles, et
+                  j'en ai conclu qu'elles étaient cassées. **C'était ma lecture qui
+                  l'était** : l'outil ne mesure que ce qui est POSÉ dans la zone
+                  visible de l'hôte natif. Les pastilles étaient simplement sous la
+                  ligne de flottaison de la détente ; un glissement les y amène et
+                  elles mesurent. Vérifié : après défilement, `1 kg` passe de
+                  `[0,0][0,0]` à `[105,2074][975,2195]`, et le toucher fait passer le
+                  poids de 2 kg à 1 kg.
+
+                  > Un outil qui ne mesure qu'une partie de l'écran répond à une
+                  > question plus étroite que celle qu'on lui pose.
+
+                  Le passage en lignes reste, pour une raison qui n'a rien à voir :
+                  **c'est la grammaire du système**. Une liste groupée, libellé à
+                  gauche, coche à droite — celle des Réglages d'iOS et des listes
+                  Material. Les pastilles étaient un idiome du web importé sur un
+                  téléphone, et elles faisaient doublon avec les `−`/`+` juste
+                  au-dessus, qui disent déjà « choisis une valeur ». */}
+              {PARCEL_PRESETS_KG.map((preset) => {
+                const choisi = weightKg === preset;
+                return (
+                  <Pressable
+                    key={preset}
+                    onPress={() => pickWeight(preset)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: choisi }}
+                    style={({ pressed }) => [styles.sortRow, pressed && styles.pressed]}>
+                    {/* D108 — le NOMBRE BRUT part au message, qui le met en forme en
+                        `{kg, number}` : c'est ICU qui connaît la langue du lecteur, pas
+                        l'écran. Mon premier jet passait `formatParcelKg(...)` déjà mis en
+                        forme — les deux fautes que la fiche de D108 interdit, commises
+                        ensemble, et attrapées par elle. */}
+                    <ThemedText>{t('filters.presetKg', { kg: preset })}</ThemedText>
+                    {choisi && <Ionicons name="checkmark" size={18} color={Brand.mango} />}
+                  </Pressable>
+                );
+              })}
 
               {/* Le plancher de facturation (D81) s'explique LÀ OÙ l'on règle
                   son colis — la carte, elle, ne doit ni le répéter ni le
@@ -1376,11 +1394,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.five,
-    // D148 1D — `maxHeight: '85%'` a été RETIRÉ. Un pourcentage exige un parent
-    // de hauteur définie ; dans un hôte natif la hauteur est indéterminée, et le
-    // pourcentage produisait des bornes à zéro. Ce sont les détentes de la
-    // feuille (`snapPoints`) qui plafonnent, et le `ScrollView` qui défile —
-    // l'intention de D102 est tenue, par le bon mécanisme.
+    // D148 1D — `maxHeight: '85%'` a été RETIRÉ et remplacé par `flex: 1`. Un
+    // pourcentage exige un parent de hauteur DÉFINIE ; dans un hôte natif elle ne
+    // l'est pas. `flex: 1` dit « remplis l'hôte », l'hôte prend la taille de la
+    // détente, et le `ScrollView` défile dedans : l'intention de D102 est tenue,
+    // par le bon mécanisme.
+    flex: 1,
   },
   sheetScroll: {
     flexGrow: 0,
@@ -1453,19 +1472,6 @@ const styles = StyleSheet.create({
     // 1,36 — le plancher d'interligne du dépôt est 1,35, et une fiche le
     // garde (`typography.spec.ts`). Elle a attrapé ce style au premier essai.
     lineHeight: 30,
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.one,
-    justifyContent: 'center',
-  },
-  preset: {
-    minHeight: 34,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
   },
   sheetHint: {
     textAlign: 'center',

@@ -40,7 +40,8 @@
     "heavier": "Colis plus lourd",
     "lightParcel": "Colis léger (enveloppe, passeport, lunettes…) : facturé {kg, number} kg minimum.",
     "trustSafety": "Confiance et sécurité",
-    "families": "Que veux-tu envoyer ?"
+    "families": "Que veux-tu envoyer ?",
+    "presetKg": "{kg, number} kg"
   },
   "corridors": {
     "label": "En ce moment",
