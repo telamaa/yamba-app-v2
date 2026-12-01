@@ -197,11 +197,22 @@ export function isWithin(day: Date, start: Date, end: Date): boolean {
  * janvier 2027, sans rien de surligné. Le contrôle disait une chose, la
  * surface en montrait une autre.
  *
- * `null` quand rien n'est choisi, ou quand la cible tombe hors de la fenêtre
- * de mois construite : mieux vaut ne pas défiler que défiler n'importe où.
+ * `null` quand rien n'est choisi, ou quand la cible tombe APRÈS la fenêtre
+ * construite : mieux vaut ne pas défiler que défiler n'importe où.
+ *
+ * MAIS une cible AVANT le premier mois n'est pas « n'importe où » : c'est
+ * « avant le début », et le bon endroit à montrer est le début. Le défaut
+ * s'est révélé tout seul le **01/12/2026** — un mardi, donc « Cette semaine »
+ * commençait le lundi **30 novembre**, hors d'une fenêtre qui démarre en
+ * décembre : la grille ne surlignait plus rien, c'est-à-dire exactement le
+ * défaut que D103 avait corrigé, revenu par une porte que personne n'avait
+ * regardée. **Une semaine à cheval sur deux mois n'est pas un cas limite :
+ * elle arrive douze fois par an.**
  */
 export function monthIndexFor(months: readonly Date[], target: Date | null | undefined): number | null {
-  if (!target) return null;
+  if (!target || months.length === 0) return null;
+  const rang = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+  if (rang(target) < rang(months[0])) return 0;
   const index = months.findIndex(
     (m) => m.getFullYear() === target.getFullYear() && m.getMonth() === target.getMonth()
   );
