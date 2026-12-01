@@ -148,16 +148,49 @@ export function routesDesOnglets(): string[] {
  * **Ce lot ne garde donc pas « la charte contre le natif » : il réinstalle une règle
  * de la charte DANS le natif.** C'est toute la différence entre imiter et paramétrer.
  */
+/**
+ * **D147 — TROIS DE CES QUATRE COULEURS NE SUIVENT PAS LE THÈME, ET C'EST UNE
+ * DÉCISION, PAS UN OUBLI.** Le premier réflexe est de tout doubler en
+ * clair/sombre. Mesuré, un seul des quatre en a besoin :
+ *
+ *  · `indicateur` et `ondulation` sont **la marque**. Le mangue tient sur un
+ *    fond clair comme sur un fond sombre ; le faire varier donnerait deux
+ *    mangues, c'est-à-dire aucune.
+ *  · `icôneActive` est posée **SUR la pastille mangue**, jamais sur le fond de
+ *    la barre. Elle suit donc la MARQUE et non le thème — contraste mesuré
+ *    **8,82:1** sur `#FF9900`. La passer en blanc en sombre mettrait du blanc
+ *    sur du mangue, soit 2,1:1 : le réflexe aurait cassé l'accessibilité en
+ *    croyant la servir.
+ *  · `icôneAuRepos` est la SEULE à reposer sur le fond de la barre, que le
+ *    système thème. Et elle portait un vrai défaut : `#60646C` donne **5,94:1**
+ *    sur `#FFFFFF` mais **2,87:1** sur `#1C1C1E` — sous le seuil de 3:1 exigé
+ *    même d'un élément non textuel. `#9BA1A8` rend **6,53:1**.
+ *
+ * *Une couleur posée sur une surface de marque suit la marque ; une couleur
+ * posée sur le fond suit le thème.* C'est la question à se poser avant de
+ * doubler quoi que ce soit, et elle se tranche en MESURANT le contraste, pas en
+ * regardant la couleur.
+ */
 export const COULEURS_DE_BARRE = {
-  /** La pastille Material 3 derrière l'icône active. */
+  /** La pastille Material 3 derrière l'icône active. Marque : invariante. */
   indicateur: '#FF9900',
-  /** L'icône POSÉE sur la pastille : encre, pour ~9:1 sur le mangue. */
+  /** L'icône POSÉE sur la pastille : encre, 8,82:1 sur le mangue. Invariante. */
   icôneActive: '#111111',
-  /** Les quatre autres icônes, au repos. */
-  icôneAuRepos: '#60646C',
-  /** L'ondulation Material au toucher. */
+  /** L'ondulation Material au toucher. Marque : invariante. */
   ondulation: 'rgba(255,153,0,0.20)',
 } as const;
+
+/**
+ * Les quatre icônes au repos — la seule couleur de la barre qui dépende du
+ * thème, parce qu'elle est la seule posée sur son FOND.
+ *
+ * Exposée par une fonction et non par un objet à deux clés : *un appelant ne
+ * peut pas oublier de choisir sa branche s'il n'a pas accès aux deux* — la forme
+ * du `BackButton` de D105, qui n'expose aucune prop `size`.
+ */
+export function icôneAuRepos(sombre: boolean): string {
+  return sombre ? '#9BA1A8' : '#60646C';
+}
 
 /** Les cinq destinations sont nommées en permanence (D109 1A, tenue en natif). */
 export const LIBELLES_PERMANENTS = 'labeled' as const;

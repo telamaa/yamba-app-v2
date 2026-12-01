@@ -19,7 +19,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DEFAULT_THEME, THEME_STORAGE_KEY, THEMES, estUnTheme, type Theme, type ThemeResolu } from "./theme";
+import { THEME_STORAGE_KEY, THEMES, themeRetenu, type Theme, type ThemeResolu } from "./theme";
 
 type ContexteTheme = {
   theme: Theme | undefined;
@@ -44,14 +44,24 @@ export function useTheme(): ContexteTheme {
   return useContext(Contexte) ?? CONTEXTE_INERTE;
 }
 
-function lireStocke(): Theme {
+/**
+ * D147 — **LA MÊME RÉSOLUTION QUE LE SCRIPT ANTI-FLASH, PAR LA MÊME FONCTION.**
+ * `localStorage` d'abord (l'appareil gagne), puis l'amorce du compte, puis le défaut.
+ *
+ * Elle était `return DEFAULT_THEME` en repli : sur un appareil neuf, le provider aurait
+ * donc choisi `system` là où le script avait déjà appliqué l'amorce du compte — deux
+ * résolutions différentes du même état, soit un changement de thème visible juste après
+ * l'hydratation. *Deux lectures du même état doivent passer par une seule fonction*, sans
+ * quoi elles dérivent le jour où l'une des deux évolue (D110).
+ */
+function lireStocke(amorce: Theme | null): Theme {
+  let brut: string | null = null;
   try {
-    const v = localStorage.getItem(THEME_STORAGE_KEY);
-    if (estUnTheme(v)) return v;
+    brut = localStorage.getItem(THEME_STORAGE_KEY);
   } catch {
-    /* navigation privée, stockage bloqué : le défaut suffit */
+    /* navigation privée, stockage bloqué : l'amorce prend le relais */
   }
-  return DEFAULT_THEME;
+  return themeRetenu(brut, amorce);
 }
 
 const REQUETE_SOMBRE = "(prefers-color-scheme: dark)";
@@ -73,16 +83,27 @@ function appliquer(resolu: ThemeResolu) {
   setTimeout(() => style.remove(), 1);
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+/**
+ * `amorce` est la préférence du COMPTE, lue côté SERVEUR dans le cookie `yamba_theme` par
+ * le layout racine. Elle n'est utilisée que si cet appareil n'a rien mémorisé : D147 1A
+ * tranche que l'appareil gagne, le compte amorce.
+ */
+export function ThemeProvider({
+  children,
+  amorce = null,
+}: {
+  children: React.ReactNode;
+  amorce?: Theme | null;
+}) {
   // `undefined` jusqu'au montage — la valeur est la même au serveur et au premier rendu client.
   const [theme, setThemeState] = useState<Theme | undefined>(undefined);
   const [systemTheme, setSystemTheme] = useState<ThemeResolu | undefined>(undefined);
 
   // Montage : reprendre l'état que le script anti-flash a déjà appliqué.
   useEffect(() => {
-    setThemeState(lireStocke());
+    setThemeState(lireStocke(amorce));
     setSystemTheme(matchMedia(REQUETE_SOMBRE).matches ? "dark" : "light");
-  }, []);
+  }, [amorce]);
 
   // Le système change (réglage OS, heure dorée) : suivre tant que le choix est « system ».
   useEffect(() => {
@@ -95,11 +116,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Un AUTRE onglet a changé le thème : se réaligner.
   useEffect(() => {
     const surStorage = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY) setThemeState(lireStocke());
+      if (e.key === THEME_STORAGE_KEY) setThemeState(lireStocke(amorce));
     };
     window.addEventListener("storage", surStorage);
     return () => window.removeEventListener("storage", surStorage);
-  }, []);
+    // `amorce` est LU dans le rappel : l'omettre en ferait une valeur gelée — le défaut
+    // paye six fois sur l'ecran de recherche du mobile le meme jour (D147).
+  }, [amorce]);
 
   const resolvedTheme: ThemeResolu | undefined =
     theme === undefined ? undefined : theme === "system" ? systemTheme : theme;

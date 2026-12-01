@@ -14,6 +14,7 @@ import {
   ObjectIdSchema,
   UpdateMyPreferencesRequestSchema,
   resolveLocale,
+  resolveThemePreference,
   type DataRequestsResponse,
   type ErasureBlockedResponse,
   type ErasureCheckResponse,
@@ -131,13 +132,26 @@ export const updateMyPreferences = async (req: AuthenticatedRequest, res: Respon
     const data: Record<string, unknown> = {};
     if (typeof parsed.data.messagingReminderEmails === "boolean") data.messagingReminderEmails = parsed.data.messagingReminderEmails;
     if (typeof parsed.data.analyticsOptIn === "boolean") data.analyticsOptIn = parsed.data.analyticsOptIn;
+    // D147 — le thème. Le schéma Zod a déjà refusé toute valeur hors liste, donc il n'y a
+    // rien à revérifier ici : ce qui arrive est l'un des trois mots ou rien.
+    if (parsed.data.themePreference) data.themePreference = parsed.data.themePreference;
     if (Object.keys(data).length === 0) throw new ValidationError("Nothing to update.", { code: "NOTHING_TO_UPDATE" });
-    const user = await prisma.user.update({ where: { id: req.user.id }, data, select: { messagingReminderEmails: true, preferredLocale: true, analyticsOptIn: true } });
+    const user = await prisma.user.update({
+      where: { id: req.user.id },
+      data,
+      select: { messagingReminderEmails: true, preferredLocale: true, analyticsOptIn: true, themePreference: true },
+    });
     // D66 2A — le choix cookies est tracé (accepté : ligne COOKIES ; refusé : révocation de la dernière)
     if (typeof parsed.data.analyticsOptIn === "boolean" && parsed.data.analyticsOptIn !== req.user.analyticsOptIn) {
       await recordCookiesConsent(req.user.id, parsed.data.analyticsOptIn, { ipAddress: req.ip ?? null, userAgent: (req.headers["user-agent"] as string | undefined) ?? null, locale: req.user.preferredLocale }).catch(() => undefined);
     }
-    return res.status(200).json({ success: true, preferences: user });
+    // D147 — `themePreference` est un champ AJOUTÉ : il est absent des documents écrits avant
+    // ce lot, et Mongo rend alors `undefined` là où le type Prisma promet une chaîne. On
+    // normalise en SORTIE pour que le client reçoive toujours l'un des trois mots — sans quoi
+    // un `undefined` sérialisé disparaît du JSON et le client croit n'avoir jamais rien réglé.
+    // `repair-absent-scalars.ts` comble la base ; ceci protège la lecture, avant comme après.
+    const preferences = { ...user, themePreference: resolveThemePreference(user.themePreference) };
+    return res.status(200).json({ success: true, preferences });
   } catch (e) {
     return next(e);
   }

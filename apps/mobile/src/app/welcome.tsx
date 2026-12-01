@@ -73,7 +73,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { StatusBar } from 'expo-status-bar';
 
 import { useTranslations } from 'use-intl';
 
@@ -183,7 +182,6 @@ export default function WelcomeScreen() {
       {/* `auto` et non une valeur figée : l'heure et la batterie doivent
           s'inverser avec le fond, sinon elles disparaissent dans l'un des
           deux thèmes. */}
-      <StatusBar style="auto" />
 
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
         {/* TOUT le vide est ici : c'est lui qui ancre le bloc en bas. */}

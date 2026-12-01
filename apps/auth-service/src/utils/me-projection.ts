@@ -59,6 +59,9 @@ export const ME_USER_SELECT = {
   birthDate: true,
   gender: true,
   preferredLocale: true,
+  // D147 — AJOUT DELIBERE a la liste blanche : sans lui, un appareil NEUF ne peut pas
+  // amorcer le bon theme, puisque la seule source serait son stockage local, vide.
+  themePreference: true,
   publicSlug: true,
   roles: true,
   adminRole: true,

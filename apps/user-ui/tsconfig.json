@@ -30,6 +30,7 @@
       ],
       "@packages/pricing": ["../../packages/libs/pricing/src/index.ts"],
       "@packages/api-contracts/locale": ["../../packages/libs/api-contracts/src/locale.ts"],
+      "@packages/api-contracts/theme": ["../../packages/libs/api-contracts/src/theme.ts"],
       "@packages/libs/maintenance": ["../../packages/libs/maintenance/index.ts"]
     },
     "outDir": "dist",
@@ -40,6 +41,7 @@
   "include": [
     "../../packages/libs/pricing/src/index.ts",
     "../../packages/libs/api-contracts/src/locale.ts",
+    "../../packages/libs/api-contracts/src/theme.ts",
     "../../packages/libs/maintenance/index.ts",
     "../../apps/user-ui/.next/types/**/*.ts",
     "../../packages/**/*.tsx",

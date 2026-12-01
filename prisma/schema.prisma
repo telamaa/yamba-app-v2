@@ -29,6 +29,21 @@ model User {
   // l'utilisateur bascule la langue dans le header. Liste : SUPPORTED_LOCALES.
   preferredLocale String    @default("fr")
 
+  // D147 — preference d'AFFICHAGE : "system" | "light" | "dark". Liste : THEME_PREFERENCES.
+  //
+  // Ce champ ne decide d'aucun rendu cote serveur. Il sert a amorcer un appareil NEUF :
+  // D147 tranche que l'APPAREIL gagne en cas de conflit (un theme est une propriete de
+  // l'ecran qu'on regarde), a l'inverse de `preferredLocale` juste au-dessus, qui
+  // l'emporte sur l'appareil (D44) parce qu'elle decide aussi la langue des e-mails.
+  //
+  // PIEGE PAYE SEPT FOIS DANS CE DEPOT : un champ REQUIS a defaut est ABSENT des documents
+  // deja ecrits, et sur Mongo une valeur absente n'est filtrable par AUCUN filtre (`not`
+  // compris) — ce n'est pas un null, c'est un defaut de DONNEES. D'ou deux parades, les
+  // deux necessaires : `repair-absent-scalars.ts` apres le `db push`, et
+  // `resolveThemePreference()` sur le chemin de lecture, parce qu'un `select` rend
+  // `undefined` la ou le type promet une chaine.
+  themePreference String    @default("system")
+
   // Slug public unique pour la page profil /u/[slug]
   publicSlug String? @unique
 

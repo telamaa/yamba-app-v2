@@ -27,6 +27,7 @@ import { join, resolve } from 'node:path';
 import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
+  icôneAuRepos,
   LIBELLES_PERMANENTS,
   MARGE_DU_FAB,
   ONGLETS_NATIFS,
@@ -175,8 +176,44 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
     expect(contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('l’icône au repos se distingue de l’icône active — sinon rien ne désigne la page', () => {
-    expect(contraste(COULEURS_DE_BARRE.icôneAuRepos, COULEURS_DE_BARRE.icôneActive)).toBeGreaterThanOrEqual(1.5);
+  /**
+   * **D147 — CETTE FICHE A CHANGÉ DE NATURE, ET ELLE EST MEILLEURE.** Elle comparait
+   * l'icône au repos à l'icône ACTIVE (≥ 1,5:1) : « les deux se distinguent ». Mais ces
+   * deux couleurs ne se touchent jamais — l'active est posée sur la pastille mangue, celle
+   * au repos sur le fond de la barre. *Un contraste se mesure contre ce qui est DERRIÈRE,
+   * pas contre un voisin.* L'ancienne mesure était donc verte pour une raison sans objet,
+   * et elle a laissé passer un vrai défaut : `#60646C` sur un fond sombre donne **2,87:1**,
+   * sous le seuil de 3:1 de WCAG 1.4.11, pendant que la fiche affirmait la lisibilité de
+   * la barre. *Une fiche qui mesure la mauvaise paire rassure sans rien tenir.*
+   */
+  it.each([
+    [false, '#FFFFFF'],
+    [true, '#1C1C1E'],
+  ])('l’icône au repos atteint 3:1 sur le fond de barre (sombre=%p)', (sombre, fond) => {
+    expect(contraste(icôneAuRepos(sombre as boolean), fond as string)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('les deux variantes au repos restent PROCHES en contraste — même lisibilité des deux côtés', () => {
+    // Sans cette borne, on « corrigerait » le sombre en poussant à 12:1, et l'icône au
+    // repos deviendrait plus lisible que l'active : la hiérarchie s'inverserait.
+    const clair = contraste(icôneAuRepos(false), '#FFFFFF');
+    const sombre = contraste(icôneAuRepos(true), '#1C1C1E');
+    expect(Math.abs(clair - sombre)).toBeLessThan(2);
+  });
+
+  it('l’icône au repos reste MOINS contrastée que l’active : c’est elle qui désigne la page', () => {
+    const active = contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur);
+    for (const sombre of [false, true]) {
+      const fond = sombre ? '#1C1C1E' : '#FFFFFF';
+      expect(contraste(icôneAuRepos(sombre), fond)).toBeLessThan(active);
+    }
+  });
+
+  it('les trois AUTRES couleurs n’ont pas de variante, et c’est une décision (D147)', () => {
+    // `indicateur`, `icôneActive` et `ondulation` sont des couleurs de MARQUE : posées sur
+    // la pastille mangue, pas sur le fond. Si quelqu'un les double un jour, il lira ici que
+    // l'invariance était le but — et `barre-native.ts` porte les contrastes mesurés.
+    expect(Object.keys(COULEURS_DE_BARRE).sort()).toEqual(['icôneActive', 'indicateur', 'ondulation']);
   });
 });
 

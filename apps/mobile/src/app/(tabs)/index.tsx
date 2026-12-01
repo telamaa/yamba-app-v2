@@ -360,7 +360,9 @@ export default function SearchScreen() {
 
   const runSearch = useCallback(
     () => runSearchWith(paramsFor({ from, to, date, mode, sort, weightKg, trust, families }), true),
-    [runSearchWith, paramsFor, from, to, date, mode, sort]
+    // D147 — `weightKg`, `trust` et `families` etaient LUS et non DECLARES : l'action
+    // « Rechercher » envoyait les filtres d'avant. Troisieme des six sites.
+    [runSearchWith, paramsFor, from, to, date, mode, sort, weightKg, trust, families]
   );
 
   // « Rechercher » dans la feuille : elle ne connaît pas cet écran, elle
@@ -394,6 +396,38 @@ export default function SearchScreen() {
     if (refetch) void runSearchRef.current();
   }, [locale, state.kind]);
 
+  /**
+   * **SIX RAPPELS LISAIENT `trust`, `families` OU `weightKg` SANS LES DÉCLARER.**
+   * Défaut trouvé le 01/12/2026 en cherchant pourquoi « les filtres ne
+   * fonctionnent pas » sur un iPhone réel. Il était **préexistant** : ni le
+   * SDK 58 ni D143 n'y sont pour rien, c'est le premier essai sur un appareil
+   * réel qui l'a révélé.
+   *
+   * Conséquence exacte : poser une famille ou un signal de confiance, **puis**
+   * changer le tri, le transport ou le poids renvoyait au serveur les ANCIENNES
+   * valeurs — la fermeture gardait celles d'avant. Le filtre posé disparaissait
+   * à la première action suivante, sans que rien ne le signale, et l'écran
+   * continuait d'afficher la pastille comme active. Et pour `loadMore`, le plus
+   * grave : faire défiler pour charger la page suivante renvoyait les filtres
+   * d'avant, donc la page 2 pouvait contenir des trajets que les filtres
+   * excluaient — **un résultat faux, pas seulement un filtre perdu.**
+   *
+   * *Une dépendance lue dans le corps et absente du tableau est une valeur gelée
+   * au premier rendu* — et `toggleTrust` / `toggleFamily`, dix lignes plus bas,
+   * les déclaraient correctement depuis D102 : les deux moitiés du même écran ne
+   * suivaient pas la même règle. **Lire les lignes voisines ensemble : toute
+   * différence est soit une décision, soit un bogue** (A224 lot 4).
+   *
+   * **ET LE COMPTE EST SIX, PAS TROIS.** La lecture à l'œil en avait trouvé
+   * trois (`pickMode`, `pickSort`, `pickWeight`) ; le balayage a trouvé
+   * `runSearch`, `openCorridor` et `loadMore`. *Quand on dit « c'est cassé », on
+   * ne corrige pas l'écran montré : on COMPTE les autres* (D105).
+   *
+   * Aucun linter n'existe dans ce dépôt (`linter: none`), donc `exhaustive-deps`
+   * ne l'aurait pas vu. C'est `filtres-qui-tiennent.spec.ts` qui le tient
+   * désormais, en comparant ce que chaque `paramsFor` LIT à ce que son tableau
+   * DÉCLARE.
+   */
   // Une pastille = la MÊME recherche, filtrée par transport côté serveur.
   const pickMode = useCallback(
     (next: SearchTransportFilter) => {
@@ -401,7 +435,7 @@ export default function SearchScreen() {
       setMode(next);
       void runSearchWith(paramsFor({ from, to, date, mode: next, sort, weightKg, trust, families }), false, true);
     },
-    [mode, runSearchWith, paramsFor, from, to, date, sort, weightKg]
+    [mode, runSearchWith, paramsFor, from, to, date, sort, weightKg, trust, families]
   );
 
   const pickSort = useCallback(
@@ -411,7 +445,7 @@ export default function SearchScreen() {
       setSort(next);
       void runSearchWith(paramsFor({ from, to, date, mode, sort: next, weightKg, trust, families }), false, true);
     },
-    [sort, runSearchWith, paramsFor, from, to, date, mode, weightKg]
+    [sort, runSearchWith, paramsFor, from, to, date, mode, weightKg, trust, families]
   );
 
   /**
@@ -425,7 +459,7 @@ export default function SearchScreen() {
       setWeightKg(next);
       void runSearchWith(paramsFor({ from, to, date, mode, sort, weightKg: next, trust, families }), false, true);
     },
-    [weightKg, runSearchWith, paramsFor, from, to, date, mode, sort]
+    [weightKg, runSearchWith, paramsFor, from, to, date, mode, sort, trust, families]
   );
 
   /**
@@ -529,7 +563,9 @@ export default function SearchScreen() {
       setSearchDraft({ from: corridor.fromCity, to: corridor.toCity, date: null });
       void runSearchWith(paramsFor({ from: corridor.fromCity, to: corridor.toCity, mode, sort, weightKg, trust, families }), true);
     },
-    [runSearchWith, paramsFor, mode, sort, weightKg]
+    // D147 — quatrieme site : une suggestion de corridor perdait les familles et les
+    // signaux de confiance deja poses.
+    [runSearchWith, paramsFor, mode, sort, weightKg, trust, families]
   );
 
   const loadMore = useCallback(async () => {
@@ -554,7 +590,11 @@ export default function SearchScreen() {
       // La page suivante a échoué : on garde ce qu'on a, le scroll retentera.
       setState({ ...state, loadingMore: false });
     }
-  }, [state, paramsFor, from, to, date, mode, sort]);
+    // D147 — CINQUIEME ET SIXIEME SITES, ET LE PLUS GRAVE : faire defiler pour charger
+    // la page suivante renvoyait les filtres d'AVANT, donc la page 2 pouvait contenir
+    // des trajets que les filtres excluaient — un resultat faux, pas seulement un
+    // filtre perdu.
+  }, [state, paramsFor, from, to, date, mode, sort, weightKg, trust, families]);
 
   const hasFrom = from.trim().length > 0;
   const hasTo = to.trim().length > 0;

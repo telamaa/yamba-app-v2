@@ -19,6 +19,7 @@ import {
 } from 'react';
 
 import { usePreferredLocaleSetter } from '@/i18n/provider';
+import { useThemeDuCompteSetter } from '@/lib/preference-de-theme-context'; // D147
 import { forgetLastSearch } from '@/lib/last-search';
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
 import { storeSessionTokens, type SessionTokens } from '@/lib/api/client';
@@ -64,6 +65,11 @@ export function useSession(): SessionState {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const setPreferredLocale = usePreferredLocaleSetter();
+  // D147 — le theme du COMPTE, appris et perdu aux memes instants que la langue.
+  // Les deux reglages se ressemblent : ils se cablent pareil, sinon le prochain
+  // lecteur cherche une raison la ou il n'y en a pas. Ce que le compte dit ne fait
+  // qu'AMORCER : un choix local l'emporte toujours (D147 1A).
+  const setThemeDuCompte = useThemeDuCompteSetter();
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [user, setUser] = useState<SessionUser | null>(null);
 
@@ -75,13 +81,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!cancelled) {
         setUser(sessionUser);
         setPreferredLocale(sessionUser?.preferredLocale ?? null);
+        setThemeDuCompte(sessionUser?.themePreference ?? null);
         setStatus(sessionUser !== null ? 'authenticated' : 'anonymous');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [setPreferredLocale]);
+  }, [setPreferredLocale, setThemeDuCompte]);
 
   /**
    * D142 1B — LE `status` CESSE D'ÊTRE UNE PHOTO PRISE AU DÉMARRAGE.
@@ -103,7 +110,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setStatus('anonymous');
         clearPublishMemory();
       }),
-    [setPreferredLocale]
+    [setPreferredLocale, setThemeDuCompte]
   );
 
   const adopterLesJetons = useCallback(
@@ -114,10 +121,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const fullUser = await me();
       setUser(fullUser);
       setPreferredLocale(fullUser.preferredLocale ?? null);
+      setThemeDuCompte(fullUser.themePreference ?? null);
       setStatus('authenticated');
       return fullUser;
     },
-    [setPreferredLocale]
+    [setPreferredLocale, setThemeDuCompte]
   );
 
   const signIn = useCallback(
@@ -133,16 +141,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const resolved = fullUser ?? sessionUser;
       setUser(resolved);
       setPreferredLocale(resolved.preferredLocale ?? null);
+      setThemeDuCompte(resolved.themePreference ?? null);
       setStatus('authenticated');
       return resolved;
     },
-    [setPreferredLocale]
+    [setPreferredLocale, setThemeDuCompte]
   );
 
   const signOut = useCallback(async () => {
     await logout();
     setUser(null);
     setPreferredLocale(null);
+    // D147 — le compte n'a plus rien à dire sur le thème, mais le choix LOCAL reste.
+    // Il n'est pas oublié avec la session, contrairement à la dernière recherche
+    // ci-dessous : une dernière recherche dit quelque chose de celui qui partait,
+    // un thème ne dit rien de lui — c'est l'apparence de l'appareil qu'on tient, et
+    // la reprendre au visiteur suivant serait un changement qu'il n'a pas demandé.
+    setThemeDuCompte(null);
     setStatus('anonymous');
     // D106 — la dernière recherche s'oublie avec la session. Elle peut porter
     // des filtres de confiance et un corridor qui disent quelque chose de
@@ -151,7 +166,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     forgetLastSearch();
     // Même raison : un trajet à demi écrit appartient à celui qui l'écrivait.
     clearPublishMemory();
-  }, [setPreferredLocale]);
+  }, [setPreferredLocale, setThemeDuCompte]);
 
   const value = useMemo(
     () => ({ status, user, signIn, signOut, adopterLesJetons }),

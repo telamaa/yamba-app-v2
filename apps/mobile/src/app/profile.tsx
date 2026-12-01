@@ -74,6 +74,14 @@ function ProfileContent() {
                 router.push({ pathname: '/(tabs)/favorites', params: { segment: 'carriers' } })
               }
             />
+            {/* D147 — la porte des réglages. Elle est une RANGÉE, parmi les
+                destinations : c'est un endroit où l'on va, pas une action
+                irréversible comme la suppression plus bas. */}
+            <Rangee
+              libelle={t('reglages.entree')}
+              icone="settings-outline"
+              onPressAction={() => router.push('/settings')}
+            />
           </View>
 
           {/* La déconnexion est SÉPARÉE : elle ne se range pas parmi les
@@ -115,7 +123,10 @@ function Rangee({
   onPressAction,
 }: {
   libelle: string;
-  icone: 'notifications-outline' | 'person-add-outline';
+  // D147 — union FERMÉE : ajouter une rangée oblige à déclarer son icône ici, et c'est
+  // elle qui a attrapé l'ajout des réglages. (Dette connue : cet écran nomme encore des
+  // glyphes Ionicons là où D143 1B veut des noms YAMBA — la migration se fait par lots.)
+  icone: 'notifications-outline' | 'person-add-outline' | 'settings-outline';
   onPressAction: () => void;
 }) {
   const theme = useTheme();

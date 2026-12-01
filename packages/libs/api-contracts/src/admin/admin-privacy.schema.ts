@@ -7,6 +7,8 @@
  */
 import { z } from "zod";
 
+import { THEME_PREFERENCES } from "../theme"; // D147 — la liste vit dans theme.ts, pas ici
+
 export const ERASURE_CONFIRMATION_WORD = "SUPPRIMER";
 export const ERASURE_REASON_MIN_LENGTH = 20;
 export const DATA_EXPORT_MIN_INTERVAL_HOURS = 24;
@@ -33,8 +35,22 @@ export const EraseMyAccountRequestSchema = z
 export type EraseMyAccountRequest = z.infer<typeof EraseMyAccountRequestSchema>;
 
 export const UpdateMyPreferencesRequestSchema = z
-  .object({ messagingReminderEmails: z.boolean().optional(), analyticsOptIn: z.boolean().optional().meta({ description: "D66 2A — audience measurement consent (written to ConsentLog COOKIES)" }) })
-  .meta({ id: "UpdateMyPreferencesRequest", description: "Member preferences (D63 8A, D66 2A)" });
+  .object({
+    messagingReminderEmails: z.boolean().optional(),
+    analyticsOptIn: z.boolean().optional().meta({ description: "D66 2A — audience measurement consent (written to ConsentLog COOKIES)" }),
+    /**
+     * D147 — le thème est ici parce qu'une préférence de plus n'est pas une ROUTE de plus :
+     * `PATCH /auth/me/preferences` existait déjà et servait deux réglages.
+     *
+     * Côté serveur ce champ est un SEAU, pas une commande : il ne décide d'aucun rendu, il
+     * permet seulement à un appareil NEUF de démarrer sur le bon thème. D147 tranche que
+     * l'appareil gagne en cas de conflit — un thème est une propriété de l'écran qu'on
+     * regarde, pas de la personne qui lit. C'est l'inverse de `preferredLocale`, qui, elle,
+     * l'emporte sur l'appareil (D44) parce qu'elle décide aussi la langue des e-mails.
+     */
+    themePreference: z.enum(THEME_PREFERENCES).optional().meta({ description: "D147 — display preference, seeds a NEW device; the device wins on conflict" }),
+  })
+  .meta({ id: "UpdateMyPreferencesRequest", description: "Member preferences (D63 8A, D66 2A, D147)" });
 export type UpdateMyPreferencesRequest = z.infer<typeof UpdateMyPreferencesRequestSchema>;
 
 export const AdminEraseUserRequestSchema = z

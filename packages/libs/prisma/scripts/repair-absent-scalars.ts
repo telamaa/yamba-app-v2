@@ -35,6 +35,8 @@ const DEFAUTS: Record<string, Record<string, string | boolean>> = {
     accountStatus: "ACTIVE", //        @default(ACTIVE)
     messagingReminderEmails: true, //  @default(true)
     preferredLocale: "fr", //          @default("fr")
+    themePreference: "system", //      @default("system") — D147, champ AJOUTE : absent de TOUS
+    //                                 les documents anterieurs, Mongo etant sans schema.
   },
   Trip: {
     isDeleted: false, //               @default(false) — 24 trajets sur 37 sans le champ, donc

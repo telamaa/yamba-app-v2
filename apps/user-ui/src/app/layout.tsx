@@ -3,8 +3,9 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import React from "react";
 import { getLocale } from "next-intl/server";
+import { cookies } from "next/headers";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
-import { themeInitScript } from "@/components/theme/theme";
+import { THEME_COOKIE, estUnTheme, themeInitScript } from "@/components/theme/theme";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -44,12 +45,32 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const locale = await getLocale();
+
+  /**
+   * D147 — L'AMORCE DU COMPTE, LUE DANS UN COOKIE ET NON PAR UN APPEL RÉSEAU.
+   *
+   * Sur un appareil NEUF, `localStorage` est vide : sans amorce, le membre qui a réglé
+   * « sombre » recevrait le site en clair à sa première visite depuis ce navigateur. Il
+   * faut donc que le SERVEUR connaisse sa préférence avant d'émettre le premier octet.
+   *
+   * **Un cookie, et pas un `fetch` vers `/auth/me`.** Un appel réseau dans le layout
+   * racine serait payé à CHAQUE rendu de CHAQUE page, et rendrait tout l'arbre dynamique
+   * pour un seul mot. Le cookie est lu à coût nul — c'est exactement ainsi que next-intl
+   * porte la langue dans `NEXT_LOCALE`, donc le motif existe déjà dans cette application.
+   *
+   * Il est écrit côté client par `<SemeurDeTheme>` quand `/auth/me` répond, et effacé à la
+   * déconnexion. S'il est absent ou illisible, `themeInitScript` retombe sur le défaut :
+   * l'amorce est un CONFORT pour l'appareil neuf, jamais une condition de bon rendu.
+   */
+  const amorceBrute = (await cookies()).get(THEME_COOKIE)?.value;
+  const amorce = estUnTheme(amorceBrute) ? amorceBrute : null;
+
   return (
     <html lang={locale} className={plusJakarta.variable} suppressHydrationWarning>
     <body className="min-h-screen bg-white font-sans text-slate-900 dark:bg-slate-950 dark:text-slate-50">
     {/* Anti-flash : s'exécute pendant le parse, avant tout contenu — voir theme.ts */}
-    <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
-    <ThemeProvider>{children}</ThemeProvider>
+    <script dangerouslySetInnerHTML={{ __html: themeInitScript(amorce) }} />
+    <ThemeProvider amorce={amorce}>{children}</ThemeProvider>
     <Toaster
       position="top-right"
       richColors

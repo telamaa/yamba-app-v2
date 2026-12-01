@@ -106,7 +106,18 @@ describe('la mémoire s’efface avec la session', () => {
     const session = readFileSync(join(SRC, 'lib/session-context.tsx'), 'utf8');
     const debut = session.indexOf('const signOut');
     expect(debut).toBeGreaterThanOrEqual(0);
-    const fin = session.indexOf('}, [setPreferredLocale]);', debut);
+    // D147 — L'ANCRE NE CITE PLUS LE TABLEAU DE DÉPENDANCES. Elle était
+    // `'}, [setPreferredLocale]);'` : ajouter une SECONDE dépendance à `signOut`
+    // (le thème du compte) l'a fait disparaître, et la fiche a rougi pour une
+    // raison qui n'avait rien à voir avec ce qu'elle tient. *Une fiche doit
+    // s'ancrer sur ce qui SURVIT au changement* (D98) — la fin d'un `useCallback`
+    // est `}, [`, quoi qu'il y ait dedans.
+    //
+    // Le garde ci-dessous est ce qui a rendu l'échec BRUYANT au lieu de silencieux :
+    // sans lui, `slice(debut, -1)` aurait rendu une chaîne presque vide et le
+    // `toContain` aurait pu passer par accident. Il reste, et c'est le vrai mérite
+    // de cette fiche.
+    const fin = session.indexOf('}, [', debut);
     expect(fin).toBeGreaterThan(debut);
     expect(session.slice(debut, fin)).toContain('forgetLastSearch()');
   });

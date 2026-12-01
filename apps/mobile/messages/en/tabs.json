@@ -103,5 +103,21 @@
     "echecTitre": "Deletion did not go through",
     "echecReessayer": "Try again",
     "sessionExpiree": "The confirmation window closed. Ask for a new code."
+  },
+  "reglages": {
+    "entree": "Settings",
+    "titre": "Settings",
+    "retour": "Back to profile",
+    "apparenceTitre": "Appearance",
+    "apparenceChamp": "Theme",
+    "apparenceAide": "“Automatic” follows your phone's setting, and keeps following it live.",
+    "themes": {
+      "system": "Automatic",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "langueTitre": "Language",
+    "langueChamp": "Language",
+    "langueAide": "The language of the app, and of your emails. It follows your account, on every device."
   }
 }

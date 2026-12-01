@@ -24200,3 +24200,417 @@ La rangée de suggestion **reste tapable** : sa dominance visuelle est une quest
 traitée à part. Et une requête de recherche part à **chaque** arrivée sur l'accueil — le serveur la
 sert déjà pour les facettes, mais la question « pourquoi l'écran se remonte-t-il ? », ouverte depuis
 D106, n'est toujours pas tranchée.
+
+
+# D146 — Le mobile monte au SDK 58 (01/12/2026)
+
+## Pourquoi, et ce n'est pas la nouveauté
+
+L'Expo Go publié sur l'App Store est en **58.x** ; le projet était en **SDK 57**. Sur un
+simulateur on installe l'ancien Expo Go à la main. **Sur un vrai iPhone, non** : l'App Store ne
+sert que la dernière version. Donc, sans compte développeur payant, le SDK 58 était la **seule**
+façon de voir l'app sur l'iPhone 17.
+
+Expo 57.0.14 → **58.1.0** · React Native 0.86.3 → **0.88.1** · React 19.2.3 → **19.3.0** ·
+`expo-router` 57.0.32 → **58.0.33** · `@expo/ui` 57.0.26 → **58.0.30**.
+
+## Le doublon, deux fois, et c'est la leçon du lot
+
+`npm install --legacy-peer-deps` a d'abord « réussi » en laissant `expo-router` et `@expo/ui`
+**en 57** dans l'arbre installé, alors que le manifeste demandait 58.
+
+```
+expo-router    57.0.32   ← le manifeste dit ~58.0.33
+@expo/ui       57.0.26   ← le manifeste dit ~58.0.30
+```
+
+> **Une installation qui rend « added 6 packages » sans changer la version installée n'a rien
+> installé.**
+
+Le lock était incohérent : son entrée de workspace disait `~58.0.33`, son arbre résolu `57.0.32`,
+et npm ne le re-résolvait pas tant que les dossiers existaient. Le contourner a créé le défaut
+suivant : `expo-router` s'est **hissé à la racine**, au-dessus de l'`expo` resté niché, et son
+plugin de configuration ne voyait plus `expo/config-plugins` — donc `expo config` échouait, donc
+`expo start` aussi.
+
+Le sous-arbre mobile du lock était une **accrétion**, pas une résolution. 186 entrées retirées et
+une seule passe de re-résolution donnent un arbre cohérent : **une** copie d'`expo`, `expo-router`,
+`@expo/ui`, `react-native` et `react`.
+
+Et la même maladie est apparue à deux étages :
+
+| Étage | Le doublon | Ce qu'il aurait coûté |
+|---|---|---|
+| **Exécution** | `react` 19.2.7 à la racine contre 19.3.0 niché | Le renderer et le routeur auraient eu **deux dispatchers de hooks** |
+| **Types** | `@types/react` 19.3.3 niché contre 19.2.17 à la racine | « *Two different types with this name exist, but they are unrelated* » sur chaque `Ref` |
+
+> **Un doublon qui « satisfait une contrainte de version » n'est pas inoffensif.**
+
+`^19.3.0` à la racine n'est pas un effet de bord de npm : c'est la garantie qu'un futur
+`npm install` ne re-résolve pas en 19.2.x et ne redouble pas React en silence.
+
+## Les ruptures de React Native 0.88 — 19 erreurs, quatre familles
+
+**① Les composants sont devenus des FONCTIONS.** `typeof TextInput` n'est plus le type de
+l'instance. 0.88 exporte `TextInputInstance`, `ScrollViewInstance`, `ViewInstance`
+(= `HostInstance` = `ReactNativeElement`). Neuf sites migrés.
+
+**② `ListHeaderComponent` / `ListEmptyComponent` / `ListFooterComponent` n'acceptent plus `null`.**
+Cinq ternaires passent à `undefined` — même sens, type resserré.
+
+**③ `ColorSchemeName` ne vaut plus que `"light" | "dark"`**, l'absence se disant `null` et non plus
+`'unspecified'`. `use-theme.ts` ne traitait **que** la sentinelle :
+
+```ts
+// avant — le null n'était pas couvert
+const theme = scheme === 'unspecified' ? 'light' : scheme;
+return Colors[theme];   // Colors[null] === undefined
+```
+
+`Colors[null]` valait `undefined`, et **toutes les couleurs de l'écran** avec lui. Le typage du
+SDK 58 n'a pas créé ce défaut, il l'a rendu visible.
+
+> **Un code qui nomme un cas d'absence sans couvrir l'absence elle-même est vert jusqu'au jour où
+> elle arrive.**
+
+**④ `expo-router/unstable-native-tabs` → `expo-router/native-tabs`.** L'ancien chemin existe
+encore en 58 mais crie un `console.warn` de dépréciation au chargement, et *un avertissement
+permanent est un avertissement qu'on cesse de lire*.
+
+## Deux dépendances que `--legacy-peer-deps` a fait tomber
+
+`--legacy-peer-deps` n'installe pas les pairs. Deux disparitions, et la première révèle un vrai
+défaut :
+
+- **`@stripe/stripe-js` n'était déclaré NULLE PART**, alors que le site l'importe en direct
+  (`StepPayment.tsx`). Il ne compilait que parce qu'un autre paquet le tirait comme pair. Il est
+  maintenant **déclaré**, pas rendu par accident.
+- **`@react-native/metro-config`** était présent à HEAD, est `require` par Reanimated et par le
+  plugin CLI, et manquait. Rétabli dans `apps/mobile`, qui est ce qui a besoin de Metro.
+
+Restent `eslint` et `vite`, pairs de paquets Nx que ce dépôt n'utilise pas (`linter: none`) : non
+réinstallés en silence.
+
+## La fiche qui devait rougir a rougi, et elle change de nature
+
+`cible-derniere-version.spec.ts` épinglait le littéral du chemin SDK 57 et `expo ^57.` pour rougir
+à la montée — c'était son office. Mais **une fiche qu'il faut RÉÉCRIRE à chaque montée n'est qu'un
+rappel déguisé en test**, et un rappel réécrit sous la pression d'une suite rouge finit par l'être
+dans le sens qui la calme. Elle épingle désormais la RELATION :
+
+```ts
+const majeur = Number(/(\d+)\./.exec(sdk.dependencies.expo)?.[1]);
+if (majeur >= 58) {
+  expect(layout).toContain("from 'expo-router/native-tabs'");
+  expect(layout).not.toContain("from 'expo-router/unstable-native-tabs'");
+} else {
+  expect(layout).toContain("from 'expo-router/unstable-native-tabs'");
+}
+```
+
+## Un faux rouge dans le contrôle de démarrage
+
+`scripts/smoke-services.sh` accordait 10 s. auth-service démarre en ~8 s seul et dépassait dès que
+la machine portait autre chose — faisant douter de la montée alors qu'il bootait. Budget porté à
+20 s.
+
+> **Un contrôle qui clignote finit par être ignoré.**
+
+Diagnostic de la machine au moment des faux rouges : **charge 292** sur un quadricœur, 8,7 Go de
+swap sur 12, WebStorm à 443 % de CPU (il réindexait les 200 paquets remués). Le service qui
+échouait **changeait à chaque passe** — c'est la signature d'une saturation, pas d'un défaut.
+
+## Mesures
+
+| Contrôle | Résultat |
+|---|---|
+| `expo-doctor` | **20/20** |
+| Typechecks | **11 projets** verts (double programme du mobile inclus) |
+| Fiches, séquentiel | auth 58/461 · deal 53/787 · message 19/92 · notification 12/136 · trip 35/514 · site 30/455 · mobile 91/1954 |
+| `smoke-services` | les **six** bundles reconstruits bootent |
+| Build des deux fronts Next | vert, avec React 19.3 |
+| **Le bundle SERVI** | `exposdk:58.0.0`, **13,6 Mo** de bytecode Hermes en HTTP 200 sur iOS (82 s) **et** Android (86 s), zéro avertissement |
+
+## Un piège de bundler, et c'est la cousine de celui que CLAUDE.md nomme déjà
+
+Au lancement sur l'iPhone, après l'ajout d'un alias `@packages/api-contracts/theme` :
+
+```
+Unable to resolve "@packages/api-contracts/theme" from "apps/mobile/src/lib/preference-de-theme.ts"
+```
+
+Le typecheck était vert, les 1 954 fiches aussi. Cause, lue dans le code d'Expo
+(`@expo/cli/.../instantiateMetro.js`) :
+
+```js
+isTsconfigPathsEnabled: exp.experiments?.tsconfigPaths ?? true,
+```
+
+Metro **lit** bien les `paths` du `tsconfig`, mais dans `instantiateMetro` — c'est-à-dire **une
+seule fois, au démarrage**. Un alias déclaré pendant que Metro tourne n'existe pas pour lui.
+
+> **`CLAUDE.md` le dit déjà pour webpack : « tsc résout `tsconfig.base.json`, `nx serve` non ».
+> C'est la même chose pour Metro, avec une nuance plus traître : il le résout, mais pas à chaud.**
+
+Remède : `npx expo start --go --clear`. Contre-vérification après redémarrage : iOS **HTTP 200,
+13,7 Mo** · Android **HTTP 200, 13,7 Mo**, zéro avertissement.
+
+## Reste ouvert
+
+Rien n'a été **vu à l'écran** de ce lot sur un iPad, et iOS 26 reste invisible depuis ce poste
+(macOS 13.7.8, Xcode 15.2, simulateur iOS 17.2). Expo Go reste un **bac à sable** : s'il montre
+Liquid Glass, c'est qu'Expo a compilé SON binaire avec un SDK récent — ce n'est pas la preuve que
+notre app l'aura. Cette preuve demande un build EAS, donc le programme développeur.
+
+# D147 — Le thème appartient à l'appareil, la langue à la personne (01/12/2026)
+
+## L'audit a contredit la prémisse, deux fois
+
+On croyait : « l'app suit le thème et la langue du système, il manque juste un réglage ». Les deux
+moitiés étaient fausses.
+
+| Ce qu'on croyait | Ce que le code disait |
+|---|---|
+| Le site suit le navigateur | `theme.ts` → `DEFAULT_THEME = "light"`. Un visiteur en sombre système recevait le **clair** |
+| Le mobile suit le téléphone | `i18n/provider.tsx` → `preferred ?? resolveLocale(deviceTag)`. Pour un membre connecté, **le compte prime** (D44) |
+
+> **Un réglage que l'on croit absent peut être présent et mal réglé ; un défaut que l'on croit par
+> défaut peut être un littéral.**
+
+État réel par surface : le **thème web était déjà complet** (provider maison, script anti-flash
+rendu par le layout serveur, suivi `matchMedia`, synchronisation inter-onglets, les trois choix
+dans `SettingsSection`) ; la **langue web aussi** (next-intl 4.13.2, `localePrefix: "always"`,
+cookie `NEXT_LOCALE`, `PATCH /auth/me/locale`) ; le **mobile n'avait RIEN des deux** — aucun écran
+de réglages n'existait ; et le **backend n'avait qu'une moitié** : `preferredLocale` oui,
+**zéro occurrence de `theme`** dans tout le schéma Prisma.
+
+## La règle de conflit est asymétrique, et c'est le cœur de la décision
+
+| Réglage | Ordre | Pourquoi |
+|---|---|---|
+| **Langue** | compte › local › appareil | Elle décide aussi la langue des **e-mails et des notifications** (D44) |
+| **Thème** | local › compte › défaut | Il décide ce que **cet écran-ci** montre |
+
+> **Un thème est une propriété de l'écran qu'on regarde — téléphone OLED la nuit, poste de bureau
+> en plein jour. Une langue est une propriété de la personne qui lit.**
+
+Le « dernier écrivain gagne » horodaté est **écarté avec son motif** : il ferait changer le thème
+d'un appareil parce qu'on y a touché sur un autre, soit exactement l'effet qu'on ne veut pas.
+
+## Le fait qui a rendu le lot mobile petit
+
+Vérifié dans les types de React Native 0.88 (`Appearance.d.ts`), pas de mémoire :
+
+```ts
+/** Force the application to always adopt a light or dark interface style. Pass
+ * `'auto'` to reset and follow the system default (removes any override). */
+export declare function setColorScheme(colorScheme: ColorSchemeOverride): void;
+```
+
+Sa documentation dit que `useColorScheme()` **reflète** la surcharge. Conséquence décisive : les
+**64** fichiers qui passent par `useTheme` ET les **19** qui lisent `useColorScheme` **en direct**
+suivent sans qu'une ligne d'écran ne change — et **les contrôles natifs avec eux** : feuilles,
+sélecteurs de date, clavier, barre de statut, et le sous-arbre d'un `Host` de `@expo/ui`, dont la
+doc précise que `colorScheme` omis « *follows the device setting* ».
+
+> **Une source de vérité que l'on n'oblige pas à passer est un commentaire (D110). Ici, c'est le
+> système qui oblige.**
+
+Un thème JS parallèle aurait laissé les dix-neuf sur la valeur de l'OS, et tout le natif dehors.
+
+## Deux vocabulaires, et la troisième fois que ce dépôt les confond
+
+Yamba dit `system`. React Native dit `auto`. `setColorScheme('system')` **ne lève pas** : la valeur
+n'est pas dans son union, elle est **ignorée**.
+
+> **Une surcharge silencieusement ignorée se lit exactement comme une surcharge appliquée.**
+
+Même famille que les Material Symbols (souligné pour `expo-router`, tiret pour
+`@expo/vector-icons`) et que les icônes de D143 1B. D'où `pourAppearance()` : **un seul
+traducteur**, et une fiche qui prouve la totalité de la traduction.
+
+## « system » local n'est pas « rien en local »
+
+| Valeur locale | Ce qu'elle signifie | Qui gagne |
+|---|---|---|
+| **absente** | « jamais réglé sur CET appareil » | le compte a quelque chose à dire |
+| **`system`** | « réglé, et j'ai choisi de suivre l'OS » | le **local**, sinon on le lui reprend à chaque synchronisation |
+
+> **Quand on persiste un état, on se demande ce que sa valeur VIDE signifie (D106).** Ici elle a
+> deux sens, donc elle ne peut pas être `system`.
+
+## Le piège Mongo, mesuré et non récité
+
+`npx prisma db push` a répondu « *The database is already in sync* » : Mongo est **sans schéma**,
+donc le champ ajouté est **absent de tous les documents antérieurs**, et une valeur absente n'est
+filtrable par **aucun** filtre Prisma.
+
+```
+· User.themePreference   252 document(s) à réparer → "system"
+✓ User.themePreference   252 absent(s) → 252 réparé(s)
+· User.themePreference   rien à faire        ← contre-vérification
+```
+
+**Deux parades, les deux nécessaires** : `repair-absent-scalars.ts` comble la base **une** fois ;
+`resolveThemePreference()` protège le chemin de lecture **toujours** — y compris un document
+restauré d'une sauvegarde antérieure. Sans la seconde, un `select` rend `undefined`, le champ
+**disparaît du JSON**, et le client lit « jamais réglé » sur un compte réglé.
+
+## Trois des quatre couleurs de barre ne suivent pas le thème, et c'est mesuré
+
+Le réflexe est de tout doubler en clair/sombre. Mesuré, **un seul** des quatre en a besoin :
+
+| Couleur | Posée sur | Contraste | Verdict |
+|---|---|---|---|
+| `indicateur` #FF9900 | — (la marque) | — | **invariante** : deux mangues, c'est aucun |
+| `icôneActive` #111111 | la pastille mangue | **8,82:1** | **invariante** : en blanc, 2,1:1 — le réflexe aurait cassé l'accessibilité |
+| `ondulation` | la marque | — | **invariante** |
+| `icôneAuRepos` #60646C | **le fond de la barre** | 5,94:1 clair / **2,87:1 sombre** | **vrai défaut** — sous le seuil de 3:1 de WCAG 1.4.11. `#9BA1A8` rend **6,53:1** |
+
+> **Une couleur posée sur une surface de marque suit la marque ; une couleur posée sur le fond suit
+> le thème. Et la question se tranche en MESURANT le contraste, pas en regardant la couleur.**
+
+Elle est exposée par une **fonction**, `icôneAuRepos(sombre)`, et non par un objet à deux clés :
+*un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès aux deux* — la forme du
+`BackButton` de D105, sans prop `size`.
+
+## La barre de statut n'était montée que dans un écran
+
+`welcome.tsx` seul portait `<StatusBar>`. Partout ailleurs, son encre ne suivait pas le thème :
+texte sombre sur fond sombre dès que l'OS passait en sombre. Elle monte au layout **racine**, et
+l'ancienne est retirée — deux `StatusBar` divergent, comme deux `SafeAreaProvider` (D103).
+
+## Côté site : un cookie, et pas un appel réseau
+
+Le layout racine doit connaître la préférence du compte **avant d'émettre le premier octet**, sinon
+un navigateur neuf reçoit le défaut. Un `fetch` vers `/auth/me` y serait payé à **chaque rendu de
+chaque page** et rendrait tout l'arbre dynamique pour un seul mot.
+
+**Le motif existe déjà dans cette application** : c'est ainsi que next-intl porte la langue dans
+`NEXT_LOCALE`. Donc aucune mécanique nouvelle.
+
+`<SemeurDeTheme>` écrit le cookie quand `/auth/me` répond, l'effACE à la déconnexion — mais ne
+touche **pas** `localStorage` : *se déconnecter ne change pas l'apparence du navigateur qu'on
+tient*. Et il ne conclut **rien** tant que la requête n'a pas répondu : *une absence de réponse
+n'est pas une réponse négative*, sinon l'amorce disparaîtrait à chaque chargement.
+
+## Une seule résolution pour deux lecteurs
+
+`lireStocke` repliait sur `DEFAULT_THEME`. Sur un navigateur neuf, le provider aurait donc choisi
+`system` là où le script anti-flash venait d'appliquer l'amorce du compte — **deux résolutions du
+même état, soit un changement de thème visible juste après l'hydratation**, c'est-à-dire l'éclair
+qu'on prétend supprimer. Les deux passent maintenant par `themeRetenu`, donc par la même fonction
+de contrat.
+
+Le script reste **autonome** : l'amorce y est INTERPOLÉE par `JSON.stringify` au rendu. C'est une
+interpolation de **build**, pas une dépendance d'exécution — la distinction qui permet d'importer
+le contrat partagé sans casser l'autonomie du script.
+
+## Les deux changements du site sont indissociables
+
+`DEFAULT_THEME = "system"` livré **seul** aurait été pire que l'état précédent : le site suivrait
+le navigateur et **ignorerait le compte**. C'est l'amorçage qui rend le nouveau défaut honnête.
+
+## Ce que l'audit a dit à tort, et que je corrige ici
+
+J'avais annoncé un défaut à corriger : « le mobile ne passe aucun `locale` à `initPaymentSheet` ».
+**Le constat était juste, la conclusion fausse.** Vérifié dans les types du paquet installé :
+`SetupParamsBase` n'a **pas** de champ `locale` — il n'existe que sur
+`PaymentMethodMessagingElement` et les composants Connect. Les SDK natifs de Stripe se localisent
+depuis l'appareil et les localisations déclarées du bundle. **Il n'y a pas de paramètre à passer** ;
+le levier est au niveau du **build** (`CFBundleLocalizations`).
+
+> **Mieux vaut un écart nommé qu'un correctif qui ne corrige rien.**
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| auth-service | 57 / 434 | **58 / 461** |
+| user-ui | 29 / 402 | **30 / 455** |
+| mobile | 88 / 1 888 | **91 / 1 954** |
+| **Total du dépôt** | 293 / 4 253 | **298 / 4 399** |
+
+11 typechecks verts · contrôle i18n « miroir parfait » (30 namespaces, 60 fichiers) · **build des
+deux fronts Next vert** · contrefactuels joués sur deux fiches (défaut Prisma saboté → 2 rouges ;
+interpolation de l'amorce sabotée → 4 rouges).
+
+## Reste ouvert
+
+**Rien de ce lot n'a été vu à l'écran** au moment de l'écriture de ce chapitre, hors le bundle
+servi. Et **83 couleurs littérales dans des `style` inline** échappent encore aux variantes
+`dark:` — site **37** dans 15 fichiers, admin **6** dans 1, mobile **46** dans 32 —, dont
+`MANGO_DARK = "#CC7A00"` appliqué à l'identique dans les deux thèmes. Chacune se **mesure** en
+contraste avant d'être remplacée : lot à part.
+
+# D147 bis — Un filtre posé ne disparaît plus au geste suivant (01/12/2026)
+
+## Le constat, signalé sur un iPhone réel
+
+> « les filtres ne fonctionnent pas »
+
+Défaut **préexistant** : ni le SDK 58 ni D143 n'y sont pour rien. C'est le premier essai sur un
+appareil réel qui l'a révélé.
+
+## La cause : une dépendance lue et non déclarée
+
+```ts
+const pickSort = useCallback(
+  (next: SearchSort) => {
+    setFiltersOpen(false);
+    if (next === sort) return;
+    setSort(next);
+    void runSearchWith(paramsFor({ from, to, date, mode, sort: next, weightKg, trust, families }), …);
+  },
+  [sort, runSearchWith, paramsFor, from, to, date, mode, weightKg]   // ← ni trust, ni families
+);
+```
+
+Une dépendance lue dans le corps et absente du tableau est une **valeur gelée au premier rendu**.
+Poser une famille ou un signal de confiance, **puis** changer le tri, le transport ou le poids
+renvoyait au serveur les valeurs d'**avant**. Le filtre posé disparaissait au geste suivant, en
+silence, l'écran continuant d'afficher la pastille comme active.
+
+Et pour `loadMore`, le plus grave : faire défiler pour charger la page suivante renvoyait les
+filtres d'avant, donc **la page 2 pouvait contenir des trajets que les filtres excluaient** — un
+résultat faux, pas seulement un filtre perdu.
+
+`toggleTrust` et `toggleFamily`, **dix lignes plus bas**, les déclaraient correctement depuis
+D102 : les deux moitiés du même écran ne suivaient pas la même règle.
+
+> **Lire les lignes voisines ensemble : toute différence est soit une décision, soit un bogue**
+> (A224 lot 4).
+
+## Le compte est six, pas trois
+
+La lecture à l'œil en avait trouvé trois (`pickMode`, `pickSort`, `pickWeight`). Le balayage a
+trouvé **`runSearch`** — l'action « Rechercher » elle-même —, **`openCorridor`** et **`loadMore`**.
+
+> **Quand on dit « c'est cassé », on ne corrige pas l'écran montré : on COMPTE les autres** (D105).
+
+## La fiche, et les trois faux jets qu'il a fallu pour l'écrire
+
+Aucun linter n'existe dans ce dépôt (`linter: none`), donc `react-hooks/exhaustive-deps` ne
+l'aurait pas vu. `filtres-qui-tiennent.spec.ts` compare, pour chaque `useCallback` de l'écran, ce
+que son `paramsFor` **lit** à ce que son tableau **déclare**.
+
+Trois jets fautifs, gardés parce qu'ils disent quelque chose :
+
+| Jet | Le défaut | La leçon |
+|---|---|---|
+| ① | un `split()` sur l'indentation voyait 3 rappels sur 10 et leur attribuait les dépendances des voisins | *une fiche intelligente vise le mauvais bloc* (D103) |
+| ② | le motif exigeait `}, [` alors que ce dépôt écrit le tableau sur **sa propre ligne** : zéro dépendance trouvée, donc **les dix rappels déclarés fautifs** | un balayage entièrement faux-positif se serait éteint le jour même |
+| ③ | il prenait le **dernier** `, [ … ]);` de la région, qui s'étend jusqu'au `useCallback` suivant : pour `toggleFamily`, il lisait le tableau d'un `useEffect` voisin | **c'est en regardant CE faux positif que le vrai quatrième site est apparu** |
+
+Le motif final vise la forme **invariante** d'un `useCallback` (`, [ … ]);`) et non l'accolade qui
+la précède : `runSearch` a un corps d'**expression**, donc aucun `}` avant son tableau — l'exiger
+aurait noyé son vrai défaut dans un faux positif.
+
+Elle dit aussi ce qu'elle **n'est pas** : pas un `exhaustive-deps` complet. Elle ne regarde que les
+arguments de `paramsFor`, qui sont précisément les sept paramètres d'une recherche.
+
+> **Un faux positif coûte autant qu'un trou, parce qu'on finit par l'éteindre** (D110).
+
+## Mesures
+
+mobile **91 suites / 1 954 fiches** (1 938 → 1 954) · 11 typechecks verts.

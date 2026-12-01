@@ -27,7 +27,25 @@ function ecrans(dossier: string = APP): string[] {
   });
 }
 
-const gardes = ecrans().filter((f) => readFileSync(f, 'utf8').includes('<IdentityGate'));
+/**
+ * **D147 — ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER, ET C'EST LA DIXIÈME FOIS QUE
+ * CE DÉPÔT PAIE CE DÉFAUT.** Ce balayage cherchait `<IdentityGate` dans le TEXTE BRUT du
+ * fichier. `settings.tsx` (D147) n'a pas de porte — c'est voulu, le thème se règle sans
+ * compte — mais son en-tête EXPLIQUE pourquoi en citant le nom du composant. Le balayage
+ * l'a donc compté parmi les écrans gardés, puis a exigé de lui un `onDismiss` qu'il n'a
+ * aucune raison d'avoir.
+ *
+ * *Un balayage qui lit un commentaire ne lit pas le code.* Et le reformuler serait traiter
+ * le symptôme : la forme corrige la cause, comme la fiche de D110 le fait déjà pour
+ * `max-w-7xl` (cinq commentaires citaient la classe pour l'expliquer) et comme A224 lot 5
+ * l'a découvert DANS son propre détecteur. *Ce qui empêche la répétition est la structure,
+ * pas la mémoire d'une leçon.*
+ */
+function sansCommentaires(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+}
+
+const gardes = ecrans().filter((f) => sansCommentaires(readFileSync(f, 'utf8')).includes('<IdentityGate'));
 
 /** Un écran d'ONGLET garde sa barre : elle EST sa sortie. */
 const estUnOnglet = (chemin: string) => relative(APP, chemin).includes('(tabs)');
