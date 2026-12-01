@@ -1,26 +1,36 @@
 /**
- * google-auth.service.ts — connexion / inscription par Google (D47)
- * ================================================================
- * Le front obtient un JETON D'IDENTITÉ (OpenID `id_token`) via Google
- * Identity Services et l'envoie à `POST /auth/google`. Ici :
- *  1. vérification cryptographique du jeton (audience = GOOGLE_CLIENT_ID),
- *     email VÉRIFIÉ par Google exigé ;
- *  2. identité connue (provider + sub) → connexion ;
- *  3. sinon, compte existant avec le même email vérifié → rattachement de
- *     l'identité puis connexion (l'email vérifié par Google vaut l'OTP) ;
- *  4. sinon, NOUVEAU compte : le consentement CGU + confidentialité est
- *     OBLIGATOIRE (journal `ConsentLog`, même transaction que le User —
- *     miroir de l'inscription classique) ; sans consentement fourni, on
- *     répond CONSENT_REQUIRED avec le profil pré-rempli, jamais un compte.
+ * social-auth.service.ts — connexion / inscription par identité tierce (D47 · D144)
+ * =================================================================================
+ * Le front obtient un jeton du fournisseur et l'envoie à `POST /auth/<provider>`. Ici,
+ * QUATRE étapes qui ne dépendent PAS du fournisseur :
+ *  1. vérification du jeton (déléguée — c'est la SEULE part qui varie) ;
+ *  2. identité connue (`provider` + `sub`) → connexion ;
+ *  3. sinon, compte existant avec le même e-mail vérifié → rattachement puis connexion
+ *     (un e-mail vérifié par le fournisseur vaut l'OTP) ;
+ *  4. sinon, NOUVEAU compte : consentement CGU + confidentialité OBLIGATOIRE (journal
+ *     `ConsentLog`, même transaction que le `User`) ; sans consentement, on répond
+ *     CONSENT_REQUIRED avec le profil pré-rempli, jamais un compte.
  *
- * Logique PURE : le vérificateur de jeton et Prisma sont injectés → testable
- * sans réseau (google-auth.service.spec.ts).
+ * **D144 — POURQUOI UN SEUL FICHIER POUR TROIS FOURNISSEURS.** Ce service était écrit
+ * pour Google (D47) et se trouvait déjà agnostique à 90 % : vérificateur INJECTÉ,
+ * identité rangée par `provider + providerSub`. Trois copies de ces deux cents lignes,
+ * c'est le défaut que ce dépôt poursuit depuis D105 et D110. *Les quatre étapes d'une
+ * connexion tierce ne dépendent pas du fournisseur ; seule la vérification du jeton en
+ * dépend* — elle vit donc dans `<provider>-token.verifier.ts`, un fichier par
+ * fournisseur, et c'est le seul endroit qui parle au monde extérieur.
+ *
+ * **Les codes d'erreur sont CALCULÉS** (`${provider}_TOKEN_INVALID`), ce qui rend
+ * `GOOGLE_TOKEN_INVALID` identique au caractère près : le site le lit en dur
+ * (`GoogleSignInButton.tsx`), et une généralisation qui casserait le front existant
+ * serait une régression déguisée en refactorisation.
+ *
+ * Logique PURE : vérificateur et Prisma injectés → testable sans réseau.
  */
 import type { Prisma } from "@prisma/client";
 import { AppError, AuthError, ForbiddenError } from "@packages/error-handler";
 import { resolveLocale } from "@packages/api-contracts";
 
-export type GoogleProfile = {
+export type SocialProfile = {
   sub: string;
   email: string;
   emailVerified: boolean;
@@ -29,19 +39,29 @@ export type GoogleProfile = {
   avatarUrl?: string;
 };
 
-export type GoogleTokenVerifier = (idToken: string) => Promise<GoogleProfile | null>;
+export type TokenVerifier = (idToken: string) => Promise<SocialProfile | null>;
 
-export type GoogleConsent = { termsVersion: string; privacyVersion: string };
+export type ConsentementRecu = { termsVersion: string; privacyVersion: string };
 
-export type GoogleSignInInput = {
+export type SocialSignInInput = {
   idToken: string;
-  consent?: GoogleConsent;
+  /**
+   * **Le nom, quand le jeton ne le porte pas — c'est-à-dire APPLE.**
+   *
+   * Le jeton d'identité d'Apple ne contient le nom NULLE PART, et la feuille système ne
+   * le donne au client qu'à la **première** autorisation : il ne le reverra jamais.
+   * Sans ce repli, tout compte Apple s'appellerait « Yamba » à vie. Il n'est JAMAIS
+   * préféré au profil du fournisseur quand celui-ci en a un — *une donnée fournie par
+   * le client ne l'emporte pas sur une donnée vérifiée*.
+   */
+  nomDeSecours?: { firstName?: string; lastName?: string };
+  consent?: ConsentementRecu;
   locale?: string | null;
   ip?: string;
   userAgent?: string;
 };
 
-export type GoogleSignInResult =
+export type SocialSignInResult =
   | { status: "LOGGED_IN"; user: UserLike; created: boolean; linked: boolean }
   | { status: "CONSENT_REQUIRED"; profile: { email: string; firstName: string; lastName: string; avatarUrl?: string } };
 
@@ -54,10 +74,16 @@ export type UserLike = {
   preferredLocale?: string;
 };
 
-export type GoogleAuthErrorCode = "GOOGLE_NOT_CONFIGURED" | "GOOGLE_TOKEN_INVALID" | "GOOGLE_EMAIL_UNVERIFIED";
+/** Les fournisseurs servis. Ajouter une valeur suppose un vérificateur de jeton. */
+export const FOURNISSEURS = ["GOOGLE", "FACEBOOK", "APPLE"] as const;
+export type Fournisseur = (typeof FOURNISSEURS)[number];
 
-function oauthError(status: 401 | 403 | 503, code: GoogleAuthErrorCode, message: string) {
-  const details = { type: "oauth", provider: "GOOGLE", code };
+/** Les trois motifs de refus, déclinés par fournisseur — `GOOGLE_TOKEN_INVALID`, etc. */
+export type MotifDeRefus = "NOT_CONFIGURED" | "TOKEN_INVALID" | "EMAIL_UNVERIFIED";
+export type SocialAuthErrorCode = `${Fournisseur}_${MotifDeRefus}`;
+
+function oauthError(provider: Fournisseur, status: 401 | 403 | 503, motif: MotifDeRefus, message: string) {
+  const details = { type: "oauth", provider, code: `${provider}_${motif}` satisfies SocialAuthErrorCode };
   // Dette D-4 : `details` passe par le constructeur depuis qu'un 403 sait le porter.
   if (status === 401) return new AuthError(message, details);
   if (status === 403) return new ForbiddenError(message, details);
@@ -65,8 +91,8 @@ function oauthError(status: 401 | 403 | 503, code: GoogleAuthErrorCode, message:
 }
 
 /** Dépendances injectées (Prisma réel en prod, mock en test). */
-export type GoogleAuthDeps = {
-  verify: GoogleTokenVerifier | null;
+export type SocialAuthDeps = {
+  verify: TokenVerifier | null;
   prisma: {
     authIdentity: {
       findUnique: (args: Prisma.AuthIdentityFindUniqueArgs) => Promise<{ userId: string } | null>;
@@ -82,26 +108,38 @@ export type GoogleAuthDeps = {
   recordConsents: (
     tx: Prisma.TransactionClient,
     userId: string,
-    consents: GoogleConsent & { ipAddress?: string; userAgent?: string; locale?: string }
+    consents: ConsentementRecu & { ipAddress?: string; userAgent?: string; locale?: string }
   ) => Promise<void>;
   normalizeEmail: (email: string) => string;
 };
 
-export async function googleSignIn(deps: GoogleAuthDeps, input: GoogleSignInInput): Promise<GoogleSignInResult> {
+export async function socialSignIn(
+  provider: Fournisseur,
+  deps: SocialAuthDeps,
+  input: SocialSignInInput
+): Promise<SocialSignInResult> {
   if (!deps.verify) {
-    throw oauthError(503, "GOOGLE_NOT_CONFIGURED", "Google sign-in is not configured on this server.");
+    throw oauthError(provider, 503, "NOT_CONFIGURED", `${provider} sign-in is not configured on this server.`);
   }
   const profile = await deps.verify(input.idToken);
-  if (!profile) throw oauthError(401, "GOOGLE_TOKEN_INVALID", "Invalid Google token.");
+  if (!profile) throw oauthError(provider, 401, "TOKEN_INVALID", `Invalid ${provider} token.`);
   if (!profile.emailVerified) {
-    throw oauthError(403, "GOOGLE_EMAIL_UNVERIFIED", "Your Google email address is not verified.");
+    throw oauthError(provider, 403, "EMAIL_UNVERIFIED", `Your ${provider} email address is not verified.`);
+  }
+
+  // Le repli de nom ne comble que des trous : il ne remplace rien de vérifié.
+  if (input.nomDeSecours) {
+    if (!profile.firstName || profile.firstName === "Yamba") {
+      profile.firstName = input.nomDeSecours.firstName?.trim() || profile.firstName;
+    }
+    if (!profile.lastName) profile.lastName = input.nomDeSecours.lastName?.trim() || profile.lastName;
   }
 
   const emailKey = deps.normalizeEmail(profile.email);
 
   // 2. Identité connue → connexion
   const identity = await deps.prisma.authIdentity.findUnique({
-    where: { provider_providerSub: { provider: "GOOGLE", providerSub: profile.sub } },
+    where: { provider_providerSub: { provider, providerSub: profile.sub } },
     select: { userId: true },
   });
   if (identity) {
@@ -110,7 +148,7 @@ export async function googleSignIn(deps: GoogleAuthDeps, input: GoogleSignInInpu
       // A195 — `updateMany` et non `update` : l'identité peut avoir été détachée entre la lecture et
       // l'écriture (effacement RGPD). La date de dernier usage n'est pas une raison de refuser la connexion.
       await deps.prisma.authIdentity.updateMany({
-        where: { provider: "GOOGLE", providerSub: profile.sub },
+        where: { provider, providerSub: profile.sub },
         data: { lastUsedAt: new Date(), email: profile.email },
       });
       return { status: "LOGGED_IN", user, created: false, linked: false };
@@ -120,7 +158,7 @@ export async function googleSignIn(deps: GoogleAuthDeps, input: GoogleSignInInpu
   // 3. Compte existant avec le même email vérifié → rattachement
   const existing = await deps.prisma.user.findUnique({ where: { emailNormalized: emailKey } });
   if (existing) {
-    await lierIdentite(deps, existing.id, profile);
+    await lierIdentite(provider, deps, existing.id, profile);
     return { status: "LOGGED_IN", user: existing, created: false, linked: true };
   }
 
@@ -148,7 +186,7 @@ export async function googleSignIn(deps: GoogleAuthDeps, input: GoogleSignInInpu
           publicSlug,
           preferredLocale,
           identities: {
-            create: { provider: "GOOGLE", providerSub: profile.sub, email: profile.email },
+            create: { provider, providerSub: profile.sub, email: profile.email },
           },
         },
       });
@@ -172,21 +210,21 @@ export async function googleSignIn(deps: GoogleAuthDeps, input: GoogleSignInInpu
     if (!estCollisionUnique(e)) throw e;
     const gagnant = await deps.prisma.user.findUnique({ where: { emailNormalized: emailKey } });
     if (!gagnant) throw e; // collision sur autre chose que l'email : ce n'est pas le cas traité, elle remonte
-    await lierIdentite(deps, gagnant.id, profile);
+    await lierIdentite(provider, deps, gagnant.id, profile);
     return { status: "LOGGED_IN", user: gagnant, created: false, linked: true };
   }
 }
 
 /**
- * A195 — rattacher l'identité Google à un compte. Deux connexions simultanées lisent toutes deux « aucune
+ * A195 — rattacher l'identité tierce à un compte. Deux connexions simultanées lisent toutes deux « aucune
  * identité » : la paire (fournisseur, `sub`) est UNIQUE, l'une crée, l'autre reçoit P2002. Le rattachement
  * est IDEMPOTENT — l'identité que l'autre vient d'écrire est exactement celle qu'on voulait —, donc la
  * collision est une non-nouvelle : on la laisse passer et on connecte.
  */
-async function lierIdentite(deps: GoogleAuthDeps, userId: string, profile: GoogleProfile): Promise<void> {
+async function lierIdentite(provider: Fournisseur, deps: SocialAuthDeps, userId: string, profile: SocialProfile): Promise<void> {
   try {
     await deps.prisma.authIdentity.create({
-      data: { userId, provider: "GOOGLE", providerSub: profile.sub, email: profile.email },
+      data: { userId, provider, providerSub: profile.sub, email: profile.email },
     });
   } catch (e) {
     if (!estCollisionUnique(e)) throw e;

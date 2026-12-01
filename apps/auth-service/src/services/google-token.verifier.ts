@@ -4,14 +4,14 @@
  * Sans GOOGLE_CLIENT_ID → `null` (le service répond 503 GOOGLE_NOT_CONFIGURED).
  */
 import { OAuth2Client } from "google-auth-library";
-import type { GoogleProfile, GoogleTokenVerifier } from "./google-auth.service";
+import type { SocialProfile, TokenVerifier } from "./social-auth.service";
 
-export function buildGoogleTokenVerifier(): GoogleTokenVerifier | null {
+export function buildGoogleTokenVerifier(): TokenVerifier | null {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) return null;
   const client = new OAuth2Client(clientId);
 
-  return async (idToken: string): Promise<GoogleProfile | null> => {
+  return async (idToken: string): Promise<SocialProfile | null> => {
     try {
       const ticket = await client.verifyIdToken({ idToken, audience: clientId });
       const payload = ticket.getPayload();

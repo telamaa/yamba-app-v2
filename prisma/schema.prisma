@@ -301,8 +301,13 @@ model AuthIdentity {
   @@index([userId])
 }
 
+/// D144 — les fournisseurs d'identité tierce servis par `POST /auth/<provider>`.
+/// L'ajout d'une valeur ici suppose un vérificateur de jeton : une identité qu'on ne
+/// sait pas vérifier n'est pas une identité, c'est une affirmation du client.
 enum AuthProvider {
   GOOGLE
+  FACEBOOK
+  APPLE
 }
 
 /// D46 — Favori de trajet : signet PRIVÉ d'un utilisateur sur un trajet publié.

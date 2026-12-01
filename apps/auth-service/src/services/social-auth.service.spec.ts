@@ -1,6 +1,15 @@
-import { googleSignIn, type GoogleAuthDeps, type GoogleProfile } from "./google-auth.service";
+/**
+ * social-auth.service.spec.ts — les quatre étapes, éprouvées sur GOOGLE (D47 · D144).
+ *
+ * D144 a généralisé le service à trois fournisseurs ; ces fiches continuent de
+ * l'éprouver avec GOOGLE, **et c'est volontaire** : elles gardent le chemin qui est en
+ * production depuis D47, de sorte qu'une généralisation ne puisse pas le changer en
+ * silence. Les deux nouveaux fournisseurs sont gardés par leurs vérificateurs, qui sont
+ * la seule part qui diffère.
+ */
+import { socialSignIn, type SocialAuthDeps, type SocialProfile } from "./social-auth.service";
 
-const PROFILE: GoogleProfile = {
+const PROFILE: SocialProfile = {
   sub: "g-123",
   email: "Awa.Diop@gmail.com",
   emailVerified: true,
@@ -10,7 +19,7 @@ const PROFILE: GoogleProfile = {
 };
 const USER = { id: "u1", email: "Awa.Diop@gmail.com", firstName: "Awa", lastName: "Diop", roles: ["SHIPPER"] };
 
-function deps(overrides: Partial<GoogleAuthDeps> = {}): GoogleAuthDeps & { calls: Record<string, jest.Mock> } {
+function deps(overrides: Partial<SocialAuthDeps> = {}): SocialAuthDeps & { calls: Record<string, jest.Mock> } {
   const calls = {
     identityFind: jest.fn().mockResolvedValue(null),
     identityUpdate: jest.fn().mockResolvedValue({ count: 1 }),
@@ -19,7 +28,7 @@ function deps(overrides: Partial<GoogleAuthDeps> = {}): GoogleAuthDeps & { calls
     userCreate: jest.fn().mockResolvedValue({ ...USER, id: "new" }),
     recordConsents: jest.fn().mockResolvedValue(undefined),
   };
-  const tx = { user: { create: calls.userCreate } } as unknown as Parameters<GoogleAuthDeps["recordConsents"]>[0];
+  const tx = { user: { create: calls.userCreate } } as unknown as Parameters<SocialAuthDeps["recordConsents"]>[0];
   return {
     calls,
     verify: async () => PROFILE,
@@ -37,17 +46,17 @@ function deps(overrides: Partial<GoogleAuthDeps> = {}): GoogleAuthDeps & { calls
 
 describe("googleSignIn (D47)", () => {
   it("serveur non configuré → 503 GOOGLE_NOT_CONFIGURED", async () => {
-    await expect(googleSignIn(deps({ verify: null }), { idToken: "x" })).rejects.toMatchObject({
+    await expect(socialSignIn("GOOGLE", deps({ verify: null }), { idToken: "x" })).rejects.toMatchObject({
       statusCode: 503, details: { type: "oauth", code: "GOOGLE_NOT_CONFIGURED" },
     });
   });
 
   it("jeton invalide → 401 ; email non vérifié → 403", async () => {
-    await expect(googleSignIn(deps({ verify: async () => null }), { idToken: "x" })).rejects.toMatchObject({
+    await expect(socialSignIn("GOOGLE", deps({ verify: async () => null }), { idToken: "x" })).rejects.toMatchObject({
       statusCode: 401, details: { code: "GOOGLE_TOKEN_INVALID" },
     });
     await expect(
-      googleSignIn(deps({ verify: async () => ({ ...PROFILE, emailVerified: false }) }), { idToken: "x" })
+      socialSignIn("GOOGLE", deps({ verify: async () => ({ ...PROFILE, emailVerified: false }) }), { idToken: "x" })
     ).rejects.toMatchObject({ statusCode: 403, details: { code: "GOOGLE_EMAIL_UNVERIFIED" } });
   });
 
@@ -55,7 +64,7 @@ describe("googleSignIn (D47)", () => {
     const d = deps();
     d.calls.identityFind.mockResolvedValue({ userId: "u1" });
     d.calls.userFind.mockResolvedValue(USER);
-    const r = await googleSignIn(d, { idToken: "x" });
+    const r = await socialSignIn("GOOGLE", d, { idToken: "x" });
     expect(r).toEqual({ status: "LOGGED_IN", user: USER, created: false, linked: false });
     expect(d.calls.identityUpdate).toHaveBeenCalled();
     expect(d.calls.userCreate).not.toHaveBeenCalled();
@@ -66,14 +75,14 @@ describe("googleSignIn (D47)", () => {
     d.calls.userFind.mockImplementation(async (args: { where: { emailNormalized?: string } }) =>
       args.where.emailNormalized === "awa.diop@gmail.com" ? USER : null
     );
-    const r = await googleSignIn(d, { idToken: "x" });
+    const r = await socialSignIn("GOOGLE", d, { idToken: "x" });
     expect(r).toMatchObject({ status: "LOGGED_IN", linked: true, created: false });
     expect(d.calls.identityCreate.mock.calls[0][0].data).toMatchObject({ userId: "u1", provider: "GOOGLE", providerSub: "g-123" });
   });
 
   it("nouveau compte sans consentement → CONSENT_REQUIRED avec profil, RIEN n'est créé", async () => {
     const d = deps();
-    const r = await googleSignIn(d, { idToken: "x" });
+    const r = await socialSignIn("GOOGLE", d, { idToken: "x" });
     expect(r).toEqual({
       status: "CONSENT_REQUIRED",
       profile: { email: PROFILE.email, firstName: "Awa", lastName: "Diop", avatarUrl: PROFILE.avatarUrl },
@@ -84,7 +93,7 @@ describe("googleSignIn (D47)", () => {
 
   it("nouveau compte avec consentement → User (sans mot de passe) + identité + ConsentLog dans la transaction", async () => {
     const d = deps();
-    const r = await googleSignIn(d, {
+    const r = await socialSignIn("GOOGLE", d, {
       idToken: "x",
       consent: { termsVersion: "2026-04-26", privacyVersion: "2026-04-26" },
       locale: "en-US",
@@ -124,7 +133,7 @@ describe("A195 — connexions Google simultanées", () => {
     );
     d.calls.identityCreate.mockRejectedValue(collision()); // l'autre onglet a rattaché en premier
 
-    const r = await googleSignIn(d, { idToken: "x" });
+    const r = await socialSignIn("GOOGLE", d, { idToken: "x" });
 
     expect(r).toMatchObject({ status: "LOGGED_IN", user: USER, linked: true, created: false });
   });
@@ -140,7 +149,7 @@ describe("A195 — connexions Google simultanées", () => {
       throw collision();
     });
 
-    const r = await googleSignIn(d, { idToken: "x", consent: { termsVersion: "2026-01", privacyVersion: "2026-01" } });
+    const r = await socialSignIn("GOOGLE", d, { idToken: "x", consent: { termsVersion: "2026-01", privacyVersion: "2026-01" } });
 
     expect(r).toMatchObject({ status: "LOGGED_IN", user: USER, linked: true, created: false });
     expect(d.calls.recordConsents).not.toHaveBeenCalled(); // les consentements de la gagnante suffisent
@@ -151,7 +160,7 @@ describe("A195 — connexions Google simultanées", () => {
     d.calls.userCreate.mockRejectedValue(collision()); // et userFind rend toujours null
 
     await expect(
-      googleSignIn(d, { idToken: "x", consent: { termsVersion: "2026-01", privacyVersion: "2026-01" } })
+      socialSignIn("GOOGLE", d, { idToken: "x", consent: { termsVersion: "2026-01", privacyVersion: "2026-01" } })
     ).rejects.toMatchObject({ code: "P2002" });
   });
 });

@@ -6,6 +6,8 @@ import { makeReportController } from "../controller/report.controller"; // D68
 import {
   cancelRegistration,
   getMe,
+  appleSignIn,
+  facebookSignIn,
   googleSignIn,
   loginUser,
   logoutUser,
@@ -32,6 +34,10 @@ router.post("/auth/register/cancel", cancelRegistration); // 🆕
 // ─── Authentification ──────────────────────────────────
 router.post("/auth/login", loginUser);
 router.post("/auth/google", googleSignIn); // D47
+// D144 — mêmes quatre étapes, vérificateurs différents. Une route par fournisseur
+// plutôt qu'un paramètre d'URL : un fournisseur inconnu doit rendre 404, pas 503.
+router.post("/auth/facebook", facebookSignIn); // D144
+router.post("/auth/apple", appleSignIn); // D144 — exigé par la règle 4.8 de l'App Store
 router.post("/auth/refresh", refreshAuthTokens);
 router.post("/auth/logout", logoutUser);
 router.get("/auth/me", isAuthenticated, getMe);
