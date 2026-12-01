@@ -11098,3 +11098,123 @@ réessaie** » — alors que sa connexion allait très bien. Il cherchait une pa
 
 Après reconnexion, **le geste interrompu n'est pas rejoué** : le membre revient à l'écran, pas à
 son action. Le site sait le faire (D65) ; l'app pas encore.
+
+
+# D143 — Une app qui se comporte comme les autres apps du téléphone (01/12/2026)
+
+## Le besoin
+
+Les contrôles de l'app étaient **tous redessinés**. Un champ de saisie maison n'a ni la barre de
+suggestions, ni le menu d'édition, ni les gestes de sélection, ni la dictée que le membre a appris
+de son téléphone — et il les perd **en silence**. Sur tablette, l'app servait un téléphone agrandi,
+verrouillé en portrait.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D143-1** | Un contrôle que le système fournit est **utilisé**, pas redessiné. | Un contrôle redessiné **ment sur ce qu'il sait faire** : le membre attend des gestes qui n'existent pas. |
+| **RG-D143-2** | Un contrôle redessiné porte **sa raison** dans l'inventaire. | Sans raison écrite, une imitation se reconduit par habitude longtemps après que son motif a disparu. |
+| **RG-D143-3** | Une icône est nommée par **ce qu'elle veut dire**, jamais par le nom d'un glyphe d'Apple ou de Google. | Une icône sans équivalent de l'autre côté devient un **mot à la place d'un dessin**, sans que rien ne le signale. |
+| **RG-D143-4** | La marque est **partagée**, la forme est **locale**. Couleurs, ton, hiérarchie : partout les mêmes. Geste, animation, espacement : propres à chaque système. | Le membre reconnaît Yamba, et reconnaît **son** téléphone. |
+| **RG-D143-5** | L'action principale vit **là où sa plateforme la met** : un onglet sur iOS, un bouton flottant sur Android. | Ce n'est pas une divergence, ce sont deux grammaires pour le même besoin. |
+| **RG-D143-6** | Une tablette est une **taille**, pas un appareil. | Un iPad en écran partagé est aussi étroit qu'un téléphone, et un pliable change de taille en cours d'usage. |
+| **RG-D143-7** | Le texte **ne s'étire pas** sur toute la largeur d'une tablette, et élargir les marges ne doit **jamais** le rétrécir. | Une ligne trop longue ne se lit pas ; une ligne qui rétrécit en agrandissant l'écran est un défaut visible. |
+| **RG-D143-8** | Une cible tactile fait **au moins 48 points**. | Le seuil de Material (48 dp) contient celui d'Apple (44 pt) : un seul chiffre sert les deux. |
+| **RG-D143-9** | Un compte se **supprime depuis l'app**. | Règle 5.1.1(v) de l'App Store, et une app qui crée des comptes sans permettre de les quitter est refusée. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Toucher un champ de saisie | Le clavier, les **suggestions** et le menu d'édition du système |
+| **2** | Ouvrir les filtres | Une **feuille système**, avec sa poignée, ses détentes, et le glisser pour fermer |
+| **3** | Faire défiler une liste de résultats | La barre du bas **se replie**, et revient en remontant (iOS 26) |
+| **4** | Comparer les cinq icônes de la barre sur iOS et Android | Le **même sens**, le dessin de chaque système |
+| **5** | Chercher « Publier » | Un **onglet** sur iOS, un **bouton flottant** sur Android |
+| **6** | Ouvrir l'app sur iPad, en portrait puis en paysage | Elle **remplit** l'écran, dans les deux sens |
+| **7** | Mettre l'iPad en écran partagé | L'app se comporte comme sur un téléphone |
+| **8** | Lire un paragraphe sur iPad | Le texte est **borné**, il ne traverse pas l'écran |
+| **9** | Profil → Supprimer mon compte | Le parcours existe, **dans l'app** |
+
+## Ce qui reste dû au métier
+
+L'**haptique** (les petites vibrations aux bons moments) demande une bibliothèque qui n'est pas
+installée : lot à part. Le **calendrier de plage souple** reste dessiné, parce qu'aucun des deux
+systèmes ne sert cette sélection — sa raison est écrite dans l'inventaire, comme la règle l'exige.
+Et **rien n'a pu être vu sur un iPad réel** depuis le poste de développement.
+
+# D144 — Se connecter avec le compte qu'on a déjà (01/12/2026)
+
+## Le besoin
+
+Les boutons « Continuer avec Facebook » et « Continuer avec Apple » existaient à l'écran et **ne
+faisaient rien**. Un bouton qui ne mène nulle part est un motif de refus de l'App Store (règle 2.1).
+Et la règle 4.8 va plus loin : dès qu'une connexion sociale tierce existe, **« Se connecter avec
+Apple » devient obligatoire** — donc son absence empêchait purement et simplement la publication.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D144-1** | Un bouton affiché **fait** ce qu'il annonce, ou il ne s'affiche pas. | Règle 2.1 de l'App Store, et la confiance du membre. |
+| **RG-D144-2** | Sur iOS, « Se connecter avec Apple » est présent et **en premier**. | Règle 4.8, et les consignes d'Apple sur l'ordre. |
+| **RG-D144-3** | Un e-mail **vérifié par le fournisseur** vaut le code par e-mail de Yamba. | Redemander une vérification déjà faite ailleurs est une friction sans gain. |
+| **RG-D144-4** | Un compte **neuf** créé par identité tierce demande le **consentement** aux conditions, comme tout autre. | Un compte sans consentement journalisé n'est pas conforme. |
+| **RG-D144-5** | Un refus dit **lequel** des trois motifs s'applique, et jamais un motif technique. | Un mauvais diagnostic envoie le membre au mauvais endroit. |
+| **RG-D144-6** | Facebook **reste** dans le produit hors iOS. | Sur les corridors de Yamba — Brazzaville, Kinshasa, Abidjan, Dakar, Lagos — Facebook est souvent l'identité numérique **principale**, devant Google. |
+| **RG-D144-7** | Un fournisseur **non configuré** se déclare indisponible, et n'empêche jamais la page de s'afficher. | Un écran de connexion qui meurt est pire qu'un bouton grisé. |
+| **RG-D144-8** | Un compte Apple garde le **nom** que la feuille système a donné **une seule fois**. | Apple ne le redonne jamais ; sans cela, tout compte Apple s'appellerait « Yamba » à vie. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir l'écran de connexion sur iOS | **Apple en premier**, puis Google. Pas de Facebook |
+| **2** | Ouvrir l'écran de connexion sur Android | Google, puis Facebook |
+| **3** | Toucher chaque bouton présent | Il **mène** à la feuille du fournisseur |
+| **4** | Se connecter avec une identité dont l'e-mail existe déjà chez Yamba | Les deux sont **rattachées**, pas de compte en double |
+| **5** | Première connexion Apple | Le **nom** apparaît dans le profil |
+| **6** | Ouvrir l'écran de connexion **sans aucune clé configurée** | La page **s'affiche**, les boutons se disent indisponibles |
+| **7** | Refuser la feuille du fournisseur | Retour à l'écran, aucun message d'erreur alarmant |
+| **8** | Supprimer son compte, puis regarder ses Deals passés | Ils **existent encore**, sans plus renvoyer à personne |
+
+## Ce qui reste dû au métier
+
+**Les clés manquent** : trois pour Google (une par plateforme), trois pour Facebook, une pour Apple,
+plus l'inscription au programme développeur d'Apple (99 $/an) et l'activation de la capacité « Sign
+in with Apple ». **Tant qu'elles sont vides, les boutons se déclarent indisponibles** — l'app ne
+plante pas, mais elle ne peut pas être publiée.
+
+# D145 — Voir des trajets en ouvrant l'app (01/12/2026)
+
+## Le besoin
+
+Signalé avec deux captures : à l'ouverture, l'accueil ne montrait **aucun trajet** — une phrase et
+quatre suggestions de corridors. Et comme la première suggestion lance une recherche au premier
+contact, le membre se retrouvait enfermé dans « Paris → Brazzaville » pour toute la session. Sa
+lecture était juste : « par défaut il me met Paris – Brazzaville ».
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D145-1** | L'accueil montre **des trajets**, dès la première seconde, par **toutes** les portes d'entrée. | Yamba vit de son offre ; la cacher derrière un geste demande au membre de deviner qu'il y a quelque chose à voir. |
+| **RG-D145-2** | Aucun corridor n'est **imposé** par défaut. | Un filtre que le membre n'a pas choisi lui cache le reste de l'offre sans le lui dire. |
+| **RG-D145-3** | Revenir à l'accueil **rend ses résultats** au membre, et ne les écrase jamais par une recherche large. | Perdre ses résultats en revenant en arrière est la frustration que D106 avait déjà corrigée. |
+| **RG-D145-4** | Les suggestions de corridors **restent**, mais cessent d'être seules à l'écran. | Elles ont leur valeur quand l'offre est maigre ; elles ne doivent pas être la seule chose à toucher. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir l'app **connecté** | Des **trajets** s'affichent |
+| **2** | Ouvrir l'app **sans compte** | Des **trajets** s'affichent |
+| **3** | Revenir à l'accueil après s'être connecté | Des **trajets**, pas un écran vide |
+| **4** | Lire la pilule de recherche à l'arrivée | « **Partout · Toutes les dates** », aucune ville imposée |
+| **5** | Faire une recherche, ouvrir un trajet, revenir | **Ses** résultats, pas une recherche large |
+
+## Ce qui reste dû au métier
+
+La rangée de suggestion **reste tapable au premier contact** : sa dominance visuelle sur l'écran est
+une question de design, traitée à part.
