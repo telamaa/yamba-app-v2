@@ -40,6 +40,7 @@ import { isValidEmail } from '@/lib/email';
 
 import { estVivant, fournisseursDe, type FournisseurSocial } from '@/lib/connexions-sociales';
 import { useConnexionSociale } from '@/hooks/use-connexion-sociale';
+import { RequeteGoogle } from '@/components/auth/requete-google';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
 import { LogoApple } from '@/components/ui/logo-apple';
@@ -71,7 +72,8 @@ export default function LoginScreen() {
   // neuf reviendra donc en `CONSENT_REQUIRED`, et on l'envoie s'inscrire plutôt que de
   // créer un compte sans consentement — ce que le serveur refuse de toute façon.
   const { adopterLesJetons } = useSession();
-  const { etat: etatSocial, connecter } = useConnexionSociale();
+  const { etat: etatSocial, connecter, monterLaRequeteGoogle, recevoirLeDemandeur } =
+    useConnexionSociale();
 
   // D144 lot 2 — CE QUE L'ON FAIT DE LA RÉPONSE DU SERVEUR.
   // `LOGGED_IN` : les jetons sont là, la session s'adopte et la parenthèse d'auth se
@@ -168,6 +170,9 @@ export default function LoginScreen() {
           aucune route `/auth/facebook` côté serveur. Les boutons restent INERTES tant
           que le flux natif n'existe pas (lot à part) : la dette est nommée dans la
           règle, elle n'est plus dispersée dans les écrans. */}
+      {/* Le hook de Google LÈVE à l'affichage sans identifiant : on ne le monte que
+          s'il y en a un. Un garde placé sur le geste ne protège pas le montage. */}
+      {monterLaRequeteGoogle ? <RequeteGoogle onPretAction={recevoirLeDemandeur} /> : null}
       {fournisseursDe(PLATEFORME).map((fournisseur) => (
         <MethodButton
           key={fournisseur}

@@ -4,30 +4,29 @@
  * Un seul point d'entrée pour les deux fournisseurs branchés : l'écran appelle
  * `connecter('google')` ou `connecter('apple')` et reçoit un ÉTAT, jamais une exception.
  *
- * **POURQUOI UN HOOK ET PAS UNE FONCTION.** Google passe par `expo-auth-session`, dont
- * le flux est un aller-retour de navigateur : il exige une requête préparée au montage
- * (`useIdTokenAuthRequest`) et une réponse livrée plus tard. Apple, lui, est une simple
- * feuille système. Le hook réunit les deux sous une seule forme pour que les écrans
- * n'aient pas à connaître cette différence — *c'est la mécanique du fournisseur qui
- * varie, jamais la question posée par l'écran*.
+ * **CE HOOK N'APPELLE PLUS LE HOOK DE GOOGLE, ET C'EST LE CŒUR DE LA CORRECTION DU
+ * 01/12.** `useIdTokenAuthRequest` LÈVE à l'affichage quand l'identifiant de la
+ * plateforme manque : l'écran de connexion entier mourait sur Android. Le garde
+ * `estVivant()` existait, mais il était consulté au GESTE — *un garde placé sur l'action
+ * ne protège pas ce qui s'exécute avant l'action*. La requête vit donc dans un composant
+ * (`RequeteGoogle`) que l'écran ne monte QUE si `googleEstConfigure()` est vrai ; on ne
+ * peut pas rendre un hook conditionnel, on rend conditionnel le composant qui le porte.
  *
  * **CE QUE CE HOOK NE FAIT PAS, ET C'EST VOULU** : il n'ouvre pas de session. Il rend le
  * résultat du serveur, y compris `CONSENT_REQUIRED` — *un 200 qui ne connecte pas est un
- * état du produit* (compte neuf : les CGU manquent), et c'est l'écran qui sait quoi en
- * faire.
+ * état du produit*, et c'est l'écran qui sait quoi en faire.
  *
- * **LIMITE NOMMÉE : Google ne fonctionne PAS dans Expo Go.** Son flux réclame un schéma
- * d'URL propre à l'app (`yamba://`), que Google n'accepte pas sous la forme `exp://`
- * d'Expo Go. Il faut un build de développement — celui-là même qu'EAS fabrique. Apple,
- * en revanche, fonctionne dans Expo Go.
+ * **LIMITE NOMMÉE : Google ne fonctionne PAS dans Expo Go.** Son flux réclame le schéma
+ * `yamba://`, que Google n'accepte pas sous la forme `exp://`. Il faut un build de
+ * développement. Apple, lui, fonctionne dans Expo Go.
  */
-import * as Google from 'expo-auth-session/providers/google';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { connexionTierce, type ConsentementEnvoye, type ReponseConnexionTierce } from '@/lib/api/social-auth.api';
 import { estVivant, type FournisseurSocial } from '@/lib/connexions-sociales';
 import { connexionApple } from '@/lib/social/apple';
+import { googleEstConfigure, type DemandeurGoogle } from '@/lib/social/google';
 
 export type EtatDeConnexion =
   | { etat: 'inactif' }
@@ -37,17 +36,17 @@ export type EtatDeConnexion =
   | { etat: 'echec'; fournisseur: FournisseurSocial }
   | { etat: 'reponse'; fournisseur: FournisseurSocial; reponse: ReponseConnexionTierce };
 
-/** Les identifiants Google, par plateforme. Absents → le bouton se dit indisponible. */
-const CLIENTS_GOOGLE = {
-  iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-  androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-};
+/** La plateforme courante ; `web` suit iOS, qui n'a pas Facebook. */
+const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export function useConnexionSociale(consent?: ConsentementEnvoye) {
   const [etat, setEtat] = useState<EtatDeConnexion>({ etat: 'inactif' });
-  // La requête Google se prépare au montage : son flux est un aller-retour de navigateur.
-  const [, , demanderGoogle] = Google.useIdTokenAuthRequest(CLIENTS_GOOGLE);
+  // Rempli par `RequeteGoogle` quand il est monté ; reste nul sinon.
+  const demandeurGoogle = useRef<DemandeurGoogle | null>(null);
+
+  const recevoirLeDemandeur = useCallback((demander: DemandeurGoogle) => {
+    demandeurGoogle.current = demander;
+  }, []);
 
   const connecter = useCallback(
     async (fournisseur: FournisseurSocial) => {
@@ -67,7 +66,10 @@ export function useConnexionSociale(consent?: ConsentementEnvoye) {
           firstName = r.firstName;
           lastName = r.lastName;
         } else {
-          const r = await demanderGoogle();
+          // Sans identifiant, le composant n'est pas monté : il n'y a personne à appeler.
+          const demander = demandeurGoogle.current;
+          if (!demander) return setEtat({ etat: 'indisponible', fournisseur });
+          const r = await demander();
           // `dismiss` et `cancel` : le membre a fermé le navigateur, il n'a rien cassé.
           if (r?.type === 'dismiss' || r?.type === 'cancel') return setEtat({ etat: 'annule' });
           if (r?.type !== 'success') return setEtat({ etat: 'echec', fournisseur });
@@ -81,11 +83,15 @@ export function useConnexionSociale(consent?: ConsentementEnvoye) {
         setEtat({ etat: 'echec', fournisseur });
       }
     },
-    [consent, demanderGoogle]
+    [consent]
   );
 
-  /** La plateforme courante ; `web` suit iOS, qui n'a pas Facebook. */
-  const plateforme = Platform.OS === 'android' ? 'android' : 'ios';
-
-  return { etat, connecter, plateforme } as const;
+  return {
+    etat,
+    connecter,
+    plateforme: PLATEFORME,
+    /** Vrai quand l'écran DOIT monter `<RequeteGoogle>`. Faux = rien à monter. */
+    monterLaRequeteGoogle: googleEstConfigure(PLATEFORME),
+    recevoirLeDemandeur,
+  } as const;
 }
