@@ -11507,3 +11507,48 @@ suite : pour atteindre la dernière il fallait faire défiler les deux autres.
 **La pagination elle-même.** Une liste non bornée est une dette de performance autant que
 d'ergonomie, et elle touche deux services. Le filtre la rend plus visible sans la résoudre — et le
 jour où elle arrivera, le filtre devra passer au serveur, qui sait déjà l'accepter pour les trajets.
+
+# D151 — Le type d'une notification se voit (01/12/2026)
+
+## Le besoin
+
+Point D2 du cahier : « Notifications ». L'audit a commencé par l'écran, et **le premier défaut vu
+n'en était pas un**.
+
+Dix-huit lignes rigoureusement identiques, toutes non lues, âgées de 77 à 83 jours. Mesuré en base :
+dix-huit notifications, **toutes du même type**. Ce sont dix-huit demandes réellement reçues sur un
+corridor populaire et jamais ouvertes — *un historique fidèle n'est pas une liste mal faite.*
+
+Le besoin réel : **vingt-cinq types de notification se lisaient à l'identique.** Le site donne à
+chacun une icône et une couleur ; le téléphone n'avait qu'un point pour « non lu ».
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D151-1** | Chaque type de notification porte **une icône et une couleur**, les mêmes que sur le site. | Sur une liste qu'on parcourt du pouce, la couleur est la seule information qu'on lit sans lire. |
+| **RG-D151-2** | La couleur dit **ce qui se passe**, pas une teinte : rien à faire, en cours, à toi de jouer, c'est fait, quelque chose a mal tourné. | Un membre ne retient pas cinq teintes, il retient cinq situations. |
+| **RG-D151-3** | La pastille de **non-lu** reste, et elle ne fait pas double emploi : elle répond à « l'ai-je vu ? », l'icône à « de quoi s'agit-il ? ». | Deux questions, deux signaux. |
+| **RG-D151-4** | Le **fond de la ligne** n'est jamais coloré. | Une boîte pleine deviendrait un sapin de Noël, et plus rien ne signalerait. |
+| **RG-D151-5** | Un type que l'app ne connaît pas encore s'affiche **neutre et lisible** — jamais vide, jamais l'identifiant technique. | Le serveur déploie ses événements avant l'app ; le membre ne doit pas lire « booking.quelque_chose ». |
+| **RG-D151-6** | Un type inconnu **ne crie pas**. | Le produit n'alarme pas sur ce qu'il ne comprend pas. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir la boîte avec des notifications de types variés | Chaque ligne porte une **icône différente**, dans **sa** couleur |
+| **2** | Repérer un versement en échec | **Rouge** |
+| **3** | Repérer une demande acceptée, un colis remis, un versement envoyé | **Vert** |
+| **4** | Repérer « notation à faire », « rendez-vous proposé » | **Ambre** — c'est à toi de jouer |
+| **5** | Repérer un nouveau message, un suivi de vol | **Teal** — ça avance |
+| **6** | Repérer une demande refusée ou expirée | **Neutre** — il n'y a rien à faire |
+| **7** | Comparer la même notification sur le site et sur le téléphone | **La même couleur**, au sens près |
+| **8** | Une notification lue | Pas de pastille, le fond **inchangé** |
+
+## Ce que ce lot ne fait pas, et c'est mesuré
+
+**Ni regroupement par période, ni purge.** La route plafonne déjà à cinquante notifications, et le
+réglage de conservation vaut **365 jours** — garder une notification de quatre-vingts jours est un
+choix de la plateforme, pas un oubli. Un regroupement par période rangerait d'ailleurs les dix-huit
+lignes vues sous un même « plus ancien » : il ne répondrait à rien.

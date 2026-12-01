@@ -18081,3 +18081,171 @@ cles = re.findall(r'^  (\w+):', bloc.split('});')[0], re.M)
 
 Typecheck des deux programmes à 0 · trois écrans vus sur l'émulateur Pixel 6 en thème sombre · iOS
 non vu (`simctl` ne sait pas taper).
+
+# Chapitre — Ne pas corriger ce qu'on croit voir (D151)
+
+Ce chapitre porte sur la partie la plus difficile d'un audit : **distinguer ce qui est laid de ce qui
+est faux.**
+
+## Partie 1 — Le premier défaut vu n'est pas toujours un défaut
+
+L'écran montrait dix-huit lignes rigoureusement identiques, toutes non lues, âgées de quatre-vingts
+jours. Trois « corrections » venaient naturellement à l'esprit :
+
+1. grouper par période ;
+2. purger les anciennes ;
+3. fusionner les lignes semblables.
+
+**Les trois auraient été des erreurs**, et trois mesures le disent :
+
+```
+const PAGE_SIZE = 50;                      // la route plafonne DÉJÀ
+retention.notificationsDays  default: 365  // garder 80 jours est un CHOIX
+par type : { 'booking.requested': 18 }     // dix-huit fois le même événement
+```
+
+Grouper par période rangerait les dix-huit sous un même « plus ancien ». Purger contredirait un
+réglage de plateforme explicite. Et fusionner effacerait dix-huit demandes **réellement reçues**.
+
+> *Un historique fidèle n'est pas une liste mal faite.* Nommer un défaut là où il n'y en a pas coûte
+> autant qu'en manquer un — le même jour, j'avais déclaré cinq préréglages de poids « cassés » sur la
+> foi de bornes `[0,0][0,0]` qui disaient seulement qu'ils étaient hors écran.
+
+**La question qui sépare les deux** : *le produit dit-il quelque chose de faux, ou dit-il la vérité
+d'une manière peu agréable ?* Dans le second cas, le lot change la forme ; dans le premier seulement,
+il change le fond.
+
+## Partie 2 — Chercher le vrai défaut en comparant les capacités
+
+La méthode du dépôt, depuis D101 : **la parité ne se mesure pas écran par écran, mais par ce que
+chaque front sait dire.**
+
+```
+site      : getNotificationPresentation → { icon, tone } × 25 types
+téléphone : (rien)
+```
+
+Voilà le défaut : vingt-cinq types se lisaient à l'identique. Il n'était pas visible sur la capture
+de départ — **avec un seul type à l'écran, aucune icône ne manque.** C'est la comparaison des
+capacités qui l'a trouvé, pas le regard.
+
+## Partie 3 — Nommer par le sens, et la table se compare
+
+```ts
+export type TonDeStatut = 'neutre' | 'encours' | 'attention' | 'fait' | 'alerte';
+```
+
+Le site nomme des teintes (`slate`, `teal`, `amber`, `emerald`, `red`), le téléphone des **sens**. Ce
+n'est pas un caprice : c'est ce qui rend la comparaison possible.
+
+```ts
+const EQUIVALENCES: Record<string, TonDeStatut> = {
+  slate: 'neutre', teal: 'encours', amber: 'attention', emerald: 'fait', red: 'alerte',
+};
+```
+
+La fiche compare les **intentions**, pas les hexadécimaux — deux fronts n'ont aucune raison de
+partager une valeur de couleur, et toutes les raisons de partager une signification.
+
+Et elle garde la correspondance elle-même :
+
+```ts
+it('la correspondance des vocabulaires couvre les cinq tons', () => {
+  expect(Object.keys(EQUIVALENCES)).toHaveLength(5);
+  expect(new Set(Object.values(EQUIVALENCES)).size).toBe(Object.keys(TONS).length);
+});
+```
+
+> Si le site ajoutait une sixième teinte, la comparaison resterait **verte** faute d'équivalence.
+> *Une table de correspondance incomplète rend un comparateur aveugle sans le rendre rouge* — c'est
+> ici qu'on doit le voir.
+
+## Partie 4 — Lire l'autre front, ne jamais l'importer
+
+```ts
+const SITE = resolve(__dirname, '../../../user-ui/src/components/.../notifications.types.ts');
+const bloc = readFileSync(SITE, 'utf8').slice(indexOf('const PRESENTATION'), indexOf('/** Fallback'));
+```
+
+Un `import` à travers une frontière de projet est une **dépendance de build** :
+`targetDefaults.test.dependsOn = ["^build"]` ferait construire `user-ui` avant de lancer les fiches du
+mobile — mesuré à 53,6 s, et les deux contrôles de CI deviennent couplés (D93).
+
+Et la sonde **se garde elle-même** :
+
+```ts
+expect(Object.keys(tonsDuSite()).length).toBeGreaterThanOrEqual(20);
+```
+
+Sans cette ligne, un changement de formatage du site ferait rendre un objet vide à la sonde, et toutes
+les comparaisons passeraient. *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+
+## Partie 5 — Un repli qui dit quelque chose
+
+```ts
+export const PRESENTATION_PAR_DEFAUT = { icone: 'cloche', ton: 'neutre' };
+
+export function presentationDe(type: string): PresentationDeNotification {
+  return PRESENTATIONS[type.trim()] ?? PRESENTATION_PAR_DEFAUT;
+}
+```
+
+Trois décisions dans deux lignes :
+
+- **jamais `undefined`** — le serveur déploie ses événements avant l'app, et un écran qui ne sait pas
+  quoi dire doit dire quelque chose de neutre, jamais se taire (ni montrer le chemin de la clé, D83) ;
+- **`trim()`** — la charge utile vient du réseau, et un espace parasite ne doit pas faire tomber un
+  type parfaitement connu dans le repli ;
+- **`ton: 'neutre'`** — un événement inconnu n'est pas une alerte. *Le produit n'alarme pas sur ce
+  qu'il ne comprend pas.*
+
+## Partie 6 — `[^]` en JavaScript, et le compte qui vaut mieux
+
+```js
+/styles\.ligne,[^]*habillage\.fond/   // ❌ balaie TOUT le fichier
+```
+
+`[^]` est une classe « tout caractère, saut de ligne compris » — l'équivalent de `.` avec le drapeau
+`s`. Le motif attrapait le `habillage.fond` du carré, cinquante lignes plus bas, et faisait rougir une
+fiche sur du code correct.
+
+```ts
+expect(ecran.split('habillage.fond')).toHaveLength(2);   // ✅ une seule occurrence
+```
+
+> *On vise le sens, pas la forme.* Et quand la propriété à garder est « cela n'apparaît qu'une fois »,
+> **le compte est plus lisible qu'une expression régulière** — en six mois, `toHaveLength(2)` se relit,
+> `[^]*` se devine.
+
+## Partie 7 — Vérifier un bénéfice, pas seulement un rendu
+
+La première capture après le correctif montrait les icônes… toutes identiques, puisque la base ne
+contenait qu'un seul type. **Elle prouvait le rendu, pas le bénéfice.**
+
+Neuf notifications de types variés ont donc été insérées en base, regardées, puis **supprimées** — la
+base est revenue à ses dix-huit lignes, vérifié par un compte.
+
+> Une capture qui ne peut pas montrer la différence que le lot apporte ne vérifie pas le lot. Quand
+> les données manquent, on les fabrique **et on les retire**.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Corriger ce qu'on croit voir | un regroupement inutile, une purge qui contredit un réglage | mesurer la route, le réglage et la base **avant** de dessiner |
+| Chercher un défaut sur une capture à un seul cas | le défaut reste invisible | comparer les **capacités** des deux fronts (D101) |
+| Comparer des couleurs plutôt que des sens | deux fronts condamnés à partager des hexadécimaux | nommer les tons par ce qu'ils disent |
+| Une table de correspondance incomplète | un comparateur aveugle et vert | garder la correspondance elle-même |
+| Importer l'autre front | `user-ui` construit avant les fiches du mobile | `readFileSync`, et une sonde qui se garde |
+| Un repli qui rend `undefined` | une ligne vide, ou le chemin d'une clé à l'écran | un repli neutre, et un `trim()` |
+| `[^]*` dans une fiche | un motif qui balaie tout le fichier | un **compte** plutôt qu'une expression régulière |
+| Une capture qui ne montre pas le bénéfice | un lot « vérifié » qui ne l'est pas | fabriquer les données, puis les retirer |
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 99 / 2 119 | **100 / 2 159** |
+
+Typecheck des deux programmes à 0 · écran vu en thème sombre, avec neuf types fabriqués puis
+supprimés · iOS non vu (`simctl` ne sait pas taper).
