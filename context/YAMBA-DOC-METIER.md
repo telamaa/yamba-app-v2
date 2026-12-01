@@ -11584,3 +11584,32 @@ chacun une icône et une couleur ; le téléphone n'avait qu'un point pour « no
 réglage de conservation vaut **365 jours** — garder une notification de quatre-vingts jours est un
 choix de la plateforme, pas un oubli. Un regroupement par période rangerait d'ailleurs les dix-huit
 lignes vues sous un même « plus ancien » : il ne répondrait à rien.
+
+# D109 bis — La barre nomme ses cinq destinations, y compris celle où l'on est (01/12/2026)
+
+## Le besoin
+
+Trouvé en auditant le point D1 (Messages) : **en thème sombre, le libellé de l'onglet sélectionné
+était invisible.** La barre nommait quatre destinations et laissait un trou à la place de la
+cinquième — celle où le membre se trouve.
+
+Mesuré à l'écran : **1,15:1** de contraste, contre 9,68:1 pour les quatre autres. En thème clair, le
+même libellé rend 16,22:1 : le défaut n'existait qu'en sombre, et **le thème sombre n'est devenu
+choisissable que deux jours plus tôt**.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D109bis-1** | Les **cinq** destinations sont nommées et lisibles, y compris la destination active. | Une barre qui montre quatre noms et un vide se lit comme une panne d'affichage. |
+| **RG-D109bis-2** | Le libellé de l'onglet actif est **le plus lisible des cinq**. | La destination où l'on se trouve ne doit pas se lire moins bien que celles où l'on n'est pas. |
+| **RG-D109bis-3** | Une couleur posée sur le **fond** suit le thème ; une couleur posée sur une **surface de marque** suit la marque. | C'est la règle du produit depuis D109 — ce lot ne l'ajoute pas, il la fait respecter dans un cas qui lui avait échappé. |
+| **RG-D109bis-4** | Un libellé est du **texte** : il atteint 4,5:1, pas 3:1. | Le seuil des éléments non textuels ne s'applique pas à un mot qu'on lit. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Passer l'app en thème **sombre**, toucher un onglet | Son libellé est **lisible**, et c'est le plus net des cinq |
+| **2** | Repasser en thème **clair** | Toujours lisible — aucun des deux thèmes n'est sacrifié à l'autre |
+| **3** | Comparer les cinq libellés | Les quatre inactifs restent lisibles, sans crier |
