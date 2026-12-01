@@ -99,3 +99,40 @@ describe('la structure de la correction', () => {
     expect(code('src/components/auth/requete-google.tsx')).toContain('return null;');
   });
 });
+
+describe('Facebook suit la MÊME structure (D144 lot 3)', () => {
+  it('son hook vit aussi dans un composant, jamais dans le hook partagé', () => {
+    const requete = code('src/components/auth/requete-facebook.tsx');
+    expect(requete).toContain('Facebook.useAuthRequest');
+    expect(requete).toContain('return null;');
+    const hook = code('src/hooks/use-connexion-sociale.ts');
+    expect(hook).not.toContain('useAuthRequest');
+  });
+
+  it.each(ECRANS)('« %s » ne monte la requête Facebook que si elle peut vivre', (chemin) => {
+    expect(lire(chemin)).toContain('monterLaRequeteFacebook ? <RequeteFacebook');
+  });
+
+  it('les deux demandeurs vivent dans UNE table, pas dans deux références jumelles', () => {
+    // Deux variables jumelles, c'est D105 d'avance : la troisième porte arriverait et
+    // l'une des deux serait oubliée.
+    const hook = code('src/hooks/use-connexion-sociale.ts');
+    expect(hook).toMatch(/demandeurs = useRef<\{[\s\S]*google[\s\S]*facebook[\s\S]*\}>/);
+  });
+
+  it('le jeton est lu AUX DEUX endroits où `expo-auth-session` peut le ranger', () => {
+    // Ne lire qu'un seul des deux ferait échouer la connexion sans rien dire — et un
+    // échec muet est le défaut que ce dépôt poursuit depuis D142.
+    const fb = code('src/lib/social/facebook.ts');
+    expect(fb).toContain('authentication?.accessToken');
+    expect(fb).toContain('params?.access_token');
+  });
+
+  it('le SECRET d’application ne touche jamais le client', () => {
+    // C'est lui qui prouve, côté serveur, que le jeton a été émis pour notre app
+    // (`debug_token`). Dans un bundle, il serait extractible.
+    const fb = code('src/lib/social/facebook.ts');
+    expect(fb).not.toContain('APP_SECRET');
+    expect(fb).not.toContain('FACEBOOK_APP_SECRET');
+  });
+});

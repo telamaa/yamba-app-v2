@@ -42,6 +42,7 @@ import { getPasswordChecks, isPasswordValid } from '@/lib/password-rules';
 
 import { estVivant, fournisseursDe, type FournisseurSocial } from '@/lib/connexions-sociales';
 import { useConnexionSociale } from '@/hooks/use-connexion-sociale';
+import { RequeteFacebook } from '@/components/auth/requete-facebook';
 import { RequeteGoogle } from '@/components/auth/requete-google';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
@@ -74,11 +75,17 @@ export default function RegisterScreen() {
   // le jeton, ce qui crée le compte en un seul aller-retour. Sans lui, le serveur
   // répondrait CONSENT_REQUIRED — correct, mais un écran de plus pour rien.
   const { adopterLesJetons } = useSession();
-  const { etat: etatSocial, connecter, monterLaRequeteGoogle, recevoirLeDemandeur } =
-    useConnexionSociale({
-      termsVersion: LEGAL_VERSIONS.terms,
-      privacyVersion: LEGAL_VERSIONS.privacy,
-    });
+  const {
+    etat: etatSocial,
+    connecter,
+    monterLaRequeteGoogle,
+    recevoirLeDemandeurGoogle,
+    monterLaRequeteFacebook,
+    recevoirLeDemandeurFacebook,
+  } = useConnexionSociale({
+    termsVersion: LEGAL_VERSIONS.terms,
+    privacyVersion: LEGAL_VERSIONS.privacy,
+  });
 
   // D144 lot 2 — le consentement est parti AVEC le jeton (case cochée), donc le serveur
   // crée le compte et rend `LOGGED_IN` en un seul aller-retour. `CONSENT_REQUIRED` ne
@@ -261,7 +268,8 @@ export default function RegisterScreen() {
       <View style={styles.socialRow}>
         {/* Le hook de Google LÈVE à l'affichage sans identifiant : on ne le monte que
           s'il y en a un. Un garde placé sur le geste ne protège pas le montage. */}
-      {monterLaRequeteGoogle ? <RequeteGoogle onPretAction={recevoirLeDemandeur} /> : null}
+      {monterLaRequeteGoogle ? <RequeteGoogle onPretAction={recevoirLeDemandeurGoogle} /> : null}
+      {monterLaRequeteFacebook ? <RequeteFacebook onPretAction={recevoirLeDemandeurFacebook} /> : null}
       {fournisseursDe(PLATEFORME).map((fournisseur) => (
           <View key={fournisseur} style={styles.socialCol}>
             <MethodButton

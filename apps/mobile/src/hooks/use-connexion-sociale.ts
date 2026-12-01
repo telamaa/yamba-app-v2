@@ -26,6 +26,7 @@ import { Platform } from 'react-native';
 import { connexionTierce, type ConsentementEnvoye, type ReponseConnexionTierce } from '@/lib/api/social-auth.api';
 import { estVivant, type FournisseurSocial } from '@/lib/connexions-sociales';
 import { connexionApple } from '@/lib/social/apple';
+import { facebookEstConfigure, jetonDeLaReponse, type DemandeurFacebook } from '@/lib/social/facebook';
 import { googleEstConfigure, type DemandeurGoogle } from '@/lib/social/google';
 
 export type EtatDeConnexion =
@@ -41,11 +42,22 @@ const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export function useConnexionSociale(consent?: ConsentementEnvoye) {
   const [etat, setEtat] = useState<EtatDeConnexion>({ etat: 'inactif' });
-  // Rempli par `RequeteGoogle` quand il est monté ; reste nul sinon.
-  const demandeurGoogle = useRef<DemandeurGoogle | null>(null);
+  /**
+   * Remplis par `RequeteGoogle` / `RequeteFacebook` quand ils sont montés ; restent
+   * nuls sinon. **Une table et non deux références** : deux variables jumelles, c'est
+   * D105 d'avance — la troisième porte arriverait et l'une des deux serait oubliée.
+   */
+  const demandeurs = useRef<{ google: DemandeurGoogle | null; facebook: DemandeurFacebook | null }>({
+    google: null,
+    facebook: null,
+  });
 
-  const recevoirLeDemandeur = useCallback((demander: DemandeurGoogle) => {
-    demandeurGoogle.current = demander;
+  const recevoirLeDemandeurGoogle = useCallback((demander: DemandeurGoogle) => {
+    demandeurs.current.google = demander;
+  }, []);
+
+  const recevoirLeDemandeurFacebook = useCallback((demander: DemandeurFacebook) => {
+    demandeurs.current.facebook = demander;
   }, []);
 
   const connecter = useCallback(
@@ -65,9 +77,19 @@ export function useConnexionSociale(consent?: ConsentementEnvoye) {
           credential = r.credential;
           firstName = r.firstName;
           lastName = r.lastName;
-        } else {
+        } else if (fournisseur === 'facebook') {
           // Sans identifiant, le composant n'est pas monté : il n'y a personne à appeler.
-          const demander = demandeurGoogle.current;
+          const demander = demandeurs.current.facebook;
+          if (!demander) return setEtat({ etat: 'indisponible', fournisseur });
+          const r = await demander();
+          if (r?.type === 'dismiss' || r?.type === 'cancel') return setEtat({ etat: 'annule' });
+          if (r?.type !== 'success') return setEtat({ etat: 'echec', fournisseur });
+          // Facebook rend un ACCESS token, jamais un id_token : c'est le serveur qui en
+          // fait la preuve par `debug_token` (D144).
+          credential = jetonDeLaReponse(r);
+          if (!credential) return setEtat({ etat: 'echec', fournisseur });
+        } else {
+          const demander = demandeurs.current.google;
           if (!demander) return setEtat({ etat: 'indisponible', fournisseur });
           const r = await demander();
           // `dismiss` et `cancel` : le membre a fermé le navigateur, il n'a rien cassé.
@@ -92,6 +114,9 @@ export function useConnexionSociale(consent?: ConsentementEnvoye) {
     plateforme: PLATEFORME,
     /** Vrai quand l'écran DOIT monter `<RequeteGoogle>`. Faux = rien à monter. */
     monterLaRequeteGoogle: googleEstConfigure(PLATEFORME),
-    recevoirLeDemandeur,
+    recevoirLeDemandeurGoogle,
+    /** Idem pour Facebook — même garde, même raison. */
+    monterLaRequeteFacebook: facebookEstConfigure(),
+    recevoirLeDemandeurFacebook,
   } as const;
 }
