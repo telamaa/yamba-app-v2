@@ -37,7 +37,7 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
-import { estFavori, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
+import { estFavori, oublierLEcart, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
@@ -210,6 +210,57 @@ function SegmentedControl({
   );
 }
 
+/**
+ * D148 1A — **UN FAVORI RETIRÉ RESTE VISIBLE, ATTÉNUÉ, TANT QU'ON NE QUITTE PAS
+ * L'ÉCRAN.** Le geste est donc son propre retour en arrière.
+ *
+ * *Pourquoi pas un toast.* Le mobile n'en a aucun, et `@expo/ui` n'offre un
+ * `Snackbar` que côté Jetpack Compose — **Android seulement**. UIKit n'a pas
+ * d'équivalent : Apple ne recommande aucune bannière d'action transitoire. En
+ * poser un sur iOS serait imiter un idiome Material, c'est-à-dire exactement ce
+ * que D143 a passé une journée à retirer.
+ *
+ * La ligne atténuée porteuse d'un « Annuler » est native **partout**, et elle
+ * respecte la règle du cahier : *le comportement est identique sur les trois
+ * plateformes, seule l'affordance reste native.* Un `Snackbar` Material côté
+ * Android en serait un raffinement de RENDU, pas un changement de mécanisme.
+ *
+ * **Déclaré au niveau du MODULE**, jamais dans le corps d'un écran : un
+ * composant défini dans un render change d'identité à chaque rendu et fait
+ * remonter son sous-arbre (D148 1B — c'est le défaut du focus perdu).
+ */
+function Retirable({ trip }: { trip: TripSearchResult }) {
+  const t = useTranslations('favorites');
+  const theme = useTheme();
+  const retire = !estFavori(trip.id, trip.isFavorite);
+
+  if (!retire) return <TripResultCard trip={trip} />;
+
+  return (
+    <View>
+      {/* `pointerEvents: none` : la carte atténuée n'est plus tapable — sinon un
+          toucher ouvrirait un trajet que le membre vient de retirer. */}
+      <View style={styles.retire} pointerEvents="none">
+        <TripResultCard trip={trip} />
+      </View>
+      <View style={styles.retireBarre}>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('trips.removed')}
+        </ThemedText>
+        <Pressable
+          onPress={() => oublierLEcart(trip.id)}
+          accessibilityRole="button"
+          accessibilityLabel={t('trips.undo')}
+          hitSlop={12}>
+          <ThemedText type="linkPrimary" style={{ color: theme.tint }}>
+            {t('trips.undo')}
+          </ThemedText>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 /* ── Segment « Trajets » ─────────────────────────────────────────────────── */
 
 function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
@@ -231,24 +282,23 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
    * l'écart fait réapparaître la ligne, sans aller-retour.
    */
   useVersionDesFavoris();
-  const visibles = trips.filter((trip) => estFavori(trip.id, trip.isFavorite));
 
   // D46 : un favori survit à la fin du trajet. On montre les ENCORE EN LIGNE,
   // et les passés restent accessibles d'un toucher — jamais supprimés.
   const now = Date.now();
   const isPast = (trip: TripSearchResult) =>
     typeof trip.departureAt === 'string' && new Date(trip.departureAt).getTime() <= now;
-  const active = visibles.filter((trip) => !isPast(trip));
-  const past = visibles.filter(isPast);
+  const active = trips.filter((trip) => !isPast(trip));
+  const past = trips.filter(isPast);
 
-  if (visibles.length === 0) {
+  if (trips.length === 0) {
     return <EtatVide icon="heart-outline" titre={t('trips.emptyTitle')} corps={t('trips.emptyBody')} />;
   }
 
   return (
     <View style={styles.list}>
       {active.map((trip) => (
-        <TripResultCard key={trip.id} trip={trip} />
+        <Retirable key={trip.id} trip={trip} />
       ))}
 
       {past.length > 0 && (
@@ -263,7 +313,7 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
             </ThemedText>
             <Ionicons name={showPast ? 'chevron-up' : 'chevron-down'} size={14} color="#94A3B8" />
           </Pressable>
-          {showPast && past.map((trip) => <TripResultCard key={trip.id} trip={trip} />)}
+          {showPast && past.map((trip) => <Retirable key={trip.id} trip={trip} />)}
         </>
       )}
     </View>
@@ -630,6 +680,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     paddingTop: Spacing.four,
+  },
+  // D148 1A — la carte d'un favori retiré : visible, mais clairement sortie.
+  // 0,4 et non 0,2 : il faut encore RECONNAÎTRE le trajet pour décider d'annuler.
+  retire: { opacity: 0.4 },
+  retireBarre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    paddingTop: 6,
+    // 44 pt : la cible tactile minimale d'Apple, contenue dans les 48 dp de
+    // Material (lib/icones.ts) — un « Annuler » qu'on rate est un « Annuler »
+    // qui n'existe pas.
+    minHeight: 44,
   },
   spinner: {
     paddingTop: Spacing.four,
