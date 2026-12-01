@@ -54,3 +54,56 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 export function resolveThemePreference(raw: unknown): ThemePreference {
   return isThemePreference(raw) ? raw : DEFAULT_THEME_PREFERENCE;
 }
+
+/* ── LA RÈGLE DE CONFLIT (D147 1A) ───────────────────────────────────────── */
+
+/**
+ * Les sources possibles d'un thème, pour UN lecteur sur UN appareil.
+ *
+ * Jumelle de `LocaleSources` dans `locale.ts`, et **leur ordre est l'inverse**.
+ * C'est l'arbitrage de D147 : *un thème est une propriété de l'écran qu'on
+ * regarde — téléphone OLED la nuit, poste de bureau en plein jour — là où une
+ * langue est une propriété de la personne qui lit*, et l'emporte donc sur
+ * l'appareil (D44), parce qu'elle décide aussi la langue des e-mails.
+ */
+export type ThemeSources = {
+  /** Ce que CET appareil a mémorisé (`localStorage` sur le web, trousseau sur mobile). */
+  local?: unknown;
+  /** `User.themePreference` — ce que le COMPTE porte. N'AMORCE qu'un appareil neuf. */
+  compte?: unknown;
+};
+
+/**
+ * **L'appareil gagne, le compte amorce, le défaut ferme la marche.**
+ *
+ * *Pourquoi « local absent » et non « local = system »* : les deux ne disent pas
+ * la même chose. **Absent** signifie « ce membre n'a jamais réglé le thème sur
+ * CET appareil », donc le compte a quelque chose à dire. **`system`** signifie
+ * « il a réglé, et il a choisi de suivre l'OS » — et ce choix doit survivre à la
+ * valeur du compte, sinon on le lui reprend à chaque synchronisation. C'est la
+ * leçon de D106 mot pour mot : *quand on persiste un état, on se demande ce que
+ * sa valeur VIDE signifie* — ici elle a deux sens, donc elle ne peut pas être
+ * `system`.
+ *
+ * **Elle vit ICI et non dans un front** parce que les DEUX en ont besoin, et
+ * qu'un arbitrage de contrat recopié dans deux applications dérive (D110). Le
+ * dépôt duplique octet pour octet quand il n'y a pas de domicile commun
+ * (`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`) — ici il y en a
+ * un.
+ */
+export function choisirLeTheme({ local, compte }: ThemeSources): ThemePreference {
+  if (isThemePreference(local)) return local;
+  if (isThemePreference(compte)) return compte;
+  return DEFAULT_THEME_PREFERENCE;
+}
+
+/**
+ * Faut-il pousser ce choix au serveur ? Seulement s'il DIFFÈRE de ce que le
+ * compte porte déjà — sinon chaque ouverture d'écran écrirait en base.
+ *
+ * *Une fonction qui répond à une question n'écrit jamais* (CQS, leçon D88) :
+ * celle-ci décide, l'appelant écrit.
+ */
+export function faudraitPousserLeTheme(choix: ThemePreference, compte?: unknown): boolean {
+  return choix !== compte;
+}

@@ -36,12 +36,27 @@
 import {
   DEFAULT_THEME_PREFERENCE,
   THEME_PREFERENCES,
+  choisirLeTheme,
+  faudraitPousserLeTheme,
   isThemePreference,
   type ThemePreference,
+  type ThemeSources,
 } from '@packages/api-contracts/theme';
 
 export { DEFAULT_THEME_PREFERENCE, THEME_PREFERENCES, isThemePreference };
 export type { ThemePreference };
+
+/**
+ * **D147 — LA RÈGLE DE CONFLIT A DÉMÉNAGÉ DANS LE CONTRAT PARTAGÉ.** Elle vivait
+ * ici tant que seul le mobile en avait besoin ; le lot du site l'a réclamée, et
+ * un arbitrage recopié dans deux applications dérive (D110). Ces deux lignes
+ * gardent le nom local pour que les écrans et la fiche n'aient pas à bouger —
+ * *un déménagement de règle ne doit pas se payer en renommages chez ses
+ * appelants.*
+ */
+export const choisirLaPreference = choisirLeTheme;
+export const faudraitPousser = faudraitPousserLeTheme;
+export type SourcesDeTheme = ThemeSources;
 
 /** La clé de stockage. Préfixée par le produit : un trousseau est partagé. */
 export const CLE_DU_THEME = 'yamba.themePreference';
@@ -65,27 +80,4 @@ export function pourAppearance(preference: ThemePreference): SurchargeDApparence
  */
 export const ORDRE_DAFFICHAGE: readonly ThemePreference[] = ['system', 'light', 'dark'];
 
-export type SourcesDeTheme = {
-  /** Ce que CET appareil a mémorisé. `null` = jamais réglé ici. */
-  local?: ThemePreference | null;
-  /** `User.themePreference`, appris au login et à `/auth/me`. */
-  compte?: string | null;
-};
 
-/** D147 1A — l'appareil gagne, le compte amorce, le défaut ferme la marche. */
-export function choisirLaPreference({ local, compte }: SourcesDeTheme): ThemePreference {
-  if (isThemePreference(local)) return local;
-  if (isThemePreference(compte)) return compte;
-  return DEFAULT_THEME_PREFERENCE;
-}
-
-/**
- * Faut-il pousser ce choix au serveur ? Seulement s'il DIFFÈRE de ce que le
- * compte porte déjà — sinon chaque ouverture d'écran écrirait en base.
- *
- * *Une fonction qui répond à une question n'écrit jamais* (CQS, leçon D88) :
- * celle-ci décide, l'appelant écrit.
- */
-export function faudraitPousser(choix: ThemePreference, compte?: string | null): boolean {
-  return choix !== compte;
-}
