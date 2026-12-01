@@ -148,5 +148,10 @@
     "gateTitle": "Sign in to report",
     "gateSubtitle": "A report is always signed: it protects everyone from abuse.",
     "signIn": "Sign in"
+  },
+  "owner": {
+    "title": "This is your trip",
+    "subtitle": "Senders see this page exactly like this.",
+    "manage": "Manage my trip"
   }
 }

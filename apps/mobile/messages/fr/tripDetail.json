@@ -148,5 +148,10 @@
     "gateTitle": "Connecte-toi pour signaler",
     "gateSubtitle": "Un signalement est toujours signé : cela protège tout le monde des abus.",
     "signIn": "Se connecter"
+  },
+  "owner": {
+    "title": "C'est ton trajet",
+    "subtitle": "Les Expéditeurs voient cette page telle quelle.",
+    "manage": "Gérer mon trajet"
   }
 }
