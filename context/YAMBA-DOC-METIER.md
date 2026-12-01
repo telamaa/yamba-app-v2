@@ -11357,3 +11357,110 @@ pouvait contenir des trajets que les filtres venaient d'exclure.
 | **3** | Poser un poids, **puis** toucher une suggestion de corridor | Le poids **tient** |
 | **4** | Poser un filtre, puis faire défiler jusqu'à la page 2 | La page 2 **respecte** le filtre |
 | **5** | Toucher « Rechercher » après avoir posé trois filtres | Les **trois** partent |
+
+# D148 — Ce que l'écran affiche est ce que le produit fait (01/12/2026)
+
+## Le besoin
+
+Quatre retours de recette sur un iPhone réel, en quelques mots chacun : « les favoris ne se
+synchronisent pas », « dans Publier je dois retoucher le champ après chaque caractère tapé »,
+« la feuille s'ouvre, rien ne répond dedans », et — trouvé en lisant le parcours — « Réserver »
+s'ouvre sur son **propre** trajet.
+
+Ce sont quatre symptômes et une seule famille : **l'écran affirmait des choses que le produit ne
+faisait pas**. Un cœur rempli qui n'apparaît pas dans la liste, un champ qui perd le curseur, une
+feuille qui s'ouvre sans répondre, un bouton qui ouvre un tunnel pour être refusé au bout.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D148-1** | Un favori posé ou retiré **se voit immédiatement partout** : la carte de résultat, le détail du trajet, l'onglet Favoris. | Deux écrans du même trajet qui se contredisent font douter du produit, pas de l'écran. |
+| **RG-D148-2** | Un favori retiré **reste annulable** tant que le membre n'a pas quitté l'écran. | Retirer est un geste d'un doigt ; le rattraper doit l'être aussi. |
+| **RG-D148-3** | L'annulation est **gratuite** : elle ne redemande rien au serveur. | Ce qui a été retiré n'a jamais été confirmé comme tel : il suffit d'oublier l'écart. |
+| **RG-D148-4** | Un favori **appartient à celui qui l'a posé** : la déconnexion les oublie. Le thème, lui, appartient à l'appareil et reste (D147). | Un compte prêté ne doit pas hériter des goûts du précédent. |
+| **RG-D148-5** | **Le mécanisme est identique sur iOS, Android et le web ; seule l'affordance est native.** | C'est la règle transversale du cahier. Un comportement qui diffère par plateforme est un défaut, pas une adaptation. |
+| **RG-D148-6** | Un champ de saisie **ne perd jamais le curseur** pendant la frappe. | Retoucher le champ à chaque caractère rend un formulaire inutilisable, sans message d'erreur pour le dire. |
+| **RG-D148-7** | **On ne réserve pas son propre trajet**, et on l'apprend sur la fiche — jamais au bout du tunnel. | Un parcours qui s'ouvre pour être refusé à la fin fait travailler avant de dire non. |
+| **RG-D148-8** | **Deux absences ne valent pas une égalité.** Un visiteur anonyme devant un trajet au propriétaire inconnu n'est pas le propriétaire. | Sinon « Réserver » disparaîtrait pour tout le monde — dans un état que personne ne visite en développement. |
+| **RG-D148-9** | Un contrôle visible dans une feuille **répond au toucher**. | Une coche qui ne bouge pas laisse croire que le produit a compris et refusé. |
+| **RG-D148-10** | Un poids affiché s'écrit **dans la langue de celui qui le lit** (rappel de D108). | « 1,5 kg » dans une interface anglaise est un nombre qu'on relit deux fois. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Poser un favori sur une carte de résultat, ouvrir le trajet | Le cœur est **rempli** sur le détail |
+| **2** | Retirer un favori depuis l'onglet Favoris | La ligne **s'atténue** et propose « Annuler », elle ne disparaît pas |
+| **3** | Toucher « Annuler » | La ligne **revient**, sans attente ni requête |
+| **4** | Retirer un favori, quitter l'écran, revenir | Le trajet **n'est plus** dans la liste |
+| **5** | Se déconnecter, se reconnecter sur un autre compte | **Aucun** favori du compte précédent |
+| **6** | Taper dix caractères dans un champ de Publier | Le curseur **reste**, sans retoucher le champ |
+| **7** | Ouvrir son propre trajet | **Pas** de bouton « Réserver » ; la fiche dit qu'il est à nous |
+| **8** | Ouvrir un trajet en étant déconnecté | Le bouton « Réserver » **est là** |
+| **9** | Ouvrir la feuille de filtres et toucher « Départ le plus tôt » | La feuille **se ferme** et la liste **se retrie** |
+| **10** | Toucher un préréglage de poids dans la feuille | Le poids **change**, et s'écrit dans la langue de l'interface |
+
+## Ce que ce lot ne fait pas, et c'est dit
+
+Le mobile n'a **aucun toast**, et `@expo/ui` n'en offre un (`Snackbar`) que côté Android. En poser un
+sur iOS serait imiter un idiome Material — exactement ce que D143 a passé une journée à retirer.
+L'annulation est donc une **ligne atténuée porteuse d'un « Annuler »**, identique sur les trois
+surfaces. Un `Snackbar` Material côté Android en serait un raffinement de rendu, pas un changement de
+mécanisme.
+
+# D149 — Le compte a une seule page (01/12/2026)
+
+## Le besoin
+
+Demandé après une capture des Réglages d'iOS : « un appui sur l'avatar ouvre une page Paramètres »,
+puis l'arbitrage « **Paramètres remplace `profile.tsx`** ».
+
+Le compte était éclaté en **trois** endroits : `profile.tsx` portait trois rangées, `settings.tsx`
+deux réglages, et le reste n'existait pas sur le téléphone — pendant que le site sert **douze**
+sections de tableau de bord. Un membre qui cherche où changer son moyen de versement n'avait aucun
+endroit où aller.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D149-1** | Le compte a **une seule page**, et c'est Paramètres. | Deux pages pour un compte, c'est deux endroits où chercher un réglage. |
+| **RG-D149-2** | **Un tableau de bord est ce qu'on met dans un site qui n'a pas de barre d'onglets.** Messages, Notifications, Activité et Favoris **sortent** de Paramètres. | Recopier les rubriques du site dans une app qui a une barre d'onglets, c'est dupliquer la navigation. |
+| **RG-D149-3** | Une rangée dit **une seule chose à droite** : une valeur, un contrôle, ou rien. | Les deux ensemble demandent au lecteur de deviner lequel répond au toucher. |
+| **RG-D149-4** | C'est le **libellé** qui garde la place, la **valeur** qui s'abrège. | Sur une langue plus longue, « Compte de versement » doit rester lisible même si sa valeur cède. |
+| **RG-D149-5** | **Aucune rangée ne mène nulle part.** Un groupe sans écran natif est nommé dans le registre, jamais affiché en gris. | Un écran qui annonce un lot à venir est une promesse, pas une fonction (D125). |
+| **RG-D149-6** | **Déconnexion et suppression restent hors des blocs**, la suppression en dernier et atténuée. | Une action irréversible ne se range pas parmi les destinations, et on ne la frôle pas en visant un chevron. |
+| **RG-D149-7** | Une bascule qui décide de quelque chose de **réel** (un e-mail qui part, une mesure qui est prise) **revient en arrière** si l'écriture échoue. | Une bascule restée en place après un échec affirme un état que le serveur ne connaît pas. Le thème, lui, échoue sans conséquence visible. |
+| **RG-D149-8** | Une **langue se nomme dans sa propre langue**. | Traduit, « English » deviendrait « Anglais » sur un téléphone français — invisible pour qui le cherche justement pour en sortir. |
+| **RG-D149-9** | **Le mangue est réservé à ce qui demande une action.** Le carré d'icône est neutre. | Si tout est coloré, plus rien ne signale. |
+| **RG-D149-10** | Une porte vers un **segment** d'un onglet que le membre a déjà n'est pas une destination : c'est un doublon, et elle part. | « Alertes route » et « Voyageurs suivis » ouvraient un sélecteur situé à un toucher. |
+| **RG-D149-11** | Supprimer un doublon n'est acceptable que si la destination **reste atteignable**. | C'est l'autre moitié de la règle, et une fiche la tient. |
+
+## Les tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Toucher la pastille d'avatar | La page **Paramètres** s'ouvre |
+| **2** | Toucher la pastille sans être connecté | La **porte d'identité**, titrée « Paramètres », avec sa sortie |
+| **3** | Lire la carte de compte | Photo ou initiales, nom, **adresse du compte**, chevron |
+| **4** | Toucher la carte | Le **profil public** du membre |
+| **5** | Toucher « Thème » | Le contrôle **du système** : menu sur iOS, dialogue à boutons radio sur Android |
+| **6** | Choisir « Sombre » | Toute l'app **se repeint**, et la rangée affiche « Sombre » |
+| **7** | Basculer « Rappels par e-mail » | L'état part au serveur ; s'il refuse, la bascule **revient** |
+| **8** | Chercher « Voyageurs suivis » dans Paramètres | **Absent** — il est dans l'onglet Favoris, qui porte ses trois segments |
+| **9** | Toucher « Se déconnecter » | La porte d'identité réapparaît, pas un écran vide |
+| **10** | Toucher « Supprimer mon compte » | Le parcours de suppression (règle 5.1.1(v) de l'App Store) |
+
+## Ce que ce lot ne livre pas, et pourquoi c'est écrit (D149 bis)
+
+**Six des sept groupes validés n'ont aucune destination native** : ni finances, ni compte de
+versement, ni moyens de paiement hors tunnel, ni vérification d'identité, ni « Devenir Voyageur », ni
+sécurité. Le serveur sait les servir ; le téléphone n'a pas les écrans.
+
+**Conséquence directe pour le métier : la rangée « Finances — solde » n'est pas livrée**, et
+l'arbitrage « garde l'argent en premier » attend son écran. Les six groupes sont nommés dans le
+registre, chacun avec son lot — *on ne dessine pas une rangée grise à la place d'une fonction.*
+
+Deux réglages sont en revanche **retrouvés** : « Rappels par e-mail » et « Mesure d'audience »
+existaient côté serveur depuis D147 et **aucun écran ne les envoyait**.
