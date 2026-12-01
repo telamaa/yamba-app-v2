@@ -70,5 +70,38 @@
     "waitingIn": "within {remaining}",
     "waitingMore": "{count, plural, one {# more} other {# more}}",
     "doorsTitle": "Your lists"
+  },
+  "suppression": {
+    "entree": "Delete my account",
+    "titre": "Delete your account",
+    "retour": "Back to profile",
+    "intro": "This cannot be undone. Your Deals, disputes, reviews and messages remain, but your identity is removed from them: nobody will be able to trace them back to you.",
+    "verification": "Checking…",
+    "bloqueTitre": "Not possible yet",
+    "bloqueIntro": "A few things need to be wrapped up before your account can be deleted:",
+    "bloqueAutre": "And {count} more reason this version of the app cannot name yet.",
+    "bloqueurs": {
+      "ACTIVE_DEAL": "A Deal is in progress.",
+      "PENDING_REQUEST": "A request is waiting for an answer.",
+      "PAYOUT_PENDING": "A payout is still owed to you.",
+      "RETENTION_HELD": "Some data is kept for a legal obligation.",
+      "PUBLISHED_TRIP": "A trip is still published.",
+      "ADMIN_ACCOUNT": "This account holds an admin role."
+    },
+    "confirmationTitre": "Type the word to confirm",
+    "confirmationIntro": "Type {mot} below. It is the only safeguard before deletion.",
+    "confirmationChamp": "Confirmation word",
+    "continuer": "Continue",
+    "codeTitre": "A code was sent to you",
+    "codeIntro": "We sent a code to your account's address. It opens a fifteen-minute window.",
+    "codeRenvoyer": "Send a new code",
+    "effacer": "Delete permanently",
+    "enCours": "Deleting…",
+    "faitTitre": "Your account is deleted",
+    "faitIntro": "Thanks for using Yamba. You can close the app, or create a new account whenever you like.",
+    "faitBouton": "Back to home",
+    "echecTitre": "Deletion did not go through",
+    "echecReessayer": "Try again",
+    "sessionExpiree": "The confirmation window closed. Ask for a new code."
   }
 }

@@ -70,5 +70,38 @@
     "waitingIn": "sous {remaining}",
     "waitingMore": "{count, plural, one {# autre} other {# autres}}",
     "doorsTitle": "Tes listes"
+  },
+  "suppression": {
+    "entree": "Supprimer mon compte",
+    "titre": "Supprimer ton compte",
+    "retour": "Revenir au profil",
+    "intro": "Cette action est définitive. Tes Deals, litiges, avis et messages restent, mais ton identité en est retirée : personne ne pourra plus remonter jusqu'à toi.",
+    "verification": "Vérification en cours…",
+    "bloqueTitre": "Pas encore possible",
+    "bloqueIntro": "Il reste des choses à terminer avant de pouvoir supprimer ton compte :",
+    "bloqueAutre": "Et {count} autre raison que cette version de l'app ne sait pas encore nommer.",
+    "bloqueurs": {
+      "ACTIVE_DEAL": "Un Deal est en cours.",
+      "PENDING_REQUEST": "Une demande attend une réponse.",
+      "PAYOUT_PENDING": "Un versement t'est encore dû.",
+      "RETENTION_HELD": "Des données sont conservées pour une obligation légale.",
+      "PUBLISHED_TRIP": "Un trajet est encore publié.",
+      "ADMIN_ACCOUNT": "Ce compte a un rôle d'administration."
+    },
+    "confirmationTitre": "Écris le mot pour confirmer",
+    "confirmationIntro": "Écris {mot} ci-dessous. C'est le seul garde-fou avant l'effacement.",
+    "confirmationChamp": "Mot de confirmation",
+    "continuer": "Continuer",
+    "codeTitre": "Un code t'a été envoyé",
+    "codeIntro": "Nous avons envoyé un code à l'adresse de ton compte. Il ouvre une fenêtre de quinze minutes.",
+    "codeRenvoyer": "Renvoyer le code",
+    "effacer": "Supprimer définitivement",
+    "enCours": "Suppression en cours…",
+    "faitTitre": "Ton compte est supprimé",
+    "faitIntro": "Merci d'avoir utilisé Yamba. Tu peux fermer l'app, ou en créer un nouveau quand tu veux.",
+    "faitBouton": "Revenir à l'accueil",
+    "echecTitre": "La suppression n'a pas abouti",
+    "echecReessayer": "Réessayer",
+    "sessionExpiree": "La fenêtre de confirmation s'est refermée. Redemande un code."
   }
 }

@@ -84,6 +84,24 @@ function ProfileContent() {
             style={styles.deconnexion}>
             <ThemedText type="linkPrimary">{t('profile.logout')}</ThemedText>
           </Pressable>
+
+          {/* D143 lot 3 — LA SUPPRESSION DU COMPTE, EXIGÉE DEPUIS L'APP.
+              Règle 5.1.1(v) de l'App Store : une app qui crée des comptes doit
+              permettre de les supprimer sans passer par un site. Le serveur le
+              savait depuis D63, le téléphone n'avait aucun chemin vers lui.
+
+              Elle est EN DERNIER et en gris, pas en rangée : une action
+              irréversible ne se range pas parmi les destinations, et on ne la
+              frôle pas en visant un chevron — même raison que la déconnexion
+              juste au-dessus, poussée d'un cran. */}
+          <Pressable
+            onPress={() => router.push('/suppression-de-compte')}
+            accessibilityRole="button"
+            style={styles.suppression}>
+            <ThemedText type="small" style={styles.suppressionLibelle}>
+              {t('suppression.entree')}
+            </ThemedText>
+          </Pressable>
         </View>
       </SafeAreaView>
     </ThemedView>
@@ -177,6 +195,12 @@ const styles = StyleSheet.create({
   rangeeLibelle: {
     flex: 1,
   },
+  suppression: {
+    alignItems: 'center',
+    paddingTop: Spacing.three,
+  },
+  /** Discret À DESSEIN : l'action est offerte, jamais mise en avant. */
+  suppressionLibelle: { opacity: 0.6 },
   deconnexion: {
     minHeight: 44,
     justifyContent: 'center',
