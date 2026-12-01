@@ -92,13 +92,18 @@ describe('les clients branchés (D144 lot 2)', () => {
   });
 
   it('un bouton est vivant quand les DEUX bouts existent, serveur et client', () => {
-    // Deux listes et non une, parce que les deux manquent séparément : le serveur sait
-    // traiter les trois depuis D144, le téléphone ne sait en obtenir que deux.
-    expect(estVivant('google')).toBe(true);
-    expect(estVivant('apple')).toBe(true);
-    expect(estVivant('facebook')).toBe(false);
-    // Et la nuance est gardée : Facebook est SERVI, il n'est pas BRANCHÉ.
-    expect(estServi('facebook')).toBe(true);
+    /**
+     * **Facebook est passé de MORT à VIVANT le 01/12** — la dette nommée le matin a été
+     * payée l'après-midi, sans dépendance nouvelle : `expo-auth-session`, déjà installé
+     * pour Google, sert aussi Facebook. Les deux listes restent distinctes malgré tout :
+     * elles répondent à deux questions qui peuvent manquer séparément (le serveur
+     * sait-il traiter ce jeton ? le client sait-il l'obtenir ?), et les confondre
+     * ferait réapparaître un bouton mort au premier fournisseur suivant.
+     */
+    for (const fournisseur of ['google', 'apple', 'facebook'] as const) {
+      expect(estServi(fournisseur)).toBe(true);
+      expect(estVivant(fournisseur)).toBe(true);
+    }
   });
 
   it('`expo-apple-authentication` ne s’importe QUE depuis un jumeau `.ios`', () => {

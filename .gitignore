@@ -76,3 +76,7 @@ context/**/captures/
 .nx/migrate-runs
 # Base GeoLite2 (D80) : locale, telechargee par scripts/download-geolite2.sh, jamais versionnee
 data/geoip/
+
+# Cache local du CLI Expo (genere a la racine par `expo`/`eas`) — bruit dans git status,
+# et le bruit est l où une vraie modification va se cacher.
+.expo/

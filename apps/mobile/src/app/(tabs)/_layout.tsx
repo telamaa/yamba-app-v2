@@ -20,7 +20,7 @@
  * D104) : l'onglet est visible et montre la porte.
  */
 import { router } from 'expo-router';
-import { NativeTabs, NativeTabTrigger } from 'expo-router/unstable-native-tabs';
+import { NativeTabs, NativeTabTrigger } from 'expo-router/native-tabs';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 

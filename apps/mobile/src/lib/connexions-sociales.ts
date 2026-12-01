@@ -57,7 +57,7 @@ export const FOURNISSEURS_SERVIS: readonly FournisseurSocial[] = ['google', 'fac
  * vivant quand les DEUX bouts existent*, et confondre les deux conditions ferait
  * réapparaître le bouton mort que ce lot vient de retirer.
  */
-export const FOURNISSEURS_BRANCHES: readonly FournisseurSocial[] = ['google', 'apple'];
+export const FOURNISSEURS_BRANCHES: readonly FournisseurSocial[] = ['google', 'apple', 'facebook'];
 
 /** Vrai quand le serveur sait traiter le jeton de ce fournisseur. */
 export function estServi(fournisseur: FournisseurSocial): boolean {

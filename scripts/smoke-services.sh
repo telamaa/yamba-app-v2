@@ -20,7 +20,10 @@ smoke() { # nom, port réel, variable de port, chemin de santé
     node --env-file="$ROOT/.env" dist/main.js > "/tmp/smoke-$name.log" 2>&1 &
   local pid=$!
   local body="" i
-  for i in $(seq 1 20); do sleep 0.5; body=$(curl -s -m 2 "http://localhost:$alt$path" 2>/dev/null) && [ -n "$body" ] && break; done
+  # D146 : 40 tours (20 s) et non 20 (10 s). auth-service demarre en ~8 s seul et depassait
+  # les 10 s des que la machine portait autre chose — un faux rouge qui faisait douter de la
+  # montee de SDK alors que le service bootait. Un controle qui clignote finit par etre ignore.
+  for i in $(seq 1 40); do sleep 0.5; body=$(curl -s -m 2 "http://localhost:$alt$path" 2>/dev/null) && [ -n "$body" ] && break; done
   kill $pid 2>/dev/null; wait $pid 2>/dev/null
   if echo "$body" | grep -q '"status"'; then
     echo "✅ $name — $(echo "$body" | head -c 90)"
