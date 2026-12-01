@@ -29,7 +29,6 @@
     "checkoutSecure": "Paiement sécurisé par Stripe"
   },
   "userMenu": {
-    "myAccount": "Mon compte",
     "myTrips": "Mes trajets",
     "myFavorites": "Mes favoris",
     "notifications": "Notifications",
@@ -41,7 +40,8 @@
     "sections": {
       "account": "Compte",
       "preferences": "Préférences",
-      "support": "Support"
+      "support": "Support",
+      "myAccount": "Mon compte"
     },
     "preferences": {
       "language": "Langue",
@@ -51,7 +51,11 @@
       "yamberActive": "Voyageur actif",
       "yamberVerified": "Voyageur vérifié",
       "yamberPending": "Profil à compléter"
-    }
+    },
+    "dashboard": "Tableau de bord",
+    "finances": "Finances",
+    "settings": "Paramètres",
+    "security": "Sécurité"
   },
   "discover": {
     "sectionLabel": "Découvrir Yamba",

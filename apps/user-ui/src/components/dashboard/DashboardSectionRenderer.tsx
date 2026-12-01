@@ -35,12 +35,12 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
       return <Messages copy={copy} />;
     case "notifications":
       return <Notifications copy={copy} />;
-    // Finances : fusion Paiements + Portefeuille. Les clés payments/wallet
-    // sont aliasées vers "finances" par resolveSectionKey — les cases
-    // restent par sécurité (deep-links, code appelant le renderer direct).
+    // Finances : fusion Paiements + Portefeuille. **D149 ter a retiré les deux
+    // `case` de `payments`/`wallet`** : ils ne sont plus des `SectionKey`, donc
+    // ce `switch` ne peut plus les recevoir — `resolveSectionKey` les résout en
+    // amont, à la frontière de l'URL, où est leur place. *Un garde posé après
+    // la conversion garde contre un type qui n'existe plus.*
     case "finances":
-    case "payments":
-    case "wallet":
       return <FinancesSection copy={copy} />;
     case "profile":
       return <Profile copy={copy} />;

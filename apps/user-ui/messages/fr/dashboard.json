@@ -6,8 +6,7 @@
   "groups": {
     "activity": "Activité",
     "communication": "Communication",
-    "alerts": "Alertes",
-    "finances": "Finances",
+    "lists": "Mes listes",
     "account": "Compte",
     "settingsGroup": "Réglages"
   },
@@ -21,8 +20,6 @@
     "savedRoutes": "Alertes route",
     "following": "Voyageurs suivis",
     "favorites": "Mes favoris",
-    "payments": "Paiements",
-    "wallet": "Portefeuille",
     "profile": "Profil",
     "yamber": "Devenir Voyageur",
     "security": "Sécurité",
