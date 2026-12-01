@@ -48,6 +48,8 @@ export type NomDIcone =
   | 'coche-double'
   | 'document'
   | 'corbeille'
+  | 'arbitrage'
+  | 'colis'
   | 'courriel'
   | 'echanger'
   | 'eprouvette'
@@ -63,6 +65,8 @@ export type NomDIcone =
   | 'lieu'
   | 'message'
   | 'oeil'
+  | 'etoile'
+  | 'felicitations'
   | 'portefeuille'
   | 'personne'
   | 'rafraichir'
@@ -108,6 +112,13 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   'coche-double': { sf: 'checkmark.seal', material: 'task-alt', ionicon: 'checkmark-done-circle-outline' },
   document: { sf: 'doc.text', material: 'description', ionicon: 'document-text-outline' },
   corbeille: { sf: 'trash', material: 'delete-outline', ionicon: 'trash-outline' },
+  // D151 — quatre noms ajoutés pour que le TYPE d'une notification se voie.
+  // Les douze valeurs sont confrontées aux catalogues RÉELS avant d'être
+  // écrites : `sf-symbols-typescript` pour Apple, les tables de glyphes
+  // d'`@expo/vector-icons` pour Material et Ionicons (D143 1B — une icône sans
+  // équivalent des deux côtés est un DÉFAUT, pas un repli).
+  arbitrage: { sf: 'scalemass.fill', material: 'gavel', ionicon: 'scale-outline' },
+  colis: { sf: 'shippingbox.fill', material: 'inventory-2', ionicon: 'cube-outline' },
   courriel: { sf: 'envelope', material: 'mail-outline', ionicon: 'mail-outline' },
   echanger: { sf: 'arrow.up.arrow.down', material: 'swap-vert', ionicon: 'swap-vertical' },
   eprouvette: { sf: 'testtube.2', material: 'science', ionicon: 'flask-outline' },
@@ -123,6 +134,8 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   lieu: { sf: 'mappin.and.ellipse', material: 'place', ionicon: 'location-outline' },
   message: { sf: 'bubble.left', material: 'chat-bubble-outline', ionicon: 'chatbubble-outline' },
   oeil: { sf: 'eye', material: 'visibility', ionicon: 'eye-outline' },
+  etoile: { sf: 'star.fill', material: 'star', ionicon: 'star-outline' },
+  felicitations: { sf: 'party.popper.fill', material: 'celebration', ionicon: 'sparkles-outline' },
   portefeuille: { sf: 'wallet.bifold', material: 'account-balance-wallet', ionicon: 'wallet-outline' },
   personne: { sf: 'person', material: 'person-outline', ionicon: 'person-outline' },
   rafraichir: { sf: 'arrow.clockwise', material: 'refresh', ionicon: 'refresh' },
