@@ -18686,3 +18686,179 @@ La capture de la colonne a été prise **connecté comme Voyageur**, c'est-à-di
 | user-ui | 30 / 455 | **31 / 473** |
 
 Typecheck vert · build Next vert (67 pages) · **vu dans un vrai Chrome**, connecté comme Voyageur.
+
+# Chapitre — Deux réglages qu'on croit n'en faire qu'un (D152)
+
+## Partie 1 — Lire un réglage d'accessibilité, correctement
+
+```tsx
+export function useAnimationsReduites(): boolean | null {
+  const [reduites, setReduites] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let monte = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((valeur) => { if (monte) setReduites(valeur); })
+      .catch(() => { /* illisible : on reste à `null` */ });
+
+    const abonnement = AccessibilityInfo.addEventListener('reduceMotionChanged', (valeur) => {
+      if (monte) setReduites(valeur);
+    });
+
+    return () => { monte = false; abonnement.remove(); };
+  }, []);
+
+  return reduites;
+}
+```
+
+Quatre décisions dans vingt lignes :
+
+1. **`null` tant qu'on ne sait pas.** La lecture est asynchrone ; rendre `false` par défaut ferait
+   animer, pendant une image, un écran dont le membre a demandé le calme.
+2. **Le garde-fou de démontage.** Une promesse qui se résout après le démontage appellerait
+   `setState` sur un composant parti.
+3. **Le `catch` silencieux.** Un réglage d'accessibilité illisible ne doit pas casser un écran.
+4. **L'abonnement au changement.** Le membre peut activer le réglage pendant que l'app tourne. La
+   version précédente, écrite dans `welcome.tsx`, ne l'écoutait pas : le carrousel continuait de
+   tourner.
+
+> Et la cinquième décision est de ne pas écrire tout cela dans un écran. Il y était ; il y était
+> **juste** ; et il n'y protégeait qu'un carrousel.
+
+## Partie 2 — « Réduire » n'est pas « supprimer »
+
+Le piège le plus courant de ce réglage :
+
+```tsx
+{devraitAnimer(reduites) ? <Marque /> : null}   // ❌ on a retiré l'information
+```
+
+Le réglage demande de ne rien faire **bouger**. Il ne demande pas de retirer ce qui informe.
+
+```tsx
+<Animated.View style={{ transform: [{ scale: echelle }] }}>   // ✅ posée, finie, immobile
+```
+
+La distinction se joue par élément :
+
+| Élément | Porte-t-il de l'information ? | Quand le mouvement est réduit |
+|---|---|---|
+| la coche | **oui** — « c'est publié » | affichée, à sa taille finale |
+| l'auréole | non — c'est du mouvement pur | **pas affichée du tout** |
+
+> La question n'est pas « est-ce animé ? » mais « **que perd le membre si je ne l'anime pas ?** »
+
+## Partie 3 — Une vibration n'est pas un mouvement
+
+Le réflexe « cohérent » est de couper tout retour quand le mouvement est réduit. Il est faux :
+
+```ts
+export function devraitAnimer(r: boolean | null): boolean { return r === false; }
+export function devraitVibrer(r: boolean | null): boolean { return r !== null; }
+```
+
+« Réduire les animations » parle de ce qui bouge **à l'écran**. Les deux systèmes ont un réglage
+**séparé** pour les retours haptiques, et c'est à eux de l'appliquer.
+
+Et quand le mouvement est réduit, la vibration devient le **seul** accusé de réception : la couper
+laisserait ce membre sans aucun retour.
+
+```ts
+it('les deux décisions DIVERGENT, et c’est tout l’objet de ce lot', () => {
+  expect(devraitVibrer(true)).not.toBe(devraitAnimer(true));
+});
+```
+
+> **Une fiche qui vérifie que deux fonctions ne sont pas égales** paraît absurde — jusqu'au jour où
+> quelqu'un « simplifie » en remplaçant l'une par l'autre. C'est la forme la plus directe de garder
+> une distinction.
+
+## Partie 4 — Lire le paquet plutôt que la mémoire
+
+Trois faits qu'aucune habitude ne donne, et que trois minutes de lecture donnent :
+
+```js
+// 1. notificationAsync LÈVE si le module natif manque
+if (!ExpoHaptics?.notificationAsync) throw new UnavailabilityError('Haptics', 'notificationAsync');
+
+// 2. performAndroidHapticsAsync retourne en SILENCE hors Android
+if (Platform.OS !== 'android') return;
+
+// 3. et la doc du paquet déconseille elle-même le chemin « évident » sur Android :
+//    « Android's `Vibrator` API is not recommended for implementing haptics feedback.
+//      Instead, you should use performAndroidHapticsAsync […] does not require VIBRATE permission. »
+```
+
+Le premier impose d'envelopper. Le deuxième dispense d'un garde de plateforme. Le troisième **change
+l'appel** qu'on allait écrire.
+
+Et un quatrième, qui contredit une lecture trop rapide du manifeste :
+
+```json
+{ "platforms": ["apple", "android"] }
+```
+
+On en conclurait que le web est exclu. Or `ExpoHaptics.web.ts` existe, et il est soigné : `navigator.vibrate`,
+et pour Safari iOS — qui ne l'expose pas — un `<input type="checkbox" switch>` caché, cliqué puis
+retiré, qui déclenche le retour haptique natif des interrupteurs.
+
+> `platforms` décrit les **modules natifs**, pas les plateformes servies. *Un champ de manifeste
+> répond à une question plus étroite que celle qu'on lui pose* — même famille que le
+> `uiautomator dump` de D148.
+
+## Partie 5 — `useNativeDriver`, et ce qu'il impose au dessin
+
+```tsx
+Animated.timing(echelle, { toValue: 1, duration: 320, useNativeDriver: true })
+```
+
+Le pilote natif ne sait animer que `transform` et `opacity`. Ce n'est pas une contrainte subie, c'est
+une contrainte qui **dicte le dessin** :
+
+- la marque **grandit** (`scale`) au lieu de changer de `width`/`height` ;
+- l'auréole **s'ouvre** en `scale` au lieu de s'étendre en `width`.
+
+Une animation qui repasse par le pont JavaScript saute sur un écran qui vient de faire une requête
+réseau — précisément le cas ici.
+
+> Quand une contrainte technique dicte une forme, ce n'est pas un compromis : c'est souvent la forme
+> que l'on aurait dû choisir.
+
+## Partie 6 — Ne pas dépasser
+
+Le réflexe de la célébration est le rebond (`spring`, `toValue: 1.1` puis retour). Sur un écran qui
+annonce qu'un trajet est publié, il fait **sursauter la coche au moment précis où le membre la lit**.
+
+```ts
+expect(ECHELLE_DE_DEPART).toBeLessThan(ECHELLE_FINALE);   // 0.6 → 1, jamais au-delà
+```
+
+Et les durées tiennent dans une fourchette que la fiche garde : sous ~200 ms une animation se lit
+comme un défaut d'affichage, au-delà de ~400 ms elle retient quelqu'un qui veut déjà toucher le
+bouton suivant.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Lire un réglage d'accessibilité dans l'écran | la règle ne protège qu'un écran | un hook, et les mesures dans un module pur |
+| Oublier `reduceMotionChanged` | le réglage activé en cours de route n'est pas vu | s'abonner, et se désabonner |
+| `false` par défaut au lieu de `null` | une image d'animation chez quelqu'un qui l'a refusée | `null` = « pas encore su » → on n'anime pas |
+| Retirer l'élément au lieu de l'immobiliser | l'information disparaît avec le mouvement | se demander ce que le membre PERD |
+| Couper la vibration avec l'animation | plus aucun retour pour qui a réduit le mouvement | deux fonctions, et une fiche qui les oppose |
+| Croire `platforms` du manifeste | on prive le web d'un repli qui existe | lire le fichier `.web.ts` |
+| Appeler `Vibrator` sur Android | une permission inutile et un chemin déconseillé | `performAndroidHapticsAsync` |
+| Ne pas envelopper l'haptique | un écran de réussite qui plante sans moteur haptique | `try/catch`, et une fiche qui l'exige |
+| Un rebond au-delà de 1 | la coche sursaute au moment où on la lit | la fiche borne l'échelle |
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 101 / 2 177 | **102 / 2 200** |
+
+`npm ci --dry-run` vert · typecheck des deux programmes à 0 · **le moment lui-même n'a pas été vu** :
+`expo-router` refuse un lien profond vers l'écran terminal d'un tunnel, et une animation ne se
+capture pas sur une image fixe. Ce qui est vérifié, c'est que l'app démarre avec la dépendance et que
+le bundle servi la contient.

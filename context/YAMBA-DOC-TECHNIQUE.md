@@ -25517,3 +25517,114 @@ user-ui **30 suites / 455 fiches → 31 suites / 473** · typecheck vert · **bu
 
 Le `next-env.d.ts` réécrit par le build a été **restauré** avant le commit (piège nommé dans
 `CLAUDE.md`).
+
+# D152 — Un moment de réussite, et deux distinctions qui se perdraient (02/12/2026)
+
+## Le constat
+
+`publish-trip/done.tsx` portait une coche **statique** : `<Ionicons name="checkmark" size={28} />`
+dans un rond au fond neutre. Correct, et sans moment.
+
+## « Réduire les animations » avait une règle sans domicile
+
+Le motif existait déjà — dans `welcome.tsx` :
+
+```tsx
+AccessibilityInfo.isReduceMotionEnabled()
+  .then((reduit) => { if (monte && reduit) setAutoplay(false); })
+  .catch(() => { /* Réglage illisible : on garde le défaut. */ });
+```
+
+Lecture asynchrone, garde-fou de démontage, `catch` qui conserve le défaut : **tout est juste, et
+tout est prisonnier d'un écran.** C'est le défaut de D93 et D110. B2 lui donne un second consommateur,
+donc il sort en hook — et `welcome.tsx` migre **dans le même lot** : *on ne laisse pas la moitié d'un
+dépôt suivre une règle que l'autre moitié enfreint* (D148 1B).
+
+**Le hook fait en plus ce que la version prisonnière ne faisait pas** : il écoute
+`reduceMotionChanged`. Le membre pouvait activer le réglage pendant que le carrousel tournait sans
+que rien ne s'arrête.
+
+## Deux distinctions, deux fonctions pures, et une fiche qui vérifie qu'elles divergent
+
+```ts
+export function devraitAnimer(animationsReduites: boolean | null): boolean {
+  return animationsReduites === false;          // `null` = pas encore su → on n'anime pas
+}
+
+export function devraitVibrer(animationsReduites: boolean | null): boolean {
+  return animationsReduites !== null;           // réduit OU non : on vibre
+}
+```
+
+- **Réduit ne veut pas dire absent** : la marque s'affiche à son échelle finale, immédiatement.
+  L'auréole, elle, ne s'affiche pas du tout — elle ne porte aucune information.
+- **Une vibration n'est pas un mouvement** : elle reste active quand le mouvement est réduit, et
+  c'est le cas où elle compte le plus.
+
+```ts
+it('les deux décisions DIVERGENT, et c’est tout l’objet de ce lot', () => {
+  expect(devraitVibrer(true)).not.toBe(devraitAnimer(true));
+});
+```
+
+> Sans cette fiche, un refactor « cohérent » couperait la vibration avec l'animation — et personne ne
+> le verrait avant qu'un membre au mouvement réduit ne reçoive plus aucun retour.
+
+**Et dans le doute, on ne bouge pas.** `null` (réglage pas encore lu) donne « on n'anime pas » :
+*un mouvement déclenché puis regretté ne se rattrape pas, alors qu'une marque posée directement reste
+correcte pour tout le monde.*
+
+## Trois surfaces, trois appels, tous lus dans le paquet installé
+
+| Surface | Appel | Pourquoi celui-là |
+|---|---|---|
+| **Android** | `performAndroidHapticsAsync(AndroidHaptics.Confirm)` | *« signal the confirmation or successful completion of a user interaction »*. Et surtout : **la documentation du paquet dit elle-même que `Vibrator` n'est pas recommandé**, et ce chemin n'exige pas la permission `VIBRATE`. |
+| **iOS** | `notificationAsync(Success)` | mappé sur `UINotificationFeedbackType` |
+| **web** | le même appel | **un repli existe bel et bien** (`ExpoHaptics.web.ts`) : `navigator.vibrate`, plus une astuce d'interrupteur caché pour Safari iOS, qui n'expose pas `vibrate` |
+
+Deux faits que seule la lecture du paquet donne :
+
+- `platforms: ['apple','android']` dans le manifeste **ne décrit que les modules natifs** — il ne dit
+  pas que le web est exclu ;
+- `performAndroidHapticsAsync` **retourne en silence hors Android** : aucun garde de plateforme n'est
+  nécessaire autour d'elle.
+
+Et le troisième, décisif :
+
+```js
+export async function notificationAsync(type = NotificationFeedbackType.Success) {
+    if (!ExpoHaptics?.notificationAsync) {
+        throw new UnavailabilityError('Haptics', 'notificationAsync');   // ← elle LÈVE
+    }
+```
+
+> *Un écran de réussite ne doit pas planter parce que l'appareil ne sait pas vibrer.* Tous les appels
+> sont enveloppés.
+
+## Deux détails de rendu, aucun cosmétique
+
+- **`useNativeDriver` sur les deux animations.** `transform` et `opacity` sont les seules propriétés
+  que le pilote natif sait animer — c'est **pourquoi** la marque grandit en `scale` au lieu de changer
+  de taille, et pourquoi l'auréole s'ouvre en `scale` plutôt qu'en `width`. Une fiche **compte** les
+  deux occurrences et interdit `useNativeDriver: false`.
+- **La marque ne dépasse jamais sa taille finale.** Le réflexe « spring » ferait sursauter la coche au
+  moment précis où le membre la lit, sur un écran qui annonce qu'un trajet est publié.
+
+## Une dépendance neuve, et le contrôle qui va avec
+
+`expo-haptics` posée par `npx expo install` → **~58.0.8**, alignée sur le SDK. Dans un lot de
+**fonctionnalité** et non dans un `chore/deps` : la règle du dépôt vise `npm audit fix --force`, pas
+l'ajout d'une dépendance qu'une fonctionnalité exige.
+
+```
+$ npm ci --dry-run
+added 232 packages in 4s
+```
+
+> C'est le contrôle qui a coûté **19 échecs sur 21** à la PR #462, et le seul qui dise ce que la CI
+> dira.
+
+## Mesures
+
+mobile **101 suites / 2 177 → 102 suites / 2 200** · typecheck des deux programmes à 0 ·
+`npm ci --dry-run` vert.

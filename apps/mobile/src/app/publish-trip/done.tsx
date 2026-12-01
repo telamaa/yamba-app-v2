@@ -28,6 +28,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
+import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -63,9 +64,13 @@ export default function PublishDoneScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.column} edges={['top', 'left', 'right', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <View style={[styles.pastille, { backgroundColor: theme.backgroundElement }]}>
-            <Ionicons name="checkmark" size={28} color={Brand.teal} />
-          </View>
+          {/* D152 — **UN MOMENT, PAS UN ÉTAT.** Cette pastille portait une coche
+              STATIQUE : teal sur un fond neutre, posée là. Le seul instant où le
+              Voyageur est à la fois convaincu et disponible passait sans être
+              marqué. La marque arrive maintenant, avec une auréole et une
+              vibration de confirmation — et elle **se tait** quand le membre a
+              demandé de réduire les animations, sans pour autant disparaître. */}
+          <MarqueDeReussite nomAccessible={t('done.title')} />
 
           <ThemedText type="title">{t('done.title')}</ThemedText>
           {retour !== null && retour.arrivee !== null && retour.depart !== null ? (
@@ -145,14 +150,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.six,
     paddingBottom: Spacing.five,
     gap: Spacing.three,
-  },
-  pastille: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
   },
   avertissement: {
     flexDirection: 'row',

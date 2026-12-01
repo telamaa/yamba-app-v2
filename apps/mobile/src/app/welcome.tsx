@@ -61,7 +61,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import {
-  AccessibilityInfo,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
@@ -88,6 +87,7 @@ import {
   useInviteColors,
 } from '@/components/invite-kit';
 import { Brand, Spacing } from '@/constants/theme';
+import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
 import { useSession } from '@/lib/session-context';
 import { dismissWelcome, requestBrowseOnLanding } from '@/lib/welcome-state';
 
@@ -117,6 +117,7 @@ export default function WelcomeScreen() {
   const pager = useRef<ScrollViewInstance>(null);
   const [index, setIndex] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
+  const animationsReduites = useAnimationsReduites();
 
   // Connexion réussie depuis la feuille d'auth : l'écran a rempli son office.
   useEffect(() => {
@@ -126,21 +127,22 @@ export default function WelcomeScreen() {
     }
   }, [status]);
 
-  // « Réduire les animations » (iOS et Android) : on ne fait RIEN bouger tout
-  // seul. Lecture asynchrone, d'où le garde-fou de démontage.
+  /**
+   * « Réduire les animations » (iOS et Android) : on ne fait RIEN bouger tout
+   * seul.
+   *
+   * **D152 — LA LECTURE A DÉMÉNAGÉ, ET C'EST TOUT CE QUI CHANGE ICI.** Ce motif
+   * — lecture asynchrone, garde-fou de démontage, `catch` qui conserve le
+   * défaut — était écrit DANS cet écran. Correct, et prisonnier : c'est le
+   * défaut de D93 et D110, *une règle écrite dans le composant qui s'en sert ne
+   * protège que ce composant.* L'écran de fin de publication en avait besoin à
+   * son tour, donc elle sort. Le hook écoute en plus le CHANGEMENT du réglage,
+   * ce que cette version ne faisait pas : le membre pouvait l'activer pendant
+   * que le carrousel tournait.
+   */
   useEffect(() => {
-    let monte = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduit) => {
-        if (monte && reduit) setAutoplay(false);
-      })
-      .catch(() => {
-        /* Réglage illisible : on garde le comportement par défaut. */
-      });
-    return () => {
-      monte = false;
-    };
-  }, []);
+    if (animationsReduites === true) setAutoplay(false);
+  }, [animationsReduites]);
 
   useEffect(() => {
     if (!autoplay) return;
