@@ -25204,3 +25204,113 @@ mobile **100 suites / 2 132 fiches** · user-ui 30 / 455 · typecheck des deux f
 sans choix, puis « Pour ton colis de 2,5 kg » après le « + », avec le prix qui suit
 (24,85 € → 26,75 €) ; et la paire du panneau de poids qui bascule de « Estimation — choisis ton
 poids » à « Prix et places pour ce poids ».
+
+# D151 — Le type d'une notification se voit avant d'être lu (01/12/2026)
+
+## L'audit a commencé par l'écran, et le premier défaut vu n'en était pas un
+
+Dix-huit lignes rigoureusement identiques. Avant de dessiner quoi que ce soit, deux mesures :
+
+```
+$ # la route
+const PAGE_SIZE = 50;   orderBy: { createdAt: "desc" }
+$ # le réglage de plateforme
+retention.notificationsDays   default: 365
+$ # la base, pour Joséphine
+total : 18 · par type : { 'booking.requested': 18 } · âges : 77…83 jours
+```
+
+Un regroupement par période rangerait les dix-huit sous un même « plus ancien ». Une purge
+contredirait un réglage explicite. **Ce sont dix-huit demandes réellement reçues et jamais
+ouvertes : l'écran décrit exactement ce qui s'est passé.**
+
+> *Un historique fidèle n'est pas une liste mal faite*, et nommer un défaut là où il n'y en a pas
+> coûte autant qu'en manquer un — défaut payé le jour même sur les préréglages de poids, que j'avais
+> déclarés cassés sur la foi de bornes `[0,0][0,0]`.
+
+## Le défaut réel : D133, rejoué sur la boîte aux lettres
+
+| | icône par type | ton par type |
+|---|---|---|
+| site (`getNotificationPresentation`) | ✅ 25 entrées | ✅ 5 tons |
+| téléphone | ❌ | ❌ |
+
+Le téléphone n'avait qu'un point mangue pour « non lu » et du gras pour le titre. **Vingt-cinq types
+se lisaient à l'identique** — mot pour mot le constat de D133 : *quand tout a la même couleur, il
+faut LIRE le mot pour savoir où l'on en est.*
+
+**Et la couverture, elle, est saine.** Mesuré : les deux fronts nomment exactement les mêmes vingt-cinq
+types. Ce lot ne répare pas un oubli de contenu, il répare une absence de **signal**.
+
+## Le ton ne s'invente pas : il existait déjà
+
+`lib/ton-du-statut.ts` (pur, D133 1A) porte cinq tons **nommés par ce qu'ils disent** — et ce sont
+exactement les cinq que le site emploie ici sous leurs noms de teinte :
+
+| site | téléphone | ce que ça dit |
+|---|---|---|
+| `slate` | `neutre` | rien à faire, rien à attendre |
+| `teal` | `encours` | le produit travaille |
+| `amber` | `attention` | le membre doit agir |
+| `emerald` | `fait` | c'est fait, et c'est bien fait |
+| `red` | `alerte` | quelque chose s'est mal passé |
+
+La table devient donc un **miroir**, et la fiche compare les deux en passant par cette
+correspondance — celle que `ton-du-statut.spec.ts` avait déjà établie. Le site est lu avec
+`readFileSync`, **jamais importé** : un import à travers une frontière de projet est une dépendance de
+build (D93, mesuré à 53,6 s de construction de `user-ui` avant les fiches du mobile).
+
+## Deux signaux, deux questions
+
+```tsx
+<View style={[styles.point, { backgroundColor: lue ? 'transparent' : Brand.mango }]} />
+<View style={[styles.carre, { backgroundColor: habillage.fond }]}>
+  <Icone nom={presentation.icone} taille="petite" couleur={habillage.encre} />
+</View>
+```
+
+La pastille répond à « l'ai-je vu ? », le carré à « de quoi s'agit-il ? ». **Le fond de la ligne reste
+intact** : D119 l'avait écarté pour une raison qui tient toujours — *pas de fond coloré, qui ferait
+d'une boîte pleine un sapin de Noël.* Une fiche **compte** que la teinte du ton n'est posée qu'à un
+seul endroit.
+
+## Le repli est une ligne neutre, pas une absence
+
+```ts
+export function presentationDe(type: string): PresentationDeNotification {
+  return PRESENTATIONS[type.trim()] ?? PRESENTATION_PAR_DEFAUT;
+}
+```
+
+Trois choses dans ces deux lignes : jamais `undefined` (un écran qui ne sait pas quoi dire doit dire
+quelque chose de neutre), un `trim()` parce que la charge utile vient du serveur, et un repli qui **ne
+crie pas** (`ton: 'neutre'` — un événement inconnu n'est pas une alerte).
+
+*La table de présentation est la porte du texte* : le site l'a appris **trois fois** (D119 bis,
+ANO-WEB-06, ANO-WEB-75 — un type sans entrée s'affichait « Notification », sans titre). D'où une fiche
+qui **compte** la couverture dans les deux sens.
+
+## Un défaut de plus dans mon propre instrument
+
+```js
+/styles\.ligne,[^]*habillage\.fond/   // ❌
+```
+
+En JavaScript `[^]` accepte le saut de ligne : le motif balayait tout le fichier et attrapait le
+`habillage.fond` du carré, cinquante lignes plus bas. **Troisième fois ce mois-ci que je vise une
+forme au lieu d'un usage.** La bonne formulation est un **compte** :
+
+```ts
+expect(ecran.split('habillage.fond')).toHaveLength(2);   // ✅ une seule occurrence
+```
+
+## Mesures
+
+mobile **99 suites / 2 119 → 100 suites / 2 159** (icônes 60 → 64,
+`presentation-de-notification` 36) · typecheck des deux programmes à 0.
+
+**Vu à l'écran** (Pixel 6, Expo Go 58.0.6, connecté, sombre) : d'abord le rendu sur le seul type
+présent en base — ce qui ne prouvait que le rendu, **pas le bénéfice** —, puis, **neuf notifications
+de types variés insérées exprès, regardées, et supprimées** : la coche verte d'une demande acceptée,
+la clé ambre d'une prise en charge, le portefeuille **rouge** d'un versement en échec, le message
+teal, l'étoile ambre d'une notation à faire. La base est revenue à ses dix-huit lignes.

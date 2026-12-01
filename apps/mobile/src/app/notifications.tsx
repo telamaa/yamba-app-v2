@@ -23,11 +23,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale, useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { Icone } from '@/components/ui/icone';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { marquerToutLu, marquerUneLue } from '@/lib/api/notifications.api';
@@ -40,7 +42,10 @@ import {
   resteAMarquer,
   type NotificationDeLaBoite,
 } from '@/lib/boite';
+import { COTE_DE_LICONE } from '@/lib/gabarit-de-reglages';
 import { intlTagFor } from '@/lib/number-format';
+import { presentationDe } from '@/lib/presentation-de-notification';
+import { habillageDuTon } from '@/lib/ton-du-statut';
 
 function BoiteContent() {
   const t = useTranslations('notifications');
@@ -174,7 +179,22 @@ function Ligne({
 }) {
   const t = useTranslations('notifications');
   const theme = useTheme();
+  const sombre = useColorScheme() === 'dark';
   const lue = estLue(notification);
+
+  /**
+   * D151 — **LE TYPE SE VOIT AVANT D'ÊTRE LU.** Vingt-cinq types se lisaient à
+   * l'identique : un point mangue pour « non lu », du gras pour le titre, et
+   * rien d'autre. Le site donnait depuis toujours une icône et un ton à chacun ;
+   * cette table en est le miroir, et une fiche compare les deux.
+   *
+   * **Deux signaux, deux questions** : la pastille répond à « l'ai-je vu ? », le
+   * carré à « de quoi s'agit-il ? ». Le fond de la LIGNE, lui, reste intact —
+   * D119 l'a écarté pour une raison qui tient toujours : *pas de fond coloré,
+   * qui ferait d'une boîte pleine un sapin de Noël.*
+   */
+  const presentation = presentationDe(notification.type);
+  const habillage = habillageDuTon(presentation.ton, sombre);
   const mene = destinationDe(notification).ou !== 'nulle-part';
   const age = ancienneteDe(notification.creeeA, Date.now());
 
@@ -204,6 +224,9 @@ function Ligne({
       <View
         style={[styles.point, { backgroundColor: lue ? 'transparent' : Brand.mango }]}
       />
+      <View style={[styles.carre, { backgroundColor: habillage.fond }]}>
+        <Icone nom={presentation.icone} taille="petite" couleur={habillage.encre} />
+      </View>
       <View style={styles.ligneCorps}>
         <ThemedText type={lue ? 'small' : 'smallBold'} numberOfLines={2}>
           {titre}
@@ -266,6 +289,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  // Le carré du type : la mesure vient du gabarit des listes de réglages, pour
+  // que deux listes de l'app ne portent pas deux tailles d'icône (D149).
+  carre: {
+    width: COTE_DE_LICONE,
+    height: COTE_DE_LICONE,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   point: { width: 8, height: 8, borderRadius: 4 },
   ligneCorps: { flex: 1, gap: 2 },
