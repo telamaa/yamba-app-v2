@@ -22,6 +22,7 @@
  */
 import { useEffect, useState } from "react";
 import { useTheme } from "@/components/theme/ThemeProvider";
+import { ORDRE_DAFFICHAGE, type Theme } from "@/components/theme/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
@@ -31,9 +32,15 @@ import HeaderLocaleSwitcher from "@/components/layout/header/HeaderLocaleSwitche
 import useUser from "@/hooks/useUser";
 import { updateMyPreferences } from "@/services/privacy.api";
 
-/** Les trois choix de thème, dans l'ordre où ils s'affichent. */
-const THEMES = ["system", "light", "dark"] as const;
-type ChoixTheme = (typeof THEMES)[number];
+/**
+ * D147 — l'ordre d'affichage vient de `components/theme/theme.ts`, qui le porte pour les
+ * deux consommateurs du site. La liste était recopiée ici ; `theme.ts` en avait déjà une,
+ * dans un autre ordre, pour un autre usage (l'ensemble VALIDE). *Deux listes des mêmes
+ * trois mots dans deux ordres est exactement comment une interface finit par proposer un
+ * choix que le contrat ne connaît pas* (D110).
+ */
+const THEMES = ORDRE_DAFFICHAGE;
+type ChoixTheme = Theme;
 
 export default function SettingsSection({ copy }: { copy: DashboardCopy }) {
   const { lang } = useUiPreferences();
@@ -52,6 +59,31 @@ export default function SettingsSection({ copy }: { copy: DashboardCopy }) {
     const serveur = (user as { messagingReminderEmails?: boolean } | null | undefined)?.messagingReminderEmails;
     if (typeof serveur === "boolean") setRelances(serveur);
   }, [user]);
+
+  /**
+   * D147 — **LE CHOIX DE THÈME REMONTE AU COMPTE, ET SON ÉCHEC EST SILENCIEUX.**
+   *
+   * `SettingsSection` disait jusqu'ici « une préférence d'AFFICHAGE, sans effet serveur ».
+   * C'était vrai et c'était le trou : rien ne suivait le membre d'un appareil à l'autre.
+   * L'écriture sert d'AMORCE pour un navigateur neuf (D147 1A) — le navigateur courant,
+   * lui, est déjà servi par `localStorage`, donc un échec réseau ne change RIEN à ce que
+   * le membre voit. Il ne remonte donc pas à l'écran.
+   *
+   * C'est l'inverse de `basculerRelances` juste en dessous, qui revient en arrière quand
+   * l'écriture rate : *une bascule n'affiche que ce qui est enregistré* — mais celle-là
+   * décide d'un ENVOI réel, pas d'une couleur. **La même mécanique mérite deux traitements
+   * quand les conséquences d'un échec diffèrent.**
+   */
+  async function choisirLeTheme(choix: ChoixTheme) {
+    setTheme(choix);
+    if (!user) return; // visiteur : le choix vit dans son navigateur, et c'est tout
+    try {
+      await updateMyPreferences({ themePreference: choix });
+      qc.invalidateQueries({ queryKey: ["user"] });
+    } catch {
+      /* le thème affiché est déjà le bon : rien à dire, rien à annuler */
+    }
+  }
 
   /** La bascule n'affiche que ce qui est ENREGISTRÉ : en cas d'échec, elle revient et le dit. */
   async function basculerRelances(suivant: boolean) {
@@ -93,7 +125,7 @@ export default function SettingsSection({ copy }: { copy: DashboardCopy }) {
                   key={choix}
                   type="button"
                   aria-pressed={choixActif === choix}
-                  onClick={() => setTheme(choix)}
+                  onClick={() => void choisirLeTheme(choix)}
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     choixActif === choix
                       ? "bg-white text-slate-900 shadow-sm dark:bg-white dark:text-slate-900"

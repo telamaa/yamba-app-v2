@@ -38,6 +38,8 @@ export type User = {
   roles: string[];
   /** D44 — langue des emails, alignée sur la bascule FR/EN du header. */
   preferredLocale?: string;
+  /** D147 — « system » | « light » | « dark ». AMORCE un appareil neuf ; le navigateur l'emporte. */
+  themePreference?: string;
   carrierStatus?: string;
   carrierPage?: CarrierPage | null;
   avatar?: { url: string } | null;

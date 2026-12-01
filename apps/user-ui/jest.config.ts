@@ -43,6 +43,8 @@ export default {
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/api-contracts/locale$':
       '<rootDir>/../../packages/libs/api-contracts/src/locale.ts',
+    '^@packages/api-contracts/theme$':
+      '<rootDir>/../../packages/libs/api-contracts/src/theme.ts', // D147
     // Le contrat COMPLET, pour les fiches seulement (D115 bis) : l'ordre des
     // deux lignes compte, jest prend la PREMIÈRE qui correspond.
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',

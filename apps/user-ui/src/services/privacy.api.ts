@@ -1,3 +1,4 @@
+import type { ThemePreference } from "@packages/api-contracts/theme"; // D147
 /**
  * privacy.api.ts — droits sur les données, côté membre (C-PR8b, D63)
  * ==================================================================
@@ -61,7 +62,14 @@ export async function eraseMyAccount(confirmation: string): Promise<void> {
   }
 }
 
-export async function updateMyPreferences(prefs: { messagingReminderEmails?: boolean; analyticsOptIn?: boolean }): Promise<{ messagingReminderEmails: boolean; analyticsOptIn?: boolean | null }> {
-  const res = await apiClient.patch<{ preferences: { messagingReminderEmails: boolean; analyticsOptIn?: boolean | null } }>("/auth/me/preferences", prefs, { requireAuth: true });
+export async function updateMyPreferences(prefs: {
+  messagingReminderEmails?: boolean;
+  analyticsOptIn?: boolean;
+  /** D147 — amorce un appareil NEUF ; le navigateur courant l'emporte (`localStorage`). */
+  themePreference?: ThemePreference;
+}): Promise<{ messagingReminderEmails: boolean; analyticsOptIn?: boolean | null; themePreference?: string }> {
+  const res = await apiClient.patch<{
+    preferences: { messagingReminderEmails: boolean; analyticsOptIn?: boolean | null; themePreference?: string };
+  }>("/auth/me/preferences", prefs, { requireAuth: true });
   return res.data.preferences;
 }
