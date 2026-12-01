@@ -78,7 +78,10 @@ const SURFACES: ReadonlyArray<{ fichier: string; forme: 'texte' | 'drapeau'; rai
   // 29/11), jamais par un oubli — sa raison écrite la veille (« ce sont MES
   // trajets, je sais d'où je pars ») est donc retirée, pas contournée.
   { fichier: 'src/app/trips/mine.tsx', forme: 'texte' },
-  { fichier: 'src/app/shipments/mine.tsx', forme: 'texte' },
+  // D150 — la surface a DÉMÉNAGÉ : la rangée d'envoi est sortie de l'écran
+  // quand les cartes sont devenues des rangées d'un bloc groupé. Le recensement
+  // suit l'objet, il ne garde pas l'adresse.
+  { fichier: 'src/components/activite/rangee-d-envoi.tsx', forme: 'texte' },
   // D139 — la fiche d'un trajet : elle PORTAIT une ligne de pays, qui lisait
   // `country` (le nom d'affichage) là où le serveur sert `countryCode` sur
   // treize trajets vivants. Elle n'avait donc jamais rien montré sur ceux-là.

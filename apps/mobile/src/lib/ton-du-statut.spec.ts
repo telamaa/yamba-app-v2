@@ -116,7 +116,15 @@ describe('D133 ② — le miroir du site, statut par statut', () => {
 });
 
 describe('D133 ③ — les deux listes affichent le ton ET le mot', () => {
-  const ecrans = ['apps/mobile/src/app/shipments/mine.tsx', 'apps/mobile/src/app/trips/mine.tsx'];
+  // D150 — LA RÈGLE N'A PAS CHANGÉ, SON DOMICILE SI. La carte des envois vivait
+  // dans le corps de `shipments/mine.tsx` (défaut de D148 1B, toléré faute de
+  // champ de saisie) ; elle est sortie dans son propre module quand les cartes
+  // sont devenues des rangées. **La fiche a rougi au déménagement, et c'est son
+  // travail** : elle est le seul endroit qui savait que ce fichier portait le ton.
+  const ecrans = [
+    'apps/mobile/src/components/activite/rangee-d-envoi.tsx',
+    'apps/mobile/src/app/trips/mine.tsx',
+  ];
 
   it.each(ecrans)('%s peint sa pastille et garde son libellé', (chemin) => {
     const code = lire(chemin);

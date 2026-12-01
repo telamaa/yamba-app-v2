@@ -24947,3 +24947,172 @@ prise.
 mobile **94 suites / 2 007 fiches → 97 suites / 2 077 fiches** (dont 22 pour
 `page-de-parametres.spec.ts` et 18 pour `routes-declarees.spec.ts`) · typecheck des deux programmes
 à 0 erreur · miroir FR/EN des dictionnaires vérifié clé par clé.
+
+# D150 — Une liste non bornée se filtre, un ordre juste ne se re-trie pas (01/12/2026)
+
+## Le point de départ : quatre refus au dossier, et un seul qui tenait
+
+C4 demande « tri et filtre par statut ». **Quatre** décisions antérieures l'avaient refusé, chacune
+avec son motif :
+
+| Décision | Où | Motif écrit |
+|---|---|---|
+| **D133 2B** | registre | « sur trois à dix lignes déjà groupées et déjà ordonnées, un sélecteur d'ordre est un contrôle que personne n'ouvre » |
+| **D125 4A** | registre | les pastilles de filtre |
+| **D111 quinquies / D112** | en-tête de `shipments/mine.tsx` | « taper "Terminés" **CACHE** les deux groupes qui réclament une action » |
+| **D111 quinquies** | en-tête de `trips/mine.tsx` | « un écran vide qu'on a provoqué soi-même se lit comme une panne » |
+
+Un refus argumenté ne se lève pas parce qu'on redemande. Il se lève quand **sa prémisse tombe** :
+
+```
+$ grep -n -A25 "getMyBookings" apps/deal-service/src/controllers/deal.controller.ts | grep -E "take|orderBy"
+191-      orderBy: { createdAt: "desc" },
+```
+
+**`findMany` sans `take`** : aucune pagination, ni pour les envois ni pour les trajets. Le serveur
+rend *tout*. Le « trois à dix » décrivait le jeu d'essai, pas une propriété du produit.
+
+> *Une contrainte se re-mesure avant d'être opposée* — exactement D132, qui avait repayé ce défaut
+> sur la hauteur de la barre d'onglets, et dont le chiffre fondateur avait été touché par la décision
+> elle-même.
+
+Les **deux** objections qui reposaient sur le volume tombent avec lui. Les deux autres sont
+**outillées**, pas écartées — voir plus bas.
+
+## Le tri est refusé, et son motif est gardé par une fiche
+
+L'ordre existe, il est décidé, et il est **écrit** dans les trois modules de regroupement : création
+décroissante pour les envois et les demandes, voyage le plus proche d'abord pour les trajets. Le
+symptôme rapporté (« pas moyen de trier ») avait été diagnostiqué par D133 comme une **hiérarchie
+invisible** — tout avait la même couleur — et la cause a été traitée.
+
+**La difficulté est de garder une absence.** Un code qui n'existe pas ne casse aucun test :
+
+```ts
+it.each(ECRANS)('%s ne trie pas à la demande', (_nom, chemin) => {
+  for (const interdit of ['sortBy', 'setTri', 'ordreChoisi', 'TRIS', 'sortOrder']) {
+    expect(sansCommentaires(lire(chemin))).not.toContain(interdit);
+  }
+});
+it('et les écrans n’inventent pas un second ordre après le serveur', () => {
+  expect(sansCommentaires(lire(chemin))).not.toMatch(/\.sort\(/);
+});
+```
+
+Sans cette fiche, quelqu'un relira C4 dans six mois et « finira » le travail.
+
+## Le contrôle : trois rendus natifs pour une déclaration
+
+Lu dans le paquet installé (`@expo/ui/src/community/segmented-control/`) :
+
+| Fichier | Ce qu'il rend |
+|---|---|
+| `.ios.tsx` | `SwiftUI.Picker` + `pickerStyle('segmented')` — le contrôle segmenté d'iOS |
+| `.android.tsx` | `SingleChoiceSegmentedButtonRow` + `SegmentedButton` — Material 3 |
+| `.tsx` | le repli générique, web et outils |
+
+Les trois portent **leur propre `Host`** : il n'y a rien à envelopper. Aucun jumeau à écrire, pour
+une fois — contrairement au `Picker` de D149, dont l'ancre Android était un `TextField`. *Vérifier
+vaut mieux que généraliser : « universal » décrit la signature, pas la justesse, et c'est au cas par
+cas que cela se tranche.*
+
+## Les deux règles qui ne vivent pas dans les écrans
+
+`apps/mobile/src/lib/segment-d-ouverture.ts`, **pur, zéro import** :
+
+```ts
+export function segmentDOuverture<S extends string>(
+  sections: readonly [S, ...S[]],          // AU MOINS une : un tableau vide ne compile pas
+  compter: (section: S) => number
+): S {
+  for (const section of sections) if (compter(section) > 0) return section;
+  return sections[0];                       // tout vide → la PREMIÈRE, jamais `undefined`
+}
+
+export function afficheLeCompte(n: number): boolean {
+  return Number.isFinite(n) && n > 0;       // NaN et négatif REFUSÉS, pas affichés
+}
+```
+
+Le type `readonly [S, ...S[]]` est ce qui rend la question « et si la liste de sections est vide ? »
+sans objet : les trois catalogues passent à `as const satisfies`, donc **le compilateur tient le
+garde** au lieu d'un `if` défensif.
+
+Le `Number.isFinite` n'est pas décoratif : `NaN > 0` est faux, donc le garde tiendrait déjà — la
+fiche l'épingle pour qu'un refactor ne l'inverse pas. C'est le défaut de `formatExpiresIn`
+(A224 lot 3), anticipé.
+
+## Comment les deux objections survivantes sont outillées
+
+**« Terminés cache ce qui réclame une action »** — l'écran s'**ouvre** sur la section qui demande un
+geste, donc on n'y atterrit jamais par hasard ; et la pastille de la barre d'onglets compte ce qui
+attend **quel que soit le segment affiché** (D114).
+
+> *Un filtre n'est dangereux que s'il est le seul endroit où l'on apprend qu'il reste quelque chose
+> à faire.*
+
+**« Un écran vide se lit comme une panne »** — c'est vrai d'un écran vide, **pas d'un écran qui dit
+qu'il est vide**. Une section sans ligne affiche « Rien dans cette section » au lieu de rendre un
+bloc sans rangée. **Vu à l'écran.**
+
+## Le passage en blocs, et ce qu'il ne défait pas
+
+Les cartes (`borderWidth: 1`, `borderRadius: 16`, un cadre par ligne) deviennent des **rangées** d'un
+bloc groupé à séparateurs en retrait — les briques de D149. Le retrait devient une **prop** :
+
+```tsx
+<BlocDeReglages retrait={0}>   // pas de carré d'icône en tête : le séparateur part du contenu
+```
+
+> *Un gabarit se généralise par une prop nommée, jamais par un second composant qui recopie les neuf
+> dixièmes du premier* (D110).
+
+**Restent intacts** : la hiérarchie typographique de D133 4A, le ton de statut de D133 1A, et le
+**liseré d'urgence** des demandes — *changer un conteneur ne doit pas supprimer un signal au
+passage.* Une fiche épingle ce dernier point nommément.
+
+## Trois fiches ont rougi, et les trois avaient raison
+
+La carte des envois est sortie dans son propre module : elle ne fermait sur rien, contrairement à sa
+jumelle des trajets qui ferme sur `agir` et `occupe` — *c'est la fermeture qui retient un composant
+prisonnier* (D148 1B).
+
+Les trois fiches qui **nommaient** `shipments/mine.tsx` sont donc passées au rouge :
+`ton-du-statut.spec.ts` (le ton), `ville-et-pays.spec.ts` (le recensement des surfaces de texte) et
+`un-composant-par-module.spec.ts` (une exception tolérée qui ne désignait plus rien). **C'est leur
+travail** : elles étaient le seul endroit qui savait que ce fichier portait ces trois choses. Elles
+**suivent l'objet**, elles ne gardent pas l'adresse — et l'exception tolérée est **retirée**, pas
+reconduite.
+
+Au passage, la raison écrite de sa jumelle a été corrigée : mon premier jet promettait une sortie
+« dans le même lot », ce que je ne faisais pas. *Une raison qui promet est une dette déguisée.*
+
+## Un défaut commis dans mon propre instrument
+
+Mon détecteur de styles morts a signalé `colis` dans `deals/mine.tsx`. Ce n'est pas une clé de style :
+c'est un **paramètre de fonction** indenté de deux espaces, que la regex `^  (\w+):` a ramassé. J'ai
+failli supprimer un paramètre.
+
+> *On vise le SENS, pas la forme.* Le découpage ne porte plus que sur le bloc `StyleSheet.create({…})`,
+> et c'est la sixième fois ce mois-ci qu'un détecteur de ce dépôt se trompe en visant une orthographe.
+
+## Le `status` du serveur reste délibérément inutilisé
+
+`GET /trips/my` accepte déjà `status` (`where.status = status.toUpperCase()`) et **le client ne sait
+pas l'émettre** — D101 et D102 rejoués. Mais sans pagination les données sont déjà toutes en main :
+un aller-retour par changement de segment serait plus lent sans rien apprendre.
+
+**Le non-usage est écrit, et une fiche l'épingle** — règle de D137, après six lots où un champ servi
+mourait avant l'écran. Il redeviendra utile le jour de la pagination, et ce sera le même jour.
+
+## Mesures
+
+mobile **98 suites / 2 092 fiches → 99 suites / 2 119 fiches** (`segment-d-ouverture` 14,
+`activite-filtree` 27) · typecheck des deux programmes à 0 · miroir FR/EN des trois dictionnaires
+vérifié clé par clé.
+
+**Vu à l'écran** (Pixel 6, Expo Go 58.0.6, connecté, thème sombre) : le contrôle segmenté Material 3
+sur les trois écrans, l'ouverture sur « En ligne (1) » quand « À finaliser » est vide, le compteur
+absent des segments vides, « Rien dans cette section » sur un segment vide touché volontairement, et
+deux rangées de demandes dans un seul bloc avec leur séparateur en retrait. **Non vu** : iOS, où
+`simctl` ne sait pas taper.

@@ -59,5 +59,8 @@
     "errorFAILED": "Upload failed. Try again.",
     "permissionTitle": "Photo access",
     "permissionBody": "Allow access to choose your ticket."
-  }
+  },
+  "filterLabel": "Filter trips",
+  "sectionWithCount": "{section} ({count, number})",
+  "sectionEmpty": "Nothing in this section."
 }

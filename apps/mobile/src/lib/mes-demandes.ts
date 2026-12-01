@@ -241,7 +241,11 @@ export function peut(demande: DemandeDeLaListe, action: ActionDemande): boolean 
 
 export type SectionDesDemandes = 'aRepondre' | 'enCours' | 'passees';
 
-export const SECTIONS: readonly SectionDesDemandes[] = ['aRepondre', 'enCours', 'passees'];
+// D150 — un N-UPLET, pas un tableau : `segmentDOuverture` exige au moins une
+// section, et `as const satisfies` le garantit AU TYPAGE tout en verifiant que
+// chaque valeur appartient bien a l'union. *Un garde que le compilateur tient
+// ne se contourne pas par distraction.*
+export const SECTIONS = ['aRepondre', 'enCours', 'passees'] as const satisfies readonly SectionDesDemandes[];
 
 const TERMINEES: readonly StatutDemande[] = ['COMPLETED', 'DECLINED', 'EXPIRED', 'CANCELLED'];
 

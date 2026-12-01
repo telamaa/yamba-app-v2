@@ -59,5 +59,8 @@
     "errorFAILED": "L'envoi a échoué. Réessaie.",
     "permissionTitle": "Accès aux photos",
     "permissionBody": "Autorise l'accès pour choisir ton billet."
-  }
+  },
+  "filterLabel": "Filtrer les trajets",
+  "sectionWithCount": "{section} ({count, number})",
+  "sectionEmpty": "Rien dans cette section."
 }

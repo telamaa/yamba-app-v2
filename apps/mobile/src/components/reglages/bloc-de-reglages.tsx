@@ -31,13 +31,24 @@ import {
  * telephone ; la langue suit le compte) n'auraient nulle part ou vivre — et
  * **une regle asymetrique que le produit n'enonce pas se lit comme un bug.**
  */
+/**
+ * `retrait` — OÙ COMMENCE LE SÉPARATEUR, ET POURQUOI C'EST UNE PROP (D150 1G).
+ * Dans une liste de réglages, il s'aligne sur le LIBELLÉ, donc après le carré
+ * d'icône : d'où le défaut, dérivé de la taille de cette icône. Une liste
+ * d'Activité n'a pas d'icône de tête — son séparateur doit donc partir du bord
+ * du contenu, et lui imposer un retrait de 41 px le ferait flotter au milieu
+ * de rien. *Un gabarit se généralise par une prop nommée, jamais par un second
+ * composant qui recopie les neuf dixièmes du premier* (D110).
+ */
 export function BlocDeReglages({
   titre,
   pied,
+  retrait = RETRAIT_DE_SEPARATEUR,
   children,
 }: {
   titre?: string;
   pied?: string;
+  retrait?: number;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -64,7 +75,7 @@ export function BlocDeReglages({
               <View
                 style={[
                   styles.separateur,
-                  { marginLeft: RETRAIT_DE_SEPARATEUR, backgroundColor: theme.backgroundSelected },
+                  { marginLeft: retrait, backgroundColor: theme.backgroundSelected },
                 ]}
               />
             ) : null}

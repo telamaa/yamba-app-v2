@@ -6,10 +6,21 @@
  * rendait nécessaire — le seuil de publication ne proposait que le brouillon
  * le PLUS RÉCENT, ce qui suffit tant qu'on en a un, pas quand on en a trois.
  *
- * TROIS SECTIONS, PAS DE FILTRE. Des pastilles de filtre donneraient un
- * écran VIDE dès qu'on en tape une qui ne correspond à rien, et un écran
- * vide qu'on a provoqué soi-même se lit comme une panne. Les sections
- * montrent tout d'un coup d'œil, et celles qui n'ont rien disparaissent.
+ * TROIS SECTIONS, ET DEPUIS D150 UN FILTRE — LE REFUS D'ICI EST RÉPONDU.
+ * Ce fichier disait : « un écran vide qu'on a provoqué soi-même se lit comme une
+ * panne ». **C'est vrai d'un écran vide, pas d'un écran qui DIT qu'il est vide** :
+ * une section sans ligne affiche désormais « Rien dans cette section », au lieu
+ * de rendre un bloc sans rangée. Et l'écran s'OUVRE sur la section qui demande
+ * un geste (`segmentDOuverture`), donc on n'y atterrit jamais par hasard.
+ *
+ * L'autre moitié — « les sections montrent tout d'un coup d'œil » — reposait sur
+ * le VOLUME : `GET /trips/my` appelle `findMany` **sans `take`**, donc un
+ * Voyageur qui a publié quarante trajets reçoit quarante lignes, et « d'un coup
+ * d'œil » devient faux. **Aucun TRI n'est ajouté pour autant** (D150 1A) :
+ * l'ordre est décidé et écrit — voyage le plus proche d'abord.
+ *
+ * ET LES CARTES SONT DEVENUES DES RANGÉES d'un bloc groupé : la bordure et le
+ * `borderRadius: 16` de chaque carte sont portés une seule fois par le bloc.
  *
  * UNE ACTION PAR CARTE, celle qui fait AVANCER le trajet (finir un
  * brouillon, remettre en ligne une pause). Les gestes qui défont — annuler,
@@ -32,6 +43,8 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
+import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -52,12 +65,14 @@ import {
 import { deposerLeBillet, supprimerLeBrouillon } from '@/lib/api/publish.api';
 import {
   actionMiseEnAvant,
-  compteEnCours,
+  SECTIONS,
   grouperLesTrajets,
   peut,
   trajetDeLApi,
+  type SectionDesTrajets,
   type TrajetDeLaListe,
 } from '@/lib/mes-trajets';
+import { segmentDOuverture } from '@/lib/segment-d-ouverture';
 import { intlTagFor } from '@/lib/number-format';
 import { formatPerKg } from '@/lib/pricing-example';
 import { remplacerLeBrouillon } from '@/lib/publish-draft';
@@ -82,6 +97,13 @@ function MesTrajetsContent() {
 
   const [bruts, setBruts] = useState<Record<string, unknown>[] | null>(null);
   const [occupe, setOccupe] = useState<string | null>(null);
+  /**
+   * **`null` = « le membre n'a pas choisi », pas « aucune section ».** Tant
+   * qu'il n'a rien touché, la section est CALCULÉE à chaque rendu, donc elle
+   * suit l'arrivée des données — mémoriser un défaut le figerait sur la valeur
+   * connue avant la réponse du serveur (famille de D106).
+   */
+  const [choisie, setChoisie] = useState<SectionDesTrajets | null>(null);
 
   const recharger = useCallback(async () => {
     const trajets = await mesTrajets();
@@ -106,6 +128,13 @@ function MesTrajetsContent() {
     .map(trajetDeLApi)
     .filter((trajet): trajet is TrajetDeLaListe => trajet !== null);
   const groupes = grouperLesTrajets(trajets);
+
+  /** Combien de lignes porte une section — `grouperLesTrajets` retire les vides. */
+  const compterLaSection = (section: SectionDesTrajets) =>
+    groupes.find((groupe) => groupe.section === section)?.trajets.length ?? 0;
+
+  const section = choisie ?? segmentDOuverture(SECTIONS, compterLaSection);
+  const visibles = groupes.find((groupe) => groupe.section === section)?.trajets ?? [];
 
   /** Un geste de cycle de vie : il JETTE, et son refus se montre. */
   const agir = useCallback(
@@ -212,22 +241,38 @@ function MesTrajetsContent() {
             </Pressable>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.liste}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('count', { count: compteEnCours(trajets) })}
-            </ThemedText>
-
-            {groupes.map((groupe) => (
-              <View key={groupe.section} style={styles.groupe}>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {t(`sections.${groupe.section}`)}
+          <>
+            {/* HORS du défilement : le filtre doit rester sous le pouce quand la
+                liste est longue — c'est le cas qui le justifie (D150 0A). */}
+            <FiltreDeSections
+              segments={SECTIONS.map((nom) => ({
+                section: nom,
+                libelle: t(`sections.${nom}`),
+                compte: compterLaSection(nom),
+              }))}
+              courant={section}
+              onChangeAction={setChoisie}
+              nomAccessible={t('filterLabel')}
+              formaterLeCompte={(libelle, compte) =>
+                t('sectionWithCount', { section: libelle, count: compte })
+              }
+            />
+            <ScrollView contentContainerStyle={styles.liste}>
+              {visibles.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
+                  {t('sectionEmpty')}
                 </ThemedText>
-                {groupe.trajets.map((trajet) => (
-                  <Carte key={trajet.id} trajet={trajet} />
-                ))}
-              </View>
-            ))}
-          </ScrollView>
+              ) : (
+                /* `retrait={0}` : une rangée de trajet n'a pas de carré d'icône
+                   en tête, donc son séparateur part du bord du contenu. */
+                <BlocDeReglages retrait={0}>
+                  {visibles.map((trajet) => (
+                    <Carte key={trajet.id} trajet={trajet} />
+                  ))}
+                </BlocDeReglages>
+              )}
+            </ScrollView>
+          </>
         )}
       </SafeAreaView>
     </ThemedView>
@@ -255,7 +300,7 @@ function MesTrajetsContent() {
           }`;
 
     return (
-      <View style={[styles.carte, { borderColor: theme.backgroundElement }]}>
+      <View style={styles.carte}>
         <View style={styles.enTete}>
           {/* D133 — DEUX lignes depuis que le pays est là. Vu à l'écran :
               « Bruxelles, Belgique → Kinshasa, C… » — un corridor tronqué ne
@@ -454,19 +499,18 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.five,
   },
+  centreTexte: { textAlign: 'center' },
   liste: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
     paddingBottom: Spacing.five,
     gap: Spacing.four,
   },
-  groupe: {
-    gap: Spacing.two,
-  },
+  // D150 1G — PLUS DE BORDURE NI DE RAYON : c'est le bloc groupé qui les porte,
+  // une seule fois pour toute la section, avec ses séparateurs en retrait. Une
+  // carte dans un bloc donnerait deux cadres imbriqués.
   carte: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.four,
+    paddingVertical: Spacing.three,
     gap: Spacing.one,
   },
   enTete: {

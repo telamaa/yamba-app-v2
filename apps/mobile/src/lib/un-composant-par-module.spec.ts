@@ -97,11 +97,9 @@ const TOUS = SOURCES.flatMap(imbriques);
  */
 const TOLERES: Record<string, string> = {
   'app/trips/mine.tsx:Carte':
-    'carte de liste sans champ : elle se remonte, ce qui coûte en animation, mais aucun focus ne se perd',
+    'carte de liste sans champ : aucun focus en jeu. Elle FERME sur l’état du cycle de vie de l’écran (`agir`, `occupe`), contrairement à sa jumelle des envois qui ne fermait sur rien et qui est sortie avec D150 — *c’est la fermeture qui la retient prisonnière* (D148 1B)',
   'app/trips/mine.tsx:Bouton':
     'bouton de liste sans champ — même raison que la carte au-dessus, et même lot à venir',
-  'app/shipments/mine.tsx:Carte':
-    'jumelle de la carte de `trips/mine.tsx` : les deux sortiront ensemble ou pas du tout',
   'app/booking/places.tsx:PlaceGroup':
     'structure identique à celle de Publier, mais SANS champ de saisie : aucun focus en jeu',
   'app/booking/places.tsx:PlaceRow':

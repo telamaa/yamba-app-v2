@@ -10,59 +10,70 @@
  * voyait son suivi une fois, fermait l'app, et ne pouvait plus jamais y
  * revenir — ni au code de livraison, ni au rendez-vous, ni à la notation.
  *
- * TROIS SECTIONS, PAS DE FILTRE (comme « Mes trajets », D111 quinquies). Le
- * site pose quatre pastilles au-dessus d'une liste DÉJÀ sectionnée par les
- * trois mêmes groupes : taper « En cours » y affiche la section déjà
- * visible, et taper « Terminés » CACHE les deux groupes qui réclament une
- * action. On ne transpose pas.
+ * TROIS SECTIONS, ET DEPUIS D150 UN FILTRE — LE REFUS D'ICI EST RÉPONDU, PAS
+ * IGNORÉ. Ce fichier disait : « taper "Terminés" CACHE les deux groupes qui
+ * réclament une action ». **L'objection était juste telle qu'elle était écrite**,
+ * et deux mécanismes y répondent : l'écran s'OUVRE sur la section qui demande un
+ * geste (`segmentDOuverture`), donc on n'atterrit jamais sur une section qui
+ * masque une action ; et la pastille de la barre d'onglets compte ce qui attend,
+ * quel que soit le segment affiché (D114). *Un filtre n'est dangereux que s'il
+ * est le seul endroit où l'on apprend qu'il reste quelque chose à faire.*
+ *
+ * L'autre moitié de l'objection — « taper En cours affiche la section déjà
+ * visible » — reposait sur le VOLUME, et la mesure l'a défaite : `GET
+ * /me/bookings` appelle `findMany` **sans `take`**, donc un Expéditeur qui a
+ * envoyé quarante colis reçoit quarante lignes. Ce qui est vrai à dix lignes ne
+ * l'est pas à quarante. **Aucun TRI n'est ajouté pour autant** (D150 1A) :
+ * l'ordre existe, il est décidé et écrit.
+ *
+ * ET LES CARTES SONT DEVENUES DES RANGÉES d'un bloc groupé (D150 1G) : la
+ * bordure et le `borderRadius: 16` de chaque carte sont portés une seule fois
+ * par le bloc, avec ses séparateurs en retrait.
  *
  * ET « À TRAITER » SE DÉDUIT DE CE QUE LE SERVEUR ACCORDE, pas d'une table
  * de statuts — voir `lib/mes-envois.ts`.
  */
-import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLocale, useTranslations } from 'use-intl';
-
-import type { SupportedLocale } from '@packages/api-contracts/locale';
+import { useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
+import { RangeeDEnvoi } from '@/components/activite/rangee-d-envoi';
 import { IdentityGate } from '@/components/identity-gate';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { mesEnvois } from '@/lib/api/shipment.api';
 import {
-  actionMiseEnAvant,
-  compteEnCours,
   envoiDeLApi,
   grouperLesEnvois,
+  SECTIONS,
   type EnvoiDeLaListe,
+  type SectionDesEnvois,
 } from '@/lib/mes-envois';
-import { intlTagFor } from '@/lib/number-format';
-import { formatMoneyFromCents } from '@/lib/pricing-example';
-import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
-import { formatDayMonth } from '@/lib/trip-format';
-import { countryName } from '@/lib/country-name';
-import { habillageDuTon, tonDeLEnvoi } from '@/lib/ton-du-statut';
-import { libelleVilleEtPays } from '@/lib/ville-et-pays';
+import { segmentDOuverture } from '@/lib/segment-d-ouverture';
 
 function MesEnvoisContent() {
   const t = useTranslations('myShipments');
-  // Le décompte parle le dictionnaire de l'écran de suivi : un même délai
-  // ne s'écrit pas de deux façons selon l'écran qui le montre.
-  const tc = useTranslations('shipment');
-  const locale = useLocale() as SupportedLocale;
-  const tag = intlTagFor(locale);
   const theme = useTheme();
-  const sombre = useColorScheme() === 'dark';
   const topInset = useTopInset();
+
+  /**
+   * **`null` VEUT DIRE « LE MEMBRE N'A PAS CHOISI », PAS « AUCUNE SECTION ».**
+   * Tant qu'il n'a rien touché, la section affichée est CALCULÉE à chaque rendu
+   * par `segmentDOuverture` — donc elle suit l'arrivée des données. Mémoriser un
+   * choix par défaut le figerait sur la valeur connue au premier rendu, avant
+   * même que `mesEnvois()` ait répondu : c'est le piège de D106, *quand on
+   * persiste un état, on demande ce que sa valeur vide veut dire.*
+   */
+  const [choisie, setChoisie] = useState<SectionDesEnvois | null>(null);
 
   const [bruts, setBruts] = useState<unknown[] | null>(null);
 
@@ -85,9 +96,12 @@ function MesEnvoisContent() {
     .filter((envoi): envoi is EnvoiDeLaListe => envoi !== null);
   const groupes = grouperLesEnvois(envois);
 
-  const ouvrir = useCallback((id: string) => {
-    router.push({ pathname: '/shipment/[id]', params: { id } });
-  }, []);
+  /** Combien de lignes porte une section — `grouperLesEnvois` retire les vides. */
+  const compterLaSection = (section: SectionDesEnvois) =>
+    groupes.find((groupe) => groupe.section === section)?.envois.length ?? 0;
+
+  const section = choisie ?? segmentDOuverture(SECTIONS, compterLaSection);
+  const visibles = groupes.find((groupe) => groupe.section === section)?.envois ?? [];
 
   return (
     <ThemedView style={styles.container}>
@@ -125,130 +139,51 @@ function MesEnvoisContent() {
             </Pressable>
           </View>
         ) : (
-          <ScrollView contentContainerStyle={styles.liste}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('count', { count: compteEnCours(envois) })}
-            </ThemedText>
-
-            {groupes.map((groupe) => (
-              <View key={groupe.section} style={styles.groupe}>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {t(`sections.${groupe.section}`)}
+          <>
+            {/* Le filtre est HORS du défilement : il doit rester sous le pouce
+                quand la liste est longue — c'est précisément le cas qui le
+                justifie (D150 0A). */}
+            <FiltreDeSections
+              segments={SECTIONS.map((nom) => ({
+                section: nom,
+                libelle: t(`sections.${nom}`),
+                compte: compterLaSection(nom),
+              }))}
+              courant={section}
+              onChangeAction={setChoisie}
+              nomAccessible={t('filterLabel')}
+              /* Le compteur passe par ICU : un nombre affiché s'écrit dans la
+                 langue de celui qui le lit (D108). */
+              formaterLeCompte={(libelle, compte) =>
+                t('sectionWithCount', { section: libelle, count: compte })
+              }
+            />
+            <ScrollView contentContainerStyle={styles.liste}>
+              {visibles.length === 0 ? (
+                // La section CHOISIE est vide, mais le compte ne l'est pas : on
+                // le dit ici plutôt que de rendre un bloc sans rangée, qui se
+                // lirait comme un défaut de chargement.
+                <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
+                  {t('sectionEmpty')}
                 </ThemedText>
-                {groupe.envois.map((envoi) => (
-                  <Carte key={envoi.id} envoi={envoi} />
-                ))}
-              </View>
-            ))}
-          </ScrollView>
+              ) : (
+                /* `retrait={0}` : une rangée d'envoi n'a pas de carré d'icône en
+                   tête, donc son séparateur part du bord du contenu. Le défaut
+                   du gabarit (41 px, dérivé de l'icône des réglages) le ferait
+                   flotter au milieu de rien (D150 1G). */
+                <BlocDeReglages retrait={0}>
+                  {visibles.map((envoi) => (
+                    <RangeeDEnvoi key={envoi.id} envoi={envoi} />
+                  ))}
+                </BlocDeReglages>
+              )}
+            </ScrollView>
+          </>
         )}
       </SafeAreaView>
     </ThemedView>
   );
 
-  function Carte({ envoi }: { envoi: EnvoiDeLaListe }) {
-    const enAvant = actionMiseEnAvant(envoi);
-
-    const route =
-      envoi.depart.length > 0 && envoi.arrivee.length > 0
-        ? t('route', {
-            from: libelleVilleEtPays(envoi.depart, paysDe(envoi.paysDepart, locale)),
-            to: libelleVilleEtPays(envoi.arrivee, paysDe(envoi.paysArrivee, locale)),
-          })
-        : t('noRoute');
-
-    const quand =
-      envoi.dateDepart === null
-        ? t('noDate')
-        : `${formatDayMonth(new Date(`${envoi.dateDepart}T12:00:00`), locale)}${
-            envoi.heureDepart.length > 0 ? ` · ${envoi.heureDepart}` : ''
-          }`;
-
-    // La demande en attente est la seule qui MEURT toute seule (DEA-01) :
-    // c'est la seule qui mérite un décompte. Recalculé au rendu, pas à la
-    // seconde — un délai en heures n'a pas besoin d'une horloge.
-    const habillage = habillageDuTon(tonDeLEnvoi(envoi.statut), sombre);
-    const left = envoi.expireLe ? remainingUntil(envoi.expireLe, Date.now()) : null;
-    const attente = envoi.expireLe
-      ? left
-        ? t('expiresIn', {
-            remaining: tc(`countdown.${remainingLabel(left).key}`, remainingLabel(left).values),
-          })
-        : t('expired')
-      : null;
-
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => ouvrir(envoi.id)}
-        style={({ pressed }) => [
-          styles.carte,
-          { borderColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 },
-        ]}>
-        <View style={styles.enTete}>
-          {/* D133 — DEUX lignes depuis que le pays est là. Vu à l'écran :
-              « Bruxelles, Belgique → Kinshasa, C… » — un corridor tronqué ne
-              dit plus où va le colis, et c'est précisément ce que le pays
-              venait ajouter. La carte grandit d'une ligne quand il le faut ;
-              elle n'en perd aucune quand le pays manque. */}
-          <ThemedText type="smallBold" style={styles.route} numberOfLines={2}>
-            {route}
-          </ThemedText>
-          {/* D133 — LE STATUT SE VOIT AVANT D'ÊTRE LU. Les neuf statuts se
-              peignaient de la même encre : « En route » et « Terminé » étaient
-              indiscernables sur une liste qu'on parcourt du pouce. Le ton vient
-              de `lib/ton-du-statut.ts`, miroir de la règle du site. Le MOT
-              reste : la couleur accélère la lecture, elle ne la remplace pas
-              (WCAG 1.4.1). */}
-          <View style={[styles.badge, { backgroundColor: habillage.fond }]}>
-            <ThemedText type="small" style={{ color: habillage.encre }}>
-              {t(`status.${envoi.statut}`)}
-            </ThemedText>
-          </View>
-        </View>
-
-        <ThemedText type="small" themeColor="textSecondary">
-          {quand}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-          {envoi.voyageur.length > 0 ? t('carrier', { name: envoi.voyageur }) : t('noCarrier')}
-          {envoi.totalCents === null
-            ? ''
-            : ` · ${formatMoneyFromCents(envoi.totalCents, tag, envoi.devise ?? undefined)}`}
-        </ThemedText>
-
-        {attente === null ? null : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {attente}
-          </ThemedText>
-        )}
-
-        {enAvant === null ? null : (
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                enAvant === 'noter'
-                  ? router.push({ pathname: '/shipment/[id]/rate', params: { id: envoi.id } })
-                  : ouvrir(envoi.id)
-              }
-              style={({ pressed }) => [
-                styles.bouton,
-                { borderColor: Brand.mango, opacity: pressed ? 0.7 : 1 },
-              ]}>
-              <ThemedText type="smallBold">{t(`actions.${enAvant}`)}</ThemedText>
-            </Pressable>
-            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
-          </View>
-        )}
-      </Pressable>
-    );
-  }
-}
-
-/** Le pays dans la langue du LECTEUR ; vide si le code est inconnu. */
-function paysDe(code: string | null, locale: string): string {
-  return countryName(code, locale) ?? '';
 }
 
 export default function MesEnvoisScreen() {
@@ -296,42 +231,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.five,
     gap: Spacing.four,
-  },
-  groupe: {
-    gap: Spacing.two,
-  },
-  carte: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: Spacing.four,
-    gap: Spacing.one,
-  },
-  enTete: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  route: {
-    flex: 1,
-    minWidth: 0,
-  },
-  badge: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 2,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.two,
-  },
-  bouton: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    minHeight: 44,
-    justifyContent: 'center',
   },
   cta: {
     backgroundColor: Brand.mango,

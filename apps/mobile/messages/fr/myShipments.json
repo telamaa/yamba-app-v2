@@ -32,5 +32,8 @@
   "emptyTitle": "Aucun envoi pour l'instant",
   "emptyBody": "Trouve un Voyageur sur ta route et envoie ton premier colis.",
   "emptyCta": "Chercher un trajet",
-  "loadError": "Impossible de charger tes envois pour l'instant."
+  "loadError": "Impossible de charger tes envois pour l'instant.",
+  "filterLabel": "Filtrer les envois",
+  "sectionWithCount": "{section} ({count, number})",
+  "sectionEmpty": "Rien dans cette section."
 }

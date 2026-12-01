@@ -17864,3 +17864,220 @@ expect(CARTE).toContain('COTE_DE_LA_PHOTO / 2');   // la pastille est RONDE par 
 Typecheck des **deux** programmes du mobile à 0 erreur · miroir FR/EN vérifié clé par clé · page vue
 de bout en bout sur l'émulateur Android (clair **et** sombre), route et porte vues sur le simulateur
 iOS.
+
+# Chapitre — Rouvrir un refus sans le piétiner (D150)
+
+Ce lot n'apprend presque rien de nouveau sur React Native. Il apprend quelque chose de plus rare :
+**comment traiter une demande qui contredit quatre décisions déjà prises.**
+
+## Partie 1 — Un refus n'est pas une opinion, c'est un argument daté
+
+Quand C4 demande « tri et filtre par statut », quatre décisions l'avaient déjà refusé. La tentation
+est double, et les deux voies sont mauvaises :
+
+- **Exécuter en silence** — le demandeur a raison parce qu'il demande. On défait alors un
+  raisonnement sans savoir lequel, et il reviendra.
+- **Refuser en citant** — « D133 a tranché ». C'est opposer une autorité, pas un argument.
+
+La troisième voie : **lire ce que chaque refus dit, et chercher sa prémisse**.
+
+| Refus | Prémisse |
+|---|---|
+| « trois à dix lignes » | un **volume** |
+| « les sections montrent tout d'un coup d'œil » | le même **volume** |
+| « taper Terminés cache ce qui réclame une action » | un **risque**, indépendant du volume |
+| « un écran vide se lit comme une panne » | un **rendu**, indépendant du volume |
+
+Deux prémisses sur quatre sont le même fait, et ce fait se mesure :
+
+```
+$ grep -A25 "getMyBookings" apps/deal-service/src/controllers/deal.controller.ts | grep -E "take|skip"
+(rien)
+```
+
+`findMany` **sans `take`** : il n'y a pas de pagination. Le « trois à dix » décrivait le jeu d'essai.
+
+> **Une contrainte se re-mesure avant d'être opposée.** Ce dépôt l'avait déjà payé : D132 refusait un
+> libellé dans la barre d'onglets au nom d'un calcul de hauteur — exact quand il avait été fait,
+> faux après que la barre eut grandi dans le même lot.
+
+Les deux prémisses restantes ne tombent pas. Elles se traitent : on **outille** le risque, on
+**corrige** le rendu. C'est ce que fait D150 1F (ouvrir sur la section qui demande un geste) et la
+phrase « Rien dans cette section ».
+
+## Partie 2 — Garder une absence
+
+Le tri reste refusé. Et c'est le garde le plus difficile à écrire, parce que **du code qui n'existe
+pas ne casse aucun test** :
+
+```ts
+describe('AUCUN sélecteur de tri n’existe, et c’est une décision', () => {
+  it.each(ECRANS)('%s ne trie pas à la demande', (_nom, chemin) => {
+    for (const interdit of ['sortBy', 'setTri', 'ordreChoisi', 'TRIS', 'sortOrder']) {
+      expect(sansCommentaires(lire(chemin)).includes(interdit)).toBe(false);
+    }
+  });
+});
+```
+
+Deux détails font la différence entre ce garde et un vœu pieux :
+
+1. **`sansCommentaires` d'abord.** Le commentaire qui explique pourquoi il n'y a pas de tri contient
+   le mot « tri » — cinquième fois dans ce dépôt qu'un détecteur rougit sur sa propre explication.
+2. **La raison est dans la fiche**, pas seulement dans le registre. Quelqu'un qui fait rougir ce test
+   lit immédiatement *pourquoi* il existe, au lieu de le supprimer pour passer.
+
+## Partie 3 — Faire tenir une invariante par le compilateur plutôt que par un `if`
+
+La règle d'ouverture a besoin d'« au moins une section ». Le réflexe serait :
+
+```ts
+if (sections.length === 0) throw new Error('aucune section');   // ❌ une branche à tester
+```
+
+Mieux : **le dire au type**.
+
+```ts
+export function segmentDOuverture<S extends string>(
+  sections: readonly [S, ...S[]],        // un N-UPLET : vide ne compile pas
+  compter: (section: S) => number
+): S
+```
+
+Côté appelants, il fallait que les trois catalogues soient des n-uplets, pas des tableaux :
+
+```ts
+// avant — un tableau : TS ne sait pas qu'il y a au moins un élément
+export const SECTIONS: readonly SectionDesEnvois[] = ['aTraiter', 'enCours', 'passes'];
+
+// après — un n-uplet, ET la vérification d'appartenance à l'union
+export const SECTIONS = ['aTraiter', 'enCours', 'passes'] as const
+  satisfies readonly SectionDesEnvois[];
+```
+
+`as const` fige le n-uplet ; `satisfies` vérifie que chaque valeur appartient bien à l'union **sans
+élargir le type**. Les deux ensemble donnent ce qu'aucun des deux ne donne seul.
+
+> **Un garde que le compilateur tient ne se contourne pas par distraction**, et il n'a pas besoin
+> d'une fiche pour prouver qu'il marche.
+
+## Partie 4 — `Number.isFinite` avant une comparaison, et pourquoi c'est préventif
+
+```ts
+export function afficheLeCompte(n: number): boolean {
+  return Number.isFinite(n) && n > 0;
+}
+```
+
+`NaN > 0` est **faux**, donc `n > 0` suffirait aujourd'hui. Le garde est là pour qu'un refactor ne
+l'inverse pas (`!(n <= 0)` rendrait `true` sur `NaN`), et la fiche l'épingle. C'est le défaut de
+`formatExpiresIn` — *toute comparaison avec `NaN` est fausse, donc la dernière branche d'une cascade
+n'est pas un cas, c'est un fourre-tout* — attrapé avant d'arriver.
+
+## Partie 5 — Vérifier un composant « universal », à chaque fois
+
+D149 avait trouvé un `Picker` universel qui rendait le bon contrôle sur deux plateformes et un champ
+de formulaire sur la troisième. Le réflexe serait d'en conclure que les composants universels sont
+suspects. **La bonne conclusion est qu'il faut regarder, pas généraliser** :
+
+```
+$ ls node_modules/@expo/ui/src/community/segmented-control/
+SegmentedControl.android.tsx   SegmentedControl.ios.tsx   SegmentedControl.tsx
+```
+
+- iOS : `pickerStyle('segmented')` → le contrôle segmenté du système ;
+- Android : `SingleChoiceSegmentedButtonRow` → Material 3 ;
+- générique : un repli.
+
+Les trois sont justes, **et les trois portent leur propre `Host`**. Aucun jumeau à écrire cette fois.
+
+> « Universel » décrit la **signature**, jamais la justesse — et cela se tranche **au cas par cas**,
+> en lisant le paquet, pas en appliquant la conclusion du lot précédent.
+
+## Partie 6 — Généraliser un gabarit par une prop, pas par une copie
+
+Le bloc groupé de D149 insère ses séparateurs après le carré d'icône des réglages. Une liste
+d'Activité n'a pas d'icône de tête : son séparateur doit partir du bord du contenu.
+
+Deux façons de faire :
+
+```tsx
+// ❌ un second composant qui recopie les neuf dixièmes du premier
+export function BlocDeListe({ children }) { /* … */ }
+
+// ✅ une prop nommée, avec le défaut inchangé
+export function BlocDeReglages({ retrait = RETRAIT_DE_SEPARATEUR, children }) { /* … */ }
+```
+
+La seconde garde **un** composant à corriger le jour où le bord arrondi change. C'est la leçon de
+D110 appliquée à un gabarit : *une source de vérité qu'on duplique cesse d'en être une.*
+
+## Partie 7 — Quand une fiche rouge est une bonne nouvelle
+
+Extraire la carte des envois dans son propre module a fait rougir **trois** fiches qui nommaient
+`shipments/mine.tsx` : le ton de statut, le recensement des surfaces de texte, et une exception
+tolérée de composants imbriqués.
+
+Aucune n'était un faux positif. Elles étaient **le seul endroit du dépôt qui savait que ce fichier
+portait ces trois choses**. La correction n'est pas de les assouplir, c'est de les faire **suivre
+l'objet** :
+
+```ts
+// avant
+const ecrans = ['apps/mobile/src/app/shipments/mine.tsx', …];
+// après
+const ecrans = ['apps/mobile/src/components/activite/rangee-d-envoi.tsx', …];
+```
+
+Et l'exception tolérée, elle, est **retirée** — pas reconduite : *une exception qui ne désigne plus
+rien survit à son objet et rassure sans rien garder.*
+
+## Partie 8 — Un détecteur qui vise une forme attrape autre chose
+
+Pour trouver les clés de style devenues mortes :
+
+```python
+cles = re.findall(r'^  (\w+):', source, re.M)      # ❌ sur TOUT le fichier
+```
+
+Ce motif a signalé `colis` dans `deals/mine.tsx`. Ce n'est pas une clé de style : c'est un
+**paramètre de fonction** indenté de deux espaces.
+
+```python
+tete, bloc = source.split('const styles = StyleSheet.create({', 1)   # ✅ on cadre d'abord
+cles = re.findall(r'^  (\w+):', bloc.split('});')[0], re.M)
+```
+
+> *On vise le SENS, pas la forme.* Un détecteur qui ne cadre pas son périmètre finit par accuser du
+> code correct — et, ici, par faire supprimer un paramètre de fonction.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Opposer un refus sans re-mesurer sa prémisse | une demande légitime rejetée | re-mesurer **avant** de citer |
+| Exécuter une demande qui contredit un refus | un raisonnement défait sans le savoir | traiter les prémisses une par une |
+| Un garde d'ABSENCE sans sa raison | le test est supprimé pour passer | la raison vit **dans** la fiche |
+| Un détecteur qui ne cadre pas son périmètre | un paramètre de fonction pris pour un style mort | cadrer, puis chercher |
+| Une raison d'exception qui **promet** | une dette déguisée en plan | ne décrire que ce qui est |
+| Un `useState` qui mémorise un choix par défaut | le choix se fige sur la valeur connue avant la réponse du serveur | `null` = « pas choisi », et on recalcule |
+| Deux cadres imbriqués (bloc + carte) | une liste qui ne ressemble plus au système | la bordure est portée **une fois**, par le bloc |
+
+## Pour aller plus loin
+
+- `as const satisfies` (TS 4.9+) : figer un littéral **et** vérifier son type sans l'élargir. Le
+  couple résout ce que chacun seul ne résout pas.
+- Les extensions de plateforme de `@expo/ui` : chaque composant « universal » est en réalité trois
+  fichiers. Les lire prend trente secondes et évite un jumeau inutile — ou en révèle un nécessaire.
+- Material 3 `SegmentedButton` contre le contrôle segmenté d'iOS : même rôle, deux animations, deux
+  hauteurs, deux façons de marquer la sélection (une coche à gauche côté Material). C'est exactement
+  ce qu'on vient chercher en déclarant une fois pour trois rendus.
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 98 / 2 092 | **99 / 2 119** |
+
+Typecheck des deux programmes à 0 · trois écrans vus sur l'émulateur Pixel 6 en thème sombre · iOS
+non vu (`simctl` ne sait pas taper).
