@@ -36,6 +36,28 @@ const { cancelTrip, pauseTrip, resumeTrip, publishTrip, archiveTrip } = require(
 const VOYAGEUR = "64b000000000000000000001";
 const TRIP = "64b0000000000000000000aa";
 
+/**
+ * **Les deux dates sont RELATIVES, et c'est une correction, pas un style.** Elles étaient
+ * écrites en dur (`departureAt: 2026-12-01T10:00:00Z`) : « confortablement dans le futur »
+ * le jour où la fiche a été écrite, **passée depuis trois heures le 01/12/2026**. Les trois
+ * fiches A196 sont donc devenues rouges d'un coup, sans qu'une ligne de code ait bougé —
+ * `publishTrip` répondait « the departure date has passed », et le motif attendu
+ * (`TRIP_STATE_CHANGED`, 409) était remplacé par `TRIP_TRANSITION_NOT_ALLOWED`, 400.
+ *
+ * *Une fiche dont le verdict dépend du calendrier ne teste pas ce qu'elle croit tester* : ici
+ * elle n'épinglait plus la concurrence mais la fraîcheur d'un littéral. Le défaut est d'autant
+ * plus coûteux qu'il est trompeur — découvert pendant la montée au SDK 58 (D146), il a d'abord
+ * eu l'air d'une régression de la migration, alors que trip-service n'a aucun lien avec Expo.
+ *
+ * Ce que la fiche veut dire est « un départ à venir » et « une publication déjà faite », pas
+ * deux dates : elles le disent maintenant. Le bon patron existait déjà trois fichiers plus
+ * loin — `ticket-status.rules.spec.ts` INJECTE son `MAINTENANT` dans une fonction pure, et la
+ * relation entre ses deux dates est stable pour toujours. *Quand on corrige une classe de
+ * défaut, la première question n'est pas « comment » mais « où est-ce déjà résolu ».*
+ */
+const DEPART_A_VENIR = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+const PUBLIE_IL_Y_A_LONGTEMPS = () => new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+
 /** Le trajet tel que la requête l'a LU (c'est sur cet état que la machine a jugé). */
 function trajet(over: Record<string, unknown> = {}) {
   return {
@@ -45,9 +67,9 @@ function trajet(over: Record<string, unknown> = {}) {
     isDeleted: false,
     reservedKg: 0,
     capacityKg: 20,
-    departureAt: new Date("2026-12-01T10:00:00.000Z"),
+    departureAt: DEPART_A_VENIR(),
     cancelledAt: null,
-    publishedAt: new Date("2026-09-01T10:00:00.000Z"),
+    publishedAt: PUBLIE_IL_Y_A_LONGTEMPS(),
     categoryConditions: [],
     pricePerKgCents: 1000,
     originTimezone: "Europe/Paris",
