@@ -188,105 +188,124 @@ export default function PublishWhenScreen() {
     </PublishStepFrame>
   );
 
-  function LigneDate({
-    valeur,
-    label,
-    nomComplet,
-    onPressAction,
-  }: {
-    valeur: string | null;
-    /** Ce qui s'AFFICHE (« Date ») — le groupe au-dessus dit déjà « Départ ». */
-    label: string;
-    /** Ce qu'ANNONCE un lecteur d'écran, qui n'a pas le groupe sous les yeux. */
-    nomComplet: string;
-    onPressAction: () => void;
-  }) {
-    // « Samedi 28 novembre 2026 » sur une ligne de formulaire : quatre mots
-    // pour une information qui en demande deux. L'année est celle en cours ou
-    // la suivante — personne ne publie un vol pour 2029.
-    const ecrit = valeur === null ? '' : formatDayMonth(new Date(`${valeur}T12:00:00`), locale);
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${nomComplet} : ${ecrit === '' ? t('when.pickDate') : ecrit}`}
-        onPress={onPressAction}
-        style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
-        <Ionicons name="calendar-outline" size={18} color={theme.textSecondary} />
-        <ThemedText type="small" themeColor="textSecondary" style={styles.rowLabel}>
-          {label}
-        </ThemedText>
-        {ecrit === '' ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('when.pickDate')}
-          </ThemedText>
-        ) : (
-          <ThemedText type="smallBold" numberOfLines={1}>
-            {ecrit}
-          </ThemedText>
-        )}
-        <Ionicons name="chevron-forward" size={16} color={theme.backgroundSelected} />
-      </Pressable>
-    );
-  }
+}
 
-  function LigneHeure({
-    label,
-    nomComplet,
-    valeur,
-    onChangeAction,
-  }: {
-    label: string;
-    nomComplet: string;
-    valeur: string;
-    onChangeAction: (heure: string) => void;
-  }) {
-    return (
-      <View style={styles.row}>
-        <Ionicons name="time-outline" size={18} color={theme.textSecondary} />
-        <ThemedText type="small" themeColor="textSecondary" style={styles.rowLabel}>
-          {label}
+/**
+ * **D148 1B — LES TROIS VIVAIENT DANS LE CORPS DE L'ÉCRAN**, et `LigneHeure`
+ * porte un `TextInput` : à chaque rendu, une nouvelle identité de fonction, donc
+ * un sous-arbre démonté, donc un champ détruit et recréé — le focus partait à
+ * **chaque caractère**, l'écran se re-rendant à chaque frappe du brouillon.
+ *
+ * `Raccourci` ne porte aucun champ et ne perdait donc pas de focus. Il sort
+ * quand même : *on ne laisse pas la moitié d'un fichier suivre une règle que
+ * l'autre moitié enfreint* — c'est ainsi que la règle redevient une exception,
+ * puis une habitude.
+ */
+function LigneDate({
+  valeur,
+  label,
+  nomComplet,
+  onPressAction,
+}: {
+  valeur: string | null;
+  /** Ce qui s'AFFICHE (« Date ») — le groupe au-dessus dit déjà « Départ ». */
+  label: string;
+  /** Ce qu'ANNONCE un lecteur d'écran, qui n'a pas le groupe sous les yeux. */
+  nomComplet: string;
+  onPressAction: () => void;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  const locale = useLocale() as SupportedLocale;
+  // « Samedi 28 novembre 2026 » sur une ligne de formulaire : quatre mots
+  // pour une information qui en demande deux. L'année est celle en cours ou
+  // la suivante — personne ne publie un vol pour 2029.
+  const ecrit = valeur === null ? '' : formatDayMonth(new Date(`${valeur}T12:00:00`), locale);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${nomComplet} : ${ecrit === '' ? t('when.pickDate') : ecrit}`}
+      onPress={onPressAction}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
+      <Ionicons name="calendar-outline" size={18} color={theme.textSecondary} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.rowLabel}>
+        {label}
+      </ThemedText>
+      {ecrit === '' ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('when.pickDate')}
         </ThemedText>
-        <TextInput
-          style={[styles.heure, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-          value={valeur}
-          onChangeText={(saisie) => onChangeAction(masqueHeure(saisie))}
-          onBlur={() => onChangeAction(normaliseHeure(valeur))}
-          placeholder="--:--"
-          placeholderTextColor={theme.textSecondary}
-          keyboardType="number-pad"
-          maxLength={5}
-          accessibilityLabel={nomComplet}
-        />
-      </View>
-    );
-  }
+      ) : (
+        <ThemedText type="smallBold" numberOfLines={1}>
+          {ecrit}
+        </ThemedText>
+      )}
+      <Ionicons name="chevron-forward" size={16} color={theme.backgroundSelected} />
+    </Pressable>
+  );
+}
 
-  function Raccourci({
-    label,
-    choisi,
-    onPressAction,
-  }: {
-    label: string;
-    choisi: boolean;
-    onPressAction: () => void;
-  }) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ selected: choisi }}
-        onPress={onPressAction}
-        style={({ pressed }) => [
-          styles.chip,
-          {
-            borderColor: choisi ? Brand.mango : theme.backgroundElement,
-            backgroundColor: choisi ? theme.backgroundElement : 'transparent',
-            opacity: pressed ? 0.7 : 1,
-          },
-        ]}>
-        <ThemedText type={choisi ? 'smallBold' : 'small'}>{label}</ThemedText>
-      </Pressable>
-    );
-  }
+function LigneHeure({
+  label,
+  nomComplet,
+  valeur,
+  onChangeAction,
+}: {
+  label: string;
+  nomComplet: string;
+  valeur: string;
+  onChangeAction: (heure: string) => void;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  return (
+    <View style={styles.row}>
+      <Ionicons name="time-outline" size={18} color={theme.textSecondary} />
+      <ThemedText type="small" themeColor="textSecondary" style={styles.rowLabel}>
+        {label}
+      </ThemedText>
+      <TextInput
+        style={[styles.heure, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+        value={valeur}
+        onChangeText={(saisie) => onChangeAction(masqueHeure(saisie))}
+        onBlur={() => onChangeAction(normaliseHeure(valeur))}
+        placeholder="--:--"
+        placeholderTextColor={theme.textSecondary}
+        keyboardType="number-pad"
+        maxLength={5}
+        accessibilityLabel={nomComplet}
+      />
+    </View>
+  );
+}
+
+function Raccourci({
+  label,
+  choisi,
+  onPressAction,
+}: {
+  label: string;
+  choisi: boolean;
+  onPressAction: () => void;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: choisi }}
+      onPress={onPressAction}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          borderColor: choisi ? Brand.mango : theme.backgroundElement,
+          backgroundColor: choisi ? theme.backgroundElement : 'transparent',
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}>
+      <ThemedText type={choisi ? 'smallBold' : 'small'}>{label}</ThemedText>
+    </Pressable>
+  );
 }
 
 /** « Le lendemain » se LIT sur les deux dates, il ne se mémorise pas : un

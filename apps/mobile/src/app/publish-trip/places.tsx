@@ -115,7 +115,7 @@ export default function PublishPlacesScreen() {
             : t('places.pickupTitle', { city: draft.depart.ville })
         }
         lieux={draft.lieuxRemise}
-        contexte="lieuxRemise"
+        onChangeLieuAction={(index, patch) => modifier('lieuxRemise', index, patch)}
         manque={montreLesManques && manques.includes('lieuRemise')}
         messageDeManque={t('missing.lieuRemise')}
       />
@@ -127,150 +127,171 @@ export default function PublishPlacesScreen() {
             : t('places.deliveryTitle', { city: draft.arrivee.ville })
         }
         lieux={draft.lieuxLivraison}
-        contexte="lieuxLivraison"
+        onChangeLieuAction={(index, patch) => modifier('lieuxLivraison', index, patch)}
         manque={montreLesManques && manques.includes('lieuLivraison')}
         messageDeManque={t('missing.lieuLivraison')}
       />
     </PublishStepFrame>
   );
 
-  function Groupe({
-    titre,
-    lieux,
-    contexte,
-    manque,
-    messageDeManque,
-  }: {
-    titre: string;
-    lieux: LieuBrouillon[];
-    contexte: 'lieuxRemise' | 'lieuxLivraison';
-    manque: boolean;
-    messageDeManque: string;
-  }) {
-    return (
-      <View style={styles.group}>
-        <ThemedText type="smallBold" themeColor="textSecondary">
-          {titre}
-        </ThemedText>
-        {lieux.length === 0 ? (
-          <View style={[styles.carte, { borderColor: theme.backgroundElement }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('places.noMode')}
-            </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.dismissTo('/publish-trip')}
-              hitSlop={8}
-              style={styles.lienVersLeMode}>
-              <ThemedText type="smallBold" style={{ color: Brand.mango }}>
-                {t('places.noModeCta')}
-              </ThemedText>
-            </Pressable>
-          </View>
-        ) : (
-          lieux.map((lieu, index) => (
-            <Carte
-              key={`${lieu.kind}-${index}`}
-              lieu={lieu}
-              onChangeAction={(patch) => modifier(contexte, index, patch)}
-            />
-          ))
-        )}
-        {manque ? (
-          <View style={styles.manque}>
-            <Ionicons name="alert-circle-outline" size={15} color={Brand.mango} />
-            <ThemedText type="small" style={{ color: Brand.mango }}>
-              {messageDeManque}
-            </ThemedText>
-          </View>
-        ) : null}
-      </View>
-    );
-  }
+}
 
-  function Carte({
-    lieu,
-    onChangeAction,
-  }: {
-    lieu: LieuBrouillon;
-    onChangeAction: (patch: Partial<LieuBrouillon>) => void;
-  }) {
-    const nom = t(`places.${lieu.kind}`);
-    return (
-      <View
-        style={[
-          styles.carte,
-          { borderColor: lieu.actif ? Brand.mango : theme.backgroundElement },
-        ]}>
-        <View style={styles.entete}>
-          <Ionicons
-            name={lieu.kind === 'CITY_AREA' ? 'business-outline' : lieu.kind === 'AIRPORT' ? 'airplane-outline' : 'train-outline'}
-            size={18}
-            color={lieu.actif ? Brand.mango : theme.textSecondary}
-          />
-          <ThemedText type="smallBold" style={styles.enteteTexte}>
-            {nom}
+/**
+ * **D148 1B — CES DEUX COMPOSANTS VIVAIENT DANS LE CORPS DE L'ÉCRAN.** À chaque
+ * rendu, ils étaient de NOUVELLES identités de fonction : React comparant les
+ * types par identité, il concluait « autre composant » et **démontait le
+ * sous-arbre** — le `TextInput` était détruit puis recréé, et le focus partait.
+ * `usePublishDraft()` faisant re-rendre l'écran à chaque frappe, le remontage
+ * avait lieu à **chaque caractère**.
+ *
+ * *Les deux faits sont nécessaires, aucun ne suffit seul* — ce qui explique
+ * pourquoi le défaut ne touchait pas tous les écrans à store.
+ *
+ * Ils prennent désormais leurs propres hooks (`useTranslations`, `useTheme`)
+ * plutôt que de fermer sur ceux de l'écran, et la fermeture sur `contexte` +
+ * `modifier` est devenue une prop. *Un composant qui ne ferme sur rien peut
+ * vivre n'importe où ; c'est la fermeture qui le retenait prisonnier.*
+ */
+function Groupe({
+  titre,
+  lieux,
+  onChangeLieuAction,
+  manque,
+  messageDeManque,
+}: {
+  titre: string;
+  lieux: LieuBrouillon[];
+  onChangeLieuAction: (index: number, patch: Partial<LieuBrouillon>) => void;
+  manque: boolean;
+  messageDeManque: string;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  return (
+    <View style={styles.group}>
+      <ThemedText type="smallBold" themeColor="textSecondary">
+        {titre}
+      </ThemedText>
+      {lieux.length === 0 ? (
+        <View style={[styles.carte, { borderColor: theme.backgroundElement }]}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('places.noMode')}
           </ThemedText>
-          <Switch
-            value={lieu.actif}
-            onValueChange={(actif) => onChangeAction({ actif })}
-            trackColor={{ true: Brand.mango, false: theme.backgroundSelected }}
-            accessibilityLabel={`${t('places.enable')} — ${nom}`}
-          />
-        </View>
-
-        {/* Éteint, la carte se tait : ses réglages ne concernent personne tant
-            qu'elle n'est pas proposée. Ses valeurs, elles, sont gardées. */}
-        {lieu.actif ? (
-          <>
-            <TextInput
-              style={[styles.details, { color: theme.text, borderColor: theme.backgroundElement }]}
-              value={lieu.details}
-              onChangeText={(details) => onChangeAction({ details })}
-              placeholder={t('places.detailsPlaceholder')}
-              placeholderTextColor={theme.textSecondary}
-              accessibilityLabel={`${nom} — ${t('places.detailsPlaceholder')}`}
-            />
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('places.flexibility')}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.dismissTo('/publish-trip')}
+            hitSlop={8}
+            style={styles.lienVersLeMode}>
+            <ThemedText type="smallBold" style={{ color: Brand.mango }}>
+              {t('places.noModeCta')}
             </ThemedText>
-            <View style={styles.chips}>
-              {flexibilitesPour(lieu.kind).map((option) => {
-                const actif = memeFlexibilite(option, lieu);
-                const libelle =
-                  option.flexibility === 'RADIUS'
-                    ? t('places.RADIUS', { km: option.radiusKm ?? 0 })
-                    : t(`places.${option.flexibility}`);
-                return (
-                  <Pressable
-                    key={`${option.flexibility}-${option.radiusKm ?? 0}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: actif }}
-                    accessibilityLabel={`${nom} — ${libelle}`}
-                    onPress={() =>
-                      onChangeAction({
-                        flexibility: option.flexibility,
-                        radiusKm: option.radiusKm,
-                      })
-                    }
-                    style={({ pressed }) => [
-                      styles.chip,
-                      {
-                        borderColor: actif ? Brand.mango : theme.backgroundElement,
-                        backgroundColor: actif ? theme.backgroundElement : 'transparent',
-                        opacity: pressed ? 0.7 : 1,
-                      },
-                    ]}>
-                    <ThemedText type={actif ? 'smallBold' : 'small'}>{libelle}</ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </>
-        ) : null}
+          </Pressable>
+        </View>
+      ) : (
+        lieux.map((lieu, index) => (
+          <Carte
+            key={`${lieu.kind}-${index}`}
+            lieu={lieu}
+            onChangeAction={(patch) => onChangeLieuAction(index, patch)}
+          />
+        ))
+      )}
+      {manque ? (
+        <View style={styles.manque}>
+          <Ionicons name="alert-circle-outline" size={15} color={Brand.mango} />
+          <ThemedText type="small" style={{ color: Brand.mango }}>
+            {messageDeManque}
+          </ThemedText>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function Carte({
+  lieu,
+  onChangeAction,
+}: {
+  lieu: LieuBrouillon;
+  onChangeAction: (patch: Partial<LieuBrouillon>) => void;
+}) {
+  const t = useTranslations('publish');
+  const theme = useTheme();
+  const nom = t(`places.${lieu.kind}`);
+  return (
+    <View
+      style={[
+        styles.carte,
+        { borderColor: lieu.actif ? Brand.mango : theme.backgroundElement },
+      ]}>
+      <View style={styles.entete}>
+        <Ionicons
+          name={lieu.kind === 'CITY_AREA' ? 'business-outline' : lieu.kind === 'AIRPORT' ? 'airplane-outline' : 'train-outline'}
+          size={18}
+          color={lieu.actif ? Brand.mango : theme.textSecondary}
+        />
+        <ThemedText type="smallBold" style={styles.enteteTexte}>
+          {nom}
+        </ThemedText>
+        <Switch
+          value={lieu.actif}
+          onValueChange={(actif) => onChangeAction({ actif })}
+          trackColor={{ true: Brand.mango, false: theme.backgroundSelected }}
+          accessibilityLabel={`${t('places.enable')} — ${nom}`}
+        />
       </View>
-    );
-  }
+
+      {/* Éteint, la carte se tait : ses réglages ne concernent personne tant
+          qu'elle n'est pas proposée. Ses valeurs, elles, sont gardées. */}
+      {lieu.actif ? (
+        <>
+          <TextInput
+            style={[styles.details, { color: theme.text, borderColor: theme.backgroundElement }]}
+            value={lieu.details}
+            onChangeText={(details) => onChangeAction({ details })}
+            placeholder={t('places.detailsPlaceholder')}
+            placeholderTextColor={theme.textSecondary}
+            accessibilityLabel={`${nom} — ${t('places.detailsPlaceholder')}`}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('places.flexibility')}
+          </ThemedText>
+          <View style={styles.chips}>
+            {flexibilitesPour(lieu.kind).map((option) => {
+              const actif = memeFlexibilite(option, lieu);
+              const libelle =
+                option.flexibility === 'RADIUS'
+                  ? t('places.RADIUS', { km: option.radiusKm ?? 0 })
+                  : t(`places.${option.flexibility}`);
+              return (
+                <Pressable
+                  key={`${option.flexibility}-${option.radiusKm ?? 0}`}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: actif }}
+                  accessibilityLabel={`${nom} — ${libelle}`}
+                  onPress={() =>
+                    onChangeAction({
+                      flexibility: option.flexibility,
+                      radiusKm: option.radiusKm,
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.chip,
+                    {
+                      borderColor: actif ? Brand.mango : theme.backgroundElement,
+                      backgroundColor: actif ? theme.backgroundElement : 'transparent',
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}>
+                  <ThemedText type={actif ? 'smallBold' : 'small'}>{libelle}</ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

@@ -47,6 +47,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
+import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
+import { estMonPropreTrajet } from '@/lib/mon-propre-trajet'; // D148 1C
 import { getPublicTrip, type PublicTrip, type TripLocationPoint } from '@/lib/api/trip.api';
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import {
@@ -191,11 +193,17 @@ export default function TripDetailScreen() {
 function TopBar({ trip }: { trip?: PublicTrip }) {
   const t = useTranslations('tripDetail');
   const theme = useTheme();
+  const { user } = useSession();
+  // D148 1C — mettre son PROPRE trajet en favori n'a pas de sens, et le serveur
+  // le refuse déjà (`OWN_TRIP`). Le site masque le cœur depuis des mois
+  // (`TripDetailView.tsx`) ; le téléphone le laissait, et découvrait le refus
+  // par une alerte. *Un contrôle qui ne peut pas aboutir ne s'affiche pas.*
+  const monTrajet = estMonPropreTrajet({ lecteur: user?.id, proprietaire: trip?.tripper?.id });
 
   return (
     <View style={styles.topBar}>
       <BackButton variant="boxed" label={t('back')} onPress={() => router.back()} />
-      {trip ? <FavoriteButton trip={trip} /> : null}
+      {trip && !monTrajet ? <FavoriteButton trip={trip} /> : null}
     </View>
   );
 }
@@ -206,9 +214,15 @@ function FavoriteButton({ trip }: { trip: PublicTrip }) {
   const t = useTranslations('tripDetail');
   const theme = useTheme();
   const { status } = useSession();
-  const [override, setOverride] = useState<boolean | null>(null);
+  /**
+   * **D148 1A — LA SECONDE COPIE DU MÊME DÉFAUT.** Cet écran portait son propre
+   * `override` local, exactement comme `trip-result-card.tsx` : le dépôt tenait
+   * DEUX implémentations du même cœur, et aucune ne parlait à l'autre. *Après
+   * avoir corrigé une fonction, on COMPTE ses copies* (D88, A224 lot 4) — il y
+   * en avait deux, elles sont maintenant une.
+   */
+  const favorite = useFavori(trip.id, trip.isFavorite);
   const [pending, setPending] = useState(false);
-  const favorite = override ?? trip.isFavorite ?? false;
 
   const toggle = async () => {
     if (pending) return;
@@ -217,12 +231,12 @@ function FavoriteButton({ trip }: { trip: PublicTrip }) {
       return;
     }
     const next = !favorite;
-    setOverride(next);
+    poserLEcart(trip.id, next);
     setPending(true);
     try {
       await (next ? addTripFavorite(trip.id) : removeTripFavorite(trip.id));
     } catch (err) {
-      setOverride(!next);
+      oublierLEcart(trip.id);
       const code = err instanceof ApiError ? err.code : null;
       Alert.alert(
         code === 'OWN_TRIP'
@@ -979,7 +993,8 @@ function BottomBar({
   const t = useTranslations('tripDetail');
   const locale = useLocale() as SupportedLocale;
   const insets = useSafeAreaInsets();
-  const { status } = useSession();
+  const { status, user } = useSession();
+  const monTrajet = estMonPropreTrajet({ lecteur: user?.id, proprietaire: trip.tripper?.id });
 
   const perKgCents =
     trip.pricePerKgCents != null && trip.pricePerKgCents > 0 ? trip.pricePerKgCents : null;
@@ -1036,18 +1051,50 @@ function BottomBar({
           </ThemedText>
         </ThemedText>
       </View>
-      {/* La promesse d'A213 est tenue : la pastille grise « Bientôt
-          réservable » devient le CTA mangue, à la place EXACTE qui lui était
-          réservée — la barre n'a pas bougé d'un pixel. Le parcours s'ouvre
-          sur sa première étape (le colis), derrière la porte d'identité. */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={onReserve}
-        style={({ pressed }) => [styles.bottomCta, { opacity: pressed ? 0.85 : 1 }]}>
-        <ThemedText type="smallBold" style={styles.bottomCtaLabel}>
-          {t('bar.book')}
-        </ThemedText>
-      </Pressable>
+      {/* **D148 1C — SUR SON PROPRE TRAJET, LE CTA DIT LA VÉRITÉ AVANT LE TUNNEL.**
+          Il lançait la réservation ; le serveur la refuse (`OWN_TRIP`), mais
+          seulement à la fin, une fois le colis décrit et le destinataire saisi.
+          *Un parcours qui s'ouvre pour être refusé au bout est pire qu'un
+          parcours fermé : il fait travailler avant de dire non.*
+
+          La barre garde sa place au pixel près — on remplace le CONTENU, pas la
+          structure : « C'est ton trajet » et une sortie vers « Mes trajets ».
+          Le libellé est MOT POUR MOT celui du site (D126 ②), pas une phrase
+          inventée pour le téléphone. */}
+      {monTrajet ? (
+        <View style={styles.bottomOwner}>
+          <View style={styles.bottomOwnerTexte}>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {t('owner.title')}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {t('owner.subtitle')}
+            </ThemedText>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('owner.manage')}
+            onPress={() => router.push('/trips/mine')}
+            style={({ pressed }) => [styles.bottomGerer, { opacity: pressed ? 0.85 : 1 }]}>
+            <ThemedText type="smallBold" style={styles.bottomCtaLabel}>
+              {t('owner.manage')}
+            </ThemedText>
+          </Pressable>
+        </View>
+      ) : (
+        /* La promesse d'A213 est tenue : la pastille grise « Bientôt
+           réservable » devient le CTA mangue, à la place EXACTE qui lui était
+           réservée. Le parcours s'ouvre sur sa première étape (le colis),
+           derrière la porte d'identité. */
+        <Pressable
+          accessibilityRole="button"
+          onPress={onReserve}
+          style={({ pressed }) => [styles.bottomCta, { opacity: pressed ? 0.85 : 1 }]}>
+          <ThemedText type="smallBold" style={styles.bottomCtaLabel}>
+            {t('bar.book')}
+          </ThemedText>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -1361,6 +1408,27 @@ const styles = StyleSheet.create({
   bottomPriceValue: {
     fontSize: 22,
     lineHeight: 30,
+  },
+  // D148 1C — l'état du propriétaire occupe la place EXACTE du CTA : la barre
+  // ne bouge pas d'un pixel selon qui regarde. Un écran dont la structure
+  // dépend du lecteur se mesure deux fois et se corrige deux fois.
+  bottomOwner: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: Spacing.three,
+  },
+  bottomOwnerTexte: { flexShrink: 1 },
+  bottomGerer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    // 44 pt comme le CTA qu'il remplace — pas plus petit parce qu'il est
+    // secondaire : une cible tactile ne se négocie pas sur la hiérarchie.
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    backgroundColor: Brand.mango,
   },
   bottomCta: {
     backgroundColor: Brand.mango,

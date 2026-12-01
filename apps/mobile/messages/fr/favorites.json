@@ -8,7 +8,9 @@
   "past": "{count, plural, one {# trajet passé} other {# trajets passés}}",
   "trips": {
     "emptyTitle": "Aucun trajet mis de côté",
-    "emptyBody": "Touche le cœur sur un trajet pour le retrouver ici."
+    "emptyBody": "Touche le cœur sur un trajet pour le retrouver ici.",
+    "removed": "Retiré des favoris",
+    "undo": "Annuler"
   },
   "wishes": {
     "emptyTitle": "Aucun souhait",

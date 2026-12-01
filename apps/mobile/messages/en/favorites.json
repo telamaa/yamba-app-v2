@@ -8,7 +8,9 @@
   "past": "{count, plural, one {# past trip} other {# past trips}}",
   "trips": {
     "emptyTitle": "No saved trips",
-    "emptyBody": "Tap the heart on a trip to find it here."
+    "emptyBody": "Tap the heart on a trip to find it here.",
+    "removed": "Removed from favourites",
+    "undo": "Undo"
   },
   "wishes": {
     "emptyTitle": "No alerts",

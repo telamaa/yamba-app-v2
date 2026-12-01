@@ -17533,3 +17533,334 @@ Le compte final : **six** sites, là où la lecture à l'œil en avait trouvé t
 
 `expo-doctor` 20/20 · 11 typechecks verts · six bundles de service qui bootent · build des deux
 fronts Next vert · bundle servi iOS **et** Android en HTTP 200, zéro avertissement.
+
+# Chapitre — Donner un domicile à un état, et une grammaire à un écran (D148 · D149)
+
+Deux lots, une même question posée deux fois : **où vit la vérité ?** Pour un état partagé entre
+écrans (D148), et pour un réglage que le membre vient changer (D149).
+
+## Partie 1 — Pourquoi un `useState` ne peut pas être une source de vérité partagée
+
+### La théorie
+
+`useState` crée un état **par instance de composant**. Deux cartes affichant le même trajet ont deux
+états distincts ; rien ne les relie. C'est voulu : React ne propose aucun canal entre deux sous-arbres
+frères, et c'est pour cela que les bibliothèques de cache (TanStack Query, SWR, zustand) existent.
+
+### Le constat, dans ce dépôt
+
+```
+$ grep -rc "useQuery\|zustand\|jotai\|redux" apps/mobile/src
+0
+```
+
+Le mobile n'a **aucun cache de requêtes**. Le cœur d'un favori était un `useState` local
+(`favoriteOverride`) **dans chaque carte**, et `favorites.tsx` chargeait une fois dans un autre
+`useState`. Conséquence : l'optimisme marchait dans la carte touchée et ne propageait rien.
+
+> **Un état qu'on veut voir à deux endroits n'est pas un état de composant.** Si vous écrivez le même
+> `useState` dans deux fichiers, vous venez de créer deux vérités.
+
+### Ce qu'on ne fait pas
+
+On n'ajoute pas TanStack Query pour un booléen par trajet. Une dépendance se paie en poids de bundle,
+en surface d'API et en versions à suivre — et le dépôt avait **déjà** le patron.
+
+## Partie 2 — `useSyncExternalStore`, et la contrainte qui décide de tout
+
+### La théorie
+
+`useSyncExternalStore(subscribe, getSnapshot)` est le crochet officiel de React pour s'abonner à un
+état qui vit **hors de React**. Il appelle `getSnapshot` à chaque rendu et compare le résultat au
+précédent **avec `Object.is`**. Si la valeur diffère, il re-rend.
+
+**C'est là le piège** : rendre un objet ou un tableau neuf à chaque appel donne toujours
+`Object.is(a, b) === false`, donc un re-rendu, donc un nouvel appel, donc un re-rendu — **boucle
+infinie**.
+
+### Le code réellement écrit
+
+`apps/mobile/src/lib/favoris-state.ts` :
+
+```ts
+const ecarts = new Map<string, boolean>();
+const listeners = new Set<() => void>();
+let version = 0;
+
+function prevenir() {
+  version += 1;
+  for (const l of listeners) l();
+}
+
+/** PRIMITIVE : `boolean | null`, jamais un objet. */
+export function lireLEcart(tripId: string): boolean | null {
+  const v = ecarts.get(tripId);
+  return v === undefined ? null : v;
+}
+
+/** PRIMITIVE : un entier. C'est à CELA que la liste s'abonne. */
+export function useVersionDesFavoris(): number {
+  return useSyncExternalStore(sAbonner, () => version, () => version);
+}
+```
+
+### Le corollaire que personne n'anticipe
+
+Pour une **liste**, la tentation est d'appeler `useFavori(trip.id)` dans la boucle. Mais alors **le
+nombre de hooks varie avec la longueur de la liste**, ce que les règles des hooks interdisent (React
+les apparie par ordre d'appel, pas par nom).
+
+La sortie : l'écran s'abonne **une fois** à la version, et filtre avec une fonction **pure** :
+
+```ts
+const _ = useVersionDesFavoris();            // un seul hook, quelle que soit la liste
+const visibles = trips.filter((t) => estFavori(t.id, t.isFavorite));
+```
+
+> **Un hook dans une boucle n'est pas un hook.** Quand vous en voulez un par élément, abonnez-vous
+> une fois à ce qui change et calculez le reste.
+
+## Partie 3 — Oublier plutôt qu'inverser
+
+### Le raisonnement
+
+En cas d'échec de l'API, le réflexe est d'inverser l'optimisme : `poser(tripId, !voulu)`. Mais cela
+suppose qu'on **connaît** l'état d'origine — alors que le serveur le porte déjà dans
+`trip.isFavorite`.
+
+```ts
+export function oublierLEcart(tripId: string): void {
+  if (ecarts.delete(tripId)) prevenir();
+}
+```
+
+Oublier fait retomber `estFavori` sur `duServeur`. **La même fonction sert au rollback et à
+l'annulation** — et c'est ce qui rend l'annulation *gratuite* : aucun aller-retour réseau.
+
+> **On n'invente pas une vérité qu'on a déjà sous la main.** Un rollback qui recalcule l'état
+> d'origine est un rollback qui peut se tromper.
+
+## Partie 4 — Pourquoi un composant déclaré dans un autre détruit le focus
+
+### La théorie, en deux faits
+
+1. React compare les éléments par **identité de type**. `<Groupe/>` où `Groupe` est une fonction
+   nouvelle à chaque rendu donne deux types différents → React **démonte** l'ancien sous-arbre et en
+   monte un neuf.
+2. Un `TextInput` démonté perd son état natif, **donc le focus**.
+
+```tsx
+// ❌ LE DÉFAUT
+function PublishPlacesScreen() {
+  const draft = usePublishDraft();          // re-rend à CHAQUE frappe
+  function Groupe({ children }) { … }        // nouvelle identité à chaque rendu
+  return <Groupe><TextInput …/></Groupe>;    // démonté, remonté, focus parti
+}
+```
+
+**Les deux faits sont nécessaires, aucun ne suffit seul** — c'est pourquoi le défaut ne frappait que
+les écrans dont l'état change à la frappe, et pourquoi il ne se voit pas en lisant un seul fichier.
+C'est la forme de D104 : *le défaut est dans la COMPOSITION, pas dans l'un des deux.*
+
+### Ce qui rend l'extraction possible
+
+Un composant imbriqué est souvent imbriqué parce qu'il **ferme** sur quelque chose : un `t`, un
+`theme`, une variable de l'écran. La correction n'est pas de le déplacer, c'est de **couper la
+fermeture** :
+
+- il prend ses propres hooks (`useTranslations`, `useTheme`, `useLocale`) ;
+- ce sur quoi il fermait devient une **prop** (`contexte`, `modifier`) ;
+- ce qu'il redérivait lui est **passé** (`tag`).
+
+> Un composant qui ne ferme sur rien peut vivre n'importe où ; **c'est la fermeture qui le retenait
+> prisonnier.**
+
+### Écrire un balayage quand il n'y a pas de linter
+
+`react/no-unstable-nested-components` existe — et ce dépôt n'a **aucun linter**. Le garde est donc une
+fiche qui lit les sources :
+
+```ts
+const imbriques = [...source.matchAll(/^\s{2,}(?:function|const)\s+([A-Z]\w*)/gm)];
+// on ne rougit QUE si le composant imbriqué contient un champ de saisie
+```
+
+**Et il tolère les autres** — squelettes, grilles, cartes de liste : ils se remontent aussi, mais sans
+perdre de focus. *Un balayage qui rougit sur un squelette finit éteint* (D110). Les 15 tolérés sont
+recensés **avec leur raison**, et la fiche vérifie que la raison dépasse vingt caractères — *une
+exception sans raison est une omission déguisée* (A224 lot 5).
+
+## Partie 5 — Deux absences ne valent pas une égalité
+
+```ts
+// ❌ un visiteur anonyme devant un trajet au propriétaire inconnu
+undefined === undefined   // true  → il serait traité comme le propriétaire
+```
+
+Et « Réserver » disparaîtrait **pour tout le monde**. C'est la forme « null vaut null » du piège payé
+six fois sur Mongo dans ce dépôt, transposée à une comparaison d'écran — et c'est le genre de défaut
+qu'aucune recette ne trouve, parce qu'il ne se voit **que dans un état que personne ne visite en
+développement** (en développement, on est toujours connecté).
+
+```ts
+export function estMonPropreTrajet({ lecteur, proprietaire }: LecteurEtTrajet): boolean {
+  if (!lecteur || !proprietaire) return false;
+  return lecteur === proprietaire;
+}
+```
+
+La fiche épingle **les six combinaisons**, pas seulement le cas nominal.
+
+## Partie 6 — Quand une bibliothèque vous empêche de toucher son contenu
+
+### Le symptôme et la fausse piste
+
+« La feuille s'ouvre, rien ne répond dedans. » Ma première hypothèse — conflit de gestes entre la
+feuille et son `ScrollView` — était **fausse**, et c'est la reproduction sur **Android** qui l'a dit :
+un symptôme commun aux deux OS n'a pas une cause propre à l'un d'eux.
+
+### La cause, lue dans le code de la bibliothèque
+
+```
+$ grep -rn "pointerEvents" node_modules/@expo/ui/build/*/BottomSheet/index.*.js
+pointerEvents: "none"
+```
+
+L'hôte de la feuille ne reçoit aucun toucher : son chrome natif reste interactif, le sous-arbre React
+Native hébergé non. La bibliothèque documente le remède dans son propre avertissement :
+`RNHostView`.
+
+### Mesurer plutôt que regarder
+
+```
+$ adb shell uiautomator dump && grep -o 'clickable="true"' /sdcard/window_dump.xml | wc -l
+0      # avant
+13     # après RNHostView
+```
+
+### Les deux leçons de méthode, payées dans l'heure
+
+- **Un pourcentage exige un parent de hauteur définie.** `maxHeight: '85%'` dans un hôte natif, dont
+  la hauteur est indéterminée, ne veut rien dire. Ce sont les `snapPoints` qui plafonnent.
+- **Un outil qui ne mesure qu'une partie de l'écran répond à une question plus étroite que celle
+  qu'on lui pose.** J'avais déclaré cinq préréglages « cassés » sur la foi de bornes `[0,0][0,0]` :
+  ils étaient simplement **sous la ligne de flottaison**. Après un glissement : `[105,2074][975,2195]`,
+  et le toucher fonctionne. J'avais nommé une dette inexistante et proposé un arbitrage pour la
+  résoudre.
+
+## Partie 7 — « Universel » décrit la signature, jamais la justesse
+
+### Lire le paquet plutôt que sa documentation
+
+```
+$ ls node_modules/@expo/ui/src/universal/Picker/
+Picker.tsx          # web  → un <select> du navigateur
+Picker.ios.tsx      # iOS  → SwiftUI.Picker + .pickerStyle(.menu) : un bouton compact
+Picker.android.tsx  # ⚠️  → ExposedDropdownMenuBox ancré sur un TextField
+```
+
+Un composant « universal » n'est pas **un** composant : c'est **trois**, que Metro choisit à notre
+place. Deux sont le contrôle de droite d'une rangée de réglages ; le troisième est un **champ de
+formulaire pleine largeur**.
+
+> Un composant partagé peut être le bon contrôle d'une plateforme et le mauvais de l'autre, et cela
+> **ne se lit pas dans sa documentation** — seulement au point d'appel. C'est A207 sous un autre jour.
+
+### Un seul jumeau, et sa raison écrite
+
+`selecteur-de-reglage.tsx` sert **iOS et le web** ; `selecteur-de-reglage.android.tsx` rend le motif
+Material d'un réglage à choix fermé (`AlertDialog` + `RadioButton`). Deux vérifications **avant**
+d'écrire :
+
+- `AlertDialog` enveloppe ses enfants dans `PresentedContent` → il se présente dans **sa propre
+  fenêtre**, donc l'hôte peut être de taille nulle ;
+- **le remède de la partie 6 ne s'applique pas ici** : `RNHostView` sert à faire passer des touchers
+  à un sous-arbre **React Native** ; ce dialogue est du **Compose** de bout en bout.
+
+> **Un remède se rappelle avec la raison qui l'a motivé, sinon il devient un rite.**
+
+## Partie 8 — Material You génère une palette ; il n'applique pas une couleur
+
+```kotlin
+// node_modules/@expo/ui/android/src/main/java/expo/modules/ui/HostView.kt
+dynamicLightColorScheme(context)   // SANS graine : le FOND D'ÉCRAN du membre
+seedColorScheme(seedArgb, isDark)  // AVEC graine : un SchemeTonalSpot dérivé
+```
+
+`#FF9900` passé en graine ressort en `#855318` — brun. Ce n'est pas un bug : `SchemeTonalSpot` est
+l'algorithme de Material You, et il **désature** pour garantir des contrastes. Mesuré à l'écran :
+
+| | Piste de l'interrupteur |
+|---|---|
+| clair | `rgb(133, 83, 24)` |
+| sombre | mangue pâle |
+
+La règle du dépôt existait déjà (`COULEURS_DE_BARRE`, D109) : **les couleurs de marque se posent, et
+seule celle qui repose sur son propre fond suit le système.**
+
+### Pourquoi poser les DEUX leviers
+
+Mesuré : le `colors` d'un `RadioButton` est honoré par Expo Go, celui d'un `Switch` ne l'est pas —
+Expo Go sert un **binaire natif figé**, et un champ que son `SwitchView` ne connaît pas est ignoré en
+silence. Poser `colors` **et** `seedColor` garantit que, quel que soit le levier honoré, la teinte
+vienne de la marque et jamais du fond d'écran.
+
+> **La redondance plutôt que la compréhension, quand le coût de l'échec dépasse celui de la
+> redondance** (D107) — ici, deux attributs.
+
+## Partie 9 — Dériver une mesure plutôt que l'écrire
+
+```ts
+export const COTE_DE_LICONE = 29;
+export const ECART_ICONE_LIBELLE = 12;
+/** Si l'icône grandit, le séparateur suit — sans qu'on y pense. */
+export const RETRAIT_DE_SEPARATEUR = COTE_DE_LICONE + ECART_ICONE_LIBELLE;
+```
+
+Et la fiche n'épingle pas la **valeur** (41), elle épingle la **relation** :
+
+```ts
+expect(RETRAIT_DE_SEPARATEUR).toBeGreaterThan(COTE_DE_LICONE);
+expect(CARTE).toContain('COTE_DE_LA_PHOTO / 2');   // la pastille est RONDE par dérivation
+```
+
+> Une fiche qui épingle un nombre se périme au premier ajustement. Une fiche qui épingle une
+> **propriété** survit au changement de goût.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Un objet rendu par `getSnapshot` | boucle de rendu infinie | les lectures rendent des **primitives** ; une fiche vérifie la stabilité par `Object.is` |
+| Un hook par élément de liste | « rendered more hooks than during the previous render » | un abonnement à la **version** + une fonction pure |
+| Un composant déclaré dans un render | focus perdu à chaque caractère | balayage `un-composant-par-module.spec.ts`, 15 tolérés **avec raison** |
+| `undefined === undefined` | le bouton disparaît pour tous | refus explicite de **toute** absence, six combinaisons épinglées |
+| `matchContents={{vertical:true}}` dans une feuille à détentes | contenu **tronqué** | défaut (`false`) + `flex: 1` : la détente connaît déjà sa hauteur |
+| `uiautomator dump` sur un écran défilant | une dette **inventée** | faire défiler avant de conclure |
+| Une `<Stack.Screen>` nommant une route absente | aucune option de pile appliquée, **aucun outil ne le dit** sauf Metro | `routes-declarees.spec.ts`, dans les deux sens |
+| Fast Refresh après l'ajout d'un jumeau `.android.tsx` | trois mesures sur des pixels périmés | contrôler le **bundle servi**, puis redémarrer à froid |
+| `t('profile.title')` sur une page renommée | la porte titrait « Profil » | *une clé survit au mot qu'elle portait* — renommer la destination, pas seulement le fichier |
+| `git rm` puis `git add <un seul fichier>` | les suppressions **déjà indexées** partent dans le commit | `git show --numstat` **après** chaque commit, pas seulement `git status` avant |
+
+## Pour aller plus loin
+
+- `useSyncExternalStore` — la documentation React insiste sur la stabilité de l'instantané ; c'est la
+  seule contrainte qui compte, et elle explique la forme entière de `favoris-state.ts`.
+- Les **extensions de plateforme** de Metro (`.ios.tsx`, `.android.tsx`, générique) : la résolution a
+  lieu **au bundling**, donc l'ajout d'un jumeau exige un redémarrage, jamais un simple
+  rafraîchissement.
+- `SchemeTonalSpot` / Material You : comprendre qu'une **graine** n'est pas une **couleur** évite de
+  passer une heure à chercher pourquoi `#FF9900` sort brun.
+- La règle 5.1.1(v) de l'App Store : une app qui crée des comptes doit permettre de les **supprimer**
+  sans passer par un site. Le serveur le savait depuis D63 ; le téléphone n'avait aucun chemin vers
+  lui avant D143 lot 3.
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 91 / 1 954 | **97 / 2 077** |
+
+Typecheck des **deux** programmes du mobile à 0 erreur · miroir FR/EN vérifié clé par clé · page vue
+de bout en bout sur l'émulateur Android (clair **et** sombre), route et porte vues sur le simulateur
+iOS.

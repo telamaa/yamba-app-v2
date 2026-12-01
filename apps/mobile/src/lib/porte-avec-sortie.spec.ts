@@ -57,10 +57,23 @@ describe('le balayage trouve bien les écrans gardés', () => {
     expect(gardes.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('Profil en fait partie, et il n’est PAS un onglet', () => {
-    const profil = gardes.find((f) => relative(APP, f) === 'profile.tsx');
-    expect(profil).toBeDefined();
-    expect(estUnOnglet(profil as string)).toBe(false);
+  // D149 — CETTE FICHE A FAIT SON TRAVAIL. Elle nommait `profile.tsx`, que D149
+  // a supprimé au profit de `parametres.tsx` : elle a rougi au renommage, ce que
+  // son propre commentaire annonçait (« si le composant est renommé, c'est ICI
+  // qu'on doit le voir »). *Une fiche qui rougit sur un renommage voulu n'est pas
+  // un faux positif : c'est le seul endroit qui savait que ce fichier comptait.*
+  it('Paramètres en fait partie, et il n’est PAS un onglet', () => {
+    const compte = gardes.find((f) => relative(APP, f) === 'parametres.tsx');
+    expect(compte).toBeDefined();
+    expect(estUnOnglet(compte as string)).toBe(false);
+  });
+
+  it('profile.tsx et settings.tsx ne reviennent pas par la fenêtre', () => {
+    // Le compte a UNE page (D149). Deux pages pour un compte, c'est deux
+    // endroits où chercher un réglage — et c'est le point C3 du cahier.
+    const noms = gardes.map((f) => relative(APP, f));
+    expect(noms).not.toContain('profile.tsx');
+    expect(ecrans().map((f) => relative(APP, f))).not.toContain('settings.tsx');
   });
 });
 

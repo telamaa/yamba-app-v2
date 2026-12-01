@@ -1,0 +1,260 @@
+/**
+ * parametres.tsx — LE COMPTE A UNE SEULE PAGE (D149, C1 + C2 + C3)
+ * ================================================================
+ * Cet écran REMPLACE `profile.tsx` et `settings.tsx`. Il n'en reste rien : deux
+ * pages pour un compte, c'est deux endroits où chercher un réglage, et c'est le
+ * point C3 du cahier — *supprimer les pages en double*.
+ *
+ * ── CE QUI EST ICI, ET POURQUOI RIEN D'AUTRE ────────────────────────────────
+ *
+ * L'architecture validée nommait sept groupes (Argent, Confiance, Préférences,
+ * Sécurité, Aide…). **Six d'entre eux n'ont, à ce jour, aucune destination
+ * native** : il n'existe dans l'app ni écran de finances, ni compte de
+ * versement, ni vérification d'identité, ni parcours « Devenir Voyageur », ni
+ * écran de sécurité. Le serveur sait les servir ; le téléphone n'a pas encore
+ * les écrans.
+ *
+ * Les écrire quand même en rangées grisées serait reprendre mot pour mot le
+ * défaut que **D125 1B** a retiré de cette page (« un écran qui annonce un lot à
+ * venir est une promesse, pas une fonction ») et que **D134 2B** a tranché (« le
+ * site en propose neuf, l'app en possède deux ; les sept autres sont nommées
+ * dans la décision, pas simulées »). Elles sont donc NOMMÉES dans D149, et
+ * chacune arrivera avec son écran.
+ *
+ * **Ce qui est ici est donc exactement ce qui mène quelque part ou écrit
+ * quelque chose** — et deux des quatre réglages n'avaient jusqu'ici AUCUN
+ * chemin : `messagingReminderEmails` et `analyticsOptIn` étaient déclarés dans
+ * `privacy.api.ts` depuis D147 et **aucun écran ne les envoyait**. Deux
+ * préférences que le téléphone savait écrire et n'écrivait jamais.
+ *
+ * ── LA PORTE D'IDENTITÉ RESTE, ET ELLE DÉPLACE UNE DÉCISION ─────────────────
+ * `settings.tsx` déclarait n'avoir **aucune** porte, pour qu'un visiteur sans
+ * compte puisse régler le thème (D147 1A). L'intention était juste et **la route
+ * n'avait qu'une seule porte : une rangée à l'intérieur de `profile.tsx`, lui
+ * gardé.** Un visiteur n'a donc JAMAIS pu atteindre cet écran — la règle était
+ * écrite, correcte, et du mauvais côté de la condition (le motif de D104, à
+ * l'identique).
+ *
+ * D149 tranche : cette page est celle du COMPTE, elle est gardée, et un visiteur
+ * reçoit `system` — l'apparence de son téléphone, ce qu'il veut dans 100 % des
+ * cas où il n'a rien demandé. Le réglage redeviendra accessible sans compte le
+ * jour où une porte le sera aussi, pas avant.
+ */
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocale, useTranslations } from 'use-intl';
+
+import { BackButton } from '@/components/back-button';
+import { IdentityGate } from '@/components/identity-gate';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { CarteDeCompte } from '@/components/reglages/carte-de-compte';
+import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
+import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
+import { SelecteurDeReglage } from '@/components/reglages/selecteur-de-reglage';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useChangementDeLangue } from '@/i18n/provider';
+import { updateMyPreferences } from '@/lib/api/privacy.api';
+import { LANGUES_AFFICHEES, type SupportedLocale } from '@/lib/preference-de-langue';
+import { ORDRE_DAFFICHAGE, type ThemePreference } from '@/lib/preference-de-theme';
+import { usePreferenceDeTheme } from '@/lib/preference-de-theme-context';
+import { useSession } from '@/lib/session-context';
+
+function ContenuDesParametres() {
+  const t = useTranslations('tabs');
+  const { user, signOut } = useSession();
+  const { preference, prete: themePret, definir } = usePreferenceDeTheme();
+  const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
+  const locale = useLocale();
+
+  /**
+   * **L'ÉTAT DES DEUX BASCULES EST LOCAL, ET AMORCÉ PAR LA SESSION.**
+   * Il est sûr de l'amorcer ici : ce composant n'est monté qu'une fois la
+   * session complète (la porte d'identité le remplace sinon), donc `user` ne
+   * peut pas être absent au premier rendu — le piège classique d'un `useState`
+   * amorcé par une valeur qui arrive plus tard.
+   */
+  const [rappels, setRappels] = useState(user?.messagingReminderEmails ?? true);
+  const [audience, setAudience] = useState(user?.analyticsOptIn ?? false);
+
+  /**
+   * **CES DEUX ÉCRITURES NE SONT PAS « AU MIEUX », ET LA BASCULE REVIENT EN
+   * ARRIÈRE SI ELLES ÉCHOUENT.** C'est l'inverse du thème, dont l'échec ne
+   * change rien à ce que le membre voit (`privacy.api.ts` le dit) : ces deux-ci
+   * décident de choses RÉELLES — un e-mail qui part, une mesure qui est prise.
+   * Une bascule qui reste en place après un échec affirme un état que le
+   * serveur ne connaît pas.
+   */
+  const basculerLesRappels = useCallback(
+    (valeur: boolean) => {
+      setRappels(valeur);
+      void updateMyPreferences({ messagingReminderEmails: valeur }).catch(() => {
+        setRappels(!valeur);
+      });
+    },
+    []
+  );
+
+  const basculerLAudience = useCallback((valeur: boolean) => {
+    setAudience(valeur);
+    void updateMyPreferences({ analyticsOptIn: valeur }).catch(() => {
+      setAudience(!valeur);
+    });
+  }, []);
+
+  const slug = user?.publicSlug ?? null;
+
+  return (
+    <ThemedView style={styles.ecran}>
+      <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
+        <ScrollView contentContainerStyle={styles.contenu}>
+          {/* D125 1A — la rangée d'en-tête est EN HAUT et à part : le retour de
+              D105 vivait dans le conteneur du contenu, et se retrouvait au
+              milieu de l'écran. */}
+          <View style={styles.entete}>
+            <BackButton onPress={() => router.back()} label={t('parametres.retour')} />
+          </View>
+
+          {/* Le grand titre de la page, sous le retour : la grammaire des neuf
+              autres écrans poussés de l'app. */}
+          <ThemedText type="title" style={styles.titre}>
+            {t('parametres.titre')}
+          </ThemedText>
+
+          {user !== null ? (
+            <CarteDeCompte
+              prenom={user.firstName}
+              nom={user.lastName}
+              email={user.email}
+              photo={user.avatar?.url ?? null}
+              action={t('parametres.carteAction')}
+              // Pas de slug, pas de profil public, donc pas de geste : la carte
+              // se rend en `View`. Une porte sans destination n'est pas une porte.
+              onPressAction={
+                slug !== null ? () => router.push(`/user/${slug}`) : undefined
+              }
+            />
+          ) : null}
+
+          <View style={styles.blocs}>
+            <BlocDeReglages
+              titre={t('parametres.preferencesTitre')}
+              pied={t('parametres.preferencesAide')}>
+              <SelecteurDeReglage<ThemePreference>
+                icone="apparence"
+                libelle={t('reglages.apparenceChamp')}
+                valeur={preference}
+                prete={themePret}
+                onChangeAction={(choix) => void definir(choix)}
+                choix={ORDRE_DAFFICHAGE.map((choix) => ({
+                  valeur: choix,
+                  libelle: t(`reglages.themes.${choix}`),
+                }))}
+              />
+              <SelecteurDeReglage<SupportedLocale>
+                icone="langue"
+                libelle={t('reglages.langueChamp')}
+                valeur={locale as SupportedLocale}
+                prete={languePrete}
+                onChangeAction={(choix) => void changerLaLangue(choix)}
+                /* **UNE LANGUE SE NOMME DANS SA PROPRE LANGUE.** Les libellés ne
+                   viennent PAS des dictionnaires : traduits, « English »
+                   deviendrait « Anglais » sur un téléphone français, invisible
+                   pour qui le cherche justement pour en sortir. */
+                choix={LANGUES_AFFICHEES.map((langue) => ({
+                  valeur: langue.code,
+                  libelle: langue.nom,
+                }))}
+              />
+            </BlocDeReglages>
+
+            <BlocDeReglages
+              titre={t('parametres.donneesTitre')}
+              pied={t('parametres.donneesAide')}>
+              <RangeeDeReglage
+                icone="courriel"
+                libelle={t('parametres.rappels')}
+                controle={
+                  <InterrupteurDeReglage
+                    valeur={rappels}
+                    onChangeAction={basculerLesRappels}
+                    nomAccessible={t('parametres.rappels')}
+                  />
+                }
+              />
+              <RangeeDeReglage
+                icone="cadenas"
+                libelle={t('parametres.audience')}
+                controle={
+                  <InterrupteurDeReglage
+                    valeur={audience}
+                    onChangeAction={basculerLAudience}
+                    nomAccessible={t('parametres.audience')}
+                  />
+                }
+              />
+            </BlocDeReglages>
+          </View>
+
+          {/* La déconnexion est SEULE et centrée : elle ne se range pas parmi
+              les destinations, et on ne la frôle pas en visant une rangée. */}
+          <Pressable
+            onPress={() => void signOut()}
+            accessibilityRole="button"
+            style={styles.deconnexion}>
+            <ThemedText type="linkPrimary">{t('parametres.deconnexion')}</ThemedText>
+          </Pressable>
+
+          {/* D143 lot 3 — la suppression du compte, exigée par la règle 5.1.1(v)
+              de l'App Store. EN DERNIER et atténuée : une action irréversible ne
+              se range pas parmi les destinations. */}
+          <Pressable
+            onPress={() => router.push('/suppression-de-compte')}
+            accessibilityRole="button"
+            style={styles.suppression}>
+            <ThemedText type="small" style={styles.suppressionLibelle}>
+              {t('suppression.entree')}
+            </ThemedText>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+export default function EcranDeParametres() {
+  // D104 1A — la sortie se passe à la PORTE, pas seulement au contenu : un
+  // visiteur voit la porte, jamais le contenu, donc jamais le bouton qui s'y
+  // trouve. Paramètres est le seul des cinq écrans gardés à être POUSSÉ (A210) ;
+  // les quatre autres gardent la barre d'onglets pour sortir.
+  return (
+    <IdentityGate destination="parametres" onDismiss={() => router.back()}>
+      <ContenuDesParametres />
+    </IdentityGate>
+  );
+}
+
+const styles = StyleSheet.create({
+  ecran: { flex: 1 },
+  zone: { flex: 1 },
+  contenu: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.six,
+    maxWidth: MaxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  entete: { alignSelf: 'flex-start' },
+  titre: { marginTop: Spacing.three, marginBottom: Spacing.four },
+  // La carte de compte touche presque le premier bloc : les blocs, eux, portent
+  // leur propre écart (`ESPACE_ENTRE_BLOCS`), donc rien ne s'additionne ici.
+  blocs: { marginTop: Spacing.four },
+  deconnexion: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  suppression: { alignItems: 'center', paddingTop: Spacing.three },
+  /** Discret À DESSEIN : l'action est offerte, jamais mise en avant. */
+  suppressionLibelle: { opacity: 0.6 },
+});

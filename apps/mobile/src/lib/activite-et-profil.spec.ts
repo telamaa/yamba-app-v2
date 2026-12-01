@@ -53,37 +53,55 @@ describe('D134 ② — un compteur à zéro ne s’affiche pas', () => {
   });
 });
 
-describe('D134 ③ — le profil ne mène qu’à ce qui existe', () => {
-  const ecran = () => lire('src/app/profile.tsx');
-
-  it('les deux destinations du groupe Alertes existent en natif', () => {
-    const code = ecran();
-    expect(code).toContain("segment: 'wishes'");
-    expect(code).toContain("segment: 'carriers'");
-    // Et la cible est bien un écran de l'app.
-    expect(lire('src/app/(tabs)/favorites.tsx').length).toBeGreaterThan(0);
-  });
+describe('D134 ③ · D149 — la page du compte ne mène qu’à ce qui existe', () => {
+  // **CETTE FICHE A CHANGÉ D’OBJET, PAS DE RAISON.** Elle gardait `profile.tsx`,
+  // que D149 a fondu dans `parametres.tsx` ; sa règle — *aucune rangée ne mène
+  // nulle part* — est la même, et c'est elle qui a limité la nouvelle page à ce
+  // qui existe vraiment en natif.
+  const ecran = () => lire('src/app/parametres.tsx');
 
   it('AUCUNE rangée ne mène nulle part, ni au site', () => {
-    // D125 1B a retiré de cet écran la promesse d'un lot à venir ; A205
-    // interdit de promettre une navigation absente. Le site propose neuf
-    // destinations dans Compte/Alertes/Réglages, l'app en possède deux.
+    // D125 1B a retiré de cet écran la promesse d'un lot à venir ; A205 interdit
+    // de promettre une navigation absente. Le site propose douze destinations
+    // dans son tableau de bord ; l'app ne pose que celles qu'elle possède.
     const code = ecran();
     expect(code).not.toMatch(/openURL|WebBrowser|yamba\.(app|com)/);
-    for (const absent of ['security', 'settings', 'help', 'editProfile']) {
-      expect(code).not.toContain(`profile.${absent}`);
+    // Les six groupes sans écran natif (argent, versement, moyens de paiement,
+    // vérification d'identité, « Devenir Voyageur », sécurité) sont NOMMÉS dans
+    // D149, pas simulés ici en rangées grisées.
+    for (const absent of ['finances', 'payout', 'security', 'identity', 'yamber', 'help']) {
+      expect(code).not.toContain(`parametres.${absent}`);
     }
+  });
+
+  it('les DEUX portes en double de C3 ont disparu', () => {
+    // « Alertes route » et « Voyageurs suivis » ouvraient un SEGMENT de l'onglet
+    // Favoris, lequel porte déjà son sélecteur à l'écran : une porte vers un
+    // contrôle situé à un toucher n'est pas une destination, c'est un doublon.
+    const code = ecran();
+    expect(code).not.toContain("segment: 'wishes'");
+    expect(code).not.toContain("segment: 'carriers'");
+  });
+
+  it('et rien n’est PERDU : l’onglet Favoris porte toujours les trois segments', () => {
+    // Supprimer une porte en double n'est acceptable que si la destination reste
+    // atteignable. C'est la moitié de la règle que la précédente ne dit pas.
+    const favoris = lire('src/app/(tabs)/favorites.tsx');
+    expect(favoris).toContain("const SEGMENTS = ['trips', 'wishes', 'carriers'] as const");
+    expect(favoris).toContain('<SegmentedControl');
   });
 
   it('la déconnexion est séparée des destinations', () => {
     const code = ecran();
-    expect(code.indexOf('styles.groupe')).toBeLessThan(code.indexOf('signOut()'));
+    expect(code.indexOf('<BlocDeReglages')).toBeLessThan(code.indexOf('signOut()'));
   });
 
   it('l’écran s’empile depuis le haut, il ne se centre plus', () => {
     // Un écran de trois lignes pouvait se centrer ; un écran qui porte des
-    // destinations se lit de haut en bas, comme toutes les listes de l'app.
-    const styles = ecran().slice(ecran().indexOf('  contenu: {'), ecran().indexOf('  identite: {'));
+    // réglages se lit de haut en bas, comme toutes les listes de l'app.
+    const code = ecran();
+    const styles = code.slice(code.indexOf('  contenu: {'), code.indexOf('  entete: {'));
+    expect(styles.length).toBeGreaterThan(0);
     expect(styles).not.toContain("justifyContent: 'center'");
   });
 });

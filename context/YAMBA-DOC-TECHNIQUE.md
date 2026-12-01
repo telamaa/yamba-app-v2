@@ -24614,3 +24614,336 @@ arguments de `paramsFor`, qui sont précisément les sept paramètres d'une rech
 ## Mesures
 
 mobile **91 suites / 1 954 fiches** (1 938 → 1 954) · 11 typechecks verts.
+
+# D148 — Un état partagé a un domicile, et le client lit le contrat (01/12/2026)
+
+Quatre retours de recette sur un iPhone réel. Quatre symptômes, et **une seule famille de défaut** :
+l'écran affirmait des choses que le produit ne faisait pas.
+
+## 1A — Le cœur d'un favori avait deux domiciles, donc aucun
+
+### Le constat, mesuré
+
+Le mobile n'a **aucun cache de requêtes** : ni TanStack Query (que le site a), ni zustand, ni rien.
+Le cœur était tenu par un `useState` **local à chaque carte** (`favoriteOverride`), et
+`favorites.tsx` chargeait une fois dans un `useState`. L'optimisme marchait donc dans la carte
+touchée et ne pouvait **rien propager** — ni vers les résultats, ni vers le détail, ni vers la liste.
+
+C'est la maladie de D106, mot pour mot : *les résultats vivaient dans un `useState` LOCAL ; rien ne
+mémorisait qu'une recherche avait eu lieu.*
+
+**Et il y avait deux copies du même défaut** : `trip-result-card.tsx` **et** `trip/[id].tsx`
+portaient chacun leur `override`. *Après avoir corrigé une fonction, on COMPTE ses copies* (D88,
+A224 lot 4). Il y en avait deux ; il y en a une.
+
+### Le remède existait déjà dans le dépôt
+
+`booking-draft.ts`, `publish-draft.ts`, `search-draft.ts` et `payment-choice.ts` sont des mémoires de
+processus lues par `useSyncExternalStore`. `apps/mobile/src/lib/favoris-state.ts` suit le même
+patron — **zéro dépendance nouvelle** : on n'introduit pas un cache de requêtes pour un booléen par
+trajet.
+
+### La contrainte qui décide de toute la forme
+
+`useSyncExternalStore` compare l'instantané avec `Object.is` : **rendre un objet neuf à chaque appel
+provoque une boucle de rendu infinie.** Les lectures rendent donc des **primitives**
+(`boolean | null`, `number`), jamais une carte ni un tableau.
+
+```ts
+const ecarts = new Map<string, boolean>();   // tripId -> favori voulu
+let version = 0;                              // ce à quoi la LISTE s'abonne
+
+export function estFavori(tripId: string, duServeur: boolean | undefined): boolean {
+  const ecart = ecarts.get(tripId);
+  return ecart !== undefined ? ecart : (duServeur ?? false);
+}
+```
+
+Corollaire pour la liste : **un hook par trajet ferait varier le nombre de hooks avec la longueur de
+la liste**, ce que React interdit. L'écran s'abonne donc à la `version` et filtre avec `estFavori`,
+qui est pure.
+
+### Deux décisions qui ne se lisent pas dans le code
+
+- **On OUBLIE l'écart au lieu de l'inverser** en cas d'échec. Inverser supposerait qu'on connaît
+  l'état d'origine, alors que `trip.isFavorite` le porte déjà. *On n'invente pas une vérité qu'on a
+  déjà sous la main.* Et c'est ce qui rend l'annulation **gratuite** : oublier fait réapparaître la
+  ligne, sans aller-retour.
+- **`pending` reste LOCAL** à chaque bouton : il décrit l'état de *ce* bouton pendant l'appel, pas
+  celui du trajet. Deux cartes du même trajet peuvent n'avoir qu'un seul bouton en attente.
+- **La déconnexion oublie les écarts** — un favori dit quelque chose de celui qui l'a posé.
+  Contrairement au thème (D147), propriété de l'**appareil**, qui reste.
+
+### L'annulation : pourquoi pas un toast
+
+Le mobile n'en a aucun, et `@expo/ui` n'offre un `Snackbar` que côté Jetpack Compose — **Android
+seulement**. UIKit n'a pas d'équivalent natif. En poser un sur iOS serait imiter un idiome Material,
+c'est-à-dire exactement ce que D143 a passé une journée à retirer.
+
+**La règle transversale du cahier est tenue dans ses deux moitiés** : le *mécanisme* est identique
+sur les trois surfaces (retiré = réversible tant qu'on reste sur l'écran), et seule l'*affordance*
+est native. Trois détails qui ne se lisent pas : **opacité 0,4 et non 0,2** (il faut encore
+RECONNAÎTRE le trajet pour décider d'annuler), **`pointerEvents: 'none'`** sur la carte atténuée
+(sinon un toucher ouvrirait un trajet qu'on vient de retirer), et **44 pt** de hauteur minimale sur
+la barre d'annulation — *un « Annuler » qu'on rate est un « Annuler » qui n'existe pas.*
+
+## 1B — Un composant ne se déclare pas dans un autre
+
+### La cause, et pourquoi elle ne touchait pas tous les écrans
+
+`PublishPlacesScreen` déclarait `Groupe` et `Carte` **dans son corps**. À chaque rendu, de nouvelles
+identités de fonction : React comparant les types d'élément par identité, il conclut « autre
+composant » et **démonte le sous-arbre** — le `TextInput` est détruit puis recréé, et le focus part.
+Comme `usePublishDraft()` fait re-rendre l'écran à chaque frappe, le remontage avait lieu à **chaque
+caractère**.
+
+> Les deux faits sont nécessaires, **aucun ne suffit seul**.
+
+C'est pourquoi le défaut n'apparaissait pas partout — et pourquoi il ne se trouve pas en lisant un
+seul des deux fichiers. C'est la forme de D104 : *le défaut n'est dans aucun des deux fichiers pris à
+part, il est dans leur COMPOSITION.*
+
+### Cinq sites, et le cinquième, la lecture à l'œil ne l'avait pas trouvé
+
+`places.tsx` (`Groupe`, `Carte`), `when.tsx` (`LigneDate`, `LigneHeure`), puis `families.tsx`
+(`LigneForfait`) — que **le balayage a signalé** en couvrant `src/components`, que ma première mesure
+ignorait.
+
+> Un détecteur vaut mieux qu'un regard attentif, parce qu'il ne se lasse pas au douzième fichier.
+
+### Ce qui rend l'extraction possible
+
+Chacun prend désormais ses propres hooks (`useTranslations`, `useTheme`, `useLocale`) au lieu de
+fermer sur ceux de l'écran ; la fermeture de `Groupe` sur `contexte` + `modifier` devient une prop ;
+et `LigneForfait` reçoit `tag` en prop plutôt que de le redériver.
+
+> Un composant qui ne ferme sur rien peut vivre n'importe où ; **c'est la fermeture qui le retenait
+> prisonnier.**
+
+### Le garde structurel
+
+Ce dépôt n'a **aucun linter** (`linter: none`), donc `react/no-unstable-nested-components` ne
+l'aurait pas vu. `un-composant-par-module.spec.ts` balaie `src/app` **et** `src/components` et refuse
+tout composant imbriqué **qui contient un champ de saisie**.
+
+Il **tolère** les autres — squelettes, grilles, cartes de liste : ils se remontent aussi, mais sans
+perdre de focus, et *un balayage qui rougit sur un squelette finit éteint* (D110). Les **15** tolérés
+sont recensés, chacun avec sa raison, et la fiche vérifie que la raison dépasse vingt caractères.
+
+## 1C — On ne réserve pas son propre trajet
+
+Sur le détail d'un trajet dont on est propriétaire, « Réserver » lançait le parcours. Le serveur
+refuse — `booking-request.ts` lève `OWN_TRIP` — **mais à la toute fin**, une fois le colis décrit, le
+destinataire saisi et le paiement atteint.
+
+> Un parcours qui s'ouvre pour être refusé au bout est pire qu'un parcours fermé : il fait travailler
+> avant de dire non.
+
+**Je corrige mon propre audit.** J'avais annoncé « le front doit lire `allowedActions` ». C'était
+excessif : ce sont les actions de la machine à états du **propriétaire** (publier, mettre en pause,
+annuler), pas une réponse à « puis-je réserver ». **Et le site tranche déjà ainsi depuis des mois** :
+`TripDetailView.tsx:35` → `const isOwner = !!user && user.id === trip.tripper.id`. La parité
+désignait la réponse, et elle ne demande **aucune ligne de serveur**.
+
+### Le défaut que la fiche a arrêté avant qu'il n'arrive
+
+Un `===` naïf sur deux `undefined` rend `true`. Un visiteur face à un trajet au propriétaire inconnu
+aurait donc été traité comme le propriétaire, et « Réserver » aurait disparu **pour tout le monde**.
+C'est la forme « null vaut null » du piège payé six fois sur Mongo, transposée à une comparaison
+d'écran.
+
+```ts
+export function estMonPropreTrajet({ lecteur, proprietaire }: LecteurEtTrajet): boolean {
+  if (!lecteur || !proprietaire) return false;   // deux absences ne sont pas une égalité
+  return lecteur === proprietaire;
+}
+```
+
+## 1D — La feuille de filtres recevait zéro toucher
+
+### Reproduit sur Android, donc la cause est commune
+
+Expo Go 58 installé sur l'émulateur, feuille ouverte, `adb shell input tap` sur « Earliest
+departure » : **rien**. Mon hypothèse de départ (conflit de gestes entre la feuille et son
+`ScrollView`) était donc fausse.
+
+### La cause, lue dans la bibliothèque
+
+`@expo/ui` 58 monte l'hôte de la feuille avec `pointerEvents: "none"` — dans `index.ios.js` **et**
+`index.android.js`. Son chrome natif reste interactif (poignée, voile), mais **le sous-arbre React
+Native hébergé ne reçoit aucun toucher**. La bibliothèque le dit elle-même : *« Wrap the nested
+`Host` in `RNHostView` »*.
+
+### Mesure avant / après, par `uiautomator dump`
+
+| | Nœuds `clickable=true` dans la feuille |
+|---|---|
+| Avant | **0** — rangées de tri comprises, alors qu'elles sont des `Pressable` |
+| Après `RNHostView` | **13**, aux bonnes bornes |
+
+**Prouvé à l'écran, pas seulement au dump** : toucher « Earliest departure » ferme la feuille et
+retrie la liste — 2 → 4 → 6 → 9 décembre, contre 6 → 4 → 9 → 2 avant.
+
+### Deux corrections de mon propre lot, dans l'heure
+
+① **La troncature, et c'était ma régression.** J'avais passé `matchContents={{ vertical: true }}`
+— « la hauteur vient du contenu » — et le contenu dépassait alors la détente de la feuille.
+`matchContents` revient à son défaut (`false`) et `flex: 1` remplace le `maxHeight: '85%'` retiré.
+
+> Une feuille à détentes connaît déjà sa hauteur ; lui faire prendre celle de son contenu, c'est lui
+> retirer la seule chose qu'elle savait.
+
+② **Les préréglages n'étaient pas cassés — ma lecture l'était.** J'avais annoncé qu'ils restaient
+inertes, sur la foi de bornes `[0,0][0,0]`. **L'outil ne mesure que ce qui est posé dans la zone
+VISIBLE de l'hôte** : ils étaient sous la ligne de flottaison. Après un glissement, `1 kg` passe à
+`[105,2074][975,2195]` et le toucher fonctionne.
+
+> Un outil qui ne mesure qu'une partie de l'écran répond à une question plus étroite que celle qu'on
+> lui pose.
+
+J'avais donc nommé une dette qui n'existait pas, et proposé un arbitrage de design pour la résoudre.
+Les deux étaient de trop.
+
+### Le passage en lignes de liste reste, pour une autre raison
+
+**C'est la grammaire du système.** Une liste groupée — libellé à gauche, coche à droite — est celle
+des Réglages d'iOS et des listes Material. Les pastilles étaient un idiome du web importé sur un
+téléphone, et elles faisaient doublon avec les `−`/`+` juste au-dessus.
+
+**Une fiche existante m'a arrêté, et elle avait raison.** D108 : *un nombre affiché s'écrit dans la
+langue de celui qui le lit.* J'avais commis **les deux fautes** qu'elle interdit, ensemble — un
+`{kg}` nu dans le dictionnaire, et un poids **déjà mis en forme** passé au message. C'est
+`{kg, number}` et le nombre brut : ICU connaît la langue du lecteur, l'écran non.
+
+## Mesures
+
+mobile **91 suites / 1 954 fiches → 94 suites / 2 007 fiches** · 11 typechecks verts · geste rejoué
+à l'écran sur l'émulateur Android.
+
+# D149 — Le compte a une seule page, et elle parle la grammaire du système (01/12/2026)
+
+`apps/mobile/src/app/parametres.tsx` **remplace** `profile.tsx` et `settings.tsx`, supprimés.
+
+## La brique avant l'écran : un gabarit pur, trois mesures qu'une fiche tient
+
+`apps/mobile/src/lib/gabarit-de-reglages.ts` est **pur** (zéro import) : le harnais d'A223 le charge,
+et c'est lui qui compte à notre place. Même forme que `back-affordance.ts` (D105) et
+`largeur-de-page.ts` (D110) — *un littéral qui vit dans un composant ne protège que ce composant.*
+
+```ts
+export const HAUTEUR_DE_RANGEE = 44;
+export const COTE_DE_LICONE = 29;
+export const ECART_ICONE_LIBELLE = 12;
+/** DÉRIVÉ, jamais écrit : si l'icône grandit, le séparateur suit. */
+export const RETRAIT_DE_SEPARATEUR = COTE_DE_LICONE + ECART_ICONE_LIBELLE;
+
+export function porteUnSeparateur(index: number, total: number): boolean {
+  return index < total - 1;   // la dernière rangée n'en porte pas
+}
+export function rangeeValide(droite: { valeur?: string; controle?: boolean }): boolean {
+  return (droite.valeur !== undefined ? 1 : 0) + (droite.controle ? 1 : 0) <= 1;
+}
+```
+
+Trois choses que la fiche tient et qui cassent en silence : le **retrait dérivé**, la **dernière
+rangée sans séparateur** (sinon une ligne flotte au-dessus du bord arrondi — c'est ce pixel qui
+trahit une liste dessinée à la main), et **une seule chose à droite** (famille de D100).
+
+`BlocDeReglages` utilise `Children.toArray` pour écarter les `null` : un bloc dont une rangée est
+conditionnelle ne garde pas de séparateur fantôme pour elle.
+
+## Les six icônes : vérifiées dans les paquets installés, pas écrites de mémoire
+
+D143 1B fait d'une icône sans équivalent des deux côtés un **défaut, pas un repli**. Les six noms
+neufs (`portefeuille`, `banque`, `apparence`, `langue`, `document`, `sortie`) ont été confrontés aux
+catalogues réels : les SF Symbols à `sf-symbols-typescript` 2.2.0, les Material et Ionicons aux
+tables de glyphes d'`@expo/vector-icons`. Au passage : **les noms Material s'écrivent ici avec des
+tirets** (`account-balance-wallet`), pas des soulignés — c'est le vocabulaire d'`@expo/vector-icons`,
+pas celui d'`expo-router`.
+
+## « Universel » décrit la signature, jamais la justesse
+
+Lu dans le paquet installé, pas supposé. Le `Picker` d'`@expo/ui` rend **trois** choses :
+
+| Plateforme | Rendu réel | Verdict |
+|---|---|---|
+| iOS | `SwiftUI.Picker` + `.pickerStyle(.menu)` → bouton compact « Clair ⌄ » | exactement le contrôle de droite d'une rangée |
+| web | un `<select>` du navigateur | le contrôle du web est celui que le navigateur sert |
+| Android | `ExposedDropdownMenuBox` **ancré sur un `TextField`** | un **champ de formulaire** pleine largeur |
+
+Un champ de saisie coincé à droite d'une rangée de 44 pt annonce qu'on peut y écrire (famille de
+D100). D'où **un seul jumeau**, `selecteur-de-reglage.android.tsx`, qui rend le motif Material d'un
+réglage à choix fermé : `AlertDialog` + boutons radio, la rangée entière
+`selectable(…, 'radioButton')` pour que TalkBack annonce « Clair, bouton radio, sélectionné » en une
+fois.
+
+> **C'est A207 sous un autre jour** : un composant partagé peut être le bon contrôle d'un côté et le
+> mauvais de l'autre, et cela ne se lit pas dans sa documentation — seulement au point d'appel.
+
+Deux choses vérifiées avant d'écrire ce jumeau : `AlertDialog` enveloppe ses enfants dans
+`PresentedContent`, donc il se présente dans **sa propre fenêtre** et l'hôte peut être de taille
+nulle ; et **le piège de D148 1D ne s'applique pas ici** — la feuille de filtres avait besoin de
+`RNHostView` parce qu'elle héberge un sous-arbre **React Native**, celui-ci est du **Compose** de
+bout en bout. *Un remède se rappelle avec la raison qui l'a motivé, sinon il devient un rite.*
+
+## Sur Android, `seedColor` génère une palette ; il n'applique pas une couleur
+
+Lu dans `HostView.kt` : **sans graine, l'hôte Compose retombe sur `dynamicLightColorScheme(context)`
+— le fond d'écran du membre** ; avec graine il dérive un `SchemeTonalSpot`, qui désature le mangue en
+brun. Mesuré à l'écran : piste à `#855318` en clair, mangue pâle en sombre.
+
+Le dépôt avait déjà tranché la question avec `COULEURS_DE_BARRE` (D109/D143 1C) : *les couleurs de
+marque se **posent**, et seule celle qui repose sur son propre fond suit le système.* Un jumeau
+Android peint donc la piste cochée.
+
+**Les deux leviers sont posés, et c'est délibéré** : le `colors` d'un `RadioButton` est honoré par
+Expo Go (le radio du dialogue est bien en mangue, vu), celui d'un `Switch` ne l'est pas — Expo Go sert
+un binaire natif figé, et un champ que son `SwitchView` ne connaît pas est ignoré en silence. Poser
+les deux garantit que, quel que soit le levier honoré, la teinte vienne de la **marque** et jamais du
+fond d'écran. C'est D107 : *la redondance plutôt que la compréhension, quand le coût de l'échec
+dépasse celui de la redondance.*
+
+## Trois défauts trouvés en regardant l'écran
+
+- **La porte d'identité titrait la page « Profil »** alors qu'elle s'appelle Paramètres : elle lisait
+  `t('profile.title')`, dont le sens avait déménagé avec la page. *Une clé survit au mot qu'elle
+  portait.* La destination de la porte est renommée (`parametres`), le domaine `profile` du
+  dictionnaire disparaît, ses trois clés déménagent.
+- **`_layout.tsx` gardait `name="profile"` et `name="settings"`** après la suppression des fichiers,
+  et **ne déclarait pas** la route neuve — qui n'héritait donc d'aucune option de la pile. Ni `tsc`
+  (`name` est une `string`), ni les 2 058 fiches, ni l'écran ne l'ont vu : **le seul à l'avoir dit
+  est Metro, en avertissement, au milieu de son journal.** *Un avertissement que personne ne lit
+  n'est pas un signal* — d'où `routes-declarees.spec.ts`, qui balaie tous les layouts dans les deux
+  sens.
+- **Fast Refresh ne réappliquait pas** après l'ajout d'un jumeau `.android.tsx` : trois « mesures »
+  d'affilée ont comparé les mêmes pixels périmés, jusqu'à ce qu'un rectangle rouge volontairement
+  grotesque ne s'affiche pas non plus. *Un écran non rafraîchi n'est pas un écran.* Le contrôle qui
+  tranche reste le **bundle servi** (`grep` sur le module attendu), puis un redémarrage à froid.
+
+## Ce que la page ne promet pas (D149 bis)
+
+**Six des sept groupes validés n'ont aucune destination native.** Les écrire en rangées grisées
+reprendrait mot pour mot ce que **D125 1B** a retiré de cette page et ce que **D134 2B** a tranché.
+Ils sont nommés dans le registre, chacun avec son lot.
+
+En échange, la page **retrouve deux réglages** : `messagingReminderEmails` et `analyticsOptIn`
+étaient déclarés dans `privacy.api.ts` depuis D147 et **aucun écran ne les envoyait** — un angle mort
+qu'aucun outil ne pouvait voir, puisqu'un code mort se type parfaitement.
+
+Leur écriture, contrairement à celle du thème, **revient en arrière quand elle échoue** : le thème
+rate sans conséquence visible, ces deux-ci décident d'un e-mail qui part et d'une mesure qui est
+prise.
+
+## Ce qui a été vu, et ce qui ne l'a pas été
+
+| Surface | Vu |
+|---|---|
+| **Android** (Pixel 6, Expo Go 58.0.6, connecté) | la page entière, la carte de compte, les séparateurs en retrait, les deux pieds de bloc, le dialogue Material du thème, le choix de « Sombre » qui **repeint toute l'app**, en clair et en sombre |
+| **iOS** (simulateur) | la route, le grand titre, la porte avec sa sortie — `simctl` ne sait pas **taper**, donc la page connectée n'a pas pu être vue d'ici |
+| **Vraie compilation** | reste à voir : le mangue **exact** de l'interrupteur Android plutôt que sa dérivation |
+
+## Mesures
+
+mobile **94 suites / 2 007 fiches → 97 suites / 2 077 fiches** (dont 22 pour
+`page-de-parametres.spec.ts` et 18 pour `routes-declarees.spec.ts`) · typecheck des deux programmes
+à 0 erreur · miroir FR/EN des dictionnaires vérifié clé par clé.

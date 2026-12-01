@@ -94,7 +94,7 @@ import { useSession } from '@/lib/session-context';
  * dictionnaire et ce type se lisent ensemble, et un onglet ajouté sans sa
  * paire de clés se voit à la compilation.
  */
-export type GateDestination = 'favorites' | 'activity' | 'messages' | 'publish' | 'profile';
+export type GateDestination = 'favorites' | 'activity' | 'messages' | 'publish' | 'parametres';
 
 export function IdentityGate({
   children,
@@ -135,8 +135,12 @@ export function IdentityGate({
   const nom =
     destination === undefined
       ? null
-      : destination === 'profile'
-        ? t('profile.title')
+      : destination === 'parametres'
+        ? // D149 — Paramètres n'est pas un onglet : son nom vient de l'ÉCRAN et
+          // non de la barre. Il lisait `profile.title` et affichait donc
+          // « Profil » en grand titre d'une page devenue « Paramètres » — vu à
+          // l'écran sur l'émulateur. *Une clé survit au mot qu'elle portait.*
+          t('parametres.titre')
         : t(`bar.${destination}`);
 
   // L'amorçage reste CENTRÉ : un sablier calé en haut se lirait comme un
@@ -160,7 +164,7 @@ export function IdentityGate({
                 lien texte de `ProfileContent` au lieu de s'aligner sur le motif
                 DOMINANT de l'application. C'est le défaut reproché au code
                 depuis trois jours, commis en le corrigeant. */}
-            <BackButton label={t('profile.back')} onPress={onDismiss} />
+            <BackButton label={t('parametres.retour')} onPress={onDismiss} />
           </View>
         )}
 

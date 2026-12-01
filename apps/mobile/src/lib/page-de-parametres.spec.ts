@@ -1,0 +1,239 @@
+/**
+ * page-de-parametres.spec.ts — ce que D149 doit tenir sans qu'on le regarde
+ * =========================================================================
+ * La frontière d'A223 tient : rien n'est RENDU ici. Les règles que cette fiche
+ * garde sont de trois natures, et aucune ne se voit sur une capture —
+ * précisément pourquoi elles ont besoin d'une fiche.
+ *
+ *   ① des MESURES dérivées (`gabarit-de-reglages.ts`, pur) ;
+ *   ② des FORMES de code lues dans les sources (la parité des deux jumeaux,
+ *      le retour en arrière d'une bascule qui échoue) ;
+ *   ③ des CLÉS i18n, dont les CALCULÉES — l'angle mort que ni `tsc` (un gabarit
+ *      se type toujours) ni le contrôle i18n de la CI (il compare FR et EN entre
+ *      EUX) ne couvre. C'est le défaut de D83, et il coûte 58 fiches là-bas.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+import { COTE_DE_LA_PHOTO, RETRAIT_DE_SEPARATEUR, COTE_DE_LICONE } from './gabarit-de-reglages';
+
+const RACINE = resolve(__dirname, '..');
+const APP = join(RACINE, 'app');
+const REGLAGES = join(RACINE, 'components', 'reglages');
+
+const lire = (chemin: string) => readFileSync(chemin, 'utf8');
+const sansCommentaires = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+
+const PAGE = lire(join(APP, 'parametres.tsx'));
+const PAGE_NUE = sansCommentaires(PAGE);
+const GENERIQUE = lire(join(REGLAGES, 'selecteur-de-reglage.tsx'));
+const ANDROID = lire(join(REGLAGES, 'selecteur-de-reglage.android.tsx'));
+const CARTE = lire(join(REGLAGES, 'carte-de-compte.tsx'));
+
+function ecrans(dossier: string = APP): string[] {
+  return readdirSync(dossier).flatMap((entree) => {
+    const chemin = join(dossier, entree);
+    if (statSync(chemin).isDirectory()) return ecrans(chemin);
+    return chemin.endsWith('.tsx') ? [relative(APP, chemin)] : [];
+  });
+}
+
+/* ── ① LE COMPTE A UNE SEULE PAGE (D149, C3) ─────────────────────────────── */
+
+describe('le compte a une seule page', () => {
+  const routes = ecrans();
+
+  it('`parametres.tsx` existe, et le balayage ne rend pas une liste vide', () => {
+    expect(routes).toContain('parametres.tsx');
+    expect(routes.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('ni `profile.tsx` ni `settings.tsx` ne subsistent', () => {
+    // Deux pages pour un compte, c'est deux endroits où chercher un réglage.
+    expect(routes).not.toContain('profile.tsx');
+    expect(routes).not.toContain('settings.tsx');
+  });
+
+  it('plus AUCUN écran ne pousse vers ces deux routes mortes', () => {
+    // Une route supprimée dont un bouton garde le chemin donne un écran blanc,
+    // et `tsc` ne le voit pas : `router.push` prend une chaîne.
+    const fichiers = [
+      ...ecrans().map((r) => join(APP, r)),
+      ...readdirSync(join(RACINE, 'components'))
+        .filter((f) => f.endsWith('.tsx'))
+        .map((f) => join(RACINE, 'components', f)),
+    ];
+    const coupables = fichiers.filter((f) => {
+      const source = sansCommentaires(lire(f));
+      return /['"`]\/(profile|settings)['"`]/.test(source);
+    });
+    expect(coupables.map((f) => relative(RACINE, f))).toEqual([]);
+  });
+});
+
+/* ── ② LES MESURES SE DÉRIVENT, ELLES NE SE RECOPIENT PAS ────────────────── */
+
+describe('les mesures du gabarit restent dérivées', () => {
+  it('le retrait du séparateur suit la taille de l’icône', () => {
+    // Si quelqu'un agrandit l'icône, le séparateur doit suivre SANS qu'on y
+    // pense : un nombre dérivé ne dérive pas de celui dont il dépend.
+    expect(RETRAIT_DE_SEPARATEUR).toBeGreaterThan(COTE_DE_LICONE);
+  });
+
+  it('la pastille de la carte de compte est RONDE par dérivation', () => {
+    // `borderRadius: COTE_DE_LA_PHOTO / 2` — et non un 30 écrit à la main, qui
+    // deviendrait un rectangle arrondi le jour où la photo change de taille.
+    expect(CARTE).toContain('COTE_DE_LA_PHOTO / 2');
+    expect(CARTE).not.toMatch(/borderRadius:\s*\d+\s*,[^]*?pastille/);
+    expect(COTE_DE_LA_PHOTO % 2).toBe(0);
+  });
+});
+
+/* ── ③ LES DEUX JUMEAUX DU SÉLECTEUR NE DOIVENT PAS DÉRIVER ──────────────── */
+
+describe('le sélecteur a deux rendus et UNE signature', () => {
+  it('le jumeau Android importe le type du générique, il ne le recopie pas', () => {
+    // La leçon de D110 : deux copies d'un contrat divergent au premier ajout.
+    // Ici le type n'existe qu'une fois, et Android l'IMPORTE.
+    expect(ANDROID).toContain("from './selecteur-de-reglage'");
+    expect(ANDROID).not.toMatch(/export type ProprietesDeSelecteur\s*<.*>\s*=\s*\{/);
+    expect(GENERIQUE).toContain('export type ProprietesDeSelecteur');
+  });
+
+  it('les deux acceptent les mêmes propriétés, `prete` comprise', () => {
+    for (const source of [GENERIQUE, ANDROID]) {
+      for (const prop of ['icone', 'libelle', 'choix', 'valeur', 'onChangeAction', 'prete']) {
+        expect(sansCommentaires(source)).toContain(prop);
+      }
+    }
+  });
+
+  it('les deux se taisent quand le choix n’est pas connu', () => {
+    // Afficher « Automatique » pendant qu'on ignore le choix du membre
+    // désignerait une valeur au hasard (D147).
+    for (const source of [GENERIQUE, ANDROID]) {
+      expect(sansCommentaires(source)).toContain('if (!prete)');
+    }
+  });
+
+  it('Android n’utilise PAS le `Picker` universel, et sa raison est ÉCRITE', () => {
+    // Son ancre est un `TextField` Material 3 : un champ de saisie coincé à
+    // droite d'une rangée annonce qu'on peut y écrire (famille de D100).
+    expect(sansCommentaires(ANDROID)).not.toContain('Picker');
+    expect(ANDROID).toContain('TextField');
+    expect(ANDROID).toContain('AlertDialog');
+    // Une exception sans raison écrite est une omission déguisée.
+    expect(ANDROID.indexOf('ExposedDropdownMenuBox')).toBeGreaterThan(-1);
+  });
+
+  it('le générique, lui, passe par le `Picker` — donc par les trois rendus', () => {
+    expect(sansCommentaires(GENERIQUE)).toContain('Picker');
+    expect(sansCommentaires(GENERIQUE)).toContain('appearance="menu"');
+  });
+});
+
+/* ── ④ UNE BASCULE QUI ÉCHOUE REVIENT EN ARRIÈRE ─────────────────────────── */
+
+describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
+  it('la page écrit vraiment les deux préférences', () => {
+    // Elles étaient déclarées dans `privacy.api.ts` depuis D147 et AUCUN écran
+    // ne les envoyait : deux préférences que le téléphone savait écrire.
+    expect(PAGE_NUE).toContain('messagingReminderEmails');
+    expect(PAGE_NUE).toContain('analyticsOptIn');
+    expect(PAGE_NUE).toContain('updateMyPreferences');
+  });
+
+  it('chaque écriture a son retour en arrière', () => {
+    // Contrairement au thème (échec sans conséquence visible), ces deux-ci
+    // décident d'un e-mail qui part et d'une mesure qui est prise.
+    const retours = PAGE_NUE.match(/\.catch\(\(\) => \{\s*set[A-Za-zÀ-ÿ]+\(!valeur\);/g) ?? [];
+    expect(retours).toHaveLength(2);
+  });
+
+  it('aucune rangée ne porte une valeur ET un contrôle', () => {
+    // Le garde `rangeeValide` lève à l'exécution ; cette fiche le dit AVANT
+    // l'écran. Les deux rangées à interrupteur ne passent pas de `valeur=`.
+    const rangees = PAGE_NUE.split('<RangeeDeReglage').slice(1);
+    expect(rangees).toHaveLength(2);
+    for (const rangee of rangees) {
+      // **ON DÉCOUPE AUX PROPRIÉTÉS DE LA RANGÉE, PAS À SON BLOC.** Le premier
+      // jet s'arrêtait au premier `/>` et attrapait le `valeur={rappels}` de
+      // l'`<InterrupteurDeReglage>` IMBRIQUÉ : la fiche rougissait en visant
+      // l'orthographe `valeur=` au lieu de l'usage. Les propres attributs d'une
+      // rangée s'arrêtent là où commence le premier élément imbriqué.
+      const siennes = rangee.slice(0, rangee.indexOf('<'));
+      expect(siennes).not.toContain('valeur=');
+      expect(rangee.slice(0, rangee.indexOf('<'))).toContain('libelle=');
+      expect(rangee).toContain('controle=');
+    }
+  });
+
+  it('la carte de compte ne se presse que si elle mène quelque part', () => {
+    expect(PAGE_NUE).toMatch(/slug !== null \? \(\) => router\.push/);
+    expect(PAGE_NUE).toContain(': undefined');
+  });
+});
+
+/* ── ⑤ LES CLÉS i18n, Y COMPRIS LES CALCULÉES (le défaut de D83) ─────────── */
+
+describe('toutes les clés lues par la page existent dans les DEUX langues', () => {
+  const dictionnaire = (langue: 'fr' | 'en') =>
+    JSON.parse(lire(resolve(__dirname, `../../messages/${langue}/tabs.json`))) as Record<
+      string,
+      unknown
+    >;
+
+  const valeur = (langue: 'fr' | 'en', chemin: string): unknown =>
+    chemin.split('.').reduce<unknown>((noeud, part) => {
+      if (noeud === undefined || noeud === null || typeof noeud !== 'object') return undefined;
+      return (noeud as Record<string, unknown>)[part];
+    }, dictionnaire(langue));
+
+  /** Les clés LITTÉRALES de la page, relevées dans la source. */
+  const litterales = [...PAGE_NUE.matchAll(/\bt\('([^']+)'\)/g)].map((m) => m[1]);
+
+  it('le relevé trouve bien des clés — sinon il est vert pour rien', () => {
+    expect(litterales.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(['fr', 'en'] as const)('%s : chaque clé littérale a une phrase', (langue) => {
+    const absentes = litterales.filter((cle) => typeof valeur(langue, cle) !== 'string');
+    expect(absentes).toEqual([]);
+  });
+
+  it.each(['fr', 'en'] as const)('%s : les TROIS thèmes calculés existent', (langue) => {
+    // `t(`reglages.themes.${choix}`)` — une clé que `tsc` ne voit pas et que le
+    // miroir FR/EN de la CI ne voit pas non plus : il compare les deux langues
+    // entre ELLES, pas la page à son dictionnaire. Une clé absente ferait lire
+    // « reglages.themes.dark » au membre (D83).
+    for (const choix of ['system', 'light', 'dark']) {
+      expect(typeof valeur(langue, `reglages.themes.${choix}`)).toBe('string');
+    }
+  });
+
+  it.each(['fr', 'en'] as const)('%s : les clés mortes des deux pages sont parties', (langue) => {
+    // `profile.savedRoutes` et `profile.following` étaient les DEUX portes en
+    // double de C3 ; `reglages.titre` et `reglages.retour` appartenaient à la
+    // page absorbée. Une clé orpheline est un libellé qu'on croit servir.
+    for (const morte of [
+      'profile.savedRoutes',
+      'profile.following',
+      'profile.alertsTitle',
+      'reglages.titre',
+      'reglages.retour',
+      'reglages.entree',
+      'reglages.apparenceAide',
+      'reglages.langueAide',
+    ]) {
+      expect(valeur(langue, morte)).toBeUndefined();
+    }
+  });
+
+  it('les noms de langues ne viennent PAS du dictionnaire', () => {
+    // Traduit, « English » deviendrait « Anglais » sur un téléphone français —
+    // invisible pour qui le cherche justement pour en sortir.
+    expect(PAGE_NUE).toContain('langue.nom');
+    expect(PAGE_NUE).not.toMatch(/t\('parametres\.langues/);
+  });
+});

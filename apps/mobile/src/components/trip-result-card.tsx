@@ -38,6 +38,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
+import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { ApiError } from '@/lib/api/client';
 import type { TripSearchResult } from '@/lib/api/search.api';
 import { countryFlag, countryName } from '@/lib/country-name';
@@ -66,11 +67,22 @@ export function TripResultCard({ trip }: { trip: TripSearchResult }) {
   const accents = dark ? Accents.dark : Accents.light;
   const { status } = useSession();
 
-  // Cœur optimiste (D46) : le serveur a dit `isFavorite`, un toucher inverse
-  // localement, l'API tranche — en erreur on remet comme avant (miroir web).
-  const [favoriteOverride, setFavoriteOverride] = useState<boolean | null>(null);
+  /**
+   * **D148 1A — LE CŒUR NE VIT PLUS DANS CETTE CARTE.** Il vivait dans un
+   * `useState` local : l'optimisme marchait ici et ne pouvait rien propager —
+   * ni vers l'écran Favoris, ni vers le détail, ni vers une autre carte du même
+   * trajet. *Trois symptômes rapportés, une seule cause.*
+   *
+   * `useFavori` lit la mémoire de processus partagée (`favoris-state.ts`) et
+   * retombe sur ce que le serveur a dit. Tous les écrans qui montrent ce trajet
+   * suivent, sans qu'aucun ne se rafraîchisse.
+   *
+   * `favoritePending` reste LOCAL, et c'est voulu : il décrit l'état de CE
+   * bouton pendant l'appel, pas celui du trajet. Deux cartes du même trajet
+   * peuvent très bien n'avoir qu'un seul bouton en attente.
+   */
+  const favorite = useFavori(trip.id, trip.isFavorite);
   const [favoritePending, setFavoritePending] = useState(false);
-  const favorite = favoriteOverride ?? trip.isFavorite ?? false;
 
   const toggleFavorite = async () => {
     if (favoritePending) return;
@@ -80,12 +92,15 @@ export function TripResultCard({ trip }: { trip: TripSearchResult }) {
       return;
     }
     const next = !favorite;
-    setFavoriteOverride(next);
+    poserLEcart(trip.id, next);
     setFavoritePending(true);
     try {
       await (next ? addTripFavorite(trip.id) : removeTripFavorite(trip.id));
     } catch (err) {
-      setFavoriteOverride(!next);
+      // On OUBLIE l'écart au lieu de l'inverser : inverser supposerait qu'on
+      // connaît l'état d'origine, alors que `trip.isFavorite` le porte déjà.
+      // *On n'invente pas une vérité qu'on a déjà sous la main.*
+      oublierLEcart(trip.id);
       const code = err instanceof ApiError ? err.code : null;
       Alert.alert(
         code === 'OWN_TRIP'
