@@ -11464,3 +11464,46 @@ registre, chacun avec son lot — *on ne dessine pas une rangée grise à la pla
 
 Deux réglages sont en revanche **retrouvés** : « Rappels par e-mail » et « Mesure d'audience »
 existaient côté serveur depuis D147 et **aucun écran ne les envoyait**.
+
+# D150 — Trouver un envoi dans une liste qui n'a pas de fin (01/12/2026)
+
+## Le besoin
+
+Point C4 du cahier : « Activité en listes groupées natives avec tri et filtre par statut ».
+
+Le besoin réel se mesure, et il tient en une phrase : **le serveur ne pagine pas.** Un Expéditeur qui
+a envoyé quarante colis reçoit quarante lignes ; un Voyageur qui a publié quarante trajets, quarante
+lignes. Les sections existaient déjà — « à traiter », « en cours », « passés » — mais toutes à la
+suite : pour atteindre la dernière il fallait faire défiler les deux autres.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D150-1** | Chaque liste d'Activité se filtre **par section**, et les sections sont celles que le produit nomme déjà. | Le membre pense « où est le colis qui voyage ? », jamais « montre-moi les `IN_TRANSIT` ». Un identifiant technique ne se montre pas. |
+| **RG-D150-2** | **Aucun tri n'est proposé.** L'ordre est décidé par le produit : création décroissante pour les envois et les demandes, voyage le plus proche d'abord pour les trajets. | Un sélecteur d'ordre au-dessus d'un ordre juste est un remède contre un défaut qui n'existe plus. |
+| **RG-D150-3** | La liste s'ouvre sur **la section qui demande un geste** si elle n'est pas vide, sinon sur la première non vide. | Un écran qui s'ouvre sur une liste vide alors qu'une autre section a du contenu ment sur l'état du compte. |
+| **RG-D150-4** | Une section **vide le dit** (« Rien dans cette section »), elle ne se rend pas vide. | Un écran vide qu'on a provoqué soi-même se lit comme une panne. |
+| **RG-D150-5** | Un **compteur** n'apparaît sur un segment qu'à partir de un. | Un signal toujours présent n'est pas un signal. |
+| **RG-D150-6** | Un segment vide **reste atteignable** : il n'est jamais masqué. | Le masquer le ferait disparaître sous le doigt du membre entre deux chargements. |
+| **RG-D150-7** | Le filtre **n'est jamais le seul endroit** où l'on apprend qu'il reste quelque chose à faire : la pastille de la barre d'onglets compte indépendamment du segment affiché. | Sans quoi filtrer sur « passés » ferait oublier une action en attente. |
+| **RG-D150-8** | Le filtre **ne change pas ce que la ligne met en avant** : le corridor reste l'objet du regard, le statut garde sa couleur, l'urgence garde son liseré. | Changer un conteneur ne doit pas supprimer un signal au passage. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Ouvrir « Mes trajets » avec un trajet en ligne et aucun brouillon | L'écran s'ouvre sur **« En ligne »**, pas sur « À finaliser » |
+| **2** | Lire les segments | Seul celui qui a du contenu porte un **nombre** |
+| **3** | Toucher un segment vide | « **Rien dans cette section** », pas un écran noir |
+| **4** | Toucher « Passés » alors qu'une demande attend une réponse | La **pastille de la barre d'onglets** continue de l'annoncer |
+| **5** | Chercher un bouton de tri | **Il n'y en a pas**, et c'est voulu |
+| **6** | Lire une ligne d'envoi | Corridor en premier, **statut coloré**, le reste d'un rang en dessous |
+| **7** | Lire une demande qui expire bientôt | Son **liseré mangue** est toujours là |
+| **8** | Changer la langue de l'app | Le compteur d'un segment s'écrit dans la **nouvelle langue** |
+
+## Ce que ce lot ne livre pas, et c'est nommé
+
+**La pagination elle-même.** Une liste non bornée est une dette de performance autant que
+d'ergonomie, et elle touche deux services. Le filtre la rend plus visible sans la résoudre — et le
+jour où elle arrivera, le filtre devra passer au serveur, qui sait déjà l'accepter pour les trajets.
