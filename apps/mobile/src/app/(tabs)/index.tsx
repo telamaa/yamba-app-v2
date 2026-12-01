@@ -83,6 +83,7 @@ import {
 } from '@/lib/api/search.api';
 import { readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
+import { BottomSheet } from '@expo/ui';
 
 const PAGE_SIZE = 20;
 
@@ -893,18 +894,20 @@ export default function SearchScreen() {
 
         {/* Feuille « Filtres » : le tri serveur pour l'instant — les familles,
             le poids et les horaires suivront avec le formulaire de filtres. */}
-        <Modal
-          visible={filtersOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setFiltersOpen(false)}>
-          <Pressable
-            style={styles.sheetBackdrop}
-            onPress={() => setFiltersOpen(false)}
-            accessibilityRole="button"
-          />
+        {/* D143 lot 3 — LA FEUILLE EST CELLE DU SYSTÈME.
+            `BottomSheet` de `@expo/ui` rend un *sheet* SwiftUI sur iOS et un
+            `ModalBottomSheet` Material 3 sur Android. Ce qui disparaît avec le calque
+            dessiné : le voile qu'il fallait peindre et rendre tapable, et la POIGNÉE
+            qu'on traçait à la main (`styles.sheetHandle`) — le système la pose, à sa
+            taille, dans sa couleur, et c'est lui qui sait la faire glisser.
+            Les détentes `half` / `full` sont ce qu'aucun `Modal` React Native ne sait
+            rendre : une feuille de filtres qui s'ouvre à mi-hauteur et qu'on agrandit
+            d'un geste, au lieu d'un plein écran imposé. */}
+        <BottomSheet
+          isPresented={filtersOpen}
+          onDismiss={() => setFiltersOpen(false)}
+          snapPoints={['half', 'full']}>
           <ThemedView style={styles.sheet}>
-            <View style={[styles.sheetHandle, { backgroundColor: theme.backgroundSelected }]} />
             <ThemedText type="smallBold" style={styles.sheetTitle}>
               {t('filters.title')}
             </ThemedText>
@@ -1129,7 +1132,7 @@ export default function SearchScreen() {
             </View>
             </ScrollView>
           </ThemedView>
-        </Modal>
+        </BottomSheet>
       </SafeAreaView>
     </ThemedView>
   );
