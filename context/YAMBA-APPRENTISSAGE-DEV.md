@@ -18081,3 +18081,146 @@ cles = re.findall(r'^  (\w+):', bloc.split('});')[0], re.M)
 
 Typecheck des deux programmes à 0 · trois écrans vus sur l'émulateur Pixel 6 en thème sombre · iOS
 non vu (`simctl` ne sait pas taper).
+
+# Chapitre — Tirer un fil : d'une minuscule à un défaut de parité (A3)
+
+Ce chapitre n'enseigne aucune API. Il montre comment une remarque de trois mots devient trois défauts,
+et pourquoi il ne faut **ni** la traiter littéralement **ni** la généraliser.
+
+## Partie 1 — Mesurer avant de décider de l'ampleur
+
+« Estimation en minuscule » peut vouloir dire deux choses très différentes :
+
+- une chaîne mal écrite → une retouche ;
+- une **habitude** mal prise → un balayage et une règle.
+
+La différence se mesure, pas se suppose :
+
+```python
+for p in glob('apps/mobile/messages/fr/*.json'):
+    visite(json.load(open(p)), lambda v: re.match(r'^[a-zà-ÿ]', v))
+# 36 chaînes
+```
+
+Trente-six — mais en les **lisant**, la plupart sont légitimes : fragments de phrase, items de liste,
+unités, substituts, connecteurs. Un balayage rougirait trente fois pour trois vrais cas.
+
+> **La bonne question n'est pas « combien ? » mais « lesquelles, et pourquoi ? »** — et c'est une
+> lecture, pas un compteur.
+
+La règle qui en sort tient en une phrase, et elle est *testable* : *une ligne qui ne continue aucune
+phrase prend la capitale ; un morceau qui s'insère dans une autre, non.*
+
+## Partie 2 — Épingler les exceptions vaut mieux qu'épingler la règle
+
+La fiche garde trois chaînes capitalisées **et cinq fragments qui doivent rester en minuscule** :
+
+```ts
+const FRAGMENTS = [
+  { domaine: 'myShipments', cle: 'carrier',
+    raison: 's’insère après le nom du Voyageur : « Thomas N. » + « avec {name} »' },
+  // …
+];
+it('la liste n’est pas vide, et chaque raison est écrite', () => {
+  for (const { raison } of FRAGMENTS) expect(raison.length).toBeGreaterThan(20);
+});
+```
+
+C'est la seconde moitié qui a de la valeur : sans elle, le prochain lecteur « corrige » `de {name}` et
+produit « Thomas N. De Marie ». *Une exception sans raison est une omission déguisée* (A224 lot 5).
+
+## Partie 3 — Une fiche rouge comme boussole
+
+Capitaliser une chaîne a fait rougir **trois** fiches, et chacune disait autre chose :
+
+| Fiche | Ce qu'elle a dit |
+|---|---|
+| parité ① | la chaîne existe **des deux côtés** — tu viens de faire diverger les fronts |
+| parité ② | le site a un **jumeau** dans le même emplacement, et tu l'as laissé en minuscule |
+| parité ③ | le téléphone **n'a pas** ce jumeau — une règle de D99 bis n'est tenue que par le site |
+
+> Une fiche de parité ne compare pas des pixels : elle compare **ce que chaque front sait dire**.
+> C'est pourquoi la troisième a trouvé un défaut que personne ne cherchait.
+
+## Partie 4 — Un garde-fou dont la raison a expiré
+
+La troisième fiche ne se contentait pas de constater l'écart, **elle l'exigeait** :
+
+```ts
+// Il n'a pas de curseur de poids : « pour ton colis » y serait une clé morte.
+expect(fr.card.totalForMyWeight).toBeUndefined();
+```
+
+Le commentaire était **exact le jour où il a été écrit**. Puis D101 a donné au téléphone son
+pas-à-pas. La raison est tombée, et rien ne relit un commentaire.
+
+Deux leçons distinctes se superposent ici :
+
+- **D136** — *un garde-fou qui survit à sa raison devient le défaut qu'il protégeait.* Un
+  commentaire qui dit « pas encore » est une date implicite.
+- **D126** — *un écart ouvert ne s'écrit jamais comme le résultat attendu.* La bonne forme est
+  `it.failing` (rouge le jour de la correction) ou la valeur **correcte**. Ici la fiche garantissait
+  le retard.
+
+**Comment les reconnaître** : une assertion `not` ou `toBeUndefined` dont le commentaire explique une
+ABSENCE par une circonstance (« il n'a pas encore… », « tant que… ») est suspecte par construction.
+
+## Partie 5 — Deux faits qui se ressemblent, et qu'il ne faut pas confondre
+
+Mon correctif a introduit son propre défaut :
+
+```tsx
+const poidsChoisi = typeof trip.weightKg === 'number';   // ❌ le DTO, pas l'intention
+```
+
+Vu à l'écran : « Pour ton colis de 2,3 kg » sur une recherche sans poids. Parce que le DTO porte
+**toujours** un poids — le serveur en applique un par défaut.
+
+```tsx
+const poidsChoisi = typeof poidsChoisiKg === 'number';   // ✅ l'état du CLIENT, en prop
+const poidsAffiche = billedKg(                            //    le NOMBRE, du serveur
+  typeof trip.weightKg === 'number' ? trip.weightKg : exampleKg
+);
+```
+
+> **Un écho du serveur n'est pas une intention du membre.**
+
+C'est la même famille que trois pièges déjà payés dans ce dépôt : `null` contre absent sur Mongo (six
+fois), l'état vide de D106 (« le membre n'a rien demandé » contre « le membre a tout demandé »), et
+le `weightKg ?? 2` de D99 (un contrôle qui affichait une valeur qu'il n'appliquait pas).
+
+**La question qui les attrape toutes** : *cette donnée répond-elle à « que vaut X ? » ou à « quelqu'un
+a-t-il demandé X ? »* — et si un seul champ sert aux deux, l'un des deux est faux.
+
+## Partie 6 — Une prop que personne ne remplit
+
+Ajouter `poidsChoisiKg` ne suffit pas : sans son appelant, la carte dirait « Estimation » pour
+toujours, et aucun test ne le verrait.
+
+```ts
+it('et l’écran d’accueil le PASSE, sinon la prop ne vaut rien', () => {
+  expect(lire(join(MOBILE, 'src/app/(tabs)/index.tsx'))).toContain('poidsChoisiKg={weightKg}');
+});
+```
+
+> Une valeur par défaut est une commodité pour l'appelant ; elle est aussi **l'endroit où un oubli
+> devient silencieux**. Quand on en pose une, on épingle son appelant réel.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Généraliser un défaut sans le mesurer | trente faux positifs, et un balayage qu'on éteint | lire les occurrences avant d'écrire la règle |
+| Corriger une chaîne sur un seul front | deux fronts qui divergent | les fiches de parité comparent les **mots** |
+| Capitaliser un libellé et pas son jumeau | une incohérence pour une autre | les libellés d'un même emplacement vont ensemble |
+| Une assertion `not` dont le commentaire explique une absence par une circonstance | l'écart devient le résultat attendu | `it.failing`, ou la valeur correcte (D126) |
+| Un champ du serveur lu comme une intention | « ton colis » annoncé à qui n'a rien demandé | deux sources, deux questions |
+| Une prop à valeur par défaut sans appelant épinglé | le défaut redevient silencieux | une fiche vérifie l'appel |
+| Un chemin relatif passé à un `lire` qui attend un absolu | une fiche rouge pour rien | lire la signature de l'utilitaire de la fiche |
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 99 / 2 119 | **100 / 2 132** |
+| user-ui | 30 / 455 | 30 / 455 *(aucune fiche du site ne couvrait ces chaînes — c'est le mobile qui a attrapé le défaut, par ricochet : la leçon d'A224)* |

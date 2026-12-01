@@ -59,7 +59,28 @@ import { formatRating, intlTagFor } from '@/lib/number-format';
  */
 const LOW_CAPACITY_KG = 5;
 
-export function TripResultCard({ trip }: { trip: TripSearchResult }) {
+export function TripResultCard({
+  trip,
+  poidsChoisiKg = null,
+}: {
+  trip: TripSearchResult;
+  /**
+   * **LE POIDS QUE LE MEMBRE A CHOISI — PAS CELUI QUE LE SERVEUR A UTILISÉ.**
+   * Ce sont DEUX faits distincts, et c'est la distinction que le site tient
+   * depuis D99 bis : `item.weightKg` (du DTO) dit *pour quel poids le prix a été
+   * calculé* — il est TOUJOURS présent, puisque le serveur applique un poids par
+   * défaut ; cette prop-ci dit *si quelqu'un l'a demandé*.
+   *
+   * **Mesuré à l'écran** : les lire comme un seul fait faisait annoncer « Pour
+   * ton colis de 2,3 kg » sur une recherche où aucun poids n'avait été posé.
+   * *Un écho du serveur n'est pas une intention du membre* — même famille que le
+   * `null` contre l'absent payé six fois sur Mongo, et que D106 sur l'état d'écran.
+   *
+   * `null` par défaut : les écrans sans contrôle de poids (Favoris) n'ont rien à
+   * passer, et leur silence veut dire « personne n'a choisi ».
+   */
+  poidsChoisiKg?: number | null;
+}) {
   const t = useTranslations('search');
   const locale = useLocale();
   const theme = useTheme();
@@ -164,6 +185,16 @@ export function TripResultCard({ trip }: { trip: TripSearchResult }) {
      montant ne bouge plus : annoncer « pour 2 kg » à côté du prix de 2,3 kg
      décrivait faussement ce que l'Expéditeur paie, et sur ce front la carte
      est la SEULE à parler du poids (la feuille de filtres n'en porte pas). */
+  /**
+   * D99 bis — **« ESTIMATION » N'EST VRAI QUE TANT QUE LE POIDS EST SUPPOSÉ.**
+   * Le site tient cette règle depuis D99 bis (« estimation pour {kg} kg » quand
+   * le poids est assumé, « pour ton colis de {kg} kg » une fois choisi) ; le
+   * téléphone, lui, disait « Estimation » dans les DEUX cas, alors qu'il sait
+   * parfaitement distinguer — `trip.weightKg` est présent ou non. *Une règle
+   * tenue par un seul front n'est pas une règle, c'est une coïncidence.*
+   */
+  const poidsChoisi = typeof poidsChoisiKg === 'number';
+  // Le NOMBRE vient du DTO : c'est le poids réellement facturé par le serveur.
   const poidsAffiche = billedKg(
     typeof trip.weightKg === 'number' ? trip.weightKg : exampleKg
   );
@@ -284,7 +315,9 @@ export function TripResultCard({ trip }: { trip: TripSearchResult }) {
                 </ThemedText>
                 {totalCents !== null && (
                   <ThemedText style={[styles.example, { color: theme.textSecondary }]}>
-                    {t('card.totalForWeight', { kg: poidsAffiche })}
+                    {t(poidsChoisi ? 'card.totalForMyWeight' : 'card.totalForWeight', {
+                      kg: poidsAffiche,
+                    })}
                   </ThemedText>
                 )}
                 {trip.remainingKg != null && trip.remainingKg <= LOW_CAPACITY_KG && (

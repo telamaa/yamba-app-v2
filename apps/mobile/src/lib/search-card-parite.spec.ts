@@ -162,7 +162,9 @@ describe('D99 3A — le gros chiffre est ce que l’envoi coûte', () => {
       // ORTHOGRAPHE au lieu d'un USAGE. La localisation, elle, est gardée par
       // `poids-localise.spec.ts`, dont c'est le sujet.
       expect(fr.card.totalForWeight).toContain('{kg');
-      expect(fr.card.totalForWeight).toContain('estimation');
+      // Le MOT, pas sa casse : la capitale est tenue par `lignes-autonomes.spec.ts`,
+      // qui en est le domicile. Deux fiches sur la même propriété en font dériver une.
+      expect(fr.card.totalForWeight).toMatch(/estimation/i);
       // « tout compris » est réaffirmé au tunnel et sur la page du trajet : la
       // ligne de la carte répond à UNE question, pour quel colis.
       expect(fr.card.totalForWeight).not.toContain('tout compris');
@@ -179,13 +181,76 @@ describe('D99 3A — le gros chiffre est ce que l’envoi coûte', () => {
     expect(lire(CARTE_WEB_MOBILE)).toContain('card.totalForMyWeight');
   });
 
-  it('le téléphone ne porte pas la variante qu’il n’utilise pas', () => {
-    // Il n'a pas de curseur de poids : « pour ton colis » y serait une clé
-    // morte. On ne garde une chaîne que là où elle a un appelant.
+  it('le téléphone distingue AUSSI le colis supposé du colis choisi', () => {
+    /**
+     * **CETTE FICHE DISAIT L'INVERSE, ET SA RAISON AVAIT EXPIRÉ.** Elle exigeait
+     * que le téléphone ne PORTE PAS `totalForMyWeight`, au motif qu'« il n'a pas
+     * de curseur de poids : "pour ton colis" y serait une clé morte ». C'était
+     * **vrai le jour où elle a été écrite** (D99 bis) — et **D101 a donné au
+     * téléphone son pas-à-pas et ses préréglages**, donc la raison est tombée le
+     * jour suivant. Rien ne l'a relue.
+     *
+     * C'est D136 mot pour mot : *un garde-fou qui survit à sa raison devient le
+     * défaut qu'il protégeait.* Pire ici qu'un simple garde inerte — la fiche
+     * **inscrivait l'écart comme le résultat attendu**, ce que D126 interdit :
+     * elle garantissait que le téléphone resterait en retard sur le site.
+     *
+     * Conséquence vue à l'écran : la carte native annonçait « Estimation pour
+     * 2,3 kg » même après que l'Expéditeur eut choisi son poids — alors que
+     * `trip.weightKg` lui disait exactement le contraire.
+     */
     const fr = JSON.parse(readFileSync(join(MOBILE, 'messages/fr/search.json'), 'utf8')) as {
       card: Record<string, string>;
     };
-    expect(fr.card.totalForMyWeight).toBeUndefined();
+    expect(fr.card.totalForMyWeight).toContain('ton colis');
+    expect(fr.card.totalForWeight).not.toBe(fr.card.totalForMyWeight);
+    // Et la carte CHOISIT entre les deux selon la source du poids.
+    const carte = lire(CARTE_NATIVE);
+    expect(carte).toContain('card.totalForMyWeight');
+    expect(carte).toContain('poidsChoisi');
+  });
+
+  it('le LIBELLÉ suit l’INTENTION, le NOMBRE suit le DTO — deux sources', () => {
+    /**
+     * **DÉFAUT VU À L'ÉCRAN, ET C'ÉTAIT LE MIEN.** Mon premier jet lisait
+     * `trip.weightKg` pour les deux : la carte annonçait « Pour ton colis de
+     * 2,3 kg » sur une recherche où **aucun poids n'avait été posé**. Le DTO
+     * porte TOUJOURS un poids — le serveur en applique un par défaut —, donc
+     * « le serveur m'a renvoyé un poids » ne veut pas dire « le membre en a
+     * choisi un ». *Un écho du serveur n'est pas une intention du membre.*
+     *
+     * Le site tenait déjà la distinction, et son commentaire la nomme :
+     * « Le poids vient du DTO (`item.weightKg`), pas de la prop ».
+     */
+    for (const chemin of [CARTE_NATIVE, CARTE_WEB, CARTE_WEB_MOBILE]) {
+      const source = lire(chemin);
+      // Le nombre affiché est calculé depuis le DTO…
+      expect(source).toMatch(/billedKg\(\s*(?:typeof\s+)?(?:item|trip)\.weightKg/);
+    }
+    // …et l'intention vient d'ailleurs : une PROP, pas le DTO.
+    const native = lire(CARTE_NATIVE);
+    expect(native).toContain('poidsChoisiKg');
+    expect(native).toMatch(/const poidsChoisi = typeof poidsChoisiKg === 'number'/);
+    expect(native).not.toMatch(/poidsChoisi\s*=\s*typeof trip\.weightKg/);
+  });
+
+  it('et l’écran d’accueil le PASSE, sinon la prop ne vaut rien', () => {
+    // Une prop que personne ne remplit rend le défaut silencieux : la carte
+    // dirait « estimation » pour toujours, y compris après un choix.
+    expect(lire(join(MOBILE, 'src/app/(tabs)/index.tsx'))).toContain('poidsChoisiKg={weightKg}');
+  });
+
+  it('les deux fronts emploient la MÊME phrase pour le colis choisi', () => {
+    // Parité de MOTS, pas seulement de règle : D99 bis avait déjà payé deux
+    // fronts corrigés dans la même passe et divergeant quand même.
+    const mobile = JSON.parse(readFileSync(join(MOBILE, 'messages/fr/search.json'), 'utf8')) as {
+      card: Record<string, string>;
+    };
+    const web = JSON.parse(readFileSync(join(WEB, 'messages/fr/search.json'), 'utf8')) as {
+      card: Record<string, string>;
+    };
+    expect(mobile.card.totalForMyWeight).toBe(web.card.totalForMyWeight);
+    expect(mobile.card.totalForWeight).toBe(web.card.totalForWeight);
   });
 
   it('le libellé se lit SOUS le prix, des deux côtés', () => {

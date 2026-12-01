@@ -65,8 +65,8 @@
     "direct": "Direct",
     "stopovers": "{count, plural, one {# stop} other {# stops}}",
     "perKg": "price per kg",
-    "totalForWeight": "estimate for {kg, number} kg",
-    "totalForMyWeight": "for your {kg, number} kg parcel",
+    "totalForWeight": "Estimate for {kg, number} kg",
+    "totalForMyWeight": "For your {kg, number} kg parcel",
     "remainingKg": "{kg, number} kg left",
     "surcharge": "{family}: +{pct}%",
     "notEnoughKg": "Not enough room"
