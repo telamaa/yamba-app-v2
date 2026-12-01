@@ -31,6 +31,7 @@ import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
   icôneAuRepos,
+  libelleActif,
   libelleDePastille,
   LIBELLES_PERMANENTS,
   ONGLETS_NATIFS,
@@ -73,7 +74,11 @@ export default function TabsLayout() {
           default: icôneAuRepos(sombre),
           selected: COULEURS_DE_BARRE.icôneActive,
         }}
-        labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}
+        // D109 bis — LE LIBELLÉ REPOSE SUR LE FOND, PAS SUR LA PASTILLE. Il
+        // portait `icôneActive` (l'encre du mangue) : 1,15:1 en sombre, mesuré
+        // à l'écran — la barre nommait quatre destinations et laissait un trou
+        // à la place de la cinquième.
+        labelStyle={{ selected: { color: libelleActif(sombre) } }}
         rippleColor={COULEURS_DE_BARRE.ondulation}
         labelVisibilityMode={LIBELLES_PERMANENTS}
         // VU À L'ÉCRAN le 01/12 : la barre restait TRANSPARENTE au-dessus du contenu,

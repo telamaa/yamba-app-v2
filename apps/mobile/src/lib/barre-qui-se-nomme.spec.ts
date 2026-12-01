@@ -28,6 +28,7 @@ import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
   icôneAuRepos,
+  libelleActif,
   LIBELLES_PERMANENTS,
   MARGE_DU_FAB,
   ONGLETS_NATIFS,
@@ -116,8 +117,13 @@ describe('③ la barre emprunte sa teinte, jamais sa typographie', () => {
     const layout = lire(LAYOUT);
     expect(layout).not.toMatch(/fontSize/);
     expect(layout).not.toMatch(/fontFamily/);
-    // `labelStyle` ne porte QUE la couleur de l'état sélectionné.
-    expect(layout).toContain('labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}');
+    // `labelStyle` ne porte QUE la couleur de l'état sélectionné — et depuis
+    // **D109 bis** cette couleur suit le THÈME : elle repose sur le fond de la
+    // barre, pas sur la pastille. La fiche a rougi au changement, et c'était
+    // son travail : elle épinglait la ligne exacte, donc elle a vu la seule
+    // modification qu'on pouvait vouloir lui cacher.
+    expect(layout).toContain('labelStyle={{ selected: { color: libelleActif(sombre) } }}');
+    expect(layout).not.toContain('color: COULEURS_DE_BARRE.icôneActive }');
   });
 
   it('`typography.spec.ts` n’exempte PLUS la barre', () => {
@@ -191,6 +197,50 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
     [true, '#1C1C1E'],
   ])('l’icône au repos atteint 3:1 sur le fond de barre (sombre=%p)', (sombre, fond) => {
     expect(contraste(icôneAuRepos(sombre as boolean), fond as string)).toBeGreaterThanOrEqual(3);
+  });
+
+  /**
+   * **D109 bis — LE SECOND HABITANT DU FOND DE LA BARRE.** Le commentaire de
+   * `barre-native.ts` affirmait que l'icône au repos était « la SEULE à reposer
+   * sur le fond ». Le LIBELLÉ de l'onglet sélectionné y repose aussi, et il
+   * portait `icôneActive` — l'encre prévue pour la pastille mangue :
+   * **1,15:1 en sombre**, mesuré à l'écran. La barre nommait quatre
+   * destinations et laissait un trou à la place de la cinquième.
+   *
+   * **Le seuil est 4,5:1, pas 3:1** : un libellé est du TEXTE, donc WCAG 1.4.3
+   * s'applique — pas la règle 1.4.11 des éléments non textuels qui gouverne
+   * l'icône juste au-dessus. *Deux couleurs voisines peuvent relever de deux
+   * normes différentes, et c'est ce que le mot « libellé » change.*
+   */
+  it.each([
+    [false, '#FFFFFF'],
+    [true, '#1C1C1E'],
+  ])('le libellé de l’onglet actif atteint 4,5:1 sur le fond (sombre=%p)', (sombre, fond) => {
+    expect(contraste(libelleActif(sombre as boolean), fond as string)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('l’ancienne encre du libellé actif est bien REFUSÉE par cette mesure', () => {
+    // Contre-épreuve : sans elle, la fiche pourrait passer pour une formalité.
+    // `icôneActive` sur un fond sombre est exactement le défaut corrigé.
+    expect(contraste(COULEURS_DE_BARRE.icôneActive, '#1C1C1E')).toBeLessThan(4.5);
+  });
+
+  it('le libellé actif est PLUS lisible que l’icône au repos — la hiérarchie tient', () => {
+    // Sinon la destination où l'on se trouve se lirait moins bien que celles
+    // où l'on ne se trouve pas.
+    for (const [sombre, fond] of [[false, '#FFFFFF'], [true, '#1C1C1E']] as const) {
+      expect(contraste(libelleActif(sombre), fond)).toBeGreaterThan(
+        contraste(icôneAuRepos(sombre), fond)
+      );
+    }
+  });
+
+  it('et le MANGUE est écarté pour ce libellé, parce qu’il ne sert pas les deux fonds', () => {
+    // Le réflexe serait d'accorder le libellé à la pastille. Mesuré : il passe
+    // sur fond sombre et ÉCHOUE sur fond clair — *une seule couleur ne peut pas
+    // servir deux fonds opposés* (le piège que D109 avait écarté pour l'icône).
+    expect(contraste(COULEURS_DE_BARRE.indicateur, '#1C1C1E')).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(COULEURS_DE_BARRE.indicateur, '#FFFFFF')).toBeLessThan(4.5);
   });
 
   it('les deux variantes au repos restent PROCHES en contraste — même lisibilité des deux côtés', () => {

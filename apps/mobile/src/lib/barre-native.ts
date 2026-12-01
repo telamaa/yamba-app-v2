@@ -161,8 +161,15 @@ export function routesDesOnglets(): string[] {
  *    **8,82:1** sur `#FF9900`. La passer en blanc en sombre mettrait du blanc
  *    sur du mangue, soit 2,1:1 : le réflexe aurait cassé l'accessibilité en
  *    croyant la servir.
- *  · `icôneAuRepos` est la SEULE à reposer sur le fond de la barre, que le
- *    système thème. Et elle portait un vrai défaut : `#60646C` donne **5,94:1**
+ *  · **DEUX couleurs reposent sur le fond de la barre, que le système thème** —
+ *    et ce commentaire disait « la SEULE » jusqu'au 01/12. L'autre est le
+ *    LIBELLÉ de l'onglet sélectionné, qui avait reçu `icôneActive`, l'encre de
+ *    la pastille : **1,15:1 en sombre**, mesuré à l'écran, contre 9,68:1 pour
+ *    les quatre libellés inactifs. La barre nommait donc quatre destinations et
+ *    laissait un trou à la place de la cinquième (D109 bis). *Une affirmation
+ *    fausse laissée en place fait rater le troisième cas* — d'où la correction
+ *    de cette ligne, et non son complément.
+ *    `icôneAuRepos`, elle, Et elle portait un vrai défaut : `#60646C` donne **5,94:1**
  *    sur `#FFFFFF` mais **2,87:1** sur `#1C1C1E` — sous le seuil de 3:1 exigé
  *    même d'un élément non textuel. `#9BA1A8` rend **6,53:1**.
  *
@@ -190,6 +197,29 @@ export const COULEURS_DE_BARRE = {
  */
 export function icôneAuRepos(sombre: boolean): string {
   return sombre ? '#9BA1A8' : '#60646C';
+}
+
+/**
+ * Le LIBELLÉ de l'onglet sélectionné (D109 bis).
+ * ----------------------------------------------
+ * Il repose sur le FOND de la barre, pas sur la pastille — donc il suit le
+ * thème, comme `icôneAuRepos` juste au-dessus. Mêmes mesures, même méthode :
+ *
+ *   · `#111111` sur `#FFFFFF` → **16,22:1** (mesuré à l'écran en clair) ;
+ *   · `#FFFFFF` sur `#1C1C1E` → **16,8:1** ;
+ *   · et l'ancienne valeur, `#111111` sur un fond de barre sombre → **1,15:1**,
+ *     c'est-à-dire rien.
+ *
+ * **PAS DE MANGUE ICI, ET C'EST MESURÉ.** Le réflexe serait d'accorder le
+ * libellé à la pastille : `#FF9900` rend ~7,5:1 sur fond sombre mais **~2,1:1
+ * sur fond clair**. *Une seule couleur ne peut pas servir deux fonds opposés* —
+ * le même piège que D109 avait écarté pour l'icône posée sur la pastille.
+ *
+ * Aucune valeur par défaut, comme sa jumelle : *un appelant ne peut pas oublier
+ * de choisir sa branche s'il n'a pas accès aux deux.*
+ */
+export function libelleActif(sombre: boolean): string {
+  return sombre ? '#FFFFFF' : '#111111';
 }
 
 /** Les cinq destinations sont nommées en permanence (D109 1A, tenue en natif). */

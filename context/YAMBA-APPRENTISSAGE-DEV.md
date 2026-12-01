@@ -18392,3 +18392,159 @@ base est revenue à ses dix-huit lignes, vérifié par un compte.
 
 Typecheck des deux programmes à 0 · écran vu en thème sombre, avec neuf types fabriqués puis
 supprimés · iOS non vu (`simctl` ne sait pas taper).
+
+# Chapitre — Mesurer une couleur au lieu de la regarder (D109 bis)
+
+## Partie 1 — Pourquoi un contraste ne se juge pas à l'œil
+
+Sur une capture d'écran sombre, « Messages » en gris très foncé sur fond très foncé **se devine** :
+l'œil complète, parce qu'il sait quel mot devrait être là. C'est exactement pourquoi ce défaut a
+survécu à plusieurs relectures.
+
+La mesure, elle, ne complète rien :
+
+```python
+def lum(c):                      # luminance relative, WCAG 2.x
+    f = lambda v: (v/255)/12.92 if v/255 <= 0.03928 else (((v/255)+0.055)/1.055)**2.4
+    r, g, b = c
+    return 0.2126*f(r) + 0.7152*f(g) + 0.0722*f(b)
+
+def contraste(a, b):
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+```
+
+Appliquée aux pixels de la capture :
+
+```
+#111111 sur rgb(29,31,39)  ->  1,15:1     # le libellé ACTIF
+(197,198,208) sur le même  ->  9,68:1     # les quatre inactifs
+```
+
+> **Un contraste de 1,15:1, c'est l'absence de texte.** Et aucune relecture de code ne le dit : la
+> ligne fautive, `labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}`, est
+> parfaitement lisible et parfaitement fausse.
+
+## Partie 2 — Trouver le bon fond
+
+L'erreur de mesure la plus fréquente est de comparer deux couleurs qui **ne se touchent jamais**. La
+fiche de ce dépôt l'avait déjà payé (D147) : elle comparait l'icône au repos à l'icône active, « pour
+qu'elles se distinguent » — alors que l'une est posée sur la pastille mangue et l'autre sur le fond de
+la barre.
+
+> *Un contraste se mesure contre ce qui est DERRIÈRE, pas contre un voisin.*
+
+D'où la question à poser avant toute couleur : **sur quoi repose-t-elle ?**
+
+```
+icône active   → sur la pastille mangue  → suit la MARQUE  (invariante)
+icône au repos → sur le fond de la barre → suit le THÈME
+libellé actif  → sur le fond de la barre → suit le THÈME   ← le cas oublié
+```
+
+Le commentaire du module disait « `icôneAuRepos` est la SEULE à reposer sur le fond ». **Il y en avait
+deux.** C'est D104 à l'identique : la règle était écrite, correcte, et du mauvais côté d'un cas.
+
+## Partie 3 — Une couleur n'est pas « invariante » toute seule
+
+`icôneActive = #111111` était documentée comme **invariante**, et elle l'est : sur le mangue, elle rend
+8,82:1 en clair comme en sombre, parce que **le mangue ne change pas**.
+
+Le mot « invariante » décrit donc une propriété de la **paire** couleur + fond, jamais de la couleur
+seule. Dès qu'on la pose sur un fond qui, lui, varie, la propriété disparaît sans que rien ne le
+signale.
+
+> Une constante nommée par ce qu'elle vaut (`icôneActive`) invite à la réutiliser ; une constante
+> nommée par **où elle va** se réutilise moins par mégarde. C'est la même leçon que les tons nommés
+> par leur sens (D133).
+
+## Partie 4 — Le réflexe qui casse ce qu'il veut réparer
+
+« Le libellé actif devrait être mangue, comme la pastille. » Mesuré :
+
+| | fond sombre | fond clair |
+|---|---|---|
+| `#FF9900` | ~7,5:1 ✅ | ~2,1:1 ❌ |
+
+*Une seule couleur ne peut pas servir deux fonds opposés.* C'est exactement le piège que D109 avait
+déjà écarté — dans l'autre sens — pour l'icône posée sur la pastille : « la passer en blanc en sombre
+mettrait du blanc sur du mangue, soit 2,1:1 ».
+
+**Le même nombre, 2,1:1, pour deux réflexes opposés.** La seule méthode qui attrape les deux est la
+mesure sur les deux fonds.
+
+## Partie 5 — Deux normes dans un même composant
+
+```ts
+expect(contraste(icôneAuRepos(sombre), fond)).toBeGreaterThanOrEqual(3);    // WCAG 1.4.11
+expect(contraste(libelleActif(sombre), fond)).toBeGreaterThanOrEqual(4.5);  // WCAG 1.4.3
+```
+
+L'icône est un élément **non textuel** : 3:1 suffit. Le libellé est du **texte** : 4,5:1.
+
+> Deux couleurs voisines, dans le même composant, peuvent relever de deux normes différentes — et
+> c'est le mot « libellé » qui le décide, pas sa position.
+
+## Partie 6 — Une mesure nominale ne suffit pas
+
+Trois assertions valent plus que celle qui mesure le cas nominal :
+
+```ts
+// ① la contre-épreuve : l'ANCIENNE valeur est explicitement refusée
+expect(contraste(COULEURS_DE_BARRE.icôneActive, '#1C1C1E')).toBeLessThan(4.5);
+
+// ② la hiérarchie : la destination où l'on EST se lit mieux que les autres
+expect(contraste(libelleActif(s), fond)).toBeGreaterThan(contraste(icôneAuRepos(s), fond));
+
+// ③ le faux remède : le mangue PASSE sur un fond et ÉCHOUE sur l'autre
+expect(contraste(indicateur, '#1C1C1E')).toBeGreaterThanOrEqual(4.5);
+expect(contraste(indicateur, '#FFFFFF')).toBeLessThan(4.5);
+```
+
+Sans ① la fiche passerait pour une formalité ; sans ③ quelqu'un « corrigerait » la correction en
+mangue, et la fiche nominale resterait verte en sombre.
+
+## Partie 7 — Un défaut qui naît avec l'état qui le révèle
+
+D109 et D143 1C ont été vérifiées en thème clair — **non par négligence : l'app suivait l'appareil, et
+le thème sombre n'est devenu choisissable qu'avec D147**, deux jours plus tôt.
+
+> *Un défaut qui n'existe que dans un état que le produit ne savait pas encore atteindre n'est pas un
+> défaut manqué : il naît le jour où l'état devient atteignable.*
+
+**Ce que cela implique pour la méthode** : le jour où l'on rend un état atteignable (un thème, une
+langue, un rôle, une taille de texte), on ne vérifie pas seulement le mécanisme qui l'ouvre — on
+**rejoue les écrans** dans ce nouvel état. D147 a ouvert le sombre ; D109 bis est la première facture.
+
+## Partie 8 — Et ne pas trouver de défaut est un résultat
+
+L'audit de D1 (Messages) a aussi conclu qu'il n'y avait **rien à refondre** :
+
+- les deux fronts exercent les mêmes treize routes de messagerie (mesuré) ;
+- l'absence et la panne ont deux phrases distinctes (D117) ;
+- les réponses rapides sont une `ScrollView horizontal` — la puce coupée est l'**affordance**, pas un
+  défaut ;
+- l'état vide guide au lieu de constater.
+
+*Nommer un défaut là où il n'y en a pas coûte autant qu'en manquer un* (D151, le même jour).
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qu'il coûte | Le garde |
+|---|---|---|
+| Juger un contraste à l'œil | l'œil complète le mot qu'il s'attend à lire | calculer la luminance relative |
+| Mesurer contre un voisin | une fiche verte pour une paire sans objet | mesurer contre ce qui est **derrière** |
+| Croire une couleur « invariante » | la propriété disparaît quand le fond varie | nommer la constante par **où elle va** |
+| Accorder un texte à une couleur de marque | passe sur un fond, échoue sur l'autre | mesurer sur **les deux** fonds |
+| Appliquer 3:1 à du texte | un libellé conforme à la mauvaise norme | un libellé est du texte : 4,5:1 |
+| Une mesure nominale sans contre-épreuve | la fiche devient une formalité | refuser explicitement l'ancienne valeur |
+| Vérifier un lot dans un seul état | le défaut naît le jour où l'autre état s'ouvre | rejouer les écrans quand un état devient atteignable |
+
+## Mesures
+
+| Projet | Avant | Après |
+|---|---|---|
+| mobile | 101 / 2 172 | **101 / 2 177** |
+
+Contraste mesuré à l'écran après correction : **16,44:1**, contre 1,15:1 avant.

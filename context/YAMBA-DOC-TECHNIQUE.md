@@ -25314,3 +25314,93 @@ présent en base — ce qui ne prouvait que le rendu, **pas le bénéfice** —,
 de types variés insérées exprès, regardées, et supprimées** : la coche verte d'une demande acceptée,
 la clé ambre d'une prise en charge, le portefeuille **rouge** d'un versement en échec, le message
 teal, l'étoile ambre d'une notation à faire. La base est revenue à ses dix-huit lignes.
+
+# D109 bis — Une couleur « invariante » cesse de l'être quand son fond varie (01/12/2026)
+
+## Le constat, mesuré et non jugé
+
+```
+#111111 sur rgb(29,31,39)   →   1,15:1    le libellé de l'onglet SÉLECTIONNÉ
+(197,198,208) sur le même   →   9,68:1    les quatre libellés inactifs
+#111111 sur (236,237,248)   →  16,22:1    le même libellé, en thème CLAIR
+#111111 sur #FF9900         →   8,82:1    la même encre, LÀ OÙ elle était prévue
+```
+
+Le défaut est donc propre au thème sombre — et **le thème sombre n'est devenu atteignable qu'avec
+D147**, deux jours plus tôt. D109 et D143 1C ont été vérifiées en clair, quand l'app suivait
+l'appareil.
+
+> *Un défaut qui n'existe que dans un état que le produit ne savait pas encore atteindre n'est pas un
+> défaut manqué : il naît le jour où l'état devient atteignable.*
+
+## La règle était écrite, juste, et un cas lui a échappé
+
+`barre-native.ts` porte déjà la doctrine, mot pour mot :
+
+> *Une couleur posée sur une surface de marque suit la marque ; une couleur posée sur le fond suit le
+> thème. C'est la question à se poser avant de doubler quoi que ce soit, et elle se tranche en
+> MESURANT le contraste, pas en regardant la couleur.*
+
+Et il affirmait que `icôneAuRepos` était **« la SEULE à reposer sur le fond de la barre »**. Il y en
+avait **deux** : le libellé de l'onglet sélectionné y repose aussi, et il avait reçu `icôneActive`.
+
+**C'est D104 à l'identique** : la règle était écrite, correcte, et du mauvais côté d'un cas. Le
+commentaire est donc **corrigé, pas complété** — *une affirmation fausse laissée en place fait rater
+le troisième cas.*
+
+## Pas de mangue, et c'est mesuré
+
+| | fond sombre | fond clair |
+|---|---|---|
+| `#FF9900` | ~7,5:1 ✅ | ~2,1:1 ❌ |
+
+Le réflexe serait d'accorder le libellé actif à la pastille. *Une seule couleur ne peut pas servir
+deux fonds opposés* — exactement le piège que D109 avait déjà écarté pour l'icône posée **sur** la
+pastille. Le libellé suit donc le thème, comme sa jumelle :
+
+```ts
+export function libelleActif(sombre: boolean): string {
+  return sombre ? '#FFFFFF' : '#111111';
+}
+```
+
+Aucune valeur par défaut : *un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès
+aux deux* (forme du `BackButton` de D105).
+
+## Le seuil, et pourquoi ce n'est pas celui de l'icône
+
+**4,5:1, pas 3:1.** Un libellé est du **texte**, donc WCAG 1.4.3 s'applique — pas la règle 1.4.11 des
+éléments non textuels qui gouverne l'icône juste au-dessus, et qui autorise 3:1.
+
+> Deux couleurs voisines, dans le même composant, peuvent relever de deux normes différentes. C'est
+> le mot « libellé » qui le décide.
+
+Quatre mesures ajoutées à `barre-qui-se-nomme.spec.ts`, dont deux qui valent plus que la mesure
+nominale :
+
+- une **contre-épreuve** — l'ancienne encre est explicitement **refusée** (`toBeLessThan(4.5)`), sans
+  quoi la fiche passerait pour une formalité ;
+- une qui **écarte le mangue** en montrant qu'il échoue sur l'autre fond, pour que personne ne
+  « corrige » la correction.
+
+Une cinquième fiche a rougi : elle épinglait la ligne exacte du `labelStyle`. **C'était son travail** —
+elle a vu la seule modification qu'on pouvait vouloir lui cacher.
+
+## Ce que l'audit D1 n'a PAS trouvé, et c'est dit
+
+La liste des conversations et l'écran de conversation **n'ont pas de refonte à faire** :
+
+- les deux fronts exercent **les mêmes** points d'API de messagerie (mesuré, treize routes) ;
+- l'absence et la panne se disent avec **deux phrases différentes** (D117) ;
+- les réponses rapides sont une `ScrollView horizontal` — la puce partiellement visible est
+  l'**affordance** de défilement, pas un texte coupé ;
+- l'état vide **guide** (« un lieu, une heure, un repère pour se reconnaître »).
+
+*Nommer un défaut là où il n'y en a pas coûte autant qu'en manquer un* — leçon de D151, le même jour.
+
+## Mesures
+
+mobile **101 suites / 2 172 → 101 suites / 2 177** · typecheck des deux programmes à 0.
+
+**Mesuré à l'écran après correction** (Pixel 6, sombre) : **16,44:1**, contre 1,15:1 avant. Et vu :
+« Messages » passe d'un gris sur gris illisible à un blanc net, devenant le plus lisible des cinq.
