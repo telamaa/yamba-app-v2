@@ -24,7 +24,14 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { COULEURS_DE_BARRE, LIBELLES_PERMANENTS, ONGLETS_NATIFS } from '@/lib/barre-native';
+import {
+  actionDansLaBarre,
+  COULEURS_DE_BARRE,
+  LIBELLES_PERMANENTS,
+  MARGE_DU_FAB,
+  ONGLETS_NATIFS,
+  reserveBasse,
+} from '@/lib/barre-native';
 
 const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
@@ -170,5 +177,65 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
 
   it('l’icône au repos se distingue de l’icône active — sinon rien ne désigne la page', () => {
     expect(contraste(COULEURS_DE_BARRE.icôneAuRepos, COULEURS_DE_BARRE.icôneActive)).toBeGreaterThanOrEqual(1.5);
+  });
+});
+
+describe('⑤ l’action principale vit là où sa plateforme la met', () => {
+  /**
+   * **LE MÊME BESOIN, DEUX GRAMMAIRES.** Publier est l'action principale du produit
+   * (A210 : *le goulot d'une place de marché est l'OFFRE*). Apple loge une action
+   * principale dans un ONGLET — Photos, Rappels et Raccourcis font tous ainsi, et il
+   * n'y a pas de bouton flottant au catalogue d'UIKit. Material 3 a un composant dédié,
+   * le FAB, et sa `NavigationBar` ne porte que des destinations : « Publier » n'y était
+   * chaud qu'une fois sur cinq, à la sélection.
+   *
+   * *Copier le motif d'une plateforme sur l'autre, c'est ce que D101 appelait « copier
+   * le WIDGET pour obtenir la parité » : on copie la forme et on perd le sens.*
+   */
+  it('iOS la garde dans la barre, Android la sort', () => {
+    expect(actionDansLaBarre('ios')).toBe(true);
+    expect(actionDansLaBarre('android')).toBe(false);
+  });
+
+  it('le déclencheur quitte la barre là où la plateforme ne le porte pas', () => {
+    expect(lire(LAYOUT)).toContain("hidden={'estUneAction' in onglet && !actionDansLaBarre(PLATEFORME)}");
+  });
+
+  it('exactement UN onglet est une action — sinon « principale » ne veut plus rien dire', () => {
+    expect(ONGLETS_NATIFS.filter((o) => 'estUneAction' in o)).toHaveLength(1);
+  });
+
+  it('le choix est STRUCTUREL : deux jumeaux de fichier, pas un test de plateforme recopié', () => {
+    const generique = lire('src/components/ui/bouton-action-flottant.tsx');
+    const android = lire('src/components/ui/bouton-action-flottant.android.tsx');
+    expect(generique).toContain('return null;');
+    expect(generique).not.toContain('@expo/ui');
+    expect(android).toContain("from '@expo/ui/jetpack-compose'");
+    // Le vrai composant Compose, pas une imitation dessinée.
+    expect(android).toContain('<FloatingActionButton');
+    expect(android).not.toMatch(/borderRadius|shadowOpacity|elevation:/);
+  });
+
+  it('son glyphe est VECTORIEL — l’objection de D109 contre l’image matricielle tient encore', () => {
+    // « ni teinte, ni état pressé, ni Dynamic Type » : un vector drawable répond aux
+    // trois, et c'est la forme qu'attend `Icon` de jetpack-compose.
+    expect(lire('src/components/ui/bouton-action-flottant.android.tsx')).toContain("assets/icons/plus.xml");
+    const vecteur = lire('assets/icons/plus.xml');
+    expect(vecteur).toContain('<vector');
+    expect(vecteur).toContain('android:pathData');
+  });
+
+  it('il flotte AU-DESSUS de la barre, à la marge de Material 3', () => {
+    expect(MARGE_DU_FAB).toBe(16);
+    const android = lire('src/components/ui/bouton-action-flottant.android.tsx');
+    expect(android).toContain("bottom: reserveBasse('android') + MARGE_DU_FAB");
+    // La même mesure que les contenus défilants : les deux bougent ensemble.
+    expect(reserveBasse('android')).toBeGreaterThan(MARGE_DU_FAB);
+  });
+
+  it('il porte un nom accessible, exigé par la signature', () => {
+    const generique = lire('src/components/ui/bouton-action-flottant.tsx');
+    expect(generique).toContain('nomAccessible: string');
+    expect(lire(LAYOUT)).toContain("nomAccessible={t('bar.publish')}");
   });
 });

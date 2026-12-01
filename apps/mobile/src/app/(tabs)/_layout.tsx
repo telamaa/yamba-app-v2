@@ -19,11 +19,16 @@
  * Les quatre destinations hors Accueil restent derrière la porte d'identité (A58/A63,
  * D104) : l'onglet est visible et montre la porte.
  */
+import { router } from 'expo-router';
 import { NativeTabs, NativeTabTrigger } from 'expo-router/unstable-native-tabs';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+
+import { BoutonActionFlottant } from '@/components/ui/bouton-action-flottant';
 
 import { useTabBadges } from '@/lib/activite-context';
 import {
+  actionDansLaBarre,
   COULEURS_DE_BARRE,
   libelleDePastille,
   LIBELLES_PERMANENTS,
@@ -31,6 +36,9 @@ import {
   REPLI_IOS,
 } from '@/lib/barre-native';
 import { Brand } from '@/constants/theme';
+
+/** La plateforme, lue une fois : `web` retombe sur le comportement iOS (barre complète). */
+const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 
 export default function TabsLayout() {
   const t = useTranslations('tabs');
@@ -42,7 +50,8 @@ export default function TabsLayout() {
   };
 
   return (
-    <NativeTabs
+    <View style={styles.pile}>
+      <NativeTabs
         // iOS 26 : la barre se réduit au défilement et revient en remontant. Sur un
         // iOS antérieur, le système ignore la valeur — la forme suit l'OS du membre.
         minimizeBehavior={REPLI_IOS}
@@ -75,13 +84,27 @@ export default function TabsLayout() {
           const pastille =
             'compteur' in onglet ? libelleDePastille(compteurs[onglet.compteur]) : undefined;
           return (
-            <NativeTabTrigger key={onglet.route} name={onglet.route}>
+            <NativeTabTrigger
+              key={onglet.route}
+              name={onglet.route}
+              // Sur Android, « Publier » n'est pas une destination : c'est le FAB.
+              // La route continue d'exister — elle est seulement absente de la barre.
+              hidden={'estUneAction' in onglet && !actionDansLaBarre(PLATEFORME)}>
             <NativeTabs.Trigger.Icon sf={onglet.sf} md={onglet.md} />
             <NativeTabs.Trigger.Label>{t(`bar.${onglet.cleDeLibelle}`)}</NativeTabs.Trigger.Label>
               {pastille ? <NativeTabs.Trigger.Badge>{pastille}</NativeTabs.Trigger.Badge> : null}
             </NativeTabTrigger>
           );
         })}
-    </NativeTabs>
+      </NativeTabs>
+      <BoutonActionFlottant
+        onPress={() => router.push('/(tabs)/publish')}
+        nomAccessible={t('bar.publish')}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  pile: { flex: 1 },
+});

@@ -191,3 +191,29 @@ export const PIRE_INSET_BAS = { ios: 34, android: 24 } as const;
 export function reserveBasse(plateforme: 'ios' | 'android'): number {
   return HAUTEUR_DE_BARRE_SYSTEME[plateforme] + PIRE_INSET_BAS[plateforme];
 }
+
+/**
+ * OÙ VIT L'ACTION « PUBLIER » — ET POURQUOI CE N'EST PAS LE MÊME ENDROIT (D143 lot 2 bis).
+ *
+ * **iOS** : un onglet de la `UITabBar`. Apple n'a pas de bouton flottant au catalogue ;
+ * son motif pour une action principale dans une app à onglets est… un onglet (Photos,
+ * Rappels, Raccourcis font tous ainsi).
+ *
+ * **Android** : un bouton d'action flottant. La `NavigationBar` Material 3 ne porte que
+ * des destinations, et sa teinte n'appartient qu'à l'onglet ACTIF — « Publier » n'y
+ * était donc chaud qu'une fois sur cinq, alors que c'est l'action principale du
+ * produit. Material 3 nomme ce cas et lui donne un composant : le FAB.
+ *
+ * **C'est la définition même d'un design adaptatif** : la même intention produit, deux
+ * grammaires. *Copier le motif d'une plateforme sur l'autre, c'est ce que D101 appelait
+ * « copier le WIDGET pour obtenir la parité » — on copie la forme et on perd le sens.*
+ */
+export const ACTION_EN_ONGLET = { ios: true, android: false } as const;
+
+/** La marge Material 3 d'un bouton flottant à ses bords. */
+export const MARGE_DU_FAB = 16;
+
+/** Vrai quand « Publier » occupe une place dans la barre de cette plateforme. */
+export function actionDansLaBarre(plateforme: 'ios' | 'android'): boolean {
+  return ACTION_EN_ONGLET[plateforme];
+}
