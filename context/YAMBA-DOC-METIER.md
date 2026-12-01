@@ -11218,3 +11218,142 @@ lecture était juste : « par défaut il me met Paris – Brazzaville ».
 
 La rangée de suggestion **reste tapable au premier contact** : sa dominance visuelle sur l'écran est
 une question de design, traitée à part.
+
+
+# D146 — Voir l'app sur son propre téléphone (01/12/2026)
+
+## Le besoin
+
+Yamba doit se publier sur la **dernière version d'iOS**, avec les composants de cette version. Or
+rien de tout cela n'était vérifiable : l'app ne pouvait pas s'ouvrir sur un iPhone à jour. L'Expo
+Go du magasin d'applications est en SDK 58 ; le projet était en SDK 57, et le magasin ne sert
+jamais une version antérieure.
+
+Sans compte développeur payant, la montée au SDK 58 était donc la **seule** porte vers un vrai
+appareil.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D146-1** | L'app se construit avec la chaîne d'outils de **son** SDK, jamais d'un autre. | Une app bâtie avec un outillage plus ancien garde le **dessin ancien**, même sur un téléphone à jour, et **rien ne le signale**. |
+| **RG-D146-2** | Une version annoncée dans un fichier doit être la version **installée**. | Une installation qui dit « réussi » sans changer ce qui tourne n'a rien fait. |
+| **RG-D146-3** | Une bibliothèque n'existe **qu'une fois** dans l'app. | Deux copies de la même brique produisent des écrans qui ne répondent plus, sans message d'erreur. |
+| **RG-D146-4** | Un paquet utilisé en direct est **déclaré** en direct. | Sinon il disparaît le jour où le paquet qui l'amenait change, et le site cesse de compiler. |
+| **RG-D146-5** | Un contrôle automatique qui échoue au hasard est **réparé**, pas toléré. | Un contrôle qui clignote finit par être ignoré, et il ne protège plus rien. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Installer l'Expo Go du magasin sur un iPhone à jour, scanner le code | L'app **s'ouvre** |
+| **2** | Regarder la barre du bas | Elle **flotte** et se replie au défilement (iOS 26) |
+| **3** | Toucher le « + » central | Il est **natif et simple**, sans pastille dessinée |
+| **4** | Ouvrir les filtres | Une **vraie feuille système**, avec sa poignée et ses détentes |
+| **5** | Basculer le téléphone en thème sombre | L'app suit, **et ses contrôles natifs avec elle** |
+
+## Ce qui reste dû au métier
+
+La forme d'iOS 26 **ne peut pas être vue depuis le poste de développement** (matériel et outillage
+trop anciens). Et Expo Go reste un **bac à sable** : s'il montre le dessin le plus récent, c'est
+parce qu'Expo a construit **son** application avec un outillage récent — ce n'est pas la preuve que
+Yamba l'aura. Cette preuve demande une construction complète, donc le programme développeur
+d'Apple (99 $/an).
+
+# D147 — Choisir son thème et sa langue (01/12/2026)
+
+## Le besoin
+
+L'app et le site suivaient — croyait-on — le thème et la langue de l'appareil. Le membre devait
+pouvoir en décider lui-même, et retrouver son choix sur ses autres appareils.
+
+**L'audit a montré que la prémisse était fausse des deux côtés** : le site **forçait le clair** à
+qui n'avait rien choisi, y compris sur un appareil en thème sombre ; et l'app mobile n'offrait
+**aucune commande**, ni pour le thème ni pour la langue — un visiteur sans compte ne pouvait rien
+choisir du tout.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D147-1** | Par défaut, l'app et le site suivent **le réglage de l'appareil**, et le suivent **en direct**. | Forcer une apparence à quelqu'un qui n'a rien demandé, c'est décider à sa place sans le lui dire. |
+| **RG-D147-2** | Le **thème** choisi sur un appareil **gagne sur celui du compte**. | Un thème est une propriété de l'écran qu'on regarde : téléphone la nuit, ordinateur en plein jour. |
+| **RG-D147-3** | La **langue** du compte **gagne sur celle de l'appareil**. | Une langue est une propriété de la personne qui lit — et c'est elle qui décide la langue des **e-mails et des notifications**. |
+| **RG-D147-4** | « Suivre l'appareil » est un **choix**, pas une absence de choix. | Sinon on le reprend au membre à chaque fois que son compte se synchronise. |
+| **RG-D147-5** | Le compte **amorce** un appareil neuf : première ouverture, le bon thème dès le premier affichage. | Un membre qui a réglé « sombre » ne doit pas recevoir du clair parce qu'il a changé de téléphone. |
+| **RG-D147-6** | Le thème se règle **sans compte**. | Une apparence ne demande l'identité de personne. |
+| **RG-D147-7** | Changer la langue **enregistre** le choix dans le compte. | Sinon les e-mails continuent d'arriver dans l'autre langue. |
+| **RG-D147-8** | Se déconnecter **ne change pas** l'apparence de l'appareil qu'on tient. | Un thème ne dit rien de qui l'a choisi — contrairement à une recherche, qui s'oublie avec la session. |
+| **RG-D147-9** | Le réglage s'applique **aussi aux éléments du système** : barres, feuilles, calendriers, clavier. | Une app à moitié sombre est pire qu'une app claire. |
+| **RG-D147-10** | Aucun **éclair** de mauvaise couleur au chargement d'une page. | Un clignotement blanc sur un écran sombre, la nuit, est une gêne réelle. |
+| **RG-D147-11** | Une langue se nomme **dans sa propre langue**. | « English » traduit en « Anglais » devient invisible pour celui qui le cherche justement pour en sortir. |
+| **RG-D147-12** | Les deux thèmes ont des contrastes **mesurés**, pas estimés. | Une icône à 2,87:1 sur fond sombre est illisible, et personne ne s'en plaint : on cesse simplement de s'en servir. |
+
+## Tests d'acceptation
+
+### Sur le téléphone (iOS et Android)
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Profil → Réglages → Thème → **Sombre** | L'app passe en sombre, **barre d'onglets, feuilles, clavier et barre de statut comprises** |
+| **2** | Thème → **Automatique** | Retour au réglage du téléphone |
+| **3** | Basculer le téléphone en sombre, **app ouverte**, thème sur Automatique | L'app suit **en direct** |
+| **4** | Le même geste, thème sur **Clair** | L'app **ne bouge pas** — le choix du membre gagne |
+| **5** | Fermer et relancer l'app | Le choix est retrouvé |
+| **6** | **Déconnecté**, changer le thème | Cela fonctionne |
+| **7** | Changer le thème connecté, puis se déconnecter | Le thème **reste** |
+| **8** | Langue → **English** | L'app passe en anglais, **sans redémarrage** |
+| **9** | Changer la langue, puis regarder le site | Le site est dans la **même** langue |
+
+### Sur le site
+
+| # | Geste | Attendu |
+|---|---|---|
+| **10** | Navigateur en **sombre système**, visiteur sans compte, première visite | Le site arrive **en sombre** |
+| **11** | Paramètres → Thème → Clair, puis recharger la page | Bascule immédiate, **aucun éclair** dans un sens ni dans l'autre |
+| **12** | Régler « sombre » connecté, puis ouvrir une **navigation privée** sur le même compte | Arrive **en sombre dès le premier affichage** |
+| **13** | Changer le thème dans un onglet, regarder le second | Les deux se **synchronisent** |
+| **14** | Régler « sombre » sur le site, puis ouvrir l'app mobile | Le téléphone **amorce** en sombre s'il n'a jamais été réglé ; s'il l'a été, **son choix gagne** |
+| **15** | Se déconnecter | Le thème affiché **reste** |
+
+## Ce qui reste dû au métier
+
+**83 couleurs écrites en dur** échappent encore au thème (site 37, back-office 6, mobile 46) :
+elles resteront fausses en sombre jusqu'au lot qui les traite, chacune devant être **mesurée** en
+contraste avant d'être remplacée.
+
+**La feuille de paiement du téléphone suit la langue de l'appareil**, pas celle de Yamba. Le site,
+lui, est correct depuis D83. L'outil de paiement n'offre aucun réglage de langue à cet endroit : le
+levier se trouve dans la construction de l'app, pas dans son code — lot à part.
+
+Le **thème du back-office** n'a pas été audité, donc rien n'est promis à son sujet.
+
+# D147 bis — Un filtre posé tient (01/12/2026)
+
+## Le besoin
+
+Signalé sur un iPhone réel, en six mots : « **les filtres ne fonctionnent pas** ».
+
+Poser une famille de colis ou un signal de confiance, puis changer le tri, le moyen de transport ou
+le poids : le premier filtre **disparaissait**, sans le dire, l'écran continuant d'afficher sa
+pastille comme active. Et en faisant défiler pour voir la suite des résultats, la deuxième page
+pouvait contenir des trajets que les filtres venaient d'exclure.
+
+## Les règles
+
+| N° | Règle | Pourquoi |
+|---|---|---|
+| **RG-D147bis-1** | Un filtre posé **reste posé** jusqu'à ce que le membre le retire. | Un filtre qui s'efface tout seul fait chercher une offre qu'on croit avoir vue. |
+| **RG-D147bis-2** | **Tous** les filtres actifs partent à **chaque** recherche, y compris celles qu'un autre réglage déclenche. | Sinon le résultat dépend de l'ordre des gestes, ce qu'aucun membre ne peut devenir. |
+| **RG-D147bis-3** | La **page suivante** respecte les mêmes filtres que la première. | Une liste dont la suite ne suit pas les mêmes règles n'est pas une liste, c'est deux. |
+| **RG-D147bis-4** | Ce que l'écran **affiche** comme actif est ce qu'il **envoie**. | Un signal qui ne correspond à rien est pire qu'une absence de signal. |
+
+## Tests d'acceptation
+
+| # | Geste | Attendu |
+|---|---|---|
+| **1** | Poser une famille de colis, **puis** changer le tri | La famille **tient** |
+| **2** | Poser un signal de confiance, **puis** changer le transport | Le signal **tient** |
+| **3** | Poser un poids, **puis** toucher une suggestion de corridor | Le poids **tient** |
+| **4** | Poser un filtre, puis faire défiler jusqu'à la page 2 | La page 2 **respecte** le filtre |
+| **5** | Toucher « Rechercher » après avoir posé trois filtres | Les **trois** partent |

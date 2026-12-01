@@ -16973,3 +16973,563 @@ suggestion pleine largeur, et elle lançait une recherche au premier contact.
 mobile **920 → 1 888** fiches sur l'ensemble des trois lots · auth-service **407 → 434** ·
 `supportsTablet: true` et orientation libre · 1 077 lignes de barre dessinée supprimées contre 242
 ajoutées.
+
+
+# Chapitre — Monter une version majeure, et laisser le système appliquer un thème (D146 · D147)
+
+Deux lots qui n'ont rien à voir, et une seule maladie commune : **le doublon**. Ce chapitre
+l'explique une fois, puis montre comment le SDK 58 la fait apparaître dans un arbre de
+dépendances, et comment D147 l'évite dans une règle de produit.
+
+---
+
+## Partie 1 — Pourquoi deux copies d'une bibliothèque cassent une app
+
+### La théorie : un module est une INSTANCE, pas un fichier
+
+En JavaScript, `require('react')` ne rend pas « le code de React » : il rend **l'objet qu'un
+chargement précis a construit**. Deux chemins différents vers deux dossiers `react/` produisent
+**deux objets**, avec deux états internes.
+
+React garde dans cet état un **dispatcher de hooks** : l'objet qui sait quel composant est en train
+de se rendre. Si le renderer (`react-native`) écrit dans le dispatcher de la copie A et que le
+routeur (`expo-router`) lit celui de la copie B, le routeur voit « aucun composant en cours de
+rendu » et lève `Invalid hook call` — **ou pire, ne lève pas et rend des valeurs nulles**.
+
+### Comment on le constate, sans l'exécuter
+
+```sh
+$ node -e "console.log(require('./node_modules/react/package.json').version)"
+19.2.7
+$ node -e "console.log(require('./apps/mobile/node_modules/react/package.json').version)"
+19.3.0
+$ node -e "console.log(require.resolve('react/package.json',{paths:['./node_modules/expo-router']}))"
+/Users/.../yamba-app/node_modules/react/package.json
+```
+
+La troisième ligne est la preuve : `expo-router`, **hissé à la racine**, résout `react` à la racine,
+tandis que `react-native`, resté niché, résout celui de `apps/mobile`. Deux instances.
+
+### Le remède, et pourquoi le manifeste compte autant que le lock
+
+```sh
+npm install react@19.3.0 react-dom@19.3.0
+```
+
+npm a écrit `"react": "^19.3.0"` dans le manifeste racine. **Ce n'est pas un effet de bord à
+annuler, c'est la garantie** : avec `^19.0.0`, un futur `npm install` pourrait re-résoudre la racine
+en 19.2.x et redoubler React en silence. Un **plancher** de version est ce qui empêche la
+régression de revenir.
+
+### La même maladie dans les types
+
+```
+Type 'import(".../apps/mobile/node_modules/@types/react").Ref<…>'
+  is not assignable to type 'React.Ref<…>'
+    Two different types with this name exist, but they are unrelated.
+```
+
+La dernière ligne est le diagnostic complet. `react-native` résolvait `@types/react` à la racine
+(19.2.17), le code de l'app le résolvait niché (19.3.3). **Même cause, autre étage.**
+
+> **Un doublon qui « satisfait une contrainte de version » n'est pas inoffensif.** La contrainte
+> porte sur un NUMÉRO ; le défaut porte sur une IDENTITÉ.
+
+### Le piège du lock « incohérent »
+
+```
+$ npm install --legacy-peer-deps
+added 6 packages, removed 4 packages, and audited 1948 packages in 21s
+$ node -e "console.log(require('./apps/mobile/node_modules/expo-router/package.json').version)"
+57.0.32        ← le manifeste demandait ~58.0.33
+```
+
+Le `package-lock.json` déclarait `~58.0.33` pour le workspace **et** `57.0.32` dans son arbre
+résolu. npm ne re-résout pas un dossier qui existe déjà. Remède : supprimer les **entrées du lock**
+en plus des dossiers.
+
+```python
+for k in list(l['packages']):
+    if k.startswith('apps/mobile/node_modules/'):
+        del l['packages'][k]          # 186 entrées retirées
+```
+
+> **Une installation qui rend « added N packages » sans changer la version installée n'a rien
+> installé.** Le compte-rendu d'un outil n'est pas une mesure : la mesure, c'est de lire la version
+> sur le disque.
+
+### `--legacy-peer-deps` n'installe pas les pairs, et ça révèle des dettes
+
+```sh
+$ npm ls --all 2>&1 | grep "UNMET DEPENDENCY" | grep -v OPTIONAL
+UNMET DEPENDENCY @react-native/metro-config@*
+UNMET DEPENDENCY eslint@^9.0.0 || ^10.0.0
+UNMET DEPENDENCY vite@^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
+```
+
+Sur 283 signalements, **280 étaient optionnels** (binaires d'autres systèmes : normal). Filtrer
+l'optionnel est ce qui rend la liste lisible.
+
+Et le vrai défaut était ailleurs : `@stripe/stripe-js` n'était **déclaré nulle part**, alors que
+`StepPayment.tsx` l'importe en direct. Il arrivait comme **pair** de `@stripe/react-stripe-js`.
+
+> **Un paquet que l'on importe en direct se déclare en direct.** Il compilait par chance, et la
+> chance a duré quatorze mois.
+
+---
+
+## Partie 2 — Migrer les ruptures de typage de React Native 0.88
+
+### Les composants sont devenus des fonctions
+
+Avant 0.88, `useRef<TextInput>(null)` marchait parce que `TextInput` était une **classe** : son nom
+désignait à la fois le composant et le type de son instance. En 0.88, c'est une fonction, donc
+`typeof TextInput` est un type de fonction.
+
+```ts
+// avant
+const input = useRef<TextInput>(null);
+// après
+const input = useRef<TextInputInstance>(null);
+```
+
+Comment trouver le bon nom **sans deviner** :
+
+```sh
+$ grep -nE "Instance" node_modules/react-native/types_generated/index.d.ts | head
+export type { TextInputInstance, … } from "./Libraries/Components/TextInput/TextInput";
+export type { ScrollViewInstance, … } from "./Libraries/Components/ScrollView/ScrollView";
+export type { ViewInstance } from "./Libraries/Components/View/View";
+export type { HostInstance, … } from "./src/private/types/HostInstance";
+```
+
+Et `View.d.ts` donne l'équivalence : `export type ViewInstance = HostInstance;`, elle-même un alias
+de `ReactNativeElement`. **Lire les types installés coûte deux minutes et évite trois hypothèses.**
+
+### Le défaut révélé, pas créé
+
+```ts
+// src/hooks/use-theme.ts, avant
+const theme = scheme === 'unspecified' ? 'light' : scheme;
+return Colors[theme];
+```
+
+0.88 réduit `ColorSchemeName` à `"light" | "dark"` : l'absence se dit `null`. Le code ne traitait
+**que** la sentinelle. `Colors[null]` valait `undefined`, et toutes les couleurs de l'écran avec.
+
+```ts
+// après
+const theme = useColorScheme() ?? 'light';
+```
+
+> **Un code qui nomme un cas d'absence sans couvrir l'absence elle-même est vert jusqu'au jour où
+> elle arrive.** Le typage ne l'a pas créé : il l'a rendu visible.
+
+---
+
+## Partie 3 — Appliquer un thème **par le système**, pas par React
+
+### Le réflexe, et pourquoi il est mauvais
+
+Le réflexe est un `ThemeProvider` React qui distribue des couleurs. Il a un plafond : **les
+contrôles natifs n'écoutent pas React**. Une feuille système, un sélecteur de date, le clavier, la
+barre de statut, le sous-arbre SwiftUI d'un `Host` — tous lisent l'apparence de l'**application**,
+pas un contexte JavaScript.
+
+### Le fait décisif, lu et non supposé
+
+```ts
+// node_modules/react-native/types_generated/Libraries/Utilities/Appearance.d.ts
+/**
+ * Force the application to always adopt a light or dark interface style. Pass
+ * `'auto'` to reset and follow the system default (removes any override).
+ */
+export declare function setColorScheme(colorScheme: ColorSchemeOverride): void;
+```
+
+Et `ColorSchemeOverride = "light" | "dark" | "auto" | "unspecified"`.
+
+La documentation de `getColorScheme` ajoute : *« This value may change at runtime […] or when
+overridden at the app level via `setColorScheme()` »*. Donc **`useColorScheme()` reflète la
+surcharge**.
+
+### Pourquoi cela a rendu le lot petit — le chiffre qui décide
+
+```sh
+$ grep -rl "useTheme" apps/mobile/src | grep -v '\.spec\.' | wc -l
+64
+$ grep -rl "useColorScheme" apps/mobile/src | grep -v '\.spec\.' | wc -l
+19
+```
+
+Dix-neuf fichiers lisent `useColorScheme()` **en direct**. Une surcharge posée dans `useTheme`
+seul les aurait laissés sur la valeur de l'OS.
+
+> **Une source de vérité que l'on n'oblige pas à passer est un commentaire** (D110). En passant par
+> le système, c'est le système qui oblige — et 83 fichiers suivent sans qu'une ligne d'écran ne
+> change.
+
+### Le piège des deux vocabulaires
+
+Yamba dit `system`. React Native dit `auto`. Et `setColorScheme('system')` **ne lève pas** : la
+valeur n'est pas dans l'union, elle est ignorée.
+
+> **Une surcharge silencieusement ignorée se lit exactement comme une surcharge appliquée.**
+
+D'où un seul traducteur, et une fiche qui prouve qu'il est **total** :
+
+```ts
+export function pourAppearance(preference: ThemePreference): SurchargeDApparence {
+  return preference === 'system' ? 'auto' : preference;
+}
+```
+
+```ts
+const UNION_DE_REACT_NATIVE = ['light', 'dark', 'auto', 'unspecified'] as const;
+
+it('aucune image ne sort de l\'union de React Native', () => {
+  for (const p of THEME_PREFERENCES) {
+    expect(UNION_DE_REACT_NATIVE).toContain(pourAppearance(p));
+  }
+});
+```
+
+C'est la troisième occurrence de ce motif dans le dépôt : les Material Symbols (`favorite_border`
+avec un souligné pour `expo-router`, un tiret pour `@expo/vector-icons`) et les icônes de D143 1B.
+**Deux vocabulaires ne doivent se rencontrer qu'à un seul endroit, et cet endroit doit être
+prouvé.**
+
+---
+
+## Partie 4 — Arbitrer deux sources de vérité
+
+### Le vrai sujet : que signifie une valeur VIDE ?
+
+```ts
+export function choisirLeTheme({ local, compte }: ThemeSources): ThemePreference {
+  if (isThemePreference(local)) return local;
+  if (isThemePreference(compte)) return compte;
+  return DEFAULT_THEME_PREFERENCE;
+}
+```
+
+Le piège n'est pas l'ordre : c'est que **« rien en local » et « local = system » ne disent pas la
+même chose**.
+
+| Valeur locale | Signification | Conséquence |
+|---|---|---|
+| absente | « jamais réglé sur cet appareil » | le compte parle |
+| `system` | « réglé, et j'ai choisi de suivre l'OS » | le **local** gagne |
+
+Confondre les deux reprendrait au membre son réglage à chaque synchronisation.
+
+> **Quand on persiste un état, on se demande ce que sa valeur VIDE signifie** (D106) — la même
+> confusion null/absent que ce dépôt a payée six fois sur Prisma, transposée à un état d'écran.
+
+### L'asymétrie, et comment on la protège d'une « harmonisation »
+
+Langue : **compte › local › appareil**. Thème : **local › compte › défaut**. Quelqu'un voudra
+harmoniser. La fiche l'attend :
+
+```ts
+it('même conflit, réponses opposées : la langue suit le compte, le thème suit l\'appareil', () => {
+  expect(choisirLaLangue({ compte: 'en', local: 'fr' })).toBe('en');
+  expect(choisirLaPreference({ compte: 'dark', local: 'light' })).toBe('light');
+});
+```
+
+> **Une divergence délibérée doit être épinglée côte à côte avec son motif, sinon elle sera lue un
+> jour comme une incohérence et « corrigée ».**
+
+### Une fonction tolérante ne peut pas arbitrer
+
+Défaut trouvé dans le provider i18n existant :
+
+```ts
+// avant
+setPreferred(raw == null ? null : resolveLocale(raw));
+```
+
+`resolveLocale` **replie toujours** sur le français. Un compte portant `"de"` devenait donc `"fr"`,
+et l'appareil n'était **jamais consulté** — un repli qui se fait passer pour un choix.
+
+```ts
+// après : la valeur du compte est gardée BRUTE, et l'arbitre a un garde STRICT
+if (isSupportedLocale(basePremiere(brut))) return resolveLocale(brut);
+```
+
+> **Une fonction tolérante ne sait pas dire « je ne sais pas », donc elle ne peut pas servir
+> d'arbitre.** Il faut un garde strict devant elle.
+
+---
+
+## Partie 5 — Supprimer un éclair de thème, et le PROUVER
+
+### Pourquoi un éclair existe
+
+Le HTML arrive sans classe de thème. Le navigateur peint. Puis React s'hydrate et pose la classe.
+Entre les deux : un éclair. Le remède est un `<script>` **synchrone**, exécuté pendant le *parse*,
+avant tout contenu.
+
+### La contrainte qui n'est pas évidente
+
+Le script doit être **autonome** : aucune référence extérieure dans le JavaScript **émis**. Mais on
+veut quand même que sa valeur par défaut vienne du contrat partagé. La sortie est l'**interpolation
+de build** :
+
+```ts
+return (
+  "(function(){var t;try{t=localStorage.getItem(" +
+  JSON.stringify(THEME_STORAGE_KEY) +      // ← interpolé, pas référencé
+  ")}catch(e){}" +
+  'if(t!=="light"&&t!=="dark"&&t!=="system")t=' +
+  JSON.stringify(amorceRetenue) +
+  …
+```
+
+> **Interpoler une constante au rendu n'est pas en dépendre à l'exécution.** C'est cette distinction
+> qui permet d'importer un contrat sans casser l'autonomie du script.
+
+### Le défaut subtil : deux lecteurs du même état
+
+```ts
+// avant
+function lireStocke(): Theme {
+  try { const v = localStorage.getItem(KEY); if (estUnTheme(v)) return v; } catch {}
+  return DEFAULT_THEME;        // ← ignore l'amorce du compte
+}
+```
+
+Le script appliquait l'amorce du compte ; le provider repliait sur le défaut. Sur un navigateur
+neuf, **l'hydratation changeait le thème** — exactement l'éclair qu'on prétendait supprimer.
+
+```ts
+// après : les deux passent par la même fonction de contrat
+function lireStocke(amorce: Theme | null): Theme {
+  let brut: string | null = null;
+  try { brut = localStorage.getItem(THEME_STORAGE_KEY); } catch {}
+  return themeRetenu(brut, amorce);
+}
+```
+
+> **Deux lectures du même état doivent passer par une seule fonction**, sans quoi elles dérivent le
+> jour où l'une des deux évolue.
+
+### La fiche EXÉCUTE le script
+
+Relire un script ne dit rien de ce qu'il fait. On l'exécute donc avec des bouchons :
+
+```ts
+function executer(script: string, { stocke, systemeSombre, stockageLeve = false }) {
+  const classes = new Set<string>(['une-classe-deja-la']);
+  const style: Record<string, string> = {};
+  new Function('localStorage', 'matchMedia', 'document', script)(
+    { getItem: (c) => { if (stockageLeve) throw new Error('privée'); return …; } },
+    (r) => ({ matches: r.includes('dark') && systemeSombre }),
+    { documentElement: { classList: { remove: …, add: … }, style } }
+  );
+  return { classe: [...classes].find((c) => c === 'light' || c === 'dark') ?? '', … };
+}
+```
+
+Puis on compare, **pour les 32 croisements** (stocké × amorce × système), à ce que React posera :
+
+```ts
+it.each(combinaisons)('stocké=%p amorce=%p systèmeSombre=%p → la même classe que React',
+  (stocke, amorce, sombre) => {
+    const r = executer(themeInitScript(amorce), { stocke, systemeSombre: sombre });
+    expect(r.classe).toBe(attendu(stocke, amorce, sombre));
+  });
+```
+
+**La liste des bouchons EST le contrat du script avec le navigateur** — c'est précisément pourquoi
+il doit rester autonome.
+
+### Comment on sait que la fiche vaut quelque chose
+
+On la sabote :
+
+```sh
+# JSON.stringify(amorceRetenue) → JSON.stringify(DEFAULT_THEME)
+$ npx nx test user-ui -- --testPathPatterns=components/theme
+Tests: 4 failed, 49 passed, 53 total
+```
+
+> **Une fiche verte qui ne sait pas rougir ne tient rien.** Le contrefactuel coûte deux minutes et
+> transforme une croyance en mesure.
+
+---
+
+## Partie 6 — Porter un état au serveur **sans appel réseau**
+
+Le layout racine doit connaître la préférence du compte **avant d'émettre le premier octet**. Un
+`fetch` vers `/auth/me` y serait payé à chaque rendu de chaque page et rendrait tout l'arbre
+dynamique pour un seul mot.
+
+La réponse était **déjà dans l'application** : next-intl porte la langue dans un cookie
+`NEXT_LOCALE`. Donc un cookie, lu à coût nul :
+
+```tsx
+const amorceBrute = (await cookies()).get(THEME_COOKIE)?.value;
+const amorce = estUnTheme(amorceBrute) ? amorceBrute : null;
+```
+
+> **Avant d'inventer un mécanisme, regarder lequel l'application emploie déjà pour le même besoin.**
+> Un second mécanisme pour un besoin déjà résolu, c'est un second endroit à corriger.
+
+Et le détail qui compte dans l'écrivain du cookie :
+
+```tsx
+if (user === undefined) return;   // la requête n'a pas répondu : on ne conclut RIEN
+if (user === null) { effacer(); return; }
+```
+
+> **Une absence de réponse n'est pas une réponse négative.** Sans cette ligne, l'amorce
+> disparaîtrait à chaque chargement, le temps que `/auth/me` revienne.
+
+---
+
+## Partie 7 — Mesurer un contraste au lieu de le regarder
+
+Le réflexe, en ajoutant un thème sombre, est de doubler **toutes** les couleurs. Mesuré, une seule
+des quatre couleurs de la barre en avait besoin.
+
+```python
+def lum(h):
+    c = [int(h[i:i+2], 16) / 255 for i in (0, 2, 4)]
+    c = [(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4) for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+def ratio(a, b):
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+```
+
+```
+#60646C sur #FFFFFF : 5.94:1      ← l'icône au repos, thème clair : correct
+#60646C sur #1C1C1E : 2.87:1      ← thème sombre : SOUS le seuil de 3:1 (WCAG 1.4.11)
+#111111 sur #FF9900 : 8.82:1      ← l'icône active sur la pastille : excellent
+#9BA1A8 sur #1C1C1E : 6.53:1      ← le remplaçant
+```
+
+> **Une couleur posée sur une surface de MARQUE suit la marque ; une couleur posée sur le FOND suit
+> le thème.** Passer l'icône active en blanc « pour le sombre » l'aurait fait tomber à 2,1:1 : le
+> réflexe aurait cassé l'accessibilité en croyant la servir.
+
+Et la forme de l'API empêche l'oubli :
+
+```ts
+export function icôneAuRepos(sombre: boolean): string {
+  return sombre ? '#9BA1A8' : '#60646C';
+}
+```
+
+Une **fonction**, pas un objet à deux clés : *un appelant ne peut pas oublier de choisir sa branche
+s'il n'a pas accès aux deux* — la forme du `BackButton` de D105, qui n'expose aucune prop `size`.
+
+La fiche existante, elle, a **changé de nature** : elle comparait l'icône au repos à l'icône
+**active**, deux couleurs qui ne se touchent jamais.
+
+> **Un contraste se mesure contre ce qui est DERRIÈRE, pas contre un voisin.** Une fiche qui mesure
+> la mauvaise paire rassure sans rien tenir.
+
+---
+
+## Partie 8 — Écrire un balayage de dépendances quand il n'y a pas de linter
+
+Ce dépôt n'a **aucun** linter (`linter: none`), donc `react-hooks/exhaustive-deps` ne voit rien. La
+fiche compare ce que chaque `useCallback` **lit** à ce qu'il **déclare** — et il a fallu trois jets.
+
+| Jet | Le défaut | La leçon |
+|---|---|---|
+| ① | `split()` sur l'indentation : 3 rappels vus sur 10, dépendances attribuées aux voisins | *une fiche intelligente vise le mauvais bloc* (D103) |
+| ② | motif `}, [` alors que le dépôt écrit le tableau sur **sa propre ligne** : zéro dépendance trouvée, **dix rappels déclarés fautifs** | un balayage entièrement faux-positif s'éteint le jour même |
+| ③ | **dernier** `, [ … ]);` de la région, qui s'étend jusqu'au `useCallback` suivant : lecture du tableau d'un `useEffect` voisin | **c'est en regardant CE faux positif que le vrai quatrième site est apparu** |
+
+Le motif final vise la forme **invariante** d'un `useCallback` :
+
+```ts
+const tous = [...region.matchAll(/,\s*\[([^\]]*)\]\s*\);/g)];
+```
+
+et non l'accolade qui la précède, parce que `runSearch` a un corps d'**expression** :
+
+```ts
+const runSearch = useCallback(
+  () => runSearchWith(paramsFor({ … }), true),     // ← aucun `}` avant le tableau
+  [runSearchWith, paramsFor, from, to, date, mode, sort]
+);
+```
+
+Et la fiche **dit ce qu'elle n'est pas** : pas un `exhaustive-deps` complet. Elle ne regarde que
+les arguments de `paramsFor`.
+
+> **Une vérification ÉTROITE et sûre vaut mieux qu'un analyseur approximatif.** Un faux positif
+> coûte autant qu'un trou, parce qu'on finit par l'éteindre (D110).
+
+Le compte final : **six** sites, là où la lecture à l'œil en avait trouvé trois.
+
+> **Quand on dit « c'est cassé », on ne corrige pas l'écran montré : on COMPTE les autres** (D105).
+
+---
+
+## Pièges payés dans ce lot
+
+1. **Un alias de `tsconfig` n'est lu par Metro qu'au DÉMARRAGE.** Vérifié dans
+   `@expo/cli/.../instantiateMetro.js` : `isTsconfigPathsEnabled: exp.experiments?.tsconfigPaths ??
+   true`. Le typecheck était vert, les 1 954 fiches aussi, et l'app refusait de se lancer :
+   `Unable to resolve "@packages/api-contracts/theme"`. `CLAUDE.md` le dit déjà pour webpack ;
+   **pour Metro la nuance est plus traître — il le résout, mais pas à chaud.** Remède :
+   `npx expo start --go --clear`.
+2. **Un alias se déclare en QUATRE endroits côté site** (paths, `include`, `tsconfig.spec`, le
+   mapper de jest) et en **trois** côté mobile. Les deux `alias.spec.ts` du dépôt m'ont attrapé
+   immédiatement — c'est exactement leur office.
+3. **Un balayage qui lit un commentaire ne lit pas le code.** `porte-avec-sortie.spec.ts` a compté
+   `settings.tsx` parmi les écrans gardés parce que mon **en-tête citait** `<IdentityGate>` pour
+   expliquer qu'il n'y en avait pas. **Dixième occurrence dans ce dépôt.** Reformuler le commentaire
+   aurait traité le symptôme : le balayage dépouille désormais les commentaires.
+4. **Une ancre de fiche ne cite pas un tableau de dépendances.** `last-search.spec.ts` ancrait sur
+   `'}, [setPreferredLocale]);'` ; ajouter une dépendance l'a fait disparaître. Son garde
+   `expect(fin).toBeGreaterThan(debut)` **reste** — c'est lui qui a rendu l'échec bruyant au lieu de
+   silencieux, et c'est le vrai mérite de cette fiche.
+5. **J'ai inventé deux API maison au lieu de les lire** : `accessibilityLabel` sur `BackButton`
+   (c'est `label`) et `Spacing.lg/md/sm/xs` (c'est `one/two/three/four`). Le typecheck a pris les
+   huit erreurs. *Lire la définition coûte dix secondes ; la deviner coûte un aller-retour.*
+6. **Un script d'édition qui mute en mémoire puis jette n'écrit jamais.** Mon garde
+   `'icôneAuRepos,' not in s` était faux — la chaîne existait dans la ligne même que je
+   remplaçais. L'assertion a jeté **avant** l'écriture, donc rien n'a été perdu : c'est la forme à
+   garder (toutes les mutations, puis l'écriture, jamais d'assertion après).
+7. **Un contrôle qui clignote finit par être ignoré.** `smoke-services.sh` accordait 10 s ;
+   auth-service démarre en ~8 s seul. Le service qui échouait **changeait à chaque passe** — la
+   signature d'une machine saturée (charge **292**, 8,7 Go de swap, l'IDE à 443 % de CPU), pas d'un
+   défaut. Budget porté à 20 s, et mesure refaite machine calme : six verts.
+
+## Pour aller plus loin
+
+- **`Appearance.setColorScheme`** : lire la doc dans
+  `node_modules/react-native/types_generated/Libraries/Utilities/Appearance.d.ts` plutôt qu'en
+  ligne — c'est la version **installée** qui s'exécute.
+- **`Host` de `@expo/ui`** : `seedColor` applique la teinte SwiftUI sur iOS et **génère une palette
+  Material 3** (`SchemeTonalSpot`, l'algorithme de Material You) sur Android. Donner la couleur de
+  marque en **graine** laisse chaque plateforme en dériver son jeu, au lieu de lui imposer le nôtre.
+  Et `colorScheme` **omis** « follows the device setting » : le passer dupliquerait la source de
+  vérité.
+- **Le piège Mongo du scalaire ajouté** : relire la section « Known pitfalls » de `CLAUDE.md`, puis
+  `packages/libs/prisma/scripts/repair-absent-scalars.ts`. Le lot l'a payé pour la **septième** fois,
+  avec un chiffre : 252 comptes.
+- **Le contrat partagé** : `packages/libs/api-contracts/src/theme.ts` et son jumeau `locale.ts`
+  montrent la forme — une liste, un défaut, un garde strict, un normalisateur tolérant, et un
+  arbitre. Les deux disent explicitement ce qu'ils **ne sont pas** (un ordre d'affichage).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| auth-service | 57 / 434 | **58 / 461** |
+| user-ui | 29 / 402 | **30 / 455** |
+| mobile | 88 / 1 888 | **91 / 1 954** |
+| **Dépôt** | 293 / 4 253 | **298 / 4 399** |
+
+`expo-doctor` 20/20 · 11 typechecks verts · six bundles de service qui bootent · build des deux
+fronts Next vert · bundle servi iOS **et** Android en HTTP 200, zéro avertissement.
