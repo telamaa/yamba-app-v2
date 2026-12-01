@@ -30,20 +30,20 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk",
-        "image": "latest"
+        "image": "sdk-57"
       },
       "ios": {
-        "image": "latest"
+        "image": "sdk-57"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle",
-        "image": "latest"
+        "image": "sdk-57"
       },
       "ios": {
-        "image": "latest"
+        "image": "sdk-57"
       }
     }
   },

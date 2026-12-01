@@ -37,13 +37,36 @@ const layout = lire('src/app/(tabs)/_layout.tsx');
 describe('② la compilation', () => {
   const profils = Object.keys(eas.build);
 
+  /**
+   * **LA RÈGLE N'EST PAS « l'image s'appelle `latest` », C'EST « l'image fournit AU MOINS
+   * le SDK d'iOS 26 ».** Le premier jet de cette fiche exigeait le littéral `latest`, et
+   * il avait tort pour une raison vérifiable : d'après la table officielle d'EAS,
+   * `latest` pointe aujourd'hui sur `macos-tahoe-26.6-xcode-27.1`, c'est-à-dire un Xcode
+   * **RC**. Pour une soumission, l'alias à retenir est celui que Expo MAINTIENT pour le
+   * SDK du projet — `sdk-57`, soit Xcode 26.6 — qui satisfait déjà l'exigence d'Apple
+   * (Xcode 26 / SDK iOS 26 depuis le 28/04/2026).
+   *
+   * *Une fiche qui épingle un NOM épingle la mise en œuvre ; une fiche qui épingle une
+   * PROPRIÉTÉ épingle la décision.* C'est la leçon de D98 (« une fiche doit tenir ce qui
+   * survit à un changement d'avis ») appliquée à la chaîne de fabrication.
+   */
+  const IMAGES_ADMISES = ['latest', 'sdk-57', 'sdk-58'] as const;
+
   it('il y a bien des profils à vérifier — un balayage qui ne balaie rien est vert pour la pire raison', () => {
     expect(profils.length).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(profils)('« %s » compile avec la dernière image des deux plateformes', (nom) => {
-    expect(eas.build[nom].ios?.image).toBe('latest');
-    expect(eas.build[nom].android?.image).toBe('latest');
+  it.each(profils)('« %s » compile avec une image à jour, sur les deux plateformes', (nom) => {
+    expect(IMAGES_ADMISES).toContain(eas.build[nom].ios?.image);
+    expect(IMAGES_ADMISES).toContain(eas.build[nom].android?.image);
+  });
+
+  it('les profils qui PUBLIENT ne dépendent pas d’un Xcode RC', () => {
+    // `latest` reste légitime pour un build de développement (on y veut le plus récent) ;
+    // il ne l'est pas pour ce qui part à Apple, où un RC est un pari inutile.
+    for (const nom of ['preview', 'production']) {
+      expect(eas.build[nom].ios?.image).not.toBe('latest');
+    }
   });
 });
 
