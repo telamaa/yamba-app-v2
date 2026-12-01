@@ -16,6 +16,8 @@ export type SessionUser = {
   roles: string[];
   /** Langue du COMPTE (D44) — prime sur celle de l'appareil quand elle existe. */
   preferredLocale?: string | null;
+  /** D147 — « system » | « light » | « dark ». Amorce un appareil neuf ; un choix local l'emporte. */
+  themePreference?: string | null;
   /**
    * La photo de profil (D88 5A), telle que `/auth/me` la projette déjà
    * (`avatar: { url }` — liste blanche `me-projection.ts`, rien à ouvrir côté

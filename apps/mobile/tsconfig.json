@@ -12,6 +12,9 @@
       "@packages/api-contracts/locale": [
         "../../packages/libs/api-contracts/src/locale.ts"
       ],
+      "@packages/api-contracts/theme": [
+        "../../packages/libs/api-contracts/src/theme.ts"
+      ],
       "@packages/legal/versions": [
         "../../packages/libs/legal/versions.ts"
       ],

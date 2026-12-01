@@ -13,7 +13,9 @@ import { Brand } from '@/constants/theme';
 import { FONT_ASSETS } from '@/constants/typography';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
+import { StatusBar } from 'expo-status-bar';
 import { AppIntlProvider } from '@/i18n/provider';
+import { PreferenceDeThemeProvider } from '@/lib/preference-de-theme-context'; // D147
 import { ActiviteProvider } from '@/lib/activite-context';
 import { SessionProvider, useSession } from '@/lib/session-context';
 import { handleStripeRedirect } from '@/lib/stripe-sheet';
@@ -136,6 +138,11 @@ export default function RootLayout() {
        chevauchement permanent. Les deux vont ensemble. */
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
     <AppIntlProvider>
+      {/* D147 — AUTOUR de la session, et pas dedans : c'est `SessionProvider` qui
+          appelle son setter quand il apprend la preference du compte, donc le
+          contexte doit exister avant lui. Meme raison et meme ordre que
+          `AppIntlProvider` juste au-dessus pour la langue. */}
+      <PreferenceDeThemeProvider>
       <SessionProvider>
         {/* D114 — UNE lecture de l'activité pour tout le monde. Il est DANS
             la session (il en dépend) et AUTOUR de la pile (la barre
@@ -187,14 +194,24 @@ export default function RootLayout() {
             <Stack.Screen name="shipment" />
             {/* Profil n'est plus un onglet (A210) : il se pousse par-dessus. */}
             <Stack.Screen name="profile" />
+            {/* D147 — les reglages se poussent, comme le profil. */}
+            <Stack.Screen name="settings" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />
           {/* Ne peint rien : il écoute les retours de redirection bancaire (D82 7A). */}
           <StripeRedirectRelay />
+          {/* D147 — LA BARRE DE STATUT, POUR TOUTE L'APP ET PLUS POUR UN SEUL ECRAN.
+              Elle n'etait montee que dans `welcome.tsx` : partout ailleurs, son
+              encre ne suivait pas le theme, donc du texte sombre sur un fond sombre
+              des que l'OS passait en sombre. `style="auto"` lit l'apparence COURANTE
+              — celle que `Appearance.setColorScheme` vient de poser, pas seulement
+              celle de l'OS —, donc elle suit aussi le choix du membre. */}
+          <StatusBar style="auto" />
         </ThemeProvider>
         </ActiviteProvider>
       </SessionProvider>
+      </PreferenceDeThemeProvider>
     </AppIntlProvider>
     </SafeAreaProvider>
   );

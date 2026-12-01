@@ -21,7 +21,7 @@
  */
 import { router } from 'expo-router';
 import { NativeTabs, NativeTabTrigger } from 'expo-router/native-tabs';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 
 import { BoutonActionFlottant } from '@/components/ui/bouton-action-flottant';
@@ -30,6 +30,7 @@ import { useTabBadges } from '@/lib/activite-context';
 import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
+  icôneAuRepos,
   libelleDePastille,
   LIBELLES_PERMANENTS,
   ONGLETS_NATIFS,
@@ -43,6 +44,10 @@ const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
 export default function TabsLayout() {
   const t = useTranslations('tabs');
   const badges = useTabBadges();
+  // D147 — l'apparence COURANTE : `useColorScheme()` reflète la surcharge posée par
+  // `Appearance.setColorScheme`, donc elle suit le choix du membre et pas seulement
+  // le réglage de l'OS. Lue en tête du composant, jamais dans un attribut JSX.
+  const sombre = useColorScheme() === 'dark';
 
   const compteurs = {
     activite: badges.pendingDeals + badges.draftTrips,
@@ -62,7 +67,10 @@ export default function TabsLayout() {
         // sans l'autre, c'est le demi-réglage qui a fait disparaître l'icône active.
         indicatorColor={COULEURS_DE_BARRE.indicateur}
         iconColor={{
-          default: COULEURS_DE_BARRE.icôneAuRepos,
+          // D147 — la SEULE couleur de la barre qui suive le thème : elle repose sur
+          // son fond, que le système peint. Les trois autres sont des couleurs de
+          // MARQUE, posées sur la pastille mangue : `barre-native.ts` dit pourquoi.
+          default: icôneAuRepos(sombre),
           selected: COULEURS_DE_BARRE.icôneActive,
         }}
         labelStyle={{ selected: { color: COULEURS_DE_BARRE.icôneActive } }}

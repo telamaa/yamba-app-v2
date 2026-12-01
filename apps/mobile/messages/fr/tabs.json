@@ -103,5 +103,18 @@
     "echecTitre": "La suppression n'a pas abouti",
     "echecReessayer": "Réessayer",
     "sessionExpiree": "La fenêtre de confirmation s'est refermée. Redemande un code."
+  },
+  "reglages": {
+    "entree": "Réglages",
+    "titre": "Réglages",
+    "retour": "Revenir au profil",
+    "apparenceTitre": "Apparence",
+    "apparenceChamp": "Thème",
+    "apparenceAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct.",
+    "themes": {
+      "system": "Automatique",
+      "light": "Clair",
+      "dark": "Sombre"
+    }
   }
 }
