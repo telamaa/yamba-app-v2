@@ -38,13 +38,15 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useChangementDeLangue } from '@/i18n/provider';
+import { LANGUES_AFFICHEES, isSupportedLocale } from '@/lib/preference-de-langue';
 import { ORDRE_DAFFICHAGE, isThemePreference } from '@/lib/preference-de-theme';
 import { usePreferenceDeTheme } from '@/lib/preference-de-theme-context';
 
@@ -52,6 +54,8 @@ export default function SettingsScreen() {
   const t = useTranslations('tabs');
   const theme = useTheme();
   const { preference, prete, definir } = usePreferenceDeTheme();
+  const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
+  const locale = useLocale();
 
   const changer = useCallback(
     (valeur: string | number) => {
@@ -61,6 +65,13 @@ export default function SettingsScreen() {
       if (isThemePreference(valeur)) void definir(valeur);
     },
     [definir]
+  );
+
+  const changerLangue = useCallback(
+    (valeur: string | number) => {
+      if (isSupportedLocale(valeur)) void changerLaLangue(valeur);
+    },
+    [changerLaLangue]
   );
 
   return (
@@ -103,6 +114,36 @@ export default function SettingsScreen() {
 
           <ThemedText type="small" themeColor="textSecondary" style={styles.aide}>
             {t('reglages.apparenceAide')}
+          </ThemedText>
+
+          <ThemedText type="small" themeColor="textSecondary" style={styles.section}>
+            {t('reglages.langueTitre')}
+          </ThemedText>
+
+          <View style={[styles.carte, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">{t('reglages.langueChamp')}</ThemedText>
+            {languePrete && (
+              <Host matchContents seedColor={Brand.mango}>
+                <Picker
+                  appearance="menu"
+                  selectedValue={locale}
+                  onValueChange={changerLangue}
+                  accessibilityLabel={t('reglages.langueChamp')}
+                >
+                  {/* **UNE LANGUE SE NOMME DANS SA PROPRE LANGUE.** Les libellés ne
+                      viennent PAS des dictionnaires : traduits, « English »
+                      deviendrait « Anglais » sur un téléphone français, invisible
+                      pour qui le cherche justement pour en sortir. */}
+                  {LANGUES_AFFICHEES.map((langue) => (
+                    <Picker.Item key={langue.code} label={langue.nom} value={langue.code} />
+                  ))}
+                </Picker>
+              </Host>
+            )}
+          </View>
+
+          <ThemedText type="small" themeColor="textSecondary" style={styles.aide}>
+            {t('reglages.langueAide')}
           </ThemedText>
         </ScrollView>
       </SafeAreaView>

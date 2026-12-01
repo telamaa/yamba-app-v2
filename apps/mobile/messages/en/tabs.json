@@ -115,6 +115,9 @@
       "system": "Automatic",
       "light": "Light",
       "dark": "Dark"
-    }
+    },
+    "langueTitre": "Language",
+    "langueChamp": "Language",
+    "langueAide": "The language of the app, and of your emails. It follows your account, on every device."
   }
 }

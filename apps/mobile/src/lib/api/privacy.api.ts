@@ -71,3 +71,17 @@ export type PreferencesAEnvoyer = {
 export function updateMyPreferences(prefs: PreferencesAEnvoyer): Promise<unknown> {
   return apiFetch<unknown>('/auth/me/preferences', { method: 'PATCH', body: prefs });
 }
+
+/**
+ * D44 · D147 — la langue du COMPTE. Route distincte de `/preferences` et c'est
+ * historique (D44 l'a créée pour la langue des e-mails) : on ne la fusionne pas
+ * ici, parce que le SITE l'appelle déjà telle quelle et qu'une généralisation
+ * qui casse un front existant est une régression déguisée en refactorisation.
+ *
+ * Contrairement au thème, cet appel n'est PAS au mieux : la langue du compte
+ * décide des e-mails et des notifications, donc son échec change quelque chose
+ * de réel. L'appelant doit le savoir.
+ */
+export function updateMyLocale(locale: 'fr' | 'en'): Promise<unknown> {
+  return apiFetch<unknown>('/auth/me/locale', { method: 'PATCH', body: { locale } });
+}
