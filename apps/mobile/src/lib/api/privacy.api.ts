@@ -1,0 +1,51 @@
+/**
+ * privacy.api.ts — les droits sur les données, côté réseau (C-PR8b, D63 · D65).
+ * =============================================================================
+ * Quatre routes d'`auth-service`, derrière le gateway. Elles ne PROJETTENT rien :
+ * `lib/suppression-de-compte.ts` lit les corps, et c'est lui que le harnais éprouve.
+ *
+ * **LA FENÊTRE SUDO (D65), ET UN PIÈGE DE DOCUMENTATION.** L'en-tête du contrôleur
+ * serveur annonce encore `POST /auth/me/erasure { code, confirmation }` — c'est PÉRIMÉ.
+ * Le schéma Zod fait foi et dit `{ confirmation }` seul, avec ce commentaire : « D65 :
+ * les gestes sensibles passent par la fenêtre sudo (`POST /auth/me/sudo/verify`), plus
+ * de code dans le corps. » *Entre un commentaire et un schéma, c'est le schéma qui
+ * s'exécute* — la précédence du dépôt (code + tests > registre > synthèses) lue à
+ * l'échelle d'un fichier.
+ *
+ * L'effacement se fait donc en DEUX temps : ouvrir la fenêtre (code reçu par e-mail,
+ * `/sudo/verify`), puis effacer. Un refus `403 SUDO_REQUIRED` signifie que la fenêtre
+ * s'est refermée — quinze minutes — et non que le geste était illégitime.
+ */
+import { apiFetch } from '@/lib/api/client';
+
+/** Ce que le serveur répond quand on demande si l'effacement est possible. */
+export type VerificationDEffacement = {
+  blockers: string[];
+  counts: Record<string, number>;
+};
+
+/** Pourquoi ce compte ne peut pas (encore) être effacé. Aucun effet de bord. */
+export function verifierLEffacement(): Promise<VerificationDEffacement> {
+  return apiFetch<VerificationDEffacement>('/auth/me/erasure/blockers');
+}
+
+/** Ouvre la demande : le serveur envoie un code à l'adresse du compte. */
+export function demanderLeCodeSudo(): Promise<unknown> {
+  return apiFetch<unknown>('/auth/me/sudo/request', { method: 'POST', body: {} });
+}
+
+/** Ferme la demande : le code reçu ouvre la fenêtre de quinze minutes. */
+export function verifierLeCodeSudo(code: string): Promise<unknown> {
+  return apiFetch<unknown>('/auth/me/sudo/verify', { method: 'POST', body: { code } });
+}
+
+/**
+ * L'effacement lui-même. **Irréversible** : le serveur anonymise champ par champ dans
+ * UNE transaction et garde les deals, litiges, avis et messages (D63).
+ *
+ * Le mot de confirmation est le littéral attendu par le contrat ; c'est
+ * `confirmationCanonique()` qui le produit, jamais la saisie brute.
+ */
+export function effacerMonCompte(confirmation: string): Promise<unknown> {
+  return apiFetch<unknown>('/auth/me/erasure', { method: 'POST', body: { confirmation } });
+}

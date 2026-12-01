@@ -21,6 +21,7 @@ import {
 import { usePreferredLocaleSetter } from '@/i18n/provider';
 import { forgetLastSearch } from '@/lib/last-search';
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
+import { storeSessionTokens, type SessionTokens } from '@/lib/api/client';
 import { clearPublishMemory } from '@/lib/publish-draft';
 import {
   bootstrapSession,
@@ -38,6 +39,16 @@ type SessionState = {
   /** Connexion : jette l'ApiError du serveur telle quelle (l'écran traduit).
    *  `rememberMe` = le contrat serveur (7 j sans activité, sinon 60 min). */
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<SessionUser>;
+  /**
+   * D144 lot 2 — adopter une session ouverte par un FOURNISSEUR TIERS.
+   *
+   * `signIn` échange un mot de passe contre des jetons ; ici les jetons sont déjà là,
+   * rendus par `POST /auth/<provider>`. La suite est identique — et c'est le point : la
+   * session ne doit pas différer selon la porte d'entrée. *Deux chemins qui ouvrent la
+   * même session doivent la peupler de la même façon*, sinon la langue du compte ou la
+   * photo manquent d'un côté seulement (D44, D88 5A).
+   */
+  adopterLesJetons: (tokens: SessionTokens) => Promise<SessionUser>;
   signOut: () => Promise<void>;
 };
 
@@ -95,6 +106,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [setPreferredLocale]
   );
 
+  const adopterLesJetons = useCallback(
+    async (tokens: SessionTokens) => {
+      await storeSessionTokens(tokens);
+      // Même complément que `signIn` : la réponse d'une connexion tierce est une liste
+      // blanche courte, sans langue ni photo.
+      const fullUser = await me();
+      setUser(fullUser);
+      setPreferredLocale(fullUser.preferredLocale ?? null);
+      setStatus('authenticated');
+      return fullUser;
+    },
+    [setPreferredLocale]
+  );
+
   const signIn = useCallback(
     async (email: string, password: string, rememberMe = false) => {
       const sessionUser = await login(email, password, rememberMe);
@@ -129,8 +154,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [setPreferredLocale]);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signOut }),
-    [status, user, signIn, signOut]
+    () => ({ status, user, signIn, signOut, adopterLesJetons }),
+    [status, user, signIn, signOut, adopterLesJetons]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

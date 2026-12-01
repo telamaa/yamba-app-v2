@@ -43,6 +43,34 @@ export const GoogleSignInRequestSchema = z
 export const GoogleSignInResponseSchema = z
   .object({ status: z.enum(["LOGGED_IN", "CONSENT_REQUIRED"]), created: z.boolean().optional(), linked: z.boolean().optional(), user: SessionUserSchema.optional() })
   .meta({ id: "GoogleSignInResponse" });
+/**
+ * D144 — Facebook et Apple partagent la FORME de Google : même corps, même réponse, et
+ * un seul champ de plus. Les schémas sont distincts pour que l'OpenAPI nomme la route du
+ * bon fournisseur, pas parce que le contrat diffère.
+ *
+ * `firstName` / `lastName` ne servent QU'À APPLE : son jeton d'identité ne porte pas le
+ * nom, et la feuille système ne le donne au client qu'à la PREMIÈRE autorisation — il ne
+ * le reverra jamais. Les ignorer ferait des comptes Apple nommés « Yamba » à vie. Le
+ * serveur ne les préfère jamais à une donnée vérifiée du fournisseur.
+ */
+export const FacebookSignInRequestSchema = z
+  .object({ credential: z.string().min(1), rememberMe: z.boolean().optional(), consent: z.object({ termsVersion: z.string(), privacyVersion: z.string() }).optional() })
+  .meta({ id: "FacebookSignInRequest", description: "Facebook ACCESS token (D144) — not an id_token: Facebook issues none. The server checks the token belongs to this app (debug_token) before reading the profile" });
+export const FacebookSignInResponseSchema = z
+  .object({ status: z.enum(["LOGGED_IN", "CONSENT_REQUIRED"]), created: z.boolean().optional(), linked: z.boolean().optional(), user: SessionUserSchema.optional() })
+  .meta({ id: "FacebookSignInResponse" });
+export const AppleSignInRequestSchema = z
+  .object({
+    credential: z.string().min(1),
+    rememberMe: z.boolean().optional(),
+    consent: z.object({ termsVersion: z.string(), privacyVersion: z.string() }).optional(),
+    firstName: z.string().optional().meta({ description: "D144 — Apple only: the identity token carries NO name, and the system sheet gives it to the client once, on first authorization" }),
+    lastName: z.string().optional(),
+  })
+  .meta({ id: "AppleSignInRequest", description: "Apple identity token (D144). Verified against Apple's JWKS: signature, issuer and AUDIENCE (our app id). The email may be a @privaterelay.appleid.com alias, which is usable" });
+export const AppleSignInResponseSchema = z
+  .object({ status: z.enum(["LOGGED_IN", "CONSENT_REQUIRED"]), created: z.boolean().optional(), linked: z.boolean().optional(), user: SessionUserSchema.optional() })
+  .meta({ id: "AppleSignInResponse" });
 export const MeResponseSchema = z
   .object({
     success: z.literal(true),

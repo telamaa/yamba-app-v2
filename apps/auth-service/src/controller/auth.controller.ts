@@ -55,7 +55,9 @@ function sessionMetaOf(req: Request): SessionMeta {
   const ua = (req.headers["user-agent"] as string | undefined) ?? null;
   return { ip: req.ip ?? null, userAgent: shortUserAgent(ua), device: describeUserAgent(ua) };
 }
-import { googleSignIn as googleSignInService } from "../services/google-auth.service";
+import { socialSignIn, type Fournisseur, type TokenVerifier } from "../services/social-auth.service";
+import { buildFacebookTokenVerifier } from "../services/facebook-token.verifier";
+import { buildAppleTokenVerifier } from "../services/apple-token.verifier";
 import { effectiveAccountStatus, type SanctionState } from "@packages/middleware/account-status";
 import { buildGoogleTokenVerifier } from "../services/google-token.verifier";
 import { clearAuthCookies, setCookie } from "../utils/cookies/setCookie";
@@ -957,73 +959,101 @@ export const updateMyLocale = async (
 // ───────────────────────────────────────────────────────
 
 const googleVerifier = buildGoogleTokenVerifier();
+const facebookVerifier = buildFacebookTokenVerifier();
+const appleVerifier = buildAppleTokenVerifier();
 
 /**
- * POST /auth/google — body { credential, rememberMe?, consent?: { termsVersion, privacyVersion } }
+ * POST /auth/google · /auth/facebook · /auth/apple (D47 · D144)
+ * ------------------------------------------------------------
+ * body { credential, rememberMe?, consent?: { termsVersion, privacyVersion }, firstName?, lastName? }
  * 200 { status: "LOGGED_IN", user, created, linked } (cookies posés)
  * 200 { status: "CONSENT_REQUIRED", profile } (rien créé : le front demande les CGU puis rejoue)
- * 401 GOOGLE_TOKEN_INVALID · 403 GOOGLE_EMAIL_UNVERIFIED · 503 GOOGLE_NOT_CONFIGURED
+ * 401 <PROVIDER>_TOKEN_INVALID · 403 <PROVIDER>_EMAIL_UNVERIFIED · 503 <PROVIDER>_NOT_CONFIGURED
+ *
+ * **D144 — UN SEUL HANDLER, TROIS ROUTES.** Ce qui change d'un fournisseur à l'autre
+ * tient dans deux choses : le vérificateur de jeton, et le fait qu'Apple n'envoie le nom
+ * NULLE PART. Tout le reste — validation du corps, suspension, session, e-mail de
+ * bienvenue, forme de la réponse — est identique, et le dupliquer trois fois aurait
+ * produit trois chemins qui divergent au premier correctif (D105, D110).
+ *
+ * `firstName` / `lastName` ne servent QU'À APPLE : son jeton d'identité ne porte pas le
+ * nom, et la feuille système ne le donne au client qu'à la **première** autorisation.
+ * Les ignorer ferait des comptes Apple nommés « Yamba » à vie. Ils ne sont jamais
+ * préférés au profil du fournisseur quand celui-ci en a un.
  */
-export const googleSignIn = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { credential, rememberMe, consent } = (req.body ?? {}) as {
-      credential?: string;
-      rememberMe?: boolean;
-      consent?: { termsVersion?: string; privacyVersion?: string };
-    };
-    if (!credential || typeof credential !== "string") {
-      return next(new ValidationError("credential (Google id_token) is required.", { code: "MISSING_FIELDS" }));
-    }
-
-    const result = await googleSignInService(
-      {
-        verify: googleVerifier,
-        prisma,
-        generatePublicSlug: generateUniquePublicSlug,
-        recordConsents: recordRegistrationConsents,
-        normalizeEmail,
-      },
-      {
-        idToken: credential,
-        consent:
-          consent?.termsVersion && consent?.privacyVersion
-            ? { termsVersion: String(consent.termsVersion), privacyVersion: String(consent.privacyVersion) }
-            : undefined,
-        locale: localeFromHeaders(req.headers),
-        ip: getClientIp(req),
-        userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : undefined,
+function connexionTierce(provider: Fournisseur, verifier: TokenVerifier | null) {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { credential, rememberMe, consent, firstName, lastName } = (req.body ?? {}) as {
+        credential?: string;
+        rememberMe?: boolean;
+        consent?: { termsVersion?: string; privacyVersion?: string };
+        firstName?: string;
+        lastName?: string;
+      };
+      if (!credential || typeof credential !== "string") {
+        return next(new ValidationError(`credential (${provider} token) is required.`, { code: "MISSING_FIELDS" }));
       }
-    );
 
-    if (result.status === "CONSENT_REQUIRED") {
-      return res.status(200).json(result);
+      const result = await socialSignIn(
+        provider,
+        {
+          verify: verifier,
+          prisma,
+          generatePublicSlug: generateUniquePublicSlug,
+          recordConsents: recordRegistrationConsents,
+          normalizeEmail,
+        },
+        {
+          idToken: credential,
+          consent:
+            consent?.termsVersion && consent?.privacyVersion
+              ? { termsVersion: String(consent.termsVersion), privacyVersion: String(consent.privacyVersion) }
+              : undefined,
+          nomDeSecours:
+            typeof firstName === "string" || typeof lastName === "string"
+              ? { firstName: typeof firstName === "string" ? firstName : undefined, lastName: typeof lastName === "string" ? lastName : undefined }
+              : undefined,
+          locale: localeFromHeaders(req.headers),
+          ip: getClientIp(req),
+          userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : undefined,
+        }
+      );
+
+      if (result.status === "CONSENT_REQUIRED") {
+        return res.status(200).json(result);
+      }
+
+      // ANO-ADM-09 — une connexion tierce ne vérifiait pas la suspension : elle ouvrait une session
+      // aussitôt refusée par chaque appel. Même refus que la connexion par mot de passe.
+      if (effectiveAccountStatus(result.user as SanctionState) === "SUSPENDED") return next(new AuthError("Account suspended", { code: "ACCOUNT_SUSPENDED" }));
+      await issueSession(res, result.user, Boolean(rememberMe), sessionMetaOf(req)); // D65 2A
+
+      if (result.created) {
+        sendAccountCreatedEmail(result.user.firstName, result.user.email, result.user.preferredLocale, {
+          loginUrl: process.env.USER_APP_URL ? `${process.env.USER_APP_URL}/login` : undefined,
+          supportEmail: "support@yamba.com",
+        }).catch((err) => console.error("Welcome email failed:", err));
+      }
+
+      return res.status(200).json({
+        status: "LOGGED_IN",
+        created: result.created,
+        linked: result.linked,
+        user: {
+          id: result.user.id,
+          email: result.user.email,
+          firstName: result.user.firstName,
+          lastName: result.user.lastName,
+          roles: result.user.roles,
+        },
+      });
+    } catch (error) {
+      return next(error);
     }
+  };
+}
 
-    // ANO-ADM-09 — la connexion Google ne vérifiait pas la suspension : elle ouvrait une session aussitôt
-    // refusée par chaque appel. Même refus que la connexion par mot de passe, et aucune session posée.
-    if (effectiveAccountStatus(result.user as SanctionState) === "SUSPENDED") return next(new AuthError("Account suspended", { code: "ACCOUNT_SUSPENDED" }));
-    await issueSession(res, result.user, Boolean(rememberMe), sessionMetaOf(req)); // D65 2A
-
-    if (result.created) {
-      sendAccountCreatedEmail(result.user.firstName, result.user.email, result.user.preferredLocale, {
-        loginUrl: process.env.USER_APP_URL ? `${process.env.USER_APP_URL}/login` : undefined,
-        supportEmail: "support@yamba.com",
-      }).catch((err) => console.error("Welcome email failed:", err));
-    }
-
-    return res.status(200).json({
-      status: "LOGGED_IN",
-      created: result.created,
-      linked: result.linked,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        roles: result.user.roles,
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
-};
+export const googleSignIn = connexionTierce("GOOGLE", googleVerifier);
+export const facebookSignIn = connexionTierce("FACEBOOK", facebookVerifier);
+export const appleSignIn = connexionTierce("APPLE", appleVerifier);

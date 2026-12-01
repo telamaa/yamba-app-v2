@@ -16603,3 +16603,373 @@ la porte interdirait à un visiteur de voir ce que le produit veut justement lui
 - mobile **1 727 → 1 743** (81 → 82 suites, MESURÉ des deux côtés : +14 fiches neuves et +2 que le balayage de `porte-avec-sortie` s’est donné lui-même en voyant deux écrans de plus derrière la porte)
 - **Vu à l'écran** : le même envoi affiche la porte d'identité et son retour
 - Contre-épreuves : l'annonce retirée, la porte décrochée — deux rouges attendus, deux obtenus
+
+
+# Chapitre — Rendre son travail au système : composants natifs, tablettes, identités tierces (D143 · D144 · D145)
+
+Trois lots, et une seule question de fond : **qu'est-ce qu'on redessine, et qu'est-ce qu'on
+délègue ?** Ce chapitre montre comment on y répond en COMPTANT, et pourquoi la réponse change avec
+le temps.
+
+---
+
+## Partie 1 — Un constat se COMPTE, il ne se lit pas
+
+### La technique
+
+Avant d'écrire la moindre ligne, on mesure l'étendue. Pas « l'app est très dessinée » : un chiffre.
+
+```sh
+$ grep -rl "Pressable"          apps/mobile/src | wc -l   # 62
+$ grep -rl "@expo/vector-icons" apps/mobile/src | wc -l   # 59
+$ grep -rl "@expo/ui"           apps/mobile/src | wc -l   #  0
+```
+
+La dernière ligne est celle qui décide : trois bibliothèques natives étaient **installées** et
+rendaient **zéro pixel**. Elles étaient payées en poids de bundle depuis des mois.
+
+> **Un inventaire chiffré transforme une impression en périmètre.** « L'app est dessinée » ne dit
+> pas s'il y a trois fichiers à toucher ou soixante-deux.
+
+C'est le même geste que D105 (`grep -o 'size={[0-9]*}' | sort | uniq -c` a donné en trois secondes
+un diagnostic que trois jours de lecture n'avaient pas vu) et que D110 (`max-w-7xl` recopié 51 fois
+dans 37 fichiers, avec cinq gouttières différentes).
+
+### Le piège : vérifier le MANIFESTE, pas la réputation
+
+```sh
+$ node -e "console.log(require('@expo/ui/package.json').expo?.platforms)"
+[ 'apple', 'android' ]
+$ node -e "console.log(require('expo-symbols/package.json').expo?.platforms)"
+[ 'apple' ]
+```
+
+C'est **ce** fait — et non « @expo/ui est multiplateforme, je crois » — qui décide de l'architecture :
+une seule déclaration pour `@expo/ui`, des **jumeaux de fichiers** pour `expo-symbols`.
+
+---
+
+## Partie 2 — Les jumeaux de plateforme, et pourquoi ce n'est pas de la duplication
+
+### La théorie
+
+Metro choisit automatiquement `fichier.ios.tsx` sur iOS et `fichier.android.tsx` sur Android, avec
+`fichier.tsx` en repli. Les trois exportent **la même signature**.
+
+```
+src/components/ui/icone.tsx          → Ionicons (générique, web compris)
+src/components/ui/icone.ios.tsx      → SF Symbols
+src/components/ui/icone.android.tsx  → Material Symbols
+```
+
+### Ce qui fait la différence entre un jumeau et une duplication
+
+Le point d'appel **ne sait rien** de la plateforme :
+
+```tsx
+<Icone nom="retour" taille="moyenne" />     // jamais Platform.OS === 'ios' ? … : …
+```
+
+> **Les deux vocabulaires ne se rencontrent qu'au catalogue.** S'ils se rencontrent au point
+> d'appel, chaque écran devient un endroit à corriger le jour où un nom change.
+
+### Le piège qui a coûté un écran entier
+
+Un nom d'icône absent du catalogue produisait, sur Android, **le mot à la place du dessin** :
+« Afficher » au lieu de l'œil du mot de passe, 🔑 devant « Continuer ». Et rien ne le signalait.
+
+> **Une icône sans équivalent de l'autre côté est un DÉFAUT, pas un repli.** D'où une fiche qui
+> prouve que le mappage est **total** — les 42 noms, les trois colonnes.
+
+### Le piège de vocabulaire, à sa deuxième occurrence
+
+`expo-router` veut les Material Symbols avec des **soulignés** (`favorite_border`) ;
+`@expo/vector-icons` les veut avec des **tirets** (`favorite-border`). Les deux acceptent la chaîne,
+une seule rend un dessin.
+
+> **Deux bibliothèques du même éditeur peuvent nommer la même chose différemment.** Le catalogue est
+> l'endroit où l'on tranche, et une fiche est l'endroit où l'on prouve.
+
+---
+
+## Partie 3 — Pourquoi une décision technique a une date de péremption
+
+### Le cas
+
+D88 avait **décidé** de dessiner la barre d'onglets, avec trois motifs écrits :
+
+1. l'escamotage au défilement n'existe qu'à partir d'iOS 26 ;
+2. les icônes sans libellé sont « Android seulement » ;
+3. une barre système est ancrée au bas de l'écran, elle ne peut pas flotter.
+
+Trois ans plus tard — en réalité trois semaines — les trois étaient **périmés** :
+
+```sh
+$ grep -oE "minimizeBehavior|labelVisibilityMode|indicatorColor|rippleColor|blurEffect" \
+    node_modules/expo-router/build/native-tabs/types.d.ts | sort -u
+blurEffect
+indicatorColor
+labelVisibilityMode
+minimizeBehavior
+rippleColor
+```
+
+Et le troisième motif était satisfait **par le système lui-même** : la barre d'iOS 26 flotte.
+
+> **Une décision adossée à une limite technique a une date de péremption, et c'est à elle qu'il faut
+> revenir quand la limite tombe.** Sans quoi le dépôt garde une imitation dont le motif a disparu —
+> et personne ne sait plus pourquoi.
+
+### Comment on reconnaît une telle décision
+
+Relire ses motifs **écrits**. D88 avait eu l'honnêteté d'écrire « seulement à partir d'iOS 26 » : le
+motif portait sa propre condition de péremption. **Une décision dont le motif est une version est
+une décision à revisiter.**
+
+Et le bénéfice se mesure : **1 077 lignes supprimées contre 242 ajoutées**, plus les badges
+d'onglet, le retour en haut au second appui, l'haptique idiomatique et la barre latérale d'iPad —
+tout ce qu'une imitation ne peut pas donner.
+
+---
+
+## Partie 4 — Le même besoin, deux grammaires
+
+### Le problème
+
+« Publier » est l'action principale du produit. La barre native ne connaît que des
+**destinations**.
+
+### La mauvaise réponse
+
+Forcer le même dessin des deux côtés : un squircle mangue au centre de la barre, sur iOS comme sur
+Android. Essayé, et **abandonné à l'écran** — `renderingMode` est iOS-only, donc Android teintait
+le glyphe en noir.
+
+### La bonne réponse : regarder ce que chaque plateforme FAIT
+
+| | Le catalogue de la plateforme | Notre choix |
+|---|---|---|
+| **iOS** | Pas de bouton flottant dans UIKit. Photos, Rappels, Raccourcis logent leur action principale dans un **onglet** | Publier **est** un onglet |
+| **Android** | Material 3 a un composant dédié, le **FAB**, et sa `NavigationBar` ne porte que des destinations | Publier est un **FAB** |
+
+```tsx
+// src/lib/barre-native.ts
+export const ACTION_EN_ONGLET = { ios: true, android: false } as const;
+
+// src/app/(tabs)/_layout.tsx
+hidden={'estUneAction' in onglet && !actionDansLaBarre(PLATEFORME)}
+```
+
+```tsx
+// bouton-action-flottant.tsx          → null  (iOS : l'onglet suffit)
+// bouton-action-flottant.android.tsx  → un vrai FloatingActionButton Material 3
+```
+
+> **Deux dessins différents ne sont pas une incohérence quand chacun est l'idiome de son système.**
+> L'incohérence serait d'imposer la grammaire de l'un à l'autre.
+
+---
+
+## Partie 5 — Une tablette est une TAILLE, pas un appareil
+
+### Pourquoi `isTablet` est refusé
+
+Un booléen paraît commode. Il est faux dans deux cas réels :
+
+- un **iPad en Split View** fait 320 pt de large — aussi étroit qu'un iPhone SE ;
+- un **pliable** change de classe **en cours d'usage**, sans relancer l'app.
+
+```ts
+// src/lib/classes-de-taille.ts — pur, zéro import (frontière A223)
+export const SEUILS = { moyenne: 600, large: 840 } as const;
+```
+
+Les seuils sont ceux de Material 3, qui **tombent juste** sur les classes d'Apple : un seul jeu de
+chiffres sert les deux systèmes.
+
+> **C'est la place disponible qui décide, jamais le nom du matériel.**
+
+### Le défaut que la fiche a trouvé et que la relecture n'avait pas vu
+
+Premier jet : la gouttière s'élargit dès 600 px.
+
+| Largeur d'écran | Gouttière | Largeur de texte |
+|---|---|---|
+| 599 px | 16 | **567** |
+| 600 px | 24 | **552** ← elle a RÉTRÉCI |
+
+> **Une gouttière plus large ne doit jamais rétrécir le texte.** Elle ne s'élargit donc qu'une fois
+> `LARGEUR_DE_LECTURE` atteinte.
+
+Ce défaut ne se voit pas en lisant le code — il se voit en **tabulant la fonction**. C'est ce que
+fait la fiche : elle balaie les largeurs et vérifie que la largeur de lecture est **monotone**.
+
+---
+
+## Partie 6 — Généraliser un service sans casser ses appelants
+
+### Le point de départ
+
+`google-auth.service.ts` était agnostique **à 90 %** : le vérificateur de jeton était déjà
+**injecté**, l'identité déjà rangée par `provider + providerSub`.
+
+> **Avant de généraliser, mesurer ce qui est DÉJÀ générique.** Trois copies de 197 lignes, c'est ce
+> que D105 et D110 poursuivent ; mais une généralisation qui réécrit ce qui marchait est un risque
+> gratuit.
+
+### Le détail qui évite une régression déguisée en refactorisation
+
+Les codes d'erreur sont **calculés**, pas renommés :
+
+```ts
+export type SocialAuthErrorCode = `${Fournisseur}_${MotifDeRefus}`;
+
+const details = { type: "oauth", provider, code: `${provider}_${motif}` satisfies SocialAuthErrorCode };
+```
+
+`GOOGLE_TOKEN_INVALID` reste **identique au caractère près**. Le site le lit en dur.
+
+> **Une généralisation qui casse un front existant est une régression déguisée en refactorisation.**
+> Le gabarit TypeScript (`${A}_${B}`) permet de généraliser **sans changer une seule valeur
+> servie** — et `satisfies` le prouve à la compilation.
+
+### Ce qui varie VRAIMENT entre trois fournisseurs
+
+| | Ce qu'il sert | La vérification |
+|---|---|---|
+| Google | `id_token` OpenID | signature + audience, **hors ligne** |
+| Facebook | un **access token** | **aller-retour** : `debug_token`, puis `/me` |
+| Apple | un JWT | JWKS, émetteur, audience, `alg: none` refusé |
+
+> **Un jeton qu'on ne peut pas vérifier hors ligne impose un appel réseau dans le chemin
+> d'authentification.** Cela se dit explicitement : c'est une latence et un point de panne de plus.
+
+### Vérifier la signature d'Apple sans ajouter une dépendance
+
+```ts
+import { createPublicKey } from 'node:crypto';
+const key = createPublicKey({ key: jwk, format: 'jwk' });   // natif à Node
+jwt.verify(token, key, { algorithms: ['RS256'], issuer, audience });
+```
+
+> **Une dépendance ajoutée dans le chemin d'authentification est une surface d'attaque et une dette
+> de mise à jour.** `format: 'jwk'` existe dans Node depuis la 15 ; avec le `jsonwebtoken` déjà
+> présent, cela suffit.
+
+Et la fiche n'utilise **pas** de jeton enregistré : elle **génère une paire de clés**, signe, et
+vérifie. Elle couvre `alg: none`, la mauvaise audience, le mauvais émetteur, et la **rotation de
+clé** (le JWKS est relu quand le `kid` est inconnu).
+
+---
+
+## Partie 7 — Un garde placé après ce qu'il devait protéger
+
+### Le défaut, et il a tué un écran entier
+
+```tsx
+// L'écran de connexion, sur Android, sans clé Google configurée
+const [requete, reponse, demander] = useIdTokenAuthRequest({ clientId: undefined });
+//    ^ LÈVE AU RENDU — et le garde était sur le bouton, dix lignes plus bas
+```
+
+> **Un garde placé sur l'action ne protège pas ce qui s'exécute AVANT l'action.**
+
+### Pourquoi `if (configure) useHook()` n'est pas la réponse
+
+Les règles des hooks l'interdisent : le nombre et l'ordre des hooks doivent être stables entre deux
+rendus.
+
+### La réponse est STRUCTURELLE
+
+Un hook ne se conditionne pas. Un **composant qui le porte** se monte conditionnellement.
+
+```tsx
+// src/components/auth/requete-google.tsx
+// Ce composant existe UNIQUEMENT pour porter un hook. Il ne rend rien.
+export function RequeteGoogle({ onJeton }: { onJeton: (j: string) => void }) {
+  const [, reponse, demander] = useIdTokenAuthRequest({ clientId: idPour(PLATEFORME) });
+  …
+  return null;
+}
+
+// à l'appel
+{googleEstConfigure(PLATEFORME) && <RequeteGoogle onJeton={…} />}
+```
+
+> **Quand une règle de langage interdit la condition, on déplace la frontière du composant.** C'est
+> le même geste que « sortir une règle d'un écran pour qu'une fiche puisse la charger » (A223) :
+> on ne contourne pas la contrainte, on réorganise autour d'elle.
+
+---
+
+## Partie 8 — La bonne règle, du mauvais côté d'une condition
+
+### Le motif, à sa troisième occurrence dans ce dépôt
+
+| Lot | La règle | Où elle était |
+|---|---|---|
+| **D93** | la régie de navigation du tunnel de paiement | dans `Header.tsx`, donc **une page** protégée sur sept |
+| **D104** | « Profil se pousse, d'où le retour explicite » | **écrite en commentaire**, et le bouton derrière la porte d'identité |
+| **D145** | « résultats DIRECTS derrière le geste (motif Airbnb) » | **écrite en commentaire**, et posée par **un seul** bouton |
+
+Dans les trois cas, l'intention était **juste et écrite**. Elle était simplement attachée au mauvais
+endroit.
+
+> **Chercher la règle avant de l'écrire : elle existe peut-être déjà, correcte, du mauvais côté
+> d'une condition.** `git log -S` sur une phrase du commentaire est le geste qui le révèle.
+
+### Le symptôme trompeur de D145
+
+Le membre a dit : « par défaut il me met Paris – Brazzaville ». Il n'y avait **aucun** défaut de
+corridor dans le code. Mais l'accueil était vide, la seule chose tapable était une rangée de
+suggestion pleine largeur, et elle lançait une recherche au premier contact.
+
+> **Un écran dont le seul élément tapable enferme dans un filtre n'offre pas un choix, il en impose
+> un.** Le rapport était juste ; sa cause n'était pas là où ses mots pointaient.
+
+---
+
+## Pièges payés dans ces lots
+
+1. **`renderingMode` est iOS-only.** Le squircle mangue teintait son glyphe en noir sur Android.
+   *Un effet d'interface n'est pas raisonné, il est REGARDÉ* (D98).
+2. **J'ai annoncé un défaut qui n'existait pas.** Mon `grep` avait trouvé le mot `transparent` dans
+   `backgroundColor: 'transparent'`, et `Modal.js:304-310` montre qu'un `presentationStyle`
+   explicite l'emporte. *Un avertissement dit qu'une chose est suspecte, pas ce que le code en
+   fait.*
+3. **Le paquet Android d'Expo Go s'appelle `host.exp.exponent`, en minuscules.** Tous mes
+   `pidof Exponent`, `force-stop`, `pm clear` n'ont **rien fait**, en silence, et m'ont fait tirer
+   **deux conclusions fausses d'affilée** sur un même écran. *Une commande qui échoue en silence se
+   lit exactement comme une commande qui a marché* — depuis, `pidof` est vérifié avant chaque
+   capture.
+4. **Les fiches rougissent sur un mot écrit dans leur propre commentaire explicatif.** Huitième et
+   neuvième occurrences dans ces lots. Remède : dépouiller les commentaires, ou viser la
+   déclaration.
+5. **Un compte écrit, jamais incrémenté.** J'ai écrit « 83 suites » là où la mesure disait 82. *Un
+   chiffre se mesure* — sur les DEUX branches, avant et après.
+6. **J'ai recommandé de retirer Facebook, à tort.** Les corridors de Yamba sont Brazzaville,
+   Kinshasa, Abidjan, Dakar, Lagos, où Facebook est souvent l'identité numérique **principale**.
+   *Une décision technique qui ignore la géographie du produit est une mauvaise décision
+   technique.*
+
+## Pour aller plus loin
+
+- **`@expo/ui`** : lire `node_modules/@expo/ui/build/universal/*/types.d.ts` — les props y sont
+  documentées plus précisément qu'en ligne, et c'est la version **installée** qui s'exécute. Noter
+  les annotations `@platform` : elles disent ce qui n'existe que d'un côté.
+- **Les classes de taille** : la table de Material 3 (compact / medium / expanded) et celle d'Apple
+  (compact / regular) se recouvrent aux mêmes largeurs. Un seul jeu de seuils, deux doctrines
+  servies.
+- **La vérification d'un JWT tiers** : `createPublicKey({ format: 'jwk' })` dans la doc de
+  `node:crypto`, et le JWKS d'Apple sur `https://appleid.apple.com/auth/keys`. Le point à ne pas
+  rater est l'**audience** : c'est elle qui empêche un jeton émis pour une autre app d'ouvrir un
+  compte chez vous.
+- **Les règles de l'App Store citées** : **2.1** (pas de fonction morte), **4.8** (Sign in with
+  Apple obligatoire dès qu'une connexion sociale tierce existe), **5.1.1(v)** (suppression de compte
+  dans l'app). Les trois ont décidé du contenu de ces lots, et aucune n'est négociable.
+
+## Mesures
+
+mobile **920 → 1 888** fiches sur l'ensemble des trois lots · auth-service **407 → 434** ·
+`supportsTablet: true` et orientation libre · 1 077 lignes de barre dessinée supprimées contre 242
+ajoutées.

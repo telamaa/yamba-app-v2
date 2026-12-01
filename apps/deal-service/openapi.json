@@ -25488,6 +25488,129 @@
         ],
         "additionalProperties": false
       },
+      "FacebookSignInRequest": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "consent": {
+            "type": "object",
+            "properties": {
+              "termsVersion": {
+                "type": "string"
+              },
+              "privacyVersion": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "termsVersion",
+              "privacyVersion"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "credential"
+        ],
+        "additionalProperties": false,
+        "description": "Facebook ACCESS token (D144) — not an id_token: Facebook issues none. The server checks the token belongs to this app (debug_token) before reading the profile"
+      },
+      "FacebookSignInResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "LOGGED_IN",
+              "CONSENT_REQUIRED"
+            ]
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "AppleSignInRequest": {
+        "type": "object",
+        "properties": {
+          "credential": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rememberMe": {
+            "type": "boolean"
+          },
+          "consent": {
+            "type": "object",
+            "properties": {
+              "termsVersion": {
+                "type": "string"
+              },
+              "privacyVersion": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "termsVersion",
+              "privacyVersion"
+            ],
+            "additionalProperties": false
+          },
+          "firstName": {
+            "description": "D144 — Apple only: the identity token carries NO name, and the system sheet gives it to the client once, on first authorization",
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "credential"
+        ],
+        "additionalProperties": false,
+        "description": "Apple identity token (D144). Verified against Apple's JWKS: signature, issuer and AUDIENCE (our app id). The email may be a @privaterelay.appleid.com alias, which is usable"
+      },
+      "AppleSignInResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "LOGGED_IN",
+              "CONSENT_REQUIRED"
+            ]
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "MeResponse": {
         "type": "object",
         "properties": {

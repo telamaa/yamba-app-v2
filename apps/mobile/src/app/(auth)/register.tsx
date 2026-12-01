@@ -11,8 +11,8 @@
  * l'étape code, l'état du parcours dans `auth-flow-state` (jamais en URL).
  */
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInput } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type TextInput , Platform } from 'react-native';
 
 import { Image } from 'expo-image';
 import { useTranslations } from 'use-intl';
@@ -40,9 +40,56 @@ import { setPendingRegistration } from '@/lib/auth-flow-state';
 import { EMAIL_REGEX } from '@/lib/email';
 import { getPasswordChecks, isPasswordValid } from '@/lib/password-rules';
 
+import { estVivant, fournisseursDe, type FournisseurSocial } from '@/lib/connexions-sociales';
+import { useConnexionSociale } from '@/hooks/use-connexion-sociale';
+import { RequeteGoogle } from '@/components/auth/requete-google';
+import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
+import { useSession } from '@/lib/session-context';
+import { LogoApple } from '@/components/ui/logo-apple';
+
+/** Les logos, résolus à la compilation (Metro exige un `require` littéral). */
+const LOGOS = {
+  google: require('@/assets/images/google-g.svg'),
+  facebook: require('@/assets/images/facebook-f.svg'),
+} as const;
+
+/**
+ * L'icône d'un fournisseur. Apple ne s'embarque PAS en image : sa marque est servie par
+ * son SF Symbol officiel (`apple.logo`), qu'Apple exige et qui suit la teinte du système.
+ */
+function LogoDuFournisseur({ fournisseur, couleur }: { fournisseur: FournisseurSocial; couleur: string }) {
+  if (fournisseur === 'apple') return <LogoApple taille={LOGO_TAILLE} couleur={couleur} />;
+  return <Image source={LOGOS[fournisseur]} style={styles.logo} />;
+}
+
+const LOGO_TAILLE = 18;
+
+/** La plateforme, lue une fois ; `web` suit iOS (pas de Facebook). */
+const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
+
 export default function RegisterScreen() {
   const t = useTranslations('auth');
   const palette = useAuthPalette();
+  // À L'INSCRIPTION, le consentement est celui de la case cochée : on le transmet avec
+  // le jeton, ce qui crée le compte en un seul aller-retour. Sans lui, le serveur
+  // répondrait CONSENT_REQUIRED — correct, mais un écran de plus pour rien.
+  const { adopterLesJetons } = useSession();
+  const { etat: etatSocial, connecter, monterLaRequeteGoogle, recevoirLeDemandeur } =
+    useConnexionSociale({
+      termsVersion: LEGAL_VERSIONS.terms,
+      privacyVersion: LEGAL_VERSIONS.privacy,
+    });
+
+  // D144 lot 2 — le consentement est parti AVEC le jeton (case cochée), donc le serveur
+  // crée le compte et rend `LOGGED_IN` en un seul aller-retour. `CONSENT_REQUIRED` ne
+  // devrait pas arriver ici ; s'il arrivait, l'écran est DÉJÀ le bon endroit — on laisse
+  // le membre finir à la main plutôt que de le renvoyer en boucle sur lui-même.
+  useEffect(() => {
+    if (etatSocial.etat !== 'reponse') return;
+    const { reponse } = etatSocial;
+    if (reponse.status !== 'LOGGED_IN' || !reponse.tokens) return;
+    void adopterLesJetons(reponse.tokens).then(fermerLaParentheseAuth).catch(() => undefined);
+  }, [adopterLesJetons, etatSocial]);
   const lastNameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -212,20 +259,19 @@ export default function RegisterScreen() {
         la place, et le bouton officiel de Google veut sa largeur.
       */}
       <View style={styles.socialRow}>
-        <View style={styles.socialCol}>
-          <MethodButton
-            icon={<Image source={require('@/assets/images/google-g.svg')} style={styles.logo} />}
-            label={t('social.googleShort')}
-            accessibilityLabel={t('social.google')}
-          />
-        </View>
-        <View style={styles.socialCol}>
-          <MethodButton
-            icon={<Image source={require('@/assets/images/facebook-f.svg')} style={styles.logo} />}
-            label={t('social.facebookShort')}
-            accessibilityLabel={t('social.facebook')}
-          />
-        </View>
+        {/* Le hook de Google LÈVE à l'affichage sans identifiant : on ne le monte que
+          s'il y en a un. Un garde placé sur le geste ne protège pas le montage. */}
+      {monterLaRequeteGoogle ? <RequeteGoogle onPretAction={recevoirLeDemandeur} /> : null}
+      {fournisseursDe(PLATEFORME).map((fournisseur) => (
+          <View key={fournisseur} style={styles.socialCol}>
+            <MethodButton
+              icon={<LogoDuFournisseur fournisseur={fournisseur} couleur={palette.title} />}
+              label={t(`social.${fournisseur}Short`)}
+              accessibilityLabel={t(`social.${fournisseur}`)}
+              onPressAction={estVivant(fournisseur) ? () => void connecter(fournisseur) : undefined}
+            />
+          </View>
+        ))}
       </View>
 
       <View style={styles.footer}>

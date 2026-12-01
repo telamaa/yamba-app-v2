@@ -28,7 +28,7 @@ import { IdentityGate } from '@/components/identity-gate';
 import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
 import { useActivite } from '@/lib/activite-context';
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: Spacing.four,
     // La barre d'onglets FLOTTE au-dessus du contenu (D88).
-    paddingBottom: BottomTabInset,
+    paddingBottom: ReserveBasse,
   },
   titleRow: {
     flexDirection: 'row',

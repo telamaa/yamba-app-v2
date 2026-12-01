@@ -23877,3 +23877,326 @@ voir un trajet et un profil.
 
 **Rejouer le geste interrompu après reconnexion.** C'est le `SudoGate` du site (D65) transposé, et
 il demande de mémoriser une intention. Lot à part — il ne doit pas se glisser dans celui-ci.
+
+
+# D143 — Les contrôles sont ceux du système, et l'écran tient sur une tablette (01/12/2026)
+
+## Le constat se COMPTE, il ne se lit pas
+
+```
+$ grep -rl "Pressable"           apps/mobile/src | wc -l   → 62
+$ grep -rl "@expo/vector-icons"  apps/mobile/src | wc -l   → 59
+$ grep -rl "TextInput"           apps/mobile/src | wc -l   → 22
+$ grep -rl "@expo/ui"            apps/mobile/src | wc -l   →  0
+$ ls apps/mobile/src/**/*.ios.tsx apps/mobile/src/**/*.android.tsx   → aucun
+```
+
+L'app était **dessinée à 100 %**. Et `@expo/ui`, `expo-symbols` et `expo-glass-effect` étaient
+**installés depuis des mois** — payés en poids de bundle sans rendre un seul pixel.
+
+La tablette n'était pas « mal » prise en charge : `app.json` ne déclarait **aucun**
+`ios.supportsTablet`, donc l'iPad servait un **iPhone agrandi** en mode compatibilité, et
+`orientation: "portrait"` le verrouillait. **Trois fichiers sur ~70** consultaient les dimensions de
+l'écran.
+
+## La brique qui rend la demande tenable sans double interface
+
+`@expo/ui` déclare `['apple', 'android']` dans son manifeste : **SwiftUI sur iOS, Jetpack Compose
+Material 3 sur Android, une seule API**. C'est ce fait — vérifié dans le manifeste, pas supposé —
+qui sépare cette décision d'un simple « on met du natif » : le rendu est celui du système, la
+déclaration est unique, donc **aucune des deux interfaces n'est une imitation de l'autre**.
+
+## Les icônes passent par un nom YAMBA, jamais par un nom de fournisseur
+
+`expo-symbols` déclare `['apple']` seul. Les icônes passent donc par **un** composant dont le nom
+est un nom de Yamba — jamais `chevron.left` (Apple) ni `arrow_back` (Google) :
+
+```ts
+// src/lib/icones.ts — 42 noms, et le mappage est TOTAL
+export const ICONES = {
+  retour: { sf: 'chevron.left', material: 'arrow_back', ionicon: 'chevron-back' },
+  …
+} as const;
+export const TAILLES_DICONE = { petite: 16, moyenne: 20, grande: 24 } as const;
+export const CIBLE_TACTILE_MINIMALE = 48;   // Material 48 dp ⊃ Apple 44 pt
+```
+
+> **Une icône sans équivalent de l'autre côté est un DÉFAUT, pas un repli.** C'est l'incident du
+> 09/11, où Android affichait le mot « Afficher » à la place de l'œil du mot de passe et 🔑 devant
+> « Continuer », **sans que rien ne le signale**. Une fiche prouve désormais la totalité du mappage.
+
+Trois jumeaux (`icone.tsx`, `.ios.tsx`, `.android.tsx`), même signature — l'échappatoire que
+`modules-ios-seuls.spec.ts` bénissait depuis le 09/11 et qui n'avait jamais servi.
+
+## La barre d'onglets redevient celle du système, et D88/D109/D132 sont LEVÉES
+
+Arbitrage pris **contre ma recommandation**, et pour une bonne raison : **les trois motifs de D88
+étaient DATÉS, pas faux.** D88 écrivait elle-même que l'escamotage au défilement « existe
+(`minimizeBehavior: 'onScrollDown'`) mais seulement à partir d'iOS 26 » et que les icônes sans
+libellé sont « Android SEULEMENT ». Vérifié périmé : `expo-router` expose aujourd'hui
+`minimizeBehavior`, `labelVisibilityMode`, `blurEffect`, `indicatorColor` et `rippleColor`, et **la
+barre d'iOS 26 flotte d'elle-même**.
+
+> **Une décision adossée à une limite technique a une date de péremption, et c'est à elle qu'il faut
+> revenir quand la limite tombe** — sans quoi le dépôt garde une imitation dont le motif a disparu.
+
+Ce qui tombe : `components/tab-bar.tsx`, `lib/tab-bar-geometry.ts`, `lib/tab-bar-visibility.tsx`,
+et l'escamotage maison — **1 077 lignes supprimées contre 242 ajoutées**. Ce qu'on récupère :
+badges d'onglet, retour en haut au second appui, haptique idiomatique, comportements Material 3, et
+la barre latérale automatique sur iPad.
+
+## Le « + » central : le même besoin, deux grammaires
+
+La barre native ne connaît que des **destinations**, pas une action logée au centre. Publier est
+pourtant l'action principale du produit (A210 : *le goulot d'une place de marché est l'OFFRE*).
+
+| | Ce que fait la plateforme | Ce qu'on a fait |
+|---|---|---|
+| **iOS** | Apple loge une action principale dans un **onglet** — Photos, Rappels et Raccourcis font ainsi, et UIKit n'a pas de bouton flottant | Publier **est** un onglet |
+| **Android** | Material 3 a un composant dédié, le **FAB** ; sa `NavigationBar` ne porte que des destinations | Publier est un **FAB**, `bouton-action-flottant.android.tsx` |
+
+Et le squircle mangue a été **abandonné à l'écran** : `renderingMode` est iOS-only, donc Android
+teintait le glyphe en noir. Le « + » est redevenu celui du système.
+
+> **Un effet d'interface n'est pas raisonné, il est REGARDÉ** (D98).
+
+## La tablette est une TAILLE, pas un appareil
+
+```ts
+// src/lib/classes-de-taille.ts — pur, zéro import
+export const SEUILS = { moyenne: 600, large: 840 } as const;   // Material 3, qui tombe juste
+                                                               // sur les classes d'Apple
+export const LARGEUR_DE_LECTURE = 552;
+```
+
+Pas d'écran « version iPad » : un booléen `isTablet` est **refusé** — un iPad en Split View fait
+320 pt, un pliable change de classe en cours d'usage. **C'est la place disponible qui décide, jamais
+le nom du matériel.**
+
+**Un défaut attrapé par la fiche, pas par la relecture** : ma première `gouttiere()` élargissait la
+marge dès 600 px, ce qui **rétrécissait le texte** de 567 à 552 px au franchissement du seuil. La
+gouttière ne s'élargit donc qu'une fois `LARGEUR_DE_LECTURE` atteinte.
+
+> **Une gouttière plus large ne doit jamais rétrécir le texte.**
+
+## Mesures
+
+`supportsTablet: true`, orientation libre · mobile **920 → 1 727** fiches sur l'ensemble du lot ·
+`typography.spec.ts` voit son exception nommée **supprimée** et non reconduite (D109) — c'était une
+dette déguisée en exception, reconnaissable à ceci que sa raison écrite était un **coût** et non une
+propriété du texte.
+
+## Reste ouvert
+
+**Rien de ce lot n'est vérifiable sur un iPad réel depuis ce poste**, et iOS 26 non plus (macOS
+13.7.8, Xcode 15.2, simulateur iOS 17.2). La forme flottante de la barre suit l'OS du membre : c'est
+dit, pas promis. `expo-haptics` est **absent** — donc dépendance nouvelle, lot à part.
+
+# D144 — Une identité tierce se vérifie au même endroit, quel que soit le fournisseur (01/12/2026)
+
+## Le constat, et il bloquait la publication
+
+`POST /auth/google` existait depuis D47 et fonctionnait. Il n'y avait **aucune** route pour Facebook
+ni Apple, et `enum AuthProvider` n'avait qu'une valeur. Conséquence mesurée à l'écran : **les
+boutons Facebook étaient morts sur les deux fronts natifs**.
+
+Et la règle **4.8** de l'App Store exige « Sign in with Apple » dès qu'une connexion sociale tierce
+existe. **L'absence de route Apple bloquait donc la publication** ; ce n'était pas un confort.
+
+> **Une route manquante ne se voit pas, alors qu'un bouton mort se voit.** Le défaut était arrivé
+> jusqu'à l'écran, et sa cause était à l'autre bout de la pile.
+
+## On généralise, on ne duplique pas
+
+`google-auth.service.ts` était déjà **agnostique à 90 %** : vérificateur de jeton INJECTÉ, identité
+rangée par `provider + providerSub`, consentement obligatoire pour un compte neuf, rattachement par
+e-mail vérifié.
+
+> **Les quatre étapes d'une connexion tierce ne dépendent pas du fournisseur ; seule la
+> VÉRIFICATION du jeton en dépend.**
+
+Le service devient `social-auth.service.ts`, paramétré. Et les codes d'erreur restent **CALCULÉS** :
+
+```ts
+const details = { type: "oauth", provider, code: `${provider}_${motif}` satisfies SocialAuthErrorCode };
+```
+
+Ce qui rend `GOOGLE_TOKEN_INVALID` **identique au caractère près** — le site le lit en dur
+(`GoogleSignInButton.tsx`), et *une généralisation qui casserait le front existant serait une
+régression déguisée en refactorisation*.
+
+## Chaque fournisseur a sa façon de dire « c'est bien lui », et aucune n'est celle de Google
+
+| Fournisseur | Ce qu'il sert | Comment on vérifie |
+|---|---|---|
+| **Google** | un `id_token` OpenID | signature + **audience**, hors ligne |
+| **Facebook** | un **access token**, pas d'`id_token` | un **aller-retour** : `debug_token` (ce jeton appartient-il à NOTRE app ?) puis `/me` |
+| **Apple** | un JWT signé | JWKS, émetteur, audience, `alg: none` refusé, rotation de clé qui relit le JWKS |
+
+> **Un jeton qu'on ne peut pas vérifier hors ligne impose un appel réseau dans le chemin
+> d'authentification**, et cela se dit, cela ne se taît pas.
+
+Et le piège d'Apple : **son jeton ne contient le nom NULLE PART**, et l'e-mail une seule fois, à la
+première autorisation, parfois sous forme de relais privé `@privaterelay.appleid.com`. D'où
+`nomDeSecours` dans le contrat — mais *une donnée fournie par le client ne l'emporte jamais sur une
+donnée vérifiée* :
+
+```ts
+if (input.nomDeSecours) {
+  if (!profile.firstName || profile.firstName === "Yamba") { … }   // comble un trou
+  if (!profile.lastName) { … }                                      // ne remplace rien
+}
+```
+
+## Zéro dépendance nouvelle, et ce n'est pas une coquetterie
+
+`createPublicKey({ format: 'jwk' })` est **natif à Node** et suffit à vérifier la signature d'Apple
+avec le `jsonwebtoken` déjà présent ; `fetch` suffit à Facebook.
+
+> **Une dépendance ajoutée dans le chemin d'authentification est une surface d'attaque et une dette
+> de mise à jour.** C'est la ligne de `packages/libs/totp` (RFC 6238 sans dépendance) et du
+> fournisseur `resend` (HTTP sans SDK).
+
+## Le défaut trouvé en préparant la liste des clés, avant qu'il ne coûte quoi que ce soit
+
+Google exige un identifiant client **par plateforme** (web, iOS, Android), et l'`aud` du jeton est
+celui qui l'a demandé. Avec une seule audience attendue, **tout jeton venant du téléphone aurait
+été refusé** — et refusé en `GOOGLE_TOKEN_INVALID`, c'est-à-dire avec le diagnostic « ton jeton est
+mauvais » alors que le jeton est parfait et que c'est la configuration qui est incomplète.
+
+```ts
+export function audiencesGoogle(brut: string | undefined): string[] {
+  return (brut ?? "").split(",").map((v) => v.trim()).filter((v) => v.length > 0);
+}
+```
+
+> **C'est le défaut de D142 transposé à la configuration : un mauvais diagnostic coûte plus cher
+> qu'une absence de diagnostic.**
+
+## Le défaut le plus coûteux du lot : un garde placé après ce qu'il devait protéger
+
+`useIdTokenAuthRequest` **lève au rendu** quand aucun identifiant client n'est fourni. Le garde
+était posé sur l'**action**, donc l'écran de connexion entier mourait sur Android avant qu'on puisse
+toucher quoi que ce soit.
+
+> **Un garde placé sur l'action ne protège pas ce qui s'exécute AVANT l'action.**
+
+Le remède est **structurel, pas conditionnel** : un hook ne se conditionne pas, mais un **composant
+qui le porte** se monte conditionnellement.
+
+```tsx
+// src/components/auth/requete-google.tsx — existe UNIQUEMENT pour porter un hook
+{googleEstConfigure(PLATEFORME) && <RequeteGoogle … />}
+```
+
+## Facebook reste absent d'iOS, et reste présent ailleurs
+
+Règle **4.8** : toute connexion sociale tierce oblige à offrir « Sign in with Apple ». Sur iOS :
+Apple + Google seulement, et **Apple en premier**, comme ses consignes l'exigent.
+
+Et j'avais recommandé de **retirer** Facebook partout — **à tort**. Les corridors de Yamba sont
+Brazzaville, Kinshasa, Abidjan, Dakar, Lagos, où Facebook est souvent l'identité numérique
+**principale**, devant Google.
+
+> **Une décision technique qui ignore la géographie du produit est une mauvaise décision
+> technique.**
+
+```ts
+export const FOURNISSEURS_PAR_PLATEFORME = {
+  ios: ['apple', 'google'],
+  android: ['google', 'facebook'],
+} as const;
+```
+
+## La suppression de compte, exigée depuis l'app
+
+Règle **5.1.1(v)** de l'App Store : une app qui crée des comptes doit permettre de les supprimer
+**depuis l'app**. Le serveur le savait depuis D63, le site s'en servait, **le téléphone n'avait
+aucun chemin vers lui**.
+
+Quatre étapes, et la règle vit dans `lib/suppression-de-compte.ts`, pas dans l'écran. Deux détails
+qui comptent : le mot de confirmation est accepté **insensible à la casse** mais envoyé sous sa
+forme canonique ; et un motif de refus **hors liste fermée** est **compté sans être affiché** —
+montrer `RETENTION_HELD` à un membre, c'est le défaut de D83.
+
+## Mesures
+
+auth-service **407 → 434** · mobile **1 727 → 1 888** · vérificateurs Facebook et Apple éprouvés
+avec de la **vraie** cryptographie (paires de clés générées dans la fiche), `alg: none` refusé,
+rotation de clé couverte.
+
+## Reste ouvert
+
+**Les clés manquent encore** : `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`,
+`EXPO_PUBLIC_FACEBOOK_APP_ID`, les trois identifiants Google et `APPLE_CLIENT_ID`. Tant qu'elles
+sont vides, chaque bouton se déclare **indisponible** et l'écran ne plante pas — mais au moment de
+publier, un bouton sans clé redevient un bouton qui ne mène nulle part, soit la règle 2.1.
+
+# D145 — L'accueil montre l'offre, quelle que soit la porte (01/12/2026)
+
+## Le constat, vu à l'écran sur les deux OS
+
+Au démarrage, l'accueil n'affichait **aucun trajet** : une phrase d'invitation et quatre suggestions
+de corridors, rien d'autre.
+
+> **L'accueil d'une place de marché n'affichait aucune offre.**
+
+Et comme la première suggestion est une rangée pleine largeur qui lance une recherche au premier
+contact, le membre qui la touchait se retrouvait enfermé dans « Paris → Brazzaville » pour toute la
+session — d'où sa lecture, **juste** : « par défaut il me met Paris – Brazzaville ».
+
+## La cause : la bonne règle, du mauvais côté d'une condition
+
+`requestBrowseOnLanding()` n'était posé que par **un seul** bouton, « Parcourir les trajets sans
+compte » de l'écran de bienvenue. Son commentaire énonçait pourtant l'intention correcte, mot pour
+mot : « *Résultats DIRECTS derrière le geste (motif Airbnb) […] de vrais trajets, pas un formulaire
+vide* ».
+
+Toute autre arrivée — un membre connecté qui rouvre l'app, un retour après connexion — démarrait sur
+`state = { kind: 'idle' }` et **ne lançait rien**.
+
+> **Plus le membre était fidèle, plus son accueil était vide.**
+
+C'est la famille de D104 (le retour écrit, correct, et placé derrière la porte d'identité) et de
+D110 (la source de vérité qu'on n'importe pas).
+
+## Le remède, et l'ordre compte
+
+```ts
+useEffect(() => {
+  if (consumeBrowseOnLanding()) { …; return; }        // ① le drapeau d'atterrissage
+  if (shouldReplayLastSearch()) { …; return; }        // ② le rejeu D106
+  …                                                    // ③ sinon, recherche LARGE
+}, []);
+```
+
+L'ordre est celui de D106 : **un rejeu l'emporte sur une recherche large**, sinon on écraserait les
+résultats que le membre avait déjà.
+
+## Ce qu'on ne change pas
+
+Les suggestions de corridors **restent** : elles ont leur valeur quand l'offre est maigre. Mais
+elles cessent d'être **seules à l'écran**, donc cessent d'être la seule chose à toucher.
+
+> **Un écran dont le seul élément tapable enferme dans un filtre n'offre pas un choix, il en impose
+> un.**
+
+## Une correction de méthode, à mon crédit négatif
+
+J'ai d'abord annoncé un défaut de `transparent` + `pageSheet` qui **n'existait pas** : mon `grep`
+avait trouvé le MOT dans `backgroundColor: 'transparent'`, et `Modal.js:304-310` montre qu'un
+`presentationStyle` explicite l'emporte.
+
+> **Un avertissement dit qu'une chose est suspecte, pas ce que le code en fait.**
+
+## Mesures
+
+mobile **+13 fiches** · le constat et le remède vérifiés **à l'écran sur les deux OS**, captures à
+l'appui.
+
+## Reste ouvert
+
+La rangée de suggestion **reste tapable** : sa dominance visuelle est une question de design,
+traitée à part. Et une requête de recherche part à **chaque** arrivée sur l'accueil — le serveur la
+sert déjà pour les facettes, mais la question « pourquoi l'écran se remonte-t-il ? », ouverte depuis
+D106, n'est toujours pas tranchée.

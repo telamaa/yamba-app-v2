@@ -37,11 +37,10 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
-import { Brand, BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
 import { TAILLE_DU_PAYS, libelleDuCorridor } from '@/lib/ville-et-pays';
-import { useTabBarHideOnScroll } from '@/lib/tab-bar-visibility';
 import { ApiError } from '@/lib/api/client';
 import {
   deleteSavedRoute,
@@ -97,7 +96,6 @@ function FavoritesContent() {
   );
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   // D88 — le défilement escamote la barre d'onglets (worklet, fil d'interface).
-  const onScroll = useTabBarHideOnScroll();
 
   const load = useCallback(async () => {
     setState({ kind: 'loading' });
@@ -162,9 +160,7 @@ function FavoritesContent() {
         {state.kind === 'loaded' && (
           <Reanimated.ScrollView
             contentContainerStyle={styles.scroll}
-            showsVerticalScrollIndicator={false}
-            onScroll={onScroll}
-            scrollEventThrottle={16}>
+            showsVerticalScrollIndicator={false}>
             {segment === 'trips' && <TripsSegment trips={state.data.trips} />}
             {segment === 'wishes' && <WishesSegment wishes={state.data.wishes} onChangedAction={load} />}
             {segment === 'carriers' && <CarriersSegment carriers={state.data.carriers} />}
@@ -558,7 +554,7 @@ const styles = StyleSheet.create({
   scroll: {
     // La barre d'onglets FLOTTE sur le contenu (leçon du 28/09).
     paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.six,
+    paddingBottom: ReserveBasse + Spacing.six,
     flexGrow: 1,
   },
   list: {

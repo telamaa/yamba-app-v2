@@ -45,7 +45,7 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
-import { BottomTabInset, Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -81,9 +81,9 @@ import {
   type SearchTransportFilter,
   type TripSearchResult,
 } from '@/lib/api/search.api';
-import { useTabBarHideOnScroll } from '@/lib/tab-bar-visibility';
 import { readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
+import { BottomSheet } from '@expo/ui';
 
 const PAGE_SIZE = 20;
 
@@ -260,7 +260,6 @@ export default function SearchScreen() {
   // D88 — c'est le DÉFILEMENT de cette liste qui escamote la barre
   // d'onglets. Le gestionnaire est un worklet : il écrit une valeur
   // partagée sur le fil d'interface, l'écran ne se rend jamais pour ça.
-  const onListScroll = useTabBarHideOnScroll();
   const pendingScrollTop = useRef(false);
   const listOpacity = useRef(new Animated.Value(1)).current;
   const sweep = useRef(new Animated.Value(0)).current;
@@ -501,7 +500,25 @@ export default function SearchScreen() {
         }),
         true
       );
+      return;
     }
+
+    /**
+     * D145 — L'ACCUEIL MONTRE L'OFFRE, QUELLE QUE SOIT LA PORTE.
+     *
+     * Rien à consommer, rien à rejouer : on lance quand même la recherche large.
+     * Avant ce lot, seul le bouton « Parcourir les trajets sans compte » de l'écran de
+     * bienvenue posait le drapeau — donc un membre CONNECTÉ qui rouvrait l'app
+     * atterrissait sur un écran sans un seul trajet, avec pour tout contenu quatre
+     * suggestions de corridors. **Plus le membre était fidèle, plus son accueil était
+     * vide.** L'intention était pourtant déjà écrite dans `welcome.tsx` (« de vrais
+     * trajets, pas un formulaire vide ») : elle vivait juste du mauvais côté d'une
+     * condition — la famille de D104.
+     *
+     * L'ORDRE EST CELUI DE D106 et il compte : un rejeu l'emporte sur la recherche
+     * large, sinon on écraserait les résultats que le membre avait déjà.
+     */
+    void runSearchWith(paramsFor({ mode: 'all', sort: 'relevance' }), true);
     // Au montage uniquement : le drapeau est un geste d'atterrissage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -790,8 +807,6 @@ export default function SearchScreen() {
                 ]}
                 scrollIndicatorInsets={{ top: Math.max(0, headerHeight - insets.top) }}
                 keyboardShouldPersistTaps="handled"
-                onScroll={onListScroll}
-                scrollEventThrottle={16}
               />
               </Animated.View>
             </BlurTargetView>
@@ -897,18 +912,20 @@ export default function SearchScreen() {
 
         {/* Feuille « Filtres » : le tri serveur pour l'instant — les familles,
             le poids et les horaires suivront avec le formulaire de filtres. */}
-        <Modal
-          visible={filtersOpen}
-          transparent
-          animationType="slide"
-          onRequestClose={() => setFiltersOpen(false)}>
-          <Pressable
-            style={styles.sheetBackdrop}
-            onPress={() => setFiltersOpen(false)}
-            accessibilityRole="button"
-          />
+        {/* D143 lot 3 — LA FEUILLE EST CELLE DU SYSTÈME.
+            `BottomSheet` de `@expo/ui` rend un *sheet* SwiftUI sur iOS et un
+            `ModalBottomSheet` Material 3 sur Android. Ce qui disparaît avec le calque
+            dessiné : le voile qu'il fallait peindre et rendre tapable, et la POIGNÉE
+            qu'on traçait à la main (`styles.sheetHandle`) — le système la pose, à sa
+            taille, dans sa couleur, et c'est lui qui sait la faire glisser.
+            Les détentes `half` / `full` sont ce qu'aucun `Modal` React Native ne sait
+            rendre : une feuille de filtres qui s'ouvre à mi-hauteur et qu'on agrandit
+            d'un geste, au lieu d'un plein écran imposé. */}
+        <BottomSheet
+          isPresented={filtersOpen}
+          onDismiss={() => setFiltersOpen(false)}
+          snapPoints={['half', 'full']}>
           <ThemedView style={styles.sheet}>
-            <View style={[styles.sheetHandle, { backgroundColor: theme.backgroundSelected }]} />
             <ThemedText type="smallBold" style={styles.sheetTitle}>
               {t('filters.title')}
             </ThemedText>
@@ -1133,7 +1150,7 @@ export default function SearchScreen() {
             </View>
             </ScrollView>
           </ThemedView>
-        </Modal>
+        </BottomSheet>
       </SafeAreaView>
     </ThemedView>
   );
@@ -1475,9 +1492,10 @@ const styles = StyleSheet.create({
     // Occupe la fenêtre même vide : c'est ce qui permet à l'état vide de se
     // centrer au lieu de se tasser sous l'en-tête.
     flexGrow: 1,
-    // La barre d'onglets FLOTTE sur le contenu : sans cette marge, la
-    // dernière carte meurt dessous (capture du 28/09 au soir). Le haut est
-    // dégagé dynamiquement par la hauteur mesurée de l'en-tête collant.
-    paddingBottom: BottomTabInset + Spacing.six,
+    // La barre du SYSTÈME passe sur le contenu : sans cette réserve, la dernière
+    // carte meurt dessous (capture du 28/09 au soir, revue le 01/12 avec la barre
+    // native). Le haut est dégagé dynamiquement par la hauteur mesurée de
+    // l'en-tête collant.
+    paddingBottom: ReserveBasse + Spacing.six,
   },
 });
