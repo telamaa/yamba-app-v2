@@ -21176,10 +21176,19 @@
           "analyticsOptIn": {
             "description": "D66 2A — audience measurement consent (written to ConsentLog COOKIES)",
             "type": "boolean"
+          },
+          "themePreference": {
+            "description": "D147 — display preference, seeds a NEW device; the device wins on conflict",
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ]
           }
         },
         "additionalProperties": false,
-        "description": "Member preferences (D63 8A, D66 2A)"
+        "description": "Member preferences (D63 8A, D66 2A, D147)"
       },
       "AdminEraseUserRequest": {
         "type": "object",

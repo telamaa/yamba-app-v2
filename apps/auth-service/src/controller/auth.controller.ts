@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import prisma from "@packages/libs/prisma";
 import { withWriteConflictRetry } from "@packages/libs/prisma/write-conflict-retry";
 import { AuthError, ConflictError, RateLimitError, ValidationError } from "@packages/error-handler";
-import { isSupportedLocale, resolveLocale } from "@packages/api-contracts";
+import { isSupportedLocale, resolveLocale, resolveThemePreference } from "@packages/api-contracts";
 
 import {
   checkForgotPasswordOtpRestrictions,
@@ -816,7 +816,13 @@ export const getMe = async (
 
     return res.status(200).json({
       success: true,
-      user: fullUser,
+      // D147 — `themePreference` a été AJOUTÉ au modèle : il est absent des documents écrits
+      // avant ce lot, donc `select` rend `undefined` et le champ DISPARAÎT du JSON. Un client
+      // lirait alors « jamais réglé » sur un compte qui l'a réglé, et l'amorçage d'un appareil
+      // neuf serait muet. On normalise donc en sortie, en plus de combler la base avec
+      // `repair-absent-scalars.ts` : la base se répare une fois, le chemin de lecture protège
+      // toujours — y compris un document restauré d'une sauvegarde antérieure.
+      user: { ...fullUser, themePreference: resolveThemePreference(fullUser.themePreference) },
       roles: req.roles ?? fullUser.roles ?? [],
     });
   } catch (error) {
