@@ -11889,3 +11889,57 @@ gérer ses clés depuis Paramètres → Sécurité.
 - **Aucune cérémonie complète n'a été jouée sur ce poste** : les clés d'accès y sont indisponibles
   tant que `USER_APP_URL` porte l'adresse IP du réseau local. Ce qui a été vu est la page, ses états
   vides et l'attribut du champ, mesurés dans un vrai Chrome.
+
+---
+
+# D156 — Voir et retirer ses clés d'accès depuis le téléphone (02/12/2026)
+
+## Le besoin
+
+Un membre qui perd son ordinateur portable veut couper son accès **tout de suite**, depuis ce qu'il a
+dans la poche. Les sessions se révoquaient déjà ; les clés d'accès, apparues avec les lots ① et ③, ne
+se révoquaient que depuis le site.
+
+Cette livraison est la quatrième et dernière du lot.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-SEC-01** | Le téléphone **liste** les clés d'accès du compte et permet de les **retirer**. |
+| **RG-SEC-02** | Il ne peut pas en **créer** : les systèmes ne l'exposent pas à l'app. La page dit **où** une clé se crée, sans renvoyer nulle part. |
+| **RG-SEC-03** | Retirer une clé **se confirme** d'abord par le dialogue du système, puis par un **code reçu par e-mail** (fenêtre sudo). |
+| **RG-SEC-04** | Un code expiré n'est pas un refus : il se redemande, et le geste repart. |
+| **RG-SEC-05** | **Retirer sa dernière clé est permis** : le produit le dit, il ne l'empêche pas. |
+| **RG-SEC-06** | Si la **seule** clé du compte ne quitte pas son appareil, le membre en est averti — et seulement dans ce cas. |
+| **RG-SEC-07** | **Une lecture ratée ne dit JAMAIS que le compte n'a aucune clé.** Elle dit qu'on n'a pas pu demander. |
+| **RG-SEC-08** | Un compte sans clé le dit avec une phrase, pas avec un écran vide. |
+| **RG-SEC-09** | Aucun refus ne fait lire un identifiant technique : chaque code a sa phrase, un code inconnu retombe sur une phrase générique. |
+| **RG-SEC-10** | L'âge d'une clé s'écrit dans la langue de celui qui le lit, et une date illisible ne produit jamais « il y a NaN ». |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-SEC-01** | Visiteur sans session | La porte d'identité, avec sa sortie |
+| **TA-SEC-02** | Compte sans clé | « Aucune clé d'accès sur ce compte. » |
+| **TA-SEC-03** | **Lecture en échec** | Le message du refus, **et PAS** « aucune clé » |
+| **TA-SEC-04** | Appui sur une clé | Le dialogue du système, avec un bouton destructif |
+| **TA-SEC-05** | Confirmation, fenêtre sudo fermée | Un code part par e-mail, la saisie s'ouvre |
+| **TA-SEC-06** | Code correct | La clé est retirée, la liste se recharge |
+| **TA-SEC-07** | Code expiré | « Le code a expiré. Recommence le retrait. » |
+| **TA-SEC-08** | Retrait de la dernière clé | Autorisé, et le membre sait ce qui lui reste |
+| **TA-SEC-09** | Une seule clé non sauvegardée | Avertissement de fragilité |
+| **TA-SEC-10** | Deux clés dont une non sauvegardée | **Aucun** avertissement |
+| **TA-SEC-11** | Clé jamais utilisée | « jamais utilisée » |
+| **TA-SEC-12** | Code de refus inconnu | Phrase générique, jamais le code |
+
+## Ce que ce lot ne fait pas, et c'est nommé
+
+- **Créer une clé depuis l'app** : les API natives ne sont pas accessibles (mesuré). Il faudrait un
+  module natif à écrire.
+- **Renommer une clé** : cela existe sur le site, et n'a pas sa place dans une liste tapée au pouce où
+  le geste dominant est le retrait.
+- **La vérification de bout en bout** : impossible sur ce poste tant que `USER_APP_URL` porte l'adresse
+  IP du réseau local. Ce qui a été vu : l'écran, son titre, son intro, le message de refus, l'état sans
+  clé et la note sur la création — sur un bundle dont le rechargement est prouvé.

@@ -19784,3 +19784,202 @@ meurt avant l'écran est la dette que D137 a nommée.*
 | dont ce lot | — | **52** |
 | Codes d'erreur rangés | — | **19** (13 navigateur + 6 serveur) |
 | Dépendances | — | **+1** (`@simplewebauthn/browser` 14.0.0) |
+
+---
+
+# Chapitre — « Rien » et « on ne sait pas » ne sont pas le même rien (D156, 02/12/2026)
+
+> PR `feat/lot1-securite-sur-le-telephone`. Ce chapitre porte sur **un défaut d'état**, et sur la
+> discipline de vérification qui l'a fait apparaître — puis qui a failli le cacher.
+
+## Partie 1 — Le défaut, en deux phrases sur un écran
+
+```
+Les clés d'accès ne sont pas disponibles pour l'instant.
+Aucune clé d'accès sur ce compte.
+```
+
+Les deux phrases s'affichaient ensemble, et **la seconde était fausse**. Le code :
+
+```ts
+try {
+  const { items } = await listerMesClefs();
+  setClefs(items);
+} catch (erreur) {
+  setClefs([]);                       // ✗ une liste VIDE pour dire « ça a raté »
+  setMessage(t(`clefs.${cleDeMessage(…)}`));
+}
+```
+
+`setClefs([])` était un raccourci commode : il sort du `chargement` et évite un sablier infini. Mais
+une liste vide **est une réponse** — elle dit « ce compte n'a aucune clé ». Or on n'en savait rien.
+
+```ts
+export type EtatDeLaPage = 'chargement' | 'vide' | 'liste' | 'erreur';
+
+export function etatDeLaPage(entree: { clefs: readonly unknown[] | null; echec: boolean }): EtatDeLaPage {
+  if (entree.echec) return 'erreur';          // ← l'échec l'emporte
+  if (entree.clefs === null) return 'chargement';
+  return entree.clefs.length === 0 ? 'vide' : 'liste';
+}
+```
+
+**Pourquoi l'échec l'emporte même sur une liste déjà chargée** : si la lecture a raté, ce qu'on
+affiche date d'avant, et une liste périmée affirme encore plus que le vide.
+
+> **La leçon, et c'est la troisième fois que ce dépôt la paie** (D106 sur un état persisté, le piège
+> Prisma `null` vs `isSet` sur une base) : **chaque fois qu'une valeur peut vouloir dire deux choses,
+> il faut deux valeurs.** « Liste vide » répondait à la fois à *« combien de clés ? »* et à *« la
+> lecture a-t-elle marché ? »*. Un booléen de plus coûte quatre lignes ; la confusion coûte une phrase
+> fausse à l'écran.
+
+### Comment le repérer dans du code qu'on n'a pas écrit
+
+Trois formes à l'œil :
+
+```ts
+catch { setListe([]); }          // « rien » signifie aussi « on ne sait pas »
+catch { return 0; }              // un compteur à zéro après une panne
+catch { setUtilisateur(null); }  // « déconnecté » signifie aussi « on n'a pas pu lire »
+```
+
+La question à poser à chaque `catch` qui écrit une valeur : *si l'écran l'affiche, dit-il quelque
+chose de vrai ?*
+
+## Partie 2 — La capture qui mentait, et le remède structurel
+
+Après le correctif, **la capture montrait toujours les deux phrases.** Fast Refresh n'avait pas
+atteint l'app.
+
+Ce dépôt avait déjà payé ce piège : *« trois mesures consécutives comparaient des pixels périmés »*.
+Et la leçon alors tirée — « replacer le composant par un rectangle rouge » — était une **ruse**, pas
+une discipline.
+
+La discipline tient en une ligne : **la capture est précédée d'une preuve de rechargement.**
+
+```sh
+LOG=…/metro.output
+AVANT=$(grep -c "Android Bundled" "$LOG")
+adb -s emulator-5554 shell am force-stop host.exp.exponent
+adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d "exp://192.168.1.155:8081/--/securite"
+# attendre qu'une NOUVELLE ligne « Android Bundled » apparaisse — ALORS seulement capturer
+```
+
+Trois points qui comptent :
+
+- **`force-stop` plutôt qu'un rechargement** : Fast Refresh peut échouer en silence ; un démarrage à
+  froid ne le peut pas.
+- **L'IP du LAN, jamais `127.0.0.1`** — l'émulateur n'est pas le Mac (consigne de recette du dépôt).
+- **On compte les lignes AVANT**, et on attend qu'il y en ait une de plus. *Un compteur qui part de la
+  valeur observée ne peut pas se tromper sur « est-ce nouveau ? ».*
+
+> **La leçon générale** : quand un outil peut échouer sans le dire, la vérification ne consiste pas à
+> le regarder plus attentivement — elle consiste à **lui faire produire une preuve**. Même raisonnement
+> que le grep du bundle servi de D155, et que le « témoin négatif » qui l'accompagne.
+
+## Partie 3 — Partager une règle sans partager un fichier
+
+Ce dépôt duplique **octet pour octet** trois fichiers purs entre ses deux fronts
+(`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`), avec une fiche qui les compare
+caractère par caractère. C'est une bonne solution quand les deux côtés ont besoin de **tout** le
+fichier.
+
+Ici, non : le fichier du site porte en plus les treize codes du navigateur, `offreDeConnexion` et
+`AUTOCOMPLETE_DU_CHAMP` — trois choses sans objet sur un téléphone. *Copier ce qui ne sert pas, c'est
+s'engager à maintenir ce qu'on n'utilise pas.*
+
+La fiche compare donc **les corps normalisés** des deux fonctions communes :
+
+```ts
+const corps = (source: string, nom: string): string => {
+  const debut = source.indexOf(`export function ${nom}(`);
+  const ouvrante = source.indexOf('{', source.indexOf(')', debut));
+  let profondeur = 0, i = ouvrante;
+  for (; i < source.length; i += 1) {
+    if (source[i] === '{') profondeur += 1;
+    else if (source[i] === '}') { profondeur -= 1; if (profondeur === 0) break; }
+  }
+  return source.slice(ouvrante + 1, i)
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+    .replace(/['"]/g, "'").replace(/\s+/g, '');
+};
+```
+
+**Pourquoi compter les accolades plutôt que découper sur `}`** : un corps contenant un objet littéral
+ou une fonction imbriquée se terminerait au mauvais endroit, et la comparaison serait verte pour la
+pire raison. C'est la forme d'A224 lot 3 pour `getInitials`.
+
+Et la fiche vérifie aussi que le téléphone **ÉCRIT** pourquoi il ne copie pas le reste — *une
+exception sans raison écrite est une omission déguisée* (A224 lot 5).
+
+## Partie 4 — Un détecteur cherche dans le code, une raison dans les commentaires
+
+Deux fiches de ce lot ont rougi **sur leur propre commentaire** :
+
+```ts
+expect(s).not.toContain('WebView');   // ✗ trouvé dans « ni WebView, ni redirection »
+```
+
+C'est exactement le défaut qu'A224 lot 5 avait trouvé **dans son propre détecteur**, et la septième
+occurrence ce mois-ci de « viser une orthographe au lieu d'un usage ».
+
+```ts
+const sansCommentaires = (source: string) =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+```
+
+> **Le remède n'est pas de reformuler le commentaire** — ce serait laisser le détecteur fragile et
+> apprendre à écrire autour de lui. C'est de **dépouiller la source**. Et la règle qui en sort tient
+> en une phrase : *un détecteur cherche dans le CODE ; une vérification « la raison est écrite »
+> cherche dans les COMMENTAIRES.* Deux cibles, deux sources, jamais le fichier brut pour les deux.
+
+Et le balayage se garde lui-même :
+
+```ts
+expect(s).toContain('listerMesClefs');   // un balayage qui ne balaye rien est vert pour la pire raison
+```
+
+## Partie 5 — Ne rien recopier de ce qui existe
+
+| Ce qu'il fallait | Ce qui existait déjà | Pourquoi ne pas réécrire |
+|---|---|---|
+| L'âge d'une clé | `ancienneteDe` (`boite.ts`) | **Durci** : une date illisible ou future rend « à l'instant » plutôt que `null`. A224 lot 4 a compté **quatre** copies d'un formateur de date dans ce dépôt, dont trois rendaient « il y a NaN mois » |
+| La longueur du code e-mail | `CODE_LENGTH` (`code-input.tsx`) | Un littéral parallèle dérive au premier changement (D110) |
+| La confirmation d'un geste destructif | `Alert` de React Native | D143 : *un contrôle que le système fournit est utilisé, pas redessiné* |
+
+Et `ancienneteDe` rend **une unité et un nombre**, jamais une phrase :
+
+```ts
+const age = ancienneteDe(clef.lastUsedAt, Date.now());
+return t(`clefs.age.${age.unite}`, { count: age.valeur });
+```
+
+*Un nombre s'écrit dans la langue de celui qui le lit* (D108) — et la clé est CALCULÉE, donc une
+fiche vérifie que les trois unités existent dans les deux dictionnaires, et qu'elles sont **celles de
+`Anciennete`**, pas une liste parallèle.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Une liste vide pour dire « ça a raté » | **La capture de l'écran** | Un quatrième état, `erreur`, qui l'emporte |
+| Une capture sur des pixels périmés | La phrase corrigée toujours visible | La capture est précédée d'une **preuve de rechargement** |
+| Deux fiches rougissant sur leur propre commentaire | Elles-mêmes | `sansCommentaires` avant tout détecteur |
+| `CodeInput` attendait `onChangeAction`, pas `onChangeText` | `tsc` | Lire les props du composant, pas les deviner |
+| Un `LONGUEUR_DU_CODE = 6` parallèle | Une fiche écrite dans la foulée | Importer `CODE_LENGTH` |
+
+## Pour aller plus loin
+
+- **Les API natives absentes** : `ASAuthorizationPlatformPublicKeyCredentialProvider` (Apple) et
+  `CreatePublicKeyCredentialRequest` (Android Credential Manager) — à relire le jour où un module Expo
+  les expose.
+- **Dans ce dépôt** : `suppression-de-compte.tsx` pour le précédent exact de la fenêtre sudo côté
+  téléphone, et `boite.ts` pour `ancienneteDe` et sa doctrine du nombre plutôt que de la phrase.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 282 / 104 suites | **2 324 / 105 suites** |
+| dont ce lot | — | **38** directes, +4 par les balayages de `src/app` |
+| Dépendances | — | **aucune** |
