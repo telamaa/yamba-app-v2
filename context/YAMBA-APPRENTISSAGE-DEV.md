@@ -19201,3 +19201,363 @@ classement* plutôt qu'un seuil de couverture — la doctrine d'A224 lot 5.
 | dont ce lot | — | **64** (`webauthn.rules.spec.ts` 32, `webauthn.service.spec.ts` 32) |
 | Opérations OpenAPI (auth) | 96 sur 84 chemins | **103 sur 90 chemins** |
 | Dépendances | — | **+1** (`@simplewebauthn/server` 14.1.0) |
+
+---
+
+# Chapitre — Un verrou d'application : le trousseau, le cycle de vie, et deux pièges de flexbox (D154, 02/12/2026)
+
+> PR `feat/lot1-verrou-biometrique-mobile`. Ce chapitre explique **ce qu'un verrou biométrique
+> protège vraiment**, pourquoi l'invalidation n'est pas du code que l'on écrit, et comment un
+> commentaire juste pendant un an devient faux au premier cas limite.
+
+## Partie 1 — Une porte n'est pas une frontière de chiffrement
+
+C'est la première chose à comprendre, et celle qui classe ce lot.
+
+**Une frontière de chiffrement** : la donnée est illisible sans la clé. Casser l'interface ne sert à
+rien — il faut la clé.
+
+**Une porte** : la donnée est lisible, et quelque chose décide de ne pas la montrer.
+
+Un verrou d'application tel qu'on le trouve dans les applications bancaires est, presque toujours,
+une **porte**. Le jeton de session dort dans le trousseau de l'appareil, protégé au niveau de
+l'appareil ; le verrou décide de ce que l'écran affiche.
+
+Pourquoi ne pas en faire une frontière ? Parce que c'est faisable et que **le prix est mauvais** :
+
+| | Porte (ce lot) | Frontière de chiffrement |
+|---|---|---|
+| Gestes biométriques | un à l'ouverture | **un à chaque renouvellement de jeton** (15 min) |
+| Capteur en panne | on entre par mot de passe | **le jeton est illisible** |
+| Visage qui change | le verrou se réarme | **la session est perdue** |
+
+> *Un garde-fou qui transforme une panne de capteur en perte de compte protège moins qu'il ne coûte.*
+
+La leçon générale : **nommer le niveau de garantie que l'on fournit**. Un verrou présenté comme une
+frontière ment sur ce qu'il protège, et quelqu'un y rangera un jour quelque chose de trop sensible.
+
+## Partie 2 — Deux garanties du cahier qui s'excluent
+
+Le cahier demandait :
+
+> « invalidation si la biométrie de l'appareil change »
+> « le repli reste toujours possible (code de l'appareil, mot de passe/OTP) »
+
+Prises une à une, les deux sont raisonnables. **Ensemble, elles se contredisent** : si le code de
+l'appareil ouvre le verrou de Yamba, quelqu'un qui le connaît peut ajouter son propre visage dans les
+réglages du téléphone, puis entrer — et l'invalidation n'aura rien empêché.
+
+```ts
+await LocalAuthentication.authenticateAsync({
+  promptMessage: message,
+  disableDeviceFallback: true,   // ← le code de l'appareil n'ouvre pas CE verrou
+});
+```
+
+Le repli devient le **mot de passe ou le code e-mail**, offert en permanence sur l'écran de verrou.
+*Le repli existe donc toujours ; il n'est simplement pas celui qui annulerait la garantie.*
+
+> **La leçon de méthode** : quand deux exigences d'un cahier s'opposent, le pire choix est de les
+> satisfaire toutes les deux « à peu près ». On tranche, **et on écrit l'arbitrage** — ici dans
+> D154 1A, pour que la question ne se rouvre pas comme neuve dans six mois.
+
+## Partie 3 — `requireAuthentication` : l'invalidation vient du SYSTÈME
+
+Voici la trouvaille technique du lot, et elle se lit dans le `.d.ts` du paquet installé :
+
+```ts
+// node_modules/expo-secure-store/build/SecureStore.d.ts
+/**
+ * - Android: Equivalent to setUserAuthenticationRequired(true) (requires API 23).
+ * - iOS: Equivalent to biometryCurrentSet.
+ * Complete functionality is unlocked only with a freshly generated key - this would not work
+ * in tandem with the `keychainService` value used for the others non-authenticated operations.
+ */
+requireAuthentication?: boolean;
+```
+
+`biometryCurrentSet` est un drapeau du trousseau d'Apple qui signifie : *cette entrée n'est lisible
+qu'avec l'ensemble de biométries ENREGISTRÉ AU MOMENT DE L'ÉCRITURE.* Ajoutez un visage, retirez une
+empreinte — **le système supprime l'entrée**. Android fait la même chose avec
+`setUserAuthenticationRequired(true)`.
+
+**C'est donc le système qui invalide, pas nous.** On n'écrit aucune détection, aucune comparaison,
+aucun hachage d'empreinte (ce qui serait d'ailleurs impossible et illégal à stocker).
+
+D'où la **sentinelle** : une valeur aléatoire *sans aucun sens*, écrite avec ce drapeau.
+
+```ts
+await SecureStore.setItemAsync(CLE_SENTINELLE, nouvelleSentinelle(), {
+  requireAuthentication: true,
+  keychainService: MAGASIN_SENTINELLE,   // ← un magasin À PART, la doc l'exige
+  authenticationPrompt: message,
+});
+```
+
+- **Elle ne protège rien par son contenu**, seulement par les conditions d'accès que le système lui
+  attache. `Math.random` suffit, et `expo-crypto` serait une dépendance de plus pour une valeur dont
+  personne ne devinera jamais l'usage.
+- **Son propre `keychainService`** : la documentation le dit explicitement. Mélanger une entrée
+  protégée avec le jeton de session casserait les deux.
+- **La lire EST le geste** : l'invite vient du système. Appeler `authenticateAsync` *puis* lire
+  afficherait **deux** Face ID à la suite pour une seule intention.
+
+## Partie 4 — L'ordre des trois écritures, et pourquoi il n'est pas interchangeable
+
+```ts
+// ① le geste
+if (issueDuGeste(resultat) !== 'reussi') return { arme: false, issue };
+// ② la sentinelle
+if (!(await poserLaSentinelle(message))) return { arme: false, issue: 'sansSentinelle' };
+// ③ le drapeau, EN DERNIER
+if (!(await ecrireLeReglage(CLE_ACTIF, '1'))) { await oublierLaSentinelle(); return …; }
+```
+
+- **Sans ①** : sur iOS, écrire une entrée *neuve* ne déclenche aucune invite (le paquet le dit).
+  « Activer Face ID » n'aurait donc **rien vérifié du tout**.
+- **Le refus de ② est un refus FRANC** : pas de mode dégradé « verrou sans invalidation ». *Une
+  propriété de sécurité qui disparaît en silence est pire qu'une fonction absente* (D138).
+- **③ en dernier** : écrit avant, il affirmerait un verrou armé que rien ne garde.
+
+Et au **désarmement, l'ordre s'inverse** : la sentinelle part avant le drapeau. Dans l'autre sens, une
+coupure entre les deux laisserait une entrée protégée **orpheline** dans le trousseau, que plus rien
+dans l'app ne sait lire ni effacer.
+
+> **La leçon générale** : dans toute séquence d'écritures non transactionnelle, demandez *« que
+> reste-t-il si ça s'arrête ici ? »* à chaque interligne. C'est la même question que l'outbox
+> transactionnel des services pose côté serveur, posée à deux clés de trousseau.
+
+## Partie 5 — `AppState` : trois états, et un piège propre à iOS
+
+React Native expose le cycle de vie par `AppState` :
+
+| État | Quand |
+|---|---|
+| `active` | l'app est devant, l'utilisateur interagit |
+| `inactive` | **transitoire** : appel entrant, centre de contrôle, **invite système** (iOS) |
+| `background` | l'app n'est plus visible |
+
+Le piège : **iOS passe par `inactive` pour afficher l'invite Face ID elle-même.** Décider de
+verrouiller à l'aller ferait donc poser le verrou *pendant* le déverrouillage.
+
+```ts
+const reagir = (etat: AppStateStatus) => {
+  if (etat === 'active') {
+    if (doitVerrouillerAuRetour({ … })) setVerrouille(true);  // ← on DÉCIDE au retour
+    partiA.current = null;
+    return;
+  }
+  if (partiA.current === null) partiA.current = Date.now();   // ← on HORODATE à l'aller
+};
+```
+
+**On horodate aux deux états, on décide à un seul.** Et au retour, **on ne déverrouille jamais** :
+lever le verrou en revenant au premier plan serait le contournement le plus simple du monde.
+
+### Le piège de fermeture périmée, et pourquoi trois `useRef`
+
+```ts
+const actifRef = useRef(actif);
+const delaiRef = useRef(delai);
+const partiA = useRef<number | null>(null);
+actifRef.current = actif;
+delaiRef.current = delai;
+```
+
+L'abonnement `AppState` est posé **une fois** (`useEffect` à dépendances vides). S'il lisait `actif`
+depuis la portée du `useEffect`, il garderait sa valeur **du premier rendu** — donc « verrou éteint »
+pour un verrou qu'on vient d'armer. C'est le *stale closure*, l'un des deux ou trois pièges les plus
+coûteux de React.
+
+Et `partiA` est un `ref` pour une autre raison : **personne ne l'affiche**, donc il n'a pas à
+provoquer de rendu. *Un `useState` dont la valeur ne se lit jamais à l'écran est un rendu de plus
+pour rien.*
+
+## Partie 6 — `null` est une réponse, et il faut décider laquelle
+
+```ts
+if (entree.partiA === null) return true;                     // on verrouille
+if (!Number.isFinite(entree.partiA)) return true;            // NaN ne passe aucune comparaison
+if (entree.maintenant - entree.partiA < 0) return true;      // horloge revenue en arrière
+return ecoule >= SECONDES_DU_DELAI[entree.delai] * 1000;
+```
+
+Trois lignes qui disent la même chose : **l'ignorance penche du côté sûr.**
+
+- `null` signifie « on ne sait pas depuis quand l'app est partie ». *Quand on persiste un état, on
+  demande ce que sa valeur vide veut dire* (D106).
+- `NaN` : rappel utile, **toute comparaison avec NaN est fausse**, donc `NaN >= x` l'est aussi —
+  sans ce garde, la valeur tomberait dans le `return` final sans qu'aucune condition l'ait choisie
+  (le défaut `formatExpiresIn` d'A224 lot 3).
+- Un `partiA` **dans le futur** (fuseau, remise à l'heure) rendrait un écart **négatif**, donc
+  inférieur à tout délai, donc « pas besoin de verrouiller ». *Un verrou doit refuser son propre
+  contournement.*
+
+## Partie 7 — Faire traverser un geste à une frontière de fournisseur
+
+Le cahier demande que le verrou se désarme à la déconnexion. Mais :
+
+```
+<VerrouProvider>        ← détient l'état du verrou
+  <SessionProvider>     ← détient signOut
+```
+
+`SessionProvider` est **l'enfant**, donc `VerrouProvider` ne peut pas l'appeler ; et un parent ne peut
+pas lire le contexte d'un enfant. La solution existait déjà dans le dépôt (D147, pour le thème) : **un
+second contexte qui ne porte qu'un geste**.
+
+```tsx
+const ContexteDeDesarmement = createContext<() => Promise<void>>(async () => undefined);
+export function useDesarmementDuVerrou() { return useContext(ContexteDeDesarmement); }
+```
+
+```tsx
+// session-context.tsx
+const desarmerLeVerrou = useDesarmementDuVerrou();
+const signOut = useCallback(async () => { … ; await desarmerLeVerrou(); }, [desarmerLeVerrou, …]);
+```
+
+### Et la distinction qui décide du comportement
+
+On désarme sur **`signOut`**, pas sur « le statut est devenu `anonymous` ». Une session **expirée**
+pendant que l'app était fermée rend aussi « anonyme » — désarmer là ferait disparaître tout seul un
+réglage que le membre a posé, et il croirait à un bug.
+
+> *Se déconnecter est un geste ; expirer est un accident.* Deux causes, un même état observable, deux
+> comportements différents : c'est exactement pourquoi on branche un **événement** et non un **état**.
+
+## Partie 8 — Deux pièges payés en REGARDANT l'écran
+
+### ① Un commentaire de gabarit qui affirmait l'inverse de ce qui se passe
+
+Première capture : « Verrouiller **Ya…** » avec la valeur « Réglages du téléphone » entière. Or le
+gabarit déclarait, mot pour mot : *« Le libellé prend la place et NE cède pas : c'est la valeur qui
+s'abrège. »*
+
+```ts
+libelle: { flex: 1 },
+valeur:  { flexShrink: 1, textAlign: 'right' },
+```
+
+**Pourquoi la phrase était fausse.** `flex: 1` est un raccourci qui vaut
+`flexGrow: 1; flexShrink: 1; flexBasis: 0%`. Le libellé part donc d'une base **nulle** et ne reçoit
+que l'espace **libre** — c'est-à-dire le conteneur moins la largeur intrinsèque de la valeur, qui,
+elle, part de `auto`. *La valeur se sert d'abord, et le libellé prend ce qui reste.*
+
+**Et pourquoi on n'a PAS « corrigé » le gabarit.** Mettre `flexShrink: 0` sur le libellé inverserait
+la priorité — et ferait alors déborder un libellé long en poussant la valeur hors de la rangée. *On
+remplacerait un cas gênant par un cas pire.* La règle réelle est donc écrite et épinglée : **une
+valeur de rangée est courte** ; une phrase va dans le pied du bloc.
+
+> *Une affirmation fausse laissée en place fera rater le troisième cas* — D109 bis, dont le
+> commentaire disait « la SEULE » alors qu'il y en avait deux. Même défaut, même mois.
+
+### ② Un message qui affirmait une cause invérifiable
+
+Le calque disait « La biométrie de ce téléphone a changé ». Or une lecture de sentinelle qui rend
+`null` peut aussi venir d'un trousseau indisponible, et les deux plateformes signalent l'invalidation
+différemment (iOS supprime l'entrée, Android fait échouer la lecture). Le texte énonce désormais
+l'**effet** et la cause au conditionnel.
+
+> *Un message qui affirme une cause qu'on ne peut pas prouver ment une fois sur deux.* Et il n'avait
+> pas besoin d'être exact pour être utile : ce qui compte est que **la sortie soit la même** dans
+> tous les cas.
+
+## Partie 9 — Le faux négatif de mesure, et comment il se reconnaît
+
+Vérification du bundle servi (la méthode de D102) :
+
+```sh
+curl -s "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=android&dev=true" -o bundle.js
+grep -c "doitVerrouillerAuRetour" bundle.js   # → 0
+```
+
+**Zéro.** Le réflexe serait de conclure que le module n'est pas lié. Le contrôle qui sauve :
+
+```sh
+grep -c "CATALOGUE_DICONES" bundle.js         # → 0, alors qu'il est dans le dépôt depuis D143
+```
+
+Un symbole vieux de trois semaines absent lui aussi : **ce n'est pas le code qui manque, c'est la
+mesure qui est fausse.** L'URL ne portait pas `transform.routerRoot=src/app`, donc Metro n'avait mis
+dans ce bundle que `node_modules` — tout `src/` en était absent.
+
+```sh
+curl -s ".../entry.bundle?platform=android&dev=true&transform.routerRoot=src%2Fapp" -o b2.js
+# doitVerrouillerAuRetour 3 · ICONE_DU_GENRE 4 · requireAuthentication 14
+# _componentsVerrouEcranDeVerrou 2 · hasHardwareAsync 7
+```
+
+> **La leçon** : *un grep du bundle servi ne prouve quelque chose que si le bundle récupéré est celui
+> que l'appareil a reçu.* Et le moyen de le savoir tient en une ligne : **chercher d'abord un symbole
+> dont on est SÛR qu'il y est.** Un témoin négatif coûte trois secondes et évite une heure de
+> diagnostic sur un défaut qui n'existe pas.
+
+## Partie 10 — Tester ce qu'on ne peut pas voir
+
+Le paquet est explicite, et il faut le lire avant d'écrire la recette :
+
+> « *This option is not supported in Expo Go when biometric authentication is available due to a
+> missing NSFaceIDUsageDescription.* »
+> « *requires a real device for testing since emulators/simulators do not require biometric
+> authentication when retrieving secrets.* »
+
+Autrement dit : **ni Expo Go ni l'émulateur ne peuvent jouer ce mécanisme.** Ce qui reste, et qui est
+beaucoup :
+
+1. **78 fiches** sur les décisions pures, la configuration et le câblage.
+2. **Deux recopies confrontées aux paquets installés** — les valeurs numériques de
+   `AuthenticationType` et les quatorze codes d'erreur, lus au `.d.ts` avec `readFileSync` et jamais
+   importés (D93 ; et un module natif ne se charge pas dans le harnais).
+3. **Ce qui EST visible** : la rangée, son libellé, le renvoi aux réglages, et le calque (vu grâce à
+   une sonde temporaire, révoquée et vérifiée révoquée).
+4. **Ce qui ne l'est pas, écrit dans la PR** plutôt que découvert en recette.
+
+```ts
+it('les quatorze codes du paquet installé sont TOUS répartis, et aucun n’est inventé', () => {
+  const ligne = /export type LocalAuthenticationError = ([^;]+);/.exec(types);
+  const duPaquet = [...ligne[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+  expect(duPaquet.length).toBeGreaterThanOrEqual(14);
+  expect([...CODES_DERREUR].sort()).toEqual([...duPaquet].sort());
+});
+```
+
+> **La leçon** : quand une fonctionnalité ne peut pas être vue, le travail n'est pas de prétendre
+> qu'elle marche — c'est de **déplacer la vérification** vers ce qui peut l'être, et de **nommer le
+> reste**. Un lot livré avec sa liste de « non vu » est plus solide qu'un lot livré avec une capture
+> prise sur un autre chemin.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Un libellé tronqué par une valeur longue | **La première capture** | Valeur courte, et le commentaire du gabarit CORRIGÉ |
+| Un message affirmant une cause invérifiable | **La capture du calque** | L'effet affirmé, la cause au conditionnel |
+| Un grep du bundle à 0 occurrence | Un **témoin négatif** (`CATALOGUE_DICONES`, aussi à 0) | `transform.routerRoot` dans l'URL |
+| `NSFaceIDUsageDescription` en anglais | Lecture du **greffon installé** | Forme objet + `expo.locales` + une fiche |
+| Une fiche visant `&&` au lieu d'un sens | Elle a rougi sur `pressed && styles.presse` | Nommer les conditions interdites, une par une |
+| Un `.split()` sans `.slice(1)` | Une fiche inspectait les **imports** en croyant lire une rangée | `.slice(1)` et un découpage aux attributs propres |
+
+Les deux derniers sont la **sixième** et la **septième** occurrence ce mois-ci de « viser une
+orthographe au lieu d'un usage ». La structure qui empêche la récidive n'est pas la mémoire : c'est
+d'écrire, dans la fiche elle-même, **ce qu'elle a attrapé à tort la première fois.**
+
+## Pour aller plus loin
+
+- **La documentation Expo versionnée** : <https://docs.expo.dev/versions/v58.0.0/sdk/local-authentication/>
+  et `/sdk/securestore/` — lire la section *Options* de `requireAuthentication` en entier.
+- **Apple** : `kSecAccessControlBiometryCurrentSet` — la différence avec `biometryAny` est tout le
+  sujet de l'invalidation.
+- **Android** : `KeyGenParameterSpec.Builder.setUserAuthenticationRequired(boolean)`, et la notion de
+  *Class 2 / Class 3* biometrics.
+- **Dans ce dépôt** : `preference-de-theme-context.tsx` (D147) pour le motif du second contexte, et
+  `conversation/[id].tsx` pour le précédent de `AppState` contre le routeur.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 204 / 101 suites | **2 282 / 104 suites** |
+| dont ce lot | — | **78** (`verrou-biometrique` 40, `verrou-biometrique-config` 32, `page-de-parametres` 22 → 28) |
+| Noms d'icônes au catalogue | 52 | **55** |
+| Dépendances | — | **+1** (`expo-local-authentication` 58.0.3) |

@@ -115,6 +115,33 @@
     "rappels": "Email reminders",
     "audience": "Usage measurement",
     "donneesAide": "Reminders email you when a message goes unanswered. Usage measurement helps us understand what works in Yamba; you can turn it down at any time, and nothing about your use of Yamba changes.",
-    "deconnexion": "Log out"
+    "deconnexion": "Log out",
+    "securiteTitre": "Security",
+    "securiteAide": "The lock hides Yamba when you leave the app. It stays on this phone: your other devices are not affected. Your password always opens the door, even if the sensor no longer recognises you.",
+    "securiteSansBiometrie": "This phone has the sensor, but no face or fingerprint is enrolled. That is set in the phone's settings."
+  },
+  "verrou": {
+    "titre": "Yamba is locked",
+    "corps": "Confirm it’s you to get back to where you were.",
+    "reessaie": "That didn’t work. Try again, or sign in with your password.",
+    "invalide": "This phone can no longer open the lock — its biometrics may have changed since you set it. Sign in again to continue.",
+    "bloque": "Too many attempts: your phone has blocked the sensor. Sign in with your password.",
+    "indisponible": "This phone can’t verify your identity right now. Sign in with your password.",
+    "deverrouiller": "Unlock",
+    "autrement": "Sign in another way",
+    "invite": "Unlock Yamba",
+    "ouvrirLesReglages": "Not set up",
+    "delaiChamp": "Ask again",
+    "delais": {
+      "immediat": "Straight away",
+      "uneMinute": "After 1 minute",
+      "cinqMinutes": "After 5 minutes"
+    },
+    "rangee": {
+      "visage": "Unlock with your face",
+      "empreinte": "Unlock with your fingerprint",
+      "iris": "Unlock with your iris",
+      "aucun": "Lock Yamba"
+    }
   }
 }

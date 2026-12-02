@@ -51,6 +51,7 @@ export type NomDIcone =
   | 'arbitrage'
   | 'colis'
   | 'courriel'
+  | 'empreinte'
   | 'echanger'
   | 'eprouvette'
   | 'fermer'
@@ -62,6 +63,7 @@ export type NomDIcone =
   | 'image'
   | 'info'
   | 'langue'
+  | 'iris'
   | 'lieu'
   | 'message'
   | 'oeil'
@@ -75,7 +77,8 @@ export type NomDIcone =
   | 'retirer'
   | 'signaler'
   | 'sortie'
-  | 'telephone';
+  | 'telephone'
+  | 'visage';
 
 /** Les trois vocabulaires, réunis ici et nulle part ailleurs. */
 export type EntreeDIcone = {
@@ -119,6 +122,7 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   // équivalent des deux côtés est un DÉFAUT, pas un repli).
   arbitrage: { sf: 'scalemass.fill', material: 'gavel', ionicon: 'scale-outline' },
   colis: { sf: 'shippingbox.fill', material: 'inventory-2', ionicon: 'cube-outline' },
+  empreinte: { sf: 'touchid', material: 'fingerprint', ionicon: 'finger-print-outline' },
   courriel: { sf: 'envelope', material: 'mail-outline', ionicon: 'mail-outline' },
   echanger: { sf: 'arrow.up.arrow.down', material: 'swap-vert', ionicon: 'swap-vertical' },
   eprouvette: { sf: 'testtube.2', material: 'science', ionicon: 'flask-outline' },
@@ -130,6 +134,7 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   idee: { sf: 'lightbulb', material: 'lightbulb', ionicon: 'bulb-outline' },
   image: { sf: 'photo', material: 'image', ionicon: 'image-outline' },
   info: { sf: 'info.circle', material: 'info-outline', ionicon: 'information-circle-outline' },
+  iris: { sf: 'opticid', material: 'remove-red-eye', ionicon: 'eye-outline' },
   langue: { sf: 'globe', material: 'language', ionicon: 'language-outline' },
   lieu: { sf: 'mappin.and.ellipse', material: 'place', ionicon: 'location-outline' },
   message: { sf: 'bubble.left', material: 'chat-bubble-outline', ionicon: 'chatbubble-outline' },
@@ -145,6 +150,7 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   signaler: { sf: 'flag', material: 'flag', ionicon: 'flag-outline' },
   sortie: { sf: 'rectangle.portrait.and.arrow.right', material: 'logout', ionicon: 'log-out-outline' },
   telephone: { sf: 'phone', material: 'call', ionicon: 'call-outline' },
+  visage: { sf: 'faceid', material: 'face', ionicon: 'scan-outline' },
 };
 
 /** Tous les noms du catalogue — c'est ce que la fiche compte. */

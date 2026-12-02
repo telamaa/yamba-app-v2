@@ -115,6 +115,33 @@
     "rappels": "Rappels par e-mail",
     "audience": "Mesure d'audience",
     "donneesAide": "Les rappels te préviennent par e-mail quand un message reste sans réponse. La mesure d'audience aide à comprendre ce qui marche dans Yamba ; tu peux la refuser à tout moment, sans rien changer à ton usage.",
-    "deconnexion": "Se déconnecter"
+    "deconnexion": "Se déconnecter",
+    "securiteTitre": "Sécurité",
+    "securiteAide": "Le verrou masque Yamba quand tu quittes l'app. Il reste sur ce téléphone : tes autres appareils ne sont pas concernés. Ton mot de passe ouvre toujours la porte, même si le capteur ne te reconnaît plus.",
+    "securiteSansBiometrie": "Ce téléphone a le capteur, mais aucun visage ni empreinte n'y est enregistré. Cela se règle dans les réglages du téléphone."
+  },
+  "verrou": {
+    "titre": "Yamba est verrouillé",
+    "corps": "Confirme que c’est bien toi pour revenir là où tu en étais.",
+    "reessaie": "Ça n’a pas marché. Essaie encore, ou entre avec ton mot de passe.",
+    "invalide": "Ce téléphone ne peut plus ouvrir le verrou — la biométrie a peut-être changé depuis que tu l'as posé. Reconnecte-toi pour continuer.",
+    "bloque": "Trop d’essais : ton téléphone a bloqué le capteur. Entre avec ton mot de passe.",
+    "indisponible": "Ce téléphone ne peut pas vérifier ton identité pour l’instant. Entre avec ton mot de passe.",
+    "deverrouiller": "Déverrouiller",
+    "autrement": "Me connecter autrement",
+    "invite": "Déverrouille Yamba",
+    "ouvrirLesReglages": "Non configuré",
+    "delaiChamp": "Demander le code",
+    "delais": {
+      "immediat": "Tout de suite",
+      "uneMinute": "Après 1 minute",
+      "cinqMinutes": "Après 5 minutes"
+    },
+    "rangee": {
+      "visage": "Déverrouiller avec le visage",
+      "empreinte": "Déverrouiller avec l’empreinte",
+      "iris": "Déverrouiller avec l’iris",
+      "aucun": "Verrouiller Yamba"
+    }
   }
 }

@@ -11761,3 +11761,70 @@ livraison est la première des quatre : **le serveur**, sans aucun écran.
 - **Aucun e-mail « nouvelle clé »** : le code sudo vient d'arriver dans la même boîte.
 - **Aucune alerte « il ne vous reste qu'une clé non sauvegardée »** : les deux champs qui le
   permettront (`deviceType`, `backedUp`) sont conservés, l'avertissement attend son écran.
+
+---
+
+# D154 — Verrouiller Yamba sur son téléphone (02/12/2026)
+
+## Le besoin
+
+Un téléphone déverrouillé posé sur une table laisse lire les conversations, les colis en cours et le
+nom des destinataires. Les deux systèmes savent reconnaître leur propriétaire : Yamba peut donc se
+masquer tant que ce n'est pas lui qui regarde.
+
+Le cahier de nuit le demande sur le téléphone, avec une exigence répétée : **la biométrie ne remplace
+jamais l'authentification serveur, et le repli reste toujours possible.** Cette livraison est la
+deuxième des quatre, et la première qui se voit.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-VER-01** | Le verrou **masque l'écran**. Il ne remplace ni le mot de passe, ni la session : celle-ci garde sa durée, sa liste d'appareils et sa révocation. |
+| **RG-VER-02** | **Aucune donnée biométrique n'entre dans Yamba.** Le visage et l'empreinte ne quittent pas l'appareil. |
+| **RG-VER-03** | Le verrou est un réglage **de cet appareil**, pas du compte : un téléphone peut être verrouillé et une tablette non. |
+| **RG-VER-04** | La rangée **n'existe pas** sur un appareil sans capteur. Elle existe, mais **renvoie aux réglages du téléphone**, quand aucun visage ni empreinte n'y est enregistré. |
+| **RG-VER-05** | **Activer exige un geste biométrique réussi.** Annuler, échouer ou être indisponible laisse l'interrupteur où il était. |
+| **RG-VER-06** | Le membre choisit **quand** le verrou se repose : tout de suite, après 1 minute, après 5 minutes. Le défaut est le plus strict. |
+| **RG-VER-07** | À **l'ouverture de l'app**, le verrou se pose sans délai : il n'y a aucune durée à comparer. |
+| **RG-VER-08** | Si l'on ignore depuis quand l'app était partie, **on verrouille**. Une horloge revenue en arrière verrouille aussi. |
+| **RG-VER-09** | Revenir en avant-plan ne déverrouille **jamais** : seul le geste ouvre. |
+| **RG-VER-10** | **Le code de l'appareil n'ouvre pas ce verrou.** S'il l'ouvrait, quelqu'un qui le connaît pourrait enrôler son propre visage et entrer. |
+| **RG-VER-11** | **Le repli est le mot de passe ou le code e-mail**, offert à chaque instant sur l'écran de verrou. Il existe quelle que soit la panne. |
+| **RG-VER-12** | Si la biométrie de l'appareil **change**, le verrou cesse de s'ouvrir : seul le mot de passe rouvre. (C'est le système qui l'impose, pas Yamba.) |
+| **RG-VER-13** | **Se déconnecter désarme le verrou.** Une session expirée, non : *se déconnecter est un geste, expirer est un accident.* |
+| **RG-VER-14** | Après plusieurs échecs, le téléphone bloque son capteur : Yamba ne propose alors plus de réessayer, seulement d'entrer autrement. |
+| **RG-VER-15** | L'invite système (« Yamba utilise Face ID pour… ») est **traduite** dans les deux langues de l'app. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-VER-01** | Appareil sans capteur | Aucune rangée Sécurité |
+| **TA-VER-02** | Capteur présent, rien d'enregistré | Rangée visible, « Non configuré », renvoi aux réglages du téléphone |
+| **TA-VER-03** | Activation, geste annulé | Verrou **non** armé, interrupteur inchangé |
+| **TA-VER-04** | Activation, geste réussi mais trousseau refusant la sentinelle | Verrou **non** armé (refus franc, pas de mode dégradé) |
+| **TA-VER-05** | Verrou armé, app rouverte | Écran masqué, invite posée **une** fois |
+| **TA-VER-06** | Retour après 59 s avec « après 1 minute » | Pas de verrou |
+| **TA-VER-07** | Retour après 60 s avec « après 1 minute » | Verrou |
+| **TA-VER-08** | Retour sans horodatage de départ | Verrou |
+| **TA-VER-09** | Horloge remise en arrière | Verrou |
+| **TA-VER-10** | Geste échoué | Message d'échec, « réessayer » **et** « me connecter autrement » |
+| **TA-VER-11** | Capteur bloqué par le système | Plus de « réessayer » ; la sortie reste |
+| **TA-VER-12** | Biométrie de l'appareil modifiée | Le verrou ne s'ouvre plus ; seule la reconnexion rouvre |
+| **TA-VER-13** | Déconnexion | Verrou désarmé, sentinelle effacée |
+| **TA-VER-14** | Désactivation | Verrou levé immédiatement (plus rien ne pourrait l'ouvrir) |
+| **TA-VER-15** | Invite Face ID | Phrase française, différente du défaut du greffon |
+
+## Ce que ce lot ne fait pas, et c'est nommé
+
+- **Ce verrou ne chiffre rien** : il décide de ce que l'écran montre. Le jeton de session reste là où
+  il était. En faire une frontière de chiffrement coûterait un geste toutes les quinze minutes et
+  transformerait une panne de capteur en perte de compte.
+- **Pas de biométrie devant les actions sensibles** (finances, compte de versement, changement
+  d'e-mail ou de mot de passe) : aucun de ces écrans n'existe encore en natif, et D149 les a déjà
+  nommés comme tels.
+- **Pas de liste de clés d'accès** dans Paramètres → Sécurité : elle attend la PR ④.
+- **Rien n'a pu être essayé de bout en bout sur ce poste** : le paquet exclut lui-même Expo Go et les
+  émulateurs pour ce mécanisme. Ce qui a été vu est la rangée et le calque ; ce qui ne l'a pas été est
+  l'armement réel et iOS.
