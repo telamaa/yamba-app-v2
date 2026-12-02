@@ -51,7 +51,7 @@ import { getAuthEmails } from "../emails/auth-emails";
 import type { SessionMeta } from "../utils/auth.helper";
 
 /** D65 2A — ce qu'une session retient de l'appareil (jamais une empreinte). */
-function sessionMetaOf(req: Request): SessionMeta {
+export function sessionMetaOf(req: Request): SessionMeta {
   const ua = (req.headers["user-agent"] as string | undefined) ?? null;
   return { ip: req.ip ?? null, userAgent: shortUserAgent(ua), device: describeUserAgent(ua) };
 }
@@ -401,9 +401,14 @@ export const verifyRegistrationOtp = async (
 
 /**
  * Ouvre une session (D27) : cookies access + refresh, record Redis.
- * Partagé par le login mot de passe et la connexion Google (D47).
+ * Partagé par le login mot de passe, la connexion Google (D47) **et la
+ * connexion par clé d'accès (lot 1 ①, D153)** — troisième appelant, d'où
+ * l'export : une clé d'accès ouvre la MÊME session qu'un mot de passe, avec le
+ * même `jti`, la même politique d'inactivité et la même révocation. *Un
+ * deuxième chemin d'entrée qui ouvrirait une session d'un autre genre serait
+ * une deuxième politique de session à maintenir.*
  */
-async function issueSession(
+export async function issueSession(
   res: Response,
   user: { id: string; roles: string[] },
   shouldRemember: boolean,

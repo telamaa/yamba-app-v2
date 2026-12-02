@@ -4,6 +4,15 @@ import { changeMyPassword, confirmEmailChange, getSudoStatus, listMySessions, re
 import { deleteMyAvatar, getMyProfile, setMyAvatar, updateMyProfile } from "../controller/profile.controller"; // D67
 import { makeReportController } from "../controller/report.controller"; // D68
 import {
+  finishPasskeyAuthentication,
+  finishPasskeyRegistration,
+  listMyPasskeys,
+  renameMyPasskey,
+  revokeMyPasskey,
+  startPasskeyAuthentication,
+  startPasskeyRegistration,
+} from "../controller/webauthn.controller"; // D153, lot 1 ①
+import {
   cancelRegistration,
   getMe,
   appleSignIn,
@@ -58,6 +67,20 @@ router.delete("/auth/me/sessions/:jti", isAuthenticated, revokeMySession);
 router.post("/auth/me/password", isAuthenticated, changeMyPassword);
 router.post("/auth/me/email/request", isAuthenticated, requestEmailChange);
 router.post("/auth/me/email/confirm", isAuthenticated, confirmEmailChange);
+// D153 — clés d'accès (WebAuthn). **L'ordre compte** : les deux routes
+// `registration/...` sont littérales, donc aucune ne tombe dans `/:id` — mais
+// elles sont écrites AVANT par précaution, comme `sessions/all` l'exige déjà
+// au-dessus (D78). Enregistrer et révoquer passent par la fenêtre sudo
+// (`requireSudo` dans le contrôleur) ; LIRE sa propre liste, non.
+router.get("/auth/me/passkeys", isAuthenticated, listMyPasskeys);
+router.post("/auth/me/passkeys/registration/options", isAuthenticated, startPasskeyRegistration);
+router.post("/auth/me/passkeys/registration/verify", isAuthenticated, finishPasskeyRegistration);
+router.patch("/auth/me/passkeys/:id", isAuthenticated, renameMyPasskey);
+router.delete("/auth/me/passkeys/:id", isAuthenticated, revokeMyPasskey);
+// Connexion par clé d'accès : PUBLIQUE par nature — c'est une porte d'entrée.
+// Aucune adresse n'est demandée (voir `optionsDAuthentification`).
+router.post("/auth/passkeys/authentication/options", startPasskeyAuthentication);
+router.post("/auth/passkeys/authentication/verify", finishPasskeyAuthentication);
 // D67 — profil éditable
 router.get("/auth/me/profile", isAuthenticated, getMyProfile);
 router.patch("/auth/me/profile", isAuthenticated, updateMyProfile);

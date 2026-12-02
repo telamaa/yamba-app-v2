@@ -116,6 +116,48 @@ export const PreferencesResponseSchema = z
   .meta({ id: "PreferencesResponse" });
 export const ErasedResponseSchema = z.object({ success: z.literal(true), erased: z.literal(true) }).meta({ id: "ErasedResponse" });
 
+/* ── Clés d'accès / WebAuthn (D153, lot 1 ①) ────────────────────────────── */
+/**
+ * **Aucune donnée biométrique n'apparaît ici, et ce n'est pas un oubli.** Une
+ * empreinte ou un visage ne quitte jamais l'enclave sécurisée de l'appareil :
+ * Yamba ne reçoit qu'une clé PUBLIQUE et des signatures. Ces schémas décrivent
+ * donc des objets d'appareil, pas des objets de personne.
+ *
+ * Les corps de cérémonie (`options`, `response`) sont décrits en `unknown` /
+ * `loose()` **à dessein** : leur forme est fixée par la spécification WebAuthn
+ * du W3C et par le navigateur, pas par Yamba. *Recopier ici une structure que
+ * l'on ne contrôle pas, c'est s'engager à la maintenir à chaque version de
+ * navigateur* — et c'est `@simplewebauthn/server` qui la valide, strictement.
+ */
+export const PasskeySchema = z
+  .object({
+    id: ObjectIdSchema,
+    name: z.string().meta({ description: "Written BY the member; defaults to the device label (« Chrome · macOS »), never an AAGUID (D83)" }),
+    deviceType: z.enum(["singleDevice", "multiDevice"]).meta({ description: "multiDevice = synced passkey (iCloud Keychain, Google Password Manager)" }),
+    backedUp: z.boolean(),
+    createdAt: iso,
+    lastUsedAt: iso.nullable().meta({ description: "null = never used since registration" }),
+  })
+  .meta({ id: "Passkey", description: "A registered passkey as the member sees it. The public key, the signature counter and the credential id NEVER leave the server" });
+export const PasskeyListResponseSchema = z.object({ items: z.array(PasskeySchema) }).meta({ id: "PasskeyListResponse", description: "Newest first" });
+export const PasskeyResponseSchema = z.object({ passkey: PasskeySchema }).meta({ id: "PasskeyResponse" });
+export const PasskeyRenameRequestSchema = z.object({ name: z.string().min(1).max(60) }).meta({ id: "PasskeyRenameRequest" });
+export const PasskeyRegistrationOptionsResponseSchema = z
+  .object({ options: z.unknown() })
+  .meta({ id: "PasskeyRegistrationOptionsResponse", description: "PublicKeyCredentialCreationOptionsJSON (W3C WebAuthn), to pass to navigator.credentials.create(). residentKey and userVerification are both `required`: a successful biometric or device-code gesture is mandatory to register" });
+export const PasskeyRegistrationVerifyRequestSchema = z
+  .object({ response: z.unknown(), name: z.string().max(60).optional() })
+  .meta({ id: "PasskeyRegistrationVerifyRequest", description: "RegistrationResponseJSON from @simplewebauthn/browser's startRegistration()" });
+export const PasskeyAuthenticationOptionsResponseSchema = z
+  .object({ ceremonyId: z.string(), options: z.unknown() })
+  .meta({ id: "PasskeyAuthenticationOptionsResponse", description: "No email is asked and none is revealed: the passkey is discoverable, so the DEVICE offers the accounts it holds. `ceremonyId` carries the one-time challenge (5 min) and is echoed back on verify — it is not a secret, the signature is" });
+export const PasskeyAuthenticationVerifyRequestSchema = z
+  .object({ ceremonyId: z.string(), response: z.unknown(), rememberMe: z.boolean().optional() })
+  .meta({ id: "PasskeyAuthenticationVerifyRequest", description: "AuthenticationResponseJSON from startAuthentication(). Opens the SAME session as a password login (same jti, same policy, same revocation)" });
+export const PasskeyRevokedResponseSchema = z
+  .object({ revoked: z.literal(true), noPasskeyLeft: z.boolean() })
+  .meta({ id: "PasskeyRevokedResponse", description: "noPasskeyLeft is INFORMATION, not a refusal: removing the last passkey is allowed — password and email code remain open (D96, D97)" });
+
 /* ── Onboarding Voyageur + Stripe Connect ───────────────────────────────── */
 export const CarrierProfileRequestSchema = z
   .object({
