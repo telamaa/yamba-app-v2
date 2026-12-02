@@ -24,10 +24,11 @@ export const MemberRegisterRequestSchema = z
     privacyVersion: z.string().min(1),
   })
   .meta({ id: "MemberRegisterRequest", description: "Consent is mandatory (ConsentLog written at verification)" });
-export const RegistrationStartedResponseSchema = z.object({ message: z.string(), verificationToken: z.string() }).meta({ id: "RegistrationStartedResponse", description: "OTP sent; the token identifies the pending registration (Redis, 10 min)" });
+export const RegistrationStartedResponseSchema = z.object({ message: z.string(), verificationToken: z.string(), expiresAt: iso.optional().meta({ description: "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle" }) }).meta({ id: "RegistrationStartedResponse", description: "OTP sent; the token identifies the pending registration (Redis, 10 min)" });
 export const VerificationTokenRequestSchema = z.object({ verificationToken: z.string() }).meta({ id: "VerificationTokenRequest" });
 export const VerifyRegistrationRequestSchema = z.object({ verificationToken: z.string(), otp: z.string().length(6) }).meta({ id: "VerifyRegistrationRequest" });
 export const SuccessMessageResponseSchema = okMessage("SuccessMessageResponse", "Generic { success, message } acknowledgement");
+export const CodeSentResponseSchema = z.object({ success: z.literal(true), message: z.string(), expiresAt: iso.optional().meta({ description: "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle" }) }).meta({ id: "CodeSentResponse", description: "D157 1E — a code was sent; `expiresAt` says when it dies, decided by the server" });
 
 /* ── Connexion / session ────────────────────────────────────────────────── */
 export const MemberLoginRequestSchema = z.object({ email: z.string().email(), password: z.string(), rememberMe: z.boolean().optional() }).meta({ id: "MemberLoginRequest", description: "rememberMe = 30-day refresh cookie (A62)" });
@@ -103,13 +104,13 @@ export const PasswordForgotRequestSchema = z.object({ email: z.string().email() 
 export const PasswordVerifyRequestSchema = z.object({ email: z.string().email(), otp: z.string().length(6) }).meta({ id: "PasswordVerifyRequest" });
 export const PasswordVerifyResponseSchema = z.object({ message: z.string(), passwordResetToken: z.string() }).meta({ id: "PasswordVerifyResponse" });
 export const PasswordResetRequestSchema = z.object({ passwordResetToken: z.string(), newPassword: z.string().min(8) }).meta({ id: "PasswordResetRequest" });
-export const MessageResponseSchema = z.object({ message: z.string() }).meta({ id: "MessageResponse" });
+export const MessageResponseSchema = z.object({ message: z.string(), expiresAt: iso.optional().meta({ description: "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle" }) }).meta({ id: "MessageResponse" });
 
 /* ── Compte (D63 / D65) — compléments aux schémas admin/* ───────────────── */
 export const SudoWindowResponseSchema = z.object({ active: z.literal(true), expiresAt: iso }).meta({ id: "SudoWindowResponse", description: "Sudo window opened for this session (15 min, D65)" });
 export const RevokeSessionResponseSchema = z.object({ ok: z.literal(true), current: z.boolean().optional(), revoked: z.number().int().optional() }).meta({ id: "RevokeSessionResponse" });
 export const PasswordChangedResponseSchema = z.object({ ok: z.literal(true), revokedSessions: z.number().int(), hadPassword: z.boolean() }).meta({ id: "PasswordChangedResponse" });
-export const EmailChangeRequestedResponseSchema = z.object({ ok: z.literal(true), pendingEmail: z.string(), expiresInMinutes: z.number().int() }).meta({ id: "EmailChangeRequestedResponse" });
+export const EmailChangeRequestedResponseSchema = z.object({ ok: z.literal(true), pendingEmail: z.string(), expiresInMinutes: z.number().int().meta({ description: "The CHANGE window (30 min) — not the code window" }), expiresAt: iso.optional().meta({ description: "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle" }) }).meta({ id: "EmailChangeRequestedResponse" });
 export const EmailChangeConfirmedResponseSchema = z.object({ ok: z.literal(true), email: z.string(), revokedSessions: z.number().int() }).meta({ id: "EmailChangeConfirmedResponse" });
 export const PreferencesResponseSchema = z
   .object({ success: z.literal(true), preferences: z.object({ messagingReminderEmails: z.boolean(), preferredLocale: z.string().nullable(), analyticsOptIn: z.boolean().nullable() }) })

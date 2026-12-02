@@ -20,6 +20,7 @@ import {
   normalizeEmail,
   revokeRefreshJti,
   sendAccountCreatedEmail,
+  expirationDuCode, // D157 1E
   sendForgotPasswordOtp,
   sendOtp,
   sendPasswordChangedEmail,
@@ -163,7 +164,7 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
       preferredLocale,
     });
 
-    await sendOtp(data.firstName, emailKey, preferredLocale);
+    const { expiresAt } = await sendOtp(data.firstName, emailKey, preferredLocale);
 
     const verificationToken = createVerificationToken();
     await storeVerificationToken(verificationToken, emailKey);
@@ -171,6 +172,8 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
     return res.status(200).json({
       message: "OTP sent to email. Please verify your account.",
       verificationToken,
+      // D157 1E — l'écran compte à partir de CETTE date, pas de son horloge.
+      expiresAt,
     });
   } catch (error) {
     return next(error);
@@ -215,13 +218,14 @@ export const resendRegistrationOtp = async (
     await checkOtpRestrictions(emailKey);
     await trackOtpRequests(emailKey);
 
-    await sendOtp(pending.firstName, emailKey, pending.preferredLocale ?? localeFromHeaders(req.headers));
+    const { expiresAt } = await sendOtp(pending.firstName, emailKey, pending.preferredLocale ?? localeFromHeaders(req.headers));
     // Le renvoi PROLONGE la fenêtre d'inscription (sinon : code valide, session morte)
     await refreshPendingRegistration(emailKey);
 
     return res.status(200).json({
       message: "OTP sent again.",
       verificationToken: token,
+      expiresAt,
     });
   } catch (error) {
     return next(error);
@@ -702,6 +706,9 @@ export const requestPasswordResetOtp = async (
 
     return res.status(200).json({
       message: "If an account exists, an OTP has been sent to the email.",
+      // **Rendu que le compte existe ou NON** : sinon la présence de ce champ
+      // serait l'oracle que tout ce parcours s'applique à fermer (D157 1E).
+      expiresAt: expirationDuCode(),
     });
   } catch (error) {
     return next(error);
@@ -738,6 +745,7 @@ export const resendPasswordResetOtp = async (
 
     return res.status(200).json({
       message: "If an account exists, a new OTP has been sent.",
+      expiresAt: expirationDuCode(),
     });
   } catch (error) {
     return next(error);

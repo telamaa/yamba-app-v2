@@ -40,6 +40,8 @@ export default function RegisterVerifyScreen() {
   const t = useTranslations('auth');
   const { signIn } = useSession();
   const [expired, setExpired] = useState(false);
+  /** D157 1E — l'échéance que le SERVEUR a posée pour le code en cours. */
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const pendingRegistration = getPendingRegistration();
 
   // Arrivée sans parcours en cours (processus relancé) ou étape expirée :
@@ -80,10 +82,13 @@ export default function RegisterVerifyScreen() {
   };
 
   const onResend = async () => {
-    const { verificationToken } = await resendRegistrationOtp(
+    const { verificationToken, expiresAt } = await resendRegistrationOtp(
       pendingRegistration.verificationToken
     );
     setPendingRegistration({ ...pendingRegistration, verificationToken });
+    // D157 1E — la nouvelle échéance vient du serveur, pas d'un compte de 600 s
+    // relancé depuis l'horloge du téléphone.
+    if (expiresAt) setExpiresAt(expiresAt);
   };
 
   const onRestart = () => {
@@ -96,6 +101,7 @@ export default function RegisterVerifyScreen() {
   return (
     <AuthScreen title={t('otp.title')} subtitle={t('otp.sentTo')}>
       <OtpVerifyView
+        expiresAt={expiresAt}
         email={pendingRegistration.email}
         onVerifyAction={onVerify}
         onResendAction={onResend}

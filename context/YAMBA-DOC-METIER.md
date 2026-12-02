@@ -11943,3 +11943,54 @@ Cette livraison est la quatrième et dernière du lot.
 - **La vérification de bout en bout** : impossible sur ce poste tant que `USER_APP_URL` porte l'adresse
   IP du réseau local. Ce qui a été vu : l'écran, son titre, son intro, le message de refus, l'état sans
   clé et la note sur la création — sur un bundle dont le rechargement est prouvé.
+
+---
+
+# D157 — Un code reçu par e-mail est un secret (02/12/2026)
+
+## Le besoin
+
+Yamba envoie des codes à six chiffres dans **quatre** parcours : activer un compte, réinitialiser un
+mot de passe, ouvrir la fenêtre sudo, confirmer une nouvelle adresse. Un cinquième arrive — se
+connecter sans mot de passe.
+
+Avant d'ajouter le cinquième, il fallait que le mécanisme tienne ce qu'un code doit tenir.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-OTP-01** | Un code est tiré par un **générateur cryptographiquement sûr**, fait **six chiffres**, et ne commence **jamais par zéro**. |
+| **RG-OTP-02** | **Le serveur ne garde jamais le code.** Il n'en garde qu'une empreinte, inutilisable sans un secret qui ne vit pas dans la même base. |
+| **RG-OTP-03** | L'empreinte est **liée au parcours et à l'adresse** : un code d'activation ne peut pas servir à se connecter, ni un code d'une adresse à une autre. |
+| **RG-OTP-04** | La vérification prend **le même temps** qu'un code soit juste ou faux. |
+| **RG-OTP-05** | Un code **n'apparaît dans aucun journal**, aucun message d'erreur, aucune réponse d'API. |
+| **RG-OTP-06** | **C'est le serveur qui décide de l'expiration**, et il la dit : chaque envoi rend la date de fin. L'horloge de l'appareil n'a aucun effet sur la validité. |
+| **RG-OTP-07** | Cette date est rendue **que le compte existe ou non** : sa présence ne doit jamais révéler l'existence d'un compte. |
+| **RG-OTP-08** | Un code vaut **dix minutes**, ne sert **qu'une fois**, et un nouvel envoi remplace le précédent. |
+| **RG-OTP-09** | En production, le secret de hachage est **posé explicitement**. À défaut il est dérivé ; s'il n'y a rien à dériver, **le service refuse de démarrer** plutôt que d'utiliser une valeur publique. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-OTP-01** | 500 tirages | Six chiffres, jamais de zéro de tête, pas de répétition |
+| **TA-OTP-02** | Contenu de la base après un envoi | Une empreinte de 64 caractères, **jamais six chiffres** |
+| **TA-OTP-03** | Même code, autre parcours | Empreinte différente |
+| **TA-OTP-04** | Même code, autre adresse | Empreinte différente |
+| **TA-OTP-05** | Empreinte sans le secret | Inutilisable |
+| **TA-OTP-06** | Comparaison de longueurs différentes | `false`, **sans erreur** |
+| **TA-OTP-07** | Valeur de base corrompue ou vide | Refusée, sans erreur |
+| **TA-OTP-08** | Ni secret posé ni secret à dériver | Le service refuse de démarrer |
+| **TA-OTP-09** | Code à 9 min 59 / à 10 min 01 | Valable / refusé |
+| **TA-OTP-10** | Appareil avec une horloge en avance d'une heure | **Aucun effet** sur la validité |
+| **TA-OTP-11** | Date d'expiration illisible | Repli, jamais « encore NaN » |
+| **TA-OTP-12** | Demande pour une adresse inconnue | Même réponse, même champ, même durée qu'une adresse connue |
+
+## Ce que ce lot ne change pas
+
+- **Le barème d'échecs** (5 essais → invalidation + 1 min ; 10 → 30 min + alerte ; 15 → 24 h) : il
+  était déjà conforme aux recommandations publiques.
+- **Les durées** : dix minutes de validité, soixante secondes entre deux envois, six envois par heure.
+- **Ce que le membre voit** : rien ne change à l'écran, sinon que le compte à rebours dit désormais la
+  vérité sur un appareil dont l'horloge est décalée.

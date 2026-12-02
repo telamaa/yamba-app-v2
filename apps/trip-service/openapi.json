@@ -24520,6 +24520,12 @@
           },
           "verificationToken": {
             "type": "string"
+          },
+          "expiresAt": {
+            "description": "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
           }
         },
         "required": [
@@ -24574,6 +24580,30 @@
         ],
         "additionalProperties": false,
         "description": "Generic { success, message } acknowledgement"
+      },
+      "CodeSentResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "message": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          }
+        },
+        "required": [
+          "success",
+          "message"
+        ],
+        "additionalProperties": false,
+        "description": "D157 1E — a code was sent; `expiresAt` says when it dies, decided by the server"
       },
       "MemberLoginRequest": {
         "type": "object",
@@ -25089,6 +25119,12 @@
         "properties": {
           "message": {
             "type": "string"
+          },
+          "expiresAt": {
+            "description": "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
           }
         },
         "required": [
@@ -25173,7 +25209,14 @@
           "expiresInMinutes": {
             "type": "integer",
             "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "maximum": 9007199254740991,
+            "description": "The CHANGE window (30 min) — not the code window"
+          },
+          "expiresAt": {
+            "description": "D157 1E — when the code expires, in ISO UTC. The SERVER decides; the screen counts down from this date rather than from the device clock. Returned whether or not an account exists, so that its presence is never an oracle",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
           }
         },
         "required": [

@@ -64,6 +64,8 @@ export type ResendRegistrationOtpPayload = {
 export type ResendRegistrationOtpResponse = {
   message?: string;
   verificationToken?: string;
+  /** D157 1E — l'échéance du code, décidée par le SERVEUR (ISO UTC). */
+  expiresAt?: string;
 };
 
 // 🆕 Cancel registration

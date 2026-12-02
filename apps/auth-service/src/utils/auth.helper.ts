@@ -6,6 +6,13 @@ import { sendAuthEmail } from "../emails/send-auth-email";
 import { getAuthEmails } from "../emails/auth-emails";
 import { resolveLocale } from "@packages/api-contracts";
 import { getOtpFailurePolicy, formatLockDuration } from "./otp-policy";
+import {
+  empreindreLeCode,
+  empreintesEgales,
+  expirationEnIso,
+  resoudreLePoivre,
+  tirerUnCode,
+} from "./otp-empreinte"; // D157 — le code est un SECRET : condensat + temps constant
 import { validatePasswordStrength } from "./password-rules";
 import { collectRegistrationErrors } from "./registration-rules";
 
@@ -27,6 +34,24 @@ import {
 const OTP_TTL_SECONDS = 600;                 // 10 min (était 5 min, aligné avec OTP 6 chiffres)
 /** Durée affichée dans les emails OTP — TOUJOURS dérivée du TTL réel (recette 03/09 : « 5 minutes » en dur vs 10 réelles). */
 export const OTP_TTL_MINUTES = OTP_TTL_SECONDS / 60;
+
+/**
+ * **L'EXPIRATION DU PROCHAIN CODE, SANS RIEN RÉVÉLER** (D157 1E).
+ *
+ * `sendOtpScoped` rend déjà `expiresAt` à ses appelants directs. Mais le
+ * parcours « mot de passe oublié » envoie **en arrière-plan** pour que la
+ * réponse parte en un temps constant que l'adresse existe ou non
+ * (`envoyerSansRienReveler`, ANO-API-08) : il ne PEUT donc pas attendre la
+ * valeur rendue par l'envoi.
+ *
+ * Cette fonction la calcule indépendamment, à partir du même TTL. **Et elle se
+ * renvoie dans TOUS les cas, compte existant ou non** — sinon la présence même
+ * d'`expiresAt` dans la réponse deviendrait l'oracle que le reste du parcours
+ * s'applique à fermer. *Cette valeur énonce une POLITIQUE de durée, pas la
+ * confirmation qu'un e-mail est parti.*
+ */
+export const expirationDuCode = (maintenantMs: number = Date.now()): string =>
+  expirationEnIso(maintenantMs, OTP_TTL_SECONDS);
 const OTP_COOLDOWN_SECONDS = 60;             // Entre 2 demandes d'OTP
 const OTP_REQUEST_WINDOW_SECONDS = 3600;     // Fenêtre 1h pour rate limiting des resend
 const OTP_SPAM_LOCK_SECONDS = 3600;          // Lock anti-spam 1h
@@ -271,25 +296,42 @@ const trackOtpRequestsScoped = async (scope: OtpScope, emailKey: string) => {
   await redis.set(countKey, String(current + 1), "EX", OTP_REQUEST_WINDOW_SECONDS);
 };
 
+/**
+ * Envoie un code et le range **EMPREINT** (D157).
+ *
+ * **L'ORDRE EST DÉLIBÉRÉ : l'e-mail part AVANT l'écriture.** Si l'envoi échoue,
+ * il ne reste aucun code en attente d'un e-mail qui n'arrivera jamais — le
+ * membre voit l'erreur et redemande. Dans l'autre sens, Redis porterait un code
+ * que personne ne peut connaître, et le cooldown de soixante secondes
+ * l'empêcherait d'en redemander un pendant ce temps.
+ *
+ * Rend **`expiresAt` en ISO UTC** : c'est le serveur qui décide de l'expiration,
+ * et les écrans comptent à partir de lui plutôt que depuis l'horloge de
+ * l'appareil (D157 1E).
+ */
 const sendOtpScoped = async (
   scope: OtpScope,
   firstName: string,
   emailKey: string,
   locale: string | null | undefined
-) => {
-  // 🔒 OTP 6 chiffres (standard 2026)
-  const otp = crypto.randomInt(100000, 1000000).toString();
+): Promise<{ expiresAt: string }> => {
+  const otp = tirerUnCode(); // six chiffres, CSPRNG, sans zéro de tête
   const emails = getAuthEmails(locale);
   const params = { firstName, otp, expiresInMinutes: OTP_TTL_MINUTES };
   const email = scope === "register" ? emails.verifyEmail(params) : scope === "sudo" ? emails.sudoCode(params) : scope === "email_change" ? emails.verifyNewEmail(params) : emails.resetPassword(params);
   await sendAuthEmail(emailKey, locale, email);
-  await redis.set(keys.otp(scope, emailKey), otp, "EX", OTP_TTL_SECONDS);
+
+  // **Le code NU ne touche jamais Redis** : seule son empreinte, liée au scope
+  // et à l'adresse, y entre (D157 1A/1B).
+  const empreinte = empreindreLeCode({ scope, sujet: emailKey, code: otp, poivre: resoudreLePoivre() });
+  await redis.set(keys.otp(scope, emailKey), empreinte, "EX", OTP_TTL_SECONDS);
   await redis.set(
     keys.otpCooldown(scope, emailKey),
     "true",
     "EX",
     OTP_COOLDOWN_SECONDS
   );
+  return { expiresAt: expirationEnIso(Date.now(), OTP_TTL_SECONDS) };
 };
 
 /**
@@ -320,7 +362,7 @@ const verifyOtpScoped = async (
     );
   }
 
-  // 2. Récupérer l'OTP attendu
+  // 2. Récupérer l'EMPREINTE attendue (D157 — jamais le code)
   const storedOtp = await redis.get(keys.otp(scope, emailKey));
   if (!storedOtp) {
     throw new ValidationError("Code expired. Please request a new one.", {
@@ -330,8 +372,10 @@ const verifyOtpScoped = async (
     } satisfies OtpErrorDetails);
   }
 
-  // 3. Comparer
-  if (storedOtp === otp) {
+  // 3. Comparer — **à temps constant**, sur les empreintes. `===` sortait au
+  //    premier caractère différent, ce qui mesure la longueur du préfixe commun.
+  const candidat = empreindreLeCode({ scope, sujet: emailKey, code: otp, poivre: resoudreLePoivre() });
+  if (empreintesEgales(storedOtp, candidat)) {
     // Succès : on nettoie tout
     await redis.del(
       keys.otp(scope, emailKey),

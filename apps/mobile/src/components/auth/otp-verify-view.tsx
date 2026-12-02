@@ -37,7 +37,7 @@ import { Font } from '@/constants/typography';
 import { formatMMSS, useCountdown } from '@/hooks/use-countdown';
 import { ApiError } from '@/lib/api/client';
 import {
-  OTP_EXPIRY_SECONDS,
+  secondesDeValidite,
   RESEND_COOLDOWN_SECONDS,
   resendPhase,
   showValidity,
@@ -60,6 +60,14 @@ type Props = {
    */
   restartLabel: string;
   onRestartAction: () => void;
+  /**
+   * D157 1E — **la date d'expiration RENDUE PAR LE SERVEUR** (ISO UTC). L'écran
+   * compte à partir d'elle ; la constante du module n'est plus qu'un repli quand
+   * le serveur n'a rien dit. Un téléphone dont l'horloge est décalée ne fait
+   * donc plus mentir le compte à rebours — et, au retour d'arrière-plan,
+   * `useCountdown` recalcule déjà depuis son échéance absolue.
+   */
+  expiresAt?: string | null;
 };
 
 export function OtpVerifyView({
@@ -69,17 +77,22 @@ export function OtpVerifyView({
   onFatalCodeAction,
   restartLabel,
   onRestartAction,
+  expiresAt,
 }: Props) {
   const t = useTranslations('auth');
   const palette = useAuthPalette();
   const [otp, setOtp] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [expiry, restartExpiry] = useCountdown(OTP_EXPIRY_SECONDS);
+  const [expiry, restartExpiry] = useCountdown(secondesDeValidite(expiresAt, Date.now()));
   const [resendWait, restartResendWait] = useCountdown(RESEND_COOLDOWN_SECONDS);
   const [lock, restartLock] = useCountdown(0);
   // La vérification ne part qu'UNE fois par saisie complète (l'effet retente
   // sinon à chaque tic des compteurs).
+  /** Un `ref` et pas la fermeture : le renvoi lit la date COURANTE, pas celle du
+   *  premier rendu (défaut de fermeture périmée, silencieux). */
+  const expiresAtRef = useRef(expiresAt);
+  expiresAtRef.current = expiresAt;
   const verifiedValue = useRef('');
 
   const expired = expiry <= 0;
@@ -153,7 +166,7 @@ export function OtpVerifyView({
       await onResendAction();
       setOtp('');
       verifiedValue.current = '';
-      restartExpiry(OTP_EXPIRY_SECONDS);
+      restartExpiry(secondesDeValidite(expiresAtRef.current, Date.now()));
       restartResendWait(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       const message = messageOf(err);

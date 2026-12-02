@@ -47,7 +47,7 @@ import LoadingDots from "@/components/ui/LoadingDots";
 import { getApiErrorData } from "@/services/auth.api";
 import type { HeroVisual } from "@/lib/auth/hero-visuals";
 import {
-  OTP_EXPIRY_SECONDS,
+  secondesDeValidite,
   RESEND_COOLDOWN_SECONDS,
   resendPhase,
   showValidity,
@@ -90,6 +90,13 @@ type Props = {
   missingTokenMessage?: string;
   /** Un renvoi réussi : l'appelant prévient (bandeau, toast…). */
   onResentAction?: () => void;
+  /**
+   * D157 1E — **la date d'expiration RENDUE PAR LE SERVEUR** (ISO UTC). L'écran
+   * compte à partir d'elle ; `OTP_EXPIRY_SECONDS` n'est plus qu'un repli quand
+   * le serveur n'a rien dit. Un appareil dont l'horloge est décalée ne fait
+   * donc plus mentir le compte à rebours.
+   */
+  expiresAt?: string | null;
 };
 
 function onlyDigits(s: string): string {
@@ -120,12 +127,21 @@ export default function OtpVerifyView({
   missingToken = false,
   missingTokenMessage,
   onResentAction,
+  expiresAt,
 }: Props) {
   const t = useTranslations("auth.otp");
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [resendTimer, setResendTimer] = useState(RESEND_COOLDOWN_SECONDS);
-  const [expiryTimer, setExpiryTimer] = useState(OTP_EXPIRY_SECONDS);
+  const [expiryTimer, setExpiryTimer] = useState(() => secondesDeValidite(expiresAt, Date.now()));
+  /**
+   * **UN `ref`, ET PAS LA FERMETURE.** `startExpiryTimer` est un `useCallback`
+   * à dépendances vides : s'il lisait `expiresAt` depuis sa portée, il garderait
+   * la valeur du PREMIER rendu — donc l'ancienne date après un renvoi. C'est le
+   * défaut de fermeture périmée, et il est silencieux.
+   */
+  const expiresAtRef = useRef(expiresAt);
+  expiresAtRef.current = expiresAt;
   const [lockTimer, setLockTimer] = useState(0);
   const [errorContext, setErrorContext] = useState<ErrorContext | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -171,7 +187,7 @@ export default function OtpVerifyView({
 
   const startExpiryTimer = useCallback(() => {
     clearExpiryTimer();
-    setExpiryTimer(OTP_EXPIRY_SECONDS);
+    setExpiryTimer(secondesDeValidite(expiresAtRef.current, Date.now()));
     expiryIntervalRef.current = window.setInterval(() => {
       setExpiryTimer((prev) => {
         if (prev <= 1) {

@@ -139,6 +139,9 @@ export default function RegisterVerifyForm({ heroVisual }: Props) {
     },
   });
 
+  /** D157 1E — l'échéance que le SERVEUR a posée pour le code en cours. */
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+
   const onVerify = async (otp: string) => {
     await verifyRegistrationOtp({ verificationToken: token, otp });
     await finishAfterVerification();
@@ -149,6 +152,9 @@ export default function RegisterVerifyForm({ heroVisual }: Props) {
     const nextToken = data?.verificationToken || token;
     sessionStorage.setItem(CLE_JETON, nextToken);
     setToken(nextToken);
+    // D157 1E — la nouvelle échéance vient du SERVEUR, pas d'un compte de
+    // 600 s relancé depuis l'horloge du navigateur.
+    if (data?.expiresAt) setExpiresAt(data.expiresAt);
   };
 
   const onChangeEmail = () => {
@@ -166,6 +172,7 @@ export default function RegisterVerifyForm({ heroVisual }: Props) {
 
   return (
     <OtpVerifyView
+      expiresAt={expiresAt}
       heroVisual={heroVisual}
       email={email}
       subtitle={t("sentTo")}
