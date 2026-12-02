@@ -25628,3 +25628,197 @@ added 232 packages in 4s
 
 mobile **101 suites / 2 177 → 102 suites / 2 200** · typecheck des deux programmes à 0 ·
 `npm ci --dry-run` vert.
+
+---
+
+# D153 / D153 bis — Les clés d'accès côté serveur, lot 1 ① du cahier de nuit (02/12/2026)
+
+> PR : `feat/lot1-backend-webauthn`. **Première des quatre PR du lot « déverrouillage
+> biométrique »** : rien d'écran ici, uniquement le serveur. Les trois suivantes sont le verrou
+> biométrique du mobile (②), la connexion par clé d'accès dans le navigateur (③) et l'intégration
+> dans Paramètres → Sécurité (④).
+
+## Le mot « biométrie » recouvre deux mécanismes, et seul l'un des deux est ici
+
+C'est la première chose à comprendre du lot, et elle gouverne tout le reste.
+
+| | Verrou d'application (mobile, PR ②) | Facteur d'authentification (web, **cette PR** + PR ③) |
+|---|---|---|
+| Ce que la biométrie prouve | Au **téléphone**, que c'est son propriétaire | Au **serveur**, qu'un appareil enregistré a signé |
+| Ce qu'elle déverrouille | Un secret **local** (Keychain / Keystore) | Rien — elle autorise la **signature** d'un défi |
+| Ce que Yamba reçoit | **Rien** | Une **clé publique** et une signature |
+| Remplace-t-elle le mot de passe ? | Non, jamais | Non — c'est un chemin **de plus** |
+
+Les confondre produirait exactement le défaut que le cahier interdit : un verrou local pris pour une
+preuve. D'où deux vocabulaires séparés dans tout le lot.
+
+**Et aucune donnée biométrique n'entre dans Yamba.** Ce n'est pas une promesse de bonne conduite,
+c'est une propriété du protocole : l'empreinte ou le visage ne quittent jamais l'enclave sécurisée
+de l'appareil. Le serveur ne voit qu'une clé publique — avec laquelle on **vérifie**, jamais on
+n'imite.
+
+## Les quatre fichiers, et la frontière entre eux
+
+```
+apps/auth-service/src/
+├── lib/webauthn.rules.ts          ← DÉCIDE   (pur, zéro import, 64 fiches)
+├── services/webauthn.service.ts   ← ORCHESTRE (bibliothèque + base + Redis)
+├── controller/webauthn.controller.ts ← TRADUIT (HTTP, sudo, session)
+└── routes/auth.router.ts          ← MONTE    (sept routes)
+```
+
+La règle du dépôt depuis D105, D110 et D150 : **un littéral qui vit dans un service ne protège que
+ce service**. Tout ce qui décide est donc pur et éprouvé — l'hôte, la clé du défi, le compteur, le
+nom, la projection vers le client.
+
+## Le modèle, purement additif
+
+```prisma
+model WebAuthnCredential {
+  id           String  @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String  @db.ObjectId
+  credentialId String  @unique   // retrouvé AVANT de savoir de quel membre il s'agit
+  publicKey    String            // base64url — ne permet pas d'imiter, seulement de vérifier
+  counter      Int     @default(0)
+  transports   String[]
+  deviceType   String            // singleDevice | multiDevice
+  backedUp     Boolean @default(false)
+  name         String            // ce que le MEMBRE lit
+  aaguid       String?
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime?         // null = jamais utilisée
+  @@index([userId, createdAt(sort: Desc)])
+}
+```
+
+Pourquoi un modèle et pas Redis : **les sessions de ce dépôt sont éphémères** (`refresh_jti:…`),
+une clé d'accès est un identifiant **durable**. Le défi, lui, reste en Redis — il est à usage unique
+et vit cinq minutes.
+
+Pourquoi `deviceType` et `backedUp` : la documentation de la bibliothèque écrit, mot pour mot,
+« *Should be kept in a DB for later reference!* ». Une clé **non sauvegardée** disparaît avec
+l'appareil, et c'est ce qui permettra demain d'avertir un membre qui n'en a qu'une.
+
+Pourquoi `lastUsedAt` est écrit **explicitement à `null`** à la création : un champ ABSENT n'est
+filtrable par aucune requête Prisma+Mongo — piège payé sept fois dans ce dépôt.
+
+## Les sept routes
+
+| Route | Sudo ? | Ce qu'elle fait |
+|---|---|---|
+| `GET /auth/me/passkeys` | non | Mes clés, la plus récente d'abord |
+| `POST /auth/me/passkeys/registration/options` | **oui** | Le défi + les options de création |
+| `POST /auth/me/passkeys/registration/verify` | **oui** | Vérifie et enregistre |
+| `PATCH /auth/me/passkeys/:id` | non | Renommer |
+| `DELETE /auth/me/passkeys/:id` | **oui** | Révoquer |
+| `POST /auth/passkeys/authentication/options` | publique | Le défi de connexion |
+| `POST /auth/passkeys/authentication/verify` | publique | Vérifie et **ouvre une session** |
+
+**Sudo sur l'ajout et le retrait** (D65, au même titre que le mot de passe et l'adresse) : *une clé
+posée par quelqu'un qui a volé une session ouverte devient une porte permanente.* **Pas sur la
+lecture** : elle ne change rien, et l'exiger rendrait la page Sécurité inouvrable sans code e-mail.
+
+**Aucun e-mail « nouvelle clé enregistrée »** : la fenêtre sudo vient d'être ouverte par un code
+reçu dans cette même boîte. *Un second e-mail sans information nouvelle apprend aux membres à les
+ignorer.*
+
+## Les quatre garde-fous qui comptent
+
+**① Le défi est consommé AVANT la vérification, et quoi qu'elle dise.**
+
+```ts
+const defi = await deps.defis.get(cle);
+if (!defi) throw new ErreurWebAuthn("CHALLENGE_EXPIRED", …);
+await deps.defis.del(cle);            // ← ici, pas après le succès
+```
+
+*Un usage unique qui n'est unique qu'en cas de succès n'est pas un usage unique.* Une fiche le tient
+en forçant un échec puis en comptant les clés Redis restantes.
+
+**② Le compteur est refusé s'il recule — et il est PERSISTÉ.**
+
+```ts
+if (!compteurAcceptable(clef.counter, nouveau)) throw … "PASSKEY_COUNTER_REGRESSION";
+await deps.clefs.update({ where: { id: clef.id }, data: { counter: nouveau, lastUsedAt: … } });
+```
+
+`signCount` existe dans la spécification pour signaler un **clonage** : deux appareils portant la
+même clé privée voient leurs compteurs diverger. Sans l'écriture, le garde-fou existerait sans rien
+garder — le défaut de D138.
+
+**Le zéro est l'exception, et elle est normale** : une clé synchronisée (trousseau iCloud,
+gestionnaire Google) rend souvent `0`. *Un garde-fou qui refuse le cas courant n'est pas un
+garde-fou, c'est une panne.*
+
+**③ Un geste biométrique réussi est exigé pour ENREGISTRER.**
+
+```ts
+authenticatorSelection: { residentKey: "required", userVerification: "required" }
+```
+
+Sans `userVerification: "required"`, une clé s'enregistrerait par simple présence et « activer
+Face ID » n'aurait rien vérifié. Il est redemandé à la vérification serveur
+(`requireUserVerification: true`), parce qu'une option passée au navigateur n'est pas une preuve.
+
+**④ La réponse est une liste blanche, jamais un `spread`.**
+
+`projeterLaClef` rend six champs. La clé publique, le compteur, le `credentialId` et le `userId`
+**ne sortent jamais** — une fiche le vérifie en passant un objet qui les porte tous.
+
+## Ce que la connexion par clé réutilise, et ce qu'elle ne réinvente pas
+
+`issueSession` passe de privée à exportée et gagne un **troisième** appelant (mot de passe, connexion
+tierce, clé d'accès) : même `jti`, même politique d'inactivité, même plafond absolu, même révocation,
+même refus d'un compte suspendu, même e-mail de nouvel appareil. *Un deuxième chemin d'entrée qui
+ouvrirait une session d'un autre genre serait une deuxième politique de session à maintenir.*
+
+**Et aucune adresse n'est demandée.** Pas d'`allowCredentials` : la clé est découvrable, donc c'est
+l'APPAREIL qui propose les comptes qu'il connaît. Demander l'adresse d'abord serait un oracle
+d'existence de compte — le défaut ANO-API-18, transposé.
+
+## Le piège que seule la requête réelle a montré (D153 bis 1A)
+
+La règle disait, et disait juste : `rpID` et `origin` dérivent de `USER_APP_URL`. Branchée sur le
+bundle construit, la première requête a rendu :
+
+```json
+{ "ceremonyId": "7a82f8ce-…", "options": { "rpId": "192.168.1.155", … } }
+```
+
+Parce que la consigne de recette LAN (D48) met l'IP du Mac dans `USER_APP_URL`. **La dérivation était
+juste ; c'est la VALEUR qui est inutilisable** — la spécification exige du `rp.id` une *valid domain
+string*, et un littéral IP n'en est pas un. La clé aurait été proposée au membre puis refusée par
+son navigateur, avec un message que personne ne relie à une variable d'environnement.
+
+`resoudreLHote` refuse donc tout littéral IPv4 ou IPv6 ; `localhost` reste accepté (la spécification
+le prévoit). Vérifié sur le bundle reconstruit :
+
+```json
+{ "status": "error", "details": { "code": "PASSKEYS_UNAVAILABLE" } }
+```
+
+**Conséquence à connaître** : en recette locale, les clés d'accès sont **indisponibles** tant que
+`USER_APP_URL` pointe sur l'IP du LAN. Pour les essayer : `USER_APP_URL=http://localhost:3000`.
+
+## Ce qui n'a PAS été construit, et pourquoi
+
+Le cahier dit « backend WebAuthn **et appareils de confiance** ». Aucun modèle « appareil de
+confiance » n'est créé : le dépôt tient **déjà** deux listes d'appareils — les **sessions** (D65 2A,
+avec `device`, `ip`, `userAgent`, listables et révocables) et maintenant les **clés d'accès**. *Trois
+listes d'appareils, c'est trois réponses différentes à une seule question.* Paramètres → Sécurité
+montrera deux sections, chacune avec son sens : *mes sessions ouvertes* (éphémère), *mes clés
+d'accès* (durable).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 458 / 58 suites | **522 / 60 suites** (mesuré : +64, 2 suites) |
+| Opérations documentées dans l'OpenAPI d'auth-service | 96 sur 84 chemins | **103 sur 90 chemins** (mesuré : +7 opérations sur 6 chemins — `/auth/me/passkeys/{id}` en porte deux) |
+| Lectures brutes de `USER_APP_URL` | 11 (D137 5A) | **11** — aucune ajoutée |
+| Modèles Prisma | — | **+1**, purement additif |
+| Dépendances | — | **+1** (`@simplewebauthn/server` 14.1.0, libre, sans service tiers) |
+
+Vérifié : `npx nx test auth-service` 522/522 · `npx nx build auth-service` · le bundle construit
+démarre et répond `/health` `ok` · `npm ci --dry-run` · `npm run generate:openapi` (les cinq
+documents, le registre Zod étant partagé).

@@ -11696,3 +11696,68 @@ sans être marqué.
 
 Les deux autres parcours de création (réserver un envoi, déposer un billet) restent sans célébration,
 et aucune vibration n'est posée ailleurs dans l'app.
+
+---
+
+# D153 / D153 bis — Les clés d'accès : un chemin de plus, jamais le seul (02/12/2026)
+
+## Le besoin
+
+Un membre qui ouvre Yamba dix fois par semaine ressaisit son mot de passe dix fois. Les systèmes
+d'exploitation savent faire mieux depuis des années : le visage ou l'empreinte autorise l'appareil à
+**signer** une preuve que le serveur vérifie — c'est une *clé d'accès* (passkey).
+
+Le cahier de nuit demande ce confort sur les trois surfaces, avec une exigence répétée : **la
+biométrie ne remplace jamais l'authentification serveur, et le repli reste toujours possible.** Cette
+livraison est la première des quatre : **le serveur**, sans aucun écran.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-PK-01** | Une clé d'accès est un chemin d'authentification **supplémentaire**. Le mot de passe et le code par e-mail restent ouverts en permanence. |
+| **RG-PK-02** | **Aucune donnée biométrique ne transite ni n'est stockée par Yamba.** Le serveur ne reçoit qu'une clé publique et des signatures. Le visage et l'empreinte ne quittent jamais l'appareil. |
+| **RG-PK-03** | Enregistrer une clé exige **un geste biométrique ou un code d'appareil réussi**. Sans cela, « activer » n'aurait rien vérifié. |
+| **RG-PK-04** | Enregistrer ou révoquer une clé exige la **fenêtre sudo** (code par e-mail, 15 min), au même titre qu'un changement de mot de passe. Lire sa propre liste, non. |
+| **RG-PK-05** | Le membre **nomme** ses clés. À défaut, le nom décrit l'appareil (« Chrome · macOS ») — jamais un identifiant technique. |
+| **RG-PK-06** | Le membre **liste et révoque** ses clés à tout moment. **Retirer la dernière est permis** : la réponse le signale, elle ne l'interdit pas. |
+| **RG-PK-07** | Un même appareil ne peut pas porter deux clés du même compte : les clés déjà enregistrées sont exclues de la cérémonie. |
+| **RG-PK-08** | Un défi de connexion vit **cinq minutes** et sert **une seule fois** — même quand la vérification échoue. |
+| **RG-PK-09** | Un **compteur de signature qui recule** fait refuser la connexion : c'est le signal d'un appareil cloné. |
+| **RG-PK-10** | La connexion par clé d'accès ne demande **aucune adresse e-mail** et n'en révèle aucune : c'est l'appareil qui propose les comptes qu'il connaît. |
+| **RG-PK-11** | Elle ouvre **la même session** qu'un mot de passe : même durée, même liste d'appareils, même révocation, et le même refus pour un compte suspendu. |
+| **RG-PK-12** | Un membre est **prévenu par e-mail** d'une connexion depuis un appareil inconnu, quel que soit le moyen employé pour entrer. |
+| **RG-PK-13** | Si l'environnement n'est pas configuré pour les clés d'accès, l'API répond **« indisponible »** et le réglage ne s'affiche pas. Jamais un réglage qui échoue toujours. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-PK-01** | Enregistrer sans fenêtre sudo | Refus `SUDO_REQUIRED` |
+| **TA-PK-02** | Enregistrer avec un défi expiré | Refus `CHALLENGE_EXPIRED`, aucune clé créée |
+| **TA-PK-03** | Vérification en échec | Refus, **et le défi est consommé** (non rejouable) |
+| **TA-PK-04** | Motif technique du refus | Reste serveur : le client ne reçoit que `PASSKEY_VERIFICATION_FAILED` |
+| **TA-PK-05** | Deuxième clé sur le même appareil | Refus `PASSKEY_ALREADY_REGISTERED`, aucun doublon |
+| **TA-PK-06** | Clé enregistrée sans nom | Nommée d'après l'appareil |
+| **TA-PK-07** | Lecture de la liste | Six champs ; ni clé publique, ni compteur, ni identifiant technique |
+| **TA-PK-08** | Révoquer la clé d'un autre membre | **404**, jamais 403 |
+| **TA-PK-09** | Révoquer la dernière clé | Autorisé, `noPasskeyLeft: true` |
+| **TA-PK-10** | Connexion avec un compteur en recul | Refus, **et rien n'est écrit** |
+| **TA-PK-11** | Connexion d'une clé synchronisée (compteur 0 → 0) | Acceptée |
+| **TA-PK-12** | Connexion réussie | Compteur et date d'usage **écrits** |
+| **TA-PK-13** | Connexion sur un compte suspendu | Refus `ACCOUNT_SUSPENDED` |
+| **TA-PK-14** | Options de connexion | Aucune liste de clés transmise : aucun compte révélé |
+| **TA-PK-15** | `USER_APP_URL` sur une adresse IP | `PASSKEYS_UNAVAILABLE` (vérifié sur le bundle construit) |
+
+## Ce que ce lot ne fait pas, et c'est nommé
+
+- **Aucun écran.** Le verrou biométrique du mobile, la connexion par clé dans le navigateur et la
+  section Paramètres → Sécurité sont les PR ②, ③ et ④.
+- **Aucune inscription par clé d'accès** : une clé se pose sur un compte existant. Créer un compte
+  demanderait une adresse e-mail vérifiée, que la cérémonie ne fournit pas.
+- **Aucun modèle « appareil de confiance »** : le produit tient déjà deux listes d'appareils — les
+  sessions ouvertes et, maintenant, les clés d'accès. Une troisième serait une troisième réponse à
+  une seule question.
+- **Aucun e-mail « nouvelle clé »** : le code sudo vient d'arriver dans la même boîte.
+- **Aucune alerte « il ne vous reste qu'une clé non sauvegardée »** : les deux champs qui le
+  permettront (`deviceType`, `backedUp`) sont conservés, l'avertissement attend son écran.

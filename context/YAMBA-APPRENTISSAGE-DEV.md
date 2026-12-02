@@ -18862,3 +18862,342 @@ bouton suivant.
 `expo-router` refuse un lien profond vers l'écran terminal d'un tunnel, et une animation ne se
 capture pas sur une image fixe. Ce qui est vérifié, c'est que l'app démarre avec la dépendance et que
 le bundle servi la contient.
+
+---
+
+# Chapitre — WebAuthn : signer au lieu de confier, et vérifier au lieu de comparer (D153, 02/12/2026)
+
+> PR `feat/lot1-backend-webauthn`. Ce chapitre explique **ce qu'est une clé d'accès**, pourquoi elle
+> ne ressemble à aucun autre mot de passe, et comment on branche une bibliothèque de cryptographie
+> sans lui laisser prendre les décisions de produit.
+
+## Partie 1 — La différence entre un secret partagé et une signature
+
+Un mot de passe est un **secret partagé** : tu le connais, le serveur en garde une empreinte, et pour
+prouver que c'est toi, tu le **renvoies**. Toute la sécurité repose sur le fait que ce secret ne
+voyage jamais ailleurs. Il voyage pourtant : dans un formulaire, dans un gestionnaire, parfois dans
+un site de hameçonnage dont le nom de domaine ressemble au vrai.
+
+Une clé d'accès retourne complètement le modèle. L'appareil génère une **paire de clés** :
+
+- la clé **privée** reste dans l'enclave sécurisée du matériel, et n'en sort jamais ;
+- la clé **publique** part chez Yamba.
+
+Pour se connecter, le serveur envoie un nombre aléatoire (le **défi**), l'appareil le **signe** avec
+la clé privée, et le serveur vérifie la signature avec la clé publique.
+
+```
+            ┌──────── défi aléatoire ────────►
+  Serveur                                        Appareil
+            ◄──── signature(défi, clé privée) ───
+  vérifie avec la clé publique
+```
+
+**Trois conséquences qu'il faut avoir en tête, parce qu'elles expliquent tout le code :**
+
+1. **La clé publique n'est pas un secret.** La voler ne sert à rien : elle permet de *vérifier* une
+   signature, pas d'en produire une. C'est pourquoi la stocker en base ne demande ni chiffrement ni
+   précaution particulière — contrairement au secret TOTP du dépôt (`packages/libs/totp`, chiffré en
+   AES). Nous ne la renvoyons pas au client, non par peur, mais parce qu'elle **n'apprend rien** et
+   grossirait une réponse lue à chaque ouverture de page.
+2. **La signature est liée au DOMAINE.** Le navigateur refuse de signer pour un autre site que celui
+   qui a enregistré la clé. Un site de hameçonnage ne peut donc rien obtenir : il n'y a plus de
+   secret à soutirer, et la signature qu'il demanderait serait émise pour *son* domaine, pas pour
+   Yamba. **C'est la propriété la plus précieuse du protocole**, et c'est elle qui rend le `rpID` si
+   délicat (partie 3).
+3. **Aucune donnée biométrique ne circule.** Le visage ou l'empreinte ne servent qu'à **autoriser
+   l'appareil** à utiliser sa clé privée. Yamba ne la reçoit pas, ne la stocke pas, ne pourrait pas
+   la demander. *La meilleure façon de ne pas fuiter une donnée est de ne jamais la recevoir.*
+
+## Partie 2 — Lire la bibliothèque avant de l'écrire de mémoire
+
+La consigne du dépôt est permanente : **vérifier les API dans la doc officielle plutôt que de
+répondre de mémoire**. Ici, la « doc officielle » la plus fiable est le **paquet installé**, parce
+qu'il est à la version exacte qu'on utilise.
+
+```sh
+node -e "const p=require('./node_modules/@simplewebauthn/server/package.json'); console.log(p.exports)"
+# { ".": { "import": "./esm/index.js", "require": "./script/index.js" }, "./helpers": … }
+```
+
+Ce détail-là n'est pas cosmétique : auth-service est **empaqueté par webpack en CommonJS**, donc
+c'est la branche `require` qui sera chargée. Vérifier que `script/index.js` existe évite un service
+qui compile et ne démarre pas — la leçon de la migration TypeScript 6 (*un build vert n'est pas un
+service démarré*).
+
+Puis la forme exacte des types, lue et non supposée :
+
+```ts
+// node_modules/@simplewebauthn/server/esm/types/index.d.ts
+export type WebAuthnCredential = {
+  id: Base64URLString;
+  publicKey: Uint8Array_;   // ← pas une chaîne : il faut convertir
+  counter: number;
+  transports?: string[];
+};
+```
+
+D'où, dans le service, deux conversions explicites avec les utilitaires de la bibliothèque — jamais
+un `Buffer.from` artisanal :
+
+```ts
+import { isoBase64URL } from "@simplewebauthn/server/helpers";
+
+publicKey: isoBase64URL.fromBuffer(info.credential.publicKey), // à l'écriture
+publicKey: isoBase64URL.toBuffer(clef.publicKey),              // à la lecture
+```
+
+### Et la trouvaille de cette lecture
+
+Le dépôt allait énoncer une règle que la bibliothèque applique déjà :
+
+```js
+// esm/authentication/verifyAuthenticationResponse.js, lignes 177-183
+if ((counter > 0 || credential.counter > 0) && counter <= credential.counter) {
+  throw new Error(`Response counter value ${counter} was lower than expected …`);
+}
+```
+
+Deux attitudes possibles. La mauvaise : supprimer notre fonction, « la bibliothèque le fait ». La
+mauvaise aussi : garder la fonction en s'attribuant le garde-fou. **Ce qui a été fait** : garder la
+fonction, écrire dans son commentaire *où* la bibliothèque le fait, et ajouter une fiche qui
+confronte les **deux tables de vérité** :
+
+```ts
+it("énonce la MÊME règle que la bibliothèque installée (mesurée)", () => {
+  const bibliotheque = (precedent: number, nouveau: number) =>
+    !((nouveau > 0 || precedent > 0) && nouveau <= precedent);
+  for (const precedent of [0, 1, 5, 42]) {
+    for (const nouveau of [0, 1, 5, 42, 43]) {
+      expect(compteurAcceptable(precedent, nouveau)).toBe(bibliotheque(precedent, nouveau));
+    }
+  }
+});
+```
+
+> **La leçon** : quand ton code double un garde-fou d'une dépendance, le danger n'est pas la
+> duplication — c'est d'**oublier qui le tient vraiment**. Une fiche qui compare les deux règles
+> dira, le jour d'une montée de version, laquelle des deux a bougé.
+
+## Partie 3 — `rpID` et `origin` : une règle juste peut recevoir une valeur inutilisable
+
+WebAuthn a besoin de l'hôte **deux fois, sous deux formes** :
+
+| | Valeur | Ce que c'est |
+|---|---|---|
+| `rpID` | `yamba.app` | le **domaine** seul : ni protocole, ni port, ni chemin |
+| `origin` | `https://yamba.app` | l'**URL complète**, inscrite dans la réponse signée |
+
+D'où `url.hostname` et **pas** `url.host` : `host` inclut le port, et un `rpID` avec un port fait
+refuser le navigateur sans message utile.
+
+```ts
+export function resoudreLHote(input: { raw?: string | null; nodeEnv?: string | null } = {}) {
+  const brut = (input.raw ?? '').trim();
+  const candidat = brut || (input.nodeEnv === 'production' ? '' : 'http://localhost:3000');
+  if (!candidat) return null;                       // production sans config : refus franc (A220)
+  let url: URL;
+  try { url = new URL(candidat); } catch { return null; }
+  if (!url.hostname) return null;
+  if (estUneAdresseIp(url.hostname)) return null;   // ← voir plus bas
+  return { rpID: url.hostname, origin: url.origin };
+}
+```
+
+### Ce que la requête réelle a appris, et que la relecture n'aurait jamais dit
+
+Le code compilait, 64 fiches étaient vertes, la règle était correcte. Branché sur le **bundle
+construit** et interrogé pour de vrai :
+
+```sh
+curl -X POST http://localhost:6901/api/auth/passkeys/authentication/options
+# { "options": { "rpId": "192.168.1.155", … } }
+```
+
+Parce que la consigne de recette LAN de ce dépôt (D48) met l'IP du Mac dans `USER_APP_URL`. **La
+dérivation était juste ; c'est la valeur qui ne peut pas marcher** : la spécification exige du
+`rp.id` une *valid domain string*, et `192.168.1.155` n'en est pas une. Le membre aurait vu un
+réglage, l'aurait activé, et son navigateur l'aurait refusé.
+
+```ts
+export function estUneAdresseIp(hostname: string): boolean {
+  if (hostname.startsWith('[')) return true;             // [::1] — IPv6 littéral
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);       // 192.168.1.155
+}
+```
+
+Et la contre-vérification, sur le bundle reconstruit :
+
+```json
+{ "status": "error", "details": { "code": "PASSKEYS_UNAVAILABLE" } }
+```
+
+> **La leçon, et c'est la plus utile du lot** : une règle pure et éprouvée garantit que la
+> **dérivation** est correcte, jamais que la **valeur** est utilisable. *Les fiches tiennent la
+> fonction ; seule la requête réelle tient la configuration.* C'est la même famille que D107 (*un
+> correctif d'interface non vu n'est pas un correctif, c'est une hypothèse déployée*).
+
+## Partie 4 — Pourquoi le défi se consomme AVANT la vérification
+
+Un défi (*challenge*) est un nombre aléatoire à usage unique. Son rôle : empêcher qu'une signature
+captée soit **rejouée** plus tard. Le réflexe naturel est d'écrire :
+
+```ts
+const resultat = await verifier(...);
+if (resultat.verified) await supprimerLeDefi();   // ✗ DANGEREUX
+```
+
+Il suffit alors qu'un attaquant provoque un échec pour que le défi reste valide et réutilisable. La
+forme correcte :
+
+```ts
+const defi = await deps.defis.get(cle);
+if (!defi) throw new ErreurWebAuthn("CHALLENGE_EXPIRED", …);
+await deps.defis.del(cle);        // ← consommé, quoi qu'il arrive ensuite
+// … seulement maintenant, la vérification
+```
+
+> *Un usage unique qui n'est unique qu'en cas de succès n'est pas un usage unique.*
+
+Et la fiche qui le tient ne lit pas le code : elle **compte**.
+
+```ts
+it("CONSOMME le défi même quand la vérification échoue — sinon il est rejouable", async () => {
+  const { deps, defis } = await avecDefi();
+  verReg.mockRejectedValue(new Error("signature invalide"));
+  await expect(verifierLEnregistrement(deps, MEMBRE, …)).rejects.toBeInstanceOf(ErreurWebAuthn);
+  expect(defis.size).toBe(0);
+});
+```
+
+## Partie 5 — Tester une cérémonie cryptographique sans authentificateur
+
+Impossible de produire une vraie signature WebAuthn dans Jest : il faudrait un appareil. **Et ce
+n'est pas ce qu'il faut tester.** La cryptographie appartient à la bibliothèque, qui est éprouvée.
+Ce qui appartient à ce dépôt, c'est l'**orchestration** — et c'est précisément là qu'un défaut
+passerait inaperçu.
+
+```ts
+jest.mock("@simplewebauthn/server", () => ({
+  generateRegistrationOptions: jest.fn(),
+  generateAuthenticationOptions: jest.fn(),
+  verifyRegistrationResponse: jest.fn(),
+  verifyAuthenticationResponse: jest.fn(),
+}));
+```
+
+Le `jest.mock` est **hissé** (*hoisted*) au-dessus des `import` par le transformeur : il doit donc
+être écrit avant eux dans le fichier, ce qui donne un ordre inhabituel mais volontaire.
+
+Le reste suit la forme du dépôt : **toutes les dépendances injectées**, donc ni Mongo ni Redis.
+
+```ts
+function faireDeps(clefs: ClefEnBase[] = []) {
+  const table = [...clefs];
+  const defis = new Map<string, string>();
+  const ecrits: Array<{ id: string; data: Record<string, unknown> }> = [];
+  …
+}
+```
+
+Le tableau `ecrits` est le cœur du dispositif : il permet d'écrire des fiches sur ce que le service
+**persiste**, et pas seulement sur ce qu'il renvoie.
+
+```ts
+it("ÉCRIT le nouveau compteur et la date d'usage — un garde-fou non persisté ne garde rien", async () => {
+  const { deps, ecrits, ceremonyId } = await avecCeremonie();
+  verAuth.mockResolvedValue({ verified: true, authenticationInfo: { newCounter: 7 } });
+  await verifierLAuthentification(deps, { ceremonyId, response: { id: "AQIDBA" } as never });
+  expect(ecrits).toEqual([{ id: "c1", data: { counter: 7, lastUsedAt: MAINTENANT } }]);
+});
+
+it("REFUSE un compteur en recul et n'écrit RIEN (clonage présumé)", async () => {
+  const { deps, ecrits, ceremonyId } = await avecCeremonie();
+  verAuth.mockResolvedValue({ verified: true, authenticationInfo: { newCounter: 3 } });
+  await expect(verifierLAuthentification(deps, …)).rejects.toMatchObject({ code: "PASSKEY_COUNTER_REGRESSION" });
+  expect(ecrits).toEqual([]);              // ← la moitié qui manque d'habitude
+});
+```
+
+## Partie 6 — Un service qui ne connaît aucun code HTTP
+
+Le service lève un **refus nommé**, le contrôleur le traduit :
+
+```ts
+export type RefusWebAuthn =
+  | "CHALLENGE_EXPIRED" | "PASSKEY_VERIFICATION_FAILED" | "PASSKEY_UNKNOWN"
+  | "PASSKEY_COUNTER_REGRESSION" | "PASSKEY_ALREADY_REGISTERED";
+```
+
+Deux bénéfices concrets. ① Les fiches lisent la **raison** (`rejects.toMatchObject({ code: … })`)
+sans monter Express. ② Le `switch` du contrôleur est **exhaustif par le type** : ajouter un refus
+sans le traduire ne compile pas — le genre de garde-fou que `TypeScript (fiches de test)` attrape le
+jour même.
+
+Et deux sémantiques d'erreur du dépôt s'y retrouvent :
+
+- **404, jamais 403**, pour une clé qui n'est pas la sienne : un 403 confirmerait qu'elle existe
+  chez quelqu'un d'autre ;
+- **le motif technique reste serveur** : le client reçoit `PASSKEY_VERIFICATION_FAILED`, pas
+  « Unexpected authenticator attachment ». Et une clé **inconnue** répond exactement comme une
+  signature **fausse** : les deux ne doivent pas se distinguer de l'extérieur.
+
+## Partie 7 — `residentKey` et `userVerification`, les deux mots qui font de Face ID une activation
+
+```ts
+authenticatorSelection: { residentKey: "required", userVerification: "required" }
+```
+
+- **`residentKey: "required"`** — la clé est stockée *dans* l'appareil (on dit *découvrable*). C'est
+  ce qui permet de se connecter **sans saisir d'adresse** : l'appareil propose les comptes qu'il
+  connaît. Sans cela, il faudrait d'abord demander l'e-mail au visiteur — donc répondre
+  « ce compte existe » ou « il n'existe pas », l'oracle d'énumération que ce dépôt a déjà payé
+  (ANO-API-18).
+- **`userVerification: "required"`** — un geste **vérifié** est obligatoire : biométrie ou code
+  d'appareil. Sans lui, la simple présence suffirait, et « activer Face ID » n'aurait rien vérifié du
+  tout.
+
+Et il est **redemandé** côté serveur :
+
+```ts
+await verifyRegistrationResponse({ …, requireUserVerification: true });
+```
+
+> **Pourquoi deux fois ?** Les options partent vers le client. *Une option envoyée au navigateur est
+> une demande, pas une preuve* — seule la vérification serveur, qui lit le drapeau « UV » dans les
+> données signées, en est une. C'est exactement la doctrine du dépôt : *toute limite métier
+> s'applique côté serveur ; le front ne fait que refléter.*
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| `rpID` dérivé sur une **adresse IP** | La **première requête réelle** sur le bundle construit | Refus de tout littéral IP ; `PASSKEYS_UNAVAILABLE` |
+| Un garde-fou **déjà tenu** par la bibliothèque | Lecture du code installé, pas de la mémoire | Garder la règle, dire où elle est doublée, comparer les deux tables |
+| La relation `passkeys` ajoutée au modèle `User` | **`me-projection.spec.ts`**, qui exige que *chaque* champ de `User` soit classé | Classée en exclusion, avec sa raison (sa route a sa propre projection) |
+| Une route montée **non documentée** | `build-openapi.spec.ts`, qui compare les routes montées à l'OpenAPI | Sept opérations décrites, cinq documents régénérés |
+| `publicKey` typée `Uint8Array` et stockée en `String` | Lecture du `.d.ts` du paquet | `isoBase64URL.fromBuffer` / `.toBuffer`, jamais une conversion maison |
+
+Le troisième mérite un mot : **deux garde-fous écrits pour d'autres lots ont attrapé ce lot-ci**, le
+jour même, sans qu'on y pense. C'est exactement ce à quoi sert un balayage qui *exige un
+classement* plutôt qu'un seuil de couverture — la doctrine d'A224 lot 5.
+
+## Pour aller plus loin
+
+- **La spécification** : <https://www.w3.org/TR/webauthn-3/> — §5.4.2 (`rp.id` doit être une *valid
+  domain string*) et §7.2 étape 17 (le compteur de signature).
+- **La bibliothèque** : `@simplewebauthn/server` 14.1.0 — quatre entrées seulement
+  (`generateRegistrationOptions`, `verifyRegistrationResponse`, `generateAuthenticationOptions`,
+  `verifyAuthenticationResponse`), ce qui est le signe d'une API bien découpée.
+- **Dans ce dépôt** : `packages/libs/totp` pour comparer avec un second facteur à **secret
+  partagé** (chiffré en AES, parce que là, le secret en est vraiment un) — la différence entre les
+  deux modèles se lit mieux côte à côte.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 458 / 58 suites | **522 / 60 suites** |
+| dont ce lot | — | **64** (`webauthn.rules.spec.ts` 32, `webauthn.service.spec.ts` 32) |
+| Opérations OpenAPI (auth) | 96 sur 84 chemins | **103 sur 90 chemins** |
+| Dépendances | — | **+1** (`@simplewebauthn/server` 14.1.0) |
