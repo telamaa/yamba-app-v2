@@ -20869,3 +20869,208 @@ catch (e) {
 | Mécanismes de sécurité ajoutés | — | **aucun** (un refusé, un retiré après mesure) |
 | Décisions renversées par une mesure | — | **2** (le leurre, puis le quota) |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Regarder un e-mail, et faire dériver une liste plutôt que la recopier (D160)
+
+**Ce que ce chapitre enseigne** : comment on rend et capture un e-mail transactionnel hors
+de toute boîte mail, le piège d'un rendu hors médium, pourquoi une liste de référence se
+**dérive** d'une source existante au lieu d'être recopiée, et la différence entre une phrase
+vraie à l'écriture et une phrase vraie à la lecture.
+
+---
+
+## Partie 1 — Une phrase statique ne peut pas tenir un compte à rebours
+
+### Le défaut
+
+```
+« Ce code expire dans 10 minutes. »
+```
+
+Vrai à l'instant de l'envoi. Faux trois minutes plus tard, **c'est-à-dire au moment où on la
+lit**. Le lecteur qui ouvre son e-mail en retard croit disposer de dix minutes et en a sept.
+
+### Le remède, et la règle générale
+
+```
+« Ce code est valable 10 minutes. »
+```
+
+> **Une phrase écrite une fois doit être vraie à chaque lecture.** Un compte à rebours est
+> une fonction du temps ; une propriété ne l'est pas. *Dans un document statique, on énonce
+> des propriétés, pas des états.*
+
+C'est la même famille de défaut que « il y a NaN mois » (A224 lot 3) ou que le « ≈ 25 € »
+calculé sur un poids que le contrôle n'appliquait pas (D99) : **une valeur affichée qui
+n'est pas celle qui s'applique**. Ici, c'est le temps qui déplace la vérité.
+
+### Et pourquoi pas une heure absolue
+
+Parce qu'elle exige un fuseau. **Mesuré** : `User` n'en porte aucun, et la langue n'en donne
+pas un — `fr` couvre la France, le Congo, la Côte d'Ivoire, le Sénégal.
+
+> *Localiser une heure sans fuseau, ce n'est pas localiser, c'est deviner* — et **une durée
+> approximative se devine, une heure fausse se croit**. Le décompte exact existe déjà, à
+> l'écran, à partir de l'`expiresAt` rendu par le serveur (D157 1E). Le bon endroit pour une
+> information qui bouge est celui qui peut la rafraîchir.
+
+---
+
+## Partie 2 — Faire DÉRIVER une liste plutôt que la recopier
+
+### Le problème
+
+La fiche doit balayer « les cinq e-mails qui portent un code ». Écrire la liste à la main :
+
+```ts
+const CLES = ["verifyEmail", "resetPassword", "sudoCode", "verifyNewEmail", "loginCode"];
+```
+
+…crée une sixième copie d'une information qui existe déjà **trois fois** (le type
+`OtpScope`, la table `parScope`, le dictionnaire d'e-mails). Un sixième parcours ajouté
+demain n'entrerait pas dans le balayage, et **personne ne le saurait**.
+
+### La technique : lire la source de vérité
+
+```ts
+function clesDesEmailsOtp(): Array<keyof AuthEmailDictionary> {
+  const source = readFileSync(join(__dirname, "../utils/auth.helper.ts"), "utf-8");
+  const table = /const parScope: Record<OtpScope, \(\) => AuthEmail> = \{([\s\S]*?)\n  \};/.exec(source);
+  if (!table) throw new Error("table `parScope` introuvable — la fiche ne sait plus quoi balayer");
+  return [...table[1].matchAll(/emails\.([A-Za-z]+)\(/g)].map((m) => m[1] as keyof AuthEmailDictionary);
+}
+```
+
+Trois propriétés à retenir :
+
+1. **La source choisie est celle que le compilateur garde déjà.** `parScope` est un
+   `Record<OtpScope, …>` **exhaustif** (D158) : un scope sans e-mail ne compile pas. La
+   fiche se greffe donc sur une garantie existante au lieu d'en inventer une.
+2. **L'échec est bruyant.** Si la table est renommée, on `throw` — la fiche devient rouge et
+   dit pourquoi. Rendre `[]` l'aurait rendue **verte en ne balayant rien**, le défaut que ce
+   dépôt a trouvé dans son propre détecteur (A224 lot 5).
+3. **Le balayage se garde lui-même** : cinq clés attendues, chacune vérifiée présente au
+   dictionnaire, dix cas au total. *Toute fiche qui compte doit prouver qu'elle a compté.*
+
+### Quand NE PAS lire la source
+
+Lire du texte source est un outil de dernier recours, pas un réflexe : ici, un `import` était
+impossible sans faire entrer Redis et le transport e-mail dans la fiche (`auth.helper`
+ouvre les deux au chargement). *On lit la source quand la frontière du module ne laisse pas
+passer la donnée* — même raison qu'A223/D102 pour les fiches du mobile.
+
+---
+
+## Partie 3 — Rendre et REGARDER un e-mail
+
+### La théorie
+
+Un e-mail transactionnel est du HTML assemblé côté serveur, envoyé par SMTP, rendu par un
+client dont on ne contrôle rien. On ne peut pas l'ouvrir « en vrai » sans boîte mail — mais
+on peut **rendre le même HTML** et le regarder dans un navigateur :
+
+```ts
+const e = AUTH_EMAILS.fr.loginCode({ firstName: "Awa", otp: "442143", expiresInMinutes: 10 });
+const html = renderTransactionalEmail({ locale: "fr", subject: e.subject, content: e.content });
+writeFileSync("email.html", String(html));
+```
+
+```js
+// capture dans le Chrome du système, à la largeur d'un téléphone
+const nav = await chromium.launch({ channel: "chrome" });
+const page = await nav.newPage({ viewport: { width: 390, height: 1200 }, deviceScaleFactor: 2 });
+await page.goto("file://" + chemin);
+await page.screenshot({ path: sortie, fullPage: true });
+```
+
+### Le piège, payé immédiatement
+
+La première capture montrait un **logo cassé**. Réflexe : « défaut trouvé ». **Faux.**
+
+```html
+<img src="cid:yamba-symbol" width="46" height="46" alt="Yamba" />
+```
+
+`cid:` désigne une **pièce jointe inline** de l'e-mail (D94) — un mécanisme du courrier, que
+le client résout et qu'un navigateur ouvrant un `file://` ne peut pas résoudre.
+
+> **Un rendu hors du médium manque ce que le médium fournit.** Conclure au défaut aurait
+> fait « réparer » un mécanisme qui marche — l'inverse exact du défaut D107, où un correctif
+> plausible avait été appliqué à un symptôme qu'il ne causait pas. *Avant de croire ce qu'on
+> voit, vérifier que ce qu'on voit est bien ce que l'utilisateur verra.*
+
+Le harnais substitue donc la pièce jointe par **la même** image en `data:` :
+
+```ts
+.replace("cid:yamba-symbol", `data:image/png;base64,${LOGO_PNG_BASE64}`)
+```
+
+### Ce que le regard a donné, et que la lecture n'avait pas donné
+
+L'encadré ambre portait **un fait** (« expire dans 10 minutes ») **et une alerte** (« si ce
+n'était pas toi »), sur quatre lignes — l'élément le plus lourd de l'e-mail après le code.
+*Un encadré qui porte les deux n'est lu comme ni l'un ni l'autre.* Ce constat ne se fait pas
+en relisant une chaîne de caractères : il se fait en regardant les deux blocs côte à côte.
+
+---
+
+## Partie 4 — Un objet d'e-mail se lit dans une liste
+
+### Ce que la mesure a montré
+
+| | |
+|---|---|
+| Objet portant le code | **0 / 10** |
+| Préheader répétant l'objet | **7 / 10** |
+
+Dans la liste de la boîte : « Ton code de connexion Yamba — Ton code de connexion Yamba :
+442143 ». **La même phrase deux fois**, et le code à la fin, là où la troncature le coupe.
+
+### Les deux règles qui en sortent
+
+1. **Le code en TÊTE**, parce que les listes et les notifications tronquent la **fin**.
+   `442143 — ton code de connexion Yamba`.
+2. **Le préheader n'est pas une redite, c'est la seconde ligne.** La boîte en offre deux ;
+   en gaspiller une est le seul vrai coût de cet e-mail.
+
+### Et l'argument de confidentialité, vérifié plutôt que supposé
+
+« Un code dans l'objet se lit par-dessus l'épaule. » Vrai — **et il s'y lisait déjà** : le
+préheader des dix contenait le code, donc l'aperçu de l'écran verrouillé l'affichait.
+
+> *Un argument de sécurité se vérifie sur l'état réel, pas sur l'état qu'on imagine.* Ce
+> changement ajoute de la trouvabilité, pas de l'exposition — et c'est mesuré, pas plaidé.
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Une phrase vraie à l'écriture, fausse à la lecture | La question « et si on l'ouvre 3 min plus tard ? » | Une propriété, pas un compte à rebours |
+| « Localiser » une heure sans fuseau | `grep timeZone` : un seul, en dur, pour les admins | Refus écrit, et une fiche qui interdit `11:45` |
+| Un logo « cassé » qui ne l'était pas | La lecture de `logo.ts` (`cid:` = pièce jointe) | Substituer le `cid:` par la même image en `data:` |
+| Une liste de référence recopiée | « et le sixième parcours ? » | La dériver de la table exhaustive existante |
+| Un encadré qui porte un fait ET une alerte | **La capture**, pas la source | Un champ `afterCode` sous le code |
+
+## Pour aller plus loin
+
+- **Préheader** : le texte caché en tête d'un e-mail, affiché par la boîte comme seconde
+  ligne. Lire comment Gmail et Apple Mail le tronquent (≈ 100 et ≈ 140 caractères).
+- **`cid:` et les pièces jointes inline** (RFC 2392) : pourquoi un logo distant est bloqué
+  par défaut chez la plupart des clients, et ce que D94 en a conclu dans ce dépôt.
+- **Dans ce dépôt** : `packages/libs/email/src/layout.ts` (un seul gabarit EJS, en chaîne TS
+  pour ne dépendre d'aucun `cwd`) et `apps/notification-service/src/lib/email-inline-image.spec.ts`
+  (la fiche de la pièce jointe inline).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 650 / 69 suites | **697 / 70 suites** |
+| Objets portant le code | 0 / 10 | **10 / 10** |
+| Préheaders répétant l'objet (e-mails à code) | 7 / 10 | **0 / 10** |
+| Comptes à rebours | 10 / 10 | **0 / 10** |
+| Dépendances | — | **aucune** |

@@ -26,6 +26,18 @@ export type EmailContent = {
   paragraphs: string[];
   /** Bloc code (OTP) : gros chiffres espacés. */
   code?: { label: string; value: string };
+  /**
+   * D160 1E — la ligne qui QUALIFIE le code, juste sous lui : sa durée de validité.
+   *
+   * Elle était dans l'encadré d'avertissement, avec la consigne « si ce n'était pas toi ».
+   * **Un encadré qui porte un fait ET une alerte n'est lu comme ni l'un ni l'autre** —
+   * constaté en regardant l'e-mail rendu, où il était l'élément le plus lourd après le
+   * code. La durée descend donc à côté de ce qu'elle qualifie, et l'encadré ne garde
+   * qu'une chose.
+   *
+   * Discrète par construction (13 px, gris) : c'est une précision, pas une alerte.
+   */
+  afterCode?: string;
   /** Encadré (expiration, sécurité, confirmation). */
   notice?: { tone: EmailNoticeTone; text: string };
   /** Bouton principal. */
@@ -107,6 +119,9 @@ export const LAYOUT_EJS = `<!DOCTYPE html>
                 </td>
               </tr>
             </table>
+<% } %>
+<% if (content.afterCode) { %>
+            <p style="margin:-14px 0 24px 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;"><%= content.afterCode %></p>
 <% } %>
 <% if (content.notice) { %>
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px 0;background-color:<%= noticeStyle.bg %>;border:1px solid <%= noticeStyle.border %>;border-radius:10px;">
