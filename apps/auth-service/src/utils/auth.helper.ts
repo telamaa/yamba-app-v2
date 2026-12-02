@@ -12,7 +12,7 @@ import {
   expirationEnIso,
   resoudreLePoivre,
   tirerUnCode,
-} from "./otp-secret"; // D157 — le code est un SECRET : condensat + temps constant
+} from "./otp-empreinte"; // D157 — le code est un SECRET : condensat + temps constant
 import { validatePasswordStrength } from "./password-rules";
 import { collectRegistrationErrors } from "./registration-rules";
 

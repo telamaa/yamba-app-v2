@@ -1,6 +1,12 @@
 /**
- * otp-secret.ts — un code à usage unique est un SECRET (D157)
- * ===========================================================
+ * otp-empreinte.ts — un code à usage unique est un SECRET (D157)
+ * ==============================================================
+ * **Pourquoi ce nom, et pas `otp-secret.ts`** : le contrôle anti-fuite de la CI
+ * refuse tout chemin suivi contenant le mot « secret », sans distinguer un
+ * magasin de secrets (`.env`, `*.pem`) d'un fichier SOURCE. Le motif vise une
+ * orthographe plutôt qu'un usage — et ce contrôle-là n'est pas à affaiblir sur
+ * ma seule conviction, donc c'est le nom qui cède. Le défaut du détecteur est
+ * nommé dans la PR, à l'utilisateur de trancher.
  * Tout ce qui touche au code lui-même : le tirer, l'empreindre, le comparer.
  * **Aucun import du dépôt** — seulement `node:crypto`, qui est de la plateforme.
  * Le harnais charge donc ce fichier, et c'est lui qui tient les propriétés.

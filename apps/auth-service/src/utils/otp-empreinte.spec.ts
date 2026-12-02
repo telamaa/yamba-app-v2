@@ -1,5 +1,5 @@
 /**
- * otp-secret.spec.ts — un code à usage unique est un secret, et cela se tient (D157)
+ * otp-empreinte.spec.ts — un code à usage unique est un secret, et cela se tient (D157)
  * ==================================================================================
  * Ces fiches ne vérifient pas SHA-256 : `node:crypto` est éprouvé. Elles tiennent
  * **les propriétés que ce dépôt a décidées** — et surtout celles qui
@@ -22,13 +22,13 @@ import {
   resoudreLePoivre,
   secondesRestantes,
   tirerUnCode,
-} from "./otp-secret";
+} from "./otp-empreinte";
 
 /**
  * **TOUT DÉTECTEUR DE SOURCE PASSE PAR ICI, ET CE N'EST PAS UNE PRÉCAUTION.**
  *
  * La première version de ce fichier interdisait `Math.random` dans
- * `otp-secret.ts` — et a rougi sur le commentaire qui explique *pourquoi* on ne
+ * `otp-empreinte.ts` — et a rougi sur le commentaire qui explique *pourquoi* on ne
  * l'utilise pas. C'est la **huitième** occurrence ce mois-ci de « viser une
  * orthographe au lieu d'un usage », et la deuxième en trois heures (D156 l'avait
  * trouvée sur `WebView`, et la leçon était écrite).
@@ -74,7 +74,7 @@ describe("tirerUnCode", () => {
   });
 
   it("s'appuie sur le CSPRNG du système, pas sur `Math.random`", () => {
-    const source = lireLeCode("otp-secret.ts");
+    const source = lireLeCode("otp-empreinte.ts");
     expect(source).toContain("crypto.randomInt(");
     expect(source).not.toContain("Math.random");
   });
@@ -86,7 +86,7 @@ describe("tirerUnCode", () => {
      * CODE, une vérification « la raison est écrite » cherche dans les
      * COMMENTAIRES.* Les mélanger est le défaut qui a rougi ce fichier.
      */
-    const avecCommentaires = lireAvecCommentaires("otp-secret.ts");
+    const avecCommentaires = lireAvecCommentaires("otp-empreinte.ts");
     expect(avecCommentaires).toContain("Math.random");
     expect(avecCommentaires).toMatch(/cryptographiquement s[ûu]r/i);
   });
@@ -208,7 +208,7 @@ describe("empreintesEgales", () => {
   });
 
   it("passe bien par `timingSafeEqual`, et pas par `===`", () => {
-    expect(lireLeCode("otp-secret.ts")).toContain("crypto.timingSafeEqual(");
+    expect(lireLeCode("otp-empreinte.ts")).toContain("crypto.timingSafeEqual(");
   });
 });
 

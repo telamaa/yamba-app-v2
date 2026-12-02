@@ -20131,7 +20131,7 @@ until [ "$(grep -c 'expirationDuCode' apps/auth-service/dist/main.js)" -gt 0 ]; 
 
 ## Partie 6 — Quand écrire la leçon ne suffit plus
 
-La fiche interdisant `Math.random` dans `otp-secret.ts` **a rougi sur le commentaire qui explique
+La fiche interdisant `Math.random` dans `otp-empreinte.ts` **a rougi sur le commentaire qui explique
 pourquoi on ne l'utilise pas**. Huitième occurrence du mois, **deuxième en trois heures** — D156
 venait de trouver la même sur `WebView`, et sa leçon était écrite noir sur blanc.
 
