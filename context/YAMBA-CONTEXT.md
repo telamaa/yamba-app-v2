@@ -2669,9 +2669,75 @@ corrige le web sur ce que le natif avait mis en lumiere — jamais l'inverse.
 5. **« CI OK » se COMPTE** : `gh pr checks --watch` est sorti en code 0 avec un
    controle rouge.
 
+## Chantier CLES D'ACCES et VERROU BIOMETRIQUE (nuit du 02/12/2026)
+
+Lot 1 du cahier de nuit, en quatre PR mergees (#471 → #474, 21/21 chacune).
+**Le mot « biometrie » recouvrait DEUX mecanismes, et les confondre produisait un
+defaut de securite des la premiere ligne** (D153 0B) :
+
+| | Verrou d'APPLICATION (mobile) | Cle d'ACCES (web + serveur) |
+|---|---|---|
+| La biometrie prouve | au TELEPHONE, que c'est son proprietaire | au SERVEUR, qu'un appareil enregistre a signe |
+| Ce qui est deverrouille | un secret local (trousseau / Keystore) | rien — elle autorise la SIGNATURE d'un defi |
+| Ce que Yamba recoit | **rien** | une cle PUBLIQUE et une signature |
+| Remplace le mot de passe | non | non |
+
+**Aucune donnee biometrique n'entre dans Yamba** : c'est une propriete du
+protocole, pas une promesse. Le visage et l'empreinte ne quittent pas l'enclave
+securisee de l'appareil.
+
+### Les quatre lots
+
+- **D153 + D153 bis** `feat/lot1-backend-webauthn` — modele Prisma ADDITIF
+  (`WebAuthnCredential`), sept routes, `@simplewebauthn/server` 14.1.0. Le defi
+  vit en Redis (usage unique, 5 min, **consomme AVANT la verification**). **Le
+  piege que seule la requete reelle a montre** : `rpID` valait `192.168.1.155`
+  (la consigne LAN de D48 met l'IP dans `USER_APP_URL`) — la derivation etait
+  juste, la VALEUR inutilisable. Tout litteral IP est desormais refuse.
+- **D154** `feat/lot1-verrou-biometrique-mobile` — le verrou d'application.
+  **Le cahier demandait deux garanties qui s'excluent** (invalidation si la
+  biometrie change / repli par le code de l'appareil) : arbitrage ecrit,
+  `disableDeviceFallback: true` et le repli est le mot de passe. L'invalidation
+  vient du SYSTEME (`biometryCurrentSet`), pas de notre code.
+- **D155** `feat/lot1-cles-dacces-sur-le-site` — la connexion par cle d'acces.
+  **On ne peut pas savoir si quelqu'un possede une cle sans la lui demander**,
+  donc pas de bouton : l'interface conditionnelle du navigateur fait apparaitre
+  la cle dans la saisie automatique, et seulement si elle existe.
+- **D156** `feat/lot1-securite-sur-le-telephone` — lister et revoquer depuis
+  l'app. **Le telephone ne peut pas CREER de cle** (aucun module du SDK 58
+  n'expose les API natives — mesure). « Rien » et « on ne sait pas » ne sont pas
+  le meme « rien » : un quatrieme etat, `erreur`.
+
+### Ce que ce chantier a (re)appris
+
+1. **Une regle juste peut recevoir une valeur inutilisable, et seule la requete
+   reelle le dit.** Les fiches tiennent la FONCTION ; seule la requete tient la
+   CONFIGURATION.
+2. **Un grep du bundle servi ne prouve rien si le bundle recupere n'est pas
+   celui que l'appareil a recu** — cherche d'abord un symbole dont tu es SUR
+   qu'il y est (temoin negatif, trois secondes, une heure economisee).
+3. **La capture est precedee d'une PREUVE de rechargement** (`force-stop` +
+   attendre une nouvelle ligne « Android Bundled »). Fast Refresh echoue en
+   silence ; un demarrage a froid ne le peut pas.
+4. **Un detecteur cherche dans le CODE, une verification « la raison est
+   ecrite » cherche dans les COMMENTAIRES.** Deux fiches ont rougi sur leur
+   propre commentaire — septieme fois ce mois-ci.
+5. **La parite se garde sur la REGLE, pas toujours sur le fichier.** Copier ce
+   qui ne sert pas, c'est s'engager a maintenir ce qu'on n'utilise pas.
+
+### Etat de la configuration — A LIRE AVANT DE TESTER
+
+Les cles d'acces sont **indisponibles par conception** tant que `USER_APP_URL`
+porte une adresse IP. Pour les essayer : `USER_APP_URL=http://localhost:3000`
+dans le `.env` RACINE, puis relancer auth-service **et** user-ui (et dans cet
+etat la consigne LAN de D48 ne s'applique plus). Detail de la recette manuelle,
+plateforme par plateforme : `docs/NIGHT-LOG-2026-12-02.md`.
+
 ## Ce qui RESTE — Jalon 5 (iOS)
 
-- Meme base ; Sign in with Apple (obligatoire si login social), Apple Pay
+- Meme base ; Sign in with Apple — **la route serveur existe depuis D144**
+  (`POST /auth/apple`, JWT verifie contre le JWKS d'Apple, zero dependance
+  nouvelle) ; il reste le bouton natif et la feuille systeme. Apple Pay
   via Stripe, permissions camera/photos/notifications avec textes d'usage,
   TestFlight, review App Store (guidelines marketplace : paiement de
   services physiques hors IAP = OK, a documenter dans la note de review).
