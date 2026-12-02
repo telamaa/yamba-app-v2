@@ -109,6 +109,10 @@ model User {
 
   consentLogs ConsentLog[]
 
+  /// D153 — les cles d'acces (WebAuthn) du membre. Ajout ADDITIF : aucune
+  /// colonne existante n'est touchee, aucune donnee n'est perdue.
+  passkeys WebAuthnCredential[]
+
   // Lifecycle
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1565,4 +1569,66 @@ type TripFamilyCondition {
   familyKey    ParcelFamily
   mode         FamilyConditionMode @default(ACCEPT)
   surchargePct Int?
+}
+
+/// C-PR8b (D63 4A) — ce qui survit à un compte effacé : l'identifiant Stripe Connect (obligations comptables,
+/// litiges de paiement) et la trace de l'effacement. Jamais de nom, d'email ni de téléphone ici.
+/// Une cle d'acces (passkey / WebAuthn) enregistree par un membre — D153.
+///
+/// POURQUOI EN BASE ET PAS EN REDIS : les sessions de ce depot vivent en Redis
+/// (`refresh_jti:*`), donc elles sont ephemeres. Une cle d'acces est un
+/// IDENTIFIANT DURABLE : elle survit a la session, au navigateur, et au
+/// telephone quand elle est synchronisee. Le DEFI, lui, reste en Redis — il est
+/// a usage unique (voir `webauthn.service.ts`).
+///
+/// CE QUI N'EST PAS ICI, ET NE LE SERA JAMAIS : aucune donnee biometrique. Le
+/// serveur ne recoit qu'une CLE PUBLIQUE et des signatures ; le visage ou
+/// l'empreinte ne quittent pas l'enclave de l'appareil. Ce n'est pas une
+/// promesse de Yamba, c'est une propriete du protocole WebAuthn.
+model WebAuthnCredential {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  /// L'identifiant de la cle, en base64url. UNIQUE a l'echelle du service :
+  /// c'est par lui que la verification retrouve la cle publique, avant meme de
+  /// savoir de quel membre il s'agit (connexion par cle d'acces).
+  credentialId String @unique
+
+  /// La cle PUBLIQUE, en base64url. Elle ne permet pas de se faire passer pour
+  /// le membre : elle ne sert qu'a verifier une signature.
+  publicKey String
+
+  /// `signCount` de la specification. **Un compteur qui RECULE signale un
+  /// clonage** : la verification refuse, et ce champ doit donc etre mis a jour
+  /// apres CHAQUE usage — un garde-fou qu'on ne persiste pas ne garde rien
+  /// (lecon de D138).
+  counter Int @default(0)
+
+  /// `usb`, `nfc`, `ble`, `internal`, `hybrid`… Sert au navigateur a proposer le
+  /// bon geste a la reconnexion.
+  transports String[]
+
+  /// « singleDevice » ou « multiDevice ». La documentation de la bibliotheque
+  /// ecrit explicitement « Should be kept in a DB for later reference! » : une
+  /// cle NON sauvegardee disparait avec l'appareil, et c'est ce qui permettra
+  /// d'avertir un membre qui n'en possede qu'une seule.
+  deviceType String
+  backedUp   Boolean @default(false)
+
+  /// Le nom que le membre lit dans Parametres -> Securite. Jamais un
+  /// identifiant technique (D83) : « iPhone de Josephine », pas un AAGUID.
+  name String
+
+  /// L'AAGUID du fabricant. Conserve pour pouvoir NOMMER la cle plus tard sans
+  /// redemander au membre ; jamais montre tel quel.
+  aaguid String?
+
+  createdAt  DateTime  @default(now())
+  /// `null` = jamais utilisee depuis l'enregistrement. Ecrit EXPLICITEMENT a
+  /// null a la creation : un champ absent n'est filtrable par aucune requete
+  /// Prisma+Mongo (piege paye sept fois dans ce depot).
+  lastUsedAt DateTime?
+
+  @@index([userId, createdAt(sort: Desc)])
 }

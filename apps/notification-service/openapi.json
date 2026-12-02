@@ -22616,6 +22616,176 @@
         ],
         "additionalProperties": false
       },
+      "Passkey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "name": {
+            "type": "string",
+            "description": "Written BY the member; defaults to the device label (« Chrome · macOS »), never an AAGUID (D83)"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "singleDevice",
+              "multiDevice"
+            ],
+            "description": "multiDevice = synced passkey (iCloud Keychain, Google Password Manager)"
+          },
+          "backedUp": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = never used since registration"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceType",
+          "backedUp",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "additionalProperties": false,
+        "description": "A registered passkey as the member sees it. The public key, the signature counter and the credential id NEVER leave the server"
+      },
+      "PasskeyListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Passkey"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Newest first"
+      },
+      "PasskeyResponse": {
+        "type": "object",
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/Passkey"
+          }
+        },
+        "required": [
+          "passkey"
+        ],
+        "additionalProperties": false
+      },
+      "PasskeyRenameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "PasskeyRegistrationOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "options": {}
+        },
+        "required": [
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "PublicKeyCredentialCreationOptionsJSON (W3C WebAuthn), to pass to navigator.credentials.create(). residentKey and userVerification are both `required`: a successful biometric or device-code gesture is mandatory to register"
+      },
+      "PasskeyRegistrationVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "response": {},
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "response"
+        ],
+        "additionalProperties": false,
+        "description": "RegistrationResponseJSON from @simplewebauthn/browser's startRegistration()"
+      },
+      "PasskeyAuthenticationOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "ceremonyId": {
+            "type": "string"
+          },
+          "options": {}
+        },
+        "required": [
+          "ceremonyId",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "No email is asked and none is revealed: the passkey is discoverable, so the DEVICE offers the accounts it holds. `ceremonyId` carries the one-time challenge (5 min) and is echoed back on verify — it is not a secret, the signature is"
+      },
+      "PasskeyAuthenticationVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "ceremonyId": {
+            "type": "string"
+          },
+          "response": {},
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ceremonyId",
+          "response"
+        ],
+        "additionalProperties": false,
+        "description": "AuthenticationResponseJSON from startAuthentication(). Opens the SAME session as a password login (same jti, same policy, same revocation)"
+      },
+      "PasskeyRevokedResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "const": true
+          },
+          "noPasskeyLeft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revoked",
+          "noPasskeyLeft"
+        ],
+        "additionalProperties": false,
+        "description": "noPasskeyLeft is INFORMATION, not a refusal: removing the last passkey is allowed — password and email code remain open (D96, D97)"
+      },
       "CarrierProfileRequest": {
         "type": "object",
         "properties": {

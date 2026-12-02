@@ -30,6 +30,10 @@ describe("ME_USER_SELECT — la réponse de /auth/me est une liste blanche, pas 
       // relations de collection, jamais chargées par /auth/me
       "addresses", "trips", "reviewsReceived", "reviewsGiven", "following", "followers",
       "savedRoutes", "tripFavorites", "identities", "consentLogs",
+      // D153 — les clés d'accès ont LEUR route (`GET /auth/me/passkeys`), avec sa
+      // propre projection en liste blanche. Les charger ici enverrait la clé
+      // publique et le compteur de signature à chaque ouverture de l'application.
+      "passkeys",
     ]);
     const nonClasses = champsDuModele().filter((c) => !connus.has(c));
     expect(nonClasses).toEqual([]); // ← un champ ajouté au modèle doit être classé ici

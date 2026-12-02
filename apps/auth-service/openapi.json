@@ -1497,6 +1497,510 @@
         }
       }
     },
+    "/auth/me/passkeys": {
+      "get": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "me"
+        ],
+        "summary": "My registered passkeys (D153)",
+        "description": "The public key, the signature counter and the credential id never leave the server. Reading the list needs NO sudo: it changes nothing and reveals nothing a logged-in member does not already know.",
+        "operationId": "listMyPasskeys",
+        "responses": {
+          "200": {
+            "description": "Passkeys, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PASSKEYS_UNAVAILABLE — USER_APP_URL not configured on this environment (A220)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/passkeys/registration/options": {
+      "post": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "me"
+        ],
+        "summary": "Start registering a passkey (sudo)",
+        "description": "Requires the sudo window (403 SUDO_REQUIRED). Already-registered devices are excluded so the member cannot add a second passkey on the same device and believe he added a device. The challenge lives 5 minutes in Redis.",
+        "operationId": "startPasskeyRegistration",
+        "responses": {
+          "200": {
+            "description": "Creation options",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRegistrationOptionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — details.code = SUDO_REQUIRED when the sudo window is closed (D65)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PASSKEYS_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/passkeys/registration/verify": {
+      "post": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "me"
+        ],
+        "summary": "Finish registering a passkey (sudo)",
+        "description": "The challenge is consumed BEFORE verification, whatever it says: a challenge that survives a failure is replayable. No email is sent — the sudo window was just opened by a code sent to the mailbox.",
+        "operationId": "finishPasskeyRegistration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegistrationVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MISSING_FIELDS, or CHALLENGE_EXPIRED (5-minute window)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "PASSKEY_VERIFICATION_FAILED — the exact reason stays server-side",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — details.code = SUDO_REQUIRED when the sudo window is closed (D65)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PASSKEY_ALREADY_REGISTERED, or PASSKEYS_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me/passkeys/{id}": {
+      "patch": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "me"
+        ],
+        "summary": "Rename a passkey",
+        "description": "The name is the only text of this object the member reads.",
+        "operationId": "renameMyPasskey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Passkey id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (ValidationError — details.errors per field when available)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NotFoundError)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "me"
+        ],
+        "summary": "Revoke a passkey (sudo)",
+        "description": "404 (not 403) when the passkey belongs to someone else. Removing the LAST one is allowed: noPasskeyLeft says so, the password and the email code remain open.",
+        "operationId": "revokeMyPasskey",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Passkey id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRevokedResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token; suspended account (isAuthenticated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — details.code = SUDO_REQUIRED when the sudo window is closed (D65)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (NotFoundError)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkeys/authentication/options": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Start a passkey sign-in (public)",
+        "description": "No email is asked and none is revealed: the passkey is discoverable, so the device offers the accounts it holds. Asking for the address first would be an account-existence oracle (the ANO-API-18 defect, transposed).",
+        "operationId": "startPasskeyAuthentication",
+        "responses": {
+          "200": {
+            "description": "Request options + ceremonyId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyAuthenticationOptionsResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PASSKEYS_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/passkeys/authentication/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Finish a passkey sign-in (public)",
+        "description": "Opens the SAME session as a password login (same jti, same inactivity policy, same revocation) and sets the same cookies — or returns `tokens` with `x-token-delivery: body` (A201). A signature counter that went backwards is refused (cloned authenticator) and the new counter is persisted. A suspended account is refused as with a password.",
+        "operationId": "finishPasskeyAuthentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyAuthenticationVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MISSING_FIELDS or CHALLENGE_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "PASSKEY_VERIFICATION_FAILED, PASSKEY_COUNTER_REGRESSION or ACCOUNT_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PASSKEYS_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me/password": {
       "post": {
         "security": [
@@ -29521,6 +30025,176 @@
           "erased"
         ],
         "additionalProperties": false
+      },
+      "Passkey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ObjectId"
+          },
+          "name": {
+            "type": "string",
+            "description": "Written BY the member; defaults to the device label (« Chrome · macOS »), never an AAGUID (D83)"
+          },
+          "deviceType": {
+            "type": "string",
+            "enum": [
+              "singleDevice",
+              "multiDevice"
+            ],
+            "description": "multiDevice = synced passkey (iCloud Keychain, Google Password Manager)"
+          },
+          "backedUp": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+          },
+          "lastUsedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = never used since registration"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "deviceType",
+          "backedUp",
+          "createdAt",
+          "lastUsedAt"
+        ],
+        "additionalProperties": false,
+        "description": "A registered passkey as the member sees it. The public key, the signature counter and the credential id NEVER leave the server"
+      },
+      "PasskeyListResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Passkey"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false,
+        "description": "Newest first"
+      },
+      "PasskeyResponse": {
+        "type": "object",
+        "properties": {
+          "passkey": {
+            "$ref": "#/components/schemas/Passkey"
+          }
+        },
+        "required": [
+          "passkey"
+        ],
+        "additionalProperties": false
+      },
+      "PasskeyRenameRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "PasskeyRegistrationOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "options": {}
+        },
+        "required": [
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "PublicKeyCredentialCreationOptionsJSON (W3C WebAuthn), to pass to navigator.credentials.create(). residentKey and userVerification are both `required`: a successful biometric or device-code gesture is mandatory to register"
+      },
+      "PasskeyRegistrationVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "response": {},
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "response"
+        ],
+        "additionalProperties": false,
+        "description": "RegistrationResponseJSON from @simplewebauthn/browser's startRegistration()"
+      },
+      "PasskeyAuthenticationOptionsResponse": {
+        "type": "object",
+        "properties": {
+          "ceremonyId": {
+            "type": "string"
+          },
+          "options": {}
+        },
+        "required": [
+          "ceremonyId",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "No email is asked and none is revealed: the passkey is discoverable, so the DEVICE offers the accounts it holds. `ceremonyId` carries the one-time challenge (5 min) and is echoed back on verify — it is not a secret, the signature is"
+      },
+      "PasskeyAuthenticationVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "ceremonyId": {
+            "type": "string"
+          },
+          "response": {},
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ceremonyId",
+          "response"
+        ],
+        "additionalProperties": false,
+        "description": "AuthenticationResponseJSON from startAuthentication(). Opens the SAME session as a password login (same jti, same policy, same revocation)"
+      },
+      "PasskeyRevokedResponse": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "boolean",
+            "const": true
+          },
+          "noPasskeyLeft": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revoked",
+          "noPasskeyLeft"
+        ],
+        "additionalProperties": false,
+        "description": "noPasskeyLeft is INFORMATION, not a refusal: removing the last passkey is allowed — password and email code remain open (D96, D97)"
       },
       "CarrierProfileRequest": {
         "type": "object",
