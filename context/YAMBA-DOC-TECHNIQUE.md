@@ -25822,3 +25822,214 @@ d'accès* (durable).
 Vérifié : `npx nx test auth-service` 522/522 · `npx nx build auth-service` · le bundle construit
 démarre et répond `/health` `ok` · `npm ci --dry-run` · `npm run generate:openapi` (les cinq
 documents, le registre Zod étant partagé).
+
+---
+
+# D154 — Le verrou biométrique du téléphone, lot 1 ② du cahier de nuit (02/12/2026)
+
+> PR : `feat/lot1-verrou-biometrique-mobile`. **Deuxième des quatre PR du lot
+> « déverrouillage biométrique »**, et la première qui se voit : le verrou
+> d'application sur iOS et Android, plus sa rangée dans Paramètres → Sécurité.
+
+## Ce que ce verrou est, dans les termes de D153
+
+D153 0B avait nommé **deux** mécanismes que le mot « biométrie » recouvre. Celui-ci est le premier.
+
+| | Ce lot (verrou d'application) | Lot ① et ③ (clé d'accès) |
+|---|---|---|
+| La biométrie prouve | au **téléphone**, que c'est son propriétaire | au **serveur**, qu'un appareil enregistré a signé |
+| Ce qui est déverrouillé | un **secret local** (trousseau / Keystore) | rien — elle autorise la **signature** d'un défi |
+| Ce que Yamba reçoit | **rien** | une clé publique et une signature |
+| Remplace le mot de passe | non | non |
+
+**Et il faut le dire franchement : c'est une PORTE, pas une frontière de chiffrement.** Le jeton de
+session continue de vivre dans le trousseau au même endroit qu'avant ; le verrou décide de ce que
+l'**écran** montre. En faire une vraie frontière demanderait de lire le jeton *sous* la biométrie à
+chaque renouvellement — un geste toutes les quinze minutes, et un membre enfermé dehors le jour où son
+capteur tombe en panne. *Un garde-fou qui transforme une panne de capteur en perte de compte protège
+moins qu'il ne coûte.*
+
+## La contradiction du cahier, et l'arbitrage
+
+Le cahier demande **deux choses qui s'opposent** sur un point précis :
+
+> « invalidation si la biométrie de l'appareil change »
+> « le repli reste toujours possible (code de l'appareil, mot de passe/OTP) »
+
+Si le **code de l'appareil** ouvre le verrou de Yamba, alors quelqu'un qui connaît ce code peut
+enrôler son propre visage et entrer — exactement ce que l'invalidation cherchait à empêcher.
+
+**Arbitrage** : `disableDeviceFallback: true` (le code de l'appareil n'ouvre pas ce verrou) et le
+repli est le **mot de passe ou le code e-mail** (D96, D97), offert à chaque instant sur l'écran de
+verrou. *Le repli existe donc toujours ; il n'est simplement pas celui qui annulerait la garantie.*
+
+## Les quatre fichiers
+
+```
+apps/mobile/src/
+├── lib/verrou-biometrique.ts         ← DÉCIDE   (pur, zéro import, 40 fiches)
+├── lib/verrou-biometrique-store.ts   ← PARLE au trousseau et au capteur
+├── lib/verrou-context.tsx            ← TIENT l'état et écoute le cycle de vie
+└── components/verrou/ecran-de-verrou.tsx ← MONTRE
+```
+
+Même découpage que `webauthn.rules.ts` / `webauthn.service.ts` du lot ① : *un littéral qui vit dans
+un service ne protège que ce service.* Et le fichier pur ne peut pas importer les deux modules
+natifs — `testEnvironment: node` ne les monte pas (frontière A223).
+
+## La sentinelle : l'invalidation n'est pas du code que nous écrivons
+
+Le cahier veut que la biométrie *déverrouille un secret stocké localement*. Un `authenticateAsync` ne
+donne ni secret ni invalidation : il pose une question et rend un booléen.
+
+On écrit donc une **sentinelle** — une valeur aléatoire sans aucun sens — avec
+`requireAuthentication: true`, ce qui vaut (lu dans le `.d.ts` d'`expo-secure-store` 58.0.3) :
+
+| Plateforme | Équivalent natif | Effet |
+|---|---|---|
+| iOS | `biometryCurrentSet` | le système **supprime** l'entrée dès qu'un visage ou une empreinte est ajouté ou retiré |
+| Android | `setUserAuthenticationRequired(true)` | la clé est invalidée dans les mêmes conditions |
+
+**Lire la sentinelle EST le geste** : l'invite vient du système, donc on ne demande pas deux fois
+(`authenticateAsync` *puis* une lecture afficherait deux Face ID à la suite pour une seule intention).
+
+Elle vit dans **son propre `keychainService`**, parce que la documentation du paquet l'exige :
+« *Complete functionality is unlocked only with a freshly generated key — this would not work in
+tandem with the `keychainService` value used for the others non-authenticated operations.* »
+
+## L'ordre d'armement, et pourquoi il n'est pas interchangeable
+
+```ts
+// ① le geste — le cahier l'exige, et sur iOS écrire une entrée NEUVE ne prompte pas
+const resultat = await LocalAuthentication.authenticateAsync({ promptMessage, disableDeviceFallback: true });
+if (issueDuGeste(resultat) !== 'reussi') return { arme: false, issue };
+// ② la sentinelle — si elle échoue, ON N'ACTIVE PAS
+if (!(await poserLaSentinelle(message))) return { arme: false, issue: 'sansSentinelle' };
+// ③ le drapeau, EN DERNIER
+if (!(await ecrireLeReglage(CLE_ACTIF, '1'))) { await oublierLaSentinelle(); return …; }
+```
+
+- Sans ① : « activer Face ID » n'aurait rien vérifié du tout.
+- Sans le refus de ② : le verrou perdrait l'invalidation, c'est-à-dire la moitié de ce qu'il promet.
+  *Une propriété de sécurité qui disparaît en silence est pire qu'une fonction absente* (D138).
+- ③ en dernier : écrit avant, il affirmerait un verrou armé que rien ne garde.
+
+Et au **désarmement**, la sentinelle part **avant** le drapeau : dans l'autre ordre, une coupure
+laisserait une entrée protégée orpheline que plus rien dans l'app ne sait lire ni effacer.
+
+## Trois états d'aptitude, parce que le cahier en distingue trois
+
+| Aptitude | Condition | Ce que la page fait |
+|---|---|---|
+| `prete` | capteur **et** enrôlement | la rangée porte un **interrupteur** |
+| `sansBiometrie` | capteur, rien d'enregistré | la rangée porte une **valeur** et **renvoie aux réglages du téléphone** |
+| `incompatible` | pas de capteur | **la rangée n'existe pas** |
+
+*Une rangée qui s'affiche sur un appareil qui ne peut pas la servir est le défaut de D100 ; une
+rangée masquée parce que rien n'est enregistré est le défaut inverse — le membre croit que Yamba ne
+sait pas faire.*
+
+## Le cycle de vie : deux pièges payés
+
+**① `null` verrouille, et une horloge qui recule aussi.**
+
+```ts
+if (entree.partiA === null) return true;                      // on ne sait pas : on verrouille
+if (!Number.isFinite(entree.partiA)) return true;             // NaN ne passe aucune comparaison
+if (entree.maintenant - entree.partiA < 0) return true;        // horloge revenue en arrière
+return ecoule >= SECONDES_DU_DELAI[entree.delai] * 1000;
+```
+
+*Quand on persiste un état, on demande ce que sa valeur vide veut dire* (D106). Et un `partiA` dans
+le futur rendrait un écart **négatif**, donc inférieur à tout délai, donc « pas besoin de
+verrouiller » — exactement le contournement qu'un verrou doit refuser.
+
+**② iOS passe par `inactive` avant `background` — y compris pour l'invite Face ID elle-même.**
+On horodate le départ sur les deux états, mais **on ne décide qu'au retour en `active`** : décider à
+l'aller ferait verrouiller l'écran pendant que l'invite système est affichée, c'est-à-dire pendant le
+déverrouillage. Et au retour, **on ne déverrouille jamais** : seul le geste ouvre.
+
+## Le désarmement suit `signOut`, pas « la session est devenue anonyme »
+
+La nuance décide du comportement : une session **expirée** pendant que l'app était fermée rend aussi
+« anonyme », et désarmer dans ce cas ferait disparaître tout seul un réglage posé par le membre.
+*Se déconnecter est un geste ; expirer est un accident.*
+
+Le câblage reprend celui du thème (D147) : un second contexte qui ne porte qu'un geste, que `signOut`
+appelle — parce que `SessionProvider` est le **parent** de `VerrouProvider` et ne peut pas lire son
+contexte.
+
+## Le `NSFaceIDUsageDescription` était en anglais, et aucun contrôle ne le voyait
+
+`app.json` déclarait `"expo-secure-store"` en **chaîne nue**, donc le greffon appliquait sa phrase par
+défaut, lue dans son code (`plugin/build/withSecureStore.js`, constante `FACEID_USAGE`) :
+
+> « *Allow Yamba to access your Face ID biometric data.* »
+
+Cette chaîne ne vit ni dans un dictionnaire i18n, ni dans un composant : **ni `tsc`, ni le contrôle
+i18n de la CI, ni le harnais ne la regardent.** *Une chaîne visible par l'utilisateur qui n'est pas
+dans un dictionnaire est une chaîne que personne ne traduira.*
+
+```jsonc
+["expo-secure-store", { "faceIDPermission": "Yamba utilise Face ID pour déverrouiller…" }],
+"locales": { "fr": "./locales/fr.json", "en": "./locales/en.json" }
+```
+
+`expo.locales` produit les `InfoPlist.strings` par langue (vérifié dans
+`@expo/config-plugins/build/ios/Locales.js`). Une fiche confronte la phrase à celle du paquet, pour
+qu'un retour au défaut rougisse.
+
+## Deux défauts trouvés EN REGARDANT, et un faux négatif de mesure
+
+**① Le libellé tronqué, et un commentaire de gabarit qui affirmait l'inverse.** Première capture :
+« Verrouiller Ya… » avec la valeur « Réglages du téléphone » entière. Or `rangee-de-reglage.tsx`
+déclarait, mot pour mot : *« Le libellé prend la place et NE cède pas : c'est la valeur qui
+s'abrège. »*
+
+La cause tient à une propriété de flexbox que la phrase ignorait : `flex: 1` vaut
+`flexGrow:1 flexShrink:1 flexBasis:0%`. Le libellé part donc d'une base **nulle** et ne reçoit que
+l'espace **libre** — le conteneur moins la largeur intrinsèque de la valeur, qui, elle, part de
+`auto`. *La valeur se sert d'abord.* Le gabarit n'est pas changé (inverser la priorité ferait
+déborder un libellé long et pousserait la valeur hors de la rangée : on remplacerait un cas gênant
+par un cas pire) — **l'affirmation est corrigée**, et la règle réelle est épinglée : *une valeur de
+rangée est courte ; une phrase va dans le pied du bloc.* Valeur → « Non configuré ». Re-vu à l'écran :
+« Verrouiller Yamba · Non configuré › », aligné sur les autres rangées.
+
+**② Un message qui affirmait une cause invérifiable.** Le calque disait « La biométrie de ce téléphone
+a changé ». Or une lecture qui rend `null` peut aussi venir d'un trousseau indisponible. Le texte
+énonce désormais l'**effet**, et la cause au conditionnel : *un message qui affirme une cause qu'on ne
+peut pas prouver ment une fois sur deux.*
+
+**③ Le faux négatif, qui vaut d'être retenu.** La première vérification du bundle servi a rendu
+**zéro occurrence** de tout mon code — et aussi de `CATALOGUE_DICONES`, qui est dans le dépôt depuis
+D143. L'URL de bundle ne portait pas `transform.routerRoot=src/app`, donc Metro n'y avait mis que
+`node_modules`. *Un grep du bundle servi ne prouve quelque chose que si le bundle récupéré est celui
+que l'appareil a reçu.* Avec le bon paramètre : `doitVerrouillerAuRetour` ×3, `ICONE_DU_GENRE` ×4,
+`requireAuthentication` ×14, `_componentsVerrouEcranDeVerrou` ×2, `hasHardwareAsync` ×7.
+
+## Ce que ce poste ne peut pas vérifier, et qui est dit avant la recette
+
+Le paquet prévient lui-même : `requireAuthentication` **ne fonctionne pas dans Expo Go** (le
+`NSFaceIDUsageDescription` manque à l'hôte), et « *requires a real device for testing since
+emulators/simulators do not require biometric authentication when retrieving secrets* ».
+
+| | État |
+|---|---|
+| La rangée, son libellé, le renvoi aux réglages | **vu** (émulateur Pixel 6, thème sombre) |
+| Le calque de verrou, son texte, sa sortie unique | **vu** (sonde temporaire, révoquée) |
+| L'armement, le geste réel, l'invalidation | **non vu** — exige un appareil réel et une vraie compilation |
+| Le thème clair du calque | **non vu** — une fiche pin l'absence de toute couleur littérale à sa place |
+| iOS | **non vu** — ce Mac ne compile pas pour iOS (macOS 13.7.8 / Xcode 15.2) |
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 204 / 101 suites (dérivé : 2 282 − 78) | **2 282 / 104 suites** (mesuré) |
+| dont ce lot | — | **78** (`verrou-biometrique` 40, `verrou-biometrique-config` 32, `page-de-parametres` +6) |
+| Noms d'icônes au catalogue | 52 | **55** (mesuré : `visage`, `empreinte`, `iris` — leurs neuf valeurs vérifiées dans les trois paquets installés) |
+| Dépendances | — | **+1** (`expo-local-authentication` 58.0.3, dans `apps/mobile`, pas à la racine) |
+
+Vérifié : `npx nx test @yamba-app/mobile` 2 282/2 282 · `npx nx typecheck @yamba-app/mobile`
+(double programme) · `node scripts/check-i18n-messages.mjs` miroir parfait · `npm ci --dry-run` ·
+bundle servi contrôlé avec le bon `routerRoot`.
