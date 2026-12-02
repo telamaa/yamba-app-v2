@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import { CardSection } from "@/components/dashboard/DashboardUI";
+import PasskeysSection from "@/components/dashboard/sections/PasskeysSection"; // D155
 import PrivacySection from "@/components/dashboard/sections/PrivacySection";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import useUser from "@/hooks/useUser";
@@ -196,6 +197,11 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
           ))}
         </ul>
       </CardSection>
+
+      {/* D155 — les clés d'accès : ajouter, renommer, retirer. Entre les appareils
+          connectés et les données, parce que c'est un moyen de SE CONNECTER —
+          et que les deux listes d'appareils du produit se lisent ensemble. */}
+      <PasskeysSection copy={copy} />
 
       {/* C-PR8b (D63) — mes données : relance, export, effacement (sous la même porte sudo) */}
       <PrivacySection copy={copy} />

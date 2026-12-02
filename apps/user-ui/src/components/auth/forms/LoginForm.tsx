@@ -54,11 +54,13 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound } from "lucide-react";
 import LoadingDots from "@/components/ui/LoadingDots";
 import { useFlashToast } from "@/hooks/useFlashToast";
 import { sanitizeRedirect, withRedirect } from "@/lib/auth/safe-redirect";
 import GoogleSignInButton from "@/components/auth/shared/GoogleSignInButton";
+import { usePasskeySignIn } from "@/components/auth/usePasskeySignIn"; // D155
+import { NAMESPACE_DES_MESSAGES } from "@/lib/auth/passkeys"; // D155
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getApiErrorData,
@@ -103,6 +105,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const t = useTranslations("auth.login");
   const tc = useTranslations("auth.common");
   const ts = useTranslations("auth.social");
+  const tp = useTranslations(NAMESPACE_DES_MESSAGES); // D155
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -160,6 +163,15 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
     },
     onError: (err) => setError(messageOf(err)),
   });
+
+  /**
+   * **D155 — LA CLÉ D'ACCÈS, ET ELLE NE DEMANDE AUCUNE ADRESSE.** Elle est
+   * « découvrable » : c'est l'APPAREIL qui propose les comptes qu'il connaît.
+   * Sa place est donc à l'ÉTAPE 1, en alternative au fait de taper une adresse
+   * — la mettre parmi les méthodes de l'étape 2, après avoir fait saisir
+   * l'adresse, gaspillerait tout l'intérêt du mécanisme.
+   */
+  const clefDAcces = usePasskeySignIn({ redirectTo, rememberMe: remember, onSuccessAction });
 
   /** Étape 1 → la confirmation d'adresse (le geste du mobile, à l'identique). */
   const onContinue = (event: FormEvent) => {
@@ -250,7 +262,11 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         type="email"
         inputMode="email"
         enterKeyHint={step === "identifier" ? "go" : "next"}
-        autoComplete="email"
+        /* D155 — `username webauthn` fait apparaître la clé d'accès DANS la
+           liste de saisie automatique, et seulement si le membre en a une.
+           `email` sinon : le mot `webauthn` sur un navigateur qui ne sait pas
+           le lire n'apporte rien et brouille la saisie automatique. */
+        autoComplete={clefDAcces.autocomplete}
         placeholder={t("emailPlaceholder")}
         value={email}
         onChange={(e) => {
@@ -294,6 +310,28 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
       </div>
 
       <div className="space-y-2">
+        {/* D155 — le chemin le plus court en premier. Il n'apparaît QUE si
+            l'interface conditionnelle manque : là où elle existe, la clé est
+            déjà dans la liste de saisie automatique du champ, et un bouton de
+            plus pourrait mener à « annulé » pour qui n'a pas de clé — le
+            contrôle mort de D100. */}
+        {clefDAcces.offre === "bouton" && (
+          <button
+            type="button"
+            onClick={clefDAcces.lancer}
+            disabled={clefDAcces.enCours}
+            aria-busy={clefDAcces.enCours}
+            className={methodBtn}
+          >
+            <Fingerprint size={16} aria-hidden="true" />
+            {t("methodPasskey")}
+          </button>
+        )}
+        {clefDAcces.cleDErreur !== null && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-200">
+            {tp(clefDAcces.cleDErreur)}
+          </div>
+        )}
         <button type="button" onClick={() => goToPassword(emailValid)} className={methodBtn}>
           <KeyRound size={16} aria-hidden="true" />
           {t("methodPassword")}

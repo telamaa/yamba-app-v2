@@ -26033,3 +26033,172 @@ emulators/simulators do not require biometric authentication when retrieving sec
 Vérifié : `npx nx test @yamba-app/mobile` 2 282/2 282 · `npx nx typecheck @yamba-app/mobile`
 (double programme) · `node scripts/check-i18n-messages.mjs` miroir parfait · `npm ci --dry-run` ·
 bundle servi contrôlé avec le bon `routerRoot`.
+
+---
+
+# D155 — Les clés d'accès sur le site, lot 1 ③ du cahier de nuit (02/12/2026)
+
+> PR : `feat/lot1-cles-dacces-sur-le-site`. **Troisième des quatre PR du lot** : se connecter avec une
+> clé d'accès, et gérer ses clés depuis Paramètres → Sécurité. Le backend est celui du lot ① (D153).
+
+## Le problème qui gouverne tout l'écran de connexion
+
+**On ne peut pas savoir si un visiteur possède une clé d'accès sans la lui demander.** La
+spécification WebAuthn l'interdit — et c'est une bonne chose : le contraire serait un oracle sur
+l'existence des comptes, exactement le défaut ANO-API-18 déjà payé sur la connexion par mot de passe.
+
+Conséquence : un bouton « Se connecter avec une clé d'accès » **peut toujours mener à « annulé »**.
+C'est un contrôle dont on sait d'avance qu'il échouera pour une partie des visiteurs — la famille de
+D100.
+
+La réponse des navigateurs s'appelle l'**interface conditionnelle** : la clé apparaît dans la liste de
+saisie automatique du champ d'adresse, **et seulement si le membre en a une**.
+
+```ts
+export function offreDeConnexion(entree: { supporteWebAuthn: boolean; supporteAutofill: boolean }) {
+  if (!entree.supporteWebAuthn) return 'rien';
+  return entree.supporteAutofill ? 'autofill' : 'bouton';
+}
+```
+
+| Offre | Quand | Ce que le membre voit |
+|---|---|---|
+| `autofill` | WebAuthn **et** interface conditionnelle | sa clé dans la saisie automatique du champ — **aucun bouton** |
+| `bouton` | WebAuthn seul (Safari ancien, certaines versions de Firefox) | un bouton explicite, le moindre mal |
+| `rien` | pas de WebAuthn | rien du tout |
+
+## Et sa place est à l'ÉTAPE 1, pas parmi les méthodes de l'étape 2
+
+La connexion du site est en deux temps depuis D96 : l'adresse, puis le mot de passe. Or **une clé
+d'accès ne demande aucune adresse** — elle est découvrable, c'est l'appareil qui propose les comptes
+qu'il connaît. La mettre après avoir fait saisir l'adresse gaspillerait tout l'intérêt du mécanisme.
+
+```tsx
+autoComplete={clefDAcces.autocomplete}   // "username webauthn" ou "email"
+```
+
+Le mot `webauthn` est **obligatoire et vient en second**. Sur un navigateur qui ne sait pas le lire, il
+n'apporte rien et brouille la saisie automatique : l'attribut reste donc `email`.
+
+## Les quatre fichiers
+
+```
+apps/user-ui/src/
+├── lib/auth/passkeys.ts                      ← DÉCIDE (pur, zéro import, 52 fiches)
+├── services/passkeys.api.ts                  ← APPELLE (deux clients, la cérémonie)
+├── components/auth/usePasskeySignIn.ts       ← la connexion
+└── components/dashboard/sections/PasskeysSection.tsx ← la gestion
+```
+
+`passkeys.api.ts` touche `navigator.credentials` par la bibliothèque : il **ne peut pas** vivre dans
+`src/lib`, que le harnais d'A224 charge en `testEnvironment: node`. *Quand un test ne peut pas charger
+ton code, il te dit où est la frontière.*
+
+**Deux clients, et ce n'est pas un détail** : la connexion est publique (`authApi`, comme le mot de
+passe et Google), la gestion est celle d'un membre (`apiClient` avec `requireAuth`).
+
+## Une cérémonie d'arrière-plan ne parle pas — sauf pour cesser d'offrir
+
+```ts
+if (autofill) {
+  if (duServeur === "PASSKEYS_UNAVAILABLE") setOffre("rien");
+  return;                                    // sinon : silence
+}
+setCleDErreur(cleDeMessage({ codeServeur: duServeur, codeNavigateur: code }));
+```
+
+La cérémonie est annulée chaque fois que le membre part par un autre chemin : afficher « annulé »
+ferait apparaître une erreur que personne n'a provoquée.
+
+**Mais le silence seul était un défaut**, trouvé en raisonnant sur ce que l'écran ferait : un refus du
+SERVEUR ne porte aucun code de navigateur et tombait dans le même silence — le champ continuait
+d'annoncer `webauthn` pour une fonction éteinte.
+
+**Mesuré dans un vrai Chrome**, avant et après le correctif :
+
+| | `autocomplete` du champ | Bouton |
+|---|---|---|
+| Serveur répondant 404 (route absente) | `username webauthn` | 0 |
+| Serveur répondant 409 `PASSKEYS_UNAVAILABLE`, **avant** | `username webauthn` ← le défaut | 0 |
+| Serveur répondant 409 `PASSKEYS_UNAVAILABLE`, **après** | `email` | 0 |
+
+Et `WebAuthnAbortService.cancelCeremony()` au démontage : sans cela la cérémonie survit à la
+navigation et le navigateur refuse la suivante.
+
+## Les deux champs que le lot ① a gardés servent enfin
+
+```ts
+export function clefFragile(clef: { deviceType: string; backedUp: boolean }): boolean {
+  return clef.deviceType === 'singleDevice' && !clef.backedUp;
+}
+export function doitAvertirDeLaFragilite(clefs: readonly {…}[]): boolean {
+  return clefs.length === 1 && clefFragile(clefs[0]);
+}
+```
+
+`credentialDeviceType` et `credentialBackedUp` étaient conservés parce que la documentation de la
+bibliothèque serveur écrit, mot pour mot, « *Should be kept in a DB for later reference!* ». Voici le
+« later ».
+
+Une clé à appareil unique et non sauvegardée disparaît avec l'appareil — ce n'est pas un défaut (une
+clé physique est faite pour cela), mais le membre doit le savoir **si c'est sa seule**. D'où le
+`clefs.length === 1` : *un signal toujours présent n'est pas un signal* (cinquième fois dans ce
+dépôt). *Un champ servi qui meurt avant l'écran est la dette que D137 a nommée.*
+
+## Un seul vocabulaire pour deux écrans
+
+```ts
+export const NAMESPACE_DES_MESSAGES = 'auth.passkeys';
+export const CLE_GENERIQUE = 'errors.generic';
+export function cleDeMessage(entree: { codeServeur?: unknown; codeNavigateur?: string | null }): string
+```
+
+- **Le namespace n'est écrit qu'à un endroit.** Si chaque appelant recollait `auth.passkeys` à la
+  main, l'un d'eux se tromperait — le défaut que D110 a compté 51 fois sur ce front. Une fiche
+  interdit `useTranslations("auth.passkeys")` écrit en dur dans les composants.
+- **Un code inconnu ne s'affiche jamais tel quel** : il retombe sur une phrase générique. Montrer
+  `PASSKEY_COUNTER_REGRESSION` à un membre, c'est le défaut de D83.
+- **Les clés sont calculées**, donc invisibles à `tsc` (un gabarit se type toujours) et au contrôle
+  i18n de la CI (il compare FR et EN *entre eux*). Une fiche vérifie que **chacune des douze existe des
+  deux côtés** et qu'aucune phrase ne contient `PASSKEY_*` ni `ERROR_*`.
+
+## Dix-huit codes, rangés
+
+| Source | Nombre | Rangés en |
+|---|---|---|
+| `WebAuthnErrorCode` (navigateur) | **13** | 5 issues : `annulee` (2), `malConfigure` (4), `incompatible` (3), `dejaEnregistree` (1), `echouee` (3) |
+| `RefusWebAuthn` (serveur, lot ①) | **5** | leur propre phrase |
+| `PASSKEYS_UNAVAILABLE` (contrôleur) | 1 | sa propre phrase |
+
+Les deux recopies sont **confrontées à leurs sources** : le `.d.ts` du paquet installé et
+`webauthn.service.ts`, lus avec `readFileSync` et jamais importés (D93 — et un import à travers une
+frontière de projet est une dépendance de build).
+
+## Un défaut trouvé en regardant la capture
+
+Le libellé du bouton disait « Clé d'accès » tout court, dans une pile où les deux autres disent
+« Continuer avec e-mail et mot de passe » et « Continuer avec Facebook ». *Une liste de méthodes se lit
+comme une liste, pas comme trois phrases écrites séparément.* Corrigé en « Continuer avec une clé
+d'accès », et une fiche compare désormais l'amorce des libellés frères.
+
+## Ce qui a été vu, et ce qui ne l'a pas été
+
+| | État |
+|---|---|
+| La section Sécurité : titre, intro, bouton, état vide, place dans la page | ✅ **vu** (Chrome système, 1280×1000) |
+| L'attribut du champ de connexion, avant et après le correctif | ✅ **mesuré** (Chrome système) |
+| L'absence de bouton en mode interface conditionnelle | ✅ **mesuré** |
+| La LISTE peuplée, le renommage, le retrait | ❌ **non vu** — aucune clé ne peut être créée ici tant que `USER_APP_URL` porte une adresse IP |
+| Le retrait du bouton après un refus serveur | ❌ **non vu** — il faut une session et un clic ; tenu par une fiche |
+| Une cérémonie complète | ❌ **non vu** — il faut `USER_APP_URL=http://localhost:3000` et un authentificateur |
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches user-ui | 473 / 31 suites | **525 / 32 suites** (mesuré : +52) |
+| Codes d'erreur rangés | — | **19** (13 navigateur + 6 serveur) |
+| Dépendances | — | **+1** (`@simplewebauthn/browser` 14.0.0, même majeure que le serveur) |
+
+Vérifié : `npx nx test user-ui` · `npx nx run-many --target=typecheck --all` (11 projets) ·
+`node scripts/check-i18n-messages.mjs` miroir parfait · `npx nx build user-ui` · `npm ci --dry-run`.
