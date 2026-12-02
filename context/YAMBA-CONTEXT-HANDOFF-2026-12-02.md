@@ -49,11 +49,21 @@ testée** (`git diff --quiet <tête> origin/dev`) — *un squash rejoue l'histoi
 
 ## 3. Ce qui tourne, et comment le relancer
 
+**Tout a été ARRÊTÉ avant d'écrire ce handoff** (ce Mac fige avec la pile complète — contrainte
+connue). Pour relancer :
+
 ```sh
-npm run dev                 # les SIX services (tourne au moment du handoff)
-npx nx dev user-ui          # le site, port 3000 (tourne aussi)
-# Docker N'EST PAS lancé : ni Mailpit, ni Redpanda. notification-service tourne
-# quand même (le consumer Kafka échoue en silence, c'est son comportement normal).
+npm run dev                 # les SIX services
+npx nx dev user-ui          # le site, port 3000
+# Docker n'était PAS lancé pendant la session : ni Mailpit, ni Redpanda.
+# notification-service démarre quand même (son consumer Kafka échoue en silence,
+# c'est son comportement normal et attendu).
+```
+
+Vérifier que tout répond, et **ne rien conclure avant** :
+
+```sh
+curl -s http://localhost:8080/api/status   # gateway « ok » + les cinq services « ok »
 ```
 
 ### ⚠️ Le `.env` a été basculé, et c'est réversible
