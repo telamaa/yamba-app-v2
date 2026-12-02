@@ -26202,3 +26202,156 @@ d'accès », et une fiche compare désormais l'amorce des libellés frères.
 
 Vérifié : `npx nx test user-ui` · `npx nx run-many --target=typecheck --all` (11 projets) ·
 `node scripts/check-i18n-messages.mjs` miroir parfait · `npx nx build user-ui` · `npm ci --dry-run`.
+
+---
+
+# D156 — Paramètres → Sécurité sur le téléphone, lot 1 ④ du cahier de nuit (02/12/2026)
+
+> PR : `feat/lot1-securite-sur-le-telephone`. **Dernière des quatre PR du lot « déverrouillage
+> biométrique »** : la liste des clés d'accès du compte, et leur révocation, depuis l'app.
+
+## Ce que l'écran peut faire, et ce qu'il ne peut pas
+
+**Il ne peut pas CRÉER de clé d'accès, et c'est mesuré.** Aucun module du SDK 58 n'expose les API
+natives correspondantes :
+
+| Plateforme | API nécessaire | Module Expo qui l'expose |
+|---|---|---|
+| iOS | `ASAuthorizationPlatformPublicKeyCredentialProvider` | **aucun** |
+| Android | Credential Manager (`CreatePublicKeyCredentialRequest`) | **aucun** |
+
+`expo-local-authentication` ne fait que la **biométrie locale** (D154) — l'autre mécanisme de
+D153 0B, qui ne prouve rien au serveur. Créer une clé depuis l'app demanderait un module natif à
+écrire.
+
+**Ce qu'il fait est utile en soi** : lister et révoquer. *« J'ai perdu mon ordinateur portable » se
+répare depuis le téléphone.*
+
+## Et il n'envoie personne sur le site
+
+La consigne permanente du 11/10 interdit la WebView, la redirection **et le renvoi textuel**. La page
+énonce donc un fait du protocole :
+
+> « Une clé d'accès se crée dans le navigateur où tu l'utilises — ton téléphone peut servir de clé
+> pour un autre appareil. »
+
+C'est vrai de **toutes** les clés d'accès, et cela ne nomme Yamba nulle part. Une fiche vérifie
+l'absence d'URL, de `Linking` et de `WebView` **dans le code dépouillé de ses commentaires**, et que
+la phrase ne contient ni le domaine ni le mot « site ».
+
+## Le défaut que l'écran a dit avant moi
+
+Première capture, sur un environnement où le serveur répond `PASSKEYS_UNAVAILABLE` :
+
+```
+Les clés d'accès ne sont pas disponibles pour l'instant.
+Aucune clé d'accès sur ce compte.
+```
+
+**Deux phrases contradictoires, et la seconde est fausse.** On ne savait pas que le compte n'avait
+aucune clé : on savait qu'on n'avait pas pu demander. Le premier jet retombait sur une liste vide en
+cas d'échec, et une liste vide se lit comme une réponse.
+
+```ts
+export type EtatDeLaPage = 'chargement' | 'vide' | 'liste' | 'erreur';
+
+export function etatDeLaPage(entree: { clefs: readonly unknown[] | null; echec: boolean }): EtatDeLaPage {
+  if (entree.echec) return 'erreur';          // l'échec l'emporte : il décrit ce qu'on SAIT
+  if (entree.clefs === null) return 'chargement';
+  return entree.clefs.length === 0 ? 'vide' : 'liste';
+}
+```
+
+L'échec l'emporte **y compris sur une liste déjà chargée**, qui serait périmée.
+
+> *Un état vide affirmé après une lecture ratée est un mensonge.* C'est la famille de D100, et le même
+> défaut que D106 sur la valeur vide d'un état persisté : **« rien » et « on ne sait pas » ne sont pas
+> le même « rien ».**
+
+## Et le piège de la vérification, payé une deuxième fois
+
+Après le correctif, **la capture montrait toujours les deux phrases**. Fast Refresh n'avait pas
+atteint l'app — exactement le piège déjà payé par ce dépôt (« trois mesures consécutives comparaient
+des pixels périmés »).
+
+Le remède est structurel, pas une relecture : **la capture est désormais précédée d'une preuve de
+rechargement**, lue dans le journal de Metro.
+
+```sh
+AVANT=$(grep -c "Android Bundled" $LOG)
+adb shell am force-stop host.exp.exponent
+adb shell am start -a android.intent.action.VIEW -d "exp://…/--/securite"
+# … puis on attend qu'une NOUVELLE ligne « Android Bundled » apparaisse
+```
+
+Troisième capture, sur un bundle dont le rechargement est prouvé : la phrase contradictoire a disparu.
+
+## Un écran, pas un bloc dans Paramètres
+
+Une liste qui se charge, se révoque et demande un code e-mail n'est pas un réglage : c'est une page.
+`parametres.tsx` ne porte que ce qui tient en une rangée (D149), et y coller une liste à quatre états
+rouvrirait la page à deux destinations — ce que C3 venait de fermer.
+
+La rangée vit dans le bloc **Sécurité** créé par D154. Le verrou et les clés n'ont rien en commun
+techniquement (D153 0B : deux mécanismes différents), mais ils répondent à la même question du
+membre — *qui peut entrer dans mon compte ?*
+
+## Un geste irréversible se confirme, et par le système
+
+```tsx
+Alert.alert(t('clefs.confirmerTitre'), t('clefs.confirmerCorps', { nom: clef.name }), [
+  { text: t('clefs.codeAnnuler'), style: 'cancel' },
+  { text: t('clefs.retirer'), style: 'destructive', onPress: () => void retirer(clef) },
+]);
+```
+
+D143 : un contrôle que le système fournit est **utilisé**, pas redessiné. Sans cette confirmation, un
+pouce qui vise une rangée retirerait un moyen de se connecter — et la rangée voisine n'est qu'à 48 pt.
+
+**Puis la fenêtre sudo.** Un 403 `SUDO_REQUIRED` n'est pas un refus de légitimité : le code repart et
+le geste est rejoué, la forme exacte de `suppression-de-compte.tsx`. Et le code technique ne s'affiche
+**jamais** (D83) — une fiche vérifie que la branche `SUDO_REQUIRED` ne pose aucun message.
+
+## La parité se garde sur la RÈGLE, pas sur le fichier
+
+Trois fichiers de ce dépôt sont dupliqués octet pour octet entre les deux fronts
+(`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`), avec une fiche qui les compare
+caractère par caractère. **Ici, non** : le fichier du site porte en plus les treize codes du
+navigateur, `offreDeConnexion` et `AUTOCOMPLETE_DU_CHAMP` — trois choses sans objet sur un téléphone.
+
+> *Copier ce qui ne sert pas, c'est s'engager à maintenir ce qu'on n'utilise pas.*
+
+La fiche compare donc les **corps normalisés** des deux fonctions partagées (`clefFragile`,
+`doitAvertirDeLaFragilite`) — la forme d'A224 lot 3 pour `getInitials` — et vérifie que le fichier du
+téléphone **écrit pourquoi** il ne copie pas le reste.
+
+## Rien n'est recopié de ce qui existe déjà
+
+| Ce qu'il fallait | Ce qui existait | Résultat |
+|---|---|---|
+| L'âge d'une clé | `ancienneteDe` (`boite.ts`, durci contre les dates illisibles et futures) | réutilisé — le dictionnaire écrit la phrase (D108) |
+| La longueur du code | `CODE_LENGTH` (`code-input.tsx`) | importée, pas recopiée |
+| La valeur de la rangée | D154 a mesuré qu'une phrase à droite tronque le libellé | « il y a 3 j », deux mots |
+
+## Un défaut de fiche, et il est le septième du mois
+
+Deux fiches de ce lot ont rougi **sur leur propre commentaire** au premier jet : celle qui interdit
+`WebView` a trouvé le mot dans la phrase qui explique pourquoi il est absent. C'est le défaut qu'A224
+lot 5 avait trouvé **dans son propre détecteur**.
+
+> **Le remède n'est pas de reformuler le commentaire : c'est de dépouiller la source.** Un détecteur
+> cherche dans le CODE ; une vérification « la raison est écrite » cherche dans les COMMENTAIRES. Deux
+> cibles, deux sources.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 282 / 104 suites | **2 324 / 105 suites** (mesuré : +42) |
+| dont ce lot | — | **38** dans `clefs-dacces.spec.ts`, +4 par les balayages de `src/app` |
+| Routes déclarées | — | **+1** (`securite`, déclarée dans la pile racine — la leçon de D149) |
+| Dépendances | — | **aucune** |
+
+Vérifié : `npx nx test @yamba-app/mobile` 2 324/2 324 · `npx nx run-many --target=typecheck --all`
+(11 projets) · miroir i18n parfait · `npm ci --dry-run` · l'écran **vu** sur l'émulateur, sur un bundle
+dont le rechargement est prouvé.

@@ -236,6 +236,18 @@ function ContenuDesParametres() {
                   />
                 )}
 
+                {/* D156 — les clés d'accès du COMPTE. Elles n'ont rien à voir avec
+                    le verrou juste au-dessus (D153 0B : deux mécanismes que le mot
+                    « biométrie » recouvre), mais elles répondent à la même question
+                    du membre — *qui peut entrer dans mon compte ?* — donc elles
+                    vivent dans le même bloc. */}
+                <RangeeDeReglage
+                  icone="cle"
+                  libelle={t('clefs.titre')}
+                  valeur={t('clefs.voir')}
+                  onPressAction={() => router.push('/securite')}
+                />
+
                 {/* Le délai n'a de sens que si le verrou est armé : l'afficher
                     éteint ferait régler quelque chose qui ne s'applique pas. */}
                 {verrou.actif && verrouManipulable ? (

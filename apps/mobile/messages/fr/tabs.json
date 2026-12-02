@@ -143,5 +143,41 @@
       "iris": "Déverrouiller avec l’iris",
       "aucun": "Verrouiller Yamba"
     }
+  },
+  "clefs": {
+    "titre": "Clés d'accès",
+    "voir": "Voir",
+    "retour": "Retour",
+    "intro": "Les clés d'accès enregistrées sur ton compte. Chacune te connecte sans mot de passe, depuis l'appareil où elle a été créée.",
+    "listeTitre": "Enregistrées",
+    "listeAide": "Touche une clé pour la retirer. Un code te sera demandé par e-mail.",
+    "aucune": "Aucune clé d'accès sur ce compte.",
+    "jamais": "jamais utilisée",
+    "age": {
+      "minute": "{count, plural, =0 {à l'instant} one {il y a # min} other {il y a # min}}",
+      "heure": "{count, plural, one {il y a # h} other {il y a # h}}",
+      "jour": "{count, plural, one {il y a # j} other {il y a # j}}"
+    },
+    "retirer": "Retirer",
+    "retiree": "Clé d'accès retirée.",
+    "plusAucune": "Il ne te reste aucune clé d'accès. Tu te connecteras avec ton mot de passe ou un code reçu par e-mail.",
+    "confirmerTitre": "Retirer cette clé d'accès ?",
+    "confirmerCorps": "« {nom} » ne pourra plus te connecter. Ton mot de passe, lui, continue de fonctionner.",
+    "codeTitre": "Confirme que c’est bien toi",
+    "codeIntro": "Un code vient de partir par e-mail. Il autorise le retrait de « {nom} ».",
+    "codeConfirmer": "Confirmer le retrait",
+    "codeAnnuler": "Annuler",
+    "fragile": "Cette clé ne quitte pas son appareil : si tu le perds, elle disparaît avec lui. Ajoutes-en une seconde ailleurs.",
+    "ouCreer": "Une clé d'accès se crée dans le navigateur où tu l'utilises — ton téléphone peut servir de clé pour un autre appareil.",
+    "erreurs": {
+      "generic": "Ça n'a pas marché. Réessaie dans un instant.",
+      "CHALLENGE_EXPIRED": "La demande a expiré. Recommence.",
+      "PASSKEY_VERIFICATION_FAILED": "Cette clé d'accès n'a pas pu être vérifiée.",
+      "PASSKEY_UNKNOWN": "Cette clé d'accès n'existe plus.",
+      "PASSKEY_COUNTER_REGRESSION": "Cette clé d'accès a été refusée pour ta sécurité.",
+      "PASSKEY_ALREADY_REGISTERED": "Cet appareil porte déjà une clé d'accès de ce compte.",
+      "PASSKEYS_UNAVAILABLE": "Les clés d'accès ne sont pas disponibles pour l'instant.",
+      "SUDO_REQUIRED": "Le code a expiré. Recommence le retrait."
+    }
   }
 }

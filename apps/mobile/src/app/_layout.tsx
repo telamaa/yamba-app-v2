@@ -207,6 +207,11 @@ export default function RootLayout() {
                 elle n'heritait donc d'aucune des options de cette pile. *Un
                 renommage se termine dans le fichier qui enumere les routes.* */}
             <Stack.Screen name="parametres" />
+            {/* D156 — déclarée ICI, parce qu'une route absente de cette liste
+                n'hérite d'aucune option de la pile et que Metro ne le dit qu'en
+                avertissement (la leçon de D149 : *un renommage se termine dans le
+                fichier qui énumère les routes*). */}
+            <Stack.Screen name="securite" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />

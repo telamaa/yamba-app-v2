@@ -143,5 +143,41 @@
       "iris": "Unlock with your iris",
       "aucun": "Lock Yamba"
     }
+  },
+  "clefs": {
+    "titre": "Passkeys",
+    "voir": "View",
+    "retour": "Back",
+    "intro": "The passkeys saved on your account. Each one signs you in without a password, from the device where it was created.",
+    "listeTitre": "Saved",
+    "listeAide": "Tap a passkey to remove it. A code will be sent to you by email.",
+    "aucune": "No passkey on this account yet.",
+    "jamais": "never used",
+    "age": {
+      "minute": "{count, plural, =0 {just now} one {# min ago} other {# min ago}}",
+      "heure": "{count, plural, one {# h ago} other {# h ago}}",
+      "jour": "{count, plural, one {# d ago} other {# d ago}}"
+    },
+    "retirer": "Remove",
+    "retiree": "Passkey removed.",
+    "plusAucune": "You have no passkey left. You will sign in with your password or a code sent by email.",
+    "confirmerTitre": "Remove this passkey?",
+    "confirmerCorps": "“{nom}” will no longer sign you in. Your password keeps working.",
+    "codeTitre": "Confirm it’s you",
+    "codeIntro": "A code has just been sent by email. It authorises removing “{nom}”.",
+    "codeConfirmer": "Confirm removal",
+    "codeAnnuler": "Cancel",
+    "fragile": "This passkey never leaves its device: if you lose it, the passkey goes with it. Add a second one elsewhere.",
+    "ouCreer": "A passkey is created in the browser where you use it — your phone can act as a passkey for another device.",
+    "erreurs": {
+      "generic": "That didn't work. Try again in a moment.",
+      "CHALLENGE_EXPIRED": "The request expired. Start again.",
+      "PASSKEY_VERIFICATION_FAILED": "This passkey could not be verified.",
+      "PASSKEY_UNKNOWN": "This passkey no longer exists.",
+      "PASSKEY_COUNTER_REGRESSION": "This passkey was refused for your security.",
+      "PASSKEY_ALREADY_REGISTERED": "This device already holds a passkey for this account.",
+      "PASSKEYS_UNAVAILABLE": "Passkeys are not available right now.",
+      "SUDO_REQUIRED": "The code expired. Start the removal again."
+    }
   }
 }
