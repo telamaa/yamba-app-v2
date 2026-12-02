@@ -42,7 +42,7 @@
  */
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -62,6 +62,8 @@ import { LANGUES_AFFICHEES, type SupportedLocale } from '@/lib/preference-de-lan
 import { ORDRE_DAFFICHAGE, type ThemePreference } from '@/lib/preference-de-theme';
 import { usePreferenceDeTheme } from '@/lib/preference-de-theme-context';
 import { useSession } from '@/lib/session-context';
+import { DELAIS, afficheLaRangee, rangeeManipulable, type Delai } from '@/lib/verrou-biometrique'; // D154
+import { useVerrou } from '@/lib/verrou-context'; // D154
 
 function ContenuDesParametres() {
   const t = useTranslations('tabs');
@@ -104,6 +106,40 @@ function ContenuDesParametres() {
       setAudience(!valeur);
     });
   }, []);
+
+  /**
+   * **LE VERROU D'APPLICATION (D154).** Son état ne vient pas du compte mais de
+   * CET appareil : la rangée n'existe donc que si le téléphone a le capteur, et
+   * elle n'est manipulable que si quelque chose y est enregistré. *Une rangée
+   * qui s'affiche sur un appareil qui ne peut pas la servir est le défaut de
+   * D100 ; une rangée masquée parce que rien n'est enregistré est le défaut
+   * inverse — le membre croit que Yamba ne sait pas faire.*
+   */
+  const verrou = useVerrou();
+  const verrouVisible = verrou.prete && afficheLaRangee(verrou.appareil.aptitude);
+  const verrouManipulable = rangeeManipulable(verrou.appareil.aptitude);
+
+  /**
+   * **L'ARMEMENT PASSE PAR UN GESTE, ET L'INTERRUPTEUR NE BOUGE QU'APRÈS.** Le
+   * cahier l'exige : un prompt biométrique réussi est requis pour activer. Une
+   * bascule optimiste afficherait « activé » après une annulation — *une bascule
+   * n'affiche que ce qui est ENREGISTRÉ*, la leçon payée sur le site.
+   */
+  const basculerLeVerrou = useCallback(
+    (valeur: boolean) => {
+      if (!valeur) {
+        void verrou.desarmer();
+        return;
+      }
+      void verrou.armer(t('verrou.invite')).then((issue) => {
+        // `issue === null` : c'est fait, et le contexte a déjà basculé. Sinon on
+        // ne touche à rien — l'interrupteur est resté où il était, et c'est
+        // exactement ce qu'il faut qu'il montre.
+        if (issue === 'indisponible' || issue === 'sansSentinelle') void Linking.openSettings();
+      });
+    },
+    [t, verrou]
+  );
 
   const slug = user?.publicSlug ?? null;
 
@@ -170,6 +206,53 @@ function ContenuDesParametres() {
                 }))}
               />
             </BlocDeReglages>
+
+            {verrouVisible ? (
+              <BlocDeReglages
+                titre={t('parametres.securiteTitre')}
+                pied={verrouManipulable ? t('parametres.securiteAide') : t('parametres.securiteSansBiometrie')}>
+                {/* Une rangée dit UNE seule chose à droite : un interrupteur
+                    quand le geste est possible, sinon une VALEUR qui renvoie aux
+                    réglages du téléphone — parce que c'est là que ça se répare,
+                    pas dans Yamba. */}
+                {verrouManipulable ? (
+                  <RangeeDeReglage
+                    icone="cadenas"
+                    libelle={t(`verrou.rangee.${verrou.genre}`)}
+                    controle={
+                      <InterrupteurDeReglage
+                        valeur={verrou.actif}
+                        onChangeAction={basculerLeVerrou}
+                        nomAccessible={t(`verrou.rangee.${verrou.genre}`)}
+                      />
+                    }
+                  />
+                ) : (
+                  <RangeeDeReglage
+                    icone="cadenas"
+                    libelle={t('verrou.rangee.aucun')}
+                    valeur={t('verrou.ouvrirLesReglages')}
+                    onPressAction={() => void Linking.openSettings()}
+                  />
+                )}
+
+                {/* Le délai n'a de sens que si le verrou est armé : l'afficher
+                    éteint ferait régler quelque chose qui ne s'applique pas. */}
+                {verrou.actif && verrouManipulable ? (
+                  <SelecteurDeReglage<Delai>
+                    icone="horloge"
+                    libelle={t('verrou.delaiChamp')}
+                    valeur={verrou.delai}
+                    prete={verrou.prete}
+                    onChangeAction={(choix) => void verrou.changerLeDelai(choix)}
+                    choix={DELAIS.map((choix) => ({
+                      valeur: choix,
+                      libelle: t(`verrou.delais.${choix}`),
+                    }))}
+                  />
+                ) : null}
+              </BlocDeReglages>
+            ) : null}
 
             <BlocDeReglages
               titre={t('parametres.donneesTitre')}

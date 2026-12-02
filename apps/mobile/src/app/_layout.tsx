@@ -17,6 +17,8 @@ import { StatusBar } from 'expo-status-bar';
 import { AppIntlProvider } from '@/i18n/provider';
 import { PreferenceDeThemeProvider } from '@/lib/preference-de-theme-context'; // D147
 import { ActiviteProvider } from '@/lib/activite-context';
+import { VerrouProvider } from '@/lib/verrou-context'; // D154
+import { EcranDeVerrou } from '@/components/verrou/ecran-de-verrou'; // D154
 import { SessionProvider, useSession } from '@/lib/session-context';
 import { handleStripeRedirect } from '@/lib/stripe-sheet';
 import { isWelcomeDismissed } from '@/lib/welcome-state';
@@ -143,6 +145,11 @@ export default function RootLayout() {
           contexte doit exister avant lui. Meme raison et meme ordre que
           `AppIntlProvider` juste au-dessus pour la langue. */}
       <PreferenceDeThemeProvider>
+      {/* D154 — AU-DESSUS de la session, et pour la même raison que le thème
+          (D147) : c'est `signOut` qui appelle notre désarmement, donc notre
+          contexte doit exister avant lui. L'écran de verrou, lui, est rendu
+          bien plus bas et lit les deux sans difficulté. */}
+      <VerrouProvider>
       <SessionProvider>
         {/* D114 — UNE lecture de l'activité pour tout le monde. Il est DANS
             la session (il en dépend) et AUTOUR de la pile (la barre
@@ -203,6 +210,10 @@ export default function RootLayout() {
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />
+          {/* D154 — et PAR-DESSUS le splash (zIndex 20 contre 10) : le verrou est
+              déjà posé quand le splash se dissipe, donc l'écran ne se montre
+              jamais en clair à l'ouverture. */}
+          <EcranDeVerrou />
           {/* Ne peint rien : il écoute les retours de redirection bancaire (D82 7A). */}
           <StripeRedirectRelay />
           {/* D147 — LA BARRE DE STATUT, POUR TOUTE L'APP ET PLUS POUR UN SEUL ECRAN.
@@ -215,6 +226,7 @@ export default function RootLayout() {
         </ThemeProvider>
         </ActiviteProvider>
       </SessionProvider>
+      </VerrouProvider>
       </PreferenceDeThemeProvider>
     </AppIntlProvider>
     </SafeAreaProvider>

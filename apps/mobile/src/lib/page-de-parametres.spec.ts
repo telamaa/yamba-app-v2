@@ -153,9 +153,17 @@ describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
 
   it('aucune rangée ne porte une valeur ET un contrôle', () => {
     // Le garde `rangeeValide` lève à l'exécution ; cette fiche le dit AVANT
-    // l'écran. Les deux rangées à interrupteur ne passent pas de `valeur=`.
+    // l'écran.
+    //
+    // **LA FICHE EXIGEAIT `controle=` SUR CHAQUE RANGÉE, et c'était une
+    // propriété de la page du jour, pas du gabarit.** D154 ajoute une rangée qui
+    // porte légitimement une VALEUR (« Réglages du téléphone », quand aucune
+    // biométrie n'est enregistrée) et aucun contrôle. Ce qu'il faut tenir, c'est
+    // « jamais les DEUX », jamais « toujours un contrôle » — *une fiche doit
+    // épingler ce qui survit à un changement d'écran* (D98).
     const rangees = PAGE_NUE.split('<RangeeDeReglage').slice(1);
-    expect(rangees).toHaveLength(2);
+    // Un balayage qui ne balaye rien est vert pour la pire raison.
+    expect(rangees.length).toBeGreaterThanOrEqual(4);
     for (const rangee of rangees) {
       // **ON DÉCOUPE AUX PROPRIÉTÉS DE LA RANGÉE, PAS À SON BLOC.** Le premier
       // jet s'arrêtait au premier `/>` et attrapait le `valeur={rappels}` de
@@ -163,10 +171,33 @@ describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
       // l'orthographe `valeur=` au lieu de l'usage. Les propres attributs d'une
       // rangée s'arrêtent là où commence le premier élément imbriqué.
       const siennes = rangee.slice(0, rangee.indexOf('<'));
-      expect(siennes).not.toContain('valeur=');
-      expect(rangee.slice(0, rangee.indexOf('<'))).toContain('libelle=');
-      expect(rangee).toContain('controle=');
+      expect(siennes).toContain('libelle=');
+      const porteUneValeur = siennes.includes('valeur=');
+      const porteUnControle = siennes.includes('controle=');
+      expect(porteUneValeur && porteUnControle).toBe(false);
+      // …et elle dit bien UNE chose : ni les deux, ni aucune des deux.
+      expect(porteUneValeur || porteUnControle).toBe(true);
     }
+  });
+
+  it('la rangée qui renvoie aux réglages du téléphone porte une valeur, pas un interrupteur', () => {
+    // D154 — quand le capteur existe mais que rien n'y est enregistré, ça se
+    // répare dans les réglages du TÉLÉPHONE : un interrupteur promettrait un
+    // geste que Yamba ne peut pas accomplir (D100).
+    //
+    // **`.slice(1)` N'EST PAS DÉCORATIF** : sans lui, le premier morceau du
+    // découpage est le PRÉAMBULE du fichier (imports, `basculerLeVerrou`), qui
+    // contient lui aussi `openSettings` — et la fiche inspectait les imports en
+    // croyant lire une rangée. Même famille que le `slice` sans décalage de D98.
+    const rangee = PAGE_NUE.split('<RangeeDeReglage')
+      .slice(1)
+      .map((r) => r.slice(0, r.indexOf('<')))
+      .find((siennes) => siennes.includes('openSettings'));
+    expect(rangee).toBeDefined();
+    const siennes = rangee as string;
+    expect(siennes).toContain('valeur=');
+    expect(siennes).toContain('onPressAction=');
+    expect(siennes).not.toContain('controle=');
   });
 
   it('la carte de compte ne se presse que si elle mène quelque part', () => {
@@ -235,5 +266,45 @@ describe('toutes les clés lues par la page existent dans les DEUX langues', () 
     // invisible pour qui le cherche justement pour en sortir.
     expect(PAGE_NUE).toContain('langue.nom');
     expect(PAGE_NUE).not.toMatch(/t\('parametres\.langues/);
+  });
+});
+
+/* ── ⑤ UNE VALEUR DE RANGÉE EST COURTE (D154, mesuré à l'écran) ──────────── */
+
+describe('la colonne de droite d’une rangée reste courte', () => {
+  /**
+   * **MESURÉ, PAS SUPPOSÉ.** Sur l'émulateur Pixel 6 (360 dp de large, thème
+   * sombre), la valeur « Réglages du téléphone » (21 caractères) a tronqué le
+   * libellé « Verrouiller Yamba » en « Verrouiller Ya… ». Le gabarit prétendait
+   * l'inverse ; son commentaire est corrigé, et cette fiche tient la règle
+   * RÉELLE : *une valeur est un mot ou deux, une phrase va dans le pied du bloc.*
+   *
+   * Le plafond est volontairement généreux (16) : il n'est pas là pour arbitrer
+   * le style, il est là pour attraper la prochaine phrase posée à droite d'un
+   * libellé — le cas qui tronque.
+   */
+  const PLAFOND = 16;
+
+  const dictionnaire = (locale: 'fr' | 'en'): Record<string, any> =>
+    JSON.parse(lire(join(RACINE, '..', 'messages', locale, 'tabs.json')));
+
+  it.each(['fr', 'en'] as const)('%s : la valeur de la rangée du verrou tient en %i caractères', (locale) => {
+    const valeur = dictionnaire(locale).verrou?.ouvrirLesReglages as string;
+    expect(typeof valeur).toBe('string');
+    expect(valeur.length).toBeLessThanOrEqual(PLAFOND);
+  });
+
+  it.each(['fr', 'en'] as const)('%s : les libellés de thème et de langue aussi', (locale) => {
+    const d = dictionnaire(locale);
+    for (const valeur of Object.values(d.reglages?.themes ?? {}) as string[]) {
+      expect(valeur.length).toBeLessThanOrEqual(PLAFOND);
+    }
+  });
+
+  it('le gabarit ne prétend plus que le libellé ne cède pas — c’était faux', () => {
+    const gabarit = lire(join(REGLAGES, 'rangee-de-reglage.tsx'));
+    expect(gabarit).not.toContain('Le libellé prend la place et NE cède pas');
+    // …et la raison mesurée est ÉCRITE, pas seulement l'ancienne phrase retirée.
+    expect(gabarit).toContain('flexBasis:0%');
   });
 });

@@ -125,9 +125,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Le libellé prend la place et NE cède pas : c'est la valeur qui s'abrège.
+  /**
+   * **CE COMMENTAIRE AFFIRMAIT L'INVERSE DE CE QUI SE PASSE, et D154 l'a vu à
+   * l'écran.** Il disait « le libellé prend la place et NE cède pas : c'est la
+   * valeur qui s'abrège ». Mesuré sur l'émulateur avec une valeur longue
+   * (« Réglages du téléphone », 21 caractères) : c'est le LIBELLÉ qui s'est
+   * tronqué — « Verrouiller Ya… » — et la valeur qui est restée entière.
+   *
+   * La raison tient à une propriété de flexbox que la phrase ignorait :
+   * `flex: 1` vaut `flexGrow:1 flexShrink:1 flexBasis:0%`. Le libellé part donc
+   * d'une base NULLE et ne reçoit que l'espace LIBRE — c'est-à-dire le
+   * conteneur moins la largeur intrinsèque de la valeur, qui, elle, part de
+   * `auto`. *La valeur se sert d'abord, et le libellé prend ce qui reste.*
+   *
+   * **On ne change pas le gabarit, on corrige l'affirmation** : inverser la
+   * priorité (un `flexShrink: 0` sur le libellé) ferait, à l'inverse, déborder
+   * un libellé long et pousser la valeur hors de la rangée — on remplacerait un
+   * cas gênant par un cas pire. La règle réelle est donc : **une valeur de
+   * rangée est COURTE** (« Sombre », « Français », « Non configuré »), et une
+   * phrase se met dans le pied du bloc, jamais à droite d'un libellé.
+   * `page-de-parametres.spec.ts` l'épingle désormais.
+   *
+   * *Une affirmation fausse laissée en place fera rater le troisième cas*
+   * (D109 bis, dont le commentaire disait « la SEULE » alors qu'il y en avait
+   * deux — même défaut, même mois).
+   */
   libelle: { flex: 1 },
-  // `flexShrink` sans `flex` : elle cède de la place mais n'en prend jamais.
   valeur: { flexShrink: 1, textAlign: 'right' },
   pressee: { opacity: 0.6 },
 });

@@ -21,6 +21,7 @@ import {
 import { usePreferredLocaleSetter } from '@/i18n/provider';
 import { oublierTousLesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { useThemeDuCompteSetter } from '@/lib/preference-de-theme-context'; // D147
+import { useDesarmementDuVerrou } from '@/lib/verrou-context'; // D154
 import { forgetLastSearch } from '@/lib/last-search';
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
 import { storeSessionTokens, type SessionTokens } from '@/lib/api/client';
@@ -71,6 +72,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // lecteur cherche une raison la ou il n'y en a pas. Ce que le compte dit ne fait
   // qu'AMORCER : un choix local l'emporte toujours (D147 1A).
   const setThemeDuCompte = useThemeDuCompteSetter();
+  // D154 — le verrou d'application se désarme à la déconnexion. Second contexte,
+  // forme de D147 : `VerrouProvider` est au-dessus et ne lit pas celui-ci.
+  const desarmerLeVerrou = useDesarmementDuVerrou();
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [user, setUser] = useState<SessionUser | null>(null);
 
@@ -171,7 +175,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // qui l'a posé. Contrairement au THÈME (D147), qui est une propriété de
     // l'appareil et reste, un favori est une propriété de la personne et part.
     oublierTousLesFavoris();
-  }, [setPreferredLocale, setThemeDuCompte]);
+    // D154 — et le verrou d'application. **Il protège une SESSION** : le laisser
+    // armé poserait un geste biométrique devant un compte qui n'est plus là, et
+    // le visiteur suivant sur ce téléphone le trouverait en travers. C'est le
+    // même raisonnement que les favoris juste au-dessus — *une propriété de la
+    // personne part avec elle* —, et l'inverse du thème, qui est une propriété
+    // de l'appareil et reste.
+    await desarmerLeVerrou();
+  }, [desarmerLeVerrou, setPreferredLocale, setThemeDuCompte]);
 
   const value = useMemo(
     () => ({ status, user, signIn, signOut, adopterLesJetons }),

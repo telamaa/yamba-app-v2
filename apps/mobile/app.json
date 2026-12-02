@@ -40,7 +40,12 @@
           }
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Yamba utilise Face ID pour déverrouiller l'application sur ce téléphone. Ton visage ne quitte jamais l'appareil et Yamba n'en reçoit rien."
+        }
+      ],
       "expo-localization",
       [
         "expo-image-picker",
@@ -56,6 +61,10 @@
         }
       ]
     ],
+    "locales": {
+      "fr": "./locales/fr.json",
+      "en": "./locales/en.json"
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
