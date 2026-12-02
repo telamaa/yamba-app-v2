@@ -19983,3 +19983,200 @@ fiche vérifie que les trois unités existent dans les deux dictionnaires, et qu
 | Fiches mobile | 2 282 / 104 suites | **2 324 / 105 suites** |
 | dont ce lot | — | **38** directes, +4 par les balayages de `src/app` |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Hacher un secret à faible entropie, et pourquoi bcrypt serait un contresens (D157, 02/12/2026)
+
+> PR `fix/otp-hache-et-temps-constant`. Ce chapitre porte sur un choix de cryptographie appliquée
+> qu'on fait mal par réflexe, et sur deux pièges de comparaison que le langage pose lui-même.
+
+## Partie 1 — Le réflexe bcrypt, et pourquoi il est faux ici
+
+Le dépôt range déjà des secrets avec `bcrypt` : les mots de passe, et le code de livraison (D43). Le
+réflexe serait donc d'en faire autant pour un code OTP. **Ce serait un contresens, et il se démontre
+en deux lignes.**
+
+**① bcrypt protège un espace de clés ; il n'en crée pas.**
+
+Un mot de passe humain a (optimistiquement) 40 bits d'entropie et un espace que l'attaquant ne connaît
+pas. Un code à six chiffres a **exactement 10⁶ possibilités, publiquement connues**. Un facteur de
+travail de 12 coûte ~170 ms à l'attaquant par essai — mais il n'a que 10⁶ essais à faire, et il les
+fait en parallèle. Quelques minutes de GPU suffisent.
+
+**② Le coût est du mauvais côté.**
+
+```
+170 ms × chaque vérification = un canal temporel mesurable, et un amplificateur de déni de service
+sur une route PUBLIQUE qu'un attaquant appelle gratuitement.
+```
+
+Ce lot **ferme** un canal temporel ; il serait absurde d'en ouvrir un plus gros en le fermant.
+
+**La question à se poser n'est pas « quel hachage est le plus lent », c'est « contre quel scénario ».**
+
+| Scénario | Ce qui protège |
+|---|---|
+| Fuite de la base de mots de passe | Un hachage **lent** (l'attaquant a le temps, l'espace est inconnu) |
+| **Fuite de Redis avec les codes en vol** | Un secret **absent de Redis** |
+
+D'où **HMAC-SHA-256 avec un poivre** : rapide (pas de canal temporel, pas d'amplificateur), et le
+condensat est inutile sans une clé qui n'est pas dans la base qui a fui.
+
+> **La leçon générale** : *un hachage lent répond à « l'attaquant a le condensat et du temps » ; un
+> poivre répond à « l'attaquant a la base mais pas le serveur ».* Ce ne sont pas les mêmes questions,
+> et un code à faible entropie n'a qu'une réponse possible.
+
+## Partie 2 — HKDF, ou comment ne pas ajouter un secret à configurer
+
+```ts
+return Buffer.from(crypto.hkdfSync("sha256", maitre, "", ETIQUETTE_DE_DERIVATION, 32));
+```
+
+**HKDF** (RFC 5869) dérive une clé d'une autre, de façon déterministe, sans que la clé dérivée
+n'apprenne rien sur la maîtresse. Trois paramètres comptent :
+
+| | Valeur ici | Pourquoi |
+|---|---|---|
+| le secret maître | `ACCESS_TOKEN_SECRET` | il existe déjà, il a l'entropie nécessaire, **et il n'est pas dans Redis** |
+| le sel | *vide* | un sel aléatoire rendrait la dérivation **non reproductible d'un démarrage à l'autre** — or il faut retrouver le même poivre |
+| l'étiquette (`info`) | `yamba:otp-pepper:v1` | elle **sépare les usages** d'un même secret maître ; elle est publique, c'est son rôle |
+
+Le `v1` n'est pas décoratif : le jour où il faut faire tourner le poivre sans toucher au secret
+maître, il suffit de l'incrémenter.
+
+**Et il y a un refus, qui compte autant que la dérivation :**
+
+```ts
+if (!maitre) throw new Error("OTP: ni OTP_PEPPER ni ACCESS_TOKEN_SECRET ne sont posés …");
+```
+
+> *Retomber sur une constante ne serait pas un poivre, ce serait un mot de passe public.* Précédent
+> A220 — le fournisseur d'e-mail Fake est refusé en production **même demandé explicitement**.
+
+## Partie 3 — Deux pièges que le langage pose lui-même
+
+### ① `timingSafeEqual` LÈVE quand les longueurs diffèrent
+
+```ts
+if (ta.length !== tb.length || ta.length === 0) return false;   // ← AVANT
+return crypto.timingSafeEqual(ta, tb);
+```
+
+C'est documenté, et c'est contre-intuitif : la fonction *faite pour* éviter un canal temporel en
+**ouvre** un si on l'appelle sans garde, puisque l'exception sort avant le moindre octet comparé. Pire,
+une exception non attrapée dans un contrôleur devient un 500 — donc une réponse **distinguable**.
+
+Et le `ta.length === 0` ? Sans lui, deux chaînes vides seraient « égales » : une clé Redis corrompue en
+chaîne vide validerait un code vide.
+
+### ② La confusion de préfixe
+
+```ts
+const canonique = [scope, sujet, code].join(SEPARATEUR);
+```
+
+Sans séparateur, `("ab", "c", "123456")` et `("a", "bc", "123456")` donnent **la même chaîne**, donc
+la même empreinte. Le séparateur doit être un caractère qu'**aucune** des parties ne peut contenir —
+ici l'octet nul, qui ne peut apparaître ni dans un mot d'union fermée, ni dans une adresse normalisée,
+ni dans six chiffres.
+
+> **La leçon** : *toute concaténation de champs dans une empreinte est une confusion de préfixe en
+> puissance.* C'est le même défaut que les signatures mal construites, et il est silencieux : rien ne
+> casse, deux demandes différentes deviennent simplement interchangeables.
+
+## Partie 4 — Rendre une date sans ouvrir un oracle
+
+Le parcours « mot de passe oublié » répond en un **temps constant** : l'envoi part en arrière-plan,
+la réponse ne l'attend pas (`envoyerSansRienReveler`, ANO-API-08). Il ne peut donc pas renvoyer une
+valeur produite par l'envoi.
+
+Deux façons de s'en sortir, et une seule est juste :
+
+```ts
+// ✗ attendre l'envoi pour avoir expiresAt → le temps de réponse redevient distinguable
+// ✗ ne rendre expiresAt que si le compte existe → la PRÉSENCE du champ devient l'oracle
+// ✓ calculer la date indépendamment, et la rendre dans TOUS les cas
+expiresAt: expirationDuCode(),
+```
+
+> **La leçon** : *un champ de réponse est un canal d'information comme un autre.* Sa valeur n'est pas
+> le seul enjeu — sa **présence** en est un. Ici, `expiresAt` énonce une **politique de durée**, pas la
+> confirmation qu'un e-mail est parti, et c'est ce qui le rend sûr à rendre toujours.
+
+Vérifié dans la pile réelle, les deux réponses étant identiques hors l'horodatage.
+
+## Partie 5 — La preuve, et pas la relecture
+
+Les fiches tiennent la fonction. **Seule la requête réelle tient la configuration** — la leçon de
+D153 bis, où une règle juste avait reçu une valeur inutilisable.
+
+```sh
+node --env-file=.env sonde-redis.cjs
+# otp:forgot:josephine.carrier@seed.yamba.dev
+#   valeur : 2116ce5b…d59b
+#   forme  : empreinte SHA-256 (64 hex)
+```
+
+Deux détails de méthode, tous deux déjà payés dans ce dépôt :
+
+- **La sonde vit DANS le dépôt**, pas dans `/tmp` : hors de l'arborescence, `require('ioredis')` ne
+  résout pas. Puis elle est **supprimée**.
+- **Le bundle servi est prouvé avant la conclusion.** La première mesure a rendu une réponse sans le
+  nouveau champ — le service n'avait pas reconstruit. Troisième fois dans la journée :
+
+```sh
+until [ "$(grep -c 'expirationDuCode' apps/auth-service/dist/main.js)" -gt 0 ]; do sleep 8; done
+```
+
+## Partie 6 — Quand écrire la leçon ne suffit plus
+
+La fiche interdisant `Math.random` dans `otp-secret.ts` **a rougi sur le commentaire qui explique
+pourquoi on ne l'utilise pas**. Huitième occurrence du mois, **deuxième en trois heures** — D156
+venait de trouver la même sur `WebView`, et sa leçon était écrite noir sur blanc.
+
+Le remède n'est donc pas une correction de plus, ni une leçon mieux formulée :
+
+```ts
+const lireLeCode = (chemin: string) => sansCommentaires(readFileSync(…));
+const lireAvecCommentaires = (chemin: string) => readFileSync(…);
+```
+
+**Dans ce fichier, lire une source sans la dépouiller n'est plus possible** : il n'y a qu'une fonction
+de lecture, et elle dépouille. Celle qui veut justement lire un commentaire le dit en s'appelant
+autrement.
+
+> *Ce qui empêche une récidive n'est pas la mémoire, c'est la structure.* Une règle qu'on doit se
+> rappeler d'appliquer sera oubliée ; une règle qu'on ne peut pas contourner sans le vouloir, non.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| `bcrypt` par réflexe sur un secret à faible entropie | Le calcul de l'espace de clés | HMAC + poivre, et la raison écrite |
+| `timingSafeEqual` qui lève sur des longueurs différentes | Sa documentation | Garde de longueur **avant** l'appel |
+| Deux chaînes vides « égales » | Une fiche sur la valeur corrompue | `ta.length === 0` refusé |
+| La confusion de préfixe | Une fiche sur deux découpages | Un séparateur impossible |
+| Un champ de réponse qui devient un oracle | Le raisonnement sur l'anti-énumération | Rendu dans TOUS les cas |
+| Une mesure sur un service non reconstruit | Un `grep` du bundle | Preuve avant conclusion |
+| Un détecteur rougissant sur son propre commentaire | Lui-même | Le dépouillement devient le défaut du fichier |
+
+## Pour aller plus loin
+
+- **NIST SP 800-63B-4**, §*Out-of-Band Authenticators* : « *Email SHALL NOT be used for out-of-band
+  authentication* », et les exigences d'un secret hors bande (≥ 6 chiffres, ≤ 10 min, usage unique,
+  limitation sous 64 bits).
+- **OWASP** *Forgot Password Cheat Sheet* : CSPRNG, stockage sécurisé, usage unique, **réponse et
+  délai de réponse constants**.
+- **RFC 5869** (HKDF) — lire la distinction *extract* / *expand*, et pourquoi `info` sépare les usages.
+- **Dans ce dépôt** : `packages/libs/delivery-code` pour le cas inverse (un code où bcrypt **est** le
+  bon outil, parce qu'il n'est jamais comparé sur un chemin public).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 525 / 60 suites | **567 / 61 suites** |
+| Parcours OTP au condensat | 0 sur 4 | **4 sur 4** |
+| Routes rendant `expiresAt` | 0 | **5** |
+| Dépendances | — | **aucune** |

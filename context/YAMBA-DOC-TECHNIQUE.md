@@ -26355,3 +26355,166 @@ lot 5 avait trouvé **dans son propre détecteur**.
 Vérifié : `npx nx test @yamba-app/mobile` 2 324/2 324 · `npx nx run-many --target=typecheck --all`
 (11 projets) · miroir i18n parfait · `npm ci --dry-run` · l'écran **vu** sur l'émulateur, sur un bundle
 dont le rechargement est prouvé.
+
+---
+
+# D157 — Un code à usage unique est un secret (PR 0 du lot « connexion par code ») — 02/12/2026
+
+> PR : `fix/otp-hache-et-temps-constant`. **Aucune fonctionnalité neuve** : le durcissement du moteur
+> OTP que les quatre parcours existants partagent, **avant** d'y brancher le cinquième.
+
+## Le constat, mesuré dans le code
+
+```ts
+// auth.helper.ts:287 — AVANT
+await redis.set(keys.otp(scope, emailKey), otp, "EX", OTP_TTL_SECONDS);
+// auth.helper.ts:334 — AVANT
+if (storedOtp === otp) { … }
+```
+
+**Le code à six chiffres dormait en clair dans Redis, et la comparaison sortait au premier caractère
+différent.** Cela valait pour les quatre parcours qui partagent ce moteur : inscription, mot de passe
+oublié, fenêtre sudo (D65) et changement d'adresse (D65 4A).
+
+Rien de cela n'est un défaut de ce lot : **c'est l'état du dépôt depuis D45**, et c'est l'audit du
+cinquième parcours qui l'a trouvé.
+
+## Pourquoi on durcit AVANT d'ajouter
+
+Le cahier du cinquième parcours exige « stocké uniquement haché, comparaison en temps constant ».
+Livrer `login` haché et laisser les quatre autres en clair créerait **deux standards dans un seul
+fichier**, et le prochain lecteur copierait le mauvais.
+
+> *Un garde-fou qui ne protège qu'un appelant sur cinq est une invitation à se tromper d'appelant.*
+
+## HMAC-SHA-256 avec un poivre — et surtout pas bcrypt
+
+Le réflexe serait `bcrypt` : le dépôt s'en sert pour les mots de passe et pour le code de livraison
+(D43). **Il serait faux ici, pour deux raisons mesurables.**
+
+| | |
+|---|---|
+| **① L'espace de clés** | Un code à six chiffres n'a que **10⁶ possibilités**. Un attaquant qui tient le condensat les épuise en quelques secondes **quel que soit le facteur de travail** — *bcrypt protège un espace de clés, il n'en crée pas.* |
+| **② Le coût** | Un bcrypt coûte ~170 ms par vérification (mesuré dans ce dépôt, ANO-API-18). Il **créerait** le canal temporel que ce lot vient fermer, et offrirait un amplificateur de déni de service sur une route publique. |
+
+Le bon outil contre le **vrai** scénario — *une fuite de Redis, pas une fuite d'une base de secrets* —
+est un **HMAC-SHA-256 clé par un poivre qui ne vit pas dans Redis** : le condensat y devient inutile.
+
+## Le condensat est lié à SA demande
+
+```ts
+const canonique = [entree.scope, entree.sujet, entree.code].join(SEPARATEUR);
+return crypto.createHmac("sha256", entree.poivre).update(canonique, "utf8").digest("hex");
+```
+
+Un condensat valable pour l'inscription **ne vérifie donc pas** une connexion, ni pour une autre
+adresse — ce que `===` sur un code nu ne pouvait pas garantir, puisque deux parcours simultanés du
+même membre portaient le même chiffre.
+
+Le séparateur est **un caractère qu'aucune des trois parties ne peut contenir**. Sans lui,
+`('ab', 'c', …)` et `('a', 'bc', …)` donneraient la même chaîne canonique — **la confusion de
+préfixe**, classique et silencieuse. Une fiche la ferme explicitement.
+
+## Le poivre : deux sources et un refus
+
+| Source | Quand | Pourquoi |
+|---|---|---|
+| `OTP_PEPPER` | s'il existe | **la forme recommandée en production** |
+| HKDF-SHA-256 depuis `ACCESS_TOKEN_SECRET` | à défaut | *un secret de plus à poser est un secret de plus à oublier* — et la propriété tient : le secret dérivé n'est pas dans Redis |
+| **refus** | ni l'un ni l'autre | retomber sur une constante ne serait pas un poivre, ce serait un mot de passe public (A220) |
+
+## La comparaison ne lève jamais
+
+```ts
+if (ta.length !== tb.length || ta.length === 0) return false;
+return crypto.timingSafeEqual(ta, tb);
+```
+
+**`crypto.timingSafeEqual` LÈVE quand les longueurs diffèrent** — et une exception sort *avant* le
+moindre octet comparé : c'est un canal temporel déguisé. La longueur est donc gardée en amont, et un
+écart rend `false` sans lever.
+
+> *Un garde-fou qui transforme une comparaison en exception n'est pas une comparaison à temps
+> constant.*
+
+## Le serveur décide de l'expiration, et il la dit
+
+`otp-display.ts` **recopiait** le TTL côté client (`OTP_EXPIRY_SECONDS = 600`, dans les **deux**
+fronts) et comptait depuis l'horloge de l'appareil. C'est « un défaut écrit des deux côtés d'un
+contrat dérive » (D100), plus une horloge décalée qui fait mentir le compte à rebours tout de suite.
+
+Les **cinq** routes qui envoient un code rendent désormais `expiresAt` en ISO UTC. La constante reste,
+comme **repli**, et une fiche vérifie qu'elle n'est plus une source dans les vues.
+
+### Et un cas qui demandait de la précaution
+
+Le parcours « mot de passe oublié » envoie **en arrière-plan** pour répondre en un temps constant
+(`envoyerSansRienReveler`, ANO-API-08) : il ne *peut* pas attendre la valeur rendue par l'envoi. Elle
+est donc calculée indépendamment, **et rendue que le compte existe ou non** :
+
+> *Cette valeur énonce une POLITIQUE de durée, pas la confirmation qu'un e-mail est parti.* La rendre
+> seulement quand le compte existe ferait de sa présence l'oracle que tout ce parcours s'applique à
+> fermer.
+
+Vérifié sur la pile qui tourne, les deux réponses étant rigoureusement identiques hors l'horodatage :
+
+```json
+{ "message": "If an account exists, an OTP has been sent to the email.", "expiresAt": "2026-12-02T05:48:10.543Z" }  // adresse inconnue
+{ "message": "If an account exists, an OTP has been sent to the email.", "expiresAt": "2026-12-02T05:48:10.660Z" }  // adresse connue
+```
+
+## La preuve décisive : ce que Redis contient
+
+Les fiches tiennent la fonction ; **seule la requête réelle tient la configuration** (la leçon de
+D153 bis). Sonde sur Redis après une demande réelle :
+
+```
+otp:forgot:josephine.carrier@seed.yamba.dev
+  valeur : 2116ce5b40c067c6dbf9eb75139903fbfea64d3b363cd881666a5d4ea279d59b
+  forme  : empreinte SHA-256 (64 hex)
+  ttl    : 588s
+```
+
+**Le code que le membre a reçu n'existe nulle part sur le serveur.**
+
+## Et le piège de mesure, pour la troisième fois de la journée
+
+La première sonde a rendu une réponse **sans** `expiresAt` — le service qui tournait n'avait pas
+reconstruit. Le remède est le même que celui de D156 : **une preuve avant la conclusion.**
+
+```sh
+until [ "$(grep -c 'expirationDuCode' apps/auth-service/dist/main.js)" -gt 0 ]; do sleep 8; done
+# → « PREUVE : le bundle servi contient le nouveau code (5 références) »
+```
+
+## Un défaut de fiche, et c'est le huitième du mois
+
+La fiche interdisant `Math.random` dans `otp-secret.ts` **a rougi sur le commentaire qui explique
+pourquoi on ne l'utilise pas** — la deuxième occurrence en trois heures, après `WebView` dans D156,
+dont la leçon était déjà écrite.
+
+> *Écrire la leçon ne l'a pas empêchée.* Le remède n'est donc pas une correction de plus : dans ce
+> fichier, **lire une source sans la dépouiller n'est plus possible** — il n'y a qu'une fonction de
+> lecture, et elle dépouille. Celle qui veut justement lire un commentaire le dit en s'appelant
+> `lireAvecCommentaires`.
+
+## Ce qui n'est PAS fait, et pourquoi
+
+- **Aucun chemin de compatibilité** pour les codes déjà posés en clair : rien n'est déployé, donc la
+  fenêtre de dix minutes est théorique, et un chemin « ancienne forme » serait du code mort avec une
+  date de péremption.
+- **Le barème d'échecs ne bouge pas** (`otp-policy.ts`, D45) : il est déjà conforme à NIST
+  SP 800-63B-4 — six chiffres, dix minutes, usage unique, limitation obligatoire sous 64 bits.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 525 / 60 suites | **567 / 61 suites** (mesuré : +42) |
+| Parcours OTP au condensat | **0 sur 4** | **4 sur 4** |
+| Routes rendant `expiresAt` | 0 | **5** |
+| Schémas OpenAPI | 403 | **404** (`CodeSentResponse`) |
+| Dépendances | — | **aucune** (`node:crypto` est de la plateforme) |
+
+Vérifié : `npx nx test auth-service` 567/567 · mobile 2 324 · user-ui 525 ·
+`npx nx run-many --target=typecheck --all` 11 projets · OpenAPI régénéré · et la sonde Redis ci-dessus.
