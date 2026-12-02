@@ -31,16 +31,14 @@ import {
   updateMyLocale,
 } from "../controller/auth.controller";
 import isAuthenticated from "@packages/middleware/isAuthenticated";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { requestLoginCode, resendLoginCode, verifyLoginCode } from "../controller/auth-login-code.controller"; // D158
 import { LOGIN_CODE_IP_MAX_PER_WINDOW, LOGIN_CODE_WINDOW_SECONDS } from "../utils/login-code-policy";
-import { ipDuClient } from "../utils/ip-du-client";
-import { RateLimitError } from "@packages/error-handler";
+import { creerLimiteParIp } from "../utils/limite-par-ip";
 
 const router: Router = express.Router();
 
 /**
- * D158 1F — LE SEUL GARDE-FOU RÉSEAU DE CE PARCOURS, ET IL MANQUAIT.
+ * D158 1F — LE GARDE-FOU RÉSEAU DE CE PARCOURS, ET IL MANQUAIT.
  *
  * Mesuré avant d'écrire : `captcha|turnstile|hcaptcha` ne rend **aucun** fichier dans ce
  * dépôt, et le seul plafond réseau est celui du gateway (100 requêtes / 15 min par IP
@@ -51,40 +49,51 @@ const router: Router = express.Router();
  * à cinq par heure. *On ferme le trou qui existe avant d'ajouter une dépendance contre
  * celui qu'on imagine.*
  *
- * **La clé est l'IP DU CLIENT, pas `req.ip`** : derrière le gateway, `req.ip` vaut
- * `127.0.0.1` pour tout le monde — un limiteur « par IP » monté là-dessus serait un
- * limiteur GLOBAL, qui refuserait le vingt-et-unième visiteur de l'heure à cause des vingt
- * premiers. L'en-tête `x-client-ip` est posé par le gateway, qui ÉCRASE ce qu'un client
- * aurait mis (D80, étendu au catch-all par ce lot) : elle est donc infalsifiable à travers
- * nous. `ipKeyGenerator` regroupe les adresses IPv6 par sous-réseau — sans lui, un seul
- * abonné disposant d'un /64 aurait autant de seaux qu'il veut d'adresses.
- *
- * Le refus passe par `RateLimitError`, donc par le middleware d'erreur du dépôt : même
- * forme, même `details.code`, même capture Sentry qu'ailleurs. *Un middleware qui écrit sa
- * propre réponse crée une deuxième forme d'erreur à comprendre côté client* (ANO-API-05).
+ * La clé, le regroupement IPv6 et le passage par le middleware d'erreur vivent dans
+ * `utils/limite-par-ip.ts` — **une seule fois**, parce que ce service a désormais deux
+ * quotas par IP et qu'une règle recopiée est une règle qui divergera (leçon D110).
  */
-const limiteDemandesDeCodeParIp = rateLimit({
-  windowMs: LOGIN_CODE_WINDOW_SECONDS * 1000,
-  limit: LOGIN_CODE_IP_MAX_PER_WINDOW,
-  keyGenerator: (req) => {
-    const ip = ipDuClient(req);
-    // Aucune IP lisible : un seul seau partagé, avec le MÊME plafond. Jamais une chaîne
-    // vide dispersée en clés distinctes, jamais un passe-droit.
-    return ip ? ipKeyGenerator(ip) : "ip-inconnue";
-  },
-  standardHeaders: true,
-  validate: false,
-  handler: (_req, _res, next) =>
-    next(
-      new RateLimitError("Too many sign-in code requests from this network. Please try again later.", {
-        type: "login_code",
-        code: "TOO_MANY_REQUESTS_FROM_IP",
-      })
-    ),
+const limiteDemandesDeCodeParIp = creerLimiteParIp({
+  max: LOGIN_CODE_IP_MAX_PER_WINDOW,
+  fenetreSecondes: LOGIN_CODE_WINDOW_SECONDS,
+  type: "login_code",
+  code: "TOO_MANY_REQUESTS_FROM_IP",
+  message: "Too many sign-in code requests from this network. Please try again later.",
 });
 
+/**
+ * D159 — POURQUOI `/auth/register` N'A **PAS** DE QUOTA PAR IP, ALORS QU'IL PORTE L'ORACLE
+ * D'ÉNUMÉRATION LE MOINS CHER DU SERVICE.
+ *
+ * **Ce garde-fou a été écrit, mesuré, puis retiré.** Il comptait les refus `409` d'une même
+ * IP (vingt par heure) en laissant passer les 200 et les 400 — donc, croyait-on, sans
+ * jamais gêner un inscrit légitime. **La mesure sur la pile réelle dit l'inverse** : une
+ * fois le compteur épuisé par vingt refus, `express-rate-limit` bloque TOUT ce qui vient de
+ * cette IP, y compris l'inscription suivante, parfaitement légitime (mesuré : `429`).
+ *
+ * `skipSuccessfulRequests` signifie « ne pas COMPTER ce qui a réussi », pas « ne jamais
+ * refuser ce qui réussirait » — et personne ne peut savoir ce qu'une requête aurait rendu
+ * avant de la traiter.
+ *
+ * **Le mode de panne est donc : plus personne de ce réseau ne peut créer de compte pendant
+ * une heure.** Sur le marché de Yamba, le NAT d'un opérateur mobile place des milliers
+ * d'abonnés derrière une seule IPv4, et « cette adresse a déjà un compte » est une erreur
+ * d'utilisateur ORDINAIRE — vingt par heure derrière un opérateur n'ont rien d'anormal.
+ * *Un garde-fou dont la panne est « un opérateur entier ne peut plus s'inscrire » coûte
+ * plus cher que la fuite qu'il ferme.*
+ *
+ * **Et il ne fermait rien** : mille adresses IP coûtent quelques euros, l'argument même qui
+ * borne ce qu'un quota par IP peut prétendre (D159 1B).
+ *
+ * **Ce qui reste, et qui tient vraiment** : aucune route de Yamba n'envoie un e-mail à un
+ * tiers sur demande (le quota ci-dessus, D158 1F), et aucune de ces routes ne dit si
+ * l'adresse a un compte (D157 1E, D158 1B). L'énumération par `register`, elle, est un
+ * NON-OBJECTIF écrit (D159 0C/1A), pas un oubli — et `limite-par-ip.spec.ts` interdit
+ * qu'un quota revienne ici sans que la décision change d'abord.
+ */
+
 // ─── Inscription ───────────────────────────────────────
-router.post("/auth/register", registerUser);
+router.post("/auth/register", registerUser); // D159 — aucun quota ici, et la raison est ci-dessus
 router.post("/auth/register/verify", verifyRegistrationOtp);
 router.post("/auth/register/resend", resendRegistrationOtp);
 router.post("/auth/register/cancel", cancelRegistration); // 🆕

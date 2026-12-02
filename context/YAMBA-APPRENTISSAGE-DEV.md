@@ -20612,3 +20612,260 @@ Deux enseignements, et le second est le vrai :
 | Journal d'authentification membre | **inexistant** | 1 modèle, 4 genres, purge à 180 j |
 | Dépendances ajoutées | — | **aucune** |
 | Lignes de cryptographie écrites | — | **aucune** |
+
+---
+
+# Chapitre — Mesurer un garde-fou, y compris dans son mode de panne (D159)
+
+**Ce que ce chapitre enseigne** : comment on cherche une fuite d'information (dans l'appel
+suivant, et sur la route la moins chère), pourquoi `skipSuccessfulRequests` ne veut pas dire
+ce qu'on croit, ce qu'un quota par IP peut et ne peut pas prétendre, la différence entre une
+fiche qui épingle un **écart** et une fiche qui éprouve une **décision**, et le piège d'une
+fiche qui dépend du `.env` de la machine.
+
+---
+
+## Partie 1 — Chercher une fuite : deux règles de méthode
+
+### ① Dans l'appel SUIVANT
+
+La route de demande de code était soignée : corps identique, `expiresAt` toujours rendu,
+travail en arrière-plan pour que le temps ne dépende pas de ce qui a été fait. Une fiche le
+prouvait en **comparant** les deux réponses. Et le parcours fuyait quand même :
+
+```
+request(adresse) ; verify(adresse, "000000")
+  · AVEC compte → 401 OTP_INCORRECT   (un code a été émis)
+  · SANS compte → 400 OTP_EXPIRED     (il n'y en a pas)
+```
+
+> *Une fuite ne se cherche pas dans la réponse qu'on vient de durcir, elle se cherche dans
+> l'appel suivant.* On ne la trouve pas en relisant : on la trouve en **enchaînant** deux
+> appels comme un attaquant le ferait.
+
+### ② Sur la route la MOINS CHÈRE
+
+Avant d'écrire le remède, la question qui sauve une journée : **est-ce que la même
+information est accessible ailleurs, et à quel prix ?**
+
+```
+POST /auth/register, adresse existante → 409 EMAIL_ALREADY_USED en   47 ms
+POST /auth/register, adresse inconnue  → 200                 en 1 088 ms
+```
+
+Un appel. Sans authentification. Et **deux** oracles : le code de refus, *et* l'écart de
+temps de 23× — parce que seule l'adresse libre paie le hachage bcrypt et la tentative
+d'envoi. Noter au passage que **le temps est un canal aussi réel que le corps** : c'est
+exactement le défaut ANO-API-18 que la connexion par mot de passe avait déjà payé
+(168 ms contre 20 ms, distributions disjointes).
+
+> **La règle qui en sort :** *un attaquant emprunte le chemin le moins cher.* Une protection
+> qui ne couvre pas ce chemin-là n'est pas une protection partielle, elle est **nulle** — et
+> pire que rien, parce qu'elle rassure.
+
+---
+
+## Partie 2 — `skipSuccessfulRequests` ne veut pas dire ce qu'on croit
+
+### La théorie
+
+`express-rate-limit` compte des requêtes par clé dans une fenêtre. Deux options permettent
+d'exclure des requêtes du **comptage** :
+
+```ts
+skipSuccessfulRequests: true,                       // ne compte pas ce qui a « réussi »
+requestWasSuccessful: (req, res) => …,              // et voici ce que « réussi » veut dire
+```
+
+L'idée semblait parfaite : sur `/auth/register`, **ne compter que les `409`** (l'oracle),
+donc ne jamais gêner un inscrit légitime (200) ni quelqu'un qui se trompe dans le
+formulaire (400).
+
+```ts
+compte: (_req, res) => res.statusCode === 409,
+// …et dans la fabrique, on retourne la question :
+requestWasSuccessful: (req, res) => !compte(req, res),
+```
+
+### La mesure
+
+```
+409 ×20 puis 429            (même IP, adresse existante)
+429  ← une inscription LÉGITIME, même IP, quota déjà épuisé
+```
+
+> **« Ne pas COMPTER ce qui a réussi » n'est pas « ne jamais refuser ce qui réussirait ».**
+> Le middleware décide **avant** le gestionnaire : personne ne peut savoir ce qu'une requête
+> aurait rendu avant de la traiter. Une fois le compteur plein, tout ce qui vient de cette
+> clé est refusé.
+
+Autrement dit, l'exclusion agit sur le **compteur**, pas sur la **porte**. C'est une
+distinction qu'aucune relecture de la documentation ne donne aussi clairement que trois
+`curl`.
+
+### Le mode de panne, et pourquoi il tranche
+
+« Plus personne de ce réseau ne peut créer de compte pendant une heure. » Or :
+
+- le **NAT d'un opérateur mobile** place des milliers d'abonnés derrière une seule IPv4 —
+  la norme sur le marché de Yamba ;
+- « cette adresse a déjà un compte » est une erreur d'utilisateur **ordinaire** (on oublie
+  qu'on s'est inscrit) ;
+- vingt par heure derrière un opérateur n'ont donc rien d'anormal.
+
+> *Un garde-fou dont la panne est « un opérateur entier ne peut plus s'inscrire » coûte plus
+> cher que la fuite qu'il ferme.* Et il ne fermait rien : **mille adresses IP coûtent
+> quelques euros** — l'argument qui borne ce que **tout** quota par IP peut prétendre, et
+> qu'il vaut mieux écrire soi-même que découvrir après.
+
+**La leçon, et c'est la deuxième fois dans ce dépôt** : *un garde-fou ne se raisonne pas, il
+se MESURE — y compris dans son mode de panne.* Précédent exact, D98 : un effet d'interface
+argumenté, mesuré, porteur de trois défauts nommés, rejeté la seconde où il a été
+**regardé**.
+
+---
+
+## Partie 3 — Une fiche qui épingle un écart ≠ une fiche qui éprouve une décision
+
+### `it.failing`, et quand il est le bon outil
+
+```ts
+it.failing("les deux refus sont indistinguables", async () => { … });
+```
+
+`it.failing` **passe quand son corps échoue**. On y écrit donc l'attendu **correct**, jamais
+l'actuel (règle D126) : le jour où le défaut est corrigé, le corps passe, la fiche devient
+rouge, et quelqu'un vient retirer le `.failing`. C'est la bonne forme pour un **écart
+ouvert** — un défaut reconnu qu'on ne corrige pas tout de suite.
+
+### Et quand il devient un reproche permanent
+
+Dès que la décision est prise de **ne pas** corriger, cette même fiche devient nuisible :
+
+> **Une fiche qui porte l'attendu d'une correction qu'on a décidé de ne pas faire passerait
+> au rouge le jour où quelqu'un « corrigerait » ce qu'on a choisi de ne pas corriger.**
+> *Un écart ouvert s'épingle ; une décision s'éprouve. Confondre les deux laisse une fiche
+> mentir dans un sens ou dans l'autre.*
+
+Le fichier a donc été **renommé** (`otp-refus-indistinguable` → `otp-formes-de-refus`) et ses
+assertions retournées : les deux formes de refus deviennent un comportement **attendu**…
+
+```ts
+expect(sansCode).not.toEqual(mauvaisCode);
+expect(sansCode).toMatchObject({ code: "OTP_EXPIRED" });
+expect(mauvaisCode).toMatchObject({ code: "OTP_INCORRECT", attemptsLeft: expect.any(Number) });
+```
+
+…avec deux garde-fous qui valent plus que l'assertion elle-même :
+
+```ts
+// ce que la décision ne concède PAS
+expect(JSON.stringify(details)).not.toMatch(/@|user|account|compte|membre/i);
+
+// et la MESURE qui a renversé la décision doit rester écrite dans le fichier
+const source = readFileSync(join(__dirname, "otp-formes-de-refus.spec.ts"), "utf-8");
+expect(source).toContain("EMAIL_ALREADY_USED");
+expect(source).toMatch(/47 ms/);
+```
+
+> **Un comportement contre-intuitif que rien n'explique se fait « corriger » par le prochain
+> lecteur**, qui repaiera la même mesure. La raison vit donc dans la fiche, et une fiche
+> vérifie qu'elle n'a pas été effacée par une relecture bien intentionnée.
+
+### Garder une décision, pas un état
+
+Même idée pour le quota retiré :
+
+```ts
+expect(code).toMatch(/router\.post\("\/auth\/register",\s*registerUser\)/);
+expect(code).not.toMatch(/router\.post\("\/auth\/register",\s*limite/);  // ← la décision
+expect(routeur).toMatch(/skipSuccessfulRequests/);                        // ← la raison, gardée
+```
+
+*Ce qui empêche une récidive n'est pas la mémoire, c'est la structure.* Sans la deuxième
+ligne, quelqu'un remonte le quota dans trois semaines, en toute bonne foi, et repaie la
+mesure.
+
+---
+
+## Partie 4 — Le piège de la fiche qui dépend du `.env`
+
+Les 71 fiches de D158 étaient vertes en local. **La CI est tombée.**
+
+```
+OTP: ni OTP_PEPPER ni ACCESS_TOKEN_SECRET ne sont posés — un code à usage unique
+ne peut pas être empreint sans poivre (D157 1C).
+```
+
+Cause : la fiche appelait le **moteur réel**, donc `resoudreLePoivre()`, qui refuse de
+retomber sur une constante. **Nx charge le `.env` racine ; la CI n'en a pas.**
+
+### La reproduction, en une commande
+
+```sh
+cd apps/auth-service && npx jest -c jest.config.cts     # jest SANS Nx, donc sans .env
+```
+
+> *Une fiche qui dépend de l'environnement de la machine n'éprouve pas le code, elle éprouve
+> la machine* — et cette dépendance est **invisible au poste de travail**, c'est-à-dire
+> précisément là où on regarde. Le remède est une ligne, et il est de la responsabilité de
+> la fiche : `process.env.OTP_PEPPER = "…"` en tête de fichier. Toutes les fiches de D157
+> injectaient déjà leur environnement en paramètre (`resoudreLePoivre({ OTP_PEPPER: … })`).
+
+### Le défaut que le premier cachait, et il est pire
+
+```ts
+// AVANT — attrape n'importe quoi et lit .details
+catch (e) { return (e as { details?: unknown }).details; }
+```
+
+Sans poivre, les deux côtés rendaient `undefined`, la comparaison passait, et l'`it.failing`
+basculait en « a réussi alors qu'il devait échouer » : **la fiche aurait annoncé que l'écart
+était fermé alors que rien ne l'était.**
+
+```ts
+// APRÈS — une erreur qui n'est pas un refus OTP est RELANCÉE, jamais interprétée
+catch (e) {
+  const details = (e as { details?: { type?: string } }).details;
+  if (details?.type !== "otp") throw e;   // panne de montage, pas un refus métier
+  return details;
+}
+```
+
+> **Un `catch` large dans une fiche de sécurité transforme une panne en succès.** La règle :
+> *une fiche n'interprète que l'erreur qu'elle attend ; toute autre est relancée.*
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Fermer une fuite à deux appels en laissant celle à un appel | La mesure de `/auth/register` | Leurre refusé, non-objectif écrit |
+| `skipSuccessfulRequests` lu comme « ne jamais refuser » | Trois `curl` sur la pile réelle | Quota retiré, décision gardée par une fiche |
+| Un quota par IP qui ferme un opérateur entier | Le raisonnement sur le NAT mobile | Mode de panne évalué AVANT de livrer |
+| `it.failing` conservé après une décision de ne pas corriger | La question « et si quelqu'un corrige ? » | Fiche retournée, fichier renommé |
+| Une fiche qui lit le `.env` de la machine | **La CI**, pas le poste de travail | `process.env` posé par la fiche |
+| Un `catch` large qui rend `undefined` des deux côtés | La panne de poivre | Relancer ce qui n'est pas le refus attendu |
+
+## Pour aller plus loin
+
+- **CWE-204** (*Observable Response Discrepancy*) et **CWE-208** (*Observable Timing
+  Discrepancy*) : les deux oracles mesurés ici, nommés séparément — un corps identique ne
+  suffit pas si le temps diffère.
+- **OWASP** *Authentication Cheat Sheet*, section *Account Enumeration* : la réponse ET le
+  délai, sur **toutes** les routes du parcours. Lire aussi pourquoi le motif « répondre 200
+  à une adresse prise » exige que l'e-mail porte toute l'expérience.
+- **`express-rate-limit`** : `skipSuccessfulRequests`, `skipFailedRequests`,
+  `requestWasSuccessful` — et surtout l'ordre dans lequel le middleware décide.
+- **Dans ce dépôt** : `apps/auth-service/src/utils/password-timing.ts` (ANO-API-18), la
+  première fois que le temps de réponse a été traité comme une donnée publique.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 638 / 68 suites | **650 / 69 suites** |
+| Mécanismes de sécurité ajoutés | — | **aucun** (un refusé, un retiré après mesure) |
+| Décisions renversées par une mesure | — | **2** (le leurre, puis le quota) |
+| Dépendances | — | **aucune** |

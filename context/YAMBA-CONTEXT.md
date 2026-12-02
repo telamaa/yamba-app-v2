@@ -2770,17 +2770,56 @@ passe oublie » (D45) et la fenetre sudo (D65) passent deja par la boite mail.
   (`retention.memberAuthEventsDays`, 30-365).
 - **71 fiches / 7 suites** : auth-service 567 → **638** (61 → 68 suites).
 
-### ECART OUVERT a arbitrer — candidat D159
+### D159 — TRANCHE le 02/12 : on ne promet pas ce qu'on ne peut pas tenir
 
-**Deux appels suffisent encore a savoir si une adresse a un compte** : `request` puis
-`verify` avec un code au hasard rend `OTP_INCORRECT` si le compte existe, `OTP_EXPIRED`
-sinon. **La demande est irreprochable et le parcours fuit un appel plus loin.** La MEME
-mesure sur « mot de passe oublie » donne le MEME ecart : le defaut est **prexistant** et
-vaut pour les cinq parcours a code. Le refermer oblige a choisir entre **mentir** au membre
-(« 4 essais restants » sur un code qui n'existe pas) et **emettre un leurre** (l'empreinte
-d'un code aleatoire, sans e-mail) — recommandation ②, cout borne par le quota par IP.
-Epingle en `it.failing` avec **l'attendu CORRECT** dans
-`apps/auth-service/src/utils/otp-refus-indistinguable.spec.ts`.
+L'ecart trouve apres que les 71 fiches de D158 soient vertes : deux appels (`request` puis
+`verify` avec un code au hasard) distinguent un compte existant (`OTP_INCORRECT`) d'une
+adresse inconnue (`OTP_EXPIRED`). **La decision a change DEUX fois, chaque fois par une
+mesure.**
+
+**① Le leurre est REFUSE.** Mesure de `POST /auth/register` sur la pile reelle :
+`409 EMAIL_ALREADY_USED` en **47 ms** pour une adresse connue, `200` en **1 088 ms** pour
+une inconnue — **un seul appel, deux oracles** (le code ET l'ecart de temps de 23x), sans
+authentification et sans e-mail envoye a la personne sondee. Fermer l'oracle a deux appels
+en laissant celui-la ouvert n'aurait rien protege : *un attaquant emprunte le chemin le
+moins cher.* Et `register` ne se ferme pas sans impasse — repondre 200 a une adresse deja
+prise laisse son proprietaire devant un ecran de saisie **sans code a taper**.
+
+**② Le quota par IP sur `register` a ete ECRIT, JOUE, puis RETIRE.** Il ne comptait que les
+refus `409` (`requestWasSuccessful`), donc croyait-on sans gener personne. **Mesure : faux.**
+Quota epuise par vingt refus → l'inscription suivante, legitime, recoit `429`.
+*`skipSuccessfulRequests` veut dire « ne pas COMPTER ce qui a reussi », pas « ne jamais
+refuser ce qui reussirait ».* Mode de panne : plus personne de ce reseau ne cree de compte
+pendant une heure — or le NAT d'un operateur mobile met des milliers d'abonnes derriere une
+IPv4, et « adresse deja utilisee » est une erreur d'utilisateur ORDINAIRE. *Un garde-fou
+dont la panne ferme l'inscription d'un operateur entier coute plus cher que la fuite.*
+
+**Ce qui est promis a la place** : aucune route n'envoie d'e-mail a un tiers sur demande, ni
+ne dit ce qu'elle en a fait (D157 1E, D158 1B — c'est leur VRAIE justification) ; le quota
+par IP de D158 1F reste, pour ce qu'il borne vraiment (les e-mails, pas la connaissance) ;
+le niveau de chaque chemin d'entree est ecrit. **Ce qui n'est PAS promis : qu'on ne puisse
+pas apprendre qu'une adresse a un compte.**
+
+**Dette nommee, assumee** : un membre peut couper son profil public (`profilePublic`), et
+pour lui l'inscription revele quand meme qu'il a un compte.
+
+**Les fiches ont change de NATURE** : l'`it.failing` est retire (une fiche qui porte
+l'attendu d'une correction qu'on a decide de ne pas faire est un reproche permanent), le
+fichier renomme `otp-formes-de-refus.spec.ts`, et `limite-par-ip.spec.ts` **interdit qu'un
+quota revienne sur `register`** sans que D159 change d'abord.
+
+### Defaut de CI du lot, et il est instructif
+
+Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe
+en CI : une fiche appelait le moteur reel, donc `resoudreLePoivre()`, qui refuse de
+retomber sur une constante. **Nx charge le `.env` racine ; la CI n'en a pas.** Reproduction :
+`cd apps/auth-service && npx jest -c jest.config.cts`. *Une fiche qui depend de
+l'environnement de la machine n'eprouve pas le code, elle eprouve la machine — et cette
+dependance est invisible au poste de travail.*
+
+Pire, le defaut en cachait un autre : le `catch` large rendait `undefined` des deux cotes,
+donc la comparaison passait et l'`it.failing` **annoncait que l'ecart etait ferme**. Une
+erreur qui n'est pas un refus OTP est desormais relancee.
 
 ### Dette NOMMEE, non corrigee
 

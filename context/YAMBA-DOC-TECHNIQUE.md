@@ -26800,6 +26800,13 @@ leurre (l'empreinte d'un code aléatoire, sans e-mail). C'est une décision : el
 (`utils/otp-refus-indistinguable.spec.ts`), encadré de trois fiches vertes qui prouvent qu'il mesure
 bien deux refus. *Une fiche qui ne peut pas passer au vert ne garde rien : elle décrit un regret.*
 
+> **Suite, le même jour** : D159 a tranché (chapitre suivant). Le leurre a été **refusé**
+> après la mesure de `/auth/register`, l'`it.failing` a été **retiré** et la fiche renommée
+> `otp-formes-de-refus.spec.ts` — *une fiche qui porte l'attendu d'une correction qu'on a
+> décidé de ne pas faire est un reproche permanent.* Les deux paragraphes ci-dessus sont
+> laissés comme écrits : ils disent ce qui était su à ce moment-là, et la décision qui a
+> suivi se lit juste après.
+
 ## Fiches
 
 **auth-service : 567 → 638 (61 → 68 suites)**, +71.
@@ -26835,3 +26842,180 @@ est donc juste et la protection inopérante — un échec SMTP laisse un code en
 réelle faible (le membre redemande après 60 s), portée large (les cinq parcours), donc hors de ce
 lot : *un commentaire qui décrit une garantie que le code ne donne pas est pire qu'un commentaire
 absent, parce qu'on cesse de regarder.*
+
+---
+
+# D159 — On ne promet pas ce qu'on ne peut pas tenir (énumération des comptes) — 02/12/2026
+
+**Branche** `feat/connexion-par-code-backend` (même PR que D158) · **Décision** D159 ·
+**Elle a changé deux fois, chaque fois par une mesure.** Ce chapitre raconte les deux
+renversements, parce qu'une décision qui cache ses brouillons se fait resservir.
+
+## L'écart de départ
+
+Trouvé après que les 71 fiches de D158 soient vertes, en jouant le parcours comme un
+attaquant le jouerait — **deux appels au lieu d'un** :
+
+```
+request(adresse) ; verify(adresse, "000000")
+  · adresse AVEC compte → 401 OTP_INCORRECT, attemptsLeft: 4
+  · adresse SANS compte → 400 OTP_EXPIRED
+```
+
+La demande est irréprochable (corps, statut, `expiresAt` et délai identiques), **et le
+parcours fuit un appel plus loin** : aucun code n'est émis pour une adresse sans compte, et
+« il n'y a pas de code » a sa propre forme de refus. Même écart sur « mot de passe
+oublié » (D45), qui partage le moteur.
+
+**Première recommandation, écrite candidate** : émettre un **leurre** — pour une adresse
+sans compte, ranger l'empreinte d'un code aléatoire, sans envoyer d'e-mail. `verify`
+répondrait alors la même chose dans les deux cas, barème d'échecs compris.
+
+## Premier renversement : la mesure de `register`
+
+Avant d'écrire le leurre, une question : **est-ce que la même information est accessible
+ailleurs ?** Mesuré sur la pile réelle :
+
+| `POST /auth/register` | Réponse | Temps |
+|---|---|---|
+| adresse **existante** | `409 EMAIL_ALREADY_USED` | **47 ms** |
+| adresse **inconnue** | `200` + jeton | **1 088 ms** |
+
+**Un seul appel, sans authentification, deux oracles** — le code de refus *et* un écart de
+temps de 23× (le hachage bcrypt et la tentative d'envoi ne sont payés que par l'adresse
+libre) — et **aucun e-mail** envoyé à la personne sondée.
+
+Le leurre aurait donc fermé un oracle à deux appels pendant qu'un oracle à un appel, 23
+fois plus rapide, reste ouvert sur la route la plus accessible du service.
+
+> **La leçon : un attaquant emprunte le chemin le moins cher.** Une protection qui ne
+> couvre pas ce chemin-là n'est pas une protection *partielle*, elle est **nulle** — et
+> elle est pire que rien, parce qu'elle rassure. C'est exactement ce qu'A224 lot 5 écrivait
+> d'un détecteur à faux négatifs : *un recensement avec des faux positifs est inconfortable
+> mais récupérable ; avec des faux négatifs, il est pire qu'absent.*
+
+**Et `register` ne se ferme pas sans impasse.** Le motif recommandé par l'OWASP — répondre
+200 à une adresse déjà prise, et dire la vérité dans l'e-mail — laisse la personne devant
+un écran de saisie **sans code à taper** : elle insiste, puis lit « code expiré ». Or sur
+cette route, celui qui tape une adresse déjà prise est presque toujours **son propriétaire
+qui l'a oubliée**. On échangerait une fuite contre une impasse pour la majorité honnête.
+
+*Il n'y a pas que « mentir » et « émettre un leurre » : il y a « ne pas promettre ».*
+
+## Ce qui a quand même été construit… puis retiré
+
+Reste l'idée de rendre l'oracle **coûteux** sans le fermer : un quota par IP sur
+`/auth/register`, qui compterait **seulement les refus `409`**. `express-rate-limit` sait
+le faire :
+
+```ts
+skipSuccessfulRequests: true,
+requestWasSuccessful: (req, res) => !compte(req, res),   // « réussi » = ce qu'on ne compte pas
+compte: (_req, res) => res.statusCode === 409,
+```
+
+Écrit, monté, joué sur la pile réelle — **et la mesure l'a condamné** :
+
+```
+409 ×20 puis 429                          (X-Forwarded-For: 198.51.100.77, adresse existante)
+429  ← une inscription LÉGITIME, même IP, quota déjà épuisé
+```
+
+> **`skipSuccessfulRequests` veut dire « ne pas COMPTER ce qui a réussi », pas « ne jamais
+> refuser ce qui réussirait ».** Personne ne peut savoir ce qu'une requête aurait rendu
+> avant de la traiter : une fois le compteur plein, tout ce qui vient de cette IP est
+> refusé, inscriptions légitimes comprises.
+
+**Le mode de panne est donc : plus personne de ce réseau ne peut créer de compte pendant
+une heure.** Sur le marché de Yamba, le NAT d'un opérateur mobile place des milliers
+d'abonnés derrière une seule IPv4, et « cette adresse a déjà un compte » est une erreur
+d'utilisateur **ordinaire** — vingt par heure derrière un opérateur n'ont rien d'anormal.
+
+*Un garde-fou dont la panne est « un opérateur entier ne peut plus s'inscrire » coûte plus
+cher que la fuite qu'il ferme.* Et il ne fermait rien : mille adresses IP coûtent quelques
+euros — l'argument qui borne ce que **tout** quota par IP peut prétendre.
+
+> **La leçon du lot, et c'est la deuxième fois que ce dépôt la paie** : *un garde-fou ne se
+> raisonne pas, il se MESURE — y compris dans son mode de panne.* Précédent exact : D98, où
+> un effet d'interface argumenté, mesuré et porteur de trois défauts nommés a été rejeté la
+> seconde où il a été **regardé**.
+
+## La décision, et ce qu'elle promet vraiment
+
+**Yamba ne promet pas la non-énumération des comptes par adresse e-mail.** C'est écrit, avec
+sa raison, plutôt que supposé.
+
+Ce qui **est** promis, et qui est plus étroit :
+
+1. **Aucune route de Yamba n'envoie un e-mail à un tiers sur demande, ni ne dit ce qu'elle
+   en a fait.** Corps, statut, `expiresAt` et délai identiques (D157 1E, D158 1B). *C'est
+   ici leur vraie justification* : non pas cacher l'existence d'un compte — `register` la
+   donne — mais empêcher qu'on fasse partir des e-mails chez autrui pour apprendre quelque
+   chose.
+2. **Le quota par IP de D158 1F reste, pour ce qu'il fait réellement** : borner les e-mails
+   envoyés. Pas l'énumération.
+3. **Le niveau de chaque chemin d'entrée est écrit** (D158 0B, AAL1).
+
+### Dette nommée, assumée
+
+L'appartenance à Yamba est **publique par défaut** (`User.profilePublic @default(true)`,
+D28/D67). Mais un membre **peut** la couper — et pour celui-là, l'oracle de `register`
+défait un choix explicite. *L'énumération n'est pas inoffensive : elle est seulement
+indissimulable à un coût acceptable.*
+
+## Les fiches changent de NATURE, et c'est le point technique du lot
+
+`otp-refus-indistinguable.spec.ts` portait un `it.failing` avec l'attendu **correct**
+(règle D126). Il est **retiré**, et le fichier renommé `otp-formes-de-refus.spec.ts`.
+
+> **Une fiche qui porte l'attendu d'une correction qu'on a décidé de ne pas faire est un
+> reproche permanent** : elle passerait au rouge le jour où quelqu'un « corrigerait » ce
+> qu'on a choisi de ne pas corriger. *Un écart ouvert s'épingle ; une décision s'éprouve.
+> Confondre les deux laisse une fiche mentir dans un sens ou dans l'autre.*
+
+À la place, deux fiches qui gardent la **décision** et non l'état :
+
+- `otp-formes-de-refus.spec.ts` (**6**) : les deux formes de refus sont attendues, aucune ne
+  nomme un compte ni une adresse, **et la mesure qui a renversé la décision doit rester
+  écrite dans le fichier** (une fiche lit sa propre source et exige `EMAIL_ALREADY_USED` et
+  `47 ms` — un comportement contre-intuitif que rien n'explique se fait « corriger » par le
+  prochain lecteur).
+- `limite-par-ip.spec.ts` (**10**) : la clé sépare ses sujets (IPv6 regroupée par
+  sous-réseau, `ip-inconnue` nommé plutôt qu'une chaîne vide), les deux routes qui envoient
+  un e-mail portent le quota, `verify` non — **et `/auth/register` n'en porte AUCUN**, avec
+  une assertion qui l'interdit et une autre qui vérifie que la raison reste écrite dans le
+  routeur. *Ce qui empêche une récidive n'est pas la mémoire, c'est la structure.*
+
+## Le défaut de CI, et il est instructif
+
+Les 71 fiches de D158 étaient vertes en local et **`Tests unitaires (auth-service)` est
+tombé en CI**. Cause : `otp-refus-indistinguable.spec.ts` appelait le moteur réel, donc
+`resoudreLePoivre()`, qui **refuse de retomber sur une constante** (D157 1C) et jette quand
+ni `OTP_PEPPER` ni `ACCESS_TOKEN_SECRET` ne sont posés. **En local, Nx charge le `.env`
+racine ; en CI il n'y en a pas.**
+
+```sh
+# la reproduction : jest SANS Nx, donc sans .env
+cd apps/auth-service && npx jest -c jest.config.cts
+```
+
+> *Une fiche qui dépend de l'environnement de la machine n'éprouve pas le code, elle
+> éprouve la machine* — et cette dépendance est **invisible au poste de travail**, qui est
+> précisément là où on regarde. Toutes les fiches de D157 injectaient leur environnement
+> (`resoudreLePoivre({ OTP_PEPPER: … })`) ; la mienne appelait le moteur entier.
+
+**Et le défaut en cachait un deuxième, plus grave.** `detailsDuRefus` attrapait
+**n'importe quelle** erreur et lisait `.details`. Sans poivre, les deux côtés rendaient donc
+`undefined`, la comparaison passait, et l'`it.failing` basculait en « a réussi alors qu'il
+devait échouer » : **la fiche aurait annoncé que l'écart était fermé alors que rien ne
+l'était.** Une erreur qui n'est pas un refus OTP est désormais **relancée**, jamais
+interprétée.
+
+## Mesures
+
+| | Avant D159 | Après |
+|---|---|---|
+| Fiches auth-service | 638 / 68 suites | **650 / 69 suites** |
+| Mécanismes ajoutés | — | **aucun** (leurre refusé, quota `register` retiré) |
+| Dépendances | — | **aucune** |
+| Routes avec quota par IP | 2 | **2** (inchangé, et sa raison corrigée) |

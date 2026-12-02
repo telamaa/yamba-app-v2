@@ -12077,3 +12077,62 @@ porte **l'attendu correct**, pour qu'il devienne visible le jour où il est corr
   réseau.
 - **Aucune élévation de droits** : un geste sensible (export de données, suppression du compte,
   changement de mot de passe) redemandera toujours sa propre confirmation.
+
+---
+
+# D159 — Ce que Yamba promet, et ce qu'il ne promet pas (énumération des comptes) — 02/12/2026
+
+## Le besoin
+
+En éprouvant la connexion par code (D158), une question : **peut-on, de l'extérieur,
+apprendre qu'une adresse e-mail a un compte Yamba ?** La réponse mesurée est **oui**, et
+elle ne vient pas du nouveau parcours : elle vient de l'inscription.
+
+| Ce qu'on fait | Ce qu'on apprend |
+|---|---|
+| Créer un compte avec une adresse déjà prise | « cette adresse a déjà un compte » (**un seul appel**) |
+| Demander un code de connexion puis saisir n'importe quoi | « code incorrect » si le compte existe, « code expiré » sinon (**deux appels**) |
+
+La deuxième fuite pouvait se fermer. La première, non — et la fermer à moitié n'aurait rien
+protégé, puisqu'il suffit d'emprunter l'autre chemin, **vingt-trois fois plus rapide**.
+
+## La décision, en une phrase
+
+**Yamba n'écrit pas qu'il cache l'existence d'un compte, parce qu'il ne peut pas le tenir —
+mais aucune de ses routes n'envoie d'e-mail à quelqu'un pour satisfaire la curiosité d'un
+autre.**
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-ENU-01** | **Non-objectif assumé** : Yamba ne garantit pas qu'on ne puisse pas apprendre qu'une adresse a un compte. Cette limite est écrite, pas supposée. |
+| **RG-ENU-02** | L'inscription **dit** qu'une adresse est déjà prise. Taire cette information laisserait son propriétaire — qui est presque toujours la personne qui la tape — devant un écran de saisie sans code à taper. |
+| **RG-ENU-03** | En revanche, **toute route qui envoie un e-mail à un tiers répond la même chose, dans le même temps, que l'adresse ait un compte ou non** : même message, même date d'expiration, même durée. On ne fait pas partir un e-mail chez autrui pour apprendre quelque chose. |
+| **RG-ENU-04** | Le nombre d'e-mails qu'un même réseau peut faire envoyer est **borné** (20/h). Ce plafond borne les **e-mails**, pas la connaissance. |
+| **RG-ENU-05** | **Aucun plafond réseau sur l'inscription.** Un tel plafond, mesuré, bloquait aussi les inscriptions légitimes du même réseau — or un opérateur mobile place des milliers d'abonnés derrière une seule adresse. Empêcher un opérateur entier de créer des comptes coûte plus cher que la fuite. |
+| **RG-ENU-06** | Un refus de code reste un refus **de code** : il ne dit jamais « compte introuvable », ne renvoie aucun identifiant et ne cite pas l'adresse. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-ENU-01** | Demande de code, adresse connue / inconnue | Réponses **identiques** au caractère près |
+| **TA-ENU-02** | Saisie d'un code sur une adresse sans compte | « code expiré » — jamais « compte introuvable », jamais l'adresse citée |
+| **TA-ENU-03** | 21 demandes de code depuis un même réseau | Les 20 premières passent, la 21ᵉ est refusée |
+| **TA-ENU-04** | Une demande depuis un **autre** réseau au même moment | Acceptée |
+| **TA-ENU-05** | 21 inscriptions depuis un même réseau | **Toutes traitées** : aucun plafond réseau sur l'inscription |
+
+## Dette nommée, assumée
+
+Un membre peut **couper son profil public** (son profil n'est alors plus visible). Pour
+lui, l'inscription révèle quand même qu'il a un compte : *l'énumération n'est pas
+inoffensive, elle est seulement indissimulable à un coût acceptable.* C'est écrit ici pour
+qu'on ne le découvre pas ailleurs.
+
+## Ce que ce lot ne change pas
+
+- **Rien à l'écran.** Le message « un compte existe déjà avec cette adresse » reste, et
+  c'est délibéré : il sert la personne qui a oublié son compte.
+- **Aucun mécanisme ajouté** : le leurre a été refusé, le plafond d'inscription écrit puis
+  retiré après mesure.
