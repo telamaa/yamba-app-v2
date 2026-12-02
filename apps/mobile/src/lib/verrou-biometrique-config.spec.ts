@@ -65,6 +65,31 @@ describe('NSFaceIDUsageDescription — la phrase que le SYSTÈME affiche', () =>
   });
 });
 
+  it('AUCUN autre greffon déclaré ne peut faire repasser la phrase en anglais', () => {
+    /**
+     * **LE PIÈGE QUI DORT, trouvé en vérifiant plutôt qu'en lisant.**
+     * `expo-local-authentication` porte LUI AUSSI un greffon qui écrit
+     * `NSFaceIDUsageDescription` (`plugin/build/withLocalAuthentication.js`,
+     * constante `FACE_ID_USAGE` = « *Allow $(PRODUCT_NAME) to use Face ID* »).
+     * Il n'est pas déclaré aujourd'hui — vérifié par
+     * `npx expo config --type introspect`, qui résout bien la phrase française
+     * —, mais **le déclarer plus tard sans sa permission la ferait repasser en
+     * anglais** : à clé égale, le dernier greffon appliqué gagne.
+     *
+     * On ne change pas une configuration vérifiée correcte ; on garde le piège.
+     * *Ce qu'un contrôle requis peut attraper, il doit l'attraper.*
+     */
+    const ECRIVAINS = ['expo-secure-store', 'expo-local-authentication'];
+    for (const nom of ECRIVAINS) {
+      const g = greffon(nom);
+      if (g === undefined) continue; // non déclaré : il n'écrit rien
+      expect(Array.isArray(g)).toBe(true);
+      const phrase = (g as [string, Record<string, unknown>])[1]?.faceIDPermission;
+      expect(typeof phrase).toBe('string');
+      expect(phrase as string).toMatch(/déverrouiller/i);
+    }
+  });
+
 describe('expo.locales — les invites système dans les DEUX langues', () => {
   it('les deux langues de Yamba sont déclarées', () => {
     const config = lireJson('app.json') as { expo: { locales?: Record<string, string> } };
