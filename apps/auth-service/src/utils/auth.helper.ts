@@ -3,7 +3,7 @@ import { AuthError, RateLimitError, ValidationError } from "@packages/error-hand
 import crypto from "node:crypto";
 import redis from "@packages/libs/redis";
 import { sendAuthEmail } from "../emails/send-auth-email";
-import { getAuthEmails } from "../emails/auth-emails";
+import { getAuthEmails, type AuthEmail } from "../emails/auth-emails";
 import { resolveLocale } from "@packages/api-contracts";
 import { getOtpFailurePolicy, formatLockDuration } from "./otp-policy";
 import {
@@ -122,7 +122,16 @@ export type PendingRegistration = {
   preferredLocale?: string;
 };
 
-type OtpScope = "register" | "forgot" | "sudo" | "email_change"; // sudo : D63 1A ; email_change : D65 4A (clé = NOUVELLE adresse)
+/**
+ * Les cinq parcours qui envoient un code. Le scope entre dans la CLÉ Redis **et** dans
+ * l'empreinte du code (D157 1A) : un code tiré pour l'inscription ne peut donc pas être
+ * rejoué pour ouvrir une session, même sur la même adresse à la même seconde.
+ *
+ * `login_code` est le cinquième (D158). Il ne s'appelle pas `login` **à dessein** : ce
+ * nom-là désigne déjà le verrou du MOT DE PASSE (D78, `login-guard.ts`), qui bloque la
+ * connexion entière. Celui-ci ne ferme qu'un chemin.
+ */
+type OtpScope = "register" | "forgot" | "sudo" | "email_change" | "login_code"; // sudo : D63 1A ; email_change : D65 4A (clé = NOUVELLE adresse) ; login_code : D158
 
 /**
  * Type du contexte enrichi pour les erreurs OTP.
@@ -318,7 +327,18 @@ const sendOtpScoped = async (
   const otp = tirerUnCode(); // six chiffres, CSPRNG, sans zéro de tête
   const emails = getAuthEmails(locale);
   const params = { firstName, otp, expiresInMinutes: OTP_TTL_MINUTES };
-  const email = scope === "register" ? emails.verifyEmail(params) : scope === "sudo" ? emails.sudoCode(params) : scope === "email_change" ? emails.verifyNewEmail(params) : emails.resetPassword(params);
+  // Un scope ↔ un e-mail. La table remplace la cascade de ternaires : un scope ajouté
+  // sans son e-mail ne compile plus (`Record<OtpScope, …>` est exhaustif), là où le
+  // ternaire tombait silencieusement dans son dernier cas — « mot de passe oublié »
+  // aurait été envoyé pour une demande de connexion.
+  const parScope: Record<OtpScope, () => AuthEmail> = {
+    register: () => emails.verifyEmail(params),
+    forgot: () => emails.resetPassword(params),
+    sudo: () => emails.sudoCode(params),
+    email_change: () => emails.verifyNewEmail(params),
+    login_code: () => emails.loginCode(params), // D158
+  };
+  const email = parScope[scope]();
   await sendAuthEmail(emailKey, locale, email);
 
   // **Le code NU ne touche jamais Redis** : seule son empreinte, liée au scope
@@ -505,6 +525,29 @@ export const checkSudoOtpRestrictions = async (emailKey: string) => checkOtpRest
 export const trackSudoOtpRequests = async (emailKey: string) => trackOtpRequestsScoped("sudo", emailKey);
 export const sendSudoOtp = async (firstName: string, emailKey: string, locale: string | null | undefined) => sendOtpScoped("sudo", firstName, emailKey, locale);
 export const verifySudoOtp = async (emailKey: string, otp: string, locale: string | null | undefined) => verifyOtpScoped("sudo", emailKey, otp, locale);
+
+// ─── D158 — connexion par code e-mail (cinquième parcours) ─────────────────
+/**
+ * **Ce parcours n'utilise PAS `checkOtpRestrictionsScoped`.** Les quatre autres se
+ * contentent du palier plat (60 s, six par heure, puis une heure de verrou) ; une porte
+ * d'entrée se tient avec un barème croissant, qui vit dans sa propre règle pure
+ * (`login-code-policy.ts`) et son propre état (`login-code.store.ts`).
+ *
+ * Ce qui reste partagé, et doit l'être : le tirage du code, son empreinte, le temps
+ * constant (D157) et le barème d'ÉCHECS de saisie (`otp-policy.ts`). *Un cinquième
+ * parcours qui réécrirait la comparaison d'un secret serait un cinquième endroit où se
+ * tromper.*
+ */
+export const sendLoginCodeOtp = async (firstName: string, emailKey: string, locale: string | null | undefined) => sendOtpScoped("login_code", firstName, emailKey, locale);
+export const verifyLoginCodeOtp = async (emailKey: string, otp: string, locale: string | null | undefined) => verifyOtpScoped("login_code", emailKey, otp, locale);
+/**
+ * Secondes de verrou restantes sur la SAISIE du code de connexion (0 = aucun).
+ *
+ * Sert à ne pas envoyer un code que son destinataire ne pourra pas saisir : le verrou de
+ * `otp-policy.ts` bloque `verify`, donc un e-mail de plus serait un e-mail pour rien —
+ * payé par Yamba, et lu par quelqu'un qu'on vient d'alerter.
+ */
+export const loginCodeLockSeconds = async (emailKey: string): Promise<number> => Math.max(0, await redis.ttl(keys.otpLock("login_code", emailKey)));
 
 /** ---------- Changement d'email (D65 4A) : code à la NOUVELLE adresse ---------- */
 export const checkEmailChangeOtpRestrictions = async (newEmailKey: string) => checkOtpRestrictionsScoped("email_change", newEmailKey);

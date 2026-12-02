@@ -265,7 +265,24 @@ app.use(
 
 // ─── Auth Service (port 6001) — catch-all ────
 // /api/auth/*, /api/carrier/* → auth-service
-app.use("/", proxy("http://localhost:6001"));
+//
+// D158 1F — L'IP DU CLIENT TRAVERSE, ELLE AUSSI. `express-http-proxy` ne la transmet
+// pas : sans cette ligne, auth-service voit l'IP du GATEWAY (127.0.0.1) pour tout le
+// monde, et un limiteur « par IP » monté là-bas serait en réalité un limiteur GLOBAL —
+// le vingtième visiteur de l'heure refusé à cause des dix-neuf précédents. Un garde-fou
+// qui confond tous ses sujets ne protège pas : il punit au hasard.
+//
+// Même forme qu'en D80 pour trip-service, et même propriété : la valeur ÉCRASE ce qu'un
+// client aurait mis, donc l'en-tête est infalsifiable à travers nous.
+app.use(
+  "/",
+  proxy("http://localhost:6001", {
+    proxyReqOptDecorator: (proxyReqOpts, srcReq) => {
+      proxyReqOpts.headers = { ...proxyReqOpts.headers, "x-client-ip": srcReq.ip ?? "" };
+      return proxyReqOpts;
+    },
+  })
+);
 
 // Recette 02-ADMIN § 5.23 (lot c) — un service arrêté donnait « 500 Internal Server Error » en HTML : le back-office ne
 // pouvait pas distinguer « le service est tombé » d'« il a répondu une erreur ». Connexion refusée / coupée / expirée → 502

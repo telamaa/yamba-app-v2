@@ -20605,6 +20605,12 @@
             "minimum": 7,
             "maximum": 365,
             "description": "Événements d'outbox publiés (days) — D64 6A"
+          },
+          "retention.memberAuthEventsDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 365,
+            "description": "Journal d'authentification des membres (days) — D158 1G · RGP-01"
           }
         },
         "required": [
@@ -20655,7 +20661,8 @@
           "retention.notificationsDays",
           "retention.emailDeliveriesDays",
           "retention.consumedEventsDays",
-          "retention.outboxPublishedDays"
+          "retention.outboxPublishedDays",
+          "retention.memberAuthEventsDays"
         ],
         "additionalProperties": false
       },
@@ -23040,6 +23047,45 @@
         ],
         "additionalProperties": false,
         "description": "Session rotated. `tokens` present only with `x-token-delivery: body` (A201)"
+      },
+      "LoginCodeRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "description": "Always 200, whether or not the account exists: same body, same `expiresAt`, same response time. No account is ever created by this route (D158 1A), and an unknown address receives no email"
+      },
+      "LoginCodeVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "otp": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          },
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "otp"
+        ],
+        "additionalProperties": false,
+        "description": "Opens the SAME session as a password login (same jti, same inactivity and absolute policy, same revocation, same new-device email). A suspended account answers 401 ACCOUNT_SUSPENDED — the same code as the password login; an erased account is treated exactly like an unknown address"
       },
       "GoogleSignInRequest": {
         "type": "object",

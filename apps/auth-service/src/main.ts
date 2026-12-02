@@ -13,6 +13,7 @@ import adminRouter from "./routes/admin.router";
 import { healthHandler, mongoCheck, redisCheck } from "@packages/libs/health";
 import { buildOpenApiDocument } from "./openapi/build-openapi"; // A145
 import { startOnboardingReminderCron } from "./cron/onboarding-reminder.cron"; // A148
+import { startRetentionCron } from "./cron/retention.cron"; // D158 1G
 import prisma from "@packages/libs/prisma";
 import redis from "@packages/libs/redis";
 
@@ -70,6 +71,15 @@ if (onboardingReminderEnabled) {
   console.log("[auth-service] Onboarding reminder cron started (hourly)");
 } else {
   console.log("Onboarding reminder cron disabled (ONBOARDING_REMINDER_CRON_ENABLED=false)");
+}
+
+// D158 1G — purge nocturne du journal d'authentification des membres. Coupable par
+// variable d'environnement, comme les deux autres purges du dépôt : un poste de recette
+// qui veut garder ses traces doit pouvoir l'arrêter sans toucher au code.
+if (process.env.RETENTION_CRON_ENABLED !== "false") {
+  startRetentionCron();
+} else {
+  console.log("Retention cron disabled (RETENTION_CRON_ENABLED=false)");
 }
 });
 

@@ -23,6 +23,7 @@ const PARAMS = {
   carrierOnboardingComplete: { name: "Thomas", city: "Dakar", stripeReady: false, appUrl: "https://app.test" },
   carrierOnboardingReminder: { name: "Thomas", step: 1 as const, currentStep: "PROFILE", appUrl: "https://app.test" },
   sudoCode: { firstName: "Awa", otp: "990011", expiresInMinutes: 10 },
+  loginCode: { firstName: "Awa", otp: "778899", expiresInMinutes: 10 }, // D158
   accountErased: { firstName: "Awa", supportEmail: "support@yamba.com" },
   verifyNewEmail: { firstName: "Awa", otp: "445566", expiresInMinutes: 10 },
   emailChanged: { firstName: "Awa", newEmailMasked: "a***@example.com", supportEmail: "support@yamba.com" },

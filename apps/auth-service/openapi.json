@@ -378,6 +378,202 @@
         }
       }
     },
+    "/auth/login/code/request": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in without a password — send a code by email (D158)",
+        "description": "ALWAYS 200, with the same body, the same `expiresAt` and the same response time whether or not the account exists: the sending work is done in the background (ANO-API-08). No account is ever created (D158 1A) and an unknown address receives no email, but the journey still moves on to the code screen — the absence of a screen WOULD BE the leak. A suspended account does receive its code; the session is refused afterwards (1C). Five codes per address per hour, with a growing delay (60 s, 2 min, 5 min), plus a per-IP quota on this route (1F — no captcha: a third-party service against an abuse whose real cost, the email, is already bounded per address).",
+        "operationId": "requestLoginCode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent if an account exists — indistinguishable otherwise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (ValidationError — details.errors per field when available)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this network (details.code = TOO_MANY_REQUESTS_FROM_IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/code/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Sign in with the email code (D158)",
+        "description": "Opens the SAME session as a password login: same jti, same inactivity and absolute lifetime, same revocation, same new-device email (D78). The code is compared in constant time against its HMAC fingerprint (D157) and the shared failure scale applies (5 wrong codes invalidate it, 10 add a 30-minute lock and a security email, 15 a 24-hour lock). This path is AAL1: it never counts as a second factor and opens NO sudo window. A suspended account answers 401 ACCOUNT_SUSPENDED — the same code as the password login; an erased or unknown account answers like an expired code.",
+        "operationId": "verifyLoginCode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong, invalidated or expired code (details.code = OTP_INCORRECT | OTP_INVALIDATED | OTP_EXPIRED, with attemptsLeft)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Suspended account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts — OTP lock (RateLimitError, security-alert email after 10 failures)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/code/resend": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Send the sign-in code again (D158)",
+        "description": "Same behaviour as /auth/login/code/request, deliberately: a resend is one more send, and the growing scale decides — not the name of the URL.",
+        "operationId": "resendLoginCode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent if an account exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeSentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (ValidationError — details.errors per field when available)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this network (details.code = TOO_MANY_REQUESTS_FROM_IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnhandledError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/google": {
       "post": {
         "tags": [
@@ -27037,6 +27233,12 @@
             "minimum": 7,
             "maximum": 365,
             "description": "Événements d'outbox publiés (days) — D64 6A"
+          },
+          "retention.memberAuthEventsDays": {
+            "type": "number",
+            "minimum": 30,
+            "maximum": 365,
+            "description": "Journal d'authentification des membres (days) — D158 1G · RGP-01"
           }
         },
         "required": [
@@ -27087,7 +27289,8 @@
           "retention.notificationsDays",
           "retention.emailDeliveriesDays",
           "retention.consumedEventsDays",
-          "retention.outboxPublishedDays"
+          "retention.outboxPublishedDays",
+          "retention.memberAuthEventsDays"
         ],
         "additionalProperties": false
       },
@@ -29472,6 +29675,45 @@
         ],
         "additionalProperties": false,
         "description": "Session rotated. `tokens` present only with `x-token-delivery: body` (A201)"
+      },
+      "LoginCodeRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "description": "Always 200, whether or not the account exists: same body, same `expiresAt`, same response time. No account is ever created by this route (D158 1A), and an unknown address receives no email"
+      },
+      "LoginCodeVerifyRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "otp": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          },
+          "rememberMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "otp"
+        ],
+        "additionalProperties": false,
+        "description": "Opens the SAME session as a password login (same jti, same inactivity and absolute policy, same revocation, same new-device email). A suspended account answers 401 ACCOUNT_SUSPENDED — the same code as the password login; an erased account is treated exactly like an unknown address"
       },
       "GoogleSignInRequest": {
         "type": "object",

@@ -20180,3 +20180,435 @@ autrement.
 | Parcours OTP au condensat | 0 sur 4 | **4 sur 4** |
 | Routes rendant `expiresAt` | 0 | **5** |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Ajouter un cinquième parcours sans ajouter un cinquième moteur (D158, PR 1)
+
+**Ce que ce chapitre enseigne** : les types exhaustifs comme garde-fou (`Record<Union, …>` contre la
+cascade de ternaires), la séparation règle pure / mémoire / orchestration, les fenêtres de quota en
+Redis (fixe contre glissante, et `INCR` + `EXPIRE`), la limitation par IP derrière un reverse proxy,
+le modèle de données additif, et surtout **comment on cherche une fuite d'information : dans l'appel
+suivant, pas dans la réponse qu'on vient de durcir.**
+
+---
+
+## Partie 1 — Le type qui refuse de compiler valait mieux qu'une relecture
+
+### La théorie
+
+Une **union de chaînes littérales** (`type Scope = "a" | "b" | "c"`) décrit un ensemble fermé. Deux
+façons de s'en servir pour choisir une valeur :
+
+```ts
+// ① la cascade : compile toujours, même incomplète
+const x = s === "a" ? A : s === "b" ? B : C;
+// ② la table : NE compile QUE si tous les cas sont là
+const x = ({ a: A, b: B, c: C } as Record<Scope, V>)[s];
+```
+
+Avec ①, ajouter `"d"` à l'union **ne casse rien** : `"d"` tombe dans le dernier `:`. Avec ②,
+`Record<Scope, V>` exige une clé par membre de l'union — l'oubli est une **erreur de compilation**.
+
+### Dans le code
+
+`apps/auth-service/src/utils/auth.helper.ts` choisissait l'e-mail du code par la forme ① :
+
+```ts
+const email = scope === "register" ? emails.verifyEmail(params)
+            : scope === "sudo" ? emails.sudoCode(params)
+            : scope === "email_change" ? emails.verifyNewEmail(params)
+            : emails.resetPassword(params);
+```
+
+Ajouter `login_code` à l'union : **tout compile**, et une demande de connexion envoie l'e-mail
+« réinitialise ton mot de passe ». Le remède tient en cinq lignes :
+
+```ts
+const parScope: Record<OtpScope, () => AuthEmail> = {
+  register: () => emails.verifyEmail(params),
+  forgot: () => emails.resetPassword(params),
+  sudo: () => emails.sudoCode(params),
+  email_change: () => emails.verifyNewEmail(params),
+  login_code: () => emails.loginCode(params),
+};
+const email = parScope[scope]();
+```
+
+> **La leçon, et c'est la troisième fois ce mois-ci dans ce dépôt.** *La dernière branche d'une
+> cascade n'est pas un cas, c'est un fourre-tout.* A224 lot 3 l'avait payée sur `formatExpiresIn`
+> (« Expire dans NaN mois » : toute comparaison avec NaN est fausse, donc la valeur atterrissait dans
+> le `return` final sans qu'aucune condition ne l'ait choisie). Ici c'était un e-mail, pas un NaN.
+> **Quand un contrôle peut être fait par le compilateur, il doit l'être** — une relecture attentive
+> est un contrôle qui s'oublie, un type est un contrôle qui ne s'oublie pas.
+
+### Les fonctions par valeur, et pourquoi pas les valeurs
+
+Noter `() => emails.verifyEmail(params)` plutôt que `emails.verifyEmail(params)` : avec des valeurs,
+**les cinq e-mails seraient construits à chaque appel** pour qu'un seul serve. Ici ce ne sont que des
+objets, mais le réflexe compte — une table de valeurs évalue tout, une table de fonctions évalue ce
+qu'on lui demande (*lazy*).
+
+---
+
+## Partie 2 — Trois fichiers pour une règle : pourquoi se donner cette peine
+
+Le barème de renvoi tient en trois nombres. Il occupe trois fichiers :
+
+| Fichier | Rôle | Ce qu'il ne fait pas |
+|---|---|---|
+| `utils/login-code-policy.ts` | **décide** (pur) | Aucun I/O, aucune horloge implicite |
+| `services/login-code.store.ts` | **se souvient** (Redis) | Ne décide rien |
+| `controller/auth-login-code.controller.ts` | **orchestre** (HTTP) | Ne décide ni ne se souvient |
+
+### La théorie : fonction pure et injection d'horloge
+
+Une fonction est **pure** si son résultat ne dépend que de ses arguments. `Date.now()` à l'intérieur
+d'une règle la rend impure — et surtout **intestable** : on ne peut pas éprouver « 59 secondes
+refusent, 60 passent » sans attendre une minute. D'où :
+
+```ts
+export function verdictDeRenvoi(etat: EtatDesEnvois, maintenantMs: number): VerdictDeRenvoi
+```
+
+L'horloge devient un **paramètre**. La fiche écrit `T0 + 59_000` et le temps n'existe plus :
+
+```ts
+expect(verdictDeRenvoi(base, T0 + 59_000)).toEqual({ autorise: false, raison: "COOLDOWN", attendreSecondes: 1 });
+expect(verdictDeRenvoi(base, T0 + 60_000).autorise).toBe(true);
+```
+
+### Le type somme discriminé, et ce qu'il interdit
+
+```ts
+export type VerdictDeRenvoi =
+  | { autorise: true;  prochainDelaiSecondes: number; envoisRestants: number }
+  | { autorise: false; raison: "COOLDOWN" | "QUOTA"; attendreSecondes: number };
+```
+
+C'est une **union discriminée** : le champ `autorise` sert de discriminant, et TypeScript **restreint
+le type** après un test. Lire `verdict.attendreSecondes` sans avoir vérifié `!verdict.autorise` est
+une erreur de compilation. Un seul objet avec tous les champs optionnels (`{ autorise, raison?,
+attendre? }`) aurait tout laissé passer, y compris « autorisé **et** 5 minutes d'attente », un état
+qui n'a aucun sens.
+
+### Un état illisible refuse, et l'ordre des gardes est le sujet
+
+```ts
+const entierSain = (v: unknown, repli: number): number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : repli;
+```
+
+Les valeurs non finies sont écartées **avant** toute comparaison. La raison est arithmétique :
+`NaN < 60`, `NaN >= 60` et `NaN === 60` sont **toutes fausses**. Une garde écrite après les
+comparaisons n'est jamais atteinte : le NaN a déjà traversé la cascade sans qu'aucune branche ne le
+retienne.
+
+---
+
+## Partie 3 — Une fenêtre de quota en Redis : fixe ou glissante
+
+### La théorie
+
+Deux familles de limiteurs :
+
+| | Comment | Effet de bord |
+|---|---|---|
+| **Fenêtre fixe** | Un compteur, un TTL posé au **premier** événement | L'heure part du premier appel et s'achève seule |
+| **Fenêtre glissante** | TTL **rafraîchi** à chaque événement | Le blocage peut être prolongé indéfiniment |
+
+Pour un quota d'envoi d'e-mails sur une adresse **qu'un inconnu peut taper**, la glissante est un
+piège : il suffit de demander un code juste avant chaque expiration pour maintenir le compte de
+quelqu'un d'autre au plafond, pour toujours. *Un verrou qu'un inconnu peut poser sur le compte d'un
+autre est une arme, pas une protection.*
+
+### Dans le code : `INCR` puis `EXPIRE`, et seulement à 1
+
+```ts
+const compte = await redis.incr(clesDesEnvois.compte(emailKey));
+if (compte === 1) await redis.expire(clesDesEnvois.compte(emailKey), LOGIN_CODE_WINDOW_SECONDS);
+```
+
+Deux propriétés de Redis à connaître, et elles se complètent :
+
+1. **`INCR` conserve le TTL** d'une clé qui en a un. Les envois suivants n'allongent donc rien.
+2. **`INCR` crée la clé SANS expiration** si elle est absente. Sans le `if`, un compteur éternel.
+
+### Déduire plutôt que stocker
+
+La règle a besoin de savoir **quand la fenêtre s'est ouverte**. On pourrait l'écrire dans une
+troisième clé. On la **déduit** du TTL :
+
+```ts
+const ecouleMs = ttl > 0 ? (LOGIN_CODE_WINDOW_SECONDS - Math.min(LOGIN_CODE_WINDOW_SECONDS, ttl)) * 1000 : null;
+fenetreOuverteAMs: ecouleMs === null ? maintenantMs - ecouleMs : …
+```
+
+Une clé de moins, et surtout **aucun risque de divergence** : deux sources de vérité pour un même
+fait finissent toujours par se contredire. À connaître : `TTL` rend **`-1`** pour une clé sans
+expiration et **`-2`** pour une clé absente — deux valeurs négatives, donc un seul test `ttl > 0`,
+et « pas de fenêtre » devient `null`, que la règle pure traite comme le pire cas.
+
+### `SET … NX` : poser une marque, une seule fois
+
+```ts
+const pose = await redis.set(cle, "1", "EX", ttl, "NX");
+return pose === "OK"; // null si la clé existait déjà
+```
+
+`NX` = *set if Not eXists*, **atomique**. C'est le motif du dépôt pour « une alerte par jour »
+(D59), réutilisé ici pour « une ligne de journal par fenêtre de blocage » : sans cela, un appelant
+qui boucle écrirait trois cents lignes identiques. *Une trace répétée trois cents fois ne dit pas
+trois cents fois plus de choses : elle cache les autres lignes.*
+
+---
+
+## Partie 4 — Limiter par IP derrière un proxy : le défaut qui ne se lit pas
+
+### La théorie
+
+Quand un service est derrière un reverse proxy, **la connexion TCP vient du proxy**. `req.ip`
+d'Express rend donc l'adresse du proxy, pas celle du visiteur. La convention est de transporter la
+vraie adresse dans un en-tête (`X-Forwarded-For`), ce qui pose un problème de confiance : **un
+en-tête est écrit par le client**. D'où deux règles :
+
+1. **Le proxy ÉCRASE l'en-tête** au lieu d'y ajouter : la valeur devient infalsifiable à travers lui.
+2. **Le service lit l'en-tête de confiance EN PREMIER**, les autres seulement à défaut.
+
+### Dans le code
+
+Le gateway de Yamba posait déjà `x-client-ip`… **mais seulement sur le proxy de trip-service** (D80).
+Le relais vers auth-service, lui, était nu :
+
+```ts
+app.use("/", proxy("http://localhost:6001")); // ← avant
+app.use("/", proxy("http://localhost:6001", {  // ← après
+  proxyReqOptDecorator: (opts, srcReq) => {
+    opts.headers = { ...opts.headers, "x-client-ip": srcReq.ip ?? "" };
+    return opts;
+  },
+}));
+```
+
+Et la lecture, en règle pure (`utils/ip-du-client.ts`) :
+
+```ts
+return propre(req.headers["x-client-ip"])          // ① posé par NOUS
+    ?? premierMaillon(req.headers["x-forwarded-for"]) // ② le proxy Next, à défaut
+    ?? propre(req.ip);                             // ③ la socket, en direct
+```
+
+> **Le défaut ne se lit pas dans le code : le code a l'air juste.** Un limiteur par IP écrit avec
+> `req.ip` passe toutes les relectures et **tous les tests unitaires**, parce qu'en test on fabrique
+> la requête avec l'IP qu'on veut. Il ne se voit qu'une fois déployé derrière le proxy — où il
+> devient un limiteur **global** qui refuse le vingt-et-unième visiteur de l'heure à cause des vingt
+> premiers. *Mesurer, pas raisonner* : la preuve est une ligne de journal, `ip=203.0.113.77` au lieu
+> de `ip=::1`.
+
+### Le détail IPv6 qu'on n'invente pas
+
+```ts
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+keyGenerator: (req) => { const ip = ipDuClient(req); return ip ? ipKeyGenerator(ip) : "ip-inconnue"; }
+```
+
+`ipKeyGenerator` regroupe les adresses IPv6 **par sous-réseau**. Sans lui, un abonné qui dispose d'un
+/64 (ce qui est le cas courant) a autant de seaux qu'il veut d'adresses : le quota ne vaut plus rien.
+C'est la bibliothèque elle-même qui le dit dans sa documentation — *lire la note de la fonction qu'on
+remplace coûte trente secondes.*
+
+Et le refus passe par `next(new RateLimitError(...))` plutôt que par un `res.json` maison : il
+emprunte alors le middleware d'erreur du dépôt, donc la même forme, le même `details.code` et la même
+capture Sentry que partout. *Un middleware qui écrit sa propre réponse crée une deuxième forme
+d'erreur à comprendre côté client.*
+
+---
+
+## Partie 5 — Un modèle additif, et trois décisions dans un schéma Prisma
+
+```prisma
+model MemberAuthEvent {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String              @db.ObjectId
+  kind        MemberAuthEventKind
+  ip          String?
+  device      String?
+  lockSeconds Int?
+  createdAt   DateTime            @default(now())
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+```
+
+**① `userId` obligatoire** : une adresse inconnue ne laisse aucune ligne. Ce n'est pas une
+simplification, c'est une règle — on ne constitue pas un fichier de personnes qui ne sont pas membres,
+et personne ne pourrait lire ces lignes puisque ce journal se rend au titulaire.
+
+**② Le genre nomme le moyen** (`EMAIL_CODE_REQUESTED`…) au lieu d'une colonne `method` à côté.
+Celle-ci vaudrait `EMAIL_CODE` pour 100 % des lignes : *un signal toujours présent n'est pas un
+signal.* Ajouter la clé d'accès plus tard ajoutera des **valeurs d'énumération**, jamais une colonne.
+
+**③ Deux index, et chacun répond à une requête écrite** : `[userId, createdAt desc]` pour la lecture
+du membre, `[createdAt]` pour la purge nocturne. Un index qu'aucune requête n'emprunte coûte une
+écriture à chaque insertion et ne rend rien.
+
+### Le piège Prisma + Mongo, payé sept fois dans ce dépôt
+
+```ts
+ip: evenement.ip ?? null,   // JAMAIS `ip: evenement.ip`
+```
+
+Sur MongoDB, un champ **absent** n'est pas un champ **null** : aucun filtre Prisma ne l'attrape,
+`not` compris. Écrire `undefined` crée un document sans le champ, et ce document devient invisible à
+toute requête qui filtre dessus. La règle du dépôt : **un écrivain pose `null` explicitement**, et
+une fiche vérifie que les clés existent :
+
+```ts
+expect(Object.keys(lignes[0]).sort()).toEqual(["device", "ip", "kind", "lockSeconds", "userId"]);
+```
+
+### Le best-effort assumé, et son opposé
+
+Ce journal **ne doit pas** échouer un parcours :
+
+```ts
+export async function journaliserAuth(depot, evenement): Promise<boolean> {
+  try { await depot.create({ data: { … } }); return true; }
+  catch (e) { console.error(…); return false; }
+}
+```
+
+À comparer avec `recordAdminAction` (`@packages/libs/admin-audit`), écrit **dans la transaction** du
+geste admin. Les deux choix sont justes, et c'est le **geste** qui tranche : un geste admin non tracé
+ne doit pas avoir lieu ; **une connexion refusée faute d'avoir su écrire une trace serait une panne
+de sécurité déguisée en sécurité.** Noter aussi que le booléen n'est pas décoratif : il rend la
+propriété **vérifiable** par une fiche, sans aller inspecter des `console.error`.
+
+---
+
+## Partie 6 — Chercher une fuite : dans l'appel SUIVANT
+
+C'est la trouvaille du lot, et la méthode vaut plus que le défaut.
+
+### Ce qui était déjà soigné
+
+La route de demande est irréprochable, et une fiche le prouve **en comparant deux réponses** au lieu
+d'en lire une :
+
+```ts
+expect(connue.vu).toEqual(inconnue.vu);  // même statut, même corps, même expiresAt
+```
+
+Avec, dans le contrôleur, le travail renvoyé en arrière-plan pour que le temps de réponse ne dépende
+pas de ce qui a été fait (`envoyerSansRienReveler`), et `expiresAt` calculé **indépendamment** de
+l'envoi — parce que *la PRÉSENCE d'un champ est un canal d'information autant que sa valeur*.
+
+### Ce qui fuyait quand même
+
+```
+request(adresse) ; verify(adresse, "000000")
+  · adresse AVEC compte → 401 OTP_INCORRECT, attemptsLeft: 4
+  · adresse SANS compte → 400 OTP_EXPIRED
+```
+
+Aucun code n'est émis pour une adresse sans compte, et « il n'y a pas de code » a sa propre forme de
+refus. **La demande ne dit rien, et la réponse suivante dit tout.**
+
+> **La leçon de méthode** : *une fuite ne se cherche pas dans la réponse qu'on vient de durcir, elle
+> se cherche dans l'appel suivant.* Toutes les fiches étaient vertes, la décision était gravée avant
+> le code, l'anti-énumération était pensée — et le trou était à un `curl` de là. **On ne le trouve pas
+> en relisant : on le trouve en JOUANT le parcours comme un attaquant le jouerait**, c'est-à-dire en
+> enchaînant deux appels au lieu d'en examiner un.
+
+### Comment on épingle un écart qu'on ne corrige pas
+
+Le remède touche les cinq parcours à code : c'est une décision (candidate **D159**), pas un correctif
+de passage. Reste à ne pas l'oublier. La forme du dépôt (règle D126) :
+
+```ts
+it.failing("le refus d'un code absent est indistinguable du refus d'un code faux", async () => {
+  expect(await detailsDuRefus(EMAIL_SANS_CODE, "000000")).toEqual(await detailsDuRefus(EMAIL_AVEC_CODE, "000000"));
+});
+```
+
+`it.failing` **passe quand le corps échoue**. L'attendu écrit est donc le **correct**, jamais
+l'actuel : le jour où la décision est appliquée, cette fiche devient **rouge** et réclame qu'on
+retire le `.failing`. Une fiche qui aurait figé l'écart (`expect(…).not.toEqual(…)`) aurait fait
+l'inverse : **elle aurait défendu le défaut contre sa propre correction.**
+
+Et un piège à l'intérieur du remède, corrigé en cours de route : le premier jet comparait **deux
+objets littéraux** écrits à la main. Il échouait, donc `it.failing` passait, donc tout avait l'air
+en ordre — **mais il aurait échoué pour toujours**, y compris après la correction. *Une fiche qui ne
+peut pas passer au vert ne garde rien : elle décrit un regret.* La version retenue appelle le
+**moteur réel** (Redis simulé par une `Map`), et trois fiches vertes l'encadrent pour prouver qu'elle
+mesure bien deux **refus** et non une erreur de montage.
+
+---
+
+## Partie 7 — Vérifier sur la pile réelle quand le secret n'est plus lisible
+
+D157 a remplacé le code par son **condensat** en base. Conséquence inattendue : on ne peut plus lire
+le code pour éprouver le parcours à la main, et l'e-mail ne part pas (adresse de test en domaine
+non routable). Comment jouer le chemin complet ?
+
+**En retrouvant le code depuis son empreinte** — 900 000 candidats, un HMAC chacun, une seconde :
+
+```ts
+for (let n = 100000; n <= 999999 && !trouve; n += 1) {
+  if (empreindreLeCode({ scope: "login_code", sujet: email, code: String(n), poivre }) === empreinte) trouve = String(n);
+}
+```
+
+Deux enseignements, et le second est le vrai :
+
+1. **La vérification est redevenue possible** sans toucher au code de production ni désactiver une
+   protection.
+2. **Ce balayage est la démonstration que le modèle de menace est le bon.** Il n'est faisable qu'ici,
+   parce qu'on possède le **poivre** (le secret serveur) : sans lui, l'empreinte ne se retourne pas.
+   *C'est exactement l'argument de D157* — contre un secret à six chiffres, ce n'est pas la lenteur
+   du hachage qui protège (900 000 essais sont rapides avec n'importe quel HMAC), c'est le fait que
+   le vol de la base ne suffise pas, et que le barème d'essais borne les tentatives en ligne.
+
+> **La leçon** : *une attaque qu'on sait mener contre son propre système est la meilleure preuve
+> qu'on a compris contre quoi il protège.* Et la même technique, pointée vers `otp:register:…`,
+> vérifie que les quatre autres parcours rangent bien une empreinte et non un code.
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Cascade de ternaires qui accueille un cinquième cas en silence | La compilation **réussissait** | `Record<Union, …>` exhaustif |
+| Un nom de scope déjà pris (`login`, D78) | La lecture de l'e-mail d'alerte existant | `login_code`, et sa propre phrase |
+| `req.ip` derrière un proxy | Le journal : `ip=::1` pour tout le monde | `x-client-ip` posé au gateway, lu en premier |
+| `INCR` qui crée une clé sans expiration | La fiche sur le TTL de la fenêtre | `if (compte === 1) expire(…)` |
+| Fenêtre glissante prolongeable par un tiers | Le raisonnement sur « qui peut taper cette adresse ? » | TTL posé une fois, jamais rafraîchi |
+| Un champ `undefined` invisible à Prisma+Mongo | La règle du dépôt (payée 7 fois) | `?? null` à l'écriture, fiche sur les clés |
+| Un `jest.fn()` dont le type est inféré d'une valeur `null` | **`TypeScript (fiches de test)`** | Annoter `jest.fn<Promise<T>, […]>` |
+| Un `it.failing` tautologique, vert pour toujours | La question « et le jour où c'est corrigé ? » | Appeler le moteur réel |
+| Un nouveau champ de `User` non classé | `me-projection.spec.ts`, recensement existant | Classer `authEvents` avec sa raison |
+
+## Pour aller plus loin
+
+- **Redis** : documentation de `INCR`, `EXPIRE` et `SET … NX|EX` — en particulier ce que chacun fait
+  du TTL existant. Lire aussi les valeurs de retour de `TTL` (`-1`, `-2`).
+- **`express-rate-limit` v8** : `keyGenerator`, `ipKeyGenerator`, et la raison du masque IPv6.
+- **OWASP** *Authentication Cheat Sheet*, section *Account Enumeration* : la réponse ET le délai, sur
+  **toutes** les routes du parcours, pas seulement la première.
+- **TypeScript** : unions discriminées (*discriminated unions*) et `Record<Union, V>` comme contrôle
+  d'exhaustivité ; comparer avec `satisfies` et avec la fonction `assertNever`.
+- **Dans ce dépôt** : `utils/otp-policy.ts` (barème d'échecs) et `utils/login-code-policy.ts` (barème
+  d'envois) côte à côte — deux règles pures qui comptent deux choses, et dont la fiche interdit
+  qu'elles se parlent.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches auth-service | 567 / 61 suites | **638 / 68 suites** |
+| Parcours à code e-mail | 4 | **5** |
+| Routes avec quota par IP | 0 | **2** |
+| Journal d'authentification membre | **inexistant** | 1 modèle, 4 genres, purge à 180 j |
+| Dépendances ajoutées | — | **aucune** |
+| Lignes de cryptographie écrites | — | **aucune** |

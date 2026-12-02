@@ -38,6 +38,22 @@ export const SessionTokensSchema = z
   .meta({ id: "SessionTokens", description: "Session tokens delivered in the body — only when the request carries `x-token-delivery: body` (A201, cookie-less clients such as the mobile app). No cookies are set in that mode; the refresh token rotates on every /auth/refresh" });
 export const MemberLoginResponseSchema = z.object({ message: z.string(), user: SessionUserSchema, tokens: SessionTokensSchema.optional() }).meta({ id: "MemberLoginResponse", description: "Cookies access_token / refresh_token are set on the response — unless `x-token-delivery: body` was sent, in which case `tokens` is returned instead (A201)" });
 export const RefreshedSessionResponseSchema = z.object({ success: z.literal(true), tokens: SessionTokensSchema.optional() }).meta({ id: "RefreshedSessionResponse", description: "Session rotated. `tokens` present only with `x-token-delivery: body` (A201)" });
+/* ── Connexion par code e-mail (D158) ───────────────────────────────────── */
+/**
+ * **Ce chemin est de niveau AAL1 et le contrat le dit** (D158 0B) : il ne compte jamais
+ * comme second facteur et n'ouvre aucune fenêtre sudo. La norme NIST SP 800-63B-4
+ * interdit l'e-mail comme facteur HORS BANDE, c'est-à-dire comme SECOND facteur ; ici il
+ * est le facteur unique d'un produit où « mot de passe oublié » (D45) et la fenêtre sudo
+ * (D65) passent déjà par la boîte mail — ce mode n'abaisse donc aucun plancher, il rend
+ * explicite ce qui existait en trois étapes.
+ */
+export const LoginCodeRequestSchema = z
+  .object({ email: z.string().email() })
+  .meta({ id: "LoginCodeRequest", description: "Always 200, whether or not the account exists: same body, same `expiresAt`, same response time. No account is ever created by this route (D158 1A), and an unknown address receives no email" });
+export const LoginCodeVerifyRequestSchema = z
+  .object({ email: z.string().email(), otp: z.string().length(6), rememberMe: z.boolean().optional() })
+  .meta({ id: "LoginCodeVerifyRequest", description: "Opens the SAME session as a password login (same jti, same inactivity and absolute policy, same revocation, same new-device email). A suspended account answers 401 ACCOUNT_SUSPENDED — the same code as the password login; an erased account is treated exactly like an unknown address" });
+
 export const GoogleSignInRequestSchema = z
   .object({ credential: z.string().min(1), rememberMe: z.boolean().optional(), consent: z.object({ termsVersion: z.string(), privacyVersion: z.string() }).optional() })
   .meta({ id: "GoogleSignInRequest", description: "Google ID token (D47). A new account needs consent, otherwise CONSENT_REQUIRED" });

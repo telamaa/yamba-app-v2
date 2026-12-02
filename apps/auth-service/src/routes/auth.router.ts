@@ -31,8 +31,57 @@ import {
   updateMyLocale,
 } from "../controller/auth.controller";
 import isAuthenticated from "@packages/middleware/isAuthenticated";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+import { requestLoginCode, resendLoginCode, verifyLoginCode } from "../controller/auth-login-code.controller"; // D158
+import { LOGIN_CODE_IP_MAX_PER_WINDOW, LOGIN_CODE_WINDOW_SECONDS } from "../utils/login-code-policy";
+import { ipDuClient } from "../utils/ip-du-client";
+import { RateLimitError } from "@packages/error-handler";
 
 const router: Router = express.Router();
+
+/**
+ * D158 1F — LE SEUL GARDE-FOU RÉSEAU DE CE PARCOURS, ET IL MANQUAIT.
+ *
+ * Mesuré avant d'écrire : `captcha|turnstile|hcaptcha` ne rend **aucun** fichier dans ce
+ * dépôt, et le seul plafond réseau est celui du gateway (100 requêtes / 15 min par IP
+ * anonyme, A147) — trop large pour une route dont chaque appel envoie un e-mail.
+ *
+ * **Pourquoi pas un captcha** : ce serait un service tiers à créer, à payer et à charger
+ * chez le visiteur, contre un abus dont le coût réel (l'e-mail) est déjà borné par adresse
+ * à cinq par heure. *On ferme le trou qui existe avant d'ajouter une dépendance contre
+ * celui qu'on imagine.*
+ *
+ * **La clé est l'IP DU CLIENT, pas `req.ip`** : derrière le gateway, `req.ip` vaut
+ * `127.0.0.1` pour tout le monde — un limiteur « par IP » monté là-dessus serait un
+ * limiteur GLOBAL, qui refuserait le vingt-et-unième visiteur de l'heure à cause des vingt
+ * premiers. L'en-tête `x-client-ip` est posé par le gateway, qui ÉCRASE ce qu'un client
+ * aurait mis (D80, étendu au catch-all par ce lot) : elle est donc infalsifiable à travers
+ * nous. `ipKeyGenerator` regroupe les adresses IPv6 par sous-réseau — sans lui, un seul
+ * abonné disposant d'un /64 aurait autant de seaux qu'il veut d'adresses.
+ *
+ * Le refus passe par `RateLimitError`, donc par le middleware d'erreur du dépôt : même
+ * forme, même `details.code`, même capture Sentry qu'ailleurs. *Un middleware qui écrit sa
+ * propre réponse crée une deuxième forme d'erreur à comprendre côté client* (ANO-API-05).
+ */
+const limiteDemandesDeCodeParIp = rateLimit({
+  windowMs: LOGIN_CODE_WINDOW_SECONDS * 1000,
+  limit: LOGIN_CODE_IP_MAX_PER_WINDOW,
+  keyGenerator: (req) => {
+    const ip = ipDuClient(req);
+    // Aucune IP lisible : un seul seau partagé, avec le MÊME plafond. Jamais une chaîne
+    // vide dispersée en clés distinctes, jamais un passe-droit.
+    return ip ? ipKeyGenerator(ip) : "ip-inconnue";
+  },
+  standardHeaders: true,
+  validate: false,
+  handler: (_req, _res, next) =>
+    next(
+      new RateLimitError("Too many sign-in code requests from this network. Please try again later.", {
+        type: "login_code",
+        code: "TOO_MANY_REQUESTS_FROM_IP",
+      })
+    ),
+});
 
 // ─── Inscription ───────────────────────────────────────
 router.post("/auth/register", registerUser);
@@ -89,6 +138,14 @@ router.delete("/auth/me/avatar", isAuthenticated, deleteMyAvatar);
 // D68 — signaler un trajet ou un membre (un seul endpoint, SIG-02)
 const reports = makeReportController();
 router.post("/reports", isAuthenticated, reports.createReport);
+
+// ─── Connexion par code e-mail (D158) ──────────────────
+// Le limiteur par IP ne garde que les deux routes qui ENVOIENT un e-mail. `verify`
+// n'envoie rien et son abus est déjà borné par adresse (cinq essais, puis le code est
+// invalidé — `otp-policy.ts`).
+router.post("/auth/login/code/request", limiteDemandesDeCodeParIp, requestLoginCode);
+router.post("/auth/login/code/verify", verifyLoginCode);
+router.post("/auth/login/code/resend", limiteDemandesDeCodeParIp, resendLoginCode);
 
 // ─── Mot de passe oublié ───────────────────────────────
 router.post("/auth/password/forgot", requestPasswordResetOtp);

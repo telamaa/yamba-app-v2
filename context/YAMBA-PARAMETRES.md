@@ -8,7 +8,7 @@
 
 ## Trois classes (D62 2A)
 
-- **A — réglable en ligne** : 48 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
+- **A — réglable en ligne** : 49 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
 - **B — modifiable par déploiement seulement** : les invariants de sécurité (liste en fin de document).
 - **C — prévue, pas encore lue par le code** : nommée au §13 des règles métier, absente de la page tant qu'aucun consommateur n'existe.
 
@@ -162,11 +162,13 @@ Règles communes : motif ≥ 20 caractères, une ligne de journal par clé (avan
 | `retention.emailDeliveriesDays` | Traces d'envoi d'emails | **365 j** | 30 j → 1095 j | exploitation | D64 6A · RGP-01 | notification-service |
 | `retention.consumedEventsDays` | Registre des événements consommés | **90 j** | 7 j → 365 j | exploitation | D64 6A | notification-service |
 | `retention.outboxPublishedDays` | Événements d'outbox publiés | **90 j** | 7 j → 365 j | exploitation | D64 6A | deal-service, message-service |
+| `retention.memberAuthEventsDays` | Journal d'authentification des membres | **180 j** | 30 j → 365 j | exploitation | D158 1G · RGP-01 | auth-service |
 
 - **Notifications in-app** (`retention.notificationsDays`) — Jours après lesquels une notification du tableau de bord est supprimée (lue ou non).
 - **Traces d'envoi d'emails** (`retention.emailDeliveriesDays`) — Jours de conservation des traces d'emails (statut, erreur) — jamais le contenu, qui n'est pas stocké.
 - **Registre des événements consommés** (`retention.consumedEventsDays`) — Jours de conservation du registre d'idempotence des consumers (dédoublonnage) ; au-delà, un événement rejoué serait retraité.
 - **Événements d'outbox publiés** (`retention.outboxPublishedDays`) — Jours de conservation des événements déjà publiés sur Redpanda ; un événement jamais publié (parqué) n'est jamais supprimé.
+- **Journal d'authentification des membres** (`retention.memberAuthEventsDays`) — Jours de conservation du journal d'authentification d'un membre (demande, succès, échec, blocage d'un code de connexion) — jamais le code ni son empreinte, qui ne sont pas stockés. La CNIL retient six mois pour un journal de connexion : le défaut est 180 jours, et le plafond d'un an est volontaire.
 
 ## Confiance (TrustScore interne)
 

@@ -2733,6 +2733,62 @@ dans le `.env` RACINE, puis relancer auth-service **et** user-ui (et dans cet
 etat la consigne LAN de D48 ne s'applique plus). Detail de la recette manuelle,
 plateforme par plateforme : `docs/NIGHT-LOG-2026-12-02.md`.
 
+## Chantier CONNEXION PAR CODE E-MAIL (02/12/2026, en cours)
+
+Lot 2 du cahier de nuit, decoupe en **cinq PR**. **PR 0 (D157) et PR 1 (D158) sont
+ecrites** ; les PR 2 a 5 (e-mail traduit, ecrans iOS/Android, ecran web, integration)
+restent a faire.
+
+**Le niveau de ce chemin est ECRIT, pas suppose** (D158 0B) : il vaut exactement ce que
+vaut la boite mail du membre, soit **AAL1**. Il ne compte jamais comme second facteur, il
+n'ouvre AUCUNE fenetre sudo (une fiche lit la source et interdit le mot), et il ne remplace
+pas la cle d'acces. NIST SP 800-63B-4 interdit l'e-mail comme facteur **hors bande** —
+c'est-a-dire comme SECOND facteur ; ici c'est le facteur unique d'un produit ou « mot de
+passe oublie » (D45) et la fenetre sudo (D65) passent deja par la boite mail.
+
+### PR 1 (D158) — ce qui est fait
+
+- **Trois routes** : `POST /auth/login/code/{request,verify,resend}`. La demande rend
+  TOUJOURS le meme corps, le meme `expiresAt` et le meme delai, compte ou non ;
+  **aucun compte n'est cree** ; un compte suspendu RECOIT son code et c'est la session qui
+  est refusee apres, avec le meme `ACCOUNT_SUSPENDED` que le mot de passe.
+- **Un cinquieme scope OTP** (`login_code`) dans le moteur partage. La cascade de ternaires
+  qui choisissait l'e-mail est devenue une table `Record<OtpScope, …>` **exhaustive** : un
+  scope ajoute sans son e-mail ne compile plus (avant, il tombait dans « mot de passe
+  oublie »).
+- **Un bareme de renvoi croissant** (60 s / 2 min / 5 min, cinq codes par heure), en regle
+  PURE a part (`utils/login-code-policy.ts`) avec sa memoire Redis a **fenetre FIXE** — une
+  fenetre glissante laisserait un tiers prolonger indefiniment le plafond du compte d'un
+  autre.
+- **Un quota par IP** sur les deux routes qui envoient un e-mail (20/h). **Et le defaut
+  qu'il a revele** : le gateway ne transmettait pas l'IP du client au catch-all
+  d'auth-service, donc `req.ip` valait `::1` pour la planete entiere et un limiteur « par
+  IP » aurait ete un limiteur GLOBAL. Mesure : `ip=::1` avant, `ip=203.0.113.77` apres.
+- **Un journal d'authentification membre** (`MemberAuthEvent`, modele ADDITIF) : il n'en
+  existait AUCUN (`AdminAction` ne couvre que l'admin). Jamais le code, jamais l'empreinte ;
+  **aucune ligne pour une adresse sans compte** ; purge a 180 jours par un cron a 03:45
+  (`retention.memberAuthEventsDays`, 30-365).
+- **71 fiches / 7 suites** : auth-service 567 → **638** (61 → 68 suites).
+
+### ECART OUVERT a arbitrer — candidat D159
+
+**Deux appels suffisent encore a savoir si une adresse a un compte** : `request` puis
+`verify` avec un code au hasard rend `OTP_INCORRECT` si le compte existe, `OTP_EXPIRED`
+sinon. **La demande est irreprochable et le parcours fuit un appel plus loin.** La MEME
+mesure sur « mot de passe oublie » donne le MEME ecart : le defaut est **prexistant** et
+vaut pour les cinq parcours a code. Le refermer oblige a choisir entre **mentir** au membre
+(« 4 essais restants » sur un code qui n'existe pas) et **emettre un leurre** (l'empreinte
+d'un code aleatoire, sans e-mail) — recommandation ②, cout borne par le quota par IP.
+Epingle en `it.failing` avec **l'attendu CORRECT** dans
+`apps/auth-service/src/utils/otp-refus-indistinguable.spec.ts`.
+
+### Dette NOMMEE, non corrigee
+
+`sendOtpScoped` **commente une protection que son appele defait** : son en-tete dit que
+l'e-mail part avant l'ecriture « pour qu'il ne reste aucun code si l'envoi echoue », mais
+`sendAuthEmail` est best-effort et ne jette jamais. L'ordre est juste, la protection
+inoperante. Portee : les cinq parcours.
+
 ## Ce qui RESTE — Jalon 5 (iOS)
 
 - Meme base ; Sign in with Apple — **la route serveur existe depuis D144**
