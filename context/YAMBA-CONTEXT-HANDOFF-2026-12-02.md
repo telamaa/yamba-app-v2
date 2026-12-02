@@ -263,3 +263,102 @@ la liste honnête de **ce qui n'a pas été vu** :
    D'où `expiresAt` rendu que le compte existe ou non. (D157 1E.)
 9. **Quand on ne peut pas réparer l'instrument, on contourne ET on consigne.** Une fiche écrite une
    heure plus tôt est à soi de réparer ; un contrôle de sécurité du dépôt ne l'est pas. (§ 4.)
+
+---
+
+# Suite du 02/12 (soirée) — la PR 1 est écrite, et D159 a été tranchée
+
+*Les § 4 et § 5 ci-dessus décrivent l'état d'AVANT cette séance : le § 5 (« où reprendre ») est
+désormais fait, le § 4 (le faux positif anti-fuite) **attend toujours**. Tout le reste tient.*
+
+## Ce qui a été fusionné
+
+| PR | Décisions | En une phrase |
+|---|---|---|
+| **#477** | **D158** + **D159** | Le backend de la connexion par code e-mail — et l'oracle d'énumération que son durcissement a révélé, tranché par un **non-objectif écrit** plutôt que par un mécanisme. |
+
+**21/21 contrôles**, et les 21 joués vérifiés **identiques** aux 21 exigés
+(`branches/dev/protection` comparé à `gh pr checks`, aucun exigé non joué, aucun joué non
+exigé). Arbre fusionné vérifié identique à la tête testée
+(`git diff --quiet 01572f36 origin/dev`) — *un squash rejoue l'histoire, il ne rejoue pas
+la CI.*
+
+```
+dev = 44591fcf  (D158 + D159, #477)
+```
+
+| Référence de tests | Avant | **Après #477** |
+|---|---|---|
+| auth-service | 567 (61 suites) | **650 (69 suites)** |
+| **Total plateforme** | 4 903 | **4 986 / 324 suites** |
+
+**Mesuré sans `.env`** (`cd apps/auth-service && npx jest -c jest.config.cts`), et c'est
+désormais la façon de mesurer ce service : Nx charge le `.env` racine, la CI non — une
+fiche de ce lot était verte en local et rouge en CI pour cette seule raison.
+
+## Ce qui reste du lot « connexion par code » : les PR 2 à 5
+
+Inchangé par rapport au § 5 ci-dessus. L'ordre et le contenu tiennent :
+
+| PR | Contenu |
+|---|---|
+| **2** | L'e-mail transactionnel traduit, **le code dans l'objet** (`123456 — ton code de connexion Yamba`, le code en tête parce que les notifications tronquent la fin), l'heure d'expiration localisée. L'entrée `emails.loginCode` existe déjà en FR et EN (la table exhaustive de `sendOtpScoped` l'exige pour compiler) : la PR 2 la **retravaille**, elle ne la crée pas. |
+| **3** | Les écrans iOS + Android. `OtpVerifyView` existe ; c'est un **point d'entrée** à écrire. |
+| **4** | L'écran web (idem). |
+| **5** | L'intégration : le code e-mail **premier parmi les alternatives, pas l'action par défaut** — le mot de passe reste la soumission, sinon un e-mail part à chaque faute de frappe ; la clé d'accès reste le chemin rapide (D155). Puis la proposition d'activer la biométrie après coup. |
+
+**Ce que les PR 3 à 5 peuvent consommer tel quel** : `POST /auth/login/code/{request,verify,resend}`,
+la réponse `CodeSentResponse` avec son `expiresAt`, le corps de `verify` **identique à celui
+de `/auth/login`** (les deux fronts savent déjà le lire, D96), et les codes de refus
+`OTP_INCORRECT` / `OTP_INVALIDATED` / `OTP_EXPIRED` / `OTP_LOCKED` / `ACCOUNT_SUSPENDED` /
+`TOO_MANY_REQUESTS_FROM_IP`.
+
+## 🔴 Ce qui attend une décision ou une main humaine
+
+1. **Le faux positif « Anti-fuite (fichiers sensibles) »** — § 4 ci-dessus, inchangé. Le bloc
+   de remplacement avec sa contre-épreuve y est prêt à coller. Je ne peux pas modifier ce
+   contrôle (refus du classifieur de sécurité, et **le refus est juste**).
+2. **Les branches fusionnées ne sont pas supprimées** (`--delete-branch` refusé par le
+   classifieur) : `feat/connexion-par-code-backend` et les six de la nuit restent à nettoyer
+   à la main.
+
+## Dettes NOMMÉES par ce lot, non corrigées
+
+- **`sendOtpScoped` commente une protection que son appelé défait** : son en-tête dit que
+  l'e-mail part avant l'écriture « pour qu'il ne reste aucun code si l'envoi échoue », mais
+  `sendAuthEmail` est best-effort et **ne jette jamais**. L'ordre est juste, la protection
+  inopérante. Portée : les cinq parcours OTP. *Un commentaire qui décrit une garantie que le
+  code ne donne pas est pire qu'un commentaire absent, parce qu'on cesse de regarder.*
+- **L'énumération des comptes est un non-objectif ÉCRIT** (D159), et sa dette l'est aussi :
+  le membre qui a coupé son profil public (`profilePublic`) n'est pas protégé de la lecture
+  que `register` donne.
+- Les onze lectures brutes de `USER_APP_URL` (D137 5A) — ce lot n'en a ajouté **aucune**.
+
+## Les leçons de cette séance, pour ne pas les repayer
+
+1. **Une fuite ne se cherche pas dans la réponse qu'on vient de durcir, elle se cherche dans
+   l'APPEL SUIVANT.** Les 71 fiches étaient vertes, la décision était gravée avant le code,
+   l'anti-énumération était pensée — et le trou était à un `curl` de là.
+2. **Et sur la route la MOINS CHÈRE.** `/auth/register` répondait la même question en un
+   appel, 23 fois plus vite. *Un attaquant emprunte le chemin le moins cher : une protection
+   qui ne couvre pas ce chemin n'est pas partielle, elle est nulle — et pire que rien, parce
+   qu'elle rassure.*
+3. **Un garde-fou ne se raisonne pas, il se MESURE — y compris dans son mode de panne.**
+   Le quota sur `register` semblait sans effet de bord ; mesuré, il refusait une inscription
+   légitime. (Précédent : D98, un effet d'interface rejeté la seconde où il a été regardé.)
+4. **`skipSuccessfulRequests` veut dire « ne pas COMPTER ce qui a réussi », pas « ne jamais
+   refuser ce qui réussirait ».** Personne ne sait ce qu'une requête aurait rendu avant de
+   la traiter.
+5. **Une fiche qui dépend du `.env` de la machine n'éprouve pas le code, elle éprouve la
+   machine** — et la dépendance est invisible au poste de travail, précisément là où on
+   regarde. Mesurer ce service se fait désormais avec `npx jest -c jest.config.cts`.
+6. **Un `catch` large dans une fiche de sécurité transforme une panne en succès** : le mien
+   rendait `undefined` des deux côtés, donc l'`it.failing` **annonçait que l'écart était
+   fermé**. Une fiche n'interprète que l'erreur qu'elle attend ; toute autre est relancée.
+7. **Un écart ouvert s'épingle (`it.failing`), une décision s'éprouve.** Confondre les deux
+   laisse une fiche mentir dans un sens ou dans l'autre — et une fiche qui porte l'attendu
+   d'une correction qu'on a décidé de ne pas faire est un reproche permanent.
+8. **La dernière branche d'une cascade de ternaires n'est pas un cas, c'est un fourre-tout.**
+   Troisième fois ce mois-ci. `Record<Union, …>` le rend impossible.
+9. **« CI OK » se COMPTE, et on compare la liste jouée à la liste EXIGÉE** — pas seulement
+   les couleurs : ici 21 exigés, 21 joués, intersection complète.
