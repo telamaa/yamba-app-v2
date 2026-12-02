@@ -113,6 +113,11 @@ model User {
   /// colonne existante n'est touchee, aucune donnee n'est perdue.
   passkeys WebAuthnCredential[]
 
+  /// D158 1G — le journal d'authentification du membre. Relation OPTIONNELLE dans
+  /// les faits : un evenement peut exister sans utilisateur (une adresse inconnue
+  /// qui demande un code), et c'est justement ce que cette relation ne porte pas.
+  authEvents MemberAuthEvent[]
+
   // Lifecycle
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -1631,4 +1636,66 @@ model WebAuthnCredential {
   lastUsedAt DateTime?
 
   @@index([userId, createdAt(sort: Desc)])
+}
+
+/// D158 1G — LE JOURNAL D'AUTHENTIFICATION D'UN MEMBRE.
+///
+/// POURQUOI IL N'EXISTAIT PAS : `AdminAction` (D7, D54 8A) ne journalise que les
+/// gestes ADMIN — mesure faite. Les evenements d'authentification d'un MEMBRE ne
+/// laissaient que des compteurs Redis a duree de vie courte : une fois le verrou
+/// expire, plus rien ne disait qu'il avait eu lieu.
+///
+/// CE QUI N'ENTRE JAMAIS ICI : le code, son empreinte, le poivre, le contenu d'un
+/// e-mail. Un journal de securite qui range le secret qu'il protege est une
+/// aggravation, pas une trace.
+///
+/// POURQUOI `userId` EST OBLIGATOIRE, ET C'EST UNE DECISION : une adresse INCONNUE
+/// qui demande un code ne laisse AUCUNE ligne. Deux raisons, dans cet ordre.
+/// ① Un journal qui enregistre des adresses sans compte constitue un fichier de
+/// personnes qui ne sont pas membres de Yamba — on ne cree pas ce fichier.
+/// ② Personne ne pourrait jamais le lire : ce journal se rend au titulaire du
+/// compte, et il n'y a pas de titulaire. L'abus depuis une adresse inconnue est
+/// borne ailleurs, par le quota d'IP (D158 1F) qui, lui, ne nomme personne.
+model MemberAuthEvent {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  userId String @db.ObjectId
+  user   User   @relation(fields: [userId], references: [id])
+
+  /// Le genre NOMME le moyen : `EMAIL_CODE_*` aujourd'hui, un autre moyen
+  /// ajoutera ses propres valeurs. **Pas de colonne `method` a cote** : elle
+  /// vaudrait EMAIL_CODE pour 100 % des lignes, et un signal toujours present
+  /// n'est pas un signal (D158 1D, meme raisonnement que le refus d'`emailVerified`).
+  kind MemberAuthEventKind
+
+  /// L'IP vue par le serveur, quand elle est connue. Ecrite EXPLICITEMENT a null
+  /// sinon : un champ ABSENT n'est filtrable par aucune requete Prisma+Mongo
+  /// (piege paye sept fois dans ce depot).
+  ip String?
+  /// « Chrome · macOS » — jamais un user-agent brut, jamais une empreinte
+  /// d'appareil (meme regle que les sessions, D65 2A).
+  device String?
+  /// Duree du verrou pose par CET evenement, en secondes (barème `otp-policy.ts`).
+  /// Renseigne sur un blocage, null partout ailleurs.
+  lockSeconds Int?
+
+  createdAt DateTime @default(now())
+
+  /// La lecture du membre : ses evenements, du plus recent au plus ancien.
+  @@index([userId, createdAt(sort: Desc)])
+  /// La purge de retention (`retention.memberAuthEventsDays`) : bornee par date.
+  @@index([createdAt])
+}
+
+/// D158 1G — les quatre moments d'une connexion par code e-mail. Le genre porte
+/// le moyen : ajouter la cle d'acces ou le mot de passe plus tard ajoutera des
+/// valeurs, jamais une colonne.
+enum MemberAuthEventKind {
+  /// Un code a ete demande pour ce compte (et un e-mail est parti).
+  EMAIL_CODE_REQUESTED
+  /// Le code a ete verifie et une session a ete ouverte.
+  EMAIL_CODE_SUCCEEDED
+  /// Un code errone a ete saisi (sans verrou a cet echec-la).
+  EMAIL_CODE_FAILED
+  /// Un verrou a ete pose : palier d'echecs atteint, ou quota de renvois.
+  EMAIL_CODE_BLOCKED
 }

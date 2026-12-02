@@ -34,6 +34,12 @@ describe("ME_USER_SELECT — la réponse de /auth/me est une liste blanche, pas 
       // propre projection en liste blanche. Les charger ici enverrait la clé
       // publique et le compteur de signature à chaque ouverture de l'application.
       "passkeys",
+      // D158 1G — le journal d'authentification. Il n'est PAS chargé par /auth/me, et ce
+      // n'est pas qu'une question de poids : cette route est appelée à chaque ouverture
+      // de l'application, et renvoyer l'historique de connexion d'un membre à chaque fois
+      // le ferait traverser le réseau cent fois plus souvent qu'il n'est lu. Quand un
+      // écran l'affichera, il aura sa route et sa projection en liste blanche.
+      "authEvents",
     ]);
     const nonClasses = champsDuModele().filter((c) => !connus.has(c));
     expect(nonClasses).toEqual([]); // ← un champ ajouté au modèle doit être classé ici

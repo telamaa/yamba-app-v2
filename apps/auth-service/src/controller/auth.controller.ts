@@ -676,7 +676,7 @@ export const refreshAuthTokens = async (
  * fuite plus discrète : un compte existant en cooldown recevait une erreur, un compte inconnu
  * un 200.
  */
-function envoyerSansRienReveler(travail: () => Promise<unknown>, contexte: string): void {
+export function envoyerSansRienReveler(travail: () => Promise<unknown>, contexte: string): void {
   void travail().catch((e) => {
     console.error(`[${contexte}] envoi silencieux échoué :`, e instanceof Error ? e.message : e);
   });

@@ -33,6 +33,7 @@ export type CronCatalogueEntry = z.infer<typeof CronCatalogueEntrySchema>;
 
 export const CRON_CATALOGUE: readonly CronCatalogueEntry[] = [
   { service: "auth-service", name: "onboarding-reminder", schedule: "0 * * * *", intervalMs: HOUR },
+  { service: "auth-service", name: "retention", schedule: "45 3 * * *", intervalMs: DAY }, // D158 1G — journal d'authentification des membres
   { service: "deal-service", name: "expire-bookings", schedule: "*/5 * * * *", intervalMs: 5 * MIN },
   { service: "deal-service", name: "ops-alerts", schedule: "5 * * * *", intervalMs: HOUR },
   { service: "deal-service", name: "ops-digest", schedule: "0 8 * * *", intervalMs: DAY },

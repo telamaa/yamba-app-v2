@@ -32,7 +32,14 @@ export type AccountCreatedParams = { firstName?: string; loginUrl?: string; supp
 /** D78 - email de nouvelle connexion (nouvel appareil/session). */
 export type NewSignInParams = { firstName?: string; whenText: string; device: string; ip: string | null; location: string | null; manageUrl?: string; supportEmail: string };
 export type SecurityAlertParams = {
-  scope: "register" | "forgot" | "sudo" | "email_change" | "login"; // sudo : D63 1A · email_change : D65 4A · login : D78
+  /**
+   * D158 — `login_code` est DISTINCT de `login`, et ce n'est pas un doublon. `login`
+   * est le verrou du mot de passe (D78) : il bloque LA CONNEXION. `login_code` est le
+   * barème de saisie d'un code e-mail : il ne bloque QUE ce chemin — le mot de passe et
+   * la clé d'accès restent ouverts. Écrire la même phrase pour les deux ferait mentir
+   * l'e-mail à quelqu'un qui peut encore entrer.
+   */
+  scope: "register" | "forgot" | "sudo" | "email_change" | "login" | "login_code"; // sudo : D63 1A · email_change : D65 4A · login : D78 · login_code : D158
   attemptCount: number;
   /** Durée du verrou déclenché, en secondes (barème A50). */
   lockSeconds: number;
@@ -54,6 +61,8 @@ export type AuthEmailDictionary = {
   carrierOnboardingReminder(p: OnboardingReminderParams): AuthEmail;
   /** C-PR8b (D63 1A) — code sudo pour un geste sensible (export, effacement) */
   sudoCode(p: OtpEmailParams): AuthEmail;
+  /** D158 — code de connexion sans mot de passe (PR 1 du lot ; l'objet porteur du code vient en PR 2) */
+  loginCode(p: OtpEmailParams): AuthEmail;
   /** C-PR8b (D63 4A) — confirmation envoyée à l'ancienne adresse, sans lien ni code */
   accountErased(p: { firstName: string; supportEmail: string }): AuthEmail;
   /** D65 4A — code envoyé à la NOUVELLE adresse */
@@ -74,6 +83,7 @@ export const AUTH_EMAIL_KEYS = [
   "carrierOnboardingComplete",
   "carrierOnboardingReminder",
   "sudoCode",
+  "loginCode",
   "accountErased",
   "verifyNewEmail",
   "emailChanged",
@@ -136,6 +146,22 @@ const fr: AuthEmailDictionary = {
       notice: { tone: "warning", text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, change ton mot de passe : quelqu'un a accès à ta session.` },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
       reason: "Tu reçois cet email car une action sensible a été demandée depuis ton compte Yamba.",
+    },
+  }),
+  loginCode: ({ firstName, otp, expiresInMinutes }) => ({
+    subject: "Ton code de connexion Yamba",
+    content: {
+      preheader: `Ton code de connexion Yamba : ${otp}`,
+      title: "Connecte-toi à Yamba",
+      greeting: greet(firstName, true),
+      paragraphs: ["Tu as demandé à te connecter sans mot de passe. Saisis le code ci-dessous :"],
+      code: { label: "Code de connexion", value: otp },
+      notice: {
+        tone: "warning",
+        text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : personne ne peut se connecter sans ce code.`,
+      },
+      footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
+      reason: "Tu reçois cet e-mail car une connexion par code a été demandée pour ce compte Yamba.",
     },
   }),
   accountErased: ({ firstName, supportEmail }) => ({
@@ -229,6 +255,7 @@ const fr: AuthEmailDictionary = {
   securityAlert: ({ scope, attemptCount, lockSeconds, supportEmail }) => {
     const isRegister = scope === "register";
     const isLogin = scope === "login";
+    const isLoginCode = scope === "login_code"; // D158 — distinct de `login` : voir SecurityAlertParams
     const lock = formatLockDurationLocalized(lockSeconds, "fr");
     return {
       subject: isRegister
@@ -241,10 +268,18 @@ const fr: AuthEmailDictionary = {
         paragraphs: [
           isLogin
             ? `Nous avons détecté ${attemptCount} tentatives de connexion incorrectes sur ton compte Yamba.`
-            : `Nous avons détecté ${attemptCount} saisies incorrectes du code de vérification lors de ${isRegister ? "ton inscription" : "la réinitialisation de ton mot de passe"} sur Yamba.`,
+            : isLoginCode
+              ? `Nous avons détecté ${attemptCount} saisies incorrectes du code de connexion de ton compte Yamba.`
+              : `Nous avons détecté ${attemptCount} saisies incorrectes du code de vérification lors de ${isRegister ? "ton inscription" : "la réinitialisation de ton mot de passe"} sur Yamba.`,
           isLogin
             ? `Par mesure de sécurité, les connexions à ce compte sont momentanément bloquées pendant ${lock}.`
-            : `Par mesure de sécurité, la saisie est bloquée pendant ${lock}.`,
+            : isLoginCode
+              // D158 — ce blocage ne ferme QUE la connexion par code. Écrire « les connexions
+              // sont bloquées », comme pour le verrou du mot de passe, ferait mentir cet e-mail
+              // à quelqu'un qui peut encore entrer : on ne laisse personne croire qu'il est
+              // enfermé dehors quand il ne l'est pas.
+              ? `Par mesure de sécurité, la connexion par code est bloquée pendant ${lock}. Ton mot de passe et tes clés d'accès, eux, fonctionnent toujours.`
+              : `Par mesure de sécurité, la saisie est bloquée pendant ${lock}.`,
           "Si ce n'était pas toi : quelqu'un a peut-être tenté d'accéder à ton compte. Vérifie la sécurité de ta boîte e-mail, choisis un mot de passe unique et contacte-nous en cas de doute.",
           isLogin
             ? "Si c'était bien toi : aucune action n'est requise. Tu pourras réessayer à la fin du blocage."
@@ -391,6 +426,22 @@ const en: AuthEmailDictionary = {
       reason: "You receive this email because a sensitive action was requested from your Yamba account.",
     },
   }),
+  loginCode: ({ firstName, otp, expiresInMinutes }) => ({
+    subject: "Your Yamba sign-in code",
+    content: {
+      preheader: `Your Yamba sign-in code: ${otp}`,
+      title: "Sign in to Yamba",
+      greeting: greet(firstName, false),
+      paragraphs: ["You asked to sign in without a password. Enter the code below:"],
+      code: { label: "Sign-in code", value: otp },
+      notice: {
+        tone: "warning",
+        text: `This code expires in ${expiresInMinutes} minutes. If you did not request it, ignore this email: nobody can sign in without this code.`,
+      },
+      footnotes: ["Security tip: never share this code, not even with Yamba support."],
+      reason: "You are receiving this email because a sign-in by code was requested for this Yamba account.",
+    },
+  }),
   accountErased: ({ firstName, supportEmail }) => ({
     subject: "Your Yamba account has been deleted",
     content: {
@@ -482,6 +533,7 @@ const en: AuthEmailDictionary = {
   securityAlert: ({ scope, attemptCount, lockSeconds, supportEmail }) => {
     const isRegister = scope === "register";
     const isLogin = scope === "login";
+    const isLoginCode = scope === "login_code"; // D158 — distinct de `login` : voir SecurityAlertParams
     const lock = formatLockDurationLocalized(lockSeconds, "en");
     return {
       subject: isRegister
@@ -494,10 +546,15 @@ const en: AuthEmailDictionary = {
         paragraphs: [
           isLogin
             ? `We detected ${attemptCount} incorrect sign-in attempts on your Yamba account.`
-            : `We detected ${attemptCount} incorrect verification code entries during ${isRegister ? "your sign-up" : "your password reset"} on Yamba.`,
+            : isLoginCode
+              ? `We detected ${attemptCount} incorrect sign-in code entries on your Yamba account.`
+              : `We detected ${attemptCount} incorrect verification code entries during ${isRegister ? "your sign-up" : "your password reset"} on Yamba.`,
           isLogin
             ? `For your security, sign-ins to this account are temporarily blocked for ${lock}.`
-            : `For your security, code entry is blocked for ${lock}.`,
+            : isLoginCode
+              // D158 — see the French copy: this block closes the EMAIL CODE path only.
+              ? `For your security, signing in by code is blocked for ${lock}. Your password and your passkeys still work.`
+              : `For your security, code entry is blocked for ${lock}.`,
           "If this wasn't you: someone may have tried to access your account. Check the security of your mailbox, choose a unique password, and contact us if in doubt.",
           isLogin
             ? "If it was you: no action is needed. You can try again once the block ends."

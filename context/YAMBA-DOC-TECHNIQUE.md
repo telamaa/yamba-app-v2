@@ -26551,3 +26551,471 @@ secrets. Un secret écrit **en dur** dans une source n'a jamais été attrapé p
 de fichiers : prétendre le contraire est la vraie faiblesse de ce motif. Et la correction devrait
 porter sa **contre-épreuve** — dix pièges et six témoins joués avant que le motif ne serve —, parce
 qu'*un balayage qui ne balaye rien est vert pour la pire raison.*
+
+---
+
+# D158 — Se connecter par code e-mail : le backend (PR 1 du lot) — 02/12/2026
+
+**Branche** `feat/connexion-par-code-backend` · **Décision** D158 (gravée AVANT le code, le 02/12) ·
+**Trouvaille du lot** : un oracle d'énumération vieux de plusieurs mois, nommé en D159 (candidate).
+
+## Ce que ce lot ajoute
+
+Trois routes, et rien d'autre côté membre :
+
+| Route | Ce qu'elle fait |
+|---|---|
+| `POST /auth/login/code/request` | Envoie un code à six chiffres à l'adresse donnée — **si** un compte existe. |
+| `POST /auth/login/code/verify` | Vérifie le code et **ouvre la même session qu'un mot de passe**. |
+| `POST /auth/login/code/resend` | Un envoi de plus. Exactement le même comportement. |
+
+Les écrans viennent en PR 3 (mobile), PR 4 (web) et PR 5 (intégration) ; l'e-mail porteur du code
+dans son objet vient en PR 2.
+
+## Ce qui n'a PAS été réécrit, et c'est l'essentiel
+
+Le dépôt avait déjà **quatre** parcours à code e-mail (inscription, mot de passe oublié, fenêtre
+sudo, changement d'adresse). Le moteur est partagé (`apps/auth-service/src/utils/auth.helper.ts`) et
+D157 l'a durci la veille : tirage CSPRNG, condensat HMAC, comparaison à temps constant. **Ce lot n'a
+donc écrit aucune ligne de cryptographie.** Il a ajouté un cinquième *scope* :
+
+```ts
+type OtpScope = "register" | "forgot" | "sudo" | "email_change" | "login_code";
+```
+
+Le scope entre dans la clé Redis **et** dans le condensat. Conséquence gratuite et importante : un
+code tiré pour l'inscription ne peut pas être rejoué pour ouvrir une session, même sur la même
+adresse à la même seconde.
+
+### Le premier mur, et ce qu'on en a fait
+
+`sendOtpScoped` choisissait son e-mail par une cascade de ternaires :
+
+```ts
+const email = scope === "register" ? emails.verifyEmail(params)
+            : scope === "sudo" ? emails.sudoCode(params)
+            : scope === "email_change" ? emails.verifyNewEmail(params)
+            : emails.resetPassword(params); // ← le fourre-tout
+```
+
+Un cinquième scope **compile** dans cette forme, et tombe silencieusement dans le dernier cas : une
+demande de connexion aurait envoyé l'e-mail « réinitialise ton mot de passe ». La cascade est donc
+devenue une **table exhaustive** :
+
+```ts
+const parScope: Record<OtpScope, () => AuthEmail> = {
+  register: () => emails.verifyEmail(params),
+  forgot: () => emails.resetPassword(params),
+  sudo: () => emails.sudoCode(params),
+  email_change: () => emails.verifyNewEmail(params),
+  login_code: () => emails.loginCode(params),
+};
+const email = parScope[scope]();
+```
+
+`Record<OtpScope, …>` est exhaustif : **un scope ajouté sans son e-mail ne compile plus.** *La
+dernière branche d'une cascade n'est pas un cas, c'est un fourre-tout* — la leçon est déjà écrite
+dans ce dépôt (A224 lot 3, `formatExpiresIn` et son « NaN mois »), et elle valait une deuxième fois.
+
+### Le nom du scope n'est pas `login`, et ce n'est pas un détail
+
+Le plan d'exécution disait « il suffit d'ajouter `login` ». Or `login` **existe déjà** comme scope
+d'alerte de sécurité : c'est le verrou anti-force-brute du mot de passe (D78), dont l'e-mail dit
+« les connexions à ce compte sont momentanément bloquées ». Appliquée au code e-mail, cette phrase
+est **fausse** : le mot de passe et les clés d'accès restent ouverts. Le scope s'appelle donc
+`login_code`, et l'e-mail d'alerte a sa propre phrase :
+
+> « Par mesure de sécurité, la connexion par code est bloquée pendant 30 minutes. Ton mot de passe et
+> tes clés d'accès, eux, fonctionnent toujours. »
+
+*On ne laisse personne croire qu'il est enfermé dehors quand il ne l'est pas* (D158 1E).
+
+## Le barème de renvoi : une règle pure, une mémoire Redis
+
+Le moteur partagé n'a qu'un palier **plat** (60 s entre deux demandes, six par heure, puis une heure
+de verrou). Une porte d'entrée se tient autrement : 60 s → 2 min → 5 min, plafonné à cinq codes par
+heure et par adresse. Deux fichiers, et la séparation est la leçon :
+
+- `utils/login-code-policy.ts` — **pur, zéro I/O, horloge injectée** : `verdictDeRenvoi(état, maintenant)`.
+- `services/login-code.store.ts` — la mémoire Redis, et rien d'autre.
+
+Trois propriétés que seules les fiches tiennent :
+
+1. **La fenêtre est FIXE, pas glissante.** Le TTL se pose au premier envoi et les suivants ne le
+   rafraîchissent pas. Une fenêtre glissante laisserait un tiers prolonger indéfiniment le plafond du
+   compte d'un autre en demandant un code juste avant l'expiration. *Un verrou qu'un inconnu peut
+   poser sur le compte d'un autre est une arme, pas une protection.*
+2. **`fenetreOuverteAMs` est DÉDUITE du TTL**, pas stockée : une clé de moins, et aucun risque que les
+   deux divergent.
+3. **Un état illisible REFUSE.** Compteur à trois envois et date du dernier introuvable → délai plein.
+   *Toute comparaison avec NaN est fausse*, donc les valeurs non finies sont écartées **avant** de
+   comparer, jamais après.
+
+Et une propriété que la fiche vérifie en lisant la source : ce barème **n'importe rien**
+d'`otp-policy.ts`. Les deux comptent deux choses différentes — des e-mails envoyés d'un côté, des
+codes mal saisis de l'autre. Les confondre donnerait à un attaquant **cinq essais de plus par e-mail
+demandé**.
+
+## La limitation par IP, et le défaut qu'elle a révélé
+
+D158 1F demandait un quota par IP sur la route de demande. Dix lignes avec `express-rate-limit`,
+déjà installé. **Sauf que `req.ip` ne vaut rien ici.**
+
+`apps/api-gateway/src/main.ts` relaie vers auth-service avec `express-http-proxy`, qui **ne transmet
+pas l'IP du client**. D80 l'avait déjà constaté et posait `x-client-ip` — mais **seulement sur le
+proxy de trip-service**. Le catch-all d'auth-service, lui, arrivait nu : `req.ip` vaut `::1` pour
+tous les visiteurs de la planète. Un limiteur « par IP » monté là-dessus est un limiteur **global**,
+qui refuse le vingt-et-unième visiteur de l'heure à cause des vingt premiers.
+
+**Mesuré, et c'est la mesure qui compte** :
+
+```
+# avant la correction du gateway — journal MemberAuthEvent
+EMAIL_CODE_REQUESTED   ip=::1            ← n'importe quel visiteur
+# après
+EMAIL_CODE_REQUESTED   ip=203.0.113.77   ← l'IP réellement vue par le gateway
+```
+
+Le gateway pose donc `x-client-ip` sur le catch-all aussi, en **écrasant** ce qu'un client aurait mis
+(l'en-tête est infalsifiable à travers nous), et `utils/ip-du-client.ts` le lit avant
+`x-forwarded-for`, avant `req.ip`. **L'ordre est la sécurité** : seule la première des trois sources
+n'est pas choisie par l'appelant.
+
+**Mesuré sur la pile réelle** : vingt demandes passent, la vingt-et-unième rend
+`429 TOO_MANY_REQUESTS_FROM_IP`, et **un autre visiteur passe** — la preuve que le limiteur sépare
+ses sujets.
+
+```
+200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 200 429
+(X-Forwarded-For: 198.51.100.1)
+HTTP 200  (X-Forwarded-For: 198.51.100.2)
+```
+
+Pas de captcha : ce serait un service tiers à créer, à payer et à charger chez le visiteur, contre un
+abus dont le coût réel — l'e-mail — est déjà borné par adresse. *On ferme le trou qui existe avant
+d'ajouter une dépendance contre celui qu'on imagine.*
+
+## Le journal d'authentification : un modèle additif
+
+`AdminAction` (D7, D54 8A) ne journalise que les gestes **admin** — vérifié. Les événements
+d'authentification d'un membre ne laissaient que des compteurs Redis à durée de vie courte : une fois
+le verrou expiré, plus rien ne disait qu'il avait eu lieu. D'où `MemberAuthEvent`, et **trois
+décisions dans le modèle** :
+
+- **`userId` est OBLIGATOIRE.** Une adresse inconnue ne laisse **aucune ligne**. ① On ne constitue pas
+  un fichier de personnes qui ne sont pas membres de Yamba. ② Personne ne pourrait jamais lire ces
+  lignes : ce journal se rend au titulaire, et il n'y a pas de titulaire.
+- **Le genre NOMME le moyen** (`EMAIL_CODE_REQUESTED`, `…_SUCCEEDED`, `…_FAILED`, `…_BLOCKED`), au
+  lieu d'une colonne `method` à côté. Celle-ci vaudrait `EMAIL_CODE` pour 100 % des lignes, et *un
+  signal toujours présent n'est pas un signal* — c'est le raisonnement exact qui avait fait refuser
+  `emailVerified` en D158 1D.
+- **`ip`, `device` et `lockSeconds` sont écrits `null` EXPLICITEMENT** quand ils sont inconnus : un
+  champ **absent** n'est filtrable par aucune requête Prisma+Mongo, `not` compris. Piège payé sept
+  fois dans ce dépôt.
+
+Et une règle de comportement qui distingue ce journal de l'audit admin : **une écriture ratée
+n'échoue jamais le parcours.** `recordAdminAction` écrit dans la transaction du geste, parce qu'un
+geste admin non tracé ne doit pas avoir lieu. **Ici le geste est une connexion** : refuser l'entrée à
+un membre parce qu'on n'a pas su écrire sa ligne de journal serait une panne de sécurité déguisée en
+sécurité. `journaliserAuth` rend donc un booléen et ne jette pas — et une fiche prouve qu'une panne
+Mongo laisse la connexion aboutir en 200.
+
+### Pourquoi un cron de purge ici, alors que D158 1H en refuse un ailleurs
+
+La contradiction est apparente. **Les codes** vivent en Redis avec un TTL : ils se purgent seuls, et
+un cron qui ne purge rien devrait figurer au `CRON_CATALOGUE` (A178) et s'afficherait sur la page
+d'état admin **sans objet**. **Le journal**, lui, s'accumule en base : sans purge, il garderait
+l'historique de connexion d'un membre pour toujours.
+
+*Un mécanisme inutile qu'on surveille coûte plus cher que l'absence de mécanisme ; une accumulation
+que personne ne borne coûte plus cher que le mécanisme.*
+
+D'où `apps/auth-service/src/cron/retention.cron.ts` à **03:45** (créneau libre : 03:15 trip, 03:30
+message, 03:40 deal, 03:50 notification, 03:55 les deux outbox — une fiche l'épingle, parce que ce
+Mac fige avec la pile complète et que deux purges à la même minute, c'est la machine qui tranche), sa
+ligne au `CRON_CATALOGUE`, son battement `withHeartbeat`, et un réglage de plateforme :
+
+| Clé | Défaut | Bornes | Portée |
+|---|---|---|---|
+| `retention.memberAuthEventsDays` | **180** | 30 – 365 | OPERATIONS |
+
+180 jours parce que la CNIL retient six mois pour un journal de connexion, et le plafond d'un an est
+volontaire. Une fiche vérifie que le cron **lit le réglage** plutôt qu'un nombre en dur : *un réglage
+qu'aucun consommateur ne lit n'est pas un réglage, c'est une promesse.*
+
+## La session est celle de tout le monde
+
+`issueSession` gagne un **quatrième** appelant (mot de passe, connexion tierce, clé d'accès, code
+e-mail) : même `jti`, même inactivité (SES-01), même vie absolue (SES-02), même révocation, même
+e-mail de nouvel appareil (D78). La réponse est **le même corps que `/auth/login`**, au champ près —
+les deux fronts savent déjà le lire (D96). Et une fiche lit la source pour interdire la dérive :
+`jwt.sign`, `setCookie(` et `storeRefreshSession` n'ont pas le droit d'apparaître dans ce contrôleur.
+
+**Vérifié sur la pile réelle** (le code retrouvé en balayant les 900 000 condensats possibles — ce
+qui prouve au passage que Redis range bien l'empreinte et non le code) :
+
+```
+HTTP/1.1 200 OK
+set-cookie: access_token=; Expires=Thu, 01 Jan 1970 …   ← purge d'abord
+set-cookie: refresh_token=; Expires=Thu, 01 Jan 1970 …
+set-cookie: access_token=<JETON>; Max-Age=900; HttpOnly; SameSite=Lax
+set-cookie: refresh_token=<JETON>; Max-Age=2592000; HttpOnly; SameSite=Lax
+{"message":"Login successful!","user":{…,"roles":["SHIPPER","CARRIER"]}}
+```
+
+## L'anti-énumération, et ce qu'elle ne couvrait pas
+
+La fiche la plus importante du lot **compare deux réponses** plutôt que d'en lire une :
+
+```
+=== adresse INCONNUE ===
+{"success":true,"message":"If an account exists, …","expiresAt":"2026-12-02T20:14:57.919Z"}
+HTTP 200 — 0,072 s
+=== adresse CONNUE ===
+{"success":true,"message":"If an account exists, …","expiresAt":"2026-12-02T20:14:57.955Z"}
+HTTP 200 — 0,023 s
+```
+
+Même corps, même statut, même champ — y compris `expiresAt`, rendu **que le compte existe ou non**,
+parce que *la PRÉSENCE d'un champ est un canal d'information autant que sa valeur* (D157 1E).
+
+**Et c'est là qu'on a trouvé le vrai défaut du lot**, une fois toutes les fiches vertes. Deux appels
+suffisent encore :
+
+```
+request(adresse) ; verify(adresse, code au hasard)
+  · adresse AVEC compte → 401 OTP_INCORRECT, attemptsLeft: 4
+  · adresse SANS compte → 400 OTP_EXPIRED
+```
+
+La demande est irréprochable, **et le parcours fuit un appel plus loin** : aucun code n'est émis pour
+une adresse sans compte, et « il n'y a pas de code » a sa propre forme de refus. *Une fuite ne se
+cherche pas dans la réponse qu'on a durcie, elle se cherche dans l'appel suivant.*
+
+La même mesure sur « mot de passe oublié » donne le même écart : **le défaut est préexistant** et
+hérité du moteur partagé, donc il vaut pour les cinq parcours. Le refermer demande de choisir entre
+mentir au membre (`OTP_INCORRECT` sans code, donc « 4 essais restants » sur rien) et émettre un
+leurre (l'empreinte d'un code aléatoire, sans e-mail). C'est une décision : elle est gravée
+**candidate en D159**, et l'écart est épinglé avec **l'attendu CORRECT** en `it.failing`
+(`utils/otp-refus-indistinguable.spec.ts`), encadré de trois fiches vertes qui prouvent qu'il mesure
+bien deux refus. *Une fiche qui ne peut pas passer au vert ne garde rien : elle décrit un regret.*
+
+> **Suite, le même jour** : D159 a tranché (chapitre suivant). Le leurre a été **refusé**
+> après la mesure de `/auth/register`, l'`it.failing` a été **retiré** et la fiche renommée
+> `otp-formes-de-refus.spec.ts` — *une fiche qui porte l'attendu d'une correction qu'on a
+> décidé de ne pas faire est un reproche permanent.* Les deux paragraphes ci-dessus sont
+> laissés comme écrits : ils disent ce qui était su à ce moment-là, et la décision qui a
+> suivi se lit juste après.
+
+## Fiches
+
+**auth-service : 567 → 638 (61 → 68 suites)**, +71.
+
+| Fiche | Combien | Ce qu'elle tient |
+|---|---|---|
+| `utils/login-code-policy.spec.ts` | 14 | Le barème croissant, le plafond qui se purge, l'état illisible qui refuse, l'horloge qui recule. |
+| `utils/ip-du-client.spec.ts` | 7 | Les trois sources dans l'ordre, `null` jamais `""`, et le défaut « deux visiteurs, une clé » écrit noir sur blanc. |
+| `services/login-code.store.spec.ts` | 9 | La fenêtre fixe, le TTL non rafraîchi, le compteur d'échecs épargné, une ligne de blocage par fenêtre. |
+| `services/member-auth-journal.spec.ts` | 8 | Les `null` explicites, la panne qui n'échoue pas, et la source dépouillée de ses commentaires. |
+| `controller/auth-login-code.controller.spec.ts` | 25 | L'anti-énumération par COMPARAISON, le suspendu qui reçoit son code, l'ordre e-mail → compteur, AAL1 lu dans la source. |
+| `cron/retention.cron.spec.ts` | 4 | La borne vient du réglage, une seule requête, l'horaire qui ne percute rien. |
+| `utils/otp-refus-indistinguable.spec.ts` | 4 | L'écart D159, attendu CORRECT en `it.failing`. |
+
+**Deux mutations jouées** pour vérifier que les fiches mordent : rendre `expiresAt` conditionnel au
+compte → 2 rouges ; retirer le refus « compte disparu » → 1 rouge. Restaurées, 25 vertes.
+
+## Ce qui n'est PAS dans ce lot
+
+- **Aucun écran** (PR 3, 4, 5) et **aucun e-mail retravaillé** (PR 2 : le code dans l'objet, l'heure
+  d'expiration localisée). L'entrée `emails.loginCode` existe en FR et EN parce que la table
+  exhaustive l'exige pour compiler.
+- **Aucun captcha** (D158 1F), **aucune élévation sudo** (une fiche lit la source et interdit le mot),
+  **aucun champ `emailVerified`**, **aucun cron de purge pour les codes**.
+- **Aucune ligne de journal pour une adresse sans compte** (choix du modèle, ci-dessus).
+
+## Dette nommée, non corrigée
+
+**`sendOtpScoped` commente une protection que son appelé défait.** Son en-tête dit « l'e-mail part
+AVANT l'écriture : si l'envoi échoue, il ne reste aucun code en attente d'un e-mail qui n'arrivera
+jamais ». Mais `sendAuthEmail` est **best-effort** : il attrape ses erreurs et rend `false`. L'ordre
+est donc juste et la protection inopérante — un échec SMTP laisse un code en Redis. Conséquence
+réelle faible (le membre redemande après 60 s), portée large (les cinq parcours), donc hors de ce
+lot : *un commentaire qui décrit une garantie que le code ne donne pas est pire qu'un commentaire
+absent, parce qu'on cesse de regarder.*
+
+---
+
+# D159 — On ne promet pas ce qu'on ne peut pas tenir (énumération des comptes) — 02/12/2026
+
+**Branche** `feat/connexion-par-code-backend` (même PR que D158) · **Décision** D159 ·
+**Elle a changé deux fois, chaque fois par une mesure.** Ce chapitre raconte les deux
+renversements, parce qu'une décision qui cache ses brouillons se fait resservir.
+
+## L'écart de départ
+
+Trouvé après que les 71 fiches de D158 soient vertes, en jouant le parcours comme un
+attaquant le jouerait — **deux appels au lieu d'un** :
+
+```
+request(adresse) ; verify(adresse, "000000")
+  · adresse AVEC compte → 401 OTP_INCORRECT, attemptsLeft: 4
+  · adresse SANS compte → 400 OTP_EXPIRED
+```
+
+La demande est irréprochable (corps, statut, `expiresAt` et délai identiques), **et le
+parcours fuit un appel plus loin** : aucun code n'est émis pour une adresse sans compte, et
+« il n'y a pas de code » a sa propre forme de refus. Même écart sur « mot de passe
+oublié » (D45), qui partage le moteur.
+
+**Première recommandation, écrite candidate** : émettre un **leurre** — pour une adresse
+sans compte, ranger l'empreinte d'un code aléatoire, sans envoyer d'e-mail. `verify`
+répondrait alors la même chose dans les deux cas, barème d'échecs compris.
+
+## Premier renversement : la mesure de `register`
+
+Avant d'écrire le leurre, une question : **est-ce que la même information est accessible
+ailleurs ?** Mesuré sur la pile réelle :
+
+| `POST /auth/register` | Réponse | Temps |
+|---|---|---|
+| adresse **existante** | `409 EMAIL_ALREADY_USED` | **47 ms** |
+| adresse **inconnue** | `200` + jeton | **1 088 ms** |
+
+**Un seul appel, sans authentification, deux oracles** — le code de refus *et* un écart de
+temps de 23× (le hachage bcrypt et la tentative d'envoi ne sont payés que par l'adresse
+libre) — et **aucun e-mail** envoyé à la personne sondée.
+
+Le leurre aurait donc fermé un oracle à deux appels pendant qu'un oracle à un appel, 23
+fois plus rapide, reste ouvert sur la route la plus accessible du service.
+
+> **La leçon : un attaquant emprunte le chemin le moins cher.** Une protection qui ne
+> couvre pas ce chemin-là n'est pas une protection *partielle*, elle est **nulle** — et
+> elle est pire que rien, parce qu'elle rassure. C'est exactement ce qu'A224 lot 5 écrivait
+> d'un détecteur à faux négatifs : *un recensement avec des faux positifs est inconfortable
+> mais récupérable ; avec des faux négatifs, il est pire qu'absent.*
+
+**Et `register` ne se ferme pas sans impasse.** Le motif recommandé par l'OWASP — répondre
+200 à une adresse déjà prise, et dire la vérité dans l'e-mail — laisse la personne devant
+un écran de saisie **sans code à taper** : elle insiste, puis lit « code expiré ». Or sur
+cette route, celui qui tape une adresse déjà prise est presque toujours **son propriétaire
+qui l'a oubliée**. On échangerait une fuite contre une impasse pour la majorité honnête.
+
+*Il n'y a pas que « mentir » et « émettre un leurre » : il y a « ne pas promettre ».*
+
+## Ce qui a quand même été construit… puis retiré
+
+Reste l'idée de rendre l'oracle **coûteux** sans le fermer : un quota par IP sur
+`/auth/register`, qui compterait **seulement les refus `409`**. `express-rate-limit` sait
+le faire :
+
+```ts
+skipSuccessfulRequests: true,
+requestWasSuccessful: (req, res) => !compte(req, res),   // « réussi » = ce qu'on ne compte pas
+compte: (_req, res) => res.statusCode === 409,
+```
+
+Écrit, monté, joué sur la pile réelle — **et la mesure l'a condamné** :
+
+```
+409 ×20 puis 429                          (X-Forwarded-For: 198.51.100.77, adresse existante)
+429  ← une inscription LÉGITIME, même IP, quota déjà épuisé
+```
+
+> **`skipSuccessfulRequests` veut dire « ne pas COMPTER ce qui a réussi », pas « ne jamais
+> refuser ce qui réussirait ».** Personne ne peut savoir ce qu'une requête aurait rendu
+> avant de la traiter : une fois le compteur plein, tout ce qui vient de cette IP est
+> refusé, inscriptions légitimes comprises.
+
+**Le mode de panne est donc : plus personne de ce réseau ne peut créer de compte pendant
+une heure.** Sur le marché de Yamba, le NAT d'un opérateur mobile place des milliers
+d'abonnés derrière une seule IPv4, et « cette adresse a déjà un compte » est une erreur
+d'utilisateur **ordinaire** — vingt par heure derrière un opérateur n'ont rien d'anormal.
+
+*Un garde-fou dont la panne est « un opérateur entier ne peut plus s'inscrire » coûte plus
+cher que la fuite qu'il ferme.* Et il ne fermait rien : mille adresses IP coûtent quelques
+euros — l'argument qui borne ce que **tout** quota par IP peut prétendre.
+
+> **La leçon du lot, et c'est la deuxième fois que ce dépôt la paie** : *un garde-fou ne se
+> raisonne pas, il se MESURE — y compris dans son mode de panne.* Précédent exact : D98, où
+> un effet d'interface argumenté, mesuré et porteur de trois défauts nommés a été rejeté la
+> seconde où il a été **regardé**.
+
+## La décision, et ce qu'elle promet vraiment
+
+**Yamba ne promet pas la non-énumération des comptes par adresse e-mail.** C'est écrit, avec
+sa raison, plutôt que supposé.
+
+Ce qui **est** promis, et qui est plus étroit :
+
+1. **Aucune route de Yamba n'envoie un e-mail à un tiers sur demande, ni ne dit ce qu'elle
+   en a fait.** Corps, statut, `expiresAt` et délai identiques (D157 1E, D158 1B). *C'est
+   ici leur vraie justification* : non pas cacher l'existence d'un compte — `register` la
+   donne — mais empêcher qu'on fasse partir des e-mails chez autrui pour apprendre quelque
+   chose.
+2. **Le quota par IP de D158 1F reste, pour ce qu'il fait réellement** : borner les e-mails
+   envoyés. Pas l'énumération.
+3. **Le niveau de chaque chemin d'entrée est écrit** (D158 0B, AAL1).
+
+### Dette nommée, assumée
+
+L'appartenance à Yamba est **publique par défaut** (`User.profilePublic @default(true)`,
+D28/D67). Mais un membre **peut** la couper — et pour celui-là, l'oracle de `register`
+défait un choix explicite. *L'énumération n'est pas inoffensive : elle est seulement
+indissimulable à un coût acceptable.*
+
+## Les fiches changent de NATURE, et c'est le point technique du lot
+
+`otp-refus-indistinguable.spec.ts` portait un `it.failing` avec l'attendu **correct**
+(règle D126). Il est **retiré**, et le fichier renommé `otp-formes-de-refus.spec.ts`.
+
+> **Une fiche qui porte l'attendu d'une correction qu'on a décidé de ne pas faire est un
+> reproche permanent** : elle passerait au rouge le jour où quelqu'un « corrigerait » ce
+> qu'on a choisi de ne pas corriger. *Un écart ouvert s'épingle ; une décision s'éprouve.
+> Confondre les deux laisse une fiche mentir dans un sens ou dans l'autre.*
+
+À la place, deux fiches qui gardent la **décision** et non l'état :
+
+- `otp-formes-de-refus.spec.ts` (**6**) : les deux formes de refus sont attendues, aucune ne
+  nomme un compte ni une adresse, **et la mesure qui a renversé la décision doit rester
+  écrite dans le fichier** (une fiche lit sa propre source et exige `EMAIL_ALREADY_USED` et
+  `47 ms` — un comportement contre-intuitif que rien n'explique se fait « corriger » par le
+  prochain lecteur).
+- `limite-par-ip.spec.ts` (**10**) : la clé sépare ses sujets (IPv6 regroupée par
+  sous-réseau, `ip-inconnue` nommé plutôt qu'une chaîne vide), les deux routes qui envoient
+  un e-mail portent le quota, `verify` non — **et `/auth/register` n'en porte AUCUN**, avec
+  une assertion qui l'interdit et une autre qui vérifie que la raison reste écrite dans le
+  routeur. *Ce qui empêche une récidive n'est pas la mémoire, c'est la structure.*
+
+## Le défaut de CI, et il est instructif
+
+Les 71 fiches de D158 étaient vertes en local et **`Tests unitaires (auth-service)` est
+tombé en CI**. Cause : `otp-refus-indistinguable.spec.ts` appelait le moteur réel, donc
+`resoudreLePoivre()`, qui **refuse de retomber sur une constante** (D157 1C) et jette quand
+ni `OTP_PEPPER` ni `ACCESS_TOKEN_SECRET` ne sont posés. **En local, Nx charge le `.env`
+racine ; en CI il n'y en a pas.**
+
+```sh
+# la reproduction : jest SANS Nx, donc sans .env
+cd apps/auth-service && npx jest -c jest.config.cts
+```
+
+> *Une fiche qui dépend de l'environnement de la machine n'éprouve pas le code, elle
+> éprouve la machine* — et cette dépendance est **invisible au poste de travail**, qui est
+> précisément là où on regarde. Toutes les fiches de D157 injectaient leur environnement
+> (`resoudreLePoivre({ OTP_PEPPER: … })`) ; la mienne appelait le moteur entier.
+
+**Et le défaut en cachait un deuxième, plus grave.** `detailsDuRefus` attrapait
+**n'importe quelle** erreur et lisait `.details`. Sans poivre, les deux côtés rendaient donc
+`undefined`, la comparaison passait, et l'`it.failing` basculait en « a réussi alors qu'il
+devait échouer » : **la fiche aurait annoncé que l'écart était fermé alors que rien ne
+l'était.** Une erreur qui n'est pas un refus OTP est désormais **relancée**, jamais
+interprétée.
+
+## Mesures
+
+| | Avant D159 | Après |
+|---|---|---|
+| Fiches auth-service | 638 / 68 suites | **650 / 69 suites** |
+| Mécanismes ajoutés | — | **aucun** (leurre refusé, quota `register` retiré) |
+| Dépendances | — | **aucune** |
+| Routes avec quota par IP | 2 | **2** (inchangé, et sa raison corrigée) |

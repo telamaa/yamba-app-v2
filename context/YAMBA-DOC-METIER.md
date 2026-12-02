@@ -11994,3 +11994,145 @@ Avant d'ajouter le cinquième, il fallait que le mécanisme tienne ce qu'un code
 - **Les durées** : dix minutes de validité, soixante secondes entre deux envois, six envois par heure.
 - **Ce que le membre voit** : rien ne change à l'écran, sinon que le compte à rebours dit désormais la
   vérité sur un appareil dont l'horloge est décalée.
+
+---
+
+# D158 — Se connecter sans mot de passe, par code e-mail (backend) — 02/12/2026
+
+## Le besoin
+
+Se connecter à Yamba demande aujourd'hui un mot de passe — ou une clé d'accès, depuis cette nuit
+(D153 à D156). Un membre qui a oublié son mot de passe doit faire **trois étapes** : demander une
+réinitialisation, saisir un code reçu par e-mail, puis **choisir un nouveau mot de passe** qu'il
+oubliera peut-être de nouveau.
+
+Or la troisième étape ne protège rien de plus : qui reçoit l'e-mail contrôle déjà le compte. Ce lot
+rend donc explicite et rapide ce qui existait en trois temps — **« envoie-moi un code, je me
+connecte »** — sans rien ajouter au pouvoir de la boîte mail.
+
+**Et le niveau de ce chemin est écrit, pas supposé.** Il vaut exactement ce que vaut la boîte mail du
+membre : c'est un facteur **unique** (AAL1). Il ne compte jamais comme second facteur, il n'ouvre
+aucune fenêtre de confirmation pour un geste sensible, et il ne remplace pas la clé d'accès là où
+elle existe. *Un mode d'entrée dont on ne nomme pas le niveau finit par servir de preuve pour autre
+chose.*
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-CNX-01** | Demander un code sur une adresse **sans compte ne crée aucun compte** et n'envoie aucun e-mail. Le parcours avance **quand même** vers l'écran de saisie : l'absence d'écran serait elle-même la réponse. |
+| **RG-CNX-02** | La réponse à une demande est **identique** — même message, même date d'expiration, même durée — que l'adresse ait un compte ou non. |
+| **RG-CNX-03** | Un compte **suspendu reçoit son code**. Taire l'e-mail révélerait la sanction à qui tape l'adresse. C'est **la session** qui est refusée ensuite, avec le **même motif** que par mot de passe. |
+| **RG-CNX-04** | Un compte **supprimé** est traité **exactement** comme une adresse inconnue. |
+| **RG-CNX-05** | Le délai avant un nouveau code **croît** : 60 secondes, puis 2 minutes, puis 5 minutes. |
+| **RG-CNX-06** | **Cinq codes par heure** au maximum pour une même adresse. Le plafond **s'efface tout seul** au bout d'une heure. |
+| **RG-CNX-07** | **Aucun blocage n'est définitif.** Personne — et surtout pas un inconnu qui tape l'adresse de quelqu'un d'autre — ne peut enfermer un membre dehors. |
+| **RG-CNX-08** | Un renvoi **ne rend aucun essai** : le compteur de codes mal saisis ne repart pas à zéro. Cinq essais au maximum sur un même code. |
+| **RG-CNX-09** | Le blocage de la saisie du code **ne bloque que ce chemin** : le mot de passe et les clés d'accès continuent de fonctionner, et l'e-mail d'alerte le dit. |
+| **RG-CNX-10** | **Vingt demandes par heure et par réseau** (adresse IP), toutes adresses confondues. Un autre visiteur n'est jamais affecté par le voisin. |
+| **RG-CNX-11** | La session ouverte par code est **la même que toutes les autres** : même durée, même « se souvenir de moi », même liste d'appareils, même révocation, même e-mail de nouvelle connexion. |
+| **RG-CNX-12** | Chaque demande, succès, échec et blocage est **journalisé pour le membre** — jamais le code, jamais son empreinte. Une adresse **sans compte ne laisse aucune trace** : Yamba ne constitue pas de fichier de non-membres. |
+| **RG-CNX-13** | Ce journal est conservé **180 jours par défaut** (réglable de 30 à 365 jours par l'exploitation), puis supprimé automatiquement chaque nuit. |
+| **RG-CNX-14** | Une panne du journal **ne bloque jamais une connexion**. Tracer une entrée est important ; empêcher quelqu'un d'entrer parce qu'on n'a pas su écrire la trace serait pire. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-CNX-01** | Demande sur une adresse connue / inconnue | **Réponses identiques** au caractère près ; un seul e-mail part |
+| **TA-CNX-02** | Demande sur une adresse inconnue | Aucun compte créé, aucun e-mail |
+| **TA-CNX-03** | Demande sur un compte suspendu | Le code **part** |
+| **TA-CNX-04** | Saisie du bon code sur un compte suspendu | Refus « compte suspendu », **le même motif** que par mot de passe ; aucune session |
+| **TA-CNX-05** | Saisie du bon code, compte actif | Connecté, mêmes jetons et mêmes cookies qu'un mot de passe |
+| **TA-CNX-06** | Saisie d'un code faux | « 4 essais restants », et l'échec est journalisé |
+| **TA-CNX-07** | Saisie sur une adresse sans compte | Réponse « code expiré » — **jamais** « compte introuvable » |
+| **TA-CNX-08** | Deuxième demande après 59 s / 60 s | Refusée / acceptée |
+| **TA-CNX-09** | Troisième demande après 60 s / 2 min | Refusée / acceptée |
+| **TA-CNX-10** | Sixième demande dans l'heure | Refusée, avec le temps restant, **et une seule ligne de blocage** au journal |
+| **TA-CNX-11** | Une heure plus tard | Le plafond a disparu, tout repart |
+| **TA-CNX-12** | 21 demandes depuis le même réseau | Les vingt premières passent, la vingt-et-unième est refusée |
+| **TA-CNX-13** | Une demande depuis un **autre** réseau au même moment | Acceptée |
+| **TA-CNX-14** | Connexion réussie | Le plafond horaire de l'adresse est oublié ; le compteur d'essais mal saisis, non |
+| **TA-CNX-15** | Base de journal indisponible | La connexion aboutit quand même |
+| **TA-CNX-16** | Journal après une connexion complète | Trois lignes : demande, échec, succès — sans aucun code |
+
+## Écart connu, mesuré, non corrigé (candidat D159)
+
+**Deux appels permettent encore de savoir si une adresse a un compte Yamba.** Demander un code, puis
+saisir n'importe quel code : un compte existant répond « code incorrect, 4 essais restants », une
+adresse sans compte répond « code expiré ». La demande, elle, ne révèle rien (TA-CNX-01).
+
+Ce n'est pas propre à ce lot : la même mesure donne le même résultat sur « mot de passe oublié »,
+en place depuis des mois. Le refermer oblige à choisir entre **mentir** à un membre dont le code a
+expiré et **émettre un leurre** pour les adresses sans compte : un arbitrage qui concerne les cinq
+parcours à code, donc une décision à prendre avant d'écrire. L'écart est épinglé par une fiche qui
+porte **l'attendu correct**, pour qu'il devienne visible le jour où il est corrigé.
+
+## Ce que ce lot ne change pas
+
+- **Rien à l'écran** : les écrans et l'intégration au formulaire de connexion viennent dans les PR
+  suivantes. Le mot de passe restera la soumission par défaut — en faire le défaut enverrait un
+  e-mail à chaque faute de frappe.
+- **Aucun captcha** : le coût réel d'un abus est l'e-mail, déjà borné par adresse et désormais par
+  réseau.
+- **Aucune élévation de droits** : un geste sensible (export de données, suppression du compte,
+  changement de mot de passe) redemandera toujours sa propre confirmation.
+
+---
+
+# D159 — Ce que Yamba promet, et ce qu'il ne promet pas (énumération des comptes) — 02/12/2026
+
+## Le besoin
+
+En éprouvant la connexion par code (D158), une question : **peut-on, de l'extérieur,
+apprendre qu'une adresse e-mail a un compte Yamba ?** La réponse mesurée est **oui**, et
+elle ne vient pas du nouveau parcours : elle vient de l'inscription.
+
+| Ce qu'on fait | Ce qu'on apprend |
+|---|---|
+| Créer un compte avec une adresse déjà prise | « cette adresse a déjà un compte » (**un seul appel**) |
+| Demander un code de connexion puis saisir n'importe quoi | « code incorrect » si le compte existe, « code expiré » sinon (**deux appels**) |
+
+La deuxième fuite pouvait se fermer. La première, non — et la fermer à moitié n'aurait rien
+protégé, puisqu'il suffit d'emprunter l'autre chemin, **vingt-trois fois plus rapide**.
+
+## La décision, en une phrase
+
+**Yamba n'écrit pas qu'il cache l'existence d'un compte, parce qu'il ne peut pas le tenir —
+mais aucune de ses routes n'envoie d'e-mail à quelqu'un pour satisfaire la curiosité d'un
+autre.**
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-ENU-01** | **Non-objectif assumé** : Yamba ne garantit pas qu'on ne puisse pas apprendre qu'une adresse a un compte. Cette limite est écrite, pas supposée. |
+| **RG-ENU-02** | L'inscription **dit** qu'une adresse est déjà prise. Taire cette information laisserait son propriétaire — qui est presque toujours la personne qui la tape — devant un écran de saisie sans code à taper. |
+| **RG-ENU-03** | En revanche, **toute route qui envoie un e-mail à un tiers répond la même chose, dans le même temps, que l'adresse ait un compte ou non** : même message, même date d'expiration, même durée. On ne fait pas partir un e-mail chez autrui pour apprendre quelque chose. |
+| **RG-ENU-04** | Le nombre d'e-mails qu'un même réseau peut faire envoyer est **borné** (20/h). Ce plafond borne les **e-mails**, pas la connaissance. |
+| **RG-ENU-05** | **Aucun plafond réseau sur l'inscription.** Un tel plafond, mesuré, bloquait aussi les inscriptions légitimes du même réseau — or un opérateur mobile place des milliers d'abonnés derrière une seule adresse. Empêcher un opérateur entier de créer des comptes coûte plus cher que la fuite. |
+| **RG-ENU-06** | Un refus de code reste un refus **de code** : il ne dit jamais « compte introuvable », ne renvoie aucun identifiant et ne cite pas l'adresse. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-ENU-01** | Demande de code, adresse connue / inconnue | Réponses **identiques** au caractère près |
+| **TA-ENU-02** | Saisie d'un code sur une adresse sans compte | « code expiré » — jamais « compte introuvable », jamais l'adresse citée |
+| **TA-ENU-03** | 21 demandes de code depuis un même réseau | Les 20 premières passent, la 21ᵉ est refusée |
+| **TA-ENU-04** | Une demande depuis un **autre** réseau au même moment | Acceptée |
+| **TA-ENU-05** | 21 inscriptions depuis un même réseau | **Toutes traitées** : aucun plafond réseau sur l'inscription |
+
+## Dette nommée, assumée
+
+Un membre peut **couper son profil public** (son profil n'est alors plus visible). Pour
+lui, l'inscription révèle quand même qu'il a un compte : *l'énumération n'est pas
+inoffensive, elle est seulement indissimulable à un coût acceptable.* C'est écrit ici pour
+qu'on ne le découvre pas ailleurs.
+
+## Ce que ce lot ne change pas
+
+- **Rien à l'écran.** Le message « un compte existe déjà avec cette adresse » reste, et
+  c'est délibéré : il sert la personne qui a oublié son compte.
+- **Aucun mécanisme ajouté** : le leurre a été refusé, le plafond d'inscription écrit puis
+  retiré après mesure.

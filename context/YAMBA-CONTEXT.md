@@ -2733,6 +2733,101 @@ dans le `.env` RACINE, puis relancer auth-service **et** user-ui (et dans cet
 etat la consigne LAN de D48 ne s'applique plus). Detail de la recette manuelle,
 plateforme par plateforme : `docs/NIGHT-LOG-2026-12-02.md`.
 
+## Chantier CONNEXION PAR CODE E-MAIL (02/12/2026, en cours)
+
+Lot 2 du cahier de nuit, decoupe en **cinq PR**. **PR 0 (D157) et PR 1 (D158) sont
+ecrites** ; les PR 2 a 5 (e-mail traduit, ecrans iOS/Android, ecran web, integration)
+restent a faire.
+
+**Le niveau de ce chemin est ECRIT, pas suppose** (D158 0B) : il vaut exactement ce que
+vaut la boite mail du membre, soit **AAL1**. Il ne compte jamais comme second facteur, il
+n'ouvre AUCUNE fenetre sudo (une fiche lit la source et interdit le mot), et il ne remplace
+pas la cle d'acces. NIST SP 800-63B-4 interdit l'e-mail comme facteur **hors bande** —
+c'est-a-dire comme SECOND facteur ; ici c'est le facteur unique d'un produit ou « mot de
+passe oublie » (D45) et la fenetre sudo (D65) passent deja par la boite mail.
+
+### PR 1 (D158) — ce qui est fait
+
+- **Trois routes** : `POST /auth/login/code/{request,verify,resend}`. La demande rend
+  TOUJOURS le meme corps, le meme `expiresAt` et le meme delai, compte ou non ;
+  **aucun compte n'est cree** ; un compte suspendu RECOIT son code et c'est la session qui
+  est refusee apres, avec le meme `ACCOUNT_SUSPENDED` que le mot de passe.
+- **Un cinquieme scope OTP** (`login_code`) dans le moteur partage. La cascade de ternaires
+  qui choisissait l'e-mail est devenue une table `Record<OtpScope, …>` **exhaustive** : un
+  scope ajoute sans son e-mail ne compile plus (avant, il tombait dans « mot de passe
+  oublie »).
+- **Un bareme de renvoi croissant** (60 s / 2 min / 5 min, cinq codes par heure), en regle
+  PURE a part (`utils/login-code-policy.ts`) avec sa memoire Redis a **fenetre FIXE** — une
+  fenetre glissante laisserait un tiers prolonger indefiniment le plafond du compte d'un
+  autre.
+- **Un quota par IP** sur les deux routes qui envoient un e-mail (20/h). **Et le defaut
+  qu'il a revele** : le gateway ne transmettait pas l'IP du client au catch-all
+  d'auth-service, donc `req.ip` valait `::1` pour la planete entiere et un limiteur « par
+  IP » aurait ete un limiteur GLOBAL. Mesure : `ip=::1` avant, `ip=203.0.113.77` apres.
+- **Un journal d'authentification membre** (`MemberAuthEvent`, modele ADDITIF) : il n'en
+  existait AUCUN (`AdminAction` ne couvre que l'admin). Jamais le code, jamais l'empreinte ;
+  **aucune ligne pour une adresse sans compte** ; purge a 180 jours par un cron a 03:45
+  (`retention.memberAuthEventsDays`, 30-365).
+- **71 fiches / 7 suites** : auth-service 567 → **638** (61 → 68 suites).
+
+### D159 — TRANCHE le 02/12 : on ne promet pas ce qu'on ne peut pas tenir
+
+L'ecart trouve apres que les 71 fiches de D158 soient vertes : deux appels (`request` puis
+`verify` avec un code au hasard) distinguent un compte existant (`OTP_INCORRECT`) d'une
+adresse inconnue (`OTP_EXPIRED`). **La decision a change DEUX fois, chaque fois par une
+mesure.**
+
+**① Le leurre est REFUSE.** Mesure de `POST /auth/register` sur la pile reelle :
+`409 EMAIL_ALREADY_USED` en **47 ms** pour une adresse connue, `200` en **1 088 ms** pour
+une inconnue — **un seul appel, deux oracles** (le code ET l'ecart de temps de 23x), sans
+authentification et sans e-mail envoye a la personne sondee. Fermer l'oracle a deux appels
+en laissant celui-la ouvert n'aurait rien protege : *un attaquant emprunte le chemin le
+moins cher.* Et `register` ne se ferme pas sans impasse — repondre 200 a une adresse deja
+prise laisse son proprietaire devant un ecran de saisie **sans code a taper**.
+
+**② Le quota par IP sur `register` a ete ECRIT, JOUE, puis RETIRE.** Il ne comptait que les
+refus `409` (`requestWasSuccessful`), donc croyait-on sans gener personne. **Mesure : faux.**
+Quota epuise par vingt refus → l'inscription suivante, legitime, recoit `429`.
+*`skipSuccessfulRequests` veut dire « ne pas COMPTER ce qui a reussi », pas « ne jamais
+refuser ce qui reussirait ».* Mode de panne : plus personne de ce reseau ne cree de compte
+pendant une heure — or le NAT d'un operateur mobile met des milliers d'abonnes derriere une
+IPv4, et « adresse deja utilisee » est une erreur d'utilisateur ORDINAIRE. *Un garde-fou
+dont la panne ferme l'inscription d'un operateur entier coute plus cher que la fuite.*
+
+**Ce qui est promis a la place** : aucune route n'envoie d'e-mail a un tiers sur demande, ni
+ne dit ce qu'elle en a fait (D157 1E, D158 1B — c'est leur VRAIE justification) ; le quota
+par IP de D158 1F reste, pour ce qu'il borne vraiment (les e-mails, pas la connaissance) ;
+le niveau de chaque chemin d'entree est ecrit. **Ce qui n'est PAS promis : qu'on ne puisse
+pas apprendre qu'une adresse a un compte.**
+
+**Dette nommee, assumee** : un membre peut couper son profil public (`profilePublic`), et
+pour lui l'inscription revele quand meme qu'il a un compte.
+
+**Les fiches ont change de NATURE** : l'`it.failing` est retire (une fiche qui porte
+l'attendu d'une correction qu'on a decide de ne pas faire est un reproche permanent), le
+fichier renomme `otp-formes-de-refus.spec.ts`, et `limite-par-ip.spec.ts` **interdit qu'un
+quota revienne sur `register`** sans que D159 change d'abord.
+
+### Defaut de CI du lot, et il est instructif
+
+Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe
+en CI : une fiche appelait le moteur reel, donc `resoudreLePoivre()`, qui refuse de
+retomber sur une constante. **Nx charge le `.env` racine ; la CI n'en a pas.** Reproduction :
+`cd apps/auth-service && npx jest -c jest.config.cts`. *Une fiche qui depend de
+l'environnement de la machine n'eprouve pas le code, elle eprouve la machine — et cette
+dependance est invisible au poste de travail.*
+
+Pire, le defaut en cachait un autre : le `catch` large rendait `undefined` des deux cotes,
+donc la comparaison passait et l'`it.failing` **annoncait que l'ecart etait ferme**. Une
+erreur qui n'est pas un refus OTP est desormais relancee.
+
+### Dette NOMMEE, non corrigee
+
+`sendOtpScoped` **commente une protection que son appele defait** : son en-tete dit que
+l'e-mail part avant l'ecriture « pour qu'il ne reste aucun code si l'envoi echoue », mais
+`sendAuthEmail` est best-effort et ne jette jamais. L'ordre est juste, la protection
+inoperante. Portee : les cinq parcours.
+
 ## Ce qui RESTE — Jalon 5 (iOS)
 
 - Meme base ; Sign in with Apple — **la route serveur existe depuis D144**
