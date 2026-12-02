@@ -66,8 +66,9 @@ export const requestSudoCode = async (req: AuthenticatedRequest, res: Response, 
     const emailKey = req.user.emailNormalized ?? req.user.email.toLowerCase();
     await checkSudoOtpRestrictions(emailKey);
     await trackSudoOtpRequests(emailKey);
-    await sendSudoOtp(req.user.firstName, emailKey, req.user.preferredLocale);
-    return res.status(200).json({ success: true, message: "Code sent." });
+    const { expiresAt } = await sendSudoOtp(req.user.firstName, emailKey, req.user.preferredLocale);
+    // D157 1E — l'écran compte à partir de CETTE date, jamais de son horloge.
+    return res.status(200).json({ success: true, message: "Code sent.", expiresAt });
   } catch (e) {
     return next(e);
   }

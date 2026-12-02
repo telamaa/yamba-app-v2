@@ -34,6 +34,35 @@ export const VALIDITY_VISIBLE_SECONDS = 60;
 export const HELP_AFTER_SECONDS = 20;
 
 /**
+ * **COMBIEN DE SECONDES RESTE-T-IL, ET QUI LE DÉCIDE.** (D157 1E)
+ *
+ * Le serveur rend `expiresAt` (ISO UTC) sur chaque route qui envoie un code :
+ * c'est LUI qui décide de l'expiration, et l'écran compte à partir de cette
+ * date. La constante ci-dessus devient un **repli**, pour le cas où le serveur
+ * n'a rien dit — jamais une source.
+ *
+ * Pourquoi ce n'était pas suffisant avant : l'écran comptait 600 secondes
+ * depuis sa propre horloge. Un appareil en avance de dix minutes affichait donc
+ * un code « encore valable » alors que le serveur l'avait déjà refusé, et le
+ * jour où le TTL serveur change, les deux fronts mentent de concert — *un
+ * défaut écrit des deux côtés d'un contrat dérive* (D100).
+ *
+ * Jamais négatif : un compte à rebours ne compte pas à l'envers.
+ */
+export function secondesDeValidite(
+  expiresAt: string | null | undefined,
+  nowMs: number,
+  repli: number = OTP_EXPIRY_SECONDS
+): number {
+  if (typeof expiresAt !== 'string' || expiresAt.length === 0) return repli;
+  const fin = Date.parse(expiresAt);
+  // Une date illisible retombe sur le repli, jamais sur NaN : toute comparaison
+  // avec NaN est fausse, et un compte à rebours à NaN ne finirait jamais.
+  if (!Number.isFinite(fin)) return repli;
+  return Math.max(0, Math.ceil((fin - nowMs) / 1000));
+}
+
+/**
  * La pastille de validité se montre-t-elle ? Expiré (0) compris : c'est
  * précisément le moment où elle a quelque chose à dire.
  */

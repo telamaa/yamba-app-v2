@@ -189,8 +189,12 @@ export const requestEmailChange = async (req: AuthenticatedRequest, res: Respons
     await checkEmailChangeOtpRestrictions(newEmailKey);
     await trackEmailChangeOtpRequests(newEmailKey);
     await redis.set(emailChangeKey(req.user.id), newEmailKey, "EX", EMAIL_CHANGE_TTL_MINUTES * 60);
-    await sendEmailChangeOtp(req.user.firstName, newEmailKey, req.user.preferredLocale);
-    return res.status(200).json({ ok: true, pendingEmail: maskEmail(newEmailKey), expiresInMinutes: EMAIL_CHANGE_TTL_MINUTES });
+    const { expiresAt } = await sendEmailChangeOtp(req.user.firstName, newEmailKey, req.user.preferredLocale);
+    // `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, la clé Redis
+    // ci-dessus) ; `expiresAt` décrit celle du CODE (10 min). **Deux durées
+    // différentes, deux champs** — les confondre ferait compter l'écran sur la
+    // mauvaise (D157 1E).
+    return res.status(200).json({ ok: true, pendingEmail: maskEmail(newEmailKey), expiresInMinutes: EMAIL_CHANGE_TTL_MINUTES, expiresAt });
   } catch (e) {
     return next(e);
   }

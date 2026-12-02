@@ -119,8 +119,11 @@ export async function verifyRegistrationOtp(
 
 export async function resendRegistrationOtp(
   verificationToken: string
-): Promise<{ verificationToken: string }> {
-  return apiFetch<{ message: string; verificationToken: string }>('/auth/register/resend', {
+): Promise<{ verificationToken: string; expiresAt?: string }> {
+  // D157 1E — `expiresAt` vient du SERVEUR : c'est lui qui décide de
+  // l'expiration, et l'écran compte à partir de cette date plutôt que depuis
+  // l'horloge du téléphone.
+  return apiFetch<{ message: string; verificationToken: string; expiresAt?: string }>('/auth/register/resend', {
     method: 'POST',
     body: { verificationToken },
     requireAuth: false,
