@@ -19561,3 +19561,226 @@ d'écrire, dans la fiche elle-même, **ce qu'elle a attrapé à tort la premièr
 | dont ce lot | — | **78** (`verrou-biometrique` 40, `verrou-biometrique-config` 32, `page-de-parametres` 22 → 28) |
 | Noms d'icônes au catalogue | 52 | **55** |
 | Dépendances | — | **+1** (`expo-local-authentication` 58.0.3) |
+
+---
+
+# Chapitre — L'interface conditionnelle, ou comment ne pas poser un bouton qui échoue (D155, 02/12/2026)
+
+> PR `feat/lot1-cles-dacces-sur-le-site`. Ce chapitre explique un problème de conception avant d'être
+> un problème de code : **comment proposer une fonction dont on ne peut pas savoir si elle est
+> disponible pour celui à qui on la propose.**
+
+## Partie 1 — Le problème, et pourquoi il n'a pas de solution côté serveur
+
+Pour afficher « Se connecter avec une clé d'accès », il faudrait savoir si ce visiteur en possède une.
+Les trois réponses possibles sont toutes mauvaises :
+
+| Idée | Pourquoi elle échoue |
+|---|---|
+| Demander au serveur « ce compte a-t-il une clé ? » | Il faudrait l'**adresse**, et la réponse serait un **oracle d'existence de compte** — le défaut ANO-API-18, déjà payé ici |
+| Demander au navigateur | La spécification l'interdit, précisément pour la raison ci-dessus |
+| Afficher le bouton quand même | Il mène à « annulé » pour qui n'a pas de clé : *un contrôle qui affirme ce que le produit ne fait pas* (D100) |
+
+**La réponse n'est pas dans notre code : elle est dans le navigateur.** L'*interface conditionnelle*
+(conditional UI) fait apparaître la clé **dans la liste de saisie automatique du champ**, exactement
+comme un mot de passe enregistré — et seulement si elle existe. Le navigateur sait ; il ne nous le dit
+pas ; il l'affiche.
+
+```ts
+export function offreDeConnexion(entree: { supporteWebAuthn: boolean; supporteAutofill: boolean }) {
+  if (!entree.supporteWebAuthn) return 'rien';
+  return entree.supporteAutofill ? 'autofill' : 'bouton';
+}
+```
+
+> **La leçon généralisable** : quand une information nécessaire à l'interface est volontairement
+> inaccessible, cherchez **qui l'a** et ce qu'il sait en faire. Ici, la plateforme ; ailleurs, le
+> serveur, ou le membre lui-même. *Inventer une réponse est toujours la pire option.*
+
+## Partie 2 — Deux appels, et un attribut qui change
+
+```ts
+const supporteWebAuthn = browserSupportsWebAuthn();                      // synchrone
+const supporteAutofill = supporteWebAuthn ? await browserSupportsWebAuthnAutofill() : false;
+```
+
+Le premier est **synchrone**, le second non — lu dans le `.d.ts` du paquet installé, parce que
+l'inverse aurait compilé sans rien faire (`await` sur un booléen est légal et silencieux).
+
+Et l'attribut du champ :
+
+```tsx
+autoComplete={clefDAcces.autocomplete}   // "username webauthn" ou "email"
+```
+
+Le mot `webauthn` est **obligatoire et vient en second** : sans lui, le navigateur n'offre jamais la
+clé, et `startAuthentication` refuse même de démarrer (`verifyBrowserAutofillInput`, activé par
+défaut). Sur un navigateur qui ne sait pas le lire, il n'apporte rien et brouille la saisie
+automatique — d'où le repli en `email`.
+
+## Partie 3 — Une promesse qui reste en attente, et c'est voulu
+
+En mode interface conditionnelle, `startAuthentication` ne se résout **que si** le membre choisit sa
+clé dans la liste. Elle peut donc rester en attente pendant qu'il tape son mot de passe à côté.
+
+C'est exactement ce qu'il faut : *rien ne doit interrompre celui qui a choisi l'autre chemin.* Mais
+cela impose deux précautions.
+
+**① Annuler au démontage.**
+
+```ts
+return () => {
+  vivant = false;
+  WebAuthnAbortService.cancelCeremony();
+};
+```
+
+Sans cela, la cérémonie survit à la navigation et le navigateur refuse la suivante (« operation
+already in progress »). Noter la majuscule : l'export s'appelle `WebAuthnAbortService`, pas
+`webAuthnAbortService` — détail lu, pas deviné.
+
+**② Ne rien dire… sauf pour cesser d'offrir.**
+
+```ts
+if (autofill) {
+  if (duServeur === "PASSKEYS_UNAVAILABLE") setOffre("rien");
+  return;
+}
+```
+
+Le premier jet ne gardait que le silence :
+
+```ts
+if (autofill && (code === "ERROR_CEREMONY_ABORTED" || code === null)) return;  // ✗
+```
+
+**Le défaut** : un refus du SERVEUR ne porte aucun code de navigateur (`code === null`), donc il
+tombait dans le même silence — et le champ continuait d'annoncer `webauthn` pour une fonction éteinte.
+Trouvé **en raisonnant sur ce que l'écran ferait**, puis vérifié dans un vrai Chrome :
+
+| Réponse du serveur | `autocomplete` avant | après |
+|---|---|---|
+| 404 (route absente) | `username webauthn` | `username webauthn` |
+| 409 `PASSKEYS_UNAVAILABLE` | `username webauthn` ← le défaut | **`email`** |
+
+> **La leçon** : *un silence est une décision, et une décision se teste comme les autres.* Un `return`
+> dans un `catch` mérite autant d'attention qu'un `throw`.
+
+## Partie 4 — Mesurer un attribut vaut mieux que regarder une capture
+
+La vérification tient en trois lignes de Playwright, et elle dit quelque chose qu'une image ne dit
+pas :
+
+```js
+const auto = await p.getAttribute('#email', 'autocomplete');
+const bouton = await p.locator('button', { hasText: "Clé d'accès" }).count();
+console.log({ autocomplete: auto, boutonClefDAcces: bouton });
+// → { autocomplete: 'username webauthn', boutonClefDAcces: 0 }
+```
+
+**Deux propriétés prouvées d'un coup** : l'interface conditionnelle est active (donc l'attribut a
+changé) **et** aucun bouton n'a été posé (donc le `offre === 'bouton'` ne s'est pas déclenché par
+erreur). Une capture d'écran montrait l'absence du bouton ; elle ne pouvait rien dire de l'attribut.
+
+Deux pièges payés dans cette vérification :
+
+- **Un script dans `/tmp` ne résout aucun module.** `Cannot find package 'playwright'` — le même
+  piège que la sonde Prisma de novembre. Le script doit vivre **dans le dépôt**, puis être supprimé.
+- Le dépôt installe `@playwright/test`, pas `playwright` nu. *On lit le `package.json` avant
+  d'importer.*
+
+## Partie 5 — Ranger dix-neuf codes d'erreur sans en inventer un
+
+```ts
+const union = /export type WebAuthnErrorCode = ([^;]+);/.exec(d);
+const duPaquet = [...union[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+expect([...CODES_DU_NAVIGATEUR].sort()).toEqual([...duPaquet].sort());
+```
+
+Treize codes du navigateur, cinq refus du serveur, plus `PASSKEYS_UNAVAILABLE`. Les deux recopies sont
+**confrontées à leurs sources** — le `.d.ts` installé et `webauthn.service.ts` — lues avec
+`readFileSync` et **jamais importées** (D93 : un import à travers une frontière de projet est une
+dépendance de build, et le harnais du site ne peut pas charger du code serveur).
+
+Et une fiche compte la **distribution**, pas seulement la couverture :
+
+```ts
+expect(comptes.dejaEnregistree).toBe(1);
+expect(comptes.malConfigure).toBe(4);
+expect(comptes.incompatible).toBe(3);
+expect(comptes.annulee).toBe(2);
+expect(comptes.echouee).toBe(3);   // 1+4+3+2+3 = 13
+```
+
+> **Pourquoi compter plutôt que vérifier un par un** : un code mal rangé tomberait dans `echouee`, le
+> fourre-tout — et une fiche qui vérifie « chaque code a une issue » resterait verte. *Le dernier cas
+> d'une cascade n'est pas un cas, c'est un fourre-tout* (A224 lot 3), alors on compte ce qu'il
+> contient.
+
+## Partie 6 — Un namespace écrit à un seul endroit
+
+```ts
+export const NAMESPACE_DES_MESSAGES = 'auth.passkeys';
+export function cleDeMessage(…): string { return `errors.${code}`; }   // chemin RELATIF
+```
+
+Le premier jet rendait `passkeys.errors.X` et le composant faisait
+`t(cle.replace("passkeys.errors.", "errors."))`. **Un `replace` au point d'appel est le signe que la
+frontière est mal placée** : le module doit rendre ce que l'appelant consomme, pas quelque chose qu'il
+doit retailler.
+
+Et une fiche interdit le namespace écrit en dur :
+
+```ts
+expect(source).toContain("NAMESPACE_DES_MESSAGES");
+expect(source).not.toMatch(/useTranslations\(\s*["']auth\.passkeys["']\s*\)/);
+```
+
+> C'est la forme de D110 : *une source de vérité que l'on n'importe pas est un commentaire.* Ce front
+> a payé 51 recopies d'une même classe CSS pour l'apprendre.
+
+## Partie 7 — Un avertissement qui n'apparaît qu'une fois sur N
+
+```ts
+export function doitAvertirDeLaFragilite(clefs: readonly {…}[]): boolean {
+  return clefs.length === 1 && clefFragile(clefs[0]);
+}
+```
+
+Une clé d'accès « à appareil unique et non sauvegardée » disparaît avec l'appareil. Avertir à chaque
+fois serait du bruit : *un signal toujours présent n'est pas un signal* (cinquième fois dans ce
+dépôt). L'avertissement n'a de valeur **que si c'est la seule clé du compte**.
+
+Et c'est aussi le moment où deux champs gardés par le lot ① servent enfin — la documentation de la
+bibliothèque serveur disait « *Should be kept in a DB for later reference!* », et *un champ servi qui
+meurt avant l'écran est la dette que D137 a nommée.*
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Un silence qui avalait aussi les refus serveur | **Un raisonnement sur l'écran**, puis Chrome | `setOffre('rien')` sur `PASSKEYS_UNAVAILABLE` |
+| Le bouton « Ajouter » offert sur un environnement éteint | **La capture de la page Sécurité** | `setIncapable(true)` au premier refus |
+| Un libellé qui détonnait dans sa pile | **La liste des boutons de la capture** | « Continuer avec une clé d'accès », et une fiche sur l'amorce |
+| Un `replace()` au point d'appel | L'écriture du composant | Le module rend un chemin relatif |
+| `playwright` au lieu de `@playwright/test` | `ERR_MODULE_NOT_FOUND` | Lire le `package.json` du dépôt |
+| Une sonde dans `/tmp` | Même erreur | La sonde vit dans le dépôt, puis disparaît |
+
+## Pour aller plus loin
+
+- **La spécification** : <https://www.w3.org/TR/webauthn-3/#sctn-discoverable-credential> (clés
+  découvrables) et la section *Conditional Mediation* de l'API Credential Management.
+- **`@simplewebauthn/browser` 14.0.0** : cinq entrées utiles seulement — `startRegistration`,
+  `startAuthentication`, `browserSupportsWebAuthn`, `browserSupportsWebAuthnAutofill`,
+  `WebAuthnAbortService`.
+- **Dans ce dépôt** : `auth-error-codes.ts` pour le même motif (un code serveur → une phrase locale),
+  et `lib/auth/regles-d-acces.spec.ts` pour le reste des règles d'accès du site.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches user-ui | 473 / 31 suites | **525 / 32 suites** |
+| dont ce lot | — | **52** |
+| Codes d'erreur rangés | — | **19** (13 navigateur + 6 serveur) |
+| Dépendances | — | **+1** (`@simplewebauthn/browser` 14.0.0) |

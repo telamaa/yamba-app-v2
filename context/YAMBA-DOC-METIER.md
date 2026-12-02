@@ -11828,3 +11828,64 @@ deuxième des quatre, et la première qui se voit.
 - **Rien n'a pu être essayé de bout en bout sur ce poste** : le paquet exclut lui-même Expo Go et les
   émulateurs pour ce mécanisme. Ce qui a été vu est la rangée et le calque ; ce qui ne l'a pas été est
   l'armement réel et iOS.
+
+---
+
+# D155 — Se connecter avec une clé d'accès, sur le site (02/12/2026)
+
+## Le besoin
+
+Un membre qui revient sur Yamba tape son adresse, puis son mot de passe. Les navigateurs et les
+systèmes savent faire mieux depuis des années : l'appareil **signe** une preuve que le serveur
+vérifie, et le membre n'a qu'à confirmer que c'est bien lui.
+
+Cette livraison est la troisième des quatre : **le site** — se connecter avec une clé d'accès, et
+gérer ses clés depuis Paramètres → Sécurité.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-CLE-01** | Une clé d'accès est un chemin d'authentification **supplémentaire**. Le mot de passe et le code par e-mail restent ouverts. |
+| **RG-CLE-02** | **La connexion par clé ne demande aucune adresse** et n'en révèle aucune : c'est l'appareil qui propose les comptes qu'il connaît. |
+| **RG-CLE-03** | Là où le navigateur le sait faire, la clé apparaît **dans la saisie automatique du champ d'adresse**, et seulement si le membre en a une. Aucun bouton. |
+| **RG-CLE-04** | Là où il ne le sait pas, un bouton explicite est proposé — à l'**étape 1**, à côté des autres méthodes, et libellé comme elles. |
+| **RG-CLE-05** | Si le navigateur ne connaît pas WebAuthn, **rien n'est proposé**. |
+| **RG-CLE-06** | Si les clés d'accès ne sont pas disponibles sur cet environnement, l'offre **disparaît** plutôt que d'échouer à chaque essai. |
+| **RG-CLE-07** | Une connexion par clé ouvre **la même session** qu'un mot de passe : même durée, même liste d'appareils, même révocation, même e-mail de nouvel appareil. |
+| **RG-CLE-08** | Ajouter ou retirer une clé exige la **fenêtre sudo**. Lire sa liste, non. |
+| **RG-CLE-09** | Le membre **nomme** ses clés. À défaut, le nom décrit le navigateur et le système (« Chrome · macOS »). |
+| **RG-CLE-10** | **Retirer sa dernière clé est permis** : le produit le dit, il ne l'empêche pas. |
+| **RG-CLE-11** | Si la **seule** clé du compte ne quitte pas son appareil, le membre en est averti — et seulement dans ce cas. |
+| **RG-CLE-12** | Aucun refus ne fait lire un identifiant technique : chaque code a sa phrase, et un code inconnu retombe sur une phrase générique. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-CLE-01** | Navigateur avec interface conditionnelle | Champ en `username webauthn`, **aucun** bouton |
+| **TA-CLE-02** | Navigateur sans interface conditionnelle | Bouton « Continuer avec une clé d'accès » à l'étape 1 |
+| **TA-CLE-03** | Navigateur sans WebAuthn | Rien |
+| **TA-CLE-04** | Serveur répondant « indisponible » | L'offre disparaît, le champ retombe en `email` |
+| **TA-CLE-05** | Cérémonie d'arrière-plan abandonnée | **Aucun message** : personne ne l'a provoquée |
+| **TA-CLE-06** | Bouton explicite, membre qui annule | Message « Tu as fermé la demande. Rien n'a changé. » |
+| **TA-CLE-07** | Ajout sans fenêtre sudo | La porte sudo s'ouvre, le geste est rejoué après |
+| **TA-CLE-08** | Ajout sur un appareil qui a déjà une clé | « Cet appareil porte déjà une clé d'accès de ce compte. » |
+| **TA-CLE-09** | Ajout sur un environnement non configuré | Le message est dit **une fois**, et le bouton disparaît |
+| **TA-CLE-10** | Retrait de la dernière clé | Autorisé, et le membre est prévenu qu'il n'en a plus |
+| **TA-CLE-11** | Une seule clé, non sauvegardée | Avertissement de fragilité |
+| **TA-CLE-12** | Deux clés dont une non sauvegardée | **Aucun** avertissement |
+| **TA-CLE-13** | Clé jamais utilisée | « jamais utilisée », pas une date inventée |
+| **TA-CLE-14** | Code de refus inconnu | Phrase générique, jamais le code |
+
+## Ce que ce lot ne fait pas, et c'est nommé
+
+- **Pas de clé d'accès devant les actions sensibles du site** (export de données, compte de
+  versement) : la fenêtre sudo les garde déjà, et y ajouter une clé serait un second facteur sur un
+  geste qui en a un.
+- **Pas de liste des clés sur le téléphone** : c'est la PR ④, qui donnera au mobile la même vue.
+- **Pas d'inscription par clé d'accès** : créer un compte demande une adresse e-mail vérifiée, que la
+  cérémonie ne fournit pas.
+- **Aucune cérémonie complète n'a été jouée sur ce poste** : les clés d'accès y sont indisponibles
+  tant que `USER_APP_URL` porte l'adresse IP du réseau local. Ce qui a été vu est la page, ses états
+  vides et l'attribut du champ, mesurés dans un vrai Chrome.
