@@ -2949,6 +2949,78 @@ l'e-mail part avant l'ecriture « pour qu'il ne reste aucun code si l'envoi echo
 `sendAuthEmail` est best-effort et ne jette jamais. L'ordre est juste, la protection
 inoperante. Portee : les cinq parcours.
 
+## Recette iPhone du 03/12 — trois PR (#484, #485, #486)
+
+**Premiere recette sur un APPAREIL REEL du lot « connexion par code ».** Le code arrive, la
+connexion marche, la proposition du verrou apparait — et trois defauts sortent, dont deux
+que seul un telephone pouvait montrer.
+
+### #484 — un armement qui echoue ne se tait plus (correctif de D161)
+
+`armer()` rend `null` en cas de succes et une ISSUE sinon. La proposition livree la veille
+**ignorait cette issue** et refermait l'ecran dans un `.finally()` : le membre tapait
+« Activer le verrou », aucun geste n'apparaissait, l'ecran se fermait — **et il repartait en
+croyant le verrou pose**. *Fermer un ecran est une AFFIRMATION* ; et *un `finally` traite le
+succes et l'echec de la meme facon, c'est donc le bon endroit pour ranger et le mauvais pour
+conclure.* La regle appliquee venait d'un autre ecran du depot (Parametres → Securite) :
+**une bascule n'affiche que ce qui est ENREGISTRE.** Deux suites seulement
+(`suiteDUnEchecDArmement`, pur) : `reessayer` et `abandonner` — **la liste fermee est du cote
+« on ne peut rien y faire »**, donc une issue inconnue laisse la main au membre. 6 fiches.
+
+### #485 — deux onglets qui se rechargent, et D163 (le carrefour Activite)
+
+**Deux defauts signales, UNE racine, et le serveur avait raison les deux fois** : la ligne
+`TripFavorite` etait en base, `modeCount.car` valait 1 — mais le journal du gateway montrait
+**aucun GET apres le POST**. *Un onglet d'`expo-router` reste MONTE quand on le quitte*, donc
+un `useEffect(…, [])` ne joue qu'a la premiere visite. **28 ecrans utilisaient deja
+`useFocusEffect` ; les DEUX qui ne le faisaient pas sont exactement les deux signales** —
+*un defaut se COMPTE* (D105). L'accueil ne rejoue QUE ses facettes (relancer la recherche
+rouvrirait le clignotement ferme par `keepResults`, D106) et derive ses bornes par
+`dateBounds`, comme la recherche (D110). Une fiche balaye desormais tous les onglets.
+
+**D163** : D150 1G avait fait passer les trois listes au gabarit `BlocDeReglages` et avait
+oublie **l'ecran qui les ouvre** — *une regle qui vaut pour « les listes » et qu'on
+n'applique qu'aux fichiers nommes `mine.tsx` n'est pas une regle, c'est une coincidence de
+nommage.* Deux blocs (ce qui t'attend / les portes), l'invitation a publier reste une CARTE,
+et **rien d'autre ne bouge** — six fiches le gardent. Au passage : `android.permissions:
+["RECORD_AUDIO"]`, ajoute par la CLI EAS, **RETIRE** (rien n'enregistre de son ; demander le
+micro pour du transport de colis est un drapeau rouge a la revue). 19 fiches.
+
+**Onzieme fois ce mois-ci** qu'un motif de fiche visait une ORTHOGRAPHE (`badges.X > 0 &&`)
+au lieu d'un USAGE : les rangees du systeme disent l'absence par `undefined`, donc par un
+ternaire. On epingle la CONDITION, et la garde qui compte : aucun compteur inconditionnel.
+
+### #486 — D162, une reussite se fete a l'echelle de l'ECRAN
+
+Le verdict de recette (« pas d'effet ») **etait doublement juste** : en cherchant pourquoi
+l'effet de D152 ne se voyait pas, on trouve un chemin ou **il ne part pas du tout**.
+`useAnimationsReduites` rend `null` tant que la lecture n'a pas repondu et **son `catch` est
+silencieux** — une lecture ratee garde `null` pour toujours ; or l'effet SORTAIT sur `null`,
+donc ni vibration, ni animation, **et la marque restait a 0,6 de sa taille**. *Une valeur
+« on ne sait pas » qui court-circuite l'affichage ne protege pas l'utilisateur : elle lui
+RETIRE l'information.* **L'inconnu n'empeche jamais ce qui informe, il n'empeche que ce qui
+BOUGE** : la marque part FINIE, l'animation repart du debut quand elle est permise.
+
+L'effet : **24 pastilles**, deux couleurs de la marque, 1,8 s (*au-dela de deux secondes une
+fete devient une attente*), **zero dependance** et **UNE SEULE valeur animee** — chaque
+pastille derive sa course par `interpolate`, le retard etant un decalage dans les BORNES de
+la progression commune. `useNativeDriver` n'accepte que `transform` et `opacity`, ce qui est
+exactement ce dont une pastille a besoin. **Les trajectoires sont tirees mais pas au hasard**
+(xorshift de Mulberry sur l'INDICE) : *un alea qu'on ne peut pas rejouer n'est pas eprouvable
+— et il saute a chaque rendu.* Reduire les animations coupe la volee EN ENTIER ; l'haptique
+ne suit pas ce reglage (une vibration n'est pas un mouvement, D152 1C). 18 fiches.
+
+### Mesure, et ce qui n'a PAS ete vu
+
+**mobile 2 373 → 2 418 (112 suites)**, mesure commit par commit sur `dev` avec
+`--skip-nx-cache` : #484 2 373 → 2 379, #485 → 2 399, #486 → 2 418. Les 21 controles requis
+ont ete comptes sur chaque PR, et **#486 les a REJOUES apres resolution du conflit de
+registre** (D162 et D163 inserees au meme endroit, les deux lignes conservees) — *un squash
+rejoue l'histoire, il ne rejoue pas la CI.*
+
+**Aucun de ces pixels n'a ete vu sur un appareil** : ce Mac ne compile pas pour iOS. C'est
+la meme reserve que D152, et elle est ecrite ici pour la meme raison.
+
 ## Ce qui RESTE — Jalon 5 (iOS)
 
 - Meme base ; Sign in with Apple — **la route serveur existe depuis D144**

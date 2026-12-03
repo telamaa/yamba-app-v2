@@ -21529,3 +21529,376 @@ const prose = ecranUn.replace(/\n\s*\*\s?/g, ' ');     // ← normaliser d'abord
 | Fiches user-ui | 543 / 33 suites | **553 / 34 suites** |
 | Mécanismes ajoutés | — | **un** (la proposition), pur + une clé d'appareil |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Lire ce qu'une promesse vous rend (#484)
+
+**Ce que ce chapitre enseigne** : pourquoi `.finally()` est le mauvais endroit pour tout ce
+qui dépend du résultat, comment un écran dit un échec sans jargon, et comment on choisit
+entre « réessayer » et « abandonner » — avec une liste **fermée du bon côté**.
+
+---
+
+## Partie 1 — `finally` ne sait pas si ça a marché
+
+En JavaScript, une promesse a trois crochets, et ils ne disent pas la même chose :
+
+| Crochet | Appelé quand | Reçoit |
+|---|---|---|
+| `.then(v)` | la promesse **tient** | la valeur |
+| `.catch(e)` | elle **rompt** | l'erreur |
+| `.finally()` | **dans les deux cas** | **rien** |
+
+Le code livré fermait l'écran dans `finally` :
+
+```ts
+void verrou.armer(invite).finally(() => { setArmement(false); fermerLaParentheseAuth(); });
+```
+
+Deux choses y étaient mélangées : **arrêter le voyant d'attente** (vrai dans les deux cas —
+`finally` est exactement son endroit) et **refermer l'écran** (qui dépend du résultat).
+
+> *Un `finally` traite le succès et l'échec de la même façon : il est donc le bon endroit
+> pour ranger, et le mauvais pour conclure.*
+
+**Et le piège de conception est plus profond que le piège de syntaxe** : `armer()` ne
+**lève** pas d'erreur — il **rend** `null` en cas de succès et une *issue* sinon. Il n'y a
+donc **aucun `catch` à écrire**, et rien dans le langage ne signale qu'on ignore une valeur.
+`tsc` est muet : ignorer la valeur d'une promesse est parfaitement légal.
+
+```ts
+.then((issue) => {
+  if (issue === null) { fermerLaParentheseAuth(); return; }
+  setEchec(issue);
+})
+.finally(() => setArmement(false));
+```
+
+**À retenir** : quand une fonction *rend* ses refus au lieu de les *lever*, le compilateur ne
+vous aidera pas. C'est à la revue de demander : *« et si elle rend autre chose que `null` ? »*
+
+---
+
+## Partie 2 — Fermer un écran est une AFFIRMATION
+
+Le vrai défaut n'est pas technique. Le membre a vu un écran se fermer après avoir tapé
+« Activer le verrou » : *il en a déduit que c'était fait.* L'application n'a rien promis à
+voix haute — **la fermeture l'a promis pour elle.**
+
+La règle existait déjà, deux écrans plus loin, dans Paramètres → Sécurité : **une bascule
+n'affiche que ce qui est ENREGISTRÉ.** Là-bas, l'interrupteur reste sur OFF et **son
+immobilité est le message**. Ici il n'y a pas d'interrupteur : *il faut donc le dire.*
+
+> **La méthode généralisable** : devant un défaut d'interface, la première question n'est pas
+> « comment le corriger » mais **« où est-ce déjà correct dans ce dépôt ? »**. Trois fois en
+> un mois la bonne version existait à quelques fichiers de là (A224 lot 4).
+
+---
+
+## Partie 3 — Deux suites, et la liste fermée du bon côté
+
+```ts
+export function suiteDUnEchecDArmement(issue: string): SuiteDUnEchec {
+  return issue === 'indisponible' || issue === 'sansSentinelle' ? 'abandonner' : 'reessayer';
+}
+```
+
+Il y a deux façons d'écrire cette fonction, et **une seule est prudente** :
+
+| Forme | Ce qu'une issue inconnue devient | Conséquence |
+|---|---|---|
+| Liste fermée des **réessayables** | `abandonner` | On ferme la porte sur un mot qu'on n'a pas su lire |
+| Liste fermée des **irrécupérables** ✅ | `reessayer` | On laisse la main au membre |
+
+> *Le défaut d'une liste fermée se choisit en regardant qui paie l'erreur.* Ici le membre, et
+> le coût d'un essai inutile est bien plus faible que celui d'une porte fermée à tort. C'est
+> l'inverse d'une décision de sécurité, où l'inconnu doit refuser (D157).
+
+Et la clé i18n est **calculée** (`loginCode.verrou.echecs.${suite}`) : ni `tsc` (un gabarit
+se type toujours), ni le contrôle i18n de la CI (il compare FR et EN **entre eux**) ne voient
+qu'elle manque. **Une clé calculée s'épingle dans une fiche** — l'angle mort nommé en D83,
+dont la conséquence est que le membre lit le **chemin** de la clé.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Conclure dans `finally` | Un iPhone réel | Conclure dans `then`, ranger dans `finally` |
+| Un refus rendu, pas levé | La relecture de `armer()` | Demander ce que rend chaque promesse |
+| Une clé i18n calculée | La fiche de parité des dictionnaires | L'épingler des deux côtés |
+
+## Pour aller plus loin
+
+- **MDN**, `Promise.prototype.finally` : il ne reçoit aucun argument, **et** il transmet la
+  valeur — d'où la facilité avec laquelle on l'emploie à la place de `then`.
+- **Dans ce dépôt** : `verrou-biometrique-store.ts` (la liste des issues) et l'écran
+  Paramètres → Sécurité, qui tenait déjà la règle.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 373 / 109 suites | **2 379 / 109 suites** |
+| Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Un écran monté n'est pas un écran vivant (#485, D163)
+
+**Ce que ce chapitre enseigne** : le cycle de vie d'un onglet dans `expo-router`, pourquoi
+`useEffect` ne suffit pas, comment un défaut se **compte** au lieu de se lire, et ce que
+coûte une règle de forme appliquée à trois écrans sur quatre.
+
+---
+
+## Partie 1 — `useEffect` au montage, `useFocusEffect` à la visite
+
+Dans une navigation par onglets, **quitter un onglet ne le démonte pas** : il reste monté
+pour revenir instantanément. Conséquence directe :
+
+```ts
+useEffect(() => { void load(); }, [load]);   // s'exécute UNE fois, à la première visite
+```
+
+> *Un écran qui ne se recharge qu'au montage affiche l'état du monde au moment où on l'a
+> ouvert la première fois.*
+
+```ts
+useFocusEffect(useCallback(() => { void load(); }, [load]));
+```
+
+`useFocusEffect` (de `@react-navigation/native`) rejoue à **chaque** prise de focus. Le
+`useCallback` n'est pas décoratif : sans lui, la fonction est recréée à chaque rendu et
+l'effet se relance en boucle.
+
+**Et le diagnostic est venu des mesures, pas du code** — dans cet ordre :
+
+| Hypothèse | Mesure | Verdict |
+|---|---|---|
+| L'écriture échoue | La ligne `TripFavorite` **est** en base | serveur innocent |
+| Le calcul est faux | `modeCount.car = 1` dans la réponse | serveur innocent |
+| L'app ne redemande rien | **Aucun `GET` après le `POST`** dans le journal du gateway | **la cause** |
+
+> **La méthode** : remonter la chaîne **à l'envers** (base → réponse → appel), et s'arrêter au
+> premier maillon qui ne fait pas ce qu'on croit. Trois mesures ont suffi là où lire le code
+> de l'écran n'aurait rien montré : *le code de l'écran était correct — il n'était simplement
+> jamais rejoué.*
+
+---
+
+## Partie 2 — Un défaut se COMPTE
+
+**28 écrans de l'application utilisaient déjà `useFocusEffect`. Les deux qui ne le faisaient
+pas sont exactement les deux que la recette a signalés.**
+
+> *Chacun des deux écrans est défendable seul ; le défaut est dans la collection.* C'est
+> la doctrine de D105 (le bouton retour en quatre costumes, trouvé par
+> `grep -o 'size={[0-9]*}' | sort | uniq -c`). D'où une fiche qui **balaye** tous les
+> onglets et refuse tout appel d'API sans `useFocusEffect` : la règle vaut pour la
+> collection, pas pour deux fichiers.
+
+**Et tout ne se rafraîchit pas pareil** :
+
+| Écran | Ce qu'on rejoue | Pourquoi pas plus |
+|---|---|---|
+| Favoris | toute la liste | c'est elle qui a changé |
+| Accueil | **les facettes seulement** | relancer la recherche rouvrirait le clignotement que `keepResults` a fermé (D106) |
+
+> *Des compteurs sont des nombres ; une liste est un écran.* Et les bornes de date passent par
+> `dateBounds`, **la même fonction que la recherche** : deux façons de dériver une date depuis
+> le même état finiraient par diverger (D110).
+
+---
+
+## Partie 3 — Une règle non appliquée n'est pas une règle à ré-arbitrer
+
+D150 1G avait fait passer les trois listes au gabarit `BlocDeReglages` ; **l'écran qui les
+ouvre avait été oublié.** Il n'y avait donc **rien à décider** :
+
+> *Une règle qui vaut pour « les listes » et qu'on n'applique qu'aux fichiers nommés
+> `mine.tsx` n'est pas une règle, c'est une coïncidence de nommage.*
+
+**Distinguer les deux cas change le travail** : une décision nouvelle demande un arbitrage,
+une décision non appliquée demande un **balayage**. Et le découpage en deux blocs répond à une
+question de sens, pas de place : *un bloc groupé dit « ces lignes vont ensemble » ; mettre une
+urgence et une porte dans le même groupe dit le contraire de ce qu'on veut dire.*
+
+**La garde la plus importante du lot est celle qui vérifie que RIEN n'a bougé** : destinations,
+ordre, compteurs, disparition. *Un lot de forme qui déplace une destination est un lot de fond
+qui ne le dit pas.*
+
+---
+
+## Partie 4 — Onzième fois : un motif visait une orthographe
+
+Une fiche de D134 épinglait `badges.X > 0 &&`. Le passage aux rangées du système dit l'absence
+par `undefined` plutôt que `false` — donc par un **ternaire**. La règle (*un compteur à zéro ne
+s'affiche pas*) était **intacte**, et la fiche rougissait.
+
+> *On épingle une CONDITION, pas un OPÉRATEUR.* Et on ajoute la garde qui compte vraiment :
+> **aucun compteur rendu inconditionnellement**. Une fiche qui rougit sur une réécriture
+> correcte finit par être désactivée — *un faux positif coûte autant qu'un trou.*
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| `useEffect` sur un onglet monté | Le journal du gateway | `useFocusEffect` + balayage |
+| Tout rafraîchir au focus | D106, le clignotement de 11/10 | Ne rejouer que les nombres |
+| Une règle de forme partiellement appliquée | Le passage d'un écran à l'autre | Balayer, pas ré-arbitrer |
+| Un motif sur un opérateur | La fiche D134, rouge | Viser la condition |
+| `RECORD_AUDIO` ajouté par la CLI EAS | `git diff` sur `app.json` | Relire ce que les outils écrivent |
+
+## Pour aller plus loin
+
+- **React Navigation**, `useFocusEffect` : lire la section sur `useCallback` — c'est le piège
+  numéro un.
+- **Dans ce dépôt** : `ecrans-qui-se-rafraichissent.spec.ts`, un balayage qui se garde
+  lui-même (une fiche qui compte doit prouver qu'elle a compté — A224 lot 5).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 379 / 109 suites | **2 399 / 111 suites** |
+| Onglets sans `useFocusEffect` | 2 sur 30 | **0** |
+| Styles morts | 7 | **0** |
+| Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Animer vingt-quatre objets avec UNE seule valeur (#486, D162)
+
+**Ce que ce chapitre enseigne** : ce qu'est le pilote natif d'`Animated` et pourquoi sa
+contrainte est une chance, comment une seule valeur animée en pilote vingt-quatre, pourquoi
+un `Math.random()` dans un composant est un défaut, et ce que vaut un état « on ne sait
+pas ».
+
+---
+
+## Partie 1 — Le pilote natif, et pourquoi il n'accepte que deux choses
+
+`Animated` avec `useNativeDriver: true` envoie la description de l'animation **une fois** au
+thread natif, qui la joue sans repasser par JavaScript à chaque image. D'où la contrainte :
+seules `transform` et `opacity` sont acceptées — ce sont les propriétés qui **ne modifient pas
+la mise en page**.
+
+> **Ce n'est pas une limite, c'est la raison de la forme retenue** : une pastille se déplace,
+> tourne et s'efface. *Aucune propriété de mise en page n'est animée, donc aucun calcul de
+> layout par image* — sur un écran qui vient justement de faire une requête réseau.
+
+## Partie 2 — Une valeur, vingt-quatre courses
+
+```ts
+const progression = useRef(new Animated.Value(0)).current;   // 0 → 1, une seule fois
+```
+
+Chaque pastille **dérive** sa course par `interpolate` :
+
+```ts
+const bornes = [0, debut, debut + (1 - debut) * 0.45, 1];
+translateY: progression.interpolate({ inputRange: bornes, outputRange: [0, 0, p.dyHaut, p.dyBas] })
+```
+
+Trois idées dans ces deux lignes :
+
+1. **Le retard est un décalage dans les bornes**, pas une seconde animation : la pastille
+   reste immobile et invisible jusqu'à `debut`, puis parcourt le reste du temps.
+2. **La courbe « monte puis retombe » est faite des BORNES**, pas d'une fonction
+   d'accélération : le pilote natif n'interpole que des nombres.
+3. **`useRef` et pas `useState`** : une valeur animée recréée à chaque rendu relancerait la
+   course depuis le début.
+
+> *Trente valeurs animées, ce seraient trente ponts à traverser à chaque image ; une seule,
+> c'est une passe du pilote natif.*
+
+## Partie 3 — Un aléa qu'on ne peut pas rejouer n'est pas éprouvable
+
+`Math.random()` dans un composant a **deux** défauts, et le second est le pire :
+
+| Défaut | Conséquence |
+|---|---|
+| Inéprouvable | On ne peut rien affirmer d'un tirage qu'on ne peut pas rejouer |
+| **Instable** | Chaque rendu redistribue : **une animation en cours se téléporte** |
+
+Le remède est un *hash* d'entier (xorshift de Mulberry), **sans dépendance** :
+
+```ts
+export function tirage(indice: number, sel: number): number {
+  let x = Math.imul(indice + 1, 0x6d2b79f5) ^ Math.imul(sel + 1, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 15), x | 1);
+  x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+}
+```
+
+Deux détails qui font tout :
+
+- **`Math.imul`** : la multiplication 32 bits **entière**. Avec `*`, les produits dépassent
+  la précision des flottants et les bits de poids faible — ceux qui portent le désordre —
+  sont perdus.
+- **`>>> 0`** : ramène en entier **non signé** avant la division, sinon un bit de signe
+  donnerait des valeurs négatives.
+
+Le **sel** sépare les tirages d'une même pastille : sans lui, son angle et sa rotation
+seraient **corrélés** et la volée s'ordonnerait visiblement — *l'œil voit les motifs bien
+avant qu'on ne les cherche.* Et l'angle est **réparti** puis bruité : *une gerbe régulière se
+voit comme un peigne, une gerbe purement aléatoire laisse des trous.*
+
+**Ce que les fiches peuvent alors affirmer** : les bornes `[0, 1)`, l'éventail des deux côtés,
+la montée négative et la retombée plus profonde, les deux sens de rotation, et
+`volee()` **égale** à `volee()`.
+
+## Partie 4 — « On ne sait pas » n'est pas « non »
+
+`useAnimationsReduites` rend `null` tant que la lecture asynchrone n'a pas répondu, **et son
+`catch` est silencieux** : une lecture ratée garde `null` pour toujours. L'effet **sortait**
+immédiatement sur `null` — donc ni vibration, ni animation, **et la marque restait à 0,6 de
+sa taille**, visiblement rabougrie, sans que rien ne le signale.
+
+> *Une valeur « on ne sait pas » qui court-circuite l'affichage ne protège pas l'utilisateur :
+> elle lui RETIRE l'information.* **L'inconnu n'empêche jamais ce qui informe, il n'empêche que
+> ce qui BOUGE.**
+
+```ts
+const echelle = useRef(new Animated.Value(ECHELLE_FINALE)).current; // posée FINIE
+…
+echelle.setValue(ECHELLE_DE_DEPART);                                // puis on repart
+```
+
+**La forme de la correction est la leçon** : on ne rend pas la lecture plus fiable, on rend
+l'écran **correct quand elle échoue** — c'est la redondance de D107 (`plancherHaut`),
+appliquée à un réglage d'accessibilité.
+
+Et les deux refus ne se valent pas :
+
+| Réglage | La volée | Pourquoi |
+|---|---|---|
+| « Réduire » **actif** | ne part pas | elle ne porte aucune information (comme l'auréole de D152) |
+| **Inconnu** | ne part pas | *un mouvement déclenché puis regretté ne se rattrape pas* ; une volée non lancée se rattrape à l'écran suivant |
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| `Math.random()` dans un composant | « que peut affirmer la fiche ? » | Un tirage dérivé de l'indice |
+| Un `null` traité comme un « non » | Chercher pourquoi l'effet ne se voyait pas | L'inconnu n'arrête que le mouvement |
+| Une valeur animée recréée au rendu | D152, déjà payé | `useRef` |
+| 24 vues décoratives annoncées | Relecture accessibilité | `accessibilityElementsHidden` |
+
+## Pour aller plus loin
+
+- **React Native**, `Animated` : lire la page du pilote natif, puis chercher « interpolate
+  multiple ranges » — les bornes multiples sont la clé de cet effet.
+- **Dans ce dépôt** : `lib/volee-de-pastilles.ts` (pur) face à
+  `components/ui/volee-de-pastilles.tsx` (branchement seul) — le découpage de D110, et la
+  frontière A223 : *ce qui n'est pas pur n'est pas éprouvé.*
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 399 / 111 suites | **2 418 / 112 suites** |
+| Valeurs animées pour 24 pastilles | — | **1** |
+| Dépendances | — | **aucune** |

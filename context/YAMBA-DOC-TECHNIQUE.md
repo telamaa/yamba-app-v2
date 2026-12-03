@@ -27529,3 +27529,291 @@ const prose = ecranUn.replace(/\n\s*\*\s?/g, ' ');
 
 > *Un motif sur de la prose doit ignorer l'habillage, sinon il mesure la largeur des
 > lignes.*
+
+---
+
+# fix — Un armement de verrou qui échoue ne se tait plus (#484) — 03/12/2026
+
+**Branche** `fix/armement-qui-se-tait` · **aucune décision nouvelle** : c'est la correction
+d'un défaut livré par D161, trouvé **sur un iPhone réel** en recette.
+
+## Le constat, et il était à moi
+
+> « la connexion marche, la proposition du verrou apparaît bien, mais ne fonctionne pas,
+> le Face ID ne fonctionne pas »
+
+`armer()` rend **`null` en cas de succès, et une *issue* sinon**. La proposition livrée en
+D161 **ignorait cette issue** et refermait l'écran dans un `.finally()` :
+
+```ts
+void verrou.armer(t('loginCode.verrou.invite'))
+  .finally(() => { setArmement(false); fermerLaParentheseAuth(); });
+```
+
+Le membre tapait « Activer le verrou », aucun geste biométrique n'apparaissait, l'écran se
+fermait — **et il repartait en croyant le verrou posé**. Le premier réflexe était d'accuser
+Expo Go (le trousseau n'y tient pas la sentinelle) ; la cause est bien plus simple : **la
+valeur de retour n'était pas regardée**.
+
+> *Un `finally` traite le succès et l'échec de la même façon : il est donc le mauvais
+> endroit pour tout ce qui dépend du résultat.* Et le mensonge n'est pas dans l'échec
+> technique, il est dans la fermeture : **fermer un écran est une affirmation**.
+
+## La règle appliquée vient d'un autre écran du dépôt
+
+Les Paramètres → Sécurité faisaient déjà la bonne chose : **une bascule n'affiche que ce qui
+est ENREGISTRÉ** — l'interrupteur reste sur OFF et son immobilité **est** le message. Ici,
+il n'y a pas d'interrupteur : il faut donc **le dire**.
+
+```ts
+.then((issue) => {
+  if (issue === null) { fermerLaParentheseAuth(); return; } // c'est fait
+  setEchec(issue);                                          // on RESTE, et on dit
+})
+.finally(() => setArmement(false));
+```
+
+## Deux suites, parce qu'il n'y en a que deux d'utiles
+
+```ts
+export function suiteDUnEchecDArmement(issue: string): SuiteDUnEchec {
+  return issue === 'indisponible' || issue === 'sansSentinelle' ? 'abandonner' : 'reessayer';
+}
+```
+
+| Suite | Quand | Ce que l'écran propose |
+|---|---|---|
+| `reessayer` | Geste annulé, non reconnu, biométrie temporairement bloquée | Le bouton **revient**, libellé « Activer le verrou » |
+| `abandonner` | L'appareil ne **peut pas** poser ce verrou (pas de biométrie, trousseau qui refuse la sentinelle — **le cas d'Expo Go**) | Le bouton **disparaît** : il ne reste que « Plus tard » |
+
+> *Un refus utile dit ce qui s'est passé **et** ce qu'on peut en faire ; sans la seconde
+> moitié, il n'est qu'une mauvaise nouvelle.* Et reproposer d'essayer là où rien ne peut
+> marcher serait **mentir une seconde fois**.
+
+**La liste fermée est du côté « on ne peut rien y faire »** : une issue inconnue d'une
+version future du paquet retombe sur `reessayer`, qui **laisse la main au membre** plutôt
+que de lui fermer la porte sur un mot qu'on n'a pas su lire.
+
+## Où vit la décision
+
+Dans `lib/proposition-du-verrou.ts`, **pur, zéro import** (frontière A223) — à côté de
+`doitProposerLeVerrou`. La clé i18n est **calculée** (`loginCode.verrou.echecs.<suite>`),
+d'où la fiche qui la confronte aux deux dictionnaires : l'angle mort de D83, qu'aucun
+contrôle de la CI ne couvre (le contrôle i18n compare FR et EN **entre eux**).
+
+## Fiches — 6 (mobile **2 373 → 2 379**, mesuré sur `dev`)
+
+`integration-code-connexion.spec.ts` : les deux suites et leur frontière, l'issue inconnue
+qui retombe sur « réessayer », les deux clés présentes dans FR **et** EN, l'écran qui ne
+referme **que** sur `null`, et le bouton **absent** quand la suite est « abandonner ».
+
+---
+
+# Deux onglets qui se rechargent, et D163 — le carrefour parle la langue du système (#485) — 03/12/2026
+
+**Branche** `feat/activite-grammaire-du-systeme` · **Décision D163**, gravée **avant le
+code**, plus un correctif qui n'avait pas besoin de décision.
+
+## ① Deux défauts signalés, UNE racine
+
+> « l'ajout au favori ne fonctionne toujours pas, le voyage ne s'ajoute pas »
+> « j'ai ajouté un voyage voiture mais le décompte Voiture est toujours à 0 »
+
+**Dans les deux cas le serveur avait raison**, et c'est la mesure qui le dit :
+
+| Mesuré | Résultat |
+|---|---|
+| La ligne `TripFavorite` en base, après le geste | **Écrite** (04:43) |
+| `GET /trips/search/facets` pour un trajet CAR publié | **`modeCount.car = 1`** |
+| Le journal du gateway après le `POST …/favorite` (200) | **Aucun `GET /trips/favorites` ne suit** |
+
+**La racine : un onglet d'`expo-router` reste MONTÉ quand on le quitte.** Un
+`useEffect(…, [])` ne s'exécute donc qu'à la **première** visite — *un écran qui ne se
+recharge qu'au montage affiche l'état du monde au moment où on l'a ouvert la première fois.*
+
+```ts
+// avant — ne rejoue jamais
+useEffect(() => { void load(); }, [load]);
+// après
+useFocusEffect(useCallback(() => { void load(); }, [load]));
+```
+
+### Ce qui transforme l'intuition en constat : on COMPTE
+
+**28 écrans de cette application utilisaient déjà `useFocusEffect`. Les DEUX qui ne le
+faisaient pas sont exactement les deux que la recette a signalés.** La collection dit ce que
+la lecture d'un fichier ne dit pas (doctrine D105).
+
+### L'accueil ne rafraîchit QUE ses facettes
+
+Relancer la **recherche** au focus rouvrirait le clignotement du 11/10 que `keepResults`
+avait fermé (D106 : ne rejouer que sur un écran au repos). *Des compteurs sont des nombres ;
+une liste est un écran.* Et les bornes de date passent par `dateBounds`, comme la recherche
+— *deux façons de dériver une date depuis le même état finiraient par diverger* (D110).
+
+## ② D163 — le carrefour dessinait encore ses rangées à la main
+
+D150 1G avait fait passer **les trois listes** qu'ouvre l'onglet Activité (envois, trajets,
+demandes) des cartes dessinées à la main aux **blocs arrondis à séparateurs en retrait** —
+la brique `BlocDeReglages` de D149. **L'écran qui les ouvre avait été oublié**
+(`borderRadius: 12`, `22`, aucun séparateur). On traversait donc **deux grammaires en un
+geste**.
+
+> **Ce n'est pas une décision nouvelle, c'est une décision NON APPLIQUÉE**, et la distinction
+> compte : il n'y a rien à ré-arbitrer, la règle existe et cinq écrans l'utilisent. *Une
+> règle qui vaut pour « les listes » et qu'on n'applique qu'aux fichiers nommés `mine.tsx`
+> n'est pas une règle, c'est une coïncidence de nommage.*
+
+**Deux blocs, et la frontière est celle du SENS** : ① *ce qui t'attend* — des gestes,
+urgents, qui **disparaissent** quand il n'y en a pas (D134 1B) ; ② *les portes* — stables,
+toujours là. *Un bloc groupé dit « ces lignes vont ensemble » ; mettre une urgence et une
+porte dans le même groupe dit le contraire de ce qu'on veut dire.*
+
+**L'invitation à publier reste une CARTE** : c'est une **proposition**, pas une rangée de
+liste — *ce qui appelle une action se distingue de ce qui se parcourt.*
+
+**Rien d'autre ne bouge, et six fiches le gardent** : les cinq destinations des attentes,
+l'ordre du web (trajets, demandes, envois — D134 1A), les compteurs à partir de un
+(D134 1B), la porte des envois ouverte à **tout le monde** (D112), la disparition de la
+section d'attente. *Un lot de forme qui déplace une destination est un lot de fond qui ne le
+dit pas.* Les icônes se nomment par ce qu'elles **veulent dire** (D143), en une seule table,
+et un type d'attente inconnu retombe sur une coche plutôt que sur une case vide. **Sept
+styles morts retirés.**
+
+## ③ Au passage : `app.json` demandait le MICRO
+
+La CLI EAS y avait ajouté `android.permissions: ["RECORD_AUDIO"]`. **Retiré** — vérifié :
+aucun `expo-av`, aucun usage. *Demander le micro pour une application de transport de colis
+est un drapeau rouge à la revue, et personne ne l'avait demandé.*
+`ITSAppUsesNonExemptEncryption` est **gardé** : il évite la question de conformité export à
+chaque envoi TestFlight.
+
+## ④ Une fiche de D134 visait un OPÉRATEUR, elle voulait une RÈGLE
+
+`badges.X > 0 &&` était épinglé **à la lettre**. Les rangées du système disent l'absence par
+`undefined` plutôt que `false` — donc par un **ternaire** — et la fiche rougissait alors que
+la règle (*un compteur à zéro ne s'affiche pas*) était **intacte**.
+
+> **Onzième fois ce mois-ci qu'un motif vise une orthographe au lieu d'un usage.** On épingle
+> désormais la **condition**, et on ajoute la garde qui compte vraiment : **aucun compteur
+> rendu inconditionnellement**.
+
+## Fiches — 19 + une fiche D134 réorientée (mobile **2 379 → 2 399**, mesuré sur `dev`)
+
+| Fiche | Combien | Ce qu'elle tient |
+|---|---|---|
+| `ecrans-qui-se-rafraichissent.spec.ts` | 6 | Un **balayage** qui refuse tout onglet appelant l'API sans `useFocusEffect` ; l'accueil qui ne rejoue **que** les facettes ; les bornes dérivées par `dateBounds`. |
+| `activite-grammaire.spec.ts` | 13 | Les deux blocs et leur frontière, la carte de publication qui **reste** une carte, les cinq destinations, l'ordre, les compteurs, la table d'icônes et son défaut. |
+
+---
+
+# D162 — Une réussite se fête à l'échelle de l'ÉCRAN (#486) — 03/12/2026
+
+**Branche** `feat/confettis-de-publication` · **Décision D162**, gravée **avant le code**.
+
+## La demande, et le verdict qu'elle portait
+
+> « pas de vibration non plus ; au-delà de la vibration, je veux un effet visuel comme des
+> pastilles, rayon de soleil, à l'image de l'effet neige qu'on a souvent pendant Noël sur
+> les apps »
+
+D152 avait fait de la coche un **moment** — mais à l'échelle d'une pastille de 64 px. Sur un
+vrai téléphone, le verdict a été « **pas d'effet** ».
+
+## Et il était DOUBLEMENT juste — c'est la trouvaille du lot
+
+En cherchant **pourquoi** l'effet ne se voyait pas, on trouve un chemin où **il ne part pas
+du tout** : `useAnimationsReduites` rend `null` tant que la lecture asynchrone n'a pas
+répondu, et **son `catch` est silencieux** — une lecture ratée garde `null` pour toujours.
+Or l'effet **sortait immédiatement** sur `null` : ni vibration, ni animation, **et la marque
+restait à 0,6 de sa taille**, visiblement rabougrie, sans que rien ne le signale.
+
+> *Une valeur « on ne sait pas » qui court-circuite l'affichage ne protège pas l'utilisateur :
+> elle lui RETIRE l'information.* La règle devient : **l'inconnu n'empêche jamais ce qui
+> informe, il n'empêche que ce qui BOUGE.**
+
+```ts
+// la marque est posée FINIE ; l'animation, quand elle est permise, repart du début
+const echelle = useRef(new Animated.Value(ECHELLE_FINALE)).current;
+…
+echelle.setValue(ECHELLE_DE_DEPART);
+```
+
+**Et c'est la forme de cette correction qui est la leçon** : on ne rend pas la lecture plus
+fiable, on rend l'écran **correct quand elle échoue**. Une fiche lit le fichier et exige la
+valeur initiale (`ECHELLE_FINALE`) **et** le `setValue` qui précède l'animation — sans le
+second, la croissance ne se verrait plus.
+
+## L'effet : 24 pastilles, 1,8 s, zéro dépendance
+
+Une volée de 24 pastilles **aux deux couleurs de la marque**, en éventail depuis le centre,
+qui montent, retombent et s'effacent en **1,8 s** — *au-delà de deux secondes, une fête
+devient une attente.*
+
+**UNE SEULE valeur animée pour toute la volée.** Chaque pastille dérive sa course par
+`interpolate` depuis la même progression 0 → 1 : *trente valeurs animées, ce seraient trente
+ponts à traverser à chaque image ; une seule, c'est une passe du pilote natif* — sur un
+écran qui vient justement de faire une requête réseau. Le **retard** de chaque pastille est
+un **décalage dans les bornes** de la progression commune, pas une seconde animation :
+
+```ts
+const bornes = [0, debut, debut + (1 - debut) * 0.45, 1];
+translateY: progression.interpolate({ inputRange: bornes, outputRange: [0, 0, p.dyHaut, p.dyBas] })
+```
+
+**`useNativeDriver` impose `transform` et `opacity`, et c'est une chance** : c'est exactement
+ce dont une pastille a besoin (elle se déplace, elle tourne, elle s'efface). **Aucune
+propriété de mise en page n'est animée, donc aucun calcul de layout par image.**
+
+## Les trajectoires sont tirées, mais PAS au hasard
+
+Un `Math.random()` dans un composant rend l'effet **inéprouvable** — on ne peut rien
+affirmer d'un tirage qu'on ne peut pas rejouer — **et il saute** : chaque rendu redistribue
+les pastilles, donc une animation en cours se **téléporte**.
+
+```ts
+export function tirage(indice: number, sel: number): number {   // xorshift de Mulberry
+  let x = Math.imul(indice + 1, 0x6d2b79f5) ^ Math.imul(sel + 1, 0x85ebca6b);
+  …
+}
+```
+
+Le **sel** sépare les tirages : sans lui, l'angle et la rotation d'une même pastille seraient
+**corrélés**, et la volée s'ordonnerait visiblement — *l'œil voit les motifs bien avant qu'on
+ne les cherche.* L'angle est **réparti** sur l'éventail puis bruité : *une gerbe régulière se
+voit comme un peigne, une gerbe purement aléatoire laisse des trous.*
+
+> *Un aléa qu'on ne peut pas rejouer n'est pas éprouvable, et ce qui n'est pas éprouvable
+> dérive.*
+
+## Les trois règles qui ne se voient pas
+
+1. **« Réduire les animations » coupe les pastilles EN ENTIER** — elles ne portent aucune
+   information, exactement comme l'auréole que D152 coupait déjà. **La marque reste, finie.**
+2. **Tant qu'on ne SAIT pas (`null`), la volée ne part pas** : *un mouvement déclenché puis
+   regretté ne se rattrape pas*, alors qu'une volée qu'on n'a pas lancée se rattrape à
+   l'écran suivant. D'où `devraitLancerLaVolee(r) => r === false`.
+3. **L'haptique ne suit toujours pas ce réglage** : *une vibration n'est pas un mouvement*
+   (D152 1C).
+
+**L'effet est invisible aux lecteurs d'écran et inerte au toucher** (`pointerEvents="none"`,
+`accessibilityElementsHidden`, `importantForAccessibility="no-hide-descendants"`) : *vingt-
+quatre vues décoratives annoncées une à une transformeraient un moment de joie en liste
+interminable, et une pastille qui intercepte un toucher volerait le geste suivant.*
+
+## Où vit quoi
+
+| Fichier | Rôle |
+|---|---|
+| `lib/volee-de-pastilles.ts` | **Pur, zéro import** : le nombre, les durées, les trajectoires, et **s'il faut lancer** (forme de D110, frontière A223). |
+| `components/ui/volee-de-pastilles.tsx` | Ne fait que **brancher** : une valeur animée, 24 `interpolate`. |
+
+## Fiches — 18 (mobile **2 399 → 2 418 / 112 suites**, mesuré sur `dev`)
+
+Le tirage déterministe et rejouable, les bornes `[0, 1)`, le sel qui sépare, la gerbe
+**des deux côtés**, la montée négative et la retombée plus profonde, les deux sens de
+rotation, les deux tailles et les deux couleurs, la stabilité de deux appels, un nombre
+absurde qui ne casse rien, la durée bornée, les trois cas de `devraitLancerLaVolee`, et la
+marque posée finie.
+
+**Non vu sur un appareil** : ce Mac ne compile pas pour iOS — c'est dit ici comme en D152.

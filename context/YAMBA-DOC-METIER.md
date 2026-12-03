@@ -12317,3 +12317,128 @@ se paie à chaque visite.
 - **La redondance apparente** entre « Continuer » et « Continuer avec e-mail et mot de
   passe » : elle n'en est une que lorsque l'adresse est valide — sinon, c'est la seule issue
   vers l'écran mot de passe.
+
+---
+
+# Correctif — Le verrou qu'on croyait avoir activé (#484) — 03/12/2026
+
+## Le besoin
+
+La proposition d'activer le verrou biométrique après une connexion par code (D161) refermait
+l'écran **quoi qu'il arrive**. Sur un iPhone réel : le membre tape « Activer le verrou »,
+aucun geste ne lui est demandé, l'écran se ferme — **et il repart en croyant son téléphone
+protégé**. Un membre qui croit un verrou posé ne le posera jamais.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-VERR-01** | L'écran ne se referme **que** si le verrou a réellement été enregistré. Un échec **garde le membre sur place**. |
+| **RG-VERR-02** | Un échec est **dit**, en français clair, sans code technique. |
+| **RG-VERR-03** | Si le geste **peut** aboutir (annulé, non reconnu, biométrie momentanément bloquée), le membre peut **réessayer** sur place. |
+| **RG-VERR-04** | Si l'appareil **ne peut pas** poser ce verrou, le geste n'est **plus proposé** : il ne reste que « Plus tard ». Reproposer serait mentir une seconde fois. |
+| **RG-VERR-05** | Dans tous les cas, le verrou reste offert en permanence dans **Paramètres → Sécurité** — et le message le dit. |
+| **RG-VERR-06** | Un motif d'échec **inconnu** est traité comme « réessayable » : on laisse la main au membre plutôt que de fermer la porte. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-VERR-01** | Armement réussi | L'écran se referme, le verrou est actif |
+| **TA-VERR-02** | Geste annulé par le membre | On **reste**, le message « tu peux réessayer » s'affiche, le bouton revient |
+| **TA-VERR-03** | Appareil sans biométrie utilisable | On **reste**, le message « cet appareil n'a pas pu » s'affiche, **plus de bouton d'activation** |
+| **TA-VERR-04** | Motif inconnu | Traité comme réessayable |
+| **TA-VERR-05** | Les deux messages | Présents en **français et en anglais** |
+
+## Ce que ce lot ne change pas
+
+- **La décision de proposer** (D161) : moment, conditions, une seule fois par appareil.
+- **Le verrou lui-même** (D154, D156) et la porte des Paramètres.
+
+---
+
+# D163 — Le carrefour de l'Activité, et deux onglets qui ne se rechargeaient pas (#485) — 03/12/2026
+
+## Le besoin
+
+Deux retours de recette sur iPhone, et un troisième point de forme :
+
+> « l'ajout au favori ne fonctionne toujours pas, le voyage ne s'ajoute pas »
+> « j'ai ajouté un voyage voiture mais le décompte Voiture est toujours à 0 »
+> « l'écran Activité n'a pas encore été traité »
+
+Les deux premiers n'étaient **pas** des défauts de serveur : la donnée était écrite et
+servie correctement. L'application **ne redemandait rien** en revenant sur l'onglet.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-FOCUS-01** | Un onglet qui affiche des données du serveur les **redemande chaque fois qu'on y revient**, pas seulement à la première ouverture. |
+| **RG-FOCUS-02** | L'accueil ne redemande **que ses compteurs** (filtres), jamais la liste de résultats : la relancer ferait clignoter un écran qu'on vient de quitter. |
+| **RG-FOCUS-03** | Les favoris redemandent la liste complète : c'est elle qui a changé. |
+| **RG-ACTI-01** | L'écran Activité présente **deux blocs** : ① ce qui t'attend (des gestes à faire), ② les portes (mes trajets, demandes reçues, mes envois). |
+| **RG-ACTI-02** | Le bloc « ce qui t'attend » **disparaît** quand il n'y a rien à faire. Un bandeau « 0 » posé en permanence n'est pas un signal. |
+| **RG-ACTI-03** | Un compteur ne s'affiche **qu'à partir de un** (règle reprise, inchangée). |
+| **RG-ACTI-04** | L'invitation à publier reste une **carte** mise en avant, pas une rangée de liste : c'est une proposition, pas une destination. |
+| **RG-ACTI-05** | Les destinations, leur ordre et les règles d'apparition sont **inchangés** : ce lot ne touche que la forme. |
+| **RG-ACTI-06** | L'application ne demande **aucune permission micro** : rien n'y enregistre de son. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-FOCUS-01** | Ajouter un favori, revenir sur l'onglet Favoris | Le voyage **apparaît** |
+| **TA-FOCUS-02** | Publier un trajet voiture, revenir sur l'accueil | Le compteur « Voiture » **s'incrémente** |
+| **TA-FOCUS-03** | Revenir sur l'accueil avec des résultats affichés | Les résultats **ne clignotent pas**, seuls les compteurs se rafraîchissent |
+| **TA-FOCUS-04** | Tout onglet appelant l'API | Le fait **au focus** (balayage automatique de tous les onglets) |
+| **TA-ACTI-01** | Aucun geste en attente | La section d'attente **est absente** |
+| **TA-ACTI-02** | Les cinq gestes en attente | Mènent aux mêmes destinations qu'avant |
+| **TA-ACTI-03** | Un compteur à zéro | **Rien ne s'affiche** |
+| **TA-ACTI-04** | La porte « mes envois » | Ouverte à **tout le monde**, voyageur ou non |
+
+## Ce que ce lot ne change pas
+
+- **Aucune destination, aucun ordre, aucun compteur, aucune règle de disparition.**
+- **La recherche** et sa mémoire d'écran (le retour aux résultats reste ce qu'il était).
+
+---
+
+# D162 — Une réussite se fête à l'échelle de l'écran (#486) — 03/12/2026
+
+## Le besoin
+
+> « pas de vibration non plus ; au-delà de la vibration, je veux un effet visuel comme des
+> pastilles, rayon de soleil, à l'image de l'effet neige qu'on a souvent pendant Noël »
+
+Le moment de réussite existait depuis D152, mais à l'échelle d'une coche de 64 px : sur un
+vrai téléphone, le verdict a été « **pas d'effet** ». En cherchant pourquoi, on a trouvé un
+cas où **rien ne partait du tout** — et où la coche elle-même restait rabougrie.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-FETE-01** | Publier un trajet déclenche une **volée de pastilles** aux deux couleurs de la marque, à l'échelle de l'écran, pendant **1,8 s**. Au-delà de deux secondes, une fête devient une attente. |
+| **RG-FETE-02** | **« Réduire les animations » coupe la volée entièrement** : elle ne porte aucune information. |
+| **RG-FETE-03** | **La marque de réussite, elle, reste toujours** — et à sa taille **finie**, même quand le réglage d'accessibilité n'a pas pu être lu. Ce qui informe ne dépend jamais d'une lecture qui a échoué. |
+| **RG-FETE-04** | Tant que le réglage est **inconnu**, aucune animation ne part : un mouvement déclenché puis regretté ne se rattrape pas. |
+| **RG-FETE-05** | La vibration **ne suit pas** ce réglage : une vibration n'est pas un mouvement (règle reprise de D152). |
+| **RG-FETE-06** | L'effet est **invisible aux lecteurs d'écran** et **inerte au toucher** : il ne vole aucun geste et n'allonge aucune liste. |
+| **RG-FETE-07** | La fête est réservée à la **publication d'un trajet** (portée de D152, inchangée). |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-FETE-01** | Publication réussie, animations permises | Marque + vibration + volée de pastilles |
+| **TA-FETE-02** | « Réduire les animations » actif | Marque posée **finie** + vibration, **aucune pastille** |
+| **TA-FETE-03** | Réglage illisible (lecture en échec) | Marque posée **finie**, aucune animation — **rien de rabougri** |
+| **TA-FETE-04** | Deux affichages successifs | **La même** volée (aucun saut, aucune téléportation) |
+| **TA-FETE-05** | La volée | S'ouvre **des deux côtés**, monte puis retombe, tourne dans les deux sens |
+| **TA-FETE-06** | Un toucher pendant l'effet | Atteint l'écran, pas une pastille |
+
+## Ce que ce lot ne change pas
+
+- **Le parcours de publication** : aucune étape, aucun appel, aucun libellé.
+- **La portée du moment de réussite** : toujours la seule publication d'un trajet.
