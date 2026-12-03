@@ -1,5 +1,6 @@
 "use client";
 
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -346,7 +347,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
       activateTrip.mutate(tripId, {
         onSuccess: () => ok(t("toasts.activated")),
         onError: (err: any) => {
-          const message = err?.response?.data?.message || t("toasts.activationFailed");
+          const message = messageDuRefus(locale === "fr", err, t("toasts.activationFailed"));
           toast.error(message, toastOpts);
         },
       });

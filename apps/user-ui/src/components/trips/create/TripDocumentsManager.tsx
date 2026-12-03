@@ -1,5 +1,6 @@
 "use client";
 
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useCallback, useRef, useState, useEffect } from "react";
 import {
   Upload,
@@ -158,9 +159,13 @@ export default function TripDocumentsManager({
       );
     },
     onError: (err: any) => {
-      const msg =
-        err?.response?.data?.message ||
-        (isFr ? "Erreur lors de l'ajout" : "Failed to add document");
+      // Jamais `message` : les refus de document (manquant, incomplet, trop
+      // lourd, plafond atteint) ont désormais leur phrase.
+      const msg = messageDuRefus(
+        isFr,
+        err,
+        isFr ? "Erreur lors de l'ajout" : "Failed to add document"
+      );
       toast.error(msg, toastOpts);
     },
   });

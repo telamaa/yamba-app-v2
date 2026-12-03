@@ -12614,3 +12614,56 @@ gateway, et les fiches les rejouent tels quels — pas des exemples écrits de m
 - **Onze écrans restent à convertir** (publication de trajet, devenir Voyageur). Ils sont
   nommés un par un dans une fiche de recensement, avec leur raison — et cette fiche rougira
   dès que l'un d'eux sera corrigé sans être retiré de la liste.
+
+# D166 bis — Ce qui manque se dit, et se dit en entier — 03/12/2026
+
+## Le besoin
+
+Le Voyageur qui publie un trajet remplit huit écrans : itinéraire, date, moyen de transport,
+familles de colis acceptées, points de récupération et de livraison, capacité, tarif. Quand le
+serveur refuse la publication, il dit précisément **lequel** de ces éléments manque.
+
+Le site, lui, affichait « Erreur lors de la publication » — ou, pire, la phrase anglaise du
+serveur. Devant un formulaire de huit écrans, un message qui ne dit pas quoi corriger n'est pas
+une information : c'est un abandon préparé.
+
+Même situation sur le dépôt du billet (document manquant, incomplet, trop lourd, plafond
+atteint) et sur le parcours « devenir Voyageur » (profil incomplet, pays manquant,
+présentation trop longue).
+
+## Les règles
+
+- **RG-WEB-330 — Un refus de publication nomme ce qui manque.** Les sept causes possibles
+  donnent sept phrases différentes. Une phrase unique du genre « ton trajet est incomplet »
+  est interdite : elle oblige à chercher.
+- **RG-WEB-331 — Aucune phrase de refus ne contient de chiffre.** Les plafonds (taille d'un
+  fichier, nombre de documents) ont leur propre domicile ; les recopier dans un message en
+  ferait une seconde source qui dérive au premier réglage.
+- **RG-WEB-332 — Un refus qui a une suite l'indique.** « Une réservation est encore en cours
+  sur ce trajet : annule-la d'abord » — le refus nomme le geste qui débloque, jamais seulement
+  l'empêchement.
+- **RG-WEB-333 — Ce que le serveur sait refuser, le site sait le dire.** Tout code de refus
+  émis sur les routes de publication, de documents et du parcours Voyageur a sa phrase. Un
+  nouveau code côté serveur rend la vérification rouge.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet sans itinéraire | « Il manque l'itinéraire : indique la ville de départ et celle d'arrivée. » |
+| 2 | Publier sans date, sans transport, sans familles, sans pays, sans point de récupération, sans livraison | Six phrases **différentes**, chacune nommant son manque |
+| 3 | Les sept refus de publication, comparés deux à deux | Sept textes distincts, aucun identifiant technique |
+| 4 | N'importe lequel des 25 refus, en français puis en anglais | Une phrase dans la langue lue, **sans aucun chiffre** |
+| 5 | Supprimer un document d'un trajet qui a une réservation vivante | La phrase nomme l'annulation à faire d'abord |
+| 6 | Le serveur gagne un nouveau code de refus sur ces routes | La vérification rouge, le code nommé |
+
+**Contre-épreuve jouée** : un code ajouté temporairement au serveur fait rougir la
+vérification du site, en le nommant.
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur** : les conditions de publication, les plafonds de documents et les
+  exigences du profil Voyageur sont inchangés. Seule change la façon dont le refus est dit.
+- **Les phrases génériques de chaque écran** restent les leurs : « Erreur lors de la
+  sauvegarde », « Erreur lors de la publication », « Erreur lors de l'ajout ». Elles ne
+  servent plus que pour un code inconnu.

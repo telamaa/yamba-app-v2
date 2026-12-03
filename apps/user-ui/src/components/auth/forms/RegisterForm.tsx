@@ -31,12 +31,11 @@ import {
   passwordCheckMessage,
   passwordCodeMessage,
   readAuthErrorDetails,
-  messageDuRefus,
-  lireLeCodeDErreur,
   OTP_SEND_FAILED,
   otpSendFailedMessage,
   registerCodeMessage,
 } from "@/lib/auth/auth-error-codes";
+import { lireLeCodeDErreur, messageDuRefus } from "@/lib/api/refus-de-l-api";
 import PasswordStrengthIndicator from "../shared/PasswordStrengthIndicator";
 import AuthHeroVisual from "@/components/auth/visual/AuthHeroVisual";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";

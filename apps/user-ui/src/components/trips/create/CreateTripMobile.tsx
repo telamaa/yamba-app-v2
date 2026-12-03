@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { X, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { usePersistedFormState } from "@/hooks/usePersistedFormState";
 import { useCreateTrip, useUpdateTrip } from "@/hooks/useTrip";
 import { useEditTrip } from "@/hooks/useEditTrip";
@@ -190,9 +191,12 @@ export default function CreateTripMobile() {
       };
 
       const onError = (err: any) => {
-        const message =
-          err?.response?.data?.message ||
-          (isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft");
+        // Jamais `message` : le CODE décide, et la générique de ce geste sinon.
+        const message = messageDuRefus(
+          isFr,
+          err,
+          isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft"
+        );
         toast.error(message, { duration: Infinity, closeButton: true });
       };
 
@@ -215,7 +219,7 @@ export default function CreateTripMobile() {
             router.push("/dashboard/trips");
           },
           onError: (err: any) => {
-            const message = err?.response?.data?.message || (isFr ? "Erreur lors de la mise à jour" : "Failed to update trip");
+            const message = messageDuRefus(isFr, err, isFr ? "Erreur lors de la mise à jour" : "Failed to update trip");
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }
@@ -230,7 +234,7 @@ export default function CreateTripMobile() {
             setPublie({ retour });
           },
           onError: (err: any) => {
-            const message = err?.response?.data?.message || (isFr ? "Erreur lors de la publication" : "Failed to publish trip");
+            const message = messageDuRefus(isFr, err, isFr ? "Erreur lors de la publication" : "Failed to publish trip");
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }

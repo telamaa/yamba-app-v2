@@ -22775,3 +22775,221 @@ const data =
   cache les suivantes.
 - **Capturer les corps d'erreur réels** d'une API avant d'écrire ses fixtures. Ici, quatre
   `curl` ont trouvé un code que l'analyse statique des contrôleurs ne pouvait pas voir.
+
+# Chapitre — Un garde-fou qui n'a jamais rougi n'est qu'une intention (D166 bis)
+
+**Ce que ce chapitre enseigne** : comment on vérifie un contrat dans le sens que personne ne
+regarde, pourquoi on déplace un module quand son nom cesse d'être vrai, quand il faut
+*retirer* une liste d'exceptions qu'on vient d'écrire, et deux pièges d'outillage.
+
+---
+
+## Partie 1 — Le garde-fou s'est éprouvé en service
+
+D166 avait laissé onze sites non convertis, nommés dans un recensement avec leur raison. La
+propriété qui compte n'était pas « ils sont nommés », c'était celle-ci :
+
+```ts
+it("aucune exception ne survit à son objet", () => {
+  const perimees = Object.keys(EXCEPTIONS).filter((f) => !coupables.includes(f));
+  expect(perimees).toEqual([]);
+});
+```
+
+En convertissant les cinq fichiers, la fiche est passée au rouge et les a **nommés un par
+un**. Aucune contre-épreuve à fabriquer : elle est arrivée en faisant le travail.
+
+> *Un garde-fou qui n'a jamais rougi n'est pas un garde-fou, c'est une intention.* Et le
+> corollaire pratique : **quand on écrit une fiche de recensement, on écrit aussi sa sortie** —
+> la façon dont elle signalera qu'une exception n'a plus d'objet.
+
+---
+
+## Partie 2 — Un contrat se vérifie dans le sens que personne ne regarde
+
+### La théorie
+
+Entre un serveur et un client, il y a deux questions, pas une :
+
+1. **Ce que le client envoie, le serveur le comprend-il ?** — c'est celle que tout le monde
+   teste.
+2. **Ce que le serveur envoie, le client sait-il le lire ?** — c'est celle qui pourrit en
+   silence, parce que rien ne casse : le client affiche simplement quelque chose de moins
+   précis.
+
+Ce dépôt a payé la seconde trois fois (D100, D101, D102) et l'a nommée : *un contrat se
+vérifie dans les DEUX sens.*
+
+### Le code réel
+
+```ts
+const SOURCES = [
+  "../../../../trip-service/src/controllers/trip.controller.ts",
+  "../../../../auth-service/src/controller/carrier.controller.ts",
+];
+
+const codesEmis = (): string[] => {
+  const codes = new Set<string>();
+  for (const chemin of SOURCES) {
+    const src = readFileSync(join(__dirname, chemin), "utf8");
+    for (const m of src.matchAll(/code: "([A-Z][A-Z0-9_]+)"/g)) codes.add(m[1]);
+  }
+  return [...codes].sort();
+};
+
+it("le balayage a bien lu les deux contrôleurs", () => {
+  expect(codesEmis().length).toBeGreaterThanOrEqual(20);  // un chemin cassé = fiche verte
+});
+
+it("tout code émis par ces routes est TRADUIT", () => {
+  const connus = new Set(CODES_TRADUITS);
+  expect(codesEmis().filter((c) => !connus.has(c))).toEqual([]);
+});
+```
+
+**Trois détails portent cette fiche :**
+
+1. **`readFileSync`, jamais un `import`.** Un `import` à travers une frontière de projet est
+   une dépendance de **BUILD** : `targetDefaults.test.dependsOn = ["^build"]` ferait
+   construire trip-service avant de jouer les fiches du site, et coupler deux contrôles de CI
+   (D93, 53,6 s mesurées).
+2. **Le balayage se garde lui-même.** Un chemin relatif cassé rendrait la fiche verte en ne
+   lisant rien. *Une fiche qui compte doit prouver qu'elle a compté.*
+3. **Elle a payé au premier passage** : `STRIPE_ACCOUNT_MISSING`, `TRIP_STATE_CHANGED`,
+   `INVALID_ID` — trois codes que le serveur émet sur ces routes et que le site rendait en
+   générique.
+
+### La contre-épreuve, qui se joue en trente secondes
+
+```sh
+# on ajoute temporairement un code inconnu au serveur…
+#   const _faux = { code: "PUBLISH_SIEGE_REQUIRED" };
+npx nx test user-ui -- --testPathPatterns=refus-de-l-api
+#   + "PUBLISH_SIEGE_REQUIRED"   → 1 failed
+```
+
+---
+
+## Partie 3 — Déplacer un module quand son nom cesse d'être vrai
+
+`messageDuRefus` était né dans `lib/auth/auth-error-codes.ts`. Correct au lot ①a : les codes
+venaient de l'auth-service. Au lot ①b, il doit traduire les refus de **publication d'un
+trajet** — et le fichier s'appelle toujours « codes d'erreur de l'auth-service ».
+
+Trois issues possibles, et une seule bonne :
+
+| Issue | Ce qu'elle produit |
+|---|---|
+| Laisser faire | *un nom qui ne dit plus ce que le fichier fait* — défaut D164 |
+| Renommer le fichier | ~15 imports à reprendre, et le fichier garde deux rôles |
+| **Sortir le mécanisme** | chaque fichier redevient ce que son en-tête annonce |
+
+Le déménagement coûte cinq imports de composants et deux fiches à ranger. *Une fiche rangée
+loin de son module se lit comme une fiche d'autre chose* — donc les fiches suivent le code,
+toujours.
+
+Et l'architecture du dictionnaire garde la trace du découpage :
+
+```ts
+const DICTIONNAIRES: readonly Record<string, Phrase>[] = [
+  PHRASES_DE_DEMANDE, PHRASES_DE_COMPTE, PHRASES_DE_TRAJET, PHRASES_DE_VOYAGEUR,
+];
+```
+
+**Séparés** pour qu'on voie d'où vient chaque refus, **fusionnés à la lecture** pour qu'il n'y
+ait qu'un point d'entrée. Un domaine s'ajoute à un seul endroit.
+
+**Bonus** : le recensement d'A224 lot 5 a vu le nouveau module le jour même et refusé de
+passer tant qu'il n'avait pas sa fiche. L'outil anti-omission fonctionne quand on lui donne un
+module, pas seulement quand on en oublie un.
+
+---
+
+## Partie 4 — Retirer une liste d'exceptions qu'on vient d'écrire
+
+Premier jet du balayage :
+
+```ts
+const HORS_PORTEE: Record<string, string> = {
+  UNAUTHENTICATED: "Famille de la session morte, traduite par le dictionnaire du compte.",
+  MISSING_FIELDS: "Déjà traduit par le dictionnaire du compte.",
+};
+```
+
+Deux défauts d'un coup :
+
+1. Ces deux codes **sont traduits**. Le filtre `!connus.has(c)` les laissait déjà passer. *Une
+   exception qui nomme un cas couvert n'excuse rien, elle brouille la lecture* — et elle a
+   d'ailleurs fait rougir ma propre fiche « aucune exception ne survit à son objet », à juste
+   titre.
+2. Une fois les deux retirés, la liste devenait **vide**, et deux fiches devenaient
+   vacantes : *un balayage qui ne balaie rien est vert pour la pire des raisons.*
+
+La liste disparaît donc, et son absence est documentée :
+
+> Si un code légitimement hors de portée apparaît un jour, la fiche rougira — et c'est là,
+> avec le cas réel sous les yeux, qu'on décidera de le traduire ou de le nommer.
+
+**La leçon générale** : on ne construit pas une échappatoire avant d'avoir le cas qui la
+justifie. Une échappatoire vide n'est pas neutre — elle enseigne à l'utiliser.
+
+---
+
+## Pièges payés dans ce lot
+
+### ① Un import nommé inexistant ne casse pas Jest
+
+```ts
+import { lireLeCodeDErreur } from "@/lib/auth/auth-error-codes";  // ne l'exporte plus
+```
+
+La valeur vaut `undefined` et rien ne casse **tant que personne ne l'appelle**. Les fiches qui
+l'utilisaient avaient déménagé ; les imports, non. Jest : vert. `tsc` : `TS2305`.
+
+*Troisième fois en deux lots que `TypeScript (fiches de test)` paie son existence* — et à
+chaque fois sur un défaut qui ne vit que dans un `.spec.ts`.
+
+### ② Un repère syntaxique choisi par sa FORME se trompe dès que la forme varie
+
+Pour insérer un `import`, le script visait « après la dernière ligne commençant par
+`import ` » :
+
+```python
+dernier = max(i for i, l in enumerate(lignes) if l.startswith("import "))
+lignes.insert(dernier + 1, IMPORT)
+```
+
+Deux échecs successifs : l'import s'est glissé **au milieu d'un import multiligne**
+(`import {\n  Upload,\n  …`), puis, avec une autre ancre, **dans le corps d'un composant**
+(juste après `const isFr = lang === "fr";`). TypeScript a crié `TS1003: Identifier expected`,
+ce qui est la bonne nouvelle : le typecheck a attrapé une bêtise d'outillage.
+
+La bonne ancre n'est pas une ligne qui *ressemble* à un import, c'est une **structure** : la
+directive `"use client"`, qui est toujours la première chose du fichier.
+
+```python
+i = 0
+while i < len(lignes) and (lignes[i].strip() == ""
+                           or lignes[i].strip().startswith('"use ')
+                           or lignes[i].strip().startswith("//")):
+    i += 1
+lignes.insert(i, IMPORT)
+```
+
+> *Un repère choisi par sa forme et non par sa structure se trompe dès que la forme varie* —
+> c'est la même faute que « viser la graphie au lieu de l'usage », payée cinq fois ce mois-ci,
+> transposée à l'édition de fichiers.
+
+---
+
+## Pour aller plus loin
+
+- **`String.prototype.matchAll`** avec un groupe de capture : la façon la plus courte de
+  récolter tous les littéraux d'une forme donnée dans un fichier source. À préférer à une
+  boucle `exec` avec un drapeau `g`, qui dépend de `lastIndex`.
+- **Les dictionnaires par domaine, fusionnés à la lecture** : une liste de `Record` parcourue
+  dans l'ordre, plutôt qu'un objet géant. Le découpage reste lisible, et l'ordre de priorité
+  est explicite.
+- **`readFileSync` entre projets d'un monorepo Nx** : la seule façon de confronter deux
+  projets dans une fiche sans créer de dépendance de build. Lire le `targetDefaults` de
+  `nx.json` avant de croire qu'un `import` est gratuit.
