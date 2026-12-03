@@ -43,10 +43,11 @@ async function ouvrirLaConnexion(page: Page): Promise<void> {
 async function seConnecter(page: Page, email: string, motDePasse: string, memoriser = false) {
   const f = formulaire(page);
   // L'adresse puis le mot de passe, en DEUX marches et plus trois : la fenêtre de
-  // confirmation a disparu avec « Continuer ». Si l'on arrive ici depuis une tentative
-  // précédente, l'écran est resté à l'étape mot de passe — on y revient par « Modifier ».
-  const modifier = f.getByRole("button", { name: "Modifier" });
-  if (await modifier.isVisible().catch(() => false)) await modifier.click();
+  // confirmation a disparu avec « Continuer ». Et plus besoin de revenir à l'étape 1 si
+  // l'on arrive d'une tentative précédente : **le champ d'adresse est présent aux deux
+  // étapes** (il doit l'être, sans quoi aucun gestionnaire de mots de passe ne peut
+  // apparier le couple), donc `fill` suffit.
+  //
   // Le geste passe par le helper PARTAGÉ : ce fichier en portait sa propre copie, qui est
   // exactement ce que `remplirConnexion` existe pour éviter (D97).
   await remplirConnexion(page, f, email, motDePasse);
@@ -216,10 +217,15 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     await motDePasse.click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // ③ LE MOT DE PASSE. L'adresse reste lisible, et modifiable.
+    // ③ LE MOT DE PASSE. L'adresse est un CHAMP pré-rempli, donc modifiable sur place —
+    //    et surtout **reconnu comme identifiant** : sans `autocomplete=username` dans le
+    //    même formulaire, aucun gestionnaire de mots de passe ne peut apparier le couple,
+    //    ni le proposer, ni proposer de l'enregistrer. *Une adresse affichée n'est pas une
+    //    adresse saisie.*
     await expect(page.getByRole("heading", { name: "Entre ton mot de passe" })).toBeVisible();
-    await expect(f.getByText(COMPTES.aminata.email)).toBeVisible();
-    await expect(f.getByRole("button", { name: "Modifier" })).toBeVisible();
+    await expect(f.locator("#email")).toHaveValue(COMPTES.aminata.email);
+    await expect(f.locator("#email")).toHaveAttribute("autocomplete", /username/);
+    await expect(f.getByRole("button", { name: "Modifier" })).toHaveCount(0);
     await expect(f.getByText("Mot de passe", { exact: true })).toBeVisible();
     await expect(f.locator("#password")).toHaveAttribute("type", "password");
     await expect(f.getByRole("button", { name: "Afficher le mot de passe" })).toBeVisible();
@@ -240,10 +246,10 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     await f.getByRole("button", { name: "Masquer le mot de passe" }).click();
     await expect(f.locator("#password")).toHaveAttribute("type", "password");
 
-    // « Modifier » ramène à l'étape 1, et le mot de passe repart à vide.
-    await f.getByRole("button", { name: "Modifier" }).click();
-    await expect(f.locator("#password")).toHaveCount(0);
-    await expect(f.locator("#email")).toHaveValue(COMPTES.aminata.email);
+    // L'adresse se corrige SUR PLACE : plus de retour à l'étape 1 pour changer une lettre.
+    await f.locator("#email").fill("autre.adresse@seed.yamba.dev");
+    await expect(f.locator("#email")).toHaveValue("autre.adresse@seed.yamba.dev");
+    await expect(f.locator("#password")).toBeVisible();
   });
 
   test("WEB-CNX-1 bis · une adresse vide ou invalide ne navigue pas : elle PARLE, et rend le focus", async ({ navigateurVisiteur }) => {
@@ -275,8 +281,9 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     await f.locator("#email").fill(COMPTES.aminata.email);
     await motDePasse.click();
     await expect(f.locator("#password")).toBeVisible();
-    await expect(f.getByText(COMPTES.aminata.email)).toBeVisible();
-    await expect(f.getByRole("button", { name: "Modifier" })).toBeVisible();
+    // L'adresse est transmise DANS le champ, et modifiable là.
+    await expect(f.locator("#email")).toHaveValue(COMPTES.aminata.email);
+    await expect(f.locator("#email")).toBeEditable();
   });
 
   test("WEB-CNX-2 · identifiants incorrects : le même message, que le compte existe ou non", async ({ navigateurVisiteur }) => {
@@ -688,7 +695,13 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
       const r = await seConnecter(page, cible.email, MOT_DE_PASSE_SEED);
       expect(r.status()).toBe(401);
       expect(((await r.json()) as { details?: { code?: string } }).details?.code).toBe("ACCOUNT_SUSPENDED");
-      await expect(erreurDeConnexion(page)).toHaveText("Ton compte est suspendu. Consulte l'email reçu ou écris au support pour contester.");
+      // **Écart trouvé par ce passage du harnais, et refermé dans le PRODUIT** (D126) : le
+      // site disait « Ce compte est suspendu. » — terse, et *un refus qui n'indique pas le
+      // geste suivant est une porte sans sortie* (D104). Le cahier avait raison sur le fond ;
+      // c'est donc la phrase du produit qui a bougé, pas l'attendu de la fiche. Seule
+      // l'orthographe change ici : « e-mail », la forme française (lot 3 anticipé — on ne
+      // peut pas aligner deux chaînes sur deux orthographes).
+      await expect(erreurDeConnexion(page)).toHaveText("Ton compte est suspendu. Consulte l'e-mail reçu ou écris au support pour contester.");
       await expect(page).toHaveURL(/\/fr\/login/);
       expect((await contexte.cookies()).some((c) => c.name === "access_token" || c.name === "refresh_token"), "aucune session ouverte").toBe(false);
 

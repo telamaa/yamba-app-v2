@@ -100,7 +100,9 @@ export default function PasswordResetScreen() {
     <AuthScreen title={t('reset.title')} subtitle={t('reset.subtitle')}>
       <FieldLabel>{t('reset.passwordLabel')}</FieldLabel>
       <PasswordInput
+        // `newPassword` : c'est un mot de passe à créer, pas celui qu'on a.
         autoComplete="new-password"
+        textContentType="newPassword"
         autoFocus
         returnKeyType="done"
         value={password}

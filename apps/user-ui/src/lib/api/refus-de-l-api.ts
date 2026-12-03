@@ -130,7 +130,10 @@ const PHRASES_DE_COMPTE: Record<string, Phrase> = {
    * la connexion, au caractère près, et une fiche compare les deux : *une même
    * phrase écrite à deux endroits dérive.* Ce module étant pur, il ne peut pas
    * lire l'i18n — alors on compare au lieu de supposer. */
-  ACCOUNT_SUSPENDED: (fr) => (fr ? "Ce compte est suspendu." : "This account is suspended."),
+  ACCOUNT_SUSPENDED: (fr) =>
+    fr
+      ? "Ton compte est suspendu. Consulte l'e-mail reçu ou écris au support pour contester."
+      : "Your account is suspended. Check the email you received, or write to support to appeal.",
   ACCOUNT_RESTRICTED: (fr) =>
     fr
       ? "Ce geste est momentanément indisponible sur ton compte. Contacte le support."

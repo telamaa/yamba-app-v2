@@ -141,31 +141,32 @@ export default function LoginPasswordScreen() {
     <AuthScreen
       title={t('login.passwordTitle')}
       subtitle={lockedEmail === null ? t('login.subtitle') : undefined}>
-      {lockedEmail !== null ? (
-        <View
-          style={[styles.emailChip, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.emailChipText, { color: palette.title }]} numberOfLines={1}>
-            {lockedEmail}
-          </Text>
-          <Pressable onPress={() => router.back()} hitSlop={Spacing.one}>
-            <Text style={[styles.changeEmail, { color: palette.teal }]}>
-              {t('login.changeEmail')}
-            </Text>
-          </Pressable>
-        </View>
-      ) : (
-        <>
-          <FieldLabel>{t('login.emailLabel')}</FieldLabel>
-          <AuthTextField
-            placeholder={t('login.emailPlaceholder')}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </>
-      )}
+      {/* ── L'ADRESSE EST UN CHAMP, TOUJOURS, ET C'EST UNE EXIGENCE TECHNIQUE ──
+          Quand l'adresse arrivait de l'écran précédent, elle était rendue en
+          `<Text>` dans une puce, avec un lien « Modifier » qui revenait en
+          arrière. Lisible, et **inutilisable par un gestionnaire de mots de
+          passe** : le trousseau iCloud comme celui de Google ont besoin d'un
+          CHAMP identifiant dans le même formulaire pour apparier le couple, le
+          proposer, et proposer de l'enregistrer. *Une adresse affichée n'est pas
+          une adresse saisie.*
+
+          Le champ pré-rempli répond aux deux besoins d'un coup : il est
+          modifiable SUR PLACE (plus besoin de revenir en arrière) et il est
+          reconnu comme identifiant. L'alternative du code reste offerte en bas
+          de l'écran, donc personne n'est enfermé ici. */}
+      <FieldLabel>{t('login.emailLabel')}</FieldLabel>
+      <AuthTextField
+        placeholder={t('login.emailPlaceholder')}
+        autoCapitalize="none"
+        // `username`, et PAS `email` : « email » annonce une adresse à saisir,
+        // « username » annonce l'IDENTIFIANT d'un compte — c'est ce second mot
+        // qui fait apparier l'adresse et le mot de passe.
+        autoComplete="username"
+        textContentType="username"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+      />
 
       <FieldLabel
         right={
@@ -177,7 +178,11 @@ export default function LoginPasswordScreen() {
       </FieldLabel>
       <PasswordInput
         placeholder={t('login.passwordPlaceholder')}
-        autoComplete="password"
+        // `current-password` dit « celui qu'il a déjà », pas « choisis-en un » :
+        // sans quoi le gestionnaire propose d'en générer un neuf à la connexion.
+        autoComplete="current-password"
+        textContentType="password"
+        // L'adresse est pré-remplie : le curseur va là où il reste à écrire.
         autoFocus={lockedEmail !== null}
         returnKeyType="done"
         value={password}
@@ -206,28 +211,9 @@ export default function LoginPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  emailChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderWidth: 1,
-    borderRadius: AuthRadius,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-  },
-  emailChipText: {
-    flex: 1,
-    fontSize: 16,
-    fontFamily: Font.semibold,
-  },
   // D91 5A / D95 : un lien secondaire se désigne par sa COULEUR (le teal),
-  // jamais par sa graisse. En gras, « Modifier » pesait plus lourd que
-  // l'adresse qu'il modifie, et « Oublié ? » que le libellé du champ.
-  changeEmail: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: Font.medium,
-  },
+  // jamais par sa graisse. En gras, « Oublié ? » pesait plus lourd que le
+  // libellé du champ qu'il accompagne.
   forgotLink: {
     fontSize: 13,
     lineHeight: 18,

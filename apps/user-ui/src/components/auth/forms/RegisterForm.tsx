@@ -434,7 +434,12 @@ export default function RegisterForm({ heroVisual }: Props) {
                 id="email"
                 type="email"
                 inputMode="email"
-                autoComplete="email"
+                /* `username` et non `email` : c'est l'identifiant du compte qu'on
+                   crée, et c'est ce mot qui fait proposer au navigateur
+                   d'ENREGISTRER le couple avec le mot de passe saisi juste en
+                   dessous. *« email » annonce une adresse ; « username » annonce
+                   un compte.* */
+                autoComplete="username"
                 enterKeyHint="next"
                 placeholder={copy.emailPh}
                 aria-invalid={!!errors.email}
