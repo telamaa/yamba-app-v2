@@ -21394,3 +21394,138 @@ expect(blocMobile).toContain("'x-token-delivery': 'body'");
 | Niveaux de parité gardés | contrat, règle | **contrat, règle, MOTS** |
 | Interfaces de saisie de code (site) | 1 | **1** (inchangé) |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Décider d'une PLACE, et faire tenir cette décision (D161)
+
+**Ce que ce chapitre enseigne** : comment on arbitre un chemin par défaut (avec une unité de
+mesure, pas une préférence), que faire d'une instruction qu'on décide de ne pas appliquer,
+comment une fiche garde une **décision** plutôt qu'un état — et deux pièges de fiches qui
+visent de la prose.
+
+---
+
+## Partie 1 — Un défaut se décide en secondes, pas en modernité
+
+L'écran portait une instruction écrite deux mois plus tôt : *« le jour du lot, cette
+navigation bascule vers le parcours code »*. Le lot était là. La tentation : appliquer.
+
+**L'unité de mesure tranche :**
+
+| | Coût réel |
+|---|---|
+| Mot de passe + gestionnaire | ~3 s |
+| Code e-mail | ~30 s |
+
+> *Le défaut d'un parcours doit être le chemin le plus COURT pour le plus grand nombre, pas
+> le plus récent qu'on vient d'écrire.* Faire du code le défaut, c'est imposer le trajet
+> long à tout le monde pour servir ceux qui ont oublié leur mot de passe.
+
+**La méthode généralisable** : devant un arbitrage de parcours, chercher **l'unité** avant
+l'argument. Ici les secondes ; en D99 c'étaient les euros affichés ; en D110 les pixels ;
+en D105 le nombre de costumes d'un même bouton. *Un arbitrage sans unité est une préférence
+déguisée en raisonnement.*
+
+---
+
+## Partie 2 — Une instruction qu'on n'applique pas se RÉÉCRIT
+
+Le réflexe serait de laisser le commentaire : il raconte l'histoire. **Non** :
+
+> *Un commentaire qui promet un changement qu'on a décidé de ne pas faire est un piège posé
+> pour le prochain lecteur* — il l'appliquera en toute bonne foi, et il aura raison de le
+> faire, puisque c'était écrit.
+
+L'en-tête dit donc maintenant **ce qui est**, cite l'ancienne instruction, et donne la
+mesure qui l'a écartée. C'est la même règle que D159 pour un comportement contre-intuitif :
+*ce qu'on choisit de ne pas faire s'écrit à l'endroit où quelqu'un aurait envie de le
+faire.*
+
+---
+
+## Partie 3 — Une fiche qui garde une DÉCISION
+
+Une décision de place ne casse pas un test : elle se défait en douceur, par un
+« rangement » bien intentionné. D'où des fiches qui épinglent l'ordre et les conditions :
+
+```ts
+it('il vient AVANT le mot de passe dans la liste des méthodes', () => {
+  const posCode = c.indexOf("t('loginCode.entry')");
+  const posMdp = c.indexOf("t('login.methodPassword')");
+  expect(posCode).toBeLessThan(posMdp);
+});
+```
+
+…et la même, côté site, **plus la parité d'ordre entre les deux fronts** — parce que c'est
+exactement ce que D99 bis avait payé : deux fronts corrigés dans la même passe, divergents
+sur l'ORDRE, avec des fiches vertes qui comparaient les règles.
+
+### Le détail qui vaut la fiche entière
+
+```ts
+expect(corps.indexOf('ecrireLeReglage')).toBeLessThan(corps.indexOf('setProposerLeVerrou(true)'));
+```
+
+La marque « on a demandé » s'écrit **en posant la question**, pas en lisant la réponse.
+*« Demandé une fois » est un fait* : un geste biométrique annulé reste une question posée.
+L'écrire sur la réponse ferait reposer la question à chaque refus — c'est-à-dire du
+harcèlement poli.
+
+---
+
+## Partie 4 — Deux pièges, dans la même fiche, sur de la prose
+
+### ① Une assertion négative ne distingue pas une promesse de sa citation
+
+```ts
+expect(ecranUn).not.toContain('bascule vers le parcours code');   // ROUGE
+```
+
+L'en-tête **cite** l'ancienne instruction pour expliquer qu'on ne l'applique pas — ce qu'on
+veut précisément qu'il fasse. **Dixième fois ce mois-ci** qu'une fiche de ce dépôt vise une
+orthographe au lieu d'un usage.
+
+Le remède : viser le **sens**, **positivement** (« la raison est écrite, avec sa mesure »),
+et laisser le **comportement** aux fiches qui lisent le code dépouillé de ses commentaires.
+
+### ② Un commentaire est habillé, et la prose y est coupée
+
+```ts
+expect(ecranUn).toMatch(/la bascule n'a pas lieu/i);   // ROUGE : la phrase vit sur deux lignes
+const prose = ecranUn.replace(/\n\s*\*\s?/g, ' ');     // ← normaliser d'abord
+```
+
+> *Un motif sur de la prose doit ignorer l'habillage, sinon il mesure la largeur des
+> lignes.* À retenir avec son jumeau déjà payé dans ce dépôt : **dépouiller les
+> commentaires** quand on cherche du code, **normaliser l'habillage** quand on cherche de
+> la prose. Deux gestes opposés, deux pièges distincts.
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Appliquer une instruction périmée | La mesure en secondes | La réécrire, pas la suivre |
+| `not.toContain` sur de la prose | La fiche, rouge sur une citation | Viser le sens, positivement |
+| Un motif coupé par l'habillage du commentaire | La fiche, rouge une seconde fois | Normaliser `\n *` en espace |
+| Une marque écrite sur la réponse | « et si le geste est annulé ? » | L'écrire en posant la question |
+
+## Pour aller plus loin
+
+- **Dans ce dépôt** : `verrou-biometrique.ts` (la décision pure) et
+  `verrou-biometrique-store.ts` (la seule porte vers le trousseau et le capteur) — le
+  découpage que `proposition-du-verrou.ts` reprend, et la raison : *un littéral qui vit dans
+  un service ne protège que ce service.*
+- **A224 lot 3** sur l'expiration d'un refus (consentement analytique) : comparer avec le
+  refus **définitif** d'ici, et savoir dire pourquoi les deux sont justes.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 354 / 108 suites | **2 373 / 109 suites** |
+| Fiches user-ui | 543 / 33 suites | **553 / 34 suites** |
+| Mécanismes ajoutés | — | **un** (la proposition), pur + une clé d'appareil |
+| Dépendances | — | **aucune** |

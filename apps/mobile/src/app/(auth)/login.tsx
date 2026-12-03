@@ -8,10 +8,24 @@
  * énumération, une faute de frappe = un code qui ne viendrait jamais, en
  * silence) — et « ou » : e-mail + mot de passe, Google, Facebook.
  *
- * TANT QUE le lot serveur « code par e-mail » n'existe pas (décision du
- * 28/09 : UI d'abord, serveur ensuite), « Continuer » confirmé mène à
- * l'étape MOT DE PASSE, adresse verrouillée — zéro écran fantôme (A203) ;
- * le jour du lot, cette navigation bascule vers le parcours code.
+ * ── D161 (03/12) — CE QUE « CONTINUER » FAIT, ET POURQUOI IL NE BASCULE PAS ──
+ * Cet en-tête annonçait, depuis le 28/09 : « le jour du lot, cette navigation
+ * bascule vers le parcours code ». **Le lot est là, et la bascule n'a pas
+ * lieu.** La raison se compte en secondes : un mot de passe rempli par le
+ * gestionnaire coûte trois secondes, un code e-mail une trentaine (sortir,
+ * ouvrir sa boîte, lire, revenir, saisir six chiffres). *Le défaut d'un
+ * parcours doit être le chemin le plus COURT pour le plus grand nombre, pas le
+ * plus récent qu'on vient d'écrire.*
+ *
+ * « Continuer » confirmé mène donc toujours à l'étape MOT DE PASSE, et le code
+ * e-mail est la **première alternative** de la liste (D158 2A, D161 1A). La
+ * confirmation d'adresse, elle, sert les DEUX destinations — elle avait été
+ * écrite pour celle du code (« une faute de frappe = un code qui ne viendrait
+ * jamais, en silence »), elle porte donc maintenant l'INTENTION.
+ *
+ * *Une instruction qu'on décide de ne pas appliquer se réécrit : la laisser
+ * telle quelle, c'est poser un piège pour le prochain lecteur, qui l'appliquera
+ * en toute bonne foi.*
  */
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -34,8 +48,10 @@ import { FooterLine, Font } from '@/constants/typography';
 import {
   consumeLoginPrefill,
   setLoginEmail,
+  setPendingLoginCode,
   type LoginNotice,
 } from '@/lib/auth-flow-state';
+import { requestLoginCode } from '@/lib/api/auth.api'; // D161 1A
 import { isValidEmail } from '@/lib/email';
 
 import { estVivant, fournisseursDe, type FournisseurSocial } from '@/lib/connexions-sociales';
@@ -101,7 +117,13 @@ export default function LoginScreen() {
   }, [adopterLesJetons, etatSocial]);
 
   const [email, setEmail] = useState('');
-  const [confirming, setConfirming] = useState(false);
+  /**
+   * D161 1B — la confirmation porte l'INTENTION, pas un booléen : elle sert
+   * l'étape mot de passe ET la demande de code, et l'écran doit savoir laquelle
+   * il confirme. (`null` = fenêtre fermée.)
+   */
+  const [confirming, setConfirming] = useState<'password' | 'code' | null>(null);
+  const [codePending, setCodePending] = useState(false);
   const [notice, setNotice] = useState<LoginNotice | null>(null);
 
   // Un parcours voisin (OTP vérifié, mot de passe changé) ramène ici avec
@@ -120,11 +142,35 @@ export default function LoginScreen() {
   const emailValid = isValidEmail(normalized);
 
   const proceedWithEmail = () => {
-    setConfirming(false);
+    setConfirming(null);
     setLoginEmail(normalized);
-    // Étape MOT DE PASSE tant que le parcours « code par e-mail » n'a pas
-    // son serveur — le point de bascule du futur lot est ICI.
+    // D161 0B — le chemin le plus COURT reste le défaut : trois secondes avec un
+    // gestionnaire de mots de passe, contre une trentaine pour un code.
     router.push('/login-password');
+  };
+
+  /**
+   * D161 1A — demander un code depuis l'étape 1, après la MÊME confirmation.
+   *
+   * On avance vers la saisie même si l'adresse n'a pas de compte : le serveur répond la
+   * même chose dans les deux cas (D158 1B), et s'arrêter ici serait la fuite.
+   */
+  const demanderUnCode = async () => {
+    setConfirming(null);
+    if (codePending) return;
+    setCodePending(true);
+    try {
+      const { expiresAt } = await requestLoginCode(normalized);
+      setLoginEmail(normalized);
+      setPendingLoginCode({ email: normalized, expiresAt, rememberMe: false });
+      router.push('/login-code');
+    } catch {
+      // Le seul refus possible ici est le quota réseau (D158 1F) ; l'écran mot de passe
+      // reste atteignable, et c'est ce qu'on propose plutôt qu'un message dans le vide.
+      router.push('/login-password');
+    } finally {
+      setCodePending(false);
+    }
   };
 
   const openPasswordMethod = () => {
@@ -154,16 +200,27 @@ export default function LoginScreen() {
         returnKeyType="done"
         value={email}
         onChangeText={setEmail}
-        onSubmitEditing={() => emailValid && setConfirming(true)}
+        onSubmitEditing={() => emailValid && setConfirming('password')}
       />
 
       <AuthCta
         label={t('login.continue')}
-        onPressAction={() => setConfirming(true)}
+        onPressAction={() => setConfirming('password')}
         disabled={!emailValid}
       />
 
       <AuthDivider label={t('common.or')} />
+
+      {/* D161 1A — LE CODE E-MAIL, PREMIÈRE ALTERNATIVE. Il passe par la même
+          confirmation d'adresse que « Continuer » : elle a été écrite pour lui.
+          Désactivé tant que l'adresse n'est pas valide — on ne peut pas envoyer
+          un code à une adresse qui n'en est pas une, et un bouton qui mène à un
+          message d'erreur est un bouton qui ment. */}
+      <MethodButton
+        icon={<Ionicons name="mail-outline" size={18} color={palette.title} />}
+        label={codePending ? t('loginCode.sending') : t('loginCode.entry')}
+        onPressAction={emailValid && !codePending ? () => setConfirming('code') : undefined}
+      />
 
       <MethodButton
         icon={
@@ -204,19 +261,22 @@ export default function LoginScreen() {
       {/* La confirmation d'adresse (réf. capture 16.16.43) : une carte au
           centre, l'adresse en gras, Confirmer / Retour. */}
       <Modal
-        visible={confirming}
+        visible={confirming !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirming(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setConfirming(false)}>
+        onRequestClose={() => setConfirming(null)}>
+        <Pressable style={styles.backdrop} onPress={() => setConfirming(null)}>
           <Pressable style={[styles.confirmCard, { backgroundColor: palette.card }]}>
             <Text style={[styles.confirmEmail, { color: palette.title }]}>{normalized}</Text>
             <Text style={[styles.confirmBody, { color: palette.muted }]}>
               {t('login.confirmBody')}
             </Text>
-            <AuthCta label={t('login.confirmYes')} onPressAction={proceedWithEmail} />
+            <AuthCta
+              label={t('login.confirmYes')}
+              onPressAction={confirming === 'code' ? () => void demanderUnCode() : proceedWithEmail}
+            />
             <Pressable
-              onPress={() => setConfirming(false)}
+              onPress={() => setConfirming(null)}
               hitSlop={Spacing.one}
               style={styles.confirmBack}>
               <Text style={[styles.confirmBackLabel, { color: palette.text }]}>

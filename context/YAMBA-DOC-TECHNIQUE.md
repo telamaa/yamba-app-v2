@@ -27403,3 +27403,129 @@ expect(codes).not.toContain('OTP_INCORRECT');         // délégué à l'écran 
 La **place** du geste parmi les alternatives (« le code e-mail premier parmi les
 alternatives, pas l'action par défaut »), sur les deux fronts, et la proposition d'activer
 la biométrie après coup.
+
+---
+
+# D161 — Où vit le code de connexion, et quand on propose le verrou (PR 5/5) — 03/12/2026
+
+**Branche** `feat/integration-code-connexion` · **Décision D161**, gravée **avant le code**,
+et elle **amende une instruction écrite le 28/09 dans l'écran lui-même**.
+
+## L'audit a trouvé une instruction écrite pour ce jour précis
+
+L'en-tête de `(auth)/login.tsx` portait, depuis le 28/09 :
+
+> *« TANT QUE le lot serveur code par e-mail n'existe pas, "Continuer" confirmé mène à
+> l'étape MOT DE PASSE […] ; **le jour du lot, cette navigation bascule vers le parcours
+> code** »*
+
+avec, dans le corps : `// le point de bascule du futur lot est ICI`.
+
+**Le lot est là. La bascule n'a pas lieu.** Et la raison se compte en secondes :
+
+| | Coût réel |
+|---|---|
+| Mot de passe rempli par le gestionnaire | **~3 s** |
+| Code e-mail | **~30 s** (sortir, ouvrir sa boîte, lire, revenir, saisir six chiffres) |
+
+> Faire du code le chemin par défaut, c'est imposer le trajet long à **tout le monde** pour
+> servir ceux qui ont oublié leur mot de passe. *Le défaut d'un parcours doit être le chemin
+> le plus COURT pour le plus grand nombre, pas le plus récent qu'on vient d'écrire.*
+> D158 2A disait déjà « pas l'action par défaut » : la mesure le **confirme**.
+
+**Et l'instruction est RÉÉCRITE dans l'écran**, pas laissée là : *un commentaire qui promet
+un changement qu'on a décidé de ne pas faire est un piège posé pour le prochain lecteur* —
+il l'appliquera en toute bonne foi.
+
+## Ce que le lot pose, sur les deux fronts
+
+1. **Le code devient la première alternative** : clé d'accès (là où elle existe, D155 — le
+   chemin le plus court), puis **code e-mail**, puis mot de passe, puis les fournisseurs.
+2. **Il passe par la MÊME confirmation d'adresse** que « Continuer ». Elle avait été écrite
+   **pour lui** (« une faute de frappe = un code qui ne viendrait jamais, en silence ») et
+   ne servait jusqu'ici que l'étape mot de passe. Elle porte désormais l'**intention** :
+
+```ts
+const [confirming, setConfirming] = useState<"password" | "code" | null>(null);
+```
+
+3. **Il est sans geste tant que l'adresse n'est pas valide** — *un bouton qui ne peut mener
+   qu'à un message d'erreur est un bouton qui ment* (D100). **Mesuré à l'écran** : désactivé
+   sans adresse, actif dès qu'elle est valide.
+4. Le lien ajouté sous le bouton de l'étape mot de passe (PR 3, PR 4) **reste** : il sert
+   celui qui est déjà là et ne se souvient de rien.
+
+### Une redondance assumée, et nommée
+
+« Continuer » et « Continuer avec e-mail et mot de passe » mènent au même écran. **Elle
+n'en est une que lorsque l'adresse est valide** : champ vide ou mal formé, « Continuer » est
+désactivé et la méthode est la seule issue. *Un contrôle qui paraît redondant dans un état
+peut être la seule sortie dans un autre* — vu à l'écran, conservé, et écrit ici pour ne pas
+être « nettoyé » demain.
+
+## La proposition du verrou biométrique
+
+Après une connexion par code réussie, **avant** de refermer la parenthèse d'auth :
+
+```ts
+const dejaDemande = (await lireLeReglage(CLE_PROPOSITION_DU_VERROU, estDejaDemande)) !== null;
+if (doitProposerLeVerrou({ aptitude: verrou.appareil.aptitude, actif: verrou.actif, dejaDemande })) { … }
+```
+
+**Le moment est le bon** : on vient de prouver qu'on est le titulaire, et de payer trente
+secondes. La décision est **pure** (`lib/proposition-du-verrou.ts`, zéro import — frontière
+A223), le trousseau reste derrière sa porte unique (`stockage-local.ts`, D147).
+
+**Trois conditions, et chacune écarte un écran qui mentirait** : appareil apte (matériel +
+biométrie enrôlée, D154), verrou pas déjà posé, jamais demandé. **Le défaut est NON** —
+*un écran qu'on n'aurait pas dû montrer coûte plus cher qu'un écran qu'on n'a pas montré* :
+le second se rattrape dans les Paramètres, le premier use la confiance.
+
+### Deux détails qui sont des règles
+
+**La marque est écrite en POSANT la question, pas en lisant la réponse.** « Demandé une
+fois » est un **fait** : un geste biométrique annulé reste une question posée. L'écrire sur
+la réponse ferait reposer la question à chaque refus.
+
+**Un refus est définitif — alors qu'ailleurs il expire.** Le consentement analytique du site
+expire à six mois (A224 lot 3) *parce qu'on veut pouvoir reposer la question*. Ici, le
+verrou reste offert **en permanence** dans Paramètres → Sécurité (D156) : la porte étant
+ouverte ailleurs, redemander ne serait que de l'insistance.
+
+### Et aucune proposition de clé d'accès sur le site
+
+Enregistrer une clé d'accès passe par la **fenêtre sudo** (D153), que ce chemin d'entrée
+**n'ouvre délibérément pas** (D158 0B, niveau AAL1). La proposer juste après enverrait le
+membre redemander un code pour ouvrir sudo : *une proposition qui rouvre le parcours qu'elle
+vient de conclure n'est pas une commodité, c'est une boucle.* Nommé pour que l'absence se
+lise comme une décision.
+
+## Fiches — 29, et elles gardent une DÉCISION, pas un état
+
+**mobile 2 354 → 2 373 · user-ui 543 → 553.**
+
+| Fiche | Combien | Ce qu'elle tient |
+|---|---|---|
+| `mobile/lib/integration-code-connexion.spec.ts` | 19 | Le défaut reste le mot de passe ; le code est 2ᵉ dans la liste et derrière la confirmation ; l'en-tête **explique** le refus de bascule ; la proposition du verrou (5 cas de refus, la marque écrite à la question, aucun cul-de-sac). |
+| `user-ui/lib/auth/place-du-code.spec.ts` | 10 | Le pendant web, **plus la parité d'ORDRE** : le code précède le mot de passe des deux côtés, et les deux passent par leur confirmation. |
+
+## Deux pièges de fiche, dans la même fiche
+
+**① `not.toContain('bascule vers le parcours code')` — ROUGE.** L'en-tête **cite**
+l'ancienne instruction pour expliquer qu'on ne l'applique pas, et c'est précisément ce
+qu'on veut qu'il fasse.
+
+> *Une assertion NÉGATIVE sur de la prose ne distingue pas une promesse de sa citation.*
+> Dixième fois ce mois-ci qu'une fiche vise une **orthographe** au lieu d'un **usage**. On
+> vise donc le sens, **positivement** (« la raison est écrite, avec sa mesure »), et le
+> comportement est gardé là où il appartient : sur le code dépouillé.
+
+**② Le motif suivant a rougi aussi** — « la bascule n'a pas lieu » vit sur **deux lignes**
+dans un commentaire habillé d'étoiles.
+
+```ts
+const prose = ecranUn.replace(/\n\s*\*\s?/g, ' ');
+```
+
+> *Un motif sur de la prose doit ignorer l'habillage, sinon il mesure la largeur des
+> lignes.*

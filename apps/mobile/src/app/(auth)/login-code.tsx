@@ -28,10 +28,11 @@
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
 
 import { useTranslations } from 'use-intl';
 
-import { AuthError, AuthFailureView } from '@/components/auth/auth-kit';
+import { AuthCta, AuthError, AuthFailureView, TealLink } from '@/components/auth/auth-kit';
 import { AuthScreen } from '@/components/auth/auth-screen';
 import { OtpVerifyView } from '@/components/auth/otp-verify-view';
 import { resendLoginCode, verifyLoginCode } from '@/lib/api/auth.api';
@@ -40,6 +41,14 @@ import { getPendingLoginCode, setPendingLoginCode } from '@/lib/auth-flow-state'
 import { cleDeRefus, estFatal } from '@/lib/login-code-refus';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
+import { useVerrou } from '@/lib/verrou-context'; // D161 1D
+import {
+  CLE_PROPOSITION_DU_VERROU,
+  DEJA_DEMANDE,
+  doitProposerLeVerrou,
+  estDejaDemande,
+} from '@/lib/proposition-du-verrou';
+import { ecrireLeReglage, lireLeReglage } from '@/lib/stockage-local';
 
 export default function LoginCodeScreen() {
   const t = useTranslations('auth');
@@ -51,6 +60,14 @@ export default function LoginCodeScreen() {
   const [fatal, setFatal] = useState<string | null>(null);
   /** Un refus qui n'est ni fatal ni du ressort de la saisie (quota réseau). */
   const [erreur, setErreur] = useState<string | null>(null);
+  /**
+   * D161 1D — la proposition du verrou biométrique, APRÈS la connexion et AVANT de
+   * refermer la parenthèse d'authentification. C'est le moment où son bénéfice est
+   * évident : on vient de prouver qu'on est le titulaire, et de payer trente secondes.
+   */
+  const verrou = useVerrou();
+  const [proposerLeVerrou, setProposerLeVerrou] = useState(false);
+  const [armement, setArmement] = useState(false);
 
   // Arrivée sans parcours en cours (processus relancé) : on le dit et on propose de
   // reprendre, jamais un écran vide ni un code d'erreur brut.
@@ -84,6 +101,16 @@ export default function LoginCodeScreen() {
       const { tokens } = await verifyLoginCode(pending.email, otp, pending.rememberMe);
       setPendingLoginCode(null);
       await adopterLesJetons(tokens);
+      // La décision est PURE et éprouvée ; ici on ne fait que lui donner ce qu'elle
+      // demande. Une lecture ratée du trousseau vaut « déjà demandé » : le défaut est NON.
+      const dejaDemande = (await lireLeReglage(CLE_PROPOSITION_DU_VERROU, estDejaDemande)) !== null;
+      if (doitProposerLeVerrou({ aptitude: verrou.appareil.aptitude, actif: verrou.actif, dejaDemande })) {
+        // On écrit la marque en POSANT la question, pas en lisant la réponse : « demandé
+        // une fois » est un fait, et un geste biométrique annulé reste une question posée.
+        void ecrireLeReglage(CLE_PROPOSITION_DU_VERROU, DEJA_DEMANDE);
+        setProposerLeVerrou(true);
+        return;
+      }
       fermerLaParentheseAuth();
     } catch (err) {
       if (err instanceof ApiError && estFatal(err.code)) {
@@ -110,6 +137,38 @@ export default function LoginCodeScreen() {
     }
   };
 
+  // La proposition REMPLACE l'écran de saisie : le code est validé, il n'y a plus rien à
+  // saisir, et laisser les six cases derrière une fenêtre ferait douter de ce qui a marché.
+  if (proposerLeVerrou) {
+    return (
+      <AuthScreen title={t('loginCode.verrou.title')}>
+        <Text style={styles.corps}>{t('loginCode.verrou.body')}</Text>
+        <AuthCta
+          label={t('loginCode.verrou.activer')}
+          pending={armement}
+          onPressAction={() => {
+            if (armement) return;
+            setArmement(true);
+            void verrou
+              .armer(t('loginCode.verrou.invite'))
+              // Succès comme refus du geste : on referme. Le verrou reste offert en
+              // permanence dans Paramètres → Sécurité (D156) — insister ici serait du
+              // harcèlement, et c'est la raison pour laquelle un refus est définitif.
+              .finally(() => {
+                setArmement(false);
+                fermerLaParentheseAuth();
+              });
+          }}
+        />
+        <TealLink
+          label={t('loginCode.verrou.plusTard')}
+          onPressAction={fermerLaParentheseAuth}
+          center
+        />
+      </AuthScreen>
+    );
+  }
+
   return (
     <AuthScreen title={t('loginCode.title')} subtitle={t('otp.sentToIfExists')}>
       {erreur !== null && <AuthError message={erreur} />}
@@ -127,3 +186,10 @@ export default function LoginCodeScreen() {
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  corps: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+});

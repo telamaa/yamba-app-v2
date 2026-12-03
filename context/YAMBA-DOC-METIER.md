@@ -12272,3 +12272,48 @@ membre se connecte quand il a oublié son mot de passe depuis son ordinateur.
 - **Les deux parcours de code existants** (activation, mot de passe oublié) : ils gardent
   leur titre d'origine — la nouveauté est **optionnelle**.
 - **La place du geste parmi les alternatives** : PR 5.
+
+---
+
+# D161 — Où le membre trouve « se connecter par code », et quand on lui propose le verrou — 03/12/2026
+
+## Le besoin
+
+Le parcours existe (PR 1 à 4) ; il fallait décider **où** le membre le rencontre. Et le
+décider explicitement, parce qu'un écran de connexion est l'endroit où une seconde perdue
+se paie à chaque visite.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-PLACE-01** | Le bouton principal de l'étape « adresse » mène **toujours au mot de passe**. C'est le chemin le plus court : trois secondes avec un gestionnaire de mots de passe, contre une trentaine pour aller chercher un code. |
+| **RG-PLACE-02** | **« Recevoir un code par e-mail » est la première alternative**, juste après la clé d'accès là où elle existe, et **avant** le mot de passe et les fournisseurs tiers. |
+| **RG-PLACE-03** | Demander un code passe par **la même confirmation d'adresse** que le reste du parcours : une faute de frappe enverrait un code qui ne viendrait jamais, et personne ne saurait pourquoi. |
+| **RG-PLACE-04** | Le geste est **inactif tant que l'adresse n'est pas valide** — un bouton qui ne peut mener qu'à une erreur est un bouton qui ment. |
+| **RG-PLACE-05** | Le geste reste aussi disponible **sous le bouton de l'écran mot de passe**, pour qui est déjà là et ne se souvient de rien. |
+| **RG-PLACE-06** | Après une connexion par code réussie **sur le téléphone**, l'application propose d'activer le **verrou biométrique** — c'est le moment où son intérêt est évident. |
+| **RG-PLACE-07** | Cette proposition n'apparaît que si l'appareil en est **capable** et si le verrou **n'est pas déjà posé**. |
+| **RG-PLACE-08** | Elle est faite **une seule fois par appareil**. Un refus est définitif : le verrou reste offert en permanence dans **Paramètres → Sécurité**. |
+| **RG-PLACE-09** | **Sur le site, aucune proposition de clé d'accès** après ce parcours : en enregistrer une demande une confirmation de sécurité que cette porte d'entrée n'ouvre pas — on renverrait le membre redemander un code. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-PLACE-01** | Le bouton principal, adresse confirmée | Mène à l'écran mot de passe |
+| **TA-PLACE-02** | L'ordre des alternatives, sur les deux fronts | Le code **avant** le mot de passe |
+| **TA-PLACE-03** | Le geste « code », adresse vide ou invalide | **Inactif** |
+| **TA-PLACE-04** | Le geste « code », adresse valide | Ouvre la confirmation d'adresse, **n'envoie rien encore** |
+| **TA-PLACE-05** | Confirmation acceptée | Le code part, l'écran de saisie s'ouvre |
+| **TA-PLACE-06** | Connexion par code sur un appareil **apte**, verrou absent, première fois | La proposition s'affiche |
+| **TA-PLACE-07** | Appareil sans biométrie / verrou déjà posé / déjà demandé | **Aucune** proposition |
+| **TA-PLACE-08** | Proposition refusée, puis nouvelle connexion par code | **Plus jamais** proposée |
+| **TA-PLACE-09** | Les deux gestes de la proposition | Referment le parcours : aucun cul-de-sac |
+
+## Ce que ce lot ne change pas
+
+- **Le parcours lui-même** (PR 1 à 4) : routes, écrans, e-mail, refus.
+- **La redondance apparente** entre « Continuer » et « Continuer avec e-mail et mot de
+  passe » : elle n'en est une que lorsque l'adresse est valide — sinon, c'est la seule issue
+  vers l'écran mot de passe.
