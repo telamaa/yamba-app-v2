@@ -12442,3 +12442,49 @@ cas où **rien ne partait du tout** — et où la coche elle-même restait rabou
 
 - **Le parcours de publication** : aucune étape, aucun appel, aucun libellé.
 - **La portée du moment de réussite** : toujours la seule publication d'un trajet.
+
+---
+
+# D164 — Une seule sortie, un compte qui s'entend — 03/12/2026
+
+## Le besoin
+
+Dans le tunnel de réservation sur téléphone, l'en-tête portait **deux boutons côte à côte**
+— une flèche « Retour » et une croix « Fermer » — qui faisaient **exactement la même
+chose** : quitter la réservation. Un Expéditeur à l'étape 3 qui voulait revenir d'un pas
+perdait son brouillon.
+
+Et le fil des étapes était dit **trois fois à l'œil** (quatre pastilles numérotées, puis
+« Colis · étape 1 sur 4 ») alors qu'il n'était dit **nulle part** à qui n'y voit pas : une
+pastille colorée n'annonce rien.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-TUNNEL-01** | L'en-tête de la réservation porte **une seule sortie** : fermer la réservation. |
+| **RG-TUNNEL-02** | **Revenir d'une étape** se fait par le bouton de la barre basse, présent dès l'étape 2. |
+| **RG-TUNNEL-03** | Un contrôle porte le nom de ce qu'il fait : deux noms différents n'ont jamais le même effet. |
+| **RG-TUNNEL-04** | L'écran affiche le **nom** de l'étape en cours ; le **compte** (« étape 1 sur 4 ») est annoncé aux lecteurs d'écran, sur **les deux fronts**. |
+| **RG-TUNNEL-05** | Les pastilles numérotées sont **décoratives** : elles répètent le compte, elles ne l'ajoutent pas. |
+| **RG-TUNNEL-06** | Les quatre étapes et leur ordre ont **une seule source** : les deux fronts ne peuvent pas diverger. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-TUNNEL-01** | L'en-tête, sur téléphone | **Un** seul bouton : fermer |
+| **TA-TUNNEL-02** | Étape 2, 3 ou 4 | Le retour d'étape est **dans la barre basse** |
+| **TA-TUNNEL-03** | Étape 1 | Aucun retour d'étape (il n'y a rien derrière) ; la sortie reste disponible |
+| **TA-TUNNEL-04** | Un lecteur d'écran sur le pas-à-pas, **web et téléphone** | Entend « Colis, étape 1 sur 4 » |
+| **TA-TUNNEL-05** | Le même pas-à-pas à l'œil | Lit **« Colis »**, une seule fois |
+| **TA-TUNNEL-06** | Un numéro d'étape hors plage | Affiche la première étape, **jamais** un libellé technique |
+
+## Ce que ce lot ne change pas
+
+- **Aucune étape, aucun ordre, aucun champ, aucun prix** : seules l'en-tête et l'annonce du
+  pas-à-pas bougent.
+- **La demande de confirmation avant de quitter** (le brouillon n'est jamais jeté en
+  silence) reste ce qu'elle était.
+- **La branche `feat/web-booking-colis` du 17/10 n'est pas fusionnée** : cinq de ses sept
+  points ont été refaits autrement depuis, et un sixième serait devenu une régression.

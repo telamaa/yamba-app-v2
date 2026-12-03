@@ -27817,3 +27817,107 @@ absurde qui ne casse rien, la durée bornée, les trois cas de `devraitLancerLaV
 marque posée finie.
 
 **Non vu sur un appareil** : ce Mac ne compile pas pour iOS — c'est dit ici comme en D152.
+
+---
+
+# D164 — Une sortie, un compte, une source (#488) — 03/12/2026
+
+**Branche** `fix/une-seule-sortie-dans-le-tunnel` · **Décision D164**, gravée **avant le
+code**. Point de départ : *« ouvre une PR pour `feat/web-booking-colis` »* — une branche du
+**17/10** restée **47 jours sans PR**, retrouvée en faisant le ménage des branches.
+
+## Ce qu'une branche devient quand on ne l'ouvre pas
+
+Avant de l'ouvrir, on la confronte à `dev`. **Sur ses sept points, cinq ont été refaits
+autrement depuis** — `StepParcel.tsx` a été réécrit par **treize** commits, dont « le web
+jumeau débarrassé de ses mensonges » et « le vrai prix » — **et un serait aujourd'hui une
+régression** :
+
+| Son point | État sur `dev` |
+|---|---|
+| « Voir la liste complète » = un `console.info` | Corrigé autrement : liste servie depuis la fiche trajet |
+| « Voir les conditions » de la Garantie 500 € : lien mort | Disparu avec la refonte |
+| Le prix fantôme « Colis · 2 kg · — € » | Disparu (feuille du bas refaite, ANO-WEB-37) |
+| La photo exigée annoncée après coup | Refait : les exclusions s'affichent avant le choix |
+| Les kilos restants sous le choix du produit | Refait sur captures |
+| `insurance.extended.ipidLink` purgée « clé morte » | ⚠️ **consommée depuis** (`StepParcel.tsx:654`) |
+| `toLocaleString("fr-FR")` en dur | Corrigé globalement par D108/D123 |
+
+> *Un correctif qu'on n'ouvre pas en PR ne dort pas, il **pourrit** : son contenu cesse
+> d'être vrai sans que rien ne le dise.* Et la fusionner telle quelle aurait fait lire un
+> **chemin de clé i18n** à l'Expéditeur — le défaut D83, réintroduit par un nettoyage.
+
+**La branche est abandonnée, pas fusionnée** (elle reste sur le dépôt, intacte), et seuls
+ses deux points encore vrais sont repris sur le `dev` du jour, avec leurs fiches.
+
+## ① L'en-tête du tunnel ne porte qu'une sortie
+
+```tsx
+<BookingHeader
+  onBackAction={exit.requestExit}   // nommé « Retour »
+  onCloseAction={exit.requestExit}  // nommé « Fermer »
+/>
+```
+
+**Deux contrôles côte à côte, deux noms accessibles différents, un seul comportement.** Et
+depuis le 17/10 le retour d'étape a **déménagé dans la barre basse**
+(`showBackButton={step > 1}` → `onBackAction={prevStep}`), ce qui rendait la flèche
+redondante **en plus** d'être menteuse. Le site de bureau n'a **jamais** porté qu'une
+sortie : *l'écart entre deux fronts ne se lit pas, il se **compte*** (doctrine D105).
+
+Le prop `onBackAction` est **retiré, pas rendu optionnel** — *une charte ne se défait pas
+par malice, elle se défait par un prop de trop* (D105, le `BackButton` sans prop `size`).
+**Ce qu'on ne peut pas passer ne peut pas revenir.**
+
+## ② Le pas-à-pas le disait deux fois, et pas à tout le monde
+
+Quatre pastilles numérotées **puis** « Colis · étape 1 sur 4 ». Il reste le **nom** de
+l'étape ; le compte rejoint une phrase `sr-only`, et les pastilles deviennent décoratives
+(`aria-hidden`) : *annoncées une à une, elles ne diraient que « 1 2 3 4 ».*
+
+**Le pas-à-pas de bureau, qui ne disait le compte nulle part, le gagne** : *une information
+qui n'existe que pour l'œil est absente pour une partie des lecteurs.*
+
+**Détail corrigé en route, et il compte** : la première version posait un `aria-label` sur
+le `<div>` du pas-à-pas. **Un `aria-label` sur un conteneur sans rôle n'est annoncé par
+aucun lecteur d'écran** — la correction aurait été invisible tout en paraissant faite. D'où
+`sr-only`, le motif dominant de la maison (neuf fichiers).
+
+## ③ Une seule source pour les quatre étapes
+
+`STEP_KEYS` était **recopié à l'identique dans les deux pas-à-pas**. La liste et l'étiquette
+vivent dans `lib/booking/pas-a-pas.ts`, **pur, zéro import** (forme de D110, frontière
+A224) :
+
+```ts
+export const ETAPES_DE_RESERVATION = ['parcel', 'recipient', 'charter', 'payment'] as const;
+export const NOMBRE_DETAPES = ETAPES_DE_RESERVATION.length;   // dérivé, jamais un 4 écrit
+export function cleDEtape(numero: number): CleDEtape {        // TOTALE
+  return ETAPES_DE_RESERVATION[Math.trunc(numero) - 1] ?? ETAPES_DE_RESERVATION[0];
+}
+```
+
+`cleDEtape` est **totale** : `STEP_KEYS[current - 1]` rendait `undefined` hors plage, donc
+la clé `steps.undefined`, donc **le chemin de la clé à l'écran** (défaut D83). Et
+`etiquetteDuPasAPas` ne **traduit rien** : elle joint deux textes déjà traduits — *la règle
+est le joint, pas les mots*, et c'est ce qui la rend éprouvable dans un harnais sans React
+ni next-intl.
+
+## Fiches — 21 (user-ui **553 → 574**, 35 suites)
+
+Le module pur (liste, nombre dérivé, bornes, étiquette, virgule plutôt que point médian,
+aucune traduction dedans), puis les gardes de source : **une** icône cliquable dans
+l'en-tête, aucun `onBackAction`, le retour d'étape **toujours** dans la barre basse, la
+phrase `sr-only` des **deux** côtés, aucun `STEP_KEYS` ni `[1, 2, 3, 4]` résiduel, et les
+clés `steps.*` présentes dans les deux dictionnaires (elles sont **calculées**).
+
+## Deux pièges payés dans la fiche elle-même
+
+**① `const module` ne se déclare pas dans une fiche Jest.** `module` existe déjà dans la
+portée CommonJS : collision **au parse**, donc zéro test exécuté — et **invisible au
+typecheck**, qui ne connaît pas la portée d'exécution.
+
+**② Compter une variable ramassait une chaîne.** `\bindicator\b` matchait aussi
+`"steps.indicator"`, le nom de la clé i18n. *Une variable se compte dans le code, pas dans
+le texte* — on dépouille les littéraux avant de compter, comme on dépouille déjà les
+commentaires (D161).
