@@ -95,11 +95,10 @@ export default function BookingMobile({ trip, onCloseAction }: Props) {
 
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-slate-950">
-      <BookingHeader
-        subtitle={subtitle}
-        onBackAction={exit.requestExit}
-        onCloseAction={exit.requestExit}
-      />
+      {/* D164 1A — UNE seule sortie dans l'en-tête. Le retour d'étape est dans la barre
+          basse (`showBackButton`), et la flèche qui portait « Retour » appelait en réalité
+          la sortie du tunnel. */}
+      <BookingHeader subtitle={subtitle} onCloseAction={exit.requestExit} />
       <BookingExitDialog {...exit.dialog} />
 
       <BookingStepperMobile current={step} />

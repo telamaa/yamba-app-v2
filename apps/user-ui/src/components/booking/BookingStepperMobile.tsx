@@ -2,6 +2,12 @@
  * BookingStepperMobile.tsx
  * ========================
  * Compact mobile stepper. Pulls its own labels from i18n.
+ *
+ * D164 1B — **le compte des étapes a quitté l'écran.** Quatre pastilles numérotées PUIS
+ * « Colis · étape 1 sur 4 » : trois fois la même chose pour l'œil. Il reste le NOM de
+ * l'étape ; le compte vit dans l'étiquette accessible, donc il ne disparaît pas pour qui
+ * ne voit pas les pastilles. L'ordre des étapes vient de `lib/booking/pas-a-pas.ts` : il
+ * était recopié ici ET dans le jumeau de bureau.
  */
 
 "use client";
@@ -10,22 +16,29 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MANGO, TEAL_DONE } from "./BookingFormUi";
 import type { Step } from "./booking.types";
+import {
+  NOMBRE_DETAPES,
+  cleDEtape,
+  etiquetteDuPasAPas,
+} from "@/lib/booking/pas-a-pas";
 
 type Props = {
   current: Step;
 };
 
-const STEP_KEYS = ["parcel", "recipient", "charter", "payment"] as const;
-
 export default function BookingStepperMobile({ current }: Props) {
   const t = useTranslations("booking");
-  const steps: Step[] = [1, 2, 3, 4];
-  const currentLabel = t(`steps.${STEP_KEYS[current - 1]}`);
-  const indicator = t("steps.indicator", { current, total: 4 });
+  // Dérivé du module : un `[1, 2, 3, 4]` écrit à la main est un cinquième étape qui
+  // n'apparaîtra jamais ici.
+  const steps = Array.from({ length: NOMBRE_DETAPES }, (_, i) => (i + 1) as Step);
+  const currentLabel = t(`steps.${cleDEtape(current)}`);
+  const indicator = t("steps.indicator", { current, total: NOMBRE_DETAPES });
 
   return (
     <div className="border-b border-slate-200 dark:border-slate-800">
-      <div className="flex items-center justify-center gap-1 px-4 py-3.5">
+      {/* Les pastilles sont la FORME du compte, que la phrase ci-dessous dit en mots :
+          annoncées une à une, elles ne donneraient que « 1 2 3 4 ». */}
+      <div aria-hidden className="flex items-center justify-center gap-1 px-4 py-3.5">
         {steps.map((step, index) => {
           const isActive = step === current;
           const isDone = step < current;
@@ -66,10 +79,15 @@ export default function BookingStepperMobile({ current }: Props) {
         })}
       </div>
       <div className="pb-3 text-center text-[11px] text-slate-500 dark:text-slate-400">
-        <strong className="font-medium text-slate-900 dark:text-white">
+        {/* Le compte vit ici et NON à l'écran : `sr-only` le garde pour un lecteur
+            d'écran (motif de la maison), là où un `aria-label` sur un <div> nu n'est
+            annoncé par personne. */}
+        <span className="sr-only">
+          {etiquetteDuPasAPas(currentLabel, indicator)}
+        </span>
+        <strong aria-hidden className="font-medium text-slate-900 dark:text-white">
           {currentLabel}
-        </strong>{" "}
-        · {indicator}
+        </strong>
       </div>
     </div>
   );

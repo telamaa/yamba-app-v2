@@ -3,6 +3,11 @@
  * =========================
  * Horizontal stepper with numbered circles + labels.
  * Pulls its own labels from i18n.
+ *
+ * D164 1B/1C — ce pas-à-pas ne disait le COMPTE nulle part : une pastille colorée
+ * n'annonce rien, donc l'étape courante n'existait que pour l'œil. La phrase `sr-only`
+ * la dit, exactement comme sur le téléphone. Et l'ordre des étapes vient désormais de
+ * `lib/booking/pas-a-pas.ts` — il était recopié dans les DEUX pas-à-pas.
  */
 
 "use client";
@@ -11,29 +16,40 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { MANGO, TEAL_DONE } from "./BookingFormUi";
 import type { Step } from "./booking.types";
+import {
+  ETAPES_DE_RESERVATION,
+  NOMBRE_DETAPES,
+  cleDEtape,
+  etiquetteDuPasAPas,
+} from "@/lib/booking/pas-a-pas";
 
 type Props = {
   current: Step;
   onStepClickAction?: (step: Step) => void;
 };
 
-const STEP_KEYS = ["parcel", "recipient", "charter", "payment"] as const;
-
 export default function BookingStepperDesktop({
                                                 current,
                                                 onStepClickAction,
                                               }: Props) {
   const t = useTranslations("booking");
-  const steps: Step[] = [1, 2, 3, 4];
+  const steps = Array.from({ length: NOMBRE_DETAPES }, (_, i) => (i + 1) as Step);
 
   return (
     <div className="flex items-center justify-center gap-0 lg:justify-end">
+      {/* Le compte, en mots, pour qui ne voit pas les pastilles (D164 1B). */}
+      <span className="sr-only">
+        {etiquetteDuPasAPas(
+          t(`steps.${cleDEtape(current)}`),
+          t("steps.indicator", { current, total: NOMBRE_DETAPES }),
+        )}
+      </span>
       {steps.map((step, index) => {
         const isActive = step === current;
         const isDone = step < current;
         const isFuture = step > current;
         const isClickable = !isFuture && step !== current && onStepClickAction;
-        const label = t(`steps.${STEP_KEYS[index]}`);
+        const label = t(`steps.${ETAPES_DE_RESERVATION[index]}`);
 
         return (
           <div key={step} className="flex items-center">
