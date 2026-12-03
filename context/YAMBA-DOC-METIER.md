@@ -12549,3 +12549,68 @@ contre **trois** clés et un verrou d'une heure avant le lot.
   change **ce qui déclenche le décompte**.
 - **La discrétion des parcours sans révélation** reste entière, y compris pendant une panne.
 - **Le code lui-même ne touche jamais Redis en clair** (D157) : seule son empreinte y entre.
+
+# D166 — Jamais l'anglais du serveur — 03/12/2026
+
+## Le besoin
+
+L'API de Yamba parle anglais, et c'est volontaire : c'est une surface publique. Les écrans,
+eux, parlent la langue du membre. Entre les deux, une règle : le front lit le **code** du
+refus et construit sa propre phrase.
+
+Elle n'était pas appliquée. Vingt-et-un endroits — dix-huit sur le site, trois sur le
+téléphone — affichaient la phrase anglaise du serveur telle quelle. Un membre français qui
+demandait un code de sécurité trop vite lisait « Please wait 1 minute before requesting a new
+OTP! » ; un champ oublié rendait « Email and password are required! » ; une session morte,
+« Unauthorized! Token missing. ».
+
+Le pire atterrissait sur la **porte de sécurité** du compte, celle qui garde le changement de
+mot de passe, le changement d'adresse et la suppression du compte.
+
+## Les règles
+
+- **RG-WEB-324 — Un refus se dit dans la langue de celui qui le lit.** Le front ne montre
+  jamais le message de l'API. Il lit le code du refus et rend sa propre phrase.
+- **RG-WEB-325 — Un code que le front ne connaît pas ne s'affiche pas.** Il retombe sur la
+  phrase générique de l'écran. Montrer un identifiant technique à un membre n'est pas une
+  information, c'est une fuite.
+- **RG-WEB-326 — Chaque écran garde SA phrase générique.** « Inscription impossible pour le
+  moment » et « Impossible de mettre à jour ton mot de passe » ne sont pas interchangeables :
+  une seule phrase pour tout le site dirait moins que chacune des leurs.
+- **RG-WEB-327 — Un refus sur lequel le front AGIT ne se raconte pas.** Quand le serveur
+  demande une re-vérification d'identité, l'écran de vérification s'ouvre ; aucun message
+  n'apparaît à sa place.
+- **RG-WEB-328 — Les quatre façons de perdre sa session disent une seule chose.** Jeton
+  absent, expiré, invalide : le membre lit « reconnecte-toi », jamais la mécanique. Une
+  session **fermée** depuis un autre appareil, en revanche, se distingue — c'est une
+  information qu'il peut vouloir.
+- **RG-WEB-329 — Les deux fronts traduisent les mêmes refus.** Une liste fermée de codes est
+  un contrat : si le site en connaît quatre, le téléphone en connaît les quatre.
+- **RG-MOB-163 — Le téléphone ne retombe plus sur le message du serveur.** Les trois écrans
+  d'authentification rendent une phrase générique localisée quand le code leur est inconnu.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | N'importe quel refus de l'API, en français comme en anglais | La phrase anglaise du serveur n'apparaît **jamais** |
+| 2 | Un code inconnu du front | La phrase générique de l'écran ; ni l'identifiant, ni un souligné |
+| 3 | Une erreur sans corps, ou qui n'est pas une erreur d'API | La générique, et rien ne casse |
+| 4 | Le serveur demande une re-vérification d'identité | L'écran de vérification s'ouvre ; aucun message d'erreur |
+| 5 | Jeton absent, expiré ou invalide | La même phrase dans les trois cas |
+| 6 | Session fermée depuis un autre appareil | Une phrase **différente** des trois précédentes |
+| 7 | Les quatre refus réellement servis par la pile | Chacun reçoit une phrase, aucune n'est en anglais |
+| 8 | Un code que les deux fronts traduisent | La même appartenance aux deux listes |
+
+**Vérifié sur la pile réelle** : les quatre corps d'erreur ont été capturés par appel au
+gateway, et les fiches les rejouent tels quels — pas des exemples écrits de mémoire.
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur, aucun code, aucun statut HTTP** : le serveur dit exactement la même
+  chose qu'avant. Seule change la façon dont l'écran le rapporte.
+- **Les trois surfaces déjà correctes** (deal, réservation, notation) ne sont pas touchées :
+  elles lisaient déjà le code contre une liste fermée.
+- **Onze écrans restent à convertir** (publication de trajet, devenir Voyageur). Ils sont
+  nommés un par un dans une fiche de recensement, avec leur raison — et cette fiche rougira
+  dès que l'un d'eux sera corrigé sans être retiré de la liste.

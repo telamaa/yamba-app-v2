@@ -133,8 +133,11 @@ export function OtpVerifyView({
           // tout de suite fonctionne.
           return t('otp.errors.OTP_SEND_FAILED');
         default:
-          // Tout autre refus : le message du serveur (RG-MOB-1).
-          return err.message;
+          // **Jamais le message du serveur.** Il est en ANGLAIS, et il arrivait tel quel
+          // sous une interface française. On retombe sur une phrase générique localisée :
+          // moins précise, mais lisible — *un message qu'on ne comprend pas ne vaut pas
+          // mieux qu'un message vague, il vaut moins.*
+          return t('common.errors.generic');
       }
     },
     [t, onFatalCodeAction, restartLock, restartExpiry]

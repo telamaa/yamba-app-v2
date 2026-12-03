@@ -22508,3 +22508,270 @@ elle se contente de ne rien faire.*
 - **Les deux paramètres de type de `jest.fn`** (`jest.fn<TReturn, TArgs>`) : sans eux,
   `mock.calls` n'est pas typable. À systématiser dès qu'une fiche **inspecte** les appels
   plutôt que de seulement compter.
+
+# Chapitre — Une règle sans domicile obligatoire n'est pas une règle (D166)
+
+**Ce que ce chapitre enseigne** : comment on transforme un constat en nombre, pourquoi on
+supprime une fonction au lieu de la réparer, comment borner une dette au lieu de la cacher,
+et quatre pièges — dont deux de fiche et un d'inventaire.
+
+---
+
+## Partie 1 — Le constat se compte, il ne se lit pas
+
+### La théorie
+
+Quand on soupçonne qu'une règle est mal appliquée, la question *« où ? »* se répond avec un
+instrument, jamais avec une relecture. Trois lots de ce dépôt l'ont prouvé : D105 a diagnostiqué
+neuf flèches de retour incohérentes avec `grep -o 'size={[0-9]*}' | sort | uniq -c`, D110 a trouvé
+51 copies de `max-w-7xl` dans 37 fichiers, et D128 a comparé 81 champs de modèle à 73 clés de
+contrat.
+
+### Le code réel
+
+La dette était énoncée comme une fonction : *« `getApiErrorMessage` rend encore l'anglais »*.
+Premier réflexe, compter ses appelants :
+
+```sh
+grep -rn "getApiErrorMessage" --include="*.ts" --include="*.tsx" apps/user-ui/src
+# → UN seul appelant
+```
+
+Un seul. La dette était donc minuscule — ou mal énoncée. On compte alors la **maladie**, pas
+la fonction :
+
+```sh
+grep -rnE "data\?\.message|data\.message|response\.data\.message" \
+  --include="*.ts" --include="*.tsx" apps/user-ui/src | grep -v spec
+```
+
+**Vingt-et-un sites, quatre chemins, deux fronts.** La fonction nommée dans la dette en était
+*un vingt-et-unième*.
+
+> *Une dette énoncée par le nom d'une fonction décrit l'endroit où on l'a rencontrée, pas son
+> étendue.*
+
+### Le tri qui suit, et pourquoi il est indispensable
+
+Tous les `data.message` ne sont pas des défauts. Trois modules du dépôt en lisent un pour le
+porter dans une erreur typée **jamais affichée** :
+
+```ts
+// components/carrier/deal/deal.api.ts
+return new DealApiError(code, status, err.response?.data?.message ?? "Deal request failed", details);
+```
+
+Leurs écrans branchent sur `code` contre une liste **fermée**, avec un cas `GENERIC`. C'est
+exactement la bonne forme — et elle existait **trois fois** dans le dépôt pendant que
+vingt-et-un sites faisaient autrement. Même structure que D110 : *le dépôt avait déjà la
+solution, avec deux usages.*
+
+---
+
+## Partie 2 — Supprimer plutôt que réparer
+
+### La théorie
+
+Une fonction porte un **contrat implicite** : son nom. Quand son comportement est précisément
+ce qu'on veut interdire, en changer le corps laisse derrière un nom qui rassure.
+
+```ts
+// La réparation tentante — et mauvaise
+export function getApiErrorMessage(error: unknown, fallback: string) {
+  return fallback;   // on ne lit plus le message… mais le nom promet le contraire
+}
+```
+
+Un lecteur dans six mois trouve une fonction nommée « récupère le message de l'erreur » qui ne
+récupère rien, et la « corrige ».
+
+### Le code réel
+
+Les trois chemins ont été **retirés**, chacun remplacé par ce qui explique l'absence :
+
+```ts
+/**
+ * **`getApiErrorMessage` A ÉTÉ SUPPRIMÉE, et non corrigée.** Elle rendait
+ * `data.message || fallback`, c'est-à-dire la phrase ANGLAISE du serveur sous
+ * une interface française — exactement ce que l'en-tête de
+ * `lib/auth/auth-error-codes.ts` interdit. *Une fonction dont la seule raison
+ * d'être est de violer une règle ne se corrige pas, elle s'enlève.*
+ *
+ * À sa place : `messageDuRefus(fr, erreur, generique)`.
+ */
+```
+
+Et une fiche tient la suppression, commentaires **dépouillés** (sinon elle lirait le mot dans
+l'explication) :
+
+```ts
+const code = s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+expect(code).not.toMatch(/export function (getApiErrorMessage|apiMessage)\b/);
+```
+
+---
+
+## Partie 3 — Inventorier ce qui PARVIENT, pas ce qu'on croit
+
+### Le piège, en une mesure
+
+Pour écrire le dictionnaire, les codes atteignables ont été relevés **handler par handler**,
+en découpant les contrôleurs :
+
+```python
+bornes = [(m.group(1), m.start()) for m in re.finditer(r"export (?:const|async function) (\w+)", src)]
+bornes.append(("<fin>", len(src)))
+for (nom, debut), (_, fin) in zip(bornes, bornes[1:]):
+    codes = sorted(set(re.findall(r'code: "([A-Z][A-Z0-9_]+)"', src[debut:fin])))
+```
+
+Méthode propre, résultat net : `UNAUTHENTICATED` partout. Puis un appel réel à la pile :
+
+```sh
+curl -s -X POST http://localhost:8080/api/auth/me/sudo/request
+# {"status":"error","message":"Unauthorized! Token missing.",
+#  "details":{"code":"TOKEN_MISSING"},"code":"TOKEN_MISSING"}
+```
+
+**`TOKEN_MISSING`.** Pas `UNAUTHENTICATED`. Le code vient du **middleware**
+(`packages/middleware/isAuthenticated.ts`), qui est devant **toutes** les routes membres — et
+qu'aucune lecture des contrôleurs ne peut voir.
+
+> *On n'inventorie pas ce qu'on croit que l'écran reçoit, on inventorie ce qui lui PARVIENT.*
+
+C'est la même famille que la leçon de D165 (« l'inventaire de ce qui RESTE trouve le reste ») :
+l'instrument n'est pas la lecture du code, c'est l'observation de ce qui sort.
+
+### Et la conséquence sur la modélisation
+
+Les quatre refus de jeton partagent **une** phrase :
+
+```ts
+TOKEN_MISSING: (fr) => phraseDeSessionMorte(fr),
+TOKEN_EXPIRED: (fr) => phraseDeSessionMorte(fr),
+TOKEN_INVALID: (fr) => phraseDeSessionMorte(fr),
+SESSION_REVOKED: (fr) => fr ? "Cette session a été fermée. …" : "This session was closed. …",
+```
+
+Distinguer « jeton absent » de « jeton expiré » informerait de la **mécanique** et pas du
+geste. `SESSION_REVOKED` en diffère exprès : une session fermée depuis un autre appareil est
+une information que le membre peut vouloir. *Le découpage d'un dictionnaire suit ce que le
+lecteur doit FAIRE, jamais ce que le serveur distingue.*
+
+---
+
+## Partie 4 — Borner une dette au lieu de la cacher
+
+### Le problème
+
+Onze des vingt-et-un sites ne pouvaient pas être convertis dans ce lot : ils demandent un
+relevé des codes de trip-service et de Stripe. Les laisser tels quels sans rien écrire, c'est
+la situation d'avant. Écrire « à faire » dans un commentaire, c'est D164 (un correctif qu'on
+n'ouvre pas pourrit).
+
+### La forme qui marche : le recensement
+
+Reprise d'A224 lot 5 — *un seuil dit « combien », un recensement dit « lequel personne ne
+surveille »* :
+
+```ts
+const EXCEPTIONS: Record<string, string> = {
+  "components/carrier/deal/deal.api.ts":
+    "Porté par DealApiError pour le journal, jamais affiché : c'est son `code` … qui décide de la phrase.",
+  "components/trips/create/CreateTripWizard.tsx":
+    "Lot ①b, non converti : trois sites, dépend du relevé des codes de publication de trip-service.",
+  // …
+};
+
+it("tout fichier qui lit le `message` d'une erreur est NOMMÉ", () => {
+  expect(coupables.filter((f) => !(f in EXCEPTIONS))).toEqual([]);
+});
+
+it("aucune exception ne survit à son objet", () => {
+  expect(Object.keys(EXCEPTIONS).filter((f) => !coupables.includes(f))).toEqual([]);
+});
+```
+
+Quatre propriétés font tout le travail :
+
+1. **Un nouveau fichier fautif rougit** — on ne peut plus en ajouter en silence.
+2. **Une exception périmée rougit aussi** : le lot ①b se signalera tout seul au fur et à
+   mesure, et aucune exception ne survivra à son objet pour devenir un mensonge silencieux.
+3. **La raison est obligatoire** (plus de vingt caractères) — *une exception sans raison est
+   une omission déguisée.*
+4. **Le balayage se garde lui-même** (`tous.length > 150`) : *une fiche qui compte doit
+   prouver qu'elle a compté.*
+
+---
+
+## Pièges payés dans ce lot
+
+### ① `expect(valeur, message)` est un idiome VITEST
+
+```ts
+expect(raison, `raison trop vague pour ${fichier}`).toMatch(/…/);   // ✗ Jest n'a pas ça
+```
+
+Jest n'accepte qu'un argument. Le typecheck passe, la fiche tombe **à l'exécution**. Écrire
+dans la grammaire d'un autre outil est le genre d'erreur qu'aucun contrôle statique n'attrape.
+
+### ② Une assertion verte qui n'affirme rien est pire que l'erreur qu'elle remplace
+
+Deuxième jet, pour faire apparaître le nom du fichier dans la sortie :
+
+```ts
+expect(`${fichier} → ${raison.length}`).toBe(`${fichier} → ${raison.length}`);   // ✗
+```
+
+C'est vert, c'est inutile, et c'est trompeur. La bonne forme dit le nom sans rien prétendre :
+
+```ts
+it.each(Object.entries(EXCEPTIONS))("%s porte une raison écrite", (_fichier, raison) => {
+  expect(raison.length).toBeGreaterThan(20);
+});
+```
+
+### ③ Un module PUR ne peut pas lire l'i18n — alors on compare
+
+`ACCOUNT_SUSPENDED` doit se dire au même endroit que sur l'écran de connexion, qui le tient
+dans son dictionnaire. Mais `auth-error-codes.ts` est pur (frontière A224) : il ne peut pas
+charger `next-intl`. Dupliquer est donc inévitable — *et une même phrase écrite deux fois
+dérive*, alors une fiche les confronte :
+
+```ts
+const duDictionnaire = dictionnaire(locale).ACCOUNT_SUSPENDED;
+expect(messageDuRefus(fr, { response: { data: { code: "ACCOUNT_SUSPENDED" } } }, "X"))
+  .toBe(duDictionnaire);
+```
+
+Même patron que `pricing-example.ts` (D99) et `search-facets.ts` (D100), dupliqués exprès avec
+une fiche qui les compare byte pour byte.
+
+### ④ Un lecteur unique qui refuse la forme courante de son entrée se fait contourner
+
+`lireLeCodeDErreur` (D165) prenait le **corps** d'une erreur. Les appelants, eux, tiennent
+l'**erreur axios**. Exiger `getApiErrorData(e)` de chacun, c'est garantir qu'un appelant
+l'oubliera. Il déballe donc les deux formes, sans importer axios :
+
+```ts
+const reponse = (entree as { response?: unknown }).response;
+const data =
+  reponse && typeof reponse === "object" && (reponse as { data?: unknown }).data
+    ? ((reponse as { data?: unknown }).data as unknown)
+    : entree;
+```
+
+---
+
+## Pour aller plus loin
+
+- **`grep -o … | sort | uniq -c`** : le trio qui transforme une impression en nombre. À sortir
+  avant toute relecture, dès qu'on soupçonne une incohérence répartie.
+- **Les listes fermées** (`as const` + `includes`) : la forme que ce dépôt utilise pour tout
+  ensemble de codes venus du serveur. Leur vertu n'est pas le typage, c'est le **cas par
+  défaut** qu'elles obligent à écrire.
+- **`it.each`** avec un `Record` : `Object.entries(X)` donne des titres de fiche qui nomment la
+  donnée. Préférable à une boucle `for` dans un seul `it`, qui s'arrête à la première erreur et
+  cache les suivantes.
+- **Capturer les corps d'erreur réels** d'une API avant d'écrire ses fixtures. Ici, quatre
+  `curl` ont trouvé un code que l'analyse statique des contrôleurs ne pouvait pas voir.

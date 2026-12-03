@@ -378,3 +378,68 @@ describe('⑧ les deux fronts allument leur bouton sur la MÊME règle', () => {
     expect(lire(join(MOBILE, 'src/lib/email.ts'))).toContain(REGEX);
   });
 });
+
+describe('⑨ les deux fronts traduisent les MÊMES refus de connexion (lot ①a)', () => {
+  /**
+   * **L'écart ne se lisait pas, il se COMPTAIT** : quatre codes côté site
+   * (`LOGIN_ERROR_CODES`, depuis D96), **trois** côté téléphone — `MISSING_FIELDS`
+   * manquait. Un champ vide parvenu au serveur rendait donc, sur le téléphone,
+   * « Email and password are required! » en anglais sous une interface française,
+   * parce que l'écran retombait sur `err.message`.
+   *
+   * Les cinq fiches de parité existantes comparaient les textes, les clés, l'ordre
+   * et les règles — **jamais l'APPARTENANCE des deux listes**. C'est la variante
+   * D101/D102 appliquée aux refus : *un contrat se vérifie dans les deux sens,
+   * et une liste fermée est un contrat.*
+   */
+  const listeDuSite = (nom: string): string[] => {
+    const bloc = new RegExp(`export const ${nom} = \\[([^\\]]*)\\] as const;`).exec(lire(CODES_WEB));
+    if (bloc === null) throw new Error(`liste ${nom} introuvable`);
+    return [...bloc[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  };
+
+  /** La liste du téléphone vit DANS son écran — lue, jamais importée (D93). */
+  const listeDuTelephone = (): string[] => {
+    const bloc = /const TRANSLATED_ERROR_CODES = new Set\(\[([^\]]*)\]\)/.exec(
+      lire(ECRAN_MOT_DE_PASSE)
+    );
+    if (bloc === null) throw new Error('TRANSLATED_ERROR_CODES introuvable');
+    return [...bloc[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  };
+
+  it('les deux listes ont les mêmes membres', () => {
+    expect([...listeDuTelephone()].sort()).toEqual([...listeDuSite('LOGIN_ERROR_CODES')].sort());
+  });
+
+  it('et elles en ont au moins quatre — un balayage prouve qu’il a balayé', () => {
+    expect(listeDuTelephone().length).toBeGreaterThanOrEqual(4);
+  });
+
+  it.each(LOCALES)('%s — chaque code traduit a sa phrase sur le téléphone', (locale) => {
+    const dico = erreurs(MOBILE, locale);
+    for (const code of listeDuTelephone()) {
+      expect(typeof dico[code]).toBe('string');
+      expect(String(dico[code]).length).toBeGreaterThan(5);
+      // Jamais l'identifiant technique sous les yeux du membre (défaut D83).
+      expect(String(dico[code])).not.toContain(code);
+    }
+  });
+
+  it("aucun des deux fronts ne retombe plus sur le message du serveur", () => {
+    /**
+     * **La propriété du lot, et elle se tient des deux côtés.** Le téléphone
+     * rendait `err.message` dans trois écrans ; le site le rendait par quatre
+     * chemins (`getApiErrorMessage`, `apiMessage`, `errorText`, lectures en
+     * ligne). On vérifie l'ABSENCE, commentaires dépouillés — *viser la graphie
+     * au lieu de l'usage est la faute payée cinq fois ce mois-ci.*
+     */
+    const sansCommentaires = (src: string) =>
+      src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+    for (const chemin of [ECRAN_MOT_DE_PASSE, join(MOBILE, 'src/app/(auth)/register.tsx'),
+                          join(MOBILE, 'src/components/auth/otp-verify-view.tsx')]) {
+      expect(sansCommentaires(lire(chemin))).not.toMatch(/return err\.message/);
+    }
+    expect(sansCommentaires(lire(FORM_WEB))).not.toMatch(/data\s*\??\.\s*message/);
+  });
+});

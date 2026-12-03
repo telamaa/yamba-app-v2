@@ -8,9 +8,12 @@
  */
 import { useState } from "react";
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
-import { apiMessage, requestSudoCode, verifySudo } from "@/services/account.api";
+import { requestSudoCode, verifySudo } from "@/services/account.api";
+import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { useLocale } from "next-intl";
 
 export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { copy: DashboardCopy["sudo"]; onVerifiedAction: () => void | Promise<void>; onCancelAction?: () => void }) {
+  const locale = useLocale();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +27,11 @@ export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { c
       setSent(true);
       setMsg({ tone: "ok", text: copy.sent });
     } catch (e) {
-      setMsg({ tone: "err", text: apiMessage(e) ?? copy.error });
+      // **Jamais `message`.** `messageDuRefus` lit le CODE du refus et rend une
+      // phrase dans la langue de l'interface ; il retombe sur la générique de
+      // cet écran quand il ne connaît pas le code — jamais sur l'anglais du
+      // serveur (en-tête de `lib/auth/auth-error-codes.ts`).
+      setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, copy.error) });
     } finally {
       setBusy(false);
     }
@@ -36,7 +43,11 @@ export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { c
       await verifySudo(code);
       await onVerifiedAction();
     } catch (e) {
-      setMsg({ tone: "err", text: apiMessage(e) ?? copy.error });
+      // **Jamais `message`.** `messageDuRefus` lit le CODE du refus et rend une
+      // phrase dans la langue de l'interface ; il retombe sur la générique de
+      // cet écran quand il ne connaît pas le code — jamais sur l'anglais du
+      // serveur (en-tête de `lib/auth/auth-error-codes.ts`).
+      setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, copy.error) });
     } finally {
       setBusy(false);
     }

@@ -28285,3 +28285,227 @@ passe.
 2. **Pendant une panne, plus aucun cooldown ne freine les demandes d'un même membre**
    (puisque rien n'est écrit). Arbitrage assumé : le plafond par IP du gateway reste, et
    pénaliser qui n'a rien reçu est pire. À revoir si une campagne le rend visible.
+
+# D166 — Jamais l'anglais du serveur — 03/12/2026
+
+*Première des deux dettes nommées par D165 : « `getApiErrorMessage` rend encore le `message`
+anglais du serveur en dernier recours ». Le compte a montré qu'il ne s'agissait pas d'une
+fonction, mais d'un patron répété vingt-et-une fois.*
+
+## Le constat se compte, il ne se lit pas
+
+L'en-tête de `apps/user-ui/src/lib/auth/auth-error-codes.ts` énonce la règle depuis le
+premier jour :
+
+> L'API parle anglais (surface publique) ; **le front ne montre JAMAIS un `message` brut de
+> l'API à l'utilisateur.** Il lit `details.code` et construit la phrase dans la langue de
+> l'interface.
+
+| Front | Sites qui affichaient le message brut | Par combien de chemins |
+|---|---|---|
+| Site | **18** | 3 helpers + lectures en ligne |
+| Téléphone | **3** | `default: return err.message` |
+
+Les quatre chemins : `getApiErrorMessage` (`services/auth.api.ts`), `apiMessage`
+(`services/account.api.ts`), `errorText` (local à `PrivacySection.tsx`), et des
+`err?.response?.data?.message || …` écrits directement dans huit composants.
+
+> *Une règle écrite dans un module ne protège personne si rien n'oblige à s'en servir.*
+> C'est D110 mot pour mot, transposé d'un gabarit de largeur à une phrase d'erreur.
+
+**Et comme pour D110, le dépôt avait déjà la bonne forme — en trois exemplaires.**
+`components/carrier/deal/deal.api.ts`, `components/booking/booking.types.ts` et
+`components/rating/rating.api.ts` portent chacun une **liste fermée** de codes et un cas
+`GENERIC` ; leur `message` existe, mais pour le journal. C'est le **code** qui décide de la
+phrase. Les vingt-et-un sites sont simplement ceux que personne n'a convertis.
+
+## Mesuré sur la pile réelle : ce que le membre voyait
+
+Quatre refus provoqués par `curl` sur le gateway, le 03/12 :
+
+| Geste | `message` servi |
+|---|---|
+| Mauvais identifiants | `Invalid email or password` |
+| Mot de passe trop court | `Password must be at least 8 characters long.` |
+| Champs manquants | `Email and password are required!` |
+| Aucune session | `Unauthorized! Token missing.` |
+
+Les quatre en anglais, sous une interface française. Le pire des quatre atterrissait sur la
+**porte sudo** (`SudoGate`) — l'endroit du site où un message incompréhensible coûte le plus
+cher, puisqu'il garde le changement de mot de passe, le changement d'adresse et l'effacement
+du compte.
+
+## La correction, en quatre pièces
+
+### ① Les trois chemins sont SUPPRIMÉS, pas corrigés
+
+```ts
+// AVANT — services/auth.api.ts
+export function getApiErrorMessage(error: unknown, fallback: string) {
+  const data = getApiErrorData(error);
+  return data.message || fallback;   // ← la phrase anglaise du serveur
+}
+```
+
+> *Une fonction dont la seule raison d'être est de violer une règle ne se corrige pas, elle
+> s'enlève.* La remplacer par un repli silencieux aurait laissé un nom rassurant sur un
+> comportement qu'on ne veut plus.
+
+Les trois sont remplacés par un commentaire qui dit ce qui s'est passé et où aller. Une fiche
+vérifie qu'ils ont bien **disparu** et n'ont pas été réécrits.
+
+### ② Un domicile, dans le fichier qui édicte déjà la règle
+
+```ts
+export function messageDuRefus(fr: boolean, erreur: unknown, generique: string): string {
+  const code = lireLeCodeDErreur(erreur);
+  if (code === null) return generique;
+  if (code === "SUDO_REQUIRED") return generique;      // le front AGIT, il ne parle pas
+  if (code in CODE_TO_CHECK) return passwordCodeMessage(fr, code as PasswordRuleCode);
+  if (code === OTP_SEND_FAILED) return otpSendFailedMessage(fr);
+  if (CODES_OTP.includes(code)) return otpCodeMessage(fr, { type: "otp", code });
+  if (code === "EMAIL_ALREADY_USED") return registerCodeMessage(fr, "EMAIL_ALREADY_USED");
+  return (PHRASES_DE_DEMANDE[code] ?? PHRASES_DE_COMPTE[code])?.(fr) ?? generique;
+}
+```
+
+Trois choix portent la conception :
+
+- **Il DÉLÈGUE aux familles déjà traduites** (mot de passe, OTP, inscription) au lieu de les
+  réécrire. *Deux messages pour un même refus, ce sont deux endroits où se tromper et deux
+  textes qui divergeront.* Une fiche compare ses sorties à celles des fonctions existantes.
+- **La générique reste à la charge de l'appelant**, parce que la bonne phrase dépend de
+  l'écran (« Inscription impossible pour le moment », « Impossible de mettre à jour ton mot
+  de passe »…) : *une seule phrase générique pour tout le site dirait moins que chacune des
+  leurs.*
+- **`lireLeCodeDErreur` (D165) accepte désormais l'erreur axios elle-même**, pas seulement
+  son corps. Exiger `getApiErrorData(e)` des appelants obligerait ce module **pur** à
+  connaître axios (frontière A224) ou chaque appelant à se souvenir d'un déballage. *Un
+  lecteur unique qui refuse la forme la plus courante de son entrée se fait contourner.*
+
+### ③ On ne traduit pas 227 codes, on traduit ce qui PARVIENT
+
+La plateforme émet **227** codes distincts. Prétendre les traduire tous serait un
+dictionnaire mort dans six mois. Les codes atteignables par ces sept écrans ont donc été
+relevés **handler par handler**, en découpant les contrôleurs :
+
+```
+verifySudo            NO_SESSION, UNAUTHENTICATED
+changeMyPassword      PASSWORD_SAME_AS_CURRENT, UNAUTHENTICATED
+requestEmailChange    EMAIL_ALREADY_USED, EMAIL_SAME, UNAUTHENTICATED
+confirmEmailChange    EMAIL_ALREADY_USED, EMAIL_CHANGE_EXPIRED, UNAUTHENTICATED
+exportMyData          EXPORT_RATE_LIMITED, UNAUTHENTICATED
+eraseMyAccount        UNAUTHENTICATED, USER_NOT_FOUND
+updateMyPreferences   NOTHING_TO_UPDATE, UNAUTHENTICATED
+privacyService        ERASURE_BLOCKED
+```
+
+**Et ce relevé était faux par construction.** L'appel réel à la pile a rendu
+**`TOKEN_MISSING`** là où l'inventaire annonçait `UNAUTHENTICATED` : le code vient du
+**middleware** (`packages/middleware/isAuthenticated.ts`), qui est devant **toutes** les
+routes membres et qu'une lecture des contrôleurs ne peut pas voir.
+
+> *On n'inventorie pas ce qu'on croit que l'écran reçoit, on inventorie ce qui lui PARVIENT.*
+
+D'où la famille complète : `TOKEN_MISSING`, `TOKEN_EXPIRED`, `TOKEN_INVALID`,
+`SESSION_REVOKED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_RESTRICTED`. Les quatre refus de jeton
+partagent **une seule** phrase (`phraseDeSessionMorte`) : distinguer « jeton absent » de
+« jeton expiré » informerait le membre de la mécanique et pas de son geste.
+`SESSION_REVOKED` en diffère exprès — une session **fermée** n'est pas une session expirée.
+
+`ACCOUNT_SUSPENDED` a **deux** domiciles, et c'est assumé : l'écran de connexion le dit par
+sa clé i18n (D96), ce module pur ne peut pas lire l'i18n. **Une fiche compare les deux au
+caractère près** — même patron que `pricing-example.ts` ou `search-facets.ts`, dupliqués
+exprès avec une fiche qui les confronte. *On ne suppose pas qu'elles sont identiques, on les
+compare.*
+
+`SUDO_REQUIRED` est **volontairement absent** du dictionnaire : le front n'en parle pas, il
+AGIT (il ouvre `SudoGate`, D65). *Un refus sur lequel on agit ne se raconte pas* — lui donner
+une phrase ferait apparaître un message là où un écran doit s'ouvrir.
+
+### ④ Le téléphone, et un écart compté en passant
+
+Les trois `default: return err.message` retombent sur `common.errors.generic`, ajoutée aux
+deux dictionnaires.
+
+Et le compte a trouvé autre chose : le site connaît **quatre** refus de connexion
+(`LOGIN_ERROR_CODES`, D96), le téléphone **trois** — `MISSING_FIELDS` manquait, donc un champ
+vide parvenu au serveur rendait « Email and password are required! » en anglais.
+
+**Les cinq fiches de parité existantes comparaient les textes, les clés, l'ordre et les
+règles — jamais l'APPARTENANCE des deux listes.** C'est D101/D102 appliqué aux refus : *une
+liste fermée est un contrat, et un contrat se vérifie dans les deux sens.*
+
+## La dette restante est BORNÉE, pas cachée
+
+Onze sites ne sont pas convertis (publication de trajet ×8, onboarding Voyageur ×3) : ils
+demandent un relevé des codes de trip-service et de Stripe, qui est un lot à lui seul.
+
+`apps/user-ui/src/lib/auth/recensement-des-messages-bruts.spec.ts` les tient :
+
+- tout fichier lisant le `message` d'une erreur d'API est **converti ou NOMMÉ avec sa raison** ;
+- la raison est obligatoire et fait **plus de vingt caractères** — *une exception sans raison
+  est une omission déguisée* ;
+- **une exception qui nomme un fichier converti ROUGIT** : le lot ①b se signalera tout seul,
+  au fur et à mesure, et aucune exception ne survivra à son objet ;
+- le balayage se garde lui-même (`tous.length > 150`) et **dépouille les commentaires** avant
+  de chercher — cinq d'entre eux citent le défaut pour l'expliquer, et viser la graphie au
+  lieu de l'usage est la faute payée cinq fois ce mois-ci.
+
+> *Un seuil dit « combien », un recensement dit « lequel personne ne surveille », et c'est la
+> seconde question qui coûte.*
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `lib/auth/lecture-des-refus.spec.ts` | **+28** | `messageDuRefus` ne rend jamais le message anglais (code connu, inconnu, absent) ; un code inconnu ne fuit pas l'identifiant (D83) ; huit entrées malformées sans lever ; `SUDO_REQUIRED` sans phrase ; la délégation aux quatre familles ; les douze codes dans les deux langues ; **quatre corps d'erreur CAPTURÉS sur la pile** ; les quatre refus de jeton égaux ; la phrase du compte suspendu comparée au dictionnaire |
+| `lib/auth/recensement-des-messages-bruts.spec.ts` *(nouveau)* | **13** | Le recensement et ses quatre garde-fous ; les trois chemins ont disparu, pas été réécrits |
+| `apps/mobile/src/lib/auth-login-parite.spec.ts` | **+5** | Les deux listes de refus ont les **mêmes membres** ; chaque code a sa phrase dans les deux langues sans montrer l'identifiant ; aucun des deux fronts ne retombe plus sur le message du serveur |
+
+**Contre-épreuves jouées, deux rouges obtenus** : `MISSING_FIELDS` retiré de la liste du
+téléphone → **2 fiches rouges** sur 34 ; `apiMessage` réintroduit dans `account.api.ts` →
+**2 fiches rouges** sur 13 (le recensement voit le fichier non nommé *et* le chemin ressuscité).
+
+## Deux pièges de fiche payés ici
+
+**① `expect(valeur, message)` est un idiome VITEST**, que Jest n'a pas — il ne rougit qu'à
+l'exécution, jamais au typecheck. **②** Pour faire apparaître le nom du fichier dans la
+sortie, le deuxième jet écrivait `expect(X).toBe(X)` : *une assertion verte qui n'affirme
+rien*, soit le pire des deux. `it.each` dit le nom sans rien prétendre.
+
+## Le point le plus net du lot : une règle citée pour ce qu'elle ne dit pas
+
+Le code supprimé dans `otp-verify-view.tsx` portait ce commentaire :
+
+```ts
+default:
+  // Tout autre refus : le message du serveur (RG-MOB-1).
+  return err.message;
+```
+
+Or RG-MOB-1 dit ceci :
+
+> Le mobile est **un client de plus des mêmes API** : aucune règle métier locale, aucun
+> deuxième moteur de prix, aucun deuxième contrat. Le serveur décide (`allowedActions`),
+> l'app reflète — la même règle que le front web.
+
+Elle parle de **qui tranche la règle métier**. Pas de **quelle langue porte la phrase**.
+Afficher un texte anglais n'est pas « refléter une décision du serveur », c'est abdiquer la
+présentation — et le front web, que cette même règle invoque en comparaison, portait déjà
+l'interdiction contraire dans l'en-tête de `auth-error-codes.ts`.
+
+> *Une référence à une règle, dans un commentaire, finit par couvrir ce qu'elle n'autorise
+> pas.* Même famille que D164 (« un contrôle qui porte un nom et fait autre chose est pire
+> qu'un contrôle absent ») et que D166 lui-même : on cite une règle **avec ce qu'elle dit**,
+> jamais avec son seul numéro.
+
+**Dette documentaire trouvée en passant, non corrigée** : `RG-MOB-118` désigne **deux règles
+différentes** dans `YAMBA-DOC-METIER.md` (lignes 7437 et 8012). Renuméroter casserait les
+références existantes ; la collision est donc nommée ici plutôt que réparée à l'aveugle.
+
+## Dette NOMMÉE par ce lot, non corrigée
+
+**Les onze sites du lot ①b**, chacun nommé avec sa raison dans le recensement. Leur
+conversion demande d'abord le relevé des codes de trip-service (publication, dépôt de billet,
+activation) et de l'onboarding Stripe.
