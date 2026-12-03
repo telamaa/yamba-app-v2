@@ -54,7 +54,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound, Mail } from "lucide-react";
 import LoadingDots from "@/components/ui/LoadingDots";
 import { useFlashToast } from "@/hooks/useFlashToast";
 import { sanitizeRedirect, withRedirect } from "@/lib/auth/safe-redirect";
@@ -143,7 +143,13 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false); // A62 — DÉCOCHÉ par défaut (60 min d'inactivité, D27)
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  /**
+   * D161 1B — la confirmation porte l'INTENTION, pas un booléen : elle sert l'étape mot de
+   * passe ET la demande de code. Elle avait été écrite pour le code (D96 2A : « une faute
+   * de frappe = un code qui ne vient jamais, en silence ») — elle le sert enfin.
+   * (`null` = fenêtre fermée.)
+   */
+  const [confirming, setConfirming] = useState<"password" | "code" | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** L'adresse VERROUILLÉE par l'étape 1 ; null = on est entré par « e-mail et mot de passe ». */
   const [lockedEmail, setLockedEmail] = useState<string | null>(null);
@@ -202,11 +208,11 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
       return;
     }
     setError(null);
-    setConfirming(true);
+    setConfirming("password");
   };
 
   const goToPassword = (locked: boolean) => {
-    setConfirming(false);
+    setConfirming(null);
     setLockedEmail(locked ? normalized : null);
     setStep("password");
     // Le mobile pose le focus sur le mot de passe quand l'adresse est connue.
@@ -433,6 +439,23 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
             {tp(clefDAcces.cleDErreur)}
           </div>
         )}
+        {/* D161 1A — LE CODE E-MAIL, PREMIÈRE ALTERNATIVE (après la clé d'accès, qui
+            reste le chemin le plus court là où elle existe — D155). Il passe par la
+            MÊME confirmation d'adresse que « Continuer » : elle a été écrite pour lui.
+            Désactivé tant que l'adresse n'est pas valide — un bouton qui ne peut mener
+            qu'à un message d'erreur est un bouton qui ment (D100). */}
+        {peutDemanderUnCode && (
+          <button
+            type="button"
+            onClick={() => setConfirming("code")}
+            disabled={!emailValid || codePending}
+            aria-busy={codePending}
+            className={methodBtn}
+          >
+            <Mail size={16} aria-hidden="true" />
+            {codePending ? t("codeSending") : t("codeEntry")}
+          </button>
+        )}
         <button type="button" onClick={() => goToPassword(emailValid)} className={methodBtn}>
           <KeyRound size={16} aria-hidden="true" />
           {t("methodPassword")}
@@ -597,14 +620,14 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
       {/* La confirmation d'adresse — le geste du mobile, porté tel quel (2A).
           Une vraie fenêtre : rôle `dialog`, décrite par l'adresse, fermable à
           la touche Échap comme au clic sur le fond. */}
-      {confirming && (
+      {confirming !== null && (
         <div
           // z-220 et non z-60 : en variante MODALE, ce formulaire vit dans la
           // fenêtre « ta session a expiré », qui est à z-210. Une confirmation
           // rendue dessous serait invisible — et le parcours, bloqué.
           className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 px-6"
-          onClick={() => setConfirming(false)}
-          onKeyDown={(e) => e.key === "Escape" && setConfirming(false)}
+          onClick={() => setConfirming(null)}
+          onKeyDown={(e) => e.key === "Escape" && setConfirming(null)}
           role="presentation"
         >
           <div
@@ -620,12 +643,24 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
             <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
               {t("confirmBody")}
             </p>
-            <button type="button" autoFocus onClick={() => goToPassword(true)} className={`${ctaBtn} mt-4`}>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                if (confirming === "code") {
+                  setConfirming(null);
+                  void onDemanderUnCode();
+                  return;
+                }
+                goToPassword(true);
+              }}
+              className={`${ctaBtn} mt-4`}
+            >
               {t("confirmYes")}
             </button>
             <button
               type="button"
-              onClick={() => setConfirming(false)}
+              onClick={() => setConfirming(null)}
               className="mt-3 w-full text-sm font-medium text-slate-700 dark:text-slate-300"
             >
               {t("confirmBack")}

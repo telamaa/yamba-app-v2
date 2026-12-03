@@ -2892,6 +2892,43 @@ deduisent du code ; le troisieme ne se voit qu'en regardant, ou en l'epinglant.*
 telephone par le corps (A201). *Une difference voulue qui n'est pas epinglee finit par
 passer pour un oubli, et quelqu'un l'harmonisera en toute bonne foi.*
 
+### PR 5 (03/12) — la PLACE du code, et la proposition du verrou (D161) — LOT COMPLET
+
+**L'audit a trouve une instruction ecrite le 28/09 pour ce jour precis** : l'en-tete de
+`(auth)/login.tsx` promettait que « le jour du lot, cette navigation bascule vers le
+parcours code ». **Le lot est la, la bascule n'a pas lieu**, et la raison se compte en
+secondes : un mot de passe rempli par le gestionnaire coute ~3 s, un code e-mail ~30 s.
+*Le defaut d'un parcours doit etre le chemin le plus COURT pour le plus grand nombre, pas
+le plus recent qu'on vient d'ecrire.* L'instruction est REECRITE dans l'ecran — *un
+commentaire qui promet un changement qu'on a decide de ne pas faire est un piege pour le
+prochain lecteur.*
+
+- **Le code est la PREMIERE alternative** sur les deux fronts (apres la cle d'acces la ou
+  elle existe, D155), derriere la MEME confirmation d'adresse — ecrite pour lui en 2A de
+  D96, et qui porte desormais l'INTENTION (`'password' | 'code' | null`).
+- **Sans geste tant que l'adresse n'est pas valide** (mesure a l'ecran : desactive puis
+  actif). *Un bouton qui ne peut mener qu'a un message d'erreur est un bouton qui ment.*
+- **Redondance assumee et NOMMEE** : « Continuer » et « Continuer avec e-mail et mot de
+  passe » menent au meme ecran — mais seulement quand l'adresse est valide ; sinon la
+  methode est la seule issue.
+- **Proposition du verrou biometrique** apres une connexion par code reussie : decision
+  PURE (`lib/proposition-du-verrou.ts`), trois conditions, defaut NON. La marque « on a
+  demande » s'ecrit **en posant la question**, pas en lisant la reponse. **Un refus est
+  definitif** — contrairement au consentement analytique qui expire a six mois (A224
+  lot 3), parce que le verrou reste offert en permanence dans Parametres → Securite (D156).
+- **Aucune proposition de cle d'acces sur le site** : l'enregistrer demande la fenetre sudo
+  (D153) que ce chemin n'ouvre pas (D158 0B) — *une proposition qui rouvre le parcours
+  qu'elle vient de conclure n'est pas une commodite, c'est une boucle.*
+- **29 fiches** (mobile 2 354 → 2 373, user-ui 543 → 553) qui gardent une DECISION et non
+  un etat, parite d'ORDRE entre les deux fronts comprise.
+
+**Deux pieges de fiche, dans la meme fiche, tous deux sur de la PROSE** : `not.toContain`
+rougissait sur la CITATION de l'instruction abandonnee (*une assertion negative ne
+distingue pas une promesse de sa citation* — dixieme fois ce mois-ci), puis le motif suivant
+rougissait parce que la phrase vit sur deux lignes dans un commentaire habille d'etoiles.
+*Depouiller les commentaires quand on cherche du CODE ; normaliser l'habillage quand on
+cherche de la PROSE.*
+
 ### Defaut de CI du lot, et il est instructif
 
 Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe
