@@ -41,9 +41,19 @@ describe('D134 ② — un compteur à zéro ne s’affiche pas', () => {
   it('les trois compteurs sont conditionnés', () => {
     // L'écran disait QUATRE fois qu'il n'y avait rien : la phrase d'état, puis
     // trois compteurs toujours présents — donc trois non-signaux (D100/D101).
+    //
+    // **La fiche visait l'OPÉRATEUR, elle veut la RÈGLE** (corrigé le 03/12). Elle
+    // exigeait `badges.X > 0 &&` ; D163 a fait passer l'écran aux rangées du système,
+    // où l'absence se dit `undefined` plutôt que `false`, donc par un ternaire. La règle
+    // — *un compteur à zéro ne s'affiche pas* — était intacte, et la fiche rougissait
+    // quand même : **onzième fois ce mois-ci qu'un motif vise une orthographe au lieu
+    // d'un usage.** On épingle donc la CONDITION, pas la façon de l'écrire.
     const code = lire('src/app/(tabs)/activity.tsx');
     for (const compteur of ['shipmentsToHandle', 'pendingDeals', 'draftTrips']) {
-      expect(code).toMatch(new RegExp(`badges\\.${compteur} > 0 &&`));
+      expect(code).toMatch(new RegExp(`badges\\.${compteur} > 0`));
+      // …et le compteur n'est JAMAIS rendu inconditionnellement : chaque occurrence du
+      // libellé traduit est précédée de sa garde.
+      expect(code).not.toMatch(new RegExp(`\\{t\\('activity\\.${compteur}'`));
     }
   });
 

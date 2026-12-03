@@ -25,6 +25,25 @@
  * (A210 e) : le domicile du Voyageur, le seul endroit où il revient. La
  * carte dit honnêtement que le parcours arrive — elle ne renvoie NULLE PART,
  * l'app est full native (A210 b).
+ *
+ * ── D163 (03/12) — LA GRAMMAIRE DU SYSTÈME, ENFIN ICI ───────────────────
+ * D150 1G avait fait passer **les trois listes** qu'ouvre cet écran des
+ * cartes dessinées à la main aux **blocs arrondis à séparateurs en retrait**
+ * (`BlocDeReglages`, la brique D149). **Cet écran-ci avait été oublié** : on
+ * traversait donc deux grammaires en un geste — un carrefour dessiné à la
+ * main qui ouvre des listes natives.
+ *
+ * DEUX blocs, et la frontière est celle du SENS : ① ce qui t'attend (des
+ * gestes, urgents, qui disparaissent quand il n'y en a pas), ② les portes
+ * (stables, toujours là). *Un bloc groupé dit « ces lignes vont ensemble » ;
+ * mettre une urgence et une porte dans le même groupe dit le contraire.*
+ *
+ * L'invitation à publier RESTE une carte : c'est une proposition, pas une
+ * rangée de liste — *ce qui appelle une action se distingue de ce qui se
+ * parcourt.*
+ *
+ * Et rien d'autre ne bouge : destinations, ordre (D134 1A), compteurs à
+ * partir de un (D134 1B) et règle de disparition sont INTACTS.
  */
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -34,12 +53,15 @@ import { useTranslations } from 'use-intl';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { IdentityGate } from '@/components/identity-gate';
 import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useActivite, useTabBadges } from '@/lib/activite-context';
+import type { NomDIcone } from '@/lib/icones';
 import { choseQuiAttendent, teteDePile, type ChoseQuiAttend } from '@/lib/carrefour';
 import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
 import { useSession } from '@/lib/session-context';
@@ -96,24 +118,23 @@ function ActivityContent() {
     };
 
     return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={aller}
-        style={({ pressed }) => [styles.attente, pressed && styles.pressed]}>
-        <View style={styles.attenteTexte}>
-          <ThemedText type="smallBold" numberOfLines={1}>
-            {libelle}
-          </ThemedText>
-          {left !== null && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('activity.waitingIn', {
+      <RangeeDeReglage
+        icone={ICONE_DE_LATTENTE[chose.type] ?? 'coche-cercle-contour'}
+        libelle={libelle}
+        // L'échéance passe à DROITE, là où une rangée du système met sa valeur :
+        // « dans 2 h » qualifie le geste, il ne le réexplique pas.
+        valeur={
+          left !== null
+            ? t('activity.waitingIn', {
                 remaining: tc(`countdown.${remainingLabel(left).key}`, remainingLabel(left).values),
-              })}
-            </ThemedText>
-          )}
-        </View>
-        <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-      </Pressable>
+              })
+            : undefined
+        }
+        // `attire` passe l'icône au mangue : c'est le SEUL signal de l'écran, et
+        // il est réservé à ce qui demande un geste (jamais aux portes).
+        attire
+        onPressAction={aller}
+      />
     );
   }
 
@@ -136,19 +157,15 @@ function ActivityContent() {
             permanence n'est pas un signal, et ce dépôt l'a déjà payé trois
             fois. */}
         {attendent.length > 0 ? (
-          <View style={styles.bloc}>
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              {t('activity.waitingTitle')}
-            </ThemedText>
+          <BlocDeReglages
+            titre={t('activity.waitingTitle')}
+            // « et 3 autres » sous le bloc, en petit : c'est la grammaire des listes
+            // groupées du système — l'explication appartient au GROUPE, pas à une rangée.
+            pied={reste > 0 ? t('activity.waitingMore', { count: reste }) : undefined}>
             {visibles.map((chose) => (
               <Attente key={`${chose.type}-${chose.id}`} chose={chose} />
             ))}
-            {reste > 0 && (
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('activity.waitingMore', { count: reste })}
-              </ThemedText>
-            )}
-          </View>
+          </BlocDeReglages>
         ) : (
           pret && (
             <ThemedText type="small" themeColor="textSecondary">
@@ -157,9 +174,7 @@ function ActivityContent() {
           )
         )}
 
-        <ThemedText type="smallBold" themeColor="textSecondary">
-          {t('activity.doorsTitle')}
-        </ThemedText>
+        <BlocDeReglages titre={t('activity.doorsTitle')}>
 
         {/* D134 1A — L'ORDRE DU WEB : trajets, demandes, envois. Le membre qui
             passe d'un écran à l'autre ne doit pas réapprendre où regarder.
@@ -174,34 +189,30 @@ function ActivityContent() {
             trois compteurs toujours présents — donc trois non-signaux (« un
             signal toujours là n'est pas un signal », D100/D101). La porte
             reste ouverte, le nombre n'apparaît qu'à partir de un. */}
+        {/* D134 1A — l'ordre du web : trajets, demandes, envois. `Children.toArray`
+            de la brique écarte les rangées conditionnelles, donc un compte sans rôle
+            Voyageur ne laisse aucun séparateur fantôme derrière lui. */}
         {isCarrier && (
-          <View style={styles.counters}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/trips/mine')}
-              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
-              <ThemedText type="smallBold">{t('activity.myTrips')}</ThemedText>
-              {badges.draftTrips > 0 && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
-                  {t('activity.draftTrips', { count: badges.draftTrips })}
-                </ThemedText>
-              )}
-              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/deals/mine')}
-              style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
-              <ThemedText type="smallBold">{t('activity.myDeals')}</ThemedText>
-              {badges.pendingDeals > 0 && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
-                  {t('activity.pendingDeals', { count: badges.pendingDeals })}
-                </ThemedText>
-              )}
-              <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-            </Pressable>
-          </View>
+          <RangeeDeReglage
+            icone="calendrier"
+            libelle={t('activity.myTrips')}
+            valeur={
+              badges.draftTrips > 0 ? t('activity.draftTrips', { count: badges.draftTrips }) : undefined
+            }
+            onPressAction={() => router.push('/trips/mine')}
+          />
+        )}
+        {isCarrier && (
+          <RangeeDeReglage
+            icone="message"
+            libelle={t('activity.myDeals')}
+            valeur={
+              badges.pendingDeals > 0
+                ? t('activity.pendingDeals', { count: badges.pendingDeals })
+                : undefined
+            }
+            onPressAction={() => router.push('/deals/mine')}
+          />
         )}
 
         {/* D112 — LA FACE EXPÉDITEUR, qui n'existait pas. `isCarrier &&`
@@ -210,20 +221,17 @@ function ActivityContent() {
             devenir Voyageur, sur l'onglet censé servir « les deux faces ».
             Cette porte est ouverte à TOUT LE MONDE — tout compte peut
             envoyer, et c'est par ici qu'on retrouve le suivi d'un colis. */}
-        <View style={styles.counters}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/shipments/mine')}
-            style={({ pressed }) => [styles.lien, pressed && styles.pressed]}>
-            <ThemedText type="smallBold">{t('activity.myShipments')}</ThemedText>
-            {badges.shipmentsToHandle > 0 && (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.lienCompte}>
-                {t('activity.shipmentsToHandle', { count: badges.shipmentsToHandle })}
-              </ThemedText>
-            )}
-            <Ionicons name="chevron-forward" size={16} color={Brand.mango} />
-          </Pressable>
-        </View>
+        <RangeeDeReglage
+          icone="colis"
+          libelle={t('activity.myShipments')}
+          valeur={
+            badges.shipmentsToHandle > 0
+              ? t('activity.shipmentsToHandle', { count: badges.shipmentsToHandle })
+              : undefined
+          }
+          onPressAction={() => router.push('/shipments/mine')}
+        />
+        </BlocDeReglages>
 
         {/* La porte de « Publier ». Le bouton est né AVEC le formulaire, et
             actif du premier jour — c'est ce que cette carte promettait depuis
@@ -251,6 +259,19 @@ function ActivityContent() {
     </ThemedView>
   );
 }
+
+/**
+ * D143 — **une icône se nomme par ce qu'elle VEUT DIRE**, jamais par un glyphe
+ * d'Apple ou de Google. La table est ici, en un seul endroit : un sixième type
+ * d'attente ajouté à `carrefour.ts` et oublié ici retombe sur la coche de
+ * confirmation, jamais sur une case vide.
+ */
+const ICONE_DE_LATTENTE: Partial<Record<ChoseQuiAttend['type'], NomDIcone>> = {
+  repondre: 'message',
+  prendre: 'colis',
+  remettre: 'echanger',
+  noter: 'etoile',
+};
 
 export default function ActivityScreen() {
   return (
@@ -285,35 +306,6 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     paddingTop: Spacing.two,
-  },
-  counters: {
-    gap: Spacing.two,
-  },
-  bloc: {
-    gap: Spacing.two,
-  },
-  attente: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  attenteTexte: {
-    flex: 1,
-    minWidth: 0,
-  },
-  lien: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  lienCompte: {
-    flex: 1,
-    minWidth: 0,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   publishCta: {
     backgroundColor: Brand.mango,

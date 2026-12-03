@@ -22,8 +22,10 @@ import { resolve } from 'node:path';
 import {
   CLE_PROPOSITION_DU_VERROU,
   DEJA_DEMANDE,
+  cleDEchecDArmement,
   doitProposerLeVerrou,
   estDejaDemande,
+  suiteDUnEchecDArmement,
 } from './proposition-du-verrou';
 
 const lire = (chemin: string) => readFileSync(resolve(__dirname, chemin), 'utf8');
@@ -143,6 +145,63 @@ describe('④ la proposition du verrou : une fois, et le défaut est NON', () =>
     expect(CLE_PROPOSITION_DU_VERROU).toBe('verrou_biometrique_propose');
     // Aucun secret, aucune adresse : un fait de l'appareil.
     expect(CLE_PROPOSITION_DU_VERROU).not.toMatch(/@|token|secret|code/);
+  });
+});
+
+describe('⑤ un armement qui ÉCHOUE ne se tait pas (défaut trouvé sur un iPhone réel)', () => {
+  it('les deux seules suites utiles : réessayer, ou renoncer', () => {
+    // L'appareil ne PEUT pas poser le verrou : retenter ne changerait rien, et proposer
+    // de réessayer serait mentir une seconde fois.
+    expect(suiteDUnEchecDArmement('indisponible')).toBe('abandonner');
+    expect(suiteDUnEchecDArmement('sansSentinelle')).toBe('abandonner'); // le cas d'Expo Go
+    // Le geste n'a pas abouti : retenter a un sens.
+    for (const issue of ['annule', 'echoue', 'bloque']) {
+      expect(suiteDUnEchecDArmement(issue)).toBe('reessayer');
+    }
+  });
+
+  it('une issue INCONNUE laisse la main au membre', () => {
+    // Liste fermée du côté « on ne peut rien y faire » : une version future du paquet qui
+    // inventerait un mot ne doit pas fermer la porte sur un terme qu'on n'a pas su lire.
+    for (const inconnu of ['wat', '', 'nouveau_motif']) {
+      expect(suiteDUnEchecDArmement(inconnu)).toBe('reessayer');
+    }
+  });
+
+  it('la clé du message est calculée à partir de la suite, pas de l’issue brute', () => {
+    expect(cleDEchecDArmement('sansSentinelle')).toBe('loginCode.verrou.echecs.abandonner');
+    expect(cleDEchecDArmement('annule')).toBe('loginCode.verrou.echecs.reessayer');
+    // Jamais l'identifiant technique dans la clé : ce serait le défaut D83 déplacé.
+    expect(cleDEchecDArmement('sansSentinelle')).not.toContain('sansSentinelle');
+  });
+
+  it('l’écran LIT l’issue et RESTE : il ne referme plus en silence', () => {
+    // La première version refermait dans un `.finally()` sans regarder ce qu'`armer()`
+    // avait rendu — le membre repartait en croyant le verrou posé.
+    const bloc = /if \(proposerLeVerrou\) \{[\s\S]*?\n  \}/.exec(ecranCode)?.[0] ?? '';
+    expect(bloc).toContain('if (issue === null)');
+    expect(bloc).toContain('setEchec(issue)');
+    // Le `.finally()` ne referme plus rien : il ne fait que rendre le bouton.
+    expect(bloc).toMatch(/\.finally\(\(\) => setArmement\(false\)\)/);
+  });
+
+  it('et quand retenter ne sert à rien, le bouton d’action DISPARAÎT', () => {
+    const bloc = /if \(proposerLeVerrou\) \{[\s\S]*?\n  \}/.exec(ecranCode)?.[0] ?? '';
+    expect(bloc).toContain("suiteDUnEchecDArmement(echec) === 'reessayer'");
+    // …mais la sortie, elle, reste TOUJOURS là : aucun cul-de-sac, quel que soit l'échec.
+    expect(bloc).toContain("t('loginCode.verrou.plusTard')");
+  });
+
+  it('les deux messages existent dans les DEUX langues', () => {
+    for (const locale of ['fr', 'en']) {
+      const dico = JSON.parse(readFileSync(resolve(__dirname, `../../messages/${locale}/auth.json`), 'utf8'));
+      for (const suite of ['reessayer', 'abandonner']) {
+        const phrase = dico.loginCode?.verrou?.echecs?.[suite];
+        expect({ locale, suite, type: typeof phrase }).toEqual({ locale, suite, type: 'string' });
+        expect(String(phrase)).not.toMatch(/[A-Z_]{6,}/); // aucun identifiant technique
+      }
+      expect(typeof dico.loginCode?.verrou?.reessayer).toBe('string');
+    }
   });
 });
 

@@ -56,3 +56,42 @@ export type EtatDeLaProposition = {
 export function doitProposerLeVerrou(etat: EtatDeLaProposition): boolean {
   return etat.aptitude === 'prete' && etat.actif === false && etat.dejaDemande === false;
 }
+
+/* ══ Ce qu'on fait d'un ARMEMENT QUI ÉCHOUE ═══════════════════════════════ */
+
+/**
+ * **Défaut trouvé sur un iPhone réel, le 03/12** — et il était à moi, pas à Expo Go.
+ *
+ * `armer()` rend `null` en cas de succès, et une ISSUE sinon. La première version de la
+ * proposition **ignorait cette issue** et refermait l'écran dans un `.finally()` : le
+ * membre tapait « Activer le verrou », aucun geste biométrique n'apparaissait, l'écran se
+ * fermait — et rien ne lui disait que le verrou n'était pas posé. *Il repartait en croyant
+ * l'avoir activé.*
+ *
+ * C'est la règle que l'écran des Paramètres applique déjà, et que celui-ci avait manquée :
+ * **une bascule n'affiche que ce qui est ENREGISTRÉ** (là-bas, l'interrupteur reste à OFF,
+ * et son immobilité EST le message). Ici il n'y a pas d'interrupteur : il faut donc le dire.
+ *
+ * ── DEUX SUITES, PARCE QU'IL N'Y EN A QUE DEUX D'UTILES ────────────────────────────────
+ * · `reessayer` — le geste n'a pas abouti (annulé, non reconnu, biométrie bloquée par
+ *   l'appareil). Retenter a un sens.
+ * · `abandonner` — l'appareil ne PEUT pas poser ce verrou (biométrie indisponible, ou le
+ *   trousseau refuse la sentinelle : c'est le cas d'Expo Go). Retenter ne changerait rien,
+ *   et proposer de réessayer serait mentir une seconde fois.
+ *
+ * *Un refus utile dit ce qui s'est passé ET ce qu'on peut en faire ; sans la seconde
+ * moitié, il n'est qu'une mauvaise nouvelle.*
+ */
+export type SuiteDUnEchec = 'reessayer' | 'abandonner';
+
+export function suiteDUnEchecDArmement(issue: string): SuiteDUnEchec {
+  // Liste FERMÉE du côté « on ne peut rien y faire » : toute issue inconnue d'une version
+  // future du paquet retombe sur `reessayer`, qui laisse la main au membre plutôt que de
+  // lui fermer la porte sur un mot qu'on n'a pas su lire.
+  return issue === 'indisponible' || issue === 'sansSentinelle' ? 'abandonner' : 'reessayer';
+}
+
+/** La clé i18n du message d'échec. Calculée — d'où la fiche qui la confronte aux dictionnaires. */
+export function cleDEchecDArmement(issue: string): string {
+  return `loginCode.verrou.echecs.${suiteDUnEchecDArmement(issue)}`;
+}
