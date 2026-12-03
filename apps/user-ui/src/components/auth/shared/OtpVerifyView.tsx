@@ -52,7 +52,8 @@ import {
   resendPhase,
   showValidity,
 } from "@/lib/auth/otp-display";
-import { OTP_SEND_FAILED, lireLeCodeDErreur, otpSendFailedMessage } from "@/lib/auth/auth-error-codes";
+import { OTP_SEND_FAILED, otpSendFailedMessage } from "@/lib/auth/auth-error-codes";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { webmailUrl } from "@/lib/auth/webmail";
 import AuthHeroVisual from "@/components/auth/visual/AuthHeroVisual";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";

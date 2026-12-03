@@ -28509,3 +28509,147 @@ références existantes ; la collision est donc nommée ici plutôt que réparé
 **Les onze sites du lot ①b**, chacun nommé avec sa raison dans le recensement. Leur
 conversion demande d'abord le relevé des codes de trip-service (publication, dépôt de billet,
 activation) et de l'onboarding Stripe.
+
+# D166 bis — Les onze derniers sites, et un balayage à double sens — 03/12/2026
+
+*Lot ①b : les onze sites que D166 avait **nommés** dans son recensement, avec la raison
+« dépend du relevé des codes de trip-service et de Stripe ».*
+
+## Le recensement de D166 a rougi tout seul
+
+C'est le fait le plus intéressant du lot, et il est arrivé sans effort. D166 avait posé neuf
+exceptions, dont **cinq** portant la raison « lot ①b, non converti ». Les cinq fichiers
+convertis, la fiche est passée au rouge en les nommant un par un :
+
+```
+● aucune exception ne survit à son objet
+  + Array [
+  +   "components/carrier/CarrierOnboardingWizard.tsx",
+  +   "components/trips/detail/TripDetails.tsx",
+  +   "components/trips/create/TripDocumentsManager.tsx",
+  +   "components/trips/create/CreateTripWizard.tsx",
+  +   "components/trips/create/CreateTripMobile.tsx",
+  + ]
+```
+
+> *Un garde-fou qui n'a jamais rougi n'est pas un garde-fou, c'est une intention.* La
+> contre-épreuve n'a pas eu à être fabriquée : elle est arrivée toute seule, en faisant le
+> travail.
+
+## Le mécanisme déménage, parce que le nom compte
+
+D166 avait posé `messageDuRefus` dans `lib/auth/auth-error-codes.ts`. Cela tenait tant que
+les codes venaient de l'auth-service. Le lot ①b y ajoute ceux de **trip-service** — et un
+fichier nommé « codes d'erreur de l'auth-service » qui porterait les refus de publication
+d'un trajet serait *un nom qui ne dit plus ce que le fichier fait*, le défaut que D164
+dénonce.
+
+| Avant | Après |
+|---|---|
+| `lib/auth/auth-error-codes.ts` → mécanisme + dictionnaires + familles d'auth | `lib/api/refus-de-l-api.ts` → **le mécanisme et les dictionnaires** |
+| | `lib/auth/auth-error-codes.ts` → **les familles d'auth seules**, comme son en-tête l'annonce |
+| `lib/auth/lecture-des-refus.spec.ts` → tout | `lib/api/refus-de-l-api.spec.ts` + `lib/api/recensement-…spec.ts` + `lib/auth/lecture-des-refus.spec.ts` |
+
+*Une fiche rangée loin de son module se lit comme une fiche d'autre chose.*
+
+Les dictionnaires restent **séparés par domaine** (`PHRASES_DE_COMPTE`, `PHRASES_DE_DEMANDE`,
+`PHRASES_DE_TRAJET`, `PHRASES_DE_VOYAGEUR`) pour qu'on voie d'où vient chaque refus, et
+**fusionnés à la lecture** pour qu'il n'y ait qu'un point d'entrée. Un domaine
+supplémentaire s'ajoute à un seul endroit.
+
+**Et le recensement d'A224 lot 5 a vu le nouveau module le jour même** : `nx test user-ui`
+est passé rouge sur « tout ce qui porte une règle est couvert, ou nommé » tant que
+`refus-de-l-api.ts` n'avait pas sa fiche. L'outil anti-omission fonctionne.
+
+## Chaque refus de publication NOMME ce qui manque
+
+Les sept `PUBLISH_*_REQUIRED` auraient pu partager une phrase — « ton trajet est
+incomplet ». Plus court, et strictement moins utile.
+
+> *Un refus qui ne dit pas QUOI corriger oblige à chercher, et chercher sur un formulaire de
+> publication, c'est abandonner.*
+
+```ts
+PUBLISH_ROUTE_REQUIRED:     "Il manque l'itinéraire : indique la ville de départ et celle d'arrivée."
+PUBLISH_DEPARTURE_REQUIRED: "Il manque la date de départ."
+PUBLISH_MODE_REQUIRED:      "Il manque le moyen de transport."
+PUBLISH_CATEGORY_REQUIRED:  "Il manque les familles de colis que tu acceptes."
+PUBLISH_COUNTRY_REQUIRED:   "Il manque le pays de l'une des deux villes."
+PUBLISH_PICKUP_REQUIRED:    "Il manque le point de récupération du colis."
+PUBLISH_DELIVERY_REQUIRED:  "Il manque le point de livraison."
+```
+
+Une fiche interdit la fusion paresseuse : sept codes, **sept phrases distinctes**, comptées.
+
+Deux autres propriétés sont tenues par fiche :
+
+- **Aucune phrase ne porte de CHIFFRE.** `DOCUMENT_TOO_LARGE` ne dit pas « 5 Mo »,
+  `DOCUMENT_LIMIT_REACHED` ne dit pas « 3 documents ». Recopier un plafond ici en ferait une
+  **seconde source** qui dérive au premier réglage — défaut nommé par D130 ④, où « 5 Mo max »
+  traînait sur la page anglaise.
+- **`TRIP_HAS_ACTIVE_DEALS` dit le geste suivant** : « une réservation est encore en cours sur
+  ce trajet : annule-la d'abord » (D72, ANN-02). *Un refus qui n'indique pas le geste suivant
+  est une porte sans sortie* (D104).
+
+## Le contrat se vérifie dans les DEUX sens — et ça paie immédiatement
+
+Une fiche lit les deux contrôleurs du serveur et exige que **tout code émis** sur ces routes
+soit traduit par le site :
+
+```ts
+const SOURCES = [
+  "../../../../trip-service/src/controllers/trip.controller.ts",
+  "../../../../auth-service/src/controller/carrier.controller.ts",
+];
+// lu avec readFileSync, JAMAIS par un import : un import à travers une frontière
+// de projet est une dépendance de BUILD, qui coupleraient deux contrôles de CI (D93).
+const oublies = codesEmis().filter((c) => !new Set(CODES_TRADUITS).has(c));
+expect(oublies).toEqual([]);
+```
+
+**Trois codes trouvés dès le premier passage**, que le site rendait en générique :
+
+| Code | Ce qu'il voulait dire |
+|---|---|
+| `STRIPE_ACCOUNT_MISSING` | le compte de paiement n'est pas encore créé |
+| `TRIP_STATE_CHANGED` | le trajet a changé entre-temps (verrou optimiste) |
+| `INVALID_ID` | la référence est malformée |
+
+C'est le sens que les cinq fiches de parité du dépôt ne regardaient pas : *ce que le serveur
+peut envoyer que le client ne sait pas lire* (D101/D102 appliqué aux refus).
+
+**Contre-épreuve jouée** : un `PUBLISH_SIEGE_REQUIRED` ajouté temporairement à
+`trip.controller.ts` → la fiche de **user-ui** rouge, le code nommé. Serveur restauré,
+`git status` propre.
+
+## La liste d'exceptions a été écrite, puis retirée
+
+Son premier jet nommait `UNAUTHENTICATED` et `MISSING_FIELDS` — deux codes précisément
+**traduits** par le dictionnaire du compte. *Une exception qui nomme un cas couvert n'excuse
+rien, elle brouille la lecture.* Et une échappatoire construite d'avance, vide, rendait deux
+fiches vacantes : *un balayage qui ne balaie rien est vert pour la pire des raisons.*
+
+Elle disparaît. Le jour où un code légitimement hors de portée apparaîtra, la fiche rougira —
+et c'est là, avec le cas réel sous les yeux, qu'on décidera de le traduire ou de le nommer.
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `lib/api/refus-de-l-api.spec.ts` *(nouveau, reprend les fiches de D166)* | **+30** | Les 25 codes de trajet et de Voyageur dans les deux langues, sans identifiant technique ; sept refus de publication = sept phrases ; aucune phrase avec un chiffre ; `TRIP_HAS_ACTIVE_DEALS` nomme l'annulation ; le **balayage à double sens** et son garde |
+| `lib/api/recensement-des-messages-bruts.spec.ts` *(déplacé)* | 8 | Les quatre exceptions restantes, toutes de la forme « porté pour le journal » |
+| `lib/auth/lecture-des-refus.spec.ts` | *allégé* | Les familles d'auth seules |
+
+## Le piège repayé, une troisième fois
+
+`TypeScript (fiches de test)` a de nouveau attrapé ce que Jest laissait passer : la fiche
+allégée gardait **quatre imports morts** (`lireLeCodeDErreur`, `messageDuRefus`,
+`readFileSync`, `join`) vers un module qui ne les exporte plus. Jest reste vert — un import
+nommé inexistant vaut `undefined` et ne casse rien tant que personne ne l'appelle. `tsc`, lui,
+le refuse. *Troisième fois en deux lots que ce contrôle paie son existence.*
+
+Un autre, plus bête et plus instructif : l'insertion automatique d'un `import` « après la
+dernière ligne commençant par `import ` » l'a glissé **au milieu d'un import multiligne**,
+puis **dans le corps d'un composant**. La bonne ancre n'est pas la dernière ligne qui
+*ressemble* à un import, c'est la directive `"use client"`. *Un repère syntaxique choisi par
+sa forme et non par sa structure se trompe dès que la forme varie.*

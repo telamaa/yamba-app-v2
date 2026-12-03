@@ -16,7 +16,7 @@ import PasskeysSection from "@/components/dashboard/sections/PasskeysSection"; /
 import PrivacySection from "@/components/dashboard/sections/PrivacySection";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import useUser from "@/hooks/useUser";
-import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useLocale } from "next-intl";
 import { changePassword, confirmEmailChange, fetchMySessions, isSudoRequired, requestEmailChange, revokeAllSessions, revokeOtherSessions, revokeSession, type MemberSession } from "@/services/account.api";
 

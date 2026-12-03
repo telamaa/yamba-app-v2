@@ -28,11 +28,22 @@
  * *Une fiche de recensement avec des faux positifs est inconfortable mais
  * récupérable ; une avec des faux NÉGATIFS est pire qu'absente, parce qu'elle
  * rassure* (A224 lot 5, dont le détecteur contenait lui-même une omission).
+ *
+ * ── LE GARDE-FOU A ÉTÉ ÉPROUVÉ EN SERVICE, PAS EN FICHE ──────────────────────
+ * Le lot ①a avait nommé **neuf** exceptions, dont cinq portant la raison « lot
+ * ①b, non converti ». Le lot ①b les a converties — et **la fiche a rougi sur
+ * les cinq**, en les nommant une par une. *Une exception qui survit à son objet
+ * est un mensonge silencieux*, et celle-là ne survit pas : la contre-épreuve
+ * n'a pas eu à être fabriquée, elle est arrivée toute seule.
+ *
+ * Les quatre exceptions restantes sont d'une autre nature : elles portent le
+ * `message` dans une erreur TYPÉE, pour le journal, et c'est le `code` qui
+ * décide de la phrase. Elles ne se convertiront jamais — leur raison le dit.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const RACINE = join(__dirname, "..", "..");
+const RACINE = join(__dirname, "..", "..");  // lib/api → src
 
 /**
  * Les fichiers qui lisent encore le `message` d'une erreur d'API, avec la raison
@@ -48,16 +59,6 @@ const EXCEPTIONS: Record<string, string> = {
     "Porté par BookingApiError ; useBookingCheckout ne lit que son `code` contre une liste fermée, avec repli GENERIC.",
   "components/rating/rating.api.ts":
     "Porté par RatingApiError ; les écrans de notation branchent sur RatingApiErrorCode, jamais sur le message.",
-  "components/carrier/CarrierOnboardingWizard.tsx":
-    "Lot ①b, non converti : les codes de l'onboarding Stripe doivent d'abord être relevés route par route (trois sites).",
-  "components/trips/detail/TripDetails.tsx":
-    "Lot ①b, non converti : dépend du relevé des codes de trip-service sur l'activation d'un trajet.",
-  "components/trips/create/TripDocumentsManager.tsx":
-    "Lot ①b, non converti : dépend du relevé des codes de trip-service sur le dépôt de billet.",
-  "components/trips/create/CreateTripWizard.tsx":
-    "Lot ①b, non converti : trois sites, dépend du relevé des codes de publication de trip-service.",
-  "components/trips/create/CreateTripMobile.tsx":
-    "Lot ①b, non converti : trois sites, jumeau mobile de CreateTripWizard — les deux se convertiront ensemble.",
 };
 
 /** Un fichier lit-il le `message` d'une erreur d'API ? On vise l'USAGE, pas le mot. */

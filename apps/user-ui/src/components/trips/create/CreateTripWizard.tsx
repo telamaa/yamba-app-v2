@@ -27,6 +27,7 @@ import StepReview from "./steps/StepReview";
 import { ErrorSummary } from "./TripFormUi";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { preparerLeRetour, retourPossible } from "@/lib/trips/retour-de-trajet";
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 
 const MANGO = "#FF9900";
 const TEAL = "#0F766E";
@@ -159,9 +160,12 @@ export default function CreateTripWizard() {
       };
 
       const onError = (err: any) => {
-        const message =
-          err?.response?.data?.message ||
-          (isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft");
+        // Jamais `message` : le CODE décide, et la générique de ce geste sinon.
+        const message = messageDuRefus(
+          isFr,
+          err,
+          isFr ? "Erreur lors de la sauvegarde" : "Failed to save draft"
+        );
         toast.error(message, { duration: Infinity, closeButton: true });
       };
 
@@ -192,9 +196,11 @@ export default function CreateTripWizard() {
             router.push("/dashboard/trips");
           },
           onError: (err: any) => {
-            const message =
-              err?.response?.data?.message ||
-              (isFr ? "Erreur lors de la mise à jour" : "Failed to update trip");
+            const message = messageDuRefus(
+              isFr,
+              err,
+              isFr ? "Erreur lors de la mise à jour" : "Failed to update trip"
+            );
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }
@@ -214,9 +220,11 @@ export default function CreateTripWizard() {
             setPublie({ retour });
           },
           onError: (err: any) => {
-            const message =
-              err?.response?.data?.message ||
-              (isFr ? "Erreur lors de la publication" : "Failed to publish trip");
+            const message = messageDuRefus(
+              isFr,
+              err,
+              isFr ? "Erreur lors de la publication" : "Failed to publish trip"
+            );
             toast.error(message, { duration: 8000, closeButton: true });
           },
         }

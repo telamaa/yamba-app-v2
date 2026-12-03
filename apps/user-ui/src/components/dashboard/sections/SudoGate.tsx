@@ -9,7 +9,7 @@
 import { useState } from "react";
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import { requestSudoCode, verifySudo } from "@/services/account.api";
-import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useLocale } from "next-intl";
 
 export default function SudoGate({ copy, onVerifiedAction, onCancelAction }: { copy: DashboardCopy["sudo"]; onVerifiedAction: () => void | Promise<void>; onCancelAction?: () => void }) {

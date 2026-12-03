@@ -15,7 +15,7 @@ import { CardSection } from "@/components/dashboard/DashboardUI";
 import useUser from "@/hooks/useUser";
 import { ErasureBlockedError, downloadMyData, eraseMyAccount, fetchErasureBlockers, updateMyPreferences, type ErasureBlocker } from "@/services/privacy.api";
 import { isSudoRequired } from "@/services/account.api";
-import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useLocale } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";

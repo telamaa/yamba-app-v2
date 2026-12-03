@@ -1,5 +1,6 @@
 "use client";
 
+import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -286,7 +287,7 @@ export default function CarrierOnboardingWizard() {
       setCurrentStep("stripe");
       setShowErrors(false);
     } catch (err: any) {
-      setError(err?.response?.data?.message || copy.genericError);
+      setError(messageDuRefus(isFr, err, copy.genericError));
     } finally {
       setIsSaving(false);
     }
@@ -301,7 +302,7 @@ export default function CarrierOnboardingWizard() {
       if (url) window.location.href = url;
       else setError(copy.genericError);
     } catch (err: any) {
-      setError(err?.response?.data?.message || copy.genericError);
+      setError(messageDuRefus(isFr, err, copy.genericError));
     } finally {
       setIsStripeLoading(false);
     }
@@ -320,7 +321,7 @@ export default function CarrierOnboardingWizard() {
       clearProfile();
       setIsComplete(true);
     } catch (err: any) {
-      setError(err?.response?.data?.message || copy.genericError);
+      setError(messageDuRefus(isFr, err, copy.genericError));
     } finally {
       setIsSaving(false);
     }
