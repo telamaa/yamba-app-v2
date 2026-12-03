@@ -21902,3 +21902,130 @@ Et les deux refus ne se valent pas :
 | Fiches mobile | 2 399 / 111 suites | **2 418 / 112 suites** |
 | Valeurs animées pour 24 pastilles | — | **1** |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Rouvrir une vieille branche, et ce que « accessible » veut dire (#488, D164)
+
+**Ce que ce chapitre enseigne** : comment on instruit une branche oubliée avant de la
+rouvrir, pourquoi un `aria-label` peut ne rien annoncer du tout, ce que `sr-only` fait
+exactement, et comment on supprime une possibilité au lieu de la déconseiller.
+
+---
+
+## Partie 1 — Une branche ne se rouvre pas, elle s'instruit
+
+La demande était « ouvre une PR ». Le réflexe : `gh pr create`. **Ce réflexe aurait
+introduit une régression.**
+
+La méthode, en trois mesures et dans cet ordre :
+
+| Question | Commande | Ce qu'elle a dit |
+|---|---|---|
+| Les fichiers existent-ils encore ? | `git cat-file -e origin/dev:<f>` | les six, oui |
+| Qu'a fait `dev` depuis ? | `git diff --stat <base> origin/dev -- <f>` | `StepParcel.tsx` : **979 lignes** changées |
+| Par qui, et pourquoi ? | `git log --oneline <base>..origin/dev -- <f>` | **13 commits**, dont « le vrai prix » |
+
+Puis, point par point, la question qui tranche : *ce défaut existe-t-il encore ?* Cinq fois
+non. Et une fois **pire que non** : la branche supprimait une clé i18n comme « morte », or
+`git grep ipidLink origin/dev` la montre **consommée** depuis.
+
+> *Un correctif qu'on n'ouvre pas en PR ne dort pas, il pourrit.* Un diff reste valide
+> indéfiniment pour `git`, jamais pour le produit. **La question n'est pas « est-ce que ça
+> s'applique ? » mais « est-ce que c'est encore vrai ? »** — `git` répond à la première,
+> seule une relecture du code d'aujourd'hui répond à la seconde.
+
+---
+
+## Partie 2 — Un `aria-label` sur un conteneur n'annonce rien
+
+Première version de la correction :
+
+```tsx
+<div className="border-b …" aria-label={etiquetteDuPasAPas(nom, compte)}>
+```
+
+**Elle n'aurait rien annoncé.** La règle ARIA est contre-intuitive : `aria-label` ne
+s'applique qu'aux éléments ayant un **rôle** qui accepte un nom accessible — un bouton, un
+lien, une région, un groupe. Sur un `<div>` nu (rôle `generic`), il est **ignoré** par les
+lecteurs d'écran.
+
+Deux remèdes corrects :
+
+| Remède | Quand |
+|---|---|
+| `role="group"` + `aria-label` | Le bloc est un **conteneur** qu'on veut nommer en y entrant |
+| **`sr-only`** sur un vrai texte | On veut qu'une **phrase soit lue**, sans l'afficher |
+
+Ici c'est le second : on veut qu'« Colis, étape 1 sur 4 » soit *lu*. `sr-only` est une
+classe Tailwind qui sort le texte du flux visuel (1 px, `clip-path`) **sans** le retirer de
+l'arbre d'accessibilité — contrairement à `display: none` ou `visibility: hidden`, qui le
+retirent des deux.
+
+Et son complément : `aria-hidden` sur les pastilles. *Une décoration qui répète une
+information la double pour l'œil et la triple pour l'oreille.*
+
+> **Le piège de méthode, plus large que l'ARIA** : la première version **paraissait** faite.
+> Rien n'aurait rougi, rien n'aurait changé à l'écran, et la ligne « accessibilité » aurait
+> été cochée. *Une correction invisible qui ne corrige rien est pire qu'une absence de
+> correction : elle ferme le sujet.*
+
+---
+
+## Partie 3 — Retirer un prop plutôt que le déconseiller
+
+Le défaut : deux contrôles branchés sur le même geste. Trois façons de le corriger :
+
+| Forme | Ce qui empêche le retour du défaut |
+|---|---|
+| Un commentaire « ne passez pas les deux » | rien |
+| `onBackAction?: () => void` optionnel | rien : on peut toujours le passer |
+| **Le prop n'existe plus** ✅ | le compilateur |
+
+> *Une charte ne se défait pas par malice, elle se défait par un prop de trop* (D105). La
+> forme la plus solide d'une règle d'interface est **l'impossibilité de l'enfreindre**, pas
+> son énoncé.
+
+Même raisonnement pour le nombre d'étapes : `NOMBRE_DETAPES = ETAPES_DE_RESERVATION.length`
+plutôt qu'un `4`. **Un littéral recopié est un littéral qui divergera** — ici il l'était
+déjà, en deux copies de `STEP_KEYS`.
+
+Et une fonction d'accès **totale** vaut mieux qu'un index nu :
+
+```ts
+export function cleDEtape(numero: number): CleDEtape {
+  return ETAPES_DE_RESERVATION[Math.trunc(numero) - 1] ?? ETAPES_DE_RESERVATION[0];
+}
+```
+
+`STEP_KEYS[current - 1]` rendait `undefined` hors plage. En TypeScript, **l'indexation d'un
+tableau ne se type pas comme faillible** (sans `noUncheckedIndexedAccess`) : le compilateur
+promettait une clé, l'exécution rendait `undefined`, et next-intl affichait
+`steps.undefined` — *le chemin de la clé lu par le membre*, défaut D83.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Rouvrir une branche sans l'instruire | `git log` sur un seul fichier : 13 commits | Vérifier point par point ce qui est encore vrai |
+| `aria-label` sur un `<div>` nu | La question « qui l'annonce ? » | `sr-only`, ou un rôle |
+| `const module` dans une fiche Jest | Suite rouge **au parse**, 0 test | Un autre nom ; le typecheck ne voit pas la portée CJS |
+| Compter une variable dans du texte | La fiche : 3 occurrences au lieu de 2 | Dépouiller les littéraux avant de compter |
+
+## Pour aller plus loin
+
+- **ARIA in HTML**, la section « Accessible name » : la liste des rôles qui acceptent un
+  nom. À lire une fois, elle évite dix corrections invisibles.
+- **Dans ce dépôt** : les neuf usages de `sr-only` (les trois formulaires d'auth gardent
+  ainsi le NOM d'un bouton dont le label est remplacé par des points pulsés — D98).
+- **`noUncheckedIndexedAccess`** : l'option TypeScript qui aurait signalé le `[current - 1]`.
+  Elle n'est pas activée ici ; la fonction totale est le remède local.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches user-ui | 553 / 34 suites | **574 / 35 suites** |
+| Sorties dans l'en-tête du tunnel | 2 (un seul geste) | **1** |
+| Copies de la liste des étapes | 2 | **1** |
+| Dépendances | — | **aucune** |
