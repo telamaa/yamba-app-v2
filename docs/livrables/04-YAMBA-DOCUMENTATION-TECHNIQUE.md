@@ -1427,7 +1427,8 @@ Un seul fichier `.env` à la racine (chargé par `nx serve` et par `node --env-f
 | `DATABASE_URL` | Prisma (tous) | MongoDB Atlas, replica set obligatoire | requis |
 | `REDIS_DATABASE_URI` | `packages/libs/redis` | Redis / Upstash | requis |
 | `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | auth, middlewares | signature des JWT membres **et** admin | requis |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SERVICE`, `SMTP_FROM` | `@packages/email` (smtp) | serveur SMTP (Gmail historique, Mailpit local) | `SMTP_PORT=465` → `secure` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | `@packages/email` (smtp) | serveur SMTP (Gmail historique, Mailpit local) | `SMTP_PORT=465` → `secure` ; `SMTP_USER` absent ⇒ aucun `auth` |
+| `SMTP_SERVICE` | **personne** | — | **clé MORTE** : aucun fichier du dépôt ne la lit (vérifié 03/12/2026). Conservée dans `.env.example` pour mémoire. Un tableau qui la rangeait parmi les variables lues a entretenu l'idée qu'elle décidait du transport |
 | `EMAIL_PROVIDER`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EMAIL_FROM` | `@packages/email`, notification-service | fournisseur d'email (resend / smtp / fake), secret Svix, expéditeur affiché | déduit si absent ; `fake` refusé en production |
 | `USER_APP_URL`, `FRONTEND_URL` | auth, notification, deal | liens dans les emails et retours Stripe | `http://localhost:3000` |
 | `CORS_ORIGIN` | (historique) | — | le gateway utilise des regex, pas cette variable |
