@@ -27989,3 +27989,79 @@ qu'elle décide de quelque chose.*
 | `SMTP_SERVICE` lu quelque part | **nulle part** |
 | Mode du `.env` du poste, ce matin | **Gmail** (envoi réel), `EMAIL_FROM` éteint — la configuration correcte selon la procédure |
 | La commande `verify()` | jouée ; **chemin d'échec** lisible (`ECONNREFUSED`). Chemin de succès **non joué** : Docker est arrêté, et authentifier chez Gmail n'est pas à moi de le déclencher |
+
+---
+
+# chore — Une branche sans PR se signale (#490) — 03/12/2026
+
+**Branche** `chore/une-branche-sans-pr-se-signale` · la dette nommée le matin même, corrigée
+l'après-midi. **Aucune décision d'architecture** : un garde-fou d'hygiène.
+
+## Le défaut est STRUCTUREL, pas un oubli de configuration
+
+`feat/web-booking-colis` a vécu **47 jours** sur le dépôt sans PR. Pendant ce temps, aucun
+des 21 contrôles ne l'a vue — et **ils ne pouvaient pas** :
+
+> *Un contrôle déclenché par une PR ne peut pas signaler l'absence de PR.*
+
+`ci.yml` se déclenche sur `pull_request` et sur `push` vers `dev`. Une branche jamais
+soumise n'entre dans aucun des deux. Le coût réel : `dev` a réécrit les fichiers qu'elle
+touchait, et l'un de ses correctifs est devenu une **régression** (elle supprimait une clé
+i18n redevenue vivante) — soldé par une instruction complète en D164.
+
+## Deux déclencheurs, et chacun attrape ce que l'autre rate
+
+| Déclencheur | Ce qu'il attrape |
+|---|---|
+| `schedule` (07h17 UTC) | **le silence** — la seule forme qui parle sans qu'on demande |
+| `push` sur toute branche sauf `dev`/`main` | **le moment** où quelqu'un touche la branche, c'est-à-dire quand il peut encore agir |
+
+Le dépôt prouve par l'absurde qu'il fallait le `schedule` : le harnais navigateur n'est
+délibérément pas un contrôle de CI, et une dérive y est restée invisible **dix-sept jours**
+(mesuré le 28/11).
+
+## Les cinq règles, et ce que chacune évite
+
+1. **Toute branche autre que `dev`/`main` doit avoir au moins une PR**, quel que soit son
+   état. *Une PR fermée est une décision ; une branche sans PR est un oubli.*
+2. **Délai de grâce de 24 h** — on pousse d'abord, on ouvre la PR ensuite. *Un garde-fou
+   bruyant finit désactivé* (la leçon du faux positif de D110).
+3. **Une exception porte sa raison**, 20 caractères minimum : *une exception sans raison est
+   une omission déguisée* (A224 lot 5).
+4. **Une exception qui désigne une branche disparue fait rougir** — sinon elle survit à son
+   objet et devient un mensonge silencieux.
+5. **La passe se garde elle-même** : zéro branche listée ⇒ rouge. *Un balayage qui ne balaie
+   rien est vert pour la pire raison.*
+
+Et un détail qui n'en est pas un : une date de commit **illisible** fait **signaler**, pas se
+taire. *Une branche dont on ne sait rien est exactement celle qu'il faut regarder.*
+
+## Le rapport dit quoi faire, pas seulement ce qui est faux
+
+```
+✗ branches sans PR — 1 branche(s) jamais soumise(s) à un contrôle :
+  - chore/exemple  (f132599a)  aucune PR, 47 jour(s) sans être soumise
+    · ouvrir la PR                       gh pr create --base dev --head <branche>
+    · la supprimer si elle est périmée   git push origin --delete <branche>
+    · la garder en la NOMMANT            EXCEPTIONS dans branches-sans-pr.mjs
+```
+
+*Un refus utile dit ce qui s'est passé **et** ce qu'on peut en faire* — la règle de #484,
+appliquée à un outil.
+
+## La frontière, dite ici plutôt que découverte plus tard
+
+Ce script **n'est pas** et **ne peut pas être** un des 21 contrôles requis. Il ne bloque
+aucune fusion : il parle. Et `scripts/` n'étant couvert par aucun projet Nx, son seul
+harnais est `--autotest` — **14 cas sur la décision pure**, joué comme première étape du
+workflow : *si la décision est fausse, le rapport ne vaut rien.* Frontière de la même famille
+que celle d'A223, assumée et écrite.
+
+## Vérifié
+
+| | Résultat |
+|---|---|
+| `--autotest` | **14 cas verts** |
+| La passe sur le dépôt réel | `✓ 2 branches listées, 0 surveillée, 0 exception` |
+| **Le chemin ROUGE** | joué sur une copie à délai de grâce **0**, branche réellement poussée sans PR : **sortie 1**, la branche nommée avec son motif |
+| La forme du workflow | YAML relu, 3 déclencheurs, 4 étapes |
