@@ -76,6 +76,18 @@ type Props = {
   heroVisual: HeroVisual;
   /** L'adresse, EN CLAIR (D92 2A) — jamais masquée : c'est elle qu'on relit. */
   email: string;
+  /**
+   * D158 PR 4 — le TITRE, quand le parcours en a un à lui.
+   *
+   * Par défaut, l'écran affiche « Plus qu'une étape ! » (`auth.otp.title`), une phrase
+   * écrite pour l'INSCRIPTION — où il reste effectivement une étape avant d'avoir un
+   * compte. Sur une connexion par code, il n'y a pas d'étape suivante : il y a une porte.
+   * **Vu à l'écran**, pas déduit : la capture du 03/12 montrait « Plus qu'une étape ! » sur
+   * une connexion, là où le téléphone dit « Saisis ton code de connexion ».
+   *
+   * Optionnel, donc les deux parcours existants ne bougent pas.
+   */
+  title?: string;
   /** La phrase sous le titre, déjà traduite par l'appelant. */
   subtitle: string;
   /** Vérifie le code. Rejette avec l'erreur d'API telle quelle. */
@@ -118,6 +130,7 @@ function readOtpDetails(error: unknown): OtpErrorDetails | null {
 
 export default function OtpVerifyView({
   heroVisual,
+  title,
   email,
   subtitle,
   onVerifyAction,
@@ -405,7 +418,7 @@ export default function OtpVerifyView({
         <div className="flex items-center justify-center px-4 py-8 lg:px-8 lg:py-10">
           <div className="w-full max-w-[400px]">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white lg:text-3xl">
-              {t("title")}
+              {title ?? t("title")}
             </h1>
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
 

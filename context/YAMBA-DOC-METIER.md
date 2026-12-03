@@ -12231,3 +12231,44 @@ qu'il oubliera peut-être aussi.
 - **La place du geste parmi les alternatives** : la PR 5 l'arbitrera (le code e-mail premier
   parmi les alternatives, la clé d'accès restant le chemin rapide).
 - **Le site** : la PR 4.
+
+---
+
+# D158 PR 4 — Se connecter par code sur le site — 03/12/2026
+
+## Le besoin
+
+Le téléphone sait le faire depuis la PR 3 ; le site, non. Or c'est sur le site que le
+membre se connecte quand il a oublié son mot de passe depuis son ordinateur.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-CNXW-01** | Sur l'étape « mot de passe », un geste propose **« Recevoir un code par e-mail »** — **sous** le bouton de connexion, jamais à sa place. |
+| **RG-CNXW-02** | Le parcours avance vers la saisie **que l'adresse ait un compte ou non**. |
+| **RG-CNXW-03** | L'écran de saisie est **celui que le membre connaît déjà** (activation, mot de passe oublié) : mêmes six cases, même « Renvoyer », même « Ouvrir ma boîte mail ». |
+| **RG-CNXW-04** | Son titre est **celui du parcours** — « Saisis ton code de connexion » — et **le même mot pour mot que sur le téléphone**. |
+| **RG-CNXW-05** | Le compte à rebours suit l'échéance **du serveur**, et un renvoi la remplace. |
+| **RG-CNXW-06** | Un **compte suspendu** ramène à l'étape mot de passe **en disant pourquoi** ; aucune session n'est ouverte. |
+| **RG-CNXW-07** | Un refus **réseau** dit que c'est le réseau. Un refus inconnu devient une phrase générique — **jamais un identifiant technique**. |
+| **RG-CNXW-08** | Dans la fenêtre « ta session a expiré », le geste **n'est pas proposé** : l'écran de saisie est une page, et en faire une seconde version compacte créerait une deuxième interface à maintenir. Le chemin reste ouvert depuis la page de connexion. |
+| **RG-CNXW-09** | Une fois le code validé, la session est **exactement** celle d'une connexion par mot de passe. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-CNXW-01** | Le geste sur l'étape mot de passe | Présent, sous le bouton, et il n'est pas la soumission |
+| **TA-CNXW-02** | Le titre de l'écran de code, FR et EN | Identique **mot pour mot** à celui du téléphone |
+| **TA-CNXW-03** | Le libellé du geste et le refus réseau, FR et EN | Identiques des deux côtés |
+| **TA-CNXW-04** | Les trois routes appelées | Montées par le serveur, appelées par **les deux** fronts |
+| **TA-CNXW-05** | Compte suspendu | Retour à l'étape mot de passe avec le motif |
+| **TA-CNXW-06** | Refus inconnu | Phrase générique |
+| **TA-CNXW-07** | Fenêtre « session expirée » | Le geste n'y est pas proposé |
+
+## Ce que ce lot ne change pas
+
+- **Les deux parcours de code existants** (activation, mot de passe oublié) : ils gardent
+  leur titre d'origine — la nouveauté est **optionnelle**.
+- **La place du geste parmi les alternatives** : PR 5.
