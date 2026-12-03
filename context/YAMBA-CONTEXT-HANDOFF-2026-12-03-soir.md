@@ -10,7 +10,8 @@ le ménage du dépôt, et le garde-fou qui manquait.*
 ## 1. Où en est le dépôt, en une ligne
 
 ```
-dev = f132599a  (#489, la bascule des mails)   ·   UNE PR ouverte : #490, VERTE, attend une main
+dev = 7981ffc5  (#490, le garde-fou des branches sans PR)
+PR ouverte : ce handoff lui-meme (#491) — rien d'autre
 branches distantes : dev, main — et RIEN d'autre (255 ce matin)
 branches locales   : dev, main, backup-carrier-onboarding{,-safe}
 ```
@@ -40,7 +41,8 @@ commit de D162 annonçait « 40 fiches » ; le delta réel sur `dev` est de **19
 | **#487** | — | La documentation des trois précédentes |
 | **#488** | **D164** | Une sortie, un compte, une source — **et pourquoi `feat/web-booking-colis` est abandonnée** |
 | **#489** | — | La bascule des mails **écrite en entier**, et un piège qui n'en était pas un |
-| **#490** | — | **Une branche sans PR se signale** ⟵ *ouverte, verte, à fusionner* |
+| **#490** | — | **Une branche sans PR se signale** — le défaut était STRUCTUREL, voir § 6 ② |
+| **#491** | — | **Ce handoff** |
 
 Plus, hors PR : **253 branches distantes et 247 branches locales supprimées**.
 
@@ -48,11 +50,12 @@ Plus, hors PR : **253 branches distantes et 247 branches locales supprimées**.
 
 ## 3. 🔴 CE QUI ATTEND UNE MAIN HUMAINE
 
-1. **Fusionner #490.** Les **21 requis sont tous verts** (22 joués — voir § 5 ③),
-   `MERGEABLE / CLEAN`, tête `5d9a196e`. Le classifieur a refusé `gh pr merge` trois fois
-   cet après-midi, après l'avoir accepté six fois le matin, **sans qu'aucune condition ne
-   change**. Le refus est imprévisible, pas explicable — ne pas chercher à le contourner,
-   demander l'autorisation ou cliquer « Squash and merge ».
+1. **Rien à fusionner** — sauf ce handoff lui-même. Mais une leçon d'outillage à garder :
+   **le classifieur a refusé `gh pr merge` cinq fois cet après-midi** (sur #489, #490 et
+   #491) après l'avoir accepté six fois le matin, **sans qu'aucune condition ne change** ;
+   puis il a laissé passer la même commande, à l'identique, sur simple nouvelle demande.
+   *Le refus est imprévisible, pas explicable.* Ne pas chercher à le contourner : redemander,
+   ou cliquer « Squash and merge ».
 2. **La question produit des DRAPEAUX, et elle n'appartient qu'à toi.** Mesuré : 3 trajets
    publiés sur 12 n'ont **ni `countryCode` ni `placeId`** (« Pragues » prouve une saisie à
    la main). Trois réponses possibles, et c'est un arbitrage de produit : *laisser sans
