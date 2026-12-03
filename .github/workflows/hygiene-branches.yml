@@ -1,0 +1,70 @@
+# Une branche SANS PR se signale (dette nommée le 03/12/2026, corrigée ici).
+#
+# POURQUOI CE FICHIER EST SÉPARÉ DE ci.yml : `ci.yml` se déclenche sur `pull_request` et
+# sur `push` vers `dev`. Il ne peut donc PAS voir une branche qui n'a jamais été soumise —
+# *un contrôle déclenché par une PR ne peut pas signaler l'absence de PR.* C'est ce défaut
+# structurel qui a laissé `feat/web-booking-colis` vivre 47 jours invisible aux 21 contrôles,
+# jusqu'à ce qu'un de ses correctifs devienne une régression (D164).
+#
+# DEUX DÉCLENCHEURS, ET CHACUN ATTRAPE CE QUE L'AUTRE RATE :
+#  · `schedule` — la seule forme qui parle SANS QU'ON DEMANDE. Le harnais navigateur de ce
+#    dépôt prouve l'inverse par l'absurde : il n'est pas un contrôle de CI, et une dérive y
+#    est restée invisible dix-sept jours (mesuré le 28/11).
+#  · `push` sur toute branche sauf dev/main — le rappel arrive au moment où quelqu'un
+#    TOUCHE la branche, c'est-à-dire quand il peut encore agir. Le délai de grâce de 24 h du
+#    script garde ce déclencheur silencieux sur un premier jet.
+#
+# CE QU'IL NE FAIT PAS : il n'est pas un contrôle REQUIS, et il ne peut pas l'être (il
+# répond à une question qu'une PR ne pose pas). Il ne bloque donc aucune fusion : il parle.
+name: Hygiène des branches
+
+on:
+  schedule:
+    # 07h17 UTC. Un horaire décalé plutôt que l'heure pile : les minutes rondes sont les
+    # plus chargées chez GitHub, et une passe retardée d'un quart d'heure ne sert à rien.
+    - cron: "17 7 * * *"
+  push:
+    branches-ignore: [dev, main]
+  workflow_dispatch:
+
+concurrency:
+  group: hygiene-branches-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  branches-sans-pr:
+    name: Branches sans PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # La règle d'abord : si la DÉCISION est fausse, le rapport ne vaut rien.
+      - name: La décision tient (autotest)
+        run: node scripts/branches-sans-pr.mjs --autotest
+
+      - name: Toute branche a sa PR
+        id: passe
+        env:
+          # `gh` lit ce jeton ; les deux permissions ci-dessus lui suffisent.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          node scripts/branches-sans-pr.mjs > rapport.txt 2>&1
+          code=$?
+          cat rapport.txt
+          # Le rapport va dans le résumé du run : lisible sans ouvrir les journaux.
+          {
+            echo "### Hygiène des branches"
+            echo ''
+            echo '```'
+            cat rapport.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
