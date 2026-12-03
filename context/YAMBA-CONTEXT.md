@@ -2866,6 +2866,32 @@ le nouvel ecran (`npx expo customize tsconfig.json` le regenere sans demarrer Me
 **Dette nommee** : `apps/mobile/AGENTS.md` renvoie a la doc Expo **v57** alors que l'app est
 en **SDK 58** (fichier volontairement non suivi : signale, pas modifie).
 
+### PR 4 (03/12) — l'ecran du site, et ce que le REGARD a trouve
+
+Une TROISIEME etape dans `LoginForm` (`identifier` → `password` → `code`), et toujours pas
+d'URL : une seconde URL perdrait l'adresse au rechargement et casserait la variante MODALE
+(raison ecrite depuis D96). L'etape « code » REMPLACE la coquille au lieu de s'y nicher —
+`OtpVerifyView` du site rend une PAGE, pas un bloc de formulaire.
+
+**Le geste n'est pas offert dans la fenetre « session expiree »**, et c'est une decision :
+l'y rendre demanderait une SECONDE interface de saisie, exactement ce que D97 a fusionne
+(689 lignes devenues un appelant). Le chemin reste ouvert depuis la page de connexion.
+
+**CE QUE LE REGARD A TROUVE, ET QUE 12 FICHES DE PARITE VERTES N'AVAIENT PAS VU** : l'ecran
+affichait « Plus qu'une etape ! » — le titre generique ecrit pour l'INSCRIPTION — la ou le
+telephone disait « Saisis ton code de connexion ». Les fiches comparaient des REGLES, des
+CODES et des ROUTES ; pas les MOTS. Defaut de D99 bis a l'identique. Remede : une prop
+`title` OPTIONNELLE (les deux parcours existants ne bougent pas) et **six fiches qui
+comparent les libelles mot pour mot** entre les deux fronts.
+
+**Lecon generale** : une parite se garde a TROIS niveaux — le CONTRAT (ce que chaque front
+sait emettre et lire), la REGLE (le meme verdict), et les MOTS. *Les deux premiers se
+deduisent du code ; le troisieme ne se voit qu'en regardant, ou en l'epinglant.*
+
+**Difference VOULUE, epinglee** : le site ouvre la session par cookies httpOnly, le
+telephone par le corps (A201). *Une difference voulue qui n'est pas epinglee finit par
+passer pour un oubli, et quelqu'un l'harmonisera en toute bonne foi.*
+
 ### Defaut de CI du lot, et il est instructif
 
 Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe

@@ -136,8 +136,23 @@ describe('② le site lit le CODE du refus, plus jamais son message (D96 4A)', (
     // EUX, pas aux clés que le code demande) ne verraient le trou. Une clé
     // absente fait lire le CHEMIN de la clé à l'Expéditeur — le défaut trouvé
     // sur le paiement (payment-i18n).
-    const codes = [...lire(CODES_WEB).matchAll(/"([A-Z_]{4,})",/g)].map((m) => m[1]);
+    // **La fiche vise l'USAGE, pas l'orthographe** (défaut corrigé le 03/12). Elle
+    // ramassait TOUTE constante en capitales du fichier — y compris, depuis D158 PR 4,
+    // `LOGIN_CODE_ENTRY_CODES`, qui nomme précisément les refus que cet écran NE traduit
+    // PAS (ils appartiennent à `OtpVerifyView`, sous `auth.otp`). Elle exigeait donc des
+    // clés que le code ne demande jamais. On part maintenant des DEUX listes que l'écran
+    // de connexion traduit lui-même, nommées une par une.
+    const listeDuSite = (nom: string): string[] => {
+      const bloc = new RegExp(`export const ${nom} = \\[([^\\]]*)\\] as const;`).exec(lire(CODES_WEB));
+      if (bloc === null) throw new Error(`liste ${nom} introuvable dans auth-error-codes.ts`);
+      return [...bloc[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    };
+    const codes = [...listeDuSite('LOGIN_ERROR_CODES'), ...listeDuSite('LOGIN_CODE_REFUSAL_CODES')];
     expect(codes).toContain('INVALID_CREDENTIALS');
+    expect(codes).toContain('TOO_MANY_REQUESTS_FROM_IP'); // D158 PR 4
+    // Et les refus délégués à l'écran de saisie n'y sont PAS : c'est la distinction que
+    // l'ancienne version effaçait.
+    expect(codes).not.toContain('OTP_INCORRECT');
     for (const locale of LOCALES) {
       for (const code of codes) {
         expect(erreurs(WEB, locale)).toHaveProperty(code);

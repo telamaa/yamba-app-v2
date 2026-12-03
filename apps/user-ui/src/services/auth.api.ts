@@ -164,6 +164,43 @@ export async function loginUser(payload: LoginPayload) {
   return response.data;
 }
 
+// ─── D158 — connexion par code e-mail ──────────────────
+/**
+ * **Ces trois routes passent par `authApi`, le client SANS compte**, comme le code
+ * d'activation et le mot de passe oublié : elles s'appellent avant toute session, et
+ * `authApi` pose l'en-tête `x-locale` — sans quoi l'e-mail partirait en français à
+ * quelqu'un qui lit le site en anglais (défaut ANO-WEB-87).
+ *
+ * **Aucun `x-token-delivery` ici, et c'est la différence avec le téléphone** : le site vit
+ * de cookies `httpOnly`, qu'un XSS ne peut pas lire. L'app, elle, n'a pas de magasin de
+ * cookies et demande les jetons dans le corps (A201). *Le même parcours, deux livraisons —
+ * et c'est le serveur qui décide, à partir d'un en-tête, pas le hasard.*
+ */
+export type LoginCodeRequestPayload = { email: string };
+export type LoginCodeSentResponse = { success: true; message: string; expiresAt?: string };
+export type VerifyLoginCodePayload = { email: string; otp: string; rememberMe?: boolean };
+
+/** Toujours 200, que l'adresse ait un compte ou non (D158 1B) : rien à en déduire. */
+export async function requestLoginCode(payload: LoginCodeRequestPayload) {
+  const response = await authApi.post<LoginCodeSentResponse>("/auth/login/code/request", payload);
+  return response.data;
+}
+
+/** Un code de plus. Côté serveur, c'est le même geste : le barème décide (D158). */
+export async function resendLoginCode(payload: LoginCodeRequestPayload) {
+  const response = await authApi.post<LoginCodeSentResponse>("/auth/login/code/resend", payload);
+  return response.data;
+}
+
+/**
+ * Vérifie le code et ouvre la session — **la même que par mot de passe** (D158 1I) : les
+ * cookies arrivent sur la réponse, exactement comme `/auth/login`.
+ */
+export async function verifyLoginCode(payload: VerifyLoginCodePayload) {
+  const response = await authApi.post<LoginResponse>("/auth/login/code/verify", payload);
+  return response.data;
+}
+
 // ─── D47 — Google sign-in ──────────────────────────────
 export type GoogleConsentPayload = { termsVersion: string; privacyVersion: string };
 export type GoogleSignInPayload = { credential: string; rememberMe?: boolean; consent?: GoogleConsentPayload };

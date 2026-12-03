@@ -170,6 +170,63 @@ export function isLoginErrorCode(code: string): code is LoginErrorCode {
   return (LOGIN_ERROR_CODES as readonly string[]).includes(code);
 }
 
+/* ── D158 — les refus de la connexion par CODE E-MAIL ────────────────────── */
+
+/**
+ * **Les deux seuls refus que l'écran de code traduit lui-même.** Tout le reste appartient à
+ * `OtpVerifyView`, qui sait déjà dire un code faux, invalidé, expiré ou verrouillé — avec
+ * ses essais restants et son compte à rebours. *Deux messages pour un même refus, ce sont
+ * deux endroits où se tromper, et deux textes qui divergeront.*
+ *
+ * La liste est **FERMÉE** : un code hors liste retombe sur une phrase générique. Afficher
+ * `TOO_MANY_REQUESTS_FROM_IP` à un Expéditeur, c'est lui montrer un identifiant technique
+ * (défaut D83).
+ *
+ * **La parité avec le téléphone porte sur la RÈGLE, pas sur le fichier** : le mobile a son
+ * `lib/login-code-refus.ts` dans son idiome, le site garde le sien ici, et une fiche de
+ * parité compare les deux listes. *Copier ce qui ne sert pas, c'est s'engager à maintenir
+ * ce qu'on n'utilise pas.*
+ */
+export const LOGIN_CODE_REFUSAL_CODES = ["ACCOUNT_SUSPENDED", "TOO_MANY_REQUESTS_FROM_IP"] as const;
+
+export type LoginCodeRefusalCode = (typeof LOGIN_CODE_REFUSAL_CODES)[number];
+
+/** Les refus que l'écran de saisie prend déjà en charge — on les laisse passer. */
+export const LOGIN_CODE_ENTRY_CODES = [
+  "OTP_INCORRECT",
+  "OTP_INVALIDATED",
+  "OTP_EXPIRED",
+  "OTP_LOCKED",
+] as const;
+
+/**
+ * Ce refus met-il fin au parcours ?
+ *
+ * Seul le compte suspendu : le code était BON (D158 1C), et aucun nouvel essai n'y changera
+ * rien. Le quota réseau, lui, se purge tout seul — on reste sur l'écran.
+ */
+export function isFatalLoginCodeRefusal(code: string | null | undefined): boolean {
+  return code === "ACCOUNT_SUSPENDED";
+}
+
+/** Ce refus est-il déjà dit par l'écran de saisie partagé ? */
+export function isLoginCodeEntryRefusal(code: string | null | undefined): boolean {
+  return typeof code === "string" && (LOGIN_CODE_ENTRY_CODES as readonly string[]).includes(code);
+}
+
+/**
+ * La clé i18n d'un refus, ou `null` quand l'écran n'a rien de mieux qu'un message générique.
+ *
+ * **Clé CALCULÉE** : `tsc` ne la vérifie pas (un gabarit se type toujours) et le contrôle
+ * i18n de la CI compare FR et EN entre eux sans savoir laquelle est appelée — l'angle mort
+ * de D83. Une fiche confronte donc cette liste aux DEUX dictionnaires.
+ */
+export function loginCodeRefusalKey(code: string | null | undefined): string | null {
+  return typeof code === "string" && (LOGIN_CODE_REFUSAL_CODES as readonly string[]).includes(code)
+    ? `errors.${code}`
+    : null;
+}
+
 /** Le `details.code` d'une réponse d'erreur, ou null — on ne devine jamais. */
 export function readLoginErrorCode(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;

@@ -21247,3 +21247,150 @@ d'inventer un bout d'interface pour la justifier : c'est de **la retirer**.
 | Écrans de saisie de code dans l'app | 1 (partagé) | **1** (inchangé) |
 | Lignes de l'écran ajouté | — | ~120, dont la moitié de commentaire |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Ajouter une étape à un formulaire qui n'en met aucune dans l'URL (D158, PR 4)
+
+**Ce que ce chapitre enseigne** : pourquoi un état d'étape peut légitimement ne PAS vivre
+dans l'URL, comment un composant « page » s'intègre dans un composant « formulaire », et
+surtout ce qu'une fiche de parité ne voit pas quand elle compare des règles sans comparer
+des mots.
+
+---
+
+## Partie 1 — L'état d'étape hors de l'URL : quand c'est juste
+
+La règle habituelle est l'inverse : *un état visible doit être dans l'URL* (partageable,
+rechargeable, retour arrière gratuit). `LoginForm` fait le contraire **depuis D96**, et son
+en-tête dit pourquoi :
+
+- une seconde URL **perdrait l'adresse** au rechargement (le mobile la garde en mémoire de
+  module ; le web n'a rien d'équivalent sans la mettre… dans l'URL, où elle n'a rien à
+  faire : logs, historique, referrer) ;
+- elle **casserait la variante modale** — le même composant rendu dans la fenêtre « ta
+  session a expiré », qui n'a pas d'URL à elle.
+
+La troisième étape suit la même règle. **Et le test de cohérence est simple** : *que
+devrait-il se passer si l'on recharge ?* Pour un code en cours : rien de récupérable — le
+code est dans une boîte mail, l'adresse serait perdue. L'URL n'apporterait donc rien.
+
+> **Une règle générale s'applique à un cas précis en vérifiant ce qu'elle promet.** « Mettre
+> l'état dans l'URL » promet la reprise après rechargement ; quand il n'y a rien à reprendre,
+> la promesse est vide et le coût reste.
+
+---
+
+## Partie 2 — Un composant « page » dans un composant « formulaire »
+
+`OtpVerifyView` (web) rend un `<main>` complet, à deux colonnes. `LoginForm` rend un
+formulaire dans la colonne droite d'une autre page. Imbriquer donnerait deux pages l'une
+dans l'autre.
+
+```tsx
+if (step === "code" && heroVisual !== undefined) {
+  return <OtpVerifyView … />;   // retour ANTICIPÉ : on remplace, on n'imbrique pas
+}
+```
+
+### Et la condition sur `heroVisual` n'est pas une contorsion de typage
+
+`tsc` a d'abord refusé : `heroVisual` est optionnel sur `LoginForm`, requis sur
+`OtpVerifyView`. La tentation est le `!` ou un `as`. **Le type disait quelque chose de
+vrai** : sans visuel, l'écran de destination ne peut pas se rendre.
+
+```ts
+const peutDemanderUnCode = !isModal && heroVisual !== undefined;
+```
+
+> *Offrir un geste dont la destination ne peut pas se rendre est un contrôle mort* — le
+> défaut nommé par D100 (un `disabled` toujours faux et quatre branches de style mortes) et
+> évité par D155 (le bouton de clé d'accès n'apparaît que là où une clé peut exister).
+> **Quand un type refuse, la première question est « qu'est-ce qu'il sait que je n'ai pas
+> vu ? », pas « comment je le fais taire ? ».**
+
+---
+
+## Partie 3 — Ce qu'une fiche de parité ne voit pas
+
+À ce stade, le lot avait : 12 fiches de parité vertes (mêmes listes de refus, même verdict
+fatal, mêmes trois routes, livraison des jetons différente et voulue), 11 projets qui
+typechecquent, un miroir i18n parfait.
+
+**Puis l'écran a été regardé.**
+
+> # Plus qu'une étape !
+
+C'est `auth.otp.title` — la phrase écrite pour l'**inscription**, où il reste effectivement
+une étape avant d'avoir un compte. Sur une connexion, il n'y a pas d'étape suivante : il y a
+une porte. Et le téléphone affichait déjà « Saisis ton code de connexion ».
+
+**Aucune fiche ne pouvait l'attraper** : elles comparaient des **règles**, des **codes** et
+des **routes**. Pas les **mots**.
+
+C'est, à l'identique, le défaut de **D99 bis** (« deux fronts corrigés dans la même passe
+avaient quand même divergé — la fiche comparait les règles, pas l'ORDRE ») et celui de
+**D102** (deux libellés anglais inventés, attrapés par une fiche qui exigeait le mot pour
+mot).
+
+```ts
+it.each(["fr", "en"])("%s : le titre est le MÊME mot pour mot", (locale) => {
+  expect(valeur(dico("user-ui", locale), "login.codeTitle"))
+    .toBe(valeur(dico("mobile", locale), "loginCode.title"));
+});
+```
+
+> **Une parité se garde à trois niveaux, et oublier le troisième est la norme** : le
+> CONTRAT (ce que chaque front sait émettre et lire — D101, D102), la RÈGLE (le même verdict
+> des deux côtés), et les MOTS (la même phrase). *Les deux premiers se déduisent du code ;
+> le troisième ne se voit qu'en regardant, ou en l'épinglant.*
+
+---
+
+## Partie 4 — Garder une différence VOULUE
+
+Les deux fronts n'ouvrent pas la session de la même façon :
+
+| | Site | Téléphone |
+|---|---|---|
+| | cookies `httpOnly` | corps de la réponse (`x-token-delivery: body`) |
+
+Ce n'est pas une divergence, c'est un **choix** : le site vit de cookies qu'un XSS ne peut
+pas lire ; l'app n'a pas de magasin de cookies (A201). Une fiche l'**épingle** :
+
+```ts
+expect(blocSite).not.toContain("x-token-delivery");
+expect(blocMobile).toContain("'x-token-delivery': 'body'");
+```
+
+> **Une différence voulue qui n'est pas épinglée finit par passer pour un oubli** — et
+> quelqu'un l'« harmonisera », en toute bonne foi. L'épingler avec sa raison la transforme
+> en décision lisible. C'est le même geste que D159 pour un comportement contre-intuitif.
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Un titre d'inscription sur une connexion | **La capture**, pas les 12 fiches de parité | Prop `title` optionnelle + 6 fiches de libellés |
+| Un composant « page » imbriqué dans un formulaire | La structure de `OtpVerifyView` | Retour anticipé : on remplace |
+| Un geste offert vers une destination non rendable | **`tsc`**, qu'on aurait pu faire taire | La condition devient une règle de produit |
+
+## Pour aller plus loin
+
+- **Next.js 16** (`node_modules/next/dist/docs/01-app/`) : `useRouter`, `router.refresh()`
+  et le cache client. Lire la version **embarquée**, pas celle d'Internet : l'application
+  est en 16.3.4 et la documentation voyage avec elle.
+- **Dans ce dépôt** : les cinq fiches de parité antérieures (`auth-login-parite`,
+  `search-card-parite`…) et ce qu'elles comparent — c'est en listant ce qu'elles **ne**
+  comparent **pas** qu'on trouve le prochain défaut.
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches user-ui | 525 / 32 suites | **543 / 33 suites** |
+| Niveaux de parité gardés | contrat, règle | **contrat, règle, MOTS** |
+| Interfaces de saisie de code (site) | 1 | **1** (inchangé) |
+| Dépendances | — | **aucune** |

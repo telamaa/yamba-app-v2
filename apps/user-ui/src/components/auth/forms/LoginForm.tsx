@@ -61,6 +61,16 @@ import { sanitizeRedirect, withRedirect } from "@/lib/auth/safe-redirect";
 import GoogleSignInButton from "@/components/auth/shared/GoogleSignInButton";
 import { usePasskeySignIn } from "@/components/auth/usePasskeySignIn"; // D155
 import { NAMESPACE_DES_MESSAGES } from "@/lib/auth/passkeys"; // D155
+import OtpVerifyView from "@/components/auth/shared/OtpVerifyView"; // D158 PR 4
+import {
+  isFatalLoginCodeRefusal,
+  loginCodeRefusalKey,
+} from "@/lib/auth/auth-error-codes"; // D158 PR 4
+import {
+  requestLoginCode,
+  resendLoginCode,
+  verifyLoginCode,
+} from "@/services/auth.api"; // D158 PR 4
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   getApiErrorData,
@@ -78,7 +88,14 @@ import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isValidEmail = (value: string) => EMAIL_REGEX.test(value.trim().toLowerCase());
 
-type Step = "identifier" | "password";
+/**
+ * D158 (PR 4) — une TROISIÈME étape, et toujours pas d'URL.
+ *
+ * L'état de l'étape n'est pas dans l'URL (voir l'en-tête) : une seconde URL perdrait
+ * l'adresse au rechargement et casserait la variante MODALE. La même raison vaut pour la
+ * troisième — d'autant qu'un code en cours ne survit pas à un rechargement de toute façon.
+ */
+type Step = "identifier" | "password" | "code";
 
 type Props = {
   /** Page : visuel de gauche (absent en variante modale). */
@@ -106,6 +123,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const tc = useTranslations("auth.common");
   const ts = useTranslations("auth.social");
   const tp = useTranslations(NAMESPACE_DES_MESSAGES); // D155
+  const tOtp = useTranslations("auth.otp"); // D158 PR 4 — la phrase « si un compte existe »
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -129,6 +147,9 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const [error, setError] = useState<string | null>(null);
   /** L'adresse VERROUILLÉE par l'étape 1 ; null = on est entré par « e-mail et mot de passe ». */
   const [lockedEmail, setLockedEmail] = useState<string | null>(null);
+  /** D158 — l'échéance du code EN COURS, posée par le SERVEUR (D157 1E). */
+  const [codeExpiresAt, setCodeExpiresAt] = useState<string | null>(null);
+  const [codePending, setCodePending] = useState(false);
 
   const normalized = email.trim().toLowerCase();
   const emailValid = isValidEmail(normalized);
@@ -197,6 +218,86 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
     setLockedEmail(null);
     setPassword("");
     setError(null);
+  };
+
+  /**
+   * D158 — LE PARCOURS « CODE PAR E-MAIL », ET SES TROIS GESTES.
+   *
+   * **Il n'est PAS la soumission du formulaire** : en faire le geste par défaut enverrait
+   * un e-mail à chaque faute de frappe sur le mot de passe. Le mot de passe reste la
+   * soumission ; ceci est une alternative, offerte sous elle. *(PR 5 arbitrera sa PLACE
+   * parmi les alternatives — ici elle est seulement atteignable.)*
+   *
+   * **Et il n'est pas offert dans la variante MODALE**, délibérément : l'écran de saisie du
+   * code (`OtpVerifyView`) est une PAGE — colonne d'attente, bouton « ouvrir ma boîte
+   * mail », trois compteurs. Le rendre dans la fenêtre « ta session a expiré » demanderait
+   * une SECONDE interface de saisie, c'est-à-dire exactement ce que D97 a fusionné après
+   * l'avoir payé. Le chemin reste ouvert depuis la page de connexion.
+   *
+   * **Le visuel d'attente conditionne l'offre, et ce n'est pas une contorsion de typage** :
+   * `OtpVerifyView` rend une colonne « ouvre ta boîte mail » qu'il faut pouvoir dessiner.
+   * Offrir un geste dont la destination ne peut pas se rendre serait un contrôle mort —
+   * le défaut que D100 a nommé et que D155 a évité en n'affichant le bouton de clé d'accès
+   * que là où une clé peut exister.
+   */
+  const peutDemanderUnCode = !isModal && heroVisual !== undefined;
+
+  const messageDuRefusDeCode = (err: unknown): string => {
+    const code = readLoginErrorCode(getApiErrorData(err));
+    const cle = loginCodeRefusalKey(code);
+    // Un code hors de la liste fermée ne s'affiche JAMAIS tel quel (défaut D83).
+    return cle === null ? t("errors.generic") : t(cle);
+  };
+
+  const onDemanderUnCode = async () => {
+    if (codePending || loginMutation.isPending) return;
+    if (!hasApiBaseUrl()) {
+      setError(t("errors.config"));
+      return;
+    }
+    if (!emailValid) {
+      setError(normalized.length === 0 ? t("errors.MISSING_EMAIL") : t("errors.INVALID_EMAIL"));
+      return;
+    }
+    setCodePending(true);
+    setError(null);
+    try {
+      const { expiresAt } = await requestLoginCode({ email: normalized });
+      setCodeExpiresAt(expiresAt ?? null);
+      // On avance vers la saisie MÊME si l'adresse n'a pas de compte : le serveur répond la
+      // même chose dans les deux cas (D158 1B), et s'arrêter ici serait la fuite.
+      setStep("code");
+    } catch (err) {
+      setError(messageDuRefusDeCode(err));
+    } finally {
+      setCodePending(false);
+    }
+  };
+
+  const onVerifierLeCode = async (otp: string) => {
+    try {
+      await verifyLoginCode({ email: normalized, otp, rememberMe: remember });
+    } catch (err) {
+      const code = readLoginErrorCode(getApiErrorData(err));
+      if (isFatalLoginCodeRefusal(code)) {
+        // Le code était BON (D158 1C) : insister ne servira jamais. On revient au mot de
+        // passe en disant pourquoi, plutôt que de laisser retaper un code devant un compte
+        // suspendu — une impasse déguisée en formulaire.
+        setStep("password");
+        setError(messageDuRefusDeCode(err));
+        return;
+      }
+      // Tout le reste appartient à `OtpVerifyView` : code faux, invalidé, expiré, verrouillé.
+      throw err;
+    }
+    // Succès : la session est ouverte par cookies, exactement comme `/auth/login`.
+    await queryClient.invalidateQueries({ queryKey: ["user"] });
+    if (onSuccessAction) {
+      onSuccessAction();
+      return;
+    }
+    router.push(redirectTo || "/");
+    router.refresh();
   };
 
   const onSubmit = async (event: FormEvent) => {
@@ -432,8 +533,51 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           t("submit")
         )}
       </button>
+
+      {/* D158 PR 4 — l'alternative, SOUS la soumission et jamais à sa place. */}
+      {peutDemanderUnCode && (
+        <button
+          type="button"
+          onClick={onDemanderUnCode}
+          disabled={codePending}
+          aria-busy={codePending}
+          className="mx-auto block text-[13px] font-medium text-[#0F766E] hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
+        >
+          {codePending ? t("codeSending") : t("codeEntry")}
+        </button>
+      )}
     </form>
   );
+
+  /**
+   * L'étape « code » REMPLACE la coquille au lieu de s'y nicher : `OtpVerifyView` rend une
+   * PAGE (colonne d'attente, « ouvrir ma boîte mail », trois compteurs), pas un bloc de
+   * formulaire. L'imbriquer produirait deux pages l'une dans l'autre.
+   */
+  if (step === "code" && heroVisual !== undefined) {
+    return (
+      <OtpVerifyView
+        heroVisual={heroVisual}
+        email={normalized}
+        title={t("codeTitle")}
+        subtitle={tOtp("sentToIfExists")}
+        expiresAt={codeExpiresAt}
+        onVerifyAction={onVerifierLeCode}
+        onResendAction={async () => {
+          const { expiresAt } = await resendLoginCode({ email: normalized });
+          // Le compte à rebours repart sur la NOUVELLE échéance : continuer sur celle du
+          // code précédent annoncerait une expiration qui n'est plus la bonne.
+          setCodeExpiresAt(expiresAt ?? null);
+        }}
+        onChangeEmailAction={() => {
+          setCodeExpiresAt(null);
+          setStep(lockedEmail === null ? "password" : "identifier");
+          setLockedEmail(null);
+          setError(null);
+        }}
+      />
+    );
+  }
 
   const formBlock = (
     <>

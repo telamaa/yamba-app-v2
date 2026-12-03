@@ -27272,3 +27272,134 @@ travail**, l'inverse exact de celui de D159 (une fiche verte en local, rouge en 
 est en **SDK 58** (`expo ^58.0.0`, `expo-router ~58.0.33`). L'API lue pour ce lot
 (`router.push / navigate / back`) a donc été vérifiée sur la page **v58**. Le fichier est
 volontairement non suivi par git : il n'est pas modifié ici, seulement signalé.
+
+---
+
+# D158 PR 4 — Se connecter par code, sur le site — 03/12/2026
+
+**Branche** `feat/ecran-code-site` · met en œuvre **D158** · aucune décision nouvelle.
+
+## Une troisième étape, et toujours pas d'URL
+
+`LoginForm` est en deux étapes depuis D96 (l'adresse, puis le mot de passe), et son en-tête
+explique pourquoi l'étape ne vit **pas** dans l'URL : une seconde URL perdrait l'adresse au
+rechargement et **casserait la variante modale** — la fenêtre « ta session a expiré », qui
+est précisément l'endroit où la connexion compte le plus.
+
+La troisième étape suit la même règle :
+
+```ts
+type Step = "identifier" | "password" | "code";
+```
+
+D'autant qu'un code en cours ne survit de toute façon pas à un rechargement.
+
+## L'étape « code » REMPLACE la coquille
+
+Sur le site, `OtpVerifyView` rend **une page** : colonne d'attente à gauche, « ouvrir ma
+boîte mail », trois compteurs. L'imbriquer dans la colonne droite de `LoginForm`
+produirait deux pages l'une dans l'autre — d'où un retour anticipé.
+
+```tsx
+if (step === "code" && heroVisual !== undefined) {
+  return <OtpVerifyView heroVisual={heroVisual} title={t("codeTitle")} … />;
+}
+```
+
+### Et dans la variante modale, le geste n'est pas offert
+
+Rendre cette page dans la fenêtre « session expirée » demanderait une **seconde interface
+de saisie** — exactement ce que D97 a fusionné après l'avoir payé (689 lignes devenues un
+appelant). Le chemin reste ouvert depuis la page de connexion. **C'est une décision, pas un
+oubli**, et une fiche la tient.
+
+La condition porte aussi sur le **visuel d'attente** : offrir un geste dont la destination
+ne peut pas se rendre serait un contrôle mort — le défaut que D100 a nommé et que D155 a
+évité en n'affichant le bouton de clé d'accès que là où une clé peut exister.
+
+## Ce que le REGARD a trouvé, et que rien d'autre n'aurait trouvé
+
+Écran joué dans un vrai Chrome, sur la pile réelle (site + gateway + auth-service) :
+
+> **« Plus qu'une étape ! »**
+
+C'est `auth.otp.title`, la phrase écrite pour l'**inscription** — où il reste effectivement
+une étape avant d'avoir un compte. Sur une connexion, il n'y a pas d'étape suivante : il y a
+une porte. Et le téléphone, lui, disait déjà « Saisis ton code de connexion » (PR 3).
+
+**Parité rompue, invisible à toutes les fiches** : elles comparaient des règles, des codes
+et des routes — pas les MOTS. C'est le défaut de D99 bis, à l'identique (deux fronts
+corrigés dans la même passe qui avaient quand même divergé), et celui de D102 (deux chaînes
+anglaises inventées).
+
+Remède : `OtpVerifyView` gagne une prop **optionnelle** `title` (les deux parcours existants
+ne bougent pas), et **trois fiches comparent désormais les LIBELLÉS mot pour mot** entre les
+deux fronts — titre, geste d'entrée, refus de quota réseau.
+
+## La parité porte sur la RÈGLE, pas sur le fichier
+
+Le téléphone a `lib/login-code-refus.ts`, le site garde `lib/auth/auth-error-codes.ts` :
+deux idiomes, **une seule règle**. Pas de jumeau à l'octet près ici — *copier ce qui ne sert
+pas, c'est s'engager à maintenir ce qu'on n'utilise pas*. Mais alors il faut une fiche,
+sinon les deux dérivent, et c'est précisément ce qu'A224 a mesuré.
+
+La fiche lit la source du mobile — **jamais un `import`** : un import à travers la frontière
+des projets est une **dépendance de build** (`test.dependsOn = ["^build"]`, 53,6 s mesurées
+en D93) qui coupler­ait deux contrôles de CI.
+
+## Une différence VOULUE entre les deux fronts
+
+| | Site | Téléphone |
+|---|---|---|
+| Livraison des jetons | **cookies `httpOnly`** | **corps de la réponse** (`x-token-delivery: body`) |
+
+Le site vit de cookies qu'un XSS ne peut pas lire ; l'app n'a pas de magasin de cookies
+(A201). *Le même parcours, deux livraisons — décidées par un en-tête, pas par le hasard.*
+Une fiche épingle la différence, pour qu'elle reste un choix et ne devienne pas un accident.
+
+## Fiches
+
+**user-ui : 525 → 543 (33 suites)**, +18, dans `lib/auth/login-code.spec.ts` :
+
+| Famille | Combien |
+|---|---|
+| Les règles du site (un seul refus fatal, liste fermée, familles disjointes) | 5 |
+| Parité des **règles** avec le téléphone (listes, verdict fatal) | 4 |
+| Parité des **libellés**, mot pour mot, dans les deux langues | 6 |
+| Parité du **contrat** (3 routes montées/appelées des deux côtés, livraison différente) | 3 |
+
+## Le défaut que le CACHE m'a caché, et la CI non
+
+La vérification locale disait **tout vert**, y compris le mobile (2 354). La CI a rougi sur
+`Tests unitaires (mobile)` — **sur une PR qui ne touche aucun fichier du mobile**.
+
+**Cause** : `auth-login-parite.spec.ts` (une fiche du MOBILE) lit des fichiers de
+`user-ui`. Nx n'a aucun moyen de le savoir — un `readFileSync` n'est pas une dépendance de
+projet — donc il a **rejoué un résultat en cache** pour un projet dont les entrées
+déclarées n'avaient pas bougé.
+
+> *La vérification finale se fait `--skip-nx-cache`* — la règle était déjà écrite dans ce
+> dépôt, et je ne l'ai pas appliquée. **Un run à 80 % de cache ré-affirme ce qu'il savait
+> déjà** ; et quand une fiche traverse une frontière de projet, le cache ne peut PAS savoir
+> qu'elle a changé d'avis.
+
+**Et le défaut lui-même est le neuvième du mois de la même famille** : la fiche visait une
+**orthographe** — « toute constante en capitales du fichier `auth-error-codes.ts` » — là où
+elle voulait un **usage** : « tout code que l'écran de connexion traduit lui-même ». Ma
+nouvelle liste `LOGIN_CODE_ENTRY_CODES` nomme précisément les refus que cet écran **ne**
+traduit **pas** (ils appartiennent à `OtpVerifyView`, sous `auth.otp`), et la fiche exigeait
+donc des clés que le code ne demande jamais.
+
+Elle part désormais des **deux listes nommées** que l'écran traduit, et elle épingle en
+prime la distinction que l'ancienne version effaçait :
+
+```ts
+expect(codes).toContain('TOO_MANY_REQUESTS_FROM_IP'); // traduit ici
+expect(codes).not.toContain('OTP_INCORRECT');         // délégué à l'écran de saisie
+```
+
+## Ce qui reste à la PR 5
+
+La **place** du geste parmi les alternatives (« le code e-mail premier parmi les
+alternatives, pas l'action par défaut »), sur les deux fronts, et la proposition d'activer
+la biométrie après coup.
