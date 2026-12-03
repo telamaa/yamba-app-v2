@@ -12488,3 +12488,64 @@ pastille colorée n'annonce rien.
   silence) reste ce qu'elle était.
 - **La branche `feat/web-booking-colis` du 17/10 n'est pas fusionnée** : cinq de ses sept
   points ont été refaits autrement depuis, et un sixième serait devenu une régression.
+
+# D165 — Un code parti, ou pas de code du tout — 03/12/2026
+
+## Le besoin
+
+Les cinq parcours de Yamba qui envoient un code à six chiffres par e-mail — inscription,
+mot de passe oublié, fenêtre sudo, changement d'adresse, connexion par code — partagent un
+seul moteur. Quand le fournisseur d'e-mail tombe, **rien n'arrive dans la boîte du membre**,
+et c'est normal : une panne est une panne.
+
+Ce qui n'était pas normal, c'est ce que Yamba faisait **ensuite**. Le code inexistant était
+quand même enregistré, le membre se voyait interdire d'en redemander un pendant une minute,
+son quota horaire était consommé, et au bout de six tentatives infructueuses il récoltait
+**une heure d'interdiction complète** — pour une panne dont il n'était pas l'auteur et dont
+rien ne lui disait un mot. L'écran, lui, affichait soit une phrase anglaise, soit
+« une erreur est survenue » : dans les deux cas, le membre allait surveiller une boîte où
+rien n'arriverait jamais.
+
+## Les règles
+
+- **RG-OTP-10 — Un code qui n'est pas parti n'existe pas.** Si l'envoi de l'e-mail échoue,
+  Yamba n'enregistre **aucune** trace de ce code : ni le code lui-même, ni le délai d'attente
+  entre deux demandes, ni l'avancement du quota horaire. L'état du membre est exactement
+  celui d'avant sa demande.
+- **RG-OTP-11 — Une panne d'envoi se dit, et elle se dit en entier.** Le membre apprend deux
+  choses : **aucun code n'est en route** (il n'a donc pas à attendre) et **il peut réessayer
+  tout de suite** (aucun délai ne lui a été appliqué). La phrase est dans la langue de son
+  interface, jamais celle du serveur, et ne montre jamais d'identifiant technique.
+- **RG-OTP-12 — Le quota horaire compte des codes envoyés, pas des tentatives.** Les six
+  demandes par heure se comptent sur les codes réellement partis. Une panne du fournisseur ne
+  consomme donc rien, et ne peut pas conduire au verrou d'une heure.
+- **RG-OTP-13 — Une panne ne révèle jamais l'existence d'un compte.** Les parcours discrets
+  (« mot de passe oublié », connexion par code) répondent la même chose qu'une adresse sans
+  compte, panne ou non. *La présence d'un champ dans une réponse est un canal d'information
+  autant que sa valeur.*
+- **RG-OTP-14 — La connexion par code garde son propre barème.** Elle n'est pas soumise au
+  quota plat des quatre autres parcours : une porte d'entrée se tient avec un barème
+  croissant, qui lui est propre.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | L'envoi échoue, sur chacun des cinq parcours | Aucune clé n'est écrite ; le refus porte 503 et le code `OTP_SEND_FAILED` |
+| 2 | Six inscriptions d'affilée pendant une panne | **Six refus identiques**, aucun verrou d'une heure, aucun quota consommé |
+| 3 | L'envoi réussit | Le code est enregistré (empreint), le délai de 60 s est posé, le quota avance de 1 |
+| 4 | L'envoi échoue sur « mot de passe oublié » | La réponse reste **indistinguable** de celle d'une adresse inconnue (200) |
+| 5 | L'écran reçoit le refus, en français puis en anglais | La phrase nomme l'absence de code et l'invitation à réessayer, dans la langue lue |
+| 6 | La connexion par code envoie un code | Aucun compteur « quota plat » n'est écrit pour ce parcours |
+
+**Vérifié sur la pile réelle** : sept inscriptions avec un SMTP mort → sept refus identiques
+et **une** seule clé Redis restante (l'inscription en attente, qui expire seule en 30 min),
+contre **trois** clés et un verrou d'une heure avant le lot.
+
+## Ce que ce lot ne change pas
+
+- **Aucun barème, aucun plafond, aucune durée** : six demandes par heure, 60 s entre deux
+  codes, dix minutes de validité, une heure de verrou anti-spam — tout reste identique. Seul
+  change **ce qui déclenche le décompte**.
+- **La discrétion des parcours sans révélation** reste entière, y compris pendant une panne.
+- **Le code lui-même ne touche jamais Redis en clair** (D157) : seule son empreinte y entre.

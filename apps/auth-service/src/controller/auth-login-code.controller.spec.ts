@@ -217,6 +217,42 @@ describe("request — le barème décide, et l'ordre des écritures protège le 
     });
   });
 
+  it("envoi EN PANNE : le compteur n'avance pas, le journal se tait, la réponse ne change pas", async () => {
+    /**
+     * **La fiche du dessus vérifie l'ORDRE, et l'ordre ne protégeait rien.**
+     * `sendLoginCodeOtp` ne jetait jamais : son appelé `sendAuthEmail` est
+     * best-effort et REND `false`, valeur qui était ignorée. Les deux lignes
+     * étaient donc dans le bon ordre et s'exécutaient TOUTES LES DEUX — le
+     * quota horaire de quelqu'un qui n'avait rien reçu était consommé, et le
+     * commentaire juste au-dessus de l'appel affirmait le contraire.
+     *
+     * **Et il faut dire exactement ce que cette fiche garde**, sous peine de
+     * refaire ici la faute qu'elle corrige ailleurs : elle tient la MOITIÉ
+     * contrôleur — « si l'envoi refuse, ce fichier n'avance pas le compteur,
+     * ne journalise pas, et ne trahit pas la panne ». Elle rougirait si
+     * l'`await` de la ligne d'envoi disparaissait. La moitié qui manquait,
+     * « l'envoi REFUSE quand l'e-mail n'est pas parti », appartient à
+     * `utils/otp-envoi-decide.spec.ts`, et c'est là qu'elle est tenue.
+     * *Deux fiches vertes séparément ne valent que si leur jointure est dite.*
+     */
+    prismaMock.user.findFirst.mockResolvedValueOnce(COMPTE);
+    helpers.sendLoginCodeOtp.mockRejectedValueOnce(
+      Object.assign(new Error("Could not send the code. Please try again."), { statusCode: 503 })
+    );
+
+    const r = faireLaReponse();
+    await requestLoginCode(faireLaRequete({ email: EMAIL }), r.res, jest.fn());
+    await viderLesTravaux();
+
+    expect(store.enregistrerUnEnvoi).not.toHaveBeenCalled();
+    // Le journal dirait « code demandé » d'un code qui n'est jamais parti.
+    expect(prismaMock.memberAuthEvent.create).not.toHaveBeenCalled();
+    // **Et la discrétion tient** : la panne ne doit pas devenir l'oracle que
+    // D158 1B ferme — une adresse sans compte n'envoie rien et répond pareil.
+    expect(r.vu.statut).toBe(200);
+    expect(r.vu.corps).toMatchObject({ success: true, expiresAt: EXPIRE_LE });
+  });
+
   it("cooldown : aucun e-mail, et AUCUNE ligne de journal (ce n'est pas un blocage)", async () => {
     prismaMock.user.findFirst.mockResolvedValueOnce(COMPTE);
     store.lireLEtatDesEnvois.mockResolvedValueOnce({ envois: 1, dernierEnvoiMs: Date.now(), fenetreOuverteAMs: Date.now() });

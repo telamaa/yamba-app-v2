@@ -30,8 +30,8 @@ import {
   localeFromHeaders,
   storeRefreshSession,
   storeVerificationToken,
-  trackForgotPasswordOtpRequests,
-  trackOtpRequests,
+  refuserSiTropDeDemandesMotDePasse,
+  refuserSiTropDeDemandesInscription,
   validatePasswordStrength,
   validateRegistrationData,
   verifyForgotPasswordOtpCode,
@@ -139,7 +139,7 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
     }
 
     await checkOtpRestrictions(emailKey);
-    await trackOtpRequests(emailKey);
+    await refuserSiTropDeDemandesInscription(emailKey);
 
     const passwordHash = await bcrypt.hash(data.password, 10);
 
@@ -216,7 +216,7 @@ export const resendRegistrationOtp = async (
     }
 
     await checkOtpRestrictions(emailKey);
-    await trackOtpRequests(emailKey);
+    await refuserSiTropDeDemandesInscription(emailKey);
 
     const { expiresAt } = await sendOtp(pending.firstName, emailKey, pending.preferredLocale ?? localeFromHeaders(req.headers));
     // Le renvoi PROLONGE la fenêtre d'inscription (sinon : code valide, session morte)
@@ -699,7 +699,7 @@ export const requestPasswordResetOtp = async (
       const locale = localeFromHeaders(req.headers);
       envoyerSansRienReveler(async () => {
         await checkForgotPasswordOtpRestrictions(emailKey);
-        await trackForgotPasswordOtpRequests(emailKey);
+        await refuserSiTropDeDemandesMotDePasse(emailKey);
         await sendForgotPasswordOtp(user.firstName, emailKey, locale);
       }, "password/forgot");
     }
@@ -738,7 +738,7 @@ export const resendPasswordResetOtp = async (
       const locale = localeFromHeaders(req.headers);
       envoyerSansRienReveler(async () => {
         await checkForgotPasswordOtpRestrictions(emailKey);
-        await trackForgotPasswordOtpRequests(emailKey);
+        await refuserSiTropDeDemandesMotDePasse(emailKey);
         await sendForgotPasswordOtp(user.firstName, emailKey, locale);
       }, "password/resend");
     }

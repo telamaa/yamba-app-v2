@@ -12,9 +12,12 @@
  */
 import {
   LOGIN_ERROR_CODES,
+  OTP_SEND_FAILED,
   firstFailingCheck,
   isLoginErrorCode,
+  lireLeCodeDErreur,
   otpCodeMessage,
+  otpSendFailedMessage,
   passwordCheckMessage,
   passwordCodeMessage,
   readAuthErrorDetails,
@@ -178,5 +181,94 @@ describe("les messages existent dans les DEUX langues, et diffèrent", () => {
     const en = registerCodeMessage(false, "EMAIL_ALREADY_USED");
     expect(fr.length).toBeGreaterThan(0);
     expect(en.length).toBeGreaterThan(0);
+  });
+});
+
+/* ── Le refus qui ne porte PAS de `type` ───────────────────────────────────── */
+
+describe("lireLeCodeDErreur — les deux places où le serveur écrit un code", () => {
+  /**
+   * **Pourquoi ce lecteur existe en plus de `readAuthErrorDetails`.** Celui-ci
+   * ne rend que les refus portant un `type` (`password`, `register`, `otp`),
+   * parce qu'il sert à marquer un CHAMP de formulaire. `OTP_SEND_FAILED` n'en
+   * porte volontairement aucun : il ne décrit aucune saisie — aucun code n'a
+   * même été envoyé. Sans ce lecteur, ce refus était INVISIBLE au site, et
+   * retombait sur la phrase anglaise de l'API.
+   */
+  it("lit `details.code`, la forme de référence", () => {
+    expect(lireLeCodeDErreur({ details: { code: "OTP_SEND_FAILED" } })).toBe("OTP_SEND_FAILED");
+  });
+
+  it("lit AUSSI le `code` de premier niveau — le serveur écrit les deux (dette D-5)", () => {
+    /**
+     * `error-middleware.ts` recopie `details.code` au premier niveau pour les
+     * clients historiques. *Ne lire qu'une des deux places, c'est dépendre d'un
+     * détail d'implémentation du serveur* — et ce détail a déjà changé une fois.
+     */
+    expect(lireLeCodeDErreur({ code: "OTP_SEND_FAILED" })).toBe("OTP_SEND_FAILED");
+  });
+
+  it("`details.code` l'emporte quand les deux sont là et divergent", () => {
+    expect(lireLeCodeDErreur({ code: "AUTRE", details: { code: "OTP_SEND_FAILED" } })).toBe(
+      "OTP_SEND_FAILED"
+    );
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["une chaîne", "OTP_SEND_FAILED"],
+    ["un tableau vide", []],
+    ["un corps vide", {}],
+    ["un code vide", { code: "" }],
+    ["un code numérique", { code: 503 }],
+    ["un details nul", { details: null }],
+    ["un details chaîne", { details: "OTP_SEND_FAILED" }],
+  ])("ne lève pas et rend null sur %s", (_quoi, entree) => {
+    expect(lireLeCodeDErreur(entree)).toBeNull();
+  });
+
+  it("un corps d'erreur RÉEL du middleware est lu correctement", () => {
+    /**
+     * La forme complète telle qu'`error-middleware.ts` la sérialise. *Une fiche
+     * qui n'éprouve que des objets minimaux teste son propre fixture* — ce
+     * dépôt l'a payé (« une fixture qui pose le champ ne prouve rien du vrai
+     * écrivain »).
+     */
+    expect(
+      lireLeCodeDErreur({
+        status: "error",
+        message: "Could not send the code. Please try again.",
+        code: "OTP_SEND_FAILED",
+        details: { code: "OTP_SEND_FAILED" },
+      })
+    ).toBe(OTP_SEND_FAILED);
+  });
+});
+
+describe("otpSendFailedMessage — dire que rien n'est en route", () => {
+  it("les deux langues, et elles diffèrent", () => {
+    expect(otpSendFailedMessage(true)).not.toBe(otpSendFailedMessage(false));
+    for (const phrase of [otpSendFailedMessage(true), otpSendFailedMessage(false)]) {
+      expect(phrase.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("la phrase dit qu'AUCUN code n'arrive — pas seulement que ça a échoué", () => {
+    /**
+     * **La propriété, pas le texte du jour** (D98). Ce qui doit survivre à toute
+     * réécriture : le membre apprend qu'aucun e-mail ne va arriver. Sinon il
+     * surveille sa boîte au lieu de réessayer — et le serveur, lui, n'a armé
+     * aucun cooldown, donc réessayer marche tout de suite.
+     */
+    expect(otpSendFailedMessage(true).toLowerCase()).toContain("aucun code");
+    expect(otpSendFailedMessage(false).toLowerCase()).toContain("no code");
+  });
+
+  it("ne montre jamais l'identifiant technique (défaut D83)", () => {
+    for (const phrase of [otpSendFailedMessage(true), otpSendFailedMessage(false)]) {
+      expect(phrase).not.toContain(OTP_SEND_FAILED);
+      expect(phrase).not.toContain("_");
+    }
   });
 });

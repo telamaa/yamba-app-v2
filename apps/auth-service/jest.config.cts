@@ -13,6 +13,9 @@ module.exports = {
   displayName: '@yamba-app/auth-service',
   preset: '../../jest.preset.js',
   testEnvironment: 'node',
+  // Les secrets dont les fiches ont besoin, posés AVANT chaque suite — voir l'en-tête
+  // de ce fichier : en CI il n'y a pas de `.env`, en local Nx le charge.
+  setupFiles: ['<rootDir>/jest.setup.ts'],
   transform: {
     '^.+\\.[tj]s$': ['@swc/jest', swcJestConfig]
   },

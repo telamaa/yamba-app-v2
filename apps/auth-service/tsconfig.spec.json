@@ -10,7 +10,8 @@
     "ignoreDeprecations": "6.0"
   },
   "include": [
-    "jest.config.ts",
+    "jest.config.cts",
+    "jest.setup.ts",
     "src/**/*.ts",
     "../../packages/**/*.ts"
   ]

@@ -24,7 +24,7 @@ import { recordAdminAction, recordAdminRead } from "@packages/admin-audit";
 import redis from "@packages/libs/redis";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
 import { deleteImageKitFile } from "@packages/libs/imagekit";
-import { checkSudoOtpRestrictions, revokeRefreshJti, sendSudoOtp, trackSudoOtpRequests } from "../utils/auth.helper";
+import { checkSudoOtpRestrictions, revokeRefreshJti, refuserSiTropDeDemandesSudo, sendSudoOtp } from "../utils/auth.helper";
 import { requireSudo } from "../utils/sudo";
 import { sendAuthEmail } from "../emails/send-auth-email";
 import { getAuthEmails } from "../emails/auth-emails";
@@ -65,7 +65,7 @@ export const requestSudoCode = async (req: AuthenticatedRequest, res: Response, 
     if (!req.user) return next(new AuthError("Unauthorized", { code: "UNAUTHENTICATED" }));
     const emailKey = req.user.emailNormalized ?? req.user.email.toLowerCase();
     await checkSudoOtpRestrictions(emailKey);
-    await trackSudoOtpRequests(emailKey);
+    await refuserSiTropDeDemandesSudo(emailKey);
     const { expiresAt } = await sendSudoOtp(req.user.firstName, emailKey, req.user.preferredLocale);
     // D157 1E — l'écran compte à partir de CETTE date, jamais de son horloge.
     return res.status(200).json({ success: true, message: "Code sent.", expiresAt });
