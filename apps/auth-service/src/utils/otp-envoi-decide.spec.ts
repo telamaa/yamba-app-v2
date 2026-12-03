@@ -24,6 +24,21 @@
  * qu'elle regardait. *Une fiche qui lit l'ordre des lignes ne peut pas voir
  * qu'une valeur rendue est ignorée.* Celle-ci compte les écritures.
  */
+/**
+ * **CETTE FICHE A ÉTÉ VERTE EN LOCAL ET ROUGE EN CI, ET C'EST LA DEUXIÈME FOIS.**
+ *
+ * Elle appelle le moteur RÉEL, donc `resoudreLePoivre()`, qui **refuse de retomber
+ * sur une constante** (D157 1C). En local Nx charge le `.env` racine ; **en CI il
+ * n'y a pas de `.env`**, et neuf fiches sont tombées. `otp-formes-de-refus.spec.ts`
+ * avait payé exactement cela sur la PR #477 et écrit la leçon dans son en-tête —
+ * trois semaines plus tard, dans le même dossier, elle n'a servi à personne.
+ *
+ * *Une leçon écrite n'est pas une leçon apprise : ce qui empêche la répétition est
+ * la STRUCTURE, pas la mémoire* (D105). Le poivre est donc posé une fois pour
+ * toutes par `apps/auth-service/jest.setup.ts` (`setupFiles`), et plus aucune
+ * fiche n'a à y penser. **Et la mesure se fait désormais dans la condition de la
+ * CI** : `npx jest -c jest.config.cts` depuis `apps/auth-service`, sans Nx.
+ */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 

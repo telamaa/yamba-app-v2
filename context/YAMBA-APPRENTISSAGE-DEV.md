@@ -22442,6 +22442,57 @@ expect(scopes.length).toBeGreaterThanOrEqual(5);
 for (const scope of scopes) expect(s).toContain(`sendOtpScoped("${scope}"`);
 ```
 
+### ⑤ Une fiche verte en local et rouge en CI : la machine n'est pas l'environnement
+
+C'est le piège le plus coûteux du lot, parce qu'il n'apparaît **qu'après le push**.
+
+```sh
+# En local : Nx charge le `.env` racine. Vert.
+npx nx test auth-service
+
+# En CI : pas de `.env`. Neuf fiches rouges.
+cd apps/auth-service && npx jest -c jest.config.cts
+```
+
+La cause est une bonne règle du code de production :
+
+```ts
+// otp-empreinte.ts (D157 1C)
+throw new Error(
+  "OTP: ni OTP_PEPPER ni ACCESS_TOKEN_SECRET ne sont posés — un code à usage unique ne peut pas être empreint sans poivre (D157 1C)."
+);
+```
+
+Toute fiche qui appelle le moteur **réel** dépend donc d'un secret d'environnement. Et le
+dépôt l'avait **déjà payé** sur la PR #477, dans le même dossier, avec la leçon écrite en
+en-tête de `otp-formes-de-refus.spec.ts`. Elle n'a servi à personne trois semaines plus tard.
+
+**La réponse n'est pas de recopier la parade, c'est de la rendre inutile** :
+
+```ts
+// apps/auth-service/jest.setup.ts, chargé par `setupFiles`
+process.env.OTP_PEPPER ??= "poivre-de-fiche-qui-ne-depend-d-aucun-env";
+```
+
+Trois détails portent la conception :
+
+1. **`??=`** — si l'environnement pose une vraie valeur, elle gagne. *On comble un vide, on
+   ne masque rien.*
+2. **Aucune propriété n'est désarmée** — « le moteur refuse sans poivre » reste éprouvé par
+   une fiche qui **injecte** son environnement (`resoudreLePoivre({ … })`), donc indifférente
+   à `process.env`. *Un décor global qui ferait taire une fiche de sécurité serait pire que
+   le piège qu'il corrige.*
+3. **On re-mesure dans la condition de la CI**, sinon on ne sait pas ce qu'on a mesuré.
+
+Et en ajoutant ce fichier à `tsconfig.spec.json`, on découvre que son `include` citait
+`jest.config.ts` là où le fichier s'appelle `jest.config.cts` — une entrée qui ne matchait
+rien depuis sa création. *Une liste d'inclusion qui nomme un fichier absent ne rougit jamais :
+elle se contente de ne rien faire.*
+
+> **La règle générale** : chaque fois qu'une fiche appelle du code de production plutôt qu'une
+> fonction pure, demandez-vous *de quoi ce code a besoin que ma machine lui donne gratuitement*.
+> La réponse se trouve dans le `.env`, et elle n'existe pas en CI.
+
 ---
 
 ## Pour aller plus loin

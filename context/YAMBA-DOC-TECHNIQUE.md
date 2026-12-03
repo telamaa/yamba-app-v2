@@ -28235,6 +28235,48 @@ doubles Jest déclarés sans types d'arguments font de `mock.calls` un tuple **v
 annotées, et `promesse.catch((e) => e as AppError)` est remplacé par un `refusDe()` qui
 **échoue si la promesse tient** au lieu de la lire.
 
+## Le piège repayé, et la seule réponse qui vaille
+
+La PR est partie avec **21 contrôles verts sur 22 et un rouge** :
+`Tests unitaires (auth-service)`, alors que les 727 fiches étaient vertes en local.
+
+Cause : la nouvelle fiche appelle le moteur **réel**, donc `resoudreLePoivre()`, qui
+**refuse de retomber sur une constante** (D157 1C) et jette quand ni `OTP_PEPPER` ni
+`ACCESS_TOKEN_SECRET` ne sont posés. **En local, Nx charge le `.env` racine ; en CI, il n'y
+a pas de `.env`.** Neuf fiches sont tombées — exactement celles de l'envoi *réussi*, les
+refus n'atteignant jamais l'empreinte.
+
+**Et ce piège était déjà nommé, à trois fichiers de là.** `otp-formes-de-refus.spec.ts` l'a
+payé sur la PR #477, a posé son poivre lui-même, et a écrit la leçon dans son en-tête :
+*« une fiche qui dépend de l'environnement de la machine n'éprouve pas le code, elle éprouve
+la machine »*. Trois semaines plus tard, dans le même dossier, cet en-tête n'a servi à
+personne.
+
+> *Une leçon écrite n'est pas une leçon apprise. Ce qui empêche la répétition est la
+> STRUCTURE, pas la mémoire* (D105, qui avait déjà dû l'écrire pour le `BackButton`).
+
+La réponse n'est donc **pas** de recopier la ligne dans la nouvelle fiche, mais de la rendre
+inutile : `apps/auth-service/jest.setup.ts`, chargé par `setupFiles`, pose le poivre pour
+les 71 suites.
+
+- **`??=` et non `=`** : si l'environnement pose une vraie valeur, elle gagne. On comble un
+  vide, on ne masque rien.
+- **Aucune propriété n'est désarmée** : « le moteur refuse sans poivre » reste éprouvé par
+  `otp-empreinte.spec.ts`, qui appelle `resoudreLePoivre({ … })` avec un environnement
+  **injecté**, donc indifférent à `process.env`. *Un décor global qui ferait taire une fiche
+  de sécurité serait pire que le piège qu'il corrige.*
+- **La mesure se fait désormais dans la condition de la CI** :
+  `npx jest -c jest.config.cts` depuis `apps/auth-service`, sans Nx. Résultat identique
+  (**727 / 71 suites**), ce qui n'était pas garanti d'avance.
+
+**Deux trouvailles en passant, dans le même fichier de configuration.** Le nouveau
+`jest.setup.ts` n'était **typechecké par personne** — c'est le défaut « un trou dans le
+trou » d'A224, rejoué. Et en l'ajoutant à `tsconfig.spec.json`, on découvre que son `include`
+citait **`jest.config.ts`** là où le fichier s'appelle **`jest.config.cts`** : cette entrée
+ne matchait rien depuis sa création. *Une liste d'inclusion qui nomme un fichier absent ne
+rougit jamais — elle se contente de ne rien faire.* Les deux sont désormais inclus, et `tsc`
+passe.
+
 ## Dettes NOMMÉES par ce lot, non corrigées
 
 1. **`getApiErrorMessage` rend `data.message || fallback`**, c'est-à-dire la phrase **anglaise**

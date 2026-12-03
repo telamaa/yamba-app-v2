@@ -47,6 +47,9 @@
 // jest SANS Nx. *Une fiche qui dépend de l'environnement de la machine n'éprouve pas le
 // code, elle éprouve la machine* — et cette dépendance-là est invisible au poste de
 // travail, qui est précisément là où on regarde.
+// Depuis la PR #493, `apps/auth-service/jest.setup.ts` le pose pour TOUTES les suites :
+// cette ligne est devenue redondante et reste comme trace — le piège a été repayé ici
+// même trois semaines après que cet en-tête l'ait décrit.
 process.env.OTP_PEPPER = "poivre-de-fiche-qui-ne-depend-d-aucun-env";
 
 const magasin = new Map<string, string>();
