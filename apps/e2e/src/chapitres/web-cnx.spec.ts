@@ -42,15 +42,14 @@ async function ouvrirLaConnexion(page: Page): Promise<void> {
 /** Envoie le formulaire de connexion de la page et rend la réponse de `POST /auth/login`. */
 async function seConnecter(page: Page, email: string, motDePasse: string, memoriser = false) {
   const f = formulaire(page);
-  // D96 — l'adresse, sa confirmation, puis le mot de passe : le parcours du téléphone,
-  // désormais celui du site. Si l'on arrive ici depuis une tentative précédente, l'écran est
-  // resté à l'étape mot de passe — on y revient par « Modifier ».
+  // L'adresse puis le mot de passe, en DEUX marches et plus trois : la fenêtre de
+  // confirmation a disparu avec « Continuer ». Si l'on arrive ici depuis une tentative
+  // précédente, l'écran est resté à l'étape mot de passe — on y revient par « Modifier ».
   const modifier = f.getByRole("button", { name: "Modifier" });
   if (await modifier.isVisible().catch(() => false)) await modifier.click();
-  await f.locator("#email").fill(email);
-  await f.locator("button[type=submit]").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Confirmer" }).click();
-  await f.locator("#password").fill(motDePasse);
+  // Le geste passe par le helper PARTAGÉ : ce fichier en portait sa propre copie, qui est
+  // exactement ce que `remplirConnexion` existe pour éviter (D97).
+  await remplirConnexion(page, f, email, motDePasse);
   if (memoriser) await f.locator('input[type="checkbox"]').check();
   const reponse = page.waitForResponse((r) => r.url().includes("/auth/login") && r.request().method() === "POST", { timeout: 30_000 });
   await f.locator("button[type=submit]").click();
@@ -188,29 +187,34 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     await expect(page.getByText("Connexion sécurisée")).toHaveCount(0);
     await expect(f.getByText("E-mail", { exact: true })).toBeVisible();
     await expect(f.locator("#email")).toHaveAttribute("placeholder", "prenom@email.com");
-    // Le désactivé n'est permis que quand UN SEUL champ visible l'explique.
-    const continuer = f.getByRole("button", { name: "Continuer", exact: true });
-    await expect(continuer).toBeDisabled();
     await expect(f.locator("#password")).toHaveCount(0);
 
+    // **PLUS DE BOUTON « Continuer » NU.** Il ouvrait une fenêtre de confirmation puis
+    // menait au mot de passe — la MÊME destination que le bouton nommé juste en dessous.
+    await expect(f.getByRole("button", { name: "Continuer", exact: true })).toHaveCount(0);
+
     const principal = page.locator("main");
+    // La porte principale est nommée, et c'est elle qui ENVOIE le formulaire : « Entrée »
+    // dans le champ doit la déclencher, et un gestionnaire de mots de passe lit un
+    // formulaire, pas une collection de boutons.
+    const motDePasse = f.getByRole("button", { name: "Continuer avec e-mail et mot de passe" });
+    await expect(motDePasse).toBeVisible();
+    await expect(motDePasse).toHaveAttribute("type", "submit");
+    await expect(f.getByRole("button", { name: "Recevoir un code par e-mail" })).toBeVisible();
+    // Les deux portes e-mail sont ACTIVES : elles valident au geste et le DISENT.
+    // *Un bouton éteint laisse chercher ; un message dit.*
+    await expect(motDePasse).toBeEnabled();
+
     await expect(principal.getByText("ou", { exact: true })).toBeVisible();
-    await expect(principal.getByRole("button", { name: "Continuer avec e-mail et mot de passe" })).toBeVisible();
     await expect(principal.getByRole("button", { name: /Google/ })).toBeVisible();
     await expect(principal.getByRole("button", { name: "Continuer avec Facebook" })).toBeVisible();
     await expect(principal.getByText("Pas encore membre ?")).toBeVisible();
     await expect(principal.getByRole("link", { name: "Inscris-toi" })).toHaveAttribute("href", /\/register/);
 
-    // ② LA CONFIRMATION. L'adresse en clair, et une sortie.
+    // ② AUCUNE FENÊTRE DE CONFIRMATION — l'adresse mène droit au mot de passe.
     await f.locator("#email").fill(COMPTES.aminata.email);
-    await expect(continuer).toBeEnabled();
-    await continuer.click();
-    const fenetre = page.getByRole("dialog");
-    await expect(fenetre).toBeVisible();
-    await expect(fenetre.getByText(COMPTES.aminata.email)).toBeVisible();
-    await expect(fenetre.getByText("C'est bien l'adresse associée à ton compte ?")).toBeVisible();
-    await expect(fenetre.getByRole("button", { name: "Retour" })).toBeVisible();
-    await fenetre.getByRole("button", { name: "Confirmer" }).click();
+    await motDePasse.click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // ③ LE MOT DE PASSE. L'adresse reste lisible, et modifiable.
     await expect(page.getByRole("heading", { name: "Entre ton mot de passe" })).toBeVisible();
@@ -242,16 +246,37 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     await expect(f.locator("#email")).toHaveValue(COMPTES.aminata.email);
   });
 
-  test("WEB-CNX-1 bis · « Continuer avec e-mail et mot de passe » saute la confirmation (D96)", async ({ navigateurVisiteur }) => {
-    // On n'a pas demandé à l'adresse d'être le chemin : on ne la fait donc pas confirmer.
+  test("WEB-CNX-1 bis · une adresse vide ou invalide ne navigue pas : elle PARLE, et rend le focus", async ({ navigateurVisiteur }) => {
+    // Le scénario précédent vérifiait que ce bouton « sautait la confirmation » : la
+    // confirmation n'existe plus, le sujet non plus. Ce qui compte désormais est le refus —
+    // les deux portes e-mail étant ACTIVES, c'est le message qui doit faire le travail
+    // qu'un `disabled` ne fait pas.
     const { page } = await navigateurVisiteur();
     await ouvrirLaConnexion(page);
     const f = formulaire(page);
+    const motDePasse = f.getByRole("button", { name: "Continuer avec e-mail et mot de passe" });
+
+    // ① Adresse VIDE : pas de navigation, un message, et le focus dans le champ.
+    await motDePasse.click();
+    await expect(f.locator("#password")).toHaveCount(0);
+    await expect(f.getByRole("alert")).toBeVisible();
+    await expect(f.locator("#email")).toBeFocused();
+
+    // ② Adresse INVALIDE : même refus, et le message n'est pas le même que le précédent.
+    await f.locator("#email").fill("pas-une-adresse");
+    const avant = await f.getByRole("alert").count();
+    await motDePasse.click();
+    await expect(f.locator("#password")).toHaveCount(0);
+    await expect(f.getByRole("alert")).toBeVisible();
+    await expect(f.locator("#email")).toBeFocused();
+    expect(avant).toBeLessThanOrEqual(1);
+
+    // ③ Adresse VALIDE : on passe, et l'adresse est transmise et modifiable.
     await f.locator("#email").fill(COMPTES.aminata.email);
-    await page.locator("main").getByRole("button", { name: "Continuer avec e-mail et mot de passe" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await motDePasse.click();
     await expect(f.locator("#password")).toBeVisible();
     await expect(f.getByText(COMPTES.aminata.email)).toBeVisible();
+    await expect(f.getByRole("button", { name: "Modifier" })).toBeVisible();
   });
 
   test("WEB-CNX-2 · identifiants incorrects : le même message, que le compte existe ou non", async ({ navigateurVisiteur }) => {
@@ -351,8 +376,8 @@ test.describe("WEB-CNX — connexion, « Rester connecté », session, appareils
     // Reconnexion depuis la fenêtre : elle se ferme, la page reprend.
     await fenetre.locator("form #email").fill(COMPTES.aminata.email);
     await fenetre.locator("form button[type=submit]").click();
-    // La confirmation est nommée par l'ADRESSE : c'est ce qui la distingue de la fenêtre de session.
-    await page.getByRole("dialog", { name: COMPTES.aminata.email }).getByRole("button", { name: "Confirmer" }).click();
+    // Plus de fenêtre de confirmation : l'adresse mène droit au mot de passe, dans la
+    // fenêtre comme sur la page — les deux montent le même composant.
     await fenetre.locator("form #password").fill(MOT_DE_PASSE_SEED);
     const reponse = page.waitForResponse((r) => r.url().includes("/auth/login") && r.request().method() === "POST", { timeout: 30_000 });
     await fenetre.locator("form button[type=submit]").click();

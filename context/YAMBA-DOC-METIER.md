@@ -12667,3 +12667,68 @@ vérification du site, en le nommant.
 - **Les phrases génériques de chaque écran** restent les leurs : « Erreur lors de la
   sauvegarde », « Erreur lors de la publication », « Erreur lors de l'ajout ». Elles ne
   servent plus que pour un code inconnu.
+
+# D167 — La connexion sans détour (lot 1/4) — 04/12/2026
+
+## Le besoin
+
+Pour se connecter, un membre saisissait son adresse puis appuyait sur « Continuer ». Un écran
+de confirmation lui demandait si c'était bien son adresse. Il confirmait, et arrivait sur
+l'écran du mot de passe.
+
+Or ce même écran était atteignable par le bouton **juste en dessous**, « Continuer avec e-mail
+et mot de passe » — sans confirmation. Deux boutons, deux comportements, une seule
+destination : un clic et une hésitation pour rien.
+
+Et sur le téléphone, le champ e-mail n'avait **aucun libellé** : seulement un texte d'exemple,
+qui disparaît dès la première lettre tapée.
+
+## Les règles
+
+- **RG-WEB-334 — La page de connexion propose ses portes par leur nom.** Quatre options
+  nommées (mot de passe, code par e-mail, Apple sur iPhone, Google) et aucun bouton
+  « Continuer » dont la destination se devine.
+- **RG-WEB-335 — Aucun écran de confirmation d'adresse avant le mot de passe.** Le refus
+  arrive en une fraction de seconde et l'adresse reste à l'écran : la faute de frappe se voit
+  d'elle-même.
+- **RG-WEB-336 — Mais l'adresse est vérifiable avant d'attendre un code.** L'écran de saisie
+  du code affiche l'adresse en évidence avec une sortie. Yamba ne dit jamais si un compte
+  existe : une faute de frappe produirait sinon un code que personne n'attend, en silence.
+- **RG-WEB-337 — Une option e-mail choisie avec une adresse vide ou invalide ne navigue
+  pas.** Elle affiche la raison sous le champ **et rend le focus au champ**. Les boutons ne
+  sont plus grisés : un bouton éteint ne dit pas pourquoi.
+- **RG-WEB-338 — Le mot de passe est la porte recommandée**, et la touche « Entrée » dans le
+  champ le déclenche. Trois secondes avec un gestionnaire de mots de passe contre une
+  trentaine pour un code reçu par e-mail.
+- **RG-WEB-339 — Apple, Google et la clé d'accès sont sous un séparateur « ou ».** Ils n'ont
+  pas besoin de l'adresse saisie, et la séparation visuelle le dit : on choisit **une** de ces
+  voies, pas deux.
+- **RG-MOB-164 — Le champ e-mail porte un libellé visible**, le même que la page
+  d'inscription, et il reste lisible pendant la saisie.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir la page de connexion | Un libellé « E-mail », quatre portes nommées, **aucun bouton « Continuer » seul** |
+| 2 | Choisir une option e-mail avec le champ **vide** | Pas de navigation, un message sous le champ, le focus dans le champ |
+| 3 | Idem avec une adresse **invalide** | Même refus, et le message n'est pas le même |
+| 4 | Adresse valide + « Continuer avec e-mail et mot de passe » | L'écran mot de passe, **sans écran de confirmation**, l'adresse reportée et modifiable |
+| 5 | Appuyer sur « Entrée » dans le champ | Même résultat que la porte recommandée |
+| 6 | Adresse valide + « Recevoir un code par e-mail » | Le code part à l'adresse saisie, sans la redemander |
+| 7 | Revenir en arrière depuis l'écran mot de passe | L'adresse saisie est conservée |
+| 8 | Lire l'ordre des éléments | Champ, deux portes e-mail, « ou », puis les autres voies |
+
+**Vérifié sur la pile de développement** : la page servie contient le libellé, les deux portes
+nommées et le séparateur ; elle ne contient **ni** « Continuer » seul **ni** la phrase de
+confirmation.
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur, aucune route.** `/login`, l'écran mot de passe et l'écran code sont
+  les mêmes adresses qu'avant — la confirmation n'avait jamais été une page, c'était une
+  fenêtre.
+- **La discrétion reste entière** : Yamba répond la même chose qu'une adresse existe ou non,
+  sur les deux options e-mail.
+- **Apple reste sur l'iPhone uniquement** (arbitrage), et Facebook reste sans effet sur
+  Android tant que son raccordement n'existe pas.

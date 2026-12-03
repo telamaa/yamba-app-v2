@@ -1,35 +1,46 @@
 /**
- * (auth)/login.tsx — la connexion, IDENTIFIER-FIRST (itération Revolut, A208).
- * ============================================================================
- * L'adresse d'abord, la méthode ensuite (réf. captures/auth/3) : UN champ
- * e-mail, « Continuer » grisé tant que l'adresse n'est pas valide (doctrine :
- * le désactivé n'est permis que quand UN SEUL champ visible l'explique —
- * validation live), puis une CONFIRMATION de l'adresse (avec l'anti-
- * énumération, une faute de frappe = un code qui ne viendrait jamais, en
- * silence) — et « ou » : e-mail + mot de passe, Google, Facebook.
+ * (auth)/login.tsx — la connexion : UNE adresse, QUATRE portes, zéro détour.
+ * ===========================================================================
+ * ── CE QUE CET ÉCRAN A CESSÉ DE FAIRE, ET POURQUOI ──────────────────────────
+ * Il portait un bouton « Continuer » qui ouvrait une **modale de confirmation
+ * d'adresse**, puis menait à l'écran mot de passe — **la même destination que
+ * le bouton « Continuer avec e-mail et mot de passe » situé deux lignes plus
+ * bas, lui sans modale.** Deux chemins, deux comportements, un seul écran au
+ * bout : *un parcours qui propose deux fois la même porte fait douter de la
+ * différence entre les deux.*
  *
- * ── D161 (03/12) — CE QUE « CONTINUER » FAIT, ET POURQUOI IL NE BASCULE PAS ──
- * Cet en-tête annonçait, depuis le 28/09 : « le jour du lot, cette navigation
- * bascule vers le parcours code ». **Le lot est là, et la bascule n'a pas
- * lieu.** La raison se compte en secondes : un mot de passe rempli par le
- * gestionnaire coûte trois secondes, un code e-mail une trentaine (sortir,
- * ouvrir sa boîte, lire, revenir, saisir six chiffres). *Le défaut d'un
- * parcours doit être le chemin le plus COURT pour le plus grand nombre, pas le
- * plus récent qu'on vient d'écrire.*
+ * « Continuer » et la modale sont donc SUPPRIMÉS. L'écran propose les quatre
+ * portes nommément, et c'est tout.
  *
- * « Continuer » confirmé mène donc toujours à l'étape MOT DE PASSE, et le code
- * e-mail est la **première alternative** de la liste (D158 2A, D161 1A). La
- * confirmation d'adresse, elle, sert les DEUX destinations — elle avait été
- * écrite pour celle du code (« une faute de frappe = un code qui ne viendrait
- * jamais, en silence »), elle porte donc maintenant l'INTENTION.
+ * ── LE GARDE-FOU DE LA MODALE N'EST PAS PERDU, IL A DÉMÉNAGÉ ────────────────
+ * La modale existait pour une raison réelle (D161 1B) : avec l'anti-énumération
+ * (D158 1B), **une faute de frappe sur l'adresse produit un code qui n'arrive
+ * jamais, en silence** — le membre attend sa boîte, puis conclut que Yamba est
+ * cassé. La supprimer sans rien mettre à la place rendrait ce silence possible.
  *
- * *Une instruction qu'on décide de ne pas appliquer se réécrit : la laisser
- * telle quelle, c'est poser un piège pour le prochain lecteur, qui l'appliquera
- * en toute bonne foi.*
- */
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View , Platform } from 'react-native';
+ * La vérification passe donc à l'écran de SAISIE du code, qui affiche l'adresse
+ * en évidence avec sa sortie : *on vérifie PENDANT l'attente au lieu d'avant
+ * l'envoi* — même protection, un geste de moins. Pour le mot de passe, aucune
+ * confirmation n'est nécessaire : le refus arrive en trois cents millisecondes
+ * et l'adresse est à l'écran.
+ *
+ * ── LA HIÉRARCHIE SE JUSTIFIE, ELLE NE SE DEVINE PAS ───────────────────────
+ * Le mot de passe est le bouton PLEIN, le code son alternative, et c'est une
+ * mesure et non un goût : D161 0B a chiffré trois secondes pour un mot de passe
+ * rempli par le gestionnaire contre une trentaine pour un code e-mail.
+ *
+ * Apple et Google viennent **après** un séparateur « ou », et le groupe e-mail
+ * est volontairement SERRÉ : la loi de proximité dit l'appartenance mieux qu'un
+ * ordre. *Placer le social au-dessus du champ ferait croire qu'il faut faire
+ * les deux ; l'y coller ferait croire que l'adresse lui est nécessaire.*
+ *
+ * ── UN BOUTON DÉSACTIVÉ NE DIT PAS POURQUOI ────────────────────────────────
+ * Les deux portes e-mail étaient GRISÉES tant que l'adresse n'était pas valide.
+ * Elles sont désormais actives et **valident au geste** : message sous le champ
+ * et focus dedans. *Un bouton éteint laisse chercher ; un message dit.*
+ */import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type TextInputInstance, Platform } from 'react-native';
 
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,7 +49,9 @@ import { useTranslations } from 'use-intl';
 import {
   AuthCta,
   AuthDivider,
+  AuthError,
   AuthTextField,
+  FieldLabel,
   MethodButton,
 } from '@/components/auth/auth-kit';
 import { AuthScreen } from '@/components/auth/auth-screen';
@@ -122,8 +135,10 @@ export default function LoginScreen() {
    * l'étape mot de passe ET la demande de code, et l'écran doit savoir laquelle
    * il confirme. (`null` = fenêtre fermée.)
    */
-  const [confirming, setConfirming] = useState<'password' | 'code' | null>(null);
   const [codePending, setCodePending] = useState(false);
+  /** Le refus de l'adresse, sous le champ — jamais un bouton éteint sans raison. */
+  const [erreurEmail, setErreurEmail] = useState<string | null>(null);
+  const emailRef = useRef<TextInputInstance>(null);
   const [notice, setNotice] = useState<LoginNotice | null>(null);
 
   // Un parcours voisin (OTP vérifié, mot de passe changé) ramène ici avec
@@ -141,8 +156,29 @@ export default function LoginScreen() {
   const normalized = email.trim().toLowerCase();
   const emailValid = isValidEmail(normalized);
 
-  const proceedWithEmail = () => {
-    setConfirming(null);
+  /**
+   * « L'adresse est-elle utilisable ? » — et si non, **le champ le dit et reçoit le
+   * focus**. Rend le verdict pour que l'appelant s'arrête, parce qu'une fonction qui
+   * refuse doit le faire savoir à celui qui allait naviguer.
+   */
+  const adresseUtilisable = (): boolean => {
+    if (normalized.length === 0) {
+      setErreurEmail(t('common.errors.MISSING_EMAIL'));
+      emailRef.current?.focus();
+      return false;
+    }
+    if (!emailValid) {
+      setErreurEmail(t('register.errors.INVALID_EMAIL'));
+      emailRef.current?.focus();
+      return false;
+    }
+    setErreurEmail(null);
+    return true;
+  };
+
+  /** Porte 1 — le mot de passe, avec l'adresse déjà saisie (modifiable là-bas). */
+  const ouvrirLeMotDePasse = () => {
+    if (!adresseUtilisable()) return;
     setLoginEmail(normalized);
     // D161 0B — le chemin le plus COURT reste le défaut : trois secondes avec un
     // gestionnaire de mots de passe, contre une trentaine pour un code.
@@ -150,13 +186,15 @@ export default function LoginScreen() {
   };
 
   /**
-   * D161 1A — demander un code depuis l'étape 1, après la MÊME confirmation.
+   * Porte 2 — le code par e-mail.
    *
    * On avance vers la saisie même si l'adresse n'a pas de compte : le serveur répond la
-   * même chose dans les deux cas (D158 1B), et s'arrêter ici serait la fuite.
+   * même chose dans les deux cas (D158 1B), et s'arrêter ici serait la fuite. C'est
+   * l'écran de saisie qui affiche l'adresse et sa sortie — la confirmation d'adresse
+   * n'a pas disparu, elle s'est déplacée là où elle ne coûte pas un geste.
    */
   const demanderUnCode = async () => {
-    setConfirming(null);
+    if (!adresseUtilisable()) return;
     if (codePending) return;
     setCodePending(true);
     try {
@@ -173,11 +211,6 @@ export default function LoginScreen() {
     }
   };
 
-  const openPasswordMethod = () => {
-    setLoginEmail(emailValid ? normalized : null);
-    router.push('/login-password');
-  };
-
   return (
     <AuthScreen
       title={t('login.title')}
@@ -191,44 +224,49 @@ export default function LoginScreen() {
         </View>
       )}
 
+      {/* Le LABEL est visible et le reste pendant la saisie — même composant,
+          même clé et même texte que l'inscription (`login.emailLabel`), qui
+          l'affichait déjà quand cet écran se contentait d'un placeholder. *Un
+          placeholder disparaît au premier caractère : ce n'est pas un label,
+          c'est un indice.* */}
+      <FieldLabel>{t('login.emailLabel')}</FieldLabel>
       <AuthTextField
+        ref={emailRef}
         placeholder={t('login.emailPlaceholder')}
         autoCapitalize="none"
         autoComplete="email"
+        // iOS : sans `textContentType`, le trousseau ne reconnaît pas
+        // l'identifiant — il ne propose rien et n'enregistre rien (lot 2).
+        textContentType="emailAddress"
         keyboardType="email-address"
         autoFocus
         returnKeyType="done"
         value={email}
-        onChangeText={setEmail}
-        onSubmitEditing={() => emailValid && setConfirming('password')}
+        onChangeText={(v) => {
+          setEmail(v);
+          // Le message s'efface à la frappe : il a dit ce qu'il avait à dire.
+          if (erreurEmail !== null) setErreurEmail(null);
+        }}
+        onSubmitEditing={ouvrirLeMotDePasse}
       />
+      {erreurEmail !== null ? <AuthError message={erreurEmail} /> : null}
 
-      <AuthCta
-        label={t('login.continue')}
-        onPressAction={() => setConfirming('password')}
-        disabled={!emailValid}
-      />
+      {/* ── LE GROUPE E-MAIL — serré exprès ──────────────────────────────────
+          Ces deux portes ont besoin du champ au-dessus ; Apple et Google non.
+          La loi de proximité dit cette appartenance mieux qu'un ordre : on
+          colle, puis on respire, puis on sépare par « ou ».
+          Le mot de passe est le bouton PLEIN, et c'est une mesure : D161 0B a
+          chiffré trois secondes contre une trentaine pour un code. */}
+      <AuthCta label={t('login.methodPassword')} onPressAction={ouvrirLeMotDePasse} />
 
-      <AuthDivider label={t('common.or')} />
-
-      {/* D161 1A — LE CODE E-MAIL, PREMIÈRE ALTERNATIVE. Il passe par la même
-          confirmation d'adresse que « Continuer » : elle a été écrite pour lui.
-          Désactivé tant que l'adresse n'est pas valide — on ne peut pas envoyer
-          un code à une adresse qui n'en est pas une, et un bouton qui mène à un
-          message d'erreur est un bouton qui ment. */}
       <MethodButton
         icon={<Ionicons name="mail-outline" size={18} color={palette.title} />}
         label={codePending ? t('loginCode.sending') : t('loginCode.entry')}
-        onPressAction={emailValid && !codePending ? () => setConfirming('code') : undefined}
+        // Plus de `disabled` : la validation se fait au geste et PARLE.
+        onPressAction={codePending ? undefined : () => void demanderUnCode()}
       />
 
-      <MethodButton
-        icon={
-          <Ionicons name="key" size={18} color={palette.title} />
-        }
-        label={t('login.methodPassword')}
-        onPressAction={openPasswordMethod}
-      />
+      <AuthDivider label={t('common.or')} />
       {/* La liste vient de `lib/connexions-sociales.ts` : un seul domicile pour les deux
           écrans (D105). Facebook ne paraît plus sur iOS — règle 4.8 de l'App Store, et
           aucune route `/auth/facebook` côté serveur. Les boutons restent INERTES tant
@@ -258,34 +296,6 @@ export default function LoginScreen() {
         </Pressable>
       </View>
 
-      {/* La confirmation d'adresse (réf. capture 16.16.43) : une carte au
-          centre, l'adresse en gras, Confirmer / Retour. */}
-      <Modal
-        visible={confirming !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setConfirming(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setConfirming(null)}>
-          <Pressable style={[styles.confirmCard, { backgroundColor: palette.card }]}>
-            <Text style={[styles.confirmEmail, { color: palette.title }]}>{normalized}</Text>
-            <Text style={[styles.confirmBody, { color: palette.muted }]}>
-              {t('login.confirmBody')}
-            </Text>
-            <AuthCta
-              label={t('login.confirmYes')}
-              onPressAction={confirming === 'code' ? () => void demanderUnCode() : proceedWithEmail}
-            />
-            <Pressable
-              onPress={() => setConfirming(null)}
-              hitSlop={Spacing.one}
-              style={styles.confirmBack}>
-              <Text style={[styles.confirmBackLabel, { color: palette.text }]}>
-                {t('login.confirmBack')}
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </AuthScreen>
   );
 }
@@ -323,34 +333,5 @@ const styles = StyleSheet.create({
     // La MANGUE suffit à désigner le lien ; la graisse le signalerait une
     // seconde fois.
     color: AuthBrand.mango,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-  },
-  confirmCard: {
-    borderRadius: Spacing.three,
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-  confirmEmail: {
-    fontSize: 18,
-    fontFamily: Font.bold,
-    textAlign: 'center',
-  },
-  confirmBody: {
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-  },
-  confirmBack: {
-    alignSelf: 'center',
-    paddingVertical: Spacing.one,
-  },
-  confirmBackLabel: {
-    fontSize: 15,
-    fontFamily: Font.semibold,
   },
 });

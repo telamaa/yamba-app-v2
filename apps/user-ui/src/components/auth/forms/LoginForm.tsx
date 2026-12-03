@@ -54,7 +54,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound, Mail } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Fingerprint, Mail } from "lucide-react";
 import LoadingDots from "@/components/ui/LoadingDots";
 import { useFlashToast } from "@/hooks/useFlashToast";
 import { sanitizeRedirect, withRedirect } from "@/lib/auth/safe-redirect";
@@ -128,6 +128,8 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const passwordFieldRef = useRef<HTMLInputElement | null>(null);
+  /** Le champ reçoit le focus quand il refuse : un message sans focus laisse chercher. */
+  const emailFieldRef = useRef<HTMLInputElement | null>(null);
 
   // Message de succès posé par l'étape précédente (vérification OTP, etc.)
   useFlashToast();
@@ -143,13 +145,6 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false); // A62 — DÉCOCHÉ par défaut (60 min d'inactivité, D27)
   const [passwordVisible, setPasswordVisible] = useState(false);
-  /**
-   * D161 1B — la confirmation porte l'INTENTION, pas un booléen : elle sert l'étape mot de
-   * passe ET la demande de code. Elle avait été écrite pour le code (D96 2A : « une faute
-   * de frappe = un code qui ne vient jamais, en silence ») — elle le sert enfin.
-   * (`null` = fenêtre fermée.)
-   */
-  const [confirming, setConfirming] = useState<"password" | "code" | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** L'adresse VERROUILLÉE par l'étape 1 ; null = on est entré par « e-mail et mot de passe ». */
   const [lockedEmail, setLockedEmail] = useState<string | null>(null);
@@ -200,19 +195,28 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
    */
   const clefDAcces = usePasskeySignIn({ redirectTo, rememberMe: remember, onSuccessAction });
 
-  /** Étape 1 → la confirmation d'adresse (le geste du mobile, à l'identique). */
+  /**
+   * Étape 1 → **l'étape mot de passe, directement.**
+   *
+   * Ce geste ouvrait une modale de confirmation d'adresse, puis menait ici — la même
+   * destination que le bouton « Continuer avec e-mail et mot de passe » posé juste en
+   * dessous, lui sans modale. *Un parcours qui propose deux fois la même porte fait
+   * douter de la différence entre les deux.* Le garde-fou que la modale portait (une
+   * faute de frappe = un code qui ne vient jamais, en silence) a déménagé à l'écran de
+   * saisie du code, qui affiche l'adresse et sa sortie.
+   */
   const onContinue = (event: FormEvent) => {
     event.preventDefault();
     if (!emailValid) {
       setError(normalized.length === 0 ? t("errors.MISSING_EMAIL") : t("errors.INVALID_EMAIL"));
+      emailFieldRef.current?.focus();
       return;
     }
     setError(null);
-    setConfirming("password");
+    goToPassword(true);
   };
 
   const goToPassword = (locked: boolean) => {
-    setConfirming(null);
     setLockedEmail(locked ? normalized : null);
     setStep("password");
     // Le mobile pose le focus sur le mot de passe quand l'adresse est connue.
@@ -263,6 +267,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
     }
     if (!emailValid) {
       setError(normalized.length === 0 ? t("errors.MISSING_EMAIL") : t("errors.INVALID_EMAIL"));
+      emailFieldRef.current?.focus();
       return;
     }
     setCodePending(true);
@@ -365,6 +370,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         {t("emailLabel")}
       </label>
       <input
+        ref={emailFieldRef}
         id="email"
         type="email"
         inputMode="email"
@@ -397,14 +403,42 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         </div>
       )}
 
+      {/* ── LE GROUPE E-MAIL ────────────────────────────────────────────────
+          Le champ et les DEUX portes qui en ont besoin, dans un seul formulaire
+          et volontairement serrés : la loi de proximité dit cette appartenance
+          mieux qu'un ordre. Apple, Google et la clé d'accès viennent après le
+          « ou » — *les y coller ferait croire que l'adresse leur est
+          nécessaire ; les placer au-dessus ferait croire qu'il faut faire les
+          deux.*
+
+          Le formulaire reste un `<form>` : « Entrée » dans le champ déclenche
+          la porte principale, et les gestionnaires de mots de passe lisent un
+          formulaire, pas une collection de boutons.
+
+          Plus de `disabled` : les deux portes valident AU GESTE et le disent
+          sous le champ, avec le focus. *Un bouton éteint laisse chercher ; un
+          message dit.* */}
       <form onSubmit={onContinue} noValidate className="mt-6 space-y-3">
         {emailField}
         {errorBlock}
-        {/* Le désactivé n'est permis que quand UN SEUL champ visible l'explique
-            (doctrine du mobile) : ici l'adresse est le seul champ de l'étape. */}
-        <button type="submit" disabled={!emailValid} className={ctaBtn}>
-          {t("continue")}
+        {/* PRIMAIRE — et c'est une mesure, pas un goût : D161 0B a chiffré
+            trois secondes pour un mot de passe rempli par le gestionnaire
+            contre une trentaine pour un code e-mail. */}
+        <button type="submit" className={ctaBtn}>
+          {t("methodPassword")}
         </button>
+        {peutDemanderUnCode && (
+          <button
+            type="button"
+            onClick={() => void onDemanderUnCode()}
+            disabled={codePending}
+            aria-busy={codePending}
+            className={methodBtn}
+          >
+            <Mail size={16} aria-hidden="true" />
+            {codePending ? t("codeSending") : t("codeEntry")}
+          </button>
+        )}
       </form>
 
       {/* Séparateur — « ou », le mot du mobile */}
@@ -439,28 +473,9 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
             {tp(clefDAcces.cleDErreur)}
           </div>
         )}
-        {/* D161 1A — LE CODE E-MAIL, PREMIÈRE ALTERNATIVE (après la clé d'accès, qui
-            reste le chemin le plus court là où elle existe — D155). Il passe par la
-            MÊME confirmation d'adresse que « Continuer » : elle a été écrite pour lui.
-            Désactivé tant que l'adresse n'est pas valide — un bouton qui ne peut mener
-            qu'à un message d'erreur est un bouton qui ment (D100). */}
-        {peutDemanderUnCode && (
-          <button
-            type="button"
-            onClick={() => setConfirming("code")}
-            disabled={!emailValid || codePending}
-            aria-busy={codePending}
-            className={methodBtn}
-          >
-            <Mail size={16} aria-hidden="true" />
-            {codePending ? t("codeSending") : t("codeEntry")}
-          </button>
-        )}
-        <button type="button" onClick={() => goToPassword(emailValid)} className={methodBtn}>
-          <KeyRound size={16} aria-hidden="true" />
-          {t("methodPassword")}
-        </button>
-        {/* D47 — bouton officiel Google Identity Services (inerte sans client ID) */}
+        {/* D47 — bouton officiel Google Identity Services (inerte sans client ID).
+            Son LIBELLÉ ne nous appartient pas : le SDK le localise depuis la
+            langue, et l'écrire à la main serait le contourner. */}
         <GoogleSignInButton redirectTo={redirectTo} rememberMe={false} text="signin_with" onSuccessAction={onSuccessAction} />
         <button type="button" onClick={() => console.log("facebook oauth (ui only)")} className={methodBtn}>
           <FacebookIcon />
@@ -617,57 +632,6 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         </Link>
       </p>
 
-      {/* La confirmation d'adresse — le geste du mobile, porté tel quel (2A).
-          Une vraie fenêtre : rôle `dialog`, décrite par l'adresse, fermable à
-          la touche Échap comme au clic sur le fond. */}
-      {confirming !== null && (
-        <div
-          // z-220 et non z-60 : en variante MODALE, ce formulaire vit dans la
-          // fenêtre « ta session a expiré », qui est à z-210. Une confirmation
-          // rendue dessous serait invisible — et le parcours, bloqué.
-          className="fixed inset-0 z-[220] flex items-center justify-center bg-black/55 px-6"
-          onClick={() => setConfirming(null)}
-          onKeyDown={(e) => e.key === "Escape" && setConfirming(null)}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="login-confirm-email"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl dark:bg-slate-900"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p id="login-confirm-email" className="text-lg font-bold text-slate-900 dark:text-white">
-              {normalized}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-              {t("confirmBody")}
-            </p>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                if (confirming === "code") {
-                  setConfirming(null);
-                  void onDemanderUnCode();
-                  return;
-                }
-                goToPassword(true);
-              }}
-              className={`${ctaBtn} mt-4`}
-            >
-              {t("confirmYes")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(null)}
-              className="mt-3 w-full text-sm font-medium text-slate-700 dark:text-slate-300"
-            >
-              {t("confirmBack")}
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 

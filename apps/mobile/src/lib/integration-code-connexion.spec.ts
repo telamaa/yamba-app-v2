@@ -9,11 +9,12 @@
  *   ① **Le défaut reste le mot de passe** — trois secondes avec un gestionnaire, contre une
  *      trentaine pour un code. *Le défaut d'un parcours doit être le chemin le plus COURT
  *      pour le plus grand nombre, pas le plus récent qu'on vient d'écrire.*
- *   ② **Le code est la première alternative**, et il passe par la MÊME confirmation
- *      d'adresse — celle qui avait été écrite pour lui (« une faute de frappe = un code qui
- *      ne viendrait jamais, en silence »).
- *   ③ **L'instruction du 28/09 a été RÉÉCRITE** dans l'en-tête de l'écran. Une instruction
- *      qu'on décide de ne pas appliquer est un piège pour le prochain lecteur.
+ *   ② **Le code part de l'écran 1 et VALIDE au geste.** « Continuer » et sa fenêtre de
+ *      confirmation ont disparu : ils menaient au même écran que le bouton nommé deux
+ *      lignes plus bas. La vérification d'adresse, elle, a déménagé à l'écran de saisie du
+ *      code — *on vérifie pendant l'attente au lieu d'avant l'envoi.*
+ *   ③ **Le champ porte un LABEL**, le même que l'inscription, et le trousseau iOS
+ *      reconnaît l'identifiant.
  *   ④ **La proposition du verrou se fait une fois**, et son défaut est NON.
  */
 import { readFileSync } from 'node:fs';
@@ -34,72 +35,103 @@ const ecranCode = lire('../app/(auth)/login-code.tsx');
 /** La source SANS ses commentaires : ils citent tous « code » et « mot de passe ». */
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
-describe('① le défaut reste le mot de passe (D161 0B)', () => {
-  it('« Continuer » confirmé mène à l’étape mot de passe, pas au code', () => {
-    const corps = /const proceedWithEmail = \(\) => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
+describe('① le défaut reste le mot de passe, et il est NOMMÉ (D161 0B)', () => {
+  it('la porte principale est le mot de passe, et elle mène là', () => {
+    const corps = /const ouvrirLeMotDePasse = \(\) => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
     expect(corps).toContain("router.push('/login-password')");
     expect(corps).not.toContain("router.push('/login-code')");
   });
 
-  it('le bouton principal ouvre la confirmation avec l’intention « mot de passe »', () => {
-    expect(code(ecranUn)).toMatch(/label=\{t\('login\.continue'\)\}[\s\S]{0,120}setConfirming\('password'\)/);
+  it('elle est le bouton PLEIN, et le code son alternative', () => {
+    /**
+     * La hiérarchie n'est pas un goût : D161 0B a chiffré trois secondes pour un mot de
+     * passe rempli par le gestionnaire contre une trentaine pour un code e-mail. Le plein
+     * (`AuthCta`) porte donc le mot de passe, le contour (`MethodButton`) porte le code.
+     */
+    const c = code(ecranUn);
+    expect(c).toMatch(/<AuthCta label=\{t\('login\.methodPassword'\)\}/);
+    expect(c).toMatch(/<MethodButton[\s\S]{0,200}t\('loginCode\.entry'\)/);
+  });
+
+  it('« Continuer » et sa fenêtre de confirmation n’existent plus', () => {
+    /**
+     * **Ce que ces fiches gardaient, et pourquoi elles ont changé de camp.** Elles
+     * épinglaient un bouton « Continuer » qui ouvrait une confirmation puis menait au mot
+     * de passe — la MÊME destination que le bouton nommé deux lignes plus bas, lui sans
+     * confirmation. *Un parcours qui propose deux fois la même porte fait douter de la
+     * différence entre les deux.*
+     *
+     * La confirmation avait pourtant une raison réelle, et elle n'est pas perdue : elle a
+     * déménagé à l'écran de SAISIE du code, qui affiche l'adresse avec sa sortie. *On
+     * vérifie pendant l'attente au lieu d'avant l'envoi* — même protection, un geste de
+     * moins. Le garde ci-dessous tient ce déménagement, pas seulement la suppression.
+     */
+    const c = code(ecranUn);
+    for (const disparu of ['setConfirming', 'confirming', 'proceedWithEmail', 'openPasswordMethod', "t('login.continue')"]) {
+      expect(c).not.toContain(disparu);
+    }
+    // Le garde-fou a un NOUVEAU domicile : l'adresse est à l'écran du code.
+    expect(code(ecranCode)).toMatch(/email/);
   });
 });
 
-describe('② le code est la première alternative, derrière la même confirmation', () => {
-  it('il ouvre la confirmation, il ne part pas directement', () => {
-    // Sans la confirmation, une faute de frappe envoie un code qui ne viendra jamais —
-    // en silence, puisque le serveur répond la même chose dans les deux cas.
-    expect(code(ecranUn)).toContain("setConfirming('code')");
+describe('② le code part de l’écran 1, et il VALIDE au geste', () => {
+  it('il demande le code et va à la saisie, sans détour', () => {
     const corps = /const demanderUnCode = async \(\) => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
     expect(corps).toContain('requestLoginCode(normalized)');
     expect(corps).toContain("router.push('/login-code')");
+    expect(corps).toContain('adresseUtilisable()');
   });
 
-  it('il vient AVANT le mot de passe dans la liste des méthodes', () => {
+  it('une adresse vide ou invalide ne navigue pas : elle PARLE et rend le focus', () => {
+    /**
+     * Les deux portes étaient GRISÉES tant que l'adresse n'était pas valide — ce qui
+     * respectait la doctrine « un bouton qui ne peut mener qu'à une erreur est un bouton
+     * qui ment » (D100), mais laissait chercher POURQUOI. *Un bouton éteint ne dit pas
+     * pourquoi ; un message dit.* Elles sont donc actives et valident au geste.
+     */
+    const corps = /const adresseUtilisable = \(\): boolean => \{[\s\S]*?\n  \};/.exec(code(ecranUn))?.[0] ?? '';
+    expect(corps).toContain('setErreurEmail');
+    expect(corps).toContain('emailRef.current?.focus()');
+    expect(corps).toContain('return false');
+    // Et les deux portes l'appellent AVANT de naviguer.
     const c = code(ecranUn);
-    const posCode = c.indexOf("t('loginCode.entry')");
+    expect(c).not.toMatch(/disabled=\{!emailValid\}/);
+    expect(c).toContain('{erreurEmail !== null ? <AuthError');
+  });
+
+  it('le mot de passe vient AVANT le code, et les deux avant le social', () => {
+    const c = code(ecranUn);
     const posMdp = c.indexOf("t('login.methodPassword')");
-    expect(posCode).toBeGreaterThan(0);
+    const posCode = c.indexOf("t('loginCode.entry')");
+    const posSocial = c.indexOf('fournisseursDe(PLATEFORME)');
     expect(posMdp).toBeGreaterThan(0);
-    expect(posCode).toBeLessThan(posMdp);
-  });
-
-  it('et il est SANS GESTE tant que l’adresse n’est pas valide', () => {
-    // Un bouton qui ne peut mener qu'à un message d'erreur est un bouton qui ment (D100).
-    expect(code(ecranUn)).toMatch(/onPressAction=\{emailValid && !codePending \? \(\) => setConfirming\('code'\) : undefined\}/);
-  });
-
-  it('la fenêtre de confirmation sert les DEUX destinations', () => {
-    expect(code(ecranUn)).toMatch(/confirming === 'code' \? \(\) => void demanderUnCode\(\) : proceedWithEmail/);
+    expect(posCode).toBeGreaterThan(posMdp);
+    expect(posSocial).toBeGreaterThan(posCode);
+    // Et le séparateur « ou » tombe ENTRE les portes e-mail et le social : c'est lui qui
+    // dit l'exclusivité. *Le coller au champ ferait croire que l'adresse sert au social.*
+    const posOu = c.indexOf("<AuthDivider label={t('common.or')} />");
+    expect(posOu).toBeGreaterThan(posCode);
+    expect(posOu).toBeLessThan(posSocial);
   });
 });
 
-describe('③ l’instruction du 28/09 a été réécrite, pas laissée à promettre', () => {
-  it('l’en-tête dit que la bascule N’A PAS LIEU, et pourquoi', () => {
-    // **Première version de cette fiche : `not.toContain('bascule vers le parcours
-    // code')` — ROUGE.** L'en-tête CITE l'ancienne instruction pour expliquer qu'on ne
-    // l'applique pas, et c'est précisément ce qu'on veut qu'il fasse. *Une assertion
-    // NÉGATIVE sur de la prose ne distingue pas une promesse de sa citation* — dixième
-    // fois ce mois-ci qu'une fiche vise une orthographe au lieu d'un usage.
-    //
-    // On vise donc le SENS, et positivement : la raison doit être écrite, avec sa mesure.
-    // Le COMPORTEMENT, lui, est gardé par les fiches ① — c'est là qu'il appartient.
-    // …et la prose est NORMALISÉE avant d'être cherchée : un commentaire est habillé
-    // d'étoiles et coupé en lignes, donc « la bascule n'a pas lieu » y vit sur deux
-    // lignes. *Un motif sur de la prose doit ignorer l'habillage, sinon il mesure la
-    // largeur des lignes.* (Deuxième piège de la même fiche.)
-    const prose = ecranUn.replace(/\n\s*\*\s?/g, ' ');
-    expect(prose).toContain('D161');
-    expect(prose).toMatch(/la bascule n'a pas lieu/i);
-    expect(prose).toMatch(/trois secondes/);
-    expect(prose).toMatch(/première alternative/i);
+describe('③ le champ e-mail porte un LABEL, comme l’inscription', () => {
+  it('même composant, même clé, même texte que l’écran d’inscription', () => {
+    /**
+     * L'écran se contentait d'un placeholder. *Un placeholder disparaît au premier
+     * caractère : ce n'est pas un label, c'est un indice.* La clé existait déjà et
+     * l'inscription l'affichait — seul le rendu manquait ici.
+     */
+    const c = code(ecranUn);
+    expect(c).toContain("<FieldLabel>{t('login.emailLabel')}</FieldLabel>");
+    const inscription = code(lire('../app/(auth)/register.tsx'));
+    expect(inscription).toContain("<FieldLabel>{t('login.emailLabel')}</FieldLabel>");
   });
 
-  it('le corps du fichier, lui, ne pousse jamais vers le code depuis « Continuer »', () => {
-    // La garde qui compte vraiment : la PROSE peut citer ce qu'elle veut, le CODE non.
-    const c = code(ecranUn);
-    expect(c).not.toMatch(/proceedWithEmail[\s\S]{0,200}login-code/);
+  it('et le trousseau iOS reconnaît l’identifiant', () => {
+    // Sans `textContentType`, le trousseau ne propose rien et n'enregistre rien.
+    expect(code(ecranUn)).toContain('textContentType="emailAddress"');
   });
 });
 

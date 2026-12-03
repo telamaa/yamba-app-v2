@@ -8,11 +8,15 @@
  *
  * ① **Le défaut reste le mot de passe** : trois secondes avec un gestionnaire, une
  *    trentaine pour un code (sortir, ouvrir sa boîte, lire, revenir, saisir six chiffres).
- * ② **Le code est la première alternative**, après la clé d'accès là où elle existe
- *    (D155 — le chemin le plus court en premier).
- * ③ **Il passe par la MÊME confirmation d'adresse**, celle qui avait été écrite pour lui
- *    (D96 2A : « une faute de frappe = un code qui ne vient jamais, en silence »).
- * ④ **Les deux fronts se tiennent** : même ordre, mêmes conditions.
+ *    Il est la SOUMISSION du formulaire, donc la touche « Entrée » le déclenche.
+ * ② **Le code est l'alternative immédiate**, dans le même formulaire que le champ.
+ * ③ **La fenêtre de confirmation a disparu** : elle menait au même écran que le bouton
+ *    nommé deux lignes plus bas. Le garde-fou qu'elle portait (une faute de frappe = un
+ *    code qui ne vient jamais, en silence) a déménagé à l'écran de SAISIE du code —
+ *    *on vérifie pendant l'attente au lieu d'avant l'envoi.*
+ * ④ **Les deux portes VALIDENT au geste** au lieu d'être grisées : message sous le champ
+ *    et focus dedans. *Un bouton éteint ne dit pas pourquoi ; un message dit.*
+ * ⑤ **Les deux fronts se tiennent** : même ordre, mêmes conditions.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -30,50 +34,87 @@ describe("① le défaut reste le mot de passe (D161 0B)", () => {
     expect(code).not.toContain("le chemin le plus court"); // une phrase de commentaire
   });
 
-  it("la soumission de l’étape 1 ouvre la confirmation avec l’intention « mot de passe »", () => {
-    expect(code).toMatch(/setConfirming\("password"\)/);
+  it("la soumission de l’étape 1 mène DROIT au mot de passe", () => {
+    /**
+     * Elle ouvrait une fenêtre de confirmation, qui menait ensuite ici — la même
+     * destination que le bouton « Continuer avec e-mail et mot de passe » posé juste en
+     * dessous, lui sans fenêtre. *Un parcours qui propose deux fois la même porte fait
+     * douter de la différence entre les deux.*
+     */
+    expect(code).toMatch(/const onContinue[\s\S]{0,600}goToPassword\(true\)/);
+    expect(code).not.toContain("setConfirming");
   });
 
-  it("et la confirmation confirmée mène au mot de passe, pas au code", () => {
-    const corps = /const goToPassword = \(locked: boolean\) => \{[\s\S]*?\n  \};/.exec(code)?.[0] ?? "";
-    expect(corps).toContain('setStep("password")');
-    expect(corps).not.toContain('setStep("code")');
+  it("la porte principale est la SOUMISSION du formulaire", () => {
+    /**
+     * Deux raisons, et aucune n'est esthétique : « Entrée » dans le champ doit déclencher
+     * le chemin majoritaire, et **un gestionnaire de mots de passe lit un formulaire**,
+     * pas une collection de boutons.
+     */
+    expect(code).toMatch(/<form onSubmit=\{onContinue\}/);
+    expect(code).toMatch(/<button type="submit"[\s\S]{0,200}t\("methodPassword"\)/);
+  });
+
+  it("« Continuer » tout court n’existe plus, ni sa clé", () => {
+    expect(code).not.toContain('t("continue")');
+    expect(code).not.toContain('t("confirmBody")');
+    for (const locale of ["fr", "en"]) {
+      const dico = JSON.parse(lire(`../../../messages/${locale}/auth.json`)) as {
+        login: Record<string, unknown>;
+      };
+      expect(Object.keys(dico.login)).not.toContain("continue");
+      expect(Object.keys(dico.login)).not.toContain("confirmBody");
+    }
   });
 });
 
-describe("② le code est la première alternative, ③ derrière la même confirmation", () => {
-  it("le bouton ouvre la confirmation, il n’envoie pas directement", () => {
-    expect(code).toMatch(/onClick=\{\(\) => setConfirming\("code"\)\}/);
+describe("② le code est dans le MÊME formulaire que le champ, et il valide au geste", () => {
+  it("le bouton appelle la demande directement", () => {
+    expect(code).toMatch(/onClick=\{\(\) => void onDemanderUnCode\(\)\}/);
   });
 
-  it("la fenêtre de confirmation sert les DEUX destinations", () => {
-    expect(code).toMatch(/confirming === "code"[\s\S]{0,160}onDemanderUnCode\(\)/);
-  });
-
-  it("il vient AVANT le mot de passe dans la liste des méthodes", () => {
-    const posCode = code.indexOf('t("codeEntry")');
+  it("il vient APRÈS le mot de passe : la mesure décide, pas la nouveauté", () => {
     const posMdp = code.indexOf('t("methodPassword")');
-    expect(posCode).toBeGreaterThan(0);
+    const posCode = code.indexOf('t("codeEntry")');
     expect(posMdp).toBeGreaterThan(0);
-    expect(posCode).toBeLessThan(posMdp);
+    expect(posCode).toBeGreaterThan(posMdp);
   });
 
-  it("…et APRÈS la clé d’accès, qui reste le chemin le plus court là où elle existe (D155)", () => {
-    const posClef = code.indexOf('t("methodPasskey")');
-    expect(posClef).toBeGreaterThan(0);
-    expect(posClef).toBeLessThan(code.indexOf('t("codeEntry")'));
+  it("la clé d’accès et le social sont SOUS le séparateur « ou »", () => {
+    /**
+     * La clé d'accès n'a pas besoin de l'adresse saisie — elle descend donc avec Google
+     * et Facebook, sous le « ou » qui dit l'exclusivité. *Les coller au champ ferait
+     * croire que l'adresse leur est nécessaire.* D155 garde son rang : la clé reste la
+     * première des alternatives.
+     */
+    const posCode = code.indexOf('t("codeEntry")');
+    const posOu = code.indexOf('{tc("or")}');
+    const posCle = code.indexOf('t("methodPasskey")');
+    const posGoogle = code.indexOf("<GoogleSignInButton");
+    expect(posOu).toBeGreaterThan(posCode);
+    expect(posCle).toBeGreaterThan(posOu);
+    expect(posGoogle).toBeGreaterThan(posCle);
   });
 
-  it("il est DÉSACTIVÉ tant que l’adresse n’est pas valide", () => {
-    // Un bouton qui ne peut mener qu'à un message d'erreur est un bouton qui ment (D100).
-    expect(code).toMatch(/disabled=\{!emailValid \|\| codePending\}/);
+  it("aucune des deux portes e-mail n’est GRISÉE : elles parlent et rendent le focus", () => {
+    expect(code).not.toMatch(/disabled=\{!emailValid/);
+    // Le refus pose le message ET le focus — un message sans focus laisse chercher.
+    expect(code).toMatch(/errors\.MISSING_EMAIL[\s\S]{0,160}emailFieldRef\.current\?\.focus\(\)/);
   });
 });
 
-describe("④ les deux fronts se tiennent", () => {
+describe("⑤ les deux fronts se tiennent", () => {
   const codeMobile = sansProse(mobile);
 
-  it("le code précède le mot de passe des DEUX côtés", () => {
+  it("le mot de passe précède le code des DEUX côtés", () => {
+    /**
+     * **Cette fiche affirmait l'inverse, et elle avait raison de le faire.** Tant que
+     * « Continuer » existait, le code était la *première alternative* offerte sous lui
+     * (D161 1A). Les deux portes étant désormais nommées côte à côte, l'ordre devient une
+     * HIÉRARCHIE — et la mesure de D161 0B la décide : trois secondes contre une
+     * trentaine. *Un ordre entre deux choix dit lequel on recommande ; un ordre sous un
+     * troisième ne disait que « et sinon ».*
+     */
     const avant = (src: string, a: string, b: string) => {
       const ia = src.indexOf(a);
       const ib = src.indexOf(b);
@@ -81,16 +122,30 @@ describe("④ les deux fronts se tiennent", () => {
       expect(ib).toBeGreaterThan(0);
       return ia < ib;
     };
-    expect(avant(code, 't("codeEntry")', 't("methodPassword")')).toBe(true);
-    expect(avant(codeMobile, "t('loginCode.entry')", "t('login.methodPassword')")).toBe(true);
+    expect(avant(code, 't("methodPassword")', 't("codeEntry")')).toBe(true);
+    expect(avant(codeMobile, "t('login.methodPassword')", "t('loginCode.entry')")).toBe(true);
   });
 
-  it("et les deux passent par leur confirmation d’adresse avant d’envoyer quoi que ce soit", () => {
-    expect(code).toMatch(/setConfirming\("code"\)/);
-    expect(codeMobile).toMatch(/setConfirming\('code'\)/);
-    // Le geste d'envoi n'est JAMAIS branché directement sur le bouton : la confirmation
-    // est le seul chemin. C'est elle qui attrape la faute de frappe.
-    expect(code).not.toMatch(/onClick=\{\(\) => void onDemanderUnCode\(\)\}/);
-    expect(codeMobile).not.toMatch(/onPressAction=\{\(\) => void demanderUnCode\(\)\}/);
+  it("aucun des deux ne passe plus par une confirmation d’adresse", () => {
+    for (const src of [code, codeMobile]) {
+      expect(src).not.toContain("setConfirming");
+      expect(src).not.toContain("confirmYes");
+    }
+    // Le geste d'envoi est branché DIRECTEMENT sur le bouton, des deux côtés.
+    expect(code).toMatch(/onClick=\{\(\) => void onDemanderUnCode\(\)\}/);
+    expect(codeMobile).toMatch(/onPressAction=\{codePending \? undefined : \(\) => void demanderUnCode\(\)\}/);
+  });
+
+  it("et les deux valident l’adresse AU GESTE, avec un message et le focus", () => {
+    /**
+     * La propriété qui remplace le `disabled` des deux côtés. Elle est vérifiée sur le
+     * FOND (un message, un focus) et non sur la graphie : les deux fronts n'ont ni la
+     * même API de focus ni les mêmes clés d'erreur.
+     */
+    expect(code).toMatch(/emailFieldRef\.current\?\.focus\(\)/);
+    expect(codeMobile).toMatch(/emailRef\.current\?\.focus\(\)/);
+    for (const src of [code, codeMobile]) {
+      expect(src).not.toMatch(/disabled=\{!emailValid/);
+    }
   });
 });
