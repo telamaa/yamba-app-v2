@@ -55,10 +55,6 @@ const TEXTES_PARTAGES = [
   'subtitle',
   'emailLabel',
   'emailPlaceholder',
-  'continue',
-  'confirmBody',
-  'confirmYes',
-  'confirmBack',
   'methodPassword',
   'passwordTitle',
   'changeEmail',
@@ -92,27 +88,70 @@ describe('① le site a adopté le parcours du téléphone (D96 1A)', () => {
     expect(source()).toContain('type Step = "identifier" | "password"');
   });
 
-  it('la confirmation d’adresse est là, et c’est une vraie fenêtre', () => {
-    const s = source();
-    expect(s).toContain('confirmBody');
-    expect(s).toContain('role="dialog"');
-    expect(s).toContain('aria-modal="true"');
+  it('la confirmation d’adresse a DISPARU des deux fronts, et le doublon avec elle', () => {
+    /**
+     * **Ce que ces fiches ont épinglé, puis dû désépingler.** La fenêtre de
+     * confirmation avait une raison réelle (D161 1B) : avec l'anti-énumération,
+     * une faute de frappe produit un code qui n'arrive jamais, en silence. Mais
+     * elle était posée sur le chemin du MOT DE PASSE, où le refus arrive en
+     * trois cents millisecondes — et le bouton qui la contournait menait au
+     * même écran, deux lignes plus bas.
+     *
+     * *Un parcours qui propose deux fois la même porte fait douter de la
+     * différence entre les deux.* La vérification d'adresse vit désormais à
+     * l'écran de saisie du code, qui l'affiche avec sa sortie : même
+     * protection, un geste de moins.
+     */
+    for (const chemin of [FORM_WEB, ECRAN_IDENTIFIANT]) {
+      const s = lire(chemin);
+      expect(s).not.toContain('confirmBody');
+      expect(s).not.toContain('confirmYes');
+    }
+    // Et la clé n'existe plus dans aucun des quatre dictionnaires.
+    for (const front of [WEB, MOBILE]) {
+      for (const locale of LOCALES) {
+        expect(Object.keys(login(front, locale))).not.toContain('confirmBody');
+      }
+    }
   });
 
-  it('l’autre méthode mène à la même étape, sans confirmation', () => {
-    // « Continuer avec e-mail et mot de passe » saute la confirmation : on
-    // n'a pas demandé à l'adresse d'être le chemin, donc on ne la confirme
-    // pas. Le mobile fait exactement cela (`openPasswordMethod`).
-    expect(source()).toContain('methodPassword');
-    expect(source()).toContain('goToPassword(emailValid)');
+  it('les DEUX portes e-mail sont nommées, et aucune ne s’appelle « Continuer » tout court', () => {
+    /**
+     * L'écran proposait « Continuer » (qui menait au mot de passe) PUIS
+     * « Continuer avec e-mail et mot de passe » (qui y menait aussi). Les deux
+     * portes sont désormais nommées par leur destination, et la clé `continue`
+     * a quitté les dictionnaires.
+     */
+    for (const chemin of [FORM_WEB, ECRAN_IDENTIFIANT]) {
+      const s = lire(chemin);
+      expect(s).toContain('methodPassword');
+      expect(s).toMatch(/loginCode\.entry|codeEntry/);
+    }
+    for (const front of [WEB, MOBILE]) {
+      for (const locale of LOCALES) {
+        expect(Object.keys(login(front, locale))).not.toContain('continue');
+      }
+    }
   });
 
-  it('les fournisseurs sociaux sont SOUS le formulaire, comme sur l’inscription du même site', () => {
-    const s = source();
-    const cta = s.indexOf('{t("continue")}');
-    const google = s.indexOf('<GoogleSignInButton');
-    expect(cta).toBeGreaterThan(-1);
-    expect(google).toBeGreaterThan(cta);
+  it('les fournisseurs sociaux sont SOUS les portes e-mail, séparés par « ou »', () => {
+    /**
+     * L'ordre porte une affirmation : *coller le social au champ ferait croire
+     * que l'adresse lui est nécessaire ; le placer au-dessus ferait croire
+     * qu'il faut faire les deux.* On vérifie donc la position RELATIVE, sur les
+     * deux fronts.
+     */
+    const siteS = lire(FORM_WEB);
+    const porteSite = siteS.indexOf('{t("methodPassword")}');
+    const googleSite = siteS.indexOf('<GoogleSignInButton');
+    expect(porteSite).toBeGreaterThan(-1);
+    expect(googleSite).toBeGreaterThan(porteSite);
+
+    const telS = lire(ECRAN_IDENTIFIANT);
+    const porteTel = telS.indexOf("t('login.methodPassword')");
+    const socialTel = telS.indexOf('fournisseursDe(PLATEFORME)');
+    expect(porteTel).toBeGreaterThan(-1);
+    expect(socialTel).toBeGreaterThan(porteTel);
   });
 });
 

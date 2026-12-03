@@ -88,12 +88,23 @@ function optionsContexte(mobile?: OptionsConnexion["mobile"]): Record<string, un
 /* ══ Les deux marches de la connexion (D96) ══════════════════════════════════════════════════ */
 
 /**
- * Remplit l'adresse, confirme, puis remplit le mot de passe — SANS envoyer : l'appelant clique
- * lui-même sur « Se connecter », parce que c'est lui qui sait quelle réponse attendre.
+ * Remplit l'adresse, passe à l'étape mot de passe, puis remplit le mot de passe — SANS envoyer :
+ * l'appelant clique lui-même sur « Se connecter », parce que c'est lui qui sait quelle réponse
+ * attendre.
  *
  * `portee` est le formulaire visé : la PAGE de connexion, ou celui d'une fenêtre (« ta session a
  * expiré », « connecte-toi pour réserver »…). Les deux montent le même composant, donc le même
  * parcours en deux marches.
+ *
+ * ── LA FENÊTRE DE CONFIRMATION A DISPARU, ET CETTE LIGNE EST LA RAISON DE CE HELPER ──────────
+ * Le parcours comptait une marche de plus : « Continuer », puis une fenêtre nommée par l'adresse
+ * avec un bouton « Confirmer ». Les deux sont supprimés — le bouton d'envoi de l'étape 1 mène
+ * désormais droit au mot de passe.
+ *
+ * **Ce harnais n'est PAS un contrôle de CI** : une évolution du parcours qui l'oublierait
+ * casserait 543 scénarios *en silence*, jusqu'au prochain passage à la main. C'est exactement ce
+ * que D96 a payé (le harnais réclamait « OTP digit N », un nom supprimé la veille) et la raison
+ * pour laquelle tout geste de connexion passe par ICI et nulle part ailleurs.
  */
 export async function remplirConnexion(
   page: Page,
@@ -103,9 +114,6 @@ export async function remplirConnexion(
 ): Promise<void> {
   await portee.locator("#email").fill(email);
   await portee.locator("button[type=submit]").click();
-  // La fenêtre de confirmation est nommée PAR L'ADRESSE : c'est ce qui la distingue de la
-  // fenêtre de connexion qui l'entoure parfois.
-  await page.getByRole("dialog", { name: email }).getByRole("button", { name: "Confirmer" }).click();
   await portee.locator("#password").fill(motDePasse);
 }
 
@@ -145,14 +153,15 @@ export async function connexion(page: Page, compte: Compte, motDePasse = MOT_DE_
   const tenter = async (): Promise<boolean> => {
     await page.goto("/fr/login", { waitUntil: "domcontentloaded" });
     await page.waitForResponse((r) => r.url().includes("/api/"), { timeout: 30_000 }).catch(() => undefined);
-    // D96 — la connexion du site a DEUX marches, comme celle du téléphone : l'adresse, sa
-    // confirmation, puis le mot de passe. Le harnais les monte explicitement : un `#password`
-    // introuvable ne veut plus dire « page non hydratée » mais « on est resté à l'étape 1 ».
+    // La connexion du site a DEUX marches : l'adresse, puis le mot de passe. Un `#password`
+    // introuvable ne veut pas dire « page non hydratée » mais « on est resté à l'étape 1 ».
+    //
+    // **Ce bloc portait sa propre copie du geste, à vingt lignes de `remplirConnexion`** —
+    // le helper écrit par D97 pour qu'il n'existe qu'un endroit. *Un domicile unique qu'on
+    // ne traverse pas est un commentaire* : il y avait CINQ copies dans ce harnais, et la
+    // suppression de la fenêtre de confirmation les aurait toutes cassées en silence.
     const formulaire = page.locator("main form").first();
-    await formulaire.locator("#email").fill(compte.email);
-    await formulaire.locator("button[type=submit]").click();
-    await page.getByRole("dialog").getByRole("button", { name: "Confirmer" }).click();
-    await formulaire.locator("#password").fill(motDePasse);
+    await remplirConnexion(page, formulaire, compte.email, motDePasse);
     if (options.memoriser) await formulaire.locator('input[type="checkbox"]').check();
     const reponse = page
       .waitForResponse((r) => r.url().includes("/auth/login") && r.request().method() === "POST", { timeout: 20_000 })

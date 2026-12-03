@@ -12,7 +12,7 @@
  * Partie Stripe (VOY-5, VOY-7) : cle `sk_test_`, Connect Express reel en mode test. Le flux heberge
  * de Stripe (`connect.stripe.com`) est pilote au mieux ; s'il change, ces fiches le signalent.
  */
-import { test, expect, saisirLesCases, type Navigateur } from "../fixtures/yamba";
+import { test, expect, remplirConnexion, saisirLesCases, type Navigateur } from "../fixtures/yamba";
 import { adresseDeLApi } from "../fixtures/adresses";
 import { compteNeuf, type CompteNeuf } from "../fixtures/compte-neuf";
 import type { Mailpit } from "../fixtures/mailpit";
@@ -62,11 +62,10 @@ async function connecter(page: Page, email: string, motDePasse: string): Promise
   await expect(page.getByRole("heading", { name: "Heureux de te revoir" })).toBeVisible({ timeout: 60_000 });
   await attendreHydratation(page);
   const f = formulaire(page);
-  // D96 — deux marches : l'adresse, sa confirmation, puis le mot de passe.
-  await f.locator("#email").fill(email);
-  await f.locator("button[type=submit]").click();
-  await page.getByRole("dialog").getByRole("button", { name: "Confirmer" }).click();
-  await f.locator("#password").fill(motDePasse);
+  // DEUX marches, et plus trois : la fenêtre de confirmation a disparu avec « Continuer ».
+  // Le geste passe par le helper PARTAGÉ — ce fichier en portait sa propre copie, et c'est
+  // exactement ce que `remplirConnexion` existe pour éviter (D97).
+  await remplirConnexion(page, f, email, motDePasse);
   const rep = page.waitForResponse((r) => r.url().includes("/auth/login") && r.request().method() === "POST", { timeout: 30_000 });
   await f.locator("button[type=submit]").click();
   expect((await rep).ok(), `connexion de ${email}`).toBe(true);

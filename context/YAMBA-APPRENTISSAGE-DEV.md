@@ -22993,3 +22993,198 @@ lignes.insert(i, IMPORT)
 - **`readFileSync` entre projets d'un monorepo Nx** : la seule façon de confronter deux
   projets dans une fiche sans créer de dépendance de build. Lire le `targetDefaults` de
   `nx.json` avant de croire qu'un `import` est gratuit.
+
+# Chapitre — Un parcours qui propose deux fois la même porte (D167)
+
+**Ce que ce chapitre enseigne** : comment on conteste une demande sans la refuser, pourquoi un
+bouton grisé est moins bon qu'un message, ce que la loi de proximité décide dans un formulaire,
+comment une fiche « change de camp » au lieu d'être supprimée, et le piège qui aurait cassé 543
+scénarios en silence.
+
+---
+
+## Partie 1 — Contester une demande sans la refuser
+
+La demande était : *« supprime le bouton « Continuer » et l'écran de confirmation
+intermédiaire »*. Le premier point était évidemment juste. Le second cachait un garde-fou.
+
+```tsx
+// Pourquoi la modale existait (D161 1B)
+// Avec l'anti-énumération, le serveur répond la MÊME chose qu'un compte existe ou non.
+// Donc une faute de frappe sur l'adresse → un code qui n'arrive jamais, EN SILENCE.
+```
+
+Supprimer cela sans rien mettre à la place rendrait ce silence possible. Mais le garder sur le
+chemin du mot de passe ne protégeait rien.
+
+**La bonne réponse n'était ni « oui » ni « non », c'était un déplacement** :
+
+| Chemin | Ce que la modale coûtait | Ce qu'elle protégeait |
+|---|---|---|
+| Mot de passe | un clic | rien — le refus arrive en 300 ms |
+| Code e-mail | un clic | trente secondes d'attente aveugle |
+
+La vérification passe à l'écran de **saisie** du code, qui affiche l'adresse avec sa sortie :
+*on vérifie pendant l'attente au lieu d'avant l'envoi.* Zéro clic en plus, même protection.
+
+> **La méthode générale** : quand une demande supprime quelque chose, cherchez *pourquoi* cette
+> chose existait avant de l'enlever. Si la raison tient encore, la question n'est pas
+> « garder ou supprimer » mais **« où déplacer »**.
+
+---
+
+## Partie 2 — `disabled` contre un message : un faux débat tranché par le focus
+
+Ce dépôt avait une doctrine écrite, et elle était bonne :
+
+> *Un bouton qui ne peut mener qu'à un message d'erreur est un bouton qui ment* (D100).
+
+D'où des portes grisées tant que l'adresse n'était pas valide. Le problème : **un bouton éteint
+ne dit pas pourquoi**. Le membre voit un bouton mort et doit deviner ce qui manque.
+
+```tsx
+// La forme qui remplace le disabled — et les TROIS gestes qu'elle fait
+const adresseUtilisable = (): boolean => {
+  if (normalized.length === 0) {
+    setErreurEmail(t('common.errors.MISSING_EMAIL'));  // ① il DIT
+    emailRef.current?.focus();                          // ② il RAMÈNE
+    return false;                                       // ③ il ARRÊTE l'appelant
+  }
+  …
+};
+```
+
+Trois détails portent cette fonction :
+
+1. **Le focus n'est pas décoratif.** *Un message sans focus laisse chercher aussi* — surtout
+   sur un téléphone où le message peut être sous le clavier.
+2. **Elle rend un booléen** parce qu'elle doit arrêter celui qui allait naviguer. Une fonction
+   qui refuse doit le faire savoir à son appelant.
+3. **Le message s'efface à la frappe** : il a dit ce qu'il avait à dire, et le laisser serait
+   accuser quelqu'un qui corrige.
+
+La doctrine D100 n'est pas abandonnée : elle visait les boutons qui **ne peuvent rien faire**.
+Ici le bouton peut faire quelque chose d'utile — expliquer.
+
+---
+
+## Partie 3 — La loi de proximité décide un ordre que l'ordre ne décide pas
+
+La question posée était : *« où placer Apple et Google pour qu'on ne croie pas que l'e-mail
+leur est requis ? »* La tentation est de les monter au-dessus du champ. C'est le mauvais
+remède :
+
+| Disposition | Ce qu'elle fait croire |
+|---|---|
+| Social **au-dessus** du champ | « dois-je faire les deux ? » |
+| Social **collé** au champ | « l'adresse sert au social » |
+| Social **sous un « ou »**, champ groupé serré | ✅ « je choisis une voie » |
+
+```
+champ e-mail
+« Continuer avec e-mail et mot de passe »   ┐ 8 pt — groupe SERRÉ
+« Recevoir un code par e-mail »             ┘
+                                              ← 24 pt — respiration
+        ─────  ou  ─────                      ← la rupture dit l'exclusivité
+clé d'accès · Google · Facebook
+```
+
+C'est la loi de **proximité** (Gestalt) : ce qui est serré est lu comme un groupe, et la
+rupture visuelle dit l'exclusivité mieux qu'une inversion. Et la fiche le vérifie par des
+POSITIONS, non par un commentaire :
+
+```ts
+const posOu = c.indexOf("<AuthDivider label={t('common.or')} />");
+expect(posOu).toBeGreaterThan(posCode);
+expect(posOu).toBeLessThan(posSocial);
+```
+
+**Contrainte dure à ne pas oublier** : Apple exige qu'on ne fasse **pas défiler** pour voir son
+bouton. L'ensemble doit donc tenir au-dessus de la ligne de flottaison — à **mesurer** sur un
+iPhone SE (667 pt), pas à supposer.
+
+---
+
+## Partie 4 — Une fiche qui épingle un parcours supprimé change de camp
+
+Dix fiches gardaient l'ancien parcours. La tentation est de les supprimer : elles sont fausses.
+
+C'est l'erreur. **Une fiche qui a épinglé un comportement sait ce que ce comportement
+protégeait** — et c'est exactement ce qu'on veut lire quand on se demande, dans six mois,
+pourquoi la confirmation a disparu.
+
+```ts
+it('la confirmation d’adresse a DISPARU des deux fronts, et le doublon avec elle', () => {
+  /**
+   * **Ce que ces fiches ont épinglé, puis dû désépingler.** La fenêtre avait une raison
+   * réelle (D161 1B) […] La vérification d'adresse vit désormais à l'écran de saisie du
+   * code : même protection, un geste de moins.
+   */
+  for (const chemin of [FORM_WEB, ECRAN_IDENTIFIANT]) {
+    expect(lire(chemin)).not.toContain('confirmBody');
+  }
+  // …et le garde-fou a un NOUVEAU domicile.
+  expect(code(ecranCode)).toMatch(/email/);
+});
+```
+
+Même chose dans le harnais : `WEB-CNX-1 bis` s'appelait *« « Continuer avec e-mail et mot de
+passe » saute la confirmation »*. Son sujet a disparu ; son créneau non. Il devient *« une
+adresse vide ou invalide ne navigue pas : elle PARLE, et rend le focus »* — le comportement qui
+remplace celui qu'il gardait.
+
+> *Une fiche qui épingle un parcours supprimé ne se supprime pas, elle change de camp.* Et la
+> nouvelle version dit ce que l'ancienne protégeait, pour qu'on sache ce qu'on a troqué.
+
+**Conséquence sur le compte de fiches** : +1 seulement. Un lot qui remplace ne gonfle pas le
+chiffre, et c'est honnête de le dire plutôt que de le présenter comme une régression.
+
+---
+
+## Partie 5 — Le piège qui aurait cassé 543 scénarios en silence
+
+`remplirConnexion` a été écrit par **D97** pour qu'il n'y ait qu'un endroit où le harnais se
+connecte. Avant ce lot, il y en avait **cinq** :
+
+```sh
+grep -rn 'getByRole("dialog").getByRole("button", { name: "Confirmer" })' apps/e2e/src
+# fixtures/yamba.ts:162          ← DANS LE FICHIER DU HELPER, à vingt lignes de lui
+# chapitres/web-mdp.spec.ts:82
+# chapitres/web-err.spec.ts:202
+# (+ web-cnx.spec.ts et web-voy.spec.ts, trouvés par un grep sur `#email`)
+```
+
+**Le harnais navigateur n'est pas un contrôle de CI.** Supprimer la modale sans les toucher
+aurait cassé 543 scénarios — invisibles jusqu'au prochain passage à la main, soit **dix-sept
+jours** la dernière fois (D96/D126).
+
+Deux leçons, et la seconde est la vraie :
+
+1. **Avant de changer un parcours, grepper le harnais.** Pas les tests unitaires (la CI les
+   joue) : le harnais, que personne ne joue automatiquement.
+2. **Un domicile unique qu'on ne traverse pas est un commentaire** (D110). Le pire des cinq
+   doublons était dans le fichier qui *définit* le domicile — preuve qu'écrire le helper ne
+   suffit pas : il faut aussi que rien d'autre ne sache faire le geste.
+
+```ts
+// La forme qui tient : le helper, et personne d'autre
+const formulaire = page.locator("main form").first();
+await remplirConnexion(page, formulaire, compte.email, motDePasse);
+```
+
+---
+
+## Pour aller plus loin
+
+- **Les guidelines officielles, pas la mémoire.** La page HIG d'Apple est rendue en
+  JavaScript : un `WebFetch` n'en ramène que le titre. Il faut passer par la doc
+  « Displaying Sign in with Apple buttons on the web » ou la recherche sur
+  `developer.apple.com` — et **noter les divergences** (`data-border-radius` : 0–10 défaut 4
+  selon une page, 0–50 défaut 15 selon une autre) au lieu de trancher.
+- **Google localise son bouton lui-même** (`data-locale` / `hl`) et sa doc dit la localisation
+  « permise et encouragée ». Écrire « Continuer avec Google » à la main sur le web
+  **contournerait** le SDK. Même logique pour le bouton natif Apple, qui porte la langue de
+  l'appareil : on ne traduit que là où l'on dessine.
+- **`textContentType` (iOS) et `autoComplete` (Android/web)** : sans eux, le trousseau ne
+  propose rien et n'enregistre rien. `grep textContentType` sur une app React Native est un
+  diagnostic en trois secondes — ici : **une** occurrence sur toute l'app.

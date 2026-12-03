@@ -28653,3 +28653,184 @@ dernière ligne commençant par `import ` » l'a glissé **au milieu d'un import
 puis **dans le corps d'un composant**. La bonne ancre n'est pas la dernière ligne qui
 *ressemble* à un import, c'est la directive `"use client"`. *Un repère syntaxique choisi par
 sa forme et non par sa structure se trompe dès que la forme varie.*
+
+# D167 — La connexion sans détour (lot 1/4) — 04/12/2026
+
+*Demande : « il existe deux chemins vers le même écran, avec un clic et une saisie en trop ».
+Audit rendu **sans toucher un fichier**, disposition proposée et challengée, puis GO — la
+première décision gravée **avant** le code depuis trois lots.*
+
+## Le constat, vérifié ligne par ligne
+
+**Téléphone** (`apps/mobile/src/app/(auth)/login.tsx`) :
+```
+champ e-mail (placeholder seul, PAS de label)
+« Continuer »                     → setConfirming('password') → modale → /login-password
+──────── ou ────────
+« Recevoir un code par e-mail »   → setConfirming('code')     → modale → /login-code
+« Continuer avec e-mail et mdp »  → router.push('/login-password')   ← AUCUNE modale (l. 178)
+Apple (iOS) / Google / Facebook (Android)
+```
+
+**Site** (`LoginForm.tsx`) : une page, `step: identifier | password | code` + `confirming`,
+même redondance (`methodPassword` l. 461).
+
+👉 **« Continuer » et « Continuer avec e-mail et mot de passe » menaient au même écran**,
+l'un avec une confirmation, l'autre sans.
+
+> *Un parcours qui propose deux fois la même porte fait douter de la différence entre les deux.*
+
+## Les sept constats de l'audit, par plateforme
+
+| # | Constat | Site | Téléphone |
+|---|---|---|---|
+| 1 | Label e-mail visible | ✅ déjà (l. 365) | ❌ `AuthTextField` est un `TextInput` **nu** |
+| 2 | « Continuer » + modale redondante | ✅ | ✅ |
+| 3 | E-mail transmis à l'écran mot de passe | ✅ | ✅ `setLoginEmail` |
+| 4 | …modifiable sur place | ✅ | ⚠️ puce + « Modifier » = `router.back()` |
+| 5 | Champ *username* sur l'écran mot de passe | ✅ | ❌ **c'est un `<Text>` quand l'e-mail est verrouillé** |
+| 6 | `textContentType` (trousseau iOS) | n/a | ❌ **1 seule occurrence dans toute l'app** (`oneTimeCode`) |
+| 7 | Apple | ❌ absent | ✅ iOS seulement |
+
+Les **4**, **5** et **6** sont le lot 2. Le **7** reste ainsi : *Apple ne va pas sur le site*,
+arbitrage demandé — son SDK JS exige un Services ID, des return URLs enregistrées et un
+domaine vérifié, et rien n'est déployé.
+
+## Ce que le lot 1 change
+
+### ① Le garde-fou de la modale n'est pas perdu — il a déménagé
+
+**C'est le point où j'ai contesté la demande.** La modale existait pour une raison réelle
+(D161 1B) : avec l'anti-énumération (D158 1B), *une faute de frappe produit un code qui
+n'arrive jamais, en silence*. Le membre attend sa boîte, puis conclut que Yamba est cassé.
+
+| Chemin | Ce que la modale coûtait | Ce qu'elle protégeait |
+|---|---|---|
+| Mot de passe | un clic | **rien** — le refus arrive en 300 ms, l'adresse est à l'écran |
+| Code e-mail | un clic | **trente secondes d'attente aveugle** |
+
+La vérification passe donc à l'écran de **saisie du code**, qui affiche l'adresse avec sa
+sortie : *on vérifie pendant l'attente au lieu d'avant l'envoi* — même protection, un geste
+de moins.
+
+### ② Un bouton éteint ne dit pas pourquoi
+
+```tsx
+// AVANT — la doctrine D100 respectée, mais muette
+<AuthCta disabled={!emailValid} />
+<MethodButton onPressAction={emailValid && !codePending ? … : undefined} />
+
+// APRÈS — les deux portes sont actives et VALIDENT au geste
+const adresseUtilisable = (): boolean => {
+  if (normalized.length === 0) { setErreurEmail(t('common.errors.MISSING_EMAIL')); emailRef.current?.focus(); return false; }
+  if (!emailValid)             { setErreurEmail(t('register.errors.INVALID_EMAIL')); emailRef.current?.focus(); return false; }
+  setErreurEmail(null);
+  return true;
+};
+```
+
+Le **focus** compte autant que le message : *un message sans focus laisse chercher aussi.*
+Et le message s'efface à la frappe — il a dit ce qu'il avait à dire.
+
+### ③ La hiérarchie se justifie, elle ne se devine pas
+
+Le mot de passe est le bouton **plein** et la **soumission du formulaire**. Deux raisons, et
+aucune n'est esthétique :
+
+1. « Entrée » dans le champ doit déclencher le chemin majoritaire ;
+2. **un gestionnaire de mots de passe lit un formulaire**, pas une collection de boutons.
+
+Son rang vient d'une **mesure** (D161 0B : trois secondes avec un gestionnaire contre une
+trentaine pour un code), pas d'un goût.
+
+### ④ La proximité dit l'appartenance mieux qu'un ordre
+
+```
+champ e-mail
+« Continuer avec e-mail et mot de passe »   ┐ groupe SERRÉ : ces deux-là
+« Recevoir un code par e-mail »             ┘ ont besoin du champ
+        ─────  ou  ─────                      ← la rupture dit l'exclusivité
+clé d'accès (si offerte) · Google · Facebook
+```
+
+*Les coller au champ ferait croire que l'adresse leur est nécessaire ; les placer au-dessus
+ferait croire qu'il faut faire les deux.* La clé d'accès (D155) descend avec eux — elle n'a
+pas besoin de l'adresse saisie — en gardant son rang de première alternative.
+
+### ⑤ Le label existait, seul le rendu manquait
+
+```tsx
+<FieldLabel>{t('login.emailLabel')}</FieldLabel>   // ← l'inscription l'affichait DÉJÀ
+```
+
+La clé s'appelle `login.emailLabel` et c'était **l'écran d'inscription** qui l'utilisait,
+pas l'écran de connexion. *Un placeholder disparaît au premier caractère : ce n'est pas un
+label, c'est un indice.*
+
+### ⑥ Aucune route à rediriger — et c'est vérifié
+
+La demande prévoyait de rediriger les anciennes routes. La confirmation était un `<Modal>`
+sur le téléphone et un `<div role="dialog">` sur le site — **jamais une route**. Vérifié sur
+les deux arbres de routes et dans l'historique git : aucun fichier de route supprimé.
+`/fr/login`, `/login-password` et `/login-code` restent valides et inchangés.
+
+> *On dit qu'il n'y a rien à faire plutôt que d'inventer une redirection pour cocher une ligne.*
+
+## Le vrai danger du lot était ailleurs : CINQ copies du geste de connexion
+
+`remplirConnexion` a été écrit par **D97** pour qu'il n'existe qu'un endroit où le harnais
+se connecte. Il y en avait **cinq** :
+
+| Fichier | État |
+|---|---|
+| `fixtures/yamba.ts` → `remplirConnexion` | le helper lui-même |
+| `fixtures/yamba.ts` → `connexion()` | **sa propre copie, à vingt lignes du helper** |
+| `chapitres/web-cnx.spec.ts` → `seConnecter` | copie locale |
+| `chapitres/web-voy.spec.ts` → `connecter` | copie locale |
+| `chapitres/web-mdp.spec.ts` | copie locale |
+| `chapitres/web-err.spec.ts` | copie en ligne |
+
+**Le harnais n'est pas un contrôle de CI.** Supprimer la modale sans les toucher aurait cassé
+**543 scénarios en silence**, jusqu'au prochain passage à la main — dix-sept jours la dernière
+fois (D96/D126). Les cinq passent désormais par le helper.
+
+> *Un domicile unique qu'on ne traverse pas est un commentaire* (D110). Et le pire des cinq
+> était dans le fichier qui définit le domicile.
+
+## Fiches — MESURÉES, les sept projets, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| user-ui | 656 | **657** (37 suites) |
+| mobile | 2 433 | **2 433** (113) |
+| auth · trip · deal · notification · message | 727 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 345 | **5 346** |
+
+**Le chiffre bouge à peine, et c'est exact : ce lot REMPLACE au lieu d'ajouter.** Dix fiches
+gardaient l'ancien parcours ; elles gardent le nouveau. *Une fiche qui épingle un parcours
+supprimé ne se supprime pas, elle change de camp* — et la nouvelle version dit ce que
+l'ancienne protégeait, pour qu'on sache ce qu'on a troqué.
+
+Fiches nouvelles ou retournées :
+- `integration-code-connexion.spec.ts` — « Continuer », `setConfirming`, `proceedWithEmail`
+  et `openPasswordMethod` n'existent plus ; le label est là ; `textContentType` est posé ;
+  l'ordre mot de passe → code → « ou » → social est compté.
+- `auth-login-parite.spec.ts` — la confirmation a disparu des **deux** fronts **et des quatre
+  dictionnaires** ; les deux portes sont nommées ; le social est sous les portes e-mail.
+- `place-du-code.spec.ts` — la soumission mène droit au mot de passe ; la porte principale
+  est `type="submit"` ; la clé d'accès est sous le « ou » ; aucune porte n'est grisée.
+- `web-cnx.spec.ts` (harnais) — **WEB-CNX-1 bis a changé de sujet** : « saute la
+  confirmation » n'a plus d'objet, « une adresse vide ou invalide ne navigue pas, elle parle
+  et rend le focus » l'a remplacé.
+
+**Vu sur la pile réelle** (HTML servi par `localhost:3000/fr/login`) : label « E-mail »
+présent, les deux portes nommées, le séparateur « ou », et **ni « Continuer » nu ni la phrase
+de confirmation**.
+
+## Ce qui reste, et qui est déjà cadré
+
+| Lot | Contenu |
+|---|---|
+| **2** | E-mail transmis et **modifiable sur place** ; `autocomplete="username"` + `textContentType` sur **tous** les champs d'auth ; adresse en évidence + « Ce n'est pas mon adresse » sur l'écran code |
+| **3** | Harmonisation « e-mail » (FR) / « email » (EN) — **~114 occurrences de prose française** relevées, dont i18n 20, e-mails transactionnels ~86, EJS 8 |
+| **4** | **Conformité des boutons** : `AppleAuthenticationButton` natif sur iOS au lieu du `MethodButton` maison avec un logo Apple TEINTÉ (interdit par D143 et par Apple), audit Google (paddings 12/10/12 web+Android et 16/12/16 iOS, filet 1 px, « G » couleur obligatoire) |
