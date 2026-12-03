@@ -27368,6 +27368,36 @@ Une fiche épingle la différence, pour qu'elle reste un choix et ne devienne pa
 | Parité des **libellés**, mot pour mot, dans les deux langues | 6 |
 | Parité du **contrat** (3 routes montées/appelées des deux côtés, livraison différente) | 3 |
 
+## Le défaut que le CACHE m'a caché, et la CI non
+
+La vérification locale disait **tout vert**, y compris le mobile (2 354). La CI a rougi sur
+`Tests unitaires (mobile)` — **sur une PR qui ne touche aucun fichier du mobile**.
+
+**Cause** : `auth-login-parite.spec.ts` (une fiche du MOBILE) lit des fichiers de
+`user-ui`. Nx n'a aucun moyen de le savoir — un `readFileSync` n'est pas une dépendance de
+projet — donc il a **rejoué un résultat en cache** pour un projet dont les entrées
+déclarées n'avaient pas bougé.
+
+> *La vérification finale se fait `--skip-nx-cache`* — la règle était déjà écrite dans ce
+> dépôt, et je ne l'ai pas appliquée. **Un run à 80 % de cache ré-affirme ce qu'il savait
+> déjà** ; et quand une fiche traverse une frontière de projet, le cache ne peut PAS savoir
+> qu'elle a changé d'avis.
+
+**Et le défaut lui-même est le neuvième du mois de la même famille** : la fiche visait une
+**orthographe** — « toute constante en capitales du fichier `auth-error-codes.ts` » — là où
+elle voulait un **usage** : « tout code que l'écran de connexion traduit lui-même ». Ma
+nouvelle liste `LOGIN_CODE_ENTRY_CODES` nomme précisément les refus que cet écran **ne**
+traduit **pas** (ils appartiennent à `OtpVerifyView`, sous `auth.otp`), et la fiche exigeait
+donc des clés que le code ne demande jamais.
+
+Elle part désormais des **deux listes nommées** que l'écran traduit, et elle épingle en
+prime la distinction que l'ancienne version effaçait :
+
+```ts
+expect(codes).toContain('TOO_MANY_REQUESTS_FROM_IP'); // traduit ici
+expect(codes).not.toContain('OTP_INCORRECT');         // délégué à l'écran de saisie
+```
+
 ## Ce qui reste à la PR 5
 
 La **place** du geste parmi les alternatives (« le code e-mail premier parmi les
