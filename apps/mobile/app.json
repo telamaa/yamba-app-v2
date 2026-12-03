@@ -20,7 +20,10 @@
     },
     "ios": {
       "bundleIdentifier": "com.telama.yamba",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "web": {
       "output": "static",
