@@ -34,10 +34,18 @@ import { isValidEmail } from '@/lib/email';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
 
+/**
+ * Les refus de connexion que CET écran traduit. **`MISSING_FIELDS` manquait**, là où le
+ * site le connaît depuis D96 (`LOGIN_ERROR_CODES`, quatre codes contre trois ici) — un
+ * champ vide parvenu au serveur rendait donc « Email and password are required! » en
+ * anglais. *L'écart ne se lit pas, il se COMPTE* : quatre contre trois, et une fiche de
+ * parité compare désormais les deux listes.
+ */
 const TRANSLATED_ERROR_CODES = new Set([
   'INVALID_CREDENTIALS',
   'TOO_MANY_ATTEMPTS',
   'ACCOUNT_SUSPENDED',
+  'MISSING_FIELDS',
 ]);
 
 export default function LoginPasswordScreen() {
@@ -59,7 +67,11 @@ export default function LoginPasswordScreen() {
       if (err.code !== null && TRANSLATED_ERROR_CODES.has(err.code)) {
         return t(`login.errors.${err.code}`);
       }
-      return err.message;
+      // **Jamais le message du serveur.** Il est en ANGLAIS, et il arrivait tel quel
+      // sous une interface française. On retombe sur une phrase générique localisée :
+      // moins précise, mais lisible — *un message qu'on ne comprend pas ne vaut pas
+      // mieux qu'un message vague, il vaut moins.*
+      return t('common.errors.generic');
     }
     return t('login.errors.network');
   };

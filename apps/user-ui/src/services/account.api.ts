@@ -13,9 +13,12 @@ export function isSudoRequired(e: unknown): boolean {
   const r = (e as { response?: { status?: number; data?: { details?: { code?: string } } } })?.response;
   return r?.status === 403 && r.data?.details?.code === "SUDO_REQUIRED";
 }
-export function apiMessage(e: unknown): string | null {
-  return (e as { response?: { data?: { message?: string } } })?.response?.data?.message ?? null;
-}
+/**
+ * **`apiMessage` A ÉTÉ SUPPRIMÉE** (même motif que `getApiErrorMessage` dans
+ * `auth.api.ts`) : elle servait la phrase anglaise du serveur à quatre écrans,
+ * dont la porte sudo — *l'endroit du site où un message incompréhensible coûte
+ * le plus cher.* Ses appelants passent par `messageDuRefus`.
+ */
 
 export const requestSudoCode = async () => { await apiClient.post("/auth/me/sudo/request", {}, { requireAuth: true }); };
 export const verifySudo = async (code: string): Promise<SudoStatus> => (await apiClient.post<SudoStatus>("/auth/me/sudo/verify", { code }, { requireAuth: true })).data;

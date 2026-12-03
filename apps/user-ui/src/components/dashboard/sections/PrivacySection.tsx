@@ -15,12 +15,15 @@ import { CardSection } from "@/components/dashboard/DashboardUI";
 import useUser from "@/hooks/useUser";
 import { ErasureBlockedError, downloadMyData, eraseMyAccount, fetchErasureBlockers, updateMyPreferences, type ErasureBlocker } from "@/services/privacy.api";
 import { isSudoRequired } from "@/services/account.api";
+import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { useLocale } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";
 
 type Flow = "idle" | "export" | "erase";
 
 export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
+  const locale = useLocale();
   const p = copy.privacy;
   const router = useRouter();
   const qc = useQueryClient();
@@ -70,7 +73,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
     } catch (e) {
       if (isSudoRequired(e)) setGate(true);
       else if (codeDe(e) === "EXPORT_RATE_LIMITED") setMsg({ tone: "err", text: p.exportRateLimited });
-      else setMsg({ tone: "err", text: errorText(e) ?? p.error });
+      else setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, p.error) });
     } finally {
       setBusy(false);
     }
@@ -90,7 +93,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
         setBlockers(e.check.blockers);
         setMsg({ tone: "err", text: p.blocked });
       } else {
-        setMsg({ tone: "err", text: errorText(e) ?? p.error });
+        setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, p.error) });
       }
     } finally {
       setBusy(false);
@@ -217,7 +220,9 @@ function codeDe(e: unknown): string | null {
     ?? null;
 }
 
-function errorText(e: unknown): string | null {
-  const data = (e as { response?: { data?: { message?: string; details?: { message?: string } } } })?.response?.data;
-  return data?.message ?? null;
-}
+/**
+ * **`errorText` A ÉTÉ SUPPRIMÉE.** Troisième copie locale du même défaut (après
+ * `getApiErrorMessage` et `apiMessage`) : elle rendait le `message` anglais du
+ * serveur. *Trois chemins pour un seul tort, c'est le signe que la règle n'avait
+ * pas de domicile obligatoire* — elle en a un, `messageDuRefus`.
+ */

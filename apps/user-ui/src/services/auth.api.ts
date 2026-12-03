@@ -255,10 +255,18 @@ export function getApiErrorData(error: unknown): ApiErrorResponse {
   return {};
 }
 
-export function getApiErrorMessage(error: unknown, fallback: string) {
-  const data = getApiErrorData(error);
-  return data.message || fallback;
-}
+/**
+ * **`getApiErrorMessage` A ÉTÉ SUPPRIMÉE, et non corrigée.** Elle rendait
+ * `data.message || fallback`, c'est-à-dire la phrase ANGLAISE du serveur sous
+ * une interface française — exactement ce que l'en-tête de
+ * `lib/auth/auth-error-codes.ts` interdit. *Une fonction dont la seule raison
+ * d'être est de violer une règle ne se corrige pas, elle s'enlève* : la
+ * remplacer par un repli silencieux aurait laissé un nom rassurant sur un
+ * comportement qu'on ne veut plus.
+ *
+ * À sa place : `messageDuRefus(fr, erreur, generique)`, qui lit le CODE et ne
+ * regarde jamais `message`.
+ */
 
 export function hasApiBaseUrl() {
   return Boolean(apiBaseUrl);

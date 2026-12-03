@@ -279,7 +279,18 @@ export function readLoginErrorCode(data: unknown): string | null {
  * `packages/error-handler/error-middleware.ts`). *Lire une seule des deux, c'est
  * dépendre d'un détail d'implémentation du serveur.*
  */
-export function lireLeCodeDErreur(data: unknown): string | null {
+export function lireLeCodeDErreur(entree: unknown): string | null {
+  if (!entree || typeof entree !== "object") return null;
+  // **On accepte l'erreur axios ELLE-MÊME autant que son corps.** Les appelants
+  // tiennent une erreur ; exiger d'eux `getApiErrorData(e)` obligerait ce module
+  // pur à connaître axios (frontière A224) ou chaque appelant à se souvenir d'un
+  // déballage. *Un lecteur unique qui refuse la forme la plus courante de son
+  // entrée se fait contourner.*
+  const reponse = (entree as { response?: unknown }).response;
+  const data =
+    reponse && typeof reponse === "object" && (reponse as { data?: unknown }).data
+      ? ((reponse as { data?: unknown }).data as unknown)
+      : entree;
   if (!data || typeof data !== "object") return null;
   const details = (data as { details?: unknown }).details;
   const dansDetails =
@@ -297,4 +308,161 @@ export function readAuthErrorDetails(data: unknown): AuthErrorDetails | null {
     return details as AuthErrorDetails;
   }
   return null;
+}
+
+/* ── LE DERNIER RECOURS : UNE PHRASE, JAMAIS CELLE DU SERVEUR ─────────────── */
+
+/**
+ * **CE BLOC EXISTE PARCE QUE LA RÈGLE DE CE FICHIER ÉTAIT VIOLÉE VINGT-ET-UNE FOIS.**
+ *
+ * L'en-tête l'énonce depuis le premier jour : *« le front ne montre JAMAIS un
+ * `message` brut de l'API à l'utilisateur »*. Le compte dit l'ampleur —
+ * **18 endroits du site et 3 du téléphone** affichaient exactement cela, par
+ * **quatre chemins différents** (`getApiErrorMessage`, `apiMessage`, `errorText`,
+ * et des lectures en ligne de `response.data.message`).
+ *
+ * *Une règle écrite dans un module ne protège personne si rien n'oblige à s'en
+ * servir* — c'est la leçon de D110, et elle se répète ici mot pour mot.
+ *
+ * **Et le dépôt avait déjà la bonne forme, en TROIS exemplaires** :
+ * `components/carrier/deal/deal.api.ts`, `components/booking/booking.types.ts`
+ * et `components/rating/rating.api.ts` portent chacun une liste FERMÉE de codes
+ * et un cas `GENERIC`. Leur `message` existe, mais pour le journal — c'est le
+ * CODE qui décide de la phrase. Ces vingt-et-un sites sont simplement ceux que
+ * personne n'a convertis.
+ *
+ * ── CE QUE LA FONCTION PEUT ET NE PEUT PAS ─────────────────────────────────
+ * Elle ne traduit que ce qu'elle CONNAÎT, et retombe sinon sur la phrase
+ * générique de l'appelant — jamais sur l'anglais du serveur. C'est un choix
+ * assumé : la plateforme émet **227** codes distincts, et prétendre les traduire
+ * tous serait un dictionnaire mort dans six mois. On traduit les codes que ces
+ * écrans peuvent RÉELLEMENT recevoir, relevés sur les routes qu'ils appellent.
+ *
+ * `SUDO_REQUIRED` est **volontairement absent** : le front ne le dit pas, il
+ * AGIT (il ouvre `SudoGate`, D65). Lui donner une phrase ferait apparaître un
+ * message là où un écran doit s'ouvrir.
+ */
+const PHRASES_DE_COMPTE: Record<string, (fr: boolean) => string> = {
+  UNAUTHENTICATED: (fr) => phraseDeSessionMorte(fr),
+  NO_SESSION: (fr) =>
+    fr
+      ? "Aucune session active sur cet appareil. Reconnecte-toi."
+      : "No active session on this device. Sign in again.",
+  PASSWORD_SAME_AS_CURRENT: (fr) =>
+    fr
+      ? "Ce mot de passe est déjà le tien. Choisis-en un autre."
+      : "That is already your current password. Choose a different one.",
+  EMAIL_SAME: (fr) =>
+    fr
+      ? "C'est déjà ton adresse actuelle."
+      : "That is already your current email address.",
+  EMAIL_CHANGE_EXPIRED: (fr) =>
+    fr
+      ? "Cette demande de changement d'adresse a expiré. Recommence."
+      : "This email change request has expired. Start again.",
+  EXPORT_RATE_LIMITED: (fr) =>
+    fr
+      ? "Un export a déjà été demandé récemment. Réessaie plus tard."
+      : "An export was requested recently. Please try again later.",
+  ERASURE_BLOCKED: (fr) =>
+    fr
+      ? "La suppression est impossible tant qu'une opération est en cours sur ton compte."
+      : "Deletion is not possible while an operation is still live on your account.",
+  NOTHING_TO_UPDATE: (fr) =>
+    fr ? "Rien n'a changé." : "Nothing changed.",
+  USER_NOT_FOUND: (fr) =>
+    fr
+      ? "Ce compte est introuvable. Reconnecte-toi."
+      : "This account could not be found. Sign in again.",
+  MISSING_FIELDS: (fr) =>
+    fr
+      ? "Il manque une information obligatoire."
+      : "A required field is missing.",
+
+  /* ── La famille de la SESSION MORTE ──────────────────────────────────────
+   *
+   * **Ces codes-là ne viennent pas des contrôleurs, mais du MIDDLEWARE**, qui
+   * est devant TOUTES les routes membres — donc atteignable depuis chacun des
+   * sept écrans convertis. Le relevé initial les avait manqués : il lisait les
+   * contrôleurs. *On n'inventorie pas ce qu'on croit que l'écran reçoit, on
+   * inventorie ce qui lui PARVIENT* — c'est un appel réel à la pile qui a rendu
+   * `TOKEN_MISSING` là où on attendait `UNAUTHENTICATED`.
+   *
+   * Les quatre disent une seule chose au membre : « il faut te reconnecter ».
+   * Distinguer « jeton absent » de « jeton expiré » l'informerait de la
+   * mécanique et pas de son geste.
+   */
+  TOKEN_MISSING: (fr) => phraseDeSessionMorte(fr),
+  TOKEN_EXPIRED: (fr) => phraseDeSessionMorte(fr),
+  TOKEN_INVALID: (fr) => phraseDeSessionMorte(fr),
+  SESSION_REVOKED: (fr) =>
+    fr
+      ? "Cette session a été fermée. Reconnecte-toi pour continuer."
+      : "This session was closed. Sign in again to continue.",
+
+  /* ── Les SANCTIONS de compte ─────────────────────────────────────────────
+   *
+   * La phrase d'`ACCOUNT_SUSPENDED` est **celle du dictionnaire de la
+   * connexion**, au caractère près, et une fiche compare les deux : *une même
+   * phrase écrite à deux endroits dérive.* Ce module étant pur, il ne peut pas
+   * lire l'i18n (frontière A224) — alors on compare au lieu de supposer.
+   */
+  ACCOUNT_SUSPENDED: (fr) => (fr ? "Ce compte est suspendu." : "This account is suspended."),
+  ACCOUNT_RESTRICTED: (fr) =>
+    fr
+      ? "Ce geste est momentanément indisponible sur ton compte. Contacte le support."
+      : "This action is temporarily unavailable on your account. Please contact support.",
+};
+
+/** Les quatre refus de jeton disent une seule chose : reconnecte-toi. */
+function phraseDeSessionMorte(fr: boolean): string {
+  return fr
+    ? "Ta session a expiré. Reconnecte-toi pour continuer."
+    : "Your session has expired. Sign in again to continue.";
+}
+
+/** Les codes de SAISIE d'un code à usage unique — `otpCodeMessage` les dit déjà. */
+const CODES_OTP: readonly OtpErrorCode[] = [
+  "OTP_INCORRECT",
+  "OTP_INVALIDATED",
+  "OTP_LOCKED",
+  "OTP_EXPIRED",
+];
+
+/** Les refus d'une DEMANDE de code — frères d'`OTP_SEND_FAILED`. */
+const PHRASES_DE_DEMANDE: Record<string, (fr: boolean) => string> = {
+  OTP_COOLDOWN: (fr) =>
+    fr
+      ? "Un code vient d'être envoyé. Patiente une minute avant d'en redemander un."
+      : "A code was just sent. Wait a minute before requesting another one.",
+  OTP_TOO_MANY: (fr) =>
+    fr
+      ? "Trop de codes demandés. Patiente une heure avant de réessayer."
+      : "Too many codes requested. Please wait an hour before trying again.",
+};
+
+/**
+ * **La phrase d'un refus, dans la langue du lecteur — ou la générique de
+ * l'appelant.** Jamais `message`.
+ *
+ * `generique` reste à la charge de l'appelant parce que la bonne phrase
+ * générique dépend de l'écran (« Inscription impossible pour le moment »,
+ * « Impossible de mettre à jour ton mot de passe »…) : *une seule phrase
+ * générique pour tout le site dirait moins que chacune des leurs.*
+ */
+export function messageDuRefus(fr: boolean, erreur: unknown, generique: string): string {
+  const code = lireLeCodeDErreur(erreur);
+  if (code === null) return generique;
+
+  // Le front AGIT sur celui-là, il ne le dit pas.
+  if (code === "SUDO_REQUIRED") return generique;
+
+  if (code in CODE_TO_CHECK) return passwordCodeMessage(fr, code as PasswordRuleCode);
+  if (code === OTP_SEND_FAILED) return otpSendFailedMessage(fr);
+  if ((CODES_OTP as readonly string[]).includes(code)) {
+    return otpCodeMessage(fr, { type: "otp", code: code as OtpErrorCode });
+  }
+  if (code === "EMAIL_ALREADY_USED") return registerCodeMessage(fr, "EMAIL_ALREADY_USED");
+
+  return (PHRASES_DE_DEMANDE[code] ?? PHRASES_DE_COMPTE[code])?.(fr) ?? generique;
 }

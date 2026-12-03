@@ -14,7 +14,6 @@ import LoadingDots from "@/components/ui/LoadingDots";
 import { useMutation } from "@tanstack/react-query";
 import {
   getApiErrorData,
-  getApiErrorMessage,
   hasApiBaseUrl,
   registerUser,
   type RegisterPayload,
@@ -32,6 +31,7 @@ import {
   passwordCheckMessage,
   passwordCodeMessage,
   readAuthErrorDetails,
+  messageDuRefus,
   lireLeCodeDErreur,
   OTP_SEND_FAILED,
   otpSendFailedMessage,
@@ -252,7 +252,8 @@ export default function RegisterForm({ heroVisual }: Props) {
       if (!hasFieldErrors) {
         setError("root.serverError", {
           type: "server",
-          message: getApiErrorMessage(error, copy.genericError),
+          // Jamais `message` : le CODE décide, et la générique de l'écran sinon.
+          message: messageDuRefus(lang === "fr", error, copy.genericError),
         });
       }
     },

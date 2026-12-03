@@ -16,11 +16,14 @@ import PasskeysSection from "@/components/dashboard/sections/PasskeysSection"; /
 import PrivacySection from "@/components/dashboard/sections/PrivacySection";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import useUser from "@/hooks/useUser";
-import { apiMessage, changePassword, confirmEmailChange, fetchMySessions, isSudoRequired, requestEmailChange, revokeAllSessions, revokeOtherSessions, revokeSession, type MemberSession } from "@/services/account.api";
+import { messageDuRefus } from "@/lib/auth/auth-error-codes";
+import { useLocale } from "next-intl";
+import { changePassword, confirmEmailChange, fetchMySessions, isSudoRequired, requestEmailChange, revokeAllSessions, revokeOtherSessions, revokeSession, type MemberSession } from "@/services/account.api";
 
 type Flow = "idle" | "password" | "email";
 
 export default function Security({ copy }: { copy: DashboardCopy }) {
+  const locale = useLocale();
   const s = copy.securityPage;
   const router = useRouter();
   const qc = useQueryClient();
@@ -57,7 +60,7 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
       await run();
     } catch (e) {
       if (isSudoRequired(e)) setGate(true);
-      else setMsg({ tone: "err", text: apiMessage(e) ?? s.error });
+      else setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, s.error) });
     } finally {
       setBusy(false);
     }
@@ -84,7 +87,11 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
       qc.invalidateQueries({ queryKey: ["user"] });
       loadSessions();
     } catch (e) {
-      setMsg({ tone: "err", text: apiMessage(e) ?? s.error });
+      // **Jamais `message`.** `messageDuRefus` lit le CODE du refus et rend une
+      // phrase dans la langue de l'interface ; il retombe sur la générique de
+      // cet écran quand il ne connaît pas le code — jamais sur l'anglais du
+      // serveur (en-tête de `lib/auth/auth-error-codes.ts`).
+      setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, s.error) });
     } finally {
       setBusy(false);
     }
