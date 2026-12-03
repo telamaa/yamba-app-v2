@@ -1,20 +1,46 @@
 # Handoff — 3 décembre 2026, fin de journée
 
 *Suite du handoff du matin (`YAMBA-CONTEXT-HANDOFF-2026-12-03.md`), qui s'arrêtait à la
-fin du lot « connexion par code » (#476 → #482). **Huit PR de plus** depuis : la recette
-sur iPhone réel, deux décisions (D162, D163), une instruction de branche oubliée (D164),
-le ménage du dépôt, et le garde-fou qui manquait.*
+fin du lot « connexion par code » (#476 → #482). **Huit PR de plus** à l'heure où ces
+lignes ont été écrites (#484 → #491) : la recette sur iPhone réel, deux décisions (D162,
+D163), une instruction de branche oubliée (D164), le ménage du dépôt, et le garde-fou qui
+manquait. **Trois autres ont suivi le soir** (#493 → #495, voir le § 1 bis).*
 
 ---
 
-## 1. Où en est le dépôt, en une ligne
+## 1. Où en est le dépôt — **la question se pose à la machine, pas au document**
 
+```sh
+git log --oneline -1          # le dernier commit de dev
+gh pr list --state open       # ce qui attend une main
+git branch -r | grep -v HEAD  # ce qui traîne
 ```
-dev = 7981ffc5  (#490, le garde-fou des branches sans PR)
-PR ouverte : ce handoff lui-meme (#491) — rien d'autre
-branches distantes : dev, main — et RIEN d'autre (255 ce matin)
-branches locales   : dev, main, backup-carrier-onboarding{,-safe}
-```
+
+> **POURQUOI CES TROIS COMMANDES PLUTÔT QU'UN ÉTAT RECOPIÉ.** Ce paragraphe a porté
+> `dev = 7981ffc5` et « PR ouverte : ce handoff lui-même (#491) » — deux lignes rendues
+> fausses **par la fusion du handoff lui-même**, soit quatre minutes après leur écriture.
+> Un correctif a été ouvert le matin (#492) : il les a rendues vraies pendant **cinq
+> heures**, puis trois PR du soir l'ont périmé à son tour, et il a été fermé sans fusion.
+>
+> *Un état recopié dans un document n'est pas une information, c'est une date de
+> péremption qu'on n'écrit pas.* Les deux premières lignes d'un handoff sont celles qu'on
+> lit en premier ; fausses, elles envoient chercher une PR qui n'existe pas. Elles ne
+> seront donc plus recopiées — et ce qui reste ci-dessous est **daté**, ce qui est la
+> seule façon honnête d'écrire un chiffre dans un document qu'on relira plus tard.
+
+**Horodaté au 03/12/2026, fin de journée** (et jamais mis à jour depuis — c'est voulu) :
+
+| | |
+|---|---|
+| `dev` | **bf3614a1** (#495) |
+| PR ouvertes | aucune |
+| PR fusionnées dans la journée | **16** — #479 → #491 la nuit et le matin, #493 → #495 le soir |
+| branches distantes | `dev`, `main` *(+ `docs/handoff-soir-etat-final`, à supprimer : sa PR #492 est fermée)* |
+| branches locales | `dev`, `main`, `backup-carrier-onboarding{,-safe}` *(les deux `backup-*` gardées à ta demande)* |
+
+*Mesuré, pas recopié* : les 16 PR viennent des horodatages de fusion de l'API GitHub, pas
+d'un comptage à la main. Le chiffre annoncé par #492 était « neuf » ; **13 étaient déjà
+fusionnées à l'heure où il l'écrivait** — il oubliait le lot de la nuit (#479 → #482).
 
 | Référence de tests | matin du 03/12 | **soir du 03/12** |
 |---|---|---|
@@ -28,6 +54,42 @@ la vraie condition de la CI). *Le chiffre se re-mesure, il ne se recopie pas* �
 fois il a été mesuré **commit par commit** : 2 373 → 2 379 → 2 399 → 2 418. Le message de
 commit de D162 annonçait « 40 fiches » ; le delta réel sur `dev` est de **19**.
 **Une addition de chiffres annoncés dans trois messages de commit n'est pas une mesure.**
+
+---
+
+## 1 bis. Le soir du 03/12 — trois PR après l'écriture de ce handoff
+
+*Ce document a été écrit après #491, puis la journée a continué. Ces trois PR ont attaqué
+les dettes nommées au § 5 — c'est pourquoi le § 5 porte désormais des mentions « CORRIGÉE ».*
+
+| PR | Décision | En une phrase |
+|---|---|---|
+| **#493** | **D165** | **Un code parti, ou pas de code du tout** — un ordre d'instructions ne protège que de ce qui INTERROMPT |
+| **#494** | **D166** | **Jamais l'anglais du serveur** — une règle sans domicile obligatoire n'est pas une règle |
+| **#495** | **D166 bis** | **Les onze derniers sites**, et un balayage à double sens |
+
+| Référence de tests | soir du 03/12 | **après #495** |
+|---|---|---|
+| **user-ui** | 574 (35 suites) | **656** (37) |
+| **mobile** | 2 418 (112) | **2 433** (113) |
+| **auth** | 697 (70) | **727** (71) |
+| trip · deal · notification · message | 514 · 787 · 136 · 92 | inchangés |
+| **Total** | 5 218 | **5 345** |
+
+**Et le total du tableau ci-dessus était FAUX de 43.** Il annonçait `5 175` là où ses propres
+chiffres font `5 218` (574 + 2 418 + 697 + 514 + 787 + 136 + 92). Ce n'est pas une dérive de
+mesure, c'est une addition fausse — deux paragraphes sous la phrase *« une addition de
+chiffres annoncés dans trois messages de commit n'est pas une mesure »*. D'où la règle qui en
+sort : **on re-somme, on ne reporte pas un total**, la somme étant la seule partie de cette
+ligne qu'aucun contrôle ne vérifie.
+
+**Les trois méthodes qui ont fait ce travail**, et elles valent plus que les correctifs :
+*le constat se COMPTE* (un `grep | sort | uniq -c` a trouvé 21 sites là où la dette parlait
+d'une fonction à **un seul** appelant) ; *l'inventaire bat la relecture* (les clés Redis
+**restantes** ont révélé un troisième dégât, un `curl` réel a rendu `TOKEN_MISSING` là où
+l'analyse des contrôleurs annonçait `UNAUTHENTICATED`, et un balayage à double sens en a
+trouvé trois de plus) ; *la structure bat la mémoire* (un piège nommé depuis la PR #477 a été
+repayé trois fichiers plus loin — d'où un `jest.setup.ts` qui le rend impossible).
 
 ---
 
@@ -50,7 +112,8 @@ Plus, hors PR : **253 branches distantes et 247 branches locales supprimées**.
 
 ## 3. 🔴 CE QUI ATTEND UNE MAIN HUMAINE
 
-1. **Rien à fusionner** — sauf ce handoff lui-même. Mais une leçon d'outillage à garder :
+1. **Rien à fusionner** *(à l'heure de l'écriture ; trois PR du soir ont suivi, § 1 bis, et
+   plus rien n'est ouvert depuis)*. Mais une leçon d'outillage à garder :
    **le classifieur a refusé `gh pr merge` cinq fois cet après-midi** (sur #489, #490 et
    #491) après l'avoir accepté six fois le matin, **sans qu'aucune condition ne change** ;
    puis il a laissé passer la même commande, à l'identique, sur simple nouvelle demande.
@@ -111,14 +174,18 @@ fusionnée une heure plus tôt. **Il faut croiser deux sources** — l'état `ME
 1. **`apps/mobile/AGENTS.md` pointe la doc Expo v57** alors que l'app est en **SDK 58**.
    Fichier non suivi par git (il apparaît en `??` dans chaque `git status`), donc invisible
    à toute revue.
-2. **`sendOtpScoped` commente une protection que son appelé défait** : son en-tête dit que
-   l'e-mail part avant l'écriture « pour qu'il ne reste aucun code si l'envoi échoue », mais
-   `sendAuthEmail` est best-effort et ne jette jamais. L'ordre est juste, la protection
-   inopérante. Portée : les cinq parcours OTP.
-3. **6 préambules d'e-mail sur 28 répètent encore leur objet** (D160 en a corrigé 22).
-4. **Aucune des interfaces livrées aujourd'hui n'a été VUE** : ce Mac ne compile pas pour
+2. ~~**`sendOtpScoped` commente une protection que son appelé défait**~~ — **CORRIGÉE le
+   soir même par D165 (#493)**, et le défaut était plus large d'un tiers que cet énoncé :
+   un troisième dégât (le quota horaire consommé, donc **une heure de verrou** à la sixième
+   panne) a été trouvé en inventoriant les clés Redis **restantes** après un vrai refus.
+3. **6 préambules d'e-mail sur 28 répètent encore leur objet** (D160 en a corrigé 22) —
+   **toujours ouverte.** *Barrer une dette qu'on n'a pas corrigée serait pire que ne rien
+   écrire : c'est le lot ② qui reste à faire.*
+4. **Aucune des interfaces livrées ce jour-là n'a été VUE** : ce Mac ne compile pas pour
    iOS. D162 (les pastilles), D163 (le carrefour) et D164 (l'en-tête du tunnel) sont des
-   hypothèses déployées — c'est dit dans chaque commit, et ça reste vrai.
+   hypothèses déployées — et **D165, D166 et D166 bis le sont aussi** : elles touchent la
+   porte sudo, les écrans de sécurité et de confidentialité, l'inscription et tout le
+   parcours de publication d'un trajet. *C'est la dette qui ne se rembourse qu'à l'œil.*
 
 ---
 
