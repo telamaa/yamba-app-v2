@@ -81,12 +81,20 @@ export function MarqueDeReussite({ nomAccessible }: { nomAccessible: string }) {
 
   // `useRef` et non `useState` : une valeur animée ne provoque pas de rendu, et
   // la recréer à chaque rendu relancerait l'animation depuis le début.
-  const echelle = useRef(new Animated.Value(ECHELLE_DE_DEPART)).current;
+  // **D162 0B — LA MARQUE PART FINIE, et c'est un défaut corrigé, pas un détail.**
+  // Elle partait à 0,6 et n'atteignait 1 que dans l'effet. Or l'effet SORT quand le
+  // réglage d'accessibilité n'a pas encore répondu (`null`) — et son `catch` est
+  // silencieux, donc une lecture ratée garde `null` POUR TOUJOURS. Résultat, vu sur un
+  // iPhone réel : ni vibration, ni animation, **et une marque visiblement rabougrie**,
+  // sans que rien ne le signale. *Une valeur « on ne sait pas » qui court-circuite
+  // l'affichage ne protège pas l'utilisateur : elle lui retire l'information.*
+  // La règle : **l'inconnu n'empêche jamais ce qui INFORME, il n'empêche que ce qui BOUGE.**
+  const echelle = useRef(new Animated.Value(ECHELLE_FINALE)).current;
   const aureole = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Tant que le réglage n'a pas répondu (`null`), on ne lance rien : un
-    // mouvement déclenché puis regretté ne se rattrape pas.
+    // Tant que le réglage n'a pas répondu (`null`), on ne BOUGE rien — mais la marque est
+    // déjà posée, finie, par sa valeur initiale (voir ci-dessus).
     if (reduites === null) return;
 
     if (devraitVibrer(reduites)) void confirmer();
@@ -95,6 +103,10 @@ export function MarqueDeReussite({ nomAccessible }: { nomAccessible: string }) {
       echelle.setValue(echelleSansAnimation());
       return;
     }
+
+    // On repart de l'échelle de départ pour que la croissance se VOIE : la marque était
+    // posée finie en attendant la réponse du réglage.
+    echelle.setValue(ECHELLE_DE_DEPART);
 
     Animated.parallel([
       Animated.timing(echelle, {
