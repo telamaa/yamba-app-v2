@@ -22120,3 +22120,340 @@ cherchable.* Même raison pour laquelle les fiches de ce dépôt lisent les sour
   peut laisser dans une procédure sans risquer un envoi réel.
 - **Mailpit**, les variables `MP_SMTP_AUTH_*` : lire ce que le `docker-compose.yml` d'un
   projet déclare avant de croire ce que sa documentation en dit.
+
+# Chapitre — Un ordre d'instructions ne protège que de ce qui interrompt (D165)
+
+**Ce que ce chapitre enseigne** : la différence entre un échec qui *interrompt* et un échec
+qui *répond*, pourquoi une fonction qui fait deux choses sous un seul nom finit toujours par
+en faire une de trop, comment trouver un défaut en inventoriant ce qui RESTE plutôt qu'en
+relisant du code, et quatre pièges d'outillage payés dans ce lot.
+
+---
+
+## Partie 1 — « Best-effort » décrit une façon de signaler, pas une permission d'ignorer
+
+### La théorie : deux manières d'échouer
+
+En JavaScript, une fonction asynchrone peut rater de deux façons, et elles n'engagent pas du
+tout son appelant :
+
+```js
+// (a) Elle INTERROMPT : la suite du bloc ne s'exécute pas.
+async function a() { throw new Error("raté"); }
+await a();
+console.log("jamais atteint");
+
+// (b) Elle RÉPOND : la suite s'exécute, avec ou sans qu'on la lise.
+async function b() { return false; }
+await b();
+console.log("atteint, et personne n'a regardé la valeur");
+```
+
+Un `try`/`catch`, un `finally`, l'ordre des lignes : tout cela ne connaît que le cas **(a)**.
+Face au cas **(b)**, l'ordre des lignes est décoratif.
+
+### Le code réel, et le piège qu'il contenait
+
+`apps/auth-service/src/utils/auth.helper.ts` portait, depuis D157, un en-tête qui promettait
+une protection :
+
+> **L'ORDRE EST DÉLIBÉRÉ : l'e-mail part AVANT l'écriture.** Si l'envoi échoue, il ne reste
+> aucun code en attente d'un e-mail qui n'arrivera jamais.
+
+```ts
+const email = parScope[scope]();
+await sendAuthEmail(emailKey, locale, email);   // ← et si ça rate ?
+
+const empreinte = empreindreLeCode({ scope, sujet: emailKey, code: otp, poivre: resoudreLePoivre() });
+await redis.set(keys.otp(scope, emailKey), empreinte, "EX", OTP_TTL_SECONDS);
+await redis.set(keys.otpCooldown(scope, emailKey), "true", "EX", OTP_COOLDOWN_SECONDS);
+```
+
+Et l'appelé, `apps/auth-service/src/emails/send-auth-email.ts` :
+
+```ts
+export async function sendAuthEmail(to, locale, email): Promise<boolean> {
+  if (!isEmailConfigured()) { console.warn(/* … */); return false; }
+  try {
+    await sendTransactionalEmail({ /* … */ });
+    return true;
+  } catch (error) {
+    console.error(/* … */);
+    return false;              // ← cas (b)
+  }
+}
+```
+
+**L'en-tête était juste sur l'ordre et faux sur l'effet.** La correction ne change pas
+l'ordre, elle **lit la valeur** :
+
+```ts
+const parti = await sendAuthEmail(emailKey, locale, email);
+if (!parti) {
+  throw new AppError("Could not send the code. Please try again.", 503, true, {
+    code: OTP_SEND_FAILED,
+  } satisfies OtpSendFailedDetails);
+}
+```
+
+### Ce qu'il faut en retenir pour le reste du dépôt
+
+Chaque fois que vous lisez `await f(...)` **sans utiliser le résultat**, posez une seule
+question : *f peut-elle rater en répondant ?* Si oui, l'ordre des lignes qui suit ne protège
+de rien. Le mot « best-effort » dans une documentation décrit **comment l'échec est
+signalé** — jamais le droit de ne pas le regarder.
+
+---
+
+## Partie 2 — CQS : une fonction qui répond ne doit pas écrire (et réciproquement)
+
+### La théorie
+
+*Command–Query Separation* : une fonction **répond à une question** (et n'a pas d'effet) ou
+**fait quelque chose** (et ne prétend pas répondre). Ce dépôt a déjà payé la violation inverse
+— une lecture qui normalisait en répondant provoquait « Cannot update a component while
+rendering a different component » (D83), corrigée **par suppression**.
+
+### Le code réel
+
+```ts
+const trackOtpRequestsScoped = async (scope: OtpScope, emailKey: string) => {
+  const countKey = keys.otpRequestCount(scope, emailKey);
+  const current = Number.parseInt((await redis.get(countKey)) || "0", 10);
+
+  if (current >= OTP_MAX_REQUESTS_PER_WINDOW - 1) {
+    await redis.set(keys.otpSpamLock(scope, emailKey), "locked", "EX", OTP_SPAM_LOCK_SECONDS);
+    throw new ValidationError("Too many OTP requests. …", { code: "OTP_TOO_MANY" });
+  }
+
+  await redis.set(countKey, String(current + 1), "EX", OTP_REQUEST_WINDOW_SECONDS);
+};
+```
+
+Deux responsabilités, un seul nom :
+
+1. **refuser** la demande excédentaire (et poser le verrou d'une heure) ;
+2. **enregistrer** la demande courante.
+
+La première doit s'exécuter **avant** l'envoi — c'est un contrôle d'entrée. La seconde doit
+s'exécuter **après** — on ne compte que ce qui est parti. Les deux étant soudées, les
+**six** appelants les plaçaient toutes les deux avant. Résultat mesuré : six tentatives
+pendant une panne SMTP laissaient `otp_request_count = "5"` **et**
+`otp_spam_lock = "locked"` — une heure d'interdiction pour un e-mail jamais envoyé.
+
+### La séparation, et surtout le DOMICILE de chaque moitié
+
+```ts
+/** « Cette demande est-elle une de trop ? » — et rien d'autre. */
+const refuserSiTropDeDemandesScoped = async (scope, emailKey) => { /* lit, refuse */ };
+
+/** Un envoi RÉUSSI se compte — appelé par `sendOtpScoped`, jamais par un contrôleur. */
+const enregistrerUnEnvoiOtp = async (scope, emailKey) => { /* écrit */ };
+```
+
+**Et c'est le déplacement qui compte, pas la séparation.** Remettre les six appels dans le
+bon ordre aurait marché — jusqu'au septième appelant. *Une règle qu'il faut penser à appeler
+finit par n'être appelée que dans cinq cas sur six.* L'enregistrement entre donc **dans le
+moteur**, et une fiche interdit aux trois contrôleurs de connaître `otp_request_count` :
+
+```ts
+for (const source of controleurs) {
+  expect(source).not.toContain("otp_request_count");
+  expect(source).not.toMatch(/track\w*OtpRequests/);
+}
+expect(controleurs.length).toBe(3);   // un balayage prouve qu'il a balayé
+```
+
+C'est la doctrine D110 (« une source de vérité qu'on n'importe pas est un commentaire ») et la
+forme de D105 (le `BackButton` sans prop `size`) : *on ne protège pas une règle en l'écrivant,
+on la protège en rendant impossible de l'oublier.*
+
+Noter l'exception assumée : `refuserSiTropDeDemandesScoped` **écrit** dans un cas — poser le
+verrou anti-spam EST le refus. Son nom pose la question, sa documentation annonce
+l'écriture, exactement comme `premierBlocageDeLaFenetre` (D158).
+
+---
+
+## Partie 3 — Trouver un défaut en inventoriant ce qui RESTE
+
+La dette était énoncée en deux lignes dans un handoff, et elle décrivait **deux** dégâts
+(l'empreinte, le cooldown). Après la correction, au lieu de relire le code, la vérification
+a listé l'état réel :
+
+```ts
+let curseur = '0'; const trouvees: string[] = [];
+do {
+  const [suivant, lot] = await redis.scan(curseur, 'MATCH', '*' + email + '*', 'COUNT', 500);
+  curseur = suivant; trouvees.push(...lot);
+} while (curseur !== '0');
+console.log(trouvees.length, trouvees);
+```
+
+Réponse : **trois** clés, pas deux. La troisième (`otp_request_count`) n'était dans aucun
+énoncé.
+
+> *Une fiche ne trouve que ce qu'elle regarde. L'inventaire de ce qui reste trouve le reste.*
+
+C'est la même famille que « un écart se COMPTE, il ne se lit pas » (D105 avec
+`grep -o 'size={[0-9]*}' | sort | uniq -c`, D110 avec les 51 `max-w-7xl`). La variante ici :
+on n'inventorie pas le code, on inventorie **l'état produit**.
+
+---
+
+## Partie 4 — Modéliser un refus : ne pas emprunter la forme du voisin
+
+Le dépôt avait déjà une forme de refus OTP :
+
+```ts
+export type OtpErrorDetails = {
+  type: "otp";
+  code: OtpErrorCode;          // OTP_INCORRECT | OTP_INVALIDATED | OTP_LOCKED | OTP_EXPIRED
+  attemptsLeft?: number;
+  locked: boolean;
+  lockUntilSeconds?: number;
+  otpInvalidated?: boolean;
+};
+```
+
+La tentation est de s'y glisser : ajouter `OTP_SEND_FAILED` à l'union et écrire
+`locked: false`. **C'est une affirmation gratuite** : `locked` décrit une saisie, et aucune
+saisie n'a eu lieu. Ce dépôt a payé deux fois exactement ça — un curseur qui affichait un
+poids qu'il n'envoyait pas (D99 3C), un séparateur rendu sans condition (D100).
+
+```ts
+export const OTP_SEND_FAILED = "OTP_SEND_FAILED" as const;
+export type OtpSendFailedDetails = { code: typeof OTP_SEND_FAILED };
+```
+
+Et une fiche tient l'absence, pas seulement la présence :
+
+```ts
+for (const champ of ["locked", "attemptsLeft", "lockUntilSeconds", "otpInvalidated", "type"]) {
+  expect(details).not.toHaveProperty(champ);
+}
+```
+
+**Conséquence côté client, et elle n'était pas prévue.** Ne pas porter de `type` rend ce refus
+invisible au lecteur existant du site :
+
+```ts
+export function readAuthErrorDetails(data: unknown): AuthErrorDetails | null {
+  // … ne rend que type === "password" | "register" | "otp"
+}
+```
+
+D'où un second lecteur, qui lit le `code` **où qu'il arrive** :
+
+```ts
+export function lireLeCodeDErreur(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const details = (data as { details?: unknown }).details;
+  const dansDetails =
+    details && typeof details === "object" ? (details as { code?: unknown }).code : undefined;
+  const code = typeof dansDetails === "string" ? dansDetails : (data as { code?: unknown }).code;
+  return typeof code === "string" && code.length > 0 ? code : null;
+}
+```
+
+Les deux places sont lues parce que le serveur en écrit deux : `details.code` est la forme de
+référence et `error-middleware.ts` recopie la valeur au premier niveau (dette D-5).
+*Ne lire qu'une des deux places, c'est dépendre d'un détail d'implémentation du serveur.*
+
+---
+
+## Pièges payés dans ce lot
+
+### ① Une sonde de santé ne dit pas QUI répond
+
+La première vérification du code corrigé a donné le résultat de l'**ancien** code. Cause :
+
+```sh
+pkill -f "6901"      # ne tue personne
+```
+
+Le port était passé par une **variable d'environnement** (`PORT=6901 node … dist/main.js`),
+donc « 6901 » n'apparaît **pas** dans la ligne de commande que `pkill -f` examine. Le nouveau
+processus a échoué sur `EADDRINUSE` (visible seulement dans son journal), et l'ancien a
+répondu — y compris un `/health` en **200**.
+
+```sh
+kill -9 $(lsof -nP -iTCP:6901 -sTCP:LISTEN -t)   # on tue par PID
+lsof -nP -iTCP:6901 -sTCP:LISTEN -t              # et on vérifie QUI a le port
+```
+
+> *Une sonde de santé confirme qu'un service répond, jamais lequel.*
+
+### ② Un double Jest sans types d'arguments rend `mock.calls` INUTILISABLE
+
+```ts
+const redisMock = { set: jest.fn(async () => "OK") };
+// …
+redisMock.set.mock.calls.map((appel) => appel[0]);   // TS2493 : tuple de longueur 0
+```
+
+Jest passe, `tsc` refuse — et c'est **exactement** la raison d'être du contrôle
+`TypeScript (fiches de test)` : un défaut qui ne vit que dans un `.spec.ts` est invisible à
+toute la CI sans lui. Il a attrapé sept erreurs dans la minute. La forme correcte annonce
+l'arité :
+
+```ts
+set: jest.fn<Promise<string>, unknown[]>(async () => "OK"),
+ttl: jest.fn<Promise<number>, [string]>(async () => -2),
+```
+
+(`unknown[]` est délibéré pour `set`, appelé à quatre **ou** cinq arguments : on ne fige pas
+une arité qui n'est pas une règle.)
+
+### ③ `promesse.catch((e) => e as AppError)` laisse passer un SUCCÈS en silence
+
+```ts
+const erreur = await envoyer(…).catch((e) => e as AppError);   // type : { expiresAt } | AppError
+```
+
+Deux défauts d'un coup : `tsc` refuse l'accès à `erreur.statusCode`, **et** une promesse qui
+aurait réussi serait lue au lieu de faire tomber la fiche. La forme qui dit ce qu'elle veut :
+
+```ts
+async function refusDe(promesse: Promise<unknown>): Promise<AppError> {
+  try { await promesse; }
+  catch (erreur) { expect(erreur).toBeInstanceOf(AppError); return erreur as AppError; }
+  throw new Error("l'envoi aurait dû refuser, il a réussi");
+}
+```
+
+> *Une fiche qui attend un refus doit ÉCHOUER sur un succès, pas le lire.*
+
+### ④ Une fiche qui annonce un chiffre qu'elle ne tient pas
+
+```ts
+it("les CINQ parcours partagent le même moteur", () => {
+  // Quatre scopes aujourd'hui ; le cinquième (`login`) arrive avec sa PR.
+  for (const scope of ["register", "forgot", "sudo", "email_change"]) { /* … */ }
+});
+```
+
+Le cinquième est arrivé avec D158, et personne n'est revenu. La liste se **lit** désormais sur
+le type, elle ne se recopie plus :
+
+```ts
+const scopes = (s.match(/^(?:export )?type OtpScope =[^;]+;/m) ?? [""])[0]
+  .match(/"([a-z_]+)"/g)?.map((g) => g.slice(1, -1)) ?? [];
+expect(scopes.length).toBeGreaterThanOrEqual(5);
+for (const scope of scopes) expect(s).toContain(`sendOtpScoped("${scope}"`);
+```
+
+---
+
+## Pour aller plus loin
+
+- **CQS (Command–Query Separation)**, Bertrand Meyer : la règle tient en une phrase, et la
+  moitié des bugs d'état de ce dépôt en sont des violations. À relire avec D83 (une lecture
+  qui écrivait) et D158 (`premierBlocageDeLaFenetre`, qui écrit et le dit).
+- **`redis.scan`** plutôt que `KEYS` : itératif, non bloquant, et la seule commande
+  acceptable sur une base partagée. Le curseur revient à `'0'` quand l'itération est finie —
+  jamais `null`.
+- **`lsof -nP -iTCP:<port> -sTCP:LISTEN -t`** : la commande qui répond « quel PID tient ce
+  port », à préférer à tout `pkill -f` sur un service lancé par variables d'environnement.
+- **Les deux paramètres de type de `jest.fn`** (`jest.fn<TReturn, TArgs>`) : sans eux,
+  `mock.calls` n'est pas typable. À systématiser dès qu'une fiche **inspecte** les appels
+  plutôt que de seulement compter.

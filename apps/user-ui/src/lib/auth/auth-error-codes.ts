@@ -145,6 +145,34 @@ export function otpCodeMessage(
   }
 }
 
+/* ── Le refus de la DEMANDE : aucun code n'est parti ───────────────────── */
+
+/**
+ * **`OTP_SEND_FAILED` — et il ne ressemble à aucun des refus ci-dessus.**
+ *
+ * Tous les autres répondent à une SAISIE : code faux, invalidé, expiré,
+ * verrouillé. Celui-ci répond à une DEMANDE, et il dit que le fournisseur
+ * d'e-mail n'a pas pu envoyer — *donc qu'aucun code n'existe*. Serveur :
+ * `auth.helper.ts`, `OTP_SEND_FAILED` (503).
+ *
+ * **Pourquoi la phrase doit nommer le fait et pas seulement l'échec.** Les
+ * deux fronts donnaient deux réponses différentes, fausses toutes les deux :
+ * le téléphone retombait sur `err.message`, donc une phrase ANGLAISE sous une
+ * interface française (ce que l'en-tête de ce fichier interdit en propres
+ * termes) ; le site affichait son `genericError`, localisé mais muet — et
+ * *un message générique après « Renvoyer le code » laisse attendre un e-mail
+ * qui n'arrivera jamais.* La phrase dit donc les deux choses utiles : rien
+ * n'est en route, et réessayer marche (le serveur n'a armé aucun cooldown,
+ * puisqu'il n'a rien écrit).
+ */
+export const OTP_SEND_FAILED = "OTP_SEND_FAILED" as const;
+
+export function otpSendFailedMessage(fr: boolean): string {
+  return fr
+    ? "Le code n'a pas pu partir. Aucun code n'est en route — réessaie."
+    : "The code could not be sent. No code is on its way — please try again.";
+}
+
 /**
  * Les refus de la CONNEXION (D96 4A). Miroir serveur :
  * `apps/auth-service/src/controller/auth.controller.ts` — `loginUser` pose un
@@ -234,6 +262,30 @@ export function readLoginErrorCode(data: unknown): string | null {
   if (!details || typeof details !== "object") return null;
   const code = (details as { code?: unknown }).code;
   return typeof code === "string" ? code : null;
+}
+
+/**
+ * **Le `code` d'un refus, quelle que soit la place où il arrive.**
+ *
+ * `readAuthErrorDetails` ne rend QUE les refus qui portent un `type`
+ * (`password`, `register`, `otp`) : c'est voulu, il choisit un champ de
+ * formulaire à marquer. Mais tous les codes ne portent pas de `type` —
+ * `OTP_SEND_FAILED` n'en porte pas, et c'est délibéré : il ne décrit aucune
+ * saisie. Sans ce lecteur, un tel refus était INVISIBLE au site.
+ *
+ * Les deux places sont lues parce que le serveur en écrit deux : `details.code`
+ * est la forme de référence, et le middleware recopie la même valeur au
+ * premier niveau pour les clients historiques (dette D-5, documentée dans
+ * `packages/error-handler/error-middleware.ts`). *Lire une seule des deux, c'est
+ * dépendre d'un détail d'implémentation du serveur.*
+ */
+export function lireLeCodeDErreur(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const details = (data as { details?: unknown }).details;
+  const dansDetails =
+    details && typeof details === "object" ? (details as { code?: unknown }).code : undefined;
+  const code = typeof dansDetails === "string" ? dansDetails : (data as { code?: unknown }).code;
+  return typeof code === "string" && code.length > 0 ? code : null;
 }
 
 export function readAuthErrorDetails(data: unknown): AuthErrorDetails | null {

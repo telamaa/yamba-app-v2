@@ -1,5 +1,5 @@
 // auth.helper.ts
-import { AuthError, RateLimitError, ValidationError } from "@packages/error-handler";
+import { AppError, AuthError, RateLimitError, ValidationError } from "@packages/error-handler";
 import crypto from "node:crypto";
 import redis from "@packages/libs/redis";
 import { sendAuthEmail } from "../emails/send-auth-email";
@@ -159,6 +159,26 @@ export type OtpErrorDetails = {
   otpInvalidated?: boolean;
 };
 
+/**
+ * **AUCUN CODE N'A PU PARTIR** — et donc aucun code n'existe.
+ *
+ * Ce refus n'appartient PAS à la famille ci-dessus : celle-là décrit une
+ * SAISIE (essais restants, verrou, code invalidé), et ici rien n'a été saisi.
+ * D'où une forme à elle, sans `locked` ni `attemptsLeft` — *un champ posé par
+ * habitude affirme quelque chose que personne n'a vérifié*, et ce dépôt a déjà
+ * payé deux fois un contrôle qui affichait une valeur qu'il n'appliquait pas
+ * (D99 3C, D100).
+ *
+ * **503 et non 500** : la panne est chez le fournisseur d'e-mail, elle est
+ * passagère, et *redemander tout de suite est la bonne conduite* — ce que le
+ * code public permet enfin à l'écran de dire. Le garde-fou du front ne s'y
+ * trompe pas : `api-client.ts` ne reconnaît la maintenance qu'au couple
+ * « 503 **et** `code === "MAINTENANCE"` ».
+ */
+export const OTP_SEND_FAILED = "OTP_SEND_FAILED" as const;
+
+export type OtpSendFailedDetails = { code: typeof OTP_SEND_FAILED };
+
 /** ---------- Redis Keys ---------- */
 const keys = {
   otp: (scope: OtpScope, emailKey: string) => `otp:${scope}:${emailKey}`,
@@ -285,11 +305,39 @@ const checkOtpRestrictionsScoped = async (scope: OtpScope, emailKey: string) => 
   }
 };
 
-const trackOtpRequestsScoped = async (scope: OtpScope, emailKey: string) => {
-  const countKey = keys.otpRequestCount(scope, emailKey);
-  const current = Number.parseInt((await redis.get(countKey)) || "0", 10);
+/**
+ * **Les quatre parcours soumis au quota PLAT** (six par heure, puis une heure de
+ * verrou). `login_code` n'y est pas, et pas par oubli : une porte d'entrée se
+ * tient avec un barème croissant, qui a sa propre règle pure
+ * (`login-code-policy.ts`) et son propre état (`login-code.store.ts`). Un
+ * compteur parallèle inutilisé serait un second état à maintenir pour rien.
+ */
+const SCOPES_A_QUOTA_PLAT: readonly OtpScope[] = ["register", "forgot", "sudo", "email_change"];
 
-  if (current >= OTP_MAX_REQUESTS_PER_WINDOW - 1) {
+/**
+ * **« Cette demande est-elle une de trop ? »** — et rien d'autre.
+ *
+ * Cette fonction s'appelait `trackOtpRequestsScoped` et faisait DEUX choses :
+ * elle refusait la demande excédentaire *et* elle enregistrait la demande
+ * courante. Appelée avant l'envoi (ses six appelants le faisaient tous), elle
+ * consommait donc le quota d'un membre qui n'allait rien recevoir — et à la
+ * sixième panne d'affilée elle lui posait **une heure de verrou** pour un
+ * e-mail jamais parti. *Un compteur qui compte les tentatives punit la panne du
+ * fournisseur à la place du fournisseur.*
+ *
+ * La séparation est celle que ce dépôt applique déjà ailleurs (CQS) : ici on
+ * AFFIRME, l'enregistrement se fait après un envoi réussi, dans le moteur
+ * (`sendOtpScoped`) — là où aucun appelant ne peut l'oublier. *Une règle qu'il
+ * faut penser à appeler finit par n'être appelée que dans cinq cas sur six.*
+ *
+ * Elle écrit tout de même dans UN cas, et c'est assumé : poser le verrou
+ * anti-spam EST le refus. Son nom pose la question, sa documentation annonce
+ * l'écriture — comme `premierBlocageDeLaFenetre` (D158).
+ */
+const refuserSiTropDeDemandesScoped = async (scope: OtpScope, emailKey: string) => {
+  const envois = Number.parseInt((await redis.get(keys.otpRequestCount(scope, emailKey))) || "0", 10);
+
+  if (envois >= OTP_MAX_REQUESTS_PER_WINDOW - 1) {
     await redis.set(
       keys.otpSpamLock(scope, emailKey),
       "locked",
@@ -301,18 +349,36 @@ const trackOtpRequestsScoped = async (scope: OtpScope, emailKey: string) => {
       { code: "OTP_TOO_MANY" }
     );
   }
+};
 
-  await redis.set(countKey, String(current + 1), "EX", OTP_REQUEST_WINDOW_SECONDS);
+/**
+ * **Un envoi RÉUSSI se compte** — appelé par `sendOtpScoped`, jamais par un
+ * contrôleur. Le compteur mesure donc des codes PARTIS, pas des tentatives.
+ */
+const enregistrerUnEnvoiOtp = async (scope: OtpScope, emailKey: string) => {
+  if (!SCOPES_A_QUOTA_PLAT.includes(scope)) return;
+  const countKey = keys.otpRequestCount(scope, emailKey);
+  const envois = Number.parseInt((await redis.get(countKey)) || "0", 10);
+  await redis.set(countKey, String(envois + 1), "EX", OTP_REQUEST_WINDOW_SECONDS);
 };
 
 /**
  * Envoie un code et le range **EMPREINT** (D157).
  *
- * **L'ORDRE EST DÉLIBÉRÉ : l'e-mail part AVANT l'écriture.** Si l'envoi échoue,
- * il ne reste aucun code en attente d'un e-mail qui n'arrivera jamais — le
- * membre voit l'erreur et redemande. Dans l'autre sens, Redis porterait un code
- * que personne ne peut connaître, et le cooldown de soixante secondes
- * l'empêcherait d'en redemander un pendant ce temps.
+ * **L'ORDRE EST DÉLIBÉRÉ — ET IL NE SUFFIT PAS.** L'e-mail part avant
+ * l'écriture, mais `sendAuthEmail` est *best-effort* : il ne jette JAMAIS, il
+ * REND `false`. Pendant tout ce temps la valeur était ignorée, donc l'ordre
+ * protégeait de l'exception et de rien d'autre : sur une panne du fournisseur,
+ * Redis recevait quand même l'empreinte d'un code que personne n'avait reçu, le
+ * cooldown de soixante secondes interdisait d'en redemander un, et le quota
+ * horaire de la connexion par code était consommé chez l'appelant pour la même
+ * raison. *Un ordre d'instructions ne protège que de ce qui INTERROMPT ; il ne
+ * protège de rien quand l'échec se contente de répondre.*
+ *
+ * Donc **l'envoi décide** : il est lu, et un échec sort par une exception avant
+ * la première écriture. Les trois parcours qui ne révèlent rien
+ * (`envoyerSansRienReveler`) l'absorbent et journalisent — ce qui compte là
+ * n'est pas le message rendu, c'est qu'aucune clé ne soit posée.
  *
  * Rend **`expiresAt` en ISO UTC** : c'est le serveur qui décide de l'expiration,
  * et les écrans comptent à partir de lui plutôt que depuis l'horloge de
@@ -339,7 +405,14 @@ const sendOtpScoped = async (
     login_code: () => emails.loginCode(params), // D158
   };
   const email = parScope[scope]();
-  await sendAuthEmail(emailKey, locale, email);
+  const parti = await sendAuthEmail(emailKey, locale, email);
+  if (!parti) {
+    // Rien n'a encore été écrit, et rien ne le sera : pas d'empreinte, pas de
+    // cooldown, pas de quota consommé. Le membre peut redemander aussitôt.
+    throw new AppError("Could not send the code. Please try again.", 503, true, {
+      code: OTP_SEND_FAILED,
+    } satisfies OtpSendFailedDetails);
+  }
 
   // **Le code NU ne touche jamais Redis** : seule son empreinte, liée au scope
   // et à l'adresse, y entre (D157 1A/1B).
@@ -351,6 +424,9 @@ const sendOtpScoped = async (
     "EX",
     OTP_COOLDOWN_SECONDS
   );
+  // Le quota horaire compte des codes PARTIS. Ici, et pas chez l'appelant :
+  // ses six appelants l'avaient tous placé AVANT l'envoi.
+  await enregistrerUnEnvoiOtp(scope, emailKey);
   return { expiresAt: expirationEnIso(Date.now(), OTP_TTL_SECONDS) };
 };
 
@@ -487,8 +563,8 @@ async function maybeSendSecurityAlert(
 export const checkOtpRestrictions = async (emailKey: string) =>
   checkOtpRestrictionsScoped("register", emailKey);
 
-export const trackOtpRequests = async (emailKey: string) =>
-  trackOtpRequestsScoped("register", emailKey);
+export const refuserSiTropDeDemandesInscription = async (emailKey: string) =>
+  refuserSiTropDeDemandesScoped("register", emailKey);
 
 export const sendOtp = async (
   firstName: string,
@@ -505,8 +581,8 @@ export const verifyOtp = async (
 export const checkForgotPasswordOtpRestrictions = async (emailKey: string) =>
   checkOtpRestrictionsScoped("forgot", emailKey);
 
-export const trackForgotPasswordOtpRequests = async (emailKey: string) =>
-  trackOtpRequestsScoped("forgot", emailKey);
+export const refuserSiTropDeDemandesMotDePasse = async (emailKey: string) =>
+  refuserSiTropDeDemandesScoped("forgot", emailKey);
 
 export const sendForgotPasswordOtp = async (
   firstName: string,
@@ -522,7 +598,7 @@ export const verifyForgotPasswordOtpCode = async (
 
 /** ---------- Sudo (C-PR8b, D63 1A) : export / effacement — mêmes paliers que l'OTP ---------- */
 export const checkSudoOtpRestrictions = async (emailKey: string) => checkOtpRestrictionsScoped("sudo", emailKey);
-export const trackSudoOtpRequests = async (emailKey: string) => trackOtpRequestsScoped("sudo", emailKey);
+export const refuserSiTropDeDemandesSudo = async (emailKey: string) => refuserSiTropDeDemandesScoped("sudo", emailKey);
 export const sendSudoOtp = async (firstName: string, emailKey: string, locale: string | null | undefined) => sendOtpScoped("sudo", firstName, emailKey, locale);
 export const verifySudoOtp = async (emailKey: string, otp: string, locale: string | null | undefined) => verifyOtpScoped("sudo", emailKey, otp, locale);
 
@@ -551,7 +627,7 @@ export const loginCodeLockSeconds = async (emailKey: string): Promise<number> =>
 
 /** ---------- Changement d'email (D65 4A) : code à la NOUVELLE adresse ---------- */
 export const checkEmailChangeOtpRestrictions = async (newEmailKey: string) => checkOtpRestrictionsScoped("email_change", newEmailKey);
-export const trackEmailChangeOtpRequests = async (newEmailKey: string) => trackOtpRequestsScoped("email_change", newEmailKey);
+export const refuserSiTropDeDemandesChangementDEmail = async (newEmailKey: string) => refuserSiTropDeDemandesScoped("email_change", newEmailKey);
 export const sendEmailChangeOtp = async (firstName: string, newEmailKey: string, locale: string | null | undefined) => sendOtpScoped("email_change", firstName, newEmailKey, locale);
 export const verifyEmailChangeOtp = async (newEmailKey: string, otp: string, locale: string | null | undefined) => verifyOtpScoped("email_change", newEmailKey, otp, locale);
 

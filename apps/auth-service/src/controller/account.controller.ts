@@ -11,7 +11,7 @@ import redis from "@packages/libs/redis";
 import { ChangePasswordRequestSchema, ConfirmEmailChangeSchema, EMAIL_CHANGE_TTL_MINUTES, RequestEmailChangeSchema, SudoVerifyRequestSchema, resolveLocale, type MemberSessionsResponse } from "@packages/api-contracts";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
-import { checkEmailChangeOtpRestrictions, normalizeEmail, revokeRefreshJti, sendEmailChangeOtp, sendPasswordChangedEmail, trackEmailChangeOtpRequests, verifyEmailChangeOtp, verifySudoOtp, type SessionRecord } from "../utils/auth.helper";
+import { checkEmailChangeOtpRestrictions, normalizeEmail, revokeRefreshJti, sendEmailChangeOtp, refuserSiTropDeDemandesChangementDEmail, sendPasswordChangedEmail, verifyEmailChangeOtp, verifySudoOtp, type SessionRecord } from "../utils/auth.helper";
 import { validatePasswordStrength } from "../utils/password-rules";
 import { closeSudoWindow, currentMemberJti, openSudoWindow, requireSudo, sudoStatus, type SudoStore } from "../utils/sudo";
 import { UNKNOWN_DEVICE } from "../utils/session-device";
@@ -187,7 +187,7 @@ export const requestEmailChange = async (req: AuthenticatedRequest, res: Respons
     const taken = await prisma.user.findUnique({ where: { emailNormalized: newEmailKey }, select: { id: true } });
     if (taken) throw new ConflictError("This address is already used by another account.", { code: "EMAIL_ALREADY_USED" });
     await checkEmailChangeOtpRestrictions(newEmailKey);
-    await trackEmailChangeOtpRequests(newEmailKey);
+    await refuserSiTropDeDemandesChangementDEmail(newEmailKey);
     await redis.set(emailChangeKey(req.user.id), newEmailKey, "EX", EMAIL_CHANGE_TTL_MINUTES * 60);
     const { expiresAt } = await sendEmailChangeOtp(req.user.firstName, newEmailKey, req.user.preferredLocale);
     // `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, la clé Redis

@@ -137,6 +137,12 @@ export default function RegisterScreen() {
         return t('otp.errors.OTP_TOO_MANY');
       case 'OTP_LOCKED':
         return t('otp.errors.OTP_LOCKED');
+      case 'OTP_SEND_FAILED':
+        // **Rien n'est parti, et il faut le DIRE.** Un message générique laisse
+        // attendre un e-mail qui n'arrivera jamais ; celui-ci nomme le fait et
+        // l'action. Aucun cooldown n'a été armé côté serveur : redemander
+        // tout de suite fonctionne.
+        return t('otp.errors.OTP_SEND_FAILED');
       default:
         return err.message;
     }

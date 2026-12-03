@@ -308,8 +308,22 @@ describe("le moteur OTP partagé est bien branché sur le condensat", () => {
 
   it("les CINQ parcours partagent le même moteur — un seul standard", () => {
     const s = moteur();
-    // Quatre scopes aujourd'hui ; le cinquième (`login`) arrive avec sa PR.
-    for (const scope of ["register", "forgot", "sudo", "email_change"]) {
+    /**
+     * **Le titre disait CINQ et la boucle en balayait QUATRE.** Le commentaire
+     * promettait le cinquième « avec sa PR » : `login_code` est arrivé avec
+     * D158, et personne n'est revenu ici — *une fiche qui annonce un chiffre
+     * qu'elle ne tient pas rassure exactement autant qu'une fiche juste.*
+     *
+     * La liste est donc LUE sur le type, pas recopiée : un sixième scope ajouté
+     * à `OtpScope` sans passer par le moteur rougit, et aucun commentaire ne
+     * peut plus promettre un balayage à venir.
+     */
+    const scopes = (s.match(/^(?:export )?type OtpScope =[^;]+;/m) ?? [""])[0]
+      .match(/"([a-z_]+)"/g)
+      ?.map((g) => g.slice(1, -1)) ?? [];
+
+    expect(scopes.length).toBeGreaterThanOrEqual(5);
+    for (const scope of scopes) {
       expect(s).toContain(`sendOtpScoped("${scope}"`);
     }
   });
@@ -319,8 +333,14 @@ describe("le moteur OTP partagé est bien branché sur le condensat", () => {
     expect(s).toContain("Promise<{ expiresAt: string }>");
     const debut = s.indexOf("const sendOtpScoped");
     const corps = s.slice(debut, s.indexOf("/**", debut + 10));
-    // L'e-mail part d'abord : sinon Redis porterait un code que personne ne
-    // connaît, et le cooldown empêcherait d'en redemander un pendant 60 s.
+    /**
+     * **Cette fiche avait raison, et elle était insuffisante.** L'ordre était
+     * bien celui-là — et il ne protégeait rien, parce que `sendAuthEmail` ne
+     * jette jamais : il REND `false`, et la valeur était jetée. *Une fiche qui
+     * lit l'ordre des lignes ne peut pas voir qu'une valeur rendue est
+     * ignorée.* L'effet est tenu par `otp-envoi-decide.spec.ts` ; l'ordre reste
+     * gardé ici, parce qu'il est ce qui rend l'exception utile.
+     */
     expect(corps.indexOf("sendAuthEmail(")).toBeLessThan(corps.indexOf("redis.set(keys.otp("));
   });
 });

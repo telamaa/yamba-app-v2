@@ -126,6 +126,12 @@ export function OtpVerifyView({
           return t('otp.errors.OTP_COOLDOWN');
         case 'OTP_TOO_MANY':
           return t('otp.errors.OTP_TOO_MANY');
+        case 'OTP_SEND_FAILED':
+          // **Rien n'est parti, et il faut le DIRE.** Un message générique laisse
+          // attendre un e-mail qui n'arrivera jamais ; celui-ci nomme le fait et
+          // l'action. Aucun cooldown n'a été armé côté serveur : redemander
+          // tout de suite fonctionne.
+          return t('otp.errors.OTP_SEND_FAILED');
         default:
           // Tout autre refus : le message du serveur (RG-MOB-1).
           return err.message;

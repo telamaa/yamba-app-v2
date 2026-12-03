@@ -32,6 +32,9 @@ import {
   passwordCheckMessage,
   passwordCodeMessage,
   readAuthErrorDetails,
+  lireLeCodeDErreur,
+  OTP_SEND_FAILED,
+  otpSendFailedMessage,
   registerCodeMessage,
 } from "@/lib/auth/auth-error-codes";
 import PasswordStrengthIndicator from "../shared/PasswordStrengthIndicator";
@@ -213,6 +216,19 @@ export default function RegisterForm({ heroVisual }: Props) {
         setError("email", {
           type: "server",
           message: registerCodeMessage(lang === "fr", details.code),
+        });
+        return;
+      }
+
+      // **Aucun code n'est parti.** Ce refus ne porte pas de `type` (il ne
+      // décrit aucune saisie), donc `readAuthErrorDetails` ne le voit pas : il
+      // retombait sur `getApiErrorMessage`, c'est-à-dire sur la phrase ANGLAISE
+      // du serveur, sous une interface française. L'en-tête de
+      // `auth-error-codes.ts` l'interdit en propres termes — D96, rejoué.
+      if (lireLeCodeDErreur(data) === OTP_SEND_FAILED) {
+        setError("root.serverError", {
+          type: "server",
+          message: otpSendFailedMessage(lang === "fr"),
         });
         return;
       }

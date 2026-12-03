@@ -41,7 +41,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertTriangle, Clock, Loader2, Mail } from "lucide-react";
 import LoadingDots from "@/components/ui/LoadingDots";
 import { getApiErrorData } from "@/services/auth.api";
@@ -52,6 +52,7 @@ import {
   resendPhase,
   showValidity,
 } from "@/lib/auth/otp-display";
+import { OTP_SEND_FAILED, lireLeCodeDErreur, otpSendFailedMessage } from "@/lib/auth/auth-error-codes";
 import { webmailUrl } from "@/lib/auth/webmail";
 import AuthHeroVisual from "@/components/auth/visual/AuthHeroVisual";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
@@ -143,6 +144,7 @@ export default function OtpVerifyView({
   expiresAt,
 }: Props) {
   const t = useTranslations("auth.otp");
+  const locale = useLocale();
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [resendTimer, setResendTimer] = useState(RESEND_COOLDOWN_SECONDS);
@@ -374,8 +376,14 @@ export default function OtpVerifyView({
       startExpiryTimer();
       inputsRef.current[0]?.focus();
       onResentAction?.();
-    } catch {
-      setServerError(t("genericError"));
+    } catch (error) {
+      // **Le seul refus que ce bouton doit distinguer** : « rien n'est parti ».
+      // Le message générique est localisé, mais muet — et après « Renvoyer le
+      // code » il laisse attendre un e-mail qui n'arrivera jamais. Tout le
+      // reste garde le générique : *deux messages pour un même refus, ce sont
+      // deux endroits où se tromper.*
+      const code = lireLeCodeDErreur(getApiErrorData(error));
+      setServerError(code === OTP_SEND_FAILED ? otpSendFailedMessage(locale === "fr") : t("genericError"));
     } finally {
       setResending(false);
     }

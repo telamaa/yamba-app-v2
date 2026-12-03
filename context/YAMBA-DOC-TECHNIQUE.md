@@ -28065,3 +28065,181 @@ que celle d'A223, assumée et écrite.
 | La passe sur le dépôt réel | `✓ 2 branches listées, 0 surveillée, 0 exception` |
 | **Le chemin ROUGE** | joué sur une copie à délai de grâce **0**, branche réellement poussée sans PR : **sortie 1**, la branche nommée avec son motif |
 | La forme du workflow | YAML relu, 3 déclencheurs, 4 étapes |
+
+# D165 — Un code parti, ou pas de code du tout — 03/12/2026
+
+*Dette ② du § 5 du handoff du 03/12 au soir, reprise en autonomie. Le handoff la décrivait
+ainsi : « `sendOtpScoped` commente une protection que son appelé défait ». C'était exact, et
+le défaut était plus large d'un tiers que son énoncé.*
+
+## Le défaut, et pourquoi dix-huit contrôles ne l'ont pas vu
+
+`apps/auth-service/src/utils/auth.helper.ts` porte le moteur des cinq parcours OTP
+(inscription, mot de passe oublié, sudo, changement d'e-mail, connexion par code). Son
+en-tête, écrit par D157, annonçait une protection :
+
+> **L'ORDRE EST DÉLIBÉRÉ : l'e-mail part AVANT l'écriture.** Si l'envoi échoue, il ne reste
+> aucun code en attente d'un e-mail qui n'arrivera jamais.
+
+L'ordre était exactement celui-là. **Une fiche le gardait même explicitement** —
+`otp-empreinte.spec.ts` comparait les positions de `sendAuthEmail(` et de
+`redis.set(keys.otp(` dans la source, et elle était verte.
+
+Mais `sendAuthEmail` (`apps/auth-service/src/emails/send-auth-email.ts`) est *best-effort* au
+sens où **il ne jette jamais** : il attrape l'erreur SMTP, la journalise, et **rend `false`**.
+Cette valeur était ignorée (`await sendAuthEmail(...)`, résultat jeté). L'ordre protégeait
+donc de l'exception — et de rien d'autre.
+
+> *Un ordre d'instructions ne protège que de ce qui INTERROMPT. Quand l'échec se contente de
+> répondre, il faut le LIRE.*
+
+Et c'est pour cela qu'aucun contrôle ne pouvait le dire : `tsc` ne voit rien d'anormal à
+ignorer un booléen, les fiches de l'étage au-dessus doublent `sendOtpScoped` en entier, et la
+seule fiche qui regardait ce code regardait **l'ordre des lignes**, pas leur effet.
+
+## Trois dégâts, et chacun était dénoncé par un commentaire qui ne tenait pas
+
+| # | Ce qui restait après un envoi raté | Où le commentaire affirmait le contraire |
+|---|---|---|
+| ① | `otp:<scope>:<email>` — l'**empreinte** d'un code que personne n'a reçu | `auth.helper.ts`, en-tête de `sendOtpScoped` |
+| ② | `otp_cooldown:<scope>:<email>` — **60 s** d'interdiction d'en redemander | idem |
+| ③ | `otp_request_count:<scope>:<email>` — le **quota horaire** consommé | `login-code.store.ts` (`enregistrerUnEnvoi`) et `auth-login-code.controller.ts:127` |
+
+Le troisième n'était pas dans l'énoncé du handoff. **Il a été trouvé en inventoriant ce qui
+RESTE** : après un vrai refus joué sur la pile de développement, un `SCAN` des clés Redis
+portant l'adresse de test en a ramené une de plus que les deux attendues.
+
+> *Une fiche ne trouve que ce qu'elle regarde ; l'inventaire de ce qui reste trouve le reste.*
+
+## La correction, en trois pièces
+
+### ① L'envoi décide (`auth.helper.ts`)
+
+```ts
+const parti = await sendAuthEmail(emailKey, locale, email);
+if (!parti) {
+  // Rien n'a encore été écrit, et rien ne le sera : pas d'empreinte, pas de
+  // cooldown, pas de quota consommé. Le membre peut redemander aussitôt.
+  throw new AppError("Could not send the code. Please try again.", 503, true, {
+    code: OTP_SEND_FAILED,
+  } satisfies OtpSendFailedDetails);
+}
+```
+
+**503 et non 500** : la panne est chez le fournisseur, elle est passagère, et redemander tout
+de suite est la bonne conduite. Le garde-fou du front ne s'y trompe pas —
+`apps/user-ui/src/lib/api-client.ts:115` ne reconnaît la maintenance qu'au couple
+« 503 **et** `code === "MAINTENANCE"` ».
+
+**La forme du refus ne porte ni `locked` ni `attemptsLeft`.** `OtpErrorDetails` décrit une
+SAISIE (essais restants, verrou, code invalidé) ; ici rien n'a été saisi. D'où un type à lui,
+`OtpSendFailedDetails`. *Un champ posé par habitude affirme quelque chose que personne n'a
+vérifié* — précédents D99 3C (un curseur affichant un poids qu'il n'envoyait pas) et D100.
+
+Les trois parcours qui **ne révèlent rien** (`envoyerSansRienReveler`, ANO-API-08 : mot de
+passe oublié ×2, connexion par code) absorbent l'exception et journalisent. Ce qui compte
+là n'est pas le message rendu — c'est qu'aucune clé ne soit posée.
+
+### ② Le quota compte des codes PARTIS, pas des tentatives
+
+`trackOtpRequestsScoped` faisait **deux choses sous un seul nom** : refuser la demande
+excédentaire (en posant `otp_spam_lock` pour une heure) **et** enregistrer la demande
+courante. Ses **six** appelants la plaçaient tous avant l'envoi.
+
+Elle se sépare en deux, et la seconde moitié change de domicile :
+
+| Avant | Après | Où |
+|---|---|---|
+| `trackOtpRequests(emailKey)` | `refuserSiTropDeDemandesInscription(emailKey)` | contrôleur, **avant** l'envoi |
+| `trackForgotPasswordOtpRequests` | `refuserSiTropDeDemandesMotDePasse` | idem |
+| `trackSudoOtpRequests` | `refuserSiTropDeDemandesSudo` | idem |
+| `trackEmailChangeOtpRequests` | `refuserSiTropDeDemandesChangementDEmail` | idem |
+| *(l'incrément, chez l'appelant)* | `enregistrerUnEnvoiOtp(scope, emailKey)` | **dans `sendOtpScoped`**, après un envoi réussi |
+
+**Pourquoi déplacer plutôt que réordonner.** Remettre les six appels dans le bon ordre aurait
+marché — jusqu'au septième appelant. *Une règle qu'il faut penser à appeler finit par n'être
+appelée que dans cinq cas sur six.* Doctrine D110 : une source de vérité qu'on n'importe pas
+est un commentaire. Une fiche interdit désormais aux trois contrôleurs de connaître
+`otp_request_count`.
+
+`refuserSiTropDeDemandesScoped` **écrit** dans un cas — poser le verrou anti-spam EST le
+refus. Son nom pose la question, sa documentation annonce l'écriture, comme
+`premierBlocageDeLaFenetre` (D158).
+
+`login_code` reste **hors** du quota plat (`SCOPES_A_QUOTA_PLAT` en nomme quatre) : une porte
+d'entrée se tient avec un barème croissant, qui a sa propre règle pure
+(`login-code-policy.ts`) et son propre état (`login-code.store.ts`). Un second compteur, non
+lu, serait un état de plus à maintenir pour rien — et le jour où les deux divergeraient,
+personne ne saurait lequel décide.
+
+### ③ Les deux fronts disaient deux choses fausses
+
+| Front | Ce qu'il affichait | Le défaut |
+|---|---|---|
+| Téléphone | `default: return err.message` | la phrase **anglaise** du serveur sous une interface française — ce que l'en-tête de `auth-error-codes.ts` interdit en propres termes (D96, rejoué) |
+| Site | `catch { setServerError(t("genericError")) }` | localisé, mais **muet** : après « Renvoyer le code », il laisse attendre un e-mail qui n'arrivera jamais |
+
+La phrase dit désormais les deux choses utiles — **rien n'est en route**, et réessayer marche
+tout de suite :
+
+- `apps/mobile/messages/{fr,en}/auth.json` → `otp.errors.OTP_SEND_FAILED`
+- `apps/user-ui/src/lib/auth/auth-error-codes.ts` → `otpSendFailedMessage(fr)`
+
+Et un lecteur manquait au site : `readAuthErrorDetails` ne rend que les refus portant un
+`type` (`password` / `register` / `otp`), parce qu'il sert à marquer un **champ** de
+formulaire. `OTP_SEND_FAILED` n'en porte pas — il était donc **invisible**. D'où
+`lireLeCodeDErreur`, qui lit `details.code` **et** le `code` de premier niveau, parce que le
+serveur écrit les deux (dette D-5, documentée dans `packages/error-handler/error-middleware.ts`).
+*Ne lire qu'une des deux places, c'est dépendre d'un détail d'implémentation du serveur.*
+
+## Vérifié sur la pile réelle, pas seulement en fiches
+
+Un correctif non vu est une hypothèse déployée (leçon D107). Une instance d'auth-service a
+été lancée **sur le port 6901** avec un SMTP volontairement mort
+(`SMTP_HOST=127.0.0.1 SMTP_PORT=1`), selon la recette de `CLAUDE.md` (« lancer le bundle
+construit : Node laisse gagner l'environnement du processus »), puis sept inscriptions
+d'affilée sur la même adresse.
+
+| | Ancien code | Code corrigé |
+|---|---|---|
+| Réponses | 5× `503 OTP_SEND_FAILED`, puis **`400 OTP_TOO_MANY`** au 6ᵉ | **7× `503 OTP_SEND_FAILED`** |
+| Clés Redis restantes | **3** : `otp_request_count = "5"`, `otp_spam_lock = "locked"`, `pending_user` | **1** : `pending_user` |
+
+`pending_user` survit, et c'est voulu : l'inscription est en attente, le membre peut
+reprendre, et la clé expire d'elle-même en 30 min (`PENDING_REG_TTL_SECONDS`).
+
+**Un piège payé pendant cette vérification, et il vaut la correction.** La première passe du
+code corrigé a donné `OTP_TOO_MANY` au 6ᵉ essai — c'est-à-dire le résultat de l'ancien code.
+Cause : `pkill -f "6901"` n'a tué personne, parce que le port est passé par une **variable
+d'environnement** et n'apparaît pas dans la ligne de commande. Le nouveau processus a échoué
+sur `EADDRINUSE` et c'est **l'ancien** qui a répondu — y compris un `/health` en 200.
+*Une sonde de santé confirme qu'un service répond, jamais LEQUEL.* On tue par PID
+(`lsof -t`), et on vérifie que le nouveau a bien pris le port.
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `apps/auth-service/src/utils/otp-envoi-decide.spec.ts` *(nouveau)* | **29** | Les cinq parcours : un envoi raté n'écrit **rien** (on compte TOUS les `redis.set`, pas deux clés nommées) ; le 503 et son code public ; la forme qui n'emprunte rien à la famille des saisies ; un envoi réussi écrit empreinte + cooldown + compteur ; `login_code` sans compteur plat ; l'enregistrement **dans** le moteur |
+| `apps/auth-service/src/controller/auth-login-code.controller.spec.ts` | **+1** | Envoi en panne → le quota n'avance pas, le journal se tait, **et la réponse reste indistinguable** (la panne ne devient pas l'oracle que D158 1B ferme) |
+| `apps/auth-service/src/utils/otp-empreinte.spec.ts` | *corrigée* | Son titre disait « les CINQ parcours » et sa boucle en balayait **quatre** : la liste est désormais **lue sur le type `OtpScope`**, pas recopiée |
+| `apps/mobile/src/lib/otp-envoi-impossible.spec.ts` *(nouveau)* | **10** | Balayage des écrans qui traduisent un refus (reconnus par l'usage, pas par leur nom) ; la clé calculée existe dans les **deux** dictionnaires ; les deux fronts disent la même phrase, **au caractère près** |
+| `apps/user-ui/src/lib/auth/lecture-des-refus.spec.ts` | **+13** | `lireLeCodeDErreur` sur les deux places et neuf entrées malformées ; la phrase dit qu'**aucun** code n'arrive ; elle ne montre jamais l'identifiant technique (défaut D83) |
+
+**Contre-épreuve faite** : la fiche de comportement rejouée sur l'ancien code donne
+**11 rouges sur 18** (les 7 vertes sont celles de l'envoi réussi, légitimement inchangées).
+
+**Et le contrôle `TypeScript (fiches de test)` a payé son existence dans la minute** : les
+doubles Jest déclarés sans types d'arguments font de `mock.calls` un tuple **vide**, donc
+`appel[0]` est une erreur `TS2493` — Jest vert, `tsc` rouge, sept erreurs. Les arités sont
+annotées, et `promesse.catch((e) => e as AppError)` est remplacé par un `refusDe()` qui
+**échoue si la promesse tient** au lieu de la lire.
+
+## Dettes NOMMÉES par ce lot, non corrigées
+
+1. **`getApiErrorMessage` rend `data.message || fallback`**, c'est-à-dire la phrase **anglaise**
+   du serveur, et c'est le dernier recours de plusieurs formulaires du site. L'en-tête de
+   `auth-error-codes.ts` l'interdit ; le lot n'a traité que le cas qu'il introduisait.
+2. **Pendant une panne, plus aucun cooldown ne freine les demandes d'un même membre**
+   (puisque rien n'est écrit). Arbitrage assumé : le plafond par IP du gateway reste, et
+   pénaliser qui n'a rien reçu est pire. À revoir si une campagne le rend visible.
