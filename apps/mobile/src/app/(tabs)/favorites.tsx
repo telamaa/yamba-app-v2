@@ -21,12 +21,12 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
@@ -121,9 +121,25 @@ function FavoritesContent() {
     }
   }, [t]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  /**
+   * **AU FOCUS, et non au seul montage** (défaut trouvé en recette sur iPhone le 03/12).
+   *
+   * Un onglet reste MONTÉ : `useEffect` sur le montage ne s'exécute donc qu'une fois, à la
+   * première visite. On ajoutait un trajet aux favoris depuis sa fiche, on revenait ici —
+   * et la liste d'il y a dix minutes était toujours là. Mesuré dans le journal du
+   * gateway : le `POST .../favorite` répondait 200, la ligne existait en base, et
+   * **aucun `GET /trips/favorites` ne suivait**.
+   *
+   * *Un écran qui ne se recharge qu'au montage affiche l'état du monde au moment où on
+   * l'a ouvert la première fois.* Vingt-huit écrans de cette application utilisaient déjà
+   * `useFocusEffect` ; celui-ci et l'accueil étaient les deux qui ne le faisaient pas —
+   * et ce sont exactement les deux que la recette a signalés.
+   */
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
 
   return (
     <ThemedView style={styles.container}>

@@ -20,7 +20,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { BlurTargetView, BlurView } from 'expo-blur';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
@@ -356,6 +356,38 @@ export default function SearchScreen() {
       }
     },
     [t]
+  );
+
+  /**
+   * **LES COMPTEURS SE RAFRAÎCHISSENT AU FOCUS** (défaut trouvé en recette sur iPhone le
+   * 03/12 : « j'ai ajouté un voyage voiture mais le décompte Voiture est toujours à 0 »).
+   *
+   * **Le serveur avait raison** — mesuré : `modeCount.car = 1`, le trajet était bien
+   * PUBLISHED en base. Les compteurs vivaient dans un `useState` local alimenté par les
+   * seules recherches STRUCTURANTES : publier un trajet n'en est pas une, et cet onglet
+   * reste monté. On voyait donc la valeur d'avant.
+   *
+   * **On ne rafraîchit QUE les facettes, jamais la liste** : relancer la recherche ici
+   * rouvrirait le clignotement du 11/10 que `keepResults` a fermé (D106 — *ne rejouer que
+   * sur un écran au repos*). Des compteurs sont des nombres ; une liste est un écran.
+   *
+   * Et l'appel est en « tire et oublie » : en panne, on garde les derniers comptes plutôt
+   * que de casser l'écran — même règle que la recherche structurante au-dessus.
+   */
+  useFocusEffect(
+    useCallback(() => {
+      // Les bornes passent par `dateBounds`, comme la recherche : deux façons de dériver
+      // une date depuis le même état finiraient par diverger (leçon D110).
+      const bornes = date !== null ? dateBounds(date) : null;
+      getSearchFacets({
+        from: from.trim() || undefined,
+        to: to.trim() || undefined,
+        dateFrom: bornes?.dateFrom,
+        dateTo: bornes?.dateTo,
+      })
+        .then(setFacets)
+        .catch(() => {});
+    }, [from, to, date])
   );
 
   const runSearch = useCallback(
