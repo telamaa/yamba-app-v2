@@ -45,8 +45,10 @@ import { useVerrou } from '@/lib/verrou-context'; // D161 1D
 import {
   CLE_PROPOSITION_DU_VERROU,
   DEJA_DEMANDE,
+  cleDEchecDArmement,
   doitProposerLeVerrou,
   estDejaDemande,
+  suiteDUnEchecDArmement,
 } from '@/lib/proposition-du-verrou';
 import { ecrireLeReglage, lireLeReglage } from '@/lib/stockage-local';
 
@@ -68,6 +70,16 @@ export default function LoginCodeScreen() {
   const verrou = useVerrou();
   const [proposerLeVerrou, setProposerLeVerrou] = useState(false);
   const [armement, setArmement] = useState(false);
+  /**
+   * L'issue du DERNIER armement raté. `null` = on n'a rien à dire.
+   *
+   * **Défaut trouvé sur un iPhone réel le 03/12** : cet écran refermait dans un
+   * `.finally()` sans regarder ce qu'`armer()` avait rendu. Le membre tapait, aucun geste
+   * n'apparaissait, l'écran se fermait — et il repartait en croyant le verrou posé.
+   * *Une bascule n'affiche que ce qui est ENREGISTRÉ* ; ici il n'y a pas d'interrupteur,
+   * donc il faut le DIRE.
+   */
+  const [echec, setEchec] = useState<string | null>(null);
 
   // Arrivée sans parcours en cours (processus relancé) : on le dit et on propose de
   // reprendre, jamais un écran vide ni un code d'erreur brut.
@@ -143,23 +155,34 @@ export default function LoginCodeScreen() {
     return (
       <AuthScreen title={t('loginCode.verrou.title')}>
         <Text style={styles.corps}>{t('loginCode.verrou.body')}</Text>
-        <AuthCta
-          label={t('loginCode.verrou.activer')}
-          pending={armement}
-          onPressAction={() => {
-            if (armement) return;
-            setArmement(true);
-            void verrou
-              .armer(t('loginCode.verrou.invite'))
-              // Succès comme refus du geste : on referme. Le verrou reste offert en
-              // permanence dans Paramètres → Sécurité (D156) — insister ici serait du
-              // harcèlement, et c'est la raison pour laquelle un refus est définitif.
-              .finally(() => {
-                setArmement(false);
-                fermerLaParentheseAuth();
-              });
-          }}
-        />
+        {echec !== null && <AuthError message={t(cleDEchecDArmement(echec))} />}
+        {/* « Abandonner » : l'appareil ne PEUT pas poser ce verrou (biométrie
+            indisponible, ou trousseau qui refuse la sentinelle). Reproposer d'essayer
+            serait mentir une seconde fois — il ne reste que la sortie. */}
+        {(echec === null || suiteDUnEchecDArmement(echec) === 'reessayer') && (
+          <AuthCta
+            label={echec === null ? t('loginCode.verrou.activer') : t('loginCode.verrou.reessayer')}
+            pending={armement}
+            onPressAction={() => {
+              if (armement) return;
+              setArmement(true);
+              setEchec(null);
+              void verrou
+                .armer(t('loginCode.verrou.invite'))
+                .then((issue) => {
+                  // `null` = c'est fait, et le contexte a déjà basculé. Sinon on RESTE et
+                  // on dit ce qui s'est passé : refermer en silence ferait croire au
+                  // membre qu'il a activé quelque chose.
+                  if (issue === null) {
+                    fermerLaParentheseAuth();
+                    return;
+                  }
+                  setEchec(issue);
+                })
+                .finally(() => setArmement(false));
+            }}
+          />
+        )}
         <TealLink
           label={t('loginCode.verrou.plusTard')}
           onPressAction={fermerLaParentheseAuth}
