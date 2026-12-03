@@ -22029,3 +22029,94 @@ promettait une clé, l'exécution rendait `undefined`, et next-intl affichait
 | Sorties dans l'en-tête du tunnel | 2 (un seul geste) | **1** |
 | Copies de la liste des étapes | 2 | **1** |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Une documentation est un endroit où une hypothèse devient un fait (#489)
+
+**Ce que ce chapitre enseigne** : comment on reprend une procédure écrite ailleurs sans la
+recopier, pourquoi une consigne juste peut avoir une raison fausse, et ce qu'on référence
+dans un commentaire.
+
+---
+
+## Partie 1 — Deux copies d'une procédure, écrites sans se savoir
+
+Une branche du 10/11 portait un pavé de 58 lignes sur la bascule Gmail ↔ Mailpit. Sur
+`dev`, un pavé de 45 lignes disait **la même chose**, écrit plus tard, par quelqu'un qui
+n'avait aucune raison de deviner que l'autre existait sur une branche sans PR.
+
+**Chacune avait ce que l'autre n'avait pas** — l'une le *pourquoi* et le risque, l'autre la
+mise en page et un détail d'exécution. *Quand on ne trouve pas une consigne là où on la
+cherche, on la réécrit, et on ne le sait jamais.*
+
+> La méthode pour reprendre : **ne pas fusionner, confronter**. Trois colonnes — ce que
+> l'une dit, ce que l'autre dit, ce que le CODE dit — et on garde la troisième comme juge.
+> `git merge` n'aurait su comparer que les deux premières.
+
+---
+
+## Partie 2 — Une consigne juste, une raison fausse
+
+Les deux versions affirmaient :
+
+> *« Mailpit n'authentifie pas : un `SMTP_USER` laissé en place fait tenter un AUTH qui
+> échoue. »*
+
+Vérification, en une commande :
+
+```sh
+grep -A6 'mailpit' docker-compose.yml
+#   MP_SMTP_AUTH_ACCEPT_ANY: "1"
+#   MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+git log -1 --format='%ad' -S 'MP_SMTP_AUTH_ACCEPT_ANY' -- docker-compose.yml   # 05/09
+```
+
+**Ce Mailpit accepte n'importe quel identifiant, et ce depuis deux mois avant l'enquête.**
+La panne du 10/11 avait une autre cause (le SMTP pointait sur la boîte locale, et
+`EMAIL_FROM` portait un domaine inexistant) ; l'AUTH était une **hypothèse de diagnostic**
+qui a été écrite au présent de vérité générale.
+
+> **Une documentation est un endroit où une hypothèse devient un fait sans jamais avoir été
+> vérifiée** — parce que personne ne relit une procédure qui marche. Elle a vécu 23 jours,
+> dans deux fichiers, sans contradiction.
+>
+> *Une cause plausible n'est pas une cause* (D107) : la leçon était déjà écrite dans ce
+> dépôt, et avait été enfreinte dans sa documentation.
+
+**Et la consigne survit à sa raison** : on éteint toujours `SMTP_USER` — mais *pour que le
+fichier dise la vérité sur son mode*, pas pour éviter une panne. Quand on corrige une
+raison fausse, il faut se demander si le geste reste utile : ici oui, pour une autre raison.
+
+---
+
+## Partie 3 — On référence un nom, jamais un rang
+
+La branche renvoyait à `index.ts:68` pour la priorité d'`EMAIL_FROM`. C'est `:70`
+aujourd'hui — deux lignes ajoutées suffisent.
+
+| Référence | Durée de vie |
+|---|---|
+| `index.ts:68` | jusqu'au prochain commit du fichier |
+| **`getFromAddress()`** | jusqu'au renommage de la fonction, que `tsc` signalerait |
+
+*Un numéro de ligne dans un commentaire pourrit en silence ; un nom de fonction est au moins
+cherchable.* Même raison pour laquelle les fiches de ce dépôt lisent les sources avec
+`readFileSync` et visent des **noms**, pas des positions.
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Fusionner une procédure vieille de 23 jours | `git diff` branche ↔ `dev` : −58/+45 | Confronter les deux au code |
+| Une cause plausible écrite au présent | `docker-compose.yml`, deux drapeaux | Mesurer avant de recopier |
+| Un numéro de ligne | `index.ts:68` devenu `:70` | Nommer la fonction |
+| Une clé morte rangée parmi les vivantes | `git grep SMTP_SERVICE` | Sa propre ligne, marquée morte |
+
+## Pour aller plus loin
+
+- **`nodemailer`**, `transporter.verify()` : ouvre la session et s'authentifie **sans rien
+  envoyer**. La bonne commande pour éprouver une configuration de mail — et la seule qu'on
+  peut laisser dans une procédure sans risquer un envoi réel.
+- **Mailpit**, les variables `MP_SMTP_AUTH_*` : lire ce que le `docker-compose.yml` d'un
+  projet déclare avant de croire ce que sa documentation en dit.

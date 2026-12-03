@@ -27921,3 +27921,71 @@ typecheck**, qui ne connaît pas la portée d'exécution.
 `"steps.indicator"`, le nom de la clé i18n. *Une variable se compte dans le code, pas dans
 le texte* — on dépouille les littéraux avant de compter, comme on dépouille déjà les
 commentaires (D161).
+
+---
+
+# chore — La bascule des mails, écrite en entier (#489) — 03/12/2026
+
+**Branche** `chore/bascule-des-mails-en-entier` · **aucune décision** : une procédure de
+poste de travail, reprise **à la main** depuis `chore/env-smtp-runbook` (10/11, jamais
+ouverte en PR, divergée depuis).
+
+## Pourquoi « à la main » et pas une fusion
+
+`.env.example` a été **réécrit depuis** : `dev` portait déjà une version **condensée** de
+la même procédure, écrite plus tard par quelqu'un qui ne pouvait pas savoir que la longue
+existait sur une branche. Fusionner aurait écrasé 45 lignes de `dev` par 58 lignes plus
+anciennes.
+
+> **La même procédure a donc été écrite DEUX FOIS, indépendamment, et les deux versions
+> avaient chacune ce que l'autre n'avait pas.** C'est le défaut de D110 (« une source de
+> vérité que l'on n'importe pas est un commentaire ») transposé à une procédure : *quand on
+> ne trouve pas une consigne là où on la cherche, on la réécrit — et on ne le sait jamais.*
+
+Ce que la version longue avait **en plus**, et qui est repris : le **pourquoi** (l'enquête
+du 10/11 — les mails partaient, vers Mailpit), la **règle d'étiquetage** (les deux
+configurations restent dans le fichier, l'éteinte garde son `# [GMAIL]` / `# [MAILPIT]`), la
+**priorité absolue d'`EMAIL_FROM`**, et le paragraphe le plus utile des deux : **ce qui
+change de nature en basculant** (sur Gmail, une campagne de recette écrit dans de VRAIES
+boîtes, comptes de seed compris).
+
+## Le piège documenté qui n'en était pas un
+
+La version du 10/11 — et la version courte de `dev` — affirmaient toutes deux :
+
+> *« Mailpit n'authentifie pas : un utilisateur laissé en place fait tenter un AUTH qui
+> échoue. »*
+
+**Mesuré le 03/12 : c'est faux pour ce dépôt.** `docker-compose.yml` lance Mailpit avec
+`MP_SMTP_AUTH_ACCEPT_ANY: "1"` et `MP_SMTP_AUTH_ALLOW_INSECURE: "1"` — **depuis le 05/09**,
+soit deux mois AVANT l'enquête. Ce Mailpit accepte n'importe quel identifiant : un
+`SMTP_USER` oublié ne casse pas l'envoi.
+
+> *Une cause plausible n'est pas une cause* — la phrase est déjà dans ce dépôt (D107), et
+> elle avait cette fois été **gravée dans la documentation**, où elle a vécu 23 jours sans
+> contradiction. **Une documentation est un endroit où une hypothèse devient un fait sans
+> jamais avoir été vérifiée.** La consigne reste (on éteint `SMTP_USER`), mais sa raison
+> change : *pour que le fichier dise la vérité sur son mode*, pas pour éviter une panne.
+
+## Deux autres corrections de fait
+
+**① Un numéro de ligne dans un commentaire pourrit.** La branche renvoyait à `index.ts:68`
+pour la priorité d'`EMAIL_FROM` ; c'est `:70` aujourd'hui. Le texte nomme désormais
+**`getFromAddress()`** — *on référence ce qui a un nom, jamais un rang.*
+
+**② `SMTP_SERVICE` sortait du bon côté du tableau.** `docs/livrables/04-…` la rangeait
+parmi les variables **lues** par `@packages/email`. Elle n'est lue par **personne**
+(`git grep` : ce fichier et ce tableau). Elle a sa propre ligne maintenant, marquée **clé
+morte** — *un tableau qui range une variable morte parmi les vivantes entretient l'idée
+qu'elle décide de quelque chose.*
+
+## Vérifications
+
+| | Résultat |
+|---|---|
+| `getFromAddress()` : EMAIL_FROM > SMTP_FROM > `SMTP_FROM_NAME <SMTP_USER>` | **conforme** (`packages/libs/email/src/index.ts`) |
+| `auth` posé dès que `SMTP_USER` existe | **conforme** (`SmtpEmailProvider.transport`) |
+| `secure` déduit de `port === 465` (défaut 587) | **conforme** (`provider.ts`) |
+| `SMTP_SERVICE` lu quelque part | **nulle part** |
+| Mode du `.env` du poste, ce matin | **Gmail** (envoi réel), `EMAIL_FROM` éteint — la configuration correcte selon la procédure |
+| La commande `verify()` | jouée ; **chemin d'échec** lisible (`ECONNREFUSED`). Chemin de succès **non joué** : Docker est arrêté, et authentifier chez Gmail n'est pas à moi de le déclencher |
