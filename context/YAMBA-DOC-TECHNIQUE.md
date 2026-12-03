@@ -27170,3 +27170,105 @@ lui-même : la liste doit contenir cinq clés, chacune présente au dictionnaire
    (`describeUserAgent`, `resolveApproxLocation`).
 3. **La dette de PR 1 reste ouverte** : `sendOtpScoped` commente une protection que
    `sendAuthEmail` (best-effort, qui ne jette jamais) défait.
+
+---
+
+# D158 PR 3 — Se connecter par code, sur le téléphone — 03/12/2026
+
+**Branche** `feat/ecran-code-mobile` · met en œuvre **D158** (gravée le 02/12) ·
+aucune décision nouvelle : ce lot **branche** un parcours sur des pièces qui existent.
+
+## Ce que ce lot écrit, et surtout ce qu'il n'écrit pas
+
+| | |
+|---|---|
+| **Écrit** | trois fonctions d'API, un état de parcours, une règle pure de refus, **un** écran, un point d'entrée, 7 clés × 2 langues, 29 fiches |
+| **N'écrit pas** | l'écran à six cases, les trois compteurs, la logique de renvoi, la session |
+
+`OtpVerifyView` existe depuis A208 et sert déjà l'inscription et le mot de passe oublié —
+D97 avait d'ailleurs fusionné ses deux copies en une seule. **En écrire un sixième serait
+exactement la dérive que ce dépôt repaie** (D105 : quatre costumes pour un retour ; D110 :
+51 copies d'une classe). Le nouvel écran est donc un **point d'entrée** de 120 lignes dont
+la moitié est du commentaire.
+
+Et la session ne se refabrique pas : `adopterLesJetons`, la fonction écrite par D144 pour
+la connexion tierce, prend les jetons rendus par `/auth/login/code/verify` — qui est le
+corps de `/auth/login` au champ près. *Deux chemins qui ouvrent la même session doivent la
+peupler de la même façon* (D158 1I).
+
+## La règle sort de l'écran
+
+```ts
+// lib/login-code-refus.ts — pur, zéro import
+export function estFatal(code: string | null | undefined): boolean { … }
+export function cleDeRefus(code: string | null | undefined): string | null { … }
+```
+
+Trois familles de refus, et elles ne se traitent pas pareil :
+
+1. **Ce que l'écran de saisie sait déjà dire** (code faux, invalidé, expiré, verrouillé) :
+   on ne le réécrit pas. *Un deuxième message pour un refus déjà traité, c'est deux endroits
+   où se tromper.*
+2. **Ce qui termine le parcours** : le compte suspendu. Le code était BON (D158 1C) ;
+   insister ne servira jamais. *Laisser quelqu'un retaper un code juste devant un compte
+   suspendu est une impasse déguisée en formulaire.*
+3. **Ce qui vient du réseau** : le quota par IP. Ni le code ni le compte n'est en cause, et
+   le dire autrement ferait croire à une faute qu'on n'a pas commise.
+
+**La liste est FERMÉE** : tout code hors liste retombe sur un message générique, parce que
+`TOO_MANY_REQUESTS_FROM_IP` sous les yeux d'un Expéditeur est un identifiant technique, pas
+une phrase (défaut D83).
+
+## Le point d'entrée n'est pas la soumission
+
+Le mot de passe reste le CTA ; « Recevoir un code par e-mail » est une alternative, sous
+lui. **En faire le geste par défaut enverrait un e-mail à chaque faute de frappe sur le mot
+de passe.** PR 5 arbitrera sa PLACE parmi les alternatives ; ce lot le rend seulement
+atteignable — *un écran que rien n'ouvre est du code mort.*
+
+Et le parcours avance vers la saisie **même si l'adresse n'a pas de compte** : le serveur
+répond la même chose dans les deux cas (D158 1B), et s'arrêter là serait précisément la
+fuite que tout le lot ferme.
+
+## Fiches — 29, en trois familles
+
+**mobile : 2 325 → 2 354 (108 suites).**
+
+| Fiche | Combien | Ce qu'elle tient |
+|---|---|---|
+| `lib/login-code-refus.spec.ts` | 10 | Les trois familles, la liste fermée, et **les deux listes DISJOINTES** (un refus appartient à un seul endroit). Elle confronte aussi les codes épinglés au **serveur réel**, lu sur le disque : *un front qui épingle un code que le serveur n'envoie pas garde un fantôme.* |
+| `lib/login-code-i18n.spec.ts` | 5 | Les clés **CALCULÉES** (`loginCode.errors.${code}`) existent dans les DEUX dictionnaires — l'angle mort de D83 : `tsc` voit un `string`, la CI compare FR et EN entre eux, et le harnais ne rend aucun composant. Aucune liste à tenir : les clés sont **produites** par `cleDeRefus`. |
+| `lib/login-code-contrat.spec.ts` | 14 | **Ce que le téléphone sait ÉMETTRE et LIRE** (D101/D102) : les trois routes appelées sont celles que le serveur MONTE (lues dans son routeur), `verify` demande la livraison dans le corps (A201), l'écran ADOPTE les jetons, et il lit l'`expiresAt` du serveur — y compris **après un renvoi**. |
+
+**Mutation jouée** : en-tête `x-token-delivery` retiré **et** `expiresAt` non transmis →
+**2 rouges**. Restaurées, 14 vertes.
+
+## Deux choses que les garde-fous existants ont attrapées
+
+**① Le recensement des textes (D125 2B) a trouvé une chaîne orpheline.** J'avais ajouté
+`loginCode.entryHelper` aux deux dictionnaires sans jamais l'afficher. La fiche nomme la
+clé et rougit : `auth:loginCode.entryHelper`.
+
+> Le remède n'est pas d'inventer un écran pour justifier la chaîne : c'est de la
+> **retirer**. *Ajouter de l'interface pour faire taire un recensement, c'est se servir du
+> garde-fou à l'envers.*
+
+**② Les types de routes d'`expo-router` étaient périmés.** `router.push('/login-code')` ne
+compilait pas : `.expo/types/router.d.ts` est **généré** (et ignoré par git), donc il
+ignorait l'écran que je venais de créer. La commande documentée pour le régénérer **sans
+démarrer Metro** :
+
+```sh
+npx expo customize tsconfig.json     # SDK 58 — régénère aussi les types de routes
+```
+
+*Un fichier généré et ignoré par git est juste là jusqu'au jour où il ment* — et en CI il
+n'existe pas du tout, donc la CI n'aurait rien dit : **ce défaut n'existe qu'au poste de
+travail**, l'inverse exact de celui de D159 (une fiche verte en local, rouge en CI).
+
+## Dette nommée
+
+`apps/mobile/AGENTS.md` renvoie à la documentation Expo **v57.0.0** alors que l'application
+est en **SDK 58** (`expo ^58.0.0`, `expo-router ~58.0.33`). L'API lue pour ce lot
+(`router.push / navigate / back`) a donc été vérifiée sur la page **v58**. Le fichier est
+volontairement non suivi par git : il n'est pas modifié ici, seulement signalé.

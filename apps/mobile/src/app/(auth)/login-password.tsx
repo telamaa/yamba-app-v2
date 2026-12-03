@@ -20,6 +20,7 @@ import {
   AuthTextField,
   AuthCta,
   FieldLabel,
+  TealLink,
 } from '@/components/auth/auth-kit';
 import { AuthScreen } from '@/components/auth/auth-screen';
 import { AuthRadius, useAuthPalette } from '@/components/auth/auth-theme';
@@ -27,7 +28,8 @@ import { PasswordInput } from '@/components/auth/password-input';
 import { Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { ApiError } from '@/lib/api/client';
-import { getLoginEmail, setLoginEmail } from '@/lib/auth-flow-state';
+import { getLoginEmail, setLoginEmail, setPendingLoginCode } from '@/lib/auth-flow-state';
+import { requestLoginCode } from '@/lib/api/auth.api';
 import { isValidEmail } from '@/lib/email';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
@@ -47,6 +49,7 @@ export default function LoginPasswordScreen() {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [pending, setPending] = useState(false);
+  const [codePending, setCodePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const normalized = email.trim().toLowerCase();
@@ -61,8 +64,46 @@ export default function LoginPasswordScreen() {
     return t('login.errors.network');
   };
 
+  /**
+   * D158 (PR 3) — demander un code et passer à l'écran de saisie.
+   *
+   * **La porte n'est pas la soumission du formulaire, et ce n'est pas un détail** : en
+   * faire le geste par défaut enverrait un e-mail à chaque faute de frappe sur le mot de
+   * passe. Le mot de passe reste la soumission ; ceci est une alternative, offerte sous
+   * elle. *(PR 5 arbitrera sa PLACE parmi les alternatives — ici elle est seulement
+   * atteignable : un écran que rien n'ouvre est du code mort.)*
+   *
+   * On avance vers la saisie **même si l'adresse n'a pas de compte** : le serveur répond la
+   * même chose dans les deux cas (D158 1B), et s'arrêter ici serait justement la fuite.
+   */
+  const onDemanderUnCode = async () => {
+    if (pending || codePending) return;
+    if (!isValidEmail(normalized)) {
+      setError(t('register.errors.INVALID_EMAIL'));
+      return;
+    }
+    setCodePending(true);
+    setError(null);
+    try {
+      const { expiresAt } = await requestLoginCode(normalized);
+      setPendingLoginCode({ email: normalized, expiresAt, rememberMe: remember });
+      router.push('/login-code');
+    } catch (err) {
+      // Cette route rend 200 quoi qu'il arrive sauf refus réseau (quota par IP) : ce qui
+      // tombe ici n'est pas un verdict sur le compte, et le message anglais de l'API n'a
+      // rien à faire sous les yeux de l'Expéditeur (D96 4A, D83).
+      setError(
+        err instanceof ApiError && err.code === 'TOO_MANY_REQUESTS_FROM_IP'
+          ? t('loginCode.errors.TOO_MANY_REQUESTS_FROM_IP')
+          : t('loginCode.errors.generic')
+      );
+    } finally {
+      setCodePending(false);
+    }
+  };
+
   const onSubmit = async () => {
-    if (pending) return;
+    if (pending || codePending) return;
     if (!isValidEmail(normalized)) {
       setError(t('register.errors.INVALID_EMAIL'));
       return;
@@ -142,6 +183,12 @@ export default function LoginPasswordScreen() {
       {error !== null && <AuthError message={error} />}
 
       <AuthCta label={t('login.submit')} onPressAction={onSubmit} pending={pending} />
+
+      <TealLink
+        label={codePending ? t('loginCode.sending') : t('loginCode.entry')}
+        onPressAction={onDemanderUnCode}
+        center
+      />
     </AuthScreen>
   );
 }

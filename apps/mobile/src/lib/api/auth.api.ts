@@ -4,7 +4,7 @@
  * body`, jamais de cookies) ; la déconnexion révoque la session côté serveur
  * par Bearer AVANT de purger le stockage local.
  */
-import { apiFetch, refreshSession, storeSessionTokens } from './client';
+import { apiFetch, refreshSession, storeSessionTokens, type SessionTokens } from './client';
 import { apiBaseUrl } from './base-url';
 import { clearTokens, getAccessToken, getRefreshToken } from './token-store';
 
@@ -177,6 +177,61 @@ export async function resetPassword(
     body: { passwordResetToken, newPassword },
     requireAuth: false,
   });
+}
+
+/* ── D158 — se connecter par code e-mail ─────────────────────────────────── */
+
+/**
+ * Demande un code de connexion. **Rend toujours la même chose**, que l'adresse ait un
+ * compte ou non (D158 1B) : même corps, même `expiresAt`, même délai. L'écran ne peut donc
+ * RIEN en déduire, et c'est voulu — il avance vers la saisie dans les deux cas, parce que
+ * l'absence d'écran serait elle-même la réponse.
+ *
+ * `expiresAt` est l'échéance **décidée par le serveur** (D157 1E) : le compte à rebours de
+ * l'écran part de là, pas de l'horloge du téléphone.
+ */
+export async function requestLoginCode(email: string): Promise<{ expiresAt: string | null }> {
+  const body = await apiFetch<{ success: true; message: string; expiresAt?: string }>(
+    '/auth/login/code/request',
+    { method: 'POST', body: { email }, requireAuth: false }
+  );
+  return { expiresAt: body.expiresAt ?? null };
+}
+
+/** Un code de plus. Côté serveur c'est le même geste que la demande (D158) : le barème décide. */
+export async function resendLoginCode(email: string): Promise<{ expiresAt: string | null }> {
+  const body = await apiFetch<{ success: true; message: string; expiresAt?: string }>(
+    '/auth/login/code/resend',
+    { method: 'POST', body: { email }, requireAuth: false }
+  );
+  return { expiresAt: body.expiresAt ?? null };
+}
+
+/**
+ * Vérifie le code et rend les jetons de la session.
+ *
+ * **La réponse est celle de `/auth/login`, au champ près** (D158 1I) : c'est la MÊME
+ * session — même `jti`, même inactivité, même révocation, même e-mail de nouvel appareil.
+ * D'où la réutilisation d'`adopterLesJetons` côté écran, comme la connexion tierce (D144) :
+ * *deux chemins qui ouvrent la même session doivent la peupler de la même façon.*
+ */
+export async function verifyLoginCode(
+  email: string,
+  otp: string,
+  rememberMe = false
+): Promise<{ user: SessionUser; tokens: SessionTokens }> {
+  const body = await apiFetch<LoginResponse>('/auth/login/code/verify', {
+    method: 'POST',
+    body: { email, otp, rememberMe },
+    headers: { 'x-token-delivery': 'body' },
+    requireAuth: false,
+  });
+  if (!body.tokens) {
+    // Même garde que `login()` : un 200 sans jetons est un contrat A201 non tenu, et une
+    // session fantôme coûte plus cher qu'un échec bruyant.
+    throw new Error('Réponse de connexion par code sans jetons (x-token-delivery ignoré)');
+  }
+  return { user: body.user, tokens: body.tokens };
 }
 
 export async function logout(): Promise<void> {
