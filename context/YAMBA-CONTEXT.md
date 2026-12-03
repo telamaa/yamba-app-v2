@@ -3021,6 +3021,49 @@ rejoue l'histoire, il ne rejoue pas la CI.*
 **Aucun de ces pixels n'a ete vu sur un appareil** : ce Mac ne compile pas pour iOS. C'est
 la meme reserve que D152, et elle est ecrite ici pour la meme raison.
 
+## D164 — une sortie, un compte, une source (#488, 03/12)
+
+**Ne du menage des branches.** Demande : « ouvre une PR pour `feat/web-booking-colis` » —
+une branche du **17/10 restee 47 jours sans PR**. Instruite AVANT d'etre ouverte, et c'est
+la trouvaille : **sur ses sept points, cinq avaient ete refaits autrement** (`StepParcel.tsx`
+reecrit par TREIZE commits) **et un serait devenu une REGRESSION** — elle purgeait
+`insurance.extended.ipidLink` comme cle morte, or cette cle est CONSOMMEE depuis
+(`StepParcel.tsx:654`), donc la fusionner aurait fait lire un chemin de cle i18n a
+l'Expediteur (defaut D83, reintroduit par un nettoyage). *Un correctif qu'on n'ouvre pas en
+PR ne dort pas, il pourrit : son contenu cesse d'etre vrai sans que rien ne le dise.* La
+branche est ABANDONNEE (conservee sur le depot, intacte) ; ses deux points encore vrais sont
+repris sur le dev du jour.
+
+- **UNE sortie dans l'en-tete du tunnel.** La fleche « Retour » et la croix « Fermer »
+  appelaient le MEME `exit.requestExit` — deux noms, un geste — alors que le retour d'etape
+  avait demenage dans la barre basse. Le site de bureau n'a jamais porte qu'une sortie :
+  *l'ecart entre deux fronts se COMPTE* (D105). Le prop `onBackAction` est **retire**, pas
+  rendu optionnel : *ce qu'on ne peut pas passer ne peut pas revenir.*
+- **Le compte des etapes quitte l'ecran et devient AUDIBLE**, des deux cotes. Il etait dit
+  trois fois a l'oeil (pastilles + « Colis · etape 1 sur 4 ») et nulle part a qui n'y voit
+  pas. **Piege ARIA paye au passage** : la premiere version posait un `aria-label` sur un
+  `<div>` nu — **annonce par personne** (il faut un role). D'ou `sr-only`, motif dominant de
+  la maison. *Une correction invisible qui ne corrige rien est pire qu'une absence de
+  correction : elle ferme le sujet.*
+- **Une seule source pour les quatre etapes** : `STEP_KEYS` etait recopie dans les DEUX
+  pas-a-pas ; la liste, le nombre DERIVE et l'etiquette vivent dans `lib/booking/pas-a-pas.ts`
+  (pur, zero import). `cleDEtape` est TOTALE — `STEP_KEYS[current - 1]` rendait `undefined`
+  hors plage, et TypeScript type l'indexation comme infaillible.
+- **21 fiches** (user-ui 553 → 574). Deux pieges dedans : `const module` est deja declare
+  dans la portee CommonJS d'une fiche Jest (collision au PARSE, invisible au typecheck), et
+  compter la variable `indicator` ramassait la CHAINE « steps.indicator » — *une variable se
+  compte dans le code, pas dans le texte.*
+
+### Ce que le menage des branches a appris
+
+**255 branches distantes ramenees a 2** (253 supprimees, 238 locales). **`--is-ancestor` ne
+voit PAS un squash** : il declarait « non fusionnee » la branche de D162 fusionnee une heure
+plus tot. On croise donc deux sources — l'etat `MERGED` de la PR **et** l'ancestralite — car
+*l'une rate les squash, l'autre rate les PR refermees apres coup* (trois branches dans ce
+cas). **Et rien, dans ce depot, ne signale une branche SANS PR** : les deux seules survivantes
+(`chore/env-smtp-runbook`, `feat/web-booking-colis`) portaient du travail jamais soumis a un
+seul controle de CI. Dette nommee.
+
 ## Ce qui RESTE — Jalon 5 (iOS)
 
 - Meme base ; Sign in with Apple — **la route serveur existe depuis D144**
