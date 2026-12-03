@@ -23,6 +23,22 @@ export type PendingReset = {
   passwordResetToken: string | null;
 };
 
+/**
+ * D158 — le parcours « connexion par code e-mail » en cours.
+ *
+ * Même nature que les deux autres : **mémoire de processus**, jamais SecureStore. Ce n'est
+ * pas une session, c'est une étape — l'app tuée, le parcours recommence, comme un onglet
+ * fermé. Et il n'y a **aucun secret dedans** : l'adresse (déjà saisie sur cet appareil) et
+ * l'échéance que le serveur a posée. Le code, lui, ne quitte jamais la boîte mail.
+ */
+export type PendingLoginCode = {
+  email: string;
+  /** D157 1E — l'échéance DÉCIDÉE PAR LE SERVEUR, ISO UTC. L'écran compte à partir d'elle. */
+  expiresAt: string | null;
+  /** « Rester connecté », choisi à l'étape précédente et rejoué à la vérification. */
+  rememberMe: boolean;
+};
+
 export type LoginNotice = 'accountVerified' | 'passwordChanged';
 
 export type LoginPrefill = {
@@ -32,6 +48,7 @@ export type LoginPrefill = {
 
 let pendingRegistration: PendingRegistration | null = null;
 let pendingReset: PendingReset | null = null;
+let pendingLoginCode: PendingLoginCode | null = null;
 let loginPrefill: LoginPrefill | null = null;
 /** L'adresse confirmée à l'étape identifier-first, lue par l'étape méthode. */
 let loginEmail: string | null = null;
@@ -44,6 +61,11 @@ export const setLoginEmail = (value: string | null) => {
 export const getPendingRegistration = () => pendingRegistration;
 export const setPendingRegistration = (value: PendingRegistration | null) => {
   pendingRegistration = value;
+};
+
+export const getPendingLoginCode = () => pendingLoginCode;
+export const setPendingLoginCode = (value: PendingLoginCode | null) => {
+  pendingLoginCode = value;
 };
 
 export const getPendingReset = () => pendingReset;

@@ -21074,3 +21074,176 @@ préheader des dix contenait le code, donc l'aperçu de l'écran verrouillé l'a
 | Préheaders répétant l'objet (e-mails à code) | 7 / 10 | **0 / 10** |
 | Comptes à rebours | 10 / 10 | **0 / 10** |
 | Dépendances | — | **aucune** |
+
+---
+
+# Chapitre — Brancher un parcours sur des pièces qui existent (D158, PR 3)
+
+**Ce que ce chapitre enseigne** : reconnaître qu'un écran est un *point d'entrée* et non un
+composant, sortir une règle d'un écran pour l'éprouver, tester un contrat entre deux projets
+sans les coupler, et deux pièges de fichiers **générés** (celui qui ment au poste de travail,
+celui qui ment en CI).
+
+---
+
+## Partie 1 — Un écran qui n'écrit presque rien
+
+Le parcours « connexion par code » a besoin d'un écran à six cases, de trois compteurs
+(expiration, renvoi, verrou), d'un bouton « Renvoyer », d'un lien « Ouvrir ma boîte mail ».
+
+**Tout existait.** `OtpVerifyView` sert déjà l'inscription et le mot de passe oublié — D97
+avait même fusionné ses deux copies en une seule, après avoir découvert qu'une deuxième
+traînait. Le nouvel écran fait donc 120 lignes dont la moitié est du commentaire, et son
+travail tient en quatre branchements :
+
+```tsx
+<OtpVerifyView
+  email={pending.email}
+  expiresAt={expiresAt}                 // l'échéance du SERVEUR (D157 1E)
+  onVerifyAction={onVerify}             // vérifie, adopte les jetons, referme la feuille
+  onResendAction={onResend}             // redemande, REMPLACE l'échéance
+  restartLabel={t('otp.changeEmail')}
+  onRestartAction={…}
+/>
+```
+
+> **La question à se poser devant un nouvel écran n'est pas « comment je le dessine »,
+> c'est « qu'est-ce qui existe déjà et que je vais répéter sans le vouloir ? »** Ce dépôt a
+> payé la réponse inverse quatre fois (D88, D97, D105, A224 lot 4).
+
+Même raisonnement pour la session : `adopterLesJetons`, écrit par D144 pour la connexion
+tierce, prend les jetons rendus par la vérification. *Deux chemins qui ouvrent la même
+session doivent la peupler de la même façon.*
+
+---
+
+## Partie 2 — Sortir la règle de l'écran pour pouvoir l'éprouver
+
+Le harnais du mobile est en `testEnvironment: node` et **ne rend aucun composant** (A223).
+C'est une frontière assumée, et elle a une conséquence pratique : *une règle qu'on veut
+tester SORT de l'écran.*
+
+```ts
+// lib/login-code-refus.ts — pur, zéro import
+export function estFatal(code: string | null | undefined): boolean { … }
+export function cleDeRefus(code: string | null | undefined): string | null { … }
+```
+
+Ce n'est pas une gymnastique pour satisfaire un harnais : c'est D93 appliqué — *une règle
+écrite DANS le composant qui s'en sert ne protège que cette page.*
+
+### La propriété qui compte, et qu'on n'aurait pas pensé à tester
+
+```ts
+it('les deux listes sont DISJOINTES', () => {
+  for (const code of CODES_DE_REFUS_TRADUITS) expect(estDejaDitParLaSaisie(code)).toBe(false);
+  for (const code of CODES_DE_SAISIE) expect(cleDeRefus(code)).toBeNull();
+});
+```
+
+Un refus appartient à **un seul** endroit. Sans cette fiche, on finirait par écrire deux
+phrases pour un même événement — et elles divergeraient, comme tout ce qui existe en double.
+
+---
+
+## Partie 3 — Éprouver un contrat SANS coupler deux projets
+
+Le téléphone appelle trois routes du serveur. Comment vérifier qu'elles existent vraiment,
+sans importer le serveur dans les fiches du mobile ?
+
+```ts
+const routeur = readFileSync(resolve(__dirname, '../../../auth-service/src/routes/auth.router.ts'), 'utf8');
+const routesMontees = new Set([...routeur.matchAll(/router\.post\("([^"]+)"/g)].map((m) => m[1]));
+
+it.each(['/auth/login/code/request', '/auth/login/code/verify', '/auth/login/code/resend'])(
+  '%s est appelée par le téléphone ET montée par le serveur',
+  (route) => {
+    expect(client).toContain(`'${route}'`);
+    expect(routesMontees.has(route)).toBe(true);
+  }
+);
+```
+
+**Pourquoi lire le fichier plutôt que l'importer** — deux raisons, et la seconde surprend :
+
+1. `auth.api.ts` tire le client HTTP et `expo-constants`, que le harnais ne sait pas charger.
+2. **Un `import` à travers la frontière des projets est une dépendance de BUILD** :
+   `targetDefaults.test.dependsOn = ["^build"]` ferait bâtir auth-service avant les fiches du
+   mobile — 53,6 s mesurées en D93 — et **coupler deux contrôles de CI**.
+
+C'est la même technique que les cinq fiches de parité du dépôt, et la même raison.
+
+> **La parité ne se mesure pas écran par écran, elle se mesure par le CONTRAT que chaque
+> front peut exercer** (D101 : le mobile n'avait aucun moyen d'envoyer un poids ; D102 :
+> cinq compteurs servis étaient jetés au `JSON.parse` — les fiches d'apparence étaient
+> vertes dans les deux cas).
+
+---
+
+## Partie 4 — Deux fichiers générés, deux mensonges opposés
+
+### ① Celui qui ment au POSTE DE TRAVAIL
+
+```
+error TS2345: Argument of type '"/login-code"' is not assignable to parameter of type …
+```
+
+`expo-router` type les routes à partir de l'arborescence, dans `.expo/types/router.d.ts` —
+**généré, et ignoré par git**. Il ignorait l'écran que je venais de créer. La commande
+documentée pour le régénérer sans démarrer Metro :
+
+```sh
+npx expo customize tsconfig.json
+```
+
+**Et le plus instructif** : en CI, ce fichier **n'existe pas du tout**, donc les types de
+routes retombent sur `string` et la CI n'aurait rien dit. *Ce défaut n'existe qu'au poste
+de travail* — l'exact inverse de celui payé la veille (D159 : une fiche verte en local parce
+que Nx charge le `.env`, rouge en CI qui n'en a pas).
+
+> **Un fichier généré et ignoré par git ne dit la vérité que si on le régénère.** Les deux
+> défauts ont la même racine : *l'environnement de la machine n'est pas celui de la CI, et
+> ce qui diffère entre les deux est exactement ce qu'aucun des deux ne contrôle.*
+
+### ② Le recensement qui attrape une chaîne orpheline
+
+```
+● le recensement des textes (D125 2B) › chaque clé est lue quelque part, ou NOMMÉE avec sa raison
++   "auth:loginCode.entryHelper",
+```
+
+J'avais ajouté une chaîne aux deux dictionnaires sans jamais l'afficher. Le remède n'est pas
+d'inventer un bout d'interface pour la justifier : c'est de **la retirer**.
+
+> *Ajouter de l'interface pour faire taire un recensement, c'est se servir du garde-fou à
+> l'envers.* Et noter la forme de la fiche : elle **nomme** la clé fautive. Un balayage qui
+> rougit sans dire où finit désactivé.
+
+---
+
+## Pièges payés dans ce lot
+
+| Piège | Ce qui l'a révélé | Remède |
+|---|---|---|
+| Types de routes périmés | `tsc` en local (**pas** la CI) | `npx expo customize tsconfig.json` |
+| Une chaîne i18n que personne ne lit | Le recensement D125 2B | La retirer, pas l'afficher |
+| `expect(v, 'message')` | Jest : *Expect takes at most one argument* | Nommer la clé DANS l'attendu : `expect({ cle, type })` |
+| Un refus traité à deux endroits | La fiche « listes disjointes » | Une famille, un propriétaire |
+
+## Pour aller plus loin
+
+- **expo-router v58** : l'API impérative (`push`, `navigate`, `back`, `dismiss`,
+  `dismissTo`) et les routes typées. Lire la page **de la version installée** — ici SDK 58,
+  alors que `apps/mobile/AGENTS.md` renvoie encore à v57.
+- **Dans ce dépôt** : `components/auth/otp-verify-view.tsx` (l'écran partagé par cinq
+  parcours), `lib/otp-display.ts` (ses règles pures), et `lib/payment-i18n.spec.ts` (le
+  patron des clés calculées, D83).
+
+## Mesures
+
+| | Avant | Après |
+|---|---|---|
+| Fiches mobile | 2 325 / 105 suites | **2 354 / 108 suites** |
+| Écrans de saisie de code dans l'app | 1 (partagé) | **1** (inchangé) |
+| Lignes de l'écran ajouté | — | ~120, dont la moitié de commentaire |
+| Dépendances | — | **aucune** |

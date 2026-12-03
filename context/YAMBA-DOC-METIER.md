@@ -12185,3 +12185,49 @@ dix** annonçaient une expiration qui devenait fausse pendant qu'on la lisait.
 - **Le code lui-même**, sa durée de dix minutes, le barème d'essais et les plafonds d'envoi.
 - **Les e-mails sans code** : six de leurs lignes d'aperçu répètent encore leur objet. La
   règle vaut pour eux aussi, mais le lot ne traite que les e-mails porteurs d'un code.
+
+---
+
+# D158 PR 3 — Se connecter par code sur le téléphone — 03/12/2026
+
+## Le besoin
+
+Le serveur sait depuis la PR 1 envoyer et vérifier un code de connexion. Sur le téléphone,
+rien ne l'appelait : le membre qui ne se souvient pas de son mot de passe devait encore
+passer par « mot de passe oublié », saisir un code, **puis choisir un nouveau mot de passe**
+qu'il oubliera peut-être aussi.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-CNXM-01** | Sur l'écran du mot de passe, un geste propose **« Recevoir un code par e-mail »**. Ce n'est **pas** le bouton principal : le mot de passe reste la soumission, sinon un e-mail partirait à chaque faute de frappe. |
+| **RG-CNXM-02** | Le parcours avance vers l'écran de saisie **que l'adresse ait un compte ou non** : s'arrêter avant révélerait l'existence du compte. |
+| **RG-CNXM-03** | L'écran de saisie est **celui que le membre connaît déjà** (inscription, mot de passe oublié) : mêmes six cases, mêmes compteurs, même « Renvoyer le code ». |
+| **RG-CNXM-04** | Le compte à rebours suit l'échéance **décidée par le serveur**. Un téléphone dont l'horloge est décalée n'affiche pas une durée fausse, et un renvoi **remplace** l'échéance. |
+| **RG-CNXM-05** | « Rester connecté », coché à l'étape précédente, **suit** le membre jusqu'à la connexion par code : il n'a pas à le redire. |
+| **RG-CNXM-06** | Un **compte suspendu** sort du parcours avec une phrase qui l'explique, et un geste pour revenir à la connexion. Retaper un code devant un compte suspendu est une impasse. |
+| **RG-CNXM-07** | Un refus **réseau** (trop de demandes depuis ce réseau) dit que c'est le réseau, pas le compte ni le code. |
+| **RG-CNXM-08** | **Aucun identifiant technique n'est jamais affiché.** Un refus hors de la liste connue devient une phrase générique qui propose le mot de passe. |
+| **RG-CNXM-09** | Une fois le code validé, la session est **exactement** celle d'une connexion par mot de passe : même durée, même liste d'appareils, même e-mail de nouvelle connexion. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-CNXM-01** | Les trois appels du téléphone | Ce sont les trois routes que le serveur monte, pas une de plus |
+| **TA-CNXM-02** | Demande de code sur une adresse sans compte | L'écran de saisie s'ouvre quand même |
+| **TA-CNXM-03** | Code validé | Session ouverte comme par mot de passe ; la feuille d'authentification se referme |
+| **TA-CNXM-04** | Code faux, invalidé, expiré, verrouillé | Dits par l'écran de saisie partagé, avec essais restants et compte à rebours |
+| **TA-CNXM-05** | Compte suspendu | Écran de sortie avec le motif et un retour à la connexion ; aucune session |
+| **TA-CNXM-06** | Refus inconnu du téléphone | Phrase générique, **jamais** le code technique |
+| **TA-CNXM-07** | Renvoi du code | Le compte à rebours repart sur la **nouvelle** échéance |
+| **TA-CNXM-08** | Double appui sur « Recevoir un code » | Un seul e-mail part |
+| **TA-CNXM-09** | Les textes de l'écran, en français et en anglais | Tous présents, aucune clé affichée à la place d'une phrase |
+
+## Ce que ce lot ne change pas
+
+- **L'écran de saisie du code** : c'est celui qui existait, à l'identique.
+- **La place du geste parmi les alternatives** : la PR 5 l'arbitrera (le code e-mail premier
+  parmi les alternatives, la clé d'accès restant le chemin rapide).
+- **Le site** : la PR 4.

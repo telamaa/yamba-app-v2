@@ -2838,6 +2838,34 @@ pas depuis un `file://`. *Un rendu hors du medium manque ce que le medium fourni
 e-mails SANS code (`carrierOnboardingReminder` mot pour mot) ; l'appareil et le lieu de la
 demande dans l'e-mail de connexion (les deux briques existent).
 
+### PR 3 (03/12) — l'ecran natif, qui n'ecrit presque rien
+
+Le parcours est BRANCHE sur ce qui existe : `OtpVerifyView` (l'ecran a six cases partage
+par l'inscription et le mot de passe oublie, fusionne en un seul exemplaire par D97) et
+`adopterLesJetons` (ecrit par D144 pour la connexion tierce). L'ecran ajoute fait ~120
+lignes dont la moitie de commentaire.
+
+- **La regle SORT de l'ecran** (`lib/login-code-refus.ts`, pur) : trois familles de refus —
+  ce que l'ecran de saisie dit deja (code faux/invalide/expire/verrouille), ce qui TERMINE
+  le parcours (compte suspendu : le code etait bon, insister ne sert jamais), et ce qui
+  vient du RESEAU (quota par IP). **Liste fermee** : tout code inconnu devient une phrase
+  generique, jamais un identifiant technique (defaut D83).
+- **Le point d'entree n'est PAS la soumission** : le mot de passe reste le CTA, sinon un
+  e-mail partirait a chaque faute de frappe. PR 5 arbitrera sa PLACE.
+- **29 fiches** (mobile 2 325 → 2 354), dont `login-code-contrat.spec.ts` qui verifie que
+  les trois routes appelees sont celles que le serveur MONTE (routeur lu sur le disque,
+  jamais importe : un import a travers la frontiere des projets est une dependance de
+  BUILD, D93).
+
+**Deux garde-fous existants ont attrape quelque chose** : le recensement des textes
+(D125 2B) a trouve une chaine i18n que personne n'affichait — retiree plutot que justifiee
+par un bout d'interface ; et `.expo/types/router.d.ts`, GENERE et ignore par git, ignorait
+le nouvel ecran (`npx expo customize tsconfig.json` le regenere sans demarrer Metro).
+*Ce defaut-la n'existe qu'au poste de travail — l'inverse exact de celui de D159.*
+
+**Dette nommee** : `apps/mobile/AGENTS.md` renvoie a la doc Expo **v57** alors que l'app est
+en **SDK 58** (fichier volontairement non suivi : signale, pas modifie).
+
 ### Defaut de CI du lot, et il est instructif
 
 Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe
