@@ -10,8 +10,8 @@ le ménage du dépôt, et le garde-fou qui manquait.*
 ## 1. Où en est le dépôt, en une ligne
 
 ```
-dev = 7981ffc5  (#490, le garde-fou des branches sans PR)
-PR ouverte : ce handoff lui-meme (#491) — rien d'autre
+dev = 6940ff87  (#491, ce handoff)   ·   AUCUNE PR ouverte
+neuf PR fusionnées le 03/12 : #483 (matin), puis #484 → #491
 branches distantes : dev, main — et RIEN d'autre (255 ce matin)
 branches locales   : dev, main, backup-carrier-onboarding{,-safe}
 ```
@@ -42,7 +42,7 @@ commit de D162 annonçait « 40 fiches » ; le delta réel sur `dev` est de **19
 | **#488** | **D164** | Une sortie, un compte, une source — **et pourquoi `feat/web-booking-colis` est abandonnée** |
 | **#489** | — | La bascule des mails **écrite en entier**, et un piège qui n'en était pas un |
 | **#490** | — | **Une branche sans PR se signale** — le défaut était STRUCTUREL, voir § 6 ② |
-| **#491** | — | **Ce handoff** |
+| **#491** | — | **Ce handoff** — dernier commit de `dev` |
 
 Plus, hors PR : **253 branches distantes et 247 branches locales supprimées**.
 
