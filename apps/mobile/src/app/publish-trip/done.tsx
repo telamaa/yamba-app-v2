@@ -29,6 +29,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
+import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
+import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
+import { devraitLancerLaVolee } from '@/lib/volee-de-pastilles';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -39,6 +42,15 @@ export default function PublishDoneScreen() {
   const { id, billet } = useLocalSearchParams<{ id?: string; billet?: string }>();
   const t = useTranslations('publish');
   const theme = useTheme();
+  /**
+   * D162 — LA VOLÉE DE PASTILLES. Une réussite se fête à l'échelle de l'ÉCRAN : la marque
+   * de D152 tenait dans 64 pixels, et sur un vrai iPhone le verdict a été « pas d'effet ».
+   *
+   * Elle ne part pas quand le mouvement est réduit — une pastille **ne porte aucune
+   * information**, exactement comme l'auréole que D152 coupait déjà. La marque, elle,
+   * reste : *le réglage demande de ne rien faire bouger, pas de retirer ce qui informe.*
+   */
+  const animationsReduites = useAnimationsReduites();
 
   // Lu une fois, à l'affichage : c'est un instantané, pas un état qui vit.
   const retour = retourEnAttente();
@@ -62,6 +74,9 @@ export default function PublishDoneScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {/* D162 — au-dessus du contenu, inerte au toucher et invisible aux lecteurs
+          d'écran. Elle part du centre de l'écran, là où la marque est posée. */}
+      <VoleeDePastilles active={devraitLancerLaVolee(animationsReduites)} />
       <SafeAreaView style={styles.column} edges={['top', 'left', 'right', 'bottom']}>
         <ScrollView contentContainerStyle={styles.content}>
           {/* D152 — **UN MOMENT, PAS UN ÉTAT.** Cette pastille portait une coche
