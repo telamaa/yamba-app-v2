@@ -12136,3 +12136,52 @@ qu'on ne le découvre pas ailleurs.
   c'est délibéré : il sert la personne qui a oublié son compte.
 - **Aucun mécanisme ajouté** : le leurre a été refusé, le plafond d'inscription écrit puis
   retiré après mesure.
+
+---
+
+# D160 — L'e-mail qui porte un code de sécurité — 02/12/2026
+
+## Le besoin
+
+Yamba envoie un code à six chiffres dans **cinq** situations : activer un compte,
+réinitialiser un mot de passe, confirmer une action sensible, confirmer une nouvelle
+adresse, et désormais se connecter sans mot de passe.
+
+Dans les cinq, le geste du membre est le même et il est minuscule : **recopier six
+chiffres**. L'e-mail doit donc se laisser dépouiller, pas se laisser lire.
+
+Or, mesuré sur les dix e-mails (cinq × deux langues) : **aucun** ne montrait le code dans
+son objet, **sept** répétaient l'objet mot pour mot dans la ligne d'aperçu, et **tous les
+dix** annonçaient une expiration qui devenait fausse pendant qu'on la lisait.
+
+## Les règles
+
+| | Règle |
+|---|---|
+| **RG-MAIL-01** | Un e-mail qui porte un code **commence son objet par ce code** : `442143 — ton code de connexion Yamba`. Le membre le lit depuis sa liste de messages, sans ouvrir. |
+| **RG-MAIL-02** | Le code apparaît **une seule fois** dans l'objet, et **en tête** : les listes et les notifications coupent la fin. |
+| **RG-MAIL-03** | La règle vaut pour **les cinq** situations, pas seulement la connexion. Un même geste se présente de la même façon. |
+| **RG-MAIL-04** | La **ligne d'aperçu ne répète pas l'objet** : elle dit à quoi sert le code et combien de temps il vaut. |
+| **RG-MAIL-05** | La durée est une **propriété du code** (« ce code est valable 10 minutes »), jamais un compte à rebours (« expire dans 10 minutes »), qui devient faux dès qu'on tarde à ouvrir l'e-mail. |
+| **RG-MAIL-06** | **Aucune heure absolue** n'est annoncée : Yamba ne connaît pas le fuseau horaire de ses membres, et la langue ne le donne pas. Le décompte exact est **à l'écran**, pas dans l'e-mail. |
+| **RG-MAIL-07** | L'encadré d'alerte ne porte **qu'une seule idée** : que faire si la demande ne vient pas de toi. |
+| **RG-MAIL-08** | Le code reste **copiable d'un seul bloc** : l'espacement des chiffres est typographique, et le texte copié ne contient pas d'espaces. |
+
+## Tests d'acceptation
+
+| | Ce qui est vérifié | Attendu |
+|---|---|---|
+| **TA-MAIL-01** | Objet des 10 e-mails (5 × 2 langues) | Commence par le code, qui n'y figure qu'une fois |
+| **TA-MAIL-02** | Ligne d'aperçu des 10 | Ne reprend pas l'objet, et dit à quoi sert le code |
+| **TA-MAIL-03** | Texte complet des 10 | Aucune formule « expire dans … » / « expires in … » |
+| **TA-MAIL-04** | Texte complet des 10 | Aucune heure (`11:45`, `11h45`), aucun fuseau |
+| **TA-MAIL-05** | Encadré d'alerte des 10 | Une seule phrase, qui commence par « Si tu n'es pas… » / « If you did not… » |
+| **TA-MAIL-06** | Ligne sous le code | Présente, et placée entre le code et l'encadré |
+| **TA-MAIL-07** | Code copié depuis l'e-mail | `442143`, sans espaces |
+| **TA-MAIL-08** | Ajout d'une sixième situation | Elle entre **automatiquement** dans la vérification |
+
+## Ce que ce lot ne change pas
+
+- **Le code lui-même**, sa durée de dix minutes, le barème d'essais et les plafonds d'envoi.
+- **Les e-mails sans code** : six de leurs lignes d'aperçu répètent encore leur objet. La
+  règle vaut pour eux aussi, mais le lot ne traite que les e-mails porteurs d'un code.

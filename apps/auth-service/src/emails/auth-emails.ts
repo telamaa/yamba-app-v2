@@ -90,6 +90,29 @@ export const AUTH_EMAIL_KEYS = [
   "reportReceived",
 ] as const satisfies ReadonlyArray<keyof AuthEmailDictionary>;
 
+/**
+ * D160 1A — **L'OBJET D'UN E-MAIL QUI PORTE UN CODE COMMENCE PAR LE CODE.**
+ *
+ * Un e-mail de code n'est pas lu, il est **dépouillé** : le geste entier consiste à
+ * recopier six chiffres. Les mettre en tête les rend lisibles **depuis la liste de la
+ * boîte et depuis la notification**, sans ouvrir le message.
+ *
+ * **En tête, et pas en queue** : les listes et les notifications tronquent la FIN. Un code
+ * en fin d'objet est un code qu'il faut ouvrir l'e-mail pour lire.
+ *
+ * **Et cela n'ajoute aucune exposition** — mesuré avant de décider : le préheader des dix
+ * e-mails OTP contenait déjà le code, donc il s'affichait déjà dans l'aperçu de l'écran
+ * verrouillé. Ce qui change est la trouvabilité, pas la confidentialité (D160 0B).
+ *
+ * **Un seul assembleur pour les cinq parcours** : cinq objets qui ne différeraient que par
+ * accident sont la dérive que ce dépôt repaie (D110 : 51 copies d'une classe ; D105 :
+ * quatre costumes pour un même retour). Une fiche dérive la liste des cinq de la table
+ * `parScope` d'`auth.helper` — un sixième parcours y entrera tout seul.
+ */
+export function objetAvecCode(otp: string, suite: string): string {
+  return `${otp} — ${suite}`;
+}
+
 function greet(firstName: string | undefined, fr: boolean): string {
   const name = firstName?.trim();
   if (fr) return name ? `Bonjour ${name},` : "Bonjour,";
@@ -110,14 +133,15 @@ export function formatLockDurationLocalized(seconds: number, locale: SupportedLo
 
 const fr: AuthEmailDictionary = {
   verifyNewEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Confirme ta nouvelle adresse email Yamba",
+    subject: objetAvecCode(otp, "ton code pour ta nouvelle adresse Yamba"),
     content: {
-      preheader: `Ton code de confirmation Yamba : ${otp}`,
+      preheader: `Saisis-le pour confirmer ta nouvelle adresse. Valable ${expiresInMinutes} minutes.`,
       title: "Nouvelle adresse email",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à utiliser cette adresse pour ton compte Yamba. Saisis le code ci-dessous pour la confirmer :"],
       code: { label: "Code de confirmation", value: otp },
-      notice: { tone: "warning", text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne change.` },
+      afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
+      notice: { tone: "warning", text: "Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne change." },
       reason: "Tu reçois cet email car cette adresse a été proposée comme nouvelle adresse d'un compte Yamba.",
     },
   }),
@@ -136,29 +160,31 @@ const fr: AuthEmailDictionary = {
     },
   }),
   sudoCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Ton code de confirmation Yamba",
+    subject: objetAvecCode(otp, "ton code de confirmation Yamba"),
     content: {
-      preheader: `Ton code de confirmation Yamba : ${otp}`,
+      preheader: `Saisis-le pour confirmer une action sensible. Valable ${expiresInMinutes} minutes.`,
       title: "Confirme une action sensible",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à télécharger tes données ou à supprimer ton compte. Saisis le code ci-dessous pour confirmer :"],
       code: { label: "Code de confirmation", value: otp },
-      notice: { tone: "warning", text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, change ton mot de passe : quelqu'un a accès à ta session.` },
+      afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
+      notice: { tone: "warning", text: "Si tu n'es pas à l'origine de cette demande, change ton mot de passe : quelqu'un a accès à ta session." },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
       reason: "Tu reçois cet email car une action sensible a été demandée depuis ton compte Yamba.",
     },
   }),
   loginCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Ton code de connexion Yamba",
+    subject: objetAvecCode(otp, "ton code de connexion Yamba"),
     content: {
-      preheader: `Ton code de connexion Yamba : ${otp}`,
+      preheader: `Saisis-le pour te connecter sans mot de passe. Valable ${expiresInMinutes} minutes.`,
       title: "Connecte-toi à Yamba",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à te connecter sans mot de passe. Saisis le code ci-dessous :"],
       code: { label: "Code de connexion", value: otp },
+      afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : personne ne peut se connecter sans ce code.`,
+        text: "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : personne ne peut se connecter sans ce code.",
       },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
       reason: "Tu reçois cet e-mail car une connexion par code a été demandée pour ce compte Yamba.",
@@ -179,32 +205,36 @@ const fr: AuthEmailDictionary = {
     },
   }),
   verifyEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Ton code d'activation Yamba",
+    subject: objetAvecCode(otp, "ton code d'activation Yamba"),
     content: {
-      preheader: `Ton code d'activation Yamba : ${otp}`,
+      preheader: `Saisis-le pour activer ton compte. Valable ${expiresInMinutes} minutes.`,
       title: "Active ton compte Yamba",
       greeting: greet(firstName, true),
-      paragraphs: ["Merci pour ton inscription. Saisis le code ci-dessous pour activer ton compte :"],
+      paragraphs: [
+        "Merci pour ton inscription. Saisis le code ci-dessous pour activer ton compte :",
+      ],
       code: { label: "Code d'activation", value: otp },
+      afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'as pas créé de compte sur Yamba, ignore cet email.`,
+        text: "Si tu n'as pas créé de compte sur Yamba, ignore cet email.",
       },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
       reason: "Tu reçois cet email car un compte a été créé sur Yamba avec cette adresse.",
     },
   }),
   resetPassword: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Ton code de réinitialisation Yamba",
+    subject: objetAvecCode(otp, "ton code de réinitialisation Yamba"),
     content: {
-      preheader: `Ton code de réinitialisation Yamba : ${otp}`,
+      preheader: `Saisis-le pour choisir un nouveau mot de passe. Valable ${expiresInMinutes} minutes.`,
       title: "Réinitialise ton mot de passe",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à réinitialiser ton mot de passe. Saisis le code ci-dessous pour continuer :"],
       code: { label: "Code de réinitialisation", value: otp },
+      afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `Ce code expire dans ${expiresInMinutes} minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email : ton compte reste sécurisé.`,
+        text: "Si tu n'es pas à l'origine de cette demande, ignore cet email : ton compte reste sécurisé.",
       },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
       reason: "Tu reçois cet email car une réinitialisation de mot de passe a été demandée pour ce compte Yamba.",
@@ -388,14 +418,15 @@ const fr: AuthEmailDictionary = {
 
 const en: AuthEmailDictionary = {
   verifyNewEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Confirm your new Yamba email address",
+    subject: objetAvecCode(otp, "your code for your new Yamba address"),
     content: {
-      preheader: `Your Yamba confirmation code: ${otp}`,
+      preheader: `Enter it to confirm your new address. Valid for ${expiresInMinutes} minutes.`,
       title: "New email address",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to use this address for your Yamba account. Enter the code below to confirm it:"],
       code: { label: "Confirmation code", value: otp },
-      notice: { tone: "warning", text: `This code expires in ${expiresInMinutes} minutes. If you did not request this, ignore this email: nothing changes.` },
+      afterCode: `This code is valid for ${expiresInMinutes} minutes.`,
+      notice: { tone: "warning", text: "If you did not request this, ignore this email: nothing changes." },
       reason: "You receive this email because this address was proposed as the new address of a Yamba account.",
     },
   }),
@@ -414,29 +445,31 @@ const en: AuthEmailDictionary = {
     },
   }),
   sudoCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Your Yamba confirmation code",
+    subject: objetAvecCode(otp, "your Yamba confirmation code"),
     content: {
-      preheader: `Your Yamba confirmation code: ${otp}`,
+      preheader: `Enter it to confirm a sensitive action. Valid for ${expiresInMinutes} minutes.`,
       title: "Confirm a sensitive action",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to download your data or to delete your account. Enter the code below to confirm:"],
       code: { label: "Confirmation code", value: otp },
-      notice: { tone: "warning", text: `This code expires in ${expiresInMinutes} minutes. If you did not request this, change your password: someone has access to your session.` },
+      afterCode: `This code is valid for ${expiresInMinutes} minutes.`,
+      notice: { tone: "warning", text: "If you did not request this, change your password: someone has access to your session." },
       footnotes: ["Security tip: never share this code, not even with Yamba support."],
       reason: "You receive this email because a sensitive action was requested from your Yamba account.",
     },
   }),
   loginCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Your Yamba sign-in code",
+    subject: objetAvecCode(otp, "your Yamba sign-in code"),
     content: {
-      preheader: `Your Yamba sign-in code: ${otp}`,
+      preheader: `Enter it to sign in without a password. Valid for ${expiresInMinutes} minutes.`,
       title: "Sign in to Yamba",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to sign in without a password. Enter the code below:"],
       code: { label: "Sign-in code", value: otp },
+      afterCode: `This code is valid for ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `This code expires in ${expiresInMinutes} minutes. If you did not request it, ignore this email: nobody can sign in without this code.`,
+        text: "If you did not request it, ignore this email: nobody can sign in without this code.",
       },
       footnotes: ["Security tip: never share this code, not even with Yamba support."],
       reason: "You are receiving this email because a sign-in by code was requested for this Yamba account.",
@@ -457,32 +490,34 @@ const en: AuthEmailDictionary = {
     },
   }),
   verifyEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Your Yamba activation code",
+    subject: objetAvecCode(otp, "your Yamba activation code"),
     content: {
-      preheader: `Your Yamba activation code: ${otp}`,
+      preheader: `Enter it to activate your account. Valid for ${expiresInMinutes} minutes.`,
       title: "Activate your Yamba account",
       greeting: greet(firstName, false),
       paragraphs: ["Thanks for signing up. Enter the code below to activate your account:"],
       code: { label: "Activation code", value: otp },
+      afterCode: `This code is valid for ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `This code expires in ${expiresInMinutes} minutes. If you did not create a Yamba account, ignore this email.`,
+        text: "If you did not create a Yamba account, ignore this email.",
       },
       footnotes: ["Security tip: never share this code, not even with Yamba support."],
       reason: "You are receiving this email because a Yamba account was created with this address.",
     },
   }),
   resetPassword: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: "Your Yamba password reset code",
+    subject: objetAvecCode(otp, "your Yamba password reset code"),
     content: {
-      preheader: `Your Yamba reset code: ${otp}`,
+      preheader: `Enter it to choose a new password. Valid for ${expiresInMinutes} minutes.`,
       title: "Reset your password",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to reset your password. Enter the code below to continue:"],
       code: { label: "Reset code", value: otp },
+      afterCode: `This code is valid for ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: `This code expires in ${expiresInMinutes} minutes. If you did not request this, ignore this email: your account stays safe.`,
+        text: "If you did not request this, ignore this email: your account stays safe.",
       },
       footnotes: ["Security tip: never share this code, not even with Yamba support."],
       reason: "You are receiving this email because a password reset was requested for this Yamba account.",

@@ -2808,6 +2808,36 @@ l'attendu d'une correction qu'on a decide de ne pas faire est un reproche perman
 fichier renomme `otp-formes-de-refus.spec.ts`, et `limite-par-ip.spec.ts` **interdit qu'un
 quota revienne sur `register`** sans que D159 change d'abord.
 
+### D160 (PR 2) — l'e-mail qui porte un code
+
+**Audit AVANT le code, sur les dix e-mails OTP** (cinq parcours x deux langues) : **0 sur
+10** portaient le code dans l'objet, **7 sur 10** repetaient l'objet mot pour mot dans le
+preheader, **10 sur 10** ecrivaient un compte a rebours (« expire dans 10 minutes »).
+
+- **Le code passe en tete de l'objet** (`442143 — ton code de connexion Yamba`), pour les
+  CINQ parcours, par un assembleur unique. En tete parce que les listes et les
+  notifications tronquent la FIN. **Aucune exposition ajoutee** : le preheader contenait
+  deja le code, donc l'apercu de l'ecran verrouille l'affichait (mesure, pas suppose).
+- **La duree devient une PROPRIETE** (« ce code est valable 10 minutes ») : un document
+  statique ne peut pas tenir un compte a rebours, faux trois minutes apres l'envoi.
+- **L'heure absolue est REFUSEE**, et c'est un refus du cadrage : `User` ne porte aucun
+  fuseau, la langue n'en donne pas un (`fr` = France, Congo, Cote d'Ivoire, Senegal), et le
+  seul `timeZone` du depot est un `Europe/Paris` en dur pour les e-mails ADMIN. *Localiser
+  une heure sans fuseau, ce n'est pas localiser, c'est deviner.*
+- **L'encadre ambre ne dit plus qu'une chose** — constate EN REGARDANT l'e-mail rendu
+  (capture Chrome a 390 px), pas en lisant la source. La duree descend sous le code, dans
+  un champ `afterCode` **additif** du gabarit partage.
+- **47 fiches** (auth 650 → 697), dont le balayage qui **derive** la liste des cinq de la
+  table `parScope` d'`auth.helper.ts` : un sixieme parcours y entrera tout seul.
+
+**Piege de methode paye ici** : la premiere capture montrait un logo CASSE — ce n'etait pas
+un defaut, le symbole est une piece jointe inline (`cid:`, D94) qu'un navigateur ne resout
+pas depuis un `file://`. *Un rendu hors du medium manque ce que le medium fournit.*
+
+**Axes mesures, NON faits** : six preheaders sur 28 repetent encore leur objet, sur les
+e-mails SANS code (`carrierOnboardingReminder` mot pour mot) ; l'appareil et le lieu de la
+demande dans l'e-mail de connexion (les deux briques existent).
+
 ### Defaut de CI du lot, et il est instructif
 
 Les 71 fiches de D158 etaient vertes en local et `Tests unitaires (auth-service)` est tombe

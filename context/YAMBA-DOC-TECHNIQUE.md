@@ -27019,3 +27019,154 @@ interprétée.
 | Mécanismes ajoutés | — | **aucun** (leurre refusé, quota `register` retiré) |
 | Dépendances | — | **aucune** |
 | Routes avec quota par IP | 2 | **2** (inchangé, et sa raison corrigée) |
+
+---
+
+# D160 — L'e-mail qui porte un code (PR 2 du lot « connexion par code ») — 02/12/2026
+
+**Branche** `feat/email-du-code-de-connexion` · **Décision** D160, gravée **avant le code**,
+après un audit qui **valide deux des trois points du cadrage et en refuse un**.
+
+## L'audit, chiffré, avant d'écrire
+
+Le cadrage demandait « l'e-mail transactionnel traduit, le code dans l'objet, l'heure
+d'expiration localisée ». Mesure sur **les dix e-mails OTP** (cinq parcours × deux langues) :
+
+| | |
+|---|---|
+| Objet portant le code | **0 / 10** |
+| Préheader qui **répète l'objet mot pour mot** | **7 / 10** |
+| Expiration écrite en **compte à rebours** | **10 / 10** |
+| Fuseau horaire sur `User` | **aucun** |
+
+Dans la liste de la boîte, on lisait donc deux fois la même phrase — « Ton code de connexion
+Yamba — Ton code de connexion Yamba : 442143 » — avec le code **à la fin**, là où la
+troncature mobile le coupe.
+
+## Ce qui change, et pourquoi chaque point est une règle
+
+### ① Le code passe en tête de l'objet — et pour les CINQ parcours
+
+```
+avant : « Ton code de connexion Yamba »
+après : « 442143 — ton code de connexion Yamba »
+```
+
+**En tête et non en queue** : les listes et les notifications tronquent la **fin**. Un
+e-mail de code n'est pas lu, il est **dépouillé** — le geste entier consiste à recopier six
+chiffres.
+
+**Et cela n'ajoute aucune exposition** — mesuré avant de décider : le préheader des dix
+contenait déjà le code, donc il s'affichait déjà dans l'aperçu de l'écran verrouillé. Ce qui
+change est la **trouvabilité**, pas la confidentialité.
+
+Le cadrage ne visait que l'e-mail de connexion. Les cinq sont alignés, par un assembleur
+unique :
+
+```ts
+export function objetAvecCode(otp: string, suite: string): string {
+  return `${otp} — ${suite}`;
+}
+```
+
+*Cinq objets qui ne différeraient que par accident sont la dérive que ce dépôt repaie* :
+D110 (une classe recopiée 51 fois dans 37 fichiers), D105 (quatre costumes pour un même
+retour), D88 et A224 lots 3-4 (quatre copies d'une fonction d'initiales).
+
+### ② La durée devient une propriété du code, pas un compte à rebours
+
+```
+avant : « Ce code expire dans 10 minutes. Si tu n'es pas à l'origine… »   (encadré ambre)
+après : « Ce code est valable 10 minutes. »                               (sous le code)
+        « Si tu n'es pas à l'origine de cette demande… »                  (encadré ambre)
+```
+
+> **« Expire dans 10 minutes » est vrai à l'envoi et faux trois minutes plus tard**,
+> c'est-à-dire au moment où on le lit. *Un document statique ne peut pas tenir un compte à
+> rebours.* « Valable 10 minutes » est une propriété du code : elle reste vraie quand on la
+> lit. Le décompte qui fait autorité existe déjà, et il est à l'écran — `expiresAt`, rendu
+> par le serveur (D157 1E).
+
+### ③ L'heure absolue est REFUSÉE — et c'est un refus du cadrage lui-même
+
+« L'heure d'expiration localisée » suppose un fuseau. **Mesuré** : `User` n'en porte aucun,
+la langue n'en donne pas un (`fr` couvre la France, le Congo, la Côte d'Ivoire, le Sénégal —
+de UTC+0 à UTC+1), et la seule occurrence de `timeZone` du dépôt est un `Europe/Paris` **en
+dur**, réservé aux e-mails ADMIN, où le destinataire est un salarié.
+
+> Écrire « expire à 11:45 » à quelqu'un d'Abidjan en pensant Paris est **pire** qu'une
+> durée : *une durée approximative se devine, une heure fausse se croit.* **Localiser une
+> heure sans fuseau, ce n'est pas localiser, c'est deviner.**
+
+Une fiche interdit désormais tout `11:45`, `11h45`, `UTC` ou `Europe/` dans ces e-mails.
+
+### ④ L'encadré d'avertissement ne dit plus qu'une chose
+
+Constaté **en regardant l'e-mail rendu**, pas en lisant la source : l'encadré ambre portait
+un **fait** (la durée) et une **alerte** (« si ce n'était pas toi »), sur quatre lignes, et
+c'était l'élément le plus lourd après le code. *Un encadré qui porte les deux n'est lu comme
+ni l'un ni l'autre.*
+
+La durée descend sous le code, dans un nouveau champ **optionnel** du gabarit partagé :
+
+```ts
+/** D160 1E — la ligne qui QUALIFIE le code, juste sous lui : sa durée de validité. */
+afterCode?: string;
+```
+
+Additif : les e-mails qui ne le passent pas sont inchangés (vérifié — les six projets
+restent verts).
+
+## Comment on a regardé un e-mail
+
+Un e-mail est un écran, et *un écran se regarde* (D98). Le rendu a été capturé dans un vrai
+Chrome, à 390 px :
+
+```sh
+npx tsx rendre.ts fr email.html      # renderTransactionalEmail, locale fr
+node capturer.mjs email.html out.png 390
+```
+
+**Avec un piège de méthode à la clé** : la première capture montrait un **logo cassé**. Ce
+n'était pas un défaut — le symbole est une **pièce jointe inline** (`cid:yamba-symbol`,
+D94), qu'un navigateur ne sait pas résoudre depuis un `file://`. Le harnais substitue donc
+le `cid:` par la **même** image en `data:` avant de capturer.
+
+> *Un rendu hors du médium manque ce que le médium fournit.* Conclure au défaut aurait fait
+> « réparer » un mécanisme qui marche — et ce dépôt a déjà payé l'inverse (D107 : un
+> correctif plausible appliqué à un symptôme qu'il ne causait pas).
+
+## Fiches
+
+**auth-service : 650 → 697 (69 → 70 suites)**, +47, dans `emails/otp-emails.spec.ts`.
+
+La fiche structurante : **la liste des cinq parcours n'est pas recopiée, elle est DÉRIVÉE**
+de la table `parScope` d'`auth.helper.ts` — celle que D158 a rendue exhaustive.
+
+```ts
+const table = /const parScope: Record<OtpScope, \(\) => AuthEmail> = \{([\s\S]*?)\n  \};/.exec(source);
+if (!table) throw new Error("table `parScope` introuvable — la fiche ne sait plus quoi balayer");
+return [...table[1].matchAll(/emails\.([A-Za-z]+)\(/g)].map((m) => m[1]);
+```
+
+Un sixième parcours entre donc dans le balayage **tout seul**. Et le balayage se garde
+lui-même : la liste doit contenir cinq clés, chacune présente au dictionnaire, pour dix cas
+— *un balayage qui ne balaye rien est vert pour la pire raison.*
+
+**Trois mutations jouées** pour vérifier qu'elles mordent : code remis en queue d'objet
+→ **2 rouges** ; préheader qui répète l'objet → **1 rouge** ; compte à rebours réintroduit
+→ **2 rouges**. Restaurées, 47 vertes.
+
+## Axes non demandés, mesurés, NON faits
+
+1. **Six préheaders sur 28 répètent encore leur objet** — sur les e-mails **sans code**
+   (`passwordChanged`, `carrierOnboardingComplete`, `carrierOnboardingReminder`, dans les
+   deux langues). `carrierOnboardingReminder` le répète **mot pour mot**. Hors périmètre de
+   D160, qui ne traite que les e-mails porteurs d'un code ; la règle, elle, vaut pour tous.
+2. **L'appareil et le lieu de la demande dans l'e-mail de connexion** (« demandé depuis
+   Chrome · macOS, Paris »), comme le font GitHub et Google. Cela rendrait « si ce n'était
+   pas toi » **actionnable** au moment où ça compte — avant que l'inconnu n'entre, alors que
+   l'e-mail de nouvelle connexion (D78) n'arrive qu'après. Les deux briques existent
+   (`describeUserAgent`, `resolveApproxLocation`).
+3. **La dette de PR 1 reste ouverte** : `sendOtpScoped` commente une protection que
+   `sendAuthEmail` (best-effort, qui ne jette jamais) défait.
