@@ -33115,3 +33115,190 @@ l'autre front avant d'écrire, pas après.*
   le jour où les deux se rejoindront.
 - **Dette Nx** : les 37 fiches inter-fronts et le cache local.
 - `dashboard.copy.ts` n'est pas déclaré exempt de clés mortes.
+
+---
+
+# D191 — Ce que les fiches LISENT entre dans l'empreinte de la cible
+
+## Le défaut, et pourquoi il est pire qu'un test absent
+
+Beaucoup de fiches lisent un fichier d'un autre projet :
+
+```ts
+const SITE = resolve(__dirname, '../..');
+const MOBILE = resolve(SITE, '../mobile');
+const dico = JSON.parse(readFileSync(join(MOBILE, 'messages/fr/tabs.json'), 'utf8'));
+```
+
+C'est volontaire : *un `import` à travers une frontière de projet Nx est une
+dépendance de **build*** (`targetDefaults.test.dependsOn = ["^build"]`, 53,6 s
+mesurées en D93). On lit donc le fichier au lieu de l'importer.
+
+Le prix : **`@nx/jest` construit les entrées d'une cible à partir des imports
+statiques.** Un `readFileSync` ne laisse aucune trace dans le graphe. Mesuré :
+
+```sh
+# mutation dans apps/mobile/messages/fr/tabs.json
+npx nx test user-ui                     # 🟢 854 passed   [local cache]
+npx nx test user-ui --skip-nx-cache     # 🔴 1 failed
+```
+
+*Un test absent se voit dans un recensement ; un faux vert rassure.*
+
+## La mesure : un `grep` ne suffisait pas
+
+D190 avait annoncé « 37 fiches lisent l'autre front ». Le chiffre venait d'un
+`grep` et il était **faux dans les deux sens**. La mesure réelle instrumente
+`fs.readFileSync` pendant une exécution complète :
+
+```js
+// espion.js — chargé par NODE_OPTIONS=--require, avant jest
+const vrai = fs.readFileSync;
+fs.readFileSync = function (p, ...reste) {
+  const abs = path.resolve(p);
+  if (abs.startsWith(racine) && !abs.includes('/node_modules/'))
+    fs.appendFileSync(sortie, abs.slice(racine.length + 1) + '\n');
+  return vrai.call(this, p, ...reste);
+};
+```
+
+```sh
+ESPION_SORTIE=… ESPION_RACINE=$PWD NODE_OPTIONS="--require espion.js" \
+  npx jest --config apps/user-ui/jest.config.ts --runInBand
+```
+
+**40 266 lectures enregistrées.** En retirant ce que `default` + `sharedGlobals`
+couvrent déjà (`{projectRoot}/**/*`, `packages/**/*`, `prisma/schema.prisma`,
+`tsconfig.base.json`) :
+
+| cible | fichiers lus **hors** empreinte | d'où |
+|---|---|---|
+| `user-ui:test` | **112** | admin-ui 66 · mobile 40 · auth-service 4 · trip-service 1 |
+| `mobile:test` | **623** | user-ui 594 · auth 8 · deal 6 · trip 6 · message 3 · racine 6 |
+
+La racine inclut `.env.example` et `.gitignore`. Et ce n'est pas un problème de
+fronts : **six projets** sont concernés — quatre services lisent eux aussi le
+site, le téléphone, `scripts/lexique-yamba.json` et le registre.
+
+*Un `grep` dit ce qui est écrit ; seule l'exécution dit ce qui est lu.*
+
+## Pourquoi pas une arête du graphe
+
+`implicitDependencies` serait le mécanisme naturel — `^production`, déjà présent
+dans les entrées inférées, couvrirait alors l'autre projet. Deux raisons
+l'interdisent :
+
+1. `test.dependsOn: ["^build"]` ferait **construire** l'autre front avant de
+   jouer une fiche — exactement ce que `readFileSync` évite ;
+2. la lecture est **bidirectionnelle** (le site lit le téléphone qui lit le
+   site) : l'arête formerait un **cycle**, que Nx refuse.
+
+*Quand une dépendance réelle ne peut pas être une arête, elle doit être une
+entrée.*
+
+## La correction
+
+```jsonc
+// nx.json
+"namedInputs": {
+  "fichiersLusParLesFiches": [
+    "{workspaceRoot}/apps/*/src/**/*",
+    "{workspaceRoot}/apps/*/messages/**/*",
+    "{workspaceRoot}/apps/*/app.json",
+    …
+    "{workspaceRoot}/scripts/**/*",
+    "{workspaceRoot}/context/YAMBA-REGISTRE-*.md",
+    "{workspaceRoot}/.env.example",
+    "{workspaceRoot}/.gitignore"
+  ]
+},
+"targetDefaults": {
+  "test": {
+    "dependsOn": ["^build"],
+    "inputs": [
+      "default",
+      "^production",
+      "{workspaceRoot}/jest.preset.js",
+      "fichiersLusParLesFiches",
+      { "externalDependencies": ["jest", "@nx/jest", "ts-jest"] }
+    ]
+  }
+}
+```
+
+**Une seule déclaration, pas une par projet**, bien que trois projets ne lisent
+rien dehors. La raison tient en une phrase : *une déclaration par projet doit
+être pensée à nouveau le jour où une fiche se met à lire ailleurs — et rien ne
+le rappellera.*
+
+**Et elle ne touche que `test`** : pas `default`, qui sert aussi à `build` et
+`typecheck`. Un dictionnaire du téléphone modifié ne doit pas faire reconstruire
+le site (28 s).
+
+## Le piège : `targetDefaults.inputs` REMPLACE
+
+Vérifié avec `nx show project --json` avant/après :
+
+```
+avant : ["default", "^production", "{workspaceRoot}/jest.preset.js",
+         …14 entrées packages/libs/…, {externalDependencies:[jest,@nx/jest,ts-jest]}]
+après  : ["default", "^production", "essai"]          ← tout le reste a disparu
+```
+
+`jest.preset.js` et le bloc `externalDependencies` sont donc **réécrits à la
+main** : sans le second, une montée de version de jest n'invaliderait plus rien.
+Les quatorze entrées `packages/libs/…` sont, elles, redondantes avec
+`sharedGlobals: packages/**/*` — vérifié, rien n'est perdu.
+
+*Quand on remplace une valeur calculée, on commence par lire ce qu'elle
+contenait.*
+
+## La preuve, et un piège de mesure
+
+Une entrée déclarée ne se croit pas :
+
+| geste | avant | après |
+|---|---|---|
+| rien ne change | CACHE | CACHE |
+| **contenu** d'un fichier du téléphone modifié | CACHE ⛔ | **REJOUÉ** ✅ (les 7 cibles) |
+| **contenu** d'un fichier du site modifié | CACHE ⛔ | **REJOUÉ** ✅ |
+| un cahier de `docs/` modifié | CACHE | CACHE ✅ (contrôle négatif) |
+
+**Piège payé en route : `touch` ne suffit pas.** Nx empreinte le **contenu**, pas
+la date — les quatre premières mesures sont restées « CACHE » jusqu'à ce que la
+modification soit réelle.
+
+## Ce que cela coûte, mesuré
+
+| | avant | après |
+|---|---|---|
+| un fichier du téléphone modifié → cibles `test` invalidées | 1 | **7** |
+| rejouer les sept suites | ~10 s | **114 s** |
+| rejouer **une** suite (le geste courant) | inchangé | inchangé |
+| CI | — | **inchangée** |
+
+La CI ne change pas, et c'est vérifié : `.github/workflows/ci.yml` ne restaure
+aucun cache Nx (`cache: npm` est celui de `setup-node`, pour les dépendances), et
+chaque suite tourne sur un runner neuf (`nx test <projet> --ci`).
+
+Sur-déclaration assumée : **`notification-service` ne lit rien hors de son
+projet** et rejoue quand même ses 136 fiches. C'est le prix d'une règle qu'on n'a
+pas à se rappeler d'appliquer.
+
+## La fiche
+
+`apps/user-ui/src/lib/empreinte-des-fiches.spec.ts`, **13 fiches** : la
+déclaration existe, elle est branchée sur `test` et **sur rien d'autre**, elle
+couvre les zones que la mesure a trouvées, les deux éléments perdus par le
+remplacement ont été réécrits, et la raison d'être tient encore (des fiches
+lisent bien ailleurs, `dependsOn: ["^build"]` est toujours là).
+
+**Six mutations jouées, six rouges**, une par garde.
+
+## Trouvé en passant
+
+`npx nx run-many --target=test --all --skip-nx-cache` fait apparaître des échecs
+**fantômes** sur ce Mac (16 Go) : sept suites en parallèle le saturent et des
+workers sont tués. Jouées une par une, les sept passent — auth 769, trip 526,
+deal 787, message 142, notification 136, user-ui 867, mobile 2 903. *Un échec qui
+disparaît en séquentiel n'est pas un échec de code.*

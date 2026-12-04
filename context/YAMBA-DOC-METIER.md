@@ -13915,3 +13915,44 @@ renommages auraient donc fait dire deux mots différents au même écran.
 | 7 | Chercher « email » dans une phrase française | il n'y en a plus ; les adresses d'exemple sont intactes |
 | 8 | Comparer avec le téléphone, écran par écran | douze concepts, **le même mot** des deux côtés |
 | 9 | Onglet « Favoris » du téléphone *vs* « Mes favoris » du site | **divergence connue**, recensée, en attente d'arbitrage |
+
+---
+
+# D191 — Les fiches qui lisent un autre projet rejouent quand il change — 04/12/2026
+
+## Le besoin
+
+Ce lot ne change rien de ce que voit un membre : c'est une correction d'**outillage**.
+Il est écrit ici parce qu'il protège une promesse métier, celle que portent toutes
+les fiches de parité : *un membre qui passe du téléphone au navigateur retrouve les
+mêmes mots, les mêmes règles et les mêmes classements.*
+
+Ces fiches comparent les deux fronts en **lisant** les fichiers de l'autre. Or
+l'outil de build ne voyait pas ces lectures : il décidait de rejouer une suite de
+tests en regardant les `import`, pas les fichiers ouverts à l'exécution. Une
+modification faite d'un côté laissait donc la garde de l'autre côté **verte, sans
+l'avoir exécutée**.
+
+Le défaut a été vécu : en D190, une garde correcte a été prise pour une garde
+inutile parce que le cache répondait à sa place.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-OUT-01** | Une fiche qui lit un fichier d'un autre projet doit **rejouer** quand ce fichier change. |
+| **RG-OUT-02** | La déclaration qui l'assure est **unique et vaut pour tous les projets**, présents et à venir — aucune liste à tenir à jour projet par projet. |
+| **RG-OUT-03** | Elle n'élargit que l'empreinte des **tests** : construire et vérifier les types ne doivent pas repartir pour un dictionnaire modifié ailleurs. |
+| **RG-OUT-04** | La déclaration est elle-même **gardée par une fiche** : retirée par inadvertance, elle rendrait muettes toutes les autres sans qu'aucun test ne rougisse. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Jouer deux fois la même suite sans rien changer | la seconde fois vient du **cache** |
+| 2 | Modifier un fichier du téléphone, rejouer la suite du **site** | elle **s'exécute**, elle n'est pas servie par le cache |
+| 3 | Y introduire un écart de vocabulaire | la fiche de parité **rougit** |
+| 4 | Modifier un fichier du site, rejouer la suite du **téléphone** | elle s'exécute |
+| 5 | Modifier un cahier de recette (`docs/`) | les suites restent **en cache** — on n'invalide pas tout |
+| 6 | Retirer la déclaration de `nx.json` | la fiche qui la garde **rougit** |
+| 7 | Déplacer la déclaration vers la construction | elle rougit aussi : les tests seuls sont concernés |

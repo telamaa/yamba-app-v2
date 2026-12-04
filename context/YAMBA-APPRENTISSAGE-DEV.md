@@ -28585,3 +28585,201 @@ de l'autre front qu'à la fin.
   n'importe pas est un commentaire), **D126** (ce qu'un contrôle requis peut
   attraper, il doit l'attraper), **D169 1C** et **D177** (les arbitrages de
   vocabulaire du téléphone).
+
+---
+
+# Chapitre — D191 : quand l'outil de build décide à la place du test
+
+## 1. Le concept : une empreinte d'entrées
+
+Un cache de tâches ne « devine » pas si un résultat est encore valable. Il
+calcule une **empreinte** (un hachage) de tout ce dont la tâche dépend : fichiers
+sources, dépendances, version des outils. Même empreinte → même résultat → on
+ressert le précédent.
+
+Tout l'édifice repose sur une hypothèse : *la liste des entrées est complète*. Si
+une tâche lit quelque chose qui n'est pas dans sa liste, le cache répond **faux**
+— et il répond faux dans le sens le plus dangereux : il dit « vert ».
+
+```sh
+npx nx show project @yamba-app/user-ui --json | jq '.targets.test.inputs'
+```
+
+```json
+["default", "^production", "{workspaceRoot}/jest.preset.js",
+ "{workspaceRoot}/packages/libs/pricing/src/index.ts", …,
+ {"externalDependencies": ["jest", "@nx/jest", "ts-jest"]}]
+```
+
+Ces entrées sont **déduites des `import`**. C'est raisonnable : dans la plupart
+des projets, ce qu'un test lit, il l'importe.
+
+## 2. Sauf quand on lit exprès au lieu d'importer
+
+Les fiches de parité de ce dépôt comparent deux applications. Elles ne peuvent
+pas s'importer l'une l'autre : dans un monorepo Nx, `test.dependsOn: ["^build"]`
+transforme un `import` inter-projets en **dépendance de build** — jouer une fiche
+du téléphone construirait le site (53,6 s mesurées).
+
+```ts
+// on LIT, on n'importe pas
+const autre = readFileSync(join(MOBILE, 'messages/fr/tabs.json'), 'utf8');
+```
+
+Bonne décision, conséquence invisible : **le fichier lu n'est dans aucune liste
+d'entrées**.
+
+**À retenir** : *un fichier lu à l'exécution est invisible pour un graphe de
+dépendances bâti sur les imports.* Dès que votre code ouvre un fichier par un
+chemin calculé — tests, générateurs, migrations — demandez-vous qui, dans votre
+outillage, est censé le savoir.
+
+## 3. Mesurer ce qui est LU, pas ce qui est écrit
+
+Premier réflexe : `grep -rl readFileSync`. Il a donné « 37 fiches », et le
+chiffre était faux dans les deux sens — il comptait des fiches qui ne lisent que
+leur propre projet, et ratait les chemins construits par variable.
+
+La mesure juste instrumente l'appel système :
+
+```js
+// espion.js
+const fs = require('fs'), path = require('path');
+const vrai = fs.readFileSync;
+fs.readFileSync = function (p, ...reste) {
+  const abs = path.resolve(p);
+  if (abs.startsWith(process.env.ESPION_RACINE) && !abs.includes('/node_modules/'))
+    fs.appendFileSync(process.env.ESPION_SORTIE, abs + '\n');
+  return vrai.call(this, p, ...reste);
+};
+```
+
+```sh
+ESPION_RACINE=$PWD ESPION_SORTIE=/tmp/lu.txt \
+  NODE_OPTIONS="--require $PWD/espion.js" \
+  npx jest --config apps/user-ui/jest.config.ts --runInBand
+```
+
+`NODE_OPTIONS=--require` charge le module **avant** tout le reste, et `--runInBand`
+évite les processus ouvriers qui compliqueraient la collecte. Résultat : 40 266
+lectures, et un classement sans ambiguïté — 112 fichiers hors empreinte pour le
+site, 623 pour le téléphone.
+
+**À retenir, et c'est généralisable** : *un `grep` dit ce qui est écrit ; seule
+l'exécution dit ce qui est lu.* Quand une question porte sur un comportement
+(« qu'est-ce que ce code touche ? »), instrumentez plutôt que de lire.
+
+## 4. Une dépendance qui ne peut pas être une arête
+
+Le mécanisme naturel aurait été `implicitDependencies` : déclarer que `user-ui`
+dépend de `mobile`. Deux raisons l'interdisent, et la seconde est structurelle :
+
+1. `dependsOn: ["^build"]` ferait construire l'autre projet — ce qu'on fuyait ;
+2. la relation est **bidirectionnelle** → **cycle**, que Nx refuse.
+
+```
+user-ui ──lit──▶ mobile
+   ▲                │
+   └──────lit───────┘
+```
+
+**À retenir** : *quand une dépendance réelle ne peut pas être une arête du
+graphe, elle doit être une **entrée**.* Les deux expriment « ceci dépend de
+cela », mais l'arête impose un **ordre** (il faut construire d'abord) tandis que
+l'entrée n'exprime qu'une **invalidation**. Ici on veut la seconde sans la
+première.
+
+## 5. Remplacer une valeur calculée : lire d'abord ce qu'elle contient
+
+```jsonc
+"targetDefaults": { "test": { "inputs": ["default", "^production", "essai"] } }
+```
+
+```sh
+npx nx show project @yamba-app/user-ui --json | jq '.targets.test.inputs'
+# ["default", "^production", "essai"]        ← tout le reste a disparu
+```
+
+`targetDefaults.inputs` **remplace** la liste inférée, il ne s'y ajoute pas. Sans
+vérification, on perdait `jest.preset.js` et surtout :
+
+```jsonc
+{ "externalDependencies": ["jest", "@nx/jest", "ts-jest"] }
+```
+
+— sans quoi **une montée de version de jest n'invaliderait plus rien**. Le défaut
+serait resté invisible jusqu'au jour où un test aurait dû changer de
+comportement et ne l'aurait pas fait.
+
+**À retenir** : avant de surcharger une valeur produite par un outil, affichez-la.
+`nx show project --json`, `tsc --showConfig`, `npm config list` : tous les
+outils sérieux savent dire ce qu'ils ont calculé.
+
+## 6. Prouver une invalidation : muter, et muter le CONTENU
+
+```sh
+touch apps/mobile/src/lib/icones.ts
+npx nx test user-ui          # CACHE  ← ???
+```
+
+Nx empreinte le **contenu**, pas la date de modification. Quatre mesures de suite
+sont restées « CACHE » avant que je comprenne que `touch` ne prouve rien.
+
+```sh
+echo "// essai" >> apps/mobile/src/lib/icones.ts
+npx nx test user-ui          # REJOUÉ ✅
+```
+
+Et le **contrôle négatif** compte autant que le positif :
+
+```sh
+echo "" >> docs/recette/README.md
+npx nx test user-ui          # CACHE ✅  — on n'a pas tout invalidé
+```
+
+**À retenir** : une garde de cache se vérifie par deux mesures, pas une. Sans le
+contrôle négatif, une déclaration trop large (« tout le dépôt ») passerait le
+test positif en désactivant le cache entièrement.
+
+## 7. Choisir entre une règle précise et une règle qu'on n'oublie pas
+
+Trois projets ne lisent rien hors d'eux-mêmes. Les exclure serait plus efficace…
+et il faudrait y penser le jour où l'un d'eux ajoute une fiche de parité. Rien ne
+le rappellerait.
+
+Coût mesuré de la règle uniforme : une modification du téléphone invalide **7**
+cibles au lieu d'1, soit **114 s** pour rejouer les sept suites au lieu de ~10 s.
+Le geste courant — rejouer **une** suite — ne change pas. La CI non plus : elle
+part déjà à froid.
+
+**À retenir** : entre une règle précise qu'il faut se souvenir d'étendre et une
+règle uniforme un peu coûteuse, ce dépôt choisit la seconde, et **écrit le coût**.
+C'est la même forme que le `BackButton` sans prop `size` (D105) ou le
+`SectionHeader` sans prop `title` (D190) : on supprime l'occasion de se tromper
+plutôt que d'ajouter une consigne.
+
+## 8. Garder la garde
+
+Une déclaration retirée par inadvertance rendrait muettes **toutes** les fiches
+inter-projets, sans qu'aucun test ne rougisse. D'où une fiche sur `nx.json`
+lui-même, et surtout sur sa **raison d'être** :
+
+```ts
+it("`test` dépend toujours de `^build` — c'est ce qui interdit l'`import`", () => {
+  expect(nx.targetDefaults?.test?.dependsOn).toContain('^build');
+});
+```
+
+Si cette dépendance disparaissait un jour, les fiches pourraient importer l'autre
+projet et l'entrée n'aurait plus lieu d'être. La garde dit donc *pourquoi* on en
+est là, pas seulement *ce que* c'est — et elle rougira quand la raison
+disparaîtra.
+
+## 9. Pour aller plus loin
+
+- `nx.json` — `namedInputs.fichiersLusParLesFiches` et `targetDefaults.test`.
+- `apps/user-ui/src/lib/empreinte-des-fiches.spec.ts` — les quatre familles de
+  gardes.
+- Registre **D190 (4A)** (la dette, et son chiffre faux), **D93** (pourquoi
+  `readFileSync` et jamais un `import`), **D105** et **D190 (2B)** (supprimer
+  l'occasion de se tromper plutôt qu'ajouter une consigne).
