@@ -23381,6 +23381,157 @@ it.each(ecrans.map((f) => [f] as const))('%s : tout champ de mot de passe porte 
 
 Noter le `if (… ) return;` : il évite un faux positif sur les écrans sans mot de passe. *Un faux
 positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver* (D110).
+# Chapitre — Une page introuvable qui n'est pas cassée (D168)
+
+**Ce que ce chapitre enseigne** : comment on diagnostique une page « introuvable », pourquoi le
+défaut le plus visible n'est pas le défaut actif, comment on modélise un état à partir de
+champs qui peuvent être vrais ensemble, et où placer le calcul d'un état.
+
+---
+
+## Partie 1 — « Introuvable » a trois causes possibles, et une seule se corrige en code
+
+Quand on signale une page introuvable, il y a trois hypothèses, à éliminer **dans cet ordre** :
+
+| Hypothèse | Comment on l'élimine |
+|---|---|
+| ① La route n'existe pas | `find … -name "page.tsx"` |
+| ② Rien n'y mène | `grep -rn "<le chemin>"` sur les liens |
+| ③ Ce qui y mène ne se reconnaît pas | lire le **libellé** de ce qui y mène |
+
+```sh
+# ① la route existe
+find "apps/user-ui/src/app/[locale]/carrier" -name "page.tsx"
+#   → [locale]/carrier/onboarding/page.tsx          ✓
+
+# ② quelque chose y mène
+grep -rn "/carrier/onboarding" --include="*.tsx" apps/user-ui/src
+#   → menu-items.ts, FinancesSection, PayoutBlockedBanner, BecomeYamber  ✓
+
+# ③ … et son libellé ?
+#   sections.yamber = « Devenir Voyageur »
+```
+
+> 👉 **Cause ③.** *Un Voyageur déjà inscrit ne clique jamais « Devenir Voyageur ».* La page
+> n'est pas absente : son nom la cache.
+
+**La leçon de méthode** : on ne corrige pas une route avant d'avoir vérifié qu'elle est cassée.
+Les causes ② et ③ ne se voient pas dans le code de la page — elles se voient **ailleurs**.
+
+---
+
+## Partie 2 — Le défaut le plus visible n'est pas le défaut actif
+
+Le premier grep a ramené ceci :
+
+```tsx
+// components/carrier/OnboardingBanner.tsx:64
+href="/apps/user-ui/src/app/%5Blocale%5D/carrier/onboarding"
+```
+
+Un **chemin de système de fichiers** collé dans un `href`, URL-encodé. Spectaculaire. Et la
+tentation est immédiate : « voilà la cause, je corrige et je passe à autre chose ».
+
+```sh
+grep -rn "OnboardingBanner" --include="*.tsx" apps/user-ui/src
+# → MyTripsShared.tsx:94  export function OnboardingBanner    ← le VIVANT
+# → MyTripsList.tsx:626   <OnboardingBanner                   ← et son seul appel
+# components/carrier/OnboardingBanner.tsx n'est monté PAR PERSONNE
+```
+
+> *Le défaut le plus visible n'est pas le défaut actif.* Avant de corriger un composant,
+> **vérifier qu'il est monté** — un `grep` de son nom, deux secondes.
+
+C'est du code mort (avec, en prime, des chaînes françaises en dur sans i18n) : il se
+**supprime**, il ne se corrige pas. Corriger du code mort donne le sentiment d'avoir avancé et
+laisse le vrai défaut en place.
+
+---
+
+## Partie 3 — Modéliser un état quand les champs peuvent être vrais ensemble
+
+### Le piège : un `switch` sur un champ
+
+Stripe ne donne pas « l'état du compte ». Il donne **sept champs** dont plusieurs peuvent être
+vrais simultanément :
+
+```json
+{
+  "details_submitted": true,
+  "charges_enabled": false,
+  "payouts_enabled": false,
+  "requirements": {
+    "currently_due": ["individual.verification.document"],
+    "past_due": [],
+    "pending_verification": ["individual.id_number"],
+    "errors": [],
+    "disabled_reason": "requirements.pending_verification"
+  }
+}
+```
+
+Ce compte est **à la fois** « Stripe réclame un document » et « Stripe vérifie une pièce ». Un
+`switch` ne peut pas répondre — il faut une **priorité**.
+
+### Ce qui se trompe n'est pas une condition, c'est une priorité
+
+```ts
+export function statutDeVersement(s: SignauxDeVersement): StatutDeVersement {
+  if (!s.compteExiste) return 'NON_CONFIGURE';
+  if (!s.detailsSoumis) return 'INCOMPLET';                    // ② gagne sur ③
+  if (s.dusEnRetard.length || s.dusMaintenant.length || s.erreurs.length)
+    return 'ACTION_REQUISE';                                    // ③ gagne sur ④
+  …
+}
+```
+
+**Et la priorité se justifie par ce que le membre doit FAIRE**, jamais par ce que l'API
+raconte :
+
+- **② gagne sur ③** — réclamer une pièce à quelqu'un qui n'a pas fini le formulaire *qui la
+  demande* l'envoie chercher un endroit qu'on ne lui propose pas.
+- **③ gagne sur ④** — *faire attendre quelqu'un dont on attend un document est un mensonge par
+  omission.*
+
+### Les fiches tiennent les COMBINAISONS, pas les cas simples
+
+```ts
+it('une DEMANDE gagne sur une ATTENTE', () => {
+  expect(statutDeVersement(avec({ enVerification: ['a'], dusMaintenant: ['b'] }))).toBe('ACTION_REQUISE');
+  expect(statutDeVersement(avec({ enVerification: ['a'], dusEnRetard: ['b'] }))).toBe('ACTION_REQUISE');
+  expect(statutDeVersement(avec({ enVerification: ['a'], erreurs: ['b'] }))).toBe('ACTION_REQUISE');
+});
+```
+
+> *Un cas simple se relit ; une combinaison se trompe.* La moitié des 24 fiches de ce lot
+> tiennent l'ordre, pas les états.
+
+La forme `const avec = (p) => ({ ...ACTIF, ...p })` y est pour beaucoup : chaque fiche dégrade
+**un** signal depuis un compte parfait, et se lit donc comme une phrase.
+
+---
+
+## Partie 4 — Où placer le calcul d'un état
+
+Trois endroits possibles, et un seul bon :
+
+| Où | Conséquence |
+|---|---|
+| Dans chaque écran | deux implémentations, qui dérivent |
+| Partagé entre les fronts | impossible sans dupliquer (frontière de projet, D93) |
+| **Dans le service qui a les données** | un domicile, un mot rendu |
+
+```ts
+// Le serveur rend un MOT
+{ statut: "ACTION_REQUISE", exigences: { dusMaintenant: [...] }, motifDeDesactivation: null }
+```
+
+C'est la règle non négociable du dépôt (*« le front ne décide jamais »*) et la leçon de D100
+(*« un défaut écrit des DEUX côtés d'un contrat dérive »*, payé six fois).
+
+**Et le serveur rend AUSSI les signaux**, pas seulement le mot : l'écran a besoin de
+`motifDeDesactivation` pour dire la bonne phrase à un compte refusé. *Rendre l'état sans les
+faits force l'écran à redemander.*
 
 ---
 
@@ -23445,6 +23596,52 @@ Verdict obtenu, et il était double : une **dérive de libellé** vieille du cha
 cahier avait raison de dénoncer — corrigée dans le produit), et une **configuration de poste**
 (les e-mails partent chez Gmail, Mailpit est vide). *On ne classe pas un échec « préexistant »,
 on le démontre.*
+### ① `?? {}` détruit un type
+
+```ts
+const exigences = account.requirements ?? {};
+exigences.currently_due   // ✗ TS2339: Property does not exist on type '{}'
+```
+
+Le `{}` littéral n'a aucune propriété, et TypeScript élargit l'union à `{}`. On **traverse**
+l'optionnel plutôt que de le remplacer :
+
+```ts
+const exigences = account.requirements;
+dusMaintenant: exigences?.currently_due ?? [],
+```
+
+### ② Une valeur fausse qui n'est pas `null`
+
+```ts
+if (s.motifDeDesactivation !== null) return 'ACTION_REQUISE';   // ✗ '' passe
+```
+
+`disabled_reason: ''` faisait afficher « action requise » à un compte parfaitement actif.
+
+```ts
+const motifReel = (motif: string | null): string | null => {
+  const propre = (motif ?? '').trim();
+  return propre.length === 0 ? null : propre;
+};
+```
+
+C'est **la même famille** que le piège Prisma le plus coûteux du dépôt (`field: null` ne matche
+pas un champ ABSENT, payé six fois) : *une comparaison à `null` ne couvre pas les autres façons
+d'être vide.*
+
+### ③ Une règle qui lève transforme une information manquante en panne d'écran
+
+Stripe fait évoluer ses champs. La fiche le dit :
+
+```ts
+for (const forme of formes) {
+  expect(() => statutDeVersement(forme)).not.toThrow();
+  expect(STATUTS_DE_VERSEMENT).toContain(statutDeVersement(forme));
+}
+```
+
+Le second `expect` compte autant que le premier : ne pas lever **et** rendre un état valide.
 
 ---
 
@@ -23458,3 +23655,12 @@ on le démontre.*
   adresse e-mail, un IBAN, un identifiant de transaction.
 - **`expect.poll`** de Playwright : la bonne façon d'attendre un état externe (une boîte mail),
   et son message d'échec doit dire **ce que la boîte contenait** — sinon on relance à l'aveugle.
+- **`requirements` vs `future_requirements`** (doc Stripe, Accounts v1) : le second annonce ce
+  qui s'appliquera à `future_requirements.current_deadline`, et **n'affecte aucune capacité**
+  tant qu'il n'a pas migré vers `requirements`. Deux hachages, deux usages.
+- **Webhook `account.updated`** : le seul événement qui signale un changement d'exigences. Il
+  existe déjà ici (A87) mais ne capture que trois booléens — *une plomberie partielle ressemble
+  à une plomberie complète jusqu'au jour où on lui demande le champ qui manque.*
+- **`collection_options.future_requirements: 'include'`** sur un `AccountLink` : la façon de
+  collecter les exigences futures dans l'onboarding hébergé, sans toucher à son propre
+  formulaire.
