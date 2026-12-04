@@ -64,7 +64,7 @@ export default function Notifications({ copy }: { copy: DashboardCopy }) {
   return (
     <>
       <SectionHeader
-        title={copy.notifications.title}
+        section="notifications"
         subtitle={
           unreadCount > 0
             ? t("subtitleUnread", { count: unreadCount })

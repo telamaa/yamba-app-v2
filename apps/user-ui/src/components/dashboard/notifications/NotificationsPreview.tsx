@@ -52,7 +52,7 @@ export default function NotificationsPreview() {
   return (
     <>
       <SectionHeader
-        title="Notifications"
+        section="notifications"
         subtitle={isFr ? `${unreadCount} non lues` : `${unreadCount} unread`}
       />
       {EVENTS.map((event, i) => {

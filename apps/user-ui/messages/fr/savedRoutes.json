@@ -5,7 +5,7 @@
   },
   "create": {
     "title": "Nouvelle alerte",
-    "subtitle": "Reçois un email dès qu'un trajet correspond",
+    "subtitle": "Reçois un e-mail dès qu'un trajet correspond",
     "close": "Fermer",
     "routeLabel": "Trajet",
     "originPlaceholder": "Ville de départ",
@@ -21,8 +21,8 @@
     "latestDate": "Jusqu'au",
     "notificationsLabel": "Notifications",
     "emailToggle": {
-      "title": "Recevoir un email",
-      "description": "Tu seras notifié·e par email dès qu'un trajet correspond"
+      "title": "Recevoir un e-mail",
+      "description": "Tu seras notifié·e par e-mail dès qu'un trajet correspond"
     },
     "nearbyToggle": {
       "title": "Inclure les trajets proches",
@@ -41,8 +41,8 @@
   "card": {
     "expired": "Expirée",
     "expiringSoon": "Expire bientôt",
-    "emailOn": "Email activé",
-    "emailOff": "Email désactivé",
+    "emailOn": "E-mail activé",
+    "emailOff": "E-mail désactivé",
     "nearbyOn": "Villes proches incluses",
     "extend": "Prolonger",
     "delete": "Supprimer",
@@ -55,7 +55,7 @@
   },
   "list": {
     "emptyTitle": "Aucune alerte pour l'instant",
-    "emptyDescription": "Crée ta première alerte et reçois un email dès qu'un trajet correspond à tes critères.",
+    "emptyDescription": "Crée ta première alerte et reçois un e-mail dès qu'un trajet correspond à tes critères.",
     "emptyCta": "Créer ma première alerte",
     "count": "{count, plural, one {1 alerte active} other {# alertes actives}}",
     "newAlert": "Nouvelle alerte",
@@ -63,7 +63,7 @@
   },
   "cta": {
     "noResultsTitle": "Aucun trajet ne correspond ?",
-    "noResultsDescription": "Crée une alerte et reçois un email dès qu'un Voyageur publie ce trajet.",
+    "noResultsDescription": "Crée une alerte et reçois un e-mail dès qu'un Voyageur publie ce trajet.",
     "noResultsCta": "Créer une alerte pour ce trajet",
     "bannerTitle": "Reste informé·e des futurs trajets",
     "bannerDescription": "Crée une alerte pour être prévenu·e dès qu'un nouveau trajet correspondant est publié.",

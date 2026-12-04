@@ -60,7 +60,7 @@ export default function Help({ copy, isFr }: { copy: DashboardCopy; isFr: boolea
 
   return (
     <>
-      <SectionHeader title={copy.help.title} subtitle={copy.help.sub} />
+      <SectionHeader section="help" subtitle={copy.help.sub} />
 
       {rangees.map(({ titre, sous, href, externe, Icone }) => {
         const contenu = (

@@ -106,14 +106,14 @@
     "phoneHint": "Le code de livraison lui sera envoyé par SMS ou WhatsApp. Indique l'indicatif de son pays.",
     "firstName": "Prénom",
     "lastName": "Nom",
-    "email": "Email (facultatif)",
+    "email": "E-mail (facultatif)",
     "emailHint": "Pour le prévenir de l'arrivée du colis.",
     "errors": {
       "PHONE_REQUIRED": "Indique le numéro du destinataire.",
       "PHONE_INVALID": "Ce numéro ne semble pas valide. Vérifie l'indicatif et les chiffres.",
       "FIRST_NAME_REQUIRED": "Indique son prénom.",
       "LAST_NAME_REQUIRED": "Indique son nom.",
-      "EMAIL_INVALID": "Cet email ne semble pas valide."
+      "EMAIL_INVALID": "Cet e-mail ne semble pas valide."
     },
     "deliveryFlow": {
       "title": "Comment se passera la livraison",

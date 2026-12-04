@@ -37,7 +37,7 @@
     "chatWith": "Discuter avec {firstName}",
     "comingSoon": "Bientôt",
     "notifyNextTrip": "Me notifier au prochain trajet",
-    "notifyNextTripHint": "Recevoir un email dès que {firstName} publie un nouveau trajet.",
+    "notifyNextTripHint": "Recevoir un e-mail dès que {firstName} publie un nouveau trajet.",
     "network": "Réseau",
     "followersLabel": "{count, plural, one { abonné} other { abonnés}}",
     "followingLabel": "abonnement{count, plural, one {} other {s}}",

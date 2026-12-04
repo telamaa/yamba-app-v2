@@ -140,7 +140,7 @@
     "cancel": "Annuler",
     "back": "Fermer",
     "done": "Merci, ton signalement est bien reçu.",
-    "doneHint": "Un email de confirmation t'a été envoyé. Nous ne communiquons pas la suite donnée.",
+    "doneHint": "Un e-mail de confirmation t'a été envoyé. Nous ne communiquons pas la suite donnée.",
     "already": "Tu as déjà signalé cet élément, notre équipe s'en occupe.",
     "ownTarget": "Tu ne peux pas signaler ton propre contenu.",
     "failed": "Le signalement n'a pas pu être envoyé. Réessaie.",

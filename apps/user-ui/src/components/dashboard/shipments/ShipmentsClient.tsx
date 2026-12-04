@@ -138,7 +138,7 @@ export default function ShipmentsClient({
 
   const header = (
     <SectionHeader
-      title={t("title")}
+      section="shipments"
       subtitle={t("subtitle", { ongoing: ongoingCount, done: doneCount })}
     />
   );
@@ -157,7 +157,7 @@ export default function ShipmentsClient({
   if (items === null) {
     return (
       <>
-        <SectionHeader title={t("title")} subtitle={" "} />
+        <SectionHeader section="shipments" subtitle={" "} />
         <ShipmentsSkeleton />
       </>
     );

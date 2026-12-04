@@ -138,7 +138,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
   if (!profile && msg?.tone !== "err") {
     return (
       <>
-        <SectionHeader title={copy.profile.title} subtitle={copy.profile.sub} />
+        <SectionHeader section="profile" subtitle={copy.profile.sub} />
         <ProfileSkeleton hasCarrier={!!user?.roles?.includes("CARRIER")} />
       </>
     );
@@ -146,7 +146,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.profile.title} subtitle={copy.profile.sub} />
+      <SectionHeader section="profile" subtitle={copy.profile.sub} />
 
       <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl bg-white p-4 dark:bg-slate-950">
         {profile?.avatarUrl ? (

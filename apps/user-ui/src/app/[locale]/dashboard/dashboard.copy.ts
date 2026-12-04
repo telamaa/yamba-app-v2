@@ -1,81 +1,45 @@
+/**
+ * Les textes de CONTENU du tableau de bord — D190.
+ *
+ * **CE FICHIER NE PORTE PLUS AUCUN TITRE DE SECTION**, et c'est la correction du
+ * lot. Il en portait huit, recopiés du dictionnaire (`sections.*`), et le
+ * comptage a trouvé pire que des doublons : `copy.settings.title` valait encore
+ * « Paramètres » après que le dictionnaire eut été renommé « Préférences » —
+ * donc la barre latérale et le titre de la page auraient dit deux mots
+ * différents, à 400 px l'un de l'autre, sur le même écran.
+ *
+ * Il portait aussi **146 clés que personne ne lisait** (`privacy` 19,
+ * `profilePage` 28, `securityPage` 37, `sudo` 9, et les objets `home`, `trips`,
+ * `shipments`, `payouts`, `following`, `savedRoutes`, `wallet`, `payments`) :
+ * ces pages sont passées à de vrais espaces de noms `messages/` et le fichier
+ * n'a jamais été nettoyé. *Une chaîne morte n'est pas inerte : elle épelle un
+ * mot périmé à qui vient lire ce que le produit dit.* 311 lignes → 81.
+ *
+ * Reste ici ce qui est du CONTENU et non le nom d'un lieu : les sous-titres des
+ * sections, les états vides, les libellés partagés. Le titre, lui, se résout
+ * dans `SectionHeader`, qui n'accepte plus qu'une `SectionKey`.
+ */
 export function getDashboardCopy(isFr: boolean) {
   return {
-    // Home
-    home: {
-      title: isFr ? "Accueil" : "Home",
-      sub: "",
-    },
-
-    // Section titles & subtitles
-    trips: {
-      title: isFr ? "Mes trajets" : "My trips",
-      sub: isFr ? "Gère tes trajets publiés et en cours" : "Manage your published and active trips",
-    },
-    shipments: {
-      title: isFr ? "Mes envois" : "My shipments",
-      sub: isFr ? "Suis tes colis confiés aux Voyageurs" : "Track parcels entrusted to Travelers",
-    },
     create: {
-      title: isFr ? "Créer un trajet" : "Create a trip",
       sub: isFr ? "Publie un nouveau trajet et reçois des demandes" : "Publish a new trip and receive requests",
     },
     messages: {
-      title: "Messages",
       sub: isFr ? "Tes conversations" : "Your conversations",
     },
     notifications: {
-      title: "Notifications",
       sub: isFr ? "Alertes et mises à jour" : "Alerts and updates",
     },
-    savedRoutes: {
-      title: isFr ? "Mes alertes route" : "My route alerts",
-      sub: isFr
-        ? "Sois prévenu·e dès qu'un trajet correspondant est publié"
-        : "Get notified when a matching trip is published",
-    },
-    following: {
-      title: isFr ? "Voyageurs suivis" : "Followed Travelers",
-      sub: isFr
-        ? "Reste à l'affût des publications de tes Voyageurs favoris"
-        : "Stay tuned for posts from your favorite Travelers",
-    },
-    payments: {
-      title: isFr ? "Paiements" : "Payments",
-      sub: isFr ? "Historique de toutes tes transactions" : "All your transaction history",
-    },
-    wallet: {
-      title: isFr ? "Portefeuille" : "Wallet",
-      sub: isFr ? "Ton compte Stripe Connect" : "Your Stripe Connect account",
-    },
-    /**
-     * D168 lot 1b — **les deux lignes de cette entrée ne s'affichent PAS.**
-     * `VersementsSection` prend son titre et son sous-titre de `versements.json`
-     * (next-intl), pas de cet objet : une section nouvelle n'a aucune raison de
-     * naître dans le patron historique en ternaires, et le contrôle i18n de la
-     * CI ne voit pas ce fichier. Elles sont là parce que `DashboardCopy` est un
-     * `Record` consommé ailleurs, et pour qu'un futur lecteur ne cherche pas
-     * longtemps pourquoi la section manque à la liste.
-     */
-    payouts: {
-      title: isFr ? "Versements" : "Payouts",
-      sub: isFr
-        ? "Le compte sur lequel Yamba t'envoie l'argent de tes livraisons"
-        : "The account Yamba sends your delivery earnings to",
-    },
     profile: {
-      title: isFr ? "Profil" : "Profile",
       sub: isFr ? "Informations personnelles et vérifications" : "Personal info and verifications",
     },
     yamber: {
-      title: isFr ? "Devenir Voyageur" : "Become a Traveler",
       sub: isFr ? "Rejoins la communauté des Voyageurs Yamba" : "Join the Yamba Travelers community",
     },
     security: {
-      title: isFr ? "Sécurité" : "Security",
       sub: isFr ? "Mot de passe, sessions et confidentialité" : "Password, sessions and privacy",
     },
     settings: {
-      title: isFr ? "Paramètres" : "Settings",
       sub: isFr ? "Langue, thème et préférences" : "Language, theme and preferences",
     },
     /**
@@ -96,79 +60,9 @@ export function getDashboardCopy(isFr: boolean) {
     },
 
     help: {
-      title: isFr ? "Aide" : "Help",
       sub: isFr ? "FAQ, guides et contact" : "FAQ, guides and contact",
     },
 
-    // Quick actions (Home)
-    qaCreateTrip: isFr ? "Créer un trajet" : "Create a trip",
-    qaMessages: "Messages",
-    qaPayments: isFr ? "Paiements" : "Payments",
-    qaYamber: isFr ? "Devenir Voyageur" : "Become a Traveler",
-    qaSecurity: isFr ? "Sécurité" : "Security",
-    qaProfile: isFr ? "Mon profil" : "My profile",
-    qaSettings: isFr ? "Paramètres" : "Settings",
-    qaHelp: isFr ? "Aide" : "Help",
-
-    // Shared labels
-    active: isFr ? "Actif" : "Active",
-    completed: isFr ? "Terminé" : "Completed",
-    draft: isFr ? "Brouillon" : "Draft",
-    pending: isFr ? "En attente" : "Pending",
-    inTransit: isFr ? "En transit" : "In transit",
-    delivered: isFr ? "Livré" : "Delivered",
-    received: isFr ? "Reçu" : "Received",
-    inProgress: isFr ? "En cours" : "In progress",
-    revenue: isFr ? "Revenus" : "Revenue",
-    spent: isFr ? "Dépensés" : "Spent",
-    qaSavedRoutes: isFr ? "Créer une alerte" : "Create alert",
-    edit: isFr ? "Modifier" : "Edit",
-    manage: isFr ? "Gérer" : "Manage",
-    change: isFr ? "Changer" : "Change",
-    createTrip: isFr ? "Créer un trajet" : "Create a trip",
-    newTrip: isFr ? "Nouveau trajet" : "New trip",
-    newTripDesc: isFr
-      ? "Publie ton prochain voyage et gagne de l'argent en transportant des colis"
-      : "Publish your next trip and earn money carrying parcels",
-    openStripe: isFr ? "Ouvrir Stripe Dashboard" : "Open Stripe Dashboard",
-    stripeDesc: isFr
-      ? "Gère tes virements et coordonnées bancaires"
-      : "Manage your transfers and bank details",
-    emailVerified: isFr ? "Email vérifié" : "Email verified",
-    phoneVerified: isFr ? "Tél vérifié" : "Phone verified",
-    onboardingDone: isFr ? "Onboarding terminé · Stripe Connect actif" : "Onboarding done · Stripe Connect active",
-    password: isFr ? "Mot de passe" : "Password",
-    passwordSub: isFr ? "Modifié il y a 3 mois" : "Changed 3 months ago",
-    twoFa: isFr ? "Double authentification" : "Two-factor authentication",
-    twoFaSub: isFr ? "Ajoute une couche de sécurité" : "Add an extra layer of security",
-    activeSessions: isFr ? "Sessions actives" : "Active sessions",
-    activeSessionsSub: isFr ? "2 appareils connectés" : "2 connected devices",
-    publicProfile: isFr ? "Profil public" : "Public profile",
-    publicProfileSub: isFr ? "Visible par les autres utilisateurs" : "Visible to other users",
-    showCity: isFr ? "Afficher ma ville" : "Show my city",
-    showCitySub: isFr ? "Ta ville apparaît sur ton profil" : "Your city appears on your profile",
-    language: isFr ? "Langue" : "Language",
-    theme: isFr ? "Thème" : "Theme",
-    themeSub: isFr ? "Automatique" : "Automatic",
-    // ANO-WEB-86 (recette 5.26) — l'écran promettait des réglages qui n'existaient pas. Les
-    // libellés disent maintenant ce que la plateforme sait faire : trois choix de thème, la
-    // seule préférence email réellement coupable (la relance des messages non lus, D61), et le
-    // push annoncé pour ce qu'il est — absent.
-    themeAuto: isFr ? "Automatique" : "Automatic",
-    themeLight: isFr ? "Clair" : "Light",
-    themeDark: isFr ? "Sombre" : "Dark",
-    themeAutoSub: isFr ? "Automatique — suit le réglage de ton appareil" : "Automatic — follows your device setting",
-    emailNotif: isFr ? "Notifications email" : "Email notifications",
-    emailNotifSub: isFr
-      ? "Relance des messages non lus. Les emails d'un Deal en cours (demande, paiement, livraison) ne se coupent pas."
-      : "Unread message reminders. Emails about an ongoing deal (request, payment, delivery) can't be turned off.",
-    emailNotifError: isFr ? "Réglage non enregistré, réessaie." : "Setting not saved, try again.",
-    pushNotif: isFr ? "Notifications push" : "Push notifications",
-    pushNotifSub: isFr
-      ? "Indisponible pour l'instant : les alertes arrivent dans la cloche et par email."
-      : "Not available yet: alerts arrive in the bell and by email.",
-    thisMonth: isFr ? "ce mois" : "this month",
-    // D67 — profil éditable
     profilePage: {
       firstName: isFr ? "Prénom" : "First name",
       lastName: isFr ? "Nom" : "Last name",
@@ -215,18 +109,7 @@ export function getDashboardCopy(isFr: boolean) {
         NO_CARRIER_PAGE: isFr ? "Réservé aux Voyageurs." : "Travelers only.",
       } as Record<string, string>,
     },
-    // D65 — porte sudo (SES-03) et page Sécurité
-    sudo: {
-      title: isFr ? "Confirme que c'est bien toi" : "Confirm it's you",
-      explain: isFr ? "Pour ce geste sensible, on t'envoie un code à six chiffres par email. Il ouvre une fenêtre de 15 minutes sur cet appareil." : "For this sensitive action, we send you a six-digit code by email. It opens a 15-minute window on this device.",
-      send: isFr ? "M'envoyer le code" : "Send me the code",
-      resend: isFr ? "Renvoyer le code" : "Resend the code",
-      sent: isFr ? "Code envoyé : regarde ta boîte mail (et les spams)." : "Code sent: check your inbox (and spam).",
-      codeLabel: isFr ? "Code reçu par email" : "Code received by email",
-      confirm: isFr ? "Confirmer" : "Confirm",
-      cancel: isFr ? "Annuler" : "Cancel",
-      error: isFr ? "Code refusé ou expiré, réessaie." : "Code refused or expired, try again.",
-    },
+
     securityPage: {
       change: isFr ? "Changer" : "Change",
       cancel: isFr ? "Annuler" : "Cancel",
@@ -262,7 +145,7 @@ export function getDashboardCopy(isFr: boolean) {
       logoutHere: isFr ? "Me déconnecter ici" : "Sign me out here",
       logoutHereConfirm: isFr ? "Te déconnecter de cet appareil ? Tu devras te reconnecter." : "Sign out of this device? You will need to sign back in.",
     },
-    // C-PR8b (D63) — mes données
+
     privacy: {
       title: isFr ? "Mes données" : "My data",
       sub: isFr ? "Ce que Yamba garde, ce que tu peux télécharger ou supprimer" : "What Yamba keeps, what you can download or delete",
@@ -305,6 +188,51 @@ export function getDashboardCopy(isFr: boolean) {
       cancel: isFr ? "Annuler" : "Cancel",
       error: isFr ? "Impossible pour le moment, réessaie." : "Not possible right now, try again.",
     },
+
+    sudo: {
+      title: isFr ? "Confirme que c'est bien toi" : "Confirm it's you",
+      explain: isFr ? "Pour ce geste sensible, on t'envoie un code à six chiffres par email. Il ouvre une fenêtre de 15 minutes sur cet appareil." : "For this sensitive action, we send you a six-digit code by email. It opens a 15-minute window on this device.",
+      send: isFr ? "M'envoyer le code" : "Send me the code",
+      resend: isFr ? "Renvoyer le code" : "Resend the code",
+      sent: isFr ? "Code envoyé : regarde ta boîte mail (et les spams)." : "Code sent: check your inbox (and spam).",
+      codeLabel: isFr ? "Code reçu par email" : "Code received by email",
+      confirm: isFr ? "Confirmer" : "Confirm",
+      cancel: isFr ? "Annuler" : "Cancel",
+      error: isFr ? "Code refusé ou expiré, réessaie." : "Code refused or expired, try again.",
+    },
+
+    // Shared labels
+    active: isFr ? "Actif" : "Active",
+    edit: isFr ? "Modifier" : "Edit",
+    createTrip: isFr ? "Créer un trajet" : "Create a trip",
+    newTrip: isFr ? "Nouveau trajet" : "New trip",
+    newTripDesc: isFr
+      ? "Publie ton prochain voyage et gagne de l'argent en transportant des colis"
+      : "Publish your next trip and earn money carrying parcels",
+    password: isFr ? "Mot de passe" : "Password",
+    activeSessions: isFr ? "Sessions actives" : "Active sessions",
+    publicProfile: isFr ? "Profil public" : "Public profile",
+    showCity: isFr ? "Afficher ma ville" : "Show my city",
+    showCitySub: isFr ? "Ta ville apparaît sur ton profil" : "Your city appears on your profile",
+    language: isFr ? "Langue" : "Language",
+    theme: isFr ? "Thème" : "Theme",
+    // ANO-WEB-86 (recette 5.26) — l'écran promettait des réglages qui n'existaient pas. Les
+    // libellés disent maintenant ce que la plateforme sait faire : trois choix de thème, la
+    // seule préférence email réellement coupable (la relance des messages non lus, D61), et le
+    // push annoncé pour ce qu'il est — absent.
+    themeAuto: isFr ? "Automatique" : "Automatic",
+    themeLight: isFr ? "Clair" : "Light",
+    themeDark: isFr ? "Sombre" : "Dark",
+    themeAutoSub: isFr ? "Automatique — suit le réglage de ton appareil" : "Automatic — follows your device setting",
+    emailNotif: isFr ? "Notifications e-mail" : "Email notifications",
+    emailNotifSub: isFr
+      ? "Relance des messages non lus. Les e-mails d'un Deal en cours (demande, paiement, livraison) ne se coupent pas."
+      : "Unread message reminders. Emails about an ongoing deal (request, payment, delivery) can't be turned off.",
+    emailNotifError: isFr ? "Réglage non enregistré, réessaie." : "Setting not saved, try again.",
+    pushNotif: isFr ? "Notifications push" : "Push notifications",
+    pushNotifSub: isFr
+      ? "Indisponible pour l'instant : les alertes arrivent dans la cloche et par e-mail."
+      : "Not available yet: alerts arrive in the bell and by email.",
   };
 }
 

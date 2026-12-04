@@ -118,7 +118,7 @@
     "date": "Date",
     "today": "Aujourd'hui",
     "tomorrow": "Demain",
-    "email": "Email",
+    "email": "E-mail",
     "password": "Mot de passe",
     "firstName": "Prénom",
     "lastName": "Nom",
@@ -204,7 +204,7 @@
     },
     "savedRoute": {
       "title": "Connecte-toi pour créer une alerte",
-      "subtitle": "Ton alerte est liée à ton compte : c'est là qu'arrivent les emails dès qu'un trajet correspond. Elle t'attend après connexion."
+      "subtitle": "Ton alerte est liée à ton compte : c'est là qu'arrivent les e-mails dès qu'un trajet correspond. Elle t'attend après connexion."
     }
   },
   "report": {
@@ -228,7 +228,7 @@
     "cancel": "Annuler",
     "back": "Fermer",
     "done": "Merci, ton signalement est bien reçu.",
-    "doneHint": "Un email de confirmation t'a été envoyé. Nous ne communiquons pas la suite donnée.",
+    "doneHint": "Un e-mail de confirmation t'a été envoyé. Nous ne communiquons pas la suite donnée.",
     "already": "Tu as déjà signalé cet élément, notre équipe s'en occupe.",
     "ownTarget": "Tu ne peux pas signaler ton propre contenu.",
     "failed": "Le signalement n'a pas pu être envoyé. Réessaie.",

@@ -182,7 +182,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
   if (etat === null && !echec) {
     return (
       <div>
-        <SectionHeader title={t("titre")} subtitle={t("sousTitre")} />
+        <SectionHeader section="payouts" subtitle={t("sousTitre")} />
         <div
           className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-[13px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
           aria-busy="true"
@@ -209,7 +209,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
 
   return (
     <div>
-      <SectionHeader title={t("titre")} subtitle={t("sousTitre")} />
+      <SectionHeader section="payouts" subtitle={t("sousTitre")} />
 
       {porteSudo && (
         <div className="mb-5">

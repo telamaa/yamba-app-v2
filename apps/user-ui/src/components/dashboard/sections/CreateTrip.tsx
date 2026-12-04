@@ -12,7 +12,7 @@ export default function CreateTrip({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.create.title} subtitle={copy.create.sub} />
+      <SectionHeader section="create" subtitle={copy.create.sub} />
       <EmptyState
         icon={Plus}
         title={copy.newTrip}

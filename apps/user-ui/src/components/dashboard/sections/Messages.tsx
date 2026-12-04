@@ -57,7 +57,7 @@ export default function Messages({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.messages.title} subtitle={copy.messages.sub} />
+      <SectionHeader section="messages" subtitle={copy.messages.sub} />
       <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/50">
         {/* minmax(0,1fr) aussi sur mobile : une colonne `auto` prend la largeur min-content du fil (titre du rendez-vous,
             puces) et déborde de l'écran — les bulles alignées à droite deviennent invisibles (recette 05/09). */}

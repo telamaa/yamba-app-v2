@@ -4,7 +4,7 @@
     "quickActions": "Actions rapides"
   },
   "groups": {
-    "activity": "Activité",
+    "activity": "Suivi",
     "communication": "Communication",
     "lists": "Mes listes",
     "account": "Compte",
@@ -24,9 +24,9 @@
     "profile": "Profil",
     "yamber": "Devenir Voyageur",
     "security": "Sécurité",
-    "settings": "Paramètres",
+    "settings": "Préférences",
     "help": "Aide",
-    "activity": "Activité",
+    "activity": "Suivi",
     "finances": "Finances",
     "payouts": "Versements",
     "more": "Plus",
