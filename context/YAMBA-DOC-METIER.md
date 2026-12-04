@@ -12948,3 +12948,44 @@ moyen de savoir ce qui bloquait, ni quoi faire.
 | 12 | Revenir d'un lien de configuration expiré | Un nouveau lien est fabriqué et ouvert **sans aucun clic**. Si c'est impossible, un message et un chemin vers la page. |
 | 13 | Le site, fenêtre réduite sous 1024 px | « Versements » est atteignable depuis l'onglet « Finances ». |
 | 14 | Un Expéditeur qui n'est pas Voyageur ouvre la page | Elle s'affiche, à l'état « compte à créer ». Elle n'est jamais masquée. |
+# D170 — Une session a une seule sortie (P0 sécurité) — 04/12/2026
+
+## Le besoin
+
+Un téléphone et un navigateur sont partagés. Deux personnes peuvent utiliser le même
+appareil, et une même personne peut avoir deux comptes. **Quand la session change, rien de
+l'ancienne ne doit rester visible** — ni à l'écran, ni dans un stockage, ni dans un cache.
+
+Le constat qui a ouvert ce chantier : un membre déconnecté pour inactivité, reconnecté avec un
+autre compte, voyait encore les données du premier.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-SESS-01** | Toute fin de session — **geste du membre, inactivité, session expirée, jeton révoqué, refus d'authentification** — vide les mêmes choses. Il n'existe qu'une sortie, et elle est la même pour les quatre cas. |
+| **RG-SESS-02** | Le nettoyage a lieu **aussi avant toute connexion**. Un compte peut remplacer un autre sans déconnexion visible ; le nettoyage appartient au changement d'identité, pas au geste de déconnexion. |
+| **RG-SESS-03** | Ce qui est **conservé** sur l'appareil est une liste fermée et écrite : l'apparence (thème) et la langue, parce qu'elles décrivent l'appareil et non la personne ; plus, dans un navigateur, le consentement d'audience, parce qu'un refus oublié ferait reposer la question. **Tout le reste part.** |
+| **RG-SESS-04** | Un nettoyage qui échoue sur une partie **continue sur les autres** et signale ce qui a échoué. Un nettoyage interrompu à moitié est la fuite qu'il devait empêcher. |
+| **RG-SESS-05** | Une donnée **en cours de saisie** part avec la session : une réservation à demi remplie porte un colis et des adresses, un trajet à demi écrit porte un itinéraire. Reprise par un autre compte, ce ne serait pas une donnée perdue mais une donnée recopiée chez quelqu'un d'autre. |
+| **RG-SESS-06** | L'adresse e-mail et les jetons d'un parcours en cours (inscription, réinitialisation, code de connexion) partent avec la session, même si le parcours n'est pas terminé. |
+| **RG-SESS-07** | Le verrou d'application est **désarmé** : il protège une session, et le laisser armé poserait un geste biométrique devant un compte qui n'existe plus. « On a déjà proposé le verrou » est vrai de la personne, pas de l'appareil : le compte suivant reçoit la proposition. |
+| **RG-SESS-08** | Le serveur n'identifie le membre **que** par son jeton de session, jamais par un identifiant transmis ou stocké par le client. Aucune réponse propre à un membre n'est mise en cache de façon partagée. |
+| **RG-SESS-09** | Une donnée affichée par erreur ne doit jamais pouvoir être **modifiée** : toute action sur une ressource vérifie son appartenance, côté serveur, à partir du jeton. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Compte A → déconnexion manuelle → compte B | Aucune donnée de A : ni dernière recherche, ni favoris, ni brouillon, ni adresse e-mail pré-remplie. |
+| 2 | Compte A → **déconnexion pour inactivité** → compte B | Identique au cas 1. *C'est le cas rapporté, et celui qui fuyait.* |
+| 3 | Compte A → session expirée côté serveur → compte B | Identique. Sur le site, la fenêtre « ta session a expiré » s'ouvre sur une page vidée, pas sur les données de A. |
+| 4 | Compte A → jeton révoqué depuis un autre appareil → compte B | Identique. |
+| 5 | Compte A → connexion **directe** avec B sans déconnexion | Identique : le nettoyage a lieu avant l'entrée. |
+| 6 | Vérifier l'apparence et la langue après un changement de compte | **Inchangées** : elles décrivent l'appareil. |
+| 7 | Refuser la mesure d'audience, puis changer de compte (site) | Le refus est **conservé** : la question n'est pas reposée. |
+| 8 | Commencer une réservation avec A, changer de compte, revenir | Le brouillon a disparu. Les adresses de A ne sont nulle part. |
+| 9 | Armer le verrou avec A, changer de compte | Le verrou est désarmé, et la proposition revient pour B. |
+| 10 | Avec B, tenter une action sur une ressource de A dont l'identifiant traînerait | Refus du serveur (403/404), jamais une modification. |
+| 11 | Navigation privée, ou stockage bloqué, puis déconnexion | Le nettoyage aboutit et ne plante pas. |
+| 12 | Ajouter une nouvelle mémoire locale sans la déclarer | **La CI rougit** : une mémoire non déclarée est un défaut, pas un oubli. |

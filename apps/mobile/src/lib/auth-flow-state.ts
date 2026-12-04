@@ -10,6 +10,7 @@
  * automatique après l'OTP (le serveur n'ouvre pas de session à la
  * vérification) — purgé à la première utilisation.
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 
 export type PendingRegistration = {
   email: string;
@@ -111,3 +112,26 @@ export const takePendingBooking = (tripId: string): boolean => {
 export const clearPendingBooking = (tripId: string) => {
   if (pendingBookingTripId === tripId) pendingBookingTripId = null;
 };
+
+/**
+ * P0 — **CE FICHIER N'AVAIT AUCUNE FONCTION D'OUBLI, et il porte l'adresse
+ * e-mail de connexion.** Ni la déconnexion manuelle ni la perte de session ne
+ * le vidaient : `loginEmail` survivait donc d'un compte au suivant sur le même
+ * téléphone, et avec lui une inscription, une réinitialisation ou un code en
+ * cours.
+ *
+ * Les cinq premières mémoires appartiennent à la personne qui partait. La
+ * sixième — `pendingBookingTripId` — est bornée à l'écran qui l'a posée, mais
+ * elle part aussi : *une réservation reprise par quelqu'un d'autre est pire
+ * qu'une réservation perdue.*
+ */
+export const oublierLeParcoursDAuth = (): void => {
+  pendingRegistration = null;
+  pendingReset = null;
+  pendingLoginCode = null;
+  loginPrefill = null;
+  loginEmail = null;
+  pendingBookingTripId = null;
+};
+
+enregistrerUnOubli('auth-flow-state', oublierLeParcoursDAuth);
