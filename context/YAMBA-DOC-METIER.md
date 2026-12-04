@@ -12848,3 +12848,51 @@ Conséquence concrète : un Voyageur à qui Stripe demandait une pièce d'identi
 - **Aucune règle d'argent** : le séquestre, le délai de deux jours et les versements sont
   inchangés.
 - **Le compte Stripe existant** : rien n'est recréé ni revérifié.
+
+---
+
+# D168 — Les versements atteignables sur les trois fronts (lot 1b/4) — 04/12/2026
+
+## Le besoin
+
+Un Voyageur ne peut être payé que si Yamba possède un compte de versement vérifié à son nom.
+Le serveur sait depuis le lot 1a dire lequel des cinq états décrit ce compte. **Aucun des
+trois fronts ne le montrait**, et la page de configuration était introuvable sur le site
+comme inexistante sur le téléphone : le Voyageur qui attendait son argent n'avait aucun
+moyen de savoir ce qui bloquait, ni quoi faire.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-VERS-01** | « Versements » est une destination **permanente** des trois fronts. Elle ne dépend ni du rôle, ni de l'existence d'un compte de versement, ni d'un historique de versements. L'état « compte à créer » est un état légitime de la page. |
+| **RG-VERS-02** | La page affiche **un** des cinq états servis par le serveur, avec son titre, sa phrase et **au plus un** geste. Le front ne recompose jamais le verdict à partir des signaux du prestataire. |
+| **RG-VERS-03** | Les trois états qui pressent offrent **trois gestes distincts** : créer (rien n'existe), terminer (commencé puis quitté), fournir l'information manquante (le prestataire réclame une pièce précise). Un libellé unique ferait relire tout le formulaire à qui il ne manque qu'une pièce. |
+| **RG-VERS-04** | Les deux états où il n'y a rien à faire — vérification en cours, compte actif — n'offrent **aucun** geste de configuration. Un compte actif offre en revanche l'accès à son tableau de bord. |
+| **RG-VERS-05** | Un état que le front **ne connaît pas** n'offre aucun geste, et sa phrase le dit. Il n'est jamais présenté comme « à configurer » : un compte refusé ne doit pas renvoyer son titulaire dans un formulaire d'inscription. |
+| **RG-VERS-06** | Un **échec de lecture** n'est pas un état du compte : la page ne peint rien, ne propose rien, et offre de réessayer. Elle n'affiche jamais le premier des cinq faute de réponse. |
+| **RG-VERS-07** | Les exigences du prestataire se disent par leur **nombre**, jamais par leur nom : ce sont des identifiants techniques. Une même exigence listée deux fois ne compte qu'une. |
+| **RG-VERS-08** | Un compte peut réclamer une action **sans aucune exigence listée**. La page dit alors sa phrase générique, jamais « 0 information à fournir ». |
+| **RG-VERS-09** | Le formulaire de vérification s'ouvre dans un **navigateur système** (jamais une vue web embarquée : le prestataire l'interdit), et la page relit l'état du compte **au retour, quelle qu'en soit l'issue** — y compris si le membre a fermé le navigateur lui-même. Le retour ne signifie jamais que c'est réussi. |
+| **RG-VERS-10** | L'accès au tableau de bord du compte de versement est un **geste sensible** : il passe par la fenêtre de ré-authentification, parce que les coordonnées bancaires y sont accessibles. |
+| **RG-VERS-11** | La page dit **à quoi servent ces données**, l'obligation légale derrière la vérification d'identité, et ce que Yamba ne voit jamais (les coordonnées bancaires vivent chez le prestataire). |
+| **RG-VERS-12** | Un compte de versement non configuré **ne bloque pas** la publication d'un trajet ni l'acceptation d'une demande. Il bloque seulement l'envoi de l'argent, et la page le dit. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir « Versements » sans compte de versement | « Compte de versement à créer », un seul bouton : créer. La phrase précise qu'on peut publier et accepter dès maintenant. |
+| 2 | Quitter le formulaire à mi-chemin, revenir sur la page | « Configuration à terminer », bouton « Terminer la configuration ». Les réponses précédentes sont annoncées comme gardées. |
+| 3 | Un compte à qui le prestataire réclame deux pièces | « Une information manque » + « 2 informations à fournir ». Aucun nom technique à l'écran. |
+| 4 | Un compte à qui le prestataire réclame une action sans rien lister | La phrase générique seule, aucun compteur. |
+| 5 | Un compte en cours de vérification | « Vérification en cours », **aucun bouton de configuration**, et la phrase dit qu'il n'y a rien à faire. |
+| 6 | Un compte actif | « Prêt à recevoir tes versements », et un accès au tableau de bord. |
+| 7 | Demander le tableau de bord après expiration de la fenêtre sensible | Un code est demandé ; après saisie, le tableau de bord s'ouvre. Aucun code technique n'apparaît. |
+| 8 | Couper le réseau puis ouvrir la page | « État indisponible » + « Réessayer ». **Jamais** « Compte de versement à créer ». |
+| 9 | Le serveur sert un état inconnu de l'application | Phrase générique, **aucun** bouton. |
+| 10 | Sur le téléphone, ouvrir le formulaire puis fermer le navigateur sans rien faire | L'écran relit l'état et l'affiche à jour. |
+| 11 | Sur le téléphone, terminer le formulaire | Retour dans l'application, état relu, nouvel état affiché. |
+| 12 | Revenir d'un lien de configuration expiré | Un nouveau lien est fabriqué et ouvert **sans aucun clic**. Si c'est impossible, un message et un chemin vers la page. |
+| 13 | Le site, fenêtre réduite sous 1024 px | « Versements » est atteignable depuis l'onglet « Finances ». |
+| 14 | Un Expéditeur qui n'est pas Voyageur ouvre la page | Elle s'affiche, à l'état « compte à créer ». Elle n'est jamais masquée. |
