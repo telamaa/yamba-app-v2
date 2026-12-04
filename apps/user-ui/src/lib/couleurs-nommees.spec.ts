@@ -28,6 +28,8 @@ import { join, resolve } from 'node:path';
 
 import couleursDeTailwind from 'tailwindcss/colors';
 
+import { JETONS_DU_MANGUE } from '@/lib/charte-de-couleurs';
+
 const SITE = resolve(__dirname, '../..');
 const SRC = join(SITE, 'src');
 
@@ -143,43 +145,124 @@ describe('② aucune couleur de la palette Tailwind n’est écrite en hexadéci
   });
 });
 
-describe('③ ce que ce lot NE garde pas encore, et c’est nommé', () => {
-  it('la famille du mangue reste écrite en dur — lot 2', () => {
-    /**
-     * **Un garde qui interdirait ce qui n'a pas de remède serait désactivé le
-     * jour même.** `#FF9900` n'existe pas dans la palette de Tailwind : il lui
-     * faut un jeton (`mango`, nommé comme le mobile — arbitrage de
-     * l'utilisateur), et c'est le lot suivant.
-     *
-     * Cette fiche **compte** la dette restante au lieu de la taire. Le jour où
-     * le lot 2 passe, elle rougit — et c'est exactement ce qu'on veut : *une
-     * borne qui ne bouge jamais est une borne que personne ne relit.*
-     */
-    const table = tableDesNoms();
-    expect(table.has('#FF9900')).toBe(false);
+describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', () => {
+  /**
+   * **D185 — CE BLOC A REMPLACÉ UNE BORNE QUI A ROUGI, ET C'ÉTAIT LE BUT.**
+   * Le lot 1 écrivait `expect(restantes).toBeGreaterThan(300)` : une borne qui
+   * exigeait que la dette existe encore, pour que son remboursement **force à la
+   * relire**. Elle a rougi au premier passage du lot 2, exactement comme prévu.
+   * *Une borne qui ne bouge jamais est une borne que personne ne relit.*
+   */
+  const FAMILLE = [
+    '#FF9900', '#F08700', '#E07A00', '#FFB84D',
+    '#FFAE33', '#FFF6E8', '#FAEEDA', '#1F1408', '#CC7A00',
+  ] as const;
 
-    let restantes = 0;
+  /**
+   * **DEUX EXCEPTIONS, ET CHACUNE A UNE RAISON STRUCTURELLE.**
+   *
+   * `global-error.tsx` remplace la mise en page RACINE quand celle-ci échoue et
+   * **n'importe aucune feuille de styles** — ses dix éléments sont stylés en
+   * ligne de bout en bout. *Un écran qui s'affiche quand tout le reste a échoué
+   * ne peut pas dépendre de ce qui a échoué.*
+   *
+   * `TripResultCard.tsx` porte un `bg-[repeating-conic-gradient(#FF9900_0deg_…)]` :
+   * une valeur arbitraire COMPOSÉE, dans laquelle un jeton ne peut pas entrer —
+   * et un nom de classe construit dynamiquement serait invisible au scanner de
+   * Tailwind, donc la classe ne serait jamais produite.
+   */
+  const EXCEPTIONS: Record<string, string> = {
+    'src/app/global-error.tsx':
+      "remplace la mise en page RACINE et n'importe aucune feuille de styles — les classes n'existent pas quand il s'affiche",
+    'src/components/search/TripResultCard.tsx':
+      'valeur arbitraire composée (`repeating-conic-gradient`) : un jeton ne peut pas y entrer, et une classe construite dynamiquement serait invisible au scanner',
+  };
+
+  /**
+   * **LE DOMICILE EST EXCLU DU BALAYAGE, et il faut le dire.** `charte-de-couleurs.ts`
+   * PORTE les neuf valeurs : c'est sa raison d'être. L'y chercher serait demander
+   * à la source de ne pas contenir ce qu'elle définit — et ma première version de
+   * cette fiche l'a fait, puis a rougi en l'accusant.
+   */
+  const DOMICILE = 'src/lib/charte-de-couleurs.ts';
+
+  /** Les occurrences de la famille, hors commentaires (ils la CITENT). */
+  const occurrences = (): { fichier: string; teinte: string }[] => {
+    const out: { fichier: string; teinte: string }[] = [];
+    const motif = new RegExp(FAMILLE.join('|'), 'gi');
     for (const chemin of sourcesDuSite()) {
-      restantes += (readFileSync(chemin, 'utf8').match(/#FF9900/gi) ?? []).length;
+      if (relatif(chemin) === DOMICILE) continue;
+      const nu = readFileSync(chemin, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/^[ \t]*\/\/.*$/gm, ' ');
+      for (const m of nu.matchAll(motif)) out.push({ fichier: relatif(chemin), teinte: m[0].toUpperCase() });
     }
-    // Mesuré le 04/12 après ce lot. Le lot 2 doit ramener ce nombre à ZÉRO, et
-    // fera donc rougir cette borne : c'est le rappel, et il ne s'oublie pas.
-    expect(restantes).toBeGreaterThan(300);
-    expect(restantes).toBeLessThan(500);
+    return out;
+  };
+
+  it('le domicile existe, et il porte les NEUF rôles', () => {
+    expect(Object.keys(JETONS_DU_MANGUE).sort()).toEqual(
+      ['DEFAULT', 'active', 'deep', 'focus-dark', 'hover', 'ink', 'on-dark', 'tint', 'tint-strong'].sort()
+    );
+    // Chaque rôle porte une valeur, et aucune n'est partagée par deux rôles…
+    const valeurs = Object.values(JETONS_DU_MANGUE);
+    expect(new Set(valeurs).size).toBe(valeurs.length);
   });
 
-  it('les styles EN LIGNE ne sont pas touchés par ce lot, et on dit pourquoi', () => {
+  it('`tailwind.config.ts` IMPORTE le domicile, il ne le recopie pas', () => {
     /**
-     * `style={{ backgroundColor: '#FF9900' }}` ne peut pas devenir une classe
-     * sans changer le composant — et un lot mécanique ne change pas de
-     * composant. Ils relèvent du lot 2, avec le jeton.
+     * *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — et
+     * ici elle avait été réécrite **vingt-sept fois** (25 `const MANGO`, 2
+     * `mangoTint`) avant ce lot.
      */
-    let enLigne = 0;
-    for (const chemin of sourcesDuSite()) {
-      const source = readFileSync(chemin, 'utf8');
-      enLigne += (source.match(/(backgroundColor|borderColor|color)\s*:\s*["'`]#[0-9a-fA-F]{6}/g) ?? []).length;
+    const config = readFileSync(join(SITE, 'tailwind.config.ts'), 'utf8');
+    expect(config).toContain('from "./src/lib/charte-de-couleurs"');
+    expect(config).toContain('colors: { mango: JETONS_DU_MANGUE }');
+    // Et il ne porte AUCUN hexadécimal de la famille.
+    for (const teinte of FAMILLE) expect(config.toUpperCase()).not.toContain(teinte);
+  });
+
+  it('aucune teinte de la famille n’est écrite en dur, hors les deux exceptions', () => {
+    const fautifs = occurrences().filter((o) => !(o.fichier in EXCEPTIONS));
+    const message = fautifs.slice(0, 12).map((o) => `  ${o.fichier} : ${o.teinte}`).join('\n');
+    expect(fautifs.length === 0 ? '' : `\n${message}`).toBe('');
+  });
+
+  it('et les deux exceptions sont TOUJOURS justifiées — pas une de plus, pas une de trop', () => {
+    /**
+     * Les deux sens comptent. Une exception qui n'a plus d'objet **doit** rougir,
+     * sinon elle survit à sa raison et devient un mensonge (la leçon d'A224
+     * lot 5 : *une exception nommant un fichier disparu passe au rouge*).
+     */
+    const parFichier = new Set(occurrences().map((o) => o.fichier));
+    for (const fichier of Object.keys(EXCEPTIONS)) {
+      expect(parFichier.has(fichier)).toBe(true);
     }
-    expect(enLigne).toBeGreaterThan(0);
+    expect([...parFichier].filter((f) => !(f in EXCEPTIONS))).toEqual([]);
+    // Et chaque raison est ÉCRITE : une exception sans motif est une omission déguisée.
+    for (const raison of Object.values(EXCEPTIONS)) expect(raison.length).toBeGreaterThan(40);
+  });
+
+  it('la DÉRIVE du mangue est recensée, et renvoyée au lot 3', () => {
+    /**
+     * **La trouvaille du lot, et elle ne vient pas d'un comptage hexadécimal.**
+     * Un balayage en espace de TEINTE (angle + saturation) montre que, faute de
+     * jeton, le mangue a dérivé en au moins **cinq variantes sombres**
+     * (`#F08700`, `#E07A00`, `#CC7A00`, `#E68A00`, `#D97F00`) et **deux claires**
+     * (`#FFB84D`, `#FFB347`). Trois sont désormais des rôles ; les autres
+     * attendent un arbitrage de l'utilisateur et partent au lot 3.
+     *
+     * Cette fiche les NOMME plutôt que de les taire — *une dette nommée avec son
+     * chiffre est un lot ; une dette nommée sans chiffre est un regret* — et elle
+     * rougira le jour où l'une d'elles disparaît, ce qui obligera à la relire.
+     */
+    const DERIVE = ['#E68A00', '#D97F00', '#FFB347', '#EF9F27', '#FAC775', '#FFE8BF'] as const;
+    const trouvees = new Set<string>();
+    for (const chemin of sourcesDuSite()) {
+      const nu = readFileSync(chemin, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+      for (const teinte of DERIVE) if (nu.toUpperCase().includes(teinte)) trouvees.add(teinte);
+    }
+    expect([...trouvees].sort()).toEqual([...DERIVE].sort());
   });
 });
 

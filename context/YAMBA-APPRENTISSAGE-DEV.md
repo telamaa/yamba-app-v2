@@ -27302,3 +27302,293 @@ compris la vôtre. Mettez la règle dans la CI.
   changer, et mesurez-le.
 - **`it.failing` et bornes mobiles** : deux façons d'écrire un rappel qui survit
   à l'oubli. La première pour un cas, la seconde pour un volume.
+
+---
+
+# Chapitre — Donner un domicile à une couleur, et vérifier ses propres mutations (D185)
+
+> **Ce que ce chapitre apprend.** Pourquoi un balayage **hexadécimal** manque ce
+> qu'un balayage **en espace de teinte** trouve. Comment choisir entre jeton
+> Tailwind et variable CSS **par la mesure** et non par le goût. Pourquoi un
+> remplacement d'identifiant doit connaître la grammaire des `import`. Et la
+> leçon la plus utile du lot : **une mutation qui ne mute rien est verte pour la
+> pire des raisons** — y compris quand c'est vous qui l'écrivez pour vérifier
+> votre garde.
+
+## 1. Compter en hexadécimal cache la dérive
+
+Mon audit listait les teintes par fréquence :
+
+```
+ 432  #FF9900
+  65  #F08700
+  63  #FFB84D
+  ...
+```
+
+…avec un plancher d'affichage. `#CC7A00`, qui n'avait que **deux** occurrences,
+est passé dessous. C'est un vrai membre de la famille — le mangue assombri d'une
+icône — et il m'a échappé.
+
+Le balayage qui le trouve ne compte pas des chaînes, il **mesure des couleurs** :
+
+```python
+import colorsys
+r, g, b = (int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
+teinte, sat, lum = colorsys.rgb_to_hls(r, g, b)
+if 20 <= teinte * 360 <= 50 and sat > 0.25:
+    print(hex_, n)      # tout l'orange/ambre, même à UNE occurrence
+```
+
+Ce que ça révèle est bien plus intéressant qu'un oubli :
+
+| | variantes trouvées |
+|---|---|
+| mangues **sombres** | `#F08700`, `#E07A00`, `#CC7A00`, `#E68A00`, `#D97F00` |
+| mangues **clairs** | `#FFB84D`, `#FFB347` |
+| « fonds clairs » | `#FFF6E8`, `#FFF7E8`, `#FFF6EA` — à **1-2 points sur 255** |
+
+> **L'absence de jeton n'a pas seulement laissé une dette : elle a PRODUIT la
+> dérive.** Chaque développeur qui avait besoin d'« un mangue un peu plus
+> sombre » en a fabriqué un.
+
+Et la leçon de méthode : *un recensement qui trie par fréquence cache ce qui est
+rare, et ce qui est rare est exactement ce qui a dérivé.*
+
+## 2. Jeton ou variable CSS : la mesure tranche
+
+Une variable CSS est séduisante — lisible par le CSS **et** par les styles en
+ligne. Un comptage l'écarte :
+
+```sh
+$ grep -rhoE "[a-z:-]*-\[#FF9900\]/[0-9]+" apps/user-ui/src --include="*.ts*" | sort | uniq -c
+  10 focus:ring-[#FF9900]/20
+  10 dark:bg-[#FF9900]/10
+   6 focus-visible:ring-[#FF9900]/30
+   ...
+```
+
+Beaucoup de modificateurs d'opacité. Or :
+
+```css
+/* une variable comme VALEUR de couleur */
+.bg-mango { background-color: var(--yamba-mango); }
+/* `bg-mango/10` ne peut rien faire : la valeur est opaque au moteur */
+```
+
+Pour que `/alpha` marche avec une variable, il faut la forme **en canaux** :
+
+```css
+:root { --yamba-mango: 255 153 0; }
+```
+```js
+mango: 'rgb(var(--yamba-mango) / <alpha-value>)'
+```
+
+Ça fonctionne, mais c'est une machinerie de plus, et elle rend la valeur
+inutilisable telle quelle dans un `style={{}}`. Un hexadécimal dans la config
+supporte `/alpha` nativement.
+
+> *On choisit la forme la plus simple qui tient la mesure, pas la plus savante.*
+
+## 3. Un domicile unique, lu par deux mondes
+
+Le problème : `tailwind.config.js` est du CommonJS, les composants du TypeScript.
+Comment une seule source sert les deux ?
+
+**Tailwind 3.3+ lit une configuration TypeScript.** Donc :
+
+```ts
+// src/lib/charte-de-couleurs.ts — LE domicile
+export const MANGO = { repos: '#FF9900', survol: '#F08700', /* … */ } as const;
+export const JETONS_DU_MANGUE = { DEFAULT: MANGO.repos, hover: MANGO.survol, /* … */ } as const;
+```
+```ts
+// tailwind.config.ts
+import { JETONS_DU_MANGUE } from "./src/lib/charte-de-couleurs";
+colors: { mango: JETONS_DU_MANGUE },
+```
+
+Une ligne à changer dans `postcss.config.js`, et c'est tout. **Vérifié avant de
+continuer** : la feuille produite par la config TS est identique à celle de la
+config JS.
+
+`as const` n'est pas décoratif : il rend les valeurs **littérales**, donc la
+fiche qui confronte les deux compare des chaînes exactes et non `string`.
+
+## 4. Remplacer un identifiant demande de connaître la grammaire
+
+Première tentative, naïve :
+
+```js
+s.replace(/\bMANGO\b(?!\.)/g, 'MANGO.repos');
+```
+
+Résultat, 57 fois :
+
+```ts
+import { MANGO.repos } from "./BookingFormUi";   // ← syntaxe invalide
+```
+
+`tsc` a crié (9 erreurs). Mais la leçon n'est pas « il fallait une meilleure
+regex » : c'est qu'**un identifiant n'a pas le même sens selon sa position**.
+Dans un `import`, `MANGO` est un *spécificateur* ; dans le corps, c'est une
+*référence*. Un remplacement textuel ne distingue pas les deux.
+
+Le script correct indexe d'abord les lignes qui appartiennent à une instruction
+`import` — **y compris multi-lignes** :
+
+```js
+function indexerLesImports(lignes) {
+  const dedans = new Set(); let ouvert = false;
+  lignes.forEach((l, i) => {
+    if (ouvert) { dedans.add(i); if (/^\}\s*from\s/.test(l) || /;\s*$/.test(l)) ouvert = false; return; }
+    if (/^import\b/.test(l)) {
+      dedans.add(i);
+      if (/\{\s*$/.test(l) || (l.includes('{') && !l.includes('}'))) ouvert = true;
+    }
+  });
+  return dedans;
+}
+```
+
+…puis ne remplace que **hors** de cet ensemble. Pour ce genre de tâche, un
+codemod sur l'AST (`ts-morph`, `jscodeshift`) est plus sûr ; une regex est
+acceptable à condition de modéliser la structure qu'elle traverse.
+
+**Décision de méthode qui a sauvé du temps** : plutôt que de réparer 57 imports
+cassés, j'ai fait `git checkout -- apps/user-ui/src` et rejoué le script
+*correct* depuis l'état propre. *Réparer les dégâts d'un mauvais outil coûte plus
+cher que de relancer le bon.*
+
+## 5. `"use client"` doit rester la première expression
+
+Un fichier n'avait **aucun** `import`. Mon repli a donc inséré la ligne en tête :
+
+```ts
+import { MANGO } from "@/lib/charte-de-couleurs";
+
+"use client";                      // ← trop tard : ce n'est plus une directive
+```
+
+En JavaScript, une chaîne littérale seule n'est une **directive** que si elle est
+la première expression du module. Précédée de quoi que ce soit, elle devient une
+expression inerte — et le composant devient un composant **serveur**, ce qui
+casse ses hooks au premier rendu.
+
+Rien ne l'aurait dit à la compilation. **Une fiche existante du dépôt l'a dit** :
+
+```
+fautifs → components/dashboard/DashboardUI.tsx → import { MANGO } from "@/lib/charte-de-couleurs";
+```
+
+> *Un garde écrit pour un autre lot a payé celui-ci.* C'est le meilleur argument
+> pour écrire des gardes généraux plutôt que des tests de cas.
+
+## 6. Vérifier ses propres mutations
+
+Pour vérifier que le garde attrape une rechute, j'ai muté :
+
+```python
+s.replace('bg-mango', 'bg-[#FF9900]', 1)
+```
+
+La suite est restée **verte**. Premier réflexe : « le garde ne garde rien ».
+Vérification :
+
+```sh
+$ grep -c "bg-mango" .../UserHero.tsx
+0
+```
+
+Le fichier ne contenait pas `bg-mango`. **Ma mutation n'avait rien muté**, et la
+suite était verte parce que le code était inchangé.
+
+> **Une mutation qui ne mute rien est verte pour la pire des raisons** — exactement
+> le défaut que le test de mutation sert à détecter, commis dans le test de
+> mutation.
+
+Le remède est mécanique, et il faut le prendre comme une règle :
+
+```python
+a = 'border-mango'
+assert s.count(a) >= 1, s.count(a)      # ← la mutation prouve qu'elle a muté
+```
+
+…et, mieux, un `diff` affiché avant de lancer la suite. Rejouée sur
+`border-mango`, qui existe : **2 rouges**.
+
+C'est la troisième fois dans la même journée que le motif « on vise ce qui
+n'existe pas et le vert ne veut rien dire » se présente — après la fiche d'en-tête
+de D182 et les quatre `slice` de D183. **Le point commun : une assertion négative
+ou une absence d'échec ne prouve rien tant qu'on n'a pas prouvé qu'on visait la
+bonne cible.**
+
+## 7. Une preuve qui admet son écart
+
+Le lot 1 pouvait prouver une égalité stricte des couleurs. Celui-ci consolide
+trois quasi-doublons : **deux teintes disparaissent**. Donc on ne peut pas
+prouver l'égalité — mais on peut prouver qu'il n'y a **rien d'autre** :
+
+```python
+ATTENDU = {(255,247,232), (255,246,234)}    # nommé AVANT la mesure
+...
+print('→ exactement l écart annoncé' if disparues == ATTENDU and not apparues else '→ ⚠ écart non prévu')
+```
+
+```
+teintes  avant 114 · après 112
+DISPARUES : ['#FFF6EA', '#FFF7E8']
+APPARUES  : []
+```
+
+> *Une preuve qui admet son écart vaut mieux qu'une égalité qu'on a dû forcer.*
+
+L'écart est **déclaré d'avance** : s'il avait été différent — une teinte de plus
+disparue, une apparue — la comparaison l'aurait dit. C'est ce qui distingue une
+preuve d'une constatation.
+
+## 8. Une exception se garde dans les deux sens
+
+```ts
+const EXCEPTIONS: Record<string, string> = {
+  'src/app/global-error.tsx': "remplace la mise en page RACINE et n'importe aucune feuille de styles…",
+  'src/components/search/TripResultCard.tsx': 'valeur arbitraire composée…',
+};
+```
+
+Deux assertions, et la seconde est celle qu'on oublie :
+
+```ts
+// ① pas une exception de plus
+expect([...parFichier].filter((f) => !(f in EXCEPTIONS))).toEqual([]);
+// ② pas une exception de TROP
+for (const fichier of Object.keys(EXCEPTIONS)) expect(parFichier.has(fichier)).toBe(true);
+// ③ et chaque raison est écrite
+for (const raison of Object.values(EXCEPTIONS)) expect(raison.length).toBeGreaterThan(40);
+```
+
+Sans ②, une exception survit à sa raison et devient un **mensonge** : le fichier
+a été corrigé, la ligne reste, et le prochain lecteur croit que le cas est
+toujours épineux. C'est la leçon d'A224 lot 5, appliquée aux couleurs.
+
+Et les deux raisons retenues ici sont **structurelles**, pas des aveux de
+fatigue : une page d'erreur racine n'a pas de feuille de styles ; un nom de
+classe construit dynamiquement est invisible au scanner de Tailwind, donc la
+classe n'est jamais produite.
+
+## 9. Pour aller plus loin
+
+- **Espaces de couleur** : HSL/HLS sert à *regrouper* des teintes voisines, mais
+  pour juger si deux couleurs sont *perceptiblement* différentes, OKLab et ΔE2000
+  sont les bons outils. Ici un seuil grossier suffisait pour trouver la dérive.
+- **Codemods** : `ts-morph` manipule l'AST TypeScript et ne confondrait jamais un
+  spécificateur d'import avec une référence. À privilégier dès qu'un remplacement
+  dépend de la position syntaxique.
+- **Directives JS** (`"use client"`, `"use strict"`, `"use server"`) : leur
+  sémantique dépend de leur position. Un outil qui insère des imports doit le
+  savoir — et une fiche vaut mieux que la mémoire.
+- **Jetons de design** : les *design tokens* (W3C Design Tokens Community Group)
+  formalisent ce que fait ce lot à la main, avec une source neutre (JSON) et des
+  générateurs par plateforme. Pertinent le jour où la charte devra servir le
+  mobile et le site depuis le même fichier.

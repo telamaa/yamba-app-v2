@@ -142,7 +142,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
         type="button"
         onClick={submit}
         disabled={!canSubmit}
-        className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-4 inline-flex min-h-[42px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? t("sending") : t("cta")}
       </button>

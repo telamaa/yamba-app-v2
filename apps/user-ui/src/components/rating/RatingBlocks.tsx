@@ -280,7 +280,7 @@ export function RatingPublishCard({
           type="button"
           onClick={onPublishAction}
           disabled={!canPublish || isSubmitting}
-          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
         >
           <Send size={14} aria-hidden="true" />
           {isSubmitting ? t("cta.publishing") : t("cta.publish")}

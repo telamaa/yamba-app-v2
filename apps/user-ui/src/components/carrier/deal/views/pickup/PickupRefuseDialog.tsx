@@ -88,7 +88,7 @@ export default function PickupRefuseDialog({
               name={`pickup-refuse-reason-${variant}`}
               checked={reason === r}
               onChange={() => setReason(r)}
-              className="h-4 w-4 accent-[#FF9900]"
+              className="h-4 w-4 accent-mango"
             />
             <span className="text-[13px] text-slate-800 dark:text-slate-200">
               {t(`refuse.reasonOption.${r}`)}

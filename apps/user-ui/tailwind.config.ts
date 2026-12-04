@@ -9,10 +9,17 @@
 // If you are **not** using `--turbo` you can uncomment both lines 1 & 19.
 // A discussion of the issue can be found: https://github.com/nrwl/nx/issues/26510
 
-const defaultTheme = require("tailwindcss/defaultTheme");
+import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
 
-/** @type {import('tailwindcss').Config} */
-module.exports = {
+// D185 — LA couleur de marque vit dans `src/lib/charte-de-couleurs.ts`, et ce
+// fichier l'IMPORTE. C'est tout l'objet du lot : un seul domicile, lu par la
+// configuration ET par les rares composants qui ne peuvent pas employer de
+// classe. Tailwind 3.3+ accepte une configuration TypeScript — `postcss.config.js`
+// pointe désormais sur ce fichier.
+import { JETONS_DU_MANGUE } from "./src/lib/charte-de-couleurs";
+
+const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
@@ -36,8 +43,24 @@ module.exports = {
       fontFamily: {
         sans: ["var(--font-sans)", ...defaultTheme.fontFamily.sans],
       },
+
+      /**
+       * D185 — LA COULEUR DE MARQUE EST IMPORTÉE, PAS ÉCRITE ICI.
+       *
+       * Son domicile est `src/lib/charte-de-couleurs.ts`, qui porte les rôles,
+       * leurs raisons et ce qui n'y appartient pas. Ce fichier ne fait que la
+       * brancher sur Tailwind — *une source de vérité qu'on n'importe pas est un
+       * commentaire* (D110), et elle avait été réécrite vingt-sept fois.
+       *
+       * De l'hexadécimal et non une variable CSS, parce que la famille porte de
+       * nombreux modificateurs d'opacité (`focus:ring-mango/20`,
+       * `dark:bg-mango/10`) qu'une variable casserait.
+       */
+      colors: { mango: JETONS_DU_MANGUE },
     },
   },
   // `@tailwindcss/line-clamp` est intégré à Tailwind ≥ 3.3 (le plugin avertissait à chaque démarrage)
   plugins: [],
 };
+
+export default config;

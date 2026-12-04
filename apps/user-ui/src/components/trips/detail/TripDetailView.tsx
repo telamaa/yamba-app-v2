@@ -97,7 +97,7 @@ export default function TripDetailView({ trip }: Props) {
         <div className="min-w-0">
           <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             {trip.origin.city}{" "}
-            <span className="text-[#FF9900]">→</span> {trip.destination.city}
+            <span className="text-mango">→</span> {trip.destination.city}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {t("trippedBy", {
@@ -109,10 +109,10 @@ export default function TripDetailView({ trip }: Props) {
           {((typeof trip.viewsCount === "number" && trip.viewsCount > 0) || trip.ticketVerified) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {typeof trip.viewsCount === "number" && trip.viewsCount > 0 && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isPopular(trip.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isPopular(trip.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   <Eye size={12} strokeWidth={2.5} />
                   {t("views", { count: trip.viewsCount })}
-                  {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-[#FF9900] px-1.5 text-[10px] text-white">{t("badges.popular")}</span>}
+                  {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-mango px-1.5 text-[10px] text-white">{t("badges.popular")}</span>}
                 </span>
               )}
               {trip.ticketVerified && (
@@ -215,7 +215,7 @@ function OwnerCard({ tripId, compact }: { tripId: string; compact?: boolean }) {
         <button
           type="button"
           onClick={edit}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#FF9900] px-4 text-sm font-bold text-slate-950 transition-all active:scale-[0.99]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-mango px-4 text-sm font-bold text-slate-950 transition-all active:scale-[0.99]"
         >
           <Pencil size={14} />
           {t("owner.edit")}
@@ -225,13 +225,13 @@ function OwnerCard({ tripId, compact }: { tripId: string; compact?: boolean }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#FF9900]/30 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] dark:border-[#FF9900]/25 dark:bg-slate-950">
+    <div className="overflow-hidden rounded-2xl border border-mango/30 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] dark:border-mango/25 dark:bg-slate-950">
       <div className="text-[13px] font-semibold text-slate-900 dark:text-white">{t("owner.title")}</div>
       <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{t("owner.subtitle")}</p>
       <button
         type="button"
         onClick={edit}
-        className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#FF9900] px-4 text-sm font-bold text-slate-950 transition-all hover:bg-[#F08700] active:scale-[0.99]"
+        className="mt-4 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-mango px-4 text-sm font-bold text-slate-950 transition-all hover:bg-mango-hover active:scale-[0.99]"
       >
         <Pencil size={15} />
         {t("owner.edit")}

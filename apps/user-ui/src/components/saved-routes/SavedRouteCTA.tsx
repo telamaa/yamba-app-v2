@@ -61,8 +61,8 @@ export default function SavedRouteCTA({
   if (variant === "noResults") {
     return (
       <>
-        <div className="rounded-2xl border-2 border-dashed border-[#FF9900]/40 bg-orange-50/50 p-8 text-center dark:border-orange-500/30 dark:bg-orange-500/5">
-          <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FF9900]/15 text-[#FF9900]">
+        <div className="rounded-2xl border-2 border-dashed border-mango/40 bg-orange-50/50 p-8 text-center dark:border-orange-500/30 dark:bg-orange-500/5">
+          <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-mango/15 text-mango">
             <BellRing size={22} strokeWidth={2.2} />
           </div>
           <h3 className="mb-2 text-base font-bold text-slate-900 dark:text-white">
@@ -74,7 +74,7 @@ export default function SavedRouteCTA({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9900] px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
           >
             <Sparkles size={14} />
             {t("noResultsCta")}
@@ -98,7 +98,7 @@ export default function SavedRouteCTA({
     <>
       <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
-          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-50 text-[#FF9900] dark:bg-orange-500/15">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-orange-50 text-mango dark:bg-orange-500/15">
             <Bell size={16} strokeWidth={2.2} />
           </div>
           <div>
@@ -113,7 +113,7 @@ export default function SavedRouteCTA({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FF9900] px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-mango px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <Sparkles size={12} />
           {t("bannerCta")}

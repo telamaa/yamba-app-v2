@@ -160,7 +160,7 @@ export default function TripPricingBottomSheet({
           <button
             type="button"
             onClick={handleViewTrip}
-            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#FF9900] px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-[#F08700] active:bg-[#E07A00]"
+            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-mango px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover active:bg-mango-active"
           >
             {t("pricingSheet.viewTrip")}
           </button>

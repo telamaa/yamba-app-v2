@@ -76,7 +76,7 @@ export default function StepRecipient({
                 value={draft.recipient.phonePrefix}
                 onChange={(e) => setRecipient({ phonePrefix: e.target.value })}
                 aria-label={t("step2.form.phonePrefix")}
-                className="h-11 w-[9.5rem] shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-900 focus:border-[#FF9900] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-11 w-[9.5rem] shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-900 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 {PHONE_PREFIXES.map((c) => (
                   <option key={c.code} value={c.prefix}>

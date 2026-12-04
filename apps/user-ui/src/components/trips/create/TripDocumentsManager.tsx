@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useImageKitUpload, MAX_SIZE_MB } from "@/hooks/useImageKitUpload";
 import apiClient from "@/lib/api-client";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type TripDocument = {
   id: string;
@@ -39,7 +40,6 @@ type Props = {
   canEdit?: boolean;
 };
 
-const MANGO = "#FF9900";
 
 function formatSize(bytes: number | null): string {
   if (!bytes) return "";
@@ -270,19 +270,19 @@ export default function TripDocumentsManager({
           className={[
             "mb-3 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center transition-all",
             isDragging
-              ? "border-[#FF9900] bg-[#FF9900]/5"
+              ? "border-mango bg-mango/5"
               : "border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600",
             isUploading ? "pointer-events-none opacity-60" : "",
           ].join(" ")}
         >
           {isUploading ? (
             <>
-              <Loader2 size={16} className="animate-spin" style={{ color: MANGO }} />
+              <Loader2 size={16} className="animate-spin" style={{ color: MANGO.repos }} />
               <p className="mt-1.5 text-[12px] font-medium text-slate-700 dark:text-slate-300">
                 {progress}%
               </p>
               <div className="mt-1.5 h-1 w-24 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div className="h-full transition-all" style={{ width: `${progress}%`, background: MANGO }} />
+                <div className="h-full transition-all" style={{ width: `${progress}%`, background: MANGO.repos }} />
               </div>
             </>
           ) : (
@@ -359,7 +359,7 @@ export default function TripDocumentsManager({
                     className="block max-w-full text-left"
                   >
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[12px] font-medium text-slate-900 hover:text-[#FF9900] dark:text-white">
+                      <p className="truncate text-[12px] font-medium text-slate-900 hover:text-mango dark:text-white">
                         {doc.originalName ?? "Document"}
                       </p>
                       {status === "VERIFIED" && (

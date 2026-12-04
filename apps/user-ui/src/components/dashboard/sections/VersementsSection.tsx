@@ -258,7 +258,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
             onClick={() => void ouvrirLeFormulaire()}
             disabled={occupe}
             aria-busy={occupe}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 text-[13px] font-semibold text-slate-900 transition-colors hover:bg-[#F08700] disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13px] font-semibold text-slate-900 transition-colors hover:bg-mango-hover disabled:opacity-60"
           >
             {occupe ? t("ouverture.encours") : t(`gestes.${apparence.geste}`)}
           </button>

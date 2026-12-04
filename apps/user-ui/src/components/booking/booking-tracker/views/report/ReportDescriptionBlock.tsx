@@ -44,7 +44,7 @@ export default function ReportDescriptionBlock({
         placeholder={t("report.description.placeholder", { recipientFirstName })}
         rows={compact ? 4 : 5}
         className={
-          "w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#FF9900] focus:outline-none focus:ring-2 focus:ring-[#FF9900]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 " +
+          "w-full resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none focus:ring-2 focus:ring-mango/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500 " +
           (compact ? "text-[13px]" : "text-[14px]")
         }
       />

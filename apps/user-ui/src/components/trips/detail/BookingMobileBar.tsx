@@ -50,7 +50,7 @@ export default function BookingMobileBar({ trip }: Props) {
         <button
           type="button"
           onClick={handleReserve}
-          className="flex-1 rounded-full bg-[#FF9900] px-4 py-3 text-sm font-bold text-slate-950 transition-all active:scale-[0.99]"
+          className="flex-1 rounded-full bg-mango px-4 py-3 text-sm font-bold text-slate-950 transition-all active:scale-[0.99]"
         >
           {t("booking.reserve")}
         </button>

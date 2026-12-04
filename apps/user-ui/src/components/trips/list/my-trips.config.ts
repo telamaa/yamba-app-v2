@@ -61,7 +61,6 @@ export type TripListItem = {
 
 /* ── Colors ───────────────────────────────── */
 
-export const MANGO = "#FF9900";
 export const TEAL = "#0F766E";
 
 /* ── Status display config ────────────────── */

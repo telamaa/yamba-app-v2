@@ -95,7 +95,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
         <button
           type="button"
           onClick={handleReserve}
-          className="w-full rounded-full bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-[#F08700] active:scale-[0.99]"
+          className="w-full rounded-full bg-mango px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99]"
         >
           {t("booking.reserve")}
         </button>

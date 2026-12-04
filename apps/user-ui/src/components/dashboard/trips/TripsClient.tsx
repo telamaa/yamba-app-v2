@@ -18,8 +18,8 @@ import {
   type TripGroup,
 } from "./trips.types";
 import { formatMoney } from "./trips.format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 /** Gains pas encore versés (deals engagés non COMPLETED) */
 function getUpcomingEarnings(trips: CarrierTripItem[]): number {
@@ -162,7 +162,7 @@ export default function TripsClient() {
           type="button"
           onClick={() => router.push("/dashboard/create")}
           className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-medium text-slate-900 transition-[filter] hover:brightness-95"
-          style={{ backgroundColor: MANGO }}
+          style={{ backgroundColor: MANGO.repos }}
         >
           <Plus size={15} strokeWidth={2.5} />
           <span className="hidden sm:inline">{t("publishTrip")}</span>

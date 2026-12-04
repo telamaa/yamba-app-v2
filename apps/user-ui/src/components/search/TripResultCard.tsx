@@ -221,13 +221,13 @@ export default function TripResultCard({
         border border-slate-200 bg-white
         shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.04)]
         transition-all duration-200
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900] focus-visible:ring-offset-2
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango focus-visible:ring-offset-2
         dark:focus-visible:ring-offset-slate-950
-        hover:border-[#FF9900]/40
+        hover:border-mango/40
         hover:shadow-[0_4px_24px_rgba(255,153,0,0.1),0_2px_8px_rgba(255,153,0,0.06)]
         dark:border-slate-800/80 dark:bg-slate-900
         dark:shadow-[0_1px_2px_rgba(0,0,0,0.3),0_4px_16px_rgba(0,0,0,0.2)]
-        dark:hover:border-[#FF9900]/30
+        dark:hover:border-mango/30
         dark:hover:shadow-[0_4px_24px_rgba(255,153,0,0.15)]
       "
     >
@@ -281,11 +281,11 @@ export default function TripResultCard({
           <div className="relative flex w-full items-center gap-1.5">
             <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
             <div className="relative h-px flex-1 bg-slate-200 dark:bg-slate-800">
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-0.5 text-[#FF9900] dark:bg-slate-900">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-0.5 text-mango dark:bg-slate-900">
                 <TransportIcon mode={item.transportMode} size={12} />
               </div>
             </div>
-            <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9900]" />
+            <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-mango" />
           </div>
           {stopsLabel && (
             <div className="text-[10px] text-slate-400 dark:text-slate-500">
@@ -305,7 +305,7 @@ export default function TripResultCard({
                 {times.arrival}
               </span>
               {times.nextDay && (
-                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-[#FF9900]/15 px-1 text-[9px] font-bold text-amber-700 dark:text-[#FFB84D]">
+                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-mango/15 px-1 text-[9px] font-bold text-amber-700 dark:text-mango-on-dark">
                   +1
                 </sup>
               )}
@@ -434,7 +434,7 @@ export default function TripResultCard({
                 "absolute overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800",
                 item.superTripper ? "inset-[3px]" : "inset-0",
                 item.profileVerified || item.superTripper
-                  ? "border-2 border-[#FF9900]"
+                  ? "border-2 border-mango"
                   : "border border-slate-300 dark:border-slate-700",
               ].join(" ")}
             >
@@ -454,7 +454,7 @@ export default function TripResultCard({
               )}
             </div>
             {item.profileVerified && !item.superTripper && (
-              <div className="absolute -bottom-0.5 -right-0.5 z-10 grid h-4 w-4 place-items-center rounded-full border-2 border-white bg-[#FF9900] text-slate-950 dark:border-slate-900">
+              <div className="absolute -bottom-0.5 -right-0.5 z-10 grid h-4 w-4 place-items-center rounded-full border-2 border-white bg-mango text-slate-950 dark:border-slate-900">
                 <BadgeCheck size={9} strokeWidth={2.4} />
               </div>
             )}
@@ -476,7 +476,7 @@ export default function TripResultCard({
                 <span className="inline-flex items-center gap-0.5 text-[11px]">
                   <Star
                     size={11}
-                    className="fill-[#FFB84D] text-[#FFB84D]"
+                    className="fill-mango-on-dark text-mango-on-dark"
                     strokeWidth={0}
                   />
                   <span className="font-semibold text-slate-900 dark:text-white">
@@ -496,13 +496,13 @@ export default function TripResultCard({
                 {/* D5 / C-PR6 — signal de popularité : pastille lisible, badge « Populaire » à partir de 20 vues */}
                 {/* D100 4A — sous MIN_SHOWN_VIEWS, le compteur dessert le trajet. */}
                 {showsViews(item.viewsCount) && (
-                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
+                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
                     <Eye size={10} strokeWidth={2.5} />
                     {isPopular(item.viewsCount) ? t("badges.popular") : t("views", { count: item.viewsCount })}
                   </span>
                 )}
                 {item.superTripper && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FFF6E8] px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-mango-tint px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark">
                     <Award size={9} strokeWidth={2.5} />
                     {t("badges.superTripper")}
                   </span>

@@ -13,8 +13,8 @@ import { Inbox } from "lucide-react";
 import { useMyDeals } from "@/hooks/useMyDeals";
 import { groupDealsByTrip, countPending } from "./my-deals.adapter";
 import TripDealRow from "./TripDealRow";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 export default function TripDealsSection({ tripId }: { tripId: string }) {
   const t = useTranslations("myTrips");
@@ -42,7 +42,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
         {pending > 0 && (
           <span
             className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{ background: "rgba(255,153,0,0.10)", color: MANGO }}
+            style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
           >
             {t("list.demands", { count: pending })}
           </span>

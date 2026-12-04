@@ -13,8 +13,9 @@ import {
   MobileTab,
   type SectionKey,
 } from "@/app/[locale]/dashboard/dashboard.config";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO_DARK = "#CC7A00";
+const MANGO_DARK = MANGO.profond;
 
 // Helper local : résout une SectionKey vers son path URL (slug ou key)
 function getPathForSection(key: SectionKey): string {
@@ -72,7 +73,7 @@ export default function DashboardMobileNav() {
               {tab.key === "activity" && activityBadge > 0 && (
                 <span
                   aria-label={String(activityBadge)}
-                  className="absolute -right-2.5 -top-1.5 grid min-h-[16px] min-w-[16px] place-items-center rounded-full bg-[#FF9900] px-1 text-[10px] font-bold leading-none text-slate-950"
+                  className="absolute -right-2.5 -top-1.5 grid min-h-[16px] min-w-[16px] place-items-center rounded-full bg-mango px-1 text-[10px] font-bold leading-none text-slate-950"
                 >
                   {activityBadge > 9 ? "9+" : activityBadge}
                 </span>

@@ -14,8 +14,8 @@ import { getCategoryOptions } from "./create-trip.copy";
 import { PARCEL_FAMILIES } from "./create-trip.config";
 import { formatMoney, formatPerKg } from "@/lib/pricing-example";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const TEAL = "#0F766E";
 
 /* ── Public helpers (also used by StepReview) ─────── */
@@ -208,7 +208,7 @@ export default function TripPublicPreview({
           ) : (
             <span
               className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-medium text-white"
-              style={{ backgroundColor: MANGO }}
+              style={{ backgroundColor: MANGO.repos }}
             >
               {initials}
             </span>
@@ -248,7 +248,7 @@ export default function TripPublicPreview({
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span
               className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold"
-              style={{ backgroundColor: "rgba(255,153,0,0.12)", color: MANGO }}
+              style={{ backgroundColor: "rgba(255,153,0,0.12)", color: MANGO.repos }}
             >
               {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
             </span>
@@ -270,7 +270,7 @@ export default function TripPublicPreview({
                     "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
                     refused
                       ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                      : "text-slate-900 dark:text-[#FFB84D]",
+                      : "text-slate-900 dark:text-mango-on-dark",
                   ].join(" ")}
                   style={refused ? undefined : { backgroundColor: "rgba(255,153,0,0.12)" }}
                 >
@@ -312,7 +312,7 @@ export default function TripPublicPreview({
             <MapPin
               size={12}
               className="mt-0.5 flex-shrink-0"
-              style={{ color: MANGO }}
+              style={{ color: MANGO.repos }}
             />
             <span>
               <span className="font-medium text-slate-700 dark:text-slate-300">
@@ -325,7 +325,7 @@ export default function TripPublicPreview({
             <Flag
               size={12}
               className="mt-0.5 flex-shrink-0"
-              style={{ color: MANGO }}
+              style={{ color: MANGO.repos }}
             />
             <span>
               <span className="font-medium text-slate-700 dark:text-slate-300">

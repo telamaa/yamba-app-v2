@@ -14,7 +14,7 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { MANGO, TEAL_DONE } from "./BookingFormUi";
+import { TEAL_DONE } from "./BookingFormUi";
 import type { Step } from "./booking.types";
 import {
   ETAPES_DE_RESERVATION,
@@ -22,6 +22,7 @@ import {
   cleDEtape,
   etiquetteDuPasAPas,
 } from "@/lib/booking/pas-a-pas";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type Props = {
   current: Step;
@@ -67,12 +68,12 @@ export default function BookingStepperDesktop({
                 className="flex h-7 w-7 items-center justify-center rounded-full border text-[12px] font-medium transition-colors"
                 style={{
                   backgroundColor: isActive
-                    ? MANGO
+                    ? MANGO.repos
                     : isDone
                       ? TEAL_DONE
                       : "transparent",
                   borderColor: isActive
-                    ? MANGO
+                    ? MANGO.repos
                     : isDone
                       ? TEAL_DONE
                       : "rgba(148, 163, 184, 0.5)",

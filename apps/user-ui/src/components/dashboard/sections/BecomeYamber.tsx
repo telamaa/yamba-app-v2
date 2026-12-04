@@ -7,8 +7,8 @@ import useUser from "@/hooks/useUser";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import SectionHeader from "@/components/dashboard/SectionHeader";
 import { CardSection, EmptyState, SettingRow } from "@/components/dashboard/DashboardUI";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
   const { user } = useUser();
@@ -153,7 +153,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
                     type="button"
                     onClick={() => router.push("/carrier/onboarding?step=stripe")}
                     className="mt-3 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
-                    style={{ backgroundColor: MANGO }}
+                    style={{ backgroundColor: MANGO.repos }}
                   >
                     <CreditCard size={14} />
                     {isFr ? "Configurer Stripe" : "Configure Stripe"}

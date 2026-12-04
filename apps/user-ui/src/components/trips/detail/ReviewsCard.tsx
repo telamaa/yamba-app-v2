@@ -27,7 +27,7 @@ export default function ReviewsCard({ tripper }: Props) {
           {t("reviews.title", { firstName: tripper.firstName })}
         </h2>
         <span className="inline-flex items-center gap-1 text-xs">
-          <Star size={12} className="fill-[#FFB84D] text-[#FFB84D]" strokeWidth={0} />
+          <Star size={12} className="fill-mango-on-dark text-mango-on-dark" strokeWidth={0} />
           <span className="font-bold text-slate-900 dark:text-white">{ratingFormatted}</span>
           <span className="text-slate-500 dark:text-slate-400">({tripper.carrier.ratingsCount})</span>
         </span>
@@ -46,7 +46,7 @@ export default function ReviewsCard({ tripper }: Props) {
         <Link
           // Recette 5.32 : `/tripper/<id>` n'existe pas (404) — les avis vivent sur la page publique `/u/<slug>`.
           href={`/u/${tripper.publicSlug}`}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 transition-colors hover:text-[#FF9900] dark:text-[#FFB84D]"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-amber-700 transition-colors hover:text-mango dark:text-mango-on-dark"
         >
           {t("reviews.viewAll", { count: tripper.carrier.ratingsCount })}
           <ChevronRight size={14} />

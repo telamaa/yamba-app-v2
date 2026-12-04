@@ -30,7 +30,7 @@ export function SurchargePills({
       {pills.map((c) => (
         <span
           key={c.familyKey}
-          className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-${size} font-semibold text-slate-900 dark:text-[#FFB84D]`}
+          className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-${size} font-semibold text-slate-900 dark:text-mango-on-dark`}
           style={{ backgroundColor: "rgba(255,153,0,0.12)" }}
         >
           {t("card.surcharge", { family: t(`families.${c.familyKey}`), pct: c.surchargePct ?? 0 })}

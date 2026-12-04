@@ -39,7 +39,7 @@ export default function PayoutBlockedBanner() {
       <button
         type="button"
         onClick={() => router.push("/carrier/onboarding")}
-        className="inline-flex min-h-[40px] flex-shrink-0 items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+        className="inline-flex min-h-[40px] flex-shrink-0 items-center justify-center rounded-xl bg-mango px-4 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
       >
         {t("cta")}
       </button>

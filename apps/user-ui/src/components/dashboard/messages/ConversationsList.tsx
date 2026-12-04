@@ -83,7 +83,7 @@ export default function ConversationsList({
                 )}
               </div>
               {c.unreadCount > 0 && (
-                <span className="mt-1 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#FF9900] px-1.5 text-[11px] font-bold text-slate-950">
+                <span className="mt-1 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-mango px-1.5 text-[11px] font-bold text-slate-950">
                   {c.unreadCount}
                 </span>
               )}

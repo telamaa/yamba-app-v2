@@ -110,7 +110,7 @@ function buildCopy(isFr: boolean) {
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <div className="mt-1.5 flex items-center gap-1.5 text-[12px]" style={{ color: "#FF9900" }}>
+    <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-mango">
       <AlertCircle size={12} className="flex-shrink-0" />
       <span>{message}</span>
     </div>
@@ -327,7 +327,7 @@ export default function CarrierOnboardingWizard() {
     }
   };
 
-  if (userLoading) return <main className="flex min-h-screen items-center justify-center"><Loader2 size={32} className="animate-spin text-[#FF9900]" /></main>;
+  if (userLoading) return <main className="flex min-h-screen items-center justify-center"><Loader2 size={32} className="animate-spin text-mango" /></main>;
   if (!user) return null;
 
   if (isComplete) {
@@ -341,7 +341,7 @@ export default function CarrierOnboardingWizard() {
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">{copy.successTitle}</h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{copy.successSubtitle}</p>
             <div className="mt-8 flex flex-col gap-3">
-              <button type="button" onClick={() => router.push("/trips/create")} className="w-full rounded-lg bg-[#FF9900] px-4 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700]">{copy.publishTrip}</button>
+              <button type="button" onClick={() => router.push("/trips/create")} className="w-full rounded-lg bg-mango px-4 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover">{copy.publishTrip}</button>
               <button type="button" onClick={() => router.push(isStripeOnlyMode ? "/dashboard/yamber" : "/")} className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900">{isStripeOnlyMode ? copy.goDashboard : copy.goHome}</button>
             </div>
           </div>
@@ -359,8 +359,8 @@ export default function CarrierOnboardingWizard() {
   const fieldCls = (hasError: boolean) =>
     `mt-2 w-full rounded-lg border px-4 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:ring-4 dark:bg-slate-950 dark:text-white ${
       hasError
-        ? "border-[#FF9900] focus:border-[#FF9900] focus:ring-[#FF9900]/25"
-        : "border-slate-200 focus:border-[#FF9900]/80 focus:ring-[#FF9900]/25 dark:border-slate-800 dark:focus:border-[#FFAE33]/70"
+        ? "border-mango focus:border-mango focus:ring-mango/25"
+        : "border-slate-200 focus:border-mango/80 focus:ring-mango/25 dark:border-slate-800 dark:focus:border-mango-focus-dark/70"
     }`;
 
   return (
@@ -381,7 +381,7 @@ export default function CarrierOnboardingWizard() {
               const isDone = i < currentIndex;
               return (
                 <div key={step.key} className="flex flex-1 items-center gap-2">
-                  <div className={["flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors", isDone ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : isActive ? "bg-[#FF9900] text-slate-900" : "bg-slate-100 text-slate-400 dark:bg-slate-900 dark:text-slate-500"].join(" ")}>
+                  <div className={["flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors", isDone ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : isActive ? "bg-mango text-slate-900" : "bg-slate-100 text-slate-400 dark:bg-slate-900 dark:text-slate-500"].join(" ")}>
                     {isDone ? <Check size={16} /> : <Icon size={16} />}
                   </div>
                   <span className={["text-sm font-medium", isActive ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500"].join(" ")}>{step.label}</span>
@@ -409,7 +409,7 @@ export default function CarrierOnboardingWizard() {
             {/* Name */}
             <div data-field-error={!!errors.name}>
               <label htmlFor="carrier-name" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.nameLabel} <span className="text-[#FF9900]">*</span>
+                {copy.nameLabel} <span className="text-mango">*</span>
               </label>
               <input
                 id="carrier-name" type="text" value={profile.name}
@@ -425,7 +425,7 @@ export default function CarrierOnboardingWizard() {
             {/* Bio */}
             <div data-field-error={!!errors.bio}>
               <label htmlFor="carrier-bio" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.bioLabel} <span className="text-[#FF9900]">*</span>
+                {copy.bioLabel} <span className="text-mango">*</span>
               </label>
               <div className="relative mt-2">
                 <textarea
@@ -436,8 +436,8 @@ export default function CarrierOnboardingWizard() {
                   maxLength={copy.bioLimit}
                   className={`w-full resize-none rounded-lg border px-4 py-2.5 pb-8 text-sm text-slate-900 outline-none transition-colors focus:ring-4 dark:bg-slate-950 dark:text-white ${
                     errors.bio
-                      ? "border-[#FF9900] focus:border-[#FF9900] focus:ring-[#FF9900]/25"
-                      : "border-slate-200 focus:border-[#FF9900]/80 focus:ring-[#FF9900]/25 dark:border-slate-800 dark:focus:border-[#FFAE33]/70"
+                      ? "border-mango focus:border-mango focus:ring-mango/25"
+                      : "border-slate-200 focus:border-mango/80 focus:ring-mango/25 dark:border-slate-800 dark:focus:border-mango-focus-dark/70"
                   }`}
                 />
                 <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-500 dark:text-amber-400" : "text-slate-400 dark:text-slate-500"].join(" ")}>
@@ -450,10 +450,10 @@ export default function CarrierOnboardingWizard() {
             {/* Address */}
             <div data-field-error={!!errors.address}>
               <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.addressLabel} <span className="text-[#FF9900]">*</span>
+                {copy.addressLabel} <span className="text-mango">*</span>
               </label>
               <div className={`relative z-[50] mt-2 rounded-lg border px-4 py-2.5 dark:bg-slate-950 ${
-                errors.address ? "border-[#FF9900]" : "border-slate-200 dark:border-slate-800 bg-white"
+                errors.address ? "border-mango" : "border-slate-200 dark:border-slate-800 bg-white"
               }`}>
                 <CityAutocomplete
                   value={profile.addressText}
@@ -498,7 +498,7 @@ export default function CarrierOnboardingWizard() {
               <button type="button" onClick={() => router.back()} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
                 <ArrowLeft size={16} className="mr-2" />{copy.back}
               </button>
-              <button type="button" onClick={handleSaveProfile} disabled={isSaving} className="inline-flex h-12 items-center justify-center rounded-2xl bg-[#FF9900] px-6 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" onClick={handleSaveProfile} disabled={isSaving} className="inline-flex h-12 items-center justify-center rounded-2xl bg-mango px-6 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">
                 {isSaving ? <><Loader2 size={16} className="mr-2 animate-spin" />{copy.saving}</> : <>{copy.continue}<ArrowRight size={16} className="ml-2" /></>}
               </button>
             </div>

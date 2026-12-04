@@ -28,8 +28,8 @@ import type { ShipmentListItem } from "@/components/dashboard/shipments/shipment
 import type { CarrierTripItem } from "@/components/dashboard/trips/trips.types";
 import { deriveHomeActions, type HomeAction } from "./home.types";
 import HomeQuickLinks from "./HomeQuickLinks";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 type Props = { source?: "live" | "preview" };
 
@@ -293,7 +293,7 @@ function LiveActionRow({
         </span>
         <span
           className="inline-flex whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900 transition-[filter] group-hover:brightness-95"
-          style={{ backgroundColor: MANGO }}
+          style={{ backgroundColor: MANGO.repos }}
         >
           {content.cta}
         </span>

@@ -1,8 +1,8 @@
 "use client";
 
 import type { Step } from "../create-trip.types";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const TEAL = "#0F766E";
 
 export default function MobileBottomBar({
@@ -59,7 +59,7 @@ export default function MobileBottomBar({
             type="button"
             onClick={onNext}
             className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-slate-900 transition-transform active:scale-[0.97]"
-            style={{ backgroundColor: MANGO }}
+            style={{ backgroundColor: MANGO.repos }}
           >
             {continueLabel}
           </button>
@@ -84,7 +84,7 @@ export default function MobileBottomBar({
             className="h-1 rounded-full transition-all duration-300"
             style={{
               width: n === step ? 20 : 6,
-              backgroundColor: n <= step ? MANGO : "rgba(148,163,184,0.3)",
+              backgroundColor: n <= step ? MANGO.repos : "rgba(148,163,184,0.3)",
             }}
           />
         ))}

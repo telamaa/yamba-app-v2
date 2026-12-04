@@ -59,7 +59,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-16" role="alert" aria-live="assertive">
-      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#FF9900]/15 text-amber-700 dark:text-[#FFAE33]">
+      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-mango/15 text-amber-700 dark:text-mango-focus-dark">
         <AlertTriangle size={24} aria-hidden />
       </div>
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("title")}</h1>
@@ -76,7 +76,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
         <button
           type="button"
           onClick={() => (outdated ? window.location.reload() : reset())}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9900] px-5 py-2.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <RefreshCw size={14} aria-hidden />
           {outdated ? t("reload") : t("retry")}

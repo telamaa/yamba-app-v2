@@ -48,7 +48,7 @@ export default function TripperBlock({
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-950 dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.3),0_2px_8px_-2px_rgba(0,0,0,0.2)]">
       {/* Header */}
       <header className="mb-5 flex items-center gap-2">
-        <Package size={18} className="text-[#FF9900]" />
+        <Package size={18} className="text-mango" />
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           {t("title")}
         </h2>
@@ -83,7 +83,7 @@ export default function TripperBlock({
           {tripper.availableTripsCount > tripper.availableTripsPreview.length && (
             <button
               type="button"
-              className="text-xs font-semibold text-[#FF9900] transition-colors hover:text-[#F08700]"
+              className="text-xs font-semibold text-mango transition-colors hover:text-mango-hover"
             >
               {t("viewAllTrips")}
             </button>
@@ -115,7 +115,7 @@ export default function TripperBlock({
       <div>
         <div className="mb-3 flex items-center justify-between">
           <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <Star size={12} className="fill-[#FF9900] text-[#FF9900]" />
+            <Star size={12} className="fill-mango text-mango" />
             {t("reviewsHeader", {
               count: tripper.reviewsCount,
               average: ratingLabel,
@@ -124,7 +124,7 @@ export default function TripperBlock({
           {tripper.reviewsCount > tripper.reviewsPreview.length && (
             <button
               type="button"
-              className="text-xs font-semibold text-[#FF9900] transition-colors hover:text-[#F08700]"
+              className="text-xs font-semibold text-mango transition-colors hover:text-mango-hover"
             >
               {t("viewAllReviews")}
             </button>
@@ -169,7 +169,7 @@ function EmptyState({
         <button
           type="button"
           onClick={onCtaClick}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF9900] transition-colors hover:text-[#F08700]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-mango transition-colors hover:text-mango-hover"
         >
           {ctaIcon}
           {ctaLabel}
@@ -185,7 +185,7 @@ function RoutePill({ route }: { route: PublicTopRoute }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
       {route.originCity}
-      <ArrowRight size={11} className="text-[#FF9900]" />
+      <ArrowRight size={11} className="text-mango" />
       {route.destinationCity}
       <span className="text-slate-500 dark:text-slate-400">
         · {t("routeCount", { count: route.count })}
@@ -201,10 +201,10 @@ function TripPreviewCard({ trip }: { trip: PublicTripPreview }) {
   return (
     <Link
       href={getTripDetailHref(trip.id)}
-      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5 text-slate-900 transition-colors hover:border-[#FF9900] dark:border-slate-800 dark:text-white dark:hover:border-[#FF9900]"
+      className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5 text-slate-900 transition-colors hover:border-mango dark:border-slate-800 dark:text-white dark:hover:border-mango"
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <TransportIcon size={16} className="shrink-0 text-[#FF9900]" />
+        <TransportIcon size={16} className="shrink-0 text-mango" />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">
             {trip.originCity} → {trip.destinationCity}
@@ -253,7 +253,7 @@ function ReviewCard({ review }: { review: PublicReview }) {
               aria-hidden="true"
               className={
                 i < Math.round(review.rating)
-                  ? "fill-[#FF9900] text-[#FF9900]"
+                  ? "fill-mango text-mango"
                   : "text-slate-300 dark:text-slate-700"
               }
             />

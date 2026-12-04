@@ -109,7 +109,7 @@ export default function RatingMobile(props: RatingViewProps) {
             type="button"
             onClick={props.onPublishAction}
             disabled={!props.canPublish || props.isSubmitting}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
           >
             <Send size={14} aria-hidden="true" />
             {props.isSubmitting ? t("cta.publishing") : t("cta.publishShort")}

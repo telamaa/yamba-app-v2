@@ -22,7 +22,7 @@ const StepPayment = dynamic(() => import("./steps/StepPayment"), {
   ssr: false,
   loading: () => (
     <div className="flex min-h-[240px] items-center justify-center">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-[#FF9900]" />
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-mango" />
     </div>
   ),
 });

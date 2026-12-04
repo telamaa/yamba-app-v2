@@ -164,7 +164,7 @@ export default function StripeCallbackPage() {
   return (
     <main className="flex min-h-[70vh] items-center justify-center px-4">
       <div className="text-center" aria-busy="true">
-        <Loader2 size={32} className="mx-auto animate-spin text-[#FF9900]" aria-hidden="true" />
+        <Loader2 size={32} className="mx-auto animate-spin text-mango" aria-hidden="true" />
         <p className="mt-4 text-[13px] text-slate-500 dark:text-slate-400">{t("chargement")}</p>
       </div>
     </main>

@@ -28,8 +28,8 @@ import StepConditions from "./steps/StepConditions";
 import StepReview from "./steps/StepReview";
 import MobileBottomBar from "./mobile/MobileBottomBar";
 import useUser from "@/hooks/useUser";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const EMPTY_ERRORS: ValidationErrors = {};
 
 // IMPORTANT: doit rester identique à CreateTripWizard.tsx (même clé sessionStorage).
@@ -246,7 +246,7 @@ export default function CreateTripMobile() {
   if (isLoadingEdit) {
     return (
       <div className="fixed inset-0 z-[200] flex items-center justify-center bg-white dark:bg-slate-950 md:hidden">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-[#FF9900]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-mango" />
       </div>
     );
   }
@@ -269,7 +269,7 @@ export default function CreateTripMobile() {
 
       {/* Progress bar */}
       <div className="h-[2px] w-full bg-slate-100 dark:bg-slate-900">
-        <div className="h-full transition-all duration-500" style={{ width: `${((step - 1) / 3) * 100 + completionPercent / 3}%`, backgroundColor: MANGO }} />
+        <div className="h-full transition-all duration-500" style={{ width: `${((step - 1) / 3) * 100 + completionPercent / 3}%`, backgroundColor: MANGO.repos }} />
       </div>
 
       {publie !== null ? (
@@ -327,7 +327,7 @@ export default function CreateTripMobile() {
             <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{copy.almostDoneSub}</p>
             <div className="mt-5 flex gap-3">
               <button type="button" onClick={() => { setShowExitGuard(false); router.back(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>
-              <button type="button" onClick={() => setShowExitGuard(false)} className="flex-1 rounded-lg py-3 text-[13px] font-medium text-slate-900" style={{ backgroundColor: MANGO }}>{copy.stayAndFinish}</button>
+              <button type="button" onClick={() => setShowExitGuard(false)} className="flex-1 rounded-lg py-3 text-[13px] font-medium text-slate-900" style={{ backgroundColor: MANGO.repos }}>{copy.stayAndFinish}</button>
             </div>
           </div>
         </div>

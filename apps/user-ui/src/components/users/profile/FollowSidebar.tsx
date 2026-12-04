@@ -109,7 +109,7 @@ export default function FollowSidebar({ user }: Props) {
               className={`mb-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition-colors disabled:opacity-50 ${
                 isFollowed
                   ? "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:hover:bg-slate-900"
-                  : "bg-[#FF9900] text-slate-950 hover:bg-[#F08700]"
+                  : "bg-mango text-slate-950 hover:bg-mango-hover"
               }`}
             >
               <Heart
@@ -156,7 +156,7 @@ export default function FollowSidebar({ user }: Props) {
           <div className="space-y-1.5">
             {user.follow.followersCount > 0 && (
               <p className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                <Users size={12} className="text-[#FF9900]" />
+                <Users size={12} className="text-mango" />
                 <span className="font-bold">{user.follow.followersCount}</span>
                 {t("followersLabel", {
                   count: user.follow.followersCount,
@@ -216,7 +216,7 @@ function NotifyToggle({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[#FF9900]" : "bg-slate-300 dark:bg-slate-700"
+          checked ? "bg-mango" : "bg-slate-300 dark:bg-slate-700"
         }`}
       >
         <span

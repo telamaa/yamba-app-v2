@@ -73,7 +73,7 @@ export default function BookingClient({ tripId }: Props) {
           <button
             type="button"
             onClick={() => router.push("/search")}
-            className="rounded-full bg-[#FF9900] px-4 py-2 text-sm font-bold text-slate-950"
+            className="rounded-full bg-mango px-4 py-2 text-sm font-bold text-slate-950"
           >
             {t("findAnother")}
           </button>
@@ -95,7 +95,7 @@ export default function BookingClient({ tripId }: Props) {
         <button
           type="button"
           onClick={handleClose}
-          className="rounded-full bg-[#FF9900] px-4 py-2 text-sm font-bold text-slate-950"
+          className="rounded-full bg-mango px-4 py-2 text-sm font-bold text-slate-950"
         >
           {t("back")}
         </button>
@@ -109,7 +109,7 @@ export default function BookingClient({ tripId }: Props) {
         <button
           type="button"
           onClick={() => router.push("/search")}
-          className="rounded-full bg-[#FF9900] px-4 py-2 text-sm font-bold text-slate-950"
+          className="rounded-full bg-mango px-4 py-2 text-sm font-bold text-slate-950"
         >
           {t("back")}
         </button>
@@ -127,7 +127,7 @@ export default function BookingClient({ tripId }: Props) {
 function BookingFallback() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-[#FF9900]" />
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-mango" />
     </div>
   );
 }

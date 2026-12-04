@@ -88,7 +88,7 @@ export default function HeaderShareTripCTA({ variant = "desktop" }: Props) {
     <button
       type="button"
       onClick={handleShareTrip}
-      className={`${baseClass} rounded-full border bg-white px-4 py-2 text-sm text-slate-700 hover:bg-[#FFF6E8] dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900/60`}
+      className={`${baseClass} rounded-full border bg-white px-4 py-2 text-sm text-slate-700 hover:bg-mango-tint dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900/60`}
       style={{ borderColor: HEADER_COLORS.mango, color: HEADER_COLORS.mango, ...ringStyle }}
     >
       {t("shareTrip")}

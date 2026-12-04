@@ -2,8 +2,8 @@
 
 import { Check } from "lucide-react";
 import type { Step } from "./create-trip.types";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 export default function TripStepper({
                                       step,
@@ -39,7 +39,7 @@ export default function TripStepper({
                 ].join(" ")}
                 style={
                   isDone || isActive
-                    ? { backgroundColor: MANGO, color: "#1a1a1a" }
+                    ? { backgroundColor: MANGO.repos, color: "#1a1a1a" }
                     : undefined
                 }
               >
@@ -67,7 +67,7 @@ export default function TripStepper({
                   className="h-full rounded-full transition-all duration-500"
                   style={{
                     width: isDone ? "100%" : "0%",
-                    backgroundColor: MANGO,
+                    backgroundColor: MANGO.repos,
                   }}
                 />
               </div>

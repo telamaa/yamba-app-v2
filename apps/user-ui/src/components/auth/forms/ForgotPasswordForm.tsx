@@ -120,7 +120,7 @@ export default function ForgotPasswordForm({ heroVisual }: Props) {
                   setEmail(e.target.value);
                   setError(null);
                 }}
-                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 sm:text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 dark:focus:border-[#FFAE33]"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-mango focus:ring-4 focus:ring-mango/20 sm:text-sm dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 dark:focus:border-mango-focus-dark"
               />
             </div>
 
@@ -141,7 +141,7 @@ export default function ForgotPasswordForm({ heroVisual }: Props) {
               type="submit"
               disabled={!emailValid || requestOtpMutation.isPending}
               aria-busy={requestOtpMutation.isPending}
-              className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700] active:bg-[#E07A00] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30"
+              className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover active:bg-mango-active disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30"
             >
               {/* La vague de trois points PREND la place du libellé (arbitrage à l'écran du
                   13/11/2026). Le bouton ne change pas de taille pour autant : il est en

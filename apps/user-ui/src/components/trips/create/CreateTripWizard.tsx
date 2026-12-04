@@ -28,8 +28,8 @@ import { ErrorSummary } from "./TripFormUi";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
 import { preparerLeRetour, retourPossible } from "@/lib/trips/retour-de-trajet";
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const TEAL = "#0F766E";
 const EMPTY_ERRORS: ValidationErrors = {};
 
@@ -236,7 +236,7 @@ export default function CreateTripWizard() {
   if (isLoadingEdit) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-[#FF9900]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-mango" />
       </div>
     );
   }
@@ -250,7 +250,7 @@ export default function CreateTripWizard() {
           <div
             className="h-[3px]"
             style={{
-              background: `linear-gradient(90deg, ${MANGO} 0%, ${MANGO} 50%, ${TEAL} 100%)`,
+              background: `linear-gradient(90deg, ${MANGO.repos} 0%, ${MANGO.repos} 50%, ${TEAL} 100%)`,
             }}
           />
 
@@ -345,7 +345,7 @@ export default function CreateTripWizard() {
                   type="button"
                   onClick={nextStep}
                   className="rounded-lg px-6 py-2.5 text-[13px] font-medium text-slate-900 transition-colors"
-                  style={{ backgroundColor: MANGO }}
+                  style={{ backgroundColor: MANGO.repos }}
                 >
                   {copy.continue}
                 </button>
@@ -395,7 +395,7 @@ export default function CreateTripWizard() {
 }
 
 function triggerConfetti() {
-  const colors = ["#FF9900", "#0F766E", "#FFB84D", "#5DCAA5", "#FF9900"];
+  const colors = [MANGO.repos, "#0F766E", MANGO.surSombre, "#5DCAA5", MANGO.repos];
   if (!document.getElementById("confetti-style")) {
     const style = document.createElement("style");
     style.id = "confetti-style";

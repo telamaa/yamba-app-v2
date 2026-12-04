@@ -20,7 +20,7 @@ export default function UserNotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex items-center justify-center rounded-full bg-[#FF9900] px-5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-[#F08700]"
+        className="inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
       >
         {t("goHome")}
       </Link>

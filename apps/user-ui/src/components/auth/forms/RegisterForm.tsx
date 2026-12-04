@@ -298,9 +298,9 @@ export default function RegisterForm({ heroVisual }: Props) {
   const inputBase =
     "mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 outline-none " +
     "transition-colors placeholder:text-slate-400 " +
-    "focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 " +
+    "focus:border-mango focus:ring-4 focus:ring-mango/20 " +
     "dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 " +
-    "dark:focus:border-[#FFAE33] dark:focus:ring-[#FF9900]/15";
+    "dark:focus:border-mango-focus-dark dark:focus:ring-mango/15";
   const inputError =
     "border-red-300 focus:border-red-400 focus:ring-red-200 dark:border-red-800 dark:focus:border-red-700 dark:focus:ring-red-900/40";
   // D91 — 13 px / 500 en gris moyen, et non 12 px / 600 en quasi-blanc : huit
@@ -535,7 +535,7 @@ export default function RegisterForm({ heroVisual }: Props) {
               <label className="flex cursor-pointer items-start gap-2 text-sm">
                 <input
                   type="checkbox"
-                  className="mt-1 h-4 w-4 flex-shrink-0 rounded border-slate-300 accent-[#FF9900] focus:ring-2 focus:ring-[#FF9900]/30 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-950"
+                  className="mt-1 h-4 w-4 flex-shrink-0 rounded border-slate-300 accent-mango focus:ring-2 focus:ring-mango/30 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-950"
                   {...register("termsAccepted", { required: copy.requiredTerms })}
                 />
                 {/* Revue du 10/11 — la mention légale RECULE : c'est la plus longue
@@ -584,7 +584,7 @@ export default function RegisterForm({ heroVisual }: Props) {
               type="submit"
               disabled={registerMutation.isPending}
               aria-busy={registerMutation.isPending}
-              className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700] active:bg-[#E07A00] disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30"
+              className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover active:bg-mango-active disabled:opacity-60 focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30"
             >
               {/* La vague de trois points PREND la place du libellé (arbitrage à l'écran du
                   13/11/2026). Le bouton ne change pas de taille pour autant : il est en
@@ -634,7 +634,7 @@ export default function RegisterForm({ heroVisual }: Props) {
             {copy.haveAccount}{" "}
             <Link
               href={loginHref}
-              className="text-[#FF9900] hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
+              className="text-mango hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
             >
               {copy.login}
             </Link>

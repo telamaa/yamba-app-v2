@@ -133,7 +133,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
                   refused
                     ? "border-slate-200 bg-slate-50 text-slate-400 line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500"
                     : surcharged
-                      ? "border-[#FF9900]/40 text-slate-900 dark:text-[#FFB84D]"
+                      ? "border-mango/40 text-slate-900 dark:text-mango-on-dark"
                       : "border-teal-700/25 text-slate-700 dark:text-slate-200",
                 ].join(" ")}
                 style={

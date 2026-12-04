@@ -302,7 +302,7 @@ function SocialIcon({ social }: { social: SocialLink }): ReactNode {
     "flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 transition-all duration-200 dark:border-slate-800";
 
   const stateClass = isClickable
-    ? "cursor-pointer text-slate-500 hover:scale-110 hover:border-[#FF9900] hover:text-[#FF9900] dark:text-slate-400 dark:hover:border-[#FF9900] dark:hover:text-[#FF9900]"
+    ? "cursor-pointer text-slate-500 hover:scale-110 hover:border-mango hover:text-mango dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
     : "cursor-not-allowed text-slate-300 dark:text-slate-700";
 
   const className = baseClass + " " + stateClass;

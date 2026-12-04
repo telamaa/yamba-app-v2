@@ -209,7 +209,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleClearAll}
-            className="text-[14px] font-semibold text-[#FF9900]"
+            className="text-[14px] font-semibold text-mango"
           >
             {tSearch("filters.clearAll")}
           </button>
@@ -233,7 +233,7 @@ export default function MobileSearchExperience({
                 type="button"
                 onClick={handleSwap}
                 aria-label={tCommon("actions.swap")}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all hover:border-[#FF9900] hover:text-[#FF9900] active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition-all hover:border-mango hover:text-mango active:scale-95 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
               >
                 <ArrowLeftRight size={14} strokeWidth={2.2} />
               </button>
@@ -243,8 +243,8 @@ export default function MobileSearchExperience({
               label={tCommon("fields.to")}
               value={to}
               placeholder={tCommon("placeholders.cityTo")}
-              iconBg="bg-orange-100 dark:bg-[#FF9900]/20"
-              iconColor="text-orange-800 dark:text-[#FFB84D]"
+              iconBg="bg-orange-100 dark:bg-mango/20"
+              iconColor="text-orange-800 dark:text-mango-on-dark"
               onClick={() => setActiveField("to")}
             />
 
@@ -272,7 +272,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleApply}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9900] px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-[#F08700] active:bg-[#E07A00]"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover active:bg-mango-active"
           >
             <Search size={16} strokeWidth={2.4} />
             {ctaLabel}
@@ -328,7 +328,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleDateConfirm}
-            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#FF9900] px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-[#F08700]"
+            className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-mango px-6 text-[15px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
           >
             {tCommon("datePicker.apply")}
           </button>
@@ -503,7 +503,7 @@ function SearchCard({
       <div className="h-px bg-slate-100 dark:bg-slate-800/60" />
 
       <div className="flex items-center gap-3 px-4 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-800 dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
@@ -543,7 +543,7 @@ function SearchCard({
       </div>
 
       <div className="px-4 pb-4 pt-2">
-        <div className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9900] text-[15px] font-semibold text-slate-950">
+        <div className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-mango text-[15px] font-semibold text-slate-950">
           <Search size={16} strokeWidth={2.4} />
           {tCommon("actions.search")}
         </div>

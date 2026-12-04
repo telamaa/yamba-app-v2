@@ -47,7 +47,7 @@ export default function LocationsSection({
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <Icon size={14} className="text-[#FF9900] flex-shrink-0" />
+            <Icon size={14} className="text-mango flex-shrink-0" />
             <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {title}
             </span>

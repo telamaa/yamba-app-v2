@@ -104,7 +104,7 @@ export default function LocationCard({
       className={[
         "rounded-lg border p-3 transition-all",
         enabled
-          ? "border-[#FF9900] bg-[#FF9900]/[0.04] dark:bg-[#FF9900]/[0.06]"
+          ? "border-mango bg-mango/[0.04] dark:bg-mango/[0.06]"
           : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900",
       ].join(" ")}
     >
@@ -118,7 +118,7 @@ export default function LocationCard({
         <span className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white">
           <Icon
             size={14}
-            className={enabled ? "text-[#FF9900]" : "text-slate-400 dark:text-slate-500"}
+            className={enabled ? "text-mango" : "text-slate-400 dark:text-slate-500"}
           />
           {label}
         </span>
@@ -126,7 +126,7 @@ export default function LocationCard({
           className={[
             "relative inline-block h-[14px] w-[26px] flex-shrink-0 rounded-full border-[0.5px] transition-colors",
             enabled
-              ? "border-[#FF9900] bg-[#FF9900]"
+              ? "border-mango bg-mango"
               : "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800",
           ].join(" ")}
         >
@@ -147,7 +147,7 @@ export default function LocationCard({
             value={location.details ?? ""}
             onChange={(e) => updateDetails(e.target.value)}
             placeholder={copy.locationDetailsPlaceholder}
-            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-[#FF9900] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={120}
           />
 

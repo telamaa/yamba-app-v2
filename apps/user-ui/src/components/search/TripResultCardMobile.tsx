@@ -15,6 +15,7 @@ import { ParcelCategory, SearchFamily, YambaTripResult } from "./search-results.
 import { SurchargePills } from "./SurchargePills";
 import { countryName } from "@/lib/country-name";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type Props = {
   item: YambaTripResult;
@@ -74,11 +75,11 @@ export default function YambaTripResultCardMobile({
           border border-slate-200 bg-white
           shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_16px_rgba(0,0,0,0.04)]
           transition-all duration-200
-          hover:border-[#FF9900]/40
+          hover:border-mango/40
           hover:shadow-[0_4px_24px_rgba(255,153,0,0.1)]
           dark:border-slate-800/80 dark:bg-slate-900
           dark:shadow-[0_1px_2px_rgba(0,0,0,0.3),0_4px_16px_rgba(0,0,0,0.2)]
-          dark:hover:border-[#FF9900]/30
+          dark:hover:border-mango/30
           dark:hover:shadow-[0_4px_24px_rgba(255,153,0,0.15)]
         "
       >
@@ -135,7 +136,7 @@ export default function YambaTripResultCardMobile({
               )}
               <div className="relative mx-1.5 h-px bg-slate-200 dark:bg-slate-700">
                 <span className="absolute left-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-slate-400" />
-                <span className="absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-[#FF9900]" />
+                <span className="absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-mango" />
               </div>
               <div className="mt-1 text-[9px] text-slate-400 dark:text-slate-500">
                 {item.stopovers && item.stopovers > 0
@@ -157,7 +158,7 @@ export default function YambaTripResultCardMobile({
               <div className="mt-0.5 text-[12px] leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.arrivalTime ?? ""}
                 {item.nextDay && (
-                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[9px] font-medium text-orange-800 dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
+                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[9px] font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
                     +1
                   </sup>
                 )}
@@ -246,7 +247,7 @@ export default function YambaTripResultCardMobile({
                     `else` de « a une note », donc toutes les cartes. */}
                 {typeof item.rating === "number" && (
                   <>
-                    <span className="text-[#FF9900]">★</span>{" "}
+                    <span className="text-mango">★</span>{" "}
                     {formatRating(item.rating, intlTagFor(locale))}{" "}
                     {typeof item.reviewCount === "number" && (
                       <span className="text-slate-400 dark:text-slate-500">
@@ -263,7 +264,7 @@ export default function YambaTripResultCardMobile({
             {/* D5 / C-PR6 — signal de popularité : pastille « n vues », « Populaire » à partir de 20 vues */}
             {/* D100 4A — même seuil que la carte large et que le téléphone. */}
             {showsViews(item.viewsCount) && (
-              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                 <Eye size={10} strokeWidth={2.5} />
                 {isPopular(item.viewsCount) ? t("badges.popular") : item.viewsCount}
               </span>
@@ -302,7 +303,7 @@ function Avatar({ item }: { item: YambaTripResult }) {
           className="absolute -inset-[1.5px] rounded-full"
           style={{
             background:
-              "conic-gradient(from 0deg, #FF9900, #FFB84D, #FF9900)",
+              `conic-gradient(from 0deg, ${MANGO.repos}, ${MANGO.surSombre}, ${MANGO.repos})`,
           }}
         />
       )}

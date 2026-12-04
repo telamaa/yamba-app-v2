@@ -104,7 +104,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
       {/* Header : route */}
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-          <MapPin size={15} className="shrink-0 text-[#FF9900]" />
+          <MapPin size={15} className="shrink-0 text-mango" />
           <span className="truncate">
             <VilleEtPays ville={savedRoute.originCity} codePays={savedRoute.originCountryCode} paysStocke={savedRoute.originCountry} locale={locale} />
           </span>
@@ -161,7 +161,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
             type="button"
             onClick={handleExtend}
             disabled={isExtending}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9900] px-3 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-mango px-3 py-1.5 text-xs font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
           >
             {isExtending ? (
               <Loader2 size={11} className="animate-spin" />

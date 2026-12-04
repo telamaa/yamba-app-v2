@@ -52,7 +52,7 @@ export default function FavoriteTripsList() {
   if (trips.length === 0) {
     return (
       <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-[#FF9900] dark:bg-orange-500/15">
+        <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-mango dark:bg-orange-500/15">
           <Heart size={22} strokeWidth={2.2} />
         </div>
         <h3 className="mb-2 text-base font-bold text-slate-900 dark:text-white">{t("emptyTitle")}</h3>
@@ -61,7 +61,7 @@ export default function FavoriteTripsList() {
         </p>
         <Link
           href="/search"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#FF9900] px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-mango px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <Search size={14} />
           {t("emptyCta")}

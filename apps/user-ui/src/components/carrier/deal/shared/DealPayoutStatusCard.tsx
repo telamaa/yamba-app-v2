@@ -102,7 +102,7 @@ export default function DealPayoutStatusCard({ deal, compact = false }: Props) {
             <button
               type="button"
               onClick={() => router.push(cta!.href)}
-              className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+              className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-mango px-4 text-[12.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
             >
               {cta.label}
             </button>

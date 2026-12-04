@@ -35,7 +35,7 @@ function Stars({ value }: { value: number }) {
   return (
     <span className="inline-flex gap-0.5" aria-label={`${value}/5`}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} size={13} className={i < value ? "fill-[#FF9900] text-[#FF9900]" : "text-slate-300 dark:text-slate-700"} aria-hidden="true" />
+        <Star key={i} size={13} className={i < value ? "fill-mango text-mango" : "text-slate-300 dark:text-slate-700"} aria-hidden="true" />
       ))}
     </span>
   );
@@ -67,7 +67,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
         <button
           type="button"
           onClick={() => router.push(rateHref)}
-          className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#FF9900] px-5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="mt-3 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-mango px-5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           <Star size={14} aria-hidden="true" />
           {t("promptCta", { name: counterpartFirstName })}

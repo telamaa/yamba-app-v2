@@ -25,7 +25,7 @@
 import { Heart, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { MANGO } from "./BookingFormUi";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type Props = {
   open: boolean;
@@ -91,11 +91,11 @@ export default function BookingExitDialog({
               type="checkbox"
               checked={keepFavorite}
               onChange={(e) => setKeepFavorite(e.target.checked)}
-              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#FF9900]"
+              className="mt-0.5 h-4 w-4 flex-shrink-0 accent-mango"
             />
             <span className="min-w-0">
               <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-800 dark:text-slate-100">
-                <Heart size={13} className="flex-shrink-0 text-[#FF9900]" />
+                <Heart size={13} className="flex-shrink-0 text-mango" />
                 {t("favorite")}
               </span>
               <span className="mt-0.5 block text-[12px] leading-5 text-slate-500 dark:text-slate-400">
@@ -105,7 +105,7 @@ export default function BookingExitDialog({
           </label>
         ) : (
           <p className="mb-4 flex items-center gap-1.5 text-[12.5px] text-slate-500 dark:text-slate-400">
-            <Heart size={13} className="flex-shrink-0 text-[#FF9900]" fill={MANGO} />
+            <Heart size={13} className="flex-shrink-0 text-mango" fill={MANGO.repos} />
             {t("favoriteAlready")}
           </p>
         )}
@@ -123,7 +123,7 @@ export default function BookingExitDialog({
             onClick={onResumeAction}
             autoFocus
             className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-white"
-            style={{ backgroundColor: MANGO }}
+            style={{ backgroundColor: MANGO.repos }}
           >
             {t("resume")}
           </button>

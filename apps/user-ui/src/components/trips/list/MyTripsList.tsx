@@ -39,7 +39,6 @@ import {
   StatusBadge,
 } from "./MyTripsShared";
 import {
-  MANGO,
   TRANSPORT_LABEL_KEYS,
   formatTripDate,
   isTripPastDeparture,
@@ -51,6 +50,7 @@ import MyTripsSkeleton from "@/components/dashboard/trips/list/MyTripsSkeleton";
 import VilleEtPays from "@/components/shared/VilleEtPays";
 import { countryName } from "@/lib/country-name";
 import { libelleVilleEtPays } from "@/lib/ville-et-pays";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 /**
  * Mes trajets — vue réelle (trip-service + deal-service), identité
@@ -155,7 +155,7 @@ function TripRow({
             onAction("activate", trip);
           }}
           className="hidden whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900 transition-[filter] hover:brightness-95 sm:inline-flex"
-          style={{ backgroundColor: MANGO }}
+          style={{ backgroundColor: MANGO.repos }}
         >
           {isDraft ? t("actionsMenu.activate") : t("actionsMenu.resume")}
         </button>
@@ -165,7 +165,7 @@ function TripRow({
     cta = (
       <span
         className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline-flex"
-        style={{ background: "rgba(255,153,0,0.10)", color: MANGO }}
+        style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
       >
         {t("list.demands", { count: demands })}
       </span>
@@ -222,7 +222,7 @@ function TripRow({
           {demands > 0 && (
             <span
               className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-              style={{ background: "rgba(255,153,0,0.10)", color: MANGO }}
+              style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
             >
               {t("list.demands", { count: demands })}
             </span>
@@ -531,7 +531,7 @@ export default function MyTripsList() {
           type="button"
           onClick={() => refetch()}
           className="mt-3 text-[13px] font-medium"
-          style={{ color: MANGO }}
+          style={{ color: MANGO.repos }}
         >
           {t("list.retry")}
         </button>
@@ -615,7 +615,7 @@ export default function MyTripsList() {
           type="button"
           onClick={() => router.push("/trips/create")}
           className="flex flex-shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-[13px] font-medium text-slate-900 transition-[filter] hover:brightness-95"
-          style={{ backgroundColor: MANGO }}
+          style={{ backgroundColor: MANGO.repos }}
         >
           <Plus size={15} strokeWidth={2.5} />
           <span className="hidden sm:inline">{t("publishTrip")}</span>
@@ -664,7 +664,7 @@ export default function MyTripsList() {
             type="button"
             onClick={() => router.push("/trips/create")}
             className="mt-4 rounded-lg px-5 py-2 text-[13px] font-medium text-slate-900"
-            style={{ backgroundColor: MANGO }}
+            style={{ backgroundColor: MANGO.repos }}
           >
             {t("empty.cta")}
           </button>

@@ -170,7 +170,7 @@ export default function DeliverOtpInput({
                   ? "border-red-300 focus:border-red-500 dark:border-red-800"
                   : digit
                     ? "border-amber-400 dark:border-amber-600"
-                    : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700"
+                    : "border-slate-200 focus:border-mango dark:border-slate-700"
               }`}
             />
           </span>
@@ -219,7 +219,7 @@ export default function DeliverOtpInput({
         type="button"
         onClick={() => onSubmitAction(code)}
         disabled={!isComplete || isSubmitting || isLocked || photoHint !== null}
-        className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${
+        className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${
           compact ? "min-h-[48px] text-[14px]" : "min-h-[50px] text-[14.5px]"
         }`}
       >

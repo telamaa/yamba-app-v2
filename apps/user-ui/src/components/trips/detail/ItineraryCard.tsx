@@ -148,7 +148,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
           <span className="font-semibold text-slate-900 dark:text-white">{dateLabel}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
             <TransportIcon size={11} />
             {transportLabel}
           </span>
@@ -185,9 +185,9 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
 
           {/* Col 2 : 2 dots reliés par ligne continue */}
           <div className="flex w-2.5 shrink-0 flex-col items-center pt-2">
-            <div className="h-2.5 w-2.5 rounded-full border-2 border-[#FF9900] bg-white dark:bg-slate-950" />
+            <div className="h-2.5 w-2.5 rounded-full border-2 border-mango bg-white dark:bg-slate-950" />
             <div className="my-1 w-px flex-1 bg-slate-300 dark:bg-slate-700" />
-            <div className="mb-2 h-2.5 w-2.5 rounded-full bg-[#FF9900]" />
+            <div className="mb-2 h-2.5 w-2.5 rounded-full bg-mango" />
           </div>
 
           {/* Col 3 : villes + pays */}
@@ -263,13 +263,13 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                     {/* Le dot */}
                     <div className="relative z-10">
                       {point.type === "departure" && (
-                        <div className="h-2.5 w-2.5 rounded-full border-2 border-[#FF9900] bg-white dark:bg-slate-950" />
+                        <div className="h-2.5 w-2.5 rounded-full border-2 border-mango bg-white dark:bg-slate-950" />
                       )}
                       {point.type === "stopover" && (
                         <div className="h-2 w-2 rounded-full border border-slate-400 bg-white dark:bg-slate-950" />
                       )}
                       {point.type === "arrival" && (
-                        <div className="h-2.5 w-2.5 rounded-full bg-[#FF9900]" />
+                        <div className="h-2.5 w-2.5 rounded-full bg-mango" />
                       )}
                     </div>
                     {/* Ligne EN DESSOUS du dot (sauf pour le dernier point) */}
@@ -339,21 +339,21 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
       >
         <div className="relative shrink-0">
           {trip.tripper.carrier?.isSuperCarrier && (
-            <div className="absolute -inset-0.5 rounded-full bg-gradient-to-br from-[#FF9900] to-[#FFB84D]" />
+            <div className="absolute -inset-0.5 rounded-full bg-gradient-to-br from-mango to-mango-on-dark" />
           )}
           {trip.tripper.avatarUrl ? (
             <img
               src={trip.tripper.avatarUrl}
               alt={trip.tripper.firstName}
-              className="relative h-12 w-12 rounded-full border-2 border-[#FF9900] object-cover"
+              className="relative h-12 w-12 rounded-full border-2 border-mango object-cover"
             />
           ) : (
-            <div className="relative grid h-12 w-12 place-items-center rounded-full border-2 border-[#FF9900] bg-orange-100 text-sm font-bold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+            <div className="relative grid h-12 w-12 place-items-center rounded-full border-2 border-mango bg-orange-100 text-sm font-bold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
               {getInitials(trip.tripper.firstName, trip.tripper.lastInitial)}
             </div>
           )}
           {trip.tripper.carrier?.isVerified && (
-            <div className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border-2 border-white bg-[#FF9900] text-slate-950 dark:border-slate-950">
+            <div className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border-2 border-white bg-mango text-slate-950 dark:border-slate-950">
               <CheckCircle2 size={9} strokeWidth={2.5} />
             </div>
           )}
@@ -366,7 +366,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             </span>
             {hasRating ? (
               <span className="inline-flex items-baseline gap-0.5 text-xs">
-                <Star size={11} className="fill-[#FFB84D] text-[#FFB84D]" strokeWidth={0} />
+                <Star size={11} className="fill-mango-on-dark text-mango-on-dark" strokeWidth={0} />
                 <span className="font-semibold text-slate-900 dark:text-white">
                   {formatRating(trip.tripper.carrier!.ratingsAvg, intlTagFor(locale))}
                 </span>
@@ -384,12 +384,12 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             {memberSince && <span>{t("memberSince", { date: memberSince })}</span>}
             {trip.tripper.carrier?.isVerified && (
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck size={10} className="text-[#FF9900]" />
+                <ShieldCheck size={10} className="text-mango" />
                 {t("badges.profileVerified")}
               </span>
             )}
             {trip.tripper.carrier?.isSuperCarrier && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-1.5 py-0.5 font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-1.5 py-0.5 font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
                 {t("badges.superTripper")}
               </span>
             )}

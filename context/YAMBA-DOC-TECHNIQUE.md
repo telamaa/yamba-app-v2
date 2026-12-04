@@ -32135,3 +32135,158 @@ pour la journée.
 **Deux mutations jouées** : une rechute en hexadécimal (1 rouge, avec le
 remplacement dans le message), un balayage rendu aveugle (3 rouges). Vertes après
 restauration.
+
+---
+
+# D185 — La marque a un domicile (lot 2/3) — 04/12/2026
+
+Branche `chore/jeton-mango`. **Le premier lot de cette série qui modifie des
+composants** — donc le premier qui ne peut pas être prouvé neutre à 100 %.
+
+## Ce que le lot pose
+
+| | |
+|---|---|
+| **domicile** | `apps/user-ui/src/lib/charte-de-couleurs.ts` — neuf rôles, typés, documentés |
+| **branchement** | `tailwind.config.js` → **`tailwind.config.ts`**, qui **importe** le domicile (Tailwind 3.3+ lit une config TypeScript ; `postcss.config.js` change d'une ligne) |
+| **classes** | **555 remplacements dans 132 fichiers** : `bg-[#FF9900]` → `bg-mango` |
+| **constantes** | **31 fichiers** : `const MANGO = "#FF9900"` → `import { MANGO } from "@/lib/charte-de-couleurs"` |
+| **styles en ligne** | 13 sites : convertis en classes quand c'était possible, branchés sur le domicile sinon |
+| **exceptions** | **2**, nommées avec leur raison structurelle |
+
+## Les noms disent le rôle, pas la teinte
+
+```ts
+export const MANGO = {
+  repos: '#FF9900',        // bg-mango, text-mango, border-mango
+  survol: '#F08700',       // hover:bg-mango-hover
+  appui: '#E07A00',        // active:bg-mango-active
+  surSombre: '#FFB84D',    // dark:text-mango-on-dark
+  focusSombre: '#FFAE33',  // dark:focus:border-mango-focus-dark
+  fondClair: '#FFF6E8',    // bg-mango-tint
+  fondChaud: '#FAEEDA',
+  encre: '#1F1408',
+  profond: '#CC7A00',
+} as const;
+```
+
+**Et les rôles se lisent dans les usages, pas dans le nuancier** : 58 des 65
+emplois de `#F08700` étaient des `hover:bg-`, les 9 de `#E07A00` **tous** des
+`active:bg-`. `mango-600` aurait été un nuancier — c'est-à-dire une invitation à
+inventer `mango-650`.
+
+## Pourquoi de l'hexadécimal et non une variable CSS
+
+Une variable CSS serait lisible aussi par les styles en ligne. **Elle est écartée
+par un comptage** : la famille porte de nombreux modificateurs d'opacité — 10 ×
+`focus:ring-[#FF9900]/20`, 10 × `dark:bg-[#FF9900]/10`, 6 ×
+`focus-visible:ring-[#FF9900]/30`. Or une variable employée comme valeur de
+couleur **casse `/alpha`** : il faudrait la forme en canaux (`255 153 0` plus
+`rgb(var(…) / <alpha-value>)`), soit une machinerie de plus pour un bénéfice nul.
+
+> *On choisit la forme la plus simple qui tient la mesure, pas la plus savante.*
+
+## Deux trouvailles qui justifient le lot mieux que le comptage
+
+**① La couleur avait déjà été nommée — vingt-sept fois.** 25 fichiers portaient
+chacun son `const MANGO = "#FF9900"`, deux portaient `mangoTint`. *Une source de
+vérité qu'on n'importe pas est un commentaire* (D110) — elle avait été réécrite
+vingt-sept fois pour le prouver.
+
+**② Sans jeton, le mangue a DÉRIVÉ — et un comptage hexadécimal ne le voit pas.**
+Un balayage en **espace de teinte** (angle + saturation) montre au moins **cinq
+variantes sombres** — `#F08700`, `#E07A00`, `#CC7A00`, `#E68A00`, `#D97F00` — et
+**deux claires** — `#FFB84D`, `#FFB347`. Plus trois « fonds clairs » qui
+différaient de **un à deux points sur 255** (`#FFF6E8`, `#FFF7E8`, `#FFF6EA`),
+donc strictement invisibles.
+
+> **L'absence de jeton n'a pas seulement laissé une dette : elle a PRODUIT la
+> dérive.**
+
+## La preuve, avec son écart annoncé d'avance
+
+Le lot 1 pouvait prouver une égalité stricte. Celui-ci **change deux teintes** —
+la consolidation des quasi-doublons. La preuve est donc construite avec l'écart
+**nommé avant** de la mesurer :
+
+```
+teintes  avant 114 · après 112
+DISPARUES : ['#FFF6EA', '#FFF7E8']
+APPARUES  : []
+→ exactement l'écart annoncé
+```
+
+*Une preuve qui admet son écart vaut mieux qu'une égalité qu'on a dû forcer.*
+
+Et la conversion `tailwind.config.js` → `.ts` a été prouvée neutre séparément :
+feuille produite par les deux configs, **identique au tri près**.
+
+## Deux exceptions, et chacune a une raison structurelle
+
+| fichier | raison |
+|---|---|
+| `app/global-error.tsx` | remplace la mise en page **racine** quand celle-ci échoue et **n'importe aucune feuille de styles** — ses dix éléments sont stylés en ligne de bout en bout. *Un écran qui s'affiche quand tout le reste a échoué ne peut pas dépendre de ce qui a échoué.* |
+| `components/search/TripResultCard.tsx` | `bg-[repeating-conic-gradient(#FF9900_0deg_…)]` — une valeur arbitraire **composée**, dans laquelle un jeton ne peut pas entrer ; et un nom de classe construit dynamiquement serait **invisible au scanner de Tailwind**, donc jamais produit |
+
+La fiche vérifie les **deux sens** : pas une exception de plus, et **pas une de
+trop** — une exception qui n'a plus d'objet rougit, sinon elle survit à sa raison
+et devient un mensonge (A224 lot 5).
+
+## Trois défauts commis dans ce lot, et ce qui les a attrapés
+
+**① Un remplacement de mot trop large a cassé 57 imports.** `MANGO` →
+`MANGO.repos` appliqué sans distinguer les lignes d'`import` a produit
+`import { MANGO.repos } from …`. **Attrapé par `tsc`**, 9 erreurs. Réparé en
+revenant à l'état propre et en réécrivant un script conscient des blocs d'import
+(y compris multi-lignes).
+
+**② L'import posé AVANT `"use client"`.** Un fichier n'avait aucun `import`, donc
+mon repli l'a inséré en tête — devant la directive. **Attrapé par une fiche
+existante du dépôt** (« rien ne précède `"use client"` »), qui a nommé le fichier
+fautif. *Un garde écrit pour un autre lot a payé celui-ci.*
+
+**③ Une mutation de contrôle qui ne mutait RIEN.** Pour vérifier le garde, j'ai
+remplacé `bg-mango` par `bg-[#FF9900]` dans un fichier… **qui ne contenait pas
+`bg-mango`**. La suite est restée verte, et j'ai failli en conclure que le garde
+ne gardait rien.
+
+> **Une mutation qui ne mute rien est verte pour la pire des raisons** — le même
+> défaut que le test qu'elle vérifie, commis dans sa vérification. Une mutation se
+> prouve par un `diff`.
+
+Rejouée sur `border-mango`, qui existe : **2 rouges**.
+
+## Une teinte ratée par mon propre recensement
+
+`#CC7A00` — le mangue assombri d'une icône — n'apparaissait pas dans mon audit
+initial : il listait les teintes **par fréquence avec un plancher d'affichage**,
+et celle-ci n'avait que deux occurrences.
+
+> *Un recensement qui trie par fréquence cache ce qui est rare, et ce qui est
+> rare est exactement ce qui a dérivé.*
+
+Elle est devenue le rôle `profond`. Le balayage en espace de teinte est ce qui l'a
+trouvée, et la fiche recense désormais les six variantes restantes.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 779 (47 suites) | **782** (47 suites, +3) |
+| teintes résolues dans la feuille | 114 | **112** (les deux quasi-doublons) |
+| littéraux de la famille hors domicile | ~700 | **3**, dans 2 fichiers, tous deux nommés |
+
+11 typecheck verts, miroir i18n parfait, `nx build user-ui` compile sans cache,
+`next-env.d.ts` restauré, **zéro dépendance nouvelle**.
+
+**Trois mutations jouées** : rechute du mangue en dur (2 rouges), config qui
+recopie au lieu d'importer (1), exception sans objet (2). Vertes après
+restauration.
+
+## Ce qui reste — lot 3
+
+Le recensement des teintes hors charte : les six variantes de dérive nommées
+ci-dessus, `#BA7517` (la couleur des **étoiles de notation**, qui mérite son
+propre nom et non une place forcée dans `mango`), et les dégradés
+d'illustration — chacun avec sa raison, puis la fiche qui interdit **tout**
+hexadécimal non recensé.

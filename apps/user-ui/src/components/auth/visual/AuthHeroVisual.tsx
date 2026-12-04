@@ -106,7 +106,7 @@ export default function AuthHeroVisual({ visual, variant = "promises", action }:
   ];
 
   return (
-    <div className="flex h-full min-h-[560px] w-full flex-col justify-between gap-4 bg-gradient-to-b from-[#FFF7E8] to-white p-6 lg:p-8 dark:from-[#1F1408] dark:to-slate-950">
+    <div className="flex h-full min-h-[560px] w-full flex-col justify-between gap-4 bg-gradient-to-b from-mango-tint to-white p-6 lg:p-8 dark:from-mango-ink dark:to-slate-950">
       {/* Headline */}
       <div>
         <h2 className="text-xl font-semibold leading-tight tracking-tight text-slate-900 dark:text-white lg:text-2xl">

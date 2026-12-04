@@ -7,8 +7,8 @@ import { intlTagFor } from "@/lib/number-format";
 import { FormField, FormInput, ReviewCard, SectionLabel } from "@/components/trips/create/TripFormUi";
 import DocumentUpload from "../DocumentUpload";
 import TripPublicPreview, { summarizeLocations } from "../TripPublicPreview";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 function formatDate(d?: Date): string {
   if (!d) return "—";
@@ -207,7 +207,7 @@ export default function StepReview({
           editLabel={copy.edit}
         >
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="text-[18px] font-extrabold tabular-nums" style={{ color: MANGO }}>
+            <span className="text-[18px] font-extrabold tabular-nums" style={{ color: MANGO.repos }}>
               {formatPerKg(draft.pricePerKg, tag)}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
@@ -234,7 +234,7 @@ export default function StepReview({
                       "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
                       refused
                         ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                        : "text-slate-900 dark:text-[#FFB84D]",
+                        : "text-slate-900 dark:text-mango-on-dark",
                     ].join(" ")}
                     style={refused ? undefined : { backgroundColor: "rgba(255,153,0,0.10)" }}
                   >
@@ -284,7 +284,7 @@ export default function StepReview({
                 {condition && condition.priceAmount !== "" && (
                   <span
                     className="text-[13px] font-medium"
-                    style={{ color: MANGO }}
+                    style={{ color: MANGO.repos }}
                   >
                     {formatMoney(Number(condition.priceAmount), tag)}
                   </span>

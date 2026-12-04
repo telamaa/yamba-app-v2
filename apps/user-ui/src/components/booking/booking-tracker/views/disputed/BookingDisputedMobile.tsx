@@ -33,7 +33,7 @@ export default function BookingDisputedMobile({ booking, onCloseAction }: Props)
         <button
           type="button"
           onClick={onCloseAction}
-          className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[14px] font-bold text-slate-950 hover:bg-[#F08700]"
+          className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("backToShipments")}
         </button>

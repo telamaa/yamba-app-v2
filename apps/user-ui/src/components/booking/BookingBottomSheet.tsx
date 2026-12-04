@@ -9,7 +9,7 @@
 import { ArrowRight, ChevronDown, ChevronUp, Lock, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { MANGO } from "./BookingFormUi";
+import { MANGO } from "@/lib/charte-de-couleurs";
 import type { Draft, PriceBreakdown, Step, TripContext } from "./booking.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
@@ -65,7 +65,7 @@ export default function BookingBottomSheet({
             <div className="text-[18px] font-medium">
               {/* ANO-WEB-37 — devis indisponible : l'indice, jamais « 0 € » */}
               {price.quote === null && price.quoteError ? (
-                <span className="text-[12px] font-normal text-amber-700 dark:text-[#FFB84D]">{t(`summary.quoteHint.${price.quoteError}`)}</span>
+                <span className="text-[12px] font-normal text-amber-700 dark:text-mango-on-dark">{t(`summary.quoteHint.${price.quoteError}`)}</span>
               ) : (
                 formatPrice(price.total, locale)
               )}
@@ -134,7 +134,7 @@ export default function BookingBottomSheet({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}
@@ -180,7 +180,7 @@ export default function BookingBottomSheet({
           onClick={onCtaPrimaryAction}
           disabled={ctaPrimaryDisabled}
           className="flex w-full items-center justify-center gap-1.5 rounded-lg py-3.5 text-[15px] font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ backgroundColor: ctaPrimaryDisabled ? "#A8A8A2" : MANGO }}
+          style={{ backgroundColor: ctaPrimaryDisabled ? "#A8A8A2" : MANGO.repos }}
         >
           {ctaIsLock && <Lock size={14} />}
           <span>{ctaPrimaryLabel}</span>

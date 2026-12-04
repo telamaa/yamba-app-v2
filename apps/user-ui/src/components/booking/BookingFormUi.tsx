@@ -28,12 +28,12 @@ import type {
   LocationPoint,
   ParcelPhoto,
 } from "./booking.types";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 // ============================================================
 // COLOR TOKENS
 // ============================================================
 
-export const MANGO = "#FF9900";
 export const MANGO_HOVER = "#E68A00";
 export const TEAL = "#0F766E";
 export const TEAL_DONE = "#0F6E56";
@@ -41,7 +41,7 @@ export const TEAL_DONE = "#0F6E56";
 export const TIP_BG = "rgba(15,118,110,0.07)";
 export const TIP_TEXT = "#334155";
 export const TIP_TITLE = "#0F766E";
-export const CHARTER_BG = "#FAEEDA";
+export const CHARTER_BG = MANGO.fondChaud;
 export const CHARTER_BORDER = "#FAC775";
 export const CHARTER_ICON_BG = "#BA7517";
 export const CHARTER_TEXT = "#854F0B";
@@ -99,7 +99,7 @@ export function FormField({ label, hint, error, children, badge }: FormFieldProp
         </div>
       )}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: MANGO }}>
+        <div className="mt-1.5 text-[12px] font-medium" style={{ color: MANGO.repos }}>
           {error}
         </div>
       )}
@@ -186,8 +186,8 @@ export function FormInput({
       className={[
         "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
-          ? "border-[#FF9900]"
-          : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+          ? "border-mango"
+          : "border-slate-200 focus:border-mango dark:border-slate-700",
       ].join(" ")}
     />
   );
@@ -213,8 +213,8 @@ export function FormSelect<T extends string>({
       className={[
         "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
-          ? "border-[#FF9900]"
-          : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+          ? "border-mango"
+          : "border-slate-200 focus:border-mango dark:border-slate-700",
       ].join(" ")}
     >
       {options.map((opt) => (
@@ -250,8 +250,8 @@ export function FormTextarea({
       className={[
         "w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
         hasError
-          ? "border-[#FF9900]"
-          : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+          ? "border-mango"
+          : "border-slate-200 focus:border-mango dark:border-slate-700",
       ].join(" ")}
     />
   );
@@ -334,7 +334,7 @@ export function CharterBlock({
     <div
       // Light : crème/ambre (charte historique) · Dark : mango translucide — un
       // bloc crème opaque en dark cassait la page (revue captures PR-C)
-      className="mb-4 rounded-lg border p-5 bg-[#FAEEDA] border-[#FAC775] dark:bg-[#FF9900]/10 dark:border-[#FF9900]/30"
+      className="mb-4 rounded-lg border p-5 bg-mango-tint-strong border-[#FAC775] dark:bg-mango/10 dark:border-mango/30"
     >
       <div className="mb-3 flex items-center gap-2.5">
         <div
@@ -344,7 +344,7 @@ export function CharterBlock({
           <ShieldCheck size={18} />
         </div>
         <div>
-          <div className="text-[15px] font-medium text-[#633806] dark:text-[#FFB84D]">
+          <div className="text-[15px] font-medium text-[#633806] dark:text-mango-on-dark">
             {title}
           </div>
           <div className="mt-0.5 text-[12px] text-[#854F0B] dark:text-slate-400">
@@ -365,7 +365,7 @@ export function CharterBlock({
         <button
           type="button"
           onClick={onFullLinkClickAction}
-          className="font-medium text-[#633806] underline-offset-2 hover:underline dark:text-[#FFB84D]"
+          className="font-medium text-[#633806] underline-offset-2 hover:underline dark:text-mango-on-dark"
         >
           {fullLinkLabel} →
         </button>
@@ -419,7 +419,7 @@ export function CharterCheckbox({
         "rounded-lg border p-4 transition-colors",
         "bg-slate-50 dark:bg-slate-900",
         hasError
-          ? "border-[#FF9900]"
+          ? "border-mango"
           : "border-transparent hover:border-slate-200 dark:hover:border-slate-700",
       ].join(" ")}
     >
@@ -429,7 +429,7 @@ export function CharterCheckbox({
           type="checkbox"
           checked={checked}
           onChange={(e) => onChangeAction(e.target.checked)}
-          className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 cursor-pointer accent-[#FF9900]"
+          className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 cursor-pointer accent-mango"
         />
         <span className="text-[14px] font-medium">{title}</span>
       </label>
@@ -606,7 +606,7 @@ export function LocationOption({
         strokeWidth={1.75}
         className={[
           "flex-shrink-0",
-          selected ? "text-amber-700 dark:text-[#FFB84D]" : "text-slate-400 dark:text-slate-500",
+          selected ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-400 dark:text-slate-500",
         ].join(" ")}
       />
       <span className="min-w-0 flex-1">
@@ -638,14 +638,14 @@ export function LocationOption({
         className={[
           "inline-flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full border-[1.5px]",
           selected
-            ? "border-[#FF9900]"
+            ? "border-mango"
             : hasError
-              ? "border-[#FF9900]/60"
+              ? "border-mango/60"
               : "border-slate-300 dark:border-slate-600",
         ].join(" ")}
         aria-hidden="true"
       >
-        {selected && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MANGO }} />}
+        {selected && <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: MANGO.repos }} />}
       </span>
     </button>
   );
@@ -792,7 +792,7 @@ export function PhotoSlot({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-[#FF9900] hover:bg-[#FAEEDA] hover:text-[#854F0B] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
+        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-[#854F0B] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
       >
         <Plus size={20} />
         <span className="mt-1">{addLabel}</span>
@@ -905,7 +905,7 @@ export function PrimaryButton({ children, onClickAction, disabled, type = "butto
       onClick={onClickAction}
       disabled={disabled}
       className="inline-flex items-center gap-1.5 rounded-lg px-6 py-2.5 text-[14px] font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-      style={{ backgroundColor: disabled ? "#A8A8A2" : MANGO }}
+      style={{ backgroundColor: disabled ? "#A8A8A2" : MANGO.repos }}
     >
       {children}
     </button>

@@ -117,7 +117,7 @@ export default function FavoriteButton({ tripId, isFavorite, variant = "card", c
     );
   };
 
-  const iconClass = active ? "fill-[#FF9900] text-[#FF9900]" : "text-slate-500 dark:text-slate-400";
+  const iconClass = active ? "fill-mango text-mango" : "text-slate-500 dark:text-slate-400";
 
   if (variant === "detail") {
     return (
@@ -131,7 +131,7 @@ export default function FavoriteButton({ tripId, isFavorite, variant = "card", c
         title={label}
         className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors ${
           active
-            ? "border-[#FF9900]/40 bg-[#FF9900]/10 text-slate-900 dark:text-white"
+            ? "border-mango/40 bg-mango/10 text-slate-900 dark:text-white"
             : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
         } ${className}`}
       >

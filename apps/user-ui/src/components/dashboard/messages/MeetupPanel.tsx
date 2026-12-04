@@ -159,7 +159,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
             Il n'est pas la seule marque — l'état d'expansion et le résumé le
             disent aussi (WCAG 1.4.1). */}
         {accordeon.signale && (
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#FF9900]" />
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-mango" />
         )}
       </summary>
       <div className="mt-3">

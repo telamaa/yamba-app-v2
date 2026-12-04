@@ -1,3 +1,5 @@
+import { MANGO } from "@/lib/charte-de-couleurs";
+
 // apps/user-ui/src/components/layout/header/header.constants.ts
 
 /**
@@ -5,8 +7,8 @@
  * Source unique pour les couleurs et seuils utilisés dans tous les sous-composants.
  */
 export const HEADER_COLORS = {
-  mango: "#FF9900",
-  mangoTint: "#FFF6E8",
+  mango: MANGO.repos,
+  mangoTint: MANGO.fondClair,
   teal: "#0F766E",
   tealDark: "#2DD4BF",
   danger: "#EF4444",

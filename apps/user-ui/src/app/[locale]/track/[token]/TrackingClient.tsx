@@ -106,11 +106,11 @@ export default function TrackingClient({ token }: { token: string }) {
 function Acquisition() {
   const t = useTranslations("tracking.acquisition");
   return (
-    <section className="mt-10 rounded-2xl bg-[#FF9900]/10 p-5">
+    <section className="mt-10 rounded-2xl bg-mango/10 p-5">
       <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">{t("title")}</h2>
       <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">{t("text")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link href="/search" className="rounded-full bg-[#FF9900] px-4 py-2 text-[13px] font-bold text-slate-950">{t("send")}</Link>
+        <Link href="/search" className="rounded-full bg-mango px-4 py-2 text-[13px] font-bold text-slate-950">{t("send")}</Link>
         <Link href="/carrier/onboarding" className="rounded-full border border-slate-300 bg-white px-4 py-2 text-[13px] font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">{t("carry")}</Link>
       </div>
     </section>

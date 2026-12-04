@@ -17,8 +17,8 @@ import { useImageKitUpload } from "@/hooks/useImageKitUpload";
 import useUser from "@/hooks/useUser";
 import { deleteMyAvatar, fetchMyProfile, fieldErrors, setMyAvatar, updateMyProfile, type MyProfile } from "@/services/profile.api";
 import CityAutocomplete from "@/components/search/CityAutocomplete";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const AVATAR_MAX = 2 * 1024 * 1024;
 
 export default function Profile({ copy }: { copy: DashboardCopy }) {
@@ -153,7 +153,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={profile.avatarUrl} alt="" className="h-16 w-16 flex-shrink-0 rounded-full object-cover" />
         ) : (
-          <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-full text-xl font-medium text-slate-900" style={{ backgroundColor: MANGO }}>{initial}</div>
+          <div className="grid h-16 w-16 flex-shrink-0 place-items-center rounded-full text-xl font-medium text-slate-900" style={{ backgroundColor: MANGO.repos }}>{initial}</div>
         )}
         <div className="min-w-0 flex-1">
           <div className="text-base font-medium text-slate-900 dark:text-white">{profile ? `${profile.firstName} ${profile.lastName}` : "—"}</div>

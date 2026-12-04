@@ -83,7 +83,7 @@ function PhotoThumbnail({
     <button
       type="button"
       onClick={onClickAction}
-      className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 transition-transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#FF9900] focus:ring-offset-2 dark:border-slate-700 dark:focus:ring-offset-slate-950"
+      className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 transition-transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-mango focus:ring-offset-2 dark:border-slate-700 dark:focus:ring-offset-slate-950"
       style={{
         background: loadError
           ? "linear-gradient(135deg, #534AB7, #7F77DD)"
