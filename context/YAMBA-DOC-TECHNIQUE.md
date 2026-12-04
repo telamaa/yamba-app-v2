@@ -29793,3 +29793,200 @@ le prévoyait (« données locales cloisonnées par identifiant d'utilisateur »
 défense en profondeur légitime. Mais `clear()` rend la fuite impossible sans elle, et préfixer
 dix-huit clés touche autant de sites d'invalidation : le risque de casser une invalidation
 dépasse le gain. Lot à part, **nommé plutôt que fait à moitié**.
+
+---
+
+# D171 — Le retrait d'un favori se voit (P1) — 04/12/2026
+
+Retour de recette : *« Quand je touche le cœur pour retirer un trajet des favoris, il ne
+disparaît pas immédiatement. Je dois changer d'onglet puis revenir pour voir le changement. »*
+
+## Ce n'était pas une panne
+
+L'application faisait exactement ce que **D148 1A** avait décidé :
+
+```tsx
+// (tabs)/favorites.tsx — AVANT
+function Retirable({ trip }) {
+  const retire = !estFavori(trip.id, trip.isFavorite);
+  if (!retire) return <TripResultCard trip={trip} />;
+  return (
+    <View>
+      <View style={styles.retire} pointerEvents="none">   {/* opacité 0,4 */}
+        <TripResultCard trip={trip} />
+      </View>
+      <View style={styles.retireBarre}>…« Retiré » · « Annuler »…</View>
+    </View>
+  );
+}
+```
+
+Le retour était instantané. Il n'a pas été lu comme tel.
+
+> *Une carte encore présente dit « rien ne s'est passé », quelle que soit son opacité.*
+
+C'est **D98 mot pour mot** : un arbitrage d'interface argumenté, défendable, rejeté à la
+seconde où il a été vu. Le commentaire du style disait même pourquoi l'opacité valait 0,4 et
+non 0,2 — « il faut encore RECONNAÎTRE le trajet pour décider d'annuler ». Raisonnement juste,
+effet manqué.
+
+## Le site, lui, était déjà juste
+
+`useFavoriteMutations` est optimiste depuis D46/A59 : il annule les requêtes en vol, patche la
+fiche publique, les pages de recherche infinies et la liste des favoris, revient en arrière sur
+erreur, invalide à la fin. **La règle transversale est donc respectée en alignant le téléphone
+sur le site, pas l'inverse** — et des fiches gardent désormais ce que le site a déjà, pour
+qu'une « simplification » ne le lui retire pas.
+
+Il manquait au site l'autre moitié, demandée par le retour : le toast d'annulation.
+
+## D148 1A garde sa raison, perd sa forme
+
+Ce qui était juste est conservé **intact** : le retrait n'est qu'un **écart local** tant que la
+fenêtre est ouverte, rien n'est rechargé, et annuler ne coûte aucun aller-retour. Ce qui
+change : la carte s'en va, et l'annulation migre dans un bandeau éphémère.
+
+### Le retrait est dérivé, pas notifié
+
+Le cœur vit dans la carte, deux niveaux plus bas. Plutôt que de faire remonter un événement,
+l'écran compare la liste à l'écart local :
+
+```tsx
+const partis = trips.filter((trip) => !estFavori(trip.id, trip.isFavorite)).map((t) => t.id);
+```
+
+Deux gains, et le second est opérationnel : **aucun changement à `favoris-state.ts`** — qu'un
+autre lot modifie au même moment (*deux lots sur un même fichier se heurtent*) — et un retrait
+déclenché depuis **n'importe où** (la fiche du trajet, une page de résultats) est vu ici de la
+même façon.
+
+## La durée est un écart assumé avec Material
+
+**Vérifié dans la doc le 04/12/2026, et le résultat contredit l'intuition.** Les guidelines
+distinguent deux cas : une Snackbar *sans* action disparaît seule, « après un minimum de quatre
+secondes et un maximum de dix » (défaut cinq) ; une Snackbar **porteuse d'une action** *« doit
+rester à l'écran jusqu'à ce que l'utilisateur agisse dessus ou la congédie »*. Côté technique,
+`Snackbar` d'Android borne le délai à 4 000–10 000 ms, ou `-1` pour le désactiver.
+
+La nôtre porte une action, et **elle expire quand même**. La raison est précise :
+
+> *L'annulation n'est pas le seul chemin de retour.* Remettre un trajet en favori se fait
+> depuis le trajet lui-même, en un toucher. La règle de Material protège l'utilisateur qui
+> **raterait** son unique occasion d'agir ; ce risque n'existe pas ici. En face, une fenêtre
+> qui ne se ferme jamais laisse l'écart local contredire le serveur indéfiniment.
+
+D'où **8 secondes** : dans les bornes techniques, et au **haut** de la fourchette plutôt qu'au
+bas, pour honorer l'esprit de la règle qu'on ne suit pas à la lettre.
+
+Un premier jet disait 5 s « bas de la fourchette » en citant Material de travers. *Une
+guideline citée de mémoire est une guideline inventée* — et la fiche interdit désormais le
+retour au bas de la fourchette sans décision.
+
+## Le bandeau est un contrôle redessiné, et D143 exige sa raison
+
+Android a la `Snackbar`. **iOS n'a rien** : ni composant système, ni motif nommé dans les Human
+Interface Guidelines. Il n'existe donc aucun contrôle natif commun, et c'est précisément le cas
+que la doctrine autorise.
+
+Ce qui reste natif, et ce n'est pas rien :
+
+| | |
+|---|---|
+| typographie | celle du thème (`ThemedText`) |
+| couleurs | `theme.backgroundSelected` + `Brand.mango` ; **zéro littéral hexadécimal**, vérifié par fiche |
+| haptique | `AndroidHaptics.Clock_Tick` / `ImpactFeedbackStyle.Light` — **léger, jamais « réussi »** : retirer un favori n'est pas un accomplissement. Les deux valeurs vérifiées dans le paquet installé, pas supposées |
+| « Réduire les animations » | `useAnimationsReduites` + `devraitVibrer` de D152, **réutilisés** et non réinventés |
+| lecteur d'écran | **les deux mécanismes** : `accessibilityLiveRegion` qu'Android lit, `announceForAccessibility` qu'iOS exige — *aucun des deux ne couvre l'autre plateforme* |
+
+Et une décision de geste : **seule l'action est tapable, 44 pt**. Un pouce qui vise « Annuler »
+et manque ne doit pas congédier le bandeau, ce qui rendrait le retrait définitif par maladresse.
+
+### « Réduire les animations » retire le mouvement, pas l'information
+
+```ts
+export function gesteDeRetrait(animationsReduites: boolean | null): GesteDeRetrait {
+  const anime = animationsReduites === false;
+  return { anime, dureeMs: anime ? DUREE_DE_SORTIE_MS : 0 };
+}
+```
+
+`null` (« on ne sait pas encore », la lecture est asynchrone) n'anime pas — l'arbitrage de D152
+repris tel quel. **Mais la carte disparaît dans les trois cas** : un membre qui a demandé le
+calme doit voir son favori partir comme les autres, simplement sans glissement. Une fiche le
+dit explicitement, parce que c'est exactement l'endroit où l'on confond « réduire » et
+« supprimer ».
+
+## Trois pièges que la forme nouvelle pouvait créer
+
+Chacun a sa fiche, et aucun n'aurait fait rougir quoi que ce soit sans elle.
+
+1. **L'état vide se juge sur ce qui RESTE.** `trips.length === 0` aurait gardé la liste « non
+   vide » après le retrait du dernier favori : écran blanc, sans phrase. *Un écran vide sans
+   phrase se lit comme un chargement qui n'a jamais fini.*
+2. **Le bandeau est rendu dans l'état vide aussi** — deux occurrences de `<BandeauDannulation>`.
+   Sinon, retirer son dernier favori ôte du même geste le moyen de l'annuler.
+3. **Le filtre du retrait passe avant celui de la date.** Sinon le trajet retiré réapparaît
+   sous « trajets passés ».
+
+## Deux prédicats de temps, et le piège de leur négation
+
+`retraitDefinitif` n'est **pas** `!bandeauEncoreVisible`. Avant l'ouverture de la fenêtre
+(horloge qui recule, changement d'heure), le bandeau n'est pas visible — et le retrait n'est
+pas définitif pour autant : son horloge n'a pas commencé. Un `!` figerait un retrait qui
+pouvait encore s'annuler. *Deux questions voisines, deux réponses, et le piège est dans la
+négation.*
+
+## Périmètre restreint explicitement, et non en silence
+
+Le retour demandait d'appliquer la même correction aux **Souhaits** et aux **Voyageurs**. Ce
+n'est pas faisable aujourd'hui sans le faire deux fois :
+
+- **Souhaits** : la suppression d'une alerte est un `DELETE` serveur, précédé d'une confirmation
+  native. Une annulation exigerait une suppression **douce** côté serveur ou une recréation — et
+  le lot « Alertes trajets » reconstruit cette page avec activation/désactivation, ce qui change
+  la nature même du geste.
+- **Voyageurs** : l'action « ne plus suivre » **n'existe pas encore**. Le lot suivant la crée,
+  et elle naîtra avec ce mécanisme.
+
+> *Un mécanisme partagé posé une fois vaut mieux que trois applications d'un mécanisme qui va
+> changer.*
+
+## Un constat utile pour la suite
+
+**L'arbitrage visuel de D148 1A n'était gardé par aucune fiche.** Mesuré : `Retirable`,
+`styles.retire` et `retireBarre` n'apparaissaient dans aucun `.spec.ts`.
+
+Ce n'est **pas** un trou. `favoris-state.spec.ts` garde la RÈGLE — le retrait se voit sans
+recharger, l'annulation est gratuite — et c'est elle qui survit au changement d'avis. C'est
+pourquoi **aucune fiche n'a eu à changer de camp** ici, contrairement à D170 la même journée.
+*D98 appliqué correctement : une fiche épingle ce qui survit, pas l'effet du jour.*
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 528 | **2 567** (118 suites, +39) |
+| user-ui | 688 | **696** (41 suites, +8) |
+| auth · trip · deal · notification · message | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 506 | **5 553** |
+
+*Re-mesuré après la fusion de #502 — **sixième fois de la journée que la base bouge**. La règle
+posée la veille a tenu : **l'écart est resté +39 et +8** d'un bout à l'autre, seuls les totaux
+ont changé. C'est exactement pourquoi l'écart est écrit à côté du total.*
+
+**L'écart de mobile se décompose, et il le fallait** : 38 fiches neuves, **plus une** venue de
+`argent-dans-la-langue.spec.ts` (163 → 164). Ce balayage existant a ramassé le nouveau
+composant **tout seul** et l'a validé — le motif de recensement du dépôt faisant son office
+sans qu'on le lui demande. *Un écart d'un test non expliqué est un écart qu'on finit par
+arrondir.*
+
+Zéro dépendance nouvelle : `expo-haptics` et `sonner` étaient déjà là.
+
+## Cinquième fichier pur dupliqué octet pour octet
+
+`retrait-annulable.ts` rejoint `pricing-example.ts` (D99), `search-facets.ts` (D100),
+`parcel-weight.ts` (D101) et `etat-de-versement.ts` (D168 lot 1b). Même raison : le téléphone
+ne doit pas tirer du code du site dans son bundle, et les deux produits n'ont pas deux fenêtres
+d'annulation. Une fiche compare les copies, une autre éprouve la règle **du côté du site** —
+parce qu'une comparaison octet pour octet garde l'égalité de deux fichiers, jamais le
+comportement d'une règle.

@@ -12989,3 +12989,51 @@ autre compte, voyait encore les données du premier.
 | 10 | Avec B, tenter une action sur une ressource de A dont l'identifiant traînerait | Refus du serveur (403/404), jamais une modification. |
 | 11 | Navigation privée, ou stockage bloqué, puis déconnexion | Le nettoyage aboutit et ne plante pas. |
 | 12 | Ajouter une nouvelle mémoire locale sans la déclarer | **La CI rougit** : une mémoire non déclarée est un défaut, pas un oubli. |
+
+---
+
+# D171 — Le retrait d'un favori se voit (P1) — 04/12/2026
+
+## Le besoin
+
+Retirer quelque chose d'une liste doit **se voir au moment du geste**, et pouvoir se défaire
+sans frais. Le membre a rapporté l'inverse : *« il ne disparaît pas immédiatement, je dois
+changer d'onglet puis revenir »*.
+
+L'application affichait bien un retour immédiat — la carte restait, atténuée, avec une barre
+« Annuler ». Mais une carte encore présente ne dit pas qu'il s'est passé quelque chose.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-FAV-01** | Retirer un favori fait **disparaître** l'élément de la liste au moment du geste, sans rechargement et sans attendre le serveur. |
+| **RG-FAV-02** | Le retrait s'annonce par un **bandeau éphémère** portant la phrase et une action « Annuler ». Il se referme seul après huit secondes. |
+| **RG-FAV-03** | **L'annulation est gratuite** : elle ne coûte aucun aller-retour, parce que le retrait n'est qu'un écart local tant que la fenêtre est ouverte. |
+| **RG-FAV-04** | L'annulation emprunte **le même chemin** que le retrait : elle est donc optimiste, et elle se défait aussi si le serveur refuse. |
+| **RG-FAV-05** | Retirer son **dernier** favori affiche l'état vide avec sa phrase, **et le bandeau d'annulation reste** : ce geste ne doit pas ôter du même coup le moyen de se corriger. |
+| **RG-FAV-06** | Un élément retiré ne réapparaît **nulle part** — ni dans la liste courante, ni dans les sections repliées (« trajets passés »). |
+| **RG-FAV-07** | **Seule l'action du bandeau est tapable.** Un geste manqué ne doit jamais congédier le bandeau, ce qui rendrait le retrait définitif par maladresse. La cible fait au moins 44 pt. |
+| **RG-FAV-08** | Le bandeau est **annoncé au lecteur d'écran** : le membre non voyant apprend le retrait et l'existence de l'annulation sans que le focus lui soit volé. |
+| **RG-FAV-09** | Avec « Réduire les animations », l'élément **disparaît quand même** : le mouvement est retiré, jamais l'information. |
+| **RG-FAV-10** | Le bandeau ne recouvre **jamais** la navigation. |
+| **RG-FAV-11** | Seul le **retrait** s'annonce, pas l'ajout : ajouter se voit déjà (le cœur se remplit, la ligne apparaît), et c'est le retrait qu'on peut faire par erreur sans s'en apercevoir. |
+| **RG-FAV-12** | Les deux plateformes disent **la même phrase** pendant **la même durée**. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher le cœur d'un favori dans la liste | L'élément **disparaît** aussitôt ; un bandeau « Retiré des favoris · Annuler » apparaît. |
+| 2 | Toucher « Annuler » | L'élément **revient à sa place**, sans chargement visible. |
+| 3 | Ne rien faire pendant huit secondes | Le bandeau se referme ; l'élément ne revient pas. |
+| 4 | Retirer un deuxième favori pendant que le bandeau est ouvert | La fenêtre repart **entière** ; le bandeau parle du dernier retrait. |
+| 5 | Retirer le **dernier** favori | L'état vide s'affiche avec sa phrase, **et** le bandeau reste accessible. |
+| 6 | Annuler depuis l'état vide | L'élément revient, la liste n'est plus vide. |
+| 7 | Retirer un favori dont le trajet est **passé** | Il disparaît aussi de la section « trajets passés ». |
+| 8 | Retirer un favori depuis la **fiche du trajet**, puis ouvrir la liste | Il n'y est plus. |
+| 9 | Activer « Réduire les animations », retirer un favori | L'élément disparaît **sans glissement** ; le bandeau apparaît sans animation. |
+| 10 | Avec VoiceOver ou TalkBack, retirer un favori | Le retrait **et** l'existence de l'annulation sont annoncés ; le focus n'est pas volé. |
+| 11 | Viser « Annuler » et manquer la cible | **Rien ne se passe** : le bandeau ne se ferme pas. |
+| 12 | Retirer un favori hors réseau | Le serveur refuse, l'élément **revient**, un message le dit. |
+| 13 | Comparer la phrase et la durée entre le téléphone et le site | Identiques. |

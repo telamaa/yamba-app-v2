@@ -16,6 +16,8 @@
     "remove": "Retirer des favoris",
     "ownTrip": "Tu ne peux pas mettre ton propre trajet en favori",
     "notFavoritable": "Ce trajet n'est plus disponible",
-    "error": "Impossible de modifier le favori, réessaie"
+    "error": "Impossible de modifier le favori, réessaie",
+    "removed": "Retiré des favoris",
+    "undo": "Annuler"
   }
 }
