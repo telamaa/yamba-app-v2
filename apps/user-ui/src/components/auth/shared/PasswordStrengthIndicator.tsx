@@ -205,7 +205,7 @@ export default function PasswordStrengthIndicator({
               <button
                 type="button"
                 onClick={onCloseAction}
-                className="mt-4 w-full rounded-lg bg-[#FF9900] py-2.5 text-sm font-bold text-slate-900 hover:bg-[#F08700]"
+                className="mt-4 w-full rounded-lg bg-mango py-2.5 text-sm font-bold text-slate-900 hover:bg-mango-hover"
               >
                 {copy.close}
               </button>

@@ -27,12 +27,13 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { FlaskConical, RefreshCw, Route as RouteIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
-import { MANGO, TipBlock, TrustBadge } from "../BookingFormUi";
+import { TipBlock, TrustBadge } from "../BookingFormUi";
 import type { PaymentIntentInfo, PriceBreakdown } from "../booking.types";
 import { acceptedMethods, elementsLocale, hasPayableMethod } from "../payment-methods";
 import type { ConfirmPaymentFn } from "../useBookingCheckout";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type Props = {
   price: PriceBreakdown;
@@ -93,7 +94,7 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
           </div>
         ) : intentLoading || !intent ? (
           <div className="flex min-h-[120px] items-center justify-center gap-3 text-[13px] text-slate-500 dark:text-slate-400">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-[#FF9900]" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-mango" />
             {t("step4.loadingMessage")}
           </div>
         ) : intent.provider === "FAKE" ? (
@@ -129,7 +130,7 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
               locale: elementsLocale(locale),
               appearance: {
                 theme: isDark ? "night" : "stripe",
-                variables: { colorPrimary: MANGO, borderRadius: "8px", fontSizeBase: "14px" },
+                variables: { colorPrimary: MANGO.repos, borderRadius: "8px", fontSizeBase: "14px" },
               },
             }}
           >

@@ -161,7 +161,7 @@ export default function BookingStatusNotice({ booking, onBackAction }: Props) {
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#FF9900] px-6 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-[#F08700]"
+          className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-full bg-mango px-6 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("backToShipments")}
         </button>

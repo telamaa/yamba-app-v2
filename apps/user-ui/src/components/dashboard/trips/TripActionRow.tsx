@@ -16,8 +16,8 @@ import {
   isSameDay,
   type Translator,
 } from "./trips.format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 type Props = {
   action: CarrierAction;
@@ -247,7 +247,7 @@ export default function TripActionRow({ action, nowMs }: Props) {
           </span>
           <span
             className={ctaClass}
-            style={isPrimaryCta ? { backgroundColor: MANGO } : undefined}
+            style={isPrimaryCta ? { backgroundColor: MANGO.repos } : undefined}
           >
             {labels.cta}
           </span>
@@ -264,7 +264,7 @@ export default function TripActionRow({ action, nowMs }: Props) {
         </span>
         <span
           className={ctaClass}
-          style={isPrimaryCta ? { backgroundColor: MANGO } : undefined}
+          style={isPrimaryCta ? { backgroundColor: MANGO.repos } : undefined}
         >
           {labels.cta}
         </span>

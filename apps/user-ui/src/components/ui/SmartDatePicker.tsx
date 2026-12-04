@@ -391,7 +391,7 @@ export default function SmartDatePicker({
                       className={[
                         "rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors",
                         active
-                          ? "border-[#FF9900] bg-[#FF9900] text-slate-950"
+                          ? "border-mango bg-mango text-slate-950"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-900",
                       ].join(" ")}
                     >
@@ -463,11 +463,11 @@ export default function SmartDatePicker({
                 week: "grid grid-cols-7 gap-0.5 mt-1",
                 day: "flex h-9 items-center justify-center p-0",
                 day_button:
-                  "h-9 w-9 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900]/40",
+                  "h-9 w-9 rounded-lg text-[13px] font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mango/40",
                 selected:
-                  "[&>button]:bg-[#FF9900] [&>button]:!text-slate-950 [&>button]:font-bold [&>button]:shadow-sm [&>button:hover]:bg-[#F08700] [&>button:hover]:!text-slate-950 dark:[&>button]:bg-[#FF9900] dark:[&>button]:!text-slate-950",
+                  "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button]:shadow-sm [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
                 today:
-                  "[&>button]:font-bold [&>button]:text-[#FF9900] [&>button]:ring-1 [&>button]:ring-[#FF9900]/40 dark:[&>button]:text-[#FFB84D]",
+                  "[&>button]:font-bold [&>button]:text-mango [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
                 outside:
                   "[&>button]:text-slate-300 [&>button]:opacity-50 dark:[&>button]:text-slate-700",
                 disabled:
@@ -475,7 +475,7 @@ export default function SmartDatePicker({
               }}
               modifiersClassNames={{
                 flexRange:
-                  "[&>button:not([aria-selected='true'])]:bg-[#FFF6E8] [&>button:not([aria-selected='true'])]:text-amber-700 dark:[&>button:not([aria-selected='true'])]:bg-[#FF9900]/15 dark:[&>button:not([aria-selected='true'])]:text-[#FFB84D]",
+                  "[&>button:not([aria-selected='true'])]:bg-mango-tint [&>button:not([aria-selected='true'])]:text-amber-700 dark:[&>button:not([aria-selected='true'])]:bg-mango/15 dark:[&>button:not([aria-selected='true'])]:text-mango-on-dark",
               }}
             />
           </div>
@@ -492,7 +492,7 @@ export default function SmartDatePicker({
             <button
               type="button"
               onClick={handleApply}
-              className="rounded-lg bg-[#FF9900] px-5 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-[#F08700]"
+              className="rounded-lg bg-mango px-5 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
             >
               {t("datePicker.apply")}
             </button>

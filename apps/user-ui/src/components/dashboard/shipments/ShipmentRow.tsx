@@ -11,8 +11,8 @@ import {
   type ShipmentListItem,
   type ShipmentTrackingStep,
 } from "./shipments.types";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 type Translator = ReturnType<typeof useTranslations>;
 
@@ -407,7 +407,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
             className={ctaClass}
             style={
               presentation.ctaKind === "primary"
-                ? { backgroundColor: MANGO }
+                ? { backgroundColor: MANGO.repos }
                 : undefined
             }
           >
@@ -438,7 +438,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
           className={ctaClass}
           style={
             presentation.ctaKind === "primary"
-              ? { backgroundColor: MANGO }
+              ? { backgroundColor: MANGO.repos }
               : undefined
           }
         >

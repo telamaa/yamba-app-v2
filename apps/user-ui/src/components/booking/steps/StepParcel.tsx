@@ -59,7 +59,7 @@ function ChoiceChip({
       className={[
         "inline-flex min-h-[40px] items-center rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors",
         active
-          ? "border-[#FF9900]/60 bg-[#FFF6E8] text-slate-900 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]"
+          ? "border-mango/60 bg-mango-tint text-slate-900 dark:bg-mango/10 dark:text-mango-on-dark"
           : disabled
             ? "cursor-not-allowed border-slate-100 text-slate-300 line-through dark:border-slate-800 dark:text-slate-600"
             // Fond TRANSPARENT : rempli, la seule pastille non refusée d'une rangée
@@ -293,7 +293,7 @@ export default function StepParcel({
       >
         {t(`families.${f}`)}
         {pct > 0 && (
-          <span className="ml-1 font-bold text-amber-700 dark:text-[#FFB84D]">+{pct} %</span>
+          <span className="ml-1 font-bold text-amber-700 dark:text-mango-on-dark">+{pct} %</span>
         )}
       </ChoiceChip>
     );
@@ -339,7 +339,7 @@ export default function StepParcel({
       {acceptedFamilies.length > 0 ? (
         <div className="flex flex-wrap gap-2">{acceptedFamilies.map((f) => familyChip(f, false))}</div>
       ) : (
-        <p className="text-[12.5px] text-amber-700 dark:text-[#FFB84D]">
+        <p className="text-[12.5px] text-amber-700 dark:text-mango-on-dark">
           {t("step1.family.noneAccepted", { carrierFirstName: trip.carrier.firstName })}
         </p>
       )}
@@ -402,7 +402,7 @@ export default function StepParcel({
             </div>
             <div
               className={`text-[12px] ${
-                capacityTight ? "font-medium text-amber-700 dark:text-[#FFB84D]" : "text-slate-500 dark:text-slate-400"
+                capacityTight ? "font-medium text-amber-700 dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400"
               }`}
             >
               {typeof trip.remainingKg === "number"
@@ -475,10 +475,11 @@ export default function StepParcel({
                   )}
                 </span>
                 <span
-                  className="flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full border-[1.5px]"
-                  style={{ borderColor: active ? "#FF9900" : "#94A3B8" }}
+                  className={`flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center rounded-full border-[1.5px] ${
+                    active ? "border-mango" : "border-slate-400"
+                  }`}
                 >
-                  {active && <span className="block h-2.5 w-2.5 rounded-full bg-[#FF9900]" />}
+                  {active && <span className="block h-2.5 w-2.5 rounded-full bg-mango" />}
                 </span>
               </button>
             );
@@ -487,12 +488,12 @@ export default function StepParcel({
       </div>
 
       {errors.weightKg && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: "#FF9900" }}>
+        <div className="mt-1.5 text-[12px] font-medium text-mango">
           {errors.weightKg}
         </div>
       )}
       {errors.sizeClass && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: "#FF9900" }}>
+        <div className="mt-1.5 text-[12px] font-medium text-mango">
           {errors.sizeClass}
         </div>
       )}
@@ -543,7 +544,7 @@ export default function StepParcel({
               aria-label={t("step1.parcelDetails.valueLabel")}
               className={`w-16 border-b bg-transparent pb-0.5 text-right text-[17px] font-bold outline-none ${
                 errors.declaredValueEur
-                  ? "border-[#FF9900] text-amber-700 dark:text-[#FFB84D]"
+                  ? "border-mango text-amber-700 dark:text-mango-on-dark"
                   : "border-slate-200 text-slate-900 focus:border-slate-400 dark:border-slate-700 dark:text-white dark:focus:border-slate-500"
               }`}
             />
@@ -552,7 +553,7 @@ export default function StepParcel({
         </div>
       </div>
       {errors.declaredValueEur && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: "#FF9900" }}>
+        <div className="mt-1.5 text-[12px] font-medium text-mango">
           {errors.declaredValueEur}
         </div>
       )}
@@ -833,7 +834,7 @@ function FormFieldWithTooltip({
       </label>
       {children}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: "#FF9900" }}>
+        <div className="mt-1.5 text-[12px] font-medium text-mango">
           {error}
         </div>
       )}

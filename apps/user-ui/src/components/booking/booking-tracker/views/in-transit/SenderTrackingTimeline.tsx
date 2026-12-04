@@ -219,7 +219,7 @@ export default function SenderTrackingTimeline({
                   (step.state === "done"
                     ? "bg-emerald-700 text-white dark:bg-emerald-600"
                     : step.state === "active"
-                      ? "bg-[#FF9900] text-white"
+                      ? "bg-mango text-white"
                       : "border-[1.5px] border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-500")
                 }
                 aria-hidden="true"

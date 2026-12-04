@@ -118,7 +118,7 @@ export default function AuthGateModal({ open, onCloseAction, title, subtitle, re
         </button>
 
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[#FF9900]/15 text-amber-700 dark:bg-[#FF9900]/20 dark:text-[#FFAE33]">
+          <span className="mt-0.5 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-mango/15 text-amber-700 dark:bg-mango/20 dark:text-mango-focus-dark">
             <Lock size={18} aria-hidden />
           </span>
           <div className="min-w-0">

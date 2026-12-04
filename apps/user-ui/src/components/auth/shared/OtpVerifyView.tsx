@@ -526,7 +526,7 @@ export default function OtpVerifyView({
                               ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-200 dark:border-red-700 dark:bg-red-950/20 dark:focus:border-red-600 dark:focus:ring-red-900/40"
                               : digits[i]
                                 ? "border-teal-700 bg-teal-50/40 focus:ring-4 focus:ring-teal-700/20 dark:border-teal-400 dark:bg-teal-950/20 dark:focus:ring-teal-400/25"
-                                : "border-slate-300 bg-white focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 dark:border-slate-600 dark:bg-slate-900 dark:focus:border-[#FFAE33]"
+                                : "border-slate-300 bg-white focus:border-mango focus:ring-4 focus:ring-mango/20 dark:border-slate-600 dark:bg-slate-900 dark:focus:border-mango-focus-dark"
                           } disabled:cursor-not-allowed disabled:opacity-50`}
                           aria-label={`${t("enterCode")} ${i + 1}/${OTP_LENGTH}`}
                         />
@@ -594,7 +594,7 @@ export default function OtpVerifyView({
                     type="submit"
                     disabled={verifying || expired || isLocked}
                     aria-busy={verifying}
-                    className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700] active:bg-[#E07A00] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30"
+                    className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover active:bg-mango-active disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30"
                   >
                     {/* La vague de trois points PREND la place du libellé (arbitrage à l'écran du
                         13/11/2026). Le bouton ne change pas de taille pour autant : il est en

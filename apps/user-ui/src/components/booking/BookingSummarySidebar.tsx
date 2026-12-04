@@ -168,7 +168,7 @@ function RecapCard({
       {/* ANO-WEB-37 (recette 5.12) — devis indisponible (poids vide, taille manquante…) : l'indice, JAMAIS « 0 € » */}
       {price.quote === null && price.quoteError ? (
         <div className="px-5">
-          <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+          <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
             {t(`summary.quoteHint.${price.quoteError}`)}
           </div>
         </div>
@@ -188,7 +188,7 @@ function RecapCard({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}
@@ -225,7 +225,7 @@ function RecapCard({
           type="button"
           onClick={onCtaPrimaryAction}
           disabled={ctaPrimaryDisabled}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#FF9900] px-4 py-3 text-[14px] font-bold text-slate-950 shadow-sm transition-all hover:bg-[#F08700] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
         >
           {ctaIsLock && <Lock size={14} />}
           <span>{ctaPrimaryLabel}</span>

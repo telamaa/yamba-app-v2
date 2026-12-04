@@ -126,7 +126,7 @@ function DealError({ onBackAction }: { onBackAction: () => void }) {
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-4 inline-flex items-center justify-center rounded-full bg-[#FF9900] px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-[#F08700]"
+          className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("back")}
         </button>

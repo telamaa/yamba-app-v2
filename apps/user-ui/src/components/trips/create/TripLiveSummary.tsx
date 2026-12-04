@@ -7,8 +7,8 @@ import { estimateNetGain } from "./create-trip.config";
 import { useLocale } from "next-intl";
 import { formatMoney, formatPerKg } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 const modeIcons = {
   plane: Plane,
@@ -42,7 +42,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "mode",
       node: (
         <div className="flex items-center gap-1.5">
-          <Icon size={15} style={{ color: MANGO }} />
+          <Icon size={15} style={{ color: MANGO.repos }} />
           <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300">
             {draft.transportMode === "plane"
               ? "Avion"
@@ -137,7 +137,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
 
   return (
     <div
-      className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-[#FF9900]/15 px-4 py-2.5 animate-[fadeSlide_0.2s_ease]"
+      className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-mango/15 px-4 py-2.5 animate-[fadeSlide_0.2s_ease]"
       style={{
         background:
           "linear-gradient(135deg, rgba(255,153,0,0.06) 0%, rgba(15,118,110,0.06) 100%)",

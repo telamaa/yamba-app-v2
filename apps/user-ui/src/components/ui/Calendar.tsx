@@ -78,14 +78,14 @@ export default function Calendar({
           ),
 
           selected: cn(
-            "[&>button]:bg-[#FF9900] [&>button]:text-slate-950 [&>button]:shadow-[0_8px_20px_rgba(255,153,0,0.28)]",
-            "[&>button:hover]:bg-[#F08700] [&>button:hover]:text-slate-950",
-            "dark:[&>button]:bg-[#FF9900] dark:[&>button]:text-slate-950"
+            "[&>button]:bg-mango [&>button]:text-slate-950 [&>button]:shadow-[0_8px_20px_rgba(255,153,0,0.28)]",
+            "[&>button:hover]:bg-mango-hover [&>button:hover]:text-slate-950",
+            "dark:[&>button]:bg-mango dark:[&>button]:text-slate-950"
           ),
 
           today: cn(
-            "[&>button]:bg-[#FFF6E8] [&>button]:text-slate-900 [&>button]:ring-1 [&>button]:ring-[#FF9900]/30",
-            "dark:[&>button]:bg-[#2A1E05] dark:[&>button]:text-white dark:[&>button]:ring-[#FF9900]/40"
+            "[&>button]:bg-mango-tint [&>button]:text-slate-900 [&>button]:ring-1 [&>button]:ring-mango/30",
+            "dark:[&>button]:bg-[#2A1E05] dark:[&>button]:text-white dark:[&>button]:ring-mango/40"
           ),
 
           outside: "text-slate-300 opacity-50 dark:text-slate-700",

@@ -39,7 +39,7 @@ export default async function SavedRoutesPage({
       {/* Header */}
       <header className="mb-6">
         <div className="mb-2 flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-full bg-orange-50 text-[#FF9900] dark:bg-orange-500/15">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-orange-50 text-mango dark:bg-orange-500/15">
             <Bell size={16} strokeWidth={2.2} />
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white lg:text-2xl">

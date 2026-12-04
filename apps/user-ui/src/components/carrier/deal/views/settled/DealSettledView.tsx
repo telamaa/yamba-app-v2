@@ -128,7 +128,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
       <button
         type="button"
         onClick={onCloseAction}
-        className={`inline-flex items-center justify-center rounded-full bg-[#FF9900] font-bold text-slate-950 hover:bg-[#F08700] ${
+        className={`inline-flex items-center justify-center rounded-full bg-mango font-bold text-slate-950 hover:bg-mango-hover ${
           compact ? "min-h-[46px] w-full rounded-xl px-4 text-[14px]" : "min-h-[44px] px-6 py-2.5 text-[13px]"
         }`}
       >

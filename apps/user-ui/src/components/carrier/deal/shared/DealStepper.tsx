@@ -87,7 +87,7 @@ export default function DealStepper({
                     isDone
                       ? "border-emerald-600 bg-emerald-600 text-white dark:border-emerald-500 dark:bg-emerald-500"
                       : isActive
-                        ? "border-[#FF9900] bg-[#FF9900] text-white shadow-[0_0_0_4px_rgba(255,153,0,0.15)]"
+                        ? "border-mango bg-mango text-white shadow-[0_0_0_4px_rgba(255,153,0,0.15)]"
                         : "border-slate-300 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
                   }`}
                   style={{

@@ -231,9 +231,9 @@ export default function TripSearchBar({
                   className={[
                     "inline-flex items-center justify-center rounded-full",
                     "border border-slate-200 bg-white text-slate-500",
-                    "hover:border-[#FF9900] hover:text-[#FF9900]",
+                    "hover:border-mango hover:text-mango",
                     "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400",
-                    "dark:hover:border-[#FF9900] dark:hover:text-[#FFB84D]",
+                    "dark:hover:border-mango dark:hover:text-mango-on-dark",
                     "transition-all duration-300 ease-out",
                     isCompact ? "h-7 w-7" : "h-8 w-8",
                   ].join(" ")}
@@ -303,10 +303,10 @@ export default function TripSearchBar({
                   aria-label={t("actions.search")}
                   className={[
                     "inline-flex items-center justify-center gap-2 rounded-xl",
-                    "bg-[#FF9900] text-slate-950 font-semibold",
-                    "hover:bg-[#F08700] active:bg-[#E07A00]",
+                    "bg-mango text-slate-950 font-semibold",
+                    "hover:bg-mango-hover active:bg-mango-active",
                     "transition-all duration-300 ease-out",
-                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950",
+                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-mango/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950",
                     isCompact ? "h-8 px-3 text-[12px]" : "h-11 px-4 text-[13px]",
                   ].join(" ")}
                 >
@@ -349,7 +349,7 @@ function FieldWrapper({
         "relative transition-all duration-300 ease-out",
         isCompact ? "flex items-center px-3 py-1.5" : "px-4 py-3",
         isFocused
-          ? "bg-[#FF9900]/[0.04] dark:bg-[#FF9900]/[0.05]"
+          ? "bg-mango/[0.04] dark:bg-mango/[0.05]"
           : "hover:bg-slate-50/60 dark:hover:bg-slate-900/40",
         position === "first" ? "rounded-l-2xl" : "",
       ].join(" ")}
@@ -365,7 +365,7 @@ function FieldWrapper({
         <div
           aria-hidden
           className={[
-            "pointer-events-none absolute inset-0 ring-1 ring-inset ring-[#FF9900]/30",
+            "pointer-events-none absolute inset-0 ring-1 ring-inset ring-mango/30",
             position === "first" ? "rounded-l-2xl" : "",
           ].join(" ")}
         />
@@ -394,7 +394,7 @@ function FieldLabel({
       className={[
         "flex items-center gap-1.5 text-xs font-semibold transition-colors",
         active
-          ? "text-amber-700 dark:text-[#FFB84D]"
+          ? "text-amber-700 dark:text-mango-on-dark"
           : "text-slate-500 dark:text-slate-400",
       ].join(" ")}
     >

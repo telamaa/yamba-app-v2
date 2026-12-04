@@ -88,7 +88,7 @@ export default function BookingShareCode({ booking, compact = false }: Props) {
       label: t("pickedUp.share.email"),
       icon: <Mail size={18} aria-hidden="true" />,
       onClick: handleEmail,
-      bg: "bg-[#FF9900]",
+      bg: "bg-mango",
     },
     {
       id: "copy",

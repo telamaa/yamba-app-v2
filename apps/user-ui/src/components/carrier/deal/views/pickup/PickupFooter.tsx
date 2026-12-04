@@ -62,7 +62,7 @@ export default function PickupFooter({
             type="button"
             onClick={onConfirmAction}
             disabled={!canConfirm || isSubmitting}
-            className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-[#FF9900] px-4 py-3.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+            className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-mango px-4 py-3.5 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
           >
             <Check size={15} strokeWidth={3} aria-hidden="true" />
             {isSubmitting ? t("final.submitting") : t("final.confirm")}

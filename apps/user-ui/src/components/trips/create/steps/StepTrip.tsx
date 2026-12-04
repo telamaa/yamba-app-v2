@@ -350,8 +350,8 @@ export default function StepTrip({
             className={[
               "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.departureDate
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
         </FormField>
@@ -369,8 +369,8 @@ export default function StepTrip({
             className={[
               "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.arrivalDate
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
         </FormField>
@@ -388,8 +388,8 @@ export default function StepTrip({
             className={[
               "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.departureTime
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
         </FormField>
@@ -407,8 +407,8 @@ export default function StepTrip({
             className={[
               "w-full min-w-0 rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-white",
               errors.arrivalTime
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
         </FormField>

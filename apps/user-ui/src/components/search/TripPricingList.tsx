@@ -141,7 +141,7 @@ function PriceRow({
         "flex items-center justify-between rounded-xl transition-colors",
         isCompact ? "px-2.5 py-2" : "px-3 py-3",
         isHighlighted
-          ? "bg-[#FFF6E8] dark:bg-[#FF9900]/10"
+          ? "bg-mango-tint dark:bg-mango/10"
           : "hover:bg-slate-50 dark:hover:bg-slate-900/40",
       ].join(" ")}
     >
@@ -156,7 +156,7 @@ function PriceRow({
             "truncate",
             isCompact ? "text-[13px]" : "text-[14px]",
             isHighlighted
-              ? "font-semibold text-orange-800 dark:text-[#FFB84D]"
+              ? "font-semibold text-orange-800 dark:text-mango-on-dark"
               : "text-slate-900 dark:text-slate-100",
           ].join(" ")}
         >
@@ -168,7 +168,7 @@ function PriceRow({
           "ml-2 shrink-0 font-semibold tabular-nums",
           isCompact ? "text-[14px]" : "text-[15px]",
           isHighlighted
-            ? "text-orange-800 dark:text-[#FFB84D]"
+            ? "text-orange-800 dark:text-mango-on-dark"
             : "text-slate-900 dark:text-white",
         ].join(" ")}
       >
@@ -195,9 +195,9 @@ function getSortedPriceEntries(
 // ── Category icons ──
 
 const ICON_BG_DEFAULT = "bg-slate-100 dark:bg-slate-800";
-const ICON_BG_HIGHLIGHT = "bg-orange-100 dark:bg-[#FF9900]/20";
+const ICON_BG_HIGHLIGHT = "bg-orange-100 dark:bg-mango/20";
 const ICON_COLOR_DEFAULT = "text-slate-500 dark:text-slate-400";
-const ICON_COLOR_HIGHLIGHT = "text-orange-800 dark:text-[#FFB84D]";
+const ICON_COLOR_HIGHLIGHT = "text-orange-800 dark:text-mango-on-dark";
 
 function CategoryIcon({
                         category,

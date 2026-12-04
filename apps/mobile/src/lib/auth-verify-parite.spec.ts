@@ -308,7 +308,14 @@ describe('⑥ bis — un seul élément en 700 : le bouton (D91 5A)', () => {
     expect(source).not.toContain('font-extrabold');
     const gras = [...source.matchAll(/className="([^"]*font-bold[^"]*)"/g)].map((m) => m[1]);
     expect(gras).toHaveLength(1);
-    expect(gras[0]).toContain('bg-[#FF9900]');
+    /**
+     * D185 — **ON VISE LE MANGUE, PAS SON ORTHOGRAPHE.** La couleur de marque a
+     * désormais un jeton (`bg-mango`, `border-mango`), et son hexadécimal est
+     * INTERDIT dans le site par une fiche. Épingler `#FF9900` ici revenait à
+     * épingler une graphie — le défaut que ce dépôt nomme depuis un mois, et
+     * cette fiche a rougi pour le dire.
+     */
+    expect(gras[0]).toMatch(/bg-mango\b|bg-\[#FF9900\]/);
   });
 
   it('les deux fronts traitent « saisis ton code » comme un LIBELLÉ', () => {

@@ -9,7 +9,7 @@ const SKELETON_DURATION = 300;
 
 function FinalCtaSkeleton() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-tr from-[#FFF6EA] via-white to-[#ECFAF7] py-16 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 md:py-24">
+    <section className="relative overflow-hidden bg-gradient-to-tr from-mango-tint via-white to-[#ECFAF7] py-16 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 md:py-24">
       <div className="mx-auto max-w-5xl px-4">
         {/* Title skeleton */}
         <div className="mx-auto mb-10 max-w-xl space-y-3 text-center">
@@ -39,7 +39,7 @@ export default function FinalCtaSection() {
   if (isLoading) return <FinalCtaSkeleton />;
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-tr from-[#FFF6EA] via-white to-[#ECFAF7] py-16 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 md:py-24">
+    <section className="relative overflow-hidden bg-gradient-to-tr from-mango-tint via-white to-[#ECFAF7] py-16 dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 md:py-24">
       <div className="mx-auto max-w-5xl px-4">
         {/* Title */}
         <div className="mb-10 text-center">
@@ -63,7 +63,7 @@ export default function FinalCtaSection() {
                 <Package size={20} strokeWidth={2} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#FF9900]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-mango">
                   {t("shipper.tag")}
                 </p>
                 <p className="text-base font-bold text-slate-900 dark:text-white">{t("shipper.title")}</p>
@@ -88,7 +88,7 @@ export default function FinalCtaSection() {
                 <Plane size={20} strokeWidth={2} />
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#FF9900]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-mango">
                   {t("yamber.tag")}
                 </p>
                 <p className="text-base font-bold text-slate-900 dark:text-white">{t("yamber.title")}</p>

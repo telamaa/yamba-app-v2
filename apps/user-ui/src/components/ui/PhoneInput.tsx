@@ -325,7 +325,7 @@ export default function PhoneInput({
         </label>
       )}
 
-      <div className="mt-2 flex items-stretch rounded-lg border border-slate-200 bg-white transition-shadow focus-within:border-[#FF9900]/80 focus-within:ring-4 focus-within:ring-[#FF9900]/25 dark:border-slate-800 dark:bg-slate-950 dark:focus-within:border-[#FFAE33]/70 dark:focus-within:ring-[#FF9900]/18">
+      <div className="mt-2 flex items-stretch rounded-lg border border-slate-200 bg-white transition-shadow focus-within:border-mango/80 focus-within:ring-4 focus-within:ring-mango/25 dark:border-slate-800 dark:bg-slate-950 dark:focus-within:border-mango-focus-dark/70 dark:focus-within:ring-mango/18">
 
         {/* ── Country selector ── */}
         <div className="relative" ref={containerRef}>

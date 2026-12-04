@@ -1,9 +1,13 @@
 "use client";
 
+// D185 — le domicile de la couleur de marque. **Après la directive** : rien ne
+// précède `"use client"`, et une fiche du dépôt l'exige (elle a rougi ici).
+import { MANGO } from "@/lib/charte-de-couleurs";
+
 const COLORS = {
-  mango: "#FF9900",
-  mangoTint: "#FFF6E8",
-  mangoDark: "#CC7A00",
+  mango: MANGO.repos,
+  mangoTint: MANGO.fondClair,
+  mangoDark: MANGO.profond,
   teal: "#0F766E",
 };
 

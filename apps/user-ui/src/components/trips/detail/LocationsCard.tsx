@@ -3,9 +3,9 @@
 import { useLocale } from "next-intl";
 import { Plane, Train, Building2, PackagePlus, PackageCheck } from "lucide-react";
 import type { PublicTrip, TripLocationPoint } from "@/lib/public-trip.types";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 const TEAL = "#0F766E";
-const MANGO = "#FF9900";
 
 const KIND_LABELS: Record<string, { fr: string; en: string }> = {
   AIRPORT: { fr: "À l'aéroport", en: "At the airport" },
@@ -49,7 +49,7 @@ function LocationItem({
         <Icon
           size={14}
           className="mt-0.5 flex-shrink-0"
-          style={{ color: MANGO }}
+          style={{ color: MANGO.repos }}
         />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium text-slate-900 dark:text-white">
@@ -103,7 +103,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
         {pickupLocations.length > 0 && (
           <div>
             <div className="mb-2 flex items-center gap-1.5">
-              <PackagePlus size={12} style={{ color: MANGO }} />
+              <PackagePlus size={12} style={{ color: MANGO.repos }} />
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {isFr ? "Remise" : "Pickup"}
               </span>
@@ -119,7 +119,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
         {deliveryLocations.length > 0 && (
           <div>
             <div className="mb-2 flex items-center gap-1.5">
-              <PackageCheck size={12} style={{ color: MANGO }} />
+              <PackageCheck size={12} style={{ color: MANGO.repos }} />
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {isFr ? "Livraison" : "Delivery"}
               </span>

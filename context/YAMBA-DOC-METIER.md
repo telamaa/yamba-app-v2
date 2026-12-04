@@ -13666,3 +13666,38 @@ rendent la charte modifiable.
 | 4 | Écrire `text-blueGray-400` | Refusé : c'est un nom déprécié. |
 | 5 | Écrire `bg-[#FF9900]` | **Accepté pour l'instant** — il n'a pas encore de jeton (lot 2). |
 | 6 | Vérifier les survols et les états actifs des boutons teal | Inchangés, opacités comprises. |
+
+---
+
+# D185 — La couleur de marque a un domicile (lot 2/3) — 04/12/2026
+
+## Le besoin
+
+La couleur de Yamba était écrite **en dur environ sept cents fois**, dont
+**vingt-sept déclarations locales** la nommant chacune pour soi. La changer
+demandait de modifier cent trente fichiers. Ce n'est pas une charte, c'est une
+habitude.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-COU-08** | La couleur de marque et ses variantes vivent **dans un seul fichier**, et tout le reste l'importe. |
+| **RG-COU-09** | Les variantes se nomment par leur **rôle** (au repos, au survol, à l'appui, sur fond sombre…), jamais par un numéro de nuancier. |
+| **RG-COU-10** | Par défaut, une couleur s'applique par une **classe** et non par un style en ligne : la classe suit le mode sombre, les variantes et l'opacité. |
+| **RG-COU-11** | Les seuls endroits autorisés à lire la valeur sont ceux où une classe est **impossible** : un attribut SVG, un dégradé composé, une propriété sans utilitaire. |
+| **RG-COU-12** | Toute exception porte sa **raison écrite**, et une exception qui n'a plus d'objet **fait rougir la CI**. |
+| **RG-COU-13** | Changer la charte se fait en **un endroit**, et la feuille produite le reflète partout. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir n'importe quel écran avant / après | aucune différence visible, **sauf** les deux fonds clairs consolidés (1 à 2 points sur 255, invisibles à l'œil) |
+| 2 | Changer `MANGO.repos` dans le domicile, reconstruire | **toute l'application** change de couleur |
+| 3 | Survols et appuis des boutons mangue | inchangés |
+| 4 | Anneaux de focus translucides (`focus:ring-mango/20`) | inchangés — l'opacité fonctionne toujours |
+| 5 | Mode sombre : textes et bordures mangue | inchangés |
+| 6 | Écrire `bg-[#FF9900]` dans un composant | la CI rougit, et nomme le fichier |
+| 7 | Retirer une exception devenue inutile | la CI rougit : il faut aussi retirer sa ligne |
+| 8 | Provoquer une erreur racine (page `global-error`) | s'affiche correctement **sans feuille de styles** — c'est pourquoi elle garde ses littéraux |

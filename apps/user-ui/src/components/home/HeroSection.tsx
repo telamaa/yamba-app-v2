@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 /**
  * Hero CLAIR (revue 18/09) : la coupure sombre/clair disparaît — la barre de
@@ -16,13 +17,13 @@ export default function HeroSection() {
   const t = useTranslations("home.hero");
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#FFF6EA] via-white to-[#ECFAF7] dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+    <section className="relative overflow-hidden bg-gradient-to-br from-mango-tint via-white to-[#ECFAF7] dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
       {/* Halos décoratifs — discrets sur fond clair, repères de marque */}
       <div
         aria-hidden
         className="pointer-events-none absolute -left-32 top-0 -z-0 h-80 w-80 rounded-full opacity-20 blur-3xl dark:opacity-25"
         style={{
-          background: "radial-gradient(circle, #FF9900, transparent 70%)",
+          background: `radial-gradient(circle, ${MANGO.repos}, transparent 70%)`,
         }}
       />
       <div

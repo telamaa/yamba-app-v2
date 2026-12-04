@@ -12,8 +12,8 @@ import {
   type NavItem,
   type SectionKey,
 } from "@/app/[locale]/dashboard/dashboard.config";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
@@ -47,14 +47,14 @@ export default function DashboardSidebar() {
         className={[
           "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] transition-colors",
           isActive
-            ? "font-medium text-slate-900 bg-slate-100 dark:text-[#FFB84D] dark:bg-[#FF9900]/10"
+            ? "font-medium text-slate-900 bg-slate-100 dark:text-mango-on-dark dark:bg-mango/10"
             : "text-slate-500 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/50",
         ].join(" ")}
       >
         <Icon
           size={18}
           className={isActive ? "opacity-100" : "opacity-50"}
-          style={isActive ? { color: MANGO } : undefined}
+          style={isActive ? { color: MANGO.repos } : undefined}
         />
         <span className="flex-1 truncate">
           {t(`sections.${item.labelKey}`)}
@@ -62,7 +62,7 @@ export default function DashboardSidebar() {
         {badge !== undefined && badge > 0 && (
           <span
             className="ml-auto min-w-[20px] rounded-full px-1.5 py-px text-center text-[11px] font-medium text-slate-900"
-            style={{ backgroundColor: MANGO }}
+            style={{ backgroundColor: MANGO.repos }}
           >
             {badge}
           </span>

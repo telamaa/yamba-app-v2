@@ -23,7 +23,7 @@ export default function UserHero({ user }: Props) {
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-950 dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.3),0_2px_8px_-2px_rgba(0,0,0,0.2)]">
       <div className="flex items-center gap-4">
         {/* Avatar 72px */}
-        <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full border-2 border-[#FF9900] bg-orange-100 dark:bg-orange-500/20">
+        <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full border-2 border-mango bg-orange-100 dark:bg-orange-500/20">
           {user.avatarUrl ? (
             <Image
               src={user.avatarUrl}
@@ -33,7 +33,7 @@ export default function UserHero({ user }: Props) {
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[#663d00] dark:text-[#FFB84D]">
+            <div className="flex h-full w-full items-center justify-center text-xl font-bold text-[#663d00] dark:text-mango-on-dark">
               {initials}
             </div>
           )}

@@ -14,13 +14,14 @@
 
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { MANGO, TEAL_DONE } from "./BookingFormUi";
+import { TEAL_DONE } from "./BookingFormUi";
 import type { Step } from "./booking.types";
 import {
   NOMBRE_DETAPES,
   cleDEtape,
   etiquetteDuPasAPas,
 } from "@/lib/booking/pas-a-pas";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 type Props = {
   current: Step;
@@ -48,12 +49,12 @@ export default function BookingStepperMobile({ current }: Props) {
                 className="flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium"
                 style={{
                   backgroundColor: isActive
-                    ? MANGO
+                    ? MANGO.repos
                     : isDone
                       ? TEAL_DONE
                       : "transparent",
                   borderColor: isActive
-                    ? MANGO
+                    ? MANGO.repos
                     : isDone
                       ? TEAL_DONE
                       : "rgba(148, 163, 184, 0.5)",

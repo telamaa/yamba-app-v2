@@ -63,7 +63,7 @@ export default function DealActionsFooter({
             type="button"
             onClick={onAcceptAction}
             disabled={isSubmitting}
-            className="flex-[1.5] rounded-full bg-[#FF9900] px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:opacity-50"
+            className="flex-[1.5] rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
           >
             {isSubmitting ? t("accept.submitting") : t("actions.acceptConfirm")}
           </button>
@@ -79,7 +79,7 @@ export default function DealActionsFooter({
         type="button"
         onClick={onAcceptAction}
         disabled={isSubmitting}
-        className="w-full rounded-full bg-[#FF9900] px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:opacity-50"
+        className="w-full rounded-full bg-mango px-4 py-3 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:opacity-50"
       >
         {isSubmitting ? t("accept.submitting") : t("actions.acceptConfirm")}
       </button>

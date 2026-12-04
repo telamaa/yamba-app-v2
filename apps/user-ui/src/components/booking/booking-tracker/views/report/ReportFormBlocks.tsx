@@ -207,7 +207,7 @@ export function ReportCtaBar(
             type="button"
             onClick={props.onConfirmSubmitAction}
             disabled={props.isSubmitting}
-            className="flex-1 rounded-xl bg-[#FF9900] px-3 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-[#F08700] disabled:opacity-50"
+            className="flex-1 rounded-xl bg-mango px-3 py-2.5 text-[13px] font-bold text-slate-950 hover:bg-mango-hover disabled:opacity-50"
           >
             {props.isSubmitting
               ? t("report.cta.submitting")
@@ -252,7 +252,7 @@ export function ReportCtaBar(
           onClick={props.onRequestSubmitAction}
           disabled={!props.canSubmit}
           className={
-            "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-5 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
+            "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-mango px-5 text-[13.5px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 " +
             (isMobileBar ? "flex-[2]" : "")
           }
         >

@@ -24,9 +24,10 @@ import { cleDuMotifDeRefus } from "@/lib/trips/billet-refuse";
 import { formatMoneyFromCents, formatPerKg } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 import {
-  STATUS_CONFIG, TRANSPORT_LABEL_KEYS, MANGO, TEAL, formatTripDate, isTripPastDeparture,
+  STATUS_CONFIG, TRANSPORT_LABEL_KEYS, TEAL, formatTripDate, isTripPastDeparture,
   type TripStatus, type TransportMode,
 } from "../list/my-trips.config";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 /**
  * ⭐ i18n : namespace "myTrips" (next-intl) — zéro ternaire isFr.
@@ -213,7 +214,7 @@ function ActionButton({ icon: Icon, label, onClick, variant = "default", loading
     activate: `${base} text-white`,
     danger: `${base} border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-500/10`,
   };
-  const style = variant === "primary" ? { background: MANGO } : variant === "activate" ? { background: "#10b981" } : undefined;
+  const style = variant === "primary" ? { background: MANGO.repos } : variant === "activate" ? { background: "#10b981" } : undefined;
   return <button type="button" onClick={onClick} disabled={disabled || loading} className={styles[variant]} style={style}>{loading ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}{label}</button>;
 }
 function ConfirmModal({ open, title, message, confirmLabel, isLoading, onConfirm, onCancel }: {
@@ -259,7 +260,7 @@ function LocationRow({
   return (
     <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
       <div className="flex items-start gap-2.5">
-        <KindIcon size={14} className="mt-0.5 flex-shrink-0 text-[#FF9900]" />
+        <KindIcon size={14} className="mt-0.5 flex-shrink-0 text-mango" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium text-slate-900 dark:text-white">
             {kindLabel}
@@ -385,7 +386,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
   if (isError || !trip) return (
     <div className="py-20 text-center">
       <p className="text-[14px] text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
-      <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium" style={{ color: MANGO }}>{t("list.retry")}</button>
+      <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium" style={{ color: MANGO.repos }}>{t("list.retry")}</button>
     </div>
   );
 
@@ -462,7 +463,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
 
           <Section icon={MapPin} title={t("detail.route")}>
             <div className="flex items-center gap-4">
-              <div className="flex flex-col items-center gap-1"><div className="h-3 w-3 rounded-full border-2" style={{ borderColor: MANGO }} /><div className="h-8 w-px bg-slate-200 dark:bg-slate-700" /><div className="h-3 w-3 rounded-full" style={{ background: TEAL }} /></div>
+              <div className="flex flex-col items-center gap-1"><div className="h-3 w-3 rounded-full border-2" style={{ borderColor: MANGO.repos }} /><div className="h-8 w-px bg-slate-200 dark:bg-slate-700" /><div className="h-3 w-3 rounded-full" style={{ background: TEAL }} /></div>
               <div className="flex-1 space-y-3">
                 {/* Pays localisé via le code ISO (le texte stocké est figé dans la locale du créateur),
                     et affiché même sans région — la garde `originRegion &&` masquait le pays seul */}
@@ -498,7 +499,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                     <span className="text-[13px] font-medium text-slate-900 dark:text-white">
                       €/kg{typeof trip.capacityKg === "number" ? ` · ${trip.capacityKg} kg` : ""}
                     </span>
-                    <span className="text-[13px] font-semibold" style={{ color: MANGO }}>
+                    <span className="text-[13px] font-semibold" style={{ color: MANGO.repos }}>
                       {formatPerKg(trip.pricePerKgCents / 100, tag)}
                     </span>
                   </div>
@@ -508,7 +509,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   return (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
                       <span className="text-[13px] font-medium text-slate-900 dark:text-white">{categoryLabel(t, c.category)}</span>
-                      <span className="text-[13px] font-semibold" style={{ color: MANGO }}>{price}</span>
+                      <span className="text-[13px] font-semibold" style={{ color: MANGO.repos }}>{price}</span>
                     </div>
                   );
                 })}
@@ -523,7 +524,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                 {pickupLocations.length > 0 && (
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <PackagePlus size={12} className="text-[#FF9900]" />
+                      <PackagePlus size={12} className="text-mango" />
                       <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         {t("detail.pickup")}
                       </span>
@@ -539,7 +540,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                 {deliveryLocations.length > 0 && (
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <PackageCheck size={12} className="text-[#FF9900]" />
+                      <PackageCheck size={12} className="text-mango" />
                       <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         {t("detail.delivery")}
                       </span>

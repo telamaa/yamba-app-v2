@@ -44,7 +44,7 @@ export default function ReportBlock({
     (state === "done"
       ? "bg-emerald-700 text-white dark:bg-emerald-600"
       : state === "active"
-        ? "bg-[#FF9900] text-white"
+        ? "bg-mango text-white"
         : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400");
 
   const badgeClass =

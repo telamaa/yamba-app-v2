@@ -330,7 +330,14 @@ describe('D99 4A — la carte est UN objet, pas trois bandes', () => {
     // porter seul — et le focus clavier doit rester visible (même exigence
     // que les cases de D92).
     const source = lire(CARTE_WEB);
-    expect(source).toContain('hover:border-[#FF9900]/40');
+    /**
+     * D185 — **ON VISE LE MANGUE, PAS SON ORTHOGRAPHE.** La couleur de marque a
+     * désormais un jeton (`bg-mango`, `border-mango`), et son hexadécimal est
+     * INTERDIT dans le site par une fiche. Épingler `#FF9900` ici revenait à
+     * épingler une graphie — le défaut que ce dépôt nomme depuis un mois, et
+     * cette fiche a rougi pour le dire.
+     */
+    expect(source).toMatch(/hover:border-(mango|\[#FF9900\])\/40/);
     expect(source).toContain('focus-visible:ring-2');
   });
 });

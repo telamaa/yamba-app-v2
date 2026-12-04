@@ -11,6 +11,8 @@
  * - "white" : Y blanc + colis teal, pour un fond mango
  * - "mono"  : une seule couleur, celle du texte parent (currentColor)
  */
+import { MANGO } from "@/lib/charte-de-couleurs";
+
 type Props = {
   /** Largeur en px. La hauteur suit le ratio du symbole (192 × 200). */
   size?: number;
@@ -32,7 +34,7 @@ export default function YambaSymbol({
   const height = Math.round((size * 200) / 192);
 
   const stroke =
-    variant === "mono" ? "currentColor" : variant === "white" ? "#FFFFFF" : "#FF9900";
+    variant === "mono" ? "currentColor" : variant === "white" ? "#FFFFFF" : MANGO.repos;
 
   const dotClass =
     variant === "mono"

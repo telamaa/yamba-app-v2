@@ -23,7 +23,7 @@ export default function TripDetailClient({ tripId }: Props) {
     const status = (error as any)?.response?.status;
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12 text-center">
-        <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-orange-100 text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
+        <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-orange-100 text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
           {status === 404 ? <Plane size={24} /> : <AlertCircle size={24} />}
         </div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -34,7 +34,7 @@ export default function TripDetailClient({ tripId }: Props) {
         </p>
         <Link
           href="/search"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#FF9900] px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-mango px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("notFound.backToSearch")}
         </Link>

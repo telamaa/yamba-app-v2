@@ -233,7 +233,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
               <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{t("sessionExpired")}</p>
               <Link
                 href="/password/forgot"
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm hover:bg-[#F08700] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm hover:bg-mango-hover focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30"
               >
                 {t("restart")}
               </Link>
@@ -292,7 +292,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
                     }}
                     onFocus={() => setIsPasswordFocused(true)}
                     onBlur={() => setIsPasswordFocused(false)}
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 dark:focus:border-[#FFAE33]"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-mango focus:ring-4 focus:ring-mango/20 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 dark:focus:border-mango-focus-dark"
                   />
                   <button
                     type="button"
@@ -327,7 +327,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
                 type="submit"
                 disabled={resetPasswordMutation.isPending}
                 aria-busy={resetPasswordMutation.isPending}
-                className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700] active:bg-[#E07A00] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30"
+                className="relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 shadow-sm transition-colors hover:bg-mango-hover active:bg-mango-active disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30"
               >
                 {/* La vague de trois points PREND la place du libellé (arbitrage à l'écran du
                     13/11/2026). Le bouton ne change pas de taille pour autant : il est en

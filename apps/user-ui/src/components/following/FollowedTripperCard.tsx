@@ -120,7 +120,7 @@ export default function FollowedTripperCard({ item }: Props) {
               </span>
             )}
             {user.isCarrier && (
-              <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
+              <span className="inline-flex items-center rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-orange-500/15 dark:text-mango-on-dark">
                 {t("tripperBadge")}
               </span>
             )}
@@ -157,11 +157,11 @@ export default function FollowedTripperCard({ item }: Props) {
           href={`/trips/${trip.id}`}
           className="mb-4 block rounded-xl border border-orange-200 bg-orange-50/60 p-3 transition-colors hover:bg-orange-50 dark:border-orange-500/20 dark:bg-orange-500/5 dark:hover:bg-orange-500/10"
         >
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-[#FFB84D]">
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-mango-on-dark">
             {t("nextTripLabel")}
           </p>
           <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-            <MapPin size={13} className="shrink-0 text-[#FF9900]" />
+            <MapPin size={13} className="shrink-0 text-mango" />
             {/* D131 — « Ville, Pays », par le composant partagé : le pays dans la
                 langue du LECTEUR, plus petit et plus clair que la ville (D127). */}
             <span className="truncate">
@@ -248,7 +248,7 @@ function AvatarBlock({
   // Fallback : initiale colorée
   const initial = user.firstName.charAt(0).toUpperCase();
   return (
-    <div className="grid h-12 w-12 place-items-center rounded-full bg-orange-100 text-base font-bold text-amber-700 dark:bg-orange-500/20 dark:text-[#FFB84D]">
+    <div className="grid h-12 w-12 place-items-center rounded-full bg-orange-100 text-base font-bold text-amber-700 dark:bg-orange-500/20 dark:text-mango-on-dark">
       {initial}
     </div>
   );

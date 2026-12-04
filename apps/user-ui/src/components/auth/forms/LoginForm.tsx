@@ -360,9 +360,9 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const inputBase =
     "mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 outline-none " +
     "transition-colors placeholder:text-slate-400 " +
-    "focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 " +
+    "focus:border-mango focus:ring-4 focus:ring-mango/20 " +
     "dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:placeholder:text-slate-600 " +
-    "dark:focus:border-[#FFAE33] dark:focus:ring-[#FF9900]/15";
+    "dark:focus:border-mango-focus-dark dark:focus:ring-mango/15";
   const labelBase = "text-xs font-semibold text-slate-800 dark:text-slate-100";
   /** D91 5A / D95 : un lien secondaire se désigne par sa COULEUR, pas par sa graisse. */
   const linkSubtle =
@@ -373,9 +373,9 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
     "text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 " +
     "dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:hover:bg-slate-900/50";
   const ctaBtn =
-    "relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF9900] px-4 py-2.5 text-sm font-bold text-slate-900 " +
-    "shadow-sm transition-colors hover:bg-[#F08700] active:bg-[#E07A00] disabled:opacity-60 " +
-    "focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FF9900]/30 dark:focus-visible:ring-[#FF9900]/20";
+    "relative inline-flex w-full items-center justify-center gap-2 rounded-lg bg-mango px-4 py-2.5 text-sm font-bold text-slate-900 " +
+    "shadow-sm transition-colors hover:bg-mango-hover active:bg-mango-active disabled:opacity-60 " +
+    "focus:outline-none focus-visible:ring-4 focus-visible:ring-mango/30 dark:focus-visible:ring-mango/20";
 
   const errorBlock = error !== null && (
     <div
@@ -564,7 +564,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           aria-describedby="remember-hint"
           checked={remember}
           onChange={(e) => setRemember(e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#FF9900] focus:ring-2 focus:ring-[#FF9900]/30 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-950"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-mango focus:ring-2 focus:ring-mango/30 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-slate-950"
         />
         <span>
           {t("rememberLabel")}
@@ -647,7 +647,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         {t("noAccount")}{" "}
         <Link
           href={registerHref}
-          className="text-[#FF9900] hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
+          className="text-mango hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
         >
           {t("registerLink")}
         </Link>

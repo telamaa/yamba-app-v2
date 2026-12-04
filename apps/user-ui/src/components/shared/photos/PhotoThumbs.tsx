@@ -118,7 +118,7 @@ function Thumb({
       onClick={onOpenAction}
       className={
         SIZE[size].box +
-        " relative flex-shrink-0 overflow-hidden ring-2 transition-transform hover:scale-[1.04] focus:outline-none focus-visible:ring-[#FF9900] " +
+        " relative flex-shrink-0 overflow-hidden ring-2 transition-transform hover:scale-[1.04] focus:outline-none focus-visible:ring-mango " +
         RING[tone]
       }
       style={failed ? { background: GRADIENT[tone] } : undefined}

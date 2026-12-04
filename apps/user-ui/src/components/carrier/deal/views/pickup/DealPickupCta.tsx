@@ -57,7 +57,7 @@ export default function DealPickupCta({ dealId, shipperFirstName, compact = fals
       <button
         type="button"
         onClick={() => router.push(`/carrier/deals/${dealId}/pickup`)}
-        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] active:bg-[#D97F00] sm:text-[14px]"
+        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[13px] font-bold text-slate-950 transition-colors hover:bg-mango-hover active:bg-[#D97F00] sm:text-[14px]"
       >
         <PackageCheck size={15} aria-hidden="true" />
         {t("accessCta.button")}

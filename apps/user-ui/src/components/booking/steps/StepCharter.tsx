@@ -89,7 +89,6 @@ export default function StepCharter({ draft, setDraftAction, errors }: Props) {
       {hasError && (
         <div
           className="mt-2 text-[12px] font-medium"
-          style={{ color: "#FF9900" }}
         >
           {errors.charterAccepted ?? errors.termsAccepted}
         </div>

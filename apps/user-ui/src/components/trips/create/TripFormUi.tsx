@@ -2,8 +2,8 @@ import type { ValidationErrors } from "./create-trip.config";
 import { useLocale } from "next-intl";
 import { formatMoneyCompact } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const MANGO_10 = "rgba(255, 153, 0, 0.1)";
 
 /* ── Field error — text only, no dot ───────── */
@@ -12,7 +12,7 @@ export function FieldError({ error }: { error?: string }) {
   if (!error) return null;
   return (
     <div className="mt-1 animate-[fadeSlide_0.2s_ease]">
-      <span className="text-[11px]" style={{ color: MANGO }}>{error}</span>
+      <span className="text-[11px]" style={{ color: MANGO.repos }}>{error}</span>
     </div>
   );
 }
@@ -35,7 +35,7 @@ export function ErrorSummary({
 
   return (
     <div className="mb-4 rounded-lg px-3 py-2 animate-[fadeSlide_0.2s_ease]" style={{ backgroundColor: MANGO_10 }}>
-      <span className="text-[12px] font-medium" style={{ color: MANGO }}>{label}</span>
+      <span className="text-[12px] font-medium" style={{ color: MANGO.repos }}>{label}</span>
     </div>
   );
 }
@@ -79,7 +79,7 @@ export function SegmentedControl({
     <div>
       <div
         className="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800/50"
-        style={error ? { outline: `1.5px solid ${MANGO}`, backgroundColor: MANGO_10 } : undefined}
+        style={error ? { outline: `1.5px solid ${MANGO.repos}`, backgroundColor: MANGO_10 } : undefined}
       >
         {options.map((opt) => {
           const isActive = value === opt.value;
@@ -94,7 +94,7 @@ export function SegmentedControl({
                   ? "font-medium text-slate-900 shadow-sm dark:text-white"
                   : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200",
               ].join(" ")}
-              style={isActive ? { backgroundColor: MANGO, color: "#1a1a1a" } : undefined}
+              style={isActive ? { backgroundColor: MANGO.repos, color: "#1a1a1a" } : undefined}
             >
               {opt.label}
             </button>
@@ -156,11 +156,11 @@ export function FormInput({
         placeholder={placeholder}
         className={[
           "w-full rounded-lg border bg-white px-3 py-2.5 text-[13px] text-slate-900 placeholder:text-slate-400 transition-colors",
-          "focus:outline-none focus:ring-1 focus:ring-[#FF9900]/20",
+          "focus:outline-none focus:ring-1 focus:ring-mango/20",
           "dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500",
           error
-            ? "border-[#FF9900] focus:border-[#FF9900]"
-            : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+            ? "border-mango focus:border-mango"
+            : "border-slate-200 focus:border-mango dark:border-slate-700",
           className,
         ].join(" ")}
       />
@@ -187,7 +187,7 @@ export function Toggle({
         type="button"
         onClick={() => onChange(!on)}
         className="relative h-[22px] w-10 flex-shrink-0 rounded-full transition-colors"
-        style={{ backgroundColor: on ? MANGO : undefined }}
+        style={{ backgroundColor: on ? MANGO.repos : undefined }}
         aria-label={label}
       >
         {!on && (
@@ -220,7 +220,7 @@ export function CategoryChip({
       className={[
         "rounded-full border px-3.5 py-1.5 text-[12px] transition-all",
         active
-          ? "border-[#FF9900] font-medium text-slate-900 dark:text-[#FFB84D]"
+          ? "border-mango font-medium text-slate-900 dark:text-mango-on-dark"
           : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600",
       ].join(" ")}
       style={active ? { backgroundColor: MANGO_10 } : undefined}
@@ -250,9 +250,9 @@ export function MiniChip({
       className={[
         "rounded-full border px-2.5 py-1 text-[11px] transition-all",
         active
-          ? "border-[#FF9900] font-medium text-slate-900 dark:text-[#FFB84D]"
+          ? "border-mango font-medium text-slate-900 dark:text-mango-on-dark"
           : hasError
-            ? "border-[#FF9900]/50 text-slate-400"
+            ? "border-mango/50 text-slate-400"
             : "border-slate-200 text-slate-400 hover:border-slate-300 dark:border-slate-700 dark:text-slate-500",
       ].join(" ")}
       style={active ? { backgroundColor: MANGO_10 } : undefined}
@@ -290,11 +290,11 @@ export function PriceInput({
           placeholder={placeholder}
           className={[
             "w-20 rounded-lg border bg-white px-3 py-2 text-right text-[13px] text-slate-900",
-            "focus:outline-none focus:ring-1 focus:ring-[#FF9900]/20",
+            "focus:outline-none focus:ring-1 focus:ring-mango/20",
             "dark:bg-slate-900 dark:text-white",
             error
-              ? "border-[#FF9900] focus:border-[#FF9900]"
-              : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+              ? "border-mango focus:border-mango"
+              : "border-slate-200 focus:border-mango dark:border-slate-700",
           ].join(" ")}
         />
         <span className="text-[12px] text-slate-400">€</span>
@@ -311,7 +311,7 @@ export function SwapButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-400 transition-colors hover:border-[#FF9900] hover:text-[#FF9900] dark:border-slate-700 dark:text-slate-500 dark:hover:border-[#FF9900] dark:hover:text-[#FF9900]"
+      className="flex h-8 w-8 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-400 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-500 dark:hover:border-mango dark:hover:text-mango"
       aria-label="Swap"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -354,7 +354,7 @@ export function ReviewCard({
           type="button"
           onClick={onEdit}
           className="flex-shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors"
-          style={{ backgroundColor: MANGO_10, color: MANGO }}
+          style={{ backgroundColor: MANGO_10, color: MANGO.repos }}
         >
           {editLabel}
         </button>

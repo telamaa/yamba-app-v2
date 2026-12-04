@@ -34,8 +34,8 @@
 import type { CreateTripCopy } from "./create-trip.types";
 
 import { MarqueDeReussite } from "@/components/ui/MarqueDeReussite";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 
 export function TripPublishedPanel({
   copy,
@@ -69,7 +69,7 @@ export function TripPublishedPanel({
             type="button"
             onClick={onPublishReturnAction}
             className="mt-4 h-11 w-full rounded-xl text-[15px] font-semibold text-slate-900 transition-opacity hover:opacity-90"
-            style={{ backgroundColor: MANGO }}
+            style={{ backgroundColor: MANGO.repos }}
           >
             {copy.publishedReturnCta}
           </button>

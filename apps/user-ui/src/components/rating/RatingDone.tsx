@@ -16,7 +16,7 @@ function Stars({ value }: { value: number }) {
   return (
     <span className="inline-flex gap-0.5" aria-label={`${value}/5`}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} size={14} className={i < value ? "fill-[#FF9900] text-[#FF9900]" : "text-slate-300 dark:text-slate-700"} aria-hidden="true" />
+        <Star key={i} size={14} className={i < value ? "fill-mango text-mango" : "text-slate-300 dark:text-slate-700"} aria-hidden="true" />
       ))}
     </span>
   );
@@ -73,7 +73,7 @@ export function RatingDone({ context, onBackAction }: { context: RatingContext; 
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[14px] font-bold text-slate-950 hover:bg-[#F08700]"
+          className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("back")}
         </button>
@@ -88,7 +88,7 @@ export function RatingUnavailable({ onBackAction }: { onBackAction: () => void }
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
       <div className="max-w-sm text-center">
         <p className="text-[14px] text-slate-600 dark:text-slate-400">{t("unavailable")}</p>
-        <button type="button" onClick={onBackAction} className="mt-4 inline-flex items-center justify-center rounded-full bg-[#FF9900] px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-[#F08700]">
+        <button type="button" onClick={onBackAction} className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-mango-hover">
           {t("back")}
         </button>
       </div>

@@ -22,7 +22,7 @@ export default function RegisterVerifySkeleton() {
           moniteur. */}
       <div className="lg:grid lg:grid-cols-2 lg:min-h-[calc(var(--yamba-viewport)-78px)]">
         {/* LEFT */}
-        <div className="hidden lg:flex lg:flex-col lg:justify-between lg:gap-4 lg:bg-gradient-to-b lg:from-[#FFF7E8] lg:to-white lg:p-6 dark:lg:from-[#1F1408] dark:lg:to-slate-950">
+        <div className="hidden lg:flex lg:flex-col lg:justify-between lg:gap-4 lg:bg-gradient-to-b lg:from-mango-tint lg:to-white lg:p-6 dark:lg:from-mango-ink dark:lg:to-slate-950">
           <div className="space-y-2">
             <SkeletonBlock className="h-6 w-3/4" />
             <SkeletonBlock className="h-3 w-full" />

@@ -154,7 +154,7 @@ export default function GoogleSignInButton({ redirectTo, rememberMe = false, tex
                   setAccepted(e.target.checked);
                   if (e.target.checked) setConsentError(null);
                 }}
-                className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-slate-300 accent-[#FF9900]"
+                className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-slate-300 accent-mango"
               />
               <span>
                 {t("consent.cguStart")}{" "}
@@ -175,7 +175,7 @@ export default function GoogleSignInButton({ redirectTo, rememberMe = false, tex
                 type="button"
                 onClick={onConfirmConsent}
                 disabled={busy}
-                className="w-full rounded-full bg-[#FF9900] px-5 py-3 text-sm font-bold text-slate-950 transition-all hover:brightness-95 disabled:opacity-60"
+                className="w-full rounded-full bg-mango px-5 py-3 text-sm font-bold text-slate-950 transition-all hover:brightness-95 disabled:opacity-60"
               >
                 {t("consent.cta")}
               </button>

@@ -298,7 +298,7 @@ function EmptyState({
         <button
           type="button"
           onClick={onClearFilters}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#FF9900] px-4 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-mango px-4 py-2 text-[13px] font-semibold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("filters.clearAll")}
         </button>
@@ -742,7 +742,7 @@ export default function SearchResultsView() {
                             type="button"
                             onClick={handleLoadMore}
                             disabled={isLoadingMore}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FF9900]/35 bg-[#FFF6E8] px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-[#FFE8BF] disabled:opacity-60 dark:border-[#FF9900]/20 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-mango/35 bg-mango-tint px-5 py-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-[#FFE8BF] disabled:opacity-60 dark:border-mango/20 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
                           >
                             {isLoadingMore && (
                               <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -813,7 +813,7 @@ export default function SearchResultsView() {
                 <button
                   type="button"
                   onClick={() => setMobileFiltersOpen(false)}
-                  className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-[#FF9900] px-6 text-base font-semibold text-slate-950"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-mango px-6 text-base font-semibold text-slate-950"
                 >
                   {t("viewTrips", { count: totalCount })}
                 </button>

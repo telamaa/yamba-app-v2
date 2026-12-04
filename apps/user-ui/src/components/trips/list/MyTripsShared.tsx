@@ -25,13 +25,13 @@ import {
 } from "lucide-react";
 import {
   STATUS_CONFIG,
-  MANGO,
   getActionsForStatus,
   isTripPastDeparture,
   type TripActionKey,
   type TripListItem,
   type TripStatus,
 } from "./my-trips.config";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
 /**
  * Briques UI partagées du module Mes trajets (réel) : StatusBadge,
@@ -115,7 +115,7 @@ export function OnboardingBanner({
           type="button"
           onClick={onAction}
           className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:opacity-90"
-          style={{ backgroundColor: MANGO }}
+          style={{ backgroundColor: MANGO.repos }}
         >
           {t("banner.cta")}
           <ArrowRight size={12} />

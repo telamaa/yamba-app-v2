@@ -77,7 +77,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
                     isCompleted
                       ? "bg-emerald-500 text-white dark:bg-emerald-600"
                       : isActive
-                        ? "bg-[#FF9900] text-slate-950"
+                        ? "bg-mango text-slate-950"
                         : "border border-slate-300 bg-white text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-500"
                   }`}
                   aria-current={isActive ? "step" : undefined}

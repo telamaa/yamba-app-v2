@@ -80,12 +80,12 @@ function CustomRadio({ checked }: { checked: boolean }) {
       className={[
         "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
         checked
-          ? "border-[#FF9900]"
+          ? "border-mango"
           : "border-slate-300 dark:border-slate-600",
       ].join(" ")}
     >
       {checked && (
-        <span className="h-2 w-2 rounded-full bg-[#FF9900]" />
+        <span className="h-2 w-2 rounded-full bg-mango" />
       )}
     </span>
   );
@@ -105,7 +105,7 @@ function CustomCheckbox({ checked }: { checked: boolean }) {
       className={[
         "flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 transition-colors",
         checked
-          ? "border-[#FF9900] bg-[#FF9900]"
+          ? "border-mango bg-mango"
           : "border-slate-300 dark:border-slate-600",
       ].join(" ")}
     >
@@ -207,14 +207,14 @@ export default function SearchFiltersSidebar({
       checked: superTripperOnly,
       onChange: onSuperTripperChange,
       label: t("badges.superTripper"),
-      icon: <Medal size={18} className="text-[#FF9900]" />,
+      icon: <Medal size={18} className="text-mango" />,
       count: superTripperCount,
     },
     {
       checked: profileVerifiedOnly,
       onChange: onProfileVerifiedChange,
       label: t("badges.profileVerified"),
-      icon: <ShieldCheck size={18} className="text-[#FF9900]" />,
+      icon: <ShieldCheck size={18} className="text-mango" />,
       count: profileVerifiedCount,
     },
     // D20 v1 — « Réservation instantanée » n'existe plus : toute demande passe
@@ -223,7 +223,7 @@ export default function SearchFiltersSidebar({
       checked: verifiedTicketOnly,
       onChange: onVerifiedTicketChange,
       label: t("badges.verifiedTicket"),
-      icon: <Ticket size={18} className="text-[#FF9900]" />,
+      icon: <Ticket size={18} className="text-mango" />,
       count: verifiedTicketCount,
     },
   ];
@@ -284,7 +284,7 @@ export default function SearchFiltersSidebar({
             <button
               type="button"
               onClick={onClear}
-              className="text-[12px] font-semibold text-[#FF9900] transition-colors hover:text-[#F08700] dark:text-[#FFB84D] dark:hover:text-[#FF9900]"
+              className="text-[12px] font-semibold text-mango transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
             >
               {t("filters.clearAll")}
             </button>
@@ -316,9 +316,9 @@ export default function SearchFiltersSidebar({
                 className={[
                   "flex w-full items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left transition-colors",
                   isActive
-                    ? "bg-[#FFF6E8] dark:bg-[#FF9900]/10"
+                    ? "bg-mango-tint dark:bg-mango/10"
                     : "hover:bg-slate-50 dark:hover:bg-slate-900/60",
-                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900]/40",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-mango/40",
                 ].join(" ")}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
@@ -342,7 +342,7 @@ export default function SearchFiltersSidebar({
                 <span
                   className={
                     isActive
-                      ? "text-[#FF9900]"
+                      ? "text-mango"
                       : "text-slate-400 dark:text-slate-500"
                   }
                 >
@@ -384,7 +384,7 @@ export default function SearchFiltersSidebar({
                   className={[
                     "flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors",
                     "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/60",
-                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9900]/40",
+                    "focus:outline-none focus-visible:ring-2 focus-visible:ring-mango/40",
                   ].join(" ")}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
@@ -423,13 +423,13 @@ export default function SearchFiltersSidebar({
                     className={[
                       "inline-flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left transition-colors",
                       isActive
-                        ? "border-[#FF9900]/50 bg-[#FFF6E8] dark:border-[#FF9900]/40 dark:bg-[#FF9900]/10"
+                        ? "border-mango/50 bg-mango-tint dark:border-mango/40 dark:bg-mango/10"
                         : "border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950/60 dark:hover:bg-slate-800",
                     ].join(" ")}
                   >
                     <span className={[
                       "inline-flex items-center gap-1.5 text-[12px] font-semibold",
-                      isActive ? "text-amber-700 dark:text-[#FFB84D]" : "text-slate-700 dark:text-slate-300",
+                      isActive ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-700 dark:text-slate-300",
                     ].join(" ")}>
                       {bucket.icon}
                       {bucket.label}
@@ -472,7 +472,6 @@ export default function SearchFiltersSidebar({
             aria-label={t("filters.weight")}
             onChange={(e) => onWeightChange(Number(e.target.value))}
             className="h-11 w-full cursor-pointer touch-pan-x"
-            style={{ accentColor: "#FF9900" }}
           />
           <p className="text-[11px] leading-snug text-slate-400 dark:text-slate-500">
             {/* D99 3B — le curseur affichait 2 kg (`weightKg ?? 2`) alors que
@@ -515,7 +514,7 @@ export default function SearchFiltersSidebar({
                   className={[
                     "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors",
                     active
-                      ? "border-[#FF9900]/40 bg-[#FFF6E8] text-amber-700 dark:border-[#FF9900]/30 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]"
+                      ? "border-mango/40 bg-mango-tint text-amber-700 dark:border-mango/30 dark:bg-mango/10 dark:text-mango-on-dark"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800",
                   ].join(" ")}
                 >

@@ -87,7 +87,7 @@ export default function PickupConfirmCard({
           type="button"
           onClick={onConfirmAction}
           disabled={!canConfirm || isSubmitting}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9900] px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-[#F08700] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
         >
           <Check size={15} strokeWidth={3} aria-hidden="true" />
           {isSubmitting ? t("final.submitting") : t("final.confirm")}

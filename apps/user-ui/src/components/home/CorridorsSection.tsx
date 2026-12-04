@@ -101,11 +101,11 @@ export default function CorridorsSection() {
               key={`${c.fromCity}→${c.toCity}`}
               type="button"
               onClick={() => openSearch(c)}
-              className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#FF9900]/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#FF9900]/40"
+              className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-mango/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-mango/40"
             >
               <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
                 {c.fromCity}
-                <span className="mx-1.5 text-[#FF9900]">→</span>
+                <span className="mx-1.5 text-mango">→</span>
                 {c.toCity}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-slate-500">
@@ -113,7 +113,7 @@ export default function CorridorsSection() {
               </span>
               <ArrowRight
                 size={14}
-                className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#FF9900] dark:text-slate-600"
+                className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-mango dark:text-slate-600"
               />
             </button>
           ))}

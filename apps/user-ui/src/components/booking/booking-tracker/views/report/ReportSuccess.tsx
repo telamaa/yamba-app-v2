@@ -75,7 +75,7 @@ export default function ReportSuccess({
         <button
           type="button"
           onClick={onBackToTrackingAction}
-          className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF9900] px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-[#F08700]"
+          className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("report.success.backToTracking")}
         </button>

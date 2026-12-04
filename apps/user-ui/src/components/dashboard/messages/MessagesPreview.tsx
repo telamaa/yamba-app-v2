@@ -58,7 +58,7 @@ export default function MessagesPreview() {
               <div className="mt-1 truncate text-[10.5px] text-slate-400 dark:text-slate-500">{context}</div>
             </div>
             {conv.unread > 0 && (
-              <span className="grid h-5 min-w-[20px] flex-none place-items-center rounded-full px-1.5 text-[11px] font-bold text-slate-900" style={{ backgroundColor: "#FF9900" }}>
+              <span className="grid h-5 min-w-[20px] flex-none place-items-center rounded-full px-1.5 text-[11px] font-bold text-slate-900 bg-mango">
                 {conv.unread}
               </span>
             )}

@@ -37,8 +37,8 @@ import { FieldError, Toggle } from "@/components/trips/create/TripFormUi";
 import { useLocale } from "next-intl";
 import { formatMoney, formatMoneyCompact } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+import { MANGO } from "@/lib/charte-de-couleurs";
 
-const MANGO = "#FF9900";
 const MANGO_10 = "rgba(255,153,0,0.10)";
 const TEAL = "#0F766E";
 const TEAL_10 = "rgba(15,118,110,0.10)";
@@ -182,7 +182,7 @@ export function Accordion({
               </div>
             )}
           </div>
-          <span className="flex flex-shrink-0 items-center gap-1 text-[12px] font-medium" style={{ color: MANGO }}>
+          <span className="flex flex-shrink-0 items-center gap-1 text-[12px] font-medium" style={{ color: MANGO.repos }}>
             {open ? "" : actionLabel}
             <ChevronDown
               size={16}
@@ -236,7 +236,7 @@ export function SliderField({
           aria-label={ariaLabel}
           onChange={(e) => onChangeAction(Number(e.target.value))}
           className="h-11 flex-1 cursor-pointer touch-pan-x"
-          style={{ accentColor: MANGO }}
+          style={{ accentColor: MANGO.repos }}
         />
         <div className="flex items-center gap-1">
           <input
@@ -252,10 +252,10 @@ export function SliderField({
             }}
             className={[
               "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-[15px] font-bold tabular-nums text-slate-900",
-              "focus:outline-none focus:ring-1 focus:ring-[#FF9900]/20 dark:bg-slate-900 dark:text-white",
+              "focus:outline-none focus:ring-1 focus:ring-mango/20 dark:bg-slate-900 dark:text-white",
               error
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
           <span className="min-w-[34px] text-[12px] font-semibold text-slate-500 dark:text-slate-400">
@@ -300,7 +300,7 @@ export function FairPriceGauge({
     verdict === "low"
       ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
       : verdict === "high"
-        ? "text-slate-900 dark:text-[#FFB84D]"
+        ? "text-slate-900 dark:text-mango-on-dark"
         : "text-teal-700 dark:text-teal-400";
   const verdictBg = verdict === "high" ? MANGO_10 : verdict === "ok" ? TEAL_10 : undefined;
 
@@ -316,7 +316,7 @@ export function FairPriceGauge({
           style={{ left: `${lowPct}%`, width: `${highPct - lowPct}%` }}
         />
         <div
-          className="absolute inset-y-0 right-0 rounded-r-lg bg-[#FF9900]/10 dark:bg-[#FF9900]/25"
+          className="absolute inset-y-0 right-0 rounded-r-lg bg-mango/10 dark:bg-mango/25"
           style={{ width: `${100 - highPct}%` }}
         />
 
@@ -395,7 +395,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
       <div
         className={[
           "rounded-xl border bg-white px-3 py-1.5 dark:bg-slate-900",
-          surcharged ? "border-[#FF9900]/40" : "border-slate-200 dark:border-slate-700",
+          surcharged ? "border-mango/40" : "border-slate-200 dark:border-slate-700",
         ].join(" ")}
       >
         <div className="flex min-h-[44px] items-center gap-3">
@@ -412,7 +412,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           </span>
           {surcharged && (
             <span
-              className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-slate-900 dark:text-[#FFB84D]"
+              className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-slate-900 dark:text-mango-on-dark"
               style={{ backgroundColor: MANGO_10 }}
             >
               +{condition.surchargePct} %
@@ -437,7 +437,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
             type="button"
             onClick={() => onChangeAction({ ...condition, mode: "SURCHARGE" })}
             className="ml-11 min-h-[36px] text-[12px] font-medium"
-            style={{ color: MANGO }}
+            style={{ color: MANGO.repos }}
           >
             + {labels.addSurcharge}
           </button>
@@ -457,7 +457,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
                 onChangeAction({ ...condition, surchargePct: Number(e.target.value) })
               }
               className="h-9 min-w-0 flex-1 cursor-pointer touch-pan-x"
-              style={{ accentColor: MANGO }}
+              style={{ accentColor: MANGO.repos }}
             />
             <button
               type="button"
@@ -536,8 +536,8 @@ export function BagFlatRateRow({
               "h-11 w-[4.5rem] rounded-lg border bg-white px-2 text-right text-[14px] font-semibold text-slate-900",
               "focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-800",
               error
-                ? "border-[#FF9900]"
-                : "border-slate-200 focus:border-[#FF9900] dark:border-slate-700",
+                ? "border-mango"
+                : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
           <span className="text-[12px] text-slate-400">€</span>

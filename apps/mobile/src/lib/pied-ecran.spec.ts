@@ -169,6 +169,13 @@ describe('③ le site compose ses deux pieds comme le téléphone', () => {
     expect(paragraphe).not.toContain('font-bold');
     expect(paragraphe).not.toContain('font-semibold');
     // La mangue, elle, reste : c'est elle qui désigne le lien.
-    expect(paragraphe).toContain('#FF9900');
+    /**
+     * D185 — **ON VISE LE MANGUE, PAS SON ORTHOGRAPHE.** La couleur de marque a
+     * désormais un jeton (`bg-mango`, `border-mango`), et son hexadécimal est
+     * INTERDIT dans le site par une fiche. Épingler `#FF9900` ici revenait à
+     * épingler une graphie — le défaut que ce dépôt nomme depuis un mois, et
+     * cette fiche a rougi pour le dire.
+     */
+    expect(paragraphe).toMatch(/text-mango\b|text-\[#FF9900\]/);
   });
 });

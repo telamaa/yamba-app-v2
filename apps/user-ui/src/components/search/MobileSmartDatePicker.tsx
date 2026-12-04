@@ -240,7 +240,7 @@ export default function MobileSmartDatePicker({
                 className={[
                   "rounded-full border px-4 py-2 text-[13px] font-semibold transition-colors",
                   active
-                    ? "border-[#FF9900] bg-[#FF9900] text-slate-950"
+                    ? "border-mango bg-mango text-slate-950"
                     : "border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300",
                 ].join(" ")}
               >
@@ -315,9 +315,9 @@ export default function MobileSmartDatePicker({
           day_button:
             "h-11 w-11 rounded-xl text-[15px] font-medium text-slate-800 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white transition-colors",
           selected:
-            "[&>button]:bg-[#FF9900] [&>button]:!text-slate-950 [&>button]:font-bold [&>button:hover]:bg-[#F08700] [&>button:hover]:!text-slate-950 dark:[&>button]:bg-[#FF9900] dark:[&>button]:!text-slate-950",
+            "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
           today:
-            "[&>button]:font-bold [&>button]:text-[#FF9900] [&>button]:ring-1 [&>button]:ring-[#FF9900]/40 dark:[&>button]:text-[#FFB84D]",
+            "[&>button]:font-bold [&>button]:text-mango [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
           outside:
             "[&>button]:text-slate-300 [&>button]:opacity-50 dark:[&>button]:text-slate-700",
           disabled:
@@ -325,7 +325,7 @@ export default function MobileSmartDatePicker({
         }}
         modifiersClassNames={{
           flexRange:
-            "[&>button:not([aria-selected='true'])]:bg-[#FFF6E8] [&>button:not([aria-selected='true'])]:text-amber-700 dark:[&>button:not([aria-selected='true'])]:bg-[#FF9900]/15 dark:[&>button:not([aria-selected='true'])]:text-[#FFB84D]",
+            "[&>button:not([aria-selected='true'])]:bg-mango-tint [&>button:not([aria-selected='true'])]:text-amber-700 dark:[&>button:not([aria-selected='true'])]:bg-mango/15 dark:[&>button:not([aria-selected='true'])]:text-mango-on-dark",
         }}
       />
     </div>
