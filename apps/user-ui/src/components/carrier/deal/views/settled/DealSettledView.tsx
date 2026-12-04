@@ -63,7 +63,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
     >
       <div
         className={`flex flex-shrink-0 items-center justify-center rounded-full text-white ${compact ? "h-7 w-7" : "h-9 w-9"} ${
-          status === "DISPUTED" ? "bg-slate-700 dark:bg-slate-600" : status === "COMPLETED" ? "bg-[#0F766E]" : "bg-emerald-700 dark:bg-emerald-600"
+          status === "DISPUTED" ? "bg-slate-700 dark:bg-slate-600" : status === "COMPLETED" ? "bg-teal-700" : "bg-emerald-700 dark:bg-emerald-600"
         }`}
       >
         {status === "DISPUTED" ? <ShieldAlert size={compact ? 15 : 18} aria-hidden /> : status === "COMPLETED" ? <CheckCircle2 size={compact ? 15 : 18} aria-hidden /> : <PackageCheck size={compact ? 15 : 18} aria-hidden />}

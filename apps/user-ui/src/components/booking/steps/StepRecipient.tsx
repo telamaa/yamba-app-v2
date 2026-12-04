@@ -148,7 +148,7 @@ export default function StepRecipient({
           natif, donc gratuit au clavier et pour un lecteur d'écran. */}
       <details className="group mt-5 border-t border-slate-200 pt-3 dark:border-slate-800">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">
-          <Lightbulb size={15} className="flex-shrink-0 text-[#0F766E]" />
+          <Lightbulb size={15} className="flex-shrink-0 text-teal-700" />
           <span className="flex-1">{t("step2.deliveryFlow.title")}</span>
           <ChevronDown
             size={15}

@@ -216,7 +216,7 @@ export default function StepReview({
               </span>
             )}
             {estimateNetGain(draft) > 0 && (
-              <span className="text-[13px] font-semibold text-[#0F766E] dark:text-teal-400">
+              <span className="text-[13px] font-semibold text-teal-700 dark:text-teal-400">
                 {copy.netGain} {formatMoney(estimateNetGain(draft), tag)}
               </span>
             )}

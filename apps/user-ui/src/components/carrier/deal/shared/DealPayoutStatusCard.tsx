@@ -82,7 +82,7 @@ export default function DealPayoutStatusCard({ deal, compact = false }: Props) {
   }
 
   const TONES: Record<Tone, { box: string; icon: string; title: string; text: string }> = {
-    teal: { box: "border-teal-200 bg-teal-50 dark:border-teal-900/40 dark:bg-teal-950/25", icon: "bg-[#0F766E] text-white", title: "text-teal-950 dark:text-teal-100", text: "text-teal-900/80 dark:text-teal-200/80" },
+    teal: { box: "border-teal-200 bg-teal-50 dark:border-teal-900/40 dark:bg-teal-950/25", icon: "bg-teal-700 text-white", title: "text-teal-950 dark:text-teal-100", text: "text-teal-900/80 dark:text-teal-200/80" },
     emerald: { box: "border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/25", icon: "bg-emerald-700 text-white", title: "text-emerald-950 dark:text-emerald-100", text: "text-emerald-900/80 dark:text-emerald-200/80" },
     amber: { box: "border-amber-300 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30", icon: "bg-amber-500 text-white", title: "text-amber-950 dark:text-amber-100", text: "text-amber-900/85 dark:text-amber-200/85" },
     slate: { box: "border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900", icon: "bg-slate-600 text-white", title: "text-slate-900 dark:text-white", text: "text-slate-600 dark:text-slate-400" },

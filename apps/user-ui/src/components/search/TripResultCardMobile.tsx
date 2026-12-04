@@ -157,7 +157,7 @@ export default function YambaTripResultCardMobile({
               <div className="mt-0.5 text-[12px] leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.arrivalTime ?? ""}
                 {item.nextDay && (
-                  <sup className="ml-1 inline-block rounded bg-[#FFEDD5] px-1 py-px align-super text-[9px] font-medium text-[#9A3412] dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
+                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[9px] font-medium text-orange-800 dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
                     +1
                   </sup>
                 )}
@@ -201,7 +201,7 @@ export default function YambaTripResultCardMobile({
                     </div>
                   )}
                   {typeof item.remainingKg === "number" && item.remainingKg <= LOW_CAPACITY_KG && (
-                    <div className="text-[9px] font-medium text-[#0F766E] dark:text-teal-400">
+                    <div className="text-[9px] font-medium text-teal-700 dark:text-teal-400">
                       {t("card.remainingKg", { kg: item.remainingKg })}
                     </div>
                   )}
@@ -263,7 +263,7 @@ export default function YambaTripResultCardMobile({
             {/* D5 / C-PR6 — signal de popularité : pastille « n vues », « Populaire » à partir de 20 vues */}
             {/* D100 4A — même seuil que la carte large et que le téléphone. */}
             {showsViews(item.viewsCount) && (
-              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-[#B45309] dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+              <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                 <Eye size={10} strokeWidth={2.5} />
                 {isPopular(item.viewsCount) ? t("badges.popular") : item.viewsCount}
               </span>

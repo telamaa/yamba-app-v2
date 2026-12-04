@@ -109,7 +109,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       node: (
         <div className="flex items-center gap-1">
           <Coins size={13} style={{ color: "#0F766E" }} />
-          <span className="text-[12px] font-semibold text-[#0F766E] dark:text-teal-400">
+          <span className="text-[12px] font-semibold text-teal-700 dark:text-teal-400">
             {formatMoney(netGain, tag)}
           </span>
         </div>

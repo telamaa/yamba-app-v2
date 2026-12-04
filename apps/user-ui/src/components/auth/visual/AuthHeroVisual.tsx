@@ -126,7 +126,7 @@ export default function AuthHeroVisual({ visual, variant = "promises", action }:
       <ul className="mt-6 space-y-2.5">
         {(waiting ? waitingPoints : promises).map((p) => (
           <li key={p.title} className="flex items-start gap-3">
-            <span className="mt-0.5 inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white text-[#0F766E] shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-teal-300 dark:ring-slate-800">
+            <span className="mt-0.5 inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white text-teal-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-teal-300 dark:ring-slate-800">
               <p.icon size={15} strokeWidth={2.2} aria-hidden />
             </span>
             <div className="min-w-0">

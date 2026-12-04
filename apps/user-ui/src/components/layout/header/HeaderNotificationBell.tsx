@@ -114,7 +114,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                 type="button"
                 onClick={() => markAll.mutate()}
                 disabled={markAll.isPending}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F766E] hover:underline disabled:opacity-60 dark:text-teal-300"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-teal-700 hover:underline disabled:opacity-60 dark:text-teal-300"
               >
                 <CheckCheck size={13} aria-hidden="true" />
                 {tn("markAllRead")}

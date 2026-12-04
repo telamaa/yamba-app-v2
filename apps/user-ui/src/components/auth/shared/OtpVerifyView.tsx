@@ -441,7 +441,7 @@ export default function OtpVerifyView({
                   type="button"
                   onClick={onChangeEmailAction}
                   disabled={changeEmailPending}
-                  className="flex-shrink-0 text-xs font-medium text-[#0D9488] underline underline-offset-2 decoration-[#0D9488]/40 hover:decoration-[#0D9488] disabled:opacity-50 dark:text-[#2DD4BF] dark:decoration-[#2DD4BF]/40 dark:hover:decoration-[#2DD4BF]"
+                  className="flex-shrink-0 text-xs font-medium text-teal-600 underline underline-offset-2 decoration-teal-600/40 hover:decoration-teal-600 disabled:opacity-50 dark:text-teal-400 dark:decoration-teal-400/40 dark:hover:decoration-teal-400"
                 >
                   {changeEmailPending ? "…" : t("changeEmail")}
                 </button>
@@ -525,7 +525,7 @@ export default function OtpVerifyView({
                             fieldError !== null || isLocked
                               ? "border-red-300 focus:border-red-400 focus:ring-4 focus:ring-red-200 dark:border-red-700 dark:bg-red-950/20 dark:focus:border-red-600 dark:focus:ring-red-900/40"
                               : digits[i]
-                                ? "border-[#0F766E] bg-teal-50/40 focus:ring-4 focus:ring-[#0F766E]/20 dark:border-[#2DD4BF] dark:bg-teal-950/20 dark:focus:ring-[#2DD4BF]/25"
+                                ? "border-teal-700 bg-teal-50/40 focus:ring-4 focus:ring-teal-700/20 dark:border-teal-400 dark:bg-teal-950/20 dark:focus:ring-teal-400/25"
                                 : "border-slate-300 bg-white focus:border-[#FF9900] focus:ring-4 focus:ring-[#FF9900]/20 dark:border-slate-600 dark:bg-slate-900 dark:focus:border-[#FFAE33]"
                           } disabled:cursor-not-allowed disabled:opacity-50`}
                           aria-label={`${t("enterCode")} ${i + 1}/${OTP_LENGTH}`}
@@ -622,7 +622,7 @@ export default function OtpVerifyView({
                         type="button"
                         onClick={resend}
                         disabled={resending}
-                        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[#0D9488] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#2DD4BF] dark:hover:bg-slate-900/40"
+                        className="mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-teal-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:text-teal-400 dark:hover:bg-slate-900/40"
                       >
                         {resending ? <Loader2 size={11} className="animate-spin" /> : null}
                         {t("resend")}

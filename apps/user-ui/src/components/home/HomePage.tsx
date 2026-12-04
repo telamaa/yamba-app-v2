@@ -40,7 +40,7 @@ export default function HomePage() {
       {/* Ligne de confiance sous la barre : des mécanismes réels, pas des chiffres */}
       <div className="mx-auto mt-4 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 text-[12px] text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck size={14} className="text-[#0F766E] dark:text-teal-400" />
+          <ShieldCheck size={14} className="text-teal-700 dark:text-teal-400" />
           {t("trust.escrow")}
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -48,7 +48,7 @@ export default function HomePage() {
           {t("trust.code")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <BadgeCheck size={14} className="text-[#0F766E] dark:text-teal-400" />
+          <BadgeCheck size={14} className="text-teal-700 dark:text-teal-400" />
           {t("trust.verified")}
         </span>
       </div>

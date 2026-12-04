@@ -180,7 +180,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
   const retourConnexion = (
     <Link
       href="/login"
-      className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-[#0D9488] hover:underline hover:underline-offset-[3px] dark:text-[#2DD4BF]"
+      className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-teal-600 hover:underline hover:underline-offset-[3px] dark:text-teal-400"
     >
       <ArrowLeft size={13} aria-hidden />
       {t("backToLogin")}

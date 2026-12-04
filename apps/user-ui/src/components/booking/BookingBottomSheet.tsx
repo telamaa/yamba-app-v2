@@ -65,7 +65,7 @@ export default function BookingBottomSheet({
             <div className="text-[18px] font-medium">
               {/* ANO-WEB-37 — devis indisponible : l'indice, jamais « 0 € » */}
               {price.quote === null && price.quoteError ? (
-                <span className="text-[12px] font-normal text-[#B45309] dark:text-[#FFB84D]">{t(`summary.quoteHint.${price.quoteError}`)}</span>
+                <span className="text-[12px] font-normal text-amber-700 dark:text-[#FFB84D]">{t(`summary.quoteHint.${price.quoteError}`)}</span>
               ) : (
                 formatPrice(price.total, locale)
               )}
@@ -134,7 +134,7 @@ export default function BookingBottomSheet({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-[#B45309] dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}

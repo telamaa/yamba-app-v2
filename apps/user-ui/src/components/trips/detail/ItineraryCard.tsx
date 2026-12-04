@@ -148,7 +148,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
           <span className="font-semibold text-slate-900 dark:text-white">{dateLabel}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-[#B45309] dark:bg-orange-500/15 dark:text-[#FFB84D]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
             <TransportIcon size={11} />
             {transportLabel}
           </span>
@@ -389,7 +389,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
               </span>
             )}
             {trip.tripper.carrier?.isSuperCarrier && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-1.5 py-0.5 font-semibold text-[#B45309] dark:bg-orange-500/15 dark:text-[#FFB84D]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-1.5 py-0.5 font-semibold text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
                 {t("badges.superTripper")}
               </span>
             )}

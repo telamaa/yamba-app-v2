@@ -394,7 +394,7 @@ function FieldLabel({
       className={[
         "flex items-center gap-1.5 text-xs font-semibold transition-colors",
         active
-          ? "text-[#B45309] dark:text-[#FFB84D]"
+          ? "text-amber-700 dark:text-[#FFB84D]"
           : "text-slate-500 dark:text-slate-400",
       ].join(" ")}
     >

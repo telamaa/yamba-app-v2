@@ -132,7 +132,7 @@ export default function PasswordStrengthIndicator({
     <div>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Shield size={14} className="text-[#0F766E] dark:text-[#2DD4BF]" />
+          <Shield size={14} className="text-teal-700 dark:text-teal-400" />
           <span className="text-xs font-semibold text-slate-900 dark:text-white">
             {copy.title}
           </span>

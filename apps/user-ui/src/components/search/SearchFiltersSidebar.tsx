@@ -429,7 +429,7 @@ export default function SearchFiltersSidebar({
                   >
                     <span className={[
                       "inline-flex items-center gap-1.5 text-[12px] font-semibold",
-                      isActive ? "text-[#B45309] dark:text-[#FFB84D]" : "text-slate-700 dark:text-slate-300",
+                      isActive ? "text-amber-700 dark:text-[#FFB84D]" : "text-slate-700 dark:text-slate-300",
                     ].join(" ")}>
                       {bucket.icon}
                       {bucket.label}
@@ -515,7 +515,7 @@ export default function SearchFiltersSidebar({
                   className={[
                     "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors",
                     active
-                      ? "border-[#FF9900]/40 bg-[#FFF6E8] text-[#B45309] dark:border-[#FF9900]/30 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]"
+                      ? "border-[#FF9900]/40 bg-[#FFF6E8] text-amber-700 dark:border-[#FF9900]/30 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800",
                   ].join(" ")}
                 >

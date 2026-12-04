@@ -366,8 +366,8 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const labelBase = "text-xs font-semibold text-slate-800 dark:text-slate-100";
   /** D91 5A / D95 : un lien secondaire se désigne par sa COULEUR, pas par sa graisse. */
   const linkSubtle =
-    "text-xs font-medium text-[#0F766E] hover:text-[#115E59] hover:underline " +
-    "dark:text-[#2DD4BF] dark:hover:text-[#5EEAD4]";
+    "text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline " +
+    "dark:text-teal-400 dark:hover:text-teal-300";
   const methodBtn =
     "flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 " +
     "text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 " +
@@ -600,7 +600,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           onClick={onDemanderUnCode}
           disabled={codePending}
           aria-busy={codePending}
-          className="mx-auto block text-[13px] font-medium text-[#0F766E] hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
+          className="mx-auto block text-[13px] font-medium text-teal-700 hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
         >
           {codePending ? t("codeSending") : t("codeEntry")}
         </button>

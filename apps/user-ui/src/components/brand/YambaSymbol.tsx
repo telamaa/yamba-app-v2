@@ -38,8 +38,8 @@ export default function YambaSymbol({
     variant === "mono"
       ? "fill-current"
       : variant === "white"
-        ? "fill-[#0F766E]"
-        : "fill-[#0F766E] dark:fill-[#2DD4BF]";
+        ? "fill-teal-700"
+        : "fill-teal-700 dark:fill-teal-400";
 
   return (
     <svg

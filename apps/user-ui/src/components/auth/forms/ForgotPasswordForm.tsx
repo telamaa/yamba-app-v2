@@ -165,7 +165,7 @@ export default function ForgotPasswordForm({ heroVisual }: Props) {
           <p className="mt-5 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 text-[13px] text-[#0D9488] hover:underline hover:underline-offset-[3px] dark:text-[#2DD4BF]"
+              className="inline-flex items-center gap-1.5 text-[13px] text-teal-600 hover:underline hover:underline-offset-[3px] dark:text-teal-400"
             >
               <ArrowLeft size={13} aria-hidden />
               {t("backToLogin")}

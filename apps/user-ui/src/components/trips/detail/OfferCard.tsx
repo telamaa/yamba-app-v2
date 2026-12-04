@@ -67,7 +67,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
 
       {/* Prix · capacité · estimation — deux stats aérées, puis l'estimation sur sa ligne */}
       <div
-        className="mx-5 mb-5 rounded-2xl border border-[#0F766E]/20 px-5 py-4"
+        className="mx-5 mb-5 rounded-2xl border border-teal-700/20 px-5 py-4"
         style={{ background: "linear-gradient(135deg, rgba(15,118,110,0.07) 0%, rgba(255,153,0,0.05) 100%)" }}
       >
         <div className="grid grid-cols-2 gap-6">
@@ -85,7 +85,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t("offer.available")}
               </div>
-              <div className={`mt-1.5 text-2xl font-black tabular-nums leading-none ${notEnough ? "text-slate-400 dark:text-slate-500" : "text-[#0F766E] dark:text-teal-400"}`}>
+              <div className={`mt-1.5 text-2xl font-black tabular-nums leading-none ${notEnough ? "text-slate-400 dark:text-slate-500" : "text-teal-700 dark:text-teal-400"}`}>
                 {remaining.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}
                 <span className="ml-0.5 text-sm font-semibold text-slate-500 dark:text-slate-400">kg</span>
               </div>
@@ -93,7 +93,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
           )}
         </div>
 
-        <div className="mt-4 border-t border-[#0F766E]/15 pt-3.5 dark:border-slate-700">
+        <div className="mt-4 border-t border-teal-700/15 pt-3.5 dark:border-slate-700">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {notEnough ? t("offer.estimateLabel") : weightKg ? t("offer.estimateLabelFromSearch", { kg }) : t("offer.estimateLabel2", { kg })}
           </div>
@@ -134,7 +134,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
                     ? "border-slate-200 bg-slate-50 text-slate-400 line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500"
                     : surcharged
                       ? "border-[#FF9900]/40 text-slate-900 dark:text-[#FFB84D]"
-                      : "border-[#0F766E]/25 text-slate-700 dark:text-slate-200",
+                      : "border-teal-700/25 text-slate-700 dark:text-slate-200",
                 ].join(" ")}
                 style={
                   surcharged
@@ -147,7 +147,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
               >
                 <Icon size={12} strokeWidth={1.75} />
                 {t(`offer.family.${key}`)}
-                {refused ? <X size={11} /> : surcharged ? <span className="font-bold">+{c?.surchargePct} %</span> : <Check size={11} className="text-[#0F766E] dark:text-teal-400" />}
+                {refused ? <X size={11} /> : surcharged ? <span className="font-bold">+{c?.surchargePct} %</span> : <Check size={11} className="text-teal-700 dark:text-teal-400" />}
               </span>
             );
           })}

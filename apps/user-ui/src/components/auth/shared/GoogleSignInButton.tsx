@@ -158,11 +158,11 @@ export default function GoogleSignInButton({ redirectTo, rememberMe = false, tex
               />
               <span>
                 {t("consent.cguStart")}{" "}
-                <Link href="/legal/terms" target="_blank" className="font-semibold text-[#0F766E] underline underline-offset-2">
+                <Link href="/legal/terms" target="_blank" className="font-semibold text-teal-700 underline underline-offset-2">
                   {t("consent.cguTerms")}
                 </Link>{" "}
                 {t("consent.cguAnd")}{" "}
-                <Link href="/legal/privacy" target="_blank" className="font-semibold text-[#0F766E] underline underline-offset-2">
+                <Link href="/legal/privacy" target="_blank" className="font-semibold text-teal-700 underline underline-offset-2">
                   {t("consent.cguPrivacy")}
                 </Link>{" "}
                 {t("consent.cguEnd")}

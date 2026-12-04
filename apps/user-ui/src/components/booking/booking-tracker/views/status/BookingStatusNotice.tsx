@@ -41,11 +41,11 @@ const ICONS: Record<NoticeStatus, typeof Info> = {
 
 // Charte : teal = engagement/argent tenu, slate = neutre/refus.
 const ICON_CLASSES: Record<NoticeStatus, string> = {
-  AWAITING_CARRIER: "bg-amber-50 text-[#B45309] dark:bg-amber-950/40",
+  AWAITING_CARRIER: "bg-amber-50 text-amber-700 dark:bg-amber-950/40",
   DECLINED: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
   EXPIRED: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
   CANCELLED: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
-  VERIFIED: "bg-teal-50 text-[#0F766E] dark:bg-teal-950/40",
+  VERIFIED: "bg-teal-50 text-teal-700 dark:bg-teal-950/40",
   DISPUTED: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
 };
 

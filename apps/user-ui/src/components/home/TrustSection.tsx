@@ -10,9 +10,9 @@ import { ShieldCheck, KeyRound, BadgeCheck, LifeBuoy } from "lucide-react";
  * billets vérifiés, médiation — et une promesse de prix vérifiable.
  */
 const ITEMS = [
-  { id: "escrow", icon: <ShieldCheck size={22} />, accent: "text-[#0F766E] bg-teal-50 dark:bg-teal-950/40 dark:text-teal-400" },
+  { id: "escrow", icon: <ShieldCheck size={22} />, accent: "text-teal-700 bg-teal-50 dark:bg-teal-950/40 dark:text-teal-400" },
   { id: "code", icon: <KeyRound size={22} />, accent: "text-[#FF9900] bg-orange-50 dark:bg-orange-950/40 dark:text-[#FFB84D]" },
-  { id: "verified", icon: <BadgeCheck size={22} />, accent: "text-[#0F766E] bg-teal-50 dark:bg-teal-950/40 dark:text-teal-400" },
+  { id: "verified", icon: <BadgeCheck size={22} />, accent: "text-teal-700 bg-teal-50 dark:bg-teal-950/40 dark:text-teal-400" },
   { id: "support", icon: <LifeBuoy size={22} />, accent: "text-[#FF9900] bg-orange-50 dark:bg-orange-950/40 dark:text-[#FFB84D]" },
 ] as const;
 

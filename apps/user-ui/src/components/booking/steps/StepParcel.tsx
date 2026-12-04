@@ -293,7 +293,7 @@ export default function StepParcel({
       >
         {t(`families.${f}`)}
         {pct > 0 && (
-          <span className="ml-1 font-bold text-[#B45309] dark:text-[#FFB84D]">+{pct} %</span>
+          <span className="ml-1 font-bold text-amber-700 dark:text-[#FFB84D]">+{pct} %</span>
         )}
       </ChoiceChip>
     );
@@ -339,7 +339,7 @@ export default function StepParcel({
       {acceptedFamilies.length > 0 ? (
         <div className="flex flex-wrap gap-2">{acceptedFamilies.map((f) => familyChip(f, false))}</div>
       ) : (
-        <p className="text-[12.5px] text-[#B45309] dark:text-[#FFB84D]">
+        <p className="text-[12.5px] text-amber-700 dark:text-[#FFB84D]">
           {t("step1.family.noneAccepted", { carrierFirstName: trip.carrier.firstName })}
         </p>
       )}
@@ -402,7 +402,7 @@ export default function StepParcel({
             </div>
             <div
               className={`text-[12px] ${
-                capacityTight ? "font-medium text-[#B45309] dark:text-[#FFB84D]" : "text-slate-500 dark:text-slate-400"
+                capacityTight ? "font-medium text-amber-700 dark:text-[#FFB84D]" : "text-slate-500 dark:text-slate-400"
               }`}
             >
               {typeof trip.remainingKg === "number"
@@ -543,7 +543,7 @@ export default function StepParcel({
               aria-label={t("step1.parcelDetails.valueLabel")}
               className={`w-16 border-b bg-transparent pb-0.5 text-right text-[17px] font-bold outline-none ${
                 errors.declaredValueEur
-                  ? "border-[#FF9900] text-[#B45309] dark:text-[#FFB84D]"
+                  ? "border-[#FF9900] text-amber-700 dark:text-[#FFB84D]"
                   : "border-slate-200 text-slate-900 focus:border-slate-400 dark:border-slate-700 dark:text-white dark:focus:border-slate-500"
               }`}
             />
@@ -710,7 +710,7 @@ export default function StepParcel({
   const goldenRulesBlock = (
     <details className="group mb-2 border-t border-slate-200 pt-3 dark:border-slate-800">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-slate-700 dark:text-slate-200">
-        <Lightbulb size={15} className="flex-shrink-0 text-[#0F766E]" />
+        <Lightbulb size={15} className="flex-shrink-0 text-teal-700" />
         <span className="flex-1">{t("step1.goldenRules.title")}</span>
         <ChevronDown
           size={15}
@@ -727,7 +727,7 @@ export default function StepParcel({
                 <button
                   type="button"
                   onClick={() => setShowProhibited(true)}
-                  className="text-[#0F766E] underline underline-offset-2 hover:no-underline dark:text-[#5EEAD4]"
+                  className="text-teal-700 underline underline-offset-2 hover:no-underline dark:text-teal-300"
                 >
                   {t("step1.goldenRules.linkProhibited")}
                 </button>

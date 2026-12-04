@@ -410,7 +410,7 @@ function PresetButton({ active, onClick, label, recommended }: {
       onClick={onClick}
       className={`relative rounded-xl border-2 px-3 py-3 text-xs font-semibold transition-all active:scale-95 ${
         active
-          ? "border-[#FF9900] bg-orange-50 text-[#B45309] dark:bg-orange-500/10 dark:text-[#FFB84D]"
+          ? "border-[#FF9900] bg-orange-50 text-amber-700 dark:bg-orange-500/10 dark:text-[#FFB84D]"
           : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600"
       }`}
     >

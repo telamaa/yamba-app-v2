@@ -41,7 +41,7 @@ export default function ShipperBlock({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-950 dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.3),0_2px_8px_-2px_rgba(0,0,0,0.2)]">
       <header className="mb-5 flex items-center gap-2">
-        <Send size={18} className="text-[#0F766E]" />
+        <Send size={18} className="text-teal-700" />
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           {t("title")}
         </h2>
@@ -65,7 +65,7 @@ export default function ShipperBlock({
           <p className="inline-flex items-center gap-1 text-xl font-bold tabular-nums text-slate-900 dark:text-white">
             {shipperRating.count > 0 ? (
               <>
-                <Star size={17} className="fill-[#0F766E] text-[#0F766E]" />
+                <Star size={17} className="fill-teal-700 text-teal-700" />
                 {formatRating(shipperRating.average, intlTagFor(locale))}
               </>
             ) : (
@@ -80,7 +80,7 @@ export default function ShipperBlock({
       {shipper.reviewsPreview.length > 0 ? (
         <div>
           <p className="mb-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <Star size={12} className="fill-[#0F766E] text-[#0F766E]" />
+            <Star size={12} className="fill-teal-700 text-teal-700" />
             {t("reviewsHeader", { count: shipper.reviewsCount })}
           </p>
           <div className="space-y-3">
@@ -108,7 +108,7 @@ function CompactShipperBlock({ firstName }: { firstName: string }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-950">
       <div className="flex items-center gap-2.5">
-        <Send size={15} className="shrink-0 text-[#0F766E]" />
+        <Send size={15} className="shrink-0 text-teal-700" />
         <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
           {t("title")}
         </h2>
@@ -151,7 +151,7 @@ function ShipperReviewCard({ review }: { review: PublicReview }) {
               aria-hidden="true"
               className={
                 i < Math.round(review.rating)
-                  ? "fill-[#0F766E] text-[#0F766E]"
+                  ? "fill-teal-700 text-teal-700"
                   : "text-slate-300 dark:text-slate-700"
               }
             />

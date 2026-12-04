@@ -109,7 +109,7 @@ export default function TripDetailView({ trip }: Props) {
           {((typeof trip.viewsCount === "number" && trip.viewsCount > 0) || trip.ticketVerified) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {typeof trip.viewsCount === "number" && trip.viewsCount > 0 && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isPopular(trip.viewsCount) ? "bg-[#FFF6E8] text-[#B45309] dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isPopular(trip.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   <Eye size={12} strokeWidth={2.5} />
                   {t("views", { count: trip.viewsCount })}
                   {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-[#FF9900] px-1.5 text-[10px] text-white">{t("badges.popular")}</span>}
