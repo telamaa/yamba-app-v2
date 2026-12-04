@@ -28957,3 +28957,159 @@ dépenser un build**, pas après.
   cause*), **D73** (le choix d'Expo Go au départ).
 - `CLAUDE.md` — « `nx serve` charge le `.env` RACINE », et la règle
   `npm ci --dry-run` après toute modification de dépendance.
+
+---
+
+# Chapitre — D193 : un geste qui échoue en silence
+
+## 1. Lire un avertissement jusqu'au bout, puis à l'envers
+
+```
+The action 'GO_BACK' was not handled by any navigator.
+This is a development-only warning and won't be shown in production.
+```
+
+La dernière phrase rassure, et c'est exactement ce qui la rend dangereuse. Elle
+promet que **le message** disparaît en production, pas que **le problème** est
+résolu. Le retour continue de ne rien faire — sans témoin.
+
+**À retenir** : quand un outil dit « development-only », demandez-vous toujours
+ce qui disparaît — l'avertissement, ou la cause. Ce sont deux phrases très
+différentes, et les bibliothèques n'écrivent presque jamais la seconde.
+
+## 2. Compter avant de corriger
+
+```sh
+grep -rno 'router\.back()' apps/mobile/src | wc -l    # 79, dans 48 fichiers
+grep -rn  'canGoBack'      apps/mobile/src | wc -l    #  4
+```
+
+Les quatre étaient **correctes**. Le défaut n'était pas l'ignorance de la bonne
+règle : c'était qu'écrire la mauvaise restait possible, et plus court.
+
+**À retenir** : un comptage distingue deux diagnostics que la lecture confond —
+*« l'équipe ne connaît pas la règle »* (il faut l'écrire) et *« la règle est
+connue mais contournable »* (il faut rendre le contournement impossible). Le
+remède n'est pas le même.
+
+## 3. De quel côté de la frontière vit une règle
+
+Le harnais de ce dépôt tourne en `testEnvironment: node` : il ne sait pas
+charger `expo-router`. Une règle écrite à côté d'un `import { router }` n'est
+donc pas jouable.
+
+```
+lib/retour.ts     ← PUR : décide. Zéro import. Joué par les fiches.
+lib/revenir.ts    ← le bras : importe expo-router, trois lignes, rien à tester.
+```
+
+**À retenir** : *quand un harnais ne peut pas charger ton code, il te dit où est
+la frontière — on déplace le code, pas la frontière.* La question utile n'est
+pas « comment tester ce fichier ? » mais « quelle part de ce fichier est une
+décision ? ». Cette part-là sort, et elle devient triviale à jouer.
+
+## 4. Adopter la forme que le code a déjà
+
+Mon premier jet était un hook, `useRetour()`. La mesure l'a réfuté :
+
+```
+51 appels sur 59 emploient le `router` IMPORTÉ d'expo-router, pas useRouter()
+ … dont plusieurs hors de tout composant
+```
+
+Un hook aurait obligé à ouvrir un composant là où il n'y en avait pas, et à
+inventer une portée pour chacun.
+
+**À retenir** : avant de choisir la forme d'un utilitaire (hook, classe,
+fonction, contexte), comptez comment le code appelle déjà la chose qu'il
+remplace. *On adopte la forme que le code a déjà, on ne lui impose pas la
+nôtre.*
+
+## 5. Une prop qui reçoit toujours la même valeur
+
+```tsx
+// vingt-cinq fois, dans vingt-quatre fichiers
+<BackButton onPress={() => router.back()} label={t('back')} />
+```
+
+Le composant avait été créé pour unifier le geste (D105), et avait retiré sa
+prop `size` en écrivant *« une charte ne se défait pas par malveillance, elle se
+défait par une prop de trop »*. Il avait gardé `onPress`.
+
+**À retenir** : *une prop qui reçoit vingt-cinq fois la même valeur n'est pas une
+prop, c'est un défaut d'implémentation déplacé chez l'appelant.* Le signal est
+mécanique et se mesure : `grep` la prop, comptez les valeurs distinctes. Une
+seule ? Elle appartient au composant.
+
+## 6. Prévoir l'exception DANS la règle
+
+Un écran servait deux contextes : son parent n'était pas une route mais un
+rappel. Deux façons de le traiter :
+
+```ts
+// ✗ l'échappatoire : cet écran réécrit la règle à la main
+if (router.canGoBack()) router.back(); else retourAction();
+
+// ✓ l'exception prévue : la règle connaît ce cas
+type Geste = { geste: 'revenir' } | { geste: 'remplacer'; vers: string } | { geste: 'deleguer' };
+revenir(retourAction);
+```
+
+La seconde coûte trois lignes de plus **et permet d'interdire `canGoBack()`
+partout ailleurs** — ce que la première rendait impossible.
+
+**À retenir** : *une exception prévue par la règle vaut mieux qu'une échappatoire
+autour d'elle.* Tant qu'un cas légitime doit contourner votre abstraction, vous
+ne pouvez pas interdire le contournement — donc vous ne pouvez rien garder.
+
+## 7. Une mutation doit reproduire la faute qu'on craint
+
+```sh
+# ✗ verte — et j'ai d'abord cru à un trou dans la garde
+import { router as _r } from 'expo-router';  const _e = () => _r.back();
+
+# ✓ rouge — la forme que le code emploie réellement
+import { router } from 'expo-router';        const _e = () => router.back();
+```
+
+L'alias n'était pas la faute que je craignais : c'était une faute voisine, que
+j'avais écrite pour éviter un conflit de nom.
+
+**À retenir** : une mutation se juge sur sa fidélité au défaut, pas sur sa
+capacité à faire rougir. Et vérifiez qu'elle a **mordu** — ici, un `diff` du
+nombre d'occurrences (0 → 1). *Une mutation qui ne mute rien est verte pour la
+pire des raisons.*
+
+## 8. Ce que la fiche trouve et que vous n'avez pas vu
+
+La garde ③ dit : « les seuls appelants qui passent encore `onPress` ne naviguent
+pas ». Elle a rougi, et nommé **deux fichiers** que j'avais convertis à moitié —
+ils passaient un rappel qui, lui, naviguait.
+
+**À retenir** : une fiche qui énumère un ensemble attendu (`toEqual([...])`)
+trouve ce qu'une fiche qui compte (`length === 2`) laisserait passer. Préférez
+l'ensemble nommé au nombre, chaque fois que l'ensemble tient en une ligne.
+
+## 9. Viser un usage, jamais une orthographe
+
+Deux fiches existantes ont rougi sur une forme devenue différente, alors que le
+comportement était **préservé** :
+
+```ts
+// ✗ épingle une orthographe
+expect(ecran()).toContain('<IdentityGate onDismiss={() => router.back()}>');
+// ✓ épingle l'usage : la porte REÇOIT une sortie
+expect(ecran()).toMatch(/<IdentityGate[^>]*onDismiss=\{/);
+```
+
+**À retenir** : demandez-vous ce que la fiche garderait si le code était réécrit
+proprement. Si la réponse est « rien », elle épingle une orthographe — et elle
+vous coûtera un faux rouge au premier remaniement.
+
+## 10. Pour aller plus loin
+
+- `apps/mobile/src/lib/retour.ts` (la règle) et `revenir.ts` (le geste).
+- `apps/user-ui/src/lib/revenir.ts` et `hooks/useRevenir.ts` — même garantie,
+  autre mécanique.
+- Registre **D193**, **D104** (la première porte sans sortie), **D105** (le
+  `BackButton` et la prop de trop), **D102** (la frontière du harnais).

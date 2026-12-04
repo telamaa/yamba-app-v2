@@ -50,6 +50,7 @@ import { useActivite } from '@/lib/activite-context';
 import { intlTagFor } from '@/lib/number-format';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { formatDayMonth } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 type Etat =
   | { phase: 'chargement' }
@@ -110,7 +111,7 @@ function DemandeContent() {
         // reflétera (elle relit à chaque retour). Rester sur une demande
         // qu'on vient de trancher n'a rien à proposer.
         Alert.alert(t('detail.title'), message);
-        router.back();
+        revenir();
       } catch {
         Alert.alert(t('detail.title'), t('detail.failed'));
       } finally {
@@ -126,7 +127,7 @@ function DemandeContent() {
         styles.header,
         { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
       ]}>
-      <BackButton label={t('back')} onPress={() => router.back()} />
+      <BackButton label={t('back')} />
       <ThemedText type="subtitle" style={styles.titre}>
         {t('detail.title')}
       </ThemedText>
@@ -419,7 +420,7 @@ function Section({
 
 export default function DemandeScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <DemandeContent />
     </IdentityGate>
   );

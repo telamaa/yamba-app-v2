@@ -28,7 +28,7 @@
  * pourquoi et ramène à la demande (même parti pris que `report.tsx`).
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -64,6 +64,7 @@ import {
 } from '@/lib/api/my-deals.api';
 import { PHOTO_MAX_MB, uploadPickupPhoto } from '@/lib/api/upload.api';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
+import { revenir } from '@/lib/revenir';
 import {
   NOTES_MAX,
   PHOTOS_MAX,
@@ -212,7 +213,7 @@ function PriseEnChargeContent() {
         styles.entete,
         { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
       ]}>
-      <BackButton label={t('back')} onPress={() => router.back()} />
+      <BackButton label={t('back')} />
       <ThemedText type="subtitle" style={styles.titre}>
         {titre}
       </ThemedText>
@@ -239,7 +240,7 @@ function PriseEnChargeContent() {
                 {t('afterBody')}
               </ThemedText>
             ) : null}
-            <Action label={t('keep')} tone="primary" onPressAction={() => router.back()} />
+            <Action label={t('keep')} tone="primary" onPressAction={() => revenir()} />
           </View>
         </SafeAreaView>
       </ThemedView>
@@ -259,7 +260,7 @@ function PriseEnChargeContent() {
                 <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
                   {etat.mauvaisRole ? t('wrongRole') : t('loadError')}
                 </ThemedText>
-                <Action label={t('keep')} tone="neutral" onPressAction={() => router.back()} />
+                <Action label={t('keep')} tone="neutral" onPressAction={() => revenir()} />
               </>
             )}
           </View>
@@ -280,7 +281,7 @@ function PriseEnChargeContent() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
               {t('notAllowedBody')}
             </ThemedText>
-            <Action label={t('keep')} tone="primary" onPressAction={() => router.back()} />
+            <Action label={t('keep')} tone="primary" onPressAction={() => revenir()} />
           </View>
         </SafeAreaView>
       </ThemedView>
@@ -548,7 +549,7 @@ function libelleDuPoint(
 
 export default function PriseEnChargeScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <PriseEnChargeContent />
     </IdentityGate>
   );

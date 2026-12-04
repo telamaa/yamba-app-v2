@@ -30,7 +30,7 @@
  */
 import { CardField } from '@stripe/stripe-react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -58,6 +58,7 @@ import { getPendingIntent, markPaymentAuthorized } from '@/lib/payment-choice';
 import { authFailureKey } from '@/lib/payment-methods';
 import { confirmCardPayment } from '@/lib/stripe-sheet';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 export default function PaymentCardScreen() {
   const t = useTranslations('booking');
@@ -88,7 +89,7 @@ export default function PaymentCardScreen() {
       // On NOTE et on se referme. L'écran de paiement voit le drapeau au
       // retour de focus et enchaîne : une page poussée ne retourne rien.
       markPaymentAuthorized();
-      router.back();
+      revenir();
       return;
     }
     // Une annulation n'est pas un refus de carte : le message le dit, et le
@@ -101,7 +102,7 @@ export default function PaymentCardScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.topBar}>
-          <BackButton variant="boxed" label={t('methods.back')} onPress={() => router.back()} />
+          <BackButton variant="boxed" label={t('methods.back')} />
         </View>
 
         <KeyboardAvoidingView

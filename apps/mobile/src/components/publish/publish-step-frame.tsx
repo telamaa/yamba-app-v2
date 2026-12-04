@@ -21,7 +21,7 @@
  *   • le bouton reste ACTIF quand l'étape est incomplète (doctrine A209) : il
  *     NOMME ce qui manque, il ne se tait pas en gris.
  */
-import { router } from 'expo-router';
+
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,7 +78,7 @@ export function PublishStepFrame({
       <View style={styles.column}>
         <SafeAreaView edges={['top', 'left', 'right']}>
           <View style={styles.header}>
-            <BackButton variant="boxed" label={t('back')} onPress={() => router.back()} />
+            <BackButton variant="boxed" label={t('back')} />
             <ThemedText
               type="small"
               numberOfLines={1}

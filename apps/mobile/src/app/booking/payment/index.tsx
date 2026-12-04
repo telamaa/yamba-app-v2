@@ -66,6 +66,7 @@ import {
 import { availableMethods, flowOf, keepOrDefault, type PaymentMethodKey } from '@/lib/payment-methods';
 import { isPaymentSheetAvailable, isWalletSupported } from '@/lib/stripe-sheet';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 const AFTER_KEYS = ['step1', 'step2', 'step3', 'step4', 'step5'] as const;
 
@@ -413,7 +414,7 @@ export default function BookingPaymentScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

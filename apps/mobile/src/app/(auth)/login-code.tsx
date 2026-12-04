@@ -51,6 +51,7 @@ import {
   suiteDUnEchecDArmement,
 } from '@/lib/proposition-du-verrou';
 import { ecrireLeReglage, lireLeReglage } from '@/lib/stockage-local';
+import { revenir } from '@/lib/revenir';
 
 export default function LoginCodeScreen() {
   const t = useTranslations('auth');
@@ -203,7 +204,7 @@ export default function LoginCodeScreen() {
         restartLabel={t('otp.changeEmail')}
         onRestartAction={() => {
           setPendingLoginCode(null);
-          router.back();
+          revenir();
         }}
       />
     </AuthScreen>

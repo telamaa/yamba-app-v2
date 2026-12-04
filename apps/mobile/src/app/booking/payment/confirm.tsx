@@ -17,7 +17,7 @@
  * demander de confirmer une seconde fois serait un clic pour rien.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getPaymentChoice, getPendingIntent, markPaymentAuthorized } from '@/lib/payment-choice';
 import { authFailureKey, isWallet, type PaymentMethodKey } from '@/lib/payment-methods';
 import { confirmWithRedirect, confirmWithWallet } from '@/lib/stripe-sheet';
+import { revenir } from '@/lib/revenir';
 
 export default function PaymentConfirmScreen() {
   const t = useTranslations('booking');
@@ -68,7 +69,7 @@ export default function PaymentConfirmScreen() {
       if (outcome.ok) {
         // On NOTE et on se referme : l'écran de paiement reprend au focus.
         markPaymentAuthorized();
-        router.back();
+        revenir();
         return;
       }
       setError(t(`confirm.errors.${authFailureKey(outcome.reason)}`));
@@ -102,7 +103,7 @@ export default function PaymentConfirmScreen() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
         <View style={styles.topBar}>
-          <BackButton variant="boxed" label={t('methods.back')} onPress={() => router.back()} />
+          <BackButton variant="boxed" label={t('methods.back')} />
         </View>
 
         <View style={styles.content}>

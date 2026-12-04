@@ -27,7 +27,7 @@
  * cran suivant, et ne rien cocher n'empêche pas de remettre.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -84,6 +84,7 @@ import {
   type EtatDeLaSaisie,
 } from '@/lib/remise';
 import { formatDayMonth } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 type Etat =
   | { phase: 'chargement' }
@@ -248,7 +249,7 @@ function RemiseContent() {
         styles.entete,
         { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
       ]}>
-      <BackButton label={t('back')} onPress={() => router.back()} />
+      <BackButton label={t('back')} />
       <ThemedText type="subtitle" style={styles.titre}>
         {t('title')}
       </ThemedText>
@@ -279,7 +280,7 @@ function RemiseContent() {
               date qu'il a servie, on ne la recalcule pas (c'est de l'argent). */}
           {quand === null ? t('doneBody') : t('doneBodyWithDate', { date: quand })}
         </ThemedText>
-        <Action label={t('keep')} tone="primary" onPressAction={() => router.back()} />
+        <Action label={t('keep')} tone="primary" onPressAction={() => revenir()} />
       </>
     );
   }
@@ -292,7 +293,7 @@ function RemiseContent() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
           {etat.mauvaisRole ? t('wrongRole') : t('loadError')}
         </ThemedText>
-        <Action label={t('keep')} tone="neutral" onPressAction={() => router.back()} />
+        <Action label={t('keep')} tone="neutral" onPressAction={() => revenir()} />
       </>
     );
 
@@ -305,7 +306,7 @@ function RemiseContent() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
           {t('notAllowedBody')}
         </ThemedText>
-        <Action label={t('keep')} tone="primary" onPressAction={() => router.back()} />
+        <Action label={t('keep')} tone="primary" onPressAction={() => revenir()} />
       </>
     );
 
@@ -520,7 +521,7 @@ function messageDuRefus(
 
 export default function RemiseScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <RemiseContent />
     </IdentityGate>
   );

@@ -33,6 +33,7 @@ import {
 } from '@/lib/auth-flow-state';
 import { fermerLaParentheseAuth } from '@/lib/parenthese-auth';
 import { useSession } from '@/lib/session-context';
+import { revenir } from '@/lib/revenir';
 
 const FATAL_CODES = new Set(['REGISTRATION_EXPIRED', 'VERIFICATION_EXPIRED']);
 
@@ -95,7 +96,7 @@ export default function RegisterVerifyScreen() {
     // Meilleur effort : le pending Redis expirera de lui-même.
     void cancelRegistration(pendingRegistration.verificationToken).catch(() => undefined);
     setPendingRegistration(null);
-    router.back();
+    revenir();
   };
 
   return (

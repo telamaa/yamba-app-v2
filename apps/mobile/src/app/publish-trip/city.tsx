@@ -22,7 +22,7 @@
  * règle que la liste de suggestions, pour la même raison : deux choix
  * rapprochés, deux réponses, et celle d'avant écraserait celle d'après.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useLocale, useTranslations } from 'use-intl';
@@ -32,6 +32,7 @@ import { useTopInset } from '@/hooks/use-top-inset';
 import { fetchPlaceDetails } from '@/lib/api/places.api';
 import { getPublishDraft, setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import type { VilleChoisie } from '@/lib/publish-trip';
+import { revenir } from '@/lib/revenir';
 
 export default function PublishCityScreen() {
   const { field } = useLocalSearchParams<{ field?: string }>();
@@ -46,7 +47,7 @@ export default function PublishCityScreen() {
     (ville: VilleSaisie, contexte: { jetonDeSession: string }) => {
       const choisie: VilleChoisie = { ...ville, countryCode: null, lat: null, lng: null };
       setPublishDraft({ [cible]: choisie } as Partial<{ depart: VilleChoisie; arrivee: VilleChoisie }>);
-      router.back();
+      revenir();
 
       // Le détail arrive APRÈS la fermeture : il enrichit, il ne retient pas.
       if (ville.placeId.length === 0) return;
@@ -85,7 +86,7 @@ export default function PublishCityScreen() {
         unavailable: t('city.unavailable'),
         useTyped: (city) => t('city.useTyped', { city }),
       }}
-      onCloseAction={() => router.back()}
+      onCloseAction={() => revenir()}
       onPickAction={onPick}
     />
   );

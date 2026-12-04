@@ -47,6 +47,7 @@ import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft, validateRecipientStep, type RecipientErrors } from '@/lib/booking-rules';
 import { PHONE_PREFIXES } from '@/lib/phone-prefixes';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 const DELIVERY_FLOW_KEYS = ['codeGiven', 'shareIt', 'handToTraveler'] as const;
 
@@ -109,7 +110,7 @@ export default function BookingRecipientScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

@@ -24,7 +24,7 @@
  * fenêtre s'est refermée, le code repart, et le geste est rejoué — la forme
  * exacte de `suppression-de-compte.tsx`.
  */
-import { router } from 'expo-router';
+
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,6 +48,7 @@ import { cleDeMessage, doitAvertirDeLaFragilite, etatDeLaPage } from '@/lib/clef
 /** **Pas un littéral parallèle** : la longueur vient du composant, sinon les
  *  deux dérivent au premier changement (la leçon de D110). */
 import { CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-input';
+import { revenir } from '@/lib/revenir';
 
 /**
  * L'âge d'une clé, en deux mots. `ancienneteDe` est RÉUTILISÉ — il est durci
@@ -172,7 +173,7 @@ function Contenu() {
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('clefs.retour')} />
+            <BackButton label={t('clefs.retour')} />
           </View>
 
           <ThemedText type="title" style={styles.titre}>
@@ -270,7 +271,7 @@ export default function EcranDeSecurite() {
   // D104 1A — la sortie se passe à la PORTE : un visiteur voit la porte, jamais
   // le contenu, donc jamais le bouton qui s'y trouve.
   return (
-    <IdentityGate destination="parametres" onDismiss={() => router.back()}>
+    <IdentityGate destination="parametres" onDismiss={() => revenir()}>
       <Contenu />
     </IdentityGate>
   );

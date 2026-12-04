@@ -15,7 +15,7 @@
  * lieu de vie*, alors que la recherche de trajets les veut — même composant,
  * deux usages, parce que le filtre est un PARAMÈTRE et pas une copie.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useLocale, useTranslations } from 'use-intl';
@@ -24,6 +24,7 @@ import { CityPicker } from '@/components/city-picker';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { fetchPlaceDetails } from '@/lib/api/places.api';
 import { deposerLaVille, deposerLePays } from '@/lib/profil-brouillon';
+import { revenir } from '@/lib/revenir';
 
 export default function LieuDuProfilScreen() {
   const { champ, pays, valeur } = useLocalSearchParams<{
@@ -63,12 +64,12 @@ export default function LieuDuProfilScreen() {
       if (cible === 'pays') {
         if (lieu.placeId.length === 0) {
           deposerLePays(nom, '');
-          router.back();
+          revenir();
           return;
         }
         void fetchPlaceDetails(lieu.placeId, locale, contexte.jetonDeSession).then((details) => {
           deposerLePays(nom, details?.countryCode ?? '');
-          router.back();
+          revenir();
         });
         return;
       }
@@ -88,7 +89,7 @@ export default function LieuDuProfilScreen() {
        * requête facturée en moins.
        */
       deposerLaVille(nom, lieu.placeId);
-      router.back();
+      revenir();
     },
     [cible, locale]
   );
@@ -108,7 +109,7 @@ export default function LieuDuProfilScreen() {
         unavailable: tc('city.unavailable'),
         useTyped: (ville) => tc('city.useTyped', { city: ville }),
       }}
-      onCloseAction={() => router.back()}
+      onCloseAction={() => revenir()}
       onPickAction={onPick}
     />
   );

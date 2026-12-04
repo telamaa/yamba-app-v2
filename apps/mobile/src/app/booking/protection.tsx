@@ -35,6 +35,7 @@ import { getPublicTrip, type PublicTrip } from '@/lib/api/trip.api';
 import { setBookingDraft, useBookingDraft, type ProtectionTier } from '@/lib/booking-draft';
 import { quoteDraft, validateValueStep } from '@/lib/booking-rules';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 export default function BookingProtectionScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
@@ -87,7 +88,7 @@ export default function BookingProtectionScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

@@ -33444,3 +33444,165 @@ prouve ce qu'on veut prouver : un client de développement est en `Bare`, donc
 (le JavaScript vient du Metro local), mais un build `preview` ou `production`
 partirait sans identifiant Google, sans clé Stripe et sans URL d'API. *Le jour où
 l'on compilera pour de bon, ce trou sera le premier à se voir.*
+
+---
+
+# D193 — Un retour retombe toujours quelque part
+
+## Lire l'avertissement à l'envers
+
+```
+ERROR  The action 'GO_BACK' was not handled by any navigator.
+Is there any screen to go back to?
+This is a development-only warning and won't be shown in production.
+```
+
+La dernière phrase invite à classer sans suite. **En production l'avertissement
+disparaît, et le retour ne se produit toujours pas.** *Un défaut silencieux en
+production n'est pas un défaut moindre, c'est le même défaut sans son témoin.*
+
+## Le comptage
+
+```sh
+grep -rno 'router\.back()' apps/mobile/src          # 79 occurrences, 48 fichiers
+grep -rn  'canGoBack'      apps/mobile/src          #  4
+```
+
+Les quatre gardes étaient **correctes**, chacune avec son repli (`/(tabs)`,
+`/(tabs)/activity`, l'écran parent, un rappel). *La règle juste existait déjà,
+écrite quatre fois sur soixante-dix-neuf.* Même forme que D110 (`AppContainer`,
+un seul importateur) et D190 (le titre de section, un fichier sur dix) : **ce
+dépôt ne manque pas de bonnes règles, il manque de règles qu'on ne puisse pas
+contourner.**
+
+## La règle, et de quel côté de la frontière elle vit
+
+```ts
+// apps/mobile/src/lib/retour.ts — PUR, zéro import (frontière A223)
+export const REPLI_PAR_DEFAUT = '/(tabs)' as const;
+
+export function gesteDeRetour(peutRevenir: boolean, repli?: string | (() => void)): GesteDeRetour {
+  if (peutRevenir) return { geste: 'revenir' };
+  if (typeof repli === 'function') return { geste: 'deleguer' };
+  const vers = repli?.trim();
+  return { geste: 'remplacer', vers: vers && vers.length > 0 ? vers : REPLI_PAR_DEFAUT };
+}
+```
+
+```ts
+// apps/mobile/src/lib/revenir.ts — le bras, il importe expo-router
+export function revenir(repli?: string | (() => void)): void { … }
+```
+
+*Quand un harnais ne peut pas charger ton code, il te dit où est la frontière :
+on déplace le code, pas la frontière* (D102).
+
+**`replace` et non `push`** : un repli ne doit pas laisser derrière lui une
+entrée fantôme vers un écran où le membre n'est jamais passé.
+
+**Une fonction, pas un hook — et c'est la mesure qui l'a décidé.** Sur les 59
+appels restants, **51** employaient le `router` IMPORTÉ d'expo-router et non
+`useRouter()`. Un hook aurait obligé à ouvrir un composant là où il n'y en a
+pas. *On adopte la forme que le code a déjà, on ne lui impose pas la nôtre.*
+
+## `onPress` disparaît du bouton de retour
+
+D105 avait retiré la prop `size` en écrivant *« une charte ne se défait pas par
+malveillance, elle se défait par une prop de trop »*… puis avait gardé un
+`onPress: () => void` libre. Dix-neuf jours plus tard : **25 de ses 29 appelants
+y écrivaient la même ligne nue.**
+
+```tsx
+// AVANT, vingt-cinq fois
+<BackButton onPress={() => router.back()} label={t('back')} />
+// APRÈS
+<BackButton label={t('back')} />
+<BackButton label={t('back')} repli="/(tabs)/activity" />   // quand le parent se nomme
+```
+
+*Une prop qui reçoit vingt-cinq fois la même valeur n'est pas une prop, c'est un
+défaut d'implémentation déplacé chez l'appelant.*
+
+`onPress` **survit**, pour les deux appelants qui ne naviguent pas : la porte
+d'identité (`onDismiss`, D104) et le sélecteur de ville (`onCloseAction`) ferment
+une incrustation dont le parent décide. *Un bouton qui ferme n'est pas un bouton
+qui revient.* La fiche, et non le type, empêche un vingt-sixième appelant d'y
+remettre une ligne nue.
+
+## L'exception est DANS la règle, pas autour
+
+L'écran de notation sert deux contextes : son parent est un **rappel** fourni
+par l'appelant, pas une route. Plutôt que de lui laisser réécrire `canGoBack()`
+à la main, la règle prévoit le cas :
+
+```ts
+| { readonly geste: 'deleguer' }        // le repli est une fonction
+```
+
+*Une exception prévue par la règle vaut mieux qu'une échappatoire autour d'elle*
+— et c'est ce qui permet à la fiche d'interdire `canGoBack()` **partout** hors du
+module.
+
+## Le site, autre mécanique, même garantie
+
+Next ne tient pas sa propre pile : `router.back()` délègue à l'historique du
+navigateur.
+
+```ts
+// apps/user-ui/src/lib/revenir.ts
+export function gesteDeRetour(historique: number | undefined, repli: string): GesteDeRetour {
+  if (typeof historique === "number" && historique <= 1) return { geste: "aller", vers: repli };
+  return { geste: "revenir" };
+}
+```
+
+**Ce qu'on peut savoir, et ce qu'on ne peut pas** : `window.history.length`
+compte l'historique de l'ONGLET, pas celui du site. `length <= 1` **prouve**
+qu'il n'y a rien derrière ; l'inverse ne prouve rien. On corrige donc le cas
+certain — le lien partagé ouvert dans un onglet neuf, exactement celui qui a été
+rapporté — et on dit où l'on s'arrête. *Une correction partielle qui dit où elle
+s'arrête vaut mieux qu'une heuristique qui prétend tout couvrir.*
+
+**Et le hook emploie le routeur LOCALISÉ.** `localePrefix` vaut `"always"` : une
+URL sans `/fr` ou `/en` ne répond pas. Les trois appelants n'importaient pas le
+même `useRouter` — deux le localisé, un celui de `next/navigation` — et un repli
+poussé par le second aurait perdu la langue. *Trois appelants, deux routeurs :
+l'écart ne se voyait pas tant que personne ne poussait d'URL.*
+
+## Ce que les fiches ont trouvé, et que je n'avais pas vu
+
+**Deux conversions à moitié faites.** `user/[slug].tsx` et `shipment-kit.tsx`
+passaient encore `onPress={retour}` — un rappel qui, lui, naviguait. La garde ③
+(« les seuls appelants qui passent encore `onPress` ne naviguent pas ») les a
+nommés, et ils sont devenus `repli="/(tabs)"` et `repli="/(tabs)/activity"`.
+
+**Deux fiches existantes visaient une orthographe.** `suppression-de-compte.spec.ts`
+épinglait `'<IdentityGate onDismiss={() => router.back()}>'` au caractère près,
+`fil-ecrans.spec.ts` cherchait `'router.back()'`. Le comportement est préservé —
+meilleur, même — et elles ont rougi sur la forme. *On vise un USAGE, jamais une
+orthographe* : elles cherchent désormais qu'une sortie EXISTE.
+
+## Une mutation mal choisie, et ce qu'elle apprend
+
+```sh
+# ✗ mutation qui ne prouve rien : l'alias échappe au balayage
+import { router as _r } from 'expo-router';  const _e = () => _r.back();   # 🟢 VERT
+
+# ✓ mutation honnête : la forme que le code emploie vraiment
+import { router } from 'expo-router';        const _e = () => router.back();  # 🔴 ROUGE
+```
+
+La première est restée verte et j'ai d'abord cru à un trou. *Une mutation doit
+reproduire la faute qu'on craint, pas une faute voisine* — et un `diff` du
+compte d'occurrences (0 → 1) prouve qu'elle a bien mordu.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| `router.back()` nus (mobile) | **79** dans 48 fichiers | **0** |
+| `canGoBack()` écrits à la main | 4 | **0** |
+| `router.back()` nus (site) | 4 | **0** |
+| Fiches mobile | 2 903 (130 suites) | **2 922** (131) |
+| Fiches user-ui | 867 (51 suites) | **873** (52) |
+| Typechecks | 11/11 | **11/11** |

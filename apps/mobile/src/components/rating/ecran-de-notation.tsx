@@ -21,7 +21,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -72,6 +72,7 @@ import {
 } from '@/lib/rating-form';
 import { shipmentReference } from '@/lib/shipment-view';
 import { formatLongDate, getInitials } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 type LoadState =
   | { kind: 'loading' }
@@ -126,10 +127,9 @@ export default function EcranDeNotation({ dealId, retourAction }: EcranDeNotatio
 
   // D136 1C — chaque route garde SA sortie : un écran poussé se referme là
   // d'où il vient (D104/D105). C'est la seule chose que les deux ne partagent pas.
-  const backToShipment = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else retourAction();
-  }, [retourAction]);
+  // Ici le parent est un RAPPEL fourni par l'appelant et non une route :
+  // l'écran de notation sert deux contextes. `revenir` prévoit ce cas.
+  const backToShipment = useCallback(() => revenir(retourAction), [retourAction]);
 
   const publish = useCallback(async () => {
     if (state.kind !== 'loaded' || publishing) return;

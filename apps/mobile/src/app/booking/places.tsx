@@ -41,6 +41,7 @@ import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft } from '@/lib/booking-rules';
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS, flexibilityLabelKey } from '@/lib/location-format';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 export default function BookingPlacesScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
@@ -95,7 +96,7 @@ export default function BookingPlacesScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

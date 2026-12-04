@@ -10,7 +10,7 @@
  * un membre doit pouvoir vérifier laquelle il lit. *Un document juridique sans
  * version est un document qu'on ne peut pas citer.*
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -37,7 +37,7 @@ export default function DocumentLegalScreen() {
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('retourAide')} />
+            <BackButton label={t('retourAide')} />
           </View>
 
           <ThemedText type="title" style={styles.titre}>

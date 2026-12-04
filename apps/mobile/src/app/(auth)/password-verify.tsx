@@ -17,6 +17,7 @@ import { AuthScreen } from '@/components/auth/auth-screen';
 import { OtpVerifyView } from '@/components/auth/otp-verify-view';
 import { resendPasswordOtp, verifyPasswordOtp } from '@/lib/api/auth.api';
 import { getPendingReset, setPendingReset } from '@/lib/auth-flow-state';
+import { revenir } from '@/lib/revenir';
 
 export default function PasswordVerifyScreen() {
   const t = useTranslations('auth');
@@ -50,7 +51,7 @@ export default function PasswordVerifyScreen() {
         restartLabel={t('otp.changeEmail')}
         onRestartAction={() => {
           setPendingReset(null);
-          router.back();
+          revenir();
         }}
       />
     </AuthScreen>
