@@ -20,7 +20,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useHorloge } from "@/hooks/useHorloge"; // D173
 import { instantRelatif } from "@/lib/instant-relatif"; // D173
-import { AlertTriangle, ArrowLeft, Eye, Flag, Phone, Send } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, CheckCheck, Clock, Eye, Flag, Phone, Send } from "lucide-react";
+
+import {
+  etatDeRemise,
+  type EtatDeRemise,
+  type MarqueursDeLaContrepartie,
+} from "@packages/accuses-de-lecture/etats";
 import { useMarkConversationRead, usePostMessage, useQuickReplies, useRevealPhone, useThreadByDeal } from "@/hooks/useMessaging";
 import MeetupPanel from "./MeetupPanel";
 import ReportMessageDialog from "./ReportMessageDialog";
@@ -66,6 +72,46 @@ function libelleRelatif(
   return t("heure.date", {
     date: new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" }),
   });
+}
+
+/**
+ * IndicateurDeRemise — trois états, et le mot jamais seulement la teinte (D189)
+ * =============================================================================
+ * **LE JUMEAU DU TÉLÉPHONE** (`IndicateurDeRemise` dans `conversation/[id].tsx`),
+ * et il lit la MÊME règle : `etatDeRemise` de `@packages/accuses-de-lecture/etats`.
+ * *Une projection peut différer d'un front à l'autre, un classement non* (D180).
+ *
+ * **Le teal est un écart assumé, hérité de D188** : le brief demandait la couleur
+ * d'accent Yamba, impossible puisque la bulle EST déjà mangue (`bg-mango`, nommée
+ * depuis D185). Le teal est la seconde couleur de la charte, et elle se lit sur
+ * le mangue.
+ *
+ * **La couleur n'est jamais seule** : le libellé part dans `aria-label`, et
+ * l'icône est `aria-hidden`. *Un indicateur qui ne se lit qu'à sa teinte est déjà
+ * un défaut d'accessibilité.*
+ *
+ * **Trois états, pas cinq, et c'est une CONSTATATION** : `usePostMessage` fait
+ * `onSuccess: refresh`, sans mise à jour optimiste — donc une bulle n'existe
+ * qu'une fois le message accepté, exactement comme sur le téléphone. Le repli
+ * existe quand même : *une branche manquante rendrait `undefined`, et React n'en
+ * dirait rien.*
+ */
+function IndicateurDeRemise({ etat, libelle }: { etat: EtatDeRemise; libelle: string }) {
+  const commun = "inline-block shrink-0";
+  if (etat === "envoye") {
+    return <Check size={12} className={commun} aria-label={libelle} role="img" />;
+  }
+  if (etat === "distribue") {
+    return <CheckCheck size={12} className={commun} aria-label={libelle} role="img" />;
+  }
+  if (etat === "lu") {
+    return <CheckCheck size={12} className={`${commun} text-teal-700`} aria-label={libelle} role="img" />;
+  }
+  return etat === "echec" ? (
+    <AlertTriangle size={12} className={commun} aria-label={libelle} role="img" />
+  ) : (
+    <Clock size={12} className={commun} aria-label={libelle} role="img" />
+  );
 }
 
 export default function ConversationThread({
@@ -127,6 +173,20 @@ export default function ConversationThread({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [lastMessageId]);
+
+  /**
+   * D189 — **LES DEUX MARQUEURS DE L'AUTRE, UNE FOIS POUR TOUT LE FIL.** Même
+   * motif que l'horloge de D173 : une valeur calculée ici plutôt que relue par
+   * chaque bulle. Mémoïsée parce qu'elle descend en prop — recréée à chaque
+   * rendu, elle réafficherait toutes les bulles.
+   */
+  const marqueurs: MarqueursDeLaContrepartie = useMemo(
+    () => ({
+      luJusquA: data?.conversation.counterpartLastReadAt ?? null,
+      distribueJusquA: data?.conversation.counterpartLastDeliveredAt ?? null,
+    }),
+    [data?.conversation.counterpartLastReadAt, data?.conversation.counterpartLastDeliveredAt]
+  );
 
   const grouped = useMemo(() => {
     const out: Array<{ day: string; items: ChatMessage[] }> = [];
@@ -257,6 +317,11 @@ export default function ConversationThread({
                   );
                 }
                 const mine = estDeMoi(m, conversation.role);
+                /**
+                 * D189 — l'état de remise, et `null` sur la bulle de l'autre :
+                 * un accusé y dirait « j'ai lu », ce qu'il sait déjà.
+                 */
+                const etat = etatDeRemise({ creeA: m.createdAt, deMoi: mine }, marqueurs);
                 return (
                   <div key={m.id}>
                   <div className={`group flex items-end gap-1 ${mine ? "justify-end" : "justify-start"}`}>
@@ -274,12 +339,36 @@ export default function ConversationThread({
                            pose rarement. Les montrer toutes les deux, c'est
                            n'en privilégier aucune. `title` est l'infobulle du
                            NAVIGATEUR — un contrôle fourni, pas redessiné. */
-                        title={t("heure.exacte", {
-                          date: dayLabel(m.createdAt, locale),
-                          heure: timeLabel(m.createdAt, locale),
-                        })}
+                        /**
+                         * D189 — **LES DEUX LIGNES DE L'ACCUSÉ S'AJOUTENT À
+                         * CETTE INFOBULLE, elles n'en créent pas une seconde.**
+                         * C'est le même geste conceptuel que l'appui long du
+                         * téléphone (D173, D188) : *un geste, trois faits.*
+                         */
+                        title={[
+                          t("heure.exacte", {
+                            date: dayLabel(m.createdAt, locale),
+                            heure: timeLabel(m.createdAt, locale),
+                          }),
+                          etat === "distribue" || etat === "lu"
+                            ? t("accuses.distribueA", {
+                                heure: timeLabel(marqueurs.distribueJusquA ?? m.createdAt, locale),
+                              })
+                            : null,
+                          etat === "lu"
+                            ? t("accuses.luA", {
+                                heure: timeLabel(marqueurs.luJusquA ?? m.createdAt, locale),
+                              })
+                            : null,
+                        ]
+                          .filter((ligne): ligne is string => ligne !== null)
+                          .join("\n")}
                       >
-                        {libelleRelatif(m.createdAt, maintenant, locale, t)}
+                        <span className="inline-flex items-center gap-1">
+                          {libelleRelatif(m.createdAt, maintenant, locale, t)}
+                          {/* L'indicateur, À CÔTÉ de l'heure — jamais à sa place. */}
+                          {etat !== null ? <IndicateurDeRemise etat={etat} libelle={t(`accuses.etat.${etat}` as never)} /> : null}
+                        </span>
                       </p>
                     </div>
                     {!mine && (

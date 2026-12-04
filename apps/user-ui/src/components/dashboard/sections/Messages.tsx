@@ -14,11 +14,24 @@ import SectionHeader from "@/components/dashboard/SectionHeader";
 import ConversationsList from "@/components/dashboard/messages/ConversationsList";
 import ConversationThread from "@/components/dashboard/messages/ConversationThread";
 import { useConversations } from "@/hooks/useMessaging";
+import { useSignalerLaRemise } from "@/hooks/useSignalerLaRemise";
 
 export default function Messages({ copy }: { copy: DashboardCopy }) {
   const t = useTranslations("messaging");
   const searchParams = useSearchParams();
   const { data, isLoading } = useConversations();
+
+  /**
+   * D189 — **« MON NAVIGATEUR A VU CES MESSAGES. »** Monté ici et pas dans
+   * l'en-tête, qui sonde pourtant la même liste sur toutes les pages : deux
+   * montages signaleraient deux fois (sans dommage, l'écriture étant monotone,
+   * mais pour rien), et surtout *« distribué » veut dire quelque chose de plus
+   * honnête quand c'est l'écran des messages qui l'affirme qu'une pastille
+   * d'arrière-plan.*
+   *
+   * Aucune requête ajoutée : le crochet se greffe sur le sondage existant.
+   */
+  useSignalerLaRemise(data?.items);
   // D124 — ce que l'on sélectionne est un DEAL, pas une conversation : un fil
   // peut exister sans ligne en base, donc sans identifiant de conversation.
   const [selectedId, setSelectedId] = useState<string | null>(null);

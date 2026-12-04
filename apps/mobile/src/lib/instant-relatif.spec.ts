@@ -378,10 +378,20 @@ describe('⑧ les deux fronts disent la MÊME chose, et le site utilise le NATIF
   });
 
   it('l’heure EXACTE reste accessible : appui long sur le téléphone, survol sur le site', () => {
+    /**
+     * **D189 — CETTE FICHE ÉPINGLAIT LA FORME DU JSX, PAS LA PROPRIÉTÉ.** Elle
+     * cherchait `title={t("heure.exacte"` et a rougi quand l'infobulle du site
+     * a gagné deux lignes (« Distribué à … », « Lu à … ») : la valeur devient un
+     * tableau joint, donc `title={[ t("heure.exacte", …), … ]`.
+     *
+     * La propriété à tenir n'a pas bougé : **le survol porte l'heure exacte**.
+     * On vise donc l'attribut ET la clé, sans exiger qu'ils soient collés —
+     * *on vise un USAGE, jamais une orthographe*, et c'est la cinquième fois de
+     * la journée que cette leçon se présente.
+     */
     expect(code(MOBILE, 'src/app/conversation/[id].tsx')).toContain('onLongPress={montrerLHeureExacte}');
-    expect(code(WEB, 'src/components/dashboard/messages/ConversationThread.tsx')).toContain(
-      'title={t("heure.exacte"'
-    );
+    const bulleWeb = code(WEB, 'src/components/dashboard/messages/ConversationThread.tsx');
+    expect(bulleWeb).toMatch(/title=\{[\s\S]{0,200}t\("heure\.exacte"/);
   });
 
   it('plus aucune heure ABSOLUE n’est affichée dans une bulle', () => {
