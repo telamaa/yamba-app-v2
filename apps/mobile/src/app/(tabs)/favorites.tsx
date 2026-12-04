@@ -37,9 +37,17 @@ import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
-import { estFavori, oublierLEcart, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
+import { estFavori, oublierLEcart, poserLEcart, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { BandeauDannulation } from '@/components/ui/bandeau-dannulation'; // P1
 import { FENETRE_DANNULATION_MS } from '@/lib/retrait-annulable'; // P1
+import {
+  annulerLeDernierRetrait,
+  confirmerLesRetraits,
+  estRetire,
+  idEnAttente,
+  programmerUnRetrait,
+  useVersionDesRetraits,
+} from '@/lib/retraits-en-attente'; // D175
 import { suivreLeVoyageur } from '@/lib/api/public-user.api'; // D174
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -47,6 +55,7 @@ import { countryName } from '@/lib/country-name';
 import { TAILLE_DU_PAYS, libelleDuCorridor } from '@/lib/ville-et-pays';
 import { ApiError } from '@/lib/api/client';
 import {
+  addTripFavorite,
   deleteSavedRoute,
   listFavoriteTrips,
   listMyFollowing,
@@ -101,8 +110,19 @@ function FavoritesContent() {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   // D88 — le défilement escamote la barre d'onglets (worklet, fil d'interface).
 
-  const load = useCallback(async () => {
-    setState({ kind: 'loading' });
+  /**
+   * D175 ③ — **LE RECHARGEMENT SAIT SE TAIRE.** Une relecture demandée par un
+   * retrait confirmé ne doit pas repasser par l'indicateur de chargement : la
+   * liste est déjà à l'écran, et la faire disparaître huit secondes après un
+   * geste ressemble à une panne. *Ce n'était pas la relecture qui était fautive,
+   * c'était le spinner.*
+   *
+   * Et un échec de relecture SILENCIEUSE ne détruit pas l'écran : on garde ce
+   * qui s'y trouve. Un retrait réellement parti au serveur ne doit pas revenir
+   * parce que la lecture suivante a échoué.
+   */
+  const load = useCallback(async (silencieux = false) => {
+    if (!silencieux) setState({ kind: 'loading' });
     try {
       // Les trois segments en PARALLÈLE : l'onglet s'ouvre en un seul
       // aller-retour perçu, et basculer de segment n'attend rien.
@@ -116,6 +136,7 @@ function FavoritesContent() {
         data: { trips: favorites.trips, wishes, carriers },
       });
     } catch (err) {
+      if (silencieux) return;
       setState({
         kind: 'error',
         message: err instanceof ApiError ? err.message : t('error.body'),
@@ -123,6 +144,9 @@ function FavoritesContent() {
       });
     }
   }, [t]);
+
+  /** Ce que les segments appellent : relire sans rien effacer de l'écran. */
+  const relire = useCallback(() => load(true), [load]);
 
   /**
    * **AU FOCUS, et non au seul montage** (défaut trouvé en recette sur iPhone le 03/12).
@@ -169,7 +193,13 @@ function FavoritesContent() {
                 {state.correlationId}
               </ThemedText>
             )}
-            <Pressable onPress={load}>
+            {/* `() => void load()` et NON `load` : le paramètre `silencieux`
+                recevrait l'événement de pression, qui est VRAI — « Réessayer »
+                rechargerait en silence et ne dirait plus rien en cas de second
+                échec. *Un paramètre optionnel ajouté à une fonction déjà passée
+                en référence change le sens de tous ses appelants*, et c'est
+                `tsc` qui l'a dit, pas une relecture. */}
+            <Pressable onPress={() => void load()}>
               <ThemedText type="linkPrimary">{t('error.retry')}</ThemedText>
             </Pressable>
           </View>
@@ -182,9 +212,11 @@ function FavoritesContent() {
             contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}>
             {segment === 'trips' && <TripsSegment trips={state.data.trips} />}
-            {segment === 'wishes' && <WishesSegment wishes={state.data.wishes} onChangedAction={load} />}
+            {segment === 'wishes' && (
+              <WishesSegment wishes={state.data.wishes} onChangedAction={relire} />
+            )}
             {segment === 'carriers' && (
-              <CarriersSegment carriers={state.data.carriers} onChangedAction={load} />
+              <CarriersSegment carriers={state.data.carriers} onChangedAction={relire} />
             )}
           </Reanimated.ScrollView>
         )}
@@ -302,6 +334,33 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
     return () => clearTimeout(minuteur);
   }, [annonce]);
 
+  /**
+   * **D175 3A — « ANNULER » RÉTABLIT LE FAVORI AU SERVEUR, et c'est un défaut
+   * corrigé, pas un ajout.** Le bandeau n'appelait que `oublierLEcart` : la
+   * carte revenait à l'écran et le favori **restait supprimé en base**, ce que
+   * le prochain passage sur l'onglet (`useFocusEffect`) révélait en le faisant
+   * disparaître. *Une annulation qui ne rétablit rien est un mensonge poli.*
+   *
+   * Pourquoi ici l'annulation écrit, alors qu'elle est gratuite pour les
+   * Souhaits et les Voyageurs : **le cœur de la carte écrit AU GESTE**
+   * (`trip-result-card.tsx`, cinq écrans), donc le retrait est déjà payé. On ne
+   * rend pas le cœur local-d'abord partout pour huit secondes de confort ici.
+   * C'est exactement le chemin du site (`useToggleFavorite({ next: true })`) —
+   * *les deux fronts ont la même règle, enfin le même effet.*
+   *
+   * Un refus du serveur repose l'écart : la carte repart, plutôt que de
+   * prétendre un favori que la base n'a pas.
+   */
+  const annulerLeRetrait = useCallback(async (tripId: string) => {
+    oublierLEcart(tripId);
+    setAnnonce(null);
+    try {
+      await addTripFavorite(tripId);
+    } catch {
+      poserLEcart(tripId, false);
+    }
+  }, []);
+
   // D46 : un favori survit à la fin du trajet. On montre les ENCORE EN LIGNE,
   // et les passés restent accessibles d'un toucher — jamais supprimés.
   const now = Date.now();
@@ -331,7 +390,7 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
           message={t('trips.removed')}
           libelleDeLAction={t('trips.undo')}
           onAnnulerAction={() => {
-            if (annonce !== null) oublierLEcart(annonce);
+            if (annonce !== null) void annulerLeRetrait(annonce);
           }}
         />
       </>
@@ -370,7 +429,7 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
         message={t('trips.removed')}
         libelleDeLAction={t('trips.undo')}
         onAnnulerAction={() => {
-          if (annonce !== null) oublierLEcart(annonce);
+          if (annonce !== null) void annulerLeRetrait(annonce);
         }}
       />
     </View>
@@ -394,12 +453,44 @@ function WishesSegment({
   onChangedAction,
 }: {
   wishes: SavedRoute[];
-  onChangedAction: () => void;
+  onChangedAction: () => Promise<void>;
 }) {
   const t = useTranslations('favorites');
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const [geste, setGeste] = useState(false);
+
+  /**
+   * **D175 — LE RETRAIT EST LOCAL D'ABORD, et la confirmation disparaît.**
+   *
+   * Ce que ce segment faisait : `await deleteSavedRoute(...)` **puis** un
+   * rechargement complet de l'écran. La carte restait donc en place pendant
+   * l'aller-retour, et l'écran repassait par son indicateur de chargement —
+   * c'est le constat de recette, mot pour mot (« il ne disparaît pas
+   * immédiatement »), resté vrai ici alors que les deux autres segments étaient
+   * corrigés le matin même.
+   *
+   * **Pourquoi l'alerte de confirmation s'en va.** Elle protégeait d'un geste
+   * irréversible, et le geste ne l'est plus : rien n'est détruit pendant la
+   * fenêtre de huit secondes. *Demander deux fois une chose réversible est une
+   * friction sans objet* (D174).
+   *
+   * **Pourquoi on ne passe pas par une suppression douce**, l'autre voie que
+   * D171 avait nommée : `SavedRoute` est lu par le service qui décide des
+   * e-mails d'alerte, et un `deletedAt` y ajouterait un filtre à ne jamais
+   * oublier — avec le piège Mongo du champ ABSENT, payé six fois dans ce dépôt.
+   * Un filtre oublié là enverrait des e-mails pour une alerte supprimée.
+   */
+  useVersionDesRetraits();
+  const souhaitEnAttente = idEnAttente('souhait');
+
+  /**
+   * **QUITTER LE SEGMENT REFERME LA FENÊTRE, IL NE L'ANNULE PAS.** Les trois
+   * segments sont rendus conditionnellement : sans ce vidage, changer d'onglet
+   * pendant la fenêtre emporterait le minuteur et la suppression n'aurait
+   * jamais lieu. *Le membre a demandé un retrait, pas une intention de retrait.*
+   */
+  useEffect(() => () => confirmerLesRetraits('souhait'), []);
 
   const basculerEmail = useCallback(
     async (alerte: SavedRoute) => {
@@ -415,52 +506,61 @@ function WishesSegment({
     [geste, onChangedAction]
   );
 
-  const supprimer = useCallback(
-    async (id: string) => {
-      if (geste) return;
-      setGeste(true);
-      try {
-        await deleteSavedRoute(id);
-        onChangedAction();
-      } finally {
-        setGeste(false);
-      }
-    },
-    [geste, onChangedAction]
-  );
-
-  const demanderLaSuppression = useCallback(
+  /**
+   * Le serveur n'est appelé qu'à la fermeture de la fenêtre — et le rappel
+   * RELIT la liste avant de rendre la main, ce qui permet au masque local de
+   * s'effacer sans faire réapparaître la carte (contrat de
+   * `programmerUnRetrait`). Une relecture ratée est avalée : un souhait
+   * réellement supprimé ne doit pas revenir parce que la lecture a échoué.
+   *
+   * Pas de garde `geste` ici : il protégeait d'un double envoi réseau, et il
+   * n'y a plus d'envoi au moment du geste. `programmerUnRetrait` est de son
+   * côté idempotent — un double appui n'offre pas deux annulations.
+   */
+  const retirer = useCallback(
     (alerte: SavedRoute) => {
-      Alert.alert(
-        t('wishes.deleteTitle'),
-        t('wishes.deleteBody', {
-          route: libelleDuCorridor(
-            { ville: alerte.originCity, pays: paysDe(alerte.originCountryCode, locale) },
-            { ville: alerte.destinationCity, pays: paysDe(alerte.destinationCountryCode, locale) }
-          ),
-        }),
-        [
-          { text: t('wishes.deleteCancel'), style: 'cancel' },
-          { text: t('wishes.delete'), style: 'destructive', onPress: () => void supprimer(alerte.id) },
-        ]
-      );
+      programmerUnRetrait('souhait', alerte.id, async () => {
+        await deleteSavedRoute(alerte.id);
+        await onChangedAction().catch(() => undefined);
+      });
     },
-    [locale, supprimer, t]
+    [onChangedAction]
   );
 
-  if (wishes.length === 0) {
+  /**
+   * **L'ÉTAT VIDE SE JUGE SUR CE QUI RESTE** (règle de D171, reprise telle
+   * quelle) : `wishes.length` aurait gardé la liste « non vide » après le
+   * retrait du dernier souhait — écran blanc, sans phrase.
+   */
+  const restants = wishes.filter((wish) => !estRetire('souhait', wish.id));
+
+  const bandeau = (
+    <BandeauDannulation
+      visible={souhaitEnAttente !== null}
+      message={t('wishes.removed')}
+      libelleDeLAction={t('trips.undo')}
+      onAnnulerAction={() => annulerLeDernierRetrait('souhait')}
+    />
+  );
+
+  if (restants.length === 0) {
     return (
-      <EtatVide
-        icon="notifications-outline"
-        titre={t('wishes.emptyTitle')}
-        corps={t('wishes.emptyBody')}
-      />
+      <>
+        <EtatVide
+          icon="notifications-outline"
+          titre={t('wishes.emptyTitle')}
+          corps={t('wishes.emptyBody')}
+        />
+        {/* Le bandeau SURVIT à l'état vide : retirer son dernier souhait ne doit
+            pas ôter du même geste le moyen de l'annuler. */}
+        {bandeau}
+      </>
     );
   }
 
   return (
     <View style={styles.list}>
-      {wishes.map((wish) => (
+      {restants.map((wish) => (
         <ThemedView key={wish.id} type="backgroundElement" style={styles.card}>
           {/* D125 1D — la pastille « En pause » est partie : `isActive` est créé
               à `true`, filtré sur `true`, et écrit à `false` NULLE PART (ni
@@ -512,17 +612,14 @@ function WishesSegment({
               </ThemedText>
             </Pressable>
 
-            {/* D131 — LA CONFIRMATION EST UNE ALERTE NATIVE, pas un dépliement.
-                Le dépliement poussait les cartes du dessous PENDANT que le
-                pouce visait — un décalage de mise en page sous le doigt est la
-                cause classique du geste raté. Et l'app confirme déjà ainsi
-                l'annulation et la suppression d'un trajet (`trips/mine.tsx`) :
-                une seule façon de demander « es-tu sûr ? ». Le bouton de
-                destruction porte le style `destructive` du système : rouge,
-                annoncé comme tel par VoiceOver, annulation par défaut. */}
+            {/* **D175 — PLUS DE « ES-TU SÛR ? ».** D131 avait choisi l'alerte
+                native contre un dépliement, pour une bonne raison (un décalage
+                de mise en page sous le pouce fait rater le geste) ; ce qui
+                change n'est pas la forme de la confirmation, c'est qu'il n'y a
+                plus rien à confirmer — la carte s'en va, et huit secondes
+                durant, le serveur n'a rien reçu. */}
             <Pressable
-              onPress={() => demanderLaSuppression(wish)}
-              disabled={geste}
+              onPress={() => retirer(wish)}
               accessibilityRole="button"
               accessibilityLabel={t('wishes.delete')}
               style={[styles.wishAction, { borderColor: theme.backgroundSelected }]}>
@@ -532,6 +629,8 @@ function WishesSegment({
           </View>
         </ThemedView>
       ))}
+
+      {bandeau}
     </View>
   );
 }
@@ -543,7 +642,7 @@ function CarriersSegment({
   onChangedAction,
 }: {
   carriers: FollowedCarrier[];
-  onChangedAction: () => void;
+  onChangedAction: () => Promise<void>;
 }) {
   const t = useTranslations('favorites');
   const locale = useLocale();
@@ -558,36 +657,20 @@ function CarriersSegment({
    * « ne plus suivre » suivi d'une annulation ferait deux écritures serveur pour
    * un geste que le membre regrette aussitôt — et la seconde pourrait échouer,
    * laissant le membre délié de quelqu'un qu'il voulait garder.
+   *
+   * **D175 — CETTE MÉCANIQUE VIVAIT ICI, ET ELLE PERDAIT DES ÉCRITURES.** Un
+   * `useState` pour l'annonce, un `useEffect` pour le minuteur : retirer un
+   * deuxième Voyageur pendant la fenêtre du premier nettoyait le minuteur du
+   * premier, qui restait **masqué à l'écran et suivi en base** ; et changer de
+   * segment emportait l'attente avec le démontage. Les deux défauts ont la même
+   * cause — *la fenêtre vivait dans le composant qui l'affiche* — et la même
+   * correction : `retraits-en-attente.ts`, hors de React.
    */
-  const [retires, setRetires] = useState<string[]>([]);
-  const [annonce, setAnnonce] = useState<string | null>(null);
+  useVersionDesRetraits();
+  const slugEnAttente = idEnAttente('voyageur');
 
-  const dernier = retires.length === 0 ? null : retires[retires.length - 1];
-
-  /** Confirme auprès du serveur ce que l'écran montre depuis huit secondes. */
-  const confirmerLeRetrait = useCallback(
-    async (slug: string) => {
-      try {
-        await suivreLeVoyageur(slug, false);
-        onChangedAction();
-      } catch {
-        // **Le serveur a refusé : la carte REVIENT.** Une liste qui garde une
-        // ligne absente du serveur mentirait au prochain chargement.
-        setRetires((liste) => liste.filter((s) => s !== slug));
-      }
-    },
-    [onChangedAction]
-  );
-
-  useEffect(() => {
-    if (annonce === null) return;
-    const slug = annonce;
-    const minuteur = setTimeout(() => {
-      setAnnonce(null);
-      void confirmerLeRetrait(slug);
-    }, FENETRE_DANNULATION_MS);
-    return () => clearTimeout(minuteur);
-  }, [annonce, confirmerLeRetrait]);
+  /** Quitter le segment CONFIRME ce qui attend. Voir `WishesSegment`. */
+  useEffect(() => () => confirmerLesRetraits('voyageur'), []);
 
   /**
    * **LE MENU NATIF, et il n'est pas une confirmation.** `Alert` avec une option
@@ -606,17 +689,18 @@ function CarriersSegment({
         {
           text: t('carriers.unfollow'),
           style: 'destructive',
-          onPress: () => {
-            setRetires((liste) => (liste.includes(slug) ? liste : [...liste, slug]));
-            setAnnonce(slug);
-          },
+          onPress: () =>
+            programmerUnRetrait('voyageur', slug, async () => {
+              await suivreLeVoyageur(slug, false);
+              await onChangedAction().catch(() => undefined);
+            }),
         },
       ]);
     },
-    [t]
+    [onChangedAction, t]
   );
 
-  const restants = carriers.filter(({ user }) => !retires.includes(user.publicSlug));
+  const restants = carriers.filter(({ user }) => !estRetire('voyageur', user.publicSlug));
 
   if (restants.length === 0) {
     return (
@@ -629,13 +713,10 @@ function CarriersSegment({
         {/* Le bandeau SURVIT à l'état vide : se délier du dernier Voyageur
             suivi ne doit pas ôter du même geste le moyen de l'annuler. */}
         <BandeauDannulation
-          visible={annonce !== null}
+          visible={slugEnAttente !== null}
           message={t('carriers.unfollowed')}
           libelleDeLAction={t('trips.undo')}
-          onAnnulerAction={() => {
-            if (dernier !== null) setRetires((l) => l.filter((s) => s !== dernier));
-            setAnnonce(null);
-          }}
+          onAnnulerAction={() => annulerLeDernierRetrait('voyageur')}
         />
       </>
     );
@@ -713,13 +794,10 @@ function CarriersSegment({
       ))}
 
       <BandeauDannulation
-        visible={annonce !== null}
+        visible={slugEnAttente !== null}
         message={t('carriers.unfollowed')}
         libelleDeLAction={t('trips.undo')}
-        onAnnulerAction={() => {
-          if (dernier !== null) setRetires((l) => l.filter((s) => s !== dernier));
-          setAnnonce(null);
-        }}
+        onAnnulerAction={() => annulerLeDernierRetrait('voyageur')}
       />
     </View>
   );

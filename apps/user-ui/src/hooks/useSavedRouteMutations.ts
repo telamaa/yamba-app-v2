@@ -63,57 +63,18 @@ export function useUpdateSavedRoute() {
 }
 
 /**
- * Hook : supprimer une alerte (idempotent).
- * Optimistic update : retire de la liste immédiatement, rollback si erreur.
+ * **`useDeleteSavedRoute` A ÉTÉ SUPPRIMÉ (D175), et non laissé en place.**
+ *
+ * Il couplait dans le temps deux gestes que la fenêtre d'annulation doit
+ * séparer : retirer la ligne du cache (`onMutate`) et envoyer le `DELETE`
+ * (`mutationFn`). Le retrait est désormais local d'abord, et l'écriture part à
+ * la fermeture de la fenêtre — voir `hooks/useRetraitDeSouhait.ts`, qui porte
+ * aussi la leçon ANO-WEB-29 (le toast est levé dans le hook, la carte étant
+ * démontée avant la réponse).
+ *
+ * *Supprimer plutôt que vider* : un hook mort vers le même endpoint est un
+ * second chemin que quelqu'un rebranchera dans six mois.
  */
-/**
- * ANO-WEB-29 (recette 5.10) — les retours (toast) se passent ICI, au niveau du hook, pas dans
- * les options de `mutate(...)` : la suppression est OPTIMISTE (`onMutate` retire la carte tout de
- * suite), la carte est DÉMONTÉE avant la réponse, et TanStack Query n'appelle jamais les
- * callbacks passés à `mutate` d'un composant démonté. Les callbacks du hook, eux, sont portés par
- * la mutation elle-même et survivent au démontage.
- */
-export function useDeleteSavedRoute(retours: { onSuccess?: () => void; onError?: () => void } = {}) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      return apiFetch(`/saved-routes/${id}`, { method: "DELETE" });
-    },
-    onSuccess: () => {
-      retours.onSuccess?.();
-    },
-    onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: ["saved-routes"] });
-
-      const previous = queryClient.getQueryData<SavedRoute[]>([
-        "saved-routes",
-        { includeInactive: false },
-      ]);
-
-      if (previous) {
-        queryClient.setQueryData<SavedRoute[]>(
-          ["saved-routes", { includeInactive: false }],
-          previous.filter((r) => r.id !== id)
-        );
-      }
-
-      return { previous };
-    },
-    onError: (_err, _id, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(
-          ["saved-routes", { includeInactive: false }],
-          context.previous
-        );
-      }
-      retours.onError?.();
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["saved-routes"] });
-    },
-  });
-}
 
 /**
  * Hook : prolonger une alerte de 6 mois.

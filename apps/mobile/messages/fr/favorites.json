@@ -22,9 +22,7 @@
     "emailOn": "E-mail activé",
     "emailOff": "E-mail coupé",
     "delete": "Supprimer",
-    "deleteCancel": "Annuler",
-    "deleteTitle": "Supprimer ce souhait ?",
-    "deleteBody": "Tu ne seras plus prévenu pour {route}."
+    "removed": "Souhait retiré"
   },
   "carriers": {
     "emptyTitle": "Aucun Voyageur suivi",

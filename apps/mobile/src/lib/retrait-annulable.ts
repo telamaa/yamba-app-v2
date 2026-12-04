@@ -14,11 +14,28 @@
  * leçon de D98, mot pour mot : **un effet d'interface ne se raisonne pas, il
  * se REGARDE.**
  *
- * D148 1A avait pourtant une bonne raison, et elle est conservée : *l'annulation
- * doit être gratuite.* Le retrait n'est qu'un ÉCART local tant que la fenêtre
- * d'annulation est ouverte ; rien n'est rechargé, et annuler ne coûte aucun
- * aller-retour. Ce qui change est la FORME : la carte s'en va, et l'annulation
+ * D148 1A avait pourtant une bonne raison, et elle est conservée : *le retrait
+ * n'est qu'un ÉCART tant que la fenêtre est ouverte, et il doit pouvoir se
+ * défaire.* Ce qui change est la FORME : la carte s'en va, et l'annulation
  * migre dans un bandeau éphémère.
+ *
+ * **CE QUE LA PREMIÈRE VERSION DE CE TEXTE AJOUTAIT, ET QUI ÉTAIT FAUX (D175).**
+ * Elle disait « annuler ne coûte aucun aller-retour », et en faisait une
+ * propriété du mécanisme. Ce n'en est pas une : c'est une conséquence du CHEMIN
+ * du retrait.
+ *
+ * - **Souhaits et Voyageurs** : rien n'est détruit pendant la fenêtre, le
+ *   serveur n'est appelé qu'à sa fermeture — l'annulation est alors gratuite,
+ *   parce qu'il n'y a rien à défaire.
+ * - **Trajets** : le cœur de la carte écrit AU GESTE (`removeTripFavorite`),
+ *   depuis cinq écrans différents. L'annulation doit donc **rétablir** par le
+ *   même chemin (`addTripFavorite`), et elle coûte une écriture. Elle le faisait
+ *   déjà ainsi côté site ; le téléphone, lui, se contentait d'oublier son écart
+ *   local — *la carte revenait à l'écran et le favori restait supprimé en base*.
+ *
+ * La règle est donc : **l'annulation rétablit l'état**, et son coût suit celui
+ * du retrait. La gratuité n'était pas la règle ; la croire telle a produit une
+ * annulation qui ne rétablissait rien.
  *
  * ── POURQUOI UNE DURÉE, ALORS QUE MATERIAL DIT DE NE PAS EN METTRE ─────────
  * **Vérifié dans la doc Material le 04/12/2026, et le résultat contredit
@@ -75,23 +92,79 @@ export const BORNE_MATERIAL_MAX_MS = 10_000;
 export const DUREE_DE_SORTIE_MS = 220;
 
 /**
- * **CE LOT NE COUVRE QUE LES TRAJETS, et ce n'est pas un rétrécissement en
- * silence.** Le retour de recette demandait d'appliquer la même correction aux
- * Souhaits et aux Voyageurs. Deux faits l'en empêchent aujourd'hui :
+ * **CE QUE LE LOT DES TRAJETS NE COUVRAIT PAS, ET CE QUI EN EST ADVENU (D175).**
+ * Le texte qui vivait ici différait les Souhaits et les Voyageurs, avec deux
+ * raisons. Elles sont relues, parce que *un commentaire qui promet une suite
+ * doit être relu quand la suite arrive* (D174) :
  *
- * ① **Souhaits** : la suppression d'une alerte est un `DELETE` serveur, précédé
- *    d'une confirmation native. Lui donner une annulation exige une suppression
- *    DOUCE côté serveur ou une recréation — et le lot « Alertes trajets »
- *    reconstruit cette page avec activation/désactivation, ce qui change la
- *    nature même du geste. Le faire ici, c'est le faire deux fois.
- * ② **Voyageurs** : l'action « ne plus suivre » **n'existe pas encore**. C'est
- *    le lot suivant qui la crée, et elle naîtra avec ce mécanisme.
+ * ① **Voyageurs** : l'action « ne plus suivre » n'existait pas. D174 l'a créée,
+ *    et elle est née avec ce mécanisme. Promesse tenue.
+ * ② **Souhaits** : la suppression d'une alerte est un `DELETE` serveur, et une
+ *    annulation demandait « une suppression DOUCE ou une recréation ». **La
+ *    raison était juste et la conclusion fausse** : D174 a inventé la troisième
+ *    voie — *ne rien détruire pendant la fenêtre*. Il n'y a alors rien à
+ *    compenser, et aucun champ à ajouter au schéma.
  *
- * *Un mécanisme partagé posé une fois vaut mieux que trois applications d'un
- * mécanisme qui va changer.* Les deux lots suivants héritent de ce module sans
- * le modifier — et les libellés existent déjà (`trips.removed`, `trips.undo`),
- * donc aucune clé calculée n'est nécessaire.
+ * Ce texte invoquait aussi un « lot Alertes trajets » qui reconstruirait la
+ * page. **Mesuré le 04/12/2026 : cette chaîne n'existait nulle part ailleurs
+ * dans le dépôt** — ni au registre, ni à la feuille de route, ni au suivi.
+ * *Un lot invoqué pour différer un travail doit exister ailleurs que dans la
+ * phrase qui le diffère*, sans quoi il diffère pour toujours.
  */
+
+/**
+ * Une attente : ce que le membre a retiré, et l'instant où il l'a fait.
+ *
+ * **POURQUOI UNE FILE, ET NON UN SEUL RETRAIT (D175).** Le premier mécanisme ne
+ * gardait qu'une annonce et un minuteur dont la clé était cette annonce :
+ * retirer un deuxième élément pendant la fenêtre du premier nettoyait le
+ * minuteur du premier, **et son écriture ne partait jamais**. L'élément restait
+ * masqué à l'écran et intact en base — le plus mauvais des deux mondes.
+ *
+ * *Deux gestes du même type ne partagent pas une échéance :* chacun porte la
+ * sienne, d'où `posteA` ici plutôt qu'un `annonceA` unique dans l'écran.
+ */
+export type RetraitEnAttente = {
+  readonly cle: string;
+  readonly posteA: number;
+};
+
+/**
+ * La clé du dernier retrait, celle dont parle le bandeau. `null` si la file est
+ * vide — et c'est aussi ce qui referme le bandeau, sans qu'aucun code ne le lui
+ * dise.
+ */
+export function cleDuDernier(attentes: readonly RetraitEnAttente[]): string | null {
+  return attentes.length === 0 ? null : attentes[attentes.length - 1].cle;
+}
+
+/**
+ * Les retraits dont la fenêtre est fermée : ceux qu'il faut confirmer au
+ * serveur. Pure, donc éprouvable sans horloge ni minuteur.
+ *
+ * Réutilise `retraitDefinitif` au lieu de recomparer la durée : *une mesure
+ * recopiée est une mesure qui divergera*.
+ */
+export function echus(
+  attentes: readonly RetraitEnAttente[],
+  maintenant: number
+): readonly string[] {
+  return attentes.filter((a) => retraitDefinitif(a.posteA, maintenant)).map((a) => a.cle);
+}
+
+/**
+ * Combien de temps reste-t-il avant que ce retrait devienne définitif ?
+ *
+ * **Le résultat est borné à zéro, et c'est le cœur de la fonction** : une
+ * attente déjà échue (téléphone réveillé après une mise en veille, horloge
+ * ajustée, date de départ dans le futur) rendrait un nombre NÉGATIF, et
+ * `setTimeout` d'un délai négatif se déclenche au tour suivant — ce qui est le
+ * comportement voulu, mais par accident. On l'écrit plutôt qu'on l'hérite.
+ */
+export function delaiRestantMs(attente: RetraitEnAttente, maintenant: number): number {
+  const reste = attente.posteA + FENETRE_DANNULATION_MS - maintenant;
+  return reste > 0 ? Math.min(reste, FENETRE_DANNULATION_MS) : 0;
+}
 
 /**
  * Ce que l'écran doit faire d'un retrait, selon l'état du réglage

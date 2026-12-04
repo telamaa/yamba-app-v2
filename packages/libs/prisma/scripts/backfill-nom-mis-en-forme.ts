@@ -49,14 +49,38 @@ const DOSSIER = join(process.cwd(), ".backfills");
 
 async function compterEtMettreEnForme(ecrire: boolean): Promise<void> {
   const tous = await prisma.user.findMany({
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true, firstName: true, lastName: true, isDeleted: true },
   });
 
-  const aChanger = tous.filter(
+  /**
+   * **LES COMPTES EFFACÉS SONT ÉCARTÉS, et c'est un défaut trouvé au premier
+   * passage à blanc.** L'effacement RGPD (D63) écrit « Membre supprimé » dans
+   * `firstName` : *ce n'est pas un nom, c'est un libellé technique*, et la mise
+   * en forme en faisait « Membre Supprimé » — qui se lit comme un nom de
+   * personne. **Mesuré le 04/12/2026 : 25 des 46 comptes que ce script voulait
+   * toucher étaient des comptes effacés**, soit plus de la moitié.
+   *
+   * *Une migration qui met en forme des noms doit d'abord se demander ce qui
+   * est un nom.* Et une valeur produite par l'effacement n'a qu'un auteur
+   * légitime : `privacy.service.ts`.
+   *
+   * **Le filtre est en JAVASCRIPT et non dans le `where`**, et c'est le piège
+   * Mongo nommé par `CLAUDE.md` : `isDeleted` est un champ REQUIS à défaut, donc
+   * un document où il est ABSENT n'est matché par aucun filtre — `false` et
+   * `not: true` le manqueraient tous les deux. `!== true` traite absent, `null`
+   * et `false` de la même façon : *pas effacé.* C'est exactement ce que fait
+   * déjà `trip-notifications.service.ts` pour la même raison.
+   */
+  const vivants = tous.filter((u) => u.isDeleted !== true);
+  const effaces = tous.length - vivants.length;
+
+  const aChanger = vivants.filter(
     (u) => nomMisEnForme(u.firstName) !== u.firstName || nomMisEnForme(u.lastName) !== u.lastName
   );
 
-  console.log(`${tous.length} comptes lus · ${aChanger.length} à mettre en forme`);
+  console.log(
+    `${tous.length} comptes lus · ${effaces} effacés (écartés) · ${aChanger.length} à mettre en forme`
+  );
   for (const u of aChanger.slice(0, 10)) {
     console.log(
       `  « ${u.firstName} ${u.lastName} » → « ${nomMisEnForme(u.firstName)} ${nomMisEnForme(u.lastName)} »`

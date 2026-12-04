@@ -46,7 +46,7 @@
     "nearbyOn": "Nearby cities included",
     "extend": "Extend",
     "delete": "Delete",
-    "confirmDelete": "Confirm",
+    "undo": "Undo",
     "deleteSuccess": "Alert deleted",
     "deleteError": "Error while deleting",
     "extendSuccess": "Alert extended by 6 months",

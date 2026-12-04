@@ -4,12 +4,28 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Bell, Plus, Sparkles } from "lucide-react";
 import { useSavedRoutes } from "@/hooks/useSavedRoutes";
+import { useRetraitDeSouhait } from "@/hooks/useRetraitDeSouhait";
 import SavedRouteCard from "./SavedRouteCard";
 import CreateSavedRouteModal from "./CreateSavedRouteModal";
 
 export default function SavedRoutesList() {
   const t = useTranslations("savedRoutes.list");
+  const tCard = useTranslations("savedRoutes.card");
   const [createModalOpen, setCreateModalOpen] = useState(false);
+
+  /**
+   * D175 — **LA FENÊTRE D'ANNULATION EST TENUE PAR LA LISTE.** La carte est
+   * démontée au geste (retrait optimiste du cache) : une fenêtre tenue par elle
+   * mourrait avant de s'être refermée, et le `DELETE` ne partirait jamais.
+   *
+   * Les libellés sont PASSÉS au hook, jamais lus par lui : *l'appelant connaît
+   * sa langue, le hook connaît son mécanisme* (D174).
+   */
+  const { retirer } = useRetraitDeSouhait({
+    retire: tCard("deleteSuccess"),
+    annuler: tCard("undo"),
+    echec: tCard("deleteError"),
+  });
 
   const { data: savedRoutes, isLoading, isError } = useSavedRoutes();
 
@@ -84,7 +100,7 @@ export default function SavedRoutesList() {
       {/* Cards */}
       <div className="space-y-3">
         {routes.map((route) => (
-          <SavedRouteCard key={route.id} savedRoute={route} />
+          <SavedRouteCard key={route.id} savedRoute={route} onRetirerAction={retirer} />
         ))}
       </div>
 

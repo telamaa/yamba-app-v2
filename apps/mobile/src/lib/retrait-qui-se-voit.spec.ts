@@ -215,20 +215,42 @@ describe('④ l’écran : la carte S’EN VA, et le bandeau lui survit', () => 
     expect(segment.match(/<BandeauDannulation/g)?.length).toBe(2);
   });
 
-  it('l’annulation n’appelle AUCUN réseau', () => {
+  it('l’annulation RÉTABLIT le favori au serveur (D175 — cette fiche a changé de camp)', () => {
     /**
-     * C'est la bonne raison de D148 1A, conservée : le retrait n'est qu'un écart
-     * local tant que la fenêtre est ouverte, donc annuler est gratuit.
+     * **CETTE FICHE GARANTISSAIT UN DÉFAUT, et c'est pour cela qu'elle est
+     * conservée en mémoire plutôt que supprimée.** Elle exigeait que
+     * l'annulation n'appelle AUCUN réseau, en citant « la bonne raison de
+     * D148 1A : le retrait n'est qu'un écart local, donc annuler est gratuit ».
      *
-     * **On COMPTE les occurrences au lieu de découper.** Le premier jet
-     * tranchait de `onAnnulerAction` à `</View>` — or `</View>` apparaît bien
-     * avant dans ce fichier, la tranche était vide, et une tranche vide passe
-     * tous les `not.toContain`. *Troisième fois aujourd'hui qu'un repère choisi
-     * par sa forme échoue parce que la forme se répète.*
+     * La prémisse était fausse. Le retrait d'un favori **écrit au geste** : le
+     * cœur de `trip-result-card.tsx` appelle `removeTripFavorite` avant que le
+     * bandeau n'apparaisse. L'annulation, elle, n'oubliait que l'écart LOCAL —
+     * la carte revenait à l'écran et le favori restait supprimé en base, ce que
+     * le passage suivant sur l'onglet révélait en le faisant disparaître.
+     *
+     * *Une fiche ne vérifie pas qu'une règle est juste, elle vérifie qu'elle est
+     * appliquée.* Celle-ci appliquait fidèlement une règle fausse — défaut nommé
+     * par D172 6A, deuxième fois en deux jours.
+     *
+     * **La gratuité n'était pas la règle** : c'est une conséquence du CHEMIN du
+     * retrait. Elle vaut pour les Souhaits et les Voyageurs (rien n'est détruit
+     * pendant la fenêtre) et pas pour les Trajets (l'écriture est déjà partie).
+     * La règle commune est : *l'annulation rétablit l'état.*
      */
     const code = ecran();
-    expect(code.match(/oublierLEcart\(annonce\)/g)?.length).toBe(2);
-    expect(code).not.toMatch(/await[^;\n]*oublierLEcart/);
+    const segment = code.slice(
+      code.indexOf('function TripsSegment'),
+      code.indexOf('function WishesSegment')
+    );
+    expect(segment.length).toBeGreaterThan(500);
+    // Le rétablissement passe par le chemin du retrait, celui du site.
+    expect(segment).toContain('addTripFavorite(tripId)');
+    // La carte revient AVANT l'aller-retour : le membre ne regarde pas le réseau.
+    expect(segment).toMatch(/oublierLEcart\(tripId\);[\s\S]{0,120}try \{/);
+    // Un refus repose l'écart : la carte repart plutôt que de mentir.
+    expect(segment).toContain('poserLEcart(tripId, false)');
+    // Et les deux bandeaux (liste + état vide) passent par la même annulation.
+    expect(segment.match(/annulerLeRetrait\(annonce\)/g)?.length).toBe(2);
   });
 
   it('la fenêtre se referme seule, avec la durée de la RÈGLE', () => {

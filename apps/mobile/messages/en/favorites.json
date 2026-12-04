@@ -22,9 +22,7 @@
     "emailOn": "Email on",
     "emailOff": "Email off",
     "delete": "Delete",
-    "deleteCancel": "Cancel",
-    "deleteTitle": "Delete this alert?",
-    "deleteBody": "You will no longer be notified for {route}."
+    "removed": "Alert removed"
   },
   "carriers": {
     "emptyTitle": "No Travelers followed",

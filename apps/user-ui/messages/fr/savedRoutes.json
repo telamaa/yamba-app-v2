@@ -46,7 +46,7 @@
     "nearbyOn": "Villes proches incluses",
     "extend": "Prolonger",
     "delete": "Supprimer",
-    "confirmDelete": "Confirmer",
+    "undo": "Annuler",
     "deleteSuccess": "Alerte supprimée",
     "deleteError": "Erreur lors de la suppression",
     "extendSuccess": "Alerte prolongée de 6 mois",

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import VilleEtPays from "@/components/shared/VilleEtPays";
 import {
@@ -23,27 +22,25 @@ import {
   isExpired,
 } from "@/lib/saved-route.helpers";
 import {
-  useDeleteSavedRoute,
   useExtendSavedRoute,
   useUpdateSavedRoute,
 } from "@/hooks/useSavedRouteMutations";
 
 type Props = {
   savedRoute: SavedRoute;
+  /**
+   * D175 — le retrait est tenu par la LISTE, pas par la carte : la carte est
+   * démontée au geste (retrait optimiste), et une fenêtre d'annulation tenue
+   * par un composant démonté meurt avec lui. Suffixe `Action` imposé par
+   * Next 16 pour une fonction passée à un composant client.
+   */
+  onRetirerAction: (savedRoute: SavedRoute) => void;
 };
 
-export default function SavedRouteCard({ savedRoute }: Props) {
+export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
   const t = useTranslations("savedRoutes.card");
   const locale = useLocale() as "fr" | "en";
 
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  // ANO-WEB-29 — les toasts de suppression sont branchés sur le HOOK (la carte est démontée par la
-  // suppression optimiste avant la réponse : un callback passé à `mutate` ne serait jamais appelé).
-  const { mutate: deleteSavedRoute, isPending: isDeleting } = useDeleteSavedRoute({
-    onSuccess: () => toast.success(t("deleteSuccess")),
-    onError: () => toast.error(t("deleteError")),
-  });
   const { mutate: extendSavedRoute, isPending: isExtending } =
     useExtendSavedRoute();
   const { mutate: updateSavedRoute, isPending: isUpdating } =
@@ -53,16 +50,14 @@ export default function SavedRouteCard({ savedRoute }: Props) {
   const expiringSoon = !expired && expiresWithinDays(savedRoute, 7);
 
   // ─── Handlers ────────────────────────────────
-  const handleDelete = () => {
-    if (!confirmingDelete) {
-      setConfirmingDelete(true);
-      // Auto-cancel après 3s
-      setTimeout(() => setConfirmingDelete(false), 3000);
-      return;
-    }
-
-    deleteSavedRoute(savedRoute.id);
-  };
+  /**
+   * **D175 — PLUS DE CONFIRMATION EN DEUX CLICS.** Le premier clic changeait le
+   * bouton en « Confirmer » pendant trois secondes. Elle protégeait d'un geste
+   * irréversible, et le geste ne l'est plus : rien n'est détruit pendant la
+   * fenêtre d'annulation. *Demander deux fois une chose réversible est une
+   * friction sans objet* — et le téléphone a tranché pareil.
+   */
+  const handleDelete = () => onRetirerAction(savedRoute);
 
   const handleExtend = () => {
     extendSavedRoute(savedRoute.id, {
@@ -180,19 +175,10 @@ export default function SavedRouteCard({ savedRoute }: Props) {
         <button
           type="button"
           onClick={handleDelete}
-          disabled={isDeleting}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-            confirmingDelete
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : "border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
-          }`}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
         >
-          {isDeleting ? (
-            <Loader2 size={11} className="animate-spin" />
-          ) : (
-            <Trash2 size={11} />
-          )}
-          {confirmingDelete ? t("confirmDelete") : t("delete")}
+          <Trash2 size={11} />
+          {t("delete")}
         </button>
       </div>
     </article>
