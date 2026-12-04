@@ -32450,3 +32450,147 @@ Ce qui reste, **avec son chiffre** :
 - **sept teintes de dérive du mangue** en attente d'un arbitrage de design ;
 - **`#BA7517`**, la couleur des étoiles de notation, qui mérite son propre nom et
   non une place forcée dans `mango` — correction de mon propre audit du lot 2.
+
+---
+
+# D187 — Session expirée : les mêmes options, et neuf portes payées — 04/12/2026
+
+Branche `feat/session-expiree-mêmes-options`. Brief D : *« les écrans Session
+expirée doivent offrir les MÊMES options de connexion que la page principale, via
+un composant de connexion partagé par plateforme »*.
+
+## Le téléphone n'avait rien à faire, et je le dis
+
+`identity-gate.tsx` pousse `/login`, c'est-à-dire **la vraie page** : mot de
+passe, code e-mail, Google, Facebook, clé d'accès — toutes présentes par
+construction.
+
+> *Une porte vers la page complète EST toutes les options.*
+
+Je le dis plutôt que d'inventer du travail pour tenir une symétrie de façade. **Le
+lot ne touche que le site.**
+
+## Le défaut est une ligne, et sa portée est dix écrans
+
+```ts
+// apps/user-ui/src/components/auth/forms/LoginForm.tsx:266 — AVANT
+const peutDemanderUnCode = !isModal && heroVisual !== undefined;
+```
+
+Le `!isModal` retirait le code e-mail de **toute** fenêtre de reconnexion. Or
+`AuthGateModal` — directement ou par son emballage `BookingAuthGateModal` — est
+monté par **dix écrans** : session expirée, cœur des favoris, alerte de trajet,
+suivi d'un Voyageur, signalement, partage d'un trajet, et la réservation (trois
+surfaces).
+
+> **Le retour de recette nommait la porte qu'il avait vue ; la correction en sert
+> dix.** C'est D93 pris par l'autre bout : *une règle écrite dans un composant
+> partagé se corrige une fois et paie partout.*
+
+Et le composant partagé exigé par le brief **existait déjà** —
+`SessionExpiredGate` → `AuthGateModal` → `LoginForm variant="modal"`, à porter au
+crédit d'A63.
+
+## La décision : le code s'offre dans la fenêtre, et il ouvre la page
+
+Le refus initial protégeait quelque chose de juste : `OtpVerifyView` **est** une
+page — colonne d'attente, bouton « ouvrir ma boîte mail », trois compteurs.
+L'imbriquer demanderait **une seconde interface de saisie de code**, soit
+exactement ce que D97 a fusionné après onze jours de divergence.
+
+> *On ne reconstruit pas une interface qu'on vient de fusionner pour satisfaire
+> une symétrie.*
+
+```ts
+const peutDemanderUnCode = isModal || heroVisual !== undefined;
+
+const pageDeConnexionPourLeCode = (): string =>
+  withRedirect(
+    normalized.length > 0 ? `/login?email=${encodeURIComponent(normalized)}` : "/login",
+    redirectTo
+  );
+```
+
+```ts
+const onDemanderUnCode = async () => {
+  if (codePending || loginMutation.isPending) return;
+  if (isModal) { router.push(pageDeConnexionPourLeCode()); return; }
+  // … la page, elle, demande le code
+};
+```
+
+**Le membre ne perd rien, et les deux mécanismes existaient** : `/login` lit
+`?redirect=` (avec son garde-fou anti « open redirect ») **et `?email=`** — la
+transmission d'adresse construite par D167 bis. *Trois lots antérieurs avaient
+posé les pièces ; celui-ci les assemble.*
+
+**La forme est minimale à dessein** : une condition et un aiguillage, **pas un
+second balisage**. Les deux points d'offre du formulaire (étape identifiant,
+étape mot de passe) restent identiques — *dupliquer le balisage pour changer un
+comportement est la façon la plus sûre de les faire diverger.*
+
+Et l'aiguillage sort **avant** la requête : demander le code depuis la fenêtre
+ferait partir un e-mail puis buter sur l'absence de surface pour le saisir. *Un
+geste qui réussit à moitié est pire qu'un geste qui renvoie ailleurs.*
+
+## La fiche compare des ENSEMBLES, pas des boutons
+
+```ts
+const fautifs = [...source.matchAll(/const\s+([A-Za-z]+)\s*=\s*!isModal\s*&&/g)];
+expect(fautifs.filter((nom) => !(nom in CONDITIONS_LEGITIMES))).toEqual([]);
+```
+
+Elle ne cherche pas « le code e-mail est offert » mais **qu'aucune option ne soit
+retirée à la fenêtre** — formulée ainsi, elle attrape aussi le sixième moyen que
+personne n'a encore écrit. *Une énumération de cinq boutons écrite en dur se
+périme au sixième, et elle serait verte le jour où l'on en ajoute un à la page
+seulement.*
+
+## Deux erreurs dans ma propre fiche, et elles sont jumelles
+
+**① Une interdiction trop large.** Mon premier jet refusait **tout**
+`!isModal &&`. Il a rougi sur `justVerified = !isModal && searchParams.get("verified")`
+— légitime : `?verified=1` arrive par l'URL, et une fenêtre n'a pas d'URL propre.
+
+> *Une interdiction trop large se fait désactiver ; une liste nommée se
+> discute.*
+
+Remplacée par une liste d'exceptions **avec leur raison**, gardée dans les deux
+sens.
+
+**② Un comptage qui ratait les emballages — et j'avais annoncé le mauvais
+chiffre.** La fiche cherchait `<AuthGateModal` et excluait par
+`endsWith('AuthGateModal.tsx')`. Elle ratait donc les trois écrans qui montent le
+**wrapper** `<BookingAuthGateModal`, et excluait le wrapper lui-même. **Elle
+comptait six portes là où il y en a dix** — et c'est elle qui m'a fait recompter,
+après que j'ai annoncé « neuf » à l'oral.
+
+> *Un comptage qui vise un balisage rate les emballages ; on vise la famille.*
+
+## Un écart assumé
+
+Dans la fenêtre, le chemin du code **change de surface** : on quitte la fenêtre
+pour une page. Ce n'est pas l'expérience des quatre autres moyens, qui restent sur
+place.
+
+L'alternative — une fenêtre haute portant une colonne d'attente — serait une page
+déguisée en fenêtre, et le membre y perdrait le contexte qu'une fenêtre existe
+précisément pour préserver.
+
+> *Entre une option absente et une option qui change de surface, la seconde est
+> honnête ; la première est un mensonge d'interface.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 786 (47 suites) | **801** (48 suites, +15) |
+| portes de reconnexion privées du code e-mail | **10** | **0** |
+| interfaces de saisie de code | 1 | **1** |
+
+11 typecheck verts, mobile inchangé, miroir i18n parfait, `nx build user-ui`
+compile sans cache, **zéro dépendance nouvelle**.
+
+**Trois mutations jouées** : le défaut d'origine remis (2 rouges), la fenêtre qui
+demande le code sans pouvoir le saisir (1), le lien qui perd l'adresse déjà
+saisie (1). Vertes après restauration.

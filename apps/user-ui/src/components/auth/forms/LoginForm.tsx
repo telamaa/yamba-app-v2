@@ -263,7 +263,42 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
    * le défaut que D100 a nommé et que D155 a évité en n'affichant le bouton de clé d'accès
    * que là où une clé peut exister.
    */
-  const peutDemanderUnCode = !isModal && heroVisual !== undefined;
+  /**
+   * D187 — **LA FENÊTRE OFFRE LE CODE, ET ELLE OUVRE LA PAGE POUR LE SAISIR.**
+   *
+   * Le `!isModal` qui vivait ici retirait le code e-mail de **toute** fenêtre de
+   * reconnexion — et `AuthGateModal` n'est pas employé une fois mais **neuf** :
+   * session expirée, cœur des favoris, alerte de trajet, suivi d'un Voyageur,
+   * signalement, partage (deux chemins), réservation (trois surfaces). *Le
+   * retour de recette nommait la porte qu'il avait vue ; la correction en sert
+   * neuf.*
+   *
+   * Ce que le refus initial protégeait était juste, et on le garde : la SAISIE du
+   * code reste sur la page, parce qu'`OtpVerifyView` **est** une page (colonne
+   * d'attente, « ouvrir ma boîte mail », trois compteurs). L'imbriquer ici
+   * demanderait une seconde interface de saisie — exactement ce que D97 a
+   * fusionné après avoir payé onze jours de divergence.
+   *
+   * L'aiguillage vit donc dans `onDemanderUnCode`, et **pas dans le balisage** :
+   * les deux points d'offre du formulaire restent identiques. *Dupliquer le
+   * balisage pour changer un comportement est la façon la plus sûre de les faire
+   * diverger.*
+   */
+  const peutDemanderUnCode = isModal || heroVisual !== undefined;
+
+  /**
+   * Le chemin vers la page de connexion, **avec ce que le membre a déjà donné**.
+   *
+   * `redirect` le ramène là où il était (garde-fou anti « open redirect » :
+   * `sanitizeRedirect` a déjà filtré `redirectOverride`), et `email` lui évite de
+   * retaper son adresse — la transmission construite par D167 bis, que la page
+   * lit depuis `searchParams`. *Trois lots antérieurs avaient posé les pièces.*
+   */
+  const pageDeConnexionPourLeCode = (): string =>
+    withRedirect(
+      normalized.length > 0 ? `/login?email=${encodeURIComponent(normalized)}` : "/login",
+      redirectTo
+    );
 
   const messageDuRefusDeCode = (err: unknown): string => {
     const code = readLoginErrorCode(getApiErrorData(err));
@@ -274,6 +309,17 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
 
   const onDemanderUnCode = async () => {
     if (codePending || loginMutation.isPending) return;
+    /**
+     * **EN FENÊTRE, ON NAVIGUE — ON NE DEMANDE PAS LE CODE ICI.** Le demander
+     * ferait partir un e-mail puis buter sur l'absence de surface pour le
+     * saisir : *un geste qui réussit à moitié est pire qu'un geste qui renvoie
+     * ailleurs.* La validité de l'adresse est donc vérifiée par la PAGE, qui
+     * sait l'afficher — et le membre y arrive avec son adresse déjà remplie.
+     */
+    if (isModal) {
+      router.push(pageDeConnexionPourLeCode());
+      return;
+    }
     if (!hasApiBaseUrl()) {
       setError(t("errors.config"));
       return;
