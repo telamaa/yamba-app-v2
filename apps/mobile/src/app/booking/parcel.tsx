@@ -69,6 +69,7 @@ import {
   type ParcelErrors,
 } from '@/lib/booking-rules';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 /** Le plus petit colis qu'on accepte de peser — en dessous, c'est une erreur de saisie. */
 const MIN_PARCEL_KG = 0.1;
@@ -240,7 +241,7 @@ export default function BookingParcelScreen() {
         </ThemedText>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => revenir()}
           style={[styles.backButton, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>

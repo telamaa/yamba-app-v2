@@ -96,7 +96,7 @@ describe('② une absence et une PANNE ne se disent pas pareil', () => {
   it('le fil dit sa panne et offre une SORTIE (famille D104)', () => {
     const net = sansCommentaires(lire(FIL));
     expect(net).toContain("t('thread.loadError')");
-    expect(net).toContain('router.back()');
+    expect(net).toMatch(/\brevenir\(/);
   });
 
   it('le contexte garde le dernier compte connu plutôt que d’annoncer zéro', () => {

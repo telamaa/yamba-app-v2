@@ -202,7 +202,7 @@ function TopBar({ trip }: { trip?: PublicTrip }) {
 
   return (
     <View style={styles.topBar}>
-      <BackButton variant="boxed" label={t('back')} onPress={() => router.back()} />
+      <BackButton variant="boxed" label={t('back')} />
       {trip && !monTrajet ? <FavoriteButton trip={trip} /> : null}
     </View>
   );

@@ -34,6 +34,7 @@ import { getPublicTrip, type PublicTrip } from '@/lib/api/trip.api';
 import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft, validateContentStep } from '@/lib/booking-rules';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 /** Le même plafond que le site (MAX_PHOTOS) : une photo du contenu, une de l'emballage, et de la marge. */
 const MAX_PHOTOS = 5;
@@ -168,7 +169,7 @@ export default function BookingContentScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

@@ -48,6 +48,7 @@ import { intlTagFor } from '@/lib/number-format';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { remainingLabel, remainingUntil } from '@/lib/shipment-view';
 import { formatDayMonth } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 function MesDemandesContent() {
   const t = useTranslations('myDeals');
@@ -94,7 +95,7 @@ function MesDemandesContent() {
             styles.header,
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
-          <BackButton label={t('back')} onPress={() => router.back()} />
+          <BackButton label={t('back')} />
           <ThemedText type="subtitle" style={styles.titre}>
             {t('title')}
           </ThemedText>
@@ -252,7 +253,7 @@ function MesDemandesContent() {
 
 export default function MesDemandesScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <MesDemandesContent />
     </IdentityGate>
   );

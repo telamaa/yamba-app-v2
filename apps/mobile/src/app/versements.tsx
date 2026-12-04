@@ -51,7 +51,7 @@
  * membre ferme à la main, et **l'écran se met à jour pareil**. *Un confort qui
  * tombe en panne ne doit pas emporter la correction avec lui.*
  */
-import { router } from 'expo-router';
+
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -81,6 +81,7 @@ import {
   type GesteDeVersement,
 } from '@/lib/etat-de-versement';
 import { habillageDuTon } from '@/lib/ton-du-statut';
+import { revenir } from '@/lib/revenir';
 
 /**
  * L'adresse de retour. **Une CONSTANTE, et c'est une décision de sécurité.**
@@ -206,7 +207,7 @@ function Contenu() {
       <ThemedView style={styles.ecran}>
         <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('retour')} />
+            <BackButton label={t('retour')} />
           </View>
           <View style={styles.attente}>
             <ActivityIndicator />
@@ -235,7 +236,7 @@ function Contenu() {
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('retour')} />
+            <BackButton label={t('retour')} />
           </View>
 
           <ThemedText type="title" style={styles.titre}>
@@ -350,7 +351,7 @@ export default function EcranDesVersements() {
   // D104 1A — la sortie se passe à la PORTE : un visiteur voit la porte, jamais
   // le contenu, donc jamais le bouton qui s'y trouve.
   return (
-    <IdentityGate destination="parametres" onDismiss={() => router.back()}>
+    <IdentityGate destination="parametres" onDismiss={() => revenir()}>
       <Contenu />
     </IdentityGate>
   );

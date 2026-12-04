@@ -17,7 +17,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -83,8 +83,6 @@ export default function ProfilPublicEcran() {
     }
   };
 
-  const retour = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
-
   return (
     <ThemedView style={styles.container}>
       {/* D107 — `useTopInset` PORTE DÉJÀ la marge haute (inset mesuré OU
@@ -94,7 +92,7 @@ export default function ProfilPublicEcran() {
           jamais aux deux. */}
       <SafeAreaView style={styles.flex} edges={['left', 'right']}>
         <View style={[styles.header, { paddingTop: topInset }]}>
-          <BackButton onPress={retour} label={t('back')} variant="boxed" />
+          <BackButton repli="/(tabs)" label={t('back')} variant="boxed" />
         </View>
 
         {etat.kind === 'loading' ? (

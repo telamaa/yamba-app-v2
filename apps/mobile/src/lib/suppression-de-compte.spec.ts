@@ -106,7 +106,15 @@ describe('l’écran', () => {
   });
 
   it('est derrière la porte d’identité, AVEC sa sortie (D104)', () => {
-    expect(ecran()).toContain('<IdentityGate onDismiss={() => router.back()}>');
+    /**
+     * D193 — on vise la SORTIE, plus son orthographe. Cette ligne épinglait
+     * `onDismiss={() => router.back()}` au caractère près et a rougi le jour
+     * où le retour a cessé d'être nu. *On vise un USAGE, jamais une
+     * orthographe* : ce qui compte est que la porte REÇOIVE une sortie, pas
+     * la façon dont elle est écrite.
+     */
+    expect(ecran()).toMatch(/<IdentityGate[^>]*onDismiss=\{/);
+    expect(ecran()).toMatch(/onDismiss=\{\(\)\s*=>\s*revenir\(/);
   });
 
   it('n’envoie que la forme canonique au serveur', () => {

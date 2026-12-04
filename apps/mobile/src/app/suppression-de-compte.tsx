@@ -42,6 +42,7 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { natureDeLEchec } from '@/lib/nature-de-l-echec';
 import { useSession } from '@/lib/session-context';
+import { revenir } from '@/lib/revenir';
 import {
   confirmationCanonique,
   confirmationValide,
@@ -128,7 +129,7 @@ function Contenu() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <View style={styles.enTete}>
-          <BackButton label={t('suppression.retour')} onPress={() => router.back()} />
+          <BackButton label={t('suppression.retour')} />
         </View>
 
         <View style={styles.contenu}>
@@ -247,7 +248,7 @@ function Contenu() {
  */
 export default function SuppressionDeCompte() {
   return (
-    <IdentityGate onDismiss={() => router.back()}>
+    <IdentityGate onDismiss={() => revenir()}>
       <Contenu />
     </IdentityGate>
   );

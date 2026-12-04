@@ -14015,3 +14015,59 @@ ci-dessus sur une vraie pile native.
 | 6 | Créer un compte par Google puis se connecter sur le **site** | même e-mail, même compte |
 | 7 | Annuler la feuille Google | l'écran revient à l'état « annulé », sans blocage |
 | 8 | Ouvrir une feuille de paiement Stripe | elle s'affiche nativement |
+
+---
+
+# D193 — Un retour retombe toujours quelque part — 04/12/2026
+
+## Le besoin
+
+Signalé depuis un iPhone : *« the action 'go_back' was not handled »*. Le message
+se termine par « development-only warning », ce qui invite à le classer sans
+suite. **C'est l'inverse qu'il faut lire.**
+
+En production l'avertissement disparaît et **le retour ne se produit toujours
+pas**. Le membre touche le chevron, rien ne bouge, et rien ne lui dit pourquoi.
+C'est le défaut de D104 — « on ne peut pas revenir en arrière » — mais cette
+fois sans témoin.
+
+**Quand la pile est vide, et ce n'est pas un cas de bord :** le membre ouvre un
+lien partagé (la fiche d'un trajet, un envoi), touche une notification depuis
+l'écran verrouillé, ou est redirigé au démarrage. Dans ces trois cas, l'écran
+affiché est le **premier** : il n'y a rien derrière.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-NAV-01** | Un geste de retour **aboutit toujours** : il revient s'il y a où revenir, sinon il emmène le membre quelque part. Il ne reste jamais sans effet. |
+| **RG-NAV-02** | Chaque écran peut nommer sa **destination parente** ; sans elle, on retombe sur l'accueil. *Un repli imparfait vaut mieux qu'un écran dont on ne sort pas.* |
+| **RG-NAV-03** | Le repli **remplace** l'écran courant, il ne s'empile pas : le retour suivant ne doit pas ramener à un endroit où le membre n'est jamais passé. |
+| **RG-NAV-04** | Un bouton qui **ferme** une incrustation n'est pas un bouton qui **revient** : les deux gestes ne se confondent pas. |
+| **RG-NAV-05** | La même garantie vaut sur le site, où le retour s'appuie sur l'historique du navigateur. |
+
+## Tests d'acceptation
+
+**Téléphone — chaque fois en ouvrant l'app DIRECTEMENT sur l'écran (lien profond
+ou notification), pile vide.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir la fiche d'un trajet par un lien, toucher le chevron | on arrive sur **l'accueil**, jamais rien d'immobile |
+| 2 | Idem sur un envoi | on arrive sur **Suivi** (le parent nommé) |
+| 3 | Idem sur un profil public | on arrive sur l'accueil |
+| 4 | Ouvrir l'app normalement, naviguer, revenir | le retour **normal**, écran par écran |
+| 5 | Toucher le chevron deux fois de suite depuis un écran profond | deux retours, pas un blocage |
+| 6 | Porte d'identité (visiteur non connecté) | sa **sortie** fonctionne |
+| 7 | Sélecteur de ville ouvert | le chevron **ferme** la liste, il ne quitte pas l'écran |
+| 8 | Noter un envoi depuis deux contextes différents | le retour ramène **d'où l'on vient**, dans les deux cas |
+
+**Site — en ouvrant chaque page dans un onglet NEUF (lien partagé).**
+
+| | Geste | Attendu |
+|---|---|---|
+| 9 | Page publique d'un trajet, cliquer « retour » | on arrive sur **la recherche**, on ne quitte pas le site |
+| 10 | Tunnel de création de trajet, quitter | on arrive sur **Mes trajets** |
+| 11 | Embarquement Voyageur, « retour » | on arrive sur le **tableau de bord** |
+| 12 | Même pages, mais atteintes par navigation normale | le retour **habituel** du navigateur |
+| 13 | En anglais | le repli garde la langue (`/en/…`) |

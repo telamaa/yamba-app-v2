@@ -29,6 +29,8 @@ import StepReview from "./steps/StepReview";
 import MobileBottomBar from "./mobile/MobileBottomBar";
 import useUser from "@/hooks/useUser";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { REPLIS } from "@/lib/revenir";
+import { useRevenir } from "@/hooks/useRevenir";
 
 const EMPTY_ERRORS: ValidationErrors = {};
 
@@ -41,6 +43,8 @@ const DRAFT_VERSION = 3;
 export default function CreateTripMobile() {
   const { lang } = useUiPreferences();
   const router = useRouter();
+  const revenir = useRevenir(REPLIS.creationDeTrajet);
+
   const isFr = lang === "fr";
   const copy = useMemo(() => getCreateTripCopy(isFr), [isFr]);
 
@@ -154,7 +158,7 @@ export default function CreateTripMobile() {
     if (hasProgress && completionPercent > 30) {
       setShowExitGuard(true);
     } else {
-      router.back();
+      revenir();
     }
   };
 
@@ -326,7 +330,7 @@ export default function CreateTripMobile() {
             <h3 className="text-[16px] font-medium text-slate-900 dark:text-white">{copy.almostDone}</h3>
             <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{copy.almostDoneSub}</p>
             <div className="mt-5 flex gap-3">
-              <button type="button" onClick={() => { setShowExitGuard(false); router.back(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>
+              <button type="button" onClick={() => { setShowExitGuard(false); revenir(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>
               <button type="button" onClick={() => setShowExitGuard(false)} className="flex-1 rounded-lg py-3 text-[13px] font-medium text-slate-900" style={{ backgroundColor: MANGO.repos }}>{copy.stayAndFinish}</button>
             </div>
           </div>

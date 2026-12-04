@@ -11,6 +11,8 @@ import useUser from "@/hooks/useUser";
 import apiClient from "@/lib/api-client";
 import CityAutocomplete, { type PlaceDetails } from "@/components/search/CityAutocomplete";
 import PhoneInput from "@/components/ui/PhoneInput";
+import { REPLIS } from "@/lib/revenir";
+import { useRevenir } from "@/hooks/useRevenir";
 import {
   User as UserIcon,
   CreditCard,
@@ -119,6 +121,8 @@ function FieldError({ message }: { message?: string }) {
 
 export default function CarrierOnboardingWizard() {
   const router = useRouter();
+  const revenir = useRevenir(REPLIS.embarquementVoyageur);
+
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { lang } = useUiPreferences();
@@ -495,7 +499,7 @@ export default function CarrierOnboardingWizard() {
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-4">
-              <button type="button" onClick={() => router.back()} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
+              <button type="button" onClick={revenir} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
                 <ArrowLeft size={16} className="mr-2" />{copy.back}
               </button>
               <button type="button" onClick={handleSaveProfile} disabled={isSaving} className="inline-flex h-12 items-center justify-center rounded-2xl bg-mango px-6 text-sm font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">

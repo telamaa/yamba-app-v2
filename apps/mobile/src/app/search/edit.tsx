@@ -49,6 +49,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { summaryLabel } from '@/lib/search-date';
+import { revenir } from '@/lib/revenir';
 import {
   clearSearchDraft,
   getSearchDraft,
@@ -128,7 +129,7 @@ export default function SearchEditSheet() {
         duration: CLOSE_MS,
         useNativeDriver: true,
       }),
-    ]).start(() => router.back());
+    ]).start(() => revenir());
   }, [translate, veil]);
 
   // Le retour matériel Android ferme la feuille AVEC son animation (sans

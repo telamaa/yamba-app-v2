@@ -13,7 +13,7 @@
  * et les marges au premier correctif.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+
 import { type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,14 +40,9 @@ export function ShipmentTopBar({ onRefreshAction }: { onRefreshAction?: () => vo
   const t = useTranslations('shipment');
   const theme = useTheme();
 
-  const goBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/activity');
-  };
-
   return (
     <View style={styles.topBar}>
-      <BackButton variant="boxed" label={t('back')} onPress={goBack} />
+      <BackButton variant="boxed" label={t('back')} repli="/(tabs)/activity" />
       {onRefreshAction ? (
         <Pressable
           onPress={onRefreshAction}

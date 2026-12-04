@@ -20,6 +20,8 @@ import BookingMobileBar from "./BookingMobileBar";
 import LocationsCard from "@/components/trips/detail/LocationsCard";
 import { track } from "@/lib/analytics";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { REPLIS } from "@/lib/revenir";
+import { useRevenir } from "@/hooks/useRevenir";
 import ReportDialog from "@/components/shared/ReportDialog"; // D68
 
 
@@ -30,6 +32,8 @@ type Props = {
 export default function TripDetailView({ trip }: Props) {
   const t = useTranslations("tripDetail");
   const router = useRouter();
+  const revenir = useRevenir(REPLIS.trajetPublic);
+
   const { user, isLoading: userLoading } = useUser();
   // Le créateur ne se réserve pas lui-même : il édite (même écran que le dashboard)
   const isOwner = !!user && user.id === trip.tripper.id;
@@ -86,7 +90,7 @@ export default function TripDetailView({ trip }: Props) {
     <div className={conteneurDePage("pb-32 pt-4 sm:pt-6 lg:pb-12")}>
       <button
         type="button"
-        onClick={() => router.back()}
+        onClick={revenir}
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
       >
         <ArrowLeft size={14} />

@@ -23,7 +23,7 @@
  *     il NOMME ce qui manque au tap, il ne se tait pas en gris.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -105,7 +105,7 @@ export function BookingStepFrame({
       <View style={styles.column}>
         <SafeAreaView edges={['top', 'left', 'right']}>
           <View style={styles.header}>
-            <BackButton variant="boxed" label={t('back')} onPress={() => router.back()} />
+            <BackButton variant="boxed" label={t('back')} />
             {/* Les quatre phases, d'un coup d'œil. `adjustsFontSizeToFit` plutôt
                 qu'une troncature : sur un petit écran les quatre mots rétrécissent,
                 ils ne disparaissent pas — une phase cachée est une phase qui

@@ -18,7 +18,7 @@
  * l'en-tête de `components/search-calendar.tsx` pour les trois raisons.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,6 +45,7 @@ import {
   type SearchDate,
 } from '@/lib/search-date';
 import { getSearchDraft, setSearchDraft } from '@/lib/search-draft';
+import { revenir } from '@/lib/revenir';
 
 export default function DateSearchScreen() {
   const t = useTranslations('search');
@@ -82,7 +83,7 @@ export default function DateSearchScreen() {
 
   const apply = useCallback(() => {
     setSearchDraft({ date: value });
-    router.back();
+    revenir();
   }, [value]);
 
   const window = value !== null ? rangeLabel(value, locale) : null;
@@ -107,7 +108,7 @@ export default function DateSearchScreen() {
           {/* D105 2A — ce retour n'avait AUCUN nom accessible : un lecteur
               d'écran y annonçait « bouton », sans plus. Le composant partagé
               le rend obligatoire. */}
-          <BackButton label={t('back')} onPress={() => router.back()} />
+          <BackButton label={t('back')} />
           <ThemedText type="subtitle" style={styles.title}>
             {t('date.title')}
           </ThemedText>

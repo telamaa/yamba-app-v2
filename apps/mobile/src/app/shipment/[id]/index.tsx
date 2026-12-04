@@ -89,6 +89,7 @@ import {
   type ShipmentPhase,
 } from '@/lib/shipment-view';
 import { formatLongDate, formatPrice, getInitials } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 /** Le pictogramme et la teinte de chaque phase. Le teal dit « tenu », la
  *  mangue « on t'attend », le gris « clos », le rouge « examen en cours ». */
@@ -161,7 +162,7 @@ type Geste = 'cancel' | 'regenerate' | 'confirm';
  */
 export default function ShipmentScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <ShipmentScreenContent />
     </IdentityGate>
   );

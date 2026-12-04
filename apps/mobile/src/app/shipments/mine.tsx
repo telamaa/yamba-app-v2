@@ -59,6 +59,7 @@ import {
   type SectionDesEnvois,
 } from '@/lib/mes-envois';
 import { segmentDOuverture } from '@/lib/segment-d-ouverture';
+import { revenir } from '@/lib/revenir';
 
 function MesEnvoisContent() {
   const t = useTranslations('myShipments');
@@ -111,7 +112,7 @@ function MesEnvoisContent() {
             styles.header,
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
-          <BackButton label={t('back')} onPress={() => router.back()} />
+          <BackButton label={t('back')} />
           <ThemedText type="subtitle" style={styles.titre}>
             {t('title')}
           </ThemedText>
@@ -189,7 +190,7 @@ function MesEnvoisContent() {
 export default function MesEnvoisScreen() {
   return (
     // Écran POUSSÉ derrière la porte : il lui passe sa sortie (D104).
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <MesEnvoisContent />
     </IdentityGate>
   );

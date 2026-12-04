@@ -28,6 +28,7 @@ import { forgotPassword } from '@/lib/api/auth.api';
 import { ApiError } from '@/lib/api/client';
 import { setPendingReset } from '@/lib/auth-flow-state';
 import { isValidEmail } from '@/lib/email';
+import { revenir } from '@/lib/revenir';
 
 export default function PasswordForgotScreen() {
   const t = useTranslations('auth');
@@ -88,7 +89,7 @@ export default function PasswordForgotScreen() {
         pending={pending}
       />
 
-      <TealLink label={t('forgot.backToLogin')} onPressAction={() => router.back()} arrow center />
+      <TealLink label={t('forgot.backToLogin')} onPressAction={() => revenir()} arrow center />
     </AuthScreen>
   );
 }

@@ -62,6 +62,7 @@ import { LANGUES_AFFICHEES, type SupportedLocale } from '@/lib/preference-de-lan
 import { ORDRE_DAFFICHAGE, type ThemePreference } from '@/lib/preference-de-theme';
 import { usePreferenceDeTheme } from '@/lib/preference-de-theme-context';
 import { useSession } from '@/lib/session-context';
+import { revenir } from '@/lib/revenir';
 import { DELAIS, afficheLaRangee, rangeeManipulable, type Delai } from '@/lib/verrou-biometrique'; // D154
 import { useVerrou } from '@/lib/verrou-context'; // D154
 
@@ -161,7 +162,7 @@ function ContenuDesParametres() {
               D105 vivait dans le conteneur du contenu, et se retrouvait au
               milieu de l'écran. */}
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('parametres.retour')} />
+            <BackButton label={t('parametres.retour')} />
           </View>
 
           {/* Le grand titre de la page, sous le retour : la grammaire des neuf
@@ -385,7 +386,7 @@ export default function EcranDeParametres() {
   // trouve. Paramètres est le seul des cinq écrans gardés à être POUSSÉ (A210) ;
   // les quatre autres gardent la barre d'onglets pour sortir.
   return (
-    <IdentityGate destination="parametres" onDismiss={() => router.back()}>
+    <IdentityGate destination="parametres" onDismiss={() => revenir()}>
       <ContenuDesParametres />
     </IdentityGate>
   );

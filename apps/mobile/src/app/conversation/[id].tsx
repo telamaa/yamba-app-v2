@@ -18,7 +18,7 @@
  * et continuerait à sonder dans la poche.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import {
   etatDeRemise,
@@ -87,6 +87,7 @@ import {
   type MessageDuFil,
 } from '@/lib/fil';
 import { intlTagFor } from '@/lib/number-format';
+import { revenir } from '@/lib/revenir';
 import {
   attendUneReponse,
   cleDuRefusDuNumero,
@@ -299,7 +300,7 @@ function FilContent() {
       <EcranCourt
         titre={t('thread.loadError')}
         action={t('thread.back')}
-        onPressAction={() => router.back()}
+        onPressAction={() => revenir()}
       />
     );
 
@@ -331,7 +332,7 @@ function FilContent() {
               styles.entete,
               { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
             ]}>
-            <BackButton label={t('thread.back')} onPress={() => router.back()} />
+            <BackButton label={t('thread.back')} />
             <View style={styles.enteteTexte}>
               <ThemedText type="smallBold" numberOfLines={1}>
                 {conversation.interlocuteur.prenom}
@@ -981,7 +982,7 @@ function EcranCourt({
 
 export default function ConversationScreen() {
   return (
-    <IdentityGate destination="messages" onDismiss={() => router.back()}>
+    <IdentityGate destination="messages" onDismiss={() => revenir()}>
       <FilContent />
     </IdentityGate>
   );

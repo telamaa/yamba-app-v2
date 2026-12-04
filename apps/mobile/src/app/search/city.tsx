@@ -13,7 +13,7 @@
  * garde que le premier segment avant la virgule, le pays n'est qu'une aide à
  * la lecture (WEB-ACC-9).
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { useTranslations } from 'use-intl';
@@ -21,6 +21,7 @@ import { useTranslations } from 'use-intl';
 import { CityPicker } from '@/components/city-picker';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { getSearchDraft, setSearchDraft } from '@/lib/search-draft';
+import { revenir } from '@/lib/revenir';
 
 export default function CitySearchScreen() {
   const { field } = useLocalSearchParams<{ field?: string }>();
@@ -32,7 +33,7 @@ export default function CitySearchScreen() {
   const onPick = useCallback(
     (ville: { libelle: string }) => {
       setSearchDraft({ [target]: ville.libelle.trim() } as { from: string } | { to: string });
-      router.back();
+      revenir();
     },
     [target]
   );
@@ -50,7 +51,7 @@ export default function CitySearchScreen() {
         unavailable: t('city.unavailable'),
         useTyped: (city) => t('city.useTyped', { city }),
       }}
-      onCloseAction={() => router.back()}
+      onCloseAction={() => revenir()}
       onPickAction={onPick}
     />
   );

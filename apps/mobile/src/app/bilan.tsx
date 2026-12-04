@@ -117,7 +117,7 @@ export default function BilanScreen() {
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>
-            <BackButton onPress={() => router.back()} label={t('retour')} />
+            <BackButton label={t('retour')} />
           </View>
 
           <ThemedText type="title" style={styles.titre}>

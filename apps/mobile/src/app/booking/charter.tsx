@@ -37,6 +37,7 @@ import { getPublicTrip, type PublicTrip } from '@/lib/api/trip.api';
 import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft } from '@/lib/booking-rules';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 const HANDOVER_KEYS = ['visualInspection', 'refusalPossible', 'crossPhotos'] as const;
 const DECLARATION_KEYS = ['noIllicit', 'matchDeclared', 'customsCompliant'] as const;
@@ -92,7 +93,7 @@ export default function BookingCharterScreen() {
         <ThemedText type="small" themeColor="textSecondary" style={styles.centeredText}>
           {t('unavailable.body')}
         </ThemedText>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => revenir()}>
           <ThemedText type="smallBold">{t('unavailable.cta')}</ThemedText>
         </Pressable>
       </ThemedView>

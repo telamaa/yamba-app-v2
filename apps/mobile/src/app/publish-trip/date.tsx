@@ -9,7 +9,7 @@
  * Il sait peindre une FENÊTRE (« je suis flexible ») : la publication ne s'en
  * sert pas. Un Voyageur part un jour précis — c'est son billet qui le dit.
  */
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import { dateIso } from '@/lib/publish-trip';
+import { revenir } from '@/lib/revenir';
 
 export default function PublishDateScreen() {
   const { field } = useLocalSearchParams<{ field?: string }>();
@@ -43,7 +44,7 @@ export default function PublishDateScreen() {
   const onPickDay = useCallback(
     (jour: Date) => {
       setPublishDraft({ [cible]: dateIso(jour) } as { dateDepart: string } | { dateArrivee: string });
-      router.back();
+      revenir();
     },
     [cible]
   );
@@ -59,7 +60,7 @@ export default function PublishDateScreen() {
             styles.header,
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
-          <BackButton label={t('back')} onPress={() => router.back()} />
+          <BackButton label={t('back')} />
           <ThemedText type="subtitle" style={styles.title}>
             {titre}
           </ThemedText>

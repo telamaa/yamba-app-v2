@@ -124,7 +124,7 @@ export default function PaymentMethodScreen() {
             font la même chose demanderaient de choisir entre deux boutons
             identiques. */}
         <View style={styles.topBar}>
-          <BackButton variant="boxed" label={t('methods.back')} onPress={() => router.back()} />
+          <BackButton variant="boxed" label={t('methods.back')} />
         </View>
 
         <ScrollView

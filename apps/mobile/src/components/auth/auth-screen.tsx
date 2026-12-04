@@ -18,7 +18,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslations } from 'use-intl';
@@ -26,6 +25,7 @@ import { useTranslations } from 'use-intl';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { AuthRadius, useAuthPalette } from '@/components/auth/auth-theme';
+import { revenir } from '@/lib/revenir';
 
 type Props = {
   /**
@@ -67,7 +67,7 @@ export function AuthScreen({ badge, title, subtitle, dismissGlyph = 'back', chil
                 </View>
               )}
               <Pressable
-                onPress={() => router.back()}
+                onPress={() => revenir()}
                 hitSlop={Spacing.two}
                 accessibilityRole="button"
                 accessibilityLabel={t('common.back')}

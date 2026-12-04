@@ -34,7 +34,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -94,6 +94,7 @@ import {
 } from '@/lib/report-form';
 import { shipmentReference } from '@/lib/shipment-view';
 import { formatPrice } from '@/lib/trip-format';
+import { revenir } from '@/lib/revenir';
 
 /** L'URI locale est unique sur l'appareil, et c'est la seule identité d'une
  *  photo avant qu'ImageKit lui en donne une. */
@@ -122,7 +123,7 @@ type LoadState =
  */
 export default function ShipmentReportScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <ShipmentReportScreenContent />
     </IdentityGate>
   );
@@ -187,10 +188,7 @@ function ShipmentReportScreenContent() {
 
   /** Le retour au suivi. `back` quand il y a une pile (le cas normal :
    *  on arrive de la fiche), sinon la fiche elle-même. */
-  const backToShipment = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace({ pathname: '/shipment/[id]', params: { id: id ?? '' } });
-  }, [id]);
+  const backToShipment = useCallback(() => revenir(`/shipment/${id ?? ''}`), [id]);
 
   /**
    * Une photo choisie part TOUT DE SUITE : elle apparaît en vol, puis en

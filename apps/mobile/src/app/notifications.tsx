@@ -46,6 +46,7 @@ import { COTE_DE_LICONE } from '@/lib/gabarit-de-reglages';
 import { intlTagFor } from '@/lib/number-format';
 import { presentationDe } from '@/lib/presentation-de-notification';
 import { habillageDuTon } from '@/lib/ton-du-statut';
+import { revenir } from '@/lib/revenir';
 
 function BoiteContent() {
   const t = useTranslations('notifications');
@@ -103,7 +104,7 @@ function BoiteContent() {
             styles.entete,
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
-          <BackButton label={t('back')} onPress={() => router.back()} />
+          <BackButton label={t('back')} />
           <View style={styles.enteteTexte}>
             <ThemedText type="smallBold">{t('title')}</ThemedText>
             {notificationsNonLues > 0 ? (
@@ -249,7 +250,7 @@ function Ligne({
 
 export default function NotificationsScreen() {
   return (
-    <IdentityGate destination="activity" onDismiss={() => router.back()}>
+    <IdentityGate destination="activity" onDismiss={() => revenir()}>
       <BoiteContent />
     </IdentityGate>
   );
