@@ -80,3 +80,6 @@ data/geoip/
 # Cache local du CLI Expo (genere a la racine par `expo`/`eas`) — bruit dans git status,
 # et le bruit est l où une vraie modification va se cacher.
 .expo/
+
+# D172 — les sauvegardes de migration portent des noms de personnes : jamais commitées.
+.backfills/

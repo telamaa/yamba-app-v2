@@ -4,11 +4,21 @@
  * Une erreur par champ (le front les affiche sous le champ), jamais d'exception.
  */
 import { PROFILE_MIN_AGE_YEARS, type UpdateMyProfileRequest } from "@packages/api-contracts";
+import { nomMisEnForme } from "@packages/noms";
 
 export type ProfileErrors = Partial<Record<keyof UpdateMyProfileRequest, string>>;
 
-/** Nettoie un nom : espaces réduits, première lettre gardée telle quelle (les majuscules sont un choix). */
-export const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
+/**
+ * Nettoie et MET EN FORME un nom (D172).
+ *
+ * **Le commentaire d'origine disait « première lettre gardée telle quelle (les
+ * majuscules sont un choix) ».** C'était un arbitrage, et il est renversé : le
+ * membre qui saisit « enrique » ne fait pas un choix typographique, il tape
+ * vite. Ce qui RESTE un choix, et que `nomMisEnForme` respecte, c'est tout ce
+ * qu'il a écrit en capitale — « McDonald », « van der Sar », « De Niro »
+ * traversent sans une modification.
+ */
+export const cleanName = (s: string) => nomMisEnForme(s);
 
 export function validateBirthDate(iso: string, now: Date = new Date()): string | null {
   const d = new Date(`${iso}T00:00:00.000Z`);

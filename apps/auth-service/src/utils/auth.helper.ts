@@ -1,5 +1,6 @@
 // auth.helper.ts
 import { AppError, AuthError, RateLimitError, ValidationError } from "@packages/error-handler";
+import { nomMisEnForme } from "@packages/noms";
 import crypto from "node:crypto";
 import redis from "@packages/libs/redis";
 import { sendAuthEmail } from "../emails/send-auth-email";
@@ -206,8 +207,18 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 export const validateRegistrationData = (
   data: RegistrationInput
 ): ValidatedRegistrationData => {
-  const firstName = data.firstName?.trim();
-  const lastName = data.lastName?.trim();
+  /**
+   * D172 — **le nom est mis en forme À L'ÉCRITURE, et c'est tout le lot.**
+   * `.firstName` est lu 487 fois dans 196 fichiers : corriger la capitale à
+   * l'affichage demanderait de toucher 487 sites et d'en oublier — les e-mails,
+   * les reçus, les notifications ne passent par aucun composant. *Une donnée
+   * correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+   *
+   * `nomMisEnForme` ne met JAMAIS rien en minuscule : elle est non destructrice
+   * par construction, donc il n'y a aucun nom à « ne pas écraser ».
+   */
+  const firstName = nomMisEnForme(data.firstName);
+  const lastName = nomMisEnForme(data.lastName);
   const emailRaw = data.email?.trim();
   const password = data.password;
   const termsVersion = data.termsVersion?.trim();
