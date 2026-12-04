@@ -25563,3 +25563,98 @@ l'endroit exact** où la confusion naîtra — l'en-tête du segment.
 - `apps/e2e/src/fixtures/libelles-du-produit.ts` : la distinction régime ① / régime ② de D126. Un
   libellé lu dans le produit ne garde rien ; un libellé recopié du cahier rougit pour un
   renommage légitime. Le choix se pose chaîne par chaîne, et la mauvaise réponse ne se voit pas.
+
+---
+
+# Chapitre — Un cache dont la clé oublie un paramètre (D178)
+
+Ce chapitre porte sur un défaut qui ne se voit ni en relecture, ni en recette, ni dans les logs :
+**ajouter un paramètre à une requête mise en cache sans l'ajouter à la clé.**
+
+## La théorie — une clé de cache est une fonction d'IDENTITÉ
+
+Un cache répond à une question : *« ai-je déjà la réponse à CETTE requête ? »* La clé est la
+définition de « cette ». Elle doit donc contenir **tout ce qui change la réponse** — pas tout ce
+qui change la requête, mais tout ce qui change la *réponse*.
+
+```ts
+// Avant : deux paramètres, deux morceaux de clé. Correct.
+`places:ac:${language}:${input}`
+```
+
+Le code qui AJOUTE un filtre est, lui, parfaitement juste :
+
+```ts
+...(pays ? { includedRegionCodes: [pays.toLowerCase()] } : {})
+```
+
+C'est pour cela que le défaut est invisible : **il n'est dans aucune des deux lignes, il est dans
+leur rapport.** Le symptôme, lui, est spectaculaire — un membre reçoit les villes d'un autre pays,
+parce qu'un autre membre a tapé les mêmes lettres une minute plus tôt.
+
+## La pratique — la clé AVANT le filtre
+
+L'ordre d'écriture est la contre-mesure :
+
+```ts
+export function placesCacheKey(
+  input: string,
+  language: string,
+  filtres: { readonly pays?: string | null; readonly genre?: GenreDeLieu } = {}
+): string {
+  const pays = (filtres.pays ?? "").trim().toUpperCase() || "tous";
+  const genre = filtres.genre ?? "villesEtAeroports";
+  return `places:ac:${language}:${genre}:${pays}:${input.trim().toLowerCase()}`;
+}
+```
+
+Trois décisions tiennent dans ces quatre lignes :
+
+**① `"tous"` plutôt que la chaîne vide.** `places:ac:fr::paris` et `places:ac:fr:FR:paris` se
+distinguent déjà, mais une clé qui contient deux `:` consécutifs est illisible dans un `redis
+--scan`, et surtout *« pas de filtre » est un état, il mérite un nom.*
+
+**② Le pays est normalisé.** `fr`, `FR` et `  fr  ` sont **un seul** filtre : sans cela, le cache
+se remplit de trois entrées identiques et le taux de succès s'effondre sans que rien n'échoue.
+
+**③ Les valeurs par défaut sont dans la clé, pas chez l'appelant.** `placesCacheKey("paris","fr")`
+et `placesCacheKey("paris","fr",{genre:"villesEtAeroports",pays:null})` rendent la **même** clé —
+une fiche l'épingle. Sinon la recherche de trajets perdrait tout son cache le jour du déploiement.
+
+## Éprouver un cache sans cache
+
+Les fiches n'ont pas besoin de Redis : la clé est une **fonction pure**, donc l'inégalité se teste
+directement.
+
+```ts
+it("deux pays différents ne partagent JAMAIS une entrée", () => {
+  expect(placesCacheKey("pointe", "fr", { pays: "CG" }))
+    .not.toBe(placesCacheKey("pointe", "fr", { pays: "FR" }));
+});
+```
+
+C'est la forme la plus économique d'une garantie de sécurité : **une inégalité**. Aucun double, pas
+d'horloge, pas de serveur — et elle rougit le jour où quelqu'un retire un paramètre de la clé.
+
+## La leçon de méthode, et c'est la plus utile
+
+Ce défaut a été **écrit dans le registre avant d'exister**. Au moment de l'audit, le filtre pays
+n'était pas codé ; la lecture de `placesCacheKey` a suffi à voir ce que son ajout provoquerait.
+
+> *Un défaut nommé avant d'être écrit coûte une phrase ; nommé après, il coûte une enquête.*
+
+Et le contre-exemple est dans le même lot : `nx serve` **n'avait pas reconstruit** après un
+changement dans `packages/`, le serveur refusait les nouveaux paramètres alors que le contrat les
+acceptait. Là, rien ne pouvait le prévoir — seul le **bundle servi** le dit. Les deux défauts sont
+de familles opposées : l'un se raisonne, l'autre s'observe. *Savoir lequel on a devant soi est la
+moitié du diagnostic.*
+
+## Pour aller plus loin
+
+- `includedRegionCodes` contre `region` (biais) dans l'API Places : la première **restreint**, la
+  seconde **oriente**. Un champ « ta ville » veut la première ; une recherche de trajet veut la
+  seconde. Le même tiers offre les deux, et le choix est un choix de produit.
+- Les collections de types (`(cities)`, `(regions)`) ne se mélangent pas aux types individuels :
+  une contrainte du tiers qui décide de la forme de notre code.
+- `expect.objectContaining` : la différence entre épingler *ce qu'on teste* et épingler *la forme
+  entière d'un argument*. La seconde rougit à chaque ajout légitime, et finit désactivée.

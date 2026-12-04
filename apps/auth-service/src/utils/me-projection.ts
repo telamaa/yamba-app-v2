@@ -37,6 +37,23 @@ export const ME_EXCLUDED_FIELDS = {
   invitedByAdminId: "chaîne d'invitation admin, interne (D56)",
   emailNormalized: "doublon technique de `email`",
   emailSuppressedReason: "motif fournisseur (rebond, plainte), interne (D35 4A)",
+  /**
+   * D178 — le lieu DÉCLARÉ (pays + ville) n'est pas dans la session.
+   *
+   * `/auth/me` est appelé à chaque démarrage de l'app : il porte ce dont TOUS
+   * les écrans ont besoin. Le lieu n'est lu que par deux surfaces — l'écran qui
+   * l'édite (`GET /auth/me/profile`, qui le sert) et le profil PUBLIC (qui le
+   * sert déjà sous `location`, filtré par `showCity`).
+   *
+   * *Un champ ajouté à la réponse la plus appelée de l'app doit être demandé par
+   * plus d'un écran.* Et c'est une exclusion RÉVERSIBLE : le jour où l'en-tête
+   * des Réglages affiche la ville, elle rejoint la liste blanche — la fiche de
+   * recensement obligera à trancher à nouveau plutôt qu'à l'oublier.
+   */
+  cityPlaceId: "lieu déclaré (D178) — servi par /auth/me/profile, pas par la session",
+  city: "lieu déclaré (D178) — servi par /auth/me/profile et le profil public",
+  country: "lieu déclaré (D178) — servi par /auth/me/profile et le profil public",
+  countryCode: "lieu déclaré (D178) — servi par /auth/me/profile et le profil public",
 } as const;
 
 /**

@@ -186,17 +186,16 @@ export const getUserPublic: RequestHandler = async (
       where: publicProfileWhere(slug, currentUserId),
       include: {
         avatar: { select: { url: true } },
-        carrierPage: {
-          include: {
-            primaryAddress: {
-              select: {
-                city: true,
-                country: true,
-                countryCode: true,
-              },
-            },
-          },
-        },
+        /**
+         * D178 — **la jointure vers `primaryAddress` a DISPARU avec son dernier
+         * lecteur.** Elle ne servait qu'à la ville du profil, qui vient
+         * désormais de `User`. Le commentaire six lignes plus haut dit
+         * « aucune jointure chargée pour rien » : la laisser l'aurait démenti.
+         *
+         * *Supprimer plutôt que vider* — une jointure morte finit par être
+         * relue comme une source possible.
+         */
+        carrierPage: true,
       },
     });
 
@@ -324,7 +323,6 @@ export const getUserPublic: RequestHandler = async (
     console.log(`[${ts()}] [getUserPublic] 📊 myFollow=${myFollow ? "EXISTS" : "null"} followersCount=${followersCount}`);
 
     const carrierPage = user.carrierPage;
-    const primaryAddress = carrierPage?.primaryAddress;
 
     const dto = {
       publicSlug: user.publicSlug ?? "",
@@ -335,10 +333,25 @@ export const getUserPublic: RequestHandler = async (
 
       isMe: currentUserId === user.id,
       hidden: user.profilePublic === false, // D67 — seul le propriétaire arrive ici avec hidden=true
+      /**
+       * D178 — **UNE SEULE SOURCE, ET CE N'EST PLUS L'ADRESSE DE LA BOUTIQUE.**
+       *
+       * Ces trois lignes lisaient `carrierPage.primaryAddress` : l'adresse
+       * créée par l'onboarding Voyageur (A42). Conséquence mesurée le
+       * 04/12/2026 : **12 comptes sur 227** pouvaient afficher une ville, alors
+       * que `showCity` est posé sur `User` pour tout le monde — un interrupteur
+       * qui promet une capacité absente.
+       *
+       * Le lieu déclaré vit maintenant sur `User`, à côté du drapeau qui le
+       * gouverne. *Un fait a une seule source* (D140) : on ne lit PAS « l'un
+       * sinon l'autre », parce que les deux divergeraient au premier
+       * changement — le rattrapage (`backfill-lieu-du-membre.ts`) a recopié les
+       * 12 adresses existantes AVANT que cette lecture ne change.
+       */
       location: {
-        city: user.showCity === false ? null : primaryAddress?.city ?? null,
-        country: user.showCity === false ? null : primaryAddress?.country ?? null,
-        countryCode: user.showCity === false ? null : primaryAddress?.countryCode ?? null,
+        city: user.showCity === false ? null : user.city ?? null,
+        country: user.showCity === false ? null : user.country ?? null,
+        countryCode: user.showCity === false ? null : user.countryCode ?? null,
       },
 
       stats: {

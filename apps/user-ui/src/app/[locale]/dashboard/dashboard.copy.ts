@@ -157,6 +157,23 @@ export function getDashboardCopy(isFr: boolean) {
       lastName: isFr ? "Nom" : "Last name",
       birthDate: isFr ? "Date de naissance" : "Date of birth",
       birthDateHint: isFr ? "Jamais affichée ; sert à pré-remplir Stripe pour les Voyageurs." : "Never shown; pre-fills Stripe for Travelers.",
+      /**
+       * D178 — le lieu déclaré. **L'aide dit à quoi il sert ET ce qui est
+       * public**, parce que c'est la seule donnée de cette page que l'autre
+       * partie d'un deal verra. Pas de rue, pas de code postal : *la précision
+       * qu'on ne demande pas est la fuite qu'on n'aura pas.*
+       */
+      country: isFr ? "Pays" : "Country",
+      countryPlaceholder: isFr ? "Choisis ton pays" : "Choose your country",
+      city: isFr ? "Ville" : "City",
+      cityPlaceholder: isFr ? "Ta ville" : "Your city",
+      cityNeedsCountry: isFr ? "Choisis d'abord ton pays." : "Choose your country first.",
+      locationHint: isFr
+        ? "Sert à situer ton profil pour l'autre partie d'un deal. Seule la ville est visible, et seulement si tu l'autorises ci-dessous."
+        : "Used to situate your profile for the other party in a deal. Only the city is visible, and only if you allow it below.",
+      locationClearHint: isFr
+        ? "Vide le pays pour retirer ton lieu."
+        : "Clear the country to remove your location.",
       displayName: isFr ? "Nom affiché sur ta page Voyageur" : "Name shown on your Traveler page",
       bio: isFr ? "Présentation" : "About you",
       save: isFr ? "Enregistrer" : "Save",

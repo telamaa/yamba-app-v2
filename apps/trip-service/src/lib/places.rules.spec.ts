@@ -1,7 +1,7 @@
 /**
  * places.rules.spec.ts — la projection de la réponse Google (A211).
  */
-import { mapGoogleDetails, mapGoogleSuggestions, placeDetailsCacheKey, placesCacheKey } from "./places.rules";
+import { mapGoogleDetails, mapGoogleSuggestions, placeDetailsCacheKey, placesCacheKey, TYPES_DE_LIEUX } from "./places.rules";
 
 describe("mapGoogleSuggestions", () => {
   it("garde la ville et son contexte depuis structuredFormat", () => {
@@ -152,5 +152,79 @@ describe("la clé de cache d'un détail", () => {
 
   it("ignore les espaces de bord de l'identifiant", () => {
     expect(placeDetailsCacheKey("  abc  ", "fr")).toBe(placeDetailsCacheKey("abc", "fr"));
+  });
+});
+
+
+describe("D178 — les FILTRES entrent dans la clé de cache, et c'est le sujet", () => {
+  /**
+   * **LE DÉFAUT A ÉTÉ NOMMÉ AVANT D'EXISTER.** La clé valait
+   * `places:ac:${langue}:${saisie}`. Lui ajouter un filtre de pays sans
+   * l'ajouter ICI ferait servir à un membre les propositions filtrées d'un
+   * autre : un Expéditeur à Brazzaville tapant « Pointe » recevrait les villes
+   * de France parce qu'un autre membre a tapé la même chose une minute plus tôt.
+   *
+   * *Un cache dont la clé ignore un paramètre de la requête n'est pas un cache,
+   * c'est un mélange* — et il serait indétectable à la relecture du code qui
+   * ajoute le filtre, puisque ce code-là est juste.
+   */
+  it("deux pays différents ne partagent JAMAIS une entrée", () => {
+    expect(placesCacheKey("pointe", "fr", { pays: "CG" })).not.toBe(
+      placesCacheKey("pointe", "fr", { pays: "FR" })
+    );
+  });
+
+  it("et « pas de pays » n'est pas la même chose qu'un pays", () => {
+    // Le monde entier et la France ne rendent pas la même liste : les
+    // confondre servirait la liste mondiale à un champ filtré.
+    expect(placesCacheKey("pointe", "fr")).not.toBe(placesCacheKey("pointe", "fr", { pays: "FR" }));
+  });
+
+  it("deux genres de lieux ne partagent pas une entrée non plus", () => {
+    // `villes` exclut les aéroports : servir la liste de l'un à l'autre
+    // proposerait « Roissy-CDG » comme lieu de vie.
+    expect(placesCacheKey("paris", "fr", { genre: "villes" })).not.toBe(
+      placesCacheKey("paris", "fr", { genre: "villesEtAeroports" })
+    );
+    expect(placesCacheKey("france", "fr", { genre: "pays" })).not.toBe(
+      placesCacheKey("france", "fr", { genre: "villes" })
+    );
+  });
+
+  it("le pays est normalisé : « fr », « FR » et «  fr  » sont un seul filtre", () => {
+    const attendu = placesCacheKey("paris", "fr", { pays: "FR" });
+    expect(placesCacheKey("paris", "fr", { pays: "fr" })).toBe(attendu);
+    expect(placesCacheKey("paris", "fr", { pays: "  fr  " })).toBe(attendu);
+  });
+
+  it("l'absence de filtres rend la MÊME clé qu'un appel sans argument", () => {
+    // Le défaut par défaut : la recherche de trajets ne change pas de clé.
+    expect(placesCacheKey("paris", "fr")).toBe(
+      placesCacheKey("paris", "fr", { genre: "villesEtAeroports", pays: null })
+    );
+  });
+});
+
+describe("D178 — les types de lieux, vérifiés dans la doc officielle", () => {
+  it("un lieu de VIE n'est jamais un aéroport", () => {
+    expect(TYPES_DE_LIEUX.villes).not.toContain("airport");
+    expect(TYPES_DE_LIEUX.villes).toEqual(["locality"]);
+  });
+
+  it("la recherche de trajets garde ses aéroports — on part d'un terminal", () => {
+    expect(TYPES_DE_LIEUX.villesEtAeroports).toEqual(["locality", "airport"]);
+  });
+
+  it("le pays emploie le type `country` et PAS la collection `(regions)`", () => {
+    /**
+     * Doc des types de lieux, consultée le 04/12/2026 : `country` est en
+     * table A, et une collection *« can't be specified with any other type
+     * values »* — `(regions)` ramènerait en plus les quartiers et les codes
+     * postaux.
+     */
+    expect(TYPES_DE_LIEUX.pays).toEqual(["country"]);
+    for (const types of Object.values(TYPES_DE_LIEUX)) {
+      for (const t of types) expect(t).not.toMatch(/^\(/);
+    }
   });
 });

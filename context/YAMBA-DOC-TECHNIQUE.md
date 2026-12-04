@@ -30855,3 +30855,150 @@ nommé dans ce dépôt.
 
 Elle touche `favorites.tsx` et `fr/favorites.json`, que D175 modifie : elle ne peut pas partir de
 `dev`. Son diff se réduira à la fusion de #507.
+
+---
+
+# D178 (lot 2a) — Le lieu d'un membre appartient au membre — 04/12/2026
+
+## Deux mesures ont décidé de tout
+
+**① L'interrupteur « afficher ma ville » ne peut rien produire pour 215 membres sur 227.**
+La page Profil du site porte `toggle("showCity")` pour tout le monde ; la ville qu'il gouverne
+vivait sur `CarrierPage.primaryAddress` — l'adresse d'une **boutique**, créée par l'onboarding
+Voyageur (A42). Mesuré sur la base le 04/12 : **19 pages Voyageur, dont 12 avec une adresse**.
+
+La cause n'est pas un oubli, c'est un **propriétaire** : `showCity` a été posé sur `User` par
+D67, l'adresse appartient à la page Voyageur. *Deux objets, deux cycles de vie, un seul
+interrupteur* — et c'est la famille D100 dans son pire cas : il ne promet pas une valeur fausse,
+il promet une **capacité absente**.
+
+**② La clé de cache du relais Places ignorait ce qu'on allait lui ajouter.**
+
+```ts
+// AVANT
+`places:ac:${language}:${input}`
+```
+
+Y ajouter un filtre de pays sans toucher la clé ferait servir à un membre les propositions
+filtrées d'un autre : un Expéditeur à Brazzaville tapant « Pointe » recevrait les villes de
+France parce qu'un autre a tapé la même chose une minute plus tôt.
+
+> *Un cache dont la clé ignore un paramètre de la requête n'est pas un cache, c'est un mélange* —
+> et il serait indétectable à la relecture du code qui ajoute le filtre, puisque ce code-là est
+> juste. **Le défaut a donc été écrit dans le registre AVANT d'exister, et la clé a été corrigée
+> avant le filtre.**
+
+## Ce que le lot pose
+
+**Le lieu déclaré devient quatre scalaires de `User`** (`cityPlaceId`, `city`, `country`,
+`countryCode`), à côté du drapeau qui le gouverne — et pas une relation : le produit demande un
+pays et une ville, pas une adresse postale. `Address` garde son objet. Tous **optionnels**, parce
+qu'un champ requis à défaut rouvre le piège Mongo du champ ABSENT, payé six fois ici.
+
+**Le profil public ne lit plus qu'une source** (`user-public.controller.ts`) — *un fait a une
+seule source* (D140). On ne lit pas « l'un sinon l'autre » : les deux divergeraient au premier
+changement. La jointure vers `primaryAddress` a disparu avec son dernier lecteur, parce que le
+commentaire six lignes plus haut dit « aucune jointure chargée pour rien ».
+
+**Le rattrapage n'est pas une commodité, c'est la condition du changement** :
+`backfill-lieu-du-membre.ts` recopie les 12 lieux existants avant que la lecture ne change de
+source. Il n'écrit QUE sur des comptes dont les quatre champs sont vides — *une migration qui
+écrase une saisie plus récente que sa source n'est pas une migration, c'est une régression* — et
+il écarte les comptes effacés, leçon du matin même.
+
+## Le relais Places gagne deux paramètres, vérifiés dans la doc officielle
+
+Doc de l'API Places (new) consultée le 04/12/2026 :
+
+| besoin | champ | ce que dit la doc |
+|---|---|---|
+| filtrer par pays | `includedRegionCodes` | *« Array of up to 15 two-character country codes »*, format ccTLD (donc minuscules) |
+| villes seules | `includedPrimaryTypes: ["locality"]` | les types de la table B sont acceptés par `includedPrimaryTypes` |
+| pays | `includedPrimaryTypes: ["country"]` | `country` est en table A (« Geographical Areas ») |
+
+**On n'emploie pas la collection `(regions)`** : elle ramène les quartiers et les codes postaux,
+et la doc précise qu'une collection *« can't be specified with any other type values »*.
+
+Les deux paramètres sont **optionnels** : la recherche de trajets ne change pas d'un octet, et une
+fiche l'épingle (« sans filtre, le comportement de la RECHERCHE ne change pas »).
+
+Deux refus plutôt qu'un silence : un code alpha-3 (« FRA », la confusion la plus fréquente) et un
+genre inconnu font **400 `INVALID_QUERY`** — *un filtre ignoré se lit comme « aucune ville ne
+correspond ».*
+
+## La clé Google n'est pas un sujet de ce lot, et c'est au crédit d'A211
+
+`.env.example` documente déjà **deux clés, deux usages** : `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
+restreinte par référent pour le navigateur, `GOOGLE_MAPS_SERVER_API_KEY` pour le relais — et
+`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` a été **retirée** parce qu'un bundle mobile est extractible.
+*Une exigence de sécurité déjà satisfaite par l'architecture ne coûte rien à honorer.*
+
+## L'écran du site : pays puis ville, et la ville est RESTREINTE
+
+Les deux champs réutilisent `CityAutocomplete` — **pas un second composant** : deux
+autocomplétions divergent (D110). Il gagne deux props optionnelles, `restrictToCountry` et
+`genreDeLieu`.
+
+`restrictToCountry` est une **restriction**, pas un biais : `regionBias` existait déjà et ne fait
+que pencher — une recherche de trajet doit pouvoir sortir du pays, un champ « ta ville » non.
+
+Trois détails qui ne se devinent pas :
+
+- **les deux filtres entrent dans les dépendances de l'effet** qui interroge Google. *Un filtre
+  absent des dépendances est un filtre qui s'applique au prochain caractère tapé*, ce qui se lit
+  comme une lenteur et non comme un défaut ;
+- **changer de pays vide la ville** : une ville d'un autre pays est fausse par construction ;
+- **le champ ville DIT pourquoi il attend** (« Choisis d'abord ton pays ») au lieu d'être grisé en
+  silence — A209.
+
+## Le lieu part en bloc, ou pas du tout
+
+`appliquerLeLieu` (dans `profile.rules.ts`) connaît trois états et trois seulement : rien envoyé →
+rien touché ; `countryCode: null` → le lieu entier effacé ; un pays **et** une ville → les deux
+écrits. Une ville sans pays ne se retraduit pas pour le lecteur (D131), un pays sans ville
+n'affiche rien — *un état qu'aucun écran ne peut montrer n'est pas un état, c'est une donnée à
+moitié écrite.*
+
+## Deux fiches existantes ont changé de camp, et la première est un garde-fou du dépôt
+
+**① `me-projection.spec.ts` a rougi** : tout champ de `User` doit être **servi ou explicitement
+exclu** de `/auth/me`. Les quatre nouveaux n'étaient ni l'un ni l'autre. Tranché : **exclus**, avec
+la raison — `/auth/me` est appelé à chaque démarrage, et *un champ ajouté à la réponse la plus
+appelée de l'app doit être demandé par plus d'un écran.* L'exclusion est réversible, et la fiche
+obligera à trancher de nouveau le jour où l'en-tête des Réglages affichera la ville.
+
+**② Quatre assertions de `places.controller.spec.ts`** comparaient l'objet ENTIER passé au
+service, là où elles testent la résolution de la **langue**. Elles passent en
+`expect.objectContaining` : *une fiche épingle ce qu'elle teste ; tout le reste est une dépendance
+qu'elle s'invente* — et une fiche qui rougit pour un ajout légitime finit désactivée (D110).
+
+## Deux pièges de mon côté, payés dans l'heure
+
+**`expect(valeur, message)` est une API de vitest**, pas de jest : « Expect takes at most one
+argument ». Et une borne de tranche choisie en **nombre d'espaces** (`\n` + six espaces) s'est
+arrêtée avant le `?` d'une entrée dont la branche anglaise commence par huit espaces — *sixième
+fois ce mois-ci qu'un repère choisi par sa forme se trompe*. La borne est maintenant la structure
+(la clé suivante), pas l'indentation.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| auth-service | 761 | **769** (73 suites, +8) |
+| trip-service | 514 | **526** (35 suites, +12) |
+| user-ui | 735 | **747** (45 suites, +12) |
+| mobile | 2 708 | **2 708** (inchangé — le lot 2b) |
+
+11 typecheck verts, miroir i18n parfait, cinq OpenAPI régénérés, zéro dépendance nouvelle.
+
+## Ce que ce lot ne peut pas vérifier en local
+
+`GOOGLE_MAPS_SERVER_API_KEY` est **vide** dans le `.env` du poste : le relais répond donc 503
+`PLACES_UNAVAILABLE`. C'est le comportement voulu — *« le tiers ne répond pas »* et non *« aucune
+ville ne correspond »* — et c'est aussi la limite : la réponse réelle de Google aux deux nouveaux
+paramètres n'est pas éprouvée ici, seulement le contrat, la clé de cache et le corps de requête.
+
+**Piège rencontré en le testant, et il est utile** : `nx serve` **n'a pas reconstruit** sur un
+changement dans `packages/libs/api-contracts`. Le serveur a refusé les nouveaux paramètres (400)
+alors que le contrat les acceptait — cousin du piège Metro de A211. Le contrôle qui tranche est le
+**bundle servi**, jamais le typecheck.

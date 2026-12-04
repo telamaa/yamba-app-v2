@@ -14442,6 +14442,18 @@
           "sessionToken": {
             "type": "string",
             "pattern": "^[A-Za-z0-9._~-]{1,36}$"
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "genre": {
+            "type": "string",
+            "enum": [
+              "villes",
+              "villesEtAeroports",
+              "pays"
+            ]
           }
         },
         "required": [
@@ -23961,10 +23973,54 @@
           },
           "showCity": {
             "type": "boolean"
+          },
+          "countryCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cityPlaceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
-        "description": "Member-editable profile (D67 1A); the public slug never changes"
+        "description": "Member-editable profile (D67 1A); the public slug never changes. Declared location since D178: country + city only, never a postal address"
       },
       "SetMyAvatarRequest": {
         "type": "object",
@@ -24032,6 +24088,36 @@
           "showCity": {
             "type": "boolean"
           },
+          "countryCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "carrier": {
             "anyOf": [
               {
@@ -24071,6 +24157,9 @@
           "birthDate",
           "profilePublic",
           "showCity",
+          "countryCode",
+          "country",
+          "city",
           "carrier"
         ],
         "additionalProperties": false

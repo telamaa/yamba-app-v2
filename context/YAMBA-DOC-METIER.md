@@ -13293,3 +13293,45 @@ qu'elle vit derrière un bloc intitulé « Argent ».
 | 5 | Chercher où configurer ses versements | Le bloc s'appelle **« Finances »**, la rangée « Versements ». |
 | 6 | Chercher « souhait » dans les quatre dictionnaires | Aucune occurrence pour ce concept. |
 | 7 | Suivre un lien profond `/parametres` | Il fonctionne toujours : la route n'a pas été renommée. |
+
+---
+
+# D178 (lot 2a) — Pays et ville au profil — 04/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir dire **où il est**, et l'autre partie d'un deal doit pouvoir le situer. La
+page Profil portait déjà l'interrupteur « afficher ma ville » — mais aucun champ pour la saisir,
+et la ville affichée venait de l'adresse d'une boutique de Voyageur : **12 membres sur 227**
+pouvaient en avoir une.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-LIEU-01** | Le lieu déclaré d'un membre est **un pays et une ville**, jamais une adresse postale : ni rue, ni code postal, ni coordonnées. |
+| **RG-LIEU-02** | Il appartient au **membre**, pas à sa page Voyageur. Une seule source le porte, et le profil public ne lit que celle-là. |
+| **RG-LIEU-03** | Le lieu s'enregistre **en bloc** : un pays et une ville ensemble. Une ville sans pays et un pays sans ville sont refusés. |
+| **RG-LIEU-04** | **Vider le pays efface le lieu entier.** C'est le seul geste d'effacement. |
+| **RG-LIEU-05** | La ville proposée est **restreinte au pays choisi**, et ne propose **jamais un aéroport** — un aéroport n'est pas un lieu de vie. |
+| **RG-LIEU-06** | Le code pays ISO est la **source** ; le nom du pays et celui de la ville sont des textes d'affichage, retraduits pour le lecteur à partir du code. |
+| **RG-LIEU-07** | La ville n'est visible sur le profil public **que si le membre l'autorise** (`showCity`), qui gouverne enfin quelque chose. |
+| **RG-LIEU-08** | L'écran **dit** à quoi sert le lieu et ce qui est public, à côté du champ. |
+| **RG-LIEU-09** | Un filtre mal formé (code à trois lettres, genre inconnu) est **refusé**, jamais ignoré : un filtre ignoré se lit comme « aucune ville ne correspond ». |
+| **RG-LIEU-10** | Les champs libres restent libres : prénom, nom, photo, date de naissance, pays, ville. **Aucun champ KYC n'existe** — le nom vérifié est détenu par Stripe. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir Profil sur le site | Deux champs **Pays** puis **Ville**, avec l'aide qui dit ce qui est public. |
+| 2 | Taper une ville sans avoir choisi de pays | Le champ **dit** « Choisis d'abord ton pays ». |
+| 3 | Choisir « Congo-Brazzaville » puis taper « Pointe » | Seules des villes **du Congo** sont proposées, aucun aéroport. |
+| 4 | Changer de pays après avoir choisi une ville | La ville est **vidée**. |
+| 5 | Enregistrer | Le pays et la ville sont conservés, avec un message de confirmation. |
+| 6 | Vider le champ pays et enregistrer | Le lieu entier disparaît du profil. |
+| 7 | Enregistrer son prénom sans toucher au lieu | Le lieu est **inchangé** (rien n'est effacé). |
+| 8 | Couper « afficher ma ville », ouvrir son profil public | Ni ville, ni pays. |
+| 9 | Un Voyageur qui avait une adresse de boutique | Sa ville est **toujours là** après la migration. |
+| 10 | Appeler le relais avec `countryCode=FRA` | **400**, pas une liste mondiale. |
+| 11 | Chercher un trajet | Villes **et** aéroports, aucun pays imposé : rien n'a changé. |
