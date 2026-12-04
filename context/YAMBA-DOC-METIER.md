@@ -14071,3 +14071,64 @@ ou notification), pile vide.**
 | 11 | Embarquement Voyageur, « retour » | on arrive sur le **tableau de bord** |
 | 12 | Même pages, mais atteintes par navigation normale | le retour **habituel** du navigateur |
 | 13 | En anglais | le repli garde la langue (`/en/…`) |
+
+---
+
+# D194 — Un build sans sa configuration ne part pas — 04/12/2026
+
+## Le besoin
+
+D192 avait nommé une dette : *« EAS ne porte aucune variable ; un build `preview`
+ou `production` partirait sans identifiant Google, sans clé Stripe et sans URL
+d'API »*. La mesure a trouvé **pire que la liste**.
+
+`EXPO_PUBLIC_API_BASE_URL` — l'adresse du serveur — est lue par le code et
+**documentée nulle part**. Son absence ne tombe pas en panne franche : en
+développement l'app déduit l'adresse de l'ordinateur qui sert le code, donc tout
+marche. Dans un vrai build il n'y a plus cet ordinateur, et l'app se replie sur
+**elle-même**. Tous les appels échouent en erreur réseau — celle qu'on attribue
+au réseau du membre, au serveur, à tout sauf à une ligne absente d'un fichier.
+
+Second constat : le profil `production` ne disait pas qu'il allait au magasin,
+donc EAS lui aurait donné les variables de **pré-production**, en silence.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-CFG-01** | Un build qui **embarque son code** ne part pas sans les variables sans lesquelles le membre constate une panne inexplicable. |
+| **RG-CFG-02** | Le refus arrive **au moment du build**, pas chez le membre. Un défaut de configuration vu par le build est une ligne de journal ; vu par un membre, c'est une panne. |
+| **RG-CFG-03** | L'app, elle, **ne casse jamais** : une fonctionnalité non configurée se déclare indisponible (D144). On ne punit pas le membre d'une faute d'exploitation. |
+| **RG-CFG-04** | Toute variable lue par le code est **recensée** et **documentée** dans le fichier d'exemple. Une variable qu'aucun exemple ne nomme est une variable oubliée. |
+| **RG-CFG-05** | Chaque profil de build **dit** quel jeu de variables il emploie : rien ne se déduit. |
+| **RG-CFG-06** | Un message de refus nomme les variables manquantes, **jamais leurs valeurs** — un journal de build se lit à plusieurs. |
+
+## Ce que ce lot ne fait pas, et pourquoi
+
+**Aucune valeur n'est déposée sur EAS.** Trois raisons :
+
+1. l'environnement de développement n'en a pas besoin (le code vient de la
+   machine du développeur) ;
+2. la pré-production et la production ne peuvent pas être complètes tant que
+   **l'adresse du serveur de production n'existe pas** — elle dépend du domaine,
+   encore à définir (D192) ;
+3. déposer un jeu **partiel** créerait la pire des impressions : celle d'une
+   configuration faite. *Une configuration à moitié posée est plus dangereuse
+   qu'une configuration absente, parce qu'elle ne se redemande pas.*
+
+Le garde-fou le dira au moment exact où ça comptera.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | `npm install` en local | **rien ne change** : aucune exigence |
+| 2 | Build d'un client de développement | **passe** : son code vient du Metro local |
+| 3 | Build de pré-production sans configuration | **refusé**, avec les variables manquantes **nommées** |
+| 4 | Même build, variables posées | **passe**, et le journal dit combien sont présentes |
+| 5 | Une variable posée mais **vide** | traitée comme absente → refus |
+| 6 | Lire le message de refus | aucune **valeur** n'y apparaît |
+| 7 | Ajouter une variable au code sans la recenser | une fiche **rougit** |
+| 8 | La recenser sans la documenter dans l'exemple | une fiche **rougit** |
+| 9 | Retirer `environment` d'un profil | une fiche **rougit** |
+| 10 | Ouvrir l'app en développement sans aucune variable | **elle marche** — la déduction locale est la bonne |

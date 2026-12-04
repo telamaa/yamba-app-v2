@@ -29113,3 +29113,170 @@ vous coûtera un faux rouge au premier remaniement.
   autre mécanique.
 - Registre **D193**, **D104** (la première porte sans sortie), **D105** (le
   `BackButton` et la prop de trop), **D102** (la frontière du harnais).
+
+---
+
+# Chapitre — D194 : un repli qui ment hors de son contexte
+
+## 1. Le concept : une cascade de replis n'est pas neutre
+
+```ts
+const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
+if (fromEnv) return fromEnv;                        // ① la configuration
+const host = Constants.expoConfig?.hostUri;
+if (host) return `http://${host}:8080/api`;         // ② déduit du serveur de dev
+return 'http://localhost:8080/api';                 // ③ dernier recours
+```
+
+Chaque niveau est défendable **dans le contexte qui l'a motivé**. Le ② est même
+excellent : en développement, le serveur tourne sur la machine qui sert le code,
+et rien n'a besoin d'être configuré.
+
+Mais dans un build autonome, ② n'existe plus et ③ devient un mensonge :
+`localhost` désigne alors **le téléphone lui-même**.
+
+**À retenir, et c'est généralisable** : *un repli raisonnable dans un contexte
+devient un mensonge dans un autre.* Chaque fois que vous écrivez un
+`?? valeurParDéfaut`, demandez-vous dans quels environnements il s'exécutera — et
+si le défaut reste vrai dans **tous**. S'il ne l'est pas, ce n'est plus un repli,
+c'est une configuration manquante déguisée.
+
+## 2. Un défaut silencieux coûte plus qu'un défaut bruyant
+
+Le symptôme de ③ est une erreur réseau générique. On soupçonne alors : le wifi du
+membre, le serveur, le pare-feu, le certificat… tout sauf une ligne absente d'un
+fichier.
+
+**À retenir** : classez vos défauts par la **qualité de leur diagnostic**, pas
+par leur gravité apparente. Un plantage franc avec un message clair coûte dix
+minutes ; une erreur générique qui pointe vers le mauvais composant coûte une
+journée. Ce dépôt l'a déjà écrit deux fois — *un mauvais diagnostic coûte plus
+cher qu'une absence de diagnostic* (D142, D144).
+
+## 3. Choisir le MOMENT où un défaut se révèle
+
+Trois moments possibles pour refuser une configuration manquante :
+
+| moment | qui le découvre | coût |
+|---|---|---|
+| au démarrage de l'app | **le membre** | une panne |
+| au premier appel réseau | **le membre** | une panne, plus tard et plus floue |
+| **au build** | l'équipe | une ligne de journal |
+
+Le choix n'est pas technique, il est économique.
+
+```json
+"eas-build-pre-install": "node scripts/verifier-la-configuration.mjs"
+```
+
+**À retenir** : *un défaut de configuration découvert par un membre est une
+panne ; découvert par le build, c'est une ligne de journal.* Cherchez toujours le
+point de contrôle le plus **tôt** — et notez que « le plus tôt » n'est pas « à
+l'exécution », c'est souvent une étape de la chaîne de fabrication.
+
+Et notez le corollaire : on ne fait **pas** échouer l'app pour autant. Punir le
+membre d'une faute d'exploitation serait déplacer le coût sur lui.
+
+## 4. Une liste ne vit pas dans le code qui la vérifie
+
+```js
+// ✗ le script porte sa propre liste
+const requises = ['EXPO_PUBLIC_API_BASE_URL', 'EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY'];
+
+// ✓ le script LIT la source
+const entrees = [...source.matchAll(/nom: '([A-Z0-9_]+)',\s*\n\s*exigence: '(requise|optionnelle)'/g)];
+```
+
+Et la fiche interdit la première forme :
+
+```ts
+for (const nom of NOMS_DES_VARIABLES) expect(script).not.toContain(nom);
+```
+
+**À retenir** : *une liste qui vit dans le script qui la vérifie ne protège que ce
+script.* Même famille que D110 (`AppContainer`) et D190 (le titre de section) : la
+règle doit avoir **un** domicile, et tout le reste doit l'importer ou le lire.
+
+## 5. Un vérificateur doit refuser de ne rien vérifier
+
+```js
+if (entrees.length === 0) {
+  throw new Error('…aucune variable lue. Le format du recensement a changé.');
+}
+```
+
+Sans cette ligne, un changement de format du recensement produirait une liste
+vide — et **tous** les builds passeraient, pour la pire des raisons.
+
+**À retenir** : c'est « un balayage qui ne balaie rien est vert pour la pire des
+raisons » transposé hors des tests. Tout code qui vérifie une collection doit
+d'abord affirmer qu'il l'a **trouvée**.
+
+## 6. Lire la doc plutôt que supposer le défaut
+
+Je cherchais les variables manquantes. La documentation d'EAS m'a appris autre
+chose :
+
+> `"production"` quand `distribution` est `"store"` · `"development"` quand
+> `developmentClient` est vrai · `"preview"` sinon
+
+Le profil `production` du dépôt ne déclarait pas `distribution` : il aurait été
+compilé avec les variables de **preview**, en silence.
+
+**À retenir** : quand un outil « déduit » quelque chose, lisez **la règle de
+déduction**, pas seulement le résultat attendu. Et déclarez explicitement ce que
+vous pouvez déclarer : *un défaut écrit des deux côtés d'un contrat dérive*
+(D100).
+
+## 7. Une mutation doit mordre, et il faut le compter
+
+```sh
+# ✗ la première occurrence était… un commentaire d'exemple
+sed 's/EXPO_PUBLIC_API_BASE_URL=/#&/' .env.example    # 🟢 verte
+
+# ✓ viser la déclaration en début de ligne, et COMPTER
+re.sub(r'^EXPO_PUBLIC_API_BASE_URL=', …, flags=re.M)  # déclarations : 1 → 0  → 🔴 rouge
+```
+
+Deuxième lot d'affilée où une mutation vise à côté. La première fois c'était un
+alias d'import ; ici, un commentaire placé avant la vraie ligne.
+
+**À retenir** : après chaque mutation, affichez **ce qui a changé** — un `diff`,
+ou un compte avant/après. Une mutation verte est soit une garde à renforcer, soit
+une mutation à refaire : sans mesure, impossible de savoir laquelle.
+
+## 8. Ce que le compilateur voit et que les tests ne voient pas
+
+```
+src/lib/configuration-du-build.spec.ts:213 - error TS6133: 'nom' is declared but never read.
+```
+
+Vingt fiches vertes, et un défaut vivant **dans le fichier de fiches**.
+
+**À retenir** : vos tests ne se testent pas eux-mêmes. Un typecheck qui couvre les
+`.spec.ts` attrape une classe entière de défauts qu'aucune exécution ne révèle —
+variables mortes, assertions sur des types impossibles, imports fantômes. Si
+votre configuration exclut les fichiers de test du typecheck, vous avez un angle
+mort de la taille de votre suite.
+
+## 9. Savoir ce qu'on n'a pas mesuré
+
+La doc d'Expo dit que les variables *plain* et *sensitive* sont « available
+during the build process », et que seules les *secret* ne peuvent pas servir à
+empaqueter le JavaScript. On en **déduit** que les premières le peuvent — mais
+aucune page ne décrit le moment exact de la substitution.
+
+C'est écrit comme une déduction documentaire dans le registre, pas comme une
+mesure.
+
+**À retenir** : distinguez trois états dans vos écrits — *mesuré*, *lu dans la
+doc*, *supposé*. Les confondre est la façon la plus courante de transformer une
+documentation en légende.
+
+## 10. Pour aller plus loin
+
+- `apps/mobile/src/lib/configuration-du-build.ts` — le recensement.
+- `apps/mobile/scripts/verifier-la-configuration.mjs` — le garde-fou.
+- Registre **D194**, **D192** (la dette d'origine), **D144** (un fournisseur non
+  configuré se déclare indisponible), **D100** (un défaut écrit des deux côtés
+  dérive), **D142** (un mauvais diagnostic coûte plus qu'une absence).

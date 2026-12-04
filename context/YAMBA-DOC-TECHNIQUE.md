@@ -33606,3 +33606,170 @@ compte d'occurrences (0 → 1) prouve qu'elle a bien mordu.
 | Fiches mobile | 2 903 (130 suites) | **2 922** (131) |
 | Fiches user-ui | 867 (51 suites) | **873** (52) |
 | Typechecks | 11/11 | **11/11** |
+
+---
+
+# D194 — Un build sans sa configuration ne part pas
+
+## Le défaut : un repli qui ment hors de son contexte
+
+```ts
+// apps/mobile/src/lib/api/base-url.ts
+const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+if (fromEnv) return fromEnv;
+
+const host = Constants.expoConfig?.hostUri?.split(':')[0];   // l'hôte qui sert Metro
+if (host) return `http://${host}:8080/api`;
+
+return 'http://localhost:8080/api';                          // ← dernier recours
+```
+
+En développement, le deuxième niveau est **la bonne réponse** : le gateway tourne
+sur la machine qui sert Metro, et le téléphone comme l'émulateur joignent la
+bonne adresse sans configuration.
+
+Dans un build **autonome** il n'y a pas de Metro : `hostUri` est absent, et l'app
+retombe sur `localhost` — **c'est-à-dire sur le téléphone lui-même**. Tous les
+appels échouent en erreur réseau générique.
+
+*Un repli raisonnable en développement devient un mensonge en production.*
+
+Et la variable en cause était **documentée nulle part** :
+
+```
+EXPO_PUBLIC_API_BASE_URL     lue par base-url.ts · absente de .env · absente de .env.example
+```
+
+*Une variable qu'aucun fichier d'exemple ne nomme n'est pas une variable
+optionnelle, c'est une variable oubliée.*
+
+## Un second défaut, trouvé dans la doc plutôt que supposé
+
+EAS choisit l'environnement d'un build par `build.<profil>.environment`, **et à
+défaut il le déduit** :
+
+> `"production"` quand `distribution` vaut `"store"` · `"development"` quand
+> `developmentClient` est vrai · `"preview"` dans tous les autres cas
+
+Le profil `production` de ce dépôt ne déclarait pas `distribution` :
+
+| profil | distribution | developmentClient | environnement déduit |
+|---|---|---|---|
+| development | internal | ✓ | development |
+| development-simulator | *(hérité)* | ✓ | development |
+| preview | internal | — | preview |
+| **production** | **—** | — | **preview** ⚠ |
+
+Un build de production aurait lu les variables de pré-production, en silence.
+*Un défaut écrit des deux côtés d'un contrat dérive* (D100) — et celui-ci
+dérivait avant d'avoir servi une seule fois.
+
+## La correction : refuser au build, pas à l'exécution
+
+```json
+// apps/mobile/package.json
+"eas-build-pre-install": "node scripts/verifier-la-configuration.mjs"
+```
+
+`eas-build-pre-install` est un point d'accroche documenté d'EAS, exécuté **avant
+`npm install`** sur le serveur de build.
+
+```
+╭─ BUILD REFUSÉ — configuration incomplète ────────────────────────────
+│ Profil : production (build autonome : il EMBARQUE son JavaScript)
+│
+│   ✗ EXPO_PUBLIC_API_BASE_URL
+│   ✗ EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY
+│
+│ Sans elles, l'app part et échoue chez le membre en erreur réseau muette…
+╰──────────────────────────────────────────────────────────────────────
+```
+
+**Pourquoi là et pas au démarrage de l'app.** *Un défaut de configuration
+découvert par un membre est une panne ; découvert par le build, c'est une ligne
+de journal.* Faire échouer l'app punirait le membre d'une faute d'exploitation —
+et D144 a tranché l'inverse : un fournisseur non configuré **se déclare
+indisponible**, il ne casse pas l'écran. `base-url.ts` garde donc ses trois
+niveaux, et une fiche l'exige.
+
+## Le script ne décide rien
+
+```js
+// il LIT le recensement…
+const source = readFileSync(join(MOBILE, 'src/lib/configuration-du-build.ts'), 'utf8');
+const entrees = [...source.matchAll(/nom: '([A-Z0-9_]+)',\s*\n\s*exigence: '(requise|optionnelle)'/g)];
+if (entrees.length === 0) throw new Error('…le format a changé — c’est ce script qu’il faut relire');
+
+// …et il LIT eas.json pour savoir si le profil est autonome
+const profil = { ...parent, ...eas.build[process.env.EAS_BUILD_PROFILE] };
+if (profil.developmentClient === true) return 0;
+```
+
+*Une liste qui vit dans le script qui la vérifie ne protège que ce script.* Une
+fiche interdit d'ailleurs au script de contenir le moindre nom de variable ou de
+profil.
+
+**Et il refuse un recensement lu à vide** — sans cela, un changement de format du
+recensement ferait passer n'importe quel build : « un balayage qui ne balaie rien
+est vert pour la pire des raisons », transposé à un script de build.
+
+**Il n'affiche aucune valeur**, seulement des noms : un journal de build se lit à
+plusieurs.
+
+**Hors d'EAS il ne fait rien** (`EAS_BUILD_PROFILE` absent) : un `npm install`
+local n'a aucune raison d'exiger une configuration de production.
+
+## Ce que ce lot ne fait pas
+
+**Aucune valeur n'est déposée sur EAS.** L'environnement `development` n'en a pas
+besoin ; `preview` et `production` ne peuvent pas être complets tant que l'URL
+d'API de production n'existe pas (le domaine reste à définir, D192) ; et déposer
+un jeu partiel créerait la pire des impressions. *Une configuration à moitié
+posée est plus dangereuse qu'une configuration absente, parce qu'elle ne se
+redemande pas.*
+
+**Une affirmation que je ne fais pas** : la documentation d'Expo dit que les
+variables *plain* et *sensitive* sont « available during the build process », et
+que seules les *secret* ne peuvent pas servir à empaqueter le JavaScript — d'où
+l'on déduit que les premières le peuvent. Elle ne décrit **pas** le moment exact
+où `process.env.EXPO_PUBLIC_*` est substitué dans le bundle. C'est une déduction
+documentaire, **pas une mesure** : la vérifier demande un build `preview`, que le
+garde-fou refusera précisément tant que l'URL manque.
+
+## Deux mutations qui ne mordaient pas
+
+```sh
+# ✗ a commenté la ligne d'EXEMPLE, pas la déclaration → verte
+sed 's/EXPO_PUBLIC_API_BASE_URL=/#&/' .env.example      # première occurrence = un commentaire
+
+# ✓ a visé la déclaration en début de ligne → rouge
+#   et le compte le prouve : 1 → 0
+```
+
+Deuxième lot d'affilée où une mutation vise à côté. *Une mutation doit reproduire
+la faute qu'on craint, pas une faute voisine* — et il faut **compter** ce qu'elle
+a changé, pas supposer qu'elle a mordu.
+
+## Ce que `tsc` a trouvé et que jest ne voyait pas
+
+```
+src/lib/configuration-du-build.spec.ts:213 - error TS6133: 'nom' is declared but its value is never read.
+```
+
+Vingt fiches vertes, et un défaut vivant dans le fichier de fiches. C'est la
+raison d'être du contrôle `TypeScript (fiches de test)`, ajouté le 18/09 : *un
+défaut qui ne vit que dans un `.spec.ts` est invisible à jest.*
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Variables `EXPO_PUBLIC_*` recensées | 0 | **8** (2 requises) |
+| Lue par le code et non documentée | **1** | 0 |
+| Profils déclarant leur environnement | 0 / 4 | **4 / 4** |
+| Profil `production` → environnement | **preview** ⚠ | **production** |
+| Fiches mobile | 2 922 (131 suites) | **2 942** (132) |
+| Typechecks | 11/11 | **11/11** |
+| `npm ci --dry-run` | — | **verrou en phase** |
+
+Sept mutations jouées, sept rouges (dont deux rejouées après avoir visé à côté).
