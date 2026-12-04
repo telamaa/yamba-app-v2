@@ -216,6 +216,9 @@ export default function RootLayout() {
                 au-dessus : une route absente de cette liste n'hérite d'aucune
                 option de la pile, et Metro ne le dit qu'en avertissement. */}
             <Stack.Screen name="profil" />
+            {/* D179 lot 3a — même raison : une route absente de cette liste
+                n'hérite d'aucune option de la pile. */}
+            <Stack.Screen name="bilan" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />

@@ -75,6 +75,8 @@ function ContenuDesParametres() {
    * que l'on n'importe pas est un commentaire* (D110).
    */
   const tv = useTranslations('versements');
+  // D177 — la rangée lit le TITRE de la page, elle ne le recopie pas.
+  const tb = useTranslations('bilan');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
@@ -203,6 +205,16 @@ function ContenuDesParametres() {
                   pire qu'une rangée muette* — c'est le défaut de D100 (un
                   contrôle qui affiche une valeur qu'il n'applique pas). L'état
                   se lit sur la page, qui le lit du serveur. */}
+              {/* **D179 lot 3a — LE BILAN AVANT LES VERSEMENTS, et c'est un
+                  arbitrage.** On regarde « combien vais-je recevoir » bien plus
+                  souvent qu'on ne configure son compte : la configuration est un
+                  geste qu'on fait UNE fois, le bilan est une question qu'on se
+                  pose chaque semaine. */}
+              <RangeeDeReglage
+                icone="portefeuille"
+                libelle={tb('titre')}
+                onPressAction={() => router.push('/bilan')}
+              />
               <RangeeDeReglage
                 icone="carte-bancaire"
                 libelle={tv('titre')}

@@ -25769,3 +25769,122 @@ est une erreur de conception du fournisseur.*
   `Date` sans la formater, piège voisin.
 - `allowsEditing` + `aspect` d'`expo-image-picker` : le recadrage carré d'un avatar est fait par le
   SYSTÈME, avec son interface. Le redessiner serait un contrôle de plus à maintenir (D143).
+
+---
+
+# Chapitre — Le zéro qui répond, et le zéro qui ne dit rien (D179 lot 3a)
+
+Ce chapitre porte sur une question qui a l'air d'un détail d'affichage et qui est une question de
+**sens** : faut-il montrer un zéro ?
+
+## La théorie — deux zéros qui n'ont pas le même métier
+
+Ce dépôt porte deux règles qui se contredisent en apparence :
+
+| règle | origine | ce qu'elle dit |
+|---|---|---|
+| « un compteur à zéro ne s'affiche pas » | D134 1B | l'écran disait **quatre fois** qu'il n'y avait rien |
+| « un total à zéro s'affiche » | D179 | « rien ne m'attend » est une **réponse** |
+
+Elles ne se contredisent pas, parce que le zéro n'a pas le même métier dans les deux cas :
+
+- un **compteur** est un *signal* : il attire vers quelque chose. À zéro, il n'attire vers rien —
+  et *un signal toujours présent n'est pas un signal* (D100, D101) ;
+- un **total** est une *réponse* : le membre vient poser la question « combien ? ». Retirer la
+  réponse laisse la question ouverte, et un écran sans réponse se lit comme un chargement qui
+  n'a pas fini.
+
+> **La règle générale : on affiche un zéro quand quelqu'un l'a demandé, on le cache quand c'est
+> nous qui parlons.**
+
+## La pratique — l'écrire comme une fonction, pas comme un `if`
+
+```ts
+export function montrerUnZero(): boolean {
+  return true;
+}
+```
+
+Une fonction qui rend toujours `true` a l'air absurde. Elle a deux mérites concrets : **elle porte
+la raison** (le commentaire au-dessus explique la différence avec D134 1B) et **elle a une fiche**.
+Le jour où quelqu'un voudra cacher les zéros, il devra changer *cette* ligne et faire rougir *cette*
+fiche — pas éparpiller une condition dans un écran.
+
+C'est la forme de D105 (le `BackButton` sans prop `size`) et de D110 (`largeur-de-page.ts`) :
+*une décision qui n'a pas de domicile se reprend par accident.*
+
+## Un montant absent n'est pas un montant nul
+
+```ts
+export function montantLisible(cents: number | null): number | null {
+  return typeof cents === 'number' && Number.isFinite(cents) ? cents : null;
+}
+```
+
+Trois cas, trois sens :
+
+| valeur | ce que ça veut dire | ce qu'on affiche |
+|---|---|---|
+| `2350` | 23,50 € | « 23,50 € » |
+| `0` | zéro euro, et c'est une réponse | « 0,00 € » |
+| `null` | le montant **n'est pas encore arrêté** | *rien* |
+
+Écrire « 0,00 € » pour le troisième cas dirait au membre qu'il ne touchera rien. C'est le piège
+Prisma+Mongo du champ ABSENT (payé six fois dans ce dépôt) transposé à l'affichage : **absent et
+nul ne sont pas la même chose**, à aucun étage.
+
+Le `Number.isFinite` n'est pas une coquetterie : `NaN` passe `typeof === 'number'`, et c'est
+exactement le défaut `formatExpiresIn` qu'A224 lot 3 a trouvé (« Expire dans NaN mois »).
+
+## Et le tiret ? C'est la CI qui a tranché
+
+Le premier jet affichait « — » pour un montant absent. Le script i18n l'a refusé :
+
+```
+- [mobile fr/bilan.json] texte vide ou « — » : montantInconnu
+```
+
+La règle existait depuis `fix/recette-affichage` (octobre) : *un tiret servi comme valeur est une
+valeur*. Le contrôle l'applique à la frappe.
+
+> **Un garde-fou qui refuse une mauvaise idée au moment où on l'écrit vaut plus qu'une relecture
+> qui l'aurait peut-être vue.**
+
+## La clé calculée, angle mort structurel
+
+```ts
+// Invisible à TOUT contrôle
+t(`${role}.totauxTitre`)
+```
+
+Trois contrôles passent à côté, et il faut comprendre pourquoi :
+
+- **`tsc`** : un gabarit de chaîne se type en `string`. Rien à vérifier ;
+- **le contrôle i18n de la CI** : il compare FR et EN **entre eux**. Une clé absente des deux
+  passe ;
+- **le détecteur de textes morts du dépôt** : il lit `t(\`prefix${...}\`)` et extrait le préfixe —
+  ici le préfixe est **vide**, donc inexploitable.
+
+La correction n'est pas une exception, c'est la suppression de l'angle mort : la clé devient
+littérale dans un module pur.
+
+```ts
+export const TEXTES_DU_ROLE = {
+  voyageur: { totauxTitre: 'voyageur.totauxTitre', … },
+  expediteur: { totauxTitre: 'expediteur.totauxTitre', … },
+} as const;
+```
+
+*Une clé calculée est un angle mort ; une clé littérale est un contrat.* Et quand une clé
+calculée est inévitable (ici `\`${role}.etats.${etat}\``, car les états viennent du serveur), elle
+**a sa fiche** qui éprouve les deux langues pour chacune des treize valeurs possibles — la leçon
+des 58 fiches de D83.
+
+## Pour aller plus loin
+
+- `Intl.NumberFormat` avec `style: 'currency'` place le symbole **selon la langue** : « 23,50 € »
+  en français, « €23.50 » en anglais. Le coller à la main est juste dans une langue et faux dans
+  l'autre (D123, mesuré sur une capture).
+- Les totaux calculés serveur : le front qui recalcule se met à contredire la base dès la
+  première règle métier qui change (un plancher de facturation, une retenue). Sur l'écran de
+  l'argent, c'est la confiance qui se paie.

@@ -13378,3 +13378,43 @@ avait un profil public.
 | 11 | Retirer sa photo | Une **confirmation** native, puis « Photo retirée. ». |
 | 12 | Refuser l'accès aux photos | Un message qui dit où l'autoriser, pas un écran muet. |
 | 13 | Toucher « Voir ce que les autres voient » | La fiche publique s'ouvre. |
+
+---
+
+# D179 (lot 3a) — « Mon bilan » — 04/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir répondre, depuis son téléphone, à deux questions d'argent : **« combien
+vais-je recevoir ? »** s'il transporte, **« combien ai-je payé, et où en est mon remboursement ? »**
+s'il expédie. L'app savait montrer l'état d'un compte de versement, pas ce que ce compte allait
+recevoir.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-BIL-01** | Le bilan montre les **deux rôles** sur un seul écran, par segments : « Comme Voyageur » et « Comme Expéditeur ». |
+| **RG-BIL-02** | Tous les totaux viennent du **serveur**. Le téléphone n'additionne jamais. |
+| **RG-BIL-03** | Le total qui **répond à la question** du rôle est le premier et le seul mis en avant. |
+| **RG-BIL-04** | Un total à **zéro s'affiche** : « rien ne m'attend » est une réponse. |
+| **RG-BIL-05** | Un montant **pas encore arrêté ne s'affiche pas** — ni zéro, ni tiret. |
+| **RG-BIL-06** | Chaque ligne porte son **état en mots** (jamais un identifiant technique) et mène au deal concerné. |
+| **RG-BIL-07** | Un membre qui n'a **jamais rien transporté** reçoit une invitation à configurer ses versements plutôt que cinq zéros. |
+| **RG-BIL-08** | L'écran **relit au retour** : un versement change d'état pendant qu'on regarde ailleurs. |
+| **RG-BIL-09** | Le bilan est **avant** les versements dans Réglages → Finances. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Réglages → Finances | « Mon bilan » **avant** « Versements ». |
+| 2 | Ouvrir « Mon bilan » | Deux segments, « Comme Voyageur » ouvert. |
+| 3 | Un Voyageur avec une livraison à venir | « À venir » en premier, avec son montant. |
+| 4 | Un total à zéro | Il **s'affiche**, à zéro. |
+| 5 | Un versement dont le montant n'est pas arrêté | **Aucun montant** à droite de la ligne, pas « 0,00 € ». |
+| 6 | Basculer sur « Comme Expéditeur » | « Bloqué jusqu'à la livraison », « Dépensé », « Remboursé ». |
+| 7 | Toucher une ligne | Le deal concerné s'ouvre. |
+| 8 | Un compte qui n'a jamais transporté | Une invitation à configurer ses versements. |
+| 9 | Quitter l'écran et y revenir | Les montants sont **relus**. |
+| 10 | Changer la langue de l'app | Les montants et les états suivent la langue. |

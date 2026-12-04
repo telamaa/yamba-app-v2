@@ -31121,3 +31121,95 @@ irréversible se confirme.*
 11 typecheck verts, miroir i18n parfait (31 espaces de noms), **zéro dépendance nouvelle** —
 `expo-image-picker` était déjà là. Et le contrôle qui tranche : l'écran est dans le **bundle
 servi** (14,98 Mo, `ProfilScreen` présent).
+
+---
+
+# D179 (lot 3a) — « Mon bilan », les deux rôles d'argent — 04/12/2026
+
+## Ce que l'audit a trouvé, et qui a changé le lot
+
+**La règle « le site sert de référence fonctionnelle » a une exception qu'il fallait nommer.**
+Mesuré le 04/12 sur la section « Aide » du site : **quatre rangées qui n'ouvrent rien**
+(`Help.tsx` — des `<button type="button">` sans `onClick`, dont une qui AFFICHE
+`support@yamba.app` en sous-titre sans ouvrir de messagerie), et le centre d'aide est un
+`<div>Help (UI only)</div>` de trois lignes.
+
+> *Une référence qui ne fait rien n'est pas une référence.* Porter ces rangées sur le téléphone
+> reviendrait à copier le défaut A205 que ce dépôt nomme depuis un an : **une porte sans
+> destination n'est pas une porte.**
+
+En revanche `GET /me/wallet` (A83) sert **déjà tout le bilan** : portefeuille Voyageur et
+paiements Expéditeur dans une seule réponse, totaux calculés **serveur**. Aucune route à écrire —
+troisième lot d'affilée où le serveur avait raison avant qu'on lui demande.
+
+## Un écran, deux segments — écart assumé avec l'arborescence proposée
+
+J'avais listé « Mon bilan » et « Paiements » comme **deux** rangées de Réglages. Le site en fait
+**deux onglets d'une seule page** (`WalletTab` / `PaymentsTab`), et les deux lisent le même
+endpoint. Deux rangées feraient deux écrans qui interrogent la même chose : *une arborescence plus
+fine que la donnée crée du trajet pour rien.*
+
+Le nom retenu est **« Mon bilan »** : court pour une rangée, et vrai pour les deux rôles — un
+Expéditeur n'a pas de gains.
+
+## Trois décisions qui ne se devinent pas
+
+**① Le bilan passe AVANT les versements** dans le bloc Finances. On regarde « combien vais-je
+recevoir » bien plus souvent qu'on ne configure son compte : la configuration est un geste qu'on
+fait une fois, le bilan est une question qu'on se pose chaque semaine.
+
+**② Un total à ZÉRO se montre quand même**, et c'est l'inverse de la règle des compteurs
+(D134 1B : « un compteur à zéro ne s'affiche pas »). La différence est le SENS du zéro : un
+compteur à zéro ne signale rien, un **total** à zéro **répond à une question**. « Rien ne
+m'attend » est une réponse, et la retirer laisserait le membre se demander si l'écran a fini de
+charger. *Le même chiffre, deux significations : on montre celui qui répond.*
+
+**③ Un montant ABSENT ne s'affiche pas** — ni « 0,00 € », ni « — ». Écrire zéro dirait au membre
+qu'il ne touchera **rien**, ce qui est faux quand le montant n'est pas encore arrêté
+(`amountCents: null`). Et le tiret est le défaut que `fix/recette-affichage` a corrigé en
+octobre.
+
+## Et c'est le contrôle i18n de la CI qui a tranché ce troisième point
+
+Le premier jet avait une clé `montantInconnu: '—'`. Le script i18n l'a **refusée** :
+
+```
+- [mobile fr/bilan.json] texte vide ou « — » : montantInconnu
+```
+
+*Un tiret servi comme valeur est une valeur.* La fonction rend donc `null`, et l'écran ne rend
+aucun texte. **Un garde-fou qui refuse une mauvaise idée au moment où on l'écrit vaut plus qu'une
+relecture.**
+
+## Deux recensements du dépôt ont attrapé l'écran neuf
+
+**① Le recensement des corridors** (D131 ②) exige que tout écran rendant un corridor soit classé
+ou exempté avec sa raison. `bilan.tsx` l'est : le corridor y identifie une **ligne d'argent déjà
+conclue** — on y cherche un montant, pas un trajet à comparer — et le serveur ne sert QUE les deux
+villes sur cette réponse (`corridor: { originCity, destinationCity }`), donc afficher un pays
+demanderait de l'inventer.
+
+**② Le recensement des textes morts** (D125 2B) a déclaré orphelines quatre de mes clés. Il avait
+raison : l'écran écrivait `t(\`${role}.totauxTitre\`)`, et **une clé dont l'interpolation est au
+DÉBUT n'est vue par rien** — ni `tsc` (un gabarit se type toujours), ni le contrôle i18n (il
+compare FR et EN entre eux), ni le détecteur lui-même.
+
+La correction n'est pas une exception, c'est la suppression de l'angle mort : les quatre clés sont
+devenues **littérales** dans le module pur (`TEXTES_DU_ROLE`). *Une clé calculée est un angle
+mort ; une clé littérale est un contrat.*
+
+## Ce que le module pur ne fait pas
+
+`lib/bilan.ts` choisit *lesquels* montrer et *dans quel ordre*, jamais *combien* — décision 2A
+d'A83. Une fiche garde cette **absence** : aucun `+` sur des centimes, aucun `.reduce(` dans
+l'écran ni dans les règles. *Deux comptes qui se contredisent valent moins qu'un seul* (D117), et
+c'est l'écran de l'argent.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 738 | **2 761** (125 suites, +23) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle** — le contrôle segmenté est
+celui du système (`FiltreDeSections` → `@expo/ui`, D143/D150), pas un deuxième écrit à la main.
