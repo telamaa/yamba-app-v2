@@ -21,6 +21,9 @@
     "jsx": "react-jsx",
     "lib": ["es2022", "dom"],
     "paths": {
+      "@packages/legal/versions": ["../../packages/libs/legal/versions.ts"],
+      "@packages/legal/documents": ["../../packages/libs/legal/documents.generated.ts"],
+      "@packages/legal/markdown": ["../../packages/libs/legal/markdown.ts"],
       "@/*": ["./src/*"],
       "@packages/pricing": ["../../packages/libs/pricing/src/index.ts"],
       "@packages/api-contracts/locale": ["../../packages/libs/api-contracts/src/locale.ts"],

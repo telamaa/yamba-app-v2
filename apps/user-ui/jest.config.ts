@@ -49,6 +49,9 @@ export default {
     // deux lignes compte, jest prend la PREMIÈRE qui correspond.
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',
     '^@packages/libs/maintenance$': '<rootDir>/../../packages/libs/maintenance/index.ts',
+    '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
+    '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
+    '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',
     // D172 — CINQUIÈME endroit où cet alias doit figurer, et c'est une fiche de
     // ce harnais qui l'a trouvé : `tsconfig.base`, le webpack de deux services,
     // les DEUX programmes TypeScript du site, et ici.

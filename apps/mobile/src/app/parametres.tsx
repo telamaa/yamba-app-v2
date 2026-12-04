@@ -77,6 +77,7 @@ function ContenuDesParametres() {
   const tv = useTranslations('versements');
   // D177 — la rangée lit le TITRE de la page, elle ne le recopie pas.
   const tb = useTranslations('bilan');
+  const ta = useTranslations('aide');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
@@ -336,6 +337,18 @@ function ContenuDesParametres() {
                     nomAccessible={t('parametres.audience')}
                   />
                 }
+              />
+            </BlocDeReglages>
+
+            {/* **D179 lot 3b — L'AIDE EST LE DERNIER BLOC, avant la sortie.**
+                C'est le dernier endroit où l'on cherche de l'aide avant de
+                partir. La rangée LIT le titre de sa page (D177), elle ne le
+                recopie pas. */}
+            <BlocDeReglages titre={ta('titre')}>
+              <RangeeDeReglage
+                icone="info"
+                libelle={ta('titre')}
+                onPressAction={() => router.push('/aide')}
               />
             </BlocDeReglages>
           </View>

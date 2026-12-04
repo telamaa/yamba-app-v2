@@ -11,6 +11,7 @@
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import authEn from '../../messages/en/auth.json';
+import aideEn from '../../messages/en/aide.json'; // D179 lot 3b
 import bilanEn from '../../messages/en/bilan.json'; // D179 lot 3a
 import bookingEn from '../../messages/en/booking.json';
 import favoritesEn from '../../messages/en/favorites.json';
@@ -31,6 +32,7 @@ import profilEn from '../../messages/en/profil.json'; // D178 lot 2b
 import versementsEn from '../../messages/en/versements.json';
 import welcomeEn from '../../messages/en/welcome.json';
 import authFr from '../../messages/fr/auth.json';
+import aideFr from '../../messages/fr/aide.json'; // D179 lot 3b
 import bilanFr from '../../messages/fr/bilan.json'; // D179 lot 3a
 import bookingFr from '../../messages/fr/booking.json';
 import favoritesFr from '../../messages/fr/favorites.json';
@@ -54,6 +56,7 @@ import welcomeFr from '../../messages/fr/welcome.json';
 export const MESSAGES = {
   fr: {
     auth: authFr,
+    aide: aideFr,
     bilan: bilanFr,
     booking: bookingFr,
     favorites: favoritesFr,
@@ -76,6 +79,7 @@ export const MESSAGES = {
   },
   en: {
     auth: authEn,
+    aide: aideEn,
     bilan: bilanEn,
     booking: bookingEn,
     favorites: favoritesEn,

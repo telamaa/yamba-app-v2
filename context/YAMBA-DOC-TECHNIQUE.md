@@ -31213,3 +31213,120 @@ c'est l'écran de l'argent.
 
 11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle** — le contrôle segmenté est
 celui du système (`FiltreDeSections` → `@expo/ui`, D143/D150), pas un deuxième écrit à la main.
+
+---
+
+# D179 (lot 3b) — « Aide », et la porte morte qu'on n'a pas portée — 04/12/2026
+
+## Ce que l'audit a trouvé chez le site, et ce qu'on en a fait
+
+`Help.tsx` rendait **quatre rangées en `<button type="button">` sans aucun `onClick`** — dont
+« Contacter le support », qui AFFICHAIT `support@yamba.app` en sous-titre sans ouvrir de
+messagerie. Quatre portes peintes sur un mur, et le défaut A205 vivant sur le front de
+référence.
+
+**On ne porte pas une porte morte, on la retire là où elle est.** Le site garde trois rangées,
+chacune avec une destination réelle : les deux documents légaux et la messagerie du support. Les
+trois rangées « FAQ / guides » reviendront **avec leur contenu**, et une fiche rougira ce jour-là
+— ce qui est le bon moment pour y penser.
+
+## Le texte légal est natif, et c'est une consigne du dépôt
+
+*Ni WebView, ni redirection vers le site.* Les quatre markdown ont donc déménagé dans
+`packages/libs/legal/content/`, et `npm run legal-content` en fait un module que **les deux fronts
+lisent**.
+
+**Pourquoi un générateur plutôt que du TypeScript écrit à la main** : ces textes sont relus par un
+juriste, pas par un développeur — la source d'écriture reste du markdown. Mais le téléphone ne peut
+pas lire un fichier au lancement (Metro empaquette des modules), et la page du site le lisait avec
+`fs.readFile(process.cwd() + …)`, dont le chemin dépend du répertoire de lancement.
+
+Même motif que `npm run settings-doc` (D62), et la même garantie : **une fiche compare le généré à
+ses sources**, donc une correction juridique oubliée au `npm run legal-content` fait rougir la CI.
+
+## Deux rendus, un seul texte
+
+Le site garde `react-markdown` + `remark-gfm` — rien à changer à ce qui marche. Le téléphone reçoit
+les mêmes caractères et les peint avec ses composants, depuis un **analyseur pur**
+(`packages/libs/legal/markdown.ts`).
+
+**Pourquoi pas une dépendance de rendu markdown natif** : pour dix-sept kilo-octets de texte dont
+la grammaire est connue, ce serait payer une dépendance, ses mises à jour et sa surface pour un cas
+qu'on maîtrise. La grammaire a été **comptée** avant d'être écrite :
+
+| construction | occurrences (4 documents) |
+|---|---|
+| titres h2 / h3 | 50 |
+| paragraphes | 68 |
+| listes à puces | 148 |
+| gras | 84 |
+| citations | 8 |
+| code en ligne | 4 |
+| tableau à **deux** colonnes | 1 (7 lignes) |
+| lien | 1 |
+
+**Et ce qui n'y est pas est REFUSÉ, pas avalé.** Image, bloc de code, liste numérotée, tableau à
+trois colonnes : l'analyseur les signale dans `refus`, avec leur ligne et leur motif. *Un analyseur
+qui ignore ce qu'il ne comprend pas fait disparaître du texte juridique en silence*, et c'est le
+pire défaut qu'un tel module puisse avoir.
+
+Une fiche exige que **les quatre documents réels ne produisent aucun refus** — c'est le recensement
+promis par D179 : la grammaire couverte est celle qu'ils emploient, et le jour où un juriste ajoute
+un tableau à trois colonnes, la CI le dit au lieu de laisser un trou dans la page.
+
+## Le tableau devient des définitions, et c'est l'analyseur qui le fait
+
+Sur un téléphone, deux colonnes de texte n'ont pas la largeur, et un tableau qui défile
+horizontalement est illisible. Une paire « étiquette → valeur » empilée dit exactement la même
+chose. **La conversion est faite par l'analyseur, pas par le composant** : la règle devient
+éprouvable sans rendre un écran.
+
+## Ma propre fiche a trouvé le défaut que ce lot dénonce
+
+La fiche « aucun caractère du document n'est perdu par l'analyse » a signalé **un** mot manquant :
+`https://www.cnil.fr`, l'URL du seul lien des quatre documents.
+
+La cause n'était pas l'analyseur : mon composant **colorait le lien avec la teinte d'accent et ne
+l'ouvrait pas**. C'est-à-dire exactement A205 — *une porte sans destination n'est pas une porte* —
+commis dans le composant qui corrige ce défaut chez le site. Le lien est maintenant tapable, avec
+son URL en indice accessible.
+
+> **Une fiche qui compare un rendu à sa source trouve ce qu'aucune relecture ne voit** : il
+> fallait chercher un mot absent, pas un bug visible.
+
+## Une copie à synchroniser à la main, trouvée en passant
+
+`apps/user-ui/src/lib/legal/versions.ts` était un **duplicata** dont le propre commentaire disait
+« ⚠️ DOIT ÊTRE SYNCHRONISÉ avec packages/libs/legal/versions.ts ». Les valeurs concordaient
+aujourd'hui ; rien ne garantissait demain. C'est D110 mot pour mot : *une source de vérité que l'on
+n'importe pas est un commentaire.*
+
+Le fichier est supprimé, ses quatre appelants importent le paquet — et **le recensement du site a
+immédiatement rougi** sur l'exception qui nommait ce fichier disparu : *une exception qui survit à
+son objet devient un mensonge*, dit par la fiche le jour même.
+
+## Le piège TS6307, repayé — et c'est la cinquième déclaration de D172
+
+Un alias ne suffit pas : le fichier doit être dans l'`include` du programme. D172 4A l'avait écrit
+(« un alias, cinq déclarations »), et il a fallu le repayer ici — `tsconfig.json`,
+`tsconfig.spec.json` et `jest.config.ts` des deux fronts, plus l'`include`. **Une fiche du site
+(`alias.spec.ts`) a attrapé l'oubli du harnais**, le même jour.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 761 | **2 806** (127 suites, +45) |
+| user-ui | 747 | **747** (45 suites, inchangé) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle**.
+
+## Et une anomalie de CI, qui vaut une règle
+
+`gh pr checks` rendait **1 check sur 22**, vert. La PR était en **conflit** avec `dev`
+(`mergeStateStatus: DIRTY`), et GitHub ne lance **aucun** run `pull_request` quand le commit de
+fusion ne peut pas être créé.
+
+> ***Une PR en conflit n'a pas une CI « en attente » : elle n'a PAS de CI.*** Et seul le COMPTAGE
+> le montre — la couleur, elle, était verte. C'est exactement pourquoi ce dépôt écrit « CI OK se
+> vérifie en comptant les checks, pas à leur couleur ».

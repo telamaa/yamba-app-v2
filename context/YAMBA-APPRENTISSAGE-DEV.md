@@ -25888,3 +25888,128 @@ des 58 fiches de D83.
 - Les totaux calculés serveur : le front qui recalcule se met à contredire la base dès la
   première règle métier qui change (un plancher de facturation, une retenue). Sur l'écran de
   l'argent, c'est la confiance qui se paie.
+
+---
+
+# Chapitre — Écrire un analyseur qui REFUSE (D179 lot 3b)
+
+Ce chapitre porte sur un module de quelque centaines de lignes qui aurait pu être une dépendance,
+et sur la propriété qui rend l'un préférable à l'autre : **savoir dire non**.
+
+## La théorie — le pire défaut d'un analyseur n'est pas de se tromper
+
+Un analyseur de texte peut échouer de trois façons :
+
+| échec | visibilité | gravité |
+|---|---|---|
+| il plante | immédiate | faible — on corrige |
+| il rend un résultat faux | moyenne | moyenne — une relecture le voit |
+| **il avale ce qu'il ne comprend pas** | **nulle** | **la pire** |
+
+Le troisième cas est celui qu'une bibliothèque permissive produit par défaut : une construction
+inconnue devient du texte brut, ou disparaît. Sur un document juridique, **cela signifie qu'un
+paragraphe peut cesser d'exister sans que personne ne le sache.**
+
+D'où la forme retenue :
+
+```ts
+export type Refus = { readonly ligne: number; readonly contenu: string; readonly motif: string };
+export type DocumentAnalyse = { readonly blocs: readonly Bloc[]; readonly refus: readonly Refus[] };
+```
+
+L'analyseur ne lève jamais d'exception — un écran ne doit pas blanchir pour une image inattendue —
+mais il **nomme** ce qu'il n'a pas su lire, avec sa ligne. Et une fiche exige que les quatre
+documents réels n'en produisent aucun : *la grammaire couverte est celle qu'ils emploient, et la
+CI dit le jour où cela change.*
+
+## La pratique — un seul passage, de gauche à droite
+
+La tentation, pour le texte en ligne, est une suite de `replace` :
+
+```ts
+// NE FAIT PAS CE QU'ON CROIT
+ligne.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+```
+
+Deux problèmes, et le second est invisible en test rapide : les marqueurs **imbriqués** produisent
+des morceaux faux, et un marqueur **non fermé** avale la fin de la ligne.
+
+L'analyseur avance donc caractère par caractère :
+
+```ts
+while (i < ligne.length) {
+  if (ligne.startsWith('**', i)) {
+    const fin = ligne.indexOf('**', i + 2);
+    if (fin !== -1) { /* un gras */ }
+    // pas de fermeture ⇒ on NE fait rien de spécial : le texte reste du texte
+  }
+  …
+}
+```
+
+La fiche qui garde cela est une **égalité de reconstitution** :
+
+```ts
+expect(texteNu(morceauxDeLaLigne('Un **gras non fermé ici'))).toBe('Un **gras non fermé ici');
+```
+
+## Et la fiche qui a trouvé le vrai défaut
+
+Celle-ci ne ressemble pas à un test d'analyseur :
+
+```ts
+const motsDuSource = DOCUMENTS_LEGAUX[cle]
+  .replace(/[|#>*`\-[\]()]/g, ' ')
+  .split(/\s+/)
+  .filter((m) => m.length > 4);
+const manquants = motsDuSource.filter((m) => !rendu.includes(m));
+expect(manquants).toEqual([]);
+```
+
+Elle compare **le rendu à sa source, mot par mot**. Elle a signalé un seul manquant :
+`https://www.cnil.fr` — l'URL du seul lien des quatre documents.
+
+Et la cause n'était pas dans l'analyseur : le composant **colorait** le lien sans l'ouvrir. Une
+porte peinte sur un mur, dans le composant même qui corrige ce défaut ailleurs.
+
+> **Une fiche qui compare un rendu à sa source trouve ce qu'aucune relecture ne voit** : il fallait
+> chercher un mot ABSENT, pas un bug visible. C'est le même genre de garde que les recensements du
+> dépôt — *la question « qu'est-ce qui manque » n'a pas la même réponse que « qu'est-ce qui est
+> faux ».*
+
+## Un générateur, et la raison qui le justifie
+
+```
+packages/libs/legal/content/*.md   ← la source d'écriture (un juriste relit du markdown)
+          │  npm run legal-content
+          ▼
+packages/libs/legal/documents.generated.ts   ← ce que les DEUX fronts importent
+```
+
+Trois contraintes se rencontrent ici, et la solution est leur intersection :
+
+- un juriste doit pouvoir **corriger du markdown**, pas une chaîne TypeScript ;
+- le téléphone ne peut pas **lire un fichier** au lancement (Metro empaquette des modules) ;
+- une page serveur ne doit pas dépendre d'un **chemin résolu à l'exécution**
+  (`process.cwd()` dépend du répertoire de lancement).
+
+Et le générateur a son piège, qui n'est pas théorique :
+
+```js
+const echapper = (t) => t.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+```
+
+Les documents contiennent du code en ligne — un accent grave non échappé **ferme le gabarit** et
+produit un fichier qui ne compile pas. L'ordre des trois remplacements compte aussi : la barre
+oblique inverse d'abord, sinon on échappe ses propres échappements.
+
+## Pour aller plus loin
+
+- `remark` / `unified` : l'écosystème que le site emploie. Lire son modèle (un AST `mdast`) aide à
+  comprendre pourquoi un analyseur maison doit rendre des **blocs** et pas une chaîne.
+- Les tableaux sur un écran étroit : la conversion « deux colonnes → définitions » est un motif
+  classique de design réactif. Le faire dans l'ANALYSEUR plutôt que dans la vue rend la règle
+  testable sans rendre d'écran.
+- `mergeStateStatus` de l'API GitHub : `DIRTY` signifie « conflit ». Une PR dans cet état ne
+  produit **aucun** run `pull_request`, donc aucune CI — et `gh pr checks` rend un unique check
+  vert. *Compter les checks est la seule façon de voir une absence.*

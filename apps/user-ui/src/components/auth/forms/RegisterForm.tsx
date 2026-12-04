@@ -20,7 +20,7 @@ import {
   type RegisterResponse,
 } from "@/services/auth.api";
 import type { HeroVisual } from "@/lib/auth/hero-visuals";
-import { LEGAL_VERSIONS } from "@/lib/legal/versions";
+import { LEGAL_VERSIONS } from "@packages/legal/versions";
 import {
   getPasswordChecks,
   isPasswordValid,

@@ -32,7 +32,10 @@
       "@packages/api-contracts/locale": ["../../packages/libs/api-contracts/src/locale.ts"],
       "@packages/api-contracts/theme": ["../../packages/libs/api-contracts/src/theme.ts"],
       "@packages/libs/maintenance": ["../../packages/libs/maintenance/index.ts"],
-      "@packages/noms": ["../../packages/libs/noms/src/index.ts"]
+      "@packages/noms": ["../../packages/libs/noms/src/index.ts"],
+      "@packages/legal/versions": ["../../packages/libs/legal/versions.ts"],
+      "@packages/legal/documents": ["../../packages/libs/legal/documents.generated.ts"],
+      "@packages/legal/markdown": ["../../packages/libs/legal/markdown.ts"]
     },
     "outDir": "dist",
     "rootDir": "../../",
@@ -45,6 +48,9 @@
     "../../packages/libs/api-contracts/src/theme.ts",
     "../../packages/libs/maintenance/index.ts",
     "../../packages/libs/noms/src/index.ts",
+    "../../packages/libs/legal/versions.ts",
+    "../../packages/libs/legal/documents.generated.ts",
+    "../../packages/libs/legal/markdown.ts",
     "../../apps/user-ui/.next/types/**/*.ts",
     "../../packages/**/*.tsx",
     "../../dist/apps/user-ui/.next/types/**/*.ts",

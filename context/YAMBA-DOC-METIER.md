@@ -13418,3 +13418,38 @@ recevoir.
 | 8 | Un compte qui n'a jamais transporté | Une invitation à configurer ses versements. |
 | 9 | Quitter l'écran et y revenir | Les montants sont **relus**. |
 | 10 | Changer la langue de l'app | Les montants et les états suivent la langue. |
+
+---
+
+# D179 (lot 3b) — « Aide » et les documents légaux — 04/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir **nous écrire** et **relire ce qu'il a accepté**, depuis son téléphone,
+sans quitter l'application.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-AID-01** | « Aide » ne porte que des rangées qui **mènent quelque part**. Une entrée sans destination n'est pas créée. |
+| **RG-AID-02** | « Nous écrire » **ouvre la messagerie** du téléphone, pré-remplie — elle n'affiche pas une adresse. |
+| **RG-AID-03** | Les CGU et la politique de confidentialité sont lisibles **en entier, en natif** : ni vue web, ni renvoi au site. |
+| **RG-AID-04** | Chaque document affiche **sa version**, celle-là même que l'inscription fait accepter. |
+| **RG-AID-05** | Le document s'affiche dans la **langue du lecteur**, avec repli sur le français — jamais une page vide. |
+| **RG-AID-06** | Les textes ont **une seule source** pour les deux fronts, et une seule adresse de support. |
+| **RG-AID-07** | Un lien dans un document **s'ouvre**. |
+| **RG-AID-08** | Une construction non prise en charge par le rendu natif est **signalée** (et la CI refuse qu'un document en contienne). |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Réglages → Aide | Trois rangées : « Nous écrire », CGU, Confidentialité. |
+| 2 | Toucher « Nous écrire » | La messagerie s'ouvre, destinataire et objet pré-remplis. |
+| 3 | Toucher « Conditions générales » | Le texte complet, avec sa version en tête. |
+| 4 | Faire défiler | Titres, listes, gras et le tableau de conservation rendus lisiblement. |
+| 5 | Toucher le lien CNIL dans la confidentialité | Le navigateur s'ouvre sur l'adresse. |
+| 6 | Passer l'app en anglais | Les documents s'affichent en anglais. |
+| 7 | Comparer avec `/fr/legal/terms` du site | **Le même texte**, à la même version. |
+| 8 | Chercher « FAQ » ou un guide | Absent des deux fronts : il n'y a pas de contenu. |
