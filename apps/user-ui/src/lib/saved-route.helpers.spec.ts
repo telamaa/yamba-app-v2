@@ -129,6 +129,49 @@ describe("l'ALLER-RETOUR d'un préréglage, sur une année entière", () => {
     }
   });
 
+  it("ne perd JAMAIS un jour au changement d'heure", () => {
+    /**
+     * **D197 — le défaut que l'aller-retour ne pouvait pas voir.**
+     *
+     * `applyDateRangePreset` calculait avec `setMonth`, qui travaille en heure
+     * LOCALE. En `Europe/Paris`, un « 6 mois » posé le 5 décembre (CET, UTC+1)
+     * et refermé le 5 juin (CEST, UTC+2) rendait `2027-06-04T23:00:00.000Z` :
+     * une alerte **un jour plus courte que demandée**, et une expiration
+     * décalée d'autant (`computeExpiresAt` = `latestDate` + 1 jour).
+     *
+     * L'aller-retour juste au-dessus restait vert : la tolérance de
+     * `detectPreset` va de 170 à 195 jours, et 181 comme 182 y entrent. *Une
+     * tolérance qui absorbe un défaut est une tolérance qui le cache* — d'où
+     * une propriété exacte, à la milliseconde, sur les douze mois.
+     *
+     * Le calcul vit maintenant dans `@packages/alertes/periode`, partagé avec
+     * le téléphone, et tout y est en UTC.
+     */
+    const fautifs: string[] = [];
+    for (let mois = 0; mois < 12; mois++) {
+      for (const heure of [0, 23]) {
+        jest.useFakeTimers().setSystemTime(new Date(Date.UTC(2027, mois, 5, heure, 30, 0)));
+        for (const [preset, avance] of [["3months", 3], ["6months", 6]] as const) {
+          const { earliestDate, latestDate } = applyDateRangePreset(preset);
+          const debut = new Date(earliestDate as string);
+          const fin = new Date(latestDate as string);
+          const attendu =
+            (fin.getUTCFullYear() - debut.getUTCFullYear()) * 12 +
+            (fin.getUTCMonth() - debut.getUTCMonth());
+          if (
+            !(latestDate as string).endsWith("T00:00:00.000Z") ||
+            !(earliestDate as string).endsWith("T00:00:00.000Z") ||
+            fin.getUTCDate() !== debut.getUTCDate() ||
+            attendu !== avance
+          ) {
+            fautifs.push(`${preset} @ ${mois + 1}/${heure}h → ${earliestDate} … ${latestDate}`);
+          }
+        }
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
   it("un préréglage commence DEMAIN, jamais aujourd'hui", () => {
     // Le commentaire du module le dit : « laisser le user le temps ». Une
     // alerte qui démarre à l'instant raterait les trajets publiés le matin.

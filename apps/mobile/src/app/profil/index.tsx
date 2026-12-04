@@ -83,7 +83,7 @@ import {
   type MonProfil,
 } from '@/lib/api/profil.api';
 import { countryName } from '@/lib/country-name';
-import { AGE_MINIMUM_ANS, bornesDuSelecteur } from '@/lib/date-de-naissance';
+import { AGE_MINIMUM_ANS, bornesDuSelecteur, dateDOuverture } from '@/lib/date-de-naissance';
 import { envoiDuLieu, ramasserLeLieu } from '@/lib/profil-brouillon';
 import { getInitials } from '@/lib/trip-format';
 
@@ -464,7 +464,16 @@ export default function ProfilScreen() {
                   valeur={forme.naissance === '' ? null : forme.naissance}
                   onChangeAction={(iso) => setForme((f) => ({ ...f, naissance: iso }))}
                   bornes={bornes}
-                  maintenant={maintenant}
+                  /* D197 — l'écran dit sur quoi le calendrier s'ouvre. Le
+                     composant portait cette règle, qui n'a de sens que pour une
+                     NAISSANCE : le plafond des seize ans, le bord autorisé le
+                     plus proche de la majorité des membres. Elle revient ici,
+                     avec la fonction qui la nomme. */
+                  ouverture={dateDOuverture(
+                    forme.naissance === '' ? null : forme.naissance,
+                    maintenant
+                  )}
+                  libelleVide={t('champs.aucun')}
                 />
                 {forme.naissance !== '' ? (
                   <RangeeDeReglage

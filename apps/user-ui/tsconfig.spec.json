@@ -21,6 +21,7 @@
     "jsx": "react-jsx",
     "lib": ["es2022", "dom"],
     "paths": {
+      "@packages/alertes/periode": ["../../packages/libs/alertes/periode.ts"],
       "@packages/carrefour/ordre": ["../../packages/libs/carrefour/ordre.ts"],
       "@packages/demandes/sections": ["../../packages/libs/demandes/sections.ts"],
       "@packages/reussite/mesures": ["../../packages/libs/reussite/mesures.ts"],

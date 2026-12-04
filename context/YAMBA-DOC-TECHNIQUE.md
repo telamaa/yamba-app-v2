@@ -34015,3 +34015,164 @@ lot d'affilée où une mutation corrige ma propre fiche plutôt que le code.
 | Typechecks | 11/11 | **11/11** |
 
 Cinq mutations jouées, cinq rouges — dont une qui a fait renforcer une garde.
+
+---
+
+# D197 — Une alerte se crée depuis le téléphone
+
+*Branche `feat/creer-une-alerte-depuis-le-telephone`, 04-05/12/2026.*
+
+## Le défaut : une phrase à l'impératif, et aucune porte
+
+L'onglet **Favoris → Alertes**, quand il est vide, affiche :
+
+> « Aucune alerte — Crée une alerte pour être prévenu dès qu'un Voyageur part
+> sur ton trajet. »
+
+Il n'y avait **ni bouton ni appel d'API**. `apps/mobile/src/lib/api/favorite.api.ts`
+savait lister, supprimer et basculer l'e-mail ; pas créer. Le serveur, lui,
+expose `POST /saved-routes` (`apps/auth-service/src/controller/saved-route.controller.ts`)
+depuis la première version du produit.
+
+*Une porte vers rien est un défaut ; une phrase qui désigne une porte
+inexistante en est un autre, et il se lit à l'écran.*
+
+## La faisabilité, vérifiée avant d'écrire
+
+L'appariement d'une alerte (`apps/trip-service/src/utils/saved-route-matching.helper.ts`)
+se joue en trois paliers :
+
+| Palier | Condition | Score |
+|---|---|---|
+| 1 | `placeId` exact | 100 |
+| 2 | codes ISO + ville normalisée | 100 |
+| 3 | `countryCode` + distance < 50 km | 70 |
+
+Le téléphone possède les trois ingrédients. Le site lui-même écrit
+`cityCode: null`. L'écart réel se réduit à `regionCode`, **qui n'entre dans
+aucun palier** — dette nommée, non corrigée. Aucune ligne de serveur ni de
+relais Places n'a été touchée.
+
+## Ce qui a été écrit
+
+| Fichier | Rôle |
+|---|---|
+| `packages/libs/alertes/periode.ts` | **la règle partagée** : quatre choix, leur fenêtre, ce qu'un lieu doit porter, les quatre refus, les bornes du sélecteur |
+| `apps/mobile/src/app/alerte/_layout.tsx` | la pile poussée |
+| `apps/mobile/src/app/alerte/nouvelle.tsx` | le formulaire natif |
+| `apps/mobile/src/app/alerte/ville.tsx` | le choix d'une ville, qui RÉSOUT son code pays |
+| `apps/mobile/src/lib/alerte-brouillon.ts` | le brouillon en mémoire de processus |
+| `apps/mobile/src/lib/api/favorite.api.ts` | `creerUneAlerte()` — les dix-huit champs |
+| `apps/mobile/src/app/(tabs)/favorites.tsx` | **les deux portes** |
+| `apps/user-ui/src/lib/saved-route.helpers.ts` | `applyDateRangePreset` **délègue** |
+| `apps/user-ui/src/components/saved-routes/CreateSavedRouteModal.tsx` | `isPlaceComplete` **délègue** |
+
+Sept déclarations d'alias pour `@packages/alertes/periode` (mobile ×3, site ×3
+dont `include`, et la ligne de `paths`).
+
+## Pourquoi un écran poussé, et non une feuille
+
+Le site ouvre un modal. Sur un téléphone, deux champs de ville qui ouvrent
+eux-mêmes une page plein écran empileraient deux couches de présentation : on
+ne saurait plus quel geste referme quoi. Le formulaire est donc un écran
+POUSSÉ, et les deux villes se choisissent dans de vraies pages qui glissent
+depuis la droite — le motif natif des deux OS.
+
+Conséquence directe : **une page poussée ne retourne pas de valeur**. D'où le
+brouillon en mémoire de processus, même motif que `search-draft.ts`.
+
+## Trois corrections trouvées par le code, pas par la décision
+
+### 1. Une fenêtre plus courte d'un jour — sur le SITE, depuis toujours
+
+`applyDateRangePreset` calculait avec `setMonth`, qui travaille en heure
+**locale**. Mesuré en `Europe/Paris` :
+
+```
+« 6 mois » posé le 5 décembre (CET, UTC+1)
+  setMonth  (local) : 2027-06-04T23:00:00.000Z   ← un jour de moins
+  setUTCMonth (UTC) : 2027-06-05T00:00:00.000Z
+```
+
+L'expiration suit (`computeExpiresAt` = `latestDate` + 1 jour). La fiche
+d'aller-retour du site (A224 lot 3, 365 jours) restait **verte** : la tolérance
+de `detectPreset` va de 170 à 195 jours. *Une tolérance qui absorbe un défaut
+est une tolérance qui le cache.*
+
+Tout le module est en UTC, et deux fiches (une par front) exigent un minuit
+EXACT sur les douze mois, aux deux heures qui encadrent un minuit UTC.
+Contre-épreuve jouée : la mutation `setUTCMonth` → `setMonth` rougit **1** fiche
+du site et **3** du téléphone.
+
+### 2. Un composant partagé portait les règles de son premier appelant
+
+`SelecteurDeDate` (D182) ouvrait son calendrier sur `dateDOuverture(valeur,
+maintenant)` — le plafond des **seize ans** — et lisait « aucune » dans le
+dictionnaire `profil`. Juste pour son unique appelant, faux pour le deuxième.
+
+Correction par la SIGNATURE, forme du `BackButton` (D105) : `ouverture` et
+`libelleVide` sont **requis**. Et la fiche de D182, qui épinglait
+`dateDOuverture` *dans* le composant, épinglait en réalité le couplage : elle
+exige maintenant l'inverse.
+
+### 3. Cinq routes manquaient à la pile racine
+
+En déclarant `alerte` dans `_layout.tsx` — le geste nommé par D149 puis repayé
+par D156, D178 et D179 —, la question a été posée au pluriel. Réponse :
+`notifications`, `versements`, `suppression-de-compte`, `conversation`, `user`.
+La fiche de D149 ne pinait que `parametres`.
+
+Et le balayage neuf s'est trompé au premier essai : il tenait tout dossier pour
+une route de son nom, donc `<Stack.Screen name="user" />` passait — alors que
+`user/` n'a ni `index.tsx` ni `_layout.tsx`, et qu'expo-router nomme ses écrans
+`user/[slug]`. **Metro l'a dit, pas la fiche** :
+
+```
+WARN [Layout children]: No route named "user" exists in nested children: […]
+```
+
+*Une fiche qui remplace un avertissement doit en savoir autant que lui* —
+sinon elle fait taire le signal sans tenir la règle. Le balayage connaît
+maintenant la règle de nommage, et la mutation `user/[slug]` → `user` le fait
+rougir.
+
+## Deux corrections de ma propre main
+
+1. J'avais écrit que le détail d'un lieu était un **enrichissement**. Faux :
+   `validateSavedRoutePayload` EXIGE `country` et un `countryCode` ISO-2, et
+   les trois paliers reposent dessus. La route de ville **attend** donc, puis
+   referme ; un échec n'enregistre rien et le dit par une alerte système. Et
+   la sortie « utiliser ce que j'ai tapé » est coupée sur cette seule route
+   (`accepteLaSaisieLibre={false}`) : une ville tapée n'a aucun moyen d'obtenir
+   un code pays. *Une sortie qui mène à un refus n'est pas une sortie.*
+2. J'avais nommé le refus serveur `SAVED_ROUTE_LIMIT` dans un commentaire. Ce
+   code **n'existe pas** : le contrôleur émet `ROUTE_ALERT_LIMIT`,
+   `ROUTE_ALERT_DUPLICATE` et `ROUTE_ALERT_INVALID`. La fiche les lit
+   maintenant DANS le contrôleur.
+
+## Ce qui n'a PAS pu être vérifié
+
+**L'écran n'a pas été vu.** Le dev-client du simulateur se bloque derrière une
+boîte de dialogue système intappable (`simctl` ne sait pas toucher, et
+`osascript` n'est pas autorisé à piloter le simulateur sur ce Mac) ; par Expo
+Go le bundle se charge sans erreur et l'arbre de routes contient bien `alerte`,
+mais l'écran d'accueil avale le lien profond tant qu'aucune session n'est
+ouverte — et ouvrir une session demande, là encore, de toucher l'écran.
+
+Ce qui est donc établi : le bundle se construit (2 415 modules, 0 erreur), la
+route est déclarée et reconnue par le routeur, les deux typechecks et les
+fiches passent. *Un correctif d'interface non vu n'est pas un correctif, c'est
+une hypothèse déployée* (D107) — la phrase vaut aussi quand l'hypothèse est
+bien étayée, et elle est écrite ici plutôt que tue.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Moyens de créer une alerte depuis le téléphone | **0** | **2** (état vide + liste) |
+| Routes de premier niveau non déclarées | **5** | **0** |
+| Copies de la règle de période | **2** (site + téléphone à venir) | **1** |
+| Fiches mobile | +44 par ce lot | **2 992** (133 suites) — `une-alerte-se-cree-ici` 36, `routes-declarees` 26 → 33, `profil-complet` 38 → 39 |
+| Fiches user-ui | 895 | **896** (53 suites) |
+| Typechecks | 11/11 | **11/11** |
+| i18n | miroir parfait | **miroir parfait** (31 espaces de noms) |

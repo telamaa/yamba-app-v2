@@ -550,10 +550,26 @@ function WishesSegment({
   if (restants.length === 0) {
     return (
       <>
+        {/**
+         * **D197 — L'ÉTAT VIDE GAGNE SA PORTE, et la phrase cesse de mentir.**
+         *
+         * « Crée une alerte pour être prévenu… » est un impératif ; il était
+         * servi sans bouton, et `favorite.api.ts` ne savait pas créer. Le
+         * serveur, lui, expose `POST /saved-routes` depuis sa première version.
+         * *Un état vide qui dit quoi faire doit offrir de le faire* — sinon il
+         * décrit une fonction absente, et c'est le défaut que ce lot ferme.
+         *
+         * Le `action` d'`EtatVide` existait déjà, inutilisé ici : la porte
+         * manquait, pas le cadre.
+         */}
         <EtatVide
           icon="notifications-outline"
           titre={t('wishes.emptyTitle')}
           corps={t('wishes.emptyBody')}
+          action={{
+            libelle: t('wishes.emptyAction'),
+            onPress: () => router.push('/alerte/nouvelle'),
+          }}
         />
         {/* Le bandeau SURVIT à l'état vide : retirer son dernier souhait ne doit
             pas ôter du même geste le moyen de l'annuler. */}
@@ -564,6 +580,25 @@ function WishesSegment({
 
   return (
     <View style={styles.list}>
+      {/**
+       * **LA PORTE N'EST PAS RÉSERVÉE À L'ÉTAT VIDE.** Elle n'y serait que si
+       * créer une deuxième alerte était un cas rare — c'est l'inverse : un
+       * membre qui attend un trajet en attend souvent deux (l'aller et le
+       * retour), et le serveur en accepte vingt. *Une action offerte seulement
+       * quand la liste est vide se perd au premier élément créé*, et c'est
+       * exactement ce qu'on vient de corriger côté état vide.
+       */}
+      <Pressable
+        onPress={() => router.push('/alerte/nouvelle')}
+        accessibilityRole="button"
+        style={({ pressed }) => [
+          styles.ajouter,
+          { borderColor: theme.backgroundSelected },
+          pressed && styles.presse,
+        ]}>
+        <Ionicons name="add" size={18} color={theme.text} />
+        <ThemedText type="smallBold">{t('wishes.emptyAction')}</ThemedText>
+      </Pressable>
       {restants.map((wish) => (
         <ThemedView key={wish.id} type="backgroundElement" style={styles.card}>
           {/* D125 1D — la pastille « En pause » est partie : `isActive` est créé
@@ -936,4 +971,16 @@ const styles = StyleSheet.create({
   spinner: {
     paddingTop: Spacing.four,
   },
+  /** La porte de création, bordée et non pleine : c'est une action ORDINAIRE
+   *  au-dessus d'une liste, pas le geste attendu de l'écran. */
+  ajouter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    minHeight: 44,
+    borderRadius: Spacing.three,
+    borderWidth: 1,
+  },
+  presse: { opacity: 0.6 },
 });

@@ -14257,3 +14257,76 @@ la reprise doit se faire, ce sera un geste explicite, jamais un effet de bord.
 | 6 | Regarder l'adresse du profil public créé | elle dérive du nom **mis en forme** |
 | 7 | Recevoir le premier e-mail de ce compte | le nom y est **juste**, sans qu'aucun gabarit ait changé |
 | 8 | S'inscrire par e-mail, modifier son profil, envoyer un colis | les trois portes se comportent **pareil** |
+
+---
+
+# D197 — Une alerte se crée depuis le téléphone — 05/12/2026
+
+## Le besoin
+
+Un membre qui cherche un Voyageur sur un trajet précis et n'en trouve aucun
+veut être **prévenu** quand il s'en publiera un. C'est l'objet d'une *alerte de
+trajet* : deux villes, une période, et deux préférences.
+
+Le téléphone savait **consulter** ses alertes, les **supprimer** et couper leur
+e-mail. Il ne savait pas en **créer** une — alors que l'écran vide le demandait
+explicitement, et que le serveur l'a toujours su faire. La seule façon d'en
+créer une était d'ouvrir le site, ce que la consigne permanente du projet
+exclut.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-ALT-1** | Une alerte porte un **départ** et une **arrivée**, chacun avec sa ville, son pays et le **code pays ISO** à deux lettres. Sans les trois, elle n'est pas créable. |
+| **RG-ALT-2** | Les deux extrémités ne peuvent pas être la même ville **dans le même pays**. Deux homonymes dans deux pays (« Paris, France » → « Paris, Texas ») sont un trajet valable. |
+| **RG-ALT-3** | Quatre périodes : **3 mois**, **6 mois**, **sans limite**, **personnalisé**. Les deux premières démarrent au prochain minuit UTC — on ne prévient pas d'un départ qui a lieu dans l'heure. |
+| **RG-ALT-4** | « Personnalisé » exige **au moins une** des deux bornes. Sans aucune, ce n'est pas une période : c'est « sans limite » demandée par un chemin qui ne le dit pas. |
+| **RG-ALT-5** | La date de début ne peut pas suivre la date de fin. |
+| **RG-ALT-6** | Deux préférences, **allumées** par défaut : être prévenu **par e-mail**, et inclure les **villes proches** (environ 50 km). Une alerte dont l'e-mail serait éteint par défaut ne préviendrait personne. |
+| **RG-ALT-7** | **Vingt** alertes actives au maximum, et **une seule** par trajet. Les deux limites sont tenues par le serveur ; l'écran se contente d'en dire la raison avec ses mots. |
+| **RG-ALT-8** | Une alerte créée depuis le téléphone **apparie exactement comme** une alerte créée depuis le site : mêmes paliers, mêmes champs consultés. |
+
+## Ce que le membre voit
+
+- Dans **Favoris → Alertes**, une porte : sur l'écran vide (« Créer une
+  alerte ») **et** au-dessus de la liste, parce qu'on en veut souvent deux —
+  l'aller et le retour.
+- Un formulaire natif : deux rangées de ville qui ouvrent une vraie page de
+  recherche, un sélecteur de période, deux bascules.
+- **Ce qui manque se lit**, le bouton ne se grise pas : « Choisis une ville de
+  départ et une ville d'arrivée dans la liste. »
+- Une fois le formulaire complet, la phrase qui dit ce que l'alerte couvrira :
+  « Tu seras prévenu pour les départs du 6 décembre 2026 au 6 mars 2027. »
+
+## Ce que ce lot ne fait pas
+
+- Il ne touche **ni le serveur ni le relais Places**.
+- Il n'ajoute pas la **prolongation** d'une alerte (`POST /saved-routes/:id/extend`),
+  absente des deux fronts. **Dette nommée.**
+- Il laisse `regionCode` déclaré et **jamais consulté** par l'appariement.
+  **Dette nommée.**
+
+## Un défaut corrigé au passage, côté SITE
+
+Une alerte de 6 mois créée en hiver durait **un jour de moins** que demandé, et
+expirait un jour trop tôt : le calcul passait par une arithmétique en heure
+locale, et le passage à l'heure d'été mangeait une heure. Corrigé pour les deux
+fronts, puisque la règle est désormais partagée.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir Favoris → Alertes sans aucune alerte | la phrase **et** un bouton « Créer une alerte » |
+| 2 | Ouvrir Favoris → Alertes avec des alertes | le même bouton, au-dessus de la liste |
+| 3 | Ouvrir le formulaire et appuyer sans rien remplir | **aucun bouton** ; une phrase nomme ce qui manque |
+| 4 | Choisir une ville dans la liste | la rangée affiche « Paris, France » |
+| 5 | Taper une ville inexistante | **aucune** proposition « utiliser ce que j'ai tapé » |
+| 6 | Couper le réseau puis choisir une ville | rien n'est enregistré, une alerte système le dit |
+| 7 | Mettre la même ville aux deux bouts | « Le départ et l'arrivée sont la même ville. » |
+| 8 | Choisir « Personnalisé » sans date | « Choisis au moins une des deux dates… » |
+| 9 | Choisir « 3 mois » et valider | l'alerte apparaît dans la liste, période identique à celle du site |
+| 10 | Créer deux fois le même trajet | « Tu as déjà une alerte active sur ce trajet. » |
+| 11 | Créer la vingt-et-unième | « Tu as atteint les 20 alertes… » |
+| 12 | Échouer puis revenir au formulaire | **la saisie est toujours là** |

@@ -52,6 +52,77 @@ export type SavedRoute = {
   createdAt: string;
 };
 
+/**
+ * Un lieu, tel que le sélecteur de ville natif le rend — et tel que le serveur
+ * l'attend pour apparier.
+ *
+ * **Six champs, et c'est assez** : l'appariement se joue en trois paliers —
+ * `placeId` exact, codes ISO + ville normalisée, puis pays + distance de moins
+ * de 50 km. Le serveur accepte aussi `cityCode`, `region` et `regionCode` ;
+ * **aucun palier ne les consulte**, et le site lui-même envoie `cityCode: null`.
+ * *Une capacité ne se mesure pas au nombre de champs, mais à ceux que la règle
+ * consulte.*
+ */
+export type LieuDAlerte = {
+  ville: string;
+  pays: string | null;
+  codePays: string | null;
+  placeId: string | null;
+  lat: number | null;
+  lng: number | null;
+};
+
+export type NouvelleAlerte = {
+  depart: LieuDAlerte;
+  arrivee: LieuDAlerte;
+  debut: string | null;
+  fin: string | null;
+  villesProches: boolean;
+  parEmail: boolean;
+};
+
+/**
+ * Créer une alerte de trajet (D197).
+ *
+ * L'écran vide des alertes disait au membre « Crée une alerte… » sans qu'aucun
+ * bouton ni aucun appel ne le permette : le serveur exposait `POST
+ * /saved-routes` depuis toujours, le téléphone ne savait que lister, supprimer
+ * et basculer l'e-mail.
+ *
+ * Elle JETTE comme ses voisines : le refus qui compte est **409
+ * `SAVED_ROUTE_LIMIT`** (vingt alertes), et l'avaler ferait croire à une
+ * création réussie.
+ */
+export function creerUneAlerte(alerte: NouvelleAlerte): Promise<unknown> {
+  return apiFetch<unknown>('/saved-routes', {
+    method: 'POST',
+    body: {
+      originCity: alerte.depart.ville,
+      originCityCode: null,
+      originCountry: alerte.depart.pays,
+      originCountryCode: alerte.depart.codePays,
+      originRegion: null,
+      originRegionCode: null,
+      originPlaceId: alerte.depart.placeId,
+      originLat: alerte.depart.lat,
+      originLng: alerte.depart.lng,
+      destinationCity: alerte.arrivee.ville,
+      destinationCityCode: null,
+      destinationCountry: alerte.arrivee.pays,
+      destinationCountryCode: alerte.arrivee.codePays,
+      destinationRegion: null,
+      destinationRegionCode: null,
+      destinationPlaceId: alerte.arrivee.placeId,
+      destinationLat: alerte.arrivee.lat,
+      destinationLng: alerte.arrivee.lng,
+      earliestDate: alerte.debut,
+      latestDate: alerte.fin,
+      includeNearby: alerte.villesProches,
+      emailEnabled: alerte.parEmail,
+    },
+  });
+}
+
 export async function listSavedRoutes(): Promise<SavedRoute[]> {
   const page = await apiFetch<{ savedRoutes: SavedRoute[] }>('/saved-routes');
   return page.savedRoutes ?? [];
@@ -60,9 +131,12 @@ export async function listSavedRoutes(): Promise<SavedRoute[]> {
 /**
  * Supprimer une alerte — D125 1C.
  *
- * Elle se créait depuis le téléphone et ne se supprimait que depuis le site :
- * un geste de deux secondes qui obligeait à ouvrir un ordinateur. La route
- * existe depuis la première version des alertes.
+ * Une alerte ne se supprimait que depuis le site : un geste de deux secondes
+ * qui obligeait à ouvrir un ordinateur. La route existe depuis la première
+ * version des alertes.
+ *
+ * (D197 — la phrase disait « elle se créait depuis le téléphone » ; c'était
+ * inexact, et la création n'est arrivée ici que ce jour-là.)
  */
 export function deleteSavedRoute(id: string): Promise<unknown> {
   return apiFetch<unknown>(`/saved-routes/${id}`, { method: 'DELETE' });
