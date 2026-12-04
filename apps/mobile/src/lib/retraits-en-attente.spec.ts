@@ -225,7 +225,15 @@ describe('⑤ après l’écriture, le masque s’efface — le défaut qui rend
      * encore l'ancienne quand l'écriture part. Effacer la clé trop tôt ferait
      * réapparaître la carte le temps de l'appel.
      */
-    let rendreLaMain: (() => void) | null = null;
+    /**
+     * **`let … !:` et non `| null = null`, et c'est la CI qui l'a dit.** Avec
+     * l'initialisation à `null`, TypeScript analyse le flux de contrôle sans
+     * savoir que l'exécuteur de la promesse a déjà tourné : il réduit le type à
+     * `never` et refuse l'appel (`TS2349`). Jest, lui, passait — *le harnais
+     * éprouve le comportement, pas le typage*, et c'est toute la raison d'être
+     * du contrôle « TypeScript (fiches de test) ».
+     */
+    let rendreLaMain!: () => void;
     const enVol = new Promise<void>((resolve) => {
       rendreLaMain = resolve;
     });
@@ -239,7 +247,7 @@ describe('⑤ après l’écriture, le masque s’efface — le défaut qui rend
     // … mais l'élément reste masqué.
     expect(estRetire('souhait', 'a1')).toBe(true);
 
-    rendreLaMain?.();
+    rendreLaMain();
     await enVol;
     await Promise.resolve();
     expect(estRetire('souhait', 'a1')).toBe(false);
