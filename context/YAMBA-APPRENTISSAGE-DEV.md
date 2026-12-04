@@ -29421,3 +29421,140 @@ sérialisé touche sa structure » (D194), vue depuis l'autre bout.
 - Registre **D195**, **D180** (partager la règle, pas la projection), **D114**
   (ne promettre que l'existant), **D110** (une source de vérité qu'on n'importe
   pas est un commentaire).
+
+---
+
+# Chapitre — D196 : normaliser à la frontière, et savoir où sont les frontières
+
+## 1. Le concept : normaliser à l'écriture plutôt qu'à la lecture
+
+Une donnée mal formée peut se corriger à deux endroits.
+
+| | où | ce qu'il faut toucher | ce qu'on oublie |
+|---|---|---|---|
+| **à la lecture** | chaque affichage | 487 sites | les e-mails, les reçus, les PDF, les notifications |
+| **à l'écriture** | chaque entrée | 4 sites | *(rien, si l'inventaire est complet)* |
+
+*Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+**À retenir** : devant une donnée à normaliser, comptez les deux ensembles avant
+de choisir. Le rapport est souvent de 1 à 100 — et surtout, le second ensemble
+est **fermé** (on peut l'énumérer) là où le premier ne l'est jamais : un
+consommateur peut naître demain.
+
+## 2. Mais une architecture par frontières a un angle mort
+
+Elle suppose qu'on **connaît toutes les frontières**. Rien, dans le dépôt, ne
+disait combien il y en avait. Il y en avait quatre ; trois normalisaient.
+
+```sh
+grep -rn -B2 -A10 "\.create({\|\.update({" apps/*/src --include='*.ts' | grep "firstName:"
+```
+
+**À retenir** : *ce qui manque à une architecture par frontières, ce n'est jamais
+la règle : c'est l'inventaire des frontières.* Quand vous choisissez de corriger
+à l'entrée, le livrable n'est pas la correction — c'est la **liste**, et le test
+qui la tient à jour.
+
+## 3. Distinguer une frontière d'un consommateur
+
+```ts
+type Ecriture =
+  | { nature: "frontiere" }                        // met en forme elle-même
+  | { nature: "consommateur"; recoitDe: string };  // écrit une valeur déjà juste
+```
+
+La tentation est de tout traiter pareil et d'exiger la normalisation partout.
+C'est doublement faux : elle s'appliquerait deux fois, et surtout **la ligne
+ferait croire qu'elle protège quelque chose**.
+
+Un consommateur doit en revanche **nommer sa source**, et le test vérifie que
+cette source est une frontière.
+
+**À retenir** : dans un inventaire de sécurité ou de qualité, distinguez
+toujours *qui garantit* de *qui bénéficie de la garantie*. Sans cette
+distinction, l'inventaire grossit, perd son sens, et finit par n'être plus tenu.
+
+## 4. L'ordre des opérations, quand deux valeurs dérivent d'une seule
+
+```ts
+profile.firstName = nomMisEnForme(profile.firstName);   // ← ici
+const publicSlug = await deps.generatePublicSlug(profile.firstName, profile.lastName);
+```
+
+Inverser ces deux lignes produirait une adresse de profil public dérivée d'un
+nom qu'on s'apprête à corriger : deux valeurs issues de la même donnée, mais de
+deux **états** différents de cette donnée.
+
+**À retenir** : *deux valeurs dérivées d'une même donnée doivent l'être du même
+état de cette donnée.* Le réflexe utile : quand vous ajoutez une normalisation,
+cherchez tout ce qui **dérive** de la valeur, et placez-vous avant.
+
+## 5. Normaliser sans détruire
+
+```ts
+// ✗ le réflexe, et il détruit des noms réels
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+// « McDonald » → « Mcdonald » · « DiCaprio » → « Dicaprio » · « LeBlanc » → « Leblanc »
+// et il ne répare même pas le cas visé : « jean-pierre » → « Jean-pierre »
+```
+
+La règle retenue ne met en capitale que la première lettre d'un composant qui
+**commence par une minuscule**, et ne touche à rien d'autre.
+
+**À retenir** : une normalisation agressive n'est pas une amélioration — c'est
+une correction imposée à quelqu'un sur sa propre donnée. Demandez-vous toujours
+quels cas **légitimes** votre normalisation casse, et testez-les explicitement.
+
+## 6. Une garde qui vérifie une présence ne vérifie pas une couverture
+
+```ts
+// ✗ cherche `nomMisEnForme(` n'importe où dans le fichier
+expect(source).toMatch(/nomMisEnForme\(/);
+```
+
+Ma mutation retirait l'enveloppe du **seul** `firstName`. La garde est restée
+verte : `lastName` la portait encore.
+
+```ts
+// ✓ chaque champ doit être assigné DEPUIS l'enveloppe
+const assigneParEnveloppe = (src, champ) =>
+  new RegExp(`\\b${champ}\\s*[:=]\\s*(?:nomMisEnForme|cleanName)\\(`).test(src);
+```
+
+**À retenir** : « la fonction apparaît » et « la fonction couvre tous les cas »
+sont deux assertions différentes, et la première est presque toujours celle
+qu'on écrit par réflexe. La mutation qui le révèle est celle qui casse **un
+seul** des cas — pas tous.
+
+## 7. Un balayage trop large se désactive tout seul
+
+```ts
+// ✗ 400 caractères de battement : ramasse des `select:` et des déclarations de type
+/(?:create|update)\s*\(\s*\{[\s\S]{0,400}?\bdata\s*:[\s\S]{0,400}?\bfirstName\s*:/
+// ✓ un `data: {` suivi de près, sans accolade intermédiaire
+/\bdata\s*:\s*\{[^{}]{0,200}?\bfirstName\s*:/
+```
+
+**À retenir** : `[\s\S]{0,N}` avec un grand N traverse les frontières
+syntaxiques et rapproche des choses qui n'ont aucun rapport. `[^{}]` est souvent
+le bon quantificateur : il dit « sans quitter ce bloc ». *Un faux positif coûte
+autant qu'un trou, parce qu'on finit par désactiver la garde.*
+
+## 8. Ne pas rétro-corriger une donnée personnelle
+
+Les comptes déjà créés par connexion tierce gardent leur nom tel quel. Un script
+de reprise écrirait le nom de quelqu'un sans qu'il l'ait demandé.
+
+**À retenir** : une migration de données qui « améliore » ce que l'utilisateur a
+saisi n'est pas une migration technique, c'est une décision produit — et sur une
+donnée personnelle, elle demande un geste explicite. La dette se **nomme**, elle
+ne se solde pas par un effet de bord.
+
+## 9. Pour aller plus loin
+
+- `packages/libs/noms/src/index.ts` — la règle et ses arbitrages (particules,
+  casse interne).
+- `apps/auth-service/src/services/frontieres-du-nom.spec.ts` — l'inventaire.
+- Registre **D196**, **D172** (normaliser à l'écriture), **D144** (le nom
+  d'Apple, donné une seule fois).

@@ -14193,3 +14193,67 @@ site, leur ordre décidé par l'échéance — ou par le hasard quand aucun n'en
 | 6 | Une chose sans échéance d'un type **plus pressant** | elle reste devant, malgré l'absence de date |
 | 7 | Comparer l'accueil du site et l'onglet Suivi | **même ordre**, densités possiblement différentes |
 | 8 | « Transmettre le code » | visible sur le site, **absent du téléphone** — écart connu et recensé |
+
+---
+
+# D196 — Un nom se normalise à chaque frontière — 04/12/2026
+
+## Le besoin
+
+La demande était « les noms, partout ». D172 y a répondu **mieux que la
+demande** : plutôt que corriger la capitale à l'affichage — ce qui aurait voulu
+dire toucher 487 endroits, et laisser dehors les e-mails, les reçus et les
+notifications, qui ne passent par aucun écran —, il a normalisé le nom **au
+moment où on l'écrit**. *Une donnée correcte rend corrects les consommateurs
+qu'on n'a pas recensés.*
+
+La décision tient. Mais une architecture par frontières ne vaut que si on les a
+**toutes**, et rien ne disait combien il y en avait. Il y en a quatre ; trois
+normalisaient.
+
+La porte oubliée est la **connexion par Google, Facebook ou Apple** — et ce
+n'est pas la moins exposée. Chez Google le nom vient du fournisseur, souvent
+déjà propre. Chez **Apple**, il vient de ce que le membre a **tapé**, et le
+système ne le donne **qu'à la première autorisation** : il ne sera jamais relu.
+Un « jean-pierre » saisi ce jour-là restait « jean-pierre » à vie — sur ses
+e-mails, ses reçus, et jusque dans l'adresse de son profil public.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-NOM-01** | Un nom est mis en forme **au moment où il est écrit**, jamais à l'affichage. |
+| **RG-NOM-02** | **Toutes** les portes par lesquelles un nom entre sont recensées, et chacune met en forme **le prénom ET le nom**. |
+| **RG-NOM-03** | Une porte qui écrit un nom déjà mis en forme est recensée **comme telle**, en nommant d'où elle le reçoit. |
+| **RG-NOM-04** | On met en capitale, **on ne met jamais en minuscule** : « McDonald » et « DiCaprio » traversent intacts. |
+| **RG-NOM-05** | Ce qui dérive d'un nom (l'adresse du profil public) dérive du nom **déjà mis en forme**. |
+| **RG-NOM-06** | Le membre voit, dans le formulaire qu'on lui pré-remplit, **le nom tel qu'il sera enregistré**. |
+
+## Les quatre portes
+
+| | Porte | Met en forme |
+|---|---|---|
+| 1 | Inscription par e-mail | ✓ |
+| 2 | Modification du profil | ✓ |
+| 3 | Destinataire d'un colis | ✓ |
+| 4 | **Connexion Google · Facebook · Apple** | ✓ *(corrigée par ce lot)* |
+
+## Ce que ce lot ne fait pas
+
+Il ne **rétro-corrige pas** les comptes déjà créés par connexion tierce. Un
+script de reprise écrirait le nom de quelqu'un sans qu'il l'ait demandé, et ce
+dépôt a tranché l'inverse : *un nom est la façon dont son porteur l'écrit*. Si
+la reprise doit se faire, ce sera un geste explicite, jamais un effet de bord.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Créer un compte par Apple en tapant « jean-pierre » | le compte s'appelle **Jean-Pierre** |
+| 2 | Idem avec « o'neil » | **O'Neil** |
+| 3 | Idem avec « McDonald » | **McDonald**, inchangé |
+| 4 | Idem avec « van der Sar » | **van der Sar**, inchangé |
+| 5 | Regarder l'écran de consentement avant de valider | il montre **le nom tel qu'il sera enregistré** |
+| 6 | Regarder l'adresse du profil public créé | elle dérive du nom **mis en forme** |
+| 7 | Recevoir le premier e-mail de ce compte | le nom y est **juste**, sans qu'aucun gabarit ait changé |
+| 8 | S'inscrire par e-mail, modifier son profil, envoyer un colis | les trois portes se comportent **pareil** |
