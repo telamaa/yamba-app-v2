@@ -51,6 +51,7 @@
  */
 
 import Link from "next/link";
+import { nettoyerLaSession } from "@/lib/nettoyage-de-session";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -174,6 +175,15 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
   const loginMutation = useMutation<LoginResponse, unknown, LoginPayload>({
     mutationFn: loginUser,
     onSuccess: async () => {
+      /**
+       * P0 — **on vide AVANT d'entrer, et ce n'est pas une précaution en
+       * double.** Un compte peut remplacer un autre sans déconnexion visible :
+       * session expirée côté serveur, un 401, et la connexion suivante est
+       * celle d'un autre membre sans qu'aucune déconnexion n'ait eu lieu. Dans
+       * ce chemin, le nettoyage de la sortie n'a jamais tourné. *Le nettoyage
+       * appartient au changement d'identité, pas au geste de déconnexion.*
+       */
+      nettoyerLaSession(queryClient);
       await queryClient.invalidateQueries({ queryKey: ["user"] });
       if (onSuccessAction) {
         // A63 — connexion DANS la page : l'appelant reprend son action, pas de navigation ici
@@ -305,7 +315,16 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
       throw err;
     }
     // Succès : la session est ouverte par cookies, exactement comme `/auth/login`.
-    await queryClient.invalidateQueries({ queryKey: ["user"] });
+    /**
+       * P0 — **on vide AVANT d'entrer, et ce n'est pas une précaution en
+       * double.** Un compte peut remplacer un autre sans déconnexion visible :
+       * session expirée côté serveur, un 401, et la connexion suivante est
+       * celle d'un autre membre sans qu'aucune déconnexion n'ait eu lieu. Dans
+       * ce chemin, le nettoyage de la sortie n'a jamais tourné. *Le nettoyage
+       * appartient au changement d'identité, pas au geste de déconnexion.*
+       */
+      nettoyerLaSession(queryClient);
+      await queryClient.invalidateQueries({ queryKey: ["user"] });
     if (onSuccessAction) {
       onSuccessAction();
       return;

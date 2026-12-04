@@ -19,6 +19,7 @@
  * Rien ici ne valide : les règles vivent dans `publish-trip.ts`, le serveur
  * reste seul juge (RG-MOB-1).
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 import { useSyncExternalStore } from 'react';
 
 import {
@@ -175,3 +176,10 @@ export function brouillonCommence(draft: PublishDraft): boolean {
 export function usePublishDraft(): PublishDraft {
   return useSyncExternalStore(subscribePublishDraft, getPublishDraft, getPublishDraft);
 }
+
+/**
+ * P0 — cette mémoire part avec la session : un trajet à demi écrit appartient à celui qui l'écrivait.
+ * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
+ * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
+ */
+enregistrerUnOubli('publish-draft', clearPublishMemory);

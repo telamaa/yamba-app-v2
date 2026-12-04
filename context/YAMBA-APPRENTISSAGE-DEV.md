@@ -24191,6 +24191,234 @@ que le vivant est resté.
   module à un cache de requêtes pour les états simples (`favoris-state.ts`, `last-search.ts`).
   Le prix à connaître est que ces mémoires doivent être **vidées à la déconnexion**, et
   chacune explicitement — c'est l'objet du chantier P0 ouvert le même jour.
+# Chapitre — Corriger une fuite, ou corriger ce qui la rend possible (D170, P0)
+
+Ce chapitre porte sur une distinction qui décide de la valeur d'une correction : **réparer le
+symptôme, réparer la cause, ou réparer ce qui a permis à la cause d'exister**. Les trois sont
+du travail honnête. Une seule empêche la récidive.
+
+## La théorie — un défaut de COMPOSITION n'est pas un défaut de code
+
+Le signalement était : *les données du compte A survivent à la connexion du compte B*. La
+tentation est de chercher la ligne fautive. Il n'y en avait pas.
+
+```ts
+// session-context.tsx — DEUX sorties, et c'est là que tout se joue
+
+const signOut = useCallback(async () => {
+  await logout();
+  setUser(null); setPreferredLocale(null); setThemeDuCompte(null); setStatus('anonymous');
+  forgetLastSearch();            // ← six nettoyages, tous JUSTES
+  clearPublishMemory();
+  oublierTousLesFavoris();
+  await desarmerLeVerrou();
+}, [...]);
+
+useEffect(() => auxSessionsPerdues(() => {
+  setUser(null); setPreferredLocale(null); setStatus('anonymous');
+  clearPublishMemory();          // ← DEUX, et c'est tout
+}), [...]);
+```
+
+Chaque ligne est correcte. Chaque fonction fait ce qu'elle promet. **Le défaut est dans leur
+composition** : deux sorties qui devraient faire la même chose en font deux différentes. C'est
+le motif de D104 — *la règle était écrite, correcte, et du mauvais côté de la condition* —
+transposé d'une sortie d'écran à une sortie de session.
+
+Et le commentaire qui expliquait la duplication était **vrai** :
+
+> « On n'appelle PAS `signOut()` ici : il parle au serveur, et le serveur a déjà refusé. »
+
+Ce raisonnement est juste. En dupliquant la décision *réseau*, on a laissé tomber le
+nettoyage avec elle. **Un bon raisonnement appliqué à la mauvaise granularité produit un
+défaut**, et c'est beaucoup plus difficile à voir qu'une erreur.
+
+## Les trois profondeurs de correction
+
+**Profondeur 1 — le symptôme.** Ajouter `forgetLastSearch()` dans la seconde branche.
+L'historique de recherche ne fuite plus. Les cinq autres mémoires continuent.
+
+**Profondeur 2 — la cause.** Recopier les six appels. L'application est correcte. Et elle
+redeviendra fausse à la septième mémoire, parce que **la liste est maintenant à deux
+endroits**. Pire : ce défaut existait déjà — six mémoires n'étaient vidées par **aucune** des
+deux sorties, dont `auth-flow-state.ts` qui porte l'adresse e-mail de connexion et n'avait
+jamais eu de fonction d'oubli.
+
+**Profondeur 3 — ce qui rend la cause possible.** Le problème n'est pas que la liste soit
+incomplète : c'est **qu'il y ait une liste**. Toute liste maintenue à la main dérive.
+
+```ts
+// lib/nettoyage-de-session.ts — pur, zéro import
+const inscriptions = new Map<string, Inscription>();
+
+export function enregistrerUnOubli(module: string, oubli: Oubli): void {
+  inscriptions.set(module, { module, oubli });
+}
+
+export async function nettoyerLaSession(): Promise<ResultatDuNettoyage> { /* balaie */ }
+```
+
+```ts
+// lib/last-search.ts, et sept autres — chaque mémoire se déclare
+enregistrerUnOubli('last-search', forgetLastSearch);
+```
+
+```ts
+// session-context.tsx — n'importe plus AUCUNE mémoire nommément
+await nettoyerLaSession();
+```
+
+> **Le meilleur garde contre une liste incomplète est l'absence de liste.**
+
+## Et pourquoi le registre ne suffit pas non plus
+
+Un registre qu'on oublie d'alimenter est une liste incomplète déguisée. La moitié qui compte
+est le **recensement** :
+
+```ts
+const MEMOIRE_MUTABLE =
+  /^let |^const [a-zA-Zà-ÿ_]+ *(:[^=]*)? *= *new (Map|Set) *(<[^>]*>)? *\(/m;
+
+it('chaque module à mémoire est INSCRIT, ou NOMMÉ avec sa raison', () => {
+  const oublies = modulesAMemoire()
+    .filter((f) => !lire(f).includes('enregistrerUnOubli('))
+    .filter((f) => !(f in EXCEPTIONS));
+  expect(oublies).toEqual([]);
+});
+```
+
+C'est le motif d'A224 lot 5 : **ce n'est pas une mesure de couverture.** Une couverture répond
+« combien de code tourne » ; ceci répond « **quelle mémoire personne ne vide ?** », et c'est la
+seconde question qui avait coûté la fuite.
+
+Deux détails font la solidité du recensement, et ils se méritent :
+
+- **La raison est obligatoire** (> 40 caractères), et une exception nommant un fichier disparu
+  rougit. *Une exception sans raison est une omission déguisée ; une exception qui survit à son
+  objet est un mensonge silencieux.*
+- **Le motif a été corrigé avant d'être commité.** Son premier jet s'écrivait
+  `= new (Map|Set)\(` et ne voyait donc pas `new Map<string, X>()` : `country-name.ts` passait
+  inaperçu. *Un recensement avec des faux négatifs est pire qu'absent, parce qu'il rassure* —
+  et le défaut était dans le détecteur, exactement comme pour A224 lot 5.
+
+## Le piège de l'inscription au chargement
+
+Une mémoire ne s'inscrit qu'à l'**évaluation** de son module, et un module n'est évalué que
+s'il est importé. C'est d'abord une bonne nouvelle : *un module jamais importé n'a aucun état
+à vider*, donc le registre n'a pas besoin d'importer les mémoires — c'est l'inverse qui a
+lieu, ce qui le garde pur et n'alourdit pas le bundle.
+
+Mais il y a une fenêtre : si l'écran qui utilise `booking-draft` n'a jamais été ouvert dans
+cette session, le module n'est pas chargé — et la sortie ne le voit pas. Inoffensif ici (pas
+d'écran, pas d'état), **sauf si l'état arrive par un autre chemin**. D'où huit imports à effet
+de bord, qui n'importent aucun symbole :
+
+```ts
+import '@/lib/auth-flow-state';
+import '@/lib/booking-draft';
+// … six autres
+```
+
+> *Une mémoire qui ne s'inscrit qu'après avoir été utilisée laisse une fenêtre où la sortie ne
+> la voit pas.*
+
+Et une fiche charge réellement les huit modules pour interroger le registre, parce que *lire le
+code n'est pas l'exécuter* : un `enregistrerUnOubli` présent dans le texte mais placé dans une
+fonction jamais appelée passerait toutes les lectures statiques.
+
+## Pièges payés dans ce lot
+
+### ① Trois chemins de sortie, pas deux
+
+Le téléphone en avait deux. **Le site en avait trois**, et le troisième est celui du rapport :
+
+```ts
+// SessionExpiredGate.tsx — AVANT
+const onExpired = () => setOpen(true);     // et c'est tout
+```
+
+La fenêtre « ta session a expiré » s'ouvrait par-dessus un cache intact. **Compter les chemins
+avant de les corriger** : ici, un `grep` sur l'événement de session en a révélé un troisième
+qu'aucun des deux premiers ne laissait soupçonner.
+
+### ② `invalidateQueries()` n'est pas un nettoyage
+
+```ts
+void queryClient.invalidateQueries();      // marque périmé, RECHARGE — ne RETIRE rien
+```
+
+Les données restent lisibles pendant le rechargement. Sur un changement de compte, c'est une
+fenêtre d'exposition. La fonction qui retire est `clear()`, et la confusion entre les deux est
+d'autant plus facile que leurs noms suggèrent l'inverse de leur effet sur la mémoire.
+
+### ③ Une liste de clés aurait reproduit le défaut
+
+Côté site, la correction tentante est de retirer les clés une à une. Il y en a dix-huit, et
+**aucune n'est cloisonnée par utilisateur** (`["my-trips"]`, `["saved-routes"]`,
+`["following"]`…). La dix-neuvième requête ne serait pas dans la liste. `clear()` est
+inénumérable, donc exhaustif par construction — le même raisonnement que le registre, de
+l'autre côté du monorepo.
+
+Le coût est assumé : les données publiques déjà chargées repartent aussi. *Une requête de trop
+est un coût, une donnée de trop est une fuite.*
+
+### ④ Une fiche qui épingle un parcours supprimé change de camp
+
+`last-search.spec.ts` exigeait `forgetLastSearch()` **à l'intérieur de** `signOut`. C'était
+juste, et c'était aussi la forme du défaut. La règle qu'elle tient n'a pas changé — *la
+dernière recherche s'oublie avec la session* — seule sa vérification a bougé : la mémoire
+s'inscrit, et la sortie balaie.
+
+> *Une fiche qui épingle un parcours supprimé ne se supprime pas, elle change de camp.*
+
+### ⑤ Septième fois : le mot dans le commentaire qui explique son absence
+
+`session-qui-meurt.spec.ts` cherchait `signOut(` dans le texte brut, et l'a trouvé dans
+« on n'appelle toujours PAS `signOut()` ici ». Elle dépouille désormais les commentaires. Le
+compteur de ce dépôt est à sept ; la correction est toujours la même et toujours structurelle.
+
+### ⑥ Un repère choisi par sa forme échoue dès que la forme se répète
+
+```ts
+const bloc = code.slice(code.indexOf('const signOut'), code.indexOf('const value'));
+```
+
+`const value` apparaît **deux** fois dans ce fichier — dans le hook `useSession()` et dans le
+provider. `indexOf` trouvait la première, la tranche était négative, et la fiche rougissait sur
+une chaîne vide. Le repère est devenu `useMemo(`. Rappel : **une tranche vide passe tous les
+`not.toContain`** — d'où le garde `expect(bloc.length).toBeGreaterThan(100)` sur chaque
+découpage.
+
+### ⑦ Ce que l'audit a évité d'écrire
+
+La demande prévoyait de détacher le jeton de notifications push du compte A. **Il n'y en a pas** :
+`expo-notifications` n'est pas déclaré et aucun modèle de jeton n'existe en base. Vérifier
+avant de coder a évité d'écrire une mécanique pour un objet inexistant — et a expliqué au
+passage pourquoi les notifications, elles, changeaient correctement : la liste est un appel
+serveur.
+
+Même méthode côté serveur, où l'audit n'a trouvé **rien à corriger** : l'identité ne vient que
+du jeton, les contrôles d'appartenance sont systématiques (`findOwnedTrip` ×10 ; 33/35, 38/39,
+13/13 routes gardées), aucun cache de membre n'est partagé. *Un audit qui conclut « le serveur
+est propre » vaut autant qu'un audit qui trouve un défaut, à condition de l'avoir mesuré.*
+
+## Pour aller plus loin
+
+- **Registre d'effets de bord (*side-effect registry*)** : le motif consiste à inverser la
+  dépendance — le consommateur ne connaît pas ses fournisseurs, ce sont eux qui se déclarent.
+  Il a un prix réel, l'ordre d'exécution non déterministe, acceptable ici parce que les oublis
+  sont indépendants. Si un jour un oubli devait précéder un autre, le registre ne suffirait
+  plus et il faudrait des phases.
+- **TanStack Query : `clear()`, `removeQueries()`, `invalidateQueries()`, `resetQueries()`** —
+  quatre verbes, quatre effets différents sur la mémoire. Les lire dans la doc officielle avant
+  d'en choisir un : leurs noms ne disent pas ce qu'ils gardent.
+- **`gcTime` (ex-`cacheTime`) contre `staleTime`** : le premier décide combien de temps une
+  donnée reste **en mémoire** après son dernier consommateur, le second combien de temps elle
+  est tenue pour fraîche. C'est le premier qui déterminait la fenêtre d'exposition — dix
+  minutes.
+- **Modèle de menace d'un appareil partagé** : le danger n'est pas seulement le « méchant ». Le
+  cas le plus fréquent est bénin et parfaitement réel — deux comptes d'une même personne, un
+  téléphone prêté, un poste partagé. Il n'exige aucune attaque, seulement une négligence.
 
 ---
 

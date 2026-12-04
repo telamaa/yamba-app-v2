@@ -17,6 +17,7 @@
  * Rien ici ne calcule ni ne valide : les règles pures vivent dans
  * `booking-rules.ts`, le serveur reste seul juge (RG-MOB-1).
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 import { useSyncExternalStore } from 'react';
 
 import type { PublicTrip } from '@/lib/api/trip.api';
@@ -168,3 +169,10 @@ export function startBookingDraft(trip: PublicTrip, offeredProduct?: ParcelProdu
 export function useBookingDraft(): BookingDraft {
   return useSyncExternalStore(subscribeBookingDraft, getBookingDraft, getBookingDraft);
 }
+
+/**
+ * P0 — cette mémoire part avec la session : une réservation à demi écrite porte le colis et les ADRESSES de celui qui l'écrivait : reprise par un autre compte, ce ne serait pas une donnée perdue mais une donnée recopiée.
+ * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
+ * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
+ */
+enregistrerUnOubli('booking-draft', clearBookingDraft);

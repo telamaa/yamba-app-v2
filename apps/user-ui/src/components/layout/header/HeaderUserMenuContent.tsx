@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
 import { logoutUser as logoutApi } from "@/services/auth.api";
+import { nettoyerLaSession } from "@/lib/nettoyage-de-session";
 import {
   ACCOUNT_MENU_ITEMS,
   AUTHENTICATED_MENU_ITEMS,
@@ -61,7 +62,15 @@ export default function HeaderUserMenuContent({
     } catch {
       // ignore
     }
-    queryClient.setQueryData(["user"], null);
+    /**
+     * P0 — **`setQueryData(["user"], null)` ne vidait qu'UNE clé sur dix-huit**,
+     * et aucune des dix-huit n'est cloisonnée par utilisateur : le compte
+     * suivant lisait les trajets, envois, alertes et Voyageurs suivis du
+     * précédent. `nettoyerLaSession` vide le cache ENTIER plus les clés de
+     * stockage de la personne. Voir `lib/nettoyage-de-session.ts` pour ce qui
+     * survit, et pourquoi.
+     */
+    nettoyerLaSession(queryClient);
     onItemClickAction?.();
     router.push("/");
     router.refresh();

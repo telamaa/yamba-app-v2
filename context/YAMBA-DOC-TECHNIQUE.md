@@ -29583,6 +29583,216 @@ de `const MANGO`** — deux d'entre elles `export`ées, donc la source existait 
 fichiers l'ont recopiée. C'est D110 (`max-w-7xl`, 51 occurrences / 37 fichiers) à l'échelle
 du site, et c'est un lot à part : cette section ajoute deux occurrences en suivant le motif
 dominant plutôt qu'en créant une 24ᵉ constante locale.
+# D170 — Une session a une seule sortie (P0 sécurité) — 04/12/2026
+
+Signalement de l'utilisateur : *« j'étais connecté avec le compte A, déconnecté après une
+période d'inactivité, reconnecté avec le compte B, et l'app a conservé toutes les données de
+A »*. Diagnostic rendu **sans modifier un fichier**, avant toute correction.
+
+## La cause n'est pas un nettoyage absent
+
+`session-context.tsx` a **deux** sorties, et elles ne faisaient pas la même chose :
+
+| | `signOut()` manuel | branche « session perdue » |
+|---|---|---|
+| `setUser` / `setStatus` | ✅ | ✅ |
+| `clearPublishMemory()` | ✅ | ✅ |
+| `forgetLastSearch()` | ✅ | ❌ |
+| `oublierTousLesFavoris()` | ✅ | ❌ |
+| `desarmerLeVerrou()` | ✅ | ❌ |
+| `setThemeDuCompte(null)` | ✅ | ❌ |
+
+La seconde est celle par où passe la déconnexion pour inactivité. **C'est exactement le
+scénario rapporté**, et « l'historique de recherche toujours affiché » est
+`forgetLastSearch()` non appelé.
+
+> *La règle était écrite, correcte, et sur une seule des deux branches* — le motif de D104,
+> transposé d'une sortie d'écran à une sortie de session.
+
+Et le commentaire qui justifiait la duplication était **juste** : « on n'appelle pas
+`signOut()` ici : il parle au serveur, et le serveur a déjà refusé ». En dupliquant la
+décision réseau, on a laissé tomber le nettoyage avec elle.
+
+## Six mémoires n'étaient vidées par aucune des deux
+
+| Module | Ce qu'il portait |
+|---|---|
+| `auth-flow-state.ts` | **l'adresse e-mail de connexion**, inscription / réinitialisation / code en cours, réservation en attente — et **aucune fonction d'oubli n'existait** |
+| `booking-draft.ts` | réservation en cours : colis et **adresses** |
+| `search-draft.ts` | brouillon de l'éditeur de recherche |
+| `payment-choice.ts` | moyen de paiement choisi — **aucun appelant** ne le vidait |
+| `welcome-state.ts` | drapeaux d'accueil, sans fonction d'oubli |
+| `CLE_PROPOSITION_DU_VERROU` | « on a déjà proposé le verrou à cette personne » (persisté) |
+
+Recopier les six appels manquants dans la seconde branche aurait rendu l'application correcte
+**aujourd'hui** et reproduit le défaut à la septième mémoire.
+
+## Le registre, et pourquoi il n'est pas une liste
+
+`lib/nettoyage-de-session.ts` est **pur, sans aucun import**. Chaque mémoire déclare son
+oubli au chargement de son module :
+
+```ts
+enregistrerUnOubli('last-search', forgetLastSearch);
+```
+
+et la sortie balaie :
+
+```ts
+await nettoyerLaSession();   // session-context.tsx, les DEUX sorties
+```
+
+**`session-context.tsx` n'importe plus aucune mémoire nommément.** C'est le cœur de la
+correction : *le meilleur garde contre une liste incomplète est l'absence de liste.*
+
+Trois propriétés qui ne sont pas cosmétiques :
+- **La `Map` indexée par module** rend la double inscription inoffensive. Metro recharge à
+  chaud ; un tableau aurait appelé deux fois le même oubli — *un nettoyage idempotent par
+  chance ne l'est pas.*
+- **Chaque oubli est isolé.** Un `throw` au milieu laisserait la moitié des mémoires pleines,
+  ce qui est précisément la fuite qu'on répare, et au pire moment pour échouer à moitié en
+  silence. Le résultat **dit** ce qui a échoué (`{ vides, echoues }`) au lieu de le taire.
+- **Les oublis asynchrones sont attendus** : les persistances passent par le trousseau.
+
+### L'inscription au chargement est l'invariant voulu
+
+Un module ne s'inscrit que s'il est évalué, donc que s'il est importé — et **un module jamais
+importé n'a aucun état à vider**. Le registre n'importe donc aucune mémoire (c'est l'inverse
+qui a lieu), ce qui le garde pur et n'alourdit pas le bundle.
+
+Avec une nuance qui a sa ligne de code : `session-context.tsx` force le chargement des huit
+par des imports à effet de bord. Sans eux, la première déconnexion d'une session où l'écran
+correspondant n'a jamais été ouvert ne verrait pas cette mémoire. *Une mémoire qui ne
+s'inscrit qu'après avoir été utilisée laisse une fenêtre où la sortie ne la voit pas.*
+
+## Le recensement — la seule moitié qui empêche la récidive
+
+Une fiche balaie `src/lib` et exige de **tout module à mémoire mutable** qu'il soit inscrit ou
+NOMMÉ avec sa raison :
+
+```ts
+const MEMOIRE_MUTABLE =
+  /^let |^const [a-zA-Zà-ÿ_]+ *(:[^=]*)? *= *new (Map|Set) *(<[^>]*>)? *\(/m;
+```
+
+Cinq exceptions, chacune justifiée : le registre lui-même, un cache d'instances `Intl`, deux
+`Set` bâtis de constantes, les drapeaux de chargement du module natif Stripe, et une file de
+sérialisation. La raison est **obligatoire** (> 40 caractères) et une exception nommant un
+fichier disparu rougit — sinon elle survit à son objet et devient un mensonge.
+
+**Le motif a été corrigé avant d'être commité** : son premier jet n'admettait pas les
+génériques, donc `new Map<string, X>()` lui échappait et `country-name.ts` passait inaperçu.
+*Un recensement avec des faux négatifs est pire qu'absent, parce qu'il rassure* — la leçon du
+détecteur d'A224 lot 5, repayée.
+
+Et une fiche charge réellement les huit modules pour interroger le registre : *lire le code
+n'est pas l'exécuter* — un `enregistrerUnOubli` présent dans le texte mais placé dans une
+fonction jamais appelée passerait la lecture statique.
+
+## Le nettoyage appartient au changement d'identité
+
+Il est donc appelé **avant toute connexion** (`signIn`, `adopterLesJetons`, et le formulaire
+du site), pas seulement aux sorties. Un compte peut remplacer un autre **sans déconnexion
+visible** : session morte en réserve, amorçage qui échoue en silence, et la connexion suivante
+est celle d'un autre membre sans qu'aucune sortie n'ait tourné.
+
+## Côté site : `clear()`, et trois chemins au lieu d'un
+
+La déconnexion faisait :
+
+```ts
+queryClient.setQueryData(["user"], null);   // et rien d'autre
+```
+
+**Une clé sur dix-huit.** Et **aucune des dix-huit n'est cloisonnée par utilisateur** —
+`["my-trips"]`, `["saved-routes"]`, `["following"]`, `["home","my-shipments"]`,
+`["me","quick-replies"]`, les favoris, les fils de discussion. Avec un `gcTime` de dix
+minutes, le compte suivant lisait le cache du précédent.
+
+Lister les clés à retirer reproduirait le défaut : la dix-neuvième requête n'y serait pas.
+`clear()` est inénumérable, donc exhaustif par construction. Conséquence assumée : les données
+publiques déjà chargées repartent aussi — *une requête de trop est un coût, une donnée de trop
+est une fuite.*
+
+**Et le site avait TROIS chemins de sortie, pas un.** Le troisième est celui du rapport :
+
+| Chemin | Avant | Après |
+|---|---|---|
+| déconnexion | une clé sur dix-huit | `nettoyerLaSession(queryClient)` |
+| connexion | `invalidateQueries(["user"])` seul | nettoyage **avant** d'entrer |
+| **expiration** (`SessionExpiredGate`) | **rien** — une fenêtre par-dessus un cache intact | nettoyage à l'ouverture |
+
+Détail qui mérite d'être nommé : **`invalidateQueries()` n'est pas un nettoyage.** Elle marque
+périmé et recharge, sans rien retirer — les données restent lisibles pendant le rechargement.
+Elle subsiste dans la porte de session, mais après un vrai nettoyage, jamais à sa place.
+
+## Ce qui reste, écrit à côté de ce qui part
+
+`CLES_CONSERVEES` n'est pas appliquée par le code : elle est **lue par une fiche**, qui vérifie
+que les deux listes sont disjointes. Le thème et la langue (propriétés du navigateur ou de
+l'appareil, pas de la personne — D147), plus le consentement d'audience, parce qu'un refus
+oublié ferait reposer la question, ce qu'un refus interdit. *Une liste de ce qui reste, écrite
+à côté de ce qui part, est ce qui rend la décision relisible dans six mois.*
+
+## Le serveur est propre, et c'est vérifié
+
+| Question | Verdict |
+|---|---|
+| L'API identifie-t-elle l'utilisateur autrement que par le jeton ? | **Non.** Un seul `?userId=` (`privacy.controller.ts`), route admin, `isAdminAuthenticated` + `requireAdminPermission`, journalisée. |
+| Contrôles d'appartenance ? | **Systématiques** : `findOwnedTrip(id, req.user.id)` ×10 ; 33/35 routes trip, 38/39 deal, 13/13 message sous middleware — les trois restantes volontairement publiques (facettes, paramètres de prix, lien de suivi par jeton opaque). |
+| Cache serveur partagé de réponses de membre ? | **Aucun.** Gateway : `Cache-Control: no-store`. |
+| Cache Next.js ? | **Hors sujet** : les données de membre passent par axios, jamais par le `fetch` caché de Next. |
+| Jeton push à détacher ? | **Il n'y en a pas** : `expo-notifications` non déclaré, aucun modèle en base. C'est pourquoi les notifications changeaient correctement — la liste est un appel serveur. |
+
+**Gravité : confidentialité élevée, intégrité faible.** Les données de A s'affichaient à B ;
+B ne pouvait pas les modifier (403/404 sur un identifiant périmé). **Une nuance RGPD à ne pas
+manquer** : `booking-draft` porte les adresses de A — poursuivi par B, ce brouillon n'aurait
+pas été une donnée perdue mais une donnée **recopiée** dans la réservation d'un autre.
+
+## Deux fiches existantes ont changé de camp
+
+- **`last-search.spec.ts`** exigeait `forgetLastSearch()` à l'intérieur de `signOut`. C'était
+  juste, et c'était **aussi la forme du défaut**. La règle qu'elle tient est inchangée — la
+  dernière recherche s'oublie avec la session — et elle la vérifie désormais en deux temps :
+  la mémoire s'inscrit, et la sortie balaie. *Une fiche qui épingle un parcours supprimé ne se
+  supprime pas, elle change de camp.*
+- **`session-qui-meurt.spec.ts`** visait le mot `signOut(` dans le texte brut, et l'a trouvé
+  dans le commentaire disant « on n'appelle toujours PAS `signOut()` ici ». **Septième fois**
+  dans ce dépôt : la fiche dépouille maintenant les commentaires avant de chercher.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 504 | **2 528** (117 suites, +24) |
+| user-ui | 675 | **688** (40 suites, +13) |
+| auth · trip · deal · notification · message | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 469 | **5 506** |
+
+**Ce tableau a été RE-MESURÉ après la fusion de #501, et c'est la cinquième fois de la
+journée que la base bouge sous une mesure.** Les premiers chiffres (2 488 / 677, base 5 408)
+étaient justes le jour où ils ont été pris, et faux une heure plus tard. *L'écart du lot n'a
+jamais changé — +24 et +13* : c'est lui qui décrit le travail, et c'est pourquoi il est écrit
+à côté du total. **La leçon de procédé qui en sort, et elle est générale dans ce dépôt : ce
+qui se recopie d'un lot à l'autre est l'ÉCART, jamais le TOTAL.***
+
+*Deux chiffres de ce tableau ont été faux avant d'être mesurés, et les deux pour la même
+raison. Le « avant » de `user-ui` était noté 673 — un état INTERMÉDIAIRE de cette branche, pas
+celui de `dev` (664). Et `auth-service` était noté 761, qui est le chiffre de la branche du lot
+1b (#501, non fusionnée) et non de la base d'ici (751). **Quatrième fois de la journée** qu'une
+mesure est recopiée d'un contexte voisin au lieu d'être prise : `nx test auth-service` répond
+en trente secondes, et la déduction a coûté plus de temps que la mesure.*
+
+Zéro dépendance nouvelle. Les 11 typecheck verts, i18n miroir parfait. Aucune adresse de test
+dans le code, les commits ou les journaux.
+
+## Déviation assumée, une seule
+
+**Les clés de requête du site ne sont pas préfixées par l'identifiant du membre.** La demande
+le prévoyait (« données locales cloisonnées par identifiant d'utilisateur »), et c'est une
+défense en profondeur légitime. Mais `clear()` rend la fuite impossible sans elle, et préfixer
+dix-huit clés touche autant de sites d'invalidation : le risque de casser une invalidation
+dépasse le gain. Lot à part, **nommé plutôt que fait à moitié**.
 
 ---
 
@@ -29755,9 +29965,14 @@ pourquoi **aucune fiche n'a eu à changer de camp** ici, contrairement à D170 l
 
 | | avant | après |
 |---|---|---|
-| mobile | 2 504 | **2 543** (117 suites, +39) |
-| user-ui | 675 | **683** (40 suites, +8) |
+| mobile | 2 528 | **2 567** (118 suites, +39) |
+| user-ui | 688 | **696** (41 suites, +8) |
 | auth · trip · deal · notification · message | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 506 | **5 553** |
+
+*Re-mesuré après la fusion de #502 — **sixième fois de la journée que la base bouge**. La règle
+posée la veille a tenu : **l'écart est resté +39 et +8** d'un bout à l'autre, seuls les totaux
+ont changé. C'est exactement pourquoi l'écart est écrit à côté du total.*
 
 **L'écart de mobile se décompose, et il le fallait** : 38 fiches neuves, **plus une** venue de
 `argent-dans-la-langue.spec.ts` (163 → 164). Ce balayage existant a ramassé le nouveau

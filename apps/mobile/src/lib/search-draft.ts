@@ -17,6 +17,7 @@
  * Les abonnés sont notifiés à chaque écriture (`useSyncExternalStore` côté
  * écran) : pas de scrutation, pas de rafraîchissement à l'ouverture.
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 import type { SearchDate } from '@/lib/search-date';
 
 export type SearchDraft = {
@@ -72,3 +73,10 @@ export function subscribeSearchDraft(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+/**
+ * P0 — cette mémoire part avec la session : le brouillon de l'éditeur de recherche n'était vidé que par l'écran d'édition lui-même.
+ * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
+ * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
+ */
+enregistrerUnOubli('search-draft', clearSearchDraft);

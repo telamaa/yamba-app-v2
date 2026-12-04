@@ -20,6 +20,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { nettoyerLaSession } from "@/lib/nettoyage-de-session";
 import { usePathname } from "@/i18n/navigation";
 import { resetAuthRefreshCircuitBreaker } from "@/lib/api-client";
 import AuthGateModal from "@/components/auth/shared/AuthGateModal";
@@ -41,10 +42,25 @@ export default function SessionExpiredGate() {
   const surUnEcranDeSession = ECRANS_DE_SESSION.some((r) => r.test(pathname || ""));
 
   useEffect(() => {
-    const onExpired = () => setOpen(true);
+    /**
+     * P0 — **LE TROISIÈME CHEMIN DE SORTIE, et il ne vidait rien.** La
+     * déconnexion et la connexion ont été corrigées ; celui-ci est l'expiration
+     * — exactement le cas rapporté (« déconnecté après une période
+     * d'inactivité »). Il n'ouvrait qu'une fenêtre, en laissant tout le cache du
+     * compte derrière elle.
+     *
+     * On vide donc ici aussi. La page affiche des squelettes derrière la
+     * fenêtre, et c'est le bon comportement : *ces données appartenaient à une
+     * session qui n'existe plus, les montrer derrière « ta session a expiré »
+     * serait précisément la fuite.*
+     */
+    const onExpired = () => {
+      nettoyerLaSession(queryClient);
+      setOpen(true);
+    };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
-  }, []);
+  }, [queryClient]);
 
   // Si l'on navigue VERS un écran de session pendant que la fenêtre est ouverte, elle se ferme :
   // sinon elle continuerait de recouvrir le formulaire de connexion.
@@ -61,6 +77,15 @@ export default function SessionExpiredGate() {
       redirect={pathname || "/dashboard"}
       onSignedInAction={() => {
         resetAuthRefreshCircuitBreaker();
+        /**
+         * `invalidateQueries()` marque périmé et RECHARGE, mais ne RETIRE rien :
+         * les données restent lisibles pendant le rechargement. Inoffensif ici
+         * **parce que** le formulaire de connexion a déjà vidé le cache avant
+         * d'entrer (P0), et que l'expiration l'a vidé aussi. Cet appel ne sert
+         * donc plus qu'à redemander tout de suite au lieu d'attendre le premier
+         * montage. *Une invalidation n'est pas un nettoyage — elle le serait si
+         * on la prenait pour tel.*
+         */
         void queryClient.invalidateQueries();
       }}
     />

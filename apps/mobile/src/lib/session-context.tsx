@@ -19,13 +19,51 @@ import {
 } from 'react';
 
 import { usePreferredLocaleSetter } from '@/i18n/provider';
-import { oublierTousLesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { useThemeDuCompteSetter } from '@/lib/preference-de-theme-context'; // D147
 import { useDesarmementDuVerrou } from '@/lib/verrou-context'; // D154
-import { forgetLastSearch } from '@/lib/last-search';
 import { auxSessionsPerdues } from '@/lib/api/session-events'; // D142 1B
 import { storeSessionTokens, type SessionTokens } from '@/lib/api/client';
-import { clearPublishMemory } from '@/lib/publish-draft';
+/**
+ * P0 — **les imports un à un ont DISPARU, et c'est le cœur de la correction.**
+ * Ce fichier importait `oublierTousLesFavoris`, `forgetLastSearch` et
+ * `clearPublishMemory` nommément, et c'est précisément ce qui a permis au défaut
+ * d'exister : la liste était recopiée dans `signOut` et incomplète dans la
+ * branche « session perdue ». Le registre la rend INÉNUMÉRABLE ici — on ne peut
+ * plus en oublier un parce qu'on n'en nomme aucun.
+ *
+ * Les mémoires importées ici le seraient encore par les écrans qui s'en servent ;
+ * ce module, lui, n'en connaît plus aucune. *Le meilleur garde contre une liste
+ * incomplète est l'absence de liste.*
+ */
+import { nettoyerLaSession } from '@/lib/nettoyage-de-session';
+/**
+ * **Deux PERSISTANCES qui ne peuvent pas s'inscrire au registre**, et leurs
+ * raisons sont nommées ici plutôt que tues :
+ * ① le verrou d'application vit dans un contexte React, pas dans un module ;
+ * ② `CLE_PROPOSITION_DU_VERROU` est une clé de trousseau, et le module qui la
+ *    déclare est PUR (zéro import, pour que le harnais node le charge — A223),
+ *    donc il ne peut pas appeler le stockage.
+ * Une fiche exige que toute exception au registre porte sa raison.
+ */
+import { CLE_PROPOSITION_DU_VERROU } from '@/lib/proposition-du-verrou';
+import { oublierLeReglage } from '@/lib/stockage-local';
+/**
+ * Les mémoires s'inscrivent au CHARGEMENT de leur module. Ce fichier doit donc
+ * garantir qu'elles sont chargées au moment où il nettoie — sans quoi le
+ * registre serait vide à la première déconnexion d'une session où l'écran
+ * correspondant n'a jamais été ouvert. **Ces huit imports ne servent QU'À CELA**,
+ * et c'est pour cela qu'ils n'importent aucun symbole : *une mémoire qui ne
+ * s'inscrit qu'après avoir été utilisée laisse une fenêtre où la sortie ne la
+ * voit pas.* Une fiche compare cette liste au recensement de `src/lib`.
+ */
+import '@/lib/auth-flow-state';
+import '@/lib/booking-draft';
+import '@/lib/favoris-state';
+import '@/lib/last-search';
+import '@/lib/payment-choice';
+import '@/lib/publish-draft';
+import '@/lib/search-draft';
+import '@/lib/welcome-state';
 import {
   bootstrapSession,
   login,
@@ -110,16 +148,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       auxSessionsPerdues(() => {
+        /**
+         * **CETTE BRANCHE EST CELLE QUI A FUITÉ.** Elle ne vidait que
+         * `clearPublishMemory()` là où `signOut` en vidait six, et c'est par
+         * elle que passe la déconnexion pour inactivité — donc le scénario
+         * rapporté : compte A déconnecté par inactivité, compte B connecté, les
+         * données de A toujours à l'écran.
+         *
+         * On n'appelle toujours PAS `signOut()` ici : il parle au serveur, et le
+         * serveur a déjà refusé. Ce commentaire était juste ; ce qui manquait,
+         * c'est que le nettoyage ne soit pas attaché à cet appel réseau.
+         */
         setUser(null);
         setPreferredLocale(null);
+        setThemeDuCompte(null);
         setStatus('anonymous');
-        clearPublishMemory();
+        void nettoyerLaSession();
+        // Le verrou protège une SESSION (D154) : le laisser armé poserait un
+        // geste biométrique devant un compte qui n'est plus là. Hors registre et
+        // nommé, comme la proposition du verrou juste après.
+        void desarmerLeVerrou();
+        void oublierLeReglage(CLE_PROPOSITION_DU_VERROU);
       }),
-    [setPreferredLocale, setThemeDuCompte]
+    [desarmerLeVerrou, setPreferredLocale, setThemeDuCompte]
   );
 
   const adopterLesJetons = useCallback(
     async (tokens: SessionTokens) => {
+      // Même raison que `signIn` : une porte d'entrée différente ouvre la MÊME
+      // session, donc elle doit la peupler de la même façon (D144 lot 2) — et
+      // la vider de la même façon avant.
+      await nettoyerLaSession();
       await storeSessionTokens(tokens);
       // Même complément que `signIn` : la réponse d'une connexion tierce est une liste
       // blanche courte, sans langue ni photo.
@@ -135,6 +194,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string, rememberMe = false) => {
+      /**
+       * P0 — **ON NETTOIE AVANT D'ENTRER, et ce n'est pas une ceinture de
+       * sécurité en double.** Un compte peut remplacer un autre SANS
+       * déconnexion visible : l'application démarre avec une session morte en
+       * réserve, l'amorçage échoue en silence, et la connexion suivante est
+       * celle d'un autre membre. Dans ce chemin-là, aucune des deux sorties
+       * n'a été appelée. *Le nettoyage appartient au changement d'identité, pas
+       * au geste de déconnexion.*
+       */
+      await nettoyerLaSession();
       const sessionUser = await login(email, password, rememberMe);
       // La réponse de `/auth/login` est une liste blanche COURTE : ni langue
       // du compte, ni photo. On la complète donc par `/auth/me` dès que la
@@ -157,31 +226,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await logout();
     setUser(null);
     setPreferredLocale(null);
-    // D147 — le compte n'a plus rien à dire sur le thème, mais le choix LOCAL reste.
-    // Il n'est pas oublié avec la session, contrairement à la dernière recherche
-    // ci-dessous : une dernière recherche dit quelque chose de celui qui partait,
-    // un thème ne dit rien de lui — c'est l'apparence de l'appareil qu'on tient, et
-    // la reprendre au visiteur suivant serait un changement qu'il n'a pas demandé.
+    // D147 — le compte n'a plus rien à dire sur le thème, mais le choix LOCAL
+    // reste : c'est l'apparence de l'APPAREIL, et la reprendre au visiteur
+    // suivant serait un changement qu'il n'a pas demandé. Avec la langue, c'est
+    // la liste FERMÉE de ce qui survit à une sortie de session.
     setThemeDuCompte(null);
     setStatus('anonymous');
-    // D106 — la dernière recherche s'oublie avec la session. Elle peut porter
-    // des filtres de confiance et un corridor qui disent quelque chose de
-    // celui qui partait ; ils n'ont pas à survivre à sa sortie, ni à
-    // s'afficher au visiteur suivant sur le même téléphone.
-    forgetLastSearch();
-    // Même raison : un trajet à demi écrit appartient à celui qui l'écrivait.
-    clearPublishMemory();
-    // D148 1A — et les écarts de favoris : un favori dit quelque chose de celui
-    // qui l'a posé. Contrairement au THÈME (D147), qui est une propriété de
-    // l'appareil et reste, un favori est une propriété de la personne et part.
-    oublierTousLesFavoris();
-    // D154 — et le verrou d'application. **Il protège une SESSION** : le laisser
-    // armé poserait un geste biométrique devant un compte qui n'est plus là, et
-    // le visiteur suivant sur ce téléphone le trouverait en travers. C'est le
-    // même raisonnement que les favoris juste au-dessus — *une propriété de la
-    // personne part avec elle* —, et l'inverse du thème, qui est une propriété
-    // de l'appareil et reste.
+    /**
+     * P0 — **les six appels énumérés ici ont disparu au profit du registre.**
+     * Ils étaient justes ; le défaut était qu'ils n'existaient qu'ICI, et que
+     * la branche « session perdue » en portait deux sur six. Une liste recopiée
+     * à deux endroits dérive au premier ajout : *le meilleur garde contre une
+     * liste incomplète est l'absence de liste.*
+     */
+    await nettoyerLaSession();
+    // Hors registre et NOMMÉS : voir l'en-tête des imports. « On a déjà proposé
+    // le verrou à cette personne » est vrai de LA PERSONNE, pas de l'appareil :
+    // le compte suivant doit recevoir la proposition.
     await desarmerLeVerrou();
+    await oublierLeReglage(CLE_PROPOSITION_DU_VERROU);
   }, [desarmerLeVerrou, setPreferredLocale, setThemeDuCompte]);
 
   const value = useMemo(
