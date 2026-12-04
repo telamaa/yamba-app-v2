@@ -83,6 +83,69 @@ body::-webkit-scrollbar {
   }
 }
 
+/* ── La marque de réussite (D183) ───────────────────────────────────────────
+   Le jumeau CSS de `marque-de-reussite.tsx` sur le téléphone (D152), et les
+   MESURES viennent du même endroit : `@packages/reussite/mesures`. Une fiche
+   confronte les nombres de ce fichier au module partagé — *deux fronts qui
+   célèbrent à des rythmes différents sont deux produits.*
+
+   Même motif que `yambaDot` ci-dessus : une classe, des keyframes ici (ce dépôt
+   ne déclare AUCUNE keyframe dans Tailwind), et le décalage de l'auréole posé
+   en CSS plutôt qu'en style inline — il ne dépend d'aucune donnée.
+
+   La marque part à 60 % et arrive à 100 % : **elle ne dépasse pas.** Un rebond
+   au-delà de 1 ferait sursauter la coche au moment précis où le membre la lit,
+   et sur un écran qui annonce qu'un trajet est publié, on veut qu'il la LISE. */
+.yamba-marque {
+  animation: yambaMarque 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes yambaMarque {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* L'auréole part APRÈS la marque, pas avec elle : deux choses qui grandissent
+   ensemble se lisent comme une seule qui tremble. */
+.yamba-aureole {
+  animation: yambaAureole 420ms 120ms ease-out both;
+}
+
+@keyframes yambaAureole {
+  from {
+    opacity: 0.45;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* Mouvement réduit : la marque est LÀ, FINIE — *le réglage demande de ne rien
+   faire bouger, pas de retirer ce qui informe* (même décision que `.yamba-dot`).
+   L'auréole, elle, DISPARAÎT : elle ne porte aucune information, c'est du
+   mouvement pur.
+
+   Et c'est le CSS qui décide, pas JavaScript : `prefers-reduced-motion` est
+   connu du navigateur synchronement, là où le téléphone lit un réglage
+   asynchrone (d'où son troisième état « on ne sait pas encore »). La règle est
+   partagée ; qui l'applique dépend de la plateforme. */
+@media (prefers-reduced-motion: reduce) {
+  .yamba-marque {
+    animation: none;
+  }
+  .yamba-aureole {
+    display: none;
+  }
+}
+
 /* ─────────────────────────────────────────────────────────── */
 /* HOME PAGE — Animations & utilities                          */
 /* ─────────────────────────────────────────────────────────── */

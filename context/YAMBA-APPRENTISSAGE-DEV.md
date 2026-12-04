@@ -26747,3 +26747,271 @@ Deux détails appris en écrivant, et `tsc` les a dits avant moi :
 - **`PATCH` partiel et tri-état** : JSON Merge Patch (RFC 7396) formalise
   exactement cette sémantique — `null` efface, l'absence ne touche pas. Le savoir
   évite de réinventer une convention maison par écran.
+
+---
+
+# Chapitre — Porter une animation d'un front à l'autre sans recopier ses nombres (D183)
+
+> **Ce que ce chapitre apprend.** Quand partager une règle dans un paquet plutôt
+> que la dupliquer, et pourquoi la réponse est *mesurée* et non esthétique.
+> Comment un CSS et un `Animated` natif gardent les mêmes mesures sous contrôle
+> de fiche. Pourquoi « réduire les animations » ne veut pas dire « retirer ».
+> Et, encore une fois mais sous une forme nouvelle : **quatre façons pour un
+> `slice` de fiche d'être vert pour rien.**
+
+## 1. Dupliquer ou partager : la question n'est pas de goût
+
+Ce dépôt a **cinq** fichiers purs volontairement dupliqués entre les deux fronts,
+avec une fiche qui compare les deux copies **octet pour octet** :
+`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`,
+`etat-de-versement.ts`, `retrait-annulable.ts`.
+
+La raison d'origine est bonne : le téléphone ne doit pas tirer
+`@packages/pricing` dans un écran d'atterrissage. Mais A224 a **mesuré** ce que
+cette forme ne garde pas :
+
+> *Cela garde l'ÉGALITÉ de deux fichiers, jamais le COMPORTEMENT d'une règle ;
+> une règle fausse des deux côtés restait verte.*
+
+C'est décisif. Une comparaison d'octets dit « les deux copies sont identiques ».
+Elle ne dit rien sur la justesse. Et elle crée une sixième chose à maintenir.
+
+La route retenue depuis D180 :
+
+```
+packages/libs/<concept>/<fichier>.ts     ← pur, zéro import
+          ↑                     ↑
+   le téléphone            le site
+```
+
+Avec une contrainte qui explique tout le reste : **le fichier doit être
+chargeable par les deux harnais `node`** (A223 pour le mobile, A224 pour le
+site) et par Metro. Donc **zéro import**. Pas de zod, pas de react, pas de
+`react-native`.
+
+## 2. Un déménagement invisible
+
+Déplacer un module casse ses appelants — sauf si on laisse un ré-export :
+
+```ts
+// apps/mobile/src/lib/moment-de-reussite.ts
+export {
+  DUREE_DE_LA_MARQUE_MS, DUREE_DE_LAUREOLE_MS,
+  ECHELLE_DE_DEPART, ECHELLE_FINALE, RETARD_DE_LAUREOLE_MS,
+  devraitAnimer, devraitVibrer, echelleSansAnimation,
+} from '@packages/reussite/mesures';
+```
+
+Les quatre appelants du téléphone n'ont pas changé d'une ligne. **Et la preuve
+n'est pas une relecture : ce sont ses 2 869 fiches restées vertes.**
+
+> *Un déménagement qui casse ses appelants se discute ; un déménagement
+> invisible se fait.*
+
+Deux précautions, et la seconde est moins évidente :
+
+- une fiche vérifie que le module d'origine **ne redéfinit plus rien**
+  (`not.toMatch(/export const DUREE_DE_LA_MARQUE_MS\s*=/)`) — sinon on aurait
+  deux sources et une divergence silencieuse ;
+- une fiche vérifie que les **huit** noms sont ré-exportés. `tsc` le dirait
+  aussi, mais il le dirait *sur le mobile, dans une PR du site* : la fiche le dit
+  là où on la lit.
+
+## 3. Le prix d'un alias : sept déclarations
+
+Un alias `@packages/*` consommé par les deux fronts doit être déclaré dans
+**sept** endroits :
+
+| # | fichier | pourquoi |
+|---|---|---|
+| 1 | `apps/mobile/tsconfig.json` | Metro |
+| 2 | `apps/mobile/tsconfig.spec.json` | ts-jest du mobile |
+| 3 | `apps/mobile/jest.config.ts` | résolveur de jest |
+| 4 | `apps/user-ui/tsconfig.json` → `paths` | Next |
+| 5 | `apps/user-ui/tsconfig.json` → **`include`** | **TS6307** |
+| 6 | `apps/user-ui/tsconfig.spec.json` | ts-jest du site |
+| 7 | `apps/user-ui/jest.config.ts` | résolveur de jest |
+
+Le n° 5 est le piège (D172 4A) : un alias **ne suffit pas** côté site. Sous
+`composite`, TypeScript refuse un fichier qui n'est pas dans le programme —
+*« File is not listed within the file list of project »*. Trois résolveurs
+différents (tsc, webpack/Metro, jest) et deux programmes TypeScript par front :
+**il n'existe aucun endroit unique où déclarer un alias**, et c'est une fiche
+qui garde l'équilibre.
+
+## 4. Les mêmes mesures dans deux langages
+
+Le mouvement natif :
+
+```ts
+Animated.timing(echelle, { toValue: ECHELLE_FINALE, duration: DUREE_DE_LA_MARQUE_MS,
+                           useNativeDriver: true })
+```
+
+Son jumeau CSS :
+
+```css
+.yamba-marque { animation: yambaMarque 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes yambaMarque {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1);   }
+}
+```
+
+Les nombres **ne peuvent pas** venir du module : le CSS n'importe pas de
+TypeScript. On les écrit donc, et **une fiche les confronte** :
+
+```ts
+expect(cssNu()).toContain(`animation: yambaMarque ${DUREE_DE_LA_MARQUE_MS}ms`);
+```
+
+Notez la forme : la fiche **lit le module** et construit la chaîne attendue.
+Écrire `expect(cssNu()).toContain('320ms')` ferait une troisième copie du
+nombre — et le jour où la durée change, la fiche rougirait **en ayant raison sur
+le mauvais fichier**.
+
+Détail CSS qui mérite une fiche à lui seul : l'ordre du raccourci
+`animation: <nom> <durée> <retard>`. Inversés, le navigateur lit le retard comme
+la durée, et l'auréole durerait 120 ms au lieu de 420. Rien ne plante ; l'effet
+est juste faux.
+
+**Et pourquoi `transform` et `opacity` uniquement** : ce sont les deux seules
+propriétés que le compositeur anime sans repasser par la mise en page. Animer
+`width` ou `height` déclenche un *reflow* à chaque image. C'est exactement la
+contrainte de `useNativeDriver` sur React Native, pour la même raison physique.
+
+## 5. « Réduire les animations » : retirer le mouvement, pas le signal
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .yamba-marque  { animation: none; }
+  .yamba-aureole { display: none; }
+}
+```
+
+Deux traitements différents, et la frontière est **l'information portée** :
+
+- la marque **informe** (« c'est publié ») → elle reste, immobile ;
+- l'auréole est **du mouvement pur** → elle part.
+
+Subtilité : `animation: none` sur une keyframe déclarée `both` laisse l'élément à
+son état **naturel** — opaque, échelle 1. C'est ce qu'on veut. Si les keyframes
+avaient posé `opacity: 0` en style de base, couper l'animation **cacherait** la
+coche. *La valeur par défaut d'un élément animé est ce qui reste quand on refuse
+l'animation* — et c'est ce qui décide si « réduit » veut dire « immobile » ou
+« absent ».
+
+## 6. Qui décide d'animer : une divergence légitime
+
+| | téléphone | navigateur |
+|---|---|---|
+| le réglage se lit | **asynchronement** (`AccessibilityInfo`) | **synchronement** (média-requête) |
+| états possibles | `true`, `false`, **`null`** | deux |
+| qui applique | JavaScript | **le CSS** |
+
+Le `null` du téléphone n'est pas une coquetterie : tant qu'on ignore le réglage,
+on n'anime pas, parce qu'*un mouvement qu'on déclenche puis qu'on aurait dû taire
+ne se rattrape pas*. Dans un navigateur ce doute n'existe pas, et le passer par
+JavaScript ferait **partir l'animation avant que React sache quoi penser**.
+
+Donc le composant web n'appelle pas `devraitAnimer`. La règle partagée reste
+écrite, et une fiche vérifie qu'on ne la contourne pas :
+
+```ts
+expect(s).not.toContain('devraitAnimer');
+expect(s).not.toContain('matchMedia');
+```
+
+> *La règle est partagée ; qui l'applique dépend de la plateforme.*
+
+## 7. Quatre façons pour un `slice` de fiche d'être vert pour rien
+
+Le premier jet de la fiche de ce lot a donné **sept rouges**, pour quatre causes
+qui sont une seule maladie.
+
+| # | ce qui était visé | ce qui était touché |
+|---|---|---|
+| 1 | `'HOME PAGE'` comme borne, sur le CSS **dépouillé** | la chaîne est dans un commentaire : **absente** après dépouillage |
+| 2 | `indexOf('prefers-reduced-motion')` **sans position de départ** | celui d'un autre composant, plus haut → `slice` à l'envers → **chaîne vide** |
+| 3 | `indexOf('yamba-aureole')` sur le composant **brut** | son en-tête, qui nomme la classe pour l'expliquer |
+| 4 | `#FF9900` dans le fichier de fiche | **la fiche elle-même**, qui cite la dette qu'elle interdit |
+
+**La maladie : viser une orthographe au lieu d'un usage. Et un commentaire n'est
+pas un usage.** Le dépôt l'a déjà payé cinq fois ; les cas 3 et 4 sont
+exactement le défaut de D110 (*cinq commentaires citaient `max-w-7xl` pour
+l'expliquer*).
+
+Le cas 2 est le plus dangereux, parce qu'il **passe** : `slice(gros, petit)` rend
+`''`, et une chaîne vide satisfait tous les `not.toContain`. Une fiche verte, et
+rien derrière.
+
+La forme qui tient, en trois temps :
+
+```ts
+const BANNIERE = '── La marque de réussite (D183)';
+const SUIVANTE = 'HOME PAGE — Animations';
+
+const blocBrut = (): string => {
+  const brut = lire(SITE, 'src/app/global.css');
+  const debut = brut.indexOf(BANNIERE);
+  const fin = brut.indexOf(SUIVANTE, debut);   // ← position de départ
+  expect(debut).toBeGreaterThan(-1);           // ← le découpage se prouve
+  expect(fin).toBeGreaterThan(debut);
+  return brut.slice(debut, fin);
+};
+
+const cssNu = (): string => blocBrut().replace(/\/\*[\s\S]*?\*\//g, ' ');
+```
+
+① on isole le **bloc de ce lot** par ses bannières, sur le texte **brut** (les
+bannières sont des commentaires : c'est leur rôle d'être stables) ; ② on
+**dépouille à l'intérieur** ; ③ **chaque découpage prouve qu'il a découpé**.
+
+Et un `indexOf` de borne haute prend **toujours** une position de départ. Sans
+elle, il cherche depuis le début du fichier et peut atterrir *avant* la borne
+basse.
+
+## 8. Compter une dette plutôt que la corriger en passant
+
+En lisant le composant, un `const MANGO = "#FF9900"` en dur. Le réflexe est de le
+remplacer. Le comptage change la décision :
+
+```
+$ grep -rno "#FF9900" apps/user-ui/src --include="*.ts*" | wc -l
+426
+```
+
+**426 occurrences, aucun jeton.** La règle du dépôt — *aucune couleur en dur* —
+est violée quatre cent vingt-six fois sur le front de référence.
+
+En corriger un dans une PR de fonctionnalité donne l'illusion du progrès et rend
+le diff illisible. C'est ce que D110 a refusé de faire à la main sur
+`max-w-7xl` : la forme qui marche est **un domicile unique + une fiche qui
+interdit le littéral ailleurs**, et c'est un lot à soi.
+
+Ce que ce lot fait à la place, et qui est actionnable :
+
+- il n'ajoute **aucune** couleur en dur ;
+- une fiche garde la **frontière** — les fichiers créés par ce lot restent
+  propres, quoi que fasse le reste ;
+- la dette est **écrite avec son chiffre**, pour qu'elle ne se redécouvre pas
+  comme neuve dans six mois.
+
+> *Une dette nommée avec son chiffre est un lot ; une dette nommée sans chiffre
+> est un regret.*
+
+## 9. Pour aller plus loin
+
+- **`prefers-reduced-motion`** : la requête média couvre aussi
+  `prefers-reduced-transparency` et `prefers-contrast`. Le principe est le même —
+  on retire l'effet, jamais l'information.
+- **Le compositeur du navigateur** : `transform` / `opacity` / `filter` sont
+  promues sur leur propre couche ; tout le reste passe par *layout* ou *paint*.
+  L'outil « Rendering → Paint flashing » de Chrome le montre image par image.
+- **Monorepo et résolution de modules** : les sept déclarations de ce chapitre
+  sont le symptôme d'un vrai problème. Les *project references* de TypeScript et
+  les *workspaces* de npm résolvent une partie du sujet ; ce dépôt a choisi les
+  alias, et paie une fiche de garde en échange d'une configuration plus simple à
+  lire.
+- **Tests de mutation** : trois mutations ici, et surtout **la fiche a été fausse
+  avant d'être juste**. Une fiche qu'on n'a jamais vue rougir est une hypothèse.
