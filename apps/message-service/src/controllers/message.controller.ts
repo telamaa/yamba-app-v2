@@ -7,7 +7,7 @@
 import type { NextFunction, Response } from "express";
 import { ValidationError } from "@packages/error-handler";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
-import { ObjectIdSchema, PostMessageRequestSchema, ProposeMeetupRequestSchema, ReportMessageRequestSchema, resolveViewerLocale } from "@packages/api-contracts";
+import { ObjectIdSchema, PostMessageRequestSchema, ProposeMeetupRequestSchema, ReportMessageRequestSchema, SubmitReceiptsRequestSchema, resolveViewerLocale } from "@packages/api-contracts";
 import { quickRepliesFor } from "../lib/quick-replies";
 import type { ConversationService } from "../services/conversation.service";
 
@@ -82,6 +82,25 @@ export function makeMessageController(service: ConversationService) {
     async markRead(req: AuthenticatedRequest, res: Response, next: NextFunction) {
       try {
         res.status(200).json(await service.markRead(req.user.id, id(req.params.id, "conversation id")));
+      } catch (e) {
+        next(e);
+      }
+    },
+    /**
+     * D181 — un LOT d'accusés. Validé au contrat comme tout corps : la borne de
+     * cent fils est dans le schéma, donc un client qui enverrait sa base entière
+     * reçoit un 400 et non un service à genoux.
+     *
+     * Aucun identifiant de fil n'est validé ici un par un : le service les
+     * confronte à la base de toute façon, et un `ObjectId` mal formé finit dans
+     * `ignored` exactement comme un fil inconnu — *deux chemins pour le même
+     * résultat sont un chemin de trop.*
+     */
+    async submitReceipts(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+      try {
+        const parsed = SubmitReceiptsRequestSchema.safeParse(req.body);
+        if (!parsed.success) throw new ValidationError("Invalid receipts.", { errors: zodErrors(parsed.error.issues) });
+        res.status(200).json(await service.submitReceipts(req.user.id, parsed.data));
       } catch (e) {
         next(e);
       }

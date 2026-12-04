@@ -36,8 +36,10 @@ import {
   type ReportMessageRequest,
   type ReportMessageResponse,
   type RevealPhoneResponse,
+  type SubmitReceiptsRequest,
+  type SubmitReceiptsResponse,
 } from "@packages/api-contracts";
-import { CONVERSATION_OPEN_STATUSES, conversationAccess, conversationExists, counterpartIdOf, roleOf } from "../lib/conversation.rules";
+import { CONVERSATION_OPEN_STATUSES, accusesServis, conversationAccess, conversationExists, counterpartIdOf, roleOf } from "../lib/conversation.rules";
 import { nomDeLaContrepartie } from "../lib/counterpart-label"; // ANO-WEB-83 (D63)
 import { detectContactInfo, normalizeBody, sixDigitCandidates } from "../lib/message-guard.rules";
 import { canAcceptMeetup, nextMeetupOf, validateMeetupSlot } from "../lib/meetup.rules";
@@ -148,7 +150,16 @@ function envelopeFor(conversationId: string, now: Date) {
 }
 
 /** Les champs du fil dont tous les gestes ont besoin (une seule définition : une seule vérité). */
-const CONVERSATION_SELECT = { id: true, bookingId: true, shipperLastReadAt: true, carrierLastReadAt: true } as const;
+const CONVERSATION_SELECT = {
+  id: true,
+  bookingId: true,
+  shipperLastReadAt: true,
+  carrierLastReadAt: true,
+  // D181 — la remise, de la même forme que la lecture : un marqueur par
+  // participant et par conversation, jamais un accusé par message.
+  shipperLastDeliveredAt: true,
+  carrierLastDeliveredAt: true,
+} as const;
 
 /**
  * D124 2A — la « dernière activité » d'un fil, pour le tri.
@@ -183,7 +194,14 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
   /** Charge le deal, la conversation (créée à la demande) et le rôle de l'appelant. */
   async function loadContext(userId: string, by: { bookingId?: string; conversationId?: string }) {
     let bookingId = by.bookingId ?? null;
-    let conversation = null as null | { id: string; bookingId: string; shipperLastReadAt: Date | null; carrierLastReadAt: Date | null };
+    let conversation = null as null | {
+      id: string;
+      bookingId: string;
+      shipperLastReadAt: Date | null;
+      carrierLastReadAt: Date | null;
+      shipperLastDeliveredAt: Date | null;
+      carrierLastDeliveredAt: Date | null;
+    };
     if (by.conversationId) {
       conversation = await prisma.conversation.findUnique({ where: { id: by.conversationId }, select: CONVERSATION_SELECT });
       if (!conversation) throw new NotFoundError("Conversation not found.", { code: "CONVERSATION_NOT_FOUND" });
@@ -357,6 +375,23 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
         const conv = convByBooking.get(booking.id) ?? null;
         const role = booking.shipperId === userId ? "SHIPPER" : "CARRIER";
         const counterpart = userBy.get(role === "SHIPPER" ? booking.carrierId : booking.shipperId);
+        const access = conversationAccess(booking, now, writeDays);
+        /**
+         * D181 — LES MARQUEURS DE L'AUTRE. `unreadCount` dit ce que MOI je n'ai
+         * pas lu ; ceux-ci disent jusqu'où l'autre a reçu et lu. Si je suis
+         * l'Expéditeur, l'autre est le Voyageur : ce sont donc les champs
+         * `carrier*` — l'inversion est le seul endroit où ce lot peut se
+         * tromper en silence, d'où une fiche qui la joue dans les deux sens.
+         *
+         * `accusesServis` les tait sur un fil clos ou en litige (D55) : un
+         * accusé coordonne une remise, il ne trace pas une présence. Le fil
+         * n'étant alors plus en écriture, personne n'attend de réponse.
+         */
+        const marqueurs = conv === null || !accusesServis(access)
+          ? { livre: null, lu: null }
+          : role === "SHIPPER"
+            ? { livre: conv.carrierLastDeliveredAt, lu: conv.carrierLastReadAt }
+            : { livre: conv.shipperLastDeliveredAt, lu: conv.shipperLastReadAt };
         const last = conv ? lastBy.get(conv.id) : undefined;
         const mine = conv ? (meetups.filter((m) => m.conversationId === conv.id) as unknown as MeetupRow[]) : [];
         const next = nextMeetupOf(mine, now);
@@ -369,8 +404,10 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
           bookingStatus: booking.status,
           lastMessage: last ? { body: last.body.slice(0, 140), authorRole: last.authorRole as MessageDto["authorRole"], createdAt: last.createdAt.toISOString() } : null,
           unreadCount: conv ? (unreadByConv.get(conv.id) ?? 0) : 0,
+          counterpartLastDeliveredAt: iso(marqueurs.livre),
+          counterpartLastReadAt: iso(marqueurs.lu),
           nextMeetup: next ? toMeetupDto(next) : null,
-          access: conversationAccess(booking, now, writeDays),
+          access,
         };
       });
 
@@ -385,7 +422,7 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
     async thread(userId: string, conversationId: string, cursor?: string): Promise<ConversationThreadResponse> {
       const now = clock();
       const { booking, conversation, role, access } = await loadContext(userId, { conversationId });
-      const [rawMessages, meetupRows, counterpart, reveal] = await Promise.all([
+      const [rawMessages, meetupRows, counterpart, reveal, dernier, nonLus] = await Promise.all([
         prisma.message.findMany({
           where: { conversationId: conversation.id },
           orderBy: { createdAt: "desc" },
@@ -395,7 +432,61 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
         prisma.meetup.findMany({ where: { conversationId: conversation.id }, orderBy: { createdAt: "desc" } }),
         prisma.user.findUnique({ where: { id: counterpartIdOf(role, booking) }, select: { id: true, isDeleted: true, firstName: true, phoneE164: true, avatar: { select: { url: true } } } }),
         prisma.phoneReveal.findUnique({ where: { conversationId_revealedToId: { conversationId: conversation.id, revealedToId: userId } } }),
+        /**
+         * D181 — **DEUX CHAMPS QUI ÉTAIENT SERVIS COMME DES CONSTANTES, et le
+         * second avait DÉSACTIVÉ le marquage de lecture du site.**
+         *
+         * `unreadCount: 0` et `lastMessage: null` étaient écrits en dur ici.
+         * Tant que personne ne les lisait, c'était un détail. Mais
+         * `ConversationThread.tsx` fait `if (fautIlMarquerLu(data.conversation))
+         * markRead.mutate()`, et `fautIlMarquerLu` lit exactement ce
+         * `unreadCount` : la condition était **toujours fausse**, donc **le site
+         * n'a jamais marqué un fil comme lu**. Conséquences mesurables : la
+         * pastille de l'en-tête ne se vidait pas, et le cron de relance
+         * (`unread-reminder.service.ts`, qui lit `shipperLastReadAt`) continuait
+         * d'envoyer des e-mails pour des messages déjà lus.
+         *
+         * **Le téléphone, lui, marchait** — il ne lit pas ce compteur, il suit
+         * l'identifiant du dernier message. C'est pour cela que personne ne l'a
+         * vu : un seul front était atteint, et pas celui qu'on teste au doigt.
+         *
+         * D117 bis ④ avait corrigé `>= 0` en `> 0` sur le bon raisonnement, et
+         * a ainsi changé une condition **toujours vraie** en une condition
+         * **toujours fausse** — parce que la valeur lue était une constante.
+         * *Une condition corrigée sur une valeur constante est une condition
+         * désactivée.* La leçon n'est pas « il fallait écrire autre chose »,
+         * c'est que le défaut vivait dans la COMPOSITION de deux fichiers
+         * corrects (D104, D105, et la famille entière de ce dépôt).
+         *
+         * Le dernier message vient d'une lecture dédiée et non de `page` : avec
+         * un curseur, `page` porte les messages ANCIENS — le prendre là aurait
+         * été une seconde valeur fausse à la place d'une constante fausse.
+         */
+        prisma.message.findFirst({
+          where: { conversationId: conversation.id },
+          orderBy: { createdAt: "desc" },
+          select: { body: true, authorRole: true, createdAt: true },
+        }),
+        prisma.message.count({
+          where: {
+            conversationId: conversation.id,
+            authorRole: { not: role },
+            ...(role === "SHIPPER"
+              ? conversation.shipperLastReadAt
+                ? { createdAt: { gt: conversation.shipperLastReadAt } }
+                : {}
+              : conversation.carrierLastReadAt
+                ? { createdAt: { gt: conversation.carrierLastReadAt } }
+                : {}),
+          },
+        }),
       ]);
+      // Voir le commentaire de `list()` : si je suis l'Expéditeur, l'autre est le Voyageur.
+      const marqueurs = !accusesServis(access)
+        ? { livre: null, lu: null }
+        : role === "SHIPPER"
+          ? { livre: conversation.carrierLastDeliveredAt, lu: conversation.carrierLastReadAt }
+          : { livre: conversation.shipperLastDeliveredAt, lu: conversation.shipperLastReadAt };
       const hasMore = rawMessages.length > MESSAGES_PAGE_SIZE;
       const page = hasMore ? rawMessages.slice(0, MESSAGES_PAGE_SIZE) : rawMessages;
       const meetups = meetupRows as unknown as MeetupRow[];
@@ -411,8 +502,10 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
           counterpart: { id: counterpart?.id ?? "", firstName: nomDeLaContrepartie(counterpart), avatarUrl: counterpart?.avatar?.url ?? null },
           corridor: { originCity: booking.trip.originCity, destinationCity: booking.trip.destinationCity, departureAt: iso(booking.trip.departureAt) },
           bookingStatus: booking.status,
-          lastMessage: null,
-          unreadCount: 0,
+          lastMessage: dernier ? { body: dernier.body.slice(0, 140), authorRole: dernier.authorRole as MessageDto["authorRole"], createdAt: dernier.createdAt.toISOString() } : null,
+          unreadCount: nonLus,
+          counterpartLastDeliveredAt: iso(marqueurs.livre),
+          counterpartLastReadAt: iso(marqueurs.lu),
           nextMeetup: next ? toMeetupDto(next) : null,
           access,
         },
@@ -479,6 +572,124 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
         data: { [champ]: now },
       });
       return { readAt: now.toISOString() };
+    },
+
+    /**
+     * D181 — UN LOT D'ACCUSÉS, et c'est le geste qui écrit « distribué ».
+     *
+     * ── POURQUOI UNE ROUTE ET PAS LE `GET` DE LA LISTE ──────────────────────
+     * Le `GET` sait déjà qui lit : avancer le marqueur en servant la liste
+     * n'aurait coûté aucun appel. **Le dépôt l'interdit** — *une fonction qui
+     * répond à une question n'écrit jamais* (CQS, D83, payé par un « Cannot
+     * update a component while rendering a different component »). Et un `GET`
+     * qui écrit n'est plus idempotent : deux onglets ouverts, et la liste
+     * devient un geste.
+     *
+     * ── POURQUOI AUCUNE CLÉ D'IDEMPOTENCE ──────────────────────────────────
+     * Le marqueur est l'instant du DERNIER, et l'écriture n'AVANCE que (A195).
+     * Un lot rejoué — reprise de réseau, double envoi, file hors-ligne vidée
+     * deux fois — est un **no-op par construction**. C'est l'économie que des
+     * accusés par message auraient fait payer en clé, en table et en purge.
+     *
+     * ── QUATRE ÉCRITURES AU PLUS, QUEL QUE SOIT LE NOMBRE DE FILS ──────────
+     * Les fils sont groupés par rôle de l'appelant et par marqueur : un
+     * `updateMany` par couple, avec le garde monotone. Cent fils tiennent donc
+     * dans quatre requêtes et non dans cent.
+     *
+     * ── UN FIL ÉCARTÉ NE FAIT PAS ÉCHOUER LE LOT ───────────────────────────
+     * Un identifiant inconnu, ou un fil dont l'appelant n'est pas participant,
+     * est **écarté en silence** et rendu dans `ignored` : *un accusé perdu est
+     * un détail, un lot perdu est une interface qui ment.* Le client peut
+     * cesser de le redemander. Et c'est un contrôle de participation côté
+     * SERVEUR : la liste vient du client, elle ne prouve rien.
+     *
+     * ── ON ENREGISTRE TOUJOURS, MÊME CE QU'ON NE SERT PAS ──────────────────
+     * `accusesServis` tait les marqueurs d'un fil clos ou en litige à la
+     * contrepartie. Il ne les empêche pas d'être ÉCRITS : la lecture d'un fil
+     * clos efface la pastille de son auteur et arrête les relances. *Taire un
+     * fait à l'autre n'est pas une raison de l'oublier pour soi.*
+     */
+    async submitReceipts(userId: string, input: SubmitReceiptsRequest): Promise<SubmitReceiptsResponse> {
+      const now = clock();
+      const demandes = [
+        ...(input.delivered ?? []).map((id) => ({ id, quoi: "delivered" as const })),
+        ...(input.read ?? []).map((id) => ({ id, quoi: "read" as const })),
+      ];
+      const ids = [...new Set(demandes.map((d) => d.id))];
+      if (ids.length === 0) return { at: now.toISOString(), delivered: 0, read: 0, ignored: [] };
+
+      /**
+       * Le rôle de l'appelant se lit sur la CONVERSATION (`shipperId` /
+       * `carrierId`), pas sur le deal : le fil porte déjà les deux parties, ce
+       * qui évite autant de lectures de `Booking` que de fils. Un fil absent de
+       * cette réponse est un fil inconnu ; un fil présent où l'appelant n'est
+       * ni l'un ni l'autre est un fil qui n'est pas le sien — les deux finissent
+       * dans `ignored`, sans distinction servie (semantique 403/404, D-existant :
+       * on ne révèle pas l'existence d'une ressource).
+       */
+      const fils = await prisma.conversation.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, shipperId: true, carrierId: true },
+      });
+      const roleParFil = new Map<string, "SHIPPER" | "CARRIER">();
+      for (const fil of fils) {
+        const role = roleOf(userId, fil);
+        if (role) roleParFil.set(fil.id, role);
+      }
+      const ignored = ids.filter((id) => !roleParFil.has(id));
+
+      // Quatre paniers : (mon rôle) × (remise | lecture). Le champ écrit est
+      // TOUJOURS celui de l'appelant — on n'accuse jamais pour l'autre.
+      const paniers = {
+        shipperLastDeliveredAt: [] as string[],
+        carrierLastDeliveredAt: [] as string[],
+        shipperLastReadAt: [] as string[],
+        carrierLastReadAt: [] as string[],
+      };
+      for (const demande of demandes) {
+        const role = roleParFil.get(demande.id);
+        if (!role) continue;
+        const champ =
+          demande.quoi === "delivered"
+            ? role === "SHIPPER"
+              ? "shipperLastDeliveredAt"
+              : "carrierLastDeliveredAt"
+            : role === "SHIPPER"
+              ? "shipperLastReadAt"
+              : "carrierLastReadAt";
+        if (!paniers[champ].includes(demande.id)) paniers[champ].push(demande.id);
+      }
+
+      /**
+       * Le garde monotone, et il porte DEUX raisons.
+       *
+       * A195 : deux clients du même membre (un onglet et un téléphone) qui
+       * accusent à une seconde d'écart écrivaient sans condition, et le plus
+       * lent ramenait le marqueur en arrière — des messages déjà lus
+       * redevenaient non lus.
+       *
+       * Piège Mongo : un marqueur ABSENT n'est vu par AUCUN filtre, `not`
+       * compris — d'où l'alternative explicite sur `null` et `isSet: false`.
+       * Les deux champs de remise sont ABSENTS sur tous les fils existants, donc
+       * ce n'est pas théorique : c'est le cas NORMAL au premier accusé.
+       */
+      const avancer = async (champ: keyof typeof paniers, cibles: string[]): Promise<number> => {
+        if (cibles.length === 0) return 0;
+        const ecrit = await prisma.conversation.updateMany({
+          where: { id: { in: cibles }, OR: [{ [champ]: null }, { [champ]: { isSet: false } }, { [champ]: { lt: now } }] } as never,
+          data: { [champ]: now },
+        });
+        return ecrit.count;
+      };
+
+      const [sd, cd, sr, cr] = await Promise.all([
+        avancer("shipperLastDeliveredAt", paniers.shipperLastDeliveredAt),
+        avancer("carrierLastDeliveredAt", paniers.carrierLastDeliveredAt),
+        avancer("shipperLastReadAt", paniers.shipperLastReadAt),
+        avancer("carrierLastReadAt", paniers.carrierLastReadAt),
+      ]);
+
+      return { at: now.toISOString(), delivered: sd + cd, read: sr + cr, ignored };
     },
 
     /** Poster un message : gardes du code de livraison et des coordonnées, puis transaction + outbox. */

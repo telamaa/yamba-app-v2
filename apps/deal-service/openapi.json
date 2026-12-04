@@ -21785,6 +21785,32 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "counterpartLastDeliveredAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Jusqu'où la contrepartie a REÇU — null si rien, ou si le fil est en lecture seule"
+          },
+          "counterpartLastReadAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Jusqu'où la contrepartie a LU — null si rien, ou si le fil est en lecture seule"
+          },
           "nextMeetup": {
             "anyOf": [
               {
@@ -21808,6 +21834,8 @@
           "bookingStatus",
           "lastMessage",
           "unreadCount",
+          "counterpartLastDeliveredAt",
+          "counterpartLastReadAt",
           "nextMeetup",
           "access"
         ],
@@ -21930,6 +21958,66 @@
         },
         "required": [
           "body"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitReceiptsRequest": {
+        "type": "object",
+        "properties": {
+          "delivered": {
+            "description": "Fils dont les messages sont parvenus à cet appareil",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          },
+          "read": {
+            "description": "Fils réellement affichés, application au premier plan",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectId"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "D181 — un lot d'accusés ; rejouable sans effet, l'écriture n'avance que"
+      },
+      "SubmitReceiptsResponse": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$",
+            "description": "L'instant du SERVEUR écrit dans les marqueurs — jamais celui du client"
+          },
+          "delivered": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Marqueurs de remise effectivement avancés"
+          },
+          "read": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Marqueurs de lecture effectivement avancés"
+          },
+          "ignored": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectId"
+            },
+            "description": "Fils écartés (inconnus, ou dont le membre n'est pas participant)"
+          }
+        },
+        "required": [
+          "at",
+          "delivered",
+          "read",
+          "ignored"
         ],
         "additionalProperties": false
       },

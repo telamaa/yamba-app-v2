@@ -43,6 +43,30 @@ export function conversationAccess(b: BookingForConversation, now: Date, writeDa
   return { canRead: true, canWrite: true, reason: null, writeClosesAt: null };
 }
 
+/**
+ * D181 — LES ACCUSÉS SE SERVENT TANT QUE LE FIL EST VIVANT, et pas après.
+ *
+ * Un accusé de lecture **coordonne une remise** : l'Expéditeur qui écrit
+ * « finalement, sortie B du terminal 2 » doit savoir que l'autre l'a lu avant
+ * de se déplacer. Une fois le deal terminé, ou pendant un litige — où chaque
+ * partie s'adresse à la médiation et non à l'autre (D55) — il ne coordonne plus
+ * rien : il dirait seulement *quand l'autre était sur son téléphone.*
+ *
+ * **C'EST LA SEULE MESURE DE CONFIDENTIALITÉ DE CE LOT QUI CACHE VRAIMENT UN
+ * FAIT**, et c'est pour cela qu'elle remplace l'option de désactivation plutôt
+ * que de s'y ajouter : une option avec réciprocité priverait le membre de
+ * l'information sur la personne qui transporte son colis.
+ *
+ * ── CE QU'ELLE NE GOUVERNE PAS ──────────────────────────────────────────────
+ * **Elle décide de ce qu'on SERT, jamais de ce qu'on ENREGISTRE.** Un accusé
+ * posé sur un fil clos est écrit normalement : il efface la pastille de son
+ * auteur et arrête les relances. *Taire un fait à l'autre n'est pas une raison
+ * de l'oublier pour soi.*
+ */
+export function accusesServis(access: Pick<ConversationAccess, "canWrite">): boolean {
+  return access.canWrite;
+}
+
 /** Le rôle de l'appelant dans ce deal, ou null s'il n'est pas partie (403). */
 export function roleOf(userId: string, parties: { shipperId: string; carrierId: string }): "SHIPPER" | "CARRIER" | null {
   if (userId === parties.shipperId) return "SHIPPER";
