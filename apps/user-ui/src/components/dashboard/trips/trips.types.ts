@@ -1,4 +1,5 @@
 import type { ParcelCategory } from "@/components/booking/booking.types";
+import { comparerLesChoses, type TypeDeChose } from "@packages/carrefour/ordre";
 
 /* ─────────────────────────── Statuts ─────────────────────────── */
 
@@ -107,12 +108,22 @@ export type CarrierAction = {
   trip: CarrierTripItem;
 };
 
-const ACTION_ORDER: Record<CarrierActionKind, number> = {
-  RESPOND: 0,
-  PICKUP: 1,
-  DELIVER: 2,
-  RATE: 3,
-};
+/**
+ * D195 — le vocabulaire partagé, et plus une échelle locale.
+ *
+ * Ce fichier portait `{ RESPOND: 0, PICKUP: 1, DELIVER: 2, RATE: 3 }` quand
+ * `home.types.ts` portait `{ …, DELIVER: 1, … }` : **deux échelles
+ * contradictoires pour les mêmes quatre gestes, dans le même front.** Celle-ci
+ * était la bonne, l'autre faisait de PICKUP et DELIVER des ex æquo — et rien ne
+ * disait laquelle faisait foi. *Deux classements du même objet ne se comparent
+ * jamais tant qu'on ne les met pas côte à côte.*
+ */
+const TYPE_PARTAGE = {
+  RESPOND: "repondre",
+  PICKUP: "prendre",
+  DELIVER: "remettre",
+  RATE: "noter",
+} as const satisfies Record<CarrierActionKind, TypeDeChose>;
 
 /**
  * Scanne les deals de tous les trajets et dérive la bande "À traiter".
@@ -162,11 +173,10 @@ export function deriveCarrierActions(
   }
 
   return actions.sort((a, b) => {
-    const orderDiff = ACTION_ORDER[a.kind] - ACTION_ORDER[b.kind];
-    if (orderDiff !== 0) return orderDiff;
-    const aDeadline = a.deadlineAt ? new Date(a.deadlineAt).getTime() : Infinity;
-    const bDeadline = b.deadlineAt ? new Date(b.deadlineAt).getTime() : Infinity;
-    return aDeadline - bDeadline;
+    return comparerLesChoses(
+      { type: TYPE_PARTAGE[a.kind], echeance: a.deadlineAt ?? null },
+      { type: TYPE_PARTAGE[b.kind], echeance: b.deadlineAt ?? null }
+    );
   });
 }
 

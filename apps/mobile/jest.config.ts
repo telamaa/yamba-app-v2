@@ -50,6 +50,7 @@ export default {
     '^@packages/api-contracts/theme$': '<rootDir>/../../packages/libs/api-contracts/src/theme.ts', // D147
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
+    '^@packages/carrefour/ordre$': '<rootDir>/../../packages/libs/carrefour/ordre.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',
     '^@packages/accuses-de-lecture/etats$': '<rootDir>/../../packages/libs/accuses-de-lecture/etats.ts',

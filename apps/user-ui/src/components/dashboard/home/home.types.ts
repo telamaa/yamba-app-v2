@@ -7,38 +7,62 @@ import {
   getShipmentPresentation,
   type ShipmentListItem,
 } from "@/components/dashboard/shipments/shipments.types";
+import { classerLesChoses, type TypeDeChose } from "@packages/carrefour/ordre";
 
 /**
  * Home inbox — fusion des actions des deux rôles en un seul feed.
  * Réutilise les dérivations existantes : deriveCarrierActions (Voyageur)
  * et getShipmentPresentation (Expéditeur). Aucune logique métier nouvelle.
+ *
+ * ── D195 — L'ORDRE NE VIT PLUS ICI ──────────────────────────────────────────
+ * Ce fichier classait par une ÉCHELLE NUMÉROTÉE :
+ *
+ *     { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 }
+ *     + { code à transmettre: 1, vérification J+4: 1, non noté: 3 }
+ *
+ * **Le rang 1 portait quatre choses différentes et le rang 2 n'existait pas.**
+ * Ce que le téléphone range 3ᵉ, 4ᵉ et 5ᵉ — avec une raison écrite pour chacun —
+ * y était indistinct, et leur ordre relatif tombait sur l'échéance, ou sur
+ * l'ordre du tableau quand aucune n'en avait. *Une échelle à trous n'est pas un
+ * classement, c'est un classement abandonné en route.*
+ *
+ * L'ordre vit désormais dans `@packages/carrefour/ordre`, lu par les DEUX
+ * fronts : *une projection peut différer d'un front à l'autre ; un classement
+ * non* (D180). Ce fichier ne fait plus que TRADUIRE ses éléments vers les types
+ * partagés — la projection, elle, reste chez lui.
  */
 
 export type HomeAction =
-  | { role: "CARRIER"; key: string; priority: number; deadlineMs: number; carrier: CarrierAction }
-  | { role: "SHIPPER"; key: string; priority: number; deadlineMs: number; shipment: ShipmentListItem };
+  | { role: "CARRIER"; key: string; type: TypeDeChose; echeance: string | null; carrier: CarrierAction }
+  | { role: "SHIPPER"; key: string; type: TypeDeChose; echeance: string | null; shipment: ShipmentListItem };
 
-const NO_DEADLINE = Number.MAX_SAFE_INTEGER;
+/** Les gestes du Voyageur, traduits vers le vocabulaire partagé. */
+const TYPE_DU_VOYAGEUR = {
+  RESPOND: "repondre",
+  PICKUP: "prendre",
+  DELIVER: "remettre",
+  RATE: "noter",
+} as const satisfies Record<CarrierAction["kind"], TypeDeChose>;
 
-/** Priorité d'urgence commune aux deux rôles (0 = le plus urgent) */
-const CARRIER_PRIORITY = { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 } as const;
-
-function shipmentActionPriority(item: ShipmentListItem): number {
-  if (item.status === "PICKED_UP" && !item.hasTrackingEvents) return 1; // code à transmettre
-  if (item.status === "DELIVERED") return 1; // vérification J+4
-  return 3; // COMPLETED non noté
+/**
+ * Les gestes de l'Expéditeur, traduits de même.
+ *
+ * `transmettre` n'a pas d'équivalent sur le téléphone — son carrefour ne le
+ * produit pas. L'écart est RECENSÉ par la fiche plutôt qu'aligné en silence :
+ * ajouter une ligne sur l'écran d'un membre est une décision de produit.
+ */
+function typeDeLEnvoi(item: ShipmentListItem): TypeDeChose {
+  if (item.status === "PICKED_UP" && !item.hasTrackingEvents) return "transmettre";
+  if (item.status === "DELIVERED") return "confirmer";
+  return "noter";
 }
 
-function shipmentDeadlineMs(item: ShipmentListItem): number {
-  if (item.status === "DELIVERED" && item.payoutAt) {
-    return new Date(item.payoutAt).getTime();
-  }
-  return NO_DEADLINE;
+function echeanceDeLEnvoi(item: ShipmentListItem): string | null {
+  return item.status === "DELIVERED" ? item.payoutAt ?? null : null;
 }
 
 /**
- * Fusionne et trie les actions des deux rôles.
- * Tri : priorité croissante, puis échéance croissante.
+ * Fusionne et trie les actions des deux rôles — par l'ordre PARTAGÉ.
  */
 export function deriveHomeActions(
   shipments: ShipmentListItem[],
@@ -51,8 +75,8 @@ export function deriveHomeActions(
     actions.push({
       role: "SHIPPER",
       key: "shipper_" + shipment.id,
-      priority: shipmentActionPriority(shipment),
-      deadlineMs: shipmentDeadlineMs(shipment),
+      type: typeDeLEnvoi(shipment),
+      echeance: echeanceDeLEnvoi(shipment),
       shipment,
     });
   }
@@ -61,15 +85,11 @@ export function deriveHomeActions(
     actions.push({
       role: "CARRIER",
       key: "carrier_" + carrier.kind + "_" + carrier.dealId,
-      priority: CARRIER_PRIORITY[carrier.kind],
-      deadlineMs: carrier.deadlineAt
-        ? new Date(carrier.deadlineAt).getTime()
-        : NO_DEADLINE,
+      type: TYPE_DU_VOYAGEUR[carrier.kind],
+      echeance: carrier.deadlineAt ?? null,
       carrier,
     });
   }
 
-  return actions.sort(
-    (a, b) => a.priority - b.priority || a.deadlineMs - b.deadlineMs
-  );
+  return classerLesChoses(actions);
 }
