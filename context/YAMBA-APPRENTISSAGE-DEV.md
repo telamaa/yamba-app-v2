@@ -27592,3 +27592,170 @@ classe n'est jamais produite.
   formalisent ce que fait ce lot à la main, avec une source neutre (JSON) et des
   générateurs par plateforme. Pertinent le jour où la charte devra servir le
   mobile et le site depuis le même fichier.
+
+---
+
+# Chapitre — Recenser ce qu'on ne peut pas corriger (D186)
+
+> **Ce que ce chapitre apprend.** Pourquoi un reliquat de dette n'est jamais
+> homogène, et comment le trier **par remède** plutôt que par apparence. Pourquoi
+> une chaîne recopiée douze fois est un élément de design et pas une valeur.
+> Comment écrire un garde **total** sans qu'il soit désactivé la semaine suivante.
+> Et pourquoi un garde doit refuser vos propres raisons quand elles sont trop
+> courtes.
+
+## 1. Un reliquat n'est pas homogène — il se trie par remède
+
+Après deux lots, 54 teintes restaient. Le réflexe serait de les traiter en bloc.
+Elles n'ont rien à voir entre elles :
+
+| population | pourquoi son remède diffère |
+|---|---|
+| couleurs de **Stripe, Facebook, Google** | **ce ne sont pas nos couleurs.** Les mettre dans notre charte serait prétendre les gouverner |
+| couleurs d'un écran **sans feuille de styles** | aucune classe n'existe quand il s'affiche |
+| couleur de thème d'une **PWA** | lue par l'OS avant qu'une feuille existe |
+| palette Tailwind dans des **styles en ligne** | convertible, mais en **changeant des composants** |
+| **dérive** d'une couleur de marque | demande une décision de **design**, pas de code |
+| **familles maison** non identifiées | demandent d'abord qu'on dise ce qu'elles font |
+| teintes **uniques** | une illustration, un dégradé — rien à partager |
+
+> *Trier une dette par apparence donne un lot incohérent ; la trier par remède
+> donne des lots qui se terminent.*
+
+Deux refus explicites, et ce sont les plus importants du lot :
+
+- **on ne convertit pas** les ~58 occurrences dans des styles en ligne, parce
+  qu'*un lot de recensement qui modifie des composants n'est plus un
+  recensement* ;
+- **on ne consolide pas** les sept teintes de dérive, parce que ce seraient sept
+  décisions de design prises sans le propriétaire du produit. J'en avais pris une
+  au lot précédent, et je l'avais signalée comme telle.
+
+## 2. Douze copies d'une chaîne sont un élément de design
+
+```
+linear-gradient(135deg, #534AB7, #7F77DD)
+```
+
+**Douze fois, au caractère près**, dans douze fichiers. Le comptage seul ne dit
+pas ce que c'est ; il faut lire **un** appel :
+
+```tsx
+<div
+  className="flex h-12 w-12 … rounded-full text-[14px] text-white"
+  style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+>
+```
+
+C'est **l'avatar sans photo** — le rond d'initiales. L'élément de design le plus
+répété du site après le mangue, et il n'avait aucun nom.
+
+> *Une chaîne de quarante-quatre caractères recopiée douze fois n'est pas une
+> valeur, c'est une décision de design qui n'a pas trouvé son domicile.*
+
+**Et on ne la décompose pas.** Le réflexe « Tailwind-pur » serait
+`bg-gradient-to-br from-violet-X to-violet-Y` : trois classes, deux jetons, pour
+une valeur employée nulle part ailleurs et jamais avec une variante ni une
+opacité. *On ne décompose pas une valeur atomique pour le plaisir de la nommer en
+morceaux.*
+
+Détail qui compte : `#534AB7` a **un second usage sans rapport** (un fond
+d'avatar d'exemple). *Deux usages d'une même teinte ne sont pas un rôle* — le
+second est recensé, pas promu. Confondre les deux aurait créé un jeton dont un
+appelant sur deux ne veut pas.
+
+## 3. Un garde total qui ne sera pas désactivé
+
+La tentation, au lot 1, était d'interdire **tout** hexadécimal immédiatement. Le
+garde aurait été rouge sur 894 occurrences, et retiré dans la semaine.
+
+La progression qui tient :
+
+| lot | ce que le garde refuse |
+|---|---|
+| 1 | les couleurs **de la palette** écrites en hexa (elles avaient déjà un nom) |
+| 2 | la **famille de marque** (elle a désormais un domicile) |
+| 3 | **tout le reste**, sauf ce qui est nommé avec sa raison |
+
+> **Un garde n'interdit que ce qui a un remède.** Il grandit avec les remèdes.
+
+Et la forme du troisième n'est pas un seuil :
+
+```ts
+const inconnues = [...restantes().entries()]
+  .filter(([teinte]) => !(teinte in RECENSEMENT))
+  .map(([teinte, fichiers]) => `  ${teinte} — ${[...fichiers].slice(0, 2).join(', ')}`);
+expect(inconnues.length === 0 ? '' : `\n${inconnues.join('\n')}`).toBe('');
+```
+
+> *Un seuil de couverture dit « combien de code est couvert » ; un recensement
+> dit « laquelle personne ne surveille ».* Un seuil à 95 % reste silencieux sur
+> la teinte qu'on vient d'ajouter.
+
+## 4. Les deux sens d'une liste d'exceptions
+
+```ts
+// ① rien n'échappe au recensement
+expect(inconnues).toEqual([]);
+// ② et rien ne reste au recensement sans objet
+expect(Object.keys(RECENSEMENT).filter((t) => !presentes.has(t))).toEqual([]);
+```
+
+Le second est celui qu'on oublie, et c'est le plus utile à six mois : la teinte a
+été corrigée, la ligne reste, et le prochain lecteur croit que le cas est encore
+épineux. **Une exception qui survit à son objet est un mensonge silencieux.**
+
+## 5. Le garde a refusé mes propres raisons
+
+Mon premier jet contenait sept entrées de cette forme :
+
+```ts
+'#5EEAD4': 'teal-300 hors utilitaire — même dette',       // 37 caractères
+```
+
+La fiche exige quarante caractères. Elle a rougi. **Et elle avait raison** :
+
+> « même dette » ne veut rien dire **lu seul**, et une raison qui dépend de la
+> ligne au-dessus n'est pas une raison, c'est une accolade.
+
+Deux issues possibles : baisser le seuil, ou écrire les raisons. Baisser le seuil
+aurait pris dix secondes et **vidé le garde de son sens** — c'est exactement
+comment un contrôle meurt. Réécrites :
+
+```ts
+'#5EEAD4': 'teal-300 dans un style en ligne — conversion = modifier des composants, lot à part',
+```
+
+Le seuil de quarante caractères n'est pas magique : il est **assez bas pour ne pas
+gêner une vraie raison, et assez haut pour refuser un soupir**.
+
+## 6. Chaque lot prouve ce qu'il prétend — et pas la même chose
+
+| lot | ce qu'il prétend | ce qu'il prouve |
+|---|---|---|
+| 1 | ne change aucune couleur | **égalité stricte** : 114 → 114 |
+| 2 | consolide deux quasi-doublons | **écart annoncé d'avance** : 114 → 112, et ce sont ces deux-là |
+| 3 | ne change aucune couleur | **égalité stricte** : 112 → 112 |
+
+C'est une discipline, pas une formalité : au lot 2, une égalité stricte aurait
+été **fausse** — et la forcer aurait voulu dire renoncer à la consolidation. Au
+lot 3, un écart annoncé aurait été une porte ouverte.
+
+> *Une preuve se choisit d'après ce que le lot prétend, et elle est écrite avant
+> d'être mesurée.*
+
+## 7. Pour aller plus loin
+
+- **Inventaire plutôt que dette** : la différence tient en une question. Une
+  dette, c'est « combien il en reste ». Un inventaire, c'est « lesquelles, et
+  pourquoi ». La seconde se planifie ; la première se subit.
+- **Couleurs de marque tierces** : les chartes de Stripe, Google et Meta
+  interdisent contractuellement d'altérer leurs couleurs et leurs logos. Les
+  sortir de sa propre charte n'est pas qu'une élégance de code.
+- **Dégradés comme jetons** : les systèmes de design matures nomment les dégradés
+  au même titre que les couleurs (`gradient.avatar`, `gradient.brand`). Les
+  *design tokens* du W3C prévoient un type `gradient` exactement pour ça.
+- **Progressivité d'un garde** : la règle générale est qu'un contrôle ne doit
+  jamais être rouge sur du code qu'on n'a pas l'intention de corriger. Sinon il
+  est désactivé, et son absence est pire que son inexistence — parce qu'elle
+  rassure.

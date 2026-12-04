@@ -11,7 +11,7 @@ import {
   type ShipmentListItem,
   type ShipmentTrackingStep,
 } from "./shipments.types";
-import { MANGO } from "@/lib/charte-de-couleurs";
+import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 
 type Translator = ReturnType<typeof useTranslations>;
@@ -373,7 +373,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
         style={
           presentation.muted
             ? undefined
-            : { background: "linear-gradient(135deg, #534AB7, #7F77DD)" }
+            : { background: DEGRADE_DE_L_AVATAR }
         }
       >
         <Package size={18} />

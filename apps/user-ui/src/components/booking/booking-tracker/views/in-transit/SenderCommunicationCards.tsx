@@ -16,6 +16,7 @@ import type {
   BookingTrackingEventId,
 } from "@/components/booking/booking-tracker/booking-tracker.types";
 import { useOpenDealThread } from "@/hooks/useMessaging";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 function hasEvent(booking: Booking, id: BookingTrackingEventId): boolean {
   return (booking.trackingEvents ?? []).some((e) => e.id === id);
@@ -41,7 +42,7 @@ export function SenderCarrierContact({ booking }: { booking: Booking }) {
       <div className="flex items-center gap-3">
         <div
           className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white"
-          style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+          style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
         >
           {initials}

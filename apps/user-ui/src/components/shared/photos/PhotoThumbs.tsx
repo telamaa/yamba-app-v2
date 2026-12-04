@@ -15,6 +15,7 @@ import { ImageIcon, Package } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import PhotoLightbox, { type ViewerPhoto } from "./PhotoLightbox";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 export type ThumbPhoto = ViewerPhoto & { context?: string };
 
@@ -28,7 +29,7 @@ const SIZE: Record<Size, { box: string; icon: number }> = {
 };
 
 const GRADIENT: Record<Tone, string> = {
-  violet: "linear-gradient(135deg, #534AB7, #7F77DD)",
+  violet: DEGRADE_DE_L_AVATAR,
   amber: "linear-gradient(135deg, #BA7517, #EF9F27)",
   red: "linear-gradient(135deg, #A32D2D, #E24B4A)",
 };

@@ -16,6 +16,7 @@ import { Eye, Send, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { RatingContext } from "./rating.types";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 // ── Banner amber ──────────────────────────────────────────
 
@@ -107,7 +108,7 @@ export function RatingPersonCard({
   const initials = (person.firstName[0] + person.lastInitial).toUpperCase();
   const isCarrier = ratedRole === "CARRIER";
   const gradient = isCarrier
-    ? "linear-gradient(135deg, #534AB7, #7F77DD)"
+    ? DEGRADE_DE_L_AVATAR
     : "linear-gradient(135deg, #1D9E75, #5DCAA5)";
 
   const avatarSize = compact
@@ -201,7 +202,7 @@ export function RatingPersonDealCard({ context }: { context: RatingContext }) {
   const initials = (person.firstName[0] + person.lastInitial).toUpperCase();
   const isCarrier = ratedRole === "CARRIER";
   const gradient = isCarrier
-    ? "linear-gradient(135deg, #534AB7, #7F77DD)"
+    ? DEGRADE_DE_L_AVATAR
     : "linear-gradient(135deg, #1D9E75, #5DCAA5)";
 
   return (

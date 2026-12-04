@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { Draft, PriceBreakdown, Step, TripContext } from "./booking.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 type Props = {
   trip: TripContext;
@@ -122,7 +123,7 @@ function RecapCard({
           <div className="mx-5 mb-4 flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
             <div
               className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-[13px] font-medium text-white"
-              style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+              style={{ background: DEGRADE_DE_L_AVATAR }}
             >
               {initials}
             </div>

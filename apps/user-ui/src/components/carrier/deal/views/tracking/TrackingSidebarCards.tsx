@@ -16,6 +16,7 @@ import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
 import { useOpenDealThread } from "@/hooks/useMessaging";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 // ── TON PAIEMENT ──────────────────────────────────────────
 
@@ -100,7 +101,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
       <div className="flex items-center gap-3">
         <div
           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-white"
-          style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+          style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
         >
           {initials}

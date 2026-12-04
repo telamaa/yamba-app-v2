@@ -68,6 +68,32 @@ export const MANGO = {
 } as const;
 
 /**
+ * **LE FOND D'UN AVATAR SANS PHOTO (D186).**
+ *
+ * Mesuré le 04/12 : cette chaîne de quarante-quatre caractères était **recopiée
+ * douze fois à l'identique**, dans douze fichiers — réservation, tableau de
+ * bord, deal Voyageur, photos, notation. *Une chaîne recopiée douze fois n'est
+ * pas une valeur, c'est une décision de design qui n'a pas trouvé son domicile*
+ * — le `max-w-7xl` de D110, en version colorée.
+ *
+ * **Nommée par son RÔLE**, parce que c'est ce qu'elle fait : remplir le rond
+ * d'initiales quand un membre n'a pas de photo. `violet1`/`violet2` auraient été
+ * deux teintes ; ceci est un élément d'interface.
+ *
+ * **Pourquoi une chaîne de dégradé et non deux jetons de couleur** : un dégradé
+ * n'est pas une couleur. Tailwind le produirait par `bg-gradient-to-br from-… to-…`,
+ * soit trois classes et deux jetons pour une valeur qui n'est employée qu'ici —
+ * et jamais avec une variante ni une opacité. *On ne décompose pas une valeur
+ * atomique pour le plaisir de la nommer en morceaux.*
+ *
+ * Les deux teintes qui la composent n'entrent donc PAS dans la charte : elles
+ * n'ont pas d'existence propre. `#534AB7` a d'ailleurs un second usage, sans
+ * rapport (un fond d'avatar d'exemple dans `MessagesPreview`) — *deux usages
+ * d'une même teinte ne sont pas un rôle*, et celui-là est recensé, pas promu.
+ */
+export const DEGRADE_DE_L_AVATAR = 'linear-gradient(135deg, #534AB7, #7F77DD)';
+
+/**
  * La correspondance rôle → nom de jeton Tailwind, **écrite une fois**.
  *
  * Elle existe pour que la fiche puisse vérifier que `tailwind.config.ts` et ce

@@ -32322,3 +32322,131 @@ ci-dessus, `#BA7517` (la couleur des **étoiles de notation**, qui mérite son
 propre nom et non une place forcée dans `mango`), et les dégradés
 d'illustration — chacun avec sa raison, puis la fiche qui interdit **tout**
 hexadécimal non recensé.
+
+---
+
+# D186 — Le recensement des couleurs (lot 3/3) — 04/12/2026
+
+Branche `chore/recensement-des-couleurs`. **Ce lot ne change aucune couleur**, et
+c'est sa définition : la preuve rend une **égalité stricte**.
+
+## L'état après les deux premiers lots
+
+Mesuré hors commentaires, hors fiches, hors domicile : **152 occurrences, 54
+teintes, 48 fichiers**. Et ce n'est pas un reliquat homogène — ce sont **sept
+populations qui n'ont pas le même remède**.
+
+## La trouvaille : le dégradé de l'avatar, recopié douze fois
+
+```
+linear-gradient(135deg, #534AB7, #7F77DD)
+```
+
+**Douze copies exactes, au caractère près**, dans douze fichiers — réservation,
+tableau de bord, deal Voyageur, photos, notation. Ce n'est pas une couleur
+égarée : c'est **l'élément de design le plus répété du site après le mangue**, et
+il n'avait aucun nom.
+
+> *Une chaîne de quarante-quatre caractères recopiée douze fois n'est pas une
+> valeur, c'est une décision de design qui n'a pas trouvé son domicile.*
+
+C'est le `max-w-7xl` de D110, en version colorée. Elle descend dans la charte
+sous le nom de son **rôle** — `DEGRADE_DE_L_AVATAR` — parce que c'est ce qu'elle
+fait : remplir le rond d'initiales quand un membre n'a pas de photo.
+
+**Pourquoi une chaîne de dégradé et non deux jetons de couleur** : un dégradé
+n'est pas une couleur. Tailwind le produirait par
+`bg-gradient-to-br from-… to-…`, soit trois classes et deux jetons pour une
+valeur employée nulle part ailleurs, jamais avec une variante ni une opacité.
+*On ne décompose pas une valeur atomique pour le plaisir de la nommer en
+morceaux.*
+
+**Et le même violet a un second usage, sans rapport** : `#534AB7` sert aussi de
+fond d'avatar dans la liste d'exemples de `MessagesPreview`. *Deux usages d'une
+même teinte ne sont pas un rôle* — le second part au recensement, pas au jeton.
+
+## Les sept populations, et pourquoi chacune a son traitement
+
+| # | population | traitement |
+|---|---|---|
+| ① | **identités tierces** (Stripe, Facebook, les 4 couleurs du G de Google) | recensées, **jamais promues** — ce ne sont pas nos couleurs, et les mettre dans notre charte serait prétendre les gouverner |
+| ② | **écrans sans feuille de styles** (`global-error.tsx`) | exception déjà nommée par D185 |
+| ③ | **valeurs lues avant qu'une feuille existe** (`manifest.ts`, couleur de thème PWA) | recensée |
+| ④ | **palette Tailwind hors utilitaire** (~58 occurrences dans des `style={{}}`) | recensée, **non convertie** |
+| ⑤ | **dérive résiduelle du mangue** (9 teintes) | recensée avec son chiffre |
+| ⑥ | **familles maison non identifiées** (bleu de lien, verts, rouges, neutres) | recensées **avec leur rôle lu dans les usages** |
+| ⑦ | **teintes uniques** | recensées une par une |
+
+**Pourquoi ④ n'est pas converti** : les convertir demande de changer des
+composants, et *un lot de recensement qui modifie des composants n'est plus un
+recensement*. **Pourquoi ⑤ n'est pas consolidé** : ce seraient sept décisions de
+design prises sans l'utilisateur — j'en ai déjà pris une au lot 2 et je l'ai
+signalée.
+
+## Le garde devient total
+
+Jusqu'ici la fiche refusait la palette Tailwind (D184) puis la famille du mangue
+(D185). Elle refuse désormais **tout hexadécimal** de `src` qui n'est ni dans la
+charte, ni **nommé dans le recensement avec sa raison**.
+
+> *Ce n'est pas un seuil de couverture. Un seuil dit « combien de code est
+> couvert » ; un recensement dit « laquelle personne ne surveille ».*
+
+Forme reprise d'A224 lot 5, avec ses deux garanties :
+
+- **la raison est obligatoire** — une fiche vérifie qu'elle dépasse quarante
+  caractères, parce qu'une entrée sans motif est une omission déguisée ;
+- **une entrée qui n'a plus d'objet rougit** — sinon elle survit à sa raison et
+  devient un mensonge silencieux.
+
+## Le garde a corrigé sept de mes raisons
+
+Mon premier jet écrivait sept entrées de la forme « même dette ». La fiche les a
+refusées : trop courtes. **Et elle avait raison** — « même dette » ne veut rien
+dire **lu seul**, et une raison qui dépend de la ligne au-dessus n'est pas une
+raison, c'est une accolade.
+
+Réécrites en entier. *Baisser le seuil aurait été plus rapide et aurait vidé le
+garde de son sens.*
+
+## La preuve : égalité stricte
+
+```
+teintes  avant 112 · après 112
+DISPARUES : []
+APPARUES  : []
+→ ÉGALITÉ STRICTE : ce lot ne change aucune couleur
+```
+
+Le lot 1 prouvait une égalité, le lot 2 un écart annoncé, celui-ci une égalité de
+nouveau. *Chaque lot prouve ce qu'il prétend, et pas la même chose.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 782 (47 suites) | **786** (47 suites, +4) |
+| copies du dégradé d'avatar | **12** | **1** |
+| teintes non recensées | 54 | **0** |
+| teintes résolues dans la feuille | 112 | **112** |
+
+11 typecheck verts, mobile inchangé, miroir i18n parfait, `nx build user-ui`
+compile sans cache, **zéro dépendance nouvelle**.
+
+**Trois mutations jouées** : une teinte neuve non recensée (1 rouge, avec son
+fichier dans le message), une entrée retirée du recensement (1), une entrée sans
+objet (1). Vertes après restauration.
+
+## Le lot des couleurs est clos — et ce qu'il laisse est un inventaire
+
+Après ces trois lots, **chaque couleur du site est soit nommée dans la charte,
+soit nommée dans le recensement avec la raison de ne pas l'être** — et aucune ne
+peut apparaître en silence.
+
+Ce qui reste, **avec son chiffre** :
+
+- **~58 occurrences de la palette Tailwind** en dur dans des styles en ligne : un
+  lot à part, parce qu'il modifie des composants ;
+- **sept teintes de dérive du mangue** en attente d'un arbitrage de design ;
+- **`#BA7517`**, la couleur des étoiles de notation, qui mérite son propre nom et
+  non une place forcée dans `mango` — correction de mon propre audit du lot 2.
