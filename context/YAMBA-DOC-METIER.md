@@ -13260,6 +13260,7 @@ n'avait jamais été jouée.
 | 6 | Jouer la migration deux fois | Aucun changement la seconde fois. |
 | 7 | Après migration, ouvrir un compte effacé | « Membre supprimé » **intact**, minuscule comprise. |
 
+
 ---
 
 # D177 — Un concept porte un mot — 04/12/2026

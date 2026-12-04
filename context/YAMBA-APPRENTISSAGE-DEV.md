@@ -25474,6 +25474,7 @@ de la même façon — *pas effacé*.
   La règle du dépôt ne capitalise qu'une initiale, et une fiche parcourt la chaîne par points de
   code — un `for…of` sur une chaîne itère les points de code, un index numérique non.
 
+
 ---
 
 # Chapitre — Choisir un mot, ou le compter (D177)
