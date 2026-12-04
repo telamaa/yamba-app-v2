@@ -33302,3 +33302,145 @@ lisent bien ailleurs, `dependsOn: ["^build"]` est toujours là).
 workers sont tués. Jouées une par une, les sept passent — auth 769, trip 526,
 deal 787, message 142, notification 136, user-ui 867, mobile 2 903. *Un échec qui
 disparaît en séquentiel n'est pas un échec de code.*
+
+---
+
+# D192 — Le premier build iOS, et ce qui l'empêchait
+
+## Le constat, trouvé en cherchant autre chose
+
+Question de départ : « Google marche sur le web, pas sur mon iPhone. » La mesure a
+remonté une chaîne entière.
+
+```sh
+eas build:list --platform ios     # → AUCUN build
+```
+
+Le projet n'a **jamais** été compilé pour iOS. Le téléphone n'a connu qu'Expo Go
+— et c'est précisément ce qui empêche Google d'y fonctionner :
+
+```js
+// expo-auth-session/build/AuthSession.js:70-76
+if (Platform.OS !== 'web' && native && [
+    ExecutionEnvironment.Standalone,
+    ExecutionEnvironment.Bare
+  ].includes(Constants.executionEnvironment)) {
+  return native;              // com.telama.yamba:/oauthredirect
+}
+// Expo Go est StoreClient → retombe sur exp://192.168.x.x:8081/--/
+```
+
+Google refuse `exp://`. *Une plateforme qu'on n'a jamais compilée n'est pas une
+plateforme supportée, c'est une plateforme supposée.*
+
+## Deux causes avant même d'arriver au build
+
+**① Metro n'avait pas les clés.** Le processus avait démarré à 17:18, le `.env` a
+changé à 21:09. Vérifié à la source, sans afficher aucune valeur :
+
+```sh
+ps eww -p <pid> | tr ' ' '\n' | grep '^EXPO_PUBLIC_GOOGLE'   # → rien
+```
+
+Donc `iosClientId === undefined`, `googleEstConfigure('ios') === false`, le
+composant porteur n'est jamais monté et le bouton se déclare **indisponible** —
+le comportement voulu par D144.
+
+**② Et le relancer ne suffit pas.** Premier essai avec `npx expo start` : les
+variables manquaient **toujours**. La raison est dans `CLAUDE.md` et elle se
+vérifie en trente secondes — *c'est **Nx** qui charge le `.env` RACINE*, et
+`apps/mobile` n'a pas de `.env` à lui.
+
+```sh
+npx nx start-dev-client @yamba-app/mobile    # ✅ les trois variables sont là
+```
+
+*Mesurer l'environnement du processus vaut mieux que supposer qu'un redémarrage
+suffit.*
+
+## Le build, et la cause qui n'était pas la bonne
+
+Premier build simulateur : **ERRORED**, phase `INSTALL_PODS`. Mon hypothèse :
+l'asymétrie d'`eas.json` — `development` compile avec `"image": "latest"` quand
+`preview` et `production` emploient `"image": "sdk-58"`. Plausible. Fausse.
+
+Le journal le dit, à condition de le lire. Il n'est pas servi en clair :
+
+```sh
+# Content-Encoding: br — curl le tronque, Python n'a pas brotli, Node si
+node -e "const z=require('zlib');fetch(u).then(r=>r.arrayBuffer())
+  .then(b=>console.log(z.brotliDecompressSync(Buffer.from(b)).toString()))"
+```
+
+```
+[!] [stripe-react-native] Resolving the Stripe iOS SDK through Swift Package
+Manager requires dynamic frameworks, but stripe-react-native is building as
+a static library. To fix, add `use_frameworks! :linkage => :dynamic` …
+(for Expo, set "useFrameworks": "dynamic" via the expo-build-properties plugin).
+```
+
+*Une cause plausible n'est pas une cause* (D107). Le journal a coûté le temps de
+le décompresser.
+
+## La correction
+
+```jsonc
+// apps/mobile/app.json
+"plugins": [
+  …,
+  ["expo-build-properties", { "ios": { "useFrameworks": "dynamic" } }]
+]
+```
+
+```sh
+npx expo install expo-build-properties     # 58.0.12
+npm ci --dry-run                           # verrou en phase avec les manifestes
+```
+
+**Et non l'autre voie, proposée dans le même message de Stripe** :
+`$StripeDisableSPM = true` résoudrait le SDK par CocoaPods et débloquerait le
+build sans toucher à la liaison. Son propre avertissement la condamne — *« THIS
+IS DEPRECATED AND FUTURE STRIPE SDK VERSIONS WILL NOT SUPPORT THIS OPTION »*.
+*Un contournement qui porte sa propre date de péremption n'est pas un correctif :
+c'est une dette qu'on choisit, et elle se réveille à la prochaine montée.*
+
+## Ce que l'on ne sait pas encore, et pourquoi on ne le pré-règle pas
+
+`useFrameworks: dynamic` change la liaison de **tous** les pods iOS. La
+documentation d'Expo ne chiffre ni la taille ni le démarrage, mais nomme un
+risque : *« Some pods — especially React Native prebuilt binaries — can fail due
+to modular header issues when built as dynamic frameworks »*, et offre
+`forceStaticLinking` pour isoler un pod fautif.
+
+On ne l'anticipe pas. *On corrige ce qui casse, on ne devine pas ce qui pourrait
+casser* — et le journal nommera le fautif comme il a nommé Stripe.
+
+## Pourquoi le simulateur et non l'iPhone
+
+```sh
+eas device:list    # → No Apple teams found for account telamas-team
+```
+
+Un build pour un appareil physique exige une adhésion **Apple Developer**
+rattachée à EAS. Le profil `development-simulator` n'en demande aucune, et il
+prouve ce qu'on veut prouver : un client de développement est en `Bare`, donc
+**Google y obtient l'URI native**. Compatibilité vérifiée — le SDK déclare
+`:ios => '16.4'` et le simulateur disponible est en **17.2**.
+
+## Pièges payés
+
+- **EAS compile l'état COMMITÉ, pas le répertoire de travail.** Le premier build
+  portait `gitCommitHash: 17c7822c`. Sans commit préalable, le second aurait
+  recompilé le code sans le correctif.
+- **Le journal est en brotli** : `curl` le tronque sans `--compressed`, et
+  `--compressed` échoue en erreur 56 sur cette URL signée. `zlib.brotliDecompressSync`
+  de Node le lit sans dépendance.
+- **L'URL signée du journal expire en 15 minutes** : il faut la redemander à
+  chaque tentative.
+
+## Dette nommée, non corrigée
+
+`eas env:list development` → **vide**. Sans effet pour un client de développement
+(le JavaScript vient du Metro local), mais un build `preview` ou `production`
+partirait sans identifiant Google, sans clé Stripe et sans URL d'API. *Le jour où
+l'on compilera pour de bon, ce trou sera le premier à se voir.*

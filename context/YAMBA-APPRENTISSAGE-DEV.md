@@ -28783,3 +28783,177 @@ disparaîtra.
 - Registre **D190 (4A)** (la dette, et son chiffre faux), **D93** (pourquoi
   `readFileSync` et jamais un `import`), **D105** et **D190 (2B)** (supprimer
   l'occasion de se tromper plutôt qu'ajouter une consigne).
+
+---
+
+# Chapitre — D192 : lire un journal de build plutôt que deviner
+
+## 1. Expo Go n'est pas ton application
+
+C'est le concept qui ouvre tout le chapitre. Expo Go est **une autre app** —
+signée par Expo, portant son propre identifiant — qui exécute ton JavaScript. Tout
+ce qui dépend de l'identité native de ton app s'y comporte autrement.
+
+```js
+// expo-auth-session/build/AuthSession.js
+if (native && [ExecutionEnvironment.Standalone, ExecutionEnvironment.Bare]
+      .includes(Constants.executionEnvironment)) {
+  return native;                       // com.telama.yamba:/oauthredirect
+}
+return Linking.createURL('');          // exp://192.168.1.155:8081/--/
+```
+
+| Environnement | `executionEnvironment` | URI de retour |
+|---|---|---|
+| Expo Go | `storeClient` | `exp://…` → **Google refuse** |
+| Client de développement | `bare` | `com.telama.yamba:/oauthredirect` ✅ |
+| Build de production | `standalone` | idem ✅ |
+
+**À retenir** : avant de déclarer qu'un parcours « ne marche pas sur iOS »,
+demandez-vous s'il a seulement **pu** marcher dans l'enveloppe où vous l'avez
+testé. Un parcours OAuth, un paiement natif, une notification, un verrou
+biométrique : tous dépendent de l'identité de l'app.
+
+## 2. Mesurer l'environnement d'un processus, pas le supposer
+
+« J'ai modifié le `.env`, j'ai redémarré, ça ne marche toujours pas. »
+
+```sh
+ps eww -p <pid> | tr ' ' '\n' | grep '^EXPO_PUBLIC_GOOGLE'
+```
+
+`ps eww` affiche l'environnement d'un processus **tel qu'il a été figé à son
+lancement**. C'est la mesure qui tranche, et elle ne demande ni redémarrage ni
+instrumentation.
+
+Elle a servi deux fois ici, et la seconde est la plus instructive : après un
+premier redémarrage, les variables **manquaient toujours**. Cause :
+`npx expo start` ne lit pas le `.env` de la racine du monorepo — c'est **Nx** qui
+l'injecte. La bonne commande n'est pas `expo start` mais la cible Nx qui
+l'enveloppe.
+
+**À retenir** : *un redémarrage ne prouve rien ; l'environnement du nouveau
+processus, si.* Et dans un monorepo, demandez-vous toujours **qui** charge le
+`.env` — l'outil de tâches, le bundler, ou le framework.
+
+## 3. Lire le journal, même quand il résiste
+
+Le build échoue avec `UNKNOWN_ERROR — See logs of the Install pods build phase`.
+Il faut donc aller lire les logs. Trois obstacles, et aucun n'est une raison de
+renoncer :
+
+```sh
+# 1. l'URL est signée et expire en 15 minutes → la redemander à chaque essai
+u=$(eas build:view <id> --json | jq -r '.logFiles[0]')
+
+# 2. le contenu est en brotli ; curl sans --compressed le tronque,
+#    et --compressed échoue en erreur 56 sur cette URL
+# 3. Python n'a pas brotli ici — Node l'a en standard :
+node -e "const z=require('zlib');
+  fetch(process.argv[1]).then(r=>r.arrayBuffer())
+    .then(b=>console.log(z.brotliDecompressSync(Buffer.from(b)).toString()))" "$u"
+```
+
+Le journal est en **JSON-lines**, une phase par message :
+
+```
+SPIN_UP_BUILDER · INSTALL_DEPENDENCIES · PREBUILD · INSTALL_PODS · FAIL_BUILD
+```
+
+Et il nomme la cause, mot pour mot, en une phrase. Mon hypothèse de départ —
+l'asymétrie de l'image Xcode dans `eas.json` — était plausible, cohérente, et
+fausse.
+
+**À retenir** : *une cause plausible n'est pas une cause.* Avant de modifier une
+configuration sur la foi d'un raisonnement, dépensez les cinq minutes qui donnent
+le message d'erreur réel. Ici, le coût de la lecture était inférieur au coût d'un
+seul build inutile.
+
+## 4. Bibliothèques statiques et frameworks dynamiques
+
+Le message de Stripe mérite d'être compris, pas seulement appliqué.
+
+Sur iOS, CocoaPods lie les dépendances de deux façons. En **bibliothèque
+statique**, le code est recopié dans le binaire de l'app à la compilation. En
+**framework dynamique**, il reste un paquet distinct, chargé au démarrage. Swift
+Package Manager, lui, produit des modules Swift que le lien statique de CocoaPods
+ne sait pas absorber — d'où l'exigence de Stripe.
+
+```jsonc
+["expo-build-properties", { "ios": { "useFrameworks": "dynamic" } }]
+```
+
+Ce réglage ne vise pas Stripe : il change la liaison de **tous** les pods. C'est
+pourquoi la documentation d'Expo offre `forceStaticLinking` pour réintroduire le
+lien statique pod par pod.
+
+**À retenir** : un réglage de build nommé au singulier (« pour Stripe ») agit
+souvent au pluriel. Lisez sa portée avant de l'appliquer, et **écrivez ce que vous
+ne savez pas encore** plutôt que de le pré-régler au hasard.
+
+## 5. Refuser le contournement daté
+
+Stripe propose deux voies dans le même message :
+
+```
+use_frameworks! :linkage => :dynamic            ← la correction
+$StripeDisableSPM = true                        ← le contournement
+   WARNING: THIS IS DEPRECATED AND FUTURE
+   STRIPE SDK VERSIONS WILL NOT SUPPORT THIS OPTION
+```
+
+Le second est plus court, moins risqué à court terme, et il débloque le build
+immédiatement.
+
+**À retenir** : *un contournement qui porte sa propre date de péremption n'est pas
+un correctif — c'est une dette qu'on choisit sciemment*, et elle se réveille à la
+prochaine montée de version, c'est-à-dire au moment où l'on a le moins de temps.
+Ce dépôt a déjà payé cela avec `--legacy-peer-deps` : *un contournement gardé
+après la disparition de sa raison est pire qu'un qui n'a jamais marché, parce que
+rien ne rappelle qu'il est là.*
+
+## 6. Ce qu'un service de build compile vraiment
+
+```
+gitCommitHash: 17c7822c…
+```
+
+EAS archive **l'état commité**, pas votre répertoire de travail. Un correctif non
+commité n'est pas dans le build — et le build échoue à nouveau, à l'identique,
+sans que rien ne l'explique.
+
+**À retenir** : avant de relancer une compilation distante, vérifiez ce qu'elle
+va effectivement prendre. La même question vaut pour la CI, pour Docker (contexte
+de build et `.dockerignore`) et pour tout service qui part de votre dépôt.
+
+## 7. Connaître le préalable qu'on ne peut pas contourner
+
+```sh
+eas device:list    # → No Apple teams found for account telamas-team
+```
+
+Pas de compte Apple Developer, pas de profil d'approvisionnement, donc pas de
+build pour un iPhone physique. Aucune astuce technique ne remplace une adhésion
+payante.
+
+Mais il existait une voie adjacente : le profil **simulateur**, qui n'exige aucun
+compte et qui est en `bare` — donc suffisant pour prouver ce qu'on voulait
+prouver. Vérification de compatibilité avant de lancer :
+
+```sh
+xcrun simctl list runtimes | grep iOS        # iOS 17.2
+grep ":ios =>" node_modules/expo/*.podspec   # :ios => '16.4'   → 17.2 ≥ 16.4 ✅
+```
+
+**À retenir** : quand un préalable est hors de votre portée, cherchez la voie
+adjacente qui prouve la même chose — et **vérifiez sa compatibilité avant de
+dépenser un build**, pas après.
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/app.json` — le greffon `expo-build-properties`.
+- Registre **D192** (cette décision), **D144** (pourquoi le bouton se déclare
+  *indisponible* au lieu d'échouer), **D107** (*une cause plausible n'est pas une
+  cause*), **D73** (le choix d'Expo Go au départ).
+- `CLAUDE.md` — « `nx serve` charge le `.env` RACINE », et la règle
+  `npm ci --dry-run` après toute modification de dépendance.

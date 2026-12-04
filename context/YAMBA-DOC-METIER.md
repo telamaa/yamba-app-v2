@@ -13956,3 +13956,62 @@ inutile parce que le cache répondait à sa place.
 | 5 | Modifier un cahier de recette (`docs/`) | les suites restent **en cache** — on n'invalide pas tout |
 | 6 | Retirer la déclaration de `nx.json` | la fiche qui la garde **rougit** |
 | 7 | Déplacer la déclaration vers la construction | elle rougit aussi : les tests seuls sont concernés |
+
+---
+
+# D192 — Pouvoir enfin tester l'app iOS telle qu'un membre l'installera — 04/12/2026
+
+## Le besoin
+
+Un membre n'installe pas Expo Go : il installe **Yamba**. Or l'app n'avait jamais
+été compilée pour iOS — elle n'avait été vue que sous Expo Go, qui est une
+enveloppe de développement.
+
+Ce n'est pas un détail d'outillage. Trois parcours ne peuvent **structurellement
+pas** fonctionner sous Expo Go, parce qu'ils ont besoin que l'app porte sa propre
+identité (`com.telama.yamba`) :
+
+| Parcours | Sous Expo Go | Dans un vrai build |
+|---|---|---|
+| Continuer avec **Google** | impossible (Google refuse l'adresse de retour) | fonctionne |
+| **Stripe** (feuille de paiement native) | partiellement | fonctionne |
+| **Verrou biométrique**, notifications | dépend de l'enveloppe | se comporte comme chez le membre |
+
+Autrement dit : *une plateforme qu'on n'a jamais compilée n'est pas une plateforme
+supportée, c'est une plateforme supposée.*
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-IOS-01** | Un parcours est déclaré « fonctionnel sur iOS » seulement après avoir été joué dans un **build**, jamais sur la seule foi d'Expo Go. |
+| **RG-IOS-02** | « Continuer avec Google » sur iPhone **exige** un build de développement ; sous Expo Go, le bouton se déclare indisponible plutôt que d'échouer — et c'est le bon comportement. |
+| **RG-IOS-03** | Quand un correctif de compilation a deux voies, on refuse celle dont l'éditeur annonce lui-même la disparition. |
+| **RG-IOS-04** | Ce qu'on ne sait pas encore (coût de la liaison dynamique, pods susceptibles d'échouer) est **écrit**, pas deviné. |
+
+## Ce qui reste à faire pour atteindre le vrai téléphone
+
+| | Étape | État |
+|---|---|---|
+| 1 | Adhésion **Apple Developer Program** rattachée à EAS | ⛔ absente (`No Apple teams found`) |
+| 2 | Enregistrement de l'UDID de l'iPhone (`eas device:create`) | ⬜ dépend de 1 |
+| 3 | Build `development` pour appareil | ⬜ dépend de 1 et 2 |
+| 4 | Variables d'environnement déclarées sur EAS | ⛔ vides — bloquant pour `preview`/`production`, pas pour un client de développement |
+
+En attendant, le build **simulateur** permet de recetter les trois parcours
+ci-dessus sur une vraie pile native.
+
+## Tests d'acceptation
+
+**Simulateur iOS 17.2, Metro lancé en `--dev-client`.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Installer le build et l'ouvrir | l'app démarre et se connecte à Metro par l'**IP LAN** (127.0.0.1 ne charge rien) |
+| 2 | Écran de connexion | le bouton Google est **actif** (plus « indisponible ») |
+| 3 | Toucher « Continuer avec Google » | le navigateur système s'ouvre sur le choix du compte |
+| 4 | Choisir un compte **utilisateur test** | retour dans l'app, session ouverte |
+| 5 | Choisir un compte **hors liste test** | refus **de Google**, pas une erreur Yamba |
+| 6 | Créer un compte par Google puis se connecter sur le **site** | même e-mail, même compte |
+| 7 | Annuler la feuille Google | l'écran revient à l'état « annulé », sans blocage |
+| 8 | Ouvrir une feuille de paiement Stripe | elle s'affiche nativement |
