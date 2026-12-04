@@ -32268,11 +32268,43 @@ et celle-ci n'avait que deux occurrences.
 Elle est devenue le rôle `profond`. Le balayage en espace de teinte est ce qui l'a
 trouvée, et la fiche recense désormais les six variantes restantes.
 
+## Un QUATRIÈME défaut, trouvé par la CI : les fiches de parité du MOBILE
+
+`Tests unitaires (mobile)` est parti au rouge sur un lot qui ne touche que le
+site. Quatre assertions, dans trois fiches de parité, lisaient les fichiers du
+site avec `readFileSync` et cherchaient le littéral :
+
+```ts
+expect(gras[0]).toContain('bg-[#FF9900]');
+expect(source).toContain('hover:border-[#FF9900]/40');
+expect(paragraphe).toContain('#FF9900');
+```
+
+Elles voulaient dire *« le site emploie le mangue ici »* et épinglaient **une
+graphie**. C'est le défaut que ce dépôt nomme depuis un mois — *on vise un usage,
+jamais une orthographe* — et ce sont **mes propres fiches de D182 et D183 qui
+l'avaient commis** avant celles-ci.
+
+Réparées en visant le sens, et en acceptant les deux écritures le temps que
+d'autres fronts suivent :
+
+```ts
+expect(gras[0]).toMatch(/bg-mango\b|bg-\[#FF9900\]/);
+```
+
+**Et vérifiées par mutation** : la carte de résultat privée de sa bordure mangue
+au survol fait rougir la fiche (1 rouge). Sans ce contrôle, une alternative trop
+permissive aurait pu accepter n'importe quoi.
+
+> *Une fiche de parité qui lit l'autre front est un couplage utile — à condition
+> qu'elle épingle ce que le produit FAIT, pas comment il l'écrit.*
+
 ## Chiffres — MESURÉS
 
 | | avant | après |
 |---|---|---|
 | user-ui | 779 (47 suites) | **782** (47 suites, +3) |
+| mobile | 2 869 | **2 869** (trois assertions réparées, aucune ajoutée) |
 | teintes résolues dans la feuille | 114 | **112** (les deux quasi-doublons) |
 | littéraux de la famille hors domicile | ~700 | **3**, dans 2 fichiers, tous deux nommés |
 
