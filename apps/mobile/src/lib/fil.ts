@@ -25,6 +25,7 @@
  * n'existait que pour la recherche. `conversationsDeLApi` lit les deux.
  */
 
+import { nomMisEnForme } from '@/lib/nom-affiche';
 import {
   fenetreDuNumero,
   rendezVousDeLApi,
@@ -207,7 +208,19 @@ export function conversationDeLApi(brut: unknown): ConversationDeLaListe | null 
     bookingId,
     monRole: role,
     interlocuteur: {
-      prenom: texte(interlocuteur.firstName).trim(),
+      /**
+       * **LE NOM EST MIS EN FORME À LA LECTURE, et non attendu propre en base
+       * (D176).** D172 avait placé la règle à l'ÉCRITURE — ce qui est juste pour
+       * les comptes à venir, et ne dit rien des comptes existants : la
+       * messagerie affichait « enrique » tant que la migration de rattrapage
+       * n'avait pas été jouée.
+       *
+       * *Un affichage qui dépend d'une migration dépend de quelqu'un qui pense à
+       * la lancer.* La mise en forme est donc ici, au seul endroit où le nom
+       * entre dans le modèle d'affichage de la messagerie — les quatre écrans
+       * qui le montrent n'ont rien à savoir.
+       */
+      prenom: nomMisEnForme(texte(interlocuteur.firstName)),
       avatarUrl: texteOuNull(interlocuteur.avatarUrl),
     },
     corridor: {

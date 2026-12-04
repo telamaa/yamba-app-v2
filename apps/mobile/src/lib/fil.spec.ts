@@ -465,3 +465,61 @@ describe('⑦ ce que le lot lit, et ce qu’il ignore ENCORE à dessein', () => 
     expect(filDeLApi(null)).toBeNull();
   });
 });
+
+describe('⑧ le nom de l’interlocuteur est mis en forme À LA LECTURE (D176)', () => {
+  /**
+   * **CE QUE LE RETOUR DE RECETTE DIT, et il ne décrit pas un défaut
+   * d'affichage.** *« La convention première lettre du prénom et du nom en
+   * majuscule n'est toujours pas corrigée dans Messages. »*
+   *
+   * D172 avait placé la règle à l'**écriture** — inscription, profil,
+   * destinataire d'un colis — après avoir compté 487 sites de lecture. C'était
+   * juste pour les comptes à venir, et cela ne disait rien des comptes
+   * existants : la messagerie lisait `User.firstName` tel qu'il avait été saisi,
+   * et la migration de rattrapage n'avait jamais été jouée.
+   *
+   * *Un affichage qui dépend d'une migration dépend de quelqu'un qui pense à la
+   * lancer.* Les DEUX couches cohabitent désormais, et elles ne peuvent pas se
+   * contredire : `nomMisEnForme` est idempotente (fiche dans
+   * `nom-affiche.spec.ts`), ne met jamais rien en minuscule et ne retire aucun
+   * caractère.
+   */
+  it('« enrique » arrive « Enrique » dans le modèle d’affichage', () => {
+    const fil = conversationsDeLApi({
+      items: [conversationBrute({ counterpart: { firstName: 'enrique', avatarUrl: null } })],
+      totalUnread: 0,
+    });
+    expect(fil.items[0].interlocuteur.prenom).toBe('Enrique');
+  });
+
+  it('un prénom composé reçoit ses DEUX majuscules', () => {
+    const fil = conversationsDeLApi({
+      items: [conversationBrute({ counterpart: { firstName: 'jean-pierre', avatarUrl: null } })],
+      totalUnread: 0,
+    });
+    expect(fil.items[0].interlocuteur.prenom).toBe('Jean-Pierre');
+  });
+
+  it('et un nom déjà juste n’est JAMAIS abîmé', () => {
+    /**
+     * C'est l'arbitrage central de D172 : on capitalise, on ne décapitalise
+     * jamais. « McDonald » traverse intact — un `toLowerCase()` de confort
+     * détruirait des noms réels sans réparer le cas visé.
+     */
+    for (const nom of ['McDonald', 'DiCaprio', 'O’Brien', 'Élodie']) {
+      const fil = conversationsDeLApi({
+        items: [conversationBrute({ counterpart: { firstName: nom, avatarUrl: null } })],
+        totalUnread: 0,
+      });
+      expect(fil.items[0].interlocuteur.prenom).toBe(nom);
+    }
+  });
+
+  it('un prénom absent ne devient pas « undefined » à l’écran', () => {
+    const fil = conversationsDeLApi({
+      items: [conversationBrute({ counterpart: { avatarUrl: null } })],
+      totalUnread: 0,
+    });
+    expect(fil.items[0].interlocuteur.prenom).toBe('');
+  });
+});
