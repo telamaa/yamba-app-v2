@@ -24422,6 +24422,202 @@ est propre » vaut autant qu'un audit qui trouve un défaut, à condition de l'a
 
 ---
 
+# Chapitre — Un retour de recette qui ne décrit pas une panne (D171, P1)
+
+Ce chapitre porte sur un cas de figure particulier et fréquent : **le rapport est exact, et le
+code est conforme à sa spécification**. Il n'y a rien à « réparer ». Il y a une décision à
+reprendre.
+
+## La théorie — spécification tenue, intention manquée
+
+Le rapport disait : *« le trajet ne disparaît pas immédiatement »*. Le code faisait :
+
+```tsx
+const retire = !estFavori(trip.id, trip.isFavorite);
+if (!retire) return <TripResultCard trip={trip} />;
+return (
+  <View>
+    <View style={styles.retire} pointerEvents="none">   {/* opacity: 0.4 */}
+      <TripResultCard trip={trip} />
+    </View>
+    <View style={styles.retireBarre}>…« Retiré » · « Annuler »…</View>
+  </View>
+);
+```
+
+Tout y est : le retour est immédiat, l'annulation est à portée, la carte atténuée n'est plus
+tapable (`pointerEvents: 'none'` — un détail soigné). Le commentaire du style explique même
+pourquoi l'opacité vaut 0,4 et non 0,2 : *« il faut encore RECONNAÎTRE le trajet pour décider
+d'annuler »*.
+
+**Le raisonnement est bon et l'effet est manqué.**
+
+> *Une carte encore présente dit « rien ne s'est passé », quelle que soit son opacité.*
+
+C'est la leçon de D98, re-rencontrée : **un effet d'interface ne se raisonne pas, il se
+regarde.** Et il y a un corollaire moins confortable — *on ne peut pas se relire soi-même sur
+un effet* : celui qui a écrit l'opacité 0,4 l'a vue comme « sortie de la liste », parce qu'il
+savait ce qu'elle voulait dire.
+
+## Comment traiter un rapport de ce type
+
+**Ne pas chercher le bug.** Il n'y en a pas, et chercher produit l'une des deux erreurs
+suivantes : conclure « ça fonctionne » et renvoyer le rapport, ou « corriger » un code correct
+en cassant sa raison d'être.
+
+La bonne séquence :
+
+1. **Reproduire, et constater la conformité.** `grep` a montré que la forme était délibérée
+   (un composant `Retirable` dédié, des styles commentés, une décision nommée D148 1A).
+2. **Retrouver la décision, et séparer sa RAISON de sa FORME.** D148 1A voulait que
+   *l'annulation soit gratuite* — le retrait n'est qu'un écart local, rien n'est rechargé. Cette
+   raison est juste et reste. C'est la forme — atténuer sur place — qui est rejetée.
+3. **Vérifier l'autre plateforme avant de concevoir.** Le site faisait déjà la bonne chose
+   (`useFavoriteMutations`, optimiste depuis D46/A59). *Quand une plateforme a raison, la règle
+   transversale a une direction* : aligner la fautive, pas inventer un troisième comportement.
+
+## Ce que la vérification a corrigé dans mon propre réflexe
+
+J'allais écrire, dans l'en-tête du module : *« les guidelines Material donnent 4 à 10 secondes
+pour une Snackbar avec action »*. C'est **faux**, et la doc dit l'inverse de ce que j'allais
+citer :
+
+> *Une Snackbar sans action disparaît « après un minimum de quatre secondes et un maximum de
+> dix », défaut à cinq. Une Snackbar **porteuse d'une action** « doit rester à l'écran jusqu'à
+> ce que l'utilisateur agisse dessus ou la congédie ».*
+
+Notre bandeau porte une action. Material dirait donc de **ne pas** le faire expirer.
+
+Le travail d'ingénierie commence là, et il consiste à décider en connaissance de cause :
+
+- **Pourquoi la règle existe** : protéger quelqu'un qui raterait son **unique** occasion d'agir.
+- **Pourquoi elle ne s'applique pas ici** : remettre un favori se fait depuis le trajet, en un
+  toucher. L'annulation est un **raccourci**, pas la porte unique.
+- **Ce qu'on perd à la suivre** : une fenêtre qui ne se ferme jamais laisse l'écart local
+  contredire le serveur indéfiniment, et le bandeau camper sur l'écran.
+- **Comment honorer son esprit quand on ne suit pas sa lettre** : prendre le **haut** de la
+  fourchette technique (8 s sur 4–10), pas le bas.
+
+> *Une guideline citée de mémoire est une guideline inventée.* Et une guideline qu'on ne suit
+> pas doit être citée **exactement**, parce que c'est son texte qui rend l'écart défendable.
+
+## Pièges payés dans ce lot
+
+### ① Trois pièges créés par la forme nouvelle, aucun visible sans fiche
+
+Faire disparaître un élément d'une liste semble trivial. Les trois conséquences ne le sont pas :
+
+```tsx
+// ❌ l'état vide se juge sur ce que le SERVEUR a servi
+if (trips.length === 0) return <EtatVide … />;
+// ✅ sur ce qui RESTE après les retraits
+if (restants.length === 0) return <EtatVide … />;
+```
+
+Sans cela, retirer son dernier favori donne un **écran blanc sans phrase** — et *un écran vide
+sans phrase se lit comme un chargement qui n'a jamais fini.*
+
+Deuxième conséquence, plus sournoise : si le bandeau n'est rendu que dans la branche « liste
+non vide », **retirer son dernier favori ôte du même geste le moyen de l'annuler**. D'où deux
+occurrences de `<BandeauDannulation>`, et une fiche qui les compte.
+
+Troisième : l'**ordre** des filtres. Retirer d'abord, dater ensuite — sinon l'élément retiré
+réapparaît sous « trajets passés ».
+
+### ② Deux prédicats de temps, et le piège de leur négation
+
+```ts
+export function bandeauEncoreVisible(ouvertA: number, maintenant: number): boolean {
+  const depuis = maintenant - ouvertA;
+  return depuis >= 0 && depuis < FENETRE_DANNULATION_MS;
+}
+
+export function retraitDefinitif(ouvertA: number, maintenant: number): boolean {
+  return maintenant - ouvertA >= FENETRE_DANNULATION_MS;
+}
+```
+
+La seconde n'est **pas** la négation de la première. Avant l'ouverture (`depuis < 0` — horloge
+corrigée par le réseau, changement d'heure), le bandeau n'est pas visible, et le retrait n'est
+pas définitif pour autant : son horloge n'a pas commencé. Un `!bandeauEncoreVisible(...)`
+figerait un retrait qui pouvait encore s'annuler.
+
+*Deux questions voisines, deux fonctions. Le piège est dans la négation.*
+
+### ③ Un repère choisi par sa forme — troisième fois dans la journée
+
+```ts
+const bloc = code.slice(code.indexOf('onAnnulerAction'), code.indexOf('</View>'));
+```
+
+`</View>` apparaît bien avant dans ce fichier : la tranche était **vide**, et une tranche vide
+passe tous les `not.toContain`. Remplacée par un **comptage** :
+
+```ts
+expect(code.match(/oublierLEcart\(annonce\)/g)?.length).toBe(2);
+```
+
+Quand un repère n'est pas unique, compter vaut mieux que découper.
+
+### ④ Supprimer un composant plutôt que le vider
+
+`Retirable` n'existait que pour rendre la carte atténuée. Le réduire à `return
+<TripResultCard …>` aurait laissé une enveloppe sans objet, que quelqu'un réutiliserait dans six
+mois. Il est supprimé — **et ses styles aussi**, ce que la première passe avait oublié : la
+fiche cherchait `retireBarre` et l'a trouvé dans la feuille de styles. *Un style mort est du
+code mort, simplement moins visible.*
+
+### ⑤ Un écart d'un test, expliqué plutôt qu'arrondi
+
+La suite mobile passait de 2 504 à 2 543, soit **+39**, alors que la fiche neuve en compte 38.
+Un diff des comptes par suite a montré l'origine : `argent-dans-la-langue.spec.ts`, 163 → 164.
+Ce balayage existant a ramassé le **nouveau composant** tout seul et l'a validé.
+
+C'est une bonne nouvelle — le recensement du dépôt fonctionne sans qu'on le lui demande — mais
+elle ne valait que parce qu'elle a été cherchée. *Un écart d'un test non expliqué est un écart
+qu'on finit par arrondir, et le suivant passera inaperçu.*
+
+### ⑥ Vérifier les API dans le paquet installé, pas dans sa mémoire
+
+```sh
+grep -oE "Clock_Tick|Confirm|…" node_modules/expo-haptics/build/Haptics.types.d.ts
+grep -nE "action\?:|duration\?:" node_modules/sonner/dist/index.d.ts
+```
+
+Deux vérifications de dix secondes, sur les types **installés** — pas sur la doc en ligne, qui
+décrit une autre version. Elles ont confirmé `AndroidHaptics.Clock_Tick`,
+`ImpactFeedbackStyle.Light`, et la forme `action: { label, onClick }` de `sonner` 2.0.7.
+
+### ⑦ Un périmètre restreint se dit, il ne se rétrécit pas
+
+Le rapport demandait la même correction sur les Souhaits et les Voyageurs. Ni l'un ni l'autre
+n'était faisable sans doublon — suppression serveur confirmée d'un côté, action inexistante de
+l'autre, et les deux pages reconstruites par les lots suivants.
+
+La réponse honnête n'est ni de le faire à moitié, ni de se taire : **nommer le périmètre, dire
+pourquoi, et dire où ça se fera.** Le module porte cette explication dans son en-tête, pour que
+le lecteur du lot suivant la trouve avant de chercher pourquoi il n'y a rien.
+
+## Pour aller plus loin
+
+- **`useSyncExternalStore` et le nombre de hooks** : s'abonner par élément ferait varier le
+  nombre de hooks avec la longueur de la liste, ce que React interdit. D'où l'abonnement à une
+  **version** du magasin, et un filtre pur par-dessus. C'est le motif que D148 1A avait déjà
+  trouvé, et il survit intact à ce lot.
+- **Dérivé contre notifié** : faire remonter un événement depuis l'enfant semble plus direct,
+  mais couple deux composants et oblige à toucher le magasin. Dériver depuis les données
+  déjà présentes coûte un filtre et découple — ici, cela a aussi évité un conflit avec un lot
+  en cours sur le même fichier.
+- **`accessibilityLiveRegion` contre `announceForAccessibility`** : le premier est une propriété
+  de vue qu'Android observe, le second un appel impératif qu'iOS exige. **Les deux sont
+  nécessaires**, et c'est le genre de détail qu'on ne découvre qu'en testant avec les deux
+  lecteurs d'écran — ou en lisant que l'un n'est pas implémenté sur l'autre plateforme.
+- **Annoncer sans voler le focus** : déplacer le focus sur un bandeau interromprait la lecture en
+  cours. `announceForAccessibility` parle sans déplacer — c'est la bonne primitive pour un
+  message transitoire, et la mauvaise pour un dialogue qui attend une réponse.
+
+---
+
 # Chapitre — Corriger 487 sites, ou en corriger zéro (D172)
 
 Ce chapitre porte sur la question qu'on se pose trop tard : **où faut-il placer une
