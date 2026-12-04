@@ -23878,6 +23878,319 @@ décider ne se garde pas « au cas où » — il se relit comme une condition ou
 
 ---
 
+# Chapitre — Vérifier dans la doc plutôt que dans sa mémoire (D168 lot 1b)
+
+Ce lot avait une contrainte apparemment contradictoire : la consigne permanente du 11/10 dit
+*« mobile full natif, jamais le site — ni WebView, ni redirection, ni renvoi textuel »*, et
+la configuration d'un compte de versement passe chez Stripe. Résoudre cette tension **de
+mémoire** aurait donné une réponse plausible et fausse. La résoudre dans la documentation
+officielle a donné une conception entière.
+
+## La théorie — pourquoi une doc officielle n'est pas un détail de procédure
+
+Un fournisseur de paiement n'est pas une bibliothèque : c'est un **tiers régulé** dont les
+contraintes viennent de la loi (vérification d'identité, lutte anti-blanchiment) et non d'un
+choix d'API. Ses interdits ne sont donc pas des préférences qu'on peut contourner avec
+assez d'ingéniosité — ce sont des murs. Et ils sont **écrits**.
+
+Quatre phrases ont décidé de tout ce lot. Les voici, et ce que chacune a tranché.
+
+### ① « Vous ne pouvez pas l'utiliser dans des vues Web intégrées »
+
+> *« L'inscription hébergée par Stripe n'est prise en charge que dans les navigateurs Web.
+> Vous ne pouvez pas l'utiliser dans des vues Web intégrées à des applications mobiles ou de
+> bureau. »*
+
+La solution « native » évidente — une `WebView` dans l'app, qui garde le membre chez nous —
+est **interdite par le fournisseur lui-même**. Elle aurait été écrite, testée, et aurait
+échoué en production chez de vrais Voyageurs.
+
+Mieux : la documentation dit quoi faire à la place. Son exemple iOS ouvre un
+`SFSafariViewController`, son exemple Android un `CustomTabsIntent`. Ce sont exactement les
+deux composants qu'`expo-web-browser` enveloppe :
+
+```ts
+// apps/mobile/src/app/versements.tsx
+await WebBrowser.openAuthSessionAsync(url, RETOUR_DANS_L_APP);
+```
+
+`openAuthSessionAsync` rend `ASWebAuthenticationSession` sur iOS et un Custom Tab sur
+Android (vérifié dans la doc Expo SDK 58). **On fait donc ce que le prestataire prescrit,
+avec le composant que le système fournit** — c'est la doctrine D143 (« un contrôle que le
+système fournit est utilisé, pas redessiné ») appliquée à un parcours entier.
+
+### ② « Il n'existe aucun onboarding Stripe entièrement natif »
+
+Avant de renoncer au natif, il fallait vérifier l'autre piste : les **composants intégrés
+Connect**, qui existent bel et bien en SDK iOS (Swift Package Manager, iOS 15+) et Android.
+La doc de ce SDK dit, de l'inscription de compte :
+
+> *« Les comptes connectés verront s'afficher une vue web authentifiée dans votre
+> application. »*
+> *« Vous ne pouvez pas personnaliser le composant intégré pour éliminer ces vues web. »*
+
+**Même le SDK natif de Stripe se termine par une vue web qu'on ne peut pas retirer.** Il n'y
+avait donc pas de choix entre « natif » et « web » : la vérification d'identité d'un compte
+de paiement passe par une page hébergée, quel que soit le chemin.
+
+C'est ce fait qui réconcilie le lot avec la consigne du 11/10, et la forme de la
+réconciliation existait déjà dans le dépôt — `securite.tsx`, qui énonce qu'*une clé d'accès
+se crée dans le navigateur où on l'utilise* :
+
+> **Un fait du protocole n'est pas une excuse de produit.** Dire « va sur le site » est un
+> renoncement ; dire « cette vérification est hébergée par le prestataire de paiement, et
+> aucune plateforme au monde ne fait autrement » est une information vraie. Ce qui reste
+> natif est l'essentiel : l'état, sa phrase, son geste, la décision d'ouvrir.
+
+### ③ « Le mode production n'accepte que HTTPS »
+
+> *« Vous pouvez utiliser HTTP pour votre refresh_url et votre return_url lorsque vous êtes
+> dans un environnement de test […] mais le mode production n'accepte que HTTPS. »*
+
+La solution évidente — faire revenir Stripe directement sur `yamba://versements` — est
+**impossible**. D'où un détour qu'aucun raisonnement a priori n'aurait trouvé : Stripe revient
+sur une page HTTPS du site, et c'est **cette page** qui rebondit vers l'application.
+
+Et ce détour crée aussitôt une question de sécurité. La tentation est de laisser
+l'application transmettre son adresse de retour, pour que la page la replace dans l'URL :
+
+```ts
+// ❌ Ce qu'il ne faut PAS faire
+const retour = req.query.retour;        // vient du client
+window.location.href = retour;          // redirection ouverte
+```
+
+Ce serait une **redirection ouverte** : n'importe qui pourrait fabriquer un lien de rappel
+renvoyant où il veut, avec le domaine de Yamba dans la barre d'adresse. La règle appliquée :
+
+```ts
+// apps/mobile/src/app/versements.tsx  ET  apps/user-ui/.../StripeCallbackPage.tsx
+const RETOUR_DANS_L_APP = 'yamba://versements';   // une CONSTANTE, des deux côtés
+```
+
+Rien ne voyage. Les deux côtés connaissent la même chaîne, et comme rien dans le code ne les
+oblige à rester en phase (frontière de projet, D93), **une fiche tient ce rôle** :
+
+```ts
+expect(ecran()).toContain("const RETOUR_DANS_L_APP = 'yamba://versements'");
+expect(rappel()).toContain('const RETOUR_DANS_L_APP = "yamba://versements"');
+```
+
+### ④ « Aucun état n'est transmis avec cette URL »
+
+> *« Stripe redirige le compte connecté vers cette URL lorsqu'il termine le flux
+> d'inscription **ou qu'il clique sur Enregistrer pour plus tard** à n'importe quel moment.
+> Cela **ne signifie pas** que toutes les informations ont été recueillies. […] Aucun état
+> n'est transmis avec cette URL. »*
+
+Et, dans l'exemple Swift :
+
+> *« the user may have closed the SFSafariViewController instance before a redirect occurred.
+> Sync with your backend to confirm the correct state. »*
+
+Conséquence, contre-intuitive mais obligatoire : **on ne teste pas l'issue du navigateur.**
+
+```ts
+await WebBrowser.openAuthSessionAsync(url, RETOUR_DANS_L_APP);
+// Pas de `if (resultat.type === 'success')` — voir ci-dessus.
+setMessage(t('ouverture.revenu'));
+await relire();
+```
+
+Un développeur consciencieux écrirait le `if`. Il serait **faux** : succès, annulation ou
+fermeture, seul le serveur sait où en est le compte. Et cette relecture inconditionnelle a un
+effet secondaire précieux — elle rend le parcours **correct dans Expo Go**, où le schéma est
+`exp://` et où le rebond `yamba://` ne fonctionne pas du tout. *Un confort qui tombe en panne
+ne doit pas emporter la correction avec lui.*
+
+Une fiche interdit le `if` de revenir :
+
+```ts
+expect(bloc).toContain('await relire()');
+expect(bloc).not.toMatch(/\.type === ['"]success['"]/);
+expect(bloc).not.toMatch(/\.type === ['"]cancel['"]/);
+```
+
+## Pièges payés dans ce lot
+
+### ① Une porte derrière un retour anticipé est inatteignable par construction
+
+Le symptôme rapporté était « la page de configuration Stripe est introuvable ». La cause
+n'était ni un lien manquant, ni une route cassée :
+
+```tsx
+// apps/user-ui/src/components/dashboard/sections/FinancesSection.tsx
+function WalletTab({ data, … }) {
+  if (data.items.length === 0) {
+    return <EmptyState … />;      // ← sortie
+  }
+  …
+  {isCarrier && <button onClick={openStripe}>{t("stripeCta")}</button>}   // ← la SEULE porte
+}
+```
+
+La porte est après la sortie, et la sortie se déclenche quand il n'y a **aucun versement
+passé**. Donc celui qui doit configurer son compte est exactement celui qui ne peut pas
+l'atteindre.
+
+**La leçon généralise.** Quand une fonctionnalité est « introuvable », chercher dans cet
+ordre : (1) le lien existe-t-il ? (2) la route répond-elle ? (3) **le code qui porte le lien
+est-il atteint ?** La troisième question est celle qu'on oublie, et c'est la forme de D104 —
+la règle juste, du mauvais côté de la condition.
+
+### ② Une correction d'atteignabilité se recommet une ligne plus bas
+
+Ajouter l'entrée dans `NAV_GROUPS` ne suffisait pas :
+
+```ts
+export const MOBILE_TAB_SECTIONS: Record<MobileTab, SectionKey[]> = {
+  finances: ["finances", "payouts"],    // ← sans « payouts » ici, inatteignable sous 1024 px
+  …
+};
+```
+
+`MOBILE_TAB_SECTIONS` est la nav du site sous 1024 px. Une section absente de cette table n'a
+aucun onglet qui la contienne — **le défaut même qu'on répare, recommis dans le fichier où on
+le répare.** Quand un dépôt a deux navigations, une destination nouvelle doit entrer dans les
+deux, et une fiche doit le demander.
+
+### ③ Inventer un vocabulaire que le dépôt possède déjà
+
+Le premier jet de `etat-de-versement.ts` déclarait ses tons :
+
+```ts
+// ❌ premier jet
+export const TONS_DE_VERSEMENT = ['neutre', 'attention', 'patience', 'succes'] as const;
+```
+
+Or `ton-du-statut.ts` (D133) nomme déjà cinq tons, **des deux côtés**, pour les neuf statuts
+d'envoi et les six de trajet : `neutre | encours | attention | fait | alerte`. Deux
+vocabulaires auraient fait peindre le même sens de deux façons.
+
+```ts
+// ✅ les noms sont RECOPIÉS d'une source existante, et une fiche confronte les deux listes
+export const TONS_DE_VERSEMENT = ['neutre', 'encours', 'attention', 'fait', 'alerte'] as const;
+```
+
+```ts
+it('les tons sont ceux de `ton-du-statut.ts`, pas un second vocabulaire', () => {
+  for (const ton of TONS_DE_VERSEMENT) expect(Object.keys(TONS)).toContain(ton);
+});
+```
+
+*Une source de vérité que l'on n'importe pas est un commentaire* (D110). Le réflexe à prendre
+avant de nommer un ensemble de valeurs : **grep le dépôt pour le concept, pas pour le nom
+qu'on vient de choisir.**
+
+Détail qui mérite sa ligne : `alerte` reste **volontairement inutilisé**. Aucun des cinq états
+n'est un échec, et une fiche l'épingle — un compte non configuré est un compte qui n'a pas
+commencé, pas un compte rejeté.
+
+### ④ Le détecteur qui contient le défaut qu'il cherche — sixième fois
+
+```ts
+// ❌ rouge, et pour la mauvaise raison
+expect(ecran()).not.toMatch(/\bWebView\b/);
+```
+
+L'en-tête de `versements.tsx` écrit « ni WebView » pour expliquer qu'il n'en utilise pas.
+Même chose pour `StripeCallbackPage.tsx`, qui cite `detailsSubmitted && chargesEnabled` afin
+de dire qu'il ne s'en sert plus.
+
+La correction n'est pas d'assouplir la fiche mais de **dépouiller la source** — une seule
+fois, pour toutes les recherches d'absence du fichier :
+
+```ts
+const sansCommentaires = (code: string): string =>
+  code
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/^[ \t]*\/\/.*$/gm, ' ')
+    .replace(/\/\/.*$/gm, ' ');
+```
+
+Et un piège dans le piège : le docblock qui **expliquait** ce détecteur contenait une
+fermeture de bloc littérale, qui a fermé le commentaire et empêché **toute la suite** de se
+charger (`Test suite failed to run`, 0 fiche). Quand on écrit sur la syntaxe des
+commentaires, on ne cite pas la syntaxe en clair.
+
+### ⑤ Une fiche qui contredit le contrat qu'elle garde
+
+`page-de-parametres.spec.ts` exigeait :
+
+```ts
+expect(porteUneValeur && porteUnControle).toBe(false);   // ✅ juste
+expect(porteUneValeur || porteUnControle).toBe(true);    // ❌ interdit le troisième cas
+```
+
+Le gabarit, lui, dit trois choses concordantes : son en-tête — « une valeur, un contrôle, **ou
+rien** » —, son garde `rangeeValide` qui rend `n <= 1`, et son rendu qui pose un chevron dès
+qu'il y a un geste. Le commentaire **au-dessus** de ces deux lignes énonçait déjà la bonne
+règle (« ce qu'il faut tenir, c'est *jamais les DEUX* »), et la ligne suivante affirmait le
+contraire.
+
+La correction fait porter la fiche par le garde lui-même, pour qu'elles ne puissent plus
+divergir :
+
+```ts
+expect(rangeeValide({ valeur: porteUneValeur ? 'x' : undefined, controle: porteUnControle }))
+  .toBe(true);
+```
+
+**Comment reconnaître ce défaut** : une fiche resserrée sur la page du jour plutôt que sur le
+gabarit. Celle-ci l'avait déjà été deux fois ; c'était la troisième.
+
+### ⑥ Un chiffre déduit n'est pas un chiffre mesuré — trois fois en une journée
+
+Le tableau de chiffres de ce lot a été écrit **faux** une première fois : « mobile 2 487 »,
+« user-ui 676 », déduits d'une mesure prise avant que #498 et #499 n'atterrissent, puis
+corrigés d'un delta estimé. Les vraies valeurs sont **2 491** et **675**.
+
+La même journée avait déjà vu deux fusions corriger des chiffres périmés pour la même raison.
+*Une base qui bouge périme toutes les mesures prises dessus, y compris les justes.*
+
+### ⑦ Lire le bon `package.json`
+
+Une première vérification a conclu qu'`expo-web-browser` était absent et qu'il faudrait
+l'ajouter. Faux : il est déclaré dans `apps/mobile/package.json` — c'est la racine qui avait
+été interrogée. Les dépendances Expo vivent dans le manifeste de l'app. **Zéro dépendance
+nouvelle** était donc le bon résultat, et il n'a tenu qu'à une seconde vérification.
+
+### ⑧ Deux homonymes, un mort et un vivant
+
+`components/carrier/OnboardingBanner.tsx` portait
+`href="/apps/user-ui/src/app/%5Blocale%5D/carrier/onboarding"` — un chemin de **fichier**
+encodé en URL. Spectaculaire, et **sans aucun importeur** : le bandeau réellement monté est
+son homonyme de `trips/list/MyTripsShared.tsx`.
+
+```sh
+# le réflexe avant de « corriger » un défaut visible
+grep -rn "carrier/OnboardingBanner" apps/user-ui/src   # → seulement ses propres commentaires
+```
+
+*Un fichier mort qui porte un défaut spectaculaire attire les corrections et détourne de la
+cause réelle.* Il est supprimé, et une fiche vérifie les deux choses : qu'il a disparu, et
+que le vivant est resté.
+
+## Pour aller plus loin
+
+- **`ASWebAuthenticationSession` vs `SFSafariViewController`** : le premier est conçu pour
+  les parcours d'authentification (il sait se refermer sur un schéma de retour et partage les
+  cookies du navigateur système), le second est un navigateur intégré généraliste. C'est
+  pourquoi `openAuthSessionAsync` convient à la configuration (retour attendu) et
+  `openBrowserAsync` au tableau de bord (consultation, pas de retour).
+- **Redirection ouverte (*open redirect*)** : la famille de failles où une page accepte une
+  destination fournie par le client. Le remède appliqué ici est le plus simple et le plus
+  solide : **ne rien accepter**. Quand une destination doit varier, la bonne forme est une
+  liste blanche côté serveur, jamais une validation de chaîne côté client.
+- **Les cinq états et l'état inconnu** : le motif général s'appelle *forward compatibility*.
+  Un client déployé verra un jour une valeur que son auteur ne connaissait pas. Les deux
+  mauvaises réponses sont de planter et de retomber sur le premier cas ; la bonne est un cas
+  **explicite** dont la phrase existe dans les dictionnaires (`etats.inconnu`), avec aucun
+  geste proposé.
+- **`useSyncExternalStore` et les mémoires de processus** : le dépôt préfère des mémoires de
+  module à un cache de requêtes pour les états simples (`favoris-state.ts`, `last-search.ts`).
+  Le prix à connaître est que ces mémoires doivent être **vidées à la déconnexion**, et
+  chacune explicitement — c'est l'objet du chantier P0 ouvert le même jour.
 # Chapitre — Corriger une fuite, ou corriger ce qui la rend possible (D170, P0)
 
 Ce chapitre porte sur une distinction qui décide de la valeur d'une correction : **réparer le

@@ -29349,6 +29349,240 @@ qui partagent leurs titres se résout en rendant à chacune ses titres.*
 
 ---
 
+# D168 — Les versements atteignables sur les trois fronts (lot 1b/4) — 04/12/2026
+
+Le lot 1a a donné au serveur un verdict unique sur cinq états. Celui-ci le met à l'écran sur
+iOS, Android et le web, et corrige la raison pour laquelle la page de configuration était
+introuvable.
+
+## La cause racine, et elle n'est pas un oubli de lien
+
+`FinancesSection.tsx` porte un onglet « Portefeuille » (`WalletTab`) dont la **première
+instruction** est :
+
+```tsx
+if (data.items.length === 0) {
+  return <EmptyState … />;
+}
+```
+
+Le seul bouton menant à Stripe (`stripeCta`, l. 171) se trouve **après** ce retour. Donc un
+Voyageur qui n'a reçu aucun versement — exactement celui qui doit configurer son compte — ne
+l'a jamais vu.
+
+**Une porte placée derrière un retour anticipé conditionné par l'usage de ce qu'elle ouvre
+est inatteignable par construction.** C'est la forme du défaut de D104 (la règle juste, du
+mauvais côté de la condition), transposée d'une sortie à une porte. Aucun lien ne manquait :
+c'est l'ordre des instructions qui fermait la porte.
+
+## La destination est PERMANENTE, et ne dépend d'aucune donnée
+
+`dashboard.config.ts` reçoit une `SectionKey` `payouts`, dans le groupe « Compte », juste
+après « Finances » — *« Finances » dit COMBIEN, « Versements » dit PAR OÙ*. Elle n'est
+conditionnée ni par le rôle, ni par l'existence d'un compte Stripe, ni par un historique :
+l'état « compte à créer » est un état légitime de la page, pas une raison de la cacher.
+
+**Et la moitié qu'on oublie** : `MOBILE_TAB_SECTIONS` est la nav du site sous 1024 px. Une
+section absente de cette table n'a aucun onglet qui la contienne et **redevient
+inatteignable** — le défaut même que ce lot répare, recommis une ligne plus bas. D'où
+`finances: ["finances", "payouts"]`.
+
+## Ce que la doc Stripe impose, vérifié le 04/12/2026
+
+Quatre phrases de la documentation officielle commandent la conception. Elles sont citées
+dans les en-têtes du code, parce qu'un lecteur futur jugera « simplifiable » ce qui ne l'est
+pas.
+
+**① Une WebView est interdite par Stripe lui-même.** *« L'inscription hébergée par Stripe
+n'est prise en charge que dans les navigateurs Web. Vous ne pouvez pas l'utiliser dans des
+vues Web intégrées à des applications mobiles ou de bureau. »* L'exemple iOS de Stripe ouvre
+un `SFSafariViewController`, son exemple Android un `CustomTabsIntent` — précisément ce que
+`WebBrowser.openAuthSessionAsync` enveloppe (`ASWebAuthenticationSession` / Custom Tabs).
+
+**Et le SDK natif n'y changerait rien** : les composants intégrés Connect existent en Swift
+et en Kotlin, mais leur propre documentation dit de l'inscription de compte que *« les
+comptes connectés verront s'afficher une vue web authentifiée dans votre application »* et
+que *« vous ne pouvez pas personnaliser le composant intégré pour éliminer ces vues web »*.
+**Il n'existe aucun onboarding Stripe entièrement natif, à aucun prix.** La consigne du
+11/10 (« jamais le site ») est donc honorée comme `securite.tsx` l'honore : en énonçant un
+**fait du protocole**, vrai de toute plateforme qui encaisse de l'argent, et non une excuse
+de Yamba. Ce qui reste natif est l'essentiel : l'état, sa phrase, son geste, la décision
+d'ouvrir.
+
+**② `yamba://` est impossible comme URL de retour.** *« Le mode production n'accepte que
+HTTPS »* pour `return_url` et `refresh_url`. Le téléphone revient donc par la page de rappel
+du site, qui rebondit vers l'application. L'adresse du rebond est une **constante des deux
+côtés** : si l'application avait envoyé la sienne pour la faire replacer dans l'URL, cette
+page deviendrait une **redirection ouverte**. Une fiche vérifie que les deux fichiers
+écrivent la même chaîne.
+
+**③ Le retour ne dit jamais « réussi ».** *« Aucun état n'est transmis avec cette URL »*, et
+dans l'exemple Swift : *« the user may have closed the SFSafariViewController instance before
+a redirect occurred. Sync with your backend to confirm the correct state. »* Le statut est
+donc relu sur les **trois** issues (`success`, `cancel`, `dismiss`), **sans aucun test sur
+`result.type`**. C'est la seule mécanique de correction — et c'est elle qui rend le parcours
+juste dans Expo Go, où le schéma est `exp://` et où le rebond ne fonctionne pas du tout. *Un
+confort qui tombe en panne ne doit pas emporter la correction avec lui.*
+
+**④ La `refresh_url` doit refabriquer un lien.** *« Elle doit appeler une méthode sur votre
+serveur pour créer un nouveau lien de compte avec les mêmes paramètres et rediriger. »* La
+page de rappel affichait « configuration incomplète » et attendait un clic : le membre
+revenait d'un lien périmé — ce qui arrive en **quelques minutes**, donc souvent — et devait
+redemander lui-même ce que le contrat dit de refaire automatiquement.
+
+## Deux booléens pour cinq situations
+
+`StripeCallbackPage` jugeait avec `data.detailsSubmitted && data.chargesEnabled` et
+n'affichait que deux issues. Un compte **en cours de vérification** (tout est envoyé, rien à
+faire) et un compte **à qui Stripe réclame une pièce d'identité** recevaient donc le même
+écran et le même bouton « Réessayer Stripe ». La page ne juge plus : elle renvoie vers
+`/dashboard/payouts`, qui porte les cinq états.
+
+## Le ton n'est pas réinventé, il est emprunté
+
+Le premier jet de `etat-de-versement.ts` déclarait ses propres tons — « patience », « succes ».
+Or `ton-du-statut.ts` (D133) nomme déjà cinq tons **des deux côtés**, pour les neuf statuts
+d'envoi et les six de trajet. *Une source de vérité que l'on n'importe pas est un
+commentaire* (D110) : un second vocabulaire aurait fait peindre le même sens de deux façons.
+Les tons sont donc recopiés d'elle, et une fiche confronte les deux listes.
+
+`alerte` reste **volontairement libre** : aucun des cinq états n'est un échec. Un compte non
+configuré est un compte qui n'a pas commencé, pas un compte rejeté — le peindre en rouge
+alarmerait sur un geste jamais tenté.
+
+## L'état inconnu, qui n'est pas un cas d'école
+
+Un sixième état (`REFUSE`) est nommé en dette. Le jour où le serveur le servira, les
+applications déjà installées ne le connaîtront pas. Un front qui retomberait sur
+« configure ton compte » enverrait dans un formulaire d'inscription quelqu'un dont le compte
+vient d'être **refusé**. `apparenceDeVersement` rend donc, pour tout état inconnu, le ton
+neutre et **aucun geste** : *quand on ne sait pas, on ne propose pas* — D83 appliqué à un
+geste plutôt qu'à une phrase.
+
+Même raison pour l'**échec de lecture**, qui n'est pas un état du compte : il ne traverse pas
+la table des apparences, ne peint rien, ne propose rien, et offre de réessayer. *Afficher le
+premier des cinq faute de réponse serait affirmer quelque chose que le serveur n'a pas dit.*
+
+## Les identifiants techniques n'atteignent jamais l'écran
+
+Le serveur sert `requirements.currently_due`, `past_due`, `errors` — des chaînes comme
+`individual.verification.document`. Elles ne s'affichent **jamais** : c'est le défaut de D83,
+et Stripe peut les renommer sans préavis. Seul leur **nombre** est dit, par
+`nombreDExigences`, qui dédoublonne les trois listes — Stripe répète volontiers la même
+exigence dans `past_due` **et** `currently_due`, et la compter deux fois ferait chercher une
+deuxième pièce qui n'existe pas.
+
+## Le bandeau mort, et pourquoi il valait une suppression
+
+`apps/user-ui/src/components/carrier/OnboardingBanner.tsx` portait
+`href="/apps/user-ui/src/app/%5Blocale%5D/carrier/onboarding"` — un **chemin de fichier
+encodé en URL**, qui n'a jamais pu mener nulle part. Il n'avait **aucun importeur** : le
+bandeau réellement monté est son homonyme de `trips/list/MyTripsShared.tsx`, importé par
+`MyTripsList.tsx`. *Un fichier mort qui porte un défaut spectaculaire attire les corrections
+et détourne de la cause réelle* — c'est le temps que ce leurre avait déjà coûté.
+
+## RGPD
+
+La page dit, une fois et en clair, **à quoi servent ces données**, l'obligation légale
+derrière la vérification d'identité, et **ce que Yamba ne voit jamais** : l'IBAN vit chez
+Stripe (D65 1A, qui fait du lien vers le tableau de bord un geste sous fenêtre sudo). *Un
+parcours de vérification sans sa raison se lit comme une intrusion.*
+
+## Le détecteur contenait le défaut qu'il cherchait
+
+Deux fiches du bloc ⑤ ont rougi au premier passage : l'en-tête de `versements.tsx` écrit
+« ni WebView » et celui de `StripeCallbackPage.tsx` cite `detailsSubmitted && chargesEnabled`
+pour dire qu'il ne s'en sert plus. **Sixième fois dans ce dépôt qu'une fiche vise le MOT
+plutôt que l'USAGE.** Toute recherche d'absence passe désormais par `sansCommentaires()`, et
+la correction est structurelle plutôt que locale.
+
+Au passage, un piège de forme : un docblock expliquant ce détecteur contenait une **fermeture
+de bloc littérale**, qui a fermé le commentaire et empêché **toute la suite** de se charger.
+
+## Deux fiches existantes corrigées, pas contournées
+
+**`page-de-parametres.spec.ts`** exigeait « une valeur **OU** un contrôle » sur chaque rangée,
+et interdisait donc le troisième cas que le gabarit a **toujours** permis : son en-tête dit
+« une valeur, un contrôle, **ou rien** », `rangeeValide` rend `n <= 1`, le rendu pose un
+chevron dès qu'il y a un geste, et le libellé accessible traite `valeur === undefined`
+explicitement. Son propre commentaire énonçait déjà la bonne règle (« ce qu'il faut tenir,
+c'est *jamais les DEUX* ») et la ligne suivante affirmait le contraire. *Une fiche qui
+contredit le contrat qu'elle garde fait échouer l'usage correct* — et c'est la troisième fois
+que celle-ci était resserrée sur la page du jour plutôt que sur le gabarit.
+
+La rangée « Versements » ne montre **rien** à droite, et c'est un choix : `parametres.tsx` ne
+fait aucun appel réseau, donc une valeur y afficherait un état qu'il ne connaît pas. *Un
+contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle vide* (D100).
+
+**`activite-et-profil.spec.ts`** nommait « versement » parmi les six groupes sans écran
+natif : deux des six existent désormais (la sécurité par D156, les versements par ce lot).
+Une raison écrite qui survit à son objet devient un mensonge silencieux.
+
+## Le recensement d'A224 a fait son office en une seconde
+
+`apps/user-ui/src/lib/etat-de-versement.ts` est apparu dans la liste des modules purs
+« oubliés » dès sa création. La réponse n'est pas une exception mais **une fiche** : la
+comparaison octet pour octet garde l'**égalité** de deux fichiers, jamais le
+**comportement** d'une règle — *une règle fausse des deux côtés reste verte*, et c'est ce qui
+avait coûté cinq lots avant A224.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 464 | **2 504** (116 suites, +40) |
+| user-ui | 664 | **675** (39 suites, +11) |
+| auth-service | 751 | **761** (73 suites, +10) |
+| trip · deal · notification · message | 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 408 | **5 469** |
+
+**Ce tableau a été écrit faux DEUX fois, pour deux raisons différentes, et les deux valent
+d'être nommées.**
+
+*La première* : un premier jet portait « mobile 2 487 » et « user-ui 676 », **déduits** de la
+mesure faite avant que #498 et #499 n'atterrissent, puis corrigés d'un delta estimé. Les
+vraies valeurs étaient 2 491 et 675. *Un chiffre déduit n'est pas un chiffre mesuré.*
+
+*La seconde* : la correction elle-même est devenue fausse une heure plus tard, parce que
+**#500 a été fusionnée six minutes avant que cette branche ne soit poussée** — et qu'elle
+avait été créée depuis un `origin/dev` récupéré plus tôt dans la session. L'écart du lot est
+resté le même (+40 · +11 · +10), seule la BASE avait bougé. *On rafraîchit la référence juste
+avant de brancher, pas celle qu'on a sous la main* — et quand la base bouge, on recompte, on
+ne rattrape pas.
+
+## Ce que l'absence de CI a appris, et ce n'était pas une lenteur
+
+À son ouverture, #501 n'affichait **qu'un seul contrôle** — « Branches sans PR », le 22ᵉ, qui
+vient d'un workflow séparé déclenché par le `push`. Les 21 requis étaient absents, et aucun
+run `ci.yml` n'existait pour cette tête de branche (une seule *check-suite*, un seul run).
+
+La cause : **la PR était en conflit**. GitHub ne peut alors pas calculer la réf
+`refs/pull/N/merge`, donc **aucun workflow `pull_request` ne se déclenche**. Une PR en
+conflit est silencieuse, pas rouge.
+
+Deux leçons, et la seconde est la plus coûteuse :
+
+> **Une PR en conflit ne reçoit AUCUN contrôle.** C'est la même famille que « une PR empilée
+> reçoit zéro contrôle » déjà nommée dans ce dépôt : l'absence de contrôle ne se distingue
+> pas, à l'œil, d'un contrôle qui n'a pas encore fini.
+
+> Et c'est pour cela que *« CI OK » se vérifie en COMPTANT les contrôles.* La surveillance
+> mise en place ici a d'abord conclu « 22 contrôles, 0 échec » sur **un** contrôle : sa
+> condition de sortie se satisfaisait du premier arrivé. Elle compare désormais la liste des
+> contrôles joués aux **21 requis nommément** — *comparer deux totaux, c'est déjà faire
+> confiance à l'un des deux.*
+
+**Zéro dépendance nouvelle** : `expo-web-browser@58.1.0` était déjà déclaré dans
+`apps/mobile/package.json` (une première lecture avait conclu l'inverse en interrogeant le
+`package.json` de la RACINE — les dépendances Expo vivent dans celui de l'app).
+
+## Dette NOMMÉE, non corrigée
+
+**`#FF9900` est écrit 430 fois dans 147 fichiers du site**, dont **23 déclarations séparées
+de `const MANGO`** — deux d'entre elles `export`ées, donc la source existait et vingt et un
+fichiers l'ont recopiée. C'est D110 (`max-w-7xl`, 51 occurrences / 37 fichiers) à l'échelle
+du site, et c'est un lot à part : cette section ajoute deux occurrences en suivant le motif
+dominant plutôt qu'en créant une 24ᵉ constante locale.
 # D170 — Une session a une seule sortie (P0 sécurité) — 04/12/2026
 
 Signalement de l'utilisateur : *« j'étais connecté avec le compte A, déconnecté après une
@@ -29530,10 +29764,17 @@ pas été une donnée perdue mais une donnée **recopiée** dans la réservation
 
 | | avant | après |
 |---|---|---|
-| mobile | 2 464 | **2 488** (116 suites, +24) |
-| user-ui | 664 | **677** (39 suites, +13) |
-| auth · trip · deal · notification · message | 751 · 514 · 787 · 136 · 92 | **inchangés** |
-| **Total** | 5 408 | **5 445** |
+| mobile | 2 504 | **2 528** (117 suites, +24) |
+| user-ui | 675 | **688** (40 suites, +13) |
+| auth · trip · deal · notification · message | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 469 | **5 506** |
+
+**Ce tableau a été RE-MESURÉ après la fusion de #501, et c'est la cinquième fois de la
+journée que la base bouge sous une mesure.** Les premiers chiffres (2 488 / 677, base 5 408)
+étaient justes le jour où ils ont été pris, et faux une heure plus tard. *L'écart du lot n'a
+jamais changé — +24 et +13* : c'est lui qui décrit le travail, et c'est pourquoi il est écrit
+à côté du total. **La leçon de procédé qui en sort, et elle est générale dans ce dépôt : ce
+qui se recopie d'un lot à l'autre est l'ÉCART, jamais le TOTAL.***
 
 *Deux chiffres de ce tableau ont été faux avant d'être mesurés, et les deux pour la même
 raison. Le « avant » de `user-ui` était noté 673 — un état INTERMÉDIAIRE de cette branche, pas

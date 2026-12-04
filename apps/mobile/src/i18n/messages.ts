@@ -26,6 +26,7 @@ import searchEn from '../../messages/en/search.json';
 import shipmentEn from '../../messages/en/shipment.json';
 import tabsEn from '../../messages/en/tabs.json';
 import tripDetailEn from '../../messages/en/tripDetail.json';
+import versementsEn from '../../messages/en/versements.json';
 import welcomeEn from '../../messages/en/welcome.json';
 import authFr from '../../messages/fr/auth.json';
 import bookingFr from '../../messages/fr/booking.json';
@@ -43,6 +44,7 @@ import searchFr from '../../messages/fr/search.json';
 import shipmentFr from '../../messages/fr/shipment.json';
 import tabsFr from '../../messages/fr/tabs.json';
 import tripDetailFr from '../../messages/fr/tripDetail.json';
+import versementsFr from '../../messages/fr/versements.json';
 import welcomeFr from '../../messages/fr/welcome.json';
 
 export const MESSAGES = {
@@ -63,6 +65,7 @@ export const MESSAGES = {
     shipment: shipmentFr,
     tabs: tabsFr,
     tripDetail: tripDetailFr,
+    versements: versementsFr,
     welcome: welcomeFr,
   },
   en: {
@@ -82,6 +85,7 @@ export const MESSAGES = {
     shipment: shipmentEn,
     tabs: tabsEn,
     tripDetail: tripDetailEn,
+    versements: versementsEn,
     welcome: welcomeEn,
   },
 } satisfies Record<SupportedLocale, Record<string, unknown>>;

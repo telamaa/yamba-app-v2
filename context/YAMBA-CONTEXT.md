@@ -3109,6 +3109,23 @@ touche autant de sites d'invalidation. Lot a part (defense en profondeur).
 
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)
 
+**Ouvertes, nommees par D168 lot 1b (04/12/2026) :**
+- **Le mangue est ecrit 430 fois dans 147 fichiers du site, dont 23 declarations
+  separees de `const MANGO = "#FF9900"`** — deux d'entre elles EXPORTEES, donc la
+  source existait et vingt et un fichiers l'ont recopiee. C'est exactement le
+  defaut que D110 a corrige pour `max-w-7xl` (51 occurrences / 37 fichiers), a
+  l'echelle du site entier. MESURE, non estime. Lot a part : la correction est un
+  jeton unique + une fiche qui interdit le litteral ailleurs, sur le modele de
+  `lib/layout/largeur-de-page.ts`.
+- **Un sixieme etat de versement (`REFUSE`) n'existe pas encore cote serveur.** Les
+  deux fronts le supportent DEJA sans le connaitre : tout etat inconnu rend le ton
+  neutre et AUCUN geste (sinon un compte refuse renverrait son titulaire dans un
+  formulaire d'inscription). Le ton `alerte` lui est reserve et volontairement
+  inutilise par les cinq etats actuels.
+- **`usePersistedFormState` (site) n'a AUCUN consommateur** et sa fonction d'oubli
+  porte le commentaire « a utiliser lors du logout » sans que rien ne l'appelle.
+  Code mort, trouve pendant l'audit P0. A supprimer ou a brancher, pas a laisser.
+
 **Ouvertes, nommees par D128 (29/11/2026) :**
 - ~~Un billet refuse ne dit pas POURQUOI~~ FERMEE par **D129** le meme jour :
   le motif est un champ DERIVE (`ticketRejectionReason` dans `TripWithActions`,
