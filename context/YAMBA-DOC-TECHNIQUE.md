@@ -29993,6 +29993,379 @@ comportement d'une règle.
 
 ---
 
+# D172 — Un nom s'écrit comme son porteur l'écrit — 04/12/2026
+
+Demande : *« Les noms et prénoms doivent toujours s'afficher avec une majuscule initiale,
+partout […] Crée un utilitaire de formatage partagé utilisé à tous les endroits, plutôt que
+des corrections au cas par cas. »*
+
+## Le constat, compté
+
+| | occurrences | fichiers |
+|---|---|---|
+| `.firstName` | **487** | **196** |
+| `.lastName` | 156 | 80 |
+| copies de la logique d'initiales | — | 19 |
+
+**Corriger la capitale à l'affichage demanderait de toucher 487 sites, et d'en oublier** : les
+e-mails, les reçus et les notifications ne passent par aucun composant.
+
+## La décision : normaliser à la frontière, pas à l'affichage
+
+Le nom est mis en forme quand il est **écrit** — inscription, profil, destinataire d'un colis.
+Tout ce qui le lit ensuite reçoit une valeur déjà juste.
+
+> *Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+C'est aussi ce qui répond littéralement à la demande : « plutôt que des corrections au cas par
+cas ». Trois points d'écriture, et **zéro site d'affichage touché**.
+
+## L'arbitrage central : on capitalise, on ne décapitalise jamais
+
+Le dépôt faisait ceci, dans `format-user.ts` :
+
+```ts
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+```
+
+Ce `toLowerCase()` **détruit des noms réels** :
+
+| saisi | ancienne version | D172 |
+|---|---|---|
+| `McDonald` | ~~Mcdonald~~ | **McDonald** |
+| `DiCaprio` | ~~Dicaprio~~ | **DiCaprio** |
+| `van der Sar` | ~~Van der sar~~ | **van der Sar** |
+| `LeBlanc` | ~~Leblanc~~ | **LeBlanc** |
+| `jean-pierre` | ~~Jean-pierre~~ | **Jean-Pierre** |
+| `o'neil` | ~~O'neil~~ | **O'Neil** |
+
+Et il **ne réparait même pas le cas visé** : le trait d'union n'ouvrait pas de composant.
+
+> *Un nom est la façon dont son porteur l'écrit.* Une normalisation agressive n'est pas une
+> amélioration : c'est une correction imposée à quelqu'un sur son propre nom, et elle se
+> trompe sur des noms parfaitement courants.
+
+La règle retenue ne met en capitale que **la première lettre d'un composant qui commence par
+une minuscule**, et ne touche à rien d'autre. Une fiche de balayage le vérifie caractère par
+caractère : pour toute entrée, chaque caractère de la sortie est soit identique, soit la
+capitale de l'entrée — **jamais sa minuscule**.
+
+Conséquence qui règle une contrainte de la demande : **la fonction est non destructrice par
+construction**, donc il n'y a aucun nom « déjà vérifié » à ne pas écraser.
+
+## Les particules : la règle la plus juste est de ne pas deviner
+
+L'usage français veut « Charles **de** Gaulle ». Mais « **De** Niro » garde sa capitale,
+« **Van** Damme » aussi alors que « **van** der Sar » non, et « **Du** Bois » américain
+s'oppose à « **du** Bois » français.
+
+> **Distinguer ces cas demande de connaître la personne, pas la chaîne.**
+
+Toute table de particules se trompera sur une partie des membres, et elle se trompera en
+**décapitalisant** — c'est-à-dire de façon visible et vexante. La règle est donc : une
+particule saisie en minuscule le reste, **et une particule saisie en capitale n'est jamais
+rabaissée**. La table est ainsi inoffensive : au pire une particule reste en minuscule alors
+qu'elle méritait sa capitale, et le membre peut la corriger en la saisissant ainsi.
+
+### Trois de mes décisions ont été corrigées par les fiches
+
+1. **Le premier jet capitalisait la particule EN TÊTE** (« de gaulle » → « De Gaulle »), en se
+   disant que c'est l'usage des formulaires. Deux fiches l'ont contredit immédiatement : *« van
+   der Sar » et « de Sá » sont des noms de FAMILLE dont la particule est en tête*, et un nom de
+   famille s'affiche toujours après un prénom. La condition « sauf en tête » abîmait exactement
+   les noms qu'elle prétendait servir. **La règle finale est plus simple, et c'est le signe
+   qu'elle est juste.**
+2. **L'initiale publique prenait `charAt(0)` tout court**, donnant « Marie d. » pour « de la
+   Fontaine » et « Enrique v. » pour « van der Sar ». *Une abréviation dont le but est de
+   rester reconnaissable ne peut pas se réduire à une particule*, qui est précisément la partie
+   du nom qui n'identifie personne. Elle saute désormais les particules.
+3. **La première boucle indexait la chaîne par `resultat.length`** en la parcourant avec
+   `for…of` : cela mélange unités UTF-16 et points de code, et se décale au premier caractère
+   hors du plan de base. Remplacée par un découpage qui **garde les séparateurs** — un
+   `split`/`join` normaliserait l'apostrophe courbe en droite, donc modifierait le nom.
+
+## Un alias, CINQ déclarations
+
+Le piège nommé dans le CLAUDE.md, payé entièrement :
+
+| où | pourquoi |
+|---|---|
+| `tsconfig.base.json` | `tsc` le résout |
+| `apps/auth-service/webpack.config.js` | **`nx serve` ne lit pas `tsconfig`** |
+| `apps/deal-service/webpack.config.js` | idem |
+| `apps/user-ui/tsconfig.json` + son `include` | son `paths` **remplace** celui de la base ; et un alias sans `include` passe la résolution puis échoue en `TS6307` |
+| `apps/user-ui/tsconfig.spec.json` | le site a **deux** programmes TypeScript (A224) |
+| `apps/user-ui/jest.config.ts` | **trouvé par une fiche du harnais**, qui exige que jest connaisse les mêmes alias que `tsconfig.spec.json` |
+
+Six en comptant l'`include`. *Un alias manquant à l'un d'eux passe quatre contrôles et échoue
+au cinquième* — et c'est une fiche existante qui a trouvé le dernier.
+
+## La migration est réversible, et c'est une exigence
+
+`backfill-nom-mis-en-forme.ts` écrit **les valeurs d'origine de chaque document modifié** dans
+`.backfills/` (ignoré par git — le fichier porte des noms de personnes) **avant** la première
+écriture, et `--revert <fichier>` les remet.
+
+> *Une migration sans retour arrière est un pari sur le fait qu'on ne s'est pas trompé* — et ce
+> script touche la donnée la plus personnelle du produit.
+
+Trois propriétés la rendent acceptable : la fonction ne met jamais rien en minuscule, ne retire
+aucun caractère, et est **idempotente** (une fiche l'épingle — sans quoi le script ne serait pas
+rejouable). Le pire qu'elle puisse faire est d'ajouter une capitale là où le membre n'en voulait
+pas.
+
+Le mode par défaut recommandé est `--dry-run` : il compte et montre dix exemples sans écrire.
+
+## Deux fiches existantes ont changé de camp
+
+`regles-d-affichage.spec.ts` attendait `formatDisplayName("enrique", "goio") === "Enrique
+GOIO"`. Deux choses y étaient fausses :
+
+- le **tout-capitales** du nom, qui est la convention des formulaires administratifs et pas
+  celle d'un produit qui tutoie ses membres — et ce n'était pas la demande ;
+- plus grave, elle attendait aussi `formatDisplayName("ENRIQUE", …)` → « Enrique », donc elle
+  **exigeait de rabaisser** ce que le membre avait écrit.
+
+*Une fiche peut garantir le défaut qu'on vient de corriger.* Elle garde désormais la règle
+inverse, et les quatre noms que l'ancienne version détruisait.
+
+## La contrainte KYC est sans objet aujourd'hui
+
+La demande disait : *« n'écrase pas de façon destructive les noms déjà vérifiés par le KYC »*.
+**Il n'existe aucun champ KYC dans le schéma** — ni `kycVerified`, ni `identityVerified` : la
+vérification d'identité est faite par Stripe lors de l'inscription au compte de versement, et
+c'est **Stripe** qui détient le nom vérifié, pas Yamba.
+
+La contrainte est donc vide de sens à ce jour, et elle est dite plutôt que tue. Son esprit est
+néanmoins respecté par construction : la fonction ne détruit rien.
+
+## Dix pièges de détecteur, dont trois dans ce seul lot
+
+Ce lot a payé trois fois la même famille de défaut, et la troisième est la plus instructive :
+
+1. **Huitième fois** : une fiche cherchait `.slice(1).toLowerCase()` et le trouvait dans le
+   commentaire qui explique sa suppression. Dépouillage des commentaires.
+2. **Mais le dépouilleur appliqué à un `tsconfig.json` abîme ce qu'il inspecte** : ces fichiers
+   contiennent des globs où la séquence qui ouvre un commentaire de bloc apparaît **dans une
+   chaîne**. Le motif non gourmand la referme sur une fermeture située bien plus loin et avale
+   des régions entières — deux assertions d'alias rougissaient alors que les alias étaient là.
+   *Un dépouilleur de commentaires appliqué à un format qui n'en a pas abîme ce qu'il
+   inspecte.*
+3. **Neuvième fois** : le commentaire qui explique ce défaut citait le glob en clair, ce qui
+   refermait son propre bloc et empêchait **toute la suite** de se charger.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 567 | **2 613** (119 suites, +46) |
+| user-ui | 696 | **696** (41 suites, **inchangé**) |
+| auth-service | 761 | **761** (73 suites, inchangé) |
+| deal-service | 787 | **787** (inchangé) |
+| **Total** | 5 553 | **5 599** |
+
+*Re-mesuré après la fusion de #503 (D171) — **septième fois que la base bouge sous une
+mesure**. Les chiffres de ce lot avaient été relevés sur la base 2 528 / 688 : l'**écart est
+resté +46 et 0** d'un bout à l'autre, seuls les totaux ont changé. `npx jest -c jest.config.ts`
+depuis `apps/mobile` puis `apps/user-ui`, la vraie condition de la CI.*
+
+**Le site et les deux services ne bougent pas, et c'est le signe que la conception est la
+bonne** : ils n'ont reçu que des délégations et des câblages, pas de règle nouvelle. Les 46
+fiches vivent là où la règle vit et où le harnais peut la charger — plus deux fiches existantes
+réécrites côté site et une exception nommée au recensement du P0.
+
+Zéro dépendance nouvelle.
+
+## Périmètre : ce qui RESTE, nommé
+
+**Les 19 copies de la logique d'initiales** ne sont pas unifiées par ce lot. `format-user.ts`
+délègue (c'était la cinquième copie, et une fiche du site la nomme déjà ainsi), mais les
+dix-huit autres — `getInitials` du mobile, `public-user.helpers.ts`, `UserHero`,
+`TripperBlock`… — gardent la leur. C'est le défaut de D88 compté quatre fois par A224 lot 4,
+et c'est un lot à part : `nomPublicMisEnForme` existe désormais pour les accueillir.
+
+---
+
+# D173 — L'heure d'un message, et le bloc Rendez-vous replié — 04/12/2026
+
+Retour de recette, section « Messages » : l'heure en relatif, et le bloc Rendez-vous dans un
+accordéon « pour que les messages commencent en haut de l'écran ».
+
+## L'heure : la bascule est un changement de jour, pas 24 heures
+
+Les deux fronts affichaient `toLocaleTimeString` — « 14:32 ». Dans un fil où l'on répond en
+quelques minutes, cela oblige à faire la soustraction soi-même ; sur un fil de plusieurs jours,
+cela ne dit même pas de quel jour il s'agit.
+
+L'échelle demandée était claire. Ce qui ne l'était pas, c'est **où placer la frontière entre
+les heures et « hier »** :
+
+| situation | 24 h diraient | le calendrier dit |
+|---|---|---|
+| message de **23h50**, lu à **00h30** | « hier » | **« il y a 40 min »** |
+| message d'**hier 14h00**, lu à **10h00** | « il y a 20 h » | **« hier à 14:00 »** |
+
+> *L'écart commande sous l'heure ; le calendrier commande au-delà.*
+
+C'est la seule raison pour laquelle ce module a besoin d'un fuseau — celui du lecteur, que
+`Date` lui donne par `getFullYear`/`getMonth`/`getDate`. Un calcul en UTC ferait basculer
+« hier » au mauvais moment pour tout le monde sauf Londres en hiver.
+
+Conséquence qui mérite sa fiche : **un même écart de 25 h rend « hier » OU une date**, selon
+l'heure courante. *Et le premier jet de cette fiche se trompait de calcul* — j'attendais une
+date pour 25 h avant 02h00, qui vaut 01h00 la veille. La fiche avait tort et le module raison,
+ce qui est exactement ce qu'elle établit : l'écart seul ne permet pas de prédire la forme.
+
+### Le module rend une décision, pas une phrase
+
+```ts
+export type InstantRelatif =
+  | { forme: 'a-l-instant' }
+  | { forme: 'minutes'; valeur: number }
+  | { forme: 'heures'; valeur: number }
+  | { forme: 'hier'; instantMs: number }
+  | { forme: 'date'; instantMs: number };
+```
+
+*Un nombre s'écrit dans la langue de celui qui le lit* (D108), et cette règle n'a qu'un
+domicile **par front** : formater ici imposerait une locale aux deux. `instantMs` n'apparaît
+que là où le front doit formater — le porter partout inviterait à réintroduire une heure
+absolue là où on vient de la retirer.
+
+### Un instant futur ou illisible rend « à l'instant »
+
+L'horloge de l'appareil peut être en avance sur le serveur de quelques secondes, et
+« il y a -3 min » serait la seule chose impossible à lire. Même traitement pour une date
+illisible : **toute comparaison avec NaN est fausse**, donc sans garde en entrée le flot tombe
+dans le dernier cas de la cascade sans qu'aucune condition ne l'ait choisi — le défaut trouvé
+trois fois par A224 (lots 3 et 4).
+
+## Une seule horloge par fil
+
+```ts
+const maintenant = useHorloge();      // sur l'ÉCRAN
+<Bulle … maintenant={maintenant} />   // descendu aux bulles
+```
+
+Cinquante bulles avec leur propre `setInterval` se réveilleraient à cinquante instants
+différents, chacune provoquant son rendu. Une horloge partagée provoque **un** rendu qui met
+tout à jour — la même raison qui a fait choisir `useVersionDesFavoris` plutôt qu'un hook par
+trajet (D148 1A).
+
+**Cadence : 30 s.** « il y a N min » devient faux au bout d'une minute, donc trente secondes le
+garde à moins de trente secondes de la vérité, pour deux réveils par minute. *Une seconde
+serait soixante fois plus de rendus pour une exactitude que personne ne mesure.*
+
+Et `doitSeRafraichir` exclut « hier » et les dates : *un rafraîchissement qui ne change jamais
+rien est une dépense, pas une précaution.* Nuance assumée et écrite — « hier » **deviendra**
+une date au prochain minuit ; on choisit l'économie, parce qu'un fil ouvert depuis minuit verra
+son prochain message rafraîchir tout.
+
+## L'heure exacte reste accessible, et pas en second affichage
+
+| | geste | mécanisme |
+|---|---|---|
+| mobile | appui long | `Alert` — contrôle système, pas une infobulle maison (D143) |
+| web | survol | `title` — l'infobulle du navigateur |
+
+> Le relatif répond à la question qu'on se pose (« c'est récent ? »), l'exacte à celle qu'on se
+> pose rarement. *Les montrer toutes les deux, c'est n'en privilégier aucune.*
+
+## L'accordéon : replié sauf quand on attend quelque chose
+
+Le bloc occupait le haut du fil en permanence, **y compris quand il n'y avait aucun rendez-vous
+et rien à décider**.
+
+La décision n'est pas « replié » :
+
+> *Ce qui décide n'est pas l'existence d'un rendez-vous, c'est la présence d'une **action**.*
+
+Un accordéon toujours replié cacherait une proposition à accepter, et le membre ne saurait pas
+qu'on l'attend ; toujours déplié, il ne réglerait rien. La condition existait déjà
+(`peutAccepter` / `canAccept`) : elle est réutilisée, pas recomposée.
+
+Le titre porte un résumé — « Rendez-vous · confirmé · 12 déc., 14:00 » — et **un rendez-vous
+annulé ne se résume pas** : son titre dirait « annulé » à côté d'une date qui n'aura pas lieu,
+ce qui est du bruit. Une date illisible ne produit pas « NaN » dans un titre.
+
+**Le signal survit au repli manuel**, et c'est délibéré : le membre peut replier d'un geste, et
+le signal doit rester — sinon replier ferait disparaître l'information qu'on l'attend.
+
+### Le site utilise `<details>`, l'accordéon natif du navigateur
+
+Il porte son état d'expansion aux lecteurs d'écran, répond au clavier et à la recherche dans la
+page **sans une ligne de JavaScript**. *Un contrôle que la plateforme fournit est utilisé, pas
+redessiné* (D143) — et ici la plateforme en fournit un.
+
+Le téléphone n'a **aucun** équivalent système : ni HIG, ni Material pour un bloc repliable
+inline (l'« expansion panel » de Material est un composant de bibliothèque). D'où un contrôle
+redessiné qui porte sa raison, avec `accessibilityState={{ expanded }}` que VoiceOver et
+TalkBack lisent tous deux.
+
+Deux décisions qui ne se lisent pas dans son code :
+
+- **Le contenu est masqué, pas démonté.** Le bloc porte un formulaire : le démonter perdrait
+  une saisie en cours à chaque repli. *Un accordéon qui démonte son contenu est un accordéon
+  qui oublie.*
+- **L'en-tête entier est la cible, 44 pt.** Un chevron seul est une cible de 14 px au milieu
+  d'une ligne : on le rate. La cible minimale d'Apple s'applique au **geste**, pas à l'icône.
+
+## La règle a été déplacée en cours de route, et la raison vaut d'être nommée
+
+Le premier jet avait ajouté `etatDeLAccordeon` à `rendez-vous.ts`, qui porte déjà
+`peutAccepter`. **Bon réflexe** — D110 : ne pas inventer un second domicile — **et
+impraticable** : ce module est propre au téléphone et manipule son type `RendezVous`, là où le
+site a `Meetup`. Le dupliquer entier pour une fonction aurait emporté tout le reste.
+
+Le module extrait prend donc ses **entrées** : trois champs et deux booléens.
+
+> *Une règle partagée ne doit dépendre d'aucun des types qu'elle sert.*
+
+Septième et huitième fichiers purs dupliqués octet pour octet du dépôt, après
+`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`, `etat-de-versement.ts`,
+`retrait-annulable.ts` et `retrait-annulable` côté site.
+
+## Déléguer une condition fait perdre le typage qu'elle apportait
+
+```tsx
+// AVANT — `!!current` réduisait le type pour TypeScript
+const canAccept = !!current && current.status === "PROPOSED" && …;
+{canAccept && <button onClick={() => accept.mutate(current.id)} />}
+
+// APRÈS — la fonction rend un booléen : la réduction est perdue
+{canAccept && current && <button … />}
+```
+
+Le `&& current` n'est pas une redondance : c'est le prix de la délégation, et l'écrire est plus
+honnête qu'un `!`.
+
+## Pièges de repère, dixième et onzième fois
+
+- **Dixième** : l'ancre d'insertion des imports était le mot `import`, trouvé **dans le
+  commentaire d'en-tête** (« les règles vivent dans `@/lib/messaging/rendez-vous` (pur, zéro
+  import) »). Les imports ont atterri au milieu du docblock. L'ancre juste est la **fin** du
+  bloc de commentaire.
+- **Onzième** : une fiche tranchait de `const relatif` à `return (` — or `return (` apparaît
+  plusieurs fois dans le fichier, et le premier est **avant** le point de départ. Tranche vide,
+  qui passe tous les `not.toContain`. Remplacée par un **comptage**.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 613 | **2 657** (120 suites, +44) |
+| user-ui | 696 | **708** (42 suites, +12) |
+| les cinq services | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 599 | **5 655** |
+
+*Re-mesuré après les fusions de #503 (D171) et #504 (D172) — **huitième fois que la base bouge
+sous une mesure**. Relevés de ce lot : base 2 528 / 688 ; l'**écart est resté +44 et +12** d'un
+bout à l'autre. `npx jest -c jest.config.ts` depuis `apps/mobile` puis `apps/user-ui`.*
+
+Les 11 typecheck verts, i18n miroir parfait, **zéro dépendance nouvelle**.
+
+---
+
 # D174 — La page Voyageurs agit enfin — 04/12/2026
 
 Retour de recette : la page Voyageurs doit se comporter comme celle des Trajets, l'action
@@ -30103,10 +30476,15 @@ clé qu'aucun écran ne lit est du texte mort* (D125 2B).
 
 ## Chiffres — MESURÉS, `--skip-nx-cache`
 
-| | avant (sur D171) | après |
+| | avant (sur D173) | après |
 |---|---|---|
-| mobile | 2 567 | **2 584** (119 suites, +17) |
-| user-ui | 696 | **696** (41 suites, **inchangé**) |
+| mobile | 2 657 | **2 674** (121 suites, +17) |
+| user-ui | 708 | **708** (42 suites, **inchangé**) |
+| **Total** | 5 655 | **5 672** |
+
+*Re-mesuré après les fusions de #503, #504 et #505 — **neuvième fois que la base bouge sous une
+mesure**. Relevés de ce lot sur la base 2 567 / 696 ; l'**écart est resté +17 et 0**.
+`npx jest -c jest.config.ts` depuis `apps/mobile` puis `apps/user-ui`.*
 
 **Le site ne bouge pas, et c'est le signe que la conception est la bonne** : il n'a reçu qu'un
 retrait de confirmation et un toast, aucune règle nouvelle — toutes les fiches de ce lot portent
@@ -30115,7 +30493,12 @@ fichiers du site.
 
 Les 11 typecheck verts, i18n miroir parfait, zéro dépendance nouvelle.
 
-## Cette PR est empilée sur #503
+## Cette PR était empilée sur #503, qui est désormais fusionnée
 
-Elle contient son commit jusqu'à sa fusion, et son diff se réduira automatiquement ensuite. Elle
-réutilise `retrait-annulable.ts` et `BandeauDannulation`, posés par D171.
+Elle a porté le commit de D171 jusqu'à sa fusion ; `dev` l'ayant reçu en écrasement (squash),
+le rapprochement a demandé de garder le camp de ce lot sur deux fichiers de code —
+`favorites.tsx` (l'import de D174) et `retrait-qui-se-voit.spec.ts`, dont D174 avait corrigé la
+fiche de comptage. *Un écrasement rejoue l'histoire : un contenu identique de part et d'autre
+n'est pas pour git le même commit.*
+
+Elle réutilise `retrait-annulable.ts` et `BandeauDannulation`, posés par D171.

@@ -24618,6 +24618,434 @@ le lecteur du lot suivant la trouve avant de chercher pourquoi il n'y a rien.
 
 ---
 
+# Chapitre — Corriger 487 sites, ou en corriger zéro (D172)
+
+Ce chapitre porte sur la question qu'on se pose trop tard : **où faut-il placer une
+correction ?** La demande disait « partout », et la bonne réponse était « nulle part à
+l'affichage ».
+
+## La théorie — compter avant de concevoir
+
+Le réflexe, devant « les noms doivent avoir une majuscule partout », est de chercher les sites
+d'affichage. Alors on compte :
+
+```sh
+grep -rno "\.firstName" apps packages --include="*.ts" --include="*.tsx" | wc -l   # 487
+grep -rln "\.firstName" apps packages --include="*.ts" --include="*.tsx" | wc -l   # 196
+```
+
+**487 occurrences dans 196 fichiers.** Et ce chiffre ne dit pas le pire : les e-mails, les reçus
+et les notifications ne passent par **aucun** composant, donc une correction « à l'affichage »
+les manque par construction. Il faudrait les trouver un par un, et il en naîtra d'autres.
+
+La question change alors de nature. Elle n'est plus « comment corriger 487 sites ? » mais
+« **où cette donnée entre-t-elle dans le système ?** »
+
+```sh
+# les écritures, pas les lectures
+grep -rn "firstName:" apps/auth-service/src/controller apps/auth-service/src/utils
+```
+
+**Trois points.** L'inscription, la modification du profil, et le destinataire d'un colis.
+
+> *Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+Le lot touche donc trois fonctions et **zéro site d'affichage** — et il couvre des
+consommateurs qui n'existent pas encore.
+
+### Quand la frontière ne suffit pas
+
+Normaliser à l'écriture ne répare pas les données **déjà** stockées. D'où un script de
+migration, et c'est là que la demande posait sa vraie contrainte : *« si une migration est
+proposée, elle doit être réversible »*.
+
+```ts
+// la sauvegarde est écrite AVANT la première écriture
+writeFileSync(fichier, JSON.stringify(sauvegarde, null, 2), "utf8");
+```
+
+> *Un retour arrière dont le fichier n'existe pas encore n'est pas un retour arrière.*
+
+Et trois propriétés rendent la migration acceptable sur des noms de personnes : la fonction ne
+met jamais rien en minuscule, ne retire aucun caractère, et est **idempotente** — sans quoi le
+script ne serait pas rejouable, et une double exécution dériverait.
+
+## L'arbitrage qui compte : capitaliser n'est pas normaliser
+
+Le code en place était celui que tout le monde écrit :
+
+```ts
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+```
+
+Prenez une minute pour lister ce que ce `toLowerCase()` détruit : **McDonald**, **DiCaprio**,
+**LeBlanc**, **MacArthur**, **van der Sar**, **O'Brien**, **de Sá**. Et il ne répare pas même
+le cas qu'il visait : « jean-pierre » devient « Jean-pierre », parce que le trait d'union
+n'ouvre pas de composant.
+
+La règle retenue tient en une phrase : **on met en capitale la première lettre d'un composant
+qui commence par une minuscule, et on ne touche à rien d'autre.**
+
+```ts
+if (estParticule || dejaEnCapitale(premiere)) return morceau;
+return premiere.toLocaleUpperCase() + morceau.slice(premiere.length);
+```
+
+Et la propriété se vérifie par balayage, caractère par caractère :
+
+```ts
+for (let i = 0; i < entre.length; i += 1) {
+  expect([entre[i], entre[i].toLocaleUpperCase()]).toContain(sorti[i]);
+}
+```
+
+> *Un nom est la façon dont son porteur l'écrit.* Une normalisation agressive n'est pas une
+> amélioration : c'est une correction imposée à quelqu'un sur son propre nom.
+
+Bénéfice secondaire, et il n'est pas mince : **la fonction est non destructrice par
+construction**, ce qui vide de son objet la contrainte « ne pas écraser un nom vérifié ».
+
+## Les particules — savoir ne pas savoir
+
+La demande était de « proposer la règle la plus juste » pour « de », « du », « van ». L'usage
+français veut « Charles **de** Gaulle ». Mais :
+
+- « **De** Niro » garde sa capitale, toujours ;
+- « **Van** Damme » aussi, alors que « **van** der Sar » non ;
+- « **Du** Bois » américain contre « **du** Bois » français.
+
+**Distinguer ces cas demande de connaître la personne, pas la chaîne.** La règle la plus juste
+n'est donc pas une table plus longue : c'est une table qui **ne peut pas faire de dégât**. Une
+particule en minuscule le reste ; une particule en capitale n'est jamais rabaissée. Au pire, une
+particule reste en minuscule alors qu'elle méritait sa capitale — et le membre la corrige
+lui-même en la saisissant ainsi.
+
+> *Quand une règle ne peut pas être juste à coup sûr, on choisit celle dont l'erreur est
+> réparable par l'intéressé.*
+
+## Trois décisions corrigées par les fiches
+
+### ① La particule en tête
+
+Mon premier jet capitalisait la particule en tête : « de gaulle » → « De Gaulle », « parce que
+c'est l'usage des formulaires ». Deux fiches écrites dix minutes plus tôt l'ont contredit :
+
+```
+✗ "van der Sar" → "Van der Sar"
+✗ "de Sá"       → "De Sá"
+```
+
+**Ce sont des noms de FAMILLE dont la particule est en tête**, et un nom de famille s'affiche
+toujours après un prénom : « Enrique van der Sar ». La condition « sauf en tête » abîmait
+exactement les noms qu'elle prétendait servir.
+
+La règle finale est **plus simple** — plus de condition de rang — et c'est le signe le plus
+fiable qu'elle est juste.
+
+### ② L'initiale qui n'identifie personne
+
+```ts
+nomPublicMisEnForme('marie', 'de la fontaine')   // → "Marie d."  ❌
+```
+
+« Marie d. » n'identifie personne. **Une abréviation dont le but est de rester reconnaissable
+ne peut pas se réduire à une particule**, qui est précisément la partie du nom qui n'identifie
+personne. L'initiale saute donc les particules : « Marie F. ».
+
+### ③ L'index pris sur la mauvaise unité
+
+Le premier jet parcourait la chaîne avec `for…of` et l'indexait par `resultat.length` :
+
+```ts
+for (const caractere of propre) {          // points de code
+  composantCourant = prochainComposant(propre, resultat.length);   // unités UTF-16
+```
+
+C'est juste jusqu'au premier caractère hors du plan de base, puis tout se décale. Remplacé par
+un découpage qui **garde les séparateurs** — un `split`/`join` normaliserait l'apostrophe
+courbe en droite, donc modifierait le nom.
+
+> *Un index pris sur une autre unité que celle qu'on parcourt est juste jusqu'au premier
+> caractère inhabituel.*
+
+## Pièges payés dans ce lot
+
+### ④ Un alias, cinq déclarations — et c'est une fiche qui a trouvé la cinquième
+
+| où | pourquoi |
+|---|---|
+| `tsconfig.base.json` | `tsc` le résout |
+| `webpack.config.js` × 2 services | **`nx serve` ne lit pas `tsconfig`** |
+| `apps/user-ui/tsconfig.json` **et** son `include` | son `paths` *remplace* celui de la base ; sans `include`, l'alias résout puis échoue en `TS6307` |
+| `apps/user-ui/tsconfig.spec.json` | le site a **deux** programmes TypeScript |
+| `apps/user-ui/jest.config.ts` | **trouvé par une fiche existante** du harnais |
+
+La fiche en question exige que `moduleNameMapper` de jest connaisse les mêmes alias que
+`tsconfig.spec.json`. Elle a rougi toute seule et a nommé le fichier manquant. *Un contrôle
+qui sait énoncer ce qui manque vaut dix relectures.*
+
+### ⑤ Un dépouilleur de commentaires qui abîme ce qu'il inspecte
+
+Trois défauts de la même famille, en vingt minutes :
+
+**(a) Huitième fois** — une fiche cherchait `.slice(1).toLowerCase()` et le trouvait dans le
+commentaire qui explique sa suppression. Remède connu : dépouiller.
+
+**(b) Mais le dépouilleur ne doit pas s'appliquer aux fichiers de configuration.** Un
+`tsconfig.json` contient des globs où la séquence qui ouvre un commentaire de bloc apparaît
+**dans une chaîne**. Le motif non gourmand la referme sur une fermeture située bien plus loin
+et avale des régions entières : deux assertions d'alias rougissaient alors que les alias
+étaient là.
+
+**(c) Neuvième fois** — le commentaire qui explique (b) citait le glob en clair, refermait son
+propre bloc, et empêchait **toute la suite de se charger** (`Test suite failed to run`, 0 fiche).
+
+> *Un outil qui transforme avant de chercher doit savoir sur quel format il travaille.* Et
+> quand on écrit sur la syntaxe des commentaires, on ne cite pas la syntaxe.
+
+### ⑥ Une fiche peut garantir le défaut qu'on corrige
+
+`regles-d-affichage.spec.ts` exigeait :
+
+```ts
+expect(formatDisplayName("ENRIQUE", "goio")).toBe("Enrique GOIO");
+```
+
+Deux fautes dans une ligne : le tout-capitales du nom, et surtout — **elle exigeait de
+rabaisser « ENRIQUE »**. La fiche garantissait le `toLowerCase()` destructeur.
+
+*Avant de supposer qu'une fiche a raison, lire ce qu'elle demande.*
+
+### ⑦ Le recensement a attrapé le module neuf tout seul
+
+`nom-affiche.ts` déclare `const particules = new Set(PARTICULES)`. Le recensement des mémoires
+du P0 (D170, fusionné le même jour) l'a immédiatement signalé comme « mémoire que personne ne
+vide ». La réponse n'est pas de l'ignorer mais de le **nommer avec sa raison** : c'est une
+table de consultation bâtie de constantes, pas une mémoire.
+
+*Un recensement qui parle d'un module qu'on vient d'écrire fonctionne ; celui qui se taira est
+celui qu'il faudra craindre.*
+
+### ⑧ Une contrainte sans objet se dit
+
+La demande prévoyait de ne pas écraser « les noms déjà vérifiés par le KYC ». **Il n'existe
+aucun champ KYC dans le schéma** : la vérification d'identité est faite par Stripe, qui détient
+le nom vérifié. La contrainte est vide de sens à ce jour — et le dire vaut mieux que coder une
+protection pour un champ inexistant, ou que se taire et laisser croire qu'elle a été traitée.
+
+## Pour aller plus loin
+
+- **`toLocaleUpperCase()` contre `toUpperCase()`** : le premier respecte les règles de casse de
+  la locale. Le cas d'école est le turc, où `i` majuscule est `İ` et non `I`. Pour un nom, où
+  l'on ignore la langue d'origine, `toLocale*` sans argument suit la locale du système — ce qui
+  est le moins mauvais choix.
+- **Normalisation Unicode (NFC/NFD)** : « é » peut être un point de code ou deux (`e` +
+  accent combinant). Ce module n'y touche pas, délibérément — normaliser modifierait les
+  octets d'un nom, et comparer deux noms n'est pas son objet.
+- **Les apostrophes** : U+0027 (droite, claviers physiques) et U+2019 (courbe, claviers iOS et
+  Android par défaut). *Un séparateur absent de la liste est un nom mal mis en forme sur la
+  moitié des appareils.* Et il ne faut surtout pas les unifier : ce serait modifier le nom.
+- **Idempotence** : propriété à exiger de toute fonction appliquée à la fois en écriture et en
+  migration. Elle se teste en une ligne — `f(f(x)) === f(x)` — et son absence ne se voit
+  qu'après la deuxième exécution, en production.
+
+---
+
+# Chapitre — Une frontière qui n'est pas une durée (D173)
+
+Ce chapitre porte sur un calcul que tout le monde croit trivial — « il y a combien de temps ? »
+— et sur la raison pour laquelle sa réponse n'est pas arithmétique.
+
+## La théorie — deux questions qui se ressemblent
+
+« Quel âge a ce message ? » et « comment écrire quand il a été envoyé ? » semblent la même
+question. Elles ne le sont pas.
+
+La première est une **durée** : une soustraction, une division, une unité.
+
+```ts
+const ecart = maintenant - instant;
+if (ecart >= JOUR) return { unite: 'jour', valeur: Math.floor(ecart / JOUR) };
+```
+
+La seconde est une **position dans le calendrier du lecteur**. Et les deux divergent exactement
+là où on ne regarde pas :
+
+| situation | la durée dit | ce qu'on attend |
+|---|---|---|
+| message de **23h50**, lu à **00h30** | 40 minutes → « il y a 40 min » ✓ | ✓ |
+| message d'**hier 14h00**, lu à **10h00** | 20 heures → « il y a 20 h » | **« hier à 14:00 »** |
+| message d'**hier 23h00**, lu à **00h30** | 1h30 → « il y a 1 h » ✓ | ✓ |
+
+> *L'écart commande sous l'heure ; le calendrier commande au-delà.*
+
+D'où un module qui compare des **jours locaux** et non des millisecondes :
+
+```ts
+function jourLocal(ms: number): number {
+  const d = new Date(ms);
+  return d.getFullYear() * 10_000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+```
+
+`getFullYear`/`getMonth`/`getDate` sont **locaux** : c'est le fuseau du lecteur, et c'est
+exactement celui qu'il faut. Un calcul en UTC ferait basculer « hier » au mauvais moment pour
+tout le monde sauf Londres en hiver. Et l'encodage en `AAAAMMJJ` rend la comparaison juste à
+travers un changement de mois ou d'année — deux fiches le vérifient, parce que c'est le genre de
+chose qui casse le 1er janvier.
+
+### La conséquence, qui mérite d'être énoncée
+
+**Un même écart ne détermine pas la forme.** À 25 heures d'écart, un message est de la veille ou
+d'avant-hier selon l'heure qu'il est.
+
+Et c'est là que la fiche m'a corrigé : j'avais écrit qu'à 25 h avant **02h00** on obtenait une
+date. Faux — 25 h avant 02h00 le 10 vaut 01h00 le 9, c'est-à-dire la **veille**. Pour remonter à
+deux jours il faut que l'heure courante soit antérieure à 01h00.
+
+> La fiche avait tort et le module raison. *Ce qui est instructif, c'est que je me sois trompé
+> en écrivant la fiche qui démontre qu'on ne peut pas prédire la forme depuis l'écart* — c'est
+> précisément le piège qu'elle établit.
+
+## Une horloge, pas cinquante
+
+« il y a 5 min » doit vieillir tout seul. Le réflexe est un `setInterval` dans le composant qui
+affiche l'heure — donc **un par bulle**.
+
+```ts
+// ❌ cinquante bulles = cinquante réveils à cinquante instants différents
+function Bulle({ message }) {
+  const [maintenant, setMaintenant] = useState(Date.now());
+  useEffect(() => { const i = setInterval(() => setMaintenant(Date.now()), 30_000); … }, []);
+}
+
+// ✅ une horloge sur l'ÉCRAN, descendue en propriété
+const maintenant = useHorloge();
+{messages.map((m) => <Bulle key={m.id} message={m} maintenant={maintenant} />)}
+```
+
+C'est la même raison qui avait fait choisir `useVersionDesFavoris` plutôt qu'un hook par trajet
+(D148 1A) : *un abonnement par élément fait varier le nombre d'abonnements avec la longueur de
+la liste.*
+
+### Choisir une cadence, et l'écrire
+
+« il y a N min » devient faux au bout d'une minute. Trente secondes le garde donc à moins de
+trente secondes de la vérité, pour deux réveils par minute. Une seconde serait soixante fois
+plus de rendus pour une exactitude que personne ne mesure.
+
+Et la moitié qu'on oublie : **ne pas rafraîchir ce qui ne change pas.**
+
+```ts
+export function doitSeRafraichir(forme: InstantRelatif['forme']): boolean {
+  return forme === 'a-l-instant' || forme === 'minutes' || forme === 'heures';
+}
+```
+
+> *Un rafraîchissement qui ne change jamais rien est une dépense, pas une précaution.*
+
+La nuance est écrite dans le code : « hier » **deviendra** une date au prochain minuit, donc la
+règle est fausse à la journée près. On choisit l'économie, et on dit pourquoi — un fil ouvert
+depuis minuit verra son prochain message rafraîchir tout.
+
+## Pièges payés dans ce lot
+
+### ① Un accordéon toujours replié cache ce qu'on attend de vous
+
+La demande disait « replié par défaut ». Appliqué littéralement, cela cacherait une proposition
+de rendez-vous à accepter, et le membre ne saurait pas qu'on l'attend.
+
+> *Ce qui décide n'est pas l'existence d'un rendez-vous, c'est la présence d'une **action**.*
+
+Et la condition existait déjà, des deux côtés (`peutAccepter` sur le téléphone, `canAccept` en
+ligne sur le site). On la réutilise : *une règle écrite deux fois divergera.*
+
+### ② Le signal doit survivre au geste du membre
+
+Si la marque d'attention disparaissait au repli, replier l'accordéon ferait disparaître
+l'information qu'on attend quelque chose. `signale` vaut donc le même que `deplieParDefaut`, et
+c'est une décision, pas une redondance.
+
+### ③ La plateforme fournit peut-être déjà le contrôle
+
+Le web a `<details>/<summary>`. Il porte son état d'expansion aux lecteurs d'écran, répond au
+clavier et à la recherche dans la page **sans une ligne de JavaScript**.
+
+Le téléphone n'a rien d'équivalent — ni HIG, ni Material pour un bloc repliable inline
+(l'« expansion panel » de Material est un composant de bibliothèque, pas du système). D'où un
+composant redessiné **qui porte sa raison** (D143), et dont l'accessibilité repose sur
+`accessibilityState={{ expanded }}`.
+
+*Avant de redessiner un contrôle, chercher s'il existe — et la réponse peut différer d'une
+plateforme à l'autre.*
+
+### ④ Masquer n'est pas démonter
+
+```tsx
+// ❌ démonte : perd la saisie en cours à chaque repli
+{deplie ? children : null}
+
+// ✅ masque : le formulaire garde son état
+<View style={deplie ? undefined : { display: 'none' }}>{children}</View>
+```
+
+> *Un accordéon qui démonte son contenu est un accordéon qui oublie.*
+
+### ⑤ Une règle partagée ne doit dépendre d'aucun des types qu'elle sert
+
+Le premier jet avait mis `etatDeLAccordeon` dans `rendez-vous.ts`, qui porte déjà `peutAccepter`
+— **bon réflexe** (D110 : pas de second domicile) et **impraticable** : ce module est propre au
+téléphone et manipule son type `RendezVous`, là où le site a `Meetup`.
+
+Le module extrait prend ses **entrées** — trois champs, deux booléens — et sert les deux fronts.
+*Quand une règle ne peut pas être partagée, regarder si c'est son type qui l'empêche.*
+
+### ⑥ Déléguer une condition fait perdre le typage qu'elle apportait
+
+```tsx
+const canAccept = !!current && current.status === "PROPOSED" && …;   // réduit `current`
+{canAccept && <button onClick={() => accept.mutate(current.id)} />}  // TS content
+
+const canAccept = attendMaReponse(signaux, role, canWrite);          // booléen nu
+{canAccept && current && <button … />}                               // le prix à payer
+```
+
+Le `&& current` n'est pas une redondance. C'est le coût de la délégation, et l'écrire vaut mieux
+qu'un `!` qui le cacherait.
+
+### ⑦ Dixième et onzième repères choisis par leur forme
+
+**Dixième** : l'ancre d'insertion des imports était le mot `import`, trouvé **dans le
+commentaire d'en-tête** du fichier (« les règles vivent dans `@/lib/messaging/rendez-vous` (pur,
+zéro import) »). Les imports ont atterri au milieu du docblock, et six erreurs `TS2304` ont
+suivi. L'ancre juste est la **fin** du bloc de commentaire.
+
+**Onzième** : une fiche tranchait de `const relatif` à `return (` — or `return (` apparaît
+plusieurs fois, et le premier est **avant** le point de départ. Tranche vide, qui passe tous les
+`not.toContain`. Remplacée par un comptage.
+
+Le compteur du dépôt est à onze. La leçon ne change pas, et c'est ce qui est remarquable : **un
+repère choisi par sa forme échoue dès que la forme se répète.** Ce qui marche : un repère
+unique par construction (la fin d'un bloc, une déclaration nommée), ou un comptage.
+
+## Pour aller plus loin
+
+- **`Intl.RelativeTimeFormat`** existe et fait une partie du travail (« il y a 5 minutes »,
+  localisé). Non retenu ici parce qu'il ne sait pas dire « hier à 14:32 » — la bascule
+  calendaire reste à notre charge — et parce qu'il formaterait dans le module pur, ce que D108
+  interdit. Il reste le bon outil pour un cas purement relatif.
+- **Fuseaux et `Date`** : les méthodes sans `UTC` sont locales. C'est un piège quand on calcule
+  des durées (préférer les millisecondes) et exactement ce qu'il faut quand on calcule des
+  **jours**. Les deux usages coexistent dans ce module, et chacun porte sa raison.
+- **`<details>` et l'animation** : l'élément natif ne s'anime pas tout seul, et son contenu
+  n'est pas animable simplement (il est retiré du flux). Ici seul le chevron tourne, en CSS, avec
+  `motion-reduce:transition-none` — ce qui respecte `prefers-reduced-motion` sans JavaScript.
+- **`accessibilityState={{ expanded }}`** est lu par VoiceOver **et** TalkBack. C'est la
+  propriété qui fait l'accessibilité d'un accordéon redessiné ; sans elle, le membre entend un
+  bouton et ne sait pas ce qu'il fait.
+
+---
+
 # Chapitre — Quand l'audit ne trouve rien à construire (D174)
 
 Ce chapitre porte sur le cas le plus agréable et le plus facile à mal traiter : **tout existe,

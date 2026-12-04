@@ -13040,6 +13040,107 @@ L'application affichait bien un retour immédiat — la carte restait, atténué
 
 ---
 
+# D172 — Un nom s'écrit comme son porteur l'écrit — 04/12/2026
+
+## Le besoin
+
+Un prénom ou un nom saisi « enrique » s'affichait tel quel partout : dans les messages, sur les
+cartes de trajet, dans les réservations, les notifications, les e-mails et les reçus. Le membre
+qui tape vite n'a pas fait un choix typographique.
+
+Mais l'inverse est tout aussi vrai : « McDonald », « DiCaprio », « van der Sar » et
+« O'Brien » sont des noms réels, et les « corriger » serait une faute.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-NOM-01** | Un prénom ou un nom reçoit une **majuscule initiale** sur chaque composant qui commence par une minuscule. Un composant s'ouvre après un espace, un trait d'union ou une apostrophe — droite comme courbe. |
+| **RG-NOM-02** | **Rien n'est jamais mis en minuscule.** « McDonald », « DiCaprio », « LeBlanc », « JEAN-PIERRE » traversent sans une modification. |
+| **RG-NOM-03** | Aucun caractère n'est **retiré, réordonné ou tronqué**. Seuls les espaces multiples et les blancs de bord sont réduits. |
+| **RG-NOM-04** | Une **particule** (« de », « du », « van », « von »…) saisie en minuscule le reste, **où qu'elle soit** — y compris en tête, parce qu'un nom de famille s'affiche après un prénom. Une particule saisie en capitale n'est **jamais** rabaissée. |
+| **RG-NOM-05** | La mise en forme a lieu **à l'écriture** : à l'inscription, à la modification du profil, et à la saisie du destinataire d'un colis. Tout ce qui lit un nom ensuite reçoit une valeur déjà juste — y compris les e-mails, les reçus et les notifications. |
+| **RG-NOM-06** | Le **nom public abrégé** (prénom + initiale) prend l'initiale du premier composant **qui n'est pas une particule** : « Marie de la Fontaine » donne « Marie F. », jamais « Marie d. ». |
+| **RG-NOM-07** | Le nom de famille **n'est pas affiché en capitales**. Le tout-capitales est la convention des formulaires administratifs. |
+| **RG-NOM-08** | Un prénom ou un nom absent rend une **chaîne vide**, jamais `null` ni un symbole décoratif. Le repli visuel, s'il en faut un, est le choix de l'écran. |
+| **RG-NOM-09** | La mise en forme est **idempotente** : l'appliquer deux fois ne change rien. |
+| **RG-NOM-10** | Le nom du **destinataire d'un colis** suit les mêmes règles : il est lu par le Voyageur à la remise et part dans les e-mails de suivi. C'est un instantané figé à la création. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | S'inscrire avec « enrique » / « goio » | Le compte porte « Enrique » / « Goio » — visible dès le premier e-mail. |
+| 2 | S'inscrire avec « jean-pierre » | « Jean-Pierre », **deux** majuscules. |
+| 3 | S'inscrire avec « o'neil » (apostrophe droite **ou** courbe) | « O'Neil » dans les deux cas. |
+| 4 | S'inscrire avec « McDonald » | **« McDonald »**, inchangé. |
+| 5 | S'inscrire avec « van der sar » comme nom | « van der Sar » — la particule garde sa minuscule. |
+| 6 | S'inscrire avec « De Niro » | **« De Niro »**, inchangé : une particule en capitale n'est jamais rabaissée. |
+| 7 | S'inscrire avec « élodie » | « Élodie », accent compris. |
+| 8 | Modifier son profil avec « marie   claire » (espaces multiples) | « Marie Claire ». |
+| 9 | Afficher un membre nommé « Marie de la Fontaine » sur une carte | « Marie F. ». |
+| 10 | Afficher un nom complet | « Enrique Goio », **jamais** « Enrique GOIO ». |
+| 11 | Réserver pour un destinataire nommé « paul durand » | L'e-mail de suivi et l'étiquette portent « Paul Durand ». |
+| 12 | Rejouer la migration des noms existants | Aucun changement la seconde fois. |
+| 13 | Revenir en arrière après la migration | Tous les noms retrouvent leur valeur d'origine, à l'identique. |
+
+---
+
+# D173 — L'heure d'un message, et le bloc Rendez-vous replié — 04/12/2026
+
+## Le besoin
+
+Dans un fil où l'on répond en quelques minutes, « 14:32 » oblige le membre à faire la
+soustraction lui-même ; sur un fil de plusieurs jours, cela ne dit même pas de quel jour il
+s'agit.
+
+Et le bloc « Rendez-vous » occupait le haut du fil en permanence, y compris quand il n'y avait
+aucun rendez-vous et rien à décider — les messages commençaient donc bas dans l'écran.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-MSG-01** | L'heure d'un message s'écrit en **relatif** : « à l'instant », « il y a N min », « il y a N h », « hier à HH:MM », puis la date. |
+| **RG-MSG-02** | La bascule entre les heures et « hier » se fait au **changement de jour**, pas au bout de 24 h. Un message de 23h50 lu à 00h30 dit « il y a 40 min » ; un message d'hier 14h00 lu ce matin dit « hier à 14:00 ». |
+| **RG-MSG-03** | L'affichage **se met à jour seul**, sans recharger, et sans que le membre ait à faire quoi que ce soit. |
+| **RG-MSG-04** | L'heure **exacte** reste consultable : appui long sur mobile, survol sur le web. Elle n'est jamais affichée en permanence à côté du relatif. |
+| **RG-MSG-05** | Un message dont l'horodatage est **illisible ou futur** affiche « à l'instant ». Jamais un écart négatif, jamais « NaN ». |
+| **RG-MSG-06** | Les formulations suivent la **langue de l'application**. |
+| **RG-MSG-07** | Le bloc « Rendez-vous » est un **accordéon replié par défaut**, pour que les messages commencent en haut de l'écran. |
+| **RG-MSG-08** | Il est **déplié et signalé** quand une action est attendue du membre — une proposition de l'autre partie à accepter — et seulement dans ce cas. |
+| **RG-MSG-09** | Son titre porte un **résumé** quand un rendez-vous existe : « Rendez-vous · confirmé · 12 déc., 14:00 ». |
+| **RG-MSG-10** | Un rendez-vous **annulé** ne se résume pas : son titre ne doit pas afficher une date qui n'aura pas lieu. |
+| **RG-MSG-11** | Le **signal survit au repli** : le membre peut replier l'accordéon, et la marque indiquant qu'on l'attend reste visible. |
+| **RG-MSG-12** | Replier l'accordéon ne **perd jamais** une saisie en cours dans le formulaire de proposition. |
+| **RG-MSG-13** | L'état **déplié / replié** est annoncé aux lecteurs d'écran, et l'accordéon s'ouvre au clavier. |
+| **RG-MSG-14** | La cible du geste d'ouverture fait au moins **44 pt** : c'est l'en-tête entier, pas le seul chevron. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Envoyer un message, le regarder | « à l'instant ». |
+| 2 | Attendre une minute sans rien toucher | Passe à « il y a 1 min » **seul**, sans rechargement. |
+| 3 | Ouvrir un fil contenant un message d'il y a deux heures (même jour) | « il y a 2 h ». |
+| 4 | Un message de la **veille** à 14h00, consulté ce matin | « hier à 14:00 », et non « il y a 20 h ». |
+| 5 | Un message de **23h50**, consulté à **00h30** | « il y a 40 min », et non « hier ». |
+| 6 | Un message de la semaine dernière | La date. |
+| 7 | Appui long (mobile) / survol (web) sur un message | L'heure **exacte** avec sa date. |
+| 8 | Avancer l'horloge de l'appareil d'une minute | Aucun message ne dit « il y a -1 min ». |
+| 9 | Basculer l'application en anglais | Toutes les formulations suivent. |
+| 10 | Ouvrir un fil **sans** rendez-vous | Le bloc est **replié**, les messages commencent en haut. |
+| 11 | Ouvrir un fil dont le rendez-vous est **confirmé** | Replié, et le titre dit « Rendez-vous · confirmé · 12 déc., 14:00 ». |
+| 12 | Ouvrir un fil où **l'autre partie** a proposé un créneau | **Déplié**, avec une marque d'attention. |
+| 13 | Ouvrir un fil où **j'ai** proposé un créneau | Replié : j'attends l'autre, rien ne m'est demandé. |
+| 14 | Replier l'accordéon alors qu'on m'attend | La marque d'attention **reste** sur le titre. |
+| 15 | Commencer à remplir une proposition, replier, déplier | La saisie est **toujours là**. |
+| 16 | Avec VoiceOver / TalkBack, atteindre l'accordéon | L'état « développé » ou « replié » est annoncé. |
+| 17 | Au clavier (web), atteindre le bloc et appuyer sur Entrée | Il s'ouvre. |
+| 18 | Avec « Réduire les animations » | L'accordéon s'ouvre **sans** animation, et rien n'est caché pour autant. |
+
+---
+
 # D174 — La page Voyageurs agit enfin — 04/12/2026
 
 ## Le besoin

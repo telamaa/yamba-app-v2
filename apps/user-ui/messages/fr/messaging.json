@@ -52,7 +52,13 @@
     "send": "Proposer ce rendez-vous",
     "sending": "Envoi…",
     "proposeFailed": "Le rendez-vous n'a pas pu être proposé.",
-    "remaining": "{count, plural, one {# caractère restant} other {# caractères restants}}"
+    "remaining": "{count, plural, one {# caractère restant} other {# caractères restants}}",
+    "resume": {
+      "PROPOSED": "à confirmer",
+      "ACCEPTED": "confirmé",
+      "CANCELLED": "annulé"
+    },
+    "resumeComplet": "{statut} · {quand}"
   },
   "system": {
     "meetup": {
@@ -100,5 +106,14 @@
   "contactWarning": "Yamba a vu des coordonnées dans ce message. Rester sur la plateforme, c'est garder la protection en cas de problème.",
   "notice": {
     "closing": "{count, plural, =0 {Cette conversation se ferme aujourd'hui} one {Cette conversation se ferme demain} other {Cette conversation se ferme dans # jours}}"
+  },
+  "heure": {
+    "a-l-instant": "à l'instant",
+    "minutes": "il y a {valeur} min",
+    "heures": "il y a {valeur} h",
+    "hier": "hier à {heure}",
+    "date": "{date}",
+    "exacte": "{date} à {heure}",
+    "indiceAppuiLong": "Appuie longuement pour voir l'heure exacte"
   }
 }

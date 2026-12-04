@@ -18,6 +18,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useHorloge } from "@/hooks/useHorloge"; // D173
+import { instantRelatif } from "@/lib/instant-relatif"; // D173
 import { AlertTriangle, ArrowLeft, Eye, Flag, Phone, Send } from "lucide-react";
 import { useMarkConversationRead, usePostMessage, useQuickReplies, useRevealPhone, useThreadByDeal } from "@/hooks/useMessaging";
 import MeetupPanel from "./MeetupPanel";
@@ -39,6 +41,33 @@ function timeLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * D173 — **l'heure RELATIVE, et l'exacte reste accessible au survol.**
+ * « 14:32 » obligeait à faire la soustraction soi-même dans un fil où l'on
+ * répond en quelques minutes, et ne disait même pas de quel JOUR il s'agissait
+ * sur un fil de plusieurs jours.
+ *
+ * La règle vit dans `lib/instant-relatif.ts`, dupliqué octet pour octet avec le
+ * téléphone : les deux produits n'écrivent pas deux heures différentes pour un
+ * même message.
+ */
+function libelleRelatif(
+  iso: string,
+  maintenant: number,
+  locale: string,
+  t: (cle: string, valeurs?: Record<string, string | number>) => string
+): string {
+  const r = instantRelatif(iso, maintenant);
+  if (r.forme === "a-l-instant") return t("heure.a-l-instant");
+  if (r.forme === "minutes" || r.forme === "heures") {
+    return t(`heure.${r.forme}`, { valeur: r.valeur });
+  }
+  if (r.forme === "hier") return t("heure.hier", { heure: timeLabel(iso, locale) });
+  return t("heure.date", {
+    date: new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" }),
+  });
+}
+
 export default function ConversationThread({
   bookingId,
   focusPhone = false,
@@ -56,6 +85,12 @@ export default function ConversationThread({
   onBack?: () => void;
 }) {
   const t = useTranslations("messaging");
+  /**
+   * D173 — **UNE horloge pour tout le fil.** Elle se réveille deux fois par
+   * minute, ce qui garde « il y a N min » à moins de trente secondes de la
+   * vérité, pour un seul rendu par réveil.
+   */
+  const maintenant = useHorloge();
   const locale = useLocale();
   const { data, isLoading, isError } = useThreadByDeal(bookingId);
   const conversationId = data?.conversation.id ?? "";
@@ -231,7 +266,21 @@ export default function ConversationThread({
                       }`}
                     >
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                      <p className={`mt-0.5 text-right text-[10.5px] ${mine ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}`}>{timeLabel(m.createdAt, locale)}</p>
+                      <p
+                        className={`mt-0.5 text-right text-[10.5px] ${mine ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}`}
+                        /* L'heure EXACTE au survol, et pas en second affichage
+                           permanent : le relatif répond à la question qu'on se
+                           pose (« c'est récent ? »), l'exacte à celle qu'on se
+                           pose rarement. Les montrer toutes les deux, c'est
+                           n'en privilégier aucune. `title` est l'infobulle du
+                           NAVIGATEUR — un contrôle fourni, pas redessiné. */
+                        title={t("heure.exacte", {
+                          date: dayLabel(m.createdAt, locale),
+                          heure: timeLabel(m.createdAt, locale),
+                        })}
+                      >
+                        {libelleRelatif(m.createdAt, maintenant, locale, t)}
+                      </p>
                     </div>
                     {!mine && (
                       <button

@@ -18,6 +18,7 @@ module.exports = {
       "@packages/email": resolve(__dirname, "../../packages/libs/email/src"),
       "@packages/delivery-code": resolve(__dirname, "../../packages/libs/delivery-code/src"),
       "@packages/pricing": resolve(__dirname, "../../packages/libs/pricing/src"),
+      "@packages/noms": resolve(__dirname, "../../packages/libs/noms/src"),
       "@packages/messaging": resolve(
         __dirname,
         "../../packages/libs/messaging/src"

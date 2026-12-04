@@ -347,3 +347,4 @@ export function cleDuRefusDuNumero(code: unknown): 'tropTot' | 'sansAncre' | 'ec
   if (c === 'NO_ANCHOR') return 'sansAncre';
   return 'echec';
 }
+

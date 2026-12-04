@@ -52,7 +52,13 @@
     "send": "Propose this meeting",
     "sending": "Sending…",
     "proposeFailed": "The meeting could not be proposed.",
-    "remaining": "{count, plural, one {# character left} other {# characters left}}"
+    "remaining": "{count, plural, one {# character left} other {# characters left}}",
+    "resume": {
+      "PROPOSED": "to confirm",
+      "ACCEPTED": "confirmed",
+      "CANCELLED": "cancelled"
+    },
+    "resumeComplet": "{statut} · {quand}"
   },
   "system": {
     "meetup": {
@@ -100,5 +106,14 @@
   "contactWarning": "Yamba spotted contact details in this message. Staying on the platform is what keeps you covered if anything goes wrong.",
   "notice": {
     "closing": "{count, plural, =0 {This conversation closes today} one {This conversation closes tomorrow} other {This conversation closes in # days}}"
+  },
+  "heure": {
+    "a-l-instant": "just now",
+    "minutes": "{valeur} min ago",
+    "heures": "{valeur} h ago",
+    "hier": "yesterday at {heure}",
+    "date": "{date}",
+    "exacte": "{date} at {heure}",
+    "indiceAppuiLong": "Long-press to see the exact time"
   }
 }
