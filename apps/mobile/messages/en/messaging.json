@@ -119,7 +119,13 @@
       "tropLong": "That slot is too long.",
       "creneau": "That slot is not valid. Pick another day or time.",
       "echec": "The suggestion did not go through: nothing was sent. Check your connection and try again."
-    }
+    },
+    "resume": {
+      "PROPOSED": "to confirm",
+      "ACCEPTED": "confirmed",
+      "CANCELLED": "cancelled"
+    },
+    "resumeComplet": "{statut} · {quand}"
   },
   "phone": {
     "title": "Phone",
@@ -132,5 +138,14 @@
       "sansAncre": "You need a hand-over meeting first, or a departure date.",
       "echec": "The number could not be opened. Try again."
     }
+  },
+  "heure": {
+    "a-l-instant": "just now",
+    "minutes": "{valeur} min ago",
+    "heures": "{valeur} h ago",
+    "hier": "yesterday at {heure}",
+    "date": "{date}",
+    "exacte": "{date} at {heure}",
+    "indiceAppuiLong": "Long-press to see the exact time"
   }
 }

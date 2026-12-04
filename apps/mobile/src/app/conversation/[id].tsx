@@ -22,6 +22,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   FlatList,
   KeyboardAvoidingView,
@@ -36,6 +37,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLocale, useTranslations } from 'use-intl';
+
+import { Accordeon } from '@/components/ui/accordeon'; // D173
+import { cleDuResume, etatDeLAccordeon } from '@/lib/accordeon-du-rendez-vous'; // D173
+import { useHorloge } from '@/hooks/use-horloge'; // D173
+import { instantRelatif } from '@/lib/instant-relatif'; // D173
 
 import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
@@ -113,6 +119,12 @@ function FilContent() {
   const theme = useTheme();
   const topInset = useTopInset();
   const tag = intlTagFor(useLocale());
+  /**
+   * D173 — **UNE horloge pour tout le fil**, descendue aux bulles. Elle se
+   * réveille deux fois par minute (`CADENCE_DE_RAFRAICHISSEMENT_MS`), ce qui
+   * garde « il y a N min » à moins de trente secondes de la vérité.
+   */
+  const maintenant = useHorloge();
   const { rafraichir } = useActivite();
 
   const [fil, setFil] = useState<FilComplet | null>(null);
@@ -357,6 +369,7 @@ function FilContent() {
                     message={message}
                     monRole={conversation.monRole}
                     tag={tag}
+                    maintenant={maintenant}
                     onSignalerAction={() => setASignaler(message)}
                   />
                 ))}
@@ -519,6 +532,29 @@ function CarteDuRendezVous({
   const t = useTranslations('messaging');
   const theme = useTheme();
 
+  /**
+   * D173 — l'état de l'accordéon, et le résumé de son titre. Le statut est une
+   * clé i18n et l'instant un nombre : *un nombre s'écrit dans la langue de
+   * celui qui le lit* (D108), et c'est ici qu'on le formate.
+   */
+  const accordeon = etatDeLAccordeon(
+    rdv === null ? null : { statut: rdv.statut, proposePar: rdv.proposePar, debutA: rdv.debutA },
+    monRole,
+    peutEcrire
+  );
+  const resumeDuTitre =
+    accordeon.resume === null
+      ? null
+      : t('meetup.resumeComplet', {
+          statut: t(cleDuResume(accordeon.resume.statut)),
+          quand: new Date(accordeon.resume.debutMs).toLocaleString(tag, {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        });
+
   const creneau =
     rdv === null
       ? ''
@@ -542,13 +578,23 @@ function CarteDuRendezVous({
 
   return (
     <View style={[styles.carte, { borderBottomColor: theme.backgroundElement }]}>
-      <View style={styles.carteTitre}>
-        <Ionicons name="calendar-outline" size={14} color={theme.textSecondary} />
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('meetup.title')}
-        </ThemedText>
-      </View>
-
+      {/**
+        * D173 — **LE BLOC ENTIER EST DANS UN ACCORDÉON**, pour que les messages
+        * commencent en haut de l'écran. Il occupait le haut du fil en
+        * permanence, y compris quand il n'y avait aucun rendez-vous et rien à
+        * décider.
+        *
+        * **Replié SAUF quand on attend quelque chose du membre** : un accordéon
+        * toujours replié cacherait une proposition à accepter, et le membre ne
+        * saurait pas qu'on l'attend. La décision vit dans `rendez-vous.ts`
+        * (`etatDeLAccordeon`), qui réutilise `peutAccepter` au lieu de
+        * recomposer la condition.
+        */}
+      <Accordeon
+        titre={t('meetup.title')}
+        resume={resumeDuTitre}
+        signale={accordeon.signale}
+        deplieParDefaut={accordeon.deplieParDefaut}>
       {rdv === null ? (
         <ThemedText type="small" themeColor="textSecondary">
           {t('meetup.noneWhy')}
@@ -642,6 +688,7 @@ function CarteDuRendezVous({
           {t('phone.needsMeetup')}
         </ThemedText>
       ) : null}
+      </Accordeon>
     </View>
   );
 }
@@ -676,11 +723,19 @@ function Bulle({
   message,
   monRole,
   tag,
+  maintenant,
   onSignalerAction,
 }: {
   message: MessageDuFil;
   monRole: 'SHIPPER' | 'CARRIER';
   tag: string;
+  /**
+   * D173 — l'instant courant, **descendu de l'écran**. Une seule horloge pour
+   * tout le fil : cinquante bulles avec leur propre `setInterval` se
+   * réveilleraient à cinquante instants différents, chacune provoquant son
+   * rendu (même raison que `useVersionDesFavoris`, D148 1A).
+   */
+  maintenant: number;
   onSignalerAction: () => void;
 }) {
   const t = useTranslations('messaging');
@@ -697,14 +752,54 @@ function Bulle({
       </ThemedText>
     );
 
-  const heure = new Date(message.creeA).toLocaleTimeString(tag, {
+  /**
+   * D173 — **L'HEURE EST RELATIVE, ET L'EXACTE RESTE ACCESSIBLE.** « 14:32 »
+   * obligeait à faire la soustraction soi-même dans un fil où l'on répond en
+   * quelques minutes, et ne disait même pas de quel JOUR il s'agissait sur un
+   * fil de plusieurs jours.
+   *
+   * `maintenant` descend de l'écran : **une seule horloge pour tout le fil.**
+   * Cinquante bulles avec leur propre `setInterval` se réveilleraient à
+   * cinquante instants différents, chacune provoquant son rendu.
+   */
+  const relatif = instantRelatif(message.creeA, maintenant);
+  const heureDuMessage = new Date(message.creeA).toLocaleTimeString(tag, {
     hour: '2-digit',
     minute: '2-digit',
   });
+  const dateDuMessage = new Date(message.creeA).toLocaleDateString(tag, {
+    day: 'numeric',
+    month: 'short',
+  });
+  const heure =
+    relatif.forme === 'a-l-instant'
+      ? t('heure.a-l-instant')
+      : relatif.forme === 'minutes' || relatif.forme === 'heures'
+        ? t(`heure.${relatif.forme}`, { valeur: relatif.valeur })
+        : relatif.forme === 'hier'
+          ? t('heure.hier', { heure: heureDuMessage })
+          : t('heure.date', { date: dateDuMessage });
+
+  /**
+   * L'heure EXACTE, sur appui long. **Pas un second affichage permanent** : le
+   * relatif répond à la question qu'on se pose (« c'est récent ? ») et l'exacte
+   * à celle qu'on se pose rarement (« à quelle heure ? »). Les montrer toutes
+   * les deux, c'est n'en privilégier aucune.
+   *
+   * `Alert` et non une infobulle maison : *un contrôle que le système fournit
+   * est utilisé, pas redessiné* (D143).
+   */
+  const montrerLHeureExacte = () =>
+    Alert.alert(t('heure.exacte', { date: dateDuMessage, heure: heureDuMessage }));
 
   return (
     <View style={styles.bulleRangee}>
-      <View
+      <Pressable
+        onLongPress={montrerLHeureExacte}
+        // Le libellé accessible porte l'heure RELATIVE : c'est ce qu'un lecteur
+        // d'écran doit entendre, comme ce qui est affiché.
+        accessibilityLabel={`${message.corps} — ${heure}`}
+        accessibilityHint={t('heure.indiceAppuiLong')}
         style={[
           styles.bulle,
           mienne
@@ -720,7 +815,7 @@ function Bulle({
           style={[styles.heure, mienne ? styles.heureMienne : undefined]}>
           {heure}
         </ThemedText>
-      </View>
+      </Pressable>
 
       {/* D117 4A — on avertit l'AUTEUR, et lui seul. */}
       {avertirDesCoordonnees(message, monRole) ? (
