@@ -29796,6 +29796,396 @@ dépasse le gain. Lot à part, **nommé plutôt que fait à moitié**.
 
 ---
 
+# D171 — Le retrait d'un favori se voit (P1) — 04/12/2026
+
+Retour de recette : *« Quand je touche le cœur pour retirer un trajet des favoris, il ne
+disparaît pas immédiatement. Je dois changer d'onglet puis revenir pour voir le changement. »*
+
+## Ce n'était pas une panne
+
+L'application faisait exactement ce que **D148 1A** avait décidé :
+
+```tsx
+// (tabs)/favorites.tsx — AVANT
+function Retirable({ trip }) {
+  const retire = !estFavori(trip.id, trip.isFavorite);
+  if (!retire) return <TripResultCard trip={trip} />;
+  return (
+    <View>
+      <View style={styles.retire} pointerEvents="none">   {/* opacité 0,4 */}
+        <TripResultCard trip={trip} />
+      </View>
+      <View style={styles.retireBarre}>…« Retiré » · « Annuler »…</View>
+    </View>
+  );
+}
+```
+
+Le retour était instantané. Il n'a pas été lu comme tel.
+
+> *Une carte encore présente dit « rien ne s'est passé », quelle que soit son opacité.*
+
+C'est **D98 mot pour mot** : un arbitrage d'interface argumenté, défendable, rejeté à la
+seconde où il a été vu. Le commentaire du style disait même pourquoi l'opacité valait 0,4 et
+non 0,2 — « il faut encore RECONNAÎTRE le trajet pour décider d'annuler ». Raisonnement juste,
+effet manqué.
+
+## Le site, lui, était déjà juste
+
+`useFavoriteMutations` est optimiste depuis D46/A59 : il annule les requêtes en vol, patche la
+fiche publique, les pages de recherche infinies et la liste des favoris, revient en arrière sur
+erreur, invalide à la fin. **La règle transversale est donc respectée en alignant le téléphone
+sur le site, pas l'inverse** — et des fiches gardent désormais ce que le site a déjà, pour
+qu'une « simplification » ne le lui retire pas.
+
+Il manquait au site l'autre moitié, demandée par le retour : le toast d'annulation.
+
+## D148 1A garde sa raison, perd sa forme
+
+Ce qui était juste est conservé **intact** : le retrait n'est qu'un **écart local** tant que la
+fenêtre est ouverte, rien n'est rechargé, et annuler ne coûte aucun aller-retour. Ce qui
+change : la carte s'en va, et l'annulation migre dans un bandeau éphémère.
+
+### Le retrait est dérivé, pas notifié
+
+Le cœur vit dans la carte, deux niveaux plus bas. Plutôt que de faire remonter un événement,
+l'écran compare la liste à l'écart local :
+
+```tsx
+const partis = trips.filter((trip) => !estFavori(trip.id, trip.isFavorite)).map((t) => t.id);
+```
+
+Deux gains, et le second est opérationnel : **aucun changement à `favoris-state.ts`** — qu'un
+autre lot modifie au même moment (*deux lots sur un même fichier se heurtent*) — et un retrait
+déclenché depuis **n'importe où** (la fiche du trajet, une page de résultats) est vu ici de la
+même façon.
+
+## La durée est un écart assumé avec Material
+
+**Vérifié dans la doc le 04/12/2026, et le résultat contredit l'intuition.** Les guidelines
+distinguent deux cas : une Snackbar *sans* action disparaît seule, « après un minimum de quatre
+secondes et un maximum de dix » (défaut cinq) ; une Snackbar **porteuse d'une action** *« doit
+rester à l'écran jusqu'à ce que l'utilisateur agisse dessus ou la congédie »*. Côté technique,
+`Snackbar` d'Android borne le délai à 4 000–10 000 ms, ou `-1` pour le désactiver.
+
+La nôtre porte une action, et **elle expire quand même**. La raison est précise :
+
+> *L'annulation n'est pas le seul chemin de retour.* Remettre un trajet en favori se fait
+> depuis le trajet lui-même, en un toucher. La règle de Material protège l'utilisateur qui
+> **raterait** son unique occasion d'agir ; ce risque n'existe pas ici. En face, une fenêtre
+> qui ne se ferme jamais laisse l'écart local contredire le serveur indéfiniment.
+
+D'où **8 secondes** : dans les bornes techniques, et au **haut** de la fourchette plutôt qu'au
+bas, pour honorer l'esprit de la règle qu'on ne suit pas à la lettre.
+
+Un premier jet disait 5 s « bas de la fourchette » en citant Material de travers. *Une
+guideline citée de mémoire est une guideline inventée* — et la fiche interdit désormais le
+retour au bas de la fourchette sans décision.
+
+## Le bandeau est un contrôle redessiné, et D143 exige sa raison
+
+Android a la `Snackbar`. **iOS n'a rien** : ni composant système, ni motif nommé dans les Human
+Interface Guidelines. Il n'existe donc aucun contrôle natif commun, et c'est précisément le cas
+que la doctrine autorise.
+
+Ce qui reste natif, et ce n'est pas rien :
+
+| | |
+|---|---|
+| typographie | celle du thème (`ThemedText`) |
+| couleurs | `theme.backgroundSelected` + `Brand.mango` ; **zéro littéral hexadécimal**, vérifié par fiche |
+| haptique | `AndroidHaptics.Clock_Tick` / `ImpactFeedbackStyle.Light` — **léger, jamais « réussi »** : retirer un favori n'est pas un accomplissement. Les deux valeurs vérifiées dans le paquet installé, pas supposées |
+| « Réduire les animations » | `useAnimationsReduites` + `devraitVibrer` de D152, **réutilisés** et non réinventés |
+| lecteur d'écran | **les deux mécanismes** : `accessibilityLiveRegion` qu'Android lit, `announceForAccessibility` qu'iOS exige — *aucun des deux ne couvre l'autre plateforme* |
+
+Et une décision de geste : **seule l'action est tapable, 44 pt**. Un pouce qui vise « Annuler »
+et manque ne doit pas congédier le bandeau, ce qui rendrait le retrait définitif par maladresse.
+
+### « Réduire les animations » retire le mouvement, pas l'information
+
+```ts
+export function gesteDeRetrait(animationsReduites: boolean | null): GesteDeRetrait {
+  const anime = animationsReduites === false;
+  return { anime, dureeMs: anime ? DUREE_DE_SORTIE_MS : 0 };
+}
+```
+
+`null` (« on ne sait pas encore », la lecture est asynchrone) n'anime pas — l'arbitrage de D152
+repris tel quel. **Mais la carte disparaît dans les trois cas** : un membre qui a demandé le
+calme doit voir son favori partir comme les autres, simplement sans glissement. Une fiche le
+dit explicitement, parce que c'est exactement l'endroit où l'on confond « réduire » et
+« supprimer ».
+
+## Trois pièges que la forme nouvelle pouvait créer
+
+Chacun a sa fiche, et aucun n'aurait fait rougir quoi que ce soit sans elle.
+
+1. **L'état vide se juge sur ce qui RESTE.** `trips.length === 0` aurait gardé la liste « non
+   vide » après le retrait du dernier favori : écran blanc, sans phrase. *Un écran vide sans
+   phrase se lit comme un chargement qui n'a jamais fini.*
+2. **Le bandeau est rendu dans l'état vide aussi** — deux occurrences de `<BandeauDannulation>`.
+   Sinon, retirer son dernier favori ôte du même geste le moyen de l'annuler.
+3. **Le filtre du retrait passe avant celui de la date.** Sinon le trajet retiré réapparaît
+   sous « trajets passés ».
+
+## Deux prédicats de temps, et le piège de leur négation
+
+`retraitDefinitif` n'est **pas** `!bandeauEncoreVisible`. Avant l'ouverture de la fenêtre
+(horloge qui recule, changement d'heure), le bandeau n'est pas visible — et le retrait n'est
+pas définitif pour autant : son horloge n'a pas commencé. Un `!` figerait un retrait qui
+pouvait encore s'annuler. *Deux questions voisines, deux réponses, et le piège est dans la
+négation.*
+
+## Périmètre restreint explicitement, et non en silence
+
+Le retour demandait d'appliquer la même correction aux **Souhaits** et aux **Voyageurs**. Ce
+n'est pas faisable aujourd'hui sans le faire deux fois :
+
+- **Souhaits** : la suppression d'une alerte est un `DELETE` serveur, précédé d'une confirmation
+  native. Une annulation exigerait une suppression **douce** côté serveur ou une recréation — et
+  le lot « Alertes trajets » reconstruit cette page avec activation/désactivation, ce qui change
+  la nature même du geste.
+- **Voyageurs** : l'action « ne plus suivre » **n'existe pas encore**. Le lot suivant la crée,
+  et elle naîtra avec ce mécanisme.
+
+> *Un mécanisme partagé posé une fois vaut mieux que trois applications d'un mécanisme qui va
+> changer.*
+
+## Un constat utile pour la suite
+
+**L'arbitrage visuel de D148 1A n'était gardé par aucune fiche.** Mesuré : `Retirable`,
+`styles.retire` et `retireBarre` n'apparaissaient dans aucun `.spec.ts`.
+
+Ce n'est **pas** un trou. `favoris-state.spec.ts` garde la RÈGLE — le retrait se voit sans
+recharger, l'annulation est gratuite — et c'est elle qui survit au changement d'avis. C'est
+pourquoi **aucune fiche n'a eu à changer de camp** ici, contrairement à D170 la même journée.
+*D98 appliqué correctement : une fiche épingle ce qui survit, pas l'effet du jour.*
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 528 | **2 567** (118 suites, +39) |
+| user-ui | 688 | **696** (41 suites, +8) |
+| auth · trip · deal · notification · message | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 506 | **5 553** |
+
+*Re-mesuré après la fusion de #502 — **sixième fois de la journée que la base bouge**. La règle
+posée la veille a tenu : **l'écart est resté +39 et +8** d'un bout à l'autre, seuls les totaux
+ont changé. C'est exactement pourquoi l'écart est écrit à côté du total.*
+
+**L'écart de mobile se décompose, et il le fallait** : 38 fiches neuves, **plus une** venue de
+`argent-dans-la-langue.spec.ts` (163 → 164). Ce balayage existant a ramassé le nouveau
+composant **tout seul** et l'a validé — le motif de recensement du dépôt faisant son office
+sans qu'on le lui demande. *Un écart d'un test non expliqué est un écart qu'on finit par
+arrondir.*
+
+Zéro dépendance nouvelle : `expo-haptics` et `sonner` étaient déjà là.
+
+## Cinquième fichier pur dupliqué octet pour octet
+
+`retrait-annulable.ts` rejoint `pricing-example.ts` (D99), `search-facets.ts` (D100),
+`parcel-weight.ts` (D101) et `etat-de-versement.ts` (D168 lot 1b). Même raison : le téléphone
+ne doit pas tirer du code du site dans son bundle, et les deux produits n'ont pas deux fenêtres
+d'annulation. Une fiche compare les copies, une autre éprouve la règle **du côté du site** —
+parce qu'une comparaison octet pour octet garde l'égalité de deux fichiers, jamais le
+comportement d'une règle.
+
+---
+
+# D172 — Un nom s'écrit comme son porteur l'écrit — 04/12/2026
+
+Demande : *« Les noms et prénoms doivent toujours s'afficher avec une majuscule initiale,
+partout […] Crée un utilitaire de formatage partagé utilisé à tous les endroits, plutôt que
+des corrections au cas par cas. »*
+
+## Le constat, compté
+
+| | occurrences | fichiers |
+|---|---|---|
+| `.firstName` | **487** | **196** |
+| `.lastName` | 156 | 80 |
+| copies de la logique d'initiales | — | 19 |
+
+**Corriger la capitale à l'affichage demanderait de toucher 487 sites, et d'en oublier** : les
+e-mails, les reçus et les notifications ne passent par aucun composant.
+
+## La décision : normaliser à la frontière, pas à l'affichage
+
+Le nom est mis en forme quand il est **écrit** — inscription, profil, destinataire d'un colis.
+Tout ce qui le lit ensuite reçoit une valeur déjà juste.
+
+> *Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+C'est aussi ce qui répond littéralement à la demande : « plutôt que des corrections au cas par
+cas ». Trois points d'écriture, et **zéro site d'affichage touché**.
+
+## L'arbitrage central : on capitalise, on ne décapitalise jamais
+
+Le dépôt faisait ceci, dans `format-user.ts` :
+
+```ts
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+```
+
+Ce `toLowerCase()` **détruit des noms réels** :
+
+| saisi | ancienne version | D172 |
+|---|---|---|
+| `McDonald` | ~~Mcdonald~~ | **McDonald** |
+| `DiCaprio` | ~~Dicaprio~~ | **DiCaprio** |
+| `van der Sar` | ~~Van der sar~~ | **van der Sar** |
+| `LeBlanc` | ~~Leblanc~~ | **LeBlanc** |
+| `jean-pierre` | ~~Jean-pierre~~ | **Jean-Pierre** |
+| `o'neil` | ~~O'neil~~ | **O'Neil** |
+
+Et il **ne réparait même pas le cas visé** : le trait d'union n'ouvrait pas de composant.
+
+> *Un nom est la façon dont son porteur l'écrit.* Une normalisation agressive n'est pas une
+> amélioration : c'est une correction imposée à quelqu'un sur son propre nom, et elle se
+> trompe sur des noms parfaitement courants.
+
+La règle retenue ne met en capitale que **la première lettre d'un composant qui commence par
+une minuscule**, et ne touche à rien d'autre. Une fiche de balayage le vérifie caractère par
+caractère : pour toute entrée, chaque caractère de la sortie est soit identique, soit la
+capitale de l'entrée — **jamais sa minuscule**.
+
+Conséquence qui règle une contrainte de la demande : **la fonction est non destructrice par
+construction**, donc il n'y a aucun nom « déjà vérifié » à ne pas écraser.
+
+## Les particules : la règle la plus juste est de ne pas deviner
+
+L'usage français veut « Charles **de** Gaulle ». Mais « **De** Niro » garde sa capitale,
+« **Van** Damme » aussi alors que « **van** der Sar » non, et « **Du** Bois » américain
+s'oppose à « **du** Bois » français.
+
+> **Distinguer ces cas demande de connaître la personne, pas la chaîne.**
+
+Toute table de particules se trompera sur une partie des membres, et elle se trompera en
+**décapitalisant** — c'est-à-dire de façon visible et vexante. La règle est donc : une
+particule saisie en minuscule le reste, **et une particule saisie en capitale n'est jamais
+rabaissée**. La table est ainsi inoffensive : au pire une particule reste en minuscule alors
+qu'elle méritait sa capitale, et le membre peut la corriger en la saisissant ainsi.
+
+### Trois de mes décisions ont été corrigées par les fiches
+
+1. **Le premier jet capitalisait la particule EN TÊTE** (« de gaulle » → « De Gaulle »), en se
+   disant que c'est l'usage des formulaires. Deux fiches l'ont contredit immédiatement : *« van
+   der Sar » et « de Sá » sont des noms de FAMILLE dont la particule est en tête*, et un nom de
+   famille s'affiche toujours après un prénom. La condition « sauf en tête » abîmait exactement
+   les noms qu'elle prétendait servir. **La règle finale est plus simple, et c'est le signe
+   qu'elle est juste.**
+2. **L'initiale publique prenait `charAt(0)` tout court**, donnant « Marie d. » pour « de la
+   Fontaine » et « Enrique v. » pour « van der Sar ». *Une abréviation dont le but est de
+   rester reconnaissable ne peut pas se réduire à une particule*, qui est précisément la partie
+   du nom qui n'identifie personne. Elle saute désormais les particules.
+3. **La première boucle indexait la chaîne par `resultat.length`** en la parcourant avec
+   `for…of` : cela mélange unités UTF-16 et points de code, et se décale au premier caractère
+   hors du plan de base. Remplacée par un découpage qui **garde les séparateurs** — un
+   `split`/`join` normaliserait l'apostrophe courbe en droite, donc modifierait le nom.
+
+## Un alias, CINQ déclarations
+
+Le piège nommé dans le CLAUDE.md, payé entièrement :
+
+| où | pourquoi |
+|---|---|
+| `tsconfig.base.json` | `tsc` le résout |
+| `apps/auth-service/webpack.config.js` | **`nx serve` ne lit pas `tsconfig`** |
+| `apps/deal-service/webpack.config.js` | idem |
+| `apps/user-ui/tsconfig.json` + son `include` | son `paths` **remplace** celui de la base ; et un alias sans `include` passe la résolution puis échoue en `TS6307` |
+| `apps/user-ui/tsconfig.spec.json` | le site a **deux** programmes TypeScript (A224) |
+| `apps/user-ui/jest.config.ts` | **trouvé par une fiche du harnais**, qui exige que jest connaisse les mêmes alias que `tsconfig.spec.json` |
+
+Six en comptant l'`include`. *Un alias manquant à l'un d'eux passe quatre contrôles et échoue
+au cinquième* — et c'est une fiche existante qui a trouvé le dernier.
+
+## La migration est réversible, et c'est une exigence
+
+`backfill-nom-mis-en-forme.ts` écrit **les valeurs d'origine de chaque document modifié** dans
+`.backfills/` (ignoré par git — le fichier porte des noms de personnes) **avant** la première
+écriture, et `--revert <fichier>` les remet.
+
+> *Une migration sans retour arrière est un pari sur le fait qu'on ne s'est pas trompé* — et ce
+> script touche la donnée la plus personnelle du produit.
+
+Trois propriétés la rendent acceptable : la fonction ne met jamais rien en minuscule, ne retire
+aucun caractère, et est **idempotente** (une fiche l'épingle — sans quoi le script ne serait pas
+rejouable). Le pire qu'elle puisse faire est d'ajouter une capitale là où le membre n'en voulait
+pas.
+
+Le mode par défaut recommandé est `--dry-run` : il compte et montre dix exemples sans écrire.
+
+## Deux fiches existantes ont changé de camp
+
+`regles-d-affichage.spec.ts` attendait `formatDisplayName("enrique", "goio") === "Enrique
+GOIO"`. Deux choses y étaient fausses :
+
+- le **tout-capitales** du nom, qui est la convention des formulaires administratifs et pas
+  celle d'un produit qui tutoie ses membres — et ce n'était pas la demande ;
+- plus grave, elle attendait aussi `formatDisplayName("ENRIQUE", …)` → « Enrique », donc elle
+  **exigeait de rabaisser** ce que le membre avait écrit.
+
+*Une fiche peut garantir le défaut qu'on vient de corriger.* Elle garde désormais la règle
+inverse, et les quatre noms que l'ancienne version détruisait.
+
+## La contrainte KYC est sans objet aujourd'hui
+
+La demande disait : *« n'écrase pas de façon destructive les noms déjà vérifiés par le KYC »*.
+**Il n'existe aucun champ KYC dans le schéma** — ni `kycVerified`, ni `identityVerified` : la
+vérification d'identité est faite par Stripe lors de l'inscription au compte de versement, et
+c'est **Stripe** qui détient le nom vérifié, pas Yamba.
+
+La contrainte est donc vide de sens à ce jour, et elle est dite plutôt que tue. Son esprit est
+néanmoins respecté par construction : la fonction ne détruit rien.
+
+## Dix pièges de détecteur, dont trois dans ce seul lot
+
+Ce lot a payé trois fois la même famille de défaut, et la troisième est la plus instructive :
+
+1. **Huitième fois** : une fiche cherchait `.slice(1).toLowerCase()` et le trouvait dans le
+   commentaire qui explique sa suppression. Dépouillage des commentaires.
+2. **Mais le dépouilleur appliqué à un `tsconfig.json` abîme ce qu'il inspecte** : ces fichiers
+   contiennent des globs où la séquence qui ouvre un commentaire de bloc apparaît **dans une
+   chaîne**. Le motif non gourmand la referme sur une fermeture située bien plus loin et avale
+   des régions entières — deux assertions d'alias rougissaient alors que les alias étaient là.
+   *Un dépouilleur de commentaires appliqué à un format qui n'en a pas abîme ce qu'il
+   inspecte.*
+3. **Neuvième fois** : le commentaire qui explique ce défaut citait le glob en clair, ce qui
+   refermait son propre bloc et empêchait **toute la suite** de se charger.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 567 | **2 613** (119 suites, +46) |
+| user-ui | 696 | **696** (41 suites, **inchangé**) |
+| auth-service | 761 | **761** (73 suites, inchangé) |
+| deal-service | 787 | **787** (inchangé) |
+| **Total** | 5 553 | **5 599** |
+
+*Re-mesuré après la fusion de #503 (D171) — **septième fois que la base bouge sous une
+mesure**. Les chiffres de ce lot avaient été relevés sur la base 2 528 / 688 : l'**écart est
+resté +46 et 0** d'un bout à l'autre, seuls les totaux ont changé. `npx jest -c jest.config.ts`
+depuis `apps/mobile` puis `apps/user-ui`, la vraie condition de la CI.*
+
+**Le site et les deux services ne bougent pas, et c'est le signe que la conception est la
+bonne** : ils n'ont reçu que des délégations et des câblages, pas de règle nouvelle. Les 46
+fiches vivent là où la règle vit et où le harnais peut la charger — plus deux fiches existantes
+réécrites côté site et une exception nommée au recensement du P0.
+
+Zéro dépendance nouvelle.
+
+## Périmètre : ce qui RESTE, nommé
+
+**Les 19 copies de la logique d'initiales** ne sont pas unifiées par ce lot. `format-user.ts`
+délègue (c'était la cinquième copie, et une fiche du site la nomme déjà ainsi), mais les
+dix-huit autres — `getInitials` du mobile, `public-user.helpers.ts`, `UserHero`,
+`TripperBlock`… — gardent la leur. C'est le défaut de D88 compté quatre fois par A224 lot 4,
+et c'est un lot à part : `nomPublicMisEnForme` existe désormais pour les accueillir.
+
+---
+
 # D173 — L'heure d'un message, et le bloc Rendez-vous replié — 04/12/2026
 
 Retour de recette, section « Messages » : l'heure en relatif, et le bloc Rendez-vous dans un
@@ -29963,8 +30353,13 @@ honnête qu'un `!`.
 
 | | avant | après |
 |---|---|---|
-| mobile | 2 528 | **2 572** (118 suites, +44) |
-| user-ui | 688 | **700** (41 suites, +12) |
+| mobile | 2 613 | **2 657** (120 suites, +44) |
+| user-ui | 696 | **708** (42 suites, +12) |
 | les cinq services | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 599 | **5 655** |
+
+*Re-mesuré après les fusions de #503 (D171) et #504 (D172) — **huitième fois que la base bouge
+sous une mesure**. Relevés de ce lot : base 2 528 / 688 ; l'**écart est resté +44 et +12** d'un
+bout à l'autre. `npx jest -c jest.config.ts` depuis `apps/mobile` puis `apps/user-ui`.*
 
 Les 11 typecheck verts, i18n miroir parfait, **zéro dépendance nouvelle**.

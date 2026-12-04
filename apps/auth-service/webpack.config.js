@@ -14,6 +14,9 @@ module.exports = {
       "@packages/email": resolve(__dirname, "../../packages/libs/email/src"),
       "@packages/totp": resolve(__dirname, "../../packages/libs/totp/src"),
       "@packages/admin-audit": resolve(__dirname, "../../packages/libs/admin-audit/src"),
+      // D172 — un alias absent d'ICI passe `tsc` et casse `nx serve` : le piège
+      // nommé dans le CLAUDE.md, payé plusieurs fois.
+      "@packages/noms": resolve(__dirname, "../../packages/libs/noms/src"),
       "@packages": resolve(__dirname, "../../packages"),
     },
     extensions: [".ts", ".js"],

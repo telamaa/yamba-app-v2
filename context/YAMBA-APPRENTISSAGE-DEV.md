@@ -24422,6 +24422,435 @@ est propre » vaut autant qu'un audit qui trouve un défaut, à condition de l'a
 
 ---
 
+# Chapitre — Un retour de recette qui ne décrit pas une panne (D171, P1)
+
+Ce chapitre porte sur un cas de figure particulier et fréquent : **le rapport est exact, et le
+code est conforme à sa spécification**. Il n'y a rien à « réparer ». Il y a une décision à
+reprendre.
+
+## La théorie — spécification tenue, intention manquée
+
+Le rapport disait : *« le trajet ne disparaît pas immédiatement »*. Le code faisait :
+
+```tsx
+const retire = !estFavori(trip.id, trip.isFavorite);
+if (!retire) return <TripResultCard trip={trip} />;
+return (
+  <View>
+    <View style={styles.retire} pointerEvents="none">   {/* opacity: 0.4 */}
+      <TripResultCard trip={trip} />
+    </View>
+    <View style={styles.retireBarre}>…« Retiré » · « Annuler »…</View>
+  </View>
+);
+```
+
+Tout y est : le retour est immédiat, l'annulation est à portée, la carte atténuée n'est plus
+tapable (`pointerEvents: 'none'` — un détail soigné). Le commentaire du style explique même
+pourquoi l'opacité vaut 0,4 et non 0,2 : *« il faut encore RECONNAÎTRE le trajet pour décider
+d'annuler »*.
+
+**Le raisonnement est bon et l'effet est manqué.**
+
+> *Une carte encore présente dit « rien ne s'est passé », quelle que soit son opacité.*
+
+C'est la leçon de D98, re-rencontrée : **un effet d'interface ne se raisonne pas, il se
+regarde.** Et il y a un corollaire moins confortable — *on ne peut pas se relire soi-même sur
+un effet* : celui qui a écrit l'opacité 0,4 l'a vue comme « sortie de la liste », parce qu'il
+savait ce qu'elle voulait dire.
+
+## Comment traiter un rapport de ce type
+
+**Ne pas chercher le bug.** Il n'y en a pas, et chercher produit l'une des deux erreurs
+suivantes : conclure « ça fonctionne » et renvoyer le rapport, ou « corriger » un code correct
+en cassant sa raison d'être.
+
+La bonne séquence :
+
+1. **Reproduire, et constater la conformité.** `grep` a montré que la forme était délibérée
+   (un composant `Retirable` dédié, des styles commentés, une décision nommée D148 1A).
+2. **Retrouver la décision, et séparer sa RAISON de sa FORME.** D148 1A voulait que
+   *l'annulation soit gratuite* — le retrait n'est qu'un écart local, rien n'est rechargé. Cette
+   raison est juste et reste. C'est la forme — atténuer sur place — qui est rejetée.
+3. **Vérifier l'autre plateforme avant de concevoir.** Le site faisait déjà la bonne chose
+   (`useFavoriteMutations`, optimiste depuis D46/A59). *Quand une plateforme a raison, la règle
+   transversale a une direction* : aligner la fautive, pas inventer un troisième comportement.
+
+## Ce que la vérification a corrigé dans mon propre réflexe
+
+J'allais écrire, dans l'en-tête du module : *« les guidelines Material donnent 4 à 10 secondes
+pour une Snackbar avec action »*. C'est **faux**, et la doc dit l'inverse de ce que j'allais
+citer :
+
+> *Une Snackbar sans action disparaît « après un minimum de quatre secondes et un maximum de
+> dix », défaut à cinq. Une Snackbar **porteuse d'une action** « doit rester à l'écran jusqu'à
+> ce que l'utilisateur agisse dessus ou la congédie ».*
+
+Notre bandeau porte une action. Material dirait donc de **ne pas** le faire expirer.
+
+Le travail d'ingénierie commence là, et il consiste à décider en connaissance de cause :
+
+- **Pourquoi la règle existe** : protéger quelqu'un qui raterait son **unique** occasion d'agir.
+- **Pourquoi elle ne s'applique pas ici** : remettre un favori se fait depuis le trajet, en un
+  toucher. L'annulation est un **raccourci**, pas la porte unique.
+- **Ce qu'on perd à la suivre** : une fenêtre qui ne se ferme jamais laisse l'écart local
+  contredire le serveur indéfiniment, et le bandeau camper sur l'écran.
+- **Comment honorer son esprit quand on ne suit pas sa lettre** : prendre le **haut** de la
+  fourchette technique (8 s sur 4–10), pas le bas.
+
+> *Une guideline citée de mémoire est une guideline inventée.* Et une guideline qu'on ne suit
+> pas doit être citée **exactement**, parce que c'est son texte qui rend l'écart défendable.
+
+## Pièges payés dans ce lot
+
+### ① Trois pièges créés par la forme nouvelle, aucun visible sans fiche
+
+Faire disparaître un élément d'une liste semble trivial. Les trois conséquences ne le sont pas :
+
+```tsx
+// ❌ l'état vide se juge sur ce que le SERVEUR a servi
+if (trips.length === 0) return <EtatVide … />;
+// ✅ sur ce qui RESTE après les retraits
+if (restants.length === 0) return <EtatVide … />;
+```
+
+Sans cela, retirer son dernier favori donne un **écran blanc sans phrase** — et *un écran vide
+sans phrase se lit comme un chargement qui n'a jamais fini.*
+
+Deuxième conséquence, plus sournoise : si le bandeau n'est rendu que dans la branche « liste
+non vide », **retirer son dernier favori ôte du même geste le moyen de l'annuler**. D'où deux
+occurrences de `<BandeauDannulation>`, et une fiche qui les compte.
+
+Troisième : l'**ordre** des filtres. Retirer d'abord, dater ensuite — sinon l'élément retiré
+réapparaît sous « trajets passés ».
+
+### ② Deux prédicats de temps, et le piège de leur négation
+
+```ts
+export function bandeauEncoreVisible(ouvertA: number, maintenant: number): boolean {
+  const depuis = maintenant - ouvertA;
+  return depuis >= 0 && depuis < FENETRE_DANNULATION_MS;
+}
+
+export function retraitDefinitif(ouvertA: number, maintenant: number): boolean {
+  return maintenant - ouvertA >= FENETRE_DANNULATION_MS;
+}
+```
+
+La seconde n'est **pas** la négation de la première. Avant l'ouverture (`depuis < 0` — horloge
+corrigée par le réseau, changement d'heure), le bandeau n'est pas visible, et le retrait n'est
+pas définitif pour autant : son horloge n'a pas commencé. Un `!bandeauEncoreVisible(...)`
+figerait un retrait qui pouvait encore s'annuler.
+
+*Deux questions voisines, deux fonctions. Le piège est dans la négation.*
+
+### ③ Un repère choisi par sa forme — troisième fois dans la journée
+
+```ts
+const bloc = code.slice(code.indexOf('onAnnulerAction'), code.indexOf('</View>'));
+```
+
+`</View>` apparaît bien avant dans ce fichier : la tranche était **vide**, et une tranche vide
+passe tous les `not.toContain`. Remplacée par un **comptage** :
+
+```ts
+expect(code.match(/oublierLEcart\(annonce\)/g)?.length).toBe(2);
+```
+
+Quand un repère n'est pas unique, compter vaut mieux que découper.
+
+### ④ Supprimer un composant plutôt que le vider
+
+`Retirable` n'existait que pour rendre la carte atténuée. Le réduire à `return
+<TripResultCard …>` aurait laissé une enveloppe sans objet, que quelqu'un réutiliserait dans six
+mois. Il est supprimé — **et ses styles aussi**, ce que la première passe avait oublié : la
+fiche cherchait `retireBarre` et l'a trouvé dans la feuille de styles. *Un style mort est du
+code mort, simplement moins visible.*
+
+### ⑤ Un écart d'un test, expliqué plutôt qu'arrondi
+
+La suite mobile passait de 2 504 à 2 543, soit **+39**, alors que la fiche neuve en compte 38.
+Un diff des comptes par suite a montré l'origine : `argent-dans-la-langue.spec.ts`, 163 → 164.
+Ce balayage existant a ramassé le **nouveau composant** tout seul et l'a validé.
+
+C'est une bonne nouvelle — le recensement du dépôt fonctionne sans qu'on le lui demande — mais
+elle ne valait que parce qu'elle a été cherchée. *Un écart d'un test non expliqué est un écart
+qu'on finit par arrondir, et le suivant passera inaperçu.*
+
+### ⑥ Vérifier les API dans le paquet installé, pas dans sa mémoire
+
+```sh
+grep -oE "Clock_Tick|Confirm|…" node_modules/expo-haptics/build/Haptics.types.d.ts
+grep -nE "action\?:|duration\?:" node_modules/sonner/dist/index.d.ts
+```
+
+Deux vérifications de dix secondes, sur les types **installés** — pas sur la doc en ligne, qui
+décrit une autre version. Elles ont confirmé `AndroidHaptics.Clock_Tick`,
+`ImpactFeedbackStyle.Light`, et la forme `action: { label, onClick }` de `sonner` 2.0.7.
+
+### ⑦ Un périmètre restreint se dit, il ne se rétrécit pas
+
+Le rapport demandait la même correction sur les Souhaits et les Voyageurs. Ni l'un ni l'autre
+n'était faisable sans doublon — suppression serveur confirmée d'un côté, action inexistante de
+l'autre, et les deux pages reconstruites par les lots suivants.
+
+La réponse honnête n'est ni de le faire à moitié, ni de se taire : **nommer le périmètre, dire
+pourquoi, et dire où ça se fera.** Le module porte cette explication dans son en-tête, pour que
+le lecteur du lot suivant la trouve avant de chercher pourquoi il n'y a rien.
+
+## Pour aller plus loin
+
+- **`useSyncExternalStore` et le nombre de hooks** : s'abonner par élément ferait varier le
+  nombre de hooks avec la longueur de la liste, ce que React interdit. D'où l'abonnement à une
+  **version** du magasin, et un filtre pur par-dessus. C'est le motif que D148 1A avait déjà
+  trouvé, et il survit intact à ce lot.
+- **Dérivé contre notifié** : faire remonter un événement depuis l'enfant semble plus direct,
+  mais couple deux composants et oblige à toucher le magasin. Dériver depuis les données
+  déjà présentes coûte un filtre et découple — ici, cela a aussi évité un conflit avec un lot
+  en cours sur le même fichier.
+- **`accessibilityLiveRegion` contre `announceForAccessibility`** : le premier est une propriété
+  de vue qu'Android observe, le second un appel impératif qu'iOS exige. **Les deux sont
+  nécessaires**, et c'est le genre de détail qu'on ne découvre qu'en testant avec les deux
+  lecteurs d'écran — ou en lisant que l'un n'est pas implémenté sur l'autre plateforme.
+- **Annoncer sans voler le focus** : déplacer le focus sur un bandeau interromprait la lecture en
+  cours. `announceForAccessibility` parle sans déplacer — c'est la bonne primitive pour un
+  message transitoire, et la mauvaise pour un dialogue qui attend une réponse.
+
+---
+
+# Chapitre — Corriger 487 sites, ou en corriger zéro (D172)
+
+Ce chapitre porte sur la question qu'on se pose trop tard : **où faut-il placer une
+correction ?** La demande disait « partout », et la bonne réponse était « nulle part à
+l'affichage ».
+
+## La théorie — compter avant de concevoir
+
+Le réflexe, devant « les noms doivent avoir une majuscule partout », est de chercher les sites
+d'affichage. Alors on compte :
+
+```sh
+grep -rno "\.firstName" apps packages --include="*.ts" --include="*.tsx" | wc -l   # 487
+grep -rln "\.firstName" apps packages --include="*.ts" --include="*.tsx" | wc -l   # 196
+```
+
+**487 occurrences dans 196 fichiers.** Et ce chiffre ne dit pas le pire : les e-mails, les reçus
+et les notifications ne passent par **aucun** composant, donc une correction « à l'affichage »
+les manque par construction. Il faudrait les trouver un par un, et il en naîtra d'autres.
+
+La question change alors de nature. Elle n'est plus « comment corriger 487 sites ? » mais
+« **où cette donnée entre-t-elle dans le système ?** »
+
+```sh
+# les écritures, pas les lectures
+grep -rn "firstName:" apps/auth-service/src/controller apps/auth-service/src/utils
+```
+
+**Trois points.** L'inscription, la modification du profil, et le destinataire d'un colis.
+
+> *Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+Le lot touche donc trois fonctions et **zéro site d'affichage** — et il couvre des
+consommateurs qui n'existent pas encore.
+
+### Quand la frontière ne suffit pas
+
+Normaliser à l'écriture ne répare pas les données **déjà** stockées. D'où un script de
+migration, et c'est là que la demande posait sa vraie contrainte : *« si une migration est
+proposée, elle doit être réversible »*.
+
+```ts
+// la sauvegarde est écrite AVANT la première écriture
+writeFileSync(fichier, JSON.stringify(sauvegarde, null, 2), "utf8");
+```
+
+> *Un retour arrière dont le fichier n'existe pas encore n'est pas un retour arrière.*
+
+Et trois propriétés rendent la migration acceptable sur des noms de personnes : la fonction ne
+met jamais rien en minuscule, ne retire aucun caractère, et est **idempotente** — sans quoi le
+script ne serait pas rejouable, et une double exécution dériverait.
+
+## L'arbitrage qui compte : capitaliser n'est pas normaliser
+
+Le code en place était celui que tout le monde écrit :
+
+```ts
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+```
+
+Prenez une minute pour lister ce que ce `toLowerCase()` détruit : **McDonald**, **DiCaprio**,
+**LeBlanc**, **MacArthur**, **van der Sar**, **O'Brien**, **de Sá**. Et il ne répare pas même
+le cas qu'il visait : « jean-pierre » devient « Jean-pierre », parce que le trait d'union
+n'ouvre pas de composant.
+
+La règle retenue tient en une phrase : **on met en capitale la première lettre d'un composant
+qui commence par une minuscule, et on ne touche à rien d'autre.**
+
+```ts
+if (estParticule || dejaEnCapitale(premiere)) return morceau;
+return premiere.toLocaleUpperCase() + morceau.slice(premiere.length);
+```
+
+Et la propriété se vérifie par balayage, caractère par caractère :
+
+```ts
+for (let i = 0; i < entre.length; i += 1) {
+  expect([entre[i], entre[i].toLocaleUpperCase()]).toContain(sorti[i]);
+}
+```
+
+> *Un nom est la façon dont son porteur l'écrit.* Une normalisation agressive n'est pas une
+> amélioration : c'est une correction imposée à quelqu'un sur son propre nom.
+
+Bénéfice secondaire, et il n'est pas mince : **la fonction est non destructrice par
+construction**, ce qui vide de son objet la contrainte « ne pas écraser un nom vérifié ».
+
+## Les particules — savoir ne pas savoir
+
+La demande était de « proposer la règle la plus juste » pour « de », « du », « van ». L'usage
+français veut « Charles **de** Gaulle ». Mais :
+
+- « **De** Niro » garde sa capitale, toujours ;
+- « **Van** Damme » aussi, alors que « **van** der Sar » non ;
+- « **Du** Bois » américain contre « **du** Bois » français.
+
+**Distinguer ces cas demande de connaître la personne, pas la chaîne.** La règle la plus juste
+n'est donc pas une table plus longue : c'est une table qui **ne peut pas faire de dégât**. Une
+particule en minuscule le reste ; une particule en capitale n'est jamais rabaissée. Au pire, une
+particule reste en minuscule alors qu'elle méritait sa capitale — et le membre la corrige
+lui-même en la saisissant ainsi.
+
+> *Quand une règle ne peut pas être juste à coup sûr, on choisit celle dont l'erreur est
+> réparable par l'intéressé.*
+
+## Trois décisions corrigées par les fiches
+
+### ① La particule en tête
+
+Mon premier jet capitalisait la particule en tête : « de gaulle » → « De Gaulle », « parce que
+c'est l'usage des formulaires ». Deux fiches écrites dix minutes plus tôt l'ont contredit :
+
+```
+✗ "van der Sar" → "Van der Sar"
+✗ "de Sá"       → "De Sá"
+```
+
+**Ce sont des noms de FAMILLE dont la particule est en tête**, et un nom de famille s'affiche
+toujours après un prénom : « Enrique van der Sar ». La condition « sauf en tête » abîmait
+exactement les noms qu'elle prétendait servir.
+
+La règle finale est **plus simple** — plus de condition de rang — et c'est le signe le plus
+fiable qu'elle est juste.
+
+### ② L'initiale qui n'identifie personne
+
+```ts
+nomPublicMisEnForme('marie', 'de la fontaine')   // → "Marie d."  ❌
+```
+
+« Marie d. » n'identifie personne. **Une abréviation dont le but est de rester reconnaissable
+ne peut pas se réduire à une particule**, qui est précisément la partie du nom qui n'identifie
+personne. L'initiale saute donc les particules : « Marie F. ».
+
+### ③ L'index pris sur la mauvaise unité
+
+Le premier jet parcourait la chaîne avec `for…of` et l'indexait par `resultat.length` :
+
+```ts
+for (const caractere of propre) {          // points de code
+  composantCourant = prochainComposant(propre, resultat.length);   // unités UTF-16
+```
+
+C'est juste jusqu'au premier caractère hors du plan de base, puis tout se décale. Remplacé par
+un découpage qui **garde les séparateurs** — un `split`/`join` normaliserait l'apostrophe
+courbe en droite, donc modifierait le nom.
+
+> *Un index pris sur une autre unité que celle qu'on parcourt est juste jusqu'au premier
+> caractère inhabituel.*
+
+## Pièges payés dans ce lot
+
+### ④ Un alias, cinq déclarations — et c'est une fiche qui a trouvé la cinquième
+
+| où | pourquoi |
+|---|---|
+| `tsconfig.base.json` | `tsc` le résout |
+| `webpack.config.js` × 2 services | **`nx serve` ne lit pas `tsconfig`** |
+| `apps/user-ui/tsconfig.json` **et** son `include` | son `paths` *remplace* celui de la base ; sans `include`, l'alias résout puis échoue en `TS6307` |
+| `apps/user-ui/tsconfig.spec.json` | le site a **deux** programmes TypeScript |
+| `apps/user-ui/jest.config.ts` | **trouvé par une fiche existante** du harnais |
+
+La fiche en question exige que `moduleNameMapper` de jest connaisse les mêmes alias que
+`tsconfig.spec.json`. Elle a rougi toute seule et a nommé le fichier manquant. *Un contrôle
+qui sait énoncer ce qui manque vaut dix relectures.*
+
+### ⑤ Un dépouilleur de commentaires qui abîme ce qu'il inspecte
+
+Trois défauts de la même famille, en vingt minutes :
+
+**(a) Huitième fois** — une fiche cherchait `.slice(1).toLowerCase()` et le trouvait dans le
+commentaire qui explique sa suppression. Remède connu : dépouiller.
+
+**(b) Mais le dépouilleur ne doit pas s'appliquer aux fichiers de configuration.** Un
+`tsconfig.json` contient des globs où la séquence qui ouvre un commentaire de bloc apparaît
+**dans une chaîne**. Le motif non gourmand la referme sur une fermeture située bien plus loin
+et avale des régions entières : deux assertions d'alias rougissaient alors que les alias
+étaient là.
+
+**(c) Neuvième fois** — le commentaire qui explique (b) citait le glob en clair, refermait son
+propre bloc, et empêchait **toute la suite de se charger** (`Test suite failed to run`, 0 fiche).
+
+> *Un outil qui transforme avant de chercher doit savoir sur quel format il travaille.* Et
+> quand on écrit sur la syntaxe des commentaires, on ne cite pas la syntaxe.
+
+### ⑥ Une fiche peut garantir le défaut qu'on corrige
+
+`regles-d-affichage.spec.ts` exigeait :
+
+```ts
+expect(formatDisplayName("ENRIQUE", "goio")).toBe("Enrique GOIO");
+```
+
+Deux fautes dans une ligne : le tout-capitales du nom, et surtout — **elle exigeait de
+rabaisser « ENRIQUE »**. La fiche garantissait le `toLowerCase()` destructeur.
+
+*Avant de supposer qu'une fiche a raison, lire ce qu'elle demande.*
+
+### ⑦ Le recensement a attrapé le module neuf tout seul
+
+`nom-affiche.ts` déclare `const particules = new Set(PARTICULES)`. Le recensement des mémoires
+du P0 (D170, fusionné le même jour) l'a immédiatement signalé comme « mémoire que personne ne
+vide ». La réponse n'est pas de l'ignorer mais de le **nommer avec sa raison** : c'est une
+table de consultation bâtie de constantes, pas une mémoire.
+
+*Un recensement qui parle d'un module qu'on vient d'écrire fonctionne ; celui qui se taira est
+celui qu'il faudra craindre.*
+
+### ⑧ Une contrainte sans objet se dit
+
+La demande prévoyait de ne pas écraser « les noms déjà vérifiés par le KYC ». **Il n'existe
+aucun champ KYC dans le schéma** : la vérification d'identité est faite par Stripe, qui détient
+le nom vérifié. La contrainte est vide de sens à ce jour — et le dire vaut mieux que coder une
+protection pour un champ inexistant, ou que se taire et laisser croire qu'elle a été traitée.
+
+## Pour aller plus loin
+
+- **`toLocaleUpperCase()` contre `toUpperCase()`** : le premier respecte les règles de casse de
+  la locale. Le cas d'école est le turc, où `i` majuscule est `İ` et non `I`. Pour un nom, où
+  l'on ignore la langue d'origine, `toLocale*` sans argument suit la locale du système — ce qui
+  est le moins mauvais choix.
+- **Normalisation Unicode (NFC/NFD)** : « é » peut être un point de code ou deux (`e` +
+  accent combinant). Ce module n'y touche pas, délibérément — normaliser modifierait les
+  octets d'un nom, et comparer deux noms n'est pas son objet.
+- **Les apostrophes** : U+0027 (droite, claviers physiques) et U+2019 (courbe, claviers iOS et
+  Android par défaut). *Un séparateur absent de la liste est un nom mal mis en forme sur la
+  moitié des appareils.* Et il ne faut surtout pas les unifier : ce serait modifier le nom.
+- **Idempotence** : propriété à exiger de toute fonction appliquée à la fois en écriture et en
+  migration. Elle se teste en une ligne — `f(f(x)) === f(x)` — et son absence ne se voit
+  qu'après la deuxième exécution, en production.
+
+---
+
 # Chapitre — Une frontière qui n'est pas une durée (D173)
 
 Ce chapitre porte sur un calcul que tout le monde croit trivial — « il y a combien de temps ? »

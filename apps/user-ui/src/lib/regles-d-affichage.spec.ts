@@ -120,15 +120,36 @@ describe("format-user — la CINQUIÈME fonction d’initiales du dépôt", () =
     expect(getUserInitials("  ", null)).toBe("U");
   });
 
-  it("formatDisplayName met le NOM en capitales et le prénom en capitale initiale", () => {
-    expect(formatDisplayName("enrique", "goio")).toBe("Enrique GOIO");
-    expect(formatDisplayName("ENRIQUE", "goio")).toBe("Enrique GOIO");
+  it("formatDisplayName capitalise les deux, et ne met PLUS le nom en capitales", () => {
+    /**
+     * **CETTE FICHE A CHANGÉ DE CAMP (D172), et l'ancienne version portait le
+     * défaut qu'elle garantissait.** Elle attendait « Enrique GOIO », c'est-à-dire
+     * `lastName.toUpperCase()` — le tout-capitales des formulaires
+     * administratifs, pas la convention d'un produit qui tutoie ses membres.
+     *
+     * Plus grave : elle attendait aussi `formatDisplayName("ENRIQUE", …)` →
+     * « Enrique », donc elle **exigeait de rabaisser** ce que le membre avait
+     * écrit. C'est ce `toLowerCase()` qui transformait « McDonald » en
+     * « Mcdonald » et « DiCaprio » en « Dicaprio ».
+     *
+     * La règle vit désormais dans `@packages/noms` : on capitalise, on ne
+     * décapitalise jamais.
+     */
+    expect(formatDisplayName("enrique", "goio")).toBe("Enrique Goio");
+    // Ce que le membre a écrit en capitales RESTE en capitales.
+    expect(formatDisplayName("ENRIQUE", "goio")).toBe("ENRIQUE Goio");
+    // Et les noms que l'ancienne version détruisait traversent intacts.
+    expect(formatDisplayName("Jean-Pierre", "McDonald")).toBe("Jean-Pierre McDonald");
+    expect(formatDisplayName("jean-pierre", "o'neil")).toBe("Jean-Pierre O'Neil");
   });
 
   it("il ne laisse jamais d’espace suspendu ni de chaîne vide", () => {
     // « Enrique  » avec un espace final se voit dans une barre de navigation.
     expect(formatDisplayName("Enrique")).toBe("Enrique");
-    expect(formatDisplayName(null, "Goio")).toBe("GOIO");
+    expect(formatDisplayName(null, "Goio")).toBe("Goio");
+    // Le repli « — » reste ICI, dans le formateur du SITE : il a du sens dans un
+    // tableau du tableau de bord, et aucun dans un e-mail ou un reçu. C'est
+    // pourquoi la règle partagée rend une chaîne vide, et l'appelant décide.
     expect(formatDisplayName()).toBe("—");
     expect(formatDisplayName("", "")).toBe("—");
   });

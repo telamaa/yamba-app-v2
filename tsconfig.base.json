@@ -32,6 +32,9 @@
       "@packages/email": [
         "packages/libs/email/src/index.ts"
       ],
+      "@packages/noms": [
+        "packages/libs/noms/src/index.ts"
+      ],
       "@packages/messaging": [
         "packages/libs/messaging/src/index.ts"
       ],
