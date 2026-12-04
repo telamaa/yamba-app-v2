@@ -26,7 +26,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-nat
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, router} from 'expo-router';
 import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
@@ -40,6 +40,7 @@ import { TripResultCard } from '@/components/trip-result-card';
 import { estFavori, oublierLEcart, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
 import { BandeauDannulation } from '@/components/ui/bandeau-dannulation'; // P1
 import { FENETRE_DANNULATION_MS } from '@/lib/retrait-annulable'; // P1
+import { suivreLeVoyageur } from '@/lib/api/public-user.api'; // D174
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
@@ -182,7 +183,9 @@ function FavoritesContent() {
             showsVerticalScrollIndicator={false}>
             {segment === 'trips' && <TripsSegment trips={state.data.trips} />}
             {segment === 'wishes' && <WishesSegment wishes={state.data.wishes} onChangedAction={load} />}
-            {segment === 'carriers' && <CarriersSegment carriers={state.data.carriers} />}
+            {segment === 'carriers' && (
+              <CarriersSegment carriers={state.data.carriers} onChangedAction={load} />
+            )}
           </Reanimated.ScrollView>
         )}
       </SafeAreaView>
@@ -535,28 +538,130 @@ function WishesSegment({
 
 /* ── Segment « Voyageurs » ───────────────────────────────────────────────── */
 
-function CarriersSegment({ carriers }: { carriers: FollowedCarrier[] }) {
+function CarriersSegment({
+  carriers,
+  onChangedAction,
+}: {
+  carriers: FollowedCarrier[];
+  onChangedAction: () => void;
+}) {
   const t = useTranslations('favorites');
   const locale = useLocale();
   const theme = useTheme();
 
-  if (carriers.length === 0) {
+  /**
+   * D174 — **LE RETRAIT EST LOCAL D'ABORD, COMME POUR LES FAVORIS.** La carte
+   * quitte la liste au geste, et l'annulation est gratuite tant que la fenêtre
+   * est ouverte : on n'appelle le serveur qu'à la fermeture de cette fenêtre.
+   *
+   * *Pourquoi pas l'inverse (appeler puis annuler en rappelant) :* un
+   * « ne plus suivre » suivi d'une annulation ferait deux écritures serveur pour
+   * un geste que le membre regrette aussitôt — et la seconde pourrait échouer,
+   * laissant le membre délié de quelqu'un qu'il voulait garder.
+   */
+  const [retires, setRetires] = useState<string[]>([]);
+  const [annonce, setAnnonce] = useState<string | null>(null);
+
+  const dernier = retires.length === 0 ? null : retires[retires.length - 1];
+
+  /** Confirme auprès du serveur ce que l'écran montre depuis huit secondes. */
+  const confirmerLeRetrait = useCallback(
+    async (slug: string) => {
+      try {
+        await suivreLeVoyageur(slug, false);
+        onChangedAction();
+      } catch {
+        // **Le serveur a refusé : la carte REVIENT.** Une liste qui garde une
+        // ligne absente du serveur mentirait au prochain chargement.
+        setRetires((liste) => liste.filter((s) => s !== slug));
+      }
+    },
+    [onChangedAction]
+  );
+
+  useEffect(() => {
+    if (annonce === null) return;
+    const slug = annonce;
+    const minuteur = setTimeout(() => {
+      setAnnonce(null);
+      void confirmerLeRetrait(slug);
+    }, FENETRE_DANNULATION_MS);
+    return () => clearTimeout(minuteur);
+  }, [annonce, confirmerLeRetrait]);
+
+  /**
+   * **LE MENU NATIF, et il n'est pas une confirmation.** `Alert` avec une option
+   * `destructive` est le motif du dépôt pour un geste de destruction
+   * (`securite.tsx`, `trips/mine.tsx`) — ici il sert à DÉCOUVRIR l'action, que
+   * rien d'autre ne rendrait visible sur une carte dont le toucher navigue.
+   *
+   * *Il n'y a donc pas de « es-tu sûr ? » :* le retrait s'annule pendant huit
+   * secondes, et demander deux fois une chose réversible est une friction sans
+   * objet.
+   */
+  const ouvrirLeMenu = useCallback(
+    (slug: string, prenom: string) => {
+      Alert.alert(prenom, undefined, [
+        { text: t('carriers.cancel'), style: 'cancel' },
+        {
+          text: t('carriers.unfollow'),
+          style: 'destructive',
+          onPress: () => {
+            setRetires((liste) => (liste.includes(slug) ? liste : [...liste, slug]));
+            setAnnonce(slug);
+          },
+        },
+      ]);
+    },
+    [t]
+  );
+
+  const restants = carriers.filter(({ user }) => !retires.includes(user.publicSlug));
+
+  if (restants.length === 0) {
     return (
-      <EtatVide
-        icon="people-outline"
-        titre={t('carriers.emptyTitle')}
-        corps={t('carriers.emptyBody')}
-      />
+      <>
+        <EtatVide
+          icon="people-outline"
+          titre={t('carriers.emptyTitle')}
+          corps={t('carriers.emptyBody')}
+        />
+        {/* Le bandeau SURVIT à l'état vide : se délier du dernier Voyageur
+            suivi ne doit pas ôter du même geste le moyen de l'annuler. */}
+        <BandeauDannulation
+          visible={annonce !== null}
+          message={t('carriers.unfollowed')}
+          libelleDeLAction={t('trips.undo')}
+          onAnnulerAction={() => {
+            if (dernier !== null) setRetires((l) => l.filter((s) => s !== dernier));
+            setAnnonce(null);
+          }}
+        />
+      </>
     );
   }
 
   return (
     <View style={styles.list}>
-      {/* La fiche profil public n'existe pas encore dans l'app : la carte
-          INFORME sans naviguer — on ne promet jamais une navigation absente
-          (doctrine A205). Elle deviendra touchable avec son lot. */}
-      {carriers.map(({ user }) => (
+      {restants.map(({ user }) => (
         <View key={user.id}>
+          {/**
+            * D174 — **LA CARTE EST ENFIN TOUCHABLE.** Son commentaire d'origine
+            * disait : « la fiche profil public n'existe pas encore dans l'app :
+            * la carte INFORME sans naviguer […] elle deviendra touchable avec
+            * son lot ». L'écran existe depuis D141 (`app/user/[slug].tsx`), et
+            * ce lot est celui qu'elle annonçait. *Un commentaire qui promet une
+            * suite doit être relu quand la suite arrive.*
+            *
+            * Toucher NAVIGUE, appui long OUVRE LE MENU : deux gestes, deux
+            * intentions, et le plus courant est le plus simple.
+            */}
+          <Pressable
+            onPress={() => router.push(`/user/${user.publicSlug}`)}
+            onLongPress={() => ouvrirLeMenu(user.publicSlug, user.firstName)}
+            accessibilityRole="button"
+            accessibilityLabel={`${user.firstName} ${user.lastInitial ? `${user.lastInitial}.` : ''}`}
+            accessibilityHint={t('carriers.hint')}>
           <ThemedView type="backgroundElement" style={[styles.card, styles.carrierCard]}>
             {user.avatarUrl ? (
               <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
@@ -603,8 +708,19 @@ function CarriersSegment({ carriers }: { carriers: FollowedCarrier[] }) {
               </ThemedText>
             </View>
           </ThemedView>
+          </Pressable>
         </View>
       ))}
+
+      <BandeauDannulation
+        visible={annonce !== null}
+        message={t('carriers.unfollowed')}
+        libelleDeLAction={t('trips.undo')}
+        onAnnulerAction={() => {
+          if (dernier !== null) setRetires((l) => l.filter((s) => s !== dernier));
+          setAnnonce(null);
+        }}
+      />
     </View>
   );
 }

@@ -29990,3 +29990,132 @@ ne doit pas tirer du code du site dans son bundle, et les deux produits n'ont pa
 d'annulation. Une fiche compare les copies, une autre éprouve la règle **du côté du site** —
 parce qu'une comparaison octet pour octet garde l'égalité de deux fichiers, jamais le
 comportement d'une règle.
+
+---
+
+# D174 — La page Voyageurs agit enfin — 04/12/2026
+
+Retour de recette : la page Voyageurs doit se comporter comme celle des Trajets, l'action
+« ne plus suivre » doit exister, et toucher un Voyageur doit ouvrir sa page publique.
+
+## L'audit n'a rien trouvé à construire
+
+| | état |
+|---|---|
+| `publicSlug` dans le type servi | ✅ existait |
+| `DELETE /users/:slug/follow` | ✅ existait |
+| `suivreLeVoyageur` (client mobile) | ✅ existait |
+| `app/user/[slug].tsx` (écran natif) | ✅ depuis D141 |
+| `useUnfollowUser` (site), **entièrement optimiste** | ✅ existait |
+
+**Rien n'était branché.** C'est la phrase que D141 avait écrite pour le bouton « suivre », et
+qui valait encore pour tout le reste :
+
+> *Une liste qu'on sait lire et pas agir est une promesse à sens unique.*
+
+## Un commentaire qui promet une suite doit être relu quand la suite arrive
+
+```tsx
+// AVANT — dans la carte
+{/* La fiche profil public n'existe pas encore dans l'app : la carte
+    INFORME sans naviguer — on ne promet jamais une navigation absente
+    (doctrine A205). Elle deviendra touchable avec son lot. */}
+```
+
+L'écran existait **depuis D141**. Le commentaire était devenu faux, et sa promesse non tenue —
+ce lot est celui qu'il annonçait.
+
+**Deux gestes, deux intentions** : toucher navigue, appui long ouvre le menu. Le plus courant
+est le plus simple, et un indice d'accessibilité dit les deux — *un appui long est invisible à
+un lecteur d'écran sans son indice.*
+
+### Le menu natif n'est pas une confirmation
+
+`Alert` avec une option `destructive` est le motif du dépôt (`securite.tsx`, `trips/mine.tsx`).
+Ici il sert à **découvrir** l'action, que rien d'autre ne rendrait visible sur une carte dont le
+toucher navigue.
+
+Il n'y a donc **pas** de « es-tu sûr ? » : le retrait s'annule pendant huit secondes.
+
+> *Demander deux fois une chose réversible est une friction sans objet.*
+
+## Le retrait est local d'abord, le serveur n'est appelé qu'à la fin
+
+```ts
+// le geste : rien de réseau
+setRetires((liste) => [...liste, slug]);
+setAnnonce(slug);
+
+// huit secondes plus tard, et seulement alors
+await suivreLeVoyageur(slug, false);
+```
+
+Un « ne plus suivre » suivi d'une annulation ferait **deux écritures serveur** pour un geste que
+le membre regrette aussitôt — et la seconde pourrait **échouer**, laissant le membre délié de
+quelqu'un qu'il voulait garder.
+
+Un refus du serveur fait **revenir** la carte : *une liste qui garde une ligne absente du
+serveur mentirait au prochain chargement* (RG-MOB-1).
+
+Et le bandeau **survit à l'état vide**, comme pour les favoris : se délier du dernier Voyageur
+suivi ne doit pas ôter du même geste le moyen de l'annuler. *Un mécanisme partagé posé une fois
+sert les lots suivants* — D171 l'a posé, celui-ci le réutilise sans le modifier.
+
+## Côté site : la confirmation cède à l'annulation
+
+Même arbitrage que D171. Et un point technique qui n'était pas évident :
+
+> **Le toast est levé dans le HOOK, pas dans la carte.** ANO-WEB-31 l'avait déjà mesuré pour le
+> toast de succès : *la carte est démontée par le retrait optimiste avant la réponse*, donc un
+> rappel passé à `mutate` ne serait jamais appelé.
+
+L'annulation subit la même contrainte — **et elle est pire à manquer qu'un simple accusé.**
+
+Deux décisions de forme en découlent :
+
+- **Les libellés sont passés au hook, jamais lus par lui.** Un hook qui appellerait
+  `useTranslations` imposerait son espace de noms à tous ses appelants. *L'appelant connaît sa
+  langue ; le hook connaît son mécanisme.*
+- **L'annulation rend l'état d'avant, pas un état neuf.** `notifyNextTrip` valait peut-être
+  `false`, et le remettre à son défaut changerait un réglage au passage. *Une annulation qui
+  change un réglage au passage n'est pas une annulation.*
+
+## Deux fiches corrigées par la CI plutôt que par moi
+
+**① Ma fiche de D171 comptait les bandeaux sur tout `favorites.tsx`** et attendait 2. Ce lot en
+ajoute deux : elle est passée à 4.
+
+> *Un comptage global mesure le fichier, pas la règle* — et il rougit au prochain segment qui
+> applique correctement la même règle.
+
+Elle compte désormais **dans le segment**.
+
+**② Les libellés du site avaient été posés dans `favorites.json`**, où la carte ne les lit pas.
+Le contrôle i18n de la CI l'a dit, par sa règle « toute clé littérale utilisée dans les sources
+existe ».
+
+Le site range ces textes dans un **domaine à part** (`following.json`) parce qu'il a une page
+dédiée là où l'app a un segment — *deux rangements, un seul texte*, et c'est une fiche qui
+l'assure.
+
+Deux clés devenues orphelines sont **retirées** (`confirmUnfollow`, `unfollowSuccess`) : *une
+clé qu'aucun écran ne lit est du texte mort* (D125 2B).
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant (sur D171) | après |
+|---|---|---|
+| mobile | 2 567 | **2 584** (119 suites, +17) |
+| user-ui | 696 | **696** (41 suites, **inchangé**) |
+
+**Le site ne bouge pas, et c'est le signe que la conception est la bonne** : il n'a reçu qu'un
+retrait de confirmation et un toast, aucune règle nouvelle — toutes les fiches de ce lot portent
+sur du comportement vérifiable depuis le harnais du téléphone, y compris celles qui lisent les
+fichiers du site.
+
+Les 11 typecheck verts, i18n miroir parfait, zéro dépendance nouvelle.
+
+## Cette PR est empilée sur #503
+
+Elle contient son commit jusqu'à sa fusion, et son diff se réduira automatiquement ensuite. Elle
+réutilise `retrait-annulable.ts` et `BandeauDannulation`, posés par D171.

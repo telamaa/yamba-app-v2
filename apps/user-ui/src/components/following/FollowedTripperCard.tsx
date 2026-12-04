@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import {
@@ -31,12 +30,18 @@ export default function FollowedTripperCard({ item }: Props) {
   const t = useTranslations("following.card");
   const locale = useLocale() as "fr" | "en";
 
-  const [confirmingUnfollow, setConfirmingUnfollow] = useState(false);
 
   // ANO-WEB-31 — les toasts du désabonnement sont branchés sur le HOOK (la carte est démontée par
   // le retrait optimiste avant la réponse : un callback passé à `mutate` ne serait jamais appelé).
   const { mutate: unfollow, isPending: isUnfollowing } = useUnfollowUser({
-    onSuccess: () => toast.success(t("unfollowSuccess")),
+    /**
+     * D174 — **plus de toast de succès, un toast d'ANNULATION.** « Tu ne suis
+     * plus ce Voyageur » n'apprend rien (la carte a disparu) ; ce qui manque est
+     * le moyen de se corriger. Les libellés sont passés au hook parce que la
+     * carte est démontée avant la réponse (ANO-WEB-31) : le toast est levé là
+     * où il survit.
+     */
+    messages: { retire: t("unfollowed"), annuler: t("cancel") },
     onError: () => toast.error(t("unfollowError")),
   });
   const { mutate: updatePrefs, isPending: isUpdating } =
@@ -51,12 +56,13 @@ export default function FollowedTripperCard({ item }: Props) {
       toast.error(t("unfollowError"));
       return;
     }
-    if (!confirmingUnfollow) {
-      setConfirmingUnfollow(true);
-      setTimeout(() => setConfirmingUnfollow(false), 3000);
-      return;
-    }
-
+    /**
+     * D174 — **LA CONFIRMATION A DISPARU.** Elle demandait deux clics pour un
+     * geste désormais annulable pendant huit secondes : *demander deux fois une
+     * chose réversible est une friction sans objet.* C'est le même arbitrage que
+     * D171 sur les favoris, et il rapproche les deux fronts — le téléphone
+     * ouvre un menu natif pour DÉCOUVRIR l'action, pas pour la confirmer.
+     */
     unfollow(user.publicSlug);
   };
 
@@ -204,9 +210,7 @@ export default function FollowedTripperCard({ item }: Props) {
           onClick={handleUnfollow}
           disabled={isUnfollowing}
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-            confirmingUnfollow
-              ? "bg-red-600 text-white hover:bg-red-700"
-              : "border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
+            "border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
           }`}
         >
           {isUnfollowing ? (
@@ -214,7 +218,7 @@ export default function FollowedTripperCard({ item }: Props) {
           ) : (
             <UserMinus size={11} />
           )}
-          {confirmingUnfollow ? t("confirmUnfollow") : t("unfollow")}
+          {t("unfollow")}
         </button>
       </div>
     </article>

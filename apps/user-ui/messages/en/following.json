@@ -11,10 +11,10 @@
     "notifyOn": "Notifications on",
     "notifyOff": "Notifications off",
     "unfollow": "Unfollow",
-    "confirmUnfollow": "Confirm",
-    "unfollowSuccess": "You no longer follow this Traveler",
     "unfollowError": "Error while unfollowing",
-    "updateError": "Error while updating"
+    "updateError": "Error while updating",
+    "unfollowed": "You no longer follow this Traveler",
+    "cancel": "Cancel"
   },
   "list": {
     "emptyTitle": "No Traveler followed yet",

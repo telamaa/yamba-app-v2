@@ -32,7 +32,11 @@
     "nextTrip": "Prochain trajet : {route}",
     "noNextTrip": "Aucun trajet publié pour l’instant",
     "trips": "{count, plural, one {# trajet publié} other {# trajets publiés}}",
-    "newCarrier": "Nouveau Voyageur"
+    "newCarrier": "Nouveau Voyageur",
+    "unfollow": "Ne plus suivre",
+    "unfollowed": "Tu ne suis plus ce Voyageur",
+    "cancel": "Annuler",
+    "hint": "Touche pour voir le profil, appuie longuement pour le menu"
   },
   "error": {
     "body": "Impossible de charger tes favoris. Vérifie ta connexion et réessaie.",
