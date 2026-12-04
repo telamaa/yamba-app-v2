@@ -23,6 +23,8 @@ import {
   mapGoogleSuggestions,
   placeDetailsCacheKey,
   placesCacheKey,
+  TYPES_DE_LIEUX,
+  type GenreDeLieu,
   type GoogleAutocompletePayload,
   type GooglePlaceDetailsPayload,
 } from "../lib/places.rules";
@@ -50,6 +52,14 @@ export type PlacesLookup = {
   input: string;
   language: string;
   sessionToken?: string;
+  /**
+   * D178 — restreint les propositions à UN pays (ISO 3166-1 alpha-2). Absent =
+   * le monde, c'est-à-dire le comportement de la recherche de trajets, qui ne
+   * change pas d'un octet.
+   */
+  pays?: string | null;
+  /** D178 — `villes` pour un lieu de vie, `villesEtAeroports` (défaut) pour un trajet. */
+  genre?: GenreDeLieu;
 };
 
 /** Lecture du cache — une panne Redis ne doit jamais casser la recherche. */
@@ -78,6 +88,8 @@ export async function lookupPlaces({
   input,
   language,
   sessionToken,
+  pays,
+  genre = "villesEtAeroports",
 }: PlacesLookup): Promise<PlaceSuggestion[] | null> {
   const apiKey = process.env.GOOGLE_MAPS_SERVER_API_KEY;
   if (!apiKey) {
@@ -85,7 +97,9 @@ export async function lookupPlaces({
     return null;
   }
 
-  const key = placesCacheKey(input, language);
+  // Les filtres entrent dans la clé AVANT d'entrer dans la requête : voir
+  // l'en-tête de `placesCacheKey`. C'est l'ordre d'écriture qui compte.
+  const key = placesCacheKey(input, language, { pays, genre });
   const cached = await readCache(key);
   if (cached !== null) return cached;
 
@@ -95,10 +109,21 @@ export async function lookupPlaces({
       headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey },
       body: JSON.stringify({
         input: input.trim(),
-        // Villes et aéroports uniquement — les mêmes types que le site : plus
-        // de rues, de quartiers ni de points d'intérêt.
-        includedPrimaryTypes: ["locality", "airport"],
+        // Villes et aéroports par défaut — les mêmes types que le site : plus
+        // de rues, de quartiers ni de points d'intérêt. `villes` seules pour un
+        // lieu de vie (D178).
+        includedPrimaryTypes: TYPES_DE_LIEUX[genre],
         languageCode: language,
+        /**
+         * `includedRegionCodes` — doc officielle de l'API Places (new),
+         * consultée le 04/12/2026 : *« Array of up to 15 two-character country
+         * codes »*, au format ccTLD, donc en MINUSCULES. On n'en envoie qu'un,
+         * et seulement s'il y en a un : un tableau vide n'est pas « pas de
+         * filtre », c'est un filtre qui n'autorise rien.
+         */
+        ...(pays && pays.trim().length === 2
+          ? { includedRegionCodes: [pays.trim().toLowerCase()] }
+          : {}),
         ...(sessionToken ? { sessionToken } : {}),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

@@ -1,7 +1,23 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+/**
+ * D179 lot 3b — **LE TEXTE VIENT DU MODULE PARTAGÉ, plus d'un fichier lu à
+ * l'exécution.**
+ *
+ * Cette page faisait `fs.readFile(process.cwd() + "content/legal/…")`. Deux
+ * raisons de changer, et la seconde est la vraie : un chemin résolu depuis
+ * `process.cwd()` dépend du répertoire de lancement (il a déjà coûté une
+ * journée ailleurs dans ce dépôt), et surtout **le téléphone ne peut pas lire un
+ * fichier au lancement** — Metro empaquette des modules.
+ *
+ * Les quatre markdown vivent donc dans `packages/libs/legal/content/`, et
+ * `npm run legal-content` en fait un module que les DEUX fronts lisent. *Un
+ * texte juridique recopié d'un front à l'autre est un texte juridique qui
+ * divergera.*
+ *
+ * Le rendu, lui, ne change pas : `react-markdown` + `remark-gfm` côté site.
+ */
 import LegalDocument from "@/components/legal/LegalDocument";
-import { LEGAL_VERSIONS } from "@/lib/legal/versions";
+import { DOCUMENTS_LEGAUX } from "@packages/legal/documents";
+import { LEGAL_VERSIONS } from "@packages/legal/versions";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -11,16 +27,12 @@ export default async function TermsPage({ params }: Props) {
   const { locale } = await params;
   const fr = locale === "fr";
 
-  const fileName = fr ? "terms-fr.md" : "terms-en.md";
-  const filePath = path.join(process.cwd(), "content", "legal", fileName);
-  const content = await fs.readFile(filePath, "utf-8");
-
   return (
     <LegalDocument
       title={fr ? "Conditions générales d'utilisation" : "Terms of Service"}
       version={LEGAL_VERSIONS.terms}
       lastUpdated={LEGAL_VERSIONS.terms}
-      content={content}
+      content={fr ? DOCUMENTS_LEGAUX.terms_fr : DOCUMENTS_LEGAUX.terms_en}
     />
   );
 }

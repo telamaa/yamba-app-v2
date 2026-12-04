@@ -17,6 +17,19 @@ export const Brand = {
    *  manque de contraste sur blanc. */
   mangoDark: '#CC7A00',
   teal: '#0F766E',
+  /**
+   * D178 lot 2b — **l'encre sur un fond MANGUE**, et elle ne suit pas le thème.
+   *
+   * La mangue est une surface claire en thème clair comme en sombre : un libellé
+   * qui prendrait `theme.text` deviendrait blanc sur orange au passage en
+   * sombre. L'encre appartient donc à la MARQUE, pas à l'apparence.
+   *
+   * Ce jeton existe parce que la valeur était déjà écrite en dur dans
+   * `versements.tsx` (`'#1A1A1A'`) et que l'écran Profil en aurait fait une
+   * deuxième copie. *Deux copies d'une couleur divergent, et la seconde se
+   * remarque sur une capture six mois plus tard.*
+   */
+  encreSurMangue: '#1A1A1A',
 } as const;
 
 export const Colors = {

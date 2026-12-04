@@ -7,6 +7,7 @@
  * date de naissance, visibilités (page publique, ville), lien vers sa page publique.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@/i18n/navigation";
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
@@ -15,16 +16,25 @@ import { CardSection } from "@/components/dashboard/DashboardUI";
 import { useImageKitUpload } from "@/hooks/useImageKitUpload";
 import useUser from "@/hooks/useUser";
 import { deleteMyAvatar, fetchMyProfile, fieldErrors, setMyAvatar, updateMyProfile, type MyProfile } from "@/services/profile.api";
+import CityAutocomplete from "@/components/search/CityAutocomplete";
 
 const MANGO = "#FF9900";
 const AVATAR_MAX = 2 * 1024 * 1024;
 
 export default function Profile({ copy }: { copy: DashboardCopy }) {
   const c = copy.profilePage;
+  // La langue des propositions Google : celle de l'écran, pas celle du
+  // navigateur (règle commune de la langue d'une réponse, D44).
+  const locale = useLocale() as "fr" | "en";
   const qc = useQueryClient();
   const { user } = useUser();
   const [profile, setProfile] = useState<MyProfile | null>(null);
-  const [form, setForm] = useState<{ firstName: string; lastName: string; displayName: string; bio: string; birthDate: string }>({ firstName: "", lastName: "", displayName: "", bio: "", birthDate: "" });
+  /**
+   * D178 — le lieu déclaré entre dans le formulaire. **`countryCode` est la
+   * source**, `country` et `city` sont des textes d'affichage figés à la saisie :
+   * c'est le code qui permet de retraduire le pays pour le LECTEUR (règle D131).
+   */
+  const [form, setForm] = useState<{ firstName: string; lastName: string; displayName: string; bio: string; birthDate: string; country: string; countryCode: string; city: string; cityPlaceId: string }>({ firstName: "", lastName: "", displayName: "", bio: "", birthDate: "", country: "", countryCode: "", city: "", cityPlaceId: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +44,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
   const load = useCallback(() => {
     fetchMyProfile().then((p) => {
       setProfile(p);
-      setForm({ firstName: p.firstName, lastName: p.lastName, displayName: p.carrier?.displayName ?? "", bio: p.carrier?.bio ?? "", birthDate: p.birthDate ?? "" });
+      setForm({ firstName: p.firstName, lastName: p.lastName, displayName: p.carrier?.displayName ?? "", bio: p.carrier?.bio ?? "", birthDate: p.birthDate ?? "", country: p.country ?? "", countryCode: p.countryCode ?? "", city: p.city ?? "", cityPlaceId: "" });
     }).catch(() => setMsg({ tone: "err", text: c.error }));
   }, [c.error]);
   useEffect(load, [load]);
@@ -56,6 +66,26 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
     if (profile.carrier && form.displayName !== profile.carrier.displayName) body.displayName = form.displayName;
     if (profile.carrier && form.bio !== (profile.carrier.bio ?? "")) body.bio = form.bio || null;
     if (form.birthDate !== (profile.birthDate ?? "")) body.birthDate = form.birthDate || null;
+    /**
+     * **LE LIEU PART EN BLOC, OU PAS DU TOUT (D178).** Une ville sans son code
+     * pays ne se retraduit pas pour le lecteur, et un pays sans ville n'affiche
+     * rien : le serveur refuse ces deux moitiés, et l'écran ne les envoie pas.
+     *
+     * Vider le champ « pays » efface le lieu entier — `countryCode: null` est le
+     * geste d'effacement, et c'est le seul.
+     */
+    const lieuChange =
+      form.countryCode !== (profile.countryCode ?? "") || form.city !== (profile.city ?? "");
+    if (lieuChange) {
+      if (form.countryCode.trim().length === 0) {
+        body.countryCode = null;
+      } else {
+        body.countryCode = form.countryCode;
+        body.country = form.country || null;
+        body.city = form.city;
+        if (form.cityPlaceId) body.cityPlaceId = form.cityPlaceId;
+      }
+    }
     if (Object.keys(body).length === 0) { setBusy(false); setMsg({ tone: "ok", text: c.nothingToSave }); return; }
     try {
       apply(await updateMyProfile(body), c.saved);
@@ -145,6 +175,73 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
           <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.firstName}</span><input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={input} maxLength={40} />{err("firstName")}</label>
           <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.lastName}</span><input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={input} maxLength={40} />{err("lastName")}</label>
           <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.birthDate}</span><input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} className={input} />{err("birthDate")}<span className="text-[11px] text-slate-400">{c.birthDateHint}</span></label>
+
+          {/**
+            * D178 — **PAYS PUIS VILLE, et la ville est RESTREINTE au pays.**
+            *
+            * Les deux champs sont la même autocomplétion que la recherche
+            * (`CityAutocomplete`), avec deux genres de lieux différents : la
+            * doc de l'API Places accepte `country` en type primaire, et
+            * `locality` pour une ville. *Un aéroport n'est pas un lieu de vie*,
+            * donc le genre `villes` exclut ce que la recherche accepte.
+            *
+            * **L'ordre n'est pas décoratif** : sans pays choisi, le champ ville
+            * est désactivé et le DIT — un champ grisé que rien n'explique est un
+            * cul-de-sac (A209). Et changer de pays vide la ville, parce qu'une
+            * ville d'un autre pays est fausse par construction.
+            */}
+          <label className="block">
+            <span className="text-slate-600 dark:text-slate-400">{c.country}</span>
+            <CityAutocomplete
+              value={form.country}
+              action={(v) => setForm({ ...form, country: v })}
+              placeholder={c.countryPlaceholder}
+              language={locale}
+              genreDeLieu="pays"
+              ariaLabel={c.country}
+              onPlaceSelect={(d) =>
+                setForm({
+                  ...form,
+                  country: d.country ?? d.formattedAddress,
+                  countryCode: (d.countryCode ?? "").toUpperCase(),
+                  // Changer de pays invalide la ville : on ne garde pas une
+                  // ville qui n'appartient plus au pays choisi.
+                  city: "",
+                  cityPlaceId: "",
+                })
+              }
+              onClear={() => setForm({ ...form, country: "", countryCode: "", city: "", cityPlaceId: "" })}
+            />
+            {err("countryCode")}
+            <span className="text-[11px] text-slate-400">{c.locationClearHint}</span>
+          </label>
+
+          <label className="block">
+            <span className="text-slate-600 dark:text-slate-400">{c.city}</span>
+            <CityAutocomplete
+              value={form.city}
+              action={(v) => setForm({ ...form, city: v })}
+              placeholder={form.countryCode ? c.cityPlaceholder : c.cityNeedsCountry}
+              language={locale}
+              genreDeLieu="villes"
+              restrictToCountry={form.countryCode || null}
+              ariaLabel={c.city}
+              onPlaceSelect={(d) =>
+                setForm({
+                  ...form,
+                  city: d.city ?? d.formattedAddress,
+                  cityPlaceId: d.placeId,
+                  // Le pays du lieu choisi l'emporte : il vient de Google, pas
+                  // de la frappe.
+                  countryCode: (d.countryCode ?? form.countryCode).toUpperCase(),
+                  country: d.country ?? form.country,
+                })
+              }
+              onClear={() => setForm({ ...form, city: "", cityPlaceId: "" })}
+            />
+            {err("city")}
+            <span className="text-[11px] text-slate-400">{c.locationHint}</span>
+          </label>
           {profile?.carrier && (
             <>
               <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.displayName}</span><input value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className={input} maxLength={40} />{err("displayName")}</label>

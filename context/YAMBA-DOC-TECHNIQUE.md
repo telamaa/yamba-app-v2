@@ -30855,3 +30855,479 @@ nommé dans ce dépôt.
 
 Elle touche `favorites.tsx` et `fr/favorites.json`, que D175 modifie : elle ne peut pas partir de
 `dev`. Son diff se réduira à la fusion de #507.
+
+
+---
+
+# D178 (lot 2a) — Le lieu d'un membre appartient au membre — 04/12/2026
+
+## Deux mesures ont décidé de tout
+
+**① L'interrupteur « afficher ma ville » ne peut rien produire pour 215 membres sur 227.**
+La page Profil du site porte `toggle("showCity")` pour tout le monde ; la ville qu'il gouverne
+vivait sur `CarrierPage.primaryAddress` — l'adresse d'une **boutique**, créée par l'onboarding
+Voyageur (A42). Mesuré sur la base le 04/12 : **19 pages Voyageur, dont 12 avec une adresse**.
+
+La cause n'est pas un oubli, c'est un **propriétaire** : `showCity` a été posé sur `User` par
+D67, l'adresse appartient à la page Voyageur. *Deux objets, deux cycles de vie, un seul
+interrupteur* — et c'est la famille D100 dans son pire cas : il ne promet pas une valeur fausse,
+il promet une **capacité absente**.
+
+**② La clé de cache du relais Places ignorait ce qu'on allait lui ajouter.**
+
+```ts
+// AVANT
+`places:ac:${language}:${input}`
+```
+
+Y ajouter un filtre de pays sans toucher la clé ferait servir à un membre les propositions
+filtrées d'un autre : un Expéditeur à Brazzaville tapant « Pointe » recevrait les villes de
+France parce qu'un autre a tapé la même chose une minute plus tôt.
+
+> *Un cache dont la clé ignore un paramètre de la requête n'est pas un cache, c'est un mélange* —
+> et il serait indétectable à la relecture du code qui ajoute le filtre, puisque ce code-là est
+> juste. **Le défaut a donc été écrit dans le registre AVANT d'exister, et la clé a été corrigée
+> avant le filtre.**
+
+## Ce que le lot pose
+
+**Le lieu déclaré devient quatre scalaires de `User`** (`cityPlaceId`, `city`, `country`,
+`countryCode`), à côté du drapeau qui le gouverne — et pas une relation : le produit demande un
+pays et une ville, pas une adresse postale. `Address` garde son objet. Tous **optionnels**, parce
+qu'un champ requis à défaut rouvre le piège Mongo du champ ABSENT, payé six fois ici.
+
+**Le profil public ne lit plus qu'une source** (`user-public.controller.ts`) — *un fait a une
+seule source* (D140). On ne lit pas « l'un sinon l'autre » : les deux divergeraient au premier
+changement. La jointure vers `primaryAddress` a disparu avec son dernier lecteur, parce que le
+commentaire six lignes plus haut dit « aucune jointure chargée pour rien ».
+
+**Le rattrapage n'est pas une commodité, c'est la condition du changement** :
+`backfill-lieu-du-membre.ts` recopie les 12 lieux existants avant que la lecture ne change de
+source. Il n'écrit QUE sur des comptes dont les quatre champs sont vides — *une migration qui
+écrase une saisie plus récente que sa source n'est pas une migration, c'est une régression* — et
+il écarte les comptes effacés, leçon du matin même.
+
+## Le relais Places gagne deux paramètres, vérifiés dans la doc officielle
+
+Doc de l'API Places (new) consultée le 04/12/2026 :
+
+| besoin | champ | ce que dit la doc |
+|---|---|---|
+| filtrer par pays | `includedRegionCodes` | *« Array of up to 15 two-character country codes »*, format ccTLD (donc minuscules) |
+| villes seules | `includedPrimaryTypes: ["locality"]` | les types de la table B sont acceptés par `includedPrimaryTypes` |
+| pays | `includedPrimaryTypes: ["country"]` | `country` est en table A (« Geographical Areas ») |
+
+**On n'emploie pas la collection `(regions)`** : elle ramène les quartiers et les codes postaux,
+et la doc précise qu'une collection *« can't be specified with any other type values »*.
+
+Les deux paramètres sont **optionnels** : la recherche de trajets ne change pas d'un octet, et une
+fiche l'épingle (« sans filtre, le comportement de la RECHERCHE ne change pas »).
+
+Deux refus plutôt qu'un silence : un code alpha-3 (« FRA », la confusion la plus fréquente) et un
+genre inconnu font **400 `INVALID_QUERY`** — *un filtre ignoré se lit comme « aucune ville ne
+correspond ».*
+
+## La clé Google n'est pas un sujet de ce lot, et c'est au crédit d'A211
+
+`.env.example` documente déjà **deux clés, deux usages** : `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`
+restreinte par référent pour le navigateur, `GOOGLE_MAPS_SERVER_API_KEY` pour le relais — et
+`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` a été **retirée** parce qu'un bundle mobile est extractible.
+*Une exigence de sécurité déjà satisfaite par l'architecture ne coûte rien à honorer.*
+
+## L'écran du site : pays puis ville, et la ville est RESTREINTE
+
+Les deux champs réutilisent `CityAutocomplete` — **pas un second composant** : deux
+autocomplétions divergent (D110). Il gagne deux props optionnelles, `restrictToCountry` et
+`genreDeLieu`.
+
+`restrictToCountry` est une **restriction**, pas un biais : `regionBias` existait déjà et ne fait
+que pencher — une recherche de trajet doit pouvoir sortir du pays, un champ « ta ville » non.
+
+Trois détails qui ne se devinent pas :
+
+- **les deux filtres entrent dans les dépendances de l'effet** qui interroge Google. *Un filtre
+  absent des dépendances est un filtre qui s'applique au prochain caractère tapé*, ce qui se lit
+  comme une lenteur et non comme un défaut ;
+- **changer de pays vide la ville** : une ville d'un autre pays est fausse par construction ;
+- **le champ ville DIT pourquoi il attend** (« Choisis d'abord ton pays ») au lieu d'être grisé en
+  silence — A209.
+
+## Le lieu part en bloc, ou pas du tout
+
+`appliquerLeLieu` (dans `profile.rules.ts`) connaît trois états et trois seulement : rien envoyé →
+rien touché ; `countryCode: null` → le lieu entier effacé ; un pays **et** une ville → les deux
+écrits. Une ville sans pays ne se retraduit pas pour le lecteur (D131), un pays sans ville
+n'affiche rien — *un état qu'aucun écran ne peut montrer n'est pas un état, c'est une donnée à
+moitié écrite.*
+
+## Deux fiches existantes ont changé de camp, et la première est un garde-fou du dépôt
+
+**① `me-projection.spec.ts` a rougi** : tout champ de `User` doit être **servi ou explicitement
+exclu** de `/auth/me`. Les quatre nouveaux n'étaient ni l'un ni l'autre. Tranché : **exclus**, avec
+la raison — `/auth/me` est appelé à chaque démarrage, et *un champ ajouté à la réponse la plus
+appelée de l'app doit être demandé par plus d'un écran.* L'exclusion est réversible, et la fiche
+obligera à trancher de nouveau le jour où l'en-tête des Réglages affichera la ville.
+
+**② Quatre assertions de `places.controller.spec.ts`** comparaient l'objet ENTIER passé au
+service, là où elles testent la résolution de la **langue**. Elles passent en
+`expect.objectContaining` : *une fiche épingle ce qu'elle teste ; tout le reste est une dépendance
+qu'elle s'invente* — et une fiche qui rougit pour un ajout légitime finit désactivée (D110).
+
+## Deux pièges de mon côté, payés dans l'heure
+
+**`expect(valeur, message)` est une API de vitest**, pas de jest : « Expect takes at most one
+argument ». Et une borne de tranche choisie en **nombre d'espaces** (`\n` + six espaces) s'est
+arrêtée avant le `?` d'une entrée dont la branche anglaise commence par huit espaces — *sixième
+fois ce mois-ci qu'un repère choisi par sa forme se trompe*. La borne est maintenant la structure
+(la clé suivante), pas l'indentation.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| auth-service | 761 | **769** (73 suites, +8) |
+| trip-service | 514 | **526** (35 suites, +12) |
+| user-ui | 735 | **747** (45 suites, +12) |
+| mobile | 2 708 | **2 708** (inchangé — le lot 2b) |
+
+11 typecheck verts, miroir i18n parfait, cinq OpenAPI régénérés, zéro dépendance nouvelle.
+
+## Ce que ce lot ne peut pas vérifier en local
+
+`GOOGLE_MAPS_SERVER_API_KEY` est **vide** dans le `.env` du poste : le relais répond donc 503
+`PLACES_UNAVAILABLE`. C'est le comportement voulu — *« le tiers ne répond pas »* et non *« aucune
+ville ne correspond »* — et c'est aussi la limite : la réponse réelle de Google aux deux nouveaux
+paramètres n'est pas éprouvée ici, seulement le contrat, la clé de cache et le corps de requête.
+
+**Piège rencontré en le testant, et il est utile** : `nx serve` **n'a pas reconstruit** sur un
+changement dans `packages/libs/api-contracts`. Le serveur a refusé les nouveaux paramètres (400)
+alors que le contrat les acceptait — cousin du piège Metro de A211. Le contrôle qui tranche est le
+**bundle servi**, jamais le typecheck.
+
+---
+
+# D178 (lot 2b) — L'écran Profil, en natif — 04/12/2026
+
+## Ce qui manquait : tout
+
+`/auth/me/profile` existe depuis **D67** et aucun client mobile ne l'appelait. L'app savait lire
+un profil **public** (`/public/users/:slug`) et pas modifier le sien. L'en-tête des Réglages menait
+donc à la fiche publique — *une page qui montre ce qu'on est, là où on venait changer ce qu'on
+est* — et elle n'était même **pas tapable sans slug**, donc muette pour un membre sans profil
+public.
+
+Deux écrans neufs, aucune route serveur : tout était servi.
+
+| écran | rôle |
+|---|---|
+| `app/profil/index.tsx` | photo, prénom, nom, pays, ville, et la porte vers sa fiche publique |
+| `app/profil/lieu.tsx` | le choix du pays **puis** de la ville, un seul écran paramétré |
+
+## La grammaire est celle des Réglages, pas celle d'un formulaire web
+
+`BlocDeReglages` + `RangeeDeReglage`, comme `parametres.tsx` et `securite.tsx`. Trois
+conséquences qui ne se devinent pas :
+
+- **le libellé d'un champ reste VISIBLE pendant la frappe.** Un indice (`placeholder`) disparaît
+  au premier caractère, et le membre qui relit son formulaire ne sait plus ce qu'il a tapé — il
+  sert aussi de nom accessible ;
+- **le pays et la ville POUSSENT un écran**, ils n'ouvrent pas une liste déroulante : c'est le
+  geste natif du dépôt depuis A207, et `CityPicker` l'implémente déjà ;
+- **la ville ne s'ouvre qu'avec un pays, et elle le DIT** (« Choisis d'abord ton pays ») au lieu
+  d'être inerte — A209.
+
+## Le transport d'un choix entre deux écrans
+
+`expo-router` ne rend rien à l'écran précédent, et passer un lieu par l'URL de retour en ferait
+une adresse — *une donnée personnelle dans une adresse est une donnée qui finit dans un journal.*
+D'où `profil-brouillon.ts`, une mémoire de processus sur le modèle de `search-draft.ts` (D103),
+inscrite au registre de nettoyage de session.
+
+Deux propriétés valent d'être notées :
+
+- **le dépôt se ramasse UNE fois** : `ramasserLeLieu()` lit et vide. Sinon l'écran réappliquerait
+  le même choix à chaque reprise de focus ;
+- **un dépôt n'est jamais écrasé par une relecture du serveur.** L'effet de focus applique le
+  dépôt puis `return` — la lecture serveur vient après. Une fiche pin l'ORDRE, parce que
+  l'inverser ferait perdre le choix qu'on vient de faire, et seulement au retour du picker.
+
+## Un défaut de course, supprimé plutôt que synchronisé
+
+Le premier jet déposait la ville, revenait en arrière, **puis** enrichissait le dépôt avec le pays
+de Google. Course : l'écran Profil ramasse à la reprise du focus, donc l'enrichissement pouvait
+arriver après et s'appliquer au focus **suivant**, avec un pays périmé.
+
+Il n'a pas été synchronisé, il a été rendu **inutile** : la ville est déjà restreinte au pays
+choisi (`includedRegionCodes`), donc son code pays ne peut pas en différer.
+
+> *Quand une donnée est redondante, la bonne correction d'une course est de ne pas aller la
+> chercher* — et c'est une requête facturée en moins.
+
+## Trois guardes du dépôt ont parlé, et chacune avait raison
+
+**① Le balayage des photos.** `prise-en-charge.spec.ts` ④ refuse qu'un écran appelle
+`expo-image-picker` hors de deux exceptions nommées et comptées. Mon écran le faisait. Le geste
+est donc descendu d'un étage : `use-choix-d-une-image.ts` reçoit l'appel, et
+**`useChoixDuBillet` devient une enveloppe de trente lignes dont les deux appelants ne changent
+pas d'une ligne.** C'est la règle que l'en-tête de D129 avait déjà écrite, appliquée à
+lui-même — et *un garde-fou qui force une factorisation au bon moment vaut mieux qu'une note de
+dette : la note se relit, la fiche rougit.*
+
+La fiche gagne au passage une assertion plus forte : **l'appel au sélecteur ne vit plus que dans
+deux hooks**, et le balayage **dépouille les commentaires** avant de chercher — sans quoi
+`use-choix-du-billet.ts`, qui CITE `expo-image-picker` pour expliquer que l'appel en est parti,
+aurait été compté comme porteur. Septième fois ce mois-ci qu'un balayage visant un mot plutôt
+qu'un usage se trompe.
+
+**② La fiche de la page de réglages** exigeait `slug !== null ? () => router.push(...)` : une
+porte ne doit pas être tapable si elle ne mène nulle part (A205). L'exigence était juste ; ce qui
+a changé est la DESTINATION. *Une porte conditionnelle devient inconditionnelle quand sa
+destination cesse de l'être.*
+
+**③ Ma propre fiche** a attrapé une couleur en dur dans mon écran (`#0F172A` sur le bouton
+mangue). Le thème du mobile n'a aucun jeton pour « l'encre sur un fond mangue » — et
+`versements.tsx` en portait déjà une copie (`'#1A1A1A'`). `Brand.encreSurMangue` est né de ce
+deuxième besoin, et la copie de `versements.tsx` a été remplacée. *Deux copies d'une couleur
+divergent, et la seconde se remarque sur une capture six mois plus tard.*
+
+## Un champ jeté se paie en copies
+
+`uploadTo` **jetait le `fileId`** rendu par ImageKit. Conséquence mesurable :
+`uploadTripTicket` recopiait **quarante-cinq lignes** de téléversement pour le seul plaisir de le
+garder, et l'avatar en aurait fait une troisième copie.
+
+`UploadResult` le porte maintenant, `uploadTripTicket` est une enveloppe, et `uploadAvatar` tient
+en une ligne. Son plafond est **celui du site** (2 Mo) : *deux fronts qui refusent à deux tailles
+différentes, c'est un membre qui réussit sur l'un et échoue sur l'autre sans comprendre pourquoi.*
+
+## Ce qui est librement modifiable, et ce qui n'est pas là
+
+Prénom, nom, photo, pays, ville. **Aucun champ KYC n'existe au schéma** (constat de D172 7A,
+revérifié) : c'est Stripe qui détient le nom vérifié, et Yamba ne prétend pas le contraire. Le
+téléphone vérifié par code et l'e-mail ne sont **pas** sur cet écran : ils ont leurs propres
+parcours de vérification, et *un champ qui demande une re-vérification n'appartient pas à un
+formulaire qui s'enregistre d'un bouton.*
+
+Retirer sa photo **demande confirmation**, et c'est cohérent avec D175 : le fichier part de chez
+le prestataire, aucune fenêtre d'annulation ne le défait. *Un geste réversible s'annule, un geste
+irréversible se confirme.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 708 | **2 738** (124 suites, +30) |
+| auth · trip · user-ui | 769 · 526 · 747 | **inchangés** |
+
+11 typecheck verts, miroir i18n parfait (31 espaces de noms), **zéro dépendance nouvelle** —
+`expo-image-picker` était déjà là. Et le contrôle qui tranche : l'écran est dans le **bundle
+servi** (14,98 Mo, `ProfilScreen` présent).
+
+---
+
+# D179 (lot 3a) — « Mon bilan », les deux rôles d'argent — 04/12/2026
+
+## Ce que l'audit a trouvé, et qui a changé le lot
+
+**La règle « le site sert de référence fonctionnelle » a une exception qu'il fallait nommer.**
+Mesuré le 04/12 sur la section « Aide » du site : **quatre rangées qui n'ouvrent rien**
+(`Help.tsx` — des `<button type="button">` sans `onClick`, dont une qui AFFICHE
+`support@yamba.app` en sous-titre sans ouvrir de messagerie), et le centre d'aide est un
+`<div>Help (UI only)</div>` de trois lignes.
+
+> *Une référence qui ne fait rien n'est pas une référence.* Porter ces rangées sur le téléphone
+> reviendrait à copier le défaut A205 que ce dépôt nomme depuis un an : **une porte sans
+> destination n'est pas une porte.**
+
+En revanche `GET /me/wallet` (A83) sert **déjà tout le bilan** : portefeuille Voyageur et
+paiements Expéditeur dans une seule réponse, totaux calculés **serveur**. Aucune route à écrire —
+troisième lot d'affilée où le serveur avait raison avant qu'on lui demande.
+
+## Un écran, deux segments — écart assumé avec l'arborescence proposée
+
+J'avais listé « Mon bilan » et « Paiements » comme **deux** rangées de Réglages. Le site en fait
+**deux onglets d'une seule page** (`WalletTab` / `PaymentsTab`), et les deux lisent le même
+endpoint. Deux rangées feraient deux écrans qui interrogent la même chose : *une arborescence plus
+fine que la donnée crée du trajet pour rien.*
+
+Le nom retenu est **« Mon bilan »** : court pour une rangée, et vrai pour les deux rôles — un
+Expéditeur n'a pas de gains.
+
+## Trois décisions qui ne se devinent pas
+
+**① Le bilan passe AVANT les versements** dans le bloc Finances. On regarde « combien vais-je
+recevoir » bien plus souvent qu'on ne configure son compte : la configuration est un geste qu'on
+fait une fois, le bilan est une question qu'on se pose chaque semaine.
+
+**② Un total à ZÉRO se montre quand même**, et c'est l'inverse de la règle des compteurs
+(D134 1B : « un compteur à zéro ne s'affiche pas »). La différence est le SENS du zéro : un
+compteur à zéro ne signale rien, un **total** à zéro **répond à une question**. « Rien ne
+m'attend » est une réponse, et la retirer laisserait le membre se demander si l'écran a fini de
+charger. *Le même chiffre, deux significations : on montre celui qui répond.*
+
+**③ Un montant ABSENT ne s'affiche pas** — ni « 0,00 € », ni « — ». Écrire zéro dirait au membre
+qu'il ne touchera **rien**, ce qui est faux quand le montant n'est pas encore arrêté
+(`amountCents: null`). Et le tiret est le défaut que `fix/recette-affichage` a corrigé en
+octobre.
+
+## Et c'est le contrôle i18n de la CI qui a tranché ce troisième point
+
+Le premier jet avait une clé `montantInconnu: '—'`. Le script i18n l'a **refusée** :
+
+```
+- [mobile fr/bilan.json] texte vide ou « — » : montantInconnu
+```
+
+*Un tiret servi comme valeur est une valeur.* La fonction rend donc `null`, et l'écran ne rend
+aucun texte. **Un garde-fou qui refuse une mauvaise idée au moment où on l'écrit vaut plus qu'une
+relecture.**
+
+## Deux recensements du dépôt ont attrapé l'écran neuf
+
+**① Le recensement des corridors** (D131 ②) exige que tout écran rendant un corridor soit classé
+ou exempté avec sa raison. `bilan.tsx` l'est : le corridor y identifie une **ligne d'argent déjà
+conclue** — on y cherche un montant, pas un trajet à comparer — et le serveur ne sert QUE les deux
+villes sur cette réponse (`corridor: { originCity, destinationCity }`), donc afficher un pays
+demanderait de l'inventer.
+
+**② Le recensement des textes morts** (D125 2B) a déclaré orphelines quatre de mes clés. Il avait
+raison : l'écran écrivait `t(\`${role}.totauxTitre\`)`, et **une clé dont l'interpolation est au
+DÉBUT n'est vue par rien** — ni `tsc` (un gabarit se type toujours), ni le contrôle i18n (il
+compare FR et EN entre eux), ni le détecteur lui-même.
+
+La correction n'est pas une exception, c'est la suppression de l'angle mort : les quatre clés sont
+devenues **littérales** dans le module pur (`TEXTES_DU_ROLE`). *Une clé calculée est un angle
+mort ; une clé littérale est un contrat.*
+
+## Ce que le module pur ne fait pas
+
+`lib/bilan.ts` choisit *lesquels* montrer et *dans quel ordre*, jamais *combien* — décision 2A
+d'A83. Une fiche garde cette **absence** : aucun `+` sur des centimes, aucun `.reduce(` dans
+l'écran ni dans les règles. *Deux comptes qui se contredisent valent moins qu'un seul* (D117), et
+c'est l'écran de l'argent.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 738 | **2 761** (125 suites, +23) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle** — le contrôle segmenté est
+celui du système (`FiltreDeSections` → `@expo/ui`, D143/D150), pas un deuxième écrit à la main.
+
+---
+
+# D179 (lot 3b) — « Aide », et la porte morte qu'on n'a pas portée — 04/12/2026
+
+## Ce que l'audit a trouvé chez le site, et ce qu'on en a fait
+
+`Help.tsx` rendait **quatre rangées en `<button type="button">` sans aucun `onClick`** — dont
+« Contacter le support », qui AFFICHAIT `support@yamba.app` en sous-titre sans ouvrir de
+messagerie. Quatre portes peintes sur un mur, et le défaut A205 vivant sur le front de
+référence.
+
+**On ne porte pas une porte morte, on la retire là où elle est.** Le site garde trois rangées,
+chacune avec une destination réelle : les deux documents légaux et la messagerie du support. Les
+trois rangées « FAQ / guides » reviendront **avec leur contenu**, et une fiche rougira ce jour-là
+— ce qui est le bon moment pour y penser.
+
+## Le texte légal est natif, et c'est une consigne du dépôt
+
+*Ni WebView, ni redirection vers le site.* Les quatre markdown ont donc déménagé dans
+`packages/libs/legal/content/`, et `npm run legal-content` en fait un module que **les deux fronts
+lisent**.
+
+**Pourquoi un générateur plutôt que du TypeScript écrit à la main** : ces textes sont relus par un
+juriste, pas par un développeur — la source d'écriture reste du markdown. Mais le téléphone ne peut
+pas lire un fichier au lancement (Metro empaquette des modules), et la page du site le lisait avec
+`fs.readFile(process.cwd() + …)`, dont le chemin dépend du répertoire de lancement.
+
+Même motif que `npm run settings-doc` (D62), et la même garantie : **une fiche compare le généré à
+ses sources**, donc une correction juridique oubliée au `npm run legal-content` fait rougir la CI.
+
+## Deux rendus, un seul texte
+
+Le site garde `react-markdown` + `remark-gfm` — rien à changer à ce qui marche. Le téléphone reçoit
+les mêmes caractères et les peint avec ses composants, depuis un **analyseur pur**
+(`packages/libs/legal/markdown.ts`).
+
+**Pourquoi pas une dépendance de rendu markdown natif** : pour dix-sept kilo-octets de texte dont
+la grammaire est connue, ce serait payer une dépendance, ses mises à jour et sa surface pour un cas
+qu'on maîtrise. La grammaire a été **comptée** avant d'être écrite :
+
+| construction | occurrences (4 documents) |
+|---|---|
+| titres h2 / h3 | 50 |
+| paragraphes | 68 |
+| listes à puces | 148 |
+| gras | 84 |
+| citations | 8 |
+| code en ligne | 4 |
+| tableau à **deux** colonnes | 1 (7 lignes) |
+| lien | 1 |
+
+**Et ce qui n'y est pas est REFUSÉ, pas avalé.** Image, bloc de code, liste numérotée, tableau à
+trois colonnes : l'analyseur les signale dans `refus`, avec leur ligne et leur motif. *Un analyseur
+qui ignore ce qu'il ne comprend pas fait disparaître du texte juridique en silence*, et c'est le
+pire défaut qu'un tel module puisse avoir.
+
+Une fiche exige que **les quatre documents réels ne produisent aucun refus** — c'est le recensement
+promis par D179 : la grammaire couverte est celle qu'ils emploient, et le jour où un juriste ajoute
+un tableau à trois colonnes, la CI le dit au lieu de laisser un trou dans la page.
+
+## Le tableau devient des définitions, et c'est l'analyseur qui le fait
+
+Sur un téléphone, deux colonnes de texte n'ont pas la largeur, et un tableau qui défile
+horizontalement est illisible. Une paire « étiquette → valeur » empilée dit exactement la même
+chose. **La conversion est faite par l'analyseur, pas par le composant** : la règle devient
+éprouvable sans rendre un écran.
+
+## Ma propre fiche a trouvé le défaut que ce lot dénonce
+
+La fiche « aucun caractère du document n'est perdu par l'analyse » a signalé **un** mot manquant :
+`https://www.cnil.fr`, l'URL du seul lien des quatre documents.
+
+La cause n'était pas l'analyseur : mon composant **colorait le lien avec la teinte d'accent et ne
+l'ouvrait pas**. C'est-à-dire exactement A205 — *une porte sans destination n'est pas une porte* —
+commis dans le composant qui corrige ce défaut chez le site. Le lien est maintenant tapable, avec
+son URL en indice accessible.
+
+> **Une fiche qui compare un rendu à sa source trouve ce qu'aucune relecture ne voit** : il
+> fallait chercher un mot absent, pas un bug visible.
+
+## Une copie à synchroniser à la main, trouvée en passant
+
+`apps/user-ui/src/lib/legal/versions.ts` était un **duplicata** dont le propre commentaire disait
+« ⚠️ DOIT ÊTRE SYNCHRONISÉ avec packages/libs/legal/versions.ts ». Les valeurs concordaient
+aujourd'hui ; rien ne garantissait demain. C'est D110 mot pour mot : *une source de vérité que l'on
+n'importe pas est un commentaire.*
+
+Le fichier est supprimé, ses quatre appelants importent le paquet — et **le recensement du site a
+immédiatement rougi** sur l'exception qui nommait ce fichier disparu : *une exception qui survit à
+son objet devient un mensonge*, dit par la fiche le jour même.
+
+## Le piège TS6307, repayé — et c'est la cinquième déclaration de D172
+
+Un alias ne suffit pas : le fichier doit être dans l'`include` du programme. D172 4A l'avait écrit
+(« un alias, cinq déclarations »), et il a fallu le repayer ici — `tsconfig.json`,
+`tsconfig.spec.json` et `jest.config.ts` des deux fronts, plus l'`include`. **Une fiche du site
+(`alias.spec.ts`) a attrapé l'oubli du harnais**, le même jour.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 761 | **2 806** (127 suites, +45) |
+| user-ui | 747 | **747** (45 suites, inchangé) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle**.
+
+## Et une anomalie de CI, qui vaut une règle
+
+`gh pr checks` rendait **1 check sur 22**, vert. La PR était en **conflit** avec `dev`
+(`mergeStateStatus: DIRTY`), et GitHub ne lance **aucun** run `pull_request` quand le commit de
+fusion ne peut pas être créé.
+
+> ***Une PR en conflit n'a pas une CI « en attente » : elle n'a PAS de CI.*** Et seul le COMPTAGE
+> le montre — la couleur, elle, était verte. C'est exactement pourquoi ce dépôt écrit « CI OK se
+> vérifie en comptant les checks, pas à leur couleur ».

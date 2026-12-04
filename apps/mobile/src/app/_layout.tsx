@@ -212,6 +212,17 @@ export default function RootLayout() {
                 avertissement (la leçon de D149 : *un renommage se termine dans le
                 fichier qui énumère les routes*). */}
             <Stack.Screen name="securite" />
+            {/* D178 lot 2b — déclarée ICI pour la même raison que les deux
+                au-dessus : une route absente de cette liste n'hérite d'aucune
+                option de la pile, et Metro ne le dit qu'en avertissement. */}
+            <Stack.Screen name="profil" />
+            {/* D179 lot 3a — même raison : une route absente de cette liste
+                n'hérite d'aucune option de la pile. */}
+            <Stack.Screen name="bilan" />
+            {/* D179 lot 3b — « Aide » et les documents légaux, natifs : la
+                consigne du dépôt interdit la WebView et le renvoi au site. */}
+            <Stack.Screen name="aide" />
+            <Stack.Screen name="legal/[document]" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />

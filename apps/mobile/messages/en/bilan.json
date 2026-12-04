@@ -1,0 +1,51 @@
+{
+  "titre": "My balance",
+  "retour": "Settings",
+  "roleAccessible": "Balance role",
+  "compte": "{libelle} ({count})",
+  "erreur": {
+    "corps": "Could not load your balance. Check your connection and try again."
+  },
+  "voyageur": {
+    "segment": "As a Traveler",
+    "totauxTitre": "What you will receive",
+    "totauxAide": "Computed by Yamba from your deliveries. Payouts leave two days after delivery.",
+    "aVenir": "Upcoming",
+    "enAttente": "Being paid out",
+    "bloque": "Blocked",
+    "verseCeMois": "Paid out this month",
+    "verseEnTout": "Paid out in total",
+    "lignesTitre": "Your deliveries",
+    "aucuneLigne": "No delivery yet.",
+    "inviteTitre": "Become a Traveler",
+    "inviteAide": "Carry a parcel on a trip you are already making, and receive your earnings in your account.",
+    "inviteAction": "Set up my payouts",
+    "etats": {
+      "UPCOMING": "Upcoming",
+      "PENDING": "Being paid out",
+      "BLOCKED": "Blocked",
+      "FROZEN": "Frozen (dispute)",
+      "SENT": "Paid out",
+      "HELD": "Held",
+      "REVERSED": "Reversed"
+    }
+  },
+  "expediteur": {
+    "segment": "As a Shipper",
+    "totauxTitre": "What you have paid",
+    "totauxAide": "Your money is held until delivery, then paid to the Traveler. A refund returns to the original payment method.",
+    "bloque": "Held until delivery",
+    "depense": "Spent",
+    "rembourse": "Refunded",
+    "lignesTitre": "Your payments",
+    "aucuneLigne": "No payment yet.",
+    "etats": {
+      "AUTHORIZED": "Authorised",
+      "HELD": "Held",
+      "RELEASED": "Paid",
+      "RELEASED_NO_CHARGE": "No charge",
+      "REFUNDED": "Refunded",
+      "PARTIALLY_REFUNDED": "Partially refunded"
+    }
+  }
+}

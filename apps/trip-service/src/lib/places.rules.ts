@@ -55,12 +55,60 @@ export function mapGoogleSuggestions(payload: GoogleAutocompletePayload): PlaceS
 }
 
 /**
- * La clé de cache : la MÊME saisie dans la MÊME langue donne la même liste.
- * Insensible à la casse et aux espaces de bord — « paris », « Paris » et
- * « Paris » ne sont qu'une seule frappe pour Google.
+ * Les types de lieux qu'on accepte, selon ce que l'écran demande.
+ *
+ * **`villes` existe pour le champ « ville » du profil (D178)** : la recherche de
+ * trajets veut aussi les aéroports — on part d'un terminal — mais *un aéroport
+ * n'est pas un lieu de vie*, et proposer « Roissy-CDG » comme domicile est le
+ * genre de détail qui fait douter du reste de l'écran.
+ *
+ * Les valeurs sont celles de l'API Places (new), vérifiées dans sa
+ * documentation le 04/12/2026 : `includedPrimaryTypes`.
  */
-export function placesCacheKey(input: string, language: string): string {
-  return `places:ac:${language}:${input.trim().toLowerCase()}`;
+export const TYPES_DE_LIEUX = {
+  villesEtAeroports: ["locality", "airport"],
+  villes: ["locality"],
+  /**
+   * Les pays, pour le champ qui FILTRE la ville. Vérifié dans la doc des types
+   * de lieux le 04/12/2026 : `country` appartient à la table A (« Geographical
+   * Areas ») et est accepté par `includedPrimaryTypes`.
+   *
+   * **On n'emploie PAS la collection `(regions)`** : elle ramène aussi les
+   * quartiers et les codes postaux, et la doc précise qu'une collection *« can't
+   * be specified with any other type values »* — donc elle interdirait par
+   * ailleurs tout mélange futur.
+   */
+  pays: ["country"],
+} as const;
+
+export type GenreDeLieu = keyof typeof TYPES_DE_LIEUX;
+
+/**
+ * La clé de cache : la MÊME saisie, dans la MÊME langue, avec les MÊMES FILTRES
+ * donne la même liste.
+ *
+ * **CE DERNIER MOT EST LE SUJET, ET IL A ÉTÉ ÉCRIT AVANT LE FILTRE (D178 2A).**
+ * La clé valait `places:ac:${langue}:${saisie}`. Lui ajouter un filtre de pays
+ * sans l'ajouter ICI ferait servir à un membre les propositions filtrées d'un
+ * autre : un Expéditeur à Brazzaville tapant « Pointe » recevrait les villes de
+ * France parce qu'un autre membre a tapé la même chose une minute plus tôt.
+ *
+ * *Un cache dont la clé ignore un paramètre de la requête n'est pas un cache,
+ * c'est un mélange* — et il serait indétectable à la relecture du code qui
+ * ajoute le filtre, puisque ce code-là est juste.
+ *
+ * Insensible à la casse et aux espaces de bord — « paris », « Paris » et
+ * « Paris » ne sont qu'une seule frappe pour Google. Le pays est normalisé en
+ * majuscules pour la même raison : `fr` et `FR` sont un seul filtre.
+ */
+export function placesCacheKey(
+  input: string,
+  language: string,
+  filtres: { readonly pays?: string | null; readonly genre?: GenreDeLieu } = {}
+): string {
+  const pays = (filtres.pays ?? "").trim().toUpperCase() || "tous";
+  const genre = filtres.genre ?? "villesEtAeroports";
+  return `places:ac:${language}:${genre}:${pays}:${input.trim().toLowerCase()}`;
 }
 
 /* ── Détail d'un lieu (D111 ter) ──────────────────────────────────────── */

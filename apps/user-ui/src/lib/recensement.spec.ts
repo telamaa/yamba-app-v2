@@ -44,7 +44,12 @@ const EXCEPTIONS: Record<string, string> = {
   "auth/register-flow-state.ts": "mémoire d'étape, sans règle de décision",
   "auth/hero-visuals.ts": "table d'illustrations, sans règle de décision",
   "current-locale.ts": "lit `window.location` — vérifié par les appelants",
-  "legal/versions.ts": "constantes de version, recopiées du paquet partagé",
+  // D179 lot 3b — `legal/versions.ts` a DISPARU, et son exception avec lui : la
+  // copie « recopiée du paquet partagé » a été remplacée par un import du
+  // paquet. *Une exception qui survit à son objet devient un mensonge* — c'est
+  // cette fiche qui l'a dit, le jour même.
+  "aide.ts":
+    "Une seule constante, l'adresse du support, comparée à sa jumelle du téléphone par une fiche du harnais mobile (D179 lot 3b) : la couvrir ici serait un doublon de cette comparaison.",
 };
 
 /** Tous les `.ts` de `src/lib`, hors fiches et déclarations. */

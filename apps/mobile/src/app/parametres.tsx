@@ -75,6 +75,9 @@ function ContenuDesParametres() {
    * que l'on n'importe pas est un commentaire* (D110).
    */
   const tv = useTranslations('versements');
+  // D177 — la rangée lit le TITRE de la page, elle ne le recopie pas.
+  const tb = useTranslations('bilan');
+  const ta = useTranslations('aide');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
@@ -149,7 +152,6 @@ function ContenuDesParametres() {
     [t, verrou]
   );
 
-  const slug = user?.publicSlug ?? null;
 
   return (
     <ThemedView style={styles.ecran}>
@@ -175,11 +177,18 @@ function ContenuDesParametres() {
               email={user.email}
               photo={user.avatar?.url ?? null}
               action={t('parametres.carteAction')}
-              // Pas de slug, pas de profil public, donc pas de geste : la carte
-              // se rend en `View`. Une porte sans destination n'est pas une porte.
-              onPressAction={
-                slug !== null ? () => router.push(`/user/${slug}`) : undefined
-              }
+              /**
+               * **D178 lot 2b — L'EN-TÊTE MÈNE AU PROFIL, plus à la fiche
+               * publique.** Elle menait à `/user/{slug}` : *une page qui montre
+               * ce qu'on est, là où on venait changer ce qu'on est.* Et elle
+               * n'était même pas tapable sans slug — donc muette pour un membre
+               * qui n'a pas de profil public.
+               *
+               * L'écran Profil est atteignable dans tous les cas, et c'est LUI
+               * qui offre « voir ce que les autres voient » : on regarde sa
+               * fiche publique APRÈS avoir modifié, pas au lieu de modifier.
+               */
+              onPressAction={() => router.push('/profil')}
             />
           ) : null}
 
@@ -197,6 +206,16 @@ function ContenuDesParametres() {
                   pire qu'une rangée muette* — c'est le défaut de D100 (un
                   contrôle qui affiche une valeur qu'il n'applique pas). L'état
                   se lit sur la page, qui le lit du serveur. */}
+              {/* **D179 lot 3a — LE BILAN AVANT LES VERSEMENTS, et c'est un
+                  arbitrage.** On regarde « combien vais-je recevoir » bien plus
+                  souvent qu'on ne configure son compte : la configuration est un
+                  geste qu'on fait UNE fois, le bilan est une question qu'on se
+                  pose chaque semaine. */}
+              <RangeeDeReglage
+                icone="portefeuille"
+                libelle={tb('titre')}
+                onPressAction={() => router.push('/bilan')}
+              />
               <RangeeDeReglage
                 icone="carte-bancaire"
                 libelle={tv('titre')}
@@ -318,6 +337,18 @@ function ContenuDesParametres() {
                     nomAccessible={t('parametres.audience')}
                   />
                 }
+              />
+            </BlocDeReglages>
+
+            {/* **D179 lot 3b — L'AIDE EST LE DERNIER BLOC, avant la sortie.**
+                C'est le dernier endroit où l'on cherche de l'aide avant de
+                partir. La rangée LIT le titre de sa page (D177), elle ne le
+                recopie pas. */}
+            <BlocDeReglages titre={ta('titre')}>
+              <RangeeDeReglage
+                icone="info"
+                libelle={ta('titre')}
+                onPressAction={() => router.push('/aide')}
               />
             </BlocDeReglages>
           </View>

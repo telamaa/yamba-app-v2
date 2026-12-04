@@ -1,0 +1,51 @@
+{
+  "titre": "Mon bilan",
+  "retour": "Réglages",
+  "roleAccessible": "Rôle du bilan",
+  "compte": "{libelle} ({count})",
+  "erreur": {
+    "corps": "Impossible de charger ton bilan. Vérifie ta connexion et réessaie."
+  },
+  "voyageur": {
+    "segment": "Comme Voyageur",
+    "totauxTitre": "Ce que tu vas recevoir",
+    "totauxAide": "Calculé par Yamba à partir de tes livraisons. Les versements partent deux jours après la livraison.",
+    "aVenir": "À venir",
+    "enAttente": "En cours de versement",
+    "bloque": "Bloqué",
+    "verseCeMois": "Versé ce mois-ci",
+    "verseEnTout": "Versé en tout",
+    "lignesTitre": "Tes livraisons",
+    "aucuneLigne": "Aucune livraison pour l'instant.",
+    "inviteTitre": "Deviens Voyageur",
+    "inviteAide": "Transporte un colis sur un trajet que tu fais déjà, et reçois tes gains sur ton compte.",
+    "inviteAction": "Configurer mes versements",
+    "etats": {
+      "UPCOMING": "À venir",
+      "PENDING": "En cours de versement",
+      "BLOCKED": "Bloqué",
+      "FROZEN": "Gelé (litige)",
+      "SENT": "Versé",
+      "HELD": "Retenu",
+      "REVERSED": "Annulé"
+    }
+  },
+  "expediteur": {
+    "segment": "Comme Expéditeur",
+    "totauxTitre": "Ce que tu as payé",
+    "totauxAide": "Ton argent est bloqué jusqu'à la livraison, puis versé au Voyageur. Un remboursement revient sur le moyen de paiement d'origine.",
+    "bloque": "Bloqué jusqu'à la livraison",
+    "depense": "Dépensé",
+    "rembourse": "Remboursé",
+    "lignesTitre": "Tes paiements",
+    "aucuneLigne": "Aucun paiement pour l'instant.",
+    "etats": {
+      "AUTHORIZED": "Autorisé",
+      "HELD": "Bloqué",
+      "RELEASED": "Payé",
+      "RELEASED_NO_CHARGE": "Sans frais",
+      "REFUNDED": "Remboursé",
+      "PARTIALLY_REFUNDED": "Partiellement remboursé"
+    }
+  }
+}

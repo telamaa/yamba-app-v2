@@ -80,6 +80,8 @@ export function CityPicker({
   topInset,
   onCloseAction,
   onPickAction,
+  pays = null,
+  genre,
 }: {
   /** Le titre de l'ÉTAPE (« Départ »), aligné à gauche — pas celui d'une modale. */
   title: string;
@@ -95,6 +97,14 @@ export function CityPicker({
    * au lieu d'une session.
    */
   onPickAction: (ville: VilleSaisie, contexte: { jetonDeSession: string }) => void;
+  /**
+   * D178 — RESTREINT les propositions à ce pays (ISO alpha-2). La recherche de
+   * trajets ne le passe pas : un trajet traverse les frontières. Le champ
+   * « ta ville » du profil, lui, le passe toujours.
+   */
+  pays?: string | null;
+  /** D178 — `villes` pour un lieu de vie, `pays` pour le champ qui filtre. */
+  genre?: 'villes' | 'villesEtAeroports' | 'pays';
 }) {
   const theme = useTheme();
   const locale = useLocale();
@@ -127,7 +137,7 @@ export function CityPicker({
       }
       setLoading(true);
       minuteur.current = setTimeout(() => {
-        void suggestCities(text, locale, jeton.current).then((result) => {
+        void suggestCities(text, locale, jeton.current, { pays, genre }).then((result) => {
           if (frappeDemandee.current !== text) return;
           setAvailable(result.status === 'ok');
           setSuggestions(result.status === 'ok' ? result.items : []);
@@ -135,7 +145,11 @@ export function CityPicker({
         });
       }, DEBOUNCE_MS);
     },
-    [locale]
+    // D178 — `pays` et `genre` sont dans les dépendances. Sans eux, le rappel
+    // garderait le filtre de son premier rendu : changer de pays ne changerait
+    // les propositions qu'au prochain caractère tapé, ce qui se lit comme une
+    // lenteur et non comme un défaut.
+    [locale, pays, genre]
   );
 
   /** Le texte tapé, sans suggestion : on n'invente ni pays ni contexte. */

@@ -91,31 +91,95 @@ describe("GET /places/autocomplete", () => {
   it("sans `language`, la langue de l'écran (x-locale) décide — défaut FR", async () => {
     lookupPlaces.mockResolvedValue([]);
     await run({ input: "Paris" }, { "x-locale": "en" });
-    expect(lookupPlaces).toHaveBeenCalledWith({ input: "Paris", language: "en", sessionToken: undefined });
+    /**
+     * **D178 — `objectContaining` et non l'objet ENTIER.** Ces quatre
+     * assertions ont rougi à l'ajout de deux paramètres optionnels
+     * (`pays`, `genre`) qui ne les concernent pas : elles épinglaient la FORME
+     * de l'argument là où elles testent la résolution de la LANGUE.
+     *
+     * *Une fiche épingle ce qu'elle teste ; tout le reste est une dépendance
+     * qu'elle s'invente* — et une fiche qui rougit pour un ajout légitime finit
+     * par être désactivée (D110).
+     */
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({ input: "Paris", language: "en" })
+    );
     await run({ input: "Paris" }, {});
-    expect(lookupPlaces).toHaveBeenLastCalledWith({ input: "Paris", language: "fr", sessionToken: undefined });
+    expect(lookupPlaces).toHaveBeenLastCalledWith(
+      expect.objectContaining({ input: "Paris", language: "fr" })
+    );
   });
 
   it("la langue du COMPTE prime sur celle de l'appareil (D44, règle commune)", async () => {
     lookupPlaces.mockResolvedValue([]);
     await run({ input: "Paris" }, { "x-locale": "fr" }, { preferredLocale: "en" });
-    expect(lookupPlaces).toHaveBeenCalledWith({ input: "Paris", language: "en", sessionToken: undefined });
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({ input: "Paris", language: "en" })
+    );
   });
 
   it("…mais le paramètre explicite prime sur tout", async () => {
     lookupPlaces.mockResolvedValue([]);
     await run({ input: "Paris", language: "fr" }, { "x-locale": "en" }, { preferredLocale: "en" });
-    expect(lookupPlaces).toHaveBeenCalledWith({ input: "Paris", language: "fr", sessionToken: undefined });
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({ input: "Paris", language: "fr" })
+    );
   });
 
   it("le jeton de session est RELAYÉ tel quel : c'est lui qui groupe la facturation Google", async () => {
     lookupPlaces.mockResolvedValue([]);
     await run({ input: "Paris", sessionToken: "m4k2x9-ab12cd34" });
-    expect(lookupPlaces).toHaveBeenCalledWith({
-      input: "Paris",
-      language: "fr",
-      sessionToken: "m4k2x9-ab12cd34",
-    });
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: "Paris",
+        language: "fr",
+        sessionToken: "m4k2x9-ab12cd34",
+      })
+    );
+  });
+
+  /* ── D178 — les deux filtres additifs ─────────────────────────────────── */
+
+  it("le pays et le genre de lieu sont RELAYÉS au service", async () => {
+    lookupPlaces.mockResolvedValue([]);
+    await run({ input: "Pointe", countryCode: "cg", genre: "villes" });
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({ pays: "cg", genre: "villes" })
+    );
+  });
+
+  it("sans filtre, le comportement de la RECHERCHE ne change pas", async () => {
+    /**
+     * La non-régression du lot : villes ET aéroports, aucun pays. Un trajet part
+     * d'un terminal, et il traverse les frontières.
+     */
+    lookupPlaces.mockResolvedValue([]);
+    await run({ input: "Paris" });
+    expect(lookupPlaces).toHaveBeenCalledWith(
+      expect.objectContaining({ pays: null, genre: "villesEtAeroports" })
+    );
+  });
+
+  it("un code pays à TROIS lettres est refusé, pas ignoré", async () => {
+    /**
+     * « FRA » est l'alpha-3, la confusion la plus fréquente. Le laisser passer
+     * ferait partir une requête sans filtre : *un filtre ignoré se lit comme
+     * « aucune ville ne correspond ».*
+     */
+    lookupPlaces.mockResolvedValue([]);
+    // Le refus passe par `next(error)`, comme les autres refus de ce
+    // contrôleur : `run` rend `{ captured, next }`, pas une réponse HTTP.
+    const { next } = await run({ input: "Paris", countryCode: "FRA" });
+    expect(lookupPlaces).not.toHaveBeenCalled();
+    expect(next.mock.calls[0][0].statusCode).toBe(400);
+    expect(next.mock.calls[0][0].details).toEqual({ type: "places", code: "INVALID_QUERY" });
+  });
+
+  it("un genre inconnu est refusé, pas replié en silence sur le défaut", async () => {
+    lookupPlaces.mockResolvedValue([]);
+    const { next } = await run({ input: "Paris", genre: "communes" });
+    expect(lookupPlaces).not.toHaveBeenCalled();
+    expect(next.mock.calls[0][0].statusCode).toBe(400);
   });
 });
 

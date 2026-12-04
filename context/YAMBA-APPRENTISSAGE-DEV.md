@@ -25563,3 +25563,454 @@ l'endroit exact** où la confusion naîtra — l'en-tête du segment.
 - `apps/e2e/src/fixtures/libelles-du-produit.ts` : la distinction régime ① / régime ② de D126. Un
   libellé lu dans le produit ne garde rien ; un libellé recopié du cahier rougit pour un
   renommage légitime. Le choix se pose chaîne par chaîne, et la mauvaise réponse ne se voit pas.
+
+
+---
+
+# Chapitre — Un cache dont la clé oublie un paramètre (D178)
+
+Ce chapitre porte sur un défaut qui ne se voit ni en relecture, ni en recette, ni dans les logs :
+**ajouter un paramètre à une requête mise en cache sans l'ajouter à la clé.**
+
+## La théorie — une clé de cache est une fonction d'IDENTITÉ
+
+Un cache répond à une question : *« ai-je déjà la réponse à CETTE requête ? »* La clé est la
+définition de « cette ». Elle doit donc contenir **tout ce qui change la réponse** — pas tout ce
+qui change la requête, mais tout ce qui change la *réponse*.
+
+```ts
+// Avant : deux paramètres, deux morceaux de clé. Correct.
+`places:ac:${language}:${input}`
+```
+
+Le code qui AJOUTE un filtre est, lui, parfaitement juste :
+
+```ts
+...(pays ? { includedRegionCodes: [pays.toLowerCase()] } : {})
+```
+
+C'est pour cela que le défaut est invisible : **il n'est dans aucune des deux lignes, il est dans
+leur rapport.** Le symptôme, lui, est spectaculaire — un membre reçoit les villes d'un autre pays,
+parce qu'un autre membre a tapé les mêmes lettres une minute plus tôt.
+
+## La pratique — la clé AVANT le filtre
+
+L'ordre d'écriture est la contre-mesure :
+
+```ts
+export function placesCacheKey(
+  input: string,
+  language: string,
+  filtres: { readonly pays?: string | null; readonly genre?: GenreDeLieu } = {}
+): string {
+  const pays = (filtres.pays ?? "").trim().toUpperCase() || "tous";
+  const genre = filtres.genre ?? "villesEtAeroports";
+  return `places:ac:${language}:${genre}:${pays}:${input.trim().toLowerCase()}`;
+}
+```
+
+Trois décisions tiennent dans ces quatre lignes :
+
+**① `"tous"` plutôt que la chaîne vide.** `places:ac:fr::paris` et `places:ac:fr:FR:paris` se
+distinguent déjà, mais une clé qui contient deux `:` consécutifs est illisible dans un `redis
+--scan`, et surtout *« pas de filtre » est un état, il mérite un nom.*
+
+**② Le pays est normalisé.** `fr`, `FR` et `  fr  ` sont **un seul** filtre : sans cela, le cache
+se remplit de trois entrées identiques et le taux de succès s'effondre sans que rien n'échoue.
+
+**③ Les valeurs par défaut sont dans la clé, pas chez l'appelant.** `placesCacheKey("paris","fr")`
+et `placesCacheKey("paris","fr",{genre:"villesEtAeroports",pays:null})` rendent la **même** clé —
+une fiche l'épingle. Sinon la recherche de trajets perdrait tout son cache le jour du déploiement.
+
+## Éprouver un cache sans cache
+
+Les fiches n'ont pas besoin de Redis : la clé est une **fonction pure**, donc l'inégalité se teste
+directement.
+
+```ts
+it("deux pays différents ne partagent JAMAIS une entrée", () => {
+  expect(placesCacheKey("pointe", "fr", { pays: "CG" }))
+    .not.toBe(placesCacheKey("pointe", "fr", { pays: "FR" }));
+});
+```
+
+C'est la forme la plus économique d'une garantie de sécurité : **une inégalité**. Aucun double, pas
+d'horloge, pas de serveur — et elle rougit le jour où quelqu'un retire un paramètre de la clé.
+
+## La leçon de méthode, et c'est la plus utile
+
+Ce défaut a été **écrit dans le registre avant d'exister**. Au moment de l'audit, le filtre pays
+n'était pas codé ; la lecture de `placesCacheKey` a suffi à voir ce que son ajout provoquerait.
+
+> *Un défaut nommé avant d'être écrit coûte une phrase ; nommé après, il coûte une enquête.*
+
+Et le contre-exemple est dans le même lot : `nx serve` **n'avait pas reconstruit** après un
+changement dans `packages/`, le serveur refusait les nouveaux paramètres alors que le contrat les
+acceptait. Là, rien ne pouvait le prévoir — seul le **bundle servi** le dit. Les deux défauts sont
+de familles opposées : l'un se raisonne, l'autre s'observe. *Savoir lequel on a devant soi est la
+moitié du diagnostic.*
+
+## Pour aller plus loin
+
+- `includedRegionCodes` contre `region` (biais) dans l'API Places : la première **restreint**, la
+  seconde **oriente**. Un champ « ta ville » veut la première ; une recherche de trajet veut la
+  seconde. Le même tiers offre les deux, et le choix est un choix de produit.
+- Les collections de types (`(cities)`, `(regions)`) ne se mélangent pas aux types individuels :
+  une contrainte du tiers qui décide de la forme de notre code.
+- `expect.objectContaining` : la différence entre épingler *ce qu'on teste* et épingler *la forme
+  entière d'un argument*. La seconde rougit à chaque ajout légitime, et finit désactivée.
+
+---
+
+# Chapitre — Rendre un résultat entre deux écrans (D178 lot 2b)
+
+Ce chapitre porte sur un problème que toute application de navigation rencontre et que peu
+résolvent proprement : **un écran poussé doit rendre un résultat à celui qui l'a ouvert.**
+
+## La théorie — pourquoi `router.back()` ne rend rien
+
+`expo-router` (comme React Navigation en dessous) empile des écrans. `back()` dépile : il ne
+transporte aucune valeur. Trois solutions circulent, et deux sont mauvaises :
+
+| solution | pourquoi elle échoue |
+|---|---|
+| passer le résultat dans l'URL de retour | *une donnée personnelle dans une adresse finit dans un journal* — et l'URL est partagée, mise en cache, parfois affichée |
+| remonter par un rappel (`onPick` passé en paramètre de route) | les paramètres de route doivent être **sérialisables** : une fonction n'y survit pas |
+| une mémoire hors de React | ✔ — c'est ce que fait ce dépôt depuis D103 |
+
+## La pratique — une mémoire qui se CONSOMME
+
+```ts
+let depot: Partial<LieuChoisi> | null = null;
+
+export function ramasserLeLieu(): Partial<LieuChoisi> | null {
+  const lu = depot;
+  depot = null;      // ← la lecture CONSOMME
+  return lu;
+}
+```
+
+Le `depot = null` est le cœur du mécanisme. Sans lui, l'écran réappliquerait le même choix à
+**chaque** reprise de focus — un défaut qui ne se voit qu'en naviguant trois fois.
+
+Et l'ordre dans l'effet de focus est une règle, pas un détail :
+
+```ts
+useFocusEffect(useCallback(() => {
+  const depose = ramasserLeLieu();
+  if (depose !== null) { appliquer(depose); return; }   // ← le `return` est la garantie
+  relireLeServeur();
+}, [...]));
+```
+
+Sans ce `return`, revenir du choix de ville déclencherait une relecture du serveur, qui écraserait
+le choix qu'on vient de faire. Une fiche épingle donc l'ORDRE des trois instructions, et pas
+seulement leur présence : *un défaut d'ordre ne se voit pas dans un diff, il se voit dans un
+parcours.*
+
+## La course qu'on ne synchronise pas
+
+Le premier jet voulait enrichir le dépôt après coup :
+
+```ts
+deposerLaVille(nom, placeId);
+void fetchPlaceDetails(placeId, …).then((d) => deposerLaVille(nom, placeId, d.countryCode));
+router.back();
+```
+
+L'écran du dessous ramasse au focus. Si le détail arrive après, il reste dans la mémoire et
+s'applique au focus **suivant** — avec un pays périmé. On pourrait attendre la réponse avant de
+dépiler ; ce serait un écran qui semble bloqué.
+
+**La bonne correction était ailleurs** : la ville est déjà restreinte au pays choisi, donc son
+code pays ne peut pas en différer. *Quand une donnée est redondante, la bonne correction d'une
+course est de ne pas aller la chercher.*
+
+## Un champ jeté se paie en copies de la fonction qui le jette
+
+```ts
+// AVANT — `fileId` est jeté
+const body = (await response.json()) as { url?: string };
+return typeof body.url === 'string' ? { ok: true, url: body.url } : { ok: false, code: 'FAILED' };
+```
+
+Conséquence mesurée : `uploadTripTicket` recopiait **quarante-cinq lignes** de téléversement pour
+récupérer `fileId`, et l'avatar en aurait fait une troisième copie.
+
+> *Un champ jeté par une fonction partagée se paie en copies de cette fonction.* Le coût ne se lit
+> jamais sur la ligne qui le jette — il se lit ailleurs, en double.
+
+Rendre le champ a supprimé quarante-cinq lignes et ajouté `uploadAvatar` en une. Les appelants qui
+ignorent `fileId` n'ont pas changé d'une ligne : **un retour plus riche n'est pas un changement de
+contrat pour qui ne le lit pas.**
+
+## Généraliser un hook sans toucher ses appelants
+
+`useChoixDuBillet` codait en dur son téléversement. Plutôt que de le renommer — ce qui aurait
+touché ses deux écrans — il devient une **enveloppe** :
+
+```ts
+export function useChoixDuBillet({ onRefus }: { onRefus: () => void }) {
+  const televerser = useCallback(async (photo) => { … }, []);
+  return useChoixDUneImage<DocumentTeleverse>({ televerser, onRefus });
+}
+```
+
+Le générique porte le paramètre de type (`<T>`), donc chaque appelant garde **son** type de
+retour : le billet rend un `DocumentTeleverse`, l'avatar rend une URL et son `fileId`. Sans
+génériques, le hook rendrait `unknown` et chaque appelant casterait — *un `as` dans un appelant
+est une erreur de conception du fournisseur.*
+
+## Pour aller plus loin
+
+- `useFocusEffect` contre `useEffect` : le premier se rejoue à chaque **reprise de focus**, le
+  second au montage. Un écran poussé par-dessus un autre ne démonte pas celui du dessous — c'est
+  la cause de la moitié des « ma donnée est périmée » dans une app à pile.
+- Les paramètres de route doivent être sérialisables : c'est aussi ce qui interdit d'y mettre une
+  `Date` sans la formater, piège voisin.
+- `allowsEditing` + `aspect` d'`expo-image-picker` : le recadrage carré d'un avatar est fait par le
+  SYSTÈME, avec son interface. Le redessiner serait un contrôle de plus à maintenir (D143).
+
+---
+
+# Chapitre — Le zéro qui répond, et le zéro qui ne dit rien (D179 lot 3a)
+
+Ce chapitre porte sur une question qui a l'air d'un détail d'affichage et qui est une question de
+**sens** : faut-il montrer un zéro ?
+
+## La théorie — deux zéros qui n'ont pas le même métier
+
+Ce dépôt porte deux règles qui se contredisent en apparence :
+
+| règle | origine | ce qu'elle dit |
+|---|---|---|
+| « un compteur à zéro ne s'affiche pas » | D134 1B | l'écran disait **quatre fois** qu'il n'y avait rien |
+| « un total à zéro s'affiche » | D179 | « rien ne m'attend » est une **réponse** |
+
+Elles ne se contredisent pas, parce que le zéro n'a pas le même métier dans les deux cas :
+
+- un **compteur** est un *signal* : il attire vers quelque chose. À zéro, il n'attire vers rien —
+  et *un signal toujours présent n'est pas un signal* (D100, D101) ;
+- un **total** est une *réponse* : le membre vient poser la question « combien ? ». Retirer la
+  réponse laisse la question ouverte, et un écran sans réponse se lit comme un chargement qui
+  n'a pas fini.
+
+> **La règle générale : on affiche un zéro quand quelqu'un l'a demandé, on le cache quand c'est
+> nous qui parlons.**
+
+## La pratique — l'écrire comme une fonction, pas comme un `if`
+
+```ts
+export function montrerUnZero(): boolean {
+  return true;
+}
+```
+
+Une fonction qui rend toujours `true` a l'air absurde. Elle a deux mérites concrets : **elle porte
+la raison** (le commentaire au-dessus explique la différence avec D134 1B) et **elle a une fiche**.
+Le jour où quelqu'un voudra cacher les zéros, il devra changer *cette* ligne et faire rougir *cette*
+fiche — pas éparpiller une condition dans un écran.
+
+C'est la forme de D105 (le `BackButton` sans prop `size`) et de D110 (`largeur-de-page.ts`) :
+*une décision qui n'a pas de domicile se reprend par accident.*
+
+## Un montant absent n'est pas un montant nul
+
+```ts
+export function montantLisible(cents: number | null): number | null {
+  return typeof cents === 'number' && Number.isFinite(cents) ? cents : null;
+}
+```
+
+Trois cas, trois sens :
+
+| valeur | ce que ça veut dire | ce qu'on affiche |
+|---|---|---|
+| `2350` | 23,50 € | « 23,50 € » |
+| `0` | zéro euro, et c'est une réponse | « 0,00 € » |
+| `null` | le montant **n'est pas encore arrêté** | *rien* |
+
+Écrire « 0,00 € » pour le troisième cas dirait au membre qu'il ne touchera rien. C'est le piège
+Prisma+Mongo du champ ABSENT (payé six fois dans ce dépôt) transposé à l'affichage : **absent et
+nul ne sont pas la même chose**, à aucun étage.
+
+Le `Number.isFinite` n'est pas une coquetterie : `NaN` passe `typeof === 'number'`, et c'est
+exactement le défaut `formatExpiresIn` qu'A224 lot 3 a trouvé (« Expire dans NaN mois »).
+
+## Et le tiret ? C'est la CI qui a tranché
+
+Le premier jet affichait « — » pour un montant absent. Le script i18n l'a refusé :
+
+```
+- [mobile fr/bilan.json] texte vide ou « — » : montantInconnu
+```
+
+La règle existait depuis `fix/recette-affichage` (octobre) : *un tiret servi comme valeur est une
+valeur*. Le contrôle l'applique à la frappe.
+
+> **Un garde-fou qui refuse une mauvaise idée au moment où on l'écrit vaut plus qu'une relecture
+> qui l'aurait peut-être vue.**
+
+## La clé calculée, angle mort structurel
+
+```ts
+// Invisible à TOUT contrôle
+t(`${role}.totauxTitre`)
+```
+
+Trois contrôles passent à côté, et il faut comprendre pourquoi :
+
+- **`tsc`** : un gabarit de chaîne se type en `string`. Rien à vérifier ;
+- **le contrôle i18n de la CI** : il compare FR et EN **entre eux**. Une clé absente des deux
+  passe ;
+- **le détecteur de textes morts du dépôt** : il lit `t(\`prefix${...}\`)` et extrait le préfixe —
+  ici le préfixe est **vide**, donc inexploitable.
+
+La correction n'est pas une exception, c'est la suppression de l'angle mort : la clé devient
+littérale dans un module pur.
+
+```ts
+export const TEXTES_DU_ROLE = {
+  voyageur: { totauxTitre: 'voyageur.totauxTitre', … },
+  expediteur: { totauxTitre: 'expediteur.totauxTitre', … },
+} as const;
+```
+
+*Une clé calculée est un angle mort ; une clé littérale est un contrat.* Et quand une clé
+calculée est inévitable (ici `\`${role}.etats.${etat}\``, car les états viennent du serveur), elle
+**a sa fiche** qui éprouve les deux langues pour chacune des treize valeurs possibles — la leçon
+des 58 fiches de D83.
+
+## Pour aller plus loin
+
+- `Intl.NumberFormat` avec `style: 'currency'` place le symbole **selon la langue** : « 23,50 € »
+  en français, « €23.50 » en anglais. Le coller à la main est juste dans une langue et faux dans
+  l'autre (D123, mesuré sur une capture).
+- Les totaux calculés serveur : le front qui recalcule se met à contredire la base dès la
+  première règle métier qui change (un plancher de facturation, une retenue). Sur l'écran de
+  l'argent, c'est la confiance qui se paie.
+
+---
+
+# Chapitre — Écrire un analyseur qui REFUSE (D179 lot 3b)
+
+Ce chapitre porte sur un module de quelque centaines de lignes qui aurait pu être une dépendance,
+et sur la propriété qui rend l'un préférable à l'autre : **savoir dire non**.
+
+## La théorie — le pire défaut d'un analyseur n'est pas de se tromper
+
+Un analyseur de texte peut échouer de trois façons :
+
+| échec | visibilité | gravité |
+|---|---|---|
+| il plante | immédiate | faible — on corrige |
+| il rend un résultat faux | moyenne | moyenne — une relecture le voit |
+| **il avale ce qu'il ne comprend pas** | **nulle** | **la pire** |
+
+Le troisième cas est celui qu'une bibliothèque permissive produit par défaut : une construction
+inconnue devient du texte brut, ou disparaît. Sur un document juridique, **cela signifie qu'un
+paragraphe peut cesser d'exister sans que personne ne le sache.**
+
+D'où la forme retenue :
+
+```ts
+export type Refus = { readonly ligne: number; readonly contenu: string; readonly motif: string };
+export type DocumentAnalyse = { readonly blocs: readonly Bloc[]; readonly refus: readonly Refus[] };
+```
+
+L'analyseur ne lève jamais d'exception — un écran ne doit pas blanchir pour une image inattendue —
+mais il **nomme** ce qu'il n'a pas su lire, avec sa ligne. Et une fiche exige que les quatre
+documents réels n'en produisent aucun : *la grammaire couverte est celle qu'ils emploient, et la
+CI dit le jour où cela change.*
+
+## La pratique — un seul passage, de gauche à droite
+
+La tentation, pour le texte en ligne, est une suite de `replace` :
+
+```ts
+// NE FAIT PAS CE QU'ON CROIT
+ligne.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+```
+
+Deux problèmes, et le second est invisible en test rapide : les marqueurs **imbriqués** produisent
+des morceaux faux, et un marqueur **non fermé** avale la fin de la ligne.
+
+L'analyseur avance donc caractère par caractère :
+
+```ts
+while (i < ligne.length) {
+  if (ligne.startsWith('**', i)) {
+    const fin = ligne.indexOf('**', i + 2);
+    if (fin !== -1) { /* un gras */ }
+    // pas de fermeture ⇒ on NE fait rien de spécial : le texte reste du texte
+  }
+  …
+}
+```
+
+La fiche qui garde cela est une **égalité de reconstitution** :
+
+```ts
+expect(texteNu(morceauxDeLaLigne('Un **gras non fermé ici'))).toBe('Un **gras non fermé ici');
+```
+
+## Et la fiche qui a trouvé le vrai défaut
+
+Celle-ci ne ressemble pas à un test d'analyseur :
+
+```ts
+const motsDuSource = DOCUMENTS_LEGAUX[cle]
+  .replace(/[|#>*`\-[\]()]/g, ' ')
+  .split(/\s+/)
+  .filter((m) => m.length > 4);
+const manquants = motsDuSource.filter((m) => !rendu.includes(m));
+expect(manquants).toEqual([]);
+```
+
+Elle compare **le rendu à sa source, mot par mot**. Elle a signalé un seul manquant :
+`https://www.cnil.fr` — l'URL du seul lien des quatre documents.
+
+Et la cause n'était pas dans l'analyseur : le composant **colorait** le lien sans l'ouvrir. Une
+porte peinte sur un mur, dans le composant même qui corrige ce défaut ailleurs.
+
+> **Une fiche qui compare un rendu à sa source trouve ce qu'aucune relecture ne voit** : il fallait
+> chercher un mot ABSENT, pas un bug visible. C'est le même genre de garde que les recensements du
+> dépôt — *la question « qu'est-ce qui manque » n'a pas la même réponse que « qu'est-ce qui est
+> faux ».*
+
+## Un générateur, et la raison qui le justifie
+
+```
+packages/libs/legal/content/*.md   ← la source d'écriture (un juriste relit du markdown)
+          │  npm run legal-content
+          ▼
+packages/libs/legal/documents.generated.ts   ← ce que les DEUX fronts importent
+```
+
+Trois contraintes se rencontrent ici, et la solution est leur intersection :
+
+- un juriste doit pouvoir **corriger du markdown**, pas une chaîne TypeScript ;
+- le téléphone ne peut pas **lire un fichier** au lancement (Metro empaquette des modules) ;
+- une page serveur ne doit pas dépendre d'un **chemin résolu à l'exécution**
+  (`process.cwd()` dépend du répertoire de lancement).
+
+Et le générateur a son piège, qui n'est pas théorique :
+
+```js
+const echapper = (t) => t.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+```
+
+Les documents contiennent du code en ligne — un accent grave non échappé **ferme le gabarit** et
+produit un fichier qui ne compile pas. L'ordre des trois remplacements compte aussi : la barre
+oblique inverse d'abord, sinon on échappe ses propres échappements.
+
+## Pour aller plus loin
+
+- `remark` / `unified` : l'écosystème que le site emploie. Lire son modèle (un AST `mdast`) aide à
+  comprendre pourquoi un analyseur maison doit rendre des **blocs** et pas une chaîne.
+- Les tableaux sur un écran étroit : la conversion « deux colonnes → définitions » est un motif
+  classique de design réactif. Le faire dans l'ANALYSEUR plutôt que dans la vue rend la règle
+  testable sans rendre d'écran.
+- `mergeStateStatus` de l'API GitHub : `DIRTY` signifie « conflit ». Une PR dans cet état ne
+  produit **aucun** run `pull_request`, donc aucune CI — et `gh pr checks` rend un unique check
+  vert. *Compter les checks est la seule façon de voir une absence.*

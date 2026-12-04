@@ -44,3 +44,79 @@ describe("isImageKitUrl (D42)", () => {
     expect(isImageKitUrl("https://ik.imagekit.io/yamba/a.jpg", undefined)).toBe(false);
   });
 });
+
+
+describe("D178 — le lieu déclaré est un TOUT", () => {
+  const ctx = { hasCarrierPage: false, now: new Date("2026-12-04T10:00:00.000Z") };
+
+  it("un pays et une ville sont écrits ensemble, le code en MAJUSCULES", () => {
+    const r = normalizeProfileUpdate(
+      { countryCode: "cg", country: "Congo-Brazzaville", city: "Pointe-Noire", cityPlaceId: "abc" },
+      ctx
+    );
+    expect(r.errors).toEqual({});
+    expect(r.user).toMatchObject({
+      countryCode: "CG",
+      country: "Congo-Brazzaville",
+      city: "Pointe-Noire",
+      cityPlaceId: "abc",
+    });
+  });
+
+  it("une ville SANS pays est refusée, et le refus porte sur le pays", () => {
+    /**
+     * *Une ville sans son code pays ne se retraduit pas pour le lecteur* (règle
+     * D131 : le code est la source, le texte stocké n'est qu'un repli dans la
+     * langue de celui qui a saisi).
+     */
+    const r = normalizeProfileUpdate({ city: "Pointe-Noire" }, ctx);
+    expect(r.errors.countryCode).toBe("COUNTRY_REQUIRED");
+    expect(r.user).toEqual({});
+  });
+
+  it("un pays SANS ville est refusé : c'est un état qu'aucun écran ne peut montrer", () => {
+    const r = normalizeProfileUpdate({ countryCode: "FR", country: "France" }, ctx);
+    expect(r.errors.city).toBe("CITY_REQUIRED");
+    expect(r.user).toEqual({});
+  });
+
+  it("`countryCode: null` efface le lieu ENTIER, et c'est le seul geste d'effacement", () => {
+    const r = normalizeProfileUpdate({ countryCode: null }, ctx);
+    expect(r.errors).toEqual({});
+    expect(r.user).toEqual({ countryCode: null, country: null, city: null, cityPlaceId: null });
+  });
+
+  it("ne rien envoyer ne touche à RIEN — pas même pour effacer", () => {
+    // Le piège inverse : un formulaire qui n'affiche pas le lieu ne doit pas
+    // l'effacer en enregistrant autre chose.
+    const r = normalizeProfileUpdate({ firstName: "Enrique" }, ctx);
+    expect(r.user).not.toHaveProperty("city");
+    expect(r.user).not.toHaveProperty("countryCode");
+  });
+
+  it("le nom du pays est un REPLI : son absence ne refuse pas", () => {
+    // `countryName(code, locale)` sait retraduire ; le texte stocké ne sert
+    // qu'en dernier recours.
+    const r = normalizeProfileUpdate({ countryCode: "PT", city: "Lisboa" }, ctx);
+    expect(r.errors).toEqual({});
+    expect(r.user).toMatchObject({ countryCode: "PT", city: "Lisboa", country: null });
+  });
+
+  it("les espaces de bord ne créent pas une ville", () => {
+    const r = normalizeProfileUpdate({ countryCode: "FR", city: "   " }, ctx);
+    expect(r.errors.city).toBe("CITY_REQUIRED");
+  });
+
+  it("et le lieu ne se mélange pas aux autres champs du même envoi", () => {
+    const r = normalizeProfileUpdate(
+      { firstName: "enrique", countryCode: "fr", city: "Paris", showCity: true },
+      ctx
+    );
+    expect(r.user).toMatchObject({
+      firstName: "Enrique",
+      countryCode: "FR",
+      city: "Paris",
+      showCity: true,
+    });
+  });
+});

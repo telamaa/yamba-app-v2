@@ -129,6 +129,28 @@ model User {
   /// D67 1A — visibilités du profil public : la page (404 aux autres si false) et la ville
   profilePublic Boolean @default(true)
   showCity      Boolean @default(true)
+
+  /// D178 — LE LIEU DÉCLARÉ DU MEMBRE, et il appartient au MEMBRE.
+  ///
+  /// Avant ce lot, la ville du profil public venait de `CarrierPage.primaryAddress` :
+  /// l'adresse d'une BOUTIQUE, créée par l'onboarding Voyageur (A42). Mesuré le
+  /// 04/12/2026 : 12 comptes sur 227 pouvaient donc afficher une ville, alors que
+  /// `showCity` est posé sur `User` pour tout le monde — un interrupteur qui promet
+  /// une capacité absente (famille D100).
+  ///
+  /// Quatre scalaires et PAS une relation : le produit demande un pays et une ville,
+  /// pas une adresse postale. `Address` garde son objet (rue, code postal, boutique).
+  /// *La précision qu'on ne demande pas est la fuite qu'on n'aura pas.*
+  ///
+  /// Tous OPTIONNELS, délibérément : un champ REQUIS à défaut rouvre le piège Mongo du
+  /// champ ABSENT (payé six fois ici), et il n'y a aucune raison d'exiger un lieu.
+  /// `countryCode` est la SOURCE (ISO 3166-1 alpha-2, majuscules) ; `country` et `city`
+  /// sont les noms AFFICHABLES figés à la saisie, dans la langue de celui qui a saisi —
+  /// le code permet de les retraduire pour le lecteur (règle D131).
+  cityPlaceId String? /// l'identifiant Google du lieu : il permet de re-résoudre sans redemander
+  city        String?
+  country     String?
+  countryCode String?
   /// D66 2A — mesure d'audience : null = pas encore choisi, true = consenti (ConsentLog COOKIES), false = refusé
   analyticsOptIn Boolean?
   /// D35 4A — liste de suppression : rebond dur ou plainte ; levée par le support après correction de l'adresse

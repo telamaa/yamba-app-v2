@@ -1,0 +1,50 @@
+{
+  "titre": "Profil",
+  "retour": "Réglages",
+  "enregistrer": "Enregistrer",
+  "enregistre": "Profil enregistré.",
+  "rienAEnregistrer": "Rien à enregistrer.",
+  "annuler": "Annuler",
+  "champs": {
+    "prenom": "Prénom",
+    "nom": "Nom",
+    "pays": "Pays",
+    "ville": "Ville",
+    "paysIndice": "Ton pays",
+    "villeIndice": "Ta ville",
+    "aucun": "Non renseigné",
+    "paysDabord": "Choisis d'abord ton pays"
+  },
+  "identite": {
+    "titre": "Ton nom",
+    "aide": "C'est ce nom que l'autre partie d'un deal voit, avec l'initiale de ton nom de famille."
+  },
+  "lieu": {
+    "titre": "Où tu es",
+    "aide": "Sert à te situer pour l'autre partie d'un deal. Seule la ville est visible, et seulement si tu l'autorises dans les Réglages. Vide le pays pour retirer ton lieu."
+  },
+  "photo": {
+    "titre": "Photo",
+    "ajouter": "Ajouter une photo",
+    "changer": "Changer",
+    "retirer": "Retirer",
+    "retirerTitre": "Retirer ta photo ?",
+    "posee": "Photo mise à jour.",
+    "retiree": "Photo retirée.",
+    "aide": "JPEG, PNG ou WebP, {mo} Mo au plus.",
+    "permission": "Yamba n'a pas accès à tes photos. Autorise-le dans les réglages de ton téléphone.",
+    "tropGrande": "Cette image dépasse {mo} Mo.",
+    "mauvaisType": "Choisis une image JPEG, PNG ou WebP.",
+    "echec": "L'envoi a échoué. Réessaie."
+  },
+  "public": {
+    "titre": "Ton profil public",
+    "voir": "Voir ce que les autres voient",
+    "aide": "Ce que voit un membre qui ouvre ta fiche."
+  },
+  "erreur": {
+    "chargement": "Impossible de charger ton profil. Vérifie ta connexion et réessaie.",
+    "enregistrement": "L'enregistrement a échoué. Réessaie.",
+    "lieuIncomplet": "Choisis un pays ET une ville, ou vide les deux."
+  }
+}

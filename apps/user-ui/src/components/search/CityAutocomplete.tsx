@@ -87,7 +87,35 @@ type Props = {
    * Si pas de match exact, la dropdown s'ouvre normalement pour laisser choisir.
    */
   autoSelectIfPrefilled?: string | null;
+  /**
+   * D178 — **RESTREINT les propositions à ce pays** (ISO alpha-2). À ne pas
+   * confondre avec `regionBias`, qui ne fait que *pencher* : une recherche de
+   * trajet doit pouvoir sortir du pays, un champ « ta ville » non.
+   *
+   * Le paramètre de l'API Places (new) est `includedRegionCodes` — doc
+   * officielle consultée le 04/12/2026 : *« Array of up to 15 two-character
+   * country codes »*, format ccTLD, donc en minuscules.
+   */
+  restrictToCountry?: string | null;
+  /**
+   * D178 — les types de lieux proposés. Défaut : villes et aéroports, ce que la
+   * recherche de trajets veut. `villes` pour un lieu de VIE — *un aéroport n'est
+   * pas un domicile* — et `pays` pour le champ qui filtre la ville.
+   */
+  genreDeLieu?: "villesEtAeroports" | "villes" | "pays";
 };
+
+/**
+ * Les mêmes listes que le relais serveur (`places.rules.ts`), parce que les deux
+ * fronts doivent proposer les mêmes lieux : le site passe par la bibliothèque du
+ * navigateur (clé restreinte par référent, A211), le téléphone par le relais
+ * (clé serveur) — **deux transports, un seul résultat attendu**.
+ */
+const TYPES_PAR_GENRE = {
+  villesEtAeroports: ["locality", "airport"],
+  villes: ["locality"],
+  pays: ["country"],
+} as const;
 
 export default function CityAutocomplete({
                                            value,
@@ -105,6 +133,8 @@ export default function CityAutocomplete({
                                            dropdownInline = false,
                                            ariaLabel,
                                            autoSelectIfPrefilled = null,
+                                           restrictToCountry = null,
+                                           genreDeLieu = "villesEtAeroports",
                                          }: Props) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<google.maps.places.PlacePrediction[]>([]);
@@ -236,9 +266,15 @@ export default function CityAutocomplete({
           const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
             input: value,
             language,
-            // Villes et aéroports uniquement : plus de « Paris 13 », de rues ni de POI
-            includedPrimaryTypes: ["locality", "airport"],
+            // Villes et aéroports par défaut : plus de « Paris 13 », de rues ni
+            // de POI. D178 — `villes` ou `pays` selon ce que l'écran demande.
+            includedPrimaryTypes: [...TYPES_PAR_GENRE[genreDeLieu]],
             ...(regionBias ? { region: regionBias } : {}),
+            // D178 — RESTRICTION et non biais : un champ « ta ville » filtré par
+            // le pays choisi ne doit pas proposer un autre pays, même en second.
+            ...(restrictToCountry && restrictToCountry.trim().length === 2
+              ? { includedRegionCodes: [restrictToCountry.trim().toLowerCase()] }
+              : {}),
             sessionToken: sessionTokenRef.current,
           });
 
@@ -292,7 +328,12 @@ export default function CityAutocomplete({
       alive = false;
       clearTimeout(timer);
     };
-  }, [value, canQuery, language, regionBias, autoSelectIfPrefilled, select]);
+    // D178 — `restrictToCountry` et `genreDeLieu` sont dans les dépendances :
+    // sans eux, changer de pays laisserait la liste de l'ancien pays à l'écran.
+    // *Un filtre absent des dépendances est un filtre qui s'applique au
+    // prochain caractère tapé*, ce qui se lit comme une lenteur et non comme un
+    // défaut.
+  }, [value, canQuery, language, regionBias, restrictToCountry, genreDeLieu, autoSelectIfPrefilled, select]);
 
   const handleClear = useCallback(
     (e: React.MouseEvent) => {

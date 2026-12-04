@@ -21,8 +21,22 @@ export const UpdateMyProfileRequestSchema = z
     birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
     profilePublic: z.boolean().optional(),
     showCity: z.boolean().optional(),
+    /**
+     * D178 — le lieu DÉCLARÉ du membre : un pays et une ville, jamais une
+     * adresse postale. *La précision qu'on ne demande pas est la fuite qu'on
+     * n'aura pas.*
+     *
+     * **Les quatre champs voyagent ENSEMBLE ou pas du tout** (voir
+     * `normalizeProfileUpdate`) : une ville sans son pays ne se retraduit pas
+     * pour le lecteur, et un pays sans ville n'affiche rien. `null` sur
+     * `countryCode` efface le lieu entier.
+     */
+    countryCode: z.string().trim().regex(/^[A-Za-z]{2}$/).nullable().optional(),
+    country: z.string().trim().max(80).nullable().optional(),
+    city: z.string().trim().max(80).nullable().optional(),
+    cityPlaceId: z.string().trim().max(200).nullable().optional(),
   })
-  .meta({ id: "UpdateMyProfileRequest", description: "Member-editable profile (D67 1A); the public slug never changes" });
+  .meta({ id: "UpdateMyProfileRequest", description: "Member-editable profile (D67 1A); the public slug never changes. Declared location since D178: country + city only, never a postal address" });
 export type UpdateMyProfileRequest = z.infer<typeof UpdateMyProfileRequestSchema>;
 
 export const SetMyAvatarRequestSchema = z
@@ -39,6 +53,10 @@ export const MyProfileResponseSchema = z
     birthDate: z.string().nullable(),
     profilePublic: z.boolean(),
     showCity: z.boolean(),
+    /** D178 — le lieu déclaré, tel que l'écran doit le re-remplir. */
+    countryCode: z.string().nullable(),
+    country: z.string().nullable(),
+    city: z.string().nullable(),
     carrier: z.object({ displayName: z.string(), bio: z.string().nullable() }).nullable(),
   })
   .meta({ id: "MyProfileResponse" });

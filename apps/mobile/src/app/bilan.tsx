@@ -1,0 +1,255 @@
+/**
+ * bilan.tsx — « Mon bilan », les deux rôles d'argent (D179 lot 3a)
+ * =================================================================
+ * **CE QUI MANQUAIT, ET CE QUI EXISTAIT.** `GET /me/wallet` (A83) sert les deux
+ * rôles dans une seule réponse depuis longtemps, et aucun client mobile ne
+ * l'appelait : le téléphone savait montrer l'état d'un compte de VERSEMENT
+ * (`versements.tsx`, D168) et pas ce que ce compte allait recevoir.
+ *
+ * ── UN ÉCRAN, DEUX SEGMENTS — ÉCART ASSUMÉ AVEC L'ARBORESCENCE PROPOSÉE ─────
+ * J'avais listé « Mon bilan » et « Paiements » comme deux rangées de Réglages.
+ * Le site, lui, en fait deux ONGLETS d'une seule page (`WalletTab` /
+ * `PaymentsTab`), et les deux lisent **le même endpoint**. Deux rangées
+ * feraient deux écrans qui interrogent la même chose : *une arborescence plus
+ * fine que la donnée crée du trajet pour rien.*
+ *
+ * ── LE CONTRÔLE SEGMENTÉ EST CELUI DU SYSTÈME ───────────────────────────────
+ * `FiltreDeSections` (D150) enveloppe le `SegmentedControl` d'`@expo/ui` :
+ * `SwiftUI.Picker` sur iOS, `SingleChoiceSegmentedButtonRow` sur Android. On
+ * n'en écrit pas un deuxième — D143, et l'écran Favoris porte déjà ce motif.
+ *
+ * ── LES TOTAUX VIENNENT DU SERVEUR, ET RIEN N'EST ADDITIONNÉ ICI ────────────
+ * Décision 2A d'A83. Ce que l'écran choisit est *lesquels montrer et dans quel
+ * ordre* (`lib/bilan.ts`, pur) ; jamais *combien*. Une fiche garde l'absence de
+ * toute addition de centimes.
+ */
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useLocale, useTranslations } from 'use-intl';
+
+import type { SupportedLocale } from '@packages/api-contracts/locale';
+
+import { BackButton } from '@/components/back-button';
+import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
+import { ApiError } from '@/lib/api/client';
+import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
+import {
+  cleDeLEtat,
+  inviterADevenirVoyageur,
+  montantLisible,
+  TEXTES_DU_ROLE,
+  totauxDuRole,
+  type RoleDuBilan,
+} from '@/lib/bilan';
+import { formatMoneyFromCents } from '@/lib/pricing-example';
+import { intlTagFor } from '@/lib/number-format';
+import { libelleDuCorridor } from '@/lib/ville-et-pays';
+import { formatLongDate } from '@/lib/trip-format';
+
+export default function BilanScreen() {
+  const t = useTranslations('bilan');
+  // `useLocale()` rend une chaîne ; `formatLongDate` veut la langue FERMÉE du
+  // contrat (D-1 : la liste des langues n'a qu'un domicile). Le typage force à
+  // le dire ici plutôt qu'à l'accepter partout.
+  const locale = useLocale() as SupportedLocale;
+  const tag = intlTagFor(locale);
+
+  const [bilan, setBilan] = useState<Bilan | null>(null);
+  const [role, setRole] = useState<RoleDuBilan>('voyageur');
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState<{ message: string; correlationId: string | null } | null>(
+    null
+  );
+
+  /**
+   * **AU FOCUS, et non au seul montage.** Un versement change d'état pendant
+   * qu'on regarde ailleurs : revenir sur cet écran doit relire. C'est la leçon
+   * de la recette du 03/12 (`favorites.tsx`), et c'est l'écran de l'argent.
+   */
+  useFocusEffect(
+    useCallback(() => {
+      setChargement(true);
+      setErreur(null);
+      lireMonBilan()
+        .then(setBilan)
+        .catch((e) =>
+          setErreur({
+            message: e instanceof ApiError ? e.message : t('erreur.corps'),
+            correlationId: e instanceof ApiError ? e.correlationId : null,
+          })
+        )
+        .finally(() => setChargement(false));
+    }, [t])
+  );
+
+  /**
+   * **UN MONTANT ABSENT NE S'AFFICHE PAS — il ne s'écrit ni « 0,00 € » ni
+   * « — ».**
+   *
+   * Écrire zéro dirait au membre qu'il ne touchera rien, ce qui est FAUX quand
+   * le montant n'est pas encore arrêté (`lib/bilan.ts`). Et écrire un tiret est
+   * le défaut que `fix/recette-affichage` a corrigé en octobre : *un tiret servi
+   * comme valeur est une valeur*, et le contrôle i18n de la CI refuse
+   * désormais un libellé réduit à « — » — c'est lui qui a tranché ici.
+   *
+   * La fonction rend donc `null`, et l'écran ne rend aucun texte.
+   */
+  const argent = useCallback(
+    (cents: number | null, devise: string): string | null => {
+      const valeur = montantLisible(cents);
+      return valeur === null ? null : formatMoneyFromCents(valeur, tag, devise);
+    },
+    [tag]
+  );
+
+  const roleCourant = bilan === null ? null : role === 'voyageur' ? bilan.carrier : bilan.shipper;
+
+  return (
+    <ThemedView style={styles.ecran}>
+      <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
+        <ScrollView contentContainerStyle={styles.contenu}>
+          <View style={styles.entete}>
+            <BackButton onPress={() => router.back()} label={t('retour')} />
+          </View>
+
+          <ThemedText type="title" style={styles.titre}>
+            {t('titre')}
+          </ThemedText>
+
+          <FiltreDeSections<RoleDuBilan>
+            segments={[
+              // `compte: 0` : ces segments ne comptent rien, et
+              // `afficheLeCompte(0)` est faux — le libellé s'affiche seul.
+              { section: 'voyageur', libelle: t('voyageur.segment'), compte: 0 },
+              { section: 'expediteur', libelle: t('expediteur.segment'), compte: 0 },
+            ]}
+            courant={role}
+            onChangeAction={setRole}
+            nomAccessible={t('roleAccessible')}
+            formaterLeCompte={(libelle, compte) => t('compte', { libelle, count: compte })}
+          />
+
+          {chargement && bilan === null ? (
+            <ActivityIndicator color={Brand.mango} style={styles.attente} />
+          ) : erreur !== null ? (
+            <View style={styles.bloc}>
+              <ThemedText style={styles.centre}>{erreur.message}</ThemedText>
+              {erreur.correlationId !== null ? (
+                <ThemedText type="code" themeColor="textSecondary" style={styles.centre}>
+                  {erreur.correlationId}
+                </ThemedText>
+              ) : null}
+            </View>
+          ) : roleCourant === null ? null : (
+            <View style={styles.blocs}>
+              {/* ── Les totaux, dans l'ordre décidé par le module pur ───── */}
+              <BlocDeReglages
+                titre={t(TEXTES_DU_ROLE[role].totauxTitre)}
+                pied={t(TEXTES_DU_ROLE[role].totauxAide)}>
+                {totauxDuRole(role).map((total) => (
+                  <RangeeDeReglage
+                    key={total.champ}
+                    icone={total.principal === true ? 'portefeuille' : 'etoile'}
+                    libelle={t(total.cle)}
+                    valeur={
+                      argent(
+                        (roleCourant as unknown as Record<string, number>)[total.champ] ?? 0,
+                        roleCourant.currencyCode
+                      ) ?? undefined
+                    }
+                  />
+                ))}
+              </BlocDeReglages>
+
+              {/* ── L'invitation, pour qui n'a jamais rien transporté ───── */}
+              {role === 'voyageur' && inviterADevenirVoyageur(bilan!.carrier) ? (
+                <BlocDeReglages titre={t('voyageur.inviteTitre')} pied={t('voyageur.inviteAide')}>
+                  <RangeeDeReglage
+                    icone="avion"
+                    libelle={t('voyageur.inviteAction')}
+                    onPressAction={() => router.push('/versements')}
+                  />
+                </BlocDeReglages>
+              ) : null}
+
+              {/* ── Les lignes ──────────────────────────────────────────── */}
+              {roleCourant.items.length === 0 ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.vide}>
+                  {t(TEXTES_DU_ROLE[role].aucuneLigne)}
+                </ThemedText>
+              ) : (
+                <BlocDeReglages titre={t(TEXTES_DU_ROLE[role].lignesTitre)}>
+                  {roleCourant.items.map((ligne) => (
+                    <Pressable
+                      key={ligne.bookingId}
+                      onPress={() =>
+                        router.push({ pathname: '/deal/[id]', params: { id: ligne.bookingId } })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={t(cleDeLEtat(role, ligne.state))}
+                      style={styles.ligne}>
+                      <View style={styles.ligneTexte}>
+                        <ThemedText type="smallBold">
+                          {libelleDuCorridor(
+                            { ville: ligne.corridor.originCity, pays: '' },
+                            { ville: ligne.corridor.destinationCity, pays: '' }
+                          )}
+                        </ThemedText>
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {t(cleDeLEtat(role, ligne.state))}
+                          {ligne.date !== null ? ` · ${formatLongDate(ligne.date, locale)}` : ''}
+                        </ThemedText>
+                      </View>
+                      {/* Pas de montant ⇒ pas de texte : voir `argent`. */}
+                      {argent(ligne.amountCents, ligne.currencyCode) !== null ? (
+                        <ThemedText type="smallBold">
+                          {argent(ligne.amountCents, ligne.currencyCode)}
+                        </ThemedText>
+                      ) : null}
+                    </Pressable>
+                  ))}
+                </BlocDeReglages>
+              )}
+            </View>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  ecran: { flex: 1 },
+  zone: { flex: 1 },
+  contenu: {
+    paddingBottom: ReserveBasse,
+    maxWidth: MaxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  entete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  titre: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, paddingBottom: Spacing.three },
+  attente: { marginTop: Spacing.six },
+  bloc: { padding: Spacing.four, gap: Spacing.two },
+  blocs: { gap: Spacing.four, paddingTop: Spacing.four },
+  centre: { textAlign: 'center' },
+  vide: { paddingHorizontal: Spacing.four },
+  ligne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    // 44 pt de cible, comme partout (Apple HIG, D105/D101).
+    minHeight: 44,
+    paddingVertical: Spacing.two,
+  },
+  ligneTexte: { flex: 1, gap: 2 },
+});

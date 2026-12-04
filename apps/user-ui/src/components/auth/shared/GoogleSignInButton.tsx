@@ -22,7 +22,7 @@ import { Link } from "@/i18n/navigation";
 import { useGoogleIdentity } from "@/hooks/useGoogleIdentity";
 import { googleSignIn, getApiErrorData, type GoogleSignInResponse } from "@/services/auth.api";
 import { resetAuthRefreshCircuitBreaker } from "@/lib/api-client";
-import { LEGAL_VERSIONS } from "@/lib/legal/versions";
+import { LEGAL_VERSIONS } from "@packages/legal/versions";
 
 type Props = {
   /** Chemin interne de retour après connexion (null → accueil). */

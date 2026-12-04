@@ -50,6 +50,8 @@ export default {
     '^@packages/api-contracts/theme$': '<rootDir>/../../packages/libs/api-contracts/src/theme.ts', // D147
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
+    '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
+    '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',
   },
   // D95 — `@expo-google-fonts/*` est publié en ESM (un `export const` par
   // fichier de police, généré). jest ignore `node_modules` par défaut : sans

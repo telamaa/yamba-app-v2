@@ -28,8 +28,11 @@ const profilChange = () => new ConflictError("Your profile was changed by anothe
 const estCollisionUnique = (e: unknown): boolean => typeof e === "object" && e !== null && (e as { code?: string }).code === "P2002";
 
 async function buildProfile(userId: string): Promise<MyProfileResponse> {
-  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { firstName: true, lastName: true, publicSlug: true, birthDate: true, profilePublic: true, showCity: true, avatar: { select: { url: true } }, carrierPage: { select: { name: true, bio: true } } } });
-  return { firstName: u.firstName, lastName: u.lastName, publicSlug: u.publicSlug, avatarUrl: u.avatar?.url ?? null, birthDate: u.birthDate ? u.birthDate.toISOString().slice(0, 10) : null, profilePublic: u.profilePublic, showCity: u.showCity, carrier: u.carrierPage ? { displayName: u.carrierPage.name, bio: u.carrierPage.bio } : null };
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { firstName: true, lastName: true, publicSlug: true, birthDate: true, profilePublic: true, showCity: true, countryCode: true, country: true, city: true, avatar: { select: { url: true } }, carrierPage: { select: { name: true, bio: true } } } });
+  // D178 — le lieu déclaré est servi tel qu'il est stocké : l'écran le
+  // re-remplit, et `countryCode` lui suffit à retraduire le pays dans la langue
+  // du LECTEUR (règle D131) sans dépendre du texte figé à la saisie.
+  return { firstName: u.firstName, lastName: u.lastName, publicSlug: u.publicSlug, avatarUrl: u.avatar?.url ?? null, birthDate: u.birthDate ? u.birthDate.toISOString().slice(0, 10) : null, profilePublic: u.profilePublic, showCity: u.showCity, countryCode: u.countryCode ?? null, country: u.country ?? null, city: u.city ?? null, carrier: u.carrierPage ? { displayName: u.carrierPage.name, bio: u.carrierPage.bio } : null };
 }
 
 export const getMyProfile = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

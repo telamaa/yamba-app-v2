@@ -7,7 +7,8 @@
     "user-ui": "npx nx run-many --target=dev --all --projects=user-ui",
     "generate:openapi": "tsx scripts/generate-openapi.ts",
     "admin-ui": "npx nx run-many --target=dev --all --projects=admin-ui",
-    "settings-doc": "tsx scripts/generate-settings-doc.ts"
+    "settings-doc": "tsx scripts/generate-settings-doc.ts",
+    "legal-content": "node scripts/build-legal-content.mjs"
   },
   "private": true,
   "dependencies": {

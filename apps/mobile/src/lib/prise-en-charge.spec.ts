@@ -328,14 +328,46 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
       expect(raison.length).toBeGreaterThan(20);
     }
 
-    // Les DEUX gestes partagés existent, et chacun a son objet : une étagère
-    // de photos (usePhotos, D115) et UN billet (useChoixDuBillet, D129).
+    // Les gestes partagés existent, et chacun a son objet : une étagère de
+    // photos (usePhotos, D115), UN billet (useChoixDuBillet, D129) et UNE image
+    // quelconque (useChoixDUneImage, D178 lot 2b — l'avatar du profil).
     expect(
       readFileSync(join(MOBILE, 'src/app/publish-trip/review.tsx'), 'utf8')
     ).toContain('useChoixDuBillet');
     expect(
       readFileSync(join(MOBILE, 'src/app/trips/mine.tsx'), 'utf8')
     ).toContain('useChoixDuBillet');
+    expect(
+      readFileSync(join(MOBILE, 'src/app/profil/index.tsx'), 'utf8')
+    ).toContain('useChoixDUneImage');
+
+    /**
+     * **ET L'APPEL À `expo-image-picker` NE VIT PLUS QUE DANS DEUX HOOKS.**
+     * D178 lot 2b a fait descendre le geste de `useChoixDuBillet` vers
+     * `useChoixDUneImage` — sa propre règle, appliquée à lui-même — et ce
+     * balayage est ce qui l'a exigé au bon moment.
+     *
+     * *Un garde-fou qui force une factorisation vaut mieux qu'une note de
+     * dette* : la note se relit, la fiche rougit.
+     */
+    const hooks = readdirSync(join(MOBILE, 'src/hooks'))
+      .filter((f) => f.endsWith('.ts'))
+      .filter((f) => {
+        /**
+         * **ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER**, et ce n'est pas
+         * une précaution théorique : `use-choix-du-billet.ts` CITE
+         * `expo-image-picker` dans son en-tête pour expliquer que l'appel en est
+         * parti. Sans ce dépouillement, la fiche l'aurait compté comme porteur —
+         * le défaut qu'A224 lot 5 a trouvé dans son propre détecteur, et la
+         * septième fois ce mois-ci qu'un balayage visant un MOT plutôt qu'un
+         * USAGE se trompe.
+         */
+        const nu = readFileSync(join(MOBILE, 'src/hooks', f), 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^[ \t]*\/\/.*$/gm, '');
+        return nu.includes('expo-image-picker');
+      });
+    expect(hooks.sort()).toEqual(['use-choix-d-une-image.ts', 'use-photos.ts']);
 
     // Et l'écran neuf n'en est pas une : il passe par le hook partagé.
     expect(ecran).not.toContain('launchCameraAsync');

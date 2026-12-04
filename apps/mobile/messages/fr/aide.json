@@ -1,0 +1,18 @@
+{
+  "titre": "Aide",
+  "retour": "Réglages",
+  "retourAide": "Aide",
+  "version": "Version {version}",
+  "contact": {
+    "titre": "Nous écrire",
+    "ecrire": "Contacter le support",
+    "objet": "Aide Yamba",
+    "aide": "Une question, un problème sur un envoi ou un trajet : écris-nous, on répond."
+  },
+  "documents": {
+    "titre": "Documents",
+    "cgu": "Conditions générales d'utilisation",
+    "confidentialite": "Politique de confidentialité",
+    "aide": "Les textes que tu as acceptés à l'inscription, en entier."
+  }
+}

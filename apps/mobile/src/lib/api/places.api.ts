@@ -51,15 +51,36 @@ export type CitySuggestResult =
 
 const MIN_CHARS = 2;
 
+/**
+ * D178 — les deux filtres du relais, optionnels.
+ *
+ * `pays` RESTREINT à un pays (ISO alpha-2) ; `genre` choisit ce qu'on propose —
+ * `villes` pour un lieu de VIE (*un aéroport n'est pas un domicile*), `pays`
+ * pour le champ qui filtre la ville, et le défaut pour un trajet, qui part
+ * volontiers d'un terminal.
+ *
+ * Absents, la recherche de trajets se comporte exactement comme avant.
+ */
+export type FiltresDeLieu = {
+  readonly pays?: string | null;
+  readonly genre?: 'villes' | 'villesEtAeroports' | 'pays';
+};
+
 export async function suggestCities(
   input: string,
   locale: string,
-  sessionToken: string
+  sessionToken: string,
+  filtres: FiltresDeLieu = {}
 ): Promise<CitySuggestResult> {
   const term = input.trim();
   if (term.length < MIN_CHARS) return { status: 'ok', items: [] };
 
   const query = new URLSearchParams({ input: term, language: locale, sessionToken });
+  // Le code pays part en minuscules : c'est le format ccTLD attendu par l'API
+  // Places, et le contrat du relais refuse tout ce qui n'a pas deux lettres.
+  const pays = (filtres.pays ?? '').trim();
+  if (pays.length === 2) query.set('countryCode', pays.toLowerCase());
+  if (filtres.genre) query.set('genre', filtres.genre);
   try {
     const page = await apiFetch<{ suggestions: CitySuggestion[] }>(
       `/places/autocomplete?${query.toString()}`,

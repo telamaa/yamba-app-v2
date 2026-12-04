@@ -117,6 +117,11 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     raison:
       "Signalement d'un envoi : même rappel de contexte, et l'écran porte déjà beaucoup de texte à lire avant d'agir.",
   },
+  {
+    fichier: 'src/app/bilan.tsx',
+    raison:
+      "« Mon bilan » (D179) : le corridor y identifie une LIGNE D'ARGENT déjà conclue — on y cherche un montant, pas un trajet à comparer. Et le serveur ne sert QUE les deux villes sur cette réponse (`/me/wallet` → `corridor: { originCity, destinationCity }`, A83) : afficher un pays demanderait de l'inventer.",
+  },
 ];
 
 describe('D131 ② — le recensement du téléphone balaie, il n’énumère pas', () => {

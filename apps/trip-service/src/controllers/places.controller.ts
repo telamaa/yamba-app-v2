@@ -50,6 +50,10 @@ export const autocompletePlaces = async (req: Request, res: Response, next: Next
       input: parsed.data.input,
       language,
       sessionToken: parsed.data.sessionToken,
+      // D178 — les deux filtres traversent tels quels : le service les
+      // normalise et les met dans sa clé de cache, le contrôleur ne décide rien.
+      pays: parsed.data.countryCode ?? null,
+      genre: parsed.data.genre ?? "villesEtAeroports",
     });
 
     if (suggestions === null) {

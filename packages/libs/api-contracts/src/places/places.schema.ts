@@ -29,6 +29,27 @@ export const PlaceAutocompleteQuerySchema = z
       .string()
       .regex(/^[A-Za-z0-9._~-]{1,36}$/)
       .optional(),
+    /**
+     * D178 — restreint les propositions à UN pays. ISO 3166-1 alpha-2, deux
+     * lettres, insensible à la casse ici et normalisé en minuscules à l'envoi
+     * (l'API Places attend le format ccTLD).
+     *
+     * **Le refus est une VALIDATION et non un silence** : un code à trois
+     * lettres (« FRA », l'alpha-3, la confusion la plus fréquente) fait 400
+     * `INVALID_QUERY` au lieu de partir chez Google et de ne rien ramener —
+     * *un filtre ignoré se lit comme « aucune ville ne correspond ».*
+     */
+    countryCode: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{2}$/)
+      .optional(),
+    /**
+     * D178 — `villes` pour un lieu de vie, défaut pour un trajet (qui accepte
+     * les aéroports). Une union fermée : un genre inconnu est un refus, pas un
+     * repli silencieux sur le défaut.
+     */
+    genre: z.enum(["villes", "villesEtAeroports", "pays"]).optional(),
   })
   .strict()
   .meta({
