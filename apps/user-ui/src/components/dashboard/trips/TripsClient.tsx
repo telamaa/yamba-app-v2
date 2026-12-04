@@ -97,7 +97,7 @@ export default function TripsClient() {
   if (loadError) {
     return (
       <>
-        <SectionHeader title={t("title")} subtitle={" "} />
+        <SectionHeader section="trips" subtitle={" "} />
         <div className="rounded-lg bg-white px-4 py-6 text-center text-[13px] text-slate-500 dark:bg-slate-950 dark:text-slate-400">
           {t("loadError")}
         </div>
@@ -108,7 +108,7 @@ export default function TripsClient() {
   if (trips === null) {
     return (
       <>
-        <SectionHeader title={t("title")} subtitle={" "} />
+        <SectionHeader section="trips" subtitle={" "} />
         <TripsSkeleton />
       </>
     );
@@ -117,7 +117,7 @@ export default function TripsClient() {
   if (trips.length === 0) {
     return (
       <>
-        <SectionHeader title={t("title")} subtitle={" "} />
+        <SectionHeader section="trips" subtitle={" "} />
         <PayoutBlockedBanner />
         <EmptyState
           icon={Plane}

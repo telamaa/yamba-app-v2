@@ -32923,3 +32923,195 @@ Et les deux écarts nommés en D181 tiennent toujours : **aucun temps réel
 nouveau** (3 s sur le fil, 20 s sur la liste, définition du produit depuis
 D117 7A), et **« distribué » signifie « l'application de l'autre a vu le message
 exister »** faute de notification push dans le dépôt.
+
+---
+
+# D190 — Un seul mot par concept : le domicile d'un libellé
+
+## Le point de départ, et pourquoi il a été refait
+
+La demande était courte : le téléphone dit « Suivi », le site dit « Activité »,
+aligne-les. Le comptage a transformé un renommage de six chaînes en un lot de
+structure, pour une raison tenant en une ligne de code :
+
+```
+apps/user-ui/src/components/dashboard/desktop/DashboardSidebar.tsx:60
+  {t(`sections.${item.labelKey}`)}          ← la BARRE lit le dictionnaire
+
+apps/user-ui/src/components/dashboard/sections/SettingsSection.tsx:110  (avant)
+  <SectionHeader title={copy.settings.title} …/>   ← le TITRE lit dashboard.copy.ts
+```
+
+`copy.settings.title` valait `"Paramètres"`. Renommer le dictionnaire seul
+aurait donc fait dire **« Préférences » à la barre et « Paramètres » au titre**,
+sur le même écran, à 400 px l'un de l'autre. Le lot aurait créé la divergence
+qu'il venait supprimer.
+
+Le comptage complet des deux domiciles : **neuf doublons exacts** et **trois
+divergences**, dont une vivante et invisible — `sections.following` valait
+`Following` quand le titre de page disait `Followed Travelers`, **en anglais
+seulement**.
+
+## La règle était déjà écrite, dans le seul fichier qui l'appliquait
+
+```tsx
+// apps/user-ui/src/components/dashboard/sections/MyDeals.tsx (avant)
+{/* Le TITRE de la page vient du dictionnaire comme toutes les sections
+    (`sections.deals`), pas de `copy` — qui ne porte que des textes de
+    contenu. */}
+<SectionHeader title={t("sections.deals")} subtitle={copy.deals.sub} />
+```
+
+« comme toutes les sections » : il était le seul des dix à le faire. C'est D110
+mot pour mot — *une règle écrite dans le composant qui s'en sert ne protège que
+lui.*
+
+## La correction : le composant prend la CLÉ, pas le mot
+
+```tsx
+// apps/user-ui/src/components/dashboard/SectionHeader.tsx
+type Props = { section: SectionKey; subtitle: string };
+
+export default function SectionHeader({ section, subtitle }: Props) {
+  const t = useTranslations("dashboard");
+  return (
+    <div className="mb-6">
+      <h1 …>{t(`sections.${section}`)}</h1>
+      <p …>{subtitle}</p>
+    </div>
+  );
+}
+```
+
+**Il n'y a plus de prop `title`.** C'est la forme de D105 (le `BackButton` qui
+n'expose aucun `size`) appliquée à un libellé : tant que la prop existe, un
+appelant peut écrire le mot à la main. Et `SectionKey` étant l'union des
+sections réelles, une clé fautive devient une **erreur de compilation** attrapée
+par `TypeScript (user-ui)` — pas un libellé manquant découvert à l'écran.
+
+Vingt-et-un appels convertis dans seize fichiers, dont trois vitrines de
+développement qui posaient le titre en littéral nu (`title="Messages"`).
+
+`subtitle` reste libre : c'est du **contenu** (« 3 messages non lus »), pas le
+nom d'un lieu. La règle ne porte que sur le mot qui nomme la destination.
+
+## Quatre copies survivent, et c'est documenté
+
+`myTrips.title`, `shipments.title`, `finances.title`, `versements.titre` portent
+aussi le titre de leur section. On ne les fusionne pas : des pages **hors**
+tableau de bord les lisent (`MyTripsList`, `TripDetails`, `StripeCallbackPage`),
+et les fusionner ferait charger `dashboard.json` à ces pages pour une chaîne.
+La fiche **épingle leur égalité** aux `sections.*`, dans les deux langues —
+précédent `pricing-example.ts`, dupliqué pour une raison et gardé octet pour
+octet.
+
+## La purge, et pourquoi son chiffre a été faux avant d'être juste
+
+`dashboard.copy.ts` passe de **311 à 239 lignes** : 8 objets entièrement morts,
+8 titres devenus inutiles, 32 clés plates — **56 clés**. Ces pages étaient
+passées à de vrais espaces de noms `messages/` sans que le fichier soit nettoyé.
+
+Le premier détecteur a annoncé **146** clés mortes. Il cherchait
+`objet.sousCle` en sous-chaîne, et il n'a vu ni l'un ni l'autre de ces deux cas :
+
+```ts
+const s = copy.securityPage;          // alias : « securityPage.change » n'apparaît jamais
+<SudoGate copy={copy.sudo} />         // passage par prop : la sous-clé est lue ailleurs
+```
+
+Quatre objets **vivants** ont donc été supprimés, et `tsc` les a rendus en douze
+erreurs. **Le seul détecteur qui ne ment pas sur du code mort est le
+compilateur** : la purge est bornée par ce qu'il a prouvé, et le fichier n'est
+pas déclaré exempt de clés mortes.
+
+## « e-mail », et un piège de substitution
+
+Les deux fronts étaient mélangés : téléphone 6 « email » / 21 « e-mail », site
+24 / 14. Corrigé : 33 occurrences dans les dictionnaires français, 5 chaînes
+TypeScript visibles. Les identifiants, attributs HTML (`type="email"`) et
+commentaires ne bougent pas — on vise ce que le **membre** lit.
+
+Le piège, payé puis rattrapé par le contrôle i18n :
+
+```py
+# FAUX : la substitution porte sur le JSON SÉRIALISÉ, donc sur les CLÉS aussi
+s = re.sub(r'([Ee])(mails?)\b', r'\1-\2', p.read_text())
+#  "email": "Email"   →   "e-mail": "E-mail"      ← la clé a été renommée
+```
+
+Quatre clés renommées, quatre lecteurs cassés, et le miroir FR/EN rouge.
+*Substituer dans un document sérialisé touche sa **structure**, pas seulement
+son contenu : le bon niveau est l'arbre analysé.*
+
+## La fiche, et la dette qu'elle a révélée
+
+`apps/user-ui/src/lib/vocabulaire-unique.spec.ts` — **35 fiches**, six gardes :
+le même mot des deux côtés (douze concepts × deux langues), aucune collision
+groupe/section, un seul domicile pour un titre, l'égalité des copies légitimes,
+l'orthographe d'« e-mail », et le recensement des divergences assumées.
+
+Huit mutations jouées, huit rouges — **après une correction d'outillage**, et
+c'est la trouvaille la plus réutilisable du lot :
+
+```sh
+# mutation dans apps/mobile/messages/fr/tabs.json
+npx nx test user-ui                     # 🟢 32 passed   [local cache]
+npx nx test user-ui --skip-nx-cache     # 🔴 1 failed
+```
+
+`@nx/jest` construit les entrées d'une cible depuis les **imports statiques** :
+
+```
+inputs: [ "default", "^production", "{workspaceRoot}/packages/libs/…", … ]
+```
+
+*Un fichier lu à l'exécution (`readFileSync`) est invisible pour un graphe de
+dépendances bâti sur les imports.* **37 fiches** du dépôt lisent l'autre front
+de cette façon (29 côté téléphone, 8 côté site). La CI reste honnête — pas de
+cache distant, chaque exécution part à froid — donc le faux vert n'existe qu'en
+local. **Dette nommée, non corrigée** : déclarer l'autre front en entrée touche
+la stratégie de cache de tout le dépôt et demande sa propre mesure.
+
+## Le renommage que j'ai fait deux fois, et défait deux fois
+
+`sections.savedRoutes` valait « Alertes ». Croyant à une collision avec le
+sous-titre des notifications (« Alertes et mises à jour »), je l'ai renommé en
+« Alertes de route », puis — après avoir lu le harnais — en « Mes alertes
+trajet ». **Les deux étaient faux.**
+
+La collision n'existe pas : dans la barre, les notifications s'appellent
+« Notifications » ; l'autre chaîne n'est qu'un sous-titre de page. Et le nom
+était déjà tranché, mesuré et **gardé** :
+
+```ts
+// apps/mobile/src/lib/un-seul-nom-par-concept.spec.ts (D177)
+expect((tel.fr as any).segments.wishes).toBe('Alertes');
+expect((site.fr as any).sections.savedRoutes).toBe('Alertes');
+// … et le TITRE d'écran, lui, dit « Mes alertes trajet » : deux surfaces,
+//     deux longueurs, délibéré.
+```
+
+C'est la suite de tests de **l'autre front** qui a arrêté la main, et elle ne
+l'a fait qu'au moment où je l'ai lancée — tard. Deux règles en sortent :
+*on lit la fiche qui garde un nom avant de le renommer*, et *on joue la suite de
+l'autre front avant d'écrire, pas après.*
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Fiches user-ui | 822 (49 suites) | **854** (50 suites) |
+| Fiches mobile | 2 903 (130 suites) | **2 903** (inchangé) |
+| `dashboard.copy.ts` | 311 lignes | **239** |
+| Concepts alignés sur les deux fronts | — | **12**, en deux langues |
+| Appels de `SectionHeader` convertis | — | **21** dans 16 fichiers |
+| Typechecks | 11/11 | **11/11** |
+| Miroir i18n | 2 locales, 31 espaces | **parfait** |
+
+## Ce qui reste
+
+- **Arbitrage en attente** : « Mes favoris » / `My favorites` (site) contre
+  « Favoris » / `Saved` (téléphone). Recensé avec sa raison ; la fiche rougira
+  le jour où les deux se rejoindront.
+- **Dette Nx** : les 37 fiches inter-fronts et le cache local.
+- `dashboard.copy.ts` n'est pas déclaré exempt de clés mortes.

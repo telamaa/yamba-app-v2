@@ -31,7 +31,7 @@ export default function MessagesPreview() {
   return (
     <>
       <SectionHeader
-        title="Messages"
+        section="messages"
         subtitle={isFr ? `${unread} messages non lus` : `${unread} unread messages`}
       />
       {CONVERSATIONS.map((conv, i) => {

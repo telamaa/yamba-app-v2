@@ -28381,3 +28381,207 @@ C'est l'argument qu'on cherche quand il faut justifier un lot de dette : non pas
   module (vie de l'onglet / du processus), `sessionStorage` (vie de l'onglet),
   `localStorage` (vie du navigateur). Le choix se fait par *ce qui doit
   l'effacer*, jamais par commodité d'accès.
+
+---
+
+# Chapitre — D190 : où habite un libellé, et comment on le prouve
+
+## 1. La question qui transforme un renommage en lot de structure
+
+Renommer un libellé paraît trivial : on change la chaîne. La bonne question
+n'est pas *quelle chaîne changer* mais **combien d'endroits la portent**.
+
+```sh
+# le libellé affiché par la barre de navigation
+grep -rn 'sections\.' apps/user-ui/src --include='*.tsx' | grep -v spec
+
+# le même mot, ailleurs
+grep -rn 'copy\.\w*\.title' apps/user-ui/src --include='*.tsx'
+```
+
+Deux réponses différentes = deux domiciles. Ici il y en avait **quatre** : le
+dictionnaire `messages/`, le fichier `dashboard.copy.ts`, l'espace de noms
+propre de quatre sections, et trois littéraux nus. Neuf doublons exacts, trois
+divergences — dont une qui ne se voyait **qu'en anglais**.
+
+**À retenir** : avant de renommer, comptez les domiciles. Un renommage
+appliqué à un seul d'entre eux ne corrige rien — il crée une divergence.
+
+## 2. Supprimer la prop plutôt que corriger les appelants
+
+Le réflexe est de corriger les neuf composants fautifs. C'est une correction
+qui tient jusqu'au dixième composant.
+
+```tsx
+// AVANT — n'importe qui peut écrire le mot
+type Props = { title: string; subtitle: string };
+
+// APRÈS — personne ne le peut plus
+type Props = { section: SectionKey; subtitle: string };
+```
+
+Le composant résout le libellé lui-même depuis la clé. La règle devient
+**structurelle** : elle n'est plus respectée par discipline, elle est
+impossible à enfreindre.
+
+Et `SectionKey` étant une union de littéraux, une faute de frappe devient une
+erreur de **compilation** :
+
+```tsx
+<SectionHeader section="setttings" subtitle={…} />
+//                      ^^^^^^^^^ Type '"setttings"' is not assignable to type 'SectionKey'
+```
+
+**Le concept** : on parle de *making illegal states unrepresentable*. Une règle
+qu'un type peut porter ne doit pas vivre dans une revue de code.
+
+## 3. Ce qu'un détecteur de code mort ne voit pas
+
+Premier jet, pour trouver les clés que personne ne lit :
+
+```py
+def lu(cle):  # cle == "securityPage.change"
+    return any(cle in source for source in tous_les_fichiers)
+```
+
+Il a annoncé 146 clés mortes. Il en a inventé une bonne moitié, pour deux
+raisons que tout code réel contient :
+
+```ts
+const s = copy.securityPage;   // ALIAS  — « securityPage.change » n'apparaît jamais
+<SudoGate copy={copy.sudo} />  // PROP   — la sous-clé est lue dans un autre fichier
+```
+
+Quatre objets vivants supprimés, douze erreurs `tsc`.
+
+**À retenir** : une recherche textuelle ne suit ni les alias, ni les props, ni
+les index calculés. Pour du code mort en TypeScript, **le compilateur est le
+seul détecteur qui ne ment pas** — supprimez, compilez, et laissez-le trancher.
+Et bornez votre conclusion à ce qu'il a prouvé : ici, le fichier n'est pas
+déclaré « sans clé morte », seulement « sans les 56 que `tsc` a validées ».
+
+## 4. Substituer dans du JSON : l'arbre, pas le texte
+
+```py
+# ✗ porte sur le document SÉRIALISÉ — donc sur les clés
+s = re.sub(r'([Ee])(mails?)\b', r'\1-\2', fichier.read_text())
+```
+
+Résultat : `"email": "Email"` devient `"e-mail": "E-mail"`. La valeur est juste,
+**la clé est cassée** — et avec elle tous ses lecteurs.
+
+```py
+# ✓ on analyse, on transforme les VALEURS, on ré-émet
+data = json.loads(s)
+def valeurs(o):
+    if isinstance(o, dict):  return {k: valeurs(v) for k, v in o.items()}
+    if isinstance(o, list):  return [valeurs(v) for v in o]
+    return MOT.sub(r'\1-\2', o) if isinstance(o, str) else o
+```
+
+**À retenir** : une substitution textuelle sur un format structuré touche sa
+**structure**. Le bon niveau est l'arbre analysé. Ici le miroir FR/EN de la CI
+a rattrapé la faute — mais il ne l'aurait pas fait si j'avais muté les deux
+langues.
+
+## 5. Viser un usage, jamais une orthographe
+
+La garde sur « e-mail » doit refuser le mot français mal écrit, sans toucher à
+trois choses qui lui ressemblent :
+
+```ts
+const MOT_SANS_TRAIT = /(?<![-@\w{])[Ee]mails?\b(?!\.com)/;
+//                        │  │  │                  └─ « prenom@email.com » : une ADRESSE
+//                        │  │  └─ « emailToggle » : une CLÉ
+//                        │  └─ « {email} » : une VARIABLE d'interpolation
+//                        └─ « e-mail » : déjà correct
+```
+
+Et la fiche **teste sa propre regex**, dans les deux sens :
+
+```ts
+expect(MOT_SANS_TRAIT.test('Écris à prenom@email.com')).toBe(false);   // pas un faux positif
+expect(MOT_SANS_TRAIT.test('Reçois un email dès qu’un…')).toBe(true);  // mais pas aveugle
+```
+
+**À retenir** : *un faux positif coûte autant qu'un trou, parce qu'on finit par
+désactiver la garde.* Une garde qui balaie doit prouver qu'elle sait distinguer.
+
+## 6. Un balayage se garde lui-même
+
+```ts
+it('la configuration livre bien au moins quatre groupes peuplés', () => {
+  expect(groupes.length).toBeGreaterThanOrEqual(4);
+});
+```
+
+Cette assertion a **rougi au premier passage** : mon analyseur rendait zéro
+groupe. Sans elle, le test de collision aurait comparé une liste vide à une
+liste vide et serait passé **vert** — vert pour la pire des raisons.
+
+**À retenir** : tout test qui parcourt une collection doit d'abord affirmer
+qu'il a trouvé quelque chose. *Un balayage qui ne balaie rien est vert pour la
+pire des raisons.*
+
+## 7. Le cache de build peut rendre une garde muette
+
+Mutation : changer un mot dans `apps/mobile/messages/fr/tabs.json`, qui doit
+faire rougir une fiche du **site**.
+
+```sh
+npx nx test user-ui                     # 🟢 32 passed    [local cache]
+npx nx test user-ui --skip-nx-cache     # 🔴 1 failed
+```
+
+Nx décide de rejouer une tâche en comparant une **empreinte d'entrées**. Le
+greffon Jest construit cette liste à partir des **imports statiques** :
+
+```
+inputs: [ "default",                                   ← {projectRoot}/**/*
+          "^production",
+          "{workspaceRoot}/packages/libs/…" , … ]      ← les paquets IMPORTÉS
+```
+
+Une fiche de parité lit l'autre front avec `readFileSync` — précisément pour
+**éviter** un import (un import inter-projets est une dépendance de *build* :
+`test.dependsOn: ["^build"]` ferait construire l'autre front). Le prix de cette
+bonne décision : **le fichier lu est invisible pour le graphe**.
+
+**À retenir** : *un fichier lu à l'exécution est invisible pour un graphe de
+dépendances bâti sur les imports.* Quand vous mutez pour vérifier une garde,
+mutez **sans cache** — sinon vous mesurez le cache, pas la garde. Dans ce dépôt,
+37 fiches sont concernées ; la CI reste honnête parce qu'elle part à froid.
+
+## 8. La leçon la plus chère : lire la fiche qui garde le nom
+
+J'ai renommé `sections.savedRoutes` **deux fois**, pour une collision que
+j'avais imaginée. Le nom était déjà tranché, mesuré, et **gardé par une fiche**
+— côté téléphone :
+
+```ts
+// apps/mobile/src/lib/un-seul-nom-par-concept.spec.ts
+expect((site.fr as any).sections.savedRoutes).toBe('Alertes');
+```
+
+Elle m'a arrêté **après** l'écriture du code, parce que je n'ai lancé la suite
+de l'autre front qu'à la fin.
+
+**À retenir, et c'est une habitude plus qu'une technique** :
+
+1. avant de renommer, `grep` le libellé **dans les tests**, pas seulement dans
+   le code — un test qui épingle une valeur est une décision écrite ;
+2. quand un lot touche deux projets, jouez **les deux suites tôt**, pas en
+   vérification finale ;
+3. une collision supposée se **vérifie** : ici, les deux chaînes que je croyais
+   en concurrence n'occupaient pas la même surface (un libellé de barre contre
+   un sous-titre de page).
+
+## 9. Pour aller plus loin
+
+- `apps/user-ui/src/lib/vocabulaire-unique.spec.ts` — les six gardes.
+- `apps/mobile/src/lib/un-seul-nom-par-concept.spec.ts` — son aîné (D177), qui
+  épingle les valeurs littérales là où la nouvelle compare les deux fronts.
+- Registre **D105** (une prop de trop), **D110** (une source de vérité qu'on
+  n'importe pas est un commentaire), **D126** (ce qu'un contrôle requis peut
+  attraper, il doit l'attraper), **D169 1C** et **D177** (les arbitrages de
+  vocabulaire du téléphone).

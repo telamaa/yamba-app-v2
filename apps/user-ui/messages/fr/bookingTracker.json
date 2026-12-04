@@ -117,7 +117,7 @@
       "subtitle": "Le message est pré-rempli, tu n''as qu''à envoyer",
       "whatsapp": "WhatsApp",
       "sms": "SMS",
-      "email": "Email",
+      "email": "E-mail",
       "copyMessage": "Copier le message",
       "messageCopied": "Message copié !",
       "messageTemplate": "Bonjour {recipientFirstName} ! Ton colis arrive avec {carrierFirstName} ({route}). Pour le récupérer, donne-lui ce code : {code}. Bisous !",
@@ -296,7 +296,7 @@
       "step1Short": "**Accusé sous 48h ouvrées.**",
       "step2": "**On contacte {carrierFirstName}** pour avoir sa version des faits et lui demander ses preuves (photos prises au pickup, etc).",
       "step2Short": "**Yamba contacte {carrierFirstName}** pour sa version.",
-      "step3": "**On tranche sous 5 jours ouvrés.** Tu reçois notre décision par email avec les détails. Si désaccord, médiation possible auprès d''un médiateur conventionnel.",
+      "step3": "**On tranche sous 5 jours ouvrés.** Tu reçois notre décision par e-mail avec les détails. Si désaccord, médiation possible auprès d''un médiateur conventionnel.",
       "step3Short": "**Décision sous 5 jours ouvrés**, médiation possible si désaccord.",
       "step4": "**Pendant tout l''examen**, le paiement à {carrierFirstName} reste gelé. Aucun versement ne sera fait avant résolution.",
       "step4Short": "**Paiement {carrierFirstName} gelé** pendant l''examen."
@@ -341,7 +341,7 @@
       "subtitle": "On prend le relais. Tu recevras un accusé de réception sous 48h ouvrées.",
       "ticketLabel": "Numéro de dossier",
       "frozenNote": "Le paiement de {carrierFirstName} est gelé. Aucun versement ne sera fait avant la résolution.",
-      "emailNote": "Un accusé de réception vient de t''être envoyé par email.",
+      "emailNote": "Un accusé de réception vient de t''être envoyé par e-mail.",
       "backToTracking": "Retour au suivi de mon envoi"
     },
     "notAllowed": "Ce deal ne peut plus être signalé."
@@ -446,7 +446,7 @@
     },
     "cancelled": {
       "title": "Demande annulée",
-      "message": "Cette demande est close. Si un remboursement s'applique, il t'a été confirmé par email.",
+      "message": "Cette demande est close. Si un remboursement s'applique, il t'a été confirmé par e-mail.",
       "dateLine": "Annulée le {date}."
     },
     "verified": {
@@ -520,7 +520,7 @@
     },
     "payment": {
       "stateFrozen": "Gelé",
-      "note": "Aucun versement ne sera fait à {carrierFirstName} avant la fin de l''examen. Si un remboursement s''applique, il te sera confirmé par email."
+      "note": "Aucun versement ne sera fait à {carrierFirstName} avant la fin de l''examen. Si un remboursement s''applique, il te sera confirmé par e-mail."
     },
     "backToShipments": "Voir mes envois",
     "carrierSide": {

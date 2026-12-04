@@ -6,7 +6,7 @@
     "payoutLine": "{amount} partent vers ton compte, sur ton compte bancaire sous 2 à 7 jours.",
     "noPayoutLine": "Aucun versement ne te revient sur ce deal.",
     "final": "Cette décision est définitive dans l'application.",
-    "recourse": "Désaccord ? Demander une médiation conventionnelle par email.",
+    "recourse": "Désaccord ? Demander une médiation conventionnelle par e-mail.",
     "recourseSubject": "Yamba — dossier {ticket} — demande de médiation conventionnelle",
     "SHIPPER": {
       "REJECTED": "Ton signalement n'a pas été retenu : le Voyageur est payé en entier.",
@@ -35,8 +35,8 @@
     "sending": "Envoi…",
     "once": "Ta version ne pourra plus être modifiée une fois envoyée.",
     "sentTitle": "Version envoyée",
-    "sentText": "Envoyée le {date}. Nous décidons sous 5 jours ouvrés : tu seras prévenu ici et par email.",
-    "closedText": "Le délai pour donner ta version est passé. La décision est en cours : tu seras prévenu ici et par email.",
+    "sentText": "Envoyée le {date}. Nous décidons sous 5 jours ouvrés : tu seras prévenu ici et par e-mail.",
+    "closedText": "Le délai pour donner ta version est passé. La décision est en cours : tu seras prévenu ici et par e-mail.",
     "toastSent": "Ta version est enregistrée.",
     "toastConflict": "Ce dossier n'accepte plus de version (déjà envoyée ou décidé).",
     "toastError": "Envoi impossible. Réessaye."

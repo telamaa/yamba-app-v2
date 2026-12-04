@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Globe, CreditCard, AlertCircle, CheckCircle2 } from "lucide-react";
 import useUser from "@/hooks/useUser";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
@@ -13,6 +13,9 @@ import { MANGO } from "@/lib/charte-de-couleurs";
 export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
   const { user } = useUser();
   const router = useRouter();
+  // D190 — le nom de la section a UN domicile (`sections.yamber`). L'état vide
+  // nomme la destination et son bouton : c'est le même mot, donc la même source.
+  const t = useTranslations("dashboard");
 
   const hasCarrier = user?.roles?.includes("CARRIER");
   const carrierPage = user?.carrierPage;
@@ -81,7 +84,7 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.yamber.title} subtitle={copy.yamber.sub} />
+      <SectionHeader section="yamber" subtitle={copy.yamber.sub} />
 
       {hasCarrier && carrierPage ? (
         <>
@@ -166,9 +169,9 @@ export default function BecomeYamber({ copy }: { copy: DashboardCopy }) {
       ) : (
         <EmptyState
           icon={Globe}
-          title={copy.yamber.title}
+          title={t("sections.yamber")}
           description={copy.yamber.sub}
-          actionLabel={copy.yamber.title}
+          actionLabel={t("sections.yamber")}
           onAction={() => router.push("/carrier/onboarding")}
         />
       )}

@@ -107,7 +107,7 @@ export default function SettingsSection({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.settings.title} subtitle={copy.settings.sub} />
+      <SectionHeader section="settings" subtitle={copy.settings.sub} />
 
       <CardSection>
         <SettingRow

@@ -29,7 +29,6 @@
  * une liste engage le Voyageur sans qu'il ait lu le colis.
  */
 import { useMemo } from "react";
-import { useTranslations } from "next-intl";
 import { AlertTriangle, ChevronRight, Clock, Package } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import SectionHeader from "@/components/dashboard/SectionHeader";
@@ -61,7 +60,6 @@ const classable = (d: CarrierBookingViewDto): Demande => ({
 });
 
 export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boolean }) {
-  const t = useTranslations("dashboard");
   const { data, isPending, isError } = useMyDeals();
 
   /**
@@ -96,11 +94,13 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
 
   return (
     <>
-      {/* Le TITRE de la page vient du dictionnaire comme toutes les sections
-          (`sections.deals`), pas de `copy` — qui ne porte que des textes de
-          contenu. C'est ce que fait déjà `Help` avec `copy.help.title`, à ceci
-          près que le titre d'une section vit dans `messages/`. */}
-      <SectionHeader title={t("sections.deals")} subtitle={copy.deals.sub} />
+      {/* D190 — ce commentaire disait la bonne règle, et il était le SEUL endroit
+          du dépôt à la dire : « le TITRE de la page vient du dictionnaire comme
+          toutes les sections ». Neuf des dix sections ne l'appliquaient pas.
+          Elle est désormais STRUCTURELLE — `SectionHeader` n'accepte plus de
+          `title`, seulement une `SectionKey` — et le commentaire n'a plus rien
+          à rappeler. Le sous-titre, lui, reste du contenu. */}
+      <SectionHeader section="deals" subtitle={copy.deals.sub} />
 
       {isPending ? (
         <CardSection>

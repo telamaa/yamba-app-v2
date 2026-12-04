@@ -47,7 +47,7 @@ export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
 
   return (
     <div>
-      <SectionHeader title={t("title")} subtitle={t("subtitle")} />
+      <SectionHeader section="finances" subtitle={t("subtitle")} />
       <div className="mb-5 flex gap-2">
         {(["wallet", "payments"] as FinancesTab[]).map((k) => (
           <button key={k} type="button" onClick={() => setTab(k)} className={chipBase + (tab === k ? chipActive : chipInactive)}>

@@ -121,7 +121,7 @@ export function getBookingCopy(isFr: boolean) {
     recipientPhoneHint: isFr
       ? "Pour transmettre le code par SMS / WhatsApp"
       : "Used to send the code via SMS / WhatsApp",
-    recipientEmail: isFr ? "Email" : "Email",
+    recipientEmail: isFr ? "E-mail" : "Email",
     recipientEmailOptional: isFr ? "(optionnel)" : "(optional)",
     recipientEmailHint: isFr
       ? "Pour notifier le destinataire de l'arrivée du colis"

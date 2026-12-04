@@ -328,7 +328,7 @@ export function validateStep2(draft: Draft, trip: TripContext, isFr: boolean): V
     errors.recipientPhoneE164 = isFr ? "Téléphone invalide" : "Invalid phone number";
   }
   if (!isEmailValidOrEmpty(draft.recipient.email)) {
-    errors.recipientEmail = isFr ? "Email invalide" : "Invalid email";
+    errors.recipientEmail = isFr ? "E-mail invalide" : "Invalid email";
   }
 
   return errors;

@@ -13855,3 +13855,63 @@ message.
 | 8 | **A écrit depuis le site, B lit sur le téléphone** | idem, dans l'autre sens |
 | 9 | Passer le site en anglais | « Sent », « Delivered », « Read » |
 | 10 | Deal terminé depuis 14 jours | **aucun indicateur** des deux côtés |
+
+---
+
+# D190 — Un seul mot par concept, sur les deux fronts — 04/12/2026
+
+## Le besoin
+
+Un membre passe du téléphone au navigateur et doit **retrouver le nom de ce
+qu'il cherche**. D177 avait unifié le vocabulaire du téléphone ; le site n'avait
+été relu par personne, et il portait deux défauts que l'on ne voit qu'en
+comptant.
+
+Le premier est un **écart entre les fronts** : le téléphone dit « Suivi » là où
+le site disait « Activité ». Le second est pire parce qu'il vit **à l'intérieur
+du site, en anglais** : le groupe de la barre latérale et une section qu'il
+contient disaient tous deux `Settings`. En français la collision était voilée
+(« Réglages » contenait « Paramètres »), ce qui l'avait rendue invisible.
+
+Troisième constat, trouvé en appliquant les deux premiers : le **titre d'une
+page** et son **libellé dans la barre** ne venaient pas du même endroit. Les
+renommages auraient donc fait dire deux mots différents au même écran.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-VOC-01** | Un concept que le membre retrouve sur les deux fronts porte **le même mot**, dans **chacune des deux langues**. |
+| **RG-VOC-02** | Quand les deux fronts divergent, **le site s'aligne sur le téléphone** — son vocabulaire a été arbitré (D169, D177), celui du site ne l'avait pas été. |
+| **RG-VOC-03** | Aucun **groupe** de navigation ne porte le mot d'une **section qu'il contient**, dans aucune des deux langues. |
+| **RG-VOC-04** | Le **titre d'une section** et son **libellé de navigation** sont la même chaîne : elle a un seul domicile, et le composant d'en-tête la résout depuis une clé. |
+| **RG-VOC-05** | Un libellé peut rester **plus court sur une surface contrainte** (onglet, segment) à condition que le concept garde son nom : la forme brève est portée par son conteneur. |
+| **RG-VOC-06** | En français, le mot s'écrit **« e-mail »**, sur les deux fronts. Une adresse d'exemple, une variable et une clé de dictionnaire ne sont pas le mot. |
+| **RG-VOC-07** | Une divergence que l'on choisit de garder est **recensée avec sa raison**, et le recensement **rougit** le jour où elle disparaît. |
+
+## Ce que le membre voit changer
+
+| Où | Avant | Après |
+|---|---|---|
+| Barre latérale, groupe | Activité / `Activity` | **Suivi** / **`Tracking`** |
+| Tableau de bord en onglets | Activité / `Activity` | **Suivi** / **`Tracking`** |
+| Barre latérale, section | Paramètres / `Settings` | **Préférences** / **`Preferences`** |
+| Barre latérale, anglais | `Following` | **`Followed Travelers`** |
+| Titres de page des sections | parfois un autre mot que la barre | **le mot de la barre** |
+| Partout, en français | « email », « les emails » | **« e-mail »** |
+
+## Tests d'acceptation
+
+**Un navigateur, un compte, les deux langues.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir le tableau de bord | le groupe de la barre dit **« Suivi »** |
+| 2 | Passer en anglais | il dit **`Tracking`**, comme l'onglet du téléphone |
+| 3 | Ouvrir la section des préférences | la barre **et le titre de la page** disent « Préférences » |
+| 4 | En anglais, lire la barre de haut en bas | **aucun groupe ne répète** le mot d'une de ses sections |
+| 5 | En anglais, ouvrir « Followed Travelers » | la barre et le titre disent **le même mot** |
+| 6 | Ouvrir chaque section du tableau de bord | le titre de page est **toujours** celui de la barre |
+| 7 | Chercher « email » dans une phrase française | il n'y en a plus ; les adresses d'exemple sont intactes |
+| 8 | Comparer avec le téléphone, écran par écran | douze concepts, **le même mot** des deux côtés |
+| 9 | Onglet « Favoris » du téléphone *vs* « Mes favoris » du site | **divergence connue**, recensée, en attente d'arbitrage |

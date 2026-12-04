@@ -90,7 +90,7 @@ export default function FinancesPreview() {
   return (
     <>
       <SectionHeader
-        title="Finances"
+        section="finances"
         subtitle={isFr ? "Tes paiements, gains et versements" : "Your payments, earnings and payouts"}
       />
       <div className="mb-6 flex gap-2">

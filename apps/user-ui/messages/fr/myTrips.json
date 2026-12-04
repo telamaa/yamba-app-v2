@@ -237,7 +237,7 @@
     "cancelledAt": "Annulé le",
     "hiddenByAdmin": {
       "title": "Trajet masqué par Yamba",
-      "body": "Ce trajet n'apparaît plus dans la recherche ni sur sa page publique. Tes réservations en cours continuent normalement. Un email t'a été envoyé : réponds au support pour en discuter."
+      "body": "Ce trajet n'apparaît plus dans la recherche ni sur sa page publique. Tes réservations en cours continuent normalement. Un e-mail t'a été envoyé : réponds au support pour en discuter."
     },
     "tripTypes": {
       "ONE_WAY": "Aller simple",

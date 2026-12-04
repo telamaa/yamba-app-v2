@@ -90,7 +90,7 @@
     "booking_cancelled": {
       "SHIPPER": {
         "title": "Envoi annulé",
-        "line": "{route} · le remboursement est confirmé par email"
+        "line": "{route} · le remboursement est confirmé par e-mail"
       },
       "CARRIER": {
         "title": "{name} a annulé",

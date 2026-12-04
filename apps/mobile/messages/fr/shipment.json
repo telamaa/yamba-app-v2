@@ -192,7 +192,7 @@
     "retained": "Retenu",
     "noteAuthorized": "L'empreinte est posée sur ta carte. Elle ne devient un débit qu'à l'acceptation de {carrierFirstName}.",
     "noteHeld": "Yamba garde les fonds. {carrierFirstName} n'est payé que trois jours après la livraison validée.",
-    "noteFrozen": "Aucun versement ne sera fait avant la fin de l'examen. Si un remboursement s'applique, il te sera confirmé par email.",
+    "noteFrozen": "Aucun versement ne sera fait avant la fin de l'examen. Si un remboursement s'applique, il te sera confirmé par e-mail.",
     "noteReleased": "La transaction est close : les fonds sont partis chez {carrierFirstName}."
   },
   "protectionTiers": {
@@ -228,7 +228,7 @@
     },
     "disputed": {
       "one": "Nous demandons sa version à {carrierFirstName}.",
-      "two": "Nous tranchons sous cinq jours ouvrés et tu reçois la décision par email.",
+      "two": "Nous tranchons sous cinq jours ouvrés et tu reçois la décision par e-mail.",
       "three": "Pendant tout l'examen, le versement reste gelé."
     }
   },
@@ -338,7 +338,7 @@
       "title": "Ce qui se passe ensuite",
       "one": "Tu reçois un accusé de réception sous 48 h ouvrées, avec ton numéro de dossier.",
       "two": "On demande sa version à {carrierFirstName}, preuves comprises, sous 72 h.",
-      "three": "On tranche sous cinq jours ouvrés, et la décision t'arrive par email.",
+      "three": "On tranche sous cinq jours ouvrés, et la décision t'arrive par e-mail.",
       "four": "Pendant tout l'examen, le paiement de {carrierFirstName} reste gelé."
     },
     "pledge": {

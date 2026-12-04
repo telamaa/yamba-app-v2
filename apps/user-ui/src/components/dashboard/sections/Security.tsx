@@ -124,7 +124,7 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
 
   return (
     <>
-      <SectionHeader title={copy.security.title} subtitle={copy.security.sub} />
+      <SectionHeader section="security" subtitle={copy.security.sub} />
 
       <CardSection>
         <Row label={copy.password} description={s.passwordSub} action={s.change} onAction={() => start("password")} />

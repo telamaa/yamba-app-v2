@@ -124,7 +124,7 @@
       "lastName": "Nom",
       "phone": "Téléphone",
       "phoneHint": "Le code de livraison lui sera envoyé par SMS / WhatsApp — indique l'indicatif de son pays.",
-      "email": "Email",
+      "email": "E-mail",
       "emailOptional": "(optionnel)",
       "emailHint": "Pour notifier le destinataire de l''arrivée du colis",
       "phonePrefix": "Indicatif pays",
