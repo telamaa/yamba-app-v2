@@ -46,12 +46,11 @@
  * partir de un (D134 1B) et règle de disparition sont INTACTS.
  */
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
-import { Ionicons } from '@expo/vector-icons';
 
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -59,7 +58,7 @@ import { IdentityGate } from '@/components/identity-gate';
 import { HeaderActions } from '@/components/header-actions';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useActivite, useTabBadges } from '@/lib/activite-context';
 import type { NomDIcone } from '@/lib/icones';
 import { choseQuiAttendent, teteDePile, type ChoseQuiAttend } from '@/lib/carrefour';
@@ -74,7 +73,9 @@ function ActivityContent() {
   const { user } = useSession();
   const badges = useTabBadges();
   const { envois, demandes, pret } = useActivite();
-  const isCarrier = user?.roles.includes('CARRIER') ?? false;
+  // `isCarrier` a disparu avec les deux conditions qu'il portait : les trois portes
+  // sont ouvertes à tout le monde. *Un rôle qui ne sert plus à décider ne se garde pas
+  // « au cas où » — il se relit comme une condition oubliée.*
 
   const attendent = choseQuiAttendent(envois, demandes);
   const { visibles, reste } = teteDePile(attendent);
@@ -189,31 +190,44 @@ function ActivityContent() {
             trois compteurs toujours présents — donc trois non-signaux (« un
             signal toujours là n'est pas un signal », D100/D101). La porte
             reste ouverte, le nombre n'apparaît qu'à partir de un. */}
-        {/* D134 1A — l'ordre du web : trajets, demandes, envois. `Children.toArray`
-            de la brique écarte les rangées conditionnelles, donc un compte sans rôle
-            Voyageur ne laisse aucun séparateur fantôme derrière lui. */}
-        {isCarrier && (
-          <RangeeDeReglage
-            icone="calendrier"
-            libelle={t('activity.myTrips')}
-            valeur={
-              badges.draftTrips > 0 ? t('activity.draftTrips', { count: badges.draftTrips }) : undefined
-            }
-            onPressAction={() => router.push('/trips/mine')}
-          />
-        )}
-        {isCarrier && (
-          <RangeeDeReglage
-            icone="message"
-            libelle={t('activity.myDeals')}
-            valeur={
-              badges.pendingDeals > 0
-                ? t('activity.pendingDeals', { count: badges.pendingDeals })
-                : undefined
-            }
-            onPressAction={() => router.push('/deals/mine')}
-          />
-        )}
+        {/* ── LES TROIS PORTES, POUR TOUT LE MONDE ──────────────────────────────
+            D134 1A — l'ordre du web : trajets, demandes, envois.
+
+            **`isCarrier &&` masquait les deux premières**, et c'était défendable
+            tant qu'on croyait qu'elles ne menaient nulle part. Elles mènent à
+            `/trips/mine` et `/deals/mine`, **qui existent et qui DISENT qu'ils
+            sont vides** (`emptyTitle` / `emptyBody`). *Une rangée qui mène à un
+            écran qui dit qu'il est vide ne mente pas ; une rangée absente, elle,
+            rend l'app différente selon le rôle.*
+
+            Trois raisons de les montrer, dans l'ordre de poids :
+              ① le support ne peut pas expliquer une app qui change de forme
+                 (« je ne vois pas Mes trajets » n'a pas de réponse) ;
+              ② le passage à Voyageur devient invisible s'il n'a aucune surface ;
+              ③ un compte PEUT devenir Voyageur — masquer présume de son avenir.
+
+            Ce que cette version ne fait pas encore : l'état vide ne porte pas de
+            BOUTON « devenir Voyageur », parce que le parcours n'existe pas encore
+            en natif. *Un bouton qui mène à rien est pire qu'une phrase* (D100,
+            D125 1B) — la phrase arrive avec le parcours, au lot 1b. */}
+        <RangeeDeReglage
+          icone="calendrier"
+          libelle={t('activity.myTrips')}
+          valeur={
+            badges.draftTrips > 0 ? t('activity.draftTrips', { count: badges.draftTrips }) : undefined
+          }
+          onPressAction={() => router.push('/trips/mine')}
+        />
+        <RangeeDeReglage
+          icone="message"
+          libelle={t('activity.myDeals')}
+          valeur={
+            badges.pendingDeals > 0
+              ? t('activity.pendingDeals', { count: badges.pendingDeals })
+              : undefined
+          }
+          onPressAction={() => router.push('/deals/mine')}
+        />
 
         {/* D112 — LA FACE EXPÉDITEUR, qui n'existait pas. `isCarrier &&`
             masquait les seuls compteurs de l'écran : un compte sans rôle
@@ -233,28 +247,6 @@ function ActivityContent() {
         />
         </BlocDeReglages>
 
-        {/* La porte de « Publier ». Le bouton est né AVEC le formulaire, et
-            actif du premier jour — c'est ce que cette carte promettait depuis
-            le lot « onglets » : « le bouton naîtra avec le formulaire ». La
-            ligne « arrive dans un prochain lot » a disparu le même jour : une
-            coquille honnête cesse de l'être le jour où elle ment. */}
-        <ThemedView type="backgroundElement" style={styles.publishCard}>
-          <View style={[styles.publishIcon, { backgroundColor: 'rgba(255,153,0,0.16)' }]}>
-            <Ionicons name="airplane-outline" size={22} color={Brand.mango} />
-          </View>
-          <ThemedText type="smallBold">{t('activity.publishTitle')}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('activity.publishBody')}
-          </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/publish-trip')}
-            style={({ pressed }) => [styles.publishCta, { opacity: pressed ? 0.85 : 1 }]}>
-            <ThemedText type="smallBold" style={styles.publishCtaLabel}>
-              {t('activity.publishCta')}
-            </ThemedText>
-          </Pressable>
-        </ThemedView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -306,31 +298,5 @@ const styles = StyleSheet.create({
   title: {
     flexShrink: 1,
     paddingTop: Spacing.two,
-  },
-  publishCta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.two,
-  },
-  publishCtaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
-  },
-  publishCard: {
-    borderRadius: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-  },
-  publishIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
