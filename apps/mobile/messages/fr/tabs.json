@@ -3,7 +3,7 @@
     "home": "Accueil",
     "favorites": "Favoris",
     "publish": "Publier",
-    "activity": "Activité",
+    "activity": "Suivi",
     "messages": "Messages"
   },
   "gate": {
@@ -41,18 +41,15 @@
     "unread": "{count, plural, =0 {Aucun message non lu} one {# message non lu} other {# messages non lus}}"
   },
   "activity": {
-    "title": "Activité",
+    "title": "Suivi",
     "pendingDeals": "{count, plural, =0 {Aucune demande en attente} one {# demande en attente} other {# demandes en attente}}",
     "draftTrips": "{count, plural, =0 {Aucun trajet à finaliser} one {# trajet à finaliser} other {# trajets à finaliser}}",
-    "publishTitle": "Publie ton trajet",
-    "publishBody": "Tes kilos libres peuvent rapporter. Annonce ton prochain voyage et reçois des demandes.",
     "myTrips": "Mes trajets",
-    "publishCta": "Publier un trajet",
     "myShipments": "Mes envois",
     "shipmentsToHandle": "{count, plural, =0 {Rien à traiter} one {# envoi à traiter} other {# envois à traiter}}",
     "myDeals": "Demandes reçues",
-    "waitingTitle": "Ce qui t'attend",
-    "nothingWaiting": "Rien ne t'attend. Tout est à jour.",
+    "waitingTitle": "À faire",
+    "nothingWaiting": "Rien à faire. Tout est à jour.",
     "waitingRepondre": "Répondre à {name}",
     "waitingPrendre": "Prends en charge le colis de {name}",
     "waitingRemettre": "Remets le colis de {name}",
@@ -61,7 +58,7 @@
     "waitingSomeone": "quelqu'un",
     "waitingIn": "sous {remaining}",
     "waitingMore": "{count, plural, one {# autre} other {# autres}}",
-    "doorsTitle": "Tes listes"
+    "doorsTitle": "Activité"
   },
   "suppression": {
     "entree": "Supprimer mon compte",

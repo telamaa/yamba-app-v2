@@ -23664,6 +23664,217 @@ Le second `expect` compte autant que le premier : ne pas lever **et** rendre un 
 - **`collection_options.future_requirements: 'include'`** sur un `AccountLink` : la façon de
   collecter les exigences futures dans l'onboarding hébergé, sans toucher à son propre
   formulaire.
+# Chapitre — Un miroir vérifie la forme, jamais la langue (D169)
+
+**Ce que ce chapitre enseigne** : comment on justifie un nommage, pourquoi on vérifie l'autre
+porte avant d'en fermer une, ce qu'on fait d'un faux positif, et comment on écrit un détecteur
+qui s'éprouve lui-même.
+
+---
+
+## Partie 1 — Justifier un nommage plutôt que le préférer
+
+On demandait de « challenger » trois libellés. Un goût ne se challenge pas ; un **critère**,
+oui. Voici celui qui a tranché les trois : *un libellé dit-il ce qu'on vient FAIRE ?*
+
+| Candidat | Verdict |
+|---|---|
+| « Mes envois » | n'en nomme **qu'une face** — exactement le défaut que A210 avait corrigé en abandonnant « Trajets » |
+| « Activité » | exact et vague : il dit qu'il s'y passe des choses |
+| **« Suivi »** | dit le geste, et marche pour un colis **comme** pour un trajet |
+
+Même critère pour le bloc :
+
+| Candidat | Verdict |
+|---|---|
+| « À venir » | **promet un calendrier** — le membre cherchera des échéances là où on lui donne du travail |
+| « Prochaines étapes » | long, et « étape » appartient déjà au tunnel de réservation |
+| **« À faire »** | le contenu est une liste de gestes : confirmer, remettre, noter, payer |
+
+> **La forme du raisonnement est transposable** : on ne compare pas des libellés entre eux, on
+> les confronte tous au **même** critère. Sinon on compare des préférences.
+
+Et le troisième se tranche tout seul : *un bloc qui s'appelle « Tes listes » décrit sa FORME.*
+
+---
+
+## Partie 2 — Vérifier l'autre porte avant d'en fermer une
+
+La demande disait : *« Vérifie d'abord que la publication reste accessible par son point
+d'entrée principal. Sinon, signale-le. »* C'est exactement le bon ordre, et c'est l'ordre qu'on
+oublie.
+
+```ts
+// lib/barre-native.ts — ONGLETS_NATIFS
+{ route: 'publish', cleDeLibelle: 'publish', estUneAction: true }
+```
+
+**Oui.** Donc la carte était un **second chemin vers la même destination**, sur l'écran d'à
+côté. Et la fiche qui garde sa suppression vérifie **les deux faits** :
+
+```ts
+expect(code).not.toContain('publishCard');                      // ① la carte est partie
+const barre = readFileSync(resolve(__dirname, 'barre-native.ts'), 'utf8');
+expect(barre).toMatch(/route: 'publish'[\s\S]{0,200}estUneAction: true/);  // ② la porte existe
+```
+
+> *Une suppression n'est sûre que si l'on prouve qu'une sortie reste.* Le second `expect` est
+> celui qu'on n'écrit pas, et c'est celui qui empêche de fermer la dernière porte un jour.
+
+Même logique pour les conditions `isCarrier &&` : on ne les retire qu'après avoir **vérifié**
+que les destinations savent être vides (`emptyTitle` / `emptyBody`), et la fiche tient ce fait
+aussi.
+
+---
+
+## Partie 3 — Un miroir vérifie la forme, jamais la langue
+
+```json
+// apps/mobile/messages/EN/tabs.json
+"publish": { "title": "Publie ton trajet", "body": "Tes kilos libres rapportent." }
+```
+
+Du français dans le dictionnaire **anglais**, depuis des mois. **Trois contrôles l'ont laissé
+passer, et chacun pour une bonne raison :**
+
+| Contrôle | Ce qu'il vérifie | Pourquoi il est aveugle ici |
+|---|---|---|
+| `check-i18n-messages.mjs` | les deux dictionnaires ont les **mêmes clés** | deux clés présentes dans les deux fichiers sont un **miroir parfait**, quel que soit le contenu |
+| `tsc` | les types | il voit deux `string` |
+| Le harnais navigateur | les écrans | il ne joue pas l'app en anglais |
+
+> *Un miroir vérifie la forme, jamais la langue.* C'est la même famille que l'angle mort des
+> **clés calculées** (D83) : le contrôle existant est correct, et sa correction même décrit
+> exactement ce qu'il ne regarde pas.
+
+### Le détecteur, et son choix de marqueurs
+
+```ts
+const ACCENTS = /[àâäéèêëîïôöùûüÿçœ]/i;
+const MOTS = /(?:^|[\s"'(])(?:ton|tes|votre|vos|tu |nous |avec |pour |dans |…)(?=[\s,.;:!?)'"]|$)/i;
+
+// Un gabarit ICU porte des mots-clés qui ne sont NI français NI anglais :
+// on ne cherche que dans le texte, pas dans la syntaxe.
+const texte = noeud.replace(/\{[^}]*\}/g, ' ');
+```
+
+Deux décisions portent ce détecteur :
+
+1. **Les marqueurs sont choisis pour ne produire aucun faux positif sur de l'anglais.** Les
+   mots à homographe douteux sont volontairement **absents** : *on préfère rater un oubli que
+   rougir sur une phrase correcte* — un faux positif coûte autant qu'un trou, parce qu'on finit
+   par désactiver le balayage (D110).
+2. **Les gabarits ICU sont dépouillés** avant la recherche, comme on dépouille les
+   commentaires. *Un détecteur qui lit la syntaxe de son format mesure son format, pas son
+   contenu.*
+
+---
+
+## Partie 4 — Ce qu'on fait d'un faux positif
+
+Premier passage sur les deux fronts : **un seul**, et il est instructif.
+
+```
+user-ui/auth.json › passkeys.namePlaceholder = « For example: Joséphine's iPhone »
+```
+
+De l'anglais parfait, dont l'accent est dans un **nom propre**. Deux réponses possibles :
+
+| Réponse | Conséquence |
+|---|---|
+| Affaiblir le détecteur (ignorer les mots capitalisés) | **rate « Réessaie plus tard »** — une phrase française dont le seul accent est sur le premier mot |
+| **Nommer l'exception** | le détecteur reste strict, et l'exception porte sa raison |
+
+```ts
+const EXCEPTIONS: Record<string, string> = {
+  'user-ui/auth.json › passkeys.namePlaceholder':
+    "Un prénom français en exemple dans une phrase anglaise : l'accent est dans un NOM PROPRE…",
+};
+```
+
+Avec les deux gardes du recensement d'A224 lot 5 : **raison obligatoire** (> 20 caractères), et
+**une exception qui nomme une clé devenue innocente rougit** — sinon elle survit à son objet.
+
+> *On nomme l'exception plutôt que d'émousser l'outil.* Un outil émoussé rate silencieusement ;
+> une exception nommée se relit.
+
+---
+
+## Partie 5 — Un détecteur qui s'éprouve lui-même
+
+```ts
+it('et le détecteur détecte VRAIMENT — contre-épreuve intégrée', () => {
+  expect(ACCENTS.test('Publie ton trajet')).toBe(false);   // pas d'accent…
+  expect(MOTS.test('Publie ton trajet')).toBe(true);       // …mais « ton » le trahit
+
+  for (const anglais of ['Publish your trip', 'Your spare kilos earn.', 'Requests received', …]) {
+    expect(ACCENTS.test(anglais)).toBe(false);
+    expect(MOTS.test(anglais)).toBe(false);
+  }
+});
+```
+
+Deux moitiés, et il faut les deux : **il attrape** les deux chaînes réellement trouvées, et
+**il n'attrape pas** cinq phrases anglaises correctes.
+
+> *Un détecteur qu'on n'éprouve pas est un détecteur qu'on croit.* Et la contre-épreuve vit
+> **dans** la fiche plutôt que dans un message de commit : elle sera rejouée à chaque fois que
+> quelqu'un touchera les marqueurs.
+
+C'est la leçon d'A224 lot 5, dont le détecteur de modules oubliés contenait lui-même une
+omission (il ne matchait que les guillemets doubles) : *une fiche de recensement avec des faux
+NÉGATIFS est pire qu'absente, parce qu'elle rassure.*
+
+---
+
+## Pièges payés dans ce lot
+
+### ① Une fiche qui gardait un comportement supprimé doit dire POURQUOI elle a changé de camp
+
+```ts
+it('l’invitation à publier a DISPARU de cet écran (D169)', () => {
+  /**
+   * **Cette fiche gardait la carte, et elle avait raison de le faire** : D163 1C l'avait
+   * distinguée des portes parce que *ce qui appelle une action se distingue de ce qui se
+   * parcourt*. […] La raison n'est pas un changement d'avis sur la forme : c'est que
+   * « Publier » est un ONGLET depuis D109.
+   */
+```
+
+Sans ce commentaire, le prochain lecteur voit une fiche qui interdit une carte et conclut à une
+décision de design. *Une fiche qui change de camp doit porter la raison du changement, pas
+seulement le nouvel attendu.*
+
+### ② Un commentaire qui décrit un état du produit se périme avec lui
+
+L'en-tête de l'écran disait encore : *« C'est aussi la PORTE UNIQUE de « Publier » depuis qu'il
+a quitté la barre »*. Vrai le jour où c'était écrit. Faux depuis que la barre l'a reprise — et
+c'est cette phrase qui aurait fait hésiter à supprimer la carte.
+
+### ③ Supprimer du code laisse des imports
+
+```sh
+for n in Brand Ionicons Pressable; do printf "%s %s\n" "$n" "$(grep -c "$n" fichier)"; done
+# → 1 chacun : leur propre ligne d'import
+```
+
+`grep -c` sur le nom, et **1** veut dire « plus que sa déclaration ». Trois imports, quatre
+styles et une variable (`isCarrier`) sont partis avec la carte. *Un rôle qui ne sert plus à
+décider ne se garde pas « au cas où » — il se relit comme une condition oubliée.*
+
+---
+
+## Pour aller plus loin
+
+- **Les lois de Gestalt appliquées aux libellés** : « Suivi » et « À faire » marchent parce
+  qu'ils nomment un **geste**. Un libellé d'onglet se teste en le lisant seul : *qu'est-ce que
+  je viens y faire ?* Si la réponse demande d'ouvrir l'écran, le libellé a échoué.
+- **`ellipsizeMode`, `estUneAction`, `plus.circle`** : la barre d'onglets d'iOS distingue un
+  onglet de **navigation** d'un onglet d'**action** (le `+` central). Lire `ONGLETS_NATIFS`
+  avant de supposer où une action vit.
+- **Les gabarits ICU dans un détecteur** : `{count, plural, one {…} other {…}}` contient des
+  mots-clés anglais (`one`, `other`, `plural`) qu'aucun dictionnaire ne traduit. Tout balayage
+  de contenu i18n doit les dépouiller, comme on dépouille les commentaires d'une source.
 
 ---
 

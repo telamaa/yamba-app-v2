@@ -29168,6 +29168,184 @@ fronts — entrée permanente « Versements », les cinq états à l'écran, et 
 intégré sécurisé (`expo-web-browser`, déjà installé : SFSafariViewController / Custom Tabs) avec
 retour par deep link. **La règle transversale « iOS + Android + web » n'est donc pas encore
 honorée par ce lot**, et il vaut mieux le dire que le masquer.
+# D169 — L'onglet « Suivi », et une porte en moins (lot 4/4) — 04/12/2026
+
+*Pris en premier sur demande, parce qu'il est le seul des quatre indépendant de #499.*
+
+## Les trois nommages, et leur justification
+
+| Avant | Après | Pourquoi |
+|---|---|---|
+| Onglet « Activité » | **« Suivi »** | L'onglet sert les **deux** faces. « Mes envois » n'en nomme qu'une — le défaut que A210 avait corrigé en abandonnant « Trajets ». « Activité » est exact et vague : il dit qu'il s'y passe des choses, pas ce qu'on vient y faire. |
+| « Ce qui t'attend » | **« À faire »** | Le contenu est une liste de **gestes** (confirmer, remettre, noter, payer), pas de dates. *« À venir » promet un calendrier*, et un membre qui lit « à venir » cherche des échéances là où on lui donne du travail. |
+| « Tes listes » | **« Activité »** | *Un bloc qui s'appelle « Tes listes » décrit sa FORME.* « Activité » décrit son contenu — et c'est le mot que la demande produit nommait. |
+
+« Demandes reçues » : orthographe **correcte** (« reçues » s'accorde avec « demandes »). Rien à
+corriger — vérifié plutôt que supposé.
+
+## « Publier un trajet » supprimé — et la vérification d'abord
+
+```ts
+// lib/barre-native.ts:71 — ONGLETS_NATIFS
+{ route: 'publish', cleDeLibelle: 'publish',
+  sf: { default: 'plus.circle', selected: 'plus.circle.fill' },
+  md: { default: 'add_circle', selected: 'add_circle' },
+  estUneAction: true }
+```
+
+👉 **`publish` est le troisième onglet de la barre** depuis D109. La carte était donc un
+**second chemin vers la même destination, sur l'écran d'à côté**.
+
+> *Un parcours qui propose deux fois la même porte fait douter de la différence entre les
+> deux* (D167, deuxième application en deux jours).
+
+**Purge complète** : la carte (22 lignes), **quatre styles** (`publishCard`, `publishIcon`,
+`publishCta`, `publishCtaLabel`), **trois imports** devenus morts (`Ionicons`, `Pressable`,
+`Brand`) et **trois clés i18n × deux langues**.
+
+Et l'en-tête de l'écran la décrivait encore comme *« la PORTE UNIQUE de Publier depuis qu'il a
+quitté la barre »* — vrai quand c'était écrit, faux depuis que la barre l'a reprise.
+
+> *Un commentaire qui décrit un état du produit se périme avec lui.*
+
+## Les trois portes s'ouvrent à tout le monde
+
+```tsx
+// AVANT
+{isCarrier && <RangeeDeReglage libelle={t('activity.myTrips')} … />}
+{isCarrier && <RangeeDeReglage libelle={t('activity.myDeals')} … />}
+```
+
+Défendable **tant qu'on croyait qu'elles ne menaient nulle part**. Elles mènent à
+`/trips/mine` et `/deals/mine`, **qui existent et qui disent qu'ils sont vides**
+(`emptyTitle` / `emptyBody` — vérifié, et une fiche le tient).
+
+Trois raisons de les montrer, dans l'ordre de poids :
+
+1. **le support ne peut pas expliquer une app qui change de forme** — « je ne vois pas Mes
+   trajets » n'a pas de réponse ;
+2. le passage à Voyageur devient **invisible** s'il n'a aucune surface ;
+3. masquer **présume de l'avenir d'un compte**.
+
+`isCarrier` n'avait plus d'usage : la variable part aussi. *Un rôle qui ne sert plus à décider
+ne se garde pas « au cas où » — il se relit comme une condition oubliée.*
+
+### Écart assumé avec la demande
+
+L'état vide ne porte **pas** de bouton « devenir Voyageur », parce que **le parcours n'existe
+pas en natif**. *Un bouton qui mène à rien est pire qu'une phrase* — et ce n'est pas mon avis,
+c'est une décision déjà prise par ce dépôt (D125 1B, citée dans `parametres.tsx` : *« un écran
+qui annonce un lot à venir est une promesse, pas une fonction »*). La phrase arrive avec le
+parcours, au lot 1b.
+
+## Le défaut trouvé en passant, et qui vivait depuis des mois
+
+```json
+// apps/mobile/messages/EN/tabs.json
+"publish": {
+  "title": "Publie ton trajet",
+  "body":  "Tes kilos libres rapportent."
+}
+```
+
+**Deux valeurs françaises dans le dictionnaire anglais.** Et **aucun contrôle ne pouvait le
+voir** :
+
+| Contrôle | Pourquoi il est aveugle |
+|---|---|
+| `check-i18n-messages.mjs` | il compare les deux dictionnaires **entre eux** — mêmes CLÉS. *Un miroir vérifie la forme, jamais la langue.* |
+| `tsc` | il voit deux chaînes |
+| Le harnais | il ne joue pas l'app en anglais |
+
+Il ne restait que l'œil d'un anglophone sur un écran précis — autrement dit personne.
+
+D'où `apps/mobile/src/lib/dictionnaire-anglais.spec.ts`, qui balaye **les deux fronts** (8
+namespaces côté mobile, 30 côté site — *si un oubli existe, c'est statistiquement là*), par des
+marqueurs qui n'existent pas en anglais : les lettres accentuées, et une liste de mots courts
+sans homographe anglais.
+
+### Un seul faux positif, et il est instructif
+
+```
+user-ui/auth.json › passkeys.namePlaceholder = « For example: Joséphine's iPhone »
+```
+
+De l'anglais **parfait**, dont l'accent est dans un **nom propre**. La tentation est
+d'affaiblir le détecteur (ignorer les mots capitalisés) — ce serait rater « Réessaie plus
+tard ».
+
+> *On nomme l'exception plutôt que d'émousser l'outil.*
+
+Patron du recensement d'A224 lot 5, avec ses deux gardes : **raison obligatoire** (> 20
+caractères) et **une exception qui nomme une clé devenue innocente rougit**. Plus une
+contre-épreuve **intégrée à la fiche** : le détecteur est confronté aux deux chaînes
+réellement trouvées *et* à cinq phrases anglaises qui ne doivent pas le déclencher.
+
+> *Un détecteur qu'on n'éprouve pas est un détecteur qu'on croit.*
+
+## Le site n'a rien à renommer, et c'est vérifié
+
+| Élément | Site |
+|---|---|
+| Onglet « Activité » | **n'existe pas** — son groupe de barre latérale porte déjà ce nom |
+| Carte « Publier un trajet » | **n'existe pas** — `create` est une section à part, hors `NAV_GROUPS` |
+
+> *On dit qu'il n'y a rien à faire plutôt que d'inventer un changement pour cocher une règle
+> transversale.*
+
+**Deux vrais écarts web/mobile sont NOMMÉS** et renvoyés au lot 4b :
+
+1. le site n'a **pas de « À faire »** — le carrefour (`lib/carrefour.ts`, D114) est mobile
+   seulement, et c'est l'écart dans l'autre sens que d'habitude ;
+2. son groupe « Activité » n'a **que deux portes sur trois** (`trips`, `shipments` — pas de
+   « Demandes reçues »).
+
+Ce sont des **portages de fonction**, pas des restructurations. Les grouper ici rendrait la
+revue illisible.
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `activite-grammaire.spec.ts` | 12 → **19** | Les trois nommages dans les deux langues ; les trois clés mortes ont quitté les deux dictionnaires ; **aucune porte n'est conditionnée au rôle** ; et les destinations **savent être vides** — ce qui rend la suppression de la condition sûre |
+| `dictionnaire-anglais.spec.ts` *(nouveau)* | **7** | Le balayage des deux fronts, son garde (« a-t-il lu ? »), l'exception nommée et ses deux gardes, et la contre-épreuve intégrée |
+
+**Une fiche retournée, et elle dit pourquoi** : *« l'invitation à publier RESTE une carte
+(D163 1C) »* gardait la carte — à raison, puisque D163 l'avait distinguée des portes. Elle garde
+désormais son **absence**, et son commentaire explique que la raison n'est pas un changement
+d'avis sur la forme mais le retour de `publish` dans la barre. Elle vérifie aussi que **la porte
+existe ailleurs** : *c'est ce qui rend une suppression sûre.*
+
+## Chiffres — MESURÉS, les sept projets, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 451 | **2 464** (115 suites) |
+| auth · trip · deal · notification · message · user-ui | 751 · 514 · 787 · 136 · 92 · 664 | **inchangés** |
+| **Total** | 5 395 | **5 408** |
+
+**Ces chiffres ont été RE-MESURÉS après la fusion de `dev`, et les premiers étaient
+périmés.** Le lot avait été mesuré sur une base antérieure à #498 et #499 : il annonçait
+« mobile 2 433 → 2 446 » et « ni #498 ni #499 n'y sont ». Les deux PR ont été fusionnées
+depuis, #498 portant elle-même +18 fiches mobile. *Un chiffre mesuré sur une base qui a
+bougé est un chiffre faux, même s'il était juste le jour où il a été pris* — et la
+différence (+13) est, elle, inchangée : c'est l'apport RÉEL de ce lot.
+
+Les six autres projets sont inchangés **et c'est démontrable, pas supposé** : le diff de
+cette branche ne touche que cinq fichiers, tous sous `apps/mobile/`. Aucun autre projet ne
+peut bouger.
+
+**Le conflit de fusion, et ce qu'il a appris.** #500 est passée `CONFLICTING` après #498
+puis #499, **sans qu'une seule ligne de code soit en cause** : les dix zones étaient dans
+les cinq documents cumulatifs de `context/`, que chaque lot complète par la fin. Neuf se
+résolvent en gardant les deux apports. **La dixième a demandé un arbitrage que l'union
+naïve aurait raté** : trois de ces documents portent un titre d'échafaudage que les deux
+PR ont écrit à l'identique (`## Chiffres`, `## Tests d'acceptation`, `## Pièges payés dans
+ce lot`), et git les a donc ALIGNÉS. Unir les blocs aurait fait atterrir les chiffres de
+D169 dans le tableau de D168. La résolution juste scinde la région en deux sections
+cohérentes et **rejoue l'échafaudage entre elles**, pour que chaque lot garde son propre
+tableau. *Un conflit sur un journal se résout par l'union ; un conflit entre deux sections
+qui partagent leurs titres se résout en rendant à chacune ses titres.*
 
 ---
 
@@ -29352,18 +29530,47 @@ avait coûté cinq lots avant A224.
 
 | | avant | après |
 |---|---|---|
-| mobile | 2 451 | **2 491** (115 suites, +40) |
+| mobile | 2 464 | **2 504** (116 suites, +40) |
 | user-ui | 664 | **675** (39 suites, +11) |
 | auth-service | 751 | **761** (73 suites, +10) |
 | trip · deal · notification · message | 514 · 787 · 136 · 92 | **inchangés** |
-| **Total** | 5 395 | **5 456** |
+| **Total** | 5 408 | **5 469** |
 
-**Ce tableau a été écrit FAUX une première fois, et la cause est celle que ce lot vient de
-documenter deux fois.** Le premier jet portait « mobile 2 487 » et « user-ui 676 » : des
-chiffres déduits de la mesure faite avant que #498 et #499 n'atterrissent, corrigés d'un
-delta estimé au lieu d'être recomptés. L'écart réel était de 4 et de 1. *Un chiffre déduit
-n'est pas un chiffre mesuré* — et c'est la troisième fois en une journée que cette ligne
-l'apprend.
+**Ce tableau a été écrit faux DEUX fois, pour deux raisons différentes, et les deux valent
+d'être nommées.**
+
+*La première* : un premier jet portait « mobile 2 487 » et « user-ui 676 », **déduits** de la
+mesure faite avant que #498 et #499 n'atterrissent, puis corrigés d'un delta estimé. Les
+vraies valeurs étaient 2 491 et 675. *Un chiffre déduit n'est pas un chiffre mesuré.*
+
+*La seconde* : la correction elle-même est devenue fausse une heure plus tard, parce que
+**#500 a été fusionnée six minutes avant que cette branche ne soit poussée** — et qu'elle
+avait été créée depuis un `origin/dev` récupéré plus tôt dans la session. L'écart du lot est
+resté le même (+40 · +11 · +10), seule la BASE avait bougé. *On rafraîchit la référence juste
+avant de brancher, pas celle qu'on a sous la main* — et quand la base bouge, on recompte, on
+ne rattrape pas.
+
+## Ce que l'absence de CI a appris, et ce n'était pas une lenteur
+
+À son ouverture, #501 n'affichait **qu'un seul contrôle** — « Branches sans PR », le 22ᵉ, qui
+vient d'un workflow séparé déclenché par le `push`. Les 21 requis étaient absents, et aucun
+run `ci.yml` n'existait pour cette tête de branche (une seule *check-suite*, un seul run).
+
+La cause : **la PR était en conflit**. GitHub ne peut alors pas calculer la réf
+`refs/pull/N/merge`, donc **aucun workflow `pull_request` ne se déclenche**. Une PR en
+conflit est silencieuse, pas rouge.
+
+Deux leçons, et la seconde est la plus coûteuse :
+
+> **Une PR en conflit ne reçoit AUCUN contrôle.** C'est la même famille que « une PR empilée
+> reçoit zéro contrôle » déjà nommée dans ce dépôt : l'absence de contrôle ne se distingue
+> pas, à l'œil, d'un contrôle qui n'a pas encore fini.
+
+> Et c'est pour cela que *« CI OK » se vérifie en COMPTANT les contrôles.* La surveillance
+> mise en place ici a d'abord conclu « 22 contrôles, 0 échec » sur **un** contrôle : sa
+> condition de sortie se satisfaisait du premier arrivé. Elle compare désormais la liste des
+> contrôles joués aux **21 requis nommément** — *comparer deux totaux, c'est déjà faire
+> confiance à l'un des deux.*
 
 **Zéro dépendance nouvelle** : `expo-web-browser@58.1.0` était déjà déclaré dans
 `apps/mobile/package.json` (une première lecture avait conclu l'inverse en interrogeant le

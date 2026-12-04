@@ -3,7 +3,7 @@
     "home": "Home",
     "favorites": "Saved",
     "publish": "Publish",
-    "activity": "Activity",
+    "activity": "Tracking",
     "messages": "Messages"
   },
   "gate": {
@@ -33,26 +33,23 @@
     }
   },
   "publish": {
-    "title": "Publie ton trajet",
-    "body": "Tes kilos libres rapportent."
+    "title": "Publish your trip",
+    "body": "Your spare kilos earn."
   },
   "messages": {
     "title": "Messages",
     "unread": "{count, plural, =0 {No unread messages} one {# unread message} other {# unread messages}}"
   },
   "activity": {
-    "title": "Activity",
+    "title": "Tracking",
     "pendingDeals": "{count, plural, =0 {No pending requests} one {# pending request} other {# pending requests}}",
     "draftTrips": "{count, plural, =0 {No trips to finish} one {# trip to finish} other {# trips to finish}}",
-    "publishTitle": "Publish your trip",
-    "publishBody": "Your spare kilos can earn. Announce your next journey and receive requests.",
     "myTrips": "My trips",
-    "publishCta": "Publish a trip",
     "myShipments": "My shipments",
     "shipmentsToHandle": "{count, plural, =0 {Nothing to handle} one {# shipment needs you} other {# shipments need you}}",
     "myDeals": "Requests received",
-    "waitingTitle": "What needs you",
-    "nothingWaiting": "Nothing needs you. You are up to date.",
+    "waitingTitle": "To do",
+    "nothingWaiting": "Nothing to do. You are up to date.",
     "waitingRepondre": "Reply to {name}",
     "waitingPrendre": "Take {name}'s parcel",
     "waitingRemettre": "Hand over {name}'s parcel",
@@ -61,7 +58,7 @@
     "waitingSomeone": "someone",
     "waitingIn": "within {remaining}",
     "waitingMore": "{count, plural, one {# more} other {# more}}",
-    "doorsTitle": "Your lists"
+    "doorsTitle": "Activity"
   },
   "suppression": {
     "entree": "Delete my account",
