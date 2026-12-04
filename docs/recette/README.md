@@ -1,6 +1,8 @@
-# Cahiers de recette — septembre 2026
+# Cahiers de recette
 
-Quatre cahiers de bout en bout, à jouer avant l'ouverture du chantier mobile. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
+**Cinq** cahiers de bout en bout. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
+
+Les quatre premiers datent de **septembre 2026** et ont été écrits avant l'ouverture du chantier mobile ; le cinquième, de **décembre 2026**, est le premier à couvrir une fonctionnalité sur les **trois** surfaces à la fois.
 
 | # | Cahier | Public | Scénarios | Fichier |
 |---|---|---|---|---|
@@ -8,13 +10,15 @@ Quatre cahiers de bout en bout, à jouer avant l'ouverture du chantier mobile. C
 | 2 | Admin — back-office | opérateur, testeur | 126 | `RECETTE-02-ADMIN.md` |
 | 3 | API — sans navigateur | développeur, intégrateur | 146 | `RECETTE-03-API.md` |
 | 4 | Tâches planifiées, relais, consommateurs | développeur, exploitation | 90 | `RECETTE-04-CRONS.md` |
+| 5 | **Accusés de lecture** — deux comptes, deux appareils | testeur produit | 40 | `RECETTE-05-ACCUSES-DE-LECTURE.md` |
 
 ## Ordre conseillé
 
 1. **API** en premier : il prouve que les gardes existent côté serveur. Un défaut trouvé ici évite de le chercher plus tard dans une interface.
 2. **Web** ensuite, le plus long : c'est le produit tel que le membre le vit.
 3. **Admin**, qui suppose des données créées par les deux précédents (un litige, un signalement, un versement).
-4. **Crons** en dernier : plusieurs tâches n'ont d'objet que sur des deals déjà avancés.
+4. **Crons** : plusieurs tâches n'ont d'objet que sur des deals déjà avancés.
+5. **Accusés de lecture** (04/12/2026) : il suppose un deal **accepté**, donc un fil ouvert — jouable dès que le Web a créé ce deal. **Il exige deux comptes ET deux appareils**, ce qui en fait le seul cahier qu'on ne peut pas jouer seul devant un écran : un accusé est par nature une information qu'un membre produit et qu'un autre lit.
 
 ## Prérequis communs
 
@@ -33,6 +37,14 @@ Les configurations qui manquent rendent certains scénarios non jouables : ils s
 ## Consignation
 
 Chaque cahier porte son tableau. Une anomalie se consigne avec son identifiant de scénario, sa gravité et sa reproduction. Les corrections partent en PR groupées par domaine, jamais scénario par scénario.
+
+## Les non-promesses se lisent AVANT de jouer
+
+Le cahier n° 5 porte un chapitre `ACC-NON` : quatre comportements **conformes** qui
+ressemblent à des défauts (pas de « distribué » application fermée, pas
+d'instantanéité, pas d'accusé par message, pas de « vu à la seconde »). Les lire
+avant de commencer évite autant de temps que de trouver un vrai défaut — et c'est
+une forme à reprendre dans les prochains cahiers.
 
 ## Le `.md` fait foi
 
