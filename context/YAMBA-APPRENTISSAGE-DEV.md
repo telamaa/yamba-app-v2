@@ -26424,3 +26424,326 @@ prouveraient rien du tout.
 - **Horloges et confiance** : une règle générale — *ne jamais écrire en base un instant fourni par
   un client*. Il peut être faux par erreur (horloge décalée) ou à dessein (un marqueur dans le
   futur se fige, puisque l'écriture n'avance que).
+
+---
+
+# Chapitre — Quand le commentaire mente et que la fiche aussi (D182)
+
+> **Ce que ce chapitre apprend.** Pourquoi un commentaire d'en-tête est une
+> source de bugs et comment le mettre sous test. Pourquoi un sélecteur de date se
+> **borne** et pourquoi le SENS d'une dérive de quatre jours décide tout.
+> Comment deux régimes d'enregistrement cohabitent sans incohérence. Et la leçon
+> la plus utile du lot : **une fiche peut viser une orthographe au lieu d'un
+> usage, et c'est arrivé dans la fiche écrite exprès pour attraper ce défaut.**
+
+## 1. Un commentaire n'est pas testé, donc il mente
+
+Voici l'état de départ, et les deux morceaux sont à quinze lignes l'un de
+l'autre :
+
+```ts
+/**
+ * ── CE QUI EST LIBREMENT MODIFIABLE ──
+ * Prénom, nom, photo, date de naissance, pays, ville.
+ */
+type Formulaire = {
+  prenom: string; nom: string;
+  codePays: string; pays: string; ville: string; placeId: string;
+};
+```
+
+Six clés, aucune date. Le commentaire décrit **l'intention du lot**, pas l'écran
+qu'il a livré. Et il a survécu à des relectures, parce qu'un lecteur qui cherche
+« la date de naissance existe-t-elle ? » **trouve la phrase et s'arrête**.
+
+> **Une documentation fausse est pire qu'absente : elle dispense de regarder.**
+
+La seule défense qui tienne est de **mettre la promesse sous test** :
+
+```ts
+it('les NEUF choses annoncées sont dans la PHRASE de promesse', () => {
+  const p = promesses();
+  for (const promesse of ['Photo', 'prénom', 'date de naissance', /* … */]) {
+    expect(p).toContain(promesse);
+  }
+});
+```
+
+C'est inhabituel — on teste du *texte de commentaire*. Mais ce texte est un
+**contrat de lecture** : quelqu'un l'utilisera pour décider sans ouvrir le code.
+
+## 2. La fiche qui garde contre le piège contenait le piège
+
+Premier jet de cette fiche : elle cherchait « date de naissance » dans l'en-tête
+**entier**. Contrôle obligatoire — on casse le code et on compte les rouges :
+
+```
+mutation : retirer « date de naissance » de la phrase de promesse
+→ 2 868 passed, 0 failed
+```
+
+**Verte.** Pourquoi ? Parce que l'en-tête contient aussi, quinze lignes plus bas,
+la section qui *explique* le défaut :
+
+> *« La phrase ci-dessus annonçait « date de naissance » depuis le lot 2b… »*
+
+La fiche trouvait l'expression dans l'explication.
+
+> **On vise un USAGE, jamais une orthographe.**
+
+Cinquième occurrence de ce défaut dans ce dépôt en un mois :
+
+| où | ce qui a été visé | ce qui a été touché |
+|---|---|---|
+| A224 lot 1 | `not.toContain('jsdom')` | le commentaire disant pourquoi jsdom est absent |
+| A224 lot 5 | une regex à guillemets doubles | sept modules couverts, déclarés « oubliés » |
+| D110 | `max-w-7xl` | cinq commentaires qui l'expliquaient |
+| D109 | un MOT dans une exception | une dette déguisée |
+| **D182** | une expression dans l'en-tête | **sa propre explication** |
+
+La forme qui tient découpe la **section** — et surtout **garde son découpage** :
+
+```ts
+const promesses = (): string => {
+  const source = lire('src/app/profil/index.tsx');
+  const debut = source.indexOf(SECTION);
+  const fin = source.indexOf('**Aucun champ KYC', debut);
+  expect(debut).toBeGreaterThan(-1);
+  expect(fin).toBeGreaterThan(debut);     // ← sans cela, tout est vert pour rien
+  return source.slice(debut, fin).replace(/\n\s*\*\s?/g, ' ');
+};
+```
+
+Pourquoi les deux `expect` **dans la fonction d'aide** : `indexOf` rend `-1`
+quand il ne trouve pas, et `slice(x, -1)` rend quelque chose de plausible mais
+faux ; `slice(indexOf(a), indexOf(b))` avec `b` absent rend une **chaîne vide**,
+qui passe tous les `not.toContain`. Une fiche verte pour la pire des raisons — ce
+dépôt l'a déjà payé (D98).
+
+Et une fiche garde le découpage lui-même :
+
+```ts
+it('le découpage de la section est VALIDE — sans quoi tout ce qui suit est vert pour rien', () => {
+  const p = promesses();
+  expect(p.length).toBeGreaterThan(120);
+  expect(p).not.toContain('D182 — CE QUE CET EN-TÊTE DISAIT');
+});
+```
+
+**Toute fiche qui découpe doit prouver qu'elle a découpé.**
+
+## 3. Un contrôle se borne, et le SENS de l'erreur décide
+
+Le serveur refuse une date de moins de seize ans. Un sélecteur peut borner ce
+qu'il propose. Deux façons de calculer la borne :
+
+```ts
+// ① naïf
+const fin = new Date(now.getTime() - 16 * 365 * 86_400_000);
+
+// ② juste
+const fin = new Date(now.getTime());
+fin.setUTCFullYear(fin.getUTCFullYear() - 16);
+```
+
+Seize ans contiennent **quatre jours bissextiles** : 5 844 jours réels contre
+5 840 pour le calcul naïf. Donc ① atterrit **quatre jours plus récents** que ②.
+
+**Et c'est le sens qui compte, pas l'écart.** ① est **plus permissive** que le
+serveur : le sélecteur offrirait quatre dates refusées en `TOO_YOUNG`. Le membre
+choisit une date que le contrôle lui propose, et se fait refuser sans comprendre.
+
+Si la dérive allait dans l'autre sens — un sélecteur plus strict que le serveur —
+le défaut serait invisible : personne ne se plaint de ne pas pouvoir saisir une
+date qu'il n'a pas.
+
+> **Une borne trop généreuse ne se voit pas à l'essai. Elle se voit quand
+> quelqu'un né il y a seize ans et deux jours essaie de s'inscrire.**
+
+La fiche épingle donc la direction, pas seulement l'écart :
+
+```ts
+expect(naif.getTime()).toBeGreaterThan(juste.getTime());
+```
+
+Détail qui vaut d'être su : **cette fiche a rougi à son premier passage, avec
+`-4` au lieu de `4`.** L'attendu était faux et le code juste. C'est le meilleur
+moment pour apprendre le sens d'une dérive — on le découvre en se trompant
+dessus.
+
+## 4. UTC, local, et un jour qui disparaît
+
+Deux conversions, deux pièges opposés.
+
+**À l'écriture.** Un sélecteur natif rend une `Date` à l'heure **locale**. À
+Brazzaville (UTC+1), un 3 décembre à 00 h 00 local est le 2 décembre à 23 h 00
+en UTC :
+
+```ts
+new Date(1994, 11, 3).toISOString()   // '1994-12-02T23:00:00.000Z' → la VEILLE
+```
+
+Une date de naissance n'a pas d'heure. On prend donc les composantes **locales**,
+qui sont le jour que le membre a vu et touché :
+
+```ts
+export function isoDepuisDate(d: Date): string | null {
+  if (Number.isNaN(d.getTime())) return null;
+  const a = d.getFullYear();
+  const m = `${d.getMonth() + 1}`.padStart(2, '0');
+  const j = `${d.getDate()}`.padStart(2, '0');
+  return `${a}-${m}-${j}`;
+}
+```
+
+**À l'affichage, le piège est symétrique.** `new Date('1994-12-03')` — un jour nu
+— est lu **en UTC** à minuit. Formaté avec les composantes locales dans un fuseau
+négatif (Pointe-à-Pitre, UTC−4), il donnerait le 2 décembre. Le remède est un
+**midi forcé** :
+
+```ts
+const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00.000Z` : iso);
+```
+
+Midi n'enlève rien à une date sans heure, et protège des deux bords : ±12 h de
+marge couvre tous les fuseaux habités.
+
+## 5. Vérifier la forme avant `new Date`
+
+```ts
+new Date('1994-02-30')    // ne lève PAS : roule au 2 mars
+new Date('2026-13-45')    // ne lève PAS : Invalid Date
+```
+
+`Invalid Date` ne crie pas : **toute comparaison avec lui est fausse**, donc il
+traverse toutes les branches d'une cascade de `if` sans qu'aucune condition l'ait
+choisi. C'est le défaut `formatExpiresIn` d'A224 lot 3, qui affichait « Expire
+dans NaN mois ».
+
+Le remède porte deux contrôles — la forme, puis l'aller-retour :
+
+```ts
+export function dateDepuisISO(iso: string | null | undefined): Date | null {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const d = new Date(`${iso}T00:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10) === iso ? d : null;   // ← attrape le 30 février
+}
+```
+
+La regex seule laisse passer `1994-02-30` (la forme est bonne) ; l'aller-retour
+l'attrape, parce que JavaScript a roulé au 2 mars et ne rend donc pas l'entrée.
+
+## 6. Deux régimes d'enregistrement, et pourquoi ce n'est pas incohérent
+
+Sur le même écran : les champs texte attendent un bouton, les interrupteurs
+s'appliquent au toucher. Vu vite, c'est une incohérence. La règle qui les sépare
+tient en une phrase :
+
+> **Un geste s'applique, une saisie se confirme.**
+
+Un interrupteur **est** la valeur : il n'y a pas d'état intermédiaire à relire.
+Le laisser attendre un bouton crée un mensonge — il affiche « activé » pendant
+que le serveur dit le contraire. Un champ texte, lui, a un état transitoire
+(« Mar », « Marv », « Marven ») qu'on n'a aucune raison d'envoyer.
+
+C'est la convention des Réglages d'iOS et des Paramètres d'Android, et c'était
+déjà celle de l'app (`parametres.tsx` : rappels, mesure d'audience).
+
+**Le point qui demande de l'attention est l'échec.** Deux options :
+
+| | ce que le membre voit |
+|---|---|
+| garder l'optimisme | « Profil privé » alors qu'il est **public** |
+| revenir à l'état du serveur | l'interrupteur revient, un message explique |
+
+La première est inacceptable sur un réglage de **confidentialité** : le membre
+croit s'être protégé. La forme qui garantit la seconde n'est pas un `try/catch`
+bien écrit, c'est l'**absence d'état local** :
+
+```ts
+adopter(await enregistrerMonProfil({ [champ]: !profil[champ] }));
+```
+
+`profil` est la seule source de l'affichage, et seul `adopter` le remplace — par
+la réponse du serveur. Il n'y a **rien à annuler**, donc rien à oublier
+d'annuler. *Deux sources pour un booléen, c'est deux sources qui divergent.*
+
+Et la fiche épingle l'absence, pas la présence :
+
+```ts
+expect(basculer).not.toContain('setProfil(');
+expect(basculer).not.toContain('setForme(');
+```
+
+## 7. `''` et `undefined` ne veulent pas dire la même chose
+
+Dans un `PATCH` partiel, trois états existent et il faut les trois :
+
+| ce qu'on envoie | ce que le serveur fait |
+|---|---|
+| rien (`undefined`) | ne touche pas |
+| `null` | **efface** |
+| une valeur | écrit |
+
+Le formulaire, lui, n'a que des chaînes. Il faut donc traduire :
+
+```ts
+const naissanceServie = profil.birthDate !== null ? profil.birthDate.slice(0, 10) : '';
+if (forme.naissance !== naissanceServie) {
+  corps.birthDate = forme.naissance === '' ? null : forme.naissance;
+}
+```
+
+Sans la comparaison, un `corps.birthDate` toujours posé **effacerait la date de
+naissance de quiconque modifie son prénom**. C'est le piège null-vs-absent que
+ce dépôt a payé six fois sur Prisma, transposé à un formulaire.
+
+## 8. Deux implémentations pour un contrôle, et comment on les garde alignées
+
+`@expo/ui` offre un `DatePicker` SwiftUI et un `DatePickerDialog` Material 3.
+Aucun n'est « universel » au bon sens du terme :
+
+| | iOS | Android |
+|---|---|---|
+| contrôle | `DatePicker` + `datePickerStyle('compact')` | `DatePickerDialog` |
+| où il vit | **dans** la rangée, à droite | dans une fenêtre, ouverte au toucher |
+| confirmation | au geste | « OK » / « Annuler » du système |
+
+> **« Universel » décrit la signature, jamais la justesse** (A207).
+
+Le prix de D143 est donc deux fichiers. Ce qui empêche qu'ils divergent n'est pas
+la discipline, c'est une fiche qui lit les deux :
+
+```ts
+expect(ios()).toContain('range={{ start: bornes.debut, end: bornes.fin }}');
+expect(android()).toContain('selectableDates={{ start: bornes.debut, end: bornes.fin }}');
+```
+
+> *Deux rendus se justifient ; deux règles non.*
+
+Deux détails appris en écrivant, et `tsc` les a dits avant moi :
+
+- **`DatePickerProps` n'a pas de prop `color`.** La teinte passe par le
+  modificateur `tint(…)`. Vérifié dans le paquet installé, pas supposé — ce que
+  CLAUDE.md demande explicitement pour les API tierces.
+- **`HostProps` n'expose pas `accessibilityLabel`.** Il existe comme
+  *modificateur*, et c'est de toute façon la bonne place : nommer l'hôte aurait
+  nommé une boîte vide, pas le contrôle que VoiceOver atteint.
+
+## 9. Pour aller plus loin
+
+- **Documentation exécutable** : l'idée de tester un commentaire paraît
+  excentrique, mais c'est le principe des *doctests* (Python, Rust) et des
+  exemples compilés de la doc Go. Ce qui est testé ne mente pas.
+- **Tests de mutation** : quatre mutations ici, dont **une a révélé que la fiche
+  était fausse**. C'est leur vraie valeur — pas « mes tests couvrent », mais
+  « mes tests attrapent ». Stryker automatise la démarche sur JS/TS.
+- **Arithmétique des dates** : toute dérive calculée en millisecondes sur des
+  mois ou des années est fausse ; `setUTCFullYear` / `setUTCMonth` sont les seules
+  opérations correctes, et elles ont leur propre bizarrerie (le 29 février roule
+  au 1er mars dans une année non bissextile — ici sans conséquence, et une fiche
+  le dit plutôt que de le découvrir un 29 février).
+- **`PATCH` partiel et tri-état** : JSON Merge Patch (RFC 7396) formalise
+  exactement cette sémantique — `null` efface, l'absence ne touche pas. Le savoir
+  évite de réinventer une convention maison par écran.

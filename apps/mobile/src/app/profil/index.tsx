@@ -19,16 +19,44 @@
  *   • l'enregistrement est EXPLICITE, en bas, avec sa confirmation.
  *
  * ── CE QUI EST LIBREMENT MODIFIABLE, ET POURQUOI ────────────────────────────
- * Prénom, nom, photo, date de naissance, pays, ville. **Aucun champ KYC n'existe
- * au schéma** (constat de D172 7A, revérifié le 04/12) : c'est Stripe qui détient
- * le nom vérifié, et Yamba ne prétend pas le contraire. Le téléphone vérifié par
- * code et l'e-mail ne sont PAS ici : ils ont leurs propres parcours de
- * vérification, et un champ qui demande une re-vérification n'appartient pas à
- * un formulaire qui s'enregistre d'un bouton.
+ * Photo, prénom, nom, **date de naissance**, pays, ville, et — pour un Voyageur
+ * seulement — **nom affiché** et **bio**. Plus deux interrupteurs : **« Profil
+ * public »** et **« Afficher ma ville »**.
+ *
+ * **Aucun champ KYC n'existe au schéma** (constat de D172 7A, revérifié le
+ * 04/12) : c'est Stripe qui détient le nom vérifié, et Yamba ne prétend pas le
+ * contraire. Le téléphone vérifié par code et l'e-mail ne sont PAS ici : ils ont
+ * leurs propres parcours de vérification, et un champ qui demande une
+ * re-vérification n'appartient pas à un formulaire qui s'enregistre d'un bouton.
+ *
+ * ── D182 — CE QUE CET EN-TÊTE DISAIT, ET QUE L'ÉCRAN NE FAISAIT PAS ─────────
+ * La phrase ci-dessus annonçait « date de naissance » depuis le lot 2b, et le
+ * type `Formulaire` ne la portait pas. **Un en-tête est une documentation, et une
+ * documentation fausse est pire qu'absente : elle dispense de regarder.** C'est
+ * le défaut que D178 0A dénonçait — un contrôle qui promet une capacité absente —
+ * commis dans le sous-lot qui le dénonçait. Une fiche compare désormais la liste
+ * de cet en-tête aux clés réellement envoyées au serveur.
+ *
+ * Pire encore : `profil.api.ts` DÉCLARAIT `profilePublic` et `showCity`, donc
+ * l'app les recevait à chaque lecture et **aucun écran ne les montrait** — alors
+ * que l'aide du bloc « Où tu es » dit au membre « seulement si tu l'autorises
+ * dans les Réglages ». *Troisième façon pour un champ de mourir entre le serveur
+ * et l'écran : servi, typé, et sans porte.*
+ *
+ * ── DEUX RÉGIMES D'ENREGISTREMENT, ET C'EST UNE DÉCISION ────────────────────
+ * Les SAISIES (prénom, nom, date, nom affiché, bio, pays, ville) attendent le
+ * bouton. Les deux INTERRUPTEURS s'appliquent **au toucher**, et reviennent à
+ * l'état du serveur si l'écriture échoue.
+ *
+ * *Un interrupteur qui attend un bouton est un interrupteur qui mente sur son
+ * état* : il affiche « activé » pendant que le serveur dit le contraire. C'est
+ * la convention du système (Réglages iOS, Paramètres Android) et c'est déjà ce
+ * que fait `parametres.tsx` pour les rappels et la mesure d'audience. **Un geste
+ * s'applique, une saisie se confirme.**
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -36,7 +64,9 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
+import { SelecteurDeDate } from '@/components/reglages/selecteur-de-date';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
@@ -53,19 +83,43 @@ import {
   type MonProfil,
 } from '@/lib/api/profil.api';
 import { countryName } from '@/lib/country-name';
+import { AGE_MINIMUM_ANS, bornesDuSelecteur } from '@/lib/date-de-naissance';
 import { envoiDuLieu, ramasserLeLieu } from '@/lib/profil-brouillon';
 import { getInitials } from '@/lib/trip-format';
 
 type Formulaire = {
   prenom: string;
   nom: string;
+  /** `YYYY-MM-DD`, ou `''` quand rien n'est déclaré. */
+  naissance: string;
   codePays: string;
   pays: string;
   ville: string;
   placeId: string;
+  /** Voyageur seulement — le serveur refuse `NO_CARRIER_PAGE` sans page. */
+  nomAffiche: string;
+  bio: string;
 };
 
-const VIDE: Formulaire = { prenom: '', nom: '', codePays: '', pays: '', ville: '', placeId: '' };
+/**
+ * Recopié de `PROFILE_BIO_MAX` (contrat) : un écran du mobile ne peut pas
+ * importer `@packages/api-contracts` (zod hors du bundle Metro, A223). Une fiche
+ * le confronte au Zod RÉEL — *une constante recopiée sans fiche est une
+ * constante qui divergera* (D102).
+ */
+const BIO_MAX = 300;
+
+const VIDE: Formulaire = {
+  prenom: '',
+  nom: '',
+  naissance: '',
+  codePays: '',
+  pays: '',
+  ville: '',
+  placeId: '',
+  nomAffiche: '',
+  bio: '',
+};
 
 export default function ProfilScreen() {
   const t = useTranslations('profil');
@@ -84,10 +138,15 @@ export default function ProfilScreen() {
     setForme({
       prenom: servi.firstName,
       nom: servi.lastName,
+      naissance: servi.birthDate !== null ? servi.birthDate.slice(0, 10) : '',
       codePays: servi.countryCode ?? '',
       pays: servi.country ?? '',
       ville: servi.city ?? '',
       placeId: '',
+      // `carrier` est `null` pour un compte sans page Voyageur : les deux champs
+      // n'ont alors pas d'écran, et leur valeur vide ne part jamais.
+      nomAffiche: servi.carrier?.displayName ?? '',
+      bio: servi.carrier?.bio ?? '',
     });
   }, []);
 
@@ -127,6 +186,34 @@ export default function ProfilScreen() {
     if (forme.prenom.trim() !== profil.firstName) corps.firstName = forme.prenom.trim();
     if (forme.nom.trim() !== profil.lastName) corps.lastName = forme.nom.trim();
 
+    /**
+     * **`''` VEUT DIRE « EFFACER », et `undefined` « ne touche pas ».** La
+     * distinction n'est pas cosmétique : le contrat accepte `birthDate: null`
+     * pour retirer la date, et ne RIEN envoyer la laisse intacte. Confondre les
+     * deux effacerait la date de naissance de quiconque modifie son prénom.
+     * C'est le piège null-vs-absent du dépôt, transposé à un formulaire.
+     */
+    const naissanceServie = profil.birthDate !== null ? profil.birthDate.slice(0, 10) : '';
+    if (forme.naissance !== naissanceServie) {
+      corps.birthDate = forme.naissance === '' ? null : forme.naissance;
+    }
+
+    /**
+     * Les deux champs du Voyageur ne partent QUE s'il a une page : sans elle le
+     * serveur répond `NO_CARRIER_PAGE`, et envoyer un champ dont on sait qu'il
+     * sera refusé est une requête qu'on s'inflige. L'écran ne les montre pas
+     * non plus — *on ne montre pas un champ dont l'envoi sera refusé* (D155).
+     */
+    if (profil.carrier !== null) {
+      if (forme.nomAffiche.trim() !== profil.carrier.displayName) {
+        corps.displayName = forme.nomAffiche.trim();
+      }
+      const bioServie = profil.carrier.bio ?? '';
+      if (forme.bio.trim() !== bioServie) {
+        corps.bio = forme.bio.trim() === '' ? null : forme.bio.trim();
+      }
+    }
+
     const lieu = envoiDuLieu(forme, profil);
     if (lieu === 'incomplet') {
       setMessage({ ton: 'erreur', texte: t('erreur.lieuIncomplet') });
@@ -152,6 +239,47 @@ export default function ProfilScreen() {
       setGeste(false);
     }
   }, [adopter, forme, geste, profil, t]);
+
+  /**
+   * **UN INTERRUPTEUR S'APPLIQUE AU TOUCHER, et revient si le serveur refuse.**
+   *
+   * Pas d'optimisme conservé en cas d'échec : l'état affiché redevient celui du
+   * serveur. *Un interrupteur qui reste sur la valeur qu'on a touchée alors que
+   * l'écriture a échoué est la pire des deux options* — le membre croit avoir
+   * rendu son profil privé, et il est public.
+   *
+   * On n'écrit pas d'état local en double : `profil` EST l'état affiché, et
+   * `adopter` le remplace par la réponse du serveur. Deux sources pour un
+   * booléen, c'est deux sources qui divergent (D140).
+   */
+  const basculer = useCallback(
+    async (champ: 'profilePublic' | 'showCity') => {
+      if (profil === null || geste) return;
+      setGeste(true);
+      setMessage(null);
+      try {
+        adopter(await enregistrerMonProfil({ [champ]: !profil[champ] }));
+      } catch (error) {
+        setMessage({
+          ton: 'erreur',
+          texte: error instanceof ApiError ? error.message : t('erreur.enregistrement'),
+        });
+      } finally {
+        setGeste(false);
+      }
+    },
+    [adopter, geste, profil, t]
+  );
+
+  /**
+   * Retirer la date de naissance. **Un geste NOMMÉ, et seulement quand il y a
+   * quelque chose à retirer** — un champ qu'on ne peut que remplir est un champ
+   * qu'on ne peut pas corriger. Il ne part qu'au bouton « Enregistrer », comme
+   * toute saisie : *il vide le formulaire, il n'écrit pas.*
+   */
+  const retirerLaNaissance = useCallback(() => {
+    setForme((f) => ({ ...f, naissance: '' }));
+  }, []);
 
   /**
    * La photo. **Le geste de choix est PARTAGÉ** (`useChoixDUneImage`) : un
@@ -246,6 +374,17 @@ export default function ProfilScreen() {
 
   const paysLisible = countryName(forme.codePays, locale) ?? forme.pays;
 
+  /**
+   * **UN SEUL INSTANT POUR TOUT L'ÉCRAN, et pas un `Date.now()` par rendu.**
+   * Les bornes du sélecteur doivent être STABLES entre deux rendus : recalculées
+   * à chaque fois, elles changeraient d'identité et feraient remonter le pont
+   * natif pour rien (le motif de D173, qui descend une horloge unique aux
+   * bulles). Un écran de profil ne vit pas assez longtemps pour qu'un décalage
+   * d'une journée compte — et s'il le faisait, le serveur trancherait.
+   */
+  const [maintenant] = useState(() => new Date());
+  const bornes = useMemo(() => bornesDuSelecteur(maintenant), [maintenant]);
+
   return (
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
@@ -313,6 +452,29 @@ export default function ProfilScreen() {
                 />
               </BlocDeReglages>
 
+              {/* ── La date de naissance ─────────────────────────────────── */}
+              <BlocDeReglages titre={t('naissance.titre')} pied={t('naissance.aide', { ans: AGE_MINIMUM_ANS })}>
+                {/* Le contrôle est celui du SYSTÈME (D143) : `DatePicker` SwiftUI
+                    compact sur iOS, `DatePickerDialog` Material 3 sur Android.
+                    Les bornes viennent du serveur — proposer une date qu'il
+                    refusera serait un contrôle qui mente (D99 3C). */}
+                <SelecteurDeDate
+                  icone="calendrier"
+                  libelle={t('champs.naissance')}
+                  valeur={forme.naissance === '' ? null : forme.naissance}
+                  onChangeAction={(iso) => setForme((f) => ({ ...f, naissance: iso }))}
+                  bornes={bornes}
+                  maintenant={maintenant}
+                />
+                {forme.naissance !== '' ? (
+                  <RangeeDeReglage
+                    icone="corbeille"
+                    libelle={t('naissance.retirer')}
+                    onPressAction={retirerLaNaissance}
+                  />
+                ) : null}
+              </BlocDeReglages>
+
               {/* ── Le lieu ──────────────────────────────────────────────── */}
               <BlocDeReglages titre={t('lieu.titre')} pied={t('lieu.aide')}>
                 <RangeeDeReglage
@@ -347,6 +509,75 @@ export default function ProfilScreen() {
                       : undefined
                   }
                 />
+              </BlocDeReglages>
+
+              {/* ── Le Voyageur : nom affiché et bio ────────────────────── */}
+              {profil?.carrier !== null && profil !== null ? (
+                <BlocDeReglages titre={t('voyageur.titre')} pied={t('voyageur.aide')}>
+                  <ChampTexte
+                    libelle={t('champs.nomAffiche')}
+                    valeur={forme.nomAffiche}
+                    onChangeAction={(v) => setForme((f) => ({ ...f, nomAffiche: v }))}
+                    autoComplete="nickname"
+                  />
+                  {/* La bio est le seul champ MULTILIGNE de l'écran : son
+                      plafond est celui du contrat, et le compteur le dit AVANT
+                      la coupe plutôt qu'après (le refus silencieux d'une saisie
+                      tronquée est le défaut qu'A209 nomme). */}
+                  <ChampTexte
+                    libelle={t('champs.bio')}
+                    valeur={forme.bio}
+                    onChangeAction={(v) => setForme((f) => ({ ...f, bio: v.slice(0, BIO_MAX) }))}
+                    multiligne
+                    maxLongueur={BIO_MAX}
+                    compteur={t('champs.bioCompteur', { n: forme.bio.length, max: BIO_MAX })}
+                  />
+                </BlocDeReglages>
+              ) : null}
+
+              {/* ── Ce qui est visible, et par qui ──────────────────────── */}
+              <BlocDeReglages titre={t('visibilite.titre')} pied={t('visibilite.aide')}>
+                <RangeeDeReglage
+                  icone="oeil"
+                  libelle={t('visibilite.profilPublic')}
+                  controle={
+                    <InterrupteurDeReglage
+                      valeur={profil?.profilePublic ?? true}
+                      onChangeAction={() => void basculer('profilePublic')}
+                      nomAccessible={t('visibilite.profilPublic')}
+                    />
+                  }
+                />
+                {/**
+                 * **SANS VILLE, CE N'EST PLUS UN INTERRUPTEUR : C'EST UNE
+                 * EXPLICATION.** Il gouvernerait le vide, et un contrôle qui
+                 * bascule sans rien produire est la famille D100. La rangée
+                 * reste VISIBLE et dit quoi faire — *un contrôle fermé que rien
+                 * n'explique est un cul-de-sac* (A209).
+                 *
+                 * Et c'est le garde de `RangeeDeReglage` qui impose la forme :
+                 * il refuse qu'une rangée porte une valeur ET un contrôle. *Un
+                 * garde bien posé ne se contourne pas, il instruit.*
+                 */}
+                {forme.ville.trim() !== '' ? (
+                  <RangeeDeReglage
+                    icone="lieu"
+                    libelle={t('visibilite.afficherLaVille')}
+                    controle={
+                      <InterrupteurDeReglage
+                        valeur={profil?.showCity ?? true}
+                        onChangeAction={() => void basculer('showCity')}
+                        nomAccessible={t('visibilite.afficherLaVille')}
+                      />
+                    }
+                  />
+                ) : (
+                  <RangeeDeReglage
+                    icone="lieu"
+                    libelle={t('visibilite.afficherLaVille')}
+                    valeur={t('visibilite.villeDabord')}
+                  />
+                )}
               </BlocDeReglages>
 
               {/* ── Ce que les autres voient ─────────────────────────────── */}
@@ -412,27 +643,55 @@ function ChampTexte({
   valeur,
   onChangeAction,
   autoComplete,
+  multiligne = false,
+  maxLongueur = 40,
+  compteur,
 }: {
   libelle: string;
   valeur: string;
   onChangeAction: (v: string) => void;
-  autoComplete: 'given-name' | 'family-name';
+  /**
+   * Absent sur la bio : **il n'existe aucune valeur `autoComplete` pour un texte
+   * libre**, et en mettre une au hasard ferait proposer au clavier de remplir
+   * une biographie avec un nom. *Un indice de remplissage faux est pire
+   * qu'aucun.*
+   */
+  autoComplete?: 'given-name' | 'family-name' | 'nickname';
+  multiligne?: boolean;
+  maxLongueur?: number;
+  /** Le compte de caractères, affiché AVANT la coupe — jamais après. */
+  compteur?: string;
 }) {
   const theme = useTheme();
   return (
     <View style={styles.champ}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.champLibelle}>
-        {libelle}
-      </ThemedText>
+      <View style={styles.champEntete}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.champLibelle}>
+          {libelle}
+        </ThemedText>
+        {compteur !== undefined ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {compteur}
+          </ThemedText>
+        ) : null}
+      </View>
       <TextInput
         value={valeur}
         onChangeText={onChangeAction}
-        style={[styles.saisie, { color: theme.text }]}
+        style={[styles.saisie, multiligne && styles.saisieHaute, { color: theme.text }]}
         accessibilityLabel={libelle}
-        autoComplete={autoComplete}
-        autoCapitalize="words"
-        maxLength={40}
-        returnKeyType="done"
+        {...(autoComplete !== undefined ? { autoComplete } : {})}
+        /**
+         * **`words` sur un nom, `sentences` sur un texte libre.** Mettre des
+         * capitales à chaque mot d'une biographie en ferait un titre — et
+         * D172 capitalise les NOMS, pas les phrases.
+         */
+        autoCapitalize={multiligne ? 'sentences' : 'words'}
+        multiline={multiligne}
+        maxLength={maxLongueur}
+        // Sur un champ multiligne, « Entrée » doit faire un retour à la ligne :
+        // `done` fermerait le clavier au milieu d'un paragraphe.
+        returnKeyType={multiligne ? undefined : 'done'}
       />
     </View>
   );
@@ -460,8 +719,13 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   champ: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, gap: Spacing.one },
+  champEntete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   champLibelle: {},
   saisie: { fontSize: 16, minHeight: 44 },
+  // Trois lignes visibles : assez pour relire une bio courte sans transformer
+  // la rangée en page. `textAlignVertical` est sans effet sur iOS, requis sur
+  // Android — sans lui le texte se centre verticalement dans la boîte.
+  saisieHaute: { minHeight: 88, textAlignVertical: 'top' },
   message: { paddingHorizontal: Spacing.four },
   enregistrer: {
     marginHorizontal: Spacing.four,
