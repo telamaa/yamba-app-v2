@@ -32767,3 +32767,159 @@ Aucun temps réel nouveau (le fil sonde à 3 s, définition du produit depuis
 D117 7A) ; « distribué » reste *« l'application de l'autre a vu le message
 exister »*, faute de notification push dans le dépôt ; et **le site n'affiche
 toujours rien** — c'est la PR 3.
+
+---
+
+# D189 — Les accusés de lecture sur le site (PR 3/3) — 04/12/2026
+
+Branche `feat/accuses-sur-le-site`, empilée sur #518 puis rebasée. **Le lot clôt
+les trois PR du brief.**
+
+## Le plus court des trois — et c'est le signe que les frontières étaient bonnes
+
+Le serveur sert les marqueurs (D181), la règle des cinq états **et** la
+constitution du lot vivent dans `@packages/accuses-de-lecture/etats` (D181,
+D188). Le site n'a donc **aucune règle à écrire** : il déclare un alias, projette
+deux champs, et branche deux composants.
+
+> *Un troisième appelant qui n'ajoute aucune règle est la preuve que la règle
+> était au bon endroit.*
+
+## Trois états sur cinq ici aussi — et c'est une constatation, pas une symétrie
+
+Vérifié dans `useMessaging.ts` : `usePostMessage` fait `onSuccess: refresh`,
+**sans mise à jour optimiste**. Le message n'apparaît donc qu'une fois accepté,
+exactement comme sur le téléphone.
+
+> *Je n'ai pas aligné le site sur le téléphone : j'ai mesuré qu'ils font déjà la
+> même chose, et c'est une information différente.*
+
+Si l'un des deux ajoute un jour l'optimisme, les deux autres états apparaîtront
+**sans qu'on touche à la règle**, puisqu'elle les porte déjà.
+
+## Le détail passe par l'infobulle qui existe
+
+D173 avait posé `title=` sur l'heure relative — *« `title` est l'infobulle du
+navigateur, un contrôle fourni, pas redessiné »*. Les deux lignes s'y ajoutent :
+
+```
+04 déc. à 14:30
+Distribué à 14:32
+Lu à 14:35
+```
+
+**Un geste, trois faits** — et c'est le même geste conceptuel que l'appui long
+natif. *Deux fronts qui demandent le même geste pour le même fait ne sont qu'un
+produit.*
+
+## Le jeton de D185 paie ici, sans qu'on l'ait prévu
+
+La bulle du site est `bg-mango` depuis ce matin ; avant, elle portait
+`bg-[#FF9900]`. La teinte de « Lu » s'écrit donc `text-teal-700`, **un nom**,
+dans un fichier où tout est nommé — et le garde de D186 la vérifie. (Une mutation
+qui la remettrait en littéral fait rougir **deux** fiches : celle de ce lot et
+celle des couleurs.)
+
+> *Un lot de dette remboursé trois heures plus tôt rend le lot suivant plus
+> court.*
+
+## La mémoire est un `useRef`, et la différence avec le téléphone est raisonnée
+
+| | téléphone | site |
+|---|---|---|
+| forme | module + **registre d'oubli** (D170) | **`useRef`** dans la section authentifiée |
+| ce qui l'efface | le balayage du registre à la sortie | le démontage, **le même geste que le cache** |
+
+**Vérifié avant d'écrire** : `nettoyerLaSession` fait `queryClient.clear()` —
+inénumérable et exhaustif pour le cache, mais **sans registre pour les mémoires
+de module**. Une mémoire de module y survivrait donc à une déconnexion sans que
+rien ne le sache, et y ajouter un appel reproduirait la liste de gestes que D170
+a refusée.
+
+> *La forme d'une mémoire dépend de ce qui l'efface.*
+
+Et une fiche éprouve **le fait** (le site vide tout, et n'a pas de registre)
+plutôt que la prose qui l'explique — voir plus bas.
+
+## Le mécanisme du défaut, nommé précisément — et D188 corrigée
+
+D188 disait que le compte suivant « croirait avoir déjà signalé des fils qu'il
+n'a jamais vus ». **C'est inexact** : les clés sont des identifiants de
+conversation, et deux comptes sans deal commun ne partagent aucune clé — les
+entrées périmées y seraient **inertes**.
+
+Le vrai cas est plus étroit et plus réel : **l'Expéditeur et le Voyageur d'un
+même deal, sur un même appareil l'un après l'autre** — un téléphone de famille,
+un navigateur partagé. Ils voient la même conversation, donc la même clé, et la
+mémoire du premier supprimerait le signalement du second.
+
+> *Une justification trop large est une justification qu'on ne peut pas
+> vérifier ; celle-ci se reproduit en deux connexions.*
+
+## « Distribué » est plus étroit sur le site, et c'est voulu
+
+Le crochet est monté dans la **section Messages**, pas dans l'en-tête — qui sonde
+pourtant la même liste sur toutes les pages. Deux montages signaleraient deux
+fois (sans dommage, l'écriture étant monotone, mais pour rien), et surtout :
+
+> *« Distribué » veut dire quelque chose de plus honnête quand c'est l'écran des
+> messages qui l'affirme qu'une pastille d'arrière-plan.*
+
+## Une de mes assertions ne valait rien, et je l'ai remplacée
+
+Ma première version vérifiait que le crochet contenait `queryClient.clear()` — où
+il n'apparaît **que dans la prose** qui explique la décision. Verte, et sans
+valeur : *elle testait un commentaire.*
+
+Remplacée par l'épreuve du **fait** dont le choix dépend :
+
+```ts
+const nettoyage = nu(lire(SITE, 'src/lib/nettoyage-de-session.ts'));
+expect(nettoyage).toContain('.clear()');
+expect(nettoyage).not.toContain('enregistrerUnOubli');
+```
+
+Le jour où le site se dote d'un registre, cette fiche fait **rouvrir la
+question** au lieu de laisser la forme en place par inertie.
+
+## La fiche la plus utile des trois lots : la parité de règle
+
+```ts
+for (const source of [site, phone]) {
+  expect(source).toContain('accuses-de-lecture/etats');
+  expect(source).toContain('etatDeRemise(');
+  expect(source).not.toMatch(/function etatDeRemise/);   // aucune copie locale
+}
+```
+
+Elle lit **les deux fronts** et vérifie qu'ils importent la même règle sans en
+garder de copie. S'y ajoute une parité de **clés** i18n : les textes peuvent
+différer (ils sont traduits séparément), **les clés non** — une clé divergente
+ferait afficher le chemin sur un front et le mot sur l'autre, et personne ne le
+verrait avant la recette.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 801 (48 suites) | **822** (49 suites, +21) |
+| mobile · message-service | 2 903 · 142 | **inchangés** |
+| requêtes ajoutées par minute | — | **0** (le sondage existait) |
+
+11 typecheck verts, miroir i18n parfait, `nx build user-ui` compile sans cache,
+**zéro dépendance nouvelle**.
+
+**Trois mutations jouées** : la mémoire qui n'avance jamais (2 rouges), la couleur
+seule sans le mot (1), la teinte redevenue un littéral (**2** — ce lot et le garde
+des couleurs). Vertes après restauration.
+
+## Le brief est clos — ce qui reste
+
+Les trois PR sont livrées. Reste le **cahier de recette manuelle à deux comptes
+sur deux appareils**, seul livrable séparé (D30 interdit une PR de fiches, pas un
+cahier).
+
+Et les deux écarts nommés en D181 tiennent toujours : **aucun temps réel
+nouveau** (3 s sur le fil, 20 s sur la liste, définition du produit depuis
+D117 7A), et **« distribué » signifie « l'application de l'autre a vu le message
+exister »** faute de notification push dans le dépôt.

@@ -50,6 +50,17 @@ export async function postMessage(conversationId: string, body: string, photoUrl
   return res.data;
 }
 
+/**
+ * D189 — UN LOT D'ACCUSÉS. Le serveur n'AVANCE que les marqueurs (A195), donc
+ * rejouer un lot est sans effet : aucune clé d'idempotence, aucune purge.
+ */
+export async function submitReceipts(lot: {
+  delivered?: string[];
+  read?: string[];
+}): Promise<void> {
+  await apiClient.post("/messages/conversations/receipts", lot);
+}
+
 export async function markConversationRead(conversationId: string): Promise<void> {
   await apiClient.post(`/messages/conversations/${conversationId}/read`, {}, { requireAuth: true });
 }

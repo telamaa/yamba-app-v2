@@ -28190,3 +28190,194 @@ et le message dont *je* suis l'auteur.
   l'appareil qui a tenté le geste ; un état serveur (remis, lu) appartient à la
   conversation. Les mélanger sur un même indicateur force à inventer une bulle
   optimiste — et donc une source de vérité de plus.
+
+---
+
+# Chapitre — Le troisième appelant, et une assertion qui testait un commentaire (D189)
+
+> **Ce que ce chapitre apprend.** Pourquoi un troisième appelant qui n'ajoute
+> aucune règle est un bon signe. Comment une même décision prend **deux formes
+> légitimes** sur deux plateformes, et comment l'écrire sans que ça passe pour
+> une incohérence. Pourquoi une fiche doit éprouver **le fait** dont dépend une
+> décision, et pas la prose qui l'explique. Et comment j'ai corrigé une
+> justification que j'avais écrite trop large la veille — deux heures plus tôt.
+
+## 1. Le troisième appelant qui n'ajoute rien
+
+Trois lots, trois appelants de la même règle :
+
+| lot | ce que l'appelant a ajouté à la règle partagée |
+|---|---|
+| D181 (serveur) | les cinq états et leur ordre |
+| D188 (téléphone) | la constitution du lot (`lotsASignaler`) |
+| **D189 (site)** | **rien** |
+
+Le site déclare un alias, projette deux champs, branche deux composants. Zéro
+règle écrite.
+
+> *Un troisième appelant qui n'ajoute aucune règle est la preuve que la règle
+> était au bon endroit.*
+
+C'est le critère pratique pour savoir si une abstraction est juste : **le
+troisième usage**. Le premier la crée, le deuxième la corrige (D188 a découvert
+trois refus que D181 n'avait pas devinés), et le troisième la consomme sans
+discuter — ou révèle qu'elle était mal taillée.
+
+## 2. Une symétrie constatée vaut mieux qu'une symétrie imposée
+
+Les deux fronts affichent **trois états sur cinq**. La tentation est de l'écrire
+comme une décision d'harmonisation. Vérification faite :
+
+```ts
+export function usePostMessage(conversationId: string) {
+  return useMutation({ mutationFn: …, onSuccess: refresh });   // pas d'optimisme
+}
+```
+
+Le site ne fait **aucune mise à jour optimiste**, exactement comme le téléphone.
+Donc les deux états locaux (`en-cours`, `echec`) ne peuvent pas apparaître sur une
+bulle — pas par choix d'harmonisation, mais parce qu'une bulle n'existe pas avant
+l'acceptation du serveur.
+
+> *Je n'ai pas aligné le site sur le téléphone : j'ai mesuré qu'ils font déjà la
+> même chose, et c'est une information différente.*
+
+La distinction compte pour la suite : si demain l'un des deux ajoute l'optimisme,
+les deux états apparaîtront **sans qu'on touche à la règle**, puisqu'elle les
+porte déjà. Une harmonisation décrétée aurait pu conduire à les *retirer* de la
+règle.
+
+## 3. Deux formes légitimes pour une même décision
+
+La mémoire de « ce qui a déjà été signalé » :
+
+| | téléphone | site |
+|---|---|---|
+| forme | module + **registre d'oubli** | **`useRef`** |
+| ce qui l'efface | le balayage du registre | le démontage |
+
+Vu vite, une incohérence. La raison est **vérifiée avant d'écrire** :
+
+```sh
+# côté site
+nettoyerLaSession → queryClient.clear()   # exhaustif pour le CACHE
+                                          # … mais AUCUN registre de mémoires
+```
+
+Le téléphone a un registre (D170) parce qu'il a sept mémoires de processus. Le
+site a `clear()`, qui est *inénumérable et donc exhaustif* — mais seulement pour
+le cache. Une mémoire de module y survivrait à une déconnexion **sans que rien ne
+le sache**, et ajouter un appel dans `nettoyerLaSession` reproduirait la liste de
+gestes que D170 a précisément refusée.
+
+> **La forme d'une mémoire dépend de ce qui l'efface.**
+
+C'est généralisable : avant de choisir où vit un état, demandez **quel geste doit
+le détruire**, et placez-le là où ce geste passe déjà.
+
+## 4. Une assertion qui testait un commentaire
+
+Mon premier jet de fiche :
+
+```ts
+expect(lire(SITE, 'src/hooks/useSignalerLaRemise.ts')).toContain('queryClient.clear()');
+```
+
+**Verte.** Et sans aucune valeur : `queryClient.clear()` n'apparaît dans ce
+fichier **que dans le commentaire** qui explique la décision. La fiche vérifiait
+que j'avais bien écrit ma propre justification.
+
+Le fait dont la décision dépend est ailleurs :
+
+```ts
+const nettoyage = nu(lire(SITE, 'src/lib/nettoyage-de-session.ts'));
+expect(nettoyage).toContain('.clear()');
+expect(nettoyage).not.toContain('enregistrerUnOubli');   // pas de registre
+```
+
+Désormais, **le jour où le site se dote d'un registre, la fiche rougit** et fait
+rouvrir la question — au lieu de laisser la forme en place par inertie.
+
+> *Une fiche doit éprouver le fait dont une décision dépend, jamais la prose qui
+> l'explique.* Et le signe que l'on est en train de faire la seconde : le fichier
+> testé est celui qu'on vient d'écrire.
+
+C'est une variante du défaut rencontré trois fois aujourd'hui (viser une
+orthographe), mais plus insidieuse : ici la chaîne cherchée **existe pour une
+raison** — elle est dans un commentaire, et un commentaire est du texte qu'on
+contrôle soi-même.
+
+## 5. Corriger une justification écrite trop large
+
+D188, deux heures plus tôt, justifiait l'inscription au registre d'oubli ainsi :
+*« le compte suivant croirait avoir déjà signalé des fils qu'il n'a jamais
+vus »*.
+
+En écrivant la version web, j'ai dû la vérifier — et elle est **inexacte** : les
+clés sont des identifiants de conversation, et deux comptes sans deal commun ne
+partagent aucune clé. Les entrées périmées seraient **inertes**.
+
+Le vrai cas est plus étroit, et plus réel : **l'Expéditeur et le Voyageur d'un
+même deal, sur un même appareil l'un après l'autre** — un téléphone de famille,
+un navigateur partagé. Même conversation, même clé, et la mémoire du premier
+supprime le signalement du second.
+
+> *Une justification trop large est une justification qu'on ne peut pas
+> vérifier ; celle-ci se reproduit en deux connexions.*
+
+La décision ne change pas (il faut effacer la mémoire). Mais une raison fausse est
+un piège pour le prochain lecteur : il l'éprouvera, ne la reproduira pas, et en
+conclura que la protection est inutile.
+
+## 6. Une fiche qui lit l'autre front
+
+La fiche la plus utile des trois lots ne teste aucune fonction :
+
+```ts
+for (const source of [site, phone]) {
+  expect(source).toContain('accuses-de-lecture/etats');
+  expect(source).toContain('etatDeRemise(');
+  expect(source).not.toMatch(/function etatDeRemise/);   // aucune copie locale
+}
+```
+
+Elle lit **les deux fronts avec `readFileSync`** — jamais un `import`, parce
+qu'*un import à travers une frontière de projet est une dépendance de build*
+(D93 : importer du code web depuis le harnais mobile fait construire user-ui
+avant de lancer les tests, 53 s mesurées).
+
+S'y ajoute une parité de **clés** i18n, et la nuance est le point intéressant :
+
+> Les **textes** peuvent différer — ils sont traduits séparément, et c'est
+> normal. Les **clés** non : une clé divergente ferait afficher le chemin sur un
+> front et le mot sur l'autre, et personne ne le verrait avant la recette.
+
+## 7. Un lot de dette qui rend le suivant plus court
+
+La bulle du site portait `bg-[#FF9900]` ce matin ; elle porte `bg-mango` depuis
+D185. La teinte de « Lu » s'écrit donc `text-teal-700` — un nom, dans un fichier
+où tout est nommé.
+
+Effet secondaire mesurable : une mutation qui remettrait un littéral fait rougir
+**deux** fiches — celle de ce lot *et* le garde des couleurs de D186.
+
+> *Un lot de dette remboursé trois heures plus tôt rend le lot suivant plus
+> court, et mieux gardé.*
+
+C'est l'argument qu'on cherche quand il faut justifier un lot de dette : non pas
+« c'est plus propre », mais « le prochain lot coûtera moins et sera mieux tenu ».
+
+## 8. Pour aller plus loin
+
+- **La règle du troisième usage** : connue sous le nom de *Rule of Three* pour
+  l'extraction d'abstractions. Sa version utile ici est inverse : on n'extrait
+  pas au troisième usage, on **vérifie** au troisième usage que l'extraction
+  faite au deuxième était juste.
+- **`title` comme infobulle** : fourni par le navigateur, gratuit, accessible au
+  clavier dans la plupart des agents — mais invisible au tactile. C'est pourquoi
+  l'information qu'il porte est toujours *secondaire* ici, et que l'état lui-même
+  est dans un `aria-label`.
+- **Mémoires et cycles de vie en React** : `useRef` (vie du composant),
+  module (vie de l'onglet / du processus), `sessionStorage` (vie de l'onglet),
+  `localStorage` (vie du navigateur). Le choix se fait par *ce qui doit
+  l'effacer*, jamais par commodité d'accès.

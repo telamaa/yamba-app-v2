@@ -59,6 +59,18 @@ export type ConversationSummary = {
   bookingStatus: string;
   lastMessage: { body: string; authorRole: MessageAuthorRole; createdAt: string } | null;
   unreadCount: number;
+  /**
+   * D189 — **LES DEUX MARQUEURS DE L'AUTRE PARTIE.** `unreadCount` dit ce que
+   * MOI je n'ai pas lu ; ceux-ci disent jusqu'où l'autre a reçu et lu, et c'est
+   * de leur comparaison avec l'instant d'un message que naît son indicateur
+   * (`@packages/accuses-de-lecture/etats`, la même règle que le téléphone).
+   *
+   * `null` dans trois cas qui ne se distinguent pas : l'autre n'a rien reçu, il
+   * n'a rien lu, ou **le fil est en lecture seule** — un accusé coordonne une
+   * remise, il ne trace pas une présence (D181).
+   */
+  counterpartLastDeliveredAt: string | null;
+  counterpartLastReadAt: string | null;
   nextMeetup: Meetup | null;
   access: ConversationAccess;
 };

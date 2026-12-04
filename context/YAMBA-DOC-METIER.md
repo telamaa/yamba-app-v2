@@ -13815,3 +13815,43 @@ Cette PR livre l'indicateur **sur iOS et Android**. Le site suit (PR 3).
 | 8 | B se déconnecte, un autre compte se connecte | aucun accusé hérité : les remises repartent de zéro |
 | 9 | Un deal terminé depuis plus de 14 jours | **aucun indicateur** — le fil est clos |
 | 10 | Comparer avec le site | pas encore : **PR 3** |
+
+---
+
+# D189 — Les accusés de lecture sur le site (PR 3/3) — 04/12/2026
+
+## Le besoin
+
+Le site est la référence fonctionnelle du produit. Un indicateur présent sur le
+téléphone et absent du navigateur aurait fait douter du premier.
+
+**Cette PR clôt le brief** : les deux fronts montrent le même état pour le même
+message.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-ACC-25** | Le site affiche l'état d'un message **sur mes bulles**, à côté de l'heure, comme le téléphone. |
+| **RG-ACC-26** | Les deux fronts déduisent l'état avec **la même règle**, et aucun n'en garde de copie. |
+| **RG-ACC-27** | Le survol d'une bulle donne **l'heure du message, celle de la remise et celle de la lecture** — une seule infobulle. |
+| **RG-ACC-28** | L'état se dit **en mots** à un lecteur d'écran, jamais seulement par une couleur. |
+| **RG-ACC-29** | La remise se signale quand le membre **a ses messages ouverts**, sans requête supplémentaire. |
+| **RG-ACC-30** | Les **libellés** peuvent différer d'un front à l'autre (ils sont traduits séparément) ; **les clés non**. |
+
+## Tests d'acceptation
+
+**Deux comptes, un navigateur et un téléphone.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | A écrit depuis le site | **une coche** sur sa bulle |
+| 2 | B ouvre ses messages sur le site, sans ouvrir le fil | A voit **deux coches** |
+| 3 | B ouvre le fil | A voit **deux coches teal** |
+| 4 | A survole sa bulle | l'heure, **« Distribué à … »**, **« Lu à … »** |
+| 5 | A regarde une bulle de B | **aucun indicateur** |
+| 6 | Lecteur d'écran sur l'indicateur | il annonce **« Lu »**, pas une couleur |
+| 7 | **A écrit depuis le téléphone, B lit sur le site** | A voit le même état, aux mêmes mots |
+| 8 | **A écrit depuis le site, B lit sur le téléphone** | idem, dans l'autre sens |
+| 9 | Passer le site en anglais | « Sent », « Delivered », « Read » |
+| 10 | Deal terminé depuis 14 jours | **aucun indicateur** des deux côtés |
