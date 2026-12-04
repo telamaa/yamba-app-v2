@@ -1,0 +1,402 @@
+/**
+ * versements.tsx — le compte de versement du Voyageur, sur le téléphone (D168 lot 1b)
+ * ====================================================================================
+ * Le serveur sait depuis le lot 1a dire LEQUEL des cinq états décrit un compte.
+ * Jusqu'ici le téléphone n'avait aucun écran pour l'entendre : `parametres.tsx`
+ * nommait « compte de versement » parmi les six groupes sans destination native.
+ * Celui-ci est le premier des six à arriver.
+ *
+ * ── POURQUOI UN NAVIGATEUR S'OUVRE ICI, ET POURQUOI CE N'EST PAS UN RENVOI AU SITE ──
+ * La consigne permanente du 11/10 est claire : ni WebView, ni redirection, ni
+ * renvoi textuel au site. Cet écran l'honore, et la nuance tient à un FAIT
+ * vérifié dans la documentation Stripe le 04/12/2026, pas à un arbitrage de
+ * confort :
+ *
+ * ① **« L'inscription hébergée par Stripe n'est prise en charge que dans les
+ * navigateurs Web. Vous ne pouvez pas l'utiliser dans des vues Web intégrées à
+ * des applications mobiles ou de bureau. »** Une WebView est donc interdite par
+ * Stripe lui-même — ce n'est pas nous qui renonçons au natif, c'est le
+ * prestataire qui refuse la vue embarquée.
+ *
+ * ② L'exemple iOS de la documentation Stripe ouvre un `SFSafariViewController`,
+ * son exemple Android un `CustomTabsIntent`. C'est exactement ce que
+ * `WebBrowser.openAuthSessionAsync` enveloppe (iOS :
+ * `ASWebAuthenticationSession`, Android : Custom Tabs). On fait donc ce que le
+ * prestataire prescrit, avec le composant système, pas une page de Yamba.
+ *
+ * ③ **Et le SDK natif de Stripe n'y changerait rien** : les composants intégrés
+ * Connect existent bien en Swift et en Kotlin, mais leur propre documentation
+ * dit de l'inscription de compte que « les comptes connectés verront s'afficher
+ * une vue web authentifiée dans votre application » et que « vous ne pouvez pas
+ * personnaliser le composant intégré pour éliminer ces vues web ». *Il n'existe
+ * aucun onboarding Stripe entièrement natif, à aucun prix* — et ce SDK est un
+ * framework Swift sans liaison React Native, hors de portée d'Expo Go.
+ *
+ * C'est donc la forme de `securite.tsx` : un FAIT du protocole, vrai de toute
+ * plateforme qui encaisse de l'argent, et non une excuse de Yamba. Ce qui RESTE
+ * natif, et c'est l'essentiel : l'état du compte, sa phrase, son geste, la
+ * décision de l'ouvrir.
+ *
+ * ── LE RETOUR NE DIT JAMAIS « RÉUSSI », DONC ON RELIT TOUJOURS ──────────────
+ * Deux phrases de la même documentation commandent la fin de ce fichier :
+ * **« Aucun état n'est transmis avec cette URL »** (l'URL de retour), et, dans
+ * l'exemple Swift, **« the user may have closed the SFSafariViewController
+ * instance before a redirect occurred. Sync with your backend to confirm the
+ * correct state »**.
+ *
+ * Donc `relire()` est appelé sur les TROIS issues — `success`, `cancel`,
+ * `dismiss` — et c'est la seule mécanique de correction. Le rebond par
+ * `yamba://versements` ne sert qu'à refermer la feuille tout seul quand il
+ * fonctionne ; dans Expo Go, où le schéma est `exp://`, il ne fonctionne pas, le
+ * membre ferme à la main, et **l'écran se met à jour pareil**. *Un confort qui
+ * tombe en panne ne doit pas emporter la correction avec lui.*
+ */
+import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslations } from 'use-intl';
+
+import { BackButton } from '@/components/back-button';
+import { CodeInput, CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-input';
+import { IdentityGate } from '@/components/identity-gate';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/hooks/use-theme';
+import { ApiError } from '@/lib/api/client';
+import {
+  lireLEtatDeVersement,
+  ouvrirLaConfigurationDeVersement,
+  ouvrirLeTableauDeBordDeVersement,
+  type EtatDeVersementServi,
+} from '@/lib/api/carrier.api';
+import { demanderLeCodeSudo, verifierLeCodeSudo } from '@/lib/api/privacy.api';
+import {
+  apparenceDeVersement,
+  cleDeLEtat,
+  nombreDExigences,
+  type GesteDeVersement,
+} from '@/lib/etat-de-versement';
+import { habillageDuTon } from '@/lib/ton-du-statut';
+
+/**
+ * L'adresse de retour. **Une CONSTANTE, et c'est une décision de sécurité.**
+ * La page de rappel du site rebondit vers elle ; si l'application avait envoyé
+ * son adresse au serveur pour la faire replacer dans l'URL, cette page
+ * deviendrait une redirection ouverte — n'importe qui pourrait fabriquer un lien
+ * de rappel renvoyant ailleurs. Rien ne voyage : les deux côtés connaissent la
+ * même chaîne, et une fiche vérifie qu'ils l'écrivent pareil.
+ */
+const RETOUR_DANS_L_APP = 'yamba://versements';
+
+/** Les trois gestes qui ouvrent le formulaire Stripe. `aucun` n'ouvre rien. */
+const GESTES_QUI_OUVRENT: readonly GesteDeVersement[] = ['configurer', 'reprendre', 'corriger'];
+
+function Contenu() {
+  const t = useTranslations('versements');
+  const theme = useTheme();
+  const sombre = useColorScheme() === 'dark';
+
+  const [etat, setEtat] = useState<EtatDeVersementServi | null>(null);
+  /**
+   * **« on n'a pas encore lu » et « on n'a pas RÉUSSI à lire » ne sont pas le
+   * même vide** — le défaut vu à l'écran dans D156, et qui ferait ici bien pire :
+   * un échec de lecture présenté comme « compte à créer » enverrait dans un
+   * formulaire d'inscription quelqu'un dont le compte est peut-être déjà actif.
+   */
+  const [echec, setEchec] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  /** Le tableau de bord attend un code : la fenêtre sudo s'est refermée (D65). */
+  const [codeAttendu, setCodeAttendu] = useState(false);
+  const [code, setCode] = useState('');
+
+  const relire = useCallback(async () => {
+    try {
+      setEtat(await lireLEtatDeVersement());
+      setEchec(false);
+    } catch {
+      setEchec(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void relire();
+  }, [relire]);
+
+  /**
+   * Ouvrir le formulaire d'inscription. Le lien est fabriqué à CHAQUE geste :
+   * la documentation Stripe le dit à usage unique et de durée très courte, donc
+   * il ne se met pas en cache et ne se réutilise pas.
+   */
+  const ouvrirLeFormulaire = useCallback(async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const { url } = await ouvrirLaConfigurationDeVersement();
+      if (typeof url !== 'string' || url.length === 0) {
+        setMessage(t('ouverture.echec'));
+        return;
+      }
+      await WebBrowser.openAuthSessionAsync(url, RETOUR_DANS_L_APP);
+      // **AUCUN test sur l'issue, et c'est voulu** : voir l'en-tête. Succès,
+      // annulation ou fermeture, le serveur seul sait où en est le compte.
+      setMessage(t('ouverture.revenu'));
+      await relire();
+    } catch {
+      setMessage(t('ouverture.echec'));
+    } finally {
+      setOccupe(false);
+    }
+  }, [occupe, relire, t]);
+
+  /** Le tableau de bord Stripe Express, pour un compte déjà actif. */
+  const ouvrirLeTableauDeBord = useCallback(async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      const { url } = await ouvrirLeTableauDeBordDeVersement();
+      if (typeof url !== 'string' || url.length === 0) {
+        setMessage(t('ouverture.echec'));
+        return;
+      }
+      setCodeAttendu(false);
+      await WebBrowser.openBrowserAsync(url);
+    } catch (erreur) {
+      // On n'affiche PAS « sudo requis » : on ouvre la porte (D83 — un code
+      // technique ne se montre jamais au membre).
+      if (erreur instanceof ApiError && erreur.code === 'SUDO_REQUIRED') {
+        try {
+          await demanderLeCodeSudo();
+          setCodeAttendu(true);
+          setCode('');
+        } catch {
+          setMessage(t('ouverture.echec'));
+        }
+      } else {
+        setMessage(t('ouverture.echec'));
+      }
+    } finally {
+      setOccupe(false);
+    }
+  }, [occupe, t]);
+
+  /** Le code reçu ouvre la fenêtre, puis le geste repart — forme de D156. */
+  const confirmerLeCode = useCallback(async () => {
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await verifierLeCodeSudo(code);
+      setCodeAttendu(false);
+      setOccupe(false);
+      await ouvrirLeTableauDeBord();
+    } catch {
+      setMessage(t('ouverture.echec'));
+      setOccupe(false);
+    }
+  }, [code, ouvrirLeTableauDeBord, t]);
+
+  if (etat === null && !echec) {
+    return (
+      <ThemedView style={styles.ecran}>
+        <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
+          <View style={styles.entete}>
+            <BackButton onPress={() => router.back()} label={t('retour')} />
+          </View>
+          <View style={styles.attente}>
+            <ActivityIndicator />
+            <ThemedText type="small">{t('chargement')}</ThemedText>
+          </View>
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
+  /**
+   * **Un échec de lecture n'est PAS un état du compte.** Il ne traverse donc pas
+   * `apparenceDeVersement` : on ne peint rien, on ne propose aucun geste, on
+   * offre de réessayer. *Afficher le premier des cinq états faute de réponse
+   * serait affirmer quelque chose que le serveur n'a pas dit.*
+   */
+  const cle = echec ? 'inconnu' : cleDeLEtat(etat?.statut);
+  const apparence = echec ? apparenceDeVersement(null) : apparenceDeVersement(etat?.statut);
+  const habillage = habillageDuTon(apparence.ton, sombre);
+  const exigences = echec ? 0 : nombreDExigences(etat?.exigences ?? {});
+  const ouvre = GESTES_QUI_OUVRENT.includes(apparence.geste);
+  const actif = !echec && etat?.statut === 'ACTIF';
+
+  return (
+    <ThemedView style={styles.ecran}>
+      <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
+        <ScrollView contentContainerStyle={styles.contenu}>
+          <View style={styles.entete}>
+            <BackButton onPress={() => router.back()} label={t('retour')} />
+          </View>
+
+          <ThemedText type="title" style={styles.titre}>
+            {t('titre')}
+          </ThemedText>
+          <ThemedText type="small" style={styles.intro}>
+            {t('sousTitre')}
+          </ThemedText>
+
+          {/* La carte d'état. **Le ton ACCÉLÈRE la lecture, il ne la porte pas**
+              (WCAG 1.4.1, la règle de `ton-du-statut.ts`) : le titre dit tout,
+              même en niveaux de gris. */}
+          <View style={[styles.carte, { backgroundColor: habillage.fond }]}>
+            <ThemedText type="subtitle" style={{ color: habillage.encre }}>
+              {t(`etats.${cle}.titre`)}
+            </ThemedText>
+            <ThemedText type="small" style={[styles.carteTexte, { color: habillage.encre }]}>
+              {t(`etats.${cle}.texte`)}
+            </ThemedText>
+            {/* Le NOMBRE d'exigences, jamais leur nom : ce sont des
+                identifiants techniques de Stripe (D83). */}
+            {exigences > 0 ? (
+              <ThemedText type="smallBold" style={{ color: habillage.encre }}>
+                {t('exigences.compte', { nombre: exigences })}
+              </ThemedText>
+            ) : null}
+          </View>
+
+          {message !== null ? (
+            <ThemedText type="small" style={styles.message} accessibilityRole="alert">
+              {message}
+            </ThemedText>
+          ) : null}
+
+          {ouvre ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: occupe, busy: occupe }}
+              disabled={occupe}
+              onPress={() => void ouvrirLeFormulaire()}
+              style={styles.action}>
+              <ThemedText type="smallBold" style={styles.actionLibelle}>
+                {occupe ? t('ouverture.encours') : t(`gestes.${apparence.geste}`)}
+              </ThemedText>
+            </Pressable>
+          ) : null}
+
+          {actif ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: occupe }}
+              disabled={occupe}
+              onPress={() => void ouvrirLeTableauDeBord()}
+              style={styles.lien}>
+              <ThemedText type="linkPrimary">{t('gestes.tableauDeBord')}</ThemedText>
+            </Pressable>
+          ) : null}
+
+          {/* Réessayer n'est offert QUE sur un échec de lecture : ailleurs,
+              l'état affiché est celui que le serveur a donné. */}
+          {echec ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={occupe}
+              onPress={() => void relire()}
+              style={styles.lien}>
+              <ThemedText type="linkPrimary">{t('reessayer')}</ThemedText>
+            </Pressable>
+          ) : null}
+
+          {/* La porte sudo, exactement comme dans `securite.tsx`. */}
+          {codeAttendu ? (
+            <View style={styles.bloc}>
+              <ThemedText type="subtitle">{t('gestes.tableauDeBord')}</ThemedText>
+              <CodeInput
+                value={code}
+                onChangeAction={setCode}
+                accessibilityLabel={t('gestes.tableauDeBord')}
+                palette={{
+                  card: theme.backgroundElement,
+                  border: theme.backgroundSelected,
+                  digit: theme.text,
+                }}
+                autofill
+                autoFocus
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: code.length < LONGUEUR_DU_CODE || occupe }}
+                disabled={code.length < LONGUEUR_DU_CODE || occupe}
+                onPress={() => void confirmerLeCode()}>
+                <ThemedText type="linkPrimary">{t('actualiser')}</ThemedText>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {/* À QUOI SERVENT CES DONNÉES, dit une fois et en clair. Le membre
+              s'apprête à confier une pièce d'identité et un IBAN à un tiers :
+              la phrase nomme la raison, l'obligation, et ce que Yamba ne voit
+              pas. *Un parcours de vérification sans sa raison se lit comme une
+              intrusion.* */}
+          <ThemedText type="small" style={styles.note}>
+            {t('aQuoiCaSert')}
+          </ThemedText>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+export default function EcranDesVersements() {
+  // D104 1A — la sortie se passe à la PORTE : un visiteur voit la porte, jamais
+  // le contenu, donc jamais le bouton qui s'y trouve.
+  return (
+    <IdentityGate destination="parametres" onDismiss={() => router.back()}>
+      <Contenu />
+    </IdentityGate>
+  );
+}
+
+const styles = StyleSheet.create({
+  ecran: { flex: 1 },
+  zone: { flex: 1 },
+  contenu: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.six,
+    maxWidth: MaxContentWidth,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  entete: { alignSelf: 'flex-start', paddingHorizontal: Spacing.four },
+  titre: { marginTop: Spacing.two },
+  intro: { marginTop: Spacing.one, marginBottom: Spacing.three },
+  attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
+  carte: {
+    borderRadius: Spacing.three,
+    padding: Spacing.three,
+    gap: Spacing.two,
+  },
+  carteTexte: { marginTop: 0 },
+  message: { marginTop: Spacing.three },
+  bloc: { marginTop: Spacing.four, gap: Spacing.two },
+  /**
+   * **Le CTA primaire du dépôt, RECOPIÉ de `trips/mine.tsx`** (mangue, rayon 12,
+   * 48 pt, encre `#1A1A1A`, 15 px) plutôt que redessiné. Le premier jet peignait
+   * le fond avec `theme.tint` et l'encre en blanc : illisible en thème sombre,
+   * où `tint` devient un teal CLAIR (`#2DD4BF`). L'encre du mangue est fixe dans
+   * les deux thèmes par construction — c'est pour cela qu'elle est littérale ici
+   * et que ce n'est pas une couleur en dur « oubliée ».
+   */
+  action: {
+    marginTop: Spacing.three,
+    backgroundColor: Brand.mango,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.four,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionLibelle: { color: '#1A1A1A', fontSize: 15 },
+  lien: { marginTop: Spacing.three, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  note: { marginTop: Spacing.five },
+});

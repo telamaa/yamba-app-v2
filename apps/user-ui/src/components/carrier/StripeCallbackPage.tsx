@@ -1,240 +1,171 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+/**
+ * StripeCallbackPage.tsx — le retour du formulaire Stripe (D168 lot 1b)
+ * ======================================================================
+ * Cette page est l'adresse que Stripe appelle quand le Voyageur quitte ou
+ * termine le formulaire d'inscription. Elle a été entièrement réécrite, et les
+ * trois raisons sont trois phrases de la documentation Stripe, vérifiées le
+ * 04/12/2026.
+ *
+ * ── ① LE RETOUR NE VEUT PAS DIRE « RÉUSSI » ─────────────────────────────────
+ * *« Stripe redirige le compte connecté vers cette URL lorsqu'il termine le flux
+ * d'inscription ou qu'il clique sur Enregistrer pour plus tard à n'importe quel
+ * moment du flux. Cela **ne signifie pas** que toutes les informations ont été
+ * recueillies […] Aucun état n'est transmis avec cette URL. »*
+ *
+ * La version précédente décidait avec `data.detailsSubmitted && data.chargesEnabled`
+ * et n'affichait donc que deux issues — « connecté avec succès » ou
+ * « configuration incomplète ». Pour les cinq situations réelles que le serveur
+ * sait distinguer depuis le lot 1a, c'était **deux booléens pour cinq états** :
+ * un compte en cours de vérification (tout est envoyé, rien à faire) et un compte
+ * à qui Stripe réclame une pièce d'identité recevaient le même écran, avec le
+ * même bouton « Réessayer Stripe ». Cette page ne juge plus : elle renvoie vers
+ * `/dashboard/payouts`, qui porte les cinq états.
+ *
+ * ── ② LA refresh_url DOIT REFABRIQUER UN LIEN, PAS AFFICHER UNE IMPASSE ─────
+ * *« La refresh_url doit appeler une méthode sur votre serveur pour créer un
+ * nouveau lien de compte avec les mêmes paramètres et rediriger le compte
+ * connecté vers la nouvelle URL de lien de compte. »*
+ *
+ * Elle est appelée quand le lien a expiré (quelques minutes), a déjà été visité,
+ * ou a été prévisualisé par un client de messagerie. La version précédente
+ * affichait « configuration incomplète » et attendait un clic : le membre
+ * revenait d'un lien périmé et devait redemander lui-même ce que le contrat dit
+ * de refaire automatiquement. **C'est le seul cas où cette page agit** — et son
+ * échec, lui, se dit, parce que la même doc l'exige : *« si un nouveau lien ne
+ * peut pas être généré ou si la redirection échoue, vous devez afficher une
+ * erreur utile. »*
+ *
+ * ── ③ LE RETOUR DANS L'APPLICATION PASSE PAR ICI ────────────────────────────
+ * *« Le mode production n'accepte que HTTPS »* pour les deux URL : un schéma
+ * applicatif (`yamba://`) est donc impossible comme URL de retour Stripe. Quand
+ * la demande vient du téléphone, le serveur ajoute `app=1` et cette page rebondit
+ * vers l'application.
+ *
+ * **L'adresse du rebond est une CONSTANTE, et c'est une décision de sécurité** :
+ * si l'application avait envoyé son adresse pour la faire replacer dans l'URL,
+ * cette page deviendrait une redirection ouverte — un lien fabriqué renverrait
+ * le membre n'importe où. Rien ne voyage ; les deux côtés écrivent la même
+ * chaîne, et une fiche vérifie qu'elle est la même des deux côtés.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useUiPreferences } from "@/components/providers/UiPreferencesProvider";
+import { useTranslations } from "next-intl";
 import useUser from "@/hooks/useUser";
 import apiClient from "@/lib/api-client";
-import { Check, AlertTriangle, Loader2, ArrowRight, RefreshCw } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
-type Status = "loading" | "success" | "incomplete" | "error";
+/**
+ * **Doit être identique à `RETOUR_DANS_L_APP` dans `apps/mobile/src/app/versements.tsx`.**
+ * Une fiche compare les deux fichiers : deux chaînes à garder en phase sans rien
+ * qui l'oblige, c'est le défaut de D110.
+ */
+const RETOUR_DANS_L_APP = "yamba://versements";
 
-function buildCopy(isFr: boolean) {
-  return {
-    loading: isFr ? "Vérification de ton compte Stripe..." : "Verifying your Stripe account...",
-
-    successTitle: isFr ? "Stripe connecté avec succès !" : "Stripe connected successfully!",
-    successSubtitle: isFr
-      ? "Ton espace est prêt. Tu peux maintenant publier des trajets et recevoir des paiements."
-      : "Your space is ready. You can now publish trips and receive payments.",
-
-    incompleteTitle: isFr ? "Configuration Stripe incomplète" : "Stripe setup incomplete",
-    incompleteSubtitle: isFr
-      ? "Il semble que la configuration de ton compte Stripe n'est pas terminée. Tu peux réessayer ou terminer plus tard."
-      : "It looks like your Stripe account setup is not finished. You can retry or finish later.",
-
-    errorTitle: isFr ? "Erreur de vérification" : "Verification error",
-    errorSubtitle: isFr
-      ? "Nous n'avons pas pu vérifier le statut de ton compte Stripe. Réessaie dans quelques instants."
-      : "We couldn't verify your Stripe account status. Please try again in a moment.",
-
-    publishTrip: isFr ? "Publier un trajet" : "Publish a trip",
-    goHome: isFr ? "Retour à l'accueil" : "Go to homepage",
-    retryStripe: isFr ? "Réessayer Stripe" : "Retry Stripe",
-    skipForNow: isFr ? "Terminer sans Stripe" : "Finish without Stripe",
-  };
-}
+/** Là où le membre atterrit sur le site : la page qui porte les cinq états. */
+const PAGE_DES_VERSEMENTS = "/dashboard/payouts";
 
 export default function StripeCallbackPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { lang } = useUiPreferences();
   const { user, isLoading: userLoading } = useUser();
-  const isFr = lang === "fr";
-  const copy = useMemo(() => buildCopy(isFr), [isFr]);
+  const t = useTranslations("versements");
 
-  const [status, setStatus] = useState<Status>("loading");
-  const isRefresh = searchParams.get("refresh") === "true";
+  const depuisLApp = searchParams.get("app") === "1";
+  const lienAExpire = searchParams.get("refresh") === "true";
 
-  // ✅ Ref pour empêcher les appels multiples
-  const hasChecked = useRef(false);
+  const [echec, setEchec] = useState(false);
+  /** Une seule tentative : cette page est appelée une fois, pas en boucle. */
+  const dejaFait = useRef(false);
+
+  /** ② Refabriquer un lien et y aller — le contrat de la `refresh_url`. */
+  const refabriquerLeLien = useCallback(async () => {
+    try {
+      const res = await apiClient.post<{ url?: string }>(
+        "/carrier/onboarding/stripe",
+        // La plateforme VOYAGE avec le nouveau lien : un rafraîchissement parti
+        // du téléphone doit y revenir, sans quoi le membre finirait le parcours
+        // dans un navigateur et l'application ne saurait jamais que c'est fait.
+        { plateforme: depuisLApp ? "app" : "web" },
+        { requireAuth: true }
+      );
+      if (typeof res.data.url === "string" && res.data.url.length > 0) {
+        window.location.href = res.data.url;
+        return;
+      }
+      setEchec(true);
+    } catch {
+      setEchec(true);
+    }
+  }, [depuisLApp]);
 
   useEffect(() => {
     if (userLoading || !user) return;
+    if (dejaFait.current) return;
+    dejaFait.current = true;
 
-    // Si c'est un refresh (Stripe a redirigé car l'utilisateur a abandonné ou le lien a expiré)
-    if (isRefresh) {
-      setStatus("incomplete");
+    if (lienAExpire) {
+      void refabriquerLeLien();
       return;
     }
 
-    // ✅ Ne vérifier qu'UNE SEULE fois
-    if (hasChecked.current) return;
-    hasChecked.current = true;
+    /**
+     * ① On ne LIT PAS le statut ici pour en juger. Le cache du membre est
+     * invalidé (son rôle ou son état d'inscription a pu changer), et la page des
+     * versements relira le serveur elle-même. *Deux lectures du même état à deux
+     * endroits sont deux occasions de ne pas dire la même chose.*
+     */
+    void queryClient.invalidateQueries({ queryKey: ["user"] });
 
-    const checkStatus = async () => {
-      try {
-        const res = await apiClient.get("/carrier/onboarding/stripe/status", {
-          requireAuth: true,
-        });
-
-        const data = res.data;
-
-        if (data.detailsSubmitted && data.chargesEnabled) {
-          setStatus("success");
-          // Invalider le cache user pour mettre à jour le statut dans le header, etc.
-          await queryClient.invalidateQueries({ queryKey: ["user"] });
-        } else {
-          setStatus("incomplete");
-        }
-      } catch {
-        setStatus("error");
-      }
-    };
-
-    checkStatus();
-  }, [user, userLoading, isRefresh, queryClient]);
-
-  const handleRetryStripe = async () => {
-    setStatus("loading");
-    try {
-      const response = await apiClient.post(
-        "/carrier/onboarding/stripe",
-        {},
-        { requireAuth: true }
-      );
-      const { url } = response.data;
-      if (url) {
-        window.location.href = url;
-      } else {
-        setStatus("error");
-      }
-    } catch {
-      setStatus("error");
+    // ③ Le rebond vers l'application. `window.location` et non `router` : la
+    // cible n'est pas une route Next.
+    if (depuisLApp) {
+      window.location.href = RETOUR_DANS_L_APP;
+      /**
+       * **Et on continue quand même vers la page du site.** Si le schéma n'est
+       * pas enregistré — Expo Go, un navigateur de bureau ouvert par erreur —
+       * le rebond ne fait rien du tout et ne lève rien : sans cette ligne, le
+       * membre resterait sur une page de chargement perpétuelle. *Un rebond qui
+       * échoue en silence doit laisser derrière lui un chemin qui marche.*
+       */
     }
-  };
+    router.replace(PAGE_DES_VERSEMENTS);
+  }, [user, userLoading, lienAExpire, depuisLApp, queryClient, refabriquerLeLien, router]);
 
-  const handleSkip = async () => {
-    setStatus("loading");
-    try {
-      await apiClient.post(
-        "/carrier/onboarding/complete",
-        {},
-        { requireAuth: true }
-      );
-      await queryClient.invalidateQueries({ queryKey: ["user"] });
-      router.push("/");
-    } catch {
-      setStatus("error");
-    }
-  };
-
-  if (userLoading || status === "loading") {
+  if (echec) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-4">
-        <div className="text-center">
-          <Loader2 size={32} className="mx-auto animate-spin text-[#FF9900]" />
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-            {copy.loading}
+      <main className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="max-w-sm text-center">
+          <AlertTriangle
+            size={32}
+            className="mx-auto text-amber-600 dark:text-amber-400"
+            aria-hidden="true"
+          />
+          <p className="mt-4 text-[13px] text-slate-600 dark:text-slate-400">
+            {t("ouverture.echec")}
           </p>
+          <button
+            type="button"
+            onClick={() => router.replace(PAGE_DES_VERSEMENTS)}
+            className="mt-6 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+          >
+            {t("titre")}
+          </button>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="px-4">
-      <div className="mx-auto flex min-h-[85vh] max-w-lg items-center justify-center py-10">
-        <div className="w-full text-center">
-
-          {/* Success */}
-          {status === "success" && (
-            <>
-              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                <Check size={40} className="text-green-600 dark:text-green-400" />
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {copy.successTitle}
-              </h1>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {copy.successSubtitle}
-              </p>
-              <div className="mt-8 flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/trips/create")}
-                  className="w-full rounded-lg bg-[#FF9900] px-4 py-3 text-sm font-semibold text-slate-900 shadow-sm transition-colors hover:bg-[#F08700]"
-                >
-                  {copy.publishTrip}
-                  <ArrowRight size={14} className="ml-2 inline" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push("/")}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  {copy.goHome}
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Incomplete */}
-          {status === "incomplete" && (
-            <>
-              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
-                <AlertTriangle size={40} className="text-amber-600 dark:text-amber-400" />
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {copy.incompleteTitle}
-              </h1>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {copy.incompleteSubtitle}
-              </p>
-              <div className="mt-8 flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={handleRetryStripe}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5147E5]"
-                >
-                  <RefreshCw size={14} />
-                  {copy.retryStripe}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSkip}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  {copy.skipForNow}
-                </button>
-              </div>
-            </>
-          )}
-
-          {/* Error */}
-          {status === "error" && (
-            <>
-              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
-                <AlertTriangle size={40} className="text-red-600 dark:text-red-400" />
-              </div>
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {copy.errorTitle}
-              </h1>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                {copy.errorSubtitle}
-              </p>
-              <div className="mt-8 flex flex-col gap-3">
-                <button
-                  type="button"
-                  onClick={handleRetryStripe}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#635BFF] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#5147E5]"
-                >
-                  <RefreshCw size={14} />
-                  {copy.retryStripe}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSkip}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
-                >
-                  {copy.skipForNow}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+    <main className="flex min-h-[70vh] items-center justify-center px-4">
+      <div className="text-center" aria-busy="true">
+        <Loader2 size={32} className="mx-auto animate-spin text-[#FF9900]" aria-hidden="true" />
+        <p className="mt-4 text-[13px] text-slate-500 dark:text-slate-400">{t("chargement")}</p>
       </div>
     </main>
   );

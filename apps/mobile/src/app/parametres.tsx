@@ -67,6 +67,14 @@ import { useVerrou } from '@/lib/verrou-context'; // D154
 
 function ContenuDesParametres() {
   const t = useTranslations('tabs');
+  /**
+   * **Un second espace de noms, et c'est délibéré.** La rangée « Versements »
+   * nomme une DESTINATION ; son titre doit être exactement celui de la page qui
+   * s'ouvre, sans quoi le membre ne sait pas qu'il est arrivé. Le recopier dans
+   * `tabs.json` en ferait deux chaînes à garder en phase — *une source de vérité
+   * que l'on n'importe pas est un commentaire* (D110).
+   */
+  const tv = useTranslations('versements');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
@@ -176,6 +184,26 @@ function ContenuDesParametres() {
           ) : null}
 
           <View style={styles.blocs}>
+            {/* **L'ARGENT EN PREMIER** — l'arbitrage de produit de D149 1B,
+                appliqué ici : c'est la seule chose de cette page dont dépend le
+                fait d'être payé. Le groupe était NOMMÉ dans D149 comme sans
+                destination native ; `versements.tsx` est la première des six à
+                arriver, et c'est la seule raison pour laquelle cette rangée a le
+                droit d'exister (A205 : aucune rangée ne mène nulle part). */}
+            <BlocDeReglages titre={t('parametres.argentTitre')} pied={t('parametres.argentAide')}>
+              {/* **Rien à droite, et c'est un choix.** Une valeur devrait dire
+                  l'état du compte, que cette page ne connaît pas : elle ne fait
+                  aucun appel réseau. *Un état périmé à droite d'une rangée est
+                  pire qu'une rangée muette* — c'est le défaut de D100 (un
+                  contrôle qui affiche une valeur qu'il n'applique pas). L'état
+                  se lit sur la page, qui le lit du serveur. */}
+              <RangeeDeReglage
+                icone="carte-bancaire"
+                libelle={tv('titre')}
+                onPressAction={() => router.push('/versements')}
+              />
+            </BlocDeReglages>
+
             <BlocDeReglages
               titre={t('parametres.preferencesTitre')}
               pied={t('parametres.preferencesAide')}>

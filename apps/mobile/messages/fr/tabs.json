@@ -106,6 +106,8 @@
     "titre": "Paramètres",
     "retour": "Retour",
     "carteAction": "voir mon profil public",
+    "argentTitre": "Argent",
+    "argentAide": "C'est ici que tu vérifies où en est ton compte de versement, et que tu le complètes si Yamba ne peut pas encore t'envoyer l'argent de tes livraisons.",
     "preferencesTitre": "Préférences",
     "preferencesAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct. La langue, elle, suit ton compte sur tous tes appareils — et c'est aussi celle de tes e-mails.",
     "donneesTitre": "Notifications et données",
