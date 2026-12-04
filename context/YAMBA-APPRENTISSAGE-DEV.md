@@ -27759,3 +27759,194 @@ lot 3, un écart annoncé aurait été une porte ouverte.
   jamais être rouge sur du code qu'on n'a pas l'intention de corriger. Sinon il
   est désactivé, et son absence est pire que son inexistence — parce qu'elle
   rassure.
+
+---
+
+# Chapitre — Un défaut dans un composant partagé se compte, il ne se lit pas (D187)
+
+> **Ce que ce chapitre apprend.** Pourquoi la portée d'un bug dans un composant
+> partagé est toujours sous-estimée. Comment offrir une option sans dupliquer
+> l'interface qui la sert. Pourquoi une fiche doit comparer des **ensembles** et
+> non des listes. Et deux erreurs jumelles dans ma propre fiche : **une
+> interdiction trop large**, et **un comptage qui rate les emballages**.
+
+## 1. Le retour nommait une porte ; la cause en servait dix
+
+Le signalement était précis : *« les écrans Session expirée doivent offrir les
+mêmes options de connexion que la page principale »*. Une ligne en est la cause :
+
+```ts
+const peutDemanderUnCode = !isModal && heroVisual !== undefined;
+```
+
+Le réflexe est de corriger « la fenêtre de session expirée ». Le comptage dit
+autre chose :
+
+```sh
+$ grep -rln "<AuthGateModal\|<BookingAuthGateModal" apps/user-ui/src --include="*.tsx"
+# dix fichiers
+```
+
+Session expirée, favoris, alerte de trajet, suivi d'un Voyageur, signalement,
+partage, et la réservation sur trois surfaces. **Neuf autres portes étaient
+privées du même moyen de connexion, et personne ne l'avait signalé.**
+
+> D93 disait : *une règle écrite DANS le composant qui s'en sert ne protège qu'une
+> page.* Pris par l'autre bout : **une règle écrite dans un composant partagé se
+> corrige une fois et paie partout** — et sa portée se compte, elle ne se lit
+> pas.
+
+## 2. Offrir une option sans dupliquer l'interface qui la sert
+
+Le refus initial avait une bonne raison, écrite dans le code : `OtpVerifyView`
+**est** une page — colonne d'attente, bouton « ouvrir ma boîte mail », trois
+compteurs. L'imbriquer dans une fenêtre demanderait une **seconde interface de
+saisie de code**, et D97 venait d'en fusionner deux après onze jours de
+divergence silencieuse.
+
+Trois issues possibles :
+
+| | |
+|---|---|
+| **A** — imbriquer `OtpVerifyView` dans la fenêtre | recrée l'interface que D97 a fusionnée |
+| **B** — ne pas offrir l'option | le défaut d'origine |
+| **C** — offrir l'option, **ouvrir la page pour la servir** | ✅ |
+
+C gagne parce que **les pièces existaient déjà** : `/login` lit `?redirect=`
+(retour à la page visée) et `?email=` (D167 bis). Le membre retrouve son adresse
+et sa destination.
+
+> *Avant d'ajouter un mécanisme, cherchez ce que les lots précédents ont laissé.*
+
+Et la forme compte autant que la décision :
+
+```ts
+const onDemanderUnCode = async () => {
+  if (codePending || loginMutation.isPending) return;
+  if (isModal) { router.push(pageDeConnexionPourLeCode()); return; }   // ← aiguillage
+  // … la page demande le code
+};
+```
+
+**L'aiguillage vit dans le gestionnaire, pas dans le balisage.** Les deux points
+d'offre du formulaire restent identiques — *dupliquer le balisage pour changer un
+comportement est la façon la plus sûre de les faire diverger.*
+
+Détail qui évite un vrai dégât : l'aiguillage sort **avant** la requête réseau.
+Sinon l'e-mail part, et le membre se retrouve devant une fenêtre incapable de
+recevoir le code. *Un geste qui réussit à moitié est pire qu'un geste qui renvoie
+ailleurs.*
+
+## 3. Une fiche compare des ensembles, pas une liste
+
+La tentation :
+
+```ts
+expect(fenetre).toContain('Google');
+expect(fenetre).toContain('Facebook');
+expect(fenetre).toContain('code');     // … et les deux autres
+```
+
+Cette fiche serait **verte le jour où l'on ajoute un sixième moyen à la page
+seulement** — c'est-à-dire exactement le défaut qu'on vient de corriger. Elle
+pinne une liste, pas une propriété.
+
+La formulation qui tient inverse la question :
+
+```ts
+const porteurs = [...source.matchAll(/const\s+([A-Za-z]+)\s*=\s*!isModal\s*&&/g)];
+expect(porteurs.filter((nom) => !(nom in CONDITIONS_LEGITIMES))).toEqual([]);
+```
+
+Elle ne demande pas « ces cinq options sont là » mais **« aucune option n'est
+retirée à la fenêtre »**. Un sixième moyen conditionné à `!isModal` la fait
+rougir sans qu'on ait rien écrit.
+
+> *Une fiche qui énumère vieillit ; une fiche qui interdit une forme tient.*
+
+## 4. Première erreur jumelle : une interdiction trop large
+
+Mon premier jet refusait **tout** `!isModal &&`. Il a rougi sur :
+
+```ts
+const justVerified = !isModal && searchParams.get("verified") === "1";
+```
+
+Et c'est **légitime** : `?verified=1` arrive par l'URL, et une fenêtre n'a pas
+d'URL propre. Le bandeau de confirmation d'inscription n'a aucun sens dedans.
+
+Deux issues : affaiblir le motif, ou **nommer l'exception**.
+
+```ts
+const CONDITIONS_LEGITIMES: Record<string, string> = {
+  justVerified: "`?verified=1` arrive par l'URL : une fenêtre n'a pas d'URL propre…",
+};
+```
+
+> **Une interdiction trop large se fait désactiver ; une liste nommée se
+> discute.**
+
+Et comme toute liste d'exceptions de ce dépôt, elle est gardée **dans les deux
+sens** : la raison est obligatoire, et une entrée qui n'a plus d'objet rougit.
+
+## 5. Seconde erreur jumelle : un comptage qui rate les emballages
+
+Ma fiche comptait les porteurs ainsi :
+
+```ts
+return /<AuthGateModal|SESSION_EXPIRED_EVENT/.test(s)
+    && !chemin.endsWith('AuthGateModal.tsx');
+```
+
+Deux fautes dans deux lignes :
+
+1. le motif cherche `<AuthGateModal`, donc il **rate les trois écrans qui montent
+   le wrapper** `<BookingAuthGateModal` ;
+2. `endsWith('AuthGateModal.tsx')` **exclut aussi
+   `BookingAuthGateModal.tsx`** — le wrapper lui-même, qui est une porte.
+
+Résultat : **six portes comptées là où il y en a dix**. Et c'est la fiche qui m'a
+fait recompter, après que j'avais annoncé « neuf » dans un message.
+
+```ts
+const PARTAGES = ['AuthGateModal.tsx', 'LoginForm.tsx'];   // noms EXACTS
+return /<[A-Za-z]*AuthGateModal|SESSION_EXPIRED_EVENT/.test(s);   // la FAMILLE
+```
+
+> **Un comptage qui vise un balisage rate les emballages ; on vise la famille.**
+> Et `endsWith` sur un nom de fichier attrape tout ce qui finit pareil — un
+> préfixe suffit à le tromper.
+
+Les deux erreurs ont la même racine : **j'ai écrit un motif pour le cas que
+j'avais sous les yeux**, pas pour la forme que je voulais interdire ou compter.
+
+## 6. Dire ce qu'on ne fait pas
+
+Le brief demandait les deux fronts. Le téléphone n'avait **rien** à faire :
+`identity-gate.tsx` pousse `/login`, la vraie page, donc toutes les options y
+sont par construction.
+
+> *Une porte vers la page complète EST toutes les options.*
+
+Le dire est plus utile que d'inventer un changement pour tenir une symétrie de
+façade — et l'entrée du registre l'écrit, pour qu'un lecteur pressé ne croie pas
+le lot à moitié fait.
+
+De même, l'écart final est **nommé** : dans la fenêtre, le chemin du code change
+de surface. Ce n'est pas l'expérience des quatre autres moyens.
+
+> *Entre une option absente et une option qui change de surface, la seconde est
+> honnête ; la première est un mensonge d'interface.*
+
+## 7. Pour aller plus loin
+
+- **Open redirect** : `sanitizeRedirect` refuse tout ce qui ne commence pas par
+  un `/` unique. C'est la défense minimale (OWASP « Unvalidated Redirects »), et
+  la fiche l'**éprouve** au lieu de vérifier sa présence — `javascript:`, `//`,
+  `https://` sont joués.
+- **Modale vs page pour un flux à étapes** : la règle utile est « combien d'état
+  l'étape porte-t-elle ? ». Un mot de passe, c'est un champ ; un code avec
+  compteur de validité, relance et lien vers la boîte mail, c'est une page.
+- **Compter la portée d'un bug** : `grep -rln` sur le composant fautif avant
+  d'écrire le correctif. Le chiffre change souvent la façon de corriger — ici il
+  a transformé « un écran » en « une ligne qui paie dix fois ».

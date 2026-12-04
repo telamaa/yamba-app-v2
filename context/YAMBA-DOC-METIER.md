@@ -13735,3 +13735,41 @@ aurait été faux.**
 | 4 | Inscrire une couleur au recensement sans raison | refusé : la raison est obligatoire |
 | 5 | Corriger une couleur recensée sans retirer sa ligne | la CI rougit : l'entrée n'a plus d'objet |
 | 6 | Boutons Stripe, Facebook, Google | couleurs de marque **inchangées** — elles ne sont pas les nôtres |
+
+---
+
+# D187 — Se reconnecter par le moyen qu'on utilise — 04/12/2026
+
+## Le besoin
+
+Un membre dont la session expire pendant une réservation voit une fenêtre de
+reconnexion. **Son moyen de connexion habituel pouvait y être absent** : le code
+par e-mail n'était offert que sur la page de connexion, jamais dans la fenêtre.
+
+Et la même absence frappait **neuf autres portes** : ajouter un favori, créer une
+alerte, suivre un Voyageur, signaler, partager un trajet, réserver.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-SES-01** | Toute fenêtre de reconnexion offre **les mêmes moyens de connexion** que la page principale. |
+| **RG-SES-02** | Les deux surfaces emploient **le même composant** : une seule liste de moyens à tenir. |
+| **RG-SES-03** | La saisie d'un code reçu par e-mail se fait **sur une page**, jamais dans une fenêtre : elle demande une colonne d'attente et trois compteurs. |
+| **RG-SES-04** | En passant de la fenêtre à la page, le membre **ne retape pas son adresse** et **retrouve la page où il était**. |
+| **RG-SES-05** | Aucun e-mail de code ne part d'une surface incapable de le faire saisir. |
+| **RG-SES-06** | Une destination de retour **externe au site** est refusée. |
+| **RG-SES-07** | Sur le téléphone, la porte d'identité ouvre **la page de connexion complète** : toutes les options y sont par construction. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Laisser la session expirer sur `/dashboard/messages` | la fenêtre s'ouvre, et elle offre **cinq** moyens dont **« Se connecter par code »** |
+| 2 | Toucher « Se connecter par code » dans la fenêtre | la page de connexion s'ouvre, **l'adresse déjà remplie** |
+| 3 | Y demander le code, le saisir | retour **sur `/dashboard/messages`**, là où on était |
+| 4 | Ne rien avoir tapé, puis toucher « Se connecter par code » | la page s'ouvre avec le champ vide — aucun e-mail n'est parti |
+| 5 | Ajouter un favori sans être connecté | **même fenêtre, mêmes cinq moyens** |
+| 6 | Réserver sans être connecté | idem |
+| 7 | Bidouiller `?redirect=https://ailleurs.example` | refusé : on revient à l'accueil |
+| 8 | Sur le téléphone, ouvrir un onglet protégé | la porte mène à la page de connexion **complète** |
