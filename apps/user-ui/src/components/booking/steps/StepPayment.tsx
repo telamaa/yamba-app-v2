@@ -98,7 +98,7 @@ export default function StepPayment({ price, intent, intentLoading, intentError,
           </div>
         ) : intent.provider === "FAKE" ? (
           <div className="flex items-start gap-3 text-[13px] text-slate-700 dark:text-slate-300">
-            <span className="mt-0.5 rounded-md bg-[#0F766E]/10 p-1.5 text-[#0F766E] dark:bg-[#0F766E]/30 dark:text-teal-300">
+            <span className="mt-0.5 rounded-md bg-teal-700/10 p-1.5 text-teal-700 dark:bg-teal-700/30 dark:text-teal-300">
               <FlaskConical size={16} />
             </span>
             <p>{t("step4.testMode", { amount: amountLabel })}</p>

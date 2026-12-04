@@ -139,7 +139,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
             <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.reminders}</p>
             <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.remindersSub}</p>
           </div>
-          <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className={`relative h-6 w-11 shrink-0 rounded-full transition ${reminders ? "bg-[#0F766E]" : "bg-slate-300 dark:bg-slate-700"}`}>
+          <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className={`relative h-6 w-11 shrink-0 rounded-full transition ${reminders ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
             <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${reminders ? "left-[22px]" : "left-0.5"}`} />
           </button>
         </div>
@@ -151,7 +151,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
               <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.analytics}</p>
               <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.analyticsSub}</p>
             </div>
-            <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className={`relative h-6 w-11 shrink-0 rounded-full transition ${analytics ? "bg-[#0F766E]" : "bg-slate-300 dark:bg-slate-700"}`}>
+            <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className={`relative h-6 w-11 shrink-0 rounded-full transition ${analytics ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${analytics ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </div>

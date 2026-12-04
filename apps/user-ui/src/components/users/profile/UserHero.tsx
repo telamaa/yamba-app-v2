@@ -61,7 +61,7 @@ export default function UserHero({ user }: Props) {
                   user.reputation.carrier.level === "TOP"
                     ? "bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
                     : user.reputation.carrier.level === "CONFIRMED"
-                      ? "bg-teal-50 text-[#0F766E] dark:bg-teal-950/40 dark:text-teal-300"
+                      ? "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300"
                       : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 }`}
               >
@@ -75,7 +75,7 @@ export default function UserHero({ user }: Props) {
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   user.reputation.shipper.level === "TOP"
                     ? "bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
-                    : "bg-teal-50 text-[#0F766E] dark:bg-teal-950/40 dark:text-teal-300"
+                    : "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300"
                 }`}
               >
                 <Star size={11} strokeWidth={2.5} />

@@ -168,7 +168,7 @@ function RecapCard({
       {/* ANO-WEB-37 (recette 5.12) — devis indisponible (poids vide, taille manquante…) : l'indice, JAMAIS « 0 € » */}
       {price.quote === null && price.quoteError ? (
         <div className="px-5">
-          <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-[#B45309] dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+          <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
             {t(`summary.quoteHint.${price.quoteError}`)}
           </div>
         </div>
@@ -188,7 +188,7 @@ function RecapCard({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-[#B45309] dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
+            <div className="mb-1 rounded-md bg-[#FFF6E8] px-2.5 py-1.5 text-[11px] text-amber-700 dark:bg-[#FF9900]/10 dark:text-[#FFB84D]">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}

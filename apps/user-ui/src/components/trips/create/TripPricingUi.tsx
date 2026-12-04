@@ -301,7 +301,7 @@ export function FairPriceGauge({
       ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
       : verdict === "high"
         ? "text-slate-900 dark:text-[#FFB84D]"
-        : "text-[#0F766E] dark:text-teal-400";
+        : "text-teal-700 dark:text-teal-400";
   const verdictBg = verdict === "high" ? MANGO_10 : verdict === "ok" ? TEAL_10 : undefined;
 
   return (
@@ -312,7 +312,7 @@ export function FairPriceGauge({
           style={{ width: `${lowPct}%` }}
         />
         <div
-          className="absolute inset-y-0 bg-[#0F766E]/10 dark:bg-[#0F766E]/35"
+          className="absolute inset-y-0 bg-teal-700/10 dark:bg-teal-700/35"
           style={{ left: `${lowPct}%`, width: `${highPct - lowPct}%` }}
         />
         <div
@@ -554,7 +554,7 @@ export function NetGainCard({ title, amount, sub }: { title: string; amount: num
   const tag = intlTagFor(useLocale());
   return (
     <div
-      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl border border-[#0F766E]/20 px-4 py-3"
+      className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-xl border border-teal-700/20 px-4 py-3"
       style={{
         background:
           "linear-gradient(135deg, rgba(15,118,110,0.08) 0%, rgba(255,153,0,0.06) 100%)",

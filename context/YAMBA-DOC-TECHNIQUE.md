@@ -31980,3 +31980,158 @@ découpage prouve qu'il a découpé** avant de chercher.
 **Trois mutations jouées** : durée changée dans le module sans le CSS (1 rouge),
 auréole qui ne disparaît plus en mouvement réduit (1), auréole qui intercepte les
 clics (1). Toutes rouges, vertes après restauration.
+
+---
+
+# D184 — Une couleur de la palette porte son nom (lot 1/3) — 04/12/2026
+
+Branche `chore/couleurs-un-seul-domicile`. **Aucun changement visuel**, et c'est
+prouvé plutôt qu'affirmé.
+
+## Mon premier chiffre était faux, et le vrai comptage a changé le lot
+
+J'avais annoncé « 426 couleurs en dur ». C'était le compte du seul `#FF9900`.
+Mesuré pour de bon :
+
+| | |
+|---|---|
+| occurrences hexadécimales dans `apps/user-ui/src` | **894** |
+| fichiers | **175** |
+| teintes distinctes | **68** |
+| jetons déclarés dans `tailwind.config.js` | **0** |
+
+> *Un chiffre annoncé sans être mesuré est une impression déguisée en fait* — et
+> celui-là était faux d'un facteur deux.
+
+Mais le comptage a fait mieux que corriger un chiffre : **il a séparé deux
+maladies**, en confrontant chaque littéral à `tailwindcss/colors` du paquet
+installé.
+
+| | occurrences | remède |
+|---|---|---|
+| des couleurs **qui sont la palette de Tailwind**, écrites en hexadécimal | **185** | écrire leur nom. **Aucun jeton à créer** |
+| la **famille du mangue**, absente de Tailwind | **709** | un vrai jeton — **lot 2** |
+
+`#0F766E` **est** `teal-700`. `#B45309` **est** `amber-700`. `#2DD4BF` **est**
+`teal-400`. Ces couleurs avaient déjà un nom ; personne ne l'avait écrit.
+
+## La substitution, et la preuve de son innocuité
+
+128 occurrences dans 51 fichiers, sur une **liste blanche de six préfixes**, tous
+comptés avant d'écrire une ligne :
+
+| préfixe | occurrences |
+|---|---|
+| `text` | 90 |
+| `bg` | 16 |
+| `decoration` | 8 |
+| `fill` | 6 |
+| `border` | 6 |
+| `ring` | 2 |
+
+**La preuve ne se relit pas, elle se mesure.** La feuille CSS a été produite
+avant et après (`npx tailwindcss --minify`), puis les deux ont été normalisées —
+tout `#RRGGBB` et tout `rgb(r g b)` ramenés au même triplet :
+
+```
+teintes distinctes  avant 114 · après 114
+TEINTES DISPARUES : 0
+TEINTES APPARUES  : 0
+```
+
+Le contrefactuel était cher : **une seule teinte mal mappée** serait passée
+inaperçue en relecture d'un diff de 51 fichiers, et aurait changé une couleur sur
+un écran que personne n'ouvre en recette. La feuille perd 710 octets au passage —
+conséquence, pas objectif.
+
+## Deux risques écartés par la mesure, pas par la confiance
+
+**① Les modificateurs d'opacité.** 13 des 128 en portent un (`bg-[#0F766E]/10`,
+`decoration-[#2DD4BF]/40`). La substitution les préserve — `bg-teal-700/10`
+produit la même couleur — mais *c'est le genre de détail qui transforme un `sed`
+naïf en régression invisible*.
+
+**② Les utilitaires d'opacité héritées.** `text-opacity-*` / `bg-opacity-*` :
+**zéro occurrence**, vérifié. C'était le **seul** endroit où passer d'une valeur
+arbitraire à une valeur de thème change un *comportement* et pas seulement une
+déclaration — une valeur de thème passe par `--tw-text-opacity`, une valeur
+arbitraire non.
+
+**Et les dégradés ne sont pas touchés, par construction** : le motif exige le
+crochet fermant juste après les six chiffres, donc
+`bg-[linear-gradient(…#0F766E…)]` reste intact. *Un balayage qui ne sait pas
+s'arrêter finit par être désactivé.*
+
+## Les alias dépréciés de Tailwind, et pourquoi ce n'est pas un détail
+
+`tailwindcss/colors` exporte encore `blueGray`, `coolGray`, `trueGray`,
+`warmGray` et `lightBlue` — mêmes hexadécimaux que `slate`, `gray`, `neutral`,
+`stone`, `sky`, et un **avertissement à l'import**.
+
+Une table construite naïvement aurait écrit `text-blueGray-400` dans six
+fichiers : du code neuf portant un nom déprécié le jour de sa naissance.
+
+> *Quand une bibliothèque garde deux noms pour une valeur, le choix du nom est
+> une décision, pas une lecture.*
+
+## Le garde, et ce qu'il refuse de garder
+
+`apps/user-ui/src/lib/couleurs-nommees.spec.ts` **importe `tailwindcss/colors`
+pour de vrai** : recopier les couples hexadécimal → nom dans la fiche ferait une
+table de plus, qui se périmerait à la prochaine montée de Tailwind sans que rien
+ne le dise.
+
+Et **le message d'échec porte le remplacement**, délibérément :
+
+```
+src/components/users/profile/UserHero.tsx : text-[#0F766E] → text-teal-700
+```
+
+*Une fiche qui dit « il reste des couleurs en dur » fait rouvrir l'enquête à
+chaque fois.*
+
+**Ce que la fiche ne garde pas encore, et c'est nommé** : elle n'interdit pas
+`#FF9900`, parce qu'il n'a **pas encore de remède**. *Un garde qui interdirait ce
+qui n'a pas de solution serait désactivé le jour même.* Elle **compte** la dette
+restante entre 300 et 500 — donc **le jour où le lot 2 passe, elle rougit**, et
+c'est le rappel : *une borne qui ne bouge jamais est une borne que personne ne
+relit.*
+
+## Ce que ce lot ne fait pas
+
+- aucun jeton créé (lot 2) ;
+- les **styles en ligne** (`style={{ backgroundColor: '#FF9900' }}`) intouchés :
+  ils ne peuvent pas devenir des classes sans changer les composants, et un lot
+  mécanique ne change pas de composant ;
+- les teintes hors charte (dégradés d'illustration, couleurs uniques) **pas
+  encore recensées** — lot 3.
+
+## À ma charge, parce que la dette n'est pas seulement historique
+
+Les 175 fichiers sont apparus **entre mars et septembre 2026** — le site a été
+construit avant que la discipline du design system ne soit resserrée.
+
+**Mais D168 et D173 ont appliqué trois `bg-[#FF9900]` / `text-[#FF9900]` le
+04/12**, dans la même journée où j'écrivais la règle. J'ai suivi le motif
+dominant du fichier au lieu de la règle du dépôt — *exactement le défaut de D105,
+dont l'arrêt fautif avait été ajouté la veille en copiant son voisin immédiat.*
+Et la PR #513 affirmait « ce lot n'en ajoute aucune » : vrai pour cette PR, faux
+pour la journée.
+
+> **La règle n'est pas tenue par celui qui l'écrit ; elle est tenue par la
+> fiche.**
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 771 (46 suites) | **779** (47 suites, +8) |
+| couleurs de la palette écrites en hexa | 185 | **0** pour les six préfixes d'utilitaire |
+| teintes résolues dans la feuille CSS | 114 | **114** |
+
+11 typecheck verts, miroir i18n parfait, `nx build user-ui` compile,
+`next-env.d.ts` réécrit par le build puis restauré, **zéro dépendance nouvelle**.
+
+**Deux mutations jouées** : une rechute en hexadécimal (1 rouge, avec le
+remplacement dans le message), un balayage rendu aveugle (3 rouges). Vertes après
+restauration.

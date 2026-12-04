@@ -59,7 +59,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
 
   return (
     <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-16" role="alert" aria-live="assertive">
-      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#FF9900]/15 text-[#B45309] dark:text-[#FFAE33]">
+      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#FF9900]/15 text-amber-700 dark:text-[#FFAE33]">
         <AlertTriangle size={24} aria-hidden />
       </div>
       <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t("title")}</h1>

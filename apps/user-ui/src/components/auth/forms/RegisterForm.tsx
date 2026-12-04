@@ -313,9 +313,9 @@ export default function RegisterForm({ heroVisual }: Props) {
 
   // 🎨 Style des liens CGU/Privacy — teal plus vif + underline subtil avec offset (pattern Stripe)
   const cguLinkClass =
-    "font-medium text-[#0D9488] underline underline-offset-2 decoration-[#0D9488]/40 " +
-    "hover:decoration-[#0D9488] " +
-    "dark:text-[#2DD4BF] dark:decoration-[#2DD4BF]/40 dark:hover:decoration-[#2DD4BF]";
+    "font-medium text-teal-600 underline underline-offset-2 decoration-teal-600/40 " +
+    "hover:decoration-teal-600 " +
+    "dark:text-teal-400 dark:decoration-teal-400/40 dark:hover:decoration-teal-400";
 
   return (
     <main className={conteneurDePage()}>

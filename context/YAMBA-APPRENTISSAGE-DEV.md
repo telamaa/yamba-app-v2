@@ -27015,3 +27015,290 @@ Ce que ce lot fait à la place, et qui est actionnable :
   lire.
 - **Tests de mutation** : trois mutations ici, et surtout **la fiche a été fausse
   avant d'être juste**. Une fiche qu'on n'a jamais vue rougir est une hypothèse.
+
+---
+
+# Chapitre — Prouver qu'une substitution de masse n'a rien changé (D184)
+
+> **Ce que ce chapitre apprend.** Comment compter une dette avant de la
+> rembourser, et pourquoi le comptage change souvent la nature du travail.
+> Comment **prouver** qu'un remplacement dans 51 fichiers n'a modifié aucun
+> pixel, au lieu de relire un diff. Pourquoi une valeur arbitraire et une valeur
+> de thème ne sont pas tout à fait interchangeables en Tailwind. Et comment
+> écrire un garde qui **n'interdit pas ce qui n'a pas de remède**.
+
+## 1. Compter d'abord — le chiffre décide du travail
+
+J'ai annoncé « 426 couleurs en dur ». C'était le compte d'**une seule** teinte.
+Le vrai :
+
+```sh
+$ grep -rhoiE "#[0-9a-f]{6}\b" apps/user-ui/src --include="*.ts*" | wc -l
+894
+$ grep -rliE "#[0-9a-f]{6}\b" apps/user-ui/src --include="*.ts*" | wc -l
+175
+$ grep -rhoiE "#[0-9a-f]{6}\b" apps/user-ui/src --include="*.ts*" \
+    | tr 'a-f' 'A-F' | sort -u | wc -l
+68
+```
+
+> *Un chiffre annoncé sans être mesuré est une impression déguisée en fait.*
+
+Mais le comptage a fait mieux que corriger un chiffre. En confrontant chaque
+littéral à la palette de l'outil :
+
+```js
+const c = require('tailwindcss/colors');
+// … construire hex → nom …
+// 185 occurrences SONT déjà dans la palette. 709 non.
+```
+
+**Deux maladies, deux remèdes.** `#0F766E` *est* `teal-700` : cette couleur avait
+déjà un nom, personne ne l'avait écrit. Elle ne demande **aucune décision**.
+`#FF9900` n'existe pas dans Tailwind : il lui faut un jeton, donc un arbitrage de
+nommage, donc un autre lot.
+
+Sans ce comptage, le lot aurait été « créer 68 jetons » — un travail quatre fois
+plus gros, avec 68 décisions de nommage, dont la plupart pour des couleurs qui ne
+sont pas de la charte.
+
+## 2. Une valeur arbitraire et une valeur de thème ne sont pas identiques
+
+C'est le piège technique du lot. Tailwind n'émet pas le même CSS :
+
+```css
+/* valeur arbitraire */
+.text-\[\#0F766E\] { color: #0F766E; }
+
+/* valeur de thème */
+.text-teal-700 {
+  --tw-text-opacity: 1;
+  color: rgb(15 118 110 / var(--tw-text-opacity));
+}
+```
+
+La **couleur rendue** est la même, la **déclaration** non. Conséquence : il
+existe un cas où la substitution change un comportement — les utilitaires
+d'opacité héritées :
+
+```html
+<!-- avant : aucun effet, la valeur arbitraire n'a pas de variable -->
+<p class="text-[#0F766E] text-opacity-50">
+<!-- après : l'opacité s'applique -->
+<p class="text-teal-700 text-opacity-50">
+```
+
+Donc on vérifie **avant** de substituer :
+
+```sh
+$ grep -rhoE "(text|bg|border|ring)-opacity-[0-9]+" apps/user-ui/src --include="*.ts*"
+# zéro occurrence
+```
+
+Zéro. Le risque n'existe pas dans ce dépôt — mais il fallait le savoir, pas
+l'espérer. Et les modificateurs modernes (`bg-teal-700/10`) marchent avec les
+deux formes : 13 des 128 en portaient un.
+
+## 3. Prouver qu'une substitution n'a rien changé
+
+Relire un diff de 51 fichiers ne prouve rien : **une seule teinte mal mappée
+passerait**, et se verrait sur un écran que personne n'ouvre en recette.
+
+La preuve se construit en trois lignes de méthode :
+
+```sh
+# ① la feuille AVANT
+npx tailwindcss -c tailwind.config.js -i src/app/global.css -o avant.css --minify
+# ② la substitution
+# ③ la feuille APRÈS
+npx tailwindcss -c tailwind.config.js -i src/app/global.css -o apres.css --minify
+```
+
+Puis on **normalise** : les deux syntaxes doivent être ramenées au même espace.
+
+```python
+def couleurs(chemin):
+    css = open(chemin).read()
+    out = Counter()
+    for h in re.findall(r'#([0-9a-fA-F]{6})\b', css):
+        v = h.upper()
+        out[(int(v[0:2],16), int(v[2:4],16), int(v[4:6],16))] += 1
+    for r,g,b in re.findall(r'rgb\((\d+)\s+(\d+)\s+(\d+)', css):
+        out[(int(r), int(g), int(b))] += 1
+    return out
+```
+
+Résultat :
+
+```
+teintes distinctes  avant 114 · après 114
+TEINTES DISPARUES : 0
+TEINTES APPARUES  : 0
+```
+
+**C'est ça, une preuve.** Elle ne dépend pas de mon attention, elle ne se fatigue
+pas au quarantième fichier, et elle aurait crié sur une seule erreur de table.
+
+La leçon se généralise : *pour prouver qu'une transformation de masse est
+neutre, trouvez l'invariant qu'elle doit préserver et mesurez-le des deux
+côtés.* Ici c'est l'ensemble des couleurs résolues. Pour un renommage de
+variables, ce serait l'AST. Pour une migration de données, le nombre de lignes
+par état.
+
+## 4. Une liste blanche vaut mieux qu'une regex gourmande
+
+Le réflexe dangereux :
+
+```js
+source.replace(/[a-z-]+-\[(#[0-9a-f]{6})\]/gi, …)   // ← trop large
+```
+
+`[a-z-]+` attrape n'importe quel préfixe, y compris un qui n'est pas un
+utilitaire de couleur. On énumère donc **ce que le site emploie réellement**,
+avant d'écrire une ligne :
+
+```sh
+$ grep -rhoiE "[a-z][a-z-]*-\[#(0F766E|B45309|2DD4BF|…)\]" apps/user-ui/src \
+    | sed -E 's/-\[#.*//' | sort | uniq -c | sort -rn
+  90 text
+  16 bg
+   8 decoration
+   6 fill
+   6 border
+   2 ring
+```
+
+Six préfixes, tous de vraies utilitaires de couleur, tous comptés. La liste
+blanche devient le motif :
+
+```js
+const PREFIXES = ['text','bg','decoration','fill','border','ring'];
+const motif = new RegExp(`\\b(${PREFIXES.join('|')})-\\[(#[0-9a-fA-F]{6})\\]`, 'g');
+```
+
+Et une propriété précieuse tombe gratuitement : **les dégradés sont intacts**.
+Le motif exige le crochet fermant juste après les six chiffres, donc
+`bg-[linear-gradient(135deg,#0F766E,#FF9900)]` ne correspond pas.
+
+> *Un balayage qui ne sait pas s'arrêter finit par être désactivé.*
+
+## 5. Le piège des alias dépréciés
+
+`tailwindcss/colors` exporte encore cinq familles renommées depuis la v2/v3 :
+
+| exporté | nom canonique | mêmes valeurs ? |
+|---|---|---|
+| `blueGray` | `slate` | oui |
+| `coolGray` | `gray` | oui |
+| `trueGray` | `neutral` | oui |
+| `warmGray` | `stone` | oui |
+| `lightBlue` | `sky` | oui |
+
+Elles **avertissent à l'import**. Une table `hex → nom` construite naïvement les
+rencontre d'abord ou ensuite selon l'ordre d'itération, et peut faire écrire
+`text-blueGray-400` : **du code neuf portant un nom déprécié le jour de sa
+naissance.**
+
+```js
+const DEPRECIES = new Set(['lightBlue','warmGray','trueGray','coolGray','blueGray']);
+for (const [famille, v] of Object.entries(c)) {
+  if (DEPRECIES.has(famille)) continue;
+  // …
+}
+```
+
+> *Quand une bibliothèque garde deux noms pour une valeur, le choix du nom est
+> une décision, pas une lecture.*
+
+## 6. Un garde qui lit l'outil, et qui dit quoi faire
+
+Deux propriétés de ce garde valent d'être copiées.
+
+**① Il importe la table, il ne la recopie pas.**
+
+```ts
+import couleursDeTailwind from 'tailwindcss/colors';
+```
+
+Recopier les 200+ couples dans la fiche en ferait une table à maintenir, qui se
+périmerait à la prochaine montée de Tailwind **sans que rien ne le dise**.
+
+**② Son message d'échec porte le remplacement.**
+
+```ts
+const message = trouvees.slice(0, 12)
+  .map((v) => `  ${v.fichier} : ${v.ecrit} → ${v.attendu}`).join('\n');
+expect(trouvees.length === 0 ? '' : `\n${message}`).toBe('');
+```
+
+Ce qui donne, sur une rechute réelle :
+
+```
+src/components/users/profile/UserHero.tsx : text-[#0F766E] → text-teal-700
+```
+
+*Une fiche qui dit « il reste des couleurs en dur » fait rouvrir l'enquête à
+chaque fois.* Le `toBe('')` est une astuce utile : Jest affiche la chaîne reçue
+en entier, donc le diagnostic arrive dans le rapport d'échec sans ligne de code
+supplémentaire.
+
+## 7. Ne jamais interdire ce qui n'a pas de remède
+
+Tentation : ajouter `expect(hex).toHaveLength(0)` pour **tout** hexadécimal, et
+déclarer la dette fermée. Elle serait rouge sur 709 occurrences, et quelqu'un la
+désactiverait dans la semaine.
+
+> **Un garde qui interdit ce qui n'a pas de solution est un garde qui sera
+> retiré.**
+
+Ce que fait la fiche à la place : elle **compte** la dette restante, avec une
+fourchette.
+
+```ts
+expect(restantes).toBeGreaterThan(300);
+expect(restantes).toBeLessThan(500);
+```
+
+Lu vite, c'est bizarre : une fiche qui exige qu'il reste des défauts ? Lu bien,
+c'est un **rappel qui ne s'oublie pas** : le jour où le lot 2 ramène ce nombre à
+zéro, **la borne rougit**, et il faut la mettre à jour en connaissance de cause.
+
+> *Une borne qui ne bouge jamais est une borne que personne ne relit.*
+
+C'est la même idée que les `it.failing` du dépôt (un écart ouvert porte l'attendu
+**correct**, et passe au rouge le jour de sa correction), appliquée à un volume
+au lieu d'un cas.
+
+## 8. La règle n'est pas tenue par celui qui l'écrit
+
+Le fait désagréable de ce lot : les 175 fichiers datent de mars à septembre
+2026 — **mais deux de mes propres lots du 04/12 ont ajouté trois
+`bg-[#FF9900]`**, le jour même où j'écrivais la règle. J'ai copié le motif
+dominant du fichier au lieu de la règle du dépôt.
+
+C'est, mot pour mot, le défaut de D105 : *l'arrêt que l'utilisateur a signalé
+avait été ajouté la veille, en copiant son voisin immédiat plutôt que le motif
+dominant — le défaut dénoncé, commis en le corrigeant.*
+
+> **Une règle écrite dans un document est une intention ; une règle tenue par
+> une fiche est une règle.**
+
+C'est la seule conclusion opérationnelle : ne comptez pas sur la discipline, y
+compris la vôtre. Mettez la règle dans la CI.
+
+## 9. Pour aller plus loin
+
+- **Codemods** : pour des transformations qui touchent l'AST (renommer un
+  composant, changer une signature), `jscodeshift` ou `ts-morph` valent mieux
+  qu'une regex. Ici la cible était une **chaîne dans un attribut**, et une regex
+  avec liste blanche était le bon outil — le choix se fait sur ce qu'on
+  transforme, pas par principe.
+- **Tailwind et les jetons** : en v3 les couleurs vivent dans
+  `theme.extend.colors` ; en v4 elles se déclarent en CSS avec `@theme`. Le lot 2
+  de cette série reste en v3.
+- **Invariants de refactor** : la technique du §3 (mesurer l'invariant des deux
+  côtés) s'applique partout — nombre de routes servies, schéma d'une réponse,
+  somme d'un journal comptable. Cherchez ce que la transformation **ne doit pas**
+  changer, et mesurez-le.
+- **`it.failing` et bornes mobiles** : deux façons d'écrire un rappel qui survit
+  à l'oubli. La première pour un cas, la seconde pour un volume.

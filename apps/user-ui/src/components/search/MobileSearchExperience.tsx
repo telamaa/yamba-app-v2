@@ -243,8 +243,8 @@ export default function MobileSearchExperience({
               label={tCommon("fields.to")}
               value={to}
               placeholder={tCommon("placeholders.cityTo")}
-              iconBg="bg-[#FFEDD5] dark:bg-[#FF9900]/20"
-              iconColor="text-[#9A3412] dark:text-[#FFB84D]"
+              iconBg="bg-orange-100 dark:bg-[#FF9900]/20"
+              iconColor="text-orange-800 dark:text-[#FFB84D]"
               onClick={() => setActiveField("to")}
             />
 
@@ -503,7 +503,7 @@ function SearchCard({
       <div className="h-px bg-slate-100 dark:bg-slate-800/60" />
 
       <div className="flex items-center gap-3 px-4 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFEDD5] text-[#9A3412] dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-800 dark:bg-[#FF9900]/20 dark:text-[#FFB84D]">
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">

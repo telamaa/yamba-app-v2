@@ -55,7 +55,7 @@ export default function LegalDocument({ title, version, lastUpdated, content }: 
       )}
 
       {/* Contenu Markdown */}
-      <div className="prose prose-slate max-w-none dark:prose-invert prose-headings:font-extrabold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-8 prose-h3:text-base prose-a:text-[#0F766E] dark:prose-a:text-[#2DD4BF] prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-900 dark:prose-strong:text-white">
+      <div className="prose prose-slate max-w-none dark:prose-invert prose-headings:font-extrabold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-8 prose-h3:text-base prose-a:text-teal-700 dark:prose-a:text-teal-400 prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-900 dark:prose-strong:text-white">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
       </div>
     </article>

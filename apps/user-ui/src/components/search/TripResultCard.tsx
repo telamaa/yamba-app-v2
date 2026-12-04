@@ -305,7 +305,7 @@ export default function TripResultCard({
                 {times.arrival}
               </span>
               {times.nextDay && (
-                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-[#FF9900]/15 px-1 text-[9px] font-bold text-[#B45309] dark:text-[#FFB84D]">
+                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-[#FF9900]/15 px-1 text-[9px] font-bold text-amber-700 dark:text-[#FFB84D]">
                   +1
                 </sup>
               )}
@@ -393,7 +393,7 @@ export default function TripResultCard({
               dire trois choses différentes dans la même colonne (le poids du
               colis, un prix unitaire, la place restante). */}
           {isPerKg && typeof item.remainingKg === "number" && item.remainingKg <= LOW_CAPACITY_KG && (
-            <div className="mt-1.5 text-[11px] font-semibold text-[#0F766E] dark:text-teal-400">
+            <div className="mt-1.5 text-[11px] font-semibold text-teal-700 dark:text-teal-400">
               {t("card.remainingKg", { kg: item.remainingKg })}
             </div>
           )}
@@ -496,19 +496,19 @@ export default function TripResultCard({
                 {/* D5 / C-PR6 — signal de popularité : pastille lisible, badge « Populaire » à partir de 20 vues */}
                 {/* D100 4A — sous MIN_SHOWN_VIEWS, le compteur dessert le trajet. */}
                 {showsViews(item.viewsCount) && (
-                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-[#B45309] dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
+                  <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${isPopular(item.viewsCount) ? "bg-[#FFF6E8] text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`} title={t("views", { count: item.viewsCount })}>
                     <Eye size={10} strokeWidth={2.5} />
                     {isPopular(item.viewsCount) ? t("badges.popular") : t("views", { count: item.viewsCount })}
                   </span>
                 )}
                 {item.superTripper && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FFF6E8] px-1.5 py-0.5 text-[10px] font-semibold text-[#B45309] dark:bg-[#FF9900]/15 dark:text-[#FFB84D]">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-[#FFF6E8] px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-[#FF9900]/15 dark:text-[#FFB84D]">
                     <Award size={9} strokeWidth={2.5} />
                     {t("badges.superTripper")}
                   </span>
                 )}
                 {item.verifiedTicket && (
-                  <span className="inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#0F766E] dark:bg-teal-950/40 dark:text-teal-400">
+                  <span className="inline-flex items-center gap-0.5 rounded-md bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-950/40 dark:text-teal-400">
                     <Ticket size={9} strokeWidth={2.5} />
                     {t("badges.verifiedTicket")}
                   </span>

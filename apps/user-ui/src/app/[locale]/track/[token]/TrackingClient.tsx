@@ -71,7 +71,7 @@ export default function TrackingClient({ token }: { token: string }) {
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
         <div className="text-[11.5px] font-semibold uppercase tracking-wide text-slate-500">{t("current")}</div>
         <div className="mt-2 flex items-center gap-3">
-          <div className={`grid h-11 w-11 place-items-center rounded-full ${closed ? "bg-slate-200 text-slate-600" : "bg-[#0F766E] text-white"}`}><CurrentIcon size={20} /></div>
+          <div className={`grid h-11 w-11 place-items-center rounded-full ${closed ? "bg-slate-200 text-slate-600" : "bg-teal-700 text-white"}`}><CurrentIcon size={20} /></div>
           <div>
             <div className="text-[15px] font-semibold text-slate-900 dark:text-white">{t(`milestones.${v.milestone}`, vars)}</div>
             <div className="text-[12.5px] text-slate-600 dark:text-slate-400">{t(`hints.${v.milestone}`, vars)}</div>
@@ -84,7 +84,7 @@ export default function TrackingClient({ token }: { token: string }) {
               const Icon = ICON[key];
               return (
                 <li key={key} className={`flex items-center gap-3 text-[13px] ${at ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
-                  <span className={`grid h-7 w-7 place-items-center rounded-full ${at ? "bg-[#0F766E]/10 text-[#0F766E]" : "bg-slate-100 dark:bg-slate-800"}`}><Icon size={14} /></span>
+                  <span className={`grid h-7 w-7 place-items-center rounded-full ${at ? "bg-teal-700/10 text-teal-700" : "bg-slate-100 dark:bg-slate-800"}`}><Icon size={14} /></span>
                   <span className="flex-1">{t(`milestones.${key}`, vars)}</span>
                   {at && <span className="text-[12px] text-slate-500">{fmt(at, true)}</span>}
                 </li>

@@ -325,7 +325,7 @@ export default function MobileSmartDatePicker({
         }}
         modifiersClassNames={{
           flexRange:
-            "[&>button:not([aria-selected='true'])]:bg-[#FFF6E8] [&>button:not([aria-selected='true'])]:text-[#B45309] dark:[&>button:not([aria-selected='true'])]:bg-[#FF9900]/15 dark:[&>button:not([aria-selected='true'])]:text-[#FFB84D]",
+            "[&>button:not([aria-selected='true'])]:bg-[#FFF6E8] [&>button:not([aria-selected='true'])]:text-amber-700 dark:[&>button:not([aria-selected='true'])]:bg-[#FF9900]/15 dark:[&>button:not([aria-selected='true'])]:text-[#FFB84D]",
         }}
       />
     </div>

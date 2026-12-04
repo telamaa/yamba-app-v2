@@ -32,7 +32,7 @@ export function CompletedBanner({ booking, compact = false }: { booking: Booking
       }`}
     >
       <div
-        className={`flex flex-shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-white ${
+        className={`flex flex-shrink-0 items-center justify-center rounded-full bg-teal-700 text-white ${
           compact ? "h-7 w-7" : "h-9 w-9"
         }`}
       >
@@ -60,7 +60,7 @@ export function PaymentReleasedCard({ booking, compact = false }: { booking: Boo
       }`}
     >
       <div
-        className={`mx-auto flex items-center justify-center rounded-full bg-teal-50 text-[#0F766E] dark:bg-teal-950/40 dark:text-teal-300 ${
+        className={`mx-auto flex items-center justify-center rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 ${
           compact ? "h-10 w-10" : "h-12 w-12"
         }`}
         aria-hidden="true"

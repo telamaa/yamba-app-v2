@@ -23,7 +23,7 @@ export default function TripDetailClient({ tripId }: Props) {
     const status = (error as any)?.response?.status;
     return (
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-12 text-center">
-        <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-orange-100 text-[#B45309] dark:bg-orange-500/15 dark:text-[#FFB84D]">
+        <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-orange-100 text-amber-700 dark:bg-orange-500/15 dark:text-[#FFB84D]">
           {status === 404 ? <Plane size={24} /> : <AlertCircle size={24} />}
         </div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">

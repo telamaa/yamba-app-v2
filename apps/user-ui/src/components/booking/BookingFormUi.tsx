@@ -521,7 +521,7 @@ export function InsuranceOption({
               "shrink-0 whitespace-nowrap text-[13px] font-semibold",
               priceVariant === "free"
                 ? "text-slate-500 dark:text-slate-400"
-                : "text-[#0F766E] dark:text-teal-400",
+                : "text-teal-700 dark:text-teal-400",
             ].join(" ")}
           >
             {price}
@@ -606,7 +606,7 @@ export function LocationOption({
         strokeWidth={1.75}
         className={[
           "flex-shrink-0",
-          selected ? "text-[#B45309] dark:text-[#FFB84D]" : "text-slate-400 dark:text-slate-500",
+          selected ? "text-amber-700 dark:text-[#FFB84D]" : "text-slate-400 dark:text-slate-500",
         ].join(" ")}
       />
       <span className="min-w-0 flex-1">

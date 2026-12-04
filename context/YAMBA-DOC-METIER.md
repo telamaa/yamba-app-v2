@@ -13630,3 +13630,39 @@ le faisait depuis trois semaines ; le site posait une coche immobile.
 | 5 | Cliquer « Publier le retour » juste après l'animation | Le clic **passe** (l'onde ne l'intercepte pas). |
 | 6 | Cliquer « Voir mes trajets » | Inchangé. |
 | 7 | Mode sombre | La coche et l'onde restent lisibles. |
+
+---
+
+# D184 — Les couleurs du site portent leur nom (lot 1/3) — 04/12/2026
+
+## Le besoin
+
+Une règle du projet dit *aucune couleur en dur*. Mesuré le 04/12, le site la
+violait **894 fois dans 175 fichiers**, sans aucun jeton de couleur déclaré. Une
+charte qu'on ne peut pas changer en un endroit n'est pas une charte.
+
+Ce lot n'a **aucun effet visible** : il est la première des trois étapes qui
+rendent la charte modifiable.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-COU-01** | Une couleur qui appartient à la palette de l'outil s'écrit par **son nom**, jamais par sa valeur hexadécimale. |
+| **RG-COU-02** | Aucun **nom déprécié** n'est employé dans du code neuf. |
+| **RG-COU-03** | Un changement de nom de couleur **ne change aucune couleur affichée** : les deux feuilles produisent le même ensemble de teintes. |
+| **RG-COU-04** | La table des équivalences est **lue dans l'outil**, jamais recopiée. |
+| **RG-COU-05** | Un garde refuse toute rechute, et son message **dit quoi écrire à la place**. |
+| **RG-COU-06** | Un garde n'interdit jamais ce qui **n'a pas encore de remède** : la couleur de marque attend son jeton (lot 2). |
+| **RG-COU-07** | La dette restante est **comptée**, de sorte que son remboursement fasse rougir la borne. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir n'importe quel écran du site avant / après | **Aucune différence visible.** |
+| 2 | Comparer les deux feuilles CSS produites | **114 teintes de part et d'autre**, aucune disparue, aucune apparue. |
+| 3 | Réécrire une couleur de la palette en hexadécimal | La CI rougit, et le message donne le nom à employer. |
+| 4 | Écrire `text-blueGray-400` | Refusé : c'est un nom déprécié. |
+| 5 | Écrire `bg-[#FF9900]` | **Accepté pour l'instant** — il n'a pas encore de jeton (lot 2). |
+| 6 | Vérifier les survols et les états actifs des boutons teal | Inchangés, opacités comprises. |
