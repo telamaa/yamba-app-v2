@@ -14,6 +14,7 @@
 import { test, expect, type Navigateur } from "../fixtures/yamba";
 import { adresseDeLApi } from "../fixtures/adresses";
 import { COMPTES } from "../fixtures/comptes";
+import { TITRE_DES_ALERTES } from "../fixtures/libelles-du-produit";
 import { ouvrirLaRecherche } from "../pages/recherche";
 
 type Contexte = Navigateur["contexte"];
@@ -79,7 +80,7 @@ async function publierTrajet(contexte: Contexte, de: Ville, vers: Ville): Promis
 
 const ouvrirMesAlertes = async (page: Page) => {
   await page.goto("/fr/dashboard/saved-routes", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { level: 1, name: "Mes alertes route" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { level: 1, name: TITRE_DES_ALERTES })).toBeVisible({ timeout: 60_000 });
   await page.waitForLoadState("networkidle").catch(() => undefined);
 };
 
@@ -88,7 +89,7 @@ const ouvrirMesAlertes = async (page: Page) => {
 test.describe("WEB-ALR — alertes de route (chapitre 5.10)", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("WEB-ALR-1 · l'écran « Mes alertes route » vide", async ({ navigateurConnecte }) => {
+  test("WEB-ALR-1 · l'écran « Mes alertes trajet » vide", async ({ navigateurConnecte }) => {
     const { page, contexte } = await navigateurConnecte("aminata", { parEcran: true });
     await supprimerToutesLesAlertes(contexte);
     await ouvrirMesAlertes(page);

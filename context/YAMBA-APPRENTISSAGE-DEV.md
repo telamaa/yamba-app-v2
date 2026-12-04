@@ -25473,3 +25473,93 @@ de la même façon — *pas effacé*.
 - Unicode : `toUpperCase()` d'un caractère peut rendre **deux** unités UTF-16 (« ß » → « SS »).
   La règle du dépôt ne capitalise qu'une initiale, et une fiche parcourt la chaîne par points de
   code — un `for…of` sur une chaîne itère les points de code, un index numérique non.
+
+
+---
+
+# Chapitre — Choisir un mot, ou le compter (D177)
+
+Ce chapitre ne porte pas sur une technique mais sur une **méthode**, et c'est pour cela qu'il est
+court. La question « comment doit-on appeler cette page ? » ressemble à une question de goût.
+Elle ne l'est presque jamais.
+
+## La théorie — un vocabulaire se mesure
+
+Un produit parle au membre par plusieurs canaux : l'interface, les notifications, les e-mails
+transactionnels, les messages d'erreur. Ces canaux sont écrits à des moments différents, par des
+lots différents. **Le vocabulaire dominant est donc une donnée observable**, pas une préférence.
+
+La procédure tient en une commande :
+
+```sh
+# Toutes les chaînes d'un dictionnaire qui emploient le mot candidat
+python3 -c "
+import json, re, glob
+for f in sorted(glob.glob('apps/user-ui/messages/fr/*.json')):
+    s = open(f, encoding='utf-8').read()
+    for m in re.finditer(r'\"([^\"]{0,40})\"\s*:\s*\"([^\"]*[Aa]lerte[^\"]*)\"', s):
+        print(f.split('/')[-1], '·', m.group(1), '=', m.group(2)[:70])
+"
+```
+
+Résultat ici : **quatorze** chaînes disaient déjà « alerte », dont l'e-mail de suppression de
+compte. Un seul écran disait « Souhaits ». *Le nom n'était pas à choisir, il était à constater.*
+
+## Le détail qui a tranché — la divergence était INTERNE
+
+```
+apps/mobile/messages/fr/favorites.json → segments.wishes = "Souhaits"
+apps/mobile/messages/en/favorites.json → segments.wishes = "Alerts"
+```
+
+Même front, même fichier à une lettre près, deux concepts différents selon la langue. **Une
+divergence entre deux fronts est un arbitrage possible ; une divergence entre deux langues d'un
+même front est toujours un défaut** — personne n'a jamais décidé que le produit s'appelle
+autrement en anglais.
+
+C'est le genre de fait qu'on ne voit pas en lisant un écran, et qu'on voit en lisant deux
+dictionnaires côte à côte.
+
+## La pratique — un balayage qui vise le SENS, pas la forme
+
+```ts
+expect(`${chemin} · ${cle} = ${valeur}`).not.toMatch(/souhait(?!ée)/i);
+```
+
+`(?!ée)` est une **assertion de non-correspondance** (*negative lookahead*) : « le mot `souhait`
+non suivi de `ée` ». Elle existe parce que le dépôt emploie légitimement « Solution souhaitée »
+dans le signalement d'un litige — l'adjectif, pas le concept.
+
+Sans ce détail, la fiche rougirait sur une chaîne parfaitement correcte, et quelqu'un la
+désactiverait. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par
+l'éteindre* — leçon D110, et cinquième fois dans ce dépôt qu'une fiche visant une forme plutôt
+qu'un usage se trompe.
+
+## La règle qui sort du lot : le libellé bouge, l'identifiant reste
+
+| Ce qui change | Ce qui ne change pas |
+|---|---|
+| `segments.wishes = "Alertes"` | la clé `wishes` |
+| le titre « Mes alertes trajet » | le modèle `SavedRoute` |
+| le hub « Réglages » | la route `/parametres` |
+
+Précédent A144 : « Yamber » a disparu de tous les écrans, `becomeYamber` est resté. Trois raisons,
+dans l'ordre de poids : une route est une **adresse** (un lien profond partagé par un membre doit
+continuer de fonctionner) ; un identifiant renommé produit un diff large où une relecture ne voit
+plus l'intention ; et un renommage d'identifiant n'apporte **rien** au membre.
+
+Le piège est ailleurs : une fois les deux désalignés (`wishes` affiche « Alertes »), quelqu'un
+croira à un oubli. D'où la contre-mesure, qui n'est pas une fiche mais un **commentaire à
+l'endroit exact** où la confusion naîtra — l'en-tête du segment.
+
+## Pour aller plus loin
+
+- *Ubiquitous language* (Eric Evans, DDD) : l'idée que le code et le métier partagent un
+  vocabulaire. Ce lot en montre la limite pratique — le vocabulaire **affiché** et le vocabulaire
+  **du code** peuvent diverger volontairement, à condition que la divergence soit écrite.
+- Les conventions de nommage des plateformes : iOS dit « Réglages » en français et « Settings » en
+  anglais ; Android dit « Paramètres ». Un libellé de hub qui ignore cette asymétrie se trompe
+  dans une des deux langues, toujours.
+- `apps/e2e/src/fixtures/libelles-du-produit.ts` : la distinction régime ① / régime ② de D126. Un
+  libellé lu dans le produit ne garde rien ; un libellé recopié du cahier rougit pour un
+  renommage légitime. Le choix se pose chaîne par chaîne, et la mauvaise réponse ne se voit pas.

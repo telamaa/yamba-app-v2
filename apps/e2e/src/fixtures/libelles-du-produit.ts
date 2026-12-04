@@ -65,6 +65,21 @@ export function libelleDuParametre(cle: SettingKey): string {
 /* ═══ ② RECOPIÉ DU CAHIER ═════════════════════════════════════════════════════════════════ */
 
 /**
+ * Le titre de l'écran des alertes de trajet (`/fr/dashboard/saved-routes`), cahier 01-WEB § 5.10.
+ *
+ * Il a dit « Mes alertes route » jusqu'au 04/12/2026. Deux raisons de le changer, et la seconde
+ * est la vraie : *« route »* n'est pas le mot du produit (on publie et on cherche un **trajet**,
+ * jamais une « route ») ; et le concept portait **trois noms** selon l'endroit — « Souhaits » sur
+ * le téléphone en français, « Alerts » sur le même téléphone en anglais, « Alertes route » sur le
+ * site. **Mesuré le 04/12 : le mot « alerte » était déjà celui du produit** (quatorze chaînes du
+ * site, plus l'e-mail de suppression de compte qui énumère « alertes, favoris »). Le français du
+ * mobile était l'unique exception — donc le nom unique a été TROUVÉ, pas choisi.
+ *
+ * Ce libellé est de régime ② : un titre d'écran se relit dans le cahier, pas dans le composant.
+ */
+export const TITRE_DES_ALERTES = "Mes alertes trajet";
+
+/**
  * Le titre de l'écran d'inscription (`/fr/register`), cahier 01-WEB § 5.2.
  *
  * Il a dit « Deviens Voyageur » jusqu'à la revue du 10/11/2026, qui l'a remplacé par celui-ci

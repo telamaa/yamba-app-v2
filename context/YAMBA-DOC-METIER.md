@@ -13259,3 +13259,37 @@ n'avait jamais été jouée.
 | 5 | Révéler le numéro de l'interlocuteur | Le nom du bandeau est mis en forme aussi. |
 | 6 | Jouer la migration deux fois | Aucun changement la seconde fois. |
 | 7 | Après migration, ouvrir un compte effacé | « Membre supprimé » **intact**, minuscule comprise. |
+
+
+---
+
+# D177 — Un concept porte un mot — 04/12/2026
+
+## Le besoin
+
+Un membre ne cherche pas une fonctionnalité, il cherche **un mot**. Le même objet portait trois
+noms selon l'écran et la langue, et la page des versements était signalée « introuvable » alors
+qu'elle vit derrière un bloc intitulé « Argent ».
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-MOT-01** | Un concept porte **un seul libellé**, identique sur les trois fronts et cohérent dans chaque langue. |
+| **RG-MOT-02** | Le libellé retenu est celui que **le produit emploie déjà** avec le membre (interface, notifications, e-mails). Il se compte, il ne se choisit pas. |
+| **RG-MOT-03** | Le concept « route enregistrée qui prévient » s'appelle **« Alertes »** (« Alerts »), et son écran **« Mes alertes trajet »**. « Souhaits » et « route » disparaissent des écrans. |
+| **RG-MOT-04** | Le groupe d'argent s'appelle **« Finances »** sur les trois fronts, et la rangée qui mène à une page porte **le titre de cette page**, jamais une recopie. |
+| **RG-MOT-05** | Le hub de réglages prend le nom de l'app système **dans chaque langue** : « Réglages » en français, « Settings » en anglais. Le bloc des préférences garde « Préférences ». |
+| **RG-MOT-06** | Les **identifiants** de code et les **routes** ne suivent pas les renommages de libellés (précédent A144). |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir Favoris sur le téléphone, en français | Le deuxième segment dit **« Alertes »**. |
+| 2 | Le même écran en anglais | « Alerts » — identique à avant, c'était déjà juste. |
+| 3 | Ouvrir `/fr/dashboard/saved-routes` | Titre **« Mes alertes trajet »**, entrée de navigation « Alertes ». |
+| 4 | Toucher l'avatar sur le téléphone | La page s'appelle **« Réglages »** en français, « Settings » en anglais. |
+| 5 | Chercher où configurer ses versements | Le bloc s'appelle **« Finances »**, la rangée « Versements ». |
+| 6 | Chercher « souhait » dans les quatre dictionnaires | Aucune occurrence pour ce concept. |
+| 7 | Suivre un lien profond `/parametres` | Il fonctionne toujours : la route n'a pas été renommée. |

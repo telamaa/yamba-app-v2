@@ -30759,3 +30759,99 @@ composants.
 |---|---|---|
 | mobile | 2 697 | **2 701** (122 suites, +4) |
 | user-ui | 723 | **735** (44 suites, +12) |
+
+
+---
+
+# D177 — Un concept porte un mot (lot 1/5 du brief Réglages) — 04/12/2026
+
+## Ce que la mesure a montré
+
+Le même objet — une route enregistrée qui prévient quand un Voyageur publie un trajet dessus —
+portait **trois noms** :
+
+| front | langue | libellé |
+|---|---|---|
+| téléphone | fr | « Souhaits » |
+| téléphone | **en** | « Alerts » |
+| site | fr | « Alertes route » |
+| site | en | « Route alerts » |
+
+Le français du téléphone était l'unique exception, et **l'anglais du même dictionnaire disait
+déjà « Alerts »**. *Un concept qui change de nom d'une langue à l'autre dans un même fichier
+n'est pas un choix de produit, c'est une dérive.*
+
+Et le nom n'a pas été tranché, il a été **compté** : « alerte » est déjà le mot du produit —
+quatorze chaînes de `apps/user-ui/messages/fr/savedRoutes.json` et `common.json` (« Créer
+l'alerte », « Alerte créée ! », « Aucune alerte pour l'instant », « Connecte-toi pour créer une
+alerte »), plus l'e-mail de suppression de compte (`auth-emails.ts:200`) qui énumère « alertes,
+favoris ».
+
+« Souhaits » avait en plus un défaut propre : il cohabitait avec « Favoris » **dans la même barre
+d'onglets**. Deux quasi-synonymes côte à côte, dont rien ne dit lequel prévient et lequel garde.
+
+## Le vrai défaut du lot n'est pas un libellé, c'est un chemin
+
+La page des versements a été signalée « introuvable sur les trois fronts ». Elle est atteignable
+depuis D168 :
+
+| front | page | chemin |
+|---|---|---|
+| site | `VersementsSection.tsx` | `/dashboard/payouts`, groupe « Compte », libellé « Versements » |
+| téléphone | `app/versements.tsx` | avatar → `/parametres` → bloc **« Argent »** → rangée « Versements » |
+
+*Le bloc portait un mot que personne ne cherche.* Il devient **« Finances »** — celui que le site
+emploie déjà pour le même groupe (`dashboard.json → sections.finances`) — et la rangée continue
+de lire le **titre de la page** (`tv('titre')`) plutôt que de le recopier.
+
+> **Un libellé de porte recopié dérive du nom de la pièce**, et c'est exactement comme une page
+> devient introuvable. D168 le disait déjà dans son titre : *une page atteignable par un nom qui
+> ne la décrit pas est introuvable.*
+
+## Le hub prend le nom du système, langue par langue
+
+`parametres.titre` : « Paramètres » → **« Réglages »** en français, **« Settings »** inchangé en
+anglais. Ce n'est pas une incohérence : l'app système d'iOS s'appelle « Réglages » en français et
+« Settings » en anglais ; « Paramètres » est le mot d'Android. Le bloc intérieur garde
+**« Préférences »**, pour que deux objets de la même page ne portent pas le même nom.
+
+## Ce qui ne change pas, et c'est une règle
+
+`wishes`, `WishesSegment`, `savedRoutes`, `SavedRoute`, et la route `/parametres`.
+
+Précédent **A144** : « Yamber » a disparu de tous les écrans sans que `becomeYamber` ne bouge.
+*Un libellé se renomme, un identifiant et une adresse se gardent.* La route n'est jamais
+affichée ; la renommer casserait un lien profond pour un gain nul. L'en-tête du segment le dit,
+pour que personne ne « corrige » l'identifiant dans six mois.
+
+## Le harnais de recette est rangé au passage
+
+`apps/e2e` n'est **pas** un contrôle de CI : un renommage y laisse une fiche rouge invisible
+jusqu'au prochain passage à la main — mesuré une fois, dix-sept jours. Le titre de l'écran rejoint
+donc `apps/e2e/src/fixtures/libelles-du-produit.ts` en **régime ②** (D126 : « l'écran affiche
+CETTE chaîne, revue par un humain »), avec sa date et son motif, et les deux cahiers portent la
+même chaîne.
+
+## La fiche garde le concept, pas le mot
+
+`apps/mobile/src/lib/un-seul-nom-par-concept.spec.ts` compare les **quatre** dictionnaires (deux
+fronts × deux langues) par `readFileSync` — jamais un `import`, qui ferait construire le site
+pour jouer une fiche du téléphone (D93, mesuré 53,6 s).
+
+Elle interdit « souhait » **en tolérant « souhaitée »** — l'adjectif de « Solution souhaitée »,
+dans le signalement d'un litige. *On vise le sens, pas la forme* : cinquième fois que ce piège est
+nommé dans ce dépôt.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 701 | **2 708** (123 suites, +7) |
+| user-ui | 735 | **735** (inchangé — aucune règle nouvelle côté site) |
+
+11 typecheck verts, miroir i18n parfait, zéro dépendance nouvelle.
+
+## Cette PR est empilée sur #507
+
+Elle touche `favorites.tsx` et `fr/favorites.json`, que D175 modifie : elle ne peut pas partir de
+`dev`. Son diff se réduira à la fusion de #507.

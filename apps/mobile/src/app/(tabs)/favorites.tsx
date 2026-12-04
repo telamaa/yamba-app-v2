@@ -7,7 +7,11 @@
  *
  *   • Trajets   → `GET /trips/favorites`  (D46) — MÊME DTO que la recherche,
  *                 donc la carte de résultat est réutilisée TELLE QUELLE.
- *   • Souhaits  → `GET /saved-routes`     — les alertes de route.
+ *   • Alertes   → `GET /saved-routes`     — les alertes de trajet.
+ *     (L'IDENTIFIANT reste `wishes` / `WishesSegment` : précédent A144, où
+ *      « Yamber » a disparu des écrans sans que `becomeYamber` ne bouge.
+ *      *Un libellé se renomme, un identifiant se garde* — le renommer ferait
+ *      un diff de 40 lignes sans rien changer pour le membre.)
  *   • Voyageurs → `GET /me/following`     — les abonnements.
  *
  * AUCUN endpoint mobile (A204/A205) : les trois existaient déjà en production.
@@ -446,7 +450,7 @@ function paysDe(code: string | null | undefined, locale: string, texte?: string 
   return countryName(code, locale) ?? (texte ?? '').trim();
 }
 
-/* ── Segment « Souhaits » ────────────────────────────────────────────────── */
+/* ── Segment « Alertes » (identifiant `wishes`, cf. en-tête) ─────────────── */
 
 function WishesSegment({
   wishes,
