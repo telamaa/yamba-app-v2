@@ -50,6 +50,7 @@ export default {
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',
     '^@packages/libs/maintenance$': '<rootDir>/../../packages/libs/maintenance/index.ts',
     '^@packages/alertes/periode$': '<rootDir>/../../packages/libs/alertes/periode.ts',
+    '^@packages/alertes/cycle-de-vie$': '<rootDir>/../../packages/libs/alertes/cycle-de-vie.ts',
     '^@packages/carrefour/ordre$': '<rootDir>/../../packages/libs/carrefour/ordre.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',

@@ -134,10 +134,23 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
 
       {/* Toggles compacts */}
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
+        {/**
+         * **D198 — LA BASCULE DISPARAÎT SUR UNE ALERTE ÉTEINTE, elle ne se
+         * grise plus.**
+         *
+         * La griser se défendait quand « expirée » ne voulait rien dire : le
+         * serveur envoyait encore, et le bouton éteint était le seul endroit
+         * du produit qui prétendait le contraire. Maintenant qu'une alerte
+         * échue est réellement `isActive: false`, la bascule n'a plus d'objet
+         * — et *un contrôle désactivé n'explique rien* (A209) : il laisse le
+         * membre chercher ce qu'il a mal fait. « Prolonger », juste en
+         * dessous, est le seul geste qui a un sens ici.
+         */}
+        {!expired && (
         <button
           type="button"
           onClick={handleToggleEmail}
-          disabled={isUpdating || expired}
+          disabled={isUpdating}
           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
             savedRoute.emailEnabled
               ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
@@ -147,6 +160,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
           {savedRoute.emailEnabled ? <Bell size={10} /> : <BellOff size={10} />}
           {savedRoute.emailEnabled ? t("emailOn") : t("emailOff")}
         </button>
+        )}
         {savedRoute.includeNearby && (
           <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
             {t("nearbyOn")}

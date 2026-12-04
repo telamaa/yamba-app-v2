@@ -47,6 +47,7 @@ export const CRON_CATALOGUE: readonly CronCatalogueEntry[] = [
   { service: "message-service", name: "unread-reminder", schedule: "*/5 * * * *", intervalMs: 5 * MIN },
   { service: "notification-service", name: "retention", schedule: "50 3 * * *", intervalMs: DAY },
   { service: "trip-service", name: "complete-trips", schedule: "15 3 * * *", intervalMs: DAY },
+  { service: "trip-service", name: "saved-route-expiry", schedule: "25 3 * * *", intervalMs: DAY }, // D198 — prévient à J-7, éteint à l'échéance
 ];
 
 /** Règle pure : « en retard ? » = dernier battement plus vieux que deux intervalles attendus. Cron hors catalogue → jamais. */

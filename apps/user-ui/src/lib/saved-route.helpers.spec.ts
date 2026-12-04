@@ -52,11 +52,25 @@ describe("expiresWithinDays — l'avertissement avant le silence", () => {
     expect(expiresWithinDays(route(new Date(Date.now() + 30 * JOUR_MS).toISOString()), 7)).toBe(false);
   });
 
-  it("une alerte DÉJÀ expirée entre aussi dans la fenêtre", () => {
-    // Elle est « expirée dans moins de 7 jours » au sens strict. Important :
-    // l'écran qui avertit doit la montrer, pas la rater parce qu'il est trop
-    // tard — c'est elle qu'il faut renouveler en premier.
-    expect(expiresWithinDays(route(new Date(Date.now() - JOUR_MS).toISOString()), 7)).toBe(true);
+  it("une alerte DÉJÀ expirée n'est plus « bientôt »", () => {
+    /**
+     * **D198 — cette attente a changé, et le changement est le lot.**
+     *
+     * Elle disait : une alerte morte hier est « expirée dans moins de 7
+     * jours » au sens strict, et l'écran doit la montrer. L'intention était
+     * juste, le moyen confondait deux états — et toutes les lectures du site
+     * écrivaient déjà `!expired && expiresWithinDays(…)` pour les séparer à
+     * la main.
+     *
+     * La règle est maintenant partagée avec le serveur, qui doit, lui, les
+     * distinguer absolument : une alerte échue s'ÉTEINT, elle ne se prévient
+     * pas — *prévenir d'une échéance déjà passée n'est pas un préavis, c'est
+     * une condoléance.* L'écran continue de la montrer : par `isExpired`,
+     * qui est l'autre moitié de la question.
+     */
+    const morte = route(new Date(Date.now() - JOUR_MS).toISOString());
+    expect(expiresWithinDays(morte, 7)).toBe(false);
+    expect(isExpired(morte)).toBe(true);
   });
 });
 

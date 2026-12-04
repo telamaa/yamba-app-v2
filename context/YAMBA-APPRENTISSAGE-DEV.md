@@ -29854,3 +29854,239 @@ ligne ; la taire coûte la confiance qu'on accorde à toutes les autres.
 - Registre **D197**, **D110** (une source de vérité qu'on n'importe pas),
   **D105** (ce qui compte passe par la signature), **D107** (un correctif non
   vu), **D180** (la règle, pas la projection).
+
+---
+
+# Chapitre — D198 : un champ qu'on écrit, affiche, et ne lit jamais
+
+## 1. Relire une dette avant de la payer
+
+La consigne était : « enchaîne sur la prolongation d'alerte ». La dette, écrite
+la veille par D197, disait :
+
+> la prolongation (`POST /saved-routes/:id/extend`), absente des **deux**
+> fronts
+
+Premier geste : vérifier. `grep -rn "useExtendSavedRoute"` →
+`SavedRouteCard.tsx` l'appelle, et rend un bouton « Prolonger ». **Le site
+l'avait déjà.**
+
+> **Une dette décrit le dépôt du jour où elle a été écrite, pas celui du jour
+> où on la prend.** Deuxième fois du mois — D195 l'avait déjà constaté pour la
+> sienne.
+
+C'est en relisant qu'on trouve mieux. La vraie question n'était pas « où est le
+bouton » mais « **que prolonge-t-il ?** ».
+
+## 2. Suivre un champ, pas une fonctionnalité
+
+La méthode qui a tout donné : prendre `expiresAt` et chercher **qui le lit pour
+décider**.
+
+```sh
+grep -rn "expiryWarningSentAt" apps/*/src packages prisma
+# → 4 occurrences : 2 écritures à `null`, 1 type de front, 1 ligne de schéma.
+#   Zéro lecture.
+```
+
+```sh
+grep -rn "isActive" apps/*/src packages | grep -E "isActive:\s*(true|false)"
+# → que des `true`.
+```
+
+Puis la requête qui décide d'envoyer les e-mails
+(`trip-notifications.service.ts`) : elle filtre `isActive`, `emailEnabled`, les
+codes pays, le cooldown, le score, la fenêtre de départ. **Jamais `expiresAt`.**
+
+Et enfin les deux fonctions d'envoi, exportées, avec leur gabarit EJS, sous ce
+commentaire :
+
+```ts
+// Helpers pour les emails de cycle de vie des SavedRoute
+// (utilisés en Phase 7 par le cron d'expiration)
+```
+
+`grep` des appelants : **zéro**.
+
+> **Un champ écrit, affiché, et jamais lu par une décision n'est pas une
+> donnée : c'est une mise en scène.** Trois symptômes séparés (une pastille
+> retirée, un bouton manquant, deux e-mails muets) étaient une seule maladie.
+
+Le constat « `isActive` n'est écrit à `false` nulle part » était même **déjà
+écrit** dans le code, par D125 1D, un mois plus tôt. Personne n'avait tiré le
+fil. *Un constat juste rangé dans un commentaire n'est pas un diagnostic.*
+
+## 3. Le refus qui structure le lot
+
+Ajouter le bouton au téléphone aurait été une demi-heure de travail, et aurait
+été **faux** : prolonger une date que rien ne consulte ne prolonge rien.
+
+> C'est D169 2C (« un bouton sans parcours a été refusé ») et D100 (« un
+> contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un contrôle
+> vide »). **Quand le geste demandé repose sur un mécanisme fictif, le lot est
+> le mécanisme.**
+
+## 4. Prisma + MongoDB : pourquoi le tri est en JavaScript
+
+Le réflexe aurait été :
+
+```ts
+// ❌ ne fait pas ce qu'on croit
+where: {
+  expiresAt: { lte: horizon },
+  expiryWarningSentAt: null,
+  isActive: true,
+}
+```
+
+Deux pièges, tous deux silencieux et tous deux déjà payés six fois ici :
+
+1. `expiryWarningSentAt` est **optionnel**. `{ champ: null }` matche les
+   documents où le champ vaut `null`, **pas ceux où il est ABSENT** — c'est-à-dire
+   tous ceux créés avant son apparition. Le remède habituel est
+   `OR: [{ champ: null }, { champ: { isSet: false } }]`.
+2. `isActive` est **requis avec un défaut**. Un document où il serait absent
+   n'est matchable par **aucun** filtre, `not` compris : c'est un défaut de
+   DONNÉE, pas de requête (`repair-absent-scalars.ts`).
+
+La réponse retenue est celle que le fichier voisin prenait déjà pour son
+cooldown : **ramener, puis trier en mémoire**, où un champ absent vaut
+`undefined` et où la règle pure répond juste.
+
+```ts
+const candidates = await prisma.savedRoute.findMany({
+  where: { expiresAt: { lte: horizon } },   // REQUIS : tout document en a un
+  include: { user: { select: { … } } },
+});
+for (const alerte of candidates) {
+  if (doitEtreEteinte(alerte, now)) { … }
+  if (doitEtrePrevenue(alerte, now)) { … }
+}
+```
+
+Le coût reste borné : le `where` ne ramène que l'horizon du préavis.
+
+## 5. Deux décisions d'ordre, et pourquoi elles comptent
+
+**Éteindre AVANT prévenir.** Une alerte qui expire aujourd'hui sans avoir été
+prévenue recevrait sinon les deux e-mails la même nuit.
+
+> *Prévenir d'une échéance déjà passée n'est pas un préavis, c'est une
+> condoléance.*
+
+**Marquer AVANT envoyer.**
+
+```ts
+await prisma.savedRoute.update({ where: { id }, data: { expiryWarningSentAt: now } });
+if (joignable) await sendSavedRouteExpiryWarningEmail({ … });
+```
+
+Si l'envoi échoue, le membre n'est pas prévenu — mais il ne le sera jamais
+DEUX fois. *Entre risquer un silence et risquer une répétition quotidienne
+pendant une semaine, on choisit le silence.* C'est le même arbitrage que
+`idempotencyKey` sur les e-mails transactionnels, pris à la main.
+
+## 6. `-1 < n` est vrai : une garde d'ordre doit d'abord être une garde de présence
+
+La fiche vérifiait l'ordre des deux décisions dans le cron :
+
+```ts
+// ❌ verte quand l'extinction DISPARAÎT
+expect(source.indexOf("doitEtreEteinte(")).toBeLessThan(
+  source.indexOf("doitEtrePrevenue(")
+);
+```
+
+Mutation jouée : remplacer l'extinction par autre chose. `indexOf` rend `-1`,
+et `-1 < n` est **vrai**. La fiche est restée verte sur un cron qui n'éteignait
+plus rien.
+
+```ts
+// ✅
+const eteint = source.indexOf("doitEtreEteinte(alerte, now)");
+const previent = source.indexOf("doitEtrePrevenue(alerte, now)");
+expect(eteint).toBeGreaterThan(-1);
+expect(previent).toBeGreaterThan(-1);
+expect(eteint).toBeLessThan(previent);
+```
+
+> **Une garde d'ORDRE doit d'abord être une garde de PRÉSENCE.** Sinon elle est
+> verte pour la pire des raisons.
+
+## 7. Un faux positif dans son propre balayage
+
+Autre correction, dans la même fiche :
+
+```ts
+// ❌ `[^;]*` franchit les retours à la ligne
+expect(source).not.toMatch(/where:[^;]*expiryWarningSentAt/);
+```
+
+Elle atteignait le `data: { expiryWarningSentAt: now }` de la **mise à jour** —
+exactement ce qu'on veut. La fiche vise maintenant la seule requête de lecture,
+isolée par ses bornes :
+
+```ts
+const debut = source.indexOf("prisma.savedRoute.findMany(");
+const requete = source.slice(debut, source.indexOf("include:", debut));
+expect(requete).not.toContain("expiryWarningSentAt");
+expect(source.match(/prisma\.savedRoute\.findMany\(/g) ?? []).toHaveLength(1);
+```
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+> par le désactiver* (D110). Et ce dépôt l'a maintenant payé six fois — à
+> chaque fois en visant une **forme** au lieu d'un **sens**.
+
+## 8. Mesurer avant d'écrire, en lecture seule
+
+Avant de brancher quoi que ce soit, une passe à blanc contre la vraie base :
+
+```
+alertes en base          : 8
+déjà échues (expiresAt)  : 4
+isActive === false       : 0
+→ seraient ÉTEINTES      : 4
+```
+
+Quatre alertes sur huit étaient échues, et les quatre étaient encore actives.
+**Le défaut n'était pas théorique.**
+
+La passe réelle n'a pas été jouée : elle écrit en base et envoie quatre e-mails,
+et le fournisseur d'e-mail de cet environnement n'avait pas été vérifié.
+
+> *On ne déclenche pas un envoi sortant pour se rassurer sur son propre code.*
+
+## 9. Un cron ne suffit pas : il doit être VISIBLE
+
+Trois gestes, et aucun n'est optionnel :
+
+1. `startSavedRouteExpiryCron()` dans `main.ts` — un cron non démarré ne bat
+   jamais.
+2. `withHeartbeat(redis, { service, name, schedule }, …)` — sans enveloppe, il
+   est invisible sur la page « État des services » **même s'il tourne** :
+   l'absence de battement s'y lit comme « jamais passé ».
+3. Une ligne dans `CRON_CATALOGUE` — sinon `status.rules.spec.ts` (A178)
+   rougit, et la page d'état ne sait pas qu'il devrait exister.
+
+Et deux crons du même service ne partagent pas une minute : A178 avait déjà
+corrigé une collision (`:17`), celui-ci passe à `03:25`, après `complete-trips`
+à `03:15`.
+
+## 10. Un commentaire qui devient faux est un bug
+
+Deux fichiers affirmaient que `isActive` n'était « écrit à `false` NULLE
+PART ». Vrai jusqu'à ce lot ; faux depuis la première ligne du cron.
+
+> **Ce qu'un lot rend faux, il doit le corriger — le code mort se voit, le
+> commentaire mort se croit.**
+
+## 11. Pour aller plus loin
+
+- `packages/libs/alertes/cycle-de-vie.ts` — la règle et ses six fonctions.
+- `apps/trip-service/src/cron/saved-route-expiry.cron.ts` — le moteur.
+- `apps/trip-service/src/utils/une-alerte-qui-expire.spec.ts` — les six gardes
+  serveur.
+- `apps/mobile/src/lib/une-alerte-se-prolonge.spec.ts` — les cinq gardes fronts.
+- Registre **D198**, **D197** (la période partagée), **D125 1D** (le constat
+  laissé sans suite), **D169 2C** (le bouton sans parcours), **D100** (l'écran
+  sans mensonge).

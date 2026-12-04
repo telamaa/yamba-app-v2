@@ -16,6 +16,12 @@ module.exports = {
       "@packages/country": resolve(__dirname, "../../packages/libs/country/src"), // D140
       "@packages/email": resolve(__dirname, "../../packages/libs/email/src"),
       "@packages/admin-audit": resolve(__dirname, "../../packages/libs/admin-audit/src"),
+      // D198 — le joker `@packages` ci-dessous rendrait `packages/alertes/…` :
+      // le module vit sous `packages/libs/`. `tsc` lit tsconfig.base.json, pas ceci.
+      "@packages/alertes/cycle-de-vie": resolve(
+        __dirname,
+        "../../packages/libs/alertes/cycle-de-vie.ts"
+      ),
       "@packages": resolve(__dirname, "../../packages"),
     },
     extensions: [".ts", ".js"],

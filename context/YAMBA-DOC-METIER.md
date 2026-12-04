@@ -14330,3 +14330,69 @@ fronts, puisque la règle est désormais partagée.
 | 10 | Créer deux fois le même trajet | « Tu as déjà une alerte active sur ce trajet. » |
 | 11 | Créer la vingt-et-unième | « Tu as atteint les 20 alertes… » |
 | 12 | Échouer puis revenir au formulaire | **la saisie est toujours là** |
+
+---
+
+# D198 — Une alerte qui expire vraiment — 05/12/2026
+
+## Le besoin
+
+Une alerte de trajet porte une **échéance**. Le produit l'écrivait, l'affichait
+sur les deux fronts… et ne s'y tenait pas : rien ne lisait cette date pour
+décider d'envoyer un e-mail, et rien n'éteignait jamais une alerte. **Mesuré
+sur la base de développement : quatre alertes sur huit étaient échues, et les
+quatre sonnaient encore.**
+
+Le site affichait donc « Expirée » sur une alerte qui continuait d'envoyer des
+e-mails, et désactivait sa bascule e-mail — le seul endroit du produit qui
+prétendait le contraire de ce que faisait le serveur.
+
+Et le téléphone, lui, n'avait aucun moyen de prolonger une alerte : il fallait
+ouvrir un ordinateur.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-ALT-9** | Une alerte **cesse de notifier** dès que son échéance est passée, sans attendre quoi que ce soit d'autre. |
+| **RG-ALT-10** | **Sept jours avant** l'échéance, le membre reçoit un e-mail « ton alerte expire bientôt », **une seule fois** par échéance. |
+| **RG-ALT-11** | À l'échéance, l'alerte est **éteinte** et le membre reçoit un e-mail « ton alerte a expiré ». Elle n'est **pas supprimée** : il la retrouve et peut la relancer. |
+| **RG-ALT-12** | Une alerte qui expire le jour même **sans avoir été prévenue** est éteinte sans préavis — on ne prévient pas d'une échéance déjà passée. |
+| **RG-ALT-13** | **Prolonger** repousse l'échéance de **six mois**, rallume l'alerte et rouvre le droit à un nouvel avertissement. Le geste est offert dès que l'alerte est expirée **ou** expire sous sept jours, sur les **deux** fronts. |
+| **RG-ALT-14** | Sur une alerte éteinte, la bascule e-mail **disparaît** : elle porterait sur un envoi qui n'aura pas lieu. Le seul geste offert est « Prolonger ». |
+| **RG-ALT-15** | Un membre dont le compte est effacé, ou dont l'adresse rebondit, ne reçoit **aucun** de ces deux e-mails — mais son alerte s'éteint quand même. |
+
+## Ce que le membre voit
+
+- Sur le téléphone, la ligne d'échéance **dit l'état** : « Expirée »,
+  « Expire bientôt · 12 décembre 2026 », ou « Expire le 5 juin 2027 ».
+- Un bouton **« Prolonger »**, plein, apparaît sur les alertes concernées — au
+  mot près celui du site.
+- Après le geste : « Alerte prolongée de 6 mois ».
+
+## Ce que ce lot ne fait pas
+
+- Il ne change pas la durée (six mois, inchangée).
+- Il **ne rétro-corrige rien** : les alertes déjà en base sont jugées par la
+  nouvelle règle au premier passage du cron, et celles qui sonnaient à tort
+  s'arrêtent. C'est le but, pas un effet de bord.
+- Le **lien profond** qui, depuis l'e-mail, désignerait l'alerte à prolonger
+  (ancre, surlignage) n'existe pas. Le paramètre `?extend=<id>` qui le
+  promettait a été **retiré** du lien plutôt que laissé décoratif. **Dette
+  nommée.**
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet qui correspond à une alerte **échue** | **aucun** e-mail pour cette alerte |
+| 2 | Publier un trajet qui correspond à une alerte vivante | l'e-mail part comme avant |
+| 3 | Laisser une alerte arriver à J-7 | un e-mail « expire bientôt », **une seule fois** |
+| 4 | Laisser passer une nuit de plus | **pas** de second e-mail |
+| 5 | Laisser l'échéance passer | l'alerte s'éteint, un e-mail « a expiré » |
+| 6 | Laisser passer une nuit de plus | **pas** de second e-mail d'extinction |
+| 7 | Ouvrir Favoris → Alertes sur le téléphone | la ligne dit « Expirée », et **« Prolonger »** est offert |
+| 8 | Appuyer sur « Prolonger » | « Alerte prolongée de 6 mois », l'alerte redevient vivante |
+| 9 | Regarder la même alerte éteinte, avant le geste | **aucune** bascule e-mail, ni sur le téléphone ni sur le site |
+| 10 | Prolonger puis attendre le nouveau J-7 | un **nouvel** avertissement part |
+| 11 | Éteindre l'alerte d'un compte effacé | elle s'éteint, **aucun** e-mail |

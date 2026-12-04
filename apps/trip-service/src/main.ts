@@ -5,6 +5,8 @@ initSentry("trip-service");
 import express from 'express';
 // Cron quotidien : PUBLISHED/PAUSED → COMPLETED (arrivée + 24h)
 import { startCompleteTripsCron } from "./cron/complete-trips.cron";
+// D198 — Cron quotidien : prévient une alerte à J-7, l'éteint à l'échéance.
+import { startSavedRouteExpiryCron } from "./cron/saved-route-expiry.cron";
 import cors from "cors";
 import cookieParser = require("cookie-parser");
 import { errorMiddleware, notFoundHandler } from "@packages/error-handler/error-middleware";
@@ -73,6 +75,7 @@ const server = app.listen(port, () => {
   console.log(`OpenAPI 3.1 at http://localhost:${port}/openapi.json`);
   console.log(`API docs at http://localhost:${port}/docs`);
   startCompleteTripsCron();
+  startSavedRouteExpiryCron();
 });
 
 server.on("error", (err) => {

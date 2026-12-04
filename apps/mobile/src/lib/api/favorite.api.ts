@@ -145,15 +145,40 @@ export function deleteSavedRoute(id: string): Promise<unknown> {
 /**
  * L'e-mail d'une alerte, allumé ou éteint — la même bascule que le site.
  *
- * C'est le seul interrupteur que le serveur expose : `PATCH /saved-routes/:id`
- * accepte `emailEnabled`, jamais `isActive`. Mettre une alerte « en pause »
- * n'existe donc nulle part dans le produit (D125 1D).
+ * C'est le seul interrupteur que le MEMBRE a : `PATCH /saved-routes/:id`
+ * accepte `emailEnabled`, jamais `isActive`. Mettre une alerte « en pause » à
+ * la main n'existe donc nulle part dans le produit (D125 1D).
+ *
+ * **D198 — `isActive` existe maintenant pour de bon, mais il n'est pas à
+ * lui.** C'est le cron d'expiration qui l'éteint, et la prolongation qui le
+ * rallume. *Un état que le produit PRODUIT n'est pas pour autant un réglage* :
+ * le membre agit sur l'échéance, jamais sur l'interrupteur.
  */
 export function setSavedRouteEmail(id: string, emailEnabled: boolean): Promise<unknown> {
   return apiFetch<unknown>(`/saved-routes/${id}`, {
     method: 'PATCH',
     body: { emailEnabled },
   });
+}
+
+/**
+ * Prolonger une alerte de six mois (D198).
+ *
+ * **La route existe depuis la première version ; le téléphone ne l'appelait
+ * pas, et le site si.** D197 l'avait notée « absente des deux fronts » : elle
+ * ne l'était que d'ici. *Une dette se relit avant d'être payée.*
+ *
+ * Le serveur fait trois choses d'un coup (`extendSavedRoute`, auth-service) :
+ * il repousse l'échéance de six mois, remet `expiryWarningSentAt` à `null` —
+ * ce qui rouvre le droit à un avertissement pour la NOUVELLE échéance — et
+ * repose `isActive: true`. **Une alerte éteinte revit donc**, ce qui est tout
+ * l'intérêt : le membre retrouve son trajet au lieu de le ressaisir.
+ *
+ * Elle JETTE comme ses voisines : `ROUTE_ALERT_NOT_FOUND` et `NOT_OWNER` sont
+ * les deux refus, et les avaler ferait croire à une prolongation réussie.
+ */
+export function prolongerUneAlerte(id: string): Promise<unknown> {
+  return apiFetch<unknown>(`/saved-routes/${id}/extend`, { method: 'POST' });
 }
 
 // ─── Segment « Voyageurs » ──────────────────────────────────────────────

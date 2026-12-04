@@ -199,7 +199,18 @@ export async function sendSavedRouteExpiryWarningEmail(payload: {
       subject,
       recipient: payload.recipient,
       savedRoute: payload.savedRoute,
-      extendUrl: `${APP_URL}/${locale}/dashboard/saved-routes?extend=${payload.savedRoute.id}`,
+      /**
+       * **D198 — le paramètre `?extend=<id>` est PARTI.** Il était écrit,
+       * aucun front ne le lisait, et cet e-mail n'avait jamais eu d'appelant :
+       * personne n'avait pu s'en apercevoir. Le livrer vivant avec un
+       * paramètre décoratif en aurait fait un mensonge de plus, le jour même
+       * où ce lot en corrige un.
+       *
+       * Le lien mène à la bonne page, où l'alerte porte son bouton
+       * « Prolonger ». Le lien profond qui la DÉSIGNERAIT — ancre, surlignage
+       * — est une **dette nommée** dans D198 (3A).
+       */
+      extendUrl: `${APP_URL}/${locale}/dashboard/saved-routes`,
       manageAlertsUrl: `${APP_URL}/${locale}/dashboard/saved-routes`,
     }
   );

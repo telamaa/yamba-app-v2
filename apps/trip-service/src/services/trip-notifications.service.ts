@@ -1,5 +1,6 @@
 import prisma from "@packages/libs/prisma";
 import type { Trip } from "@prisma/client";
+import { sonneEncore } from "@packages/alertes/cycle-de-vie";
 import {
   explainMatchScore,
 } from "../utils/saved-route-matching.helper";
@@ -77,22 +78,45 @@ export async function dispatchTripPublishedNotifications(
       },
     });
 
-    // ─── 4. Post-filter cooldown en JavaScript ───
+    // ─── 4. Post-filter échéance + cooldown en JavaScript ───
     // Note : Prisma + MongoDB ne matche pas correctement les champs absents,
     // donc on filtre cooldown ici. Logique : on garde si jamais notifié OU
     // dernière notif plus ancienne que le seuil.
+    const maintenant = new Date();
     const cooldownThreshold = new Date(
-      Date.now() - NOTIFICATION_COOLDOWN_HOURS * 60 * 60 * 1000
+      maintenant.getTime() - NOTIFICATION_COOLDOWN_HOURS * 60 * 60 * 1000
     );
 
-    const candidateSavedRoutes = rawCandidates.filter((sr) => {
+    /**
+     * **D198 — UNE ALERTE ÉCHUE NE SONNE PLUS, et c'est neuf.**
+     *
+     * `expiresAt` était écrit à la création, affiché par les deux fronts, et
+     * cette requête ne l'a jamais regardé : elle filtrait `isActive` — que
+     * rien n'écrivait jamais à `false` —, `emailEnabled`, les codes pays, le
+     * cooldown, le score et la fenêtre de départ. Une alerte sonnait donc à
+     * vie, pendant que le site affichait « Expirée » sur la même.
+     *
+     * Le cron quotidien éteint les échues ; cette garde couvre les douze
+     * heures qui séparent deux passages, parce qu'*un e-mail de trop est déjà
+     * de trop* — et parce qu'un cron peut manquer une nuit. **Redondance
+     * plutôt que confiance quand le coût de l'échec dépasse celui de la
+     * redondance** (D107).
+     */
+    const vivantes = rawCandidates.filter((sr) => sonneEncore(sr, maintenant));
+    const echues = rawCandidates.length - vivantes.length;
+    if (echues > 0) {
+      console.log(`[trip-notifications] ${echues} alerte(s) échue(s) écartée(s)`);
+    }
+
+    const candidateSavedRoutes = vivantes.filter((sr) => {
       if (!sr.lastNotifiedAt) return true; // jamais notifié
       return sr.lastNotifiedAt < cooldownThreshold;
     });
 
     console.log(
-      `[trip-notifications] Candidates: ${candidateSavedRoutes.length}/${rawCandidates.length} ` +
-      `after cooldown filter (prefilter=${hasIsoCodes ? "countryCode" : "all-active"})`
+      `[trip-notifications] Candidates: ${candidateSavedRoutes.length}/${vivantes.length} ` +
+      `after cooldown filter (prefilter=${hasIsoCodes ? "countryCode" : "all-active"}, ` +
+      `${echues} échue(s) écartée(s) sur ${rawCandidates.length})`
     );
 
     // ─── 5. Filter par score + dates + includeNearby ───
