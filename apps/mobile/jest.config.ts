@@ -51,6 +51,7 @@ export default {
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
     '^@packages/alertes/periode$': '<rootDir>/../../packages/libs/alertes/periode.ts',
+    '^@packages/alertes/cycle-de-vie$': '<rootDir>/../../packages/libs/alertes/cycle-de-vie.ts',
     '^@packages/carrefour/ordre$': '<rootDir>/../../packages/libs/carrefour/ordre.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',

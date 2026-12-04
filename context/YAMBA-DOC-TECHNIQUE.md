@@ -34176,3 +34176,163 @@ bien étayée, et elle est écrite ici plutôt que tue.
 | Fiches user-ui | 895 | **896** (53 suites) |
 | Typechecks | 11/11 | **11/11** |
 | i18n | miroir parfait | **miroir parfait** (31 espaces de noms) |
+
+---
+
+# D198 — Une alerte qui expire vraiment
+
+*Branche `feat/une-alerte-qui-expire-vraiment`, 05/12/2026.*
+
+## La dette était mal nommée — et la relire a trouvé mieux
+
+D197 (3A) écrivait : « la prolongation (`POST /saved-routes/:id/extend`),
+absente des **deux** fronts ». Mesuré avant d'écrire une ligne : **le site
+l'avait déjà** — `useExtendSavedRoute` existe, et `SavedRouteCard.tsx` rend un
+bouton « Prolonger » dès qu'une alerte est expirée ou expire sous sept jours.
+Seul le téléphone ne l'avait pas.
+
+*Une dette se RELIT avant d'être payée* : elle décrit l'état du dépôt au jour
+où elle a été écrite, pas celui du jour où on la prend. (Deuxième fois du
+mois — D195 l'avait déjà constaté pour la sienne.)
+
+## Et en la relisant : « expirée » ne voulait rien dire
+
+Inventaire **mesuré**, pas supposé :
+
+| Mécanisme | État avant ce lot |
+|---|---|
+| `expiresAt` écrit | ✅ création (`latestDate` + 1 j, ou 6 mois) et prolongation |
+| `expiresAt` affiché par les deux fronts | ✅ |
+| `expiresAt` **lu par quelque chose qui décide** | ❌ **jamais** |
+| `isActive: false` écrit | ❌ **nulle part** |
+| Cron touchant `savedRoute` | ❌ aucun, sur les quinze du dépôt |
+| `expiryWarningSentAt` | écrit à `null` seulement, **jamais lu** |
+| Gabarits `saved-route-expiry-warning.ejs` / `saved-route-expired.ejs` | ✅ écrits |
+| `sendSavedRouteExpiryWarningEmail` / `sendSavedRouteExpiredEmail` | ✅ exportées, **zéro appelant** |
+| `?extend=<id>` dans l'e-mail d'avertissement | écrit, **aucun front ne le lit** |
+| Bascule e-mail du site sur une alerte « expirée » | **grisée**, pendant que le serveur envoie |
+
+Le commentaire des deux fonctions d'envoi le disait lui-même : « utilisés en
+**Phase 7** par le cron d'expiration ». La phase n'est jamais venue.
+
+**Conséquence : une alerte ne cessait jamais de sonner**, et le site affichait
+« Expirée » sur la même.
+
+`trip-notifications.service.ts` filtrait sur `isActive`, `emailEnabled`, les
+codes pays, le cooldown, le score et la fenêtre de départ — jamais sur
+l'échéance.
+
+## Pourquoi le bouton seul aurait été un bouton qui fait semblant
+
+Prolonger une date que rien ne consulte ne prolonge rien : le geste serait vrai
+à l'écran et nul dans le produit. C'est le refus de **D169 2C** (un bouton sans
+parcours) et la famille **D100** (*un contrôle qui affiche une valeur qu'il
+n'applique pas est pire qu'un contrôle vide*).
+
+## Ce qui a été écrit
+
+| Fichier | Rôle |
+|---|---|
+| `packages/libs/alertes/cycle-de-vie.ts` | **la règle** : `estExpiree`, `expireBientot`, `doitEtrePrevenue`, `doitEtreEteinte`, `sonneEncore`, `echeanceApresProlongation` |
+| `apps/trip-service/src/cron/saved-route-expiry.cron.ts` | **le moteur** : prévient à J-7, éteint à l'échéance |
+| `apps/trip-service/src/services/trip-notifications.service.ts` | la requête **cesse à l'échéance** |
+| `apps/trip-service/src/utils/email/trip-notifications.email.ts` | `?extend=` retiré |
+| `packages/libs/api-contracts/src/admin/cron-catalogue.ts` | le seizième cron (A178) |
+| `apps/user-ui/src/lib/saved-route.helpers.ts` | `isExpired` / `expiresWithinDays` **délèguent** |
+| `apps/user-ui/src/components/saved-routes/SavedRouteCard.tsx` | la bascule **disparaît** au lieu de se griser |
+| `apps/mobile/src/lib/api/favorite.api.ts` | `prolongerUneAlerte()` |
+| `apps/mobile/src/app/(tabs)/favorites.tsx` | l'état, le geste, et la bascule retirée |
+
+Huit déclarations d'alias (`tsconfig.base.json` pour les services, le webpack de
+trip-service, et les six des deux fronts).
+
+## Trois décisions de conception qui méritent d'être lues
+
+### 1. L'ordre : éteindre AVANT prévenir
+
+Une alerte qui expire aujourd'hui sans jamais avoir été prévenue recevrait
+sinon les deux e-mails la même nuit. Elle est éteinte **sans** avertissement :
+*prévenir d'une échéance déjà passée n'est pas un préavis, c'est une
+condoléance.*
+
+### 2. La marque est posée AVANT l'envoi
+
+```ts
+await prisma.savedRoute.update({ where: { id }, data: { expiryWarningSentAt: now } });
+warned++;
+if (joignable) await sendSavedRouteExpiryWarningEmail({ … });
+```
+
+Si l'e-mail échoue, le membre n'est pas prévenu — mais il ne le sera jamais
+DEUX fois. *Entre risquer un silence et risquer une répétition quotidienne
+pendant une semaine, on choisit le silence.*
+
+### 3. Le tri est en JavaScript, et c'est le piège Prisma + Mongo
+
+`{ expiryWarningSentAt: null }` dans un `where` **manque les documents où le
+champ est ABSENT**. `isActive`, requis avec un défaut, n'est matchable par
+AUCUN filtre lorsqu'il est absent, `not` compris. Le `where` ne porte donc que
+sur `expiresAt`, qui est **requis** ; le reste se trie en mémoire, sur la règle
+pure — exactement ce que `trip-notifications.service.ts` fait déjà pour son
+cooldown.
+
+## Une garde trouvée faible par la mutation
+
+```ts
+expect(source.indexOf("doitEtreEteinte(")).toBeLessThan(source.indexOf("doitEtrePrevenue("));
+```
+
+Retirer complètement l'extinction donne `-1`, et `-1 < n` est **vrai**. La
+mutation est passée au vert. *Une garde d'ORDRE doit d'abord être une garde de
+PRÉSENCE.* Corrigée, la même mutation rougit.
+
+Un faux positif a aussi été corrigé dans ma propre fiche : `/where:[^;]*expiryWarningSentAt/`
+franchissait les retours à la ligne et atteignait le `data: { expiryWarningSentAt: now }`
+de la mise à jour — celui qu'on VEUT. La fiche vise maintenant la seule requête
+de lecture, isolée par ses bornes.
+
+## Deux commentaires devenus faux, corrigés
+
+`favorites.tsx` et `favorite.api.ts` affirmaient que `isActive` n'était « écrit
+à `false` NULLE PART » (D125 1D). C'était vrai jusqu'à ce lot. Les deux le
+disent maintenant au passé — et c'est ce constat, laissé sans suite pendant un
+mois, qui a mené au vrai défaut : si rien n'éteignait une alerte, c'est que
+l'échéance n'était tenue par rien.
+
+## Mesuré sur la base de développement, en LECTURE SEULE
+
+Avant toute écriture, une passe à blanc contre la vraie base :
+
+```
+alertes en base          : 8
+déjà échues (expiresAt)  : 4
+isActive === false       : 0
+remontées par la requête : 4
+→ seraient ÉTEINTES      : 4
+→ seraient PRÉVENUES     : 0
+```
+
+**La moitié des alertes de la base étaient échues, et les quatre étaient
+encore `isActive: true`** — donc encore candidates à chaque publication de
+trajet. Le défaut n'était pas théorique.
+
+La passe RÉELLE n'a pas été jouée : elle écrit en base et envoie quatre
+e-mails, et le fournisseur d'e-mail de cet environnement n'a pas été vérifié
+avant de l'exécuter. *On ne déclenche pas un envoi sortant pour se rassurer
+sur son propre code.*
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Alertes échues qui sonnaient encore (base de dev) | **4 / 4** | **0 / 4** |
+| Alertes qui cessent de sonner à l'échéance | **0** | **toutes** |
+| Écrivains de `isActive: false` | **0** | **1** (le cron) |
+| E-mails de cycle de vie avec un appelant | **0 / 2** | **2 / 2** |
+| Crons au catalogue | 15 | **16** |
+| Copies de la règle d'échéance | **2** (site ×2) | **1** |
+| Fiches mobile | 2 992 | **3 012** (134 suites) |
+| Fiches trip-service | 526 | **549** (36 suites) |
+| Fiches user-ui | 896 | **896** (53 suites) |
+| Typechecks | 11/11 | **11/11** |
+| Contrats OpenAPI | inchangés | **inchangés** |

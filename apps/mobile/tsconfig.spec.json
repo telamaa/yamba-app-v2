@@ -27,6 +27,7 @@
       "@packages/api-contracts/theme": ["../../packages/libs/api-contracts/src/theme.ts"],
       "@packages/legal/versions": ["../../packages/libs/legal/versions.ts"],
       "@packages/alertes/periode": ["../../packages/libs/alertes/periode.ts"],
+      "@packages/alertes/cycle-de-vie": ["../../packages/libs/alertes/cycle-de-vie.ts"],
       "@packages/carrefour/ordre": ["../../packages/libs/carrefour/ordre.ts"],
       "@packages/demandes/sections": ["../../packages/libs/demandes/sections.ts"],
       "@packages/reussite/mesures": ["../../packages/libs/reussite/mesures.ts"],

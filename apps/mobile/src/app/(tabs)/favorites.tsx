@@ -53,6 +53,12 @@ import {
   useVersionDesRetraits,
 } from '@/lib/retraits-en-attente'; // D175
 import { suivreLeVoyageur } from '@/lib/api/public-user.api'; // D174
+import {
+  estExpiree,
+  expireBientot,
+  PROLONGATION_EN_MOIS,
+} from '@packages/alertes/cycle-de-vie';
+
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
@@ -61,12 +67,13 @@ import { ApiError } from '@/lib/api/client';
 import {
   addTripFavorite,
   deleteSavedRoute,
+  type FollowedCarrier,
   listFavoriteTrips,
   listMyFollowing,
   listSavedRoutes,
-  setSavedRouteEmail,
-  type FollowedCarrier,
+  prolongerUneAlerte,
   type SavedRoute,
+  setSavedRouteEmail,
 } from '@/lib/api/favorite.api';
 import type { TripSearchResult } from '@/lib/api/search.api';
 import { formatLongDate, getInitials } from '@/lib/trip-format';
@@ -463,6 +470,10 @@ function WishesSegment({
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const [geste, setGeste] = useState(false);
+  /** Le retour du geste de prolongation — réussite comme refus. */
+  const [message, setMessage] = useState<string | null>(null);
+  /** L'horloge, lue une fois par rendu : les cartes doivent juger ensemble. */
+  const maintenant = new Date();
 
   /**
    * **D175 — LE RETRAIT EST LOCAL D'ABORD, et la confirmation disparaît.**
@@ -508,6 +519,36 @@ function WishesSegment({
       }
     },
     [geste, onChangedAction]
+  );
+
+  /**
+   * **D198 — PROLONGER, le geste qui manquait au téléphone.**
+   *
+   * Le serveur repousse l'échéance de six mois, rouvre le droit à un
+   * avertissement (`expiryWarningSentAt` → `null`) et **repose
+   * `isActive: true`** : une alerte éteinte revit, ce qui est tout l'intérêt —
+   * le membre retrouve son trajet au lieu de le ressaisir.
+   *
+   * Le message de réussite est une ligne sous la carte, pas une alerte
+   * système : *une confirmation qui demande un geste pour disparaître fait
+   * payer le succès.*
+   */
+  const prolonger = useCallback(
+    async (alerte: SavedRoute) => {
+      if (geste) return;
+      setGeste(true);
+      setMessage(null);
+      try {
+        await prolongerUneAlerte(alerte.id);
+        setMessage(t('wishes.extended', { mois: PROLONGATION_EN_MOIS }));
+        await onChangedAction();
+      } catch {
+        setMessage(t('wishes.extendError'));
+      } finally {
+        setGeste(false);
+      }
+    },
+    [geste, onChangedAction, t]
   );
 
   /**
@@ -601,10 +642,18 @@ function WishesSegment({
       </Pressable>
       {restants.map((wish) => (
         <ThemedView key={wish.id} type="backgroundElement" style={styles.card}>
-          {/* D125 1D — la pastille « En pause » est partie : `isActive` est créé
-              à `true`, filtré sur `true`, et écrit à `false` NULLE PART (ni
-              route membre, ni cron, ni admin). Elle nommait un état que rien
-              dans le produit ne peut produire — le défaut de D100. */}
+          {/* D125 1D — la pastille « En pause » est partie : `isActive` était
+              créé à `true`, filtré sur `true`, et écrit à `false` NULLE PART.
+              Elle nommait un état que rien dans le produit ne pouvait
+              produire — le défaut de D100.
+
+              **D198 — et c'est ce constat, laissé sans suite pendant un mois,
+              qui a mené au vrai défaut.** Personne n'avait tiré le fil : si
+              rien n'éteignait une alerte, c'est que l'échéance n'était tenue
+              par rien, et qu'une alerte sonnait à vie. Le cron d'expiration
+              écrit désormais `isActive: false`, et l'état existe — mais il ne
+              revient pas en pastille : il se lit dans la ligne d'échéance
+              juste en dessous, et il offre le geste qui le lève. */}
           {/* D131 — « Ville, Pays », comme sur le site : le pays plus petit et
               plus clair que la ville, et traduit pour le LECTEUR (le code ISO
               est la source de vérité). */}
@@ -625,15 +674,58 @@ function WishesSegment({
               : t('wishes.anyDate')}
             {wish.includeNearby ? ` · ${t('wishes.nearby')}` : ''}
           </ThemedText>
+          {/**
+            * **D198 — LA LIGNE DIT L'ÉTAT, plus seulement une date.**
+            *
+            * Elle écrivait « Expire le 5 juin 2027 » quoi qu'il arrive, y
+            * compris sur une alerte morte depuis six mois — et jusqu'à ce
+            * lot, « expirée » ne voulait de toute façon rien dire (rien ne
+            * lisait `expiresAt`, rien n'écrivait `isActive: false`).
+            * Maintenant que l'échéance est tenue, le mot doit l'être aussi.
+            */}
           <ThemedText type="small" themeColor="textSecondary">
-            {t('wishes.expires', { date: formatLongDate(wish.expiresAt, locale) })}
+            {estExpiree(wish, maintenant)
+              ? t('wishes.expired')
+              : expireBientot(wish, maintenant)
+                ? `${t('wishes.expiringSoon')} · ${formatLongDate(wish.expiresAt, locale)}`
+                : t('wishes.expires', { date: formatLongDate(wish.expiresAt, locale) })}
           </ThemedText>
 
-          {/* D125 1C — les deux gestes que le serveur sait faire, et rien de
-              plus : la bascule porte sur l'E-MAIL (le seul interrupteur que
-              `PATCH /saved-routes/:id` accepte), et la suppression demande une
-              confirmation — on ne détruit pas sur un effleurement. */}
+          {/* D125 1C — les gestes que le serveur sait faire, et rien de plus :
+              la bascule porte sur l'E-MAIL (le seul interrupteur que
+              `PATCH /saved-routes/:id` accepte) et la suppression s'annule.
+              D198 ajoute le troisième, qui existait côté serveur depuis la
+              première version et que seul le site appelait. */}
           <View style={styles.wishActions}>
+            {/**
+              * **Le même seuil que le site** : expirée OU sous sept jours
+              * (`SavedRouteCard.tsx`). Le seuil vit dans la règle partagée,
+              * pas dans les deux écrans — *une règle écrite DANS le composant
+              * qui s'en sert ne protège qu'une page* (D93).
+              */}
+            {estExpiree(wish, maintenant) || expireBientot(wish, maintenant) ? (
+              <Pressable
+                onPress={() => void prolonger(wish)}
+                disabled={geste}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: geste, busy: geste }}
+                accessibilityLabel={t('wishes.extend')}
+                style={[styles.wishAction, styles.wishActionPleine, geste && styles.presse]}>
+                <Ionicons name="refresh" size={15} color={Brand.encreSurMangue} />
+                <ThemedText type="small" style={styles.encreSurMangue}>
+                  {t('wishes.extend')}
+                </ThemedText>
+              </Pressable>
+            ) : null}
+
+            {/**
+              * **D198 — la bascule DISPARAÎT sur une alerte éteinte.** Elle
+              * porte sur un e-mail que le serveur n'enverra plus : la laisser
+              * offrirait un réglage sans effet. Le site a tranché pareil, le
+              * même jour. *Un contrôle qui n'applique pas ce qu'il affiche est
+              * pire qu'un contrôle absent* (D100).
+              */}
+            {!estExpiree(wish, maintenant) ? (
             <Pressable
               onPress={() => void basculerEmail(wish)}
               disabled={geste}
@@ -650,6 +742,7 @@ function WishesSegment({
                 {wish.emailEnabled ? t('wishes.emailOn') : t('wishes.emailOff')}
               </ThemedText>
             </Pressable>
+            ) : null}
 
             {/* **D175 — PLUS DE « ES-TU SÛR ? ».** D131 avait choisi l'alerte
                 native contre un dépliement, pour une bonne raison (un décalage
@@ -668,6 +761,19 @@ function WishesSegment({
           </View>
         </ThemedView>
       ))}
+
+      {/* Le retour du geste de prolongation. `accessibilityLiveRegion` le fait
+          entendre : une confirmation qu'un lecteur d'écran ne lit pas n'est
+          une confirmation que pour les voyants. */}
+      {message !== null ? (
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          accessibilityLiveRegion="polite"
+          style={styles.centered}>
+          {message}
+        </ThemedText>
+      ) : null}
 
       {bandeau}
     </View>
@@ -983,4 +1089,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   presse: { opacity: 0.6 },
+  /** Le geste ATTENDU d'une alerte échue : plein, quand ses voisins sont bordés. */
+  wishActionPleine: { backgroundColor: Brand.mango, borderColor: Brand.mango },
+  /** L'encre sur une surface mangue appartient à la MARQUE (D178 lot 2b). */
+  encreSurMangue: { color: Brand.encreSurMangue },
 });

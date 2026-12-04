@@ -1,4 +1,5 @@
 import { type ChoixDePeriode, fenetreDuChoix } from "@packages/alertes/periode";
+import { estExpiree, expireBientot } from "@packages/alertes/cycle-de-vie";
 
 import type { SavedRoute, DateRangePreset } from "./saved-route.types";
 
@@ -48,19 +49,36 @@ export function formatDateRange(
 }
 
 /**
- * Indique si une alerte est expirée (compare expiresAt à maintenant).
+ * Indique si une alerte est expirée.
+ *
+ * **D198 — la règle est partagée avec le SERVEUR**, qui l'applique désormais
+ * pour de bon : la requête d'appariement cesse à l'échéance et un cron éteint
+ * les échues. Avant, cette fonction décidait seule d'un mot — « Expirée » —
+ * pendant que l'alerte continuait d'envoyer des e-mails. *Un écran qui dit le
+ * contraire du serveur ne se corrige pas dans l'écran.*
+ *
+ * La copie locale lisait `new Date(…) < new Date()` : sur une date illisible,
+ * toute comparaison est fausse, donc une alerte au `expiresAt` corrompu
+ * passait pour vivante — ce que la règle partagée assume maintenant
+ * explicitement, et pour une raison écrite (on ne coupe pas sur une donnée
+ * qu'on n'a pas su lire).
  */
 export function isExpired(savedRoute: SavedRoute): boolean {
-  return new Date(savedRoute.expiresAt) < new Date();
+  return estExpiree(savedRoute, new Date());
 }
 
 /**
  * Indique si une alerte expire dans les N jours.
+ *
+ * **D198 — et elle n'inclut plus les DÉJÀ expirées.** L'ancienne version
+ * répondait `true` pour une alerte morte depuis six mois (`expiresAt` d'hier
+ * est bien « avant maintenant + 7 jours »), ce qui n'était pas faux mais ne
+ * voulait rien dire : « expire bientôt » et « a expiré » sont deux états, et
+ * le site les affichait déjà séparément (`!expired && expiresWithinDays(…)`).
+ * La séparation vit maintenant dans la règle, pas dans l'appelant.
  */
 export function expiresWithinDays(savedRoute: SavedRoute, days: number): boolean {
-  const threshold = new Date();
-  threshold.setDate(threshold.getDate() + days);
-  return new Date(savedRoute.expiresAt) < threshold;
+  return expireBientot(savedRoute, new Date(), days);
 }
 
 /**
