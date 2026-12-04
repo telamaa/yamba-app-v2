@@ -15,7 +15,12 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-import { COTE_DE_LA_PHOTO, RETRAIT_DE_SEPARATEUR, COTE_DE_LICONE } from './gabarit-de-reglages';
+import {
+  COTE_DE_LA_PHOTO,
+  RETRAIT_DE_SEPARATEUR,
+  COTE_DE_LICONE,
+  rangeeValide,
+} from './gabarit-de-reglages';
 
 const RACINE = resolve(__dirname, '..');
 const APP = join(RACINE, 'app');
@@ -175,8 +180,26 @@ describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
       const porteUneValeur = siennes.includes('valeur=');
       const porteUnControle = siennes.includes('controle=');
       expect(porteUneValeur && porteUnControle).toBe(false);
-      // …et elle dit bien UNE chose : ni les deux, ni aucune des deux.
-      expect(porteUneValeur || porteUnControle).toBe(true);
+      /**
+       * **LA SECONDE MOITIÉ DU MÊME DÉFAUT, trouvée un lot plus tard.** Cette
+       * ligne exigeait « une valeur OU un contrôle », donc interdisait le
+       * troisième cas — *rien à droite* — que le gabarit a toujours permis :
+       * son en-tête dit « une valeur, un contrôle, ou rien », son garde rend
+       * `n <= 1`, son rendu pose un chevron dès qu'il y a un geste et son
+       * libellé accessible traite `valeur === undefined` explicitement.
+       *
+       * Le commentaire ci-dessus avait déjà énoncé la bonne règle (« ce qu'il
+       * faut tenir, c'est *jamais les DEUX* ») et la ligne suivante affirmait
+       * aussitôt le contraire. D168 lot 1b ajoute une rangée de NAVIGATION
+       * (« Versements ») : son chevron est l'affordance, et une valeur y
+       * afficherait un état que cette page ne lit pas (D100). *Une fiche qui
+       * contredit le contrat qu'elle garde fait échouer l'usage correct* — et
+       * c'est la troisième fois que celle-ci est resserrée sur la page du jour
+       * plutôt que sur le gabarit.
+       */
+      expect(rangeeValide({ valeur: porteUneValeur ? 'x' : undefined, controle: porteUnControle })).toBe(
+        true
+      );
     }
   });
 

@@ -47,6 +47,21 @@ export function getDashboardCopy(isFr: boolean) {
       title: isFr ? "Portefeuille" : "Wallet",
       sub: isFr ? "Ton compte Stripe Connect" : "Your Stripe Connect account",
     },
+    /**
+     * D168 lot 1b — **les deux lignes de cette entrée ne s'affichent PAS.**
+     * `VersementsSection` prend son titre et son sous-titre de `versements.json`
+     * (next-intl), pas de cet objet : une section nouvelle n'a aucune raison de
+     * naître dans le patron historique en ternaires, et le contrôle i18n de la
+     * CI ne voit pas ce fichier. Elles sont là parce que `DashboardCopy` est un
+     * `Record` consommé ailleurs, et pour qu'un futur lecteur ne cherche pas
+     * longtemps pourquoi la section manque à la liste.
+     */
+    payouts: {
+      title: isFr ? "Versements" : "Payouts",
+      sub: isFr
+        ? "Le compte sur lequel Yamba t'envoie l'argent de tes livraisons"
+        : "The account Yamba sends your delivery earnings to",
+    },
     profile: {
       title: isFr ? "Profil" : "Profile",
       sub: isFr ? "Informations personnelles et vérifications" : "Personal info and verifications",

@@ -1,0 +1,50 @@
+{
+  "titre": "Payouts",
+  "sousTitre": "The account Yamba sends your delivery earnings to.",
+  "retour": "Back",
+  "aQuoiCaSert": "Yamba holds the Shipper's payment until delivery, then sends it to you. For that, our payment provider must verify your identity and your bank account: this is a legal requirement, and Yamba never sees your bank details.",
+  "etats": {
+    "NON_CONFIGURE": {
+      "titre": "Payout account to create",
+      "texte": "You can publish trips and accept requests right now. But without this account, your delivery earnings stay with Yamba: they cannot be sent to you."
+    },
+    "INCOMPLET": {
+      "titre": "Setup to finish",
+      "texte": "You started, then left the form. Pick up where you stopped: your answers were saved."
+    },
+    "ACTION_REQUISE": {
+      "titre": "Something is missing",
+      "texte": "Our payment provider needs one more item to validate your account. Until it is provided, your payouts are on hold."
+    },
+    "VERIFICATION_EN_COURS": {
+      "titre": "Verification in progress",
+      "texte": "Everything has been sent. Your details are being verified, which usually takes a few minutes and sometimes up to two business days. There is nothing for you to do."
+    },
+    "ACTIF": {
+      "titre": "Ready to receive your payouts",
+      "texte": "Your account is verified. Yamba sends you the money for a delivery two days after the Shipper confirms it."
+    },
+    "inconnu": {
+      "titre": "Status unavailable",
+      "texte": "We cannot read the status of your payout account. Try again in a moment; if it keeps happening, write to us."
+    }
+  },
+  "exigences": {
+    "compte": "{nombre, plural, one {# detail to provide} other {# details to provide}}"
+  },
+  "gestes": {
+    "configurer": "Create my payout account",
+    "reprendre": "Finish the setup",
+    "corriger": "Provide the missing detail",
+    "tableauDeBord": "View my account and transfers"
+  },
+  "ouverture": {
+    "encours": "Opening…",
+    "echec": "The form could not be opened. Try again in a moment.",
+    "revenu": "We are re-reading your account status."
+  },
+  "chargement": "Reading your payout account…",
+  "erreur": "Your account status could not be read.",
+  "reessayer": "Try again",
+  "actualiser": "Refresh"
+}

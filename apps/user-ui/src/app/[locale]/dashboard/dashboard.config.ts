@@ -7,6 +7,7 @@ import {
   BellRing,
   Heart,
   Wallet,
+  Landmark,
   User,
   UserPlus,
   Globe,
@@ -34,6 +35,20 @@ export type SectionKey =
   // Les ALIAS D'URL, eux, restent : ils servent la compatibilité ascendante, et
   // `BecomeYamber` pointe encore sur `/dashboard/wallet`.
   | "finances" // ✨ fusion Paiements + Portefeuille (chantier Stripe backend)
+  /**
+   * D168 lot 1b — **« Versements » est une destination PERMANENTE**, et c'est la
+   * correction d'une page inatteignable, pas un ajout de confort. La seule porte
+   * vers la configuration du compte Stripe était le bouton de `WalletTab`, situé
+   * APRÈS son `if (data.items.length === 0) return <EmptyState …>` : un Voyageur
+   * sans aucun versement passé — exactement celui qui doit configurer — ne le
+   * voyait jamais. *Une porte placée derrière un retour anticipé conditionné par
+   * l'usage de ce qu'elle ouvre est inatteignable par construction.*
+   *
+   * Elle ne dépend donc d'AUCUNE donnée : ni rôle, ni compte Stripe, ni
+   * historique. L'état « compte à créer » est un état légitime de la page, pas
+   * une raison de la cacher.
+   */
+  | "payouts"
   | "profile"
   | "yamber"
   | "security"
@@ -126,6 +141,9 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "account",
     items: [
       { key: "finances", icon: Wallet, labelKey: "finances" },
+      // Juste après l'argent, parce que c'est la même question posée dans
+      // l'autre sens : « Finances » dit COMBIEN, « Versements » dit PAR OÙ.
+      { key: "payouts", icon: Landmark, labelKey: "payouts" },
       { key: "profile", icon: User, labelKey: "profile" },
       // "yamber" : masqué dans DashboardSidebar si l'utilisateur est déjà carrier
       { key: "yamber", icon: Globe, labelKey: "yamber" },
@@ -175,7 +193,13 @@ export const MOBILE_TAB_SECTIONS: Record<MobileTab, SectionKey[]> = {
   home: ["home"],
   activity: ["trips", "shipments", "favorites", "savedRoutes", "following"],
   messages: ["messages"],
-  finances: ["finances"],
+  // **L'onglet mobile du site, et c'est la moitié de la correction que l'on
+  // oublie.** `MOBILE_TAB_SECTIONS` est la nav sous 1024 px : une section
+  // absente de cette table n'a aucun onglet qui la contienne et redevient
+  // inatteignable — le défaut que cette section vient réparer, recommis une
+  // ligne plus bas. Un groupe d'un ne vaut pas mieux ici : « Versements »
+  // rejoint « Finances », parce que c'est l'argent.
+  finances: ["finances", "payouts"],
   more: ["security", "settings", "help", "notifications", "profile", "yamber"],
 };
 

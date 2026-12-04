@@ -1,0 +1,50 @@
+{
+  "titre": "Versements",
+  "sousTitre": "Le compte sur lequel Yamba t'envoie l'argent de tes livraisons.",
+  "retour": "Retour",
+  "aQuoiCaSert": "Yamba garde le paiement de l'Expéditeur jusqu'à la livraison, puis te le verse. Pour cela, notre prestataire de paiement doit vérifier ton identité et ton compte bancaire : c'est une obligation légale, et Yamba ne voit jamais ton IBAN.",
+  "etats": {
+    "NON_CONFIGURE": {
+      "titre": "Compte de versement à créer",
+      "texte": "Tu peux publier des trajets et accepter des demandes dès maintenant. Mais sans ce compte, l'argent de tes livraisons reste chez Yamba : il ne peut pas t'être envoyé."
+    },
+    "INCOMPLET": {
+      "titre": "Configuration à terminer",
+      "texte": "Tu as commencé, puis quitté le formulaire. Reprends là où tu t'es arrêté : tes réponses ont été gardées."
+    },
+    "ACTION_REQUISE": {
+      "titre": "Une information manque",
+      "texte": "Notre prestataire de paiement a besoin d'un élément de plus pour valider ton compte. Tant qu'il manque, tes versements sont en attente."
+    },
+    "VERIFICATION_EN_COURS": {
+      "titre": "Vérification en cours",
+      "texte": "Tout est envoyé. Tes informations sont en cours de vérification, ce qui prend en général quelques minutes et parfois jusqu'à deux jours ouvrés. Tu n'as rien à faire."
+    },
+    "ACTIF": {
+      "titre": "Prêt à recevoir tes versements",
+      "texte": "Ton compte est vérifié. Yamba te verse l'argent d'une livraison deux jours après sa confirmation par l'Expéditeur."
+    },
+    "inconnu": {
+      "titre": "État indisponible",
+      "texte": "Nous n'arrivons pas à lire l'état de ton compte de versement. Réessaie dans un moment ; si cela persiste, écris-nous."
+    }
+  },
+  "exigences": {
+    "compte": "{nombre, plural, one {# information à fournir} other {# informations à fournir}}"
+  },
+  "gestes": {
+    "configurer": "Créer mon compte de versement",
+    "reprendre": "Terminer la configuration",
+    "corriger": "Fournir l'information manquante",
+    "tableauDeBord": "Voir mon compte et mes virements"
+  },
+  "ouverture": {
+    "encours": "Ouverture…",
+    "echec": "Impossible d'ouvrir le formulaire. Réessaie dans un moment.",
+    "revenu": "Nous relisons l'état de ton compte."
+  },
+  "chargement": "Lecture de ton compte de versement…",
+  "erreur": "Impossible de lire l'état de ton compte.",
+  "reessayer": "Réessayer",
+  "actualiser": "Actualiser"
+}

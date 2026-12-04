@@ -4,6 +4,7 @@ import {
   statutDeVersement,
   type SignauxDeVersement,
 } from "../utils/statut-de-versement.rules";
+import { plateformeDeRetour, urlsDeRetour } from "../utils/retour-de-stripe.rules";
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
 import { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
@@ -306,11 +307,23 @@ export const createStripeConnectLink = async (
       });
     }
 
-    // Générer le lien d'onboarding Stripe
+    /**
+     * Générer le lien d'onboarding Stripe.
+     *
+     * **Les deux URL de retour dépendent de D'OÙ vient la demande** (D168 lot 1b) :
+     * Stripe n'accepte que du HTTP(S) en retour, jamais un schéma applicatif, donc
+     * le téléphone revient par la page de rappel du site qui rebondit ensuite vers
+     * `yamba://`. Les raisons documentées sont dans `retour-de-stripe.rules.ts`.
+     */
+    const { returnUrl, refreshUrl } = urlsDeRetour(
+      FRONTEND_URL,
+      plateformeDeRetour((req.body as { plateforme?: unknown } | undefined)?.plateforme)
+    );
+
     const accountLink = await stripe.accountLinks.create({
       account: stripeAccountId,
-      refresh_url: `${FRONTEND_URL}/carrier/onboarding/stripe/callback?refresh=true`,
-      return_url: `${FRONTEND_URL}/carrier/onboarding/stripe/callback`,
+      refresh_url: refreshUrl,
+      return_url: returnUrl,
       type: "account_onboarding",
     });
 

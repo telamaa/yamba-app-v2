@@ -76,9 +76,16 @@ describe('D134 ③ · D149 — la page du compte ne mène qu’à ce qui existe'
     // dans son tableau de bord ; l'app ne pose que celles qu'elle possède.
     const code = ecran();
     expect(code).not.toMatch(/openURL|WebBrowser|yamba\.(app|com)/);
-    // Les six groupes sans écran natif (argent, versement, moyens de paiement,
-    // vérification d'identité, « Devenir Voyageur », sécurité) sont NOMMÉS dans
-    // D149, pas simulés ici en rangées grisées.
+    // Les groupes sans écran natif sont NOMMÉS dans D149, pas simulés ici en
+    // rangées grisées. **DEUX des six sont arrivés depuis, avec leur écran** :
+    // la sécurité (D156, `/securite`) et les versements (D168 lot 1b,
+    // `/versements`). Leurs rangées EXISTENT donc, et la liste ci-dessous ne
+    // garde que les clés `parametres.*` des groupes encore absents — c'est bien
+    // ce qu'elle a toujours mesuré, et c'est pour cela que `security` y figure
+    // alors que l'écran de sécurité existe : *la clé interdite n'est pas la
+    // destination, c'est la rangée GRISÉE qui promettait sans mener.*
+    // La preuve que ces deux rangées mènent vraiment quelque part est portée
+    // par leurs fiches propres (`clefs-dacces.spec.ts`, `versements-natifs.spec.ts`).
     for (const absent of ['finances', 'payout', 'security', 'identity', 'yamber', 'help']) {
       expect(code).not.toContain(`parametres.${absent}`);
     }

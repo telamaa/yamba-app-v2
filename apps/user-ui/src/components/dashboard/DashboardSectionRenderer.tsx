@@ -8,6 +8,7 @@ import CreateTrip from "@/components/dashboard/sections/CreateTrip";
 import Messages from "@/components/dashboard/sections/Messages";
 import Notifications from "@/components/dashboard/sections/Notifications";
 import FinancesSection from "@/components/dashboard/sections/FinancesSection";
+import VersementsSection from "@/components/dashboard/sections/VersementsSection";
 import BecomeYamber from "@/components/dashboard/sections/BecomeYamber";
 import Profile from "@/components/dashboard/sections/Profile";
 import Security from "@/components/dashboard/sections/Security";
@@ -42,6 +43,10 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
     // la conversion garde contre un type qui n'existe plus.*
     case "finances":
       return <FinancesSection copy={copy} />;
+    // D168 lot 1b — « Versements » dit PAR OÙ l'argent arrive, là où « Finances »
+    // dit COMBIEN. `copy` lui sert pour la porte sudo, pas pour ses titres.
+    case "payouts":
+      return <VersementsSection copy={copy} />;
     case "profile":
       return <Profile copy={copy} />;
     case "yamber":
