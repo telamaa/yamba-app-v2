@@ -28834,3 +28834,162 @@ de confirmation**.
 | **2** | E-mail transmis et **modifiable sur place** ; `autocomplete="username"` + `textContentType` sur **tous** les champs d'auth ; adresse en évidence + « Ce n'est pas mon adresse » sur l'écran code |
 | **3** | Harmonisation « e-mail » (FR) / « email » (EN) — **~114 occurrences de prose française** relevées, dont i18n 20, e-mails transactionnels ~86, EJS 8 |
 | **4** | **Conformité des boutons** : `AppleAuthenticationButton` natif sur iOS au lieu du `MethodButton` maison avec un logo Apple TEINTÉ (interdit par D143 et par Apple), audit Google (paddings 12/10/12 web+Android et 16/12/16 iOS, filet 1 px, « G » couleur obligatoire) |
+
+# D169 — L'onglet « Suivi », et une porte en moins (lot 4/4) — 04/12/2026
+
+*Pris en premier sur demande, parce qu'il est le seul des quatre indépendant de #499.*
+
+## Les trois nommages, et leur justification
+
+| Avant | Après | Pourquoi |
+|---|---|---|
+| Onglet « Activité » | **« Suivi »** | L'onglet sert les **deux** faces. « Mes envois » n'en nomme qu'une — le défaut que A210 avait corrigé en abandonnant « Trajets ». « Activité » est exact et vague : il dit qu'il s'y passe des choses, pas ce qu'on vient y faire. |
+| « Ce qui t'attend » | **« À faire »** | Le contenu est une liste de **gestes** (confirmer, remettre, noter, payer), pas de dates. *« À venir » promet un calendrier*, et un membre qui lit « à venir » cherche des échéances là où on lui donne du travail. |
+| « Tes listes » | **« Activité »** | *Un bloc qui s'appelle « Tes listes » décrit sa FORME.* « Activité » décrit son contenu — et c'est le mot que la demande produit nommait. |
+
+« Demandes reçues » : orthographe **correcte** (« reçues » s'accorde avec « demandes »). Rien à
+corriger — vérifié plutôt que supposé.
+
+## « Publier un trajet » supprimé — et la vérification d'abord
+
+```ts
+// lib/barre-native.ts:71 — ONGLETS_NATIFS
+{ route: 'publish', cleDeLibelle: 'publish',
+  sf: { default: 'plus.circle', selected: 'plus.circle.fill' },
+  md: { default: 'add_circle', selected: 'add_circle' },
+  estUneAction: true }
+```
+
+👉 **`publish` est le troisième onglet de la barre** depuis D109. La carte était donc un
+**second chemin vers la même destination, sur l'écran d'à côté**.
+
+> *Un parcours qui propose deux fois la même porte fait douter de la différence entre les
+> deux* (D167, deuxième application en deux jours).
+
+**Purge complète** : la carte (22 lignes), **quatre styles** (`publishCard`, `publishIcon`,
+`publishCta`, `publishCtaLabel`), **trois imports** devenus morts (`Ionicons`, `Pressable`,
+`Brand`) et **trois clés i18n × deux langues**.
+
+Et l'en-tête de l'écran la décrivait encore comme *« la PORTE UNIQUE de Publier depuis qu'il a
+quitté la barre »* — vrai quand c'était écrit, faux depuis que la barre l'a reprise.
+
+> *Un commentaire qui décrit un état du produit se périme avec lui.*
+
+## Les trois portes s'ouvrent à tout le monde
+
+```tsx
+// AVANT
+{isCarrier && <RangeeDeReglage libelle={t('activity.myTrips')} … />}
+{isCarrier && <RangeeDeReglage libelle={t('activity.myDeals')} … />}
+```
+
+Défendable **tant qu'on croyait qu'elles ne menaient nulle part**. Elles mènent à
+`/trips/mine` et `/deals/mine`, **qui existent et qui disent qu'ils sont vides**
+(`emptyTitle` / `emptyBody` — vérifié, et une fiche le tient).
+
+Trois raisons de les montrer, dans l'ordre de poids :
+
+1. **le support ne peut pas expliquer une app qui change de forme** — « je ne vois pas Mes
+   trajets » n'a pas de réponse ;
+2. le passage à Voyageur devient **invisible** s'il n'a aucune surface ;
+3. masquer **présume de l'avenir d'un compte**.
+
+`isCarrier` n'avait plus d'usage : la variable part aussi. *Un rôle qui ne sert plus à décider
+ne se garde pas « au cas où » — il se relit comme une condition oubliée.*
+
+### Écart assumé avec la demande
+
+L'état vide ne porte **pas** de bouton « devenir Voyageur », parce que **le parcours n'existe
+pas en natif**. *Un bouton qui mène à rien est pire qu'une phrase* — et ce n'est pas mon avis,
+c'est une décision déjà prise par ce dépôt (D125 1B, citée dans `parametres.tsx` : *« un écran
+qui annonce un lot à venir est une promesse, pas une fonction »*). La phrase arrive avec le
+parcours, au lot 1b.
+
+## Le défaut trouvé en passant, et qui vivait depuis des mois
+
+```json
+// apps/mobile/messages/EN/tabs.json
+"publish": {
+  "title": "Publie ton trajet",
+  "body":  "Tes kilos libres rapportent."
+}
+```
+
+**Deux valeurs françaises dans le dictionnaire anglais.** Et **aucun contrôle ne pouvait le
+voir** :
+
+| Contrôle | Pourquoi il est aveugle |
+|---|---|
+| `check-i18n-messages.mjs` | il compare les deux dictionnaires **entre eux** — mêmes CLÉS. *Un miroir vérifie la forme, jamais la langue.* |
+| `tsc` | il voit deux chaînes |
+| Le harnais | il ne joue pas l'app en anglais |
+
+Il ne restait que l'œil d'un anglophone sur un écran précis — autrement dit personne.
+
+D'où `apps/mobile/src/lib/dictionnaire-anglais.spec.ts`, qui balaye **les deux fronts** (8
+namespaces côté mobile, 30 côté site — *si un oubli existe, c'est statistiquement là*), par des
+marqueurs qui n'existent pas en anglais : les lettres accentuées, et une liste de mots courts
+sans homographe anglais.
+
+### Un seul faux positif, et il est instructif
+
+```
+user-ui/auth.json › passkeys.namePlaceholder = « For example: Joséphine's iPhone »
+```
+
+De l'anglais **parfait**, dont l'accent est dans un **nom propre**. La tentation est
+d'affaiblir le détecteur (ignorer les mots capitalisés) — ce serait rater « Réessaie plus
+tard ».
+
+> *On nomme l'exception plutôt que d'émousser l'outil.*
+
+Patron du recensement d'A224 lot 5, avec ses deux gardes : **raison obligatoire** (> 20
+caractères) et **une exception qui nomme une clé devenue innocente rougit**. Plus une
+contre-épreuve **intégrée à la fiche** : le détecteur est confronté aux deux chaînes
+réellement trouvées *et* à cinq phrases anglaises qui ne doivent pas le déclencher.
+
+> *Un détecteur qu'on n'éprouve pas est un détecteur qu'on croit.*
+
+## Le site n'a rien à renommer, et c'est vérifié
+
+| Élément | Site |
+|---|---|
+| Onglet « Activité » | **n'existe pas** — son groupe de barre latérale porte déjà ce nom |
+| Carte « Publier un trajet » | **n'existe pas** — `create` est une section à part, hors `NAV_GROUPS` |
+
+> *On dit qu'il n'y a rien à faire plutôt que d'inventer un changement pour cocher une règle
+> transversale.*
+
+**Deux vrais écarts web/mobile sont NOMMÉS** et renvoyés au lot 4b :
+
+1. le site n'a **pas de « À faire »** — le carrefour (`lib/carrefour.ts`, D114) est mobile
+   seulement, et c'est l'écart dans l'autre sens que d'habitude ;
+2. son groupe « Activité » n'a **que deux portes sur trois** (`trips`, `shipments` — pas de
+   « Demandes reçues »).
+
+Ce sont des **portages de fonction**, pas des restructurations. Les grouper ici rendrait la
+revue illisible.
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `activite-grammaire.spec.ts` | 12 → **19** | Les trois nommages dans les deux langues ; les trois clés mortes ont quitté les deux dictionnaires ; **aucune porte n'est conditionnée au rôle** ; et les destinations **savent être vides** — ce qui rend la suppression de la condition sûre |
+| `dictionnaire-anglais.spec.ts` *(nouveau)* | **7** | Le balayage des deux fronts, son garde (« a-t-il lu ? »), l'exception nommée et ses deux gardes, et la contre-épreuve intégrée |
+
+**Une fiche retournée, et elle dit pourquoi** : *« l'invitation à publier RESTE une carte
+(D163 1C) »* gardait la carte — à raison, puisque D163 l'avait distinguée des portes. Elle garde
+désormais son **absence**, et son commentaire explique que la raison n'est pas un changement
+d'avis sur la forme mais le retour de `publish` dans la barre. Elle vérifie aussi que **la porte
+existe ailleurs** : *c'est ce qui rend une suppression sûre.*
+
+## Chiffres — MESURÉS, les sept projets, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 433 | **2 446** (113 suites) |
+| auth · trip · deal · notification · message · user-ui | 727 · 514 · 787 · 136 · 92 · 657 | **inchangés** |
+
+Branche partie de `dev` : **ni #498 ni #499** n'y sont (toutes deux vertes, en attente d'un
+clic — le classifieur a refusé `gh pr merge`). Aucun fichier commun avec elles, donc aucun
+conflit. `git log dev..HEAD` → **un seul commit**.

@@ -47,11 +47,28 @@ describe('la forme : les briques du système, plus rien de dessiné à la main',
     expect(code).toContain("titre={t('activity.doorsTitle')}");
   });
 
-  it('l’invitation à publier RESTE une carte (D163 1C)', () => {
-    // Ce qui appelle une action se distingue de ce qui se parcourt : la noyer dans un
-    // bloc groupé la ferait lire comme une quatrième porte.
-    expect(code).toContain('styles.publishCard');
-    expect(code).toContain("router.push('/publish-trip')");
+  it('l’invitation à publier a DISPARU de cet écran (D169)', () => {
+    /**
+     * **Cette fiche gardait la carte « Publier un trajet », et elle avait raison de le
+     * faire** : D163 1C l'avait distinguée des portes parce que *ce qui appelle une
+     * action se distingue de ce qui se parcourt*. Elle garde désormais son absence.
+     *
+     * La raison n'est pas un changement d'avis sur la forme : c'est que
+     * **« Publier » est un ONGLET de la barre** (`ONGLETS_NATIFS`, `estUneAction: true`)
+     * depuis D109. La carte était donc un second chemin vers la même destination, sur
+     * l'écran d'à côté — *un parcours qui propose deux fois la même porte fait douter
+     * de la différence entre les deux* (D167).
+     *
+     * L'en-tête de l'écran le disait encore « PORTE UNIQUE de Publier depuis qu'il a
+     * quitté la barre » : une phrase vraie quand elle a été écrite, fausse depuis que
+     * la barre l'a reprise. *Un commentaire qui décrit un état du produit se périme
+     * avec lui.*
+     */
+    expect(code).not.toContain('publishCard');
+    expect(code).not.toContain("router.push('/publish-trip')");
+    // Et la porte EXISTE toujours, ailleurs : c'est ce qui rend la suppression sûre.
+    const barre = readFileSync(resolve(__dirname, 'barre-native.ts'), 'utf8');
+    expect(barre).toMatch(/route: 'publish'[\s\S]{0,200}estUneAction: true/);
   });
 });
 
@@ -118,5 +135,84 @@ describe('les icônes se nomment par ce qu’elles VEULENT DIRE (D143)', () => {
     const rangees = [...code.matchAll(/<RangeeDeReglage[\s\S]{0,400}?\/>/g)].map((m) => m[0]);
     expect(rangees.length).toBeGreaterThanOrEqual(3);
     for (const r of rangees) expect(r).not.toMatch(/Ionicons|sf:|material:/);
+  });
+});
+
+/* ── D169 — LE VOCABULAIRE ET LES TROIS PORTES ────────────────────────────── */
+
+describe('l’onglet dit ce qu’on vient y faire', () => {
+  const dico = (locale: string) =>
+    JSON.parse(readFileSync(resolve(__dirname, '../../messages', locale, 'tabs.json'), 'utf8')) as {
+      bar: Record<string, string>;
+      activity: Record<string, string>;
+      publish: Record<string, string>;
+    };
+
+  it('« Activité » devient « Suivi » : l’onglet sert les DEUX faces', () => {
+    /**
+     * Trois noms ont été pesés. **« Mes envois »** n'en nomme qu'une face — c'est le
+     * défaut que A210 avait corrigé en abandonnant « Trajets ». **« Activité »** est
+     * exact et vague : il dit qu'il s'y passe des choses, pas ce qu'on vient y faire.
+     * **« Suivi »** dit le geste, et il marche pour un colis comme pour un trajet.
+     */
+    expect(dico('fr').bar.activity).toBe('Suivi');
+    expect(dico('fr').activity.title).toBe('Suivi');
+    expect(dico('en').bar.activity).toBe('Tracking');
+  });
+
+  it('« Ce qui t’attend » devient « À faire » : c’est une liste d’ACTIONS', () => {
+    /**
+     * Le contenu est une liste de gestes (confirmer, remettre, noter, payer), pas de
+     * dates. *« À venir » promet un calendrier* — et un membre qui lit « à venir »
+     * cherche des échéances là où on lui donne du travail.
+     */
+    expect(dico('fr').activity.waitingTitle).toBe('À faire');
+    expect(dico('en').activity.waitingTitle).toBe('To do');
+    // Et le vide se dit dans le même vocabulaire : rien À FAIRE, pas rien qui attend.
+    expect(dico('fr').activity.nothingWaiting).toContain('Rien à faire');
+  });
+
+  it('le second bloc s’appelle « Activité », et plus « Tes listes »', () => {
+    // *Un bloc qui s'appelle « Tes listes » décrit sa FORME ; « Activité » décrit son
+    // contenu.* Et c'est le mot que la demande produit nommait.
+    expect(dico('fr').activity.doorsTitle).toBe('Activité');
+    expect(code).toContain("titre={t('activity.doorsTitle')}");
+  });
+
+  it('les trois clés de la carte supprimée ont quitté les DEUX dictionnaires', () => {
+    for (const locale of ['fr', 'en']) {
+      const a = dico(locale).activity;
+      for (const morte of ['publishTitle', 'publishBody', 'publishCta']) {
+        expect(Object.keys(a)).not.toContain(morte);
+      }
+    }
+  });
+});
+
+describe('les trois portes sont ouvertes à TOUT LE MONDE', () => {
+  it('aucune n’est conditionnée au rôle Voyageur', () => {
+    /**
+     * `isCarrier &&` masquait « Mes trajets » et « Demandes reçues ». Défendable tant
+     * qu'on croyait qu'elles ne menaient nulle part — elles mènent à `/trips/mine` et
+     * `/deals/mine`, **qui existent et qui DISENT qu'ils sont vides**.
+     *
+     * *Une rangée absente rend l'app différente selon le rôle*, ce que le support ne
+     * peut pas expliquer (« je ne vois pas Mes trajets » n'a pas de réponse), et elle
+     * retire au passage la seule surface où le passage à Voyageur se propose.
+     */
+    expect(code).not.toContain('isCarrier');
+    for (const porte of ['activity.myTrips', 'activity.myDeals', 'activity.myShipments']) {
+      expect(code).toContain(`t('${porte}')`);
+    }
+  });
+
+  it('et elles mènent à des écrans qui savent être vides', () => {
+    // Ce qui rend la suppression de la condition SÛRE : la destination existe et parle.
+    for (const [ecran, cle] of [
+      ['../app/trips/mine.tsx', 'emptyTitle'],
+      ['../app/deals/mine.tsx', 'emptyTitle'],
+    ] as const) {
+      expect(readFileSync(resolve(__dirname, ecran), 'utf8')).toContain(cle);
+    }
   });
 });

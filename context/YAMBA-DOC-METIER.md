@@ -12732,3 +12732,56 @@ confirmation.
   sur les deux options e-mail.
 - **Apple reste sur l'iPhone uniquement** (arbitrage), et Facebook reste sans effet sur
   Android tant que son raccordement n'existe pas.
+
+# D169 — L'onglet « Suivi », et une porte en moins (lot 4/4) — 04/12/2026
+
+## Le besoin
+
+L'onglet qui rassemble les colis d'un Expéditeur et les trajets d'un Voyageur s'appelait
+« Activité ». Exact, et vague : il dit qu'il s'y passe des choses, pas ce qu'on vient y faire.
+Son premier bloc s'appelait « Ce qui t'attend », son second « Tes listes », et il portait une
+carte « Publier un trajet » — alors que « Publier » est **un onglet de la barre**.
+
+Et pour un membre qui n'est pas Voyageur, deux des trois entrées étaient **invisibles** : il
+voyait un onglet censé servir les deux faces, avec une seule.
+
+## Les règles
+
+- **RG-MOB-166 — L'onglet s'appelle « Suivi »**, parce qu'il sert les deux faces et que le mot
+  dit le geste qu'on vient y faire.
+- **RG-MOB-167 — Le premier bloc s'appelle « À faire »** : il liste des gestes (confirmer,
+  remettre, noter, payer), pas des dates. « À venir » promettrait un calendrier.
+- **RG-MOB-168 — Le second bloc s'appelle « Activité »** et contient les trois entrées, dans
+  l'ordre : Mes trajets, Demandes reçues, Mes envois.
+- **RG-MOB-169 — Les trois entrées sont visibles pour tout le monde.** Un membre qui n'est pas
+  Voyageur les ouvre et lit un écran qui dit qu'il est vide. Masquer rendrait l'app différente
+  selon le rôle — ce qui ne s'explique pas au support — et retirerait la seule surface où le
+  passage à Voyageur se propose.
+- **RG-MOB-170 — « Publier un trajet » ne figure plus dans cet onglet.** La publication a son
+  propre onglet dans la barre : deux chemins vers la même destination font douter de leur
+  différence.
+- **RG-TRA-01 — Le dictionnaire anglais ne contient pas de français.** Un oubli de traduction
+  ne se voit ni du contrôle des clés, ni du compilateur, ni d'un passage de recette en
+  français : il est désormais vérifié.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'app | L'onglet s'appelle « Suivi » (« Tracking » en anglais) |
+| 2 | Ouvrir l'onglet | Deux blocs : « À faire », puis « Activité » |
+| 3 | Rien à traiter | « Rien à faire. Tout est à jour. » |
+| 4 | Un compte **sans** rôle Voyageur | Les trois entrées sont **visibles** |
+| 5 | Ouvrir « Mes trajets » sans être Voyageur | Un écran qui **dit** qu'il est vide |
+| 6 | Chercher « Publier un trajet » dans l'onglet | **Absent** — il est dans la barre |
+| 7 | Passer l'app en anglais | Aucune phrase française, sur les deux fronts |
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur, aucune route, aucun écran supprimé** : la publication, les trajets,
+  les demandes et les envois sont aux mêmes adresses.
+- **Le site** n'a ni onglet « Activité » à renommer ni carte « Publier un trajet » à retirer —
+  vérifié. Deux écarts web/mobile restent **nommés** : le site n'a pas de « À faire », et son
+  groupe « Activité » n'a que deux entrées sur trois.
+- **L'état vide n'a pas encore de bouton « devenir Voyageur »** : le parcours n'existe pas en
+  natif, et un bouton qui mène à rien est pire qu'une phrase.
