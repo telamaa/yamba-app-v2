@@ -22,8 +22,22 @@
  * `range` interdit au sélecteur de proposer une date que le serveur refusera.
  * *Un contrôle qui affiche une valeur qu'il n'applique pas est pire qu'un
  * contrôle vide* (D99 3C, D100) — et ici le refus serait un `TOO_YOUNG` que le
- * membre ne peut pas relier à son geste. Les bornes viennent de
- * `lib/date-de-naissance.ts`, qui les tient du serveur.
+ * membre ne peut pas relier à son geste. Les bornes viennent de l'APPELANT, qui
+ * les tient du serveur.
+ *
+ * ── D197 — CE QU'IL NE SAIT PLUS, ET C'EST UN GAIN ──────────────────────────
+ * Écrit pour un seul écran, ce composant portait **deux règles de cet écran** :
+ * il ouvrait le calendrier sur `dateDOuverture(valeur, maintenant)` — le plafond
+ * des seize ans, qui n'a de sens que pour une date de NAISSANCE — et il lisait
+ * « aucune » dans le dictionnaire `profil`. Les deux étaient justes pour son
+ * unique appelant, et fausses pour le deuxième : une alerte de trajet s'ouvre
+ * sur DEMAIN, et ne parle pas du profil.
+ *
+ * *Une justification de composant vaut pour le contexte qui l'a motivée* (D104),
+ * et un composant devenu partagé décrit encore son PREMIER appelant (D105). La
+ * correction suit la forme du `BackButton` : ce qui compte passe par la
+ * SIGNATURE — `ouverture` et `libelleVide` sont requis, donc chaque appelant
+ * dit ce qu'il veut au lieu d'hériter de ce que voulait le premier.
  *
  * ── CE QU'IL NE FAIT PAS ────────────────────────────────────────────────────
  * Il ne valide pas, il ne rend jamais une date hors bornes, et il n'ENREGISTRE
@@ -40,7 +54,7 @@ import {
 
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { Brand } from '@/constants/theme';
-import { dateDOuverture, isoDepuisDate } from '@/lib/date-de-naissance';
+import { dateDepuisISO, isoDepuisDate } from '@/lib/date-de-naissance';
 import type { NomDIcone } from '@/lib/icones';
 
 export type ProprietesDeSelecteurDeDate = {
@@ -51,7 +65,23 @@ export type ProprietesDeSelecteurDeDate = {
   onChangeAction: (iso: string) => void;
   /** Les bornes que le serveur accepte — jamais des nombres choisis ici. */
   bornes: { debut: Date; fin: Date };
-  maintenant: Date;
+  /**
+   * La date sur laquelle le contrôle S'OUVRE quand `valeur` est nulle.
+   *
+   * Jamais « aujourd'hui » par défaut : selon l'écran, aujourd'hui est hors
+   * bornes (une naissance) ou le premier jour utile (une alerte). *Le composant
+   * ne peut pas le savoir, donc il ne le devine pas.*
+   */
+  ouverture: Date;
+  /**
+   * Ce qui s'écrit à droite de la rangée quand il n'y a pas encore de date.
+   *
+   * **Lu par le seul rendu Android**, et c'est voulu : sur iOS le `DatePicker`
+   * compact PORTE sa valeur, il n'y a pas de place pour un mot. Le type est
+   * commun aux deux rendus (D143 : deux rendus se justifient, deux règles non),
+   * donc la prop existe des deux côtés même si une seule la lit.
+   */
+  libelleVide: string;
 };
 
 export function SelecteurDeDate({
@@ -60,7 +90,7 @@ export function SelecteurDeDate({
   valeur,
   onChangeAction,
   bornes,
-  maintenant,
+  ouverture,
 }: ProprietesDeSelecteurDeDate) {
   return (
     <RangeeDeReglage
@@ -77,7 +107,7 @@ export function SelecteurDeDate({
          */
         <Host matchContents>
           <DatePicker
-            selection={dateDOuverture(valeur, maintenant)}
+            selection={dateDepuisISO(valeur) ?? ouverture}
             range={{ start: bornes.debut, end: bornes.fin }}
             displayedComponents={['date']}
             onDateChange={(d) => {

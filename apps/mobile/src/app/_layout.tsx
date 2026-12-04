@@ -223,6 +223,34 @@ export default function RootLayout() {
                 consigne du dépôt interdit la WebView et le renvoi au site. */}
             <Stack.Screen name="aide" />
             <Stack.Screen name="legal/[document]" />
+            {/* D197 — la CRÉATION d'une alerte : le formulaire poussé, et ses
+                deux pages de ville poussées dedans. Déclarée ici pour la même
+                raison que les quatre au-dessus : une route absente de cette
+                liste n'hérite d'aucune option de la pile. */}
+            <Stack.Screen name="alerte" />
+            {/* **D197 — LES CINQ ROUTES QUE LA MÊME LEÇON AVAIT MANQUÉES.**
+
+                D149 a nommé le défaut, D156, D178 et D179 l'ont repayé chacun
+                pour sa route — et pendant ce temps CINQ écrans poussés étaient
+                absents de cette liste. La fiche de D149 ne pinait que
+                `parametres` : *« cherche ton jumeau » contient un singulier
+                tacite* (A224 lot 4) — il ne fallait pas chercher LA route
+                oubliée, il fallait les COMPTER. `routes-declarees.spec.ts`
+                balaie désormais les deux sens, donc une sixième ne passera pas.
+
+                Aucune n'a d'option propre : ce qu'elles gagnent n'est pas un
+                comportement, c'est de cesser de dépendre d'un avertissement de
+                Metro que personne ne lit. */}
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="versements" />
+            <Stack.Screen name="suppression-de-compte" />
+            {/* La conversation d'un deal (un dossier AVEC `_layout.tsx` : il se
+                nomme par son dossier), et la fiche publique d'un membre (un
+                dossier SANS `index.tsx` ni `_layout.tsx` : expo-router le nomme
+                par son enfant, `user/[slug]`, et `name="user"` le fait
+                avertir). */}
+            <Stack.Screen name="conversation" />
+            <Stack.Screen name="user/[slug]" />
           </Stack>
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />

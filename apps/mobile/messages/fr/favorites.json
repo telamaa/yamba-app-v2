@@ -15,6 +15,7 @@
   "wishes": {
     "emptyTitle": "Aucune alerte",
     "emptyBody": "Crée une alerte pour être prévenu dès qu’un Voyageur part sur ton trajet.",
+    "emptyAction": "Créer une alerte",
     "anyDate": "Toutes les dates",
     "nearby": "Villes proches incluses",
     "expires": "Expire le {date}",
@@ -22,7 +23,49 @@
     "emailOn": "E-mail activé",
     "emailOff": "E-mail coupé",
     "delete": "Supprimer",
-    "removed": "Alerte retirée"
+    "removed": "Alerte retirée",
+    "creer": {
+      "retour": "Alertes",
+      "titre": "Nouvelle alerte",
+      "trajetTitre": "LE TRAJET QUI T’INTÉRESSE",
+      "trajetAide": "Choisis les deux villes dans la liste : c’est leur pays qui permet de reconnaître un trajet.",
+      "depart": "Départ",
+      "arrivee": "Arrivée",
+      "departIndice": "Ville de départ",
+      "arriveeIndice": "Ville d’arrivée",
+      "aChoisir": "À choisir",
+      "periodeTitre": "PENDANT COMBIEN DE TEMPS",
+      "periodeAide": "L’alerte commence demain et s’arrête à la fin de la période.",
+      "periode": "Période",
+      "periodes": {
+        "3mois": "3 mois",
+        "6mois": "6 mois",
+        "illimitee": "Sans limite",
+        "personnalisee": "Personnalisé"
+      },
+      "du": "Du",
+      "au": "Au",
+      "alerteTitre": "COMMENT ÊTRE PRÉVENU",
+      "alerteAide": "Les villes proches élargissent la recherche d’environ 50 km autour de chaque ville.",
+      "parEmail": "Par e-mail",
+      "villesProches": "Villes proches incluses",
+      "valider": "Créer l’alerte",
+      "couvre": "Tu seras prévenu pour les départs du {debut} au {fin}.",
+      "manque": {
+        "villes-incompletes": "Choisis une ville de départ et une ville d’arrivée dans la liste.",
+        "villes-identiques": "Le départ et l’arrivée sont la même ville.",
+        "dates-manquantes": "Choisis au moins une des deux dates, ou prends une période toute prête.",
+        "dates-inversees": "La date de début est après la date de fin."
+      },
+      "refus": {
+        "ROUTE_ALERT_LIMIT": "Tu as atteint les 20 alertes. Supprime-en une pour en créer une nouvelle.",
+        "ROUTE_ALERT_DUPLICATE": "Tu as déjà une alerte active sur ce trajet.",
+        "ROUTE_ALERT_INVALID": "Cette alerte ne peut pas être créée telle quelle. Vérifie les villes et les dates.",
+        "inconnu": "L’alerte n’a pas pu être créée. Réessaie dans un instant."
+      },
+      "echecTitre": "Ville non localisée",
+      "echecCorps": "On n’a pas pu récupérer le pays de cette ville. Réessaie, ou choisis-en une autre."
+    }
   },
   "carriers": {
     "emptyTitle": "Aucun Voyageur suivi",

@@ -15,6 +15,7 @@
   "wishes": {
     "emptyTitle": "No alerts",
     "emptyBody": "Create an alert to be notified as soon as a Traveler departs on your route.",
+    "emptyAction": "Create an alert",
     "anyDate": "Any date",
     "nearby": "Nearby cities included",
     "expires": "Expires on {date}",
@@ -22,7 +23,49 @@
     "emailOn": "Email on",
     "emailOff": "Email off",
     "delete": "Delete",
-    "removed": "Alert removed"
+    "removed": "Alert removed",
+    "creer": {
+      "retour": "Alerts",
+      "titre": "New alert",
+      "trajetTitre": "THE ROUTE YOU CARE ABOUT",
+      "trajetAide": "Pick both cities from the list: their country is what lets us recognise a trip.",
+      "depart": "From",
+      "arrivee": "To",
+      "departIndice": "Departure city",
+      "arriveeIndice": "Arrival city",
+      "aChoisir": "Choose",
+      "periodeTitre": "FOR HOW LONG",
+      "periodeAide": "The alert starts tomorrow and stops at the end of the period.",
+      "periode": "Period",
+      "periodes": {
+        "3mois": "3 months",
+        "6mois": "6 months",
+        "illimitee": "No limit",
+        "personnalisee": "Custom"
+      },
+      "du": "From",
+      "au": "To",
+      "alerteTitre": "HOW YOU GET TOLD",
+      "alerteAide": "Nearby cities widen the search to about 50 km around each city.",
+      "parEmail": "By e-mail",
+      "villesProches": "Nearby cities included",
+      "valider": "Create the alert",
+      "couvre": "You will be told about departures from {debut} to {fin}.",
+      "manque": {
+        "villes-incompletes": "Pick a departure city and an arrival city from the list.",
+        "villes-identiques": "Departure and arrival are the same city.",
+        "dates-manquantes": "Pick at least one of the two dates, or choose a ready-made period.",
+        "dates-inversees": "The start date comes after the end date."
+      },
+      "refus": {
+        "ROUTE_ALERT_LIMIT": "You have reached 20 alerts. Delete one to create a new one.",
+        "ROUTE_ALERT_DUPLICATE": "You already have an active alert for this route.",
+        "ROUTE_ALERT_INVALID": "This alert cannot be created as is. Check the cities and the dates.",
+        "inconnu": "The alert could not be created. Try again in a moment."
+      },
+      "echecTitre": "City not located",
+      "echecCorps": "We could not get this city’s country. Try again, or pick another one."
+    }
   },
   "carriers": {
     "emptyTitle": "No Travelers followed",

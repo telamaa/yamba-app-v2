@@ -80,6 +80,7 @@ export function CityPicker({
   topInset,
   onCloseAction,
   onPickAction,
+  accepteLaSaisieLibre = true,
   pays = null,
   genre,
 }: {
@@ -105,6 +106,22 @@ export function CityPicker({
   pays?: string | null;
   /** D178 — `villes` pour un lieu de vie, `pays` pour le champ qui filtre. */
   genre?: 'villes' | 'villesEtAeroports' | 'pays';
+  /**
+   * **D197 — la sortie « utiliser ce que j'ai tapé » est-elle une vraie sortie ?**
+   *
+   * Elle l'est pour une RECHERCHE : le serveur cherche sur un nom de ville et
+   * rend ce qu'il trouve. Elle ne l'est pas pour une ALERTE : le serveur exige
+   * un code pays ISO (`validateSavedRoutePayload`) et les trois paliers
+   * d'appariement reposent dessus — une ville tapée à la main n'en a aucun, et
+   * la création partirait pour revenir en `ROUTE_ALERT_INVALID`.
+   *
+   * *Une sortie qui mène à un refus n'est pas une sortie*, c'est le dead-end
+   * de D103 à l'envers : là, l'issue existait et rien ne le disait ; ici elle
+   * s'affiche et ne mène nulle part. L'appelant le déclare donc, et le défaut
+   * (`true`) laisse les deux appelants d'origine inchangés.
+   * @default true
+   */
+  accepteLaSaisieLibre?: boolean;
 }) {
   const theme = useTheme();
   const locale = useLocale();
@@ -245,6 +262,7 @@ export function CityPicker({
                 <ThemedText type="small" themeColor="textSecondary" style={styles.noResult}>
                   {available ? textes.noResult : textes.unavailable}
                 </ThemedText>
+                {accepteLaSaisieLibre ? (
                 <Pressable
                   onPress={() => commitTexte(query)}
                   accessibilityRole="button"
@@ -256,6 +274,7 @@ export function CityPicker({
                     {textes.useTyped(query.trim())}
                   </ThemedText>
                 </Pressable>
+                ) : null}
               </View>
             ) : undefined
           }

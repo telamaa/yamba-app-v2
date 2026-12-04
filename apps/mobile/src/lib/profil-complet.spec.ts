@@ -411,8 +411,31 @@ describe('⑦ le contrôle de date est celui du SYSTÈME, et les DEUX bornent pa
   it('les deux lisent les MÊMES fonctions pures', () => {
     for (const source of [ios(), android()]) {
       expect(source).toContain("from '@/lib/date-de-naissance'");
-      expect(source).toContain('dateDOuverture');
+      expect(source).toContain('dateDepuisISO');
       expect(source).toContain('isoDepuisDate');
+    }
+  });
+
+  it('aucun des deux ne porte la règle de la NAISSANCE', () => {
+    /**
+     * **D197 — ce composant pinait `dateDOuverture`, et c'était le défaut.**
+     *
+     * Il ouvrait le calendrier sur le plafond des seize ans — une règle qui
+     * n'a de sens que pour une date de naissance — et lisait « aucune » dans
+     * le dictionnaire `profil`. Les deux étaient justes pour son unique
+     * appelant ; le deuxième (la période d'une alerte) s'ouvre sur DEMAIN et
+     * ne parle pas du profil.
+     *
+     * *Un composant devenu partagé décrit encore son PREMIER appelant* (D105).
+     * La date d'ouverture et le mot du vide passent donc par la SIGNATURE, et
+     * cette garde empêche qu'une troisième règle d'écran y revienne.
+     */
+    for (const source of [ios(), android()]) {
+      expect(source).toContain('ouverture');
+      expect(source).not.toContain('dateDOuverture');
+      expect(source).not.toContain('bornesDuSelecteur');
+      expect(source).not.toContain('AGE_');
+      expect(source).not.toMatch(/useTranslations\(/);
     }
   });
 

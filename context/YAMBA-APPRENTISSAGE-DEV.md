@@ -29558,3 +29558,299 @@ ne se solde pas par un effet de bord.
 - `apps/auth-service/src/services/frontieres-du-nom.spec.ts` — l'inventaire.
 - Registre **D196**, **D172** (normaliser à l'écriture), **D144** (le nom
   d'Apple, donné une seule fois).
+
+---
+
+# Chapitre — D197 : une date en heure locale, et autres portes qui mentent
+
+## 1. Le point de départ : lire un état vide comme un contrat
+
+```tsx
+<EtatVide
+  icon="notifications-outline"
+  titre={t('wishes.emptyTitle')}   // « Aucune alerte »
+  corps={t('wishes.emptyBody')}    // « Crée une alerte pour être prévenu… »
+/>
+```
+
+`EtatVide` acceptait déjà une prop `action`. Le cadre était là, la porte
+manquait. **Un texte à l'impératif est un contrat** : il dit au lecteur qu'un
+geste existe. S'il n'existe pas, l'écran ment — et c'est un défaut au même
+titre qu'un bouton cassé, même si rien ne plante.
+
+Avant d'écrire une ligne, deux lectures :
+
+- `apps/auth-service/src/controller/saved-route.controller.ts` — que veut le
+  serveur ?
+- `apps/trip-service/src/utils/saved-route-matching.helper.ts` — que
+  **consulte** l'appariement ?
+
+La deuxième question a inversé mon estimation. Le téléphone produit six des
+dix-huit champs de lieu ; j'en ai conclu qu'il apparierait moins bien. Faux :
+l'appariement n'en consulte que trois familles, et le téléphone les a toutes.
+**Une capacité ne se mesure pas au nombre de champs, mais à ceux que la règle
+consulte.**
+
+## 2. `setMonth` travaille en heure LOCALE — et personne ne le voit
+
+Le site calculait ainsi :
+
+```ts
+const later = new Date(tomorrow);
+later.setMonth(later.getMonth() + months);   // ⚠ heure LOCALE
+```
+
+Mesuré, en `Europe/Paris` :
+
+```
+départ : 2026-12-05T00:00:00.000Z   (CET, UTC+1)
+setMonth  (+6) : 2027-06-04T23:00:00.000Z   ← un jour de moins
+setUTCMonth(+6): 2027-06-05T00:00:00.000Z
+```
+
+Entre décembre et juin, la France passe de UTC+1 à UTC+2. `setMonth` conserve
+l'heure **locale** (01:00), qui devient 23:00 UTC la veille.
+
+La règle, en une ligne : **ne mélangez jamais les accesseurs locaux
+(`getMonth`, `setDate`, `setHours`) et leurs jumeaux UTC dans un même calcul.**
+Choisissez un référentiel et tenez-le. Pour une date métier sans heure, c'est
+UTC.
+
+```ts
+const demain = new Date(maintenant.getTime());
+demain.setUTCHours(0, 0, 0, 0);
+demain.setUTCDate(demain.getUTCDate() + 1);
+
+const plusTard = new Date(demain.getTime());
+plusTard.setUTCMonth(plusTard.getUTCMonth() + 6);
+```
+
+Le dépôt avait déjà écrit la leçon, trois semaines plus tôt, dans
+`apps/mobile/src/lib/date-de-naissance.ts` :
+
+> Le calcul passe par `setUTCFullYear` et non par une soustraction de
+> millisecondes : une année n'a pas une durée constante.
+
+**Une leçon écrite n'est pas une leçon apprise.** Ce qui empêche la rechute,
+c'est la forme, pas la mémoire — d'où une fiche qui interdit littéralement les
+accesseurs locaux dans ce module :
+
+```ts
+expect(regle).not.toMatch(/\.setMonth\(|\.setDate\(|\.setHours\(|\.setFullYear\(/);
+expect(regle).not.toMatch(/\.getMonth\(\)|\.getDate\(\)|\.getHours\(\)|\.getFullYear\(\)/);
+```
+
+## 3. Une fiche de PROPRIÉTÉ peut être verte sur un défaut
+
+Le site avait une bonne fiche : poser un préréglage, le relire, vérifier qu'on
+retombe dessus — sur 365 jours consécutifs.
+
+```ts
+const { earliestDate, latestDate } = applyDateRangePreset(preset);
+expect(detectPreset(earliestDate, latestDate)).toBe(preset);
+```
+
+Elle est restée verte pendant toute la vie du défaut. Pourquoi ? `detectPreset`
+accepte **170 à 195 jours** pour « 6 mois ». 181 et 182 y entrent tous les
+deux.
+
+> **Une tolérance qui absorbe un défaut est une tolérance qui le cache.**
+
+Une fiche de propriété prouve qu'un aller-retour est **stable**, jamais qu'il
+est **juste**. Il faut au moins une assertion EXACTE quelque part :
+
+```ts
+expect(f.fin).toMatch(/T00:00:00\.000Z$/);
+expect(fin.getUTCDate()).toBe(debut.getUTCDate());
+```
+
+Et la contre-épreuve, toujours : remettre `setMonth`, vérifier que ça rougit.
+Ici : **1** fiche du site, **3** du téléphone.
+
+## 4. Partager une règle, c'est la faire IMPORTER
+
+Créer `packages/libs/alertes/periode.ts` ne suffisait pas : tant que le site
+gardait son propre calcul, le module n'était **qu'un commentaire** (D110). Il a
+donc fallu recâbler le site :
+
+```ts
+const CHOIX_PARTAGE: Record<DateRangePreset, ChoixDePeriode> = {
+  "3months": "3mois", "6months": "6mois",
+  unlimited: "illimitee", custom: "personnalisee",
+};
+
+export function applyDateRangePreset(preset: DateRangePreset) {
+  const fenetre = fenetreDuChoix(CHOIX_PARTAGE[preset]);
+  return { earliestDate: fenetre.debut, latestDate: fenetre.fin };
+}
+```
+
+Deux choses à remarquer :
+
+- **La projection reste côté front.** Les mots `"3months"` / `"unlimited"` sont
+  le vocabulaire du site depuis sa première version ; les renommer pour la
+  symétrie aurait touché le modal, ses boutons et sa fiche sans rien corriger.
+  *On partage la RÈGLE, pas la projection* (D180).
+- `Record<DateRangePreset, …>` rend la table **exhaustive par construction** :
+  un cinquième preset qui n'aurait pas son choix partagé ne compile pas. Un
+  `switch` ou un objet nu auraient laissé passer.
+
+Une règle partagée a un prix d'entrée : **sept déclarations d'alias** (mobile
+`tsconfig.json`, `tsconfig.spec.json`, `jest.config.ts` ; site `tsconfig.json`
+**paths ET include**, `tsconfig.spec.json`, `jest.config.ts`). Oublier
+l'`include` du site donne un `TS6307`.
+
+## 5. Un composant « générique » décrit son premier appelant
+
+`SelecteurDeDate` (D182) avait une signature parfaitement générique :
+
+```tsx
+{ icone, libelle, valeur, onChangeAction, bornes, maintenant }
+```
+
+…et deux règles de son unique appelant cachées dans son corps :
+
+```tsx
+selection={dateDOuverture(valeur, maintenant)}   // le plafond des SEIZE ANS
+valeur={formatDayMonthYear(…) || t('champs.aucun')}  // dictionnaire « profil »
+```
+
+Pour une date de naissance : juste. Pour une période d'alerte : faux deux fois.
+
+Le remède suit la forme du `BackButton` de D105, qui n'expose **pas** de prop
+`size` pour que la charte ne se défasse pas :
+
+```tsx
+/** La date sur laquelle le contrôle S'OUVRE quand `valeur` est nulle. */
+ouverture: Date;      // REQUIS
+/** Ce qui s'écrit à droite quand il n'y a pas encore de date. */
+libelleVide: string;  // REQUIS
+```
+
+**Ce qui compte passe par la signature.** Un défaut optionnel aurait laissé le
+premier appelant imposer sa règle à tous les suivants, en silence.
+
+Et la fiche de D182 qui épinglait `dateDOuverture` *dans* le composant ?
+Elle épinglait le couplage. Elle exige maintenant l'inverse :
+
+```ts
+expect(source).not.toContain('dateDOuverture');
+expect(source).not.toMatch(/useTranslations\(/);
+```
+
+## 6. Poser la question au pluriel
+
+`expo-router` lit les fichiers, mais `_layout.tsx` **énumère** les écrans pour
+leur donner des options. Une route absente de cette liste se rend quand même,
+avec les options de personne — et Metro le dit en avertissement, que personne
+ne lit.
+
+D149 a nommé ce défaut. D156, D178 et D179 l'ont **repayé chacun pour sa
+route**, en recopiant la même phrase de commentaire. La fiche de D149 ne
+pinait qu'une route : `parametres`.
+
+Le jour où la question a été posée au pluriel — *lesquelles manquent ?* — la
+réponse était cinq : `notifications`, `versements`, `suppression-de-compte`,
+`conversation`, `user`.
+
+> *« Cherche ton jumeau » contient un singulier tacite* (A224 lot 4) : il ne
+> faut pas chercher LA copie oubliée, il faut les COMPTER, et faire compter une
+> fiche, qui ne suppose rien.
+
+## 7. Une fiche qui remplace un avertissement doit en savoir autant que lui
+
+Premier jet du balayage : tout dossier est une route de son propre nom. Vert.
+Et au premier rendu :
+
+```
+WARN [Layout children]: No route named "user" exists in nested children:
+  [… "trips/mine", "user/[slug]"]
+```
+
+`user/` n'a ni `index.tsx` ni `_layout.tsx` : expo-router nomme ses écrans
+`user/[slug]`. La fiche avait fait **taire le signal sans tenir la règle** —
+pire que l'avertissement, parce qu'elle rassure.
+
+```ts
+const enfants = readdirSync(chemin);
+if (enfants.includes('index.tsx') || enfants.includes('_layout.tsx')) return [entree];
+return enfants.filter((e) => e.endsWith('.tsx')).map((e) => `${entree}/${e.slice(0, -4)}`);
+```
+
+## 8. Un appel « de confort » qui ne l'est pas
+
+J'avais écrit, dans l'en-tête de `alerte/ville.tsx` :
+
+> Le détail arrive **après** la fermeture : on enregistre ce qu'on sait, on
+> referme, et l'enrichissement suit.
+
+C'était faux, et je ne l'ai vu qu'en lisant `validateSavedRoutePayload` :
+
+```ts
+if (!input.originCountryCode?.trim()) return "Origin country code is required.";
+if (input.originCountryCode.length !== 2) return "… must be ISO 2 letters.";
+```
+
+Sans le code pays, l'alerte n'est pas « moins précise » : elle est
+**impossible**. L'écran attend donc le détail, puis referme ; un échec
+n'enregistre rien et le dit.
+
+Et il y a une conséquence qu'on ne voit qu'en tirant le fil : le
+`CityPicker` offre une sortie « utiliser *Marseile* » quand aucune suggestion
+ne revient. Pour une **recherche**, c'en est une (le serveur cherche sur un
+nom). Pour une **alerte**, elle mène à un refus. D'où une prop, allumée par
+défaut pour ne pas changer les deux appelants d'origine :
+
+```tsx
+accepteLaSaisieLibre={false}
+```
+
+> *Une sortie qui mène à un refus n'est pas une sortie.* C'est le dead-end de
+> D103 pris à l'envers : là, l'issue existait et rien ne le disait ; ici elle
+> s'affiche et ne mène nulle part.
+
+## 9. Ne pas inventer un code d'erreur
+
+J'avais écrit `SAVED_ROUTE_LIMIT` dans un commentaire. Le contrôleur émet
+`ROUTE_ALERT_LIMIT`. La fiche les lit maintenant **dans le contrôleur** :
+
+```ts
+const controleur = nu(lire(CONTROLEUR));
+for (const code of ['ROUTE_ALERT_LIMIT', 'ROUTE_ALERT_DUPLICATE', 'ROUTE_ALERT_INVALID']) {
+  expect(controleur).toContain(`code: "${code}"`);
+  expect(typeof refus[code]).toBe('string');   // et la phrase existe, FR et EN
+}
+```
+
+C'est aussi le rattrapage de l'angle mort de **D83** : une clé **calculée**
+(`t(\`wishes.creer.refus.${code}\`)`) se type toujours, le miroir FR/EN de la CI
+compare les deux langues **entre elles** (vert si la clé manque des deux), et
+le harnais `node` ne rend aucun composant. Une clé absente fait lire au membre
+le **chemin** de la clé.
+
+## 10. Dire ce qu'on n'a pas vu
+
+L'écran n'a **pas** été vu. Le dev-client du simulateur se bloque derrière une
+boîte de dialogue système intappable, `osascript` n'est pas autorisé à piloter
+le simulateur sur ce Mac, et par Expo Go le lien profond est avalé par l'écran
+d'accueil tant qu'aucune session n'est ouverte.
+
+Ce qui est établi : le bundle se construit (2 415 modules, 0 erreur), le
+routeur connaît `alerte`, les typechecks et les fiches passent.
+
+> *Un correctif d'interface non vu n'est pas un correctif, c'est une hypothèse
+> déployée* (D107).
+
+La phrase vaut aussi quand l'hypothèse est bien étayée. L'écrire coûte une
+ligne ; la taire coûte la confiance qu'on accorde à toutes les autres.
+
+## 11. Pour aller plus loin
+
+- `packages/libs/alertes/periode.ts` — la règle, et ses raisons écrites.
+- `apps/mobile/src/lib/une-alerte-se-cree-ici.spec.ts` — les six gardes.
+- `apps/mobile/src/lib/routes-declarees.spec.ts` — le balayage dans les deux sens.
+- MDN, `Date.prototype.setUTCMonth` — et la liste complète des couples
+  local/UTC.
+- Registre **D197**, **D110** (une source de vérité qu'on n'importe pas),
+  **D105** (ce qui compte passe par la signature), **D107** (un correctif non
+  vu), **D180** (la règle, pas la projection).

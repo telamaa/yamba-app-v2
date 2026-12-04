@@ -15,6 +15,9 @@
       "@packages/api-contracts/theme": [
         "../../packages/libs/api-contracts/src/theme.ts"
       ],
+      "@packages/alertes/periode": [
+        "../../packages/libs/alertes/periode.ts"
+      ],
       "@packages/carrefour/ordre": [
         "../../packages/libs/carrefour/ordre.ts"
       ],

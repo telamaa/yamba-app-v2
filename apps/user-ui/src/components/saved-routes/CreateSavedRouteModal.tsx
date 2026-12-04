@@ -9,6 +9,7 @@ import CityAutocomplete, {
 } from "@/components/search/CityAutocomplete";
 import { useCreateSavedRoute } from "@/hooks/useSavedRouteMutations";
 import { getApiErrorData } from "@/services/auth.api";
+import { lieuComplet } from "@packages/alertes/periode";
 import { applyDateRangePreset } from "@/lib/saved-route.helpers";
 import type {
   CreateSavedRoutePayload,
@@ -67,6 +68,15 @@ export default function CreateSavedRouteModal({
 
   if (!isOpen) return null;
 
+  /**
+   * **D197 — la règle est partagée, le resserrement de TYPE reste ici.**
+   *
+   * Ce qu'un lieu doit porter pour qu'une alerte soit créable
+   * (`lieuComplet`) est la même règle sur les deux fronts, et le téléphone
+   * allait en faire une seconde copie. Ce que cette fonction garde est le
+   * `is`, qui n'a de sens que pour `PlaceDetails` : *on partage la RÈGLE, pas
+   * la projection* (D180).
+   */
   const isPlaceComplete = (
     p: PlaceDetails | null
   ): p is PlaceDetails & {
@@ -74,7 +84,9 @@ export default function CreateSavedRouteModal({
     country: string;
     countryCode: string;
   } => {
-    return !!p && !!p.city && !!p.country && !!p.countryCode;
+    return lieuComplet(
+      p === null ? null : { ville: p.city, pays: p.country, codePays: p.countryCode }
+    );
   };
 
   const canSubmit = (() => {

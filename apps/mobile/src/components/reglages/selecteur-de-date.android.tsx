@@ -39,13 +39,13 @@
 import { DatePickerDialog, Host } from '@expo/ui/jetpack-compose';
 import { useState } from 'react';
 
-import { useLocale, useTranslations } from 'use-intl';
+import { useLocale } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { Brand } from '@/constants/theme';
-import { dateDOuverture, isoDepuisDate } from '@/lib/date-de-naissance';
+import { dateDepuisISO, isoDepuisDate } from '@/lib/date-de-naissance';
 import { formatDayMonthYear } from '@/lib/trip-format';
 import type { ProprietesDeSelecteurDeDate } from '@/components/reglages/selecteur-de-date';
 
@@ -55,9 +55,9 @@ export function SelecteurDeDate({
   valeur,
   onChangeAction,
   bornes,
-  maintenant,
+  ouverture,
+  libelleVide,
 }: ProprietesDeSelecteurDeDate) {
-  const t = useTranslations('profil');
   // `useLocale()` rend une chaîne ; le formateur veut la langue FERMÉE du
   // contrat (D-1 : la liste des langues n'a qu'un domicile).
   const locale = useLocale() as SupportedLocale;
@@ -68,13 +68,13 @@ export function SelecteurDeDate({
       <RangeeDeReglage
         icone={icone}
         libelle={libelle}
-        valeur={formatDayMonthYear(valeur, locale) || t('champs.aucun')}
+        valeur={formatDayMonthYear(valeur, locale) || libelleVide}
         onPressAction={() => setOuvert(true)}
       />
       {ouvert ? (
         <Host matchContents>
           <DatePickerDialog
-            initialDate={dateDOuverture(valeur, maintenant).toISOString()}
+            initialDate={(dateDepuisISO(valeur) ?? ouverture).toISOString()}
             selectableDates={{ start: bornes.debut, end: bornes.fin }}
             color={Brand.mango}
             onDateSelected={(d) => {

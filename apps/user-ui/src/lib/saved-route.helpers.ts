@@ -1,3 +1,5 @@
+import { type ChoixDePeriode, fenetreDuChoix } from "@packages/alertes/periode";
+
 import type { SavedRoute, DateRangePreset } from "./saved-route.types";
 
 /**
@@ -105,32 +107,41 @@ export function formatExpiresIn(
 }
 
 /**
+ * Le nom du site pour chacun des quatre choix de la règle partagée.
+ *
+ * **D197 — c'est une PROJECTION, et elle reste ici.** La règle (quelle fenêtre
+ * un choix produit) est partagée avec le téléphone dans
+ * `@packages/alertes/periode` ; les mots `"3months"` / `"unlimited"` sont, eux,
+ * le vocabulaire de ce front et de ses composants depuis sa première version.
+ * *On partage la RÈGLE, pas la projection* (D180) — et renommer un type public
+ * du site pour le plaisir de la symétrie aurait touché le modal, ses boutons et
+ * sa fiche sans rien corriger.
+ *
+ * La table est exhaustive par construction (`Record<DateRangePreset, …>`) :
+ * ajouter un cinquième preset au site sans lui donner son choix partagé ne
+ * compile pas.
+ */
+const CHOIX_PARTAGE: Record<DateRangePreset, ChoixDePeriode> = {
+  "3months": "3mois",
+  "6months": "6mois",
+  unlimited: "illimitee",
+  custom: "personnalisee",
+};
+
+/**
  * Applique un preset de période et retourne (earliestDate, latestDate).
- * Tous les presets démarrent à demain pour laisser le user le temps.
+ *
+ * **D197 — le calcul n'est plus ici, il est PARTAGÉ.** Cette fonction
+ * contenait, mot pour mot, la règle que le téléphone allait recopier en ouvrant
+ * le même parcours : demain à minuit UTC, plus trois ou six mois. *Une source
+ * de vérité que l'on n'importe pas est un commentaire* (D110) — donc le site
+ * l'importe, et ce qu'il garde est la traduction de ses propres noms.
  */
 export function applyDateRangePreset(
   preset: DateRangePreset
 ): { earliestDate: string | null; latestDate: string | null } {
-  if (preset === "unlimited") {
-    return { earliestDate: null, latestDate: null };
-  }
-  if (preset === "custom") {
-    return { earliestDate: null, latestDate: null };
-  }
-
-  const months = preset === "3months" ? 3 : 6;
-
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setUTCHours(0, 0, 0, 0);
-
-  const later = new Date(tomorrow);
-  later.setMonth(later.getMonth() + months);
-
-  return {
-    earliestDate: tomorrow.toISOString(),
-    latestDate: later.toISOString(),
-  };
+  const fenetre = fenetreDuChoix(CHOIX_PARTAGE[preset]);
+  return { earliestDate: fenetre.debut, latestDate: fenetre.fin };
 }
 
 /**
