@@ -23189,6 +23189,481 @@ await remplirConnexion(page, formulaire, compte.email, motDePasse);
   propose rien et n'enregistre rien. `grep textContentType` sur une app React Native est un
   diagnostic en trois secondes — ici : **une** occurrence sur toute l'app.
 
+# Chapitre — Un défaut qu'aucun regard ne trouve (D167 bis)
+
+**Ce que ce chapitre enseigne** : comment on garde ce qui ne se voit pas, pourquoi un attribut
+posé n'est pas un attribut juste, ce qu'une contre-épreuve révèle quand elle ne rougit pas, et
+comment on vérifie avant d'ajouter.
+
+---
+
+## Partie 1 — Le défaut invisible, et l'instrument qui le trouve
+
+### La théorie : les trois indices des gestionnaires de mots de passe
+
+Un trousseau (iCloud, Google, un navigateur) a besoin de trois choses pour faire son travail :
+
+1. un **champ** identifiant — pas un texte, un `<input>` / `<TextInput>` ;
+2. **dans le même formulaire** que le champ de mot de passe ;
+3. **annoncé** comme identifiant de compte, pas comme adresse.
+
+Manquez-en un, et il ne se passe rien. *Rien* : pas d'erreur, pas de log, pas de pixel
+différent. L'écran est parfait.
+
+### Le code réel, et ce qu'il cachait
+
+```tsx
+{lockedEmail !== null ? (
+  <View style={styles.emailChip}>
+    <Text numberOfLines={1}>{lockedEmail}</Text>    {/* ← point ① manqué */}
+    <Pressable onPress={() => router.back()}>
+      <Text>{t('login.changeEmail')}</Text>
+    </Pressable>
+  </View>
+) : ( /* le champ, seulement si l'adresse est inconnue */ )}
+```
+
+> *Une adresse affichée n'est pas une adresse saisie.*
+
+### L'instrument : un grep, trois secondes
+
+```sh
+grep -rn textContentType apps/mobile/src
+# → UNE ligne, et c'est `oneTimeCode` sur la saisie du code
+```
+
+Une application entière, six écrans d'authentification, **un** indice iOS. C'est le même geste
+que D128 (« un défaut invisible à l'écran demande un instrument, pas un regard ») et que D105
+(`grep -o 'size={[0-9]*}' | sort | uniq -c`) : *quand on ne peut pas voir, on compte.*
+
+### Le correctif qui règle les trois points d'un coup
+
+```tsx
+<FieldLabel>{t('login.emailLabel')}</FieldLabel>
+<AuthTextField
+  autoComplete="username"          // ③ annoncé comme identifiant
+  textContentType="username"       // ③ idem, côté iOS
+  value={email}                    // ① c'est un CHAMP
+  onChangeText={setEmail}          //    et il est modifiable sur place
+/>
+```
+
+Le champ pré-rempli répond **aussi** à l'exigence produit (« modifiable sur place ») : la puce
+et son « Modifier » disparaissent ensemble.
+
+---
+
+## Partie 2 — Un attribut posé n'est pas un attribut juste
+
+Le lot précédent avait écrit :
+
+```tsx
+textContentType="emailAddress"   // juste en apparence, inopérant en fond
+```
+
+C'est bien une adresse. Mais `emailAddress` annonce « une adresse à saisir » — bon pour un
+formulaire de contact. `username` annonce « l'IDENTIFIANT d'un compte », et **seul ce mot fait
+apparier** l'adresse au mot de passe.
+
+| Indice | Annonce | Effet réel |
+|---|---|---|
+| `email` / `emailAddress` | une adresse | remplissage d'adresses, **aucun appariement** |
+| `username` | un compte | **appariement** adresse ↔ mot de passe |
+| `password` | « celui que tu as » | propose l'enregistré |
+| `newPassword` | « choisis-en un » | **propose un mot de passe fort** |
+
+**Et la fiche qui gardait tout cela est restée verte un lot entier** :
+
+```ts
+// La fiche du lot 1 — verte, et fausse
+expect(code(ecranUn)).toContain('textContentType="emailAddress"');
+```
+
+Elle vérifiait la **présence** de l'attribut. Pas sa **valeur**.
+
+> *Un attribut posé n'est pas un attribut juste* — et une fiche qui vérifie la présence sans
+> vérifier la valeur passe à côté de tout l'intérêt de l'attribut.
+
+La forme corrigée vérifie **les deux sens** :
+
+```ts
+expect(s).toContain('textContentType="username"');
+expect(s).not.toContain('textContentType="emailAddress"');   // ← la moitié qui manquait
+```
+
+---
+
+## Partie 3 — Une contre-épreuve qui ne rougit pas est un trou
+
+J'avais corrigé le repli du site :
+
+```ts
+// usePasskeySignIn.ts
+autocomplete: offre === "autofill" ? AUTOCOMPLETE_DU_CHAMP : "username",
+//                                                            ^^^^^^^^^^ était "email"
+```
+
+Puis joué la contre-épreuve — remettre `"email"` et regarder rougir. Résultat :
+
+```
+Tests: 63 passed, 63 total
+```
+
+**Zéro rouge.** Le changement le plus important du lot (c'est la branche de la *majorité* des
+visiteurs, ceux sans clé d'accès) n'était gardé par rien.
+
+> *Un changement qu'aucune fiche ne garde est un changement qui se défera.*
+
+La contre-épreuve ne sert pas seulement à prouver qu'une fiche marche : **elle révèle les
+endroits où il n'y a pas de fiche**. C'est de là qu'est né `identifiant-reconnu.spec.ts`, le
+jumeau web — et son en-tête raconte pourquoi il existe, pour que personne ne le prenne pour du
+zèle.
+
+```ts
+expect(s).toMatch(/autocomplete:\s*offre === "autofill" \? AUTOCOMPLETE_DU_CHAMP : "username"/);
+expect(s).not.toMatch(/AUTOCOMPLETE_DU_CHAMP : "email"/);
+```
+
+Rejouée : **1 rouge sur 7**.
+
+---
+
+## Partie 4 — Vérifier avant d'ajouter
+
+Le lot précédent avait annoncé que la vérification d'adresse « déménageait » à l'écran du code.
+Le réflexe est d'aller l'y écrire. Le bon geste est d'aller **regarder** :
+
+```tsx
+// OtpVerifyView, mobile — déjà là, depuis D92 2A
+<Text style={[styles.emailAddress, { fontFamily: mono }]}
+      numberOfLines={1}
+      ellipsizeMode="middle">     {/* ← tronquée au MILIEU */}
+  {email}
+</Text>
+<TealLink label={restartLabel} onPressAction={onRestartAction} />
+```
+
+`ellipsizeMode="middle"` n'est pas un détail : le **début** et le **domaine** sont exactement ce
+qu'on relit pour attraper une faute de frappe. La version web fait pareil, en `font-mono`.
+
+**Rien à ajouter.** Et c'est une information : le lot 1 avait raison sans travail
+supplémentaire.
+
+> *On vérifie ce qu'on croit devoir ajouter avant de l'ajouter* — sinon on écrit une seconde
+> fois ce qui existe, et on obtient deux endroits qui divergeront.
+
+Même raisonnement pour le choix inverse : « mot de passe oublié » **garde** `autocomplete="email"`,
+parce que cet écran n'a aucun mot de passe à apparier. *Un indice se choisit pour ce que l'écran
+FAIT, pas pour l'uniformité* — poser `username` partout « pour être cohérent » serait remplacer
+une règle par une habitude.
+
+---
+
+## Partie 5 — Un balayage qui lit le dossier, pas la liste
+
+```ts
+const ecrans = readdirSync(ECRANS).filter((f) => f.endsWith('.tsx') && f !== '_layout.tsx');
+
+it('le dossier a bien été lu', () => {
+  expect(ecrans.length).toBeGreaterThanOrEqual(8);   // une fiche qui compte doit prouver qu'elle a compté
+});
+
+it.each(ecrans.map((f) => [f] as const))('%s : tout champ de mot de passe porte son indice iOS', (fichier) => {
+  const s = code(lire(fichier));
+  if (!s.includes('<PasswordInput')) return;         // l'écran n'en a pas : rien à dire
+  expect(s).toMatch(/textContentType="(password|newPassword)"/);
+});
+```
+
+> *Une fiche qui nomme ses fichiers garde ceux qu'elle nomme.* Un septième écran d'auth qui
+> porterait un champ de mot de passe sans indice fera rougir celle-ci, même si personne ne pense
+> à l'ajouter à une liste.
+
+Noter le `if (… ) return;` : il évite un faux positif sur les écrans sans mot de passe. *Un faux
+positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver* (D110).
+# Chapitre — Une page introuvable qui n'est pas cassée (D168)
+
+**Ce que ce chapitre enseigne** : comment on diagnostique une page « introuvable », pourquoi le
+défaut le plus visible n'est pas le défaut actif, comment on modélise un état à partir de
+champs qui peuvent être vrais ensemble, et où placer le calcul d'un état.
+
+---
+
+## Partie 1 — « Introuvable » a trois causes possibles, et une seule se corrige en code
+
+Quand on signale une page introuvable, il y a trois hypothèses, à éliminer **dans cet ordre** :
+
+| Hypothèse | Comment on l'élimine |
+|---|---|
+| ① La route n'existe pas | `find … -name "page.tsx"` |
+| ② Rien n'y mène | `grep -rn "<le chemin>"` sur les liens |
+| ③ Ce qui y mène ne se reconnaît pas | lire le **libellé** de ce qui y mène |
+
+```sh
+# ① la route existe
+find "apps/user-ui/src/app/[locale]/carrier" -name "page.tsx"
+#   → [locale]/carrier/onboarding/page.tsx          ✓
+
+# ② quelque chose y mène
+grep -rn "/carrier/onboarding" --include="*.tsx" apps/user-ui/src
+#   → menu-items.ts, FinancesSection, PayoutBlockedBanner, BecomeYamber  ✓
+
+# ③ … et son libellé ?
+#   sections.yamber = « Devenir Voyageur »
+```
+
+> 👉 **Cause ③.** *Un Voyageur déjà inscrit ne clique jamais « Devenir Voyageur ».* La page
+> n'est pas absente : son nom la cache.
+
+**La leçon de méthode** : on ne corrige pas une route avant d'avoir vérifié qu'elle est cassée.
+Les causes ② et ③ ne se voient pas dans le code de la page — elles se voient **ailleurs**.
+
+---
+
+## Partie 2 — Le défaut le plus visible n'est pas le défaut actif
+
+Le premier grep a ramené ceci :
+
+```tsx
+// components/carrier/OnboardingBanner.tsx:64
+href="/apps/user-ui/src/app/%5Blocale%5D/carrier/onboarding"
+```
+
+Un **chemin de système de fichiers** collé dans un `href`, URL-encodé. Spectaculaire. Et la
+tentation est immédiate : « voilà la cause, je corrige et je passe à autre chose ».
+
+```sh
+grep -rn "OnboardingBanner" --include="*.tsx" apps/user-ui/src
+# → MyTripsShared.tsx:94  export function OnboardingBanner    ← le VIVANT
+# → MyTripsList.tsx:626   <OnboardingBanner                   ← et son seul appel
+# components/carrier/OnboardingBanner.tsx n'est monté PAR PERSONNE
+```
+
+> *Le défaut le plus visible n'est pas le défaut actif.* Avant de corriger un composant,
+> **vérifier qu'il est monté** — un `grep` de son nom, deux secondes.
+
+C'est du code mort (avec, en prime, des chaînes françaises en dur sans i18n) : il se
+**supprime**, il ne se corrige pas. Corriger du code mort donne le sentiment d'avoir avancé et
+laisse le vrai défaut en place.
+
+---
+
+## Partie 3 — Modéliser un état quand les champs peuvent être vrais ensemble
+
+### Le piège : un `switch` sur un champ
+
+Stripe ne donne pas « l'état du compte ». Il donne **sept champs** dont plusieurs peuvent être
+vrais simultanément :
+
+```json
+{
+  "details_submitted": true,
+  "charges_enabled": false,
+  "payouts_enabled": false,
+  "requirements": {
+    "currently_due": ["individual.verification.document"],
+    "past_due": [],
+    "pending_verification": ["individual.id_number"],
+    "errors": [],
+    "disabled_reason": "requirements.pending_verification"
+  }
+}
+```
+
+Ce compte est **à la fois** « Stripe réclame un document » et « Stripe vérifie une pièce ». Un
+`switch` ne peut pas répondre — il faut une **priorité**.
+
+### Ce qui se trompe n'est pas une condition, c'est une priorité
+
+```ts
+export function statutDeVersement(s: SignauxDeVersement): StatutDeVersement {
+  if (!s.compteExiste) return 'NON_CONFIGURE';
+  if (!s.detailsSoumis) return 'INCOMPLET';                    // ② gagne sur ③
+  if (s.dusEnRetard.length || s.dusMaintenant.length || s.erreurs.length)
+    return 'ACTION_REQUISE';                                    // ③ gagne sur ④
+  …
+}
+```
+
+**Et la priorité se justifie par ce que le membre doit FAIRE**, jamais par ce que l'API
+raconte :
+
+- **② gagne sur ③** — réclamer une pièce à quelqu'un qui n'a pas fini le formulaire *qui la
+  demande* l'envoie chercher un endroit qu'on ne lui propose pas.
+- **③ gagne sur ④** — *faire attendre quelqu'un dont on attend un document est un mensonge par
+  omission.*
+
+### Les fiches tiennent les COMBINAISONS, pas les cas simples
+
+```ts
+it('une DEMANDE gagne sur une ATTENTE', () => {
+  expect(statutDeVersement(avec({ enVerification: ['a'], dusMaintenant: ['b'] }))).toBe('ACTION_REQUISE');
+  expect(statutDeVersement(avec({ enVerification: ['a'], dusEnRetard: ['b'] }))).toBe('ACTION_REQUISE');
+  expect(statutDeVersement(avec({ enVerification: ['a'], erreurs: ['b'] }))).toBe('ACTION_REQUISE');
+});
+```
+
+> *Un cas simple se relit ; une combinaison se trompe.* La moitié des 24 fiches de ce lot
+> tiennent l'ordre, pas les états.
+
+La forme `const avec = (p) => ({ ...ACTIF, ...p })` y est pour beaucoup : chaque fiche dégrade
+**un** signal depuis un compte parfait, et se lit donc comme une phrase.
+
+---
+
+## Partie 4 — Où placer le calcul d'un état
+
+Trois endroits possibles, et un seul bon :
+
+| Où | Conséquence |
+|---|---|
+| Dans chaque écran | deux implémentations, qui dérivent |
+| Partagé entre les fronts | impossible sans dupliquer (frontière de projet, D93) |
+| **Dans le service qui a les données** | un domicile, un mot rendu |
+
+```ts
+// Le serveur rend un MOT
+{ statut: "ACTION_REQUISE", exigences: { dusMaintenant: [...] }, motifDeDesactivation: null }
+```
+
+C'est la règle non négociable du dépôt (*« le front ne décide jamais »*) et la leçon de D100
+(*« un défaut écrit des DEUX côtés d'un contrat dérive »*, payé six fois).
+
+**Et le serveur rend AUSSI les signaux**, pas seulement le mot : l'écran a besoin de
+`motifDeDesactivation` pour dire la bonne phrase à un compte refusé. *Rendre l'état sans les
+faits force l'écran à redemander.*
+
+---
+
+## Pièges payés dans ce lot
+
+### ① Un commentaire JSX `{/* */}` n'est pas valide ENTRE deux attributs
+
+```tsx
+<input
+  {/* ceci casse le parse : TS1005 */}
+  autoComplete="username"
+/>
+```
+
+La forme valide entre attributs est le commentaire **de bloc** ou de ligne :
+
+```tsx
+<input
+  /* ceci est valide */
+  autoComplete="username"
+/>
+```
+
+### ② Une fiche qui rétrécit doit dire pourquoi
+
+`auth-login-parite.spec.ts` gardait la graisse de **deux** liens secondaires (« Oublié ? » et
+« Modifier »). « Modifier » n'existe plus. La tentation est de retirer la ligne en silence :
+
+```ts
+it('le mobile n’a plus de gras sur « Oublié ? »', () => {
+  /**
+   * **Cette fiche gardait DEUX liens ; il n'en reste qu'un.** « Modifier » a disparu avec la
+   * puce d'adresse […] *Une fiche qui rétrécit doit dire pourquoi*, sinon le prochain lecteur
+   * croit à un oubli et « rétablit » la garde sur un style qui n'existe plus.
+   */
+  expect(s).not.toContain('changeEmail');   // ← et on garde la trace de la disparition
+```
+
+### ③ Le harnais, encore — et c'est la deuxième fois en deux lots
+
+```sh
+grep -rn '"Modifier"' apps/e2e/src
+# → 4 sites dans web-cnx.spec.ts
+```
+
+Retirer une affordance **sans grepper le harnais** la laisse réclamée par des scénarios que
+personne ne joue automatiquement. Le réflexe à installer : *après avoir supprimé un libellé, un
+rôle ou un bouton, grepper `apps/e2e` avant de commiter.*
+
+### ④ Un échec de harnais n'est pas forcément une régression — mais il faut le PROUVER
+
+Deux scénarios échouaient après le lot. La tentation est d'écrire « préexistant ». La preuve :
+
+```sh
+git log --oneline -3 -- apps/user-ui/messages/fr/auth.json   # la phrase a-t-elle bougé ?
+git show HEAD~10:…/auth.json                                  # que disait-elle avant ?
+git log -S "la phrase attendue" -- apps/e2e/…                 # depuis quand l'attend-on ?
+curl -s localhost:8026/api/v1/messages | …                    # Mailpit a-t-il reçu ?
+```
+
+Verdict obtenu, et il était double : une **dérive de libellé** vieille du chapitre (que le
+cahier avait raison de dénoncer — corrigée dans le produit), et une **configuration de poste**
+(les e-mails partent chez Gmail, Mailpit est vide). *On ne classe pas un échec « préexistant »,
+on le démontre.*
+### ① `?? {}` détruit un type
+
+```ts
+const exigences = account.requirements ?? {};
+exigences.currently_due   // ✗ TS2339: Property does not exist on type '{}'
+```
+
+Le `{}` littéral n'a aucune propriété, et TypeScript élargit l'union à `{}`. On **traverse**
+l'optionnel plutôt que de le remplacer :
+
+```ts
+const exigences = account.requirements;
+dusMaintenant: exigences?.currently_due ?? [],
+```
+
+### ② Une valeur fausse qui n'est pas `null`
+
+```ts
+if (s.motifDeDesactivation !== null) return 'ACTION_REQUISE';   // ✗ '' passe
+```
+
+`disabled_reason: ''` faisait afficher « action requise » à un compte parfaitement actif.
+
+```ts
+const motifReel = (motif: string | null): string | null => {
+  const propre = (motif ?? '').trim();
+  return propre.length === 0 ? null : propre;
+};
+```
+
+C'est **la même famille** que le piège Prisma le plus coûteux du dépôt (`field: null` ne matche
+pas un champ ABSENT, payé six fois) : *une comparaison à `null` ne couvre pas les autres façons
+d'être vide.*
+
+### ③ Une règle qui lève transforme une information manquante en panne d'écran
+
+Stripe fait évoluer ses champs. La fiche le dit :
+
+```ts
+for (const forme of formes) {
+  expect(() => statutDeVersement(forme)).not.toThrow();
+  expect(STATUTS_DE_VERSEMENT).toContain(statutDeVersement(forme));
+}
+```
+
+Le second `expect` compte autant que le premier : ne pas lever **et** rendre un état valide.
+
+---
+
+## Pour aller plus loin
+
+- **`textContentType`** (iOS) et **`autoComplete`** (Android / web) : lire la liste des valeurs
+  avant d'en choisir une. `username`, `password`, `newPassword`, `oneTimeCode` sont les quatre
+  qui comptent pour un parcours d'authentification.
+- **`ellipsizeMode="middle"`** en React Native (et `text-overflow` + `direction` sur le web) :
+  tronquer au milieu plutôt qu'à la fin quand ce qu'on relit est le **début et la fin** — une
+  adresse e-mail, un IBAN, un identifiant de transaction.
+- **`expect.poll`** de Playwright : la bonne façon d'attendre un état externe (une boîte mail),
+  et son message d'échec doit dire **ce que la boîte contenait** — sinon on relance à l'aveugle.
+- **`requirements` vs `future_requirements`** (doc Stripe, Accounts v1) : le second annonce ce
+  qui s'appliquera à `future_requirements.current_deadline`, et **n'affecte aucune capacité**
+  tant qu'il n'a pas migré vers `requirements`. Deux hachages, deux usages.
+- **Webhook `account.updated`** : le seul événement qui signale un changement d'exigences. Il
+  existe déjà ici (A87) mais ne capture que trois booléens — *une plomberie partielle ressemble
+  à une plomberie complète jusqu'au jour où on lui demande le champ qui manque.*
+- **`collection_options.future_requirements: 'include'`** sur un `AccountLink` : la façon de
+  collecter les exigences futures dans l'onboarding hébergé, sans toucher à son propre
+  formulaire.
 # Chapitre — Un miroir vérifie la forme, jamais la langue (D169)
 
 **Ce que ce chapitre enseigne** : comment on justifie un nommage, pourquoi on vérifie l'autre

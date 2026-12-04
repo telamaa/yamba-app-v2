@@ -386,15 +386,24 @@ describe('⑥ le bouton qui travaille : la vague prend la place du mot (13/11)',
 });
 
 describe('⑦ les liens secondaires se désignent par la couleur, pas par la graisse', () => {
-  it('le mobile n’a plus de gras sur « Oublié ? » ni sur « Modifier »', () => {
+  it('le mobile n’a plus de gras sur « Oublié ? »', () => {
+    /**
+     * **Cette fiche gardait DEUX liens ; il n'en reste qu'un.** « Modifier » a disparu
+     * avec la puce d'adresse : le champ de l'écran mot de passe est désormais pré-rempli
+     * et modifiable sur place, parce qu'un `<Text>` ne peut pas servir d'identifiant à un
+     * gestionnaire de mots de passe.
+     *
+     * *Une fiche qui rétrécit doit dire pourquoi*, sinon le prochain lecteur croit à un
+     * oubli et « rétablit » la garde sur un style qui n'existe plus. La règle D91 5A, elle,
+     * n'a pas bougé d'un pouce : un lien secondaire se désigne par sa COULEUR.
+     */
     const s = lire(ECRAN_MOT_DE_PASSE);
-    for (const bloc of ['changeEmail', 'forgotLink']) {
-      const debut = s.indexOf(`  ${bloc}: {`);
-      expect(debut).toBeGreaterThan(-1);
-      const corps = s.slice(debut, s.indexOf('\n  },', debut));
-      expect(corps).toContain('Font.medium');
-      expect(corps).not.toContain('Font.bold');
-    }
+    expect(s).not.toContain('changeEmail');
+    const debut = s.indexOf('  forgotLink: {');
+    expect(debut).toBeGreaterThan(-1);
+    const corps = s.slice(debut, s.indexOf('\n  },', debut));
+    expect(corps).toContain('Font.medium');
+    expect(corps).not.toContain('Font.bold');
   });
 
   it('le site non plus', () => {

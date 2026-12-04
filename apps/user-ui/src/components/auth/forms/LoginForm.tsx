@@ -223,12 +223,15 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
     if (locked) window.setTimeout(() => passwordFieldRef.current?.focus(), 0);
   };
 
-  const backToIdentifier = () => {
-    setStep("identifier");
-    setLockedEmail(null);
-    setPassword("");
-    setError(null);
-  };
+  /**
+   * **`backToIdentifier` a été SUPPRIMÉE.** Elle servait le bouton « Modifier » de la puce
+   * d'adresse — puce remplacée par un champ pré-rempli, modifiable sur place. *Un retour en
+   * arrière pour corriger une lettre est un détour quand le champ est là.*
+   *
+   * Et personne n'est enfermé sur le mot de passe : l'alternative « Recevoir un code par
+   * e-mail » est offerte ici depuis D158 PR 4, sous la soumission. *On vérifie qu'une
+   * sortie existe avant de retirer une porte — pas après.*
+   */
 
   /**
    * D158 — LE PARCOURS « CODE PAR E-MAIL », ET SES TROIS GESTES.
@@ -487,18 +490,17 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
 
   const passwordStep = (
     <form onSubmit={onSubmit} noValidate className="mt-6 space-y-3">
-      {lockedEmail !== null ? (
-        <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-950">
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900 dark:text-white">
-            {lockedEmail}
-          </span>
-          <button type="button" onClick={backToIdentifier} className={linkSubtle}>
-            {t("changeEmail")}
-          </button>
-        </div>
-      ) : (
-        emailField
-      )}
+      {/* ── L'ADRESSE EST UN CHAMP, TOUJOURS, ET C'EST UNE EXIGENCE TECHNIQUE ──
+          Quand l'adresse venait de l'étape 1, elle était rendue dans un `<span>`
+          avec un bouton « Modifier » qui revenait en arrière. Lisible, et
+          **inutilisable par un gestionnaire de mots de passe** : le navigateur a
+          besoin d'un CHAMP `autocomplete="username"` dans le même formulaire pour
+          apparier le couple, le proposer, et proposer de l'enregistrer. *Une
+          adresse affichée n'est pas une adresse saisie.*
+
+          Le champ pré-rempli répond aux deux besoins : modifiable sur place (plus
+          besoin de revenir en arrière) et reconnu comme identifiant. */}
+      {emailField}
 
       <div>
         <div className="flex items-center justify-between gap-3">

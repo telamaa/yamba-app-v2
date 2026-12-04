@@ -12733,6 +12733,121 @@ confirmation.
 - **Apple reste sur l'iPhone uniquement** (arbitrage), et Facebook reste sans effet sur
   Android tant que son raccordement n'existe pas.
 
+# D167 bis — L'e-mail transmis, et reconnu comme identifiant (lot 2/4) — 04/12/2026
+
+## Le besoin
+
+Un membre qui a saisi son adresse arrive sur l'écran du mot de passe. L'adresse y était
+**affichée** — une ligne de texte avec un lien « Modifier » qui le ramenait en arrière.
+
+Pour l'œil, c'était propre. Pour son gestionnaire de mots de passe, l'adresse n'existait pas :
+le trousseau iCloud comme celui de Google ont besoin d'un **champ** identifiant dans le même
+formulaire pour reconnaître le couple adresse + mot de passe. Résultat : aucun remplissage
+automatique proposé, et aucune proposition d'enregistrer le mot de passe à la première
+connexion.
+
+Et c'est un défaut que personne ne peut voir : l'écran est parfait, il ne se passe simplement
+rien. Le membre retape son mot de passe à la main et en conclut que Yamba fonctionne mal avec
+son trousseau.
+
+## Les règles
+
+- **RG-WEB-340 — L'adresse de l'écran mot de passe est un champ, jamais un texte.** Elle arrive
+  pré-remplie et se corrige sur place, sans retour en arrière.
+- **RG-WEB-341 — Le champ d'adresse d'une connexion ou d'une inscription s'annonce comme un
+  identifiant de compte**, pas comme une adresse à saisir. C'est cette annonce qui permet au
+  gestionnaire de mots de passe de proposer le couple et de proposer de l'enregistrer.
+- **RG-WEB-342 — Un mot de passe à saisir et un mot de passe à créer ne s'annoncent pas
+  pareil.** À la connexion, le gestionnaire propose celui qui est enregistré ; à l'inscription
+  et à la réinitialisation, il propose d'en générer un fort.
+- **RG-WEB-343 — « Mot de passe oublié » garde l'annonce « adresse ».** Cet écran n'a aucun mot
+  de passe à apparier : l'annonce suit ce que l'écran fait, pas l'uniformité.
+- **RG-WEB-344 — Un compte suspendu apprend quoi faire.** « Ton compte est suspendu. Consulte
+  l'e-mail reçu ou écris au support pour contester. » — un refus qui n'indique pas le geste
+  suivant est une porte sans sortie.
+- **RG-MOB-165 — Les six écrans d'authentification du téléphone annoncent tous leurs champs**
+  (prénom, nom, identifiant, mot de passe), et un septième écran qui l'oublierait est signalé.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Arriver sur l'écran mot de passe depuis l'étape adresse | L'adresse est dans un **champ**, pré-remplie, modifiable |
+| 2 | Corriger une lettre de l'adresse sur cet écran | Pas de retour en arrière, le mot de passe reste saisi |
+| 3 | Ouvrir l'écran avec un gestionnaire de mots de passe actif | Le couple enregistré est proposé |
+| 4 | Se connecter pour la première fois sur un appareil | Le gestionnaire propose d'enregistrer le mot de passe |
+| 5 | S'inscrire | Le gestionnaire propose un mot de passe **fort**, pas celui déjà enregistré |
+| 6 | Ouvrir « mot de passe oublié » | Le champ reste annoncé comme une adresse |
+| 7 | Se connecter avec un compte suspendu | La phrase dit la suspension **et** le recours |
+| 8 | Demander un code par e-mail | L'adresse est affichée en évidence, tronquée au milieu, avec une sortie |
+
+**Vérifié dans un vrai navigateur** : les deux scénarios de la page de connexion passent. Les
+échecs restants du chapitre ont **un seul motif**, vérifié : les e-mails du poste partent vers
+Gmail et non vers la boîte de test locale.
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur, aucune route, aucun message d'erreur métier** — hormis la phrase du
+  compte suspendu, qui gagne son recours.
+- **L'écran de saisie du code était déjà conforme** : il affichait déjà l'adresse en évidence,
+  tronquée au milieu, avec son lien de correction.
+# D168 — Les cinq états d'un compte de versement (lot 1a/4) — 04/12/2026
+
+## Le besoin
+
+Un Voyageur est payé par virement sur son compte bancaire, via un compte de versement Stripe
+qu'il configure une fois. Entre « pas encore configuré » et « je reçois mes virements », il y a
+quatre situations intermédiaires, et Yamba n'en distinguait que deux.
+
+Conséquence concrète : un Voyageur à qui Stripe demandait une pièce d'identité lisait
+« vérification en cours ». Il attendait un verdict qui ne viendrait jamais, puisque c'est
+**Stripe** qui attendait son document. Ses gains restaient bloqués sans qu'il sache pourquoi.
+
+## Les règles
+
+- **RG-VRS-01 — Un compte de versement a cinq états, et un seul à la fois** : non configuré ·
+  formulaire non terminé · action requise · vérification en cours · actif.
+- **RG-VRS-02 — Quand une pièce est demandée ET qu'une autre est en vérification, c'est
+  « action requise » qui s'affiche.** Faire attendre quelqu'un dont on attend un document est
+  un mensonge par omission.
+- **RG-VRS-03 — Un formulaire non terminé passe avant toute demande de pièce.** Réclamer une
+  pièce à quelqu'un qui n'a pas fini le formulaire qui la demande l'envoie chercher un endroit
+  qu'on ne lui propose pas.
+- **RG-VRS-04 — « Actif » exige les DEUX capacités** : encaisser et être versé. Encaisser sans
+  pouvoir être versé n'est pas actif pour un Voyageur : son argent arriverait chez Yamba et y
+  resterait.
+- **RG-VRS-05 — Aucun état ne bloque la publication d'un trajet ni l'acceptation d'une
+  demande.** Les fonds vont en séquestre et ne sont libérés que deux jours après la livraison :
+  bloquer la publication retirerait l'offre du marché avant qu'il y ait un euro en jeu. Le
+  rappel se place là où l'argent apparaît, pas là où l'offre se crée.
+- **RG-VRS-06 — C'est le serveur qui dit l'état**, jamais l'écran. L'écran reçoit un mot et
+  l'affiche.
+- **RG-VRS-07 — Un compte refusé par Stripe affiche « action requise » et dit son motif.** Son
+  geste est d'écrire au support, pas de compléter un document — un état propre lui est dû, et
+  il est nommé comme reste à faire.
+
+## Tests d'acceptation
+
+| | Situation | État attendu |
+|---|---|---|
+| 1 | Aucun compte Stripe | Non configuré |
+| 2 | Compte créé, formulaire non envoyé | Formulaire non terminé |
+| 3 | Formulaire non envoyé **et** pièce déjà réclamée | Formulaire non terminé |
+| 4 | Stripe réclame une pièce | Action requise |
+| 5 | Stripe réclame **et** vérifie en même temps | **Action requise** |
+| 6 | Une soumission refusée par Stripe | Action requise |
+| 7 | Stripe vérifie, rien n'est réclamé | Vérification en cours |
+| 8 | Encaissements actifs, versements coupés | **Pas** actif |
+| 9 | Tout ouvert | Actif |
+| 10 | Un motif de désactivation vide | Actif (une chaîne vide n'est pas un motif) |
+| 11 | N'importe lequel des cinq états | La publication reste possible |
+
+## Ce que ce lot ne change pas
+
+- **Aucun écran** : c'est la fondation serveur. Les trois plateformes viennent au lot suivant.
+- **Aucune règle d'argent** : le séquestre, le délai de deux jours et les versements sont
+  inchangés.
+- **Le compte Stripe existant** : rien n'est recréé ni revérifié.
 # D169 — L'onglet « Suivi », et une porte en moins (lot 4/4) — 04/12/2026
 
 ## Le besoin
