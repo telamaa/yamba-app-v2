@@ -50,6 +50,7 @@ export default {
     '^@packages/api-contracts/theme$': '<rootDir>/../../packages/libs/api-contracts/src/theme.ts', // D147
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
+    '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
     '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',
   },

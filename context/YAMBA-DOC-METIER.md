@@ -13454,3 +13454,39 @@ sans quitter l'application.
 | 6 | Passer l'app en anglais | Les documents s'affichent en anglais. |
 | 7 | Comparer avec `/fr/legal/terms` du site | **Le même texte**, à la même version. |
 | 8 | Chercher « FAQ » ou un guide | Absent des deux fronts : il n'y a pas de contenu. |
+
+---
+
+# D180 (lot 4a) — Les demandes reçues, sur les deux fronts — 04/12/2026
+
+## Le besoin
+
+Un Voyageur doit voir **en un endroit** ce que les Expéditeurs lui demandent, sur tous ses trajets.
+Sur le site, ces demandes n'étaient visibles que trajet par trajet.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-DEM-01** | Les demandes reçues se lisent sur **un seul écran**, tous trajets confondus, sur les deux fronts. |
+| **RG-DEM-02** | Elles sont groupées en **trois sections** : à répondre, en cours, passées — et une section vide ne s'affiche pas. |
+| **RG-DEM-03** | « À répondre » = **ce que le serveur autorise encore** (`accept`), jamais un statut déduit. |
+| **RG-DEM-04** | « À répondre » est triée par **échéance croissante** ; une demande sans échéance passe en dernier. |
+| **RG-DEM-05** | Une demande dont le statut est **inconnu du client** reste visible, en « en cours ». |
+| **RG-DEM-06** | L'urgence a **trois crans** (bientôt, aujourd'hui, calme), et rien au-delà de l'échéance. |
+| **RG-DEM-07** | L'urgence se dit **en mots**, pas seulement par une couleur. |
+| **RG-DEM-08** | La liste **n'agit pas** : accepter et refuser se font sur la page de la demande. |
+| **RG-DEM-09** | Les deux fronts **classent et ordonnent de la même façon**, par une règle partagée. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Tableau de bord → Activité | Trois portes : Mes trajets, **Demandes reçues**, Mes envois. |
+| 2 | Ouvrir « Demandes reçues » avec deux demandes en attente | Les deux sous « À répondre », **la plus urgente en premier**. |
+| 3 | Une demande déjà acceptée | Sous « En cours », sans pastille d'urgence. |
+| 4 | Une demande expirée ou refusée | Sous « Passées ». |
+| 5 | Aucune demande | Un état vide qui dit quoi faire. |
+| 6 | Une demande qui expire dans moins de 3 h | Pastille **« Bientôt »**, avec le mot. |
+| 7 | Toucher une ligne | La page de la demande s'ouvre, avec ses actions. |
+| 8 | Comparer avec l'onglet Suivi du téléphone | **Mêmes sections, même ordre.** |

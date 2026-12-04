@@ -78,6 +78,23 @@ export function getDashboardCopy(isFr: boolean) {
       title: isFr ? "Paramètres" : "Settings",
       sub: isFr ? "Langue, thème et préférences" : "Language, theme and preferences",
     },
+    /**
+     * D180 lot 4a — « Demandes reçues ». Le libellé de la PORTE vient du
+     * dictionnaire (`sections.deals`) ; ces trois-ci sont les textes de la page.
+     */
+    deals: {
+      sub: isFr
+        ? "Ce que les Expéditeurs te demandent, sur tous tes trajets."
+        : "What Shippers are asking you, across all your trips.",
+      emptyTitle: isFr ? "Aucune demande" : "No request",
+      emptyBody: isFr
+        ? "Publie un trajet pour recevoir des demandes d'Expéditeurs."
+        : "Publish a trip to receive requests from Shippers.",
+      error: isFr
+        ? "Impossible de charger tes demandes, réessaie."
+        : "Could not load your requests, try again.",
+    },
+
     help: {
       title: isFr ? "Aide" : "Help",
       sub: isFr ? "FAQ, guides et contact" : "FAQ, guides and contact",

@@ -15,6 +15,9 @@
       "@packages/api-contracts/theme": [
         "../../packages/libs/api-contracts/src/theme.ts"
       ],
+      "@packages/demandes/sections": [
+        "../../packages/libs/demandes/sections.ts"
+      ],
       "@packages/legal/documents": [
         "../../packages/libs/legal/documents.generated.ts"
       ],
