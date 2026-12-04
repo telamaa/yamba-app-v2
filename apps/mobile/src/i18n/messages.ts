@@ -26,6 +26,7 @@ import searchEn from '../../messages/en/search.json';
 import shipmentEn from '../../messages/en/shipment.json';
 import tabsEn from '../../messages/en/tabs.json';
 import tripDetailEn from '../../messages/en/tripDetail.json';
+import profilEn from '../../messages/en/profil.json'; // D178 lot 2b
 import versementsEn from '../../messages/en/versements.json';
 import welcomeEn from '../../messages/en/welcome.json';
 import authFr from '../../messages/fr/auth.json';
@@ -44,6 +45,7 @@ import searchFr from '../../messages/fr/search.json';
 import shipmentFr from '../../messages/fr/shipment.json';
 import tabsFr from '../../messages/fr/tabs.json';
 import tripDetailFr from '../../messages/fr/tripDetail.json';
+import profilFr from '../../messages/fr/profil.json'; // D178 lot 2b
 import versementsFr from '../../messages/fr/versements.json';
 import welcomeFr from '../../messages/fr/welcome.json';
 
@@ -65,6 +67,7 @@ export const MESSAGES = {
     shipment: shipmentFr,
     tabs: tabsFr,
     tripDetail: tripDetailFr,
+    profil: profilFr,
     versements: versementsFr,
     welcome: welcomeFr,
   },
@@ -85,6 +88,7 @@ export const MESSAGES = {
     shipment: shipmentEn,
     tabs: tabsEn,
     tripDetail: tripDetailEn,
+    profil: profilEn,
     versements: versementsEn,
     welcome: welcomeEn,
   },

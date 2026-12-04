@@ -149,7 +149,6 @@ function ContenuDesParametres() {
     [t, verrou]
   );
 
-  const slug = user?.publicSlug ?? null;
 
   return (
     <ThemedView style={styles.ecran}>
@@ -175,11 +174,18 @@ function ContenuDesParametres() {
               email={user.email}
               photo={user.avatar?.url ?? null}
               action={t('parametres.carteAction')}
-              // Pas de slug, pas de profil public, donc pas de geste : la carte
-              // se rend en `View`. Une porte sans destination n'est pas une porte.
-              onPressAction={
-                slug !== null ? () => router.push(`/user/${slug}`) : undefined
-              }
+              /**
+               * **D178 lot 2b — L'EN-TÊTE MÈNE AU PROFIL, plus à la fiche
+               * publique.** Elle menait à `/user/{slug}` : *une page qui montre
+               * ce qu'on est, là où on venait changer ce qu'on est.* Et elle
+               * n'était même pas tapable sans slug — donc muette pour un membre
+               * qui n'a pas de profil public.
+               *
+               * L'écran Profil est atteignable dans tous les cas, et c'est LUI
+               * qui offre « voir ce que les autres voient » : on regarde sa
+               * fiche publique APRÈS avoir modifié, pas au lieu de modifier.
+               */
+              onPressAction={() => router.push('/profil')}
             />
           ) : null}
 

@@ -13335,3 +13335,46 @@ pouvaient en avoir une.
 | 9 | Un Voyageur qui avait une adresse de boutique | Sa ville est **toujours là** après la migration. |
 | 10 | Appeler le relais avec `countryCode=FRA` | **400**, pas une liste mondiale. |
 | 11 | Chercher un trajet | Villes **et** aéroports, aucun pays imposé : rien n'a changé. |
+
+---
+
+# D178 (lot 2b) — L'écran Profil du téléphone — 04/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir **modifier son profil depuis son téléphone**. L'app ne savait que lire des
+profils publics : l'en-tête des Réglages menait à sa propre fiche publique, et seulement si l'on
+avait un profil public.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-PRO-01** | L'en-tête des Réglages ouvre **le Profil**, toujours — jamais la fiche publique, et sans condition. |
+| **RG-PRO-02** | Le Profil permet de modifier **prénom, nom, photo, pays et ville**, et d'ouvrir sa fiche publique pour voir ce que les autres voient. |
+| **RG-PRO-03** | L'enregistrement est **explicite** et confirmé. Rien n'est envoyé si rien n'a changé. |
+| **RG-PRO-04** | Le libellé d'un champ reste **visible** pendant la frappe, et sert de nom accessible. |
+| **RG-PRO-05** | Le pays et la ville se choisissent sur un **écran dédié** ; la ville ne s'ouvre qu'une fois le pays choisi, et l'écran **le dit**. |
+| **RG-PRO-06** | Un choix de lieu n'est **jamais perdu** par un rechargement au retour de l'écran de choix. |
+| **RG-PRO-07** | La photo accepte JPEG, PNG et WebP jusqu'à **2 Mo** — le même plafond que le site, annoncé avant l'envoi. |
+| **RG-PRO-08** | **Retirer sa photo demande confirmation** : le fichier est détruit, aucune annulation ne le défait. |
+| **RG-PRO-09** | Le téléphone vérifié et l'e-mail **ne sont pas** sur cet écran : ils ont leurs propres parcours de vérification. |
+| **RG-PRO-10** | Un message d'erreur ne se distingue **jamais par sa seule couleur**, et il est annoncé au lecteur d'écran. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher l'avatar dans les Réglages | La page **Réglages** s'ouvre ; toucher sa carte d'en-tête ouvre **Profil**. |
+| 2 | Un membre **sans** profil public | La carte est tapable quand même, et mène au Profil. |
+| 3 | Modifier son prénom, enregistrer | « Profil enregistré. » et la valeur tient au rechargement. |
+| 4 | Enregistrer sans rien changer | « Rien à enregistrer. », aucun appel réseau. |
+| 5 | Toucher « Ville » sans pays | Rien ne s'ouvre, et la rangée dit « Choisis d'abord ton pays ». |
+| 6 | Choisir un pays, puis une ville | Seules les villes **de ce pays** sont proposées, aucun aéroport. |
+| 7 | Revenir du choix de ville | La ville choisie est **là** — elle n'a pas été écrasée par un rechargement. |
+| 8 | Changer de pays après avoir choisi une ville | La ville est **vidée**. |
+| 9 | Enregistrer un pays sans ville | « Choisis un pays ET une ville, ou vide les deux. » |
+| 10 | Ajouter une photo de plus de 2 Mo | Un refus **qui dit la taille**, avant tout envoi long. |
+| 11 | Retirer sa photo | Une **confirmation** native, puis « Photo retirée. ». |
+| 12 | Refuser l'accès aux photos | Un message qui dit où l'autoriser, pas un écran muet. |
+| 13 | Toucher « Voir ce que les autres voient » | La fiche publique s'ouvre. |

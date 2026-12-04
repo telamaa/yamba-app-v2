@@ -25658,3 +25658,114 @@ moitié du diagnostic.*
   une contrainte du tiers qui décide de la forme de notre code.
 - `expect.objectContaining` : la différence entre épingler *ce qu'on teste* et épingler *la forme
   entière d'un argument*. La seconde rougit à chaque ajout légitime, et finit désactivée.
+
+---
+
+# Chapitre — Rendre un résultat entre deux écrans (D178 lot 2b)
+
+Ce chapitre porte sur un problème que toute application de navigation rencontre et que peu
+résolvent proprement : **un écran poussé doit rendre un résultat à celui qui l'a ouvert.**
+
+## La théorie — pourquoi `router.back()` ne rend rien
+
+`expo-router` (comme React Navigation en dessous) empile des écrans. `back()` dépile : il ne
+transporte aucune valeur. Trois solutions circulent, et deux sont mauvaises :
+
+| solution | pourquoi elle échoue |
+|---|---|
+| passer le résultat dans l'URL de retour | *une donnée personnelle dans une adresse finit dans un journal* — et l'URL est partagée, mise en cache, parfois affichée |
+| remonter par un rappel (`onPick` passé en paramètre de route) | les paramètres de route doivent être **sérialisables** : une fonction n'y survit pas |
+| une mémoire hors de React | ✔ — c'est ce que fait ce dépôt depuis D103 |
+
+## La pratique — une mémoire qui se CONSOMME
+
+```ts
+let depot: Partial<LieuChoisi> | null = null;
+
+export function ramasserLeLieu(): Partial<LieuChoisi> | null {
+  const lu = depot;
+  depot = null;      // ← la lecture CONSOMME
+  return lu;
+}
+```
+
+Le `depot = null` est le cœur du mécanisme. Sans lui, l'écran réappliquerait le même choix à
+**chaque** reprise de focus — un défaut qui ne se voit qu'en naviguant trois fois.
+
+Et l'ordre dans l'effet de focus est une règle, pas un détail :
+
+```ts
+useFocusEffect(useCallback(() => {
+  const depose = ramasserLeLieu();
+  if (depose !== null) { appliquer(depose); return; }   // ← le `return` est la garantie
+  relireLeServeur();
+}, [...]));
+```
+
+Sans ce `return`, revenir du choix de ville déclencherait une relecture du serveur, qui écraserait
+le choix qu'on vient de faire. Une fiche épingle donc l'ORDRE des trois instructions, et pas
+seulement leur présence : *un défaut d'ordre ne se voit pas dans un diff, il se voit dans un
+parcours.*
+
+## La course qu'on ne synchronise pas
+
+Le premier jet voulait enrichir le dépôt après coup :
+
+```ts
+deposerLaVille(nom, placeId);
+void fetchPlaceDetails(placeId, …).then((d) => deposerLaVille(nom, placeId, d.countryCode));
+router.back();
+```
+
+L'écran du dessous ramasse au focus. Si le détail arrive après, il reste dans la mémoire et
+s'applique au focus **suivant** — avec un pays périmé. On pourrait attendre la réponse avant de
+dépiler ; ce serait un écran qui semble bloqué.
+
+**La bonne correction était ailleurs** : la ville est déjà restreinte au pays choisi, donc son
+code pays ne peut pas en différer. *Quand une donnée est redondante, la bonne correction d'une
+course est de ne pas aller la chercher.*
+
+## Un champ jeté se paie en copies de la fonction qui le jette
+
+```ts
+// AVANT — `fileId` est jeté
+const body = (await response.json()) as { url?: string };
+return typeof body.url === 'string' ? { ok: true, url: body.url } : { ok: false, code: 'FAILED' };
+```
+
+Conséquence mesurée : `uploadTripTicket` recopiait **quarante-cinq lignes** de téléversement pour
+récupérer `fileId`, et l'avatar en aurait fait une troisième copie.
+
+> *Un champ jeté par une fonction partagée se paie en copies de cette fonction.* Le coût ne se lit
+> jamais sur la ligne qui le jette — il se lit ailleurs, en double.
+
+Rendre le champ a supprimé quarante-cinq lignes et ajouté `uploadAvatar` en une. Les appelants qui
+ignorent `fileId` n'ont pas changé d'une ligne : **un retour plus riche n'est pas un changement de
+contrat pour qui ne le lit pas.**
+
+## Généraliser un hook sans toucher ses appelants
+
+`useChoixDuBillet` codait en dur son téléversement. Plutôt que de le renommer — ce qui aurait
+touché ses deux écrans — il devient une **enveloppe** :
+
+```ts
+export function useChoixDuBillet({ onRefus }: { onRefus: () => void }) {
+  const televerser = useCallback(async (photo) => { … }, []);
+  return useChoixDUneImage<DocumentTeleverse>({ televerser, onRefus });
+}
+```
+
+Le générique porte le paramètre de type (`<T>`), donc chaque appelant garde **son** type de
+retour : le billet rend un `DocumentTeleverse`, l'avatar rend une URL et son `fileId`. Sans
+génériques, le hook rendrait `unknown` et chaque appelant casterait — *un `as` dans un appelant
+est une erreur de conception du fournisseur.*
+
+## Pour aller plus loin
+
+- `useFocusEffect` contre `useEffect` : le premier se rejoue à chaque **reprise de focus**, le
+  second au montage. Un écran poussé par-dessus un autre ne démonte pas celui du dessous — c'est
+  la cause de la moitié des « ma donnée est périmée » dans une app à pile.
+- Les paramètres de route doivent être sérialisables : c'est aussi ce qui interdit d'y mettre une
+  `Date` sans la formater, piège voisin.
+- `allowsEditing` + `aspect` d'`expo-image-picker` : le recadrage carré d'un avatar est fait par le
+  SYSTÈME, avec son interface. Le redessiner serait un contrôle de plus à maintenir (D143).

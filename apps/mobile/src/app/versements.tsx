@@ -396,7 +396,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionLibelle: { color: '#1A1A1A', fontSize: 15 },
+  // D178 lot 2b — la valeur était en dur ici ; elle est devenue
+  // `Brand.encreSurMangue` quand un deuxième écran en a eu besoin.
+  actionLibelle: { color: Brand.encreSurMangue, fontSize: 15 },
   lien: { marginTop: Spacing.three, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   note: { marginTop: Spacing.five },
 });

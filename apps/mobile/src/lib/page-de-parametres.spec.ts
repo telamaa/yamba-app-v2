@@ -223,9 +223,28 @@ describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
     expect(siennes).not.toContain('controle=');
   });
 
-  it('la carte de compte ne se presse que si elle mène quelque part', () => {
-    expect(PAGE_NUE).toMatch(/slug !== null \? \(\) => router\.push/);
-    expect(PAGE_NUE).toContain(': undefined');
+  it('la carte de compte mène au PROFIL, et sans condition (D178 lot 2b)', () => {
+    /**
+     * **CETTE FICHE A CHANGÉ DE CAMP, et son ancienne exigence était juste.**
+     * Elle demandait `slug !== null ? () => router.push(...)` : la carte ne
+     * devait pas être tapable si elle ne menait nulle part — *une porte sans
+     * destination n'est pas une porte* (A205).
+     *
+     * Ce qui a changé n'est pas la règle, c'est la DESTINATION : la carte menait
+     * au profil PUBLIC (`/user/{slug}`), qui n'existe pas pour un membre sans
+     * slug. Elle mène maintenant à l'écran Profil, qui existe toujours — donc
+     * la condition n'a plus d'objet, et son absence n'est plus un défaut.
+     *
+     * *Une porte conditionnelle devient inconditionnelle quand sa destination
+     * cesse de l'être.*
+     */
+    expect(PAGE_NUE).toContain("router.push('/profil')");
+    expect(PAGE_NUE).not.toContain('router.push(`/user/${slug}`)');
+    // Et le profil PUBLIC reste atteignable — depuis le Profil, à sa place :
+    // on regarde ce que les autres voient APRÈS avoir modifié.
+    expect(sansCommentaires(lire(join(APP, 'profil', 'index.tsx')))).toContain(
+      'router.push(`/user/${profil.publicSlug}`)'
+    );
   });
 });
 

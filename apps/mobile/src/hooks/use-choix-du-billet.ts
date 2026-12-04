@@ -16,39 +16,33 @@
  * rend le document et s'arrête — une fonction qui fait les deux finirait par
  * décider pour les deux.
  */
-import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 
-import { uploadTripTicket, type DocumentTeleverse, type UploadFailureCode } from '@/lib/api/upload.api';
+import { useChoixDUneImage } from '@/hooks/use-choix-d-une-image';
+import { uploadTripTicket, type DocumentTeleverse } from '@/lib/api/upload.api';
 
+/**
+ * **D178 lot 2b — LE GESTE EST DESCENDU D'UN ÉTAGE, et ce fichier n'en garde
+ * que ce qui lui est propre : son téléversement.**
+ *
+ * L'appel à `expo-image-picker` vit maintenant dans `use-choix-d-une-image.ts`,
+ * parce que l'avatar du profil demandait le même geste avec un autre
+ * téléversement. C'est la règle que l'en-tête ci-dessus avait déjà écrite,
+ * appliquée à lui-même — et **ses deux appelants ne changent pas d'une ligne**.
+ */
 export function useChoixDuBillet({ onRefus }: { onRefus: () => void }) {
-  const [envoiEnCours, setEnvoiEnCours] = useState(false);
-  const [erreur, setErreur] = useState<UploadFailureCode | null>(null);
+  const televerser = useCallback(async (photo: {
+    uri: string;
+    fileName: string | null;
+    mimeType: string | null;
+    sizeBytes: number | null;
+  }) => {
+    const resultat = await uploadTripTicket(photo);
+    return resultat.ok
+      ? ({ ok: true, valeur: resultat.document } as const)
+      : ({ ok: false, code: resultat.code } as const);
+  }, []);
 
-  const choisir = useCallback(async (): Promise<DocumentTeleverse | null> => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      onRefus();
-      return null;
-    }
-    const choix = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (choix.canceled) return null;
-    const asset = choix.assets[0];
-    if (!asset) return null;
-
-    setErreur(null);
-    setEnvoiEnCours(true);
-    const resultat = await uploadTripTicket({
-      uri: asset.uri,
-      mimeType: asset.mimeType ?? null,
-      fileName: asset.fileName ?? null,
-      sizeBytes: asset.fileSize ?? null,
-    });
-    setEnvoiEnCours(false);
-    if (resultat.ok) return resultat.document;
-    setErreur(resultat.code);
-    return null;
-  }, [onRefus]);
-
-  return { choisir, envoiEnCours, erreur };
+  // Un billet ne se recadre pas : on le photographie en entier.
+  return useChoixDUneImage<DocumentTeleverse>({ televerser, onRefus });
 }

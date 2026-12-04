@@ -68,7 +68,18 @@ export type UploadablePhoto = {
   sizeBytes: number | null;
 };
 
-export type UploadResult = { ok: true; url: string } | { ok: false; code: UploadFailureCode };
+/**
+ * **`fileId` est rendu, et il ne l'était pas (D178 lot 2b).** `uploadTo` le
+ * jetait, si bien que `uploadTripTicket` recopiait **quarante-cinq lignes** de
+ * téléversement pour le seul plaisir de le garder — et l'avatar en aurait fait
+ * une troisième copie.
+ *
+ * *Un champ jeté par une fonction partagée se paie en copies de cette fonction.*
+ * Les appelants qui ne s'en servent pas ne changent pas d'une ligne.
+ */
+export type UploadResult =
+  | { ok: true; url: string; fileId: string }
+  | { ok: false; code: UploadFailureCode };
 
 /**
  * Un DOCUMENT (billet) : le serveur en veut plus qu'une URL — il garde le
@@ -117,16 +128,28 @@ const FOLDER_DELIVERY = '/deals/delivery';
  *  un seul rangement — un administrateur qui cherche un billet n'a pas à
  *  savoir par quel appareil il est arrivé. */
 const FOLDER_TRIP = '/trips';
+/** Le même dossier que le site (`useImageKitUpload("/avatars")`). */
+const FOLDER_AVATAR = '/avatars';
 
 /**
  * Téléverse UNE photo et rend son URL publique. Ne lève jamais : l'appelant
  * est au milieu d'un parcours d'argent, il a besoin d'un code à traduire, pas
  * d'une exception à rattraper.
  */
-async function uploadTo(photo: UploadablePhoto, folder: string): Promise<UploadResult> {
+async function uploadTo(
+  photo: UploadablePhoto,
+  folder: string,
+  /**
+   * Le plafond de CET appel. Un avatar n'est pas une photo de litige : le site
+   * en refuse au-delà de 2 Mo, et les deux fronts doivent refuser au même
+   * endroit — sinon le téléphone envoie 8 Mo que le serveur accepte et que la
+   * page du site n'aurait jamais laissés passer.
+   */
+  maxBytes: number = PHOTO_MAX_BYTES
+): Promise<UploadResult> {
   const mimeType = resolveMimeType(photo);
   if (!mimeType) return { ok: false, code: 'INVALID_TYPE' };
-  if (photo.sizeBytes !== null && photo.sizeBytes > PHOTO_MAX_BYTES) {
+  if (photo.sizeBytes !== null && photo.sizeBytes > maxBytes) {
     return { ok: false, code: 'TOO_LARGE' };
   }
 
@@ -156,8 +179,13 @@ async function uploadTo(photo: UploadablePhoto, folder: string): Promise<UploadR
     });
     if (!response.ok) return { ok: false, code: 'FAILED' };
 
-    const body = (await response.json()) as { url?: string };
-    return typeof body.url === 'string' ? { ok: true, url: body.url } : { ok: false, code: 'FAILED' };
+    const body = (await response.json()) as { url?: string; fileId?: string };
+    // Les DEUX champs sont exigés : une URL sans `fileId` interdirait d'effacer
+    // le fichier plus tard, et laisserait un orphelin facturé chez le
+    // prestataire.
+    return typeof body.url === 'string' && typeof body.fileId === 'string'
+      ? { ok: true, url: body.url, fileId: body.fileId }
+      : { ok: false, code: 'FAILED' };
   } catch {
     return { ok: false, code: 'FAILED' };
   }
@@ -175,50 +203,36 @@ async function uploadTo(photo: UploadablePhoto, folder: string): Promise<UploadR
 export async function uploadTripTicket(photo: UploadablePhoto): Promise<DocumentUploadResult> {
   const mimeType = resolveMimeType(photo);
   if (!mimeType) return { ok: false, code: 'INVALID_TYPE' };
-  if (photo.sizeBytes !== null && photo.sizeBytes > PHOTO_MAX_BYTES) {
-    return { ok: false, code: 'TOO_LARGE' };
-  }
 
-  try {
-    const auth = await apiFetch<ImageKitAuth>('/uploads/imagekit-auth');
-    if (!auth.publicKey || !auth.token || !auth.signature || !auth.expire) {
-      return { ok: false, code: 'FAILED' };
-    }
+  const resultat = await uploadTo(photo, FOLDER_TRIP);
+  if (!resultat.ok) return { ok: false, code: resultat.code };
 
-    const name = resolveFileName(photo, mimeType);
-    const form = new FormData();
-    form.append('file', { uri: photo.uri, name, type: mimeType } as unknown as Blob);
-    form.append('fileName', name);
-    form.append('publicKey', auth.publicKey);
-    form.append('signature', auth.signature);
-    form.append('expire', String(auth.expire));
-    form.append('token', auth.token);
-    form.append('useUniqueFileName', 'true');
-    form.append('folder', FOLDER_TRIP);
+  return {
+    ok: true,
+    document: {
+      url: resultat.url,
+      fileId: resultat.fileId,
+      name: resolveFileName(photo, mimeType),
+      mimeType,
+      sizeBytes: photo.sizeBytes,
+    },
+  };
+}
 
-    const response = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-      method: 'POST',
-      body: form,
-    });
-    if (!response.ok) return { ok: false, code: 'FAILED' };
+/**
+ * L'AVATAR du membre (D178 lot 2b). Le serveur revérifie que l'URL appartient à
+ * notre compte ImageKit (D42) : le client ne peut pas déclarer n'importe quelle
+ * image, et c'est pour cela que `fileId` et `url` partent ensemble.
+ *
+ * **Le plafond est celui du site**, 2 Mo : deux fronts qui refusent à deux
+ * tailles différentes, c'est un membre qui réussit sur l'un et échoue sur
+ * l'autre sans comprendre pourquoi.
+ */
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_MAX_MB = Math.round(AVATAR_MAX_BYTES / (1024 * 1024));
 
-    const body = (await response.json()) as { url?: string; fileId?: string };
-    if (typeof body.url !== 'string' || typeof body.fileId !== 'string') {
-      return { ok: false, code: 'FAILED' };
-    }
-    return {
-      ok: true,
-      document: {
-        url: body.url,
-        fileId: body.fileId,
-        name,
-        mimeType,
-        sizeBytes: photo.sizeBytes,
-      },
-    };
-  } catch {
-    return { ok: false, code: 'FAILED' };
-  }
+export function uploadAvatar(photo: UploadablePhoto): Promise<UploadResult> {
+  return uploadTo(photo, FOLDER_AVATAR, AVATAR_MAX_BYTES);
 }
 
 /** Une photo du colis DÉCLARÉ, au moment de créer la réservation (A45). */

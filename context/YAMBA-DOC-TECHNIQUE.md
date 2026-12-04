@@ -31002,3 +31002,122 @@ paramètres n'est pas éprouvée ici, seulement le contrat, la clé de cache et 
 changement dans `packages/libs/api-contracts`. Le serveur a refusé les nouveaux paramètres (400)
 alors que le contrat les acceptait — cousin du piège Metro de A211. Le contrôle qui tranche est le
 **bundle servi**, jamais le typecheck.
+
+---
+
+# D178 (lot 2b) — L'écran Profil, en natif — 04/12/2026
+
+## Ce qui manquait : tout
+
+`/auth/me/profile` existe depuis **D67** et aucun client mobile ne l'appelait. L'app savait lire
+un profil **public** (`/public/users/:slug`) et pas modifier le sien. L'en-tête des Réglages menait
+donc à la fiche publique — *une page qui montre ce qu'on est, là où on venait changer ce qu'on
+est* — et elle n'était même **pas tapable sans slug**, donc muette pour un membre sans profil
+public.
+
+Deux écrans neufs, aucune route serveur : tout était servi.
+
+| écran | rôle |
+|---|---|
+| `app/profil/index.tsx` | photo, prénom, nom, pays, ville, et la porte vers sa fiche publique |
+| `app/profil/lieu.tsx` | le choix du pays **puis** de la ville, un seul écran paramétré |
+
+## La grammaire est celle des Réglages, pas celle d'un formulaire web
+
+`BlocDeReglages` + `RangeeDeReglage`, comme `parametres.tsx` et `securite.tsx`. Trois
+conséquences qui ne se devinent pas :
+
+- **le libellé d'un champ reste VISIBLE pendant la frappe.** Un indice (`placeholder`) disparaît
+  au premier caractère, et le membre qui relit son formulaire ne sait plus ce qu'il a tapé — il
+  sert aussi de nom accessible ;
+- **le pays et la ville POUSSENT un écran**, ils n'ouvrent pas une liste déroulante : c'est le
+  geste natif du dépôt depuis A207, et `CityPicker` l'implémente déjà ;
+- **la ville ne s'ouvre qu'avec un pays, et elle le DIT** (« Choisis d'abord ton pays ») au lieu
+  d'être inerte — A209.
+
+## Le transport d'un choix entre deux écrans
+
+`expo-router` ne rend rien à l'écran précédent, et passer un lieu par l'URL de retour en ferait
+une adresse — *une donnée personnelle dans une adresse est une donnée qui finit dans un journal.*
+D'où `profil-brouillon.ts`, une mémoire de processus sur le modèle de `search-draft.ts` (D103),
+inscrite au registre de nettoyage de session.
+
+Deux propriétés valent d'être notées :
+
+- **le dépôt se ramasse UNE fois** : `ramasserLeLieu()` lit et vide. Sinon l'écran réappliquerait
+  le même choix à chaque reprise de focus ;
+- **un dépôt n'est jamais écrasé par une relecture du serveur.** L'effet de focus applique le
+  dépôt puis `return` — la lecture serveur vient après. Une fiche pin l'ORDRE, parce que
+  l'inverser ferait perdre le choix qu'on vient de faire, et seulement au retour du picker.
+
+## Un défaut de course, supprimé plutôt que synchronisé
+
+Le premier jet déposait la ville, revenait en arrière, **puis** enrichissait le dépôt avec le pays
+de Google. Course : l'écran Profil ramasse à la reprise du focus, donc l'enrichissement pouvait
+arriver après et s'appliquer au focus **suivant**, avec un pays périmé.
+
+Il n'a pas été synchronisé, il a été rendu **inutile** : la ville est déjà restreinte au pays
+choisi (`includedRegionCodes`), donc son code pays ne peut pas en différer.
+
+> *Quand une donnée est redondante, la bonne correction d'une course est de ne pas aller la
+> chercher* — et c'est une requête facturée en moins.
+
+## Trois guardes du dépôt ont parlé, et chacune avait raison
+
+**① Le balayage des photos.** `prise-en-charge.spec.ts` ④ refuse qu'un écran appelle
+`expo-image-picker` hors de deux exceptions nommées et comptées. Mon écran le faisait. Le geste
+est donc descendu d'un étage : `use-choix-d-une-image.ts` reçoit l'appel, et
+**`useChoixDuBillet` devient une enveloppe de trente lignes dont les deux appelants ne changent
+pas d'une ligne.** C'est la règle que l'en-tête de D129 avait déjà écrite, appliquée à
+lui-même — et *un garde-fou qui force une factorisation au bon moment vaut mieux qu'une note de
+dette : la note se relit, la fiche rougit.*
+
+La fiche gagne au passage une assertion plus forte : **l'appel au sélecteur ne vit plus que dans
+deux hooks**, et le balayage **dépouille les commentaires** avant de chercher — sans quoi
+`use-choix-du-billet.ts`, qui CITE `expo-image-picker` pour expliquer que l'appel en est parti,
+aurait été compté comme porteur. Septième fois ce mois-ci qu'un balayage visant un mot plutôt
+qu'un usage se trompe.
+
+**② La fiche de la page de réglages** exigeait `slug !== null ? () => router.push(...)` : une
+porte ne doit pas être tapable si elle ne mène nulle part (A205). L'exigence était juste ; ce qui
+a changé est la DESTINATION. *Une porte conditionnelle devient inconditionnelle quand sa
+destination cesse de l'être.*
+
+**③ Ma propre fiche** a attrapé une couleur en dur dans mon écran (`#0F172A` sur le bouton
+mangue). Le thème du mobile n'a aucun jeton pour « l'encre sur un fond mangue » — et
+`versements.tsx` en portait déjà une copie (`'#1A1A1A'`). `Brand.encreSurMangue` est né de ce
+deuxième besoin, et la copie de `versements.tsx` a été remplacée. *Deux copies d'une couleur
+divergent, et la seconde se remarque sur une capture six mois plus tard.*
+
+## Un champ jeté se paie en copies
+
+`uploadTo` **jetait le `fileId`** rendu par ImageKit. Conséquence mesurable :
+`uploadTripTicket` recopiait **quarante-cinq lignes** de téléversement pour le seul plaisir de le
+garder, et l'avatar en aurait fait une troisième copie.
+
+`UploadResult` le porte maintenant, `uploadTripTicket` est une enveloppe, et `uploadAvatar` tient
+en une ligne. Son plafond est **celui du site** (2 Mo) : *deux fronts qui refusent à deux tailles
+différentes, c'est un membre qui réussit sur l'un et échoue sur l'autre sans comprendre pourquoi.*
+
+## Ce qui est librement modifiable, et ce qui n'est pas là
+
+Prénom, nom, photo, pays, ville. **Aucun champ KYC n'existe au schéma** (constat de D172 7A,
+revérifié) : c'est Stripe qui détient le nom vérifié, et Yamba ne prétend pas le contraire. Le
+téléphone vérifié par code et l'e-mail ne sont **pas** sur cet écran : ils ont leurs propres
+parcours de vérification, et *un champ qui demande une re-vérification n'appartient pas à un
+formulaire qui s'enregistre d'un bouton.*
+
+Retirer sa photo **demande confirmation**, et c'est cohérent avec D175 : le fichier part de chez
+le prestataire, aucune fenêtre d'annulation ne le défait. *Un geste réversible s'annule, un geste
+irréversible se confirme.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 708 | **2 738** (124 suites, +30) |
+| auth · trip · user-ui | 769 · 526 · 747 | **inchangés** |
+
+11 typecheck verts, miroir i18n parfait (31 espaces de noms), **zéro dépendance nouvelle** —
+`expo-image-picker` était déjà là. Et le contrôle qui tranche : l'écran est dans le **bundle
+servi** (14,98 Mo, `ProfilScreen` présent).

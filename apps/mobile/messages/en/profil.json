@@ -1,0 +1,50 @@
+{
+  "titre": "Profile",
+  "retour": "Settings",
+  "enregistrer": "Save",
+  "enregistre": "Profile saved.",
+  "rienAEnregistrer": "Nothing to save.",
+  "annuler": "Cancel",
+  "champs": {
+    "prenom": "First name",
+    "nom": "Last name",
+    "pays": "Country",
+    "ville": "City",
+    "paysIndice": "Your country",
+    "villeIndice": "Your city",
+    "aucun": "Not set",
+    "paysDabord": "Choose your country first"
+  },
+  "identite": {
+    "titre": "Your name",
+    "aide": "This is the name the other party in a deal sees, with your last name's initial."
+  },
+  "lieu": {
+    "titre": "Where you are",
+    "aide": "Used to situate you for the other party in a deal. Only the city is visible, and only if you allow it in Settings. Clear the country to remove your location."
+  },
+  "photo": {
+    "titre": "Photo",
+    "ajouter": "Add a photo",
+    "changer": "Change",
+    "retirer": "Remove",
+    "retirerTitre": "Remove your photo?",
+    "posee": "Photo updated.",
+    "retiree": "Photo removed.",
+    "aide": "JPEG, PNG or WebP, {mo} MB at most.",
+    "permission": "Yamba cannot access your photos. Allow it in your phone's settings.",
+    "tropGrande": "This image is larger than {mo} MB.",
+    "mauvaisType": "Choose a JPEG, PNG or WebP image.",
+    "echec": "Upload failed. Try again."
+  },
+  "public": {
+    "titre": "Your public profile",
+    "voir": "See what others see",
+    "aide": "What a member sees when they open your page."
+  },
+  "erreur": {
+    "chargement": "Could not load your profile. Check your connection and try again.",
+    "enregistrement": "Saving failed. Try again.",
+    "lieuIncomplet": "Choose a country AND a city, or clear both."
+  }
+}
