@@ -18,6 +18,21 @@
       "{workspaceRoot}/packages/**/*",
       "{workspaceRoot}/prisma/schema.prisma",
       "{workspaceRoot}/tsconfig.base.json"
+    ],
+    "fichiersLusParLesFiches": [
+      "{workspaceRoot}/apps/*/src/**/*",
+      "{workspaceRoot}/apps/*/messages/**/*",
+      "{workspaceRoot}/apps/*/app.json",
+      "{workspaceRoot}/apps/*/eas.json",
+      "{workspaceRoot}/apps/*/package.json",
+      "{workspaceRoot}/apps/*/webpack.config.js",
+      "{workspaceRoot}/apps/*/tailwind.config.ts",
+      "{workspaceRoot}/apps/*/jest.config.ts",
+      "{workspaceRoot}/apps/*/tsconfig*.json",
+      "{workspaceRoot}/scripts/**/*",
+      "{workspaceRoot}/context/YAMBA-REGISTRE-*.md",
+      "{workspaceRoot}/.env.example",
+      "{workspaceRoot}/.gitignore"
     ]
   },
   "plugins": [
@@ -93,6 +108,19 @@
     "test": {
       "dependsOn": [
         "^build"
+      ],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "fichiersLusParLesFiches",
+        {
+          "externalDependencies": [
+            "jest",
+            "@nx/jest",
+            "ts-jest"
+          ]
+        }
       ]
     }
   },
