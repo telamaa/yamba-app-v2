@@ -13138,3 +13138,43 @@ aucun rendez-vous et rien à décider — les messages commençaient donc bas da
 | 16 | Avec VoiceOver / TalkBack, atteindre l'accordéon | L'état « développé » ou « replié » est annoncé. |
 | 17 | Au clavier (web), atteindre le bloc et appuyer sur Entrée | Il s'ouvre. |
 | 18 | Avec « Réduire les animations » | L'accordéon s'ouvre **sans** animation, et rien n'est caché pour autant. |
+
+---
+
+# D174 — La page Voyageurs agit enfin — 04/12/2026
+
+## Le besoin
+
+La liste des Voyageurs suivis informait sans rien permettre : on ne pouvait ni ouvrir le profil
+d'un Voyageur, ni cesser de le suivre. Elle se comportait donc autrement que la liste des
+trajets favoris, pour le même geste.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-SUIV-01** | Toucher un Voyageur ouvre sa **page publique** — l'écran natif sur mobile, la page `/u/{identifiant}` sur le web. |
+| **RG-SUIV-02** | Un **appui long** (mobile) ou un **bouton** (web) permet de ne plus suivre. Les deux gestes sont annoncés aux lecteurs d'écran. |
+| **RG-SUIV-03** | Le retrait est **instantané** : la carte quitte la liste au geste, sans attendre le serveur. |
+| **RG-SUIV-04** | Un **toast** « Tu ne suis plus ce Voyageur · Annuler » permet de se corriger pendant huit secondes — la même durée que pour les favoris. |
+| **RG-SUIV-05** | **Aucune confirmation** n'est demandée : le geste est annulable, et demander deux fois une chose réversible est une friction sans objet. |
+| **RG-SUIV-06** | Tant que la fenêtre d'annulation est ouverte, **le serveur n'est pas appelé**. Annuler ne coûte donc aucune écriture. |
+| **RG-SUIV-07** | Si le serveur refuse le retrait, la carte **revient** et le membre continue de suivre. |
+| **RG-SUIV-08** | Se délier du **dernier** Voyageur suivi affiche l'état vide **et garde** le moyen d'annuler. |
+| **RG-SUIV-09** | L'annulation rend l'état **d'avant**, y compris le réglage « me prévenir de son prochain trajet » — elle ne le réinitialise pas. |
+| **RG-SUIV-10** | La liste a les mêmes états que celle des trajets favoris : chargement, vide, erreur. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher un Voyageur suivi | Sa page publique s'ouvre. |
+| 2 | Appui long (mobile) | Un menu natif propose « Ne plus suivre », en rouge. |
+| 3 | Choisir « Ne plus suivre » | La carte **disparaît** aussitôt ; un toast « Tu ne suis plus ce Voyageur · Annuler » apparaît. |
+| 4 | Toucher « Annuler » | La carte **revient**, et le réglage de notification est celui d'avant. |
+| 5 | Ne rien faire pendant huit secondes | Le toast se referme ; en rouvrant la page, le Voyageur n'est plus suivi. |
+| 6 | Se délier du **dernier** Voyageur | L'état vide s'affiche **et** le toast reste accessible. |
+| 7 | Se délier hors réseau | La carte **revient** d'elle-même. |
+| 8 | Sur le web, cliquer « Ne plus suivre » | **Un seul clic** suffit : plus de confirmation. |
+| 9 | Avec VoiceOver / TalkBack, atteindre une carte | Les deux gestes (toucher, appui long) sont annoncés. |
+| 10 | Comparer le libellé du toast entre le téléphone et le site | Identique. |

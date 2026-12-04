@@ -32,7 +32,11 @@
     "nextTrip": "Next trip: {route}",
     "noNextTrip": "No trip published yet",
     "trips": "{count, plural, one {# trip published} other {# trips published}}",
-    "newCarrier": "New Traveler"
+    "newCarrier": "New Traveler",
+    "unfollow": "Unfollow",
+    "unfollowed": "You no longer follow this Traveler",
+    "cancel": "Cancel",
+    "hint": "Tap to open the profile, long-press for the menu"
   },
   "error": {
     "body": "Could not load your saved items. Check your connection and try again.",

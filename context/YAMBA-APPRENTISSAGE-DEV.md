@@ -25043,3 +25043,165 @@ unique par construction (la fin d'un bloc, une déclaration nommée), ou un comp
 - **`accessibilityState={{ expanded }}`** est lu par VoiceOver **et** TalkBack. C'est la
   propriété qui fait l'accessibilité d'un accordéon redessiné ; sans elle, le membre entend un
   bouton et ne sait pas ce qu'il fait.
+
+---
+
+# Chapitre — Quand l'audit ne trouve rien à construire (D174)
+
+Ce chapitre porte sur le cas le plus agréable et le plus facile à mal traiter : **tout existe,
+rien n'est branché.**
+
+## La théorie — vérifier l'existant avant de l'écrire
+
+La demande était : rendre la carte touchable, ajouter « ne plus suivre », aligner les états.
+Trois fonctionnalités. Le réflexe est d'ouvrir un éditeur.
+
+Le bon réflexe est de compter ce qui existe :
+
+```sh
+# le type servi porte-t-il de quoi naviguer ?
+grep -n "publicSlug" apps/mobile/src/lib/api/favorite.api.ts
+
+# la route existe-t-elle au serveur ?
+grep -rn "/follow" apps/auth-service/src/routes/
+
+# le client sait-il l'appeler ?
+grep -rn "suivreLeVoyageur" apps/mobile/src/lib/api/
+
+# l'écran de destination existe-t-il ?
+ls apps/mobile/src/app/user/
+```
+
+Résultat : **tout existait**, y compris un `useUnfollowUser` entièrement optimiste côté site. Le
+lot n'a donc écrit aucune route, aucun type, aucun écran — seulement du câblage.
+
+> *Une liste qu'on sait lire et pas agir est une promesse à sens unique.*
+
+## Un commentaire qui promet une suite doit être relu quand la suite arrive
+
+```tsx
+{/* La fiche profil public n'existe pas encore dans l'app : la carte
+    INFORME sans naviguer — on ne promet jamais une navigation absente
+    (doctrine A205). Elle deviendra touchable avec son lot. */}
+```
+
+Ce commentaire était **juste** quand il a été écrit, et **faux** depuis D141 qui a créé
+`app/user/[slug].tsx`. Il décrivait un manque qui n'existait plus, et promettait un travail que
+personne n'avait relancé.
+
+C'est une classe de dette particulière : **pas du code mort, mais une promesse dormante.** Elle
+ne fait rougir aucune fiche, ne casse rien, et peut survivre des mois. Le seul moyen de la
+trouver est de lire les commentaires du code qu'on touche — et de les prendre au sérieux.
+
+## Pièges payés dans ce lot
+
+### ① Un comptage global mesure le fichier, pas la règle
+
+Ma propre fiche de D171, écrite une heure plus tôt :
+
+```ts
+expect(code.match(/<BandeauDannulation/g)?.length).toBe(2);
+```
+
+Son intention : *le bandeau est rendu dans les deux sorties du segment Trajets.* Son
+implémentation : compter sur tout `favorites.tsx`. Ce lot a ajouté deux bandeaux au segment
+Voyageurs — correctement — et la fiche est passée à 4.
+
+```ts
+// la correction : compter DANS le segment
+const segment = code.slice(
+  code.indexOf('function TripsSegment'),
+  code.indexOf('function WishesSegment')
+);
+expect(segment.match(/<BandeauDannulation/g)?.length).toBe(2);
+```
+
+> *Un comptage global rougit au prochain endroit qui applique correctement la même règle.*
+
+### ② La carte est démontée avant la réponse
+
+Le code du site portait déjà la leçon, dans un commentaire daté (ANO-WEB-31) :
+
+> *« les toasts du désabonnement sont branchés sur le HOOK (la carte est démontée par le retrait
+> optimiste avant la réponse : un callback passé à `mutate` ne serait jamais appelé) »*
+
+Un retrait optimiste retire la ligne du cache → la liste se re-rend → **la carte n'existe
+plus**. Tout ce qui devait arriver « après la réponse » doit donc vivre ailleurs qu'en elle.
+
+Et l'enjeu monte avec une annulation : un accusé manqué est un détail, **un moyen de se
+corriger manqué est une perte.**
+
+```ts
+// dans le HOOK, où il survit au démontage
+onSuccess: (_data, slug) => {
+  toast(messages.retire, {
+    duration: FENETRE_DANNULATION_MS,
+    action: { label: messages.annuler, onClick: () => resuivre({ slug, notifyNextTrip: notifyAvant }) },
+  });
+}
+```
+
+### ③ Un hook ne lit pas les traductions de ses appelants
+
+Tenter `useTranslations("following.card")` dans `useFollowMutations` imposerait cet espace de
+noms à **tous** ses appelants, dont la page publique qui a le sien.
+
+```ts
+messages?: { retire: string; annuler: string };
+```
+
+> *L'appelant connaît sa langue ; le hook connaît son mécanisme.*
+
+### ④ Une annulation qui change un réglage au passage n'est pas une annulation
+
+`useFollowUser` prend `{ slug, notifyNextTrip = true }`. Appeler `resuivre(slug)` remettrait le
+réglage à son défaut — alors qu'il valait peut-être `false` avant le retrait.
+
+```ts
+notifyAvant = previousFollowing?.find((i) => i.user.publicSlug === slug)?.notifyNextTrip ?? true;
+```
+
+Le réglage est retenu dans `onMutate`, avant la disparition de la ligne, et rendu tel quel. *Une
+annulation rend l'état d'avant, pas un état neuf.*
+
+### ⑤ Deux rangements, un seul texte
+
+Les libellés ont d'abord été posés dans `favorites.json` côté site, où la carte ne les lit pas
+(elle lit `following.card`). **Le contrôle i18n de la CI l'a dit**, par sa règle « toute clé
+littérale utilisée dans les sources existe » — celle qui avait été ajoutée après qu'un bouton ait
+affiché `booking.authGate.login` en recette.
+
+Le site a un **domaine à part** (`following.json`) parce qu'il a une page dédiée là où l'app a un
+segment de l'onglet Favoris. Les rangements diffèrent légitimement ; ce qui ne doit pas différer
+est le texte, et c'est une fiche qui le compare.
+
+Au passage, deux clés sont devenues orphelines (`confirmUnfollow`, `unfollowSuccess`) et sont
+**retirées** : *une clé qu'aucun écran ne lit est du texte mort* (D125 2B).
+
+### ⑥ Retarder l'appel serveur, et ce que ça coûte de ne pas le faire
+
+Deux conceptions étaient possibles :
+
+| | appeler tout de suite | attendre la fin de la fenêtre |
+|---|---|---|
+| écritures serveur si annulation | **2** (retirer, puis re-suivre) | **0** |
+| risque | la seconde écriture peut échouer → membre délié contre son gré | aucun |
+| si l'app est tuée pendant la fenêtre | le retrait est acquis | le retrait est **perdu** |
+
+Le troisième cas est le prix de la seconde conception, et il est acceptable : perdre un retrait
+que le membre vient de faire est bien moins grave que le délier de quelqu'un qu'il voulait
+garder. *Quand deux conceptions se valent, comparer la gravité de leur échec plutôt que leur
+fréquence.*
+
+## Pour aller plus loin
+
+- **Optimistic update et démontage** : la règle générale est que tout ce qui doit survivre à la
+  disparition de l'élément déclencheur vit dans le hook, le cache ou un contexte — jamais dans le
+  composant retiré. Cela vaut pour les toasts, les journaux, les mesures d'audience.
+- **Toast d'annulation contre dialogue de confirmation** : le premier coûte un geste au membre
+  seulement s'il s'est trompé ; le second lui en coûte un **toujours**. La confirmation reste la
+  bonne réponse pour l'irréversible (effacer un compte), l'annulation pour tout le reste.
+- **`Alert` comme menu et non comme garde-fou** : sur iOS et Android, une feuille d'action est
+  aussi un moyen de **rendre visible** une action qu'aucun bouton ne porte. C'est un usage
+  différent de la confirmation, et il mérite d'être distingué dans le code — sinon quelqu'un
+  ajoutera un second « es-tu sûr ? » par cohérence apparente.

@@ -199,8 +199,20 @@ describe('④ l’écran : la carte S’EN VA, et le bandeau lui survit', () => 
      * en état vide : si le bandeau n'y était pas, ce geste ôterait du même coup
      * le moyen de l'annuler. Deux rendus, donc deux occurrences.
      */
+    /**
+     * **ON COMPTE DANS LE SEGMENT, PAS DANS LE FICHIER.** Le premier jet
+     * comptait sur tout `favorites.tsx` et attendait 2 ; le lot « Voyageurs »
+     * (D174) a ajouté ses deux bandeaux et la fiche est passée à 4. *Un
+     * comptage global mesure le fichier, pas la règle* — et il rougit au
+     * prochain segment qui applique correctement la même règle.
+     */
     const code = ecran();
-    expect(code.match(/<BandeauDannulation/g)?.length).toBe(2);
+    const segment = code.slice(
+      code.indexOf('function TripsSegment'),
+      code.indexOf('function WishesSegment')
+    );
+    expect(segment.length).toBeGreaterThan(500);
+    expect(segment.match(/<BandeauDannulation/g)?.length).toBe(2);
   });
 
   it('l’annulation n’appelle AUCUN réseau', () => {
