@@ -25564,6 +25564,7 @@ l'endroit exact** où la confusion naîtra — l'en-tête du segment.
   libellé lu dans le produit ne garde rien ; un libellé recopié du cahier rougit pour un
   renommage légitime. Le choix se pose chaîne par chaîne, et la mauvaise réponse ne se voit pas.
 
+
 ---
 
 # Chapitre — Un cache dont la clé oublie un paramètre (D178)

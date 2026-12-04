@@ -30856,6 +30856,7 @@ nommé dans ce dépôt.
 Elle touche `favorites.tsx` et `fr/favorites.json`, que D175 modifie : elle ne peut pas partir de
 `dev`. Son diff se réduira à la fusion de #507.
 
+
 ---
 
 # D178 (lot 2a) — Le lieu d'un membre appartient au membre — 04/12/2026
