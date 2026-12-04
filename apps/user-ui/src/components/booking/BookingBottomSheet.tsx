@@ -9,7 +9,7 @@
 import { ArrowRight, ChevronDown, ChevronUp, Lock, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { MANGO } from "@/lib/charte-de-couleurs";
+import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 import type { Draft, PriceBreakdown, Step, TripContext } from "./booking.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
@@ -100,7 +100,7 @@ export default function BookingBottomSheet({
           <div className="mb-3 flex items-center gap-2.5 border-b border-slate-200 pb-2.5 dark:border-slate-700">
             <div
               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-medium text-white"
-              style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+              style={{ background: DEGRADE_DE_L_AVATAR }}
             >
               {initials}
             </div>

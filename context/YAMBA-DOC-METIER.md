@@ -13701,3 +13701,37 @@ habitude.
 | 6 | Écrire `bg-[#FF9900]` dans un composant | la CI rougit, et nomme le fichier |
 | 7 | Retirer une exception devenue inutile | la CI rougit : il faut aussi retirer sa ligne |
 | 8 | Provoquer une erreur racine (page `global-error`) | s'affiche correctement **sans feuille de styles** — c'est pourquoi elle garde ses littéraux |
+
+---
+
+# D186 — Chaque couleur du site est nommée ou expliquée (lot 3/3) — 04/12/2026
+
+## Le besoin
+
+Après les deux premiers lots, 54 teintes restaient en dur. Toutes n'ont pas le
+même statut : certaines appartiennent à Stripe ou à Google et nous n'avons pas le
+droit d'y toucher, d'autres s'affichent sur un écran qui n'a pas de feuille de
+styles, d'autres sont des dérives à arbitrer. **Les traiter de la même façon
+aurait été faux.**
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-COU-14** | Toute couleur du site est **soit nommée dans la charte, soit inscrite au recensement avec la raison de ne pas l'être**. |
+| **RG-COU-15** | Une couleur de marque **tierce** (Stripe, Facebook, Google) n'entre jamais dans la charte Yamba : nous ne la gouvernons pas. |
+| **RG-COU-16** | Une raison de recensement doit **se comprendre lue seule** ; « même raison que la précédente » n'est pas une raison. |
+| **RG-COU-17** | Une entrée de recensement qui **n'a plus d'objet** fait rougir la CI : elle ne survit pas à sa raison. |
+| **RG-COU-18** | Un élément de design **répété** (un dégradé, un gabarit) a un domicile, nommé par son rôle. |
+| **RG-COU-19** | Un lot de recensement **ne modifie aucune couleur** : ce qu'il ne peut pas nommer, il l'explique. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir les écrans avant / après | **aucune différence**, prouvée par égalité stricte des teintes |
+| 2 | Un membre sans photo, n'importe où dans l'app | le même rond d'initiales violet — **un seul domicile pour douze emplacements** |
+| 3 | Ajouter une couleur en dur dans un composant | la CI rougit et **nomme le fichier** |
+| 4 | Inscrire une couleur au recensement sans raison | refusé : la raison est obligatoire |
+| 5 | Corriger une couleur recensée sans retirer sa ligne | la CI rougit : l'entrée n'a plus d'objet |
+| 6 | Boutons Stripe, Facebook, Google | couleurs de marque **inchangées** — elles ne sont pas les nôtres |

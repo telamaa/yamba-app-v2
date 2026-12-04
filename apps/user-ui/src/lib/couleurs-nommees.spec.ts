@@ -266,6 +266,162 @@ describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', 
   });
 });
 
+describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison (D186)', () => {
+  /**
+   * **CE QUE CE RECENSEMENT EST, ET CE QU'IL N'EST PAS.**
+   *
+   * Ce n'est pas un seuil de couverture. *Un seuil dit « combien de code est
+   * couvert » ; un recensement dit « laquelle personne ne surveille »* — et
+   * c'est la seconde question qui a coûté trois lots. Un seuil reste silencieux
+   * sur la teinte qu'on vient d'ajouter ; une liste de teintes non expliquées,
+   * non.
+   *
+   * Forme reprise d'A224 lot 5 (`recensement.spec.ts`), avec ses deux garanties :
+   * **la raison est obligatoire** — une entrée sans motif est une omission
+   * déguisée — et **une entrée qui n'a plus d'objet rougit**, sinon elle survit à
+   * sa raison et devient un mensonge.
+   *
+   * Sept populations, sept remèdes. Les mélanger aurait produit un lot
+   * incohérent : on ne traite pas une couleur de Stripe comme une dérive du
+   * mangue.
+   */
+  const RECENSEMENT: Record<string, string> = {
+    /* ── ① Identités TIERCES : ce ne sont pas nos couleurs, et nous n'avons pas
+       le droit de les changer. Les promouvoir dans la charte serait prétendre
+       les gouverner. ───────────────────────────────────────────────────────── */
+    '#635BFF': 'Stripe — couleur de marque du prestataire de paiement, imposée par sa charte',
+    '#5147E5': 'Stripe — sa teinte de survol, imposée par la même charte',
+    '#1877F2': 'Facebook — couleur de marque du bouton de connexion tierce',
+    '#FFC107': 'Google — jaune du logo « G », une des quatre couleurs officielles du glyphe',
+    '#FF3D00': 'Google — rouge du logo « G », une des quatre couleurs officielles du glyphe',
+    '#4CAF50': 'Google — vert du logo « G », une des quatre couleurs officielles du glyphe',
+    '#1976D2': 'Google — bleu du logo « G », une des quatre couleurs officielles du glyphe',
+
+    /* ── ② Écrans qui s'affichent SANS feuille de styles ──────────────────── */
+    '#0B1220': "page d'erreur racine : elle remplace la mise en page et n'importe aucune feuille de styles",
+    '#E2E8F0': "page d'erreur racine : même raison — aucune classe n'existe quand elle s'affiche",
+
+    /* ── ③ Valeurs lues AVANT qu'une feuille existe ───────────────────────── */
+    '#020617': "couleur de thème de la PWA (`manifest.ts`), lue par le système d'exploitation",
+
+    /* ── ④ Palette Tailwind employée HORS utilitaire (styles en ligne, objets
+       de constantes). Recensée et NON convertie : les convertir demande de
+       changer des composants, et un lot de recensement qui modifie des
+       composants n'est plus un recensement. Dette nommée avec son chiffre. ── */
+    '#0F766E': 'teal-700 dans un style en ligne ou une constante — conversion = modifier des composants (lot à part)',
+    '#2DD4BF': 'teal-400 hors utilitaire — même dette que teal-700',
+    '#5EEAD4': 'teal-300 dans un style en ligne — conversion = modifier des composants, lot à part',
+    '#0F6E56': "vert proche de teal-800, employé comme repère d'étape franchie",
+    '#64748B': 'slate-500 dans un style en ligne — même dette que teal-700',
+    '#94A3B8': 'slate-400 dans un style en ligne — même dette',
+    '#475569': 'slate-600 dans un style en ligne — même dette',
+    '#334155': 'slate-700 dans un style en ligne — même dette',
+    '#10B981': "emerald-500 hors utilitaire — couleur d'un état accompli",
+    '#34D399': 'emerald-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
+    '#854F0B': 'amber-800 hors utilitaire — texte sur fond mangue très clair',
+    '#B45309': "amber-700 hors utilitaire — fond d'avatar d'exemple dans l'aperçu des messages",
+    '#F59E0B': "amber-500 hors utilitaire — couleur d'alerte douce",
+    '#FBBF24': 'amber-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
+    '#EF4444': "red-500 hors utilitaire — couleur de refus ou d'annulation",
+    '#F87171': 'red-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
+    '#BE185D': "pink-700 hors utilitaire — fond d'avatar d'exemple dans l'aperçu des messages",
+
+    /* ── ⑤ Dérive résiduelle du mangue. Consolider sept teintes de plus serait
+       sept décisions de design prises sans l'utilisateur : une a déjà été prise
+       au lot 2 et signalée. Recensée avec son chiffre. ───────────────────── */
+    '#FF9900': "le mangue, dans la page d'erreur racine qui n'a pas de feuille de styles",
+    '#FFAE33': "le mangue de focus, dans la page d'erreur racine — même raison",
+    '#FFB347': "variante claire du mangue, un ton au-dessus de `mango-on-dark` — à arbitrer",
+    '#FAC775': "bordure du bloc d'information chaud, accordée à `mango-tint-strong`",
+    '#EF9F27': "mangue intermédiaire d'un dégradé d'étoile — à arbitrer avec la couleur de notation",
+    '#E68A00': 'variante sombre du mangue, proche de `mango-active` — à arbitrer',
+    '#D97F00': 'variante sombre du mangue, proche de `mango-active` — à arbitrer',
+    '#FFE8BF': 'fond mangue très clair, un ton au-dessus de `mango-tint` — à arbitrer',
+    '#663D00': 'brun mangue très sombre, texte sur fond chaud en apparence claire',
+    '#633806': 'brun mangue très sombre, variante du précédent — à arbitrer',
+    '#2A1E05': 'brun mangue quasi noir, fond de case de calendrier en apparence sombre',
+    '#BA7517': "couleur des ÉTOILES de notation — un concept à elle, qui mérite son propre nom et non une place forcée dans `mango`",
+
+    /* ── ⑥ Familles maison non identifiées, avec leur rôle LU dans les usages,
+       pour qu'un futur lot ait de quoi décider. ──────────────────────────── */
+    '#185FA5': "bleu d'un lien d'action secondaire (téléphone, itinéraire)",
+    '#0C447C': 'le même bleu au survol — la paire forme un rôle',
+    '#534AB7': "fond d'avatar d'exemple dans l'aperçu des messages (le DÉGRADÉ de l'avatar, lui, est dans la charte)",
+    '#7F77DD': "seconde teinte du dégradé d'avatar, sans existence propre — voir `DEGRADE_DE_L_AVATAR`",
+    '#5DCAA5': "vert d'accompagnement d'une illustration et d'un bloc de notation",
+    '#1D9E75': 'vert franc du bloc de notation, accordé au vert clair qui le précède — paire maison',
+    '#ECFAF7': "vert très clair : fond d'une section d'accueil",
+    '#A32D2D': "rouge sombre d'un cadre de photo signalée",
+    '#E24B4A': 'rouge plus clair du même cadre — la paire forme un rôle',
+    '#FCEBEB': "rouge très clair : fond d'un bloc d'avertissement",
+    '#791F1F': "rouge très sombre : le texte du bloc d'avertissement dont le fond est rouge très clair",
+    '#1A1A1A': "noir d'un menu et d'un champ en apparence sombre",
+    '#A8A8A2': 'gris chaud : bordure neutre de bloc, accordée au gris chaud plus sombre qui la double',
+    '#B4B2A9': "gris chaud plus sombre : le compagnon de la bordure neutre, employé sur l'autre apparence",
+
+    /* ── ⑦ Teintes uniques ───────────────────────────────────────────────── */
+    '#FFFFFF': "le blanc du symbole de marque, variante « white » du logo — ce n'est pas une couleur de charte",
+  };
+
+  /** Toutes les teintes restantes, hors commentaires, hors fiches, hors domicile. */
+  const restantes = (): Map<string, Set<string>> => {
+    const par = new Map<string, Set<string>>();
+    for (const chemin of sourcesDuSite()) {
+      if (relatif(chemin) === 'src/lib/charte-de-couleurs.ts') continue;
+      const nu = readFileSync(chemin, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/^[ \t]*\/\/.*$/gm, ' ');
+      for (const m of nu.matchAll(/#[0-9a-fA-F]{6}\b/g)) {
+        const teinte = m[0].toUpperCase();
+        if (!par.has(teinte)) par.set(teinte, new Set());
+        par.get(teinte)!.add(relatif(chemin));
+      }
+    }
+    return par;
+  };
+
+  it('le balayage voit bien le site', () => {
+    expect(sourcesDuSite().length).toBeGreaterThan(200);
+    // Et il trouve encore des teintes : un recensement qui recense zéro chose
+    // serait vert pour la pire des raisons.
+    expect(restantes().size).toBeGreaterThan(20);
+  });
+
+  it('AUCUNE teinte n’échappe au recensement', () => {
+    /**
+     * **C'est le garde total.** Jusqu'ici la fiche refusait la palette Tailwind
+     * (D184) puis la famille du mangue (D185). Elle refuse désormais tout
+     * hexadécimal qui n'est ni dans la charte, ni nommé ici avec sa raison.
+     *
+     * Le message d'échec porte le fichier, pour qu'on sache quoi décider.
+     */
+    const inconnues = [...restantes().entries()]
+      .filter(([teinte]) => !(teinte in RECENSEMENT))
+      .map(([teinte, fichiers]) => `  ${teinte} — ${[...fichiers].sort().slice(0, 2).join(', ')}`);
+    expect(inconnues.length === 0 ? '' : `\n${inconnues.join('\n')}`).toBe('');
+  });
+
+  it('chaque raison est ÉCRITE, et assez longue pour être une raison', () => {
+    // *Une exception sans raison est une omission déguisée* (A224 lot 5).
+    for (const [teinte, raison] of Object.entries(RECENSEMENT)) {
+      expect(raison.length).toBeGreaterThan(40);
+      expect(teinte).toMatch(/^#[0-9A-F]{6}$/);
+    }
+  });
+
+  it('et une entrée qui n’a plus d’OBJET rougit', () => {
+    /**
+     * Sans ce sens-là, une entrée survit à sa raison : la teinte a disparu du
+     * code, la ligne reste, et le prochain lecteur croit que le cas est encore
+     * épineux. *Une exception qui outlive son objet devient un mensonge
+     * silencieux.*
+     */
+    const presentes = restantes();
+    const perimees = Object.keys(RECENSEMENT).filter((t) => !presentes.has(t));
+    expect(perimees).toEqual([]);
+  });
+});
+
 describe('④ les six préfixes du balayage sont ceux que le site emploie vraiment', () => {
   it('aucun autre préfixe de couleur n’échappe au motif', () => {
     /**

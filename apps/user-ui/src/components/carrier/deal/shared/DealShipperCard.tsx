@@ -12,6 +12,7 @@ import { BadgeCheck, ChevronRight, Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { DealShipper } from "../deal.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 type Props = {
   shipper: DealShipper;
@@ -45,7 +46,7 @@ export default function DealShipperCard({
         <div className="flex items-center gap-3">
           <div
             className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full text-[14px] font-medium text-white"
-            style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+            style={{ background: DEGRADE_DE_L_AVATAR }}
           >
             {initials}
           </div>

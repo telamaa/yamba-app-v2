@@ -15,6 +15,7 @@ import { useTranslations, useLocale } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import { useOpenDealThread } from "@/hooks/useMessaging";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 type Props = {
   booking: Booking;
@@ -84,7 +85,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
           className={`flex flex-shrink-0 items-center justify-center rounded-full text-white ${
             compact ? "h-10 w-10 text-[12px]" : "h-11 w-11 text-[13px]"
           }`}
-          style={{ background: "linear-gradient(135deg, #534AB7, #7F77DD)" }}
+          style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
         >
           {initials}

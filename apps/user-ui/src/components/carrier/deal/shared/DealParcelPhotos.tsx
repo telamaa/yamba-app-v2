@@ -19,6 +19,7 @@ import PhotoLightbox from "@/components/shared/photos/PhotoLightbox";
 import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import type { DealPhoto } from "../deal.types";
+import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 
 type Props = {
   photos: DealPhoto[];
@@ -86,7 +87,7 @@ function PhotoThumbnail({
       className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 transition-transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-mango focus:ring-offset-2 dark:border-slate-700 dark:focus:ring-offset-slate-950"
       style={{
         background: loadError
-          ? "linear-gradient(135deg, #534AB7, #7F77DD)"
+          ? DEGRADE_DE_L_AVATAR
           : undefined,
       }}
     >
