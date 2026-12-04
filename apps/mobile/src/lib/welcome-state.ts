@@ -7,6 +7,7 @@
  * Un membre connecté ne voit jamais l'écran — c'est la session qui décide,
  * pas ce drapeau.
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 let dismissed = false;
 
 export const isWelcomeDismissed = () => dismissed;
@@ -33,3 +34,18 @@ export const consumeBrowseOnLanding = (): boolean => {
   browseOnLanding = false;
   return value;
 };
+
+/**
+ * P0 — **CE FICHIER N'AVAIT AUCUNE FONCTION D'OUBLI.** Les deux drapeaux
+ * disent où en est la SESSION : « cette personne a passé l'écran de
+ * bienvenue » et « lancer la recherche large à l'arrivée ». Gardés au compte
+ * suivant, ils lui font sauter un écran qu'il n'a jamais vu et déclenchent un
+ * geste qu'il n'a pas demandé. *Un drapeau de session se remet à zéro avec la
+ * session, même quand il ne contient rien de personnel.*
+ */
+export const oublierLAccueil = (): void => {
+  dismissed = false;
+  browseOnLanding = false;
+};
+
+enregistrerUnOubli('welcome-state', oublierLAccueil);

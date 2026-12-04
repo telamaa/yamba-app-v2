@@ -78,8 +78,22 @@ describe('D142 ③ — la perte de session est annoncée, et écoutée', () => {
   it('on n’appelle PAS `signOut` : le serveur a déjà refusé', () => {
     // `signOut` parle au serveur. Ici on enregistre ce qui est vrai, on ne
     // redemande pas la permission de l'être.
-    const contexte = lire('src/lib/session-context.tsx');
-    const bloc = contexte.slice(contexte.indexOf('auxSessionsPerdues('), contexte.indexOf('const signIn'));
+    /**
+     * **LE CODE EST DÉPOUILLÉ DE SES COMMENTAIRES AVANT LA RECHERCHE**, et c'est
+     * une correction du P0. Cette fiche visait le MOT `signOut(` dans le texte
+     * brut ; le jour où la branche a reçu un commentaire disant « on n'appelle
+     * toujours PAS `signOut()` ici », elle a rougi — en trouvant le mot dans la
+     * phrase qui explique son absence. *Septième fois dans ce dépôt* : on vise
+     * l'USAGE, jamais l'orthographe.
+     */
+    const contexte = lire('src/lib/session-context.tsx')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/\/\/.*$/gm, ' ');
+    const bloc = contexte.slice(
+      // L'APPEL, pas l'import : le nom figure aux deux endroits.
+      contexte.lastIndexOf('auxSessionsPerdues('),
+      contexte.indexOf('const signIn')
+    );
     expect(bloc.length).toBeGreaterThan(50); // une tranche vide passerait tout (D98)
     expect(bloc).not.toContain('signOut(');
   });

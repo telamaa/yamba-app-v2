@@ -26,6 +26,7 @@
  * La lecture qui normalise en répondant a déjà coûté un
  * « Cannot update a component while rendering a different component ».
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 
 /** Ce qu'on avait demandé : assez pour rejouer, rien de plus. */
 export type LastSearchIntent = {
@@ -75,3 +76,10 @@ export function shouldReplayLastSearch(
 ): boolean {
   return intent !== null && etat === 'idle';
 }
+
+/**
+ * P0 — cette mémoire part avec la session : une dernière recherche porte un corridor et des filtres de confiance qui disent quelque chose de celui qui partait (D106) — c'est elle qui a été VUE au compte suivant.
+ * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
+ * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
+ */
+enregistrerUnOubli('last-search', forgetLastSearch);

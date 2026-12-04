@@ -31,6 +31,7 @@
  * *Une fonction qui répond à une question n'écrit jamais* (CQS, leçon D88) :
  * les lectures ci-dessous sont pures, et la normalisation se fait dans un effet.
  */
+import { enregistrerUnOubli } from '@/lib/nettoyage-de-session';
 import { useSyncExternalStore } from 'react';
 
 /** L'écart local : `true` = mis en favori, `false` = retiré, absent = rien dit. */
@@ -132,3 +133,10 @@ export function useFavori(tripId: string, duServeur: boolean | undefined): boole
 export function useVersionDesFavoris(): number {
   return useSyncExternalStore(subscribeFavoris, versionDesFavoris, versionDesFavoris);
 }
+
+/**
+ * P0 — cette mémoire part avec la session : un favori est une propriété de la PERSONNE, contrairement au thème qui est une propriété de l'appareil (D147).
+ * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
+ * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
+ */
+enregistrerUnOubli('favoris-state', oublierTousLesFavoris);

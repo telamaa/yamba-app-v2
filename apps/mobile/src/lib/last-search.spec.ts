@@ -99,27 +99,42 @@ describe('la mémoire s’efface avec la session', () => {
     expect(readLastSearch()).toBeNull();
   });
 
-  it('la déconnexion appelle bien l’oubli', () => {
-    // Une recherche peut porter des filtres de confiance et un corridor qui
-    // disent quelque chose de celui qui partait : ils n'ont pas à s'afficher
-    // au visiteur suivant sur le même téléphone.
-    const session = readFileSync(join(SRC, 'lib/session-context.tsx'), 'utf8');
+  it('la déconnexion appelle bien l’oubli — par le REGISTRE, désormais', () => {
+    /**
+     * Une recherche peut porter des filtres de confiance et un corridor qui
+     * disent quelque chose de celui qui partait : ils n'ont pas à s'afficher au
+     * visiteur suivant sur le même téléphone. **C'est cette mémoire-là qui a été
+     * VUE au compte suivant** (le rapport P0).
+     *
+     * ── CETTE FICHE A CHANGÉ DE CAMP, PAS D'OBJET ──────────────────────────
+     * Elle exigeait `forgetLastSearch()` À L'INTÉRIEUR de `signOut`. C'était
+     * juste, et **c'était aussi la forme du défaut** : la liste des oublis était
+     * recopiée dans `signOut` et incomplète dans la branche « session perdue »,
+     * celle de l'inactivité. Le P0 a donc retiré l'énumération de
+     * `session-context.tsx` au profit d'un registre — *le meilleur garde contre
+     * une liste incomplète est l'absence de liste.*
+     *
+     * La règle que cette fiche tient est inchangée : **la dernière recherche
+     * s'oublie avec la session.** Elle la vérifie maintenant en deux temps, et
+     * les deux sont nécessaires : la mémoire s'INSCRIT, et la sortie BALAIE.
+     * *Une fiche qui épingle un parcours supprimé ne se supprime pas, elle
+     * change de camp.*
+     */
+    const source = readFileSync(join(SRC, 'lib/last-search.ts'), 'utf8');
+    expect(source).toContain("enregistrerUnOubli('last-search', forgetLastSearch)");
+
+    const session = readFileSync(join(SRC, 'lib/session-context.tsx'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/\/\/.*$/gm, ' ');
     const debut = session.indexOf('const signOut');
     expect(debut).toBeGreaterThanOrEqual(0);
-    // D147 — L'ANCRE NE CITE PLUS LE TABLEAU DE DÉPENDANCES. Elle était
-    // `'}, [setPreferredLocale]);'` : ajouter une SECONDE dépendance à `signOut`
-    // (le thème du compte) l'a fait disparaître, et la fiche a rougi pour une
-    // raison qui n'avait rien à voir avec ce qu'elle tient. *Une fiche doit
-    // s'ancrer sur ce qui SURVIT au changement* (D98) — la fin d'un `useCallback`
-    // est `}, [`, quoi qu'il y ait dedans.
-    //
-    // Le garde ci-dessous est ce qui a rendu l'échec BRUYANT au lieu de silencieux :
-    // sans lui, `slice(debut, -1)` aurait rendu une chaîne presque vide et le
-    // `toContain` aurait pu passer par accident. Il reste, et c'est le vrai mérite
-    // de cette fiche.
+    // L'ancre reste `}, [` — la fin d'un `useCallback`, quoi qu'il y ait dans
+    // son tableau de dépendances (D98/D147). Et le garde sur `fin` reste le
+    // vrai mérite de cette fiche : sans lui, une tranche presque vide pourrait
+    // faire passer le `toContain` par accident.
     const fin = session.indexOf('}, [', debut);
     expect(fin).toBeGreaterThan(debut);
-    expect(session.slice(debut, fin)).toContain('forgetLastSearch()');
+    expect(session.slice(debut, fin)).toContain('nettoyerLaSession()');
   });
 
   it('elle n’est PAS persistée — un lancement à froid repart de l’accueil', () => {

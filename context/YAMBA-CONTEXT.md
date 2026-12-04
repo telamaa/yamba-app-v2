@@ -3082,6 +3082,29 @@ seul controle de CI. Dette nommee.
 - Recette des lots livres sans recette : C-PR8a (PAR1–PAR12), C-PR8b (RGP1–RGP12),
   C-PR8c (MNT1–MNT10).
 
+## Securite de session — FERMEE par D170 (04/12/2026)
+
+**Le defaut, signale par l'utilisateur et vu a l'ecran** : compte A, deconnexion pour
+inactivite, connexion avec le compte B, donnees de A conservees (historique de recherche en
+particulier). **Cause** : `session-context.tsx` a DEUX sorties, et seule la manuelle nettoyait
+— la branche « session perdue », par ou passe l'inactivite, vidait 2 choses sur 6. Six autres
+memoires n'etaient videes par AUCUNE des deux, dont `auth-flow-state.ts` qui porte l'adresse
+e-mail de connexion.
+
+**Corrige** par un REGISTRE (chaque memoire declare son oubli, la sortie balaie, le contexte
+n'enumere plus rien) plus un RECENSEMENT de `src/lib` qui fait rougir la CI sur toute memoire
+non declaree. Cote site : `clear()` du cache entier au lieu d'une cle sur dix-huit, sur les
+TROIS chemins (deconnexion, connexion, expiration). Le nettoyage a lieu aussi AVANT toute
+connexion.
+
+**Gravite** : confidentialite elevee, integrite faible (B ne pouvait pas modifier les donnees
+de A — controles d'appartenance systematiques cote serveur, verifies). **Le serveur n'avait
+rien a corriger** : identite uniquement par le jeton, aucun cache de membre partage.
+
+**RESTE, nomme et non fait** : les cles de requete du site ne sont pas prefixees par
+l'identifiant du membre. `clear()` rend la fuite impossible sans cela ; prefixer dix-huit cles
+touche autant de sites d'invalidation. Lot a part (defense en profondeur).
+
 ## Dettes techniques et TODO vivants (registre §7.2-7.3)
 
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)
