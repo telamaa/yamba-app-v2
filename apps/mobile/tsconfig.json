@@ -21,6 +21,9 @@
       "@packages/reussite/mesures": [
         "../../packages/libs/reussite/mesures.ts"
       ],
+      "@packages/accuses-de-lecture/etats": [
+        "../../packages/libs/accuses-de-lecture/etats.ts"
+      ],
       "@packages/legal/documents": [
         "../../packages/libs/legal/documents.generated.ts"
       ],

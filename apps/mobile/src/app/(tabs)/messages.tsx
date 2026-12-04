@@ -18,7 +18,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -37,6 +37,8 @@ import {
   conversationsLisibles,
   type ConversationDeLaListe,
 } from '@/lib/fil';
+import { signalerLaRemise } from '@/lib/accuses-en-attente';
+import { signalerLesAccuses } from '@/lib/api/messages.api';
 import { intlTagFor } from '@/lib/number-format';
 
 function MessagesContent() {
@@ -55,6 +57,38 @@ function MessagesContent() {
   );
 
   const fils = conversationsLisibles(conversations);
+
+  /**
+   * D188 — **LA REMISE SE SIGNALE SUR LE BATTEMENT QUI EXISTE DÉJÀ.**
+   *
+   * La réponse de la liste porte, par fil, le dernier message et son auteur :
+   * « mon appareil a vu que ces messages existent » est donc déductible **sans
+   * une requête de plus**. *Ajouter un sondage pour savoir ce qu'un sondage
+   * existant dit déjà serait une facture de batterie pour rien* (D117 7A).
+   *
+   * Le geste est muet et n'affiche rien : un accusé que J'ENVOIE ne change pas
+   * mon écran, il change celui de l'autre. `signalerLaRemise` ne poste que la
+   * différence, avale ses échecs et ne met à jour sa mémoire qu'au succès.
+   */
+  useEffect(() => {
+    if (!pret) return;
+    void signalerLaRemise(
+      fils.map((fil) => ({
+        id: fil.id,
+        dernierMessage:
+          fil.dernierMessage === null
+            ? null
+            : {
+                creeA: fil.dernierMessage.creeA,
+                // `SYSTEM` n'est pas moi, et une annonce du système se « remet »
+                // comme un message : c'est bien une chose que mon appareil a vue.
+                deMoi: fil.dernierMessage.roleAuteur === fil.monRole,
+              },
+        vivant: fil.acces.peutEcrire,
+      })),
+      signalerLesAccuses
+    );
+  }, [fils, pret]);
 
   // D124 — on ouvre par le DEAL. Un fil peut exister sans ligne en base (il se
   // matérialise à l'ouverture) : son identifiant de conversation est donc

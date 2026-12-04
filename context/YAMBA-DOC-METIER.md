@@ -13773,3 +13773,45 @@ alerte, suivre un Voyageur, signaler, partager un trajet, réserver.
 | 6 | Réserver sans être connecté | idem |
 | 7 | Bidouiller `?redirect=https://ailleurs.example` | refusé : on revient à l'accueil |
 | 8 | Sur le téléphone, ouvrir un onglet protégé | la porte mène à la page de connexion **complète** |
+
+---
+
+# D188 — Savoir si son message est arrivé, et s'il a été lu (PR 2/3) — 04/12/2026
+
+## Le besoin
+
+Un Expéditeur qui écrit « finalement, sortie B du terminal 2 » doit savoir que le
+Voyageur l'a lu **avant de se déplacer**. Jusqu'ici il n'avait aucun signal : il
+attendait, ou il réécrivait.
+
+Cette PR livre l'indicateur **sur iOS et Android**. Le site suit (PR 3).
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-ACC-17** | L'état d'un message s'affiche **sur ma bulle seulement**, à côté de l'heure. |
+| **RG-ACC-18** | Trois états sont visibles sur le téléphone : **envoyé**, **distribué**, **lu**. L'envoi en cours s'affiche sur le bouton, l'échec sous la saisie. |
+| **RG-ACC-19** | L'état se dit **en mots** pour un lecteur d'écran, jamais seulement par une couleur. |
+| **RG-ACC-20** | Un appui long donne **l'heure du message, celle de la remise et celle de la lecture** — un seul geste. |
+| **RG-ACC-21** | Mon appareil signale la **remise** des messages de l'autre partie dès qu'il les voit, **sans requête supplémentaire**. |
+| **RG-ACC-22** | Un signalement qui échoue **repart** ; il ne se perd pas et ne s'accumule pas. |
+| **RG-ACC-23** | Rien n'est signalé sur un fil **clos ou en litige** : l'autre partie n'y verrait rien de toute façon. |
+| **RG-ACC-24** | Changer de compte **efface** ce que l'appareil croyait avoir déjà signalé. |
+
+## Tests d'acceptation
+
+**Deux comptes, deux appareils.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | A écrit à B. A regarde sa bulle | **une coche** — envoyé |
+| 2 | B ouvre l'app (liste des messages), sans ouvrir le fil | A voit **deux coches** — distribué |
+| 3 | B ouvre le fil | A voit **deux coches teal** — lu |
+| 4 | A appuie longuement sur sa bulle | l'heure du message, **« Distribué à … »**, **« Lu à … »** |
+| 5 | B répond. B regarde la bulle de A | **aucun indicateur** sur la bulle reçue |
+| 6 | Lecteur d'écran sur la bulle de A | il annonce le texte, l'heure, **et le mot de l'état** |
+| 7 | A passe en mode avion et écrit | le texte **reste dans la saisie**, le refus s'affiche dessous |
+| 8 | B se déconnecte, un autre compte se connecte | aucun accusé hérité : les remises repartent de zéro |
+| 9 | Un deal terminé depuis plus de 14 jours | **aucun indicateur** — le fil est clos |
+| 10 | Comparer avec le site | pas encore : **PR 3** |

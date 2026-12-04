@@ -19,7 +19,13 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+
+import {
+  etatDeRemise,
+  type EtatDeRemise,
+  type MarqueursDeLaContrepartie,
+} from '@packages/accuses-de-lecture/etats';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -47,6 +53,7 @@ import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
 import { MeetupSheet } from '@/components/meetup-sheet';
 import { MessageReportSheet } from '@/components/message-report-sheet';
+import { Icone } from '@/components/ui/icone';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -206,6 +213,20 @@ function FilContent() {
     motif: null,
     fermetureA: null,
   };
+  /**
+   * D188 — **LES DEUX MARQUEURS DE L'AUTRE, DESCENDUS AUX BULLES.** Même motif
+   * que l'horloge de D173 : une seule valeur pour tout le fil, calculée ici
+   * plutôt que lue cinquante fois. L'objet est mémoïsé parce qu'il descend en
+   * prop : recréé à chaque rendu, il réafficherait les cinquante bulles.
+   */
+  const marqueursDeLAutre = useMemo(
+    () => ({
+      luJusquA: fil?.conversation.luJusquA ?? null,
+      distribueJusquA: fil?.conversation.livreJusquA ?? null,
+    }),
+    [fil?.conversation.luJusquA, fil?.conversation.livreJusquA]
+  );
+
   const manques = manquesDuMessage({ corps, acces, envoiEnCours });
 
   const envoyer = useCallback(async () => {
@@ -370,6 +391,7 @@ function FilContent() {
                     monRole={conversation.monRole}
                     tag={tag}
                     maintenant={maintenant}
+                    marqueurs={marqueursDeLAutre}
                     onSignalerAction={() => setASignaler(message)}
                   />
                 ))}
@@ -724,11 +746,14 @@ function Bulle({
   monRole,
   tag,
   maintenant,
+  marqueurs,
   onSignalerAction,
 }: {
   message: MessageDuFil;
   monRole: 'SHIPPER' | 'CARRIER';
   tag: string;
+  /** D188 — jusqu'où l'AUTRE a reçu et lu. L'état s'en déduit. */
+  marqueurs: MarqueursDeLaContrepartie;
   /**
    * D173 — l'instant courant, **descendu de l'écran**. Une seule horloge pour
    * tout le fil : cinquante bulles avec leur propre `setInterval` se
@@ -789,8 +814,42 @@ function Bulle({
    * `Alert` et non une infobulle maison : *un contrôle que le système fournit
    * est utilisé, pas redessiné* (D143).
    */
-  const montrerLHeureExacte = () =>
-    Alert.alert(t('heure.exacte', { date: dateDuMessage, heure: heureDuMessage }));
+  /**
+   * D188 — **L'ÉTAT DE REMISE, ET SEULEMENT SUR MA BULLE.** `etatDeRemise` rend
+   * `null` sur la bulle de l'autre : un accusé y dirait « j'ai lu », ce qu'il
+   * sait déjà.
+   *
+   * **Trois états sur cinq peuvent apparaître ici, et ce n'est pas un oubli.**
+   * `en-cours` et `echec` sont des faits LOCAUX, et cet écran n'affiche aucune
+   * bulle optimiste : le texte reste dans la saisie jusqu'à l'acceptation du
+   * serveur (l'attente vit sur le bouton, le refus sous la saisie — D116 1C).
+   * *Deux états qui s'affichent déjà au bon endroit n'ont pas à être répétés sur
+   * une bulle fantôme.*
+   */
+  const etat = etatDeRemise({ creeA: message.creeA, deMoi: mienne }, marqueurs);
+
+  const heureDeLEtat = (iso: string | null): string =>
+    iso === null
+      ? ''
+      : new Date(iso).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' });
+
+  /**
+   * L'heure exacte, et **les deux lignes de l'accusé, sur le MÊME geste**.
+   *
+   * D173 avait ouvert cette porte pour l'heure du message ; les faits de remise
+   * s'y ajoutent. *Un geste, trois faits* — inventer un second appui pour un
+   * troisième fait serait deux gestes à apprendre sur une même bulle.
+   */
+  const montrerLHeureExacte = () => {
+    const lignes = [t('heure.exacte', { date: dateDuMessage, heure: heureDuMessage })];
+    if (etat === 'distribue' || etat === 'lu') {
+      lignes.push(t('accuses.distribueA', { heure: heureDeLEtat(marqueurs.distribueJusquA) }));
+    }
+    if (etat === 'lu') {
+      lignes.push(t('accuses.luA', { heure: heureDeLEtat(marqueurs.luJusquA) }));
+    }
+    Alert.alert(lignes.join('\n'));
+  };
 
   return (
     <View style={styles.bulleRangee}>
@@ -798,7 +857,16 @@ function Bulle({
         onLongPress={montrerLHeureExacte}
         // Le libellé accessible porte l'heure RELATIVE : c'est ce qu'un lecteur
         // d'écran doit entendre, comme ce qui est affiché.
-        accessibilityLabel={`${message.corps} — ${heure}`}
+        /**
+         * **LE MOT, PAS SEULEMENT LA TEINTE.** Un indicateur qui ne se lit qu'à
+         * sa couleur est déjà un défaut d'accessibilité — et le thème du mobile
+         * n'a de toute façon aucune couleur sémantique à dépenser (D178 2b).
+         */
+        accessibilityLabel={
+          etat === null
+            ? `${message.corps} — ${heure}`
+            : `${message.corps} — ${heure} — ${t(`accuses.etat.${etat}`)}`
+        }
         accessibilityHint={t('heure.indiceAppuiLong')}
         style={[
           styles.bulle,
@@ -809,12 +877,16 @@ function Bulle({
         <ThemedText type="small" style={mienne ? styles.texteMien : undefined}>
           {message.corps}
         </ThemedText>
-        <ThemedText
-          type="small"
-          themeColor={mienne ? undefined : 'textSecondary'}
-          style={[styles.heure, mienne ? styles.heureMienne : undefined]}>
-          {heure}
-        </ThemedText>
+        <View style={styles.pied}>
+          <ThemedText
+            type="small"
+            themeColor={mienne ? undefined : 'textSecondary'}
+            style={[styles.heure, mienne ? styles.heureMienne : undefined]}>
+            {heure}
+          </ThemedText>
+          {/* L'indicateur, À CÔTÉ de l'heure — jamais à sa place. */}
+          {etat !== null ? <IndicateurDeRemise etat={etat} /> : null}
+        </View>
       </Pressable>
 
       {/* D117 4A — on avertit l'AUTEUR, et lui seul. */}
@@ -841,6 +913,45 @@ function Bulle({
       ) : null}
     </View>
   );
+}
+
+/**
+ * IndicateurDeRemise — trois états, et la couleur n'est jamais seule (D188)
+ * ==========================================================================
+ * **LE BRIEF DEMANDAIT « LA COULEUR D'ACCENT YAMBA » POUR « LU », ET C'EST
+ * IMPOSSIBLE TEL QUEL** : ma bulle est déjà `Brand.mango` — mangue sur mangue
+ * est invisible. On prend donc le **teal**, la seconde couleur de la charte, qui
+ * se lit sur le mangue. Écart assumé, signalé au registre, et réversible en un
+ * jeton.
+ *
+ * Les deux états non colorés emploient `Brand.encreSurMangue` : la mangue est
+ * claire dans les DEUX apparences, donc l'encre qui s'y pose ne dépend pas du
+ * thème — c'est pourquoi ce jeton existe (D178 2b).
+ *
+ * L'icône est nommée par son SENS (`coche`, `deux-coches`), jamais par un glyphe
+ * d'Apple ou de Google — et `deux-coches` est une entrée NEUVE du catalogue :
+ * `coche-double` y désignait un *sceau de vérification*, et « vérifié » n'est
+ * pas « reçu ».
+ *
+ * `aria-hidden` par construction : le mot est déjà dans le libellé accessible de
+ * la bulle, et l'annoncer deux fois le ferait entendre deux fois.
+ */
+function IndicateurDeRemise({ etat }: { etat: EtatDeRemise }) {
+  if (etat === 'envoye') {
+    return <Icone nom="coche" taille="petite" couleur={Brand.encreSurMangue} />;
+  }
+  if (etat === 'distribue') {
+    return <Icone nom="deux-coches" taille="petite" couleur={Brand.encreSurMangue} />;
+  }
+  if (etat === 'lu') {
+    return <Icone nom="deux-coches" taille="petite" couleur={Brand.teal} />;
+  }
+  /**
+   * `en-cours` et `echec` ne peuvent pas survenir ici — cet écran n'affiche
+   * aucune bulle optimiste. Le repli existe pour que l'union soit TOTALE : *une
+   * branche manquante rendrait `undefined`, et React n'en dirait rien.*
+   */
+  return <Icone nom={etat === 'echec' ? 'alerte' : 'horloge'} taille="petite" couleur={Brand.encreSurMangue} />;
 }
 
 function EcranCourt({
@@ -925,6 +1036,8 @@ const styles = StyleSheet.create({
   },
   texteMien: { color: '#1A1A1A' },
   heure: { fontSize: 11, textAlign: 'right' },
+  // L'heure et l'indicateur sur une rangée : l'icône est À CÔTÉ, pas dessous.
+  pied: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing.one, marginTop: 2 },
   heureMienne: { color: 'rgba(26,26,26,0.7)' },
   avertissement: {
     flexDirection: 'row',

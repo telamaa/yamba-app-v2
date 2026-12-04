@@ -27,11 +27,10 @@
  * « messagerie », parce que deux paquets dont les noms se confondent sont le
  * défaut que D177 vient de corriger.
  *
- * ── CE QUI N'EST PAS ENCORE ICI, ET C'EST VOULU ─────────────────────────────
- * La constitution du LOT d'accusés à envoyer (quelles conversations signaler,
- * et ne rien envoyer quand rien n'a bougé) naîtra avec son premier appelant, au
- * lot natif. *On ne partage pas une règle avant d'avoir deux appelants* : on ne
- * saurait pas encore ce qu'ils exigent vraiment d'elle.
+ * ── LA CONSTITUTION DU LOT EST ARRIVÉE AVEC SON PREMIER APPELANT (D188) ─────
+ * L'en-tête de ce fichier promettait : *« La constitution du LOT d'accusés à
+ * envoyer naîtra avec son premier appelant, au lot natif. On ne partage pas une
+ * règle avant d'avoir deux appelants. »* C'est fait — `lotsASignaler`, en bas.
  */
 
 /**
@@ -145,3 +144,92 @@ export const PRECISION_AFFICHEE = 'minute' as const;
  * expliquer. Les deux autres sont locaux.
  */
 export const ETATS_DEDUITS = ['envoye', 'distribue', 'lu'] as const satisfies readonly EtatDeRemise[];
+
+/* ══ LA CONSTITUTION DU LOT À ENVOYER (D188) ══════════════════════════════ */
+
+/**
+ * Ce qu'un front sait d'un fil quand il décide s'il y a un accusé à poster.
+ *
+ * **Trois champs, et ils viennent tous de la liste déjà sondée** : aucun appel
+ * supplémentaire n'est nécessaire pour savoir si l'autre partie a écrit depuis
+ * mon dernier signalement.
+ */
+export type FilASignaler = {
+  /** `null` tant que le fil n'a jamais été matérialisé (D124) : rien à signaler. */
+  readonly id: string | null;
+  /** Le dernier message du fil, ou `null` s'il n'y en a aucun. */
+  readonly dernierMessage: { readonly creeA: string; readonly deMoi: boolean } | null;
+  /** Vrai quand le fil est ouvert à l'écriture : hors de là, le serveur se tait. */
+  readonly vivant: boolean;
+};
+
+/** Ce qu'un lot contient. Les deux listes sont indépendantes. */
+export type LotDAccuses = {
+  readonly delivered: readonly string[];
+  readonly read: readonly string[];
+};
+
+/**
+ * Les fils dont la REMISE est à signaler, et rien d'autre.
+ *
+ * **Un fil est à signaler quand le dernier message vient de l'AUTRE et qu'il
+ * est plus récent que ce que j'ai déjà signalé.** Trois refus, chacun pour sa
+ * raison :
+ *
+ *   ① **mon propre message** ne se « remet » pas à moi-même ;
+ *   ② **un fil jamais matérialisé** n'a pas d'identifiant à poster (D124) ;
+ *   ③ **un fil clos ou en litige** : le serveur ne sert plus les marqueurs
+ *      (`accusesServis`), donc les écrire ne montrerait rien à personne — et
+ *      *un geste qui ne produit aucun effet visible est un geste à ne pas faire.*
+ *
+ * `dejaSignale` est l'instant du dernier message déjà signalé, PAR FIL. Un fil
+ * absent de la table n'a jamais été signalé.
+ *
+ * **La comparaison est STRICTE** (`>`), et c'est ce qui rend l'appel idempotent :
+ * rappelée sans que rien n'ait bougé, la fonction rend un lot vide.
+ */
+export function lotsASignaler(
+  fils: readonly FilASignaler[],
+  dejaSignale: ReadonlyMap<string, string>
+): LotDAccuses {
+  const delivered: string[] = [];
+  for (const fil of fils) {
+    if (fil.id === null || !fil.vivant) continue;
+    const dernier = fil.dernierMessage;
+    if (dernier === null || dernier.deMoi) continue;
+    const quand = instant(dernier.creeA);
+    if (quand === null) continue;
+    const vu = instant(dejaSignale.get(fil.id) ?? null);
+    if (vu !== null && quand <= vu) continue;
+    delivered.push(fil.id);
+  }
+  /**
+   * **« Lu » n'est PAS constitué ici, et c'est une décision.** Il part du fil
+   * OUVERT, au moment où le membre le regarde — c'est la règle métier du brief
+   * (« lu seulement si réellement affiché, application au premier plan »), et
+   * elle est déjà tenue par `useFocusEffect` + `AppState`. Le déduire d'une
+   * liste reviendrait à dire « lu » pour un fil que personne n'a ouvert.
+   */
+  return { delivered, read: [] };
+}
+
+/**
+ * La table mise à jour après un lot ACCEPTÉ par le serveur.
+ *
+ * Elle est rendue plutôt que mutée : l'appelant décide quand l'adopter — et
+ * **il ne l'adopte qu'en cas de succès**, de sorte qu'un lot échoué repart au
+ * battement suivant. *Un accusé perdu est un détail ; une file qui grossit
+ * sans fin est une fuite.*
+ */
+export function apresUnLotAccepte(
+  fils: readonly FilASignaler[],
+  signales: readonly string[],
+  dejaSignale: ReadonlyMap<string, string>
+): Map<string, string> {
+  const suivante = new Map(dejaSignale);
+  for (const id of signales) {
+    const fil = fils.find((f) => f.id === id);
+    if (fil?.dernierMessage) suivante.set(id, fil.dernierMessage.creeA);
+  }
+  return suivante;
+}

@@ -115,6 +115,18 @@ export type ConversationDeLaListe = {
   statutDuDeal: string;
   dernierMessage: { corps: string; roleAuteur: RoleAuteur; creeA: string } | null;
   nonLus: number;
+  /**
+   * D188 — **LES DEUX MARQUEURS DE L'AUTRE PARTIE.** `nonLus` dit ce que MOI je
+   * n'ai pas lu ; ceux-ci disent jusqu'où l'autre a reçu et lu, et c'est de leur
+   * comparaison avec l'instant d'un message que naît son indicateur
+   * (`@packages/accuses-de-lecture/etats`).
+   *
+   * `null` dans trois cas qui ne se distinguent pas et n'ont pas à l'être :
+   * l'autre n'a rien reçu, il n'a rien lu, ou **le fil est en lecture seule** —
+   * un accusé coordonne une remise, il ne trace pas une présence (D181).
+   */
+  livreJusquA: string | null;
+  luJusquA: string | null;
   acces: AccesAuFil;
   /**
    * LE rendez-vous qui compte (D118), calculé par le SERVEUR.
@@ -238,6 +250,8 @@ export function conversationDeLApi(brut: unknown): ConversationDeLaListe | null 
             creeA: texte(dernier.createdAt),
           },
     nonLus: entier(c.unreadCount),
+    livreJusquA: texteOuNull(c.counterpartLastDeliveredAt),
+    luJusquA: texteOuNull(c.counterpartLastReadAt),
     acces: accesDeLApi(c.access),
     prochainRendezVous: rendezVousDeLApi(c.nextMeetup),
   };

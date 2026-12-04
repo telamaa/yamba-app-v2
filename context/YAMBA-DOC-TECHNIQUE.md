@@ -32594,3 +32594,176 @@ compile sans cache, **zéro dépendance nouvelle**.
 **Trois mutations jouées** : le défaut d'origine remis (2 rouges), la fenêtre qui
 demande le code sans pouvoir le saisir (1), le lien qui perd l'adresse déjà
 saisie (1). Vertes après restauration.
+
+---
+
+# D188 — Les accusés de lecture sur le téléphone (PR 2/3) — 04/12/2026
+
+Branche `feat/accuses-sur-le-telephone`. iOS et Android, d'un seul code natif.
+
+## Ce que D181 avait laissé prêt — et le lot en est court
+
+Le serveur sert déjà `counterpartLastDeliveredAt` / `counterpartLastReadAt`,
+`POST /conversations/receipts` accepte un lot rejouable, la règle des cinq états
+vit dans `@packages/accuses-de-lecture/etats`, et **le téléphone écrit déjà
+« lu »** (`marquerLu` part à l'ouverture du fil depuis D117).
+
+Il ne manquait que deux choses : **afficher** ce que le serveur sert, et
+**écrire la remise**.
+
+## La remise s'écrit sur le battement qui existe déjà
+
+La liste sonde toutes les 20 s, et sa réponse porte, par fil, **le dernier
+message et son auteur**. « Mon appareil a vu que ces messages existent » est donc
+déductible **sans une requête de plus**.
+
+```ts
+useEffect(() => {
+  if (!pret) return;
+  void signalerLaRemise(fils.map(…), signalerLesAccuses);
+}, [fils, pret]);
+```
+
+> *Ajouter un sondage pour savoir ce qu'un sondage existant dit déjà serait une
+> facture de batterie pour rien* — D117 7A, qui refuse déjà de sonder en
+> arrière-plan.
+
+Une fiche vérifie qu'**aucun minuteur n'a été ajouté** (`setInterval` reste à une
+occurrence dans l'écran).
+
+## La règle du lot descend dans le module partagé — au moment promis
+
+L'en-tête d'`etats.ts` écrivait, en PR 1 : *« La constitution du LOT naîtra avec
+son premier appelant, au lot natif. On ne partage pas une règle avant d'avoir
+deux appelants. »* C'est fait : `lotsASignaler` + `apresUnLotAccepte`, et la PR 3
+les lira sans les réécrire.
+
+**Trois refus, chacun pour sa raison** :
+
+| refus | pourquoi |
+|---|---|
+| mon propre message | ne se « remet » pas à moi-même |
+| fil jamais matérialisé (`id === null`) | pas d'identifiant à poster (D124) — ce serait un 400 |
+| fil clos ou en litige | le serveur ne sert plus les marqueurs (`accusesServis`), donc *un geste qui ne produit aucun effet visible est un geste à ne pas faire* |
+
+Et **« lu » n'est jamais constitué depuis la liste** : il part du fil *ouvert*,
+parce que la règle du brief dit « lu seulement si réellement affiché ». Le
+déduire d'une liste dirait « lu » pour un fil que personne n'a ouvert.
+
+## La mémoire, et ce qu'elle évite
+
+Le serveur accepte un lot **rejouable** : on pourrait poster à chaque battement
+sans rien mémoriser. *Inoffensif côté serveur, et vingt requêtes inutiles par
+minute côté téléphone.*
+
+Trois propriétés valent la lecture :
+
+- **la mémoire n'avance qu'au succès** — un lot échoué repart au battement
+  suivant ; *un accusé perdu est un détail, une file qui grossit sans fin est une
+  fuite* ;
+- **un verrou empêche deux battements de se chevaucher** — la liste se
+  rafraîchit au focus *et* toutes les vingt secondes, et une requête lente laisse
+  partir la suivante ;
+- **l'oubli relâche aussi le verrou** : *un verrou qui ne se relâche qu'au succès
+  doit se relâcher aussi à la sortie*, sinon une déconnexion pendant un envoi le
+  laisse armé et le compte suivant ne signale plus rien.
+
+Et elle **déclare son oubli** (`enregistrerUnOubli('accuses-en-attente', …)`) :
+sans cela, le compte suivant croirait avoir déjà signalé des fils qu'il n'a
+jamais vus. C'est le P0 de D170 rejoué sur une **septième** mémoire de processus,
+et le défaut serait silencieux.
+
+## Trois états sur cinq — et ce n'est pas un oubli
+
+Cet écran **n'affiche aucune bulle optimiste** : le texte reste dans la saisie
+jusqu'à l'acceptation du serveur. Donc `en-cours` et `echec` **ne peuvent pas
+survenir sur une bulle** — l'attente vit sur le bouton, le refus sous la saisie
+(D116 1C).
+
+> *Deux états qui s'affichent déjà au bon endroit n'ont pas à être répétés sur
+> une bulle fantôme.*
+
+Le repli existe tout de même dans le composant, parce qu'*une branche manquante
+rendrait `undefined`, et React n'en dirait rien*.
+
+## La couleur de « Lu » : un écart assumé
+
+Le brief demandait « la couleur d'accent Yamba ». **Impossible tel quel : ma
+bulle est déjà `Brand.mango`** — mangue sur mangue est invisible. On prend le
+**teal**, seconde couleur de la charte. Réversible en un jeton.
+
+Et **la couleur n'est jamais seule** : le libellé accessible porte le **mot**
+(« Lu », « Distribué »). *Un indicateur qui ne se lit qu'à sa teinte est déjà un
+défaut d'accessibilité* — et le thème du mobile n'a aucune couleur sémantique à
+dépenser (D178 2b).
+
+## Une icône neuve, parce que la ressemblance de nom est un piège
+
+`coche-double` existait déjà — et désigne un **sceau de vérification**
+(`checkmark.seal`). « Vérifié » n'est pas « reçu ».
+
+> *Réemployer une icône parce que son nom ressemble est l'erreur que ce catalogue
+> existe pour empêcher.*
+
+D'où `deux-coches` (`checkmark-done` chez Ionicons, `done-all` chez Material).
+Et la fiche du catalogue **a rougi** sur mon premier choix de symbole SF
+(`checkmark.circle`, déjà pris) : elle interdit les doublons, parce qu'un doublon
+y serait une erreur de copie.
+
+## Le détail passe par la porte qui existe
+
+D173 avait mis l'heure exacte sur un appui long. Les deux lignes s'y **ajoutent** :
+
+```
+04 déc. à 14:30
+Distribué à 14:32
+Lu à 14:35
+```
+
+> *Un geste, trois faits.* Inventer un second appui serait deux gestes à
+> apprendre sur une même bulle.
+
+## Trois gardes du dépôt ont corrigé ce lot
+
+**① La fiche que j'avais écrite en PR 1 pour rougir aujourd'hui l'a fait.** Elle
+épinglait une absence délibérée (« le serveur les sert, la projection ne les lit
+pas encore ») et disait : *« elle rougira à la seconde où la projection les
+importera, et personne n'aura eu à s'en souvenir. »* **C'est la seule forme de
+rappel qui survive à l'oubli.**
+
+**② Le recensement de l'API mobile a rougi, et il avait tort — à moitié.** Il
+exige que toute fonction exportée ait un appelant, et cherchait `nom(`. Or
+`signalerLesAccuses` est **injectée par référence** (pour que
+`accuses-en-attente.ts` reste chargeable par le harnais `node`). *Une fonction
+injectée est employée, et plus rigoureusement qu'une fonction appelée sur place.*
+Le balayage accepte désormais les deux formes — **ajouter une enveloppe
+`(lot) => signalerLesAccuses(lot)` pour satisfaire un grep aurait été contourner
+le contrôle au lieu de le corriger.**
+
+**③ Et une de mes bornes était un chiffre inventé.** Ma fiche exigeait un libellé
+de plus de deux caractères ; elle a rougi sur **« Lu »** — deux lettres, et le bon
+mot. *Une borne qu'on n'a pas de raison de poser finit par refuser la bonne
+réponse.* Remplacée par la propriété réelle : le libellé existe et n'est pas vide.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 869 (129 suites) | **2 903** (130 suites, +34) |
+| user-ui | 801 | **801** (inchangé) |
+| message-service | 142 | **142** (inchangé) |
+| requêtes ajoutées par minute | — | **0** (le battement existait) |
+
+11 typecheck verts, miroir i18n parfait, contrats OpenAPI inchangés, **zéro
+dépendance nouvelle**.
+
+**Trois mutations jouées** : un fil clos qui serait signalé (2 rouges), la mémoire
+qui avance avant le serveur (2), la couleur seule sans le mot (2). Vertes après
+restauration.
+
+## Ce que ce lot ne fait pas
+
+Aucun temps réel nouveau (le fil sonde à 3 s, définition du produit depuis
+D117 7A) ; « distribué » reste *« l'application de l'autre a vu le message
+exister »*, faute de notification push dans le dépôt ; et **le site n'affiche
+toujours rien** — c'est la PR 3.

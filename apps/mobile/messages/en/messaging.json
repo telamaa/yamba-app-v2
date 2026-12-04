@@ -147,5 +147,16 @@
     "date": "{date}",
     "exacte": "{date} at {heure}",
     "indiceAppuiLong": "Long-press to see the exact time"
+  },
+  "accuses": {
+    "distribueA": "Delivered at {heure}",
+    "luA": "Read at {heure}",
+    "etat": {
+      "en-cours": "Sending",
+      "envoye": "Sent",
+      "distribue": "Delivered",
+      "lu": "Read",
+      "echec": "Sending failed"
+    }
   }
 }
