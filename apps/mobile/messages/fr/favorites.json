@@ -2,7 +2,7 @@
   "title": "Favoris",
   "segments": {
     "trips": "Trajets",
-    "wishes": "Souhaits",
+    "wishes": "Alertes",
     "carriers": "Voyageurs"
   },
   "past": "{count, plural, one {# trajet passé} other {# trajets passés}}",
@@ -13,8 +13,8 @@
     "undo": "Annuler"
   },
   "wishes": {
-    "emptyTitle": "Aucun souhait",
-    "emptyBody": "Crée un souhait pour être prévenu dès qu’un Voyageur part sur ton trajet.",
+    "emptyTitle": "Aucune alerte",
+    "emptyBody": "Crée une alerte pour être prévenu dès qu’un Voyageur part sur ton trajet.",
     "anyDate": "Toutes les dates",
     "nearby": "Villes proches incluses",
     "expires": "Expire le {date}",
@@ -22,7 +22,7 @@
     "emailOn": "E-mail activé",
     "emailOff": "E-mail coupé",
     "delete": "Supprimer",
-    "removed": "Souhait retiré"
+    "removed": "Alerte retirée"
   },
   "carriers": {
     "emptyTitle": "Aucun Voyageur suivi",

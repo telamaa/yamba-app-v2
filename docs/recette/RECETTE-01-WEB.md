@@ -2093,12 +2093,12 @@ Pour chaque ligne, part d'un brouillon complet et retire l'élément indiqué, p
 
 ---
 
-#### WEB-ALR-1 — L'écran « Mes alertes route » vide · gravité **mineur**
+#### WEB-ALR-1 — L'écran « Mes alertes trajet » vide · gravité **mineur**
 
 **Étapes**
 1. Tableau de bord › « Alertes route ».
 
-**Résultat attendu** — Titre « Mes alertes route », sous-titre « Sois prévenu·e dès qu'un trajet correspondant à tes critères est publié. » ; état vide « Aucune alerte pour l'instant » / « Crée ta première alerte et reçois un email dès qu'un trajet correspond à tes critères. » avec le bouton « Créer ma première alerte ».
+**Résultat attendu** — Titre « Mes alertes trajet », sous-titre « Sois prévenu·e dès qu'un trajet correspondant à tes critères est publié. » ; état vide « Aucune alerte pour l'instant » / « Crée ta première alerte et reçois un email dès qu'un trajet correspond à tes critères. » avec le bouton « Créer ma première alerte ».
 **Verdict** ⬜   **Note** :
 
 ---
