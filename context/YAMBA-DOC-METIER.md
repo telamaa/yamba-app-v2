@@ -13178,3 +13178,84 @@ trajets favoris, pour le même geste.
 | 8 | Sur le web, cliquer « Ne plus suivre » | **Un seul clic** suffit : plus de confirmation. |
 | 9 | Avec VoiceOver / TalkBack, atteindre une carte | Les deux gestes (toucher, appui long) sont annoncés. |
 | 10 | Comparer le libellé du toast entre le téléphone et le site | Identique. |
+
+---
+
+# D175 — Les Souhaits se retirent, et le retrait TIENT — 04/12/2026
+
+## Le besoin
+
+Retirer quelque chose d'une liste doit se voir au moment du geste, et pouvoir se défaire sans
+frais. Le retour de recette visait les trois segments de l'écran Favoris ; les Trajets (D171) et
+les Voyageurs (D174) avaient été traités, les **Souhaits** attendaient le serveur avant de faire
+disparaître la carte, puis rechargeaient tout l'écran.
+
+L'audit a montré que le mécanisme à réutiliser **perdait des écritures** — un retrait qu'on croit
+fait et qui n'a jamais eu lieu est plus grave qu'un retrait lent.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-RET-01** | Un retrait **local d'abord** fait disparaître l'élément au geste, sans appeler le serveur. L'écriture part à la **fermeture de la fenêtre** d'annulation (8 s). |
+| **RG-RET-02** | **Chaque retrait porte sa propre échéance.** Deux retraits pendant la même fenêtre sont confirmés tous les deux, chacun à son heure. |
+| **RG-RET-03** | **Quitter l'écran confirme** ce qui attend ; cela ne l'annule jamais. Le membre a demandé un retrait, pas une intention de retrait. |
+| **RG-RET-04** | « Annuler » ne défait que le **dernier** retrait encore ouvert. Un retrait déjà confirmé n'est plus annulable, et le bandeau ne le propose plus. |
+| **RG-RET-05** | Un **refus du serveur fait revenir** l'élément. Un succès efface le masque local, pour qu'un élément re-créé ou re-suivi redevienne visible. |
+| **RG-RET-06** | Le rafraîchissement qui suit une confirmation est **silencieux** : la liste est relue, l'écran ne repasse pas par son indicateur de chargement. |
+| **RG-RET-07** | **L'annulation rétablit l'état**, et son coût suit celui du retrait : gratuite quand rien n'a été détruit (Souhaits, Voyageurs), une écriture quand le retrait a déjà écrit (Trajets). *Amende RG-FAV-03, qui faisait de la gratuité la règle.* |
+| **RG-RET-08** | Le retrait d'un Souhait **ne demande plus de confirmation** : rien n'est détruit pendant la fenêtre, et demander deux fois une chose réversible est une friction sans objet. |
+| **RG-RET-09** | Sur le site, la fenêtre est vidée à la **fermeture de l'onglet** comme au départ de la page. Si le vidage échoue, l'alerte **survit** — le membre la retire à nouveau. |
+| **RG-RET-10** | L'app **tuée** pendant la fenêtre perd le retrait. Limite assumée et nommée : un `DELETE` différé n'a pas de domicile hors du processus. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Retirer un souhait | La carte **disparaît** aussitôt, un bandeau « Souhait retiré · Annuler » apparaît. Aucune confirmation. |
+| 2 | Toucher « Annuler » | La carte **revient**, et aucun appel réseau n'a eu lieu. |
+| 3 | Ne rien faire 8 s | La carte ne revient pas, le `DELETE` est parti, **aucun indicateur de chargement** n'apparaît. |
+| 4 | Retirer A puis B dans la même fenêtre | **Les deux** sont supprimés au serveur, chacun 8 s après SON geste. |
+| 5 | Retirer A, puis changer de segment avant 8 s | A est supprimé **tout de suite**, pas abandonné. |
+| 6 | Retirer A puis B, annuler | Seul **B** revient ; A part à son échéance. |
+| 7 | Retirer hors réseau | L'élément **revient** à l'échéance. |
+| 8 | Ne plus suivre un Voyageur, puis le suivre à nouveau | Il **réapparaît** dans la liste (le masque local a été levé). |
+| 9 | Retirer un favori **Trajet**, annuler, changer d'onglet, revenir | Le trajet est **toujours là** : l'annulation l'a rétabli en base. |
+| 10 | Site : retirer une alerte et fermer l'onglet avant 8 s | L'alerte est supprimée (envoi `keepalive`). |
+| 11 | Site : retirer une alerte, annuler | La ligne revient **à sa place** dans la liste, pas en fin. |
+| 12 | Retirer le **dernier** souhait | L'état vide s'affiche, **et** le bandeau reste accessible. |
+
+---
+
+# D176 — Un nom se met en forme à l'écriture ET à la lecture — 04/12/2026
+
+## Le besoin
+
+*« La convention première lettre du prénom et du nom en majuscule n'est toujours pas corrigée
+dans Messages. »*
+
+D172 avait placé la règle à l'écriture, ce qui ne dit rien des comptes existants : 21 comptes
+vivants sur 252 portaient encore un nom tel qu'il avait été saisi, et la migration de rattrapage
+n'avait jamais été jouée.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-NOM-11** | Un nom est mis en forme **à l'écriture** (comptes à venir, et tout ce qui ne traverse aucun écran : e-mails, reçus, notifications) **et à la lecture** (l'affichage ne dépend d'aucune migration). |
+| **RG-NOM-12** | Les deux couches sont autorisées **parce que la règle est idempotente** : l'appliquer deux fois donne le même résultat qu'une fois. |
+| **RG-NOM-13** | La mise en forme a lieu **au point d'entrée** de chaque front — un par front — et jamais dans les composants d'affichage. |
+| **RG-NOM-14** | La migration des noms existants **écarte les comptes effacés** : « Membre supprimé » est un libellé produit par l'effacement RGPD, pas un nom. |
+| **RG-NOM-15** | Périmètre actuel de la couche de lecture : **la messagerie**. Les autres surfaces (cartes de trajet, profils publics, écrans de deal) restent couvertes par l'écriture et la migration. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir Messages avec un interlocuteur enregistré « enrique » | « Enrique » à l'écran, sans migration. |
+| 2 | Interlocuteur « jean-pierre » | « Jean-Pierre », **deux** majuscules. |
+| 3 | Interlocuteur « McDonald », « DiCaprio », « O'Brien » | Inchangés. |
+| 4 | Interlocuteur « van der sar » | « van der Sar » — la particule en tête garde sa minuscule. |
+| 5 | Révéler le numéro de l'interlocuteur | Le nom du bandeau est mis en forme aussi. |
+| 6 | Jouer la migration deux fois | Aucun changement la seconde fois. |
+| 7 | Après migration, ouvrir un compte effacé | « Membre supprimé » **intact**, minuscule comprise. |

@@ -85,38 +85,72 @@ describe('① la carte est enfin TOUCHABLE, et son commentaire périmé a dispar
 });
 
 describe('② le retrait est LOCAL d’abord, et le serveur n’est appelé qu’à la fin', () => {
-  it('le geste ne touche pas le réseau', () => {
+  it('le geste CONFIE le retrait à la file, il ne le tient pas lui-même', () => {
     /**
      * **L'arbitrage du lot.** Un « ne plus suivre » suivi d'une annulation
      * ferait deux écritures serveur pour un geste que le membre regrette
      * aussitôt — et la seconde pourrait échouer, laissant le membre délié de
      * quelqu'un qu'il voulait garder.
+     *
+     * **D175 — CETTE FICHE A CHANGÉ DE FORME, PAS DE SENS.** Elle exigeait
+     * `setRetires(` dans le menu, c'est-à-dire **un état local** : elle épinglait
+     * l'implémentation, et cette implémentation perdait des écritures (un
+     * deuxième retrait volait le minuteur du premier ; changer de segment
+     * emportait l'attente). Ce qu'elle voulait dire — *le geste n'écrit pas* —
+     * est vérifié par le COMPORTEMENT dans `retraits-en-attente.spec.ts`, où la
+     * règle vit désormais. *Une fiche épingle ce qui survit à un changement
+     * d'avis* (D98).
      */
     const s = segment();
     const menu = s.slice(s.indexOf('const ouvrirLeMenu'), s.indexOf('const restants'));
     expect(menu.length).toBeGreaterThan(200);
-    expect(menu).toContain('setRetires(');
-    expect(menu).not.toContain('suivreLeVoyageur');
+    expect(menu).toContain("programmerUnRetrait('voyageur'");
   });
 
-  it('le serveur est appelé à la FERMETURE de la fenêtre', () => {
+  it('le serveur est appelé à la FERMETURE de la fenêtre, et le segment ne tient AUCUNE horloge', () => {
     const s = segment();
     expect(s).toContain('suivreLeVoyageur(slug, false)');
-    expect(s).toContain('FENETRE_DANNULATION_MS');
-    // Pas de délai en dur : la durée vit dans la règle partagée, avec sa fiche.
-    expect(s).not.toMatch(/setTimeout\([^,]+,\s*\d{4}\)/);
+    // **Plus aucun minuteur dans l'écran** — ni en dur, ni avec la constante :
+    // une fenêtre tenue par le composant qui l'affiche meurt avec lui, et
+    // l'écriture meurt avec elle. C'est l'exigence, et elle est plus forte que
+    // la précédente (qui demandait seulement l'absence d'un délai en dur).
+    expect(s).not.toContain('setTimeout');
+  });
+
+  it('quitter le segment CONFIRME ce qui attend, au lieu de l’abandonner', () => {
+    /**
+     * Le défaut ③ de D175 : les trois segments sont rendus conditionnellement,
+     * donc changer de segment démonte — et un `clearTimeout` au démontage
+     * annulait une écriture que le membre avait demandée.
+     *
+     * *Le membre a demandé un retrait, pas une intention de retrait.*
+     */
+    const s = segment();
+    expect(s).toContain("confirmerLesRetraits('voyageur')");
   });
 
   it('un refus du serveur fait REVENIR la carte', () => {
     /**
      * Une liste qui garde une ligne absente du serveur mentirait au prochain
      * chargement. *Le serveur reste seul juge* (RG-MOB-1).
+     *
+     * **La règle a déménagé avec le mécanisme** : c'est la file qui efface
+     * l'attente quand l'écriture échoue, et `retraits-en-attente.spec.ts`
+     * l'éprouve en faisant échouer un vrai rappel. Ce qui reste à vérifier ICI
+     * est le contrat de l'appelant : *il ne doit pas avaler son erreur
+     * d'écriture*, sans quoi la file croirait à un succès.
      */
     const s = segment();
-    const confirme = s.slice(s.indexOf('const confirmerLeRetrait'), s.indexOf('useEffect('));
-    expect(confirme.length).toBeGreaterThan(150);
-    expect(confirme).toContain('catch');
-    expect(confirme).toContain("liste.filter((s) => s !== slug)");
+    const rappel = s.slice(
+      s.indexOf("programmerUnRetrait('voyageur'"),
+      s.indexOf('const restants')
+    );
+    expect(rappel.length).toBeGreaterThan(80);
+    // La relecture, elle, peut échouer sans conséquence : une lecture ratée ne
+    // doit pas faire revenir un Voyageur réellement dé-suivi.
+    expect(rappel).toContain('onChangedAction().catch');
+    // Mais l'écriture n'est PAS protégée : son échec doit remonter à la file.
+    expect(rappel).not.toMatch(/suivreLeVoyageur\([^)]*\)[^;]*\.catch/);
   });
 
   it('la fenêtre est celle des favoris, pas une seconde', () => {

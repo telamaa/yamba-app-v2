@@ -25205,3 +25205,271 @@ fréquence.*
   aussi un moyen de **rendre visible** une action qu'aucun bouton ne porte. C'est un usage
   différent de la confirmation, et il mérite d'être distingué dans le code — sinon quelqu'un
   ajoutera un second « es-tu sûr ? » par cohérence apparente.
+
+---
+
+# Chapitre — Une fenêtre qui vit dans un composant meurt avec lui (D175)
+
+Ce chapitre porte sur une erreur de conception que React rend facile et discrète : **mettre une
+échéance dans un composant**. Le symptôme n'est jamais « ça ne marche pas » — c'est « parfois
+l'écriture n'a pas lieu », ce qui est bien pire.
+
+## La théorie — ce que `useEffect` promet, et ce qu'il ne promet pas
+
+```tsx
+useEffect(() => {
+  const minuteur = setTimeout(() => void confirmer(annonce), 8000);
+  return () => clearTimeout(minuteur);   // la fonction de NETTOYAGE
+}, [annonce]);
+```
+
+La fonction rendue par un effet est appelée dans **deux** cas, et c'est tout le sujet :
+
+1. quand le composant est **démonté** ;
+2. **avant chaque ré-exécution** de l'effet, c'est-à-dire dès qu'une dépendance change.
+
+Le code ci-dessus est donc correct pour ce qu'il dit — *annuler le minuteur quand on ne s'y
+intéresse plus* — et faux pour ce qu'on voulait : *envoyer l'écriture dans huit secondes.* Deux
+conséquences, que nous avons payées toutes les deux :
+
+- `annonce` change (un deuxième retrait) → le nettoyage tue le minuteur du **premier** retrait,
+  qui n'est jamais confirmé ;
+- le composant est démonté (changer de segment) → même chose, pour tous les retraits en attente.
+
+**La leçon générale : une fonction de nettoyage sert à défaire ce qui n'a plus d'objet, jamais à
+décider du sort d'une écriture qu'on a promise à quelqu'un.**
+
+## La pratique — ce que le dépôt avait déjà, et qu'il suffisait de reprendre
+
+`apps/mobile/src/lib/favoris-state.ts` (D148 1A) tient le même rôle pour les favoris : une
+mémoire de **processus**, hors de React, avec des abonnés.
+
+```ts
+const attentes = new Map<string, Entree>();
+const abonnes = new Set<() => void>();
+let version = 0;
+
+function emettre(): void {
+  version += 1;
+  for (const abonne of abonnes) abonne();
+}
+
+export function useVersionDesRetraits(): number {
+  return useSyncExternalStore(subscribeRetraits, versionDesRetraits, versionDesRetraits);
+}
+```
+
+Trois détails qui ne s'improvisent pas, et qui viennent tous de contraintes réelles :
+
+**① `useSyncExternalStore` compare l'instantané avec `Object.is`.** Rendre un objet neuf à
+chaque appel provoque une **boucle de rendu infinie**. L'instantané est donc un **nombre** (une
+version qui s'incrémente), et les lectures de détail (`estRetire`, `idEnAttente`) sont des
+fonctions **pures** appelées pendant le rendu. C'est ce qui permet à un écran de lister vingt
+éléments avec **un** hook : le nombre de hooks doit rester stable d'un rendu à l'autre.
+
+**② Une `Map` et non un objet.** L'ordre d'insertion d'une `Map` est garanti pour toutes les
+clés ; celui d'un objet ne l'est pas pour des clés qui ressemblent à des entiers. Ici l'ordre
+d'insertion **est** l'ordre des gestes, donc la donnée qui désigne « le dernier retrait ».
+
+**③ L'inscription au nettoyage de session se fait au chargement du module**, pas dans un
+composant : un module jamais importé n'a aucun état à vider.
+
+## Le piège que la fiche a trouvé — `finally` ne ravale pas un rejet
+
+Premier jet :
+
+```ts
+try { await entree.confirmer(); } finally { attentes.delete(entree.cle); emettre(); }
+```
+
+`finally` s'exécute dans les deux cas, ce qui était l'intention. Mais il **ne consomme pas**
+l'erreur : la promesse rendue par `confirmer` reste rejetée. Or elle est appelée depuis un
+minuteur, sans `await` :
+
+```ts
+setTimeout(() => void confirmer(entree), delai);
+```
+
+`void` dit « je n'attends pas cette promesse » — et personne d'autre ne l'attend. Un simple
+hors-réseau donnait donc une `unhandled promise rejection` huit secondes après le geste. La
+version juste **attrape** et explique pourquoi le `catch` est vide :
+
+```ts
+try { await entree.confirmer(); } catch { /* le retour de l'élément EST la réponse */ }
+attentes.delete(entree.cle);
+emettre();
+```
+
+> **Règle à garder : toute promesse lancée avec `void` doit gérer son échec elle-même.** Il n'y a
+> pas d'appelant pour le faire, et `finally` donne l'illusion du contraire.
+
+## Éprouver une horloge sans attendre — `jest.advanceTimersByTimeAsync`
+
+Le vrai gain du déménagement : la règle devient testable **par son comportement**.
+
+```ts
+beforeEach(() => { jest.useFakeTimers(); oublierTousLesRetraits(); });
+
+it('les deux écritures partent, chacune à sa propre échéance', async () => {
+  programmerUnRetrait('souhait', 'a1', un.fn);
+  await jest.advanceTimersByTimeAsync(3_000);
+  programmerUnRetrait('souhait', 'a2', deux.fn);
+  await jest.advanceTimersByTimeAsync(FENETRE_DANNULATION_MS - 3_000);
+  expect(un.appels).toHaveLength(1);
+  expect(deux.appels).toHaveLength(0);
+});
+```
+
+Pourquoi la variante **`…Async`** et non `advanceTimersByTime` : notre confirmation est
+`async`, donc son corps s'exécute dans des **microtâches**. La version synchrone déclenche le
+minuteur et rend la main **avant** que la promesse n'ait progressé ; la version asynchrone vide
+la file de microtâches entre chaque minuteur. *Avec la version synchrone, les fiches passent au
+vert pour la mauvaise raison : rien ne s'est encore produit.*
+
+Deuxième détail utile : `jest.useFakeTimers()` fige aussi `Date.now()`. Les échéances calculées
+avec `Date.now()` et les minuteurs vivent donc sur la **même** horloge, sans quoi les fiches
+dériveraient d'une image à l'autre.
+
+## Côté site — faire survivre une requête à sa page
+
+```ts
+await apiFetch(`/saved-routes/${id}`, { method: "DELETE", keepalive: true });
+```
+
+`keepalive` est une option de `fetch` qui autorise la requête à **survivre au document** qui
+l'a émise. Sans elle, une requête partie dans un gestionnaire `beforeunload` est annulée par le
+navigateur au moment où l'onglet se ferme. C'est ce qui rend le vidage honnête.
+
+Deux limites à connaître : la charge utile est plafonnée (64 Kio, tous les envois `keepalive` en
+vol confondus) — sans objet pour un `DELETE` — et on ne peut pas lire la réponse de façon fiable.
+D'où la forme : on envoie, on invalide le cache, on ne raisonne pas sur le résultat.
+
+## Pour aller plus loin
+
+- `useSyncExternalStore` (React) : pourquoi trois arguments, et ce que fait le troisième
+  (l'instantané côté serveur) dans un rendu Next.
+- `AbortController` : l'inverse de ce lot — annuler une requête **en vol**, là où nous avons
+  choisi de ne pas la lancer du tout.
+- *Command-Query Separation* : `estRetire` répond sans écrire. La leçon D88 du dépôt est née
+  d'une lecture qui normalisait en répondant.
+
+---
+
+# Chapitre — Idempotence : la propriété qui autorise deux couches (D176)
+
+Ce chapitre porte sur une question qu'on tranche d'habitude au doigt mouillé : **où placer une
+mise en forme ?** À l'écriture, à la lecture, aux deux ? La réponse ne dépend pas du goût, elle
+dépend d'une propriété de la fonction.
+
+## La théorie — ce que signifie « idempotent », et ce que cela permet
+
+Une fonction est **idempotente** si l'appliquer deux fois donne le même résultat que l'appliquer
+une fois :
+
+```
+f(f(x)) === f(x)
+```
+
+C'est une propriété plus faible que « sans effet de bord », et plus utile ici. Sa conséquence
+pratique est exactement ce qui nous intéressait : **si `f` est idempotente, on peut l'appliquer
+en plusieurs endroits d'un même chemin sans changer le résultat.** Si elle ne l'est pas, le
+résultat dépend du nombre de couches traversées — c'est-à-dire d'un détail d'architecture que
+personne ne tient à jour.
+
+Contre-exemple, et c'est celui que le dépôt avait failli garder :
+
+```ts
+// NON idempotente : la deuxième passe détruit le travail de la première
+const mauvais = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+mauvais("McDonald")            // "Mcdonald"
+mauvais(mauvais("McDonald"))   // "Mcdonald" — stable, mais déjà faux
+```
+
+`nomMisEnForme` ne capitalise que la première lettre d'un composant **qui commence par une
+minuscule** et ne touche à rien d'autre. Elle est donc idempotente *et* non destructive — les
+deux propriétés qui rendent la décision possible.
+
+## La pratique — un point d'entrée par front
+
+D172 avait compté **487** lectures de `.firstName`. L'erreur serait de conclure « donc on ne peut
+pas corriger à l'affichage » : ce qu'il faut corriger n'est pas chaque **lecture**, c'est chaque
+**entrée**.
+
+```ts
+// apps/mobile/src/lib/fil.ts — le mapper de toute la messagerie
+prenom: nomMisEnForme(texte(interlocuteur.firstName)),
+```
+
+Le téléphone avait déjà la bonne forme : un mapper pur qui transforme la réponse d'API en modèle
+d'affichage. Le site n'en avait pas — sa couche API rendait `res.data` tel quel, et **quatre**
+composants lisaient le champ. On lui en a donné un :
+
+```ts
+export function filAvecNomMisEnForme<T extends AvecInterlocuteur>(fil: T): T {
+  return {
+    ...fil,
+    counterpart: { ...fil.counterpart, firstName: nomMisEnForme(fil.counterpart.firstName) },
+  };
+}
+```
+
+Trois choix de forme qui méritent une ligne chacun :
+
+- **un type structurel** (`T extends { counterpart: { firstName: string } }`) plutôt que
+  l'import du type du composant : `src/lib` ne dépend pas de `src/components`, et le harnais
+  `node` peut charger le module ;
+- **un générique** `<T extends …>` et non `(fil: AvecInterlocuteur)` : la fonction **rend le
+  type qu'elle a reçu**, donc l'appelant ne perd aucun champ ;
+- **aucune mutation** : la réponse d'API est aussi ce que le cache garde. Muter une valeur
+  partagée se paie plus tard, ailleurs, et jamais là où on l'a écrite.
+
+## Vérifier l'exhaustivité plutôt que le comportement
+
+Le comportement est éprouvé par des fiches ordinaires. Ce qui reste à garder est différent : que
+**tous** les points d'entrée appliquent la règle. Un oubli produirait le défaut sur un seul
+écran, ce qui est la pire des formes — on croit la correction faite.
+
+```ts
+expect(s).toContain("listeAvecNomsMisEnForme(res.data.items)");
+expect(s.match(/filDeLApi\(res\.data\)/g)).toHaveLength(2);
+expect(s).toContain("nomRevele(res.data)");
+for (const fonction of ["getConversations", "getThread", "getThreadByDeal", "revealPhone"]) {
+  const corps = s.slice(debut, s.indexOf("\n}", debut));
+  expect(corps).not.toMatch(/return res\.data;/);
+}
+```
+
+La deuxième moitié est la plus utile : elle n'énumère pas ce qui doit être là, elle **interdit la
+forme fautive** (`return res.data;` nu) dans les quatre fonctions nommées. *Un balayage qui
+interdit attrape ce qu'on n'a pas pensé à lister.*
+
+## Le piège de la migration : savoir ce qui EST un nom
+
+Le passage à blanc du rattrapage proposait :
+
+```
+« Membre supprimé » → « Membre Supprimé »
+```
+
+25 des 46 comptes visés étaient des comptes **effacés** (RGPD, D63), dont le nom est un libellé
+technique écrit par `privacy.service.ts`. Le filtre ajouté est en **JavaScript** :
+
+```ts
+const vivants = tous.filter((u) => u.isDeleted !== true);
+```
+
+et non dans le `where`, parce que `isDeleted` est un champ **requis à défaut** : un document où
+il est ABSENT n'est matché ni par `false`, ni par `not: true`. C'est le piège Mongo que
+`CLAUDE.md` nomme et que le dépôt a payé six fois. `!== true` traite absent, `null` et `false`
+de la même façon — *pas effacé*.
+
+## Pour aller plus loin
+
+- Idempotence en HTTP : `PUT` et `DELETE` le sont, `POST` ne l'est pas. La même propriété, au
+  niveau d'un protocole, décide si une requête peut être rejouée après une coupure.
+- *Normalisation à la frontière* (D172) contre *mise en forme à l'affichage* : les deux ne
+  protègent pas des mêmes consommateurs. L'une couvre ceux qu'aucun écran ne traverse, l'autre
+  couvre l'écran quand la base est déjà sale.
+- Unicode : `toUpperCase()` d'un caractère peut rendre **deux** unités UTF-16 (« ß » → « SS »).
+  La règle du dépôt ne capitalise qu'une initiale, et une fiche parcourt la chaîne par points de
+  code — un `for…of` sur une chaîne itère les points de code, un index numérique non.
