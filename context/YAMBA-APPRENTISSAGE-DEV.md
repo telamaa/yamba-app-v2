@@ -26135,3 +26135,292 @@ tri qui en reçoit place l'élément n'importe où, de façon non reproductible.
 - Les comparateurs et `NaN` : un comparateur doit être *total* et *cohérent*, sinon le tri est
   indéfini (et varie selon le moteur). Normaliser l'absence AVANT de comparer est la seule façon
   d'avoir un ordre stable.
+
+---
+
+# Chapitre — La constante qui désactive une condition (D181, PR 1/3)
+
+> **Ce que ce chapitre apprend.** Pourquoi un accusé de lecture se range par *participant* et non
+> par *message* — et ce que cette forme offre gratuitement. Comment un champ servi « en dur » peut
+> **éteindre** la logique d'un autre fichier sans qu'aucun test ne rougisse. Pourquoi CQS interdit
+> au `GET` d'écrire, même quand il saurait. Et comment on vérifie qu'une fiche verte garde vraiment
+> quelque chose : en **mutant** le code qu'elle prétend protéger.
+
+## 1. Deux formes pour le même besoin, et elles ne coûtent pas pareil
+
+Un accusé de lecture, naïvement, se range par message : *le message X a été lu par Y à telle
+heure*. C'est ce que la plupart des gens dessinent d'abord.
+
+| | par message | par participant et par conversation |
+|---|---|---|
+| écritures pour un fil de 50 messages lus | **50** | **1** |
+| « lire un message marque les précédents » | règle à écrire et à tenir | **conséquence de la forme** |
+| rejouer un accusé deux fois | doublon → clé d'idempotence, table, purge | **no-op par construction** |
+| état par bulle, côté client | 50 états stockés | **une comparaison** |
+
+La deuxième ligne est la plus intéressante. Avec un marqueur horodaté, « lu jusqu'à 14:35 » répond
+pour **tous** les messages antérieurs. Il n'y a pas de règle à écrire, donc pas de règle à oublier.
+
+La troisième l'est presque autant. L'écriture est **monotone** — le marqueur n'avance jamais :
+
+```ts
+await prisma.conversation.updateMany({
+  where: { id: { in: cibles }, OR: [{ [champ]: null }, { [champ]: { isSet: false } }, { [champ]: { lt: now } }] },
+  data: { [champ]: now },
+});
+```
+
+Donc un lot renvoyé après une reprise de réseau tombe sur `lt: now` et ne fait rien. **La file
+hors-ligne « sans doublon » demandée par le brief n'a pas de code** : elle est une propriété de la
+forme choisie.
+
+> *Quand une exigence disparaît au lieu d'être implémentée, c'est que la structure de données était
+> le vrai sujet.*
+
+Le piège Mongo y est obligatoire, et pas par précaution : les deux nouveaux champs sont **absents
+de tous les documents existants**, donc `[champ]: null` seul ne matcherait **rien** au premier
+accusé. Un champ absent n'est vu par aucun filtre, `not` compris.
+
+## 2. La constante qui désactive une condition
+
+Voici le défaut réel trouvé en instrumentant ce lot. Deux fichiers, tous les deux défendables.
+
+**Côté serveur**, la réponse du fil :
+
+```ts
+return {
+  conversation: { /* … */ lastMessage: null, unreadCount: 0 },
+  messages: page.reverse().map(toMessageDto),
+};
+```
+
+**Côté site**, l'écran du fil :
+
+```tsx
+useEffect(() => {
+  if (data && fautIlMarquerLu(data.conversation)) markRead.mutate();
+}, [bookingId, lastMessageId]);
+```
+
+```ts
+export function fautIlMarquerLu(c: { unreadCount: number } | undefined): boolean {
+  return (c?.unreadCount ?? 0) > 0;
+}
+```
+
+Lisez-les séparément : le serveur ne sert pas un compteur sur un écran qui porte déjà tous les
+messages — défendable. Le client ne poste une lecture que s'il y a quelque chose à marquer —
+défendable, et c'est même une **correction** : D117 bis avait remplacé `>= 0` (toujours vrai, donc
+une écriture à chaque ouverture) par `> 0`.
+
+Mis ensemble : `unreadCount` vaut toujours `0`, donc la condition est **toujours fausse**, donc
+**le site n'a jamais marqué une conversation comme lue**. La pastille ne se vide pas, et le cron de
+relance — qui lit `shipperLastReadAt` — envoie des e-mails pour des messages déjà lus.
+
+> **Une condition corrigée sur une valeur constante est une condition désactivée.**
+
+Trois choses à retenir, et la troisième est la plus utile.
+
+**① Le défaut n'est dans aucun des deux fichiers.** Il est dans leur composition. C'est la famille
+D104 (le bouton retour correct, du mauvais côté d'une condition correcte) et D105. Relire chaque
+fichier mieux ne l'aurait pas trouvé.
+
+**② Corriger `>= 0` en `> 0` a *introduit* le symptôme**, en partant d'un raisonnement juste. Le
+raisonnement portait sur la *sémantique* de la condition ; ce qui manquait était la *provenance* de
+la valeur. Quand vous resserrez une condition, demandez d'où vient ce qu'elle teste.
+
+**③ Un seul front était atteint.** Le téléphone marchait, parce qu'il ne lit pas ce compteur : il
+suit l'identifiant du dernier message (`dernierVu.current !== dernierId`). Et c'est **le front
+qu'on teste au doigt tous les jours**. Le défaut a donc survécu à toutes les recettes.
+
+> *Deux clients du même serveur sont deux expériences indépendantes. « Je l'ai testé » ne veut rien
+> dire si on ne dit pas sur quoi.*
+
+La réparation sert la vraie valeur, et le dernier message vient d'une lecture **dédiée** :
+
+```ts
+prisma.message.findFirst({
+  where: { conversationId: conversation.id },
+  orderBy: { createdAt: "desc" },
+  select: { body: true, authorRole: true, createdAt: true },
+}),
+```
+
+Pourquoi pas `page[page.length - 1]`, qui est déjà en mémoire ? **Parce qu'avec un curseur, `page`
+porte les messages ANCIENS.** On aurait remplacé une constante fausse par une valeur fausse — pire,
+parce que plausible.
+
+## 3. CQS : pourquoi le `GET` ne doit pas écrire, même quand il saurait
+
+Pour écrire « distribué », la solution évidente est d'avancer le marqueur dans `GET /conversations`.
+Le serveur sait déjà qui lit. Zéro appel de plus, zéro batterie.
+
+C'est refusé, et la règle a un nom : **Command–Query Separation**. Une fonction *commande* (elle
+change l'état et ne répond rien) ou *interroge* (elle répond et ne change rien). Jamais les deux.
+
+Ce dépôt l'a payé (D83) : une lecture qui normalisait en répondant provoquait un
+`Cannot update a component while rendering a different component` — React rendait un composant
+pendant qu'une lecture mutait l'état d'un autre. La correction fut une **suppression**.
+
+Et il y a l'argument HTTP : un `GET` est censé être **idempotent**. Deux onglets ouverts sur la
+liste, et « lire la liste » devient un geste qui modifie le compte. Un robot d'indexation, un
+`prefetch`, un retry de proxy deviennent des écritures.
+
+D'où une route, et un **lot** :
+
+```
+POST /messages/conversations/receipts   { delivered: [id…], read: [id…] }
+```
+
+Le lot n'est pas un détail de performance : c'est lui qui rend le geste **explicite** sans faire
+un appel par conversation. Les fils sont groupés par (rôle de l'appelant × marqueur), soit **quatre
+paniers au maximum** :
+
+```ts
+const paniers = {
+  shipperLastDeliveredAt: [], carrierLastDeliveredAt: [],
+  shipperLastReadAt: [],      carrierLastReadAt: [],
+};
+```
+
+Quarante fils → quatre `updateMany`. Une fiche le compte, parce qu'une optimisation non mesurée est
+une intention.
+
+## 4. Un type structurel : partager une règle sans imposer un modèle
+
+Le module partagé ne connaît ni le DTO du site, ni les 76 champs du modèle du téléphone :
+
+```ts
+export type MessageARemettre = {
+  readonly creeA: string;
+  readonly deMoi: boolean;
+  readonly envoi?: EtatDEnvoiLocal | null;
+};
+```
+
+TypeScript est **structurel** : tout objet portant ces champs est accepté, sans déclaration, sans
+interface à implémenter. C'est ce qui rend le partage possible — exiger un type nominal reviendrait
+à demander aux deux fronts d'adopter le modèle de l'autre, c'est-à-dire à refuser le partage.
+
+> *Ce qu'on partage se mesure à ce qu'on EXIGE de l'appelant.* (Même leçon que D180.)
+
+Et le module est **pur, sans un seul `import`**. Ce n'est pas une élégance : quatre harnais doivent
+pouvoir le charger — celui du service, les deux des fronts en `testEnvironment: node` (A223/A224),
+et le `tsconfig` de Metro. Le mettre dans `packages/libs/messaging` l'aurait couplé à kafkajs, que
+`node` ne charge pas. *Quand un harnais ne peut pas charger ton code, il te dit où est la
+frontière : on déplace le code, pas la frontière* (D102).
+
+## 5. L'ordre d'une cascade de `if` est une décision
+
+```ts
+const lu = instant(marqueurs.luJusquA);
+if (lu !== null && creeA <= lu) return 'lu';
+
+const distribue = instant(marqueurs.distribueJusquA);
+if (distribue !== null && creeA <= distribue) return 'distribue';
+
+return 'envoye';
+```
+
+Les deux marqueurs avancent par **lots indépendants**. Rien ne garantit que le lot « distribué »
+arrive avant le lot « lu » : sur un réseau lent, la paire est momentanément incohérente
+(`lu = 14:35`, `distribué = null`). Tester `distribue` en premier afficherait alors « Distribué »
+sur un message que l'autre a déjà lu — l'indicateur **reculerait**.
+
+> *Un indicateur qui régresse fait douter de tous les autres.*
+
+Et le dernier `return` n'est **pas un cas**, c'est un fourre-tout. C'est exactement le défaut
+`formatExpiresIn` d'A224 lot 3 : toute comparaison avec `NaN` est fausse, donc une date cassée
+traverse toutes les branches sans qu'aucune condition l'ait choisie. D'où le repli explicite :
+
+```ts
+const creeA = instant(message.creeA);
+if (creeA === null) return 'envoye';
+```
+
+**Jamais mieux que « envoyé ».** *Mieux vaut taire une lecture que prétendre une remise.*
+
+## 6. La mesure de confidentialité que la fiche a réfutée
+
+J'avais proposé, dans l'audit, de ne pas servir une précision inférieure à la minute. Ça sonne
+bien. En écrivant la fiche, voilà ce que ça donne :
+
+```ts
+const luAvant    = '2026-12-04T14:32:10.000Z';   // l'autre lit
+const ecritApres = '2026-12-04T14:32:40.000Z';   // J'ÉCRIS APRÈS
+tronque(ecritApres) === tronque(luAvant)          // '…T14:32' : la même minute
+```
+
+Mon message, écrit **trente secondes après** que l'autre ait lu, s'afficherait « Lu ». Une fenêtre
+de **cinquante-neuf secondes de faux « Lu »**, dans un outil dont tout l'intérêt est qu'on puisse
+s'y fier.
+
+Et la mesure n'achetait rien : ce que l'expéditeur apprend est ce qu'il **lit**, et l'heure est
+écrite en `hh:mm` partout depuis D173. La seconde n'est jamais montrée.
+
+> *Une mesure de confidentialité qui coûte une vérité sans cacher un fait n'est pas une mesure,
+> c'est un rituel.*
+
+La mesure qui reste, elle, cache vraiment quelque chose :
+
+```ts
+export function accusesServis(access: Pick<ConversationAccess, "canWrite">): boolean {
+  return access.canWrite;
+}
+```
+
+Fil clos ou en litige → marqueurs tus. Un accusé **coordonne une remise** ; après la livraison il
+dirait seulement *quand l'autre était sur son téléphone*.
+
+Et notez la frontière : la règle décide de ce qu'on **sert**, jamais de ce qu'on **enregistre**. Un
+accusé posé sur un fil clos est écrit : il vide la pastille de son auteur et arrête les relances.
+*Taire un fait à l'autre n'est pas une raison de l'oublier pour soi.* Les deux moitiés ont chacune
+leur fiche, parce qu'une règle à deux moitiés se casse toujours par celle qu'on n'a pas écrite.
+
+## 7. Vérifier une fiche en MUTANT le code
+
+Les cinquante fiches de ce lot étaient vertes **au premier essai**. C'est un mauvais signe autant
+qu'un bon : une fiche peut être verte parce qu'elle garde quelque chose, ou parce qu'elle ne garde
+rien. Ce dépôt a déjà rencontré les deux (« une fiche verte pour la pire des raisons »).
+
+La vérification ne se raisonne pas, elle se **joue** : on casse le code volontairement et on compte
+les rouges.
+
+| mutation | attendu | rouges |
+|---|---|---|
+| inverser les rôles dans la liste | l'indicateur deviendrait faux et plausible | **3** |
+| retirer le garde monotone | un marqueur pourrait reculer | **2** |
+| remettre `unreadCount: 0` en dur | le site cesserait de marquer lu | **1** |
+| tester `distribue` avant `lu` | l'indicateur reculerait | **2** |
+| repli `'lu'` au lieu de `'envoye'` | on prétendrait une lecture | **3** |
+
+Toutes rouges, et vertes de nouveau après restauration. **C'est la seule preuve qu'une fiche verte
+vaut quelque chose.**
+
+Un détail qui compte, dans la fiche de l'inversion des rôles : elle est jouée **dans les deux
+sens**.
+
+```ts
+it('l’Expéditeur reçoit les marqueurs du VOYAGEUR', …);
+it('le Voyageur reçoit les marqueurs de L’EXPÉDITEUR', …);
+```
+
+Avec les champs inversés, **la première passerait encore** — elle verrait une date, cohérente,
+plausible. *Une fiche qui ne joue qu'un rôle valide un bug symétrique.* Et une troisième fiche
+vérifie que les quatre instants du jeu d'essai sont **distincts**, sans quoi les deux premières ne
+prouveraient rien du tout.
+
+## 8. Pour aller plus loin
+
+- **CQS et CQRS** : la séparation commande/requête est une discipline locale ; CQRS en fait une
+  architecture (deux modèles, deux chemins). Ce dépôt applique la première partout et refuse la
+  seconde, qui n'a pas de raison d'être ici.
+- **Les accusés de lecture des messageries existantes** : la forme « marqueur par participant » est
+  celle de la plupart d'entre elles, pour la raison vue en §1 — et c'est aussi pourquoi aucune ne
+  vous dit *quel* message précis a été lu, seulement jusqu'où.
+- **Tests de mutation** : des outils l'automatisent (Stryker pour JS/TS) en mutant le code et en
+  mesurant combien de mutants les tests « tuent ». À la main, sur les cinq ou six décisions qui
+  comptent, on obtient l'essentiel du bénéfice sans l'outillage.
+- **Horloges et confiance** : une règle générale — *ne jamais écrire en base un instant fourni par
+  un client*. Il peut être faux par erreur (horloge décalée) ou à dessein (un marqueur dans le
+  futur se fige, puisque l'écriture n'avance que).

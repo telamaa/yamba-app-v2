@@ -112,6 +112,21 @@ export function buildOpenApiDocument() {
           responses: { "200": { description: "Read", content: { "application/json": { schema: { type: "object", properties: { readAt: { type: "string", format: "date-time" } }, required: ["readAt"] } } } }, "401": response401, "403": response403, "404": response404, "500": response500 },
         },
       },
+      "/messages/conversations/receipts": {
+        post: {
+          tags: ["messages"],
+          summary: "Submit a batch of delivery / read receipts",
+          description:
+            "D181 — one marker per participant per conversation, never a receipt per message. " +
+            "Writes only move FORWARD (A195), so replaying a batch is a no-op by construction: no idempotency key, no receipt table, no purge. " +
+            "The timestamp written is the SERVER's, never the client's. " +
+            "Conversations the caller is not a party to are silently ignored (returned in `ignored`), because losing one receipt is a detail while failing the whole batch is an interface that lies.",
+          operationId: "submitConversationReceipts",
+          security: authSecurity,
+          requestBody: jsonBody("SubmitReceiptsRequest"),
+          responses: { "200": jsonResponse("SubmitReceiptsResponse", "Receipts recorded"), "400": response400, "401": response401, "500": response500 },
+        },
+      },
       "/messages/conversations/{id}/meetups": {
         post: {
           tags: ["messages"],

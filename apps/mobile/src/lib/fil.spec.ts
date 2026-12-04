@@ -80,6 +80,22 @@ function conversationBrute(extra: Record<string, unknown> = {}) {
       createdAt: '2026-11-27T10:00:00.000Z',
     },
     unreadCount: 2,
+    /**
+     * D181 — **LES DEUX MARQUEURS DE LA CONTREPARTIE, et pourquoi ils entrent
+     * ICI alors que le téléphone ne les lit pas encore.**
+     *
+     * La fiche ⑥ dit « la réponse qu'on simule doit être une réponse que le
+     * serveur peut réellement servir ». Le contrat les rend REQUIS (nullable,
+     * mais pas optionnels : un champ toujours servi qu'on déclare optionnel est
+     * un champ qu'un front a le droit d'oublier). La fixture les porte donc dès
+     * que le contrat les porte — *et c'est la fiche qui l'a exigé, pas moi* :
+     * elle a rougi à la seconde où le contrat a bougé.
+     *
+     * Leur LECTURE par l'écran vient au lot natif, et la fiche ⑦ épingle cette
+     * absence délibérée pour qu'on n'ait pas à s'en souvenir.
+     */
+    counterpartLastDeliveredAt: '2026-11-27T10:02:00.000Z',
+    counterpartLastReadAt: '2026-11-27T10:05:00.000Z',
     nextMeetup: null,
     access: { canRead: true, canWrite: true, reason: null, writeClosesAt: null },
     ...extra,
@@ -430,6 +446,31 @@ describe('⑦ ce que le lot lit, et ce qu’il ignore ENCORE à dessein', () => 
     expect(lu?.messages).toHaveLength(1);
     expect(lu?.numero.ouvreA).toBe('2026-12-02T06:00:00.000Z');
     expect(lu?.numero.revele).toBe(false);
+  });
+
+  it('les deux marqueurs d’accusé sont SERVIS et pas encore LUS — absence délibérée', () => {
+    /**
+     * D181 — le serveur les sert depuis la PR 1 ; l'écran les affichera à la
+     * PR 2. Cette fiche épingle l'absence pour la même raison que celle du
+     * numéro juste au-dessus : **elle rougira à la seconde où la projection
+     * les importera**, et personne n'aura eu à s'en souvenir.
+     *
+     * *Une absence délibérée qu'aucune fiche ne nomme est indistinguable d'un
+     * oubli* — et c'est par là que la moitié d'un lot se perd entre deux PR.
+     */
+    const brute = conversationBrute();
+    // Le contrat les porte, donc la fixture les porte.
+    expect(typeof brute.counterpartLastReadAt).toBe('string');
+    expect(typeof brute.counterpartLastDeliveredAt).toBe('string');
+
+    const lu = conversationDeLApi(brute);
+    expect(lu).not.toBeNull();
+    // Et la projection ne les a pas encore adoptés.
+    expect(Object.keys(lu as object)).not.toContain('luJusquA');
+    expect(Object.keys(lu as object)).not.toContain('distribueJusquA');
+    expect(sansCommentaires(readFileSync(join(MOBILE, 'src/lib/fil.ts'), 'utf8'))).not.toContain(
+      'counterpartLastReadAt'
+    );
   });
 
   it('`meetups` reste ignoré, et c’est une DÉCISION', () => {

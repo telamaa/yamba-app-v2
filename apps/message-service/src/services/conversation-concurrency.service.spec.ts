@@ -20,7 +20,9 @@ const prismaMock = {
   booking: { findFirst: jest.fn() },
   user: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
   meetup: { findMany: jest.fn(), findFirst: jest.fn(), findUniqueOrThrow: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
-  message: { create: jest.fn(), findMany: jest.fn(), findUniqueOrThrow: jest.fn() },
+  // D181 — `findFirst` et `count` : le fil sert desormais un dernier message et un
+  // compteur de non-lus REELS, la ou il ecrivait `null` et `0` en dur.
+  message: { create: jest.fn(), findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn(), findUniqueOrThrow: jest.fn() },
   phoneReveal: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), create: jest.fn() },
   outboxEvent: { create: jest.fn() },
   $transaction: jest.fn(),
@@ -80,6 +82,8 @@ describe("A195 — ouvrir le fil à deux", () => {
     prismaMock.conversation.findUniqueOrThrow.mockResolvedValue({ id: CONV, bookingId: BOOKING, shipperLastReadAt: null, carrierLastReadAt: null });
     prismaMock.meetup.findMany.mockResolvedValue([]);
     prismaMock.message.findMany.mockResolvedValue([]);
+    prismaMock.message.findFirst.mockResolvedValue(null);
+    prismaMock.message.count.mockResolvedValue(0);
     prismaMock.phoneReveal.findUnique.mockResolvedValue(null);
     prismaMock.user.findUnique.mockResolvedValue({ id: CARRIER, isDeleted: false, firstName: "Thomas", phoneE164: null, avatar: null });
 

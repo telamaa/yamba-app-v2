@@ -81,6 +81,24 @@ export const ConversationSummarySchema = z
     bookingStatus: z.string(),
     lastMessage: z.object({ body: z.string(), authorRole: MessageAuthorRoleSchema, createdAt: z.string().datetime() }).nullable(),
     unreadCount: z.number().int(),
+    /**
+     * D181 — LES ACCUSÉS, VUS PAR CELUI QUI ÉCRIT. `unreadCount` dit ce que
+     * MOI je n'ai pas lu ; ces deux marqueurs disent jusqu'où L'AUTRE a reçu
+     * et lu. La donnée était en base depuis F-PR1 (`shipperLastReadAt` /
+     * `carrierLastReadAt`) et n'était pas dans le contrat : *un fait qu'on ne
+     * projette pas n'existe pas pour le client.*
+     *
+     * L'état d'un message s'en DÉDUIT (`@packages/accuses-de-lecture/etats`) :
+     * aucun accusé ne voyage par message, ni n'est stocké par message.
+     *
+     * `null` dans trois cas qui ne se distinguent pas, et n'ont pas à l'être :
+     * l'autre n'a rien reçu, il n'a rien lu, ou **le fil est en lecture seule**
+     * (deal terminé — un accusé coordonne une remise, il ne trace pas une
+     * présence). La précision est pleine : la tronquer à la minute créerait une
+     * fenêtre de faux « Lu », et l'affichage, lui, est déjà en `hh:mm`.
+     */
+    counterpartLastDeliveredAt: z.string().datetime().nullable().describe("Jusqu'où la contrepartie a REÇU — null si rien, ou si le fil est en lecture seule"),
+    counterpartLastReadAt: z.string().datetime().nullable().describe("Jusqu'où la contrepartie a LU — null si rien, ou si le fil est en lecture seule"),
     nextMeetup: MeetupSchema.nullable(),
     access: ConversationAccessSchema,
   })
@@ -110,6 +128,55 @@ export const PostMessageRequestSchema = z
   })
   .meta({ id: "PostMessageRequest" });
 export type PostMessageRequest = z.infer<typeof PostMessageRequestSchema>;
+
+/**
+ * D181 — UN LOT D'ACCUSÉS, ET NON UNE ÉCRITURE PAR CONVERSATION.
+ *
+ * **Pourquoi un `POST` et pas le `GET` de la liste**, qui saurait déjà qui lit
+ * et ne coûterait aucun appel : *une fonction qui répond à une question n'écrit
+ * jamais* (CQS, D83 — payé par un « Cannot update a component while rendering a
+ * different component »).
+ *
+ * **Pourquoi un LOT.** Le client sonde la liste toutes les 20 s ; un appel par
+ * conversation ferait N appels là où le membre a fait un geste. Le lot ne part
+ * que si l'ensemble a bougé.
+ *
+ * **Et pourquoi il n'a aucune clé d'idempotence** : le marqueur est l'instant du
+ * DERNIER et l'écriture n'AVANCE que (A195). Un lot rejoué — reprise de réseau,
+ * double envoi, file hors-ligne vidée deux fois — est un **no-op par
+ * construction**. C'est ce que des accusés par message auraient fait payer en
+ * clé, en table et en purge.
+ *
+ * Les deux listes sont indépendantes : « reçu » n'implique pas « lu », et
+ * l'ordre d'arrivée des deux lots n'a pas à être garanti (le classement des
+ * états met `lu` devant `distribue` pour cette raison).
+ */
+export const RECEIPTS_MAX_CONVERSATIONS = 100;
+export const SubmitReceiptsRequestSchema = z
+  .object({
+    delivered: z.array(ObjectIdSchema).max(RECEIPTS_MAX_CONVERSATIONS).optional().describe("Fils dont les messages sont parvenus à cet appareil"),
+    read: z.array(ObjectIdSchema).max(RECEIPTS_MAX_CONVERSATIONS).optional().describe("Fils réellement affichés, application au premier plan"),
+  })
+  .meta({ id: "SubmitReceiptsRequest", description: "D181 — un lot d'accusés ; rejouable sans effet, l'écriture n'avance que" });
+export type SubmitReceiptsRequest = z.infer<typeof SubmitReceiptsRequestSchema>;
+
+/**
+ * L'instant RETENU par le serveur, et les fils qu'il a refusés.
+ *
+ * `ignored` n'est pas une erreur : un fil auquel le membre n'appartient pas, ou
+ * qui n'existe pas, est **écarté en silence** plutôt que de faire échouer le
+ * lot — *un accusé perdu est un détail, un lot perdu est une interface qui
+ * ment.* Il est rendu pour qu'un client puisse cesser de le redemander.
+ */
+export const SubmitReceiptsResponseSchema = z
+  .object({
+    at: z.string().datetime().describe("L'instant du SERVEUR écrit dans les marqueurs — jamais celui du client"),
+    delivered: z.number().int().describe("Marqueurs de remise effectivement avancés"),
+    read: z.number().int().describe("Marqueurs de lecture effectivement avancés"),
+    ignored: z.array(ObjectIdSchema).describe("Fils écartés (inconnus, ou dont le membre n'est pas participant)"),
+  })
+  .meta({ id: "SubmitReceiptsResponse" });
+export type SubmitReceiptsResponse = z.infer<typeof SubmitReceiptsResponseSchema>;
 
 export const ProposeMeetupRequestSchema = z
   .object({

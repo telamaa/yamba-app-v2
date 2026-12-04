@@ -31442,3 +31442,225 @@ l'autre ne doit pas réapprendre où regarder.*
 
 **Le site reste sans « À faire »** : la règle transversale est à moitié honorée sur l'onglet
 Activité, et c'est dit plutôt que masqué — lot 4b.
+
+---
+
+# D181 (PR 1/3) — Les accusés de lecture : le serveur et le contrat — 04/12/2026
+
+Branche `feat/accuses-de-lecture-serveur`. Aucun écran ne change dans cette PR : elle pose la
+donnée, le contrat et la règle de classement que les deux lots d'écran liront.
+
+## L'audit a trouvé la moitié du travail déjà faite
+
+`Conversation` porte `shipperLastReadAt` et `carrierLastReadAt` **depuis F-PR1** — c'est-à-dire
+exactement la forme recommandée au titre technique du brief : *un marqueur par participant et par
+conversation, plutôt qu'une écriture par message*.
+
+Et `markRead` était déjà correct : **monotone** (A195 — deux clients du même membre qui marquaient
+lu à une seconde d'écart, et le plus lent ramenait le marqueur en arrière) avec l'alternative
+Mongo du champ ABSENT.
+
+Les deux fronts tenaient déjà la règle métier la plus délicate du brief — *lu seulement si
+réellement affiché, application au premier plan* :
+
+| | mécanisme |
+|---|---|
+| téléphone | `useFocusEffect` + `AppState.currentState === 'active'` (D117 7A) |
+| site | `fautIlMarquerLu(conversation)` (D117 bis ④) |
+
+**Quatrième lot d'affilée où le serveur avait raison avant qu'on lui demande.**
+
+Et une règle du brief n'était pas à écrire du tout : *« marquer un message lu marque tous les
+précédents »* est **structurel** dès lors que le marqueur est un horodatage. C'est le premier
+argument contre l'accusé par message, et il ne coûte rien.
+
+## Le seul vrai écart : le marqueur de l'AUTRE n'était pas servi
+
+`ConversationSummarySchema` exposait `unreadCount` — ce que **moi** je n'ai pas lu — et **rien**
+sur la contrepartie. *La donnée était en base, elle n'était pas dans le contrat.* Le `select`
+partagé du fil chargeait même déjà les deux marqueurs : ils n'étaient simplement pas projetés.
+
+```ts
+// packages/libs/api-contracts/src/messaging/messaging.schema.ts
+counterpartLastDeliveredAt: z.string().datetime().nullable(),
+counterpartLastReadAt: z.string().datetime().nullable(),
+```
+
+L'inversion des rôles est **le seul endroit où ce lot peut se tromper en silence** : si je suis
+l'Expéditeur, « jusqu'où l'autre a lu » est `carrierLastReadAt`. Servir le mien donnerait un
+indicateur plausible, cohérent, toujours allumé — et faux. Deux fiches le jouent **dans les deux
+sens**, parce qu'un sens seul passe aussi bien avec le bug.
+
+## Le défaut réel trouvé en instrumentant le fil
+
+`thread()` servait **deux valeurs en dur** : `lastMessage: null` et `unreadCount: 0`.
+
+```ts
+// avant
+unreadCount: 0,
+```
+
+Tant que personne ne les lisait, c'était un détail. Mais `ConversationThread.tsx` fait :
+
+```tsx
+if (data && fautIlMarquerLu(data.conversation)) markRead.mutate();
+```
+
+et `fautIlMarquerLu` lit `unreadCount > 0`. **La condition était donc toujours fausse : le site
+n'a jamais marqué une conversation comme lue.** Conséquences mesurables :
+
+- la pastille de messages de l'en-tête ne se vidait pas ;
+- le cron de relance (`unread-reminder.service.ts`, qui lit `shipperLastReadAt`) continuait
+  d'envoyer des e-mails pour des messages déjà lus.
+
+**Le téléphone, lui, marchait** : il ne lit pas ce compteur, il suit l'identifiant du dernier
+message. C'est pour cela que personne ne l'avait vu — un seul front était atteint, et pas celui
+qu'on teste au doigt.
+
+D117 bis ④ avait corrigé `>= 0` en `> 0` **sur le bon raisonnement**, et a ainsi changé une
+condition *toujours vraie* en une condition *toujours fausse*, parce que la valeur lue était une
+constante. **Une condition corrigée sur une valeur constante est une condition désactivée.** Le
+défaut ne vivait dans aucun des deux fichiers pris seul : il vivait dans leur **composition** —
+la famille D104 / D105 de ce dépôt.
+
+Le dernier message vient maintenant d'une lecture dédiée et non de la page courante : **avec un
+curseur, la page porte les messages ANCIENS**, l'y prendre aurait remplacé une constante fausse
+par une valeur fausse.
+
+## Deux champs, et aucune migration
+
+```prisma
+shipperLastDeliveredAt DateTime?
+carrierLastDeliveredAt DateTime?
+```
+
+**Optionnels, et c'est délibéré** : un champ REQUIS-à-défaut dont la valeur est ABSENTE n'est
+matché par aucun filtre, `not` compris — le piège payé six fois dans ce dépôt. Avec le provider
+Mongo, ajouter des scalaires optionnels ne demande ni index ni `db push` : il n'y a rien à
+migrer, et rien à défaire.
+
+**Aucun backfill n'est possible, et c'est dit** : personne ne sait quand un message a été remis
+hier. « Distribué » apparaîtra au fur et à mesure. *Un rattrapage qui devrait inventer ses dates
+ne se fait pas.*
+
+## Pourquoi une route de lots, et pas le `GET`
+
+La tentation était d'avancer le marqueur en servant la liste : le serveur sait déjà qui lit, zéro
+appel de plus. **Le dépôt l'interdit** — *une fonction qui répond à une question n'écrit jamais*
+(CQS, D83, payé par un « Cannot update a component while rendering a different component »). Et un
+`GET` qui écrit n'est plus idempotent : deux onglets ouverts, et la liste devient un geste.
+
+```
+POST /messages/conversations/receipts   { delivered: [id…], read: [id…] }
+```
+
+**Trois exigences du brief tombent gratuitement.**
+
+| exigence | ce qui la tient |
+|---|---|
+| accusés **groupés** | un appel pour tous les fils, posé sur le battement de liste existant (20 s) |
+| **file hors-ligne sans doublon** | rien à dédupliquer : le marqueur est l'instant du DERNIER et l'écriture n'avance que, donc **un lot rejoué est un no-op par construction** |
+| horodatage **UTC serveur** | `clock()` ; un client qui annoncerait son horloge pourrait se dire lu dans le futur et figer son marqueur |
+
+C'est l'économie décisive du marqueur : des accusés **par message** auraient fait payer
+l'idempotence en clé, en table et en purge.
+
+**Quatre écritures au plus, quel que soit le nombre de fils** : les fils sont groupés par rôle de
+l'appelant × marqueur, un `updateMany` par couple avec le garde monotone. Cent fils tiennent dans
+quatre requêtes, et une fiche le compte sur quarante.
+
+**Un fil écarté ne fait pas échouer le lot** : un identifiant inconnu, ou un fil dont l'appelant
+n'est pas participant, est écarté en silence et rendu dans `ignored` — *un accusé perdu est un
+détail, un lot perdu est une interface qui ment.* Le contrôle de participation est **côté
+serveur** : la liste vient du client, elle ne prouve rien. Et les deux cas ne sont pas distingués
+dans la réponse (sémantique 403/404 : on ne révèle pas l'existence d'une ressource).
+
+## Les cinq états sont une règle PURE, pas un champ servi
+
+`packages/libs/accuses-de-lecture/etats.ts`, zéro import, lu par les deux fronts :
+
+```ts
+export type EtatDeRemise = 'en-cours' | 'envoye' | 'distribue' | 'lu' | 'echec';
+export function etatDeRemise(message, marqueurs): EtatDeRemise | null
+```
+
+**Aucun état par message ne traverse le réseau ni ne vit dans un client** : cinquante bulles ne
+portent pas cinquante accusés, elles portent une comparaison. Motif de `@packages/demandes/sections`
+(D180) : *une projection peut différer d'un front à l'autre, un CLASSEMENT non.*
+
+Pas dans `packages/libs/messaging`, qui porte kafkajs et qu'aucun harnais `node` ne charge. Et pas
+nommé « messagerie » : *deux paquets dont les noms se confondent* sont le défaut que D177 vient de
+corriger. Une fiche vérifie les deux.
+
+**L'ordre des tests est une décision : `lu` l'emporte sur `distribue`.** Les deux marqueurs
+avancent par lots indépendants et rien ne garantit leur ordre d'arrivée ; tester `distribue`
+d'abord afficherait « Distribué » sur un message déjà lu — *un indicateur qui régresse fait douter
+de tous les autres.* Une mutation du module le prouve (2 fiches rouges).
+
+**Le repli est `envoye`, jamais mieux.** Un instant illisible, un marqueur absent, un fil muet :
+*mieux vaut taire une lecture que prétendre une remise.* Toute comparaison avec `NaN` étant
+fausse, sans ce repli le message tomberait dans la dernière branche sans qu'aucune condition l'ait
+choisi — le défaut `formatExpiresIn` d'A224 lot 3.
+
+## Une mesure de confidentialité proposée, puis RETIRÉE en l'écrivant
+
+J'avais annoncé « une granularité servie qui ne descend pas sous la minute ». **C'est faux, et la
+fiche le montre** : l'autre lit à 14:32:10, j'écris à 14:32:40 — donc **après** qu'il ait lu. Au
+seuil de la minute les deux valent `14:32`, et le message s'afficherait « Lu ». Une fenêtre de
+**cinquante-neuf secondes de faux « Lu »**, dans un outil dont tout l'intérêt est qu'on puisse s'y
+fier (D100).
+
+Et elle n'achetait rien : ce que l'expéditeur apprend est ce qu'il **lit**, et les deux fronts
+écrivent l'heure en `hh:mm` partout depuis D173 — la seconde n'est jamais montrée. *Une mesure de
+confidentialité qui coûte une vérité sans cacher un fait n'est pas une mesure, c'est un rituel.*
+
+Donc : **précision pleine à la comparaison, précision minute à l'affichage**, les deux écrites
+dans le module avec leur raison, et une fiche qui interdit de tronquer la source dans six mois.
+
+## La mesure qui, elle, cache vraiment un fait
+
+```ts
+// apps/message-service/src/lib/conversation.rules.ts
+export function accusesServis(access: Pick<ConversationAccess, "canWrite">): boolean {
+  return access.canWrite;
+}
+```
+
+Les marqueurs cessent d'être servis sur un fil **clos** ou **en litige** (D55 — chaque partie
+s'adresse à la médiation, pas à l'autre). Un accusé **coordonne une remise** ; une fois le deal
+terminé il ne coordonne plus rien et dirait seulement *quand l'autre était sur son téléphone.*
+
+**Elle décide de ce qu'on SERT, jamais de ce qu'on ENREGISTRE.** Un accusé posé sur un fil clos est
+écrit normalement : il efface la pastille de son auteur et arrête les relances. *Taire un fait à
+l'autre n'est pas une raison de l'oublier pour soi.* Deux fiches tiennent les deux moitiés.
+
+## Deux écarts assumés sur le brief
+
+**① Pas de temps réel nouveau.** Le produit n'a pas de transport temps réel, par décision
+(D117 7A) : le fil ouvert sonde à **3 s**, la liste à **20 s**, et les deux fronts s'arrêtent en
+arrière-plan. C'est la définition existante de « temps réel » dans Yamba. Un accusé de lecture ne
+justifie pas d'introduire un second transport — ce serait un chantier à lui seul.
+
+**② « Distribué » ne peut pas vouloir dire « reçu par l'appareil ».** Mesuré : **il n'existe
+aucune notification push dans le dépôt** — pas de modèle de jeton, pas d'`expo-notifications`. Il
+n'y a donc aucun accusé de transport à dériver. « Distribué » signifie ici *l'application de
+l'autre était ouverte et a vu le message exister*, et tant qu'elle est fermée il n'y a pas de
+« distribué ». C'est ce que montre n'importe quelle messagerie quand le téléphone est éteint, et
+c'est **vrai** — contrairement à un « distribué » dérivé de l'envoi d'un e-mail de notification.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| message-service | 92 (19 suites) | **142** (21 suites, +50) |
+
+11 typecheck verts, miroir i18n parfait (31 namespaces), `openapi.json` régénérés et diffés, les
+six bundles bootent (`smoke-services.sh`), zéro dépendance nouvelle.
+
+**Trois mutations du service et deux du module partagé ont été jouées** pour vérifier que les
+fiches ne sont pas vertes par complaisance : inversion des rôles (3 rouges), garde monotone retiré
+(2), compteur remis en dur (1), ordre `distribue`/`lu` inversé (2), repli optimiste (3).
+
+**Les deux PR de front n'arrivent pas avec celle-ci** : tant qu'elles ne sont pas fusionnées, le
+serveur sert des marqueurs que personne n'affiche. C'est inerte, mais mesurable dans la réponse —
+dit plutôt que masqué, comme D168 1a et D178 2a.

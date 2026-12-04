@@ -1041,6 +1041,20 @@ model Conversation {
   shipperLastReadAt DateTime?
   carrierLastReadAt DateTime?
 
+  // D181 — LA REMISE, à côté de la lecture et de la même forme : un marqueur par
+  // participant et par conversation, jamais un accusé par message. Un marqueur
+  // horodaté rend « marquer lu marque tous les précédents » STRUCTUREL, et rend un
+  // lot d'accusés rejoué inoffensif (l'écriture n'avance que : A195).
+  //
+  // OPTIONNELS, et c'est délibéré : un champ REQUIS-à-défaut dont la valeur est
+  // ABSENTE n'est matché par aucun filtre, `not` compris (piège payé six fois).
+  // Les writers les posent explicitement ; `null` est un état lisible.
+  //
+  // Aucun rattrapage n'est possible sur l'historique : personne ne sait quand un
+  // message a été remis hier. « Distribué » apparaîtra au fur et à mesure.
+  shipperLastDeliveredAt DateTime?
+  carrierLastDeliveredAt DateTime?
+
   // F-PR3 (D61 6A) — relance email des messages non lus : auteur du dernier message
   // (une relance ne part qu'à l'AUTRE partie) et dernière relance envoyée par rôle
   // (au plus une par heure et par conversation). Les writers posent null explicitement.

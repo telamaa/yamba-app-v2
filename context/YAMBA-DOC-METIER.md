@@ -13490,3 +13490,60 @@ Sur le site, ces demandes n'étaient visibles que trajet par trajet.
 | 6 | Une demande qui expire dans moins de 3 h | Pastille **« Bientôt »**, avec le mot. |
 | 7 | Toucher une ligne | La page de la demande s'ouvre, avec ses actions. |
 | 8 | Comparer avec l'onglet Suivi du téléphone | **Mêmes sections, même ordre.** |
+
+---
+
+# D181 (PR 1/3) — Les accusés de lecture : la fondation — 04/12/2026
+
+## Le besoin
+
+Quand un membre écrit à l'autre pour coordonner une remise — *« finalement, sortie B du terminal
+2 »* — il doit savoir si le message est **parvenu** et s'il a été **lu**, avant de se déplacer.
+Aujourd'hui il n'a aucun signal : il attend, ou il réécrit.
+
+Cette PR ne montre encore rien à l'écran : elle rend le fait **servable**. Les indicateurs
+arrivent avec les deux PR de front.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-ACC-01** | Un accusé se range **par participant et par conversation** : jusqu'où l'autre a reçu, jusqu'où il a lu. Jamais un accusé par message. |
+| **RG-ACC-02** | Marquer un message lu marque **tous les précédents** — conséquence de la forme du marqueur, pas une règle à tenir. |
+| **RG-ACC-03** | Un marqueur **n'avance jamais à reculons** : deux appareils du même membre ne peuvent pas rendre non lu ce qui l'était. |
+| **RG-ACC-04** | L'horodatage retenu est celui du **serveur**, jamais celui du client. |
+| **RG-ACC-05** | Un fil est marqué lu **seulement s'il est réellement affiché**, application au premier plan. |
+| **RG-ACC-06** | Les accusés sont envoyés **par lots**, et un lot rejoué n'a aucun effet. |
+| **RG-ACC-07** | Un fil dont l'appelant n'est pas participant est **écarté** du lot, en silence, sans le faire échouer. |
+| **RG-ACC-08** | Un message a **cinq états** : en cours d'envoi, envoyé, distribué, lu, échec. |
+| **RG-ACC-09** | **« Lu » l'emporte sur « distribué »** : un indicateur ne recule jamais. |
+| **RG-ACC-10** | En cas de doute — instant illisible, marqueur absent, fil muet — l'état affiché est **« envoyé »**, jamais mieux. |
+| **RG-ACC-11** | Les accusés **cessent d'être montrés à l'autre** quand le fil passe en lecture seule (deal terminé) ou pendant un litige. |
+| **RG-ACC-12** | Ils continuent d'être **enregistrés** dans ces cas : la lecture efface la pastille de son auteur et arrête les relances. |
+| **RG-ACC-13** | **Pas d'option de désactivation.** Cette messagerie coordonne une remise physique ; la réciprocité priverait le membre de l'information sur la personne qui transporte son colis. |
+| **RG-ACC-14** | « Distribué » signifie **« l'application de l'autre a vu le message »**. Application fermée = pas de « distribué ». Aucune notification push n'existe, et on n'invente pas une remise. |
+| **RG-ACC-15** | Les deux fronts **déduisent l'état de la même façon**, par une règle partagée. |
+
+## Ce que la PR corrige au passage
+
+| # | Règle |
+|---|---|
+| **RG-ACC-16** | Le compteur de messages non lus servi sur un fil est **compté**, jamais une constante — sans quoi le site ne marque jamais un fil comme lu, la pastille ne se vide pas et les relances e-mail partent pour des messages déjà lus. |
+
+## Tests d'acceptation
+
+Serveur seul (les gestes d'écran viennent avec les PR 2 et 3).
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | `GET /messages/conversations` en tant qu'Expéditeur | Les deux marqueurs servis sont ceux **du Voyageur**. |
+| 2 | Le même en tant que Voyageur, sur le même fil | Les marqueurs servis sont ceux **de l'Expéditeur** (valeurs différentes). |
+| 3 | Un fil jamais ouvert | Les deux marqueurs à `null` — pas une date, pas « zéro ». |
+| 4 | `POST /conversations/receipts` avec `{ read: [fil] }` | Le marqueur de l'appelant avance à l'instant du serveur. |
+| 5 | **Rejouer le même lot** | Aucune écriture, `read: 0`, et aucune erreur. |
+| 6 | Un lot avec un fil d'un autre membre | Ce fil dans `ignored`, les autres écrits, pas de 403. |
+| 7 | Un lot de 40 fils | **Quatre écritures en base**, pas quarante. |
+| 8 | Un deal passé en litige | Les deux marqueurs servis tombent à `null`, le compteur de non-lus reste servi. |
+| 9 | Un accusé posé sur ce fil en litige | **Écrit quand même** : la pastille de son auteur se vide. |
+| 10 | Ouvrir un fil contenant 3 messages de l'autre, depuis le site | `unreadCount` vaut **3** et non `0` ; le fil est ensuite marqué lu. |
+| 11 | Attendre le cron de relance après avoir lu depuis le site | **Aucun e-mail** de relance pour ces messages. |
