@@ -18,6 +18,9 @@
       "@packages/demandes/sections": [
         "../../packages/libs/demandes/sections.ts"
       ],
+      "@packages/reussite/mesures": [
+        "../../packages/libs/reussite/mesures.ts"
+      ],
       "@packages/legal/documents": [
         "../../packages/libs/legal/documents.generated.ts"
       ],

@@ -34,6 +34,7 @@
       "@packages/libs/maintenance": ["../../packages/libs/maintenance/index.ts"],
       "@packages/noms": ["../../packages/libs/noms/src/index.ts"],
       "@packages/demandes/sections": ["../../packages/libs/demandes/sections.ts"],
+      "@packages/reussite/mesures": ["../../packages/libs/reussite/mesures.ts"],
       "@packages/legal/versions": ["../../packages/libs/legal/versions.ts"],
       "@packages/legal/documents": ["../../packages/libs/legal/documents.generated.ts"],
       "@packages/legal/markdown": ["../../packages/libs/legal/markdown.ts"]
@@ -50,6 +51,7 @@
     "../../packages/libs/maintenance/index.ts",
     "../../packages/libs/noms/src/index.ts",
     "../../packages/libs/demandes/sections.ts",
+    "../../packages/libs/reussite/mesures.ts",
     "../../packages/libs/legal/versions.ts",
     "../../packages/libs/legal/documents.generated.ts",
     "../../packages/libs/legal/markdown.ts",

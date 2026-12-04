@@ -50,6 +50,7 @@ export default {
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',
     '^@packages/libs/maintenance$': '<rootDir>/../../packages/libs/maintenance/index.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
+    '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
     '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
     '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',

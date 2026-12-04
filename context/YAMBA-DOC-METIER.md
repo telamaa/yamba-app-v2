@@ -13594,3 +13594,39 @@ visibilité n'avaient aucune porte du tout — alors que l'écran renvoyait le m
 | 12 | Déclarer une ville, revenir | L'interrupteur apparaît. |
 | 13 | Comparer avec la section Profil du site | **Les mêmes champs, les mêmes bornes.** |
 | 14 | Passer l'app en anglais | Les quatre blocs et la date s'affichent en anglais. |
+
+---
+
+# D183 — Un effet de succès en fin de création, sur le site — 04/12/2026
+
+## Le besoin
+
+Publier un trajet est le geste qui demande le plus de travail au Voyageur. Quand
+il aboutit, l'écran doit le **fêter** et pas seulement le constater. Le téléphone
+le faisait depuis trois semaines ; le site posait une coche immobile.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-SUC-01** | La fin de publication **célèbre** : la marque arrive, elle n'est pas posée. |
+| **RG-SUC-02** | La marque **ne dépasse pas** son échelle finale — pas de rebond au moment où le membre la lit. |
+| **RG-SUC-03** | L'auréole part **après** la marque, jamais avec elle. |
+| **RG-SUC-04** | Les **mêmes durées et les mêmes échelles** sur le téléphone et sur le site. |
+| **RG-SUC-05** | Quand le membre a demandé de **réduire les animations**, la marque reste visible, immobile. |
+| **RG-SUC-06** | L'auréole, qui ne porte aucune information, **disparaît** dans ce cas. |
+| **RG-SUC-07** | L'arrivée de la marque est **annoncée** à un lecteur d'écran. |
+| **RG-SUC-08** | L'auréole n'intercepte **aucun clic** : elle dépasse du rond, les boutons restent atteignables. |
+| **RG-SUC-09** | Les deux portes de sortie de l'écran (publier le retour, voir mes trajets) sont **inchangées**. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet depuis le site | La coche **arrive** (320 ms) et une onde s'ouvre derrière elle (120 ms plus tard). |
+| 2 | Comparer avec le téléphone | **Le même rythme**, à la milliseconde. |
+| 3 | Activer « Réduire les animations » (OS), republier | La coche est **là, immobile** ; **aucune onde**. |
+| 4 | Lecteur d'écran actif | L'arrivée est annoncée une fois, poliment. |
+| 5 | Cliquer « Publier le retour » juste après l'animation | Le clic **passe** (l'onde ne l'intercepte pas). |
+| 6 | Cliquer « Voir mes trajets » | Inchangé. |
+| 7 | Mode sombre | La coche et l'onde restent lisibles. |

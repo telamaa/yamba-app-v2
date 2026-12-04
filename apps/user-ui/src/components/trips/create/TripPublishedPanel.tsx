@@ -22,10 +22,18 @@
  *
  * Le composant ne décide RIEN : la transformation du brouillon vit dans
  * `lib/trips/retour-de-trajet.ts`, pure et vérifiée par le harnais.
+ *
+ * ── D183 — LA COCHE DEVIENT UN MOMENT ───────────────────────────────────────
+ * Elle était **statique** : une `CheckCircle2` teal dans un rond teal, posée là.
+ * *C'est un état.* Le téléphone en a fait un moment il y a trois semaines
+ * (D152) et le site ne l'avait jamais reçu — B2, nommé quatre fois.
+ *
+ * `MarqueDeReussite` porte le mouvement, et ses mesures viennent de
+ * `@packages/reussite/mesures`, que le téléphone lit aussi.
  */
-import { CheckCircle2 } from "lucide-react";
-
 import type { CreateTripCopy } from "./create-trip.types";
+
+import { MarqueDeReussite } from "@/components/ui/MarqueDeReussite";
 
 const MANGO = "#FF9900";
 
@@ -43,9 +51,7 @@ export function TripPublishedPanel({
 }) {
   return (
     <div className="py-6 text-center">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 dark:bg-teal-900/30">
-        <CheckCircle2 className="h-7 w-7 text-teal-600 dark:text-teal-400" aria-hidden />
-      </div>
+      <MarqueDeReussite annonce={copy.publishedTitle} />
 
       <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
         {copy.publishedTitle}

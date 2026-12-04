@@ -51,6 +51,7 @@ export default {
     '^@packages/pricing$': '<rootDir>/../../packages/libs/pricing/src/index.ts',
     '^@packages/legal/versions$': '<rootDir>/../../packages/libs/legal/versions.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
+    '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',
     '^@packages/legal/documents$': '<rootDir>/../../packages/libs/legal/documents.generated.ts',
     '^@packages/legal/markdown$': '<rootDir>/../../packages/libs/legal/markdown.ts',
   },

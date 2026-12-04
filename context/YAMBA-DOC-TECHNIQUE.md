@@ -31830,3 +31830,153 @@ l'envers.
 **Quatre mutations jouées** : bornes naïves (4 rouges), promesse retirée de
 l'en-tête (1), interrupteur optimiste sans retour (1), découpage de section cassé
 (2). Toutes rouges, vertes après restauration.
+
+---
+
+# D183 — B2 arrive sur le site : une célébration est un moment — 04/12/2026
+
+Branche `feat/reussite-sur-le-site`, empilée sur #512 (quatre documents communs —
+leçon de #497/#498 : *fichiers communs ⇒ on empile*).
+
+## Le constat
+
+`TripPublishedPanel.tsx` posait une `CheckCircle2` teal dans un rond teal, **sans
+une ligne d'animation**. *C'est un état, posé là.* Le téléphone en a fait un
+moment le 13/11 (D152, repris par D162) et le site ne l'a jamais reçu.
+
+B2 avait été nommé **quatre fois** : D152, D162, le bilan du 04/12, puis le
+retour direct. *Une dette nommée quatre fois n'est plus une dette, c'est un refus
+implicite.*
+
+## La décision de fond : les mesures descendent dans un paquet
+
+```
+apps/mobile/src/lib/moment-de-reussite.ts   →   packages/libs/reussite/mesures.ts
+                                                 ↑                    ↑
+                                            le téléphone        le site
+                                            (ré-export)        (CSS + composant)
+```
+
+Deux routes existaient, et l'arbitrage est mesuré plutôt qu'esthétique :
+
+| | ce qu'elle garde |
+|---|---|
+| recopier octet pour octet + fiche comparatrice | **l'ÉGALITÉ de deux fichiers** |
+| descendre dans un paquet partagé | **le COMPORTEMENT d'une règle** |
+
+Le dépôt a déjà **cinq** fichiers purs dupliqués (`pricing-example`,
+`search-facets`, `parcel-weight`, `etat-de-versement`, `retrait-annulable`). Et
+A224 a mesuré ce que cette forme ne garde pas, noir sur blanc : *« une règle
+fausse des deux côtés restait verte »*. D180 et D181 ont tranché dans l'autre
+sens ; on ne rouvre pas l'arbitrage à chaque lot.
+
+**Le déménagement est invisible.** Le téléphone ré-exporte les huit noms, ses
+quatre appelants ne changent pas d'une ligne, et la preuve est que ses **2 869
+fiches sont restées vertes**.
+
+## Le jumeau CSS existait déjà comme motif
+
+`global.css` porte `yambaDot`, dont le commentaire dit : *« le jumeau CSS de la
+vague native du téléphone […] mêmes mesures »* (D98), et les fiches de D98
+**comparent les nombres d'un front à l'autre**.
+
+```css
+.yamba-marque  { animation: yambaMarque  320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.yamba-aureole { animation: yambaAureole 420ms 120ms ease-out both; }
+```
+
+Et **une fiche confronte ces nombres au module partagé** — elle les lit, elle ne
+les recopie pas :
+
+```ts
+expect(cssNu()).toContain(`animation: yambaMarque ${DUREE_DE_LA_MARQUE_MS}ms`);
+```
+
+Les keyframes vivent dans `global.css` parce que **ce dépôt ne déclare aucune
+keyframe dans Tailwind** — c'est écrit dans CLAUDE.md.
+
+Deux propriétés et deux seulement : `transform` et `opacity`. Ce sont les seules
+que le compositeur du navigateur sait animer sans repasser par la mise en page —
+exactement la raison pour laquelle le téléphone anime en `scale` et non en
+`width` (`useNativeDriver`).
+
+## « Réduit » ne veut toujours pas dire « absent »
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .yamba-marque  { animation: none; }   /* LÀ, finie */
+  .yamba-aureole { display: none; }     /* du mouvement pur : elle part */
+}
+```
+
+La marque reste — *le réglage demande de ne rien faire bouger, pas de retirer ce
+qui informe*, même décision que `.yamba-dot` dix lignes plus haut. L'auréole, qui
+ne porte aucune information, disparaît.
+
+## La seule divergence structurelle, et elle est légitime
+
+**C'est le CSS qui décide d'animer, pas JavaScript.**
+
+| | téléphone | site |
+|---|---|---|
+| le réglage se lit | **asynchronement** | **synchronement**, par le média-requête |
+| d'où | un troisième état `null` (« on ne sait pas encore ») | aucun doute |
+| qui applique | `devraitAnimer(…)` dans le composant | le CSS |
+
+Passer par JavaScript ajouterait un rendu et une classe conditionnelle pour
+rien — et surtout, l'animation partirait **avant** que React sache quoi penser.
+Une fiche vérifie que le composant ne contourne pas la règle (`not.toContain('devraitAnimer')`,
+`not.toContain('matchMedia')`).
+
+> *La règle est partagée ; qui l'applique dépend de la plateforme.*
+
+## Écart assumé : pas d'haptique sur le web
+
+Sur le téléphone, la vibration est le **seul** accusé de réception quand le
+mouvement est réduit. `navigator.vibrate` n'existe pas sur Safari iOS et n'est pas
+une convention du navigateur — *on ne porte pas un canal qui n'existe qu'à
+moitié.* Le rôle est tenu par `aria-live="polite"` sur un `sr-only`.
+
+## Défaut compté et NON corrigé ici
+
+**`#FF9900` est écrit en dur 426 fois dans `apps/user-ui/src`, et il n'existe
+aucun jeton.** La règle du dépôt — *aucune couleur en dur* — est violée quatre
+cent vingt-six fois sur le front qui sert de référence fonctionnelle.
+
+Ce lot n'en ajoute **aucune** (la marque est teal, par classes Tailwind) et n'en
+retire aucune. *Corriger 426 littéraux dans une PR de fonctionnalité est
+exactement ce que D110 a refusé de faire à la main* : c'est un lot à soi, de la
+forme de D110 — un domicile unique, et une fiche qui interdit le littéral
+ailleurs. **Une fiche garde la frontière** : les fichiers que ce lot crée restent
+propres, quoi que fasse le reste.
+
+## Quatre rouges au premier jet de la fiche, une seule maladie
+
+| # | ce qui était visé | ce qui était touché |
+|---|---|---|
+| 1 | `'HOME PAGE'` comme borne, sur le CSS **dépouillé** | la chaîne est dans un commentaire, donc absente |
+| 2 | `indexOf('prefers-reduced-motion')` **sans position** | celui de `.yamba-dot`, plus haut → `slice` à l'envers, donc vide |
+| 3 | `indexOf('yamba-aureole')` sur le composant **brut** | son en-tête, qui nomme la classe pour l'expliquer |
+| 4 | `#FF9900` dans le fichier de fiche | **la fiche elle-même**, qui cite la dette |
+
+**Une seule maladie : viser une orthographe au lieu d'un usage, et un commentaire
+n'est pas un usage.** Le remède du dépôt est connu — *la fiche de D110 dépouille
+les commentaires avant de chercher, cinq d'entre eux citant `max-w-7xl` pour
+l'expliquer.* Troisième occurrence dans ce lot, sixième du mois.
+
+La forme qui tient : on isole d'abord **le bloc de ce lot** par ses bannières
+(stables, et c'est leur rôle), on dépouille **à l'intérieur**, et **chaque
+découpage prouve qu'il a découpé** avant de chercher.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| user-ui | 747 (45 suites) | **771** (46 suites, +24) |
+| mobile | 2 869 | **2 869** (inchangé — c'est la preuve du déménagement invisible) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle**.
+
+**Trois mutations jouées** : durée changée dans le module sans le CSS (1 rouge),
+auréole qui ne disparaît plus en mouvement réduit (1), auréole qui intercepte les
+clics (1). Toutes rouges, vertes après restauration.
