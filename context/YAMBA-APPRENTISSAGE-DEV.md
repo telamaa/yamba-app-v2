@@ -27950,3 +27950,243 @@ de surface. Ce n'est pas l'expérience des quatre autres moyens.
 - **Compter la portée d'un bug** : `grep -rln` sur le composant fautif avant
   d'écrire le correctif. Le chiffre change souvent la façon de corriger — ici il
   a transformé « un écran » en « une ligne qui paie dix fois ».
+
+---
+
+# Chapitre — Se greffer sur un battement, et trois gardes qui corrigent le lot (D188)
+
+> **Ce que ce chapitre apprend.** Comment écrire une fonctionnalité réseau **sans
+> ajouter une seule requête**. Pourquoi une mémoire de processus n'avance qu'au
+> succès, et pourquoi son verrou doit se relâcher à la sortie de session.
+> Pourquoi trois états sur cinq suffisent quand les deux autres s'affichent
+> ailleurs. Et trois gardes du dépôt qui ont corrigé ce lot — dont **un que
+> j'avais écrit pour rougir exactement ce jour-là**.
+
+## 1. Se greffer sur ce qui tourne déjà
+
+Le besoin : savoir que « mon appareil a vu les messages de l'autre » pour écrire
+le marqueur de remise.
+
+Le réflexe serait un nouveau sondage. Mais la liste des conversations se
+rafraîchit **déjà** toutes les vingt secondes, et sa réponse porte, par fil, le
+dernier message et son auteur. L'information est donc **déjà sur le fil** :
+
+```ts
+useEffect(() => {
+  if (!pret) return;
+  void signalerLaRemise(fils.map(…), signalerLesAccuses);
+}, [fils, pret]);
+```
+
+> *Ajouter un sondage pour savoir ce qu'un sondage existant dit déjà serait une
+> facture de batterie pour rien.*
+
+Et une fiche le **verrouille**, parce que c'est le genre de chose qu'un lot
+futur ajoute sans y penser :
+
+```ts
+expect([...s.matchAll(/setInterval\(/g)]).toHaveLength(1);
+```
+
+La leçon générale : **avant d'ouvrir un canal, regardez ce que les canaux ouverts
+transportent déjà.** Ici, zéro requête ajoutée par minute.
+
+## 2. Une mémoire de processus, et trois propriétés qui la rendent sûre
+
+Le serveur accepte un lot **rejouable** (l'écriture n'avance que). On pourrait
+donc tout reposter à chaque battement. Inoffensif — et vingt requêtes inutiles
+par minute.
+
+D'où une mémoire : par fil, l'instant du dernier message déjà signalé. Trois
+propriétés la rendent correcte, et chacune corrige un défaut précis.
+
+**① Elle n'avance qu'au succès.**
+
+```ts
+await poster({ delivered: [...lot.delivered] });
+// On n'adopte la mémoire QU'APRÈS l'acceptation du serveur.
+dejaSignale = apresUnLotAccepte(fils, lot.delivered, dejaSignale);
+```
+
+Inversez les deux lignes et un échec réseau **perd** le lot pour toujours : la
+mémoire croit l'avoir signalé. *Un accusé perdu est un détail ; une file qui
+grossit sans fin est une fuite — mais une mémoire qui mente est les deux.*
+
+Notez que `apresUnLotAccepte` **rend** une table au lieu de muter : c'est ce qui
+rend l'ordre des deux lignes *visible*. Une fonction qui mute en place aurait
+caché le problème.
+
+**② Un verrou contre le chevauchement.**
+
+```ts
+if (envoiEnCours) return 0;
+```
+
+La liste se rafraîchit au focus **et** toutes les vingt secondes. Une requête
+lente laisse partir la suivante, et les deux calculeraient le même lot depuis la
+même mémoire.
+
+**③ L'oubli relâche le verrou.**
+
+```ts
+export function oublierLesAccuses(): void {
+  dejaSignale = new Map();
+  envoiEnCours = false;   // ← celle-ci
+}
+```
+
+> *Un verrou qui ne se relâche qu'au succès doit se relâcher aussi à la sortie.*
+
+Sans cette ligne, une déconnexion pendant un envoi laisse le verrou armé, et le
+compte suivant **ne signale plus jamais rien**. Le défaut serait silencieux et
+permanent.
+
+Et l'oubli est **déclaré au registre** (`enregistrerUnOubli`) : sinon le compte
+suivant hérite d'une mémoire qui lui fait croire qu'il a déjà signalé des fils
+qu'il n'a jamais vus. C'est le P0 de D170 sur une septième mémoire — et *le
+meilleur garde contre une liste incomplète est l'absence de liste*.
+
+## 3. Trois états sur cinq, et c'est la bonne réponse
+
+Le brief demandait cinq états. L'écran en affiche trois, et ce n'est pas un
+raccourci :
+
+| état | où il s'affiche |
+|---|---|
+| envoyé · distribué · lu | **sur la bulle** |
+| envoi en cours | sur le **bouton** (trois points pulsés, D98) |
+| échec | **sous la saisie**, et le texte reste dans le champ (D116 1C) |
+
+Pourquoi : cet écran **n'affiche aucune bulle optimiste**. Le message n'apparaît
+qu'une fois accepté par le serveur. Donc une bulle ne peut pas être « en cours »
+— elle n'existe pas encore.
+
+> *Deux états qui s'affichent déjà au bon endroit n'ont pas à être répétés sur
+> une bulle fantôme.*
+
+Mais le composant garde les cinq branches :
+
+```ts
+return <Icone nom={etat === 'echec' ? 'alerte' : 'horloge'} … />;
+```
+
+*Une branche manquante rendrait `undefined`, et React n'en dirait rien* — pas
+d'erreur, juste un trou à l'écran.
+
+## 4. Une couleur impossible, et ce qu'on fait à la place
+
+Le brief disait « la couleur d'accent Yamba pour Lu ». **La bulle est déjà
+mangue** : mangue sur mangue est invisible.
+
+La décision — le teal, seconde couleur de la charte — est moins intéressante que
+la règle qui l'accompagne :
+
+```ts
+accessibilityLabel={
+  etat === null
+    ? `${message.corps} — ${heure}`
+    : `${message.corps} — ${heure} — ${t(`accuses.etat.${etat}`)}`
+}
+```
+
+> **Un indicateur qui ne se lit qu'à sa teinte est déjà un défaut
+> d'accessibilité.** Et ici le thème n'a aucune couleur sémantique à dépenser,
+> ce qui a déjà imposé cette règle une fois (D178 2b).
+
+La conséquence pratique : la couleur devient un *renfort*, pas le porteur. Si
+demain quelqu'un change le teal, personne ne perd l'information.
+
+## 5. Le piège de la ressemblance de nom
+
+Le catalogue d'icônes contenait déjà `coche-double`. Tentant. Il désigne un
+**sceau de vérification** (`checkmark.seal`), employé pour une identité vérifiée.
+
+> **« Vérifié » n'est pas « reçu ».** Réemployer une icône parce que son nom
+> ressemble est l'erreur que ce catalogue existe pour empêcher.
+
+Et le catalogue s'est défendu : ma première entrée employait `checkmark.circle`,
+**déjà pris**, et une fiche interdit les doublons de symbole — *un doublon y
+serait une erreur de copie*.
+
+## 6. Trois gardes du dépôt ont corrigé ce lot
+
+**① Une fiche écrite pour rougir ce jour-là l'a fait.**
+
+En PR 1, j'avais écrit une fiche épinglant une absence *délibérée* — le serveur
+servait les marqueurs, la projection ne les lisait pas encore — avec ce
+commentaire : *« elle rougira à la seconde où la projection les importera, et
+personne n'aura eu à s'en souvenir. »*
+
+Elle a rougi au premier passage de ce lot.
+
+> **C'est la seule forme de rappel qui survive à l'oubli.** Pas une note, pas un
+> TODO : une assertion qui devient fausse quand le travail est fait.
+
+**② Un recensement qui avait tort à moitié.**
+
+Le dépôt exige que toute fonction exportée de `messages.api.ts` ait un appelant,
+et cherchait `nom(`. Or j'injecte `signalerLesAccuses` **par référence** :
+
+```ts
+void signalerLaRemise(fils.map(…), signalerLesAccuses);   // pas d'appel direct
+```
+
+Deux issues : ajouter une enveloppe `(lot) => signalerLesAccuses(lot)` pour
+satisfaire le grep, ou corriger le grep.
+
+> *Une fonction injectée est employée, et plus rigoureusement qu'une fonction
+> appelée sur place.* **Ajouter une enveloppe aurait été contourner le contrôle
+> au lieu de le corriger** — et la prochaine injection l'aurait refait rougir.
+
+**③ Une de mes bornes était un chiffre inventé.**
+
+```ts
+expect(a.etat[etat].length).toBeGreaterThan(2);   // ← pourquoi 2 ?
+```
+
+Elle a rougi sur **« Lu »** — deux lettres, et le bon mot en français.
+
+> *Une borne qu'on n'a pas de raison de poser finit par refuser la bonne
+> réponse.*
+
+Remplacée par la propriété réelle : le libellé existe et n'est pas vide. Sa
+longueur n'est pas une propriété du produit.
+
+C'est la même famille que les sept raisons trop courtes de D186 — sauf qu'ici le
+seuil avait **tort**, et là il avait **raison**. La différence : on peut dire
+*pourquoi* une raison de recensement doit faire plus de quarante caractères (elle
+doit se comprendre lue seule) ; on ne peut rien dire sur la longueur d'un
+libellé.
+
+## 7. Tenir une promesse de partage au moment prévu
+
+L'en-tête du module partagé disait, en PR 1 :
+
+> *« La constitution du LOT d'accusés à envoyer naîtra avec son premier appelant,
+> au lot natif. On ne partage pas une règle avant d'avoir deux appelants : on ne
+> saurait pas encore ce qu'ils exigent vraiment d'elle. »*
+
+Et c'était juste : en écrivant `lotsASignaler` aujourd'hui, avec un appelant réel
+sous les yeux, trois refus se sont imposés que je n'aurais pas devinés en PR 1 —
+le fil non matérialisé (`id === null`, D124), le fil clos (le serveur s'y tait),
+et le message dont *je* suis l'auteur.
+
+> *Une règle partagée écrite sans appelant est une hypothèse ; écrite avec un
+> appelant, c'est une règle.*
+
+## 8. Pour aller plus loin
+
+- **Injection de dépendance pour franchir une frontière de harnais** : `poster`
+  est injecté dans `signalerLaRemise` pour que le module reste chargeable par un
+  harnais `node` qui ne sait pas résoudre `expo-constants`. C'est A223 payé une
+  fois de plus, et la forme est réutilisable partout où un module pur doit
+  déclencher un effet.
+- **Idempotence côté serveur** : parce que l'écriture n'avance que, le client
+  peut être naïf. C'est l'inverse du réflexe habituel (clé d'idempotence côté
+  client) et c'est plus simple des deux côtés — à condition que la donnée soit un
+  *marqueur monotone* et non un journal.
+- **États locaux vs états serveur** dans une interface de messagerie : la
+  distinction est structurante. Un état local (envoi en cours, échec) appartient à
+  l'appareil qui a tenté le geste ; un état serveur (remis, lu) appartient à la
+  conversation. Les mélanger sur un même indicateur force à inventer une bulle
+  optimiste — et donc une source de vérité de plus.

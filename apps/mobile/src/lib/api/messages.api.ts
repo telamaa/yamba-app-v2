@@ -61,6 +61,21 @@ export function marquerLu(conversationId: string): Promise<unknown> {
   return apiFetch<unknown>(`/messages/conversations/${conversationId}/read`, { method: 'POST' });
 }
 
+/**
+ * D188 — UN LOT D'ACCUSÉS. Le serveur n'AVANCE que les marqueurs (A195), donc
+ * rejouer un lot est sans effet : aucune clé d'idempotence, aucune purge.
+ *
+ * Elle JETTE comme ses voisines, et l'appelant AVALE : un accusé perdu fait voir
+ * « envoyé » vingt secondes de trop à l'autre partie, et interrompre une lecture
+ * pour cela serait pire que le défaut.
+ */
+export function signalerLesAccuses(lot: {
+  delivered?: string[];
+  read?: string[];
+}): Promise<unknown> {
+  return apiFetch<unknown>('/messages/conversations/receipts', { method: 'POST', body: lot });
+}
+
 /** Le catalogue des réponses rapides, traduit par le serveur (D61 2A). */
 export function reponsesRapides(): Promise<unknown> {
   return apiFetch<unknown>('/messages/quick-replies');

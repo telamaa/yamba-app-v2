@@ -48,6 +48,7 @@ export type NomDIcone =
   | 'coche-double'
   | 'document'
   | 'corbeille'
+  | 'deux-coches'
   | 'arbitrage'
   | 'colis'
   | 'courriel'
@@ -115,6 +116,16 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   'coche-double': { sf: 'checkmark.seal', material: 'task-alt', ionicon: 'checkmark-done-circle-outline' },
   document: { sf: 'doc.text', material: 'description', ionicon: 'document-text-outline' },
   corbeille: { sf: 'trash', material: 'delete-outline', ionicon: 'trash-outline' },
+  /**
+   * D188 — DEUX COCHES CÔTE À CÔTE, pour l'accusé de remise et de lecture.
+   *
+   * **`coche-double` existe déjà et ne convient PAS** : il désigne un *sceau de
+   * vérification* (`checkmark.seal` / `task-alt`), employé pour une identité
+   * vérifiée. Le réemployer parce que son nom ressemble serait exactement
+   * l'erreur que ce catalogue existe pour empêcher — *une icône se nomme par ce
+   * qu'elle VEUT DIRE*, et « vérifié » n'est pas « reçu ».
+   */
+  'deux-coches': { sf: 'checkmark.message', material: 'done-all', ionicon: 'checkmark-done' },
   // D151 — quatre noms ajoutés pour que le TYPE d'une notification se voie.
   // Les douze valeurs sont confrontées aux catalogues RÉELS avant d'être
   // écrites : `sf-symbols-typescript` pour Apple, les tables de glyphes

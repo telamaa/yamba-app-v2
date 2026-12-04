@@ -448,29 +448,43 @@ describe('⑦ ce que le lot lit, et ce qu’il ignore ENCORE à dessein', () => 
     expect(lu?.numero.revele).toBe(false);
   });
 
-  it('les deux marqueurs d’accusé sont SERVIS et pas encore LUS — absence délibérée', () => {
+  it('les deux marqueurs d’accusé sont désormais LUS — et cette fiche a rougi pour le dire', () => {
     /**
-     * D181 — le serveur les sert depuis la PR 1 ; l'écran les affichera à la
-     * PR 2. Cette fiche épingle l'absence pour la même raison que celle du
-     * numéro juste au-dessus : **elle rougira à la seconde où la projection
-     * les importera**, et personne n'aura eu à s'en souvenir.
+     * **D188 — CETTE FICHE A FAIT EXACTEMENT CE POUR QUOI ELLE A ÉTÉ ÉCRITE.**
      *
-     * *Une absence délibérée qu'aucune fiche ne nomme est indistinguable d'un
-     * oubli* — et c'est par là que la moitié d'un lot se perd entre deux PR.
+     * En PR 1 (D181), elle épinglait une absence DÉLIBÉRÉE : le serveur servait
+     * les deux marqueurs, la projection ne les lisait pas encore. Son
+     * commentaire disait : *« elle rougira à la seconde où la projection les
+     * importera, et personne n'aura eu à s'en souvenir. »*
+     *
+     * Elle a rougi au premier passage de ce lot. **C'est la seule forme de
+     * rappel qui survive à l'oubli** — la même que celle du numéro de téléphone,
+     * dix lignes plus haut, passée au rouge quand D118 l'a importé.
      */
     const brute = conversationBrute();
-    // Le contrat les porte, donc la fixture les porte.
     expect(typeof brute.counterpartLastReadAt).toBe('string');
     expect(typeof brute.counterpartLastDeliveredAt).toBe('string');
 
     const lu = conversationDeLApi(brute);
     expect(lu).not.toBeNull();
-    // Et la projection ne les a pas encore adoptés.
-    expect(Object.keys(lu as object)).not.toContain('luJusquA');
-    expect(Object.keys(lu as object)).not.toContain('distribueJusquA');
-    expect(sansCommentaires(readFileSync(join(MOBILE, 'src/lib/fil.ts'), 'utf8'))).not.toContain(
-      'counterpartLastReadAt'
+    // La projection les porte, sous les noms du téléphone.
+    expect(lu?.luJusquA).toBe(brute.counterpartLastReadAt);
+    expect(lu?.livreJusquA).toBe(brute.counterpartLastDeliveredAt);
+  });
+
+  it('et un marqueur ABSENT est projeté `null`, pas en chaîne vide', () => {
+    /**
+     * Le serveur les sert `null` sur un fil clos ou en litige (`accusesServis`,
+     * D181). `texteOuNull` doit donc rendre `null` — une chaîne vide
+     * s'intercalerait dans les comparaisons de `etatDeRemise` comme un instant
+     * illisible, et le repli y est `envoye`. Correct, mais pour la mauvaise
+     * raison : *un repli qui marche par accident se casse au prochain refactor.*
+     */
+    const muet = conversationDeLApi(
+      conversationBrute({ counterpartLastReadAt: null, counterpartLastDeliveredAt: null })
     );
+    expect(muet?.luJusquA).toBeNull();
+    expect(muet?.livreJusquA).toBeNull();
   });
 
   it('`meetups` reste ignoré, et c’est une DÉCISION', () => {

@@ -193,8 +193,25 @@ describe('⑤ ce qu’on compte plutôt que de le promettre', () => {
       .filter((chemin) => !chemin.endsWith('messages.api.ts'))
       .map((chemin) => readFileSync(chemin, 'utf8'))
       .join('\n');
+    /**
+     * **D188 — « APPELÉE » NE VEUT PAS DIRE « SUIVIE D'UNE PARENTHÈSE ».**
+     *
+     * Ce balayage ne cherchait que `nom(`. Il a rougi sur `signalerLesAccuses`,
+     * qui est **injectée par référence** dans `signalerLaRemise` — une
+     * dépendance passée en argument, forme que `accuses-en-attente.ts` emploie
+     * précisément pour rester chargeable par le harnais `node` (A223).
+     *
+     * Une fonction injectée est **employée**, et plus rigoureusement qu'une
+     * fonction appelée sur place. *On vise un USAGE, jamais une orthographe* —
+     * et ajouter une enveloppe `(lot) => signalerLesAccuses(lot)` pour
+     * satisfaire un grep aurait été contourner le contrôle au lieu de le
+     * corriger.
+     */
     for (const nom of noms) {
-      expect(`${nom} → ${appelants.includes(`${nom}(`)}`).toBe(`${nom} → true`);
+      const appelee = appelants.includes(`${nom}(`);
+      // Importée puis passée en argument, ou citée seule dans un appel.
+      const injectee = new RegExp(`\\b${nom}\\b(?!\\s*\\()`).test(appelants);
+      expect(`${nom} → ${appelee || injectee}`).toBe(`${nom} → true`);
     }
   });
 });
