@@ -29280,3 +29280,144 @@ documentation en légende.
 - Registre **D194**, **D192** (la dette d'origine), **D144** (un fournisseur non
   configuré se déclare indisponible), **D100** (un défaut écrit des deux côtés
   dérive), **D142** (un mauvais diagnostic coûte plus qu'une absence).
+
+---
+
+# Chapitre — D195 : une échelle de nombres n'est pas un ordre
+
+## 1. Vérifier la dette avant de la rembourser
+
+Le registre disait : *« le site n'a pas de "À faire" »*. Deux entrées l'avaient
+recopié. Trente secondes de lecture ont montré qu'il en avait un, depuis
+longtemps, et qu'il fusionnait déjà les deux rôles.
+
+**À retenir** : *une dette recopiée sans être revérifiée se périme comme
+n'importe quel commentaire.* Avant d'ouvrir un chantier sur la foi d'une note —
+registre, ticket, TODO — allez vérifier qu'elle décrit encore le monde. C'est le
+geste le moins cher d'un lot, et celui qui en change le plus souvent la nature.
+
+## 2. Numéroter, c'est renoncer à ordonner
+
+```ts
+const CARRIER_PRIORITY = { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 };
+```
+
+Trois choses se lisent dans cette ligne :
+
+- le rang **1** porte deux gestes différents : ils sont **ex æquo**, et leur
+  ordre réel tombe sur le critère suivant — ou sur l'ordre du tableau ;
+- le rang **2** n'existe pas : quelqu'un a laissé la place « au cas où », et
+  personne n'a su quoi y mettre ;
+- rien ne dit **pourquoi** `RATE` vaut 3 plutôt que 2.
+
+```ts
+const ORDRE = ['repondre', 'prendre', 'remettre', 'transmettre', 'confirmer', 'noter'] as const;
+```
+
+Une liste de mots n'a ni trou ni ex æquo possible, s'étend en **insérant** un
+mot, et chaque rang peut porter sa raison juste au-dessus.
+
+**À retenir** : *un rang qui ne se nomme pas finit par se partager.* Chaque fois
+que vous voyez un `Record<K, number>` servant à trier, demandez-vous si une liste
+ordonnée ne dirait pas la même chose sans permettre l'ex æquo accidentel.
+
+## 3. Deux classements du même objet ne se comparent pas tout seuls
+
+```ts
+// trips.types.ts : { RESPOND: 0, PICKUP: 1, DELIVER: 2, RATE: 3 }
+// home.types.ts  : { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 }
+```
+
+Deux fichiers voisins, les mêmes quatre gestes, deux ordres différents. Aucun
+test ne pouvait le voir : chacun était cohérent **avec lui-même**.
+
+**À retenir** : les divergences entre deux copies ne se trouvent pas en lisant
+l'une puis l'autre — elles se trouvent en les **mettant côte à côte**, ce qui
+suppose de savoir qu'elles existent. Un `grep` sur la forme (`RESPOND:\s*\d`) les
+révèle en trois secondes.
+
+## 4. Partager la règle, pas la projection
+
+Les deux fronts projettent très différemment (323 lignes d'un côté, des
+adaptateurs de l'autre) et ils ont raison : ils servent deux rendus.
+
+```ts
+export type ChoseClassable = {
+  readonly type: TypeDeChose;
+  readonly echeance: string | null;
+};
+```
+
+**Deux champs.** *Ce qu'on partage se mesure à ce qu'on EXIGE de l'appelant* : si
+le module partagé avait réclamé le modèle complet du téléphone (76 champs), le
+site n'aurait pas pu s'en servir — autrement dit, le partage aurait été refusé.
+
+**À retenir** : quand vous extrayez une règle commune, ne partez pas du type que
+vous avez, partez du **minimum dont la règle a besoin**. Un type structurel
+étroit est ce qui rend une règle réutilisable.
+
+## 5. Un tri partagé ne mute pas son entrée
+
+```ts
+export function classerLesChoses<T extends ChoseClassable>(choses: readonly T[]): T[] {
+  return [...choses].sort(comparerLesChoses);
+}
+```
+
+`Array.prototype.sort` trie **en place**. Sans conséquence sur une liste locale ;
+avec une, quand l'appelant est un cache partagé par trois écrans.
+
+**À retenir** : `readonly T[]` en entrée documente l'intention **et** empêche
+l'oubli. Un utilitaire partagé doit être pur par défaut : vous ne savez pas qui
+l'appellera demain.
+
+## 6. Ne promettez que ce que vous offrez
+
+Mon premier jet faisait ré-exporter au téléphone l'ordre partagé tel quel. Une
+fiche existante a rougi, et son intitulé était la réponse : **« l'ordre est
+nommé, et il ne promet que l'existant »**.
+
+Le téléphone ne produit pas « transmettre le code ». Le lui faire nommer
+annoncerait un geste sans écran.
+
+```ts
+const PAS_ENCORE_SUR_LE_TELEPHONE: readonly TypeDeChose[] = ['transmettre'];
+export const ORDRE = ORDRE_PARTAGE.filter((t) => !PAS_ENCORE_SUR_LE_TELEPHONE.includes(t));
+```
+
+**Dérivé, pas recopié** : les rangs restent ceux du paquet, et la liste
+d'exclusion est elle-même vérifiée contre le recensement.
+
+**À retenir** : partager une règle ne veut pas dire partager ses **cas**. La
+bonne forme est souvent « la liste commune, moins ce que ce front n'offre pas »,
+et cette soustraction doit être explicite et gardée — sinon elle devient une
+divergence silencieuse.
+
+## 7. Une garde qui ne distingue pas deux endroits n'en garde qu'un
+
+```ts
+// ✗ verte même quand l'`include` disparaît : `paths` contient le même chemin
+expect(tsconfig).toMatch(/"\.\.\/\.\.\/packages\/libs\/carrefour\/ordre\.ts"/);
+
+// ✓ lit le tableau `include`, et lui seul
+expect(JSON.parse(tsconfig).include ?? []).toContain("../../packages/libs/carrefour/ordre.ts");
+```
+
+Ma mutation « retirer la ligne de l'`include` » est restée verte. La garde
+cherchait une **chaîne dans un fichier** là où elle devait vérifier une **entrée
+dans une structure**.
+
+**À retenir** : quand vous vérifiez une configuration, analysez-la plutôt que de
+la lire. `JSON.parse` coûte une ligne et distingue ce qu'une expression
+régulière confond. C'est la même leçon que « substituer dans un document
+sérialisé touche sa structure » (D194), vue depuis l'autre bout.
+
+## 8. Pour aller plus loin
+
+- `packages/libs/carrefour/ordre.ts` — l'ordre, ses raisons, le comparateur.
+- `apps/mobile/src/lib/carrefour.ts` — la dérivation par filtre.
+- `apps/user-ui/src/components/dashboard/home/home.types.ts` et
+  `trips/trips.types.ts` — les deux échelles disparues.
+- Registre **D195**, **D180** (partager la règle, pas la projection), **D114**
+  (ne promettre que l'existant), **D110** (une source de vérité qu'on n'importe
+  pas est un commentaire).

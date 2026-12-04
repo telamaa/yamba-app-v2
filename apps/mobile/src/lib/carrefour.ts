@@ -20,41 +20,53 @@
  * l'avait prévu. La fiche a donc changé de camp deux fois en deux lots —
  * c'est la seule forme de rappel qui survive à l'oubli.
  *
- * ── L'ORDRE EST NOMMÉ, PAS NUMÉROTÉ ─────────────────────────────────────
- * Le site classe par `{ RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 }` : une
- * échelle à trous, où personne ne sait ce que vaudrait un 2. Ici l'ordre est
- * une LISTE de noms — on le lit, on l'étend en insérant un mot, et aucune
- * valeur n'est à inventer.
+ * ── L'ORDRE EST NOMMÉ, PAS NUMÉROTÉ — ET IL A DÉMÉNAGÉ (D195) ────────────
+ * Ce fichier dénonçait, depuis D114, l'échelle à trous du site
+ * (`{ RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 }`, où le rang 1 portait
+ * QUATRE choses et le rang 2 n'existait pas). Le constat était juste et
+ * personne n'était allé voir : *un commentaire qui dénonce un défaut n'est pas
+ * une garde, c'est un témoin.*
+ *
+ * L'ordre vit désormais dans `@packages/carrefour/ordre`, lu par les DEUX
+ * fronts. Ce module le ré-exporte pour que ses onze appelants ne changent pas
+ * d'une ligne — *un déménagement qui casse ses appelants se discute ; un
+ * déménagement invisible se fait* (D180 1A).
  */
+import {
+  ORDRE as ORDRE_PARTAGE,
+  classerLesChoses,
+  type TypeDeChose,
+} from '@packages/carrefour/ordre';
+
 import type { DemandeDeLaListe } from '@/lib/mes-demandes';
 import { peut, sectionDeLaDemande } from '@/lib/mes-demandes';
 import type { EnvoiDeLaListe } from '@/lib/mes-envois';
 import { actionMiseEnAvant } from '@/lib/mes-envois';
 
-/** Ce qu'il y a à faire, du plus pressant au moins pressant. */
-export type TypeDeChose = 'repondre' | 'prendre' | 'remettre' | 'confirmer' | 'noter';
+/** Ce qu'il y a à faire — le type vit dans le paquet partagé. */
+export type { TypeDeChose };
 
 /**
- * L'ordre de traitement, et sa raison :
- *   ① RÉPONDRE — c'est le seul où quelqu'un d'AUTRE perd quelque chose si
- *     l'on tarde : la demande meurt en 24 h et l'Expéditeur perd son colis ;
- *   ② PRENDRE EN CHARGE — quelqu'un attend DEBOUT avec un colis, et le
- *     trajet part : c'est le seul geste de la liste qui ait un rendez-vous.
- *     Il passe donc devant tout ce qui peut se faire assis ;
- *   ③ REMETTRE — quelqu'un attend le colis, et rien n'avance avant ce
- *     geste : il passe après PRENDRE (on ne remet pas ce qu'on n'a pas
- *     pris) et avant CONFIRMER (qui, lui, se débloque seul) ;
- *   ④ CONFIRMER — l'argent du Voyageur est bloqué tant qu'on ne confirme
- *     pas ; cela se débloque tout seul, mais plus tard ;
- *   ⑤ NOTER — personne n'attend après, c'est une dette de politesse.
+ * Ce que le téléphone ne produit PAS — et qui ne doit donc pas figurer dans son
+ * ordre.
+ *
+ * « transmettre le code » existe sur le site, pas ici : l'ajouter ferait
+ * apparaître une ligne de plus sur l'écran d'un membre, ce qui est un arbitrage
+ * de produit. *Le carrefour ne nomme que ce qu'on peut FAIRE aujourd'hui dans
+ * cette app* — D114 avait laissé `pickup` et `deliver` dehors pour cette raison
+ * exacte, jusqu'à ce que leurs écrans naissent.
  */
-export const ORDRE: readonly TypeDeChose[] = [
-  'repondre',
-  'prendre',
-  'remettre',
-  'confirmer',
-  'noter',
-];
+const PAS_ENCORE_SUR_LE_TELEPHONE: readonly TypeDeChose[] = ['transmettre'];
+
+/**
+ * L'ordre et ses raisons vivent dans `@packages/carrefour/ordre`. Celui-ci en
+ * est DÉRIVÉ, jamais recopié : les rangs restent ceux du paquet, et seuls les
+ * types que ce front n'offre pas en sortent. Le jour où l'un d'eux arrive, il
+ * suffit de le retirer de la liste ci-dessus — et il reprend son rang nommé.
+ */
+export const ORDRE: readonly TypeDeChose[] = ORDRE_PARTAGE.filter(
+  (type) => !PAS_ENCORE_SUR_LE_TELEPHONE.includes(type)
+);
 
 export type ChoseQuiAttend =
   | { type: 'repondre'; id: string; echeance: string | null; demande: DemandeDeLaListe }
@@ -62,13 +74,6 @@ export type ChoseQuiAttend =
   | { type: 'remettre'; id: string; echeance: string | null; demande: DemandeDeLaListe }
   | { type: 'confirmer'; id: string; echeance: string | null; envoi: EnvoiDeLaListe }
   | { type: 'noter'; id: string; echeance: string | null; envoi: EnvoiDeLaListe };
-
-/** L'instant d'une échéance, ou `null` si elle est absente ou illisible. */
-function instant(iso: string | null): number | null {
-  if (iso === null) return null;
-  const t = new Date(iso).getTime();
-  return Number.isNaN(t) ? null : t;
-}
 
 /**
  * Tout ce qui attend, dans l'ordre : par TYPE d'abord, par échéance ensuite.
@@ -115,15 +120,7 @@ export function choseQuiAttendent(
     }
   }
 
-  return choses.sort((a, b) => {
-    const parType = ORDRE.indexOf(a.type) - ORDRE.indexOf(b.type);
-    if (parType !== 0) return parType;
-    const ta = instant(a.echeance);
-    const tb = instant(b.echeance);
-    if (ta === null) return tb === null ? 0 : 1;
-    if (tb === null) return -1;
-    return ta - tb;
-  });
+  return classerLesChoses(choses);
 }
 
 /**

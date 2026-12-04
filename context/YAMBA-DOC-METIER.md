@@ -14132,3 +14132,64 @@ Le garde-fou le dira au moment exact où ça comptera.
 | 8 | La recenser sans la documenter dans l'exemple | une fiche **rougit** |
 | 9 | Retirer `environment` d'un profil | une fiche **rougit** |
 | 10 | Ouvrir l'app en développement sans aucune variable | **elle marche** — la déduction locale est la bonne |
+
+---
+
+# D195 — Les deux carrefours classent pareil — 04/12/2026
+
+## Le besoin
+
+Un membre regarde son téléphone, puis son navigateur. Ce qui l'attend doit
+apparaître **dans le même ordre** — sans quoi il doit réapprendre où regarder.
+
+La dette telle qu'elle était écrite (D169 4A) disait : *« le site n'a pas de
+"À faire" »*. **C'était inexact** : le site en a un depuis longtemps, sur
+l'accueil de son tableau de bord, et il fusionne déjà les deux rôles. *Une dette
+recopiée sans être revérifiée se périme comme n'importe quel commentaire.*
+
+Le vrai défaut était ailleurs, et il se compte. Le téléphone ordonne par une
+**liste de mots**, chacun portant sa raison. Le site ordonnait par une **échelle
+de nombres** — et cette échelle avait un rang qui portait **quatre choses
+différentes**, tandis qu'un autre n'existait pas. Pire : le site en avait
+**deux**, contradictoires entre elles, dans deux fichiers voisins.
+
+Conséquence pour le membre : trois gestes que le téléphone distingue
+(« prendre en charge », « remettre », « confirmer ») arrivaient en vrac sur le
+site, leur ordre décidé par l'échéance — ou par le hasard quand aucun n'en avait.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-ORD-01** | Ce qui attend le membre apparaît **dans le même ordre** sur les deux fronts. |
+| **RG-ORD-02** | L'ordre est une **liste de mots**, jamais une échelle de nombres : on la lit, on l'étend en insérant un mot, et aucune valeur n'est à deviner. |
+| **RG-ORD-03** | **Chaque rang porte sa raison écrite** — un ordre sans raisons se réordonne au premier avis contraire. |
+| **RG-ORD-04** | Chaque front ne nomme que ce qu'il **offre vraiment** : promettre un geste sans écran recrée « une porte vers rien ». |
+| **RG-ORD-05** | Ce que les deux fronts ne proposent pas à l'identique est **recensé avec sa raison**, et le recensement rougit le jour où ils se rejoignent. |
+| **RG-ORD-06** | On partage **l'ordre**, pas la **densité** : un écran large peut en montrer plus. |
+
+## L'ordre, et ses raisons
+
+| | Geste | Pourquoi là |
+|---|---|---|
+| ① | **Répondre** | le seul où quelqu'un d'autre perd quelque chose : la demande meurt en 24 h |
+| ② | **Prendre en charge** | quelqu'un attend debout, et le trajet part — le seul geste qui ait un rendez-vous |
+| ③ | **Remettre** | quelqu'un attend le colis, rien n'avance avant |
+| ④ | **Transmettre le code** | même famille, sans rendez-vous — *site seulement pour l'instant* |
+| ⑤ | **Confirmer** | l'argent du Voyageur dort, mais cela se débloque tout seul |
+| ⑥ | **Noter** | personne n'attend après : une dette de politesse |
+
+## Tests d'acceptation
+
+**Un compte ayant plusieurs choses en attente, vues sur les deux fronts.**
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Une demande à répondre + un colis à noter | la demande **en premier**, des deux côtés |
+| 2 | Une prise en charge + une remise | la prise en charge **devant**, des deux côtés |
+| 3 | Une remise + une confirmation | la remise **devant** |
+| 4 | Deux demandes à répondre | **la plus urgente devant** |
+| 5 | Une chose sans échéance + une avec, **même type** | celle qui a une échéance **devant** |
+| 6 | Une chose sans échéance d'un type **plus pressant** | elle reste devant, malgré l'absence de date |
+| 7 | Comparer l'accueil du site et l'onglet Suivi | **même ordre**, densités possiblement différentes |
+| 8 | « Transmettre le code » | visible sur le site, **absent du téléphone** — écart connu et recensé |

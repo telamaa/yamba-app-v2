@@ -26,6 +26,7 @@
       "@packages/api-contracts/locale": ["../../packages/libs/api-contracts/src/locale.ts"],
       "@packages/api-contracts/theme": ["../../packages/libs/api-contracts/src/theme.ts"],
       "@packages/legal/versions": ["../../packages/libs/legal/versions.ts"],
+      "@packages/carrefour/ordre": ["../../packages/libs/carrefour/ordre.ts"],
       "@packages/demandes/sections": ["../../packages/libs/demandes/sections.ts"],
       "@packages/reussite/mesures": ["../../packages/libs/reussite/mesures.ts"],
       "@packages/accuses-de-lecture/etats": ["../../packages/libs/accuses-de-lecture/etats.ts"],

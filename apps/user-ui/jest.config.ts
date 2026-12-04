@@ -49,6 +49,7 @@ export default {
     // deux lignes compte, jest prend la PREMIÈRE qui correspond.
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',
     '^@packages/libs/maintenance$': '<rootDir>/../../packages/libs/maintenance/index.ts',
+    '^@packages/carrefour/ordre$': '<rootDir>/../../packages/libs/carrefour/ordre.ts',
     '^@packages/demandes/sections$': '<rootDir>/../../packages/libs/demandes/sections.ts',
     '^@packages/reussite/mesures$': '<rootDir>/../../packages/libs/reussite/mesures.ts',
     '^@packages/accuses-de-lecture/etats$': '<rootDir>/../../packages/libs/accuses-de-lecture/etats.ts',

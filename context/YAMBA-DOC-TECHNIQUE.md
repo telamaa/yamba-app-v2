@@ -33773,3 +33773,135 @@ défaut qui ne vit que dans un `.spec.ts` est invisible à jest.*
 | `npm ci --dry-run` | — | **verrou en phase** |
 
 Sept mutations jouées, sept rouges (dont deux rejouées après avoir visé à côté).
+
+---
+
+# D195 — Les deux carrefours classent pareil
+
+## La dette était mal écrite, et il faut le dire avant de la rembourser
+
+D169 4A : *« le site n'a **pas** de "À faire" (le carrefour D114 est mobile
+seulement) »*. D180 l'a recopié en renvoyant au lot 4b.
+
+**C'est inexact.** `home.types.ts` porte `deriveHomeActions`, qui fusionne les
+deux rôles, trie, et s'affiche sur l'accueil du tableau de bord avec une pastille
+de rôle. *Une dette recopiée sans être revérifiée se périme comme n'importe quel
+commentaire* — le défaut que D110 a corrigé dans le code, commis ici dans le
+registre.
+
+## Le vrai défaut se compte
+
+```ts
+// apps/user-ui/src/components/dashboard/home/home.types.ts   (avant)
+const CARRIER_PRIORITY = { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 };
+function shipmentActionPriority(item) {
+  if (item.status === "PICKED_UP" && !item.hasTrackingEvents) return 1;  // code à transmettre
+  if (item.status === "DELIVERED") return 1;                             // vérification J+4
+  return 3;                                                              // non noté
+}
+```
+
+| rang | ce qu'il portait |
+|---|---|
+| 0 | RESPOND |
+| **1** | **PICKUP · DELIVER · code à transmettre · vérification J+4** |
+| 2 | *(inutilisé)* |
+| 3 | RATE · non noté |
+
+*Une échelle à trous n'est pas un classement, c'est un classement abandonné en
+route.* L'en-tête de `carrefour.ts` le dénonçait **nommément depuis D114**, et
+personne n'était allé voir : *un commentaire qui dénonce un défaut n'est pas une
+garde, c'est un témoin.*
+
+### Et le site en avait DEUX, contradictoires
+
+```ts
+// trips.types.ts : { RESPOND: 0, PICKUP: 1, DELIVER: 2, RATE: 3 }   ← correcte
+// home.types.ts  : { RESPOND: 0, PICKUP: 1, DELIVER: 1, RATE: 3 }   ← ex æquo
+```
+
+Deux classements des **mêmes quatre gestes**, dans le même front, et rien ne
+disait lequel faisait foi. *Deux classements du même objet ne se comparent jamais
+tant qu'on ne les met pas côte à côte.*
+
+## La correction : l'ordre descend dans un paquet
+
+```ts
+// packages/libs/carrefour/ordre.ts — pur, zéro import
+export const ORDRE = ['repondre','prendre','remettre','transmettre','confirmer','noter'] as const;
+export function comparerLesChoses(a: ChoseClassable, b: ChoseClassable): number
+export function classerLesChoses<T extends ChoseClassable>(choses: readonly T[]): T[]
+```
+
+`ChoseClassable = { type, echeance }` — **deux champs**. *Ce qu'on partage se
+mesure à ce qu'on EXIGE de l'appelant* (D180 1B) : réclamer les 76 champs du
+modèle du téléphone, ce serait refuser le partage.
+
+Et `classerLesChoses` **ne mute pas son entrée** : l'appelant du site est un
+cache partagé par trois écrans (D180 1C).
+
+### Sept déclarations, dont celle qu'on oublie
+
+Un paquet consommé par les deux fronts se déclare dans les deux `tsconfig` du
+téléphone, les deux du site, les deux `jest.config` — **et l'`include` du site**,
+sans quoi TS6307. La fiche vérifie les sept, et l'`include` **séparément**.
+
+## Ce qu'une fiche existante a corrigé dans mon dessin
+
+Premier jet : le téléphone ré-exportait l'ordre partagé tel quel, six rangs.
+`carrefour.spec.ts` a rougi — son titre dit tout : **« l'ordre est nommé, et il
+ne promet que l'existant »**.
+
+Le téléphone ne produit pas « transmettre le code ». Lui faire nommer ce geste
+promettrait ce qu'il n'offre pas — exactement « une porte vers rien », que D114
+avait écartée en laissant `pickup` et `deliver` dehors jusqu'à la naissance de
+leurs écrans.
+
+```ts
+// apps/mobile/src/lib/carrefour.ts
+const PAS_ENCORE_SUR_LE_TELEPHONE: readonly TypeDeChose[] = ['transmettre'];
+export const ORDRE: readonly TypeDeChose[] =
+  ORDRE_PARTAGE.filter((type) => !PAS_ENCORE_SUR_LE_TELEPHONE.includes(type));
+```
+
+**Dérivé, jamais recopié** : les rangs restent ceux du paquet, seuls les types
+absents en sortent. Le jour où l'un arrive, on le retire d'une liste et il
+reprend son rang nommé. Et la fiche vérifie que ce qui est filtré est
+**exactement** ce que le recensement nomme.
+
+## Ce que le déménagement a prouvé
+
+```
+mobile : 2 942 / 2 942 ✅ après la bascule, sans toucher un seul appelant
+```
+
+*Un déménagement qui casse ses appelants se discute ; un déménagement invisible
+se fait* (D180 1A).
+
+## Une mutation a trouvé une garde faible
+
+```ts
+// ✗ passe au vert quand l'`include` disparaît : `paths` contient le même chemin
+expect(tsconfigDuSite).toMatch(/"\.\.\/\.\.\/packages\/libs\/carrefour\/ordre\.ts"/);
+
+// ✓ lit le tableau `include`, et lui seul
+const { include } = JSON.parse(lire(SITE, "tsconfig.json").replace(/^\s*\/\/.*$/gm, ""));
+expect(include ?? []).toContain("../../packages/libs/carrefour/ordre.ts");
+```
+
+*Une garde qui ne distingue pas deux endroits n'en garde qu'un.* Trouvé en
+mutant, pas en relisant.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Échelles de priorité sur le site | **2**, contradictoires | **0** |
+| Rang portant plusieurs gestes | **1 rang, 4 gestes** | **0** |
+| Rang inutilisé | 1 (le « 2 ») | 0 |
+| Ordre partagé | — | **6 rangs nommés, avec leurs raisons** |
+| Fiches mobile | 2 942 (132 suites) | **2 942** (inchangé) |
+| Fiches user-ui | 873 (52 suites) | **895** (53) |
+| Typechecks | 11/11 | **11/11** |
+
+Six mutations jouées, six rouges — dont une qui a fait renforcer une garde.
