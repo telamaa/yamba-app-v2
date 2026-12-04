@@ -21,7 +21,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -38,6 +38,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
 import { estFavori, oublierLEcart, useVersionDesFavoris } from '@/lib/favoris-state'; // D148 1A
+import { BandeauDannulation } from '@/components/ui/bandeau-dannulation'; // P1
+import { FENETRE_DANNULATION_MS } from '@/lib/retrait-annulable'; // P1
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { countryName } from '@/lib/country-name';
@@ -245,38 +247,6 @@ function SegmentedControl({
  * composant défini dans un render change d'identité à chaque rendu et fait
  * remonter son sous-arbre (D148 1B — c'est le défaut du focus perdu).
  */
-function Retirable({ trip }: { trip: TripSearchResult }) {
-  const t = useTranslations('favorites');
-  const theme = useTheme();
-  const retire = !estFavori(trip.id, trip.isFavorite);
-
-  if (!retire) return <TripResultCard trip={trip} />;
-
-  return (
-    <View>
-      {/* `pointerEvents: none` : la carte atténuée n'est plus tapable — sinon un
-          toucher ouvrirait un trajet que le membre vient de retirer. */}
-      <View style={styles.retire} pointerEvents="none">
-        <TripResultCard trip={trip} />
-      </View>
-      <View style={styles.retireBarre}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('trips.removed')}
-        </ThemedText>
-        <Pressable
-          onPress={() => oublierLEcart(trip.id)}
-          accessibilityRole="button"
-          accessibilityLabel={t('trips.undo')}
-          hitSlop={12}>
-          <ThemedText type="linkPrimary" style={{ color: theme.tint }}>
-            {t('trips.undo')}
-          </ThemedText>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
 /* ── Segment « Trajets » ─────────────────────────────────────────────────── */
 
 function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
@@ -284,37 +254,96 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
   const [showPast, setShowPast] = useState(false);
 
   /**
-   * **D148 1A — LE RETRAIT SE VOIT ICI, SANS RECHARGER.** L'écran gardait sa
-   * liste dans un `useState` chargé UNE fois : retirer un favori laissait
-   * l'élément en place, cœur décoché — le symptôme ② du retour de recette.
-   *
-   * On s'abonne à la VERSION de la mémoire plutôt qu'à chaque trajet : un hook
-   * par trajet ferait varier le nombre de hooks avec la longueur de la liste,
-   * ce que React interdit. La version change à chaque écriture, le filtre
-   * ci-dessous est pur, et `estFavori` tranche trajet par trajet.
+   * **D148 1A GARDE SA RAISON, ET PERD SA FORME (P1).** On s'abonne à la VERSION
+   * de la mémoire plutôt qu'à chaque trajet : un hook par trajet ferait varier
+   * le nombre de hooks avec la longueur de la liste, ce que React interdit. La
+   * version change à chaque écriture, le filtre ci-dessous est pur, et
+   * `estFavori` tranche trajet par trajet.
    *
    * *Rien n'est rechargé* : le serveur reste la source, l'écart local ne fait
-   * que masquer. C'est aussi ce qui rend l'annulation gratuite — oublier
-   * l'écart fait réapparaître la ligne, sans aller-retour.
+   * que masquer. C'est ce qui rend l'annulation GRATUITE — oublier l'écart fait
+   * réapparaître la ligne, sans aller-retour. **Ce qui change, c'est que la
+   * carte S'EN VA au lieu de s'atténuer sur place** : une carte encore présente
+   * dit « rien ne s'est passé », quelle que soit son opacité.
    */
   useVersionDesFavoris();
+
+  /**
+   * **LE RETRAIT EST DÉRIVÉ, PAS NOTIFIÉ.** Le cœur vit dans la carte, loin
+   * d'ici ; plutôt que de faire remonter un événement à travers deux niveaux,
+   * cet effet compare la liste à l'écart local et en déduit ce qui vient de
+   * partir. Deux avantages : **aucun changement à `favoris-state.ts`** (le
+   * module est touché par un autre lot en cours, et deux lots sur un même
+   * fichier se heurtent), et un retrait déclenché depuis N'IMPORTE OÙ — la
+   * fiche du trajet, une page de résultats — est vu ici de la même façon.
+   */
+  const [annonce, setAnnonce] = useState<string | null>(null);
+  const partis = trips.filter((trip) => !estFavori(trip.id, trip.isFavorite)).map((tr) => tr.id);
+  const signature = partis.join(',');
+
+  useEffect(() => {
+    // Un retrait ANNULÉ vide la liste : le bandeau se referme de lui-même,
+    // sans qu'aucun code ne le lui dise.
+    setAnnonce(partis.length === 0 ? null : partis[partis.length - 1]);
+  }, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /**
+   * La fenêtre d'annulation se referme d'elle-même. **Le `setTimeout` est
+   * ré-armé à chaque nouveau retrait** (la clé de l'effet est la signature), ce
+   * qui est le comportement voulu : retirer un deuxième favori rouvre la
+   * fenêtre entière plutôt que d'hériter du reste de la précédente.
+   */
+  useEffect(() => {
+    if (annonce === null) return;
+    const minuteur = setTimeout(() => setAnnonce(null), FENETRE_DANNULATION_MS);
+    return () => clearTimeout(minuteur);
+  }, [annonce]);
 
   // D46 : un favori survit à la fin du trajet. On montre les ENCORE EN LIGNE,
   // et les passés restent accessibles d'un toucher — jamais supprimés.
   const now = Date.now();
   const isPast = (trip: TripSearchResult) =>
     typeof trip.departureAt === 'string' && new Date(trip.departureAt).getTime() <= now;
-  const active = trips.filter((trip) => !isPast(trip));
-  const past = trips.filter(isPast);
+  // **Le retrait filtre AVANT la date.** L'ordre compte : un trajet retiré ne
+  // doit réapparaître ni dans la liste active, ni sous « trajets passés ».
+  const restants = trips.filter((trip) => estFavori(trip.id, trip.isFavorite));
+  const active = restants.filter((trip) => !isPast(trip));
+  const past = restants.filter(isPast);
 
-  if (trips.length === 0) {
-    return <EtatVide icon="heart-outline" titre={t('trips.emptyTitle')} corps={t('trips.emptyBody')} />;
+  /**
+   * **L'ÉTAT VIDE SE JUGE SUR CE QUI RESTE, et c'est le dernier retrait qui le
+   * révèle.** `trips.length === 0` aurait gardé la liste « non vide » après le
+   * retrait du dernier favori : écran blanc, sans phrase. *Un écran vide sans
+   * phrase se lit comme un chargement qui n'a jamais fini.*
+   *
+   * Mais le bandeau doit SURVIVRE à l'état vide — sinon retirer son dernier
+   * favori ôterait du même geste le moyen de l'annuler.
+   */
+  if (restants.length === 0) {
+    return (
+      <>
+        <EtatVide icon="heart-outline" titre={t('trips.emptyTitle')} corps={t('trips.emptyBody')} />
+        <BandeauDannulation
+          visible={annonce !== null}
+          message={t('trips.removed')}
+          libelleDeLAction={t('trips.undo')}
+          onAnnulerAction={() => {
+            if (annonce !== null) oublierLEcart(annonce);
+          }}
+        />
+      </>
+    );
   }
 
   return (
     <View style={styles.list}>
+      {/* **`TripResultCard` NUE : le composant `Retirable` a disparu.** Il
+          n'existait que pour rendre la carte atténuée avec sa barre d'annulation
+          sous elle ; une carte retirée n'est plus rendue du tout, donc son
+          enveloppe n'a plus d'objet. *Supprimer le composant plutôt que de le
+          vider est ce qui empêche quelqu'un de le réutiliser dans six mois.* */}
       {active.map((trip) => (
-        <Retirable key={trip.id} trip={trip} />
+        <TripResultCard key={trip.id} trip={trip} />
       ))}
 
       {past.length > 0 && (
@@ -329,9 +358,18 @@ function TripsSegment({ trips }: { trips: TripSearchResult[] }) {
             </ThemedText>
             <Ionicons name={showPast ? 'chevron-up' : 'chevron-down'} size={14} color="#94A3B8" />
           </Pressable>
-          {showPast && past.map((trip) => <Retirable key={trip.id} trip={trip} />)}
+          {showPast && past.map((trip) => <TripResultCard key={trip.id} trip={trip} />)}
         </>
       )}
+
+      <BandeauDannulation
+        visible={annonce !== null}
+        message={t('trips.removed')}
+        libelleDeLAction={t('trips.undo')}
+        onAnnulerAction={() => {
+          if (annonce !== null) oublierLEcart(annonce);
+        }}
+      />
     </View>
   );
 }
@@ -696,20 +734,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     paddingTop: Spacing.four,
-  },
-  // D148 1A — la carte d'un favori retiré : visible, mais clairement sortie.
-  // 0,4 et non 0,2 : il faut encore RECONNAÎTRE le trajet pour décider d'annuler.
-  retire: { opacity: 0.4 },
-  retireBarre: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    paddingTop: 6,
-    // 44 pt : la cible tactile minimale d'Apple, contenue dans les 48 dp de
-    // Material (lib/icones.ts) — un « Annuler » qu'on rate est un « Annuler »
-    // qui n'existe pas.
-    minHeight: 44,
   },
   spinner: {
     paddingTop: Spacing.four,
