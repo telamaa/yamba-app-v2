@@ -13,6 +13,7 @@
   "sections": {
     "home": "Home",
     "trips": "My trips",
+    "deals": "Requests received",
     "shipments": "My shipments",
     "create": "Create a trip",
     "messages": "Messages",

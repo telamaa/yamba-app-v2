@@ -13,6 +13,7 @@
   "sections": {
     "home": "Accueil",
     "trips": "Mes trajets",
+    "deals": "Demandes reçues",
     "shipments": "Mes envois",
     "create": "Créer un trajet",
     "messages": "Messages",

@@ -1,26 +1,17 @@
-import {
-  Home,
-  Zap,
-  Package,
-  MessageSquare,
-  Bell,
-  BellRing,
-  Heart,
-  Wallet,
-  Landmark,
-  User,
-  UserPlus,
-  Globe,
-  Shield,
-  Settings,
-  HelpCircle,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, BellRing, Globe, Heart, HelpCircle, Home, Inbox, Landmark, MessageSquare, Package, Settings, Shield, User, UserPlus, Wallet, Zap, type LucideIcon } from "lucide-react";
 
 export type SectionKey =
   | "home"
   | "trips"
   | "shipments"
+  /**
+   * D180 lot 4a — **« Demandes reçues », la troisième porte du groupe
+   * « Activité ».** D169 l'avait NOMMÉE comme un écart web/mobile non fait :
+   * sur le site, les demandes d'un Voyageur n'étaient visibles que par TRAJET
+   * (une bande dans la fiche, A44), donc quatre trajets demandaient quatre
+   * pages pour savoir ce qu'on attend de vous.
+   */
+  | "deals"
   | "create" // ⚠️ hors nav (action, pas destination) — segment conservé pour compat
   | "messages"
   | "notifications"
@@ -95,6 +86,11 @@ export const NAV_GROUPS: NavGroup[] = [
     labelKey: "activity",
     items: [
       { key: "trips", icon: Zap, labelKey: "trips" },
+      // D180 lot 4a — l'ordre du TÉLÉPHONE : trajets, demandes, envois. *Le
+      // membre qui passe d'un écran à l'autre ne doit pas réapprendre où
+      // regarder* (D134 1A, qui avait aligné le mobile sur le site ; cette
+      // fois c'est le site qui s'aligne).
+      { key: "deals", icon: Inbox, labelKey: "deals" },
       { key: "shipments", icon: Package, labelKey: "shipments" },
     ],
   },

@@ -3,6 +3,7 @@
 import { SectionKey } from "@/app/[locale]/dashboard/dashboard.config";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import MyTrips from "@/components/dashboard/sections/MyTrips";
+import MyDeals from "@/components/dashboard/sections/MyDeals";
 import MyShipments from "@/components/dashboard/sections/MyShipments";
 import CreateTrip from "@/components/dashboard/sections/CreateTrip";
 import Messages from "@/components/dashboard/sections/Messages";
@@ -28,6 +29,10 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
       return <HomeSection copy={copy} />;
     case "trips":
       return <MyTrips copy={copy} />;
+    // D180 lot 4a — la troisième porte du groupe « Activité », nommée par D169
+    // comme un écart web/mobile et laissée à faire.
+    case "deals":
+      return <MyDeals copy={copy} isFr={isFr} />;
     case "shipments":
       return <MyShipments copy={copy} />;
     case "create":

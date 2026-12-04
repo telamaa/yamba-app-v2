@@ -31331,3 +31331,114 @@ fusion ne peut pas être créé.
 > ***Une PR en conflit n'a pas une CI « en attente » : elle n'a PAS de CI.*** Et seul le COMPTAGE
 > le montre — la couleur, elle, était verte. C'est exactement pourquoi ce dépôt écrit « CI OK se
 > vérifie en comptant les checks, pas à leur couleur ».
+
+---
+
+# D180 (lot 4a) — « Demandes reçues », la troisième porte du site — 04/12/2026
+
+## L'écart était déjà écrit, et c'est ce qui rend ce lot court
+
+L'entrée **D169 4A** dit, mot pour mot :
+
+> *« Deux vrais écarts web/mobile sont NOMMÉS et renvoyés au lot 4b : le site n'a pas de « À
+> faire » […] et son groupe « Activité » n'a que deux portes sur trois (pas de « Demandes
+> reçues »). »*
+
+Aucun audit à refaire. **Une dette nommée se rembourse ; une dette promise s'oublie** — celle-ci
+était comptée, et ce lot en prend la moitié (le « À faire » du site reste au lot 4b).
+
+## Ce que le site faisait
+
+Les demandes d'un Voyageur n'étaient visibles que **par trajet** (`TripDealsSection`, une bande
+dans la fiche d'un trajet — A44). Un Voyageur qui publie quatre trajets devait ouvrir **quatre
+pages** pour savoir ce qu'on attend de lui, là où le téléphone le dit en une (D113).
+
+## La décision : on partage la règle, pas la projection
+
+Les deux fronts projettent `GET /me/deals` à leur façon — 323 lignes côté téléphone, un adaptateur
+côté site — et **elles n'ont aucune raison d'être identiques** : elles servent deux rendus.
+
+Ce qui n'a pas le droit de diverger est le **classement** : dans quelle section tombe une demande,
+dans quel ordre, à partir de quand elle est urgente.
+
+> *Un Voyageur qui regarde son téléphone puis son navigateur doit voir les mêmes demandes aux
+> mêmes endroits.*
+
+Les cinq règles descendent donc dans `packages/libs/demandes/sections.ts`, et le téléphone
+**ré-exporte** :
+
+```ts
+export {
+  SECTIONS, compteARepondre, grouperLesDemandes, sectionDeLaDemande, urgenceDeLaDemande,
+} from '@packages/demandes/sections';
+```
+
+Ses **onze appelants ne changent pas d'une ligne**, et la preuve est que ses **2 806 fiches sont
+restées vertes**. *Un déménagement qui casse ses appelants se discute ; un déménagement invisible
+se fait.*
+
+## Un type structurel de trois champs, et c'est ce qui rend le partage possible
+
+```ts
+export type DemandeClassable = {
+  readonly statut: string;
+  readonly expireLe: string | null;
+  readonly actions: readonly string[];
+};
+```
+
+Sans lui, « partager » aurait voulu dire faire adopter au site les **76 champs** du modèle du
+téléphone — c'est-à-dire refuser le partage.
+
+> **Ce qu'on partage se mesure à ce qu'on EXIGE de l'appelant.**
+
+## Un défaut qui dormait dans un front se réveille en en servant deux
+
+La version d'origine triait **sur place** :
+
+```ts
+dedans.sort((a, b) => …);   // mute le tableau reçu
+```
+
+Sans conséquence sur le téléphone (une liste locale). Sur le site, l'appelant est un **cache
+TanStack Query partagé par trois écrans** : trier sur place modifierait ce que les trois voient.
+La version partagée copie avant de trier.
+
+## Deux replis nommés, parce qu'un classement doit être TOTAL
+
+- **un statut inconnu du client** tombe en « en cours », pas dans le vide. Le serveur peut ajouter
+  un statut ; un client qui le classerait nulle part ferait **disparaître** la demande de l'écran —
+  *une demande invisible est pire qu'une demande mal rangée* ;
+- **une échéance illisible** est traitée comme absente, donc placée en dernier plutôt qu'au
+  hasard. C'est le défaut `formatExpiresIn` d'A224 lot 3 : *toute comparaison avec `NaN` est
+  fausse*, donc une date cassée s'intercale n'importe où.
+
+## La section du site ne charge pas, et n'agit pas
+
+**Aucune requête ajoutée** : `useMyDeals` lit `/me/deals` depuis A44, avec un cache partagé par
+trois écrans. La section **compose**.
+
+**Aucune action** : accepter ou refuser reste sur `/carrier/deals/{id}`, qui existe et porte ses
+garde-fous. *Une liste qui agit duplique les règles de la page qui agit* — et un refus mal câblé
+sur une liste engage le Voyageur **sans qu'il ait lu le colis**.
+
+L'urgence se dit **en mots** (« Bientôt », « Aujourd'hui ») et pas seulement par une teinte : un
+membre qui ne distingue pas deux couleurs lit la même information.
+
+## L'ordre de la porte est un arbitrage
+
+Trajets, demandes, envois — **l'ordre du téléphone**. D134 1A avait aligné le mobile sur le site ;
+cette fois c'est le site qui s'aligne, et la raison est la même : *le membre qui passe d'un écran à
+l'autre ne doit pas réapprendre où regarder.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 806 | **2 828** (128 suites, +22) |
+| user-ui | 747 | **747** (45 suites, inchangé) |
+
+11 typecheck verts, miroir i18n parfait, zéro dépendance nouvelle.
+
+**Le site reste sans « À faire »** : la règle transversale est à moitié honorée sur l'onglet
+Activité, et c'est dit plutôt que masqué — lot 4b.

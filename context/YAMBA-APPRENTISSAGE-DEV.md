@@ -26014,3 +26014,124 @@ oblique inverse d'abord, sinon on échappe ses propres échappements.
 - `mergeStateStatus` de l'API GitHub : `DIRTY` signifie « conflit ». Une PR dans cet état ne
   produit **aucun** run `pull_request`, donc aucune CI — et `gh pr checks` rend un unique check
   vert. *Compter les checks est la seule façon de voir une absence.*
+
+---
+
+# Chapitre — Partager une règle sans partager un modèle (D180 lot 4a)
+
+Ce chapitre porte sur la question qui se pose chaque fois que deux fronts doivent « faire pareil » :
+**jusqu'où partage-t-on ?** La réponse facile est « tout », et elle coûte cher.
+
+## La théorie — trois niveaux, et un seul mérite d'être partagé
+
+| niveau | exemple ici | faut-il le partager ? |
+|---|---|---|
+| le **transport** | `GET /me/deals` | il l'est déjà : c'est l'API |
+| la **projection** | 323 lignes côté téléphone, un adaptateur côté site | **non** — deux rendus n'ont pas besoin du même modèle |
+| la **règle** | dans quelle section, dans quel ordre, à partir de quand c'est urgent | **oui** — c'est ce que le membre compare d'un écran à l'autre |
+
+> *Une projection peut différer d'un front à l'autre ; un classement non.*
+
+La tentation est de partager la projection, parce que c'est le plus gros morceau et qu'il a l'air
+dupliqué. Mais le site n'a pas besoin des 76 champs du modèle du téléphone, et le téléphone n'a pas
+besoin du view-model du site. Les partager aurait fait un module que **personne** ne peut changer
+sans casser l'autre.
+
+## La pratique — le type structurel comme mesure du partage
+
+```ts
+export type DemandeClassable = {
+  readonly statut: string;
+  readonly expireLe: string | null;
+  readonly actions: readonly string[];
+};
+
+export function sectionDeLaDemande(demande: DemandeClassable): SectionDesDemandes { … }
+```
+
+TypeScript accepte **tout objet qui porte au moins ces trois champs**. Chaque front passe le sien :
+
+```ts
+// site
+const classable = (d: CarrierBookingViewDto) => ({ ...d, statut: d.status, expireLe: d.expiresAt, actions: d.allowedActions });
+```
+
+Et les fonctions génériques rendent **le type reçu**, pas le type minimal :
+
+```ts
+export function grouperLesDemandes<T extends DemandeClassable>(
+  demandes: readonly T[]
+): { section: SectionDesDemandes; demandes: T[] }[]
+```
+
+Sans le `<T extends …>`, l'appelant récupérerait des `DemandeClassable` et perdrait tout ce qui sert
+à l'affichage — il casterait, et *un `as` chez l'appelant est une erreur de conception du
+fournisseur.*
+
+> **Ce qu'on partage se mesure à ce qu'on EXIGE de l'appelant.** Trois champs : le partage est
+> possible. Soixante-seize : il n'aurait pas eu lieu.
+
+## Déménager sans casser : la ré-exportation
+
+```ts
+export {
+  SECTIONS, compteARepondre, grouperLesDemandes, sectionDeLaDemande, urgenceDeLaDemande,
+  type SectionDesDemandes, type Urgence,
+} from '@packages/demandes/sections';
+```
+
+Onze appelants, zéro modification. Et la vérification n'est pas une relecture : **les 2 806 fiches
+du téléphone sont restées vertes**, ce qui prouve que le comportement n'a pas bougé.
+
+> *Un déménagement qui casse ses appelants se discute ; un déménagement invisible se fait.*
+
+## Le défaut qui dormait
+
+```ts
+dedans.sort((a, b) => …);   // AVANT : mute le tableau reçu
+const triees = [...dedans].sort(…);   // APRÈS : copie
+```
+
+`Array.prototype.sort` trie **sur place**. Sur le téléphone, le tableau venait d'un `filter` local :
+aucune conséquence. Sur le site, l'appelant est un **cache TanStack Query partagé par trois
+écrans** — trier sur place aurait changé ce que les trois voient, à un moment imprévisible.
+
+> **Un défaut qui dort dans un front se réveille en en servant deux.** C'est l'argument le plus
+> solide pour relire une fonction au moment de la partager : son nouveau contexte n'a pas les mêmes
+> garanties que l'ancien.
+
+(`toSorted` ferait la même chose plus joliment ; il n'est pas disponible partout dans les cibles de
+ce dépôt, d'où la copie explicite.)
+
+## Un classement doit être TOTAL
+
+Deux replis, et ils ne sont pas du zèle :
+
+```ts
+// un statut que le client ne connaît pas
+return TERMINEES.includes(demande.statut) ? 'passees' : 'enCours';
+```
+
+Le serveur peut ajouter un statut demain. Un client qui ne le classerait nulle part ferait
+**disparaître** la demande de l'écran : *une demande invisible est pire qu'une demande mal rangée.*
+
+```ts
+if (demande.expireLe === null) return null;
+const t = new Date(demande.expireLe).getTime();
+return Number.isNaN(t) ? null : t;
+```
+
+Une date illisible rend `NaN`, et **toute comparaison avec `NaN` est fausse** — un comparateur de
+tri qui en reçoit place l'élément n'importe où, de façon non reproductible. C'est le défaut
+`formatExpiresIn` qu'A224 lot 3 a trouvé (« Expire dans NaN mois »), transposé à un tri.
+
+## Pour aller plus loin
+
+- *Structural typing* (TypeScript) contre *nominal typing* (Java, C#) : c'est ce qui permet ici de
+  partager une règle sans partager un type. Dans un langage nominal, il aurait fallu une interface
+  que les deux fronts implémentent explicitement.
+- `Array.prototype.sort` et `toSorted` : la première mute, la seconde copie. La règle pratique est
+  de copier dès que la donnée vient d'ailleurs que de la ligne du dessus.
+- Les comparateurs et `NaN` : un comparateur doit être *total* et *cohérent*, sinon le tri est
+  indéfini (et varie selon le moteur). Normaliser l'absence AVANT de comparer est la seule façon
+  d'avoir un ordre stable.

@@ -239,85 +239,29 @@ export function peut(demande: DemandeDeLaListe, action: ActionDemande): boolean 
 
 /* ── Les trois sections ───────────────────────────────────────────────── */
 
-export type SectionDesDemandes = 'aRepondre' | 'enCours' | 'passees';
-
-// D150 — un N-UPLET, pas un tableau : `segmentDOuverture` exige au moins une
-// section, et `as const satisfies` le garantit AU TYPAGE tout en verifiant que
-// chaque valeur appartient bien a l'union. *Un garde que le compilateur tient
-// ne se contourne pas par distraction.*
-export const SECTIONS = ['aRepondre', 'enCours', 'passees'] as const satisfies readonly SectionDesDemandes[];
-
-const TERMINEES: readonly StatutDemande[] = ['COMPLETED', 'DECLINED', 'EXPIRED', 'CANCELLED'];
-
 /**
- * « À répondre » = ce que le serveur attend encore de moi, et rien d'autre.
- * Déduit de `accept`, comme D112 déduit « à traiter » de `confirmEarly` :
- * une table de statuts dirait la même chose aujourd'hui et mentirait le jour
- * où la machine change.
- */
-export function sectionDeLaDemande(demande: DemandeDeLaListe): SectionDesDemandes {
-  if (peut(demande, 'accept')) return 'aRepondre';
-  return TERMINEES.includes(demande.statut) ? 'passees' : 'enCours';
-}
-
-/**
- * Les demandes groupées, les sections vides retirées.
+ * **D180 lot 4a — LE CLASSEMENT A DÉMÉNAGÉ, et ce fichier n'en garde qu'une
+ * ré-exportation.**
  *
- * « À répondre » est triée par ÉCHÉANCE CROISSANTE : celle qui tombe en
- * premier se répond en premier. Une demande sans échéance lisible passe en
- * dernier plutôt que de s'intercaler au hasard. Les deux autres sections
- * gardent l'ordre du serveur (création décroissante) — on n'y court pas
- * après une horloge.
- */
-export function grouperLesDemandes(
-  demandes: DemandeDeLaListe[]
-): { section: SectionDesDemandes; demandes: DemandeDeLaListe[] }[] {
-  return SECTIONS.map((section) => {
-    const dedans = demandes.filter((demande) => sectionDeLaDemande(demande) === section);
-    if (section === 'aRepondre') {
-      dedans.sort((a, b) => {
-        const ta = echeance(a);
-        const tb = echeance(b);
-        if (ta === null) return tb === null ? 0 : 1;
-        if (tb === null) return -1;
-        return ta - tb;
-      });
-    }
-    return { section, demandes: dedans };
-  }).filter((groupe) => groupe.demandes.length > 0);
-}
-
-/** L'échéance en millisecondes, ou `null` si elle est absente ou illisible. */
-function echeance(demande: DemandeDeLaListe): number | null {
-  if (demande.expireLe === null) return null;
-  const t = new Date(demande.expireLe).getTime();
-  return Number.isNaN(t) ? null : t;
-}
-
-/**
- * L'urgence d'une demande, pour la mettre en évidence SANS crier.
+ * Ces cinq règles vivaient ici et le site n'avait pas de troisième porte
+ * (« Demandes reçues ») : les porter chez lui aurait fait une deuxième copie du
+ * classement — *une projection peut différer d'un front à l'autre, un
+ * CLASSEMENT non.* Un Voyageur qui regarde son téléphone puis son navigateur
+ * doit voir les mêmes demandes aux mêmes endroits.
  *
- * Trois crans et pas davantage : au-delà, c'est un nuancier que personne ne
- * décode. `null` quand il n'y a pas d'horloge — une demande déjà acceptée
- * n'est pas « calme », elle est hors sujet.
+ * Elles sont donc dans `@packages/demandes/sections`, sur un type STRUCTUREL de
+ * trois champs — le site n'a pas à adopter les 76 champs du modèle d'ici.
+ *
+ * La ré-exportation garde les 11 appelants de ce module inchangés : *un
+ * déménagement qui casse ses appelants se discute, un déménagement invisible
+ * se fait.*
  */
-export type Urgence = 'bientot' | 'aujourdhui' | 'calme';
-
-/** Moins de 3 h : « bientôt ». Moins de 12 h : « aujourd'hui ». */
-const BIENTOT_MS = 3 * 3_600_000;
-const AUJOURDHUI_MS = 12 * 3_600_000;
-
-export function urgenceDeLaDemande(demande: DemandeDeLaListe, maintenantMs: number): Urgence | null {
-  const t = echeance(demande);
-  if (t === null) return null;
-  const reste = t - maintenantMs;
-  // Échue : plus d'urgence à signaler, le serveur l'aura expirée.
-  if (reste <= 0) return null;
-  if (reste <= BIENTOT_MS) return 'bientot';
-  return reste <= AUJOURDHUI_MS ? 'aujourdhui' : 'calme';
-}
-
-/** Le compte annoncé en tête : ce que le Voyageur doit encore répondre. */
-export function compteARepondre(demandes: DemandeDeLaListe[]): number {
-  return demandes.filter((demande) => sectionDeLaDemande(demande) === 'aRepondre').length;
-}
+export {
+  SECTIONS,
+  compteARepondre,
+  grouperLesDemandes,
+  sectionDeLaDemande,
+  urgenceDeLaDemande,
+  type SectionDesDemandes,
+  type Urgence,
+} from '@packages/demandes/sections';
