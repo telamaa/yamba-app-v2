@@ -33905,3 +33905,113 @@ mutant, pas en relisant.
 | Typechecks | 11/11 | **11/11** |
 
 Six mutations jouées, six rouges — dont une qui a fait renforcer une garde.
+
+---
+
+# D196 — Un nom se normalise à chaque frontière
+
+## D172 a eu raison sur la méthode
+
+```
+.firstName : 487 lectures dans 196 fichiers
+.lastName  : 156 lectures dans  80 fichiers
+```
+
+Corriger à l'affichage, c'était toucher 487 sites **et en oublier** : les
+e-mails, les reçus et les notifications ne passent par aucun composant. D172 a
+donc normalisé à l'**écriture**. *Une donnée correcte rend corrects les
+consommateurs qu'on n'a pas recensés.*
+
+## Et il a oublié une porte
+
+| porte | fichier | normalisait |
+|---|---|---|
+| inscription | `auth.helper.ts:220-221` | ✓ |
+| profil | `profile.rules.ts:21` (`cleanName`) | ✓ |
+| destinataire | `booking-request.ts:317-318` | ✓ |
+| **connexion tierce** | `social-auth.service.ts:181-182` | **✗ brut** |
+
+*Une règle appliquée à trois portes sur quatre n'est pas une règle, c'est une
+habitude.*
+
+Et ce n'est pas la porte la moins exposée : chez Google le nom vient de
+`given_name` ; chez **Apple** il vient du client (`nomDeSecours`), donc d'une
+frappe, et *« la feuille système ne le donne au client qu'à la première
+autorisation : il ne le reverra jamais »* (commentaire déjà présent dans le
+fichier).
+
+## La correction, et son emplacement
+
+```ts
+// après le repli d'Apple, AVANT generatePublicSlug
+profile.firstName = nomMisEnForme(profile.firstName);
+profile.lastName = nomMisEnForme(profile.lastName);
+```
+
+Trois raisons à cette place exacte :
+
+1. **après le repli** — c'est le nom d'Apple, issu d'une frappe, qui en a le
+   plus besoin ;
+2. **avant `generatePublicSlug`** — *deux valeurs dérivées d'une même donnée
+   doivent l'être du même état de cette donnée* ;
+3. **avant le retour `CONSENT_REQUIRED`** — le formulaire pré-rempli montre le
+   nom tel qu'il sera enregistré : le membre voit ce qu'il accepte.
+
+## Le livrable réel est l'inventaire
+
+Ce qui a manqué à D172 n'est pas une correction, c'est une **liste** : rien ne
+disait combien de portes existaient, donc rien ne pouvait dire qu'il en restait
+une.
+
+```ts
+type Ecriture =
+  | { quoi; fichier; nature: "frontiere" }                    // met en forme elle-même
+  | { quoi; fichier; nature: "consommateur"; recoitDe: string } // reçoit une valeur déjà juste
+```
+
+La distinction compte : exiger `nomMisEnForme` chez un consommateur
+l'appliquerait deux fois **et ferait croire que cette ligne protège quelque
+chose**. Un consommateur doit en revanche nommer sa source, et la fiche vérifie
+que cette source est bien une frontière — *la chaîne se vérifie jusqu'au bout*.
+
+Et un balayage de `apps/**` refuse toute écriture de nom hors inventaire : une
+cinquième porte ne peut plus apparaître en silence.
+
+## Deux gardes trouvées faibles par la mutation
+
+**①** Mon balayage confondait une écriture et une lecture :
+
+```ts
+// ✗ 400 caractères entre `data:` et `firstName:` ramassaient des `select:` et des types
+/(?:create|update)\s*\(\s*\{[\s\S]{0,400}?\bdata\s*:[\s\S]{0,400}?\bfirstName\s*:/
+// ✓ un `data: {` suivi DE PRÈS, sans accolade intermédiaire
+/\bdata\s*:\s*\{[^{}]{0,200}?\bfirstName\s*:/
+```
+
+*Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par
+le désactiver* (D110).
+
+**②** Et la garde principale vérifiait une **présence**, pas une **couverture** :
+
+```ts
+// ✗ verte quand on retire l'enveloppe du SEUL firstName : lastName la porte encore
+expect(source).toMatch(/nomMisEnForme\(/);
+// ✓ chaque champ doit être assigné depuis l'enveloppe
+expect(assigneParEnveloppe(source, "firstName")).toBe(true);
+expect(assigneParEnveloppe(source, "lastName")).toBe(true);
+```
+
+*Une garde qui vérifie une présence ne vérifie pas une couverture.* Troisième
+lot d'affilée où une mutation corrige ma propre fiche plutôt que le code.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Frontières d'écriture recensées | **0** | **4** (+ 1 consommateur) |
+| Frontières qui normalisent | 3 / 4 | **4 / 4** |
+| Lectures touchées | — | **0** (sur 487) |
+| Fiches auth-service | 769 | **789** |
+| Typechecks | 11/11 | **11/11** |
+
+Cinq mutations jouées, cinq rouges — dont une qui a fait renforcer une garde.

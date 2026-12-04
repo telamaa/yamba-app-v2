@@ -29,6 +29,7 @@
 import type { Prisma } from "@prisma/client";
 import { AppError, AuthError, ForbiddenError } from "@packages/error-handler";
 import { resolveLocale } from "@packages/api-contracts";
+import { nomMisEnForme } from "@packages/noms";
 
 export type SocialProfile = {
   sub: string;
@@ -134,6 +135,33 @@ export async function socialSignIn(
     }
     if (!profile.lastName) profile.lastName = input.nomDeSecours.lastName?.trim() || profile.lastName;
   }
+
+  /**
+   * D196 — LA QUATRIÈME FRONTIÈRE D'ÉCRITURE, QUE D172 AVAIT MANQUÉE.
+   *
+   * D172 a normalisé les noms **à l'écriture** plutôt qu'à l'affichage — la
+   * bonne décision : corriger 487 lectures aurait laissé dehors les e-mails,
+   * les reçus et les notifications, qui ne passent par aucun composant. Mais
+   * une architecture par frontières ne vaut que si on les a toutes, et
+   * celle-ci écrivait le nom BRUT.
+   *
+   * Ce n'est pas la porte la moins exposée : chez Google le nom vient de
+   * `given_name`, souvent propre ; chez **Apple** il vient du CLIENT
+   * (`nomDeSecours`), donc de ce que le membre a tapé — et la feuille système
+   * ne le donne qu'à la PREMIÈRE autorisation. Un « jean-pierre » saisi ce
+   * jour-là resterait « jean-pierre » à vie.
+   *
+   * Placé ICI, avant `generatePublicSlug` : *deux valeurs dérivées d'une même
+   * donnée doivent l'être du même état de cette donnée.* Et comme `profile`
+   * sert aussi à la réponse `CONSENT_REQUIRED`, le formulaire pré-rempli montre
+   * désormais le nom tel qu'il sera enregistré — le membre voit ce qu'il
+   * accepte.
+   *
+   * `nomMisEnForme` ne met JAMAIS rien en minuscule : « McDonald » et
+   * « DiCaprio » traversent intacts (D172).
+   */
+  profile.firstName = nomMisEnForme(profile.firstName);
+  profile.lastName = nomMisEnForme(profile.lastName);
 
   const emailKey = deps.normalizeEmail(profile.email);
 
