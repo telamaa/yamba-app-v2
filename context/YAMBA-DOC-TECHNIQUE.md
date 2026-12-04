@@ -30502,3 +30502,260 @@ fiche de comptage. *Un écrasement rejoue l'histoire : un contenu identique de p
 n'est pas pour git le même commit.*
 
 Elle réutilise `retrait-annulable.ts` et `BandeauDannulation`, posés par D171.
+
+---
+
+# D175 — Rien n'est détruit pendant la fenêtre d'annulation (04/12/2026)
+
+## Le point de départ
+
+Troisième et dernier segment de l'écran Favoris signalé en recette. Les Trajets avaient été
+corrigés par D171, les Voyageurs par D174 ; les **Souhaits** faisaient encore ceci :
+
+```tsx
+// apps/mobile/src/app/(tabs)/favorites.tsx — AVANT
+await deleteSavedRoute(id);   // on attend le serveur…
+onChangedAction();            // … puis on recharge TOUT l'écran
+```
+
+La carte restait donc en place pendant l'aller-retour, et l'écran repassait par son indicateur
+de chargement. C'est le constat de recette, mot pour mot — *« il ne disparaît pas
+immédiatement »* — resté vrai sur ce segment pendant que les deux autres étaient corrigés le
+matin même.
+
+## L'audit a trouvé trois défauts dans le mécanisme qu'il fallait réutiliser
+
+Et ils ont une seule cause, ce qui en fait une maladie et non trois bogues.
+
+**① L'annulation des Trajets ne rétablissait RIEN au serveur.** Le cœur de la carte
+(`trip-result-card.tsx`) appelle `removeTripFavorite` **au geste**, depuis cinq écrans. Le
+bandeau, lui, n'appelait que `oublierLEcart`, qui oublie l'écart **local** :
+
+```tsx
+onAnnulerAction={() => { if (annonce !== null) oublierLEcart(annonce); }}
+```
+
+La carte revenait à l'écran, le favori restait supprimé en base, et `useFocusEffect` le faisait
+disparaître au passage suivant sur l'onglet. **Et une fiche garantissait le défaut** — elle
+s'appelait « l'annulation n'appelle AUCUN réseau ». Le site, lui, faisait juste depuis le début
+(`useToggleFavorite({ next: true })` au clic sur « Annuler »).
+
+**② Un deuxième retrait perdait le premier.** `CarriersSegment` gardait une seule `annonce` et
+un minuteur dont la clé ÉTAIT cette annonce :
+
+```tsx
+useEffect(() => {
+  if (annonce === null) return;
+  const minuteur = setTimeout(() => { setAnnonce(null); void confirmerLeRetrait(annonce); }, FENETRE);
+  return () => clearTimeout(minuteur);   // ← nettoie le minuteur du retrait PRÉCÉDENT
+}, [annonce, confirmerLeRetrait]);
+```
+
+Retirer B pendant la fenêtre de A nettoyait le minuteur de A : A restait masqué à l'écran et
+**suivi en base**.
+
+**③ Quitter le segment perdait le retrait.** Les trois segments sont rendus conditionnellement
+(`{segment === 'wishes' && <WishesSegment …/>}`) : changer de segment démonte, le `clearTimeout`
+part avec le démontage, et l'écriture n'a jamais lieu. Pire : la confirmation rappelait `load()`,
+qui repassait par `{ kind: 'loading' }` — **l'écran flashait un indicateur de chargement huit
+secondes après le geste**, et ce démontage emportait toute autre attente.
+
+> **La cause unique : la fenêtre d'annulation vivait DANS le composant qui l'affiche.** C'est la
+> leçon de D93 (`HeaderSkeleton`) et de D110 (`max-w-7xl`) pour la troisième fois — une règle
+> écrite dans le composant qui s'en sert ne protège que lui.
+
+## La correction : la fenêtre sort du composant
+
+`apps/mobile/src/lib/retraits-en-attente.ts` — une mémoire de processus sur le modèle exact de
+`favoris-state.ts` (D148 1A) :
+
+```ts
+const attentes = new Map<string, Entree>();   // l'ordre d'insertion EST l'ordre des gestes
+export function programmerUnRetrait(domaine, id, confirmerAuServeur) { … }
+export function annulerLeDernierRetrait(domaine) { … }
+export function confirmerLesRetraits(domaine) { … }   // le VIDAGE
+```
+
+Quatre propriétés, et chacune répond à un défaut ci-dessus :
+
+- **une échéance par entrée** (`delaiRestantMs`), donc deux gestes ne se volent pas leur
+  minuteur ;
+- **le démontage CONFIRME au lieu d'abandonner** : `useEffect(() => () => confirmerLesRetraits('souhait'), [])` ;
+- **le rafraîchissement qui suit une confirmation est SILENCIEUX** : `load(true)` ne touche pas
+  à `{ kind: 'loading' }`. *Ce n'était pas la relecture qui était fautive, c'était le spinner* ;
+- **un refus fait revenir l'élément**, un succès efface le masque.
+
+Ce dernier point est subtil : l'entrée disparaît dans les **deux** cas, pour deux raisons
+opposées. En cas de succès le masque n'a plus d'objet — et le GARDER serait un défaut réel, un
+Voyageur dé-suivi puis suivi à nouveau resterait invisible dans sa propre liste jusqu'au
+redémarrage de l'app. En cas d'échec, l'élément doit revenir.
+
+## Une fiche a trouvé un défaut dans le module, dès sa première exécution
+
+Le premier jet écrivait `finally` :
+
+```ts
+try { await entree.confirmer(); } finally { attentes.delete(entree.cle); emettre(); }
+```
+
+`finally` nettoie l'état mais **ne ravale pas** le rejet. Or cette fonction est appelée par un
+minuteur (`void confirmer(entree)`) : personne n'attend sa promesse, et un simple hors-réseau
+donnait une *unhandled promise rejection* à la huitième seconde. Le `catch` vide qui l'a
+remplacé porte sa raison en commentaire — *une promesse sans appelant n'a pas de recours.*
+
+## Souhaits : la confirmation tombe, et la suppression douce est écartée
+
+Un `DELETE` ne se compense pas : recréer l'alerte donnerait un autre `id`, une autre date de
+création, une autre fenêtre d'expiration, et perdrait une prolongation. C'est la raison que D171
+donnait pour différer ce lot, et **elle est toujours vraie** ; ce qui a changé est que D174 a
+inventé la troisième voie — *ne rien détruire pendant la fenêtre*. Il n'y a donc plus rien à
+compenser, et l'alerte native de confirmation s'en va : *demander deux fois une chose réversible
+est une friction sans objet.*
+
+**Pourquoi pas un `deletedAt` au schéma**, l'autre option nommée par D171 : `SavedRoute` est
+interrogé à quatorze endroits dans trois fichiers, dont `trip-notifications.service.ts`, qui
+décide des e-mails d'alerte. Un filtre oublié là enverrait des e-mails pour une alerte supprimée
+— et ce fichier porte DÉJÀ un commentaire expliquant qu'il post-filtre en JavaScript parce que
+Prisma+Mongo ne matche pas les champs absents. *Un schéma qui demande de ne rien oublier dans
+trois services coûte plus cher qu'une file de huit secondes dans un client.*
+
+## Trajets : l'annulation écrit, et RG-FAV-03 est amendée
+
+```tsx
+const annulerLeRetrait = useCallback(async (tripId: string) => {
+  oublierLEcart(tripId);              // la carte revient tout de suite
+  setAnnonce(null);
+  try { await addTripFavorite(tripId); }   // … et le favori est RÉTABLI en base
+  catch { poserLEcart(tripId, false); }    // un refus : la carte repart, sans mentir
+}, []);
+```
+
+**La gratuité n'était pas la règle, c'était une conséquence du chemin du retrait.** Elle vaut
+pour les Souhaits et les Voyageurs (rien n'est détruit pendant la fenêtre) et pas pour les
+Trajets (l'écriture est déjà partie). La règle commune est : *l'annulation rétablit l'état*, et
+son coût suit celui du retrait.
+
+## Côté site
+
+`hooks/useRetraitDeSouhait.ts` porte la même fenêtre, et la confirmation en deux clics (trois
+secondes d'auto-annulation sur le bouton) s'en va. Trois décisions qui ne se devinent pas :
+
+- **la fenêtre est tenue par la LISTE, pas par la carte** : la carte est démontée par le retrait
+  optimiste du cache, donc une fenêtre tenue par elle mourrait avant de s'être refermée ;
+- **les deux morts du contexte VIDENT la file** — démontage (`useEffect(() => vider, [vider])`)
+  et fermeture de l'onglet (`beforeunload`), avec `keepalive: true` sur l'unique chemin
+  d'écriture, qui est précisément ce qui autorise une requête à survivre au document ;
+- **l'annulation remet la ligne À SON RANG** (`splice`) et non le tableau d'avant, qui
+  ressusciterait un retrait plus ancien encore ouvert.
+
+Si le vidage échoue malgré tout, **l'alerte SURVIT** et le membre la retire à nouveau. C'est le
+bon sens d'échec : la conception inverse perd ce que le membre voulait garder quand c'est
+l'annulation qui échoue. *Comparer la gravité des échecs plutôt que leur fréquence* (D174).
+
+`useDeleteSavedRoute` a été **supprimé**, pas laissé mort : il couplait dans le temps le retrait
+du cache et l'envoi du `DELETE`, que la fenêtre doit séparer. *Un hook mort vers le même endpoint
+est un second chemin que quelqu'un rebranchera dans six mois.*
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 674 | **2 697** (122 suites, +23) |
+| user-ui | 708 | **723** (43 suites, +15) |
+
+Les 22 fiches de `retraits-en-attente.spec.ts` sont des fiches de **comportement** : on programme
+de vrais retraits, on avance une horloge, on compte les appels. C'est ce que le déménagement
+rend possible, et c'est ce qui manquait aux deux lots précédents — *une fiche qui lit du texte
+vérifie qu'on a écrit ce qu'on voulait écrire, jamais que cela fonctionne.*
+
+Zéro dépendance nouvelle.
+
+## Trouvé en passant : la migration des noms réécrivait les comptes effacés
+
+`backfill-nom-mis-en-forme.ts` (D172) voulait toucher 46 comptes. **25 étaient des comptes
+effacés RGPD**, dont `firstName`/`lastName` valent « Membre » / « supprimé » — un libellé
+technique produit par `privacy.service.ts`, pas un nom, et la mise en forme en faisait « Membre
+Supprimé », qui se lit comme un nom de personne. *Une migration qui met en forme des noms doit
+d'abord se demander ce qui EST un nom.*
+
+Le filtre est écrit **en JavaScript et non dans le `where`** : `isDeleted` est un champ requis à
+défaut, donc un document où il est ABSENT n'est matché ni par `false` ni par `not: true`.
+
+---
+
+# D176 — Un nom se met en forme à l'écriture ET à la lecture (04/12/2026)
+
+## Le constat, et pourquoi ce n'était pas un défaut d'affichage
+
+Retour de recette : *« la convention première lettre du prénom et du nom en majuscule n'est
+toujours pas corrigée dans Messages »*.
+
+D172 avait placé la règle à l'**écriture** — inscription, profil, destinataire d'un colis — après
+avoir compté **487 sites de lecture** de `.firstName`. C'était juste pour les comptes à venir, et
+muet sur les comptes existants : la messagerie lit `User.firstName` tel qu'il a été saisi, et
+`Conversation`/`Message` ne stockent aucun instantané de nom. La migration de rattrapage existait
+depuis D172 et **n'avait jamais été jouée** — mesuré : aucun dossier `.backfills/`, 21 comptes
+vivants encore mal mis en forme sur 252.
+
+## L'arbitrage est celui de l'utilisateur
+
+J'ai d'abord répondu que c'était une question de données. Sa réponse : *« ce n'est pas une
+question de données en base, à l'affichage utilise des fonctions pour forcer les premières lettres
+en majuscule »*, puis *« conserve aussi ta solution mais en appliquant aussi la mienne »*.
+
+**Les deux couches sont conservées, et c'est strictement meilleur que l'une des deux :**
+
+- l'**écriture** garde la base propre pour tout ce qui ne traverse aucun écran — e-mails, reçus,
+  notifications. C'est l'argument de D172, intact ;
+- la **lecture** rend l'affichage indépendant de l'état de la base. *Un affichage qui dépend
+  d'une migration dépend de quelqu'un qui pense à la lancer.*
+
+Mon erreur de cadrage était de les opposer : la question n'était pas *où* mettre la règle, mais
+*de quoi* chaque emplacement protège.
+
+## Ce qui rend les deux couches inoffensives
+
+`nomMisEnForme` est **idempotente** — elle ne met jamais rien en minuscule, ne retire aucun
+caractère, et `f(f(x)) === f(x)` est épinglé par une fiche depuis D172. Deux couches d'une
+fonction non idempotente auraient donné deux résultats selon l'ordre, et l'une des deux aurait dû
+partir. *La propriété qui autorise la décision est antérieure à la décision* — et une fiche la
+rejoue explicitement sur la composition écriture-puis-lecture.
+
+## Un point d'entrée par front, pas 487
+
+C'est ce qui réconcilie l'arbitrage avec le comptage de D172 : **on met en forme là où la donnée
+ENTRE, pas là où elle sort.**
+
+```ts
+// apps/mobile/src/lib/fil.ts — le mapper de toute la messagerie
+prenom: nomMisEnForme(texte(interlocuteur.firstName)),
+```
+
+```ts
+// apps/user-ui/src/components/dashboard/messages/messaging.api.ts
+return { ...res.data, items: listeAvecNomsMisEnForme(res.data.items) };   // la liste
+return filDeLApi(res.data);                                              // le fil, × 2
+return nomRevele(res.data);                                              // le numéro révélé
+```
+
+Les **quatre** composants du site qui lisaient `counterpart.firstName` sans intermédiaire
+(`ConversationsList`, `ConversationThread` ×2, le bandeau du téléphone) n'ont pas été touchés et
+n'ont rien à savoir.
+
+La fiche garde l'**exhaustivité** des points d'entrée plutôt que le comportement, éprouvé à
+côté : *un point d'entrée oublié rendrait le défaut sur un seul écran, c'est-à-dire la pire des
+formes.*
+
+## Périmètre nommé
+
+La messagerie seule. `firstName` est lu **322 fois** côté site et **121 fois** côté téléphone ;
+les cartes de trajet, les profils publics et les écrans de deal gardent leur chemin actuel.
+Les étendre est un lot à part, et il se fera par les mêmes points d'entrée — jamais par les
+composants.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 697 | **2 701** (122 suites, +4) |
+| user-ui | 723 | **735** (44 suites, +12) |
