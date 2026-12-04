@@ -19,6 +19,7 @@
  */
 
 import { AppError } from "@packages/error-handler";
+import { nomMisEnForme } from "@packages/noms";
 import {
   quoteShipperPrice,
   PRICING_PARAMS,
@@ -304,8 +305,17 @@ export function buildBookingSnapshots(args: {
       photoUrls: input.photoUrls ?? [],
     },
     recipient: {
-      firstName: input.recipient.firstName,
-      lastName: input.recipient.lastName,
+      /**
+       * D172 — **le destinataire est mis en forme comme le membre**, et il le
+       * faut d'autant plus : son nom part dans les e-mails de suivi et sur
+       * l'étiquette que le Voyageur lit au moment de la remise. *Un nom saisi
+       * vite par un Expéditeur est lu par deux autres personnes.*
+       *
+       * C'est un INSTANTANÉ figé à la création (spec É1) : le mettre en forme
+       * ici est donc la seule occasion — il ne sera jamais réécrit.
+       */
+      firstName: nomMisEnForme(input.recipient.firstName),
+      lastName: nomMisEnForme(input.recipient.lastName),
       phoneE164: input.recipient.phoneE164,
       email: input.recipient.email?.trim() || null, // optionnel — jamais de chaîne vide figée
     },

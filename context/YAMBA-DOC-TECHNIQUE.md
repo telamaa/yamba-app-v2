@@ -29793,3 +29793,190 @@ le prévoyait (« données locales cloisonnées par identifiant d'utilisateur »
 défense en profondeur légitime. Mais `clear()` rend la fuite impossible sans elle, et préfixer
 dix-huit clés touche autant de sites d'invalidation : le risque de casser une invalidation
 dépasse le gain. Lot à part, **nommé plutôt que fait à moitié**.
+
+---
+
+# D172 — Un nom s'écrit comme son porteur l'écrit — 04/12/2026
+
+Demande : *« Les noms et prénoms doivent toujours s'afficher avec une majuscule initiale,
+partout […] Crée un utilitaire de formatage partagé utilisé à tous les endroits, plutôt que
+des corrections au cas par cas. »*
+
+## Le constat, compté
+
+| | occurrences | fichiers |
+|---|---|---|
+| `.firstName` | **487** | **196** |
+| `.lastName` | 156 | 80 |
+| copies de la logique d'initiales | — | 19 |
+
+**Corriger la capitale à l'affichage demanderait de toucher 487 sites, et d'en oublier** : les
+e-mails, les reçus et les notifications ne passent par aucun composant.
+
+## La décision : normaliser à la frontière, pas à l'affichage
+
+Le nom est mis en forme quand il est **écrit** — inscription, profil, destinataire d'un colis.
+Tout ce qui le lit ensuite reçoit une valeur déjà juste.
+
+> *Une donnée correcte rend corrects les consommateurs qu'on n'a pas recensés.*
+
+C'est aussi ce qui répond littéralement à la demande : « plutôt que des corrections au cas par
+cas ». Trois points d'écriture, et **zéro site d'affichage touché**.
+
+## L'arbitrage central : on capitalise, on ne décapitalise jamais
+
+Le dépôt faisait ceci, dans `format-user.ts` :
+
+```ts
+firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase()
+```
+
+Ce `toLowerCase()` **détruit des noms réels** :
+
+| saisi | ancienne version | D172 |
+|---|---|---|
+| `McDonald` | ~~Mcdonald~~ | **McDonald** |
+| `DiCaprio` | ~~Dicaprio~~ | **DiCaprio** |
+| `van der Sar` | ~~Van der sar~~ | **van der Sar** |
+| `LeBlanc` | ~~Leblanc~~ | **LeBlanc** |
+| `jean-pierre` | ~~Jean-pierre~~ | **Jean-Pierre** |
+| `o'neil` | ~~O'neil~~ | **O'Neil** |
+
+Et il **ne réparait même pas le cas visé** : le trait d'union n'ouvrait pas de composant.
+
+> *Un nom est la façon dont son porteur l'écrit.* Une normalisation agressive n'est pas une
+> amélioration : c'est une correction imposée à quelqu'un sur son propre nom, et elle se
+> trompe sur des noms parfaitement courants.
+
+La règle retenue ne met en capitale que **la première lettre d'un composant qui commence par
+une minuscule**, et ne touche à rien d'autre. Une fiche de balayage le vérifie caractère par
+caractère : pour toute entrée, chaque caractère de la sortie est soit identique, soit la
+capitale de l'entrée — **jamais sa minuscule**.
+
+Conséquence qui règle une contrainte de la demande : **la fonction est non destructrice par
+construction**, donc il n'y a aucun nom « déjà vérifié » à ne pas écraser.
+
+## Les particules : la règle la plus juste est de ne pas deviner
+
+L'usage français veut « Charles **de** Gaulle ». Mais « **De** Niro » garde sa capitale,
+« **Van** Damme » aussi alors que « **van** der Sar » non, et « **Du** Bois » américain
+s'oppose à « **du** Bois » français.
+
+> **Distinguer ces cas demande de connaître la personne, pas la chaîne.**
+
+Toute table de particules se trompera sur une partie des membres, et elle se trompera en
+**décapitalisant** — c'est-à-dire de façon visible et vexante. La règle est donc : une
+particule saisie en minuscule le reste, **et une particule saisie en capitale n'est jamais
+rabaissée**. La table est ainsi inoffensive : au pire une particule reste en minuscule alors
+qu'elle méritait sa capitale, et le membre peut la corriger en la saisissant ainsi.
+
+### Trois de mes décisions ont été corrigées par les fiches
+
+1. **Le premier jet capitalisait la particule EN TÊTE** (« de gaulle » → « De Gaulle »), en se
+   disant que c'est l'usage des formulaires. Deux fiches l'ont contredit immédiatement : *« van
+   der Sar » et « de Sá » sont des noms de FAMILLE dont la particule est en tête*, et un nom de
+   famille s'affiche toujours après un prénom. La condition « sauf en tête » abîmait exactement
+   les noms qu'elle prétendait servir. **La règle finale est plus simple, et c'est le signe
+   qu'elle est juste.**
+2. **L'initiale publique prenait `charAt(0)` tout court**, donnant « Marie d. » pour « de la
+   Fontaine » et « Enrique v. » pour « van der Sar ». *Une abréviation dont le but est de
+   rester reconnaissable ne peut pas se réduire à une particule*, qui est précisément la partie
+   du nom qui n'identifie personne. Elle saute désormais les particules.
+3. **La première boucle indexait la chaîne par `resultat.length`** en la parcourant avec
+   `for…of` : cela mélange unités UTF-16 et points de code, et se décale au premier caractère
+   hors du plan de base. Remplacée par un découpage qui **garde les séparateurs** — un
+   `split`/`join` normaliserait l'apostrophe courbe en droite, donc modifierait le nom.
+
+## Un alias, CINQ déclarations
+
+Le piège nommé dans le CLAUDE.md, payé entièrement :
+
+| où | pourquoi |
+|---|---|
+| `tsconfig.base.json` | `tsc` le résout |
+| `apps/auth-service/webpack.config.js` | **`nx serve` ne lit pas `tsconfig`** |
+| `apps/deal-service/webpack.config.js` | idem |
+| `apps/user-ui/tsconfig.json` + son `include` | son `paths` **remplace** celui de la base ; et un alias sans `include` passe la résolution puis échoue en `TS6307` |
+| `apps/user-ui/tsconfig.spec.json` | le site a **deux** programmes TypeScript (A224) |
+| `apps/user-ui/jest.config.ts` | **trouvé par une fiche du harnais**, qui exige que jest connaisse les mêmes alias que `tsconfig.spec.json` |
+
+Six en comptant l'`include`. *Un alias manquant à l'un d'eux passe quatre contrôles et échoue
+au cinquième* — et c'est une fiche existante qui a trouvé le dernier.
+
+## La migration est réversible, et c'est une exigence
+
+`backfill-nom-mis-en-forme.ts` écrit **les valeurs d'origine de chaque document modifié** dans
+`.backfills/` (ignoré par git — le fichier porte des noms de personnes) **avant** la première
+écriture, et `--revert <fichier>` les remet.
+
+> *Une migration sans retour arrière est un pari sur le fait qu'on ne s'est pas trompé* — et ce
+> script touche la donnée la plus personnelle du produit.
+
+Trois propriétés la rendent acceptable : la fonction ne met jamais rien en minuscule, ne retire
+aucun caractère, et est **idempotente** (une fiche l'épingle — sans quoi le script ne serait pas
+rejouable). Le pire qu'elle puisse faire est d'ajouter une capitale là où le membre n'en voulait
+pas.
+
+Le mode par défaut recommandé est `--dry-run` : il compte et montre dix exemples sans écrire.
+
+## Deux fiches existantes ont changé de camp
+
+`regles-d-affichage.spec.ts` attendait `formatDisplayName("enrique", "goio") === "Enrique
+GOIO"`. Deux choses y étaient fausses :
+
+- le **tout-capitales** du nom, qui est la convention des formulaires administratifs et pas
+  celle d'un produit qui tutoie ses membres — et ce n'était pas la demande ;
+- plus grave, elle attendait aussi `formatDisplayName("ENRIQUE", …)` → « Enrique », donc elle
+  **exigeait de rabaisser** ce que le membre avait écrit.
+
+*Une fiche peut garantir le défaut qu'on vient de corriger.* Elle garde désormais la règle
+inverse, et les quatre noms que l'ancienne version détruisait.
+
+## La contrainte KYC est sans objet aujourd'hui
+
+La demande disait : *« n'écrase pas de façon destructive les noms déjà vérifiés par le KYC »*.
+**Il n'existe aucun champ KYC dans le schéma** — ni `kycVerified`, ni `identityVerified` : la
+vérification d'identité est faite par Stripe lors de l'inscription au compte de versement, et
+c'est **Stripe** qui détient le nom vérifié, pas Yamba.
+
+La contrainte est donc vide de sens à ce jour, et elle est dite plutôt que tue. Son esprit est
+néanmoins respecté par construction : la fonction ne détruit rien.
+
+## Dix pièges de détecteur, dont trois dans ce seul lot
+
+Ce lot a payé trois fois la même famille de défaut, et la troisième est la plus instructive :
+
+1. **Huitième fois** : une fiche cherchait `.slice(1).toLowerCase()` et le trouvait dans le
+   commentaire qui explique sa suppression. Dépouillage des commentaires.
+2. **Mais le dépouilleur appliqué à un `tsconfig.json` abîme ce qu'il inspecte** : ces fichiers
+   contiennent des globs où la séquence qui ouvre un commentaire de bloc apparaît **dans une
+   chaîne**. Le motif non gourmand la referme sur une fermeture située bien plus loin et avale
+   des régions entières — deux assertions d'alias rougissaient alors que les alias étaient là.
+   *Un dépouilleur de commentaires appliqué à un format qui n'en a pas abîme ce qu'il
+   inspecte.*
+3. **Neuvième fois** : le commentaire qui explique ce défaut citait le glob en clair, ce qui
+   refermait son propre bloc et empêchait **toute la suite** de se charger.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 528 | **2 574** (118 suites, +46) |
+| user-ui | 688 | **688** (40 suites, **inchangé**) |
+| auth-service | 761 | **761** (73 suites, inchangé) |
+| deal-service | 787 | **787** (inchangé) |
+
+**Le site et les deux services ne bougent pas, et c'est le signe que la conception est la
+bonne** : ils n'ont reçu que des délégations et des câblages, pas de règle nouvelle. Les 46
+fiches vivent là où la règle vit et où le harnais peut la charger — plus deux fiches existantes
+réécrites côté site et une exception nommée au recensement du P0.
+
+Zéro dépendance nouvelle.
+
+## Périmètre : ce qui RESTE, nommé
+
+**Les 19 copies de la logique d'initiales** ne sont pas unifiées par ce lot. `format-user.ts`
+délègue (c'était la cinquième copie, et une fiche du site la nomme déjà ainsi), mais les
+dix-huit autres — `getInitials` du mobile, `public-user.helpers.ts`, `UserHero`,
+`TripperBlock`… — gardent la leur. C'est le défaut de D88 compté quatre fois par A224 lot 4,
+et c'est un lot à part : `nomPublicMisEnForme` existe désormais pour les accueillir.
