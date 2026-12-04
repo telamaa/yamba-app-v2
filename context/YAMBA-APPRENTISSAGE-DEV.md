@@ -24848,3 +24848,198 @@ protection pour un champ inexistant, ou que se taire et laisser croire qu'elle a
 - **Idempotence** : propriété à exiger de toute fonction appliquée à la fois en écriture et en
   migration. Elle se teste en une ligne — `f(f(x)) === f(x)` — et son absence ne se voit
   qu'après la deuxième exécution, en production.
+
+---
+
+# Chapitre — Une frontière qui n'est pas une durée (D173)
+
+Ce chapitre porte sur un calcul que tout le monde croit trivial — « il y a combien de temps ? »
+— et sur la raison pour laquelle sa réponse n'est pas arithmétique.
+
+## La théorie — deux questions qui se ressemblent
+
+« Quel âge a ce message ? » et « comment écrire quand il a été envoyé ? » semblent la même
+question. Elles ne le sont pas.
+
+La première est une **durée** : une soustraction, une division, une unité.
+
+```ts
+const ecart = maintenant - instant;
+if (ecart >= JOUR) return { unite: 'jour', valeur: Math.floor(ecart / JOUR) };
+```
+
+La seconde est une **position dans le calendrier du lecteur**. Et les deux divergent exactement
+là où on ne regarde pas :
+
+| situation | la durée dit | ce qu'on attend |
+|---|---|---|
+| message de **23h50**, lu à **00h30** | 40 minutes → « il y a 40 min » ✓ | ✓ |
+| message d'**hier 14h00**, lu à **10h00** | 20 heures → « il y a 20 h » | **« hier à 14:00 »** |
+| message d'**hier 23h00**, lu à **00h30** | 1h30 → « il y a 1 h » ✓ | ✓ |
+
+> *L'écart commande sous l'heure ; le calendrier commande au-delà.*
+
+D'où un module qui compare des **jours locaux** et non des millisecondes :
+
+```ts
+function jourLocal(ms: number): number {
+  const d = new Date(ms);
+  return d.getFullYear() * 10_000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+```
+
+`getFullYear`/`getMonth`/`getDate` sont **locaux** : c'est le fuseau du lecteur, et c'est
+exactement celui qu'il faut. Un calcul en UTC ferait basculer « hier » au mauvais moment pour
+tout le monde sauf Londres en hiver. Et l'encodage en `AAAAMMJJ` rend la comparaison juste à
+travers un changement de mois ou d'année — deux fiches le vérifient, parce que c'est le genre de
+chose qui casse le 1er janvier.
+
+### La conséquence, qui mérite d'être énoncée
+
+**Un même écart ne détermine pas la forme.** À 25 heures d'écart, un message est de la veille ou
+d'avant-hier selon l'heure qu'il est.
+
+Et c'est là que la fiche m'a corrigé : j'avais écrit qu'à 25 h avant **02h00** on obtenait une
+date. Faux — 25 h avant 02h00 le 10 vaut 01h00 le 9, c'est-à-dire la **veille**. Pour remonter à
+deux jours il faut que l'heure courante soit antérieure à 01h00.
+
+> La fiche avait tort et le module raison. *Ce qui est instructif, c'est que je me sois trompé
+> en écrivant la fiche qui démontre qu'on ne peut pas prédire la forme depuis l'écart* — c'est
+> précisément le piège qu'elle établit.
+
+## Une horloge, pas cinquante
+
+« il y a 5 min » doit vieillir tout seul. Le réflexe est un `setInterval` dans le composant qui
+affiche l'heure — donc **un par bulle**.
+
+```ts
+// ❌ cinquante bulles = cinquante réveils à cinquante instants différents
+function Bulle({ message }) {
+  const [maintenant, setMaintenant] = useState(Date.now());
+  useEffect(() => { const i = setInterval(() => setMaintenant(Date.now()), 30_000); … }, []);
+}
+
+// ✅ une horloge sur l'ÉCRAN, descendue en propriété
+const maintenant = useHorloge();
+{messages.map((m) => <Bulle key={m.id} message={m} maintenant={maintenant} />)}
+```
+
+C'est la même raison qui avait fait choisir `useVersionDesFavoris` plutôt qu'un hook par trajet
+(D148 1A) : *un abonnement par élément fait varier le nombre d'abonnements avec la longueur de
+la liste.*
+
+### Choisir une cadence, et l'écrire
+
+« il y a N min » devient faux au bout d'une minute. Trente secondes le garde donc à moins de
+trente secondes de la vérité, pour deux réveils par minute. Une seconde serait soixante fois
+plus de rendus pour une exactitude que personne ne mesure.
+
+Et la moitié qu'on oublie : **ne pas rafraîchir ce qui ne change pas.**
+
+```ts
+export function doitSeRafraichir(forme: InstantRelatif['forme']): boolean {
+  return forme === 'a-l-instant' || forme === 'minutes' || forme === 'heures';
+}
+```
+
+> *Un rafraîchissement qui ne change jamais rien est une dépense, pas une précaution.*
+
+La nuance est écrite dans le code : « hier » **deviendra** une date au prochain minuit, donc la
+règle est fausse à la journée près. On choisit l'économie, et on dit pourquoi — un fil ouvert
+depuis minuit verra son prochain message rafraîchir tout.
+
+## Pièges payés dans ce lot
+
+### ① Un accordéon toujours replié cache ce qu'on attend de vous
+
+La demande disait « replié par défaut ». Appliqué littéralement, cela cacherait une proposition
+de rendez-vous à accepter, et le membre ne saurait pas qu'on l'attend.
+
+> *Ce qui décide n'est pas l'existence d'un rendez-vous, c'est la présence d'une **action**.*
+
+Et la condition existait déjà, des deux côtés (`peutAccepter` sur le téléphone, `canAccept` en
+ligne sur le site). On la réutilise : *une règle écrite deux fois divergera.*
+
+### ② Le signal doit survivre au geste du membre
+
+Si la marque d'attention disparaissait au repli, replier l'accordéon ferait disparaître
+l'information qu'on attend quelque chose. `signale` vaut donc le même que `deplieParDefaut`, et
+c'est une décision, pas une redondance.
+
+### ③ La plateforme fournit peut-être déjà le contrôle
+
+Le web a `<details>/<summary>`. Il porte son état d'expansion aux lecteurs d'écran, répond au
+clavier et à la recherche dans la page **sans une ligne de JavaScript**.
+
+Le téléphone n'a rien d'équivalent — ni HIG, ni Material pour un bloc repliable inline
+(l'« expansion panel » de Material est un composant de bibliothèque, pas du système). D'où un
+composant redessiné **qui porte sa raison** (D143), et dont l'accessibilité repose sur
+`accessibilityState={{ expanded }}`.
+
+*Avant de redessiner un contrôle, chercher s'il existe — et la réponse peut différer d'une
+plateforme à l'autre.*
+
+### ④ Masquer n'est pas démonter
+
+```tsx
+// ❌ démonte : perd la saisie en cours à chaque repli
+{deplie ? children : null}
+
+// ✅ masque : le formulaire garde son état
+<View style={deplie ? undefined : { display: 'none' }}>{children}</View>
+```
+
+> *Un accordéon qui démonte son contenu est un accordéon qui oublie.*
+
+### ⑤ Une règle partagée ne doit dépendre d'aucun des types qu'elle sert
+
+Le premier jet avait mis `etatDeLAccordeon` dans `rendez-vous.ts`, qui porte déjà `peutAccepter`
+— **bon réflexe** (D110 : pas de second domicile) et **impraticable** : ce module est propre au
+téléphone et manipule son type `RendezVous`, là où le site a `Meetup`.
+
+Le module extrait prend ses **entrées** — trois champs, deux booléens — et sert les deux fronts.
+*Quand une règle ne peut pas être partagée, regarder si c'est son type qui l'empêche.*
+
+### ⑥ Déléguer une condition fait perdre le typage qu'elle apportait
+
+```tsx
+const canAccept = !!current && current.status === "PROPOSED" && …;   // réduit `current`
+{canAccept && <button onClick={() => accept.mutate(current.id)} />}  // TS content
+
+const canAccept = attendMaReponse(signaux, role, canWrite);          // booléen nu
+{canAccept && current && <button … />}                               // le prix à payer
+```
+
+Le `&& current` n'est pas une redondance. C'est le coût de la délégation, et l'écrire vaut mieux
+qu'un `!` qui le cacherait.
+
+### ⑦ Dixième et onzième repères choisis par leur forme
+
+**Dixième** : l'ancre d'insertion des imports était le mot `import`, trouvé **dans le
+commentaire d'en-tête** du fichier (« les règles vivent dans `@/lib/messaging/rendez-vous` (pur,
+zéro import) »). Les imports ont atterri au milieu du docblock, et six erreurs `TS2304` ont
+suivi. L'ancre juste est la **fin** du bloc de commentaire.
+
+**Onzième** : une fiche tranchait de `const relatif` à `return (` — or `return (` apparaît
+plusieurs fois, et le premier est **avant** le point de départ. Tranche vide, qui passe tous les
+`not.toContain`. Remplacée par un comptage.
+
+Le compteur du dépôt est à onze. La leçon ne change pas, et c'est ce qui est remarquable : **un
+repère choisi par sa forme échoue dès que la forme se répète.** Ce qui marche : un repère
+unique par construction (la fin d'un bloc, une déclaration nommée), ou un comptage.
+
+## Pour aller plus loin
+
+- **`Intl.RelativeTimeFormat`** existe et fait une partie du travail (« il y a 5 minutes »,
+  localisé). Non retenu ici parce qu'il ne sait pas dire « hier à 14:32 » — la bascule
+  calendaire reste à notre charge — et parce qu'il formaterait dans le module pur, ce que D108
+  interdit. Il reste le bon outil pour un cas purement relatif.
+- **Fuseaux et `Date`** : les méthodes sans `UTC` sont locales. C'est un piège quand on calcule
+  des durées (préférer les millisecondes) et exactement ce qu'il faut quand on calcule des
+  **jours**. Les deux usages coexistent dans ce module, et chacun porte sa raison.
+- **`<details>` et l'animation** : l'élément natif ne s'anime pas tout seul, et son contenu
+  n'est pas animable simplement (il est retiré du flux). Ici seul le chevron tourne, en CSS, avec
+  `motion-reduce:transition-none` — ce qui respecte `prefers-reduced-motion` sans JavaScript.
+- **`accessibilityState={{ expanded }}`** est lu par VoiceOver **et** TalkBack. C'est la
+  propriété qui fait l'accessibilité d'un accordéon redessiné ; sans elle, le membre entend un
+  bouton et ne sait pas ce qu'il fait.

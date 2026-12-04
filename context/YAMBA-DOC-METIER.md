@@ -13083,3 +13083,58 @@ Mais l'inverse est tout aussi vrai : « McDonald », « DiCaprio », « van der 
 | 11 | Réserver pour un destinataire nommé « paul durand » | L'e-mail de suivi et l'étiquette portent « Paul Durand ». |
 | 12 | Rejouer la migration des noms existants | Aucun changement la seconde fois. |
 | 13 | Revenir en arrière après la migration | Tous les noms retrouvent leur valeur d'origine, à l'identique. |
+
+---
+
+# D173 — L'heure d'un message, et le bloc Rendez-vous replié — 04/12/2026
+
+## Le besoin
+
+Dans un fil où l'on répond en quelques minutes, « 14:32 » oblige le membre à faire la
+soustraction lui-même ; sur un fil de plusieurs jours, cela ne dit même pas de quel jour il
+s'agit.
+
+Et le bloc « Rendez-vous » occupait le haut du fil en permanence, y compris quand il n'y avait
+aucun rendez-vous et rien à décider — les messages commençaient donc bas dans l'écran.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-MSG-01** | L'heure d'un message s'écrit en **relatif** : « à l'instant », « il y a N min », « il y a N h », « hier à HH:MM », puis la date. |
+| **RG-MSG-02** | La bascule entre les heures et « hier » se fait au **changement de jour**, pas au bout de 24 h. Un message de 23h50 lu à 00h30 dit « il y a 40 min » ; un message d'hier 14h00 lu ce matin dit « hier à 14:00 ». |
+| **RG-MSG-03** | L'affichage **se met à jour seul**, sans recharger, et sans que le membre ait à faire quoi que ce soit. |
+| **RG-MSG-04** | L'heure **exacte** reste consultable : appui long sur mobile, survol sur le web. Elle n'est jamais affichée en permanence à côté du relatif. |
+| **RG-MSG-05** | Un message dont l'horodatage est **illisible ou futur** affiche « à l'instant ». Jamais un écart négatif, jamais « NaN ». |
+| **RG-MSG-06** | Les formulations suivent la **langue de l'application**. |
+| **RG-MSG-07** | Le bloc « Rendez-vous » est un **accordéon replié par défaut**, pour que les messages commencent en haut de l'écran. |
+| **RG-MSG-08** | Il est **déplié et signalé** quand une action est attendue du membre — une proposition de l'autre partie à accepter — et seulement dans ce cas. |
+| **RG-MSG-09** | Son titre porte un **résumé** quand un rendez-vous existe : « Rendez-vous · confirmé · 12 déc., 14:00 ». |
+| **RG-MSG-10** | Un rendez-vous **annulé** ne se résume pas : son titre ne doit pas afficher une date qui n'aura pas lieu. |
+| **RG-MSG-11** | Le **signal survit au repli** : le membre peut replier l'accordéon, et la marque indiquant qu'on l'attend reste visible. |
+| **RG-MSG-12** | Replier l'accordéon ne **perd jamais** une saisie en cours dans le formulaire de proposition. |
+| **RG-MSG-13** | L'état **déplié / replié** est annoncé aux lecteurs d'écran, et l'accordéon s'ouvre au clavier. |
+| **RG-MSG-14** | La cible du geste d'ouverture fait au moins **44 pt** : c'est l'en-tête entier, pas le seul chevron. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Envoyer un message, le regarder | « à l'instant ». |
+| 2 | Attendre une minute sans rien toucher | Passe à « il y a 1 min » **seul**, sans rechargement. |
+| 3 | Ouvrir un fil contenant un message d'il y a deux heures (même jour) | « il y a 2 h ». |
+| 4 | Un message de la **veille** à 14h00, consulté ce matin | « hier à 14:00 », et non « il y a 20 h ». |
+| 5 | Un message de **23h50**, consulté à **00h30** | « il y a 40 min », et non « hier ». |
+| 6 | Un message de la semaine dernière | La date. |
+| 7 | Appui long (mobile) / survol (web) sur un message | L'heure **exacte** avec sa date. |
+| 8 | Avancer l'horloge de l'appareil d'une minute | Aucun message ne dit « il y a -1 min ». |
+| 9 | Basculer l'application en anglais | Toutes les formulations suivent. |
+| 10 | Ouvrir un fil **sans** rendez-vous | Le bloc est **replié**, les messages commencent en haut. |
+| 11 | Ouvrir un fil dont le rendez-vous est **confirmé** | Replié, et le titre dit « Rendez-vous · confirmé · 12 déc., 14:00 ». |
+| 12 | Ouvrir un fil où **l'autre partie** a proposé un créneau | **Déplié**, avec une marque d'attention. |
+| 13 | Ouvrir un fil où **j'ai** proposé un créneau | Replié : j'attends l'autre, rien ne m'est demandé. |
+| 14 | Replier l'accordéon alors qu'on m'attend | La marque d'attention **reste** sur le titre. |
+| 15 | Commencer à remplir une proposition, replier, déplier | La saisie est **toujours là**. |
+| 16 | Avec VoiceOver / TalkBack, atteindre l'accordéon | L'état « développé » ou « replié » est annoncé. |
+| 17 | Au clavier (web), atteindre le bloc et appuyer sur Entrée | Il s'ouvre. |
+| 18 | Avec « Réduire les animations » | L'accordéon s'ouvre **sans** animation, et rien n'est caché pour autant. |

@@ -119,7 +119,13 @@
       "tropLong": "Ce créneau est trop long.",
       "creneau": "Ce créneau n'est pas valable. Choisis un autre jour ou une autre heure.",
       "echec": "La proposition n'est pas partie : rien n'a été envoyé. Vérifie ta connexion et réessaye."
-    }
+    },
+    "resume": {
+      "PROPOSED": "à confirmer",
+      "ACCEPTED": "confirmé",
+      "CANCELLED": "annulé"
+    },
+    "resumeComplet": "{statut} · {quand}"
   },
   "phone": {
     "title": "Téléphone",
@@ -132,5 +138,14 @@
       "sansAncre": "Il faut d'abord un rendez-vous de prise en charge, ou une date de départ.",
       "echec": "Le numéro n'a pas pu s'ouvrir. Réessaye."
     }
+  },
+  "heure": {
+    "a-l-instant": "à l'instant",
+    "minutes": "il y a {valeur} min",
+    "heures": "il y a {valeur} h",
+    "hier": "hier à {heure}",
+    "date": "{date}",
+    "exacte": "{date} à {heure}",
+    "indiceAppuiLong": "Appuie longuement pour voir l'heure exacte"
   }
 }

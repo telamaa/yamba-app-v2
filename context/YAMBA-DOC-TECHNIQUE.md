@@ -30183,3 +30183,183 @@ délègue (c'était la cinquième copie, et une fiche du site la nomme déjà ai
 dix-huit autres — `getInitials` du mobile, `public-user.helpers.ts`, `UserHero`,
 `TripperBlock`… — gardent la leur. C'est le défaut de D88 compté quatre fois par A224 lot 4,
 et c'est un lot à part : `nomPublicMisEnForme` existe désormais pour les accueillir.
+
+---
+
+# D173 — L'heure d'un message, et le bloc Rendez-vous replié — 04/12/2026
+
+Retour de recette, section « Messages » : l'heure en relatif, et le bloc Rendez-vous dans un
+accordéon « pour que les messages commencent en haut de l'écran ».
+
+## L'heure : la bascule est un changement de jour, pas 24 heures
+
+Les deux fronts affichaient `toLocaleTimeString` — « 14:32 ». Dans un fil où l'on répond en
+quelques minutes, cela oblige à faire la soustraction soi-même ; sur un fil de plusieurs jours,
+cela ne dit même pas de quel jour il s'agit.
+
+L'échelle demandée était claire. Ce qui ne l'était pas, c'est **où placer la frontière entre
+les heures et « hier »** :
+
+| situation | 24 h diraient | le calendrier dit |
+|---|---|---|
+| message de **23h50**, lu à **00h30** | « hier » | **« il y a 40 min »** |
+| message d'**hier 14h00**, lu à **10h00** | « il y a 20 h » | **« hier à 14:00 »** |
+
+> *L'écart commande sous l'heure ; le calendrier commande au-delà.*
+
+C'est la seule raison pour laquelle ce module a besoin d'un fuseau — celui du lecteur, que
+`Date` lui donne par `getFullYear`/`getMonth`/`getDate`. Un calcul en UTC ferait basculer
+« hier » au mauvais moment pour tout le monde sauf Londres en hiver.
+
+Conséquence qui mérite sa fiche : **un même écart de 25 h rend « hier » OU une date**, selon
+l'heure courante. *Et le premier jet de cette fiche se trompait de calcul* — j'attendais une
+date pour 25 h avant 02h00, qui vaut 01h00 la veille. La fiche avait tort et le module raison,
+ce qui est exactement ce qu'elle établit : l'écart seul ne permet pas de prédire la forme.
+
+### Le module rend une décision, pas une phrase
+
+```ts
+export type InstantRelatif =
+  | { forme: 'a-l-instant' }
+  | { forme: 'minutes'; valeur: number }
+  | { forme: 'heures'; valeur: number }
+  | { forme: 'hier'; instantMs: number }
+  | { forme: 'date'; instantMs: number };
+```
+
+*Un nombre s'écrit dans la langue de celui qui le lit* (D108), et cette règle n'a qu'un
+domicile **par front** : formater ici imposerait une locale aux deux. `instantMs` n'apparaît
+que là où le front doit formater — le porter partout inviterait à réintroduire une heure
+absolue là où on vient de la retirer.
+
+### Un instant futur ou illisible rend « à l'instant »
+
+L'horloge de l'appareil peut être en avance sur le serveur de quelques secondes, et
+« il y a -3 min » serait la seule chose impossible à lire. Même traitement pour une date
+illisible : **toute comparaison avec NaN est fausse**, donc sans garde en entrée le flot tombe
+dans le dernier cas de la cascade sans qu'aucune condition ne l'ait choisi — le défaut trouvé
+trois fois par A224 (lots 3 et 4).
+
+## Une seule horloge par fil
+
+```ts
+const maintenant = useHorloge();      // sur l'ÉCRAN
+<Bulle … maintenant={maintenant} />   // descendu aux bulles
+```
+
+Cinquante bulles avec leur propre `setInterval` se réveilleraient à cinquante instants
+différents, chacune provoquant son rendu. Une horloge partagée provoque **un** rendu qui met
+tout à jour — la même raison qui a fait choisir `useVersionDesFavoris` plutôt qu'un hook par
+trajet (D148 1A).
+
+**Cadence : 30 s.** « il y a N min » devient faux au bout d'une minute, donc trente secondes le
+garde à moins de trente secondes de la vérité, pour deux réveils par minute. *Une seconde
+serait soixante fois plus de rendus pour une exactitude que personne ne mesure.*
+
+Et `doitSeRafraichir` exclut « hier » et les dates : *un rafraîchissement qui ne change jamais
+rien est une dépense, pas une précaution.* Nuance assumée et écrite — « hier » **deviendra**
+une date au prochain minuit ; on choisit l'économie, parce qu'un fil ouvert depuis minuit verra
+son prochain message rafraîchir tout.
+
+## L'heure exacte reste accessible, et pas en second affichage
+
+| | geste | mécanisme |
+|---|---|---|
+| mobile | appui long | `Alert` — contrôle système, pas une infobulle maison (D143) |
+| web | survol | `title` — l'infobulle du navigateur |
+
+> Le relatif répond à la question qu'on se pose (« c'est récent ? »), l'exacte à celle qu'on se
+> pose rarement. *Les montrer toutes les deux, c'est n'en privilégier aucune.*
+
+## L'accordéon : replié sauf quand on attend quelque chose
+
+Le bloc occupait le haut du fil en permanence, **y compris quand il n'y avait aucun rendez-vous
+et rien à décider**.
+
+La décision n'est pas « replié » :
+
+> *Ce qui décide n'est pas l'existence d'un rendez-vous, c'est la présence d'une **action**.*
+
+Un accordéon toujours replié cacherait une proposition à accepter, et le membre ne saurait pas
+qu'on l'attend ; toujours déplié, il ne réglerait rien. La condition existait déjà
+(`peutAccepter` / `canAccept`) : elle est réutilisée, pas recomposée.
+
+Le titre porte un résumé — « Rendez-vous · confirmé · 12 déc., 14:00 » — et **un rendez-vous
+annulé ne se résume pas** : son titre dirait « annulé » à côté d'une date qui n'aura pas lieu,
+ce qui est du bruit. Une date illisible ne produit pas « NaN » dans un titre.
+
+**Le signal survit au repli manuel**, et c'est délibéré : le membre peut replier d'un geste, et
+le signal doit rester — sinon replier ferait disparaître l'information qu'on l'attend.
+
+### Le site utilise `<details>`, l'accordéon natif du navigateur
+
+Il porte son état d'expansion aux lecteurs d'écran, répond au clavier et à la recherche dans la
+page **sans une ligne de JavaScript**. *Un contrôle que la plateforme fournit est utilisé, pas
+redessiné* (D143) — et ici la plateforme en fournit un.
+
+Le téléphone n'a **aucun** équivalent système : ni HIG, ni Material pour un bloc repliable
+inline (l'« expansion panel » de Material est un composant de bibliothèque). D'où un contrôle
+redessiné qui porte sa raison, avec `accessibilityState={{ expanded }}` que VoiceOver et
+TalkBack lisent tous deux.
+
+Deux décisions qui ne se lisent pas dans son code :
+
+- **Le contenu est masqué, pas démonté.** Le bloc porte un formulaire : le démonter perdrait
+  une saisie en cours à chaque repli. *Un accordéon qui démonte son contenu est un accordéon
+  qui oublie.*
+- **L'en-tête entier est la cible, 44 pt.** Un chevron seul est une cible de 14 px au milieu
+  d'une ligne : on le rate. La cible minimale d'Apple s'applique au **geste**, pas à l'icône.
+
+## La règle a été déplacée en cours de route, et la raison vaut d'être nommée
+
+Le premier jet avait ajouté `etatDeLAccordeon` à `rendez-vous.ts`, qui porte déjà
+`peutAccepter`. **Bon réflexe** — D110 : ne pas inventer un second domicile — **et
+impraticable** : ce module est propre au téléphone et manipule son type `RendezVous`, là où le
+site a `Meetup`. Le dupliquer entier pour une fonction aurait emporté tout le reste.
+
+Le module extrait prend donc ses **entrées** : trois champs et deux booléens.
+
+> *Une règle partagée ne doit dépendre d'aucun des types qu'elle sert.*
+
+Septième et huitième fichiers purs dupliqués octet pour octet du dépôt, après
+`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`, `etat-de-versement.ts`,
+`retrait-annulable.ts` et `retrait-annulable` côté site.
+
+## Déléguer une condition fait perdre le typage qu'elle apportait
+
+```tsx
+// AVANT — `!!current` réduisait le type pour TypeScript
+const canAccept = !!current && current.status === "PROPOSED" && …;
+{canAccept && <button onClick={() => accept.mutate(current.id)} />}
+
+// APRÈS — la fonction rend un booléen : la réduction est perdue
+{canAccept && current && <button … />}
+```
+
+Le `&& current` n'est pas une redondance : c'est le prix de la délégation, et l'écrire est plus
+honnête qu'un `!`.
+
+## Pièges de repère, dixième et onzième fois
+
+- **Dixième** : l'ancre d'insertion des imports était le mot `import`, trouvé **dans le
+  commentaire d'en-tête** (« les règles vivent dans `@/lib/messaging/rendez-vous` (pur, zéro
+  import) »). Les imports ont atterri au milieu du docblock. L'ancre juste est la **fin** du
+  bloc de commentaire.
+- **Onzième** : une fiche tranchait de `const relatif` à `return (` — or `return (` apparaît
+  plusieurs fois dans le fichier, et le premier est **avant** le point de départ. Tranche vide,
+  qui passe tous les `not.toContain`. Remplacée par un **comptage**.
+
+## Chiffres — MESURÉS, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 613 | **2 657** (120 suites, +44) |
+| user-ui | 696 | **708** (42 suites, +12) |
+| les cinq services | 761 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 599 | **5 655** |
+
+*Re-mesuré après les fusions de #503 (D171) et #504 (D172) — **huitième fois que la base bouge
+sous une mesure**. Relevés de ce lot : base 2 528 / 688 ; l'**écart est resté +44 et +12** d'un
+bout à l'autre. `npx jest -c jest.config.ts` depuis `apps/mobile` puis `apps/user-ui`.*
+
+Les 11 typecheck verts, i18n miroir parfait, **zéro dépendance nouvelle**.

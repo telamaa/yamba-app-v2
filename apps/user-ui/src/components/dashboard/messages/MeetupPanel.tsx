@@ -16,6 +16,13 @@
  *      formulaire à deux `datetime-local`.
  * Les règles vivent dans `@/lib/messaging/rendez-vous` (pur, zéro import).
  */
+import { ChevronRight } from "lucide-react"; // D173
+import {
+  attendMaReponse,
+  cleDuResume,
+  etatDeLAccordeon,
+  type StatutDuRendezVous,
+} from "@/lib/accordeon-du-rendez-vous"; // D173
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CalendarClock, Check, MapPin, Plus } from "lucide-react";
@@ -95,10 +102,67 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
     }
   }
 
-  const canAccept = !!current && current.status === "PROPOSED" && current.proposedByRole !== role && canWrite;
+  /**
+   * D173 — **la condition est DÉLÉGUÉE**, elle n'est plus recomposée ici. Le
+   * téléphone posait la même en trois termes, et deux copies d'une condition
+   * divergent au premier changement (D110). Elle vit dans
+   * `lib/accordeon-du-rendez-vous.ts`, dupliqué octet pour octet entre les deux
+   * fronts et qui prend ses ENTRÉES plutôt qu'un type de front.
+   */
+  const signaux = current
+    ? { statut: current.status as StatutDuRendezVous, proposePar: current.proposedByRole, debutA: current.startAt }
+    : null;
+  const accordeon = etatDeLAccordeon(signaux, role, canWrite);
+  const canAccept = attendMaReponse(signaux, role, canWrite);
+
+  const resumeDuTitre =
+    accordeon.resume === null
+      ? null
+      : t("meetup.resumeComplet", {
+          statut: t(cleDuResume(accordeon.resume.statut)),
+          quand: new Date(accordeon.resume.debutMs).toLocaleString(locale, {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        });
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/50">
+    /**
+     * **`<details>` est l'accordéon NATIF du navigateur**, et c'est tout
+     * l'intérêt : il porte son état d'expansion aux lecteurs d'écran, répond au
+     * clavier et à la recherche dans la page sans une ligne de JavaScript. Le
+     * téléphone n'a aucun équivalent système, d'où son composant redessiné —
+     * *un contrôle que la plateforme fournit est utilisé, pas redessiné* (D143),
+     * et ici la plateforme en fournit un.
+     *
+     * `open` est un défaut, pas un contrôle : le membre reste maître ensuite.
+     */
+    <details
+      open={accordeon.deplieParDefaut}
+      className="group rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/50"
+    >
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[12.5px] text-slate-500 dark:text-slate-400">
+        <ChevronRight
+          size={14}
+          aria-hidden="true"
+          className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+        <span className="shrink-0">{t("meetup.title")}</span>
+        {/* Le résumé cède avant le titre quand la place manque : « Rendez-vous »
+            doit rester lisible même si « confirmé · 12 déc., 14:00 » s'abrège. */}
+        {resumeDuTitre !== null && (
+          <span className="min-w-0 flex-1 truncate text-right">{resumeDuTitre}</span>
+        )}
+        {/* Le point d'attention, en mangue : réservé à ce qui demande une action.
+            Il n'est pas la seule marque — l'état d'expansion et le résumé le
+            disent aussi (WCAG 1.4.1). */}
+        {accordeon.signale && (
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-[#FF9900]" />
+        )}
+      </summary>
+      <div className="mt-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -134,7 +198,13 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
           )}
         </div>
         <div className="flex shrink-0 gap-2">
-          {canAccept && (
+          {/* `canAccept && current` et non `canAccept` seul : l'ancienne condition
+              portait `!!current` en ligne, ce qui RÉDUISAIT le type pour
+              TypeScript. En la déléguant à une fonction qui rend un booléen,
+              on perd cette réduction — *déléguer une condition fait perdre le
+              typage qu'elle apportait au passage*, et l'écrire est plus honnête
+              qu'un `!`. */}
+          {canAccept && current && (
             <button
               onClick={() => accept.mutate(current.id)}
               disabled={accept.isPending}
@@ -216,6 +286,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
           </div>
         </form>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
