@@ -31664,3 +31664,169 @@ fiches ne sont pas vertes par complaisance : inversion des rôles (3 rouges), ga
 **Les deux PR de front n'arrivent pas avec celle-ci** : tant qu'elles ne sont pas fusionnées, le
 serveur sert des marqueurs que personne n'affiche. C'est inerte, mais mesurable dans la réponse —
 dit plutôt que masqué, comme D168 1a et D178 2a.
+
+---
+
+# D182 — Le Profil natif édite ce que le compte peut changer — 04/12/2026
+
+Branche `feat/profil-natif-complet`. **Aucune ligne de serveur** : le contrat
+`UpdateMyProfileRequest` acceptait déjà les neuf champs.
+
+## Le constat se compte
+
+| champ | site | téléphone (avant) | téléphone (après) |
+|---|---|---|---|
+| Photo, Prénom, Nom, Pays, Ville | ✅ | ✅ | ✅ |
+| **Date de naissance** | ✅ | ❌ | ✅ |
+| **Nom affiché** (Voyageur) | ✅ | ❌ | ✅ |
+| **Présentation / bio** (Voyageur) | ✅ | ❌ | ✅ |
+| **« Profil public »** | ✅ | ❌ | ✅ |
+| **« Afficher ma ville »** | ✅ | ❌ | ✅ |
+
+## Le défaut qui rendait le trou invisible
+
+L'en-tête de `apps/mobile/src/app/profil/index.tsx` écrivait, depuis le lot 2b :
+
+> *« Prénom, nom, photo, **date de naissance**, pays, ville »*
+
+et le type `Formulaire` en dessous portait six clés, sans date.
+
+**Un en-tête est une documentation, et une documentation fausse est pire
+qu'absente : elle dispense de regarder.** C'est le défaut que D178 0A dénonçait —
+*un contrôle qui promet une capacité absente* — commis dans le sous-lot qui le
+dénonçait.
+
+Pire : `profil.api.ts` **déclarait déjà** `profilePublic` et `showCity`. L'app les
+recevait du serveur à chaque lecture et aucun écran ne les montrait — alors que
+l'aide du bloc « Où tu es » dit au membre *« seulement si tu l'autorises dans les
+Réglages »*. **Une aide qui renvoie à un réglage inexistant.**
+
+> *Troisième façon pour un champ de mourir entre le serveur et l'écran, après le
+> TYPE (D127) et le NOM (D131) : **servi, typé, et sans porte.***
+
+## Deux régimes d'enregistrement sur un seul écran
+
+| ce qui change | quand ça part |
+|---|---|
+| prénom, nom, date, nom affiché, bio, pays, ville | au bouton « Enregistrer » |
+| « Profil public », « Afficher ma ville » | **au toucher** |
+
+**Un interrupteur qui attend un bouton est un interrupteur qui mente sur son
+état** : il affiche « activé » pendant que le serveur dit le contraire. C'est la
+convention du système et c'est déjà ce que `parametres.tsx` fait pour les rappels
+et la mesure d'audience. La frontière tient en une phrase : *un geste s'applique,
+une saisie se confirme.*
+
+En cas d'échec, l'interrupteur **revient** à l'état du serveur. La forme qui le
+garantit est l'**absence d'état local** : `profil` est la seule source de
+l'affichage, et seul `adopter` le remplace — par la réponse du serveur.
+
+```ts
+const basculer = useCallback(async (champ: 'profilePublic' | 'showCity') => {
+  // …
+  adopter(await enregistrerMonProfil({ [champ]: !profil[champ] }));
+  // …
+}, [adopter, geste, profil, t]);
+```
+
+## `''` veut dire effacer, `undefined` « ne touche pas »
+
+```ts
+const naissanceServie = profil.birthDate !== null ? profil.birthDate.slice(0, 10) : '';
+if (forme.naissance !== naissanceServie) {
+  corps.birthDate = forme.naissance === '' ? null : forme.naissance;
+}
+```
+
+Confondre les deux **effacerait la date de naissance de quiconque modifie son
+prénom**. C'est le piège null-vs-absent du dépôt, transposé à un formulaire.
+
+## Le contrôle de date est celui du système, et il est borné
+
+`DatePicker` SwiftUI en style `compact` sur iOS, `DatePickerDialog` Material 3
+sur Android — les deux dans `@expo/ui`, **zéro dépendance nouvelle**, couple
+`.tsx` / `.android.tsx` comme `interrupteur-de-reglage` et
+`selecteur-de-reglage` (D143).
+
+**Et il est borné, parce qu'un contrôle qui propose ce que le serveur refusera
+est un contrôle qui mente** (D99 3C, D100). Les bornes vivent dans
+`lib/date-de-naissance.ts` — pur, zéro import — et une fiche les confronte au Zod
+réel.
+
+```ts
+export function bornesDuSelecteur(maintenant: Date): { debut: Date; fin: Date } {
+  const fin = new Date(maintenant.getTime());
+  fin.setUTCFullYear(fin.getUTCFullYear() - AGE_MINIMUM_ANS);
+  // …
+}
+```
+
+**Le calcul passe par les ANNÉES, et le sens de la dérive est tout l'argument.**
+Seize ans contiennent quatre jours bissextiles : `16 * 365` jours atterrit
+**quatre jours plus récents** que le vrai anniversaire, donc la version naïve est
+**plus permissive que le serveur**. Le sélecteur offrirait quatre dates refusées
+en `TOO_YOUNG`, sans que le membre puisse relier le refus à son geste.
+
+Deux pièges payés dans ce module :
+- **l'UTC à l'écriture** — un sélecteur natif rend une `Date` locale ;
+  `toISOString()` écrirait la veille dans un fuseau positif. On prend les
+  composantes locales, qui sont le jour que le membre a vu ;
+- **la forme vérifiée avant `new Date`** — `new Date('1994-02-30')` ne lève pas,
+  il roule au 2 mars, et `Invalid Date` traverse toutes les comparaisons (défaut
+  `formatExpiresIn`, A224 lot 3).
+
+## Deux autres décisions qui tiennent à un détail
+
+**« Afficher ma ville » sans ville n'est plus un interrupteur, c'est une
+explication.** Il gouvernerait le vide, et un contrôle qui bascule sans rien
+produire est la famille D100. La rangée reste **visible** et dit quoi faire —
+*un contrôle fermé que rien n'explique est un cul-de-sac* (A209). **Et c'est le
+garde de `RangeeDeReglage` qui a imposé la forme** : il refuse qu'une rangée
+porte une valeur ET un contrôle. *Un garde bien posé ne se contourne pas, il
+instruit.*
+
+**Le nom affiché et la bio n'apparaissent que pour un Voyageur**, parce que le
+serveur répond `NO_CARRIER_PAGE` sans page Voyageur — la règle de D155, qui
+n'affiche le bouton de clé d'accès que là où une clé peut exister.
+
+## Le format de date se branche au domicile existant
+
+`trip-format.ts` porte les tables FR/EN des mois et la règle écrite *« jamais
+`toLocaleDateString`, dont les données dépendent du moteur (Hermes) et de
+l'OS »*. `formatDayMonthYear` s'y ajoute plutôt que d'en recopier un second jeu
+— *une source de vérité qu'on n'importe pas est un commentaire* (D110).
+
+**Dette nommée** : le fichier s'appelle « trip-format » et sa section « Dates »
+porte désormais **sept** fonctions qui n'ont rien de spécifique aux trajets. À
+sortir dans un `dates.ts`.
+
+## Une fiche fausse avant d'être juste
+
+Son premier jet cherchait « date de naissance » dans l'**en-tête entier**. La
+mutation de contrôle — retirer la promesse de la phrase — **ne l'a pas fait
+rougir**, parce que la section D182 juste en dessous cite la même expression pour
+l'expliquer.
+
+> **On vise un USAGE, jamais une orthographe.**
+
+Même défaut que le détecteur d'A224 lot 5 (guillemets doubles seulement), que le
+recensement de D110 (il ramassait les commentaires expliquant la règle) et que la
+première fiche d'A224 (`not.toContain('jsdom')` touchant le commentaire qui
+disait pourquoi jsdom est absent). **Cinquième fois, et la plus instructive : le
+piège était dans la fiche qui garde contre le piège.**
+
+La forme qui tient découpe la **section** et **garde son découpage** — un `slice`
+qui ne trouve rien rend une chaîne vide, laquelle passe tous les `toContain` à
+l'envers.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 2 829 (128 suites) | **2 869** (129 suites, +40) |
+
+11 typecheck verts, miroir i18n parfait, **zéro dépendance nouvelle**.
+
+**Quatre mutations jouées** : bornes naïves (4 rouges), promesse retirée de
+l'en-tête (1), interrupteur optimiste sans retour (1), découpage de section cassé
+(2). Toutes rouges, vertes après restauration.

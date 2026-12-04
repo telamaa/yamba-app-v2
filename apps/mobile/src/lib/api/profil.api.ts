@@ -42,6 +42,13 @@ export type MiseAJourDuProfil = {
   firstName?: string;
   lastName?: string;
   birthDate?: string | null;
+  /**
+   * D182 — les deux champs du Voyageur. Le serveur répond `NO_CARRIER_PAGE`
+   * sans page Voyageur, donc l'écran ne les propose qu'à qui en a une : *on ne
+   * montre pas un champ dont l'envoi sera refusé.*
+   */
+  displayName?: string;
+  bio?: string | null;
   profilePublic?: boolean;
   showCity?: boolean;
   countryCode?: string | null;

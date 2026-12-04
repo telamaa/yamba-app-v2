@@ -13,7 +13,11 @@
     "paysIndice": "Ton pays",
     "villeIndice": "Ta ville",
     "aucun": "Non renseigné",
-    "paysDabord": "Choisis d'abord ton pays"
+    "paysDabord": "Choisis d'abord ton pays",
+    "naissance": "Date de naissance",
+    "nomAffiche": "Nom affiché",
+    "bio": "Présentation",
+    "bioCompteur": "{n}/{max}"
   },
   "identite": {
     "titre": "Ton nom",
@@ -46,5 +50,21 @@
     "chargement": "Impossible de charger ton profil. Vérifie ta connexion et réessaie.",
     "enregistrement": "L'enregistrement a échoué. Réessaie.",
     "lieuIncomplet": "Choisis un pays ET une ville, ou vide les deux."
+  },
+  "naissance": {
+    "titre": "Ta date de naissance",
+    "aide": "Elle n'est jamais affichée aux autres membres. Yamba demande {ans} ans au minimum.",
+    "retirer": "Retirer ma date de naissance"
+  },
+  "voyageur": {
+    "titre": "Ta page Voyageur",
+    "aide": "Le nom affiché et la présentation apparaissent sur ta page publique, pour les Expéditeurs qui regardent tes trajets."
+  },
+  "visibilite": {
+    "titre": "Ce que les autres voient",
+    "aide": "Un profil public permet aux autres membres d'ouvrir ta fiche depuis un trajet ou un message. Ces deux réglages s'appliquent tout de suite.",
+    "profilPublic": "Profil public",
+    "afficherLaVille": "Afficher ma ville",
+    "villeDabord": "Ajoute d'abord ta ville"
   }
 }

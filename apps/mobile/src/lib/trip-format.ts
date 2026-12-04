@@ -132,6 +132,38 @@ export function formatLongDate(iso: string | null, locale: SupportedLocale = 'fr
 }
 
 /**
+ * « 3 décembre 1994 » / « December 3, 1994 » — un jour PRÉCIS dans le passé,
+ * sans son jour de semaine (D182).
+ *
+ * **Pourquoi pas `formatLongDate`** : il préfixe « Samedi », ce qui est utile
+ * pour un rendez-vous à venir et du bruit pour une date de naissance — personne
+ * ne retient le jour de semaine où il est né. **Pourquoi pas `formatDayMonth`** :
+ * il omet l'année, qui est ici l'information principale.
+ *
+ * **Pourquoi ici, dans un fichier nommé « trip-format »** : parce que les tables
+ * FR/EN des mois y vivent, et que *recopier une table de mois est exactement le
+ * défaut que D110 nomme* — une source de vérité qu'on n'importe pas est un
+ * commentaire. Le nom du fichier est une dette, pas une raison de dupliquer : sa
+ * section « Dates » porte déjà six fonctions qui n'ont rien de spécifique aux
+ * trajets. **Dette nommée** : sortir cette section dans un `dates.ts`.
+ *
+ * Et jamais `toLocaleDateString`, pour la même raison que tout ce fichier : ses
+ * données dépendent du moteur (Hermes) et de l'OS.
+ */
+export function formatDayMonthYear(iso: string | null, locale: SupportedLocale = 'fr'): string {
+  if (!iso) return '';
+  // Un `YYYY-MM-DD` nu est lu en UTC par `new Date` ; on force midi pour qu'un
+  // fuseau négatif ne recule pas d'un jour. Une date de naissance n'a pas
+  // d'heure, donc midi n'enlève rien et protège des deux bords.
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00.000Z` : iso);
+  if (isNaN(d.getTime())) return '';
+  const day = d.getUTCDate();
+  const month = locale === 'fr' ? FR_MONTHS[d.getUTCMonth()] : EN_MONTHS[d.getUTCMonth()];
+  const year = d.getUTCFullYear();
+  return locale === 'fr' ? `${day} ${month} ${year}` : `${month} ${day}, ${year}`;
+}
+
+/**
  * « 13 octobre » / « October 13 » — le jour sans l'année, pour les bornes de
  * recherche. MÊMES tables que le reste du fichier : jamais `toLocaleDateString`,
  * dont les données dépendent du moteur (Hermes) et de l'OS.

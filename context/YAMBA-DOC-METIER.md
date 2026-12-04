@@ -13547,3 +13547,50 @@ Serveur seul (les gestes d'écran viennent avec les PR 2 et 3).
 | 9 | Un accusé posé sur ce fil en litige | **Écrit quand même** : la pastille de son auteur se vide. |
 | 10 | Ouvrir un fil contenant 3 messages de l'autre, depuis le site | `unreadCount` vaut **3** et non `0` ; le fil est ensuite marqué lu. |
 | 11 | Attendre le cron de relance après avoir lu depuis le site | **Aucun e-mail** de relance pour ces messages. |
+
+---
+
+# D182 — Modifier ses informations depuis le téléphone — 04/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir changer **les mêmes informations** depuis son téléphone et
+depuis le site. Le téléphone n'en éditait que cinq sur neuf, et deux réglages de
+visibilité n'avaient aucune porte du tout — alors que l'écran renvoyait le membre
+« aux Réglages » pour les y trouver.
+
+## Les règles
+
+| # | Règle |
+|---|---|
+| **RG-PRO-01** | Le téléphone édite **tout** ce que le site édite : photo, prénom, nom, date de naissance, pays, ville, et — pour un Voyageur — nom affiché et présentation. |
+| **RG-PRO-02** | Deux réglages de visibilité sont accessibles depuis le Profil : **« Profil public »** et **« Afficher ma ville »**. |
+| **RG-PRO-03** | Les **saisies** s'enregistrent au bouton ; les **interrupteurs** s'appliquent au toucher. |
+| **RG-PRO-04** | Un interrupteur dont l'écriture échoue **revient** à l'état du serveur. Il n'affiche jamais un état que le serveur n'a pas. |
+| **RG-PRO-05** | La date de naissance **n'est jamais affichée** aux autres membres. |
+| **RG-PRO-06** | Le sélecteur de date **ne propose aucune date** que le serveur refuserait : pas de futur, pas moins de 16 ans, pas plus de 120 ans. |
+| **RG-PRO-07** | La date de naissance peut être **retirée**, par un geste nommé, visible seulement quand une date existe. |
+| **RG-PRO-08** | Modifier un champ ne touche **aucun autre** : un prénom corrigé n'efface pas la date de naissance. |
+| **RG-PRO-09** | Le nom affiché et la présentation **n'apparaissent que pour un Voyageur** : sans page Voyageur, le serveur les refuse, donc l'écran ne les propose pas. |
+| **RG-PRO-10** | La présentation est plafonnée à **300 caractères**, et le compteur est visible **avant** la coupe. |
+| **RG-PRO-11** | « Afficher ma ville » sans ville déclarée **n'est pas un interrupteur** : la rangée dit « Ajoute d'abord ta ville ». |
+| **RG-PRO-12** | Le contrôle de date est celui du système sur chaque plateforme, et les deux appliquent **les mêmes bornes**. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Avatar → Réglages → Profil | Quatre blocs de plus qu'avant : date de naissance, page Voyageur (si Voyageur), visibilité, profil public. |
+| 2 | Toucher « Date de naissance » | **iOS** : le calendrier d'iOS en infobulle. **Android** : le dialogue Material 3. |
+| 3 | Tenter de choisir une date d'il y a 10 ans | **Impossible** : le contrôle ne la propose pas. |
+| 4 | Choisir une date, puis « Enregistrer » | « Profil enregistré. », et la date persiste après un aller-retour. |
+| 5 | Toucher « Retirer ma date de naissance », puis « Enregistrer » | La date disparaît ; le reste du profil est intact. |
+| 6 | Changer son prénom et enregistrer | La date de naissance **reste**. |
+| 7 | Basculer « Profil public » | Appliqué **immédiatement**, sans toucher « Enregistrer ». |
+| 8 | Basculer en mode avion | L'interrupteur **revient** à son état, et un message le dit. |
+| 9 | Compte **sans** page Voyageur | Le bloc « Ta page Voyageur » est **absent**. |
+| 10 | Compte Voyageur : écrire 320 caractères de présentation | La saisie s'arrête à 300, et le compteur l'annonçait. |
+| 11 | Profil **sans ville** | « Afficher ma ville » dit « Ajoute d'abord ta ville », sans interrupteur. |
+| 12 | Déclarer une ville, revenir | L'interrupteur apparaît. |
+| 13 | Comparer avec la section Profil du site | **Les mêmes champs, les mêmes bornes.** |
+| 14 | Passer l'app en anglais | Les quatre blocs et la date s'affichent en anglais. |

@@ -13,7 +13,11 @@
     "paysIndice": "Your country",
     "villeIndice": "Your city",
     "aucun": "Not set",
-    "paysDabord": "Choose your country first"
+    "paysDabord": "Choose your country first",
+    "naissance": "Date of birth",
+    "nomAffiche": "Display name",
+    "bio": "About you",
+    "bioCompteur": "{n}/{max}"
   },
   "identite": {
     "titre": "Your name",
@@ -46,5 +50,21 @@
     "chargement": "Could not load your profile. Check your connection and try again.",
     "enregistrement": "Saving failed. Try again.",
     "lieuIncomplet": "Choose a country AND a city, or clear both."
+  },
+  "naissance": {
+    "titre": "Your date of birth",
+    "aide": "It is never shown to other members. Yamba requires a minimum age of {ans}.",
+    "retirer": "Remove my date of birth"
+  },
+  "voyageur": {
+    "titre": "Your Traveler page",
+    "aide": "Your display name and introduction appear on your public page, for Shippers looking at your trips."
+  },
+  "visibilite": {
+    "titre": "What others see",
+    "aide": "A public profile lets other members open your page from a trip or a message. These two settings apply immediately.",
+    "profilPublic": "Public profile",
+    "afficherLaVille": "Show my city",
+    "villeDabord": "Add your city first"
   }
 }
