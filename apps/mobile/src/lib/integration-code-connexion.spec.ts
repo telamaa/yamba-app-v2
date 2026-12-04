@@ -130,8 +130,21 @@ describe('③ le champ e-mail porte un LABEL, comme l’inscription', () => {
   });
 
   it('et le trousseau iOS reconnaît l’identifiant', () => {
-    // Sans `textContentType`, le trousseau ne propose rien et n'enregistre rien.
-    expect(code(ecranUn)).toContain('textContentType="emailAddress"');
+    /**
+     * **Cette fiche a été fausse pendant un lot, et elle était verte.** Le lot 1 avait
+     * posé `textContentType="emailAddress"` : juste en apparence (c'est bien une adresse),
+     * inopérant en fond. *`emailAddress` annonce « une adresse à saisir » ; `username`
+     * annonce « l'IDENTIFIANT d'un compte »* — et seul le second fait APPARIER l'adresse
+     * au mot de passe par le trousseau, donc fait marcher le remplissage automatique et
+     * la proposition d'enregistrement.
+     *
+     * La leçon vaut au-delà d'ici : *un attribut posé n'est pas un attribut juste*, et une
+     * fiche qui vérifie la présence sans vérifier la VALEUR passe à côté.
+     */
+    const s = code(ecranUn);
+    expect(s).toContain('textContentType="username"');
+    expect(s).toContain('autoComplete="username"');
+    expect(s).not.toContain('textContentType="emailAddress"');
   });
 });
 
