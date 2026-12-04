@@ -12732,3 +12732,61 @@ confirmation.
   sur les deux options e-mail.
 - **Apple reste sur l'iPhone uniquement** (arbitrage), et Facebook reste sans effet sur
   Android tant que son raccordement n'existe pas.
+
+# D168 — Les cinq états d'un compte de versement (lot 1a/4) — 04/12/2026
+
+## Le besoin
+
+Un Voyageur est payé par virement sur son compte bancaire, via un compte de versement Stripe
+qu'il configure une fois. Entre « pas encore configuré » et « je reçois mes virements », il y a
+quatre situations intermédiaires, et Yamba n'en distinguait que deux.
+
+Conséquence concrète : un Voyageur à qui Stripe demandait une pièce d'identité lisait
+« vérification en cours ». Il attendait un verdict qui ne viendrait jamais, puisque c'est
+**Stripe** qui attendait son document. Ses gains restaient bloqués sans qu'il sache pourquoi.
+
+## Les règles
+
+- **RG-VRS-01 — Un compte de versement a cinq états, et un seul à la fois** : non configuré ·
+  formulaire non terminé · action requise · vérification en cours · actif.
+- **RG-VRS-02 — Quand une pièce est demandée ET qu'une autre est en vérification, c'est
+  « action requise » qui s'affiche.** Faire attendre quelqu'un dont on attend un document est
+  un mensonge par omission.
+- **RG-VRS-03 — Un formulaire non terminé passe avant toute demande de pièce.** Réclamer une
+  pièce à quelqu'un qui n'a pas fini le formulaire qui la demande l'envoie chercher un endroit
+  qu'on ne lui propose pas.
+- **RG-VRS-04 — « Actif » exige les DEUX capacités** : encaisser et être versé. Encaisser sans
+  pouvoir être versé n'est pas actif pour un Voyageur : son argent arriverait chez Yamba et y
+  resterait.
+- **RG-VRS-05 — Aucun état ne bloque la publication d'un trajet ni l'acceptation d'une
+  demande.** Les fonds vont en séquestre et ne sont libérés que deux jours après la livraison :
+  bloquer la publication retirerait l'offre du marché avant qu'il y ait un euro en jeu. Le
+  rappel se place là où l'argent apparaît, pas là où l'offre se crée.
+- **RG-VRS-06 — C'est le serveur qui dit l'état**, jamais l'écran. L'écran reçoit un mot et
+  l'affiche.
+- **RG-VRS-07 — Un compte refusé par Stripe affiche « action requise » et dit son motif.** Son
+  geste est d'écrire au support, pas de compléter un document — un état propre lui est dû, et
+  il est nommé comme reste à faire.
+
+## Tests d'acceptation
+
+| | Situation | État attendu |
+|---|---|---|
+| 1 | Aucun compte Stripe | Non configuré |
+| 2 | Compte créé, formulaire non envoyé | Formulaire non terminé |
+| 3 | Formulaire non envoyé **et** pièce déjà réclamée | Formulaire non terminé |
+| 4 | Stripe réclame une pièce | Action requise |
+| 5 | Stripe réclame **et** vérifie en même temps | **Action requise** |
+| 6 | Une soumission refusée par Stripe | Action requise |
+| 7 | Stripe vérifie, rien n'est réclamé | Vérification en cours |
+| 8 | Encaissements actifs, versements coupés | **Pas** actif |
+| 9 | Tout ouvert | Actif |
+| 10 | Un motif de désactivation vide | Actif (une chaîne vide n'est pas un motif) |
+| 11 | N'importe lequel des cinq états | La publication reste possible |
+
+## Ce que ce lot ne change pas
+
+- **Aucun écran** : c'est la fondation serveur. Les trois plateformes viennent au lot suivant.
+- **Aucune règle d'argent** : le séquestre, le délai de deux jours et les versements sont
+  inchangés.
+- **Le compte Stripe existant** : rien n'est recréé ni revérifié.

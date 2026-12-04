@@ -28834,3 +28834,180 @@ de confirmation**.
 | **2** | E-mail transmis et **modifiable sur place** ; `autocomplete="username"` + `textContentType` sur **tous** les champs d'auth ; adresse en évidence + « Ce n'est pas mon adresse » sur l'écran code |
 | **3** | Harmonisation « e-mail » (FR) / « email » (EN) — **~114 occurrences de prose française** relevées, dont i18n 20, e-mails transactionnels ~86, EJS 8 |
 | **4** | **Conformité des boutons** : `AppleAuthenticationButton` natif sur iOS au lieu du `MethodButton` maison avec un logo Apple TEINTÉ (interdit par D143 et par Apple), audit Google (paddings 12/10/12 web+Android et 16/12/16 iOS, filet 1 px, « G » couleur obligatoire) |
+
+# D168 — Les cinq états d'un compte de versement (lot 1a/4) — 04/12/2026
+
+*Demande : « retrouve la page de configuration Stripe et explique pourquoi elle n'est accessible
+ni sur le web, ni sur iOS, ni sur Android ». Audit rendu **sans toucher un fichier**.*
+
+## Le diagnostic — et ce n'est pas celui qu'on attendait
+
+**La page existe, elle fonctionne, et sa route est branchée** :
+
+| Pièce | Fichier |
+|---|---|
+| L'écran | `app/[locale]/carrier/onboarding/page.tsx` → `CarrierOnboardingWizard.tsx` |
+| Le mode « Stripe seul » | `?step=stripe` → `isStripeOnlyMode` (l. 129-132) |
+| Le retour de Stripe | `carrier/onboarding/stripe/callback/page.tsx` |
+| Le statut | `GET /carrier/onboarding/stripe/status` |
+
+**Ses trois chemins sur le site, et leur problème :**
+
+```
+① Tableau de bord ▸ Compte ▸ « Devenir Voyageur »   (sections.yamber)   ← PERMANENT
+② Finances ▸ onBecomeCarrierAction                   ← NON-Voyageurs seulement
+③ Mes trajets ▸ PayoutBlockedBanner                  ← conditionnel
+```
+
+> 👉 **`sections.yamber` = « Devenir Voyageur ».** *Un Voyageur déjà inscrit ne clique jamais
+> « Devenir Voyageur ».* La page n'est pas absente : **son nom la cache.**
+
+**Sur iOS et Android : rien.** `grep -rln stripe apps/mobile/src` ne rend que le paiement de
+l'Expéditeur. Et l'en-tête de `parametres.tsx` (D149) le disait déjà :
+
+> « L'architecture validée nommait sept groupes. **Six d'entre eux n'ont, à ce jour, aucune
+> destination native** : ni écran de finances, ni compte de versement, ni vérification
+> d'identité, ni parcours Devenir Voyageur, ni écran de sécurité. »
+
+## Une fausse piste, signalée pour qu'elle ne coûte pas une heure
+
+```tsx
+// components/carrier/OnboardingBanner.tsx:64
+href="/apps/user-ui/src/app/%5Blocale%5D/carrier/onboarding"
+```
+
+Un **chemin de système de fichiers** collé dans un `href` (`%5B` = `[`). Spectaculaire — et
+**ce composant n'est monté par personne** : le bandeau vivant est `MyTripsShared.tsx:94`.
+
+> *Le défaut le plus visible n'est pas le défaut actif.* Code mort, avec en plus des chaînes
+> françaises en dur sans i18n : à supprimer, pas à corriger.
+
+## Le serveur ne savait dire que trois états
+
+```ts
+status: detailsSubmitted ? "complete" : "pending"   // + "not_started"
+```
+
+De quoi savoir si l'onboarding est fini. **Pas de quoi savoir qui attend quoi.**
+
+> *« Vérification en cours » et « action requise » sont deux phrases opposées*, et les trois
+> états les confondaient : le Voyageur attendait un verdict pendant que Stripe attendait un
+> document.
+
+Les `requirements` de Stripe — vérifiés dans la doc officielle (« Gérez les évolutions des
+exigences de vérification », Accounts v1) — n'étaient **ni lus ni rendus** :
+
+| Champ Stripe | Ce qu'il dit |
+|---|---|
+| `details_submitted` | le formulaire a été **envoyé** |
+| `requirements.past_due` | **en retard** — une capacité est probablement coupée |
+| `requirements.currently_due` | à fournir **maintenant** |
+| `requirements.errors[]` | une soumission a été **refusée** (`code` + `reason`) |
+| `requirements.pending_verification` | Stripe **traite** — rien à faire |
+| `requirements.disabled_reason` | pourquoi une capacité est désactivée |
+| `charges_enabled` / `payouts_enabled` | ce que le compte peut faire |
+
+Et la phrase de la doc qui ferme la question : *« Lorsque les deux [`currently_due` et
+`pending_verification`] sont vides, et que `disabled_reason` est nul, le compte est conforme. »*
+
+## Le serveur décide, l'écran reflète
+
+`apps/auth-service/src/utils/statut-de-versement.rules.ts` — **pure, zéro import**.
+
+> *Un état calculé des deux côtés d'un contrat dérive* (D100, payé six fois). Les deux fronts
+> reçoivent un **mot**, pas six champs Stripe à recomposer. Et c'est la règle non négociable du
+> dépôt : *le front ne décide jamais.*
+
+## Ce qui se trompe n'est pas une condition, c'est une PRIORITÉ
+
+Trois des cinq états peuvent être vrais en même temps. L'ordre se justifie par ce que le membre
+doit **faire** :
+
+```
+① !compteExiste                      → NON_CONFIGURE
+② !detailsSoumis                     → INCOMPLET          ← gagne sur ③
+③ dusEnRetard | dusMaintenant | erreurs → ACTION_REQUISE  ← gagne sur ④
+④ enVerification | !charges | !payouts  → VERIFICATION_EN_COURS
+⑤ sinon                              → ACTIF
+```
+
+**② gagne sur ③** : réclamer une pièce à quelqu'un qui n'a pas fini de remplir le formulaire
+**qui la demande** est une boucle — il cherchera où déposer la pièce, et l'endroit est le
+formulaire qu'on ne lui propose pas.
+
+**③ gagne sur ④**, et c'est la fiche la plus importante du fichier :
+
+> *Faire attendre quelqu'un dont on attend un document est un mensonge par omission.*
+
+## Trois détails qui portent la règle
+
+**① Encaisser et être versé sont deux capacités, et il en faut deux.** *Encaisser sans pouvoir
+être versé n'est pas « actif » pour un Voyageur* : son argent arriverait chez Yamba et
+resterait là. L'oubli de `payouts_enabled` est le défaut classique de cette intégration.
+
+**② Un motif vide n'est pas un motif.**
+
+```ts
+const motifReel = (motif: string | null): string | null => {
+  const propre = (motif ?? '').trim();
+  return propre.length === 0 ? null : propre;
+};
+```
+
+Sans ce garde, `disabled_reason: ''` faisait afficher « action requise » à un compte
+parfaitement actif. *Une valeur fausse qui n'est pas `null` est la famille de défaut que ce
+dépôt paie depuis Prisma* (`field: null` ne matche pas un champ ABSENT — payé six fois).
+
+**③ Rien ne bloque la publication, et c'est écrit.**
+
+```ts
+export function bloqueLaPublication(): false { return false; }
+```
+
+Les fonds vont en escrow et ne sont libérés que **deux jours après la livraison** (D11/D38).
+Bloquer la publication retirerait l'offre du marché avant qu'il y ait un euro en jeu. *Un
+rappel se place là où l'argent apparaît, pas là où l'offre se crée.* La fonction existe pour
+que la réponse soit **testée** plutôt que supposée par chaque écran.
+
+## La plomberie existait déjà, en partie
+
+Le webhook **`account.updated`** (A87, `deal-service/stripe-webhook.controller.ts:113`) met à
+jour les trois drapeaux depuis des mois — mais **pas les `requirements`** (`accountFlags` ne
+porte que les trois booléens, `packages/libs/payments/src/index.ts:591`). D'où le trou exact
+entre les états ③ et ④.
+
+> *On vérifie ce qui existe avant d'écrire ce qui manque.*
+
+## Dette NOMMÉE dans la règle elle-même
+
+Un compte **refusé** (`disabled_reason` en `rejected.*`, ou `listed`) tombe dans
+`ACTION_REQUISE`. Ce n'est pas faux — il faut faire quelque chose — mais ce quelque chose est
+« écrire au support », pas « compléter un document ». `motifDeDesactivation` est donc **rendu**
+au front pour qu'il dise la bonne phrase, et un sixième état `REFUSE` est **nommé** plutôt que
+deviné.
+
+## Fiches
+
+`apps/auth-service/src/utils/statut-de-versement.spec.ts` — **24 fiches**, dont la moitié
+tiennent l'**ordre de préséance** (la partie qui se trompe) :
+
+- les cinq états nominaux ;
+- formulaire non envoyé **gagne** sur une pièce réclamée ;
+- une **demande** gagne sur une **attente**, dans ses trois formes (`currently_due`,
+  `past_due`, `errors`) ;
+- `pending_verification` est une attente, six autres `disabled_reason` sont des actions ;
+- `''` et `'   '` ne sont **pas** des motifs ;
+- les deux capacités, séparément et ensemble ;
+- `peutRecevoirDesVersements` pour les cinq états ;
+- la règle ne lève **jamais**, quelle que soit la forme reçue.
+
+**auth-service : 727 → 751 fiches** (72 suites). Aucune dérive OpenAPI (les routes `carrier`
+sont des contrôleurs legacy, hors registre Zod — A145).
+
+## Ce qui reste, et qui n'est pas masqué
+
+C'est une **fondation** : la correction n'est pas encore visible. Le lot **1b** porte les trois
+fronts — entrée permanente « Versements », les cinq états à l'écran, et sur mobile le navigateur
+intégré sécurisé (`expo-web-browser`, déjà installé : SFSafariViewController / Custom Tabs) avec
+retour par deep link. **La règle transversale « iOS + Android + web » n'est donc pas encore
+honorée par ce lot**, et il vaut mieux le dire que le masquer.

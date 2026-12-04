@@ -1,5 +1,9 @@
 import type { Response, NextFunction } from "express";
 import prisma from "@packages/libs/prisma";
+import {
+  statutDeVersement,
+  type SignauxDeVersement,
+} from "../utils/statut-de-versement.rules";
 import { requireSudo } from "../utils/sudo";
 import { AuthError, ConflictError, ValidationError } from "@packages/error-handler";
 import { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
@@ -323,6 +327,19 @@ export const createStripeConnectLink = async (
  * GET /api/carrier/onboarding/stripe/status
  * Vérifie le statut du compte Stripe après le retour de l'onboarding Stripe
  */
+/** Les signaux d'un Voyageur qui n'a aucun compte Connect — nommés une fois. */
+const SANS_COMPTE: SignauxDeVersement = {
+  compteExiste: false,
+  detailsSoumis: false,
+  encaissementsActifs: false,
+  versementsActifs: false,
+  dusMaintenant: [],
+  dusEnRetard: [],
+  enVerification: [],
+  erreurs: [],
+  motifDeDesactivation: null,
+};
+
 export const checkStripeStatus = async (
   req: AuthenticatedRequest,
   res: Response,
@@ -340,11 +357,17 @@ export const checkStripeStatus = async (
     });
 
     if (!carrierPage?.stripeAccountId) {
+      // Le même vocabulaire que les quatre autres cas : *un état « absent » qui se
+      // nomme autrement que ses frères force l'écran à connaître deux grammaires.*
       return res.status(200).json({
         success: true,
-        status: "not_started",
+        statut: statutDeVersement(SANS_COMPTE),
+        status: "not_started", // compat : des clients lisent encore ce champ
         chargesEnabled: false,
         payoutsEnabled: false,
+        detailsSubmitted: false,
+        exigences: { dusMaintenant: [], dusEnRetard: [], enVerification: [], erreurs: [] },
+        motifDeDesactivation: null,
       });
     }
 
@@ -378,12 +401,48 @@ export const checkStripeStatus = async (
       await sendOnboardingCompleteEmail(userId);
     }
 
+    /**
+     * **LES EXIGENCES, ET POURQUOI ELLES MANQUAIENT.** Cette route rendait trois états
+     * (`not_started`, `pending`, `complete`) — de quoi savoir si l'onboarding est fini,
+     * pas de quoi savoir QUI attend QUOI. *« Vérification en cours » et « action
+     * requise » sont deux phrases opposées, et les trois états les confondaient* :
+     * le Voyageur attendait un verdict pendant que Stripe attendait un document.
+     *
+     * Les quatre tableaux et le motif viennent de `requirements` (doc Stripe, Accounts
+     * v1), et c'est la règle pure `statutDeVersement` qui tranche — pas cet endroit, et
+     * surtout pas l'écran.
+     */
+    // `account.requirements` est optionnel chez Stripe : on le traverse plutôt que de
+    // le remplacer par `{}`, qui perdrait son type.
+    const exigences = account.requirements;
+    const signaux: SignauxDeVersement = {
+      compteExiste: true,
+      detailsSoumis: detailsSubmitted,
+      encaissementsActifs: chargesEnabled,
+      versementsActifs: payoutsEnabled,
+      dusMaintenant: exigences?.currently_due ?? [],
+      dusEnRetard: exigences?.past_due ?? [],
+      enVerification: exigences?.pending_verification ?? [],
+      // On ne rend que le NOM de l'exigence fautive : le `reason` de Stripe est en
+      // anglais et destiné au développeur (défaut D83 — jamais un texte brut à l'écran).
+      erreurs: (exigences?.errors ?? []).map((e) => e.requirement),
+      motifDeDesactivation: exigences?.disabled_reason ?? null,
+    };
+
     return res.status(200).json({
       success: true,
-      status: detailsSubmitted ? "complete" : "pending",
+      statut: statutDeVersement(signaux),
+      status: detailsSubmitted ? "complete" : "pending", // compat
       chargesEnabled,
       payoutsEnabled,
       detailsSubmitted,
+      exigences: {
+        dusMaintenant: signaux.dusMaintenant,
+        dusEnRetard: signaux.dusEnRetard,
+        enVerification: signaux.enVerification,
+        erreurs: signaux.erreurs,
+      },
+      motifDeDesactivation: signaux.motifDeDesactivation,
     });
   } catch (error) {
     return next(error);
