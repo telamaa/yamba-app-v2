@@ -234,10 +234,13 @@ export default function LoginScreen() {
         ref={emailRef}
         placeholder={t('login.emailPlaceholder')}
         autoCapitalize="none"
-        autoComplete="email"
-        // iOS : sans `textContentType`, le trousseau ne reconnaît pas
-        // l'identifiant — il ne propose rien et n'enregistre rien (lot 2).
-        textContentType="emailAddress"
+        // **`username`, et PAS `email`.** Le lot 1 avait posé `emailAddress` :
+        // c'est l'indice d'une ADRESSE à saisir (formulaire de contact), pas
+        // celui de l'IDENTIFIANT d'un compte. Seul `username` fait **apparier**
+        // l'adresse au mot de passe par le trousseau — donc fait marcher le
+        // remplissage automatique ET la proposition d'enregistrement.
+        autoComplete="username"
+        textContentType="username"
         keyboardType="email-address"
         autoFocus
         returnKeyType="done"

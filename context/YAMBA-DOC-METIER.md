@@ -12733,6 +12733,64 @@ confirmation.
 - **Apple reste sur l'iPhone uniquement** (arbitrage), et Facebook reste sans effet sur
   Android tant que son raccordement n'existe pas.
 
+# D167 bis — L'e-mail transmis, et reconnu comme identifiant (lot 2/4) — 04/12/2026
+
+## Le besoin
+
+Un membre qui a saisi son adresse arrive sur l'écran du mot de passe. L'adresse y était
+**affichée** — une ligne de texte avec un lien « Modifier » qui le ramenait en arrière.
+
+Pour l'œil, c'était propre. Pour son gestionnaire de mots de passe, l'adresse n'existait pas :
+le trousseau iCloud comme celui de Google ont besoin d'un **champ** identifiant dans le même
+formulaire pour reconnaître le couple adresse + mot de passe. Résultat : aucun remplissage
+automatique proposé, et aucune proposition d'enregistrer le mot de passe à la première
+connexion.
+
+Et c'est un défaut que personne ne peut voir : l'écran est parfait, il ne se passe simplement
+rien. Le membre retape son mot de passe à la main et en conclut que Yamba fonctionne mal avec
+son trousseau.
+
+## Les règles
+
+- **RG-WEB-340 — L'adresse de l'écran mot de passe est un champ, jamais un texte.** Elle arrive
+  pré-remplie et se corrige sur place, sans retour en arrière.
+- **RG-WEB-341 — Le champ d'adresse d'une connexion ou d'une inscription s'annonce comme un
+  identifiant de compte**, pas comme une adresse à saisir. C'est cette annonce qui permet au
+  gestionnaire de mots de passe de proposer le couple et de proposer de l'enregistrer.
+- **RG-WEB-342 — Un mot de passe à saisir et un mot de passe à créer ne s'annoncent pas
+  pareil.** À la connexion, le gestionnaire propose celui qui est enregistré ; à l'inscription
+  et à la réinitialisation, il propose d'en générer un fort.
+- **RG-WEB-343 — « Mot de passe oublié » garde l'annonce « adresse ».** Cet écran n'a aucun mot
+  de passe à apparier : l'annonce suit ce que l'écran fait, pas l'uniformité.
+- **RG-WEB-344 — Un compte suspendu apprend quoi faire.** « Ton compte est suspendu. Consulte
+  l'e-mail reçu ou écris au support pour contester. » — un refus qui n'indique pas le geste
+  suivant est une porte sans sortie.
+- **RG-MOB-165 — Les six écrans d'authentification du téléphone annoncent tous leurs champs**
+  (prénom, nom, identifiant, mot de passe), et un septième écran qui l'oublierait est signalé.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Arriver sur l'écran mot de passe depuis l'étape adresse | L'adresse est dans un **champ**, pré-remplie, modifiable |
+| 2 | Corriger une lettre de l'adresse sur cet écran | Pas de retour en arrière, le mot de passe reste saisi |
+| 3 | Ouvrir l'écran avec un gestionnaire de mots de passe actif | Le couple enregistré est proposé |
+| 4 | Se connecter pour la première fois sur un appareil | Le gestionnaire propose d'enregistrer le mot de passe |
+| 5 | S'inscrire | Le gestionnaire propose un mot de passe **fort**, pas celui déjà enregistré |
+| 6 | Ouvrir « mot de passe oublié » | Le champ reste annoncé comme une adresse |
+| 7 | Se connecter avec un compte suspendu | La phrase dit la suspension **et** le recours |
+| 8 | Demander un code par e-mail | L'adresse est affichée en évidence, tronquée au milieu, avec une sortie |
+
+**Vérifié dans un vrai navigateur** : les deux scénarios de la page de connexion passent. Les
+échecs restants du chapitre ont **un seul motif**, vérifié : les e-mails du poste partent vers
+Gmail et non vers la boîte de test locale.
+
+## Ce que ce lot ne change pas
+
+- **Aucune règle serveur, aucune route, aucun message d'erreur métier** — hormis la phrase du
+  compte suspendu, qui gagne son recours.
+- **L'écran de saisie du code était déjà conforme** : il affichait déjà l'adresse en évidence,
+  tronquée au milieu, avec son lien de correction.
 # D168 — Les cinq états d'un compte de versement (lot 1a/4) — 04/12/2026
 
 ## Le besoin

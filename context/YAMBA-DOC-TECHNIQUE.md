@@ -28835,6 +28835,163 @@ de confirmation**.
 | **3** | Harmonisation « e-mail » (FR) / « email » (EN) — **~114 occurrences de prose française** relevées, dont i18n 20, e-mails transactionnels ~86, EJS 8 |
 | **4** | **Conformité des boutons** : `AppleAuthenticationButton` natif sur iOS au lieu du `MethodButton` maison avec un logo Apple TEINTÉ (interdit par D143 et par Apple), audit Google (paddings 12/10/12 web+Android et 16/12/16 iOS, filet 1 px, « G » couleur obligatoire) |
 
+# D167 bis — L'e-mail transmis, et reconnu comme identifiant (lot 2/4) — 04/12/2026
+
+## Le défaut, et il est invisible à l'œil
+
+Les deux fronts rendaient l'adresse reçue de l'écran précédent dans une **puce** :
+
+```tsx
+// Téléphone — AVANT
+{lockedEmail !== null ? (
+  <View style={styles.emailChip}>
+    <Text numberOfLines={1}>{lockedEmail}</Text>       {/* ← un TEXTE */}
+    <Pressable onPress={() => router.back()}>
+      <Text>{t('login.changeEmail')}</Text>
+    </Pressable>
+  </View>
+) : ( /* le champ, seulement si l'adresse est inconnue */ )}
+```
+
+```tsx
+// Site — AVANT, même structure
+{lockedEmail !== null ? (
+  <div><span>{lockedEmail}</span><button onClick={backToIdentifier}>{t("changeEmail")}</button></div>
+) : ( emailField )}
+```
+
+Lisible. Et **inutilisable par un gestionnaire de mots de passe** : le trousseau iCloud comme
+celui de Google ont besoin d'un **champ** identifiant **dans le même formulaire** pour apparier
+le couple, le proposer, et proposer de l'enregistrer.
+
+> *Une adresse affichée n'est pas une adresse saisie.*
+
+Et c'est un défaut qu'aucun regard ne trouve : *un `textContentType` absent ne dessine rien, ne
+casse rien, ne rougit nulle part.* L'écran est parfait, le trousseau ne propose jamais rien, et
+le membre retape son mot de passe à la main en concluant que Yamba marche mal.
+
+**Mesuré avant le lot** : `grep -rn textContentType apps/mobile/src` rendait **une** ligne sur
+toute l'application — et c'était `oneTimeCode`, sur la saisie du code.
+
+## Les deux mots qui décident
+
+| Indice | Ce qu'il annonce | Effet |
+|---|---|---|
+| `email` | « une adresse à saisir » | remplissage d'adresses, **aucun appariement** |
+| `username` | « l'IDENTIFIANT d'un compte » | **appariement** adresse ↔ mot de passe |
+| `password` | « celui que tu as déjà » | propose le mot de passe enregistré |
+| `newPassword` | « choisis-en un » | **propose un mot de passe fort** et l'enregistre |
+
+**Le lot 1 avait posé `emailAddress`** sur l'écran de connexion : juste en apparence (c'est bien
+une adresse), inopérant en fond. Et la fiche qui le gardait est restée **verte un lot entier**,
+parce qu'elle vérifiait la **présence** de l'attribut sans vérifier sa **valeur**.
+
+> *Un attribut posé n'est pas un attribut juste.*
+
+## Ce que le lot change, écran par écran
+
+| Écran | Identifiant | Mot de passe |
+|---|---|---|
+| `login.tsx` (étape 1) | `username` + `textContentType="username"` *(était `emailAddress`)* | — |
+| `login-password.tsx` | **champ pré-rempli** + `username` ×2 | `current-password` + `textContentType="password"` |
+| `register.tsx` | `username` ×2 *(était `email`)*, + `givenName` / `familyName` | `new-password` + `textContentType="newPassword"` |
+| `password-reset.tsx` | — | `new-password` + `textContentType="newPassword"` |
+| `LoginForm.tsx` (site) | **champ pré-rempli** aux deux étapes | `current-password` (déjà bon) |
+| `RegisterForm.tsx` (site) | `username` *(était `email`)* | `new-password` (déjà bon) |
+
+## Le repli du site était le pire cas, et rien ne le gardait
+
+```ts
+// usePasskeySignIn.ts — AVANT
+autocomplete: offre === "autofill" ? AUTOCOMPLETE_DU_CHAMP : "email",
+//                                                            ^^^^^^^
+//        la branche de la MAJORITÉ des visiteurs — ceux sans clé d'accès
+```
+
+**Contre-épreuve jouée** : remis à `"email"`, **63 fiches restaient vertes**.
+
+> *Un changement qu'aucune fiche ne garde est un changement qui se défera.*
+
+D'où `apps/user-ui/src/lib/auth/identifiant-reconnu.spec.ts`, jumeau web de la fiche mobile —
+écrit **parce que** la contre-épreuve du téléphone avait rougi et celle du site non.
+
+## Deux choses vérifiées avant d'être « corrigées »
+
+**① Le garde-fou déplacé par le lot 1 était déjà en place.** Le lot 1 annonçait que la
+vérification d'adresse déménageait à l'écran du code. Vérification faite : `OtpVerifyView` rend
+l'adresse en **monospace, tronquée au MILIEU** — début et domaine visibles, exactement ce qu'on
+relit pour attraper une faute — avec son lien de sortie, sur les deux fronts, **depuis D92 2A**.
+Rien à ajouter. *On vérifie ce qu'on croit devoir ajouter avant de l'ajouter.*
+
+**② `mot de passe oublié` garde `email`, et c'est un choix.** Cet écran n'a aucun mot de passe à
+apparier. *Un indice se choisit pour ce que l'écran FAIT, pas pour l'uniformité* — poser
+`username` partout « pour être cohérent » serait remplacer une règle par une habitude.
+
+## Un écart trouvé par le harnais, et refermé dans le produit
+
+Le chapitre de connexion a été joué **dans un vrai Chrome**. `WEB-CNX-1` et `1 bis` (les
+réécritures du lot 1) **passent**. `WEB-CNX-13` échouait :
+
+```
+Expected: "Ton compte est suspendu. Consulte l'email reçu ou écris au support pour contester."
+Received: "Ce compte est suspendu."
+```
+
+Dérive vieille de l'écriture du chapitre (vérifié : le dictionnaire porte la version courte
+depuis au moins dix commits). **Mais le cahier avait raison sur le fond** : *un refus qui
+n'indique pas le geste suivant est une porte sans sortie* (D104). C'est donc la phrase du
+**produit** qui a bougé — quatre dictionnaires **plus** le jumeau de `refus-de-l-api.ts`, dont
+l'égalité est tenue par la fiche anti-dérive écrite en D166, qui a servi dès son premier emploi.
+
+> D126 : *un écart ouvert ne s'écrit jamais comme le résultat attendu.*
+
+Seule l'orthographe de l'attendu a bougé (« e-mail », forme française) — lot 3 anticipé, parce
+qu'on ne peut pas aligner deux chaînes sur deux orthographes.
+
+## Les échecs restants du harnais ne sont PAS des régressions
+
+`WEB-CNX-10/11` et la suite de `WEB-CNX-13` échouent sur **un seul motif, vérifié** :
+
+```
+Mailpit : aucun email {"pour":"…@seed.yamba.dev","sujet":"Ton compte Yamba est suspendu"} après 45 s.
+  (boîte vide)
+```
+
+`curl localhost:8026` → **0 message**, et `.env` porte `SMTP_HOST=smtp.gmail.com`. Les e-mails
+partent chez Gmail pendant que le harnais interroge Mailpit — l'état documenté au § 4① du
+handoff du 03/12. La bascule est décrite dans `.env.example` (#489) ; **le `.env` n'a pas été
+touché**, c'est une configuration de poste.
+
+## Fiches
+
+| Fichier | Fiches | Ce qu'il tient |
+|---|---|---|
+| `apps/mobile/src/lib/gestionnaire-de-mots-de-passe.spec.ts` *(nouveau)* | **18** | `username` et non `email` sur les trois écrans d'identifiant ; `password` vs `newPassword` ; la puce a disparu ; le champ est pré-rempli ; `login.changeEmail` a quitté les quatre dictionnaires **et `otp.changeEmail` survit** ; et un **balayage qui LIT le dossier `(auth)`** — un septième écran portant un mot de passe sans indice la ferait rougir |
+| `apps/user-ui/src/lib/auth/identifiant-reconnu.spec.ts` *(nouveau)* | **7** | Le jumeau web : le repli de `usePasskeySignIn`, l'inscription, le champ unique aux deux étapes, la sortie qui subsiste, et le choix assumé de `email` sur « mot de passe oublié » |
+| `integration-code-connexion.spec.ts` | *corrigée* | Elle attendait `emailAddress` — verte, et fausse |
+| `auth-login-parite.spec.ts` | *corrigée* | Elle gardait deux liens secondaires ; « Modifier » n'existe plus, et **la fiche dit pourquoi elle a rétréci** |
+| `web-cnx.spec.ts` (harnais) | *corrigée* | Quatre sites réclamaient « Modifier » ; ils vérifient désormais le champ pré-rempli et son `autocomplete=username` |
+
+**Contre-épreuves jouées, deux rouges obtenus** : `textContentType="username"` retiré du
+téléphone → 1 rouge sur 18 ; `"email"` remis dans `usePasskeySignIn` → 1 rouge sur 7 (et **0**
+avant que cette fiche n'existe).
+
+## Chiffres — MESURÉS, les sept projets, `--skip-nx-cache`
+
+| | avant | après |
+|---|---|---|
+| user-ui | 657 | **664** (38 suites) |
+| mobile | 2 433 | **2 451** (114) |
+| auth · trip · deal · notification · message | 727 · 514 · 787 · 136 · 92 | **inchangés** |
+| **Total** | 5 346 | **5 371** |
+
+## Dette NOMMÉE par ce lot
+
+**Le harnais hardcode la phrase du compte suspendu** dans `web-cnx.spec.ts` au lieu de la ranger
+dans `fixtures/libelles-du-produit.ts`, que D126 désigne comme le domicile unique des phrases
+« relues par un humain ». Déviation **préexistante**, non corrigée ici : la ranger demande de
+décider lesquelles des phrases du chapitre relèvent du régime ① (lues depuis la source) et du
+régime ② (relues par un humain), ce qui est un lot à soi.
 # D168 — Les cinq états d'un compte de versement (lot 1a/4) — 04/12/2026
 
 *Demande : « retrouve la page de configuration Stripe et explique pourquoi elle n'est accessible

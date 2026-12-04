@@ -190,6 +190,7 @@ export default function RegisterScreen() {
           <AuthTextField
             placeholder={t('register.firstNamePlaceholder')}
             autoComplete="given-name"
+            textContentType="givenName"
             autoCapitalize="words"
             returnKeyType="next"
             submitBehavior="submit"
@@ -204,6 +205,7 @@ export default function RegisterScreen() {
             ref={lastNameRef}
             placeholder={t('register.lastNamePlaceholder')}
             autoComplete="family-name"
+            textContentType="familyName"
             autoCapitalize="words"
             returnKeyType="next"
             submitBehavior="submit"
@@ -219,7 +221,10 @@ export default function RegisterScreen() {
         ref={emailRef}
         placeholder={t('register.emailPlaceholder')}
         autoCapitalize="none"
-        autoComplete="email"
+        // `username` ici aussi : c'est l'identifiant du compte qu'on crée, et
+        // c'est ce mot qui fait proposer au trousseau d'ENREGISTRER le couple.
+        autoComplete="username"
+        textContentType="username"
         keyboardType="email-address"
         returnKeyType="next"
         submitBehavior="submit"
@@ -231,7 +236,11 @@ export default function RegisterScreen() {
       <FieldLabel>{t('login.passwordLabel')}</FieldLabel>
       <PasswordInput
         ref={passwordRef}
+        // `newPassword` : iOS propose alors un mot de passe FORT et l'enregistre.
+        // Avec `password`, il proposerait celui qu'il a déjà — à l'inscription,
+        // c'est l'inverse du geste.
         autoComplete="new-password"
+        textContentType="newPassword"
         returnKeyType="done"
         value={password}
         onChangeText={setPassword}

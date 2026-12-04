@@ -144,7 +144,13 @@ export function usePasskeySignIn(options: {
 
   return {
     offre,
-    autocomplete: offre === "autofill" ? AUTOCOMPLETE_DU_CHAMP : "email",
+    // **`username` et non `email` quand la clé d'accès n'est pas en jeu.** « email »
+    // annonce une adresse à saisir ; « username » annonce l'IDENTIFIANT d'un compte, et
+    // c'est ce mot qui fait **apparier** l'adresse au mot de passe par le gestionnaire —
+    // donc qui fait marcher le remplissage automatique ET la proposition
+    // d'enregistrement. `AUTOCOMPLETE_DU_CHAMP` vaut déjà « username webauthn » : les
+    // deux branches portent désormais `username`.
+    autocomplete: offre === "autofill" ? AUTOCOMPLETE_DU_CHAMP : "username",
     cleDErreur,
     enCours,
     lancer: () => void jouer(false),
