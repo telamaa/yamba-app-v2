@@ -30629,3 +30629,163 @@ Trois tentatives ratées, notées parce qu'elles reviendront :
 - Registre **D201**, **D110** (51 copies, cinq gouttières), **D105** (comptez
   les autres ; la prop de trop), **D104** (les deux sens), **D102/D182** (le
   pur recopie, la fiche confronte).
+
+---
+
+# Chapitre — D202 : écarter avant d'accuser
+
+## 1. Un signalement qui contient deux choses, dont une fausse
+
+> « erreur sur la page Paiement : "Une photo n'a pas pu être envoyée" et les
+> modes de paiement ne sont pas configurés »
+
+Le second n'est pas un défaut. `grep` sur les mots du membre mène à
+`payment.testMode` :
+
+> « Mode test : aucun prestataire de paiement n'est configuré sur ce poste. »
+
+…rendu quand l'intention revient du fournisseur FAKE. Et le poste tourne bien
+en `PAYMENT_PROVIDER=fake`.
+
+> **Un état normal annoncé avec les mots d'une erreur sera signalé comme une
+> erreur.** Le correctif n'est pas dans le mécanisme, il est dans la phrase :
+> nommer ce qui **va se passer** plutôt que ce qui **manque**.
+
+Et cela a une conséquence de méthode : **le premier travail sur un signalement
+est de le découper.** Deux symptômes rapportés ensemble n'ont pas forcément
+une cause commune — ici, l'un n'avait pas de cause du tout.
+
+## 2. Écarter, dans l'ordre, et mesurer chaque étape
+
+Avant d'accuser une ligne de code, on coupe l'espace des causes :
+
+```ts
+// ① notre serveur sait-il signer ?
+const r = await fetch(`${base}/uploads/imagekit-auth`, { headers: h });
+// → HTTP 200, cinq champs présents
+
+// ② ImageKit accepte-t-il cette signature ?
+const form = new FormData();
+form.append("file", new Blob([png], { type: "image/png" }), "sonde.png");
+form.append("publicKey", auth.publicKey); /* … */
+await fetch("https://upload.imagekit.io/api/v1/files/upload", { method: "POST", body: form });
+// → HTTP 200, url + fileId
+```
+
+Et une troisième observation **gratuite**, tirée du signalement lui-même :
+l'écran a affiché le mode test, donc `createPaymentIntent` a abouti, **donc
+l'API est joignable depuis le téléphone.**
+
+Il ne reste qu'une jambe : appareil → ImageKit. *On ne cherche pas la cause, on
+réduit l'espace où elle peut être.*
+
+## 3. Un `as` est un aveu
+
+```ts
+form.append('file', { uri, name, type } as unknown as Blob);
+```
+
+Un double `as` pour faire passer un objet nu là où le type demande un `Blob`.
+Le commentaire au-dessus l'expliquait : *« il n'y a pas d'objet `File` »*.
+
+C'était vrai. Ça ne l'est plus — et **la doc de la version installée** le dit :
+
+```ts
+export declare class File extends ExpoFileSystem.FileSystemFile implements Blob {
+  /** @param uris An array of: `file:///` string URIs, `File` instances… */
+  constructor(...uris: (string | File | Directory)[]);
+```
+
+> **Un `as unknown as X` marque l'endroit où l'on ment au typage.** Relisez-les
+> à chaque montée de version : ce sont les premiers à devenir inutiles, et les
+> derniers qu'on pense à retirer.
+
+La correction retire le cast au lieu de le déplacer :
+
+```ts
+const fichier = new File(photo.uri);
+form.append('file', fichier, nomDuFichier);
+```
+
+Et `tsc` vérifie enfin quelque chose de réel.
+
+## 4. Lire le paquet installé, pas sa documentation en ligne
+
+La doc en ligne de SDK 58 montre l'exemple avec `Paths.cache` :
+
+```ts
+const file = new File(Paths.cache, 'file.txt');
+```
+
+…ce qui laisse croire que le constructeur n'accepte pas un `file:///`. C'est le
+**`.d.ts` du paquet installé** qui tranche : `constructor(...uris: (string |
+File | Directory)[])`, et `@param uris An array of: `file:///` string URIs`.
+
+> *La documentation décrit l'usage courant ; le type décrit le contrat.* Quand
+> les deux semblent se contredire, c'est le second qui a raison — et une fiche
+> le lit, pour que la montée de version suivante le dise au lieu de l'appareil
+> d'un membre :
+
+```ts
+const types = lire('node_modules/expo-file-system/build/File.d.ts');
+expect(types).toContain('class File extends ExpoFileSystem.FileSystemFile implements Blob');
+```
+
+## 5. Un code d'échec qui couvre quatre causes ne diagnostique rien
+
+```ts
+// AVANT — un seul try, un seul code
+} catch {
+  return { ok: false, code: 'FAILED' };
+}
+```
+
+Quatre causes, une phrase : l'autorisation refusée par notre serveur, des
+champs manquants, un refus d'ImageKit, un corps sans `url`. Le membre n'a pas
+besoin de plus — **nous**, si.
+
+```ts
+// ① l'autorisation : NOTRE serveur
+try { auth = await apiFetch<ImageKitAuth>('/uploads/imagekit-auth'); }
+catch (e) { journaliser('autorisation refusée par le serveur', e);
+            return { ok: false, code: 'AUTH_FAILED' }; }
+
+// ② le fichier : ImageKit
+if (!response.ok) {
+  journaliser(`ImageKit a refusé (HTTP ${response.status})`, await response.text());
+  return { ok: false, code: 'FAILED' };
+}
+```
+
+> **Quand un défaut n'est reproductible que sur l'appareil de quelqu'un
+> d'autre, la première correction est de faire parler l'échec.** Le correctif
+> peut se tromper ; l'instrument, lui, rendra le prochain signalement
+> diagnosticable.
+
+Le journal reste en `__DEV__` : une URL signée n'a rien à faire dans le journal
+d'un appareil.
+
+## 6. Le contrôle qui tranche est le bundle SERVI
+
+`tsc` vert ne dit rien de ce que Metro servira — le piège de D102 (une
+résolution d'alias absente avec un typecheck vert).
+
+```sh
+curl -s -o bundle.js "http://localhost:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp"
+grep -oE "new [_a-zA-Z0-9$]+\.File\(" bundle.js | sort | uniq -c
+#   5 new _File.File(            ← les internes d'expo-file-system
+#   1 new _expoFileSystem.File(  ← notre appel, LIÉ
+```
+
+> On grep le **préfixe**, jamais le suffixe : `grep 'File('` matcherait aussi
+> un appel mal lié (D102).
+
+## 7. Pour aller plus loin
+
+- `apps/mobile/src/lib/api/upload.api.ts` — les deux jambes et leur journal.
+- `apps/mobile/src/lib/une-photo-part-par-le-bon-chemin.spec.ts` — les cinq
+  gardes, dont celle qui lit le `.d.ts` installé.
+- `node_modules/expo-file-system/build/File.d.ts` — le contrat qui fait foi.
+- Registre **D202**, **A45** (les photos avant l'argent), **D83** (jamais un
+  code technique à l'écran), **D102** (le bundle servi), **D107** (reproduire
+  avant de corriger).
