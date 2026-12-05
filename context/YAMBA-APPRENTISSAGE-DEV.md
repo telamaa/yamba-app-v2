@@ -32844,3 +32844,184 @@ expect(helper).not.toMatch(/\.setMonth\(|\.getMonth\(|\.setDate\(|\.getDate\(/);
   catalogue. À vérifier quand quelqu'un l'y mettra.
 - **D62, §« jamais rétroactif »** : lire pourquoi un snapshot de réservation
   interdit de recalculer un prix, et pourquoi la même règle vaut ici.
+
+# D217 — Une vibration qui se règle : un réglage global sans chemin de contournement
+
+Chapitre du lot `feat/une-vibration-qui-se-regle`. Il parle de trois choses
+qu'un développeur junior rencontrera partout : **compter avant de concevoir**,
+**séparer la règle de la plateforme**, et **écrire une fiche qui survit au
+déménagement de ce qu'elle garde**.
+
+## 1. Compter avant de concevoir
+
+La demande disait : *« Remplace tous les appels directs aux API de vibration par
+ce service, et liste-les dans la PR. »* La tentation est d'écrire le service
+puis de chercher les appels. L'ordre inverse coûte trois secondes :
+
+```sh
+grep -rn "expo-haptics\|Haptics\.\|Vibration\.\|navigator.vibrate" apps packages
+```
+
+**Deux appelants.** Pas vingt. Ce chiffre change la forme du lot — il n'y a pas
+de grande migration à faire, il y a un interrupteur à poser. Le dépôt a déjà
+cette discipline depuis D105 (« une charte ne se lit pas, elle se **compte** »)
+et elle vaut aussi pour les demandes : *un recensement qui trouve deux
+occurrences là où on en craignait vingt change la forme du lot, pas sa
+direction.*
+
+## 2. La frontière A223 : pourquoi deux modules et pas un
+
+Le harnais de test du mobile tourne en `testEnvironment: node`. Il ne sait pas
+charger `expo-haptics` ni `react-native`. Donc **tout ce qu'on veut tester doit
+être séparé de ce qui touche au système** :
+
+```
+lib/vibrations.ts   ← PUR, zéro import  → le harnais le charge, on le teste
+lib/haptique.ts     ← importe expo-haptics → le harnais ne le charge jamais
+```
+
+Ce n'est pas une contrainte subie, c'est un outil : **quand un test ne peut pas
+charger ton code, il te dit où est la frontière.** Déplace le code, pas la
+frontière. Le dépôt applique exactement ce patron au thème depuis D147
+(`preference-de-theme.ts` pur / `theme-store.ts` impur) ; on l'a repris sans
+l'inventer.
+
+Comment la fiche vérifie la pureté :
+
+```ts
+expect(nu(lire('lib/vibrations.ts'))).not.toMatch(/^\s*import\s/m);
+```
+
+## 3. `null` n'est pas `false`
+
+La lecture du trousseau est asynchrone. Avant qu'elle réponde, le réglage vaut
+`null`. Que faire ?
+
+```ts
+export function doitVibrer(actives: boolean | null): boolean {
+  return actives ?? VIBRATIONS_PAR_DEFAUT;   // et PAS `actives === true`
+}
+```
+
+Le dépôt a payé ce choix en vrai (D162 0B) : une lecture ratée d'un réglage
+d'accessibilité avait supprimé **pour toujours** la vibration ET l'animation sur
+un iPhone, sans que rien ne le signale. *Une valeur « on ne sait pas » qui
+court-circuite l'affichage ne protège pas l'utilisateur, elle lui retire
+l'information.*
+
+C'est la même famille que le piège Prisma le plus coûteux du dépôt : `null`
+(« on sait qu'il n'y a rien ») et **absent** (« on ne sait pas ») ne sont pas la
+même chose. Quand tu persistes un état, demande-toi toujours ce que sa valeur
+vide signifie — elle en a souvent deux (D106).
+
+## 4. La course que personne ne voit
+
+Première version, naïve :
+
+```ts
+// au démarrage de l'app
+void chargerLesVibrations();
+// plus tard, dans un écran
+if (vibrationsActives()) void vibrer('success');
+```
+
+Entre les deux, il y a une fenêtre où la lecture n'a pas répondu. Le défaut ne
+se produit que chez **quelqu'un qui a éteint les vibrations**, et une seule
+fois. Il ne se reproduira jamais en développement.
+
+La version livrée supprime la fenêtre au lieu de parier dessus :
+
+```ts
+export async function vibrer(motif: MotifDeVibration): Promise<void> {
+  const permis = actives ?? (await chargerLesVibrations());
+  if (!permis) return;
+  …
+}
+```
+
+*Une lecture de trousseau, une seule fois, coûte moins qu'une vibration qu'on
+n'a pas demandée.* C'est le même raisonnement que D107 : quand le coût de
+l'échec dépasse le coût de la redondance, on ne cherche pas à comprendre la
+fenêtre, on cesse d'en dépendre.
+
+## 5. Le piège qui s'est refermé deux fois dans ce lot
+
+Deux fiches épinglaient `expo-haptics` **dans le fichier où il se trouvait ce
+jour-là**. Au déménagement, elles ont rougi — c'est normal et c'est sain.
+
+Mais une troisième est restée **verte**, et c'est la plus instructive :
+
+```ts
+expect(marque).toContain('expo-haptics');   // ✅ ... dans un COMMENTAIRE
+```
+
+Le commentaire que je venais d'écrire expliquait le déménagement et citait le
+nom du paquet. La fiche a trouvé le **mot** et conclu que l'**import** était
+là. *Une fiche verte pour la mauvaise raison est pire qu'une fiche rouge*, parce
+qu'elle rassure.
+
+Pire : mes deux premières réécritures ont refait l'erreur à l'identique
+(`not.toContain('expo-haptics')` → rouge, parce que le mot est dans le
+commentaire). La bonne assertion vise **l'usage** :
+
+```ts
+expect(source).not.toMatch(/^\s*import .*from 'expo-haptics'/m);
+```
+
+C'est la cinquième fois ce mois-ci dans ce dépôt, dont deux fois **à
+l'intérieur du détecteur lui-même**. Retiens la formule : *on vise un usage,
+jamais une orthographe.*
+
+## 6. Une fiche qui couvre ce qui n'est pas encore écrit
+
+Le plus utile du lot n'est pas le service, c'est le balayage :
+
+```ts
+const importateurs = sources()                       // tout src/, fiches exclues
+  .filter((f) => /from\s+'expo-haptics'/.test(nu(readFileSync(f, 'utf8'))))
+  .map((f) => f.slice(SRC.length + 1));
+expect(importateurs).toEqual(['lib/haptique.ts']);
+```
+
+Trois propriétés à copier dans tes propres balayages :
+
+1. **il dépouille les commentaires** (`nu`) — sinon voir le § 5 ;
+2. **il prouve qu'il a balayé** (`expect(sources().length).toBeGreaterThan(200)`)
+   — *une fiche qui compte et ne trouve rien est verte pour la pire raison* ;
+3. **il est joué en contre-essai** : on pose un faux importateur, on vérifie
+   qu'elle rougit **en le nommant**, puis on restaure et on contrôle
+   `git diff --numstat` à zéro.
+
+Un test écrit et jamais vu rouge n'est pas un test, c'est un commentaire
+exécutable.
+
+## 7. Un garde du dépôt m'a arrêté, et il avait raison
+
+`une-seule-sortie-de-session.spec.ts` exige que **tout module de `lib/` portant
+une mémoire mutable** soit soit inscrit au nettoyage de déconnexion, soit nommé
+dans une liste d'exceptions **avec sa raison**. Mon `let actives` est tombé
+dedans immédiatement.
+
+La bonne réponse n'était pas de l'inscrire : le réglage est un fait sur
+**l'appareil**, pas sur la personne. Le vider à la déconnexion rallumerait les
+vibrations de quelqu'un qui les a éteintes. Il entre donc dans les exceptions,
+avec ce motif écrit — exactement comme `stripe-sheet.ts` et ses drapeaux de
+chargement.
+
+**Ce qu'il faut retenir de la forme de ce garde** : il ne mesure pas une
+couverture, il répond à « *quelle mémoire personne ne vide ?* ». Et il rend
+l'exception **obligatoirement motivée** — une exception sans raison est une
+omission déguisée (A224 lot 5).
+
+## 8. Pour aller plus loin
+
+- `packages/libs/reussite/mesures.ts` : pourquoi `devraitVibrer` ne suit **pas**
+  « Réduire les animations » (D152 1C). Deux questions distinctes méritent deux
+  fonctions, même quand un refactor « cohérent » voudrait les fusionner.
+- `apps/mobile/src/lib/icones.ts` : la même discipline appliquée aux icônes —
+  *un écran nomme ce qu'il veut DIRE, jamais le glyphe qu'il veut voir* (D143).
+  `vibrations.ts` en est la transposition : un motif est nommé par son sens,
+  jamais par sa force.
+- `node_modules/expo-haptics/build/Haptics.types.d.ts` : lire l'API dans le
+  paquet **installé** plutôt que de la citer de mémoire (D202). Ici, cela a
+  confirmé `AndroidHaptics.Confirm` et `Clock_Tick` en version 58.0.8.

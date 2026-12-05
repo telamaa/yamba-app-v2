@@ -24,19 +24,21 @@
  * retirer ce qui informe.* L'auréole, elle, ne s'affiche pas du tout — elle ne
  * porte aucune information, c'est du mouvement pur.
  *
- * **③ L'HAPTIQUE NE SUIT PAS LE MÊME RÉGLAGE, ET ELLE EST ENVELOPPÉE.** Une
- * vibration n'est pas un mouvement (D152 1C). Et `notificationAsync` **lève**
- * `UnavailabilityError` quand le module natif manque — lu dans `Haptics.js` :
- * *un écran de réussite ne doit pas planter parce que l'appareil ne sait pas
- * vibrer.*
+ * **③ L'HAPTIQUE NE SUIT PAS LE MÊME RÉGLAGE, ET ELLE A SON PROPRE SERVICE.**
+ * Une vibration n'est pas un mouvement (D152 1C) : « Réduire les animations »
+ * ne l'éteint pas. Depuis **D217**, elle passe par `@/lib/haptique` — seul
+ * importateur d'`expo-haptics` du dépôt — qui porte le réglage « Vibrations »
+ * du membre et avale l'`UnavailabilityError` d'un appareil sans moteur
+ * haptique : *un écran de réussite ne doit pas planter parce que l'appareil ne
+ * sait pas vibrer.*
  */
-import * as Haptics from 'expo-haptics';
 import { useEffect, useRef } from 'react';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { Icone } from '@/components/ui/icone';
 import { Brand } from '@/constants/theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
+import { vibrer } from '@/lib/haptique';
 import {
   DUREE_DE_LA_MARQUE_MS,
   DUREE_DE_LAUREOLE_MS,
@@ -52,29 +54,16 @@ import {
 const COTE = 64;
 
 /**
- * **TROIS SURFACES, TROIS APPELS, TOUS LUS DANS LE PAQUET INSTALLÉ.**
+ * **D217 — LA VIBRATION PASSE PAR LE SERVICE, ET LE SERVICE OBÉIT AU RÉGLAGE.**
+ * Les trois appels de plateforme qui vivaient ici (`performAndroidHapticsAsync`,
+ * `notificationAsync`, et leur `catch` silencieux) ont déménagé dans
+ * `@/lib/haptique`, seul importateur d'`expo-haptics` du dépôt. Ils n'ont pas
+ * changé : ce lot déplace, il n'accorde rien de nouveau.
  *
- * · Android : `performAndroidHapticsAsync(Confirm)`, **parce que la
- *   documentation d'`expo-haptics` dit elle-même que `Vibrator` n'est pas
- *   recommandé** et que ce chemin n'exige pas la permission `VIBRATE`.
- * · iOS et web : `notificationAsync(Success)` → `UINotificationFeedbackType`
- *   côté Apple, et `navigator.vibrate` côté navigateur (le manifeste du paquet
- *   ne déclare que les modules NATIFS : un repli web existe bel et bien).
- *
- * Tout est avalé : l'absence de retour haptique n'est pas une erreur d'écran.
+ * `devraitVibrer` reste, et c'est voulu : il répond à « le mouvement est-il
+ * réduit ? », le service répond à « le membre veut-il vibrer ? ». **Deux
+ * questions distinctes, deux réponses** (D152 1C).
  */
-async function confirmer(): Promise<void> {
-  try {
-    if (Platform.OS === 'android') {
-      await Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
-      return;
-    }
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } catch {
-    /* Pas de moteur haptique, ou module absent : la réussite reste visible. */
-  }
-}
-
 export function MarqueDeReussite({ nomAccessible }: { nomAccessible: string }) {
   const reduites = useAnimationsReduites();
   const animer = devraitAnimer(reduites);
@@ -97,7 +86,7 @@ export function MarqueDeReussite({ nomAccessible }: { nomAccessible: string }) {
     // déjà posée, finie, par sa valeur initiale (voir ci-dessus).
     if (reduites === null) return;
 
-    if (devraitVibrer(reduites)) void confirmer();
+    if (devraitVibrer(reduites)) void vibrer('success');
 
     if (!animer) {
       echelle.setValue(echelleSansAnimation());

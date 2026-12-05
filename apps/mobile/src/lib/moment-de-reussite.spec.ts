@@ -121,18 +121,26 @@ describe('le composant branche les règles, il ne les redécide pas', () => {
     expect(marque).not.toMatch(/useNativeDriver: false/);
   });
 
-  it('l’haptique est ENVELOPPÉE — `notificationAsync` lève quand le module manque', () => {
-    const corps = marque.slice(marque.indexOf('async function confirmer'));
-    expect(corps).toContain('try {');
-    expect(corps).toContain('} catch {');
-  });
-
-  it('Android passe par `performAndroidHapticsAsync`, pas par `Vibrator`', () => {
-    // La documentation du paquet le dit elle-même : `Vibrator` n'est pas
-    // recommandé, et ce chemin n'exige pas la permission `VIBRATE`.
-    expect(marque).toContain('performAndroidHapticsAsync');
-    expect(marque).toContain('AndroidHaptics.Confirm');
-    expect(marque).toContain('NotificationFeedbackType.Success');
+  it('l’haptique passe par le SERVICE, et le service seul connaît la plateforme', () => {
+    /**
+     * **D217 — CES DEUX FICHES ÉPINGLAIENT LE FICHIER DU JOUR.** Elles
+     * lisaient `async function confirmer` et `AndroidHaptics.Confirm` DANS la
+     * marque, c'est-à-dire l'endroit où le code se trouvait ce jour-là. Elles
+     * ont rougi le jour où il a progressé — **sur un progrès**, pour la
+     * cinquième fois cette semaine (D98, D212, D214, D216).
+     *
+     * Ce qui survit au déménagement, et qui est la vraie règle : la marque
+     * **demande** une vibration et ne décide ni de sa force, ni de la
+     * plateforme, ni du réglage du membre. L'enveloppe, la table Android/iOS
+     * et le `catch` sont gardés par `vibrations.spec.ts`, qui les lit là où
+     * ils vivent maintenant.
+     *
+     * *Une fiche doit épingler ce qui survit à un changement d'avis.*
+     */
+    expect(marque).toContain("from '@/lib/haptique'");
+    expect(marque).toMatch(/vibrer\('success'\)/);
+    expect(marque).not.toContain('performAndroidHapticsAsync');
+    expect(marque).not.toContain('NotificationFeedbackType');
   });
 
   it('l’auréole DISPARAÎT quand le mouvement est réduit, la marque NON', () => {
@@ -179,9 +187,28 @@ describe('le périmètre est UN seul parcours, et c’est une décision', () => 
   });
 
   it('et aucune haptique n’est posée sur un bouton ordinaire', () => {
-    // *Une application qui vibre à chaque toucher apprend au membre à ignorer
-    // ses vibrations.* `expo-haptics` n'a qu'un seul appelant.
-    const ecrans = readFileSync(resolve(__dirname, '../components/ui/marque-de-reussite.tsx'), 'utf8');
-    expect(ecrans).toContain('expo-haptics');
+    /**
+     * *Une application qui vibre à chaque toucher apprend au membre à ignorer
+     * ses vibrations.* Cette fiche affirmait la discipline en cherchant
+     * `expo-haptics` **dans la marque** — et le jour où l'import a déménagé
+     * (D217), elle est restée VERTE : le mot survivait dans un commentaire qui
+     * expliquait justement le déménagement.
+     *
+     * **Une fiche verte pour la mauvaise raison est pire qu'une fiche rouge**,
+     * et c'est la cinquième fois ce mois-ci qu'un contrôle de ce dépôt vise un
+     * MOT au lieu d'un USAGE — dont deux fois à l'intérieur du détecteur
+     * lui-même (A224 lot 5, D110). Le balayage vit désormais dans
+     * `vibrations.spec.ts` : il dépouille les commentaires, lit les `import`
+     * de tout `src/`, et couvre les fichiers qui n'existent pas encore.
+     *
+     * Ce qui reste ici est ce que cette fiche-ci peut dire : la marque
+     * **demande** une vibration, et c'est le seul composant d'interface
+     * ordinaire qui en demande une dans ce fichier.
+     */
+    // On vise l'IMPORT, jamais le mot — celui-ci survit dans le commentaire
+    // qui explique le déménagement, et c'est exactement le piège décrit ci-dessus.
+    const source = lire('components/ui/marque-de-reussite.tsx');
+    expect(source).not.toMatch(/^\s*import .*from 'expo-haptics'/m);
+    expect(sansCommentaires(source)).toContain("vibrer('success')");
   });
 });

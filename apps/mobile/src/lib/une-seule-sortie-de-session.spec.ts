@@ -261,6 +261,12 @@ const EXCEPTIONS: Record<string, string> = {
     "La référence au module natif plus deux drapeaux de chargement (`probed`, `initialised`). Ce sont des faits sur l'APPAREIL et sur le bundle, pas sur la personne ; les remettre à zéro referait sonder le module natif sans aucun gain.",
   'fenetre-sudo.ts':
     "Un `Set` de codes de refus, bâti une fois pour toutes à partir de constantes du module. Rien ne le mute, il ne contient aucune donnée de compte — c'est une table de consultation, comme celle de `login-code-refus.ts`. Ajouté par D200.",
+  'haptique.ts':
+    "Le dernier état connu du réglage « Vibrations » (`let actives`). C'est un fait sur "
+    + "l'APPAREIL et non sur la personne — la préférence est délibérément propre au téléphone "
+    + "(D217), donc deux membres qui s'y succèdent y lisent la même chose, comme pour le thème. "
+    + "La vider à la déconnexion rallumerait les vibrations de quelqu'un qui les a éteintes, "
+    + "jusqu'à la relecture du trousseau. Même raison que `stripe-sheet.ts`. Ajouté par D217.",
   'publish-sauvegarde.ts':
     "Une file de sérialisation (`let enVol: Promise<void>`) qui empêche deux « Continuer » rapprochés de créer deux brouillons. Elle ne porte aucune donnée — seulement l'enchaînement des appels — et la remettre à zéro pendant une sauvegarde en vol romprait la garantie qu'elle existe pour tenir.",
 };
