@@ -48,6 +48,7 @@ import { DatePicker, Host } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
   datePickerStyle,
+  environment,
   labelsHidden,
   tint,
 } from '@expo/ui/swift-ui/modifiers';
@@ -82,6 +83,19 @@ export type ProprietesDeSelecteurDeDate = {
    * donc la prop existe des deux côtés même si une seule la lit.
    */
   libelleVide: string;
+  /**
+   * **D205 — LA LANGUE DE L'APP, et pas celle de l'appareil.**
+   *
+   * Le contrôle est natif : il n'hérite d'aucun contexte `use-intl`, et il
+   * rendait « 5 **Dec** 2010 » dans une interface française — vu sur la
+   * capture du 05/12. Un membre qui a mis Yamba en français sur un téléphone
+   * en anglais lisait un mois anglais.
+   *
+   * SwiftUI expose la valeur d'environnement et `@expo/ui` la relaie :
+   * `environment({ key: 'locale', value })` — vérifié dans le `.d.ts` du
+   * paquet INSTALLÉ, jamais supposé (D202).
+   */
+  langue: string;
 };
 
 export function SelecteurDeDate({
@@ -91,6 +105,7 @@ export function SelecteurDeDate({
   onChangeAction,
   bornes,
   ouverture,
+  langue,
 }: ProprietesDeSelecteurDeDate) {
   return (
     <RangeeDeReglage
@@ -134,6 +149,8 @@ export function SelecteurDeDate({
               labelsHidden(),
               tint(Brand.mango),
               accessibilityLabel(libelle),
+              // D205 — la langue de l'APP. Sans elle, le mois suit l'appareil.
+              environment({ key: 'locale', value: langue }),
             ]}
           />
         </Host>

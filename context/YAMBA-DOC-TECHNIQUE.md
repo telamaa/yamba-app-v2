@@ -35053,3 +35053,119 @@ laisse **cinq constats des captures** à leur propre lot, nommés : le mois
 anglais de la date de naissance, les quatre étoiles du bilan, « Courses
 terminées » sur le profil public, les poids empilés des filtres, et les
 drapeaux orphelins de la conversation.
+
+---
+
+# D205 — Ce qu'un écran dit
+
+*Branche `fix/ce-qu-un-ecran-dit`, 05/12/2026.*
+
+Trois constats des captures du 05/12, réunis parce qu'ils sont du même ordre :
+**l'écran affirme, et l'affirmation est fausse.**
+
+## ① Un nombre, quatre noms, trois faux
+
+| Où | Nom |
+|---|---|
+| Serveur (`user-public.controller.ts`) | **`completedDealsCount`** ← l'arbitre |
+| Type du mobile | `coursesTerminees` |
+| Libellé FR | « **Courses** terminées » |
+| Libellé EN | « Completed **trips** » |
+| Critères, **sur la même page, 5 lignes plus bas** | « Moins de 3 **Deals** terminés » |
+
+Les deux langues ne comptaient même pas la même chose : une *course* appartient
+au vocabulaire du VTC, un *trip* est un trajet, et ce nombre compte des
+**Deals**. C'est l'objet même de **D190** — qui avait balayé le tableau de bord
+et pas la fiche publique.
+
+> **Un mot faux dans un type se propage plus vite qu'un mot faux dans une
+> traduction.** `reputation.coursesTerminees` était déjà lu par l'écran.
+
+Le balayage couvre maintenant le code **et** les dictionnaires : zéro
+occurrence de « courses terminées » dans `apps/mobile`.
+
+## ② « 5 Dec 2010 » sous une interface française
+
+Le `DatePicker` SwiftUI est natif : il n'hérite d'aucun contexte `use-intl` et
+rend son mois dans la langue de **l'appareil**. Un membre qui a mis Yamba en
+français sur un téléphone en anglais lisait un mois anglais.
+
+La correction est **documentée dans le paquet installé** :
+
+```ts
+// node_modules/@expo/ui/build/swift-ui/modifiers/environment.d.ts
+export type EnvironmentConfig = … | { key: 'locale'; value: string } | …
+```
+
+```tsx
+modifiers={[ …, environment({ key: 'locale', value: langue }) ]}
+```
+
+> *On ne suppose pas une API, on la lit* (D202). Une fiche lit ce `.d.ts` : le
+> jour où `@expo/ui` changera la forme du modificateur, ça rougira ici et non
+> sur le téléphone d'un membre.
+
+**`langue` est REQUIS dans la signature** — et le compilateur l'a réclamé aux
+trois points d'appel (D105 : ce qui compte passe par la signature).
+
+### L'asymétrie Android, nommée
+
+`@expo/ui` n'expose **aucun** équivalent pour le `DatePickerDialog` de Jetpack
+Compose : `CompositionLocalProvider` ne porte que
+`minimumInteractiveComponentSize`. **Mais la rangée Android formate déjà sa
+valeur elle-même** (`formatDayMonthYear(valeur, locale)`) : le défaut vu sur
+iOS — où le contrôle compact EST la valeur affichée — n'a pas d'équivalent
+visible. Seul l'intérieur de la boîte de dialogue suivra l'appareil. **Dette
+nommée**, écrite dans le jumeau.
+
+## ③ Six totaux du bilan sur huit portaient une étoile
+
+```tsx
+icone={total.principal === true ? 'portefeuille' : 'etoile'}
+```
+
+« En cours de versement », « Bloqué », « Versé ce mois-ci », « Versé en tout »,
+« Dépensé », « Remboursé » — tous une **étoile**, choisie par rien sinon le
+fait de n'être pas la principale.
+
+> **Une icône est nommée par ce qu'elle VEUT DIRE** (D143). Une étoile dit
+> « favori », et c'est ce qu'un membre y lit.
+
+Chaque total porte désormais l'icône de son **état**, et le choix descend dans
+le module pur, à côté du total qu'il décrit :
+
+| Total | Icône | Pourquoi |
+|---|---|---|
+| À venir | `horloge` | une attente |
+| En cours de versement | `banque` | le virement est lancé |
+| Bloqué (les deux rôles) | `cadenas` | un verrou, pas un retard |
+| Versé ce mois-ci | `calendrier` | une période |
+| Versé en tout | `coche-cercle` | c'est fait |
+| Dépensé | `carte-bancaire` | le moyen de paiement |
+| Remboursé | `rafraichir` | le chemin inverse |
+
+Les deux « Bloqué » — Voyageur et Expéditeur — portent **la même** icône :
+c'est le même argent vu des deux côtés. *Un seul concept, un seul signe.*
+
+> *Une icône décidée dans l'écran est une icône que la fiche ne peut pas lire*
+> — le module est pur, le harnais d'A223 le charge.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Noms pour `completedDealsCount` | **4** (3 faux) | **1** |
+| Occurrences de « courses » dans `apps/mobile` | **3** | **0** |
+| Mois rendus dans la langue de l'appareil (iOS) | **tous** | **0** |
+| Totaux du bilan portant une étoile | **6 / 8** | **0 / 8** |
+| Fiches mobile | 3 094 (138 suites) | **3 124** (139 suites) |
+| Typechecks | 11/11 | **11/11** |
+
+Contre-épreuves jouées : trois mutations, trois rouges.
+
+## Ce que le lot ne fait pas
+
+Il ne touche pas le serveur, dont le nom est l'arbitre, ni le champ Prisma. Et
+il laisse les **deux derniers constats** des captures à leur lot : les poids
+empilés des filtres et les drapeaux orphelins de la conversation — des défauts
+de **disposition**, pas de vocabulaire.

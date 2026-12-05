@@ -474,6 +474,7 @@ export default function ProfilScreen() {
                     maintenant
                   )}
                   libelleVide={t('champs.aucun')}
+                  langue={locale}
                 />
                 {forme.naissance !== '' ? (
                   <RangeeDeReglage

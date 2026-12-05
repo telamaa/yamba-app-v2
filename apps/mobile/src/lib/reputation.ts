@@ -22,7 +22,18 @@ export type ReputationPublique = {
   niveau: NiveauDeReputation;
   noteMoyenne: number;
   nombreDAvis: number;
-  coursesTerminees: number;
+  /**
+   * **D205 — `dealsTermines`, et le mot vient du SERVEUR.**
+   *
+   * Il s'appelait `coursesTerminees`. Le champ servi est
+   * `completedDealsCount` (`user-public.controller.ts`) : ce nombre compte des
+   * **Deals**, pas des courses — et « course » appartient au vocabulaire du
+   * VTC, pas à celui d'un colis confié à un Voyageur.
+   *
+   * *Un mot faux dans un type se propage plus vite qu'un mot faux dans une
+   * traduction* : celui-ci avait déjà atteint l'écran, qui l'affichait.
+   */
+  dealsTermines: number;
   annulationsTardives: number;
 };
 

@@ -241,7 +241,7 @@ function BlocDeReputation({
             })
           : t('facts.noRating'),
     },
-    { cle: 'completed', valeur: String(reputation.coursesTerminees) },
+    { cle: 'completed', valeur: String(reputation.dealsTermines) },
     { cle: 'lateCancellations', valeur: String(reputation.annulationsTardives) },
   ];
 

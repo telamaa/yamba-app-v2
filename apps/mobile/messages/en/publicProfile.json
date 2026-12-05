@@ -12,7 +12,7 @@
     "rating": "Average rating",
     "ratingValue": "{rating} ({count})",
     "noRating": "No reviews yet",
-    "completed": "Completed trips",
+    "completed": "Completed deals",
     "lateCancellations": "Late cancellations"
   },
   "reviews": {

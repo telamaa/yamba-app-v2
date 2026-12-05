@@ -14668,3 +14668,44 @@ se lit sous le bloc.
 | 4 | Regarder la rangée du verrou | « Verrou par le visage », sans coupure, l'interrupteur à droite |
 | 5 | Créer une alerte avec « Pointe-Noire, République du Congo » | la rangée dit « Pointe-Noire » ; le pays se lit sous le bloc |
 | 6 | Ajouter une rangée avec une valeur de plus de 16 caractères | **la CI refuse** |
+
+---
+
+# D205 — Ce qu'un écran dit — 05/12/2026
+
+## Le besoin
+
+Trois écrans affirmaient quelque chose de faux. Chacun pris seul est un détail ;
+ensemble ils font douter du reste de la page — **un produit qui se trompe de
+mot, de langue ou de signe donne l'impression de se tromper aussi de chiffre.**
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-MOT-1** | Un nombre servi par le serveur porte **le nom du serveur**. Ici : des **Deals**, pas des « courses » ni des « trips ». |
+| **RG-MOT-2** | Deux endroits d'un même écran ne nomment pas le même concept de deux façons. |
+| **RG-LANG-1** | Une date s'affiche dans la langue **de l'app**, jamais dans celle du téléphone — y compris dans un contrôle fourni par le système. |
+| **RG-ICON-1** | Une icône dit **l'état qu'elle accompagne**. Une icône « par défaut », choisie parce qu'aucune autre ne l'a été, n'est pas une icône. |
+| **RG-ICON-2** | Un même concept vu des deux rôles porte **le même signe** (« Bloqué » côté Voyageur et côté Expéditeur). |
+
+## Ce que le membre voit
+
+- **Profil public** : « **Deals terminés** » (et « Completed deals » en anglais),
+  le même mot que les critères juste au-dessus.
+- **Profil** : la date de naissance s'écrit « 5 **déc.** 2010 » dans une
+  interface française, quelle que soit la langue du téléphone.
+- **Mon bilan** : une horloge pour ce qui arrive, une banque pour ce qui part,
+  un cadenas pour ce qui est retenu, un calendrier pour le mois, une coche pour
+  ce qui est fait.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir le profil public d'un Voyageur | « **Deals terminés** », le même mot que les critères |
+| 2 | Passer l'app en anglais, rouvrir | « **Completed deals** » |
+| 3 | Mettre le **téléphone** en anglais et l'**app** en français, ouvrir Profil | la date se lit « 5 **déc.** 2010 » |
+| 4 | Ouvrir la date de naissance | le calendrier s'ouvre en français |
+| 5 | Ouvrir **Mon bilan** | **aucune étoile** ; chaque ligne porte l'icône de son état |
+| 6 | Comparer « Bloqué » comme Voyageur et comme Expéditeur | **la même** icône |
