@@ -146,6 +146,40 @@ body::-webkit-scrollbar {
   }
 }
 
+/* D229 — LE TRAJET PREND LA ROUTE. Le trait part de la ville de DÉPART et
+   arrive à celle d'ARRIVÉE : `transform-origin: left`, et `scaleX` plutôt que
+   `width` — `transform` et `opacity` sont les deux seules propriétés que le
+   compositeur anime sans repasser par la mise en page.
+
+   Les durées sont celles de `@packages/reussite/mesures`, que les deux fronts
+   lisent : *deux fronts qui célèbrent à des rythmes différents sont deux
+   produits* (D183). Elles sont posées en variables par le composant, pour que
+   le CSS n'en porte AUCUNE copie. */
+@keyframes yambaTrace {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.yamba-trace {
+  transform-origin: left center;
+  animation: yambaTrace var(--yamba-trace-duree) cubic-bezier(0.22, 1, 0.36, 1)
+    var(--yamba-trace-retard) both;
+}
+
+/* Mouvement réduit : la ligne est TRACÉE, d'emblée. Elle ne disparaît pas —
+   une ligne qui relie deux villes PORTE une information (d'où part le trajet,
+   où il va), là où l'auréole n'en porte aucune. */
+@media (prefers-reduced-motion: reduce) {
+  .yamba-trace {
+    animation: none;
+    transform: scaleX(1);
+  }
+}
+
 /* ─────────────────────────────────────────────────────────── */
 /* HOME PAGE — Animations & utilities                          */
 /* ─────────────────────────────────────────────────────────── */

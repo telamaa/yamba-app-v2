@@ -230,7 +230,9 @@
     "returnBody": "Same kilos, same conditions. Only the dates are left.",
     "returnCta": "Publish the return",
     "viewCta": "See my trip",
-    "doneCta": "Done"
+    "doneCta": "Done",
+    "shareCta": "Share my trip",
+    "shareMessage": "I’m travelling from {from} to {to} and I have room for a parcel. Tell me if you have something to send!"
   },
   "ticket": {
     "title": "Your ticket",

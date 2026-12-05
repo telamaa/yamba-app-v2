@@ -230,7 +230,9 @@
     "returnBody": "Mêmes kilos, mêmes conditions. Il ne reste que les dates.",
     "returnCta": "Publier le retour",
     "viewCta": "Voir mon trajet",
-    "doneCta": "Terminer"
+    "doneCta": "Terminer",
+    "shareCta": "Partager mon trajet",
+    "shareMessage": "Je voyage de {from} à {to} et j’ai de la place pour un colis. Dis-moi si tu as quelque chose à envoyer !"
   },
   "ticket": {
     "title": "Ton billet",

@@ -107,3 +107,78 @@ export function echelleSansAnimation(): number {
 export function devraitVibrer(animationsReduites: boolean | null): boolean {
   return animationsReduites !== null;
 }
+
+/* ══ D229 — LE TRAJET PREND LA ROUTE, PUIS LA MAISON CÉLÈBRE ═════════════ */
+
+/**
+ * **CE QUI S'AJOUTE, ET CE QUI NE SE REMPLACE PAS.**
+ * --------------------------------------------------
+ * La page de fin de publication ne disait rien de ce qui venait d'être créé :
+ * une coche et un titre, alors que le produit tout entier est un ITINÉRAIRE.
+ * D229 trace donc la ligne du trajet AVANT la marque — et la marque, l'auréole
+ * et la volée restent exactement celles de la maison (D152/D162/D183),
+ * arbitrées en recette par D220.
+ *
+ * *Remplacer l'effet ici seulement ferait diverger trois écrans qu'un lot a mis
+ * d'accord.*
+ *
+ * **POURQUOI UNE LIGNE ET PAS AUTRE CHOSE.** Le critère n'est pas le goût,
+ * c'est la collision de vocabulaire : le rail du voyage (D219) est déjà
+ * vertical, par crans, avec un point mangue qui progresse. Une carte dont des
+ * points convergent lui emprunterait ses points ; un compteur de kilos
+ * emprunterait celui de la barre de gain. Une ligne horizontale, continue, en
+ * un seul trait, n'emprunte à aucun effet existant — et elle montre la seule
+ * chose dont l'écran parle : **l'itinéraire est en ligne.**
+ */
+
+/** Les deux villes apparaissent d'abord : on sait D'OÙ la ligne part. */
+export const DUREE_DES_VILLES_MS = 220;
+
+/**
+ * 900 ms pour le trait. En dessous, on ne voit pas qu'il se TRACE (il est juste
+ * là, donc l'effet n'a pas eu lieu) ; au-dessus, il devient une attente, et la
+ * marque qu'il précède arrive trop tard pour être lue comme sa conséquence.
+ */
+export const DUREE_DE_LA_LIGNE_MS = 900;
+
+/**
+ * La durée TOTALE de la séquence, marque et auréole comprises.
+ *
+ * Elle se CALCULE : un total recopié se périme au premier réglage de durée, et
+ * une fiche le tient aux deux bornes de la fenêtre demandée (1,5 à 2,5 s). *Un
+ * effet qui s'allonge d'un réglage à l'autre finit par faire attendre.*
+ */
+export function dureeTotaleDeLaSequenceMs(): number {
+  return (
+    DUREE_DES_VILLES_MS +
+    DUREE_DE_LA_LIGNE_MS +
+    RETARD_DE_LAUREOLE_MS +
+    DUREE_DE_LAUREOLE_MS
+  );
+}
+
+/** Les bornes de la fenêtre dans laquelle la séquence doit tenir. */
+export const SEQUENCE_MIN_MS = 1500;
+export const SEQUENCE_MAX_MS = 2500;
+
+/**
+ * **INTERRUPTIBLE VEUT DIRE « SAUTE À LA FIN », PAS « ANNULE ».**
+ * ---------------------------------------------------------------
+ * Toucher pendant l'effet le termine immédiatement ; l'état final est le même
+ * par tous les chemins (D220 ⑧). La fonction existe pour que cette règle ait
+ * une fiche plutôt que de vivre comme un `if` dans un gestionnaire de geste.
+ */
+export function etatFinalApresInterruption(): { ligne: number; villes: number } {
+  return { ligne: 1, villes: 1 };
+}
+
+/**
+ * **LA LIGNE EST TRACÉE D'EMBLÉE QUAND LE MOUVEMENT EST RÉDUIT.**
+ * ---------------------------------------------------------------
+ * Elle ne disparaît pas : une ligne qui relie deux villes PORTE une
+ * information — d'où part le trajet, où il va —, là où une pastille de la volée
+ * n'en porte aucune. Même arbitrage que la marque (D152) et son auréole.
+ */
+export function traceDeLaLigne(animationsReduites: boolean | null): number {
+  return devraitAnimer(animationsReduites) ? 0 : 1;
+}

@@ -38030,3 +38030,189 @@ remonter dans des vues qui ne le portent pas : **nommé ici, pas commis ici.**
 | contrats OpenAPI | — | **inchangés** |
 
 Aucun service, aucun contrat, aucune migration.
+
+---
+
+# D229 — Le trajet prend la route — 05/12/2026
+
+*Lot 4 de 4 du chantier « création de trajet », pris avant le lot 3 parce qu'il
+est borné. Branche `feat/trajet-en-ligne`.*
+
+## Le constat : l'écran de fin ne montrait pas ce qu'il venait de créer
+
+Une coche, un titre, trois boutons — alors que **le produit tout entier est un
+itinéraire**. Le Voyageur sortait d'un tunnel de sept écrans sans jamais voir
+apparaître ce qu'il avait publié.
+
+## Ce qui a été REFUSÉ : remplacer la célébration de la maison
+
+La page porte depuis **D152** et **D162** la marque de réussite, son auréole et
+la volée de pastilles. Cette célébration a été **arbitrée en recette par D220**
+et elle est **partagée** avec la remise du colis et avec le site
+(`@packages/reussite/mesures`, D183).
+
+> *Remplacer l'effet ici seulement ferait diverger trois écrans qu'un lot a mis
+> d'accord.* Et *cinq fois dans la journée du 05/12, la réponse était déjà dans
+> le dépôt* (D220 ⑥).
+
+**L'effet demandé s'AJOUTE donc en amont** : le trajet prend vie, puis la maison
+célèbre.
+
+## Trois concepts, et ce qui les départage
+
+| | concept | pourquoi il perd |
+|---|---|---|
+| ① | **La ligne qui s'allume** — les deux villes, un trait qui se trace de l'une à l'autre, la marque qui se pose à l'arrivée | — |
+| ② | **L'annonce qui se montre** — la carte du trajet s'assemble, des points de demande convergent vers elle | **emprunte les points** du rail du voyage (D219) |
+| ③ | **Les kilos qui s'ouvrent** — la capacité et le gain se comptent de zéro | **emprunte le compteur** de la barre de gain |
+
+**Le critère n'est pas le goût, c'est la collision de vocabulaire.** Le rail du
+voyage est déjà vertical, par crans, avec un point mangue qui progresse. Une
+ligne horizontale, continue, **en un seul trait**, n'emprunte à aucun effet
+existant — et elle montre la seule chose dont l'écran parle : **l'itinéraire est
+en ligne.**
+
+**Recommandé et appliqué : ①.**
+
+## La séquence, et pourquoi son total est CALCULÉ
+
+```
+villes (220 ms) → ligne (900 ms) → marque + auréole (120 + 420 ms) → volée
+                                                     total = 1 660 ms
+```
+
+Dans la fenêtre demandée de **1,5 à 2,5 s**, et une fiche la tient **aux deux
+bornes** :
+
+```ts
+export function dureeTotaleDeLaSequenceMs(): number {
+  return DUREE_DES_VILLES_MS + DUREE_DE_LA_LIGNE_MS
+       + RETARD_DE_LAUREOLE_MS + DUREE_DE_LAUREOLE_MS;
+}
+```
+
+> Un effet se règle **durée par durée**, et chaque réglage est défendable seul ;
+> c'est la **somme** qui déborde, et personne ne l'additionne en relisant.
+
+Un total recopié se périmerait au premier réglage. La fiche porte aussi son
+**contre-essai** : une durée doublée ferait bien sortir la séquence de la
+fenêtre.
+
+## Les durées vivent dans le paquet partagé, pas dans le CSS
+
+`@packages/reussite/mesures` est importé par **les deux fronts** — *deux fronts
+qui célèbrent à des rythmes différents sont deux produits* (D183). Côté site,
+elles descendent dans la feuille de style par **deux variables personnalisées** :
+
+```tsx
+style={{ "--yamba-trace-duree": `${DUREE_DE_LA_LIGNE_MS}ms`,
+         "--yamba-trace-retard": `${DUREE_DES_VILLES_MS}ms` }}
+```
+
+et une fiche interdit tout `Nms` littéral dans la règle `.yamba-trace`.
+
+> *Un nombre recopié dans une feuille de style est un nombre que personne ne
+> vient plus mettre à jour* — et c'est ainsi que deux fronts cessent de célébrer
+> au même rythme.
+
+## Trois détails techniques qui ne se lisent pas
+
+### ① `scaleX`, jamais `width`
+
+Le pilote natif (`useNativeDriver`) et le compositeur du navigateur n'animent
+que `transform` et `opacity`. Une largeur qui grandit repasse par le pont
+JavaScript / par la mise en page, et **saute** sur un écran qui vient de faire
+une requête réseau.
+
+### ② React Native n'a pas de `transform-origin`
+
+Le trait doit grandir **depuis la gauche**, sinon il part du centre vers les
+deux villes à la fois — ce qui ne raconte aucun voyage. Le CSS le dit en un mot
+(`transform-origin: left`) ; React Native demande une compensation :
+
+```ts
+transform: [
+  { translateX: -LARGEUR / 2 },
+  { scaleX: ligne },
+  { translateX: LARGEUR / 2 },
+]
+```
+
+### ③ Interruptible veut dire « saute à la fin », pas « annule »
+
+```ts
+export function etatFinalApresInterruption() { return { ligne: 1, villes: 1 }; }
+```
+
+L'état final est le même par tous les chemins (D220 ⑧). **Si une interruption
+rendait `0`, toucher l'écran EFFACERAIT le trajet dessiné.** La fonction existe
+pour que cette règle ait une fiche plutôt que de vivre comme un `if` dans un
+gestionnaire de geste, et la fiche vérifie qu'elle **coïncide avec l'état
+« mouvement réduit »**.
+
+## « Réduire les animations » et « Vibrations » : deux réglages, deux règles
+
+| | mouvement réduit | vibration |
+|---|---|---|
+| la ligne | **tracée d'emblée** | — |
+| les villes | **posées** | — |
+| la marque | **posée, finie** | **elle vibre** |
+| l'auréole | absente | — |
+| la volée | absente | — |
+
+*Le réglage demande de ne rien faire bouger, pas de retirer ce qui informe* : une
+ligne qui relie deux villes **porte** une information, une pastille n'en porte
+aucune. Et *une vibration n'est pas un mouvement* (D152 1C) — elle suit le
+réglage « Vibrations » (D217), via `@/lib/haptique`, **seul importateur
+d'`expo-haptics` du dépôt**, ce qu'une fiche vérifie sur le nouveau composant.
+
+## Le partage, et pourquoi il ne porte AUCUN lien
+
+L'écran gagne « Partager mon trajet ». C'est le vrai manque : **un Voyageur
+remplit ses kilos par son propre réseau avant de les remplir par la recherche**,
+et l'écran où il est le plus disponible n'avait aucun moyen de le faire — alors
+que `Share` est déjà employé pour le lien de suivi.
+
+**Le message part sans URL**, et une fiche l'exige (`not.toMatch(/https?:\/\//)`
+sur les deux locales) : le lien universel est une **dette d'infrastructure
+nommée** (D214 — `apple-app-site-association`, `assetlinks.json`, un domaine
+HTTPS public).
+
+> *Un partage qui promet une page que personne ne peut ouvrir est pire qu'un
+> partage absent.*
+
+L'adresse s'ajoutera d'une variable le jour où le domaine existera.
+
+## L'ordre des actions : examiné et GARDÉ
+
+« Publier le retour » reste **principal quand un retour est en attente**, et la
+raison est déjà écrite dans l'en-tête de l'écran : *c'est le seul moment où le
+Voyageur est à la fois convaincu et disponible.* Le partage se range en
+**secondaire** à côté de « Voir mon trajet », « Terminer » reste tertiaire.
+
+> *Une hiérarchie défendue par écrit ne se renverse pas sans mesure nouvelle*
+> (précédent D104, où welcome et la porte d'identité gardent des actions
+> principales différentes **pour des intentions différentes**).
+
+## Un défaut attrapé par la CI, et le contrôle qui l'a vu
+
+`TypeScript (fiches de test)` a rougi sur **PR #561** : une constante `LOIN`
+restée orpheline du déplacement de la section ⑤ vers `price-gauge.spec.ts`.
+
+**C'est le seul des neuf contrôles TypeScript qui voie les `.spec.ts`** — les
+`tsconfig.app.json` excluent `src/**/*.spec.ts` — et Jest, lui, ne se plaint pas
+d'une constante inutilisée. *Un défaut qui ne vit que dans une fiche est
+invisible à tout le reste de la CI* (mesuré le 18/09 : 53 erreurs pendant que la
+CI était verte).
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 420 / 154 | **3 439 / 155** |
+| user-ui | 942 / 57 | **949 / 57** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **inchangés** |
+
+Aucun service, aucun contrat, aucune migration.
