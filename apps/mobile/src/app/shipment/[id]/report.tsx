@@ -32,8 +32,6 @@
  * en toutes lettres.
  */
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -41,7 +39,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -75,7 +72,10 @@ import {
   WrongViewerRoleError,
   type ShipperShipmentDto,
 } from '@/lib/api/shipment.api';
+import { PhotoShelf } from '@/components/photo-shelf';
+import { usePhotos, type SourcePhoto } from '@/hooks/use-photos';
 import { PHOTO_MAX_MB, uploadDisputePhoto } from '@/lib/api/upload.api';
+import { televersementEnCours } from '@/lib/photos';
 import {
   allowedCategories,
   canSubmitReport,
@@ -85,22 +85,14 @@ import {
   describeDescription,
   DISPUTE_DESIRED_OUTCOMES,
   PHOTOS_MAX,
-  photoSlotsLeft,
   reportBlockers,
   reportFailureKey,
   type DisputeCategory,
   type DisputeDesiredOutcome,
-  type ReportPhoto,
 } from '@/lib/report-form';
 import { shipmentReference } from '@/lib/shipment-view';
 import { formatPrice } from '@/lib/trip-format';
 import { revenir } from '@/lib/revenir';
-
-/** L'URI locale est unique sur l'appareil, et c'est la seule identité d'une
- *  photo avant qu'ImageKit lui en donne une. */
-function photoId(asset: ImagePicker.ImagePickerAsset): string {
-  return asset.assetId ?? asset.uri;
-}
 
 type LoadState =
   | { kind: 'loading' }
@@ -139,7 +131,7 @@ function ShipmentReportScreenContent() {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [category, setCategory] = useState<DisputeCategory | null>(null);
   const [description, setDescription] = useState('');
-  const [photos, setPhotos] = useState<ReportPhoto[]>([]);
+  const [permissionRefusee, setPermissionRefusee] = useState<SourcePhoto | null>(null);
   const [outcome, setOutcome] = useState<DisputeDesiredOutcome | null>(null);
   const [pledgeAccepted, setPledgeAccepted] = useState(false);
   /** Les manques ne s'affichent qu'APRÈS une tentative d'envoi : rougir un
@@ -191,91 +183,42 @@ function ShipmentReportScreenContent() {
   const backToShipment = useCallback(() => revenir(`/shipment/${id ?? ''}`), [id]);
 
   /**
-   * Une photo choisie part TOUT DE SUITE : elle apparaît en vol, puis en
-   * ligne ou en échec. Sans ça, l'envoi du dossier devrait attendre cinq
-   * téléversements d'un coup, au moment précis où l'Expéditeur a fini
-   * d'écrire et appuie sur « Envoyer ».
+   * **D218 — L'ÉTAGÈRE PARTAGÉE, ENFIN.** Le geste, l'état et le téléversement
+   * vivaient ici, écrits à la main. `usePhotos` en a été EXTRAIT (D115) et cet
+   * écran n'a jamais été rebranché dessus : `ReportPhoto` était `PhotoLocale`
+   * au commentaire près, `photoSlotsLeft` était `placesLibres`, `photosReady`
+   * était `photosPretes`. *Une extraction qui laisse son origine derrière elle
+   * produit deux vérités dont la plus ancienne est celle qui tourne.*
+   *
+   * Le comportement ne change pas : une photo choisie part TOUT DE SUITE, elle
+   * apparaît en vol, puis en ligne ou en échec. Sans ça, l'envoi du dossier
+   * devrait attendre cinq téléversements d'un coup, au moment précis où
+   * l'Expéditeur a fini d'écrire et appuie sur « Envoyer ».
+   *
+   * Et l'écran gagne le **réessai** qu'il n'avait pas : un envoi échoué
+   * demandait de retirer la photo puis de la rechoisir — deux gestes là où
+   * l'étagère en offre un, et un texte d'erreur qui décrivait ce contournement.
    */
-  const uploadOne = useCallback((asset: ImagePicker.ImagePickerAsset) => {
-    const key = photoId(asset);
-    void uploadDisputePhoto({
-      uri: asset.uri,
-      // Gardés DÈS la sélection : l'asset d'origine n'est plus là ensuite.
-      fileName: asset.fileName ?? null,
-      mimeType: asset.mimeType ?? null,
-      sizeBytes: asset.fileSize ?? null,
-    }).then((result) => {
-      setPhotos((previous) =>
-        previous.map((p) =>
-          p.id !== key
-            ? p
-            : result.ok
-              ? { ...p, uploading: false, url: result.url, errorCode: null }
-              : { ...p, uploading: false, url: null, errorCode: result.code }
-        )
-      );
-    });
-  }, []);
+  const { photos, choisir, retirer, reessayer } = usePhotos({
+    max: PHOTOS_MAX,
+    televerser: uploadDisputePhoto,
+    onRefus: setPermissionRefusee,
+  });
 
-  const pickFrom = useCallback(
-    async (source: 'camera' | 'library') => {
-      const slots = photoSlotsLeft(photos);
-      if (slots === 0) return;
-      // La permission se demande AU GESTE, et séparément par source :
-      // accepter l'appareil photo ne doit pas ouvrir toute la photothèque.
-      const permission =
-        source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert(
-          t(source === 'camera' ? 'report.photos.cameraDeniedTitle' : 'report.photos.permissionTitle'),
-          t(source === 'camera' ? 'report.photos.cameraDeniedBody' : 'report.photos.permissionBody')
-        );
-        return;
-      }
-      const result =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              quality: 0.8,
-              selectionLimit: slots,
-              allowsMultipleSelection: true,
-            });
-      if (result.canceled) return;
-
-      const known = new Set(photos.map((p) => p.id));
-      const chosen = result.assets.filter((asset) => !known.has(photoId(asset))).slice(0, slots);
-      if (chosen.length === 0) return;
-      setPhotos((previous) => [
-        ...previous,
-        ...chosen.map((asset) => ({
-          id: photoId(asset),
-          uri: asset.uri,
-          uploading: true,
-          url: null,
-          errorCode: null,
-        })),
-      ]);
-      for (const asset of chosen) uploadOne(asset);
-    },
-    [photos, t, uploadOne]
-  );
-
-  const addPhoto = useCallback(() => {
-    // `Alert` plutôt qu'une feuille maison : c'est le sélecteur natif des
-    // deux OS, donc familier et gratuit en accessibilité.
-    Alert.alert(t('report.photos.add'), undefined, [
-      { text: t('report.photos.camera'), onPress: () => void pickFrom('camera') },
-      { text: t('report.photos.library'), onPress: () => void pickFrom('library') },
-      { text: t('report.photos.cancel'), style: 'cancel' },
-    ]);
-  }, [pickFrom, t]);
-
-  const removePhoto = useCallback((removedId: string) => {
-    setPhotos((previous) => previous.filter((p) => p.id !== removedId));
-  }, []);
+  /**
+   * Le refus de permission reste une `Alert` : c'est une impasse SYSTÈME, que
+   * l'Expéditeur ne peut lever que dans les réglages du téléphone — pas un
+   * manque à corriger sur l'écran, donc pas un message en ligne (D211).
+   */
+  useEffect(() => {
+    if (permissionRefusee === null) return;
+    const camera = permissionRefusee === 'camera';
+    Alert.alert(
+      t(camera ? 'report.photos.cameraDeniedTitle' : 'report.photos.permissionTitle'),
+      t(camera ? 'report.photos.cameraDeniedBody' : 'report.photos.permissionBody')
+    );
+    setPermissionRefusee(null);
+  }, [permissionRefusee, t]);
 
   const send = useCallback(async () => {
     if (state.kind !== 'loaded' || category === null || sending) return;
@@ -502,49 +445,26 @@ function ShipmentReportScreenContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('report.photos.ask', { recipientFirstName })}
               </ThemedText>
-              {photos.length > 0 ? (
-                <View style={styles.photoRow}>
-                  {photos.map((photo) => (
-                    <View key={photo.id} style={styles.photoBox}>
-                      <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" />
-                      {photo.uploading ? (
-                        <View style={styles.photoVeil}>
-                          <ActivityIndicator size="small" color="#FFFFFF" />
-                        </View>
-                      ) : null}
-                      {photo.errorCode !== null ? (
-                        <View style={[styles.photoVeil, styles.photoVeilError]}>
-                          <Ionicons name="alert-circle-outline" size={20} color="#FFFFFF" />
-                        </View>
-                      ) : null}
-                      <Pressable
-                        onPress={() => removePhoto(photo.id)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('report.photos.remove')}
-                        style={styles.photoRemove}>
-                        <Ionicons name="close" size={14} color="#FFFFFF" />
-                      </Pressable>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              {photos.some((p) => p.uploading) ? (
+              <PhotoShelf
+                photos={photos}
+                max={PHOTOS_MAX}
+                textes={{
+                  prendre: t('report.photos.camera'),
+                  photothèque: t('report.photos.library'),
+                  retirer: t('report.photos.remove'),
+                  reessayer: t('report.photos.retry'),
+                  /* Le code d'échec est traduit ICI : ImageKit répondrait en
+                     anglais, et son message n'est pas pour l'Expéditeur. */
+                  echec: (code) => t(`report.photos.errors.${code}`, { maxMb: PHOTO_MAX_MB }),
+                }}
+                onChoisirAction={(source) => void choisir(source)}
+                onRetirerAction={retirer}
+                onReessayerAction={reessayer}
+              />
+              {televersementEnCours(photos) ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {t('report.photos.uploading')}
                 </ThemedText>
-              ) : null}
-              {/* Le code d'échec est traduit ICI : ImageKit répondrait en
-                  anglais, et son message n'est pas pour l'Expéditeur. */}
-              {photos
-                .filter((p) => p.errorCode !== null)
-                .map((p) => (
-                  <ThemedText key={`${p.id}-error`} type="small" style={{ color: theme.refus }}>
-                    {t(`report.photos.errors.${p.errorCode}`, { maxMb: PHOTO_MAX_MB })}
-                  </ThemedText>
-                ))}
-              {photoSlotsLeft(photos) > 0 ? (
-                <Action label={t('report.photos.add')} icon="camera-outline" onPressAction={addPhoto} />
               ) : null}
             </Section>
 
@@ -691,34 +611,6 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     fontSize: 15,
     lineHeight: 22,
-  },
-
-  photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  photoBox: { width: 84, height: 84, borderRadius: 12, overflow: 'hidden' },
-  photo: { width: '100%', height: '100%' },
-  photoVeil: {
-    // Les quatre côtés à la main : `StyleSheet.absoluteFillObject` n'existe
-    // plus dans les typages de React Native 0.86.
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
-  },
-  photoVeilError: { backgroundColor: 'rgba(220,38,38,0.55)' },
-  photoRemove: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
   },
 
   bottomBar: {

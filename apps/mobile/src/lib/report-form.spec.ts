@@ -31,13 +31,24 @@ import {
   canSubmitReport,
   categoryLocked,
   describeDescription,
-  photoSlotsLeft,
-  photosReady,
   reportBlockers,
   reportFailureKey,
   type ReportForm,
   type ReportPhoto,
 } from '@/lib/report-form';
+/**
+ * **D218 — LA RÈGLE N'A PAS CHANGÉ, SON DOMICILE SI.** `photoSlotsLeft` et
+ * `photosReady` étaient mot pour mot `placesLibres` et `photosPretes`, et ce
+ * module les recopiait depuis que `lib/photos.ts` en a été extrait (D115).
+ *
+ * La fiche garde donc exactement les mêmes attendus — RG-P-13 ne bouge pas —
+ * et les lit à leur source. *Un déménagement qui ne change pas le
+ * comportement ne change pas non plus ce que la fiche exige.*
+ */
+import { placesLibres, photosPretes } from '@/lib/photos';
+
+const photoSlotsLeft = (photos: readonly ReportPhoto[]) => placesLibres(photos, PHOTOS_MAX);
+const photosReady = photosPretes;
 
 /* ── Une preuve, telle que l'écran la tient ───────────────────────────────── */
 

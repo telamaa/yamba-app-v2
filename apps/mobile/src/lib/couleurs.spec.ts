@@ -188,10 +188,6 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     raison: 'Indicateur d’attente blanc ou noir selon l’apparence : il imite `theme.text` là où le thème n’est pas lisible.',
   },
   {
-    fichier: 'app/shipment/[id]/report.tsx',
-    raison: 'Encre blanche sur le voile sombre d’une photo en cours d’envoi — même cas que l’étape Contenu.',
-  },
-  {
     fichier: 'components/photo-shelf.tsx',
     raison: 'Même voile sombre sur vignette, même encre blanche : c’est le motif partagé des photos.',
   },

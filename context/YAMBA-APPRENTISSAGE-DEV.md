@@ -33025,3 +33025,167 @@ omission déguisée (A224 lot 5).
 - `node_modules/expo-haptics/build/Haptics.types.d.ts` : lire l'API dans le
   paquet **installé** plutôt que de la citer de mémoire (D202). Ici, cela a
   confirmé `AndroidHaptics.Confirm` et `Clock_Tick` en version 58.0.8.
+
+# D218 — Une seule étagère de photos : partager un geste sans partager un état
+
+Chapitre du lot `feat/une-seule-etagere-de-photos`. Il parle de quatre choses
+qu'un développeur junior rencontrera partout : **vérifier la demande avant de
+l'exécuter**, **distinguer un geste d'un état**, **un piège d'évaluation en
+JavaScript**, et **comment on découpe un fichier sans l'amputer**.
+
+## 1. La demande désignait le bon défaut et le mauvais coupable
+
+Consigne reçue : *« que la photo de la remise soit identique à celle du
+Contenu »*. Trois `grep` plus tard :
+
+```sh
+grep -n "photo-shelf\|use-photos\|ImagePicker" apps/mobile/src/app/**/*.tsx
+```
+
+« Remise » utilisait **déjà** le composant partagé. C'est « Le contenu » qui
+tenait une copie. La demande voyait juste qu'il y avait une divergence, et se
+trompait de sens.
+
+**Ne pas exécuter une demande sans l'avoir vérifiée n'est pas de la
+désobéissance : c'est la seule façon de la servir.** Dire « vous avez raison sur
+le défaut, voici où il est vraiment » vaut mieux que d'aligner le bon écran sur
+le mauvais.
+
+## 2. Un geste n'est pas un état
+
+Quatre écrans choisissent des images. Ils partagent le **geste** :
+
+- demander la permission, **au moment du geste** et **séparément par source** ;
+- ouvrir l'appareil photo ou la photothèque avec les mêmes paramètres ;
+- gérer l'annulation ;
+- calculer l'identité locale (`assetId ?? uri`) et garder les métadonnées.
+
+Ils ne partagent **pas** l'état :
+
+| écran | état |
+|---|---|
+| Remise · Prise en charge · Signalement | étagère locale, téléversement immédiat |
+| Le contenu | brouillon de réservation, téléversement **différé** à l'étape ⑦ |
+| Profil · Billet | une image, avec recadrage |
+
+Forcer `usePhotos` sur « Le contenu » aurait rendu immédiat un téléversement que
+le tunnel diffère **exprès**, et perdu sa règle du rang (1ʳᵉ photo = contenu,
+2ᵉ = emballage).
+
+> **Quand deux écrans partagent un geste mais pas un état, c'est le geste qui
+> descend, pas l'état qui remonte.**
+
+C'est la question à se poser avant toute factorisation : *qu'est-ce qui est
+vraiment commun ?* Répondre « tout » par facilité produit une abstraction qui
+ment, et qu'on finit par contourner.
+
+## 3. Le piège d'évaluation : un getter dans un objet d'arguments
+
+Le code d'origine prenait soin de relire le nombre de places **après** l'attente
+de la permission :
+
+```ts
+// Le nombre de places est relu ICI, APRÈS l'attente de la permission :
+// l'état capturé à l'entrée de la fonction serait périmé.
+const places = Math.max(0, max - courant.current.length);
+```
+
+En déplaçant le geste, j'ai d'abord écrit ceci — et c'était **faux** :
+
+```ts
+await choisirDesImages({ source, get places() { return max - courant.current.length; } });
+```
+
+Un objet littéral est construit **à l'appel**. Son getter est invoqué dès que la
+fonction appelée déstructure `places`, c'est-à-dire avant tout `await`. La
+précaution était annulée sans qu'une seule ligne ne le dise.
+
+La correction rend l'intention impossible à perdre :
+
+```ts
+places?: number | (() => number);
+…
+if (!permission.granted) return { issue: 'refus', source };
+const libres = typeof places === 'function' ? places() : places;   // ICI, et pas avant
+```
+
+**Retiens la règle générale : un argument est évalué au moment de l'appel.** Si
+tu veux qu'une valeur soit calculée plus tard, passe une **fonction** — pas un
+getter, pas une variable, pas un commentaire.
+
+Et la fiche épingle l'ORDRE, pas le texte :
+
+```ts
+expect(lecture).toBeGreaterThan(refus);
+expect(ouverture).toBeGreaterThan(lecture);
+```
+
+## 4. Découper un fichier : vérifier les DEUX bornes
+
+Pour remplacer un bloc, j'ai écrit :
+
+```python
+debut = s.index("/** L'URI locale est unique sur l'appareil")
+fin   = s.index("  const [photos, setPhotos] = useState<ReportPhoto[]>([]);")
+s = s[:debut] + nouveau + s[fin:]
+```
+
+Les deux bornes existent. Mais **entre elles** se trouvaient le type
+`LoadState`, un commentaire de vingt lignes et **le composant exporté avec sa
+porte d'identité** — c'est-à-dire la correction de D104. Tout a disparu en
+silence.
+
+`tsc` l'a dit en une ligne :
+
+```
+report.tsx(550,1): error TS1128: Declaration or statement expected.
+```
+
+Deux leçons :
+
+1. **un découpage par index se vérifie sur ses deux bornes** — on affirme ce que
+   le bloc contient *et* ce qu'il ne contient pas :
+   ```python
+   bloc = "\n".join(lignes[d:f])
+   for attendu in ("photoSlotsLeft", "photosReady"): assert attendu in bloc
+   assert "bottomBar" not in bloc
+   ```
+2. **préférer des remplacements bornés et assertés à une tranche**. `s.replace(avant, apres)`
+   avec `assert avant in s` ne peut pas emporter ce qu'on n'a pas nommé.
+
+Et quand c'est cassé : `git checkout <fichier>` et on recommence proprement.
+*Réparer une amputation à la main coûte plus cher que de refaire le découpage.*
+
+## 5. Trois gardes du dépôt ont parlé, et tous les trois avaient raison
+
+| garde | ce qu'il a dit |
+|---|---|
+| `prise-en-charge.spec.ts` ④ | la liste `COPIES_ADMISES` portait la dette **avec sa raison**, depuis D115 |
+| `report-form.spec.ts` | deux fonctions supprimées : la fiche doit lire la règle **à sa source** |
+| `couleurs.spec.ts` ④ | une exception de teinte **survivait à son objet** (le voile avait déménagé) |
+
+Le troisième mérite qu'on s'y arrête. Une liste d'exceptions motivées, c'est
+bien ; une liste qui **rougit quand l'exception n'a plus d'objet**, c'est ce qui
+l'empêche de devenir un mensonge archivé. Si tu écris une liste d'exceptions,
+écris aussi le test qui vérifie qu'elles existent encore.
+
+Et à l'inverse, quand une dette est payée, la liste se **vide** — elle ne se
+supprime pas :
+
+```ts
+const COPIES_ADMISES: Record<string, string> = {};
+```
+
+> *Une liste d'exceptions qui se vide est une dette payée ; une liste
+> d'exceptions supprimée est une garde perdue.*
+
+## 6. Pour aller plus loin
+
+- `apps/mobile/src/lib/haptique.ts` (D217, la veille) : la même forme, pour
+  `expo-haptics`. Deux lots consécutifs, une seule idée — *un geste partagé
+  n'est partagé que s'il n'existe aucun chemin qui le contourne.*
+- `apps/mobile/src/hooks/use-choix-d-une-image.ts` : comment un hook se réduit à
+  ce qui lui appartient quand son geste descend. Lire son en-tête, qui raconte
+  **deux** déménagements successifs (D129 → D178 → D218).
+- `apps/mobile/src/lib/photos.ts` : à quoi ressemble un état pur, testable par
+  un harnais `testEnvironment: node`, sans un seul import.

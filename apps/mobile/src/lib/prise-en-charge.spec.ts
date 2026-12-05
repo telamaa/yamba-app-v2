@@ -304,12 +304,15 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
     // écrans et exige que les porteurs d'une copie soient exactement ceux
     // qui sont nommés ici, avec leur raison. Une liste figée de trois
     // fichiers ne pouvait pas voir une copie ailleurs.
-    const COPIES_ADMISES: Record<string, string> = {
-      'src/app/booking/content.tsx':
-        'Déclaration du colis : appareil photo ET photothèque, avec sa propre étagère de plusieurs photos (antérieur à usePhotos).',
-      'src/app/shipment/[id]/report.tsx':
-        'Signalement : mêmes deux sources, et c\'est de cet écran que usePhotos a été extrait (D115) sans le réécrire.',
-    };
+    //
+    // **D218 L'A VIDÉE, ET C'EST POUR CELA QU'ELLE RESTE.** Les deux copies
+    // nommées ci-dessous ont été payées : « Signalement » a adopté `usePhotos`
+    // (dont il était l'origine), et « Le contenu » a pris le geste partagé en
+    // gardant son état — il ne téléverse pas, et il dérive un `context` métier
+    // du RANG de la photo. *Une liste d'exceptions qui se vide est une dette
+    // payée ; une liste d'exceptions supprimée est une garde perdue* : elle
+    // reste, vide, pour nommer la prochaine copie.
+    const COPIES_ADMISES: Record<string, string> = {};
     const ecrans = (dossier: string): string[] =>
       readdirSync(join(MOBILE, dossier), { withFileTypes: true }).flatMap((e) =>
         e.isDirectory()
@@ -350,24 +353,39 @@ describe('④ ce que l’écran n’a pas le droit de faire', () => {
      * *Un garde-fou qui force une factorisation vaut mieux qu'une note de
      * dette* : la note se relit, la fiche rougit.
      */
-    const hooks = readdirSync(join(MOBILE, 'src/hooks'))
-      .filter((f) => f.endsWith('.ts'))
-      .filter((f) => {
-        /**
-         * **ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER**, et ce n'est pas
-         * une précaution théorique : `use-choix-du-billet.ts` CITE
-         * `expo-image-picker` dans son en-tête pour expliquer que l'appel en est
-         * parti. Sans ce dépouillement, la fiche l'aurait compté comme porteur —
-         * le défaut qu'A224 lot 5 a trouvé dans son propre détecteur, et la
-         * septième fois ce mois-ci qu'un balayage visant un MOT plutôt qu'un
-         * USAGE se trompe.
-         */
-        const nu = readFileSync(join(MOBILE, 'src/hooks', f), 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/^[ \t]*\/\/.*$/gm, '');
-        return nu.includes('expo-image-picker');
-      });
-    expect(hooks.sort()).toEqual(['use-choix-d-une-image.ts', 'use-photos.ts']);
+    const nu = (source: string): string =>
+      source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+
+    /**
+     * **ON DÉPOUILLE LES COMMENTAIRES AVANT DE CHERCHER**, et ce n'est pas une
+     * précaution théorique : `use-choix-du-billet.ts` CITE `expo-image-picker`
+     * dans son en-tête pour expliquer que l'appel en est parti, et D217 a repayé
+     * le même piège la veille sur `expo-haptics`. *On vise un usage, jamais une
+     * orthographe.*
+     *
+     * **D218 — ET L'APPEL NE VIT PLUS QUE DANS UN SEUL FICHIER DU DÉPÔT.**
+     * D178 lot 2b l'avait fait descendre de `useChoixDuBillet` vers
+     * `useChoixDUneImage` ; il descend ici dans `lib/choix-dimages.ts`, parce
+     * que « Le contenu » avait besoin du GESTE sans l'étagère. Le balayage
+     * couvre tout `src/`, et donc les fichiers qui n'existent pas encore.
+     */
+    const porteursDuGeste = (() => {
+      const trouves: string[] = [];
+      const descendre = (dossier: string) => {
+        for (const e of readdirSync(join(MOBILE, dossier), { withFileTypes: true })) {
+          const chemin = `${dossier}/${e.name}`;
+          if (e.isDirectory()) descendre(chemin);
+          else if (/\.tsx?$/.test(e.name) && !e.name.includes('.spec.')) {
+            if (nu(readFileSync(join(MOBILE, chemin), 'utf8')).includes("from 'expo-image-picker'")) {
+              trouves.push(chemin.slice('src/'.length));
+            }
+          }
+        }
+      };
+      descendre('src');
+      return trouves;
+    })();
+    expect(porteursDuGeste.sort()).toEqual(['lib/choix-dimages.ts']);
 
     // Et l'écran neuf n'en est pas une : il passe par le hook partagé.
     expect(ecran).not.toContain('launchCameraAsync');

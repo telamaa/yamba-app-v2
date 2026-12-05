@@ -307,8 +307,6 @@
     "photos": {
       "title": "Add evidence",
       "hint": "Photos of what arrived, of the damage, of the packaging. Up to {max} photos, {maxMb} MB each.",
-      "add": "Add a photo",
-      "cancel": "Cancel",
       "ask": "Ask {recipientFirstName} for them if you don't have any.",
       "camera": "Take a photo",
       "library": "Choose a photo",
@@ -317,12 +315,13 @@
       "errors": {
         "INVALID_TYPE": "Format not accepted — JPEG, PNG, HEIC or WebP.",
         "TOO_LARGE": "Photo too heavy ({maxMb} MB maximum).",
-        "FAILED": "Upload failed. Remove it and try again."
+        "FAILED": "Upload failed. Tap the photo to try again."
       },
       "permissionTitle": "Photo access denied",
       "permissionBody": "Allow photo access in your phone settings to attach evidence.",
       "cameraDeniedTitle": "Camera denied",
-      "cameraDeniedBody": "Allow the camera in your phone settings, or choose a photo you already took."
+      "cameraDeniedBody": "Allow the camera in your phone settings, or choose a photo you already took.",
+      "retry": "Try again"
     },
     "outcome": {
       "title": "What would feel fair",

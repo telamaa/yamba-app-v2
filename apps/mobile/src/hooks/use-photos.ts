@@ -5,15 +5,22 @@
  * `lib/photos.ts`. Tout ce qui se DÉCIDE est dans le module pur ; ici il
  * n'y a que des effets.
  *
- * LA PERMISSION SE DEMANDE AU GESTE, ET SÉPARÉMENT PAR SOURCE : accepter
- * l'appareil photo ne doit pas ouvrir toute la photothèque. (Reprise fidèle
- * de `report.tsx`, qui l'avait déjà raison.)
+ * **D218 — LE GESTE NATIF EST DESCENDU DANS `@/lib/choix-dimages`**, seul
+ * importateur d'`expo-image-picker` du dépôt. Il portait la permission par
+ * source, les deux lancements et l'identité locale ; « Le contenu », qui ne
+ * téléverse pas, avait besoin du geste SANS l'étagère. *Quand deux écrans
+ * partagent un geste mais pas un état, c'est le geste qui descend.*
+ *
+ * Ce hook garde ce qui lui appartient : l'étagère, le téléversement en vol et
+ * le réessai. (Son geste venait de `report.tsx`, qui l'avait déjà raison — et
+ * que D218 rebranche enfin dessus.)
  *
  * Le refus de permission remonte à l'appelant (`onRefus`) : il a ses propres
  * mots, et ce hook n'a pas à connaître de dictionnaire.
  */
-import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useRef, useState } from 'react';
+
+import { choisirDesImages, type SourceDImage } from '@/lib/choix-dimages';
 
 import {
   ajouterPhotos,
@@ -24,7 +31,8 @@ import {
   type ResultatTeleversement,
 } from '@/lib/photos';
 
-export type SourcePhoto = 'camera' | 'photothèque';
+/** Le vocabulaire du geste, réexporté : les appelants n'ont pas à bouger. */
+export type SourcePhoto = SourceDImage;
 
 type UploadablePhoto = {
   uri: string;
@@ -32,15 +40,6 @@ type UploadablePhoto = {
   mimeType: string | null;
   sizeBytes: number | null;
 };
-
-/**
- * L'identité locale d'une image. `assetId` quand le système le donne,
- * l'URI sinon — c'est elle qui empêche de téléverser deux fois la même
- * photo rechoisie dans la photothèque.
- */
-function identite(asset: ImagePicker.ImagePickerAsset): string {
-  return asset.assetId ?? asset.uri;
-}
 
 export function usePhotos({
   max,
@@ -80,54 +79,32 @@ export function usePhotos({
 
   const choisir = useCallback(
     async (source: SourcePhoto) => {
-      // La permission se demande AU GESTE, et séparément par source.
-      const permission =
-        source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        onRefus(source);
+      // Le nombre de places est relu APRÈS l'attente de la permission : l'état
+      // capturé à l'entrée de la fonction serait périmé. Le geste rend
+      // `annule` quand il n'en reste aucune.
+      const issue = await choisirDesImages({
+        source,
+        places: () => Math.max(0, max - courant.current.length),
+      });
+      if (issue.issue === 'refus') {
+        onRefus(issue.source);
         return;
       }
-
-      // Le nombre de places est relu ICI, APRÈS l'attente de la permission :
-      // l'état capturé à l'entrée de la fonction serait périmé.
-      const places = Math.max(0, max - courant.current.length);
-      if (places === 0) return;
-
-      const resultat =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              quality: 0.8,
-              selectionLimit: places,
-              allowsMultipleSelection: true,
-            });
-      if (resultat.canceled) return;
-
-      const candidates = resultat.assets.map((asset) => ({
-        id: identite(asset),
-        uri: asset.uri,
-        // Gardés DÈS la sélection : l'asset d'origine n'est plus là ensuite.
-        fileName: asset.fileName ?? null,
-        mimeType: asset.mimeType ?? null,
-        sizeBytes: asset.fileSize ?? null,
-      }));
+      if (issue.issue === 'annule') return;
 
       const avant = courant.current;
-      const apres = ajouterPhotos(avant, candidates, max);
+      const apres = ajouterPhotos(avant, issue.images, max);
       poser(apres);
 
       // On n'envoie QUE ce qui vient d'entrer : `ajouterPhotos` écarte les
       // doublons et le trop-plein, et c'est LUI qui fait foi — recompter ici
       // serait une seconde règle, fausse un jour.
       const nouvelles = new Set(apres.slice(avant.length).map((p) => p.id));
-      for (const candidate of candidates) {
+      for (const candidate of issue.images) {
         if (nouvelles.has(candidate.id)) envoyer(candidate.id, candidate);
       }
     },
-    [max, onRefus, envoyer]
+    [max, onRefus, envoyer, poser]
   );
 
   const retirer = useCallback(

@@ -36709,3 +36709,157 @@ pour la pire raison*.
 - **Non vu sur l'appareil** : ce Mac ne rend pas de retour haptique ; la
   vérification s'est faite par les fiches, le contre-essai et le typecheck. La
   recette manuelle du lot 1 tient en trois gestes (tests d'acceptation 1 à 5).
+
+# D218 — Une seule étagère de photos — 05/12/2026
+
+Branche `feat/une-seule-etagere-de-photos`. Lot 2 de 4 du chantier « Remise du
+colis ».
+
+## La demande désignait le bon défaut et le mauvais coupable
+
+| écran | avant |
+|---|---|
+| `deal/[id]/deliver.tsx` · `deal/[id]/pickup.tsx` | `PhotoShelf` + `usePhotos` ✅ |
+| `booking/content.tsx` | `ImagePicker` à la main |
+| `shipment/[id]/report.tsx` | `ImagePicker` à la main |
+
+Ce n'est donc pas « Remise » qui doit copier « Le contenu » : c'est l'inverse.
+
+**Et la dette était déjà écrite, comptée, motivée.** `prise-en-charge.spec.ts` ④
+balaie les 40+ écrans et exige que les porteurs d'une copie soient *exactement*
+ceux d'une liste `COPIES_ADMISES`, chaque raison dépassant vingt caractères.
+
+```ts
+'src/app/shipment/[id]/report.tsx':
+  "Signalement : mêmes deux sources, et c'est de cet écran que usePhotos a été extrait (D115) sans le réécrire.",
+```
+
+> *Un garde-fou qui nomme sa propre dette vaut mieux qu'une note : la note se
+> relit, la fiche rougit.*
+
+## Le signalement : c'est l'original, et il avait divergé
+
+| `lib/report-form.ts` | `lib/photos.ts` |
+|---|---|
+| `ReportPhoto` | `PhotoLocale` — **identiques, commentaire compris** |
+| `photoSlotsLeft` | `placesLibres` |
+| `photosReady` | `photosPretes` |
+
+Trois règles pures écrites deux fois, parce qu'une extraction a laissé son
+origine derrière elle. L'écran adopte `usePhotos` + `PhotoShelf`, et
+`report-form.ts` garde un alias avec sa raison :
+
+```ts
+export type ReportPhoto = PhotoLocale;
+```
+
+> *Un déménagement de règle ne doit pas se payer en renommages chez ses
+> appelants* (D147) — la fiche du module et ses appelants n'ont pas bougé.
+
+**Il y gagne un réessai qu'il n'avait jamais eu.** Un envoi échoué demandait de
+retirer la photo puis de la rechoisir, et le texte d'erreur décrivait ce
+contournement : « Envoi échoué. **Retire-la et réessaie.** » Il dit désormais ce
+que l'étagère permet. *Une extraction non terminée ne coûte pas seulement une
+copie : elle prive l'original des progrès faits sur la copie.*
+
+## « Le contenu » ne peut PAS adopter le hook, et c'est mesuré
+
+Deux raisons, aucune cosmétique :
+
+1. **il ne téléverse pas** — les photos entrent dans le brouillon de réservation
+   et partent à l'étape ⑦, alors que `usePhotos` exige un `televerser` et tient
+   son propre état ;
+2. **il dérive un `context` métier du RANG** — `DECLARED_CONTENT`,
+   `DECLARED_PACKAGED`, `CUSTOM` — règle que `lib/photos.ts` ne connaît pas.
+
+> *Quand deux écrans partagent un geste mais pas un état, c'est le GESTE qui
+> descend, pas l'état qui remonte.*
+
+## Le geste descend, et devient unique
+
+`apps/mobile/src/lib/choix-dimages.ts` — **seul importateur
+d'`expo-image-picker` du dépôt**, mesuré :
+
+```sh
+grep -rln "from 'expo-image-picker'" apps/mobile/src | grep -v '.spec.'
+# → apps/mobile/src/lib/choix-dimages.ts
+```
+
+Trois issues, et **aucune n'est une exception** :
+
+```ts
+export type IssueDuChoix =
+  | { issue: 'refus'; source: SourceDImage }
+  | { issue: 'annule' }
+  | { issue: 'images'; images: ImageChoisie[] };
+```
+
+C'est la forme que D217 a donnée à `expo-haptics` la veille, pour la même
+raison : *un geste partagé n'est partagé que s'il n'existe aucun chemin qui le
+contourne.*
+
+## Le piège que ce lot a payé, et qu'une fiche garde maintenant
+
+Premier jet, pour relire les places après la permission :
+
+```ts
+await choisirDesImages({ source, get places() { return max - courant.current.length; } });
+```
+
+**Faux.** Un objet d'arguments est évalué à l'APPEL, getter compris : la lecture
+serait repartie avant l'attente de la permission — exactement ce que le code
+d'origine commentait avec soin. Le paramètre devient `number | (() => number)`,
+et une fiche vérifie l'ORDRE dans la source :
+
+```ts
+expect(lecture).toBeGreaterThan(refus);
+expect(ouverture).toBeGreaterThan(lecture);
+```
+
+**Contre-essai joué** : remonter la lecture avant la permission fait rougir
+cette assertion et elle seule. *Le paramètre rend la précaution impossible à
+oublier au lieu de la confier au lecteur.*
+
+## La liste d'exceptions se vide, elle ne disparaît pas
+
+```ts
+const COPIES_ADMISES: Record<string, string> = {};
+```
+
+> *Une liste d'exceptions qui se vide est une dette payée ; une liste
+> d'exceptions supprimée est une garde perdue.*
+
+Le balayage de la même fiche passe des `src/hooks` à **tout `src/`**, en
+dépouillant les commentaires — `use-choix-du-billet.ts` cite `expo-image-picker`
+dans son en-tête pour expliquer que l'appel en est parti, et D217 avait repayé
+ce piège la veille sur `expo-haptics`.
+
+## Un défaut de découpage, corrigé avant d'aller plus loin
+
+Mon premier remplacement dans `report.tsx` a tranché du commentaire d'une
+fonction jusqu'à une déclaration lointaine, et a emporté au passage le type
+`LoadState` **et le composant exporté avec sa porte d'identité** — c'est-à-dire
+exactement ce que D104 avait installé. `tsc` l'a dit en une ligne
+(`TS1128`, 550:1), le fichier a été restauré et refait par remplacements
+**bornés et assertés**. *Un découpage par index se vérifie sur ses DEUX bornes,
+jamais sur la première seule.*
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 334 → 3 347** (149 suites) |
+| importateurs d'`expo-image-picker` | 3 écrans + 2 hooks → **1 module** |
+| règles pures dupliquées | 3 → **0** |
+| `COPIES_ADMISES` | 2 → **0** |
+| lignes retirées de `report.tsx` | **~95** (geste, rendu, 7 styles, 2 imports) |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni le serveur, ni le site, ni les **trois plafonds** (5 / 5 / 2),
+  qui sont des limites métier distinctes.
+- Il ne déplace pas la règle du rang hors de « Le contenu », seule à s'en servir.
+- Il ne touche pas `useChoixDuBillet`, déjà réduit à une enveloppe par D178.
+- **Non vu sur l'appareil** : la recette manuelle tient en sept gestes, listés
+  dans `YAMBA-DOC-METIER.md`.
