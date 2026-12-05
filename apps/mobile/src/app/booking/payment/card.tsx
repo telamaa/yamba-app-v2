@@ -177,7 +177,7 @@ export default function PaymentCardScreen() {
                 </View>
 
                 {error ? (
-                  <ThemedText type="small" style={styles.error}>
+                  <ThemedText type="small" style={{ color: theme.refus }}>
                     {error}
                   </ThemedText>
                 ) : null}
@@ -257,7 +257,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: Spacing.three,
   },
-  error: { color: '#B91C1C' },
   bottomBar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.four,
@@ -270,6 +269,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
   },
-  ctaLabel: { color: '#000000' },
+  ctaLabel: { color: Brand.encreSurMangue },
   pressed: { opacity: 0.6 },
 });

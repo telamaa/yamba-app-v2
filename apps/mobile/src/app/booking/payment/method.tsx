@@ -301,6 +301,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaLabel: { color: '#000000' },
+  ctaLabel: { color: Brand.encreSurMangue },
   pressed: { opacity: 0.6 },
 });

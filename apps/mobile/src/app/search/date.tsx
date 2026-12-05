@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   chipActiveLabel: {
-    color: '#0B0B0C',
+    color: Brand.encreSurMangue,
   },
   window: {
     paddingLeft: 2,

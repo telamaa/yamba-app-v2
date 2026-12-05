@@ -458,7 +458,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pastilleTexte: { color: '#1A1A1A', fontFamily: Font.bold },
+  pastilleTexte: { color: Brand.encreSurMangue, fontFamily: Font.bold },
 });
 
 /**

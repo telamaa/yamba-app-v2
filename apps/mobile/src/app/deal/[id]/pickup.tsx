@@ -410,12 +410,12 @@ function PriseEnChargeContent() {
               },
             ]}>
             {manque !== null ? (
-              <ThemedText type="small" style={styles.manque}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {manque}
               </ThemedText>
             ) : null}
             {erreurEnvoi !== null ? (
-              <ThemedText type="small" style={styles.manque}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {erreurEnvoi}
               </ThemedText>
             ) : null}
@@ -513,7 +513,7 @@ function FeuilleDeRefus({
           </ScrollView>
 
           {erreur !== null ? (
-            <ThemedText type="small" style={styles.manque}>
+            <ThemedText type="small" style={{ color: theme.refus }}>
               {erreur}
             </ThemedText>
           ) : null}
@@ -597,7 +597,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  manque: { color: '#DC2626' },
 
   fond: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   fondPlein: { flex: 1 },

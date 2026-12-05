@@ -27,6 +27,8 @@ import {
   type TextInputInstance,
 } from 'react-native';
 
+import { useTheme } from '@/hooks/use-theme';
+
 import { Image } from 'expo-image';
 import { useTranslations } from 'use-intl';
 
@@ -372,7 +374,9 @@ export function TealLink({
 /* ── Message d'erreur ────────────────────────────────────────────────────── */
 
 export function AuthError({ message }: { message: string }) {
-  return <Text style={styles.error}>{message}</Text>;
+  // D208 — la couleur du refus vient du thème, pas de la feuille statique.
+  const theme = useTheme();
+  return <Text style={[styles.error, { color: theme.refus }]}>{message}</Text>;
 }
 
 /**
@@ -564,7 +568,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   error: {
-    color: '#DC2626',
     fontSize: 14,
     lineHeight: 19,
   },

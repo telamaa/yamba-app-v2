@@ -193,7 +193,11 @@ export default function BookingCharterScreen() {
               backgroundColor: accepted ? Brand.mango : 'transparent',
             },
           ]}>
-          {accepted ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
+          {/* D208 — c'était du blanc sur le mangue : 2,14 : 1. Même défaut que le
+              kit d'envoi, même cause — une case cochée est une surface de marque. */}
+          {accepted ? (
+            <Ionicons name="checkmark" size={14} color={Brand.encreSurMangue} />
+          ) : null}
         </View>
         <ThemedText type="small" style={styles.flex}>
           {t('charter.accept.label')}

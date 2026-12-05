@@ -113,7 +113,7 @@ export function PhotoShelf({
       {photos
         .filter((photo) => photo.errorCode !== null)
         .map((photo) => (
-          <ThemedText key={`${photo.id}-echec`} type="small" style={styles.echec}>
+          <ThemedText key={`${photo.id}-echec`} type="small" style={{ color: theme.refus }}>
             {textes.echec(photo.errorCode as string)}
           </ThemedText>
         ))}
@@ -194,7 +194,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
-  echec: { color: '#DC2626' },
   boutons: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
   bouton: {
     flexDirection: 'row',

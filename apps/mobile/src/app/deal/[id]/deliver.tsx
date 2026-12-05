@@ -368,7 +368,7 @@ function RemiseContent() {
               ) : null}
 
               {erreur !== null ? (
-                <ThemedText type="small" style={[styles.erreur, styles.centreTexte]}>
+                <ThemedText type="small" style={[styles.centreTexte, { color: theme.refus }]}>
                   {erreur}
                 </ThemedText>
               ) : null}
@@ -473,7 +473,7 @@ function RemiseContent() {
               },
             ]}>
             {manque !== null ? (
-              <ThemedText type="small" style={styles.erreur}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {manque}
               </ThemedText>
             ) : null}
@@ -562,5 +562,4 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  erreur: { color: '#DC2626' },
 });

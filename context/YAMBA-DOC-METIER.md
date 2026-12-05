@@ -14824,3 +14824,53 @@ de publication — leurs en-têtes ne sont pas des titres de page.
 | 6 | Ouvrir une conversation | inchangé (barre collante avec filet) |
 | 7 | Ouvrir une **fiche de trajet** | la flèche garde son disque : elle flotte sur la photo |
 | 8 | Ajouter un écran dont le titre serait sous la flèche | **la CI refuse** (ou exige une exception nommée et motivée) |
+
+---
+
+# D208 — L'encre d'une surface de marque — 05/12/2026
+
+## Le besoin
+
+Deux boutons de l'app écrivaient en **blanc sur orange** : un rapport de
+contraste de **2,14 : 1** là où la norme d'accessibilité (WCAG AA) demande
+**4,5**. Et tous les messages d'erreur de l'app étaient écrits dans un rouge
+qui ne passe **ni** sur fond sombre (4,35) **ni** sur une carte claire (4,25).
+
+Ce second point est grave pour une raison précise : le produit a fait le choix
+de **ne jamais désactiver un bouton** — il le laisse actif et affiche la phrase
+qui dit ce qui bloque. *Si cette phrase est le texte le moins lisible de
+l'écran, le choix ne tient plus.*
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-COUL-1** | Un texte posé sur une surface de marque a **une seule encre**, et elle fait au moins **4,5 : 1** avec cette surface. |
+| **RG-COUL-2** | Une couleur qui porte un **sens** (refus, succès) a une valeur **par apparence**, claire et sombre, comme le texte et les liens. |
+| **RG-COUL-3** | Une couleur se vérifie sur **les quatre fonds réels** (page claire, carte claire, page sombre, carte sombre), pas sur le blanc pur. |
+| **RG-COUL-4** | Un seuil d'accessibilité est **calculé** par un test, jamais cité dans un commentaire. |
+| **RG-COUL-5** | Toute teinte écrite à la main est **recensée avec sa raison** : la dérive ne peut plus grandir en silence. |
+
+## Ce que le membre voit
+
+Le **bouton d'action** d'un envoi et la **case à cocher** des conditions de
+réservation ont maintenant un texte foncé sur leur fond orange, lisible.
+
+Tous les **messages d'erreur** — code de livraison incomplet, photo qui n'est
+pas partie, paiement refusé, signalement incomplet — changent de rouge selon
+l'apparence : plus foncé en clair, plus clair en sombre. Ils restent lisibles
+dans les deux.
+
+Rien d'autre ne bouge : aucune couleur n'a été inventée, et la palette
+d'ensemble reste à arbitrer.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir un envoi, regarder le bouton d'action orange | texte **foncé**, lisible |
+| 2 | Étape « Conditions » d'une réservation, cocher | coche **foncée** sur la case orange |
+| 3 | Valider une remise sans code, en thème **sombre** | « Il manque 6 chiffres » **lisible** |
+| 4 | Le même, en thème **clair** | lisible aussi |
+| 5 | Repeindre un bouton en blanc sur orange | **la CI refuse**, avec le rapport calculé |
+| 6 | Ajouter une teinte écrite à la main | **la CI refuse** tant qu'elle n'est pas nommée et motivée |

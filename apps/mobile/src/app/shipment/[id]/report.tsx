@@ -454,7 +454,7 @@ function ShipmentReportScreenContent() {
                 />
               ))}
               {showBlockers && blockers.includes('category') ? (
-                <ThemedText type="small" style={styles.blocker}>
+                <ThemedText type="small" style={{ color: theme.refus }}>
                   {t('report.submit.blockers.category')}
                 </ThemedText>
               ) : null}
@@ -482,7 +482,7 @@ function ShipmentReportScreenContent() {
               <ThemedText
                 type="small"
                 themeColor="textSecondary"
-                style={counter.ok ? undefined : showBlockers ? styles.blocker : undefined}>
+                style={counter.ok ? undefined : showBlockers ? { color: theme.refus } : undefined}>
                 {counter.full
                   ? t('report.description.full', { max: DESCRIPTION_MAX_LENGTH })
                   : counter.ok
@@ -539,7 +539,7 @@ function ShipmentReportScreenContent() {
               {photos
                 .filter((p) => p.errorCode !== null)
                 .map((p) => (
-                  <ThemedText key={`${p.id}-error`} type="small" style={styles.blocker}>
+                  <ThemedText key={`${p.id}-error`} type="small" style={{ color: theme.refus }}>
                     {t(`report.photos.errors.${p.errorCode}`, { maxMb: PHOTO_MAX_MB })}
                   </ThemedText>
                 ))}
@@ -596,7 +596,7 @@ function ShipmentReportScreenContent() {
                 {t('report.pledge.why')}
               </ThemedText>
               {showBlockers && blockers.includes('pledge') ? (
-                <ThemedText type="small" style={styles.blocker}>
+                <ThemedText type="small" style={{ color: theme.refus }}>
                   {t('report.submit.blockers.pledge')}
                 </ThemedText>
               ) : null}
@@ -613,7 +613,7 @@ function ShipmentReportScreenContent() {
               },
             ]}>
             {showBlockers && blockers.length > 0 ? (
-              <ThemedText type="small" style={styles.blocker}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {t(`report.submit.blockers.${blockers[0]}`, {
                   count: counter.missing,
                   min: DESCRIPTION_MIN_LENGTH,
@@ -692,7 +692,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
-  blocker: { color: '#DC2626' },
 
   photoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   photoBox: { width: 84, height: 84, borderRadius: 12, overflow: 'hidden' },

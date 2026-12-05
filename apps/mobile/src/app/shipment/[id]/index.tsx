@@ -449,7 +449,7 @@ function ShipmentScreenContent() {
           {/* ── L'état, en grand : la première chose qu'on vient chercher ── */}
           <View style={styles.hero}>
             <View style={[styles.badge, { backgroundColor: toneBackground(look.tone) }]}>
-              <Ionicons name={look.icon} size={26} color={toneColor(look.tone)} />
+              <Ionicons name={look.icon} size={26} color={toneColor(look.tone, theme.refus)} />
             </View>
             <ThemedText type="title" style={styles.heroTitle}>
               {t(`status.${statusKey}.title`, { carrierFirstName, recipientFirstName })}
@@ -1431,10 +1431,12 @@ function toneBackground(tone: 'wait' | 'good' | 'done' | 'alert'): string {
   return 'rgba(128,128,128,0.16)';
 }
 
-function toneColor(tone: 'wait' | 'good' | 'done' | 'alert'): string {
+// D208 — le rouge du ton « alerte » suit le thème : il entre par l'appelant,
+// qui seul connaît l'apparence courante.
+function toneColor(tone: 'wait' | 'good' | 'done' | 'alert', refus: string): string {
   if (tone === 'good') return Brand.teal;
   if (tone === 'wait') return Brand.mangoDark;
-  if (tone === 'alert') return '#DC2626';
+  if (tone === 'alert') return refus;
   return '#808080';
 }
 

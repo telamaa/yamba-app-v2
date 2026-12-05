@@ -290,7 +290,7 @@ export function MeetupSheet({
             </Champ>
 
             {refus !== null ? (
-              <ThemedText type="small" style={styles.refus}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {refus}
               </ThemedText>
             ) : null}
@@ -424,13 +424,12 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     textAlignVertical: 'top',
   },
-  refus: { color: '#DC2626' },
   envoyer: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
   },
-  envoyerTexte: { color: '#1A1A1A' },
+  envoyerTexte: { color: Brand.encreSurMangue },
   centre: { textAlign: 'center' },
 });

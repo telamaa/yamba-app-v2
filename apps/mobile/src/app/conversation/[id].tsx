@@ -441,7 +441,7 @@ function FilContent() {
               ) : null}
 
               {refus !== null ? (
-                <ThemedText type="small" style={styles.refus}>
+                <ThemedText type="small" style={{ color: theme.refus }}>
                   {refus}
                 </ThemedText>
               ) : null}
@@ -476,7 +476,7 @@ function FilContent() {
                     <Ionicons
                       name="arrow-up"
                       size={18}
-                      color={premierManque === undefined ? '#1A1A1A' : theme.textSecondary}
+                      color={premierManque === undefined ? Brand.encreSurMangue : theme.textSecondary}
                     />
                   )}
                 </Pressable>
@@ -652,7 +652,7 @@ function CarteDuRendezVous({
       )}
 
       {refus !== null ? (
-        <ThemedText type="small" style={styles.refus}>
+        <ThemedText type="small" style={{ color: theme.refus }}>
           {refus}
         </ThemedText>
       ) : null}
@@ -1074,7 +1074,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     gap: 2,
   },
-  texteMien: { color: '#1A1A1A' },
+  texteMien: { color: Brand.encreSurMangue },
   heure: { fontSize: 11, textAlign: 'right' },
   // L'heure et l'indicateur sur une rangée : l'icône est À CÔTÉ, pas dessous.
   pied: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: Spacing.one, marginTop: 2 },
@@ -1106,7 +1106,6 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
   },
-  refus: { color: '#DC2626' },
   saisieRangee: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
   saisie: {
     flex: 1,
@@ -1162,7 +1161,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   gesteBorde: { borderWidth: 1 },
-  gesteMangue: { color: '#1A1A1A', fontFamily: Font.semibold },
+  gesteMangue: { color: Brand.encreSurMangue, fontFamily: Font.semibold },
   petit: { fontSize: 11 },
   reessayer: {
     minHeight: 44,

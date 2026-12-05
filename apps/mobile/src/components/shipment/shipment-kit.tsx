@@ -236,7 +236,13 @@ export function Action({
 
   const background =
     tone === 'primary' ? Brand.mango : tone === 'neutral' ? 'transparent' : 'transparent';
-  const color = tone === 'primary' ? '#FFFFFF' : theme.text;
+  /**
+   * **D208 — C'ÉTAIT DU BLANC SUR LE MANGUE : 2,14 : 1, là où AA demande 4,5.**
+   * D203 avait mesuré et corrigé exactement cela dans `BoutonPrincipal` —
+   * *mais elle avait corrigé un COMPOSANT, et le défaut vit dans un RÔLE.*
+   * Ce bouton-ci n'était pas un `BoutonPrincipal`, donc rien ne l'a vu.
+   */
+  const color = tone === 'primary' ? Brand.encreSurMangue : theme.text;
 
   return (
     <Pressable
@@ -325,7 +331,7 @@ export function ConfirmSheet({
             </ThemedText>
           ))}
           {error ? (
-            <ThemedText type="small" style={styles.error}>
+            <ThemedText type="small" style={{ color: theme.refus }}>
               {error}
             </ThemedText>
           ) : null}
@@ -450,5 +456,4 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   sheetActions: { gap: Spacing.two, paddingTop: Spacing.two },
-  error: { color: '#DC2626' },
 });

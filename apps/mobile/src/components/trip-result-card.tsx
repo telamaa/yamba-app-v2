@@ -38,6 +38,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
+import { REFUS } from '@/lib/couleurs';
 import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { ApiError } from '@/lib/api/client';
 import type { TripSearchResult } from '@/lib/api/search.api';
@@ -432,7 +433,7 @@ function formatDuration(minutes: number): string {
 const Accents = {
   light: {
     alertBg: '#FEF2F2',
-    alertText: '#B91C1C',
+    alertText: REFUS.clair,
     plusOne: '#9A3412',
     avatarBg: '#FFEDD5',
     avatarText: '#C2410C',
@@ -447,7 +448,9 @@ const Accents = {
   },
   dark: {
     alertBg: 'rgba(69,10,10,0.4)',
-    alertText: '#F87171',
+    // D208 — c'était `#F87171`, un SECOND rouge sombre pour le même sens.
+    // Les deux encres de refus viennent maintenant du même endroit.
+    alertText: REFUS.sombre,
     plusOne: '#FFB84D',
     // 0,4 d'opacité sur fond de carte sombre donnait un brun éteint où les
     // initiales se devinaient : la pastille doit se détacher de la carte.

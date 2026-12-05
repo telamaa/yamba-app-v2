@@ -42,6 +42,20 @@ export const Colors = {
     textSecondary: '#60646C',
     // Teinte d'accent (liens, éléments actifs) : teal lisible sur fond clair…
     tint: Brand.teal,
+    /**
+     * **D208 — LE ROUGE D'UN REFUS SUIT LE THÈME, comme `tint`.**
+     *
+     * Il était `#DC2626` dans dix-sept écrans : **4,35 : 1** sur le fond
+     * sombre et **4,25** sur un fond d'élément clair — il échouait des DEUX
+     * côtés, et la norme AA demande 4,5. Il avait été choisi pour du texte
+     * sur blanc pur, où il passe (4,83), et personne ne l'avait rejoué
+     * ailleurs.
+     *
+     * La valeur n'est pas choisie ici : c'est celle que `ton-du-statut.ts`
+     * avait déjà arbitrée pour le ton `alerte`. *Quand on corrige une classe
+     * de défaut, la première question est « où est-ce déjà corrigé ? »*
+     */
+    refus: '#B91C1C',
   },
   dark: {
     text: '#ffffff',
@@ -51,6 +65,8 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     // …et teal éclairci sur fond sombre (le #0F766E y est illisible).
     tint: '#2DD4BF',
+    /** …et le rouge éclairci sur fond sombre, pour la même raison (D208). */
+    refus: '#FCA5A5',
   },
 } as const;
 
