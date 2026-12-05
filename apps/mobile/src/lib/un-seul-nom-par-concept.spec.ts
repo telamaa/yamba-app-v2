@@ -161,3 +161,161 @@ describe('③ le hub de réglages porte le nom du SYSTÈME, langue par langue', 
      */
   });
 });
+
+/**
+ * ── D212 — LA FICHE GARDE UNE FAMILLE, ET ELLE GARDE LE MOT, PAS LE DÉTERMINANT ────
+ *
+ * D177 avait écrit la règle — *« un concept qui change de nom d'une langue à l'autre
+ * dans un même dictionnaire n'est pas un choix de produit, c'est une dérive »* — et
+ * n'avait gardé qu'un concept. « Favoris » dormait à côté, et son anglais était pire
+ * que son français : le site disait « My favorites », le téléphone « **Saved** ».
+ * *Deux MOTS pour un concept, dans le même dictionnaire.*
+ *
+ * ── CE QUE LA FICHE GARDE, ET CE QU'ELLE LAISSE LIBRE ──────────────────────────────
+ * Elle garde **le mot**. Elle ne garde **pas le déterminant** : l'arbitrage du
+ * 05/12 est que le téléphone dit « Favoris », « Envois », « Bilan » là où le site dit
+ * « Mes favoris », « Mes envois ». *Un téléphone n'a qu'un porteur — tout y est déjà
+ * sien ; un tableau de bord vit dans un site qui parle aussi à des visiteurs.* La
+ * divergence est donc une décision, et c'est pour cela qu'elle est écrite ici.
+ *
+ * *Un recensement qui vérifie un cas au lieu d'une famille laisse passer le suivant*
+ * (A224 lot 5, sixième fois dans ce dépôt). D'où un TABLEAU : ajouter un concept,
+ * c'est ajouter une ligne.
+ */
+type NomDeConcept = {
+  readonly concept: string;
+  /** Le mot du concept, par langue — c'est LUI qui ne doit pas varier. */
+  readonly mot: { readonly fr: string; readonly en: string };
+  /** Où il s'affiche, et le libellé exact attendu à cet endroit. */
+  readonly attendus: ReadonlyArray<{
+    readonly racine: string;
+    readonly fichier: string;
+    readonly cle: string;
+    readonly fr: string;
+    readonly en: string;
+  }>;
+};
+
+const NOMS: readonly NomDeConcept[] = [
+  {
+    concept: 'favoris',
+    mot: { fr: 'favoris', en: 'favorites' },
+    attendus: [
+      // Le TÉLÉPHONE sans déterminant — titre et onglet disent le même mot. En
+      // anglais, « Saved » était un SECOND mot pour le même objet : c'est lui que
+      // ce lot supprime, pas le possessif.
+      { racine: MOBILE, fichier: 'messages/@/favorites.json', cle: 'title', fr: 'Favoris', en: 'Favorites' },
+      { racine: MOBILE, fichier: 'messages/@/tabs.json', cle: 'bar.favorites', fr: 'Favoris', en: 'Favorites' },
+      // Le SITE garde son possessif : décision du 05/12, écrite plus haut.
+      { racine: SITE, fichier: 'messages/@/dashboard.json', cle: 'sections.favorites', fr: 'Mes favoris', en: 'My favorites' },
+    ],
+  },
+  {
+    concept: 'suivi',
+    mot: { fr: 'suivi', en: 'tracking' },
+    attendus: [
+      { racine: MOBILE, fichier: 'messages/@/tabs.json', cle: 'activity.title', fr: 'Suivi', en: 'Tracking' },
+      { racine: MOBILE, fichier: 'messages/@/tabs.json', cle: 'bar.activity', fr: 'Suivi', en: 'Tracking' },
+      { racine: SITE, fichier: 'messages/@/dashboard.json', cle: 'sections.activity', fr: 'Suivi', en: 'Tracking' },
+    ],
+  },
+  {
+    concept: 'compte de versement',
+    mot: { fr: 'compte de versement', en: 'payout account' },
+    attendus: [
+      // L'écran ne porte que l'ÉTAT DU COMPTE bancaire — vérification, exigences,
+      // gestes, ouverture. Son sous-titre le disait déjà : « LE COMPTE sur lequel
+      // Yamba t'envoie l'argent ». Quand le sous-titre corrige le titre, c'est le
+      // titre qui a tort.
+      { racine: MOBILE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Compte de versement', en: 'Payout account' },
+      { racine: SITE, fichier: 'messages/@/versements.json', cle: 'titre', fr: 'Compte de versement', en: 'Payout account' },
+      { racine: SITE, fichier: 'messages/@/dashboard.json', cle: 'sections.payouts', fr: 'Compte de versement', en: 'Payout account' },
+    ],
+  },
+];
+
+const valeur = (racine: string, fichier: string, langue: string, cle: string): unknown =>
+  cle
+    .split('.')
+    .reduce<unknown>(
+      (o, k) => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined),
+      dico(racine, fichier.replace('@', langue))
+    );
+
+describe('④ chaque concept recensé porte UN mot, sur les trois fronts et les deux langues (D212)', () => {
+  it('le recensement garde une FAMILLE — un tableau vide serait vert pour la pire raison', () => {
+    expect(NOMS.length).toBeGreaterThanOrEqual(3);
+    for (const { attendus } of NOMS) expect(attendus.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(NOMS.map((n) => n.concept))('« %s » : le libellé exact de chaque endroit', (concept) => {
+    const { attendus } = NOMS.find((n) => n.concept === concept)!;
+    for (const a of attendus) {
+      for (const [langue, attendu] of [['fr', a.fr], ['en', a.en]] as const) {
+        const lu = valeur(a.racine, a.fichier, langue, a.cle);
+        const ou = `${a.fichier.replace('@', langue)} · ${a.cle}`;
+        expect(`${ou} = ${String(lu)}`).toBe(`${ou} = ${attendu}`);
+      }
+    }
+  });
+
+  it.each(NOMS.map((n) => n.concept))('« %s » : le MOT est le même partout', (concept) => {
+    /**
+     * **C'EST LA RÈGLE, et elle survit au déterminant.** « Favoris » et « Mes
+     * favoris » portent le même mot ; « Saved » et « My favorites » n'en portent pas.
+     * Le premier écart est une décision de surface, le second une dérive.
+     */
+    const { mot, attendus } = NOMS.find((n) => n.concept === concept)!;
+    for (const a of attendus) {
+      for (const [langue, attendu] of [['fr', a.fr], ['en', a.en]] as const) {
+        const ou = `${a.fichier.replace('@', langue)} · ${a.cle}`;
+        expect(`${ou} contient « ${mot[langue]} » → ${attendu.toLowerCase().includes(mot[langue])}`).toBe(
+          `${ou} contient « ${mot[langue]} » → true`
+        );
+      }
+    }
+  });
+
+  it('aucune clé DU CONCEPT ne dit plus « Saved »', () => {
+    /**
+     * **LE BALAYAGE VISE LE CONCEPT, PAS LE MOT.** Mon premier jet ratissait tout
+     * `tabs.json` et rougissait sur `clefs.listeTitre = "Saved"` — les **clés
+     * d'accès** enregistrées, un autre objet, un emploi légitime. *On vise le SENS,
+     * pas la forme* : sixième fois que ce piège est nommé ici, et la première où il
+     * est commis dans la fiche qui le cite.
+     */
+    const duConcept: ReadonlyArray<[string, string]> = [
+      ['messages/@/favorites.json', ''],
+      ['messages/@/tabs.json', 'bar.favorites'],
+    ];
+    for (const langue of ['fr', 'en']) {
+      for (const [fichier, prefixe] of duConcept) {
+        for (const [cle, v] of aPlat(dico(MOBILE, fichier.replace('@', langue)))) {
+          if (prefixe !== '' && cle !== prefixe) continue;
+          expect(`${fichier} · ${cle} = ${v}`).not.toMatch(/\bSaved\b/);
+        }
+      }
+    }
+  });
+
+  it('et le téléphone ne porte AUCUN déterminant possessif dans ses titres d’écran', () => {
+    // L'arbitrage du 05/12. Exception écrite : les deux libellés de sections de
+    // l'écran Suivi, que D134 aligne volontairement sur le site.
+    const EXCEPTIONS = new Set(['tabs.json · activity.myTrips', 'tabs.json · activity.myShipments']);
+    const TITRES: ReadonlyArray<[string, string]> = [
+      ['messages/@/bilan.json', 'titre'],
+      ['messages/@/favorites.json', 'title'],
+      ['messages/@/myShipments.json', 'title'],
+      ['messages/@/myTrips.json', 'title'],
+      ['messages/@/shipment.json', 'title'],
+      ['messages/@/tabs.json', 'activity.title'],
+    ];
+    expect(TITRES.length).toBeGreaterThanOrEqual(6);
+    for (const [fichier, cle] of TITRES) {
+      const nom = `${fichier.split('/').pop()} · ${cle}`;
+      if (EXCEPTIONS.has(nom)) continue;
+      const fr = String(valeur(MOBILE, fichier, 'fr', cle));
+      expect(`${nom} = ${fr}`).not.toMatch(/^[^=]+= (Mon|Ma|Mes) /);
+    }
+  });
+});

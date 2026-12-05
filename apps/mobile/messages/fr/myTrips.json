@@ -1,5 +1,5 @@
 {
-  "title": "Mes trajets",
+  "title": "Trajets",
   "back": "Retour",
   "count": "{count, plural, =0 {Aucun trajet en cours} one {# trajet en cours} other {# trajets en cours}}",
   "sections": {

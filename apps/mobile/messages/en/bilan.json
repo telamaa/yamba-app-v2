@@ -1,5 +1,5 @@
 {
-  "titre": "My balance",
+  "titre": "Balance",
   "retour": "Settings",
   "roleAccessible": "Balance role",
   "compte": "{libelle} ({count})",

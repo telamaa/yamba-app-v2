@@ -32205,3 +32205,129 @@ s = s.replace(vieux, neuf)
   3.3.3 « Error Suggestion ») : la norme demande explicitement que l'erreur
   soit identifiée **et** que sa correction soit suggérée — ce que la barre
   basse seule ne faisait pas.
+
+---
+
+# Chapitre — D212 : distinguer ce qui se décide de ce qui se corrige
+
+> **Ce que ce chapitre apprend.** Séparer une divergence de surface d'une
+> dérive de vocabulaire ; écrire une fiche qui survit à un changement d'avis ;
+> ce que vaut une décision écrite quand une consigne nouvelle la contredit ; et
+> pourquoi une entrée de registre se réécrit plutôt que de s'empiler.
+
+## 1. Deux écarts qui se ressemblent et ne sont pas de même nature
+
+```
+site      : « Mes favoris »  /  « My favorites »
+téléphone : « Favoris »      /  « Saved »
+```
+
+Le réflexe est de voir **un** problème : « le téléphone ne dit pas comme le
+site ». Il y en a **deux**, et ils n'appellent pas la même réponse :
+
+| Écart | Nature | Réponse |
+|---|---|---|
+| « Favoris » vs « Mes favoris » | le **même mot**, un déterminant de plus | **ça se décide** |
+| « Saved » vs « favorites » | **deux mots** pour un objet | **ça se corrige** |
+
+La preuve que ce n'est pas la même chose : l'arbitrage sur le déterminant a
+**changé en cours de lot** (d'abord « aligner sur le site », puis « enlever le
+possessif partout »). La correction de « Saved », elle, n'a jamais été remise
+en cause.
+
+> *Changer d'avis sur un déterminant n'annule pas une dérive de vocabulaire.*
+
+## 2. Une fiche qui survit à un changement d'avis
+
+Le premier jet épinglait des chaînes exactes :
+
+```ts
+{ cle: 'title', fr: 'Mes favoris', en: 'My favorites' }
+```
+
+Quand l'arbitrage s'est inversé, la fiche est devenue **fausse** — et elle
+aurait pu passer pour une régression. La version qui tient sépare les deux
+natures :
+
+```ts
+type NomDeConcept = {
+  readonly mot: { fr: string; en: string };          // ne doit JAMAIS bouger
+  readonly attendus: ReadonlyArray<{ fr: string; en: string }>;  // bouge avec l'arbitrage
+};
+```
+
+Puis deux assertions distinctes : le **libellé exact** à chaque endroit, et le
+**mot** contenu partout. La première est un instantané de la décision ; la
+seconde est la règle.
+
+> *Une fiche doit épingler ce qui survit à un changement d'avis* — D98 l'avait
+> écrit pour un effet d'animation qui a changé cinq fois en un jour. La même
+> leçon vaut pour un libellé.
+
+## 3. Une décision écrite se souvient à la place de celui qui a demandé
+
+En retirant le possessif « partout », deux chaînes sont tombées :
+
+```
+● D134 ① — Activité se lit dans l'ordre du web › les trois libellés sont ceux du web
+```
+
+```ts
+expect(fr.activity.myTrips).toBe('Mes trajets');
+```
+
+Ces deux-là ne sont **pas des noms d'écran** : ce sont des sections du Suivi
+que D134 aligne volontairement sur le site. La consigne « enlève Mes » ne les
+visait pas — mais rien dans le dictionnaire ne le disait. **La fiche, si.**
+
+> *Une décision écrite qui résiste à une consigne nouvelle n'est pas un
+> obstacle : c'est le dépôt qui se souvient à la place de celui qui a demandé.*
+> On ne la contourne pas : on la nomme en exception, et on le signale.
+
+## 4. Un faux positif, commis dans la fiche qui dénonce ce piège
+
+Le balayage anti-« Saved » ratissait tout `tabs.json` :
+
+```ts
+for (const [cle, v] of aPlat(dico(MOBILE, 'messages/en/tabs.json'))) {
+  expect(`${cle} = ${v}`).not.toMatch(/\bSaved\b/);
+}
+// ● clefs.listeTitre = Saved        ← les CLÉS D'ACCÈS enregistrées
+```
+
+Un autre objet, un emploi parfaitement légitime du mot. La correction restreint
+le balayage **au concept** (le dictionnaire des favoris, plus la seule clé
+`bar.favorites`), et non au fichier.
+
+> *On vise le SENS, pas la forme.* Sixième fois que ce piège est nommé dans ce
+> dépôt — et la première où il est commis **dans la fiche qui le cite**. Un
+> faux positif coûte autant qu'un trou, parce qu'on finit par désactiver la
+> fiche.
+
+## 5. Une entrée de registre se réécrit
+
+L'entrée D212 avait été gravée **avant le code**, comme la règle l'exige — et
+elle argumentait pour « Mes favoris », c'est-à-dire l'inverse de la décision
+finale. Deux options :
+
+- empiler un paragraphe « correction » sous l'ancien argumentaire ;
+- **réécrire l'entrée**, en disant qu'elle l'a été et pourquoi.
+
+La seconde, parce que *le registre sert à ce qu'on relise la raison d'une
+décision dans six mois* : une entrée qui garde l'argumentaire abandonné en tête
+fait relire le mauvais raisonnement. La mention « réécrite le même jour :
+l'arbitrage a changé en cours de lot » est elle-même l'information utile.
+
+> Précédent du dépôt : **D98**, gravée *après* le code par exception assumée,
+> parce qu'un effet d'interface ne se raisonne pas, il se regarde. Ici c'est la
+> même honnêteté, à l'autre bout : l'entrée dit ce qui s'est passé, pas ce
+> qu'on avait prévu.
+
+## 6. Pour aller plus loin
+
+- **Les identifiants ne se renomment pas avec les libellés** (A144) :
+  `favorites`, `versements`, `payouts` restent — et `/parametres` aussi, parce
+  qu'une adresse qui change casse les liens profonds pour un gain nul.
+- **`aPlat`** : aplatir un dictionnaire imbriqué en `[chemin, valeur]` est le
+  bon outil pour un balayage de vocabulaire — à condition de filtrer sur le
+  **chemin**, pas seulement sur la valeur.

@@ -1,5 +1,5 @@
 {
-  "titre": "Versements",
+  "titre": "Compte de versement",
   "sousTitre": "Le compte sur lequel Yamba t'envoie l'argent de tes livraisons.",
   "retour": "Retour",
   "aQuoiCaSert": "Yamba garde le paiement de l'Expéditeur jusqu'à la livraison, puis te le verse. Pour cela, notre prestataire de paiement doit vérifier ton identité et ton compte bancaire : c'est une obligation légale, et Yamba ne voit jamais ton IBAN.",

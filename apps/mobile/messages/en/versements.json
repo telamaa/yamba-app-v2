@@ -1,5 +1,5 @@
 {
-  "titre": "Payouts",
+  "titre": "Payout account",
   "sousTitre": "The account Yamba sends your delivery earnings to.",
   "retour": "Back",
   "aQuoiCaSert": "Yamba holds the Shipper's payment until delivery, then sends it to you. For that, our payment provider must verify your identity and your bank account: this is a legal requirement, and Yamba never sees your bank details.",

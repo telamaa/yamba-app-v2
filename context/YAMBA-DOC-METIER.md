@@ -15029,3 +15029,57 @@ la sortie quand le code ne vient pas.
 | 5 | Saisir un code faux | « Encore 2 essais » apparaît |
 | 6 | Regarder « Où en est le colis ? » | le bouton ne dit plus « Confirmer » |
 | 7 | Regarder « Appeler … » | il a une **bordure**, comme les autres gestes |
+
+---
+
+# D212 — Un écran porte son nom — 05/12/2026
+
+## Le besoin
+
+Deux noms d'écran disaient autre chose que ce qu'ils contiennent.
+
+**« Favoris »** : le site disait « Mes favoris », le téléphone « Favoris » en
+français — et **« Saved »** en anglais. Deux mots différents pour un même
+objet, dans un même produit.
+
+**« Versements »** : l'écran ne contient **aucun versement**. Il contient
+l'état du compte bancaire — vérification, pièces à fournir, ouverture. Son
+propre sous-titre le disait déjà : « **Le compte** sur lequel Yamba t'envoie
+l'argent de tes livraisons. »
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-NOM-1** | Un concept porte **un seul mot**, sur les trois fronts et dans les deux langues. |
+| **RG-NOM-2** | Le **déterminant** peut varier d'un front à l'autre : le téléphone dit court, le site dit « Mes … ». C'est une décision, et elle est écrite. |
+| **RG-NOM-3** | Un titre d'écran dit **ce que l'écran contient**. Si le sous-titre le corrige, c'est le titre qui a tort. |
+| **RG-NOM-4** | Un libellé se renomme ; un **identifiant** et une **adresse** se gardent. |
+
+## Ce que le membre voit
+
+**Sur le téléphone**, les titres perdent le possessif : « Bilan », « Favoris »,
+« Envois », « Trajets », « Envoi », « Suivi ». Le téléphone n'a qu'un porteur —
+tout y est déjà sien.
+
+**En anglais**, l'onglet et la page des favoris disent enfin le même mot :
+« Favorites », au lieu de « Saved ».
+
+**Sur les deux fronts**, l'écran « Versements » devient **« Compte de
+versement »** / « Payout account » — dans la page comme dans la navigation.
+
+**Inchangé** : le site garde « Mes trajets », « Mes envois », « Mes favoris ».
+Et dans l'écran Suivi du téléphone, les deux sections gardent « Mes trajets » /
+« Mes envois », qui recopient volontairement le site (décision D134).
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'onglet Favoris (fr) | titre « **Favoris** » |
+| 2 | Le même en anglais | onglet **et** titre disent « **Favorites** », jamais « Saved » |
+| 3 | Ouvrir Réglages → Mon bilan | titre « **Bilan** » |
+| 4 | Ouvrir Réglages → Versements | titre « **Compte de versement** » |
+| 5 | Site, barre latérale | « **Compte de versement** », et « Mes trajets » inchangé |
+| 6 | Écran Suivi du téléphone | sections « Mes trajets » / « Mes envois » **inchangées** |
+| 7 | Ajouter un titre d'écran commençant par « Mes » sur le téléphone | **la CI refuse** |

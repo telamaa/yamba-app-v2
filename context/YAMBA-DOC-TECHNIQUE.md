@@ -35959,3 +35959,138 @@ rien dit — c'est la fiche qui l'a attrapé.
   juste), **ni la règle d'A209** — qu'il sert au lieu de la contourner.
 - Il ne rend obligatoires ni les photos ni les jalons.
 - **Non vu sur appareil** : l'écran est derrière la porte d'identité.
+
+---
+
+# D212 — Un écran porte son nom — 05/12/2026
+
+**Branche** `fix/un-ecran-porte-son-nom` · **Portée** dictionnaires des deux
+fronts et une fiche. Aucun code d'écran, aucune donnée, aucun service.
+
+## Le constat se compte dans les dictionnaires
+
+| | fr | en |
+|---|---|---|
+| Site (×3) | « Mes favoris » | « My favorites » |
+| Téléphone, titre | « Favoris » | **« Saved »** |
+| Téléphone, onglet | « Favoris » | **« Saved »** |
+
+Le français divergeait d'un **déterminant** ; l'anglais divergeait d'un **mot**.
+
+> D177 avait écrit la règle exacte — *« un concept qui change de nom d'une
+> langue à l'autre dans un même dictionnaire n'est pas un choix de produit,
+> c'est une dérive »* — et sa fiche ne gardait **qu'un** concept. Celui-ci
+> dormait à côté.
+
+## Deux écarts, deux natures — et c'est tout le lot
+
+- « Favoris » contre « Mes favoris » : **le même mot**, un déterminant de plus.
+  *Ça se décide.*
+- « Saved » contre « favorites » : **deux mots pour un objet**. *Ça se
+  corrige.*
+
+## L'arbitrage, et il a changé en cours de lot
+
+Première réponse : aligner le téléphone sur le site (« Mes favoris »).
+**Réponse finale : l'inverse** — le téléphone perd le possessif **partout**.
+
+| clé | avant | après |
+|---|---|---|
+| `bilan.titre` | Mon bilan | **Bilan** |
+| `favorites.title` | Mes favoris | **Favoris** |
+| `myShipments.title` | Mes envois | **Envois** |
+| `myTrips.title` | Mes trajets | **Trajets** |
+| `shipment.title` | Mon envoi | **Envoi** |
+| `tabs.activity.title` | Mon suivi | **Suivi** |
+
+> *Un téléphone n'a qu'un porteur — tout y est déjà sien ; un tableau de bord
+> vit dans un site qui parle aussi à des visiteurs.*
+
+La divergence entre fronts est donc **une décision**, et c'est pour cela
+qu'elle est écrite. Et le défaut réel est corrigé quand même : « Saved »
+disparaît, titre et onglet anglais disent « Favorites ». *Changer d'avis sur un
+déterminant n'annule pas une dérive de vocabulaire.*
+
+## « Versements » → « Compte de versement »
+
+« Mon bilan » porte l'argent ; « Versements » ne porte **que l'état du compte
+bancaire** — vérification, exigences, gestes, ouverture. Et son propre
+sous-titre l'avoue, mot pour mot sur les deux fronts :
+
+> « **Le compte** sur lequel Yamba t'envoie l'argent de tes livraisons. »
+
+*Quand le sous-titre corrige le titre, c'est le titre qui a tort.*
+
+Déplacer le prochain versement aurait demandé une date d'échéance que le bilan
+ne calcule pas ; fusionner les deux écrans aurait mêlé une consultation et une
+configuration. **Le plus petit remède vrai est celui qui corrige ce qui ment.**
+
+## Deux libellés rendus à D134, et c'est la fiche qui l'a exigé
+
+`activity.myTrips` et `activity.myShipments` ont perdu leur possessif pendant
+dix minutes. `activite-et-profil.spec.ts` a rougi :
+
+```ts
+it('les trois libellés sont ceux du web', () => {
+  expect(fr.activity.myTrips).toBe('Mes trajets');
+```
+
+**D134 les épingle comme une PARITÉ avec le site**, pas comme des noms
+d'écran. Ils reviennent, nommés en exception motivée.
+
+> *Une décision écrite qui résiste à une consigne nouvelle n'est pas un
+> obstacle : c'est le dépôt qui se souvient à la place de celui qui a demandé.*
+
+## La fiche garde le mot, pas le déterminant
+
+Celle de D177 gardait un concept nommé. Elle garde désormais une **famille**
+(trois concepts, un tableau) et épingle **deux choses distinctes** :
+
+```ts
+readonly mot: { readonly fr: string; readonly en: string };   // ne doit JAMAIS bouger
+readonly attendus: ReadonlyArray<{ … fr: string; en: string }>; // bouge si l'on change d'avis
+```
+
+Le libellé exact bouge quand l'arbitrage change ; le **mot** ne doit jamais
+bouger. Ajouter un concept, c'est ajouter une ligne.
+
+Et un garde-fou de plus : aucun titre d'écran du téléphone ne commence par
+« Mon / Ma / Mes », avec les deux exceptions de D134 nommées dans la fiche.
+
+## Un faux positif payé dans la fiche qui dénonce ce piège
+
+Le premier balayage anti-« Saved » ratissait tout `tabs.json` et rougissait
+sur `clefs.listeTitre = "Saved"` — les **clés d'accès** enregistrées, un autre
+objet, un emploi légitime.
+
+> *On vise le SENS, pas la forme* : sixième fois que ce piège est nommé dans ce
+> dépôt, et la première où il est commis **dans la fiche qui le cite**.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 297 → 3 301** (146 suites) |
+| fiches du site | 897 (53 suites), inchangées |
+| chaînes réécrites | **16** — comptées sur le diff, pas estimées |
+| dont en français | **7** · **en anglais** : **9** |
+| contrôle i18n | 2 langues, 31 espaces, miroir parfait |
+
+## Le compte dit où était vraiment le défaut
+
+Mesuré sur le diff : **16 chaînes**, dont **9 en anglais** pour **7 en
+français**. Et surtout, `fr/favorites.json` et `fr/tabs.json` n'ont **aucune
+modification nette** — « Favoris » et « Suivi » étaient déjà justes en
+français.
+
+> **Le défaut était presque entièrement anglais.** On l'aurait manqué en ne
+> relisant que la langue du produit — ce que ce dépôt fait naturellement,
+> puisqu'il écrit ses commentaires et ses captures en français.
+
+## Ce que le lot ne fait pas
+
+- Aucun identifiant de code n'est touché (`favorites`, `versements`,
+  `payouts`) — précédent A144.
+- Le site garde ses possessifs : c'est la décision, pas un oubli.
+- **Non vu sur appareil** : les écrans concernés sont derrière la porte
+  d'identité, sauf l'onglet Favoris.
