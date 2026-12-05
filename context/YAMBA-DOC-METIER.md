@@ -15609,3 +15609,36 @@ est servi alors qu'il se sert lui-même.
 | 1 | Ajouter un motif de suppression au contrat | **la CI rougit** tant que la fiche admin ne le nomme pas |
 | 2 | Écrire un événement outbox hors de sa transaction | **la CI rougit**, en nommant l'écriture fautive |
 | 3 | Rendre la base de réglages injoignable | la dernière valeur connue est servie |
+
+# D225 — La gouvernance dit vrai — 05/12/2026
+
+Lot de gouvernance, sans effet pour un membre — mais avec un effet direct sur
+la **sécurité du produit** : huit vulnérabilités critiques sortaient d'un angle
+mort créé par une phrase périmée.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-GOUV-1** | Un chiffre écrit dans un document de gouvernance **porte sa date**, ou il se lit comme un état courant. |
+| **RG-GOUV-2** | Les 21 contrôles requis sont écrits **par nom**, pour être confrontés tels quels à `gh pr checks`. |
+| **RG-GOUV-3** | Tout job ajouté à la CI est **nommé dans `CLAUDE.md`** — et un nom cité qui a disparu de la CI est une erreur. |
+| **RG-GOUV-4** | Ce qui change sans qu'une ligne du dépôt ne bouge (un chiffre d'audit) n'est **pas** gardé par une fiche : il est daté. |
+
+## Ce que cela change pour l'exploitation
+
+**`npm audit` est à 70 le 05/12/2026, dont 8 critiques** — et non 18 comme le
+document l'affirmait depuis le 18/09. Parmi elles, une exécution de code à
+distance dans `next/og`.
+
+**18 vulnérabilités critiques ou hautes ont un correctif non majeur.** Un
+`chore/deps` dédié est nommé et chiffré ; il n'a pas été exécuté pendant que la
+recette iPhone tournait contre l'arbre de travail.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ajouter un job à `ci.yml` sans le nommer dans `CLAUDE.md` | **la CI rougit**, en nommant le job |
+| 2 | Retirer un job de `ci.yml` en le laissant cité | **la CI rougit** |
+| 3 | Confronter le tableau de `CLAUDE.md` à `gh pr checks <pr>` | les deux listes **coïncident**, nom par nom |
