@@ -85,9 +85,12 @@ import {
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
 import { JALONS, jalonsConfirmes, type Jalon } from '@/lib/jalons';
 import {
+  etapeAOuvrir,
   etapeCourante,
+  etapeDuManque,
   etatDesEtapes,
   resumeDuVoyage,
+  type ChoixDePli,
   type EtapeDeRemise,
 } from '@/lib/parcours-de-remise';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
@@ -147,7 +150,7 @@ function RemiseContent() {
    * repliée, jamais désactivée (A209) : son en-tête l'ouvre.
    */
   const [photoPassee, setPhotoPassee] = useState(false);
-  const [etapeOuverte, setEtapeOuverte] = useState<EtapeDeRemise | null>(null);
+  const [etapeOuverte, setEtapeOuverte] = useState<ChoixDePli>(null);
 
   const { photos, choisir, retirer, reessayer } = usePhotos({
     max: PHOTOS_REMISE_MAX,
@@ -258,14 +261,20 @@ function RemiseContent() {
   const voyage = resumeDuVoyage(parcours);
 
   /**
-   * **D211, RENDU STRUCTUREL.** « Le refus se lit où il se répare » : dans un
-   * parcours, amener à la cause n'est plus un défilement, c'est un PLI. Le
-   * manque ouvre l'étape qu'il désigne et l'emporte sur le choix du membre —
-   * c'est la réponse directe au geste qu'il vient de faire.
+   * **D221 — LE PLI OBÉIT AU MEMBRE.** Cette ligne consultait le « manque » du
+   * formulaire. Or `ancre` dérive de `manquesDeLaRemise`, c'est-à-dire de
+   * l'état BRUT : avec un code vide elle vaut `'code'` en permanence, donc
+   * elle écrasait le choix du membre à chaque rendu et **plus aucun en-tête ne
+   * s'ouvrait** (signalement de recette).
+   *
+   * *Une valeur calculée pour un geste n'est pas une valeur pour un rendu.*
+   * `ancre` a été créée par D211 pour `amenerAuManque()`, appelée AU CLIC :
+   * là, « le premier manque » répond à un geste. Ici, elle est simplement
+   * toujours là — la famille de D100.
+   *
+   * Le manque reste une ACTION, et elle vit dans `envoyer()`.
    */
-  const designeeParLeManque: EtapeDeRemise | null =
-    ancre === 'photos' ? 'photo' : ancre === 'code' ? 'code' : null;
-  const ouverte = designeeParLeManque ?? etapeOuverte ?? etapeCourante(parcours);
+  const ouverte = etapeAOuvrir(etapeOuverte, parcours);
   /** Ce que le serveur annonçait À L'ARRIVÉE — le point de comparaison. */
   const essaisALArrivee = useRef<number | null>(null);
   const essaisAMontrer = essaisADire(essaisALArrivee.current, saisie.essaisRestants);
@@ -289,6 +298,13 @@ function RemiseContent() {
     // Pas de bouton désactivé (A209) : il dit ce qui le retient.
     if (corps === null) {
       setMontrerLesManques(true);
+      /**
+       * **D211 TENUE À L'IDENTIQUE, MAIS COMME UN GESTE (D221).** « Presser le
+       * bouton AMÈNE à la cause » : on OUVRE l'étape concernée, une fois, ici.
+       * La forcer au rendu revenait à l'ouvrir pour toujours.
+       */
+      const designee = etapeDuManque(ancre);
+      if (designee !== null) setEtapeOuverte(designee);
       return;
     }
     setEnvoi(true);
@@ -322,7 +338,7 @@ function RemiseContent() {
     } finally {
       setEnvoi(false);
     }
-  }, [formulaire, id, t, etat]);
+  }, [formulaire, id, t, etat, ancre]);
 
   const entete = (
     <View
@@ -444,7 +460,7 @@ function RemiseContent() {
                     : t('steps.journey.some', { faits: voyage.faits, total: voyage.enTout })
               }
               ouvert={ouverte === 'voyage'}
-              onBasculerAction={(o) => setEtapeOuverte(o ? 'voyage' : null)}>
+              onBasculerAction={(o) => setEtapeOuverte(o ? 'voyage' : 'aucune')}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('steps.journey.body')}
               </ThemedText>
@@ -457,7 +473,7 @@ function RemiseContent() {
                 resume={photos.length > 0 ? t('steps.photo.count', { count: photos.length }) : photoPassee ? t('steps.photo.without') : null}
                 signale={etats.photo === 'courante'}
                 ouvert={ouverte === 'photo'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'photo' : null)}>
+                onBasculerAction={(o) => setEtapeOuverte(o ? 'photo' : 'aucune')}>
                 <ThemedText type="small" themeColor="textSecondary">
                   {t('photosWhy', { max: PHOTOS_REMISE_MAX })}
                 </ThemedText>
@@ -525,7 +541,7 @@ function RemiseContent() {
                 resume={code.length > 0 ? t('steps.code.typed', { count: code.length }) : null}
                 signale={etats.code === 'courante'}
                 ouvert={ouverte === 'code'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'code' : null)}>
+                onBasculerAction={(o) => setEtapeOuverte(o ? 'code' : 'aucune')}>
                 <ThemedText type="small" themeColor="textSecondary">
                   {/* Le prénom peut ne pas être servi : la phrase existe en DEUX
                       versions plutôt que de laisser un trou (« demande à  »). */}

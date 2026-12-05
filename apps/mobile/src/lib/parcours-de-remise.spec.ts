@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 
 import {
   ETAPES_DE_REMISE,
+  etapeAOuvrir,
   etapeCourante,
   etapeEstFaite,
   etatDesEtapes,
@@ -100,6 +101,54 @@ describe('② une seule étape courante', () => {
             const courantes = Object.values(etats).filter((e) => e === 'courante');
             expect(courantes).toHaveLength(1);
           }
+  });
+});
+
+describe('②bis le pli obéit au membre (régression D221)', () => {
+  it('sans choix du membre et avec un code vide, c’est la PHOTO qui est ouverte', () => {
+    /**
+     * **L'ASSERTION QUI AURAIT ROUGI HIER.** Le défaut de D219 forçait
+     * `'code'` dès l'ouverture de l'écran, parce qu'un code vide est un
+     * « manque » permanent. L'étape photo — que D219 met volontairement en
+     * premier — ne s'ouvrait jamais.
+     */
+    expect(etapeAOuvrir(null, etat())).toBe('photo');
+  });
+
+  it('le choix du membre l’emporte, quelle que soit l’étape courante', () => {
+    // C'est tout le symptôme : un en-tête touché doit s'ouvrir et le RESTER.
+    for (const choisie of ETAPES_DE_REMISE) {
+      expect(etapeAOuvrir(choisie, etat())).toBe(choisie);
+    }
+  });
+
+  it('et il peut rouvrir une étape DÉJÀ FAITE — rien n’est condamné', () => {
+    expect(etapeAOuvrir('voyage', etat({ aUnePhoto: true, chiffresSaisis: 6 }))).toBe('voyage');
+  });
+
+  it('replier TOUT est un geste, et il tient', () => {
+    /**
+     * `'aucune'` et `null` ne disent pas la même chose : le premier est un
+     * geste du membre, le second une absence de geste. Les confondre rouvrait
+     * l'étape courante à la seconde où on la repliait — le symptôme de D221
+     * sous une autre forme. *Quand on persiste un état, on se demande ce que
+     * sa valeur VIDE signifie* (D106).
+     */
+    expect(etapeAOuvrir('aucune', etat())).toBeNull();
+    expect(etapeAOuvrir('aucune', etat({ aUnePhoto: true, chiffresSaisis: 6 }))).toBeNull();
+  });
+
+  it('l’écran distingue bien les deux, et ne replie pas sur `null`', () => {
+    const ecran = nu(lire('src/app/deal/[id]/deliver.tsx'));
+    // On vise l'USAGE : les trois bascules replient sur `'aucune'`, jamais
+    // sur `null` — qui signifie « le membre n'a rien choisi ».
+    expect((ecran.match(/: 'aucune'\)/g) ?? []).length).toBe(3);
+    expect(ecran).not.toMatch(/o \? '[a-z]+' : null/);
+  });
+
+  it('sans choix, le parcours propose — et il suit l’avancement', () => {
+    expect(etapeAOuvrir(null, etat({ aUnePhoto: true }))).toBe('code');
+    expect(etapeAOuvrir(null, etat({ photoPassee: true }))).toBe('code');
   });
 });
 
@@ -205,11 +254,25 @@ describe('⑤ le geste a déménagé, le résumé est resté', () => {
     expect([...rangs].sort((a, b) => a - b)).toEqual(rangs);
   });
 
-  it('le manque OUVRE l’étape qu’il désigne (D211, rendu structurel)', () => {
-    // « Le refus se lit où il se répare » : dans un parcours, amener à la
-    // cause n'est plus un défilement, c'est un pli.
+  it('le manque OUVRE l’étape qu’il désigne, et c’est une ACTION (D211, D221)', () => {
+    /**
+     * **CETTE ASSERTION ÉPINGLAIT UNE LIGNE, ET ELLE EST RESTÉE VERTE SUR UN
+     * DÉFAUT BLOQUANT.** Elle vérifiait que l'expression
+     * `designeeParLeManque ?? etapeOuverte ?? etapeCourante` était écrite —
+     * pas ce qu'elle VAUT. Or `designeeParLeManque` dérivait de l'état brut du
+     * formulaire : avec un code vide, elle valait `'code'` en permanence,
+     * écrasait le choix du membre à chaque rendu, et plus aucun en-tête ne
+     * s'ouvrait (signalement de recette, D221).
+     *
+     * *Une fiche qui lit la source d'un écran ne peut pas voir une valeur ;
+     * elle ne voit qu'une forme.* Elle épingle donc désormais la NATURE du
+     * remède — le manque est posé dans le gestionnaire du geste — et la
+     * valeur est éprouvée plus haut, par `etapeAOuvrir`.
+     */
     const ecran = nu(lire('src/app/deal/[id]/deliver.tsx'));
-    expect(ecran).toContain('designeeParLeManque');
-    expect(ecran).toMatch(/designeeParLeManque \?\? etapeOuverte \?\? etapeCourante/);
+    expect(ecran).toContain('etapeAOuvrir(etapeOuverte, parcours)');
+    // Le manque ne décide plus RIEN au rendu : il agit au refus d'envoi.
+    expect(ecran).not.toMatch(/const ouverte[\s\S]{0,80}designee/);
+    expect(ecran).toMatch(/setMontrerLesManques\(true\);[\s\S]{0,400}setEtapeOuverte\(/);
   });
 });

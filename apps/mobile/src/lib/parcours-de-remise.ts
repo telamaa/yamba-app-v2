@@ -1,8 +1,9 @@
 /**
  * parcours-de-remise.ts — L'ORDRE DE LA REMISE, ET IL EST PUR (D219)
  * ====================================================================
- * **Zéro import** : frontière A223, le harnais (`testEnvironment: node`) le
- * charge. C'est la quatrième fois que ce dépôt sort une règle d'un écran parce
+ * **Le seul import est un TYPE, pris dans un module pur** : frontière A223
+ * tenue, le harnais (`testEnvironment: node`) charge l'ensemble. C'est le
+ * précédent exact de `preference-de-theme.ts` (D147). C'est la quatrième fois que ce dépôt sort une règle d'un écran parce
  * que *l'écran décidait seul ce que le module pouvait dire* — il manquait une
  * icône à D205, un groupe à D210, une ancre à D211, et ici l'ORDRE.
  *
@@ -31,6 +32,8 @@
  *
  * *Un parcours guidé propose un ordre, il n'invente pas une obligation.*
  */
+
+import type { AncreDuManque } from './remise';
 
 /** Les trois étapes, DANS L'ORDRE où elles se vivent. */
 export const ETAPES_DE_REMISE = ['voyage', 'photo', 'code'] as const;
@@ -92,6 +95,51 @@ export function etatDesEtapes(etat: EtatDuParcours): Record<EtapeDeRemise, EtatD
     sortie[etape] = etape === courante ? 'courante' : rang < rangCourante ? 'faite' : 'aVenir';
   }
   return sortie;
+}
+
+/**
+ * **L'ÉTAPE OUVERTE, ET C'EST UNE VALEUR QU'ON ÉPROUVE (D221).**
+ *
+ * Le choix du MEMBRE l'emporte, sinon le parcours propose. Rien d'autre
+ * n'entre dans cette décision — et c'est tout le correctif de D221 : un
+ * « manque » y était mêlé, calculé depuis l'état brut du formulaire, donc
+ * **vrai en permanence**. Il écrasait le choix du membre à chaque rendu, et
+ * plus aucun en-tête ne s'ouvrait.
+ *
+ * *Une valeur calculée pour un geste n'est pas une valeur pour un rendu.* Le
+ * manque reste une ACTION : au refus d'envoi, l'écran POSE l'étape à ouvrir,
+ * une fois, dans le gestionnaire du geste.
+ */
+export type ChoixDePli = EtapeDeRemise | 'aucune' | null;
+
+export function etapeAOuvrir(
+  choisie: ChoixDePli,
+  etat: EtatDuParcours
+): EtapeDeRemise | null {
+  // `'aucune'` et `null` ne disent PAS la même chose : le premier est un
+  // geste du membre (il a tout replié), le second une absence de geste. Les
+  // confondre rouvrirait l'étape courante à la seconde où on la replie —
+  // le même symptôme que D221, sous une autre forme. *Quand on persiste un
+  // état, on se demande ce que sa valeur VIDE signifie* (D106).
+  if (choisie === 'aucune') return null;
+  return choisie ?? etapeCourante(etat);
+}
+
+/**
+ * L'étape que DÉSIGNE un manque — et c'est une traduction, pas une décision.
+ *
+ * `remise.ts` parle d'ANCRES (`code`, `photos`, `barre`), ce module parle
+ * d'ÉTAPES. Les deux vocabulaires ne se rencontrent qu'ici, comme `icones.ts`
+ * et `pourAppearance` le font pour les leurs. `barre` ne désigne aucune étape :
+ * un verrou de saisie ou un téléversement en vol ne se répare dans aucun pli.
+ *
+ * **Son appelant est un GESTE** (le refus d'envoi), jamais un rendu : c'est
+ * tout le correctif de D221.
+ */
+export function etapeDuManque(ancre: AncreDuManque | null): EtapeDeRemise | null {
+  if (ancre === 'photos') return 'photo';
+  if (ancre === 'code') return 'code';
+  return null;
 }
 
 /**
