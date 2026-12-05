@@ -15642,3 +15642,58 @@ recette iPhone tournait contre l'arbre de travail.
 | 1 | Ajouter un job à `ci.yml` sans le nommer dans `CLAUDE.md` | **la CI rougit**, en nommant le job |
 | 2 | Retirer un job de `ci.yml` en le laissant cité | **la CI rougit** |
 | 3 | Confronter le tableau de `CLAUDE.md` à `gh pr checks <pr>` | les deux listes **coïncident**, nom par nom |
+
+---
+
+# D226 — Les correctifs non majeurs — 05/12/2026
+
+## Le besoin
+
+Yamba prend des paiements, détient des pièces d'identité, envoie des codes de
+livraison. **Une exécution de code à distance dans la bibliothèque qui rend les
+pages du site n'est pas une dette technique : c'est un risque d'exploitation.**
+Elle a vécu trois mois derrière une phrase de gouvernance rassurante.
+
+Ce lot n'apporte aucune fonctionnalité au membre. Il ferme **huit** failles
+critiques et **huit** hautes, sans rien changer de ce que le membre voit.
+
+## Les règles
+
+- **RG-SEC-21** — Une vulnérabilité **critique ou haute** dont le correctif est
+  **non majeur** est appliquée dès qu'elle est connue, dans une PR `chore/deps`
+  dédiée — jamais dans un lot métier.
+- **RG-SEC-22** — `npm audit fix --force` est **interdit**. Son « correctif »
+  pour la famille Nx est un retour en arrière de la chaîne d'outils, et pour
+  `imagekit` un retour à une version de 2016 portant une autre API.
+- **RG-SEC-23** — Toute passe de dépendances est suivie de `npm ci --dry-run`.
+  C'est la seule commande qui dit ce que la CI dira : `npm ci` refuse un verrou
+  désynchronisé et installe les `peerDependencies`.
+- **RG-SEC-24** — Un chiffre d'audit écrit dans un document de gouvernance
+  **porte sa date de mesure**. Il change sans qu'une ligne du dépôt ne bouge ;
+  sans date, il ment.
+
+## Ce que cela change pour l'exploitation
+
+Rien dans les parcours. En revanche :
+
+- `next` **16.5.0** et `@sentry/nextjs` **10.78** sur les deux fronts — à
+  re-vérifier au premier build de recette, puisque c'est ce que l'utilisateur
+  reçoit ;
+- `nodemailer` **9.1.1** pour les trois services qui envoient du courrier (auth,
+  trip, notification) : les gabarits et le transport n'ont pas changé d'API ;
+- **48** vulnérabilités subsistent (39 modérées, 9 hautes, **0 critique**),
+  toutes à correctif majeur. Elles sont nommées, chiffrées et **datées** dans
+  `CLAUDE.md`, et leur traitement est une **migration** à décider, pas un oubli.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | `npm audit` | **0 critique**, 0 basse, 9 hautes, 39 modérées |
+| 2 | `npm audit --json` → `fixAvailable.isSemVerMajor` | **vrai pour les neuf hautes** : plus aucun correctif non majeur à prendre |
+| 3 | `npm ci --dry-run` | **code 0** — le verrou est utilisable par la CI |
+| 4 | `npm ls nodemailer` | **9.1.1 « deduped »** aux trois endroits, aucune copie nichée |
+| 5 | `npm ls nx` / `npm ls imagekit` | **23.2.0** et **6.0.0** — aucun downgrade |
+| 6 | `bash scripts/smoke-services.sh` | **6/6** en `ok` — un build vert n'est pas un service démarré |
+| 7 | `nx run-many --target=build --projects=user-ui,admin-ui` | **2/2**, puis `git status --short` relu (`next-env.d.ts` réécrit, à défaire) |
+| 8 | Les 21 contrôles requis, **par nom** | tous joués, tous verts |

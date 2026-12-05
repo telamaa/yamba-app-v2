@@ -34030,3 +34030,170 @@ C'est la même famille que les commentaires qu'on dépouille avant de chercher :
 - D126 dans le registre : *ce qu'un contrôle requis peut attraper, il doit
   l'attraper* — typer une clé de catalogue transforme un renommage en erreur de
   compilation.
+
+---
+
+# D226 — Les correctifs non majeurs : ce qu'un `--dry-run` sait et qu'on croyait savoir
+
+*Chapitre sur une passe de dépendances. Aucune ligne de code applicatif — et
+pourtant quatre concepts d'outillage qu'un développeur junior rencontrera dans
+tous ses projets Node.*
+
+## 1. `npm audit`, et pourquoi son total n'est pas une note
+
+`npm audit` compare l'arbre installé à la base d'avis de sécurité (GitHub
+Advisory Database). Il rend, pour chaque paquet, une gravité et un champ
+`fixAvailable` dont la forme compte :
+
+```jsonc
+"fixAvailable": true                                   // un simple install suffit
+"fixAvailable": { "name": "next", "version": "16.5.0",
+                  "isSemVerMajor": false }             // montée mineure, sûre
+"fixAvailable": { "name": "nx", "version": "22.6.4",
+                  "isSemVerMajor": true }              // ⚠️ RECUL : 23.2 → 22.6
+```
+
+**`isSemVerMajor` ne veut pas dire « plus récent ».** Pour `nx` ici, la version
+proposée est **antérieure** à celle en usage : l'avis porte sur une plage que la
+23.2 n'a pas quittée, et l'outil propose la dernière version non vulnérable
+qu'il connaisse. Appliquer ce « correctif » rétrograderait la chaîne d'outils
+entière.
+
+C'est pour cela que le dépôt lit le champ au lieu du total :
+
+```sh
+npm audit --json | node -e "…Object.values(j.vulnerabilities)
+  .filter(v => v.fixAvailable && v.fixAvailable !== true
+               && !v.fixAvailable.isSemVerMajor)"
+```
+
+Le total répond « combien ». Ce filtre répond **« combien je peux prendre
+aujourd'hui sans rien casser »** — et c'est la seule question actionnable.
+
+## 2. `--dry-run` : vérifier la doctrine plutôt que la croire
+
+`CLAUDE.md` affirmait depuis septembre que les correctifs étaient « surtout des
+downgrades Nx ». C'était **vrai en septembre**. La tentation est de le croire
+(c'est écrit, c'était mesuré) ou de l'ignorer (c'est vieux). La troisième voie
+coûte huit secondes :
+
+```sh
+npm audit fix --dry-run
+```
+
+Il imprime exactement ce qu'il ferait — 116 paquets changés, 107 ajoutés, 27
+retirés — sans toucher au disque. Lu pour **une** question : `nx` et `imagekit`
+bougent-ils ? Non. La doctrine est donc intacte, **et vérifiée**.
+
+> Généralisable à tout outil destructif qui en offre un : `git apply --check`,
+> `rsync --dry-run`, `terraform plan`, `prisma migrate diff`. *Un essai à blanc
+> transforme une croyance en mesure.*
+
+## 3. Pourquoi `npm audit fix` n'a pas touché `nodemailer`
+
+Deux manifestes de service portaient :
+
+```jsonc
+"nodemailer": "9.0.3"      // épinglage EXACT — pas de ^, pas de ~
+```
+
+Un épinglage exact est une **plage d'une seule version**. `npm audit fix` ne
+résout que dans la plage déclarée : il n'a aucune version acceptable, donc il ne
+fait rien — et ne le dit pas bruyamment. Le symptôme : l'audit reste rouge sur
+un paquet dont le correctif est pourtant mineur.
+
+Les trois déclarations ont été portées à `9.1.1` à la main, puis vérifiées :
+
+```sh
+npm ls nodemailer    # doit dire « deduped » partout
+```
+
+**Pourquoi `deduped` et pas un numéro ?** Parce qu'une version différente entre
+un manifeste de service et la racine crée un
+`apps/<service>/node_modules/nodemailer` **niché**, qui masque la copie racine
+pour ce service seulement. Le dépôt l'a payé sur `imagekit` (A47) : l'upload
+marchait depuis trip-service, la suppression échouait depuis auth-service, et
+les deux lisaient « imagekit » dans leur code.
+
+> *Un épinglage se change explicitement, il ne se contourne pas par un drapeau.*
+> Le drapeau qui « aurait marché » est `--force`, qui aurait aussi rétrogradé Nx.
+
+## 4. `npm ci` vs `npm install` : deux outils, pas deux synonymes
+
+| | `npm install` | `npm ci` |
+|---|---|---|
+| source de vérité | les **manifestes** | le **verrou** |
+| verrou désynchronisé | il le **réécrit** | il **échoue** |
+| `peerDependencies` | installées (npm 7+) | installées |
+| `node_modules` existant | fusionné | **supprimé** puis recréé |
+
+La CI installe avec `npm ci`. Donc **la seule vérification qui fait foi après
+une passe de dépendances est `npm ci --dry-run`** — qui simule le refus sans
+effacer l'arbre local.
+
+Le dépôt l'a payé le 01/12 : un verrou écrit par
+`npm install --legacy-peer-deps` a mené la PR #462 à **2 contrôles verts sur
+21**, les dix-neuf défaillances étant la même étape d'installation
+(`Missing: eslint@10.16.0 from lock file`). `--legacy-peer-deps` saute les
+peers, donc ne les **inscrit** pas au verrou, donc produit un verrou
+structurellement incompatible avec `npm ci`.
+
+Et la leçon plus profonde : **`--legacy-peer-deps` n'avait jamais été
+nécessaire**. L'`ERESOLVE` qui le justifiait était la **conséquence** d'un arbre
+incohérent, pas sa cause. *Un contournement conservé après la disparition de sa
+raison est pire qu'un contournement qui n'a jamais marché : rien ne rappelle
+qu'il est là.*
+
+## 5. L'ordre de la batterie, et pourquoi il n'est pas arbitraire
+
+```sh
+npm ci --dry-run                                      # le verrou est-il licite ?
+npx nx run-many --target=test --all                   # les règles tiennent-elles ?
+npx nx run-many --target=typecheck --all --skip-sync  # les types tiennent-ils ?
+bash scripts/smoke-services.sh                        # les bundles DÉMARRENT-ils ?
+npx nx run-many --target=build --projects=user-ui,admin-ui
+git status --short                                    # qu'a réécrit le build ?
+```
+
+Chaque étape répond à une question que la précédente ne pose pas, et deux
+mériteraient d'être oubliées :
+
+**Le smoke.** La migration TypeScript 6 du 05/09 a écrit
+`esModuleInterop: false` dans `tsconfig.base.json` pour « préserver » le défaut
+de TS 5 — alors que sous `module: nodenext` la valeur effective **était** vraie.
+`tsc` restait vert, les fiches restaient vertes (leur `tsconfig.spec.json`
+posait le drapeau), et **les six bundles webpack plantaient au démarrage** sur
+`(0, express_1.default) is not a function`. *Un build vert n'est pas un service
+démarré.*
+
+**Le `git status` final.** `nx build` sur un front Next **réécrit**
+`apps/user-ui/next-env.d.ts` (chemins `./.next/types/…` en build, `./.next/dev/types/…`
+en dev). Une ligne modifiée se cache très bien dans un `git status` bruyant — le
+dépôt a perdu une session entière là-dessus le 29/11, derrière 70 dossiers de
+résultats non suivis. *Le bruit dans `git status` n'est pas inoffensif : c'est
+là qu'un vrai changement va se cacher.*
+
+## 6. Pourquoi ce lot ne reçoit PAS de fiche
+
+Le réflexe du dépôt est qu'une règle vérifiée vit dans une fiche. Ici, non — et
+l'arbitrage vient de D225 : **le chiffre d'audit change sans qu'une ligne du
+dépôt ne bouge.** Une fiche qui épinglerait « 48 » rougirait demain pour un avis
+publié ailleurs, sur un code identique. Ce serait un faux positif permanent, et
+*un balayage à faux positifs coûte autant qu'un trou, parce qu'on finit par le
+désactiver* (A224 lot 5).
+
+Ce qui reçoit une garde, c'est ce qui dépend du dépôt : les **noms** des 21
+contrôles requis (`la-gouvernance-dit-vrai.spec.ts`, D225). Ce qui reçoit une
+**date**, c'est ce qui dépend du monde.
+
+## 7. Pour aller plus loin
+
+- `npm audit --json` et le schéma de `fixAvailable` :
+  <https://docs.npmjs.com/cli/v10/commands/npm-audit>
+- `npm ci`, et pourquoi il efface `node_modules` :
+  <https://docs.npmjs.com/cli/v10/commands/npm-ci>
+- D225 dans le registre : *un chiffre périmé se corrige ; un cadrage périmé
+  désarme* — c'est le cadrage, pas le chiffre, qui avait fait marcher trois mois
+  à côté d'une RCE.
+- `CLAUDE.md`, § « Git & CI » : le piège de la famille Nx, et la raison pour
+  laquelle `--force` est interdit **et** jamais dans une PR métier.
