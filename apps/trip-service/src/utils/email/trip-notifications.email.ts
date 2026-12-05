@@ -200,17 +200,33 @@ export async function sendSavedRouteExpiryWarningEmail(payload: {
       recipient: payload.recipient,
       savedRoute: payload.savedRoute,
       /**
-       * **D198 — le paramètre `?extend=<id>` est PARTI.** Il était écrit,
-       * aucun front ne le lisait, et cet e-mail n'avait jamais eu d'appelant :
-       * personne n'avait pu s'en apercevoir. Le livrer vivant avec un
-       * paramètre décoratif en aurait fait un mensonge de plus, le jour même
-       * où ce lot en corrige un.
+       * **D214 — LE PARAMÈTRE EST REVENU, ET CETTE FOIS IL A UN LECTEUR.**
        *
-       * Le lien mène à la bonne page, où l'alerte porte son bouton
-       * « Prolonger ». Le lien profond qui la DÉSIGNERAIT — ancre, surlignage
-       * — est une **dette nommée** dans D198 (3A).
+       * D198 l'avait RETIRÉ, et elle avait raison : *« il était écrit, aucun
+       * front ne le lisait […] le livrer vivant avec un paramètre décoratif en
+       * aurait fait un mensonge de plus »*. Ce lot paie la dette par le bon
+       * bout — **le front d'abord** : `SavedRoutesList` lit `?extend=<id>`,
+       * amène la carte sous l'œil et la souligne trois secondes.
+       *
+       * *Un paramètre d'URL ne se livre pas avant son lecteur.*
+       *
+       * Il DÉSIGNE et ne prolonge pas : un lien d'e-mail qui agit sans
+       * confirmation est une action déclenchée par un clic qu'on n'a pas
+       * forcément voulu, et la carte porte déjà son bouton.
+       *
+       * **Et les deux liens cessent d'être le même.** `manageAlertsUrl` garde
+       * la liste nue, qui est bien ce qu'il promet — *deux libellés qui mènent
+       * au même endroit ne sont pas deux portes, c'est une porte et un
+       * doublon.*
+       *
+       * **Dette nommée** : ce lien ouvre le SITE. Réveiller l'application
+       * demanderait un lien universel (`apple-app-site-association`,
+       * `assetlinks.json`, un domaine servi en HTTPS) — une infrastructure que
+       * le dépôt n'a pas, pas une ligne d'URL.
        */
-      extendUrl: `${APP_URL}/${locale}/dashboard/saved-routes`,
+      extendUrl: `${APP_URL}/${locale}/dashboard/saved-routes?extend=${encodeURIComponent(
+        payload.savedRoute.id
+      )}`,
       manageAlertsUrl: `${APP_URL}/${locale}/dashboard/saved-routes`,
     }
   );

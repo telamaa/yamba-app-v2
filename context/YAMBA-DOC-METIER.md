@@ -15129,3 +15129,52 @@ gardent exactement leur teinte, qui porte désormais un nom.
 | 4 | Écrire une teinte de la famille mangue hors du domicile | **la CI refuse** |
 | 5 | Changer une valeur d'un seul côté | **la CI refuse** — les deux chartes sont comparées |
 | 6 | Ajouter un rôle d'un seul côté | **la CI refuse** — les listes sont comparées par nom et par ordre |
+
+---
+
+# D214 — Un lien qui désigne — 05/12/2026
+
+## Le besoin
+
+Sept jours avant qu'une alerte de trajet n'expire, Yamba envoie un e-mail :
+« Ton alerte Paris → New York expire bientôt. **Tu veux la prolonger de
+6 mois ?** »
+
+Le bouton ouvrait la **liste de toutes les alertes**. Exactement la même page
+que le lien discret « gérer mes alertes », juste en dessous. Le membre devait
+retrouver lui-même, parmi ses alertes, celle dont l'e-mail venait de lui
+parler.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-LIEN-1** | Un lien qui promet d'agir sur **un** objet mène à **cet** objet, pas à la liste qui le contient. |
+| **RG-LIEN-2** | Deux liens d'un même message mènent à **deux** endroits différents, sinon l'un des deux est un doublon. |
+| **RG-LIEN-3** | Un lien d'e-mail **désigne**, il n'agit pas : prolonger reste un geste du membre, sur la page. |
+| **RG-LIEN-4** | Le repère visuel posé par un lien **s'efface** — il sert à retrouver, pas à marquer. |
+| **RG-LIEN-5** | Un identifiant périmé (alerte supprimée entre l'e-mail et le clic) ne désigne rien et ne casse rien. |
+
+## Ce que le membre voit
+
+En cliquant sur **« Tu veux la prolonger de 6 mois ? »**, il arrive sur sa page
+d'alertes, **la bonne alerte vient sous ses yeux** et reste entourée d'un
+liseré orange **trois secondes**, le temps qu'il la repère. Le bouton
+« Prolonger » de la carte est à sa place habituelle.
+
+Le lien **« gérer mes alertes »** ouvre toujours la liste simple — ce qu'il
+promet.
+
+Si l'alerte a été supprimée entre-temps, la page s'ouvre normalement, sans rien
+souligner.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Cliquer « Tu veux la prolonger… » dans l'e-mail | la page s'ouvre **sur** l'alerte, entourée d'un liseré |
+| 2 | Attendre trois secondes | le liseré **disparaît** |
+| 3 | Cliquer « gérer mes alertes » | la liste, sans rien de souligné |
+| 4 | Supprimer l'alerte puis cliquer le lien | la page s'ouvre, **rien** n'est souligné, rien ne casse |
+| 5 | Cliquer le lien | l'alerte n'est **pas** prolongée toute seule |
+| 6 | Livrer un paramètre d'URL qu'aucun front ne lit | **la CI refuse** |

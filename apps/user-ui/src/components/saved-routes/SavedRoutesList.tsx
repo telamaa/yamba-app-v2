@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Bell, Plus, Sparkles } from "lucide-react";
 import { useSavedRoutes } from "@/hooks/useSavedRoutes";
@@ -28,6 +29,38 @@ export default function SavedRoutesList() {
   });
 
   const { data: savedRoutes, isLoading, isError } = useSavedRoutes();
+
+  /**
+   * **D214 — L'ALERTE QUE L'E-MAIL DÉSIGNE.**
+   *
+   * Le bouton « Tu veux la prolonger de 6 mois ? » menait à cette liste, et
+   * c'est tout : le membre devait refaire le tri que l'e-mail venait de faire
+   * pour lui. Il porte maintenant `?extend=<id>`.
+   *
+   * **Il DÉSIGNE, il ne prolonge pas.** Un lien d'e-mail qui agit sans
+   * confirmation est une action déclenchée par un clic qu'on n'a pas forcément
+   * voulu — et la carte porte déjà son bouton.
+   *
+   * L'effet se déclenche sur l'ARRIVÉE des données, pas au montage : la liste
+   * est vide au premier rendu, et une carte qu'on n'a pas encore rendue n'a
+   * pas de position à montrer.
+   */
+  const designee = useSearchParams().get("extend");
+  const carteDesignee = useRef<HTMLDivElement>(null);
+  const [soulignee, setSoulignee] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (designee === null || savedRoutes === undefined) return;
+    if (!savedRoutes.some((r) => r.id === designee)) return;
+    carteDesignee.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setSoulignee(designee);
+    // Le soulignement S'EFFACE : il sert à retrouver la carte, pas à la
+    // marquer. Un état visuel permanent posé par une URL survivrait à la
+    // raison qui l'a posé — c'est le défaut que D100 nomme « un signal
+    // toujours présent n'est pas un signal ».
+    const minuteur = setTimeout(() => setSoulignee(null), 3000);
+    return () => clearTimeout(minuteur);
+  }, [designee, savedRoutes]);
 
   // ─── Loading ────────────────────────────────
   if (isLoading) {
@@ -100,7 +133,17 @@ export default function SavedRoutesList() {
       {/* Cards */}
       <div className="space-y-3">
         {routes.map((route) => (
-          <SavedRouteCard key={route.id} savedRoute={route} onRetirerAction={retirer} />
+          <div
+            key={route.id}
+            ref={route.id === designee ? carteDesignee : undefined}
+            className={
+              route.id === soulignee
+                ? "rounded-2xl ring-2 ring-mango ring-offset-2 transition-shadow duration-500 dark:ring-offset-slate-950"
+                : "rounded-2xl transition-shadow duration-500"
+            }
+          >
+            <SavedRouteCard savedRoute={route} onRetirerAction={retirer} />
+          </div>
         ))}
       </div>
 

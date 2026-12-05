@@ -36210,3 +36210,129 @@ site avec `readFileSync`.
 - **Non vu sur appareil** : quatorze occurrences du site changent de teinte, et
   les écrans du téléphone concernés sont derrière la porte d'identité ou
   derrière un toucher que `simctl` ne sait pas faire.
+
+---
+
+# D214 — Un lien qui désigne — 05/12/2026
+
+**Branche** `fix/un-lien-qui-designe` · **Portée** le site, le constructeur
+d'e-mail de trip-service, et deux fiches.
+
+## Deux liens, une seule destination
+
+L'e-mail d'avertissement d'expiration porte un bouton **« Tu veux la prolonger
+de 6 mois ? »** et un lien discret **« gérer mes alertes »**. Mesuré :
+
+```ts
+extendUrl:       `${APP_URL}/${locale}/dashboard/saved-routes`,
+manageAlertsUrl: `${APP_URL}/${locale}/dashboard/saved-routes`,
+```
+
+**La même chaîne.** Un bouton qui promet de prolonger *cette* alerte et qui
+ouvre la liste de toutes demande au membre de refaire le tri que l'e-mail
+venait de faire pour lui.
+
+## Et l'identifiant était déjà là
+
+```ts
+// le cron
+savedRoute: { id: alerte.id, originCity: …, destinationCity: … }
+// la signature
+savedRoute: { id: string; originCity: string; destinationCity: string };
+// les deux dernières lignes : il n'y apparaît pas
+```
+
+> *Une donnée qui traverse trois couches pour être abandonnée au dernier geste
+> n'est pas une donnée manquante : c'est une fonction à moitié câblée* (D137).
+
+## Pourquoi D198 avait raison de le retirer
+
+Le paramètre `?extend=<id>` existait **avant** D198, qui l'a supprimé avec son
+motif écrit :
+
+> *« il était écrit, aucun front ne le lisait, et cet e-mail n'avait jamais eu
+> d'appelant […] le livrer vivant avec un paramètre décoratif en aurait fait un
+> mensonge de plus, le jour même où ce lot en corrige un »*
+
+**Le retirer était juste.** Ce lot paie la dette **par le bon bout : le front
+d'abord.**
+
+> *Un paramètre d'URL ne se livre pas avant son lecteur.*
+
+## Ce que le front apprend à faire
+
+```tsx
+const designee = useSearchParams().get("extend");
+
+useEffect(() => {
+  if (designee === null || savedRoutes === undefined) return;
+  if (!savedRoutes.some((r) => r.id === designee)) return;
+  carteDesignee.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  setSoulignee(designee);
+  const minuteur = setTimeout(() => setSoulignee(null), 3000);
+  return () => clearTimeout(minuteur);
+}, [designee, savedRoutes]);
+```
+
+Quatre décisions y tiennent :
+
+- **l'effet dépend des DONNÉES, pas du montage** — une carte qu'on n'a pas
+  encore rendue n'a pas de position à montrer ;
+- **l'alerte doit exister** — un identifiant périmé (alerte supprimée entre
+  l'e-mail et le clic) ne souligne rien et ne fait pas sauter la page ;
+- **le soulignement s'efface** — *un signal toujours présent n'est pas un
+  signal* (D100) : un état visuel posé par une URL survivrait sinon à la raison
+  qui l'a posé ;
+- **il désigne, il ne prolonge pas** — un lien d'e-mail qui agit sans
+  confirmation est une action déclenchée par un clic qu'on n'a pas forcément
+  voulu, et la carte porte déjà son bouton.
+
+## Une fiche de D198 transformée, et c'est la vraie leçon
+
+```ts
+// D198
+expect(nu(lire(MAILS))).not.toContain("?extend=");
+```
+
+Cette assertion épinglait **l'absence**, c'est-à-dire l'état du jour. Elle est
+donc devenue fausse le jour où la dette a été payée — **elle a rougi sur un
+progrès**.
+
+```ts
+// D214 — la règle, qui ne bouge pas
+const livre = courriel.includes("?extend=");
+const lu = /get\("extend"\)/.test(liste);
+expect(`livré: ${livre} · lu: ${lu}`).toBe(`livré: ${lu} · lu: ${lu}`);
+```
+
+Elle se vérifie **dans les deux sens** : livrer sans lecteur rougit, et retirer
+le lecteur en gardant le paramètre rougit aussi.
+
+> *Une fiche doit épingler ce qui survit à un changement d'avis* — D98 l'avait
+> écrit pour un effet d'animation, D212 pour un libellé, D214 pour un paramètre
+> d'URL.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches du site | **897 → 909** (54 suites) |
+| nouvelle fiche | `un-lien-qui-designe.spec.ts` (12) |
+| fiche transformée | `une-alerte-qui-expire.spec.ts` (D198) |
+| trip-service | 549 (36 suites) |
+| contre-essai | **4 assertions** rougissent si les deux liens redeviennent identiques |
+
+## Dette NOMMÉE : le lien ouvre le site, pas l'application
+
+Réveiller l'app depuis un e-mail demande un **lien universel** —
+`apple-app-site-association`, `assetlinks.json`, un domaine servi en HTTPS avec
+les bons en-têtes. **C'est une infrastructure, pas une ligne d'URL**, et le
+dépôt n'en a aucune aujourd'hui. Nommée avec son coût.
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni le cron, ni `@packages/alertes/cycle-de-vie`, ni le second
+  e-mail (celui de l'extinction, qui n'a plus rien à prolonger).
+- **Non vu dans un navigateur** : le harnais Playwright n'est pas un contrôle
+  de CI et demande la pile complète ; la vérification s'est faite par les
+  fiches et le contre-essai.
