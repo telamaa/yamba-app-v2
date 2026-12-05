@@ -65,6 +65,28 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
     gaugeLow: isFr ? "basse" : "low",
     gaugeMedian: isFr ? "médiane" : "median",
     gaugeHigh: isFr ? "haute" : "high",
+    // ── D227 — la zone se NOMME, et elle dit sa conséquence ──
+    // Une jauge qui n'informe que par sa teinte n'informe pas la moitié de
+    // ses lecteurs : le nom de la zone est toujours écrit.
+    zoneBas: isFr ? "En dessous du marché" : "Below market",
+    zoneJuste: isFr ? "Dans le marché" : "In the market",
+    zoneHaut: isFr ? "Au-dessus du marché" : "Above market",
+    adviceBas: isFr
+      ? "Prix attractif : tu devrais recevoir plus de demandes."
+      : "Attractive price: you should get more requests.",
+    adviceJuste: isFr
+      ? "Bien placé : c'est le tarif que les Expéditeurs attendent sur ce trajet."
+      : "Well placed: this is the rate Shippers expect on this route.",
+    adviceHaut: isFr
+      ? "Au-dessus du marché : tu risques de recevoir moins de demandes."
+      : "Above market: you may get fewer requests.",
+    applyAdvised: (value: string) =>
+      isFr ? `Appliquer le prix conseillé (${value})` : `Apply the advised price (${value})`,
+    gaugeEstimate: isFr ? "Estimation" : "Estimate",
+    shipperPays: (kg: number, total: string) =>
+      isFr
+        ? `Un colis de ${kg} kg coûtera ${total} à l'Expéditeur, commission comprise.`
+        : `A ${kg} kg parcel will cost the Shipper ${total}, commission included.`,
     families: isFr ? "Familles de colis" : "Parcel families",
     bags: isFr ? "Bagages entiers — forfait" : "Whole bags — flat rate",
     checkedBag23: isFr ? "Bagage soute 23 kg" : "Checked bag 23 kg",

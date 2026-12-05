@@ -1,4 +1,11 @@
 import { DEFAULT_BASE_PER_KG, corridorBasePerKg, haversineKm, type Zone } from "@/lib/pricing-corridors";
+import {
+  prixConseille,
+  zoneDuPrix,
+  type BornesDeSaisie,
+  type Fourchette,
+  type ZoneDePrix,
+} from "@/lib/price-gauge";
 import type {
   CategoryCondition,
   Draft,
@@ -48,7 +55,14 @@ export function createDefaultFamilyConditions(): Record<ParcelFamily, FamilyCond
 
 /* ── Bornes des curseurs (mockup) ────────── */
 
-export const PRICE_PER_KG_RANGE = { min: 5, max: 20, step: 0.5 } as const;
+/**
+ * D227 (1A) — le plancher passe de 5 à 3 €/kg, sur les DEUX fronts.
+ * Mesuré : la médiane d'un corridor domestique européen vaut 3,2 €/kg et son
+ * haut de fourchette 3,67, donc aucun prix saisissable n'était « dans le
+ * marché » et la jauge ne rendait qu'un seul verdict. L'exemple de référence de
+ * `@packages/pricing` (3,50 €/kg, D81) était lui-même interdit par ce champ.
+ */
+export const PRICE_PER_KG_RANGE = { min: 3, max: 20, step: 0.5 } as const;
 export const CAPACITY_KG_RANGE = { min: 2, max: 30, step: 1 } as const;
 export const SURCHARGE_PCT_RANGE = { min: 5, max: 50, step: 5 } as const;
 
@@ -99,6 +113,13 @@ export type PriceSuggestion = {
   median: number;
   high: number;
   factors: PriceFactor[];
+  /**
+   * D227 — faux quand AUCUN code pays n'est connu : le chiffre vient de la
+   * base de repli, pas d'un corridor. La jauge s'affiche quand même, marquée
+   * « Estimation » : *ce qui trompe n'est pas un chiffre de repli, c'est son
+   * silence sur sa nature.*
+   */
+  precise: boolean;
 };
 
 /** Arrondi commercial au 0,50 € (les Voyageurs affichent 11,50 — pas 11,47). */
@@ -143,8 +164,36 @@ export function suggestPricePerKg(
     median: round(median),
     high: round(median * (1 + p.highPct / 100)),
     factors,
+    // Même règle que le téléphone, mot pour mot (`fourchetteDuCorridor`).
+    precise:
+      (draft.fromPlace?.countryCode ?? null) !== null ||
+      (draft.toPlace?.countryCode ?? null) !== null,
   };
 }
+
+/**
+ * D227 — LA FOURCHETTE, DANS LA FORME QUE LE MODULE PARTAGÉ ATTEND.
+ *
+ * `price-gauge.ts` est dupliqué à l'octet près avec le téléphone, donc il
+ * n'importe rien et ne connaît ni `PriceSuggestion` ni `Draft` : c'est ICI que
+ * l'une se traduit dans l'autre, en un endroit, au lieu de trois appels qui
+ * recomposeraient le même objet.
+ */
+export function fourchetteDe(suggestion: PriceSuggestion): Fourchette {
+  return {
+    bas: suggestion.low,
+    mediane: suggestion.median,
+    haut: suggestion.high,
+    precis: suggestion.precise,
+  };
+}
+
+/** Les bornes du champ, dans la forme du module partagé. */
+export const BORNES_DE_PRIX: BornesDeSaisie = {
+  min: PRICE_PER_KG_RANGE.min,
+  max: PRICE_PER_KG_RANGE.max,
+  pas: PRICE_PER_KG_RANGE.step,
+};
 
 /** Résumé d'une ligne d'accordéon fermée : « Tout accepté » ou la liste des écarts. */
 export function summarizeFamilyConditions(
@@ -171,12 +220,21 @@ export function bagEquivalentPerKg(price: number | "", kg: number): number | nul
   return Math.round((price / kg) * 100) / 100;
 }
 
-export type FairPriceVerdict = "low" | "ok" | "high";
+/**
+ * D227 — LE VERDICT EST DEVENU UNE ZONE, et sa règle vit dans le module
+ * partagé. Trois mots au lieu de trois : `bas` / `juste` / `haut`, les MÊMES
+ * des deux côtés — l'ancien triplet `low` / `ok` / `high` n'existait que
+ * côté site, et deux vocabulaires pour une règle finissent par diverger.
+ */
+export type FairPriceVerdict = ZoneDePrix;
 
 export function getFairPriceVerdict(price: number, s: PriceSuggestion): FairPriceVerdict {
-  if (price < s.low) return "low";
-  if (price > s.high) return "high";
-  return "ok";
+  return zoneDuPrix(price, fourchetteDe(s));
+}
+
+/** Le prix à appliquer d'un geste, toujours saisissable dans le champ. */
+export function prixConseilleDuCorridor(s: PriceSuggestion): number {
+  return prixConseille(fourchetteDe(s), BORNES_DE_PRIX);
 }
 
 /* ── Gain net du Voyageur (D16 : son prix = son net) ──

@@ -9,19 +9,15 @@
  *   ① les NOMBRES sont ceux du site, lus dans son fichier à l'exécution ;
  *   ② le moteur de corridors est la MÊME copie des deux côtés, à l'octet ;
  *   ③ un corridor inconnu ne produit PAS une médiane déguisée en mesure.
+ *
+ * D227 — la section ⑤ (verdict, jauge, arrondi) a suivi son module dans
+ * `price-gauge.spec.ts`. *Une fiche vit à côté de la règle qu'elle garde.*
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { corridorBasePerKg, DEFAULT_BASE_PER_KG } from '@/lib/pricing-corridors';
-import {
-  SUGGESTION_V1,
-  arrondiCommercial,
-  bornesDeLaJauge,
-  fourchetteDuCorridor,
-  positionSurLaJauge,
-  verdictDePrix,
-} from '@/lib/publish-price-suggestion';
+import { SUGGESTION_V1, fourchetteDuCorridor } from '@/lib/publish-price-suggestion';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -210,50 +206,5 @@ describe('④ la fourchette suit le corridor et les modificateurs', () => {
       expect(f.bas).toBeLessThan(f.mediane);
       expect(f.mediane).toBeLessThan(f.haut);
     }
-  });
-});
-
-describe('⑤ le verdict, et la jauge', () => {
-  const f = fourchetteDuCorridor(PARIS, DUBAI, {
-    volDirect: false,
-    dateDepart: LOIN.toISOString().slice(0, 10),
-    maintenant: MAINTENANT,
-  });
-
-  it('en dessous, dedans, au-dessus', () => {
-    expect(verdictDePrix(f.bas - 1, f)).toBe('bas');
-    expect(verdictDePrix(f.mediane, f)).toBe('juste');
-    expect(verdictDePrix(f.haut + 1, f)).toBe('haut');
-  });
-
-  it('les BORNES de la fourchette sont « justes » — on ne punit pas l’exactitude', () => {
-    expect(verdictDePrix(f.bas, f)).toBe('juste');
-    expect(verdictDePrix(f.haut, f)).toBe('juste');
-  });
-
-  it('la jauge laisse une marge : un prix hors fourchette se voit DÉPASSER', () => {
-    const bornes = bornesDeLaJauge(f);
-    expect(bornes.min).toBeLessThan(f.bas);
-    expect(bornes.max).toBeGreaterThan(f.haut);
-  });
-
-  it('la position reste toujours dans [0, 1]', () => {
-    expect(positionSurLaJauge(0, f)).toBe(0);
-    expect(positionSurLaJauge(999, f)).toBe(1);
-    expect(positionSurLaJauge(f.mediane, f)).toBeGreaterThan(0);
-    expect(positionSurLaJauge(f.mediane, f)).toBeLessThan(1);
-  });
-
-  it('une fourchette PLATE ne rend pas `NaN` — elle centre le repère', () => {
-    // `NaN` traverse toutes les comparaisons sans en déclencher une seule :
-    // une position `NaN` donnerait un `left: NaN%` silencieux.
-    const plate = { ...f, bas: 10, mediane: 10, haut: 10 };
-    expect(Number.isFinite(positionSurLaJauge(10, plate))).toBe(true);
-  });
-
-  it('l’arrondi commercial tombe sur un demi-euro', () => {
-    expect(arrondiCommercial(11.47)).toBe(11.5);
-    expect(arrondiCommercial(11.2)).toBe(11);
-    expect(arrondiCommercial(9.76)).toBe(10);
   });
 });
