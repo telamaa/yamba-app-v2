@@ -52,14 +52,22 @@ export default function AideScreen() {
           </ThemedText>
 
           <View style={styles.blocs}>
-            <BlocDeReglages titre={t('contact.titre')} pied={t('contact.aide')}>
+            {/* **D204 — L'ADRESSE EST PASSÉE DANS LE PIED.**
+                Elle était la VALEUR de la rangée : 17 caractères, là où le
+                plafond mesuré est de 16 (D154). Le libellé se faisait donc
+                tronquer en « Contacter le sup… », et le membre devait deviner
+                ce que fait la rangée. *Une valeur de rangée est courte ; une
+                phrase va dans le pied du bloc* — c'est la règle du dépôt, et
+                c'est l'appelant qui la violait, pas le gabarit. */}
+            <BlocDeReglages
+              titre={t('contact.titre')}
+              pied={t('contact.aide', { adresse: ADRESSE_DU_SUPPORT })}>
               {/* **Une rangée qui MÈNE quelque part** : la messagerie du
                   téléphone, pré-remplie. Le site, lui, affichait l'adresse sans
                   rien ouvrir — c'est la différence entre dire et faire. */}
               <RangeeDeReglage
                 icone="courriel"
                 libelle={t('contact.ecrire')}
-                valeur={ADRESSE_DU_SUPPORT}
                 onPressAction={() => {
                   void Linking.openURL(
                     `mailto:${ADRESSE_DU_SUPPORT}?subject=${encodeURIComponent(t('contact.objet'))}`

@@ -137,9 +137,9 @@
       "cinqMinutes": "After 5 minutes"
     },
     "rangee": {
-      "visage": "Unlock with your face",
-      "empreinte": "Unlock with your fingerprint",
-      "iris": "Unlock with your iris",
+      "visage": "Lock with your face",
+      "empreinte": "Lock with your fingerprint",
+      "iris": "Lock with your iris",
       "aucun": "Lock Yamba"
     }
   },

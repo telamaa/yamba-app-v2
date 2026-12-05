@@ -30938,3 +30938,120 @@ raison dépasse soixante caractères.
 - Registre **D203**, **D105** (la prop de trop ; comptez les autres),
   **D178 lot 2b** (le jeton d'encre), **D110** (la source qu'on n'importe pas),
   **D190** (seul le compilateur ne ment pas).
+
+---
+
+# Chapitre — D204 : le commentaire qui vous arrête à temps
+
+## 1. Trois symptômes identiques ne font pas une cause
+
+Sur les captures : trois textes coupés, tous dans des rangées de Réglages.
+L'hypothèse évidente — *le gabarit donne la priorité à la mauvaise colonne* —
+mène à une correction d'une ligne :
+
+```tsx
+libelle: { flex: 1 },                        // flexBasis 0 → ne grandit que du reste
+valeur:  { flexShrink: 1, textAlign: 'right' }, // flexBasis auto → sert d'abord
+```
+
+Inverser la priorité semble logique. **Le fichier dit pourquoi c'est faux** :
+
+> « Inverser la priorité ferait, à l'inverse, déborder un libellé long et
+> pousser la valeur hors de la rangée — on remplacerait un cas gênant par un
+> cas pire. **La règle réelle est donc : une valeur de rangée est COURTE.** »
+
+> **Lire le commentaire avant de corriger le code qu'il explique.** D154 avait
+> mesuré ce cas sur un Pixel 6 ; j'allais refaire le chemin à l'envers.
+
+Et une fois la règle admise, les trois symptômes se séparent :
+
+- une **valeur** trop longue (`aide.tsx` : 17 caractères, plafond 16) ;
+- un **libellé** trop long (« Déverrouiller avec l'empreinte », 30) ;
+- un **autre composant** (`CarteDeCompte`, `numberOfLines={1}`).
+
+## 2. Une affirmation que le rendu dément
+
+```tsx
+{/* Le nom ne cède pas la place : c'est l'identité. L'adresse, si. */}
+<ThemedText type="subtitle" numberOfLines={1}>{nomComplet}</ThemedText>
+```
+
+Le commentaire énonce une intention ; le code fait l'inverse dès 29
+caractères.
+
+> **Une affirmation que le rendu dément est pire qu'une absence
+> d'affirmation** — elle fait passer son lecteur à côté du défaut.
+
+La correction vient du modèle que le fichier dit déjà suivre : *« la carte
+« Compte Apple » des Réglages d'iOS, mot pour mot »*. Celle-ci met le nom sur
+**deux lignes**. On la suit jusqu'au bout.
+
+## 3. Une garde qui récite une liste n'est pas un recensement
+
+La règle était tenue… sur **trois clés nommées** :
+
+```ts
+const valeur = dictionnaire(locale).verrou?.ouvrirLesReglages;
+expect(valeur.length).toBeLessThanOrEqual(PLAFOND);
+```
+
+`aide.tsx` ne passait par aucune des trois. Le balayage part donc des
+**usages** :
+
+```ts
+for (const m of source.matchAll(/<RangeeDeReglage[\s\S]{0,700}?\/>/g)) {
+  const v = /valeur=\{([^\n}]+(?:\}[^\n]*)?)\}/.exec(m[0]);
+  if (v) trouves.push({ fichier, expression: v[1].trim() });
+}
+```
+
+**Dix-sept rangées** au lieu de trois clés. Et comme une fiche ne peut pas
+évaluer du TypeScript, elle pose trois questions qu'elle **peut** trancher :
+
+1. l'expression est-elle une **source connue longue** (`ADRESSE_DU_SUPPORT`,
+   `nomComplet`, une concaténation) ?
+2. si c'est un `t('espace.cle')`, **résoudre** la clé dans les deux langues et
+   mesurer ;
+3. les **libellés** tiennent-ils dans leur propre plafond ?
+
+> *Un recensement qui vérifie une LISTE au lieu d'un USAGE laisse passer le cas
+> suivant.* Cinquième fois ce mois-ci dans ce dépôt.
+
+## 4. Le balayage désigne le prochain cas — et c'était le mien
+
+```
+alerte/nouvelle.tsx  valeur={libelleDuLieu('depart')}
+  « À choisir »                          →  9 caractères
+  « Pointe-Noire, République du Congo »  → 33 caractères
+```
+
+Écrit huit heures plus tôt, dans le même esprit que le défaut corrigé ici. Mon
+raisonnement était bon (« Paris » seul ne dit pas lequel des quatre Paris) et
+ma conclusion violait la règle.
+
+> **Le défaut n'était pas visible parce que la capture montrait l'état vide.**
+> C'est précisément ce qu'un balayage attrape et qu'une capture ne montre pas —
+> et c'est pour cela qu'on écrit le balayage même quand on vient de corriger
+> « tous » les cas.
+
+## 5. Ce qu'on fait d'une information qu'on ne peut plus mettre à droite
+
+Rien ne se perd : l'information change de place.
+
+| Avant (valeur de rangée) | Après (pied du bloc) |
+|---|---|
+| `support@yamba.app` | « écris-nous à support@yamba.app, on répond » |
+| « Pointe-Noire, République du Congo » | « Pointe-Noire, République du Congo → Paris, France · Choisis les deux villes… » |
+
+Le pied du bloc est fait pour les phrases : il a toute la largeur, il se
+retourne à la ligne, et il explique déjà. *Une contrainte de gabarit ne
+supprime pas une information, elle lui trouve son endroit.*
+
+## 6. Pour aller plus loin
+
+- `apps/mobile/src/components/reglages/rangee-de-reglage.tsx` — la règle et son
+  raisonnement (D154).
+- `apps/mobile/src/lib/page-de-parametres.spec.ts` ⑤ — le balayage des
+  dix-sept rangées.
+- Registre **D204**, **D154** (la valeur courte, mesurée), **A224 lot 5** (la
+  liste contre l'usage), **D190** (lire avant de corriger).

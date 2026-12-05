@@ -7,7 +7,7 @@
     "titre": "Nous écrire",
     "ecrire": "Contacter le support",
     "objet": "Aide Yamba",
-    "aide": "Une question, un problème sur un envoi ou un trajet : écris-nous, on répond."
+    "aide": "Une question, un problème sur un envoi ou un trajet : écris-nous à {adresse}, on répond."
   },
   "documents": {
     "titre": "Documents",

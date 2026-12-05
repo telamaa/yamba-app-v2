@@ -34954,3 +34954,102 @@ Il ne touche pas le site, dont le bouton mangue a sa propre histoire — **dette
 nommée**. Il ne touche pas `welcome.tsx`, dont les deux boutons d'accueil ont
 une géométrie de page d'ouverture, ni les treize usages en ligne qui ne sont
 pas des gestes.
+
+---
+
+# D204 — Une rangée qui se lit
+
+*Branche `fix/une-rangee-qui-se-lit`, 05/12/2026.*
+
+## Ma première lecture était fausse, et c'est le dépôt qui m'a corrigé
+
+Trois textes tronqués sur les captures du 05/12 :
+
+> « Cirnat Princesse G… » · « Déverrouiller avec le visa… » · « Contacter le sup… »
+
+J'y ai lu **une** cause — la priorité de rétrécissement de `RangeeDeReglage` —
+et j'ai failli inverser `flex`. Le fichier porte déjà le raisonnement, écrit
+par **D154** :
+
+> « Inverser la priorité ferait, à l'inverse, déborder un libellé long et
+> pousser la valeur hors de la rangée — on remplacerait un cas gênant par un
+> cas pire. **La règle réelle est donc : une valeur de rangée est COURTE**, et
+> une phrase se met dans le pied du bloc. »
+
+> *Lire le commentaire avant de corriger le code qu'il explique.*
+
+## Donc trois causes, mesurées une par une
+
+| Symptôme | Cause réelle | Correction |
+|---|---|---|
+| « Contacter le sup… » | `aide.tsx` pose `support@yamba.app` (**17 car.**) comme valeur, plafond **16** | l'adresse passe dans le **pied du bloc** |
+| « Cirnat Princesse G… » | `CarteDeCompte` affiche le nom en `numberOfLines={1}` au cran `subtitle` | **deux lignes**, comme le modèle qu'elle cite |
+| « Déverrouiller avec le visa… » | un **LIBELLÉ** de 30 car. face à un interrupteur de largeur fixe | « Verrou par l'empreinte » (22 car.) |
+
+Le deuxième mérite d'être lu : son commentaire promettait *« Le nom ne cède pas
+la place : c'est l'identité »* — et le nom cédait. **Une affirmation que le
+rendu dément est pire qu'une absence d'affirmation.** La carte dit suivre celle
+du compte Apple des Réglages d'iOS « mot pour mot » ; celle-ci met le nom sur
+**deux lignes**. On la suit jusqu'au bout.
+
+## La garde existait et ne balayait pas
+
+`page-de-parametres.spec.ts` ⑤ tenait la règle des 16 caractères — sur **trois
+clés nommées** de `tabs.json`. Elle ne regardait **aucun `valeur=` réel**.
+
+> *Un recensement qui vérifie une LISTE au lieu d'un USAGE laisse passer le cas
+> suivant* (A224 lot 5, cinquième fois ce mois-ci).
+
+Elle part désormais des appels — **dix-sept rangées à valeur** — et pose trois
+questions :
+
+1. l'expression est-elle une **source connue pour être longue** (une adresse,
+   un nom composé, une concaténation) ?
+2. si c'est un `t('espace.cle')`, la clé **résolue dans les deux langues**
+   tient-elle dans le plafond ?
+3. les **libellés** du verrou tiennent-ils dans le leur (26) ?
+
+## Et le balayage désigne déjà le cas suivant — le mien
+
+`alerte/nouvelle.tsx` (D197) affichait « ville, pays » comme valeur de rangée :
+
+```
+« À choisir »                            →  9 caractères
+« Pointe-Noire, République du Congo »    → 33 caractères
+```
+
+Le défaut n'était pas encore visible **parce que la capture montrait l'état
+vide**. *C'est ce qu'un balayage attrape et qu'une capture ne montre pas.*
+
+La rangée affiche la ville seule ; le trajet complet, pays compris, se lit dans
+le pied du bloc — où il était de toute façon mieux placé.
+
+## VU
+
+« Aide » n'a pas de porte d'identité :
+
+```
+AVANT   « Contacter le sup… »      l'adresse à droite du libellé
+APRÈS   « Contacter le support »   l'adresse dans le pied, lisible en entier
+```
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Textes tronqués sur les captures | **3** | **0** |
+| Rangées à valeur balayées par la garde | **0** (3 clés nommées) | **17** |
+| Valeurs de rangée au-dessus du plafond | **3** (17, 33, 33 car.) | **0** |
+| Libellés de rangée au-dessus de 26 car. | **3** (28, 30, 25) | **0** |
+| Fiches mobile | 3 090 (138 suites) | **3 094** (138 suites) |
+| Typechecks | 11/11 | **11/11** |
+
+Contre-épreuves jouées : deux mutations, deux rouges.
+
+## Ce que le lot ne fait pas
+
+Il ne touche pas `RangeeDeReglage`, dont D154 a établi qu'il est juste. Et il
+laisse **cinq constats des captures** à leur propre lot, nommés : le mois
+anglais de la date de naissance, les quatre étoiles du bilan, « Courses
+terminées » sur le profil public, les poids empilés des filtres, et les
+drapeaux orphelins de la conversation.
