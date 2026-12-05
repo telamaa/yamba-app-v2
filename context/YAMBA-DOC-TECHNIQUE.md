@@ -34464,3 +34464,135 @@ usage.*
 | Fiches mobile | 3 012 | **3 013** (134 suites) |
 | Fiches user-ui | 896 | **897** (53 suites) |
 | Typechecks | 11/11 | **11/11** |
+
+---
+
+# D200 — La fenêtre sudo sur le téléphone
+
+*Branche `fix/la-fenetre-sudo-sur-le-telephone`, 05/12/2026.*
+
+## Le signalement
+
+> « la page Versements, je saisis le code mais rien ne se passe, ça ne se
+> valide pas »
+
+## La cause, reproduite avant d'écrire une ligne
+
+`currentMemberJti` (`apps/auth-service/src/utils/sudo.ts`) lisait le `jti` de
+la session **uniquement dans le cookie `refresh_token`**. Le téléphone n'envoie
+pas de cookie : il porte un **Bearer** (A201, `client.ts` — « Bearer au lieu
+des cookies »).
+
+Sonde jouée contre le serveur, avec une session **vivante** (clé
+`refresh_jti:<id>:<jti>` posée en Redis) et un jeton d'accès portant ce même
+`jti` :
+
+```
+avant : POST /api/auth/me/sudo/verify → HTTP 401   No session.   NO_SESSION
+après : POST /api/auth/me/sudo/verify → HTTP 400   Code expired. OTP_EXPIRED
+```
+
+Le second est le **bon** refus : le serveur trouve la session et va jusqu'au
+code (que la sonde envoyait faux exprès). *Une cause plausible n'est pas une
+cause* (D107) — celle-ci a été jouée dans les deux sens.
+
+**Le défaut bloquait TROIS écrans**, pas un : Versements, Sécurité et
+Suppression de compte passent tous par la fenêtre sudo de D65. *Un défaut
+signalé sur un écran se compte sur tous ceux qui partagent son mécanisme*
+(D105).
+
+## Ce que le défaut est vraiment : une asymétrie
+
+`isAuthenticated` accepte cookie **ou** Bearer depuis A201.
+`currentMemberJti`, écrit pour le site avant que le téléphone existe, n'a
+jamais été relu.
+
+> **Quand une plateforme gagne un second canal d'authentification, ce ne sont
+> pas les ROUTES qu'il faut recenser, ce sont les LECTURES de session.**
+
+Le jeton d'**accès** porte déjà le `jti` de sa session (ANO-API-07, pour que la
+révocation coupe l'accès immédiatement), et il voyage par les deux canaux. La
+lecture passe donc par le même chemin que le middleware qui l'a déjà validé, et
+garde le cookie refresh en repli — *une correction qui modifie le chemin de ses
+appelants d'origine n'est pas une correction, c'est une migration.*
+
+```ts
+const candidats = [
+  [req.cookies?.["access_token"],  process.env.ACCESS_TOKEN_SECRET],   // site
+  [porteur,                        process.env.ACCESS_TOKEN_SECRET],   // téléphone
+  [req.cookies?.["refresh_token"], process.env.REFRESH_TOKEN_SECRET],  // repli
+];
+for (const [token, secret] of candidats) { … }   // un échec n'arrête pas la boucle
+```
+
+**Détail qui compte** : un candidat qui échoue n'est pas une absence de
+session. Un cookie d'accès périmé aurait sinon masqué un Bearer valide.
+
+## Le second défaut, sur le même écran
+
+Le serveur réparé, l'écran restait muet. Trois constats :
+
+1. **Le `catch` avalait tout.** Un code faux, un code expiré, une saisie
+   bloquée et une session introuvable donnaient la même phrase — « Impossible
+   d'ouvrir le formulaire ». Le membre ne pouvait pas savoir s'il devait
+   retaper, redemander, ou se reconnecter.
+2. **Le bloc nommait sa destination, pas sa demande.** Titre : « Voir mon
+   compte et mes virements ». Bouton : « Actualiser ». Rien n'annonçait qu'un
+   code venait de partir par e-mail.
+3. **Un code expiré était un cul-de-sac** : aucun moyen d'en redemander un.
+
+Et les bonnes phrases existaient **à côté**, dans `auth.otp.errors`, servies
+aux cinq parcours d'auth depuis D97. *Une source de vérité que l'on n'importe
+pas est un commentaire* (D110).
+
+`apps/mobile/src/lib/fenetre-sudo.ts` (pur, zéro import) dit **quelle clé**,
+avec une liste fermée et un repli — jamais le code brut (D83).
+
+## Le recensement qui manquait
+
+La fiche balaie `apps/` et `packages/` : **tout fichier qui lit un jeton dans
+`req.cookies` doit aussi savoir lire l'en-tête `authorization`.** Une seule
+exception, nommée avec sa raison :
+
+| Fichier | Pourquoi |
+|---|---|
+| `packages/middleware/isAdminAuthenticated.ts` | Les sessions admin sont des cookies par construction (D54) : le back-office est un site, il n'a pas de client mobile. |
+
+*Une exception sans raison est une omission déguisée* (A224 lot 5) — la fiche
+exige que la raison dépasse quarante caractères et que le fichier existe.
+
+## Deux corrections dans mes propres fichiers, dites plutôt que tues
+
+1. **Les mots de la fenêtre sudo étaient au mauvais endroit.** Posés dans
+   `versements.json`, ils y ont fait rougir une fiche de D179 : ce fichier est
+   **identique octet pour octet** entre les deux fronts, par contrat. Et ils
+   n'y avaient de toute façon pas leur place — *une fenêtre sudo ne parle pas
+   de versements, elle parle d'identité.* Ils vivent dans `auth.sudo.*`, où les
+   trois écrans qui la demandent liront les mêmes.
+2. **`fenetre-sudo.ts` a un `Set`**, donc le recensement des mémoires de
+   session l'a vu passer. Ce n'est pas une mémoire : c'est une table de
+   consultation, comme celle de `login-code-refus.ts`. Elle est **nommée** dans
+   les exceptions, avec sa raison.
+
+Et le recensement des textes a trouvé l'orpheline que le lot créait :
+`versements:actualiser`, le mot du bouton remplacé. Retiré des **quatre**
+dictionnaires, les deux fichiers restant identiques.
+
+*Trois fiches de recensement ont rougi sur ce lot, et les trois avaient
+raison.*
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Écrans sensibles utilisables depuis le téléphone | **0 / 3** | **3 / 3** |
+| Refus distincts lisibles sur l'écran Versements | **1** | **9** |
+| Sortie offerte sur un code expiré | ❌ | ✅ |
+| Lectures de session borgnes (hors exception nommée) | **1** | **0** |
+| Fiches auth-service | 789 (74 suites) | **801** (75 suites) |
+| Fiches mobile | 3 013 (134 suites) | **3 038** (135 suites) |
+| Fiches user-ui | 897 | **897** (53 suites) |
+| Clés orphelines dans `versements.json` | 1 | **0** |
+
+Contre-épreuve jouée : retirer le canal Bearer de `currentMemberJti` fait
+rougir **3** fiches.

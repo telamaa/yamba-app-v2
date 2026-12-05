@@ -75,6 +75,11 @@ import {
 } from '@/lib/api/carrier.api';
 import { demanderLeCodeSudo, verifierLeCodeSudo } from '@/lib/api/privacy.api';
 import {
+  cleDuRefus,
+  estSansIssue,
+  proposerUnNouveauCode,
+} from '@/lib/fenetre-sudo';
+import {
   apparenceDeVersement,
   cleDeLEtat,
   nombreDExigences,
@@ -98,6 +103,12 @@ const GESTES_QUI_OUVRENT: readonly GesteDeVersement[] = ['configurer', 'reprendr
 
 function Contenu() {
   const t = useTranslations('versements');
+  /**
+   * **Les mots d'un code par e-mail ne sont pas ceux de cet écran.** Ils vivent
+   * dans `auth`, servis aux cinq parcours d'auth depuis D97 : les recopier ici
+   * en ferait une seconde version à garder en phase (D110).
+   */
+  const ta = useTranslations('auth');
   const theme = useTheme();
   const sombre = useColorScheme() === 'dark';
 
@@ -114,6 +125,8 @@ function Contenu() {
   /** Le tableau de bord attend un code : la fenêtre sudo s'est refermée (D65). */
   const [codeAttendu, setCodeAttendu] = useState(false);
   const [code, setCode] = useState('');
+  /** Le dernier refus du serveur — il décide du message ET des gestes offerts. */
+  const [refus, setRefus] = useState<string | null>(null);
 
   const relire = useCallback(async () => {
     try {
@@ -187,20 +200,66 @@ function Contenu() {
     }
   }, [occupe, t]);
 
-  /** Le code reçu ouvre la fenêtre, puis le geste repart — forme de D156. */
+  /**
+   * Le code reçu ouvre la fenêtre, puis le geste repart — forme de D156.
+   *
+   * **D200 — LE REFUS SE LIT, il ne s'avale plus.** Ce `catch` était muet :
+   * un code faux, un code expiré, une saisie bloquée et une session
+   * introuvable donnaient la même phrase — « Impossible d'ouvrir le
+   * formulaire ». Le membre ne pouvait pas savoir s'il devait retaper,
+   * redemander un code, ou se reconnecter.
+   *
+   * Les phrases existaient déjà, à côté : `auth.otp.errors`, servies aux cinq
+   * parcours d'auth depuis D97. *Une source de vérité que l'on n'importe pas
+   * est un commentaire* (D110) — `lib/fenetre-sudo.ts` dit maintenant laquelle.
+   */
   const confirmerLeCode = useCallback(async () => {
     setOccupe(true);
     setMessage(null);
     try {
       await verifierLeCodeSudo(code);
+      setRefus(null);
       setCodeAttendu(false);
       setOccupe(false);
       await ouvrirLeTableauDeBord();
-    } catch {
-      setMessage(t('ouverture.echec'));
+    } catch (erreur) {
+      const refusDuServeur = erreur instanceof ApiError ? erreur.code : null;
+      setRefus(refusDuServeur);
+      setMessage(ta(cleDuRefus(refusDuServeur, !(erreur instanceof ApiError))));
+      // Un code annulé ou expiré ne redeviendra jamais bon : on vide la
+      // saisie pour que le membre ne croie pas qu'il suffit de la corriger.
+      if (proposerUnNouveauCode(refusDuServeur)) setCode('');
+      // Sans session, aucun code ne servira : la saisie se referme.
+      if (estSansIssue(refusDuServeur)) setCodeAttendu(false);
       setOccupe(false);
     }
-  }, [code, ouvrirLeTableauDeBord, t]);
+  }, [code, ouvrirLeTableauDeBord, ta]);
+
+  /**
+   * Redemander un code.
+   *
+   * **Sans ce geste, un code expiré était un cul-de-sac** : la saisie restait
+   * ouverte, le bouton restait actif, et aucun code valable ne pouvait plus
+   * arriver. *Une porte qui ne mène plus nulle part doit offrir celle qui
+   * mène quelque part* (D103).
+   */
+  const redemanderUnCode = useCallback(async () => {
+    if (occupe) return;
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await demanderLeCodeSudo();
+      setCode('');
+      setRefus(null);
+      setMessage(ta('sudo.renvoye'));
+    } catch (erreur) {
+      const refusDuServeur = erreur instanceof ApiError ? erreur.code : null;
+      setRefus(refusDuServeur);
+      setMessage(ta(cleDuRefus(refusDuServeur, !(erreur instanceof ApiError))));
+    } finally {
+      setOccupe(false);
+    }
+  }, [occupe, t, ta]);
 
   if (etat === null && !echec) {
     return (
@@ -307,14 +366,33 @@ function Contenu() {
             </Pressable>
           ) : null}
 
-          {/* La porte sudo, exactement comme dans `securite.tsx`. */}
+          {/**
+            * **D200 — LA PORTE SUDO DISAIT LE MAUVAIS MOT, et elle n'avait pas
+            * de sortie.**
+            *
+            * Son titre était « Voir mon compte et mes virements » — la
+            * DESTINATION, pas la demande — et son bouton disait
+            * « Actualiser ». Rien n'annonçait qu'un code venait de partir par
+            * e-mail, rien ne disait « Valider », et un code expiré n'avait
+            * aucun moyen d'être remplacé. *Un formulaire qui ne nomme ni ce
+            * qu'il attend ni ce qu'il fera du geste se lit comme un écran qui
+            * ne répond pas* — c'est mot pour mot le signalement reçu : « je
+            * saisis le code mais rien ne se passe ».
+            *
+            * Les mots du code viennent d'`auth.otp`, où les cinq parcours
+            * d'auth les prennent déjà (D97). Seuls le titre et la raison sont
+            * propres à cet écran : c'est ce qu'il a de particulier à dire.
+            */}
           {codeAttendu ? (
             <View style={styles.bloc}>
-              <ThemedText type="subtitle">{t('gestes.tableauDeBord')}</ThemedText>
+              <ThemedText type="subtitle">{ta('sudo.titre')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {ta('sudo.aide')}
+              </ThemedText>
               <CodeInput
                 value={code}
                 onChangeAction={setCode}
-                accessibilityLabel={t('gestes.tableauDeBord')}
+                accessibilityLabel={ta('otp.enterCode')}
                 palette={{
                   card: theme.backgroundElement,
                   border: theme.backgroundSelected,
@@ -323,13 +401,26 @@ function Contenu() {
                 autofill
                 autoFocus
               />
+              {/* Le geste ATTENDU porte le mot du geste, pas celui de la
+                  destination. A209 : pas de bouton grisé sans raison lisible —
+                  ici la raison est visible, il manque des chiffres. */}
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ disabled: code.length < LONGUEUR_DU_CODE || occupe }}
                 disabled={code.length < LONGUEUR_DU_CODE || occupe}
                 onPress={() => void confirmerLeCode()}>
-                <ThemedText type="linkPrimary">{t('actualiser')}</ThemedText>
+                <ThemedText type="linkPrimary">{ta('otp.verify')}</ThemedText>
               </Pressable>
+              {/* La sortie, offerte dès qu'elle est la seule utile — un code
+                  expiré ou annulé ne redeviendra jamais bon. */}
+              {proposerUnNouveauCode(refus) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={occupe}
+                  onPress={() => void redemanderUnCode()}>
+                  <ThemedText type="linkPrimary">{ta('sudo.renvoyer')}</ThemedText>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
 
