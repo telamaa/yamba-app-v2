@@ -69,7 +69,7 @@ import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { SelecteurDeDate } from '@/components/reglages/selecteur-de-date';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
+import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useChoixDUneImage } from '@/hooks/use-choix-d-une-image';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
@@ -709,9 +709,19 @@ function ChampTexte({
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: { paddingBottom: ReserveBasse, maxWidth: MaxContentWidth, width: '100%', alignSelf: 'center' },
-  entete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  titre: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  /**
+   * **D201 — LA GOUTTIÈRE EST SUR LE CONTENEUR, plus sur chaque enfant.**
+   *
+   * Cet écran la posait enfant par enfant (`entete`, `titre`…) et les
+   * `BlocDeReglages` n'en recevaient AUCUNE : leur fond touchait le bord de
+   * l'écran pendant que le titre au-dessus était rentré de 24 px. Il
+   * réservait aussi `ReserveBasse` — la hauteur de la barre d'onglets, qu'un
+   * écran POUSSÉ n'a pas. *Les deux marques du même geste : il a été commencé
+   * en copiant un écran d'onglet.*
+   */
+  contenu: { ...ContenuDePagePoussee },
+  entete: { alignSelf: 'flex-start' },
+  titre: { paddingTop: Spacing.two },
   attente: { marginTop: Spacing.six },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
   photoRangee: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
@@ -735,7 +745,7 @@ const styles = StyleSheet.create({
   // la rangée en page. `textAlignVertical` est sans effet sur iOS, requis sur
   // Android — sans lui le texte se centre verticalement dans la boîte.
   saisieHaute: { minHeight: 88, textAlignVertical: 'top' },
-  message: { paddingHorizontal: Spacing.four },
+  message: {},
   enregistrer: {
     marginHorizontal: Spacing.four,
     minHeight: 48,

@@ -31,7 +31,7 @@ import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   demanderLeCodeSudo,
@@ -258,13 +258,18 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
   enTete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  /**
+   * D201 — le gabarit partagé, et DEUX écarts nommés : cet écran ne défile pas
+   * (son contenu remplit la hauteur, d'où `flex: 1`) et il n'a donc pas de pied
+   * à réserver. Sa coiffe est plus haute parce que son titre est la première
+   * chose qu'on lit — *un avertissement ne se glisse pas sous un retour.*
+   */
   contenu: {
+    ...ContenuDePagePoussee,
     flex: 1,
     gap: Spacing.three,
-    maxWidth: MaxContentWidth,
-    paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
-    width: '100%',
+    paddingBottom: 0,
   },
   intro: { opacity: 0.8 },
   attente: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.six },

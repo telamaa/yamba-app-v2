@@ -34596,3 +34596,126 @@ raison.*
 
 Contre-épreuve jouée : retirer le canal Bearer de `currentMemberJti` fait
 rougir **3** fiches.
+
+---
+
+# D201 — Une gouttière pour les pages poussées
+
+*Branche `fix/une-gouttiere-pour-les-pages-poussees`, 05/12/2026.*
+
+## Le signalement, et ce que le comptage a trouvé
+
+> « les pages "Mon bilan", "Profil" ne respectent pas les normes de padding et
+> margin »
+
+Comptés — pas lus — les neuf écrans poussés de l'app :
+
+| | Gouttière sur le conteneur | Réserve la barre d'onglets |
+|---|---|---|
+| `parametres`, `securite`, `versements`, `suppression-de-compte` | ✅ | non (correct) |
+| **`bilan`, `profil/index`, `aide`** | ❌ **aucune** | ❌ **oui** |
+| 5 écrans d'onglet | (n/a) | oui (correct) |
+
+**Le troisième — `aide` — n'avait été signalé par personne.** *Quand on vous
+dit qu'un écran est différent des autres, comptez les autres* (D105).
+
+## Un seul geste explique les deux symptômes
+
+Les trois padaient chaque enfant à la main (`entete`, `titre`, `vide`…) et les
+`BlocDeReglages` n'en recevaient **aucune** : leur fond touchait le bord de
+l'écran pendant que le titre au-dessus était rentré de 24 px.
+
+Et les **mêmes trois** réservaient `ReserveBasse` en bas — la hauteur de la
+barre d'onglets (49 + 34 sur iOS, 80 + 24 sur Android) — alors qu'un écran
+poussé n'a pas de barre.
+
+> **Deux défauts qui frappent exactement le même ensemble ne sont pas deux
+> défauts.** Ces trois écrans ont été commencés en copiant un écran d'ONGLET.
+
+## La correction : un domicile, pas trois corrections
+
+Recopier la bonne valeur dans trois fichiers aurait fait, à la septième copie,
+ce que les six premières supportaient déjà mal. C'est le défaut de **D110**
+transposé au téléphone (le site avait `max-w-7xl` recopié 51 fois avec CINQ
+gouttières).
+
+- `apps/mobile/src/lib/gabarit-de-page.ts` — **pur, zéro import** : les quatre
+  nombres et la règle de la barre, éprouvables par le harnais d'A223.
+- `apps/mobile/src/constants/theme.ts` — sert `ContenuDePagePoussee`, prêt à
+  être étalé.
+- Les **neuf** écrans le consomment, ou figurent aux exceptions avec leur
+  raison.
+
+*Un gabarit n'est pas un composant, c'est une poignée de nombres* : en faire un
+composant aurait obligé chaque écran à une hiérarchie qu'il n'a pas demandée
+(D105, la prop de trop).
+
+Les nombres sont **recopiés** depuis `Spacing` (le module pur ne peut pas
+importer `constants/theme.ts`, qui tire `react-native`) et **une fiche les
+confronte à l'original** — motif de `date-de-naissance.ts` (D182).
+
+## Trouvé en passant
+
+`versements.tsx` posait la gouttière **deux fois** : 24 par le conteneur, 24
+par `entete`. Son bouton retour partait donc à 48 px du bord quand son titre
+était à 24.
+
+## Les exceptions, nommées
+
+| Écran | Pourquoi |
+|---|---|
+| `welcome.tsx` | Carrousel plein cadre, sans retour ni titre : ce n'est pas une page poussée. |
+| `notifications.tsx` | `FlatList` dont les **rangées** portent la gouttière — un séparateur pleine largeur est la grammaire d'une liste système. Grammaire différente, **nommée et non alignée de force** (D110). |
+| `profil/lieu.tsx` | Enveloppe mince autour de `CityPicker`, qui porte sa propre mise en page plein écran (A207). |
+
+Et les **tunnels** (`booking/`, `publish-trip/`, `deal/`, `shipment/`,
+`search/`…) sont hors population : leur gouttière appartient à leur cadre
+d'étape partagé, pas à chaque écran.
+
+## VU, et mesuré au pixel
+
+**« Aide » n'a pas de porte d'identité** : le lien profond l'atteint sans
+session. C'est le premier écran de ces quatre lots que l'on puisse réellement
+regarder — et la méthode qui marche est celle de D107, à la lettre : *le lien
+profond passe pendant que l'app TOURNE déjà*, jamais au lancement.
+
+Mesure du bord gauche, sur la capture du simulateur (iPhone 15 Pro, 3 px/pt) :
+
+| | Avant | Après |
+|---|---|---|
+| bloc « Nous écrire » | **2,0 pt** | **24,0 pt** |
+| second bloc | **4,0 pt** | **24,0 pt** |
+
+Les blocs partent désormais à **24,0 pt** — `Spacing.four` exactement — comme
+le titre au-dessus. Le défaut signalé est fermé, et il a été **vu**, pas
+supposé.
+
+*Un correctif d'interface non vu n'est pas un correctif, c'est une hypothèse
+déployée* (D107). Celui-ci est vu.
+
+## Ce qu'il a fallu pour le voir
+
+Trois tentatives ratées valent la peine d'être écrites, parce qu'elles
+reviendront :
+
+- `simctl launch host.exp.Exponent "exp://…"` **n'ouvre plus** le projet dès
+  qu'Expo Go a des « récents » — il affiche sa liste et attend un toucher.
+  Vider la liste ne suffit pas non plus (hypothèse jouée, **réfutée**).
+- Ce qui marche : `openurl "exp://IP:8081"` **pendant qu'Expo Go est au
+  premier plan**, puis `openurl "exp://IP:8081/--/aide"` une fois l'app
+  chargée.
+- Et il faut **tiédir le bundle d'abord** — `curl` sur
+  `/node_modules/expo-router/entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp`
+  a pris **82 s** : sans cela, le lanceur abandonne avant la fin.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Écrans poussés sans gouttière de conteneur | **3 / 9** | **0 / 9** |
+| Écrans poussés réservant une barre absente | **3 / 9** | **0 / 9** |
+| Gouttières posées deux fois | **1** | **0** |
+| Domiciles du gabarit | **7** (un par écran) | **1** |
+| Fiches mobile | 3 038 (135 suites) | **3 051** (136 suites) |
+
+Contre-épreuves jouées : deux mutations, deux rouges.

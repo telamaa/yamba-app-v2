@@ -55,7 +55,7 @@ import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { SelecteurDeReglage } from '@/components/reglages/selecteur-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useChangementDeLangue } from '@/i18n/provider';
 import { updateMyPreferences } from '@/lib/api/privacy.api';
 import { LANGUES_AFFICHEES, type SupportedLocale } from '@/lib/preference-de-langue';
@@ -376,14 +376,8 @@ export default function EcranDeParametres() {
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.six,
-    maxWidth: MaxContentWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
+  // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
+  contenu: { ...ContenuDePagePoussee },
   entete: { alignSelf: 'flex-start' },
   titre: { marginTop: Spacing.three, marginBottom: Spacing.four },
   // La carte de compte touche presque le premier bloc : les blocs, eux, portent

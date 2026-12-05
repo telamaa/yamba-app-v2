@@ -63,7 +63,7 @@ import { CodeInput, CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-in
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
@@ -451,15 +451,11 @@ export default function EcranDesVersements() {
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.six,
-    maxWidth: MaxContentWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  entete: { alignSelf: 'flex-start', paddingHorizontal: Spacing.four },
+  // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
+  contenu: { ...ContenuDePagePoussee },
+  // D201 — la gouttière était posée DEUX fois : 24 par le conteneur, 24 ici.
+  // Le retour partait donc 48 px du bord quand le titre en était à 24.
+  entete: { alignSelf: 'flex-start' },
   titre: { marginTop: Spacing.two },
   intro: { marginTop: Spacing.one, marginBottom: Spacing.three },
   attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },

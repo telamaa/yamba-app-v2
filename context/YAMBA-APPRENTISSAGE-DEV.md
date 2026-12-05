@@ -30422,3 +30422,210 @@ expect(demandeurs).toEqual(['securite.tsx', 'suppression-de-compte.tsx', 'versem
 - Registre **D200**, **D65** (la fenêtre sudo), **A201** (la session mobile par
   jetons), **ANO-API-07** (le `jti` dans le jeton d'accès), **D107**
   (reproduire avant de corriger), **D110**, **D83**.
+
+---
+
+# Chapitre — D201 : deux symptômes, un seul geste
+
+## 1. Un signalement nomme deux écrans ; le comptage en trouve trois
+
+> « les pages "Mon bilan", "Profil" ne respectent pas les normes de padding et
+> margin »
+
+Le réflexe serait d'ouvrir les deux fichiers et de corriger. La méthode du
+dépôt (D105) est l'inverse : **compter les autres**.
+
+```sh
+for f in parametres securite versements suppression-de-compte bilan aide profil/index; do
+  # le style du conteneur de défilement porte-t-il une gouttière ?
+done
+```
+
+| Gouttière sur le conteneur | Écrans |
+|---|---|
+| ✅ | `parametres`, `securite`, `versements`, `suppression-de-compte` |
+| ❌ | `bilan`, `profil/index`, **`aide`** |
+
+`aide` n'avait été signalée par personne. *Quand on vous dit qu'un écran est
+différent des autres, comptez les autres.*
+
+## 2. Un second comptage désigne la cause
+
+Les mêmes trois écrans portaient une autre marque :
+
+```sh
+grep -c 'ReserveBasse' apps/mobile/src/app/*.tsx
+```
+
+`ReserveBasse` = hauteur de la barre d'onglets + pire inset bas. Les **cinq**
+écrans d'onglet la réservent, à raison. Les **six** autres écrans poussés ne la
+réservent pas, à raison. Les trois fautifs… la réservent.
+
+> **Deux défauts qui frappent exactement le même ensemble ne sont pas deux
+> défauts.** Ces trois écrans ont été commencés en copiant un écran d'ONGLET.
+
+Et cela change le correctif : on ne répare pas trois marges, on nomme une
+**famille d'écran** et sa règle.
+
+## 3. La règle tient en une ligne — donc elle peut vivre dans un type
+
+```ts
+export type FamilleDEcran = 'onglet' | 'poussee';
+
+export function reserveLaBarre(famille: FamilleDEcran): boolean {
+  return famille === 'onglet';
+}
+```
+
+Un type fermé, une fonction d'une ligne, et une fiche qui la tient **dans les
+deux sens** :
+
+```ts
+it('les cinq écrans d’onglet la réservent', …)
+it('aucun écran POUSSÉ ne la réserve — il n’a pas de barre', …)
+```
+
+> Une fiche qui ne vérifie qu'un sens laisse passer l'erreur inverse (D104).
+> C'est le second sens qui a trouvé le défaut.
+
+## 4. Un gabarit n'est pas un composant
+
+La tentation : créer `<PagePoussee>` qui enveloppe tout. Elle a été écartée.
+
+> *Un gabarit n'est pas un composant, c'est une poignée de nombres.*
+
+Un composant aurait obligé chaque écran à une hiérarchie qu'il n'a pas
+demandée, et la première exception aurait réclamé une prop — D105 a montré ce
+que coûte **une prop de trop**. Les écrans étalent un objet de style :
+
+```tsx
+contenu: { ...ContenuDePagePoussee },
+```
+
+…et celui qui diffère le dit, avec sa raison :
+
+```tsx
+contenu: {
+  ...ContenuDePagePoussee,
+  flex: 1,          // cet écran ne défile pas
+  paddingBottom: 0, // donc il n'a pas de pied à réserver
+},
+```
+
+## 5. Le module pur ne peut pas importer le thème — et c'est tant mieux
+
+`constants/theme.ts` tire `react-native` et `@/global.css` : le harnais `node`
+d'A223 ne peut pas le charger. Le module de gabarit est donc **pur**, et ses
+nombres sont **recopiés** :
+
+```ts
+/** Recopié de `Spacing.four`. */
+export const GOUTTIERE = 24;
+```
+
+Une constante recopiée sans fiche est une constante qui divergera. La fiche lit
+donc l'original :
+
+```ts
+const valeurDeSpacing = (nom: string): number => { /* lit theme.ts */ };
+it('la gouttière vaut `Spacing.four`', () => {
+  expect(GOUTTIERE).toBe(valeurDeSpacing('four'));
+});
+```
+
+C'est le motif de `date-de-naissance.ts` (D182) et de `search-filters.ts`
+(D102) : **le pur recopie, la fiche confronte.**
+
+Le sens de la dépendance s'inverse : c'est `theme.ts` qui **importe** le module
+pur, pas l'inverse.
+
+## 6. Un balayage trop large est un balayage qu'on désactive
+
+Premier jet : « tout `.tsx` de `src/app` hors `(tabs)` ». Résultat :
+**quarante** écrans fautifs — les tunnels de réservation, de publication, de
+suivi… dont la gouttière appartient à leur cadre d'étape partagé.
+
+```ts
+// la population, définie par ce qu'elle EST et non par ce qu'elle n'est pas
+const DOSSIERS_DE_DESTINATION = ['', 'profil'] as const;
+```
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+> par le désactiver* (D110). Septième fois dans ce dépôt.
+
+La bonne population est celle **qui a été mesurée** avant le lot — ni plus, ni
+moins.
+
+## 7. Nettoyer un import demande de dépouiller les commentaires
+
+Après le déplacement, `ReserveBasse` n'était plus utilisée… sauf dans les
+commentaires qui expliquent **pourquoi** on ne la réserve plus.
+
+```ts
+const nu = corps.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+const garde = noms.filter((n) => new RegExp(`\\b${n}\\b`).test(nu));
+```
+
+Sans le dépouillement, trois imports morts seraient restés — et `tsc` ne les
+aurait pas signalés (`noUnusedLocals` est désactivé ici). Le détecteur d'A224
+lot 5 avait fait l'erreur inverse en comptant un commentaire comme un usage.
+
+## 8. Trouvé en passant, parce qu'on regardait
+
+`versements.tsx` posait la gouttière **deux fois** : 24 par le conteneur, 24
+par son `entete`. Son retour partait à 48 px du bord quand son titre était à
+24. Personne ne l'avait signalé — on ne le voit qu'en comparant deux écrans
+côte à côte, ce que le comptage force à faire.
+
+## 9. Voir le correctif, et ce que ça coûte
+
+Quatre lots d'affilée se sont terminés sur « l'écran n'a pas été vu ». Celui-ci
+a pu l'être, parce qu'**« Aide » n'a pas de porte d'identité** : le lien
+profond l'atteint sans session.
+
+Mesure du bord gauche sur la capture (iPhone 15 Pro, 3 px/pt) :
+
+```
+AVANT   bloc « Nous écrire »  →  2,0 pt      second bloc →  4,0 pt
+APRÈS   bloc « Nous écrire »  → 24,0 pt      second bloc → 24,0 pt
+```
+
+**On ne lit pas une capture, on la mesure.** Quinze lignes de Pillow :
+
+```python
+def bord(im, y_pt, echelle, seuil=12):
+    y = int(y_pt * echelle)
+    for x in range(im.size[0] // 2):
+        p = im.getpixel((x, y))
+        if max(abs(a - b) for a, b in zip(p, (255, 255, 255))) > seuil:
+            return x / echelle
+```
+
+L'œil aurait dit « ça a l'air mieux ». Le compteur dit **24,0** — c'est-à-dire
+`Spacing.four`, exactement.
+
+Trois tentatives ratées, notées parce qu'elles reviendront :
+
+- `simctl launch host.exp.Exponent "exp://…"` **n'ouvre plus** le projet dès
+  qu'Expo Go a des « récents » : il affiche sa liste et attend un toucher.
+  Vider la liste ne suffit pas non plus — *hypothèse jouée, réfutée.*
+- Ce qui marche : `openurl "exp://IP:8081"` **pendant qu'Expo Go est au premier
+  plan**, puis `openurl "exp://IP:8081/--/aide"` une fois l'app chargée. C'est
+  la règle de D107 à la lettre : *le lien profond passe pendant que l'app
+  tourne déjà, jamais au lancement.*
+- Et il faut **tiédir le bundle d'abord** : un `curl` sur
+  `entry.bundle?platform=ios&dev=true&transform.routerRoot=src%2Fapp` a pris
+  **82 s**. Sans cela le lanceur abandonne avant la fin, et le journal Metro
+  n'affiche aucun `iOS Bundled` — ce qui se lit à tort comme « Metro ne répond
+  pas ».
+
+## 10. Pour aller plus loin
+
+- `apps/mobile/src/lib/gabarit-de-page.ts` — les quatre nombres et la règle.
+- `apps/mobile/src/lib/une-gouttiere-pour-tous.spec.ts` — le balayage dans les
+  deux sens, et les exceptions nommées.
+- `apps/user-ui/src/lib/layout/largeur-de-page.ts` — le même motif sur le site
+  (D110).
+- Registre **D201**, **D110** (51 copies, cinq gouttières), **D105** (comptez
+  les autres ; la prop de trop), **D104** (les deux sens), **D102/D182** (le
+  pur recopie, la fiche confronte).

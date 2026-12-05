@@ -33,7 +33,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
+import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { ADRESSE_DU_SUPPORT } from '@/lib/aide';
 
 export default function AideScreen() {
@@ -94,13 +94,18 @@ export default function AideScreen() {
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: {
-    paddingBottom: ReserveBasse,
-    maxWidth: MaxContentWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  entete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  titre: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  /**
+   * **D201 — LA GOUTTIÈRE EST SUR LE CONTENEUR, plus sur chaque enfant.**
+   *
+   * Cet écran la posait enfant par enfant (`entete`, `titre`…) et les
+   * `BlocDeReglages` n'en recevaient AUCUNE : leur fond touchait le bord de
+   * l'écran pendant que le titre au-dessus était rentré de 24 px. Il
+   * réservait aussi `ReserveBasse` — la hauteur de la barre d'onglets, qu'un
+   * écran POUSSÉ n'a pas. *Les deux marques du même geste : il a été commencé
+   * en copiant un écran d'onglet.*
+   */
+  contenu: { ...ContenuDePagePoussee },
+  entete: { alignSelf: 'flex-start' },
+  titre: { paddingTop: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
 });

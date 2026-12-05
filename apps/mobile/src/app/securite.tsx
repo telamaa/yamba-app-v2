@@ -37,7 +37,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
 import { listerMesClefs, revoquerUneClef, type ClefDAcces } from '@/lib/api/passkeys.api';
@@ -280,14 +280,8 @@ export default function EcranDeSecurite() {
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.six,
-    maxWidth: MaxContentWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
+  // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
+  contenu: { ...ContenuDePagePoussee },
   entete: { alignSelf: 'flex-start' },
   titre: { marginTop: Spacing.three },
   intro: { marginTop: Spacing.two },
