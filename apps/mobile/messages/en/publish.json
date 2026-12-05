@@ -161,9 +161,10 @@
     "EXACT": "Exact",
     "RADIUS": "{km, number} km",
     "CITY_WIDE": "Anywhere in town",
-    "enable": "Offer",
     "noMode": "Pick your transport mode first.",
-    "noModeCta": "Pick"
+    "noModeCta": "Pick",
+    "addAlternate": "Add another place",
+    "remove": "Remove this place"
   },
   "review": {
     "title": "Check and publish",
@@ -221,7 +222,9 @@
     "forfaitSoute": "Checked-bag rate is 0",
     "forfaitCabine": "Cabin-bag rate is 0",
     "lieuRemise": "Offer a pickup place",
-    "lieuLivraison": "Offer a delivery place"
+    "lieuLivraison": "Offer a delivery place",
+    "doublonRemise": "Your two departure places are the same.",
+    "doublonLivraison": "Your two arrival places are the same."
   },
   "done": {
     "title": "Your trip is live",

@@ -49,6 +49,14 @@ export const TripDocumentSchema = z
   })
   .meta({ id: "TripDocument" });
 
+/**
+ * D231 (3b) — LE NOMBRE DE LIEUX D'ÉCHANGE PAR TYPE.
+ *
+ * Un principal, un alternatif. Exporté pour que les fronts et les fiches lisent
+ * **le même nombre que le contrat** au lieu d'en recopier un.
+ */
+export const MAX_EXCHANGE_PLACES = 2;
+
 export const TripLocationPointSchema = z
   .object({
     kind: LocationKindSchema,
@@ -318,8 +326,11 @@ export const CreateTripBodySchema = z
     categoryConditions: z.array(CategoryConditionSchema).nullish(),
     // A28 — moteur PER_KG (D13/D14).
     ...tripPerKgPricingFields,
-    pickupLocations: z.array(TripLocationPointSchema).nullish(),
-    deliveryLocations: z.array(TripLocationPointSchema).nullish(),
+    // D231 (3b) — un lieu PRINCIPAL (le premier) et un lieu ALTERNATIF.
+    // L'ORDRE EST LE RÔLE : pas de champ `role`, parce qu'une liste est déjà
+    // ordonnée et que deux sources de vérité finissent par se contredire.
+    pickupLocations: z.array(TripLocationPointSchema).max(MAX_EXCHANGE_PLACES).nullish(),
+    deliveryLocations: z.array(TripLocationPointSchema).max(MAX_EXCHANGE_PLACES).nullish(),
     handDeliveryOnly: z.boolean().default(false),
     instantBooking: z.boolean().default(false),
     currencyCode: z.string().default("EUR"),

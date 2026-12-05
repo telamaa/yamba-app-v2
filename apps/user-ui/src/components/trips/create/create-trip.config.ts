@@ -7,6 +7,7 @@ import {
   type ZoneDePrix,
 } from "@/lib/price-gauge";
 import { bagActive, bagPerKg } from "@/lib/bag-products";
+import { manquesDeLieux } from "@/lib/exchange-places";
 import type {
   CategoryCondition,
   Draft,
@@ -446,12 +447,18 @@ export function getValidationErrorsFr(isFr: boolean) {
       isFr ? `Nécessite une capacité d'au moins ${kg} kg` : `Requires a capacity of at least ${kg} kg`,
     priceZero: isFr ? "Le prix doit être supérieur à 0" : "Price must be greater than 0",
     priceEmpty: isFr ? "Prix requis" : "Price required",
+    // D231 (3b) — « Active au moins 1 lieu » décrivait l'INTERRUPTEUR, qui
+    // n'existe plus. Un message d'erreur qui nomme un contrôle disparu envoie
+    // chercher ce qu'on ne trouvera pas.
     pickupLocationRequired: isFr
-      ? "Active au moins 1 lieu de remise"
-      : "Enable at least 1 pickup location",
+      ? "Indique où l'Expéditeur te remet le colis"
+      : "Say where the Shipper hands you the parcel",
     deliveryLocationRequired: isFr
-      ? "Active au moins 1 lieu de livraison"
-      : "Enable at least 1 delivery location",
+      ? "Indique où le colis est récupéré à l'arrivée"
+      : "Say where the parcel is collected on arrival",
+    duplicatePlaces: isFr
+      ? "Tes deux lieux sont les mêmes : choisis-en un autre, ou retire-le."
+      : "Your two places are the same: pick another one, or remove it.",
     locationDetailsEmpty: isFr
       ? "Précise le lieu"
       : "Specify the location",
@@ -555,15 +562,28 @@ export function validateStep2(draft: Draft, isFr: boolean): ValidationErrors {
     errors.cabinBag12Price = msgs.bagPriceZero;
   }
 
-  // Locations — at least 1 enabled per context
-  const enabledPickup = draft.pickupLocations.filter((l) => l.enabled);
-  const enabledDelivery = draft.deliveryLocations.filter((l) => l.enabled);
-
-  if (enabledPickup.length === 0) {
-    errors.pickupLocations = msgs.pickupLocationRequired;
-  }
-  if (enabledDelivery.length === 0) {
-    errors.deliveryLocations = msgs.deliveryLocationRequired;
+  /**
+   * Locations — D231 (3b) : au moins un lieu par bloc, et **jamais deux fois le
+   * même**. La règle vient du module partagé, donc les deux fronts refusent le
+   * même doublon — et le serveur le refuse aussi, parce que *toute limite
+   * métier se tient côté serveur et le front ne fait que la refléter.*
+   */
+  const enBrouillon = (liste: Draft["pickupLocations"]) =>
+    liste.map((l) => ({
+      kind: l.kind,
+      flexibility: l.flexibility,
+      radiusKm: l.radiusKm,
+      details: l.details,
+      actif: l.enabled,
+    }));
+  for (const manque of manquesDeLieux({
+    remise: enBrouillon(draft.pickupLocations),
+    livraison: enBrouillon(draft.deliveryLocations),
+  })) {
+    if (manque === "lieuRemise") errors.pickupLocations = msgs.pickupLocationRequired;
+    if (manque === "lieuLivraison") errors.deliveryLocations = msgs.deliveryLocationRequired;
+    if (manque === "doublonRemise") errors.pickupLocations = msgs.duplicatePlaces;
+    if (manque === "doublonLivraison") errors.deliveryLocations = msgs.duplicatePlaces;
   }
 
   return errors;

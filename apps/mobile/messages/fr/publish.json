@@ -161,9 +161,10 @@
     "EXACT": "Exact",
     "RADIUS": "{km, number} km",
     "CITY_WIDE": "Toute la ville",
-    "enable": "Proposer",
     "noMode": "Choisis d'abord ton mode de transport.",
-    "noModeCta": "Choisir"
+    "noModeCta": "Choisir",
+    "addAlternate": "Ajouter un autre lieu",
+    "remove": "Retirer ce lieu"
   },
   "review": {
     "title": "Vérifie et publie",
@@ -221,7 +222,9 @@
     "forfaitSoute": "Forfait soute à 0",
     "forfaitCabine": "Forfait cabine à 0",
     "lieuRemise": "Propose un lieu de remise",
-    "lieuLivraison": "Propose un lieu de livraison"
+    "lieuLivraison": "Propose un lieu de livraison",
+    "doublonRemise": "Tes deux lieux de départ sont les mêmes.",
+    "doublonLivraison": "Tes deux lieux d’arrivée sont les mêmes."
   },
   "done": {
     "title": "Ton trajet est en ligne",

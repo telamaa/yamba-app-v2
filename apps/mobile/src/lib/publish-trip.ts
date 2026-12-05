@@ -33,6 +33,7 @@
  *     encore. Lot suivant, avec la décision qui va avec.
  */
 import { memeSouplesse, souplesseDOuverture, souplessesPour } from '@/lib/exchange-radius';
+import { manquesDeLieux, type ManqueDeLieu } from '@/lib/exchange-places';
 
 /* ── Le vocabulaire du contrat ─────────────────────────────────────────── */
 
@@ -459,13 +460,20 @@ export function manquesDeLEcran(
  * découvre qu'il lui manque un lieu quatre écrans plus tôt a parcouru le
  * tunnel pour rien.
  */
-export type ManqueLieu = 'lieuRemise' | 'lieuLivraison';
+/**
+ * D231 (3b) — LE TYPE GAGNE DEUX CAS, et la règle déménage.
+ *
+ * Elle ne disait que « il manque un lieu » ; elle dit aussi « tes deux lieux
+ * sont le même ». Un alternatif qui répète le principal donne à l'Expéditeur
+ * une liste de deux entrées entre lesquelles rien ne le départage.
+ *
+ * La règle vit dans `@/lib/exchange-places.ts`, dupliqué à l'octet près avec le
+ * site : les deux fronts doivent refuser le même doublon.
+ */
+export type ManqueLieu = ManqueDeLieu;
 
 export function manquesLieux(draft: Pick<PublishDraft, 'lieuxRemise' | 'lieuxLivraison'>): ManqueLieu[] {
-  const manques: ManqueLieu[] = [];
-  if (!draft.lieuxRemise.some((lieu) => lieu.actif)) manques.push('lieuRemise');
-  if (!draft.lieuxLivraison.some((lieu) => lieu.actif)) manques.push('lieuLivraison');
-  return manques;
+  return manquesDeLieux({ remise: draft.lieuxRemise, livraison: draft.lieuxLivraison });
 }
 
 /**

@@ -38344,3 +38344,171 @@ it("les bornes sont bien celles que le serveur écrit — lues à l'exécution",
 
 La borne à deux lieux, le modèle enrichi (adresse, coordonnées), la
 confidentialité et l'autocomplétion d'adresse sont **3b, 3c et 3d**.
+
+---
+
+# D231 — Un principal, un alternatif — 05/12/2026
+
+*Lot **3b** de 4 du chantier « lieux d'échange ». Branche
+`feat/un-principal-un-alternatif`. **Aucun champ de base, aucune migration** —
+une borne de contrat, une règle de refus, et un contrôle remplacé.*
+
+## L'ordre EST le rôle
+
+Le cadrage demandait « le premier lieu est le principal, le second un
+alternatif ». La tentation : un champ `role: PRIMARY | ALTERNATE` dans
+`TripLocationPoint`.
+
+**Non** : une liste est déjà ordonnée. *Deux sources de vérité pour la même
+information finissent par se contredire* — et il aurait fallu une migration pour
+remplir le champ sur les trajets existants, puis un invariant « le premier a
+bien `PRIMARY` » que rien n'aurait garanti.
+
+```prisma
+pickupLocations   TripLocationPoint[]   // inchangé — l'ordre porte le rôle
+deliveryLocations TripLocationPoint[]
+```
+
+## Ce qui se compte, c'est ce qui PART
+
+Le brouillon garde les lieux **retirés avec leurs réglages** — l'écran avait
+déjà cette vertu (« un lieu éteint garde ses précisions ») et il aurait été
+absurde de la perdre en changeant la forme du contrôle.
+
+```ts
+export function lieuxAEnvoyer<T extends { actif: boolean }>(lieux: readonly T[]): T[] {
+  return lieux.filter((l) => l.actif).slice(0, MAX_LIEUX_PAR_TYPE);
+}
+```
+
+> *Une limite qui compte des brouillons punit la mémoire.*
+
+Et `lieuxPourLApi` appelle cette fonction : **un écran qui montrerait trois
+cartes et n'en enverrait que deux mentirait sur ce qui est publié.**
+
+## L'interrupteur devient un bouton
+
+Les deux fronts posaient d'office **deux cartes**, la seconde éteinte : un
+Voyageur lisait deux blocs pour n'en régler qu'un.
+
+| | avant | après |
+|---|---|---|
+| principal | carte + interrupteur | **carte seule, sans sortie** |
+| alternatif | carte éteinte, toujours à l'écran | **« Ajouter un autre lieu »** |
+| retirer | éteindre l'interrupteur | **une croix sur la carte** |
+
+**Le principal n'a pas de « Retirer »** : publier sans lui est refusé, donc lui
+offrir une sortie serait **offrir un chemin qui ne mène qu'à un refus**.
+
+Et l'interrupteur disparaît pour une raison structurelle : la carte n'étant plus
+rendue que **lorsqu'elle est proposée**, l'état « éteint » n'est jamais visible.
+*Un contrôle à deux états dont un seul est jamais visible n'est pas un
+contrôle.*
+
+**Retirer ne perd rien** : le brouillon garde le lieu, « Ajouter » le retrouve
+tel quel.
+
+## Deux lieux identiques ne sont pas deux choix
+
+```ts
+export function estLeMemeLieu(a, b) {
+  return a.kind === b.kind
+    && a.flexibility === b.flexibility
+    && (a.radiusKm ?? null) === (b.radiusKm ?? null)
+    && precisionNormalisee(a.details) === precisionNormalisee(b.details);
+}
+```
+
+Trois décisions tiennent là-dedans :
+
+**① On compare ce que l'Expéditeur VOIT**, pas l'identité des objets : deux
+cartes construites séparément ne sont jamais le même objet, et c'est pourtant le
+doublon qu'on veut refuser.
+
+**② `null` et `undefined` sont la MÊME absence.** Le contrat du serveur écrit
+`radiusKm` en `.optional().nullable()` : un lieu peut arriver sans la clé comme
+avec la clé à `null`. *Les deux formes du vide doivent se confondre, sinon un
+doublon passe en portant l'autre.*
+
+**③ La précision est comparée sans la casse ni les espaces de bord** :
+« Gare de Lyon » et « gare de lyon  » sont le même lieu pour celui qui lit.
+
+**Le refus est bloc par bloc, jamais global** : le même lieu au départ **et** à
+l'arrivée est parfaitement légitime — on remet le colis à la gare, on le
+récupère à la gare.
+
+**Et le brouillon n'est pas jugé** : la publication est le point d'engagement,
+une saisie en cours passe forcément par des états transitoires.
+
+## La règle est écrite DEUX fois, et une fiche en fait une seule
+
+Le serveur ne peut pas importer un module d'application, et *toute limite métier
+se tient côté serveur* — le front ne fait que la refléter.
+
+```ts
+// la fiche du téléphone rejoue l'empreinte DU SERVEUR, lue dans son fichier
+const empreinteDuServeur = (l) =>
+  [l.kind, l.flexibility, l.radiusKm ?? '', (l.details ?? '').trim().toLocaleLowerCase()].join('|');
+
+it.each(cas)('même verdict sur %#', (a, b) => {
+  expect(estLeMemeLieu(a, b)).toBe(empreinteDuServeur(a) === empreinteDuServeur(b));
+});
+```
+
+> **Deux écritures d'une même règle ne sont pas un problème tant qu'une fiche
+> les joue sur le MÊME jeu de cas.** Sans cela, ce sont deux règles.
+
+Six paires y passent, dont les deux formes du vide et la casse.
+
+## Deux messages d'erreur nommaient un contrôle disparu
+
+```
+avant : « Active au moins 1 lieu de remise »      ← l'interrupteur
+après : « Indique où l'Expéditeur te remet le colis »
+```
+
+> *Un message d'erreur qui nomme un contrôle disparu envoie chercher ce qu'on ne
+> trouvera pas.*
+
+Une fiche du site l'épingle en visant **le mot** « active » dans les deux
+messages — ici, viser l'orthographe est juste, parce que c'est précisément le
+mot qui désignait le bouton.
+
+## Ce que le lot REPORTE, et le dit
+
+**La cohérence des villes.** Le cadrage demande de signaler (sans bloquer) un
+lieu de dépôt incohérent avec la ville de départ.
+
+Tant que le lieu est un **texte libre**, la vérification ne peut être que
+textuelle — et comparer « T2E, hall des départs » à « Paris » produirait un
+avertissement sur **presque tous les lieux justes**.
+
+> *Un balayage à faux positifs coûte autant qu'un trou, parce qu'on finit par le
+> désactiver* (A224 lot 5).
+
+La règle attend **3d**, où le lieu retenu portera sa ville. Elle est **nommée**
+dans le module, pas écrite à moitié.
+
+## Le contrat
+
+```jsonc
+"pickupLocations": { "maxItems": 2, "type": "array", … }   // était 10
+```
+
+`MAX_EXCHANGE_PLACES` est **exporté par le contrat partagé** et lu par le
+serveur, les fronts et les fiches : *une source de vérité que l'on recopie est un
+commentaire* (D110).
+
+**Sans risque mesuré** : aucun front n'a jamais su produire plus de deux lieux
+par type — les deux posaient une liste fixe de deux cartes.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 456 / 156 | **3 482 / 157** |
+| user-ui | 955 / 58 | **964 / 59** |
+| trip-service | 558 / 37 | **565 / 37** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **régénérés** (`maxItems: 2`, 4 occurrences) |
