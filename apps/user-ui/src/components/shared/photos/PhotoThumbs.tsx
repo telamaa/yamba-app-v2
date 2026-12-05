@@ -12,6 +12,7 @@
  */
 
 import { ImageIcon, Package } from "lucide-react";
+import { NOTATION } from "@/lib/charte-de-couleurs";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import PhotoLightbox, { type ViewerPhoto } from "./PhotoLightbox";
@@ -30,7 +31,7 @@ const SIZE: Record<Size, { box: string; icon: number }> = {
 
 const GRADIENT: Record<Tone, string> = {
   violet: DEGRADE_DE_L_AVATAR,
-  amber: "linear-gradient(135deg, #BA7517, #EF9F27)",
+  amber: NOTATION.degradeDeLEtoile,
   red: "linear-gradient(135deg, #A32D2D, #E24B4A)",
 };
 

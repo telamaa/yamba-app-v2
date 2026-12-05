@@ -36094,3 +36094,119 @@ français.
 - Le site garde ses possessifs : c'est la décision, pas un oubli.
 - **Non vu sur appareil** : les écrans concernés sont derrière la porte
   d'identité, sauf l'onglet Favoris.
+
+---
+
+# D213 — Une échelle de mangue — 05/12/2026
+
+**Branche** `fix/une-echelle-de-mangue` · **Portée** les deux fronts, aucun
+service.
+
+## L'échelle ne s'invente pas : le site la possède depuis D185
+
+L'arbitrage demandait « trois ou quatre jetons nommés par leur rôle ». En
+cherchant où les poser, on trouve `apps/user-ui/src/lib/charte-de-couleurs.ts`
+— construit par **D185**, qui avait mesuré `#FF9900` **écrit en dur ~700 fois**
+et **vingt-sept redéclarations** du même jeton.
+
+> **On ne crée donc rien : on fait emménager.** *Quand on corrige une classe de
+> défaut, la première question n'est pas « comment » mais « où est-ce déjà
+> corrigé ? »*
+
+Et le téléphone recopiait deux de ses rôles **à l'identique** :
+
+```
+#FFB84D ×14  →  est déjà MANGO.surSombre
+#FFF6E8  ×7  →  est déjà MANGO.fondClair
+```
+
+Vingt et une occurrences, mêmes valeurs, aucun import. *Une source de vérité
+qu'on n'importe pas est un commentaire* (D110).
+
+## Le site avait déjà recensé ses dérives — et ma première lecture en a contredit une
+
+J'ai d'abord écrit que `#BA7517` ×9 « joue exactement le rôle de
+`MANGO.profond` ». **Faux, et c'est la fiche de D185 qui le dit**, en toutes
+lettres :
+
+> « couleur des ÉTOILES de notation — un concept à elle, qui mérite **son
+> propre nom et non une place forcée dans `mango`** »
+
+Les usages lui donnent raison : `fill`/`stroke` d'un `<Star>` ×3, un fond
+d'icône, un dégradé. *Lire le commentaire avant de corriger le code qu'il
+explique* (D204) — troisième fois cette semaine.
+
+`#BA7517` reçoit donc **son propre nom**, avec le `#EF9F27` de son dégradé que
+la même fiche renvoyait « à arbitrer avec la couleur de notation » :
+
+```ts
+export const NOTATION = {
+  etoile: '#BA7517',
+  degradeDeLEtoile: 'linear-gradient(135deg, #BA7517, #EF9F27)',
+} as const;
+```
+
+Le dégradé reste **entier** : D185 — *« un dégradé n'est pas une couleur […] on
+ne décompose pas une valeur atomique pour le plaisir de la nommer en
+morceaux »*.
+
+## Le rôle manquant, et la majorité qui a perdu
+
+`fondClair` n'avait pas d'encre associée. Quatre teintes se partageaient le
+rôle : `#B45309` ×7, `#9A3412` ×5, `#854F0B` ×5, `#C2410C` ×1.
+
+J'ai d'abord pris la **majorité**, `#B45309`. **La fiche l'a refusée** :
+
+| encre | sur `fondClair` | sur `fondChaud` |
+|---|---|---|
+| `#B45309` (majorité) | 4,69 | **4,38 ✗** |
+| `#92400E` (retenue) | 6,62 | **6,18 ✓** |
+
+Un rôle nommé « encre d'un fond teinté » doit tenir sur **les deux** fonds
+teintés. *On choisit par le compte, et le contraste tranche.*
+
+Et la valeur retenue n'est pas choisie non plus : c'est celle du ton
+« attention » de `ton-du-statut.ts`, **déjà arbitrée — exactement d'où D208 a
+tiré son rouge de refus.**
+
+## Le jumeau, et pourquoi pas un import
+
+`apps/mobile/src/lib/charte-de-couleurs.ts` recopie la charte du site. D93 : un
+`import` à travers une frontière de projet Nx est une dépendance de **build**,
+et faire construire le site pour rendre un écran du téléphone couple deux
+contrôles de CI — 53,6 s mesurées.
+
+Le dépôt a son motif, employé trois fois (`pricing-example.ts`,
+`search-facets.ts`, `parcel-weight.ts`) : **on recopie, et une fiche compare
+les deux fichiers** — rôle par rôle, **dans le même ordre**, en lisant celle du
+site avec `readFileSync`.
+
+## Ce qui n'est pas touché, et pourquoi
+
+- **`ton-du-statut.ts`** garde ses trois teintes chaudes : c'est une **source
+  arbitrée**. *On ne déménage pas une source dans une autre* — et la fiche
+  vérifie qu'elle les garde.
+- **`constants/theme.ts`** garde les jetons d'**apparence** (clair/sombre), qui
+  ne sont pas des couleurs de marque.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| famille mangue hors domicile, **mobile** | **38** | **3** (tous dans `ton-du-statut.ts`) |
+| famille mangue hors domicile, **site** | **14** | **0** |
+| rôles de la charte | 9 | **10** + `NOTATION` |
+| recensements du site résolus | — | **3** (`#854F0B`, `#BA7517`, `#EF9F27`) |
+| fiches mobiles | 3 298 | **3 318** (147 suites) |
+| fiches du site | 897 | 897 (53 suites) |
+| contre-essai | la fiche rougit sur **un caractère** de divergence |
+
+## Ce que le lot ne fait pas
+
+- Il n'ajoute **aucune teinte au produit** : chaque valeur retenue existait
+  déjà, choisie par le compte ou par le contraste.
+- Il ne touche ni le serveur, ni les identifiants, ni `tailwind.config.ts` —
+  qui **importe** déjà la charte (`colors: { mango: JETONS_DU_MANGUE }`).
+- **Non vu sur appareil** : quatorze occurrences du site changent de teinte, et
+  les écrans du téléphone concernés sont derrière la porte d'identité ou
+  derrière un toucher que `simctl` ne sait pas faire.

@@ -7,6 +7,7 @@
 "use client";
 
 import { ArrowRight, ChevronDown, ChevronUp, Lock, Star } from "lucide-react";
+import { NOTATION } from "@/lib/charte-de-couleurs";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
@@ -109,7 +110,7 @@ export default function BookingBottomSheet({
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
-                <Star size={10} fill="#BA7517" stroke="#BA7517" />
+                <Star size={10} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                 <span>
                   {trip.carrier.dealCount > 0
                     ? `${formatRating(trip.carrier.rating, intlTagFor(locale))} · ${t("summary.deals", { count: trip.carrier.dealCount })}`

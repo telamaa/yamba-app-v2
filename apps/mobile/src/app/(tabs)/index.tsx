@@ -53,6 +53,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { shouldRefetchForLocale } from '@/lib/locale-refetch';
+import { MANGO } from '@/lib/charte-de-couleurs';
 import { EMPTY_FACET_OPACITY, isEmptyFacet } from '@/lib/search-facets';
 import {
   BILLING_FLOOR_KG,
@@ -751,7 +752,7 @@ export default function SearchScreen() {
         contentContainerStyle={styles.tabs}>
       {TRANSPORT_TABS.map((key) => {
         const active = mode === key;
-        const activeText = dark ? '#FFB84D' : theme.text;
+        const activeText = dark ? MANGO.surSombre : theme.text;
         const count = modeCounts[key];
         return (
           <Pressable
@@ -771,7 +772,7 @@ export default function SearchScreen() {
               isEmptyFacet(count, active) && styles.tabEmpty,
               active
                 ? {
-                    backgroundColor: dark ? 'rgba(255,153,0,0.15)' : '#FFF6E8',
+                    backgroundColor: dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair,
                     borderColor: 'rgba(255,153,0,0.5)',
                   }
                 : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
@@ -786,7 +787,7 @@ export default function SearchScreen() {
             <ThemedText
               style={[
                 styles.tabCount,
-                { color: active ? (dark ? '#FFB84D' : '#B45309') : theme.textSecondary },
+                { color: active ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.textSecondary },
               ]}>
               {count}
             </ThemedText>
@@ -1213,7 +1214,7 @@ export default function SearchScreen() {
                           styles.chip,
                           {
                             backgroundColor: choisi
-                              ? dark ? 'rgba(255,153,0,0.15)' : '#FFF6E8'
+                              ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
                               : theme.backgroundElement,
                             borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
                           },
@@ -1222,7 +1223,7 @@ export default function SearchScreen() {
                         ]}>
                         <ThemedText
                           type="smallBold"
-                          style={{ color: choisi ? (dark ? '#FFB84D' : '#B45309') : theme.textSecondary }}>
+                          style={{ color: choisi ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.textSecondary }}>
                           {t(`badges.${cle}`)}
                         </ThemedText>
                         <ThemedText style={[styles.chipCount, { color: theme.textSecondary }]}>
@@ -1254,7 +1255,7 @@ export default function SearchScreen() {
                         styles.chip,
                         {
                           backgroundColor: choisi
-                            ? dark ? 'rgba(255,153,0,0.15)' : '#FFF6E8'
+                            ? dark ? 'rgba(255,153,0,0.15)' : MANGO.fondClair
                             : theme.backgroundElement,
                           borderColor: choisi ? 'rgba(255,153,0,0.5)' : 'transparent',
                         },
@@ -1263,7 +1264,7 @@ export default function SearchScreen() {
                       ]}>
                       <ThemedText
                         type="smallBold"
-                        style={{ color: choisi ? (dark ? '#FFB84D' : '#B45309') : theme.textSecondary }}>
+                        style={{ color: choisi ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.textSecondary }}>
                         {t(`families.${famille}`)}
                       </ThemedText>
                       {typeof compte === 'number' && (

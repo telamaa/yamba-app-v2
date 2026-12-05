@@ -41,6 +41,7 @@ import {
   type SearchDate,
 } from '@/lib/search-date';
 import { formatLongDate, formatMonthYear, weekdayLabels } from '@/lib/trip-format';
+import { MANGO } from '@/lib/charte-de-couleurs';
 
 /** Un an devant : au-delà, aucun trajet n'est publié (et on garde la liste
  *  légère — douze grilles suffisent à couvrir toute intention réelle). */
@@ -194,19 +195,19 @@ function Month({
               : inRange
                 ? dark
                   ? 'rgba(255,153,0,0.15)'
-                  : '#FFF6E8'
+                  : MANGO.fondClair
                 : 'transparent';
             const color = isSelected
               ? Brand.encreSurMangue
               : inRange
                 ? dark
-                  ? '#FFB84D'
-                  : '#B45309'
+                  ? MANGO.surSombre
+                  : MANGO.encreSurFondClair
                 : past
                   ? theme.textSecondary
                   : isToday
                     ? dark
-                      ? '#FFB84D'
+                      ? MANGO.surSombre
                       : Brand.mangoDark
                     : theme.text;
 

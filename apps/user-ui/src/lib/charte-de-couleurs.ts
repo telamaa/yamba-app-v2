@@ -65,6 +65,23 @@ export const MANGO = {
    * est exactement ce qui a dérivé.*
    */
   profond: '#CC7A00',
+  /**
+   * **L'ENCRE SUR UN FOND TEINTÉ CLAIR (D213).**
+   *
+   * `fondClair` n'avait pas d'encre associée, et quatre teintes se partageaient
+   * le rôle : `#B45309` (×7), `#9A3412` (×5), `#854F0B` (×5), `#C2410C` (×1).
+   *
+   * **LA MAJORITÉ A PERDU, ET C'EST LA FICHE QUI L'A DIT.** `#B45309` tenait
+   * 4,69 : 1 sur `fondClair` — mais **4,38 sur `fondChaud`**, sous les 4,5
+   * d'AA. Un rôle nommé « encre d'un fond teinté » doit tenir sur **les deux**
+   * fonds teintés. *On choisit par le compte, et le contraste tranche.*
+   *
+   * La valeur retenue n'est pas choisie non plus : c'est celle du ton
+   * « attention » de `ton-du-statut.ts`, déjà arbitrée — **exactement d'où D208
+   * a tiré son rouge de refus**. Elle donne 6,62 et 6,18. *Quand on corrige une
+   * classe de défaut, la première question est « où est-ce déjà arbitré ? »*
+   */
+  encreSurFondClair: '#92400E',
 } as const;
 
 /**
@@ -94,6 +111,36 @@ export const MANGO = {
 export const DEGRADE_DE_L_AVATAR = 'linear-gradient(135deg, #534AB7, #7F77DD)';
 
 /**
+ * **LA COULEUR DE LA NOTATION (D213) — et c'est D185 qui l'a demandée.**
+ *
+ * Son recensement laissait passer `#BA7517` avec cette raison, écrite en
+ * toutes lettres : *« couleur des ÉTOILES de notation — un concept à elle, qui
+ * mérite son propre nom et **non une place forcée dans `mango`** »*. Neuf
+ * occurrences l'attendaient : trois `<Star fill stroke>`, un fond d'icône de
+ * charte, un dégradé.
+ *
+ * *Un recensement qui nomme le rôle de ce qu'il laisse passer fait la moitié du
+ * lot suivant.*
+ *
+ * **Pourquoi hors de `MANGO`** : une étoile de notation n'est pas du mangue
+ * assombri, c'est un ambre qui dit « évaluation ». La forcer dans la famille
+ * aurait rendu `profond` ambigu — deux rôles sous un nom, exactement ce que
+ * D185 s'interdit.
+ */
+export const NOTATION = {
+  /** L'étoile pleine, et le fond de l'icône de charte qui l'accompagne. */
+  etoile: '#BA7517',
+  /**
+   * Le dégradé de l'étoile, ENTIER. D185 : *« un dégradé n'est pas une couleur
+   * […] on ne décompose pas une valeur atomique pour le plaisir de la nommer
+   * en morceaux »*. Sa seconde teinte, `#EF9F27`, n'a aucune existence propre —
+   * le recensement la renvoyait d'ailleurs « à arbitrer avec la couleur de
+   * notation », ce que ce lot fait.
+   */
+  degradeDeLEtoile: 'linear-gradient(135deg, #BA7517, #EF9F27)',
+} as const;
+
+/**
  * La correspondance rôle → nom de jeton Tailwind, **écrite une fois**.
  *
  * Elle existe pour que la fiche puisse vérifier que `tailwind.config.ts` et ce
@@ -110,4 +157,6 @@ export const JETONS_DU_MANGUE = {
   'tint-strong': MANGO.fondChaud,
   ink: MANGO.encre,
   deep: MANGO.profond,
+  // D213 — `mango-on-tint` : l'encre d'un fond teinté clair.
+  'on-tint': MANGO.encreSurFondClair,
 } as const;

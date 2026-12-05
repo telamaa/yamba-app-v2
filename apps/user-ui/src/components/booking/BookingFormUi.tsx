@@ -28,7 +28,7 @@ import type {
   LocationPoint,
   ParcelPhoto,
 } from "./booking.types";
-import { MANGO } from "@/lib/charte-de-couleurs";
+import { MANGO, NOTATION } from "@/lib/charte-de-couleurs";
 
 // ============================================================
 // COLOR TOKENS
@@ -43,8 +43,10 @@ export const TIP_TEXT = "#334155";
 export const TIP_TITLE = "#0F766E";
 export const CHARTER_BG = MANGO.fondChaud;
 export const CHARTER_BORDER = "#FAC775";
-export const CHARTER_ICON_BG = "#BA7517";
-export const CHARTER_TEXT = "#854F0B";
+// D213 — le second usage de la teinte de notation : le fond de l’icône de
+// charte, qui accompagne l’étoile. Deux usages d’UNE valeur, un seul domicile.
+export const CHARTER_ICON_BG = NOTATION.etoile;
+export const CHARTER_TEXT = MANGO.encreSurFondClair;
 export const CHARTER_TITLE = "#633806";
 export const PHOTO_GRADIENT_FROM = "#534AB7";
 export const PHOTO_GRADIENT_TO = "#7F77DD";
@@ -347,12 +349,12 @@ export function CharterBlock({
           <div className="text-[15px] font-medium text-[#633806] dark:text-mango-on-dark">
             {title}
           </div>
-          <div className="mt-0.5 text-[12px] text-[#854F0B] dark:text-slate-400">
+          <div className="mt-0.5 text-[12px] text-mango-on-tint dark:text-slate-400">
             {subtitle}
           </div>
         </div>
       </div>
-      <div className="text-[13px] leading-[1.65] text-[#854F0B] dark:text-slate-200">
+      <div className="text-[13px] leading-[1.65] text-mango-on-tint dark:text-slate-200">
         <p className="mb-2">{intro}</p>
         <ul className="mb-2 list-disc pl-5">
           {items.map((item, i) => (
@@ -792,7 +794,7 @@ export function PhotoSlot({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-[#854F0B] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
+        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-mango-on-tint dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
       >
         <Plus size={20} />
         <span className="mt-1">{addLabel}</span>

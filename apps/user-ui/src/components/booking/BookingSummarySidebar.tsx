@@ -8,6 +8,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Bus, Calendar, Car, Clock, Lock, Plane, Route, Star, Train } from "lucide-react";
+import { NOTATION } from "@/lib/charte-de-couleurs";
 import type { LucideIcon } from "lucide-react";
 import { countryFlag } from "@/lib/country-name";
 import { useLocale, useTranslations } from "next-intl";
@@ -132,7 +133,7 @@ function RecapCard({
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                <Star size={11} fill="#BA7517" stroke="#BA7517" />
+                <Star size={11} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                 <span>
                   {trip.carrier.dealCount > 0
                     ? `${formatRating(trip.carrier.rating, intlTagFor(locale))} · ${t("summary.deals", { count: trip.carrier.dealCount })}`
