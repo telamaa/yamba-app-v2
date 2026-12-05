@@ -83,6 +83,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { InviteBody, InviteGutter, useInviteColors } from '@/components/invite-kit';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -196,14 +197,11 @@ export function IdentityGate({
 
           {/* ③ LES DEUX gestes, côte à côte, et chacun épouse son texte. */}
           <View style={styles.ctaRow}>
-            <Pressable
-              onPress={() => router.push('/login')}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.cta, styles.ctaPrimary, pressed && styles.pressed]}>
-              <ThemedText numberOfLines={1} style={[styles.ctaLabel, { color: c.onMango }]}>
-                {t('gate.cta')}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal
+              libelle={t('gate.cta')}
+              onPressAction={() => router.push('/login')}
+              style={styles.ctaEpouse}
+            />
 
             <Pressable
               onPress={() => router.push('/register')}
@@ -290,9 +288,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaPrimary: {
-    backgroundColor: Brand.mango,
-  },
+  /** D203 — chaque bouton ÉPOUSE son texte au lieu de barrer l'écran.
+   *  La largeur appartient à la mise en page, pas au bouton. */
+  ctaEpouse: { flexShrink: 1, paddingHorizontal: Spacing.three },
   ctaLabel: {
     // Aligné sur les quatre autres CTA du mobile (15) — un bouton d'action
     // n'a pas de raison de changer de taille selon l'écran qui le porte.

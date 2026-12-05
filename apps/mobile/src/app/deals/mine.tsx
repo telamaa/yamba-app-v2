@@ -26,6 +26,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { IdentityGate } from '@/components/identity-gate';
 import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
@@ -111,14 +112,10 @@ function MesDemandesContent() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
               {t('emptyBody')}
             </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/publish-trip')}
-              style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-              <ThemedText type="smallBold" style={styles.ctaLabel}>
-                {t('emptyCta')}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal
+              libelle={t('emptyCta')}
+              onPressAction={() => router.push('/publish-trip')}
+            />
           </View>
         ) : (
           <>
@@ -295,15 +292,6 @@ const styles = StyleSheet.create({
   route: { flex: 1, minWidth: 0 },
   badge: { borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: 2 },
   horloge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginTop: Spacing.one },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaLabel: { color: '#1A1A1A', fontSize: 15 },
 });
 
 /**

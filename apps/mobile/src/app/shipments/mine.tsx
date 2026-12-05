@@ -41,6 +41,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
 import { RangeeDEnvoi } from '@/components/activite/rangee-d-envoi';
 import { IdentityGate } from '@/components/identity-gate';
@@ -128,16 +129,12 @@ function MesEnvoisContent() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
               {t('emptyBody')}
             </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              // L'éditeur de recherche, pas l'accueil : quelqu'un qui n'a
-              // aucun envoi cherche un trajet, il ne parcourt pas une liste.
-              onPress={() => router.push('/search/edit')}
-              style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-              <ThemedText type="smallBold" style={styles.ctaLabel}>
-                {t('emptyCta')}
-              </ThemedText>
-            </Pressable>
+            {/* L'éditeur de recherche, pas l'accueil : quelqu'un qui n'a
+                aucun envoi cherche un trajet, il ne parcourt pas une liste. */}
+            <BoutonPrincipal
+              libelle={t('emptyCta')}
+              onPressAction={() => router.push('/search/edit')}
+            />
           </View>
         ) : (
           <>
@@ -232,17 +229,5 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.five,
     gap: Spacing.four,
-  },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
   },
 });

@@ -28,6 +28,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { SearchCalendar } from '@/components/search-calendar';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -183,14 +184,7 @@ export default function DateSearchScreen() {
           {/* Toujours ACTIF : la doctrine A209 réserve `disabled` au champ
               unique à validité évidente — « appliquer sans date » est un
               geste légitime (toutes les dates). */}
-          <Pressable
-            onPress={apply}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.apply, pressed && styles.applyPressed]}>
-            <ThemedText type="smallBold" style={styles.applyLabel}>
-              {t('date.apply')}
-            </ThemedText>
-          </Pressable>
+          <BoutonPrincipal libelle={t('date.apply')} onPressAction={apply} />
         </View>
       </SafeAreaView>
     </ThemedView>
@@ -271,20 +265,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  apply: {
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Brand.mango,
-  },
-  applyPressed: {
-    backgroundColor: '#F08700',
-  },
-  applyLabel: {
-    color: '#0B0B0C',
-    fontSize: 15,
   },
   pressed: {
     opacity: 0.6,

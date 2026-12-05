@@ -38,6 +38,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import YambaSymbol from '@/components/yamba-symbol';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { Spacing } from '@/constants/theme';
 import { Brand } from '@/constants/theme';
 import { FooterLine, Font } from '@/constants/typography';
@@ -141,12 +142,7 @@ export function InvitePrimary({
 }) {
   const c = useInviteColors();
   return (
-    <Pressable
-      onPress={onPressAction}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
-      <Text style={[styles.primaryLabel, { color: c.onMango }]}>{label}</Text>
-    </Pressable>
+    <BoutonPrincipal libelle={label} onPressAction={onPressAction} />
   );
 }
 
@@ -243,17 +239,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three,
   },
   // Rayon 12, comme les boutons des écrans auth (l'identité web).
-  primary: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryLabel: {
-    fontSize: 16,
-    fontFamily: Font.bold,
-  },
   secondary: {
     borderRadius: 12,
     minHeight: 52,

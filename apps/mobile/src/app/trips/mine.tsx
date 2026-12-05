@@ -43,6 +43,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { IdentityGate } from '@/components/identity-gate';
@@ -232,14 +233,10 @@ function MesTrajetsContent() {
             <ThemedText type="small" themeColor="textSecondary">
               {t('emptyBody')}
             </ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/publish-trip')}
-              style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-              <ThemedText type="smallBold" style={styles.ctaLabel}>
-                {t('emptyCta')}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal
+              libelle={t('emptyCta')}
+              onPressAction={() => router.push('/publish-trip')}
+            />
           </View>
         ) : (
           <>
@@ -553,17 +550,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     minHeight: 44,
     justifyContent: 'center',
-  },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
   },
 });

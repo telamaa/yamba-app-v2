@@ -59,6 +59,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { CodeInput, CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
@@ -331,16 +332,11 @@ function Contenu() {
           ) : null}
 
           {ouvre ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: occupe, busy: occupe }}
-              disabled={occupe}
-              onPress={() => void ouvrirLeFormulaire()}
-              style={styles.action}>
-              <ThemedText type="smallBold" style={styles.actionLibelle}>
-                {occupe ? t('ouverture.encours') : t(`gestes.${apparence.geste}`)}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal
+              libelle={occupe ? t('ouverture.encours') : t(`gestes.${apparence.geste}`)}
+              onPressAction={() => void ouvrirLeFormulaire()}
+              enCours={occupe}
+            />
           ) : null}
 
           {actif ? (
@@ -475,18 +471,8 @@ const styles = StyleSheet.create({
    * les deux thèmes par construction — c'est pour cela qu'elle est littérale ici
    * et que ce n'est pas une couleur en dur « oubliée ».
    */
-  action: {
-    marginTop: Spacing.three,
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   // D178 lot 2b — la valeur était en dur ici ; elle est devenue
   // `Brand.encreSurMangue` quand un deuxième écran en a eu besoin.
-  actionLibelle: { color: Brand.encreSurMangue, fontSize: 15 },
   lien: { marginTop: Spacing.three, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   note: { marginTop: Spacing.five },
 });

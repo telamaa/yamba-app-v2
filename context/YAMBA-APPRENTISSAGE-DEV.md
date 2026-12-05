@@ -30789,3 +30789,152 @@ grep -oE "new [_a-zA-Z0-9$]+\.File\(" bundle.js | sort | uniq -c
 - Registre **D202**, **A45** (les photos avant l'argent), **D83** (jamais un
   code technique à l'écran), **D102** (le bundle servi), **D107** (reproduire
   avant de corriger).
+
+---
+
+# Chapitre — D203 : compter, puis supprimer la possibilité de recommencer
+
+## 1. Relire sa propre dette avant de la payer
+
+La dette disait « 37 boutons mangue dans 28 fichiers ». Elle venait d'un
+`grep -c`, qui compte des **lignes**, pas des boutons : commentaires, usages en
+ligne, pastilles de 8 px.
+
+Un compteur qui lit la structure donne autre chose :
+
+```python
+for m in re.finditer(r'\n  ([a-zA-Zà-ÿ0-9_]+)\s*:\s*\{([^{}]*)\}', source):
+    if not re.search(r'backgroundColor:\s*Brand\.mango\b', m.group(2)):
+        continue
+    hauteur = val('height') or val('minHeight') or val('paddingVertical')
+    est_bouton = hauteur and int(hauteur) >= 40   # une cible, pas une pastille
+```
+
+**39 occurrences, dont 16 vrais boutons.** *Une dette se relit avant d'être
+payée* — y compris, et surtout, quand on l'a écrite soi-même.
+
+## 2. Ce qu'un comptage voit et qu'aucune relecture ne verrait
+
+```
+hauteurs : 48×8, 52×5, 44×2, 56×1
+rayons   : 12×12, 16×3, 14×1
+pressés  : opacity 0.85, opacity 0.6, #F08700
+```
+
+Chaque bouton, pris seul, est défendable. **Le défaut est dans leur
+collection** — c'est D105, mesuré de la même façon sur le chevron de retour
+(`grep -o 'size={[0-9]*}' | sort | uniq -c`, trois secondes, là où trois jours
+de relecture n'avaient rien vu).
+
+## 3. Apparier plutôt que compter séparément
+
+Compter les couleurs de libellé donne du bruit : tous les `#1A1A1A` de l'app ne
+sont pas sur de la mangue. On **apparie** le style du bouton et celui de son
+libellé, dans le même fichier :
+
+```python
+styles = dict(re.findall(r'\n  (\w+)\s*:\s*\{([^{}]*)\}', s))
+mangue = [n for n, c in styles.items() if 'Brand.mango' in c]
+for nom in mangue:
+    for cand in (nom + 'Label', nom + 'Texte', nom + 'Libelle'):
+        if cand in styles: …   # l'encre posée SUR cette mangue
+```
+
+Résultat : **cinq encres**, dont un `#FFFFFF`.
+
+```python
+contraste('#FF9900', '#FFFFFF')  # → 2.14 : 1   ❌ (AA demande 4,5)
+contraste('#FF9900', '#1A1A1A')  # → 8.13 : 1   ✅
+```
+
+> **Un contraste ne se juge pas à l'œil, il se calcule.** Quinze lignes de
+> luminance relative (WCAG 2.x) transforment « ça a l'air un peu clair » en
+> « 2,14 contre 4,5 exigés ».
+
+Et le jeton qui devait l'empêcher — `Brand.encreSurMangue` — existait depuis
+D178, **utilisé une fois sur quatorze**. Son propre commentaire annonçait la
+suite : *« Deux copies d'une couleur divergent. »*
+
+## 4. Un composant qui ne peut pas diverger
+
+La tentation : un composant avec `taille`, `variante`, `rayon`. La règle de
+D105 :
+
+> *Une charte ne se défait pas par malveillance, elle se défait par une prop de
+> trop.*
+
+Donc la signature **n'expose rien** de ce qui a dérivé :
+
+```tsx
+{ libelle, onPressAction, icone?, enCours?, desactive?, style? }
+```
+
+`style` reste, parce que la **largeur** appartient à la mise en page — mais une
+fiche vérifie qu'aucun appelant n'y repasse une hauteur ou un rayon :
+
+```ts
+for (const m of source.matchAll(/<BoutonPrincipal[\s\S]{0,400}?\/>/g)) {
+  if (/height|borderRadius|backgroundColor/.test(m[0])) fautifs.push(chemin);
+}
+```
+
+## 5. Lire une capture au compteur, pas à l'œil
+
+Le bouton converti est visible sans session (la porte d'identité de l'onglet
+Favoris). On le mesure :
+
+```
+bouton mangue  : x de 24,0 à 140,3 pt   HAUTEUR 52,0 pt
+encre du libellé : RGB (26, 26, 26)  = #1A1A1A
+```
+
+**L'encre est le jeton, au pixel près.** Mais la hauteur est 52, pas 48 — et
+c'est **correct** : le bouton partage une rangée avec « Créer un compte », dont
+le style porte `minHeight: 52`, et une rangée `flexDirection: 'row'` étire ses
+enfants.
+
+> *Le composant pose un PLANCHER, la mise en page décide du reste.* Une mesure
+> qui surprend n'est pas forcément un défaut — mais elle doit être **expliquée**
+> avant d'être écartée.
+
+## 6. Le compilateur est le seul à ne pas mentir sur le code mort
+
+Après chaque conversion, les styles et imports devenus inutiles doivent partir.
+Un détecteur maison a cru que `Pressable` était mort dans `publish.tsx` :
+
+```
+src/app/(tabs)/publish.tsx:122:18 - error TS2304: Cannot find name 'Pressable'.
+```
+
+C'est la leçon de D190, repayée : *seul le compilateur ne ment pas sur le code
+mort.* Le détecteur cherchait l'usage à partir de `export default`, et le
+fichier en déclarait un autre avant.
+
+Et une conversion a **emporté un commentaire** qui portait une décision
+produit :
+
+```diff
+-   // L'éditeur de recherche, pas l'accueil : quelqu'un qui n'a
+-   // aucun envoi cherche un trajet, il ne parcourt pas une liste.
+```
+
+> **Après une réécriture mécanique, relire le diff des lignes SUPPRIMÉES.**
+> `git diff -U0 | grep '^-'` en trois secondes — c'est là que partent les
+> raisons.
+
+## 7. Nommer ce qu'on ne touche pas
+
+Sept surfaces mangue ne sont pas des boutons : une pastille de 8 px, une barre
+de 2 px, un indicateur de carrousel, deux jauges de 3 px, un anneau d'avatar,
+un médaillon de réussite. Les aligner de force serait le faux positif que D110
+interdit — elles sont **nommées**, avec leur raison, et la fiche exige que la
+raison dépasse soixante caractères.
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/src/components/ui/bouton-principal.tsx` — ce qu'il n'expose pas.
+- `apps/mobile/src/lib/un-seul-bouton-principal.spec.ts` — le balayage et les
+  sept exceptions.
+- Registre **D203**, **D105** (la prop de trop ; comptez les autres),
+  **D178 lot 2b** (le jeton d'encre), **D110** (la source qu'on n'importe pas),
+  **D190** (seul le compilateur ne ment pas).

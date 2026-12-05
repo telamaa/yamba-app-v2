@@ -34829,3 +34829,128 @@ développement dira ce qu'ImageKit a répondu.
 | Typechecks | 11/11 | **11/11** |
 
 Contre-épreuves jouées : deux mutations, deux rouges.
+
+---
+
+# D203 — Un seul bouton principal
+
+*Branche `fix/un-seul-bouton-principal`, 05/12/2026.*
+
+## La dette était mal chiffrée — et c'est moi qui l'avais écrite
+
+Je l'avais notée « 37 boutons mangue dans 28 fichiers » : un `grep` brut, qui
+comptait des commentaires et des surfaces qui ne sont pas des boutons. Mesure
+propre, en appariant chaque style à son fichier :
+
+| | Mesuré |
+|---|---|
+| `backgroundColor: Brand.mango` | **39** dans **30** fichiers (26 en feuille de style, **13 en ligne**) |
+| dont de vrais **boutons d'action principale** | **16**, dans **14** fichiers |
+| Hauteurs | **48** (×8), **52** (×5), **44** (×2), **56** (×1) |
+| Rayons | **12** (×12), **16** (×3), **14** (×1) |
+| Pressés | `opacity 0.85`, `opacity 0.6`, et `#F08700` écrit en dur |
+
+> *Une dette se relit avant d'être payée* (D200) — et celle-ci a été relue
+> contre son auteur.
+
+## Le plus grave n'est pas la géométrie : c'est l'encre
+
+Appariée style par style, l'encre posée sur la mangue existe en **cinq**
+valeurs :
+
+| Encre | Occurrences | Contraste sur `#FF9900` |
+|---|---|---|
+| `#1A1A1A` | 9 | 8,13 : 1 ✅ |
+| `#0B0B0C` | 3 | 9,19 : 1 ✅ |
+| `#0B1120` (`onMango` d'`invite-kit`) | 3 écrans | ≈ 9,5 : 1 ✅ |
+| **`#FFFFFF`** | **1** | **2,14 : 1 ❌** |
+| `Brand.encreSurMangue` | **1** | 8,13 : 1 ✅ |
+
+**WCAG AA demande 4,5 : 1** pour un texte normal. Le blanc était sur le bouton
+de `booking/confirmation.tsx` — **le dernier écran du tunnel de paiement**.
+
+Et le jeton qui devait l'empêcher existe depuis **D178 lot 2b**, avec ce
+commentaire :
+
+> « Ce jeton existe parce que la valeur était déjà écrite en dur dans
+> `versements.tsx` (#1A1A1A) et que l'écran Profil en aurait fait une deuxième
+> copie. **Deux copies d'une couleur divergent**, et la seconde se remarque sur
+> une capture six mois plus tard. »
+
+**Il était utilisé une fois sur quatorze.** *Une source de vérité que l'on
+n'importe pas est un commentaire* (D110) — ici, le commentaire prédisait
+exactement ce qui est arrivé.
+
+## La correction : la forme du `BackButton` de D105
+
+`components/ui/bouton-principal.tsx` **n'expose ni `height`, ni
+`borderRadius`, ni `color`, ni `backgroundColor`** :
+
+```tsx
+export type ProprietesDuBoutonPrincipal = {
+  libelle: string;
+  onPressAction: () => void;
+  icone?: keyof typeof Ionicons.glyphMap;
+  enCours?: boolean;
+  desactive?: boolean;
+  style?: ViewStyle;   // la LARGEUR appartient à la mise en page
+};
+```
+
+> *Une charte ne se défait pas par malveillance, elle se défait par une prop de
+> trop* (D105) — et c'est exactement par là que les quatre hauteurs sont
+> arrivées.
+
+La géométrie est **celle de la majorité**, pas une invention : 48 pt (au-dessus
+des 44 pt d'Apple), rayon 12, l'encre du jeton, et **un seul pressé**
+(`opacity: 0.6`, qui marche sur les deux thèmes sans seconde couleur).
+
+## VU, et mesuré au pixel
+
+La **porte d'identité** est atteignable sans session : ouvrir l'onglet Favoris
+déconnecté la montre, et son bouton « Se connecter » est l'un des convertis.
+
+```
+bouton mangue  : x de 24,0 à 140,3 pt     (gouttière D201 respectée)
+                 HAUTEUR 52,0 pt
+encre du libellé : RGB (26, 26, 26) = #1A1A1A   ← exactement le jeton
+```
+
+**L'encre est le jeton, au pixel près.** La hauteur rendue est 52 et non 48
+parce que le bouton partage une rangée avec « Créer un compte », dont le style
+porte `minHeight: 52` : une rangée `flexDirection: 'row'` étire ses enfants à
+la hauteur du plus grand. *Le composant pose un PLANCHER de 48, la mise en page
+décide du reste* — et deux boutons côte à côte doivent de toute façon faire la
+même hauteur.
+
+## Les surfaces qui ne sont pas des boutons
+
+Sept, nommées avec leur raison, parce qu'*aligner de force une grammaire
+différente est le faux positif que D110 interdit* :
+
+`filtersDot` (pastille de 8 px), `sweepBar` (barre de 2 px), `dotActive`
+(indicateur de carrousel), `gaugeFill` (jauge d'étapes, ×2), `superRing`
+(anneau d'avatar), `doneIcon` (médaillon de réussite), et `wishActionPleine`
+(le « Prolonger » de D198, qui vit dans une rangée d'actions compactes).
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Hauteurs du bouton principal | **4** | **1** (plancher 48) |
+| Rayons | **3** | **1** |
+| Pressés | **3** | **1** |
+| Encres sur la mangue | **5** | **1** (le jeton) |
+| Boutons échouant au contraste AA | **1** (2,14 : 1) | **0** |
+| Fichiers important le composant | — | **14** |
+| Fiches mobile | 3 071 (137 suites) | **3 090** (138 suites) |
+| Typechecks | 11/11 | **11/11** |
+
+Contre-épreuves jouées : deux mutations, deux rouges.
+
+## Ce que le lot ne fait pas
+
+Il ne touche pas le site, dont le bouton mangue a sa propre histoire — **dette
+nommée**. Il ne touche pas `welcome.tsx`, dont les deux boutons d'accueil ont
+une géométrie de page d'ouverture, ni les treize usages en ligne qui ne sont
+pas des gestes.

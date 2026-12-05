@@ -27,6 +27,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { ThemedText } from '@/components/themed-text';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -122,22 +123,24 @@ export default function BookingConfirmationScreen() {
         </ScrollView>
 
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            // La fiche en REMPLACEMENT : revenir en arrière depuis le suivi
-            // ne doit jamais ramener sur cet écran-ci, encore moins sur une
-            // carte déjà autorisée. Sans identifiant (cas qui ne devrait pas
-            // arriver), on rend l'activité plutôt qu'une route creuse.
-            onPress={() =>
+          {/* **D203 — CE BOUTON ÉCRIVAIT EN BLANC SUR DE LA MANGUE.**
+              `#FFFFFF` sur `#FF9900` donne **2,14 : 1**, là où WCAG AA demande
+              4,5 pour un texte normal. Les treize autres boutons mangue de
+              l'app étaient entre 8,1 et 9,8. C'était le DERNIER écran du
+              tunnel de paiement.
+
+              La fiche en REMPLACEMENT : revenir en arrière depuis le suivi ne
+              doit jamais ramener sur cet écran-ci, encore moins sur une carte
+              déjà autorisée. Sans identifiant (cas qui ne devrait pas
+              arriver), on rend l'activité plutôt qu'une route creuse. */}
+          <BoutonPrincipal
+            libelle={t('confirmation.cta')}
+            onPressAction={() =>
               bookingId
                 ? router.replace({ pathname: '/shipment/[id]', params: { id: bookingId } })
                 : router.replace('/(tabs)/activity')
             }
-            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-            <ThemedText type="smallBold" style={styles.ctaLabel}>
-              {t('confirmation.cta')}
-            </ThemedText>
-          </Pressable>
+          />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.replace('/(tabs)')}
@@ -165,12 +168,5 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: Spacing.two },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, borderRadius: 12, padding: Spacing.three },
   actions: { paddingHorizontal: Spacing.five, paddingBottom: Spacing.three, gap: Spacing.two },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 14,
-    paddingVertical: Spacing.three,
-    alignItems: 'center',
-  },
-  ctaLabel: { color: '#FFFFFF' },
   secondary: { alignItems: 'center', paddingVertical: Spacing.two },
 });

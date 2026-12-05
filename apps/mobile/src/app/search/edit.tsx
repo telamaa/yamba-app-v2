@@ -43,6 +43,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { ThemedText } from '@/components/themed-text';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -293,15 +294,7 @@ export default function SearchEditSheet() {
                 paddingBottom: Math.max(insets.bottom, Spacing.three),
               },
             ]}>
-            <Pressable
-              onPress={submit}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.submit, pressed && styles.submitPressed]}>
-              <Ionicons name="search" size={16} color="#0B0B0C" />
-              <ThemedText type="smallBold" style={styles.submitLabel}>
-                {t('form.submit')}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal libelle={t('form.submit')} icone="search" onPressAction={submit} />
           </View>
         </ThemedView>
       </Animated.View>
@@ -468,22 +461,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  submit: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: Brand.mango,
-  },
-  submitPressed: {
-    backgroundColor: '#F08700',
-  },
-  submitLabel: {
-    color: '#0B0B0C',
-    fontSize: 15,
   },
   pressed: {
     opacity: 0.6,
