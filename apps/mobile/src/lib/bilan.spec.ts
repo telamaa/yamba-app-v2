@@ -231,7 +231,9 @@ describe('⑥ la porte vers le bilan existe, et elle lit le titre de sa page', (
      * Arbitrage : on regarde « combien vais-je recevoir » plus souvent qu'on ne
      * configure son compte — la configuration est un geste qu'on fait une fois.
      */
-    const page = sansCommentaires(lire('src/app/parametres.tsx'));
+    // D199 — le bloc a quitté « Réglages » pour l'onglet « Suivi » : l'ordre
+    // interne, lui, ne change pas d'un mot.
+    const page = sansCommentaires(lire('src/app/(tabs)/activity.tsx'));
     const bilan = page.indexOf("router.push('/bilan')");
     const versements = page.indexOf("router.push('/versements')");
     expect(bilan).toBeGreaterThan(0);
@@ -239,7 +241,9 @@ describe('⑥ la porte vers le bilan existe, et elle lit le titre de sa page', (
   });
 
   it('et elle LIT le titre de la page, elle ne le recopie pas (D177)', () => {
-    expect(sansCommentaires(lire('src/app/parametres.tsx'))).toContain("libelle={tb('titre')}");
+    expect(sansCommentaires(lire('src/app/(tabs)/activity.tsx'))).toContain(
+      "libelle={tb('titre')}"
+    );
   });
 
   it('la route est déclarée dans la pile (D149)', () => {

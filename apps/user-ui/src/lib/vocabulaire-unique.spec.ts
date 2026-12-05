@@ -133,7 +133,9 @@ const CONCEPTS: readonly Concept[] = [
   { nom: 'les réglages (le PARENT)', site: 'groups.settingsGroup', telephone: 'parametres.titre' },
   { nom: 'les préférences (thème, langue…)', site: 'sections.settings', telephone: 'parametres.preferencesTitre' },
   { nom: 'sécurité', site: 'sections.security', telephone: 'parametres.securiteTitre' },
-  { nom: 'finances', site: 'sections.finances', telephone: 'parametres.argentTitre' },
+  // D199 — l'argent a quitté « Réglages » pour « Suivi » : la clé du téléphone
+  // a suivi le bloc, de `parametres.argentTitre` à `activity.financesTitle`.
+  { nom: 'finances', site: 'sections.finances', telephone: 'activity.financesTitle' },
   // Le téléphone range ce concept hors de `tabs.json` : `espace:chemin`.
   { nom: 'les alertes de trajet', site: 'sections.savedRoutes', telephone: 'favorites:segments.wishes' },
 ] as const;

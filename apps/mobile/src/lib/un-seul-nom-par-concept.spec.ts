@@ -105,8 +105,13 @@ describe('② le chemin vers les versements PORTE le mot qu’on cherche', () =>
   it('le bloc d’argent s’appelle « Finances », comme sur le site', () => {
     const fr = dico(MOBILE, 'messages/fr/tabs.json') as any;
     const en = dico(MOBILE, 'messages/en/tabs.json') as any;
-    expect(fr.parametres.argentTitre).toBe('Finances');
-    expect(en.parametres.argentTitre).toBe('Finances');
+    // D199 — la clé a suivi le bloc, de « Réglages » vers l'onglet « Suivi ».
+    expect(fr.activity.financesTitle).toBe('Finances');
+    expect(en.activity.financesTitle).toBe('Finances');
+    // Et l'ancienne n'a pas survécu à son déménagement : deux clés pour un mot,
+    // c'est la dérive que cette fiche existe pour empêcher.
+    expect(fr.parametres.argentTitre).toBeUndefined();
+    expect(en.parametres.argentTitre).toBeUndefined();
     // Le site dit déjà « Finances » pour le même groupe : le mot n'est pas inventé ici.
     expect((dico(SITE, 'messages/fr/dashboard.json') as any).sections.finances).toBe('Finances');
   });
@@ -117,7 +122,7 @@ describe('② le chemin vers les versements PORTE le mot qu’on cherche', () =>
      * le mot. *Un libellé de porte recopié dérive du nom de la pièce* — et c'est
      * précisément comment une page devient introuvable.
      */
-    const ecran = readFileSync(join(MOBILE, 'src/app/parametres.tsx'), 'utf8');
+    const ecran = readFileSync(join(MOBILE, 'src/app/(tabs)/activity.tsx'), 'utf8');
     expect(ecran).toContain("libelle={tv('titre')}");
     expect(ecran).toContain("router.push('/versements')");
     for (const langue of ['fr', 'en']) {

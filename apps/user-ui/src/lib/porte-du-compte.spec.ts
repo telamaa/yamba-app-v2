@@ -96,7 +96,8 @@ describe("aucun groupe de navigation ne compte une seule entrée", () => {
   }
 
   it("le relevé trouve bien les groupes — sinon il a visé à côté", () => {
-    expect(groupes().length).toBeGreaterThanOrEqual(5);
+    // D199 — quatre depuis que « Compte » a fusionné dans « Réglages ».
+    expect(groupes().length).toBeGreaterThanOrEqual(4);
   });
 
   it.each(groupes().map((g) => [g.nom, g.entrees]))("« %s » en compte %i, donc au moins 2", (_nom, n) => {
@@ -104,12 +105,68 @@ describe("aucun groupe de navigation ne compte une seule entrée", () => {
     expect(n as number).toBeGreaterThanOrEqual(2);
   });
 
-  it("« Compte » en garde au moins deux même quand « Devenir Voyageur » se masque", () => {
-    // La barre masque `yamber` dès que le membre est Voyageur : sans Finances,
-    // le groupe tombait à UNE entrée pour tous les Voyageurs.
-    const compte = groupes().find((g) => g.nom === "account");
-    expect(compte?.entrees).toBeGreaterThanOrEqual(3);
+  it("le groupe qui porte « Devenir Voyageur » en garde deux une fois masqué", () => {
+    /**
+     * **D199 — cette garde a changé de NATURE, pas de chiffre.**
+     *
+     * Elle nommait « Compte », qui n'existe plus : privé de « Finances » et
+     * « Versements » partis rejoindre « Suivi », il tombait à Profil +
+     * Devenir Voyageur, et la barre masque `yamber` dès que le membre est
+     * Voyageur — donc UNE entrée pour tous les Voyageurs, exactement le défaut
+     * que D149 ter avait corrigé. Il a donc fusionné dans « Réglages ».
+     *
+     * Ce que la garde protégeait n'était pas le groupe, c'était la RÈGLE :
+     * **aucun groupe ne tombe à une entrée une fois les masquages
+     * appliqués.** Elle vise maintenant le groupe qui PORTE `yamber`, quel
+     * que soit son nom — ce qui la rend indépendante du prochain
+     * réarrangement. *Quand une fiche a tort, on change sa nature* (D110).
+     */
+    const bloc = NAV.slice(NAV.indexOf("export const NAV_GROUPS"), NAV.indexOf("const SEGMENT_ALIASES"));
+    const parts = bloc.split(/labelKey:\s*"([a-zA-Z]+)",\s*\n\s*items:/).slice(1);
+    let porteur: { nom: string; entrees: number } | null = null;
+    for (let i = 0; i < parts.length; i += 2) {
+      if (/key:\s*"yamber"/.test(parts[i + 1])) {
+        porteur = { nom: parts[i], entrees: (parts[i + 1].match(/key:\s*"/g) ?? []).length };
+      }
+    }
+    // Un balayage qui ne trouve rien est vert pour la pire des raisons.
+    expect(porteur).not.toBeNull();
+    // Au moins TROIS, pour qu'il en reste deux une fois `yamber` masqué.
+    expect(porteur?.entrees).toBeGreaterThanOrEqual(3);
     expect(lire("components/dashboard/desktop/DashboardSidebar.tsx")).toContain("isCarrier");
+  });
+
+  it("l’argent a rejoint le SUIVI, et il y est après les trois destinations", () => {
+    /**
+     * *« Réglages » est l'endroit où l'on CONFIGURE, « Suivi » celui où l'on
+     * regarde ce qui se passe* — et l'argent est la troisième question, après
+     * « qu'est-ce qui m'attend » et « où sont mes affaires ».
+     */
+    const activite = NAV.slice(NAV.indexOf('labelKey: "activity"'), NAV.indexOf('labelKey: "communication"'));
+    for (const cle of ["finances", "payouts"]) {
+      expect(activite).toContain(`key: "${cle}"`);
+    }
+    expect(activite.indexOf('key: "shipments"')).toBeLessThan(activite.indexOf('key: "finances"'));
+    expect(activite.indexOf('key: "finances"')).toBeLessThan(activite.indexOf('key: "payouts"'));
+  });
+
+  it("et le libellé du groupe disparu ne traîne plus dans les dictionnaires", () => {
+    /**
+     * `groups.account` est une clé CALCULÉE (`t(\`groups.${group.labelKey}\`)`) :
+     * ni `tsc` ni le miroir FR/EN ne la voient. Une entrée qui survit à son
+     * groupe est une chaîne que plus rien n'affiche — et D190 en a supprimé
+     * cinquante-six d'un coup pour cette raison.
+     */
+    for (const langue of ["fr", "en"]) {
+      const d = JSON.parse(lire(`../messages/${langue}/dashboard.json`)) as {
+        groups: Record<string, string>;
+      };
+      expect(d.groups.account).toBeUndefined();
+      // Et les quatre qui restent sont bien ceux de la configuration.
+      expect(Object.keys(d.groups).sort()).toEqual(
+        ["activity", "communication", "lists", "settingsGroup"].sort()
+      );
+    }
   });
 });
 

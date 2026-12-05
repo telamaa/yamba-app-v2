@@ -273,27 +273,49 @@ describe('④ le rebond vers l’application s’écrit pareil des deux côtés'
 });
 
 describe('④ bis l’écran est ATTEIGNABLE — c’est tout l’objet du lot', () => {
-  it('le téléphone y mène depuis la page du compte', () => {
-    const parametres = lire(MOBILE, 'src/app/parametres.tsx');
-    expect(parametres).toContain("router.push('/versements')");
-    // L'argent EN PREMIER (D149 1B) : le bloc précède « Préférences ».
-    expect(parametres.indexOf("parametres.argentTitre")).toBeLessThan(
-      parametres.indexOf("parametres.preferencesTitre")
+  /**
+   * **D199 — LA PORTE A CHANGÉ DE PAGE, et la garde la suit.**
+   *
+   * Elle vivait dans « Réglages » (`parametres.tsx`), en premier, par
+   * l'arbitrage de D149 1B. Elle vit maintenant dans l'onglet « Suivi », sous
+   * « Activité » : *« Réglages » est l'endroit où l'on CONFIGURE, « Suivi »
+   * celui où l'on regarde ce qui se passe.*
+   *
+   * Ce que la garde protège n'a pas changé d'un mot — **l'écran doit être
+   * atteignable**, et la rangée ne doit rien afficher à droite. Seule la page
+   * qui la porte a changé.
+   */
+  const SUIVI = 'src/app/(tabs)/activity.tsx';
+
+  it('le téléphone y mène depuis l’onglet Suivi', () => {
+    const suivi = lire(MOBILE, SUIVI);
+    expect(suivi).toContain("router.push('/versements')");
+    // L'argent APRÈS les portes d'activité : c'est la troisième question de
+    // l'écran, après « qu'est-ce qui m'attend » et « où sont mes affaires ».
+    expect(suivi.indexOf("activity.doorsTitle")).toBeLessThan(
+      suivi.indexOf("activity.financesTitle")
     );
+  });
+
+  it('elle a bien QUITTÉ la page des réglages', () => {
+    // Deux portes vers le même écran, c'est deux endroits où chercher — et le
+    // défaut que D149 avait corrigé en supprimant les pages en double.
+    const parametres = lire(MOBILE, 'src/app/parametres.tsx');
+    expect(parametres).not.toContain("router.push('/versements')");
+    expect(parametres).not.toContain("router.push('/bilan')");
   });
 
   it('la rangée ne montre AUCUNE valeur à droite', () => {
     /**
-     * `parametres.tsx` ne fait aucun appel réseau : une valeur à droite
+     * L'écran ne fait aucun appel réseau pour l'argent : une valeur à droite
      * afficherait un état qu'il ne connaît pas. *Un contrôle qui affiche une
      * valeur qu'il n'applique pas est pire qu'un contrôle vide* — D100, mesuré
      * sur le curseur de poids.
      */
-    const parametres = sansCommentaires(lire(MOBILE, 'src/app/parametres.tsx'));
-    const bloc = parametres.slice(
-      parametres.indexOf("parametres.argentTitre"),
-      parametres.indexOf("parametres.preferencesTitre")
-    );
+    const suivi = sansCommentaires(lire(MOBILE, SUIVI));
+    const debut = suivi.indexOf("activity.financesTitle");
+    expect(debut).toBeGreaterThan(-1);
+    const bloc = suivi.slice(debut);
     expect(bloc.length).toBeGreaterThan(100);
     expect(bloc).toContain("libelle={tv('titre')}");
     expect(bloc).not.toContain('valeur=');

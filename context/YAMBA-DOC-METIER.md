@@ -14396,3 +14396,66 @@ ouvrir un ordinateur.
 | 9 | Regarder la même alerte éteinte, avant le geste | **aucune** bascule e-mail, ni sur le téléphone ni sur le site |
 | 10 | Prolonger puis attendre le nouveau J-7 | un **nouvel** avertissement part |
 | 11 | Éteindre l'alerte d'un compte effacé | elle s'éteint, **aucun** e-mail |
+
+---
+
+# D199 — L'argent rejoint le Suivi — 05/12/2026
+
+## Le besoin
+
+« Combien vais-je recevoir ? » est une question qu'un Voyageur se pose chaque
+semaine. Elle vivait dans **Réglages** — la page où l'on configure son compte,
+qu'on ouvre une fois puis plus jamais.
+
+## La règle
+
+| № | Règle |
+|---|---|
+| **RG-NAV-4** | **Réglages** regroupe ce qu'on CONFIGURE. **Suivi** regroupe ce qu'on REGARDE. L'argent est regardé, pas configuré. |
+| **RG-NAV-5** | « Bilan » et « Versements » restent **ensemble**, dans cet ordre : on consulte un bilan cent fois pour une configuration de compte. |
+| **RG-NAV-6** | Sur l'onglet Suivi, l'argent vient **après** « À faire » et « Activité » : c'est la troisième question, celle qu'on pose quand les deux premières sont réglées. |
+| **RG-NAV-7** | **Aucun groupe de navigation ne compte une seule entrée**, y compris une fois les masquages appliqués (« Devenir Voyageur » disparaît pour un Voyageur). |
+
+## Ce que le membre voit
+
+**Sur le téléphone** — onglet **Suivi** :
+
+```
+À faire            (ce qui t'attend, s'il y a quelque chose)
+Activité           Mes trajets · Demandes reçues · Mes envois
+Finances           Mon bilan · Versements          ← nouveau
+```
+
+**Sur le site** — barre latérale :
+
+```
+Suivi        Mes trajets · Demandes reçues · Mes envois · Finances · Versements
+Communication  Messages · Notifications
+Mes listes     Mes favoris · Alertes · Voyageurs suivis
+Réglages       Profil · Devenir Voyageur · Sécurité · Préférences · Aide
+```
+
+Le groupe « Compte » disparaît : privé de l'argent, il serait tombé à une seule
+entrée pour tout Voyageur.
+
+## Ce que ce lot ne fait pas
+
+- Il ne touche **ni la page Bilan, ni la page Versements**, ni aucune donnée :
+  c'est un déplacement de porte, pas un changement de parcours.
+- Il ne touche pas la barre du bas du site, où « Finances » est déjà un onglet
+  à part entière.
+- L'écran Réglages garde sa carte de compte en tête, qui mène au Profil : *une
+  page de réglages commence par dire de qui elle parle.*
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'onglet **Suivi** sur le téléphone | un bloc **Finances** sous « Activité », avec Mon bilan puis Versements |
+| 2 | Ouvrir **Réglages** sur le téléphone | **aucun** bloc Finances ; la page commence par la carte de compte |
+| 3 | Toucher « Mon bilan » depuis Suivi | la page Bilan s'ouvre, inchangée |
+| 4 | Toucher « Versements » depuis Suivi | la page Versements s'ouvre, inchangée |
+| 5 | Ouvrir le tableau de bord du site | « Finances » et « Versements » sont sous **Suivi** |
+| 6 | Regarder la barre latérale en tant que **Voyageur** | « Réglages » compte **quatre** entrées, aucun groupe n'en a une seule |
+| 7 | Regarder la barre latérale en tant qu'Expéditeur | « Réglages » en compte cinq |
+| 8 | Chercher le mot « Compte » comme titre de groupe | il n'existe plus |

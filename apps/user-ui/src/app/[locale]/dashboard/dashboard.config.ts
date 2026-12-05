@@ -92,6 +92,27 @@ export const NAV_GROUPS: NavGroup[] = [
       // fois c'est le site qui s'aligne).
       { key: "deals", icon: Inbox, labelKey: "deals" },
       { key: "shipments", icon: Package, labelKey: "shipments" },
+      /**
+       * **D199 — L'ARGENT REJOINT LE SUIVI, et c'est le téléphone qui mène.**
+       *
+       * Les deux rangées vivaient dans « Compte », et sur le téléphone elles
+       * ouvraient l'écran « Réglages » — par l'arbitrage de D149 1B, dont
+       * l'importance était juste et la MAISON ne l'était pas : *« Réglages »
+       * est l'endroit où l'on CONFIGURE, « Suivi » celui où l'on regarde ce
+       * qui se passe*, et « combien vais-je recevoir » est une question
+       * hebdomadaire.
+       *
+       * Elles arrivent APRÈS les trois destinations d'activité : cet espace
+       * répond d'abord « qu'est-ce qui m'attend », puis « où sont mes
+       * affaires », et l'argent est la troisième question. *Le membre qui
+       * passe d'un écran à l'autre ne doit pas réapprendre où regarder*
+       * (D134 1A, D180 lot 4a).
+       */
+      { key: "finances", icon: Wallet, labelKey: "finances" },
+      // Juste après l'argent, parce que c'est la même question posée dans
+      // l'autre sens : « Finances » dit COMBIEN, « Versements » dit PAR OÙ
+      // (D179 lot 3a, repris tel quel).
+      { key: "payouts", icon: Landmark, labelKey: "payouts" },
     ],
   },
   {
@@ -127,27 +148,26 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   /**
-   * D149 ter — **AUCUN GROUPE NE COMPTE UNE SEULE ENTRÉE.** « Finances » en
-   * comptait une, et « Compte » tombait à une dès que le membre est Voyageur
-   * (« Devenir Voyageur » se masque alors dans la barre). *Un groupe d'un n'est
-   * pas un groupe, c'est un libellé qui coûte une ligne.* L'argent rejoint donc
-   * le compte, et **en premier** — l'arbitrage de produit de D149 1B.
+   * D149 ter — **AUCUN GROUPE NE COMPTE UNE SEULE ENTRÉE.** *Un groupe d'un
+   * n'est pas un groupe, c'est un libellé qui coûte une ligne.*
+   *
+   * **D199 — « COMPTE » A FUSIONNÉ ICI, et c'est cette règle qui l'a décidé.**
+   * Privé de « Finances » et « Versements », partis rejoindre « Suivi », il
+   * tombait à Profil + Devenir Voyageur — et « Devenir Voyageur » **se masque
+   * dès que le membre est Voyageur** (`isCarrier`, `DashboardSidebar`). Le
+   * groupe aurait donc valu UNE entrée pour tous les Voyageurs : exactement le
+   * défaut que D149 ter avait corrigé, recréé par le lot qui le cite.
+   *
+   * Cinq entrées, quatre une fois le masquage appliqué. Et l'ordre dit quelque
+   * chose : qui je suis, ce que je peux devenir, puis comment je me protège et
+   * comment je règle.
    */
-  {
-    labelKey: "account",
-    items: [
-      { key: "finances", icon: Wallet, labelKey: "finances" },
-      // Juste après l'argent, parce que c'est la même question posée dans
-      // l'autre sens : « Finances » dit COMBIEN, « Versements » dit PAR OÙ.
-      { key: "payouts", icon: Landmark, labelKey: "payouts" },
-      { key: "profile", icon: User, labelKey: "profile" },
-      // "yamber" : masqué dans DashboardSidebar si l'utilisateur est déjà carrier
-      { key: "yamber", icon: Globe, labelKey: "yamber" },
-    ],
-  },
   {
     labelKey: "settingsGroup",
     items: [
+      { key: "profile", icon: User, labelKey: "profile" },
+      // "yamber" : masqué dans DashboardSidebar si l'utilisateur est déjà carrier
+      { key: "yamber", icon: Globe, labelKey: "yamber" },
       { key: "security", icon: Shield, labelKey: "security" },
       { key: "settings", icon: Settings, labelKey: "settings" },
       { key: "help", icon: HelpCircle, labelKey: "help" },

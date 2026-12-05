@@ -58,7 +58,9 @@
     "waitingSomeone": "someone",
     "waitingIn": "within {remaining}",
     "waitingMore": "{count, plural, one {# more} other {# more}}",
-    "doorsTitle": "Activity"
+    "doorsTitle": "Activity",
+    "financesTitle": "Finances",
+    "financesHelp": "This is where you check how your payout account is doing, and complete it if Yamba cannot send you your delivery earnings yet."
   },
   "suppression": {
     "entree": "Delete my account",
@@ -106,8 +108,6 @@
     "titre": "Settings",
     "retour": "Back",
     "carteAction": "view my public profile",
-    "argentTitre": "Finances",
-    "argentAide": "This is where you check how your payout account is doing, and complete it if Yamba cannot send you your delivery earnings yet.",
     "preferencesTitre": "Preferences",
     "preferencesAide": "“Automatic” follows your phone's setting, and keeps following it live. Your language, on the other hand, follows your account on every device — and it's the language of your emails too.",
     "donneesTitre": "Notifications and data",

@@ -70,6 +70,16 @@ function ActivityContent() {
   // Le décompte parle le dictionnaire de l'écran de suivi : un même délai ne
   // s'écrit pas de deux façons selon l'écran qui le montre.
   const tc = useTranslations('shipment');
+  /**
+   * **D199 — deux espaces de noms de plus, et c'est délibéré.** Les deux
+   * rangées d'argent nomment des DESTINATIONS : leur titre doit être
+   * exactement celui de la page qui s'ouvre, sans quoi le membre ne sait pas
+   * qu'il est arrivé. Le recopier dans `tabs.json` en ferait deux chaînes à
+   * garder en phase — *une source de vérité que l'on n'importe pas est un
+   * commentaire* (D110). Ils arrivent de `parametres.tsx` avec le bloc.
+   */
+  const tb = useTranslations('bilan');
+  const tv = useTranslations('versements');
   const { user } = useSession();
   const badges = useTabBadges();
   const { envois, demandes, pret } = useActivite();
@@ -245,6 +255,46 @@ function ActivityContent() {
           }
           onPressAction={() => router.push('/shipments/mine')}
         />
+        </BlocDeReglages>
+
+        {/* ③ **L'ARGENT, SOUS L'ACTIVITÉ** (D199).
+
+            Ce bloc ouvrait l'écran « Réglages », en premier, par l'arbitrage
+            de D149 1B : « la seule chose de cette page dont dépend le fait
+            d'être payé ». L'importance était juste et la MAISON ne l'était
+            pas — *« Réglages » est l'endroit où l'on CONFIGURE, « Suivi »
+            celui où l'on regarde ce qui se passe*, et « combien vais-je
+            recevoir » est une question hebdomadaire, pas un réglage qu'on
+            pose une fois.
+
+            **Les deux rangées voyagent ensemble.** « Versements » est bien une
+            configuration au sens strict, mais la séparer du Bilan ferait
+            chercher un même sujet à deux endroits : *la cohérence d'un sujet
+            l'emporte sur la pureté d'une taxonomie.* L'ordre interne reste
+            celui de D179 lot 3a — le bilan d'abord, parce qu'on le consulte
+            cent fois pour une configuration.
+
+            **APRÈS les portes, et pas avant.** Cet onglet répond d'abord
+            « qu'est-ce qui m'attend ? », puis « où sont mes affaires ? ».
+            L'argent est la troisième question, celle qu'on pose quand les deux
+            premières sont réglées. */}
+        <BlocDeReglages
+          titre={t('activity.financesTitle')}
+          pied={t('activity.financesHelp')}>
+          {/* **Rien à droite, et c'est un choix** (repris de D149 tel quel) :
+              une valeur devrait dire l'état du compte, que cet écran ne
+              connaît pas. *Un état périmé à droite d'une rangée est pire
+              qu'une rangée muette* (D100). L'état se lit sur la page. */}
+          <RangeeDeReglage
+            icone="portefeuille"
+            libelle={tb('titre')}
+            onPressAction={() => router.push('/bilan')}
+          />
+          <RangeeDeReglage
+            icone="carte-bancaire"
+            libelle={tv('titre')}
+            onPressAction={() => router.push('/versements')}
+          />
         </BlocDeReglages>
 
       </SafeAreaView>

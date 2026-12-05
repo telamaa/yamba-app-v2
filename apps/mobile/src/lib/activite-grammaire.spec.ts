@@ -41,10 +41,26 @@ describe('la forme : les briques du système, plus rien de dessiné à la main',
     expect(code).not.toMatch(/styles\.(attente|lien|counters)\b/);
   });
 
-  it('DEUX blocs, pas un seul : une urgence et une porte ne vont pas ensemble', () => {
-    expect((code.match(/<BlocDeReglages/g) ?? []).length).toBe(2);
+  it('TROIS blocs, et chacun répond à une question différente', () => {
+    /**
+     * Une urgence et une porte ne vont pas ensemble — c'était le constat
+     * d'origine, et il tient. **D199 en ajoute un troisième**, et pour la même
+     * raison : l'écran répond désormais à trois questions, dans cet ordre —
+     * *qu'est-ce qui m'attend*, *où sont mes affaires*, *où en est mon argent*.
+     *
+     * Le troisième arrive en DERNIER, et ce n'est pas un détail de mise en
+     * page : c'est la question qu'on pose une fois les deux premières réglées.
+     */
+    expect((code.match(/<BlocDeReglages/g) ?? []).length).toBe(3);
     expect(code).toContain("titre={t('activity.waitingTitle')}");
     expect(code).toContain("titre={t('activity.doorsTitle')}");
+    expect(code).toContain("titre={t('activity.financesTitle')}");
+    expect(code.indexOf("activity.waitingTitle")).toBeLessThan(
+      code.indexOf("activity.doorsTitle")
+    );
+    expect(code.indexOf("activity.doorsTitle")).toBeLessThan(
+      code.indexOf("activity.financesTitle")
+    );
   });
 
   it('l’invitation à publier a DISPARU de cet écran (D169)', () => {
