@@ -1,8 +1,8 @@
 /**
  * publish-pricing.ts — l'offre du Voyageur : bornes, crans, valeurs d'usage.
  * ===========================================================================
- * Zéro import, comme `publish-trip.ts` : le harnais doit pouvoir lire ces
- * règles sans traverser Metro.
+ * UN SEUL import, et vers un module lui-même pur (`bag-products.ts`, D228) :
+ * le harnais doit pouvoir lire ces règles sans traverser Metro.
  *
  * Les NOMBRES sont ceux du site (`create-trip.config.ts` : `PRICE_PER_KG_RANGE`,
  * `CAPACITY_KG_RANGE`, `CHECKED_BAG_KG`, `CABIN_BAG_KG`) et une fiche les
@@ -18,14 +18,40 @@
  * kilo ») plutôt qu'il n'explore un continuum. D'où un pas-à-pas de 44 pt
  * et des valeurs d'usage — mêmes nombres, mode de parcours natif.
  */
+import { bagActive, bagPerKg } from '@/lib/bag-products';
 
 /* ── Le prix au kilo ───────────────────────────────────────────────────── */
 
-export const PRIX_MIN_PAR_KG = 5;
+/**
+ * D227 (1A) — LE PLANCHER PASSE DE 5 À 3 €/kg, et c'est une borne MÉTIER.
+ *
+ * Mesuré : sur un corridor domestique européen, la médiane du marché vaut
+ * 3,2 €/kg et le haut de fourchette 3,67 — donc **aucun prix saisissable
+ * n'était dans le marché**, et la jauge ne pouvait rendre qu'un seul verdict.
+ *
+ * Lequel des deux nombres avait tort ? Le dépôt répond lui-même : l'en-tête de
+ * `@packages/pricing` déroule l'exemple qui a JUSTIFIÉ D81 — « à 3,50 €/kg il
+ * vaut 8,05 €, l'économie d'hier au centime près ». *Le prix de référence du
+ * moteur de prix était interdit par le formulaire qui le règle.*
+ *
+ * Pas plus bas que 3 : c'est la borne basse de `DOMESTIC_MIN` dans la table des
+ * corridors, donc la fourchette conseillée devient atteignable partout, y
+ * compris sur le corridor le moins cher — et `fourchetteAtteignable` le
+ * BALAIE, au lieu de le supposer.
+ */
+export const PRIX_MIN_PAR_KG = 3;
 export const PRIX_MAX_PAR_KG = 20;
 export const PRIX_PAS_PAR_KG = 0.5;
 
-/** Les tarifs les plus souvent affichés — des repères, pas une contrainte. */
+/**
+ * Les tarifs de REPLI — ceux que l'on propose quand aucun corridor n'est connu.
+ *
+ * Quand il l'est, l'écran propose à la place les trois repères du corridor
+ * (`valeursConseillees` dans `price-gauge.ts`) : mesurées contre une médiane
+ * domestique de 3,2 €/kg, ces quatre valeurs fixes valaient entre 2,5 et 4,7
+ * fois le marché. *Une valeur d'usage qui ne tient compte d'aucun corridor est
+ * un raccourci vers le hors-marché.*
+ */
 export const PRIX_USUELS_PAR_KG = [8, 10, 12, 15] as const;
 
 /* ── La capacité ───────────────────────────────────────────────────────── */
@@ -120,22 +146,28 @@ export function gainSiToutPartCents(prixParKiloEur: number | null, capaciteKg: n
 }
 
 /**
- * RG-B-29 — un forfait n'est ACTIF que si son prix est posé ET que la
- * capacité peut contenir la franchise. Sinon il est SUSPENDU : la valeur est
- * mémorisée, mais rien n'est envoyé au serveur (qui la refuserait).
+ * D228 — RG-B-29 (le forfait SUSPENDU) ET LA LECTURE EN €/kg ONT DÉMÉNAGÉ
+ * dans `@/lib/bag-products.ts`, dupliqué à l'octet près avec le site.
+ *
+ * Elles vivaient en DOUBLE — `forfaitActif` ici, `isBagActive` là-bas, même
+ * règle, deux écritures. *Une règle en deux exemplaires n'est pas une règle,
+ * c'est un pari sur le fait qu'on les modifiera ensemble.*
+ *
+ * Les deux noms français restent, et ne font que déléguer : ils sont lus par
+ * trois écrans et quatre fiches, et un renommage de confort n'est pas une
+ * amélioration.
  */
 export function forfaitActif(
   prixEur: number | null,
   franchiseKg: number,
   capaciteKg: number | null
 ): boolean {
-  return prixEur !== null && prixEur > 0 && capaciteKg !== null && capaciteKg >= franchiseKg;
+  return bagActive(prixEur, franchiseKg, capaciteKg);
 }
 
 /** Un forfait lu en €/kg — pour que le Voyageur voie s'il brade ses kilos. */
 export function forfaitParKilo(prixEur: number | null, franchiseKg: number): number | null {
-  if (prixEur === null || prixEur <= 0) return null;
-  return Math.round((prixEur / franchiseKg) * 100) / 100;
+  return bagPerKg(prixEur, franchiseKg);
 }
 
 /* ── Ce qui manque à l'offre ───────────────────────────────────────────── */

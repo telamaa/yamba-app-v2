@@ -37674,3 +37674,545 @@ les critiques**.
   arbre de travail, et un `npm install` la perturberait. Le `chore/deps` est
   **nommé, chiffré et daté** dans `CLAUDE.md`, à prendre sitôt la recette finie.
 - Il ne touche ni code applicatif, ni contrat, ni écran.
+
+---
+
+# D227 — La jauge de positionnement du prix — 05/12/2026
+
+*Lot 1 de 4 du chantier « création de trajet ». Branche `feat/jauge-de-positionnement`.*
+
+## Le constat, et il ne se lit pas : il se CALCULE
+
+Retour de recette sur « Ton prix, tes kilos » : « l'affichage actuel est trop
+simpliste ». La capture montre « Marché : 3,16 €/kg » et, à droite,
+« Au-dessus du marché ».
+
+Le défaut n'est pas la finesse de la jauge. **C'est que le verdict ne pouvait
+pas changer :**
+
+```
+base EUROPE                       6,50 €/kg
+× DOMESTIC_RATIO (0,55)           3,58     borné dans [3 ; 6]
+× distance 360 km (−10 %)         3,22     ← la médiane affichée
+haut de fourchette (+15 %)        3,67
+PRIX_MIN_PAR_KG (les deux fronts) 5,00     ← le plus BAS saisissable
+```
+
+**5 > 3,67.** Sur tout corridor domestique européen, aucun prix saisissable ne
+tombait dans la fourchette : « au-dessus du marché » était le seul verdict
+atteignable. *Un signal toujours présent n'est pas un signal* — quatrième fois
+dans ce dépôt (D100 le point mangue, D101 `filtersActive`, D109 la fente).
+
+Les quatre valeurs d'usage (8, 10, 12, 15 €/kg) valaient, elles, **entre 2,5 et
+4,7 fois** la médiane du corridor.
+
+## Lequel des deux nombres avait tort — le dépôt répond lui-même
+
+L'en-tête de `packages/libs/pricing/src/index.ts` déroule l'exemple qui a
+**justifié D81** :
+
+> « le PLANCHER passe en KILOS (2,3 kg) […] **à 3,50 €/kg il vaut 8,05 €**,
+> l'économie d'hier au centime près »
+
+**Le prix de référence du moteur de prix était interdit par le formulaire qui le
+règle.** Ce n'est donc pas la table des corridors qui dérive, c'est le plancher
+du champ. *Quand deux nombres du même dépôt se contredisent, on cherche lequel
+porte une justification écrite.*
+
+## Ce qui a été fait
+
+### ① Le plancher passe de 5 à 3 €/kg, sur les deux fronts
+
+`PRIX_MIN_PAR_KG` (`apps/mobile/src/lib/publish-pricing.ts`) et
+`PRICE_PER_KG_RANGE.min` (`create-trip.config.ts`). Pas plus bas que 3 : c'est
+la borne basse de `DOMESTIC_MIN` dans la table des corridors, donc la fourchette
+devient atteignable **partout**, y compris sur le corridor le moins cher. Le pas
+reste 0,50 €.
+
+**C'est une borne MÉTIER.** Elle est signalée comme telle et réversible d'un
+nombre.
+
+### ② Un module pur, dupliqué à l'octet près — le quatrième
+
+`price-gauge.ts`, présent à l'identique dans `apps/mobile/src/lib/` et
+`apps/user-ui/src/lib/`, **zéro import** (un import est un chemin, et deux
+fronts n'ont pas les mêmes). Il suit `pricing-example.ts`, `search-facets.ts` et
+`parcel-weight.ts`.
+
+Il rend des **nombres et des clés**, jamais des phrases : *un nombre s'écrit
+dans la langue de celui qui le lit* (D108), et cette règle n'a qu'un domicile par
+front.
+
+Un seul appel sert l'écran :
+
+```ts
+positionnementDuPrix(prix, fourchette, bornes)
+// → { zone, position, debutZoneJuste, finZoneJuste, conseille, dejaConseille, estimation }
+```
+
+Deux calculs du même nombre, c'est deux occasions de diverger.
+
+### ③ `fourchetteAtteignable` — la garde, pas un détail d'affichage
+
+```ts
+fourchetteAtteignable(fourchette, bornes): boolean
+```
+
+Vrai quand **au moins un cran saisissable** tombe dans la fourchette conseillée.
+Deux fiches la balaient sur **256 corridors × 5 distances**, une par front, avec
+les bornes RÉELLES de chaque champ — et chacune porte son **contre-essai** :
+avec l'ancien plancher de 5 €/kg, le corridor domestique sort de portée.
+
+> *Ce qui rend ce défaut invisible, c'est qu'il n'est dans AUCUN des deux
+> fichiers* : la table est juste, le champ est juste, c'est leur RENCONTRE qui
+> ne l'est pas. Seule une machine confronte 256 corridors sans se lasser.
+
+### ④ La jauge devient une jauge
+
+Trois zones **nommées** (« En dessous du marché » / « Dans le marché » /
+« Au-dessus du marché »), un repère qui **glisse** (220 ms, `Animated`, posé sans
+trajet quand « Réduire les animations » est actif), **une phrase de conséquence**
+par zone, la fourchette écrite en chiffres, et le prix conseillé applicable d'un
+geste.
+
+**La zone est lisible sans la couleur** : son nom est toujours écrit, et le nom
+accessible porte le prix, la zone et la fourchette.
+
+Côté mobile, les repères sous le pas-à-pas **suivent le corridor**
+(`valeursConseillees` → bas / conseillé / haut, dédoublonnés) et le conseillé se
+NOMME : c'est lui, le « bouton pour appliquer le prix conseillé ». Un second
+bouton à 40 px de là qui ferait la même chose serait du bruit — même arbitrage
+que la carte de gain, retirée de cet écran pour cette raison. Côté site, où
+l'espace le permet, c'est un vrai bouton, **qui disparaît quand il ne ferait
+rien** : un bouton toujours présent qui n'a parfois aucun effet est un bouton qui
+ment.
+
+### ⑤ « Estimation » remplace le SILENCE
+
+D111 ter masquait la jauge quand aucun code pays n'était connu (« l'écran se tait
+plutôt que d'inventer »). D227 l'affiche, marquée « Estimation ».
+
+Le retournement est motivé : D111 ter se taisait pour ne pas faire passer une
+base de repli pour une mesure — *or ce qui trompait n'était pas le chiffre,
+c'était son silence sur sa NATURE.* Le mot retire la fausse précision sans
+retirer le repère ; se taire laissait le Voyageur sans aucune référence, ce que
+D111 ter voulait précisément corriger.
+
+### ⑥ Ce que l'Expéditeur paiera
+
+Une ligne, sous la jauge, sur les deux fronts : « Un colis de 2 kg coûtera
+X € à l'Expéditeur, commission comprise. »
+
+**Le gain du Voyageur ne bouge pas d'un centime**, et c'est le point — voir le
+refus (3A) ci-dessous. `estimateShipperTotalCents` existait déjà des deux côtés :
+zéro calcul nouveau.
+
+## Deux points du cadrage REFUSÉS, et pourquoi
+
+### (3A) « le gain net du Voyageur après la commission de 15 % »
+
+Deux erreurs de prémisse, toutes deux vérifiables dans le dépôt :
+
+| | demandé | mesuré |
+|---|---|---|
+| taux | 15 % | **12 %** (`PRICING_PARAMS.commissionPct`, D16) |
+| qui paie | prélevé sur le Voyageur | **payé par l'Expéditeur EN SUS** |
+
+> **COM-01** — « Yamba prélève un pourcentage du prix du transport, **payé par
+> l'Expéditeur en sus**. »
+> **COM-03** — « Voyageur : son net, uniquement. »
+> `@packages/pricing` — `carrierNetCents = transportCents`.
+
+Afficher « ton gain net après commission » **amputerait de 12 % un nombre qui est
+déjà le net**, et contredirait D16. Ce que le lot fait à la place : le gain reste
+tel quel, et l'écran ajoute **le prix vu d'en face**.
+
+### (3B) « la même jauge sur les suppléments de famille »
+
+Un supplément est un **pourcentage appliqué à un prix déjà positionné**, pas un
+prix : il n'a pas de corridor, donc pas de marché, donc pas de médiane. Une jauge
+y serait une jauge **sans référence** — exactement le défaut que ce lot corrige.
+Le lot 2 dira l'effet du supplément **en euros sur un colis de référence**.
+
+## Constaté, NON corrigé — la cohérence des kilos
+
+| règle | valeur | fichier |
+|---|---|---|
+| poids d'un colis réservé | **≤ 50 kg** | `booking-request.schema.ts` |
+| capacité d'un trajet | **≤ 30 kg** | les deux fronts |
+| poids d'un colis cherché | **≤ 30 kg** | `parcel-weight.ts` |
+
+**Un colis de 31 à 50 kg est acceptable par le contrat et ne tient dans AUCUN
+trajet publiable.** Le 50 est l'intrus. Sa correction est un changement de
+contrat public : **nommée ici, pas commise ici**.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 387 / 151 suites | **3 401 / 152** |
+| user-ui | 918 / 55 suites | **931 / 56** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | inchangés | **inchangés** |
+
+Aucun service touché, aucun contrat touché, aucune migration.
+
+---
+
+# D228 — Ce que tu acceptes : les mots, la coupure, la monnaie — 05/12/2026
+
+*Lot 2 de 4 du chantier « création de trajet ». Branche `feat/ce-que-tu-acceptes`.*
+
+## ① Le vocabulaire de l'avion, sur un trajet en voiture
+
+**Le constat se COMPTE.** « Soute » et « cabine » étaient écrits dans **dix
+fichiers de dictionnaire** des deux fronts (`publish`, `tripDetail`, `booking`,
+`myDeals`, `common`, `search`, `myTrips`, `shipments`, × 2 locales), pour un
+produit que le Voyageur vend **aussi en train et en voiture**. Capture du
+05/12 : un Toulouse → Lyon **en voiture** proposant « Soute 23 kg ».
+
+### Ce qui a été refusé : créer des produits par mode
+
+Le cadrage demandait « adapte les options au mode ». Les deux produits ne sont
+pas des options d'affichage :
+
+| `CHECKED_BAG_23KG` / `CABIN_BAG_12KG` sont figés dans… | |
+|---|---|
+| le contrat public | `ParcelProductSchema` |
+| le moteur de prix | `BAG_KG` dans `@packages/pricing` |
+| le **snapshot immuable** d'un Booking | PRC-08 |
+| la recherche et les filtres | `search` |
+
+Ce qui se vend est **une franchise de 23 kg ou de 12 kg** — une grande valise,
+un bagage à main —, et cela existe sur les trois modes. **Seul le MOT change.**
+
+> *Avant de créer une donnée, on vérifie si ce qui manque n'est pas un mot.*
+
+| mode | 23 kg | 12 kg |
+|---|---|---|
+| avion | Soute | Cabine |
+| train | Grande valise | Bagage à main |
+| voiture | Coffre | Habitacle |
+| **inconnu** | **Bagage 23 kg** | **Bagage 12 kg** |
+
+**La réponse à « signale ce qui doit changer côté backend » est donc : rien.**
+Zéro migration, zéro changement de contrat, zéro ligne de service.
+
+### `bag-products.ts` — le cinquième module dupliqué à l'octet près
+
+Pur, **zéro import**, présent à l'identique dans les deux `src/lib`, comparé par
+une fiche. Il rend **une CLÉ, jamais une phrase** (D108). Quand le mode est
+inconnu — une liste de réservations qui ne le porte pas —, il rend le libellé
+**NEUTRE**, qui n'est jamais faux, plutôt que le vocabulaire de l'avion, qui
+l'est deux fois sur trois.
+
+Il absorbe au passage **une règle qui vivait en double** : RG-B-29 (le forfait
+suspendu) s'écrivait `forfaitActif` côté téléphone et `isBagActive` côté site.
+*Une règle en deux exemplaires n'est pas une règle, c'est un pari sur le fait
+qu'on les modifiera ensemble.* Les deux noms restent et **délèguent** — un
+renommage de confort n'est pas une amélioration, et le champ du site porte `""`
+là où le module attend `null` : la traduction se fait en un seul endroit.
+
+### La garde : une clé i18n CALCULÉE n'est vue par personne
+
+`families.bagNames.${bagLabelKey(...)}` est l'angle mort de D83 : ni `tsc` (un
+gabarit se type toujours), ni le contrôle i18n de la CI (il compare FR et EN
+**entre eux**, donc une clé absente des deux passe), ni un rendu — ce harnais
+n'en fait aucun. **Une clé manquante ferait lire le CHEMIN de la clé au
+Voyageur.**
+
+`BAG_LABEL_KEYS` liste les huit, et la fiche :
+- vérifie que les huit existent et ne sont pas vides, **dans chaque locale** ;
+- vérifie qu'elles rendent **huit libellés distincts** (un dictionnaire qui
+  recopierait le même mot partout passerait la première fiche en étant
+  exactement le défaut corrigé) ;
+- vérifie que **« soute » ne sort pas du mode avion**, et que le neutre ne le
+  contient pas.
+
+> **Détail de nommage qui a coûté une passe** : `offer.bags` existait déjà comme
+> CHAÎNE (« Bagage entier — forfait ») dans le dictionnaire du site. Un même
+> chemin ne peut pas être à la fois une phrase et un dossier. D'où `bagNames`,
+> **des deux côtés** : *un nom qui diffère d'un front à l'autre est une
+> divergence qui attend son heure.*
+
+## ② « Tout accepté » ne dit pas ce qu'on accepte
+
+C'est un **résumé d'état**, pas un choix — le cadrage le prenait pour un choix
+sélectionné par défaut, « ce qui est la preuve qu'il ne se comprenait pas ».
+
+Il devient : **« Tu acceptes les 8 familles autorisées. »** Et, juste dessous, le
+lien vers ce qui est **interdit** — déplié SUR PLACE, parce qu'un tunnel de
+création perdrait son brouillon de vue si on en sortait.
+
+**Le texte des interdits existait déjà** dans `tripDetail.conditions.prohibited*`
+(la fiche publique du trajet) : on le LIT, on n'en écrit pas une onzième copie.
+Même pratique que les familles, lues dans `search.families.*` depuis D102.
+
+**La voix reste le tutoiement**, et c'est un écart assumé au cadrage, qui
+proposait « J'accepte toutes les catégories autorisées » : tout l'écran dit
+« ton prix », « tes kilos », « ce que tu acceptes ». *Une seule phrase à la
+première personne au milieu d'un écran à la deuxième se lit comme une erreur de
+copier-coller.*
+
+## ③ « Supplément » n'était pas coupé par sa largeur
+
+```ts
+pastille: { flex: 1, … }   // ← la cause
+```
+
+`flex: 1` vaut `flexGrow:1 flexShrink:1 flexBasis:0%` : **la base à zéro écrase
+le contenu**, le `flexShrink:1` l'autorise. Les trois pastilles se partageaient
+le tiers **exact** de la rangée.
+
+Mesuré à 390 pt d'écran : `390 − 2×16 − 2×16 − 2×12 = ~302`, `÷ 3 = ~100 pt`,
+moins `2×12` de padding → **~76 pt pour un mot qui en mesure 78**. Et le rapport
+empire **à chaque cran de Dynamic Type**.
+
+```ts
+choix:    { flexWrap: 'wrap', … }
+pastille: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minHeight: 44, … }
+```
+
+`flexGrow` répartit la place **restante**, `flexBasis:'auto'` laisse le contenu
+dire sa largeur, `flexShrink:0` interdit de l'écraser — c'est ce dernier qui
+remplace la coupure par un **retour à la ligne**. À grande police, la troisième
+pastille passe dessous, **entière**, en gardant ses 44 pt.
+
+**Pas de `numberOfLines={1}`** : il remplacerait une coupure par des points de
+suspension. *On ne corrige pas un texte tronqué en le tronquant mieux.*
+
+> **La fiche qui garde cela est honnête sur ce qu'elle garde** : elle lit la
+> SOURCE, donc elle voit une forme, jamais un rendu (frontière A223). Elle ne
+> prouve pas que le mot tient à l'écran — seul l'iPhone le prouve. Elle empêche
+> le **retour en arrière**, qui est l'autre moitié du travail : `flex: 1` est le
+> réflexe de quiconque veut « trois boutons de même largeur ».
+
+## ④ Un pourcentage ne se décide pas, il se constate en monnaie
+
+Le Voyageur réglait « +20 % » sans jamais voir d'euros ; l'Expéditeur, lui, ne
+voit que des euros. Chaque supplément dit maintenant son effet **sur le colis de
+référence de 2 kg** :
+
+```ts
+familySurchargeExtraCents(pricePerKgCents, surchargePct, weightKg?)
+```
+
+Ajouté dans `pricing-example.ts` — donc **dans les deux copies, à l'octet près**.
+Il soustrait deux **TOTAUX** et non deux transports : le supplément porte sur le
+transport (D14/CAT-03), la commission suit mécaniquement, et le nombre rendu est
+bien l'écart que l'Expéditeur paie, **plancher de commission compris**.
+
+C'est aussi la réponse au point du cadrage refusé en D227 (3B) — une jauge de
+positionnement sur un supplément : un pourcentage appliqué à un prix déjà
+positionné n'a ni corridor ni médiane.
+
+## Où les nouveaux mots sont câblés, et où ils ne le sont pas
+
+| écran | front | état |
+|---|---|---|
+| création, étape « Ce que tu acceptes » | mobile + site | **câblé** |
+| création, récapitulatif | mobile + site | **câblé** |
+| fiche publique du trajet | mobile + site | **câblé** |
+| liste de réservations, expéditions, recherche | les deux | **libellé NEUTRE** — le mode n'y est pas porté |
+
+Le neutre n'est **jamais faux**. Câbler le mode partout demanderait de le
+remonter dans des vues qui ne le portent pas : **nommé ici, pas commis ici.**
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 401 / 152 | **3 420 / 154** |
+| user-ui | 931 / 56 | **942 / 57** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **inchangés** |
+
+Aucun service, aucun contrat, aucune migration.
+
+---
+
+# D229 — Le trajet prend la route — 05/12/2026
+
+*Lot 4 de 4 du chantier « création de trajet », pris avant le lot 3 parce qu'il
+est borné. Branche `feat/trajet-en-ligne`.*
+
+## Le constat : l'écran de fin ne montrait pas ce qu'il venait de créer
+
+Une coche, un titre, trois boutons — alors que **le produit tout entier est un
+itinéraire**. Le Voyageur sortait d'un tunnel de sept écrans sans jamais voir
+apparaître ce qu'il avait publié.
+
+## Ce qui a été REFUSÉ : remplacer la célébration de la maison
+
+La page porte depuis **D152** et **D162** la marque de réussite, son auréole et
+la volée de pastilles. Cette célébration a été **arbitrée en recette par D220**
+et elle est **partagée** avec la remise du colis et avec le site
+(`@packages/reussite/mesures`, D183).
+
+> *Remplacer l'effet ici seulement ferait diverger trois écrans qu'un lot a mis
+> d'accord.* Et *cinq fois dans la journée du 05/12, la réponse était déjà dans
+> le dépôt* (D220 ⑥).
+
+**L'effet demandé s'AJOUTE donc en amont** : le trajet prend vie, puis la maison
+célèbre.
+
+## Trois concepts, et ce qui les départage
+
+| | concept | pourquoi il perd |
+|---|---|---|
+| ① | **La ligne qui s'allume** — les deux villes, un trait qui se trace de l'une à l'autre, la marque qui se pose à l'arrivée | — |
+| ② | **L'annonce qui se montre** — la carte du trajet s'assemble, des points de demande convergent vers elle | **emprunte les points** du rail du voyage (D219) |
+| ③ | **Les kilos qui s'ouvrent** — la capacité et le gain se comptent de zéro | **emprunte le compteur** de la barre de gain |
+
+**Le critère n'est pas le goût, c'est la collision de vocabulaire.** Le rail du
+voyage est déjà vertical, par crans, avec un point mangue qui progresse. Une
+ligne horizontale, continue, **en un seul trait**, n'emprunte à aucun effet
+existant — et elle montre la seule chose dont l'écran parle : **l'itinéraire est
+en ligne.**
+
+**Recommandé et appliqué : ①.**
+
+## La séquence, et pourquoi son total est CALCULÉ
+
+```
+villes (220 ms) → ligne (900 ms) → marque + auréole (120 + 420 ms) → volée
+                                                     total = 1 660 ms
+```
+
+Dans la fenêtre demandée de **1,5 à 2,5 s**, et une fiche la tient **aux deux
+bornes** :
+
+```ts
+export function dureeTotaleDeLaSequenceMs(): number {
+  return DUREE_DES_VILLES_MS + DUREE_DE_LA_LIGNE_MS
+       + RETARD_DE_LAUREOLE_MS + DUREE_DE_LAUREOLE_MS;
+}
+```
+
+> Un effet se règle **durée par durée**, et chaque réglage est défendable seul ;
+> c'est la **somme** qui déborde, et personne ne l'additionne en relisant.
+
+Un total recopié se périmerait au premier réglage. La fiche porte aussi son
+**contre-essai** : une durée doublée ferait bien sortir la séquence de la
+fenêtre.
+
+## Les durées vivent dans le paquet partagé, pas dans le CSS
+
+`@packages/reussite/mesures` est importé par **les deux fronts** — *deux fronts
+qui célèbrent à des rythmes différents sont deux produits* (D183). Côté site,
+elles descendent dans la feuille de style par **deux variables personnalisées** :
+
+```tsx
+style={{ "--yamba-trace-duree": `${DUREE_DE_LA_LIGNE_MS}ms`,
+         "--yamba-trace-retard": `${DUREE_DES_VILLES_MS}ms` }}
+```
+
+et une fiche interdit tout `Nms` littéral dans la règle `.yamba-trace`.
+
+> *Un nombre recopié dans une feuille de style est un nombre que personne ne
+> vient plus mettre à jour* — et c'est ainsi que deux fronts cessent de célébrer
+> au même rythme.
+
+## Trois détails techniques qui ne se lisent pas
+
+### ① `scaleX`, jamais `width`
+
+Le pilote natif (`useNativeDriver`) et le compositeur du navigateur n'animent
+que `transform` et `opacity`. Une largeur qui grandit repasse par le pont
+JavaScript / par la mise en page, et **saute** sur un écran qui vient de faire
+une requête réseau.
+
+### ② React Native n'a pas de `transform-origin`
+
+Le trait doit grandir **depuis la gauche**, sinon il part du centre vers les
+deux villes à la fois — ce qui ne raconte aucun voyage. Le CSS le dit en un mot
+(`transform-origin: left`) ; React Native demande une compensation :
+
+```ts
+transform: [
+  { translateX: -LARGEUR / 2 },
+  { scaleX: ligne },
+  { translateX: LARGEUR / 2 },
+]
+```
+
+### ③ Interruptible veut dire « saute à la fin », pas « annule »
+
+```ts
+export function etatFinalApresInterruption() { return { ligne: 1, villes: 1 }; }
+```
+
+L'état final est le même par tous les chemins (D220 ⑧). **Si une interruption
+rendait `0`, toucher l'écran EFFACERAIT le trajet dessiné.** La fonction existe
+pour que cette règle ait une fiche plutôt que de vivre comme un `if` dans un
+gestionnaire de geste, et la fiche vérifie qu'elle **coïncide avec l'état
+« mouvement réduit »**.
+
+## « Réduire les animations » et « Vibrations » : deux réglages, deux règles
+
+| | mouvement réduit | vibration |
+|---|---|---|
+| la ligne | **tracée d'emblée** | — |
+| les villes | **posées** | — |
+| la marque | **posée, finie** | **elle vibre** |
+| l'auréole | absente | — |
+| la volée | absente | — |
+
+*Le réglage demande de ne rien faire bouger, pas de retirer ce qui informe* : une
+ligne qui relie deux villes **porte** une information, une pastille n'en porte
+aucune. Et *une vibration n'est pas un mouvement* (D152 1C) — elle suit le
+réglage « Vibrations » (D217), via `@/lib/haptique`, **seul importateur
+d'`expo-haptics` du dépôt**, ce qu'une fiche vérifie sur le nouveau composant.
+
+## Le partage, et pourquoi il ne porte AUCUN lien
+
+L'écran gagne « Partager mon trajet ». C'est le vrai manque : **un Voyageur
+remplit ses kilos par son propre réseau avant de les remplir par la recherche**,
+et l'écran où il est le plus disponible n'avait aucun moyen de le faire — alors
+que `Share` est déjà employé pour le lien de suivi.
+
+**Le message part sans URL**, et une fiche l'exige (`not.toMatch(/https?:\/\//)`
+sur les deux locales) : le lien universel est une **dette d'infrastructure
+nommée** (D214 — `apple-app-site-association`, `assetlinks.json`, un domaine
+HTTPS public).
+
+> *Un partage qui promet une page que personne ne peut ouvrir est pire qu'un
+> partage absent.*
+
+L'adresse s'ajoutera d'une variable le jour où le domaine existera.
+
+## L'ordre des actions : examiné et GARDÉ
+
+« Publier le retour » reste **principal quand un retour est en attente**, et la
+raison est déjà écrite dans l'en-tête de l'écran : *c'est le seul moment où le
+Voyageur est à la fois convaincu et disponible.* Le partage se range en
+**secondaire** à côté de « Voir mon trajet », « Terminer » reste tertiaire.
+
+> *Une hiérarchie défendue par écrit ne se renverse pas sans mesure nouvelle*
+> (précédent D104, où welcome et la porte d'identité gardent des actions
+> principales différentes **pour des intentions différentes**).
+
+## Un défaut attrapé par la CI, et le contrôle qui l'a vu
+
+`TypeScript (fiches de test)` a rougi sur **PR #561** : une constante `LOIN`
+restée orpheline du déplacement de la section ⑤ vers `price-gauge.spec.ts`.
+
+**C'est le seul des neuf contrôles TypeScript qui voie les `.spec.ts`** — les
+`tsconfig.app.json` excluent `src/**/*.spec.ts` — et Jest, lui, ne se plaint pas
+d'une constante inutilisée. *Un défaut qui ne vit que dans une fiche est
+invisible à tout le reste de la CI* (mesuré le 18/09 : 53 erreurs pendant que la
+CI était verte).
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 420 / 154 | **3 439 / 155** |
+| user-ui | 942 / 57 | **949 / 57** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **inchangés** |
+
+Aucun service, aucun contrat, aucune migration.

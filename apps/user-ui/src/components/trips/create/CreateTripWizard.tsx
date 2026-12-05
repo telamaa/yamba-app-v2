@@ -65,7 +65,10 @@ export default function CreateTripWizard() {
    * moment du succès, AVANT d'effacer le brouillon — après, il n'y aurait
    * plus rien à inverser.
    */
-  const [publie, setPublie] = useState<{ retour: Draft | null } | null>(null);
+  /** D229 — la route publiée accompagne le retour : le panneau de fin la TRACE. */
+  const [publie, setPublie] = useState<
+    { retour: Draft | null; route: { from: string; to: string } | null } | null
+  >(null);
 
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [shakeFields, setShakeFields] = useState(false);
@@ -215,9 +218,17 @@ export default function CreateTripWizard() {
             // d'une seconde et demie fermait la seule porte qui valait la
             // peine d'être ouverte (D111).
             const retour = retourPossible(draft) ? preparerLeRetour(draft) : null;
+            // D229 — les deux villes sont lues AVANT l'effacement du brouillon,
+            // pour la même raison que le retour : après, il n'y a plus rien à
+            // lire. *Ce qu'on veut montrer après un effacement se capture
+            // avant.*
+            const route =
+              draft.fromPlace?.city && draft.toPlace?.city
+                ? { from: draft.fromPlace.city, to: draft.toPlace.city }
+                : null;
             clearDraft();
             triggerConfetti();
-            setPublie({ retour });
+            setPublie({ retour, route });
           },
           onError: (err: any) => {
             const message = messageDuRefus(
@@ -273,6 +284,7 @@ export default function CreateTripWizard() {
               <TripPublishedPanel
                 copy={copy}
                 canPublishReturn={publie.retour !== null}
+                route={publie.route}
                 onPublishReturnAction={() => {
                   if (publie.retour === null) return;
                   setDraft(publie.retour);

@@ -425,3 +425,79 @@ describe('⑥ l’alias du paquet est déclaré dans les SEPT endroits', () => {
     expect(include).toContain(CIBLE);
   });
 });
+
+/* ═══════════════════════════════════════════════════════════════════════ */
+
+describe('⑦ D229 — le trait du trajet, et ses durées qui ne sont PAS dans le CSS', () => {
+  const css = (): string => lire(SITE, 'src/app/global.css');
+  const panneau = (): string =>
+    lire(SITE, 'src/components/trips/create/TripPublishedPanel.tsx');
+
+  it('le trait se trace depuis la GAUCHE, jamais depuis son centre', () => {
+    // Sans `transform-origin: left`, le trait grandirait vers les DEUX villes à
+    // la fois — ce qui ne raconte aucun voyage. C'est le pendant exact du
+    // double `translateX` du téléphone, qui n'a pas d'origine de transformation.
+    const bloc = nu(css());
+    const debut = bloc.indexOf('.yamba-trace {');
+    expect(debut).toBeGreaterThan(-1);
+    const regle = bloc.slice(debut, bloc.indexOf('}', debut));
+    expect(regle).toContain('transform-origin: left');
+  });
+
+  it('il anime `transform`, jamais une LARGEUR', () => {
+    const bloc = nu(css());
+    const debut = bloc.indexOf('@keyframes yambaTrace');
+    expect(debut).toBeGreaterThan(-1);
+    const image = bloc.slice(debut, bloc.indexOf('}\n}', debut));
+    expect(image).toContain('scaleX');
+    expect(image).not.toMatch(/\bwidth\s*:/);
+  });
+
+  it('AUCUNE durée n’est écrite dans la feuille de style', () => {
+    /**
+     * *Un nombre recopié dans une feuille de style est un nombre que personne
+     * ne vient plus mettre à jour* — et c'est ainsi que deux fronts cessent de
+     * célébrer au même rythme. Les durées descendent du paquet partagé par
+     * deux variables personnalisées.
+     */
+    const bloc = nu(css());
+    const debut = bloc.indexOf('.yamba-trace {');
+    const regle = bloc.slice(debut, bloc.indexOf('}', debut));
+    expect(regle).toContain('var(--yamba-trace-duree)');
+    expect(regle).toContain('var(--yamba-trace-retard)');
+    expect(regle).not.toMatch(/\b\d+ms\b/);
+  });
+
+  it('et le composant les pose depuis `@packages/reussite/mesures`', () => {
+    const source = panneau();
+    expect(source).toMatch(/DUREE_DE_LA_LIGNE_MS/);
+    expect(source).toMatch(/DUREE_DES_VILLES_MS/);
+    expect(source).toMatch(/from "@packages\/reussite\/mesures"/);
+  });
+
+  it('mouvement réduit : le trait est TRACÉ, pas effacé', () => {
+    // Même arbitrage que la marque : *le réglage demande de ne rien faire
+    // bouger, pas de retirer ce qui informe.* Une ligne qui relie deux villes
+    // porte une information ; l'auréole, elle, disparaît.
+    const bloc = nu(css());
+    const debut = bloc.lastIndexOf('@media (prefers-reduced-motion: reduce)');
+    expect(debut).toBeGreaterThan(-1);
+    const morceau = bloc.slice(debut);
+    expect(morceau).toContain('.yamba-trace');
+    expect(morceau).toContain('scaleX(1)');
+    expect(morceau).not.toContain('.yamba-trace { display: none');
+  });
+
+  it('le trait est DÉCORATIF : il n’est pas lu deux fois', () => {
+    // Les deux villes sont déjà dites par le titre et le récapitulatif.
+    const source = panneau();
+    const debut = source.indexOf('yamba-trace');
+    expect(debut).toBeGreaterThan(-1);
+    // L'`aria-hidden` est sur le conteneur, AVANT le trait : on remonte.
+    expect(source.slice(0, debut)).toMatch(/aria-hidden/);
+  });
+
+  it('et la célébration de MAISON est toujours là — elle n’est pas remplacée', () => {
+    expect(panneau()).toMatch(/<MarqueDeReussite/);
+  });
+});

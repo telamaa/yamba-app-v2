@@ -63,7 +63,10 @@ export default function CreateTripMobile() {
 
   /** D111 — même fin que le grand formulaire : le retour, préparé avant
    *  l'effacement du brouillon, et plus aucune redirection automatique. */
-  const [publie, setPublie] = useState<{ retour: Draft | null } | null>(null);
+  /** D229 — la route publiée accompagne le retour : le panneau de fin la TRACE. */
+  const [publie, setPublie] = useState<
+    { retour: Draft | null; route: { from: string; to: string } | null } | null
+  >(null);
 
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [showExitGuard, setShowExitGuard] = useState(false);
@@ -234,8 +237,14 @@ export default function CreateTripMobile() {
         {
           onSuccess: () => {
             const retour = retourPossible(draft) ? preparerLeRetour(draft) : null;
+            // D229 — lu AVANT l'effacement, comme le retour : après, il n'y a
+            // plus rien à lire.
+            const route =
+              draft.fromPlace?.city && draft.toPlace?.city
+                ? { from: draft.fromPlace.city, to: draft.toPlace.city }
+                : null;
             clearDraft();
-            setPublie({ retour });
+            setPublie({ retour, route });
           },
           onError: (err: any) => {
             const message = messageDuRefus(isFr, err, isFr ? "Erreur lors de la publication" : "Failed to publish trip");
@@ -281,6 +290,7 @@ export default function CreateTripMobile() {
           <TripPublishedPanel
             copy={copy}
             canPublishReturn={publie.retour !== null}
+            route={publie.route}
             onPublishReturnAction={() => {
               if (publie.retour === null) return;
               setDraft(publie.retour);

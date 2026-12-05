@@ -30,27 +30,70 @@
  *
  * `MarqueDeReussite` porte le mouvement, et ses mesures viennent de
  * `@packages/reussite/mesures`, que le téléphone lit aussi.
+ *
+ * ── D229 — L'ITINÉRAIRE PREND LA ROUTE, PUIS LA MAISON CÉLÈBRE ─────────────
+ * Le panneau ne disait rien de ce qui venait d'être CRÉÉ : une marque et un
+ * titre, alors que le produit tout entier est un itinéraire. La ligne se trace
+ * d'abord, la marque se pose ensuite — elle n'est PAS remplacée.
+ *
+ * **Les durées ne sont pas écrites dans le CSS** : elles descendent du paquet
+ * partagé par deux variables personnalisées. *Un nombre recopié dans une
+ * feuille de style est un nombre que personne ne vient plus mettre à jour* —
+ * et c'est ainsi que deux fronts cessent de célébrer au même rythme.
  */
 import type { CreateTripCopy } from "./create-trip.types";
 
 import { MarqueDeReussite } from "@/components/ui/MarqueDeReussite";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import {
+  DUREE_DES_VILLES_MS,
+  DUREE_DE_LA_LIGNE_MS,
+} from "@packages/reussite/mesures";
 
 
 export function TripPublishedPanel({
   copy,
   canPublishReturn,
+  route,
   onPublishReturnAction,
   onSeeTripsAction,
 }: {
   copy: CreateTripCopy;
   /** Faux quand l'aller n'avait pas ses deux villes : rien à inverser. */
   canPublishReturn: boolean;
+  /** D229 — les deux villes du trajet publié. `null` quand on ne les a pas. */
+  route: { from: string; to: string } | null;
   onPublishReturnAction: () => void;
   onSeeTripsAction: () => void;
 }) {
   return (
     <div className="py-6 text-center">
+      {/* D229 — décoratif : les deux villes sont déjà dites par le titre et le
+          récapitulatif. Un lecteur d'écran qui les entendrait ici aussi
+          lirait un bégaiement. */}
+      {route !== null && (
+        <div aria-hidden className="mx-auto mb-5 flex items-center justify-center gap-3">
+          <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+            {route.from}
+          </span>
+          <span className="h-[2px] w-[180px] overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <span
+              className="yamba-trace block h-full w-full rounded-full"
+              style={
+                {
+                  backgroundColor: MANGO.repos,
+                  "--yamba-trace-duree": `${DUREE_DE_LA_LIGNE_MS}ms`,
+                  "--yamba-trace-retard": `${DUREE_DES_VILLES_MS}ms`,
+                } as React.CSSProperties
+              }
+            />
+          </span>
+          <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">
+            {route.to}
+          </span>
+        </div>
+      )}
+
       <MarqueDeReussite annonce={copy.publishedTitle} />
 
       <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
