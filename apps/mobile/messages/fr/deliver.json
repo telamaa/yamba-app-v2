@@ -32,7 +32,6 @@
       "FLIGHT_DEPARTED": "L'avion a décollé",
       "FLIGHT_ARRIVED": "L'avion a atterri"
     },
-    "confirm": "Confirmer : {step}",
     "allDone": "Tout est dit. Il ne reste que la remise.",
     "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis."
   },

@@ -35846,3 +35846,116 @@ retirera la prop, ça rougisse ici et non sur le téléphone d'un membre.
   prochain versement vit dans l'un, l'écran qui porte son nom dans l'autre) :
   même arbitrage.
 - **Non vu sur appareil** : les deux écrans sont derrière la porte d'identité.
+
+---
+
+# D211 — Un refus qui se répare — 05/12/2026
+
+**Branche** `fix/un-refus-qui-se-repare` · **Portée** mobile seul.
+
+## Ce que le pari d'A209 exige
+
+Le dépôt a tranché : *« pas de bouton désactivé : il dit ce qui le retient »*.
+Tout le refus repose donc sur **une phrase**. Elle doit donc être :
+
+1. **lisible** — D208 l'a corrigé (le rouge était à 4,35 : 1 sur fond sombre) ;
+2. **là où le geste se répare** — et elle ne l'était pas.
+
+« Il manque 6 chiffres » s'affichait dans la **barre basse** ; les six cases
+sont en **haut** d'un écran qui défile.
+
+> *Sur un écran qui défile, on peut lire le reproche sans jamais voir la
+> cause.*
+
+## Ce que le module savait déjà, et ce qui lui manquait
+
+`manquesDeLaRemise` rendait les manques **dans l'ordre où l'écran les lit**, et
+son commentaire explique pourquoi le verrou passe avant le code. Il connaissait
+donc la cause ; **rien ne la reliait à un endroit**.
+
+```ts
+export type AncreDuManque = 'code' | 'photos' | 'barre';
+
+export function ancreDuManque(quoi: ManqueDeLaRemise['quoi']): AncreDuManque {
+  if (quoi === 'verrou' || quoi === 'code') return 'code';
+  return 'photos';
+}
+```
+
+Le verrou pointe la section du **code**, et non la barre : c'est la saisie qui
+est bloquée, et c'est là qu'on attend la fin du compte à rebours.
+
+> Il manquait une **ancre** — comme il manquait un **groupe** aux totaux de
+> D210 et une **icône** à ceux de D205. *Trois lots, trois fois la même forme :
+> l'écran décidait seul ce que le module pouvait dire.*
+
+Et presser le bouton **amène** à la cause (`scrollTo` sur la section mesurée) :
+un message posé hors de l'écran visible ne vaudrait pas mieux qu'un bouton
+muet, ce qu'A209 s'interdit précisément. Les deux messages portent
+`accessibilityLiveRegion="polite"` — *un texte qui apparaît sans être annoncé
+n'existe pas pour qui ne voit pas l'écran.*
+
+## On ne montre pas un compteur, on montre une variation
+
+« Encore 3 essais » s'affichait **dès le chargement**, sur six cases vides. Le
+nombre vient du serveur (A38) et il est juste — mais annoncer un quota d'échecs
+à quelqu'un qui n'a rien tapé transforme une information en **avertissement**.
+C'est D100 : *un signal toujours présent n'est pas un signal.*
+
+```ts
+export function essaisADire(initial: number | null, courant: number | null) {
+  if (courant === null) return null;
+  if (courant === 0) return 0;      // le zéro se dit TOUJOURS
+  if (initial === null) return null;
+  return courant < initial ? courant : null;
+}
+```
+
+Ni le serveur ni la règle ne bougent : l'écran retient le compte **à l'arrivée**
+(`useRef`, posé une seule fois) et compare. Le cas `courant === 0` rend `0` et
+non `null`, parce que « zéro essai restant » est le fait le plus important de
+l'écran et doit se dire même sur une app rouverte après un verrou.
+
+## Un seul verbe de validation par écran
+
+| Avant | Après |
+|---|---|
+| « **Confirmer** : Je suis à l'aéroport avec le colis » (section facultative) | « Je suis à l'aéroport avec le colis » |
+| « **Valider** la remise » (barre basse, libère l'argent) | inchangé |
+
+Les trois jalons sont **déjà** écrits à la première personne : le préfixe
+n'ajoutait rien et créait la collision. `milestones.confirm` devient une clé
+morte — **retirée des deux dictionnaires avec son usage**.
+
+## Le recours ressemble à un bouton
+
+« Appeler {prénom} » est la **seule** issue quand le code ne vient pas. C'était
+un `tone="quiet"` : fond transparent, pas de bordure — il se lisait comme une
+légende. Il passe au ton bordé, celui des gestes réels de l'écran.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 266 → 3 292** (146 suites) |
+| nouvelle fiche | `un-refus-qui-se-repare.spec.ts` (26) |
+| clés retirées | `milestones.confirm` (×2 langues) |
+| contre-essai | la fiche **rougit** si le message retourne dans la barre |
+
+## Un piège payé en route
+
+Le remplacement de la ligne de la barre a été un **non-op silencieux** : mon
+motif attendait `style={styles.erreur}`, que **D208 venait de remplacer** par
+`{ color: theme.refus }` dans la même journée. Le script n'a rien changé et n'a
+rien dit — c'est la fiche qui l'a attrapé.
+
+> *Un `replace` sans assertion est un non-op silencieux.* Tous les autres
+> remplacements de ce lot portaient un `assert s.count(...) == 1` ; celui-là
+> l'avait perdu.
+
+## Ce que le lot ne fait pas
+
+- Il ne touche **ni le serveur, ni `manquesDeLaRemise`** (dont l'ordre est
+  juste), **ni la règle d'A209** — qu'il sert au lieu de la contourner.
+- Il ne rend obligatoires ni les photos ni les jalons.
+- **Non vu sur appareil** : l'écran est derrière la porte d'identité.

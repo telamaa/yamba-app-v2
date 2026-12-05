@@ -193,3 +193,60 @@ export function versementDeLaReponse(brut: unknown): string | null {
   if (typeof valeur !== 'string') return null;
   return Number.isNaN(new Date(valeur).getTime()) ? null : valeur;
 }
+
+/* ── Où se répare ce qui manque (D211) ──────────────────────────────── */
+
+/**
+ * Les endroits de l'écran où un manque peut se réparer.
+ *
+ * `barre` est le FILET DE SÉCURITÉ, pas une destination : il n'existe que
+ * pour un manque qui n'aurait aucune section à lui. Une union sans lui
+ * obligerait l'écran à inventer quelque chose le jour où un cinquième manque
+ * apparaîtra — et ce qu'un écran invente, aucune fiche ne le lit.
+ */
+export type AncreDuManque = 'code' | 'photos' | 'barre';
+
+/**
+ * **OÙ SE RÉPARE CE MANQUE — et c'est la seule chose qui manquait au module.**
+ *
+ * `manquesDeLaRemise` savait déjà CE QUI retient l'envoi, et dans quel ordre.
+ * Ce qu'il ne disait pas, c'est **où le geste se refait** : la phrase
+ * s'affichait donc dans la barre basse, à cinq cents points des six cases
+ * qu'elle concerne. *Sur un écran qui défile, on peut lire le reproche sans
+ * jamais voir la cause.*
+ *
+ * Le verrou pointe la section du CODE, et non la barre : c'est la saisie qui
+ * est bloquée, et c'est là qu'on attend la fin du compte à rebours.
+ */
+export function ancreDuManque(quoi: ManqueDeLaRemise['quoi']): AncreDuManque {
+  if (quoi === 'verrou' || quoi === 'code') return 'code';
+  return 'photos';
+}
+
+/* ── Ce que le compteur d'essais a le droit de dire (D211) ──────────── */
+
+/**
+ * **ON NE MONTRE PAS UN COMPTEUR, ON MONTRE UNE VARIATION.**
+ *
+ * « Encore 3 essais » s'affichait dès le chargement, sur six cases vides :
+ * un quota d'échecs annoncé à quelqu'un qui n'a rien tapé n'est pas une
+ * information, c'est un avertissement. *Un signal toujours présent n'est pas
+ * un signal* (D100).
+ *
+ * Rien ne bouge côté serveur, ni dans la règle : l'écran connaît le compte
+ * **à l'arrivée** et le compte **courant**, et cette fonction dit s'il a
+ * BAISSÉ. Un `null` signifie « rien à dire » — jamais « zéro ».
+ *
+ * Le cas `courant === 0` rend `0` et non `null` : zéro essai restant est le
+ * fait le plus important de l'écran, et il doit se dire même si l'on n'a pas
+ * vu le compte de départ (une app rouverte après un verrou).
+ */
+export function essaisADire(
+  initial: number | null,
+  courant: number | null
+): number | null {
+  if (courant === null) return null;
+  if (courant === 0) return 0;
+  if (initial === null) return null;
+  return courant < initial ? courant : null;
+}
