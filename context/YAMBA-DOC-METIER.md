@@ -15324,3 +15324,54 @@ qu'elles passeront toutes par le même service.
 | 6 | Activer « Réduire les animations », garder « Vibrations » | l'animation disparaît, **la vibration reste** |
 | 7 | Chercher un réglage « Vibrations » sur le site | **il n'y en a pas** |
 | 8 | Ajouter un `import 'expo-haptics'` dans un écran | **la fiche rougit**, en nommant le fichier |
+
+# D218 — Une seule étagère de photos — 05/12/2026
+
+Lot 2 de 4 du chantier « Remise du colis ».
+
+La demande disait : *« La photo de la remise doit être identique au composant
+“Photo du colis” de la page Le contenu : même composant partagé, pas une
+copie. »*
+
+**La mesure a trouvé l'inverse.** « Remise » et « Prise en charge » utilisent
+déjà le composant partagé. Ce sont **« Le contenu »** et **« Signalement »** qui
+tiennent chacun une copie du geste écrite à la main — et le dépôt l'avait déjà
+noté, compté et motivé dans une fiche, dont l'une des deux raisons dit mot pour
+mot : *« c'est de cet écran que `usePhotos` a été extrait (D115) sans le
+réécrire »*.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-PHOTO-1** | Le geste « choisir une ou plusieurs images » a **un seul** domicile dans l'application. |
+| **RG-PHOTO-2** | La permission se demande **au geste**, jamais à l'ouverture de l'écran, et **séparément par source** : accepter l'appareil photo n'ouvre pas la photothèque. |
+| **RG-PHOTO-3** | Un refus de permission et une annulation sont des **réponses**, pas des pannes : ils se rendent, ils ne lèvent pas. |
+| **RG-PHOTO-4** | Le nombre de places restantes est relu **après** la permission : celui d'avant serait périmé. |
+| **RG-PHOTO-5** | Un téléversement échoué se **réessaie** sur place ; il ne demande pas de retirer puis de rechoisir. |
+| **RG-PHOTO-6** | Chaque écran garde **son** plafond — 5 pour le contenu et le signalement, 2 pour la remise : trois limites métier distinctes. |
+| **RG-PHOTO-7** | « Le contenu » ne téléverse pas : ses photos entrent dans le brouillon et partent à l'étape ⑦ du tunnel. |
+| **RG-PHOTO-8** | Dans « Le contenu », le rôle d'une photo se déduit de son **rang** : 1ʳᵉ = contenu déballé, 2ᵉ = colis emballé, suivantes libres. |
+
+## Ce que le membre voit
+
+Sur **Signalement**, le choix de la source passe de la feuille système à **deux
+boutons** — « Prendre une photo » et « Choisir une photo » — exactement comme
+sur « Remise » et « Prise en charge ». Une photo dont l'envoi échoue se touche
+pour réessayer, et le message l'annonce : il disait jusqu'ici « Retire-la et
+réessaie », qui décrivait le contournement faute de mieux.
+
+Sur **Le contenu**, rien ne change à l'écran.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Signalement → ajouter une photo | **deux boutons**, pas de feuille |
+| 2 | Signalement → couper le réseau, ajouter une photo | échec affiché, **toucher la photo relance l'envoi** |
+| 3 | Signalement → 5 photos | les boutons d'ajout **disparaissent** |
+| 4 | Signalement → refuser l'appareil photo | l'alerte système renvoie aux **réglages du téléphone** |
+| 5 | Le contenu → 2 photos puis ouvrir le récapitulatif | 1ʳᵉ = contenu, 2ᵉ = emballage, **inchangé** |
+| 6 | Le contenu → 5 photos | plus d'ajout possible |
+| 7 | Le contenu → réserver | les photos partent **à l'envoi**, pas à la sélection |
+| 8 | Ajouter un appel direct à `expo-image-picker` dans un écran | **deux fiches rougissent**, en nommant le fichier |

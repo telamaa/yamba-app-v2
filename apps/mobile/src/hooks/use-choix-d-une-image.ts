@@ -13,9 +13,14 @@
  * trois lignes et **ses deux appelants ne changent pas d'une ligne**.
  *
  * Et c'est un balayage du dépôt qui l'a exigé : `prise-en-charge.spec.ts` ④
- * refuse qu'un écran appelle `launchImageLibraryAsync` hors de deux exceptions
+ * refuse qu'un écran appelle `launchImageLibraryAsync` hors d'exceptions
  * nommées et comptées. *Un garde-fou qui force une factorisation au bon moment
  * vaut mieux qu'une note de dette.*
+ *
+ * **D218 est allé un cran plus loin** : l'appel lui-même est descendu dans
+ * `@/lib/choix-dimages`, seul importateur d'`expo-image-picker` du dépôt. Ce
+ * hook garde ce qui lui appartient — UNE image, son téléversement, son état
+ * d'envoi et son erreur — et le recadrage carré se demande au geste.
  *
  * ── CE QU'IL NE CONNAÎT PAS ─────────────────────────────────────────────────
  * Aucun dictionnaire (le refus de permission remonte par `onRefus`, l'appelant
@@ -23,8 +28,9 @@
  * résultat du téléversement et s'arrête. *Une fonction qui fait les deux finit
  * par décider pour les deux.*
  */
-import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
+
+import { choisirDesImages } from '@/lib/choix-dimages';
 
 import type { UploadFailureCode } from '@/lib/api/upload.api';
 
@@ -53,27 +59,21 @@ export function useChoixDUneImage<T>({ televerser, onRefus, carre = false }: Cho
   const choisir = useCallback(async (): Promise<T | null> => {
     // LA PERMISSION SE DEMANDE AU GESTE, jamais au montage : un écran qui
     // réclame l'accès aux photos en s'ouvrant se fait refuser (D115).
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
+    const issue = await choisirDesImages({ source: 'photothèque', carre });
+    if (issue.issue === 'refus') {
       onRefus();
       return null;
     }
-    const choix = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-      ...(carre ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : {}),
-    });
-    if (choix.canceled) return null;
-    const asset = choix.assets[0];
+    const asset = issue.issue === 'images' ? issue.images[0] : undefined;
     if (!asset) return null;
 
     setErreur(null);
     setEnvoiEnCours(true);
     const resultat = await televerser({
       uri: asset.uri,
-      mimeType: asset.mimeType ?? null,
-      fileName: asset.fileName ?? null,
-      sizeBytes: asset.fileSize ?? null,
+      mimeType: asset.mimeType,
+      fileName: asset.fileName,
+      sizeBytes: asset.sizeBytes,
     });
     setEnvoiEnCours(false);
     if (resultat.ok) return resultat.valeur;

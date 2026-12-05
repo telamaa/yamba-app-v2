@@ -12,6 +12,8 @@
  * `@packages/api-contracts` embarque zod. Toute divergence serait un bug ici
  * — le serveur reste seul juge et refuse ce qui sort de ses listes.
  */
+import { photosPretes, type PhotoLocale } from './photos';
+
 
 /* ── Les listes FERMÉES du contrat ───────────────────────────────────────── */
 
@@ -89,25 +91,20 @@ export function describeDescription(text: string): DescriptionState {
  * rester aucun téléversement en vol — `POST /deals/:id/dispute` n'accepte que
  * des URL.
  */
-export type ReportPhoto = {
-  /** L'URI locale : unique sur l'appareil, et seule identité avant ImageKit. */
-  id: string;
-  uri: string;
-  uploading: boolean;
-  /** L'URL publique, une fois en ligne. */
-  url: string | null;
-  /** Le code d'échec à traduire (`INVALID_TYPE`, `TOO_LARGE`, `FAILED`). */
-  errorCode: string | null;
-};
-
-export function photoSlotsLeft(photos: readonly ReportPhoto[]): number {
-  return Math.max(0, PHOTOS_MAX - photos.length);
-}
-
-/** Toutes en ligne, aucune en vol, aucune en échec (RG-P-13 : rien à moitié fait). */
-export function photosReady(photos: readonly ReportPhoto[]): boolean {
-  return photos.every((p) => p.url !== null && !p.uploading && p.errorCode === null);
-}
+/**
+ * **D218 — CE TYPE ÉTAIT `PhotoLocale`, AU COMMENTAIRE PRÈS.** `lib/photos.ts`
+ * a été extrait pour `usePhotos` (D115) à partir de CET écran, et n'y est
+ * jamais revenu : deux déclarations identiques, et deux fonctions —
+ * `photoSlotsLeft`, `photosReady` — qui étaient mot pour mot `placesLibres` et
+ * `photosPretes`.
+ *
+ * *Une source de vérité qu'on n'importe pas est un commentaire* (D110).
+ *
+ * L'alias reste pour que les appelants et la fiche de ce module ne bougent
+ * pas : *un déménagement de règle ne doit pas se payer en renommages chez ses
+ * appelants* (D147).
+ */
+export type ReportPhoto = PhotoLocale;
 
 /* ── L'envoi ────────────────────────────────────────────────────────────── */
 
@@ -130,7 +127,7 @@ export function reportBlockers(form: ReportForm): ReportBlocker[] {
   const blockers: ReportBlocker[] = [];
   if (form.category === null) blockers.push('category');
   if (!describeDescription(form.description).ok) blockers.push('description');
-  if (!photosReady(form.photos)) blockers.push('photos');
+  if (!photosPretes(form.photos)) blockers.push('photos');
   if (!form.pledgeAccepted) blockers.push('pledge');
   return blockers;
 }

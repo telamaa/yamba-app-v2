@@ -307,8 +307,6 @@
     "photos": {
       "title": "Ajoute des preuves",
       "hint": "Photos du contenu reçu, du dommage, de l'emballage. Jusqu'à {max} photos, {maxMb} Mo chacune.",
-      "add": "Ajouter une photo",
-      "cancel": "Annuler",
       "ask": "Demande-les à {recipientFirstName} si tu ne les as pas.",
       "camera": "Prendre une photo",
       "library": "Choisir une photo",
@@ -317,12 +315,13 @@
       "errors": {
         "INVALID_TYPE": "Format non accepté — JPEG, PNG, HEIC ou WebP.",
         "TOO_LARGE": "Photo trop lourde ({maxMb} Mo maximum).",
-        "FAILED": "Envoi échoué. Retire-la et réessaie."
+        "FAILED": "Envoi échoué. Touche la photo pour réessayer."
       },
       "permissionTitle": "Accès aux photos refusé",
       "permissionBody": "Autorise l'accès aux photos dans les réglages du téléphone pour joindre une preuve.",
       "cameraDeniedTitle": "Appareil photo refusé",
-      "cameraDeniedBody": "Autorise l'appareil photo dans les réglages du téléphone, ou choisis une photo déjà prise."
+      "cameraDeniedBody": "Autorise l'appareil photo dans les réglages du téléphone, ou choisis une photo déjà prise.",
+      "retry": "Réessayer"
     },
     "outcome": {
       "title": "Ce qui te paraîtrait juste",

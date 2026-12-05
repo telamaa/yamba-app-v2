@@ -15,7 +15,6 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -33,6 +32,7 @@ import { currentPricingParams, loadPricingParams } from '@/lib/api/pricing.api';
 import { getPublicTrip, type PublicTrip } from '@/lib/api/trip.api';
 import { setBookingDraft, useBookingDraft } from '@/lib/booking-draft';
 import { quoteDraft, validateContentStep } from '@/lib/booking-rules';
+import { choisirDesImages, type SourceDImage } from '@/lib/choix-dimages';
 import { formatPrice } from '@/lib/trip-format';
 import { revenir } from '@/lib/revenir';
 
@@ -83,54 +83,43 @@ export default function BookingContentScreen() {
    * colis qu'on a sous la main est le geste NATUREL. N'offrir que la
    * photothèque obligeait à sortir de l'app, prendre la photo, revenir.
    *
-   * La permission se demande AU GESTE, jamais au montage de l'écran, et
-   * séparément pour chaque source : accepter l'appareil photo ne doit pas
-   * donner accès à toute la photothèque.
+   * **D218 — LE GESTE EST PARTAGÉ, L'ÉTAT NE L'EST PAS.** La permission par
+   * source, les deux lancements et l'identité locale vivent dans
+   * `@/lib/choix-dimages`. Mais cet écran **ne peut pas** prendre `usePhotos` :
+   * il ne téléverse rien — les photos entrent dans le brouillon et partent à
+   * l'étape ⑦ — et il dérive un `context` MÉTIER du rang. *Quand deux écrans
+   * partagent un geste mais pas un état, c'est le geste qui descend.*
    */
   const pickFrom = useCallback(
-    async (source: 'camera' | 'library') => {
-      if (draft.photos.length >= MAX_PHOTOS) return;
-      const permission =
-        source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
+    async (source: SourceDImage) => {
+      const issue = await choisirDesImages({
+        source,
+        // Relu APRÈS la permission : le brouillon a pu bouger entre-temps.
+        places: () => MAX_PHOTOS - draft.photos.length,
+      });
+      if (issue.issue === 'refus') {
         Alert.alert(
-          t(source === 'camera' ? 'content.cameraDeniedTitle' : 'content.permissionTitle'),
-          t(source === 'camera' ? 'content.cameraDeniedBody' : 'content.permissionBody')
+          t(issue.source === 'camera' ? 'content.cameraDeniedTitle' : 'content.permissionTitle'),
+          t(issue.source === 'camera' ? 'content.cameraDeniedBody' : 'content.permissionBody')
         );
         return;
       }
-      const result =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              quality: 0.8,
-              selectionLimit: MAX_PHOTOS - draft.photos.length,
-              allowsMultipleSelection: true,
-            });
-      if (result.canceled) return;
-    // Le CONTEXTE se déduit du rang, comme le dit l'aide juste en dessous : la
-    // première photo montre le contenu déballé, la deuxième le colis emballé.
-    // Les suivantes sont libres. L'URI locale sert d'identifiant — elle est
-    // unique sur l'appareil, et la photo n'a pas encore d'identité serveur.
-      const added = result.assets.map((asset, i) => {
+      if (issue.issue === 'annule') return;
+
+      // Le CONTEXTE se déduit du rang, comme le dit l'aide juste en dessous :
+      // la première photo montre le contenu déballé, la deuxième le colis
+      // emballé. Les suivantes sont libres. Cette règle n'appartient qu'à cet
+      // écran — c'est pour elle que l'état reste ici.
+      const added = issue.images.map((image, i) => {
         const rank = draft.photos.length + i;
         return {
-          id: asset.assetId ?? asset.uri,
-          uri: asset.uri,
+          ...image,
           context:
             rank === 0
               ? ('DECLARED_CONTENT' as const)
               : rank === 1
                 ? ('DECLARED_PACKAGED' as const)
                 : ('CUSTOM' as const),
-          // Gardés DÈS la sélection : au moment du téléversement (étape ⑦),
-          // l'asset d'origine n'est plus là pour les redonner.
-          mimeType: asset.mimeType ?? null,
-          fileName: asset.fileName ?? null,
-          sizeBytes: asset.fileSize ?? null,
         };
       });
       setBookingDraft({ photos: [...draft.photos, ...added].slice(0, MAX_PHOTOS) });
@@ -138,12 +127,13 @@ export default function BookingContentScreen() {
     [draft.photos, t]
   );
 
+
   /** Le choix de la source. `Alert` plutôt qu'une feuille maison : c'est le
    *  sélecteur natif des deux OS, donc familier et gratuit en accessibilité. */
   const addPhoto = useCallback(() => {
     Alert.alert(t('content.addPhoto'), undefined, [
       { text: t('content.fromCamera'), onPress: () => void pickFrom('camera') },
-      { text: t('content.fromLibrary'), onPress: () => void pickFrom('library') },
+      { text: t('content.fromLibrary'), onPress: () => void pickFrom('photothèque') },
       { text: t('content.cancel'), style: 'cancel' },
     ]);
   }, [pickFrom, t]);
