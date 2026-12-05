@@ -10,6 +10,7 @@
  * prend le relais.
  */
 
+import { bagLabelKey } from "@/lib/bag-products";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Baby,
@@ -163,12 +164,12 @@ export default function OfferCard({ trip, weightKg }: Props) {
           <div className="flex flex-wrap gap-2">
             {trip.checkedBag23PriceCents ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-700 dark:border-slate-600 dark:text-slate-200">
-                <Luggage size={13} /> {t("offer.checkedBag")} · <b>{formatPrice(trip.checkedBag23PriceCents, trip.currencyCode, locale)}</b>
+                <Luggage size={13} /> {t(`offer.bagNames.${bagLabelKey("CHECKED_BAG_23KG", trip.transportMode)}`)} · <b>{formatPrice(trip.checkedBag23PriceCents, trip.currencyCode, locale)}</b>
               </span>
             ) : null}
             {trip.cabinBag12PriceCents ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-[12px] text-slate-700 dark:border-slate-600 dark:text-slate-200">
-                <Backpack size={13} /> {t("offer.cabinBag")} · <b>{formatPrice(trip.cabinBag12PriceCents, trip.currencyCode, locale)}</b>
+                <Backpack size={13} /> {t(`offer.bagNames.${bagLabelKey("CABIN_BAG_12KG", trip.transportMode)}`)} · <b>{formatPrice(trip.cabinBag12PriceCents, trip.currencyCode, locale)}</b>
               </span>
             ) : null}
           </div>

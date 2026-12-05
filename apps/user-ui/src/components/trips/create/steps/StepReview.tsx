@@ -1,3 +1,4 @@
+import { bagLabelKey } from "@/lib/bag-products";
 import { FileText, ShieldCheck } from "lucide-react";
 import type { CreateTripCopy, Draft, Step, TripDocumentDraft } from "../create-trip.types";
 import { getCategoryOptions } from "../create-trip.copy";
@@ -63,6 +64,15 @@ export default function StepReview({
   onGoTo: (step: Step) => void;
 }) {
   const tag = intlTagFor(isFr ? "fr" : "en");
+  /** D228 — le brouillon écrit « plane », le contrat « PLANE ». Une traduction. */
+  const modeDuTrajet =
+    draft.transportMode === "plane"
+      ? "PLANE"
+      : draft.transportMode === "train"
+        ? "TRAIN"
+        : draft.transportMode === "car"
+          ? "CAR"
+          : null;
   const categoryOptions = getCategoryOptions(isFr);
 
   const refPlaceholder =
@@ -249,11 +259,14 @@ export default function StepReview({
           {(isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ||
             isBagActive(draft.cabinBag12Price, CABIN_BAG_KG, draft.capacityKg)) && (
             <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] text-slate-600 dark:text-slate-400">
+              {/* D228 — le récapitulatif dit les MÊMES mots que l'étape qui les a
+                  réglés : un libellé qui change entre l'écran de saisie et son
+                  récapitulatif est une divergence de plus, pas une nuance. */}
               {isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) && (
-                <span>{copy.checkedBag23} · {formatMoney(Number(draft.checkedBag23Price), tag)} ({copy.bagConsumes(CHECKED_BAG_KG)})</span>
+                <span>{copy.bagLabel(bagLabelKey("CHECKED_BAG_23KG", modeDuTrajet))} · {formatMoney(Number(draft.checkedBag23Price), tag)} ({copy.bagConsumes(CHECKED_BAG_KG)})</span>
               )}
               {isBagActive(draft.cabinBag12Price, CABIN_BAG_KG, draft.capacityKg) && (
-                <span>{copy.cabinBag12} · {formatMoney(Number(draft.cabinBag12Price), tag)} ({copy.bagConsumes(CABIN_BAG_KG)})</span>
+                <span>{copy.bagLabel(bagLabelKey("CABIN_BAG_12KG", modeDuTrajet))} · {formatMoney(Number(draft.cabinBag12Price), tag)} ({copy.bagConsumes(CABIN_BAG_KG)})</span>
               )}
             </div>
           )}

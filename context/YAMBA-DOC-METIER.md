@@ -15713,3 +15713,64 @@ contrat public, lot séparé.
 | 9 | Lire la ligne sous la jauge | « Un colis de 2 kg coûtera … à l'Expéditeur » |
 | 10 | Lire le gain dans la barre du bas | **inchangé** — il est déjà net |
 | 11 | Trajet long-courrier (Paris → Dubaï) | la fourchette est atteignable, le conseillé est « dans le marché » |
+
+---
+
+# D228 — Ce que tu acceptes — 05/12/2026
+
+## Le besoin
+
+Trois défauts du même écran, tous vus en recette le 05/12 :
+
+1. un Voyageur **en voiture** se voyait proposer « **Soute** 23 kg » et
+   « **Cabine** 12 kg » — le vocabulaire de l'avion ;
+2. la ligne « **Tout accepté** » ne dit pas **ce que** le Voyageur accepte, ni
+   ce qui est interdit quoi qu'il arrive ;
+3. le mot « **Supplément** » était **coupé en deux** sur l'écran.
+
+## Les règles
+
+- **RG-CAT-20** — Le **mot** qui nomme une franchise de bagage dépend du **mode
+  de transport du trajet** : avion « Soute » / « Cabine », train « Grande
+  valise » / « Bagage à main », voiture « Coffre » / « Habitacle ».
+- **RG-CAT-21** — **Les PRODUITS ne changent pas** : `CHECKED_BAG_23KG` et
+  `CABIN_BAG_12KG` restent deux franchises de 23 et 12 kg, au même prix, sur les
+  trois modes (PRC-04 inchangé). *Seul le mot change.*
+- **RG-CAT-22** — Quand le mode n'est pas connu à l'endroit où le libellé
+  s'affiche, c'est le libellé **NEUTRE** (« Bagage 23 kg ») qui est employé —
+  jamais celui de l'avion.
+- **RG-CAT-23** — L'écran « Ce que tu acceptes » dit **combien de familles** sont
+  acceptées, et porte le **lien vers ce qui est interdit quoi qu'il arrive**
+  (substances illicites, armes, espèces, animaux vivants, matières dangereuses,
+  contrefaçons). Ce texte a **une seule source** dans le produit.
+- **RG-CAT-24** — Un supplément de famille affiche **son effet en euros** sur le
+  colis de référence de 2 kg, commission comprise — le même nombre que
+  l'Expéditeur verra.
+- **RG-UI-12** — Un choix d'une rangée segmentée **n'est jamais tronqué** : la
+  rangée se répartit par le contenu et **retourne à la ligne**, dans les deux
+  langues et à toutes les tailles de texte, chaque choix gardant 44 pt.
+
+## Ce que cela ne change PAS
+
+- Ni les kilos des franchises, ni leur prix, ni l'énumération des produits.
+- Aucune ligne de serveur, aucun contrat, aucune migration.
+- Si le produit veut un jour une franchise **par mode** (un coffre de voiture ne
+  pèse pas 23 kg), c'est un changement de contrat public, de moteur de prix et
+  de snapshot immuable : **décision séparée**.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Créer un trajet en **voiture**, aller à « Ce que tu acceptes » | « **Coffre (23 kg)** » et « **Habitacle (12 kg)** » |
+| 2 | Idem en **train** | « Grande valise » et « Bagage à main » |
+| 3 | Idem en **avion** | « Soute » et « Cabine » |
+| 4 | Ouvrir le **récapitulatif** du même trajet | **les mêmes mots** qu'à l'étape de saisie |
+| 5 | Ouvrir la **fiche publique** de ce trajet (côté Expéditeur) | **les mêmes mots** |
+| 6 | Lire la ligne d'état sans rien modifier | « **Tu acceptes les 8 familles autorisées.** » |
+| 7 | Toucher « Ce qui est interdit, quoi qu'il arrive » | la liste se déplie **sans quitter le tunnel** |
+| 8 | Déplier « Ajuster », lire les trois choix | « Oui », « **Supplément** » (entier), « Non » |
+| 9 | Réglages → **très grande taille de texte**, refaire 8 | le mot reste **entier**, la rangée passe à la ligne |
+| 10 | Passer une famille en « Supplément », monter à 20 % | « **Soit X € de plus pour un colis de 2 kg.** » |
+| 11 | Basculer en **anglais**, refaire 1, 6, 8 et 10 | tout est traduit, rien n'est coupé |
+| 12 | Une liste de réservations (le mode n'y est pas) | « **Bagage 23 kg** », jamais « Soute » |
