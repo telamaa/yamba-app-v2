@@ -32458,3 +32458,123 @@ dans le détecteur de **couleurs** et pas dans celui des **imports**.
 - **Tailwind `colors: { mango: JETONS_DU_MANGUE }`** : une seule ligne fait
   naître `bg-mango-on-tint`, `text-mango-on-tint`, `hover:…`, et les
   modificateurs d'opacité — ce qu'un style en ligne ne donne jamais.
+
+---
+
+# Chapitre — D214 : un paramètre ne se livre pas avant son lecteur
+
+> **Ce que ce chapitre apprend.** Comment payer une dette « par le bon bout » ;
+> pourquoi une fiche qui épingle un état rougit sur un progrès ; les quatre
+> gardes d'un effet déclenché par une URL ; et comment écrire une assertion
+> bidirectionnelle.
+
+## 1. Payer une dette par le bon bout
+
+Le paramètre `?extend=<id>` existait, et **D198 l'a supprimé** :
+
+> *« il était écrit, aucun front ne le lisait, et cet e-mail n'avait jamais eu
+> d'appelant : personne n'avait pu s'en apercevoir. Le livrer vivant avec un
+> paramètre décoratif en aurait fait un mensonge de plus. »*
+
+C'était juste. Un paramètre sans lecteur est pire qu'absent : il donne
+l'impression que la fonction existe, et le prochain lecteur du code le croira
+branché.
+
+**L'ordre compte donc :** le front apprend à lire, *puis* l'e-mail livre. Un
+lot qui aurait remis l'URL en promettant « le front suivra » aurait recréé
+exactement ce que D198 venait de retirer.
+
+> *Un paramètre d'URL ne se livre pas avant son lecteur.*
+
+## 2. Une donnée qui meurt à la dernière ligne
+
+```ts
+savedRoute: { id: alerte.id, … }          // le cron le passe
+savedRoute: { id: string; … }             // la signature le déclare
+extendUrl: `${APP_URL}/…/saved-routes`    // l'URL l'ignore
+```
+
+Trois couches traversées, un abandon au dernier geste. C'est le défaut que D137
+nomme : **une fonction à moitié câblée** — et le risque concret est qu'un
+futur lot, voyant un champ déclaré et jamais lu, le *retire*.
+
+## 3. Les quatre gardes d'un effet déclenché par une URL
+
+```tsx
+useEffect(() => {
+  if (designee === null || savedRoutes === undefined) return;      // ①
+  if (!savedRoutes.some((r) => r.id === designee)) return;         // ②
+  carteDesignee.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  setSoulignee(designee);
+  const minuteur = setTimeout(() => setSoulignee(null), 3000);     // ③
+  return () => clearTimeout(minuteur);                             // ④
+}, [designee, savedRoutes]);
+```
+
+① **Dépendre des données, pas du montage.** Au premier rendu la liste est
+vide ; une carte non rendue n'a pas de position. L'effet doit se rejouer quand
+`savedRoutes` arrive — d'où sa présence dans les dépendances.
+
+② **Vérifier que la cible existe.** L'identifiant vient d'un e-mail qui peut
+dater de sept jours. Sans ce garde, un `scrollIntoView` sur une `ref` nulle ne
+casse rien, mais `setSoulignee` poserait un état qui ne correspond à aucune
+carte — un état fantôme que rien n'effacerait.
+
+③ **Le repère s'efface.** Un soulignement posé par une URL et jamais retiré
+survit à la raison qui l'a posé : *un signal toujours présent n'est pas un
+signal* (D100).
+
+④ **Nettoyer le minuteur.** Sans le `return`, un changement d'URL pendant les
+trois secondes laisserait deux minuteurs courir, et le second effacerait un
+soulignement que le premier venait de poser.
+
+## 4. Une fiche qui épingle un état rougit sur un progrès
+
+```ts
+// D198 — vrai le jour où elle a été écrite
+expect(nu(lire(MAILS))).not.toContain("?extend=");
+```
+
+Cette ligne est devenue **fausse le jour où la dette a été payée**. Elle n'a
+pas détecté une régression : elle a signalé une amélioration comme un échec.
+
+```ts
+// D214 — la règle, dans les deux sens
+const livre = courriel.includes("?extend=");
+const lu = /get\("extend"\)/.test(liste);
+expect(`livré: ${livre} · lu: ${lu}`).toBe(`livré: ${lu} · lu: ${lu}`);
+```
+
+**Pourquoi comparer deux chaînes plutôt que `expect(livre).toBe(lu)`** : en cas
+d'échec, Jest affiche `livré: true · lu: false` — on sait *lequel des deux*
+manque. Un `toBe(false)` aurait dit « attendu false, reçu true », sans dire de
+quel côté.
+
+La règle tient dans les deux sens : livrer sans lecteur rougit, retirer le
+lecteur en gardant le paramètre rougit aussi.
+
+> *Une fiche doit épingler ce qui survit à un changement d'avis* — D98 pour un
+> effet d'animation, D212 pour un libellé, D214 pour un paramètre d'URL. Trois
+> fois la même leçon, trois objets différents.
+
+## 5. Ce qu'on ne fait pas, et qu'on écrit
+
+Le lien ouvre **le site**, pas l'application. Réveiller l'app depuis un e-mail
+demande un **lien universel** : `apple-app-site-association` servi sur le
+domaine en HTTPS avec le bon type MIME, `assetlinks.json` côté Android, et les
+deux applications configurées pour revendiquer le domaine.
+
+**C'est une infrastructure, pas une ligne d'URL.** Nommée avec son coût, pour
+qu'on ne la redécouvre pas comme neuve — et pour que personne ne « corrige »
+le lien en y collant un schéma `yamba://` qui ne marcherait que si l'app est
+déjà installée, et silencieusement pas sinon.
+
+## 6. Pour aller plus loin
+
+- **`scrollIntoView({ block: "center" })`** contre `"start"` : « centre »
+  évite qu'un en-tête collant recouvre la cible — le défaut de D107, pris par
+  l'autre bout.
+- **Liens universels** : commencer par la doc d'Apple
+  (*Supporting Associated Domains*) et celle d'Android (*App Links*), et noter
+  que les deux exigent un domaine **public** — ce qui exclut un poste de
+  développement.

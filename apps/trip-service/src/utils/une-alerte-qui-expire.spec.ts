@@ -182,14 +182,33 @@ describe("③ la « Phase 7 » existe", () => {
     expect(source).toMatch(/if \(joignable\) \{/);
   });
 
-  it("l’e-mail d’avertissement ne porte plus de paramètre décoratif", () => {
+  it("l’e-mail d’avertissement ne porte de paramètre QUE si un front le lit", () => {
     /**
-     * Il pointait vers `?extend=<id>`, qu'**aucun front ne lit**. Cet e-mail
-     * n'ayant jamais eu d'appelant, personne n'avait pu s'en apercevoir ; le
-     * livrer vivant avec son paramètre en aurait fait un mensonge de plus, le
-     * jour même où ce lot en corrige un.
+     * **D214 — LA FICHE ÉPINGLE LA RÈGLE, PLUS L'ÉTAT DU JOUR.**
+     *
+     * D198 écrivait `not.toContain("?extend=")`, et c'était juste **à l'époque** :
+     * le paramètre existait, aucun front ne le lisait, et cet e-mail n'avait
+     * jamais eu d'appelant. *Le livrer vivant avec un paramètre décoratif en
+     * aurait fait un mensonge de plus.*
+     *
+     * Mais l'assertion épinglait **l'absence**, c'est-à-dire l'état du jour —
+     * elle est donc devenue fausse le jour où la dette a été payée, et elle a
+     * rougi sur un progrès. *Une fiche doit épingler ce qui survit à un
+     * changement d'avis* (D98, D212).
+     *
+     * La règle, elle, ne bouge pas : **un paramètre d'URL ne se livre pas avant
+     * son lecteur.** Elle se vérifie dans les deux sens, en lisant le front —
+     * avec `readFileSync` et jamais un `import` : une dépendance de build entre
+     * `trip-service` et `user-ui` coupleraient deux contrôles de CI (D93).
      */
-    expect(nu(lire(MAILS))).not.toContain("?extend=");
+    const courriel = nu(lire(MAILS));
+    const liste = readFileSync(
+      resolve(__dirname, "../../../user-ui/src/components/saved-routes/SavedRoutesList.tsx"),
+      "utf8"
+    );
+    const livre = courriel.includes("?extend=");
+    const lu = /get\("extend"\)/.test(liste);
+    expect(`livré: ${livre} · lu: ${lu}`).toBe(`livré: ${lu} · lu: ${lu}`);
   });
 });
 
