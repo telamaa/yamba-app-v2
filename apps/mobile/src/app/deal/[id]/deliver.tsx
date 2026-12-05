@@ -63,13 +63,12 @@ import { BackButton } from '@/components/back-button';
 import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { PhotoShelf } from '@/components/photo-shelf';
-import { Accordeon } from '@/components/ui/accordeon';
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
 import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
 import { vibrer } from '@/lib/haptique';
 import { devraitLancerLaVolee } from '@/lib/volee-de-pastilles';
-import { Action, Notice } from '@/components/shipment/shipment-kit';
+import { Action, Notice, Section } from '@/components/shipment/shipment-kit';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -83,13 +82,7 @@ import {
   remettre,
 } from '@/lib/api/my-deals.api';
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
-import { JALONS, jalonsConfirmes, type Jalon } from '@/lib/jalons';
-import {
-  etapeDuManque,
-  etatDesEtapes,
-  resumeDuVoyage,
-  type EtapeDeRemise,
-} from '@/lib/parcours-de-remise';
+import { JALONS, jalonsConfirmes, resumeDuVoyage, type Jalon } from '@/lib/jalons';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
   PHOTOS_REMISE_MAX,
@@ -137,17 +130,6 @@ function RemiseContent() {
     null
   );
 
-  /**
-   * **D219 — LE PARCOURS PROPOSE, LE MEMBRE DISPOSE.** `photoPassee` porte le
-   * « Continuer sans photo » : la photo est FACULTATIVE (A76), donc elle ne
-   * peut pas retenir le code — mais sans un geste pour la passer, son étape
-   * resterait courante et le parcours n'avancerait jamais.
-   *
-   * `etapeOuverte` retient ce que le MEMBRE a ouvert. Une étape à venir est
-   * repliée, jamais désactivée (A209) : son en-tête l'ouvre.
-   */
-  const [photoPassee, setPhotoPassee] = useState(false);
-  const [etapeOuverte, setEtapeOuverte] = useState<EtapeDeRemise | null>(null);
 
   const { photos, choisir, retirer, reessayer } = usePhotos({
     max: PHOTOS_REMISE_MAX,
@@ -242,35 +224,17 @@ function RemiseContent() {
   const ancre = manques[0] === undefined ? null : ancreDuManque(manques[0].quoi);
 
   /**
-   * **L'ORDRE N'EST PLUS DÉCIDÉ ICI.** `lib/parcours-de-remise.ts` dit quelle
-   * étape est faite et laquelle est courante ; l'écran rend. *L'écran décidait
-   * seul ce que le module pouvait dire* — D205, D210, D211, et ici l'ordre.
+   * **D223 — PLUS D'ÉTAPES, DONC PLUS D'ÉTAT D'ÉTAPES.** L'écran montrait trois
+   * plis pilotés ; il montre trois sections, comme son jumeau `pickup.tsx`.
+   * *Un acte irréversible ne valide pas ce qu'on ne voit pas* — et le bouton
+   * du bas cessait d'être orphelin dès lors que plus rien n'est caché.
+   *
+   * Il ne reste du module de parcours que le RÉSUMÉ du voyage, qui a emménagé
+   * dans `jalons.ts` : *une fonctionnalité qui survit à sa raison est une
+   * dette qui a l'air d'un acquis.*
    */
-  const parcours = {
-    jalonsFaits: confirmes.length,
-    jalonsEnTout: JALONS.length,
-    aUnePhoto: photos.length > 0,
-    photoPassee,
-    chiffresSaisis: code.length,
-    chiffresAttendus: CODE_LONGUEUR,
-  };
-  const etats = etatDesEtapes(parcours);
-  const voyage = resumeDuVoyage(parcours);
+  const voyage = resumeDuVoyage(confirmes.length, JALONS.length);
 
-  /**
-   * **D222 — RIEN NE S'OUVRE TOUT SEUL.** L'étape ouverte est exactement celle
-   * que le membre a touchée, et `null` veut dire « tout est replié ». Le
-   * parcours garde l'ORDRE et dit quelle étape attend quelque chose
-   * (`etats`, pour le point mangue) — *mettre en avant n'est pas ouvrir.*
-   *
-   * D219 faisait décider l'ouverture au parcours ; c'est ce mélange qui avait
-   * rendu possible le blocage de D221. L'arbitrage de recette l'a retiré.
-   *
-   * La SEULE ouverture qui ne vient pas d'un en-tête vit dans `envoyer()` :
-   * elle répond à un appui sur « Valider la remise », et sans elle le manque
-   * s'afficherait dans une étape repliée (D211).
-   */
-  const ouverte = etapeOuverte;
   /** Ce que le serveur annonçait À L'ARRIVÉE — le point de comparaison. */
   const essaisALArrivee = useRef<number | null>(null);
   const essaisAMontrer = essaisADire(essaisALArrivee.current, saisie.essaisRestants);
@@ -295,12 +259,11 @@ function RemiseContent() {
     if (corps === null) {
       setMontrerLesManques(true);
       /**
-       * **D211 TENUE À L'IDENTIQUE, MAIS COMME UN GESTE (D221).** « Presser le
-       * bouton AMÈNE à la cause » : on OUVRE l'étape concernée, une fois, ici.
-       * La forcer au rendu revenait à l'ouvrir pour toujours.
+       * **D211 RETROUVE SON EMPLOI (D223).** « Presser le bouton AMÈNE à la
+       * cause » : sur un écran où tout est visible, c'est un DÉFILEMENT — ce
+       * qu'il a toujours été avant que D219 ne le remplace par un pli.
        */
-      const designee = etapeDuManque(ancre);
-      if (designee !== null) setEtapeOuverte(designee);
+      amenerAuManque();
       return;
     }
     setEnvoi(true);
@@ -445,173 +408,144 @@ function RemiseContent() {
             keyboardShouldPersistTaps="handled">
             {/* ── ① Le voyage : raconté AILLEURS, résumé ici (D219) ─────────
                 Les trois crans se posent PENDANT le vol, sur la page du deal.
-                Ici c'est du passé : une ligne, et aucun geste. */}
-            <Accordeon
-              titre={t('steps.journey.title')}
-              resume={
-                voyage.tousPoses
+            {/* ── ① Le voyage : raconté AILLEURS, résumé ici (D219) ─────────
+                Une ligne, et aucun geste : les crans se posent PENDANT le vol,
+                sur la page de la réservation. */}
+            <Section title={t('steps.journey.title')}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {voyage.tousPoses
                   ? t('steps.journey.all')
                   : voyage.aucunPose
                     ? t('steps.journey.none')
-                    : t('steps.journey.some', { faits: voyage.faits, total: voyage.enTout })
-              }
-              ouvert={ouverte === 'voyage'}
-              onBasculerAction={(o) => setEtapeOuverte(o ? 'voyage' : null)}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('steps.journey.body')}
+                    : t('steps.journey.some', { faits: voyage.faits, total: voyage.enTout })}
               </ThemedText>
-            </Accordeon>
+            </Section>
 
-            {/* ── ② La photo : avant le code, parce que le code est irréversible ─ */}
+            {/* ── ② La photo : AVANT le code, parce que le code est irréversible ─ */}
             <View onLayout={mesurer('photos')}>
-              <Accordeon
-                titre={t('photosTitle')}
-                resume={photos.length > 0 ? t('steps.photo.count', { count: photos.length }) : photoPassee ? t('steps.photo.without') : null}
-                signale={etats.photo === 'courante'}
-                ouvert={ouverte === 'photo'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'photo' : null)}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('photosWhy', { max: PHOTOS_REMISE_MAX })}
-                </ThemedText>
-                {permissionRefusee !== null ? (
-                  <Notice icon="alert-circle-outline">
-                    {`${t(
-                      permissionRefusee === 'camera'
-                        ? 'permissionCameraTitle'
-                        : 'permissionLibraryTitle'
-                    )} — ${t(
-                      permissionRefusee === 'camera'
-                        ? 'permissionCameraBody'
-                        : 'permissionLibraryBody'
-                    )}`}
-                  </Notice>
-                ) : null}
-                <PhotoShelf
-                  photos={photos}
-                  max={PHOTOS_REMISE_MAX}
-                  textes={{
-                    prendre: t('takePhoto'),
-                    photothèque: t('fromLibrary'),
-                    retirer: t('remove'),
-                    reessayer: t('retry'),
-                    echec: (code_) => t(`uploadErrors.${code_}`, { maxMb: PHOTO_MAX_MB }),
-                  }}
-                  onChoisirAction={(source) => {
-                    setPermissionRefusee(null);
-                    void choisir(source);
-                  }}
-                  onRetirerAction={retirer}
-                  onReessayerAction={reessayer}
-                />
-                {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
-                {manque !== null && ancre === 'photos' ? (
-                  <ThemedText
-                    type="small"
-                    style={{ color: theme.refus }}
-                    accessibilityLiveRegion="polite">
-                    {manque}
-                  </ThemedText>
-                ) : null}
-
-                  {!photoPassee && photos.length === 0 ? (
-                    /* **LA PHOTO EST FACULTATIVE (A76), DONC ELLE SE PASSE.**
-                       Sans ce geste, son étape resterait courante et le
-                       parcours n'avancerait jamais — et la verrouiller aurait
-                       changé une règle métier. */
-                    <Action
-                      label={t('steps.photo.skip')}
-                      tone="quiet"
-                      onPressAction={() => {
-                        setPhotoPassee(true);
-                        setEtapeOuverte(null);
-                      }}
-                    />
-                  ) : null}
-              </Accordeon>
+            <Section title={t('photosTitle')}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('photosWhy', { max: PHOTOS_REMISE_MAX })}
+            </ThemedText>
+            {permissionRefusee !== null ? (
+              <Notice icon="alert-circle-outline">
+                {`${t(
+                  permissionRefusee === 'camera'
+                    ? 'permissionCameraTitle'
+                    : 'permissionLibraryTitle'
+                )} — ${t(
+                  permissionRefusee === 'camera'
+                    ? 'permissionCameraBody'
+                    : 'permissionLibraryBody'
+                )}`}
+              </Notice>
+            ) : null}
+            <PhotoShelf
+              photos={photos}
+              max={PHOTOS_REMISE_MAX}
+              textes={{
+                prendre: t('takePhoto'),
+                photothèque: t('fromLibrary'),
+                retirer: t('remove'),
+                reessayer: t('retry'),
+                echec: (code_) => t(`uploadErrors.${code_}`, { maxMb: PHOTO_MAX_MB }),
+              }}
+              onChoisirAction={(source) => {
+                setPermissionRefusee(null);
+                void choisir(source);
+              }}
+              onRetirerAction={retirer}
+              onReessayerAction={reessayer}
+            />
+            {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
+            {manque !== null && ancre === 'photos' ? (
+              <ThemedText
+                type="small"
+                style={{ color: theme.refus }}
+                accessibilityLiveRegion="polite">
+                {manque}
+              </ThemedText>
+            ) : null}
+            </Section>
             </View>
 
             {/* ── ③ Le code : l'acte, et il vient en dernier ──────────────── */}
             <View onLayout={mesurer('code')}>
-              <Accordeon
-                titre={t('codeTitle')}
-                resume={code.length > 0 ? t('steps.code.typed', { count: code.length }) : null}
-                signale={etats.code === 'courante'}
-                ouvert={ouverte === 'code'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'code' : null)}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {/* Le prénom peut ne pas être servi : la phrase existe en DEUX
-                      versions plutôt que de laisser un trou (« demande à  »). */}
-                  {prenom.length > 0 ? t('codeWhy', { name: prenom }) : t('codeWhyNoName')}
-                </ThemedText>
+            <Section title={t('codeTitle')}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {/* Le prénom peut ne pas être servi : la phrase existe en DEUX
+                  versions plutôt que de laisser un trou (« demande à  »). */}
+              {prenom.length > 0 ? t('codeWhy', { name: prenom }) : t('codeWhyNoName')}
+            </ThemedText>
 
-                <View style={styles.cases}>
-                  <CodeInput
-                    value={code}
-                    onChangeAction={(chiffres) => {
-                      setCode(chiffres);
-                      setErreur(null);
-                    }}
-                    accessibilityLabel={t('codeLabel')}
-                    palette={{
-                      card: theme.backgroundElement,
-                      border: theme.backgroundSelected,
-                      digit: theme.text,
-                    }}
-                    // Le code est DICTÉ : aucun indice de remplissage.
-                    autofill={false}
-                    disabled={verrouille || envoi}
-                  />
-                </View>
+            <View style={styles.cases}>
+              <CodeInput
+                value={code}
+                onChangeAction={(chiffres) => {
+                  setCode(chiffres);
+                  setErreur(null);
+                }}
+                accessibilityLabel={t('codeLabel')}
+                palette={{
+                  card: theme.backgroundElement,
+                  border: theme.backgroundSelected,
+                  digit: theme.text,
+                }}
+                // Le code est DICTÉ : aucun indice de remplissage.
+                autofill={false}
+                disabled={verrouille || envoi}
+              />
+            </View>
 
-                {/* **D211 — LE COMPTEUR NE PARLE QUE QUAND IL A BAISSÉ.**
-                    Il s'affichait dès le chargement, sur six cases vides : un
-                    quota d'échecs annoncé à qui n'a rien tapé est un
-                    avertissement, pas une information (D100). Le nombre reste
-                    celui du SERVEUR (A38) — c'est son apparition qui change. */}
-                {!verrouille && essaisAMontrer !== null ? (
-                  <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
-                    {t('attemptsLeft', { count: essaisAMontrer })}
-                  </ThemedText>
-                ) : null}
+            {/* **D211 — LE COMPTEUR NE PARLE QUE QUAND IL A BAISSÉ.**
+                Il s'affichait dès le chargement, sur six cases vides : un
+                quota d'échecs annoncé à qui n'a rien tapé est un
+                avertissement, pas une information (D100). Le nombre reste
+                celui du SERVEUR (A38) — c'est son apparition qui change. */}
+            {!verrouille && essaisAMontrer !== null ? (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
+                {t('attemptsLeft', { count: essaisAMontrer })}
+              </ThemedText>
+            ) : null}
 
-                {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
-                {manque !== null && ancre === 'code' ? (
-                  <ThemedText
-                    type="small"
-                    style={[styles.centreTexte, { color: theme.refus }]}
-                    accessibilityLiveRegion="polite">
-                    {manque}
-                  </ThemedText>
-                ) : null}
+            {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
+            {manque !== null && ancre === 'code' ? (
+              <ThemedText
+                type="small"
+                style={[styles.centreTexte, { color: theme.refus }]}
+                accessibilityLiveRegion="polite">
+                {manque}
+              </ThemedText>
+            ) : null}
 
-                {verrouille ? (
-                  <Notice icon="lock-closed-outline">
-                    {t('lockedBody', { countdown: compteARebours(restantMs) })}
-                  </Notice>
-                ) : null}
+            {verrouille ? (
+              <Notice icon="lock-closed-outline">
+                {t('lockedBody', { countdown: compteARebours(restantMs) })}
+              </Notice>
+            ) : null}
 
-                {erreur !== null ? (
-                  <ThemedText type="small" style={[styles.centreTexte, { color: theme.refus }]}>
-                    {erreur}
-                  </ThemedText>
-                ) : null}
+            {erreur !== null ? (
+              <ThemedText type="small" style={[styles.centreTexte, { color: theme.refus }]}>
+                {erreur}
+              </ThemedText>
+            ) : null}
 
-                {/* L'issue quand le code ne vient pas : appeler. Elle n'apparaît
-                    que si le serveur a servi un numéro (il ne l'ouvre qu'à
-                    partir de la prise en charge — ANO-API-15). */}
-                {telephone !== null ? (
-                  /* **D211 — LE RECOURS RESSEMBLE À UN BOUTON.** C'était un ton
-                     `quiet` : fond transparent, pas de bordure, centré au milieu
-                     d'un écran aligné à gauche — il se lisait comme une légende.
-                     C'est pourtant la SEULE issue quand le code ne vient pas. */
-                  <Action
-                    label={prenom.length > 0 ? t('callNamed', { name: prenom }) : t('call')}
-                    tone="neutral"
-                    icon="call-outline"
-                    onPressAction={() => void Linking.openURL(`tel:${telephone}`)}
-                  />
-                ) : null}
-              </Accordeon>
+            {/* L'issue quand le code ne vient pas : appeler. Elle n'apparaît
+                que si le serveur a servi un numéro (il ne l'ouvre qu'à
+                partir de la prise en charge — ANO-API-15). */}
+            {telephone !== null ? (
+              /* **D211 — LE RECOURS RESSEMBLE À UN BOUTON.** C'était un ton
+                 `quiet` : fond transparent, pas de bordure, centré au milieu
+                 d'un écran aligné à gauche — il se lisait comme une légende.
+                 C'est pourtant la SEULE issue quand le code ne vient pas. */
+              <Action
+                label={prenom.length > 0 ? t('callNamed', { name: prenom }) : t('call')}
+                tone="neutral"
+                icon="call-outline"
+                onPressAction={() => void Linking.openURL(`tel:${telephone}`)}
+              />
+            ) : null}
+            </Section>
             </View>
           </ScrollView>
 

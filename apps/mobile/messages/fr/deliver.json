@@ -50,16 +50,7 @@
       "title": "Le voyage",
       "all": "tout est raconté",
       "none": "aucun cran posé",
-      "some": "{faits, plural, one {# cran} other {# crans}} sur {total}",
-      "body": "Les crans du voyage se posent depuis la page de la réservation, pendant que tu voyages. Ici, le colis est arrivé."
-    },
-    "photo": {
-      "count": "{count, plural, one {# photo} other {# photos}}",
-      "without": "sans photo",
-      "skip": "Continuer sans photo"
-    },
-    "code": {
-      "typed": "{count, plural, one {# chiffre} other {# chiffres}}"
+      "some": "{faits, plural, one {# cran} other {# crans}} sur {total}"
     }
   },
   "donePrevenu": "L'Expéditeur vient d'être prévenu.",

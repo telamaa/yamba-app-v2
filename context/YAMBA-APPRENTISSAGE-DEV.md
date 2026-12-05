@@ -33680,3 +33680,126 @@ C'est D98, mot pour mot : *un effet d'interface ne se raisonne pas, il se
 regarde.* Le travail du développeur n'est pas d'avoir raison avant, c'est de
 rendre le changement d'avis **bon marché** — ici, une ligne de rendu, un type
 supprimé, et des fiches qui épinglent la nouvelle règle plutôt que l'ancienne.
+
+# D223 — Un écran qui montre ce qu'il valide : quand la bonne réponse est de retirer
+
+Chapitre de `fix/un-ecran-qui-montre-ce-quil-valide`. **Troisième révision du
+même écran en une journée**, et celle-ci annule ce que la première avait
+ajouté. C'est le chapitre le plus utile des quatre, parce qu'il parle de
+défaire.
+
+## 1. Le bouton orphelin était un symptôme, pas le défaut
+
+L'objection reçue : *« le collapse laisse le bouton orphelin en bas, et valider
+une action à l'extérieur d'un collapse n'est pas pratique »*.
+
+Le réflexe serait de déplacer le bouton. Le vrai défaut est ailleurs :
+
+> **« Valider la remise » confirme la remise, arme la fenêtre de vérification
+> de l'Expéditeur et libère les fonds. Avec trois plis fermés, il validait un
+> code que l'on ne voit pas.**
+
+Un bouton n'est « orphelin » que parce que son objet est caché. Une fois le
+contenu visible, le même bouton au même endroit redevient une action primaire
+persistante tout à fait ordinaire — c'est le motif des deux systèmes.
+
+**Avant de déplacer un contrôle, demande ce qui a rendu sa place absurde.**
+
+## 2. Avant de choisir un motif, compte les voisins
+
+```sh
+grep -c "Accordeon" apps/mobile/src/app/deal/\[id\]/pickup.tsx   # → 0
+```
+
+`pickup.tsx` est le **jumeau** de l'écran de remise : même famille, même barre
+basse, même structure. Trois `Section` nues, aucun pli.
+
+Mes accordéons n'étaient donc pas « un choix de motif » : c'était une
+**divergence d'avec le jumeau**, introduite sans raison écrite. D105 le dit
+depuis un mois : *quand on dit « c'est différent des autres », on ne corrige
+pas l'écran montré, on COMPTE les autres.*
+
+## 3. Un motif a un domaine d'emploi
+
+Un accordéon (disclosure) est fait pour du contenu **facultatif, que l'on
+parcourt** — c'est exactement l'usage pour lequel D173 l'a écrit : le bloc
+Rendez-vous d'une conversation.
+
+L'écran de remise est autre chose : une **tâche linéaire, à fin irréversible,
+faite en une passe**, debout devant quelqu'un.
+
+> *La divulgation progressive sert ce qu'on explore, jamais ce qu'on doit
+> terminer.*
+
+Quand tu hésites sur un motif, pose-toi la question de la **tâche**, pas de la
+place disponible.
+
+## 4. Deux remèdes ensemble, et on ne sait plus lequel a guéri
+
+D219 a fait deux choses pour que l'écran tienne sans défiler :
+
+1. déménager les trois jalons sur la page de la réservation (**~190 pt**) ;
+2. replier les sections restantes.
+
+Le premier suffisait. Le second coûtait un pilotage, un état à deux sens, un
+blocage en recette (D221), un arbitrage (D222) et cette suppression.
+
+**Quand tu appliques deux remèdes à la fois, tu perds la capacité d'attribuer
+le résultat.** Si tu le fais quand même — c'est parfois raisonnable — sache que
+tu devras défaire en aveugle.
+
+## 5. Défaire proprement : pas de coquille
+
+Retirer un comportement, ce n'est pas commenter trois lignes. Il faut suivre la
+chaîne de ce qui n'a plus de raison d'être :
+
+| retiré | parce que |
+|---|---|
+| les trois `Accordeon` | l'écran montre ce qu'il valide |
+| le **mode piloté** du composant | plus aucun appelant |
+| `parcours-de-remise.ts` **entier** | il ne lui restait qu'une fonction |
+| `photoPassee`, « Continuer sans photo » | ils faisaient avancer un parcours disparu |
+| cinq clés i18n | plus de lecteur |
+
+> *Une fonctionnalité qui survit à sa raison est une dette qui a l'air d'un
+> acquis.*
+
+C'est la règle que D217 s'est appliquée la veille pour refuser des motifs
+haptiques sans appelant. Elle vaut dans les deux sens : on n'ajoute pas sans
+consommateur, et **on ne garde pas quand le consommateur part**.
+
+Et quand il ne reste qu'une fonction dans un module, **le module disparaît** :
+`resumeDuVoyage` a emménagé dans `jalons.ts`, dont c'est le sujet.
+
+## 6. Lever un refus écrit, en nommant ce qui a changé
+
+`jalons.ts` portait, en commentaire, le refus explicite d'un compteur :
+
+> *« Pas de "2 sur 3" ici : l'écran affiche LES TROIS crans, et un compteur à
+> côté de trois lignes visibles compte ce qu'on voit déjà. »*
+
+C'était juste. Puis D219 a déménagé les trois crans, et l'écran de remise n'en
+garde qu'un résumé : le compteur ne double plus rien, il **remplace**.
+
+On ne supprime pas un refus écrit en silence — on écrit **ce qui a changé**, à
+sa place :
+
+> *Un refus écrit vaut tant que vaut sa raison ; on le lève en nommant ce qui a
+> changé, jamais en silence.*
+
+## 7. Ce que trois révisions en un jour enseignent
+
+Ce n'est pas « il fallait mieux réfléchir ». Le raisonnement de D219 était
+défendable, et il a été rendu caduc par quelqu'un qui a **regardé l'écran**.
+
+Ce qu'on peut faire, c'est rendre le changement d'avis **bon marché** :
+
+- les règles dans des modules purs, pas dans le JSX — on en supprime un fichier
+  plutôt que de démêler un composant ;
+- les fiches qui épinglent **ce qui survit** (l'ordre, la parité avec le
+  jumeau, le caractère facultatif), pas la forme du jour ;
+- une entrée de registre par révision, qui dit **ce qu'elle annule**.
+
+La fiche de cet écran s'appelle maintenant `un-ecran-qui-montre.spec.ts`, et
+son en-tête raconte les quatre décisions. C'est ce qui permettra, dans six
+mois, de ne pas réintroduire les plis en croyant innover.
