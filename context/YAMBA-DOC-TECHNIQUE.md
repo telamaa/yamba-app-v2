@@ -37674,3 +37674,112 @@ les critiques**.
   arbre de travail, et un `npm install` la perturberait. Le `chore/deps` est
   **nommé, chiffré et daté** dans `CLAUDE.md`, à prendre sitôt la recette finie.
 - Il ne touche ni code applicatif, ni contrat, ni écran.
+
+---
+
+# D226 — Les correctifs non majeurs — 05/12/2026
+
+*Branche `chore/deps`. Aucune ligne de code applicatif. Trois manifestes, un verrou.*
+
+## Le point de départ : une dette que D225 venait de chiffrer
+
+`CLAUDE.md` annonçait **18** vulnérabilités (mesure du 18/09) et concluait, en
+toutes lettres, que « la plupart sont la famille Nx, dont le correctif est un
+downgrade ». D225 a remesuré le matin même : **70**, dont **8 critiques** — une
+exécution de code à distance dans `next/og` et un contournement de middleware
+dans `@sentry/nextjs`. Et **18** des graves-ou-critiques avaient un correctif
+**non majeur**.
+
+> *Un chiffre périmé se corrige ; un cadrage périmé désarme.* C'est le cadrage,
+> pas le chiffre, qui avait fait marcher trois mois à côté d'une RCE.
+
+## Ce qui a été fait, dans cet ordre
+
+### ① L'essai à blanc AVANT d'écrire
+
+```sh
+npm audit fix --dry-run      # 116 paquets changés, 107 ajoutés, 27 retirés
+```
+
+Lu ligne à ligne pour une seule question : **est-ce que `nx` ou `imagekit`
+reculent ?** La doctrine du dépôt dit que leur « correctif » est un downgrade
+(23.2 → 22.6.4 pour Nx, 6.0.0 → le fossile de 2016 pour ImageKit). L'essai à
+blanc répond **non** : les deux restent où ils sont.
+
+*La doctrine a été VÉRIFIÉE, pas crue.* Un `--dry-run` répond en huit secondes à
+une question dont la réponse de mémoire aurait été « probablement ».
+
+### ② La passe, sans `--force`
+
+```sh
+npm audit fix                # jamais --force (règle du dépôt)
+```
+
+- `next` **16.3.4 → 16.5.0** — la RCE de `next/og` ;
+- `@sentry/nextjs` **10.73 → 10.78** — le contournement de middleware ;
+- les six autres critiques, et dix graves.
+
+### ③ `nodemailer` : un épinglage se change à la main
+
+La passe automatique laissait `nodemailer` en 9.0.3. Cause : **deux manifestes de
+service l'épinglaient EXACTEMENT** (`"9.0.3"`, sans accolade de plage) —
+`apps/trip-service/package.json` et `apps/notification-service/package.json`.
+`npm audit fix` ne traverse pas un épinglage exact, et c'est voulu : un
+épinglage est une décision.
+
+Les trois déclarations ont donc été portées à `9.1.1` **explicitement**, puis :
+
+```sh
+npm ls nodemailer            # « deduped » aux TROIS endroits
+```
+
+> *Un épinglage se change explicitement, il ne se contourne pas par un drapeau.*
+> Le drapeau qui aurait « marché » ici est `--force`, qui aurait aussi fait
+> reculer Nx.
+
+## La batterie, jouée APRÈS la passe
+
+| vérification | commande | résultat |
+|---|---|---|
+| le verrou est compatible CI | `npm ci --dry-run` | **code 0** |
+| les fiches | `nx run-many --target=test --all` | **7/7** |
+| les types | `nx run-many --target=typecheck --all --skip-sync` | **11/11** |
+| les bundles DÉMARRENT | `bash scripts/smoke-services.sh` | **6/6 `ok`** |
+| ce que l'utilisateur reçoit | `nx run-many --target=build --projects=user-ui,admin-ui` | **2/2** |
+
+**`npm ci --dry-run` est la vérification qui fait foi**, et c'est la leçon du
+01/12 : un verrou écrit par `npm install --legacy-peer-deps` avait mené la PR
+#462 à **2 contrôles verts sur 21**, les dix-neuf défaillances étant la même
+étape d'installation. `npm ci` refuse un verrou désynchronisé des manifestes et
+installe les `peerDependencies` ; `npm install --legacy-peer-deps` ne fait ni
+l'un ni l'autre. **C'est la seule commande qui dit ce que la CI dira.**
+
+**Le build des fronts est le second point dur** : `next` est ce qui a le plus
+bougé, et un `tsc` vert n'est pas un bundle qui démarre (leçon de la migration
+TypeScript 6 du 05/09, où `esModuleInterop: false` laissait les tests verts et
+plantait les six services au boot). Le build **réécrit `apps/user-ui/next-env.d.ts`**,
+comme annoncé dans `CLAUDE.md` : la ligne a été défaite (`git checkout --`) et
+`git status --short` relu après.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `npm audit` total | **70** | **48** |
+| critiques | **8** | **0** |
+| hautes | 17 | **9** |
+| modérées | 44 | 39 |
+| basses | 1 | **0** |
+| correctifs **non majeurs** restants | 18 | **0** |
+
+Les 48 restantes demandent toutes un correctif **majeur** (`fixAvailable.isSemVerMajor`
+vrai pour les neuf hautes) : familles **Nx** et **Prisma**, plus `nodemailer@10`.
+C'est une **migration**, pas une passe d'audit — décision séparée.
+
+## Ce que le lot ne fait pas
+
+- Il ne touche **aucune** ligne de code applicatif, aucun contrat, aucun écran.
+- Il ne corrige **aucune** majeure : le « correctif » de la famille Nx est un
+  retour en arrière de la chaîne d'outils.
+- Il ne reçoit **pas de fiche**. Le chiffre d'audit change sans qu'une ligne du
+  dépôt ne bouge : il reçoit sa **date**, pas un test (arbitrage de D225).
