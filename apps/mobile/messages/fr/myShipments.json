@@ -1,5 +1,5 @@
 {
-  "title": "Mes envois",
+  "title": "Envois",
   "back": "Retour",
   "count": "{count, plural, =0 {Aucun envoi en cours} one {# envoi en cours} other {# envois en cours}}",
   "sections": {

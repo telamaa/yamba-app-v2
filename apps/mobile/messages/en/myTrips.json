@@ -1,5 +1,5 @@
 {
-  "title": "My trips",
+  "title": "Trips",
   "back": "Back",
   "count": "{count, plural, =0 {No trip in progress} one {# trip in progress} other {# trips in progress}}",
   "sections": {
