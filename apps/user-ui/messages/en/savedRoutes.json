@@ -49,7 +49,7 @@
     "undo": "Undo",
     "deleteSuccess": "Alert deleted",
     "deleteError": "Error while deleting",
-    "extendSuccess": "Alert extended by 6 months",
+    "extendSuccess": "Alert extended by {mois} months",
     "extendError": "Error while extending",
     "updateError": "Error while updating"
   },

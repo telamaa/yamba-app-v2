@@ -20,13 +20,13 @@
                         </p>
                         <p style="margin:0 0 24px 0;font-size:15px;line-height:1.6;color:#334155;">
                             <%= locale === "fr"
-                                    ? `Ton alerte pour la route <strong>${savedRoute.originCity} → ${savedRoute.destinationCity}</strong> expirera dans 7 jours.`
-                                    : `Your alert for the route <strong>${savedRoute.originCity} → ${savedRoute.destinationCity}</strong> will expire in 7 days.` %>
+                                    ? `Ton alerte pour la route <strong>${savedRoute.originCity} → ${savedRoute.destinationCity}</strong> expirera dans ${preavisEnJours} jours.`
+                                    : `Your alert for the route <strong>${savedRoute.originCity} → ${savedRoute.destinationCity}</strong> will expire in ${preavisEnJours} days.` %>
                         </p>
                         <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#64748b;">
                             <%= locale === "fr"
-                                    ? "Tu veux la prolonger de 6 mois ?"
-                                    : "Want to extend it by 6 months?" %>
+                                    ? `Tu veux la prolonger de ${prolongationEnMois} mois ?`
+                                    : `Want to extend it by ${prolongationEnMois} months?` %>
                         </p>
                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center">
                             <tr>

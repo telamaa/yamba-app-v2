@@ -1,4 +1,5 @@
 import type { Trip } from "@prisma/client";
+import { PREAVIS_EN_JOURS, PROLONGATION_EN_MOIS } from "@packages/alertes/cycle-de-vie";
 import { sendEmail } from "./send-email";
 
 const APP_URL = process.env.USER_APP_URL ?? "http://localhost:3000";
@@ -199,6 +200,22 @@ export async function sendSavedRouteExpiryWarningEmail(payload: {
       subject,
       recipient: payload.recipient,
       savedRoute: payload.savedRoute,
+      /**
+       * **D215 — LES DEUX NOMBRES VIENNENT DE LA SOURCE PARTAGÉE.**
+       *
+       * Le gabarit écrivait « expirera dans **7 jours** » et « prolonger de
+       * **6 mois** », les deux langues en dur, dans un ternaire au milieu du
+       * HTML. Le téléphone, lui, interpolait déjà `PROLONGATION_EN_MOIS` :
+       * changer la constante aurait fait dire deux choses différentes à deux
+       * surfaces, le même jour, pour la même alerte.
+       *
+       * **Ces phrases ne passent par AUCUN dictionnaire** : ni le contrôle
+       * i18n de la CI ni le miroir FR/EN ne les voient. C'est l'angle mort que
+       * D83 a nommé pour les clés calculées, transposé aux chaînes écrites
+       * dans un gabarit.
+       */
+      preavisEnJours: PREAVIS_EN_JOURS,
+      prolongationEnMois: PROLONGATION_EN_MOIS,
       /**
        * **D214 — LE PARAMÈTRE EST REVENU, ET CETTE FOIS IL A UN LECTEUR.**
        *

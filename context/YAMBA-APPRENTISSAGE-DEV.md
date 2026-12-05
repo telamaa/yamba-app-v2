@@ -32578,3 +32578,119 @@ déjà installée, et silencieusement pas sinon.
   (*Supporting Associated Domains*) et celle d'Android (*App Links*), et noter
   que les deux exigent un domaine **public** — ce qui exclut un poste de
   développement.
+
+---
+
+# Chapitre — D215 : chercher lequel des trois a déjà raison
+
+> **Ce que ce chapitre apprend.** Pourquoi la centralisation n'est pas le
+> premier réflexe ; l'angle mort des chaînes qui ne passent par aucun
+> dictionnaire ; comment un recensement rate ce qu'il n'a pas cherché de la
+> même façon ; et pourquoi un littéral d'option n'est pas une recopie.
+
+## 1. Ne pas centraliser : chercher qui lit déjà
+
+Trois surfaces, un nombre. Le réflexe est de créer une source et d'y brancher
+les trois. Mais la source **existait** (`@packages/alertes/cycle-de-vie`), et
+l'une des trois surfaces **la lisait déjà** :
+
+```tsx
+t('wishes.extended', { mois: PROLONGATION_EN_MOIS })   // le téléphone
+```
+
+> *Quand une valeur existe à trois endroits, le premier réflexe n'est pas de la
+> centraliser : c'est de chercher lequel des trois la LIT déjà.* Celui-là
+> montre la forme à copier — et il prouve que la source est utilisable depuis
+> un front.
+
+Quatrième fois cette semaine : D208 (le rouge était dans `ton-du-statut`),
+D212 (le français était juste), D213 (le site possédait l'échelle), D215 (le
+téléphone a raison).
+
+## 2. Interpolable avant configurable
+
+La dette disait « il faudrait en faire un paramètre de plateforme ». Le faire
+**tout de suite** aurait été une erreur : tant qu'un texte écrit « 6 mois » en
+dur, rendre la valeur réglable déplace le mensonge dans l'administration —
+l'administrateur change 6 en 12, et deux surfaces continuent d'annoncer 6.
+
+> *On rend une valeur interpolable avant de la rendre configurable.* C'est
+> exactement la règle de D214 — *un paramètre ne se livre pas avant son
+> lecteur* — transposée d'un paramètre d'URL à un paramètre de produit.
+
+## 3. L'angle mort : les chaînes qui ne passent par aucun dictionnaire
+
+```ejs
+<%= locale === "fr"
+      ? "Tu veux la prolonger de 6 mois ?"
+      : "Want to extend it by 6 months?" %>
+```
+
+Ces deux phrases sont **invisibles** pour :
+
+- `tsc` — c'est du HTML, pas du TypeScript ;
+- le contrôle i18n de la CI — il compare les dictionnaires entre eux, et
+  celles-ci n'y sont pas ;
+- le miroir FR/EN — même raison ;
+- le détecteur de texte mort — il cherche des clés.
+
+C'est l'angle mort que **D83** avait nommé pour les clés *calculées*
+(`t(\`methods.${k}.label\`)`), transposé aux chaînes qui ne passent par aucun
+dictionnaire. **Quatre contrôles, et aucun ne les voit.**
+
+Le remède est le même que pour `extendUrl` dans D214 : la valeur entre par le
+**constructeur**, et une fiche lit le gabarit comme du texte.
+
+## 4. Un recensement qui change de méthode rate ce qu'il n'a pas cherché
+
+Mon entrée de registre affirmait que le préavis de sept jours « n'apparaît dans
+aucun texte de produit ». Il était **deux lignes au-dessus** du « 6 mois », dans
+le même fichier.
+
+Pourquoi je l'avais manqué : j'avais cherché
+
+- **la constante** `PREAVIS_EN_JOURS` dans le code → trouvée, bien branchée ;
+- **le nombre « 6 »** dans les dictionnaires → trouvé, recopié ;
+- **jamais le nombre « 7 » dans les gabarits.**
+
+> *Un recensement qui change de méthode selon la valeur cherchée trouve ce
+> qu'il a cherché, pas ce qui existe.* Une seule méthode, appliquée aux deux
+> valeurs et aux trois surfaces, l'aurait vu du premier coup.
+
+## 5. Un littéral d'option n'est pas une recopie
+
+La fiche ne peut pas interdire « 6 mois » partout : à la création d'une alerte,
+le membre choisit entre **« 3 mois »** et **« 6 mois »**. Ce sont deux options
+d'un choix fermé, pas une valeur calculée.
+
+```ts
+const cibles = [
+  ["user-ui", "savedRoutes", "card."],          // les messages de la CARTE
+  ["mobile", "favorites", "wishes.extended"],   // le message de prolongation
+];
+```
+
+Le balayage vise **les clés du concept**, jamais le nombre partout.
+
+> *Un littéral qui nomme une option n'est pas une recopie ; il le devient le
+> jour où une constante décide à sa place.* La distinction est la même que
+> celle de D213 entre une **source** et une **copie**.
+
+Et pour le gabarit HTML, où l'on ne peut pas « dépouiller les commentaires »
+comme en TypeScript, le motif vise le nombre **suivi de son unité** :
+
+```ts
+expect(GABARIT).not.toMatch(/\b6 (mois|months)\b/);
+```
+
+— ce qui écarte les tailles de police, les marges et les couleurs.
+
+## 6. Pour aller plus loin
+
+- **ICU MessageFormat** : `{mois, plural, one {# mois} other {# mois}}` serait
+  nécessaire si la valeur pouvait valoir 1 — elle ne le peut pas aujourd'hui,
+  et le jour où elle le pourra, la fiche de ce lot sera l'endroit où s'en
+  souvenir.
+- **D62, le catalogue de paramètres** : lire la règle de recâblage — *une
+  règle pure garde sa constante comme argument par défaut, les services lisent
+  `await settings.get()`* — avant d'ouvrir ce lot.
