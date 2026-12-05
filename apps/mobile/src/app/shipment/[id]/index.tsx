@@ -62,6 +62,7 @@ import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
+import { rangeeQuiDefile } from '@/lib/gabarit-de-page';
 import {
   cancelShipment,
   confirmDelivery,
@@ -1368,7 +1369,14 @@ function Photos({ urls, label }: { urls: string[]; label: string }) {
   return (
     <View style={styles.photos}>
       <Overline>{`${label} · ${t('parcel.photosCount', { count: urls.length })}`}</Overline>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+      {/* D206 — pleine largeur : `safeArea` porte la gouttière de la page, et
+          sans ce débord la dernière vignette était coupée 24 pt avant le bord
+          avec du blanc derrière elle. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.photoRangee}
+        contentContainerStyle={styles.photoRow}>
         {urls.map((url) => (
           <Image key={url} source={{ uri: url }} style={styles.photo} contentFit="cover" />
         ))}
@@ -1528,6 +1536,9 @@ function paymentNote(
   return t('payment.noteHeld', { carrierFirstName });
 }
 
+/** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */
+const RANGEE_QUI_DEFILE = rangeeQuiDefile();
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: {
@@ -1603,7 +1614,8 @@ const styles = StyleSheet.create({
   },
 
   photos: { gap: Spacing.two, paddingTop: Spacing.one },
-  photoRow: { gap: Spacing.two },
+  photoRangee: { ...RANGEE_QUI_DEFILE.conteneur },
+  photoRow: { gap: Spacing.two, ...RANGEE_QUI_DEFILE.contenu },
   photo: { width: 84, height: 84, borderRadius: 12 },
 
   bottomBar: {

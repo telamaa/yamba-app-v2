@@ -146,7 +146,9 @@
     "hier": "hier à {heure}",
     "date": "{date}",
     "exacte": "{date} à {heure}",
-    "indiceAppuiLong": "Appuie longuement pour voir l'heure exacte"
+    "indiceAppuiLong": "Appuie longuement pour voir l'heure exacte",
+    "fermer": "Fermer",
+    "indiceAppuiLongAutre": "Appuie longuement pour l'heure exacte ou pour signaler"
   },
   "accuses": {
     "distribueA": "Distribué à {heure}",

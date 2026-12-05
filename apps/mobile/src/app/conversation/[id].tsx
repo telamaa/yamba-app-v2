@@ -61,6 +61,7 @@ import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
+import { rangeeQuiDefile } from '@/lib/gabarit-de-page';
 import {
   accepterLeRendezVous,
   envoyerLeMessage,
@@ -414,9 +415,18 @@ function FilContent() {
           {acces.peutEcrire ? (
             <View style={[styles.saisieBloc, { borderTopColor: theme.backgroundElement }]}>
               {reponses.length > 0 ? (
+                /* **D206 — LA RANGÉE VA DE BORD À BORD, la gouttière passe
+                   dans son CONTENU.** `saisieBloc` porte 24 pt de gouttière :
+                   la fenêtre du défilement s'arrêtait donc à 377 pt sur 402, et
+                   la pastille suivante était tranchée en plein mot avec 24 pt de
+                   blanc derrière elle — rien ne disait qu'il y avait une suite.
+                   Le `paddingRight` ci-dessous était déjà la bonne idée du
+                   mauvais côté du découpage : c'est la gouttière d'une rangée
+                   pleine largeur. Elle le devient. */
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  style={styles.reponsesRangee}
                   contentContainerStyle={styles.reponses}>
                   {reponses.map((reponse) => (
                     <Pressable
@@ -835,13 +845,25 @@ function Bulle({
       : new Date(iso).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' });
 
   /**
-   * L'heure exacte, et **les deux lignes de l'accusé, sur le MÊME geste**.
+   * L'heure exacte, les accusés, **et le recours — sur le MÊME geste** (D206).
    *
    * D173 avait ouvert cette porte pour l'heure du message ; les faits de remise
    * s'y ajoutent. *Un geste, trois faits* — inventer un second appui pour un
    * troisième fait serait deux gestes à apprendre sur une même bulle.
+   *
+   * **D206 — ET LE SIGNALEMENT Y ENTRE, parce qu'il n'avait nulle part d'autre
+   * où être.** Il vivait dans un drapeau de 12 pt posé SOUS la bulle, sans
+   * libellé, avec une cible de 32 × 36 pt. C'était le balisage du site recopié
+   * sans ce qui le fait marcher : là-bas le drapeau est DANS la rangée de la
+   * bulle et n'apparaît qu'au survol (`opacity-60 group-hover:opacity-100`).
+   * *Une affordance copiée sans son geste devient de la décoration* — et le
+   * geste équivalent, sur un écran sans pointeur, est l'appui long.
+   *
+   * Le motif est celui du dépôt : `favorites.tsx` ouvre un `Alert` natif pour
+   * « découvrir une action que rien d'autre ne rendrait visible ». Un geste, un
+   * menu, et le drapeau disparaît du fil.
    */
-  const montrerLHeureExacte = () => {
+  const ouvrirLeMenuDeLaBulle = () => {
     const lignes = [t('heure.exacte', { date: dateDuMessage, heure: heureDuMessage })];
     if (etat === 'distribue' || etat === 'lu') {
       lignes.push(t('accuses.distribueA', { heure: heureDeLEtat(marqueurs.distribueJusquA) }));
@@ -849,13 +871,22 @@ function Bulle({
     if (etat === 'lu') {
       lignes.push(t('accuses.luA', { heure: heureDeLEtat(marqueurs.luJusquA) }));
     }
-    Alert.alert(lignes.join('\n'));
+    // Le recours ne vit QUE sur la bulle de l'autre — signaler son propre
+    // message n'a pas de sens, et D117 bis interdit de désigner l'autre du
+    // doigt sur sa propre bulle.
+    const boutons = mienne
+      ? [{ text: t('heure.fermer'), style: 'cancel' as const }]
+      : [
+          { text: t('heure.fermer'), style: 'cancel' as const },
+          { text: t('report.action'), style: 'destructive' as const, onPress: onSignalerAction },
+        ];
+    Alert.alert(lignes[0], lignes.length > 1 ? lignes.slice(1).join('\n') : undefined, boutons);
   };
 
   return (
     <View style={styles.bulleRangee}>
       <Pressable
-        onLongPress={montrerLHeureExacte}
+        onLongPress={ouvrirLeMenuDeLaBulle}
         // Le libellé accessible porte l'heure RELATIVE : c'est ce qu'un lecteur
         // d'écran doit entendre, comme ce qui est affiché.
         /**
@@ -868,7 +899,19 @@ function Bulle({
             ? `${message.corps} — ${heure}`
             : `${message.corps} — ${heure} — ${t(`accuses.etat.${etat}`)}`
         }
-        accessibilityHint={t('heure.indiceAppuiLong')}
+        accessibilityHint={t(mienne ? 'heure.indiceAppuiLong' : 'heure.indiceAppuiLongAutre')}
+        /**
+         * **UN APPUI LONG N'EST PAS ATTEIGNABLE À UN LECTEUR D'ÉCRAN** (D206).
+         * VoiceOver et TalkBack n'émettent pas ce geste : ils proposent les
+         * actions DÉCLARÉES. Sans cette ligne, supprimer le drapeau aurait
+         * supprimé le recours pour ceux qui en ont le plus besoin — *une sortie
+         * qui n'existe que sur un geste caché est un raccourci, pas une sortie*
+         * (D103, transposée du clavier au doigt).
+         */
+        accessibilityActions={mienne ? undefined : [{ name: 'signaler', label: t('report.action') }]}
+        onAccessibilityAction={(evenement) => {
+          if (evenement.nativeEvent.actionName === 'signaler') onSignalerAction();
+        }}
         style={[
           styles.bulle,
           mienne
@@ -900,18 +943,11 @@ function Bulle({
         </View>
       ) : null}
 
-      {/* Le recours vit sur la bulle de l'AUTRE : un fil sans recours est
-          un fil qu'on quitte. */}
-      {!mienne ? (
-        <Pressable
-          onPress={onSignalerAction}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t('report.action')}
-          style={styles.signaler}>
-          <Ionicons name="flag-outline" size={12} color={theme.textSecondary} />
-        </Pressable>
-      ) : null}
+      {/* **LE DRAPEAU A QUITTÉ LE FIL (D206).** Le recours vit toujours sur la
+          bulle de l'AUTRE — *un fil sans recours est un fil qu'on quitte* —
+          mais il vit maintenant dans le menu de l'appui long, et dans l'action
+          accessible déclarée au-dessus. Trois glyphes sans nom sous trois
+          bulles ne le rendaient pas découvrable : ils le rendaient illisible. */}
     </View>
   );
 }
@@ -988,6 +1024,9 @@ export default function ConversationScreen() {
   );
 }
 
+/** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */
+const RANGEE_QUI_DEFILE = rangeeQuiDefile();
+
 const styles = StyleSheet.create({
   plein: { flex: 1 },
   centreTout: {
@@ -1048,7 +1087,6 @@ const styles = StyleSheet.create({
     maxWidth: '82%',
   },
   avertissementTexte: { flex: 1, fontSize: 11 },
-  signaler: { alignSelf: 'flex-start', paddingVertical: 2 },
   saisieBloc: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.four,
@@ -1059,7 +1097,8 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  reponses: { gap: Spacing.two, paddingRight: Spacing.four },
+  reponsesRangee: { ...RANGEE_QUI_DEFILE.conteneur },
+  reponses: { gap: Spacing.two, ...RANGEE_QUI_DEFILE.contenu },
   puce: {
     minHeight: 36,
     justifyContent: 'center',

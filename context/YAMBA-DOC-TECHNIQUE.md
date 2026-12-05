@@ -35169,3 +35169,176 @@ Il ne touche pas le serveur, dont le nom est l'arbitre, ni le champ Prisma. Et
 il laisse les **deux derniers constats** des captures à leur lot : les poids
 empilés des filtres et les drapeaux orphelins de la conversation — des défauts
 de **disposition**, pas de vocabulaire.
+
+---
+
+# D206 — Ce que le téléphone dessine à la main — 05/12/2026
+
+**Branche** `fix/ce-que-le-telephone-dessine` · **Portée** mobile seul (aucun
+service, aucune migration, aucune dépendance nouvelle).
+
+## Le constat, et sa cause commune
+
+Les deux derniers constats des captures du 05/12 — le drapeau orphelin sous
+chaque bulle, la pastille de réponse rapide tranchée à droite — plus un
+troisième que la vérification a ajouté : les listes de la feuille de filtres.
+
+Les trois disent la même chose. **Un écran prend une forme ailleurs sans
+prendre ce qui la fait marcher :** le site sans son survol, une gouttière sans
+son pleine-largeur, une grammaire citée dans un commentaire au lieu d'être
+importée.
+
+## ① Le drapeau orphelin — une affordance de survol sur un écran sans survol
+
+Le site met le drapeau **dans la rangée de la bulle** :
+
+```tsx
+// apps/user-ui/src/components/dashboard/messages/ConversationThread.tsx
+{!mine && (
+  <button className="… opacity-60 group-hover:opacity-100 …">
+    <Flag size={12} />
+  </button>
+)}
+```
+
+`opacity-60 group-hover:opacity-100` : le drapeau n'existe **que sous le
+pointeur**. Le téléphone en a recopié le balisage — mais `bulleRangee` est une
+**colonne**, pas une rangée, et il n'y a pas de pointeur. Le bouton est donc
+tombé **sous** la bulle, sans libellé, sans révélation.
+
+Mesuré sur `Screenshot 2026-12-05 at 02.39.19.png` (iPhone 402 pt) :
+
+| | Mesure |
+|---|---|
+| encre du glyphe | **6 pt** (icône de 12) |
+| écart à SA bulle | **5,0 pt** |
+| écart à la bulle SUIVANTE | **15,3 pt** |
+| cible tactile | **32 × 36 pt** (`hitSlop={10}`, `paddingVertical: 2`) |
+| minimum HIG / Material | **44 pt / 48 dp** |
+
+### Le geste natif existait déjà sur cette bulle
+
+`onLongPress={montrerLHeureExacte}` y vivait depuis D173. Le motif du dépôt
+pour « découvrir une action que rien d'autre ne rendrait visible » est écrit
+dans `favorites.tsx` : un `Alert` natif. Le signalement le rejoint —
+**un geste, un menu, deux actions** — et le drapeau quitte le fil.
+
+```tsx
+const boutons = mienne
+  ? [{ text: t('heure.fermer'), style: 'cancel' as const }]
+  : [
+      { text: t('heure.fermer'), style: 'cancel' as const },
+      { text: t('report.action'), style: 'destructive' as const, onPress: onSignalerAction },
+    ];
+Alert.alert(lignes[0], lignes.length > 1 ? lignes.slice(1).join('\n') : undefined, boutons);
+```
+
+### Et l'appui long n'est pas atteignable à un lecteur d'écran
+
+VoiceOver et TalkBack n'émettent pas ce geste : ils proposent les actions
+**déclarées**. Sans la ligne ci-dessous, supprimer le drapeau aurait supprimé le
+recours pour ceux qui en ont le plus besoin.
+
+```tsx
+accessibilityActions={mienne ? undefined : [{ name: 'signaler', label: t('report.action') }]}
+onAccessibilityAction={(evenement) => {
+  if (evenement.nativeEvent.actionName === 'signaler') onSignalerAction();
+}}
+```
+
+## ② La rangée qui défile s'arrêtait 24 pt avant le bord
+
+`saisieBloc` porte `paddingHorizontal: Spacing.four`. Un `ScrollView`
+horizontal posé dedans reçoit cette gouttière comme **fenêtre** : mesuré, le
+contenu s'arrête à **377,3 pt sur 402**, la pastille est tranchée en plein mot
+et 24 pt de blanc la suivent. *Rien ne dit qu'il y a une suite.*
+
+Le `contentContainerStyle` portait déjà `paddingRight: Spacing.four` —
+**la bonne idée du mauvais côté du découpage** : c'est la gouttière de CONTENU
+d'une rangée pleine largeur, écrite pendant que le conteneur coupait encore.
+
+### Le recensement : une rangée signalée, trois atteintes
+
+`grep` sur `src/app` et `src/components` : **six** rangées horizontales.
+
+| Fichier | Avant | Après |
+|---|---|---|
+| `conversation/[id].tsx` | `paddingRight` orphelin | gabarit |
+| `components/meetup-sheet.tsx` (×2 : jour, heure) | `paddingRight` orphelin | gabarit |
+| `shipment/[id]/index.tsx` (vignettes) | rien | gabarit |
+| `(tabs)/index.tsx` (onglets) | **déjà correct**, débord à gauche seulement, motif écrit | exception nommée |
+| `welcome.tsx` (pager) | sans objet | exception nommée |
+
+> *Quand quelqu'un montre une incohérence, on compte les autres* (D105).
+
+### La règle a un domicile
+
+`apps/mobile/src/lib/gabarit-de-page.ts` (pur, zéro import — frontière A223) :
+
+```ts
+export function rangeeQuiDefile(gouttiere: number = GOUTTIERE) {
+  return {
+    conteneur: { marginHorizontal: -gouttiere },   // pour `style`
+    contenu: { paddingHorizontal: gouttiere },     // pour `contentContainerStyle`
+  } as const;
+}
+```
+
+Les deux moitiés sont rendues **ensemble** : séparées, l'une se recopie sans
+l'autre — ce qui s'était produit trois fois.
+
+## ③ La feuille de filtres dessinait à la main la liste groupée du dépôt
+
+Son commentaire revendique « **la grammaire du système** : une liste groupée,
+libellé à gauche, coche à droite — celle des Réglages d'iOS et des listes
+Material ». Mesuré sur `Screenshot 2026-12-05 at 02.38.09.png` :
+
+| Liste | Pas mesuré | Séparateurs |
+|---|---|---|
+| Trier par | **48,3 / 49,0 / 46,8 pt** | aucun |
+| Poids | **56,7 pt** (uniforme) | aucun |
+| Liste groupée d'iOS | **44 pt** | en retrait |
+
+Même style de rangée (`sortRow`), **deux pas dans une seule feuille** : le
+conteneur des poids ajoutait `gap: Spacing.two` par-dessus.
+
+Le dépôt possède déjà les trois propriétés — `BlocDeReglages` (D149) :
+`HAUTEUR_DE_RANGEE = 44`, séparateur **en retrait**, pas de trait sous la
+dernière rangée. Et son `retrait` est une prop **depuis D150 1G**, créée
+précisément pour les listes sans icône de tête.
+
+Nouveau composant `components/ui/rangee-de-choix.tsx` — libellé + coche, et
+**aucune prop de géométrie ni de couleur** (D105, le `BackButton` sans `size`).
+`RangeeDeReglage` ne convenait pas : elle exige une icône de tête et rend un
+chevron dès qu'elle est pressable, deux signes qui disent « ceci ouvre autre
+chose » — l'inverse d'un choix qu'on prend sur place. *Un gabarit se généralise
+par une prop nommée ; deux grammaires différentes font deux composants.*
+
+Le titre de section reste celui de la **feuille** pour les quatre sections : les
+deux autres (confiance, familles) ne sont pas des blocs et ne peuvent pas porter
+un `titre`. Deux traitements de titre dans une seule feuille auraient été
+l'incohérence même que ce lot corrige.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 125 → 3 150** (141 suites) |
+| nouvelles fiches | `rangee-qui-defile.spec.ts` (12), `liste-et-recours.spec.ts` (13) |
+| fiches corrigées | `accuses-natifs.spec.ts`, `instant-relatif.spec.ts` |
+| contrôle i18n | 2 langues, 31 espaces, miroir parfait |
+| bundle Metro servi | **200**, symboles liés (piège D102) |
+| dépendances ajoutées | **0** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche **ni le site** (le survol est le bon geste sur un écran à
+  pointeur) **ni aucun service**.
+- Il ne touche pas les deux sections à pastilles de la feuille (confiance,
+  familles) : leur forme est argumentée et mesurée depuis D102.
+- **Il n'a pas été VU sur un appareil.** La conversation est derrière la porte
+  d'identité et la feuille de filtres s'ouvre sur un toucher — or `simctl` ne
+  sait pas toucher et ce Mac ne peut pas ouvrir de session dans le simulateur.
+  Ce qui a été vérifié : le bundle servi par Metro (200, symboles liés), les
+  deux programmes TypeScript, et 3 150 fiches. *Le dire plutôt que le taire*
+  (D107).

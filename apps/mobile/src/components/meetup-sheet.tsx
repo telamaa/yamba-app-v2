@@ -43,6 +43,7 @@ import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
+import { rangeeQuiDefile } from '@/lib/gabarit-de-page';
 import { proposerLeRendezVous } from '@/lib/api/messages.api';
 import { intlTagFor } from '@/lib/number-format';
 import {
@@ -206,6 +207,7 @@ export function MeetupSheet({
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
+                style={styles.bandeRangee}
                 contentContainerStyle={styles.bande}>
                 {jours.map((j) => (
                   <Puce
@@ -231,6 +233,7 @@ export function MeetupSheet({
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  style={styles.bandeRangee}
                   contentContainerStyle={styles.bande}>
                   {heures.map((m) => (
                     <Puce
@@ -367,6 +370,9 @@ function Puce({
   );
 }
 
+/** D206 — les deux moitiés de la rangée pleine largeur, prises ensemble. */
+const RANGEE_QUI_DEFILE = rangeeQuiDefile();
+
 const styles = StyleSheet.create({
   plein: { flex: 1 },
   entete: {
@@ -388,7 +394,16 @@ const styles = StyleSheet.create({
   },
   champ: { gap: Spacing.two },
   rangee: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  bande: { gap: Spacing.two, paddingRight: Spacing.four },
+  /**
+   * **D206 — LA BANDE VA DE BORD À BORD.** `corps` porte 24 pt de gouttière :
+   * la fenêtre du défilement s'arrêtait donc 24 pt avant le bord, et la puce
+   * suivante était tranchée avec du blanc derrière elle. Le `paddingRight`
+   * d'avant était la bonne idée du mauvais côté du découpage — c'est la
+   * gouttière d'une rangée PLEINE LARGEUR. Les deux bandes (le jour, l'heure)
+   * portaient le même défaut, à l'identique.
+   */
+  bandeRangee: { ...RANGEE_QUI_DEFILE.conteneur },
+  bande: { gap: Spacing.two, ...RANGEE_QUI_DEFILE.contenu },
   puce: {
     minHeight: 44,
     justifyContent: 'center',

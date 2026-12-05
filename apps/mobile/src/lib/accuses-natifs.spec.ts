@@ -292,8 +292,19 @@ describe('④ l’indicateur : sur MA bulle, et le mot jamais seulement la teint
      * D173 avait ouvert l'appui long pour l'heure exacte. Les deux lignes de
      * l'accusé s'y ajoutent plutôt que d'inventer un second geste.
      */
+    /**
+     * **D206 — ON RÉSOUT LE NOM DU GESTE, ON NE LE RECOPIE PLUS.** Cette ligne
+     * épinglait `montrerLHeureExacte` ; D206 a renommé le geste en
+     * `ouvrirLeMenuDeLaBulle` parce que le signalement l'a rejoint, et la fiche
+     * a rougi sur un renommage qui ne change AUCUNE propriété. *On vise un
+     * USAGE, jamais une orthographe* — la leçon est dans `instant-relatif`,
+     * deux fichiers d'ici, juste au-dessus de la ligne qui la violait aussi.
+     */
     const s = ecran();
-    const alerte = s.slice(s.indexOf('const montrerLHeureExacte'), s.indexOf('return (', s.indexOf('const montrerLHeureExacte')));
+    const nomDuGeste = /onLongPress=\{(\w+)\}/.exec(s)?.[1];
+    expect(nomDuGeste).toBeDefined();
+    const debut = s.indexOf(`const ${nomDuGeste}`);
+    const alerte = s.slice(debut, s.indexOf('return (', debut));
     expect(alerte.length).toBeGreaterThan(120);
     expect(alerte).toContain("t('accuses.distribueA'");
     expect(alerte).toContain("t('accuses.luA'");
