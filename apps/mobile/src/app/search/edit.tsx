@@ -50,6 +50,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { summaryLabel } from '@/lib/search-date';
+import { MANGO } from '@/lib/charte-de-couleurs';
 import { revenir } from '@/lib/revenir';
 import {
   clearSearchDraft,
@@ -338,7 +339,7 @@ function FieldRow({
               tint === 'mango'
                 ? dark
                   ? 'rgba(255,153,0,0.2)'
-                  : '#FFEDD5'
+                  : MANGO.fondClair
                 : theme.backgroundElement,
           },
         ]}>
@@ -346,7 +347,7 @@ function FieldRow({
           name={icon}
           size={16}
           color={
-            tint === 'mango' ? (dark ? '#FFB84D' : '#9A3412') : theme.textSecondary
+            tint === 'mango' ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.textSecondary
           }
         />
       </View>

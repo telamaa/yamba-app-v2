@@ -32331,3 +32331,130 @@ l'arbitrage a changé en cours de lot » est elle-même l'information utile.
 - **`aPlat`** : aplatir un dictionnaire imbriqué en `[chemin, valeur]` est le
   bon outil pour un balayage de vocabulaire — à condition de filtrer sur le
   **chemin**, pas seulement sur la valeur.
+
+---
+
+# Chapitre — D213 : chercher le domicile avant de le construire
+
+> **Ce que ce chapitre apprend.** Pourquoi la première question d'un lot de
+> consolidation est « où est-ce déjà fait ? » ; comment un recensement bien
+> écrit fait la moitié du lot suivant ; pourquoi la majorité peut perdre contre
+> le contraste ; et ce que vaut une fiche qui compare deux fichiers plutôt que
+> deux valeurs.
+
+## 1. Chercher le domicile avant de le construire
+
+La consigne était « une petite échelle nommée, les deux fronts ». Le réflexe :
+ouvrir un fichier, écrire quatre constantes, les appliquer.
+
+En cherchant **où** les poser, on trouve `apps/user-ui/src/lib/charte-de-couleurs.ts`,
+construit par D185 après avoir mesuré `#FF9900` **écrit en dur ~700 fois** et
+**vingt-sept redéclarations** du même jeton. Neuf rôles, nommés par l'usage, un
+`tailwind.config.ts` qui les importe, une fiche qui garde l'accord.
+
+> *On ne crée rien : on fait emménager.* Un module qu'on crée sans y déménager
+> ce qui existe déjà ne produit pas une source unique — il produit **une source
+> de plus**.
+
+## 2. Un recensement bien écrit fait la moitié du lot suivant
+
+La fiche de D185 ne se contentait pas de laisser passer ce qu'elle ne savait
+pas traiter : elle **nommait le rôle** de chaque teinte tolérée.
+
+```ts
+'#854F0B': 'amber-800 hors utilitaire — texte sur fond mangue très clair',
+'#BA7517': "couleur des ÉTOILES de notation — un concept à elle, qui mérite
+            son propre nom et non une place forcée dans `mango`",
+'#EF9F27': "mangue intermédiaire d'un dégradé d'étoile — à arbitrer avec la
+            couleur de notation",
+```
+
+Trois lignes qui disent exactement quoi faire six semaines plus tard : la
+première emménage dans un rôle, les deux autres forment un concept à part.
+
+**Et elles m'ont corrigé.** Mon entrée de registre affirmait que `#BA7517`
+« joue exactement le rôle de `MANGO.profond` ». La fiche disait l'inverse, avec
+sa raison. *Lire le commentaire avant de corriger le code qu'il explique*
+(D204) — troisième fois cette semaine que le dépôt reprend ma lecture.
+
+## 3. La majorité peut perdre, et c'est la fiche qui le dit
+
+Quatre teintes se partageaient le rôle « encre d'un fond teinté ». J'ai pris la
+majorité, `#B45309` (×7), en vérifiant son contraste sur `fondClair` : 4,69,
+au-dessus des 4,5 d'AA. ✅
+
+La fiche a rougi :
+
+```
+● …et sur le fond chaud, qui est le même rôle en plus affirmé
+  Expected: >= 4.5
+  Received:    4.377668959011273
+```
+
+Un rôle nommé « encre d'**un** fond teinté » doit tenir sur **tous** les fonds
+teintés. J'avais vérifié le cas que j'avais en tête, pas la définition du rôle.
+
+> *On choisit par le compte, et le contraste tranche* — j'avais écrit la phrase
+> dans le registre **avant** que le contraste ne tranche effectivement contre
+> mon choix. Une fiche qui calcule vaut une règle qu'on récite.
+
+Et la valeur retenue n'est toujours pas choisie : `#92400E` est l'encre du ton
+« attention » de `ton-du-statut.ts`, **déjà arbitrée — exactement d'où D208
+avait tiré son rouge**. Deux lots, même mouvement.
+
+## 4. Comparer deux fichiers, pas deux valeurs
+
+Le téléphone ne peut pas importer la charte du site : D93, un `import` à
+travers une frontière de projet Nx est une dépendance de **build**, et faire
+construire le site pour jouer une fiche du téléphone couple deux contrôles de
+CI (53,6 s mesurées).
+
+Le motif du dépôt, employé trois fois avant celui-ci : **on recopie, et une
+fiche compare les deux fichiers**.
+
+```ts
+const CHARTE_DU_SITE = readFileSync(join(SITE, 'lib/charte-de-couleurs.ts'), 'utf8');
+
+function rolesDe(source: string): ReadonlyArray<[string, string]> {
+  const bloc = source.slice(source.indexOf('export const MANGO = {'));
+  return [...bloc.slice(0, bloc.indexOf('} as const;'))
+    .matchAll(/^\s*(\w+): '(#[0-9A-Fa-f]{6})',/gm)]
+    .map((m) => [m[1], m[2].toUpperCase()] as [string, string]);
+}
+```
+
+Deux détails qui font la différence :
+
+- **l'ordre est comparé**, pas seulement l'ensemble des noms : un rôle inséré
+  au milieu d'un seul côté passerait sinon inaperçu ;
+- **le balayage se garde lui-même** (`expect(duSite.length).toBeGreaterThanOrEqual(10)`),
+  sinon une regex qui cesse de matcher rendrait la fiche verte pour la pire
+  raison.
+
+Contre-essai : un `#FAEEDA` changé en `#FAEEDB` — **un caractère** — et la
+fiche nomme le rôle fautif.
+
+## 5. Un import mort né d'un commentaire
+
+La passe qui ajoutait `import { MANGO }` cherchait `MANGO.` dans le source. Un
+fichier l'a reçu sans en avoir besoin :
+
+```tsx
+ * ⑤ LE BOUTON PRIMAIRE EST MANGO. C'est la charte (§3.4, citée dans
+```
+
+Le point de la phrase a fait le `MANGO.`. J'avais dépouillé les commentaires
+dans le détecteur de **couleurs** et pas dans celui des **imports**.
+
+> *Un balayage qui dépouille les commentaires à un endroit doit les dépouiller
+> partout* — sinon il lit la documentation comme du code, ce qui est le défaut
+> qu'A224 lot 5 avait trouvé dans son propre détecteur.
+
+## 6. Pour aller plus loin
+
+- **WCAG §1.4.3 vs §1.4.11** : 4,5 pour un texte, 3 pour un composant — c'est
+  pourquoi `profond` existe à côté de `repos`, et la fiche vérifie *aussi* que
+  `repos` ne suffirait pas (sans quoi le rôle n'aurait pas de raison d'être).
+- **Tailwind `colors: { mango: JETONS_DU_MANGUE }`** : une seule ligne fait
+  naître `bg-mango-on-tint`, `text-mango-on-tint`, `hover:…`, et les
+  modificateurs d'opacité — ce qu'un style en ligne ne donne jamais.

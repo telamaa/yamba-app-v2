@@ -46,6 +46,7 @@ import {
   type SearchDate,
 } from '@/lib/search-date';
 import { getSearchDraft, setSearchDraft } from '@/lib/search-draft';
+import { MANGO } from '@/lib/charte-de-couleurs';
 import { revenir } from '@/lib/revenir';
 
 export default function DateSearchScreen() {
@@ -170,7 +171,7 @@ export default function DateSearchScreen() {
               {window !== null && (
                 <ThemedText
                   type="small"
-                  style={[styles.window, { color: dark ? '#FFB84D' : '#B45309' }]}>
+                  style={[styles.window, { color: dark ? MANGO.surSombre : MANGO.encreSurFondClair }]}>
                   {window}
                 </ThemedText>
               )}

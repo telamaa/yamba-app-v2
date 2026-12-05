@@ -38,6 +38,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
+import { MANGO } from '@/lib/charte-de-couleurs';
 import { REFUS } from '@/lib/couleurs';
 import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { ApiError } from '@/lib/api/client';
@@ -434,11 +435,11 @@ const Accents = {
   light: {
     alertBg: '#FEF2F2',
     alertText: REFUS.clair,
-    plusOne: '#9A3412',
-    avatarBg: '#FFEDD5',
-    avatarText: '#C2410C',
-    popularBg: '#FFF6E8',
-    popularText: '#B45309',
+    plusOne: MANGO.encreSurFondClair,
+    avatarBg: MANGO.fondClair,
+    avatarText: MANGO.encreSurFondClair,
+    popularBg: MANGO.fondClair,
+    popularText: MANGO.encreSurFondClair,
     viewsBg: '#E8EAEE',
     viewsText: '#475569',
     heartBg: 'rgba(255,255,255,0.9)',
@@ -451,13 +452,13 @@ const Accents = {
     // D208 — c'était `#F87171`, un SECOND rouge sombre pour le même sens.
     // Les deux encres de refus viennent maintenant du même endroit.
     alertText: REFUS.sombre,
-    plusOne: '#FFB84D',
+    plusOne: MANGO.surSombre,
     // 0,4 d'opacité sur fond de carte sombre donnait un brun éteint où les
     // initiales se devinaient : la pastille doit se détacher de la carte.
     avatarBg: 'rgba(154,52,18,0.85)',
-    avatarText: '#FFE3C4',
+    avatarText: MANGO.surSombre,
     popularBg: 'rgba(255,153,0,0.15)',
-    popularText: '#FFB84D',
+    popularText: MANGO.surSombre,
     viewsBg: '#2E3135',
     viewsText: '#CBD5E1',
     // Idem : un contour fin gris sur un cercle plus sombre que la carte,

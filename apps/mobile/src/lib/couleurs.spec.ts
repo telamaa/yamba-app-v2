@@ -149,6 +149,11 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
       'Palette `Accents` avec ses DEUX apparences (clair et sombre), déjà arbitrée : elle fait ce que D208 demande, dans son fichier.',
   },
   {
+    fichier: 'lib/charte-de-couleurs.ts',
+    raison:
+      'LE domicile de la famille du mangue (D213), jumeau de celui du site : c’est lui qui porte les valeurs, pas qui les recopie.',
+  },
+  {
     fichier: 'lib/ton-du-statut.ts',
     raison:
       'La source du ton « alerte » : c’est elle qui a tranché le rouge par thème, et le thème la recopie.',
@@ -157,19 +162,6 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     fichier: 'components/auth/password-strength-meter.tsx',
     raison:
       'Une jauge, pas du texte : §1.4.11 demande 3 : 1, pas 4,5. Teintes à rapatrier le jour où le thème aura un vert.',
-  },
-  {
-    fichier: 'app/(tabs)/index.tsx',
-    raison:
-      'Famille mangue dérivée des pastilles de filtre — six teintes en attente de l’arbitrage de palette, pas d’un correctif.',
-  },
-  {
-    fichier: 'app/search/edit.tsx',
-    raison: 'Même famille mangue dérivée que la feuille de filtres, mêmes valeurs, même attente.',
-  },
-  {
-    fichier: 'components/search-calendar.tsx',
-    raison: 'Même famille mangue dérivée : fond de plage et encre de jour dans la plage.',
   },
   {
     fichier: 'app/trip/[id].tsx',
@@ -223,10 +215,6 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     fichier: 'lib/barre-native.ts',
     raison: 'Teintes de la barre d’onglets native ; le mangue vient désormais de `couleurs.ts`, les gris restent à jetonner.',
   },
-  {
-    fichier: 'app/search/date.tsx',
-    raison: 'Même famille mangue dérivée que la feuille de filtres, sur la fenêtre de dates.',
-  },
 ];
 
 function fichiers(dossier: string): string[] {
@@ -268,9 +256,12 @@ describe('④ le recensement des teintes écrites en dur', () => {
     const JETONS = [MANGUE, ENCRE_SUR_MANGUE, REFUS.clair, REFUS.sombre, '#CC7A00', '#0F766E'];
     for (const { fichier, source } of porteurs) {
       const nu = sansCommentaires(source).toUpperCase();
+      // Les SOURCES ont le droit de porter les valeurs : c'est leur fonction.
+      // *Une règle qui interdit à une source d'être une source n'est pas une
+      // règle, c'est une contradiction* — et elle pousserait à la désactiver.
+      const SOURCES = new Set(['lib/ton-du-statut.ts', 'lib/charte-de-couleurs.ts']);
       for (const jeton of JETONS) {
-        // `ton-du-statut.ts` EST la source du refus : elle a le droit.
-        if (fichier === 'lib/ton-du-statut.ts') continue;
+        if (SOURCES.has(fichier)) continue;
         expect(`${fichier} → ${nu.includes(jeton.toUpperCase()) ? jeton : ''}`).toBe(`${fichier} → `);
       }
     }

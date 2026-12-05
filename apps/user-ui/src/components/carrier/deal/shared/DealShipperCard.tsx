@@ -9,6 +9,7 @@
 "use client";
 
 import { BadgeCheck, ChevronRight, Star } from "lucide-react";
+import { NOTATION } from "@/lib/charte-de-couleurs";
 import { useLocale, useTranslations } from "next-intl";
 import type { DealShipper } from "../deal.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
@@ -67,7 +68,7 @@ export default function DealShipperCard({
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 md:text-[12px]">
                 {shipper.rating != null && (
                   <span className="flex items-center gap-1">
-                    <Star size={11} fill="#BA7517" stroke="#BA7517" />
+                    <Star size={11} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                     {formatRating(shipper.rating, intlTagFor(locale))}
                   </span>
                 )}

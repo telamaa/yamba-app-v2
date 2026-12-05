@@ -10,6 +10,7 @@
 "use client";
 
 import { Camera, Check, Package, User } from "lucide-react";
+import { NOTATION } from "@/lib/charte-de-couleurs";
 import { useLocale, useTranslations } from "next-intl";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
 import PhotoThumbs from "@/components/shared/photos/PhotoThumbs";
@@ -124,7 +125,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
               <div className="flex items-center gap-2">
                 <div
                   className="flex h-11 w-11 items-center justify-center rounded-lg text-white"
-                  style={{ background: "linear-gradient(135deg, #BA7517, #EF9F27)" }}
+                  style={{ background: NOTATION.degradeDeLEtoile }}
                   aria-label={t("delivered.recap.codeValidatedBadge")}
                   title={t("delivered.recap.codeValidatedBadge")}
                 >

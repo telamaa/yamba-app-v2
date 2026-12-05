@@ -281,7 +281,7 @@ export function InfoBanner({
       style={{ backgroundColor: COLORS.mangoTint }}
     >
       <Icon size={20} style={{ color: COLORS.mangoDark }} />
-      <span className="text-[13px]" style={{ color: "#854F0B" }}>
+      <span className="text-[13px]" style={{ color: MANGO.encreSurFondClair }}>
         {text}
       </span>
     </div>

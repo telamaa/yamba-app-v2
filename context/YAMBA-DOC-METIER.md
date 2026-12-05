@@ -15083,3 +15083,49 @@ Et dans l'écran Suivi du téléphone, les deux sections gardent « Mes trajets 
 | 5 | Site, barre latérale | « **Compte de versement** », et « Mes trajets » inchangé |
 | 6 | Écran Suivi du téléphone | sections « Mes trajets » / « Mes envois » **inchangées** |
 | 7 | Ajouter un titre d'écran commençant par « Mes » sur le téléphone | **la CI refuse** |
+
+---
+
+# D213 — Une échelle de mangue — 05/12/2026
+
+## Le besoin
+
+La couleur de marque et ses dérivés — les fonds orangés très clairs, les textes
+bruns qui s'y posent, l'orange éclairci du mode sombre — étaient écrits à la
+main : **38 fois sur le téléphone, 14 fois sur le site**, avec des valeurs qui
+avaient déjà divergé d'un front à l'autre.
+
+Le risque n'est pas esthétique : c'est qu'un jour quelqu'un change une valeur
+d'un seul côté, et que les deux produits cessent de se ressembler sans que rien
+ne le signale.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-COUL-6** | La famille du mangue a **un domicile par front**, et les deux portent **les mêmes rôles, dans le même ordre**. |
+| **RG-COUL-7** | Un rôle se nomme par **ce qu'il fait** (« l'encre d'un fond teinté »), jamais par un numéro de nuancier. |
+| **RG-COUL-8** | Une encre de fond teinté doit être lisible sur **tous** les fonds teintés, pas seulement le plus clair. |
+| **RG-COUL-9** | Un **dégradé** est une valeur entière : il se nomme, il ne se décompose pas. |
+| **RG-COUL-10** | Une teinte qui a un **concept à elle** reçoit son propre nom plutôt qu'une place forcée dans une famille voisine. |
+
+## Ce que le membre voit
+
+Presque rien, et c'est voulu : vingt et une des trente-huit occurrences du
+téléphone portaient **déjà la bonne valeur**.
+
+Ce qui change : quelques textes bruns sur fond orangé très clair deviennent
+**un peu plus foncés** — le brun retenu est plus lisible (6,2 contre 4,4 sur le
+fond chaud, là où la norme demande 4,5). Et les **étoiles de notation** du site
+gardent exactement leur teinte, qui porte désormais un nom.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir les filtres de recherche, choisir un poids | la pastille active est inchangée |
+| 2 | Lire un texte sur un bloc orangé clair | lisible, un peu plus foncé qu'avant |
+| 3 | Regarder une étoile de notation sur le site | teinte **inchangée** |
+| 4 | Écrire une teinte de la famille mangue hors du domicile | **la CI refuse** |
+| 5 | Changer une valeur d'un seul côté | **la CI refuse** — les deux chartes sont comparées |
+| 6 | Ajouter un rôle d'un seul côté | **la CI refuse** — les listes sont comparées par nom et par ordre |

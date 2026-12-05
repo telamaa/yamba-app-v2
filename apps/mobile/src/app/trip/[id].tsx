@@ -47,6 +47,7 @@ import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
+import { MANGO } from '@/lib/charte-de-couleurs';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
 import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { estMonPropreTrajet } from '@/lib/mon-propre-trajet'; // D148 1C
@@ -493,14 +494,14 @@ function Itinerary({ trip }: { trip: PublicTrip }) {
           <View
             style={[
               styles.transportBadge,
-              { backgroundColor: dark ? 'rgba(255,153,0,0.18)' : '#FFF1DB' },
+              { backgroundColor: dark ? 'rgba(255,153,0,0.18)' : MANGO.fondClair },
             ]}>
             <Ionicons
               name={TRANSPORT_ICONS[trip.transportMode] ?? 'navigate'}
               size={12}
-              color={dark ? '#FFB84D' : '#9A3412'}
+              color={dark ? MANGO.surSombre : MANGO.encreSurFondClair}
             />
-            <ThemedText type="small" style={{ color: dark ? '#FFB84D' : '#9A3412' }}>
+            <ThemedText type="small" style={{ color: dark ? MANGO.surSombre : MANGO.encreSurFondClair }}>
               {badgeLabel}
             </ThemedText>
           </View>
@@ -788,7 +789,7 @@ function Offer({ trip }: { trip: PublicTrip }) {
         {allowed.map(({ key, icon }) => {
           const condition = conditions.get(key);
           const surcharge = condition?.mode === 'SURCHARGE';
-          const color = surcharge ? (dark ? '#FFB84D' : '#9A3412') : theme.text;
+          const color = surcharge ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.text;
           return (
             <View
               key={key}
@@ -796,7 +797,7 @@ function Offer({ trip }: { trip: PublicTrip }) {
                 styles.familyChip,
                 surcharge
                   ? {
-                      backgroundColor: dark ? 'rgba(255,153,0,0.12)' : '#FFF6E8',
+                      backgroundColor: dark ? 'rgba(255,153,0,0.12)' : MANGO.fondClair,
                       borderColor: 'rgba(255,153,0,0.45)',
                     }
                   : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },

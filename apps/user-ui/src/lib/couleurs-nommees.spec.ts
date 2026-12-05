@@ -200,9 +200,20 @@ describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', 
     return out;
   };
 
-  it('le domicile existe, et il porte les NEUF rôles', () => {
+  it('le domicile existe, et il porte les DIX rôles', () => {
+    /**
+     * **D213 — UN DIXIÈME RÔLE, et la fiche a refusé le silence.** `fondClair`
+     * n'avait pas d'encre associée : quatre teintes se partageaient le rôle
+     * (`#B45309` ×7, `#9A3412` ×5, `#854F0B` ×5, `#C2410C` ×1), dont trois sur
+     * le téléphone. *La majorité l'emporte, le contraste tranche* — 4,69 : 1
+     * sur `fondClair`, CALCULÉ par `lib/couleurs.ts` du mobile.
+     *
+     * Cette liste est écrite en entier À DESSEIN : un `length` aurait accepté
+     * n'importe quel dixième nom. *Une fiche qui compte n'empêche pas de
+     * renommer en silence ; une fiche qui NOMME, si.*
+     */
     expect(Object.keys(JETONS_DU_MANGUE).sort()).toEqual(
-      ['DEFAULT', 'active', 'deep', 'focus-dark', 'hover', 'ink', 'on-dark', 'tint', 'tint-strong'].sort()
+      ['DEFAULT', 'active', 'deep', 'focus-dark', 'hover', 'ink', 'on-dark', 'on-tint', 'tint', 'tint-strong'].sort()
     );
     // Chaque rôle porte une valeur, et aucune n'est partagée par deux rôles…
     const valeurs = Object.values(JETONS_DU_MANGUE);
@@ -318,7 +329,6 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     '#334155': 'slate-700 dans un style en ligne — même dette',
     '#10B981': "emerald-500 hors utilitaire — couleur d'un état accompli",
     '#34D399': 'emerald-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
-    '#854F0B': 'amber-800 hors utilitaire — texte sur fond mangue très clair',
     '#B45309': "amber-700 hors utilitaire — fond d'avatar d'exemple dans l'aperçu des messages",
     '#F59E0B': "amber-500 hors utilitaire — couleur d'alerte douce",
     '#FBBF24': 'amber-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
@@ -333,14 +343,12 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     '#FFAE33': "le mangue de focus, dans la page d'erreur racine — même raison",
     '#FFB347': "variante claire du mangue, un ton au-dessus de `mango-on-dark` — à arbitrer",
     '#FAC775': "bordure du bloc d'information chaud, accordée à `mango-tint-strong`",
-    '#EF9F27': "mangue intermédiaire d'un dégradé d'étoile — à arbitrer avec la couleur de notation",
     '#E68A00': 'variante sombre du mangue, proche de `mango-active` — à arbitrer',
     '#D97F00': 'variante sombre du mangue, proche de `mango-active` — à arbitrer',
     '#FFE8BF': 'fond mangue très clair, un ton au-dessus de `mango-tint` — à arbitrer',
     '#663D00': 'brun mangue très sombre, texte sur fond chaud en apparence claire',
     '#633806': 'brun mangue très sombre, variante du précédent — à arbitrer',
     '#2A1E05': 'brun mangue quasi noir, fond de case de calendrier en apparence sombre',
-    '#BA7517': "couleur des ÉTOILES de notation — un concept à elle, qui mérite son propre nom et non une place forcée dans `mango`",
 
     /* ── ⑥ Familles maison non identifiées, avec leur rôle LU dans les usages,
        pour qu'un futur lot ait de quoi décider. ──────────────────────────── */
