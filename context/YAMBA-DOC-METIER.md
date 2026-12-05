@@ -15178,3 +15178,48 @@ souligner.
 | 4 | Supprimer l'alerte puis cliquer le lien | la page s'ouvre, **rien** n'est souligné, rien ne casse |
 | 5 | Cliquer le lien | l'alerte n'est **pas** prolongée toute seule |
 | 6 | Livrer un paramètre d'URL qu'aucun front ne lit | **la CI refuse** |
+
+---
+
+# D215 — Un nombre qui se dit — 05/12/2026
+
+## Le besoin
+
+Une alerte de trajet se prolonge de **six mois**, et Yamba prévient **sept
+jours** avant qu'elle n'expire. Ces deux nombres sont écrits une fois, dans une
+règle partagée par le serveur et les deux fronts.
+
+Mais seul le **téléphone** les lisait. Le **site** écrivait « Alerte prolongée
+de 6 mois » et l'**e-mail** « Tu veux la prolonger de 6 mois ? » / « expirera
+dans 7 jours » — en toutes lettres, dans les deux langues.
+
+Le jour où l'un de ces deux nombres change, deux surfaces sur trois diraient
+l'ancienne valeur. *Ce n'est pas une dette technique : c'est un mensonge en
+attente.*
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-NOMBRE-1** | Un nombre que le produit **annonce** vient de la règle qui le **calcule**, jamais d'une phrase. |
+| **RG-NOMBRE-2** | Un texte qui cite une durée l'**interpole** : « de {mois} mois », pas « de 6 mois ». |
+| **RG-NOMBRE-3** | Un libellé d'**option** (« 3 mois » / « 6 mois » à la création) reste littéral : c'est un choix, pas une valeur calculée. |
+| **RG-NOMBRE-4** | On rend une valeur **interpolable avant** de la rendre réglable — sinon on déplace le mensonge dans l'administration. |
+
+## Ce que le membre voit
+
+Rien ne change aujourd'hui : les deux nombres valent toujours six et sept.
+
+Ce qui change, c'est le **jour où ils bougeront** : le site, l'e-mail et
+l'application diront alors tous les trois la même chose, parce qu'ils lisent la
+même règle.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Prolonger une alerte sur le site | « Alerte prolongée de **6 mois** » |
+| 2 | Recevoir l'e-mail d'avertissement | « expirera dans **7 jours** », « prolonger de **6 mois** » |
+| 3 | Changer la constante de prolongation à 12 | **les trois** surfaces disent « 12 mois » |
+| 4 | Regarder le choix de durée à la création | « 3 mois » / « 6 mois », **inchangés** |
+| 5 | Réécrire un nombre en dur dans un message de prolongation | **la CI refuse** |

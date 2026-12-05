@@ -36336,3 +36336,108 @@ dépôt n'en a aucune aujourd'hui. Nommée avec son coût.
 - **Non vu dans un navigateur** : le harnais Playwright n'est pas un contrôle
   de CI et demande la pile complète ; la vérification s'est faite par les
   fiches et le contre-essai.
+
+---
+
+# D215 — Un nombre qui se dit — 05/12/2026
+
+**Branche** `fix/un-nombre-qui-se-dit` · **Portée** le site, le gabarit
+d'e-mail de trip-service, et une fiche.
+
+## La dette disait une chose, la mesure en dit une autre — et de plus urgente
+
+D198 avait nommé « la prolongation de six mois comme **constante recopiée
+plutôt qu'un paramètre de plateforme** ». Mesuré :
+
+| surface | ce qu'elle fait |
+|---|---|
+| téléphone | `t('wishes.extended', { mois: PROLONGATION_EN_MOIS })` — **lit** |
+| site | « Alerte prolongée de **6 mois** » — recopie |
+| e-mail | « Tu veux la prolonger de **6 mois** ? » — recopie |
+| e-mail | « Ton alerte expirera dans **7 jours** » — recopie |
+
+> **Changer la constante aujourd'hui ferait dire « 12 mois » au téléphone et
+> « 6 mois » au site et à l'e-mail, le même jour, pour la même alerte.** Ce
+> n'est pas une dette de configuration : c'est un mensonge en attente.
+
+## Le motif de la semaine, une quatrième fois
+
+- **D208** : le dépôt avait déjà le bon rouge dans `ton-du-statut`.
+- **D212** : le français était déjà juste, l'anglais divergeait.
+- **D213** : le site possédait l'échelle, le téléphone la recopiait.
+- **D215** : le téléphone a raison, les deux autres recopient.
+
+> *Quand une valeur existe à trois endroits, le premier réflexe n'est pas de la
+> centraliser : c'est de chercher lequel des trois la LIT déjà.*
+
+## L'ordre du remède, et c'est celui de D214
+
+On rend la valeur **interpolable** avant de la rendre **configurable**. Tant
+qu'un texte l'écrit en dur, la transformer en paramètre de plateforme (D62) ne
+ferait que déplacer le mensonge dans l'administration.
+
+> *Un paramètre ne se livre pas avant son lecteur* (D214) — ici il a trois
+> lecteurs, dont deux étaient sourds.
+
+Le passage au catalogue D62 reste donc une **dette nommée**, et elle devient
+**possible** le jour où ce lot est fusionné, pas avant.
+
+## Mon entrée affirmait une chose fausse, corrigée avant le code
+
+J'y avais écrit que le préavis de sept jours « n'apparaît dans **aucun** texte
+de produit ». Il était à **deux lignes** du « 6 mois », dans le même gabarit :
+
+```
+? `Ton alerte […] expirera dans 7 jours.`
+: `Your alert […] will expire in 7 days.`
+```
+
+Je l'avais manqué parce que j'avais cherché **la constante** `PREAVIS_EN_JOURS`
+dans le code, et **le nombre « 6 »** dans les dictionnaires — jamais le nombre
+« 7 » dans les gabarits.
+
+> *Un recensement qui change de méthode selon la valeur cherchée trouve ce
+> qu'il a cherché, pas ce qui existe.*
+
+## L'e-mail est le cas le plus grave des trois
+
+Ses phrases ne passent par **aucun dictionnaire** : elles sont écrites dans le
+gabarit EJS, en ternaire sur la langue.
+
+```ejs
+<%= locale === "fr" ? "Tu veux la prolonger de 6 mois ?" : "Want to extend it by 6 months?" %>
+```
+
+**Ni le contrôle i18n de la CI ni le miroir FR/EN ne les voient** — c'est
+l'angle mort que D83 avait nommé pour les clés *calculées*, transposé aux
+chaînes qui ne passent par aucun dictionnaire. La valeur y entre donc par le
+constructeur, comme `extendUrl` l'a fait dans D214.
+
+## Ce qui n'est pas touché, et pourquoi
+
+Les libellés de **choix** à la création — « 3 mois » / « 6 mois » sur les deux
+fronts — restent littéraux : ce sont deux options d'un choix fermé, pas une
+valeur calculée.
+
+> *Un littéral qui nomme une option n'est pas une recopie ; il le devient le
+> jour où une constante décide à sa place.*
+
+La fiche vise donc **les clés du concept** (`card.*` du site,
+`wishes.extended` du téléphone), jamais le nombre partout.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| trip-service | **549 → 558** (37 suites) |
+| nouvelle fiche | `un-nombre-qui-se-dit.spec.ts` (9) |
+| site | 909 (54 suites) · mobile 3 318, inchangés |
+| chaînes corrigées | **6** (2 dictionnaires du site, 4 phrases du gabarit) |
+| contre-essai | la fiche rougit si le gabarit réécrit « 6 mois » |
+
+## Ce que le lot ne fait pas
+
+- Il ne crée **aucune clé de catalogue** et ne touche ni le cron, ni les règles
+  du cycle de vie.
+- **Non vu** : l'e-mail n'a pas été rendu (Mailpit demande la pile complète) ;
+  la vérification s'est faite par les fiches et le contre-essai.

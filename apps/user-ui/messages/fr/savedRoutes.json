@@ -49,7 +49,7 @@
     "undo": "Annuler",
     "deleteSuccess": "Alerte supprimée",
     "deleteError": "Erreur lors de la suppression",
-    "extendSuccess": "Alerte prolongée de 6 mois",
+    "extendSuccess": "Alerte prolongée de {mois} mois",
     "extendError": "Erreur lors du prolongement",
     "updateError": "Erreur lors de la mise à jour"
   },
