@@ -14501,3 +14501,46 @@ donc inutilisables sur mobile, et l'écran ne le disait pas : il affichait
 | 8 | Valider avec une session expirée | « Ta session n'est plus reconnue… », la saisie se **referme** |
 | 9 | Couper le réseau puis valider | « Connexion impossible… », pas « code incorrect » |
 | 10 | Refaire les gestes 1-3 depuis **Sécurité** et **Suppression de compte** | ils fonctionnent aussi |
+
+---
+
+# D201 — Une gouttière pour les pages poussées — 05/12/2026
+
+## Le besoin
+
+Trois écrans ne ressemblaient pas aux autres : leurs blocs touchaient le bord
+de l'écran pendant que leur titre était rentré de 24 px, et ils réservaient en
+bas la hauteur d'une barre d'onglets qu'ils n'ont pas.
+
+Le membre ne décrit pas cela en termes de pixels — il dit que la page « fait
+mal faite ». C'est exactement ce qui a été signalé.
+
+## La règle
+
+| № | Règle |
+|---|---|
+| **RG-UI-7** | Une page **poussée** rentre son contenu de **24 px** du bord, sur toute sa hauteur. Le titre, les blocs et les messages partent du même bord. |
+| **RG-UI-8** | Une page poussée **ne réserve pas** la barre d'onglets : elle n'en a pas. Seuls les cinq écrans d'onglet la réservent. |
+| **RG-UI-9** | Au-delà de **800 px** de large, le contenu se centre : une ligne plus longue devient illisible. |
+| **RG-UI-10** | Une grammaire différente (liste système, sélecteur plein écran, carrousel) est **nommée** avec sa raison, jamais alignée de force. |
+
+## Ce que le membre voit
+
+Sur **Mon bilan**, **Profil** et **Aide** : le contenu rentre comme partout
+ailleurs, et le bas de page raccourcit d'une vingtaine de points — le vide
+réservé pour une barre absente disparaît.
+
+Rien d'autre ne change : ni une destination, ni un texte, ni un appel.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir **Mon bilan** | les blocs sont rentrés de 24 px, comme le titre |
+| 2 | Ouvrir **Profil** | idem |
+| 3 | Ouvrir **Aide** | idem |
+| 4 | Comparer avec **Réglages**, **Sécurité**, **Versements** | les six pages se superposent |
+| 5 | Dérouler chacune jusqu'en bas | pas de grand vide sous le dernier bloc |
+| 6 | Regarder le retour de **Versements** | il part du même bord que le titre |
+| 7 | Ouvrir **Notifications** | les rangées vont d'un bord à l'autre — c'est une liste, et c'est voulu |
+| 8 | Ouvrir un onglet et dérouler | la dernière carte se dégage bien de la barre |

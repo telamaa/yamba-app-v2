@@ -38,7 +38,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
+import { Brand, ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { ApiError } from '@/lib/api/client';
 import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
 import {
@@ -229,19 +229,24 @@ export default function BilanScreen() {
 const styles = StyleSheet.create({
   ecran: { flex: 1 },
   zone: { flex: 1 },
-  contenu: {
-    paddingBottom: ReserveBasse,
-    maxWidth: MaxContentWidth,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  entete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  titre: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, paddingBottom: Spacing.three },
+  /**
+   * **D201 — LA GOUTTIÈRE EST SUR LE CONTENEUR, plus sur chaque enfant.**
+   *
+   * Cet écran la posait enfant par enfant (`entete`, `titre`…) et les
+   * `BlocDeReglages` n'en recevaient AUCUNE : leur fond touchait le bord de
+   * l'écran pendant que le titre au-dessus était rentré de 24 px. Il
+   * réservait aussi `ReserveBasse` — la hauteur de la barre d'onglets, qu'un
+   * écran POUSSÉ n'a pas. *Les deux marques du même geste : il a été commencé
+   * en copiant un écran d'onglet.*
+   */
+  contenu: { ...ContenuDePagePoussee },
+  entete: { alignSelf: 'flex-start' },
+  titre: { paddingTop: Spacing.two, paddingBottom: Spacing.three },
   attente: { marginTop: Spacing.six },
   bloc: { padding: Spacing.four, gap: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
   centre: { textAlign: 'center' },
-  vide: { paddingHorizontal: Spacing.four },
+  vide: {},
   ligne: {
     flexDirection: 'row',
     alignItems: 'center',
