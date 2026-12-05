@@ -28,7 +28,7 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -37,6 +37,8 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -77,7 +79,10 @@ import {
   apresLeRefus,
   compteARebours,
   corpsDeLaRemise,
+  ancreDuManque,
+  essaisADire,
   manquesDeLaRemise,
+  type AncreDuManque,
   resteDuVerrouMs,
   verrouExpire,
   versementDeLaReponse,
@@ -143,6 +148,8 @@ function RemiseContent() {
             essaisRestants: demande.essaisRestants,
             verrouJusqua: demande.verrouJusqua,
           });
+          // D211 — le repère du compteur, posé une seule fois, à l'arrivée.
+          essaisALArrivee.current = demande.essaisRestants;
           setConfirmes(jalonsConfirmes(demande.jalons));
         })
         .catch((e) => {
@@ -188,6 +195,37 @@ function RemiseContent() {
       return t('missing.locked', { countdown: compteARebours(manque.restantMs) });
     if (manque.quoi === 'code') return t('missing.code', { count: manque.chiffres });
     return t(`missing.${manque.quoi}`);
+  };
+
+  /**
+   * **D211 — LE REFUS SE LIT OÙ IL SE RÉPARE.**
+   *
+   * La phrase s'affichait dans la barre basse, à cinq cents points des six
+   * cases qu'elle concerne : sur un écran qui défile, on pouvait lire le
+   * reproche sans jamais voir la cause. Le module pur connaissait le manque ;
+   * il lui manquait une ANCRE (`ancreDuManque`).
+   *
+   * Et presser le bouton AMÈNE à la cause : sans ce geste, un message posé
+   * hors de l'écran visible ne vaudrait pas mieux qu'un bouton muet — ce
+   * qu'A209 s'interdit précisément.
+   */
+  const ancre = manques[0] === undefined ? null : ancreDuManque(manques[0].quoi);
+  /** Ce que le serveur annonçait À L'ARRIVÉE — le point de comparaison. */
+  const essaisALArrivee = useRef<number | null>(null);
+  const essaisAMontrer = essaisADire(essaisALArrivee.current, saisie.essaisRestants);
+  // RN 0.88 — la référence d'un `ScrollView` est un `ScrollViewInstance`,
+  // pas le composant : c'est elle qui porte `scrollTo`.
+  const defilement = useRef<ScrollViewInstance>(null);
+  const hauteurs = useRef<Partial<Record<AncreDuManque, number>>>({});
+  const mesurer = (nom: AncreDuManque) => (e: LayoutChangeEvent) => {
+    hauteurs.current[nom] = e.nativeEvent.layout.y;
+  };
+  const amenerAuManque = () => {
+    if (ancre === null) return;
+    const y = hauteurs.current[ancre];
+    // Une section jamais mesurée ne fait pas sauter l'écran au hasard : on
+    // remonte en tête, qui est l'endroit le plus utile par défaut.
+    defilement.current?.scrollTo({ y: y === undefined ? 0 : Math.max(0, y - 8), animated: true });
   };
 
   const envoyer = useCallback(async () => {
@@ -325,8 +363,12 @@ function RemiseContent() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {entete}
 
-          <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={defilement}
+            contentContainerStyle={styles.page}
+            keyboardShouldPersistTaps="handled">
             {/* ── Le code ───────────────────────────────────────────────── */}
+            <View onLayout={mesurer('code')}>
             <Section title={t('codeTitle')}>
               <ThemedText type="small" themeColor="textSecondary">
                 {/* Le prénom peut ne pas être servi : la phrase existe en DEUX
@@ -353,11 +395,24 @@ function RemiseContent() {
                 />
               </View>
 
-              {/* Les essais restants : ce que le SERVEUR annonce, jamais un
-                  calcul local. Rien à dire quand il n'a rien dit. */}
-              {!verrouille && saisie.essaisRestants !== null && saisie.essaisRestants > 0 ? (
+              {/* **D211 — LE COMPTEUR NE PARLE QUE QUAND IL A BAISSÉ.**
+                  Il s'affichait dès le chargement, sur six cases vides : un
+                  quota d'échecs annoncé à qui n'a rien tapé est un
+                  avertissement, pas une information (D100). Le nombre reste
+                  celui du SERVEUR (A38) — c'est son apparition qui change. */}
+              {!verrouille && essaisAMontrer !== null ? (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
-                  {t('attemptsLeft', { count: saisie.essaisRestants })}
+                  {t('attemptsLeft', { count: essaisAMontrer })}
+                </ThemedText>
+              ) : null}
+
+              {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
+              {manque !== null && ancre === 'code' ? (
+                <ThemedText
+                  type="small"
+                  style={[styles.centreTexte, { color: theme.refus }]}
+                  accessibilityLiveRegion="polite">
+                  {manque}
                 </ThemedText>
               ) : null}
 
@@ -377,16 +432,22 @@ function RemiseContent() {
                   que si le serveur a servi un numéro (il ne l'ouvre qu'à
                   partir de la prise en charge — ANO-API-15). */}
               {telephone !== null ? (
+                /* **D211 — LE RECOURS RESSEMBLE À UN BOUTON.** C'était un ton
+                   `quiet` : fond transparent, pas de bordure, centré au milieu
+                   d'un écran aligné à gauche — il se lisait comme une légende.
+                   C'est pourtant la SEULE issue quand le code ne vient pas. */
                 <Action
                   label={prenom.length > 0 ? t('callNamed', { name: prenom }) : t('call')}
-                  tone="quiet"
+                  tone="neutral"
                   icon="call-outline"
                   onPressAction={() => void Linking.openURL(`tel:${telephone}`)}
                 />
               ) : null}
             </Section>
+            </View>
 
             {/* ── La photo, facultative ─────────────────────────────────── */}
+            <View onLayout={mesurer('photos')}>
             <Section title={t('photosTitle')}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('photosWhy', { max: PHOTOS_REMISE_MAX })}
@@ -421,7 +482,17 @@ function RemiseContent() {
                 onRetirerAction={retirer}
                 onReessayerAction={reessayer}
               />
+              {/* Le manque, À CÔTÉ de ce qu'il faut corriger (D211). */}
+              {manque !== null && ancre === 'photos' ? (
+                <ThemedText
+                  type="small"
+                  style={{ color: theme.refus }}
+                  accessibilityLiveRegion="polite">
+                  {manque}
+                </ThemedText>
+              ) : null}
             </Section>
+            </View>
 
             {/* ── Les jalons : un récit, et il est facultatif ───────────── */}
             <Section title={t('milestones.title')}>
@@ -450,9 +521,16 @@ function RemiseContent() {
                   saut (A39) — proposer trois cases inviterait un refus que
                   rien n'explique. */}
               {suivant !== null ? (
+                /* **D211 — UN SEUL VERBE DE VALIDATION PAR ÉCRAN.** Ce bouton
+                   disait « Confirmer : Je suis à l'aéroport… » pendant que la
+                   barre basse dit « Valider la remise » — même verbe, même
+                   poids, deux portées, dont l'une libère l'argent. Les trois
+                   jalons sont déjà écrits à la première personne : le préfixe
+                   n'ajoutait rien et créait la collision. */
                 <Action
-                  label={t('milestones.confirm', { step: t(`milestones.steps.${suivant}`) })}
+                  label={t(`milestones.steps.${suivant}`)}
                   tone="neutral"
+                  icon="add"
                   pending={jalonEnCours === suivant}
                   onPressAction={() => void marquerLeJalon(suivant)}
                 />
@@ -472,7 +550,10 @@ function RemiseContent() {
                 paddingBottom: insets.bottom + Spacing.two,
               },
             ]}>
-            {manque !== null ? (
+            {/* **D211 — LA BARRE NE PORTE PLUS QUE CE QUI N'A NULLE PART OÙ
+                ALLER.** Tout le reste est écrit à l'endroit qui le concerne,
+                et presser le bouton y amène. */}
+            {manque !== null && ancre === 'barre' ? (
               <ThemedText type="small" style={{ color: theme.refus }}>
                 {manque}
               </ThemedText>
@@ -482,7 +563,12 @@ function RemiseContent() {
               tone="primary"
               icon="checkmark-done-outline"
               pending={envoi}
-              onPressAction={() => void envoyer()}
+              onPressAction={() => {
+                // Presser AMÈNE à la cause : un message posé hors de l'écran
+                // visible ne vaudrait pas mieux qu'un bouton muet (A209).
+                amenerAuManque();
+                void envoyer();
+              }}
             />
           </View>
         </KeyboardAvoidingView>

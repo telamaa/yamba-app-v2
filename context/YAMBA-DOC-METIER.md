@@ -14974,3 +14974,58 @@ qu'il commande, au lieu d'être centré plus étroit.
 | 4 | Comparer avec l'écran **Versements** | **la même phrase**, mot pour mot |
 | 5 | Regarder le sélecteur de rôle | il commence au **même bord** que les blocs |
 | 6 | Déplacer un montant « Versé » dans le groupe d'attente | **la CI refuse** |
+
+---
+
+# D211 — Un refus qui se répare — 05/12/2026
+
+## Le besoin
+
+Quand le Voyageur touche **« Valider la remise »** sans avoir saisi le code,
+l'app lui répond « Il manque 6 chiffres » — **en bas de l'écran**, alors que
+les six cases sont **en haut**, parfois hors de vue. Il lit le reproche sans
+voir ce qu'il doit corriger.
+
+Trois autres choses se tenaient mal sur ce même écran : un compteur d'échecs
+affiché avant le premier essai, deux boutons qui disent « Confirmer » dont un
+seul termine la remise, et l'issue de secours — appeler le destinataire — qui
+n'avait pas l'air d'un bouton.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-REMISE-1** | Ce qui bloque un envoi s'affiche **à côté de ce qu'il faut corriger**. |
+| **RG-REMISE-2** | Presser le bouton principal **amène** à ce qui bloque. |
+| **RG-REMISE-3** | Un message qui apparaît est **annoncé** aux lecteurs d'écran. |
+| **RG-REMISE-4** | Un compteur d'essais ne s'affiche que lorsqu'il a **baissé** — sauf à zéro, qui se dit toujours. |
+| **RG-REMISE-5** | **Un seul verbe de validation par écran**, et c'est celui qui engage. |
+| **RG-REMISE-6** | Un recours a l'apparence d'un bouton. |
+
+## Ce que le membre voit
+
+**En validant sans code** : « Il manque 6 chiffres » s'affiche **sous les six
+cases**, et l'écran remonte jusqu'à elles. Si c'est une photo qui bloque, le
+message est sous les photos.
+
+**Le compteur d'essais** n'apparaît plus à l'arrivée. Il se montre quand un
+code a été refusé — « Encore 2 essais » — et dit toujours le zéro.
+
+**Dans « Où en est le colis ? »**, le bouton ne dit plus « Confirmer : Je suis
+à l'aéroport avec le colis » mais simplement **« Je suis à l'aéroport avec le
+colis »**. Le seul « Valider » de l'écran est celui qui termine la remise.
+
+**« Appeler {prénom} »** a maintenant une bordure : c'est un bouton, et c'est
+la sortie quand le code ne vient pas.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Toucher « Valider la remise » sans code | le message **sous les cases**, et l'écran y remonte |
+| 2 | Le même avec une photo en échec | le message **sous les photos** |
+| 3 | Avec VoiceOver / TalkBack | le message est **annoncé** à son apparition |
+| 4 | Arriver sur l'écran | **aucun** compteur d'essais |
+| 5 | Saisir un code faux | « Encore 2 essais » apparaît |
+| 6 | Regarder « Où en est le colis ? » | le bouton ne dit plus « Confirmer » |
+| 7 | Regarder « Appeler … » | il a une **bordure**, comme les autres gestes |

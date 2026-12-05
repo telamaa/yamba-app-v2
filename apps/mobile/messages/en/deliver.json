@@ -32,7 +32,6 @@
       "FLIGHT_DEPARTED": "The plane has taken off",
       "FLIGHT_ARRIVED": "The plane has landed"
     },
-    "confirm": "Confirm: {step}",
     "allDone": "Everything is said. Only the hand-over is left.",
     "failed": "That milestone did not go through. No harm done: you can still hand the parcel over."
   },

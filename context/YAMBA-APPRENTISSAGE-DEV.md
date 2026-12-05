@@ -32060,3 +32060,148 @@ règle de D202, appliquée à une prop plutôt qu'à une API.
   intrinsèques.
 - **Les listes groupées d'iOS** : le titre et le pied appartiennent au *groupe*,
   jamais à une rangée — ce que `BlocDeReglages` encode depuis D149.
+
+---
+
+# Chapitre — D211 : un message n'a pas que du texte, il a un lieu
+
+> **Ce que ce chapitre apprend.** Pourquoi un module pur doit porter *où* se
+> répare un défaut, pas seulement *lequel* ; comment afficher une variation
+> plutôt qu'une valeur ; pourquoi `useRef` et non `useState` pour un repère ;
+> le type de référence d'un `ScrollView` en RN 0.88 ; et la règle du `replace`
+> assorti d'une assertion.
+
+## 1. Le module savait quoi, pas où
+
+```ts
+export function manquesDeLaRemise(…): ManqueDeLaRemise[] { … }
+```
+
+Il rendait les manques **dans l'ordre où l'écran les lit** — et son commentaire
+explique pourquoi le verrou passe avant le code. Excellent. Mais l'écran, lui,
+devait décider **où** écrire la phrase, et il a choisi le seul endroit toujours
+visible : la barre basse. À cinq cents points des six cases.
+
+```ts
+export type AncreDuManque = 'code' | 'photos' | 'barre';
+export function ancreDuManque(quoi: ManqueDeLaRemise['quoi']): AncreDuManque { … }
+```
+
+> **Trois lots, trois fois la même forme.** D205 a descendu l'**icône** dans le
+> module (« une icône décidée dans l'écran est une icône que la fiche ne peut
+> pas lire »). D210 y a descendu le **groupe**. D211 y descend l'**ancre**. À
+> chaque fois le symptôme était visuel et la cause était la même : *l'écran
+> décidait seul ce que le module pouvait dire.*
+
+Pourquoi garder `'barre'` dans l'union alors qu'aucun manque ne l'emploie
+aujourd'hui ? Parce qu'un cinquième manque apparaîtra, et que **ce qu'un écran
+invente, aucune fiche ne le lit**. L'union dit d'avance où va l'inconnu.
+
+## 2. Montrer une variation, pas une valeur
+
+« Encore 3 essais » sur six cases vides. Le nombre est juste, la règle est
+juste (il vient du serveur, A38) — et le message est faux dans son effet : il
+avertit au lieu d'informer.
+
+```ts
+export function essaisADire(initial: number | null, courant: number | null) {
+  if (courant === null) return null;
+  if (courant === 0) return 0;      // le zéro se dit TOUJOURS
+  if (initial === null) return null;
+  return courant < initial ? courant : null;
+}
+```
+
+Trois décisions tiennent dans cinq lignes :
+
+- **`null` ≠ `0`.** `null` veut dire « rien à dire », `0` veut dire « plus
+  aucun essai ». Les confondre, c'est le piège du zéro que ce dépôt a payé sur
+  les compteurs (D134 1B) et sur les totaux (`montrerUnZero`).
+- **Le zéro passe avant le point de comparaison**, parce qu'une app rouverte
+  après un verrou n'a pas vu le compte de départ et doit quand même dire que
+  la saisie est épuisée.
+- **Un compte qui REMONTE ne dit rien** : c'est un état qu'on ne sait pas
+  interpréter, et inventer une lecture serait pire que se taire.
+
+## 3. `useRef` pour un repère, pas `useState`
+
+```tsx
+const essaisALArrivee = useRef<number | null>(null);
+…
+essaisALArrivee.current = demande.essaisRestants;   // posé une fois
+```
+
+Le compte d'arrivée **n'est pas un état d'affichage** : rien ne doit re-rendre
+quand il est posé, et il ne doit pas repartir à chaque rendu. `useState`
+provoquerait un rendu de plus et inviterait à le remettre à jour ;
+`useRef` dit « je m'en souviens, je n'en dépends pas ».
+
+Même raison pour les positions des sections :
+
+```tsx
+const hauteurs = useRef<Partial<Record<AncreDuManque, number>>>({});
+const mesurer = (nom: AncreDuManque) => (e: LayoutChangeEvent) => {
+  hauteurs.current[nom] = e.nativeEvent.layout.y;
+};
+```
+
+`onLayout` se déclenche à chaque changement de taille — en faire un état
+rendrait l'écran à chaque clavier qui s'ouvre.
+
+## 4. Le type d'une référence de `ScrollView` a changé
+
+```tsx
+const defilement = useRef<ScrollView>(null);
+// TS2339: Property 'scrollTo' does not exist on type …
+```
+
+En React Native 0.88, `ScrollView` est une **fonction de composant** ; la
+référence porte un `ScrollViewInstance`, et c'est lui qui expose `scrollTo` :
+
+```tsx
+import { type ScrollViewInstance } from 'react-native';
+const defilement = useRef<ScrollViewInstance>(null);
+```
+
+*Le réflexe « le type de la ref est le type du composant » est faux depuis que
+les composants de RN sont des fonctions.*
+
+Et le repli compte autant que le cas nominal :
+
+```tsx
+const y = hauteurs.current[ancre];
+defilement.current?.scrollTo({ y: y === undefined ? 0 : Math.max(0, y - 8), animated: true });
+```
+
+Une section jamais mesurée (rendue conditionnellement, jamais montée) ne fait
+pas sauter l'écran au hasard : on remonte en tête.
+
+## 5. Un `replace` sans assertion est un non-op silencieux
+
+Le remplacement de la ligne de la barre basse n'a **rien fait** : mon motif
+attendait `style={styles.erreur}`, que **D208 venait de remplacer** par
+`{ color: theme.refus }` — le même jour, dans le même fichier.
+
+Le script a affiché `✓`. Rien n'avait changé. C'est la **fiche** qui l'a
+attrapé, et seulement parce qu'elle visait la condition et non le fichier.
+
+```python
+assert s.count(vieux) == 1, s.count(vieux)   # ← tous les autres l'avaient
+s = s.replace(vieux, neuf)
+```
+
+> *Un outil qui ne dit rien quand il n'a rien fait est pire qu'un outil qui
+> échoue* — c'est la même famille que le balayage qui ne balaie rien et reste
+> vert (A224 lot 5), et que le `slice(indexOf(x), -1)` de D207.
+
+## 6. Pour aller plus loin
+
+- **`accessibilityLiveRegion`** (Android) et `AccessibilityInfo.announceForAccessibility`
+  (iOS) : ce qui est réellement annoncé quand un texte apparaît, et pourquoi
+  `polite` plutôt que `assertive` pour un message de validation.
+- **`measureLayout`** : l'alternative à `onLayout` quand les positions doivent
+  être relatives à un ancêtre précis plutôt qu'au conteneur de défilement.
+- **Les patrons d'erreur de formulaire** (WCAG 3.3.1 « Error Identification »,
+  3.3.3 « Error Suggestion ») : la norme demande explicitement que l'erreur
+  soit identifiée **et** que sa correction soit suggérée — ce que la barre
+  basse seule ne faisait pas.
