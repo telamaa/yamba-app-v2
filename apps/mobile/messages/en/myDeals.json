@@ -77,7 +77,8 @@
         "FLIGHT_ARRIVED": "The plane has landed"
       },
       "allDone": "Everything is said. Only the handover is left.",
-      "failed": "This step didn't go through. No problem: you can still hand the parcel over."
+      "failed": "This step didn't go through. No problem: you can still hand the parcel over.",
+      "valeur": "Every step you log is one less worry for them."
     }
   },
   "families": {

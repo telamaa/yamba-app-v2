@@ -64,6 +64,11 @@ import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { PhotoShelf } from '@/components/photo-shelf';
 import { Accordeon } from '@/components/ui/accordeon';
+import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
+import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
+import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
+import { vibrer } from '@/lib/haptique';
+import { devraitLancerLaVolee } from '@/lib/volee-de-pastilles';
 import { Action, Notice } from '@/components/shipment/shipment-kit';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -305,6 +310,15 @@ function RemiseContent() {
       setCode('');
       setErreur(messageDuRefus(e, t, etat));
       setMontrerLesManques(false);
+      /**
+       * **D220 — LE SEUL MOTIF QUE CE LOT AJOUTE, ET IL A SON APPELANT.**
+       * Un code refusé est le moment où le Voyageur regarde le destinataire,
+       * pas l'écran : le retour tactile dit « recommence » avant la lecture.
+       * Le compteur d'essais n'en ajoute pas un second — il accompagne
+       * toujours ce même refus, et deux vibrations pour un événement sont du
+       * bruit.
+       */
+      void vibrer('error');
     } finally {
       setEnvoi(false);
     }
@@ -323,6 +337,11 @@ function RemiseContent() {
     </View>
   );
 
+  const animationsReduites = useAnimationsReduites();
+  /** Le prénom de l'Expéditeur, lisible AUSSI dans l'issue « remis », où la
+   *  demande n'est plus déstructurée. */
+  const prenomExpediteur = etat.phase === 'prete' ? etat.demande.expediteur : '';
+
   const cadre = (contenu: React.ReactNode) => (
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.colonne} edges={['left', 'right']}>
@@ -338,9 +357,26 @@ function RemiseContent() {
       remis.length > 0 ? formatDayMonth(new Date(remis), locale) : null;
     return cadre(
       <>
-        <Ionicons name="checkmark-circle-outline" size={44} color={theme.text} />
+        {/* **D220 — LA CÉLÉBRATION DE MAISON, PAS UNE SECONDE.** Cette pastille
+            portait une coche STATIQUE, exactement le défaut que D152 a corrigé
+            sur la publication : *le seul instant où le Voyageur est à la fois
+            convaincu et disponible passait sans être marqué.* La fin d'une
+            livraison — celle qui libère l'argent — le méritait au moins autant.
+            Même composition que `publish-trip/done.tsx` : *deux célébrations
+            dans une application, ce sont deux produits.* */}
+        <VoleeDePastilles active={devraitLancerLaVolee(animationsReduites)} />
+        <MarqueDeReussite nomAccessible={t('doneTitle')} />
         <ThemedText type="subtitle" style={styles.centreTexte}>
           {t('doneTitle')}
+        </ThemedText>
+        {/* **VÉRIFIÉ CÔTÉ SERVEUR AVANT D'ÊTRE ÉCRIT** : `booking.delivered`
+            part en outbox, et `booking-emails.ts` l'adresse au `SHIPPER`
+            (gabarit `booking-delivered-shipper`). On n'écrit pas « il est
+            prévenu » parce que c'est rassurant. */}
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
+          {prenomExpediteur.length > 0
+            ? t('donePrevenuNamed', { name: prenomExpediteur })
+            : t('donePrevenu')}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centreTexte}>
           {/* Le délai de vérification est une règle SERVEUR : on affiche la

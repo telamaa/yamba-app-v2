@@ -33341,3 +33341,165 @@ d'avis* : cinquième, sixième et septième application cette semaine.
 - `apps/mobile/src/components/ui/accordeon.tsx` : lire son en-tête en entier.
   Il explique pourquoi le contenu replié reste **monté**, pourquoi la cible
   fait 44 pt, et pourquoi un contrôle redessiné doit porter sa raison (D143).
+
+# D220 — Un voyage qui se trace : proposer avant de mesurer, et le payer
+
+Chapitre du lot `feat/un-voyage-qui-se-trace`. Il parle de quatre choses :
+**pourquoi une proposition faite sans mesure se retourne contre toi**, **une
+erreur d'un tiers dans un calcul de rail**, **animer sans mesurer l'écran**, et
+**la limite d'un lot qu'on ne peut pas regarder**.
+
+## 1. Proposer avant de mesurer, c'est proposer contre ce qui existe
+
+Dans ma proposition d'animation, j'avais écarté une idée en une ligne :
+
+> « Ⓒ confettis — refusé : générique, non-Yamba, coûteux. »
+
+Puis j'ai ouvert le dépôt. `components/ui/volee-de-pastilles.tsx` existe depuis
+D162 : vingt-quatre pastilles mangue et teal, 1 800 ms, un module pur pour les
+trajectoires — et dans son en-tête, **la référence donnée par l'utilisateur
+lui-même en recette** : *« l'effet neige qu'on voit à Noël »*.
+
+J'avais donc qualifié de « non-Yamba » l'effet que Yamba a construit, éprouvé et
+fait valider.
+
+**Ce qu'il faut retenir** : une proposition d'interface n'est pas une opinion,
+c'est une hypothèse sur un dépôt. Avant de proposer trois concepts, cherche
+celui qui existe. La question n'est pas « que pourrait-on faire ? » mais
+**« qu'est-ce qui est déjà décidé ici, et pourquoi ? »**
+
+Et quand tu t'es trompé, la correction va dans la décision écrite, pas dans un
+silence : l'entrée D220 du registre nomme les deux propositions qu'elle annule.
+
+## 2. Une promesse qu'on s'est faite à soi-même reste une promesse
+
+D217 avait posé une règle, la veille : *une entrée de catalogue sans
+consommateur est une promesse* (D62). Et j'avais annoncé, en fin de PR 3, que
+« les trois motifs haptiques manquants entreront avec le lot 4 ».
+
+À la mesure :
+
+- `celebration` n'a pas d'appelant — la célébration de maison vibre déjà
+  `success`, et en inventer un second ferait deux produits ;
+- `warning` n'en a pas non plus — le compteur d'essais accompagne **toujours**
+  un code refusé, et deux vibrations pour un événement sont du bruit.
+
+**Un seul motif est entré.** Tenir une annonce en ajoutant deux entrées mortes
+aurait violé, le lendemain, une règle écrite la veille.
+
+> *Une règle qu'on s'applique seulement quand elle est confortable n'est pas une
+> règle.*
+
+## 3. L'erreur d'un tiers : compter des crans au lieu d'intervalles
+
+Un rail qui relie trois points va du **centre du premier** au **centre du
+dernier**. Il compte donc **deux** intervalles, pas trois.
+
+```ts
+// FAUX — remplit d'un tiers de trop
+return poses / total;
+
+// JUSTE
+return Math.max(0, bornes - 1) / (total - 1);
+```
+
+C'est la famille des *fencepost errors* (« erreurs de piquet de clôture ») :
+pour dix mètres de clôture avec un piquet par mètre, il faut **onze** piquets.
+Chaque fois que tu convertis « combien d'éléments » en « quelle longueur », pose
+la question : est-ce que je compte les **objets** ou les **espaces entre** ?
+
+La fiche l'épingle par des valeurs, pas par une formule :
+
+```ts
+expect(fractionRemplie(2, 3)).toBe(0.5);   // deux crans sur trois = la MOITIÉ
+```
+
+Et le contre-essai le prouve : remettre `bornes / total` fait rougir cette
+assertion, et elle seule.
+
+## 4. Animer sans mesurer l'écran
+
+La tentation, pour positionner un point le long d'un rail, est de mesurer les
+rangées avec `onLayout` et de retenir leurs positions. **Ne le fais pas si tu
+peux l'éviter** : ce dépôt a payé D103 pour ça — un `SafeAreaView` mesurait
+zéro au premier rendu, et deux écrans au code identique donnaient des résultats
+différents.
+
+La parade est une **géométrie fixe** :
+
+```ts
+export const HAUTEUR_DE_CRAN = 44;                        // aussi la cible d'Apple
+cran: { height: HAUTEUR_DE_CRAN, justifyContent: 'center' },
+rail: { position: 'absolute', top: HAUTEUR_DE_CRAN / 2, width: 2 },
+```
+
+Le libellé vit dans une **colonne voisine** : il peut tenir sur deux lignes sans
+déformer le rail. Une fiche interdit `onLayout` dans le composant.
+
+Trois règles d'animation que ce dépôt applique partout, et qu'il faut copier :
+
+1. **une seule valeur animée**, dont tout le reste dérive par `interpolate` —
+   trente valeurs, ce sont trente ponts JS↔natif à chaque image ;
+2. **`useNativeDriver: true`**, et une fiche qui refuse `false` ;
+3. **le mouvement ne porte jamais l'information** : le point est
+   `pointerEvents="none"` et masqué aux lecteurs d'écran, parce que les
+   pastilles disent déjà ce qu'il illustre (WCAG 1.4.1).
+
+Et pour « interruptible » : interrompre n'est pas annuler.
+
+```ts
+const interrompre = () => {
+  animation.current?.stop();
+  progression.setValue(1);   // on va DIRECTEMENT à la fin
+  setTraceFinie(true);
+};
+```
+
+## 5. Écrire « il est prévenu » seulement après l'avoir lu
+
+Le brief demandait d'annoncer la suite : expéditeur notifié, libération des
+fonds, invitation à noter.
+
+- « L'Expéditeur est prévenu » : **vérifié** avant d'être écrit —
+  `booking.delivered` part en outbox, et `booking-emails.ts:82` l'adresse au
+  `SHIPPER`.
+- « Invitation à noter » : **non ajoutée**. Le droit de noter appartient au
+  serveur (`peutNoter`), et un bouton qui pourrait recevoir un 403
+  contredirait une règle non négociable du dépôt — *le front ne décide jamais,
+  il reflète ce que l'API répond.*
+
+> *On n'écrit pas une information rassurante parce qu'elle rassure : on l'écrit
+> parce qu'on a lu le consommateur de l'événement.*
+
+## 6. La limite de ce lot, et elle est sérieuse
+
+Ce Mac ne rend ni animation ni retour haptique, et l'écran de remise est
+derrière la porte d'identité. **Aucun des deux effets de ce lot n'a été vu.**
+
+Le dépôt a un précédent exact : **D98**. Un effet d'animation argumenté, mesuré,
+porteur de trois défauts corrigés — rejeté à la seconde où quelqu'un l'a
+regardé, un mois plus tard.
+
+> *Un effet d'interface ne se raisonne pas, il se REGARDE.*
+
+Ce qu'on peut faire quand on ne peut pas regarder :
+
+- mettre **tous les nombres** dans un module pur et les éprouver ;
+- épingler ce qui survit à un changement d'avis (durées bornées, pas
+  d'`onLayout`, une seule valeur animée) et **jamais l'effet du jour** ;
+- écrire la recette manuelle geste par geste, et **dire** que le lot n'a pas été
+  vu.
+
+Ce qu'on ne doit pas faire : présenter un effet non regardé comme terminé.
+
+## 7. Pour aller plus loin
+
+- `apps/mobile/src/lib/volee-de-pastilles.ts` (D162) : comment on sort des
+  trajectoires d'un composant, et pourquoi une seule progression suffit à
+  vingt-quatre pastilles.
+- `packages/libs/reussite/mesures.ts` : pourquoi la vibration ne suit **pas**
+  « Réduire les animations » — deux questions distinctes méritent deux
+  fonctions.
+- `apps/mobile/src/lib/trace-du-voyage.ts` : lire `devraitTracer` et remarquer
+  que `animationsReduites === null` ne lance rien. *Une animation lancée puis
+  contredite est pire que son absence.*

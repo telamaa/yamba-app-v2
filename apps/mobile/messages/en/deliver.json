@@ -61,5 +61,7 @@
     "code": {
       "typed": "{count, plural, one {# digit} other {# digits}}"
     }
-  }
+  },
+  "donePrevenu": "The Shipper has just been notified.",
+  "donePrevenuNamed": "{name} has just been notified."
 }

@@ -35,12 +35,20 @@
  * discipline que `icones.ts` (D143) : l'écran nomme l'intention, `haptique.ts`
  * est le seul endroit où elle devient un appel de plateforme.
  *
- * Les trois motifs qui manquent et ce qui les amènera :
- *   · `warning`     — le compteur d'essais qui baisse, écran de remise (lot 3) ;
- *   · `error`       — le code refusé, écran de remise (lot 3) ;
- *   · `celebration` — la remise confirmée, animation de succès (lot 4).
+ * **D220 — `error` ENTRE, ET LUI SEUL.** D217 annonçait trois motifs à venir ;
+ * la mesure en a retenu un.
+ *   · `celebration` n'entre pas : la célébration de MAISON
+ *     (`MarqueDeReussite` + `VoleeDePastilles`, D152/D162) vibre déjà
+ *     `success`, et inventer un second motif pour une seconde célébration
+ *     ferait deux produits ;
+ *   · `warning` n'entre pas : le compteur d'essais qui baisse accompagne
+ *     TOUJOURS un code refusé, et deux vibrations pour un seul événement sont
+ *     du bruit.
+ *
+ * *Une entrée de catalogue sans consommateur est une promesse* (D62) — y
+ * compris quand c'est une promesse qu'on s'est faite à soi-même.
  */
-export const MOTIFS_DE_VIBRATION = ['selection', 'success'] as const;
+export const MOTIFS_DE_VIBRATION = ['selection', 'success', 'error'] as const;
 
 export type MotifDeVibration = (typeof MOTIFS_DE_VIBRATION)[number];
 

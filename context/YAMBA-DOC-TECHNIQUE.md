@@ -37023,3 +37023,150 @@ Aucune n'a été supprimée : elles cherchent désormais le porteur du geste et
   calcul ci-dessus. La recette manuelle tient en dix gestes, listés dans
   `YAMBA-DOC-METIER.md` — le n°9 est le seul que cette machine ne peut pas
   jouer.
+
+# D220 — Un voyage qui se trace — 05/12/2026
+
+Branche `feat/un-voyage-qui-se-trace`. Lot 4 de 4 du chantier « Remise du
+colis ».
+
+## Deux de mes propres propositions, corrigées par la mesure
+
+**① J'avais écarté les confettis comme « génériques, non-Yamba ».** Mesuré :
+`components/ui/volee-de-pastilles.tsx` (D162) existe, avec son module pur,
+vingt-quatre pastilles mangue et teal sur 1 800 ms — et son en-tête nomme **la
+référence donnée en recette par l'utilisateur : « l'effet neige qu'on voit à
+Noël »**.
+
+> *Proposer avant de mesurer, c'est proposer contre ce qui existe.*
+
+C'est la **cinquième fois de la journée** que la réponse était déjà dans le
+dépôt : l'interrupteur de D217, l'accordéon de D218, son mode piloté en D219,
+le geste photo de D218. La remise réutilise donc la célébration de maison —
+`MarqueDeReussite` + `VoleeDePastilles`, la composition exacte de
+`publish-trip/done.tsx`.
+
+**② `celebration` n'entre pas au catalogue haptique.** J'avais annoncé que les
+trois motifs manquants arriveraient avec ce lot. La mesure dit non : la
+célébration de maison vibre déjà `success`, et D217 a posé la règle la veille —
+*une entrée de catalogue sans consommateur est une promesse* (D62). `warning`
+non plus : le compteur d'essais accompagne **toujours** un code refusé, et deux
+vibrations pour un événement sont du bruit.
+
+**Un seul motif entre : `error`**, avec son appelant réel.
+
+```ts
+error: Haptics.AndroidHaptics.Reject,                               // Android
+error: () => Haptics.notificationAsync(NotificationFeedbackType.Error),  // iOS
+```
+
+`Reject` lu dans `node_modules/expo-haptics/build/Haptics.types.d.ts:56`, pas
+cité de mémoire (D202).
+
+## Et l'écran de succès n'avait même pas la marque
+
+Il dessinait un `Ionicons checkmark-circle-outline` **statique** — exactement
+le défaut que **D152 a corrigé sur la publication** :
+
+> *« Le seul instant où le Voyageur est à la fois convaincu et disponible
+> passait sans être marqué. »*
+
+La fin d'une livraison — celle qui libère l'argent — le méritait au moins
+autant.
+
+## Le rail : une géométrie FIXE, donc calculée
+
+```ts
+export const HAUTEUR_DE_CRAN = 44;                       // cible d'Apple
+export function longueurDuRail(total: number): number {
+  return Math.max(0, total - 1) * HAUTEUR_DE_CRAN;       // des INTERVALLES
+}
+export function fractionRemplie(poses: number, total: number): number {
+  if (total <= 1) return poses > 0 ? 1 : 0;
+  const bornes = Math.max(0, Math.min(poses, total));
+  return Math.max(0, bornes - 1) / (total - 1);
+}
+```
+
+**L'erreur d'un tiers, évitée une fois pour toutes** : le rail va du centre du
+premier cran au centre du dernier, donc trois crans font **deux** intervalles.
+Diviser par `total` remplirait le rail d'un tiers de trop. Contre-essai joué :
+remplacer par `bornes / total` fait rougir cette assertion, et elle seule.
+
+> *Une géométrie fixe se calcule ; une géométrie mesurée se débogue* — et un
+> `onLayout` qui mesure zéro au premier rendu est un défaut déjà payé (D103).
+> Une fiche interdit `onLayout` dans le composant.
+
+## Le Snake, sans son défaut
+
+La demande proposait une phrase qui se déplace à l'écran. **Un texte en
+mouvement ne se lit pas**, et VoiceOver ne le suit pas. Le point lumineux porte
+l'intention ; la phrase apparaît **une fois le point posé** :
+
+```ts
+export function phraseVisible({ trace, traceFinie }): boolean {
+  return !trace || traceFinie;      // et tout de suite si l'on ne trace pas
+}
+```
+
+Mouvement et lecture séparés.
+
+## L'animation d'entrée est MUETTE, et c'est un écart assumé
+
+J'avais proposé « haptique `selection` à chaque jalon franchi » pendant la
+course du point. Mais le point traverse des crans **déjà posés** : l'app
+vibrerait à chaque ouverture de la page, sans qu'on ait rien fait.
+
+> *Une vibration qui ne répond à aucun geste est du bruit*, et un signal
+> toujours présent n'est pas un signal (D100).
+
+L'haptique part donc dans `marquerLeJalon`, après la réponse du serveur. Une
+fiche vérifie que le composant du rail **ne vibre jamais**.
+
+## Les contraintes de la demande, toutes dans le module pur
+
+| contrainte | où elle vit |
+|---|---|
+| 2 à 3 s maximum | `DUREE_DU_TRACE_MS = 1200` (fiche : ≤ 2 000) |
+| une fois par affichage | `devraitTracer({ dejaJoue })` |
+| interruptible au toucher | `interrompre()` → `progression.setValue(1)` |
+| ne bloque jamais l'action | le point est `pointerEvents="none"` |
+| remplacée si mouvement réduit | `devraitTracer({ animationsReduites })` |
+
+Et trois propriétés que le typecheck ne voit pas : **une seule valeur animée**
+(`useNativeDriver`), le point **inerte et invisible aux lecteurs d'écran**
+(WCAG 1.4.1 — les pastilles disent déjà ce qu'il illustre), **aucune couleur en
+dur**.
+
+## La suite annoncée est vraie, parce qu'elle a été lue
+
+```ts
+"booking.delivered": "SHIPPER",   // apps/notification-service/src/emails/booking-emails.ts:82
+```
+
+> *On n'écrit pas « il est prévenu » parce que c'est rassurant : on l'écrit
+> parce qu'on a lu le consommateur de l'événement.*
+
+L'invitation à noter, elle, **n'est pas ajoutée** : le droit de noter appartient
+au serveur (`peutNoter`), la page de la réservation le porte déjà, et un bouton
+qui pourrait recevoir un 403 contredirait une règle non négociable du dépôt.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 371 → 3 396** (151 suites) |
+| nouvelle fiche | `un-voyage-qui-se-trace.spec.ts` (24) |
+| motifs haptiques | 2 → **3** (`error`, avec son appelant) |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni le serveur, ni le site, ni l'ordre du parcours (D219), ni les
+  durées de la volée (D162, arbitrées en recette).
+- Il n'invente aucune couleur : le rail emprunte les jetons du thème, le point
+  est mangue, qui est déjà *ce qui demande une action*.
+- **NON VU** : ce Mac ne rend ni animation ni haptique, et l'écran de remise est
+  derrière la porte d'identité. **C'est la limite la plus sérieuse de ce lot** —
+  *un effet d'interface ne se raisonne pas, il se REGARDE* (D98, où un effet
+  argumenté et mesuré a été rejeté à la seconde où il a été vu). Les dix gestes
+  de recette de `YAMBA-DOC-METIER.md` sont la seule vérification qui vaille.
