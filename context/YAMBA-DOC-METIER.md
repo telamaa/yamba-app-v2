@@ -14544,3 +14544,48 @@ Rien d'autre ne change : ni une destination, ni un texte, ni un appel.
 | 6 | Regarder le retour de **Versements** | il part du même bord que le titre |
 | 7 | Ouvrir **Notifications** | les rangées vont d'un bord à l'autre — c'est une liste, et c'est voulu |
 | 8 | Ouvrir un onglet et dérouler | la dernière carte se dégage bien de la barre |
+
+---
+
+# D202 — Une photo qui part vraiment — 05/12/2026
+
+## Le besoin
+
+Les photos du colis partent **avant** l'autorisation bancaire (A45) : un échec
+doit tout arrêter pendant qu'aucune empreinte n'existe sur la carte de
+l'Expéditeur. Quand ce téléversement échoue, le tunnel s'arrête — et c'est
+normal. Ce qui ne l'est pas, c'est qu'il échoue, et qu'on ne puisse pas dire
+pourquoi.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-PHOTO-1** | Une photo part **avant** toute autorisation bancaire. Un échec arrête le parcours, et **rien n'est débité**. |
+| **RG-PHOTO-2** | Un échec nomme **sa cause** : format refusé, photo trop lourde, Yamba n'a pas pu autoriser l'envoi, ou l'envoi lui-même a échoué. Jamais une phrase unique pour les quatre. |
+| **RG-PHOTO-3** | « Yamba n'a pas pu autoriser l'envoi » n'invite **pas** à vérifier sa connexion : ce n'est pas le réseau du membre qui est en cause. |
+| **RG-PHOTO-4** | Les plafonds sont les mêmes que sur le site : **10 Mo** par photo, **2 Mo** pour un avatar. Les deux fronts refusent au même endroit. |
+
+## Le « mode test » n'est pas une panne
+
+Quand le poste n'est relié à aucun prestataire de paiement
+(`PAYMENT_PROVIDER=fake`), l'écran l'annonce. Il le disait déjà — mais avec les
+mots d'un défaut de configuration, et c'est ainsi qu'il a été signalé.
+
+Il dit maintenant ce qui **va se passer** :
+
+> « Mode test — ce poste n'est relié à aucun prestataire de paiement.
+> L'autorisation de 42,50 € est simulée : ta demande partira normalement, et
+> rien ne sera débité. »
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Réserver avec deux photos, réseau normal | les photos partent, le paiement suit |
+| 2 | Couper le réseau juste avant « Payer » | « Une photo n'a pas pu être envoyée… » et **rien n'est débité** |
+| 3 | Réserver pendant que le serveur refuse d'autoriser l'envoi | « Yamba n'a pas pu autoriser l'envoi de tes photos » — **pas** « vérifie ta connexion » |
+| 4 | Joindre une photo de plus de 10 Mo | « Une photo dépasse 10 Mo » |
+| 5 | Joindre un fichier d'un format non pris en charge | « format non pris en charge » |
+| 6 | Réserver sur un poste en `PAYMENT_PROVIDER=fake` | le bandeau **mode test**, et la demande part quand même |
+| 7 | Reprendre après un échec de photo | les photos déjà envoyées ne repartent pas |

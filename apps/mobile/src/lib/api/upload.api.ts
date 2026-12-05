@@ -16,15 +16,36 @@
  * n'existe — sinon on laisse une autorisation orpheline sur la carte de
  * l'Expéditeur pour une demande qui ne sera jamais créée (A34).
  *
- * Deux différences avec le web, imposées par React Native :
- *   • il n'y a pas d'objet `File`. `FormData` accepte `{ uri, name, type }` :
- *     c'est le pont natif qui lit le fichier, d'où le `as unknown as Blob`
- *     (le typage DOM de `FormData` ne connaît pas cette forme) ;
- *   • `expo-image-picker` ne garantit NI le type MIME NI le nom. Quand ils
- *     manquent, on les déduit de l'extension de l'URI — et un format inconnu
- *     est refusé ICI plutôt que par ImageKit, qui répondrait en anglais et
- *     sans code exploitable.
+ * ── D202 — LE FICHIER PART COMME LE SDK LE DOCUMENTE, ET PLUS AUTREMENT ─────
+ * Ce fichier disait : *« il n'y a pas d'objet `File`. `FormData` accepte
+ * `{ uri, name, type }` »*, avec un `as unknown as Blob` pour forcer le
+ * typage. **C'était vrai, ça ne l'est plus.** Expo SDK 58
+ * (`expo-file-system@58.0.15`, React Native 0.88) expose
+ * `class File … implements Blob`, dont le constructeur accepte explicitement
+ * « an array of: `file:///` string URIs » — vérifié dans le paquet INSTALLÉ,
+ * pas de mémoire. Le motif hérité n'est plus documenté nulle part dans le
+ * SDK 58.
+ *
+ * *Un commentaire qui décrit l'état d'une plateforme se périme avec elle*, et
+ * le `as unknown as Blob` était l'aveu : on mentait au typage parce que la
+ * plateforme acceptait le mensonge. Un `File` est un `Blob` — il entre dans
+ * `FormData` sans cast.
+ *
+ * `expo-image-picker` ne garantit toujours NI le type MIME NI le nom : quand
+ * ils manquent, on les déduit de l'extension de l'URI, et un format inconnu
+ * est refusé ICI plutôt que par ImageKit, qui répondrait en anglais et sans
+ * code exploitable.
+ *
+ * ── ET L'ÉCHEC DIT ENFIN OÙ IL A EU LIEU ────────────────────────────────────
+ * `uploadTo` réduisait **quatre** causes à un seul `FAILED` : l'autorisation
+ * refusée par NOTRE serveur, des champs manquants, un refus d'ImageKit, un
+ * corps sans `url`. Le membre lisait la même phrase et nous ne pouvions rien
+ * diagnostiquer d'un signalement. *Quand un défaut n'est reproductible que sur
+ * l'appareil de quelqu'un d'autre, la première correction est de faire parler
+ * l'échec.*
  */
+import { File } from 'expo-file-system';
+
 import { apiFetch } from './client';
 
 /** Les formats que le site accepte déjà pour une photo de colis. */
@@ -58,8 +79,15 @@ type ImageKitAuth = {
   urlEndpoint: string;
 };
 
-/** Ce que l'écran doit pouvoir DIRE à l'Expéditeur — jamais un message brut. */
-export type UploadFailureCode = 'INVALID_TYPE' | 'TOO_LARGE' | 'FAILED';
+/**
+ * Ce que l'écran doit pouvoir DIRE à l'Expéditeur — jamais un message brut.
+ *
+ * **D202 — `AUTH_FAILED` est neuf, et il sépare deux jambes.** `FAILED`
+ * couvrait aussi le refus de NOTRE serveur à signer l'autorisation ; les deux
+ * n'appellent ni le même diagnostic ni la même phrase. Le site les distingue
+ * depuis toujours (`useImageKitUpload`) : le téléphone rattrape.
+ */
+export type UploadFailureCode = 'INVALID_TYPE' | 'TOO_LARGE' | 'AUTH_FAILED' | 'FAILED';
 
 export type UploadablePhoto = {
   uri: string;
@@ -132,6 +160,20 @@ const FOLDER_TRIP = '/trips';
 const FOLDER_AVATAR = '/avatars';
 
 /**
+ * **Ce que l'échec a vraiment dit** — en développement seulement.
+ *
+ * Quatre causes rendaient le même code et la même phrase. Le membre, lui,
+ * n'a pas besoin de plus ; **nous**, si : un signalement venu d'un appareil
+ * qu'on n'a pas sous la main ne se diagnostique qu'avec ce que le serveur
+ * distant a répondu. Même motif que `places.api.ts`, et jamais en production
+ * — une URL signée n'a rien à faire dans un journal d'appareil.
+ */
+function journaliser(quoi: string, detail: unknown): void {
+  if (!__DEV__) return;
+  console.warn(`[upload] ${quoi} :`, detail);
+}
+
+/**
  * Téléverse UNE photo et rend son URL publique. Ne lève jamais : l'appelant
  * est au milieu d'un parcours d'argent, il a besoin d'un code à traduire, pas
  * d'une exception à rattraper.
@@ -153,17 +195,39 @@ async function uploadTo(
     return { ok: false, code: 'TOO_LARGE' };
   }
 
+  const nomDuFichier = resolveFileName(photo, mimeType);
+
+  /**
+   * **① L'AUTORISATION — notre serveur.** Séparée de la suite : son échec
+   * n'est pas celui d'ImageKit, et le confondre a coûté un signalement qu'on
+   * ne pouvait pas diagnostiquer.
+   */
+  let auth: ImageKitAuth;
   try {
-    const auth = await apiFetch<ImageKitAuth>('/uploads/imagekit-auth');
-    if (!auth.publicKey || !auth.token || !auth.signature || !auth.expire) {
-      return { ok: false, code: 'FAILED' };
-    }
+    auth = await apiFetch<ImageKitAuth>('/uploads/imagekit-auth');
+  } catch (erreur) {
+    journaliser('autorisation refusée par le serveur', erreur);
+    return { ok: false, code: 'AUTH_FAILED' };
+  }
+  if (!auth.publicKey || !auth.token || !auth.signature || !auth.expire) {
+    journaliser('autorisation incomplète', auth);
+    return { ok: false, code: 'AUTH_FAILED' };
+  }
+
+  /** **② LE FICHIER — ImageKit.** */
+  try {
+    /**
+     * **D202 — un `File` d'`expo-file-system`, qui EST un `Blob`.**
+     *
+     * Le constructeur accepte un `file:///` (doc du paquet installé). Il
+     * remplace la forme héritée `{ uri, name, type }`, que le SDK 58 ne
+     * documente plus — et le `as unknown as Blob` qu'elle imposait.
+     */
+    const fichier = new File(photo.uri);
 
     const form = new FormData();
-    // La forme `{ uri, name, type }` est celle que React Native attend : c'est
-    // le module natif qui ouvre le fichier, pas JavaScript.
-    form.append('file', { uri: photo.uri, name: resolveFileName(photo, mimeType), type: mimeType } as unknown as Blob);
-    form.append('fileName', resolveFileName(photo, mimeType));
+    form.append('file', fichier, nomDuFichier);
+    form.append('fileName', nomDuFichier);
     form.append('publicKey', auth.publicKey);
     form.append('signature', auth.signature);
     form.append('expire', String(auth.expire));
@@ -177,16 +241,24 @@ async function uploadTo(
       method: 'POST',
       body: form,
     });
-    if (!response.ok) return { ok: false, code: 'FAILED' };
+    if (!response.ok) {
+      // ImageKit répond un JSON avec `message` et `help` : c'est LUI qui dit
+      // pourquoi, et le taire nous laisse sans diagnostic.
+      journaliser(`ImageKit a refusé (HTTP ${response.status})`, await response.text().catch(() => ''));
+      return { ok: false, code: 'FAILED' };
+    }
 
     const body = (await response.json()) as { url?: string; fileId?: string };
     // Les DEUX champs sont exigés : une URL sans `fileId` interdirait d'effacer
     // le fichier plus tard, et laisserait un orphelin facturé chez le
     // prestataire.
-    return typeof body.url === 'string' && typeof body.fileId === 'string'
-      ? { ok: true, url: body.url, fileId: body.fileId }
-      : { ok: false, code: 'FAILED' };
-  } catch {
+    if (typeof body.url !== 'string' || typeof body.fileId !== 'string') {
+      journaliser('réponse ImageKit sans url ou fileId', body);
+      return { ok: false, code: 'FAILED' };
+    }
+    return { ok: true, url: body.url, fileId: body.fileId };
+  } catch (erreur) {
+    journaliser('envoi vers ImageKit interrompu', erreur);
     return { ok: false, code: 'FAILED' };
   }
 }

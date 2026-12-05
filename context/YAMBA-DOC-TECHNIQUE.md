@@ -34719,3 +34719,113 @@ reviendront :
 | Fiches mobile | 3 038 (135 suites) | **3 051** (136 suites) |
 
 Contre-épreuves jouées : deux mutations, deux rouges.
+
+---
+
+# D202 — Une photo qui part vraiment
+
+*Branche `fix/une-photo-qui-part-vraiment`, 05/12/2026.*
+
+## Le signalement, et ce qu'il contient de faux
+
+Recette sur **iPhone physique**, page « Paiement » du tunnel :
+
+> « Une photo n'a pas pu être envoyée. Vérifie ta connexion… » et « les modes
+> de paiement ne sont pas configurés »
+
+**Le second n'est pas un défaut.** C'est `payment.testMode`, rendu quand
+l'intention revient du fournisseur **FAKE** — et le poste tourne bien en
+`PAYMENT_PROVIDER=fake` (mesuré). Le message disait la vérité ; il la disait
+avec les mots d'une panne.
+
+> *Un état normal annoncé avec les mots d'une erreur sera signalé comme une
+> erreur.*
+
+## Ce qui a été écarté, mesuré
+
+Deux sondes contre la pile qui tourne, avec une session vraie :
+
+```
+① GET /api/uploads/imagekit-auth              → HTTP 200   (5 champs présents)
+② POST https://upload.imagekit.io/.../upload  → HTTP 200   (url + fileId)
+```
+
+**Le serveur, la signature et ImageKit fonctionnent.** Et l'intention de
+paiement a abouti sur l'appareil — sans quoi l'écran n'aurait pas pu annoncer
+le mode test. **Donc l'API est joignable depuis le téléphone.** Il ne restait
+que la jambe « appareil → ImageKit ».
+
+## La cause, vérifiée dans la doc de la version installée
+
+```ts
+// AVANT
+form.append('file', { uri, name, type } as unknown as Blob);
+```
+
+Le fichier lui-même expliquait pourquoi : *« il n'y a pas d'objet `File` »*.
+**C'était vrai, ça ne l'est plus.** `expo-file-system@58.0.15` (RN 0.88) :
+
+```ts
+export declare class File extends ExpoFileSystem.FileSystemFile implements Blob {
+  /** @param uris An array of: `file:///` string URIs, `File` instances… */
+  constructor(...uris: (string | File | Directory)[]);
+```
+
+Le motif hérité n'est plus documenté **nulle part** dans le SDK 58.
+
+> *Un commentaire qui décrit l'état d'une plateforme se périme avec elle* — et
+> le `as unknown as Blob` était l'aveu : on mentait au typage parce que la
+> plateforme acceptait le mensonge.
+
+```ts
+// APRÈS — un File EST un Blob, plus de cast
+const fichier = new File(photo.uri);
+form.append('file', fichier, nomDuFichier);
+```
+
+## Et la correction ne suffit pas : l'échec doit parler
+
+`uploadTo` réduisait **quatre** causes à un seul `FAILED` : l'autorisation
+refusée par NOTRE serveur, des champs manquants, un refus d'ImageKit, un corps
+sans `url`. Le membre lisait la même phrase, et nous ne pouvions rien
+diagnostiquer d'un signalement.
+
+> *Quand un défaut n'est reproductible que sur l'appareil de quelqu'un
+> d'autre, la première correction est de faire parler l'échec.*
+
+- **deux blocs `try`**, un par jambe ;
+- **`AUTH_FAILED` ≠ `FAILED`** — le site les distingue depuis toujours
+  (`useImageKitUpload`), le téléphone rattrape ;
+- le **corps** du refus d'ImageKit est journalisé (`message`, `help`), en
+  `__DEV__` seulement : une URL signée n'a rien à faire dans un journal
+  d'appareil. Même motif que `places.api.ts`.
+
+## Vérifié sur le bundle SERVI, pas seulement typé
+
+```
+new _expoFileSystem.File(   →  1 occurrence
+```
+
+*Le contrôle qui tranche est le bundle servi, et on grep le PRÉFIXE, jamais le
+suffixe* (D102). Le symbole est **lié**, pas seulement résolu par `tsc`.
+
+## Ce qui n'a PAS pu être vérifié
+
+La page « Paiement » est derrière la porte d'identité : ce Mac ne sait pas
+ouvrir de session sur le simulateur (D197/D198/D200, même limite). **Le lot
+livre donc un correctif ET un instrument** — si l'échec persiste, le prochain
+signalement nommera sa jambe (`AUTH_FAILED` ou `FAILED`), et le journal de
+développement dira ce qu'ImageKit a répondu.
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Causes derrière le code `FAILED` | **4** | **1** (ImageKit seul) |
+| Codes de refus du téléversement | 3 | **4** |
+| Sorties d'échec journalisées | **0** | **5** |
+| `as unknown as Blob` dans la couche API | 1 | **0** |
+| Fiches mobile | 3 051 (136 suites) | **3 070** (137 suites) |
+| Typechecks | 11/11 | **11/11** |
+
+Contre-épreuves jouées : deux mutations, deux rouges.
