@@ -15979,3 +15979,54 @@ trajet. **Aucune donnée n'est perdue, aucune migration n'est nécessaire.**
 | 8 | Publier sans remplir le nom | **accepté** — il n'est pas obligatoire |
 | 9 | Deux lieux identiques sauf le **nom** | **acceptés** : ce sont deux lieux différents |
 | 10 | Mêmes gestes sur **le site** | même comportement |
+
+---
+
+# D233 — L'adresse qui se choisit — 05/12/2026
+
+## Le besoin
+
+Le lieu d'échange se **tapait** : un champ libre, dans lequel chacun écrivait ce
+qu'il voulait. Deux conséquences — le texte était publié (fermé par D232), et
+**rien ne disait à quelle ville il appartenait**, donc rien ne pouvait signaler
+qu'un lieu de départ était à l'autre bout du monde.
+
+## Les règles
+
+- **RG-LIE-40** — Le lieu d'échange se **choisit** dans une liste de propositions
+  (rue, bâtiment, commerce, gare, aéroport), pas seulement à la main.
+- **RG-LIE-41** — Le choix remplit le **nom**, l'**adresse**, la **ville** et les
+  **coordonnées** du lieu. Seul le nom est public (RG-LIE-31).
+- **RG-LIE-42** — La saisie **à la main reste possible** : un lieu sans
+  proposition correspondante peut être nommé.
+- **RG-LIE-43** — Quand le lieu est dans **une autre ville** que celle du trajet,
+  l'écran le **signale sans bloquer**. Un aéroport est souvent dans une autre
+  commune que la ville qu'il dessert.
+- **RG-LIE-44** — L'avertissement **se tait** dès qu'une des deux villes est
+  inconnue.
+- **RG-LIE-45** — Accents, casse et tirets ne font pas une autre ville.
+- **RG-LIE-46** — Quand la recherche de lieux est **indisponible**, l'écran le
+  dit **et propose de nommer le lieu à la main** — c'est une phrase différente de
+  « aucun lieu ne correspond ».
+
+## Ce que cela ne change PAS
+
+Aucun trajet existant n'est modifié ; tous les nouveaux champs sont optionnels,
+**aucune migration n'est nécessaire**. Un trajet déjà publié garde son lieu tel
+quel, et le Voyageur peut le re-choisir en éditant son trajet.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Écran des lieux, toucher le lieu | une recherche s'ouvre : « Gare, aéroport, commerce, adresse… » |
+| 2 | Taper « gare de lyon », choisir | le **nom** s'affiche aussitôt, l'**adresse** apparaît juste après |
+| 3 | Couper le réseau, taper trois lettres | « La recherche de lieux est indisponible… **tu peux nommer le lieu à la main** » |
+| 4 | Taper « zzzzz » (réseau OK) | « **Aucun lieu ne correspond.** » — une phrase différente de la précédente |
+| 5 | Trajet **Paris → Brazzaville**, choisir un lieu de départ à **Lyon** | un **avertissement** s'affiche, et « Continuer » **fonctionne quand même** |
+| 6 | Choisir **Roissy** pour un trajet au départ de **Paris** | avertissement affiché — c'est voulu, et il ne bloque pas |
+| 7 | Nommer un lieu à la main, sans le choisir | **aucun avertissement** : la ville est inconnue |
+| 8 | Publier, ouvrir l'annonce **déconnecté** | le **nom** est là ; **ni l'adresse, ni la ville, ni les coordonnées** |
+| 9 | Rouvrir le trajet pour l'éditer | le lieu choisi est **retrouvé**, adresse comprise |
+| 10 | Publier le **retour** depuis l'écran de fin | les lieux reviennent **avec leurs adresses**, inversés |
+| 11 | Mêmes gestes sur **le site** | même comportement |

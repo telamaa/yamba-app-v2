@@ -123,7 +123,8 @@ export function CityPicker({
    */
   pays?: string | null;
   /** D178 — `villes` pour un lieu de vie, `pays` pour le champ qui filtre. */
-  genre?: 'villes' | 'villesEtAeroports' | 'pays';
+  /** D233 (3d) — `adresses` pour un LIEU D'ÉCHANGE (rue, gare, point d'intérêt). */
+  genre?: 'villes' | 'villesEtAeroports' | 'pays' | 'adresses';
   /**
    * **D197 — la sortie « utiliser ce que j'ai tapé » est-elle une vraie sortie ?**
    *

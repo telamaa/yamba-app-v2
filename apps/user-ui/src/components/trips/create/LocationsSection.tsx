@@ -1,6 +1,6 @@
 "use client";
 
-import { peutAjouterUnLieu } from "@/lib/exchange-places";
+import { peutAjouterUnLieu, villeIncoherente } from "@/lib/exchange-places";
 import { PackagePlus, PackageCheck, Check, Plus } from "lucide-react";
 import type {
   CreateTripCopy,
@@ -18,6 +18,7 @@ export default function LocationsSection({
                                            subtitle,
                                            locations = [],
                                            onChangeAction,
+                                           villeDuTrajet = null,
                                            copy,
                                            error,
                                          }: {
@@ -31,6 +32,8 @@ export default function LocationsSection({
    */
   locations?: TripLocationPoint[];
   onChangeAction: (next: TripLocationPoint[]) => void;
+  /** D233 (3d) — la ville du trajet à ce bout, pour l'avertissement. */
+  villeDuTrajet?: string | null;
   copy: CreateTripCopy;
   error?: string;
 }) {
@@ -102,6 +105,9 @@ export default function LocationsSection({
                   /* Le PREMIER est le principal : publier sans lui est refusé,
                      donc lui offrir « Retirer » serait offrir un chemin qui ne
                      mène qu'à un refus. */
+                  autreVille={
+                    villeIncoherente(villeDuTrajet, loc.city) ? villeDuTrajet ?? "" : null
+                  }
                   removable={index > 0}
                   onRemoveAction={() => handleCardChange({ ...loc, enabled: false })}
                   onChangeAction={handleCardChange}

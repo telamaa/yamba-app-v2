@@ -41,7 +41,13 @@ const DETAILS_CACHE_TTL_SECONDS = 86_400;
  * Les SEULS champs demandés. La facturation de Google dépend de ce masque :
  * demander `*` ferait payer le niveau « Enterprise » pour quatre valeurs.
  */
-const DETAILS_FIELD_MASK = "location,displayName,addressComponents";
+/**
+ * D233 (3d) — `formattedAddress` s'ajoute, et le palier ne bouge PAS : il est
+ * *Essentials*, `displayName` est *Pro*, et la facturation retient le plus
+ * haut des deux. **Vérifié dans la doc le 05/12/2026** — *un champ de masque
+ * se vérifie au tarif avant d'être ajouté, pas après la facture.*
+ */
+const DETAILS_FIELD_MASK = "location,displayName,addressComponents,formattedAddress";
 /** Court : une liste de villes bouge peu, mais une frappe à la mode ne doit
  *  pas rester figée une journée. */
 const CACHE_TTL_SECONDS = 300;

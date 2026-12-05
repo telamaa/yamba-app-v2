@@ -120,6 +120,12 @@ export const tripLocationPointSchema = z
     label: optionalTrimmedString(80),
     /** D232 (3c) — la PRÉCISION, jamais publique (servie à partir d'ACCEPTED). */
     details: optionalTrimmedString(120),
+    /** D233 (3d) — le lieu choisi dans Places. Jamais public (voir place-privacy). */
+    placeId: optionalTrimmedString(300),
+    addressLine: optionalTrimmedString(300),
+    city: optionalTrimmedString(150),
+    lat: z.number().min(-90).max(90).optional().nullable(),
+    lng: z.number().min(-180).max(180).optional().nullable(),
     flexibility: LocationFlexibilityEnum,
     radiusKm: z.number().int().min(1).max(100).optional().nullable(),
   })

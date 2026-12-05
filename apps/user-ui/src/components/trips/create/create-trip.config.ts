@@ -64,6 +64,9 @@ export function createDefaultFamilyConditions(): Record<ParcelFamily, FamilyCond
  * marché » et la jauge ne rendait qu'un seul verdict. L'exemple de référence de
  * `@packages/pricing` (3,50 €/kg, D81) était lui-même interdit par ce champ.
  */
+/** D233 (3d) — un lieu neuf n'a pas encore d'adresse choisie. */
+const SANS_ADRESSE = { placeId: null, addressLine: null, city: null, lat: null, lng: null } as const;
+
 export const PRICE_PER_KG_RANGE = { min: 3, max: 20, step: 0.5 } as const;
 export const CAPACITY_KG_RANGE = { min: 2, max: 30, step: 1 } as const;
 export const SURCHARGE_PCT_RANGE = { min: 5, max: 50, step: 5 } as const;
@@ -336,12 +339,12 @@ export function getDefaultLocationsForMode(
   if (mode === "plane") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "AIRPORT", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "AIRPORT", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "AIRPORT", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "AIRPORT", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }
@@ -349,12 +352,12 @@ export function getDefaultLocationsForMode(
   if (mode === "train") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "TRAIN_STATION", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "TRAIN_STATION", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "TRAIN_STATION", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "TRAIN_STATION", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }
@@ -362,10 +365,10 @@ export function getDefaultLocationsForMode(
   if (mode === "car") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: true, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: true, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: true, label: "", details: "", ...SANS_ADRESSE, flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }

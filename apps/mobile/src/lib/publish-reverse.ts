@@ -162,6 +162,14 @@ export function lieuxRelus(valeur: unknown, mode: TransportMode | null): LieuBro
       // remise à Paris devient un lieu de livraison à Paris, même terminal.
       label: texte(lieu.label),
       details: texte(lieu.details),
+      // D233 (3d) — l'adresse suit le lieu quand on INVERSE le trajet : même
+      // gare, même terminal, autre sens. Ce qui manque reste `null` : *ce que
+      // le client ne sait pas, il ne l'invente pas.*
+      placeId: texte(lieu.placeId) || null,
+      addressLine: texte(lieu.addressLine) || null,
+      city: texte(lieu.city) || null,
+      lat: nombreOuNull(lieu.lat),
+      lng: nombreOuNull(lieu.lng),
       flexibility:
         flexibilite === 'EXACT' || flexibilite === 'RADIUS' || flexibilite === 'CITY_WIDE'
           ? flexibilite

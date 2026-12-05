@@ -615,6 +615,58 @@
               }
             ]
           },
+          "placeId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addressLine": {
+            "example": "20 bd Diderot, 75012 Paris",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "description": "D233 — la ville du lieu, pour dire s'il est cohérent avec le trajet.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "flexibility": {
             "$ref": "#/components/schemas/LocationFlexibility"
           },
@@ -11873,7 +11925,8 @@
             "enum": [
               "villes",
               "villesEtAeroports",
-              "pays"
+              "pays",
+              "adresses"
             ]
           }
         },
@@ -11993,6 +12046,16 @@
                 "type": "null"
               }
             ]
+          },
+          "formattedAddress": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12000,7 +12063,8 @@
           "country",
           "countryCode",
           "lat",
-          "lng"
+          "lng",
+          "formattedAddress"
         ],
         "additionalProperties": false,
         "description": "Pays et coordonnées d'un lieu choisi (pour le corridor de prix)"

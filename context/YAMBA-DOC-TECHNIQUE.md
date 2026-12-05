@@ -38676,3 +38676,179 @@ réversible.
 > **flaky** sur une passe de `run-many`. Rejoué **quatre fois seul** : 799/799 à
 > chaque fois. L'instabilité n'est pas reproduite et n'est pas imputée à ce lot ;
 > elle est **nommée ici** plutôt que passée sous silence.
+
+---
+
+# D233 — L'adresse qui se choisit — 05/12/2026
+
+*Lot **3d** de 4 — le dernier — du chantier « lieux d'échange ». Branche
+`feat/ladresse-qui-se-choisit`.*
+
+## Ce que la doc dit, et qu'on n'invente pas
+
+**Trois vérifications faites AVANT d'écrire une ligne** — la consigne l'exige,
+et le fichier du relais portait déjà la trace d'une vérification de ce genre
+(D178 et sa mise en garde sur les collections) :
+
+| vérifié | réponse de la doc (05/12/2026) |
+|---|---|
+| `street_address`, `premise`, `point_of_interest`, `transit_station`, `airport` sont-ils acceptés par `includedPrimaryTypes` ? | **oui** — tables A et B |
+| combien peut-on en donner ? | **cinq au maximum** : au-delà, « la requête est rejetée avec `INVALID_REQUEST` » |
+| `formattedAddress` change-t-il le palier de facturation ? | **non** — il est *Essentials*, et `displayName`, déjà dans le masque, est *Pro* ; la facturation retient le plus haut |
+
+> **La deuxième a failli coûter cher** : la liste naturelle en contenait cinq,
+> et un sixième type n'aurait pas dégradé le service — il l'aurait **cassé**.
+>
+> *Un champ de masque se vérifie au tarif AVANT d'être ajouté, pas après la
+> facture.*
+
+## Le lieu porte ce que Google en sait
+
+```prisma
+placeId     String?
+addressLine String?
+city        String?
+lat         Float?
+lng         Float?
+```
+
+Tous optionnels, **aucune migration**, et **tous soumis au régime de D232** :
+jamais publics.
+
+> **La fiche de D232 les nommait déjà** dans son jeu de « champs futurs ». Elle
+> a prouvé sa valeur **dans le lot suivant celui qui l'a écrite** : les cinq
+> champs sont arrivés, et la liste blanche les a arrêtés sans qu'on ait à y
+> penser.
+
+## Le nom d'abord, le détail après
+
+```ts
+ecrire({ label: ville.ville, placeId: ville.placeId || null });
+revenir();                                    // l'écran se referme TOUT DE SUITE
+void fetchPlaceDetails(…).then((detail) => {
+  if (getPublishDraft()[champ][position]?.placeId !== ville.placeId) return;  // jetée
+  ecrire({ addressLine: …, city: …, lat: …, lng: … });
+});
+```
+
+Même règle que `city.tsx` (D111 ter) :
+
+> *Faire patienter sur un réseau lent pour un CONFORT, c'est payer deux fois :
+> l'attente, et l'échec possible.*
+
+Et **la réponse en retard est jetée** si le lieu a changé entre-temps — deux
+choix rapprochés, deux réponses, et celle d'avant écraserait celle d'après.
+
+## Le site appelle enfin le relais
+
+**Dette nommée par A211, ouverte ici.** `CityAutocomplete` charge encore la
+bibliothèque Google **dans le navigateur** : A211 n'avait déplacé que le
+téléphone.
+
+`places-relay.ts` est le **premier appelant du relais côté site**. Il ne
+remplace pas `CityAutocomplete` :
+
+> *Un lot qui ferme une dette en ouvre une autre s'il remplace tout d'un coup.*
+
+Il sert le lieu d'échange, qui est **neuf**. La bascule des villes est le lot
+suivant, et elle est nommée.
+
+### « Aucun résultat » n'est pas « indisponible »
+
+```ts
+export type ResultatDeSuggestion =
+  | { statut: "ok"; items: SuggestionDeLieu[] }
+  | { statut: "indisponible" };
+```
+
+Une liste vide dit « aucun lieu ne correspond » ; `indisponible` dit « on n'a
+pas pu demander ». L'écran les dit avec **deux phrases différentes**, dont la
+seconde promet une sortie (« tu peux nommer le lieu à la main »).
+
+> *Un écran qui confond les deux fait retaper une saisie juste.*
+
+Et **une erreur ne jette jamais** : un champ de saisie qui lève une exception à
+la troisième lettre casse l'écran entier, et l'échec du relais est **attendu**
+(réseau coupé, quota, Google muet).
+
+## La cohérence des villes — la promesse de D231, tenue
+
+D231 l'avait **nommée et reportée**, avec sa condition de levée : *« elle attend
+que le lieu porte sa ville »*. Il la porte.
+
+```ts
+export function villeIncoherente(villeDuTrajet, villeDuLieu): boolean {
+  const trajet = villeNormalisee(villeDuTrajet);
+  const lieu = villeNormalisee(villeDuLieu);
+  if (trajet === '' || lieu === '') return false;     // ← la décision centrale
+  return trajet !== lieu;
+}
+```
+
+Trois décisions :
+
+**① Elle se tait dès qu'une des deux villes est inconnue.** *On n'avertit pas
+sur une absence, on avertit sur une DIFFÉRENCE* — et avertir dans le doute est
+exactement ce qui fait **désactiver** un avertissement.
+
+**② Les accents, la casse et les tirets ne font pas une autre ville.**
+« Saint-Étienne », « SAINT ETIENNE » et « saint-etienne » sont la même ville pour
+celui qui lit, et Google ne garantit aucune de ces formes.
+
+**③ Elle AVERTIT, elle ne bloque pas.** Un aéroport est souvent dans une autre
+commune que la ville qu'il dessert — Roissy n'est pas Paris, et c'est pourtant le
+bon lieu.
+
+> *Un avertissement qui bloque n'est plus un avertissement, c'est un refus mal
+> nommé.*
+
+Une fiche vérifie d'ailleurs qu'elle **n'entre pas** dans ce qui empêche de
+publier.
+
+## La ville n'entre PAS dans l'empreinte du doublon
+
+Contrairement au **nom** (D232) : deux lieux de villes différentes se
+distinguent déjà par leur nom ou leur adresse, et l'y ajouter **masquerait un
+vrai doublon** dont la ville n'aurait pas été résolue.
+
+## REFUSÉ — la carte de prévisualisation
+
+Le cadrage la demandait **sous condition** : « si elle aide à confirmer le lieu
+sans alourdir l'écran ». Trois raisons de ne pas la poser :
+
+1. **Ce qu'elle confirmerait est déjà écrit.** L'adresse formatée rendue par
+   Places s'affiche sous le nom, en toutes lettres — *une carte qui redit une
+   adresse exacte n'ajoute pas une vérification, elle ajoute un objet.*
+2. **Elle demanderait une dépendance native** au téléphone, donc une
+   construction EAS — **que ce Mac ne peut ni produire ni regarder** (macOS
+   13.7.8, Xcode 15.2, pas d'adhésion Apple). *Un effet d'interface ne se
+   raisonne pas, il se REGARDE* (D98).
+3. **Elle demanderait des coordonnées côté client**, que D232 vient précisément
+   de retirer du public.
+
+**Nommée, pas commise** — et elle redeviendra possible le jour où une
+construction signée existe.
+
+## Trouvé en chemin — la CI ne vérifie pas le typage des routes du téléphone
+
+`apps/mobile/.expo/types/router.d.ts` est **généré et gitignoré**. Retiré, `tsc`
+passe : **mesuré**, pas supposé.
+
+Conséquence : une route mal orthographiée n'est attrapée qu'**en local**, et
+seulement si le fichier généré est à jour. **Nommé, non corrigé** — le remède
+(générer le fichier en CI, ou le versionner) est une décision d'outillage, pas
+un correctif de ce lot.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 484 / 157 | **3 494 / 157** |
+| user-ui | 964 / 59 | **977 / 60** |
+| trip-service | 575 / 38 | **577 / 38** |
+| deal-service | 799 / 54 | **799 / 54** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| smoke | 6/6 | **6/6 `ok`** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **régénérés** |

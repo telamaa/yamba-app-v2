@@ -23,7 +23,9 @@ import {
   lieuPrincipal,
   lieuxAEnvoyer,
   manquesDeLieux,
+  lieuxDansUneAutreVille,
   peutAjouterUnLieu,
+  villeIncoherente,
   type LieuDuBrouillon,
 } from '@/lib/exchange-places';
 import { lieuxPourLApi } from '@/lib/publish-payload';
@@ -32,12 +34,22 @@ import { manquesLieux } from '@/lib/publish-trip';
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
 
+/** D233 (3d) — un lieu qui n'a pas encore d'adresse choisie. */
+const SANS_ADRESSE = {
+  placeId: null,
+  addressLine: null,
+  city: null,
+  lat: null,
+  lng: null,
+} as const;
+
 const lieu = (p: Partial<LieuDuBrouillon> = {}): LieuDuBrouillon => ({
   kind: 'CITY_AREA',
   flexibility: 'RADIUS',
   radiusKm: 3,
   label: '',
   details: '',
+  ...SANS_ADRESSE,
   actif: true,
   ...p,
 });
@@ -95,16 +107,16 @@ describe('③ LA GARDE — ce qui est mémorisé n’est pas ce qui est envoyé'
     // Un écran qui montrerait trois cartes et n'en enverrait que deux mentirait
     // sur ce qui est publié : la borne vit dans la règle, et le payload la lit.
     const trop = [
-      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'a', flexibility: 'RADIUS' as const, radiusKm: 3 },
-      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'b', flexibility: 'RADIUS' as const, radiusKm: 10 },
-      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'c', flexibility: 'CITY_WIDE' as const, radiusKm: null },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'a', ...SANS_ADRESSE, flexibility: 'RADIUS' as const, radiusKm: 3 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'b', ...SANS_ADRESSE, flexibility: 'RADIUS' as const, radiusKm: 10 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'c', ...SANS_ADRESSE, flexibility: 'CITY_WIDE' as const, radiusKm: null },
     ];
     expect(lieuxPourLApi(trop)).toHaveLength(MAX_LIEUX_PAR_TYPE);
   });
 
   it('un rayon n’est envoyé qu’avec `RADIUS`, même si l’écran en mémorisait un', () => {
     const memoire = [
-      { kind: 'CITY_AREA' as const, actif: true, label: '', details: '', flexibility: 'CITY_WIDE' as const, radiusKm: 10 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: '', ...SANS_ADRESSE, flexibility: 'CITY_WIDE' as const, radiusKm: 10 },
     ];
     expect(lieuxPourLApi(memoire)[0].radiusKm).toBeNull();
   });
@@ -224,5 +236,65 @@ describe('⑥ ce que l’écran reproche, et dans quel ordre', () => {
         livraison: [lieu()],
       })
     ).toEqual([]);
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════════════ */
+
+describe('⑦ D233 — la cohérence des villes AVERTIT, elle ne bloque pas', () => {
+  const avecVille = (city: string | null) => lieu({ city });
+
+  it('même ville → rien à signaler', () => {
+    expect(villeIncoherente('Paris', 'Paris')).toBe(false);
+  });
+
+  it('les accents, la casse et les tirets ne font pas une autre ville', () => {
+    // « Saint-Étienne », « SAINT ETIENNE » et « saint-etienne » sont la même
+    // ville pour celui qui lit, et Google ne garantit aucune de ces formes.
+    expect(villeIncoherente('Saint-Étienne', 'SAINT ETIENNE')).toBe(false);
+    expect(villeIncoherente('saint-etienne', 'Saint-Étienne')).toBe(false);
+    expect(villeIncoherente('  Lyon ', 'lyon')).toBe(false);
+  });
+
+  it('une ville DIFFÉRENTE est signalée', () => {
+    expect(villeIncoherente('Paris', 'Roissy-en-France')).toBe(true);
+  });
+
+  it('LA GARDE — une ville INCONNUE ne déclenche rien', () => {
+    // *On n'avertit pas sur une absence, on avertit sur une DIFFÉRENCE.*
+    // Avertir dans le doute, c'est ce qui fait désactiver un avertissement.
+    for (const vide of [null, undefined, '', '   ', '---']) {
+      expect(villeIncoherente('Paris', vide)).toBe(false);
+      expect(villeIncoherente(vide, 'Paris')).toBe(false);
+    }
+  });
+
+  it('elle rend les INDEX, pour que l’écran sache lequel signaler', () => {
+    const bloc = [avecVille('Paris'), avecVille('Roissy-en-France')];
+    expect(lieuxDansUneAutreVille(bloc, 'Paris')).toEqual([1]);
+  });
+
+  it('un lieu RETIRÉ n’est jamais signalé — il n’est pas proposé', () => {
+    const bloc = [avecVille('Paris'), { ...avecVille('Lyon'), actif: false }];
+    expect(lieuxDansUneAutreVille(bloc, 'Paris')).toEqual([]);
+  });
+
+  it('et elle n’entre PAS dans ce qui empêche de publier', () => {
+    // *Un avertissement qui bloque n'est plus un avertissement, c'est un refus
+    // mal nommé.* Roissy n'est pas Paris, et c'est pourtant le bon lieu.
+    expect(
+      manquesDeLieux({
+        remise: [avecVille('Roissy-en-France')],
+        livraison: [avecVille('Brazzaville')],
+      })
+    ).toEqual([]);
+  });
+
+  it('la ville n’entre PAS non plus dans l’empreinte du doublon', () => {
+    // Deux lieux au même endroit dans la même ville restent un doublon ; deux
+    // lieux de villes différentes se distinguent déjà par leur nom ou leur
+    // adresse. Ajouter la ville ici n'apporterait rien et masquerait un vrai
+    // doublon dont la ville n'aurait pas été résolue.
+    expect(estLeMemeLieu(avecVille('Paris'), avecVille('Lyon'))).toBe(true);
   });
 });

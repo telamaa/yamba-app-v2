@@ -42,6 +42,12 @@ export type LieuApi = {
   label: string | null;
   /** D232 (3c) — la PRÉCISION, jamais publique. */
   details: string | null;
+  /** D233 (3d) — le lieu choisi dans Places, jamais public. */
+  placeId: string | null;
+  addressLine: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
   flexibility: string;
   radiusKm: number | null;
 };
@@ -153,6 +159,13 @@ export function lieuxPourLApi(lieux: LieuBrouillon[]): LieuApi[] {
       // D232 (3c) — le NOM est PUBLIC, la précision ne l'est pas.
       label: texteOuNull(lieu.label),
       details: texteOuNull(lieu.details),
+      // D233 (3d) — le lieu CHOISI. `city` sert la cohérence côté serveur ;
+      // aucun de ces champs n'est public (D232).
+      placeId: lieu.placeId,
+      addressLine: lieu.addressLine,
+      city: lieu.city,
+      lat: lieu.lat,
+      lng: lieu.lng,
       flexibility: lieu.flexibility,
       // Un rayon n'a de sens qu'avec `RADIUS` : ailleurs il part à `null`,
       // même si l'écran en gardait un en mémoire.

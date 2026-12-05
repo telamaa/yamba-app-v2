@@ -109,6 +109,16 @@ export type LieuBrouillon = {
   label: string;
   /** D232 (3c) — la PRÉCISION, servie aux deux parties à partir d'ACCEPTED. */
   details: string;
+  /**
+   * D233 (3d) — le lieu CHOISI dans Places. Tous nullables : un lieu peut
+   * rester tapé à la main, et *ce que le client ne sait pas, il ne l'invente
+   * pas.*
+   */
+  placeId: string | null;
+  addressLine: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
   flexibility: LocationFlexibility;
   radiusKm: number | null;
 };
@@ -122,18 +132,21 @@ export type LieuBrouillon = {
  * qui permet de les rallumer d'un geste sans rien reconstruire, et c'est
  * aussi ce qui garde l'état stable quand on change d'avis deux fois.
  */
+/** D233 (3d) — un lieu neuf n'a pas encore d'adresse : tout à `null`. */
+const SANS_ADRESSE = { placeId: null, addressLine: null, city: null, lat: null, lng: null } as const;
+
 export function lieuxParDefaut(mode: TransportMode): LieuBrouillon[] {
   // D230 (3a) — la souplesse d'ouverture se LIT, elle ne se recopie pas : ce
   // fichier posait 10 km en dur, et c'est exactement le genre de nombre qui
   // reste quand la liste change autour de lui.
   const zone = souplesseDOuverture('CITY_AREA');
   if (mode === 'CAR') {
-    return [{ kind: 'CITY_AREA', actif: true, label: '', details: '', ...zone }];
+    return [{ kind: 'CITY_AREA', actif: true, label: '', details: '', ...SANS_ADRESSE, ...zone }];
   }
   const principal: LocationKind = mode === 'PLANE' ? 'AIRPORT' : 'TRAIN_STATION';
   return [
-    { kind: principal, actif: true, label: '', details: '', ...souplesseDOuverture(principal) },
-    { kind: 'CITY_AREA', actif: false, label: '', details: '', ...zone },
+    { kind: principal, actif: true, label: '', details: '', ...SANS_ADRESSE, ...souplesseDOuverture(principal) },
+    { kind: 'CITY_AREA', actif: false, label: '', details: '', ...SANS_ADRESSE, ...zone },
   ];
 }
 

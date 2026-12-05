@@ -49,7 +49,10 @@ export const PlaceAutocompleteQuerySchema = z
      * les aéroports). Une union fermée : un genre inconnu est un refus, pas un
      * repli silencieux sur le défaut.
      */
-    genre: z.enum(["villes", "villesEtAeroports", "pays"]).optional(),
+    // D233 (3d) — « adresses » pour un LIEU D'ÉCHANGE : rue, bâtiment,
+    // point d'intérêt, gare, aéroport. Cinq types, le maximum que Google
+    // accepte — un sixième fait rejeter la requête (INVALID_REQUEST).
+    genre: z.enum(["villes", "villesEtAeroports", "pays", "adresses"]).optional(),
   })
   .strict()
   .meta({
@@ -146,6 +149,15 @@ export const PlaceDetailsResponseSchema = z
     countryCode: z.string().length(2).nullable(),
     lat: z.number().nullable(),
     lng: z.number().nullable(),
+    /**
+     * D233 (3d) — l'adresse formatée (« 20 bd Diderot, 75012 Paris »), pour un
+     * LIEU D'ÉCHANGE. `null` pour une ville, qui n'en a pas.
+     *
+     * Vérifié dans la doc le 05/12/2026 : ce champ est au palier *Essentials*
+     * et le masque contenait déjà `displayName`, qui est *Pro* — **l'ajouter
+     * ne change pas le palier de facturation.**
+     */
+    formattedAddress: z.string().nullable(),
   })
   .strict()
   .meta({

@@ -211,6 +211,13 @@ function mergeLocationsWithDefaults(
       // D232 (3c) — le NOM revient avec le lieu : sans cela, rouvrir un trajet
       // publié effacerait silencieusement ce qui est affiché dans l'annonce.
       label: typeof saved.label === "string" ? saved.label : "",
+      // D233 (3d) — l'adresse revient avec le lieu : sans cela, rouvrir un
+      // trajet publié perdrait ce que Places avait résolu.
+      placeId: typeof saved.placeId === "string" ? saved.placeId : null,
+      addressLine: typeof saved.addressLine === "string" ? saved.addressLine : null,
+      city: typeof saved.city === "string" ? saved.city : null,
+      lat: typeof saved.lat === "number" ? saved.lat : null,
+      lng: typeof saved.lng === "number" ? saved.lng : null,
       details: typeof saved.details === "string" ? saved.details : "",
       flexibility: VALID_LOCATION_FLEX.has(saved.flexibility)
         ? (saved.flexibility as LocationFlexibility)
