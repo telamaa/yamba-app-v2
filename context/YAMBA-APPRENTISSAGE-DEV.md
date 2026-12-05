@@ -31811,3 +31811,124 @@ dette que le lot croyait venir de corriger.
 - **Display P3** : une capture d'iPhone n'est pas en sRGB — le mangue `#FF9900`
   s'y lit `#F19E38`. *On prend les contrastes dans la SOURCE, jamais dans une
   capture.*
+# Chapitre — D209 : la phrase et la sortie se décident au même endroit
+
+> **Ce que ce chapitre apprend.** Reproduire avant de diagnostiquer ; vérifier
+> la présence d'un secret sans jamais l'afficher ; pourquoi un défaut peut
+> n'être dans aucun des deux fichiers qui le produisent ; et comment une
+> signature TypeScript sert de recensement.
+
+## 1. Reproduire, puis seulement diagnostiquer
+
+Le signalement disait « pas de propositions de villes ». Trois causes
+plausibles : le débounce, la route de la passerelle, la clé. **On ne choisit
+pas, on appelle :**
+
+```sh
+curl "http://localhost:8080/api/places/autocomplete?input=Pari&language=fr"
+# → {"status":"error","code":"PLACES_UNAVAILABLE"}
+```
+
+Une requête a éliminé le client entier : le serveur refuse déjà. *Une cause
+plausible n'est pas une cause* (D107) — et le chemin le plus court vers la
+vraie est souvent une seule commande.
+
+## 2. Vérifier un secret sans l'afficher
+
+```sh
+grep -c "^GOOGLE_MAPS_SERVER_API_KEY=" .env          # → 0
+grep "^NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=" .env | cut -d= -f2- | wc -c   # → 39
+```
+
+On mesure la **présence** et la **longueur**, jamais la valeur. C'est suffisant
+pour trancher (« absente » contre « présente mais peut-être invalide ») et cela
+ne met aucun secret dans un journal, une sortie d'outil ou un message.
+
+## 3. Un défaut dans aucun des deux fichiers
+
+```
+city.unavailable  = « tape la ville, la recherche fonctionne quand même »
+alerte/ville.tsx  = accepteLaSaisieLibre={false}
+```
+
+Chacun est juste. Le message est vrai sur quatre écrans ; le refus de la saisie
+libre est motivé (une ville tapée n'a pas de code pays, donc le serveur la
+refuserait). **C'est leur rencontre qui produit une impasse** : une instruction
+fausse, et aucune autre sortie.
+
+> C'est la forme exacte de **D104** : le bouton retour était correct, la porte
+> d'identité aussi, et leur composition piégeait. *Quand deux fichiers corrects
+> produisent un écran faux, ne cherche pas lequel est fautif : cherche qui
+> décide.*
+
+### Qui décide ?
+
+```tsx
+// AVANT — l'appelant choisit la phrase
+textes={{ …, unavailable: t('city.unavailable') }}
+```
+
+L'appelant ne sait pas si la sortie existe ; le composant le sait. La décision
+est donc au mauvais endroit, et le symptôme (une phrase fausse sur un écran)
+n'est que la conséquence.
+
+```tsx
+// APRÈS — le composant choisit, l'appelant fournit les deux matériaux
+{available
+  ? textes.noResult
+  : accepteLaSaisieLibre ? textes.unavailable : textes.unavailableStrict}
+```
+
+> **Une phrase qui décrit une sortie est choisie par ce qui sait si la sortie
+> existe.** C'est la même règle que D93 (« une règle écrite dans le composant
+> qui s'en sert ne protège qu'une page ») prise par l'autre bout : ici la règle
+> était écrite **trop haut**.
+
+## 4. La signature comme recensement
+
+Rendre `unavailableStrict` et `retry` **requis** dans `CityPickerTextes` a
+produit ceci :
+
+```
+app/profil/lieu.tsx(105,7): error TS2739: … missing unavailableStrict, retry
+app/publish-trip/city.tsx(82,7): error TS2739: … missing unavailableStrict, retry
+```
+
+Deux appelants que `grep` n'avait pas trouvés — parce que je cherchais
+`unavailable:` dans les écrans que je connaissais. *Le compilateur recense
+mieux qu'une liste écrite à la main* (D105, D190).
+
+**Et un troisième effet, attrapé par un autre contrôle** : `publish-trip/city.tsx`
+lit `useTranslations('publish')`, pas `search`. Une clé calculée
+`t('city.retry')` s'y résout donc en `publish.city.retry`, qui n'existait pas.
+Le script i18n l'a dit avant le téléphone :
+
+```
+clé absente de toutes les locales : publish.city.retry — app/publish-trip/city.tsx
+```
+
+C'est précisément l'angle mort que D83 avait nommé : ni `tsc` (un gabarit se
+type toujours), ni le miroir FR/EN (il compare les deux langues entre elles) ne
+voient une clé **calculée**. Le contrôle qui la voit lit le code source.
+
+## 5. Ce qu'on ne corrige pas, on l'écrit
+
+Deux choses sortent de ce lot et sont **nommées** plutôt que tues :
+
+1. **La clé** n'appartient pas au dépôt. Le lot rend la panne honnête, il ne la
+   répare pas — et le dire dans la PR vaut mieux que de laisser croire que
+   l'autocomplétion remarchera au prochain `git pull`.
+2. **Le site n'emploie pas le relais.** `CityAutocomplete.tsx` charge Places
+   dans le navigateur. A211 n'a déplacé que le téléphone. La différence est
+   défendable — une clé de navigateur se restreint par référent HTTP, pas une
+   clé d'application — mais elle n'était écrite nulle part. *Une asymétrie non
+   écrite se lit comme un oubli, et quelqu'un la « corrigera » un jour dans le
+   mauvais sens.*
+
+## 6. Pour aller plus loin
+
+- **Google Places API (new)**, `AutocompleteSuggestion` : comparer la voie
+  navigateur et la voie serveur, et ce que chacune permet de restreindre.
+- **Restrictions de clé Google** : référent HTTP, bundle id iOS, empreinte
+  SHA-1 Android — et pourquoi aucune de ces trois ne protège une clé embarquée
+  dans un bundle JavaScript servi par Metro.

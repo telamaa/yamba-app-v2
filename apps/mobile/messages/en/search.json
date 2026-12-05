@@ -98,7 +98,9 @@
     "clear": "Clear the field",
     "noResult": "No city found",
     "unavailable": "Suggestions unavailable — type the city, search still works",
-    "useTyped": "Use \"{city}\""
+    "useTyped": "Use \"{city}\"",
+    "unavailableStrict": "Suggestions unavailable — no city can be chosen right now",
+    "retry": "Try again"
   },
   "badges": {
     "superTripper": "Super Traveler",

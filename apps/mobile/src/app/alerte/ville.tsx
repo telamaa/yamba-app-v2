@@ -112,6 +112,8 @@ export default function VilleDeLAlerteScreen() {
           clear: tr('city.clear'),
           noResult: tr('city.noResult'),
           unavailable: tr('city.unavailable'),
+          unavailableStrict: tr('city.unavailableStrict'),
+          retry: tr('city.retry'),
           useTyped: (city) => tr('city.useTyped', { city }),
         }}
         accepteLaSaisieLibre={false}

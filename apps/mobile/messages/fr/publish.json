@@ -74,7 +74,9 @@
     "clear": "Effacer",
     "noResult": "Aucune ville",
     "unavailable": "Suggestions indisponibles",
-    "useTyped": "Utiliser « {city} »"
+    "useTyped": "Utiliser « {city} »",
+    "unavailableStrict": "Suggestions indisponibles — on ne peut pas choisir de ville pour l'instant",
+    "retry": "Réessayer"
   },
   "price": {
     "title": "Ton prix, tes kilos",

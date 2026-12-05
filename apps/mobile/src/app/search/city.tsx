@@ -49,6 +49,8 @@ export default function CitySearchScreen() {
         clear: t('city.clear'),
         noResult: t('city.noResult'),
         unavailable: t('city.unavailable'),
+          unavailableStrict: t('city.unavailableStrict'),
+          retry: t('city.retry'),
         useTyped: (city) => t('city.useTyped', { city }),
       }}
       onCloseAction={() => revenir()}
