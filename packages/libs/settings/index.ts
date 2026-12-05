@@ -28,16 +28,32 @@ export type PlatformSettingsSnapshot = {
 
 export const DEFAULT_SNAPSHOT: PlatformSettingsSnapshot = { values: { ...SETTINGS_DEFAULTS }, version: 0, updatedAt: null, updatedByAdminId: null, stored: false };
 
-/** Lecture brute (sans cache) — le repli sûr est ici : jamais d'exception vers l'appelant. */
-export async function loadPlatformSettings(db: SettingsDb, onError?: (err: unknown) => void): Promise<PlatformSettingsSnapshot> {
-  try {
-    const row = await db.platformSettings.findUnique({ where: { key: PLATFORM_SETTINGS_KEY } });
-    if (!row) return DEFAULT_SNAPSHOT;
-    return { values: mergeSettingsValues(row.values as Record<string, unknown>), version: row.version, updatedAt: row.updatedAt, updatedByAdminId: row.updatedByAdminId, stored: true };
-  } catch (err) {
-    onError?.(err);
-    return DEFAULT_SNAPSHOT;
-  }
+/**
+ * **D224 — LA LECTURE EXISTAIT EN DEUX EXEMPLAIRES.** Une fonction publique
+ * `loadPlatformSettings` faisait exactement ce que `refresh` refait dix lignes
+ * plus bas : même `findUnique`, même `mergeSettingsValues`. Elle n'avait **aucun
+ * appelant de production** — chaque service passe par le lecteur à cache — et
+ * sa seule fiche l'éprouvait elle, c'est-à-dire une opinion plutôt que ce qui
+ * tourne.
+ *
+ * Ce qui restait à partager, c'est la LECTURE. Elle **lève** : les deux replis
+ * ne sont pas les mêmes et ne doivent pas l'être —
+ *   · un appel sans cache rendrait les défauts ;
+ *   · le lecteur garde **la dernière lecture réussie**, parce qu'une base de
+ *     paramètres en panne ne doit pas ramener un tarif par défaut.
+ *
+ * *Deux politiques d'erreur distinctes se nomment ; elles ne se fusionnent pas.*
+ */
+async function lireLaLigne(db: SettingsDb): Promise<PlatformSettingsSnapshot> {
+  const row = await db.platformSettings.findUnique({ where: { key: PLATFORM_SETTINGS_KEY } });
+  if (!row) return DEFAULT_SNAPSHOT;
+  return {
+    values: mergeSettingsValues(row.values as Record<string, unknown>),
+    version: row.version,
+    updatedAt: row.updatedAt,
+    updatedByAdminId: row.updatedByAdminId,
+    stored: true,
+  };
 }
 
 export type SettingsReader = {
@@ -62,10 +78,7 @@ export function makeSettingsReader(opts: { db: SettingsDb; ttlMs?: number; clock
     if (!inflight) {
       inflight = (async () => {
         try {
-          const row = await opts.db.platformSettings.findUnique({ where: { key: PLATFORM_SETTINGS_KEY } });
-          cached = row
-            ? { values: mergeSettingsValues(row.values as Record<string, unknown>), version: row.version, updatedAt: row.updatedAt, updatedByAdminId: row.updatedByAdminId, stored: true }
-            : DEFAULT_SNAPSHOT;
+          cached = await lireLaLigne(opts.db);
         } catch (err) {
           opts.onError?.(err);
           // Repli : dernière lecture connue, sinon les défauts — et on réessaie au prochain TTL.

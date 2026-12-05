@@ -26,13 +26,17 @@ import type { InlineImage } from "./provider";
 export type { EmailContent, EmailNoticeTone } from "./layout";
 
 let provider: EmailProvider | null = null;
-/** Le fournisseur (D35 2A), créé au premier envoi ; `setEmailProvider` pour les tests. */
+/**
+ * Le fournisseur (D35 2A), créé au premier envoi.
+ *
+ * **D224 — `setEmailProvider` vivait ici « pour les tests », et AUCUNE fiche ne
+ * l'appelait** : elles passent toutes par `jest.mock`. *Un point d'extension
+ * sans extension est une invitation à un usage qu'on n'a pas éprouvé* — et il
+ * ouvrait, en production, un chemin pour remplacer le fournisseur d'e-mails.
+ */
 export function getEmailProvider(): EmailProvider {
   if (!provider) provider = createEmailProviderFromEnv();
   return provider;
-}
-export function setEmailProvider(p: EmailProvider | null): void {
-  provider = p;
 }
 
 /** Vrai si le transport SMTP est configuré — les appelants best-effort

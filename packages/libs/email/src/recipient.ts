@@ -27,9 +27,17 @@ export function reachableRecipientWhere(): { isDeleted: false; OR: Array<Record<
   return { isDeleted: false, OR: [{ emailSuppressedAt: null }, { emailSuppressedAt: { isSet: false } }] };
 }
 
-/** Libellé français du motif de suppression (fiche admin, emails internes). */
-export function suppressionReasonLabel(reason: string | null | undefined): string {
-  if (reason === "HARD_BOUNCE") return "rebond dur";
-  if (reason === "COMPLAINT") return "plainte";
-  return "motif non renseigné";
-}
+/**
+ * **D224 — `suppressionReasonLabel` A ÉTÉ RETIRÉE D'ICI.** Son commentaire la
+ * destinait à « la fiche admin » ; `UserFileView.tsx` recopiait ses deux
+ * libellés sans jamais l'importer — et il ne le POUVAIT pas : mesuré,
+ * `admin-ui` n'importe aucun `@packages`, et ce paquet tire `ejs` et
+ * `nodemailer`. Les faire entrer dans un bundle Next pour deux libellés est un
+ * mauvais marché.
+ *
+ * Les libellés restent donc où ils sont lus, en vocabulaire d'administration.
+ * Ce qui reste à garder, c'est que la table du front couvre bien l'union
+ * FERMÉE `SuppressionReason` : une fiche de parité la lit avec `readFileSync`,
+ * jamais par un import (D93). *Quand on ne peut pas partager le code, on
+ * partage la vérification.*
+ */

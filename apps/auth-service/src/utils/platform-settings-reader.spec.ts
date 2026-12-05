@@ -1,6 +1,6 @@
 /** platform-settings-reader.spec.ts — le lecteur partagé (@packages/libs/settings, D62 4A) : fusion, cache, repli sûr. */
 import { SETTINGS_DEFAULTS } from "@packages/api-contracts";
-import { DEFAULT_SNAPSHOT, loadPlatformSettings, makeSettingsReader, type SettingsDb } from "@packages/libs/settings";
+import { DEFAULT_SNAPSHOT, makeSettingsReader, type SettingsDb } from "@packages/libs/settings";
 
 function dbWith(row: { values: unknown; version: number } | null | Error) {
   const findUnique = jest.fn(async () => {
@@ -10,12 +10,25 @@ function dbWith(row: { values: unknown; version: number } | null | Error) {
   return { db: { platformSettings: { findUnique } } as unknown as SettingsDb, findUnique };
 }
 
-describe("loadPlatformSettings", () => {
+/**
+ * **D224 — CES FICHES ÉPROUVAIENT UNE FONCTION QUE PERSONNE N'APPELAIT.**
+ * `loadPlatformSettings` dupliquait la lecture du lecteur à cache, sans aucun
+ * appelant de production : les assertions de fusion portaient donc sur une
+ * opinion, pas sur ce qui tourne. Elles passent sur `makeSettingsReader`, qui
+ * est le chemin réel de chaque service.
+ *
+ * *Une fiche qui éprouve une fonction que personne n'appelle éprouve une
+ * opinion.*
+ */
+const lire = (db: SettingsDb, onError?: (e: unknown) => void) =>
+  makeSettingsReader({ db, onError }).snapshot();
+
+describe("la lecture des réglages, par le lecteur réel", () => {
   it("document absent → défauts, version 0, stored=false", async () => {
-    expect(await loadPlatformSettings(dbWith(null).db)).toEqual(DEFAULT_SNAPSHOT);
+    expect(await lire(dbWith(null).db)).toEqual(DEFAULT_SNAPSHOT);
   });
   it("fusionne : clé inconnue ignorée, valeur non numérique → défaut, valeur stockée conservée", async () => {
-    const snap = await loadPlatformSettings(dbWith({ values: { "pricing.commissionPct": 15, "pricing.billingFloorKg": "2.3", ancienne: 1 }, version: 4 }).db);
+    const snap = await lire(dbWith({ values: { "pricing.commissionPct": 15, "pricing.billingFloorKg": "2.3", ancienne: 1 }, version: 4 }).db);
     expect(snap.version).toBe(4);
     expect(snap.values["pricing.commissionPct"]).toBe(15);
     expect(snap.values["pricing.billingFloorKg"]).toBe(SETTINGS_DEFAULTS["pricing.billingFloorKg"]);
@@ -26,8 +39,7 @@ describe("loadPlatformSettings", () => {
   // Mongo des plateformes déjà déployées. `mergeSettingsValues` n'itère que sur
   // le catalogue : elles sont ignorées, sans migration ni script de nettoyage.
   it("D81 — une clé RETIRÉE du catalogue est ignorée, même si le document la porte encore", async () => {
-    const snap = await loadPlatformSettings(
-      dbWith({ values: { "pricing.sizeCoefL": 1.25, "pricing.minTransportCents": 800, "pricing.minBillableKg": 0.5 }, version: 9 }).db
+    const snap = await lire(dbWith({ values: { "pricing.sizeCoefL": 1.25, "pricing.minTransportCents": 800, "pricing.minBillableKg": 0.5 }, version: 9 }).db
     );
     expect(snap.version).toBe(9);
     const values = snap.values as Record<string, unknown>;
@@ -40,7 +52,7 @@ describe("loadPlatformSettings", () => {
   });
   it("base injoignable → défauts, l'erreur est signalée, jamais levée", async () => {
     const onError = jest.fn();
-    expect(await loadPlatformSettings(dbWith(new Error("ECONNREFUSED")).db, onError)).toEqual(DEFAULT_SNAPSHOT);
+    expect(await lire(dbWith(new Error("ECONNREFUSED")).db, onError)).toEqual(DEFAULT_SNAPSHOT);
     expect(onError).toHaveBeenCalledTimes(1);
   });
 });
