@@ -389,7 +389,21 @@ describe('⑧ les deux fronts disent la MÊME chose, et le site utilise le NATIF
      * *on vise un USAGE, jamais une orthographe*, et c'est la cinquième fois de
      * la journée que cette leçon se présente.
      */
-    expect(code(MOBILE, 'src/app/conversation/[id].tsx')).toContain('onLongPress={montrerLHeureExacte}');
+    /**
+     * **ET LA LIGNE SOUS CE COMMENTAIRE LE VIOLAIT AUSSI (D206).** Elle visait
+     * le NOM du gestionnaire ; le renommer — ce qu'a fait D206 en y ajoutant le
+     * signalement — l'a fait rougir sans qu'aucune propriété ait bougé.
+     * Sixième fois ce mois-ci. On vise donc le geste, et le fait qu'il porte
+     * l'heure exacte.
+     */
+    const bulleMobile = code(MOBILE, 'src/app/conversation/[id].tsx');
+    const nomDuGeste = /onLongPress=\{(\w+)\}/.exec(bulleMobile)?.[1];
+    expect(nomDuGeste).toBeDefined();
+    const debut = bulleMobile.indexOf(`const ${nomDuGeste}`);
+    expect(debut).toBeGreaterThan(-1);
+    expect(bulleMobile.slice(debut, bulleMobile.indexOf('return (', debut))).toContain(
+      "t('heure.exacte'"
+    );
     const bulleWeb = code(WEB, 'src/components/dashboard/messages/ConversationThread.tsx');
     expect(bulleWeb).toMatch(/title=\{[\s\S]{0,200}t\("heure\.exacte"/);
   });

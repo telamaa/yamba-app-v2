@@ -14709,3 +14709,62 @@ mot, de langue ou de signe donne l'impression de se tromper aussi de chiffre.**
 | 4 | Ouvrir la date de naissance | le calendrier s'ouvre en français |
 | 5 | Ouvrir **Mon bilan** | **aucune étoile** ; chaque ligne porte l'icône de son état |
 | 6 | Comparer « Bloqué » comme Voyageur et comme Expéditeur | **la même** icône |
+
+---
+
+# D206 — Ce que le téléphone dessine à la main — 05/12/2026
+
+## Le besoin
+
+Trois endroits de l'app **ressemblaient à un défaut de rendu** : un petit
+drapeau gris flottant sous chaque message reçu, une pastille de réponse rapide
+coupée en plein mot avec du blanc derrière elle, et deux listes d'une même
+feuille qui n'ont pas le même pas ni de séparateur.
+
+Aucun des trois n'empêchait quoi que ce soit. **Et c'est le problème :** un
+écran dont la mise en page paraît cassée fait douter de ce qu'il affiche —
+d'un prix, d'une date, d'un nombre de kilos.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-DISP-1** | Une rangée qui **défile** va de bord à bord. Sa gouttière est dans son contenu, pas dans sa fenêtre : la première pastille commence au même endroit que le texte au-dessus, la dernière **déborde** — et c'est ce débord qui dit « ça défile ». |
+| **RG-DISP-2** | Une liste de choix a le **pas du système** (44 pt) et des séparateurs **en retrait**. Deux listes d'un même écran ont le même pas. |
+| **RG-DISP-3** | Une liste groupée n'est pas redessinée : elle vient du gabarit du produit. |
+| **RG-REC-1** | Le **recours** (signaler un message) vit sur le message de l'autre personne, jamais sur le sien. |
+| **RG-REC-2** | Le recours se découvre par le geste du système — **l'appui long** — comme dans toute messagerie. Il n'occupe pas d'espace permanent sous chaque message. |
+| **RG-REC-3** | Un recours accessible **au doigt seulement n'est pas un recours** : il est aussi déclaré comme action pour les lecteurs d'écran. |
+| **RG-CIB-1** | Une cible tactile fait au moins **44 pt** (iOS) / **48 dp** (Android). |
+
+## Ce que le membre voit
+
+**Dans une conversation.** Le petit drapeau gris a disparu du fil. Un **appui
+long** sur un message ouvre un menu : l'heure exacte, les accusés de réception
+quand ils existent, et — sur les messages de l'autre personne — « Signaler ce
+message ». La feuille de signalement est inchangée.
+
+**Les réponses rapides** glissent maintenant jusqu'au bord de l'écran : la
+dernière dépasse au lieu d'être tranchée, ce qui montre qu'on peut faire
+défiler. Même chose pour les bandes « jour » et « heure » d'un rendez-vous, et
+pour les vignettes de photos d'un envoi.
+
+**Dans les filtres de recherche.** « Trier par » et les poids sont deux
+véritables listes groupées : rangées à la hauteur du système, séparées par un
+filet fin en retrait, posées sur un fond qui les réunit. La phrase sur le
+plancher de facturation passe **sous** le groupe, là où le système met ses
+explications.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir une conversation | **aucun drapeau** sous les bulles |
+| 2 | Appui long sur un message **reçu** | un menu : heure exacte, accusés s'il y en a, « Signaler ce message » |
+| 3 | Appui long sur un message **envoyé** | le même menu **sans** « Signaler » |
+| 4 | Toucher « Signaler ce message » | la feuille de signalement s'ouvre, comme avant |
+| 5 | VoiceOver / TalkBack sur un message reçu | l'action « Signaler ce message » est proposée **sans appui long** |
+| 6 | Faire défiler les réponses rapides | la dernière **déborde** du bord, aucune pastille tranchée en plein mot |
+| 7 | Ouvrir les filtres | les deux listes ont **le même pas** et des **séparateurs** |
+| 8 | Lire sous les poids | « Colis léger… facturé 2,3 kg minimum » est **sous** le groupe |
+| 9 | Ajouter une rangée horizontale sans passer par le gabarit | **la CI refuse** (ou exige une exception nommée et motivée) |

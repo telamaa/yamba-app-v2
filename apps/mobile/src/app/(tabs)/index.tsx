@@ -43,9 +43,11 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { HeaderActions } from '@/components/header-actions';
+import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
+import { RangeeDeChoix } from '@/components/ui/rangee-de-choix';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -1043,23 +1045,34 @@ export default function SearchScreen() {
               style={styles.sheetScroll}
               contentContainerStyle={styles.sheetScrollContent}
               showsVerticalScrollIndicator={false}>
-            <ThemedText
-              type="small"
-              themeColor="textSecondary"
-              style={styles.sheetSection}>
+            {/* **D206 — LA LISTE GROUPÉE VIENT DU GABARIT, elle n'est plus
+                redessinée.** Le commentaire des préréglages de poids, plus bas,
+                revendique « la grammaire du système » ; mesuré sur la capture du
+                05/12, cette liste-ci avait un pas de 48 pt, celle des poids de
+                56,7 — même style de rangée, deux pas — et aucune des deux n'avait
+                de séparateur. `BlocDeReglages` porte les trois : 44 pt, séparateur
+                EN RETRAIT, et pas de trait sous la dernière rangée. Son
+                `retrait={0}` existe depuis D150 1G pour les listes sans icône de
+                tête. *Une source de vérité qu'on n'importe pas est un commentaire*
+                (D110). */}
+            {/* Le titre reste celui de la FEUILLE, pas celui du bloc : les deux
+                autres sections (confiance, familles) ne sont pas des blocs et
+                ne peuvent pas en porter un. Deux traitements de titre dans une
+                seule feuille auraient été l'incohérence même que ce lot
+                corrige. */}
+            <ThemedText type="small" themeColor="textSecondary" style={styles.sheetSection}>
               {t('filters.sortBy')}
             </ThemedText>
-            {SORT_OPTIONS.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => pickSort(option)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sort === option }}
-                style={({ pressed }) => [styles.sortRow, pressed && styles.pressed]}>
-                <ThemedText>{t(`filters.${option}`)}</ThemedText>
-                {sort === option && <Ionicons name="checkmark" size={18} color={Brand.mango} />}
-              </Pressable>
-            ))}
+            <BlocDeReglages retrait={0}>
+              {SORT_OPTIONS.map((option) => (
+                <RangeeDeChoix
+                  key={option}
+                  libelle={t(`filters.${option}`)}
+                  choisi={sort === option}
+                  onPressAction={() => pickSort(option)}
+                />
+              ))}
+            </BlocDeReglages>
 
             {/* ── Ton colis (D101) ──
                 Le site fait glisser un curseur : geste de souris, précis au
@@ -1150,32 +1163,28 @@ export default function SearchScreen() {
                   Material. Les pastilles étaient un idiome du web importé sur un
                   téléphone, et elles faisaient doublon avec les `−`/`+` juste
                   au-dessus, qui disent déjà « choisis une valeur ». */}
-              {PARCEL_PRESETS_KG.map((preset) => {
-                const choisi = weightKg === preset;
-                return (
-                  <Pressable
-                    key={preset}
-                    onPress={() => pickWeight(preset)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: choisi }}
-                    style={({ pressed }) => [styles.sortRow, pressed && styles.pressed]}>
-                    {/* D108 — le NOMBRE BRUT part au message, qui le met en forme en
-                        `{kg, number}` : c'est ICU qui connaît la langue du lecteur, pas
-                        l'écran. Mon premier jet passait `formatParcelKg(...)` déjà mis en
-                        forme — les deux fautes que la fiche de D108 interdit, commises
-                        ensemble, et attrapées par elle. */}
-                    <ThemedText>{t('filters.presetKg', { kg: preset })}</ThemedText>
-                    {choisi && <Ionicons name="checkmark" size={18} color={Brand.mango} />}
-                  </Pressable>
-                );
-              })}
-
               {/* Le plancher de facturation (D81) s'explique LÀ OÙ l'on règle
                   son colis — la carte, elle, ne doit ni le répéter ni le
-                  contredire (D99 bis, D100 2A). */}
-              <ThemedText type="small" themeColor="textSecondary" style={styles.sheetHint}>
-                {t('filters.lightParcel', { kg: BILLING_FLOOR_KG })}
-              </ThemedText>
+                  contredire (D99 bis, D100 2A). D206 le met dans le `pied` du
+                  bloc : *une phrase appartient au groupe, pas à une rangée*
+                  (D149, D154). */}
+              <BlocDeReglages
+                retrait={0}
+                pied={t('filters.lightParcel', { kg: BILLING_FLOOR_KG })}>
+                {PARCEL_PRESETS_KG.map((preset) => (
+                  /* D108 — le NOMBRE BRUT part au message, qui le met en forme en
+                     `{kg, number}` : c'est ICU qui connaît la langue du lecteur, pas
+                     l'écran. Mon premier jet passait `formatParcelKg(...)` déjà mis en
+                     forme — les deux fautes que la fiche de D108 interdit, commises
+                     ensemble, et attrapées par elle. */
+                  <RangeeDeChoix
+                    key={preset}
+                    libelle={t('filters.presetKg', { kg: preset })}
+                    choisi={weightKg === preset}
+                    onPressAction={() => pickWeight(preset)}
+                  />
+                ))}
+              </BlocDeReglages>
             </View>
 
             {/* ── Confiance et sécurité (D102) ──
@@ -1461,15 +1470,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: Spacing.one,
   },
-  sortRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-  },
   // ── Ton colis (D101) ──
+  // D206 — `marginTop` RETIRÉ : le bloc qui précède sort déjà avec
+  // `ESPACE_ENTRE_BLOCS` (24 pt). Le cumuler donnerait 36 pt au-dessus du trait.
   sheetWeight: {
-    marginTop: Spacing.three,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(148,163,184,0.3)',
@@ -1509,12 +1513,9 @@ const styles = StyleSheet.create({
     // garde (`typography.spec.ts`). Elle a attrapé ce style au premier essai.
     lineHeight: 30,
   },
-  sheetHint: {
-    textAlign: 'center',
-  },
   // ── Confiance et familles (D102) ──
+  // D206 — idem : la marge basse du bloc des poids sépare déjà les sections.
   sheetGroup: {
-    marginTop: Spacing.three,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(148,163,184,0.3)',

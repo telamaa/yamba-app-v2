@@ -146,7 +146,9 @@
     "hier": "yesterday at {heure}",
     "date": "{date}",
     "exacte": "{date} at {heure}",
-    "indiceAppuiLong": "Long-press to see the exact time"
+    "indiceAppuiLong": "Long-press to see the exact time",
+    "fermer": "Close",
+    "indiceAppuiLongAutre": "Long-press for the exact time or to report"
   },
   "accuses": {
     "distribueA": "Delivered at {heure}",

@@ -71,3 +71,41 @@ export type FamilleDEcran =
 export function reserveLaBarre(famille: FamilleDEcran): boolean {
   return famille === 'onglet';
 }
+
+/**
+ * ── UNE RANGÉE QUI DÉFILE VA DE BORD À BORD (D206) ──────────────────────────
+ *
+ * **LE DÉFAUT, MESURÉ.** Une rangée de pastilles qui défile posée DANS un
+ * conteneur à gouttière hérite de cette gouttière comme **fenêtre** : sur la
+ * capture du 05/12, les réponses rapides de la conversation s'arrêtaient à
+ * **377,3 pt sur 402**. La pastille suivante était tranchée en plein mot, avec
+ * 24 pt de blanc derrière elle — *rien ne disait qu'il y avait une suite*, et
+ * cela se lit comme un défaut de rendu plutôt que comme une invitation.
+ *
+ * **LA FORME CORRECTE.** La fenêtre va de bord à bord, et la gouttière passe
+ * dans le CONTENU : la première pastille commence toujours à 24 pt, mais la
+ * dernière déborde hors de l'écran — et c'est précisément ce débord qui dit
+ * « ça défile ». C'est `contentInset` sur iOS, `clipToPadding=false` sur
+ * Android ; en React Native, une marge négative et un rembourrage égal.
+ *
+ * **ET LE DÉPÔT LE SAVAIT DÉJÀ**, deux cents lignes au-dessus de la feuille de
+ * filtres : la bande d'onglets de l'accueil porte `marginLeft: -Spacing.four`
+ * avec `paddingLeft: Spacing.four` — et un *motif* écrit pour n'avoir pas fait
+ * de même à droite. *Une source de vérité qu'on n'importe pas est un
+ * commentaire* (D110) : trois autres rangées portaient un `paddingRight`
+ * orphelin, la bonne idée du mauvais côté du découpage.
+ *
+ * On rend les deux moitiés ENSEMBLE : séparées, l'une se recopie sans l'autre,
+ * et c'est exactement ce qui s'était produit trois fois.
+ */
+export function rangeeQuiDefile(gouttiere: number = GOUTTIERE): {
+  /** Pour `style` : annule la gouttière du conteneur. */
+  readonly conteneur: { readonly marginHorizontal: number };
+  /** Pour `contentContainerStyle` : la rend au contenu. */
+  readonly contenu: { readonly paddingHorizontal: number };
+} {
+  return {
+    conteneur: { marginHorizontal: -gouttiere },
+    contenu: { paddingHorizontal: gouttiere },
+  } as const;
+}

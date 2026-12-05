@@ -31198,3 +31198,263 @@ mauvais remède serait d'affaiblir l'attente.
 - Registre **D205**, **D190** (un seul nom par concept), **D143** (une icône se
   nomme par son sens), **D202** (lire le paquet installé), **D105** (la
   signature).
+
+---
+
+# Chapitre — D206 : copier une forme sans copier son geste
+
+> **Ce que ce chapitre apprend.** Pourquoi une interface qui « marche » sur le
+> site devient de la décoration sur un téléphone ; comment une gouttière de
+> conteneur coupe une rangée qui défile, et quelle est la forme correcte dans
+> les trois systèmes ; pourquoi un appui long doit toujours être doublé d'une
+> action accessible ; et comment un recensement transforme un signalement
+> ponctuel en correction de classe.
+
+## 1. Une affordance n'est pas un balisage, c'est un balisage **plus un geste**
+
+Le site affiche un drapeau à côté de chaque message reçu :
+
+```tsx
+<button className="… text-slate-400 opacity-60 group-hover:opacity-100 …">
+  <Flag size={12} />
+</button>
+```
+
+Lis les classes : `opacity-60` au repos, `opacity-100` quand le **groupe** (la
+rangée de la bulle) est survolé. Le drapeau n'est pas « discret », il est
+**conditionné au pointeur**. C'est une affordance en deux morceaux : une forme,
+et un geste qui la révèle.
+
+Le téléphone avait recopié le premier morceau. Le second n'existe pas : il n'y
+a pas de survol. Résultat mesuré sur la capture — six points d'encre grise sous
+chaque bulle, sans libellé, avec une cible de 32 × 36 pt.
+
+> **La règle.** Quand tu portes un élément d'interface d'une plateforme à une
+> autre, demande *quel geste le rend découvrable là-bas*, et cherche son
+> équivalent ici. Sans pointeur, l'équivalent du survol est **l'appui long**.
+
+### Et l'équivalent était déjà là
+
+```tsx
+<Pressable onLongPress={montrerLHeureExacte} …>
+```
+
+L'appui long existait sur cette bulle depuis D173. Deux gestes différents sur
+un même élément, c'est deux choses à apprendre ; **un geste, un menu** :
+
+```tsx
+const boutons = mienne
+  ? [{ text: t('heure.fermer'), style: 'cancel' as const }]
+  : [
+      { text: t('heure.fermer'), style: 'cancel' as const },
+      { text: t('report.action'), style: 'destructive' as const, onPress: onSignalerAction },
+    ];
+Alert.alert(lignes[0], lignes.length > 1 ? lignes.slice(1).join('\n') : undefined, boutons);
+```
+
+`Alert.alert` rend un `UIAlertController` sur iOS et un `AlertDialog` Material
+sur Android : c'est le motif déjà employé par `favorites.tsx`, dont le
+commentaire disait exactement pourquoi — *« découvrir une action que rien
+d'autre ne rendrait visible »*.
+
+## 2. Un appui long n'existe pas pour un lecteur d'écran
+
+C'est le piège à connaître, et il est facile à manquer : **VoiceOver et
+TalkBack n'émettent pas de geste d'appui long.** Ils lisent les actions
+déclarées et les proposent dans un rotor / un menu. Supprimer un bouton visible
+au profit d'un appui long supprime donc l'action pour les personnes qui
+l'utilisent avec un lecteur d'écran.
+
+React Native expose exactement ce qu'il faut :
+
+```tsx
+accessibilityActions={mienne ? undefined : [{ name: 'signaler', label: t('report.action') }]}
+onAccessibilityAction={(evenement) => {
+  if (evenement.nativeEvent.actionName === 'signaler') onSignalerAction();
+}}
+```
+
+Le `name` est un identifiant libre (les noms *standard* — `activate`,
+`increment`, `magicTap`… — ont un sens prédéfini ; tout autre nom est une
+action personnalisée). Le `label` est ce qui est **annoncé**, donc il passe par
+le dictionnaire.
+
+> C'est D103 transposée : *une sortie qui n'existe que sur une touche du clavier
+> est un raccourci, pas une sortie.* Ici : au doigt.
+
+## 3. Une rangée qui défile : où va la gouttière ?
+
+Voici le défaut, en trois lignes de style :
+
+```tsx
+saisieBloc: { paddingHorizontal: 24, … }   // le conteneur
+<ScrollView horizontal contentContainerStyle={{ gap: 8, paddingRight: 24 }}>
+```
+
+Ce qu'il faut comprendre : le `paddingHorizontal` du parent ne « décale » pas
+la rangée, il **rétrécit sa fenêtre**. Le `ScrollView` ne mesure plus 402 pt de
+large mais 354, et tout ce qui dépasse est coupé **à 378 pt**, c'est-à-dire
+24 pt avant le bord de l'écran. La pastille suivante est tranchée en plein mot,
+suivie d'une bande blanche. *Rien ne dit qu'il y a une suite* : visuellement,
+c'est un bug de rendu, pas une invitation.
+
+La forme correcte, dans les trois systèmes :
+
+| Système | Mécanisme |
+|---|---|
+| iOS (UIKit) | `contentInset` sur une scroll view pleine largeur |
+| Android | `clipToPadding="false"` + `padding` sur le `RecyclerView` |
+| React Native | marge négative sur `style`, rembourrage égal sur `contentContainerStyle` |
+
+Tous disent la même chose : **la fenêtre va de bord à bord, la gouttière passe
+dans le contenu.** La première pastille commence toujours à 24 pt — rien ne
+bouge visuellement à gauche — mais la dernière déborde, et ce débord est le
+signal.
+
+### Rendre les deux moitiés ensemble
+
+```ts
+// apps/mobile/src/lib/gabarit-de-page.ts — pur, zéro import (frontière A223)
+export function rangeeQuiDefile(gouttiere: number = GOUTTIERE) {
+  return {
+    conteneur: { marginHorizontal: -gouttiere },
+    contenu: { paddingHorizontal: gouttiere },
+  } as const;
+}
+```
+
+```tsx
+<ScrollView horizontal style={styles.reponsesRangee} contentContainerStyle={styles.reponses}>
+```
+
+```ts
+const RANGEE_QUI_DEFILE = rangeeQuiDefile();
+reponsesRangee: { ...RANGEE_QUI_DEFILE.conteneur },
+reponses: { gap: Spacing.two, ...RANGEE_QUI_DEFILE.contenu },
+```
+
+**Pourquoi une fonction qui rend un objet à deux champs plutôt que deux
+constantes ?** Parce que trois fichiers du dépôt portaient le `paddingRight`
+**sans** la marge négative : la bonne idée du mauvais côté du découpage. Deux
+constantes séparées se recopient séparément. Une valeur qui en contient deux ne
+se coupe pas en deux par distraction.
+
+## 4. Compter avant de corriger
+
+Le signalement portait sur **une** rangée. `grep` en a trouvé six, dont trois
+atteintes — et une **déjà correcte**, deux cents lignes au-dessus de la feuille
+de filtres, avec un motif écrit expliquant pourquoi son débord est à gauche
+seulement.
+
+> *Quand quelqu'un dit « celui-ci est différent des autres », ne corrige pas
+> l'écran qu'il montre : compte les autres* (D105).
+
+La fiche garde le recensement, pas la liste :
+
+```ts
+const combien = (source.match(/<ScrollView[^>]*?\bhorizontal\b/gs) ?? []).length;
+```
+
+… et chaque rangée non couverte doit figurer dans `EXCEPTIONS` avec une raison
+de plus de vingt caractères, pointant un fichier **qui existe encore**. Trois
+garde-fous, et chacun a une histoire dans ce dépôt :
+
+1. *une exception sans raison est une omission déguisée* ;
+2. *une exception qui désigne un fichier disparu est un mensonge qui survit à
+   son objet* ;
+3. *un balayage qui ne balaie rien est vert pour la pire raison* — d'où
+   `expect(trouvees.length).toBeGreaterThanOrEqual(4)`.
+
+### Le contre-essai, et pourquoi il n'est pas optionnel
+
+Une fiche écrite **après** la correction est verte par construction. On la
+rougit à la main :
+
+```sh
+cp meetup-sheet.tsx $SCRATCH/sauvegarde      # `git checkout --` est refusé ici
+# … on remet le paddingRight orphelin …
+npx nx test @yamba-app/mobile -- --testPathPatterns=rangee-qui-defile
+# → 2 failed, 10 passed
+cp $SCRATCH/sauvegarde meetup-sheet.tsx
+```
+
+## 5. Une liste groupée a trois propriétés, pas une forme
+
+Le commentaire de la feuille de filtres disait :
+
+> « c'est **la grammaire du système**. Une liste groupée, libellé à gauche,
+> coche à droite — celle des Réglages d'iOS et des listes Material. »
+
+C'était vrai de l'**intention**. Mesuré sur la capture :
+
+| Liste | Pas | Séparateurs |
+|---|---|---|
+| Trier par | 48,3 / 49,0 / 46,8 pt | aucun |
+| Poids | 56,7 pt | aucun |
+| iOS | **44 pt** | **en retrait** |
+
+Deux pas différents pour **le même style de rangée**, parce que le conteneur des
+poids ajoutait un `gap: 8` par-dessus les `paddingVertical: 12`. Et le dépôt
+possédait déjà les trois propriétés, dans `BlocDeReglages` (D149) : la hauteur,
+le séparateur en retrait **dérivé de la taille de l'icône**, et l'absence de
+trait sous la dernière rangée.
+
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110). Et un
+> commentaire qui affirme ce que le rendu ne livre pas est la forme de défaut
+> de D204.
+
+### Pourquoi un composant de plus plutôt qu'une prop de plus
+
+`RangeeDeReglage` exige une **icône de tête** et rend un **chevron** dès qu'elle
+est pressable : deux signes qui disent « ceci ouvre autre chose ». Un choix se
+prend sur place. L'élargir par deux props d'exception aurait écrit un second
+composant **à l'intérieur** du premier.
+
+```ts
+export type ProprietesDeRangeeDeChoix = {
+  libelle: string;
+  choisi: boolean;
+  onPressAction: () => void;
+};
+```
+
+Ni hauteur, ni couleur, ni taille de coche — la leçon de D105 (`BackButton`
+sans prop `size`). Ce que les deux rangées **partagent** vit dans
+`gabarit-de-reglages.ts`, et c'est de là que les deux le lisent.
+
+> *Un gabarit se généralise par une prop nommée (D150 1G), mais deux grammaires
+> différentes font deux composants.*
+
+## 6. Une fiche qui épingle un NOM rougit sur un renommage
+
+Deux fiches existantes sont tombées en ajoutant le signalement au menu :
+
+```ts
+expect(code(MOBILE, '…/conversation/[id].tsx')).toContain('onLongPress={montrerLHeureExacte}');
+```
+
+Le gestionnaire a été renommé `ouvrirLeMenuDeLaBulle` — **aucune propriété n'a
+bougé**, et la fiche est rouge. Le plus instructif : la ligne était posée
+*juste sous* un commentaire qui disait, mot pour mot, *« on vise un USAGE,
+jamais une orthographe »*. Sixième fois ce mois-ci.
+
+La correction résout le nom au lieu de le recopier :
+
+```ts
+const nomDuGeste = /onLongPress=\{(\w+)\}/.exec(source)?.[1];
+expect(nomDuGeste).toBeDefined();
+const debut = source.indexOf(`const ${nomDuGeste}`);
+expect(source.slice(debut, source.indexOf('return (', debut))).toContain("t('heure.exacte'");
+```
+
+## 7. Pour aller plus loin
+
+- **HIG, *Layout*** : la cible tactile minimale d'iOS est 44 × 44 pt ; Material
+  demande 48 × 48 dp. Le dépôt garde le plus exigeant des deux dans
+  `CIBLE_TACTILE_MINIMALE`.
+- **React Native, `accessibilityActions`** : lire la liste des noms standard
+  avant d'en inventer un — un nom standard mal employé change le comportement
+  du rotor.
+- **`contentInset` / `clipToPadding`** : chercher les deux dans la doc native
+  pour comprendre pourquoi la marge négative de React Native n'est pas un
+  bricolage mais la traduction d'un mécanisme existant.
