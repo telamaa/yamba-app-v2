@@ -9,8 +9,13 @@
  *   ③ la lecture défensive des événements : doublons, désordre, cran
  *     inconnu, liste absente ;
  *   ④ ils restent FACULTATIFS : ne rien cocher n'empêche pas de remettre.
+ *
+ * **D219 — ELLES NE NOMMENT PLUS L'ÉCRAN, ELLES LE CHERCHENT.** Le geste
+ * vivait sur l'écran de remise ; il vit maintenant sur la page de la
+ * réservation, parce que les crans se posent PENDANT le vol. Ces fiches
+ * épinglent donc la règle et son appelant, quel qu'il soit.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { TrackingStepSchema } from '@packages/api-contracts';
@@ -81,11 +86,45 @@ describe('② un seul geste : le suivant', () => {
     // Une fonction `avancementDesJalons` (« N sur 3 ») vivait ici à côté,
     // testée et affichée nulle part : l'écran montre LES TROIS crans, et un
     // compteur posé devant trois lignes visibles compte ce qu'on voit déjà.
-    const ecran = readFileSync(join(MOBILE, 'src/app/deal/[id]/deliver.tsx'), 'utf8');
+    /**
+     * **D219 — LE GESTE A DÉMÉNAGÉ, LA RÈGLE N'A PAS BOUGÉ.** Cette fiche
+     * nommait `deliver.tsx`, c'est-à-dire l'écran qui portait le geste ce
+     * jour-là. Les trois crans se posent PENDANT le vol : ils vivent
+     * désormais sur la page de la réservation, et l'écran de remise n'en
+     * garde qu'un résumé.
+     *
+     * Elle cherche donc l'écran qui APPELLE la garde, au lieu de le nommer :
+     * *une fiche doit épingler ce qui survit à un changement d'avis*
+     * (D98, D212, D214, D216, D217).
+     */
+    const ecran = ecranDesJalons();
     expect(ecran).toContain('jalonEnvoyable');
     expect(ecran).toMatch(/if \(!jalonEnvoyable\([\s\S]{0,40}\)\) return;/);
   });
 });
+
+/**
+ * **ON CHERCHE L'ÉCRAN QUI PORTE LE GESTE, ON NE LE NOMME PAS.** Un balayage
+ * plutôt qu'un chemin en dur : le jour où le geste redéménage, la fiche suit
+ * — et si plus aucun écran ne l'appelle, elle rougit en le disant.
+ */
+function ecranDesJalons(): string {
+  const porteurs: string[] = [];
+  const descendre = (dossier: string) => {
+    for (const e of readdirSync(join(MOBILE, dossier), { withFileTypes: true })) {
+      const chemin = `${dossier}/${e.name}`;
+      if (e.isDirectory()) descendre(chemin);
+      else if (e.name.endsWith('.tsx')) {
+        const source = readFileSync(join(MOBILE, chemin), 'utf8');
+        if (source.includes('confirmerLeJalon(')) porteurs.push(chemin);
+      }
+    }
+  };
+  descendre('src/app');
+  // UN seul écran pose les crans : deux en feraient deux sources de vérité.
+  expect(porteurs).toHaveLength(1);
+  return readFileSync(join(MOBILE, porteurs[0] as string), 'utf8');
+}
 
 describe('③ la lecture des événements est défensive', () => {
   it('une liste absente ne confirme rien', () => {
@@ -132,7 +171,7 @@ describe('③ la lecture des événements est défensive', () => {
 });
 
 describe('④ les jalons sont facultatifs', () => {
-  const ecran = readFileSync(join(MOBILE, 'src/app/deal/[id]/deliver.tsx'), 'utf8');
+  const ecran = ecranDesJalons();
 
   it('aucun jalon n’est exigé pour remettre', () => {
     // Ils servent l'Expéditeur, qui regarde son suivi pendant le vol ; ils
@@ -150,10 +189,24 @@ describe('④ les jalons sont facultatifs', () => {
   });
 
   it('un jalon refusé ne bloque pas la remise, et le dit', () => {
-    expect(ecran).toContain("t('milestones.failed')");
+    expect(ecran).toContain('jalons.failed');
     const dict = JSON.parse(
-      readFileSync(join(MOBILE, 'messages/fr/deliver.json'), 'utf8')
-    ) as { milestones: { failed: string } };
-    expect(dict.milestones.failed).toContain('remettre');
+      readFileSync(join(MOBILE, 'messages/fr/myDeals.json'), 'utf8')
+    ) as { detail: { jalons: { failed: string } } };
+    expect(dict.detail.jalons.failed).toContain('remettre');
+  });
+
+  it('et l’écran de REMISE n’en garde qu’un résumé, sans geste (D219)', () => {
+    /**
+     * Les trois crans se posent pendant le vol ; la remise se fait à
+     * l'arrivée. Afficher trois actions déjà passées au moment d'agir est du
+     * bruit — et c'était le principal obstacle à faire tenir l'écran sans
+     * défiler.
+     */
+    const remise = readFileSync(join(MOBILE, 'src/app/deal/[id]/deliver.tsx'), 'utf8');
+    expect(remise).toContain('resumeDuVoyage');
+    expect(remise).not.toContain('confirmerLeJalon');
+    expect(remise).not.toContain('jalonEnvoyable');
+    expect(remise).not.toMatch(/JALONS\.map/);
   });
 });

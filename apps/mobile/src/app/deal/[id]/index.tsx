@@ -46,6 +46,16 @@ import {
   laDemande,
   refuserLaDemande,
 } from '@/lib/api/my-deals.api';
+import { Action } from '@/components/shipment/shipment-kit';
+import { Icone } from '@/components/ui/icone';
+import { confirmerLeJalon } from '@/lib/api/my-deals.api';
+import {
+  JALONS,
+  jalonEnvoyable,
+  jalonSuivant,
+  jalonsConfirmes,
+  type Jalon,
+} from '@/lib/jalons';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import { useActivite } from '@/lib/activite-context';
 import { intlTagFor } from '@/lib/number-format';
@@ -75,6 +85,43 @@ function DemandeContent() {
   const [etat, setEtat] = useState<Etat>({ phase: 'chargement' });
   const [occupe, setOccupe] = useState(false);
 
+  /**
+   * **D219 — LE VOYAGE SE RACONTE ICI, PAS SUR L'ÉCRAN DE REMISE.** Les trois
+   * crans se posent PENDANT le vol ; la remise se fait à l'arrivée. Les réunir
+   * obligeait l'écran de remise à afficher trois actions déjà passées au
+   * moment d'agir — et c'était le principal obstacle à le faire tenir sans
+   * défiler. Le site tranche de la même façon depuis `TrackingTimeline`.
+   *
+   * **Aucun appel serveur n'est ajouté** : `demandeDeLApi` sert déjà `jalons`
+   * à cet écran, qui ne les affichait pas. *Une donnée transportée jusqu'à
+   * l'écran et jamais rendue est une fonction à moitié câblée* (D137, D214).
+   */
+  const [confirmes, setConfirmes] = useState<Jalon[]>([]);
+  const [jalonEnCours, setJalonEnCours] = useState<Jalon | null>(null);
+  const [jalonEnEchec, setJalonEnEchec] = useState(false);
+
+  const marquerLeJalon = useCallback(
+    async (jalon: Jalon) => {
+      // La RÈGLE DU SERVEUR, relue à l'appui et pas seulement au rendu : le
+      // cran a pu être confirmé entre les deux (double appui, relecture de
+      // l'écran). Laisser partir le geste vaudrait un
+      // `TRACKING_STEP_NOT_ALLOWED` que rien n'explique au Voyageur.
+      if (!jalonEnvoyable(confirmes, jalon)) return;
+      setJalonEnCours(jalon);
+      setJalonEnEchec(false);
+      try {
+        await confirmerLeJalon(id ?? '', jalon);
+        setConfirmes((avant) => (avant.includes(jalon) ? avant : [...avant, jalon]));
+      } catch {
+        // Un jalon refusé n'empêche pas de remettre : on le dit, sans drame.
+        setJalonEnEchec(true);
+      } finally {
+        setJalonEnCours(null);
+      }
+    },
+    [confirmes, id]
+  );
+
   useFocusEffect(
     useCallback(() => {
       let vivant = true;
@@ -82,6 +129,7 @@ function DemandeContent() {
         .then((brut) => {
           if (!vivant) return;
           const demande = demandeDeLApi(brut);
+          if (demande !== null) setConfirmes(jalonsConfirmes(demande.jalons));
           setEtat(
             demande === null
               ? { phase: 'erreur', mauvaisRole: false }
@@ -295,6 +343,60 @@ function DemandeContent() {
             </View>
           )}
 
+          {/* ── Le voyage : un récit, et il est facultatif (D219) ──────────
+              Il vient AVANT le bouton de remise, parce que les trois crans se
+              posent PENDANT le vol et la remise à l'arrivée. */}
+          {peutRemettre && (
+            <Section titre={t('detail.jalons.titre')} theme={theme}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('detail.jalons.aide')}
+              </ThemedText>
+              {JALONS.map((jalon) => {
+                const fait = confirmes.includes(jalon);
+                return (
+                  <View key={jalon} style={styles.jalon}>
+                    <Icone
+                      nom={fait ? 'coche-cercle' : 'cercle'}
+                      taille="petite"
+                      couleur={fait ? theme.text : theme.textSecondary}
+                    />
+                    <ThemedText
+                      type="small"
+                      themeColor={fait ? 'text' : 'textSecondary'}
+                      style={styles.remplitJalon}>
+                      {t(`detail.jalons.steps.${jalon}`)}
+                    </ThemedText>
+                  </View>
+                );
+              })}
+              {/* UN SEUL geste : le cran suivant. Le serveur refuse tout saut
+                  (A39) — proposer trois cases inviterait un refus que rien
+                  n'explique. La règle est LUE dans `lib/jalons.ts` (D219 1C),
+                  elle n'est pas redite ici. */}
+              {jalonSuivant(confirmes) !== null ? (
+                <Action
+                  label={t(`detail.jalons.steps.${jalonSuivant(confirmes)}`)}
+                  tone="neutral"
+                  icon="add"
+                  pending={jalonEnCours !== null}
+                  onPressAction={() => {
+                    const suivant = jalonSuivant(confirmes);
+                    if (suivant !== null) void marquerLeJalon(suivant);
+                  }}
+                />
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('detail.jalons.allDone')}
+                </ThemedText>
+              )}
+              {jalonEnEchec ? (
+                <ThemedText type="small" style={{ color: theme.refus }} accessibilityLiveRegion="polite">
+                  {t('detail.jalons.failed')}
+                </ThemedText>
+              ) : null}
+            </Section>
+          )}
+
           {peutRemettre && (
             <View style={styles.reponses}>
               <ThemedText type="small" themeColor="textSecondary">
@@ -440,6 +542,9 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   gain: { fontSize: 28 },
+  // Un cran du récit : l'icône, puis le texte qui prend la place restante.
+  jalon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  remplitJalon: { flex: 1 },
   reponses: { gap: Spacing.three, marginTop: Spacing.two },
   boutons: { gap: Spacing.two },
   secondaire: {

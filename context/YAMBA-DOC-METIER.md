@@ -15375,3 +15375,53 @@ Sur **Le contenu**, rien ne change à l'écran.
 | 6 | Le contenu → 5 photos | plus d'ajout possible |
 | 7 | Le contenu → réserver | les photos partent **à l'envoi**, pas à la sélection |
 | 8 | Ajouter un appel direct à `expo-image-picker` dans un écran | **deux fiches rougissent**, en nommant le fichier |
+
+# D219 — Un parcours de remise — 05/12/2026
+
+Lot 3 de 4 du chantier « Remise du colis ». C'est celui qui portait les trois
+arbitrages, tous trois validés après challenge.
+
+L'écran empilait ① le code ② la photo ③ les jalons, les trois sections ouvertes
+en même temps. Or **le suivi précède la remise** : les trois crans se posent
+pendant le vol, la remise se fait à l'arrivée. Et **le code est l'acte
+irréversible** : il confirme la remise, arme la fenêtre de vérification de
+l'Expéditeur, puis la libération des fonds.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-REMISE-1** | L'ordre est **voyage → photo → code**. Le code vient en dernier parce qu'il est irréversible. |
+| **RG-REMISE-2** | Les trois crans du voyage se posent **sur la page de la réservation**, pendant le trajet — jamais sur l'écran de remise, où ils appartiennent au passé. |
+| **RG-REMISE-3** | L'écran de remise n'en garde qu'un **résumé d'une ligne**, sans aucun geste. |
+| **RG-REMISE-4** | Une seule étape est **ouverte** à la fois ; les autres sont repliées sur une ligne de résumé. |
+| **RG-REMISE-5** | **Aucune étape n'est verrouillée.** La photo est facultative : la mettre en garde du code changerait une règle métier. Une étape à venir est repliée, jamais désactivée. |
+| **RG-REMISE-6** | L'étape facultative porte son geste de sortie : **« Continuer sans photo »**. |
+| **RG-REMISE-7** | Un manque **ouvre** l'étape qu'il désigne : le refus se lit où il se répare. |
+| **RG-REMISE-8** | Le voyage est **toujours « fait »**, même sans un seul cran posé : les jalons sont facultatifs, et une étape facultative marquée « non faite » devient une étape ratée. |
+
+## Ce que le membre voit
+
+**Sur la page de la réservation**, quand la remise est possible : « Où en est le
+colis ? », les trois crans — cochés ou non — et **un seul bouton**, celui du
+cran suivant. Puis, en dessous, le bouton « Valider la remise ».
+
+**Sur l'écran de remise** : trois lignes repliables. « Le voyage — tout est
+raconté » (ou « 2 crans sur 3 »), « Une photo de la remise ? », « Le code de
+livraison ». Celle qui attend quelque chose est ouverte et porte un point
+mangue ; les autres tiennent sur une ligne. Toucher une ligne l'ouvre.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Page de la réservation, colis en transit | les trois crans, **un seul bouton** (le suivant) |
+| 2 | Poser le dernier cran | « Tout est dit. Il ne reste que la remise. » |
+| 3 | Ouvrir la remise | **la photo** est ouverte, le code est replié |
+| 4 | Ajouter une photo | le code **s'ouvre** tout seul |
+| 5 | « Continuer sans photo » | le code s'ouvre, le résumé dit « sans photo » |
+| 6 | Toucher « Le code » alors qu'il est replié | il **s'ouvre** — rien n'est désactivé |
+| 7 | « Valider la remise » avec 3 chiffres | l'étape du code **s'ouvre** et porte le manque |
+| 8 | Remettre sans photo et sans aucun cran | **accepté** — les deux sont facultatifs |
+| 9 | iPhone 17 Pro, clavier fermé | l'écran **tient sans défiler** |
+| 10 | « Réduire les animations » | les plis sont instantanés, rien ne disparaît |

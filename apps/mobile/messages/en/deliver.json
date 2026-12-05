@@ -24,17 +24,6 @@
     "TOO_LARGE": "Photo too heavy ({maxMb} MB maximum).",
     "FAILED": "Upload failed. Tap the photo to try again."
   },
-  "milestones": {
-    "title": "Where is the parcel?",
-    "why": "Optional: the Shipper follows their parcel while you travel.",
-    "steps": {
-      "AT_AIRPORT": "I am at the airport with the parcel",
-      "FLIGHT_DEPARTED": "The plane has taken off",
-      "FLIGHT_ARRIVED": "The plane has landed"
-    },
-    "allDone": "Everything is said. Only the hand-over is left.",
-    "failed": "That milestone did not go through. No harm done: you can still hand the parcel over."
-  },
   "submit": "Confirm hand-over",
   "missing": {
     "code": "{count, plural, one {# digit missing} other {# digits missing}}",
@@ -55,5 +44,22 @@
   "permissionCameraTitle": "Camera",
   "permissionCameraBody": "Allow the camera to photograph the hand-over.",
   "permissionLibraryTitle": "Photo library",
-  "permissionLibraryBody": "Allow access to your photos to pick one."
+  "permissionLibraryBody": "Allow access to your photos to pick one.",
+  "steps": {
+    "journey": {
+      "title": "The trip",
+      "all": "fully told",
+      "none": "no step logged",
+      "some": "{faits, plural, one {# step} other {# steps}} of {total}",
+      "body": "Trip steps are logged from the booking page, while you travel. Here, the parcel has arrived."
+    },
+    "photo": {
+      "count": "{count, plural, one {# photo} other {# photos}}",
+      "without": "no photo",
+      "skip": "Continue without a photo"
+    },
+    "code": {
+      "typed": "{count, plural, one {# digit} other {# digits}}"
+    }
+  }
 }

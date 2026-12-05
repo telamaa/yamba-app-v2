@@ -24,17 +24,6 @@
     "TOO_LARGE": "Photo trop lourde ({maxMb} Mo maximum).",
     "FAILED": "Envoi échoué. Touche la photo pour réessayer."
   },
-  "milestones": {
-    "title": "Où en est le colis ?",
-    "why": "Facultatif : l'Expéditeur suit son colis pendant que tu voyages.",
-    "steps": {
-      "AT_AIRPORT": "Je suis à l'aéroport avec le colis",
-      "FLIGHT_DEPARTED": "L'avion a décollé",
-      "FLIGHT_ARRIVED": "L'avion a atterri"
-    },
-    "allDone": "Tout est dit. Il ne reste que la remise.",
-    "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis."
-  },
   "submit": "Valider la remise",
   "missing": {
     "code": "{count, plural, one {Il manque # chiffre} other {Il manque # chiffres}}",
@@ -55,5 +44,22 @@
   "permissionCameraTitle": "Appareil photo",
   "permissionCameraBody": "Autorise l'appareil photo pour photographier la remise.",
   "permissionLibraryTitle": "Photothèque",
-  "permissionLibraryBody": "Autorise l'accès aux photos pour en choisir une."
+  "permissionLibraryBody": "Autorise l'accès aux photos pour en choisir une.",
+  "steps": {
+    "journey": {
+      "title": "Le voyage",
+      "all": "tout est raconté",
+      "none": "aucun cran posé",
+      "some": "{faits, plural, one {# cran} other {# crans}} sur {total}",
+      "body": "Les crans du voyage se posent depuis la page de la réservation, pendant que tu voyages. Ici, le colis est arrivé."
+    },
+    "photo": {
+      "count": "{count, plural, one {# photo} other {# photos}}",
+      "without": "sans photo",
+      "skip": "Continuer sans photo"
+    },
+    "code": {
+      "typed": "{count, plural, one {# chiffre} other {# chiffres}}"
+    }
+  }
 }

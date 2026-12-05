@@ -67,7 +67,18 @@
     "deliverCta": "Confirm hand-over",
     "deliverCtaWhy": "Are you with the recipient? They received a six-digit code.",
     "rateCta": "Rate the Shipper",
-    "rateCtaWhy": "Your review stays hidden until they rate you too."
+    "rateCtaWhy": "Your review stays hidden until they rate you too.",
+    "jalons": {
+      "titre": "Where is the parcel?",
+      "aide": "Optional: the Shipper follows their parcel while you travel.",
+      "steps": {
+        "AT_AIRPORT": "I'm at the airport with the parcel",
+        "FLIGHT_DEPARTED": "The plane has taken off",
+        "FLIGHT_ARRIVED": "The plane has landed"
+      },
+      "allDone": "Everything is said. Only the handover is left.",
+      "failed": "This step didn't go through. No problem: you can still hand the parcel over."
+    }
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papers",

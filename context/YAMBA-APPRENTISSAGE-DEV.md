@@ -33189,3 +33189,155 @@ const COPIES_ADMISES: Record<string, string> = {};
   **deux** déménagements successifs (D129 → D178 → D218).
 - `apps/mobile/src/lib/photos.ts` : à quoi ressemble un état pur, testable par
   un harnais `testEnvironment: node`, sans un seul import.
+
+# D219 — Un parcours de remise : quand la demande contredit une règle métier
+
+Chapitre du lot `feat/un-parcours-de-remise`. Il parle de quatre choses : **dire
+non à une partie d'une demande, et pourquoi**, **sortir l'ordre d'un écran**,
+**ajouter un mode à un composant qui en refusait un**, et **découper un fichier
+sans l'amputer — la deuxième fois.**
+
+## 1. Une demande peut contredire le métier, et c'est à toi de le voir
+
+La consigne disait : *« étapes suivantes visibles mais verrouillées tant que la
+précédente n'est pas faite »*. Trois lignes de code plus loin, dans
+`lib/remise.ts` :
+
+> *« Elles sont OPTIONNELLES : le code prouve la remise, la photo prouve
+> l'état. »* (A76)
+
+Verrouiller le code derrière la photo aurait **rendu la photo obligatoire** —
+une règle métier changée en silence, dans un lot d'interface. La consigne du
+projet l'interdit explicitement (« ne modifie pas les règles métier sans me le
+signaler »).
+
+**Ce qu'il faut retenir : une demande d'interface peut porter une règle métier
+sans le dire.** Avant d'implémenter « verrouillé », « obligatoire », « requis »,
+« bloqué », cherche si le domaine a déjà tranché. Ici, deux `grep` suffisaient.
+
+Et la réponse n'est pas « je refuse » : c'est **l'esprit de la demande, sans la
+lettre qui casse**. Un parcours guidé où une étape à venir est *repliée* (pas
+désactivée) donne la même lisibilité sans inventer d'obligation.
+
+## 2. Sortir l'ordre de l'écran
+
+Avant, l'ordre vivait dans le JSX : section code, puis photo, puis jalons. Rien
+ne pouvait le tester, et rien n'empêchait un cinquième lot de le re-permuter.
+
+```ts
+// lib/parcours-de-remise.ts — PUR, zéro import
+export const ETAPES_DE_REMISE = ['voyage', 'photo', 'code'] as const;
+
+export function etapeCourante(etat: EtatDuParcours): EtapeDeRemise {
+  return ETAPES_DE_REMISE.find((e) => !etapeEstFaite(e, etat)) ?? 'code';
+}
+```
+
+C'est la quatrième fois dans ce dépôt qu'une règle sort d'un écran pour la même
+raison : il manquait **une icône** (D205), **un groupe** (D210), **une ancre**
+(D211) et ici **un ordre**. Le motif se répète tellement qu'il mérite une
+question de revue : *de quoi cet écran décide-t-il, que personne ne peut
+tester ?*
+
+Et la fiche la plus utile n'est pas celle qui vérifie chaque cas, c'est celle
+qui vérifie une **propriété** sur tous :
+
+```ts
+for (const aUnePhoto of [false, true])
+  for (const photoPassee of [false, true])
+    for (const chiffresSaisis of [0, 3, 6])
+      for (const jalonsFaits of [0, 1, 3]) {
+        const courantes = Object.values(etatDesEtapes(…)).filter((e) => e === 'courante');
+        expect(courantes).toHaveLength(1);   // JAMAIS deux
+      }
+```
+
+36 combinaisons, une ligne d'attendu. C'est cette propriété — une seule étape
+ouverte — qui fait tenir l'écran sans défiler.
+
+## 3. Ajouter un mode à un composant qui en refusait un
+
+`accordeon.tsx` existait déjà et portait tout ce qu'il fallait. Il lui manquait
+d'être **piloté** : poser une photo doit ouvrir l'étape suivante.
+
+Le réflexe naïf : ajouter un `useEffect` qui resynchronise `deplieParDefaut`.
+Le composant l'interdisait, avec sa raison écrite :
+
+> *« Un `useEffect` qui re-forcerait l'ouverture à chaque changement de
+> `deplieParDefaut` rouvrirait le bloc que le membre vient de replier. »*
+
+**Quand un commentaire interdit exactement ce que tu allais faire, il a
+généralement raison.** La bonne réponse n'est pas de contourner la décision,
+c'est d'ajouter un **mode explicite** à côté :
+
+```ts
+const pilote = ouvert !== undefined;       // le parent le DEMANDE
+const deplie = pilote ? ouvert : deplieLocal;
+```
+
+> *Un mode piloté se déclare ; il ne se devine pas d'un défaut qui bouge.*
+
+C'est le patron `controlled` / `uncontrolled` de React, celui de `<input>` :
+`value` rend le parent maître, `defaultValue` non. Les deux coexistent depuis
+toujours — et aucun des deux ne surveille l'autre.
+
+## 4. Découper un fichier : la leçon, repayée le lendemain
+
+D218 avait déjà coûté une amputation (le composant exporté emporté par une
+tranche trop large). Ici, la même famille de défaut, sous une autre forme :
+
+```python
+def denuder(bloc):
+    return [l for l in bloc if l.strip() not in ("</View>", "</Section>")]
+```
+
+Ce filtre a supprimé **tous** les `</View>`, y compris ceux qui fermaient un
+`<View style={styles.cases}>` à l'intérieur du corps. JSX cassé,
+`TS17008: JSX element 'View' has no corresponding closing tag`.
+
+**Un filtre ne distingue pas une balise de structure d'une balise de contenu.**
+La bonne approche est l'**index vérifié sur ses deux bornes** :
+
+```python
+cSec, cFinSec, cFinView = 399, 473, 474
+assert L[cSec].strip() == "<Section title={t('codeTitle')}>"
+assert L[cFinSec].strip() == "</Section>" and L[cFinView].strip() == "</View>"
+corps = L[cSec + 1:cFinSec]
+assert "CodeInput" in "\n".join(corps)
+```
+
+On affirme ce que la borne **est**, puis ce que le bloc **contient**. Et quand
+c'est cassé : `git checkout` et on recommence — réparer une amputation à la
+main coûte plus cher que de refaire le découpage.
+
+## 5. Un déménagement se paie en fiches, et c'est normal
+
+Quatre fiches ont rougi parce qu'elles nommaient `deliver.tsx` ou
+`deliver.json`, c'est-à-dire **l'endroit du jour**. Elles cherchent désormais le
+porteur du geste :
+
+```ts
+function ecranDesJalons(): string {
+  const porteurs = […balayage de src/app…].filter((f) => f.includes('confirmerLeJalon('));
+  expect(porteurs).toHaveLength(1);   // deux = deux sources de vérité
+  return readFileSync(porteurs[0], 'utf8');
+}
+```
+
+Ce balayage est **meilleur** que le chemin en dur : il suit le prochain
+déménagement, et il rougit si plus personne ne porte le geste — ou si deux
+écrans le portent. *Une fiche doit épingler ce qui survit à un changement
+d'avis* : cinquième, sixième et septième application cette semaine.
+
+## 6. Pour aller plus loin
+
+- `apps/mobile/src/lib/jalons.ts` : pourquoi l'app n'offre que le cran
+  **suivant** plutôt que trois cases à cocher — le serveur refuse les sauts, et
+  *un refus que rien n'explique est un cul-de-sac*.
+- `apps/user-ui/src/components/carrier/deal/views/tracking/TrackingSpotlight.tsx` :
+  la même décision côté site, avec en plus une fenêtre d'annulation de 5 s
+  (motif Gmail, A39) — le serveur n'a pas d'undo, c'est le client qui porte
+  l'attente.
+- `apps/mobile/src/components/ui/accordeon.tsx` : lire son en-tête en entier.
+  Il explique pourquoi le contenu replié reste **monté**, pourquoi la cible
+  fait 44 pt, et pourquoi un contrôle redessiné doit porter sa raison (D143).
