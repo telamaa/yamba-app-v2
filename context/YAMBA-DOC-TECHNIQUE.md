@@ -37563,3 +37563,114 @@ a d'abord prouvé que l'injection ne reproduisait pas le défaut.*
 - Il ne touche aucune règle métier, aucun écran, aucun contrat.
 - Il ne supprime ni `reachableRecipientWhere` ni `canReceiveEmail`, qui ont des
   appelants.
+
+# D225 — La gouvernance dit vrai — 05/12/2026
+
+Branche `chore/la-gouvernance-dit-vrai`. Vérification du document que chaque
+session lit en premier, entreprise pendant que la recette iPhone se joue.
+
+## Pourquoi ce document-là
+
+`CLAUDE.md` est lu avant toute tâche non triviale : une session y puise ses
+prémisses. **Une affirmation fausse n'y coûte pas une relecture, elle oriente
+un travail entier.**
+
+L'occasion est venue du handoff du jour, où une dette de `CLAUDE.md` — *« la
+grille de `UserProfileView.tsx` n'a jamais fonctionné »* — a failli être
+recopiée avant d'être mesurée : `grid` est bien appliqué à toutes les tailles.
+**Sixième dette mal énoncée de la journée.**
+
+## ① `npm audit` : 18 annoncées, 70 mesurées — dont 8 critiques
+
+| | annoncé (18/09) | mesuré (05/12) |
+|---|---|---|
+| total | **18** | **70** |
+| critiques | *non mentionnées* | **8** |
+| hautes | 17 | 17 |
+| moyennes | 1 | 44 |
+
+Parmi les critiques : une **exécution de code à distance dans `next/og`** et un
+contournement de middleware dans `@sentry/nextjs`.
+
+**Et le cadrage était pire que le chiffre.** Le texte concluait : *« la plupart
+sont la famille Nx, dont le "correctif" est un downgrade […] les seuls
+correctifs réels et non majeurs en attente : `nodemailer` et `morgan` »*.
+
+Mesuré aujourd'hui : **18 vulnérabilités critiques ou hautes ont un correctif
+NON majeur**, et les huit critiques en font partie.
+
+> *Un chiffre périmé se corrige ; un cadrage périmé désarme* — il conclut
+> « l'audit est du bruit » et passe à côté d'une RCE.
+
+## ② Deux comptes qui se contredisaient dans le même paragraphe
+
+Le document portait « TypeScript **×8** » et « unit tests ×**6**», alors que
+`Tests unitaires (user-ui)` est requis depuis le 28/11 **et que la ligne juste
+au-dessus le disait**. La somme vraie des contextes TypeScript est **9**
+(`fiches de test` y compris).
+
+> *Deux chiffres contradictoires dans un même paragraphe coûtent plus qu'un
+> chiffre absent : ils font douter des deux.*
+
+Le remède n'est pas de corriger les chiffres : c'est de les rendre
+**vérifiables**. Les 21 contextes sont désormais écrits **par nom**, dans un
+tableau que l'on confronte tel quel à `gh pr checks <pr>`.
+
+## ③ La fiche : le document suit la CI
+
+```ts
+const oublies = jobsDeLaCI().filter((job) => !charte.includes(job));
+expect(oublies).toEqual([]);
+```
+
+Les matrices de `ci.yml` sont dépliées (`TypeScript (${{ matrix.project }})` →
+neuf noms), et chaque nom doit figurer dans `CLAUDE.md` — **et
+réciproquement** : un nom cité qui a disparu de la CI est un mensonge archivé.
+
+Elle vise **l'existence d'un nom**, jamais une tournure : reformuler une phrase
+ne doit pas la faire rougir. *Une fiche à faux positifs finit désactivée* —
+payé sept fois ce mois-ci.
+
+**Contre-essai joué** : ajouter un job `Tests unitaires (e2e-harness)` à
+`ci.yml` fait rougir trois assertions **en nommant le job oublié**. Fichier
+restauré.
+
+### Un piège de regex, payé en route
+
+```ts
+/^ {2}([a-z0-9_-]+):\n([\s\S]*?)(?=\n {2}[a-z0-9_-]+:\n|$)/gm
+```
+
+Sous le drapeau `m`, **`$` marque la fin d'une LIGNE, pas de l'entrée** : le
+bloc paresseux s'arrêtait à la première, et seuls les 4 jobs sans matrice
+étaient trouvés — sur 21. `(?![\s\S])` est la vraie fin d'entrée.
+
+*Une fiche qui trouve 4 au lieu de 21 ne se voit que si on lui demande un
+minimum* — c'est l'assertion « le balayage a balayé » qui l'a dit.
+
+## ④ Ce que la fiche ne garde PAS, délibérément
+
+Le chiffre de `npm audit` change au gré des avis publiés, **sans qu'une ligne
+du dépôt ne bouge**. Une fiche le fixant rougirait pour rien. Il reçoit ce que
+le handoff du 03/12 a appris : **sa date**.
+
+> *Un chiffre dans un document de gouvernance porte sa date, ou il ment.*
+
+La fiche exige donc seulement que le paragraphe **soit daté** et qu'il **nomme
+les critiques**.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| user-ui | **910 → 918** (55 suites) |
+| affirmations corrigées | **3** (chiffre d'audit, cadrage, deux comptes) |
+| contextes requis écrits par nom | **21** |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- **Aucune mise à jour de dépendance** : la recette iPhone tourne contre cet
+  arbre de travail, et un `npm install` la perturberait. Le `chore/deps` est
+  **nommé, chiffré et daté** dans `CLAUDE.md`, à prendre sitôt la recette finie.
+- Il ne touche ni code applicatif, ni contrat, ni écran.

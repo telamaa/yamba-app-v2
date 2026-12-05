@@ -33924,3 +33924,109 @@ C'est écrit, maintenant.
 - `packages/libs/test-prisma/src/index.ts` : lire l'en-tête de
   `manquementsD2`, qui réclamait lui-même un appelant — *« une garde qu'on n'a
   jamais vue échouer n'est pas une garde »*.
+
+# D225 — La gouvernance dit vrai : un cadrage périmé désarme
+
+Chapitre de `chore/la-gouvernance-dit-vrai`. Il parle du document que toute
+session lit en premier, et de ce qui arrive quand il a raison *hier*.
+
+## 1. Un chiffre périmé se corrige ; un cadrage périmé désarme
+
+`CLAUDE.md` portait, depuis le 18/09 :
+
+> « **`npm audit` is NOT at 0** — measured 18/09/2026: **18** (1 moderate, 17
+> high). Most of them are the Nx family, whose "fix" is a **downgrade** […] The
+> only genuine, non-major fixes pending: `nodemailer` and `morgan`. »
+
+Mesuré le 05/12 : **70**, dont **8 critiques** — et **18 vulnérabilités
+critiques ou hautes ont un correctif non majeur**.
+
+Le chiffre faux est gênant. **La phrase qui l'encadre est pire** : elle conclut
+« l'audit est du bruit, laisse tomber ». Une session qui la lit ne regarde pas
+la liste, et passe à côté d'une exécution de code à distance dans `next/og`.
+
+> **Un chiffre périmé se corrige ; un cadrage périmé désarme.**
+
+Quand tu écris une synthèse (« la plupart », « les seuls », « rien d'autre »),
+tu écris une **conclusion** que le lecteur n'ira pas re-tirer. Date-la, ou ne
+l'écris pas.
+
+## 2. Ce qu'on garde par une fiche, et ce qu'on garde par une date
+
+Deux chiffres dans le même paragraphe, deux traitements opposés :
+
+| chiffre | change quand | garde |
+|---|---|---|
+| les 21 contextes requis | **une ligne du dépôt bouge** (`ci.yml`) | une **fiche** |
+| `npm audit` | **un avis est publié ailleurs** | une **date** |
+
+Une fiche sur le second rougirait sans qu'on ait rien fait, et finirait
+désactivée — avec elle, la première.
+
+> **On ne met pas sous fiche ce qui change sans nous.**
+
+## 3. Écrire un nom plutôt qu'un compte
+
+Le document disait « TypeScript ×8 » et « unit tests ×6 ». Les deux étaient
+faux ou ambigus, et **se contredisaient avec une ligne du même paragraphe**.
+
+La correction n'est pas « 9 » et « 7 » : c'est d'écrire **les 21 noms**, dans un
+tableau qu'on confronte tel quel à `gh pr checks <pr>`.
+
+> *Deux chiffres contradictoires coûtent plus qu'un chiffre absent : ils font
+> douter des deux.*
+
+Et un nom se vérifie automatiquement ; un compte, non :
+
+```ts
+const oublies = jobsDeLaCI().filter((job) => !charte.includes(job));
+expect(oublies).toEqual([]);
+```
+
+## 4. Le piège de regex du jour : `$` sous le drapeau `m`
+
+Pour découper `ci.yml` en jobs :
+
+```ts
+/^ {2}([a-z0-9_-]+):\n([\s\S]*?)(?=\n {2}[a-z0-9_-]+:\n|$)/gm
+```
+
+**Sous `m`, `$` marque la fin d'une LIGNE**, pas de l'entrée. Le bloc paresseux
+s'arrêtait donc à la première ligne, et le dépliage trouvait **4 jobs sur 21** —
+ceux sans matrice.
+
+La vraie fin d'entrée s'écrit `(?![\s\S])` : « il ne reste plus rien ».
+
+Et ce qui l'a révélé n'est pas l'œil, c'est une assertion de garde :
+
+```ts
+expect(jobsDeLaCI().length).toBeGreaterThanOrEqual(15);
+```
+
+> *Une fiche qui compte doit prouver qu'elle a compté* — sans ce minimum, les
+> assertions suivantes auraient été vertes sur 4 jobs, et le contrôle aurait
+> rassuré à vide.
+
+## 5. Distinguer ce qui NOMME de ce qui DÉSIGNE une colonne
+
+Premier jet du sens inverse (« aucun nom cité n'a disparu ») : rouge, sur
+`TypeScript (…)` et `Tests unitaires (…)` — **les en-têtes de mon propre
+tableau**, qui sont des marques de place, pas des noms.
+
+Le remède n'est pas une exception ad hoc : c'est de nommer la distinction.
+
+```ts
+.filter((n) => !n.includes("…"))   // une marque de place n'est pas un nom
+```
+
+C'est la même famille que les commentaires qu'on dépouille avant de chercher :
+**le texte autour d'un nom n'est pas le nom.**
+
+## 6. Pour aller plus loin
+
+- Le handoff du 03/12 (`context/YAMBA-CONTEXT-HANDOFF-2026-12-03-soir.md`) :
+  deux lignes d'état recopiées, périmées **quatre minutes** après leur écriture
+  par la fusion du handoff lui-même. C'est de là que vient la règle de la date.
+- D126 dans le registre : *ce qu'un contrôle requis peut attraper, il doit
+  l'attraper* — typer une clé de catalogue transforme un renommage en erreur de
+  compilation.
