@@ -343,6 +343,122 @@ describe('la colonne de droite d’une rangée reste courte', () => {
     }
   });
 
+  /* ── D204 — LA GARDE BALAIE, elle ne récite plus trois clés ───────────── */
+
+  /**
+   * **TROIS CLÉS NOMMÉES NE SONT PAS UN RECENSEMENT.**
+   *
+   * Les trois attentes ci-dessus tiennent la règle sur la rangée du verrou,
+   * les thèmes et les langues. Elles ne regardent **aucun `valeur=` réel** —
+   * et c'est ainsi que `aide.tsx` a pu poser `support@yamba.app`
+   * (**17 caractères**) à droite d'un libellé, qui s'est fait tronquer en
+   * « Contacter le sup… » sur la capture du 05/12.
+   *
+   * *Un recensement qui vérifie une LISTE au lieu d'un USAGE laisse passer le
+   * cas suivant* (A224 lot 5). Celui-ci part des appels.
+   */
+  function rangeesAvecValeur(): { fichier: string; expression: string }[] {
+    const trouves: { fichier: string; expression: string }[] = [];
+    const pile = [join(RACINE, 'app'), join(RACINE, 'components')];
+    while (pile.length > 0) {
+      const dossier = pile.pop() as string;
+      for (const entree of readdirSync(dossier)) {
+        const complet = join(dossier, entree);
+        if (statSync(complet).isDirectory()) pile.push(complet);
+        else if (entree.endsWith('.tsx')) {
+          const source = lire(complet);
+          for (const m of source.matchAll(/<RangeeDeReglage[\s\S]{0,700}?\/>/g)) {
+            const v = /valeur=\{([^\n}]+(?:\}[^\n]*)?)\}/.exec(m[0]);
+            if (v) trouves.push({ fichier: relative(RACINE, complet), expression: v[1].trim() });
+          }
+        }
+      }
+    }
+    return trouves;
+  }
+
+  it('le balayage trouve bien des rangées à valeur', () => {
+    // Un balayage qui ne balaie rien est vert pour la pire des raisons.
+    expect(rangeesAvecValeur().length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('aucune rangée ne sert une valeur dont on sait qu’elle est LONGUE', () => {
+    /**
+     * On ne peut pas évaluer une expression TypeScript depuis une fiche. Ce
+     * qu'on peut faire, et qui suffit : **refuser les sources de texte dont on
+     * SAIT qu'elles dépassent** — une adresse e-mail, un nom composé, une
+     * ville suivie de son pays.
+     *
+     * La liste est volontairement courte : elle n'arbitre pas le style, elle
+     * attrape la prochaine phrase posée à droite d'un libellé — le cas qui
+     * tronque.
+     */
+    const SOURCES_LONGUES = [
+      'ADRESSE_DU_SUPPORT',
+      'nomComplet',
+      'emailNormalized',
+      "', ' +",
+      '}, ${',
+    ];
+    const fautifs = rangeesAvecValeur().filter((r) =>
+      SOURCES_LONGUES.some((motif) => r.expression.includes(motif))
+    );
+    expect(fautifs.map((f) => `${f.fichier} :: ${f.expression}`)).toEqual([]);
+  });
+
+  it('les valeurs qui viennent d’un DICTIONNAIRE tiennent dans le plafond', () => {
+    /**
+     * Quand l'expression est un `t('espace.cle')`, on sait la résoudre — et
+     * on la résout, dans les DEUX langues. C'est la moitié des rangées, et
+     * c'est celle qui se mesure vraiment.
+     */
+    const trop: string[] = [];
+    for (const { fichier, expression } of rangeesAvecValeur()) {
+      const m = /^t\('([^']+)'\)$/.exec(expression);
+      if (!m) continue;
+      const [espace, ...reste] = m[1].split('.');
+      for (const locale of ['fr', 'en'] as const) {
+        let noeud: unknown;
+        try {
+          noeud = JSON.parse(lire(join(RACINE, '..', 'messages', locale, `${espace}.json`)));
+        } catch {
+          continue; // l'espace de noms n'est pas celui du fichier : on passe
+        }
+        for (const part of reste) {
+          noeud = typeof noeud === 'object' && noeud !== null
+            ? (noeud as Record<string, unknown>)[part]
+            : undefined;
+        }
+        if (typeof noeud === 'string' && noeud.length > PLAFOND) {
+          trop.push(`${locale} ${fichier} :: ${m[1]} = « ${noeud} » (${noeud.length})`);
+        }
+      }
+    }
+    expect(trop).toEqual([]);
+  });
+
+  it('les trois libellés du verrou tiennent eux aussi — ce sont des LIBELLÉS', () => {
+    /**
+     * **Le troisième cas de la capture, et il n'est ni une valeur ni un
+     * gabarit.** « Déverrouiller avec l'empreinte » faisait **30 caractères**
+     * en face d'un interrupteur de largeur fixe : un LIBELLÉ trop long.
+     *
+     * Le plafond d'un libellé est plus généreux que celui d'une valeur — il a
+     * toute la largeur moins l'icône et le contrôle — mais il existe. *Un
+     * libellé de rangée ne répète pas ce que son groupe a déjà dit* : le bloc
+     * s'appelle « Sécurité » et son pied explique le verrou.
+     */
+    const PLAFOND_LIBELLE = 26;
+    for (const locale of ['fr', 'en'] as const) {
+      const rangee = dictionnaire(locale).verrou?.rangee as Record<string, string>;
+      for (const [genre, mot] of Object.entries(rangee)) {
+        expect(`${locale}.${genre} = « ${mot} » (${mot.length})`).toBe(
+          `${locale}.${genre} = « ${mot} » (${Math.min(mot.length, PLAFOND_LIBELLE)})`
+        );
+      }
+    }
+  });
+
   it('le gabarit ne prétend plus que le libellé ne cède pas — c’était faux', () => {
     const gabarit = lire(join(REGLAGES, 'rangee-de-reglage.tsx'));
     expect(gabarit).not.toContain('Le libellé prend la place et NE cède pas');

@@ -14626,3 +14626,45 @@ là où la norme d'accessibilité demande 4,5. C'était sur l'écran de
 | 4 | Appuyer sur « Payer » et attendre | le bouton **reste en place** et montre qu'il travaille |
 | 5 | Ouvrir l'éditeur de recherche | « Rechercher » a la même forme que les autres |
 | 6 | Regarder une jauge d'étapes, une pastille de filtre | elles n'ont **pas** changé — ce ne sont pas des boutons |
+
+---
+
+# D204 — Une rangée qui se lit — 05/12/2026
+
+## Le besoin
+
+Trois textes étaient coupés en plein milieu sur les captures de recette :
+« Cirnat Princesse G… », « Déverrouiller avec le visa… », « Contacter le
+sup… ». Un libellé tronqué oblige le membre à **deviner ce que fait la
+rangée** — et sur un écran de Réglages, deviner, c'est ne pas toucher.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-UI-16** | La **valeur** à droite d'une rangée est courte : un mot ou deux (**16 caractères**). Une phrase, une adresse, un trajet complet vont dans le **pied du bloc**. |
+| **RG-UI-17** | Le **libellé** d'une rangée tient en **26 caractères** : il ne répète pas ce que le titre de son groupe a déjà dit. |
+| **RG-UI-18** | Le **nom du membre** sur la carte de compte tient sur **deux lignes** s'il le faut : c'est son identité, c'est elle qui ne cède pas. L'adresse e-mail, si. |
+
+## Ce que le membre voit
+
+**Aide** — avant : « Contacter le sup… » avec l'adresse à droite. Après :
+« Contacter le support », et l'adresse dans la phrase en dessous
+(« écris-nous à … , on répond »).
+
+**Réglages** — le nom complet s'affiche, sur deux lignes si besoin ; la rangée
+du verrou dit « Verrou par le visage » au lieu d'une phrase coupée.
+
+**Nouvelle alerte** — la rangée dit la ville ; le trajet complet, pays compris,
+se lit sous le bloc.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir **Aide** | « Contacter le support » **en entier**, l'adresse lisible en dessous |
+| 2 | Toucher la rangée | le courrier s'ouvre, pré-rempli, comme avant |
+| 3 | Ouvrir **Réglages** avec un nom long | le nom s'affiche **en entier**, sur deux lignes |
+| 4 | Regarder la rangée du verrou | « Verrou par le visage », sans coupure, l'interrupteur à droite |
+| 5 | Créer une alerte avec « Pointe-Noire, République du Congo » | la rangée dit « Pointe-Noire » ; le pays se lit sous le bloc |
+| 6 | Ajouter une rangée avec une valeur de plus de 16 caractères | **la CI refuse** |

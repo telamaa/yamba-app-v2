@@ -165,14 +165,39 @@ export default function NouvelleAlerteScreen() {
   );
 
   /**
-   * Ce qui s'écrit à droite d'une rangée de ville. Le PAYS accompagne la
-   * ville : « Paris » seul ne dit pas lequel des quatre Paris a été choisi, et
-   * c'est le couple ville + pays que le serveur appariera.
+   * Ce qui s'écrit à droite d'une rangée de ville : **la ville SEULE**.
+   *
+   * **D204 — j'y mettais « ville, pays », et c'était le prochain cas du
+   * défaut que ce lot corrige.** Le raisonnement était bon — « Paris » seul
+   * ne dit pas lequel des quatre Paris — mais la conclusion violait la règle
+   * du dépôt : *une valeur de rangée est COURTE* (seize caractères, D154).
+   * « Pointe-Noire, République du Congo » en fait **trente-trois**, et aurait
+   * tronqué le libellé « Départ » exactement comme l'adresse du support
+   * tronquait « Contacter le support ».
+   *
+   * Le défaut n'était pas encore visible parce que la capture montrait l'état
+   * vide (« À choisir »). *C'est ce qu'un balayage attrape et qu'une capture
+   * ne montre pas.*
+   *
+   * Le pays reste nécessaire — il décide de l'appariement — mais il se lit
+   * sous le bloc, avec le reste de l'explication : le membre a choisi sa ville
+   * dans une liste qui affichait déjà le pays.
    */
   const libelleDuLieu = (cible: 'depart' | 'arrivee'): string => {
     const lieu = brouillon[cible];
-    if (lieu === null) return t('wishes.creer.aChoisir');
-    return lieu.pays === null ? lieu.ville : `${lieu.ville}, ${lieu.pays}`;
+    return lieu === null ? t('wishes.creer.aChoisir') : lieu.ville;
+  };
+
+  /** Le trajet choisi, en toutes lettres, sous le bloc — pays compris. */
+  const trajetChoisi = (): string => {
+    const nomme = (cible: 'depart' | 'arrivee'): string | null => {
+      const lieu = brouillon[cible];
+      if (lieu === null) return null;
+      return lieu.pays === null ? lieu.ville : `${lieu.ville}, ${lieu.pays}`;
+    };
+    const d = nomme('depart');
+    const a = nomme('arrivee');
+    return d !== null && a !== null ? `${d} → ${a}` : '';
   };
 
   return (
@@ -190,7 +215,13 @@ export default function NouvelleAlerteScreen() {
           </ThemedText>
 
           <View style={styles.blocs}>
-            <BlocDeReglages titre={t('wishes.creer.trajetTitre')} pied={t('wishes.creer.trajetAide')}>
+            <BlocDeReglages
+              titre={t('wishes.creer.trajetTitre')}
+              pied={
+                trajetChoisi().length > 0
+                  ? `${trajetChoisi()} · ${t('wishes.creer.trajetAide')}`
+                  : t('wishes.creer.trajetAide')
+              }>
               <RangeeDeReglage
                 icone="lieu"
                 libelle={t('wishes.creer.depart')}

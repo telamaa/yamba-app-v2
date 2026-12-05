@@ -137,9 +137,9 @@
       "cinqMinutes": "Après 5 minutes"
     },
     "rangee": {
-      "visage": "Déverrouiller avec le visage",
-      "empreinte": "Déverrouiller avec l’empreinte",
-      "iris": "Déverrouiller avec l’iris",
+      "visage": "Verrou par le visage",
+      "empreinte": "Verrou par l’empreinte",
+      "iris": "Verrou par l’iris",
       "aucun": "Verrouiller Yamba"
     }
   },

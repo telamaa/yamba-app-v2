@@ -76,8 +76,21 @@ export function CarteDeCompte({
         )}
       </View>
       <View style={styles.textes}>
-        {/* Le nom ne cède pas la place : c'est l'identité. L'adresse, si. */}
-        <ThemedText type="subtitle" numberOfLines={1}>
+        {/**
+          * **D204 — LE NOM TIENT SUR DEUX LIGNES, et c'est le modèle cité.**
+          *
+          * Ce commentaire disait « le nom ne cède pas la place : c'est
+          * l'identité » — et le nom cédait quand même : au cran `subtitle`,
+          * vingt-neuf caractères ne tiennent pas sur une ligne, et la capture
+          * du 05/12 montrait « Cirnat Princesse G… ». *Une affirmation que le
+          * rendu dément est pire qu'une absence d'affirmation.*
+          *
+          * La carte du compte Apple des Réglages d'iOS — celle que l'en-tête
+          * de ce fichier dit suivre « mot pour mot » — met le nom sur DEUX
+          * lignes. On la suit jusqu'au bout. L'adresse, elle, reste sur une :
+          * c'est elle qui cède.
+          */}
+        <ThemedText type="subtitle" numberOfLines={2}>
           {nomComplet}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>

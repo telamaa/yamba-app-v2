@@ -7,7 +7,7 @@
     "titre": "Write to us",
     "ecrire": "Contact support",
     "objet": "Yamba help",
-    "aide": "A question, a problem with a shipment or a trip: write to us, we answer."
+    "aide": "A question or a problem with a shipment or a trip: write to us at {adresse}, we answer."
   },
   "documents": {
     "titre": "Documents",
