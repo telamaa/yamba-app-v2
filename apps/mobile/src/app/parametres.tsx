@@ -69,15 +69,12 @@ import { useVerrou } from '@/lib/verrou-context'; // D154
 function ContenuDesParametres() {
   const t = useTranslations('tabs');
   /**
-   * **Un second espace de noms, et c'est délibéré.** La rangée « Versements »
-   * nomme une DESTINATION ; son titre doit être exactement celui de la page qui
-   * s'ouvre, sans quoi le membre ne sait pas qu'il est arrivé. Le recopier dans
-   * `tabs.json` en ferait deux chaînes à garder en phase — *une source de vérité
-   * que l'on n'importe pas est un commentaire* (D110).
+   * **D199 — les deux espaces de noms de l'argent sont partis AVEC le bloc.**
+   * `versements` et `bilan` ne servaient qu'aux deux rangées déplacées ; les
+   * garder ici laisserait deux lectures que plus rien n'affiche. *Un lot qui
+   * déplace une rangée déplace aussi ce qui la nourrit* — sinon la page
+   * suivante hérite d'un import qu'elle ne comprend plus.
    */
-  const tv = useTranslations('versements');
-  // D177 — la rangée lit le TITRE de la page, elle ne le recopie pas.
-  const tb = useTranslations('bilan');
   const ta = useTranslations('aide');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
@@ -194,35 +191,19 @@ function ContenuDesParametres() {
           ) : null}
 
           <View style={styles.blocs}>
-            {/* **L'ARGENT EN PREMIER** — l'arbitrage de produit de D149 1B,
-                appliqué ici : c'est la seule chose de cette page dont dépend le
-                fait d'être payé. Le groupe était NOMMÉ dans D149 comme sans
-                destination native ; `versements.tsx` est la première des six à
-                arriver, et c'est la seule raison pour laquelle cette rangée a le
-                droit d'exister (A205 : aucune rangée ne mène nulle part). */}
-            <BlocDeReglages titre={t('parametres.argentTitre')} pied={t('parametres.argentAide')}>
-              {/* **Rien à droite, et c'est un choix.** Une valeur devrait dire
-                  l'état du compte, que cette page ne connaît pas : elle ne fait
-                  aucun appel réseau. *Un état périmé à droite d'une rangée est
-                  pire qu'une rangée muette* — c'est le défaut de D100 (un
-                  contrôle qui affiche une valeur qu'il n'applique pas). L'état
-                  se lit sur la page, qui le lit du serveur. */}
-              {/* **D179 lot 3a — LE BILAN AVANT LES VERSEMENTS, et c'est un
-                  arbitrage.** On regarde « combien vais-je recevoir » bien plus
-                  souvent qu'on ne configure son compte : la configuration est un
-                  geste qu'on fait UNE fois, le bilan est une question qu'on se
-                  pose chaque semaine. */}
-              <RangeeDeReglage
-                icone="portefeuille"
-                libelle={tb('titre')}
-                onPressAction={() => router.push('/bilan')}
-              />
-              <RangeeDeReglage
-                icone="carte-bancaire"
-                libelle={tv('titre')}
-                onPressAction={() => router.push('/versements')}
-              />
-            </BlocDeReglages>
+            {/* **D199 — L'ARGENT A QUITTÉ CETTE PAGE, et c'est un renversement
+                assumé de D149 1B.** Le bloc « Finances » (Bilan, Versements)
+                ouvrait cet écran, parce que c'était « la seule chose de cette
+                page dont dépend le fait d'être payé ». L'importance était
+                juste, la MAISON ne l'était pas : *« Réglages » est l'endroit
+                où l'on CONFIGURE, « Suivi » celui où l'on regarde ce qui se
+                passe* — et « combien vais-je recevoir » est une question
+                hebdomadaire, pas un réglage qu'on pose une fois.
+
+                Il vit désormais sous « Activité », dans l'onglet Suivi
+                (`(tabs)/activity.tsx`), avec ses deux libellés. *Mettre en
+                premier une chose dans la mauvaise page ne la rend pas plus
+                trouvable.* */}
 
             <BlocDeReglages
               titre={t('parametres.preferencesTitre')}

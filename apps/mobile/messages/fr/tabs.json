@@ -58,7 +58,9 @@
     "waitingSomeone": "quelqu'un",
     "waitingIn": "sous {remaining}",
     "waitingMore": "{count, plural, one {# autre} other {# autres}}",
-    "doorsTitle": "Activité"
+    "doorsTitle": "Activité",
+    "financesTitle": "Finances",
+    "financesHelp": "C'est ici que tu vérifies où en est ton compte de versement, et que tu le complètes si Yamba ne peut pas encore t'envoyer l'argent de tes livraisons."
   },
   "suppression": {
     "entree": "Supprimer mon compte",
@@ -106,8 +108,6 @@
     "titre": "Réglages",
     "retour": "Retour",
     "carteAction": "voir mon profil public",
-    "argentTitre": "Finances",
-    "argentAide": "C'est ici que tu vérifies où en est ton compte de versement, et que tu le complètes si Yamba ne peut pas encore t'envoyer l'argent de tes livraisons.",
     "preferencesTitre": "Préférences",
     "preferencesAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct. La langue, elle, suit ton compte sur tous tes appareils — et c'est aussi celle de tes e-mails.",
     "donneesTitre": "Notifications et données",

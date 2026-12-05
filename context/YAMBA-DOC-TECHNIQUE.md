@@ -34336,3 +34336,131 @@ sur son propre code.*
 | Fiches user-ui | 896 | **896** (53 suites) |
 | Typechecks | 11/11 | **11/11** |
 | Contrats OpenAPI | inchangés | **inchangés** |
+
+---
+
+# D199 — L'argent rejoint le Suivi
+
+*Branche `feat/l-argent-rejoint-le-suivi`, 05/12/2026.*
+
+## La demande, et ce qu'elle renverse
+
+> « déplace le bloc Finances actuellement dans Réglages dans Suivi en dessous
+> de Activité »
+
+Sur le téléphone, le bloc **« Finances »** (Bilan → `/bilan`, Versements →
+`/versements`) ouvrait l'écran `parametres.tsx`, **en premier**. C'était
+l'arbitrage explicite de **D149 1B** : « la seule chose de cette page dont
+dépend le fait d'être payé ».
+
+Ce lot le renverse, et la raison tient en une phrase :
+
+> *« Réglages » est l'endroit où l'on CONFIGURE, « Suivi » l'endroit où l'on
+> regarde ce qui se passe.*
+
+« Combien vais-je recevoir » est une question hebdomadaire, pas un réglage
+qu'on pose une fois. **D149 1B avait raison sur l'importance de l'argent et
+tort sur sa maison** : mettre en premier une chose dans la mauvaise page ne la
+rend pas plus trouvable.
+
+## Les deux rangées partent ensemble
+
+« Versements » *est* une configuration, au sens strict : on y dit par quel
+compte l'argent arrive. La séparer du Bilan ferait chercher un même sujet à
+deux endroits.
+
+> *La cohérence d'un sujet l'emporte sur la pureté d'une taxonomie.*
+
+D179 lot 3a avait déjà noué les deux (« Finances dit COMBIEN, Versements dit
+PAR OÙ ») ; leur ordre interne ne bouge pas.
+
+## Le site suit — et cela recrée le défaut de D149 ter
+
+La consigne permanente l'exige : *le membre qui passe d'un écran à l'autre ne
+doit pas réapprendre où regarder* (D134 1A, D180 lot 4a).
+
+Mais sur le site, « Finances » et « Versements » vivaient dans le groupe
+**« Compte »**. Les en retirer le laissait à :
+
+| | Visiteur / Expéditeur | **Voyageur** |
+|---|---|---|
+| Profil | ✅ | ✅ |
+| Devenir Voyageur | ✅ | **masqué** (`isCarrier`) |
+| **Total** | 2 | **1** |
+
+*Un groupe d'un n'est pas un groupe, c'est un libellé qui coûte une ligne*
+(D149 ter) — et une fiche le tenait déjà, exigeant trois entrées à « Compte »
+**précisément pour cette raison**.
+
+**Mesuré avant de coder, arbitrage soumis et tranché par l'utilisateur :
+« Compte » fusionne dans « Réglages ».**
+
+```
+Suivi                     Réglages
+  Mes trajets               Profil
+  Demandes reçues           Devenir Voyageur   ← masqué si Voyageur
+  Mes envois                Sécurité
+  Finances        ← déplacé Préférences
+  Versements      ← déplacé Aide
+```
+
+Cinq entrées, quatre une fois le masquage appliqué.
+
+## Ce qui a bougé
+
+| Fichier | Changement |
+|---|---|
+| `apps/mobile/src/app/parametres.tsx` | le bloc part, avec ses deux `useTranslations` |
+| `apps/mobile/src/app/(tabs)/activity.tsx` | le bloc arrive, **après** les portes |
+| `apps/mobile/messages/{fr,en}/tabs.json` | `parametres.argentTitre/Aide` → `activity.financesTitle/Help` |
+| `apps/user-ui/src/app/[locale]/dashboard/dashboard.config.ts` | `finances` + `payouts` → groupe `activity` ; `account` fusionné dans `settingsGroup` |
+| `apps/user-ui/messages/{fr,en}/dashboard.json` | `groups.account` **supprimé** |
+
+## Quatre fiches à requalifier, pas à ajuster
+
+La règle est toujours la même : *quand une fiche a tort, on change sa NATURE*
+(D110).
+
+1. **`porte-du-compte.spec.ts`** — « Compte en garde au moins deux même quand
+   Devenir Voyageur se masque » nommait un groupe disparu. Ce qu'elle
+   protégeait n'était pas le groupe, c'était la **règle** : aucun groupe ne
+   tombe à une entrée une fois les masquages appliqués. Elle vise désormais
+   **le groupe qui porte `yamber`, quel que soit son nom** — donc indépendant
+   du prochain réarrangement.
+2. **`activite-grammaire.spec.ts`** — « DEUX blocs » devient « TROIS blocs »,
+   et la fiche épingle l'**ordre** des trois questions de l'écran.
+3. **`versements-natifs.spec.ts`** / **`bilan.spec.ts`** — la porte a changé de
+   page ; ce qu'elles gardent (atteignabilité, rien à droite, le titre lu et
+   non recopié) ne change pas d'un mot. S'y ajoute une garde neuve : la porte a
+   bien **quitté** l'ancienne page — *deux portes vers le même écran, c'est
+   deux endroits où chercher.*
+4. **`un-seul-nom-par-concept.spec.ts`** / **`vocabulaire-unique.spec.ts`** —
+   la clé a suivi le bloc, et la fiche exige maintenant que **l'ancienne n'ait
+   pas survécu** à son déménagement.
+
+Deux gardes neuves de plus : l'argent est bien dans « Suivi » **après** les
+trois destinations, et `groups.account` ne traîne plus dans les dictionnaires
+— c'est une clé **calculée**, que ni `tsc` ni le miroir FR/EN ne voient (D190
+en avait supprimé cinquante-six d'un coup pour cette raison).
+
+Contre-épreuves jouées : trois mutations, trois rouges.
+
+## Le piège évité
+
+`groups.account` et `userMenu.sections.account` sont **deux clés différentes**.
+Un grep trop large aurait supprimé la seconde, qui sert toujours au menu de
+l'en-tête (`HeaderUserMenuContent.tsx:195`). *Le détecteur de clés mortes de
+D190 avait menti deux fois pour la même raison : viser une forme au lieu d'un
+usage.*
+
+## Chiffres — MESURÉS
+
+| | Avant | Après |
+|---|---|---|
+| Groupes de navigation du site | 5 | **4** |
+| Entrées du groupe qui porte « Devenir Voyageur » | 4 (→ 3 masqué) | **5** (→ 4 masqué) |
+| Blocs de l'onglet Suivi | 2 | **3** |
+| Libellés morts dans `dashboard.json` | 1 (`groups.account`) | **0** |
+| Fiches mobile | 3 012 | **3 013** (134 suites) |
+| Fiches user-ui | 896 | **897** (53 suites) |
+| Typechecks | 11/11 | **11/11** |

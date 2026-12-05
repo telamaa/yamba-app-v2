@@ -30090,3 +30090,153 @@ PART ». Vrai jusqu'à ce lot ; faux depuis la première ligne du cron.
 - Registre **D198**, **D197** (la période partagée), **D125 1D** (le constat
   laissé sans suite), **D169 2C** (le bouton sans parcours), **D100** (l'écran
   sans mensonge).
+
+---
+
+# Chapitre — D199 : déplacer une porte, et ce que ça casse ailleurs
+
+## 1. Lire la demande, puis mesurer ce qu'elle entraîne
+
+> « déplace le bloc Finances actuellement dans Réglages dans Suivi en dessous
+> de Activité »
+
+Une phrase, un geste évident. Deux minutes de mesure ont montré qu'elle en
+entraînait un second, invisible depuis le téléphone :
+
+```sh
+grep -n 'labelKey: "account"' apps/user-ui/src/app/[locale]/dashboard/dashboard.config.ts
+# → le site range Finances et Versements dans « Compte », pas dans « Réglages »
+```
+
+Et une fiche existante disait déjà pourquoi c'était délicat :
+
+```ts
+it("« Compte » en garde au moins deux même quand « Devenir Voyageur » se masque", () => {
+  const compte = groupes().find((g) => g.nom === "account");
+  expect(compte?.entrees).toBeGreaterThanOrEqual(3);
+});
+```
+
+Retirer deux entrées à un groupe qui en a quatre, dont une se masque, le fait
+tomber à **une**. C'est exactement le défaut que D149 ter avait corrigé.
+
+> **Une fiche n'est pas seulement un garde-fou : c'est de la documentation
+> exécutable.** Celle-ci a expliqué la conséquence de la demande avant qu'on
+> l'ait codée.
+
+L'arbitrage a été posé à l'utilisateur avec la mesure, pas avec une opinion.
+
+## 2. Déplacer un bloc, c'est déplacer ce qui le nourrit
+
+Le bloc utilisait deux espaces de noms :
+
+```tsx
+const tv = useTranslations('versements');
+const tb = useTranslations('bilan');
+```
+
+Après le déplacement, `grep -c "tb("` → **0**. Deux lectures que plus rien
+n'affiche, dans un fichier qui ne compile pas moins bien pour autant
+(`noUnusedLocals` est désactivé ici).
+
+> *Un lot qui déplace une rangée déplace aussi ce qui la nourrit* — sinon la
+> page suivante hérite d'un import qu'elle ne comprend plus.
+
+Même chose pour les clés : `parametres.argentTitre` → `activity.financesTitle`.
+Le script i18n du dépôt l'a d'ailleurs dit tout seul :
+
+```
+- [mobile source] clé absente de toutes les locales : tabs.parametres.argentAide
+```
+
+## 3. Une clé calculée ne meurt pas toute seule
+
+Le libellé du groupe est lu ainsi :
+
+```tsx
+{t(`groups.${group.labelKey}`)}
+```
+
+Supprimer le groupe `account` de la configuration ne supprime pas
+`groups.account` du dictionnaire : **aucun outil ne le voit**. Ni `tsc` (le
+gabarit se type toujours), ni le miroir FR/EN de la CI (il compare les deux
+langues entre elles, donc il est vert si la clé est présente des deux côtés).
+
+D190 avait supprimé **cinquante-six** clés mortes pour cette raison. Ici, une
+seule — mais la fiche la garde maintenant :
+
+```ts
+expect(d.groups.account).toBeUndefined();
+expect(Object.keys(d.groups).sort()).toEqual(
+  ["activity", "communication", "lists", "settingsGroup"].sort()
+);
+```
+
+**Et le piège, évité de justesse :** `groups.account` et
+`userMenu.sections.account` sont **deux clés différentes**. Un `grep "account"`
+trop large aurait emporté la seconde, qui sert toujours au menu de l'en-tête.
+
+> *Le détecteur de clés mortes de D190 avait menti deux fois pour la même
+> raison : viser une FORME au lieu d'un USAGE.*
+
+## 4. Quand une fiche a tort, on change sa NATURE
+
+Quatre fiches nommaient l'ancienne organisation. La tentation est d'ajuster le
+chiffre ou le chemin. La bonne question est : **que protégeait-elle
+vraiment ?**
+
+« Compte en garde au moins deux » ne protégeait pas le groupe « Compte ». Elle
+protégeait la règle « aucun groupe ne tombe à une entrée une fois les masquages
+appliqués ». Réécrite, elle ne nomme plus aucun groupe :
+
+```ts
+// le groupe qui PORTE `yamber`, quel que soit son nom
+for (let i = 0; i < parts.length; i += 2) {
+  if (/key:\s*"yamber"/.test(parts[i + 1])) {
+    porteur = { nom: parts[i], entrees: (parts[i + 1].match(/key:\s*"/g) ?? []).length };
+  }
+}
+expect(porteur).not.toBeNull();          // un balayage qui ne trouve rien est vert pour rien
+expect(porteur?.entrees).toBeGreaterThanOrEqual(3);
+```
+
+Elle survivra au prochain réarrangement — ce que l'ancienne ne pouvait pas
+faire.
+
+## 5. Garder l'absence, pas seulement la présence
+
+Quand une porte déménage, deux choses sont à vérifier, et on n'en écrit
+souvent qu'une :
+
+```ts
+it('le téléphone y mène depuis l’onglet Suivi', …)      // ✅ la présence
+it('elle a bien QUITTÉ la page des réglages', …)        // ✅ l'absence
+```
+
+> *Deux portes vers le même écran, c'est deux endroits où chercher* — et c'est
+> le défaut que D149 avait corrigé en supprimant les pages en double. Sans la
+> seconde fiche, un copier-coller le recrée en silence.
+
+## 6. L'ordre d'un écran est une affirmation
+
+L'onglet Suivi compte désormais trois blocs, et la fiche épingle leur ordre :
+
+```ts
+expect(code.indexOf("activity.waitingTitle")).toBeLessThan(code.indexOf("activity.doorsTitle"));
+expect(code.indexOf("activity.doorsTitle")).toBeLessThan(code.indexOf("activity.financesTitle"));
+```
+
+Ce n'est pas de la mise en page : l'écran répond à trois questions, *qu'est-ce
+qui m'attend*, *où sont mes affaires*, *où en est mon argent*. Les intervertir
+changerait ce qu'il dit.
+
+## 7. Pour aller plus loin
+
+- `apps/mobile/src/app/(tabs)/activity.tsx` — les trois blocs et leurs raisons.
+- `apps/user-ui/src/app/[locale]/dashboard/dashboard.config.ts` — les quatre
+  groupes.
+- `apps/user-ui/src/lib/porte-du-compte.spec.ts` — la garde qui ne nomme plus
+  aucun groupe.
+- Registre **D199**, **D149 1B** (l'arbitrage renversé), **D149 ter** (un
+  groupe d'un), **D179 lot 3a** (bilan avant versements), **D110** (changer la
+  nature d'une fiche), **D190** (les clés mortes).
