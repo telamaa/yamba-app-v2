@@ -102,14 +102,15 @@
       "light": "Light",
       "dark": "Dark"
     },
-    "langueChamp": "Language"
+    "langueChamp": "Language",
+    "vibrationsChamp": "Vibrations"
   },
   "parametres": {
     "titre": "Settings",
     "retour": "Back",
     "carteAction": "view my public profile",
     "preferencesTitre": "Preferences",
-    "preferencesAide": "“Automatic” follows your phone's setting, and keeps following it live. Your language, on the other hand, follows your account on every device — and it's the language of your emails too.",
+    "preferencesAide": "“Automatic” follows your phone's setting, and keeps following it live. Your language, on the other hand, follows your account on every device — and it's the language of your emails too. Vibrations, like the theme, apply to this phone only.",
     "donneesTitre": "Notifications and data",
     "rappels": "Email reminders",
     "audience": "Usage measurement",

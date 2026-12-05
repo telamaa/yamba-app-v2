@@ -282,6 +282,25 @@ describe('③ « réduit » ne veut pas dire « absent », et c’est le CSS qui
     expect(s).toContain('sr-only');
     expect(nu(s)).not.toContain('navigator.vibrate');
   });
+
+  it('et le site ne propose AUCUN réglage « Vibrations » — il ne vibre pas (D217)', () => {
+    /**
+     * Le téléphone a reçu un interrupteur global des vibrations (D217), propre
+     * à l'appareil. Le site n'en a pas, et ce n'est pas un oubli : il ne vibre
+     * nulle part, par la décision que garde la fiche ci-dessus.
+     *
+     * **Un interrupteur qui ne commande rien est pire qu'absent** : il promet
+     * un effet que la page ne peut pas produire. *Un réglage sans effet est un
+     * mensonge d'interface.*
+     *
+     * La fiche est écrite dans les DEUX sens : le jour où le site vibrera
+     * vraiment, c'est elle qui rappellera qu'il lui faut aussi la ligne.
+     */
+    const reglages = nu(lire(SITE, 'src/components/dashboard/sections/SettingsSection.tsx'));
+    const vibre = /navigator\.vibrate/.test(reglages);
+    const propose = /[Vv]ibrat/.test(reglages);
+    expect(`vibre: ${vibre} · propose: ${propose}`).toBe(`vibre: ${vibre} · propose: ${vibre}`);
+  });
 });
 
 describe('④ le panneau de publication emploie la marque, et n’a plus sa coche statique', () => {

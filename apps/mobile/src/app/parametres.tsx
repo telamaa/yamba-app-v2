@@ -41,7 +41,7 @@
  * jour où une porte le sera aussi, pas avant.
  */
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale, useTranslations } from 'use-intl';
@@ -57,9 +57,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useChangementDeLangue } from '@/i18n/provider';
+import { chargerLesVibrations, reglerLesVibrations } from '@/lib/haptique';
 import { updateMyPreferences } from '@/lib/api/privacy.api';
 import { LANGUES_AFFICHEES, type SupportedLocale } from '@/lib/preference-de-langue';
 import { ORDRE_DAFFICHAGE, type ThemePreference } from '@/lib/preference-de-theme';
+import { VIBRATIONS_PAR_DEFAUT } from '@/lib/vibrations';
 import { usePreferenceDeTheme } from '@/lib/preference-de-theme-context';
 import { useSession } from '@/lib/session-context';
 import { revenir } from '@/lib/revenir';
@@ -113,6 +115,41 @@ function ContenuDesParametres() {
     setAudience(valeur);
     void updateMyPreferences({ analyticsOptIn: valeur }).catch(() => {
       setAudience(!valeur);
+    });
+  }, []);
+
+  /**
+   * **LES VIBRATIONS SONT UN RÉGLAGE DE CET APPAREIL (D217).** Comme le verrou
+   * plus bas, et contrairement aux deux bascules du bloc « Données » : une
+   * vibration est une sensation physique liée au téléphone, elle ne veut rien
+   * dire sur un autre appareil. Rien ne part au serveur.
+   *
+   * `null` signifie « le trousseau n'a pas encore répondu », pas « non » : la
+   * rangée affiche donc le DÉFAUT en attendant, jamais un interrupteur éteint
+   * qui mentirait sur ce que l'app va faire (D162 0B).
+   */
+  const [vibrations, setVibrations] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let vivant = true;
+    void chargerLesVibrations().then((actives) => {
+      if (vivant) setVibrations(actives);
+    });
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
+  /**
+   * **UNE BASCULE N'AFFICHE QUE CE QUI EST ENREGISTRÉ.** `reglerLesVibrations`
+   * rend `false` quand le trousseau refuse l'écriture : l'interrupteur revient
+   * alors en arrière, parce qu'un « éteint » affiché sur un réglage non
+   * mémorisé ferait vibrer l'app au prochain démarrage sans rien expliquer.
+   */
+  const basculerLesVibrations = useCallback((valeur: boolean) => {
+    setVibrations(valeur);
+    void reglerLesVibrations(valeur).then((tenu) => {
+      if (!tenu) setVibrations(!valeur);
     });
   }, []);
 
@@ -231,6 +268,17 @@ function ContenuDesParametres() {
                   valeur: langue.code,
                   libelle: langue.nom,
                 }))}
+              />
+              <RangeeDeReglage
+                icone="vibration"
+                libelle={t('reglages.vibrationsChamp')}
+                controle={
+                  <InterrupteurDeReglage
+                    valeur={vibrations ?? VIBRATIONS_PAR_DEFAUT}
+                    onChangeAction={basculerLesVibrations}
+                    nomAccessible={t('reglages.vibrationsChamp')}
+                  />
+                }
               />
             </BlocDeReglages>
 

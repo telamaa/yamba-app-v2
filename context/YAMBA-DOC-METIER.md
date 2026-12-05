@@ -15272,3 +15272,55 @@ plus d'un jour.
 | 4 | Passer la durée à 12 mois, prolonger | le site **et** l'app disent « 12 mois » |
 | 5 | Les alertes déjà prolongées | échéance **inchangée** |
 | 6 | Ajouter un groupe de paramètres sans le déclarer à l'ordre du document | **la génération échoue**, en le nommant |
+
+# D217 — Une vibration qui se règle — 05/12/2026
+
+Lot 1 de 4 du chantier « Remise du colis ». C'est le seul des quatre qui ne
+dépende d'aucun arbitrage d'interface : il installe la plomberie que les trois
+suivants utiliseront.
+
+Le besoin, tel qu'il a été posé : *« Ajoute dans Réglages une ligne Vibrations
+avec un interrupteur natif, activé par défaut. Ce réglage s'applique à toutes
+les vibrations de l'app, sans exception. »*
+
+**Le recensement a changé la forme du lot, pas sa direction.** La demande
+supposait de nombreux appels directs à remplacer. Il y en avait **deux** dans
+tout le dépôt — la marque de réussite et le bandeau d'annulation. Ni l'OTP, ni
+les favoris, ni aucune erreur de saisie ne vibraient. *Le dépôt avait déjà la
+discipline ; il lui manquait l'interrupteur.*
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-VIBRE-1** | Le membre peut éteindre **toutes** les vibrations de l'application, sans exception et sans chemin de contournement. |
+| **RG-VIBRE-2** | Le réglage est **activé par défaut** : il existe pour retirer un retour haptique, pas pour l'accorder. |
+| **RG-VIBRE-3** | Le réglage appartient à **l'appareil**, pas au compte : une vibration est une sensation physique liée au téléphone. |
+| **RG-VIBRE-4** | Tant que le réglage n'a pas été lu, il vaut **le défaut** — « on ne sait pas » n'est pas « non ». |
+| **RG-VIBRE-5** | « Réduire les animations » **n'éteint pas** les vibrations : une vibration n'est pas un mouvement, et c'est même le seul accusé de réception qui reste quand le mouvement est réduit. |
+| **RG-VIBRE-6** | Une vibration est demandée par son **sens** (`selection`, `success`), jamais par sa force. |
+| **RG-VIBRE-7** | Le site **ne propose pas** cette ligne : il ne vibre nulle part. Un réglage sans effet est un mensonge d'interface. |
+
+## Ce que le membre voit
+
+Dans **Réglages → Préférences**, sous « Thème » et « Langue », une ligne
+**« Vibrations »** avec un interrupteur natif — `UISwitch` sur iOS, `Switch`
+Material 3 sur Android. Le pied du bloc dit à qui appartient chaque réglage :
+« Les vibrations, comme le thème, ne valent que sur ce téléphone. »
+
+Éteint, plus rien ne vibre : ni la marque de réussite d'un trajet publié, ni
+l'accusé de retrait d'un favori — ni aucune vibration ajoutée plus tard, parce
+qu'elles passeront toutes par le même service.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir Réglages sans avoir jamais touché la ligne | l'interrupteur est **activé** |
+| 2 | Publier un trajet | la marque de réussite **vibre** |
+| 3 | Éteindre « Vibrations », publier un trajet | la marque s'affiche, **sans vibration** |
+| 4 | Éteindre, retirer un favori | le bandeau s'affiche, **sans vibration** |
+| 5 | Éteindre, fermer l'app, la rouvrir | l'interrupteur est **toujours éteint** |
+| 6 | Activer « Réduire les animations », garder « Vibrations » | l'animation disparaît, **la vibration reste** |
+| 7 | Chercher un réglage « Vibrations » sur le site | **il n'y en a pas** |
+| 8 | Ajouter un `import 'expo-haptics'` dans un écran | **la fiche rougit**, en nommant le fichier |

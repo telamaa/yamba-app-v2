@@ -79,6 +79,7 @@ export type NomDIcone =
   | 'signaler'
   | 'sortie'
   | 'telephone'
+  | 'vibration'
   | 'visage';
 
 /** Les trois vocabulaires, réunis ici et nulle part ailleurs. */
@@ -161,6 +162,11 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   signaler: { sf: 'flag', material: 'flag', ionicon: 'flag-outline' },
   sortie: { sf: 'rectangle.portrait.and.arrow.right', material: 'logout', ionicon: 'log-out-outline' },
   telephone: { sf: 'phone', material: 'call', ionicon: 'call-outline' },
+  vibration: {
+    sf: 'iphone.radiowaves.left.and.right',
+    material: 'vibration',
+    ionicon: 'phone-portrait-outline',
+  },
   visage: { sf: 'faceid', material: 'face', ionicon: 'scan-outline' },
 };
 

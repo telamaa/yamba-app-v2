@@ -36581,3 +36581,131 @@ Il **échoue** désormais, en nommant le groupe oublié — contre-essai joué.
 - **Non vu** : l'endpoint n'a pas été joué sur la pile (il demande une session
   et une alerte réelle) ; la vérification s'est faite par les fiches, le
   démarrage des six bundles et le contre-essai du générateur.
+
+# D217 — Une vibration qui se règle — 05/12/2026
+
+Branche `feat/une-vibration-qui-se-regle`. Lot 1 de 4 du chantier « Remise du
+colis » — le seul indépendant des arbitrages d'interface.
+
+## Le recensement d'abord, le code ensuite
+
+```sh
+grep -rn "expo-haptics\|Haptics\.\|Vibration\.\|navigator.vibrate" apps packages
+```
+
+Deux appelants dans tout le dépôt :
+
+| fichier | appels |
+|---|---|
+| `apps/mobile/src/components/ui/marque-de-reussite.tsx` | `AndroidHaptics.Confirm` · `notificationAsync(Success)` |
+| `apps/mobile/src/components/ui/bandeau-dannulation.tsx` | `AndroidHaptics.Clock_Tick` · `impactAsync(Light)` |
+
+Et une fiche qui gardait déjà la discipline — « *une application qui vibre à
+chaque toucher apprend au membre à ignorer ses vibrations* ». **Ce qui manquait
+n'était pas la centralisation, c'était le réglage.**
+
+## Deux modules, et c'est le découpage du thème
+
+Le dépôt a déjà ce patron depuis D147, et on ne l'invente pas :
+
+| module | nature | contenu |
+|---|---|---|
+| `apps/mobile/src/lib/vibrations.ts` | **pur, zéro import** (frontière A223) | catalogue des motifs, clé de stockage, repli |
+| `apps/mobile/src/lib/haptique.ts` | impur | **seul importateur d'`expo-haptics` du dépôt**, table de traduction, trousseau |
+
+```ts
+// vibrations.ts — la décision, en un seul endroit
+export function doitVibrer(actives: boolean | null): boolean {
+  return actives ?? VIBRATIONS_PAR_DEFAUT;
+}
+```
+
+```ts
+// haptique.ts — le réglage est lu AVANT la première vibration
+export async function vibrer(motif: MotifDeVibration): Promise<void> {
+  const permis = actives ?? (await chargerLesVibrations());
+  if (!permis) return;
+  …
+}
+```
+
+Un cache amorcé par un effet de l'écran racine aurait laissé passer une
+vibration dans la fenêtre où la lecture n'a pas répondu — c'est-à-dire **chez
+quelqu'un qui les a éteintes**. Une lecture de trousseau, une fois, coûte moins
+qu'une vibration qu'on n'a pas demandée.
+
+## Deux motifs, pas cinq
+
+La demande citait `success`, `error`, `warning`, `selection`, `celebration`.
+Seuls les deux premiers ont un appelant aujourd'hui, et le dépôt a sa règle :
+**une entrée de catalogue sans consommateur est une promesse** (D62). Les trois
+autres sont nommés dans le module avec l'écran qui les amènera (lots 3 et 4).
+
+La fiche ne fige pas la liste, elle **compte les appelants** : le jour où le lot
+3 ajoute `error`, elle reste verte s'il est appelé, et rouge sinon.
+
+## Le réglage appartient à l'appareil
+
+`stockage-local.ts` (SecureStore), clé `yamba.vibrations`, défaut `true`. Comme
+le thème et le verrou biométrique, jamais `updateMyPreferences` : une vibration
+est une sensation physique liée au téléphone, et la synchroniser demanderait un
+champ `User`, un contrat et une migration pour une préférence qui ne veut rien
+dire sur un autre appareil.
+
+`null` vaut le **défaut**, jamais le silence — D162 0B, défaut vu sur un iPhone
+réel où une lecture ratée avait supprimé pour toujours vibration ET animation.
+
+## Quatre fiches ont rougi, toutes sur un progrès
+
+| fiche | épinglait | épingle |
+|---|---|---|
+| `moment-de-reussite` | `async function confirmer` **dans la marque** | la marque **demande** `vibrer('success')` |
+| `moment-de-reussite` | `AndroidHaptics.Confirm` **dans la marque** | la marque n'importe plus `expo-haptics` |
+| `moment-de-reussite` | `expo-haptics` présent **dans la marque** | → déplacée dans le balayage |
+| `retrait-qui-se-voit` | `Clock_Tick` / `Light` **dans le bandeau** | le bandeau demande **`selection`** |
+
+Et la troisième ligne mérite d'être lue deux fois : **elle est restée VERTE au
+déménagement**, parce que le mot `expo-haptics` survivait dans le commentaire
+qui expliquait justement le déménagement. *Une fiche verte pour la mauvaise
+raison est pire qu'une fiche rouge.* Mes deux premières réécritures ont refait
+l'erreur à l'identique — on vise désormais `/^\s*import .*from 'expo-haptics'/m`,
+c'est-à-dire l'usage et non l'orthographe.
+
+## Le balayage, qui couvre ce qui n'est pas encore écrit
+
+```ts
+const importateurs = sources()
+  .filter((f) => /from\s+'expo-haptics'/.test(nu(readFileSync(f, 'utf8'))))
+  .map((f) => f.slice(SRC.length + 1));
+expect(importateurs).toEqual(['lib/haptique.ts']);
+```
+
+Contre-essai joué : un `import * as H from 'expo-haptics'` posé dans
+`components/ui/icone.tsx` fait rougir la fiche **en nommant le fichier**.
+Fichier restauré, `git diff --numstat` à zéro.
+
+Une seconde assertion refuse `Vibration.` (l'API de React Native), l'autre
+chemin possible, et une troisième prouve que le balayage a bien balayé
+(`sources().length > 200`) — *une fiche qui compte et ne trouve rien est verte
+pour la pire raison*.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 318 → 3 334** (148 suites) |
+| user-ui | **909 → 910** (54 suites) |
+| importateurs d'`expo-haptics` | 2 → **1** |
+| motifs au catalogue | **2**, et 2 appelants |
+| icônes | 69 → **70** (table totale, fiche verte) |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il **n'ajoute aucune vibration** : les deux motifs gardent exactement leurs
+  appels de plateforme, lus dans `expo-haptics@58.0.8` installé.
+- Il ne touche ni le serveur, ni le site (hors une fiche de garde), ni l'ordre
+  de l'écran de remise, qui est le lot 3.
+- **Non vu sur l'appareil** : ce Mac ne rend pas de retour haptique ; la
+  vérification s'est faite par les fiches, le contre-essai et le typecheck. La
+  recette manuelle du lot 1 tient en trois gestes (tests d'acceptation 1 à 5).

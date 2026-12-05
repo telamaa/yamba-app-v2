@@ -323,17 +323,29 @@ describe('⑤ le bandeau : accessible, et redessiné avec sa raison', () => {
     expect(sansCommentaires(composant())).toContain('bottom: ReserveBasse');
   });
 
-  it('il vibre LÉGÈREMENT, et jamais « réussi »', () => {
+  it('il demande `selection`, et jamais `success`', () => {
     /**
      * Retirer un favori n'est pas un accomplissement :
-     * `marque-de-reussite.tsx` garde `Success` pour une fin de parcours. Ici un
-     * simple accusé de geste — et les deux API sont celles du paquet installé,
-     * vérifiées plutôt que supposées.
+     * `marque-de-reussite.tsx` garde `success` pour une fin de parcours. Ici un
+     * simple accusé de geste.
+     *
+     * **D217 — CETTE FICHE ÉPINGLAIT LES DEUX APPELS DE PLATEFORME** (`Light`,
+     * `Clock_Tick`) dans ce composant, c'est-à-dire l'endroit où ils vivaient
+     * ce jour-là. Elle a rougi quand ils ont déménagé dans `@/lib/haptique` —
+     * **sur un progrès**. Ce qui survit au déménagement, et qui est la vraie
+     * règle, c'est l'INTENTION : le bandeau demande un accusé de geste, pas
+     * une réussite. *Un motif est nommé par ce qu'il VEUT DIRE, jamais par la
+     * force qu'il doit avoir* (D143, transposé de l'icône à la vibration).
+     *
+     * Que `selection` vaille bien `Clock_Tick` sur Android et `Light` sur iOS
+     * est gardé par `vibrations.spec.ts`, là où la table vit désormais.
      */
     const code = composant();
-    expect(code).toContain('ImpactFeedbackStyle.Light');
-    expect(code).toContain('AndroidHaptics.Clock_Tick');
-    expect(code).not.toContain('NotificationFeedbackType.Success');
+    expect(code).toMatch(/vibrer\('selection'\)/);
+    expect(code).not.toContain("vibrer('success')");
+    // On vise l'IMPORT, jamais le mot : il vit aussi dans le commentaire
+    // qui explique le déménagement. *On vise un usage, jamais une orthographe.*
+    expect(code).not.toMatch(/^\s*import .*from 'expo-haptics'/m);
   });
 
   it('il réutilise les décisions du dépôt plutôt que d’en inventer', () => {

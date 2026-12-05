@@ -32,12 +32,10 @@
  * **③ 44 pt DE CIBLE MINIMUM** (Apple HIG) sur l'action, même si le texte est
  * court. C'est la mesure que le dépôt applique déjà partout (D105, D101).
  */
-import * as Haptics from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 import {
   AccessibilityInfo,
   Animated,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -47,6 +45,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
+import { vibrer } from '@/lib/haptique';
 import { devraitVibrer } from '@/lib/moment-de-reussite';
 import { DUREE_DE_SORTIE_MS, gesteDeRetrait } from '@/lib/retrait-annulable';
 
@@ -59,26 +58,17 @@ type Proprietes = {
 };
 
 /**
- * Le retour haptique du retrait. **Léger, et non « réussi »** : retirer un
- * favori n'est pas un accomplissement. `marque-de-reussite.tsx` utilise
- * `Success` pour une fin de parcours ; ici c'est un simple accusé de geste.
+ * **D217 — LE RETOUR HAPTIQUE EST PASSÉ AU SERVICE.** Les deux appels de
+ * plateforme (`AndroidHaptics.Clock_Tick`, `impactAsync(Light)`) et leur
+ * `catch` silencieux vivent désormais dans `@/lib/haptique`, seul importateur
+ * d'`expo-haptics` du dépôt, qui porte aussi le réglage « Vibrations ».
  *
- * Le `catch` silencieux reprend la raison écrite dans ce fichier-là : un
- * appareil sans moteur haptique lève `UnavailabilityError`, et un retour
- * tactile absent ne doit pas casser un écran.
+ * Le motif reste **`selection`, et non `success`** : retirer un favori n'est
+ * pas un accomplissement. `marque-de-reussite.tsx` garde `success` pour une
+ * fin de parcours ; ici c'est un simple accusé de geste. *Un motif est nommé
+ * par ce qu'il VEUT DIRE, jamais par la force qu'il doit avoir* (D143,
+ * transposé de l'icône à la vibration).
  */
-async function accuserLeGeste(): Promise<void> {
-  try {
-    if (Platform.OS === 'android') {
-      await Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Clock_Tick);
-      return;
-    }
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  } catch {
-    /* Pas de moteur haptique : sans conséquence. */
-  }
-}
-
 export function BandeauDannulation({
   visible,
   message,
@@ -127,7 +117,7 @@ export function BandeauDannulation({
        * interromprait la lecture en cours) — on ANNONCE.
        */
       AccessibilityInfo.announceForAccessibility(`${message}. ${libelleDeLAction}`);
-      if (devraitVibrer(reduites)) void accuserLeGeste();
+      if (devraitVibrer(reduites)) void vibrer('selection');
     }
 
     if (!anime) {
