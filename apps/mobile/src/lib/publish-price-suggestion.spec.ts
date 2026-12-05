@@ -39,7 +39,6 @@ function duSite(champ: string): number {
 const PARIS = { countryCode: 'FR', lat: 48.8566, lng: 2.3522 };
 const DUBAI = { countryCode: 'AE', lat: 25.2048, lng: 55.2708 };
 const LYON = { countryCode: 'FR', lat: 45.764, lng: 4.8357 };
-const LOIN = new Date(2027, 0, 15);
 const MAINTENANT = new Date(2026, 10, 25, 9, 0);
 
 describe('① les modificateurs sont ceux du site', () => {
