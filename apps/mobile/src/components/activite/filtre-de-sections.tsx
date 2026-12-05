@@ -77,6 +77,21 @@ export function FiltreDeSections<S extends string>({
         values={libelles}
         selectedIndex={index}
         accessibilityLabel={nomAccessible}
+        /**
+         * **D210 — IL REMPLIT SA LARGEUR, comme le contrôle qu'il imite.**
+         *
+         * Mesuré sur la capture du 05/12 : le segment allait de **49 à 353 pt**
+         * sur 402 — centré, intrinsèque — pendant que le bloc juste dessous
+         * allait de 24 à 378. C'était le seul élément de la page à ne pas
+         * commencer à la gouttière, et **sa largeur dépendait de la longueur
+         * des mots** : en anglais il rétrécissait encore.
+         *
+         * `style` est bien dans le contrat du paquet
+         * (`@expo/ui/.../segmented-control/types.d.ts`), lu et non supposé
+         * (D202). Un `UISegmentedControl` remplit sa largeur dans le système
+         * dont on vient chercher la grammaire (D143).
+         */
+        style={styles.plein}
         // La marque teinte le segment choisi ; le reste (matériau, hauteur,
         // typographie, animation) suit le système — c'est ce qu'on vient
         // chercher en passant au natif (D143).
@@ -97,4 +112,5 @@ export function FiltreDeSections<S extends string>({
 
 const styles = StyleSheet.create({
   rangee: { paddingHorizontal: Spacing.four, paddingTop: Spacing.three },
+  plein: { width: '100%' },
 });

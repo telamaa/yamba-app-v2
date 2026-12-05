@@ -43,10 +43,12 @@ import { ApiError } from '@/lib/api/client';
 import { lireMonBilan, type Bilan } from '@/lib/api/bilan.api';
 import {
   cleDeLEtat,
+  GROUPES_DE_TOTAUX,
   inviterADevenirVoyageur,
   montantLisible,
   TEXTES_DU_ROLE,
-  totauxDuRole,
+  totauxDuGroupe,
+  type GroupeDeTotaux,
   type RoleDuBilan,
 } from '@/lib/bilan';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
@@ -146,24 +148,35 @@ export default function BilanScreen() {
             </View>
           ) : roleCourant === null ? null : (
             <View style={styles.blocs}>
-              {/* ── Les totaux, dans l'ordre décidé par le module pur ───── */}
-              <BlocDeReglages
-                titre={t(TEXTES_DU_ROLE[role].totauxTitre)}
-                pied={t(TEXTES_DU_ROLE[role].totauxAide)}>
-                {totauxDuRole(role).map((total) => (
-                  <RangeeDeReglage
-                    key={total.champ}
-                    icone={total.icone}
-                    libelle={t(total.cle)}
-                    valeur={
-                      argent(
-                        (roleCourant as unknown as Record<string, number>)[total.champ] ?? 0,
-                        roleCourant.currencyCode
-                      ) ?? undefined
-                    }
-                  />
-                ))}
-              </BlocDeReglages>
+              {/* ── Les totaux, dans l'ordre ET dans le groupe décidés par le
+                     module pur (D210). Deux temps, deux blocs : un titre de
+                     groupe est une promesse sur chacune de ses lignes, et un
+                     seul titre mentait sur deux rangées de cinq. ───────────── */}
+              {GROUPES_DE_TOTAUX.map((groupe: GroupeDeTotaux) => {
+                const totaux = totauxDuGroupe(role, groupe);
+                // Un groupe vide n'a pas de titre orphelin (D100 6A).
+                if (totaux.length === 0) return null;
+                return (
+                  <BlocDeReglages
+                    key={groupe}
+                    titre={t(TEXTES_DU_ROLE[role][`${groupe}Titre`])}
+                    pied={t(TEXTES_DU_ROLE[role][`${groupe}Aide`])}>
+                    {totaux.map((total) => (
+                      <RangeeDeReglage
+                        key={total.champ}
+                        icone={total.icone}
+                        libelle={t(total.cle)}
+                        valeur={
+                          argent(
+                            (roleCourant as unknown as Record<string, number>)[total.champ] ?? 0,
+                            roleCourant.currencyCode
+                          ) ?? undefined
+                        }
+                      />
+                    ))}
+                  </BlocDeReglages>
+                );
+              })}
 
               {/* ── L'invitation, pour qui n'a jamais rien transporté ───── */}
               {role === 'voyageur' && inviterADevenirVoyageur(bilan!.carrier) ? (

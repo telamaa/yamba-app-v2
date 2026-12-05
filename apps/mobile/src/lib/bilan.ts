@@ -51,28 +51,49 @@ export type TotalAMontrer = {
    * module est pur, le harnais d'A223 le charge.
    */
   readonly icone: NomDIcone;
+  /**
+   * **D210 — À QUEL GROUPE CE TOTAL APPARTIENT, et pourquoi ça n'est pas un
+   * détail de mise en page.**
+   *
+   * Les cinq totaux du Voyageur étaient coiffés d'un seul titre : « Ce que tu
+   * vas **recevoir** » — un futur — au-dessus de « Versé ce mois-ci » et
+   * « Versé en tout », qui sont du passé. Côté Expéditeur, l'inverse : « Ce
+   * que tu **as payé** » au-dessus de « Bloqué jusqu'à la livraison », qui
+   * n'est payé à personne.
+   *
+   * *Un titre de groupe est une promesse sur chacune de ses lignes.* Et il
+   * n'existait **aucun** titre vrai pour ces cinq lignes ensemble, parce
+   * qu'elles ne forment pas un groupe : renommer aurait déplacé le mensonge.
+   * **Quand aucun libellé n'est juste, ce n'est pas le libellé qu'il faut
+   * changer.**
+   */
+  readonly groupe: GroupeDeTotaux;
 };
+
+/** Les deux temps d'un bilan, et ils valent pour les DEUX rôles. */
+export const GROUPES_DE_TOTAUX = ['attente', 'histoire'] as const;
+export type GroupeDeTotaux = (typeof GROUPES_DE_TOTAUX)[number];
 
 export const TOTAUX_DU_VOYAGEUR: readonly TotalAMontrer[] = [
   // Ce qui n'est pas encore parti : une attente, donc une horloge.
-  { cle: 'voyageur.aVenir', champ: 'upcomingCents', principal: true, icone: 'horloge' },
+  { cle: 'voyageur.aVenir', champ: 'upcomingCents', principal: true, icone: 'horloge', groupe: 'attente' },
   // En route vers la banque : le virement est lancé.
-  { cle: 'voyageur.enAttente', champ: 'pendingCents', icone: 'banque' },
+  { cle: 'voyageur.enAttente', champ: 'pendingCents', icone: 'banque', groupe: 'attente' },
   // Retenu — un litige, une vérification : c'est un verrou, pas un retard.
-  { cle: 'voyageur.bloque', champ: 'blockedCents', icone: 'cadenas' },
+  { cle: 'voyageur.bloque', champ: 'blockedCents', icone: 'cadenas', groupe: 'attente' },
   // Ce mois-ci : une période, donc un calendrier.
-  { cle: 'voyageur.verseCeMois', champ: 'sentThisMonthCents', icone: 'calendrier' },
+  { cle: 'voyageur.verseCeMois', champ: 'sentThisMonthCents', icone: 'calendrier', groupe: 'histoire' },
   // Depuis toujours : c'est fait, et ça ne bougera plus.
-  { cle: 'voyageur.verseEnTout', champ: 'sentCents', icone: 'coche-cercle' },
+  { cle: 'voyageur.verseEnTout', champ: 'sentCents', icone: 'coche-cercle', groupe: 'histoire' },
 ];
 
 export const TOTAUX_DE_L_EXPEDITEUR: readonly TotalAMontrer[] = [
   // Bloqué jusqu'à la livraison : le même verrou, vu de l'autre côté.
-  { cle: 'expediteur.bloque', champ: 'heldCents', principal: true, icone: 'cadenas' },
+  { cle: 'expediteur.bloque', champ: 'heldCents', principal: true, icone: 'cadenas', groupe: 'attente' },
   // Ce qui est parti du moyen de paiement.
-  { cle: 'expediteur.depense', champ: 'spentCents', icone: 'carte-bancaire' },
+  { cle: 'expediteur.depense', champ: 'spentCents', icone: 'carte-bancaire', groupe: 'histoire' },
   // Ce qui est revenu : le chemin inverse.
-  { cle: 'expediteur.rembourse', champ: 'refundedCents', icone: 'rafraichir' },
+  { cle: 'expediteur.rembourse', champ: 'refundedCents', icone: 'rafraichir', groupe: 'histoire' },
 ];
 
 /**
@@ -89,14 +110,18 @@ export const TOTAUX_DE_L_EXPEDITEUR: readonly TotalAMontrer[] = [
  */
 export const TEXTES_DU_ROLE = {
   voyageur: {
-    totauxTitre: 'voyageur.totauxTitre',
-    totauxAide: 'voyageur.totauxAide',
+    attenteTitre: 'voyageur.attenteTitre',
+    attenteAide: 'voyageur.attenteAide',
+    histoireTitre: 'voyageur.histoireTitre',
+    histoireAide: 'voyageur.histoireAide',
     lignesTitre: 'voyageur.lignesTitre',
     aucuneLigne: 'voyageur.aucuneLigne',
   },
   expediteur: {
-    totauxTitre: 'expediteur.totauxTitre',
-    totauxAide: 'expediteur.totauxAide',
+    attenteTitre: 'expediteur.attenteTitre',
+    attenteAide: 'expediteur.attenteAide',
+    histoireTitre: 'expediteur.histoireTitre',
+    histoireAide: 'expediteur.histoireAide',
     lignesTitre: 'expediteur.lignesTitre',
     aucuneLigne: 'expediteur.aucuneLigne',
   },
@@ -104,6 +129,18 @@ export const TEXTES_DU_ROLE = {
 
 export function totauxDuRole(role: RoleDuBilan): readonly TotalAMontrer[] {
   return role === 'voyageur' ? TOTAUX_DU_VOYAGEUR : TOTAUX_DE_L_EXPEDITEUR;
+}
+
+/**
+ * Les totaux d'un rôle, dans un groupe, **sans changer leur ordre** — l'ordre
+ * est un arbitrage de produit (voir l'en-tête de `TotalAMontrer`), et un
+ * regroupement qui trierait le ferait sauter.
+ */
+export function totauxDuGroupe(
+  role: RoleDuBilan,
+  groupe: GroupeDeTotaux
+): readonly TotalAMontrer[] {
+  return totauxDuRole(role).filter((total) => total.groupe === groupe);
 }
 
 /**

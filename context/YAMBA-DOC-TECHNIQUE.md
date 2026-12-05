@@ -35744,3 +35744,105 @@ nulle part. *Une asymétrie non écrite se lit comme un oubli.*
   demande de **taper**, ce que `simctl` ne sait pas faire. Vérifié à la place :
   la réponse réelle du relais, les deux programmes TypeScript, 3 210 fiches, et
   le contre-essai.
+
+---
+
+# D210 — Un titre qui tient — 05/12/2026
+
+**Branche** `fix/un-titre-qui-tient` · **Portée** mobile seul.
+
+## Le constat se lit dans le dictionnaire, pas sur l'écran
+
+```json
+"voyageur": { "totauxTitre": "Ce que tu vas recevoir",
+              "verseCeMois": "Versé ce mois-ci",
+              "verseEnTout": "Versé en tout" }
+```
+
+Un titre au **futur** coiffe deux rangées au **passé**. Et le défaut est
+**symétrique** : côté Expéditeur, « Ce que tu **as payé** » coiffe « Bloqué
+jusqu'à la livraison », qui n'est payé à personne.
+
+> *Un titre de groupe est une promesse sur chacune de ses lignes.*
+
+C'est la famille de **D205** (« ce qu'un écran dit »), que ce lot-là n'avait pas
+balayée parce qu'il cherchait des **mots** et non des **groupes**.
+
+## Pourquoi un groupe, et non un renommage
+
+`TOTAUX_DU_VOYAGEUR` est une liste **plate** de cinq éléments rendue dans un
+`BlocDeReglages` unique. Le module pur connaissait l'ordre, les champs et les
+icônes (D205) — **pas l'appartenance**.
+
+Et il n'existe **aucun** titre vrai pour ces cinq lignes ensemble, parce
+qu'elles ne forment pas un groupe. Renommer aurait déplacé le mensonge d'une
+rangée à l'autre.
+
+> **Quand aucun libellé n'est juste, ce n'est pas le libellé qu'il faut
+> changer.**
+
+```ts
+export const GROUPES_DE_TOTAUX = ['attente', 'histoire'] as const;
+
+export function totauxDuGroupe(role, groupe): readonly TotalAMontrer[] {
+  return totauxDuRole(role).filter((total) => total.groupe === groupe);
+}
+```
+
+Deux temps, et ils valent pour **les deux rôles** :
+
+| | attente | histoire |
+|---|---|---|
+| Voyageur | À venir · En cours de versement · Bloqué | Versé ce mois-ci · Versé en tout |
+| Expéditeur | Bloqué jusqu'à la livraison | Dépensé · Remboursé |
+
+`totauxDuGroupe` **filtre sans trier** : l'ordre est un arbitrage de produit
+(en-tête de `TotalAMontrer`), et une fiche vérifie qu'un regroupement ne le fait
+pas sauter.
+
+## Le même fait, deux formulations qui ne disaient pas la même chose
+
+| Écran | Phrase |
+|---|---|
+| Mon bilan | « Les versements partent deux jours après **la livraison** » |
+| Versements | « …deux jours après sa **confirmation par l'Expéditeur** » |
+
+La seconde est la vraie ; la première faisait attendre le virement **deux jours
+trop tôt**. Le bilan reprend donc la phrase exacte de l'écran Versements, et
+une fiche les compare **mot pour mot** — le motif du dépôt pour une vérité
+servie à deux endroits (`pricing-example.ts`, `search-facets.ts`,
+`parcel-weight.ts`).
+
+## Le segment était le seul élément à ne pas commencer à 24 pt
+
+Mesuré sur la capture : **49 → 353 pt** sur 402, centré, intrinsèque — pendant
+que le bloc juste dessous va de **24 à 378**. Sa largeur dépendait donc de la
+longueur des mots : en anglais il rétrécissait encore.
+
+```tsx
+style={styles.plein}   // { width: '100%' }
+```
+
+`style?: StyleProp<ViewStyle>` est **dans le contrat du paquet**
+(`@expo/ui/build/community/segmented-control/types.d.ts`), **lu et non
+supposé** (D202) — et une fiche lit ce `.d.ts`, pour que le jour où `@expo/ui`
+retirera la prop, ça rougisse ici et non sur le téléphone d'un membre.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 234 → 3 252** (144 suites) |
+| nouvelle fiche | `un-titre-qui-tient.spec.ts` (18) |
+| clés de dictionnaire | +8, **−4** (les anciennes sont retirées avec leur usage) |
+| contre-essai | la fiche **rougit** si « Versé en tout » repasse en « attente » |
+| contrôle i18n | 2 langues, 31 espaces, miroir parfait |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche pas aux **quatre rangées à 0,00 €** qu'un Voyageur débutant voit
+  empilées : replier un total vide est un **choix de produit**, pas un défaut.
+- Il ne redistribue pas les rôles entre « Mon bilan » et « Versements » (le
+  prochain versement vit dans l'un, l'écran qui porte son nom dans l'autre) :
+  même arbitrage.
+- **Non vu sur appareil** : les deux écrans sont derrière la porte d'identité.

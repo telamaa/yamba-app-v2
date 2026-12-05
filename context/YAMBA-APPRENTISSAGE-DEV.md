@@ -31932,3 +31932,131 @@ Deux choses sortent de ce lot et sont **nommées** plutôt que tues :
 - **Restrictions de clé Google** : référent HTTP, bundle id iOS, empreinte
   SHA-1 Android — et pourquoi aucune de ces trois ne protège une clé embarquée
   dans un bundle JavaScript servi par Metro.
+
+---
+
+# Chapitre — D210 : quand aucun libellé n'est juste
+
+> **Ce que ce chapitre apprend.** Reconnaître un défaut de **structure**
+> déguisé en défaut de **libellé** ; typer un gabarit de clé i18n pour que le
+> compilateur le vérifie ; aplatir un dictionnaire sans écrire sa profondeur ;
+> et lire le contrat d'un paquet au lieu de le supposer.
+
+## 1. Le symptôme est un mot, la cause est une absence de groupe
+
+```json
+"totauxTitre": "Ce que tu vas recevoir",   // futur
+"verseEnTout": "Versé en tout"             // passé
+```
+
+Le réflexe est de renommer le titre. Essaie : quel titre est vrai pour
+*À venir*, *En cours de versement*, *Bloqué*, *Versé ce mois-ci* **et** *Versé
+en tout* ? « Tes montants » — qui ne dit rien. « Ton argent » — qui ne dit rien
+non plus.
+
+> **Quand aucun libellé n'est juste, ce n'est pas le libellé qu'il faut
+> changer.** L'impossibilité de nommer un ensemble est le signe qu'il n'en est
+> pas un.
+
+La donnée manquante n'était pas un mot, c'était **l'appartenance** :
+
+```ts
+export type TotalAMontrer = {
+  readonly cle: string;
+  readonly champ: string;
+  readonly icone: NomDIcone;       // descendue ici par D205
+  readonly groupe: GroupeDeTotaux; // par D210
+};
+```
+
+Chaque lot a descendu dans le module pur ce que l'écran décidait tout seul :
+d'abord l'icône (parce qu'*une icône décidée dans l'écran est une icône que la
+fiche ne peut pas lire*), puis le groupe, pour la même raison.
+
+## 2. Filtrer sans trier
+
+```ts
+export function totauxDuGroupe(role, groupe) {
+  return totauxDuRole(role).filter((total) => total.groupe === groupe);
+}
+```
+
+`filter` **préserve l'ordre**. Un `sort` ou un `reduce` dans une `Map` ne le
+garantirait pas, et l'ordre est ici un arbitrage de produit écrit dans l'en-tête
+du module. La fiche le vérifie explicitement :
+
+```ts
+const positions = cles.map((c) => plat.indexOf(c));
+expect(positions).toEqual([...positions].sort((a, b) => a - b));
+```
+
+*Une propriété qu'on obtient par chance aujourd'hui se perd demain.*
+
+## 3. Un gabarit de clé que le compilateur vérifie
+
+```tsx
+titre={t(TEXTES_DU_ROLE[role][`${groupe}Titre`])}
+```
+
+Ce n'est **pas** une clé calculée au sens de D83. `groupe` est de type
+`'attente' | 'histoire'`, donc `` `${groupe}Titre` `` a pour type
+`'attenteTitre' | 'histoireTitre'` — un littéral d'union, que TypeScript
+confronte aux clés réelles de `TEXTES_DU_ROLE[role]`.
+
+Le premier jet passait `groupe` sans l'annoter : il était inféré `any` dans le
+`.map`, le gabarit devenait `` `${any}Titre` ``, et l'indexation partait en
+`TS7053`. **Annoter le paramètre a transformé une erreur d'index en garantie.**
+
+```tsx
+{GROUPES_DE_TOTAUX.map((groupe: GroupeDeTotaux) => { … })}
+```
+
+Et la clé **finale** reste littérale dans le module pur (`'voyageur.attenteTitre'`),
+parce que le détecteur de texte mort du dépôt, lui, lit des chaînes.
+
+## 4. Aplatir un dictionnaire sans écrire sa profondeur
+
+Le premier jet de la fiche comparait les phrases sur **deux** niveaux :
+
+```ts
+Object.values(versements).flatMap((bloc) => Object.values(bloc))
+```
+
+`versements.json` en a **trois** (`etats.verified.texte`). La fiche est partie
+rouge en annonçant « ABSENTE » pour une phrase bel et bien présente — un faux
+positif, c'est-à-dire la pire sorte d'échec, celle qui pousse à désactiver la
+fiche.
+
+```ts
+const toutesLesPhrases = (valeur: unknown): string[] =>
+  typeof valeur === 'string'
+    ? [valeur]
+    : typeof valeur === 'object' && valeur !== null
+      ? Object.values(valeur).flatMap(toutesLesPhrases)
+      : [];
+```
+
+> *Une profondeur écrite en dur se périme au prochain regroupement de clés.*
+
+## 5. Lire le contrat, pas le supposer
+
+Le segment ne remplissait pas sa largeur. Avant d'ajouter une prop :
+
+```sh
+grep -n "style" node_modules/@expo/ui/build/community/segmented-control/types.d.ts
+# → 49:    style?: StyleProp<ViewStyle>;
+```
+
+Elle existe. Et la fiche **lit ce même `.d.ts`** : le jour où `@expo/ui`
+retirera la prop, ça rougira en CI et non sur le téléphone d'un membre. C'est la
+règle de D202, appliquée à une prop plutôt qu'à une API.
+
+## 6. Pour aller plus loin
+
+- **Template literal types** : `` `${T}Titre` `` quand `T` est une union, et
+  pourquoi un `any` au milieu d'un gabarit le réduit à `string`.
+- **`UISegmentedControl`** et `Row` de Jetpack Compose : les deux remplissent
+  leur conteneur par défaut ; c'est l'hôte React Native qui les laisse
+  intrinsèques.
+- **Les listes groupées d'iOS** : le titre et le pied appartiennent au *groupe*,
+  jamais à une rangée — ce que `BlocDeReglages` encode depuis D149.
