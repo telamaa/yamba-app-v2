@@ -34,13 +34,21 @@ export function getLocationFlexibilityShortLabel(
   radiusKm: number | null,
   copy: CreateTripCopy
 ): string {
+  /**
+   * D230 (3a) — **CETTE FONCTION RENDAIT UNE CHAÎNE VIDE** pour tout rayon hors
+   * de sa liste figée (5, 10, 15, 20) : l'aperçu public affichait alors un lieu
+   * SANS sa souplesse, sans rien signaler. *Le dernier `return` d'une cascade
+   * n'est pas un cas, c'est un fourre-tout* — la leçon d'A224 lot 3, ici sur une
+   * liste de nombres au lieu d'un `NaN`.
+   *
+   * Le libellé est désormais CALCULÉ : il tient pour n'importe quel rayon, y
+   * compris ceux que les trajets déjà publiés portent et que le catalogue ne
+   * propose plus.
+   */
   if (flexibility === "EXACT") return copy.flexExact;
   if (flexibility === "CITY_WIDE") return copy.flexCityWide;
-  if (flexibility === "RADIUS") {
-    if (radiusKm === 5) return copy.flexRadius5;
-    if (radiusKm === 10) return copy.flexRadius10;
-    if (radiusKm === 15) return copy.flexRadius15;
-    if (radiusKm === 20) return copy.flexRadius20;
+  if (flexibility === "RADIUS" && typeof radiusKm === "number" && radiusKm > 0) {
+    return copy.flexRadius(radiusKm);
   }
   return "";
 }

@@ -32,6 +32,7 @@
  *     et des coordonnées du lieu, que le relais Places (A211) ne rend pas
  *     encore. Lot suivant, avec la décision qui va avec.
  */
+import { memeSouplesse, souplesseDOuverture, souplessesPour } from '@/lib/exchange-radius';
 
 /* ── Le vocabulaire du contrat ─────────────────────────────────────────── */
 
@@ -118,42 +119,38 @@ export type LieuBrouillon = {
  * aussi ce qui garde l'état stable quand on change d'avis deux fois.
  */
 export function lieuxParDefaut(mode: TransportMode): LieuBrouillon[] {
+  // D230 (3a) — la souplesse d'ouverture se LIT, elle ne se recopie pas : ce
+  // fichier posait 10 km en dur, et c'est exactement le genre de nombre qui
+  // reste quand la liste change autour de lui.
+  const zone = souplesseDOuverture('CITY_AREA');
   if (mode === 'CAR') {
-    return [{ kind: 'CITY_AREA', actif: true, details: '', flexibility: 'RADIUS', radiusKm: 10 }];
+    return [{ kind: 'CITY_AREA', actif: true, details: '', ...zone }];
   }
   const principal: LocationKind = mode === 'PLANE' ? 'AIRPORT' : 'TRAIN_STATION';
   return [
-    { kind: principal, actif: true, details: '', flexibility: 'EXACT', radiusKm: null },
-    { kind: 'CITY_AREA', actif: false, details: '', flexibility: 'RADIUS', radiusKm: 10 },
+    { kind: principal, actif: true, details: '', ...souplesseDOuverture(principal) },
+    { kind: 'CITY_AREA', actif: false, details: '', ...zone },
   ];
 }
 
 /**
- * Les souplesses proposées pour un lieu, selon sa NATURE.
+ * D230 (3a) — LES SOUPLESSES ONT DÉMÉNAGÉ dans `@/lib/exchange-radius.ts`,
+ * dupliqué à l'octet près avec le site et comparé par une fiche.
  *
- * Un aéroport ou une gare est un point : « exact » y veut dire quelque chose,
- * et un rayon de 20 km autour d'une gare n'est plus une gare. Une zone de
- * ville, elle, n'a pas de point : lui proposer « exact » serait proposer un
- * choix qui ne veut rien dire — c'est pour cela que la liste dépend du lieu
- * plutôt que d'être la même partout (le site propose les cinq au même
- * endroit, dont deux absurdes selon la carte).
+ * Elles vivaient ICI pour le téléphone et dans `LocationCard.tsx` pour le site,
+ * et **les deux listes avaient divergé** : le site proposait un rayon de 15 km
+ * que le téléphone ignorait. *Un contrat se vérifie dans les DEUX sens* — et
+ * une liste écrite deux fois finit toujours par être deux listes.
+ *
+ * Les deux noms français restent et délèguent : ils sont lus par l'écran des
+ * lieux et par trois fiches, et un renommage de confort n'est pas une
+ * amélioration (même arbitrage que `forfaitActif` en D228).
  */
 export function flexibilitesPour(
-  kind: LocationKind
+  kind: LocationKind,
+  courante?: { flexibility: LocationFlexibility; radiusKm: number | null } | null
 ): readonly { flexibility: LocationFlexibility; radiusKm: number | null }[] {
-  if (kind === 'CITY_AREA') {
-    return [
-      { flexibility: 'RADIUS', radiusKm: 5 },
-      { flexibility: 'RADIUS', radiusKm: 10 },
-      { flexibility: 'RADIUS', radiusKm: 20 },
-      { flexibility: 'CITY_WIDE', radiusKm: null },
-    ];
-  }
-  return [
-    { flexibility: 'EXACT', radiusKm: null },
-    { flexibility: 'RADIUS', radiusKm: 5 },
-    { flexibility: 'RADIUS', radiusKm: 10 },
-  ];
+  return souplessesPour(kind, courante ?? null);
 }
 
 /** Deux souplesses sont la même quand leur nature ET leur rayon coïncident. */
@@ -161,7 +158,7 @@ export function memeFlexibilite(
   a: { flexibility: LocationFlexibility; radiusKm: number | null },
   b: { flexibility: LocationFlexibility; radiusKm: number | null }
 ): boolean {
-  return a.flexibility === b.flexibility && (a.radiusKm ?? null) === (b.radiusKm ?? null);
+  return memeSouplesse(a, b);
 }
 
 /* ── Le brouillon ──────────────────────────────────────────────────────── */

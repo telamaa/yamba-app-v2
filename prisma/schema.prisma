@@ -502,7 +502,7 @@ type TripLocationPoint {
   kind        LocationKind
   details     String?
   flexibility LocationFlexibility
-  radiusKm    Int? // uniquement défini quand flexibility = RADIUS (5, 10, 15, 20)
+  radiusKm    Int? // uniquement défini quand flexibility = RADIUS. D230 (3a) : les valeurs OFFERTES vivent dans exchange-radius.ts (2/5 pour un point, 3/10 pour une zone) ; ce commentaire disait « 5, 10, 15, 20 », qui décrivait le SITE et pas le téléphone.
 }
 
 model Trip {

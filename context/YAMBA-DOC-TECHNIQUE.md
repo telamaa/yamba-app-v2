@@ -38216,3 +38216,131 @@ CI était verte).
 | contrats OpenAPI | — | **inchangés** |
 
 Aucun service, aucun contrat, aucune migration.
+
+---
+
+# D230 — Les rayons d'un seul domicile — 05/12/2026
+
+*Lot **3a** de 4 du chantier « lieux d'échange ». Branche
+`feat/rayons-dun-seul-domicile`. Aucun champ de base, aucun contrat, aucune
+migration.*
+
+## Le constat se COMPTE
+
+| | rayons proposés pour une zone de ville |
+|---|---|
+| site | 5 · 10 · **15** · 20 · toute la ville |
+| téléphone | 5 · 10 · 20 · toute la ville |
+| `prisma/schema.prisma` | « 5, 10, 15, 20 » — **il décrivait le site** |
+
+**Le 15 km n'existait que d'un côté.** Troisième fois que ce dépôt paie la
+famille D100/D101/D102 : *un contrat se vérifie dans les DEUX sens — ce que
+chaque client sait émettre, et ce qu'il sait lire.*
+
+## La cause n'était pas dans la liste, elle était dans le LIBELLÉ
+
+```ts
+// téléphone — une clé PARAMÉTRÉE
+"RADIUS": "{km, number} km"
+
+// site — quatre clés FIGÉES
+flexRadius5, flexRadius10, flexRadius15, flexRadius20
+```
+
+Ajouter un rayon coûtait **une clé** d'un côté et **rien** de l'autre.
+
+> *Un libellé qui demande une clé par valeur fait diverger les listes qu'il
+> nomme.*
+
+Le site a donc une **fonction** désormais : `flexRadius(km)`. Un rayon ne
+demande plus de clé, et la fiche interdit le retour en arrière
+(`not.toMatch(/flexRadius\d+\s*:/)`).
+
+## Les valeurs, revues avec leur justification
+
+| lieu | avant | après | pourquoi |
+|---|---|---|---|
+| **point** (aéroport, gare) | exact · 5 · 10 | exact · **2** · **5** | 2 km = l'emprise d'une gare et de ses sorties ; 5 km = un aéroport entier (Roissy fait ~4 km de bout en bout). **Au-delà, ce n'est plus la gare**, et le libellé mentirait. |
+| **zone de ville** | 5 · 10 · 15 · 20 · ville | **3** · **10** · ville | 3 km = un quartier (~35 min à pied) ; 10 km = une ville dense de part en part. |
+
+**Le 15 et le 20 disparaissent** : entre 10 et 20 km, l'Expéditeur ne décide pas
+autrement. *Un choix qui ne change pas une décision est un choix de trop.*
+
+## La garde du lot : ce qui est enregistré ne disparaît pas de l'écran
+
+Des trajets publiés portent 15 ou 20 km.
+
+```ts
+souplessesPour(kind, courante)   // le catalogue, PLUS la valeur courante
+```
+
+Sans ce second terme, le formulaire rouvert n'aurait montré **aucune** option
+cochée, et le premier cran aurait posé silencieusement une autre valeur.
+
+> C'est le symétrique exact de D99 3C : non pas *un contrôle qui affiche une
+> valeur qu'il n'applique pas*, mais **un contrôle qui n'affiche pas la valeur
+> qu'il applique**.
+
+La valeur rescapée est posée **en fin de liste** : plus recommandée, toujours
+atteignable. Une souplesse **absurde** pour la nature du lieu (« exact » sur une
+zone) n'est en revanche **pas** rescapée — la rescaper la rendrait choisissable.
+
+La fiche porte son **contre-essai** : le catalogue seul ne contient pas 20, donc
+sans le second terme rien ne serait sélectionné.
+
+## La souplesse d'ouverture se LIT
+
+`lieuxParDefaut` posait `radiusKm: 10` en dur — *exactement le nombre qui reste
+quand la liste change autour de lui*. Il appelle maintenant
+`souplesseDOuverture(kind)`, et une zone s'ouvre sur son rayon **le plus
+serré** :
+
+> *Ouvrir sur le plus large ferait publier une approximation que personne n'a
+> choisie* — et élargir est un geste, alors que resserrer après coup suppose
+> qu'on ait remarqué le réglage.
+
+## Un défaut latent trouvé en chemin
+
+```ts
+// TripPublicPreview.tsx, AVANT
+if (radiusKm === 5)  return copy.flexRadius5;
+if (radiusKm === 10) return copy.flexRadius10;
+if (radiusKm === 15) return copy.flexRadius15;
+if (radiusKm === 20) return copy.flexRadius20;
+return "";            // ← tout le reste
+```
+
+**L'aperçu public rendait une chaîne VIDE** pour tout autre rayon : le lieu
+s'affichait **sans sa souplesse**, sans rien signaler.
+
+> *Le dernier `return` d'une cascade n'est pas un cas, c'est un fourre-tout* —
+> la leçon d'A224 lot 3 (`formatExpiresIn` et son `NaN`), ici sur une liste de
+> nombres au lieu d'une comparaison.
+
+## La garde de bout en bout : ce que l'écran propose, le serveur l'accepte
+
+```ts
+it("les bornes sont bien celles que le serveur écrit — lues à l'exécution", () => {
+  const schema = readFileSync('…/trip-service/src/schemas/trip.schema.ts', 'utf8');
+  expect(corps).toMatch(/radiusKm:\s*z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\)/);
+});
+```
+
+> *Une valeur que l'écran propose et que le serveur refuse est un refus qui
+> arrive après le geste.* Le fichier du serveur est **lu à l'exécution**, jamais
+> importé (D93 : un import à travers une frontière de projet est une dépendance
+> de build).
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 439 / 155 | **3 456 / 156** |
+| user-ui | 949 / 57 | **955 / 58** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+
+## Ce que le lot ne fait pas
+
+La borne à deux lieux, le modèle enrichi (adresse, coordonnées), la
+confidentialité et l'autocomplétion d'adresse sont **3b, 3c et 3d**.

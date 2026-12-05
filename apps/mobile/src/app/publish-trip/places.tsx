@@ -8,10 +8,14 @@
  *
  * TROIS CHOSES QUE LE SITE NE FAIT PAS.
  *
- * ① Les souplesses dépendent du LIEU (`flexibilitesPour`). Le site propose
- *    les cinq partout : « exact » sur une zone de ville ne veut rien dire
- *    (une zone n'a pas de point), et « toute la ville » sur un aéroport non
- *    plus. Un choix qui ne veut rien dire se choisit quand même.
+ * ① Les souplesses dépendent du LIEU. « Exact » sur une zone de ville ne veut
+ *    rien dire (une zone n'a pas de point), et « toute la ville » sur un
+ *    aéroport non plus. Un choix qui ne veut rien dire se choisit quand même.
+ *
+ *    **D230 (3a) — la règle a déménagé** dans `@/lib/exchange-radius.ts`,
+ *    dupliqué à l'octet près avec le site : les deux fronts ne proposaient pas
+ *    les mêmes rayons (le site avait un 15 km que le téléphone ignorait), et
+ *    les valeurs ont été revues avec leur justification.
  *
  * ② Les titres nomment les VILLES du trajet (« À Paris, on te remet le
  *    colis ») : les deux groupes sont autrement indiscernables, et c'est
@@ -257,7 +261,11 @@ function Carte({
             {t('places.flexibility')}
           </ThemedText>
           <View style={styles.chips}>
-            {flexibilitesPour(lieu.kind).map((option) => {
+            {/* D230 (3a) — la souplesse COURANTE est passée à la liste : un
+                trajet publié avec 20 km (un rayon que le catalogue ne propose
+                plus) doit rester sélectionné et lisible, sinon le premier cran
+                poserait silencieusement une autre valeur. */}
+            {flexibilitesPour(lieu.kind, lieu).map((option) => {
               const actif = memeFlexibilite(option, lieu);
               const libelle =
                 option.flexibility === 'RADIUS'

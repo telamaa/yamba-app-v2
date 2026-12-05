@@ -50,6 +50,7 @@ import {
   type Manque,
   type PublishDraft,
 } from '@/lib/publish-trip';
+import { souplesseDOuverture } from '@/lib/exchange-radius';
 
 const MOBILE = resolve(__dirname, '../..');
 const TRIP = resolve(MOBILE, '../trip-service');
@@ -206,9 +207,17 @@ describe('③ les lieux proposés d’office suivent le mode', () => {
   });
 
   it('en voiture : la ville seule, dans un rayon', () => {
+    // D230 (3a) — le NOMBRE se LIT, il ne se recopie pas. Cette fiche figeait
+    // « 10 », qui était le rayon d'ouverture d'une zone jusqu'à ce que D230
+    // revoie les valeurs. *Une fiche qui fige un nombre dérivé rougit pour la
+    // bonne raison, mais elle ne dit pas laquelle* — elle épingle désormais la
+    // RÈGLE (« une zone s'ouvre sur son rayon le plus serré »).
     const lieux = lieuxParDefaut('CAR');
     expect(lieux).toHaveLength(1);
-    expect(lieux[0]).toMatchObject({ kind: 'CITY_AREA', flexibility: 'RADIUS', radiusKm: 10 });
+    expect(lieux[0]).toMatchObject({
+      kind: 'CITY_AREA',
+      ...souplesseDOuverture('CITY_AREA'),
+    });
   });
 
   it('une carte éteinte garde un rayon cohérent — jamais un `RADIUS` sans kilomètres', () => {

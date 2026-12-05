@@ -15827,3 +15827,48 @@ trajet, au moment précis où le Voyageur est le plus disponible pour le faire.
 | 11 | Refermer la feuille de partage sans envoyer | **aucune erreur affichée** |
 | 12 | Publier **sans** aller-retour possible | pas de carte « Et le retour ? », « Voir mon trajet » devient l'action principale |
 | 13 | Mêmes gestes **sur le site** (Chrome, puis `prefers-reduced-motion`) | même séquence, mêmes durées |
+
+---
+
+# D230 — Les rayons d'un seul domicile — 05/12/2026
+
+## Le besoin
+
+Le Voyageur dit où l'échange se fait, et avec quelle **souplesse** : au point
+exact, dans un rayon, ou partout dans la ville. **Les deux fronts ne lui
+proposaient pas les mêmes rayons** — le site en avait un de plus (15 km) — et
+certaines valeurs ne voulaient rien dire (20 km « autour de la gare » n'est plus
+une gare).
+
+## Les règles
+
+- **RG-LIE-10** — Les souplesses proposées dépendent de la **nature du lieu** :
+  un point (aéroport, gare) a « exact » et des rayons serrés ; une zone de ville
+  a des rayons et « toute la ville », jamais « exact ».
+- **RG-LIE-11** — Les rayons : **2 et 5 km** pour un point, **3 et 10 km** pour
+  une zone. Les valeurs 15 et 20 km sont retirées.
+- **RG-LIE-12** — **Une souplesse déjà enregistrée reste proposée et
+  sélectionnée**, même si elle ne figure plus au catalogue. Elle est présentée
+  en dernier.
+- **RG-LIE-13** — Un lieu neuf s'ouvre sur « exact » (un point) ou sur le
+  **rayon le plus serré** (une zone).
+- **RG-LIE-14** — Les deux fronts proposent **exactement la même liste**.
+
+## Ce que cela ne change PAS
+
+Aucun trajet déjà publié n'est modifié : les rayons de 15 et 20 km restent en
+base, restent affichés, restent appliqués à la recherche. Ils ne sont simplement
+plus **proposés** à un nouveau réglage.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Créer un trajet en **avion**, écran des lieux | « Exact », « 2 km », « 5 km » — **pas** « toute la ville » |
+| 2 | Idem, le second lieu (zone de ville) | « 3 km », « 10 km », « Toute la ville » — **pas** « Exact » |
+| 3 | Comparer la liste **site / téléphone** | **identiques**, option par option |
+| 4 | Ouvrir un trajet **publié avec 20 km** et l'éditer | « 20 km » est **affiché et coché**, en dernier |
+| 5 | Ne rien toucher et enregistrer | le rayon est **toujours 20 km** |
+| 6 | Créer un trajet **en voiture** | la zone s'ouvre sur **3 km** |
+| 7 | Aperçu public d'un trajet à 20 km (site) | la souplesse est **écrite**, pas vide |
+| 8 | Basculer en anglais | « 3 km radius », « Whole city » |
