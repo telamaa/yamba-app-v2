@@ -43,6 +43,33 @@ export function estimateShipperTotalCents(
   return { transportCents, serviceCents, totalCents: transportCents + serviceCents };
 }
 
+/**
+ * D228 — CE QU'UN SUPPLÉMENT DE FAMILLE COÛTE EN MONNAIE, sur le colis de
+ * référence.
+ *
+ * Un Voyageur ne sait pas ce que « +20 % » fait à une facture : il décide d'un
+ * pourcentage sans jamais voir d'euros, et l'Expéditeur, lui, ne voit que des
+ * euros. *Un pourcentage ne se décide pas, il se constate en monnaie.*
+ *
+ * Le supplément porte sur le TRANSPORT (D14/CAT-03, appliqué dans PRC-01), donc
+ * la commission suit mécaniquement — c'est pourquoi on soustrait deux TOTAUX et
+ * non deux transports : le nombre rendu est bien l'écart que l'Expéditeur paie,
+ * plancher de commission compris.
+ */
+export function familySurchargeExtraCents(
+  pricePerKgCents: number,
+  surchargePct: number,
+  weightKg: number = PRICING_EXAMPLE_PARAMS.exampleWeightKg
+): number {
+  if (!(pricePerKgCents > 0) || !(surchargePct > 0)) return 0;
+  const sans = estimateShipperTotalCents(pricePerKgCents, weightKg);
+  const avec = estimateShipperTotalCents(
+    Math.round(pricePerKgCents * (1 + surchargePct / 100)),
+    weightKg
+  );
+  return Math.max(avec.totalCents - sans.totalCents, 0);
+}
+
 /** D81 — le plancher, en kilos : la seule formulation vraie sur tous les corridors. */
 export const BILLING_FLOOR_KG = PRICING_EXAMPLE_PARAMS.billingFloorKg;
 

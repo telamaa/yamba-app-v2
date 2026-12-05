@@ -238,12 +238,25 @@ export type CreateTripCopy = {
   fairPriceHigh: string;
   priceAnchor: (median: string, low: string, high: string) => string;
   gaugeLow: string;
+  /** D227 — les trois zones nommées, leur conséquence, et le geste qui applique. */
+  zoneBas: string;
+  zoneJuste: string;
+  zoneHaut: string;
+  adviceBas: string;
+  adviceJuste: string;
+  adviceHaut: string;
+  applyAdvised: (value: string) => string;
+  gaugeEstimate: string;
+  shipperPays: (kg: number, total: string) => string;
   gaugeMedian: string;
   gaugeHigh: string;
   families: string;
   bags: string;
-  checkedBag23: string;
-  cabinBag12: string;
+  /** D228 — le libellé d'une franchise de bagage, choisi par `bagLabelKey`. */
+  bagLabel: (key: string) => string;
+  prohibitedLink: string;
+  prohibitedList: string;
+  surchargeInMoney: (amount: string, kg: number) => string;
   bagConsumes: (kg: number) => string;
   netGain: string;
   yourOffer: string;
@@ -258,7 +271,7 @@ export type CreateTripCopy = {
   capacityHint: string;
   familiesHint: string;
   bagsHint: string;
-  familiesAllAccepted: string;
+  familiesAllAccepted: (count: number) => string;
   accepted: string;
   refused: string;
   addSurcharge: string;

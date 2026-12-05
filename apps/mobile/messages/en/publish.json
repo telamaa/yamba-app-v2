@@ -93,11 +93,21 @@
     "capacityValue": "Capacity: {value} kg",
     "floorHint": "Minimum billed: {kg, number} kg.",
     "gainBarHint": "net, if everything goes",
-    "market": "Market: {median}",
-    "verdictJuste": "Fair price",
-    "verdictBas": "Below market",
-    "verdictHaut": "Above market",
-    "gaugeLabel": "Market range: {low} to {high}, your price {price}"
+    "gaugeLabel": "Your price {price} — {zone}. Advised range: {low} to {high}.",
+    "zone": {
+      "bas": "Below market",
+      "juste": "In the market",
+      "haut": "Above market"
+    },
+    "advice": {
+      "bas": "Attractive price: you should get more requests.",
+      "juste": "Well placed: this is the rate Shippers expect on this route.",
+      "haut": "Above market: you may get fewer requests."
+    },
+    "advisedRange": "Advised between {low} and {high}",
+    "advisedChip": "{value} advised",
+    "estimation": "Estimate",
+    "shipperPays": "A {kg, number} kg parcel will cost the Shipper {total}, commission included."
   },
   "families": {
     "title": "What you accept",
@@ -108,20 +118,34 @@
     "stepDownSurcharge": "Lower the surcharge",
     "stepUpSurcharge": "Raise the surcharge",
     "surchargeName": "Surcharge of {pct, number}%",
-    "allAccepted": "All accepted",
+    "allAccepted": "You accept all {count, number} allowed families.",
     "refusedCount": "{count, plural, one {# refused} other {# refused}}",
     "surchargedCount": "{count, plural, one {# surcharged} other {# surcharged}}",
     "bagsTitle": "Whole bag",
     "bagsSubtitle": "A flat price for a suitcase.",
-    "checkedBag": "Checked",
-    "cabinBag": "Cabin",
     "bagFranchise": "{kg, number} kg",
     "bagPlaceholder": "Price",
     "bagPerKg": "{value}",
     "bagSuspended": "You need {kg, number} kg of capacity.",
     "bagNone": "No flat rate",
     "adjust": "Adjust",
-    "hide": "Collapse"
+    "hide": "Collapse",
+    "prohibitedLink": "What is never allowed",
+    "surchargeInMoney": "That is {amount} more for a {kg, number} kg parcel.",
+    "bagNames": {
+      "checked": {
+        "neutral": "23 kg bag",
+        "PLANE": "Hold (23 kg)",
+        "TRAIN": "Large suitcase (23 kg)",
+        "CAR": "Boot (23 kg)"
+      },
+      "cabin": {
+        "neutral": "12 kg bag",
+        "PLANE": "Cabin (12 kg)",
+        "TRAIN": "Hand luggage (12 kg)",
+        "CAR": "Cabin space (12 kg)"
+      }
+    }
   },
   "places": {
     "title": "Where you hand over",

@@ -41,6 +41,7 @@ import {
   SURCHARGE_PCT_RANGE,
   bagEquivalentPerKg,
   estimateNetGain,
+  prixConseilleDuCorridor,
   getDefaultLocationsForMode,
   getFairPriceVerdict,
   isBagActive,
@@ -60,7 +61,15 @@ import {
   SliderField,
 } from "../TripPricingUi";
 import LocationsSection from "../LocationsSection";
-import { BILLING_FLOOR_KG, formatMoney, formatPerKg } from "@/lib/pricing-example";
+import { bagLabelKey } from "@/lib/bag-products";
+import {
+  BILLING_FLOOR_KG,
+  PRICING_EXAMPLE_PARAMS,
+  estimateShipperTotalCents,
+  formatMoney,
+  formatMoneyFromCents,
+  formatPerKg,
+} from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
 export default function StepConditions({
@@ -87,6 +96,8 @@ export default function StepConditions({
       ? getFairPriceVerdict(draft.pricePerKg, suggestion)
       : null;
   const netGain = estimateNetGain(draft);
+  /** D227 — le prix conseillé, déjà ramené à un cran du champ. */
+  const advised = prixConseilleDuCorridor(suggestion);
   const capacity = typeof draft.capacityKg === "number" ? draft.capacityKg : 0;
 
   /* ── Pré-remplissage (D15 : la suggestion guide, le Voyageur ajuste) ──
@@ -157,7 +168,23 @@ export default function StepConditions({
 
   /* ── Résumés des accordéons ── */
   const tag = intlTagFor(isFr ? "fr" : "en");
-  const familiesSummary = summarizeFamilyConditions(draft.familyConditions, isFr) ?? copy.familiesAllAccepted;
+  /**
+   * D228 — le brouillon du site écrit le mode en minuscules (« plane »), le
+   * contrat en majuscules (« PLANE »). La traduction se fait ICI, une fois :
+   * `bagLabelKey` ne connaît que le vocabulaire du CONTRAT, puisqu'il est
+   * dupliqué à l'octet près avec le téléphone, qui n'a que celui-là.
+   */
+  const modeDuTrajet =
+    draft.transportMode === "plane"
+      ? "PLANE"
+      : draft.transportMode === "train"
+        ? "TRAIN"
+        : draft.transportMode === "car"
+          ? "CAR"
+          : null;
+  const familiesSummary =
+    summarizeFamilyConditions(draft.familyConditions, isFr) ??
+    copy.familiesAllAccepted(PARCEL_FAMILIES.length);
   const bagsCount =
     (isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ? 1 : 0) +
     (isBagActive(draft.cabinBag12Price, CABIN_BAG_KG, draft.capacityKg) ? 1 : 0);
@@ -192,15 +219,37 @@ export default function StepConditions({
         price={draft.pricePerKg}
         suggestion={suggestion}
         verdict={verdict}
+        advised={advised}
+        onApplyAdvisedAction={(value) => setDraft((prev) => ({ ...prev, pricePerKg: value }))}
         labels={{
           low: copy.gaugeLow,
           median: copy.gaugeMedian,
           high: copy.gaugeHigh,
-          ok: copy.fairPriceOk,
-          tooLow: copy.fairPriceLow,
-          tooHigh: copy.fairPriceHigh,
+          zone:
+            verdict === "bas" ? copy.zoneBas : verdict === "haut" ? copy.zoneHaut : copy.zoneJuste,
+          advice:
+            verdict === "bas"
+              ? copy.adviceBas
+              : verdict === "haut"
+                ? copy.adviceHaut
+                : copy.adviceJuste,
+          apply: copy.applyAdvised(formatPerKg(advised, tag)),
+          estimate: copy.gaugeEstimate,
         }}
       />
+      {/* D227 ④ — le prix vu d'EN FACE. Le gain ne bouge pas d'un centime :
+          la commission est payée par l'Expéditeur EN SUS (D16/COM-01), le
+          prix du Voyageur est déjà son net. */}
+      <p className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+        {copy.shipperPays(
+          PRICING_EXAMPLE_PARAMS.exampleWeightKg,
+          formatMoneyFromCents(
+            estimateShipperTotalCents(Math.round((typeof draft.pricePerKg === "number" ? draft.pricePerKg : 0) * 100))
+              .totalCents,
+            tag
+          )
+        )}
+      </p>
       <div className="-mt-1 flex items-center gap-1 text-[12px] text-slate-500 dark:text-slate-400">
         {copy.priceAnchor(formatPerKg(suggestion.median, tag), formatMoney(suggestion.low, tag), formatPerKg(suggestion.high, tag))}
         <InfoHint label={copy.whyThisPrice}>
@@ -284,6 +333,15 @@ export default function StepConditions({
           </div>
         </Accordion>
 
+        {/* D228 — le lien vers ce qui est INTERDIT. Il ne quitte pas le
+            formulaire : le tunnel de création perdrait son brouillon de vue. */}
+        <details className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
+            {copy.prohibitedLink}
+          </summary>
+          <p className="mt-1">{copy.prohibitedList}</p>
+        </details>
+
         {/* ═══ ▸ Bagage entier — forfait (PRC-04) ═══ */}
         <Accordion
           title={copy.bags}
@@ -295,7 +353,7 @@ export default function StepConditions({
           <div className="space-y-2">
             <BagFlatRateRow
               icon={BAG_ICONS.checked}
-              label={copy.checkedBag23}
+              label={copy.bagLabel(bagLabelKey("CHECKED_BAG_23KG", modeDuTrajet))}
               hint={copy.bagConsumes(CHECKED_BAG_KG)}
               equivalent={eqChecked !== null ? copy.bagEquivalent(formatPerKg(eqChecked, tag)) : null}
               disabledReason={capacity < CHECKED_BAG_KG ? copy.bagNeedsCapacity(CHECKED_BAG_KG) : null}
@@ -305,7 +363,7 @@ export default function StepConditions({
             />
             <BagFlatRateRow
               icon={BAG_ICONS.cabin}
-              label={copy.cabinBag12}
+              label={copy.bagLabel(bagLabelKey("CABIN_BAG_12KG", modeDuTrajet))}
               hint={copy.bagConsumes(CABIN_BAG_KG)}
               equivalent={eqCabin !== null ? copy.bagEquivalent(formatPerKg(eqCabin, tag)) : null}
               disabledReason={capacity < CABIN_BAG_KG ? copy.bagNeedsCapacity(CABIN_BAG_KG) : null}

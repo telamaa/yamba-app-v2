@@ -122,8 +122,14 @@ describe('② le pas-à-pas reste dans le monde réel', () => {
   });
 
   it('il ne fabrique pas de 10.500000000000002', () => {
+    // D227 — le NOMBRE de crans se DÉDUIT des bornes, il ne se recopie pas.
+    // Ce test disait « 30 », qui valait pour un plancher de 5 €/kg et qui est
+    // devenu faux le jour où D227 l'a posé à 3. *Une fiche qui fige un nombre
+    // dérivé rougit pour la bonne raison, mais elle ne dit pas laquelle* :
+    // elle le calcule désormais, et c'est la BORNE qui est l'assertion.
+    const crans = Math.round((PRIX_MAX_PAR_KG - PRIX_MIN_PAR_KG) / PRIX_PAS_PAR_KG);
     let prix = PRIX_MIN_PAR_KG;
-    for (let i = 0; i < 30; i += 1) prix = cranPrix(prix, 1);
+    for (let i = 0; i < crans; i += 1) prix = cranPrix(prix, 1);
     expect(prix).toBe(PRIX_MAX_PAR_KG);
     expect(String(prix)).not.toContain('000000');
   });

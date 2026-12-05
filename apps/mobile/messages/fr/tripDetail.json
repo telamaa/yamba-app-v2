@@ -41,11 +41,23 @@
       "TOYS_CHILDCARE": "Jouets & puériculture",
       "MISC_ACCESSORIES": "Accessoires & divers"
     },
-    "checkedBag": "Bagage en soute 23 kg",
-    "cabinBag": "Bagage cabine 12 kg",
     "estimateShort": "≈ {price} pour un colis de {kg, number} kg, tout compris",
     "priceDetails": "Détails du prix",
-    "refusedFamilies": "Familles refusées"
+    "refusedFamilies": "Familles refusées",
+    "bagNames": {
+      "checked": {
+        "neutral": "Bagage 23 kg",
+        "PLANE": "Soute (23 kg)",
+        "TRAIN": "Grande valise (23 kg)",
+        "CAR": "Coffre (23 kg)"
+      },
+      "cabin": {
+        "neutral": "Bagage 12 kg",
+        "PLANE": "Cabine (12 kg)",
+        "TRAIN": "Bagage à main (12 kg)",
+        "CAR": "Habitacle (12 kg)"
+      }
+    }
   },
   "categories": {
     "title": "Ce que propose {firstName}",

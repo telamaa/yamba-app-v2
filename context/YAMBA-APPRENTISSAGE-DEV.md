@@ -34030,3 +34030,385 @@ C'est la même famille que les commentaires qu'on dépouille avant de chercher :
 - D126 dans le registre : *ce qu'un contrôle requis peut attraper, il doit
   l'attraper* — typer une clé de catalogue transforme un renommage en erreur de
   compilation.
+
+---
+
+# D227 — La jauge : un défaut qui n'est dans aucun des deux fichiers
+
+*Chapitre sur un bug qu'aucune relecture ne pouvait trouver, et sur la forme de
+test qui le trouve.*
+
+## 1. Le défaut : une contradiction entre deux fichiers tous les deux justes
+
+Deux constantes, dans deux fichiers, écrites à des mois d'intervalle :
+
+```ts
+// apps/user-ui/src/lib/pricing-corridors.ts
+const DOMESTIC_RATIO = 0.55;      // un trajet intérieur coûte moins cher au kilo
+const DOMESTIC_MIN = 3;
+
+// apps/mobile/src/lib/publish-pricing.ts
+export const PRIX_MIN_PAR_KG = 5; // le plus bas que le Voyageur puisse saisir
+```
+
+Relisez-les séparément : **les deux sont défendables.** Un trajet Toulouse → Lyon
+à 3,20 €/kg, c'est le marché du GP ; un plancher à 5 €/kg, c'est un garde-fou
+contre le bradage. Leur **rencontre**, elle, produit ceci :
+
+```
+fourchette conseillée : [2,90 ; 3,67]
+crans saisissables    :  5,00  5,50  6,00 … 20,00
+intersection          :  ∅
+```
+
+La jauge affichait donc « Au-dessus du marché » **pour les 35 valeurs possibles
+du champ**. Un signal qui ne varie jamais n'est pas un signal.
+
+> **La leçon de méthode, et elle est générale :** quand un défaut n'est dans
+> aucun des deux fichiers, aucune relecture ne le trouve, parce que la relecture
+> lit **un** fichier à la fois. Ce qui le trouve, c'est une assertion sur leur
+> **produit cartésien**.
+
+## 2. La forme de test qui attrape cela : le balayage de la rencontre
+
+```ts
+it("aucun corridor ne laisse la fourchette hors de portée", () => {
+  const horsDePortee: string[] = [];
+  for (const a of pays) for (const b of pays) for (const km of distances) {
+    const { base } = corridorBasePerKg(a, b, km);
+    const f = { bas: base * 0.9, mediane: base, haut: base * 1.15, precis: true };
+    if (!fourchetteAtteignable(f, BORNES)) horsDePortee.push(`${a}→${b} à ${km} km`);
+  }
+  expect(horsDePortee).toEqual([]);
+});
+```
+
+Trois détails qui font la différence entre cette fiche et une fiche décorative :
+
+**① Elle collecte, elle n'interrompt pas.** `expect(x).toBe(true)` dans la boucle
+aurait rougi au premier corridor et caché les 23 autres. Un tableau de noms dit
+*lesquels*, et un `toEqual([])` imprime la liste entière dans le message
+d'échec. *Une assertion booléenne vous fait rejouer pour savoir quoi.*
+
+**② Elle se garde elle-même.**
+
+```ts
+it("le balayage balaie bien 256 corridors", () => { expect(pays.length).toBe(16); });
+```
+
+Un balayage dont la liste se vide passe au vert sans rien avoir vérifié — le pire
+des verts. Toute fiche qui **compte** doit prouver qu'elle a compté (A224 lot 5).
+
+**③ Elle porte son contre-essai.**
+
+```ts
+it("CONTRE-ESSAI — avec l'ancien plancher de 5 €/kg, le corridor domestique sort", () => {
+  expect(fourchetteAtteignable(f, { min: 5, max: 20, pas: 0.5 })).toBe(false);
+  expect(fourchetteAtteignable(f, BORNES)).toBe(true);
+});
+```
+
+*Une garde qui n'a jamais rougi n'est pas une garde, c'est une intention*
+(D166 bis). Le contre-essai montre, dans la fiche elle-même, l'état du monde où
+elle rougit.
+
+## 3. Arithmétique de cran : pourquoi `ceil` et pas `round`
+
+```ts
+const depart = Math.max(fourchette.bas, bornes.min);
+const crans  = Math.ceil((depart - bornes.min) / bornes.pas - 1e-9) * bornes.pas + bornes.min;
+```
+
+On cherche **le premier cran ≥ bas**, donc `ceil` et jamais `round` : un arrondi
+au plus proche pourrait rendre un cran *sous* la fourchette et répondre « oui »
+à tort.
+
+Le `- 1e-9` traite le cas limite où `(depart - min) / pas` vaut exactement un
+entier **en arithmétique réelle** mais `3.0000000000000004` en flottant :
+`ceil` sauterait alors un cran. *Un epsilon dans un `ceil` n'est pas de la
+superstition, c'est la reconnaissance que `0.1 + 0.2 !== 0.3`.*
+
+Même raison pour `dejaConseille` :
+
+```ts
+dejaConseille: Math.abs(prix - conseille) < 0.005
+```
+
+Deux flottants issus de deux chemins de calcul ne sont jamais égaux au bit près.
+Comparer avec `===` laisserait un bouton « appliquer le prix conseillé » affiché
+alors qu'il ne ferait rien — **un bouton qui ment**.
+
+## 4. Animer une position en pourcentage en React Native
+
+```ts
+const glisse = useRef(new Animated.Value(position)).current;
+const gauche = glisse.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+```
+
+Trois choses à savoir, et la doc les dit :
+
+- **`useNativeDriver: false` est obligatoire ici.** Le pilote natif ne sait
+  animer que `transform` et `opacity` ; `left` en pourcentage reste sur le fil
+  JS. Acceptable **parce qu'il n'y a qu'un repère** et aucune animation
+  concurrente — ce n'est pas une règle générale.
+- **On rend la fonction de nettoyage.** `return () => mouvement.stop()` : un cran
+  de plus avant la fin reprend depuis la position courante au lieu d'empiler deux
+  animations sur la même `Animated.Value`.
+- **Le réglage d'accessibilité ne supprime pas l'information.**
+
+```ts
+if (animationsReduites) { glisse.setValue(position); return; }
+```
+
+*Le réglage demande de ne rien faire BOUGER, pas de retirer ce qui informe*
+(D162). Le repère est posé au bon endroit, sans trajet.
+
+## 5. Pourquoi le module n'importe RIEN
+
+`price-gauge.ts` est **dupliqué à l'octet près** entre `apps/mobile/src/lib/` et
+`apps/user-ui/src/lib/`, et une fiche compare les deux fichiers avec
+`Buffer.equals`. Un `import` serait un **chemin**, et deux fronts n'ont pas les
+mêmes chemins : le fichier cesserait d'être duplicable.
+
+C'est pourquoi le module ne connaît ni `PriceSuggestion` (le type du site) ni
+`Fourchette` (celui du téléphone) : chaque front **traduit** à sa frontière, en
+un seul endroit :
+
+```ts
+// côté site
+export function fourchetteDe(s: PriceSuggestion): Fourchette {
+  return { bas: s.low, mediane: s.median, haut: s.high, precis: s.precise };
+}
+```
+
+Et la fiche qui vérifie l'absence d'import **vise un usage, pas une
+orthographe** :
+
+```ts
+expect(source).not.toMatch(/^\s*import\s/m);   // ✅
+expect(source).not.toContain('import');        // ❌ — l'en-tête EXPLIQUE pourquoi
+                                               //      il n'y a pas d'import
+```
+
+Ce piège a été payé **quatre fois** dans ce dépôt, dont deux dans la même heure
+le 05/12.
+
+## 6. Deux copies identiques ne garantissent pas une règle juste
+
+La comparaison d'octets garde **l'ÉGALITÉ** des deux fichiers. Elle ne dit rien
+de leur **justesse** : une règle fausse des deux côtés reste verte.
+
+C'est exactement ce qu'A224 avait mesuré (« D99 → D102 ont mis leurs correctifs
+sur le web et aucun n'était gardé directement, seulement par RICOCHET »). D'où
+**deux fiches**, une par front, et la seconde garde ce que le site décide
+lui-même : **ses bornes de saisie**.
+
+## 7. Pour aller plus loin
+
+- `Animated` et le pilote natif :
+  <https://reactnative.dev/docs/animated#using-the-native-driver>
+- D81 dans le registre : le plancher en kilos, et l'exemple à 3,50 €/kg qui a
+  servi de preuve ici.
+- COM-01 / COM-03 dans `YAMBA-REGLES-METIER-V2.md` : la commission est payée par
+  l'Expéditeur **en sus**, et le Voyageur ne voit que son net. C'est ce qui rend
+  fausse la demande « affiche le gain net après commission ».
+- A224 lot 5, `recensement.spec.ts` : c'est lui qui a rougi à la minute où
+  `price-gauge.ts` est apparu dans `src/lib` sans fiche. *Une liste des modules
+  que personne ne surveille vaut mieux qu'un seuil de couverture.*
+
+---
+
+# D228 — `flex: 1`, ou pourquoi un mot se coupe
+
+*Chapitre sur trois choses : ce que `flex` fait vraiment, une clé i18n que
+personne ne voit, et la question à se poser avant de créer une donnée.*
+
+## 1. `flex: 1` n'est pas « prends ta part »
+
+En React Native comme en CSS, `flex: 1` est un **raccourci de trois
+propriétés** :
+
+```
+flex: 1   ⟺   flexGrow: 1   flexShrink: 1   flexBasis: 0%
+```
+
+Le piège est `flexBasis: 0%`. Il dit : **« ta taille de départ est zéro, oublie
+ton contenu »**. Les trois pastilles partent donc de 0 et se partagent la
+largeur en **tiers exacts** — « Oui » et « Supplément » reçoivent la même place,
+alors que l'un fait trois lettres et l'autre dix.
+
+Et `flexShrink: 1` autorise à descendre **sous** la taille naturelle : c'est lui
+qui transforme « Supplément » en « Supplémen / t ».
+
+Le remède dit exactement ce qu'on veut :
+
+```ts
+flexGrow: 1,        // partage la place RESTANTE
+flexShrink: 0,      // mais ne descends jamais sous ta taille naturelle
+flexBasis: 'auto',  // et ta taille de départ, c'est ton CONTENU
+```
+
+plus, sur le conteneur :
+
+```ts
+flexWrap: 'wrap',   // s'il ne reste plus la place, passe à la ligne
+```
+
+**Mesure qui transforme l'intuition en diagnostic** (iPhone 390 pt de large) :
+
+```
+390 − 2×16 (gouttière) − 2×16 (padding de carte) − 2×12 (écarts) = 302
+302 ÷ 3 = 100 pt par pastille, − 2×12 de padding = 76 pt de texte
+« Supplément » à la taille de corps par défaut ≈ 78 pt
+```
+
+Deux points d'écart. **Et le rapport empire à chaque cran de Dynamic Type**,
+parce que le texte grandit et pas la largeur de l'écran.
+
+> **Ce qu'il ne faut PAS faire** : `numberOfLines={1}`. Il remplace une coupure
+> par des points de suspension. *On ne corrige pas un texte tronqué en le
+> tronquant mieux.*
+
+## 2. La clé i18n calculée : l'angle mort parfait
+
+```tsx
+{t(`families.bagNames.${bagLabelKey('CHECKED_BAG_23KG', draft.mode)}`)}
+```
+
+Cette clé n'existe **qu'à l'exécution**. Elle traverse donc :
+
+| contrôle | pourquoi il ne la voit pas |
+|---|---|
+| `tsc` | un **gabarit** (`template literal`) se type toujours en `string` |
+| contrôle i18n de la CI | il compare **FR et EN entre eux** : une clé absente **des deux** passe |
+| les fiches | ce harnais ne **rend** aucun composant (frontière A223) |
+
+Une clé manquante ne jette pas : `next-intl` et `use-intl` affichent **le chemin
+de la clé** à l'utilisateur. C'est le défaut de D83, qui avait coûté 58 fiches.
+
+La parade tient en une constante exportée **à côté de la fonction qui calcule** :
+
+```ts
+export const BAG_LABEL_KEYS: readonly string[] = [
+  'checked.neutral', 'checked.PLANE', 'checked.TRAIN', 'checked.CAR',
+  'cabin.neutral',   'cabin.PLANE',   'cabin.TRAIN',   'cabin.CAR',
+];
+```
+
+et **trois** fiches, pas une :
+
+1. les huit existent et ne sont pas vides, **dans chaque locale** ;
+2. elles rendent **huit libellés DISTINCTS** — un dictionnaire qui recopierait
+   le même mot huit fois passerait la fiche ① en étant exactement le défaut
+   qu'on corrige ;
+3. `bagLabelKey` ne rend **jamais** une clé hors du catalogue, quel que soit ce
+   qu'on lui passe (`null`, `'plane'` en minuscules, `'BOAT'`).
+
+La ③ est celle qui vaut le plus : elle rend le **repli** explicite au lieu de le
+supposer.
+
+## 3. Avant de créer une donnée, cherche le MOT
+
+Le cadrage demandait « adapte les options de bagage au mode de transport ». La
+lecture naïve : trois listes de produits, donc une énumération par mode, donc un
+champ de plus, donc une migration, donc un snapshot qui change de forme.
+
+La lecture juste commence par une question : **qu'est-ce qui est VENDU ?** Une
+franchise de 23 kg. Une grande valise. Cela existe en train et en voiture. Ce
+qui était faux n'était pas le produit, **c'était le mot**.
+
+```ts
+export function bagLabelKey(product, mode) {
+  const famille = product === 'CHECKED_BAG_23KG' ? 'checked' : 'cabin';
+  if (mode !== 'PLANE' && mode !== 'TRAIN' && mode !== 'CAR') return `${famille}.neutral`;
+  return `${famille}.${mode}`;
+}
+```
+
+Neuf lignes, aucune migration, aucun contrat touché, le snapshot immuable des
+Bookings intact.
+
+> *Avant de créer une donnée, on vérifie si ce qui manque n'est pas un mot.*
+
+**Et le repli est une décision, pas un défaut.** Quand le mode est inconnu — une
+liste de réservations qui ne le porte pas —, on rend le libellé **neutre**
+(« Bagage 23 kg »), qui n'est jamais faux, plutôt que celui de l'avion, qui l'est
+deux fois sur trois. *Dans le doute, le mot qui reste juste quelle que soit la
+réponse.*
+
+## 4. Un nom de clé qui existait déjà : le conflit chaîne / dossier
+
+```jsonc
+"offer": {
+  "bags": "Bagage entier — forfait",     // une PHRASE
+  "bags": { "checked": { … } }           // ❌ impossible : un DOSSIER
+}
+```
+
+Un chemin i18n ne peut pas être à la fois une valeur et un objet. D'où
+`bagNames` — et **des deux côtés**, même là où `bags` était libre :
+
+> *Un nom qui diffère d'un front à l'autre est une divergence qui attend son
+> heure.*
+
+## 5. Une règle qui vivait en double
+
+```ts
+// téléphone                      // site
+export function forfaitActif(…)   export function isBagActive(…)
+```
+
+Même règle (RG-B-29 : un forfait est actif si son prix est posé **et** que la
+capacité contient la franchise), deux écritures, deux fichiers, deux fronts.
+
+Elle vit maintenant dans `bag-products.ts`, et les deux anciens noms
+**délèguent** :
+
+```ts
+export function isBagActive(price: number | "", bagKg: number, capacityKg: number | "") {
+  return bagActive(price === "" ? null : price, bagKg, capacityKg === "" ? null : capacityKg);
+}
+```
+
+Deux raisons de garder les noms plutôt que de renommer partout : ils sont lus
+par trois écrans et quatre fiches, et **un renommage de confort n'est pas une
+amélioration**. La fonction qui reste fait une seule chose utile : **traduire le
+vide du formulaire** (`""`) en vide du domaine (`null`). C'est une frontière, et
+une frontière mérite une fonction.
+
+Et la fiche ne compare pas deux appels bien choisis, elle **balaie le domaine** :
+
+```ts
+for (const prix of [null, 0, 1, 40])
+  for (const capacite of [null, 0, 11, 12, 22, 23, 30])
+    expect(forfaitActif(prix, 23, capacite)).toBe(bagActive(prix, 23, capacite));
+```
+
+*Une comparaison de sorties ne prend que les cas auxquels on a pensé* — sauf
+quand on prend tout le domaine.
+
+## 6. Un pourcentage se constate en monnaie
+
+```ts
+export function familySurchargeExtraCents(pricePerKgCents, surchargePct, weightKg = 2) {
+  const sans = estimateShipperTotalCents(pricePerKgCents, weightKg);
+  const avec = estimateShipperTotalCents(Math.round(pricePerKgCents * (1 + surchargePct / 100)), weightKg);
+  return Math.max(avec.totalCents - sans.totalCents, 0);
+}
+```
+
+**Pourquoi deux TOTAUX et non deux transports ?** Parce que le supplément porte
+sur le transport (D14/CAT-03), que la commission se calcule **sur** le transport,
+et qu'elle a un **plancher** (3 €). Soustraire deux transports donnerait un
+nombre que l'Expéditeur ne verra jamais sur sa facture.
+
+*Un nombre affiché à l'un doit être le nombre payé par l'autre.*
+
+## 7. Pour aller plus loin
+
+- `flex` en React Native, et la différence avec le CSS :
+  <https://reactnative.dev/docs/flexbox#flex>
+- D83 dans le registre : les clés calculées du paiement, 58 fiches pour fermer
+  le même angle mort.
+- D102 : les libellés de familles lus dans l'espace de noms voisin plutôt que
+  recopiés — la même pratique que la liste des interdits ici.
