@@ -351,3 +351,79 @@ est l'assertion.
 | **`FACEBOOK_APP_ID` / `_SECRET`** | client et serveur prêts depuis le 01/12 |
 | **Le domaine public HTTPS** | il débloque le lien universel (D214) **et** le lien dans le partage de D229 |
 | **Les 64 branches distantes** | le classifieur refuse `--delete-branch` |
+
+---
+
+## 7. ADDENDUM — le lot 3 a reçu son GO, et il est LIVRÉ
+
+*Écrit après coup, le même soir. Le § 3 ci-dessus reste tel quel : il est
+l'audit sur lequel le GO a été donné, et **un document qui réécrit sa propre
+proposition après l'avoir exécutée perd la trace de ce qui a été décidé**.*
+
+### Les quatre PR
+
+| PR | décision | ce qu'elle fait |
+|---|---|---|
+| **#565** | **D230** | les rayons d'un seul domicile — le 15 km n'existait que sur le site |
+| **#566** | **D231** | un principal, un alternatif — l'ordre est le rôle, le doublon est refusé |
+| **#567** | **D232** | le nom est public, la rue ne l'est pas — **la fuite est fermée** |
+| **#568** | **D233** | l'adresse qui se choisit — le site appelle enfin le relais |
+
+**Les quatre sont vertes sur les 22 contrôles**, les 21 requis vérifiés **par
+nom**. Elles sont empilées : **fusionner dans l'ordre 565 → 566 → 567 → 568.**
+
+### Les quatre arbitrages du § 3.7, tranchés
+
+| question | réponse retenue | où |
+|---|---|---|
+| deux lieux, ou deux lieux ACTIFS ? | **ce qui est ENVOYÉ** — le brouillon garde les retirés avec leurs réglages | D231 (1A) |
+| que devient `details` ? | **conservé**, et il devient la part PRIVÉE du lieu | D232 (1B) |
+| l'arrondi public des coordonnées ? | **sans objet** — le public ne reçoit **aucune** coordonnée | D232 (3B) |
+| la cohérence bloque-t-elle ? | **elle avertit**, et se tait sur une absence | D233 (3A) |
+
+> Le troisième a changé de nature en cours de route, et c'est la bonne surprise
+> du chantier : la proposition parlait d'**arrondir** les coordonnées publiques ;
+> la liste blanche de D232 a rendu la question caduque — *ce qui n'est pas
+> public n'est pas abrégé, il est absent.*
+
+### Ce qui a été REFUSÉ, avec sa raison
+
+**La carte de prévisualisation** (D233 5A). Trois faits : ce qu'elle
+confirmerait est déjà écrit en toutes lettres ; elle demanderait une dépendance
+native, donc une construction EAS **que ce Mac ne peut ni produire ni
+regarder** ; et elle demanderait des coordonnées côté client que D232 venait de
+retirer du public. **Elle redevient possible le jour où une construction signée
+existe.**
+
+### Deux dettes trouvées en chemin, nommées, non corrigées
+
+1. **La CI ne vérifie pas le typage des routes du téléphone.**
+   `apps/mobile/.expo/types/router.d.ts` est généré et gitignoré ; **mesuré** en
+   le retirant : sans lui, `tsc` passe. Une route mal orthographiée n'est
+   attrapée qu'en local.
+2. **`CityAutocomplete` charge toujours Google dans le navigateur.** D233 a
+   ouvert la dette (le lieu d'échange passe par le relais) ; la bascule des
+   villes est le lot suivant — *un lot qui ferme une dette en ouvre une autre
+   s'il remplace tout d'un coup.*
+
+### Ce que ce Mac n'a toujours PAS vu
+
+Les gestes du lot 3 s'ajoutent aux six du § 4. Les plus importants :
+
+| № | à regarder | lot |
+|---|---|---|
+| 7 | ouvrir un trajet publié **avec 20 km** et l'éditer — la valeur doit rester cochée | D230 |
+| 8 | retirer l'alternatif, le **rajouter** — les réglages doivent revenir | D231 |
+| 9 | publier avec une précision, ouvrir l'annonce **déconnecté** — elle ne doit pas y être | D232 |
+| 10 | **couper le réseau** et taper trois lettres — la phrase doit promettre une sortie | D233 |
+
+Leurs cahiers complets sont dans **`YAMBA-DOC-METIER.md`** : 8 gestes pour D230,
+12 pour D231, 10 pour D232, 11 pour D233.
+
+### L'état, horodaté
+
+| | |
+|---|---|
+| PR ouvertes | **#559 → #568**, soit **dix** |
+| ordre de fusion | 559 → 560 → 561 → 562 → 563 → 564 → 565 → 566 → 567 → 568 |
+| plateforme | mobile **3 494** / 157 · user-ui **977** / 60 · trip-service **577** / 38 · deal-service **799** / 54 |
