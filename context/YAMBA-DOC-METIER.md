@@ -15642,3 +15642,74 @@ recette iPhone tournait contre l'arbre de travail.
 | 1 | Ajouter un job à `ci.yml` sans le nommer dans `CLAUDE.md` | **la CI rougit**, en nommant le job |
 | 2 | Retirer un job de `ci.yml` en le laissant cité | **la CI rougit** |
 | 3 | Confronter le tableau de `CLAUDE.md` à `gh pr checks <pr>` | les deux listes **coïncident**, nom par nom |
+
+---
+
+# D227 — La jauge de positionnement du prix — 05/12/2026
+
+## Le besoin
+
+Un Voyageur qui publie un trajet pose un tarif **à l'aveugle**. Trop bas, il
+laisse de l'argent ; trop haut, il ne reçoit aucune demande — et dans les deux
+cas, personne ne le lui dit. La jauge existante lui répondait « au-dessus du
+marché » **quel que soit son prix** sur tout trajet intérieur européen, parce que
+le plancher du formulaire (5 €/kg) était au-dessus du haut de la fourchette
+conseillée (3,67 €/kg).
+
+## Les règles
+
+- **RG-PRX-30** — Le prix minimum saisissable par le Voyageur passe de **5 à
+  3 €/kg** sur les deux fronts. *(Borne métier modifiée — arbitrage signalé.)*
+- **RG-PRX-31** — **La fourchette conseillée doit toujours être atteignable.**
+  Pour tout corridor, au moins un prix saisissable tombe entre le bas et le haut
+  de la fourchette. Une borne de saisie qui exclut la fourchette rend le conseil
+  muet.
+- **RG-PRX-32** — La jauge **conseille, elle ne bloque pas**. Aucun prix dans les
+  bornes n'est refusé, aucun avertissement bloquant, aucune pénalité au
+  classement (PRC-06 inchangé).
+- **RG-PRX-33** — Trois zones : **en dessous du marché**, **dans le marché**,
+  **au-dessus du marché**. La zone courante est **écrite**, jamais signifiée par
+  la seule couleur, et chaque zone porte **une phrase de conséquence**.
+- **RG-PRX-34** — Quand aucun code pays n'est connu, la jauge s'affiche **marquée
+  « Estimation »**. Elle ne se tait plus : *ce qui trompe n'est pas un chiffre de
+  repli, c'est son silence sur sa nature.*
+- **RG-PRX-35** — Le prix conseillé proposé d'un geste est **toujours un cran
+  saisissable**. Un geste qui poserait une valeur que le champ refuse ensuite de
+  reproduire met l'écran dans un état inatteignable.
+- **RG-PRX-36** — L'écran affiche **ce que l'Expéditeur paiera** pour le colis de
+  référence (2 kg), commission comprise. **Le gain du Voyageur reste son net**
+  (COM-01 / COM-03 / D16, INCHANGÉS) : la commission s'ajoute au-dessus, elle ne
+  se retranche pas.
+
+## Ce que cela ne change PAS — et c'était demandé
+
+- **La commission reste à 12 %, payée par l'Expéditeur en sus.** Le cadrage
+  demandait « le gain net après la commission de 15 % » : le taux est de 12 %
+  (D16) et la commission n'est pas prélevée sur le Voyageur (COM-01). L'afficher
+  ainsi amputerait de 12 % un nombre qui est déjà le net.
+- **Aucune jauge sur les suppléments de famille.** Un supplément est un
+  pourcentage appliqué à un prix déjà positionné : il n'a pas de corridor, donc
+  pas de marché, donc pas de médiane.
+
+## Écart de règles CONSTATÉ, non corrigé
+
+Un colis réservé peut peser jusqu'à **50 kg** ; la capacité d'un trajet est
+plafonnée à **30 kg** et la recherche plafonne le colis à 30 kg. **Un colis de 31
+à 50 kg ne tient donc dans aucun trajet publiable.** Correction = changement de
+contrat public, lot séparé.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Trajet **intérieur** (Toulouse → Lyon), ouvrir « Ton prix, tes kilos » | le prix d'ouverture est **dans le marché**, pas au-dessus |
+| 2 | Descendre au minimum | le champ accepte **3,00 €/kg** |
+| 3 | Monter le prix cran par cran | le repère **glisse**, la zone change de nom, la phrase change |
+| 4 | « Réduire les animations » actif | le repère est **au bon endroit, sans trajet** |
+| 5 | Toucher le repère conseillé (mobile) / le bouton (site) | le prix devient le conseillé, le bouton **disparaît** |
+| 6 | Ville saisie **à la main** (sans code pays) | la jauge s'affiche, marquée **« Estimation »** |
+| 7 | VoiceOver / TalkBack sur la jauge | prix, **zone** et fourchette sont lus |
+| 8 | Thème clair **et** sombre | la zone peinte et le repère restent visibles |
+| 9 | Lire la ligne sous la jauge | « Un colis de 2 kg coûtera … à l'Expéditeur » |
+| 10 | Lire le gain dans la barre du bas | **inchangé** — il est déjà net |
+| 11 | Trajet long-courrier (Paris → Dubaï) | la fourchette est atteignable, le conseillé est « dans le marché » |

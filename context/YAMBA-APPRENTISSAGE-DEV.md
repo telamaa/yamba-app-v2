@@ -34030,3 +34030,188 @@ C'est la même famille que les commentaires qu'on dépouille avant de chercher :
 - D126 dans le registre : *ce qu'un contrôle requis peut attraper, il doit
   l'attraper* — typer une clé de catalogue transforme un renommage en erreur de
   compilation.
+
+---
+
+# D227 — La jauge : un défaut qui n'est dans aucun des deux fichiers
+
+*Chapitre sur un bug qu'aucune relecture ne pouvait trouver, et sur la forme de
+test qui le trouve.*
+
+## 1. Le défaut : une contradiction entre deux fichiers tous les deux justes
+
+Deux constantes, dans deux fichiers, écrites à des mois d'intervalle :
+
+```ts
+// apps/user-ui/src/lib/pricing-corridors.ts
+const DOMESTIC_RATIO = 0.55;      // un trajet intérieur coûte moins cher au kilo
+const DOMESTIC_MIN = 3;
+
+// apps/mobile/src/lib/publish-pricing.ts
+export const PRIX_MIN_PAR_KG = 5; // le plus bas que le Voyageur puisse saisir
+```
+
+Relisez-les séparément : **les deux sont défendables.** Un trajet Toulouse → Lyon
+à 3,20 €/kg, c'est le marché du GP ; un plancher à 5 €/kg, c'est un garde-fou
+contre le bradage. Leur **rencontre**, elle, produit ceci :
+
+```
+fourchette conseillée : [2,90 ; 3,67]
+crans saisissables    :  5,00  5,50  6,00 … 20,00
+intersection          :  ∅
+```
+
+La jauge affichait donc « Au-dessus du marché » **pour les 35 valeurs possibles
+du champ**. Un signal qui ne varie jamais n'est pas un signal.
+
+> **La leçon de méthode, et elle est générale :** quand un défaut n'est dans
+> aucun des deux fichiers, aucune relecture ne le trouve, parce que la relecture
+> lit **un** fichier à la fois. Ce qui le trouve, c'est une assertion sur leur
+> **produit cartésien**.
+
+## 2. La forme de test qui attrape cela : le balayage de la rencontre
+
+```ts
+it("aucun corridor ne laisse la fourchette hors de portée", () => {
+  const horsDePortee: string[] = [];
+  for (const a of pays) for (const b of pays) for (const km of distances) {
+    const { base } = corridorBasePerKg(a, b, km);
+    const f = { bas: base * 0.9, mediane: base, haut: base * 1.15, precis: true };
+    if (!fourchetteAtteignable(f, BORNES)) horsDePortee.push(`${a}→${b} à ${km} km`);
+  }
+  expect(horsDePortee).toEqual([]);
+});
+```
+
+Trois détails qui font la différence entre cette fiche et une fiche décorative :
+
+**① Elle collecte, elle n'interrompt pas.** `expect(x).toBe(true)` dans la boucle
+aurait rougi au premier corridor et caché les 23 autres. Un tableau de noms dit
+*lesquels*, et un `toEqual([])` imprime la liste entière dans le message
+d'échec. *Une assertion booléenne vous fait rejouer pour savoir quoi.*
+
+**② Elle se garde elle-même.**
+
+```ts
+it("le balayage balaie bien 256 corridors", () => { expect(pays.length).toBe(16); });
+```
+
+Un balayage dont la liste se vide passe au vert sans rien avoir vérifié — le pire
+des verts. Toute fiche qui **compte** doit prouver qu'elle a compté (A224 lot 5).
+
+**③ Elle porte son contre-essai.**
+
+```ts
+it("CONTRE-ESSAI — avec l'ancien plancher de 5 €/kg, le corridor domestique sort", () => {
+  expect(fourchetteAtteignable(f, { min: 5, max: 20, pas: 0.5 })).toBe(false);
+  expect(fourchetteAtteignable(f, BORNES)).toBe(true);
+});
+```
+
+*Une garde qui n'a jamais rougi n'est pas une garde, c'est une intention*
+(D166 bis). Le contre-essai montre, dans la fiche elle-même, l'état du monde où
+elle rougit.
+
+## 3. Arithmétique de cran : pourquoi `ceil` et pas `round`
+
+```ts
+const depart = Math.max(fourchette.bas, bornes.min);
+const crans  = Math.ceil((depart - bornes.min) / bornes.pas - 1e-9) * bornes.pas + bornes.min;
+```
+
+On cherche **le premier cran ≥ bas**, donc `ceil` et jamais `round` : un arrondi
+au plus proche pourrait rendre un cran *sous* la fourchette et répondre « oui »
+à tort.
+
+Le `- 1e-9` traite le cas limite où `(depart - min) / pas` vaut exactement un
+entier **en arithmétique réelle** mais `3.0000000000000004` en flottant :
+`ceil` sauterait alors un cran. *Un epsilon dans un `ceil` n'est pas de la
+superstition, c'est la reconnaissance que `0.1 + 0.2 !== 0.3`.*
+
+Même raison pour `dejaConseille` :
+
+```ts
+dejaConseille: Math.abs(prix - conseille) < 0.005
+```
+
+Deux flottants issus de deux chemins de calcul ne sont jamais égaux au bit près.
+Comparer avec `===` laisserait un bouton « appliquer le prix conseillé » affiché
+alors qu'il ne ferait rien — **un bouton qui ment**.
+
+## 4. Animer une position en pourcentage en React Native
+
+```ts
+const glisse = useRef(new Animated.Value(position)).current;
+const gauche = glisse.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+```
+
+Trois choses à savoir, et la doc les dit :
+
+- **`useNativeDriver: false` est obligatoire ici.** Le pilote natif ne sait
+  animer que `transform` et `opacity` ; `left` en pourcentage reste sur le fil
+  JS. Acceptable **parce qu'il n'y a qu'un repère** et aucune animation
+  concurrente — ce n'est pas une règle générale.
+- **On rend la fonction de nettoyage.** `return () => mouvement.stop()` : un cran
+  de plus avant la fin reprend depuis la position courante au lieu d'empiler deux
+  animations sur la même `Animated.Value`.
+- **Le réglage d'accessibilité ne supprime pas l'information.**
+
+```ts
+if (animationsReduites) { glisse.setValue(position); return; }
+```
+
+*Le réglage demande de ne rien faire BOUGER, pas de retirer ce qui informe*
+(D162). Le repère est posé au bon endroit, sans trajet.
+
+## 5. Pourquoi le module n'importe RIEN
+
+`price-gauge.ts` est **dupliqué à l'octet près** entre `apps/mobile/src/lib/` et
+`apps/user-ui/src/lib/`, et une fiche compare les deux fichiers avec
+`Buffer.equals`. Un `import` serait un **chemin**, et deux fronts n'ont pas les
+mêmes chemins : le fichier cesserait d'être duplicable.
+
+C'est pourquoi le module ne connaît ni `PriceSuggestion` (le type du site) ni
+`Fourchette` (celui du téléphone) : chaque front **traduit** à sa frontière, en
+un seul endroit :
+
+```ts
+// côté site
+export function fourchetteDe(s: PriceSuggestion): Fourchette {
+  return { bas: s.low, mediane: s.median, haut: s.high, precis: s.precise };
+}
+```
+
+Et la fiche qui vérifie l'absence d'import **vise un usage, pas une
+orthographe** :
+
+```ts
+expect(source).not.toMatch(/^\s*import\s/m);   // ✅
+expect(source).not.toContain('import');        // ❌ — l'en-tête EXPLIQUE pourquoi
+                                               //      il n'y a pas d'import
+```
+
+Ce piège a été payé **quatre fois** dans ce dépôt, dont deux dans la même heure
+le 05/12.
+
+## 6. Deux copies identiques ne garantissent pas une règle juste
+
+La comparaison d'octets garde **l'ÉGALITÉ** des deux fichiers. Elle ne dit rien
+de leur **justesse** : une règle fausse des deux côtés reste verte.
+
+C'est exactement ce qu'A224 avait mesuré (« D99 → D102 ont mis leurs correctifs
+sur le web et aucun n'était gardé directement, seulement par RICOCHET »). D'où
+**deux fiches**, une par front, et la seconde garde ce que le site décide
+lui-même : **ses bornes de saisie**.
+
+## 7. Pour aller plus loin
+
+- `Animated` et le pilote natif :
+  <https://reactnative.dev/docs/animated#using-the-native-driver>
+- D81 dans le registre : le plancher en kilos, et l'exemple à 3,50 €/kg qui a
+  servi de preuve ici.
+- COM-01 / COM-03 dans `YAMBA-REGLES-METIER-V2.md` : la commission est payée par
+  l'Expéditeur **en sus**, et le Voyageur ne voit que son net. C'est ce qui rend
+  fausse la demande « affiche le gain net après commission ».
+- A224 lot 5, `recensement.spec.ts` : c'est lui qui a rougi à la minute où
+  `price-gauge.ts` est apparu dans `src/lib` sans fiche. *Une liste des modules
+  que personne ne surveille vaut mieux qu'un seuil de couverture.*

@@ -93,11 +93,21 @@
     "capacityValue": "Capacité : {value} kg",
     "floorHint": "Minimum facturé : {kg, number} kg.",
     "gainBarHint": "net, si tout part",
-    "market": "Marché : {median}",
-    "verdictJuste": "Prix juste",
-    "verdictBas": "Sous le marché",
-    "verdictHaut": "Au-dessus du marché",
-    "gaugeLabel": "Fourchette du marché : de {low} à {high}, ton prix {price}"
+    "gaugeLabel": "Ton prix {price} — {zone}. Fourchette conseillée : de {low} à {high}.",
+    "zone": {
+      "bas": "En dessous du marché",
+      "juste": "Dans le marché",
+      "haut": "Au-dessus du marché"
+    },
+    "advice": {
+      "bas": "Prix attractif : tu devrais recevoir plus de demandes.",
+      "juste": "Bien placé : c’est le tarif que les Expéditeurs attendent sur ce trajet.",
+      "haut": "Au-dessus du marché : tu risques de recevoir moins de demandes."
+    },
+    "advisedRange": "Conseillé entre {low} et {high}",
+    "advisedChip": "{value} conseillé",
+    "estimation": "Estimation",
+    "shipperPays": "Un colis de {kg, number} kg coûtera {total} à l’Expéditeur, commission comprise."
   },
   "families": {
     "title": "Ce que tu acceptes",
