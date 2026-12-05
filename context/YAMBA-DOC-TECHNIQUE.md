@@ -37783,3 +37783,68 @@ C'est une **migration**, pas une passe d'audit — décision séparée.
   retour en arrière de la chaîne d'outils.
 - Il ne reçoit **pas de fiche**. Le chiffre d'audit change sans qu'une ligne du
   dépôt ne bouge : il reçoit sa **date**, pas un test (arbitrage de D225).
+
+## D226 bis — ce que la montée de `zod` a changé dans les cinq contrats
+
+**Trouvé par la CI, pas par la batterie locale** : `Contrats OpenAPI (generate + diff)`
+est le **seul** des 21 contrôles qui regarde la SORTIE GÉNÉRÉE. Les 7 suites de
+fiches, les 11 typecheck, le smoke et les deux builds étaient verts ; le contrat
+public, lui, avait bougé de 16 455 lignes.
+
+> *Une passe de dépendances ne change pas que des versions : elle change ce que
+> le code GÉNÈRE.* Et une sortie générée n'a pas de fiche — elle a un diff.
+
+`zod` **4.4.3 → 4.6.7** (entraîné par la passe, aucun manifeste ne l'épingle).
+Trois écarts, classés **avant** de régénérer :
+
+### ① La forme des champs nullables — ÉQUIVALENT
+
+```jsonc
+// avant                          // après
+"anyOf": [                        "type": ["string", "null"]
+  { "type": "string" },
+  { "type": "null" }
+]
+```
+
+Les deux écritures sont valides en JSON Schema 2020-12, donc en OpenAPI 3.1, et
+décrivent le même ensemble. C'est l'essentiel des 824 lignes.
+
+### ② Le motif `date-time` — SÉMANTIQUE, et c'est le seul à surveiller
+
+```
+avant :  …:[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z)    secondes FACULTATIVES
+après :  …:[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z)         secondes REQUISES
+```
+
+Mesuré sous `zod@4.6.7` : `2026-12-05T10:30Z` est **refusé**,
+`2026-12-05T10:30:00Z` passe. C'est une **correction** de zod — la RFC 3339 exige
+les secondes — et non une régression.
+
+**Aucun appelant du dépôt n'est touché**, vérifié dans les deux sens :
+- les entrées de trajet passent par `optionalDateLike`
+  (`apps/trip-service/src/schemas/trip.schema.ts:64`), qui n'emploie PAS
+  `.datetime()` mais `new Date(v)` ;
+- les `z.iso.datetime()` restants décrivent des SORTIES et des événements, que le
+  serveur écrit avec `toISOString()` — lequel rend toujours les secondes et les
+  millisecondes.
+
+### ③ Le motif d'adresse e-mail — ÉQUIVALENT EN PRATIQUE
+
+Le nouveau motif remplace la répétition de groupes par deux anticipations
+négatives (`(?!\.)` et `(?!.*\.\.)`). **Confronté sur neuf cas**, dont les trois
+que les deux doivent refuser (point initial, points doublés, point final) et six
+formes réelles (sous-domaines, `+`, apostrophe, tirets) : **même verdict partout**.
+
+### La leçon
+
+**Un essai à blanc dit ce qui sera INSTALLÉ, pas ce qui sera GÉNÉRÉ.** La batterie
+de D226 interrogeait l'arbre, les règles, les types et les bundles ; il manquait
+la question « qu'est-ce que mon code ÉCRIT maintenant ? ». Elle se pose avec la
+commande que la CI joue :
+
+```sh
+npm run generate:openapi && git status --short
+```
+
+Désormais dans la batterie, **après** le build des fronts et **avant** la PR.
