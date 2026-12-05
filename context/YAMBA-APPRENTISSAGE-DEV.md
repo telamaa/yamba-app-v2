@@ -33803,3 +33803,124 @@ Ce qu'on peut faire, c'est rendre le changement d'avis **bon marché** :
 La fiche de cet écran s'appelle maintenant `un-ecran-qui-montre.spec.ts`, et
 son en-tête raconte les quatre décisions. C'est ce qui permettra, dans six
 mois, de ne pas réintroduire les plis en croyant innover.
+
+# D224 — Quatre fonctions sans appelant : quatre diagnostics différents
+
+Chapitre de `chore/quatre-fonctions-sans-appelant`. Il parle d'une question
+simple — *qui appelle cette fonction ?* — et de pourquoi la réponse « personne »
+ne dicte jamais la suite.
+
+## 1. « Sans appelant » est un symptôme, pas un diagnostic
+
+Le balayage a trouvé quatre fonctions exportées par `packages/` que rien
+n'appelle en production. On pourrait croire à quatre suppressions. C'est
+quatre choses différentes :
+
+| fonction | ce que « personne ne l'appelle » signifiait vraiment |
+|---|---|
+| `loadPlatformSettings` | **une copie** : son consommateur refaisait la même lecture à côté |
+| `setEmailProvider` | **un point d'extension** ouvert pour un usage qui n'est jamais venu |
+| `suppressionReasonLabel` | **un consommateur qui ne peut pas l'importer** |
+| `manquementsD2` | **une garde** qui n'a jamais gardé une vraie transaction |
+
+Trois suppressions, une adoption — et aucune des quatre décisions ne se
+déduisait du symptôme.
+
+> *Une dette telle qu'elle est écrite est une hypothèse.*
+
+## 2. Un recensement se trompe dans les deux sens
+
+Mon premier balayage annonçait **six** orphelines. Deux étaient fausses :
+`compteARepondre` et `faudraitPousserLeTheme` sont appelées par
+`apps/mobile/src/lib`, que mon filtre ne regardait pas.
+
+Et la règle de classement était fausse aussi : j'excluais le fichier déclarant
+en entier, ce qui faisait passer pour orpheline toute fonction appelée par son
+propre module (`getEmailProvider`, par exemple, qui est l'entrée du mailer).
+La bonne exclusion est **la ligne de déclaration**, pas le fichier.
+
+> *Un recensement à faux positifs coûte autant qu'un trou, parce qu'on finit
+> par le désactiver.*
+
+## 3. Deux politiques d'erreur se nomment, elles ne se fusionnent pas
+
+Le cas le plus instructif. Deux lectures identiques, dix lignes d'écart :
+
+```ts
+// la fonction publique                 // le lecteur à cache
+catch { return DEFAULT_SNAPSHOT; }      catch { cached = cached ?? DEFAULT_SNAPSHOT; }
+```
+
+La tentation est de faire appeler l'une par l'autre. **Ce serait une
+régression** : le lecteur garde *la dernière lecture réussie*, parce qu'une
+base de paramètres momentanément en panne ne doit pas ramener un tarif par
+défaut.
+
+La bonne factorisation extrait ce qui est **vraiment commun** — la lecture — et
+la fait **lever** :
+
+```ts
+async function lireLaLigne(db): Promise<PlatformSettingsSnapshot> { /* peut lever */ }
+```
+
+Chaque appelant écrit alors son repli, avec sa raison. **Quand deux appelants
+diffèrent par leur gestion d'erreur, c'est le chemin heureux qui se partage.**
+
+## 4. Quand on ne peut pas partager le code, on partage la vérification
+
+`admin-ui` n'importe aucun `@packages` — mesuré — et le paquet e-mail tire
+`ejs` et `nodemailer`. Faire entrer tout cela dans un bundle Next pour deux
+libellés serait un mauvais marché.
+
+Mais le risque réel n'était pas la duplication : c'est que **rien ne liait le
+front à l'union fermée** `SuppressionReason`. Un troisième motif aurait
+compilé partout et affiché « motif non renseigné » à l'administrateur.
+
+La parade est le motif que ce dépôt emploie depuis `pricing-example` :
+
+```ts
+const contrat = nu(readFileSync(".../webhook.ts", "utf8"));
+const motifs  = [...union.matchAll(/"([A-Z_]+)"/g)].map(m => m[1]);
+const nommes  = [...tableDuFront.matchAll(/([A-Z_]+)\s*:/g)].map(m => m[1]);
+expect(nommes.sort()).toEqual([...motifs].sort());   // dans les DEUX sens
+```
+
+Lu avec `readFileSync`, **jamais par un import** (D93) : importer du code du
+site depuis un service couplerait deux contrôles de CI.
+
+## 5. Un contre-essai qui ne rougit pas n'a pas prouvé ce que vous croyez
+
+Pour éprouver la garde D2, j'ai injecté le défaut historique : écrire
+l'événement outbox hors de sa transaction.
+
+```ts
+await tx.outboxEvent.create({…})   →   await prisma.outboxEvent.create({…})
+```
+
+**La fiche est restée verte.** Premier réflexe : « ma fiche est fausse ».
+Deuxième réflexe, le bon : *mon injection ne reproduit pas le défaut.*
+
+Le mock de transaction passe **le même client** (`fn(prismaMock)`), et ce qui
+discrimine le dedans du dehors est le **temps**, pas l'objet. Changer de client
+à l'intérieur de la fermeture ne sort de rien.
+
+Sorti **après** le `$transaction`, la garde nomme le défaut :
+
+```
+"outboxEvent.create écrit HORS transaction"   ×3
+```
+
+> *Un contre-essai qui ne rougit pas n'a pas prouvé que la fiche est fausse :
+> il a d'abord prouvé que l'injection ne reproduisait pas le défaut.*
+
+Et il reste une chose à savoir de ce harnais : il détecte une écriture sortie
+**dans le temps**, pas une écriture faite avec un autre client au bon moment.
+C'est écrit, maintenant.
+
+## 6. Pour aller plus loin
+
+- D216 dans le registre : le lot qui a lancé ce balayage, et où « sans
+  appelant » cachait un calcul d'échéance en heure locale.
+- `packages/libs/test-prisma/src/index.ts` : lire l'en-tête de
+  `manquementsD2`, qui réclamait lui-même un appelant — *« une garde qu'on n'a
+  jamais vue échouer n'est pas une garde »*.

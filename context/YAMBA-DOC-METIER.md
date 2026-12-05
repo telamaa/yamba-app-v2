@@ -15576,3 +15576,36 @@ Exactement la forme de l'écran « Prise en charge ».
 | 3 | « Valider la remise » avec 3 chiffres | l'écran **défile jusqu'aux cases**, le manque est à côté |
 | 4 | Remettre sans photo | **accepté** — elle reste facultative |
 | 5 | Comparer avec « Prise en charge » | **même forme**, mêmes briques |
+
+# D224 — Quatre fonctions sans appelant — 05/12/2026
+
+Lot technique, sans effet visible pour un membre. Il paie une dette nommée le
+matin même, née d'un constat de D216 : **une fonction partagée que personne
+n'appelle peut cacher un vrai défaut**, parce qu'elle fait croire qu'un endroit
+est servi alors qu'il se sert lui-même.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-ORPH-1** | Une fonction exportée par `packages/` a **un appelant de production**, ou elle n'existe pas. |
+| **RG-ORPH-2** | Une valeur lue à deux endroits est lue par **un seul code** ; deux politiques d'erreur distinctes se **nomment**, elles ne se fusionnent pas. |
+| **RG-ORPH-3** | Quand deux applications ne peuvent pas partager le code, elles partagent la **vérification** : une fiche compare les deux sources, lues sans import. |
+| **RG-ORPH-4** | La règle « aucun changement d'état sans son événement outbox, dans la même transaction » est jouée sur une **transaction réelle**, pas seulement sur des cas construits. |
+
+## Ce que cela change pour l'exploitation
+
+- Une base de paramètres momentanément injoignable continue de servir **la
+  dernière valeur connue**, et non les défauts du catalogue — comportement
+  inchangé, mais désormais écrit à un seul endroit.
+- Si un fournisseur d'e-mails introduit un **nouveau motif de suppression**
+  (aujourd'hui : rebond dur, plainte), la CI le dit **avant** que la fiche
+  membre de l'administration n'affiche « motif non renseigné ».
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ajouter un motif de suppression au contrat | **la CI rougit** tant que la fiche admin ne le nomme pas |
+| 2 | Écrire un événement outbox hors de sa transaction | **la CI rougit**, en nommant l'écriture fautive |
+| 3 | Rendre la base de réglages injoignable | la dernière valeur connue est servie |

@@ -37444,3 +37444,122 @@ un **défilement**, sur un écran où tout est visible.
 - **Non vu sur l'appareil** : cinq gestes de recette dans
   `YAMBA-DOC-METIER.md`. Le n°2 — tenir sans défiler — reste le seul que cette
   machine ne peut pas jouer.
+
+# D224 — Quatre fonctions sans appelant — 05/12/2026
+
+Branche `chore/quatre-fonctions-sans-appelant`. Dette nommée en début de
+journée et reprise en autonomie.
+
+## Pourquoi ce balayage existe
+
+**D216 a trouvé un vrai défaut par « une fonction sans appelant »** :
+`echeanceApresProlongation` était écrite en UTC, juste, et l'endpoint qui
+prolonge recalculait à côté en heure locale.
+
+> *Une fonction écrite pour un endroit et jamais appelée par lui est pire
+> qu'absente : elle fait croire que le défaut est corrigé.*
+
+Généralisé à `packages/` : **180 fonctions exportées, quatre sans appelant de
+production**. Et le premier enseignement est qu'**elles ne se ressemblent pas**.
+
+## Et mon premier balayage s'est trompé dans l'autre sens
+
+Il annonçait aussi `compteARepondre` et `faudraitPousserLeTheme` : toutes deux
+appelées par `apps/mobile/src/lib`, que mon filtre ne regardait pas.
+
+> *Un recensement à faux positifs coûte autant qu'un trou, parce qu'on finit
+> par le désactiver.*
+
+## ① `loadPlatformSettings` — le défaut n'est pas l'orphelinat, c'est la copie
+
+Elle lisait les réglages sans cache ; `makeSettingsReader.refresh` faisait **la
+même lecture et le même `mergeSettingsValues`**, dix lignes plus bas.
+
+Les deux **replis**, eux, diffèrent à raison :
+
+| | repli |
+|---|---|
+| lecture sans cache | les défauts du catalogue |
+| le lecteur | **la dernière lecture réussie** — une base en panne ne doit pas ramener un tarif par défaut |
+
+On extrait donc la **lecture**, qui **lève**, et chaque appelant nomme sa
+politique. La fonction publique disparaît, et ses trois fiches de fusion
+passent sur `makeSettingsReader` — c'est-à-dire sur ce qui tourne.
+
+> *Une fiche qui éprouve une fonction que personne n'appelle éprouve une
+> opinion.*
+
+## ② `setEmailProvider` — un siège de test que personne n'occupe
+
+Son commentaire disait « pour les tests » ; **aucune fiche ne l'appelait**, les
+tests passant par `jest.mock`. Supprimée.
+
+> *Un point d'extension sans extension est une invitation à un usage qu'on n'a
+> pas éprouvé* — et celui-ci ouvrait, en production, un chemin pour remplacer
+> le fournisseur d'e-mails.
+
+## ③ `suppressionReasonLabel` — son consommateur ne peut pas l'importer
+
+Son commentaire la destinait à « la fiche admin » ; `UserFileView.tsx`
+recopiait ses deux libellés. Mesuré :
+
+```sh
+grep -rn "from '@packages/" apps/admin-ui/src   # → zéro
+```
+
+**`admin-ui` n'importe aucun `@packages`**, et `@packages/email` tire `ejs` et
+`nodemailer`. Les faire entrer dans un bundle Next pour deux libellés est un
+mauvais marché. Supprimée ; le front garde sa table, qui est à sa place.
+
+**Mais le vrai risque reste** : `SuppressionReason` est une union **fermée**, et
+rien ne liait le front à elle — ajouter un troisième motif compilerait partout
+et afficherait « motif non renseigné » à l'administrateur (le défaut que D83 a
+nommé pour les clés calculées).
+
+Une fiche compare désormais les deux, **lues avec `readFileSync`, jamais
+importées** (D93) — le motif de `pricing-example`, `search-facets` et
+`parcel-weight`. Dans les deux sens : un motif du contrat que le front ne nomme
+pas, comme un motif du front qui n'existe plus.
+
+**Contre-essai joué** : ajouter `"UNSUBSCRIBED"` à l'union fait rougir la fiche.
+
+> *Quand on ne peut pas partager le code, on partage la vérification.*
+
+## ④ `manquementsD2` — une garde qui n'a jamais rien gardé
+
+C'est la **règle non négociable n°1 du dépôt** rendue exécutable — « aucun
+changement d'état sans son événement outbox, dans la MÊME transaction » — vue
+rouge puis verte… sur des journaux **synthétiques**, dans sa propre fiche.
+
+Pendant ce temps, `d2-booking-write.spec.ts` vérifiait la même règle **à la
+main** sur l'écrivain de l'argent. La fiche passe désormais son journal par
+elle.
+
+> Son propre commentaire le demandait : *« une garde qu'on n'a jamais vue
+> échouer n'est pas une garde, c'est un commentaire exécutable »* — et il
+> parlait d'elle.
+
+**Contre-essai joué, et il a coûté deux essais** : injecter
+`prisma.outboxEvent.create` *à l'intérieur* de la fermeture de transaction ne
+rougit pas — le mock passe le même client, et c'est le **temps** qui discrimine,
+pas le client. Sorti **après** le `$transaction`, la garde nomme le défaut :
+`"outboxEvent.create écrit HORS transaction"`, trois fois.
+
+*Un contre-essai qui ne rougit pas n'a pas prouvé que la fiche est fausse : il
+a d'abord prouvé que l'injection ne reproduisait pas le défaut.*
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fonctions exportées sans appelant | 4 → **0** |
+| exports supprimés | 3 |
+| lectures de réglages | 2 → **1** |
+| nouvelle garde de parité | l'union fermée des motifs de suppression |
+| `smoke-services.sh` | **6/6** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche aucune règle métier, aucun écran, aucun contrat.
+- Il ne supprime ni `reachableRecipientWhere` ni `canReceiveEmail`, qui ont des
+  appelants.

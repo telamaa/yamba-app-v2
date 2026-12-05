@@ -12,15 +12,24 @@
  * et le dehors INDISCERNABLES — une écriture sortie de la transaction ne casse alors aucun test. Ici le
  * client de transaction est un client à part, et chaque appel est journalisé avec sa provenance.
  */
+import { manquementsD2 } from "@packages/test-prisma";
+
 type Appel = { cible: string; transaction: number | null };
 
 const appels: Appel[] = [];
+/**
+ * **D224 — LE JOURNAL CUMULÉ DE TOUS LES PARCOURS.** `appels` est vidé entre
+ * chaque fiche ; celui-ci ne l'est jamais, pour que la règle D2 puisse être
+ * jouée sur TOUT ce que l'écrivain a fait, et pas sur le dernier geste seul.
+ */
+const tousLesAppels: Appel[] = [];
 let transactionCourante: number | null = null;
 let transactionsOuvertes = 0;
 
 const tracer = (cible: string, retour: unknown) =>
   jest.fn(async () => {
     appels.push({ cible, transaction: transactionCourante });
+    tousLesAppels.push({ cible, transaction: transactionCourante });
     return retour;
   });
 
@@ -126,6 +135,7 @@ describe("D2, exécutable — l'écrivain commun des deals", () => {
   it("la transition refusée n'écrit AUCUN événement : pas d'état, pas d'événement", async () => {
     (prismaMock.booking as Record<string, jest.Mock>).updateMany.mockImplementationOnce(async () => {
       appels.push({ cible: "booking.updateMany", transaction: transactionCourante });
+      tousLesAppels.push({ cible: "booking.updateMany", transaction: transactionCourante });
       return { count: 0 }; // la condition ne matche plus : un autre acteur est passé
     });
 
@@ -176,6 +186,34 @@ describe("D2, exécutable — l'écrivain commun des deals", () => {
 
     expect(prismaMock.$transaction).toHaveBeenCalledTimes(2);
     expect(appels.filter((a) => a.cible === "outboxEvent.create")).toHaveLength(1); // un seul événement écrit
+  });
+
+  /**
+   * **D224 — LA RÈGLE D2 EXISTAIT EN FONCTION, ET AUCUNE TRANSACTION RÉELLE NE
+   * LA TRAVERSAIT.** `manquementsD2` (`@packages/test-prisma`) a été extraite
+   * pour généraliser ce que cette fiche vérifie à la main ; elle n'avait
+   * ensuite **que sa propre fiche** pour appelant, sur des journaux
+   * SYNTHÉTIQUES.
+   *
+   * Son propre commentaire le demandait : *« une garde qu'on n'a jamais vue
+   * échouer n'est pas une garde, c'est un commentaire exécutable »* — et il
+   * parlait d'elle. Le journal de l'écrivain de l'argent passe donc par elle,
+   * à la fin de chaque parcours de cette fiche.
+   *
+   * Les assertions fines au-dessus restent : elles disent QUELS événements
+   * partent ; celle-ci dit **où ils sont écrits**. *Un filet à mailles larges
+   * ne remplace pas les mailles fines, il couvre ce qu'elles n'ont pas visé.*
+   */
+  it("et la règle D2 elle-même, jouée sur le journal RÉEL de l'écrivain", () => {
+    // *Un balayage qui ne balaie rien est vert pour la pire raison* : on exige
+    // d'avoir vu passer les écritures des parcours précédents.
+    expect(tousLesAppels.length).toBeGreaterThanOrEqual(6);
+    expect(tousLesAppels.some((a) => a.cible === "outboxEvent.create")).toBe(true);
+    const journalises = tousLesAppels.map((a) => {
+      const [modele, methode] = a.cible.split(".");
+      return { modele: modele as string, methode: methode as string, transaction: a.transaction, args: [] };
+    });
+    expect(manquementsD2(journalises, { modelesDEtat: new Set(["booking", "trip", "dispute"]) })).toEqual([]);
   });
 });
 
