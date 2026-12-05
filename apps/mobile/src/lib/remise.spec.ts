@@ -324,12 +324,17 @@ describe('⑤ le contrat, et ce que l’écran n’affiche pas', () => {
       for (const jalon of ['AT_AIRPORT', 'FLIGHT_DEPARTED', 'FLIGHT_ARRIVED'])
         expect(deal.detail.jalons.steps[jalon]).toBeTruthy();
 
-      // Et les clés calculées du PARCOURS, qui sont neuves (D219).
+      /**
+       * **D223 — LE PARCOURS PLIÉ EST PARTI, SES CLÉS AVEC.** D219 en avait
+       * posé neuf ; il n'en reste que les quatre du RÉSUMÉ du voyage, qui est
+       * la ligne de la première section. *Un lot qui retire une rangée retire
+       * aussi ce qui la nourrissait* (D199, lu dans l'autre sens).
+       */
       const etapes = dict.steps as unknown as Record<string, Record<string, string>>;
-      for (const cle of ['title', 'all', 'none', 'some', 'body'])
+      for (const cle of ['title', 'all', 'none', 'some'])
         expect(etapes.journey?.[cle]).toBeTruthy();
-      for (const cle of ['count', 'without', 'skip']) expect(etapes.photo?.[cle]).toBeTruthy();
-      expect(etapes.code?.typed).toBeTruthy();
+      expect(etapes.photo).toBeUndefined();
+      expect(etapes.code).toBeUndefined();
       // Les DEUX versions de chaque phrase qui nomme quelqu'un : un prénom
       // absent ne doit pas laisser « demande à  » (famille D100).
       for (const paire of [

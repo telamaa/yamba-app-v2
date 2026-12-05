@@ -21,6 +21,11 @@
  * chaque repli. *Un accordéon qui démonte son contenu est un accordéon qui
  * oublie.*
  *
+ * **D223 — LE MODE PILOTÉ A ÉTÉ RETIRÉ.** D219 l'avait ajouté pour le parcours
+ * de remise ; cet écran est revenu à des sections nues, et plus personne ne
+ * l'appelait. *Une fonctionnalité qui survit à sa raison est une dette qui a
+ * l'air d'un acquis.* Le composant retrouve exactement sa forme de D173.
+ *
  * **② L'EN-TÊTE ENTIER EST LA CIBLE, et il fait 44 pt.** Un chevron seul est
  * une cible de 14 px au milieu d'une ligne : on le rate. La cible minimale
  * d'Apple s'applique au geste, pas à l'icône.
@@ -43,20 +48,6 @@ type Proprietes = {
   signale?: boolean;
   /** Déplié au premier rendu. Le membre reste maître ensuite. */
   deplieParDefaut?: boolean;
-  /**
-   * **LE SECOND MODE, PILOTÉ (D219).** Fourni, il rend le parent maître du
-   * pli : c'est ce dont un PARCOURS a besoin, où poser une photo doit ouvrir
-   * l'étape suivante. Le membre garde la main — son geste remonte par
-   * `onBasculerAction`, et c'est au parent d'en tenir compte.
-   *
-   * **Ce n'est pas un contournement de la décision ci-dessous, c'est son
-   * contraire assumé** : `deplieParDefaut` refuse de resynchroniser parce que
-   * personne ne lui a demandé de piloter ; ici le parent le demande, par un
-   * nom qui le dit. *Un mode piloté se déclare ; il ne se devine pas d'un
-   * défaut qui bouge.*
-   */
-  ouvert?: boolean;
-  onBasculerAction?: (ouvert: boolean) => void;
   children: React.ReactNode;
 };
 
@@ -65,8 +56,6 @@ export function Accordeon({
   resume = null,
   signale = false,
   deplieParDefaut = false,
-  ouvert,
-  onBasculerAction,
   children,
 }: Proprietes) {
   const theme = useTheme();
@@ -79,19 +68,9 @@ export function Accordeon({
    * *une bascule n'affiche que ce qui a été décidé, et le dernier à décider est
    * le membre.*
    */
-  const [deplieLocal, setDeplieLocal] = useState(deplieParDefaut);
+  const [deplie, setDeplie] = useState(deplieParDefaut);
 
-  /** Piloté dès que `ouvert` est fourni ; autonome sinon. */
-  const pilote = ouvert !== undefined;
-  const deplie = pilote ? ouvert : deplieLocal;
-
-  const basculer = () => {
-    const suivant = !deplie;
-    if (!pilote) setDeplieLocal(suivant);
-    onBasculerAction?.(suivant);
-  };
-
-  const rotation = useRef(new Animated.Value(deplie ? 1 : 0)).current;
+  const rotation = useRef(new Animated.Value(deplieParDefaut ? 1 : 0)).current;
 
   useEffect(() => {
     if (!devraitAnimer(reduites)) {
@@ -108,7 +87,7 @@ export function Accordeon({
   return (
     <View>
       <Pressable
-        onPress={basculer}
+        onPress={() => setDeplie((v) => !v)}
         accessibilityRole="button"
         // **C'est `expanded` qui fait l'accessibilité ici**, et les deux
         // lecteurs d'écran l'annoncent : « développé » / « replié ».

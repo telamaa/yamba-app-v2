@@ -61,9 +61,34 @@ export function jalonSuivant(confirmes: readonly Jalon[]): Jalon | null {
   return JALONS[confirmes.length] ?? null;
 }
 
-/* Pas de « 2 sur 3 » ici : l'écran affiche LES TROIS crans, cochés ou non,
- * et un compteur à côté de trois lignes visibles compte ce qu'on voit déjà.
- * Une fonction écrite pour une jauge que personne n'affiche a vécu ici. */
+/**
+ * **D223 — LE « 2 SUR 3 » A MAINTENANT UN LECTEUR, ET C'EST POURQUOI IL ENTRE.**
+ *
+ * Ce fichier portait ici, en commentaire, le refus d'une telle fonction : *« un
+ * compteur à côté de trois lignes visibles compte ce qu'on voit déjà »*. C'était
+ * juste tant que l'écran de remise affichait les trois crans.
+ *
+ * **La circonstance a changé** (D219) : les crans se posent sur la page de la
+ * réservation, et l'écran de remise n'en garde qu'une LIGNE DE RÉSUMÉ. Le
+ * compteur ne double donc plus rien — il remplace.
+ *
+ * *Un refus écrit vaut tant que vaut sa raison ; on le lève en nommant ce qui a
+ * changé, jamais en silence.*
+ */
+export function resumeDuVoyage(
+  poses: number,
+  total: number
+): { faits: number; enTout: number; tousPoses: boolean; aucunPose: boolean } {
+  const faits = Math.max(0, Math.min(poses, total));
+  return {
+    faits,
+    enTout: total,
+    // `tousPoses` plutôt que de laisser l'écran comparer deux entiers : la
+    // question « le voyage est-il entièrement raconté ? » se pose une fois.
+    tousPoses: total > 0 && faits >= total,
+    aucunPose: faits === 0,
+  };
+}
 
 /**
  * Le serveur accepterait-il ce cran maintenant ? L'app ne propose que

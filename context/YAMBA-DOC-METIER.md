@@ -15535,3 +15535,44 @@ toucher à nouveau la replie.
 | 4 | Toucher l'en-tête ouvert | il se replie, **rien ne se rouvre** |
 | 5 | « Valider la remise » avec 3 chiffres | l'étape du code **s'ouvre** et porte le manque |
 | 6 | « Continuer sans photo » | la photo se replie, le résumé dit « sans photo » |
+
+# D223 — Un écran qui montre ce qu'il valide — 05/12/2026
+
+Objection de recette : *« le collapse laisse le bouton orphelin en bas, et
+valider une action à l'extérieur d'un collapse n'est pas pratique »*. Troisième
+révision du même écran le même jour, et celle-ci **retire ce que D219 avait
+ajouté**.
+
+L'objection est juste et plus profonde qu'une mise en page : « Valider la
+remise » confirme la remise, arme la fenêtre de vérification de l'Expéditeur et
+**libère les fonds**. Avec trois plis fermés, ce bouton validait un code que
+l'on ne voit pas.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-MONTRE-1** | **Un acte irréversible ne valide jamais ce qu'on ne voit pas.** Tout le contenu de l'écran de remise est visible. |
+| **RG-MONTRE-2** | L'ordre reste **voyage → photo → code** : il tient à une règle métier, pas à une préférence. |
+| **RG-MONTRE-3** | Le voyage est **une ligne de résumé**, sans aucun geste : les crans se posent sur la page de la réservation. |
+| **RG-MONTRE-4** | L'unique action vit dans la **barre du bas**, comme sur « Prise en charge ». |
+| **RG-MONTRE-5** | Un manque **amène** à sa cause par un défilement, au moment où le membre presse « Valider ». |
+
+## Ce que le membre voit
+
+Trois sections ouvertes, de haut en bas : **« Le voyage — tout est raconté »**,
+**« Une photo de la remise ? »** avec ses deux boutons, **« Le code de
+livraison »** avec ses six cases. En bas, la barre et son unique bouton — qui
+valide ce qui est à l'écran.
+
+Exactement la forme de l'écran « Prise en charge ».
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'écran | **tout est visible**, rien à déplier |
+| 2 | iPhone 17 Pro, clavier fermé | l'écran **tient sans défiler** |
+| 3 | « Valider la remise » avec 3 chiffres | l'écran **défile jusqu'aux cases**, le manque est à côté |
+| 4 | Remettre sans photo | **accepté** — elle reste facultative |
+| 5 | Comparer avec « Prise en charge » | **même forme**, mêmes briques |

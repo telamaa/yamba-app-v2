@@ -37362,3 +37362,85 @@ L'écran s'ouvre **tout replié** : le Voyageur doit toucher pour saisir le code
 soit un geste de plus sur l'écran le plus pressé du parcours. C'est le choix de
 l'utilisateur, pris **après avoir vu l'écran** — *un arbitrage rendu sur
 l'écran l'emporte sur un raisonnement tenu avant de le voir* (D98).
+
+# D223 — Un écran qui montre ce qu'il valide — 05/12/2026
+
+Branche `fix/un-ecran-qui-montre-ce-quil-valide`. Objection de recette sur le
+collapse. **Troisième révision du même écran le même jour.**
+
+## L'objection, et le comptage qui la tranche
+
+« Valider la remise » libère les fonds. Avec trois plis fermés, il validait un
+code invisible — l'exact contraire de D211 (*un refus se lit où il se répare*)
+et d'A209 (*le bouton dit ce qui le retient*).
+
+Et le constat se **compte** :
+
+```sh
+grep -c "Accordeon" apps/mobile/src/app/deal/\[id\]/pickup.tsx   # → 0
+```
+
+**`pickup.tsx` — le jumeau de cet écran, même famille, même barre basse — n'a
+jamais eu d'accordéon** : trois `Section` nues et l'unique action en bas. Mes
+plis étaient une **divergence d'avec le jumeau**, introduite par D219.
+
+> *Quand on dit « c'est différent des autres », on ne corrige pas l'écran
+> montré, on COMPTE les autres* (D105).
+
+## Un accordéon est fait pour une autre tâche
+
+D173 l'a écrit pour le bloc Rendez-vous d'une conversation : du contenu
+**facultatif, que l'on parcourt**. L'écran de remise est une tâche **linéaire,
+à fin irréversible, faite en une passe**.
+
+> *La divulgation progressive sert ce qu'on explore, jamais ce qu'on doit
+> terminer.*
+
+## Et le vrai gain de D219 n'était pas le pli
+
+Ce qui faisait déborder l'écran, c'étaient les trois jalons et leur bouton —
+**~190 pt** déménagés sur la page de la réservation (D219 1B). Les plis
+venaient en plus.
+
+> *Quand deux remèdes arrivent ensemble, on ne sait plus lequel a guéri.*
+
+## Tout ce qui ne sert plus s'en va, sans coquille
+
+| retiré | parce que |
+|---|---|
+| les trois `Accordeon` | l'écran montre ce qu'il valide |
+| le **mode piloté** de `accordeon.tsx` (D219) | plus aucun appelant — le composant retrouve sa forme de D173 |
+| `parcours-de-remise.ts` **entier** | il ne lui restait qu'une fonction |
+| `photoPassee`, « Continuer sans photo » | ils faisaient avancer un parcours qui n'existe plus |
+| cinq clés i18n (`steps.photo.*`, `steps.code.*`, `journey.body`) | plus de lecteur |
+
+`resumeDuVoyage` emménage dans `jalons.ts`, dont c'est le sujet — et **lève un
+refus écrit, en nommant ce qui a changé** :
+
+> *« Pas de "2 sur 3" ici : l'écran affiche LES TROIS crans »* — vrai jusqu'à
+> D219, qui les a déménagés. *Un refus écrit vaut tant que vaut sa raison ; on
+> le lève en nommant ce qui a changé, jamais en silence.*
+
+## `amenerAuManque` retrouve son emploi
+
+D211 faisait défiler jusqu'à la cause au clic ; D219 avait remplacé ce geste
+par un pli, D221 l'avait rendu à un geste, et il redevient ici ce qu'il était :
+un **défilement**, sur un écran où tout est visible.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 401 → 3 387** (151 suites) — un module supprimé, ses fiches remplacées |
+| `deliver.tsx` | **−29 lignes** |
+| `accordeon.tsx` | **−21 lignes**, rendu à D173 |
+| fichiers supprimés | `parcours-de-remise.ts`, `parcours-de-remise.spec.ts` |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni l'**ordre** (D219 1A, règle métier), ni le déménagement des
+  jalons (D219 1B), ni les animations (D220), ni le serveur, ni `pickup.tsx`.
+- **Non vu sur l'appareil** : cinq gestes de recette dans
+  `YAMBA-DOC-METIER.md`. Le n°2 — tenir sans défiler — reste le seul que cette
+  machine ne peut pas jouer.

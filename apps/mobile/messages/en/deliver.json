@@ -50,16 +50,7 @@
       "title": "The trip",
       "all": "fully told",
       "none": "no step logged",
-      "some": "{faits, plural, one {# step} other {# steps}} of {total}",
-      "body": "Trip steps are logged from the booking page, while you travel. Here, the parcel has arrived."
-    },
-    "photo": {
-      "count": "{count, plural, one {# photo} other {# photos}}",
-      "without": "no photo",
-      "skip": "Continue without a photo"
-    },
-    "code": {
-      "typed": "{count, plural, one {# digit} other {# digits}}"
+      "some": "{faits, plural, one {# step} other {# steps}} of {total}"
     }
   },
   "donePrevenu": "The Shipper has just been notified.",
