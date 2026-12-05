@@ -77,14 +77,22 @@ export function useUpdateSavedRoute() {
  */
 
 /**
- * Hook : prolonger une alerte de 6 mois.
+ * Hook : prolonger une alerte.
+ *
+ * **D216 — LA DURÉE N'EST PLUS ÉCRITE ICI.** Elle est réglable
+ * (`savedRoutes.extensionMonths`) : le serveur l'applique et la DIT dans sa
+ * réponse (`extendedByMonths`). *Un front ne décide jamais, il reflète ce que
+ * l'API répond* — et un commentaire qui annonce « 6 mois » deviendrait faux au
+ * premier réglage.
  */
+export type ProlongationFaite = UpdateResponse & { extendedByMonths?: number };
+
 export function useExtendSavedRoute() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      return apiFetch<UpdateResponse>(`/saved-routes/${id}/extend`, {
+      return apiFetch<ProlongationFaite>(`/saved-routes/${id}/extend`, {
         method: "POST",
       });
     },

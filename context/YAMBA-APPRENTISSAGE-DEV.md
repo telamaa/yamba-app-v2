@@ -32694,3 +32694,153 @@ expect(GABARIT).not.toMatch(/\b6 (mois|months)\b/);
 - **D62, le catalogue de paramètres** : lire la règle de recâblage — *une
   règle pure garde sa constante comme argument par défaut, les services lisent
   `await settings.get()`* — avant d'ouvrir ce lot.
+
+---
+
+# Chapitre — D216 : chercher où brancher révèle ce qui n'est pas branché
+
+> **Ce que ce chapitre apprend.** Pourquoi une fonction sans appelant est pire
+> qu'absente ; la forme exacte du recâblage D62 et le maillon qui manquait ;
+> pourquoi un alias webpack n'est pas une formalité ; et comment un générateur
+> peut mentir sur sa propre sortie.
+
+## 1. Chercher où brancher révèle ce qui n'est pas branché
+
+La demande était « ouvre la dette D62 » — rendre la durée réglable. La première
+question est « où la lire ? », donc « qui calcule l'échéance ? ».
+
+```sh
+grep -rn "echeanceApresProlongation" apps packages
+# → sa déclaration, et sa propre fiche. Zéro appelant de production.
+```
+
+D198 avait écrit la règle, en UTC, avec un commentaire expliquant le coût de
+l'heure locale. L'endpoint réel ne l'appelait pas : il avait son propre calcul,
+local, avec sa propre constante — et le commentaire de la règle **avouait** en
+être « recopiée ».
+
+> **Une fonction écrite pour un endroit et jamais appelée par lui est pire
+> qu'absente : elle fait croire que le défaut est corrigé.** Sa fiche passe au
+> vert, et personne ne regarde l'appelant.
+
+Le contrôle qui l'aurait dit plus tôt : *un module partagé dont une fonction
+n'a aucun appelant hors de ses propres fiches*. C'est le même recensement
+qu'A224 (« quel module nobody watches ») appliqué aux fonctions.
+
+## 2. Le recâblage D62, et le maillon qui manquait
+
+La règle du dépôt :
+
+> *Une règle pure garde sa constante comme **argument par défaut** ; les
+> services lisent `await settings.get()`.*
+
+`expireBientot` l'avait déjà :
+
+```ts
+export function expireBientot(alerte, maintenant, preavisEnJours = PREAVIS_EN_JOURS)
+```
+
+Mais son appelant ne lui passait rien :
+
+```ts
+export function doitEtrePrevenue(alerte, maintenant) {
+  return expireBientot(alerte, maintenant);     // ← le réglage s'arrête ici
+}
+```
+
+**Un paramètre qui ne se transmet pas n'atteint rien** — et le défaut est
+invisible, parce que le défaut vaut exactement l'ancienne valeur. On ne le
+verrait qu'en changeant le réglage et en constatant que rien ne bouge.
+
+> La forme « argument par défaut » doit être **traversante** : chaque maillon
+> de la chaîne la porte, ou la chaîne est coupée en silence.
+
+## 3. Un alias webpack n'est pas une formalité
+
+```js
+// trip-service/webpack.config.js, depuis D198
+// Le joker `@packages` ci-dessous rendrait `packages/alertes/…` :
+"@packages/alertes/cycle-de-vie": resolve(__dirname, "../../packages/libs/alertes/cycle-de-vie.ts"),
+```
+
+`tsc` résout par `tsconfig.base.json`. `nx serve` résout par webpack. Les deux
+ne lisent **pas la même carte**, et le joker `@packages` pointe
+`packages/*`, pas `packages/libs/*`.
+
+Sans cet alias dans `auth-service`, l'import **compile** et le service
+**plante au démarrage**.
+
+Ce qui m'a sauvé : le commentaire de D198, qui existait **dans l'autre
+service**. Et le contrôle qui tranche :
+
+```sh
+bash scripts/smoke-services.sh     # → 6/6
+```
+
+> *Un typecheck vert n'est pas un service qui démarre.* Le dépôt le dit dans
+> `CLAUDE.md`, après l'avoir payé sur `esModuleInterop`.
+
+## 4. Un générateur qui compte autrement qu'il ne rend
+
+```ts
+const ORDER: SettingGroup[] = [...];          // la boucle lit CECI
+`${SETTINGS_CATALOG.length} clés ci-dessous`  // l'en-tête lit CELA
+```
+
+Ajouter un groupe au catalogue sans l'ajouter à `ORDER` : le document annonce
+**51 clés** et en affiche **49**. Deux sources pour une vérité, et rien ne les
+confrontait.
+
+```ts
+const oublies = [...new Set(SETTINGS_CATALOG.map((d) => d.group))].filter((g) => !ORDER.includes(g));
+if (oublies.length > 0) throw new Error(`… ${oublies.join(", ")} absent(s) d'ORDER …`);
+```
+
+> *Un générateur qui compte autrement qu'il ne rend ment sur sa propre sortie.*
+> Et il doit **échouer**, pas avertir : un document généré faux se relit comme
+> un document vrai.
+
+## 5. Deux noms refusés, et pourquoi c'est le même sujet
+
+- **`alerts.extensionMonths`** : le groupe `alerts` désigne les **alertes
+  d'exploitation** (D59) — son propre libellé le dit. Un mot, deux concepts :
+  le défaut que cette semaine a corrigé quatre fois.
+- **`savedRoutes.…`** : la fiche du catalogue impose un préfixe en minuscules,
+  `/^[a-z]+(\.[a-zA-Z]+)+$/`, respecté par les 49 clés existantes.
+
+La tentation, devant la seconde, est de relâcher le motif en `[a-zA-Z]+`.
+
+> **On renomme, on n'affaiblit pas le garde.** Une règle qu'on assouplit pour
+> faire entrer un cas cesse d'être une règle — et le prochain cas entrera sans
+> qu'on se pose la question.
+
+## 6. Quand une fiche surveille une divergence, rends la divergence impossible
+
+```ts
+// D198 : deux constantes à surveiller
+const m = helper.match(/DEFAULT_TTL_MONTHS\s*=\s*(\d+)/);
+expect(Number(m?.[1])).toBe(PROLONGATION_EN_MOIS);
+```
+
+Cette fiche était bonne : elle empêchait deux copies de diverger. Mais elle
+**acceptait leur existence**. Après D216, il n'y a plus qu'une constante — et
+la fiche devient :
+
+```ts
+expect(helper).not.toMatch(/DEFAULT_TTL_MONTHS/);
+expect(helper).toContain("echeanceApresProlongation(");
+expect(helper).not.toMatch(/\.setMonth\(|\.getMonth\(|\.setDate\(|\.getDate\(/);
+```
+
+> *Quand une fiche surveille une divergence, demande d'abord si la divergence
+> peut être rendue impossible.* Une fiche qui garde un invariant vaut mieux
+> qu'une fiche qui compare deux copies.
+
+## 7. Pour aller plus loin
+
+- **`setUTCMonth` et les mois courts** : `31 janvier + 1 mois` donne le 3 mars.
+  Le cas ne se pose pas ici (6 mois depuis une date quelconque), mais il se
+  posera le jour où la durée deviendra réglable à **1 mois** — borne basse du
+  catalogue. À vérifier quand quelqu'un l'y mettra.
+- **D62, §« jamais rétroactif »** : lire pourquoi un snapshot de réservation
+  interdit de recalculer un prix, et pourquoi la même règle vaut ici.

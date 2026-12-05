@@ -22251,6 +22251,18 @@
             "maximum": 1440,
             "description": "Au plus une relance toutes les (minutes) — D61 6A · RG-FCH-17"
           },
+          "savedroutes.extensionMonths": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "Durée d'une prolongation (months) — D198 · D216"
+          },
+          "savedroutes.expiryNoticeDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Préavis avant expiration (days) — D198 · D216"
+          },
           "alerts.payoutFailedHours": {
             "type": "number",
             "minimum": 1,
@@ -22417,6 +22429,8 @@
           "messaging.retentionDays",
           "messaging.reminderDelayMinutes",
           "messaging.reminderMinIntervalMinutes",
+          "savedroutes.extensionMonths",
+          "savedroutes.expiryNoticeDays",
           "alerts.payoutFailedHours",
           "alerts.disputeUndecidedHours",
           "alerts.retentionHeldDays",
@@ -22460,6 +22474,7 @@
               "reputation",
               "messaging",
               "alerts",
+              "savedroutes",
               "documents",
               "privacy",
               "retention",
@@ -22484,6 +22499,7 @@
               "coef",
               "hours",
               "days",
+              "months",
               "minutes",
               "count",
               "rating",

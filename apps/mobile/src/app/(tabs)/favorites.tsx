@@ -539,8 +539,8 @@ function WishesSegment({
       setGeste(true);
       setMessage(null);
       try {
-        await prolongerUneAlerte(alerte.id);
-        setMessage(t('wishes.extended', { mois: PROLONGATION_EN_MOIS }));
+        const faite = await prolongerUneAlerte(alerte.id);
+        setMessage(t('wishes.extended', { mois: faite.extendedByMonths ?? PROLONGATION_EN_MOIS }));
         await onChangedAction();
       } catch {
         setMessage(t('wishes.extendError'));

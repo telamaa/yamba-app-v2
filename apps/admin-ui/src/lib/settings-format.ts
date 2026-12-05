@@ -25,6 +25,9 @@ export function formatSetting(def: Pick<SettingDefinition, "unit">, v: number): 
     case "coef": return `× ${v.toLocaleString("fr-FR")}`;
     case "hours": return `${v.toLocaleString("fr-FR")} h`;
     case "days": return `${v.toLocaleString("fr-FR")} j`;
+    // D216 — en MOIS et non en jours : la règle ajoute des mois de calendrier
+    // (`setUTCMonth`), pas 30 × n jours. L'unité dit ce que le calcul fait.
+    case "months": return `${v.toLocaleString("fr-FR")} mois`;
     case "minutes": return `${v.toLocaleString("fr-FR")} min`;
     case "rating": return `${v.toLocaleString("fr-FR")} / 5`;
     case "mb": return `${v.toLocaleString("fr-FR")} Mo`;

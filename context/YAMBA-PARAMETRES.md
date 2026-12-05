@@ -8,7 +8,7 @@
 
 ## Trois classes (D62 2A)
 
-- **A — réglable en ligne** : 49 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
+- **A — réglable en ligne** : 51 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
 - **B — modifiable par déploiement seulement** : les invariants de sécurité (liste en fin de document).
 - **C — prévue, pas encore lue par le code** : nommée au §13 des règles métier, absente de la page tant qu'aucun consommateur n'existe.
 
@@ -135,6 +135,16 @@ Règles communes : motif ≥ 20 caractères, une ligne de journal par clé (avan
 - **Taux d'acceptation : fenêtre** (`alerts.acceptanceRateWindowDays`) — Jours sur lesquels le taux d'acceptation des demandes est calculé.
 - **Taux d'acceptation minimum** (`alerts.acceptanceRateMinPct`) — En dessous de ce pourcentage sur la fenêtre, alerte.
 - **Taux d'acceptation : demandes minimum** (`alerts.acceptanceRateMinRequests`) — Nombre minimal de demandes sur la fenêtre pour que le taux soit significatif.
+
+## Alertes trajet (membres)
+
+| Clé | Libellé | Défaut | Bornes | Portée | Règle | Lu par |
+|---|---|---|---|---|---|---|
+| `savedroutes.extensionMonths` | Durée d'une prolongation | **6** | 1 → 24 | métier | D198 · D216 | auth-service, trip-service |
+| `savedroutes.expiryNoticeDays` | Préavis avant expiration | **7 j** | 1 j → 60 j | exploitation | D198 · D216 | trip-service |
+
+- **Durée d'une prolongation** (`savedroutes.extensionMonths`) — Durée ajoutée à une alerte trajet quand son propriétaire la prolonge, à partir du jour de la prolongation. Jamais rétroactif : les alertes déjà prolongées gardent leur échéance. *Exemple : Prolongée le 5 décembre avec 6 mois → expire le 5 juin.*
+- **Préavis avant expiration** (`savedroutes.expiryNoticeDays`) — Nombre de jours avant l'échéance auquel l'e-mail « ton alerte expire bientôt » part. Un seul envoi par échéance ; une prolongation rouvre le droit à un nouvel avertissement. *Exemple : Échéance le 12 janvier, préavis 7 jours → e-mail le 5 janvier.*
 
 ## Documents
 

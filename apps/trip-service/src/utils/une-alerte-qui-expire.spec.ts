@@ -345,7 +345,11 @@ describe("⑥ une passe ne refait pas ce qu’elle a fait", () => {
      */
     const source = nu(lire(CRON));
     const eteint = source.indexOf("doitEtreEteinte(alerte, now)");
-    const previent = source.indexOf("doitEtrePrevenue(alerte, now)");
+    // **D216 — ON VISE L'APPEL, PAS SA SIGNATURE.** Cette ligne cherchait
+    // `doitEtrePrevenue(alerte, now)` au caractère près ; D216 lui a ajouté le
+    // préavis réglé, et la fiche a rougi sur un progrès. *On vise un USAGE,
+    // jamais une orthographe* — cinquième fois ce mois-ci.
+    const previent = source.indexOf("doitEtrePrevenue(");
     expect(eteint).toBeGreaterThan(-1);
     expect(previent).toBeGreaterThan(-1);
     expect(eteint).toBeLessThan(previent);
@@ -364,17 +368,25 @@ describe("⑥ une passe ne refait pas ce qu’elle a fait", () => {
     expect(doitEtrePrevenue({ ...vivante, expiresAt: dans(0.001) }, MIDI)).toBe(true);
   });
 
-  it("la prolongation dure ce que le serveur applique", () => {
+  it("le serveur n'a plus de constante à lui : il appelle la règle partagée", () => {
     /**
-     * `PROLONGATION_EN_MOIS` est RECOPIÉ de `DEFAULT_TTL_MONTHS`
-     * (`saved-route.helper.ts`), que `computeExtendedExpiresAt` applique.
-     * *Une constante recopiée sans fiche est une constante qui divergera* —
-     * celle-ci lit l'original.
+     * **D216 — LA FICHE EST DEVENUE PLUS FORTE, parce que son objet a
+     * disparu.** Elle comparait `DEFAULT_TTL_MONTHS` (`saved-route.helper.ts`)
+     * à `PROLONGATION_EN_MOIS` : deux constantes qu'il fallait surveiller.
+     *
+     * Mesuré avant D216 : `echeanceApresProlongation`, écrite tout en UTC
+     * **pour cet endroit**, n'avait **aucun appelant de production**. Le helper
+     * recalculait, en heure LOCALE, avec sa propre constante.
+     *
+     * *Quand une fiche surveille une divergence, demande d'abord si la
+     * divergence peut être rendue impossible.* Il n'y a plus qu'une règle.
      */
     const helper = nu(lire("apps/auth-service/src/utils/saved-route.helper.ts"));
-    const m = helper.match(/DEFAULT_TTL_MONTHS\s*=\s*(\d+)/);
-    expect(m).not.toBeNull();
-    expect(Number(m?.[1])).toBe(PROLONGATION_EN_MOIS);
+    expect(helper).not.toMatch(/DEFAULT_TTL_MONTHS/);
+    expect(helper).toContain("@packages/alertes/cycle-de-vie");
+    expect(helper).toContain("echeanceApresProlongation(");
+    // Et plus aucun accesseur LOCAL : c'est la règle partagée qui calcule.
+    expect(helper).not.toMatch(/\.setMonth\(|\.getMonth\(|\.setDate\(|\.getDate\(/);
   });
 
   it("l’échéance prolongée est calculée TOUT en UTC", () => {

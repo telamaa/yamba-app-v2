@@ -8,7 +8,25 @@
 import { writeFileSync } from "node:fs";
 import { FIXED_PARAMETERS, PLANNED_PARAMETERS, SETTINGS_CATALOG, SETTING_GROUP_LABEL, type SettingGroup } from "../packages/libs/api-contracts/src/admin/platform-settings.schema";
 
-const ORDER: SettingGroup[] = ["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "documents", "privacy", "retention", "trust"];
+const ORDER: SettingGroup[] = ["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "savedroutes", "documents", "privacy", "retention", "trust"];
+
+/**
+ * **D216 — UN GROUPE ABSENT D'`ORDER` DISPARAÎT EN SILENCE.**
+ *
+ * Mesuré en ajoutant `savedRoutes` : l'en-tête annonçait **51 clés** et le
+ * document n'en rendait que **49**. Le compteur lit le catalogue, la boucle lit
+ * `ORDER` — deux sources pour une seule vérité, et rien ne les confrontait.
+ *
+ * *Un générateur qui compte autrement qu'il ne rend ment sur sa propre
+ * sortie.* Il échoue maintenant, en nommant le groupe oublié.
+ */
+const oublies = [...new Set(SETTINGS_CATALOG.map((d) => d.group))].filter((g) => !ORDER.includes(g));
+if (oublies.length > 0) {
+  throw new Error(
+    `generate-settings-doc : ${oublies.join(", ")} — groupe(s) du catalogue absent(s) d'ORDER. ` +
+      `Leurs clés seraient comptées dans l'en-tête et jamais rendues.`
+  );
+}
 
 function fmt(unit: string, v: number): string {
   if (unit === "cents") return `${(v / 100).toFixed(2).replace(".", ",")} €`;

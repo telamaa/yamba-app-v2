@@ -20,8 +20,8 @@ import { z } from "zod";
 import { OUTBOX_MAX_RELAY_ATTEMPTS } from "./cron-catalogue";
 
 export type SettingScope = "BUSINESS" | "OPERATIONS";
-export type SettingUnit = "percent" | "cents" | "kg" | "coef" | "hours" | "days" | "minutes" | "count" | "rating" | "mb";
-export type SettingGroup = "pricing" | "protection" | "cancellation" | "rating" | "dispute" | "reputation" | "messaging" | "alerts" | "documents" | "privacy" | "retention" | "trust";
+export type SettingUnit = "percent" | "cents" | "kg" | "coef" | "hours" | "days" | "months" | "minutes" | "count" | "rating" | "mb";
+export type SettingGroup = "pricing" | "protection" | "cancellation" | "rating" | "dispute" | "reputation" | "messaging" | "alerts" | "savedroutes" | "documents" | "privacy" | "retention" | "trust";
 
 export const SETTING_GROUP_LABEL: Record<SettingGroup, string> = {
   pricing: "Prix et commission",
@@ -32,6 +32,9 @@ export const SETTING_GROUP_LABEL: Record<SettingGroup, string> = {
   reputation: "Réputation",
   messaging: "Messagerie",
   alerts: "Alertes d'exploitation",
+  // D216 — à ne pas confondre avec `alerts`, qui est l'exploitation (D59). Ici
+  // ce sont les alertes TRAJET d'un membre, nommées « alerte » par D177.
+  savedroutes: "Alertes trajet (membres)",
   documents: "Documents",
   privacy: "Données personnelles",
   retention: "Conservation",
@@ -97,6 +100,20 @@ export const SETTINGS_CATALOG = [
   { key: "messaging.reminderDelayMinutes", group: "messaging", label: "Relance email après", description: "Minutes pendant lesquelles un message doit rester non lu avant l'email de relance (le cron passe toutes les 5 min).", rule: "D61 6A · RG-FCH-17", unit: "minutes", default: 15, min: 1, max: 1440, step: 1, scope: "OPERATIONS", consumers: ["message-service"] },
   { key: "messaging.reminderMinIntervalMinutes", group: "messaging", label: "Au plus une relance toutes les", description: "Intervalle minimal entre deux emails de relance pour une même conversation et un même destinataire. Doit rester ≥ le délai de relance.", rule: "D61 6A · RG-FCH-17", unit: "minutes", default: 60, min: 5, max: 1440, step: 5, scope: "OPERATIONS", consumers: ["message-service"] },
   /* ── Alertes d'exploitation ── */
+  /**
+   * **D216 — LA PROLONGATION ET LE PRÉAVIS DEVIENNENT RÉGLABLES.**
+   *
+   * Les deux valeurs vivaient en constantes dans `@packages/alertes/cycle-de-vie`
+   * (D198). D215 a d'abord rendu les trois surfaces capables de les DIRE ;
+   * celles-ci les rendent réglables. *On ne règle pas une valeur qu'un texte
+   * écrit encore en dur.*
+   *
+   * `extensionMonths` est **BUSINESS** : c'est une promesse faite au membre,
+   * écrite dans l'e-mail qu'il reçoit. `expiryNoticeDays` est **OPERATIONS** :
+   * c'est le moment où l'on prévient, pas ce qu'on promet.
+   */
+  { key: "savedroutes.extensionMonths", group: "savedroutes", label: "Durée d'une prolongation", description: "Durée ajoutée à une alerte trajet quand son propriétaire la prolonge, à partir du jour de la prolongation. Jamais rétroactif : les alertes déjà prolongées gardent leur échéance.", rule: "D198 · D216", unit: "months", default: 6, min: 1, max: 24, step: 1, scope: "BUSINESS", consumers: ["auth-service", "trip-service"], example: "Prolongée le 5 décembre avec 6 mois → expire le 5 juin." },
+  { key: "savedroutes.expiryNoticeDays", group: "savedroutes", label: "Préavis avant expiration", description: "Nombre de jours avant l'échéance auquel l'e-mail « ton alerte expire bientôt » part. Un seul envoi par échéance ; une prolongation rouvre le droit à un nouvel avertissement.", rule: "D198 · D216", unit: "days", default: 7, min: 1, max: 60, step: 1, scope: "OPERATIONS", consumers: ["trip-service"], example: "Échéance le 12 janvier, préavis 7 jours → e-mail le 5 janvier." },
   { key: "alerts.payoutFailedHours", group: "alerts", label: "Deal terminé, versement toujours en échec depuis", description: "Heures APRÈS LA FIN DU DEAL au-delà desquelles un versement encore en échec devient une alerte. La mesure porte sur la fin du deal (l'argent dû au Voyageur est en retard), pas sur la date du premier échec (A198 c).", rule: "D59 3A · A198", unit: "hours", default: 48, min: 1, max: 336, step: 1, scope: "OPERATIONS", consumers: ["deal-service"] },
   { key: "alerts.disputeUndecidedHours", group: "alerts", label: "Litige décidable sans décision depuis", description: "Heures après lesquelles un litige décidable et non décidé devient une alerte.", rule: "D59 3A · A131", unit: "hours", default: 72, min: 1, max: 336, step: 1, scope: "OPERATIONS", consumers: ["deal-service"] },
   { key: "alerts.retentionHeldDays", group: "alerts", label: "Retenue non arbitrée depuis", description: "Jours après lesquels une retenue d'annulation non arbitrée devient une alerte.", rule: "D59 3A", unit: "days", default: 7, min: 1, max: 60, step: 1, scope: "OPERATIONS", consumers: ["deal-service"] },
@@ -248,11 +265,11 @@ export const SETTINGS_REASON_MIN_LENGTH = 20;
 const SettingDefinitionSchema = z
   .object({
     key: z.string(),
-    group: z.enum(["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "documents", "privacy", "retention", "trust"]),
+    group: z.enum(["pricing", "protection", "cancellation", "rating", "dispute", "reputation", "messaging", "alerts", "savedroutes", "documents", "privacy", "retention", "trust"]),
     label: z.string(),
     description: z.string(),
     rule: z.string(),
-    unit: z.enum(["percent", "cents", "kg", "coef", "hours", "days", "minutes", "count", "rating", "mb"]),
+    unit: z.enum(["percent", "cents", "kg", "coef", "hours", "days", "months", "minutes", "count", "rating", "mb"]),
     default: z.number(),
     min: z.number(),
     max: z.number(),

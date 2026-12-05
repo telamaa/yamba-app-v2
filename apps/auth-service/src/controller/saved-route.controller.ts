@@ -1,4 +1,5 @@
 import type { Response, NextFunction } from "express";
+import { platformSettings } from "@packages/libs/settings/default";
 import prisma from "@packages/libs/prisma";
 import { equalsText } from "@packages/libs/prisma/text-search";
 import { AuthError, ForbiddenError, ValidationError } from "@packages/error-handler";
@@ -318,7 +319,21 @@ export const extendSavedRoute = async (
     if (!savedRoute) return next(new ValidationError("Route alert not found.", { code: "ROUTE_ALERT_NOT_FOUND" }));
     if (savedRoute.userId !== userId) return next(new ForbiddenError("This route alert is not yours.", { code: "NOT_OWNER" }));
 
-    const newExpiresAt = computeExtendedExpiresAt();
+    /**
+     * **D216 — LA DURÉE VIENT DU RÉGLAGE, et la réponse DIT laquelle.**
+     *
+     * Mesuré avant ce lot : les deux boutons des fronts disent seulement
+     * « Prolonger » — **aucun écran n'annonce la durée avant l'action**. Seul
+     * le message de succès la cite, après la réponse. Le serveur n'a donc pas
+     * besoin d'une porte de paramètres publique : il dit ce qu'il a appliqué,
+     * et les fronts le reflètent.
+     *
+     * *Un front ne décide jamais, il reflète ce que l'API répond* — et cela
+     * évite ici un second appel, un cache et une version à désynchroniser.
+     */
+    const reglages = await platformSettings().get();
+    const prolongationEnMois = reglages["savedroutes.extensionMonths"];
+    const newExpiresAt = computeExtendedExpiresAt(prolongationEnMois);
 
     const updated = await prisma.savedRoute.update({
       where: { id },
@@ -331,7 +346,8 @@ export const extendSavedRoute = async (
 
     return res.status(200).json({
       success: true,
-      message: "Route alert extended by 6 months.",
+      message: `Route alert extended by ${prolongationEnMois} months.`,
+      extendedByMonths: prolongationEnMois,
       savedRoute: updated,
     });
   } catch (error) {

@@ -50,13 +50,13 @@
  * membre retrouve son trajet au lieu de le ressaisir.
  */
 import cron from "node-cron";
+import { platformSettings } from "@packages/libs/settings/default";
 import prisma from "@packages/libs/prisma";
 import redis from "@packages/libs/redis";
 import { withHeartbeat } from "@packages/libs/redis/cron-heartbeat";
 import {
   doitEtreEteinte,
   doitEtrePrevenue,
-  PREAVIS_EN_JOURS,
 } from "@packages/alertes/cycle-de-vie";
 
 import {
@@ -81,7 +81,15 @@ export type PasseDExpiration = {
 export async function runSavedRouteExpiryOnce(
   now: Date = new Date()
 ): Promise<PasseDExpiration> {
-  const horizon = new Date(now.getTime() + PREAVIS_EN_JOURS * 24 * 60 * 60 * 1000);
+  /**
+   * **D216 — LE PRÉAVIS VIENT DU RÉGLAGE.** La constante reste le défaut du
+   * module pur ; c'est le service qui lit `await settings.get()`, comme D62
+   * l'écrit. Lu UNE fois par passe : le lecteur a son cache de 30 s, mais une
+   * passe qui relirait par alerte verrait le réglage changer en cours de route.
+   */
+  const reglages = await platformSettings().get();
+  const preavisEnJours = reglages["savedroutes.expiryNoticeDays"];
+  const horizon = new Date(now.getTime() + preavisEnJours * 24 * 60 * 60 * 1000);
 
   /**
    * On ne ramène que ce qui peut bouger cette nuit : tout ce dont l'échéance
@@ -142,7 +150,7 @@ export async function runSavedRouteExpiryOnce(
         continue;
       }
 
-      if (doitEtrePrevenue(alerte, now)) {
+      if (doitEtrePrevenue(alerte, now, preavisEnJours)) {
         /**
          * **La marque est posée AVANT l'envoi.** Si l'e-mail échoue, le membre
          * n'est pas prévenu — mais il ne le sera jamais DEUX fois, et il garde
