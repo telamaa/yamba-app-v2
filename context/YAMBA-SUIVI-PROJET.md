@@ -340,3 +340,107 @@ Estimation : **2–4 sessions** au-dessus du Jalon 4 (l'essentiel du travail est
    - **le ménage des mocks `$transaction`** : A197 a corrigé les deux écrivains qui portent les invariants ; le patron ment partout où il subsiste, sans conséquence connue ;
    - **piste née de la passe** : un contrôle CI « clé i18n orpheline » — il aurait attrapé les quatre chaînes mortes du 01-WEB. À arbitrer : les clés composées dynamiquement demanderaient une liste d'exceptions, et une liste d'exceptions qui grossit est un contrôle qui meurt ;
    - **`ANO-WEB-43`** (mineure, ouverte) : le DTO de la demande ne porte ni « {n} envois » ni « Membre depuis ».
+
+---
+
+## 05/12/2026 — dix-neuf lots, et la ligne de référence remesurée
+
+**LA PLATEFORME A PRESQUE DOUBLÉ EN UNE SEMAINE, et personne ne l'avait écrit.**
+Mesuré sur `dev` le 05/12 au soir, projet par projet (`nx test`), **et non
+recopié** :
+
+| projet | fiches | suites |
+|---|---|---|
+| auth-service | **801** | 75 |
+| trip-service | **558** | 37 |
+| deal-service | **787** | 53 |
+| notification-service | **136** | 12 |
+| message-service | **142** | 21 |
+| user-ui | **909** | 54 |
+| mobile | **3 318** | 147 |
+| **total** | **6 651** | **399** |
+
+Contre **3 723** mesurés le 28/11 : **+2 928 fiches**. L'écart le plus grand est
+le mobile (**1 573 → 3 318**), qui a reçu la majorité des lots de recette.
+
+*Le chiffre se remesure, il ne se recopie pas* — et cette ligne-ci a été
+oubliée pendant dix-neuf lots, ce qui est précisément la dérive que la règle
+existe pour empêcher.
+
+### Les dix-neuf lots, dans l'ordre
+
+| PR | lot | ce qu'il a trouvé |
+|---|---|---|
+| #528 | **D197** | une alerte ne pouvait pas se créer depuis le téléphone ; le détail du lieu était REQUIS, pas un enrichissement |
+| #529 | **D198** | `isActive: false` n'était écrit **nulle part** ; deux gabarits d'e-mail et deux fonctions d'envoi à zéro appelant |
+| #530 | **D199** | le bloc Finances quitte Réglages pour Suivi, sur les deux fronts |
+| #531 | **D200** | la fenêtre sudo échouait sur trois écrans : `currentMemberJti` ne lisait qu'un canal de session |
+| #532 | **D201** | neuf écrans poussés, **quatre** gouttières ; trois réservaient la barre d'onglets qu'ils n'ont pas |
+| #533 | **D202** | « une photo n'a pas pu être envoyée » : la forme `{ uri, name, type }` n'existe plus en SDK 58 |
+| #534 | **D203** | 37 boutons mangue, **cinq encres** — et le blanc donne 2,14 : 1 |
+| #535 | **D204** | trois textes tronqués, trois causes ; la garde vérifiait **trois clés** au lieu des dix-sept usages |
+| #536 | **D205** | un nombre, **quatre noms**, trois faux ; six rangées du bilan portaient une étoile qui ne dit rien |
+| #537 | **D206** | le drapeau de signalement était une affordance de SURVOL sur un écran sans survol |
+| #538 | **D207** | 25 écrans, **13 titres sur la ligne du retour et 12 dessous** — et six divergences dessous |
+| #539 | **D208** | blanc sur mangue à **2,14 : 1** dans deux écrans que D203 n'avait pas vus ; le rouge de refus échouait sur les **deux** thèmes |
+| #540 | **D209** | l'autocomplétion muette (clé absente) **et** un message qui demandait ce que l'écran refuse |
+| #541 | **D210** | « Ce que tu vas **recevoir** » coiffait « Versé en tout » ; le délai de versement faisait attendre **deux jours trop tôt** |
+| #542 | **D211** | « Il manque 6 chiffres » écrit à **500 pt** de sa cause ; deux verbes de validation sur un écran |
+| #543 | **D212** | le téléphone disait « **Saved** » là où le site dit « favorites » — deux MOTS pour un objet |
+| #544 | **D213** | l'échelle de mangue existait depuis D185 ; le téléphone la recopiait **21 fois** |
+| #545 | **D214** | deux liens, **une seule destination** ; l'identifiant traversait trois couches pour mourir à la dernière ligne |
+| #546 | **D215** | un front lisait la constante, **les deux autres recopiaient le nombre** |
+
+**Les 21 contrôles requis ont été comptés par NOM sur chacune des dix-neuf
+PR** — jamais par leur total, et jamais par leur couleur.
+
+### Ce que la journée a appris, et qui vaut pour la suite
+
+**① Une dette telle qu'elle est écrite est une hypothèse.** Cinq des dettes
+nommées se sont révélées fausses ou inexactes à la mesure : celle de D110
+n'existait plus (0 occurrence), « ~58 hexadécimaux » en valait **223 sur deux
+fronts**, le préavis de sept jours était bien dans un texte de produit, le
+paramètre `?extend=` avait été retiré **à raison**, et `regionCode` est une
+capture de donnée délibérée, pas une fonction à moitié câblée.
+
+**② Quand une valeur existe à trois endroits, chercher lequel la LIT déjà.**
+Quatre fois : D208 (le rouge était dans `ton-du-statut`), D212 (le français
+était juste), D213 (le site possédait l'échelle), D215 (le téléphone lisait la
+constante). *La centralisation n'est pas le premier réflexe.*
+
+**③ L'écran décidait seul ce que le module pouvait dire.** Trois fois, même
+forme : il manquait une **icône** au module (D205), un **groupe** (D210), une
+**ancre** (D211).
+
+**④ Une fiche doit épingler ce qui survit à un changement d'avis.** Trois
+fiches existantes ont rougi **sur un progrès** parce qu'elles épinglaient l'état
+du jour : un libellé (D212), un nom de gestionnaire (D206), l'absence d'un
+paramètre d'URL (D214).
+
+**⑤ On vise le SENS, pas la forme** — six fois, dont **une dans la fiche qui
+cite la règle** (D212, où le balayage anti-« Saved » rougissait sur les clés
+d'accès).
+
+### Dettes NOMMÉES, ouvertes au 05/12 au soir
+
+- **Lien universel** : un e-mail ne peut pas réveiller l'application
+  (`apple-app-site-association`, `assetlinks.json`, un domaine public en HTTPS).
+  **Infrastructure, pas une ligne d'URL.**
+- **Le catalogue D62 pour la prolongation** : devenu *possible* avec D215, pas
+  avant — les trois surfaces lisent enfin la même source.
+- **Le site n'emploie pas le relais Places** : `CityAutocomplete` charge la
+  bibliothèque dans le navigateur. A211 n'a déplacé que le téléphone.
+  Défendable, mais ce n'était écrit nulle part.
+- **51 teintes recensées côté site**, dont 24 hors famille connue. D185 a refusé
+  de les consolider *« sans l'utilisateur »*, et le motif tient.
+- **`DatePickerDialog` Android** ne sait pas suivre la langue de l'app
+  (`@expo/ui` n'expose rien).
+
+### Ce qui attend une main humaine
+
+- **`GOOGLE_MAPS_SERVER_API_KEY`** : posée le 05/12, l'autocomplétion vérifiée
+  sur iPhone physique. *(clos)*
+- **Un regard sur l'appareil** : les écrans derrière la porte d'identité n'ont
+  pas pu être vus depuis ce Mac — dit dans chaque PR plutôt que tu.
+- **L'adhésion Apple Developer**, et **deux captures vides** dans
+  `context/captures/5-12` (`02.32.32`, `02.35.27`, 0 octet).
