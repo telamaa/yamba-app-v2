@@ -43,6 +43,20 @@ type Proprietes = {
   signale?: boolean;
   /** Déplié au premier rendu. Le membre reste maître ensuite. */
   deplieParDefaut?: boolean;
+  /**
+   * **LE SECOND MODE, PILOTÉ (D219).** Fourni, il rend le parent maître du
+   * pli : c'est ce dont un PARCOURS a besoin, où poser une photo doit ouvrir
+   * l'étape suivante. Le membre garde la main — son geste remonte par
+   * `onBasculerAction`, et c'est au parent d'en tenir compte.
+   *
+   * **Ce n'est pas un contournement de la décision ci-dessous, c'est son
+   * contraire assumé** : `deplieParDefaut` refuse de resynchroniser parce que
+   * personne ne lui a demandé de piloter ; ici le parent le demande, par un
+   * nom qui le dit. *Un mode piloté se déclare ; il ne se devine pas d'un
+   * défaut qui bouge.*
+   */
+  ouvert?: boolean;
+  onBasculerAction?: (ouvert: boolean) => void;
   children: React.ReactNode;
 };
 
@@ -51,6 +65,8 @@ export function Accordeon({
   resume = null,
   signale = false,
   deplieParDefaut = false,
+  ouvert,
+  onBasculerAction,
   children,
 }: Proprietes) {
   const theme = useTheme();
@@ -63,9 +79,19 @@ export function Accordeon({
    * *une bascule n'affiche que ce qui a été décidé, et le dernier à décider est
    * le membre.*
    */
-  const [deplie, setDeplie] = useState(deplieParDefaut);
+  const [deplieLocal, setDeplieLocal] = useState(deplieParDefaut);
 
-  const rotation = useRef(new Animated.Value(deplieParDefaut ? 1 : 0)).current;
+  /** Piloté dès que `ouvert` est fourni ; autonome sinon. */
+  const pilote = ouvert !== undefined;
+  const deplie = pilote ? ouvert : deplieLocal;
+
+  const basculer = () => {
+    const suivant = !deplie;
+    if (!pilote) setDeplieLocal(suivant);
+    onBasculerAction?.(suivant);
+  };
+
+  const rotation = useRef(new Animated.Value(deplie ? 1 : 0)).current;
 
   useEffect(() => {
     if (!devraitAnimer(reduites)) {
@@ -82,7 +108,7 @@ export function Accordeon({
   return (
     <View>
       <Pressable
-        onPress={() => setDeplie((v) => !v)}
+        onPress={basculer}
         accessibilityRole="button"
         // **C'est `expanded` qui fait l'accessibilité ici**, et les deux
         // lecteurs d'écran l'annoncent : « développé » / « replié ».

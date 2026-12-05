@@ -131,23 +131,39 @@ describe('③ l’écran pose le message à sa cause, et y amène', () => {
 
 describe('④ un seul verbe de validation par écran', () => {
   it('le bouton de jalon ne dit plus « Confirmer »', () => {
-    expect(ECRAN_NU).not.toContain("t('milestones.confirm'");
+    const pageDuDeal = sansCommentaires(lire(join(RACINE, 'app', 'deal', '[id]', 'index.tsx')));
+    expect(pageDuDeal).not.toContain('jalons.confirm');
   });
 
-  it('et la clé morte a été retirée des DEUX dictionnaires', () => {
+  /**
+   * **D219 — LES JALONS ONT DÉMÉNAGÉ AVEC LEUR GESTE.** Ils se posent PENDANT
+   * le vol : ils vivent désormais sur la page de la réservation
+   * (`myDeals.detail.jalons`), et l'écran de remise n'en garde qu'un résumé.
+   *
+   * Ces deux fiches nommaient `deliver.json`, c'est-à-dire le dictionnaire du
+   * jour. Elles suivent le concept, pas le fichier : *un lot qui déplace une
+   * rangée déplace aussi ce qui la nourrit* (D199).
+   */
+  it('et la clé morte n’est revenue dans AUCUN des deux dictionnaires', () => {
     for (const langue of ['fr', 'en']) {
-      const d = JSON.parse(lire(join(MESSAGES, langue, 'deliver.json'))) as {
-        milestones: Record<string, unknown>;
+      const deal = JSON.parse(lire(join(MESSAGES, langue, 'myDeals.json'))) as {
+        detail: { jalons: Record<string, unknown> };
       };
-      expect(d.milestones['confirm']).toBeUndefined();
+      expect(deal.detail.jalons['confirm']).toBeUndefined();
+      // Et le dictionnaire de la remise ne les porte plus du tout.
+      const remise = JSON.parse(lire(join(MESSAGES, langue, 'deliver.json'))) as Record<
+        string,
+        unknown
+      >;
+      expect(remise['milestones']).toBeUndefined();
     }
   });
 
   it('les trois jalons restent des phrases à la première personne', () => {
-    const d = JSON.parse(lire(join(MESSAGES, 'fr', 'deliver.json'))) as {
-      milestones: { steps: Record<string, string> };
+    const d = JSON.parse(lire(join(MESSAGES, 'fr', 'myDeals.json'))) as {
+      detail: { jalons: { steps: Record<string, string> } };
     };
-    const etapes = Object.values(d.milestones.steps);
+    const etapes = Object.values(d.detail.jalons.steps);
     expect(etapes.length).toBe(3);
     for (const etape of etapes) expect(etape.length).toBeGreaterThan(10);
   });

@@ -67,7 +67,18 @@
     "deliverCta": "Valider la remise",
     "deliverCtaWhy": "Tu es devant le destinataire ? Il a reçu un code à six chiffres.",
     "rateCta": "Noter l'Expéditeur",
-    "rateCtaWhy": "Ton avis reste invisible tant qu'il n'a pas noté de son côté."
+    "rateCtaWhy": "Ton avis reste invisible tant qu'il n'a pas noté de son côté.",
+    "jalons": {
+      "titre": "Où en est le colis ?",
+      "aide": "Facultatif : l'Expéditeur suit son colis pendant que tu voyages.",
+      "steps": {
+        "AT_AIRPORT": "Je suis à l'aéroport avec le colis",
+        "FLIGHT_DEPARTED": "L'avion a décollé",
+        "FLIGHT_ARRIVED": "L'avion a atterri"
+      },
+      "allDone": "Tout est dit. Il ne reste que la remise.",
+      "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis."
+    }
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papiers",

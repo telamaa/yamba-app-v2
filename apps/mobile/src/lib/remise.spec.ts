@@ -311,9 +311,25 @@ describe('⑤ le contrat, et ce que l’écran n’affiche pas', () => {
         expect(dict.uploadErrors[code]).toBeTruthy();
       for (const manque of ['code', 'locked', 'televersement', 'echec'])
         expect(dict.missing[manque]).toBeTruthy();
-      const jalons = dict.milestones as { steps: Record<string, string> };
+      /**
+       * **D219 — LES CRANS SONT PARTIS AVEC LEUR GESTE.** Ils se posent
+       * PENDANT le vol : leurs libellés vivent désormais dans `myDeals`,
+       * avec l'écran qui les affiche. La fiche les suit plutôt que de
+       * surveiller un dictionnaire qui ne les porte plus — *un lot qui
+       * déplace une rangée déplace aussi ce qui la nourrit* (D199).
+       */
+      const deal = JSON.parse(
+        readFileSync(join(MOBILE, `messages/${locale}/myDeals.json`), 'utf8')
+      ) as { detail: { jalons: { steps: Record<string, string> } } };
       for (const jalon of ['AT_AIRPORT', 'FLIGHT_DEPARTED', 'FLIGHT_ARRIVED'])
-        expect(jalons.steps[jalon]).toBeTruthy();
+        expect(deal.detail.jalons.steps[jalon]).toBeTruthy();
+
+      // Et les clés calculées du PARCOURS, qui sont neuves (D219).
+      const etapes = dict.steps as unknown as Record<string, Record<string, string>>;
+      for (const cle of ['title', 'all', 'none', 'some', 'body'])
+        expect(etapes.journey?.[cle]).toBeTruthy();
+      for (const cle of ['count', 'without', 'skip']) expect(etapes.photo?.[cle]).toBeTruthy();
+      expect(etapes.code?.typed).toBeTruthy();
       // Les DEUX versions de chaque phrase qui nomme quelqu'un : un prénom
       // absent ne doit pas laisser « demande à  » (famille D100).
       for (const paire of [

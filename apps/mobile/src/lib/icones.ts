@@ -42,6 +42,7 @@ export type NomDIcone =
   | 'chevron-bas'
   | 'cle'
   | 'cloche'
+  | 'cercle'
   | 'coche'
   | 'coche-cercle'
   | 'coche-cercle-contour'
@@ -111,6 +112,8 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   'chevron-bas': { sf: 'chevron.down', material: 'expand-more', ionicon: 'chevron-down' },
   cle: { sf: 'key.fill', material: 'vpn-key', ionicon: 'key' },
   cloche: { sf: 'bell', material: 'notifications-none', ionicon: 'notifications-outline' },
+  /** Un cran du récit pas encore franchi — le pendant vide de `coche-cercle`. */
+  cercle: { sf: 'circle', material: 'radio-button-unchecked', ionicon: 'ellipse-outline' },
   coche: { sf: 'checkmark', material: 'check', ionicon: 'checkmark' },
   'coche-cercle': { sf: 'checkmark.circle.fill', material: 'check-circle', ionicon: 'checkmark-circle' },
   'coche-cercle-contour': { sf: 'checkmark.circle', material: 'check-circle-outline', ionicon: 'checkmark-circle-outline' },

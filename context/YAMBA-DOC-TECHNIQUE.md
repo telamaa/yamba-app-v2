@@ -36863,3 +36863,163 @@ jamais sur la première seule.*
 - Il ne touche pas `useChoixDuBillet`, déjà réduit à une enveloppe par D178.
 - **Non vu sur l'appareil** : la recette manuelle tient en sept gestes, listés
   dans `YAMBA-DOC-METIER.md`.
+
+# D219 — Un parcours de remise — 05/12/2026
+
+Branche `feat/un-parcours-de-remise`. Lot 3 de 4 du chantier « Remise du
+colis » — celui qui portait les trois arbitrages.
+
+## L'ordre d'avant, lu dans le fichier
+
+`deliver.tsx` empilait, dans un seul `ScrollView` et toutes sections ouvertes :
+
+| rang | section | ligne |
+|---|---|---|
+| ① | le code | 372 |
+| ② | la photo | 451 |
+| ③ | les jalons | 498 |
+
+Et le site avait déjà tranché, **en deux pages** : la vue PICKED_UP porte
+`TrackingTimeline` + `TrackingSpotlight`, la page `/deliver` ne porte que photo
+puis code (`DealDeliverMobile.tsx:92` puis `:93`).
+
+## Les trois arbitrages
+
+**① La photo avant le code.** La demande disait l'inverse. Le code est l'acte
+**irréversible** — il confirme la remise, arme la fenêtre de vérification puis
+la libération des fonds. *Une photo prise après documente une remise déjà
+close.* Et sur le terrain, le Voyageur photographie puis demande le code.
+
+**② Le suivi quitte cet écran.** Les trois crans se posent pendant le vol ; les
+afficher au moment d'agir est du bruit, et c'était le principal obstacle à
+faire tenir l'écran. **Aucun appel serveur n'a été ajouté** : `demandeDeLApi`
+sert déjà `jalons` à la page du deal, qui ne les affichait pas.
+
+> *Une donnée transportée jusqu'à l'écran et jamais rendue est une fonction à
+> moitié câblée* (D137, D214).
+
+**③ Le verrouillage se lit, il ne se redit pas.** `lib/jalons.ts` porte déjà
+`jalonSuivant` et `jalonEnvoyable`, qui recopient la règle du serveur.
+
+## Et un quatrième point, imposé par la mesure CONTRE la demande
+
+La demande veut des étapes « verrouillées tant que la précédente n'est pas
+faite ». **La photo est facultative** — `remise.ts` l'écrit : *« le code prouve
+la remise, la photo prouve l'état »* (A76). Verrouiller le code derrière elle
+**changerait une règle métier**. Et le dépôt refuse les boutons désactivés
+(A209).
+
+Le parcours est donc **souple** : une étape à venir est **repliée**, jamais
+désactivée ; son en-tête l'ouvre ; et l'étape photo porte « Continuer sans
+photo », sans quoi elle resterait courante pour qui ne photographie pas.
+
+> *Un parcours guidé propose un ordre, il n'invente pas une obligation.*
+
+Une fiche interdit au module les mots du verrouillage :
+
+```ts
+expect(regle).not.toMatch(/verrouill|interdit|desactiv|désactiv|disabled|locked/i);
+```
+
+## La règle est pure, et l'écran ne décide plus de son ordre
+
+`apps/mobile/src/lib/parcours-de-remise.ts`, zéro import (frontière A223) :
+
+```ts
+export function etapeEstFaite(etape: EtapeDeRemise, etat: EtatDuParcours): boolean {
+  if (etape === 'voyage') return true;          // il appartient au passé
+  if (etape === 'photo') return etat.aUnePhoto || etat.photoPassee;
+  return etat.chiffresSaisis >= etat.chiffresAttendus;
+}
+export function etapeCourante(etat: EtatDuParcours): EtapeDeRemise {
+  return ETAPES_DE_REMISE.find((e) => !etapeEstFaite(e, etat)) ?? 'code';
+}
+```
+
+*L'écran décidait seul ce que le module pouvait dire* — D205 (une icône), D210
+(un groupe), D211 (une ancre), et ici **l'ordre**. Quatrième fois.
+
+Une fiche balaie les 36 combinaisons et exige qu'il n'y ait **jamais deux
+étapes courantes** : c'est la propriété qui fait tenir l'écran.
+
+## Le dépôt avait déjà l'accordéon
+
+`components/ui/accordeon.tsx` (D173) portait exactement ce qu'il fallait :
+résumé replié, cible de 44 pt sur tout l'en-tête, contenu **masqué et non
+démonté**, `accessibilityState={{ expanded }}`, respect de « Réduire les
+animations ». **Quatrième fois de la journée que la réponse était déjà là.**
+
+Il lui manquait un mode **piloté** — dans un parcours, poser une photo doit
+ouvrir l'étape suivante. Et le composant **refusait explicitement** de
+resynchroniser `deplieParDefaut`, avec sa raison écrite :
+
+> *« Un `useEffect` qui re-forcerait l'ouverture rouvrirait le bloc que le
+> membre vient de replier. »*
+
+On n'a donc pas contourné cette décision : on a ajouté un **second mode
+nommé** (`ouvert` + `onBasculerAction`), avec son motif. *Un mode piloté se
+déclare ; il ne se devine pas d'un défaut qui bouge.*
+
+## D211 devient structurel
+
+« Le refus se lit où il se répare » passait par une mesure de position et un
+`scrollTo`. Dans un parcours, amener à la cause n'est plus un défilement, c'est
+un **pli** :
+
+```ts
+const ouverte = designeeParLeManque ?? etapeOuverte ?? etapeCourante(parcours);
+```
+
+Le manque l'emporte sur le choix du membre — c'est la réponse directe au geste
+qu'il vient de faire. Et il redevient muet dès que le manque est réparé.
+
+## Le budget de hauteur, CALCULÉ (et non mesuré sur l'appareil)
+
+Appareil de l'utilisateur : **402 × 874 pt** (ses captures font 1206 × 2622 px
+@3×). Additionné depuis les constantes du dépôt :
+
+| bloc | pt |
+|---|---|
+| encoche + en-tête de page | ~107 |
+| trois en-têtes d'étape (`minHeight: 44`) | 132 |
+| l'étape ouverte, cas le plus haut (le code) | ~190 |
+| barre basse + marge de page | ~148 |
+| **total** | **~577 sur 874** |
+
+Avant, les trois sections ouvertes dépassaient — la capture de l'utilisateur
+montre la barre basse recouvrant la fin des jalons. **Ce chiffre est un calcul,
+pas une mesure** : seule une ouverture sur l'appareil le confirmera.
+
+## Quatre fiches ont suivi le déménagement
+
+| fiche | nommait | cherche |
+|---|---|---|
+| `jalons.spec.ts` ② et ④ | `deliver.tsx` | l'écran qui **appelle** `confirmerLeJalon` |
+| `remise.spec.ts` ⑤ | `deliver.json` | `myDeals.detail.jalons` |
+| `un-refus-qui-se-repare.spec.ts` ④ ×2 | `deliver.json` | le concept, où qu'il vive |
+
+Aucune n'a été supprimée : elles cherchent désormais le porteur du geste et
+**rougissent s'il n'y en a pas exactement un**.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 347 → 3 371** (150 suites) |
+| nouvelle fiche | `parcours-de-remise.spec.ts` (22) |
+| `deliver.tsx` | 651 → **~560 lignes** |
+| icônes | 70 → **71** (`cercle`, table totale) |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- **Aucune animation** : le parcours animé et la célébration sont le lot 4.
+  Mêler un changement de structure à un effet rendrait l'un inimputable à
+  l'autre — la leçon de D98, où un effet argumenté a été rejeté à la première
+  vue.
+- Il ne touche ni le serveur, ni le site, ni la règle des trois essais (A38),
+  ni le caractère facultatif des photos et des jalons.
+- **Non vu sur l'appareil** : vérification par les fiches, le typecheck et le
+  calcul ci-dessus. La recette manuelle tient en dix gestes, listés dans
+  `YAMBA-DOC-METIER.md` — le n°9 est le seul que cette machine ne peut pas
+  jouer.
