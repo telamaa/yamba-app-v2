@@ -14459,3 +14459,45 @@ entrée pour tout Voyageur.
 | 6 | Regarder la barre latérale en tant que **Voyageur** | « Réglages » compte **quatre** entrées, aucun groupe n'en a une seule |
 | 7 | Regarder la barre latérale en tant qu'Expéditeur | « Réglages » en compte cinq |
 | 8 | Chercher le mot « Compte » comme titre de groupe | il n'existe plus |
+
+---
+
+# D200 — La fenêtre sudo sur le téléphone — 05/12/2026
+
+## Le besoin
+
+Certains gestes engagent : ouvrir son compte de versement (donc ses
+coordonnées bancaires), retirer une clé d'accès, supprimer son compte. Yamba
+demande alors un **code à six chiffres par e-mail**, valable quinze minutes
+(la « fenêtre sudo », D65).
+
+**Depuis le téléphone, cette confirmation n'a jamais fonctionné.** Le serveur
+refusait avant même de regarder le code. Les trois écrans concernés étaient
+donc inutilisables sur mobile, et l'écran ne le disait pas : il affichait
+« Impossible d'ouvrir le formulaire », quelle que soit la raison.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-SUDO-1** | La fenêtre sudo s'ouvre **depuis n'importe quel appareil**, quel que soit le moyen par lequel la session s'authentifie. |
+| **RG-SUDO-2** | Le bloc de saisie **dit** qu'un code vient de partir, vers l'adresse e-mail du compte. |
+| **RG-SUDO-3** | Chaque refus a **sa** phrase : code faux, code annulé, saisie bloquée, code expiré, quota d'envoi, session perdue. Jamais un identifiant technique. |
+| **RG-SUDO-4** | Un code **expiré ou annulé** ne se retape pas : l'écran propose d'en **redemander** un. |
+| **RG-SUDO-5** | Une **session perdue** referme la saisie : aucun code n'y changera rien, il faut se reconnecter. |
+| **RG-SUDO-6** | Le bouton porte le **geste** (« Valider mon code »), jamais la destination. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Depuis le téléphone, toucher « Voir mon compte et mes virements » | un code part, et le bloc **dit** qu'il est parti par e-mail |
+| 2 | Saisir le bon code | le tableau de bord s'ouvre |
+| 3 | Saisir un code faux | « Ce code n'est pas le bon. » |
+| 4 | Se tromper plusieurs fois | le nombre d'essais restants, puis le blocage, se lisent |
+| 5 | Attendre dix minutes puis valider | « Le code a expiré » **et** un bouton « Renvoyer un code » |
+| 6 | Toucher « Renvoyer un code » | « Un nouveau code est parti. », la saisie se vide |
+| 7 | Redemander deux codes coup sur coup | « Un code vient d'être envoyé. Patiente une minute… » |
+| 8 | Valider avec une session expirée | « Ta session n'est plus reconnue… », la saisie se **referme** |
+| 9 | Couper le réseau puis valider | « Connexion impossible… », pas « code incorrect » |
+| 10 | Refaire les gestes 1-3 depuis **Sécurité** et **Suppression de compte** | ils fonctionnent aussi |

@@ -14,15 +14,59 @@ import { ForbiddenError } from "@packages/error-handler";
 export type SudoStore = { set(key: string, value: string, mode: "EX", seconds: number): Promise<unknown>; ttl(key: string): Promise<number>; del(key: string): Promise<unknown> };
 export const sudoKey = (userId: string, jti: string) => `sudo:${userId}:${jti}`;
 
-/** Le jti de la session courante, lu dans le cookie refresh (même secret que la rotation). */
+/**
+ * Le `jti` de la session courante.
+ *
+ * **D200 — IL SE LISAIT DANS UN CANAL QUE LE TÉLÉPHONE N'EMPRUNTE PAS.**
+ *
+ * Cette fonction ne regardait que le cookie `refresh_token`. Le site en pose
+ * un ; le téléphone, non — il porte un **Bearer** (A201, `client.ts` : « Bearer
+ * au lieu des cookies »). Sans `jti`, `verifySudo` répond **401 `NO_SESSION`**
+ * *avant même de regarder le code*, et les trois écrans sensibles du téléphone
+ * — Versements, Sécurité, Suppression de compte — ne pouvaient pas ouvrir leur
+ * fenêtre. Reproduit contre le serveur, session vivante à l'appui.
+ *
+ * ── CE QU'ON LIT MAINTENANT, ET POURQUOI C'EST LE BON JETON ─────────────────
+ * Le jeton d'**accès** porte le `jti` de sa session depuis ANO-API-07 — c'est
+ * ce qui permet à `isAuthenticated` de couper l'accès dès qu'une session est
+ * révoquée (`refresh_jti:<userId>:<jti>`). C'est donc le MÊME identifiant que
+ * celui du refresh, et il voyage par les deux canaux que la plateforme
+ * accepte : cookie `access_token` ou en-tête `Bearer`. *Une donnée que l'on
+ * possède déjà ne se redemande pas par un autre canal.*
+ *
+ * L'extraction est volontairement **la même que celle du middleware**
+ * (`packages/middleware/isAuthenticated.ts`) : deux lectures de session qui
+ * divergeraient d'un canal, c'est précisément le défaut que ce lot corrige.
+ *
+ * Le cookie refresh reste en **repli** : il ne coûte rien, il couvre un appel
+ * qui arriverait sans jeton d'accès lisible, et il garantit que le site ne
+ * change pas de comportement.
+ */
 export function currentMemberJti(req: Request): string | null {
-  const token = req.cookies?.["refresh_token"];
-  if (!token) return null;
-  try {
-    return (jwt.verify(token, process.env.REFRESH_TOKEN_SECRET as string) as { jti?: string }).jti ?? null;
-  } catch {
-    return null;
+  const porteur = req.headers?.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.slice("Bearer ".length)
+    : null;
+
+  const candidats: ReadonlyArray<[string | undefined, string | undefined]> = [
+    // ① l'accès — cookie (site) ou Bearer (téléphone), même secret.
+    [req.cookies?.["access_token"], process.env.ACCESS_TOKEN_SECRET],
+    [porteur ?? undefined, process.env.ACCESS_TOKEN_SECRET],
+    // ② le refus de repli : le refresh en cookie, comme avant D200.
+    [req.cookies?.["refresh_token"], process.env.REFRESH_TOKEN_SECRET],
+  ];
+
+  for (const [token, secret] of candidats) {
+    if (!token || !secret) continue;
+    try {
+      const jti = (jwt.verify(token, secret) as { jti?: string }).jti;
+      if (typeof jti === "string" && jti.length > 0) return jti;
+    } catch {
+      // Jeton illisible ou signé d'un autre secret : on essaie le suivant.
+      // *Un candidat qui échoue n'est pas une absence de session.*
+    }
   }
+
+  return null;
 }
 
 export async function openSudoWindow(store: SudoStore, userId: string, jti: string, minutes: number = SUDO_WINDOW_MINUTES): Promise<Date> {

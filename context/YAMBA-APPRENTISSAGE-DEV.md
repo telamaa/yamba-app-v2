@@ -30240,3 +30240,185 @@ changerait ce qu'il dit.
 - Registre **D199**, **D149 1B** (l'arbitrage renversé), **D149 ter** (un
   groupe d'un), **D179 lot 3a** (bilan avant versements), **D110** (changer la
   nature d'une fiche), **D190** (les clés mortes).
+
+---
+
+# Chapitre — D200 : reproduire avant de corriger
+
+## 1. Un signalement vague désigne un symptôme, pas une cause
+
+> « je saisis le code mais rien ne se passe, ça ne se valide pas »
+
+Trois hypothèses tenaient debout : le bouton reste désactivé, l'appel échoue
+en silence, ou le serveur refuse. **Deviner, c'est choisir au hasard entre
+trois correctifs.**
+
+La règle du dépôt (D107) : *une cause plausible n'est pas une cause.* On
+reproduit d'abord, **sans modifier un fichier**.
+
+## 2. Une sonde qui fabrique son contexte
+
+Le problème d'une sonde d'authentification : il faut une session valide, et on
+ne met pas de mot de passe dans un script. On **fabrique** la session :
+
+```ts
+const jti = `sonde-${Date.now().toString(36)}`;
+await redis.set(`refresh_jti:${user.id}:${jti}`, "1", "EX", 300);   // session vivante
+
+const access = jwt.sign({ id: user.id, role: "user", jti },
+  process.env.ACCESS_TOKEN_SECRET as string, { expiresIn: "5m" });
+
+await fetch(`${base}/api/auth/me/sudo/verify`, {
+  method: "POST",
+  headers: { "content-type": "application/json", authorization: `Bearer ${access}` },
+  body: JSON.stringify({ code: "000000" }),
+});
+```
+
+Le code envoyé est **faux exprès** : on ne cherche pas à réussir, on cherche à
+savoir **jusqu'où va le serveur**.
+
+```
+→ HTTP 401   No session.   NO_SESSION
+```
+
+Il n'a jamais regardé le code. La cause est trouvée, et elle est ailleurs que
+dans l'écran.
+
+Deux détails de méthode qui ont coûté deux essais :
+- le routeur est monté sur `/api` (`app.use("/api", router)`), donc
+  `/auth/me/sudo/verify` rend `404 ROUTE_NOT_FOUND` — **un 404 n'est pas une
+  réponse métier, c'est une erreur d'adresse** ;
+- `npx tsx` ne résout pas les alias du dépôt : le script vit dans
+  `packages/libs/prisma/scripts/` et importe en **relatif**, comme les seeds.
+
+## 3. La correction, puis la MÊME sonde
+
+```
+après : HTTP 400   Code expired.   OTP_EXPIRED
+```
+
+Le serveur trouve la session et va jusqu'au code, qui est refusé pour la bonne
+raison. **Le avant/après est la preuve** — pas la relecture du diff.
+
+## 4. L'asymétrie, et ce qu'elle apprend
+
+```ts
+// packages/middleware/isAuthenticated.ts — accepte les deux depuis A201
+return req.cookies?.access_token || bearerToken || null;
+
+// apps/auth-service/src/utils/sudo.ts — n'en connaissait qu'un
+const token = req.cookies?.["refresh_token"];
+```
+
+Le middleware a été mis à jour quand le téléphone est arrivé. Cette fonction,
+écrite pour le site avant lui, ne l'a jamais été.
+
+> **Quand une plateforme gagne un second canal d'authentification, ce ne sont
+> pas les ROUTES qu'il faut recenser, ce sont les LECTURES de session.**
+
+D'où un balayage, et non un correctif ponctuel : tout fichier qui lit un jeton
+dans `req.cookies` doit aussi savoir lire `authorization`. Une exception,
+nommée avec sa raison (les sessions admin sont des cookies par construction).
+
+## 5. Une boucle de candidats, pas une cascade de `if`
+
+```ts
+for (const [token, secret] of candidats) {
+  if (!token || !secret) continue;
+  try {
+    const jti = (jwt.verify(token, secret) as { jti?: string }).jti;
+    if (typeof jti === "string" && jti.length > 0) return jti;
+  } catch {
+    // un candidat qui échoue n'est pas une absence de session
+  }
+}
+```
+
+Trois décisions tiennent dans ces huit lignes :
+
+- **le `catch` continue** — un cookie d'accès périmé aurait sinon masqué un
+  Bearer valide ;
+- **`jti.length > 0`** — `jwt.sign({ id })` produit un jeton valide **sans**
+  `jti` (ceux d'avant ANO-API-07). Rendre `""` donnerait la clé Redis
+  `sudo:<user>:` — *une fenêtre partagée par tous les membres sans session
+  identifiée* ;
+- **l'ordre** — l'accès d'abord, le refresh en repli, pour que le site ne
+  change pas de comportement.
+
+## 6. Le second défaut : un écran qui avale ses refus
+
+```ts
+} catch {
+  setMessage(t('ouverture.echec'));   // la même phrase pour tout
+}
+```
+
+Code faux, code expiré, saisie bloquée, session perdue : **une seule phrase**.
+Le membre ne peut pas savoir s'il doit retaper, redemander, ou se reconnecter.
+
+Et les bonnes phrases existaient **à côté** — `auth.otp.errors`, servies aux
+cinq parcours d'auth depuis D97 :
+
+```json
+{ "OTP_INCORRECT": "Ce code n'est pas le bon.",
+  "OTP_EXPIRED":   "Le code a expiré. Renvoie un code.",
+  "OTP_LOCKED":    "Saisie bloquée pour l'instant. Réessaie après le délai." }
+```
+
+> *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+**Avant d'écrire une phrase, cherchez si elle existe.** Ici, neuf des dix
+étaient déjà écrites, dans les deux langues.
+
+## 7. Le mot d'un bouton est une promesse
+
+Le bloc s'intitulait « Voir mon compte et mes virements » — la **destination**
+— et son bouton disait « Actualiser ».
+
+> *Un formulaire qui nomme sa destination à la place de son geste laisse croire
+> qu'il n'a rien fait.*
+
+C'est, mot pour mot, le signalement reçu. Le titre dit maintenant la demande
+(« Confirme que c'est bien toi »), une ligne dit qu'un code est parti par
+e-mail, et le bouton dit « Valider mon code ».
+
+## 8. Une impasse déguisée en formulaire
+
+Un code expiré laissait la saisie ouverte et le bouton actif : **aucun code
+valable ne pouvait plus arriver**. La règle sort dans le module pur :
+
+```ts
+export function proposerUnNouveauCode(code: string | null | undefined): boolean {
+  return code === 'OTP_EXPIRED' || code === 'OTP_INVALIDATED';
+}
+export function estSansIssue(code: string | null | undefined): boolean {
+  return code === SESSION_PERDUE;
+}
+```
+
+Un code **faux** se retape. Un code **annulé** ne redeviendra jamais bon : on
+vide la saisie et on offre d'en redemander un. Une **session perdue** referme
+la saisie — aucun code n'y changera rien.
+
+## 9. Compter les écrans qui partagent le mécanisme
+
+Le signalement ne portait que sur Versements. Le balayage dit la vérité :
+
+```ts
+const demandeurs = fichiers.filter((f) => source(f).includes('verifierLeCodeSudo('));
+expect(demandeurs).toEqual(['securite.tsx', 'suppression-de-compte.tsx', 'versements.tsx']);
+```
+
+> *Un défaut signalé sur un écran se compte sur tous ceux qui partagent son
+> mécanisme* (D105).
+
+## 10. Pour aller plus loin
+
+- `apps/auth-service/src/utils/sudo.ts` — la lecture par deux canaux.
+- `apps/auth-service/src/utils/la-session-par-deux-canaux.spec.ts` — le
+  recensement.
+- `apps/mobile/src/lib/fenetre-sudo.ts` — quelle phrase pour quel refus.
+- Registre **D200**, **D65** (la fenêtre sudo), **A201** (la session mobile par
+  jetons), **ANO-API-07** (le `jti` dans le jeton d'accès), **D107**
+  (reproduire avant de corriger), **D110**, **D83**.

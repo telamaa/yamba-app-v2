@@ -45,6 +45,5 @@
   },
   "chargement": "Lecture de ton compte de versement…",
   "erreur": "Impossible de lire l'état de ton compte.",
-  "reessayer": "Réessayer",
-  "actualiser": "Actualiser"
+  "reessayer": "Réessayer"
 }

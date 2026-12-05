@@ -45,6 +45,5 @@
   },
   "chargement": "Reading your payout account…",
   "erreur": "Your account status could not be read.",
-  "reessayer": "Try again",
-  "actualiser": "Refresh"
+  "reessayer": "Try again"
 }
