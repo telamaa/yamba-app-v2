@@ -30,7 +30,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
@@ -172,13 +172,10 @@ function Contenu() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <View style={styles.entete}>
-            <BackButton label={t('clefs.retour')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('clefs.titre')}
-          </ThemedText>
+          <EnTeteDePage
+            retour={t('clefs.retour')}
+            titre={t('clefs.titre')}
+          />
           <ThemedText type="small" style={styles.intro}>
             {t('clefs.intro')}
           </ThemedText>
@@ -282,8 +279,6 @@ const styles = StyleSheet.create({
   zone: { flex: 1 },
   // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
   contenu: { ...ContenuDePagePoussee },
-  entete: { alignSelf: 'flex-start' },
-  titre: { marginTop: Spacing.three },
   intro: { marginTop: Spacing.two },
   message: { marginTop: Spacing.three },
   attente: { marginTop: Spacing.five, alignItems: 'center' },

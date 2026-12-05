@@ -62,7 +62,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLocale, useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -389,14 +389,10 @@ export default function ProfilScreen() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu} keyboardShouldPersistTaps="handled">
-          <View style={styles.entete}>
-            <BackButton label={t('retour')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('titre')}
-          </ThemedText>
-
+          <EnTeteDePage
+            retour={t('retour')}
+            titre={t('titre')}
+          />
           {chargement && profil === null ? (
             <ActivityIndicator color={Brand.mango} style={styles.attente} />
           ) : (
@@ -721,8 +717,6 @@ const styles = StyleSheet.create({
    * en copiant un écran d'onglet.*
    */
   contenu: { ...ContenuDePagePoussee },
-  entete: { alignSelf: 'flex-start' },
-  titre: { paddingTop: Spacing.two },
   attente: { marginTop: Spacing.six },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
   photoRangee: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },

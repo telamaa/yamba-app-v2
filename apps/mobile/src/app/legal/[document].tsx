@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLocale, useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { DocumentLegal } from '@/components/legal/document-legal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,13 +36,10 @@ export default function DocumentLegalScreen() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <View style={styles.entete}>
-            <BackButton label={t('retourAide')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t(titreDuDocument(cle))}
-          </ThemedText>
+          <EnTeteDePage
+            retour={t('retourAide')}
+            titre={t(titreDuDocument(cle))}
+          />
           <ThemedText type="small" themeColor="textSecondary" style={styles.version}>
             {t('version', { version: versionDuDocument(cle) })}
           </ThemedText>
@@ -63,7 +60,5 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  entete: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  titre: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   version: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.three },
 });

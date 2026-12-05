@@ -55,6 +55,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
+import { ECART_RETOUR_TITRE, GOUTTIERE } from '@/lib/gabarit-de-page';
 import { PHOTO_MAX_MB } from '@/lib/api/upload.api';
 import {
   annulerLeTrajet,
@@ -218,7 +219,7 @@ function MesTrajetsContent() {
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
           <BackButton label={t('back')} />
-          <ThemedText type="subtitle" style={styles.titre}>
+          <ThemedText type="subtitle">
             {t('title')}
           </ThemedText>
         </View>
@@ -482,13 +483,15 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    // **D207 — LA BARRE S'ALIGNE SUR SA PROPRE LISTE.** Elle était à
+    // `Spacing.three` (12 pt) quand `liste` est à `Spacing.four` (24) : le
+    // chevron partait 12 pt plus à gauche que chaque carte sous lui. C'est
+    // le défaut de D110 — l'en-tête dans le camp le plus serré — transposé
+    // au téléphone. L'écart au titre vient du gabarit, plus d'un nombre local.
+    gap: ECART_RETOUR_TITRE,
+    paddingHorizontal: GOUTTIERE,
     paddingBottom: Spacing.three,
     borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  titre: {
-    fontSize: 20,
   },
   centre: {
     flex: 1,

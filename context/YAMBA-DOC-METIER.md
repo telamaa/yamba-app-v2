@@ -14768,3 +14768,59 @@ explications.
 | 7 | Ouvrir les filtres | les deux listes ont **le même pas** et des **séparateurs** |
 | 8 | Lire sous les poids | « Colis léger… facturé 2,3 kg minimum » est **sous** le groupe |
 | 9 | Ajouter une rangée horizontale sans passer par le gabarit | **la CI refuse** (ou exige une exception nommée et motivée) |
+
+---
+
+# D207 — Un titre à hauteur de retour — 05/12/2026
+
+## Le besoin
+
+Signalement de recette, mot pour mot : « les libellés des pages (Profil,
+Réglages…) devraient être positionnés sur le même alignement que la flèche de
+retour comme sur toutes les autres pages et non en dessous ».
+
+Compté : sur vingt-cinq pages qui portent une flèche de retour, **treize**
+mettaient leur titre à côté d'elle et **douze** en dessous. Le produit parlait
+deux langues de mise en page selon la page où l'on se trouvait.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-TITRE-1** | Le nom d'une page se lit **sur la ligne de la flèche de retour**, jamais en dessous. |
+| **RG-TITRE-2** | Un seul rang typographique pour un titre de page, dans toute l'app. |
+| **RG-TITRE-3** | Quand la place manque, c'est **le titre qui s'abrège**, jamais l'action à droite : un titre tronqué se devine, une action poussée hors de l'écran est perdue. |
+| **RG-TITRE-4** | Une barre d'en-tête commence **à la même distance du bord** que le contenu qu'elle surmonte. |
+| **RG-TITRE-5** | Une page qui charge affiche **déjà son titre** : le faire apparaître à la fin du chargement ferait bouger la page sous l'œil. |
+
+## Ce que le membre voit
+
+Sur **Réglages, Profil, Mon bilan, Sécurité, Aide, Versements, Nouvelle alerte,
+les deux documents légaux, la suppression de compte et les trois écrans de
+paiement**, le nom de la page est maintenant à droite de la flèche, sur la même
+ligne. La page commence donc **une ligne plus haut** : il y a davantage de
+contenu visible sans faire défiler.
+
+Le titre est plus petit qu'avant (c'est le même que celui de « Mes trajets » ou
+« Mes envois », qui ne changent pas).
+
+Sur **Mes trajets, Mes demandes et Mes envois**, la flèche et le titre se
+décalent légèrement vers la droite : ils sont désormais alignés sur les cartes
+de la liste, au lieu de commencer 12 points plus à gauche qu'elles.
+
+Rien ne change sur les conversations, le suivi d'un deal, les notifications,
+la fiche d'un trajet, le profil public, ni dans les tunnels de réservation et
+de publication — leurs en-têtes ne sont pas des titres de page.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir **Réglages** | « Réglages » **à droite de la flèche**, sur sa ligne |
+| 2 | Ouvrir **Profil**, **Mon bilan**, **Sécurité**, **Aide**, **Versements** | idem sur chacun |
+| 3 | Ouvrir **Versements** pendant le chargement | le titre est **déjà là**, il n'apparaît pas à la fin |
+| 4 | Ouvrir un document légal | « Conditions générales d'utilisation » sur la ligne de la flèche |
+| 5 | Ouvrir **Mes trajets** | la flèche est alignée sur le bord des cartes de la liste |
+| 6 | Ouvrir une conversation | inchangé (barre collante avec filet) |
+| 7 | Ouvrir une **fiche de trajet** | la flèche garde son disque : elle flotte sur la photo |
+| 8 | Ajouter un écran dont le titre serait sous la flèche | **la CI refuse** (ou exige une exception nommée et motivée) |

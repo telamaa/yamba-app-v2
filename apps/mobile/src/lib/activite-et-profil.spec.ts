@@ -116,10 +116,22 @@ describe('D134 ③ · D149 — la page du compte ne mène qu’à ce qui existe'
   it('l’écran s’empile depuis le haut, il ne se centre plus', () => {
     // Un écran de trois lignes pouvait se centrer ; un écran qui porte des
     // réglages se lit de haut en bas, comme toutes les listes de l'app.
+    /**
+     * **D207 — CETTE FICHE DÉCOUPAIT ENTRE DEUX ANCRES, ET LA SECONDE A
+     * DISPARU.** Elle bornait à `'  entete: {'` ; D207 a supprimé ce style en
+     * remontant le titre sur la ligne du retour, donc `indexOf` a rendu `-1`,
+     * `slice(n, -1)` a ramassé presque tout le fichier, et l'assertion a rougi
+     * sur un `justifyContent: 'center'` qui n'a jamais concerné `contenu`.
+     * *C'est le piège de D98, pris par l'autre bout : là une ancre de DÉBUT
+     * manquait, ici c'est l'ancre de FIN qui s'est évaporée.* On lit donc le
+     * bloc par ses accolades, ce qui ne dépend d'aucun voisin.
+     */
     const code = ecran();
-    const styles = code.slice(code.indexOf('  contenu: {'), code.indexOf('  entete: {'));
-    expect(styles.length).toBeGreaterThan(0);
-    expect(styles).not.toContain("justifyContent: 'center'");
+    // Le bloc `contenu`, qu'il tienne sur une ligne (`{ ...Gabarit }`) ou sur
+    // plusieurs : on ne dépend ni d'un voisin, ni d'une mise en forme.
+    const bloc = /\n {2}contenu: \{(?:[^{}]|\{[^{}]*\})*\},/.exec(code);
+    expect(bloc).not.toBeNull();
+    expect(bloc![0]).not.toContain("justifyContent: 'center'");
   });
 });
 

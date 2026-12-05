@@ -35342,3 +35342,163 @@ l'incohérence même que ce lot corrige.
   Ce qui a été vérifié : le bundle servi par Metro (200, symboles liés), les
   deux programmes TypeScript, et 3 150 fiches. *Le dire plutôt que le taire*
   (D107).
+
+---
+
+# D207 — Un titre à hauteur de retour — 05/12/2026
+
+**Branche** `fix/un-titre-a-hauteur-de-retour` · **Portée** mobile seul (aucun
+service, aucune migration, aucune dépendance nouvelle).
+
+## Le constat se compte
+
+Retour de recette : « les libellés des pages (Profil, Réglages…) devraient être
+sur le même alignement que la flèche de retour comme sur toutes les autres
+pages, et non en dessous ».
+
+Vingt-cinq écrans portent un `BackButton`. Comptés :
+
+| | Nombre |
+|---|---|
+| titre **SUR** la ligne du retour | **13** |
+| titre **DESSOUS** | **12** |
+| gouttières de barre | **2** (12 pt, 24 pt) |
+| écarts bouton → titre | **2** |
+| rangs typographiques pour un même objet | **3** |
+| espacements verticaux dans le camp « dessous » | **6** |
+
+**D105 avait unifié le BOUTON et n'avait jamais regardé la rangée qui le
+porte.** La leçon de D105 — *« quand quelqu'un dit : celui-ci est différent des
+autres, ne corrige pas l'écran qu'il montre, COMPTE les autres »* — s'applique
+une seconde fois au même endroit, un cran plus haut.
+
+## Pourquoi le titre remonte, et non l'inverse
+
+Le grand titre posé sous le retour imite le *large title* d'iOS (Réglages,
+Mail). Mais celui d'iOS **se replie dans la barre au défilement**, et c'est ce
+repli qui paie la ligne pleine qu'il occupe à l'arrivée.
+
+Ici les en-têtes sont des `View` dessinées à la main dans un `ScrollView` :
+rien ne se replie jamais. *Une forme prise sans son mécanisme coûte sans rien
+acheter* — exactement le défaut nommé par D206 la veille, commis une marche
+plus haut.
+
+## Le gabarit
+
+`apps/mobile/src/components/ui/en-tete-de-page.tsx` :
+
+```tsx
+export type ProprietesDEnTeteDePage = {
+  titre: string;
+  sousTitre?: string;
+  retour: string;      // REQUIS — un chevron nu n'a pas de nom
+  repli?: string;
+  action?: ReactNode;  // « Tout marquer lu », un menu…
+};
+```
+
+Ni gouttière, ni écart, ni taille, ni couleur — D105, le `BackButton` sans
+prop `size`. Les nombres descendent dans `lib/gabarit-de-page.ts`, à côté de la
+gouttière que D201 y avait mise :
+
+```ts
+export const ECART_RETOUR_TITRE = 12;
+export const SOUS_LEN_TETE = 12;
+export const HAUTEUR_DEN_TETE = 48;   // = CIBLE_TACTILE_MINIMALE
+```
+
+Le bloc de texte prend la place libre (`flex: 1`) : l'action à droite garde sa
+largeur et c'est le titre qui s'abrège — la priorité de `RangeeDeReglage`
+(D154), pour la même raison.
+
+## Ce qui a changé, écran par écran
+
+**Douze écrans convertis** : `parametres`, `profil`, `bilan`, `securite`,
+`aide`, `versements` (×2, y compris l'état de chargement — sans quoi le titre
+APPARAÎTRAIT à la fin du chargement), `alerte/nouvelle`, `legal/[document]`,
+`suppression-de-compte`, et les **trois écrans du tunnel de paiement**.
+
+**Trois barres de liste réalignées.** `trips/mine`, `deals/mine`,
+`shipments/mine` avaient leur barre à `Spacing.three` (12 pt) et leur liste à
+`Spacing.four` (24) : **le chevron partait 12 pt plus à gauche que chaque carte
+sous lui.** C'est le défaut de D110 — l'en-tête dans le camp le plus serré —
+transposé au téléphone. Leur `titre: { fontSize: 20 }` disparaît aussi :
+`subtitle` **vaut déjà 20**, l'écrire une seconde fois donnait deux domiciles à
+un seul nombre.
+
+### Et la dérive de `boxed`, repayée au passage
+
+D105 écrit que la variante `boxed` sert « quand il FLOTTE sur du contenu ».
+Les trois écrans du tunnel de paiement l'employaient au-dessus d'un fond uni —
+ils ne flottaient sur rien, et c'étaient **les trois seuls cas de dérive**. La
+conversion les ramène à `bare`.
+
+## Mesuré à l'écran — avant / après, sur le même écran
+
+L'écran `/aide` est le seul sans porte d'identité : il se voit. **Avant** : la
+capture du membre (`Screenshot 2026-12-05 at 02.35.58.png`, 402 pt).
+**Après** : le simulateur (iPhone 15 Pro, 393 pt).
+
+| | Avant | Après |
+|---|---|---|
+| centre vertical du chevron | 81,3 pt | 90,8 pt |
+| centre vertical du titre | **124,7 pt** | **91,7 pt** |
+| **écart vertical** | **43,4 pt** (une ligne) | **0,8 pt** |
+| écart chevron → titre | — | 20,0 pt |
+
+Second écran vérifié : `/legal/terms`, atteint depuis `/aide` sans session —
+« ‹ Conditions générales d'utilisation » tient sur la ligne du chevron.
+
+## Les exceptions, NOMMÉES et non pliées
+
+Dix-huit fichiers posent encore un `BackButton` à la main, chacun avec sa
+raison dans la fiche :
+
+- **barres collantes bordées** (`notifications`, `conversation`, les trois
+  écrans de `deal/[id]`, les trois listes `mine`) — elles gèrent leur propre
+  inset haut et portent un filet : ce n'est pas un en-tête qui défile ;
+- **chevrons qui flottent** (`trip/[id]`, `user/[slug]`, `shipment-kit`) —
+  variante `boxed`, la raison écrite par D105 ;
+- **cadres d'étape** (`booking-step-frame`, `publish-step-frame`,
+  `search/date`, `publish-trip/date`, `city-picker`) — leur en-tête porte une
+  progression, pas un titre de page ;
+- **la porte d'identité**, qui remplace l'écran et n'a pas de titre (D104).
+
+*On recense ce qui diverge pour une raison, on ne le plie pas* — la forme de
+D110, qui avait recensé vingt-neuf conteneurs au lieu de les aligner.
+
+## Une fiche existante corrigée, et son piège
+
+`activite-et-profil.spec.ts` découpait entre deux ancres :
+
+```ts
+code.slice(code.indexOf('  contenu: {'), code.indexOf('  entete: {'))
+```
+
+D207 a supprimé `entete`. `indexOf` rend `-1`, `slice(n, -1)` ramasse presque
+tout le fichier, et l'assertion rougit sur un `justifyContent: 'center'` qui
+n'a jamais concerné `contenu`. **C'est le piège de D98 pris par l'autre bout :
+là une ancre de DÉBUT manquait, ici c'est l'ancre de FIN qui s'est évaporée.**
+Le bloc se lit désormais par ses accolades, ce qui ne dépend d'aucun voisin.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 151 → 3 196** (142 suites) |
+| nouvelle fiche | `en-tete-de-page.spec.ts` (45) |
+| fiche corrigée | `activite-et-profil.spec.ts` |
+| styles morts retirés | **20** |
+| contre-essai | le recensement **rougit** quand un écran repasse au titre dessous |
+| contrôle i18n | 2 langues, 31 espaces, miroir parfait |
+| dépendances ajoutées | **0** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni le site, ni aucun service, ni aucune migration.
+- Il ne restructure pas les barres collantes : elles sont un autre objet, et
+  leur divergence de gouttière a été corrigée **sans** les plier au gabarit.
+- Les dix écrans derrière la porte d'identité **n'ont pas été vus** : seuls
+  `/aide` et `/legal/terms` sont atteignables sans session sur ce Mac. Ce qui a
+  été vérifié pour les autres : les deux programmes TypeScript, 3 196 fiches,
+  et le recensement qui refuse tout écran non nommé.

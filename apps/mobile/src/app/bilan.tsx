@@ -32,7 +32,7 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { FiltreDeSections } from '@/components/activite/filtre-de-sections';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -116,14 +116,10 @@ export default function BilanScreen() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <View style={styles.entete}>
-            <BackButton label={t('retour')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('titre')}
-          </ThemedText>
-
+          <EnTeteDePage
+            retour={t('retour')}
+            titre={t('titre')}
+          />
           <FiltreDeSections<RoleDuBilan>
             segments={[
               // `compte: 0` : ces segments ne comptent rien, et
@@ -240,8 +236,6 @@ const styles = StyleSheet.create({
    * en copiant un écran d'onglet.*
    */
   contenu: { ...ContenuDePagePoussee },
-  entete: { alignSelf: 'flex-start' },
-  titre: { paddingTop: Spacing.two, paddingBottom: Spacing.three },
   attente: { marginTop: Spacing.six },
   bloc: { padding: Spacing.four, gap: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
