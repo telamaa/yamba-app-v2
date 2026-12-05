@@ -28,7 +28,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { ThemedText } from '@/components/themed-text';
@@ -43,14 +43,10 @@ export default function AideScreen() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <View style={styles.entete}>
-            <BackButton label={t('retour')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('titre')}
-          </ThemedText>
-
+          <EnTeteDePage
+            retour={t('retour')}
+            titre={t('titre')}
+          />
           <View style={styles.blocs}>
             {/* **D204 — L'ADRESSE EST PASSÉE DANS LE PIED.**
                 Elle était la VALEUR de la rangée : 17 caractères, là où le
@@ -113,7 +109,5 @@ const styles = StyleSheet.create({
    * en copiant un écran d'onglet.*
    */
   contenu: { ...ContenuDePagePoussee },
-  entete: { alignSelf: 'flex-start' },
-  titre: { paddingTop: Spacing.two },
   blocs: { gap: Spacing.four, paddingTop: Spacing.four },
 });

@@ -52,7 +52,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { useTheme } from '@/hooks/use-theme';
 import { getPendingIntent, markPaymentAuthorized } from '@/lib/payment-choice';
 import { authFailureKey } from '@/lib/payment-methods';
@@ -101,8 +101,13 @@ export default function PaymentCardScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        {/* **D207 — LE TITRE REJOINT LE CHEVRON, ET LE CHEVRON PERD SON
+            DISQUE.** D105 écrit que `boxed` sert « quand il FLOTTE sur du
+            contenu » : ici il surmonte un fond uni, donc il ne flottait sur
+            rien. Les trois écrans du tunnel de paiement étaient les trois
+            seuls cas de dérive de cette règle. */}
         <View style={styles.topBar}>
-          <BackButton variant="boxed" label={t('methods.back')} />
+          <EnTeteDePage retour={t('methods.back')} titre={t('card.title')} />
         </View>
 
         <KeyboardAvoidingView
@@ -111,7 +116,6 @@ export default function PaymentCardScreen() {
           <ScrollView
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled">
-            <ThemedText type="title">{t('card.title')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {t('card.subtitle')}
             </ThemedText>
@@ -226,13 +230,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.one,
-  },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   content: {
     paddingHorizontal: Spacing.four,

@@ -58,7 +58,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { CodeInput, CODE_LENGTH as LONGUEUR_DU_CODE } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
@@ -266,9 +266,10 @@ function Contenu() {
     return (
       <ThemedView style={styles.ecran}>
         <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
-          <View style={styles.entete}>
-            <BackButton label={t('retour')} />
-          </View>
+          {/* **LE MÊME EN-TÊTE PENDANT L'ATTENTE (D207).** L'écran chargé
+              porte son titre ; ne pas le porter ici le ferait APPARAÎTRE à la
+              fin du chargement, c'est-à-dire bouger la page sous l'œil. */}
+          <EnTeteDePage retour={t('retour')} titre={t('titre')} />
           <View style={styles.attente}>
             <ActivityIndicator />
             <ThemedText type="small">{t('chargement')}</ThemedText>
@@ -295,13 +296,7 @@ function Contenu() {
     <ThemedView style={styles.ecran}>
       <SafeAreaView style={styles.zone} edges={['top', 'left', 'right']}>
         <ScrollView contentContainerStyle={styles.contenu}>
-          <View style={styles.entete}>
-            <BackButton label={t('retour')} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('titre')}
-          </ThemedText>
+          <EnTeteDePage retour={t('retour')} titre={t('titre')} />
           <ThemedText type="small" style={styles.intro}>
             {t('sousTitre')}
           </ThemedText>
@@ -451,8 +446,6 @@ const styles = StyleSheet.create({
   contenu: { ...ContenuDePagePoussee },
   // D201 — la gouttière était posée DEUX fois : 24 par le conteneur, 24 ici.
   // Le retour partait donc 48 px du bord quand le titre en était à 24.
-  entete: { alignSelf: 'flex-start' },
-  titre: { marginTop: Spacing.two },
   intro: { marginTop: Spacing.one, marginBottom: Spacing.three },
   attente: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   carte: {

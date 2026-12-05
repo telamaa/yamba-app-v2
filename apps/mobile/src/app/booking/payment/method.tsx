@@ -38,7 +38,7 @@ import { useTranslations } from 'use-intl';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { useTheme } from '@/hooks/use-theme';
 import { getIntentMethods, resolvedChoice, setPaymentChoice } from '@/lib/payment-choice';
 import {
@@ -123,20 +123,18 @@ export default function PaymentMethodScreen() {
         {/* La barre : un seul geste de sortie. Un « retour » ET une croix qui
             font la même chose demanderaient de choisir entre deux boutons
             identiques. */}
+        {/* **D207 — LE TITRE REJOINT LE CHEVRON, ET LE CHEVRON PERD SON
+            DISQUE.** D105 écrit que `boxed` sert « quand il FLOTTE sur du
+            contenu » : ici il surmonte un fond uni, donc il ne flottait sur
+            rien. Les trois écrans du tunnel de paiement étaient les trois
+            seuls cas de dérive de cette règle. */}
         <View style={styles.topBar}>
-          <BackButton variant="boxed" label={t('methods.back')} />
+          <EnTeteDePage retour={t('methods.back')} titre={t('methods.title')} />
         </View>
 
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: Spacing.six }]}
           keyboardShouldPersistTaps="handled">
-          {/* Le titre, et rien d'autre : ce que le paiement engage est déjà
-              dit sur l'écran de paiement, juste avant. Le répéter ici
-              repousserait la liste vers le bas sans rien apprendre. */}
-          <ThemedText type="title" style={styles.title}>
-            {t('methods.title')}
-          </ThemedText>
-
           {methods.length === 0 ? (
             // Aucun moyen : c'est le fournisseur Fake du poste de
             // développement, ou une empreinte qui n'a rien annoncé. On le DIT
@@ -251,13 +249,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     paddingBottom: Spacing.one,
   },
-  backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
@@ -265,7 +256,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  title: { marginTop: Spacing.two },
   card: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
   divider: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
   row: {

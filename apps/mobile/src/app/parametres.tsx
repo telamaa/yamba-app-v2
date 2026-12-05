@@ -46,7 +46,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocale, useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { IdentityGate } from '@/components/identity-gate';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { CarteDeCompte } from '@/components/reglages/carte-de-compte';
@@ -158,15 +158,13 @@ function ContenuDesParametres() {
           {/* D125 1A — la rangée d'en-tête est EN HAUT et à part : le retour de
               D105 vivait dans le conteneur du contenu, et se retrouvait au
               milieu de l'écran. */}
-          <View style={styles.entete}>
-            <BackButton label={t('parametres.retour')} />
-          </View>
-
-          {/* Le grand titre de la page, sous le retour : la grammaire des neuf
-              autres écrans poussés de l'app. */}
-          <ThemedText type="title" style={styles.titre}>
-            {t('parametres.titre')}
-          </ThemedText>
+          {/* **D207 — LE TITRE EST REMONTÉ SUR LA LIGNE DU RETOUR.** Le
+              commentaire d'avant invoquait « la grammaire des neuf autres
+              écrans poussés » : compté, ils étaient DOUZE d'un côté et TREIZE
+              de l'autre. Le grand titre sous le retour imitait le *large
+              title* d'iOS, qui se replie au défilement — celui-ci ne se
+              repliait jamais, donc il coûtait une ligne sans rien acheter. */}
+          <EnTeteDePage retour={t('parametres.retour')} titre={t('parametres.titre')} />
 
           {user !== null ? (
             <CarteDeCompte
@@ -378,8 +376,6 @@ const styles = StyleSheet.create({
   zone: { flex: 1 },
   // D201 — le gabarit d'un écran poussé n'a qu'un domicile (`lib/gabarit-de-page.ts`).
   contenu: { ...ContenuDePagePoussee },
-  entete: { alignSelf: 'flex-start' },
-  titre: { marginTop: Spacing.three, marginBottom: Spacing.four },
   // La carte de compte touche presque le premier bloc : les blocs, eux, portent
   // leur propre écart (`ESPACE_ENTRE_BLOCS`), donc rien ne s'additionne ici.
   blocs: { marginTop: Spacing.four },

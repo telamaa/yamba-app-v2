@@ -31458,3 +31458,191 @@ expect(source.slice(debut, source.indexOf('return (', debut))).toContain("t('heu
 - **`contentInset` / `clipToPadding`** : chercher les deux dans la doc native
   pour comprendre pourquoi la marge négative de React Native n'est pas un
   bricolage mais la traduction d'un mécanisme existant.
+
+---
+
+# Chapitre — D207 : unifier un composant ne suffit pas, il faut unifier sa RANGÉE
+
+> **Ce que ce chapitre apprend.** Comment transformer un signalement ponctuel
+> en recensement ; pourquoi le *large title* d'iOS ne se copie pas sans son
+> repli ; comment `flex: 1` décide qui s'abrège dans une rangée ; pourquoi un
+> style supprimé peut casser une fiche qui ne le testait pas ; et quand on
+> RECENSE une divergence au lieu de la plier.
+
+## 1. Le signalement nomme un écran, la réponse compte les autres
+
+> « les libellés des pages (Profil, Réglages…) devraient être positionnés sur
+> le même alignement que la flèche de retour **comme sur toutes les autres
+> pages** et non en dessous »
+
+Deux lectures possibles. La paresseuse : corriger Profil et Réglages. La bonne :
+« toutes les autres pages » est une affirmation **vérifiable**. On la vérifie.
+
+```python
+# pour chaque fichier contenant <BackButton :
+#   remonter au <View> ouvrant qui le précède
+#   compter les <View> / </View> jusqu'à sa fermeture
+#   le titre est-il DEDANS, ou APRÈS ?
+```
+
+Résultat : **13 dedans, 12 dehors**. Un partage presque parfait — c'est-à-dire
+le pire cas : assez d'exemples de chaque côté pour que chacun se croie la
+norme.
+
+Et sous ce partage, quatre divergences de plus, que seul un comptage révèle :
+deux gouttières, deux écarts bouton-titre, **trois** rangs typographiques pour
+un même objet, **six** espacements verticaux pour douze écrans.
+
+> D105 avait déjà corrigé le BOUTON de retour et l'avait fait en comptant
+> (`grep -o 'size={[0-9]*}' | sort | uniq -c`). Elle n'avait jamais regardé la
+> **rangée** qui le porte. *Unifier un composant ne protège pas la composition
+> où il vit.*
+
+## 2. Le *large title* ne se copie pas sans son repli
+
+Le grand titre sous la flèche imite les Réglages d'iOS. Mais le titre d'iOS
+fait une chose que celui-ci ne fait pas : **il se replie dans la barre de
+navigation quand on défile**, et redevient un petit titre à côté du chevron.
+
+C'est ce repli qui paie la ligne pleine qu'il occupe à l'arrivée : on paie une
+ligne, on récupère l'espace dès le premier geste.
+
+Ici les en-têtes sont des `<View>` dessinées à la main dans un `<ScrollView>`.
+Rien ne se replie. **La ligne est payée et jamais rendue** — sur douze écrans.
+
+> C'est le défaut du chapitre précédent (D206, la veille) commis une marche
+> plus haut : *une forme prise sans son mécanisme coûte sans rien acheter.*
+
+Pour obtenir le vrai comportement il faudrait l'en-tête natif
+(`Stack.Screen options={{ headerLargeTitle: true }}`), qui délègue au système.
+Ce n'est pas ce lot — mais c'est la seule façon honnête de garder un grand
+titre.
+
+## 3. Dans une rangée, `flex: 1` décide qui s'abrège
+
+```tsx
+<View style={styles.rangee}>
+  <BackButton label={retour} />
+  <View style={styles.texte}>   {/* flex: 1, minWidth: 0 */}
+    <ThemedText type="subtitle" numberOfLines={1}>{titre}</ThemedText>
+  </View>
+  {action}
+</View>
+```
+
+Rappel de la règle, payée par D154 : `flex: 1` vaut
+`flexGrow:1 flexShrink:1 flexBasis:0%`. L'élément part d'une base **nulle** et
+ne reçoit que l'espace **libre** — c'est-à-dire le conteneur moins la largeur
+intrinsèque de ses voisins, qui partent de `auto`.
+
+Donc : le bouton et l'action se servent d'abord, le titre prend ce qui reste.
+**C'est le bon sens de la priorité ici** : un titre tronqué se devine
+(« Conditions générales d'utilis… »), une action poussée hors de l'écran est
+perdue.
+
+`minWidth: 0` n'est pas décoratif : sans lui, la largeur minimale d'un conteneur
+flex est celle de son contenu, et un titre long **pousserait** l'action dehors
+malgré le `flex: 1`.
+
+## 4. Un style supprimé casse une fiche qui ne le testait pas
+
+Après conversion, `styles.entete` n'existe plus sur douze écrans. Une fiche est
+tombée :
+
+```ts
+const styles = code.slice(code.indexOf('  contenu: {'), code.indexOf('  entete: {'));
+expect(styles).not.toContain("justifyContent: 'center'");
+```
+
+`indexOf('  entete: {')` rend `-1`. `slice(n, -1)` **ne rend pas une chaîne
+vide** : il rend tout jusqu'à l'avant-dernier caractère. La fiche s'est donc
+mise à inspecter presque tout le fichier et a rougi sur un
+`justifyContent: 'center'` qui n'a jamais concerné `contenu`.
+
+> C'est le piège de D98 pris par l'autre bout : là une ancre de **début**
+> manquait et `slice` rendait du vide (vert pour la pire raison) ; ici c'est
+> l'ancre de **fin** qui s'est évaporée et `slice` a rendu trop (rouge pour une
+> mauvaise raison). **Un découpage par ancres dépend de voisins que personne ne
+> promet de garder.**
+
+La correction ne dépend plus d'aucun voisin :
+
+```ts
+const bloc = /\n {2}contenu: \{(?:[^{}]|\{[^{}]*\})*\},/.exec(code);
+expect(bloc).not.toBeNull();
+expect(bloc![0]).not.toContain("justifyContent: 'center'");
+```
+
+Le motif `(?:[^{}]|\{[^{}]*\})*` lit un bloc avec **un** niveau d'accolades
+imbriquées — assez pour `{ ...Gabarit }` comme pour un bloc multiligne, et sans
+retour arrière catastrophique (chaque alternative commence par un caractère
+distinct).
+
+## 5. Recenser une divergence plutôt que la plier
+
+Dix-huit fichiers posent encore un `BackButton` à la main. Les aligner de force
+aurait été une faute : une **barre collante bordée** n'est pas un en-tête de
+contenu — elle gère son propre inset haut (`paddingTop: topInset + …`, parce
+que son `SafeAreaView` exclut `'top'`) et porte un filet ; un **cadre d'étape**
+porte une progression, pas un titre ; un chevron qui **flotte sur une photo** a
+besoin de son disque.
+
+La fiche les NOMME, avec trois garde-fous que ce dépôt a payés un par un :
+
+```ts
+expect(exception).toBeDefined();                       // rien n'échappe au recensement
+expect(exception!.raison.length).toBeGreaterThan(20);  // une raison, pas un alibi
+expect(cible.source).toContain('<BackButton');         // l'exception ne survit pas à son objet
+```
+
+> *On recense ce qui diverge pour une raison, on ne le plie pas* — la forme de
+> D110, qui avait recensé vingt-neuf conteneurs plus étroits au lieu de les
+> aligner, pour qu'un trentième ne passe pas en silence.
+
+### Le recensement trouve ce que le signalement ne disait pas
+
+Deux trouvailles en comptant, qu'aucune capture ne montrait :
+
+1. **Les trois listes `mine`** avaient leur barre à `Spacing.three` (12 pt) et
+   leur liste à `Spacing.four` (24) : le chevron partait **12 pt plus à gauche
+   que chaque carte**. C'est D110 (l'en-tête dans le camp le plus serré)
+   transposé au téléphone.
+2. **`fontSize: 20` écrit en dur dans trois fichiers**, alors que `subtitle`
+   **vaut 20** dans l'échelle : l'échelle redéclarée à la main, donc deux
+   domiciles pour un nombre.
+
+## 6. Mesurer, et pas seulement regarder
+
+`/aide` est le seul écran sans porte d'identité : il se voit sur le simulateur.
+On a donc un **avant** (la capture du membre) et un **après** (le simulateur),
+sur le même écran.
+
+```python
+# amas d'encre sur la ligne d'en-tête, en points
+cols = [x for x in range(700) if any(luminance(x, y) < 140 for y in bande)]
+```
+
+| | Avant | Après |
+|---|---|---|
+| centre vertical du chevron | 81,3 pt | 90,8 pt |
+| centre vertical du titre | **124,7 pt** | **91,7 pt** |
+| écart | **43,4 pt** | **0,8 pt** |
+
+**Piège de mesure payé en route** : le premier passage avait lancé le balayage
+du titre à `x = 115` et obtenu « bord gauche = 115 ». C'était la **borne du
+balayage**, pas le bord du texte. Une mesure dont le résultat égale exactement
+le point de départ doit être refaite. Balayage relancé sans fenêtre : le titre
+commence à 58,7 pt, soit **20,0 pt** après l'encre du chevron.
+
+> *Une mesure qui confirme sa propre borne ne mesure rien.*
+
+## 7. Pour aller plus loin
+
+- **`headerLargeTitle`** dans expo-router / React Navigation : le seul moyen
+  d'obtenir le vrai grand titre d'iOS, avec son repli. À lire avant de vouloir
+  le redessiner.
+- **`minWidth: 0`** et la largeur minimale d'un conteneur flex : la même règle
+  en CSS et en Yoga, et la cause la plus fréquente d'un élément poussé hors
+  d'une rangée.
+- **`String.prototype.slice` avec un index négatif** : relire la spec une fois,
+  et ne plus jamais passer un `indexOf` non vérifié à `slice`.

@@ -49,7 +49,7 @@ import {
   refusDeLAlerte,
 } from '@packages/alertes/periode';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
@@ -206,14 +206,11 @@ export default function NouvelleAlerteScreen() {
         <ScrollView contentContainerStyle={styles.contenu} keyboardShouldPersistTaps="handled">
           {/* La rangée d'en-tête est EN HAUT et à part — la grammaire des dix
               autres écrans poussés de l'app (D125 1A). */}
-          <View style={styles.entete}>
-            <BackButton label={t('wishes.creer.retour')} repli={RETOUR} />
-          </View>
-
-          <ThemedText type="title" style={styles.titre}>
-            {t('wishes.creer.titre')}
-          </ThemedText>
-
+          <EnTeteDePage
+            retour={t('wishes.creer.retour')}
+            repli={RETOUR}
+            titre={t('wishes.creer.titre')}
+          />
           <View style={styles.blocs}>
             <BlocDeReglages
               titre={t('wishes.creer.trajetTitre')}
@@ -372,8 +369,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  entete: { alignSelf: 'flex-start' },
-  titre: { marginTop: Spacing.three, marginBottom: Spacing.four },
   blocs: { marginTop: Spacing.two },
   message: { marginTop: Spacing.three, textAlign: 'center' },
   valider: {

@@ -109,3 +109,40 @@ export function rangeeQuiDefile(gouttiere: number = GOUTTIERE): {
     contenu: { paddingHorizontal: gouttiere },
   } as const;
 }
+
+/**
+ * ── L'EN-TÊTE D'UN ÉCRAN POUSSÉ (D207) ──────────────────────────────────────
+ *
+ * **LE CONSTAT SE COMPTE.** Vingt-cinq écrans portent un `BackButton` : treize
+ * mettaient leur titre SUR la ligne du retour, douze DESSOUS. Et sous ce
+ * partage, six divergences — deux gouttières, deux écarts bouton-titre, trois
+ * rangs typographiques (dont un `fontSize: 20` écrit en dur dans trois
+ * fichiers, c'est-à-dire `subtitle` redéclaré à la main), et **six**
+ * espacements verticaux pour les douze écrans du second camp.
+ *
+ * **POURQUOI LE TITRE REMONTE, ET NON L'INVERSE.** Le grand titre posé sous le
+ * retour imite le *large title* d'iOS — mais celui-là **se replie dans la barre
+ * au défilement**, et c'est ce repli qui paie la ligne qu'il occupe. Ces
+ * en-têtes sont des `View` dessinées à la main : le titre ne se replie jamais.
+ * *Une forme prise sans son mécanisme coûte sans rien acheter* (D206, la
+ * veille, un cran plus bas).
+ *
+ * Les nombres vivent ici, et non dans le composant, pour la même raison que la
+ * gouttière : une fiche doit pouvoir les lire sans rendre un écran (A223).
+ */
+
+/** Ce qui sépare le chevron de son titre. Recopié de `Spacing.three`. */
+export const ECART_RETOUR_TITRE = 12;
+
+/** Ce qui sépare l'en-tête du contenu. Recopié de `Spacing.three`. */
+export const SOUS_LEN_TETE = 12;
+
+/**
+ * La hauteur minimale de la rangée d'en-tête.
+ *
+ * Pas un nombre décoratif : `BackButton` est une cible tactile, et la rangée
+ * ne doit pas la rendre plus courte que ce que les deux systèmes exigent.
+ * Recopié de `CIBLE_TACTILE_MINIMALE` (`lib/icones.ts`), le plus exigeant des
+ * deux gagnant.
+ */
+export const HAUTEUR_DEN_TETE = 48;

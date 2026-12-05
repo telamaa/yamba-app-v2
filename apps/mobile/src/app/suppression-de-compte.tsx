@@ -26,7 +26,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
-import { BackButton } from '@/components/back-button';
+import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
@@ -129,11 +129,10 @@ function Contenu() {
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <View style={styles.enTete}>
-          <BackButton label={t('suppression.retour')} />
+          <EnTeteDePage retour={t('suppression.retour')} titre={t('suppression.titre')} />
         </View>
 
         <View style={styles.contenu}>
-          <ThemedText type="title">{t('suppression.titre')}</ThemedText>
           <ThemedText type="small" style={styles.intro}>
             {t('suppression.intro')}
           </ThemedText>
