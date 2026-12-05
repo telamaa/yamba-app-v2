@@ -58,6 +58,26 @@ export function SelecteurDeDate({
   ouverture,
   libelleVide,
 }: ProprietesDeSelecteurDeDate) {
+  /**
+   * **D205 — `langue` N'EST PAS LUE ICI, et c'est une limite, pas un oubli.**
+   *
+   * Le rendu iOS reçoit la langue de l'app par l'environnement SwiftUI
+   * (`environment({ key: 'locale', … })`), parce que son `DatePicker` compact
+   * EST la valeur affichée : sans elle, il écrivait « 5 Dec 2010 » sous une
+   * interface française.
+   *
+   * `@expo/ui` n'expose **aucun** équivalent pour le `DatePickerDialog` de
+   * Jetpack Compose : `CompositionLocalProvider` ne porte que
+   * `minimumInteractiveComponentSize` — vérifié dans le `.d.ts` du paquet
+   * installé. L'intérieur de la boîte suivra donc la langue de l'appareil.
+   *
+   * **Ce que le membre LIT dans la rangée, lui, est déjà juste** :
+   * `formatDayMonthYear(valeur, locale)` formate avec la langue de l'app. Le
+   * défaut vu sur iOS n'a donc pas d'équivalent visible ici.
+   *
+   * *Une limite nommée vaut mieux qu'un silence qui ressemble à un oubli.*
+   * **Dette nommée (D205 1B).**
+   */
   // `useLocale()` rend une chaîne ; le formateur veut la langue FERMÉE du
   // contrat (D-1 : la liste des langues n'a qu'un domicile).
   const locale = useLocale() as SupportedLocale;

@@ -27,25 +27,52 @@ export type RoleDuBilan = (typeof ROLES_DU_BILAN)[number];
  * Expéditeur. Ce qui est déjà parti (versé, remboursé) vient après — c'est de
  * l'histoire, pas une attente.
  */
+import type { NomDIcone } from '@/lib/icones';
+
 export type TotalAMontrer = {
   readonly cle: string;
   readonly champ: string;
   /** Mis en avant : un seul par rôle, celui qui répond à la question. */
   readonly principal?: boolean;
+  /**
+   * **D205 — L'ICÔNE DIT L'ÉTAT DE CET ARGENT, et elle vit ICI.**
+   *
+   * L'écran écrivait `total.principal === true ? 'portefeuille' : 'etoile'` :
+   * **six rangées sur huit** recevaient donc une **étoile**, pour « En cours
+   * de versement », « Bloqué », « Versé ce mois-ci », « Versé en tout »,
+   * « Dépensé » et « Remboursé ». Une étoile ne dit rien d'un versement — elle
+   * dit « favori », et c'est ce qu'un membre y lit.
+   *
+   * *Une icône est nommée par ce qu'elle VEUT DIRE* (D143) ; celle-ci n'était
+   * choisie par rien, sinon par le fait de n'être pas la principale.
+   *
+   * Et elle descend à côté du total qu'elle décrit, parce qu'*une icône
+   * décidée dans l'écran est une icône que la fiche ne peut pas lire* — le
+   * module est pur, le harnais d'A223 le charge.
+   */
+  readonly icone: NomDIcone;
 };
 
 export const TOTAUX_DU_VOYAGEUR: readonly TotalAMontrer[] = [
-  { cle: 'voyageur.aVenir', champ: 'upcomingCents', principal: true },
-  { cle: 'voyageur.enAttente', champ: 'pendingCents' },
-  { cle: 'voyageur.bloque', champ: 'blockedCents' },
-  { cle: 'voyageur.verseCeMois', champ: 'sentThisMonthCents' },
-  { cle: 'voyageur.verseEnTout', champ: 'sentCents' },
+  // Ce qui n'est pas encore parti : une attente, donc une horloge.
+  { cle: 'voyageur.aVenir', champ: 'upcomingCents', principal: true, icone: 'horloge' },
+  // En route vers la banque : le virement est lancé.
+  { cle: 'voyageur.enAttente', champ: 'pendingCents', icone: 'banque' },
+  // Retenu — un litige, une vérification : c'est un verrou, pas un retard.
+  { cle: 'voyageur.bloque', champ: 'blockedCents', icone: 'cadenas' },
+  // Ce mois-ci : une période, donc un calendrier.
+  { cle: 'voyageur.verseCeMois', champ: 'sentThisMonthCents', icone: 'calendrier' },
+  // Depuis toujours : c'est fait, et ça ne bougera plus.
+  { cle: 'voyageur.verseEnTout', champ: 'sentCents', icone: 'coche-cercle' },
 ];
 
 export const TOTAUX_DE_L_EXPEDITEUR: readonly TotalAMontrer[] = [
-  { cle: 'expediteur.bloque', champ: 'heldCents', principal: true },
-  { cle: 'expediteur.depense', champ: 'spentCents' },
-  { cle: 'expediteur.rembourse', champ: 'refundedCents' },
+  // Bloqué jusqu'à la livraison : le même verrou, vu de l'autre côté.
+  { cle: 'expediteur.bloque', champ: 'heldCents', principal: true, icone: 'cadenas' },
+  // Ce qui est parti du moyen de paiement.
+  { cle: 'expediteur.depense', champ: 'spentCents', icone: 'carte-bancaire' },
+  // Ce qui est revenu : le chemin inverse.
+  { cle: 'expediteur.rembourse', champ: 'refundedCents', icone: 'rafraichir' },
 ];
 
 /**

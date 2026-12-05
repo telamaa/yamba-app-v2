@@ -157,7 +157,7 @@ export default function BilanScreen() {
                 {totauxDuRole(role).map((total) => (
                   <RangeeDeReglage
                     key={total.champ}
-                    icone={total.principal === true ? 'portefeuille' : 'etoile'}
+                    icone={total.icone}
                     libelle={t(total.cle)}
                     valeur={
                       argent(

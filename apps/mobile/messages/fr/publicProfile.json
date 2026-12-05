@@ -12,7 +12,7 @@
     "rating": "Note moyenne",
     "ratingValue": "{rating} ({count})",
     "noRating": "Pas encore d'avis",
-    "completed": "Courses terminées",
+    "completed": "Deals terminés",
     "lateCancellations": "Annulations tardives"
   },
   "reviews": {

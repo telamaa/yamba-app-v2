@@ -31055,3 +31055,146 @@ supprime pas une information, elle lui trouve son endroit.*
   dix-sept rangées.
 - Registre **D204**, **D154** (la valeur courte, mesurée), **A224 lot 5** (la
   liste contre l'usage), **D190** (lire avant de corriger).
+
+---
+
+# Chapitre — D205 : quand deux noms s'affrontent, le serveur tranche
+
+## 1. Un écart se mesure dans le même fichier
+
+Sur la capture, le profil public affichait « Courses terminées ». Cinq lignes
+plus bas, la même page écrivait « Moins de 3 **Deals** terminés ». Un `grep`
+sur un seul dictionnaire suffit à le voir :
+
+```sh
+python3 -c "... walk(json.load(open('messages/fr/publicProfile.json'))) ..."
+#   facts.completed                  « Courses terminées »
+#   reputation.carrier.NEW.criteria  « Moins de 3 Deals terminés. »
+```
+
+Et en regardant l'anglais, c'est pire : « Completed **trips** ». Les deux
+langues ne comptaient pas la même chose.
+
+> **Quand deux noms s'affrontent, celui qui a raison est celui qui est SERVI.**
+
+```sh
+grep -rn "completedDealsCount" apps/auth-service/src/controller/user-public.controller.ts
+```
+
+Le serveur dit « Deals ». Fin du débat — et c'est une règle utilisable :
+l'arbitre n'est ni le goût ni l'ancienneté, c'est le contrat.
+
+## 2. Un mot faux dans un type se propage plus vite
+
+```ts
+coursesTerminees: number;              // lib/reputation.ts
+coursesTerminees: nombre(dto.completedDealsCount);  // l'adaptateur
+String(reputation.coursesTerminees)    // l'écran
+```
+
+Le mot avait traversé trois fichiers. Un libellé faux se corrige dans un JSON ;
+un **identifiant** faux se recopie par autocomplétion.
+
+> Le balayage de la fiche couvre donc le **code et les dictionnaires** — pas
+> seulement l'endroit où le défaut s'est vu.
+
+## 3. Un contrôle natif n'hérite pas de votre i18n
+
+`useTranslations` ne traverse pas la frontière native. Le `DatePicker` SwiftUI
+rendait « 5 **Dec** 2010 » sous une interface française.
+
+La réponse est dans le `.d.ts` du paquet installé :
+
+```ts
+export type EnvironmentConfig = … | { key: 'locale'; value: string } | …;
+export declare function environment(config: EnvironmentConfig): …
+```
+
+```tsx
+modifiers={[ datePickerStyle('compact'), …, environment({ key: 'locale', value: langue }) ]}
+```
+
+> *On ne suppose pas une API, on la lit* (D202). Et une fiche lit ce `.d.ts` :
+> ```ts
+> expect(types).toContain("key: 'locale'");
+> ```
+
+**Et la prop est REQUISE**, pas optionnelle :
+
+```
+src/app/profil/index.tsx:461 - error TS2741: Property 'langue' is missing…
+src/app/alerte/nouvelle.tsx:253 - error TS2741: …
+src/app/alerte/nouvelle.tsx:262 - error TS2741: …
+```
+
+Le compilateur a trouvé les trois appelants. *Ce qui compte passe par la
+signature* (D105) — un `langue?` aurait laissé deux écrans en anglais.
+
+## 4. Nommer la limite qu'on ne sait pas lever
+
+Android n'a pas d'équivalent : `CompositionLocalProvider` ne porte que
+`minimumInteractiveComponentSize`.
+
+Trois réponses possibles — se taire, prétendre que c'est pareil, ou **écrire la
+limite dans le fichier concerné** avec ce qui reste vrai :
+
+> « Ce que le membre LIT dans la rangée est déjà juste
+> (`formatDayMonthYear(valeur, locale)`) ; seul l'intérieur de la boîte suivra
+> l'appareil. **Dette nommée.** »
+
+> *Une limite nommée vaut mieux qu'un silence qui ressemble à un oubli.* Et une
+> fiche vérifie que la limite est **écrite** — sinon le prochain lecteur
+> croira à un bug.
+
+## 5. Une icône « par défaut » n'est pas une icône
+
+```tsx
+icone={total.principal === true ? 'portefeuille' : 'etoile'}
+```
+
+Six rangées sur huit recevaient une étoile — non parce qu'elle voulait dire
+quelque chose, mais parce qu'elles n'étaient **pas** la principale.
+
+> **Une icône est nommée par ce qu'elle VEUT DIRE** (D143). Une étoile dit
+> « favori ».
+
+Le choix descend là où vivent les totaux, chacun avec sa raison en commentaire,
+et l'écran se contente de lire :
+
+```ts
+{ cle: 'voyageur.bloque', champ: 'blockedCents', icone: 'cadenas' },  // un verrou, pas un retard
+```
+
+```tsx
+icone={total.icone}
+```
+
+Deux bénéfices : *une icône décidée dans l'écran est une icône que la fiche ne
+peut pas lire* — le module est pur — et le voisinage rend l'incohérence
+visible, ce qui a fait apparaître une règle de plus : les deux « Bloqué »,
+Voyageur et Expéditeur, sont **le même argent vu des deux côtés** et portent le
+même signe.
+
+## 6. Un commentaire qui se replie casse une fiche
+
+```ts
+expect(android).toContain('Dette nommée');   // ❌ rouge
+```
+
+Le texte existait… réparti sur deux lignes : « **Dette\n   * nommée** ». Une
+fiche qui cherche une phrase dans un commentaire dépend de son **retour à la
+ligne**.
+
+Deux remèdes : garder la phrase sur une ligne (retenu ici, parce que la phrase
+est un marqueur volontaire), ou normaliser les blancs avant de chercher. Le
+mauvais remède serait d'affaiblir l'attente.
+
+## 7. Pour aller plus loin
+
+- `apps/mobile/src/lib/bilan.ts` — les huit totaux et la raison de chaque icône.
+- `apps/mobile/src/lib/ce-qu-un-ecran-dit.spec.ts` — les trois gardes.
+- `node_modules/@expo/ui/build/swift-ui/modifiers/environment.d.ts` — le
+  contrat qui fait foi.
+- Registre **D205**, **D190** (un seul nom par concept), **D143** (une icône se
+  nomme par son sens), **D202** (lire le paquet installé), **D105** (la
+  signature).

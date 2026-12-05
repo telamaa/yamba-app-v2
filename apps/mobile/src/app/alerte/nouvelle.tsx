@@ -258,6 +258,7 @@ export default function NouvelleAlerteScreen() {
                     bornes={bornes}
                     ouverture={ouverture}
                     libelleVide={t('wishes.creer.aChoisir')}
+                    langue={locale}
                   />
                   <SelecteurDeDate
                     icone="calendrier"
@@ -267,6 +268,7 @@ export default function NouvelleAlerteScreen() {
                     bornes={bornes}
                     ouverture={ouverture}
                     libelleVide={t('wishes.creer.aChoisir')}
+                    langue={locale}
                   />
                 </>
               ) : null}

@@ -74,7 +74,7 @@ function reputation(dto: ReputationDto | null | undefined): ReputationPublique |
     niveau: niveauDeReputation(dto.level),
     noteMoyenne: nombre(dto.ratingsAvg),
     nombreDAvis: nombre(dto.ratingsCount),
-    coursesTerminees: nombre(dto.completedDealsCount),
+    dealsTermines: nombre(dto.completedDealsCount),
     annulationsTardives: nombre(dto.lateCancellationsCount),
   };
 }
