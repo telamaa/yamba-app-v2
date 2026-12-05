@@ -256,3 +256,105 @@ L'ordre qui a marché toute la journée, et qui a trouvé **cinq** dettes mal é
 4. **corriger**, puis jouer le **contre-essai** (et vérifier que le fichier est restauré) ;
 5. compléter les **trois documents cumulatifs** en ajout seul ;
 6. compter les **21 contrôles requis par NOM**, jamais par couleur ni par total.
+
+---
+
+# Suite du 5 décembre — après la recette, avant un redémarrage
+
+*Deux lots de plus après #557 (ce handoff), écrits pendant que la recette iPhone
+se jouait. **Le second n'est PAS terminé** — sa vérification a été interrompue
+par un redémarrage du Mac, et c'est le § 8 qui dit comment la reprendre.*
+
+## 8. ⚠️ `chore/deps` — EN VOL, à reprendre
+
+| | |
+|---|---|
+| branche | **`chore/deps`**, poussée |
+| commit | **d596c3c4** — « [VÉRIFICATION INACHEVÉE] » |
+| PR | **aucune** — ne pas en ouvrir avant d'avoir rejoué la batterie |
+| décision | **D226**, gravée avant l'exécution |
+
+### Ce qui est FAIT et MESURÉ
+
+```sh
+npm audit        # 70 → 48 : les 8 CRITIQUES fermées, 17 hautes → 9
+npm ci --dry-run # code 0 — le verrou est compatible CI
+npm ls nodemailer # 9.1.1 deduped aux TROIS endroits
+```
+
+- `npm audit fix` **sans `--force`** : 116 paquets changés, 107 ajoutés, 27
+  retirés. **`nx` reste 23.2.0, `imagekit` reste 6.0.0** — aucun downgrade, la
+  doctrine du dépôt vérifiée par l'essai à blanc plutôt que crue.
+- `next` **16.3.4 → 16.5.0** (la RCE de `next/og`), `@sentry/nextjs` **10.73 →
+  10.78** (le contournement de middleware), et les six autres critiques.
+- `nodemailer` déplacé **à la main** aux trois déclarations : deux manifestes de
+  service l'épinglaient **exactement** (`"9.0.3"`), ce qui bloquait la passe
+  automatique. *Un épinglage se change explicitement, il ne se contourne pas par
+  un drapeau.*
+
+### Ce qui RESTE à jouer — dans cet ordre
+
+```sh
+npx nx run-many --target=test --all                      # 7/7
+npx nx run-many --target=typecheck --all --skip-sync     # 11/11
+bash scripts/smoke-services.sh                           # 6/6
+npx nx run-many --target=build --projects=user-ui,admin-ui
+git status --short        # `next build` RÉÉCRIT next-env.d.ts : le défaire
+```
+
+> **Le build des fronts est le plus important** : `next` est ce qui a le plus
+> bougé. Et `npm ci --dry-run` reste la vérification qui fait foi — le dépôt l'a
+> payé le 01/12 (PR #462 à **2 contrôles verts sur 21**, toutes les défaillances
+> étant la même étape d'installation).
+
+### Si quelque chose casse
+
+Les sauvegardes des manifestes d'avant la passe sont dans le répertoire de
+travail temporaire de la session, qui **ne survit pas au redémarrage**. Le
+retour en arrière se fait donc par git :
+
+```sh
+git checkout dev -- package.json package-lock.json \
+  apps/trip-service/package.json apps/notification-service/package.json
+npm install            # jamais --legacy-peer-deps (leçon du 01/12)
+```
+
+### Les 9 hautes restantes, et pourquoi elles restent
+
+Toutes demandent un correctif **majeur** — familles **Nx** et **Prisma**, plus
+`nodemailer@10` — sauf `follow-redirects`. Leur « correctif » est un retour en
+arrière de la chaîne d'outils : c'est une **migration**, pas une passe d'audit.
+Nommées et chiffrées dans `CLAUDE.md`, avec leur date.
+
+## 9. `D225 — La gouvernance dit vrai` (#558, fusionnée)
+
+`CLAUDE.md` portait **trois affirmations fausses**, et la plus grave rendait une
+vérification de sécurité rassurante à tort :
+
+- **`npm audit` : 18 annoncées (18/09), 70 mesurées** — dont **8 critiques**
+  dont le document ne disait rien ;
+- **le cadrage était pire que le chiffre** : « la plupart sont des downgrades
+  Nx » faisait conclure « l'audit est du bruit » — alors que 18 vulnérabilités
+  graves avaient un correctif non majeur. *Un chiffre périmé se corrige ; un
+  cadrage périmé désarme.* C'est ce lot qui a rendu `chore/deps` possible ;
+- **deux comptes se contredisaient dans le même paragraphe** (« TypeScript ×8 »
+  pour 9 contextes, « unit tests ×6 » pour 7).
+
+Les **21 contextes requis sont désormais écrits par NOM** dans `CLAUDE.md`, et
+`apps/user-ui/src/lib/la-gouvernance-dit-vrai.spec.ts` déplie les matrices de
+`ci.yml` pour exiger que le document les nomme tous — et réciproquement.
+
+> Le chiffre d'audit, lui, **ne reçoit pas de fiche** : il change sans qu'une
+> ligne du dépôt ne bouge. Il reçoit sa **date**.
+
+## 10. L'état, horodaté au redémarrage
+
+| | |
+|---|---|
+| `dev` | **d8ad2b7f** (#558) |
+| branche en vol | **`chore/deps`** (d596c3c4), poussée, **sans PR** |
+| PR ouvertes | aucune |
+| plateforme | user-ui **910 → 918** (55 suites) après D225 ; le reste inchangé |
+
+**Et la recette iPhone n'a rien rendu à ce jour** : les 27 gestes du § 2 sont
+toujours à jouer.
