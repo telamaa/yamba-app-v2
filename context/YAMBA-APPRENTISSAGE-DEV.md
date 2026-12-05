@@ -33503,3 +33503,104 @@ Ce qu'on ne doit pas faire : présenter un effet non regardé comme terminé.
 - `apps/mobile/src/lib/trace-du-voyage.ts` : lire `devraitTracer` et remarquer
   que `animationsReduites === null` ne lance rien. *Une animation lancée puis
   contredite est pire que son absence.*
+
+# D221 — Un pli qui obéit : une valeur de geste dans un rendu
+
+Chapitre du correctif `fix/un-pli-qui-obeit`. Un défaut bloquant, signalé en
+recette, introduit par moi trois lots plus tôt le même jour. Il enseigne trois
+choses.
+
+## 1. Une valeur calculée pour un geste n'est pas une valeur pour un rendu
+
+Le code fautif, en une ligne :
+
+```ts
+const ouverte = designeeParLeManque ?? etapeOuverte ?? etapeCourante(parcours);
+```
+
+`designeeParLeManque` dérive de `manquesDeLaRemise(formulaire)` — **l'état brut
+du formulaire**. Avec un code vide, « le premier manque » est *toujours* le
+code. Donc `ouverte` valait `'code'` à chaque rendu, et chaque geste du membre
+était écrasé au rendu suivant.
+
+Le point important : **cette valeur n'était pas fausse.** Elle était juste dans
+le contexte où D211 l'avait créée — `amenerAuManque()`, appelée **au clic**.
+Là, « le premier manque » répond à quelque chose. Dans un rendu, elle est
+simplement toujours là.
+
+Quand tu réutilises une valeur existante, demande-toi **pour quel moment elle a
+été écrite** :
+
+| contexte | « le premier manque » signifie |
+|---|---|
+| dans un `onPress` | « voilà pourquoi ton geste vient d'échouer » |
+| dans le corps du composant | « il manque toujours quelque chose » (donc rien) |
+
+> *Ce qui répond à un geste s'écrit dans le gestionnaire du geste, jamais dans
+> le corps du composant.*
+
+C'est la même famille que D100 — *un signal toujours présent n'est pas un
+signal* — appliquée cette fois à un **contrôle** et non à un affichage.
+
+## 2. `null` qui veut dire deux choses, encore
+
+En corrigeant le premier blocage, j'en ai trouvé un second : replier l'étape
+**courante** la rouvrait aussitôt.
+
+```ts
+const [etapeOuverte, setEtapeOuverte] = useState<EtapeDeRemise | null>(null);
+```
+
+`null` signifiait à la fois « le membre a tout replié » et « le membre n'a rien
+choisi ». Dans le premier cas il faut ne rien ouvrir ; dans le second il faut
+laisser le parcours proposer. Un seul `null` pour deux sens ⇒ un des deux perd.
+
+```ts
+export type ChoixDePli = EtapeDeRemise | 'aucune' | null;
+```
+
+Ce dépôt a payé ce défaut au moins quatre fois : les filtres Prisma
+(`null` contre absent), l'état de recherche de D106, la préférence de thème de
+D147, et ici. **Quand tu persistes un état, écris noir sur blanc ce que sa
+valeur vide signifie** — et si elle en a deux, c'est qu'il te manque un cas.
+
+## 3. Une fiche qui lit une source ne voit pas une valeur
+
+Le plus instructif : **la fiche de D219 était verte sur ce défaut.**
+
+```ts
+expect(ecran).toMatch(/designeeParLeManque \?\? etapeOuverte \?\? etapeCourante/);
+```
+
+Elle vérifiait que la ligne était **écrite**. Elle ne pouvait pas vérifier ce
+qu'elle **vaut**, parce qu'une fiche qui lit `deliver.tsx` avec `readFileSync`
+ne lit que du texte.
+
+Ce dépôt teste beaucoup de choses en lisant des sources, et c'est souvent la
+bonne réponse — la frontière A223 interdit de rendre un composant. Mais il faut
+savoir ce que cela peut et ne peut pas attraper :
+
+| ce qu'une fiche-source attrape | ce qu'elle n'attrape pas |
+|---|---|
+| un import interdit, une copie, un ordre | **une valeur**, une condition, un cycle de vie |
+
+Le remède n'est pas de durcir l'expression régulière — ç'aurait été la rendre
+plus précise sur une forme toujours aussi muette. **C'est de changer ce qu'elle
+regarde** : faire sortir la décision dans le module pur, et l'éprouver par ses
+valeurs.
+
+```ts
+expect(etapeAOuvrir(null, etat())).toBe('photo');   // aurait rougi hier
+```
+
+> *Quand une fiche n'a pas vu un défaut, on ne la renforce pas : on change ce
+> qu'elle regarde.*
+
+## 4. Pour aller plus loin
+
+- `apps/mobile/src/lib/remise.ts` : lire le commentaire de `ancreDuManque` et
+  remarquer qu'il parle d'un **ordre de lecture**, pas d'un moment. C'est ce
+  silence qui a rendu le réemploi facile.
+- D106 dans le registre : le même défaut de « valeur vide à deux sens », sur un
+  état de recherche — et la liste des six fois où le dépôt l'a payé côté
+  Prisma.

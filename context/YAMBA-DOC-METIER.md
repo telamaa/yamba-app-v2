@@ -15477,3 +15477,28 @@ vibration, une volée de pastilles mangue et teal, puis « Colis remis »,
 | 8 | Saisir un mauvais code | vibration d'**erreur**, distincte de celle du succès |
 | 9 | Valider la remise | marque + volée + « L'Expéditeur vient d'être prévenu » |
 | 10 | VoiceOver / TalkBack sur le parcours | les trois crans se lisent ; **le point ne se lit pas** |
+
+# D221 — Un pli qui obéit — 05/12/2026
+
+Signalement de recette : *« sur l'écran Remise du colis, impossible de dérouler
+les accordéons »*. Défaut introduit par D219 le même jour.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-PLI-1** | Un en-tête d'étape touché **s'ouvre, et le reste** tant que le membre n'en décide pas autrement. |
+| **RG-PLI-2** | Le membre peut **tout replier** : l'étape courante n'est pas condamnée à rester ouverte. |
+| **RG-PLI-3** | Un manque **ouvre** l'étape concernée au moment où le membre presse « Valider la remise » — il ne la force jamais en permanence. |
+| **RG-PLI-4** | Sans aucun geste du membre, c'est le parcours qui propose : avec un code vide, **la photo**. |
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'écran | **la photo** est ouverte, le code est replié |
+| 2 | Toucher « Le code de livraison » | il **s'ouvre**, la photo se replie |
+| 3 | Toucher « Le voyage » | il s'ouvre ; les deux autres se replient |
+| 4 | Toucher l'en-tête de l'étape **déjà ouverte** | elle **se replie**, et le reste |
+| 5 | « Valider la remise » avec 3 chiffres | l'étape du **code** s'ouvre et porte le manque |
+| 6 | Compléter le code, puis toucher « La photo » | elle s'ouvre **et le reste** |

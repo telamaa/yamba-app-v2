@@ -37170,3 +37170,119 @@ qui pourrait recevoir un 403 contredirait une règle non négociable du dépôt.
   *un effet d'interface ne se raisonne pas, il se REGARDE* (D98, où un effet
   argumenté et mesuré a été rejeté à la seconde où il a été vu). Les dix gestes
   de recette de `YAMBA-DOC-METIER.md` sont la seule vérification qui vaille.
+
+# D221 — Un pli qui obéit — 05/12/2026
+
+Branche `fix/un-pli-qui-obeit`. Signalement de recette : *« sur l'écran Remise
+du colis, impossible de dérouler les accordéons »*. **Défaut introduit par
+D219**, trois lots plus tôt le même jour.
+
+## Reproduit avant d'être décrit
+
+```ts
+// deliver.tsx, avant
+const ancre = manques[0] === undefined ? null : ancreDuManque(manques[0].quoi);
+const designeeParLeManque = ancre === 'photos' ? 'photo' : ancre === 'code' ? 'code' : null;
+const ouverte = designeeParLeManque ?? etapeOuverte ?? etapeCourante(parcours);
+```
+
+Joué en fiche, avec un code vide et **aucun geste** :
+
+```ts
+expect(manques[0]).toEqual({ quoi: 'code', chiffres: 6 });
+expect(ancreDuManque(manques[0].quoi)).toBe('code');     // ✅ vert
+```
+
+Donc `ouverte` vaut `'code'` **à chaque rendu, dès l'ouverture de l'écran**. Le
+membre touche un en-tête, l'état change, le rendu suivant l'écrase. Et l'étape
+photo — que D219 met volontairement en premier — ne s'ouvrait jamais.
+
+## La cause n'est pas une faute de frappe, c'est un changement de nature
+
+`ancre` a été créée par **D211** pour UN usage : `amenerAuManque()`, appelée
+**au clic sur « Valider la remise »**. Dans ce contexte, « le premier manque »
+répond à un geste, et D211 l'écrit : *« presser le bouton AMÈNE à la cause »*.
+
+D219 l'a réemployée dans une expression de **rendu**, où la même valeur ne
+répond plus à rien : elle est simplement toujours là.
+
+> **Une valeur calculée pour un geste n'est pas une valeur pour un rendu.**
+
+C'est la famille de D100 — *un signal toujours présent n'est pas un signal* —
+transposée d'un affichage à un contrôle.
+
+## Le remède rend au manque sa nature d'action
+
+```ts
+// le rendu, désormais
+const ouverte = etapeAOuvrir(etapeOuverte, parcours);
+
+// et dans envoyer(), au refus :
+setMontrerLesManques(true);
+const designee = etapeDuManque(ancre);
+if (designee !== null) setEtapeOuverte(designee);
+```
+
+> *Ce qui répond à un geste s'écrit dans le gestionnaire du geste, jamais dans
+> le corps du composant.*
+
+La promesse de D211 est tenue à l'identique, et le membre redevient maître de
+ses plis.
+
+## Un second blocage de la même famille, trouvé en corrigeant le premier
+
+Replier l'étape **courante** la rouvrait aussitôt : `etapeOuverte = null`
+signifiait à la fois « le membre a tout replié » et « le membre n'a rien
+choisi ».
+
+```ts
+export type ChoixDePli = EtapeDeRemise | 'aucune' | null;
+
+export function etapeAOuvrir(choisie: ChoixDePli, etat: EtatDuParcours) {
+  if (choisie === 'aucune') return null;     // un GESTE
+  return choisie ?? etapeCourante(etat);     // une ABSENCE de geste
+}
+```
+
+> *Quand on persiste un état, on se demande ce que sa valeur VIDE signifie*
+> (D106) — ici elle en avait deux, comme en D106 et comme pour le thème (D147).
+
+## Et la fiche de D219 était VERTE sur ce défaut
+
+C'est le vrai enseignement du lot. Elle épinglait l'**expression** :
+
+```ts
+expect(ecran).toMatch(/designeeParLeManque \?\? etapeOuverte \?\? etapeCourante/);
+```
+
+Elle vérifiait que la ligne était **écrite**, pas ce qu'elle **vaut**.
+
+> **Une fiche qui lit la source d'un écran ne peut pas voir une valeur ; elle
+> ne voit qu'une forme.**
+
+Le remède n'est pas de durcir l'assertion, c'est de **changer ce qu'elle
+regarde** : la décision sort dans le module pur et s'éprouve par ses valeurs.
+
+```ts
+expect(etapeAOuvrir(null, etat())).toBe('photo');   // l'assertion qui aurait rougi hier
+```
+
+> *Quand une fiche n'a pas vu un défaut, on ne la renforce pas : on change ce
+> qu'elle regarde.*
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 396 → 3 402** (151 suites) |
+| assertions de régression | **6** (4 par valeurs, 2 sur la nature du remède) |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il ne touche ni l'ordre des étapes (D219), ni les règles de la remise, ni le
+  serveur, ni les animations du lot 4.
+- Il ne retire ni `ancre` ni `amenerAuManque` : ils gardent leur usage de D211,
+  celui du **geste**.
+- **Non vu sur l'appareil** : le défaut a été reproduit par une fiche, pas sur
+  l'écran. C'est la recette qui dira si le pli obéit vraiment.
