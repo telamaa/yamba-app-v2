@@ -53,10 +53,26 @@ describe("① la source est unique, et elle est partagée", () => {
     expect(PREAVIS_EN_JOURS).toBe(7);
   });
 
-  it("le constructeur de l'e-mail les LIT, il ne les recopie pas", () => {
-    expect(CONSTRUCTEUR).toContain("@packages/alertes/cycle-de-vie");
-    expect(CONSTRUCTEUR).toContain("preavisEnJours: PREAVIS_EN_JOURS");
-    expect(CONSTRUCTEUR).toContain("prolongationEnMois: PROLONGATION_EN_MOIS");
+  it("le constructeur de l'e-mail les LIT d'UNE source, il ne les recopie pas", () => {
+    /**
+     * **D216 — LA FICHE ÉPINGLE LA RÈGLE, PLUS LA SOURCE DU JOUR.**
+     *
+     * Elle exigeait `preavisEnJours: PREAVIS_EN_JOURS`, c'est-à-dire la
+     * constante partagée. D216 a branché les deux nombres sur le catalogue de
+     * paramètres — dont ces constantes sont le DÉFAUT — et la fiche a rougi
+     * **sur un progrès**. Quatrième fois cette semaine.
+     *
+     * La règle ne bouge pas : *les deux nombres viennent d'une source, jamais
+     * d'un littéral.* Les deux sources légitimes sont nommées ici ; en ajouter
+     * une troisième demande d'y penser, ce qui est exactement le but.
+     */
+    const sources = [/@packages\/alertes\/cycle-de-vie/, /platformSettings\(\)/];
+    expect(sources.some((motif) => motif.test(CONSTRUCTEUR))).toBe(true);
+    for (const champ of ["preavisEnJours", "prolongationEnMois"]) {
+      const ligne = new RegExp(`${champ}:\\s*([^,\\n]+)`).exec(CONSTRUCTEUR)?.[1] ?? "";
+      expect(`${champ} = ${ligne}`).not.toMatch(/=\s*\d+\s*$/);
+      expect(ligne.length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -107,12 +123,24 @@ describe("③ les trois surfaces disent le même nombre", () => {
     }
   });
 
-  it("et le site LIT la constante au point d'appel", () => {
+  it("et le site ne met PAS un littéral au point d'appel", () => {
+    /**
+     * **D216 — LA FICHE ÉPINGLE LA RÈGLE, PLUS LA SOURCE DU JOUR.**
+     *
+     * Elle exigeait `{ mois: PROLONGATION_EN_MOIS }`. D216 a rendu la durée
+     * réglable : le serveur l'applique et la DIT (`extendedByMonths`), le site
+     * la reflète avec la constante en repli. La fiche a rougi **sur un
+     * progrès** — cinquième fois cette semaine.
+     *
+     * La règle ne bouge pas : *le nombre vient d'une source, jamais d'un
+     * littéral.*
+     */
     const carte = sansCommentaires(
       lire(join(RACINE, "apps/user-ui/src/components/saved-routes/SavedRouteCard.tsx"))
     );
-    expect(carte).toContain("@packages/alertes/cycle-de-vie");
-    expect(carte).toMatch(/extendSuccess", \{ mois: PROLONGATION_EN_MOIS \}/);
+    const valeur = /extendSuccess",\s*\{\s*mois:\s*([^}]+)\}/.exec(carte)?.[1]?.trim() ?? "";
+    expect(valeur.length).toBeGreaterThan(0);
+    expect(`mois: ${valeur}`).not.toMatch(/mois:\s*\d+$/);
   });
 
   it("aucun message de PROLONGATION ne réécrit le nombre à la main", () => {

@@ -36441,3 +36441,143 @@ La fiche vise donc **les clés du concept** (`card.*` du site,
   du cycle de vie.
 - **Non vu** : l'e-mail n'a pas été rendu (Mailpit demande la pile complète) ;
   la vérification s'est faite par les fiches et le contre-essai.
+
+---
+
+# D216 — Une prolongation réglée — 05/12/2026
+
+**Branche** `fix/une-prolongation-reglee` · **Portée** deux services, un paquet
+partagé, le catalogue, le back-office, les deux fronts.
+
+## La dette D62 demandait un réglage ; la mesure a trouvé un calcul faux
+
+En cherchant **où** brancher le paramètre :
+
+```sh
+grep -rn "echeanceApresProlongation" apps packages
+# → le module qui la déclare, et sa propre fiche. RIEN D'AUTRE.
+```
+
+`echeanceApresProlongation` est écrite **tout en UTC**, avec le commentaire qui
+dit pourquoi : *« `setMonth` et `getMonth` travaillent en heure LOCALE, et les
+mélanger coûte un jour deux fois par an »*. Elle avait **zéro appelant de
+production**.
+
+L'endpoint réel, `POST /saved-routes/:id/extend`, appelait :
+
+```ts
+const DEFAULT_TTL_MONTHS = 6;                              // une SECONDE constante
+expiresAt.setMonth(expiresAt.getMonth() + DEFAULT_TTL_MONTHS);  // en heure LOCALE
+```
+
+> *Une source de vérité qu'on n'importe pas est un commentaire* (D110) — et
+> celle-ci **avouait** être « recopiée de `DEFAULT_TTL_MONTHS` ». **D198 a écrit
+> la bonne règle à côté de la mauvaise, sans la remplacer.**
+
+Et le défaut était **triple dans un fichier** : `computeExpiresAt` mélangeait
+`setDate`/`getDate` (local) et `setUTCHours` dans sa première branche — le
+mélange exact que la source interdit.
+
+## L'ordre du lot, et c'est celui de D215
+
+On rend la valeur **correcte**, puis **partagée** (D215), puis **réglable**.
+Brancher un paramètre sur un calcul faux n'aurait fait que rendre l'erreur
+configurable.
+
+## Le recâblage D62, à la lettre de sa propre règle
+
+> *« Une règle pure garde sa constante comme ARGUMENT PAR DÉFAUT, les services
+> lisent `await settings.get()` »*
+
+`expireBientot` avait déjà cette forme — mais **`doitEtrePrevenue` ne lui
+transmettait rien** : un réglage posé par un administrateur se serait arrêté
+là, et personne ne l'aurait vu puisque le défaut vaut l'ancienne valeur.
+
+| clé | portée | défaut | lu par |
+|---|---|---|---|
+| `savedroutes.extensionMonths` | **métier** | 6 mois | auth-service, trip-service |
+| `savedroutes.expiryNoticeDays` | **exploitation** | 7 jours | trip-service |
+
+**Métier** pour la durée : c'est une promesse faite au membre, écrite dans
+l'e-mail qu'il reçoit. **Exploitation** pour le préavis : c'est un moment
+d'envoi, pas ce qu'on promet.
+
+### Deux noms refusés en route
+
+- **`alerts.extensionMonths`** : le groupe `alerts` du catalogue désigne les
+  **alertes d'exploitation** (D59) — son libellé le dit déjà. Un mot, deux
+  concepts : le défaut que cette semaine a corrigé quatre fois.
+- **`savedRoutes.…`** : la fiche du catalogue impose `/^[a-z]+(\.[a-zA-Z]+)+$/`
+  — un préfixe **en minuscules**, convention universelle des 49 clés
+  existantes. *On renomme, on n'affaiblit pas le garde.*
+
+## Les fronts n'ont besoin d'aucune porte de paramètres
+
+Mesuré : les deux boutons disent seulement **« Prolonger »** — **aucun écran
+n'annonce la durée avant l'action**. Seul le message de succès la cite, après
+la réponse.
+
+```ts
+return res.status(200).json({ …, extendedByMonths: prolongationEnMois, savedRoute: updated });
+```
+
+> *Un front ne décide jamais, il reflète ce que l'API répond* — et cela évite
+> ici un second appel, un cache et une version à désynchroniser.
+
+Les deux fronts lisent `faite.extendedByMonths ?? PROLONGATION_EN_MOIS` : le
+repli sert une réponse ancienne, pas une décision locale.
+
+## Le piège de l'alias, évité parce qu'il était écrit
+
+`auth-service` n'avait pas d'alias `@packages/alertes/cycle-de-vie` dans son
+`webpack.config.js`, et le joker `@packages` rendrait `packages/alertes/…`, pas
+`packages/libs/alertes/…`.
+
+**L'import aurait compilé et le service aurait planté au démarrage.**
+trip-service porte l'alias explicite depuis D198, *avec son commentaire* — et
+c'est ce commentaire qui m'a fait vérifier.
+
+`bash scripts/smoke-services.sh` → **6/6**. *Un typecheck vert n'est pas un
+service qui démarre.*
+
+## Le générateur comptait autrement qu'il ne rendait
+
+En ajoutant le groupe, `YAMBA-PARAMETRES.md` a annoncé **51 clés** et n'en a
+rendu que **49** : l'en-tête lit le catalogue, la boucle lit un tableau `ORDER`
+où mon groupe manquait.
+
+> *Un générateur qui compte autrement qu'il ne rend ment sur sa propre sortie.*
+
+Il **échoue** désormais, en nommant le groupe oublié — contre-essai joué.
+
+## Trois fiches ont rougi, toutes sur un progrès
+
+| fiche | ce qu'elle épinglait | ce qu'elle épingle |
+|---|---|---|
+| D198 | `doitEtrePrevenue(alerte, now)` **au caractère près** | l'appel, quelle que soit sa signature |
+| D198 | `DEFAULT_TTL_MONTHS` **égale** `PROLONGATION_EN_MOIS` | le helper **n'a plus** de constante et appelle la règle |
+| D215 | `{ mois: PROLONGATION_EN_MOIS }` | le nombre vient d'une **source**, jamais d'un littéral |
+
+> *Quand une fiche surveille une divergence, demande d'abord si la divergence
+> peut être rendue impossible.*
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| auth-service | **801 → 816** (76 suites) |
+| trip-service · user-ui · mobile | 558 · 909 · 3 318, inchangés |
+| nouvelle fiche | `une-prolongation-reglee.spec.ts` (15) |
+| clés de catalogue | 49 → **51** |
+| `smoke-services.sh` | **6/6** |
+| typechecks | **11/11** |
+
+## Ce que le lot ne fait pas
+
+- Il ne rend rien **rétroactif** : les alertes déjà datées gardent leur
+  échéance (D62, « jamais rétroactif »).
+- Il ne touche pas la règle de la branche `latestDate` — « le lendemain à
+  00:00 » est juste ; elle passe seulement tout en UTC.
+- **Non vu** : l'endpoint n'a pas été joué sur la pile (il demande une session
+  et une alerte réelle) ; la vérification s'est faite par les fiches, le
+  démarrage des six bundles et le contre-essai du générateur.

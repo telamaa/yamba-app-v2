@@ -15223,3 +15223,52 @@ même règle.
 | 3 | Changer la constante de prolongation à 12 | **les trois** surfaces disent « 12 mois » |
 | 4 | Regarder le choix de durée à la création | « 3 mois » / « 6 mois », **inchangés** |
 | 5 | Réécrire un nombre en dur dans un message de prolongation | **la CI refuse** |
+
+---
+
+# D216 — Une prolongation réglée — 05/12/2026
+
+## Le besoin
+
+Une alerte de trajet se prolonge de **six mois**, et Yamba prévient **sept
+jours** avant qu'elle n'expire. Ces deux valeurs étaient figées dans le code :
+les changer demandait un déploiement.
+
+En cherchant où les rendre réglables, on a trouvé plus grave : **l'endpoint qui
+prolonge ne se servait pas de la règle écrite pour lui.** Il recalculait de son
+côté, en heure locale — ce qui, deux fois par an au changement d'heure, décale
+l'échéance d'un jour.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-PROLONG-1** | Une échéance se calcule **en UTC**, par **une seule** fonction. |
+| **RG-PROLONG-2** | La durée d'une prolongation et le préavis sont **réglables** par l'administration, sans déploiement. |
+| **RG-PROLONG-3** | Un réglage n'est **jamais rétroactif** : les alertes déjà prolongées gardent leur échéance. |
+| **RG-PROLONG-4** | Le serveur **dit** la durée qu'il a appliquée ; les écrans la reflètent, ils ne la devinent pas. |
+| **RG-PROLONG-5** | Changer la durée **avant** d'avoir rendu les textes capables de la dire déplacerait le mensonge dans l'administration. |
+
+## Ce que le membre voit
+
+Rien ne change aujourd'hui : six mois et sept jours restent les valeurs en
+vigueur.
+
+Ce qui change, c'est qu'un administrateur peut désormais les modifier depuis la
+page **Paramètres → Alertes trajet (membres)**, avec effet en moins de trente
+secondes, un motif obligatoire et une ligne de journal — et **les trois
+surfaces** (l'app, le site, l'e-mail) diront immédiatement la nouvelle valeur.
+
+Et deux fois par an, au changement d'heure, une prolongation ne se décalera
+plus d'un jour.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Prolonger une alerte | l'échéance tombe le **même jour du mois**, six mois plus tard |
+| 2 | Le faire fin octobre ou fin mars | **aucun décalage d'un jour** |
+| 3 | Admin → Paramètres → Alertes trajet | les deux réglages, avec leurs bornes |
+| 4 | Passer la durée à 12 mois, prolonger | le site **et** l'app disent « 12 mois » |
+| 5 | Les alertes déjà prolongées | échéance **inchangée** |
+| 6 | Ajouter un groupe de paramètres sans le déclarer à l'ordre du document | **la génération échoue**, en le nommant |

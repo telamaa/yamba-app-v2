@@ -1,5 +1,5 @@
 import type { Trip } from "@prisma/client";
-import { PREAVIS_EN_JOURS, PROLONGATION_EN_MOIS } from "@packages/alertes/cycle-de-vie";
+import { platformSettings } from "@packages/libs/settings/default";
 import { sendEmail } from "./send-email";
 
 const APP_URL = process.env.USER_APP_URL ?? "http://localhost:3000";
@@ -185,6 +185,7 @@ export async function sendSavedRouteExpiryWarningEmail(payload: {
   recipient: { email: string; firstName: string };
   savedRoute: { id: string; originCity: string; destinationCity: string };
 }): Promise<void> {
+  const reglages = await platformSettings().get();
   const locale = resolveLocale(payload.preferredLocale);
   const subject =
     locale === "fr"
@@ -214,8 +215,15 @@ export async function sendSavedRouteExpiryWarningEmail(payload: {
        * D83 a nommé pour les clés calculées, transposé aux chaînes écrites
        * dans un gabarit.
        */
-      preavisEnJours: PREAVIS_EN_JOURS,
-      prolongationEnMois: PROLONGATION_EN_MOIS,
+      /**
+       * **D216 — DU RÉGLAGE, plus de la constante.** D215 avait branché ces
+       * deux nombres sur `@packages/alertes/cycle-de-vie` ; ils viennent
+       * maintenant de `platformSettings`, dont les constantes restent le
+       * défaut. *On rend une valeur correcte, puis partagée, puis réglable* —
+       * dans cet ordre, et chaque étape a été un lot.
+       */
+      preavisEnJours: reglages["savedroutes.expiryNoticeDays"],
+      prolongationEnMois: reglages["savedroutes.extensionMonths"],
       /**
        * **D214 — LE PARAMÈTRE EST REVENU, ET CETTE FOIS IL A UN LECTEUR.**
        *

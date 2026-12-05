@@ -98,10 +98,22 @@ export function expireBientot(
  * avertissement pour la NOUVELLE échéance. Le champ existait et n'était ni
  * écrit ni lu ; c'est ici qu'il prend son sens.
  */
-export function doitEtrePrevenue(alerte: AlerteDatee, maintenant: Date): boolean {
+export function doitEtrePrevenue(
+  alerte: AlerteDatee,
+  maintenant: Date,
+  /**
+   * **D216 — LE PARAMÈTRE SE TRANSMET, sinon il n'atteint rien.**
+   *
+   * `expireBientot` avait déjà la forme que D62 demande — une constante en
+   * argument par défaut. Mais celle-ci ne la lui PASSAIT pas : un réglage posé
+   * par un administrateur se serait arrêté ici, et personne ne l'aurait vu
+   * puisque le défaut vaut exactement l'ancienne valeur.
+   */
+  preavisEnJours: number = PREAVIS_EN_JOURS
+): boolean {
   if (alerte.isActive === false) return false;
   if (instant(alerte.expiryWarningSentAt) !== null) return false;
-  return expireBientot(alerte, maintenant);
+  return expireBientot(alerte, maintenant, preavisEnJours);
 }
 
 /**
@@ -144,8 +156,12 @@ export function sonneEncore(
  * leçon apprise* — ce qui empêche la rechute est la forme, et une fiche
  * interdit ici les accesseurs locaux.
  */
-export function echeanceApresProlongation(maintenant: Date): Date {
+export function echeanceApresProlongation(
+  maintenant: Date,
+  /** D216 — réglable par `alerts.extensionMonths` ; la constante est le DÉFAUT. */
+  prolongationEnMois: number = PROLONGATION_EN_MOIS
+): Date {
   const echeance = new Date(maintenant.getTime());
-  echeance.setUTCMonth(echeance.getUTCMonth() + PROLONGATION_EN_MOIS);
+  echeance.setUTCMonth(echeance.getUTCMonth() + prolongationEnMois);
   return echeance;
 }

@@ -177,8 +177,18 @@ export function setSavedRouteEmail(id: string, emailEnabled: boolean): Promise<u
  * Elle JETTE comme ses voisines : `ROUTE_ALERT_NOT_FOUND` et `NOT_OWNER` sont
  * les deux refus, et les avaler ferait croire à une prolongation réussie.
  */
-export function prolongerUneAlerte(id: string): Promise<unknown> {
-  return apiFetch<unknown>(`/saved-routes/${id}/extend`, { method: 'POST' });
+export type ProlongationFaite = {
+  /**
+   * **D216 — LA DURÉE QUE LE SERVEUR A APPLIQUÉE.** Elle est réglable
+   * (`savedRoutes.extensionMonths`), donc le client ne peut pas la deviner :
+   * *un front ne décide jamais, il reflète ce que l'API répond.* Absente d'une
+   * réponse ancienne, on retombe sur la constante partagée.
+   */
+  readonly extendedByMonths?: number;
+};
+
+export function prolongerUneAlerte(id: string): Promise<ProlongationFaite> {
+  return apiFetch<ProlongationFaite>(`/saved-routes/${id}/extend`, { method: 'POST' });
 }
 
 // ─── Segment « Voyageurs » ──────────────────────────────────────────────

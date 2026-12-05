@@ -332,7 +332,7 @@ export type AdminReportsResponse = { items: AdminReportItem[]; total: number };
 
 /* ── C-PR8a (D62) — paramètres de la plateforme ── */
 export type SettingScope = "BUSINESS" | "OPERATIONS";
-export type SettingUnit = "percent" | "cents" | "kg" | "coef" | "hours" | "days" | "minutes" | "count" | "rating" | "mb";
+export type SettingUnit = "percent" | "cents" | "kg" | "coef" | "hours" | "days" | "months" | "minutes" | "count" | "rating" | "mb";
 export type SettingGroup = "pricing" | "protection" | "cancellation" | "rating" | "dispute" | "reputation" | "messaging" | "alerts" | "documents" | "privacy" | "retention" | "trust";
 export type SettingDefinition = {
   key: string; group: SettingGroup; label: string; description: string; rule: string; unit: SettingUnit;

@@ -1,8 +1,18 @@
 /**
  * Helpers pour les SavedRoute.
+ *
+ * **D216 — `DEFAULT_TTL_MONTHS` A DISPARU, et c'était la SECONDE constante.**
+ *
+ * `@packages/alertes/cycle-de-vie` porte `PROLONGATION_EN_MOIS` depuis D198 —
+ * dont le commentaire avoue être « **recopiée** de `DEFAULT_TTL_MONTHS` ».
+ * Deux constantes pour un nombre, et la partagée le savait.
+ *
+ * Pire : `echeanceApresProlongation`, écrite tout en UTC **pour cet endroit**,
+ * n'avait **aucun appelant de production** — seulement sa propre fiche.
+ * *Une source de vérité qu'on n'importe pas est un commentaire* (D110).
  */
 
-const DEFAULT_TTL_MONTHS = 6;
+import { echeanceApresProlongation } from "@packages/alertes/cycle-de-vie";
 
 /**
  * Normalise un nom de ville pour comparaison case-insensitive.
@@ -18,30 +28,37 @@ export function normalizeCity(city: string): string {
  *
  * Règles :
  *   - Si latestDate fournie → expiresAt = latestDate + 1 jour (00:00 UTC le jour suivant)
- *   - Sinon → expiresAt = now() + 6 mois
+ *   - Sinon → expiresAt = now() + la durée réglée
+ *
+ * **D216 — TOUT EN UTC.** La première branche MÉLANGEAIT `setDate`/`getDate`
+ * (heure locale) et `setUTCHours` — le mélange exact que
+ * `@packages/alertes/cycle-de-vie` interdit en toutes lettres : *« les
+ * mélanger coûte un jour deux fois par an »*. La seconde ajoutait six mois en
+ * heure locale ; elle délègue désormais à la règle partagée.
  */
-export function computeExpiresAt(latestDate: Date | null | undefined): Date {
+export function computeExpiresAt(
+  latestDate: Date | null | undefined,
+  /** Réglable par `alerts.extensionMonths` ; la constante partagée est le défaut. */
+  ttlEnMois?: number
+): Date {
   if (latestDate) {
     const expiresAt = new Date(latestDate);
-    expiresAt.setDate(expiresAt.getDate() + 1);
+    expiresAt.setUTCDate(expiresAt.getUTCDate() + 1);
     expiresAt.setUTCHours(0, 0, 0, 0);
     return expiresAt;
   }
 
-  // Pas de date limite → expiration auto 6 mois
-  const expiresAt = new Date();
-  expiresAt.setMonth(expiresAt.getMonth() + DEFAULT_TTL_MONTHS);
-  return expiresAt;
+  return echeanceApresProlongation(new Date(), ttlEnMois);
 }
 
 /**
- * Calcule l'extension d'une SavedRoute lors d'un /extend.
- * Ajoute 6 mois à partir de maintenant (peu importe latestDate).
+ * Calcule l'extension d'une SavedRoute lors d'un `/extend`.
+ *
+ * Ajoute la durée réglée à partir de MAINTENANT, peu importe `latestDate` —
+ * c'est la règle de D198, et elle vit désormais au seul endroit qui l'écrit.
  */
-export function computeExtendedExpiresAt(): Date {
-  const expiresAt = new Date();
-  expiresAt.setMonth(expiresAt.getMonth() + DEFAULT_TTL_MONTHS);
-  return expiresAt;
+export function computeExtendedExpiresAt(prolongationEnMois?: number): Date {
+  return echeanceApresProlongation(new Date(), prolongationEnMois);
 }
 
 /**

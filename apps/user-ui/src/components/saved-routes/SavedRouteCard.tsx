@@ -62,7 +62,8 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
 
   const handleExtend = () => {
     extendSavedRoute(savedRoute.id, {
-      onSuccess: () => toast.success(t("extendSuccess", { mois: PROLONGATION_EN_MOIS })),
+      onSuccess: (faite) =>
+        toast.success(t("extendSuccess", { mois: faite.extendedByMonths ?? PROLONGATION_EN_MOIS })),
       onError: () => toast.error(t("extendError")),
     });
   };
