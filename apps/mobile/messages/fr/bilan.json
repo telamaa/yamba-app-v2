@@ -8,8 +8,6 @@
   },
   "voyageur": {
     "segment": "Comme Voyageur",
-    "totauxTitre": "Ce que tu vas recevoir",
-    "totauxAide": "Calculé par Yamba à partir de tes livraisons. Les versements partent deux jours après la livraison.",
     "aVenir": "À venir",
     "enAttente": "En cours de versement",
     "bloque": "Bloqué",
@@ -28,12 +26,14 @@
       "SENT": "Versé",
       "HELD": "Retenu",
       "REVERSED": "Annulé"
-    }
+    },
+    "attenteTitre": "Ce que tu vas recevoir",
+    "attenteAide": "Yamba te verse l'argent d'une livraison deux jours après sa confirmation par l'Expéditeur.",
+    "histoireTitre": "Ce que tu as reçu",
+    "histoireAide": "Calculé par Yamba à partir de tes livraisons."
   },
   "expediteur": {
     "segment": "Comme Expéditeur",
-    "totauxTitre": "Ce que tu as payé",
-    "totauxAide": "Ton argent est bloqué jusqu'à la livraison, puis versé au Voyageur. Un remboursement revient sur le moyen de paiement d'origine.",
     "bloque": "Bloqué jusqu'à la livraison",
     "depense": "Dépensé",
     "rembourse": "Remboursé",
@@ -46,6 +46,10 @@
       "RELEASED_NO_CHARGE": "Sans frais",
       "REFUNDED": "Remboursé",
       "PARTIALLY_REFUNDED": "Partiellement remboursé"
-    }
+    },
+    "attenteTitre": "Ce qui est engagé",
+    "attenteAide": "Ton argent est bloqué jusqu'à la livraison, puis versé au Voyageur.",
+    "histoireTitre": "Ce que tu as payé",
+    "histoireAide": "Un remboursement revient sur le moyen de paiement d'origine."
   }
 }

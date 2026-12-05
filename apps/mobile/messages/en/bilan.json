@@ -8,8 +8,6 @@
   },
   "voyageur": {
     "segment": "As a Traveler",
-    "totauxTitre": "What you will receive",
-    "totauxAide": "Computed by Yamba from your deliveries. Payouts leave two days after delivery.",
     "aVenir": "Upcoming",
     "enAttente": "Being paid out",
     "bloque": "Blocked",
@@ -28,12 +26,14 @@
       "SENT": "Paid out",
       "HELD": "Held",
       "REVERSED": "Reversed"
-    }
+    },
+    "attenteTitre": "What you will receive",
+    "attenteAide": "Yamba sends you the money for a delivery two days after the Shipper confirms it.",
+    "histoireTitre": "What you have received",
+    "histoireAide": "Computed by Yamba from your deliveries."
   },
   "expediteur": {
     "segment": "As a Shipper",
-    "totauxTitre": "What you have paid",
-    "totauxAide": "Your money is held until delivery, then paid to the Traveler. A refund returns to the original payment method.",
     "bloque": "Held until delivery",
     "depense": "Spent",
     "rembourse": "Refunded",
@@ -46,6 +46,10 @@
       "RELEASED_NO_CHARGE": "No charge",
       "REFUNDED": "Refunded",
       "PARTIALLY_REFUNDED": "Partially refunded"
-    }
+    },
+    "attenteTitre": "What is committed",
+    "attenteAide": "Your money is held until delivery, then paid to the Traveler.",
+    "histoireTitre": "What you have paid",
+    "histoireAide": "A refund returns to the original payment method."
   }
 }

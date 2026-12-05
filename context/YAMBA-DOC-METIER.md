@@ -14915,3 +14915,62 @@ Quand les suggestions sont indisponibles :
 | 3 | Toucher « Réessayer » | la recherche rejoue **avec le texte déjà saisi** |
 | 4 | Service disponible, ville inconnue | « Aucune ville trouvée », **sans** bouton Réessayer |
 | 5 | Ajouter un écran avec un sélecteur de ville | **la CI refuse** s'il ne passe pas les trois phrases |
+
+---
+
+# D210 — Un titre qui tient — 05/12/2026
+
+## Le besoin
+
+Sur « Mon bilan », cinq montants étaient regroupés sous un seul titre : **« Ce
+que tu vas recevoir »**. Deux de ces cinq lignes sont **« Versé ce mois-ci »**
+et **« Versé en tout »** — de l'argent déjà reçu. Le titre annonçait donc du
+futur au-dessus du passé.
+
+Côté Expéditeur, l'inverse : **« Ce que tu as payé »** coiffait **« Bloqué
+jusqu'à la livraison »**, qui n'est encore payé à personne.
+
+Sur un écran d'argent, un titre qui se trompe de temps fait douter des chiffres
+qu'il coiffe.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-BILAN-1** | Un titre de groupe est **vrai pour chacune** de ses lignes. |
+| **RG-BILAN-2** | Les montants d'un bilan se lisent en **deux temps** : ce qui est **attendu**, ce qui est **fait**. La règle vaut pour les deux rôles. |
+| **RG-BILAN-3** | Un regroupement **ne change pas l'ordre** des montants. |
+| **RG-BILAN-4** | Un fait énoncé sur **deux écrans** y est écrit **de la même façon**. |
+| **RG-BILAN-5** | Un sélecteur commence là où commence le contenu qu'il commande. |
+
+## Ce que le membre voit
+
+**Mon bilan**, côté Voyageur, montre maintenant **deux blocs** :
+
+- **« Ce que tu vas recevoir »** — À venir · En cours de versement · Bloqué,
+  avec dessous : « Yamba te verse l'argent d'une livraison deux jours après sa
+  confirmation par l'Expéditeur. »
+- **« Ce que tu as reçu »** — Versé ce mois-ci · Versé en tout, avec dessous :
+  « Calculé par Yamba à partir de tes livraisons. »
+
+Côté Expéditeur : **« Ce qui est engagé »** (Bloqué jusqu'à la livraison) et
+**« Ce que tu as payé »** (Dépensé · Remboursé).
+
+La phrase sur le délai de versement **dit maintenant la même chose** que
+l'écran Versements : deux jours après la **confirmation** par l'Expéditeur, et
+non après la livraison — ce qui évitera d'attendre son virement deux jours trop
+tôt.
+
+Le sélecteur **Comme Voyageur / Comme Expéditeur** s'aligne sur les blocs
+qu'il commande, au lieu d'être centré plus étroit.
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir **Mon bilan**, côté Voyageur | **deux blocs**, « …vas recevoir » puis « …as reçu » |
+| 2 | Basculer sur **Comme Expéditeur** | « Ce qui est engagé » puis « Ce que tu as payé » |
+| 3 | Lire sous le premier bloc | le délai mentionne la **confirmation par l'Expéditeur** |
+| 4 | Comparer avec l'écran **Versements** | **la même phrase**, mot pour mot |
+| 5 | Regarder le sélecteur de rôle | il commence au **même bord** que les blocs |
+| 6 | Déplacer un montant « Versé » dans le groupe d'attente | **la CI refuse** |
