@@ -23,6 +23,7 @@ import { recipientForCarrier, type RecipientSnapshot } from "../lib/recipient-mi
 import { canIssueTrackingLink } from "../lib/tracking-link.rules"; // D137 2A
 
 /** D62 — ce que les vues lisent dans les paramètres (défauts = les anciennes constantes). */
+import { placeForParty } from "../lib/place-minimisation";
 export type ViewParams = { cancellation: CancellationParams; disputeResponseDelayHours: number };
 export const DEFAULT_VIEW_PARAMS: ViewParams = { cancellation: DEFAULT_CANCELLATION_PARAMS, disputeResponseDelayHours: DISPUTE_RESPONSE_DELAY_HOURS };
 export function viewParamsFromSettings(v: PlatformSettingsValues): ViewParams {
@@ -105,8 +106,8 @@ export type BookingRecord = {
     minimumApplied?: boolean | null;
     serviceCents?: number | null;
   };
-  pickupPlace?: { kind: string; details: string | null } | null;
-  deliveryPlace?: { kind: string; details: string | null } | null;
+  pickupPlace?: { kind: string; label?: string | null; details?: string | null } | null;
+  deliveryPlace?: { kind: string; label?: string | null; details?: string | null } | null;
   parcel: {
     category: string;
     categoryFamily: string | null;
@@ -239,10 +240,22 @@ const toCounterpart = (u: CounterpartRecord) => ({
   publicSlug: u.publicSlug ?? null,
 });
 
+/**
+ * D232 (3c) — LE NOM TOUJOURS, LA PRÉCISION À PARTIR DE L'ACCEPTATION.
+ *
+ * Ce mapper servait `details` dès `PENDING`, c'est-à-dire **avant que le
+ * Voyageur ait dit oui**. La règle vit dans `lib/place-minimisation.ts`, à côté
+ * de celle du destinataire (API-DEAL-06) dont elle est le décalque.
+ */
 const toPlace = (
-  p: { kind: string; details: string | null } | null | undefined
-): { kind: "AIRPORT" | "TRAIN_STATION" | "CITY_AREA"; details: string | null } | null =>
-  p ? { kind: p.kind as "AIRPORT" | "TRAIN_STATION" | "CITY_AREA", details: p.details ?? null } : null;
+  p: { kind: string; label?: string | null; details?: string | null } | null | undefined,
+  status: string
+): { kind: "AIRPORT" | "TRAIN_STATION" | "CITY_AREA"; label: string | null; details: string | null } | null => {
+  const vue = placeForParty(p ?? null, status);
+  return vue
+    ? { kind: vue.kind as "AIRPORT" | "TRAIN_STATION" | "CITY_AREA", label: vue.label, details: vue.details }
+    : null;
+};
 
 const toTripSnapshot = (t: BookingRecord["trip"]) => ({
   originCity: t.originCity,
@@ -414,8 +427,8 @@ export function toShipperBookingView(
     },
     parcel: toParcelSnapshot(booking.parcel),
     recipient: booking.recipient,
-    pickupPlace: toPlace(booking.pickupPlace),
-    deliveryPlace: toPlace(booking.deliveryPlace),
+    pickupPlace: toPlace(booking.pickupPlace, booking.status),
+    deliveryPlace: toPlace(booking.deliveryPlace, booking.status),
     carrier: toCounterpart(carrier),
 
     ...toMilestones(booking),
@@ -506,8 +519,8 @@ export function toCarrierBookingView(
     // téléphone à partir de la prise en charge, jamais l'email. C'est un tiers qui n'a rien
     // signé et dont les coordonnées ont été confiées pour un seul usage.
     recipient: recipientForCarrier(booking.recipient as RecipientSnapshot, booking.status),
-    pickupPlace: toPlace(booking.pickupPlace),
-    deliveryPlace: toPlace(booking.deliveryPlace),
+    pickupPlace: toPlace(booking.pickupPlace, booking.status),
+    deliveryPlace: toPlace(booking.deliveryPlace, booking.status),
     shipper: toCounterpart(shipper),
 
     ...toMilestones(booking),

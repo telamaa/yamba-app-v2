@@ -38512,3 +38512,167 @@ par type — les deux posaient une liste fixe de deux cartes.
 | typecheck | 11/11 | **11/11** |
 | build des fronts | 2/2 | **2/2** |
 | contrats OpenAPI | — | **régénérés** (`maxItems: 2`, 4 occurrences) |
+
+---
+
+# D232 — Le nom est public, la rue ne l'est pas — 05/12/2026
+
+*Lot **3c** de 4 du chantier « lieux d'échange ». Branche `feat/le-nom-est-public`.
+**La seule des quatre PR qui ferme une fuite de données présente aujourd'hui.***
+
+## La fuite, mesurée
+
+```ts
+// apps/trip-service/src/controllers/trip.controller.ts — AVANT
+pickupLocations: trip.pickupLocations,       // ← tels quels
+deliveryLocations: trip.deliveryLocations,
+```
+
+`GET /trips/:id` est **public, sans compte**. `TripLocationPoint.details` est un
+champ de **texte libre de 120 caractères** dans lequel un Voyageur peut écrire
+« 12 rue des Lilas, 3e étage ».
+
+**Cette adresse était lisible par n'importe quel visiteur, avant toute
+réservation.** Et la vue de réservation la servait dès `PENDING` — c'est-à-dire
+**avant que le Voyageur ait dit oui**.
+
+## On ne corrige pas une fuite en supprimant le champ
+
+Retirer `details` du public appauvrirait l'annonce : « Aéroport · exact » ne dit
+pas **quel terminal**, et c'est précisément ce dont l'Expéditeur a besoin pour
+choisir.
+
+> *Corriger une fuite en supprimant l'information que le produit sert n'est pas
+> une correction, c'est une amputation.*
+
+## Deux champs, deux portées
+
+| champ | contenu | qui le voit |
+|---|---|---|
+| `label` | le **NOM** — « Gare de Lyon », « Terminal 2E » | **tout le monde** |
+| `details` | la **PRÉCISION** — « devant le Relay », « porte 3 » | les deux parties, **à partir d'`ACCEPTED`** |
+| `kind`, `flexibility`, `radiusKm` | la **ZONE** | tout le monde |
+
+> *Le Voyageur VEUT que « Gare de Lyon » soit lu : c'est l'intérêt de son
+> annonce. Ce qu'il ne veut pas publier, c'est sa rue.*
+
+Les trois derniers décrivent une **zone, jamais un point** — c'est exactement la
+« zone approximative » du cadrage, et sans eux l'Expéditeur ne peut pas savoir si
+le trajet le concerne.
+
+## Et chaque champ dit sa portée, sous lui, sur les deux fronts
+
+```
+[ Nom du lieu — ex. Terminal 2E          ]
+  Visible sur ton annonce, par tout le monde.
+
+[ Précision — ex. devant le Relay        ]
+  Visible seulement une fois la réservation acceptée.
+```
+
+> *Un champ qui ne dit pas qui le lira est un champ qu'on remplit à l'aveugle*
+> — c'est ce qui a produit la fuite, et **aucune règle de serveur ne l'aurait
+> empêchée seule**.
+
+## Pourquoi `ACCEPTED` et pas `PICKED_UP`
+
+Le seuil du **téléphone du destinataire** est `PICKED_UP` (API-DEAL-06). Celui de
+la précision du lieu est `ACCEPTED`, et la raison est fonctionnelle : la
+précision sert à **organiser** le rendez-vous, pas à l'exécuter.
+
+L'imposer plus tard obligerait à la redemander dans la messagerie, c'est-à-dire à
+**la ressaisir** :
+
+> *Une donnée que le produit force à redire est une donnée qu'il a mal servie.*
+
+## Le module est un DÉCALQUE, et c'est volontaire
+
+`place-minimisation.ts` reprend la structure, la table de révélation et la
+promesse de forme de `recipient-minimisation.ts`.
+
+> **Quand une règle de confidentialité existe déjà dans le dépôt, on la décalque
+> au lieu d'en inventer une seconde forme.** Le destinataire avait exactement ce
+> problème, résolu le 08/09.
+
+Même promesse : *un client n'a pas à gérer deux formes pour le même champ* — un
+lieu absent rend `null`, un nom absent rend `null`, jamais une clé manquante.
+
+## Les deux vues sont des LISTES BLANCHES
+
+```ts
+export function lieuPourLePublic(lieu: LieuStocke): LieuPublic {
+  return { kind: lieu.kind, label: lieu.label ?? null,
+           flexibility: lieu.flexibility, radiusKm: lieu.radiusKm ?? null };
+}
+```
+
+Jamais `delete copie.details` :
+
+> *Un DTO à portée restreinte se construit par ce qu'il contient, jamais par ce
+> qu'on lui retire.* Une soustraction oublie le champ ajouté demain.
+
+Et **3d ajoutera `placeId`, `lat`, `lng` et `addressLine`** : les deux fiches
+gardent donc les **CLÉS**, pas les valeurs.
+
+```ts
+const avecDesChampsFuturs = { ...stocke, placeId: "ChIJ…", lat: 48.8,
+                              addressLine: "12 rue des Lilas", notePrivee: "code 1234" };
+expect(Object.keys(lieuPourLePublic(avecDesChampsFuturs)).sort())
+  .toEqual(["flexibility", "kind", "label", "radiusKm"]);
+```
+
+Elles **rougiront** si l'un de ces champs traverse sans décision.
+
+## La garde balaie les neuf statuts
+
+```ts
+const fuites = AVANT_OU_SANS_ACCORD.filter((s) => placeForParty(lieu, s)?.details !== null);
+expect(fuites).toEqual([]);     // le message porte les statuts FAUTIFS
+```
+
+Et un statut **inconnu** ne révèle rien :
+
+```ts
+for (const inconnu of ["", "DRAFT", "WHATEVER", "accepted"]) {
+  expect(placeForParty(lieu, inconnu)?.details).toBeNull();
+}
+```
+
+> *Dans le doute, l'option qui reste juste si la réponse est l'inverse.* Un
+> statut ajouté demain et non classé ne doit pas ouvrir la donnée. Noter le
+> `"accepted"` en minuscules : une comparaison insensible à la casse serait une
+> porte ouverte par une faute de frappe.
+
+## Le nom entre dans l'empreinte du doublon (D231)
+
+Deux zones de 3 km **nommées différemment** sont deux lieux différents *pour
+celui qui les lit*. La règle des deux fronts et celle du serveur changent
+ensemble, et la fiche qui les confronte y gagne deux cas.
+
+## La migration est une LECTURE
+
+`label` est optionnel : les trajets existants restent valides, le champ vaut
+`null`, et l'annonce affiche la nature et la zone comme avant — **en moins la
+précision**, ce qui est l'objet du lot.
+
+**Aucun script n'est nécessaire**, et c'est la définition d'additif et
+réversible.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 482 / 157 | **3 484 / 157** |
+| user-ui | 964 / 59 | **964 / 59** |
+| trip-service | 565 / 37 | **575 / 38** |
+| deal-service | 788 / 53 | **799 / 54** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| smoke | — | **6/6 `ok`** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **régénérés** |
+
+> **Noté, non corrigé** : Nx a signalé `@yamba-app/deal-service:test` comme
+> **flaky** sur une passe de `run-many`. Rejoué **quatre fois seul** : 799/799 à
+> chaque fois. L'instabilité n'est pas reproduite et n'est pas imputée à ce lot ;
+> elle est **nommée ici** plutôt que passée sous silence.

@@ -15929,3 +15929,53 @@ migration n'est nécessaire.
 | 10 | Enregistrer un **brouillon** avec deux lieux identiques | **accepté** — seul publier refuse |
 | 11 | Envoyer **trois** lieux par l'API | refusé par le serveur |
 | 12 | Mêmes gestes sur **le site** | même comportement, mêmes refus |
+
+---
+
+# D232 — Le nom est public, la rue ne l'est pas — 05/12/2026
+
+## Le besoin
+
+Le Voyageur décrit où l'échange se fait. Jusqu'ici, **tout ce qu'il écrivait
+était publié** : la fiche d'un trajet, visible sans compte, servait son texte
+libre tel quel. Un Voyageur qui y notait son adresse la publiait **sans le
+savoir**, et un Expéditeur la lisait **avant même d'avoir réservé**.
+
+## Les règles
+
+- **RG-LIE-30** — Un lieu d'échange porte **deux informations distinctes** : son
+  **nom** (« Gare de Lyon ») et sa **précision** (« devant le Relay »).
+- **RG-LIE-31** — Le **nom est public** : il figure sur l'annonce, lisible par
+  tous, y compris sans compte.
+- **RG-LIE-32** — La **précision n'est jamais publique**. Elle est servie aux
+  **deux parties d'une réservation**, et **seulement à partir du moment où le
+  Voyageur a accepté**.
+- **RG-LIE-33** — Restent publics : la **nature** du lieu, la **souplesse** et le
+  **rayon**. Ils décrivent une **zone**, jamais un point.
+- **RG-LIE-34** — Chaque champ **dit qui le lira**, sous lui, à la saisie.
+- **RG-LIE-35** — Le **nom** est figé dans la réservation au moment du choix, au
+  même titre que le reste du lieu (PRC-08).
+- **RG-LIE-36** — Deux lieux qui ne diffèrent que par leur **nom** sont deux
+  lieux **différents** (complète RG-LIE-24).
+
+## Ce que cela change pour les trajets DÉJÀ publiés
+
+Leur précision **disparaît de l'annonce publique** — c'est l'objet du lot. Elle
+reste enregistrée, et elle est servie aux deux parties dès qu'une réservation est
+acceptée. Le champ « nom » est vide : le Voyageur peut le remplir en éditant son
+trajet. **Aucune donnée n'est perdue, aucune migration n'est nécessaire.**
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Écran des lieux | **deux champs** : « Nom du lieu » et « Précision » |
+| 2 | Lire sous chacun | « Visible sur ton annonce, par tout le monde » / « Visible seulement une fois la réservation acceptée » |
+| 3 | Publier avec une précision, ouvrir l'annonce **déconnecté** | le **nom** est là, la **précision** n'y est pas |
+| 4 | Réserver, rester en attente, regarder la réservation | le **nom** est là, la **précision** n'y est **pas** |
+| 5 | Le Voyageur **accepte**, regarder à nouveau | la **précision** apparaît, **des deux côtés** |
+| 6 | Réservation **refusée** ou **expirée** | la précision **n'apparaît jamais** |
+| 7 | Rouvrir un trajet publié pour l'éditer | le **nom** saisi est **retrouvé**, pas effacé |
+| 8 | Publier sans remplir le nom | **accepté** — il n'est pas obligatoire |
+| 9 | Deux lieux identiques sauf le **nom** | **acceptés** : ce sont deux lieux différents |
+| 10 | Mêmes gestes sur **le site** | même comportement |

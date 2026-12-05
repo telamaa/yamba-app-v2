@@ -147,14 +147,32 @@ export default function LocationCard({
       {/* Body: details + flexibility — only when enabled */}
       {enabled && (
         <div className="mt-3 animate-[fadeSlide_0.15s_ease]">
+          {/* D232 (3c) — DEUX CHAMPS, DEUX PORTÉES, et chacun le DIT.
+              L'unique champ d'avant était servi DANS L'ANNONCE PUBLIQUE : un
+              Voyageur qui y écrivait son adresse la publiait sans le savoir. */}
+          <input
+            type="text"
+            value={location.label ?? ""}
+            onChange={(e) => onChangeAction({ ...location, label: e.target.value })}
+            placeholder={copy.locationLabelPlaceholder}
+            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            maxLength={80}
+          />
+          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+            {copy.locationLabelScope}
+          </p>
+
           <input
             type="text"
             value={location.details ?? ""}
             onChange={(e) => updateDetails(e.target.value)}
             placeholder={copy.locationDetailsPlaceholder}
-            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={120}
           />
+          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+            {copy.locationDetailsScope}
+          </p>
 
           <div className="mt-2.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {copy.flexibility}

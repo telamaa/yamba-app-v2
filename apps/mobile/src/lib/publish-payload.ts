@@ -38,6 +38,9 @@ export type ConditionFamilleApi = {
 
 export type LieuApi = {
   kind: string;
+  /** D232 (3c) — le NOM du lieu, PUBLIC. */
+  label: string | null;
+  /** D232 (3c) — la PRÉCISION, jamais publique. */
   details: string | null;
   flexibility: string;
   radiusKm: number | null;
@@ -147,6 +150,8 @@ export function lieuxPourLApi(lieux: LieuBrouillon[]): LieuApi[] {
   return lieuxAEnvoyer(lieux)
     .map((lieu) => ({
       kind: lieu.kind,
+      // D232 (3c) — le NOM est PUBLIC, la précision ne l'est pas.
+      label: texteOuNull(lieu.label),
       details: texteOuNull(lieu.details),
       flexibility: lieu.flexibility,
       // Un rayon n'a de sens qu'avec `RADIUS` : ailleurs il part à `null`,

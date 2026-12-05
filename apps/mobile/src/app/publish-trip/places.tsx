@@ -289,14 +289,36 @@ function Carte({
           d'avant laissait une carte entière à l'écran pour un lieu éteint. */}
       {lieu.actif ? (
         <>
+          {/* D232 (3c) — DEUX CHAMPS, DEUX PORTÉES, et chacun le DIT.
+              Le texte libre d'avant était SERVI DANS L'ANNONCE PUBLIQUE : un
+              Voyageur qui y écrivait son adresse la publiait sans le savoir.
+              *Un champ qui ne dit pas qui le lira est un champ qu'on remplit à
+              l'aveugle.* */}
+          <TextInput
+            style={[styles.details, { color: theme.text, borderColor: theme.backgroundElement }]}
+            value={lieu.label}
+            onChangeText={(label) => onChangeAction({ label })}
+            placeholder={t('places.labelPlaceholder')}
+            placeholderTextColor={theme.textSecondary}
+            maxLength={80}
+            accessibilityLabel={`${nom} — ${t('places.labelPlaceholder')}`}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('places.labelScope')}
+          </ThemedText>
+
           <TextInput
             style={[styles.details, { color: theme.text, borderColor: theme.backgroundElement }]}
             value={lieu.details}
             onChangeText={(details) => onChangeAction({ details })}
             placeholder={t('places.detailsPlaceholder')}
             placeholderTextColor={theme.textSecondary}
+            maxLength={120}
             accessibilityLabel={`${nom} — ${t('places.detailsPlaceholder')}`}
           />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('places.detailsScope')}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {t('places.flexibility')}
           </ThemedText>

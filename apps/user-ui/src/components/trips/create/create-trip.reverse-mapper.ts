@@ -208,6 +208,9 @@ function mergeLocationsWithDefaults(
     return {
       // Spread default first to preserve `id` and any UI-only fields
       ...defaultLoc,
+      // D232 (3c) — le NOM revient avec le lieu : sans cela, rouvrir un trajet
+      // publié effacerait silencieusement ce qui est affiché dans l'annonce.
+      label: typeof saved.label === "string" ? saved.label : "",
       details: typeof saved.details === "string" ? saved.details : "",
       flexibility: VALID_LOCATION_FLEX.has(saved.flexibility)
         ? (saved.flexibility as LocationFlexibility)

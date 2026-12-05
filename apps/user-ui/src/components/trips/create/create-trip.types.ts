@@ -119,7 +119,10 @@ export type TripLocationPoint = {
   context: LocationContext;
   kind: LocationKind;
   enabled: boolean;                 // UX state — only enabled ones sent to API
-  details: string;                  // free text ("T2E hall départ", "Café de la gare")
+  /** D232 (3c) — le NOM du lieu, PUBLIC : « Gare de Lyon », « Terminal 2E ». */
+  label: string;
+  /** D232 (3c) — la PRÉCISION, servie aux deux parties à partir d'ACCEPTED. */
+  details: string;                  // free text ("devant le Relay", "porte 3")
   flexibility: LocationFlexibility;
   radiusKm: number | null;          // only set when flexibility === "RADIUS"
 };
@@ -306,6 +309,10 @@ export type CreateTripCopy = {
   flexibility: string;
   /** D231 (3b) — l'alternatif s'ajoute et se retire. */
   addAlternatePlace: string;
+  /** D232 (3c) — deux champs, deux portées, et chacun le DIT. */
+  locationLabelPlaceholder: string;
+  locationLabelScope: string;
+  locationDetailsScope: string;
   removePlace: string;
   duplicatePlaces: string;
   flexExact: string;

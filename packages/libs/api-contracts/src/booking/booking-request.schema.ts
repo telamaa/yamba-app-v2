@@ -101,6 +101,8 @@ export type CreatePaymentIntentResponse = z.infer<typeof CreatePaymentIntentResp
 export const BookingPlaceInputSchema = z
   .object({
     kind: LocationKindSchema,
+    /** D232 (3c) — le NOM du lieu choisi, figé avec lui (PRC-08). */
+    label: z.string().max(80).nullish(),
     details: z.string().max(200).nullish(),
   })
   .meta({ id: "BookingPlaceInput", description: "Chosen among the trip's pickup/delivery points" });

@@ -1640,8 +1640,21 @@
           "kind": {
             "$ref": "#/components/schemas/LocationKind"
           },
+          "label": {
+            "example": "Terminal 2E",
+            "description": "D232 — le NOM du lieu. PUBLIC : il est servi dans l'annonce.",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "details": {
-            "example": "Terminal 2E, devant le Relay",
+            "example": "devant le Relay",
+            "description": "D232 — la PRÉCISION. JAMAIS publique : servie aux deux parties d'une réservation à partir d'ACCEPTED.",
             "anyOf": [
               {
                 "type": "string"
@@ -1670,6 +1683,45 @@
         "required": [
           "kind",
           "flexibility"
+        ],
+        "additionalProperties": false
+      },
+      "PublicTripLocationPoint": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LocationKind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flexibility": {
+            "$ref": "#/components/schemas/LocationFlexibility"
+          },
+          "radiusKm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "flexibility",
+          "radiusKm"
         ],
         "additionalProperties": false
       },
@@ -5638,13 +5690,13 @@
           "pickupLocations": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TripLocationPoint"
+              "$ref": "#/components/schemas/PublicTripLocationPoint"
             }
           },
           "deliveryLocations": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/TripLocationPoint"
+              "$ref": "#/components/schemas/PublicTripLocationPoint"
             }
           },
           "handDeliveryOnly": {
@@ -6461,6 +6513,16 @@
           "kind": {
             "$ref": "#/components/schemas/LocationKind"
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "details": {
             "anyOf": [
               {
@@ -6476,7 +6538,7 @@
           "kind"
         ],
         "additionalProperties": false,
-        "description": "Meeting point chosen at booking (frozen)"
+        "description": "Meeting point chosen at booking (frozen). D232: `details` is served from ACCEPTED onwards."
       },
       "BookingPickupInfo": {
         "type": "object",
@@ -10917,6 +10979,17 @@
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/LocationKind"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "details": {
             "anyOf": [

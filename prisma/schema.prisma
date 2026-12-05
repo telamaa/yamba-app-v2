@@ -500,6 +500,13 @@ type TripCategoryCondition {
 // Seuls les lieux activés côté Draft (enabled=true) sont persistés.
 type TripLocationPoint {
   kind        LocationKind
+  /// D232 (3c) — LE NOM DU LIEU, et il est PUBLIC : « Gare de Lyon »,
+  /// « Terminal 2E ». C'est lui qui rend l'annonce utile avant réservation.
+  label       String?
+  /// D232 (3c) — LA PRÉCISION, et elle ne l'est PAS : « devant le Relay »,
+  /// « porte 3 ». Servie aux deux parties d'une réservation ACCEPTÉE
+  /// seulement. Elle était publique jusqu'au 05/12 : une adresse tapée là
+  /// était lisible par n'importe quel visiteur.
   details     String?
   flexibility LocationFlexibility
   radiusKm    Int? // uniquement défini quand flexibility = RADIUS. D230 (3a) : les valeurs OFFERTES vivent dans exchange-radius.ts (2/5 pour un point, 3/10 pour une zone) ; ce commentaire disait « 5, 10, 15, 20 », qui décrivait le SITE et pas le téléphone.
@@ -776,6 +783,9 @@ type BookingPricingSnapshot {
 // points du trajet (figé : le trajet peut changer, le rendez-vous non).
 type BookingPlaceSnapshot {
   kind    LocationKind
+  /// D232 (3c) — le nom PUBLIC du lieu choisi, figé au moment du choix.
+  label   String?
+  /// D232 (3c) — la précision, révélée aux deux parties à partir d'ACCEPTED.
   details String?
 }
 

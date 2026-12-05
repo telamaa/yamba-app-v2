@@ -14,6 +14,7 @@
  *  - pickupLocations / deliveryLocations : filtre enabled, strip id, normalise
  */
 
+import { lieuxAEnvoyer } from "@/lib/exchange-places";
 import type {
   Draft,
   CategoryCondition,
@@ -107,24 +108,33 @@ export function mapFamilyConditionsForApi(
 
 type ApiLocationPoint = {
   kind: string;
+  /** D232 (3c) — le NOM du lieu, PUBLIC. */
+  label: string | null;
+  /** D232 (3c) — la PRÉCISION, jamais publique. */
   details: string | null;
   flexibility: string;
   radiusKm: number | null;
 };
 
+const texteOuNull = (v: string | null | undefined): string | null =>
+  v && v.trim().length > 0 ? v.trim() : null;
+
 function mapLocationsForApi(
   locations: TripLocationPoint[]
 ): ApiLocationPoint[] {
-  return locations
-    .filter((l) => l.enabled)
-    .map((l) => ({
-      kind: l.kind,
-      details:
-        l.details && l.details.trim().length > 0 ? l.details.trim() : null,
-      flexibility: l.flexibility,
-      // Defensive: only carry radiusKm when actually needed
-      radiusKm: l.flexibility === "RADIUS" ? l.radiusKm ?? null : null,
-    }));
+  // D231 (3b) — la borne de DEUX porte sur ce qui PART : un écran qui
+  // montrerait trois cartes et n'en enverrait que deux mentirait sur ce qui
+  // est publié.
+  return lieuxAEnvoyer(
+    locations.map((l) => ({ ...l, actif: l.enabled }))
+  ).map((l) => ({
+    kind: l.kind,
+    label: texteOuNull(l.label),
+    details: texteOuNull(l.details),
+    flexibility: l.flexibility,
+    // Defensive: only carry radiusKm when actually needed
+    radiusKm: l.flexibility === "RADIUS" ? l.radiusKm ?? null : null,
+  }));
 }
 
 // ─── Payload type ────────────────────────────

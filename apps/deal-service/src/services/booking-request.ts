@@ -319,9 +319,22 @@ export function buildBookingSnapshots(args: {
       phoneE164: input.recipient.phoneE164,
       email: input.recipient.email?.trim() || null, // optionnel — jamais de chaîne vide figée
     },
-    pickupPlace: input.pickupPlace ? { kind: input.pickupPlace.kind, details: input.pickupPlace.details ?? null } : null,
+    // D232 (3c) — le NOM est figé avec le lieu : c'est lui que les deux
+    // parties lisent avant l'acceptation, et il ne doit pas dépendre d'une
+    // relecture du trajet (qui peut changer — PRC-08).
+    pickupPlace: input.pickupPlace
+      ? {
+          kind: input.pickupPlace.kind,
+          label: input.pickupPlace.label ?? null,
+          details: input.pickupPlace.details ?? null,
+        }
+      : null,
     deliveryPlace: input.deliveryPlace
-      ? { kind: input.deliveryPlace.kind, details: input.deliveryPlace.details ?? null }
+      ? {
+          kind: input.deliveryPlace.kind,
+          label: input.deliveryPlace.label ?? null,
+          details: input.deliveryPlace.details ?? null,
+        }
       : null,
     requestedAt: now,
     expiresAt: new Date(now.getTime() + ACCEPTANCE_WINDOW_HOURS * 3600 * 1000),

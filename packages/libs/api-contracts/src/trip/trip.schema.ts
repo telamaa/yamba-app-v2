@@ -60,11 +60,38 @@ export const MAX_EXCHANGE_PLACES = 2;
 export const TripLocationPointSchema = z
   .object({
     kind: LocationKindSchema,
-    details: z.string().nullish().meta({ example: "Terminal 2E, devant le Relay" }),
+    label: z.string().nullish().meta({
+      example: "Terminal 2E",
+      description: "D232 — le NOM du lieu. PUBLIC : il est servi dans l'annonce.",
+    }),
+    details: z.string().nullish().meta({
+      example: "devant le Relay",
+      description:
+        "D232 — la PRÉCISION. JAMAIS publique : servie aux deux parties d'une réservation à partir d'ACCEPTED.",
+    }),
     flexibility: LocationFlexibilitySchema,
     radiusKm: z.number().positive().nullish().meta({ description: "Requis si flexibility=RADIUS" }),
   })
   .meta({ id: "TripLocationPoint" });
+
+/**
+ * D232 (3c) — LE LIEU TEL QUE LE PUBLIC LE REÇOIT.
+ *
+ * Construit par **liste blanche**, jamais par soustraction : *un DTO à portée
+ * restreinte se construit par ce qu'il contient, jamais par ce qu'on lui
+ * retire* — une soustraction oublie le champ ajouté demain.
+ *
+ * Ce qui reste public décrit une ZONE (nature, souplesse, rayon) et son NOM,
+ * jamais une adresse.
+ */
+export const PublicTripLocationPointSchema = z
+  .object({
+    kind: LocationKindSchema,
+    label: z.string().nullable(),
+    flexibility: LocationFlexibilitySchema,
+    radiusKm: z.number().positive().nullable(),
+  })
+  .meta({ id: "PublicTripLocationPoint" });
 
 export const CategoryConditionSchema = z
   .object({

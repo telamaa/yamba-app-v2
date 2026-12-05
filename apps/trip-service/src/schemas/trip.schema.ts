@@ -86,10 +86,24 @@ const MAX_LIEUX_PAR_TYPE = 2;
  * confronte les deux comportements sur le même jeu de cas.
  */
 function contientUnDoublonServeur(
-  lieux: readonly { kind: string; flexibility: string; radiusKm?: number | null; details?: string | null }[]
+  lieux: readonly {
+    kind: string;
+    flexibility: string;
+    radiusKm?: number | null;
+    label?: string | null;
+    details?: string | null;
+  }[]
 ): boolean {
   const empreinte = (lieu: (typeof lieux)[number]) =>
-    [lieu.kind, lieu.flexibility, lieu.radiusKm ?? "", (lieu.details ?? "").trim().toLocaleLowerCase()].join("|");
+    [
+      lieu.kind,
+      lieu.flexibility,
+      lieu.radiusKm ?? "",
+      // D232 (3c) — le NOM entre dans l'empreinte : deux lieux qui ne diffèrent
+      // que par leur nom sont deux lieux différents POUR CELUI QUI LES LIT.
+      (lieu.label ?? "").trim().toLocaleLowerCase(),
+      (lieu.details ?? "").trim().toLocaleLowerCase(),
+    ].join("|");
   const vues = new Set<string>();
   for (const lieu of lieux) {
     const cle = empreinte(lieu);
@@ -102,6 +116,9 @@ function contientUnDoublonServeur(
 export const tripLocationPointSchema = z
   .object({
     kind: LocationKindEnum,
+    /** D232 (3c) — le NOM du lieu, PUBLIC. Court : c'est un nom, pas une adresse. */
+    label: optionalTrimmedString(80),
+    /** D232 (3c) — la PRÉCISION, jamais publique (servie à partir d'ACCEPTED). */
     details: optionalTrimmedString(120),
     flexibility: LocationFlexibilityEnum,
     radiusKm: z.number().int().min(1).max(100).optional().nullable(),
