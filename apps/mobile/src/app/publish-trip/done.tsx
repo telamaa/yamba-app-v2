@@ -29,6 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
 import { devraitLancerLaVolee } from '@/lib/volee-de-pastilles';
@@ -114,14 +115,10 @@ export default function PublishDoneScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('done.returnBody')}
               </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={publierLeRetour}
-                style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-                <ThemedText type="smallBold" style={styles.ctaLabel}>
-                  {t('done.returnCta')}
-                </ThemedText>
-              </Pressable>
+              <BoutonPrincipal
+                libelle={t('done.returnCta')}
+                onPressAction={publierLeRetour}
+              />
             </View>
           ) : null}
 
@@ -177,19 +174,6 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.two,
     marginTop: Spacing.three,
-  },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: Spacing.two,
-  },
-  ctaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
   },
   // Un texte centré au milieu du vide se lit comme une phrase, pas comme un
   // bouton — et c'est l'action principale quand il n'y a pas de retour à

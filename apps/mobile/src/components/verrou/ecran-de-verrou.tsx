@@ -30,6 +30,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { Icone } from '@/components/ui/icone';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -126,16 +127,12 @@ export function EcranDeVerrou() {
             {/* Après un `lockout`, le système a dit stop : proposer « réessayer »
                 ferait appuyer sur un bouton qui ne peut pas marcher. */}
             {!invalide && peutReessayer(issue ?? 'echoue') && (
-              <Pressable
-                onPress={() => void tenter()}
-                disabled={enCours}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: enCours }}
-                style={({ pressed }) => [styles.cta, styles.ctaPrincipal, pressed && styles.presse]}>
-                <ThemedText numberOfLines={1} style={[styles.ctaLibelle, { color: c.onMango }]}>
-                  {t('verrou.deverrouiller')}
-                </ThemedText>
-              </Pressable>
+              <BoutonPrincipal
+                libelle={t('verrou.deverrouiller')}
+                onPressAction={() => void tenter()}
+                desactive={enCours}
+                style={styles.ctaEpouse}
+              />
             )}
 
             <Pressable
@@ -175,7 +172,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaPrincipal: { backgroundColor: Brand.mango },
+  /** D203 — chaque bouton ÉPOUSE son texte au lieu de barrer l'écran.
+   *  La largeur appartient à la mise en page, pas au bouton. */
+  ctaEpouse: { flexShrink: 1, paddingHorizontal: Spacing.three },
   ctaLibelle: { fontSize: 15, fontFamily: Font.bold },
   presse: { opacity: 0.75 },
   ressort: { flex: 1 },

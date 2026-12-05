@@ -32,6 +32,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { IdentityGate } from '@/components/identity-gate';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -285,16 +286,12 @@ function DemandeContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('detail.pickupCtaWhy')}
               </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
+              <BoutonPrincipal
+                libelle={t('detail.pickupCta')}
+                onPressAction={() =>
                   router.push({ pathname: '/deal/[id]/pickup', params: { id: demande.id } })
                 }
-                style={({ pressed }) => [styles.principal, { opacity: pressed ? 0.85 : 1 }]}>
-                <ThemedText type="smallBold" style={styles.principalLabel}>
-                  {t('detail.pickupCta')}
-                </ThemedText>
-              </Pressable>
+              />
             </View>
           )}
 
@@ -303,16 +300,12 @@ function DemandeContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('detail.deliverCtaWhy')}
               </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
+              <BoutonPrincipal
+                libelle={t('detail.deliverCta')}
+                onPressAction={() =>
                   router.push({ pathname: '/deal/[id]/deliver', params: { id: demande.id } })
                 }
-                style={({ pressed }) => [styles.principal, { opacity: pressed ? 0.85 : 1 }]}>
-                <ThemedText type="smallBold" style={styles.principalLabel}>
-                  {t('detail.deliverCta')}
-                </ThemedText>
-              </Pressable>
+              />
             </View>
           )}
 
@@ -326,16 +319,12 @@ function DemandeContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('detail.rateCtaWhy')}
               </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
+              <BoutonPrincipal
+                libelle={t('detail.rateCta')}
+                onPressAction={() =>
                   router.push({ pathname: '/deal/[id]/rate', params: { id: demande.id } })
                 }
-                style={({ pressed }) => [styles.principal, { opacity: pressed ? 0.85 : 1 }]}>
-                <ThemedText type="smallBold" style={styles.principalLabel}>
-                  {t('detail.rateCta')}
-                </ThemedText>
-              </Pressable>
+              />
             </View>
           )}
 
@@ -351,19 +340,12 @@ function DemandeContent() {
                 <ActivityIndicator color={Brand.mango} />
               ) : (
                 <View style={styles.boutons}>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
+                  <BoutonPrincipal
+                    libelle={t('detail.accept')}
+                    onPressAction={() =>
                       void repondre(() => accepterLaDemande(demande.id), t('detail.accepted'))
                     }
-                    style={({ pressed }) => [
-                      styles.principal,
-                      { opacity: pressed ? 0.85 : 1 },
-                    ]}>
-                    <ThemedText type="smallBold" style={styles.principalLabel}>
-                      {t('detail.accept')}
-                    </ThemedText>
-                  </Pressable>
+                  />
 
                   <Pressable
                     accessibilityRole="button"
@@ -460,14 +442,6 @@ const styles = StyleSheet.create({
   gain: { fontSize: 28 },
   reponses: { gap: Spacing.three, marginTop: Spacing.two },
   boutons: { gap: Spacing.two },
-  principal: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    minHeight: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  principalLabel: { color: '#1A1A1A', fontSize: 15 },
   secondaire: {
     borderWidth: 1,
     borderRadius: 12,

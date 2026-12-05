@@ -29,6 +29,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { IdentityGate } from '@/components/identity-gate';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
@@ -114,14 +115,10 @@ function PublishContent() {
                 {t('launch.resumeBody', { route })}
               </ThemedText>
               <View style={styles.resumeActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/publish-trip')}
-                  style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-                  <ThemedText type="smallBold" style={styles.ctaLabel}>
-                    {t('launch.resumeCta')}
-                  </ThemedText>
-                </Pressable>
+                <BoutonPrincipal
+                  libelle={t('launch.resumeCta')}
+                  onPressAction={() => router.push('/publish-trip')}
+                />
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
@@ -149,14 +146,10 @@ function PublishContent() {
                 })}
               </ThemedText>
               <View style={styles.resumeActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={reprendreLeServeur}
-                  style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-                  <ThemedText type="smallBold" style={styles.ctaLabel}>
-                    {t('launch.resumeCta')}
-                  </ThemedText>
-                </Pressable>
+                <BoutonPrincipal
+                  libelle={t('launch.resumeCta')}
+                  onPressAction={reprendreLeServeur}
+                />
                 <Pressable
                   accessibilityRole="button"
                   onPress={jeterLeServeur}
@@ -168,14 +161,11 @@ function PublishContent() {
               </View>
             </View>
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/publish-trip')}
-              style={({ pressed }) => [styles.cta, styles.ctaAlone, { opacity: pressed ? 0.85 : 1 }]}>
-              <ThemedText type="smallBold" style={styles.ctaLabel}>
-                {t('launch.cta')}
-              </ThemedText>
-            </Pressable>
+            <BoutonPrincipal
+              libelle={t('launch.cta')}
+              onPressAction={() => router.push('/publish-trip')}
+              style={styles.ctaAlone}
+            />
           )}
         </ScrollView>
       </SafeAreaView>
@@ -254,21 +244,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     marginTop: Spacing.two,
   },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   ctaAlone: {
     marginTop: Spacing.two,
-  },
-  ctaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
   },
   secondary: {
     minHeight: 48,

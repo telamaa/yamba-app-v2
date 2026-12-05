@@ -34,6 +34,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { ThemedText } from '@/components/themed-text';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -149,17 +150,13 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: P
               <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
                 {t('report.gateSubtitle')}
               </ThemedText>
-              <Pressable
-                onPress={() => {
+              <BoutonPrincipal
+                libelle={t('report.signIn')}
+                onPressAction={() => {
                   close();
                   router.push('/login');
                 }}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-                <ThemedText type="smallBold" style={styles.ctaLabel}>
-                  {t('report.signIn')}
-                </ThemedText>
-              </Pressable>
+              />
             </View>
           ) : (
             <>
@@ -239,20 +236,13 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: P
                 ]}>
                 {/* TOUJOURS actif (doctrine A209) : sans motif, le tap NOMME
                     ce qui manque au lieu de laisser un bouton mort. */}
-                <Pressable
-                  onPress={() =>
+                <BoutonPrincipal
+                  libelle={t('report.submit')}
+                  enCours={sending}
+                  onPressAction={() =>
                     reason === null ? setError(t('report.reasonMissing')) : void submit()
                   }
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}>
-                  {sending ? (
-                    <ActivityIndicator color="#0B0B0C" />
-                  ) : (
-                    <ThemedText type="smallBold" style={styles.ctaLabel}>
-                      {t('report.submit')}
-                    </ThemedText>
-                  )}
-                </Pressable>
+                />
               </View>
             </>
           )}
@@ -345,21 +335,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  cta: {
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Brand.mango,
-    alignSelf: 'stretch',
-  },
-  ctaPressed: {
-    backgroundColor: '#F08700',
-  },
-  ctaLabel: {
-    color: '#0B0B0C',
-    fontSize: 15,
   },
   pressed: {
     opacity: 0.6,

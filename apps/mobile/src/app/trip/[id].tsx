@@ -38,6 +38,7 @@ import { SEPARATEUR_VILLE_PAYS, TAILLE_DU_PAYS } from '@/lib/ville-et-pays'; // 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { ReportSheet } from '@/components/report-sheet';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { BackButton } from '@/components/back-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -1071,29 +1072,18 @@ function BottomBar({
               {t('owner.subtitle')}
             </ThemedText>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('owner.manage')}
-            onPress={() => router.push('/trips/mine')}
-            style={({ pressed }) => [styles.bottomGerer, { opacity: pressed ? 0.85 : 1 }]}>
-            <ThemedText type="smallBold" style={styles.bottomCtaLabel}>
-              {t('owner.manage')}
-            </ThemedText>
-          </Pressable>
+          <BoutonPrincipal
+            libelle={t('owner.manage')}
+            onPressAction={() => router.push('/trips/mine')}
+            style={styles.bottomLarge}
+          />
         </View>
       ) : (
         /* La promesse d'A213 est tenue : la pastille grise « Bientôt
            réservable » devient le CTA mangue, à la place EXACTE qui lui était
            réservée. Le parcours s'ouvre sur sa première étape (le colis),
            derrière la porte d'identité. */
-        <Pressable
-          accessibilityRole="button"
-          onPress={onReserve}
-          style={({ pressed }) => [styles.bottomCta, { opacity: pressed ? 0.85 : 1 }]}>
-          <ThemedText type="smallBold" style={styles.bottomCtaLabel}>
-            {t('bar.book')}
-          </ThemedText>
-        </Pressable>
+        <BoutonPrincipal libelle={t('bar.book')} onPressAction={onReserve} style={styles.bottomLarge} />
       )}
     </View>
   );
@@ -1402,6 +1392,13 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  /**
+   * D203 — la LARGEUR appartient à la mise en page, pas au bouton : dans une
+   * barre collante en `space-between`, le geste prend la place qui reste.
+   * Le bouton, lui, ne sait rien de sa largeur (il n'expose ni `height` ni
+   * `borderRadius` — c'est tout l'objet du lot).
+   */
+  bottomLarge: { flexShrink: 1 },
   bottomPrice: {
     gap: 1,
   },
@@ -1420,28 +1417,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   bottomOwnerTexte: { flexShrink: 1 },
-  bottomGerer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    // 44 pt comme le CTA qu'il remplace — pas plus petit parce qu'il est
-    // secondaire : une cible tactile ne se négocie pas sur la hiérarchie.
-    minHeight: 44,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    backgroundColor: Brand.mango,
-  },
-  bottomCta: {
-    backgroundColor: Brand.mango,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-  },
-  bottomCtaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
-  },
   /* États */
   spinner: {
     paddingTop: Spacing.five,

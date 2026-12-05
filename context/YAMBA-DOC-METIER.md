@@ -14589,3 +14589,40 @@ Il dit maintenant ce qui **va se passer** :
 | 5 | Joindre un fichier d'un format non pris en charge | « format non pris en charge » |
 | 6 | Réserver sur un poste en `PAYMENT_PROVIDER=fake` | le bandeau **mode test**, et la demande part quand même |
 | 7 | Reprendre après un échec de photo | les photos déjà envoyées ne repartent pas |
+
+---
+
+# D203 — Un seul bouton principal — 05/12/2026
+
+## Le besoin
+
+L'action principale de l'app — « Réserver », « Publier », « Valider », « Payer »
+— changeait de taille, de forme et de couleur de texte d'un écran à l'autre.
+Chacune de ces variantes est défendable seule ; **le défaut est dans leur
+collection** : un produit dont le bouton principal change de hauteur n'a pas
+l'air fini.
+
+Et l'un d'eux écrivait **en blanc sur de la mangue** : contraste **2,14 : 1**,
+là où la norme d'accessibilité demande 4,5. C'était sur l'écran de
+**confirmation de réservation**, le dernier du tunnel de paiement.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-UI-11** | L'action principale a **une seule forme** : une hauteur minimale de 48 pt, un rayon de 12, l'encre de la marque sur fond mangue. |
+| **RG-UI-12** | Le texte sur un fond mangue utilise **l'encre de la marque**, jamais une valeur écrite à la main. Tout autre choix doit passer le seuil de contraste AA (4,5 : 1). |
+| **RG-UI-13** | Un bouton qui **travaille** garde sa place et sa hauteur : il montre un indicateur à la place de son icône, il ne disparaît pas et ne rétrécit pas. |
+| **RG-UI-14** | La **largeur** appartient à la mise en page. Deux boutons côte à côte font la même hauteur. |
+| **RG-UI-15** | Une surface mangue qui n'est **pas** un geste (pastille, jauge, anneau, médaillon) n'est pas un bouton et garde sa propre forme. |
+
+## Tests d'acceptation
+
+| | Geste | Attendu |
+|---|---|---|
+| 1 | Parcourir Publier, Mes trajets, Mes envois, Demandes | le bouton principal a **la même** hauteur partout |
+| 2 | Terminer une réservation jusqu'à la confirmation | le libellé du bouton est **lisible** (foncé sur mangue) |
+| 3 | Ouvrir l'onglet Favoris **sans** être connecté | « Se connecter » et « Créer un compte » font la même hauteur |
+| 4 | Appuyer sur « Payer » et attendre | le bouton **reste en place** et montre qu'il travaille |
+| 5 | Ouvrir l'éditeur de recherche | « Rechercher » a la même forme que les autres |
+| 6 | Regarder une jauge d'étapes, une pastille de filtre | elles n'ont **pas** changé — ce ne sont pas des boutons |

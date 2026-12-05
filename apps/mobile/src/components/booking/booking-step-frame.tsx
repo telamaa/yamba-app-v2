@@ -31,6 +31,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -182,14 +183,10 @@ export function BookingStepFrame({
               {priceHint}
             </ThemedText>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onContinueAction}
-            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}>
-            <ThemedText type="smallBold" style={styles.ctaLabel}>
-              {ctaLabel}
-            </ThemedText>
-          </Pressable>
+          <BoutonPrincipal
+            libelle={ctaLabel}
+            onPressAction={onContinueAction}
+          />
         </View>
       </View>
     </ThemedView>
@@ -263,17 +260,5 @@ const styles = StyleSheet.create({
   },
   price: {
     flex: 1,
-  },
-  cta: {
-    backgroundColor: Brand.mango,
-    borderRadius: 12,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    minHeight: 48,
-    justifyContent: 'center',
-  },
-  ctaLabel: {
-    color: '#1A1A1A',
-    fontSize: 15,
   },
 });

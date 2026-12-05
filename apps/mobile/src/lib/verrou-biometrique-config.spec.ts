@@ -277,13 +277,27 @@ describe('le câblage du verrou dans l’arbre racine', () => {
     const sansCommentaires = ecran.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
     expect(sansCommentaires).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(sansCommentaires).not.toMatch(/rgba?\(/);
-    // …et les quatre teintes viennent bien du crochet partagé.
+    // …et les teintes viennent bien du crochet partagé.
     expect(sansCommentaires).toContain('useInviteColors()');
-    for (const teinte of ['c.background', 'c.headline', 'c.hairline', 'c.onMango']) {
+    for (const teinte of ['c.background', 'c.headline', 'c.hairline']) {
       expect(sansCommentaires).toContain(teinte);
     }
-    // L'exception nommée, et elle est la SEULE.
-    expect(sansCommentaires).toContain('Brand.mango');
+    /**
+     * **D203 — `c.onMango` n'est plus ici, et c'est un GAIN.**
+     *
+     * Cet écran posait lui-même l'encre de son bouton mangue, via une teinte
+     * locale (`onMango: '#0B1120'`, déclarée dans `invite-kit`). C'était la
+     * **cinquième** valeur d'une encre que `Brand.encreSurMangue` nomme depuis
+     * D178 — les quatre autres étant `#1A1A1A`, `#0B0B0C`, `#FFFFFF` et le
+     * jeton lui-même.
+     *
+     * Le bouton porte désormais sa propre encre, et cet écran n'a plus de
+     * couleur de marque à poser du tout. *Ce que la fiche gardait n'était pas
+     * la teinte, c'était l'absence de littéral* — elle le garde toujours, deux
+     * lignes plus haut.
+     */
+    expect(sansCommentaires).not.toContain('c.onMango');
+    expect(sansCommentaires).toContain('BoutonPrincipal');
   });
 
   it('le code de l’appareil n’ouvre PAS le verrou (sinon l’invalidation ne garantirait rien)', () => {
