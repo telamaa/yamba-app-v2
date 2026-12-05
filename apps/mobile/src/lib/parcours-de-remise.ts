@@ -98,32 +98,22 @@ export function etatDesEtapes(etat: EtatDuParcours): Record<EtapeDeRemise, EtatD
 }
 
 /**
- * **L'ÉTAPE OUVERTE, ET C'EST UNE VALEUR QU'ON ÉPROUVE (D221).**
+ * **D222 — L'OUVERTURE EST ENTIÈREMENT MANUELLE, ET IL N'Y A PLUS RIEN À
+ * DÉCIDER ICI.** `etapeAOuvrir` et son type `ChoixDePli` vivaient à cet
+ * endroit : le parcours choisissait l'étape ouverte quand le membre n'avait
+ * rien touché. L'arbitrage de recette les retire — *un contrôle qui s'ouvre et
+ * se referme tout seul fait douter le membre de ce qu'il a fait.*
  *
- * Le choix du MEMBRE l'emporte, sinon le parcours propose. Rien d'autre
- * n'entre dans cette décision — et c'est tout le correctif de D221 : un
- * « manque » y était mêlé, calculé depuis l'état brut du formulaire, donc
- * **vrai en permanence**. Il écrasait le choix du membre à chaque rendu, et
- * plus aucun en-tête ne s'ouvrait.
+ * **Et l'ambiguïté est partie avec l'automatisation.** `ChoixDePli` avait dû
+ * naître en D221 parce que `null` signifiait à la fois « le membre a tout
+ * replié » et « le membre n'a rien choisi, que le parcours propose ». Sans
+ * proposition, `null` n'a plus qu'un sens : rien n'est ouvert. *Retirer une
+ * automatisation retire aussi l'ambiguïté qu'elle avait créée.*
  *
- * *Une valeur calculée pour un geste n'est pas une valeur pour un rendu.* Le
- * manque reste une ACTION : au refus d'envoi, l'écran POSE l'étape à ouvrir,
- * une fois, dans le gestionnaire du geste.
+ * Ce que ce module continue de dire : l'ORDRE, et quelle étape ATTEND quelque
+ * chose (`etatDesEtapes`) — pour la signaler, jamais pour l'ouvrir. *Mettre en
+ * avant n'est pas ouvrir.*
  */
-export type ChoixDePli = EtapeDeRemise | 'aucune' | null;
-
-export function etapeAOuvrir(
-  choisie: ChoixDePli,
-  etat: EtatDuParcours
-): EtapeDeRemise | null {
-  // `'aucune'` et `null` ne disent PAS la même chose : le premier est un
-  // geste du membre (il a tout replié), le second une absence de geste. Les
-  // confondre rouvrirait l'étape courante à la seconde où on la replie —
-  // le même symptôme que D221, sous une autre forme. *Quand on persiste un
-  // état, on se demande ce que sa valeur VIDE signifie* (D106).
-  if (choisie === 'aucune') return null;
-  return choisie ?? etapeCourante(etat);
-}
 
 /**
  * L'étape que DÉSIGNE un manque — et c'est une traduction, pas une décision.

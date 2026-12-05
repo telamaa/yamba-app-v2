@@ -15502,3 +15502,36 @@ les accordéons »*. Défaut introduit par D219 le même jour.
 | 4 | Toucher l'en-tête de l'étape **déjà ouverte** | elle **se replie**, et le reste |
 | 5 | « Valider la remise » avec 3 chiffres | l'étape du **code** s'ouvre et porte le manque |
 | 6 | Compléter le code, puis toucher « La photo » | elle s'ouvre **et le reste** |
+
+# D222 — Un pli tout manuel — 05/12/2026
+
+Arbitrage rendu après la recette de D221 : *« retire le pilotage automatique,
+l'ouverture du collapse doit être manuelle »*. Il révise une décision de D219
+prise le même jour.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-PLI-5** | **Rien ne s'ouvre tout seul.** L'étape ouverte est exactement celle que le membre a touchée. |
+| **RG-PLI-6** | L'écran s'ouvre **tout replié** : trois lignes, trois résumés. |
+| **RG-PLI-7** | Le parcours **signale** l'étape qui attend quelque chose (point mangue) — mettre en avant n'est pas ouvrir. |
+| **RG-PLI-8** | La seule ouverture qui ne vient pas d'un en-tête **répond à un appui** sur « Valider la remise », et elle est nécessaire : sans elle, le manque s'afficherait dans une étape repliée. |
+
+## Ce que le membre voit
+
+À l'ouverture : **« Le voyage — tout est raconté »**, **« Une photo de la
+remise ? »**, **« Le code de livraison »**. Trois lignes repliées, et un point
+mangue sur celle qui attend quelque chose. Toucher une ligne l'ouvre ; la
+toucher à nouveau la replie.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir l'écran | **tout est replié**, un point mangue sur l'étape en cours |
+| 2 | Toucher « Le code de livraison » | il s'ouvre **et le reste** |
+| 3 | Ajouter une photo | le code **ne s'ouvre pas tout seul** |
+| 4 | Toucher l'en-tête ouvert | il se replie, **rien ne se rouvre** |
+| 5 | « Valider la remise » avec 3 chiffres | l'étape du code **s'ouvre** et porte le manque |
+| 6 | « Continuer sans photo » | la photo se replie, le résumé dit « sans photo » |

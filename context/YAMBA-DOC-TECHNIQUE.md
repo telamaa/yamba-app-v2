@@ -37286,3 +37286,79 @@ expect(etapeAOuvrir(null, etat())).toBe('photo');   // l'assertion qui aurait ro
   celui du **geste**.
 - **Non vu sur l'appareil** : le défaut a été reproduit par une fiche, pas sur
   l'écran. C'est la recette qui dira si le pli obéit vraiment.
+
+# D222 — Un pli tout manuel — 05/12/2026
+
+Branche `fix/un-pli-tout-manuel`. Arbitrage rendu après la recette de D221 :
+*« retire le pilotage automatique, l'ouverture du collapse doit être
+manuelle »*.
+
+## Ce qui est retiré
+
+D219 faisait décider au parcours quelle étape est **ouverte** : la première non
+faite au montage, puis l'étape suivante dès qu'une photo était posée. C'est ce
+mélange qui avait rendu possible le blocage de D221.
+
+```ts
+const ouverte = etapeOuverte;      // et rien d'autre
+```
+
+## Et l'état cesse d'avoir deux sens
+
+D221 avait dû introduire un troisième état parce que `null` signifiait à la
+fois « le membre a tout replié » et « le membre n'a rien choisi, que le
+parcours propose » :
+
+```ts
+export type ChoixDePli = EtapeDeRemise | 'aucune' | null;   // supprimé
+export function etapeAOuvrir(choisie, etat) { … }           // supprimé
+```
+
+Sans proposition, `null` n'a plus qu'un sens. Le type et la fonction
+disparaissent — *une fonction qui rend son argument n'est pas une règle.*
+
+> **Retirer une automatisation retire aussi l'ambiguïté qu'elle avait créée**,
+> et c'est l'argument le plus solide en faveur de cet arbitrage.
+
+## Ce qui reste, et pourquoi
+
+| ce qui reste | pourquoi |
+|---|---|
+| l'**ordre** voyage → photo → code | D219 1A, et il tient à une règle métier |
+| `etatDesEtapes` et le **point mangue** | *mettre en avant n'est pas ouvrir* — la demande disait « étape en cours mise en avant » |
+| les **résumés** repliés | « tout est raconté », « 1 photo », « 3 chiffres » |
+| le **mode piloté** de l'accordéon (D219) | le composant le garde ; c'est ce parcours qui cesse de s'en servir pour décider seul |
+
+## Une seule ouverture n'est pas manuelle, et elle est nécessaire
+
+```ts
+setMontrerLesManques(true);
+const designee = etapeDuManque(ancre);
+if (designee !== null) setEtapeOuverte(designee);
+```
+
+**Ce n'est pas du pilotage automatique : c'est la réponse à un appui.** Sans
+elle, « Il manque 6 chiffres » s'afficherait pour une étape repliée, et l'on
+retrouverait mot pour mot le défaut que D211 a corrigé. Une fiche la distingue
+explicitement du pilotage retiré.
+
+## Contre-essai joué
+
+Réintroduire `etapeOuverte ?? etapeCourante(parcours)` fait rougir **deux**
+assertions : celle qui exige `const ouverte = etapeOuverte;` et celle qui exige
+que le manque n'entre pas dans le rendu. Fichier restauré, vérifié.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| mobile | **3 402 → 3 401** (151 suites) — une règle supprimée, ses fiches avec |
+| type et fonction retirés | `ChoixDePli`, `etapeAOuvrir` |
+| typechecks | **11/11** |
+
+## Ce que l'on perd, et c'est assumé
+
+L'écran s'ouvre **tout replié** : le Voyageur doit toucher pour saisir le code,
+soit un geste de plus sur l'écran le plus pressé du parcours. C'est le choix de
+l'utilisateur, pris **après avoir vu l'écran** — *un arbitrage rendu sur
+l'écran l'emporte sur un raisonnement tenu avant de le voir* (D98).

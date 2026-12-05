@@ -33604,3 +33604,79 @@ expect(etapeAOuvrir(null, etat())).toBe('photo');   // aurait rougi hier
 - D106 dans le registre : le même défaut de « valeur vide à deux sens », sur un
   état de recherche — et la liste des six fois où le dépôt l'a payé côté
   Prisma.
+
+# D222 — Un pli tout manuel : retirer une automatisation, c'est retirer un état
+
+Chapitre de `fix/un-pli-tout-manuel`. Court, et il tient en une idée : **une
+automatisation ne coûte pas seulement son code, elle coûte l'état qu'elle
+oblige à inventer.**
+
+## 1. La chaîne, en trois lots du même jour
+
+| lot | ce qu'il a fait |
+|---|---|
+| **D219** | le parcours décide quelle étape est ouverte |
+| **D221** | ce mélange produit un blocage ; pour le corriger il faut un **troisième état** (`'aucune'`) |
+| **D222** | l'arbitrage retire l'automatisation — **et le troisième état disparaît avec elle** |
+
+Pourquoi `'aucune'` était nécessaire en D221 : tant que le parcours propose une
+étape quand le membre n'a rien choisi, `null` doit distinguer deux situations.
+
+```ts
+null      → « le membre n'a rien choisi »   → le parcours propose
+'aucune'  → « le membre a tout replié »     → on n'ouvre rien
+```
+
+Sans proposition, la première situation n'existe plus. `null` retrouve un seul
+sens, et le type comme la fonction s'évaporent.
+
+> **Retirer une automatisation retire aussi l'ambiguïté qu'elle avait créée.**
+
+C'est une bonne question à se poser avant d'ajouter un comportement
+automatique : *de combien d'états supplémentaires ai-je besoin pour qu'il
+coexiste avec les gestes de l'utilisateur ?* Si la réponse est « au moins un »,
+le coût réel est plus élevé qu'il n'y paraît.
+
+## 2. Signaler n'est pas ouvrir
+
+La demande initiale disait « étape en cours mise en avant ». Il est tentant de
+traduire « mise en avant » par « ouverte ». Ce sont deux choses :
+
+- **ouvrir** change ce que le membre voit, et lui retire le contrôle ;
+- **signaler** ajoute une marque et lui laisse le contrôle.
+
+Le point mangue fait le second, et il reste. `etatDesEtapes` continue de dire
+quelle étape attend quelque chose — simplement, plus personne n'en tire une
+décision d'ouverture.
+
+## 3. Une exception qui reste, et comment on la justifie
+
+Toutes les ouvertures ne sont pas manuelles : au refus d'envoi, l'étape du
+manque s'ouvre. Ce n'est pas une entorse à l'arbitrage, et la distinction est
+celle de D221 :
+
+> *Ce qui répond à un geste s'écrit dans le gestionnaire du geste.*
+
+Le test de l'exception : **y a-t-il un appui du membre juste avant ?** Si oui,
+c'est une réponse. Si non, c'est du pilotage. Ici le membre vient de presser
+« Valider la remise » ; sans l'ouverture, son message d'erreur s'afficherait
+dans un pli fermé.
+
+Et la fiche écrit la distinction noir sur blanc, pour que personne ne « nettoie »
+l'exception un jour :
+
+```ts
+expect(e).toMatch(/setMontrerLesManques\(true\);[\s\S]{0,400}setEtapeOuverte\(designee\)/);
+expect(e).not.toMatch(/const ouverte[\s\S]{0,80}designee/);
+```
+
+## 4. Un arbitrage rendu sur l'écran l'emporte
+
+Le raisonnement de D219 était bon : ouvrir l'étape courante épargne un geste
+sur l'écran le plus pressé du parcours. Il a été rendu caduc par une personne
+qui a regardé l'écran.
+
+C'est D98, mot pour mot : *un effet d'interface ne se raisonne pas, il se
+regarde.* Le travail du développeur n'est pas d'avoir raison avant, c'est de
+rendre le changement d'avis **bon marché** — ici, une ligne de rendu, un type
+supprimé, et des fiches qui épinglent la nouvelle règle plutôt que l'ancienne.

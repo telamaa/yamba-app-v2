@@ -85,12 +85,9 @@ import {
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
 import { JALONS, jalonsConfirmes, type Jalon } from '@/lib/jalons';
 import {
-  etapeAOuvrir,
-  etapeCourante,
   etapeDuManque,
   etatDesEtapes,
   resumeDuVoyage,
-  type ChoixDePli,
   type EtapeDeRemise,
 } from '@/lib/parcours-de-remise';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
@@ -150,7 +147,7 @@ function RemiseContent() {
    * repliée, jamais désactivée (A209) : son en-tête l'ouvre.
    */
   const [photoPassee, setPhotoPassee] = useState(false);
-  const [etapeOuverte, setEtapeOuverte] = useState<ChoixDePli>(null);
+  const [etapeOuverte, setEtapeOuverte] = useState<EtapeDeRemise | null>(null);
 
   const { photos, choisir, retirer, reessayer } = usePhotos({
     max: PHOTOS_REMISE_MAX,
@@ -261,20 +258,19 @@ function RemiseContent() {
   const voyage = resumeDuVoyage(parcours);
 
   /**
-   * **D221 — LE PLI OBÉIT AU MEMBRE.** Cette ligne consultait le « manque » du
-   * formulaire. Or `ancre` dérive de `manquesDeLaRemise`, c'est-à-dire de
-   * l'état BRUT : avec un code vide elle vaut `'code'` en permanence, donc
-   * elle écrasait le choix du membre à chaque rendu et **plus aucun en-tête ne
-   * s'ouvrait** (signalement de recette).
+   * **D222 — RIEN NE S'OUVRE TOUT SEUL.** L'étape ouverte est exactement celle
+   * que le membre a touchée, et `null` veut dire « tout est replié ». Le
+   * parcours garde l'ORDRE et dit quelle étape attend quelque chose
+   * (`etats`, pour le point mangue) — *mettre en avant n'est pas ouvrir.*
    *
-   * *Une valeur calculée pour un geste n'est pas une valeur pour un rendu.*
-   * `ancre` a été créée par D211 pour `amenerAuManque()`, appelée AU CLIC :
-   * là, « le premier manque » répond à un geste. Ici, elle est simplement
-   * toujours là — la famille de D100.
+   * D219 faisait décider l'ouverture au parcours ; c'est ce mélange qui avait
+   * rendu possible le blocage de D221. L'arbitrage de recette l'a retiré.
    *
-   * Le manque reste une ACTION, et elle vit dans `envoyer()`.
+   * La SEULE ouverture qui ne vient pas d'un en-tête vit dans `envoyer()` :
+   * elle répond à un appui sur « Valider la remise », et sans elle le manque
+   * s'afficherait dans une étape repliée (D211).
    */
-  const ouverte = etapeAOuvrir(etapeOuverte, parcours);
+  const ouverte = etapeOuverte;
   /** Ce que le serveur annonçait À L'ARRIVÉE — le point de comparaison. */
   const essaisALArrivee = useRef<number | null>(null);
   const essaisAMontrer = essaisADire(essaisALArrivee.current, saisie.essaisRestants);
@@ -460,7 +456,7 @@ function RemiseContent() {
                     : t('steps.journey.some', { faits: voyage.faits, total: voyage.enTout })
               }
               ouvert={ouverte === 'voyage'}
-              onBasculerAction={(o) => setEtapeOuverte(o ? 'voyage' : 'aucune')}>
+              onBasculerAction={(o) => setEtapeOuverte(o ? 'voyage' : null)}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('steps.journey.body')}
               </ThemedText>
@@ -473,7 +469,7 @@ function RemiseContent() {
                 resume={photos.length > 0 ? t('steps.photo.count', { count: photos.length }) : photoPassee ? t('steps.photo.without') : null}
                 signale={etats.photo === 'courante'}
                 ouvert={ouverte === 'photo'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'photo' : 'aucune')}>
+                onBasculerAction={(o) => setEtapeOuverte(o ? 'photo' : null)}>
                 <ThemedText type="small" themeColor="textSecondary">
                   {t('photosWhy', { max: PHOTOS_REMISE_MAX })}
                 </ThemedText>
@@ -541,7 +537,7 @@ function RemiseContent() {
                 resume={code.length > 0 ? t('steps.code.typed', { count: code.length }) : null}
                 signale={etats.code === 'courante'}
                 ouvert={ouverte === 'code'}
-                onBasculerAction={(o) => setEtapeOuverte(o ? 'code' : 'aucune')}>
+                onBasculerAction={(o) => setEtapeOuverte(o ? 'code' : null)}>
                 <ThemedText type="small" themeColor="textSecondary">
                   {/* Le prénom peut ne pas être servi : la phrase existe en DEUX
                       versions plutôt que de laisser un trou (« demande à  »). */}
