@@ -23,6 +23,8 @@
  * natif — sur un écran qui vient justement de faire une requête réseau.
  */
 
+import { MANGUE, TEAL } from '@/lib/couleurs';
+
 /** Combien de pastilles. Assez pour une fête, pas assez pour une tempête. */
 export const NOMBRE_DE_PASTILLES = 24;
 
@@ -33,7 +35,7 @@ export const DUREE_DE_LA_VOLEE_MS = 1_800;
 export const DEMI_ANGLE_DEG = 70;
 
 /** Les deux couleurs de la marque. Une fête aux couleurs de la maison, pas un arc-en-ciel. */
-export const COULEURS_DE_PASTILLE = ['#FF9900', '#0F766E'] as const;
+export const COULEURS_DE_PASTILLE = [MANGUE, TEAL] as const;
 
 /** Le côté d'une pastille, en points. Deux tailles pour que la volée ait du relief. */
 export const COTES_DE_PASTILLE = [6, 9] as const;

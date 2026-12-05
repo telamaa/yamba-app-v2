@@ -177,7 +177,7 @@ export function MessageReportSheet({
               />
 
               {erreur !== null ? (
-                <ThemedText type="small" style={styles.erreur}>
+                <ThemedText type="small" style={{ color: theme.refus }}>
                   {erreur}
                 </ThemedText>
               ) : null}
@@ -247,14 +247,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textAlignVertical: 'top',
   },
-  erreur: { color: '#DC2626' },
   envoyer: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 14,
   },
-  envoyerTexte: { color: '#1A1A1A' },
+  envoyerTexte: { color: Brand.encreSurMangue },
   accuse: {
     flex: 1,
     alignItems: 'center',

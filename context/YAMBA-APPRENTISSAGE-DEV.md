@@ -31646,3 +31646,168 @@ commence à 58,7 pt, soit **20,0 pt** après l'encre du chevron.
   d'une rangée.
 - **`String.prototype.slice` avec un index négatif** : relire la spec une fois,
   et ne plus jamais passer un `indexOf` non vérifié à `slice`.
+
+---
+
+# Chapitre — D208 : un seuil cité ne rougit jamais
+
+> **Ce que ce chapitre apprend.** La formule de contraste WCAG et pourquoi on
+> l'implémente plutôt que de la citer ; pourquoi `NaN` doit lever et non
+> glisser ; pourquoi un correctif qui s'arrête au composant laisse le rôle
+> intact ; et comment un recensement transforme une dérive en liste close.
+
+## 1. Mesurer la dette avant de la payer
+
+Deux dettes nommées attendaient. Mesurées :
+
+- « `UserProfileView.tsx` porte `lg:grid-cols-…` sans `lg:grid` » → **zéro
+  occurrence** dans tout `apps/user-ui`. Elle n'existe plus.
+- « ~58 hexadécimaux Tailwind en ligne sur le site » → **117 occurrences,
+  50 teintes** sur le site, et **106 / 33 sur le mobile**, que la dette ne
+  nommait même pas.
+
+> *Une dette telle qu'elle est écrite est une hypothèse.* Un inventaire qui
+> commence par recopier la note de la veille paie la mauvaise chose.
+
+**Piège payé en comptant** : le premier balayage ramassait les hexadécimaux
+dans les **commentaires** — dont ceux qui documentaient précisément le défaut.
+On dépouille avant de compter (`replace(/\/\*[\s\S]*?\*\//g, '')`), sinon le
+détecteur compte sa propre documentation.
+
+## 2. La formule de contraste, et pourquoi on l'écrit
+
+WCAG 2.1 §1.4.3. Chaque canal sRGB est d'abord **linéarisé** — l'octet n'est
+pas proportionnel à la lumière émise :
+
+```ts
+function canal(octet: number): number {
+  const v = octet / 255;
+  return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+}
+```
+
+Puis la luminance pondère les canaux par la sensibilité de l'œil (le vert
+compte pour 71 %), et le rapport vaut :
+
+```
+(L_clair + 0,05) / (L_sombre + 0,05)
+```
+
+Le `0,05` modélise la lumière ambiante réfléchie par l'écran : sans lui, deux
+noirs purs auraient un rapport infini.
+
+**Pourquoi l'écrire plutôt que la citer.** Trois lots avaient mis un rapport
+dans un commentaire — D203 (« 2,14 : 1 »), D178 2b, D109. *Un nombre écrit dans
+une phrase ne rougit jamais.* Mesuré ce jour-là : le blanc sur mangue avait
+survécu dans **deux** fichiers que D203 n'avait pas touchés.
+
+## 3. `NaN` doit lever, pas glisser
+
+```ts
+export function luminanceRelative(hex: string): number {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+    throw new Error(`luminanceRelative : « ${hex} » n'est pas un #rrggbb.`);
+  }
+  …
+}
+```
+
+Sans ce garde, `luminanceRelative('rgba(220,38,38,0.14)')` rendrait `NaN`. Et
+**toute comparaison avec `NaN` est fausse** : `NaN >= 4.5` vaut `false`, donc le
+seuil… *passerait*, ou échouerait, selon le sens du test — dans les deux cas
+sans rapport avec la couleur. Ce dépôt l'a payé deux fois (`formatExpiresIn`,
+`formatRelativeDate`, A224 lots 3 et 4). Une fonction qui ne sait pas répondre
+le DIT.
+
+## 4. Un correctif qui s'arrête au composant laisse le rôle intact
+
+```tsx
+// D203 : corrigé ici
+export function BoutonPrincipal(…) { color: Brand.encreSurMangue }
+
+// D208 : le même défaut, ailleurs
+const color = tone === 'primary' ? '#FFFFFF' : theme.text;   // shipment-kit
+{accepted ? <Ionicons name="checkmark" color="#FFFFFF" /> : null}  // charter
+```
+
+Le défaut n'est pas « ce composant est mal peint », c'est **« l'encre d'une
+surface de marque »** — un rôle. D203 avait corrigé le composant le plus
+visible ; deux autres écrans jouaient le même rôle sans passer par lui.
+
+> La fiche ne garde donc pas le composant, elle garde **le rôle** :
+> `contraste(ENCRE_SUR_MANGUE, MANGUE) >= 4.5`, et
+> `contraste('#FFFFFF', MANGUE) < 4.5` en non-régression.
+
+## 5. Une couleur sémantique a deux valeurs, pas une
+
+```
+#DC2626 sur #ffffff  → 4,83  ✓   ← le seul fond où elle avait été vérifiée
+#DC2626 sur #F0F0F3  → 4,25  ✗   ← une carte, en thème CLAIR
+#DC2626 sur #000000  → 4,35  ✗
+```
+
+Le rouge avait été choisi pour du texte sur blanc pur. **Une couleur se
+vérifie sur les quatre fonds réels**, pas sur le fond idéal.
+
+Et la conséquence dépassait l'accessibilité : le dépôt a décidé par **A209**
+qu'aucun bouton n'est désactivé — il reste actif et une phrase dit ce qui le
+retient. *Si cette phrase est le texte le moins lisible de l'écran, le pari
+d'A209 tombe.* Un défaut de contraste peut donc annuler une décision de
+conception qui n'avait rien à voir.
+
+### Ne pas choisir quand le dépôt a déjà choisi
+
+`lib/ton-du-statut.ts` portait déjà un ton `alerte` avec une encre par thème.
+`refus` reprend ses valeurs telles quelles, et une fiche le vérifie :
+
+```ts
+it('et il vient du ton « alerte », pas d’un choix de ce lot', () => { … });
+```
+
+## 6. Un style statique ne peut pas porter une couleur de thème
+
+```ts
+// impossible : StyleSheet.create est évalué UNE fois, hors de tout thème
+erreur: { color: '#DC2626' },
+```
+
+D'où le passage en ligne, au point d'usage :
+
+```tsx
+<ThemedText type="small" style={{ color: theme.refus }}>
+```
+
+Et quand la feuille portait aussi de la géométrie, on garde la clé et on
+compose : `style={[styles.errorText, { color: theme.refus }]}`.
+
+**Le compilateur a fait le travail de recensement** : chaque `styles.X`
+oublié est devenu un `TS2339`, chaque `theme` hors portée un `TS2304`. *Seul le
+compilateur ne ment pas sur le code mort* (D190) — il ne ment pas non plus sur
+le code vivant qu'on a oublié de suivre.
+
+## 7. Clore une dérive sans la repeindre
+
+Quatre-vingts occurrences n'ont pas de jeton et **ne pouvaient pas être
+corrigées sans arbitrer une palette** — ce qui est un choix de marque, pas une
+décision de code. La fiche les recense :
+
+```ts
+expect(exception).toBeDefined();
+expect(exception!.raison.length).toBeGreaterThan(20);
+```
+
+La dérive ne grandit plus en silence, et l'arbitrage est posé avec ses
+chiffres. **Le recensement a trouvé douze fichiers que l'inventaire manuel
+avait manqués**, dont trois qui recopiaient un jeton existant — c'est-à-dire la
+dette que le lot croyait venir de corriger.
+
+## 8. Pour aller plus loin
+
+- **WCAG 2.1 §1.4.3 et §1.4.11** : le second (composants d'interface, 3 : 1)
+  explique pourquoi une icône n'est pas jugée au même seuil qu'un texte.
+- **APCA**, le successeur candidat du calcul de contraste pour WCAG 3 : il
+  modélise la polarité (texte clair sur fond sombre ≠ l'inverse), ce que la
+  formule actuelle ignore.
+- **Display P3** : une capture d'iPhone n'est pas en sRGB — le mangue `#FF9900`
+  s'y lit `#F19E38`. *On prend les contrastes dans la SOURCE, jamais dans une
+  capture.*

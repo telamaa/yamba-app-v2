@@ -20,6 +20,8 @@
  * gratuitement.
  */
 
+import { MANGUE } from '@/lib/couleurs';
+
 /**
  * La FORME d'une destination. Elle sert de contrat (`satisfies` plus bas) et non
  * d'annotation : annoter le tableau élargirait `'house'` en `string`, et les deux
@@ -180,7 +182,7 @@ export function routesDesOnglets(): string[] {
  */
 export const COULEURS_DE_BARRE = {
   /** La pastille Material 3 derrière l'icône active. Marque : invariante. */
-  indicateur: '#FF9900',
+  indicateur: MANGUE,
   /** L'icône POSÉE sur la pastille : encre, 8,82:1 sur le mangue. Invariante. */
   icôneActive: '#111111',
   /** L'ondulation Material au toucher. Marque : invariante. */

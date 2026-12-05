@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   compteurTexte: {
-    color: '#1A1A1A',
+    color: Brand.encreSurMangue,
     fontFamily: Font.bold,
   },
 });

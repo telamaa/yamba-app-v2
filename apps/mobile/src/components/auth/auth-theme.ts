@@ -8,6 +8,7 @@
  * la référence pixel de ce fichier : toute retouche se compare à elles.
  */
 import { useColorScheme } from 'react-native';
+import { TEAL } from '@/lib/couleurs';
 
 import { Brand } from '@/constants/theme';
 
@@ -31,7 +32,7 @@ const LIGHT: AuthPalette = {
   title: '#0F172A',
   text: '#334155',
   muted: '#64748B',
-  teal: '#0F766E',
+  teal: TEAL,
   inputFilled: '#EEF2FF',
   ctaLabel: '#0F172A',
 };

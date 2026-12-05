@@ -133,7 +133,7 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: P
           {sent ? (
             <View style={styles.doneBlock}>
               <View style={styles.doneIcon}>
-                <Ionicons name="checkmark" size={26} color="#0B0B0C" />
+                <Ionicons name="checkmark" size={26} color={Brand.encreSurMangue} />
               </View>
               <ThemedText type="smallBold" style={styles.centered}>
                 {t('report.done')}
@@ -220,7 +220,7 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: P
                 </View>
 
                 {error !== null && (
-                  <ThemedText type="small" style={styles.error}>
+                  <ThemedText type="small" style={{ color: theme.refus }}>
                     {error}
                   </ThemedText>
                 )}
@@ -309,9 +309,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: Spacing.three,
     fontSize: 15,
-  },
-  error: {
-    color: '#DC2626',
   },
   doneBlock: {
     flex: 1,

@@ -35502,3 +35502,131 @@ Le bloc se lit désormais par ses accolades, ce qui ne dépend d'aucun voisin.
   `/aide` et `/legal/terms` sont atteignables sans session sur ce Mac. Ce qui a
   été vérifié pour les autres : les deux programmes TypeScript, 3 196 fiches,
   et le recensement qui refuse tout écran non nommé.
+
+---
+
+# D208 — L'encre d'une surface de marque — 05/12/2026
+
+**Branche** `fix/l-encre-d-une-surface` · **Portée** mobile seul.
+
+## L'inventaire d'abord — et deux dettes étaient mal écrites
+
+« Enchaîne sur les constats restants ». Avant de payer, on mesure :
+
+| Dette telle qu'écrite | Mesurée |
+|---|---|
+| `UserProfileView.tsx` : `lg:grid-cols-…` sans `lg:grid` | **n'existe plus** — 0 occurrence dans tout `apps/user-ui` |
+| « ~58 hexadécimaux Tailwind en ligne (site) » | **117 / 50 teintes** sur le site, **106 / 33** sur le mobile |
+
+*Une dette telle qu'elle est écrite est une hypothèse ; on la mesure avant de
+la payer.*
+
+## Le défaut : du blanc sur le mangue, à 2,14 : 1
+
+```tsx
+// components/shipment/shipment-kit.tsx — AVANT
+const background = tone === 'primary' ? Brand.mango : 'transparent';
+const color = tone === 'primary' ? '#FFFFFF' : theme.text;
+```
+
+**2,14 : 1**, là où WCAG AA demande **4,5**. C'est exactement la mesure de
+D203 — qui l'avait corrigée dans `BoutonPrincipal`.
+
+> **D203 a corrigé un COMPOSANT, et le défaut vit dans un RÔLE.** Ce bouton-ci
+> n'était pas un `BoutonPrincipal`, donc rien ne l'a vu.
+
+Le même défaut dormait dans `app/booking/charter.tsx` : une coche blanche sur
+une case à cocher peinte en mangue.
+
+## Quinze encres pour un seul rôle
+
+D203 avait déjà compté quatre encres dans son propre commentaire. Mesuré :
+
+| Encre | × | Contraste sur mangue |
+|---|---|---|
+| `#1A1A1A` (la valeur du jeton, recopiée) | 8 | 8,13 ✓ |
+| `#000000` (les trois CTA du paiement) | 3 | 9,81 ✓ |
+| `#0B0B0C` (date, signalement, calendrier) | 3 | ✓ |
+| `#FFFFFF` (kit d'envoi, case de charte) | 2 | **2,14 ✗** |
+
+`Brand.encreSurMangue` **existe pour ce défaut** — son commentaire le dit mot
+pour mot — et il était contourné quinze fois.
+
+## Une couleur choisie pour un thème et jamais revérifiée dans l'autre
+
+```
+#DC2626 sur fond sombre  → 4,35 : 1   ✗   (×17)
+#DC2626 sur élément clair → 4,25 : 1   ✗
+#B91C1C sur fond sombre  → 3,25 : 1   ✗   (×3)
+```
+
+Le rouge avait été choisi pour du texte sur **blanc pur**, où il passe (4,83),
+puis jamais rejoué ailleurs.
+
+**Et c'est A209 que cela mettait par terre.** Le dépôt a décidé *« pas de
+bouton désactivé : il dit ce qui le retient »* — ce qui fait reposer tout le
+refus sur une phrase. *Si la phrase est l'élément le moins lisible de l'écran,
+le pari tombe et le bouton redevient un bouton qui refuse sans dire pourquoi.*
+
+### Le dépôt avait déjà tranché, trois fichiers plus loin
+
+`lib/ton-du-statut.ts` porte un ton `alerte` avec une encre **par thème** —
+`#B91C1C` en clair, `#FCA5A5` en sombre — et le précédent `tint` du thème fait
+de même avec sa raison écrite. **Aucune couleur n'a donc été choisie ici** :
+`refus` rejoint `tint` dans les deux palettes, avec ces valeurs.
+
+> *Quand on corrige une classe de défaut, la première question n'est pas
+> « comment » mais « où est-ce déjà corrigé ? »* (A224 lot 4, quatrième fois.)
+
+Un rouge sombre de plus traînait dans `trip-result-card.tsx` (`#F87171`) — un
+**second** rouge pour le même sens : les deux viennent maintenant du même
+endroit.
+
+## Le seuil se calcule, il ne se cite plus
+
+`apps/mobile/src/lib/couleurs.ts` (pur, zéro import — frontière A223) :
+
+```ts
+export const SEUIL_AA_TEXTE = 4.5;
+export function contraste(a: string, b: string): number { … }
+export function lisible(encre, fond, seuil = SEUIL_AA_TEXTE): boolean { … }
+```
+
+`luminanceRelative` **refuse** toute notation qu'elle ne sait pas lire au lieu
+de rendre `NaN` : *toute comparaison avec `NaN` est fausse*, donc un seuil le
+laisserait passer en silence (A224 lot 3).
+
+> *Un seuil d'accessibilité cité dans un commentaire se périme ; un seuil
+> calculé rougit.* Trois lots en avaient cité un — et le blanc sur mangue avait
+> survécu dans deux fichiers.
+
+## Les 80 teintes sans jeton sont CLOSES, pas repeintes
+
+Le thème du mobile n'a presque aucune couleur sémantique (D178 2b l'assume),
+donc chaque écran en invente. Un recensement les nomme toutes avec leur raison
+— **la liste ne peut plus grandir en silence** — et la palette elle-même
+**reste à arbitrer** : c'est un choix de marque, pas un défaut.
+
+Le recensement a trouvé **douze fichiers de plus** que l'inventaire manuel,
+dont trois qui recopiaient un jeton (`#FF9900` dans `barre-native.ts` et
+`volee-de-pastilles.ts`, `#0F766E` dans `auth-theme.ts`) : ils importent
+désormais `couleurs.ts`.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| fiches mobiles | **3 196 → 3 234** (143 suites) |
+| nouvelle fiche | `couleurs.spec.ts` (38) |
+| défauts de contraste corrigés | **2** (kit d'envoi, case de charte) + **21** occurrences de rouge |
+| encres unifiées | 15 → 1 jeton |
+| dépendances ajoutées | **0** |
+
+## Ce que le lot ne fait pas
+
+- **Le site** garde ses 117 occurrences : lot à part, et `#BA7517` ×9 y attend
+  le même arbitrage.
+- Il n'invente aucune couleur et ne repeint pas les 80 occurrences sans jeton.
+- **Non vu sur appareil** : tous les écrans touchés sont derrière la porte
+  d'identité. Ce qui a été vérifié : le contraste **calculé** sur les quatre
+  fonds réels, les deux programmes TypeScript, 3 234 fiches.

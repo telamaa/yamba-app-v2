@@ -371,7 +371,7 @@ export default function EcranDeNotation({ dealId, retourAction }: EcranDeNotatio
             {form.rating > 0 ? (
               <ThemedText type="smallBold">{t(`rating.stars.value${form.rating}`)}</ThemedText>
             ) : showRequired ? (
-              <ThemedText type="small" style={styles.required}>
+              <ThemedText type="small" style={{ color: theme.refus }}>
                 {t('rating.stars.required')}
               </ThemedText>
             ) : null}
@@ -434,7 +434,7 @@ export default function EcranDeNotation({ dealId, retourAction }: EcranDeNotatio
             <ThemedText
               type="small"
               themeColor="textSecondary"
-              style={comment.nearLimit ? styles.required : undefined}>
+              style={comment.nearLimit ? { color: theme.refus } : undefined}>
               {t('rating.comment.counter', { count: comment.length, max: comment.max })}
             </ThemedText>
           </Section>
@@ -457,7 +457,7 @@ export default function EcranDeNotation({ dealId, retourAction }: EcranDeNotatio
             { borderTopColor: theme.backgroundElement, paddingBottom: insets.bottom + Spacing.two },
           ]}>
           {error ? (
-            <ThemedText type="small" style={styles.required}>
+            <ThemedText type="small" style={{ color: theme.refus }}>
               {error}
             </ThemedText>
           ) : null}
@@ -500,7 +500,7 @@ function Thumb({
   onPressAction: () => void;
 }) {
   const theme = useTheme();
-  const tint = vote === 'UP' ? Brand.teal : '#DC2626';
+  const tint = vote === 'UP' ? Brand.teal : theme.refus;
 
   return (
     <Pressable
@@ -554,7 +554,7 @@ function ReviewBlock({ review, locale }: { review: RatingReview; locale: Support
               <Ionicons
                 name={vote === 'UP' ? 'thumbs-up' : 'thumbs-down'}
                 size={13}
-                color={vote === 'UP' ? Brand.teal : '#DC2626'}
+                color={vote === 'UP' ? Brand.teal : theme.refus}
               />
               <ThemedText type="small" themeColor="textSecondary">
                 {t(`rating.criteria.${criterion}.name`)}
@@ -610,7 +610,6 @@ const styles = StyleSheet.create({
 
   starsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   star: { padding: Spacing.half },
-  required: { color: '#DC2626' },
 
   criterion: {
     flexDirection: 'row',

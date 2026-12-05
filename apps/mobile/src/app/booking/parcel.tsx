@@ -527,10 +527,13 @@ function Section({
 }
 
 function ErrorLine({ message }: { message: string }) {
+  // D208 — le rouge d'un refus suit le thème : il ne peut donc pas vivre dans
+  // la feuille de styles, qui est statique.
+  const theme = useTheme();
   return (
     <View style={styles.errorRow}>
-      <Ionicons name="alert-circle" size={16} color="#DC2626" />
-      <ThemedText type="small" style={styles.errorText}>
+      <Ionicons name="alert-circle" size={16} color={theme.refus} />
+      <ThemedText type="small" style={[styles.errorText, { color: theme.refus }]}>
         {message}
       </ThemedText>
     </View>
@@ -863,7 +866,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   errorText: {
-    color: '#DC2626',
     flex: 1,
   },
 });

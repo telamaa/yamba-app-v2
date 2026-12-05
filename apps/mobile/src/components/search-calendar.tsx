@@ -197,7 +197,7 @@ function Month({
                   : '#FFF6E8'
                 : 'transparent';
             const color = isSelected
-              ? '#0B0B0C'
+              ? Brand.encreSurMangue
               : inRange
                 ? dark
                   ? '#FFB84D'
