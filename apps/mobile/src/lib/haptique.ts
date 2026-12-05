@@ -81,11 +81,15 @@ export function vibrationsActives(): boolean {
 const ANDROID: Record<MotifDeVibration, Haptics.AndroidHaptics> = {
   selection: Haptics.AndroidHaptics.Clock_Tick,
   success: Haptics.AndroidHaptics.Confirm,
+  // `Reject` est le pendant exact de `Confirm` côté Android (D220) — lu dans
+  // `Haptics.types.d.ts`, pas supposé.
+  error: Haptics.AndroidHaptics.Reject,
 };
 
 const IOS: Record<MotifDeVibration, () => Promise<void>> = {
   selection: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
   success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
 };
 
 /**

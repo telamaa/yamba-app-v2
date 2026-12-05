@@ -61,5 +61,7 @@
     "code": {
       "typed": "{count, plural, one {# chiffre} other {# chiffres}}"
     }
-  }
+  },
+  "donePrevenu": "L'Expéditeur vient d'être prévenu.",
+  "donePrevenuNamed": "{name} vient d'être prévenu."
 }

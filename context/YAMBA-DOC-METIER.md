@@ -15425,3 +15425,55 @@ mangue ; les autres tiennent sur une ligne. Toucher une ligne l'ouvre.
 | 8 | Remettre sans photo et sans aucun cran | **accepté** — les deux sont facultatifs |
 | 9 | iPhone 17 Pro, clavier fermé | l'écran **tient sans défiler** |
 | 10 | « Réduire les animations » | les plis sont instantanés, rien ne disparaît |
+
+# D220 — Un voyage qui se trace — 05/12/2026
+
+Lot 4 de 4 du chantier « Remise du colis ». Il porte les deux effets demandés :
+le **moment fort du parcours** et la **célébration de la remise réussie**.
+
+**Deux propositions écrites avant la mesure sont corrigées ici**, et c'est le
+cœur du lot : le dépôt avait déjà sa célébration, arbitrée en recette avec la
+référence donnée par l'utilisateur lui-même (« l'effet neige qu'on voit à
+Noël »). Elle avait été écartée comme « générique » dans une proposition faite
+sans avoir mesuré.
+
+## Les règles
+
+| № | Règle |
+|---|---|
+| **RG-TRACE-1** | Les trois crans sont **reliés** par un rail, rempli jusqu'au dernier posé. Le vide qui reste n'est pas un échec : les jalons sont facultatifs. |
+| **RG-TRACE-2** | Au premier affichage, un **point lumineux** remonte le rail jusqu'au cran courant, puis s'y fond. |
+| **RG-TRACE-3** | L'effet dure **1,2 s**, se joue **une seule fois par affichage**, s'**interrompt au toucher**, et ne bloque jamais l'action. |
+| **RG-TRACE-4** | « Réduire les animations » le remplace par l'**état final**, posé d'emblée : le réglage retire le mouvement, pas le sens. |
+| **RG-TRACE-5** | La **phrase de valeur ne bouge pas** : elle apparaît une fois le point posé. On ne lit pas un texte en mouvement. |
+| **RG-TRACE-6** | L'animation d'entrée est **muette**. L'haptique part au moment où un cran est **réellement posé**. |
+| **RG-TRACE-7** | La remise réussie emploie la **célébration de maison**, celle de la publication d'un trajet. Jamais une seconde. |
+| **RG-TRACE-8** | L'écran de succès annonce que l'Expéditeur **est prévenu** — vérifié côté serveur avant d'être écrit. |
+| **RG-TRACE-9** | L'invitation à noter **n'est pas ajoutée** ici : le droit de noter appartient au serveur, et la page de la réservation le porte déjà. |
+
+## Ce que le membre voit
+
+**Sur la page de la réservation** : les trois crans reliés par une ligne,
+remplie jusqu'au dernier posé. À l'ouverture, un point mangue la remonte en
+1,2 s puis s'efface dans la pastille courante. Dessous, une phrase :
+**« Chaque jalon que tu poses, c'est une inquiétude en moins. »** Poser un cran
+remplit la ligne et donne un accusé tactile léger.
+
+**À la remise confirmée** : la marque de réussite avec son auréole et sa
+vibration, une volée de pastilles mangue et teal, puis « Colis remis »,
+« L'Expéditeur vient d'être prévenu », et la date du versement.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir la réservation, deux crans posés | le point remonte **jusqu'au deuxième**, pas plus |
+| 2 | Y revenir sans quitter l'app | le rail est rempli, **aucune animation** |
+| 3 | Toucher pendant l'animation | elle **saute à la fin**, la phrase apparaît |
+| 4 | « Réduire les animations » actif | rail rempli d'emblée, phrase présente, **aucun mouvement** |
+| 5 | Ouvrir la page, aucun cran posé | **aucune animation**, aucune vibration |
+| 6 | Poser un cran | la ligne avance **et** le téléphone donne un accusé léger |
+| 7 | « Vibrations » éteint dans Réglages | tout fonctionne, **rien ne vibre** |
+| 8 | Saisir un mauvais code | vibration d'**erreur**, distincte de celle du succès |
+| 9 | Valider la remise | marque + volée + « L'Expéditeur vient d'être prévenu » |
+| 10 | VoiceOver / TalkBack sur le parcours | les trois crans se lisent ; **le point ne se lit pas** |

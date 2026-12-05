@@ -77,7 +77,8 @@
         "FLIGHT_ARRIVED": "L'avion a atterri"
       },
       "allDone": "Tout est dit. Il ne reste que la remise.",
-      "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis."
+      "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis.",
+      "valeur": "Chaque jalon que tu poses, c'est une inquiétude en moins."
     }
   },
   "families": {

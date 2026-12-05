@@ -47,7 +47,8 @@ import {
   refuserLaDemande,
 } from '@/lib/api/my-deals.api';
 import { Action } from '@/components/shipment/shipment-kit';
-import { Icone } from '@/components/ui/icone';
+import { RailDuVoyage } from '@/components/ui/rail-du-voyage';
+import { vibrer } from '@/lib/haptique';
 import { confirmerLeJalon } from '@/lib/api/my-deals.api';
 import {
   JALONS,
@@ -112,6 +113,17 @@ function DemandeContent() {
       try {
         await confirmerLeJalon(id ?? '', jalon);
         setConfirmes((avant) => (avant.includes(jalon) ? avant : [...avant, jalon]));
+        /**
+         * **L'HAPTIQUE RÉPOND AU GESTE, PAS À L'AFFICHAGE (D220).** Le point
+         * lumineux traverse des crans DÉJÀ posés : y accrocher une vibration
+         * ferait vibrer l'app à chaque ouverture de la page, sans qu'on ait
+         * rien fait. *Une vibration qui ne répond à aucun geste est du bruit*,
+         * et un signal toujours présent n'est pas un signal (D100).
+         *
+         * `selection` et non `success` : poser un cran est un accusé de geste,
+         * pas une fin de parcours (D217).
+         */
+        void vibrer('selection');
       } catch {
         // Un jalon refusé n'empêche pas de remettre : on le dit, sans drame.
         setJalonEnEchec(true);
@@ -351,24 +363,20 @@ function DemandeContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('detail.jalons.aide')}
               </ThemedText>
-              {JALONS.map((jalon) => {
-                const fait = confirmes.includes(jalon);
-                return (
-                  <View key={jalon} style={styles.jalon}>
-                    <Icone
-                      nom={fait ? 'coche-cercle' : 'cercle'}
-                      taille="petite"
-                      couleur={fait ? theme.text : theme.textSecondary}
-                    />
-                    <ThemedText
-                      type="small"
-                      themeColor={fait ? 'text' : 'textSecondary'}
-                      style={styles.remplitJalon}>
-                      {t(`detail.jalons.steps.${jalon}`)}
-                    </ThemedText>
-                  </View>
-                );
-              })}
+              {/* **D220 — LE PARCOURS SE LIT COMME UN TRAJET.** Trois rangées
+                  sans lien ne racontaient rien : un rail les relie, rempli
+                  jusqu'au dernier cran posé, et un point lumineux le remonte
+                  une fois par affichage. Durées, fraction et « faut-il
+                  jouer ? » vivent dans `lib/trace-du-voyage.ts`. */}
+              <RailDuVoyage
+                crans={JALONS.map((jalon) => ({
+                  cle: jalon,
+                  libelle: t(`detail.jalons.steps.${jalon}`),
+                  fait: confirmes.includes(jalon),
+                }))}
+                phrase={t('detail.jalons.valeur')}
+              />
+
               {/* UN SEUL geste : le cran suivant. Le serveur refuse tout saut
                   (A39) — proposer trois cases inviterait un refus que rien
                   n'explique. La règle est LUE dans `lib/jalons.ts` (D219 1C),
@@ -542,9 +550,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   gain: { fontSize: 28 },
-  // Un cran du récit : l'icône, puis le texte qui prend la place restante.
-  jalon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  remplitJalon: { flex: 1 },
   reponses: { gap: Spacing.three, marginTop: Spacing.two },
   boutons: { gap: Spacing.two },
   secondaire: {
