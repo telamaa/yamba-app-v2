@@ -63,7 +63,25 @@ export type CityPickerTextes = {
   back: string;
   clear: string;
   noResult: string;
+  /**
+   * **DEUX PHRASES, PARCE QU'IL Y A DEUX SITUATIONS (D209).**
+   *
+   * `unavailable` promet une sortie : « tape la ville, la recherche fonctionne
+   * quand même ». Elle est VRAIE là où la saisie libre est acceptée, et FAUSSE
+   * là où `accepteLaSaisieLibre={false}` (l'écran d'alerte, D197) — où elle
+   * demandait au membre de faire exactement ce que l'écran refuse, sans lui
+   * laisser aucun autre geste.
+   *
+   * C'est le composant qui choisit, parce que c'est lui qui SAIT si la sortie
+   * existe. *Une phrase qui décrit une sortie est choisie par ce qui sait si
+   * la sortie existe* — passée toute faite par l'appelant, elle est juste sur
+   * un écran et fausse sur l'autre.
+   */
   unavailable: string;
+  /** La même, quand la saisie libre est refusée : elle ne promet rien. */
+  unavailableStrict: string;
+  /** Le geste de réessai — une indisponibilité est le plus souvent passagère. */
+  retry: string;
   /** « Utiliser « Paris » » — la ligne de sortie quand rien ne correspond. */
   useTyped: (ville: string) => string;
 };
@@ -260,8 +278,29 @@ export function CityPicker({
             typing && !loading ? (
               <View>
                 <ThemedText type="small" themeColor="textSecondary" style={styles.noResult}>
-                  {available ? textes.noResult : textes.unavailable}
+                  {available
+                    ? textes.noResult
+                    : accepteLaSaisieLibre
+                      ? textes.unavailable
+                      : textes.unavailableStrict}
                 </ThemedText>
+                {/* **UN ÉTAT D'ÉCHEC SANS GESTE EST UN CUL-DE-SAC POLI (D209).**
+                    Le service indisponible l'est le plus souvent pour une
+                    minute ; sans ce bouton, il fallait sortir de l'écran et y
+                    revenir pour rejouer la même frappe. */}
+                {!available ? (
+                  <Pressable
+                    onPress={() => onChange(query)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}>
+                    <View style={[styles.pin, { backgroundColor: theme.backgroundElement }]}>
+                      <Ionicons name="refresh" size={18} color={theme.text} />
+                    </View>
+                    <ThemedText numberOfLines={1} style={styles.useTyped}>
+                      {textes.retry}
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
                 {accepteLaSaisieLibre ? (
                 <Pressable
                   onPress={() => commitTexte(query)}

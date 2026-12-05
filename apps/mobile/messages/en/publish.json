@@ -74,7 +74,9 @@
     "clear": "Clear",
     "noResult": "No city",
     "unavailable": "Suggestions unavailable",
-    "useTyped": "Use “{city}”"
+    "useTyped": "Use “{city}”",
+    "unavailableStrict": "Suggestions unavailable — no city can be chosen right now",
+    "retry": "Try again"
   },
   "price": {
     "title": "Your price, your kilos",

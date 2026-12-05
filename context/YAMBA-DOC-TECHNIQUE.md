@@ -35611,6 +35611,104 @@ Le recensement a trouvé **douze fichiers de plus** que l'inventaire manuel,
 dont trois qui recopiaient un jeton (`#FF9900` dans `barre-native.ts` et
 `volee-de-pastilles.ts`, `#0F766E` dans `auth-theme.ts`) : ils importent
 désormais `couleurs.ts`.
+# D209 — Une ville qui se choisit — 05/12/2026
+
+**Branche** `fix/une-ville-qui-se-choisit` · **Portée** mobile seul.
+
+## La panne, reproduite en une requête
+
+```sh
+curl "http://localhost:8080/api/places/autocomplete?input=Pari&language=fr"
+# → {"code":"PLACES_UNAVAILABLE"}
+```
+
+`apps/trip-service/src/services/places.service.ts` lit
+`GOOGLE_MAPS_SERVER_API_KEY` et se tait quand elle manque. Vérifié **sans
+l'afficher** : elle n'est pas déclarée dans le `.env` racine, alors que
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` l'est.
+
+> **Ce n'est pas un défaut de code et le dépôt ne peut pas le corriger** — une
+> clé ne lui appartient pas. Ce lot corrige ce qui reste un défaut le jour où
+> la clé sera là : **ce que l'écran raconte pendant la panne.**
+
+## Le défaut : la phrase promet une sortie que l'écran refuse
+
+```
+city.unavailable = « Suggestions indisponibles — tape la ville,
+                     la recherche fonctionne quand même »
+```
+
+```tsx
+// app/alerte/ville.tsx — D197
+accepteLaSaisieLibre={false}
+```
+
+D197 avait raison : *« une ville tapée à la main n'a ni `placeId` ni code pays
+[…] proposer cette sortie afficherait une porte qui mène à un refus ».*
+Le message avait raison lui aussi — **sur les quatre autres écrans**.
+
+Ensemble, sur l'écran d'alerte : la phrase demande au membre de faire
+exactement ce que l'écran refuse, et **il n'y a aucun autre geste**.
+
+> *Le défaut n'est dans aucun des deux fichiers pris seul, il est dans leur
+> composition* — la forme de **D104**, où le retour était correct et la porte
+> d'identité aussi.
+
+### La cause structurelle
+
+`textes.unavailable` est une chaîne **unique** que l'appelant passe au
+`CityPicker`. Or c'est le `CityPicker` qui connaît `accepteLaSaisieLibre`.
+
+> **Une phrase qui décrit une sortie est choisie par ce qui sait si la sortie
+> existe.** Passée toute faite par l'appelant, elle est juste sur un écran et
+> fausse sur l'autre — ce qui est précisément arrivé.
+
+```tsx
+{available
+  ? textes.noResult
+  : accepteLaSaisieLibre
+    ? textes.unavailable
+    : textes.unavailableStrict}
+```
+
+## Un état d'échec porte un geste
+
+```tsx
+{!available ? (
+  <Pressable onPress={() => onChange(query)}> … {textes.retry} </Pressable>
+) : null}
+```
+
+Le réessai **rejoue la frappe courante** et n'existe **que** sur
+l'indisponibilité : un « Réessayer » sous « aucune ville trouvée » inviterait à
+rejouer une recherche qui a parfaitement fonctionné.
+
+> *Un état d'échec sans geste est un cul-de-sac poli.*
+
+## Le compilateur a fait le recensement
+
+Rendre les deux nouvelles clés **requises** dans `CityPickerTextes` a désigné
+**deux appelants que l'inventaire manuel avait manqués** —
+`app/profil/lieu.tsx` et `app/publish-trip/city.tsx`. C'est D105 : *ce qui
+compte passe par la signature.*
+
+Et le contrôle i18n en a attrapé un troisième effet : `publish-trip/city.tsx`
+lit l'espace `publish`, pas `search` — les clés devaient donc exister **dans
+les deux espaces**, en deux langues.
+
+## Dette NOMMÉE : le site n'emploie pas le relais
+
+`apps/user-ui/src/components/search/CityAutocomplete.tsx` charge la
+bibliothèque Places **dans le navigateur** (`loadPlacesLibrary`,
+`AutocompleteSuggestion.fetchAutocompleteSuggestions`) avec
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
+
+**A211 n'a donc déplacé que le téléphone**, alors que son motif — une clé
+embarquée est extractible, et `.env.example` le dit noir sur blanc pour
+justifier le retrait d'`EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` — vaut aussi pour un
+navigateur. La différence est **défendable** (une clé de navigateur se
+restreint par référent HTTP, pas une clé d'application) mais elle n'est écrite
+nulle part. *Une asymétrie non écrite se lit comme un oubli.*
 
 ## Chiffres — MESURÉS
 
@@ -35630,3 +35728,19 @@ désormais `couleurs.ts`.
 - **Non vu sur appareil** : tous les écrans touchés sont derrière la porte
   d'identité. Ce qui a été vérifié : le contraste **calculé** sur les quatre
   fonds réels, les deux programmes TypeScript, 3 234 fiches.
+| fiches mobiles | **3 196 → 3 210** (143 suites) |
+| nouvelle fiche | `une-ville-qui-se-choisit.spec.ts` (14) |
+| appelants trouvés par le compilateur | **2** |
+| contrôle i18n | 2 langues, 31 espaces, miroir parfait |
+| contre-essai | la fiche **rougit** quand on remet la phrase unique |
+
+## Ce que le lot ne fait pas
+
+- **Il n'ajoute aucune clé** : `GOOGLE_MAPS_SERVER_API_KEY` reste à poser dans
+  le `.env` racine, et l'autocomplétion restera muette jusque-là.
+- Il ne touche pas le relais ni le site.
+- **L'état « indisponible » n'a pas été vu à l'écran** : le sélecteur de ville
+  a bien été ouvert sur le simulateur (`/--/search/city`), mais le déclencher
+  demande de **taper**, ce que `simctl` ne sait pas faire. Vérifié à la place :
+  la réponse réelle du relais, les deux programmes TypeScript, 3 210 fiches, et
+  le contre-essai.

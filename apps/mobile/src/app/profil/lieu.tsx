@@ -107,6 +107,8 @@ export default function LieuDuProfilScreen() {
         clear: tc('city.clear'),
         noResult: tc('city.noResult'),
         unavailable: tc('city.unavailable'),
+        unavailableStrict: tc('city.unavailableStrict'),
+        retry: tc('city.retry'),
         useTyped: (ville) => tc('city.useTyped', { city: ville }),
       }}
       onCloseAction={() => revenir()}

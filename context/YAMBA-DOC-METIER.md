@@ -14840,6 +14840,23 @@ Ce second point est grave pour une raison précise : le produit a fait le choix
 de **ne jamais désactiver un bouton** — il le laisse actif et affiche la phrase
 qui dit ce qui bloque. *Si cette phrase est le texte le moins lisible de
 l'écran, le choix ne tient plus.*
+# D209 — Une ville qui se choisit — 05/12/2026
+
+## Le besoin
+
+Signalement : « il manque les propositions de villes avec autocomplétion sur
+mobile ».
+
+La cause est une **clé d'API absente de la configuration** : le service qui
+interroge Google ne démarre pas sans elle, et l'app ne reçoit donc aucune
+suggestion. **Ce n'est pas un défaut du produit et le code ne peut pas le
+corriger.**
+
+Mais pendant cette panne, un écran mentait. Le message disait « tape la ville,
+la recherche fonctionne quand même » — et l'écran de **création d'alerte**
+refuse justement la saisie libre, parce qu'une ville tapée à la main n'a pas de
+pays. Le membre faisait ce qu'on lui demandait, rien ne se passait, et il
+n'avait aucun autre geste à tenter.
 
 ## Les règles
 
@@ -14863,6 +14880,25 @@ dans les deux.
 
 Rien d'autre ne bouge : aucune couleur n'a été inventée, et la palette
 d'ensemble reste à arbitrer.
+| **RG-VILLE-1** | Un message qui décrit une sortie n'est affiché **que là où cette sortie existe**. |
+| **RG-VILLE-2** | Un écran qui annonce une panne propose **un geste** : au minimum, réessayer. |
+| **RG-VILLE-3** | Le réessai **rejoue ce qui a été tapé**, il ne vide pas le champ. |
+| **RG-VILLE-4** | « Aucune ville trouvée » et « suggestions indisponibles » restent **deux messages distincts** : l'un parle de la saisie, l'autre du service. |
+
+## Ce que le membre voit
+
+Quand les suggestions sont indisponibles :
+
+- sur la **recherche**, la **publication d'un trajet** et le **lieu de vie** —
+  message inchangé : on peut taper la ville, la recherche fonctionne ;
+- sur la **création d'une alerte** — un message qui ne promet rien :
+  « Suggestions indisponibles — on ne peut pas choisir de ville pour
+  l'instant » ;
+- **partout**, un bouton **« Réessayer »** qui rejoue la recherche avec ce qui
+  est déjà tapé.
+
+> **À faire hors du code** : ajouter `GOOGLE_MAPS_SERVER_API_KEY` au `.env`
+> racine. Tant qu'elle manque, l'autocomplétion reste muette — proprement.
 
 ## Tests d'acceptation
 
@@ -14874,3 +14910,8 @@ d'ensemble reste à arbitrer.
 | 4 | Le même, en thème **clair** | lisible aussi |
 | 5 | Repeindre un bouton en blanc sur orange | **la CI refuse**, avec le rapport calculé |
 | 6 | Ajouter une teinte écrite à la main | **la CI refuse** tant qu'elle n'est pas nommée et motivée |
+| 1 | Chercher une ville, service indisponible, depuis la **recherche** | « …tape la ville, la recherche fonctionne quand même » + **Réessayer** |
+| 2 | Le même depuis **Nouvelle alerte** | « …on ne peut pas choisir de ville pour l'instant » + **Réessayer**, et **aucune** invitation à taper |
+| 3 | Toucher « Réessayer » | la recherche rejoue **avec le texte déjà saisi** |
+| 4 | Service disponible, ville inconnue | « Aucune ville trouvée », **sans** bouton Réessayer |
+| 5 | Ajouter un écran avec un sélecteur de ville | **la CI refuse** s'il ne passe pas les trois phrases |
