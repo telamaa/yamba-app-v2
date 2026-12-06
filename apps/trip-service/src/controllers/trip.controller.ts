@@ -40,7 +40,7 @@ import { lieuxPourLePublic } from "../lib/place-privacy.rules";
 // ⭐ D128 — ce qui sort vers le propriétaire est DÉRIVÉ du contrat, jamais recopié
 import { toOwnerTrip } from "../lib/owner-trip.dto";
 import { changedTicketFacts, tripTicketRejectionReason, tripTicketStatusFromDocuments } from "../lib/ticket-status.rules";
-import { computeComparablePriceCents, comparableParamsFromSettings, DEFAULT_COMPARABLE_PARAMS, type ComparableParams } from "../lib/comparable-price";
+import { computeComparablePriceCents, comparableParamsFromSettings, DEFAULT_COMPARABLE_PARAMS, type ComparableParams } from "@packages/pricing";
 import { platformSettings } from "@packages/libs/settings/default";
 import { withWriteConflictRetry } from "@packages/libs/prisma/write-conflict-retry";
 

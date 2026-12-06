@@ -7,6 +7,7 @@ import {
   hashDeliveryCode,
 } from "../../delivery-code/src/index";
 import { REPUTATION_PARAMS } from "../../api-contracts/src/booking/booking-rating.schema";
+import { computeComparablePriceCents } from "../../pricing/src/index";
 
 /**
  * Mot de passe DEV commun aux 12 users du seed (PR5) : Yamba-Dev-2026!
@@ -429,7 +430,15 @@ async function main() {
         // de 2 kg) doit être posé ICI : le tri par prix s'appuie dessus, et un jeu d'essai
         // qui l'oublie rend ce tri intestable (mesuré : 1 résultat sur 3, et personne ne
         // voyait que les deux autres manquaient).
-        comparablePriceCents: Math.max(Math.round((t.pricePerKgCents ?? 950) * 2), 800),
+        // D235 — LA FORMULE N'EST PLUS RECOPIÉE. Cette ligne portait
+        // `max(round(perKg × 2), 800)` : il manquait le plancher D81 de 2,3 kg,
+        // et le minimum de 800 cents est précisément celui que D81 a SUPPRIMÉ
+        // en le remplaçant par un plancher en kilos. Mesuré : un trajet à
+        // 11,50 €/kg portait 2300 au lieu de 2645, et le seed étant la remise à
+        // zéro de recette, toute recette mesurait un ordre faux.
+        comparablePriceCents: computeComparablePriceCents({
+          pricePerKgCents: t.pricePerKgCents ?? 950,
+        }),
         checkedBag23PriceCents: t.checkedBag23PriceCents,
         cabinBag12PriceCents: t.cabinBag12PriceCents,
         familyConditions: (t.familyConditions ?? []) as never,
