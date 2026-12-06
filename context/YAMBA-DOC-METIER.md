@@ -16132,3 +16132,52 @@ erreur 500 à la première écriture.
 | 5 | Démarrer un bundle **sans** le dépôt à côté | il **démarre**, avec une ligne « non vérifiée » |
 | 6 | Retirer un champ du schéma sans régénérer | il **démarre** : le client en sait plus, pas moins |
 | 7 | Oublier l'appel dans un `main.ts` | **la CI rougit**, en nommant le service |
+
+---
+
+# D236 — Mes envois, dans l'ordre — 06/12/2026
+
+## Le besoin
+
+« Mes envois » n'était pas dans l'ordre. Mesuré sur un Expéditeur à six
+réservations : les dates affichées se succédaient `20/11, 21/11, 16/11, 20/11,
+26/11, 29/11`. Et le **Voyageur**, pour les **mêmes** réservations, voyait le
+bon ordre — les deux côtés d'une même affaire ne se racontaient pas la même
+histoire.
+
+La cause tient en une phrase : la liste était triée sur la date d'**écriture de
+la ligne en base**, jamais montrée à personne, au lieu de la date de **demande**
+que l'écran affiche. Sur le jeu d'essai de recette, où tout est créé d'un bloc,
+ces dates d'écriture sont identiques à la seconde — **la liste n'avait alors
+aucun ordre du tout.**
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-TRI-01** | Un tri classe la valeur que l'écran **affiche**. | D235, **appliquée ici aux listes d'activité** |
+| **RG-TRI-08** | Les trois listes de réservations (Mes envois, Mes demandes, demandes d'un trajet) sont triées sur la **date de demande**, la plus récente d'abord — la même clé des deux côtés. | **nouvelle**, appliquée |
+| **RG-TRI-05** | À date égale, l'ordre est **stable** : deux affichages de la même liste donnent le même ordre. | D235, **appliquée ici** |
+| **RG-TRI-09** | Le portefeuille garde son propre ordre : chaque ligne y porte **sa** date (versement, remboursement…), et c'est celle-là qui classe. | **constatée et confirmée** (comportement déjà juste) |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : aucun champ n'est ajouté, aucune donnée réécrite. Le changement
+est une clé de tri, et il prend effet au redémarrage de `deal-service`.
+
+À noter pour la recette : **avant ce lot, l'ordre de « Mes envois » sur un jeu
+d'essai fraîchement rejoué n'était pas reproductible** — ce qui rendait tout
+test de tri sur cet écran sans valeur.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir **Mes envois** (Expéditeur) | les dates affichées sont **décroissantes**, sans exception |
+| 2 | Ouvrir **Mes demandes** (Voyageur) sur les mêmes réservations | **le même ordre** que l'Expéditeur |
+| 3 | Ouvrir les demandes d'un trajet | même ordre, même clé |
+| 4 | Rafraîchir deux fois de suite | **le même ordre** les deux fois |
+| 5 | Deux réservations demandées à la même seconde | elles ne s'échangent **jamais** entre deux affichages |
+| 6 | Rejouer `seed-deals.ts` puis ouvrir Mes envois | l'ordre est celui des dates — avant, il était arbitraire |
+| 7 | Ouvrir le **portefeuille** | inchangé : chaque ligne reste classée sur **sa** date |
+| 8 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre (le tri est fait par le serveur) |
