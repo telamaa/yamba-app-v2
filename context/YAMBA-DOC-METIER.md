@@ -16135,6 +16135,27 @@ erreur 500 à la première écriture.
 
 ---
 
+# D235 — Un tri qui ne mentit pas — 06/12/2026
+
+## Le besoin
+
+Un Expéditeur a signalé, deux fois, que « le tri ne marche pas ». Trois choses
+différentes se cachaient derrière cette phrase, et toutes les trois se lisent de
+la même façon à l'écran :
+
+1. **« Les mieux notés » ne montrait que deux trajets sur huit.** La page
+   annonçait huit résultats, le défilement s'arrêtait au deuxième, et rien ne
+   disait pourquoi — ni « fin de liste », ni erreur.
+2. **« Prix le plus bas » rendait un prix de 29,62 € au-dessus d'un prix de
+   26,00 €.** Le tri classait un prix de référence figé le jour de la
+   publication ; la carte, elle, affiche le prix réel du colis, recalculé à
+   chaque recherche. Les deux avaient divergé.
+3. **La note qui classe n'était pas la note affichée.** Un Voyageur noté après
+   avoir publié son trajet restait classé comme s'il n'avait aucun avis — pour
+   toujours.
+
+Le troisième point est le plus coûteux commercialement : **un bon Voyageur
+devenait invisible dans le tri qui existe pour le mettre en avant.**
 # D238 — Un trajet parti n'est plus « En ligne » — 06/12/2026
 
 ## Le besoin
@@ -16162,6 +16183,29 @@ racontaient pas la même chose sur les mêmes trajets.**
 
 | № | Règle | Statut |
 |---|---|---|
+| **RG-TRI-01** | Un tri classe **la valeur que la carte affiche** — jamais une valeur figée à la publication ni une valeur que l'Expéditeur ne peut pas lire. | **nouvelle**, appliquée |
+| **RG-TRI-02** | « Prix le plus bas » classe le **prix total du colis** tel qu'il est écrit sur la carte : poids choisi s'il y en a un, colis supposé sinon, colis de référence à défaut. | **nouvelle**, appliquée |
+| **RG-TRI-03** | « Les mieux notés » classe la **note vivante** du Voyageur. Un Voyageur sans aucun avis passe **après** tous les Voyageurs notés, jamais avant, et n'est jamais affiché « 0 ». | **nouvelle**, appliquée |
+| **RG-TRI-04** | Un tri change **l'ordre**, jamais **le nombre** de résultats, et ne fait **jamais disparaître** un trajet que le filtre a trouvé. | ANO-API-11, **étendue et vérifiée** |
+| **RG-TRI-05** | À valeur égale, deux trajets sont ordonnés de façon **stable** : deux recherches identiques rendent le même ordre. | **nouvelle**, appliquée |
+| **RG-TRI-06** | Faire défiler jusqu'au bout rend **tous** les résultats annoncés, chacun **une seule fois**. | **nouvelle**, appliquée |
+| **RG-TRI-07** | Au-delà de 200 trajets correspondants, « Prix le plus bas » et « Les mieux notés » classent les 200 premiers. Sans objet aujourd'hui ; **nommé** pour que ce ne soit pas redécouvert comme un défaut. | **à valider** le jour où un corridor dépasse ce seuil |
+
+## Ce que cela change pour l'exploitation
+
+**Le jeu d'essai de recette écrivait lui-même un des trois défauts.** La remise
+à zéro (`seed-deals.ts`) calculait le prix de référence avec une formule
+périmée — sans le plancher de 2,3 kg, et avec un minimum de 8 € supprimé depuis
+octobre. Conséquence : **toute recette du tri par prix mesurait un ordre faux**,
+et le problème se lisait comme un défaut de code.
+
+Le script de réparation (`backfill-comparable-price.ts`) portait **la même
+formule fausse** — c'est-à-dire que le geste censé réparer les données les
+alignait sur la mauvaise valeur. Les deux importent désormais la règle unique.
+
+**À faire une fois sur la base de recette** (facultatif, le tri n'en dépend
+plus) : `npx tsx --env-file=.env packages/libs/prisma/scripts/backfill-comparable-price.ts`
+pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
 | **RG-TRJ-01** | « En ligne » ne contient que les trajets **publiés dont le départ est à venir** — c'est-à-dire exactement ceux que les Expéditeurs peuvent trouver. | **nouvelle**, appliquée |
 | **RG-TRJ-02** | Un trajet **en pause** est rangé avec ce qui attend un geste (« À finaliser »), jamais avec ce qui est en ligne. | **nouvelle**, appliquée |
 | **RG-TRJ-03** | Un départ est « passé » **à la fin de son jour de départ**, pas à l'heure exacte : un Voyageur qui part ce matin garde son trajet sous les yeux toute la journée. | **nouvelle**, appliquée |
@@ -16184,6 +16228,15 @@ basculait auparavant en tête de « En ligne ». Il apparaît maintenant dans
 
 | № | Geste | Attendu |
 |---|---|---|
+| 1 | Chercher, choisir **« Les mieux notés »**, faire défiler jusqu'au bout | **tous** les trajets annoncés défilent, chacun une fois — mesuré 8/8 là où l'ancien code en rendait 2 |
+| 2 | Choisir **« Prix le plus bas »**, lire les prix de haut en bas | ils sont **croissants**, sans exception — mesuré `11,05 → 29,62` |
+| 3 | Saisir un poids de 5 kg, puis « Prix le plus bas » | les prix affichés sont croissants **pour ce poids** — mesuré `20,50 → 64,40` |
+| 4 | Changer de tri sans rien toucher d'autre | le **nombre** de résultats ne bouge pas |
+| 5 | Relancer deux fois la même recherche | **le même ordre** les deux fois |
+| 6 | Noter un Voyageur, puis trier par note | son trajet **remonte** (avant : il ne bougeait jamais) |
+| 7 | Un Voyageur sans aucun avis | il apparaît **après** les Voyageurs notés, et sa carte **n'affiche pas « 0 »** |
+| 8 | Changer de tri en milieu de liste | la liste repart **du début**, jamais sur une page vide |
+| 9 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre, mêmes nombres (le tri est calculé par le serveur) |
 | 1 | Publier un trajet au départ **demain**, ouvrir « Mes trajets » | il est dans **« En ligne »** |
 | 2 | Un trajet publié dont le départ est **hier** | il est dans **« Passés »**, et **pas** en haut de « En ligne » |
 | 3 | Un trajet publié dont le départ est **aujourd'hui** | il est encore **« En ligne »** — toute la journée |

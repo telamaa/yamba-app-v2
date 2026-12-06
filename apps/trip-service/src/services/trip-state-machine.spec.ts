@@ -247,7 +247,12 @@ describe("canPerform — guards booking", () => {
 
   it("D72 — cancel REFUSÉ avec réservations actives : le Voyageur annule ses deals d'abord (ANN-02)", () => {
     const refused = canPerform(makeTrip({ status: "PUBLISHED" }), "cancel", withBookings);
-    expect(refused.allowed).toBe(false);
+    // D235 — le refus est LU par son type, pas par une propriété optionnelle :
+    // `reason` n'existe que sur la branche refusée de l'union, et un
+    // `expect(x.reason)` sur l'autre branche passe sur `undefined` sans rien
+    // vérifier. *Une assertion qui compile sur les deux branches d'une union
+    // n'en vérifie aucune.*
+    if (refused.allowed) throw new Error("cancel devait être refusé avec des réservations actives");
     expect(refused.reason).toMatch(/active deals/i);
     expect(canPerform(makeTrip({ status: "PAUSED" }), "cancel", withBookings).allowed).toBe(false);
     const check = canPerform(makeTrip({ status: "PUBLISHED" }), "cancel", ctx());

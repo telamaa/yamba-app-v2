@@ -4680,7 +4680,7 @@
             ]
           },
           "minPriceCents": {
-            "description": "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables, exclus du tri lowestPrice — A28)",
+            "description": "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables — A28). D235 — plus aucune exclusion du tri lowestPrice : il classe le prix pour le poids demandé, quel que soit le moteur",
             "anyOf": [
               {
                 "type": "integer",
@@ -4706,7 +4706,7 @@
             ]
           },
           "carrierRatingSnapshot": {
-            "description": "Note carrier figée à la publication (tri bestRated)",
+            "description": "Note carrier figée à la publication. D235 — N'EST PLUS une clé de tri (bestRated classe la note vivante) : ne sert plus qu'à l'échelle de prix de la pertinence",
             "type": [
               "number",
               "null"
@@ -5338,7 +5338,7 @@
             ]
           },
           "minPriceCents": {
-            "description": "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables, exclus du tri lowestPrice — A28)",
+            "description": "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables — A28). D235 — plus aucune exclusion du tri lowestPrice : il classe le prix pour le poids demandé, quel que soit le moteur",
             "anyOf": [
               {
                 "type": "integer",
@@ -5364,7 +5364,7 @@
             ]
           },
           "carrierRatingSnapshot": {
-            "description": "Note carrier figée à la publication (tri bestRated)",
+            "description": "Note carrier figée à la publication. D235 — N'EST PLUS une clé de tri (bestRated classe la note vivante) : ne sert plus qu'à l'échelle de prix de la pertinence",
             "type": [
               "number",
               "null"
@@ -6587,7 +6587,7 @@
           "lowestPrice",
           "bestRated"
         ],
-        "description": "Tri des résultats — DÉFAUT : relevance (D80, flux d'atterrissage localisé : anneaux de proximité à l'ancrage + score qualité ; qualité seule quand `from` est saisi). lowestPrice trie sur comparablePriceCents (D33 : colis de référence 2 kg). Un tri inconnu dégrade sur relevance."
+        "description": "Tri des résultats — DÉFAUT : relevance (D80, flux d'atterrissage localisé : anneaux de proximité à l'ancrage + score qualité ; qualité seule quand `from` est saisi). D235 — lowestPrice et bestRated classent la valeur AFFICHÉE par la carte (prix total pour le poids demandé, note vivante du Voyageur), sur une fenêtre bornée paginée par curseur-offset `o:<n>` comme relevance ; earliest reste paginé par curseur de document. Un tri inconnu dégrade sur relevance."
       },
       "ProximityRing": {
         "type": "string",

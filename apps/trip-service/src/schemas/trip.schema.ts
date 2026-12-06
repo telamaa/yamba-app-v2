@@ -431,7 +431,25 @@ export const updateTripSchema = z.object({
  * S'applique AUX DEUX schémas : deux endroits qui rempliraient ce champ
  * divergeraient (D110).
  */
-export function completerLesCodesPays<T extends Record<string, unknown>>(data: T): T {
+/**
+ * Ce que la fonction rend : l'entrée, **plus les deux codes qu'elle peut
+ * ajouter**.
+ *
+ * D235 — elle annonçait `T`, c'est-à-dire exactement son entrée, alors que son
+ * travail est précisément d'AJOUTER des clés. Sa fiche lisait donc
+ * `sortie.originCountryCode` sur un littéral qui ne le porte pas : **cinq
+ * erreurs de typage**, invisibles parce que `tsconfig.json` de trip-service ne
+ * référençait pas son programme de fiches (voir son en-tête). *La fiche avait
+ * raison, c'est la signature qui mentait.*
+ */
+export type CodesPaysCompletes<T> = T & {
+  originCountryCode?: string | null;
+  destinationCountryCode?: string | null;
+};
+
+export function completerLesCodesPays<T extends Record<string, unknown>>(
+  data: T
+): CodesPaysCompletes<T> {
   const sortie = { ...data } as Record<string, unknown>;
   for (const cote of ["origin", "destination"] as const) {
     const cleCode = `${cote}CountryCode`;
@@ -446,7 +464,7 @@ export function completerLesCodesPays<T extends Record<string, unknown>>(data: T
     });
     if (deduit) sortie[cleCode] = deduit;
   }
-  return sortie as T;
+  return sortie as CodesPaysCompletes<T>;
 }
 
 /* ── Inferred types ────────────────────────────────── */
