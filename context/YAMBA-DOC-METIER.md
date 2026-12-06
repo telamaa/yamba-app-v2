@@ -16198,3 +16198,62 @@ pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
 | 7 | Un Voyageur sans aucun avis | il apparaît **après** les Voyageurs notés, et sa carte **n'affiche pas « 0 »** |
 | 8 | Changer de tri en milieu de liste | la liste repart **du début**, jamais sur une page vide |
 | 9 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre, mêmes nombres (le tri est calculé par le serveur) |
+
+# D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
+
+## Le besoin
+
+Les deux membres d'une livraison se notent l'un l'autre. Le mécanisme existait
+et fonctionnait des deux côtés depuis D136 ; ce qui n'allait pas, c'est **ce
+qu'on demandait** à chacun.
+
+Un seul critère est commun aux deux rôles : la **ponctualité**. Et une seule
+question lui était posée, la même aux deux rôles : *« À l'heure au rendez-vous
+et à la remise ? »*. Or **l'Expéditeur n'est pas à la remise** : le colis est
+remis au destinataire, qui dicte le code de livraison. On demandait donc au
+Voyageur de juger l'Expéditeur sur un rendez-vous où l'Expéditeur n'était pas.
+
+Trouvé en passant, et plus visible encore : sur le site, le français de cet
+écran **déduisait le genre du membre de son rôle** — toutes les questions sur
+un Voyageur au masculin, toutes celles sur un Expéditeur au féminin, y compris
+le titre de l'écran, qui nomme la personne.
+
+## Les règles
+
+| n° | règle | état |
+|---|---|---|
+| **RG-243-1** | Chaque rôle est noté sur **ses** critères : le Voyageur sur ponctualité, communication et soin du colis ; l'Expéditeur sur ponctualité, clarté de la déclaration et réactivité. | existant (D136), désormais gardé des trois côtés (contrat, téléphone, site), **ordre compris** |
+| **RG-243-2** | Un critère commun aux deux rôles porte **une question par rôle noté**. La ponctualité du Voyageur couvre la prise en charge **et** la remise ; celle de l'Expéditeur couvre le **seul** rendez-vous de prise en charge. | **nouveau** |
+| **RG-243-3** | Un critère propre à un seul rôle ne porte **qu'une** question. | **nouveau** (évite une traduction morte) |
+| **RG-243-4** | Le vocabulaire est celui du produit : l'Expéditeur confie le colis à la **prise en charge**, le Voyageur le **remet** au destinataire. Jamais « pickup » dans une phrase française. | **nouveau** sur l'écran de notation ; dette de 17 chaînes recensée ailleurs sur le site |
+| **RG-243-5** | Aucun texte visible ne déduit le **genre** d'un membre de son rôle, de son prénom ou de quoi que ce soit d'autre. | **nouveau**, et balayé sur les 2 800+ chaînes françaises des deux fronts |
+| **RG-243-6** | Le commentaire d'un avis est **public, attribué et immuable** : il ne se modifie pas après envoi. | existant au contrat, désormais **écrit** et gardé |
+| **RG-243-7** | La fenêtre pour noter est de **14 jours** après la fin de la livraison, avec relance à **J+5** et **J+7**. | existant au contrat, désormais gardé |
+| **RG-243-8** | La note va de **1 à 5** ; le commentaire est plafonné à **1 000** caractères, la même valeur sur le serveur, le téléphone et le site. | existant, désormais confronté |
+
+**Aucune règle métier n'a été modifiée** : la révélation en double aveugle, la
+fenêtre, les relances et l'immuabilité sont celles du serveur, inchangées. Ce
+lot corrige des libellés et pose des gardes.
+
+## Ce que cela change pour un membre
+
+| avant | après |
+|---|---|
+| Un Voyageur à qui l'on demande si l'Expéditeur était « à l'heure à la remise » — un rendez-vous où l'Expéditeur n'était pas. | « Est-ce que {prénom} était à l'heure au rendez-vous de prise en charge ? » |
+| Une Voyageuse qui lit « Comment {son prénom} s'est-**il** comporté ? » en haut de l'écran qui la note. | « Comment s'est passée ta livraison avec {prénom} ? » |
+| Un Expéditeur noté sur « Réactif, clair, professionnel ? » — trois adjectifs accordés au masculin. | « Communication réactive, claire, professionnelle ? » — l'accord porte sur la communication. |
+| « À l'heure au **pickup** et livraison ? » dans l'interface française. | « À l'heure à la prise en charge et à la remise ? » |
+
+## Tests d'acceptation
+
+| n° | geste | attendu |
+|---|---|---|
+| 1 | Noter un **Voyageur** après une livraison | trois critères : ponctualité, communication, soin du colis |
+| 2 | Noter un **Expéditeur** après une livraison | trois critères : ponctualité, clarté de la déclaration, réactivité |
+| 3 | Lire la question de **ponctualité** côté Voyageur noté | elle parle de la prise en charge **et** de la remise |
+| 4 | Lire la question de **ponctualité** côté Expéditeur noté | elle parle du **seul** rendez-vous de prise en charge, jamais de la remise |
+| 5 | Noter une **femme** Voyageuse, puis un **homme** Expéditeur, sur le site en français | aucun texte ne lui attribue un genre |
+| 6 | Parcourir l'écran en français | aucune occurrence de « pickup » |
+| 7 | Envoyer un avis, puis rouvrir l'écran | le commentaire n'est **pas** modifiable |
+| 8 | Attendre la fin de la fenêtre | plus de geste de notation après **14 jours** ; relances reçues à J+5 et J+7 |
+| 9 | Mêmes gestes sur **le téléphone** et sur **le site** | mêmes critères, dans le même ordre, et une question par rôle des deux côtés |

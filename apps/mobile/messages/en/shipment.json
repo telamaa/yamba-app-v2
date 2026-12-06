@@ -413,7 +413,8 @@
       "down": "Could improve",
       "PUNCTUALITY": {
         "name": "Punctuality",
-        "desc": "On time at the meeting and at handover?"
+        "descCARRIER": "On time at pickup and at delivery?",
+        "descSHIPPER": "On time at the pickup meeting?"
       },
       "COMMUNICATION": {
         "name": "Communication",
