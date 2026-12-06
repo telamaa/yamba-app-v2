@@ -39921,6 +39921,131 @@ en nommant le front fautif ; on le remet → vert.
 Quatre champs nullables ajoutés à une réponse d'API : **aucun modèle, aucune
 donnée, aucun script**. Les cinq `openapi.json` bougent de 30 lignes
 **identiques** — le schéma vit au registre Zod global, comme pour D235.
+# D240 — L'adresse qui se tape — 06/12/2026
+
+> Branche `feat/ladresse-qui-se-tape`. **Lot 2 de 4** du chantier « adresses » :
+> la **règle**. Aucun écran touché — l'écran est le lot suivant.
+
+## Une seule forme, et elle dit d'où elle vient
+
+```ts
+export type AdresseSaisie = {
+  source: SourceDAdresse;          // 'autocompletion' | 'manuelle'
+  formattedAddress: string;
+  placeId: string | null;
+  streetLine1: string | null;
+  complement: string | null;       // étage, porte, code — n'existe pas chez Google
+  postalCode: string | null;
+  city: string | null;
+  region: string | null;
+  regionCode: string | null;
+  countryCode: string | null;
+  lat: number | null;
+  lng: number | null;
+};
+```
+
+`source` n'est pas un confort de journalisation : une adresse **manuelle n'a pas
+de coordonnées**, et tout ce qui en dépend doit pouvoir le savoir **sans
+deviner**. Un lieu *choisi* peut d'ailleurs n'en avoir aucune (Google muet sur ce
+point) : sans la source, l'appelant ne saurait pas s'il peut en espérer.
+
+> **Un champ absent se lit de deux façons — « on ne sait pas » et « il n'y en a
+> pas » — et seule la source les distingue.**
+
+## Et on ne géocode pas pour combler
+
+Une adresse est tapée **parce que Google ne la connaît pas** : le géocodage
+rendrait le plus souvent le centroïde de la ville, c'est-à-dire une coordonnée
+**plausible et fausse**. Vérifié champ par champ, **rien n'en dépend** :
+
+| ce qui voudrait des coordonnées | sans elles |
+|---|---|
+| cohérence « lieu dans la ville du trajet » (D233 3A) | lit la **ville**, qui est saisie |
+| prix, distance | **n'utilisent aucune distance** — le prix est au kilo par corridor |
+| carte de prévisualisation | **refusée depuis D233 5A** |
+| zone publique | le **rayon déclaré**, inchangé |
+
+**Donc aucune API Google supplémentaire à activer, aucun coût de plus.**
+
+## La porte est ouverte en permanence, mise en avant au bon moment
+
+```ts
+export function offrirLaSaisieManuelle(etat): boolean { return etat !== 'charge'; }
+export function mettreEnAvantLaSaisieManuelle(etat): boolean {
+  return etat === 'aucun' || etat === 'indisponible';
+}
+```
+
+Deux règles distinctes, et la distinction est le sujet :
+
+> *Une porte qui n'apparaît qu'en cas de panne se cherche au mauvais moment* —
+> et *une invitation permanente n'est plus une invitation, c'est un deuxième
+> bouton.*
+
+La seule exception à l'ouverture est le **chargement** : offrir une sortie
+pendant qu'une réponse arrive, c'est inviter à abandonner. Et « aucun résultat »
+reste distinct de « indisponible » (la garde de `places-relay`, D233 2B, qui
+remonte d'un étage parce que c'est elle qui décide de la **phrase**).
+
+## Le complément est gardé, et il ne s'affiche pas
+
+Étage, porte, code d'accès : il n'existe pas chez Google, il est saisi dans les
+**deux** modes, et il suit le régime de `details` (D232) — **jamais public**. La
+ligne d'affichage est recomposée **sans lui**, et sans virgule orpheline.
+
+> *La laisser vide obligerait chaque appelant à la fabriquer — c'est-à-dire à la
+> fabriquer différemment* (D110).
+
+## Le point qui change tout : exiger un code postal fermerait neuf corridors
+
+Le cadrage demandait « validation adaptée au pays (format du code postal, champs
+obligatoires) ». **Vérifié le 06/12/2026** dans la liste des codes postaux par
+pays : **cinquante pays et territoires n'en ont aucun** (mention « no codes »),
+dont :
+
+> **la Côte d'Ivoire, les deux Congo, le Cameroun, le Gabon, le Mali, le Burkina
+> Faso, le Togo et le Bénin.**
+
+Donc **seuls la ville et le pays sont requis**, partout. Et ce qu'en fait la
+liste des cinquante est **l'écran** :
+
+> **Un champ qu'un pays n'a pas ne se valide pas : il se RETIRE.**
+
+### Et un format qu'on ne connaît pas ne refuse rien
+
+Dix formats épinglés (FR, BE, CH, CA, US, MA, DZ, TN, SN, NG) ; **tout pays
+absent est permissif**, y compris le Royaume-Uni, dont le format réel demande une
+expression d'une centaine de caractères.
+
+> **Le coût d'un format mal deviné est une adresse juste REFUSÉE ; celui d'un
+> format absent est un code postal bancal — et seul le premier bloque
+> quelqu'un.**
+
+Deux fiches gardent la cohérence interne de ces deux listes : les dix expressions
+sont **ancrées** (`^…$`, sinon « 75012abc » passerait), et **aucun pays ne figure
+à la fois sans code postal et avec un format** — une contradiction rendrait le
+format inatteignable sans que personne le sache.
+
+## Neuvième paire dupliquée à l'octet
+
+Avec sa fiche de parité **et une fiche de comportement par front** — *une
+comparaison d'octets garde l'égalité de deux fichiers, jamais le comportement
+d'une règle* (A224).
+
+**Contre-essai joué** : on exige le code postal, comme une validation naïve le
+ferait → **4 fiches rouges côté téléphone, 2 côté site**. Vert après retrait.
+
+### Et la fiche qui confronte la forme au contrat vise l'INTERSECTION
+
+Les quatre champs d'adresse arrivent au contrat avec **D239, qui est une autre
+PR**. Un premier jet épinglait leurs noms et rougissait sur `dev`.
+
+> *Une fiche qui épingle le contenu d'une branche voisine couple deux lots sans
+> le dire.*
+
+Elle exige donc seulement que **tout champ commun aux deux formes porte le même
+nom** — propriété vraie avant comme après la fusion de #575.
 # D241 — Comparer suppose de montrer — 06/12/2026
 
 > Branche `feat/comparer-suppose-de-montrer`. **Lot 1 du chantier « prise en
@@ -40191,6 +40316,11 @@ l'expliquer.
 | typecheck | 11/11 | **11/11** |
 | tests, tous projets | 7/7 | **7/7** |
 | builds des fronts | 2/2 | **2/2** |
+| mobile | 3 494 / 157 | **3 525 / 158** |
+| user-ui | 977 / 60 | **987 / 61** |
+| plateforme | 6 988 | **7 029** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
 | contrats OpenAPI | — | **inchangés** |
 | trip-service | 623 / 40 | **631 / 40** |
 | user-ui | 977 / 60 | **980 / 60** |
