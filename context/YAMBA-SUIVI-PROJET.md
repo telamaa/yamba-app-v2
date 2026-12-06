@@ -720,6 +720,50 @@ demande un regard sur l'écran, pas une PR de tri.
 
 ---
 
+## 06/12/2026 — chantier « adresses », lot 1 de 4 : `feat/ladresse-structuree-par-le-relais` (D239)
+
+Nouveau chantier, ouvert sur un cadrage de l'utilisateur : **partout où une
+adresse se saisit**, autocomplétion Google par défaut **et** « Saisir
+manuellement » toujours disponible. Ce lot est le **socle serveur** — aucun
+écran touché.
+
+| | avant | après |
+|---|---|---|
+| trip-service | 623 / 40 | **631 / 40** |
+| user-ui | 977 / 60 | **980 / 60** |
+| plateforme | 6 988 | **6 999** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| smoke | 6/6 | **6/6 `ok`** |
+
+### Le constat, compté
+
+`addressComponents` était **déjà** au masque Google depuis A211 : les composants
+d'adresse traversaient le réseau à chaque appel et étaient **jetés au mapping**.
+**Aucun champ ajouté, aucun palier de facturation changé, aucune API à
+activer.** Et le site, pour obtenir la même chose, **chargeait Google dans le
+navigateur** — compté : **10 montages dans 6 composants**, contre **1** qui
+passe par le relais.
+
+### Les trois lots suivants du chantier
+
+| lot | objet |
+|---|---|
+| 2 | **le mode « Saisir manuellement »** dans `CityPicker` (téléphone, 5 routes déjà) et dans le composant relais du site : champs structurés, autocomplétion native (`autoComplete` sur les deux plateformes — la doc RN le recommande, `textContentType` est iOS seul), validation par pays, retour à l'autocomplétion |
+| 3 | **le site quitte le navigateur** : les 10 montages de `CityAutocomplete` passent au relais, `lib/googlePlaces.ts` et la clé publique `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` **disparaissent** |
+| 4 | **les écrans adoptent le composant** : lieu d'échange, profil, alertes, adresse principale du Voyageur |
+
+### Arbitrages rendus à l'utilisateur
+
+- **L'adresse du destinataire n'existe pas et ne devrait pas exister** : Yamba
+  est un service de lieu à lieu ; l'ajouter créerait une obligation RGPD sur la
+  donnée d'un tiers pour une livraison que le Voyageur n'a jamais promise.
+- **L'adresse de rue du Voyageur n'a aucun consommateur** (le produit n'affiche
+  que « ville, pays ») : lui donner un usage ou cesser de la collecter. **À
+  valider.**
+- **Ne pas géocoder une adresse manuelle** : rien n'en dépend (le prix est au
+  kilo par corridor, la cohérence se juge sur la ville, la carte est refusée
+  depuis D233), donc **aucune API supplémentaire à activer**.
 ## 06/12/2026 — chantier « prise en charge », lot 1 : `feat/comparer-suppose-de-montrer` (D241)
 
 Deuxième item de l'ordre d'implémentation demandé le matin (après le bug de
