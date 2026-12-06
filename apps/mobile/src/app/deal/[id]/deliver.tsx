@@ -25,19 +25,31 @@
  *
  * LES JALONS ONT DÉMÉNAGÉ SUR LA PAGE DU DEAL (D219). Les trois crans se
  * posent PENDANT le vol, la remise se fait à l'arrivée : les réunir obligeait
- * cet écran à afficher trois actions déjà passées au moment d'agir. Il n'en
- * garde qu'un RÉSUMÉ d'une ligne, non actionnable — le geste est là où il se
- * joue, comme sur le site (`TrackingTimeline`).
+ * cet écran à afficher trois actions déjà passées au moment d'agir. **D242 en a
+ * retiré jusqu'au RÉSUMÉ** : une ligne non actionnable, qui signalait un manque
+ * irréparable depuis cet écran, coûtait 72 pt pour ne rien permettre. Le geste
+ * est là où il se joue, comme sur le site (`TrackingTimeline`).
  *
- * L'ORDRE EST VOYAGE → PHOTO → CODE (D219). Le code vient en DERNIER parce
+ * L'ORDRE EST PHOTO → CODE (D219, D242). Le code vient en DERNIER parce
  * qu'il est irréversible : il confirme la remise, arme la fenêtre de
  * vérification de l'Expéditeur, puis la libération des fonds. *Une photo prise
- * après documente une remise déjà close.* Et une SEULE étape est ouverte à la
- * fois : c'est ce qui fait tenir l'écran sans défiler.
+ * après documente une remise déjà close.*
+ *
+ * ⚠️ LE CADRAGE DU 06/12 LISTE L'ORDRE INVERSE (« code de livraison → photo de
+ * la remise ») parmi les exigences « déjà validées ». **L'ordre de D219 est
+ * conservé et la contradiction est signalée** : changer l'ordre d'un geste
+ * irréversible n'est pas une décision d'écran. *Entre deux lectures d'une
+ * exigence, on garde celle qui porte une raison écrite, et on nomme l'autre.*
+ *
+ * RIEN N'EST REPLIÉ, ET C'EST UNE DÉCISION (D223). Deux phrases promettaient
+ * ici qu'« une SEULE étape est ouverte à la fois » et qu'« une étape à venir
+ * est REPLIÉE » : c'était le mécanisme de D219, **retiré le lendemain par
+ * D223** sur objection de recette — un acte irréversible ne valide pas ce qu'on
+ * ne voit pas. Les deux phrases étaient restées. *Un husk de commentaire
+ * survit à son mécanisme et promet ce qui n'existe plus* (D242).
  *
  * CE PARCOURS NE VERROUILLE RIEN. La photo est facultative (A76) : la mettre
- * en garde du code changerait une règle métier. Une étape à venir est REPLIÉE,
- * jamais désactivée (A209) — son en-tête l'ouvre.
+ * en garde du code changerait une règle métier.
  */
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -82,7 +94,7 @@ import {
   remettre,
 } from '@/lib/api/my-deals.api';
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
-import { JALONS, jalonsConfirmes, resumeDuVoyage, type Jalon } from '@/lib/jalons';
+import { JALONS, jalonsConfirmes, type Jalon } from '@/lib/jalons';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
   PHOTOS_REMISE_MAX,
@@ -233,7 +245,6 @@ function RemiseContent() {
    * dans `jalons.ts` : *une fonctionnalité qui survit à sa raison est une
    * dette qui a l'air d'un acquis.*
    */
-  const voyage = resumeDuVoyage(confirmes.length, JALONS.length);
 
   /** Ce que le serveur annonçait À L'ARRIVÉE — le point de comparaison. */
   const essaisALArrivee = useRef<number | null>(null);
@@ -406,20 +417,21 @@ function RemiseContent() {
             ref={defilement}
             contentContainerStyle={styles.page}
             keyboardShouldPersistTaps="handled">
-            {/* ── ① Le voyage : raconté AILLEURS, résumé ici (D219) ─────────
-                Les trois crans se posent PENDANT le vol, sur la page du deal.
-            {/* ── ① Le voyage : raconté AILLEURS, résumé ici (D219) ─────────
-                Une ligne, et aucun geste : les crans se posent PENDANT le vol,
-                sur la page de la réservation. */}
-            <Section title={t('steps.journey.title')}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {voyage.tousPoses
-                  ? t('steps.journey.all')
-                  : voyage.aucunPose
-                    ? t('steps.journey.none')
-                    : t('steps.journey.some', { faits: voyage.faits, total: voyage.enTout })}
-              </ThemedText>
-            </Section>
+            {/* ── D242 — LE RÉSUMÉ DU VOYAGE EST PARTI ─────────────────────
+                C'était la seule section NON ACTIONNABLE de l'écran : les trois
+                crans se posent pendant le trajet, sur la page de la
+                réservation (D219 1B). Elle signalait donc un manque qu'on ne
+                peut pas réparer ici — *une ligne qui rapporte un problème qu'on
+                ne peut pas corriger sur cet écran est pire qu'une ligne
+                absente* (le cul-de-sac poli d'A209, en version informative).
+
+                Et c'est le SEUL bloc dont le retrait rend l'exigence vraie :
+                642 → 570 libre, 684 → 612 verrouillé, pour un plafond de 627
+                (`lib/hauteur-de-la-remise.ts`). On ne CACHE pas de la hauteur,
+                on en RETIRE — replier a été essayé par D219 et retiré par D223.
+
+                Ce bloc de commentaire existait en DOUBLE, dont une ouverture
+                non fermée : la trace d'une modification appliquée deux fois. */}
 
             {/* ── ② La photo : AVANT le code, parce que le code est irréversible ─ */}
             <View onLayout={mesurer('photos')}>

@@ -45,14 +45,6 @@
   "permissionCameraBody": "Allow the camera to photograph the hand-over.",
   "permissionLibraryTitle": "Photo library",
   "permissionLibraryBody": "Allow access to your photos to pick one.",
-  "steps": {
-    "journey": {
-      "title": "The trip",
-      "all": "fully told",
-      "none": "no step logged",
-      "some": "{faits, plural, one {# step} other {# steps}} of {total}"
-    }
-  },
   "donePrevenu": "The Shipper has just been notified.",
   "donePrevenuNamed": "{name} has just been notified."
 }
