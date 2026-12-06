@@ -47,6 +47,43 @@ export function criteresPour(roleNote: RoleNote): readonly RatingCriterion[] {
   return roleNote === 'CARRIER' ? CARRIER_CRITERIA : SHIPPER_CRITERIA;
 }
 
+/**
+ * LES CRITÈRES PARTAGÉS PAR LES DEUX RÔLES (D243).
+ *
+ * `PUNCTUALITY` est le seul code présent dans les DEUX listes — et il ne pose
+ * pas la même question selon qui est noté :
+ *
+ *   · le Voyageur noté : était-il à l'heure **au rendez-vous ET à la remise** ?
+ *   · l'Expéditeur noté : était-il à l'heure **au rendez-vous** ?
+ *
+ * **Et la nuance n'est pas cosmétique : l'Expéditeur n'assiste PAS à la
+ * remise.** Le colis est remis au DESTINATAIRE, qui dicte le code (D43). Une
+ * question unique demandait donc au Voyageur si l'Expéditeur était ponctuel à
+ * un rendez-vous où il n'était pas.
+ *
+ * *Un critère partagé par deux rôles n'est pas une question partagée* — et le
+ * site l'avait déjà compris : il porte `descCARRIER` et `descSHIPPER` depuis le
+ * premier jour, là où le téléphone n'avait qu'un `desc`.
+ */
+export const CRITERES_PARTAGES: readonly RatingCriterion[] = CARRIER_CRITERIA.filter(
+  (critere) => (SHIPPER_CRITERIA as readonly RatingCriterion[]).includes(critere)
+);
+
+/**
+ * La clé i18n de la QUESTION d'un critère, pour le rôle noté.
+ *
+ * Un critère propre à un rôle n'a qu'une question (`…desc`) ; un critère
+ * partagé en a une par rôle (`…descCARRIER`, `…descSHIPPER`). *Une clé
+ * calculée ne se devine pas : une fiche vérifie que chacune existe dans les
+ * deux langues* — c'est le défaut de D83, où une clé absente faisait lire le
+ * CHEMIN de la clé à l'utilisateur.
+ */
+export function cleDeLaQuestion(critere: RatingCriterion, roleNote: RoleNote): string {
+  return CRITERES_PARTAGES.includes(critere)
+    ? `rating.criteria.${critere}.desc${roleNote}`
+    : `rating.criteria.${critere}.desc`;
+}
+
 /* ── Les quatre visages de l'écran ──────────────────────────────────────── */
 
 /**

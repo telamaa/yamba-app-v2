@@ -37395,3 +37395,250 @@ l'expliquer.*
   la valeur d'un registre qui garde **les raisons**, pas seulement les états.
 - A209 : le bouton désactivé, le cul-de-sac poli, et sa version informative.
 - D107 : pourquoi un plancher fixe est faux sur la moitié de la flotte.
+# D243 — Garder un texte, c'est garder une idée, pas une orthographe — 06/12/2026
+
+Ce chapitre porte sur un sujet qui paraît mineur jusqu'à ce qu'on essaie de le
+garder : **les chaînes visibles**. Un nombre se compare, un statut s'énumère,
+une route se résout. Une phrase, elle, n'a pas de forme canonique — et c'est là
+que presque toutes les fiches de ce lot se sont d'abord trompées.
+
+## 1. Une clé i18n CALCULÉE est un angle mort connu
+
+```tsx
+{t(cleDeLaQuestion(criterion, context.ratedRole))}
+```
+
+Cette ligne construit le nom de la clé à l'exécution. Conséquence, et elle est
+mécanique :
+
+- **`tsc` ne voit rien** : la fonction rend une `string`, et `t()` prend une
+  `string`. Un gabarit se type toujours.
+- **le contrôle i18n de la CI ne voit rien** non plus : il compare les
+  dictionnaires FR et EN **entre eux**, donc deux dictionnaires qui *manquent*
+  tous les deux la même clé sont « en miroir parfait ».
+- **le harnais ne rend aucun composant** (A223) : personne n'appelle `t()`.
+
+Une clé absente fait donc lire **le chemin de la clé** au membre
+(`rating.criteria.PUNCTUALITY.descSHIPPER` affiché tel quel). C'est le défaut de
+D83, retrouvé intact. La parade est toujours la même : **la fiche appelle la
+fonction qui calcule la clé, puis vérifie la clé dans les deux dictionnaires.**
+
+```ts
+for (const langue of ['fr', 'en'] as const) {
+  const criteres = dictionnaire(langue).rating.criteria;
+  for (const role of ['CARRIER', 'SHIPPER'] as const) {
+    for (const critere of criteresPour(role)) {
+      const cle = cleDeLaQuestion(critere, role).split('.').pop() as string;
+      expect(typeof criteres[critere]?.[cle]).toBe('string');
+    }
+  }
+}
+```
+
+Noter que la fiche **ne devine pas** le nom de la clé : elle le demande à la
+même fonction que l'écran. La fiche de D136 faisait l'inverse — elle attendait
+un `desc` plat — et c'est elle qui a rougi quand le dictionnaire a changé.
+*Une fiche qui recopie la clé au lieu de la calculer garde la version d'hier.*
+
+## 2. Trois jets, trois fois le même piège : viser l'orthographe plutôt que l'usage
+
+Ce lot a payé **trois fois en une heure** le piège que ce dépôt a déjà nommé
+six fois ce mois-ci. Les trois valent la lecture, parce que les trois ont une
+parade différente.
+
+### Jet 1 — comparer des LONGUEURS comme proxy d'une idée
+
+L'idée à garder : *la question posée à l'Expéditeur couvre un rendez-vous, celle
+du Voyageur en couvre deux*. Mon premier jet :
+
+```ts
+expect(p.descSHIPPER.length).toBeLessThan(p.descCARRIER.length); // ✗
+```
+
+Rouge en anglais (45 contre 41 caractères), et surtout **muet sur le sens** :
+deux phrases de longueurs correctes et de contenus faux l'auraient passé.
+
+> *Une fiche qui mesure une longueur mesure une mise en forme, jamais une idée.*
+
+La parade : viser les **mots du domaine**.
+
+```ts
+const ATTENDU = {
+  fr: { shipper: /prise en charge/i, carrier: /remise/i },
+  en: { shipper: /pickup/i, carrier: /delivery/i },
+};
+expect(p.descSHIPPER).toMatch(ATTENDU[langue].shipper);
+expect(p.descSHIPPER).not.toMatch(ATTENDU[langue].carrier); // et PAS le geste de l'autre
+```
+
+### Jet 2 — interdire un mot dans un fichier qui l'explique
+
+L'en-tête corrigé de la page du site **cite** le montage retiré pour dire
+pourquoi il est parti. Deux jets ont rougi dessus :
+
+```ts
+expect(page).not.toMatch(/Mock/i);                 // ✗ rouge sur l'explication
+expect(page).not.toMatch(/doit contenir "shipper"/); // ✗ rouge aussi
+```
+
+> *Interdire un mot dans une documentation revient à interdire de le documenter.*
+
+Deux parades existent, et le choix entre elles n'est pas indifférent :
+
+```ts
+// (a) DÉPOUILLER les commentaires, puis viser le CODE
+const CODE_SEUL = page.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+expect(CODE_SEUL.trim().length).toBeGreaterThan(100); // la tranche n'est pas vide (D98)
+expect(CODE_SEUL).not.toMatch(/mock/i);
+expect(CODE_SEUL).not.toMatch(/shipper/i);
+
+// (b) CHANGER LA NATURE de la fiche : exiger le paragraphe de correction
+expect(page).toContain('rating.api.ts');
+```
+
+Les deux sont écrites ici, parce qu'elles gardent deux choses différentes : (a)
+que le code ne porte plus d'échafaudage, (b) que le lecteur soit envoyé vers
+l'appel réel. La garde `length > 100` de (a) n'est pas décorative — c'est la
+leçon de D98 : `replace` sur un fichier presque entièrement commenté peut rendre
+une chaîne vide, qui passe **tous** les `not.toMatch`.
+
+### Jet 3 — une expression régulière ne couvre pas une langue
+
+Le balayage des genres déduits visait les auxiliaires inversés :
+
+```ts
+const AUXILIAIRE_GENRE = /(était|est|a|sera|avait)-t?-?(il|elle)s?\b/i;
+```
+
+Il trouve **cinq** des six chaînes fautives. La sixième — *« Réactif, clair,
+professionnel ? »* — est genrée par **accord d'adjectif**, et aucune expression
+régulière raisonnable ne la verra.
+
+> *Un balayage qui ne trouve que ce qu'il sait chercher se complète d'un
+> épinglage, il ne le remplace pas.*
+
+D'où une fiche à deux moitiés : la passe mécanique (qui attrape une régression
+du cas fréquent **partout**, 2 800+ chaînes, 31 domaines, les deux fronts) et
+l'épinglage des six chaînes corrigées (qui garde le cas que la passe ne sait pas
+voir).
+
+## 3. Le piège du drapeau `/g` avec `.test()`
+
+Écrit d'abord ainsi :
+
+```ts
+const AUXILIAIRE_GENRE = /…/gi;      // ✗
+toutesLesChaines().filter((c) => AUXILIAIRE_GENRE.test(c.texte));
+```
+
+Une expression régulière **globale** garde un `lastIndex` entre deux appels.
+`.test()` l'avance à chaque trouvaille, donc la chaîne suivante du `filter` est
+examinée **à partir de cette position** : une chaîne fautive sur deux est
+sautée. Aujourd'hui zéro occurrence, donc invisible.
+
+> *Un état caché dans l'outil de mesure se découvre le jour où il compte.*
+
+Le drapeau `g` n'a de sens qu'avec `matchAll`, `replace` global ou une boucle
+`exec` assumée. Pour un prédicat, jamais.
+
+## 4. Deux fichiers de fiches à un synonyme l'un de l'autre
+
+La trouvaille de méthode du lot, et elle est contre son auteur.
+
+```
+apps/mobile/src/lib/noter-des-deux-cotes.spec.ts      ← D136
+apps/mobile/src/lib/notation-des-deux-cotes.spec.ts   ← le mien
+```
+
+Même dossier, même objet, un mot d'écart. **Rien ne l'a signalé** : les deux
+étaient vertes, le typecheck aussi, aucun contrôle de la CI ne compare des noms
+de fichiers. C'est la correction du dictionnaire qui a fait rougir la fiche de
+D136 et révélé la seconde.
+
+> *Un fichier dont le nom diffère d'un synonyme n'est pas un deuxième fichier,
+> c'est une deuxième vérité.*
+
+Le dépôt a payé cela quatre fois sur du code (`getInitials` existait en
+**quatre** copies, A224 lot 4). C'est la première fois sur une fiche, et la
+règle est celle d'alors : **ne cherche pas LE jumeau, compte les copies.** En
+pratique, avant de créer un fichier de fiches :
+
+```sh
+ls apps/<app>/src/lib/*.spec.ts | grep -iE "not|avis|rat"   # les synonymes du sujet
+```
+
+## 5. Une liste dérivable se dérive
+
+```ts
+export const CRITERES_PARTAGES: readonly RatingCriterion[] = CARRIER_CRITERIA.filter(
+  (critere) => (SHIPPER_CRITERIA as readonly RatingCriterion[]).includes(critere)
+);
+```
+
+On pourrait écrire `['PUNCTUALITY']` : c'est plus court, et vrai aujourd'hui. Le
+`filter` vaut mieux pour une raison précise — le jour où un deuxième critère
+entre dans les deux listes, il **gagne automatiquement** deux questions, donc la
+fiche i18n rougit parce que `descCARRIER` / `descSHIPPER` manquent. La
+constante littérale, elle, serait restée vraie à l'écran et fausse dans le
+produit.
+
+> *Recopier une liste dérivable, c'est créer la divergence qu'on devra détecter
+> plus tard.*
+
+Le cast `as readonly RatingCriterion[]` est nécessaire parce que les deux listes
+sont des `as const` de littéraux **disjoints** : `includes` exigerait du membre
+qu'il appartienne au type de la liste interrogée. Le cast élargit la liste, pas
+l'élément — c'est le sens le plus sûr des deux.
+
+## 6. Recenser une dette plutôt que l'étendre ou la taire
+
+Dix-sept chaînes françaises du site portent « pickup ». Les corriger dans un lot
+de notation mélangerait une campagne de vocabulaire à une correction de
+libellés ; les ignorer les laisserait se multiplier.
+
+```ts
+const restants = toutesLesChaines().filter((c) => /pickup/i.test(c.texte));
+expect(restants.length).toBeLessThanOrEqual(17);
+expect(restants.map((c) => c.fichier)).not.toContain('rating.json');
+```
+
+La fiche rougit à la **dix-huitième**, et le jour de la campagne, le chiffre
+tombe à zéro et l'assertion devient `toEqual([])`. C'est le motif de recensement
+d'A224 lot 5 et de D110, appliqué à du texte.
+
+> *Une dette recensée se voit grandir ; une dette tue se découvre à la recette.*
+
+## 7. Prouver qu'une fiche mord
+
+Deux gardes, et elles ne sont pas redondantes :
+
+```ts
+// (1) la fiche a bien lu quelque chose
+expect(tout.length).toBeGreaterThan(2000);
+expect(new Set(tout.map((c) => c.fichier)).size).toBeGreaterThan(20);
+```
+
+```sh
+# (2) le contre-essai : on réintroduit le défaut, la fiche DOIT rougir
+#     h1.CARRIER genré + « Réactif, clair, professionnel ? »
+#     → 2 failed, 20 passed   puis, rétabli → 22 passed
+```
+
+(1) protège du dossier renommé, qui rendrait le balayage vert **et vide** — la
+leçon d'A224 lot 5 : *une fiche à faux négatifs est pire qu'absente, parce
+qu'elle rassure*. (2) protège de l'assertion qui ne contraint rien. Les deux
+ensemble disent « j'ai lu, et ce que j'ai lu compte ».
+
+## 8. Pour aller plus loin
+
+- **Le genre dans les interfaces**: la seule parade robuste n'est pas une liste
+  de formes interdites, c'est de **ne jamais faire accorder un texte avec une
+  personne**. Qualifier l'objet (« ta livraison », « la communication ») plutôt
+  que l'individu supprime la question au lieu de la résoudre au cas par cas.
+- **ICU et le genre** : `next-intl` et `react-intl` savent faire du `select` sur
+  une variable de genre. Ce produit **ne stocke pas** le genre de ses membres, et
+  ne devrait pas commencer pour un libellé : une donnée personnelle collectée
+  pour une tournure de phrase est une donnée personnelle de trop.
+- **`Intl.ListFormat`** pour les énumérations (« réactive, claire et
+  professionnelle ») : utile le jour où ces listes se construisent, inutile
+  quand elles sont écrites à la main dans le dictionnaire.
