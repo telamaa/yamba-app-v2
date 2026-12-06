@@ -16502,6 +16502,11 @@ d'un **refus de prise en charge**. Vérifié : **tout l'est**, et correctement.
 
 Rien à proposer : la règle existe, elle est exécutée par la machine à états, et
 elle est testée.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
 | **RG-PEC-01** | Avant de cocher, le Voyageur voit **ce que l'Expéditeur a déclaré** : contenu annoncé, poids, valeur, description, photos, et le lieu de remise convenu. | **nouvelle**, appliquée |
 | **RG-PEC-02** | La référence est affichée **avant** la checklist. | **nouvelle**, appliquée |
 | **RG-PEC-03** | **Chaque case a une preuve affichée.** Une case dont la preuve manque reste cochable — le Voyageur n'est pas puni d'une donnée absente — mais l'écran ne prétend pas la lui avoir montrée. | **nouvelle**, appliquée |
@@ -16615,6 +16620,7 @@ la réservation, où les crans sont **actionnables**.
 | 5 | Chercher le suivi du voyage | il est sur la **page de la réservation**, avec ses actions |
 | 6 | Toucher le bouton « Valider la remise » | rien de ce qu'il valide n'était caché |
 | 7 | Même écran sur un petit téléphone (SE) | même verdict qu'au 2 et au 3 |
+
 # D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
 
 ## Le besoin
@@ -16673,3 +16679,80 @@ lot corrige des libellés et pose des gardes.
 | 7 | Envoyer un avis, puis rouvrir l'écran | le commentaire n'est **pas** modifiable |
 | 8 | Attendre la fin de la fenêtre | plus de geste de notation après **14 jours** ; relances reçues à J+5 et J+7 |
 | 9 | Mêmes gestes sur **le téléphone** et sur **le site** | mêmes critères, dans le même ordre, et une question par rôle des deux côtés |
+
+# D244 — Ne plus faire affaire (lot 1/2 : le socle serveur) — 06/12/2026
+
+## Le besoin
+
+Un membre qui a eu une mauvaise expérience avec un autre doit pouvoir **refuser
+la suivante**, tout de suite, sans attendre une décision de modération. Il n'y
+avait aucun moyen de le faire : le **signalement** existe et fonctionne depuis
+D68, mais il ouvre un dossier chez le support et ne protège pas son auteur de la
+prochaine rencontre.
+
+Les deux gestes répondent donc à deux questions différentes, et c'est pour cela
+qu'ils restent **deux gestes** :
+
+| | signalement (D68) | blocage (D244) |
+|---|---|---|
+| à qui il parle | au **support** | à **personne** |
+| ce qu'il demande | « regardez ce membre ou cette annonce » | « ne me proposez plus d'affaire avec lui » |
+| qui l'apprend | la cible n'apprend jamais qui l'a signalée | **personne n'apprend rien** |
+| réversible | non (c'est un événement) | **oui, d'un geste** |
+| effet automatique | **aucun** (SIG-03) | refus de toute **nouvelle** affaire |
+
+## Ce que bloquer veut dire DANS CE PRODUIT
+
+Il n'existe pas de messagerie libre sur Yamba : on ne peut écrire à quelqu'un
+que dans la conversation d'une réservation **acceptée**. Et deux membres ne se
+lient qu'à un seul endroit : quand un Expéditeur réserve le trajet d'un
+Voyageur.
+
+**Bloquer, ici, n'est donc pas « empêcher les messages » — c'est refuser toute
+nouvelle affaire.** Un blocage emprunté aux réseaux sociaux n'aurait rien à
+empêcher.
+
+## Les règles
+
+| n° | règle | état |
+|---|---|---|
+| **BLO-01** | Un blocage **ne touche jamais une livraison en cours** : la conversation, le rendez-vous, le code de livraison, l'argent et l'avis qui suivra sont intacts. Il vaut pour la suite. | **à valider** |
+| **BLO-02** | Il vaut dans les **deux sens** : aucun des deux membres ne peut ouvrir une nouvelle affaire avec l'autre. Le refus est **le même des deux côtés** et ne dit pas qui a bloqué. | **à valider** |
+| **BLO-03** | Un blocage est un **état** : le poser deux fois ne change rien et n'échoue pas ; le retirer deux fois non plus. | **à valider** |
+| **BLO-04** | **Personne n'est averti** : aucun e-mail, aucune notification, aucune trace visible pour la personne bloquée. | **à valider** |
+| **BLO-05** | Un blocage **n'est pas un signalement** : il ne compte dans aucun seuil, n'ouvre aucun dossier, n'entre dans aucun score, et le support ne le voit pas. | **à valider** |
+| **BLO-06** | Les trajets d'un membre bloqué **sortent des résultats de recherche** du membre connecté — ainsi que des compteurs. Un visiteur non connecté n'est pas filtré. | **nouveau** |
+| **BLO-07** | La **page publique** d'un membre bloqué reste lisible : c'est une page publique, et un lien partagé doit continuer de fonctionner. C'est le **geste** de réservation qui disparaît, pas l'information. | **à valider** (lot 2) |
+
+**Pourquoi « à valider »** : le produit n'avait aucune règle de blocage. Ces
+règles sont **proposées** avec leur argumentaire (entrée de registre D244), pas
+déduites d'un document existant. Les alternatives écartées y sont nommées — en
+particulier refuser le blocage pendant une livraison en cours, ce qui le
+refuserait exactement quand il compte.
+
+## Ce que cela change pour un membre
+
+| situation | avant | après |
+|---|---|---|
+| mauvaise expérience, livraison terminée | rien à faire que signaler et espérer | il bloque : plus aucune réservation possible entre eux, dans les deux sens |
+| mauvaise expérience, **livraison en cours** | — | il peut bloquer **tout de suite** ; la livraison en cours continue normalement, avec son code et son argent |
+| il cherche un trajet | les trajets du membre bloqué apparaissaient | ils n'apparaissent plus — ni dans la liste, ni dans les compteurs |
+| il change d'avis | — | il débloque, et tout revient |
+| la personne bloquée | — | **elle n'apprend rien** ; si elle tente une réservation, elle lit « une réservation avec ce Voyageur n'est pas possible » |
+
+## Tests d'acceptation
+
+| n° | geste | attendu | mesuré le 06/12 |
+|---|---|---|---|
+| 1 | bloquer un membre par son profil public | enregistré | **201** |
+| 2 | bloquer le même membre une seconde fois | aucun échec, aucun doublon, **même date** | **200**, `alreadyBlocked` |
+| 3 | bloquer un membre inexistant ou invisible | refus « membre introuvable » | **404** |
+| 4 | se bloquer soi-même | refusé | **400 `OWN_TARGET`** |
+| 5 | chercher un trajet, connecté | les trajets du membre bloqué absents, **compteur compris** | **8 → 2**, `totalCount` suit |
+| 6 | chercher un trajet, **non connecté** | rien n'est filtré | **8**, inchangé |
+| 7 | tenter de réserver son trajet | refus **avant tout débit**, et sans dire qui a bloqué | **409 `BLOCKED`**, avant l'empreinte |
+| 8 | débloquer | la liste revient vide | **200** |
+| 9 | débloquer deux fois | aucun échec | **200** |
+| 10 | chercher et réserver après déblocage | tout redevient possible | 8 trajets, le refus devient un autre |
+| 11 | une livraison **en cours** avec la personne bloquée | elle continue : conversation, rendez-vous, code, argent, avis | garanti par construction (aucune lecture de blocage dans le cycle de vie) |
+| 12 | la personne bloquée reçoit-elle quelque chose ? | **non** : aucun e-mail, aucune notification | garanti par construction (le service n'a pas de mailer) |

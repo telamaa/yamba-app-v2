@@ -37642,3 +37642,311 @@ ensemble disent « j'ai lu, et ce que j'ai lu compte ».
 - **`Intl.ListFormat`** pour les énumérations (« réactive, claire et
   professionnelle ») : utile le jour où ces listes se construisent, inutile
   quand elles sont écrites à la main dans le dictionnaire.
+
+# D244 — Mesurer ce qu'une fonctionnalité EMPÊCHE avant de l'écrire — 06/12/2026
+
+Ce chapitre porte sur une erreur qu'aucun test n'attrape : **implémenter
+correctement une fonctionnalité qui n'avait rien à faire ici.**
+
+## 1. Le piège : une fonctionnalité dont le nom vient d'ailleurs
+
+« Bloquer un membre » arrive avec tout un cahier des charges implicite, parce
+que nous l'avons tous utilisé sur dix autres produits : empêcher les messages,
+masquer le profil, cacher les publications, retirer des abonnés.
+
+Le réflexe serait d'écrire tout cela. La question à poser d'abord est :
+**qu'est-ce que cela empêcherait, ici ?**
+
+Mesure, pas supposition :
+
+```sh
+# toutes les routes membres de la messagerie
+grep -nE "^router\.(post|get|patch)" apps/message-service/src/routes/*.ts | grep -v admin
+#  → onze routes, TOUTES sous /conversations/:id/…
+grep -rn 'post("/conversations"' apps/message-service/src/routes/
+#  → aucune
+
+# où deux membres se lient-ils ?
+grep -rn --include="*.ts" "booking.create" apps/*/src | grep -v spec
+#  → un seul point : deal-request.service.ts
+```
+
+**Il n'y a pas de messagerie libre dans ce produit.** Une conversation naît d'un
+deal accepté et de rien d'autre. « Empêcher les messages » n'aurait donc rien
+empêché : du code, des écrans, des tests, pour un effet nul.
+
+> *Avant d'implémenter une fonctionnalité connue, mesurer ce qu'elle
+> empêcherait dans CE produit : son nom vient d'ailleurs, son objet non.*
+
+Le lot est passé de « une dizaine de points d'application » à **un**, et la
+définition est devenue dicible en une ligne : *bloquer, c'est refuser toute
+nouvelle affaire.*
+
+## 2. Un ÉTAT ne se traite pas comme un ÉVÉNEMENT
+
+Le dépôt avait déjà le signalement, et la tentation était de copier sa forme.
+Elle aurait été fausse sur un point précis :
+
+```ts
+// signalement — un doublon est REFUSÉ
+if (verdict.reason === "ALREADY_REPORTED") throw new ConflictError(…);
+
+// blocage — un doublon est l'ÉTAT DEMANDÉ
+if (existant) return { block: enItem(cible, existant.createdAt), alreadyBlocked: true };
+```
+
+Deux signalements sont **deux voix** dans une file de modération : le second
+compte, donc le refuser a un sens. Deux blocages sont **un seul état** : le
+second ne peut rien ajouter.
+
+Conséquence pratique, et c'est elle qui décide : *un geste que l'interface peut
+rejouer après une coupure réseau ne doit pas rendre 409.* Un écran qui a perdu
+sa réponse réessaie ; avec un 409, il afficherait une erreur sur une action qui
+a réussi.
+
+La contrainte d'unicité fait le reste, au niveau de la base :
+
+```prisma
+@@unique([blockerUserId, blockedUserId])
+```
+
+Et la réponse porte `alreadyBlocked`, avec le **201 / 200** pour le dire sans
+échouer. *Un code HTTP peut raconter ce qui s'est passé sans refuser.*
+
+## 3. Rendre un oubli IMPOSSIBLE plutôt que le tester
+
+Le filtre de recherche devait s'appliquer à quatre endroits : la liste, et les
+**trois** `where` qui servent les compteurs de facettes. Un filtre appliqué à la
+liste mais pas aux compteurs annoncerait « 8 trajets » au-dessus de six.
+
+Deux façons de s'en assurer :
+
+```ts
+// (a) un paramètre optionnel + une fiche qui vérifie les quatre appels
+function buildBaseWhere(params, opts: { ignoreMode?: boolean; exclus?: string[] } = {})
+
+// (b) un paramètre REQUIS
+function buildBaseWhere(params, membresEcartes: readonly string[], opts = {})
+```
+
+(b) a été choisi, et le compilateur a immédiatement listé les quatre appels :
+
+```
+trip-search.controller.ts(294,17): error TS2554: Expected 2-3 arguments, but got 1.
+trip-search.controller.ts(534,23): error TS2554: Expected 2-3 arguments, but got 1.
+trip-search.controller.ts(558,9):  error TS2353: 'ignoreMode' does not exist in type 'readonly string[]'
+trip-search.controller.ts(613,31): error TS2554: Expected 2-3 arguments, but got 1.
+```
+
+> *Ce qu'un contrôle requis peut attraper, il doit l'attraper* (D126). Une fiche
+> qui compte des appels se périme au cinquième ; une signature, non.
+
+La fiche garde donc la **signature** — ce qui rend l'oubli impossible — plutôt
+que chaque appel, qui n'en est que la conséquence :
+
+```ts
+expect(CODE_SEUL).toMatch(/membresEcartes: readonly string\[\],\s*\n\s*opts:/);
+```
+
+## 4. Un filtre qui ne filtre rien est une clause morte
+
+```ts
+if (membresEcartes.length > 0) where.userId = { notIn: [...membresEcartes] };
+```
+
+Sans le `if`, chaque recherche **anonyme** — c'est-à-dire le cas nominal —
+embarquerait un `notIn: []` dans sa requête Mongo. C'est correct, et c'est du
+travail pour rien à chaque appel. Même raisonnement un étage plus haut :
+
+```ts
+export async function membresEcartesPour(db, viewerId: string | null | undefined) {
+  if (!viewerId) return [];       // aucune requête pour un visiteur
+  …
+}
+```
+
+Et la fiche le vérifie en **comptant les lectures**, pas en lisant le code :
+
+```ts
+let lectures = 0;
+const db = { userBlock: { async findMany() { lectures++; return []; } } };
+await membresEcartesPour(db, null);
+expect(lectures).toBe(0);
+```
+
+> *Une régression de performance invisible ne se voit pas dans un diff ; elle se
+> compte.*
+
+## 5. Une lib partagée qui n'a besoin d'aucun alias
+
+Le dépôt a un piège documenté : *un nouvel alias `@packages/*` doit AUSSI être
+ajouté au `webpack.config.js` de chaque service consommateur* — `tsc` lit
+`tsconfig.base.json`, `nx serve` non.
+
+Il n'a pas été payé ici, parce qu'il n'y a pas de nouvel alias :
+
+```jsonc
+// tsconfig.base.json — la dernière entrée est générique
+"@packages/*": ["packages/*"]
+```
+
+Donc un dossier posé à `packages/libs/blocage/` et importé
+`@packages/libs/blocage` **se résout déjà**, côté `tsc` comme côté webpack (qui
+porte l'alias générique `"@packages": resolve(…, "../../packages")`). C'est
+exactement la forme de `@packages/libs/trust`.
+
+> La leçon de méthode : **quand un piège est documenté, la meilleure réponse
+> n'est pas de le payer proprement, c'est de regarder si le dépôt a déjà un
+> chemin qui l'évite.** Trois `webpack.config.js` n'ont pas été touchés.
+
+La séparation `index.ts` (pur) / `load.ts` (Prisma injecté) sert les fiches : les
+vingt fiches du blocage tournent **sans base**, avec une base en mémoire de
+quarante lignes.
+
+## 6. Garder un ENDROIT, pas une fonction
+
+Trois des quatre fiches de ce lot ne testent pas une fonction : elles testent
+**où** la garde est posée.
+
+```ts
+const CODE_SEUL = SOURCE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+it("elle est appelée deux fois, pas une", () => {
+  expect(CODE_SEUL.match(/await refuserSiBloques\(/g) ?? []).toHaveLength(2);
+});
+```
+
+Le dépouillement des commentaires n'est pas une précaution de style : ce fichier
+en contient plusieurs qui **citent** la règle pour l'expliquer, et une assertion
+négative les compterait. *On vise un usage, jamais une orthographe.*
+
+Et l'ordre d'exécution se garde en découpant **chaque corps** :
+
+```ts
+// ✗ premier jet — faux
+const garde = CODE_SEUL.indexOf("await refuserSiBloques(");
+expect(CODE_SEUL.indexOf("quoteOr400(")).toBeGreaterThan(garde);   // rouge sur un ordre CORRECT
+```
+
+La première occurrence d'un nom dans un fichier est sa **définition**, qui est
+au-dessus des deux méthodes. *Comparer deux positions dans un fichier ne dit
+rien de l'ordre d'exécution.* On tranche donc le corps, avec la garde de D98
+contre la tranche vide :
+
+```ts
+const corps = (nom: string) => {
+  const debut = CODE_SEUL.indexOf(`async ${nom}(`);
+  expect(debut).toBeGreaterThan(0);
+  const suite = CODE_SEUL.indexOf("\n    async ", debut + 1);
+  const tranche = CODE_SEUL.slice(debut, suite > debut ? suite : undefined);
+  expect(tranche.length).toBeGreaterThan(400);
+  return tranche;
+};
+```
+
+## 7. Le balayage qui garde une ABSENCE
+
+BLO-01 dit qu'un blocage ne touche jamais un deal vivant. Comment garder une
+absence ? En balayant les fichiers où elle doit régner :
+
+```ts
+for (const fichier of ["deal-lifecycle.service.ts", "deal-transport.service.ts", …]) {
+  lus++;
+  expect(source).not.toContain("blocage");
+}
+expect(lus).toBeGreaterThanOrEqual(3);   // un balayage qui ne balaye rien est vert pour rien
+```
+
+L'enjeu n'est pas théorique : si un blocage pouvait interrompre une livraison en
+cours, il deviendrait une **porte de sortie du paiement**. *Une fonctionnalité de
+confort qui permet d'échapper à une obligation devient un outil d'évasion.*
+
+Et la règle PURE y participe, par ce qu'elle ne reçoit pas :
+
+```ts
+export function peutBloquer(input: { blockerUserId: string; blockedUserId: string })
+```
+
+Aucun état de deal n'entre dans cette signature. Elle ne **peut** donc pas en
+dépendre — et c'est une garantie plus solide que n'importe quelle fiche.
+
+## 8. Le défaut trouvé par la fiche : un texte parfait, inatteignable
+
+Pour que le refus atteigne le client (règle du dépôt : *un refus métier porte un
+`details.code`, et ce code ATTEINT le client en production*), chaque front tient
+une **liste blanche** :
+
+```ts
+const code = e instanceof BookingApiError && KNOWN_CODES.has(e.code) ? e.code : "GENERIC";
+return t(`step4.errors.${code}`);
+```
+
+Ce sont **deux copies de plus** de la liste fermée du contrat, et rien ne les
+confrontait. La fiche écrite pour y ajouter `BLOCKED` a rougi sur autre chose :
+
+> **`ACCOUNT_DELETED` était traduit sur le site depuis A179 et absent de la liste
+> blanche.** Le serveur l'envoyait, la phrase existait — et le membre lisait
+> « une erreur est survenue ».
+
+*Un husk à l'envers.* Les husks de D242 et D243 étaient des textes qui décrivaient
+un montage disparu ; celui-ci est un texte **juste**, rendu inatteignable par une
+liste qui ne le connaissait pas. Les deux viennent de la même cause : deux
+endroits qui doivent bouger ensemble, et rien qui l'oblige.
+
+La forme de la fiche mérite d'être copiée — elle vient d'A224 lot 5 :
+
+```ts
+const EXCEPTIONS: Record<keyof typeof FRONTS, Record<string, string>> = { site: {}, telephone: {} };
+…
+const oublies = BOOKING_REQUEST_ERROR_CODES.filter((c) => !connus.has(c) && !exceptions[c]);
+expect(oublies).toEqual([]);
+// et toute exception future porte une raison de plus de vingt caractères
+```
+
+La liste d'exceptions est **vide aujourd'hui**, et elle existe quand même : elle
+transforme le prochain oubli en décision écrite. *Une exception sans raison est
+une omission déguisée.*
+
+## 9. Le vert qu'on lit n'est pas celui qu'on croit mesurer
+
+La sonde contre la pile de développement a répondu `ROUTE_NOT_FOUND` sur la
+nouvelle route, avec onze fiches vertes et un typecheck propre : le processus en
+cours servait l'**ancien** bundle.
+
+La parade est celle de D235 : rebâtir et lancer **à côté** de la pile.
+
+```sh
+npx nx run-many --target=build --projects=auth-service,trip-service,deal-service --skip-nx-cache
+cd apps/auth-service && PORT=6901 node --env-file=../../.env dist/main.js &
+```
+
+Deux détails qui ont coûté quelques minutes :
+
+- les routes d'auth-service sont montées sous **`/api`** dans son propre
+  `main.ts` (`app.use("/api", router)`), tandis que trip-service monte
+  `app.use("/trips", …)`. En passant par la passerelle on ne le voit jamais —
+  **une sonde directe doit lire le `main.ts`, pas deviner le préfixe** ;
+- `npx tsx` sur un script posé **hors du dépôt** ne résout pas `@prisma/client`,
+  et refuse le `await` de premier niveau (sortie CJS). Le profil public du
+  trajet (`GET /trips/:id/public`) donnait le slug cherché sans script du tout.
+  *Quand un outil bloque, chercher ce que l'API expose déjà.*
+
+Et la sonde finit par **rendre la base propre** : zéro ligne de blocage après le
+contre-essai. Un jeu de recette pollué par une sonde fait douter de la mesure
+suivante.
+
+## 10. Pour aller plus loin
+
+- **Les listes de blocage à grande échelle** : la lecture par paire est indexée
+  (`@@unique` + index sur `blockedUserId`), donc en O(1) ; la lecture « tous mes
+  blocages » croît avec la liste et alimente un `notIn`. Au-delà de quelques
+  centaines, un `notIn` devient coûteux et la bonne réponse n'est plus un filtre
+  mais une dénormalisation — à mesurer avant d'y toucher.
+- **Pourquoi aucune fenêtre sudo** (D65) : sudo protège l'irréversible (mot de
+  passe, e-mail, export, suppression). Un blocage se défait d'un geste, et
+  demander un code par e-mail ajouterait une attente au moment exact où le
+  membre veut que ça cesse.
+- **La page publique reste lisible** (BLO-07, à valider) : la masquer mentirait
+  sur son existence (règle 403/404 du dépôt) et un lien partagé cesserait de
+  fonctionner sans raison dicible. Un 404 apprendrait au visiteur bloqué qu'il
+  l'est — ce que BLO-02 interdit.

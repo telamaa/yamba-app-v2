@@ -138,6 +138,13 @@ export function buildOpenApiDocument() {
         delete: member({ tags: ["me"], summary: "Remove the avatar", operationId: "deleteMyAvatar", responses: memberResponses({ "200": ok("MyProfileResponse", "Removed") }) }),
       },
 
+      /* ── blocks (D244) ─────────────────────────────────────────────── */
+      "/auth/me/blocks": {
+        post: member({ tags: ["me"], summary: "Block a member — « no new deal with this person » (D244 BLO-01)", description: "targetRef = member public slug. IDEMPOTENT: 201 when the block is created, 200 with alreadyBlocked=true when it already existed — a block is a STATE, not an event. 400 OWN_TARGET, 404 invisible member. No email, no outbound event, and the blocked member is never told (BLO-04).", operationId: "createBlock", requestBody: jsonBody("CreateBlockRequest"), responses: memberResponses({ "201": ok("CreateBlockResponse", "Blocked"), "200": ok("CreateBlockResponse", "Already blocked"), "400": r400, "404": r404 }) }),
+        get: member({ tags: ["me"], summary: "Members I have blocked (D244 BLO-05)", description: "The blocks this member PLACED, never the ones they received: serving those would tell them they have been blocked. Members erased since (D63) drop out of the list.", operationId: "listBlocks", responses: memberResponses({ "200": ok("BlocksResponse", "List") }) }),
+      },
+      "/auth/me/blocks/{slug}": { delete: member({ tags: ["me"], summary: "Unblock a member (D244 BLO-03)", description: "Idempotent: unblocking what is not blocked is the requested state. Returns the REFRESHED list, because the only screen that unblocks is that list.", operationId: "removeBlock", parameters: [{ name: "slug", in: "path", required: true, schema: { type: "string" }, description: "Member public slug" }], responses: memberResponses({ "200": ok("BlocksResponse", "Updated list"), "404": r404 }) }) },
+
       /* ── reports (D68) ─────────────────────────────────────────────── */
       "/reports": { post: member({ tags: ["reports"], summary: "Report a trip or a member (D68 1A)", description: "targetRef = trip id or member public slug. 400 OWN_TARGET / REASON_NOT_ALLOWED, 404 invisible target (deleted trip, erased member, hidden page), 409 open duplicate. Acknowledgement email to the reporter; the target never learns who reported.", operationId: "createReport", requestBody: jsonBody("CreateReportRequest"), responses: memberResponses({ "201": ok("CreateReportResponse", "Recorded"), "400": r400, "404": r404, "409": r409 }) }) },
 

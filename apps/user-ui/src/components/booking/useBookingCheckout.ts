@@ -54,6 +54,11 @@ const KNOWN_CODES = new Set([
   "PAYMENT_MISMATCH",
   "PAYMENT_ALREADY_USED",
   "NEW_ACCOUNT_CAP", // D71
+  // A179 — la clé `ACCOUNT_DELETED` est traduite depuis la même PR et ne
+  // figurait PAS ici : le refus retombait sur GENERIC. Une liste blanche qui
+  // oublie un code rend sa traduction inatteignable (D244 3B).
+  "ACCOUNT_DELETED",
+  "BLOCKED", // D244 / BLO-02 — refus neutre, il ne nomme personne
   "UNAUTHENTICATED",
   "QUOTE_UNAVAILABLE",
 ]);

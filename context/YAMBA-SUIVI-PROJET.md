@@ -942,3 +942,91 @@ quatrième rappel de la leçon d'A224 lot 4, première fois sur une fiche.
 Typecheck **11/11**, tests **7/7**, i18n miroir parfait (31 domaines, 62
 fichiers). Contre-essai : réintroduire les deux formes genrées fait rougir
 **deux** fiches (la passe mécanique **et** l'épinglage) ; rétabli, 22/22.
+
+## 06/12/2026 — point 5 de l'ordre : `feat/ne-plus-faire-affaire` (D244, lot 1/2)
+
+**Point 5 sur 6** de l'ordre d'implémentation (1 tri ✅ #571, 2 prise en charge,
+3 livraison, 4 notation ✅ #580, **5 signalement + blocage**, 6 autres écrans).
+
+### L'audit sépare les deux moitiés du point
+
+| moitié | état mesuré |
+|---|---|
+| **signalement** | **complet** (D68) : motifs fermés par cible, refus nommés, file admin, seuil de revue à 3, jamais de sanction automatique. **Rien à corriger.** |
+| **blocage** | **inexistant** : ni modèle, ni route, ni écran, ni chaîne i18n |
+
+### La mesure qui redimensionne le lot
+
+**Ce produit n'a pas de messagerie libre** : les onze routes membres de
+message-service opèrent toutes sur une conversation existante, et il n'y a aucun
+`POST /conversations` — une conversation naît d'un deal **accepté**. Deux membres
+ne se lient qu'en **un seul point** du dépôt (`POST /deals` et son point d'entrée
+d'argent). Le sens inverse n'existe pas.
+
+> Donc un blocage emprunté aux réseaux sociaux — empêcher les messages — serait
+> du théâtre ici. **Bloquer, c'est refuser toute NOUVELLE affaire**, et il n'y a
+> qu'un endroit où l'empêcher.
+
+### Ce que le lot 1 livre
+
+- une collection **neuve** `UserBlock` (migration additive et réversible, aucun
+  champ ajouté à un modèle existant, et le piège §6.5 sans objet : quatre champs
+  requis, aucun filtre nullable) ;
+- `packages/libs/blocage/` (règles pures + lecture Prisma injectée) **sans
+  nouvel alias** — l'alias générique `@packages/*` la résout, donc aucun
+  `webpack.config.js` touché ;
+- trois routes membres (`POST`/`GET`/`DELETE /auth/me/blocks`), **aucune route
+  admin** : un blocage n'est pas un dossier ;
+- la garde aux **deux** points d'entrée de création, **l'argent d'abord** ;
+- le filtre de recherche, dont le paramètre est **requis** pour que les trois
+  `where` de facettes ne puissent pas l'oublier ;
+- le refus `BLOCKED` nommé dans les **quatre** dictionnaires, pour que personne
+  ne lise un code technique.
+
+### Les quatre arbitrages « À VALIDER »
+
+Le produit n'avait aucune règle de blocage : elles sont **proposées**, pas
+déduites. (1A) un blocage ne touche **jamais** un deal vivant ; (1B) il mord dans
+les **deux sens**, avec un refus **neutre** qui ne nomme personne ; (1C) il est
+**idempotent** ; (2B) la **page publique** d'un membre bloqué reste lisible.
+Argumentaires et alternatives écartées dans l'entrée de registre D244.
+
+### Le défaut trouvé en chemin
+
+**`ACCOUNT_DELETED` était traduit sur le site depuis A179 et absent de sa liste
+blanche** : le serveur l'envoyait, la phrase existait, relue et versionnée, et
+le membre lisait « une erreur est survenue ». *Un husk à l'envers : un texte
+juste, rendu inatteignable par une liste.* Corrigé, et les deux listes blanches
+sont désormais confrontées à la liste FERMÉE du contrat.
+
+### Contre-essai sur les bundles RECONSTRUITS (ports 6901/6902/6903)
+
+La pile de développement servait l'ancien code (`ROUTE_NOT_FOUND`) — *le vert
+qu'on lit n'est pas toujours celui qu'on croit mesurer.* Avec une session
+réelle : bloquer **201**, rejouer **200 + même date**, slug inconnu **404**,
+recherche du lecteur connecté **8 → 2 trajets** (`totalCount` suit), visiteur
+anonyme **8 inchangé**, `payment-intents` **409 `BLOCKED` avant toute
+empreinte**, débloquer **200** avec la liste rafraîchie, puis **8 trajets** et un
+refus qui change (`MISSING_SIZE`). Base rendue propre : **0 ligne**.
+
+### Chiffres — MESURÉS, sans cache
+
+| projet | fiches | delta |
+|---|---|---|
+| auth-service | **836** | +20 |
+| deal-service | **806** | +7 |
+| trip-service | **631** | +8 |
+| mobile | **3 501** | +7 |
+
+Typecheck **11/11**, tests **7/7**, contrats régénérés (**+80 lignes d'ajouts
+purs** sur quatre services, +289 sur auth, **0 suppression**), smoke **6/6**,
+i18n miroir parfait.
+
+### Le lot 2 du chantier
+
+Les écrans, sur iOS, Android et web : bloquer depuis la page d'un membre,
+« signaler **et** bloquer » dans la feuille de signalement, la liste des membres
+bloqués dans les réglages, et le retrait du geste de réservation sur la page
+publique d'un membre bloqué (BLO-07). **Le serveur refuse donc avant que
+l'interface n'explique, le temps d'un lot** — c'est dit, et le refus est nommé
+dans les quatre dictionnaires.
