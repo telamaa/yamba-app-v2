@@ -169,13 +169,20 @@ describe('QUI sait émettre le poids — la vérification qui manquait', () => {
 describe('le point de la pastille de filtres ne ment pas non plus', () => {
   const ecran = readFileSync(join(MOBILE, 'src/app/(tabs)/index.tsx'), 'utf8');
 
-  it('il ne compare plus le tri à une valeur qui n’est plus le défaut', () => {
+  it('il ne compare plus le tri à un LITTÉRAL, mais au défaut nommé', () => {
     // Régression introduite par D100 et trouvée ici : l'indicateur lisait
     // `sort !== 'earliest'`, vrai EN PERMANENCE depuis que le défaut est
     // `relevance`. Il annonçait un filtre posé sur un écran vierge — et un
     // indicateur toujours allumé n'est pas un indicateur (D99 3A, D100 4A).
-    expect(ecran).not.toMatch(/filtersActive\s*=\s*sort !== 'earliest'/);
-    expect(ecran).toMatch(/filtersActive\s*=\s*sort !== 'relevance'/);
+    //
+    // D237 — CETTE FICHE VISAIT L'ORTHOGRAPHE DE LA BONNE VALEUR, donc elle
+    // serait repassée au rouge au prochain changement de défaut, exactement
+    // comme le site est resté trois semaines sur l'ancien. Le littéral n'existe
+    // plus : l'état de départ ET cette comparaison lisent le même NOM, et c'est
+    // ce lien que l'on épingle. *On vise un usage, jamais une orthographe.*
+    expect(ecran).not.toMatch(/filtersActive\s*=\s*sort !== ['"]\w+['"]/);
+    expect(ecran).toMatch(/filtersActive\s*=\s*sort !== TRI_PAR_DEFAUT/);
+    expect(ecran).toMatch(/useState<SearchSort>\(TRI_PAR_DEFAUT\)/);
   });
 
   it('il compte le poids, qui est un filtre comme un autre', () => {
