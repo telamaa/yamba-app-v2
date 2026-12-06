@@ -596,3 +596,51 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+
+---
+
+## 06/12/2026 — chantier « prise en charge », lot 1 : `feat/comparer-suppose-de-montrer` (D241)
+
+Deuxième item de l'ordre d'implémentation demandé le matin (après le bug de
+tri). **Téléphone uniquement : le site n'avait rien à corriger.**
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 524 / 158** |
+| plateforme | 6 988 | **7 018** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| i18n (miroir FR/EN) | ✓ | **✓** |
+
+### Le constat
+
+L'écran demandait de cocher « le contenu correspond à la déclaration » **sans
+afficher la déclaration** : zéro occurrence de `parcel`, `description`,
+`photoUrls` ou `declaredValue` dans `pickup.tsx`. Le serveur servait tout cela
+depuis toujours ; la projection du téléphone le jetait — **septième forme du
+défaut de D102**. Et le jeu d'essai portait `declaredValueCents: 12000` depuis
+le premier jour, sans que rien ne le lise.
+
+### Ce qui n'était PAS en cause, et c'est une réponse au cadrage
+
+Les conséquences d'un **refus de prise en charge** sont **entièrement
+définies** : remboursement intégral émis avant l'écriture, réservation annulée
+avec motif, kilos libérés, réputation neutre (marque dédiée), deux événements
+et un remboursement rapproché par identifiant. Rien à proposer.
+
+### Trois recensements du dépôt ont rougi sur ce lot, et avaient raison
+
+`rangee-qui-defile` (le gabarit maison), `couleurs` (le noir de la visionneuse,
+désormais une exception nommée) et `nombres-dans-la-langue` (un `{kg}` nu, qui
+aurait écrit « 1.5 » en français). Plus `TypeScript (fiches de test)`, qui a
+refusé un jeu d'essai incomplet. *C'est ce qu'on achète en écrivant un
+recensement plutôt qu'un seuil.*
+
+### Reste du chantier « prise en charge » et au-delà
+
+| | objet |
+|---|---|
+| **confirmation par les deux parties** | le cadrage la demande ; aujourd'hui la prise en charge est un geste du **Voyageur seul** (le serveur l'exige ainsi). À arbitrer : une confirmation de l'Expéditeur changerait la machine à états. |
+| **lot 3 du cadrage initial** | la **remise du colis** à rechallenger |
+| **lots 4 à 6** | notations, signalement + blocage, écrans restants |
+| **chantier « adresses »** | lot 2b (l'écran de saisie manuelle) **attend la fusion de #577**, puis lots 3 et 4 |

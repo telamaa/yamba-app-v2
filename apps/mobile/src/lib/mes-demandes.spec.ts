@@ -80,6 +80,22 @@ describe('① la projection ne fait pas confiance à la base', () => {
       expediteur: 'Aminata D.',
       colis: { source: 'famille', code: 'CLOTHES_TEXTILE' },
       poidsKg: 5,
+      /**
+       * D241 — LA DÉCLARATION, QUE LE SERVEUR SERVAIT DÉJÀ ET QUE CE TYPE
+       * JETAIT.
+       *
+       * **Et la preuve est dans ce fichier même** : le jeu d'essai portait
+       * `declaredValueCents: 12000` depuis le premier jour — personne ne le
+       * lisait. Le voir apparaître ici est la mesure du défaut.
+       *
+       * `toEqual` sur l'objet ENTIER est le sujet de cette fiche : elle rougit
+       * dès qu'un champ apparaît sans décision, et c'est exactement ce qu'on
+       * veut d'une projection servie à un écran.
+       */
+      description: null,
+      valeurDeclareeCents: 12_000,
+      photosDeclarees: [],
+      lieuDeRemise: null,
       gainCents: 4500,
       devise: 'EUR',
       expireLe: '2026-11-28T10:00:00.000Z',
@@ -419,6 +435,63 @@ describe('⑥ le mot du colis existe dans les DEUX langues', () => {
       const source = sansCommentaires(readFileSync(join(MOBILE, fichier), 'utf8'));
       expect(source).toContain('motDuColis');
       expect(source).not.toMatch(/demande\.colis\.code/);
+    }
+  });
+});
+
+describe('⑦ D241 — LA DÉCLARATION TRAVERSE ENFIN JUSQU’AU TYPE', () => {
+  /**
+   * Le serveur sert `description`, `declaredValueCents` et `photoUrls` dans
+   * `parcel`, et `pickupPlace.label` dès ACCEPTED (D232). La projection n'en
+   * gardait que la famille et le poids — septième forme du défaut de D102 : *un
+   * champ qui traverse le réseau et meurt dans le type du client.*
+   */
+  it('elle lit les quatre champs quand le serveur les sert', () => {
+    const d = projete({
+      parcel: {
+        categoryFamily: 'CLOTHES_TEXTILE',
+        description: '  Deux robes et une paire de chaussures  ',
+        declaredValueCents: 12_000,
+        photoUrls: ['https://ik.imagekit.io/a.jpg', 'https://ik.imagekit.io/b.jpg'],
+      },
+      pickupPlace: { label: 'Gare de Lyon', details: 'devant le Relay' },
+    });
+    expect(d.description).toBe('Deux robes et une paire de chaussures');
+    expect(d.valeurDeclareeCents).toBe(12_000);
+    expect(d.photosDeclarees).toEqual([
+      'https://ik.imagekit.io/a.jpg',
+      'https://ik.imagekit.io/b.jpg',
+    ]);
+    expect(d.lieuDeRemise).toBe('Gare de Lyon');
+  });
+
+  it('elle ne lit QUE le nom du lieu — la précision reste au serveur (D232)', () => {
+    // `details` (« devant le Relay ») est servi aux deux parties d'une
+    // réservation acceptée, et il a sa place dans l'écran du rendez-vous — pas
+    // dans la référence de comparaison, qui répond à « est-ce le bon colis ? ».
+    const d = projete({ pickupPlace: { label: 'Gare de Lyon', details: 'devant le Relay' } });
+    expect(d.lieuDeRemise).toBe('Gare de Lyon');
+    expect(JSON.stringify(d)).not.toContain('Relay');
+  });
+
+  it('une base bancale ne produit jamais une vignette vide', () => {
+    // Trois populations cohabitent (site, anciennes versions, seeds) :
+    // `photoUrls` peut être absent, `null`, ou contenir des entrées vides.
+    for (const brutes of [undefined, null, [], ['', '   ', 42, null]]) {
+      const d = projete({ parcel: { photoUrls: brutes } });
+      expect(d.photosDeclarees).toEqual([]);
+    }
+  });
+
+  it('une valeur déclarée à ZÉRO est une déclaration, pas une absence', () => {
+    // L'Expéditeur a dit « ça ne vaut rien » : c'est une information pour qui
+    // engage sa responsabilité.
+    expect(projete({ parcel: { declaredValueCents: 0 } }).valeurDeclareeCents).toBe(0);
+  });
+
+  it('une description vide ou blanche vaut `null`, jamais une ligne blanche', () => {
+    for (const texte of ['', '   ', undefined, null, 7]) {
+      expect(projete({ parcel: { description: texte } }).description).toBeNull();
     }
   });
 });

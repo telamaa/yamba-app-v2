@@ -16198,3 +16198,75 @@ pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
 | 7 | Un Voyageur sans aucun avis | il apparaît **après** les Voyageurs notés, et sa carte **n'affiche pas « 0 »** |
 | 8 | Changer de tri en milieu de liste | la liste repart **du début**, jamais sur une page vide |
 | 9 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre, mêmes nombres (le tri est calculé par le serveur) |
+
+---
+
+# D241 — Comparer suppose de montrer — 06/12/2026
+
+## Le besoin
+
+Le moment de la prise en charge est celui où le Voyageur engage sa
+responsabilité : il ouvre le colis, le compare à ce que l'Expéditeur a déclaré,
+et **coche cinq cases** — dont la première dit « le contenu correspond à la
+déclaration ».
+
+**Sur le téléphone, la déclaration n'était pas affichée.** Ni la description, ni
+la valeur déclarée, ni les photos de l'Expéditeur, ni le lieu de remise
+convenu.
+
+> **On ne demande pas de comparer ce qu'on ne montre pas : on demande de
+> signer.**
+
+Le site, lui, l'affichait déjà — et sur grand écran la carte reste visible
+pendant toute la vérification. C'est donc **l'écran qu'on tient debout devant
+l'Expéditeur** qui en montrait le moins.
+
+## Ce qui N'ÉTAIT PAS en cause — et vaut d'être dit
+
+Le cadrage demandait de signaler ce qui n'est pas défini dans les conséquences
+d'un **refus de prise en charge**. Vérifié : **tout l'est**, et correctement.
+
+| | |
+|---|---|
+| l'argent | **remboursement intégral** de l'Expéditeur, émis **avant** l'écriture en base (A40 / D39) |
+| la réservation | passe en **annulée**, fermée par le Voyageur, avec le **motif** enregistré |
+| les kilos | **libérés** sur le trajet |
+| la réputation | le refus est un fait **neutre** : une marque spéciale l'exclut du décompte, et les deux parties sont recalculées |
+| la trace | deux événements (`pickup_refused`, `refund_issued`) et le remboursement rapproché par son identifiant |
+
+Rien à proposer : la règle existe, elle est exécutée par la machine à états, et
+elle est testée.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-PEC-01** | Avant de cocher, le Voyageur voit **ce que l'Expéditeur a déclaré** : contenu annoncé, poids, valeur, description, photos, et le lieu de remise convenu. | **nouvelle**, appliquée |
+| **RG-PEC-02** | La référence est affichée **avant** la checklist. | **nouvelle**, appliquée |
+| **RG-PEC-03** | **Chaque case a une preuve affichée.** Une case dont la preuve manque reste cochable — le Voyageur n'est pas puni d'une donnée absente — mais l'écran ne prétend pas la lui avoir montrée. | **nouvelle**, appliquée |
+| **RG-PEC-04** | Les photos de la déclaration **s'agrandissent en plein écran**. Une vignette ne permet pas de comparer un colis. | **nouvelle**, appliquée |
+| **RG-PEC-05** | Un champ que l'Expéditeur n'a pas rempli **n'est pas affiché** — jamais une étiquette suivie d'un tiret. | **nouvelle**, appliquée |
+| **RG-PEC-06** | Une **valeur déclarée à zéro est affichée** (c'est une déclaration) ; un **poids à zéro ne l'est pas** (ce n'est pas un colis). | **nouvelle**, appliquée |
+| **RG-PEC-07** | Le **nom** du lieu de remise est affiché ; sa précision reste au régime de D232. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : aucun champ en base, aucune route. Les quatre informations
+étaient **déjà servies** par l'API — c'est l'application qui ne les lisait pas.
+
+## Tests d'acceptation — iOS et Android
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir une prise en charge | **« Ce que {prénom} a déclaré »** apparaît **au-dessus** de la checklist |
+| 2 | Lire la section | contenu annoncé, poids, valeur déclarée, description, photos, lieu convenu |
+| 3 | Toucher une photo | elle s'ouvre **en plein écran**, entière (non rognée) |
+| 4 | Fermer la photo | on revient à l'écran **sans perdre les cases déjà cochées** |
+| 5 | Plusieurs photos | « Photo 2 sur 3 » est annoncé, et la rangée **défile jusqu'au bord** |
+| 6 | Une réservation sans description | la ligne **n'apparaît pas** (pas de tiret) |
+| 7 | Une réservation sans photo | aucune rangée vide |
+| 8 | Une valeur déclarée à 0 € | **affichée** |
+| 9 | Basculer en anglais | poids et montant écrits **dans la langue** (« 1.5 kg », pas « 1,5 ») |
+| 10 | Thème sombre | la section et les vignettes restent lisibles ; le plein écran reste noir |
+| 11 | VoiceOver / TalkBack sur une vignette | « Photo 1 sur 3 », et le bouton de fermeture est nommé |
+| 12 | Comparer avec **le site** | les mêmes champs, dans le même ordre |

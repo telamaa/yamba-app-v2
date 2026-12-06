@@ -98,6 +98,26 @@ export type DemandeDeLaListe = {
    */
   colis: FamilleDuColis;
   poidsKg: number | null;
+  /**
+   * ── D241 — CE QUE LE VOYAGEUR DOIT COMPARER ────────────────────────────
+   *
+   * Le serveur SERT tout ceci à la vue Voyageur depuis toujours
+   * (`toParcelSnapshot` : `description`, `declaredValueCents`, `photoUrls` ;
+   * `pickupPlace` révélé dès `ACCEPTED` par D232). Ce type n'en gardait que
+   * la famille et le poids : **le reste traversait le réseau et mourait au
+   * `JSON.parse`** — la phrase est déjà écrite trois champs plus bas, pour
+   * `peutNoter`, et c'est la septième fois.
+   *
+   * Conséquence à l'écran : la prise en charge demandait de cocher « le
+   * contenu correspond à la déclaration » **sans montrer la déclaration**.
+   * *On ne demande pas de comparer ce qu'on ne montre pas : on demande de
+   * signer.*
+   */
+  description: string | null;
+  valeurDeclareeCents: number | null;
+  photosDeclarees: readonly string[];
+  /** Le NOM du lieu de remise convenu (« Gare de Lyon »), ou `null`. */
+  lieuDeRemise: string | null;
   /** CE QUE LE VOYAGEUR GAGNE. Jamais le total payé par l'Expéditeur. */
   gainCents: number | null;
   devise: string;
@@ -143,6 +163,20 @@ function texte(valeur: unknown): string {
 
 function nombreOuNull(valeur: unknown): number | null {
   return typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null;
+}
+
+/**
+ * D241 — une liste de textes, **les vides retirés**.
+ *
+ * La base porte des réservations écrites par le site, par d'anciennes versions
+ * et par des seeds : `photoUrls` peut être absent, `null`, ou contenir des
+ * entrées vides. Une URL vide donnerait un carré gris que personne ne peut
+ * agrandir — *une vignette qui ne montre rien occupe la place de celle qui
+ * montre quelque chose.*
+ */
+function textes(valeur: unknown): readonly string[] {
+  if (!Array.isArray(valeur)) return [];
+  return valeur.filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
 }
 
 function objet(valeur: unknown): Record<string, unknown> {
@@ -191,6 +225,13 @@ export function demandeDeLApi(brut: unknown): DemandeDeLaListe | null {
     expediteur: nomCourt(objet(demande.shipper)),
     colis: colisDuParcel(parcel),
     poidsKg: nombreOuNull(pricing.weightKg),
+    description: texte(parcel.description).trim() || null,
+    valeurDeclareeCents: nombreOuNull(parcel.declaredValueCents),
+    photosDeclarees: textes(parcel.photoUrls),
+    // D232 — le NOM du lieu est public ; sa précision ne l'est pas, et le
+    // serveur ne la sert qu'à partir d'ACCEPTED. On lit le nom, rien de plus :
+    // ce qu'on affiche ici répond à « suis-je au bon endroit ? ».
+    lieuDeRemise: texte(objet(demande.pickupPlace).label).trim() || null,
     gainCents: nombreOuNull(pricing.transportCents),
     devise: texte(pricing.currencyCode) || 'EUR',
     expireLe: statut === 'PENDING' ? texte(demande.expiresAt) || null : null,
