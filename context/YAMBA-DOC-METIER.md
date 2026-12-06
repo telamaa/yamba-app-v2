@@ -16341,3 +16341,77 @@ ferme au geste natif, sans perdre l'état.
 | 7 | Un brouillon **sans date** | il reste dans « À finaliser », et n'apparaît **jamais** en tête de « En ligne » |
 | 8 | Lire le compteur en haut de l'écran | il ne compte **pas** les trajets partis |
 | 9 | Comparer la liste **site** et la liste **téléphone** pour le même compte | **mêmes sections, même ordre** (seuls les titres diffèrent — voir « à valider ») |
+
+---
+
+# D239 — L'adresse structurée par le relais — 06/12/2026
+
+## Le besoin
+
+Partout où l'utilisateur saisit une adresse, le produit doit pouvoir proposer
+une **autocomplétion** et, à défaut, une **saisie manuelle structurée** (rue,
+complément, code postal, ville, pays). Pour cela il faut d'abord que le serveur
+sache **rendre** une adresse découpée — ce qu'il ne faisait pas, alors qu'il la
+**recevait déjà** de Google à chaque appel.
+
+Ce lot ne change **aucun écran** : il ouvre la porte aux trois suivants.
+
+## L'inventaire des champs d'adresse (livré, aucun fichier modifié)
+
+| Champ | Téléphone | Site | Sert à un calcul ? |
+|---|---|---|---|
+| Recherche : villes | autocomplétion **par le relais** | autocomplétion **dans le navigateur** | oui (corridor, facettes) |
+| Publication : villes | relais | navigateur | oui (corridor, prix, heures) |
+| Publication : **lieu d'échange** | relais | **relais** | oui (cohérence de ville, zone publique) |
+| Profil : pays + ville | relais | navigateur | non |
+| Alertes : villes | relais | navigateur | oui (appariement) |
+| « Devenir Voyageur » : adresse principale | **absent** | navigateur | non — seuls ville et pays sont affichés |
+| Paiement par carte | champ natif **Stripe** | tunnel Stripe | — **tiers, exclu** |
+| Versements / identité | **Stripe Connect** | idem | — **tiers, exclu** |
+
+**Compté : 10 montages de l'autocomplétion « navigateur » dans 6 composants du
+site, contre 1 seul qui passe par le relais.**
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-01** | Une adresse choisie est rendue **découpée** par le serveur : rue, code postal, ville, région, pays (codes ISO), coordonnées, adresse formatée. | **nouvelle**, appliquée |
+| **RG-ADR-02** | Un composant que Google ne donne pas vaut **`null`**, jamais une chaîne vide — un champ de formulaire rempli d'un espace invisible fait croire à une saisie. | **nouvelle**, appliquée |
+| **RG-ADR-03** | Un code région n'est servi **que** s'il peut être complet (`FR-IDF`). Sans code pays, rien n'est rendu. | **nouvelle**, appliquée |
+| **RG-ADR-04** | La ville d'un lieu se lit dans cet ordre : la ville, puis la commune, puis le nom affiché (pour un aéroport). **Une seule chaîne de repli pour les deux fronts.** | **nouvelle**, appliquée |
+| **RG-ADR-05** | **Le destinataire d'une réservation n'a pas d'adresse** : la remise se fait à un lieu d'échange du trajet. | **constatée et confirmée** — voir le challenge |
+| — | **L'adresse de rue du Voyageur (« Devenir Voyageur ») n'a aucun consommateur** : le produit n'affiche que « ville, pays ». Lui donner un usage (pré-remplissage Stripe, facturation) ou **cesser de la collecter**. | **à valider** |
+
+## Les points où je challenge la demande
+
+**① « L'adresse du destinataire » n'existe pas, et ne devrait pas exister.** Le
+destinataire porte prénom, nom, téléphone, e-mail — **pas de rue**. Yamba est un
+service **de lieu à lieu** : le colis se remet à un lieu d'échange choisi parmi
+ceux du trajet. Ajouter une adresse de destinataire coûterait un changement de
+modèle (une livraison à domicile que le Voyageur n'a jamais promise), une
+obligation RGPD sur la donnée **d'un tiers**, et une promesse d'écran que rien
+n'exécute.
+
+**② « Facturation » et « KYC » ne sont pas des champs à nous** : identité et
+compte bancaire passent par l'onboarding hébergé de Stripe, la carte par son
+champ natif. C'est exactement l'exclusion posée dans la demande.
+
+**③ Ne pas géocoder une adresse saisie à la main.** Une adresse est tapée
+**parce que Google ne la connaît pas** : le géocodage rendrait le plus souvent le
+centre de la ville, c'est-à-dire une coordonnée **plausible et fausse**.
+Vérifié, rien n'en dépend : la cohérence de ville se juge sur la **ville**
+(saisie, structurée), le prix est **au kilo par corridor** et n'utilise aucune
+distance, la carte est refusée depuis D233, et la zone publique reste le rayon
+déclaré. **Donc aucune API supplémentaire à activer et aucun coût Google de
+plus.**
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Choisir « Gare de Lyon » dans l'autocomplétion | le serveur rend **« 20 Boulevard Diderot », 75012, Paris, Île-de-France, FR-IDF, FR** |
+| 2 | Choisir une **ville** (« Paris ») | ni rue, ni code postal, ni région — **`null`**, pas de valeur inventée |
+| 3 | Choisir un **aéroport** | la ville vaut le nom affiché, jamais une chaîne vide |
+| 4 | Choisir un lieu dont Google ne donne pas la région | **aucun code région** plutôt qu'un code tronqué |
+| 5 | Lire la réponse de `GET /places/details` | les mêmes champs que le contrat, ni plus ni moins |
