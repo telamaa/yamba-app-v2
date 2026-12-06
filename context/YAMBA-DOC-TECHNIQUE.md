@@ -39699,6 +39699,136 @@ la règle du composant serait le bon geste — lot à part.
 | on remet `sort !== "earliest"` sur le site | `ecran-sans-mensonge` — « la pastille se compare au défaut » |
 
 Dans les deux cas : rouge avec le défaut, vert sans.
+# D238 — Un trajet parti n'est plus « En ligne » — 06/12/2026
+
+> Branche `fix/un-trajet-parti-nest-plus-en-ligne`. Lot **4 de 4** — le dernier
+> du chantier « tri ». Indépendante des trois autres, elle part de `dev`.
+
+## Ce qui a été lu
+
+Les deux fronts rangeaient les mêmes trajets dans des sections différentes :
+
+| statut | téléphone | site |
+|---|---|---|
+| `PUBLISHED`, départ à venir | « En ligne » | « À venir » |
+| `PUBLISHED`, départ **passé** | **« En ligne »** | « Historique » |
+| `PAUSED` | **« En ligne »** | « À finaliser » |
+
+Les deux cases en gras sont des affirmations fausses, et la première est
+aggravée par le tri : **la section « En ligne » est triée par date croissante,
+donc les trajets déjà partis étaient tout en haut.** Le Voyageur ouvrait sa
+liste sur ce qu'il ne peut plus vendre.
+
+> **Un trajet parti n'est pas en ligne** : la recherche l'exclut déjà
+> (`departureAt >= now`), donc l'écran du Voyageur affirmait une visibilité que
+> le serveur refusait.
+
+**Et la fenêtre n'est pas de 24 heures.** On pourrait croire le défaut borné par
+`complete-trips.cron.ts` (03:15, 24 h après l'arrivée) : il **saute tout trajet
+portant une réservation vivante**. Un trajet parti avec un deal en cours reste
+`PUBLISHED` sans limite de temps.
+
+> *Un défaut qu'on croit borné par une tâche planifiée se vérifie en lisant la
+> condition de cette tâche.*
+
+## Pourquoi `PAUSED` rejoint « À finaliser »
+
+Un trajet en pause est **invisible des Expéditeurs** : le dire « en ligne » est
+le même mensonge. Et la question à laquelle répond la première section est
+*« que me reste-t-il à faire pour que ce trajet existe ? »* — un brouillon et une
+pause y répondent pareil : **un geste**. Le classement du site avait raison.
+
+## La règle devient un module pur, dupliqué à l'octet
+
+`sections-de-trajets.ts` — **huitième paire** après `pricing-example`,
+`search-facets`, `parcel-weight`, `price-gauge`, `bag-products`,
+`exchange-radius` et `exchange-places`.
+
+```ts
+export function sectionDuTrajet(trajet: TrajetAClasser, maintenant: Date): SectionDeTrajet {
+  if (trajet.statut === 'DRAFT' || trajet.statut === 'PAUSED') return 'aFinaliser';
+  if (trajet.statut === 'PUBLISHED' && !departEstPasse(trajet.dateDepart, maintenant)) {
+    return 'enLigne';
+  }
+  return 'passes';
+}
+```
+
+**Trois fiches, trois rôles différents** :
+
+| fiche | ce qu'elle garde |
+|---|---|
+| `mes-trajets.spec.ts` ⑤ | l'**égalité** des deux copies, octet pour octet |
+| `mes-trajets.spec.ts` ③④ | le **comportement**, côté téléphone |
+| `user-ui/.../sections-de-trajets.spec.ts` | le **comportement**, côté site |
+
+La première ne suffit pas : *une comparaison octet pour octet garde l'égalité de
+deux fichiers, jamais le comportement d'une règle — une règle fausse des deux
+côtés resterait verte* (A224). Et une quatrième assertion exige que **les deux
+écrans consomment** le module : *un module partagé que personne n'importe est un
+commentaire* (D110).
+
+## Deux défauts propres au site tombent avec le déménagement
+
+```ts
+// avant
+const byDate = (a, b) => (b.departureDateLocal ?? "").localeCompare(a.departureDateLocal ?? "");
+map.upcoming.sort((a, b) => (a.departureDateLocal ?? "").localeCompare(b.departureDateLocal ?? ""));
+```
+
+1. **Le tri ignorait l'heure** : deux trajets du même jour sortaient dans l'ordre
+   du serveur, c'est-à-dire par date de **création**.
+2. **Une date absente valait la chaîne vide**, qui remonte **première** en ordre
+   croissant — un trajet sans date s'affichait **avant le prochain départ**.
+
+> **Une clé de tri qui vaut la chaîne vide ne trie pas : elle met en tête.**
+
+La clé complète désormais l'heure manquante à minuit — sans quoi
+« 2026-12-09 » se compare à « 2026-12-09T08:00 » comme un **préfixe**, donc
+gagne toujours — et une date absente passe en dernier **dans les deux sens**.
+
+Et `isTripPastDeparture` **délègue** : ses **trois** appelants du site
+(`MyTripsList`, `HomeClient`, `my-deals.adapter`) partagent enfin une seule
+règle. *Une règle à trois appelants et deux implémentations finit par en avoir
+deux comportements.*
+
+## Trois arbitrages écrits
+
+- **On juge le JOUR, pas la minute.** Basculer à l'heure exacte ferait
+  disparaître le trajet **pendant que le Voyageur est à l'aéroport**, au moment
+  où il a besoin de sa fiche.
+- **Une date absente ou illisible n'est pas un départ passé.** Un brouillon sans
+  date attend une saisie. *Dans le doute, l'option qui reste juste si la réponse
+  est l'inverse.*
+- **Un statut inconnu tombe dans « passés »** : l'historique ne promet rien.
+
+## Refusé pour ce lot : renommer les sections
+
+Le téléphone dit « À finaliser / En ligne / Passés », le site « À finaliser /
+À venir / Historique ». Maintenant que les règles sont alignées, ce sont deux
+noms pour le même contenu. Le triplet du téléphone est **plus cohérent** (trois
+états, là où le site mêle un état et un temps) — c'est la recommandation, écrite
+dans le module. Mais renommer une section est **visible**, et *un effet
+d'interface ne se raisonne pas, il se REGARDE* (D98) : il attend un écran, pas
+une PR de tri.
+
+## Trouvé en chemin : une fiche à retard
+
+`mes-trajets.spec.ts` datait son trajet par défaut du **2026-11-28**, déjà
+passé. Depuis que la section dépend du départ, cette fiche aurait changé de
+**sens** sans qu'un commit n'y soit pour rien. Date figée loin dans le futur,
+horloge **injectée** partout.
+
+> **Une fiche qui dépend de la date du jour est une fiche à retard.**
+
+## Contre-essai joué
+
+On remet l'ancienne règle (statut seul) dans le module partagé :
+
+| front | avec le défaut | sans |
+|---|---|---|
+| téléphone | **5 échecs** / 32 | 32 ✅ |
+| site | **4 échecs** / 18 | 18 ✅ |
 
 ---
 
@@ -39966,6 +40096,13 @@ l'expliquer.
 | plateforme | 6 960 | **6 968** |
 | typecheck | 11/11 | **11/11** |
 | tests, tous projets | 7/7 | **7/7** |
+| mobile | 3 494 / 157 | **3 505 / 157** |
+| user-ui | 977 / 60 | **995 / 61** |
+| plateforme | 6 960 | **6 989** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| builds des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **inchangés** |
 | mobile | 3 494 / 157 | **3 538 / 159** |
 | plateforme | 6 988 | **7 032** |
 | typecheck | 11/11 | **11/11** |
