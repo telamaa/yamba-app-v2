@@ -21,11 +21,36 @@
 
 /* ── Le prix au kilo ───────────────────────────────────────────────────── */
 
-export const PRIX_MIN_PAR_KG = 5;
+/**
+ * D227 (1A) — LE PLANCHER PASSE DE 5 À 3 €/kg, et c'est une borne MÉTIER.
+ *
+ * Mesuré : sur un corridor domestique européen, la médiane du marché vaut
+ * 3,2 €/kg et le haut de fourchette 3,67 — donc **aucun prix saisissable
+ * n'était dans le marché**, et la jauge ne pouvait rendre qu'un seul verdict.
+ *
+ * Lequel des deux nombres avait tort ? Le dépôt répond lui-même : l'en-tête de
+ * `@packages/pricing` déroule l'exemple qui a JUSTIFIÉ D81 — « à 3,50 €/kg il
+ * vaut 8,05 €, l'économie d'hier au centime près ». *Le prix de référence du
+ * moteur de prix était interdit par le formulaire qui le règle.*
+ *
+ * Pas plus bas que 3 : c'est la borne basse de `DOMESTIC_MIN` dans la table des
+ * corridors, donc la fourchette conseillée devient atteignable partout, y
+ * compris sur le corridor le moins cher — et `fourchetteAtteignable` le
+ * BALAIE, au lieu de le supposer.
+ */
+export const PRIX_MIN_PAR_KG = 3;
 export const PRIX_MAX_PAR_KG = 20;
 export const PRIX_PAS_PAR_KG = 0.5;
 
-/** Les tarifs les plus souvent affichés — des repères, pas une contrainte. */
+/**
+ * Les tarifs de REPLI — ceux que l'on propose quand aucun corridor n'est connu.
+ *
+ * Quand il l'est, l'écran propose à la place les trois repères du corridor
+ * (`valeursConseillees` dans `price-gauge.ts`) : mesurées contre une médiane
+ * domestique de 3,2 €/kg, ces quatre valeurs fixes valaient entre 2,5 et 4,7
+ * fois le marché. *Une valeur d'usage qui ne tient compte d'aucun corridor est
+ * un raccourci vers le hors-marché.*
+ */
 export const PRIX_USUELS_PAR_KG = [8, 10, 12, 15] as const;
 
 /* ── La capacité ───────────────────────────────────────────────────────── */

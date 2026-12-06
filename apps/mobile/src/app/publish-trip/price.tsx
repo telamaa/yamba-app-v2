@@ -16,16 +16,20 @@
  *    rapporter. Un Voyageur qui ne voit pas ce que son tarif produit n'a
  *    aucune raison de le monter.
  *
- * ③ CE QUI N'EST PAS LÀ, ET POURQUOI — la fourchette du marché. Le site
- *    affiche une jauge « prix juste » (basse / médiane / haute) calculée par
- *    corridor : `suggestPricePerKg` a besoin du CODE PAYS et des
- *    COORDONNÉES des deux villes. Le relais Places (A211) ne rend ni l'un ni
- *    l'autre — il ne sert que deux chaînes (`CitySuggestion`). Afficher la
- *    jauge quand même, c'est montrer la MÊME médiane sur tous les corridors,
- *    c'est-à-dire un repère qui a l'air d'en être un : exactement le défaut
- *    de D100. Elle arrivera quand le relais rendra le pays (décision à
- *    prendre : `/places/details` avec le même jeton de session, facturé dans
- *    la session Google, ou le code pays ajouté à l'autocomplétion).
+ * ③ LA JAUGE EST TOUJOURS LÀ (D227). D111 ter l'avait rendue possible en
+ *    obtenant le code pays ; D227 la rend UTILE. Elle s'affichait jusqu'ici
+ *    seulement quand le corridor était connu — et quand il l'était, elle ne
+ *    pouvait rendre qu'un seul verdict, parce que le plancher de saisie
+ *    (5 €/kg) était au-dessus du haut de fourchette d'un corridor domestique
+ *    (3,67). Le plancher est passé à 3, et le corridor inconnu s'affiche
+ *    désormais marqué « Estimation » plutôt que de se taire : *ce qui
+ *    trompait n'était pas le chiffre de repli, c'était son silence sur sa
+ *    nature.*
+ *
+ * ④ CE QUE L'EXPÉDITEUR PAIERA est écrit, sous la jauge. Le Voyageur n'arbitre
+ *    pas un revenu, il arbitre entre un revenu et une PROBABILITÉ de demande —
+ *    et celle-ci dépend du prix vu d'en face, commission comprise (D16 : elle
+ *    est payée par l'Expéditeur EN SUS, le prix du Voyageur est déjà son net).
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -42,6 +46,8 @@ import { Brand, Spacing } from '@/constants/theme';
 import { intlTagFor } from '@/lib/number-format';
 import {
   BILLING_FLOOR_KG,
+  PRICING_EXAMPLE_PARAMS,
+  estimateShipperTotalCents,
   formatAmountFromCents,
   formatMoney,
   formatMoneyCompact,
@@ -52,10 +58,15 @@ import { setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import { sauvegarderLeBrouillon } from '@/lib/publish-sauvegarde';
 import {
   arrondiCommercial,
-  fourchetteDuCorridor,
-} from '@/lib/publish-price-suggestion';
+  positionnementDuPrix,
+  valeursConseillees,
+} from '@/lib/price-gauge';
+import { fourchetteDuCorridor } from '@/lib/publish-price-suggestion';
 import {
   CAPACITES_USUELLES_KG,
+  PRIX_MAX_PAR_KG,
+  PRIX_MIN_PAR_KG,
+  PRIX_PAS_PAR_KG,
   PRIX_USUELS_PAR_KG,
   cranCapacite,
   cranPrix,
@@ -123,10 +134,14 @@ export default function PublishPriceScreen() {
    * D111 ter — LA FOURCHETTE DU MARCHÉ.
    *
    * Elle se lit sur les deux codes pays et la distance, que `places/details`
-   * a posés dans le brouillon au moment où les villes ont été choisies. Si
-   * aucun des deux n'est connu (saisie libre, service muet), `precis` est
-   * faux et la jauge ne s'affiche PAS : une médiane de repli serait la même
-   * sur tous les corridors, c'est-à-dire un repère qui a l'air d'en être un.
+   * a posés dans le brouillon au moment où les villes ont été choisies.
+   *
+   * D227 — quand aucun des deux n'est connu (saisie libre, service muet),
+   * `precis` est faux et la jauge s'affiche QUAND MÊME, marquée
+   * « Estimation ». C'est l'inverse de ce que D111 ter avait décidé, et le
+   * retournement est motivé : se taire laissait le Voyageur sans aucun repère,
+   * ce que D111 ter voulait précisément corriger — *ce qui trompait n'était
+   * pas le chiffre, c'était son silence sur sa nature.*
    */
   const fourchette = useMemo(
     () =>
@@ -137,6 +152,49 @@ export default function PublishPriceScreen() {
       }),
     [draft.depart, draft.arrivee, draft.mode, draft.sousType, draft.dateDepart]
   );
+
+  /**
+   * UN SEUL APPEL REND TOUT CE QUE LA JAUGE AFFICHE — zone, repère, zone
+   * peinte, prix conseillé. L'écran ne recalcule rien : deux calculs du même
+   * nombre, c'est deux occasions de diverger.
+   */
+  const positionnement = useMemo(
+    () =>
+      positionnementDuPrix(prix, fourchette, {
+        min: PRIX_MIN_PAR_KG,
+        max: PRIX_MAX_PAR_KG,
+        pas: PRIX_PAS_PAR_KG,
+      }),
+    [prix, fourchette]
+  );
+
+  /**
+   * LES REPÈRES SOUS LE PAS-À-PAS SUIVENT LE CORRIDOR.
+   *
+   * Les quatre valeurs fixes (8, 10, 12, 15 €/kg) valaient entre 2,5 et 4,7
+   * fois la médiane d'un corridor domestique : *une valeur d'usage qui ne
+   * tient compte d'aucun corridor est un raccourci vers le hors-marché.* Elles
+   * restent la liste de REPLI, pour ne jamais rendre une rangée vide.
+   */
+  const repères = useMemo(
+    () =>
+      fourchette.precis
+        ? valeursConseillees(fourchette, {
+            min: PRIX_MIN_PAR_KG,
+            max: PRIX_MAX_PAR_KG,
+            pas: PRIX_PAS_PAR_KG,
+          })
+        : PRIX_USUELS_PAR_KG,
+    [fourchette]
+  );
+
+  /**
+   * CE QUE L'EXPÉDITEUR PAIERA pour le colis de référence (2 kg, D33).
+   * Commission comprise (D16 : elle s'ajoute AU-DESSUS du prix du Voyageur,
+   * qui est déjà son net — c'est pourquoi le gain de la barre du bas ne
+   * change pas d'un centime ici).
+   */
+  const coutExpediteur = estimateShipperTotalCents(Math.round(prix * 100));
 
   const manques = manquesOffre(draft);
 
@@ -185,30 +243,46 @@ export default function PublishPriceScreen() {
           onStepAction={(sens) => setPublishDraft({ prixParKiloEur: cranPrix(prix, sens) })}
         />
         <ValeursUsuelles
-          valeurs={PRIX_USUELS_PAR_KG}
+          valeurs={repères}
           choisie={draft.prixParKiloEur}
           // « 8 €/kg » × 4 débordait sur deux lignes (le dernier orphelin).
           // L'unité est déjà sous le pas-à-pas : la pastille garde le symbole.
-          libelle={(valeur) => formatMoneyCompact(valeur, tag)}
+          // Le repère CONSEILLÉ se nomme : c'est lui, le « bouton pour
+          // appliquer le prix conseillé » — un second bouton qui ferait la
+          // même chose à 40 px de là serait du bruit (leçon de la carte de
+          // gain, retirée de cet écran pour la même raison).
+          libelle={(valeur) =>
+            fourchette.precis && Math.abs(valeur - positionnement.conseille) < 0.005
+              ? t('price.advisedChip', { value: formatMoneyCompact(valeur, tag) })
+              : formatMoneyCompact(valeur, tag)
+          }
           onPickAction={(valeur) => setPublishDraft({ prixParKiloEur: ramenePrix(valeur) })}
         />
-        {fourchette.precis ? (
-          <PriceGauge
-            prix={prix}
-            fourchette={fourchette}
-            marketLabel={t('price.market', { median: formatPerKg(fourchette.mediane, tag) })}
-            verdictLabels={{
-              bas: t('price.verdictBas'),
-              juste: t('price.verdictJuste'),
-              haut: t('price.verdictHaut'),
-            }}
-            accessibilityLabel={t('price.gaugeLabel', {
-              low: formatMoney(fourchette.bas, tag),
-              high: formatPerKg(fourchette.haut, tag),
-              price: formatPerKg(prix, tag),
-            })}
-          />
-        ) : null}
+        <PriceGauge
+          positionnement={positionnement}
+          zoneLabel={t(`price.zone.${positionnement.zone}`)}
+          conseilLabel={t(`price.advice.${positionnement.zone}`)}
+          fourchetteLabel={t('price.advisedRange', {
+            low: formatMoney(fourchette.bas, tag),
+            high: formatPerKg(fourchette.haut, tag),
+          })}
+          estimationLabel={t('price.estimation')}
+          accessibilityLabel={t('price.gaugeLabel', {
+            price: formatPerKg(prix, tag),
+            zone: t(`price.zone.${positionnement.zone}`),
+            low: formatMoney(fourchette.bas, tag),
+            high: formatPerKg(fourchette.haut, tag),
+          })}
+        />
+
+        {/* D227 ④ — le prix vu d'EN FACE. Le gain de la barre du bas ne bouge
+            pas : la commission est payée par l'Expéditeur en sus (D16). */}
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('price.shipperPays', {
+            kg: PRICING_EXAMPLE_PARAMS.exampleWeightKg,
+            total: formatMoneyFromCents(coutExpediteur.totalCents, tag),
+          })}
+        </ThemedText>
 
         {/* D81 — le plancher est en KILOS : c'est la seule formulation vraie
             sur tous les corridors, et elle appartient à l'écran où le tarif se

@@ -279,12 +279,25 @@ export function FairPriceGauge({
   price,
   suggestion,
   verdict,
+  advised,
+  onApplyAdvisedAction,
   labels,
 }: {
   price: number | "";
   suggestion: PriceSuggestion;
   verdict: FairPriceVerdict | null;
-  labels: { low: string; median: string; high: string; ok: string; tooLow: string; tooHigh: string };
+  /** D227 — le prix conseillé, DÉJÀ ramené à un cran du champ. */
+  advised: number;
+  onApplyAdvisedAction: (value: number) => void;
+  labels: {
+    low: string;
+    median: string;
+    high: string;
+    zone: string;
+    advice: string;
+    apply: string;
+    estimate: string;
+  };
 }) {
   const tag = intlTagFor(useLocale());
   const span = suggestion.high - suggestion.low;
@@ -297,12 +310,12 @@ export function FairPriceGauge({
   const highPct = pct(suggestion.high);
 
   const verdictClass =
-    verdict === "low"
+    verdict === "bas"
       ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-      : verdict === "high"
+      : verdict === "haut"
         ? "text-slate-900 dark:text-mango-on-dark"
         : "text-teal-700 dark:text-teal-400";
-  const verdictBg = verdict === "high" ? MANGO_10 : verdict === "ok" ? TEAL_10 : undefined;
+  const verdictBg = verdict === "haut" ? MANGO_10 : verdict === "juste" ? TEAL_10 : undefined;
 
   return (
     <div className="mt-4">
@@ -344,17 +357,40 @@ export function FairPriceGauge({
         )}
       </div>
 
-      {/* hauteur stable : repères (pt-1) + badge */}
-      <div className="mt-6 flex min-h-[28px] items-center">
+      {/* hauteur stable : repères (pt-1) + badge. D227 — le badge porte le NOM
+          de la zone, jamais sa seule couleur, et la phrase dessous dit sa
+          CONSÉQUENCE : un repère sans conséquence est une décoration. */}
+      <div className="mt-6 flex min-h-[28px] flex-wrap items-center gap-2">
         {verdict && (
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-semibold ${verdictClass}`}
             style={verdictBg ? { backgroundColor: verdictBg } : undefined}
           >
-            {verdict === "low" ? labels.tooLow : verdict === "high" ? labels.tooHigh : labels.ok}
+            {labels.zone}
+          </span>
+        )}
+        {!suggestion.precise && (
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-[12px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            {labels.estimate}
           </span>
         )}
       </div>
+
+      {verdict && (
+        <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">{labels.advice}</p>
+      )}
+
+      {/* Le bouton disparaît quand il ne ferait RIEN : un bouton toujours
+          présent qui n'a parfois aucun effet est un bouton qui ment. */}
+      {typeof price === "number" && Math.abs(price - advised) >= 0.005 && (
+        <button
+          type="button"
+          onClick={() => onApplyAdvisedAction(advised)}
+          className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-slate-200 px-3 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+        >
+          {labels.apply}
+        </button>
+      )}
     </div>
   );
 }
