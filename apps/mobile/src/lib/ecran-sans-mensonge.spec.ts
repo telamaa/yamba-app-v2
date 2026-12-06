@@ -29,6 +29,19 @@ const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
 const TRIP_SERVICE = resolve(MOBILE, '../trip-service');
 
+/**
+ * Le code SANS ses commentaires.
+ *
+ * D237 — indispensable pour toute assertion NÉGATIVE : le premier jet rougissait
+ * sur les commentaires qui CITENT le défaut corrigé (« il lisait
+ * `sort !== 'earliest'` »). C'est le piège trouvé par A224 lot 5 dans son propre
+ * détecteur, puis par D110 — *on vise un usage, jamais une orthographe*, et un
+ * commentaire n'est pas un usage.
+ */
+function sansCommentaires(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<![:"'])\/\/[^\n]*/g, '');
+}
+
 /** Les valeurs d'une liste TypeScript `const X = ['a', 'b'] as const` ou d'une union. */
 function litLesValeurs(source: string, ancre: string): string[] {
   const debut = source.indexOf(ancre);
@@ -58,22 +71,72 @@ describe('1A/1B — le tri affiché est le tri appliqué', () => {
     expect(litLesValeurs(typesWeb, 'export type SortOption')).toEqual(duContrat);
   });
 
-  it('aucun front n’OMET le paramètre de tri', () => {
+  it('aucun front n’OMET le paramètre de tri — SANS CONDITION', () => {
     // La cause exacte, des deux côtés : `if (sort !== 'earliest') …`, écrit
     // quand `earliest` était encore le défaut du serveur. D80 l'a changé en
     // `relevance` ; personne n'a touché aux deux clients.
+    //
+    // D237 — CETTE FICHE ÉPINGLAIT UNE DEMI-CORRECTION. Elle EXIGEAIT
+    // `if (params.sort)`, c'est-à-dire la condition elle-même : le tri ne
+    // partait donc pas quand l'appelant n'en nommait aucun, et le serveur
+    // appliquait SON défaut. *Un écart ouvert ne s'écrit jamais comme le
+    // résultat attendu* (D126) — on vise désormais l'envoi inconditionnel.
     const apiWeb = readFileSync(join(WEB, 'src/services/trip.api.ts'), 'utf8');
     for (const source of [apiMobile, apiWeb]) {
       expect(source).not.toMatch(/sort\s*!==\s*["']earliest["']/);
-      expect(source).toMatch(/if \(params\.sort\)/);
+      expect(source).not.toMatch(/if \(params\.sort\)/);
+      expect(source).toMatch(/set\(["']sort["'], params\.sort \?\? SORT_PAR_DEFAUT\)/);
+    }
+  });
+
+  it('et le défaut ENVOYÉ par chaque client est celui du contrat', () => {
+    const apiWeb = readFileSync(join(WEB, 'src/services/trip.api.ts'), 'utf8');
+    const duContrat = litLesValeurs(contrat, 'export const SORT_OPTIONS')[0];
+    for (const source of [apiMobile, apiWeb]) {
+      const defaut = /SORT_PAR_DEFAUT: (?:SearchSort|SortOption) = ["'](\w+)["']/.exec(source);
+      expect(defaut).not.toBeNull();
+      expect((defaut as RegExpExecArray)[1]).toBe(duContrat);
     }
   });
 
   it('les deux fronts démarrent sur le défaut du CONTRAT', () => {
     const ecranMobile = readFileSync(join(MOBILE, 'src/app/(tabs)/index.tsx'), 'utf8');
     const ecranWeb = readFileSync(join(WEB, 'src/components/search/SearchResultsView.tsx'), 'utf8');
-    expect(ecranMobile).toMatch(/useState<SearchSort>\('relevance'\)/);
-    expect(ecranWeb).toMatch(/useState<SortOption>\("relevance"\)/);
+    // D237 — les deux écrans lisent désormais un NOM et non un littéral : on
+    // confronte donc la valeur de ce nom au contrat, ce qui est la propriété
+    // voulue (l'ancienne version comparait l'orthographe d'un appel).
+    const duContrat = litLesValeurs(contrat, 'export const SORT_OPTIONS')[0];
+    for (const [ecran, motif] of [
+      [ecranMobile, /const TRI_PAR_DEFAUT: SearchSort = '(\w+)'/],
+      [ecranWeb, /const TRI_PAR_DEFAUT: SortOption = "(\w+)"/],
+    ] as const) {
+      const trouve = motif.exec(ecran);
+      expect(trouve).not.toBeNull();
+      expect((trouve as RegExpExecArray)[1]).toBe(duContrat);
+      expect(ecran).toMatch(/useState<(?:SearchSort|SortOption)>\(TRI_PAR_DEFAUT\)/);
+    }
+  });
+
+  it('D237 — LA PASTILLE « FILTRES ACTIFS » SE COMPARE AU DÉFAUT, pas à un autre tri', () => {
+    /**
+     * Le défaut mesuré : le site portait `sort !== "earliest"` alors que son
+     * état de départ valait `relevance` — la pastille était donc allumée **en
+     * permanence**, y compris sur une page vierge. C'est la régression que D101
+     * avait corrigée sur le TÉLÉPHONE sans venir ici, et la troisième fois que
+     * ce dépôt rencontre *un signal toujours présent n'est pas un signal*.
+     *
+     * On ne vise pas une orthographe : on exige que la comparaison porte sur le
+     * MÊME NOM que l'état de départ. Un futur changement de défaut déplace
+     * alors les deux ensemble, par construction.
+     */
+    const ecranMobile = readFileSync(join(MOBILE, 'src/app/(tabs)/index.tsx'), 'utf8');
+    const ecranWeb = readFileSync(join(WEB, 'src/components/search/SearchResultsView.tsx'), 'utf8');
+    for (const ecran of [ecranMobile, ecranWeb]) {
+      // Aucune comparaison du tri à un littéral, nulle part — dans le CODE,
+      // les commentaires qui citent le défaut corrigé étant légitimes.
+      expect(sansCommentaires(ecran)).not.toMatch(/sort\s*!==\s*["']\w+["']/);
+      expect(ecran).toMatch(/sort !== TRI_PAR_DEFAUT/);
+    }
   });
 });
 

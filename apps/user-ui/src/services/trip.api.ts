@@ -8,6 +8,15 @@ import type {
   SearchFamily,
 } from "@/components/search/search-results.types";
 
+/**
+ * D237 — le défaut ENVOYÉ quand l'appelant n'en nomme aucun : celui du contrat
+ * (`trip-search.dto.ts`, `.default("relevance")`). Une fiche inter-fronts les
+ * confronte. *Ce qui n'est pas envoyé est décidé ailleurs, et « ailleurs »
+ * finit par changer d'avis.*
+ */
+export const SORT_PAR_DEFAUT: SortOption = "relevance";
+
+
 // ─── Types ──────────────────────────────────────────
 
 export type SearchTripsParams = {
@@ -92,7 +101,14 @@ function buildQueryString(params: SearchTripsParams): string {
   // `sort=earliest` rend 15 → 18 → 23 novembre, aucun tri rend 18 → 15 → 23,
   // et c'est 18 → 15 → 23 qui s'affichait sous un bouton promettant l'inverse.
   // Un défaut écrit des DEUX côtés d'un contrat finit toujours par diverger.
-  if (params.sort) qs.set("sort", params.sort);
+  //
+  // D237 — ET LA CONDITION TOMBE. « Le tri part TOUJOURS » était écrit
+  // au-dessus d'un `if` : il ne partait pas quand `sort` était absent, et le
+  // serveur appliquait alors SON défaut. Deux lignes qui se contredisent, dont
+  // l'une est un commentaire : c'est la seconde qu'on croit. *Un commentaire
+  // qui affirme une garantie que le code d'en dessous ne tient pas est pire
+  // qu'aucun commentaire — il dispense de regarder.*
+  qs.set("sort", params.sort ?? SORT_PAR_DEFAUT);
 
   if (params.superTripper) qs.set("superTripper", "true");
   if (params.profileVerified) qs.set("profileVerified", "true");
