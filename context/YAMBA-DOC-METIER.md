@@ -6287,6 +6287,10 @@ prouvées par `admin-users-concurrency.controller.spec.ts`, `admin-auth-totp-con
 journal admin un refus d'effacement RGPD (aujourd'hui inscrit au seul registre `DataRequest`), et faut-il un écran pour
 réinitialiser la double authentification d'un autre administrateur (aujourd'hui : retirer l'accès, réinviter).
 
+## Tests d'acceptation
+
+| # | Situation | Attendu | Vérifié |
+|---|---|---|---|
 | S1 | 5 / 10 / 15 échecs | blocage 1 min / 15 min / 1 h | oui (unitaire) |
 | S2 | Adresse inconnue vs connue | même 429, même corps | oui |
 | S3 | 10e échec sur un compte réel | email « tentatives de connexion », une fois | oui (règle) |
@@ -7855,6 +7859,11 @@ utilisateur qui a comparé la réponse à ce que son navigateur affichait vraime
 - **La police de marque dans les titres du mobile** : la voie des applications à marque forte
   (marque dans les titres, système dans l'interface). Ce serait un amendement à D36 ③, à
   instruire séparément.
+
+## Tests d'acceptation
+
+| # | Cas | Attendu |
+|---|---|---|
 | MRQ85-01 | Le header, en clair | Y mango, colis **teal foncé** |
 | MRQ85-02 | Le header, en sombre | Y mango, colis **turquoise clair** — le Y ne change pas |
 | MRQ85-03 | Le header après défilement (mode compact) et sur mobile | Le symbole **rétrécit** (32 → 28 → 26 px) sans se déformer |
@@ -14880,6 +14889,11 @@ dans les deux.
 
 Rien d'autre ne bouge : aucune couleur n'a été inventée, et la palette
 d'ensemble reste à arbitrer.
+
+## Les règles
+
+| № | Règle |
+|---|---|
 | **RG-VILLE-1** | Un message qui décrit une sortie n'est affiché **que là où cette sortie existe**. |
 | **RG-VILLE-2** | Un écran qui annonce une panne propose **un geste** : au minimum, réessayer. |
 | **RG-VILLE-3** | Le réessai **rejoue ce qui a été tapé**, il ne vide pas le champ. |
@@ -16238,6 +16252,11 @@ alignait sur la mauvaise valeur. Les deux importent désormais la règle unique.
 **À faire une fois sur la base de recette** (facultatif, le tri n'en dépend
 plus) : `npx tsx --env-file=.env packages/libs/prisma/scripts/backfill-comparable-price.ts`
 pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
 | **RG-TRI-01** | Un tri classe la valeur que l'écran **affiche**. | D235, **appliquée ici aux listes d'activité** |
 | **RG-TRI-08** | Les trois listes de réservations (Mes envois, Mes demandes, demandes d'un trajet) sont triées sur la **date de demande**, la plus récente d'abord — la même clé des deux côtés. | **nouvelle**, appliquée |
 | **RG-TRI-05** | À date égale, l'ordre est **stable** : deux affichages de la même liste donnent le même ordre. | D235, **appliquée ici** |
@@ -16251,6 +16270,11 @@ est une clé de tri, et il prend effet au redémarrage de `deal-service`.
 À noter pour la recette : **avant ce lot, l'ordre de « Mes envois » sur un jeu
 d'essai fraîchement rejoué n'était pas reproductible** — ce qui rendait tout
 test de tri sur cet écran sans valeur.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
 | **RG-TRJ-01** | « En ligne » ne contient que les trajets **publiés dont le départ est à venir** — c'est-à-dire exactement ceux que les Expéditeurs peuvent trouver. | **nouvelle**, appliquée |
 | **RG-TRJ-02** | Un trajet **en pause** est rangé avec ce qui attend un geste (« À finaliser »), jamais avec ce qui est en ligne. | **nouvelle**, appliquée |
 | **RG-TRJ-03** | Un départ est « passé » **à la fin de son jour de départ**, pas à l'heure exacte : un Voyageur qui part ce matin garde son trajet sous les yeux toute la journée. | **nouvelle**, appliquée |
@@ -16427,6 +16451,11 @@ Vérifié, rien n'en dépend : la cohérence de ville se juge sur la **ville**
 distance, la carte est refusée depuis D233, et la zone publique reste le rayon
 déclaré. **Donc aucune API supplémentaire à activer et aucun coût Google de
 plus.**
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
 | **RG-ADR-06** | Une adresse enregistrée dit **comment elle a été obtenue** (autocomplétion ou saisie manuelle). | **nouvelle**, appliquée |
 | **RG-ADR-07** | Seuls **la ville et le pays** sont obligatoires — partout. Ni la rue, ni le code postal. | **nouvelle**, appliquée |
 | **RG-ADR-08** | Dans un pays **sans code postal**, le champ n'est pas affiché. Un champ qu'un pays n'a pas ne se valide pas : il se retire. | **nouvelle**, appliquée |
@@ -16883,3 +16912,47 @@ dans l'autre sens.
 | 14 | Signaler quelqu'un **déjà** bloqué | le signalement reste possible ; le second geste n'est **pas** proposé |
 | 15 | Se faire bloquer par quelqu'un puis ouvrir sa page | **aucune mention** ; seule la réservation échoue, sans motif nommé |
 | 16 | Parcourir les écrans en anglais | aucune clé affichée en clair, aucun chemin de clé |
+
+# A225 — Six tables de règles métier avaient cessé d'être des tables — 07/12/2026
+
+## Le besoin
+
+Ce lot n'ajoute aucune fonctionnalité et ne change aucune règle. Il répare un
+défaut de **lisibilité des règles elles-mêmes**, et c'est pour cela qu'il a sa
+place ici plutôt que dans un journal technique.
+
+**Dix** tableaux des documents de gouvernance avaient perdu leur en-tête, dont
+**six tables de règles métier** : `RG-VILLE`, `RG-TRI`, `RG-TRJ` et `RG-ADR`.
+Elles s'affichaient en texte brut, avec des barres verticales entre les mots.
+
+> **Une règle qu'on ne peut plus lire n'est plus une règle : c'est une phrase
+> qui ressemble à une règle.**
+
+Et le coupable n'est pas une distraction : c'est la **mécanique de fusion**.
+Deux lots parallèles qui ajoutent chacun leur chapitre écrivent les mêmes trois
+lignes d'en-tête ; `git` les partage, et le second tableau se retrouve collé à
+la prose. Aucune ligne n'est perdue, et le document est faux.
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| tableaux réparés | **10**, dans 4 documents |
+| en-têtes venus de l'**historique** | **7** (le commit qui les avait écrits) |
+| en-têtes pris au **tableau frère** du même document | **3** (ils n'en avaient jamais eu) |
+| en-têtes **inventés** | **0** |
+| lignes supprimées | **0** |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-DOC-01** | Les documents de `context/` sont lus avant toute tâche non triviale : **un tableau de règles qui ne s'affiche plus est un défaut**, au même titre qu'une règle fausse. | **nouvelle**, appliquée |
+| **RG-DOC-02** | Un en-tête perdu est **restitué depuis l'historique** ou depuis le tableau frère du même document — **jamais réécrit de mémoire**. | **nouvelle**, appliquée |
+| **RG-DOC-03** | Un contrôle automatique refuse désormais tout tableau sans en-tête dans `context/`, et il est **lui-même éprouvé** sur des cas choisis. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer, aucun code produit touché. Le seul effet est qu'une fusion de
+documents cumulatifs qui décapite un tableau **fait désormais rougir la CI** au
+lieu de passer en silence.
