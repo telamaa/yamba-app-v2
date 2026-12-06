@@ -100,7 +100,28 @@ describe("le détail d'un lieu", () => {
       countryCode: "FR",
       lat: 48.8566,
       lng: 2.3522,
+      // D233 (3d) — une VILLE n'a pas d'adresse formatée : `null`, jamais une
+      // chaîne vide. *Un champ absent se rend `null`, il ne se devine pas.*
+      formattedAddress: null,
     });
+  });
+
+  it("D233 — un LIEU D'ÉCHANGE rend son adresse formatée", () => {
+    expect(
+      mapGoogleDetails({
+        ...paris,
+        displayName: { text: "Gare de Lyon" },
+        formattedAddress: "  20 bd Diderot, 75012 Paris, France  ",
+      }).formattedAddress
+    ).toBe("20 bd Diderot, 75012 Paris, France");
+  });
+
+  it("D233 — une adresse VIDE ou absente rend `null`, pas une chaîne vide", () => {
+    // Une chaîne vide s'affiche comme une ligne blanche sous le nom du lieu :
+    // *ce qui n'existe pas rend `null`, pour que l'écran puisse se taire.*
+    for (const brut of [undefined, "", "   "]) {
+      expect(mapGoogleDetails({ ...paris, formattedAddress: brut }).formattedAddress).toBeNull();
+    }
   });
 
   it("une proposition d'AÉROPORT n'a pas toujours de `locality` : le nom affiché prend le relais", () => {

@@ -48,6 +48,8 @@ export type LieuComparable = {
    */
   label?: string | null;
   details?: string | null;
+  /** D233 (3d) — la ville du lieu, rendue par le relais Places. */
+  city?: string | null;
 };
 
 /** Un lieu tel que le brouillon le porte : il peut être retiré sans être perdu. */
@@ -133,17 +135,68 @@ export function manquesDeLieux(blocs: {
   return manques;
 }
 
+/* ── D233 (3d) — LA COHÉRENCE DES VILLES ───────────────────────────────── */
+
 /**
- * CE QUE CE MODULE NE FAIT PAS, ET POURQUOI — la cohérence des villes.
+ * **CETTE RÈGLE ÉTAIT NOMMÉE ET REPORTÉE PAR D231**, et le report avait une
+ * condition de levée : *« elle attend que le lieu porte sa ville »*. Il la
+ * porte depuis D233 — le relais Places la rend —, donc elle s'écrit.
  *
- * Le cadrage demande de signaler (sans bloquer) un lieu de dépôt incohérent
- * avec la ville de départ. **Tant que le lieu est un TEXTE LIBRE, cette
- * vérification ne peut être que textuelle** — et une comparaison de chaînes
- * entre « T2E, hall des départs » et « Paris » produirait un avertissement sur
- * presque tous les lieux justes.
- *
- * *Un balayage à faux positifs coûte autant qu'un trou, parce qu'on finit par
- * le désactiver* (A224 lot 5). La règle attend donc **3d**, où le lieu retenu
- * porte sa ville, rendue par le relais Places. Elle est NOMMÉE ici, pas écrite
- * à moitié.
+ * Tant que le lieu était un TEXTE LIBRE, comparer « T2E, hall des départs » à
+ * « Paris » aurait averti sur presque tous les lieux justes. *Un balayage à
+ * faux positifs coûte autant qu'un trou, parce qu'on finit par le désactiver.*
  */
+
+/**
+ * Deux noms de ville réduits à ce qui les compare : sans accents, sans casse,
+ * sans ponctuation ni espaces multiples.
+ *
+ * « Saint-Étienne », « SAINT ETIENNE » et « saint-etienne » sont la même ville
+ * pour celui qui lit, et Google ne garantit aucune de ces formes.
+ */
+function villeNormalisee(nom: string | null | undefined): string {
+  return (nom ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Vrai quand le lieu est DANS une autre ville que celle du trajet.
+ *
+ * **`false` dès qu'un des deux est inconnu**, et c'est la décision centrale :
+ * un lieu tapé à la main, une ville sans détail, un service muet — *on
+ * n'avertit pas sur une absence, on avertit sur une DIFFÉRENCE.* Avertir dans
+ * le doute, c'est ce qui fait désactiver un avertissement.
+ */
+export function villeIncoherente(
+  villeDuTrajet: string | null | undefined,
+  villeDuLieu: string | null | undefined
+): boolean {
+  const trajet = villeNormalisee(villeDuTrajet);
+  const lieu = villeNormalisee(villeDuLieu);
+  if (trajet === '' || lieu === '') return false;
+  return trajet !== lieu;
+}
+
+/**
+ * Les lieux d'un bloc qui sont dans une autre ville — par leur INDEX, pour que
+ * l'écran sache lequel signaler.
+ *
+ * **Ceci AVERTIT, cela ne bloque PAS** (cadrage, et c'est juste) : un aéroport
+ * est souvent dans une autre commune que la ville qu'il dessert — Roissy n'est
+ * pas Paris, et c'est pourtant le bon lieu. *Un avertissement qui bloque n'est
+ * plus un avertissement, c'est un refus mal nommé.*
+ */
+export function lieuxDansUneAutreVille(
+  lieux: readonly (LieuDuBrouillon & { city?: string | null })[],
+  villeDuTrajet: string | null | undefined
+): number[] {
+  const indices: number[] = [];
+  lieux.forEach((lieu, index) => {
+    if (lieu.actif && villeIncoherente(villeDuTrajet, lieu.city)) indices.push(index);
+  });
+  return indices;
+}

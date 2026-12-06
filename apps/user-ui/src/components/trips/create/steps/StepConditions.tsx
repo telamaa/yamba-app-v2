@@ -383,6 +383,7 @@ export default function StepConditions({
           subtitle={copy.pickupLocationsSub}
           locations={draft.pickupLocations ?? []}
           onChangeAction={handlePickupChange}
+          villeDuTrajet={draft.fromPlace?.city ?? null}
           copy={copy}
           error={errors.pickupLocations}
         />
@@ -393,6 +394,7 @@ export default function StepConditions({
         subtitle={copy.deliveryLocationsSub}
         locations={draft.deliveryLocations ?? []}
         onChangeAction={handleDeliveryChange}
+        villeDuTrajet={draft.toPlace?.city ?? null}
         copy={copy}
         error={errors.deliveryLocations}
       />

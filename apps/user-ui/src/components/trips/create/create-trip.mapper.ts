@@ -112,6 +112,12 @@ type ApiLocationPoint = {
   label: string | null;
   /** D232 (3c) — la PRÉCISION, jamais publique. */
   details: string | null;
+  /** D233 (3d) — le lieu choisi dans Places, jamais public. */
+  placeId: string | null;
+  addressLine: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
   flexibility: string;
   radiusKm: number | null;
 };
@@ -131,6 +137,11 @@ function mapLocationsForApi(
     kind: l.kind,
     label: texteOuNull(l.label),
     details: texteOuNull(l.details),
+    placeId: l.placeId ?? null,
+    addressLine: l.addressLine ?? null,
+    city: l.city ?? null,
+    lat: l.lat ?? null,
+    lng: l.lng ?? null,
     flexibility: l.flexibility,
     // Defensive: only carry radiusKm when actually needed
     radiusKm: l.flexibility === "RADIUS" ? l.radiusKm ?? null : null,

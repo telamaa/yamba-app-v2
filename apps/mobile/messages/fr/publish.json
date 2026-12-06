@@ -167,7 +167,14 @@
     "remove": "Retirer ce lieu",
     "labelPlaceholder": "Nom du lieu — ex. Terminal 2E",
     "labelScope": "Visible sur ton annonce, par tout le monde.",
-    "detailsScope": "Visible seulement une fois la réservation acceptée."
+    "detailsScope": "Visible seulement une fois la réservation acceptée.",
+    "pickTitle": "Le lieu d’échange",
+    "pickPlaceholder": "Gare, aéroport, café, adresse…",
+    "pickNoResult": "Aucun lieu ne correspond.",
+    "pickUseTyped": "Utiliser « {place} »",
+    "pickCta": "Choisir l’adresse",
+    "pickChange": "Changer l’adresse",
+    "otherCity": "Ce lieu est à {city}, et ton trajet passe par {expected}. C’est peut-être voulu — un aéroport est souvent dans une autre commune."
   },
   "review": {
     "title": "Vérifie et publie",

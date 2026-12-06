@@ -35245,3 +35245,184 @@ retombe sur la nature et la zone. **Aucun script.**
   whitelists (never spread+delete) » — ce lot en est la démonstration.
 - PRC-08 (snapshot immuable) : pourquoi le **nom** est figé dans la réservation
   au lieu d'être relu sur le trajet, qui peut changer.
+
+---
+
+# D233 — Lire la doc avant d'écrire, et ce que ça rapporte
+
+## 1. Trois questions posées à la doc, trois réponses non devinables
+
+La consigne du projet dit : *« Vérifie les API dans leur doc officielle plutôt
+que de répondre de mémoire. »* Voici ce que trois lectures ont rapporté, avant
+qu'une ligne soit écrite :
+
+| question | ce que la mémoire aurait dit | ce que la doc dit |
+|---|---|---|
+| ces cinq types sont-ils acceptés ? | « probablement » | **oui**, tables A et B |
+| combien peut-on en donner ? | *(on n'y pense pas)* | **cinq au maximum** — au-delà, `INVALID_REQUEST` |
+| `formattedAddress` coûte-t-il plus cher ? | « sûrement un peu » | **non** : *Essentials*, et le masque contenait déjà du *Pro* |
+
+**La deuxième a failli coûter cher.** La liste naturelle en contenait exactement
+cinq ; un sixième type — « et pourquoi pas `shopping_mall` ? » — n'aurait pas
+dégradé le service, il l'aurait **cassé**, avec une erreur que seul un appel réel
+aurait montrée.
+
+> *Une limite d'API ne se découvre pas en production : elle se lit.*
+
+Et la troisième renverse un réflexe : on hésite à ajouter un champ de masque
+« parce que ça coûte ». Ici, **le palier était déjà payé**.
+
+> *Un champ de masque se vérifie au tarif AVANT d'être ajouté, pas après la
+> facture.*
+
+## 2. Une fiche écrite dans un lot et payée dans le suivant
+
+D232 (lot 3c) avait écrit ceci, pour des champs **qui n'existaient pas encore** :
+
+```ts
+const avecDesChampsFuturs = {
+  ...stocke,
+  placeId: "ChIJ…", lat: 48.8, addressLine: "12 rue des Lilas", notePrivee: "code 1234",
+};
+expect(Object.keys(lieuPourLePublic(avecDesChampsFuturs)).sort())
+  .toEqual(["flexibility", "kind", "label", "radiusKm"]);
+```
+
+D233 (lot 3d) a ajouté **exactement ces champs**. La liste blanche les a
+arrêtés, et la fiche n'a pas bougé.
+
+> **Une garde écrite pour un avenir qu'on nomme est une garde qui sert.** Le
+> coût : trois lignes dans une fiche. Le gain : la fuite n'a pas été rouverte par
+> le lot qui en avait l'occasion.
+
+C'est la différence entre « ne pas publier `details` » et « ne publier QUE ces
+quatre champs ».
+
+## 3. Rendre la main avant la réponse
+
+```ts
+ecrire({ label: ville.ville, placeId: ville.placeId || null });
+revenir();                        // ← l'écran se referme MAINTENANT
+void fetchPlaceDetails(…).then(…) // ← et le détail enrichit après
+```
+
+Deux conditions rendent ce motif sûr :
+
+**① L'état vit en dehors de l'écran.** Le brouillon est une mémoire de module :
+un écran dépilé n'empêche pas de l'enrichir. Si l'état vivait dans le
+`useState` de l'écran, la réponse tomberait dans le vide.
+
+**② La réponse en retard est jetée.**
+
+```ts
+if (getPublishDraft()[champ][position]?.placeId !== ville.placeId) return;
+```
+
+Deux choix rapprochés, deux réponses, et celle d'avant écraserait celle d'après.
+Noter la **relecture** du brouillon (`getPublishDraft()`), et non la copie
+fermée dans le rendu : celle-ci est périmée au moment où la réponse arrive.
+
+> *Faire patienter sur un réseau lent pour un CONFORT, c'est payer deux fois :
+> l'attente, et l'échec possible.*
+
+## 4. Vide n'est pas cassé
+
+```ts
+export type ResultatDeSuggestion =
+  | { statut: "ok"; items: SuggestionDeLieu[] }
+  | { statut: "indisponible" };
+```
+
+Un type somme, et pas `SuggestionDeLieu[] | null`, parce que **l'appelant doit
+être obligé de distinguer** :
+
+| | ce que ça veut dire | ce que l'écran dit |
+|---|---|---|
+| `{ ok, items: [] }` | aucun lieu ne correspond | « Aucun lieu ne correspond. » |
+| `{ indisponible }` | on n'a pas pu demander | « …indisponible. **Tu peux nommer le lieu à la main.** » |
+
+> *Un écran qui confond les deux fait retaper une saisie juste.*
+
+Et la fiche ne se contente pas de vérifier chaque cas : elle vérifie qu'ils sont
+**distinguables**.
+
+```ts
+expect(vide.statut).not.toBe(panne.statut);
+```
+
+**Corollaire** : une erreur ne **jette** jamais. Un champ de saisie qui lève une
+exception à la troisième lettre casse l'écran entier, et l'échec du relais est
+**attendu** — réseau coupé, quota, Google muet.
+
+## 5. Un avertissement qui se tait
+
+```ts
+if (trajet === '' || lieu === '') return false;
+```
+
+Une ligne, et c'est la décision centrale de la règle.
+
+Un avertissement sur une **absence** (« on ne sait pas dans quelle ville est ce
+lieu ») se déclencherait sur tous les lieux tapés à la main — c'est-à-dire la
+majorité au début.
+
+> *On n'avertit pas sur une absence, on avertit sur une DIFFÉRENCE.* Avertir
+> dans le doute, c'est ce qui fait désactiver un avertissement.
+
+Et la **normalisation** mérite d'être lue :
+
+```ts
+(nom ?? '')
+  .normalize('NFD').replace(/[̀-ͯ]/g, '')   // les accents
+  .toLocaleLowerCase()
+  .replace(/[^a-z0-9]+/g, ' ')                        // tirets, apostrophes
+  .trim();
+```
+
+`NFD` décompose « é » en « e » + accent combinant, que la plage
+`̀-ͯ` retire. Sans cela, « Saint-Étienne » et « SAINT ETIENNE »
+seraient deux villes — et l'avertissement se déclencherait sur un lieu juste.
+
+## 6. Refuser une demande, et dire pourquoi en trois points
+
+La carte de prévisualisation était demandée **sous condition** (« si elle aide à
+confirmer le lieu sans alourdir l'écran »). Le refus s'appuie sur trois faits,
+pas sur un avis :
+
+1. **ce qu'elle confirmerait est déjà écrit** — l'adresse formatée s'affiche en
+   toutes lettres ; *une carte qui redit une adresse exacte n'ajoute pas une
+   vérification, elle ajoute un objet* ;
+2. elle demanderait une **dépendance native**, donc une construction EAS que
+   cette machine ne peut ni produire ni regarder ;
+3. elle demanderait des **coordonnées côté client**, que le lot précédent vient
+   de retirer du public.
+
+> Un refus utile nomme **ce qui le lèverait**. Ici : une construction signée.
+
+## 7. Mesurer plutôt que supposer — le typage des routes
+
+`apps/mobile/.expo/types/router.d.ts` est **généré et gitignoré**. Un ajout de
+route faisait rougir `tsc` en local. La question : **la CI le voit-elle ?**
+
+La réponse ne se devine pas — elle se mesure, en retirant le fichier :
+
+```sh
+rm apps/mobile/.expo/types/router.d.ts && npx tsc --noEmit -p apps/mobile/tsconfig.json
+# → aucune erreur
+```
+
+**Sans le fichier, `tsc` passe.** Donc la CI ne vérifie pas les routes, et une
+route mal orthographiée n'est attrapée qu'en local, et seulement si le fichier
+est à jour.
+
+> **Trouvé, nommé, non corrigé** — le remède (générer en CI, ou versionner le
+> fichier) est une décision d'outillage, pas un correctif de ce lot.
+
+## 8. Pour aller plus loin
+
+- Types de lieux acceptés par l'autocomplétion :
+  <https://developers.google.com/maps/documentation/places/web-service/place-types>
+- Jetons de session et facturation :
+  <https://developers.google.com/maps/documentation/places/web-service/place-autocomplete>
+- A211 dans le registre : le relais Places, et la dette du site que ce lot
+  commence à fermer.

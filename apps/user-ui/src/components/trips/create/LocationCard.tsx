@@ -1,6 +1,7 @@
 "use client";
 
 import { memeSouplesse, souplessesPour } from "@/lib/exchange-radius";
+import { AdresseDuLieu } from "./AdresseDuLieu";
 import { Plane, Train, Building2, X } from "lucide-react";
 import type {
   CreateTripCopy,
@@ -85,12 +86,18 @@ function isFlexOptionActive(opt: FlexOption, current: TripLocationPoint): boolea
 
 export default function LocationCard({
   location,
+  autreVille,
   removable,
   onRemoveAction,
   onChangeAction,
   copy,
 }: {
   location: TripLocationPoint;
+  /**
+   * D233 (3d) — la ville du trajet à ce bout, quand le lieu est AILLEURS.
+   * `null` sinon. *Un avertissement qui bloque n'est plus un avertissement.*
+   */
+  autreVille: string | null;
   /** D231 (3b) — seul l'ALTERNATIF se retire : le principal est obligatoire. */
   removable: boolean;
   onRemoveAction: () => void;
@@ -147,6 +154,36 @@ export default function LocationCard({
       {/* Body: details + flexibility — only when enabled */}
       {enabled && (
         <div className="mt-3 animate-[fadeSlide_0.15s_ease]">
+          {/* D233 (3d) — L'ADRESSE SE CHOISIT, via le RELAIS SERVEUR. C'est le
+              premier appelant du relais côté site : `CityAutocomplete` charge
+              encore la bibliothèque Google dans le navigateur, dette nommée
+              par A211, que ce lot commence à fermer par le lieu NEUF. */}
+          <AdresseDuLieu
+            valeurInitiale={location.label ?? ""}
+            copy={copy}
+            onPickAction={(choix) =>
+              onChangeAction({
+                ...location,
+                label: choix.label,
+                placeId: choix.placeId,
+                addressLine: choix.addressLine,
+                city: choix.city,
+                lat: choix.lat,
+                lng: choix.lng,
+              })
+            }
+          />
+          {location.addressLine && (
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              {location.addressLine}
+            </p>
+          )}
+          {autreVille && (
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              {copy.otherCity(location.city ?? "", autreVille)}
+            </p>
+          )}
+
           {/* D232 (3c) — DEUX CHAMPS, DEUX PORTÉES, et chacun le DIT.
               L'unique champ d'avant était servi DANS L'ANNONCE PUBLIQUE : un
               Voyageur qui y écrivait son adresse la publiait sans le savoir. */}

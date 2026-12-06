@@ -167,7 +167,14 @@
     "remove": "Remove this place",
     "labelPlaceholder": "Place name — e.g. Terminal 2E",
     "labelScope": "Shown on your listing, to everyone.",
-    "detailsScope": "Shown only once the booking is accepted."
+    "detailsScope": "Shown only once the booking is accepted.",
+    "pickTitle": "The exchange place",
+    "pickPlaceholder": "Station, airport, coffee shop, address…",
+    "pickNoResult": "No place matches.",
+    "pickUseTyped": "Use “{place}”",
+    "pickCta": "Pick the address",
+    "pickChange": "Change the address",
+    "otherCity": "This place is in {city}, and your trip goes through {expected}. That may be on purpose — an airport is often in another town."
   },
   "review": {
     "title": "Check and publish",

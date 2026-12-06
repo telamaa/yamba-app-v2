@@ -69,6 +69,17 @@ export const TripLocationPointSchema = z
       description:
         "D232 — la PRÉCISION. JAMAIS publique : servie aux deux parties d'une réservation à partir d'ACCEPTED.",
     }),
+    /**
+     * D233 (3d) — le lieu CHOISI dans Google Places, plutôt que tapé.
+     * Tous suivent le régime de `details` : **jamais publics**.
+     */
+    placeId: z.string().nullish(),
+    addressLine: z.string().nullish().meta({ example: "20 bd Diderot, 75012 Paris" }),
+    city: z.string().nullish().meta({
+      description: "D233 — la ville du lieu, pour dire s'il est cohérent avec le trajet.",
+    }),
+    lat: z.number().nullish(),
+    lng: z.number().nullish(),
     flexibility: LocationFlexibilitySchema,
     radiusKm: z.number().positive().nullish().meta({ description: "Requis si flexibility=RADIUS" }),
   })

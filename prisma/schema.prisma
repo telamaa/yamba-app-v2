@@ -508,6 +508,15 @@ type TripLocationPoint {
   /// seulement. Elle était publique jusqu'au 05/12 : une adresse tapée là
   /// était lisible par n'importe quel visiteur.
   details     String?
+  /// D233 (3d) — L'ADRESSE, choisie dans Google Places plutôt que tapée.
+  /// `addressLine` suit le régime de `details` : JAMAIS publique.
+  /// `placeId`, `lat`, `lng` et `city` ne le sont pas non plus — seul `city`
+  /// sert, et côté SERVEUR, à dire si le lieu est cohérent avec le trajet.
+  placeId     String?
+  addressLine String?
+  city        String?
+  lat         Float?
+  lng         Float?
   flexibility LocationFlexibility
   radiusKm    Int? // uniquement défini quand flexibility = RADIUS. D230 (3a) : les valeurs OFFERTES vivent dans exchange-radius.ts (2/5 pour un point, 3/10 pour une zone) ; ce commentaire disait « 5, 10, 15, 20 », qui décrivait le SITE et pas le téléphone.
 }

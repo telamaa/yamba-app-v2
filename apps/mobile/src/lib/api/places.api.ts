@@ -42,6 +42,8 @@ export type CityDetails = {
   countryCode: string | null;
   lat: number | null;
   lng: number | null;
+  /** D233 (3d) — l'adresse formatée d'un LIEU D'ÉCHANGE. `null` pour une ville. */
+  formattedAddress: string | null;
 };
 
 /** `unavailable` : réseau coupé, relais muet, ou Google en refus. */
@@ -56,14 +58,15 @@ const MIN_CHARS = 2;
  *
  * `pays` RESTREINT à un pays (ISO alpha-2) ; `genre` choisit ce qu'on propose —
  * `villes` pour un lieu de VIE (*un aéroport n'est pas un domicile*), `pays`
- * pour le champ qui filtre la ville, et le défaut pour un trajet, qui part
- * volontiers d'un terminal.
+ * pour le champ qui filtre la ville, `adresses` pour un LIEU D'ÉCHANGE (D233 —
+ * rue, bâtiment, point d'intérêt, gare, aéroport), et le défaut pour un
+ * trajet, qui part volontiers d'un terminal.
  *
  * Absents, la recherche de trajets se comporte exactement comme avant.
  */
 export type FiltresDeLieu = {
   readonly pays?: string | null;
-  readonly genre?: 'villes' | 'villesEtAeroports' | 'pays';
+  readonly genre?: 'villes' | 'villesEtAeroports' | 'pays' | 'adresses';
 };
 
 export async function suggestCities(

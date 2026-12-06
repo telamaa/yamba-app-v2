@@ -1636,6 +1636,38 @@
               "null"
             ]
           },
+          "placeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addressLine": {
+            "example": "20 bd Diderot, 75012 Paris",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "description": "D233 — la ville du lieu, pour dire s'il est cohérent avec le trajet.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lat": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lng": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "flexibility": {
             "$ref": "#/components/schemas/LocationFlexibility"
           },
@@ -11950,7 +11982,8 @@
             "enum": [
               "villes",
               "villesEtAeroports",
-              "pays"
+              "pays",
+              "adresses"
             ]
           }
         },
@@ -12058,6 +12091,12 @@
               "number",
               "null"
             ]
+          },
+          "formattedAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -12065,7 +12104,8 @@
           "country",
           "countryCode",
           "lat",
-          "lng"
+          "lng",
+          "formattedAddress"
         ],
         "additionalProperties": false,
         "description": "Pays et coordonnées d'un lieu choisi (pour le corridor de prix)"

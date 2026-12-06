@@ -42,7 +42,7 @@ import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import { sauvegarderLeBrouillon } from '@/lib/publish-sauvegarde';
 import { gainSiToutPartCents } from '@/lib/publish-pricing';
-import { peutAjouterUnLieu } from '@/lib/exchange-places';
+import { peutAjouterUnLieu, villeIncoherente } from '@/lib/exchange-places';
 import {
   flexibilitesPour,
   lieuxParDefaut,
@@ -119,6 +119,8 @@ export default function PublishPlacesScreen() {
             ? t('places.pickupTitleFallback')
             : t('places.pickupTitle', { city: draft.depart.ville })
         }
+        bloc="remise"
+        villeDuTrajet={draft.depart?.ville ?? null}
         lieux={draft.lieuxRemise}
         onChangeLieuAction={(index, patch) => modifier('lieuxRemise', index, patch)}
         manque={montreLesManques && manques.includes('lieuRemise')}
@@ -131,6 +133,8 @@ export default function PublishPlacesScreen() {
             ? t('places.deliveryTitleFallback')
             : t('places.deliveryTitle', { city: draft.arrivee.ville })
         }
+        bloc="livraison"
+        villeDuTrajet={draft.arrivee?.ville ?? null}
         lieux={draft.lieuxLivraison}
         onChangeLieuAction={(index, patch) => modifier('lieuxLivraison', index, patch)}
         manque={montreLesManques && manques.includes('lieuLivraison')}
@@ -159,12 +163,18 @@ export default function PublishPlacesScreen() {
  */
 function Groupe({
   titre,
+  bloc,
+  villeDuTrajet,
   lieux,
   onChangeLieuAction,
   manque,
   messageDeManque,
 }: {
   titre: string;
+  /** D233 (3d) — lequel des deux bouts, pour rouvrir le bon lieu. */
+  bloc: 'remise' | 'livraison';
+  /** D233 (3d) — la ville du trajet à ce bout, pour l'avertissement. */
+  villeDuTrajet: string | null;
   lieux: LieuBrouillon[];
   onChangeLieuAction: (index: number, patch: Partial<LieuBrouillon>) => void;
   manque: boolean;
@@ -206,6 +216,13 @@ function Groupe({
               <Carte
                 key={`${lieu.kind}-${index}`}
                 lieu={lieu}
+                bloc={bloc}
+                index={index}
+                autreVille={
+                  villeIncoherente(villeDuTrajet, lieu.city)
+                    ? { lieu: lieu.city ?? '', trajet: villeDuTrajet ?? '' }
+                    : null
+                }
                 retirable={index > 0}
                 onRetirerAction={() => onChangeLieuAction(index, { actif: false })}
                 onChangeAction={(patch) => onChangeLieuAction(index, patch)}
@@ -245,11 +262,19 @@ function Groupe({
 
 function Carte({
   lieu,
+  bloc,
+  index,
+  autreVille,
   retirable,
   onRetirerAction,
   onChangeAction,
 }: {
   lieu: LieuBrouillon;
+  /** D233 (3d) — de quel bloc et de quel rang, pour rouvrir le bon lieu. */
+  bloc: 'remise' | 'livraison';
+  index: number;
+  /** D233 (3d) — non nul quand le lieu est dans une autre ville que le trajet. */
+  autreVille: { lieu: string; trajet: string } | null;
   /** D231 (3b) — seul l'ALTERNATIF se retire : le principal est obligatoire. */
   retirable: boolean;
   onRetirerAction: () => void;
@@ -289,6 +314,47 @@ function Carte({
           d'avant laissait une carte entière à l'écran pour un lieu éteint. */}
       {lieu.actif ? (
         <>
+          {/* D233 (3d) — L'ADRESSE SE CHOISIT, elle ne se tape plus. Le nom et
+              la ville viennent du relais Places, donc la cohérence devient
+              vérifiable — ce que D231 avait nommé et reporté. */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({
+                pathname: '/publish-trip/place',
+                params: { bloc, index: String(index) },
+              })
+            }
+            style={({ pressed }) => [
+              styles.adresse,
+              { borderColor: theme.backgroundElement },
+              pressed && styles.pressed,
+            ]}>
+            <Ionicons name="location-outline" size={16} color={Brand.mango} />
+            <View style={styles.adresseTextes}>
+              <ThemedText type="smallBold">
+                {lieu.label.trim().length > 0 ? lieu.label : t('places.pickCta')}
+              </ThemedText>
+              {lieu.addressLine !== null ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {lieu.addressLine}
+                </ThemedText>
+              ) : null}
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+          </Pressable>
+
+          {/* D233 — L'AVERTISSEMENT NE BLOQUE PAS : un aéroport est souvent dans
+              une autre commune que la ville qu'il dessert. */}
+          {autreVille !== null ? (
+            <View style={styles.manque}>
+              <Ionicons name="information-circle-outline" size={15} color={Brand.mango} />
+              <ThemedText type="small" themeColor="textSecondary" style={styles.manqueTexte}>
+                {t('places.otherCity', { city: autreVille.lieu, expected: autreVille.trajet })}
+              </ThemedText>
+            </View>
+          ) : null}
+
           {/* D232 (3c) — DEUX CHAMPS, DEUX PORTÉES, et chacun le DIT.
               Le texte libre d'avant était SERVI DANS L'ANNONCE PUBLIQUE : un
               Voyageur qui y écrivait son adresse la publiait sans le savoir.
@@ -409,6 +475,25 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  adresse: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    minHeight: 56,
+  },
+  adresseTextes: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+    paddingVertical: Spacing.two,
+  },
+  manqueTexte: {
+    flex: 1,
+    minWidth: 0,
   },
   ajouter: {
     flexDirection: 'row',

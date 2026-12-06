@@ -123,6 +123,12 @@ export type TripLocationPoint = {
   label: string;
   /** D232 (3c) — la PRÉCISION, servie aux deux parties à partir d'ACCEPTED. */
   details: string;                  // free text ("devant le Relay", "porte 3")
+  /** D233 (3d) — le lieu CHOISI dans Places. Jamais public. */
+  placeId: string | null;
+  addressLine: string | null;
+  city: string | null;
+  lat: number | null;
+  lng: number | null;
   flexibility: LocationFlexibility;
   radiusKm: number | null;          // only set when flexibility === "RADIUS"
 };
@@ -311,6 +317,12 @@ export type CreateTripCopy = {
   addAlternatePlace: string;
   /** D232 (3c) — deux champs, deux portées, et chacun le DIT. */
   locationLabelPlaceholder: string;
+  /** D233 (3d) — l'adresse se choisit. */
+  pickAddress: string;
+  pickAddressPlaceholder: string;
+  pickAddressNoResult: string;
+  pickAddressUnavailable: string;
+  otherCity: (city: string, expected: string) => string;
   locationLabelScope: string;
   locationDetailsScope: string;
   removePlace: string;

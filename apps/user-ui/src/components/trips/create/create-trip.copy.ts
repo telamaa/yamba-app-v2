@@ -209,6 +209,21 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
     // D232 (3c) — un champ qui ne dit pas qui le lira est un champ qu'on
     // remplit à l'aveugle. L'ancien texte libre était SERVI DANS L'ANNONCE.
     locationLabelPlaceholder: isFr ? "Nom du lieu — ex. Terminal 2E" : "Place name — e.g. Terminal 2E",
+    // D233 (3d) — l'adresse se CHOISIT, via le relais serveur.
+    pickAddress: isFr ? "Choisir l'adresse" : "Pick the address",
+    pickAddressPlaceholder: isFr
+      ? "Gare, aéroport, commerce, adresse…"
+      : "Station, airport, shop, address…",
+    pickAddressNoResult: isFr ? "Aucun lieu ne correspond." : "No place matches.",
+    pickAddressUnavailable: isFr
+      ? "La recherche de lieux est indisponible. Tu peux nommer le lieu à la main."
+      : "Place search is unavailable. You can name the place by hand.",
+    // D233 (3d) — un AVERTISSEMENT, jamais un refus : un aéroport est souvent
+    // dans une autre commune que la ville qu'il dessert.
+    otherCity: (city: string, expected: string) =>
+      isFr
+        ? `Ce lieu est à ${city}, et ton trajet passe par ${expected}. C'est peut-être voulu — un aéroport est souvent dans une autre commune.`
+        : `This place is in ${city}, and your trip goes through ${expected}. That may be on purpose — an airport is often in another town.`,
     locationLabelScope: isFr
       ? "Visible sur ton annonce, par tout le monde."
       : "Shown on your listing, to everyone.",

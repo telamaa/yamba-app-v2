@@ -79,7 +79,29 @@ export const TYPES_DE_LIEUX = {
    * ailleurs tout mélange futur.
    */
   pays: ["country"],
+  /**
+   * D233 (3d) — LES LIEUX D'ÉCHANGE : une adresse, un bâtiment, un point
+   * d'intérêt, une gare, un aéroport.
+   *
+   * **Vérifié dans la doc des types de lieux le 05/12/2026**, et chaque mot
+   * compte : `point_of_interest` et `transit_station` appartiennent à la
+   * table A, `street_address` et `premise` à la table B, `airport` à la
+   * table A — toutes acceptées par `includedPrimaryTypes`.
+   *
+   * **ILS SONT CINQ, ET C'EST LE MAXIMUM** : la doc de l'autocomplétion dit
+   * qu'au-delà de cinq types « la requête est rejetée avec INVALID_REQUEST ».
+   * Un sixième type ne dégraderait pas le service, il le CASSERAIT — d'où la
+   * fiche qui compte.
+   *
+   * On n'emploie toujours PAS de collection (`(regions)`, `(cities)`) : la doc
+   * précise qu'une collection *« ne peut pas être spécifiée avec d'autres
+   * valeurs de type »*.
+   */
+  adresses: ["street_address", "premise", "point_of_interest", "transit_station", "airport"],
 } as const;
+
+/** D233 (3d) — la borne de Google, pas la nôtre : au-delà, INVALID_REQUEST. */
+export const MAX_TYPES_PAR_REQUETE = 5;
 
 export type GenreDeLieu = keyof typeof TYPES_DE_LIEUX;
 
@@ -115,6 +137,8 @@ export function placesCacheKey(
 
 /** La forme (partielle) de `places/{id}` — on ne déclare que ce qu'on lit. */
 export type GooglePlaceDetailsPayload = {
+  /** D233 (3d) — demandé par le masque, employé pour les lieux d'échange. */
+  formattedAddress?: string;
   location?: { latitude?: number; longitude?: number };
   displayName?: { text?: string };
   addressComponents?: {
@@ -147,6 +171,16 @@ function composant(payload: GooglePlaceDetailsPayload, type: string) {
  */
 export function mapGoogleDetails(payload: GooglePlaceDetailsPayload): PlaceDetails {
   const ville = composant(payload, "locality")?.longText ?? payload.displayName?.text ?? "";
+  /**
+   * D233 (3d) — L'ADRESSE FORMATÉE, pour les lieux d'échange.
+   *
+   * **Vérifié dans la doc du 05/12/2026** : `formattedAddress` appartient au
+   * palier *Essentials* et `displayName`, déjà dans le masque, au palier
+   * *Pro*. La facturation retient le PLUS HAUT des deux : **ajouter ce champ
+   * ne change pas le palier.** *Un champ de masque se vérifie au tarif avant
+   * d'être ajouté, pas après la facture.*
+   */
+  const adresse = (payload.formattedAddress ?? "").trim();
   const pays = composant(payload, "country");
   const code = (pays?.shortText ?? "").trim().toUpperCase();
   const nombre = (valeur: number | undefined): number | null =>
@@ -158,6 +192,7 @@ export function mapGoogleDetails(payload: GooglePlaceDetailsPayload): PlaceDetai
     countryCode: /^[A-Z]{2}$/.test(code) ? code : null,
     lat: nombre(payload.location?.latitude),
     lng: nombre(payload.location?.longitude),
+    formattedAddress: adresse.length > 0 ? adresse : null,
   };
 }
 
