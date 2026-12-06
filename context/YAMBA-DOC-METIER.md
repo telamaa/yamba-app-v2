@@ -16156,6 +16156,23 @@ la même façon à l'écran :
 
 Le troisième point est le plus coûteux commercialement : **un bon Voyageur
 devenait invisible dans le tri qui existe pour le mettre en avant.**
+# D237 — Les filtres disent vrai — 06/12/2026
+
+## Le besoin
+
+Trois promesses que les écrans ne tenaient pas, toutes sur la recherche.
+
+1. **Revenir sur l'accueil perdait les filtres — en apparence seulement.** Le
+   serveur continuait d'appliquer le tri et les filtres posés avant, mais la
+   feuille de filtres affichait « Pertinence » cochée et aucun filtre. Et
+   **toucher n'importe quel autre filtre annulait alors en silence le tri
+   choisi** : l'Expéditeur devait le reposer sans savoir pourquoi.
+2. **Sur le site, la pastille « des filtres sont actifs » était allumée en
+   permanence**, y compris sur une page vierge. Un indicateur toujours allumé
+   n'indique rien.
+3. **Le paramètre de tri n'était pas toujours envoyé.** Quand il manquait, le
+   serveur appliquait son propre défaut — c'est-à-dire que le résultat ne venait
+   pas d'une décision du produit, mais de l'absence d'une.
 
 ## Les règles
 
@@ -16198,3 +16215,45 @@ pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
 | 7 | Un Voyageur sans aucun avis | il apparaît **après** les Voyageurs notés, et sa carte **n'affiche pas « 0 »** |
 | 8 | Changer de tri en milieu de liste | la liste repart **du début**, jamais sur une page vide |
 | 9 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre, mêmes nombres (le tri est calculé par le serveur) |
+| **RG-TRI-10** | Un écran qui restaure une recherche restaure **l'affichage de ses filtres en même temps que la requête** : ce qui est appliqué est coché, et ce qui est coché est appliqué. | **nouvelle**, appliquée |
+| **RG-TRI-11** | Un tri ou un filtre **inconnu** (venu d'une version précédente, d'un lien, d'une mémoire périmée) retombe sur le **défaut** ; il n'est jamais affiché comme une option cochée inexistante. Un filtre de famille inconnu est **retiré**, jamais replié. | **nouvelle**, appliquée |
+| **RG-TRI-12** | L'indicateur « des filtres sont actifs » se compare au **défaut de l'écran** — jamais à une valeur figée. Sur un écran vierge, il est **éteint**. | **nouvelle**, appliquée |
+| **RG-TRI-13** | Le client envoie **toujours** son tri, explicitement, même quand il vaut le défaut. Le serveur ne choisit pas à sa place. | D100, **enfin tenue** |
+| **RG-TRI-14** | Un poids de colis invalide vaut « rien de choisi » — et « rien de choisi » ne **retire** aucun trajet d'une page qui promet de les montrer tous. | D101, **étendue à la restauration** |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer, aucune donnée touchée : trois corrections d'interface et une
+règle de restauration. Le comportement change au prochain chargement de chaque
+front.
+
+## Tests d'acceptation — et checklist de recette manuelle
+
+### iOS (Expo Go, iPhone à jour)
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Chercher, ouvrir **Filtres**, choisir **« Prix le plus bas »**, fermer | les résultats changent d'ordre, le point mangue **s'allume** |
+| 2 | Ouvrir un trajet, revenir à l'accueil | les résultats sont là **et** « Prix le plus bas » est toujours **coché** |
+| 3 | Dans la foulée, cocher un signal de confiance | le tri **reste** « Prix le plus bas » — avant, il repassait à « Pertinence » |
+| 4 | Poser un poids de colis, revenir, rouvrir Filtres | le poids est **affiché** et appliqué |
+| 5 | Cocher deux familles, revenir, rouvrir Filtres | les deux sont **cochées** |
+| 6 | Écran vierge, aucun filtre | le point mangue est **éteint** |
+| 7 | Tout réinitialiser | le point s'**éteint**, la liste repasse en « Pertinence » |
+
+### Android (émulateur Pixel 6 API 33)
+
+Les **sept mêmes gestes**, même attendu — la règle est partagée et le tri est
+calculé par le serveur. À vérifier en plus : la feuille de filtres s'ouvre et se
+ferme au geste natif, sans perdre l'état.
+
+### Web (Chrome, `localhost:3000`)
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir la page de résultats **sans toucher à rien** | la pastille « Filtres » n'affiche **aucun** indicateur actif — c'était le défaut |
+| 2 | Choisir un tri autre que « Pertinence » | l'indicateur **s'allume** |
+| 3 | Revenir à « Pertinence » | il **s'éteint** |
+| 4 | Poser un poids, puis le retirer | il s'allume, puis s'éteint |
+| 5 | Choisir un mode de transport, puis « Tous » | il s'allume, puis s'éteint |
+| 6 | Ouvrir l'inspecteur réseau et chercher | **`sort=` est présent dans chaque requête**, même en « Pertinence » |

@@ -106,6 +106,17 @@ export type SearchTransportFilter = 'all' | 'plane' | 'train' | 'car';
  */
 export type SearchSort = 'relevance' | 'earliest' | 'lowestPrice' | 'bestRated';
 
+/**
+ * D237 — le défaut ENVOYÉ quand l'appelant n'en nomme aucun.
+ *
+ * Il vaut celui du contrat (`trip-search.dto.ts`, `.default("relevance")`), et
+ * une fiche inter-fronts les confronte : le client ne LAISSE plus le serveur
+ * choisir, il demande explicitement la même chose. *Ce qui n'est pas envoyé est
+ * décidé ailleurs, et « ailleurs » finit par changer d'avis* — c'est le défaut
+ * de D100, dont il ne restait que la moitié.
+ */
+export const SORT_PAR_DEFAUT: SearchSort = 'relevance';
+
 // D102 2A — les listes vivent dans un module PUR (`@/lib/search-filters`) :
 // ce fichier-ci tire le client HTTP, donc `expo-constants`, et aucune fiche ne
 // peut le charger. Ré-exportées pour que les consommateurs n'aient qu'un seul
@@ -181,7 +192,13 @@ export async function searchTrips(params: SearchParams): Promise<SearchPage> {
   }
   if (params.mode && params.mode !== 'all') query.set('mode', params.mode);
   // D100 1A — le tri part TOUJOURS : un défaut écrit des deux côtés dérive.
-  if (params.sort) query.set('sort', params.sort);
+  //
+  // D237 — ET LA CONDITION TOMBE. La phrase ci-dessus était écrite AU-DESSUS
+  // d'un `if` : le tri ne partait pas quand `sort` était absent, et le serveur
+  // appliquait alors son propre défaut. *Un commentaire qui affirme une
+  // garantie que le code d'en dessous ne tient pas est pire qu'aucun
+  // commentaire — il dispense de regarder.*
+  query.set('sort', params.sort ?? SORT_PAR_DEFAUT);
   if (params.cursor) query.set('cursor', params.cursor);
   if (params.limit) query.set('limit', String(params.limit));
   const qs = query.toString();
