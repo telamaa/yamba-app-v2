@@ -188,6 +188,11 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     raison: 'Indicateur d’attente blanc ou noir selon l’apparence : il imite `theme.text` là où le thème n’est pas lisible.',
   },
   {
+    fichier: 'components/vignettes-de-photos.tsx',
+    raison:
+      "Une VISIONNEUSE, pas une surface du thème : les deux systèmes affichent une photo en plein écran sur noir dans les deux thèmes (Photos d'iOS, Google Photos), parce qu'un fond clair change la perception des couleurs — précisément ce qu'on demande au Voyageur de juger. Le blanc est celui de la croix et du rang, posés SUR ce noir.",
+  },
+  {
     fichier: 'components/photo-shelf.tsx',
     raison: 'Même voile sombre sur vignette, même encre blanche : c’est le motif partagé des photos.',
   },

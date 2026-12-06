@@ -196,15 +196,20 @@ describe('④ les jalons sont facultatifs', () => {
     expect(dict.detail.jalons.failed).toContain('remettre');
   });
 
-  it('et l’écran de REMISE n’en garde qu’un résumé, sans geste (D219)', () => {
+  it('et l’écran de REMISE n’en garde RIEN DU TOUT (D219, puis D242)', () => {
     /**
      * Les trois crans se posent pendant le vol ; la remise se fait à
      * l'arrivée. Afficher trois actions déjà passées au moment d'agir est du
-     * bruit — et c'était le principal obstacle à faire tenir l'écran sans
-     * défiler.
+     * bruit — D219 les a déménagés et n'avait gardé qu'une ligne de résumé.
+     *
+     * **D242 retire la ligne aussi** : non actionnable, elle signalait un
+     * manque irréparable depuis cet écran, et elle coûtait les 72 pt qui
+     * faisaient déborder (`lib/hauteur-de-la-remise.ts` : 642 et 684 contre un
+     * plafond de 627).
      */
     const remise = readFileSync(join(MOBILE, 'src/app/deal/[id]/deliver.tsx'), 'utf8');
-    expect(remise).toContain('resumeDuVoyage');
+    expect(remise).not.toContain('resumeDuVoyage');
+    expect(remise).not.toContain('steps.journey');
     expect(remise).not.toContain('confirmerLeJalon');
     expect(remise).not.toContain('jalonEnvoyable');
     expect(remise).not.toMatch(/JALONS\.map/);

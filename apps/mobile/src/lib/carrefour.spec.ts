@@ -49,6 +49,13 @@ function demande(extra: Partial<DemandeDeLaListe> = {}): DemandeDeLaListe {
     expediteur: 'Aminata D.',
     colis: { source: 'famille', code: 'CLOTHES_TEXTILE' },
     poidsKg: 5,
+    // D241 — la déclaration que le Voyageur doit comparer. Ce jeu d'essai sert
+    // le CARREFOUR (l'ordre des cinq choses à faire) et n'en lit aucun champ :
+    // ils sont ici pour que le type soit complet, pas pour être éprouvés.
+    description: null,
+    valeurDeclareeCents: null,
+    photosDeclarees: [],
+    lieuDeRemise: null,
     gainCents: 4500,
     devise: 'EUR',
     expireLe: '2026-11-28T10:00:00.000Z',

@@ -60,5 +60,18 @@
     "INVALID_TYPE": "Format non accepté — JPEG, PNG, HEIC ou WebP.",
     "TOO_LARGE": "Photo trop lourde ({maxMb} Mo maximum).",
     "FAILED": "Envoi échoué. Touche la photo pour réessayer."
+  },
+  "declaredTitle": "Ce que {name} a déclaré",
+  "declaredTitleNoName": "Ce que l'Expéditeur a déclaré",
+  "declaredWhy": "Compare avec le colis ouvert devant toi avant de cocher.",
+  "declaredKg": "{weight} kg",
+  "declaredPhoto": "Photo {rang} sur {total}",
+  "declaredPhotoClose": "Fermer la photo",
+  "declared": {
+    "categorie": "Contenu annoncé",
+    "poids": "Poids déclaré",
+    "valeur": "Valeur déclarée",
+    "description": "Description",
+    "lieu": "Lieu de remise convenu"
   }
 }

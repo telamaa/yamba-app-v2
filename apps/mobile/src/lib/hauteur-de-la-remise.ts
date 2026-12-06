@@ -1,0 +1,173 @@
+/**
+ * hauteur-de-la-remise.ts — « ÇA TIENT SANS DÉFILER » DEVIENT UN NOMBRE (D242).
+ * ================================================================================
+ * **L'exigence est ancienne, la mesure est neuve.** Depuis D219, l'écran de
+ * remise doit tenir sans défiler ; D223 a retiré l'accordéon qui prétendait
+ * l'obtenir, et a eu raison. Mais personne n'avait jamais **calculé** si le
+ * résultat tenait. Ce module le calcule.
+ *
+ *   | état de l'écran, tel que D223 l'a laissé | hauteur | plafond 627 |
+ *   |------------------------------------------|---------|-------------|
+ *   | libre                                    | **642** | déborde de 15 |
+ *   | verrouillé par le serveur (A38)          | **684** | déborde de 57 |
+ *
+ * Et l'exigence n'était donc **pas tenue** — ce qui est exactement la plainte :
+ * *« la page ne me convient pas, même après la dernière refonte »*.
+ *
+ * ── ⚠️ CE MODULE NE RÉINTRODUIT AUCUN ACCORDÉON, ET VOICI POURQUOI ──────────
+ * La tentation, devant ces nombres, est de replier. **C'est ce que D219 a fait
+ * et ce que D223 a retiré le lendemain**, sur objection de recette :
+ *
+ *   « le collapse laisse le bouton orphelin en bas, et valider une action à
+ *     l'extérieur d'un collapse n'est pas pratique »
+ *
+ * Trois raisons, et la première suffit :
+ *   · **un acte irréversible ne valide pas ce qu'on ne voit pas** — « Valider
+ *     la remise » arme la fenêtre de vérification puis la libération des fonds ;
+ *   · le jumeau (`pickup.tsx`) n'a **jamais** eu d'accordéon : replier ici
+ *     serait une divergence d'avec le jumeau (D105) ;
+ *   · *la divulgation progressive sert ce qu'on explore, jamais ce qu'on doit
+ *     terminer.*
+ *
+ * **Donc on ne CACHE pas de la hauteur : on en RETIRE.** Et le calcul dit
+ * lequel, sans hésitation possible.
+ *
+ * ── CE QUI PART, ET CE N'EST PAS QU'UNE QUESTION DE PLACE ───────────────────
+ * Le **résumé du voyage** (« Le voyage — 2 crans sur 3 »), 72 pt, la seule
+ * section **non actionnable** de l'écran. Les trois crans se posent pendant le
+ * trajet, sur la page de la réservation (D219 1B) : cette ligne signale donc un
+ * manque **qu'on ne peut pas réparer ici**.
+ *
+ * *Une ligne qui rapporte un problème qu'on ne peut pas corriger sur cet écran
+ * est pire qu'une ligne absente* — c'est le cul-de-sac poli d'A209, en version
+ * informative.
+ *
+ * **Alternative examinée et refusée** : la rendre actionnable (un lien vers la
+ * page de la réservation). Ce serait ajouter une sortie au milieu d'une tâche
+ * irréversible — *on ne met pas une porte dans un couloir qu'on demande de
+ * terminer.*
+ *
+ * ── CE QUE CE BUDGET EST, ET CE QU'IL N'EST PAS ─────────────────────────────
+ * Il additionne les blocs NOMMÉS de la charte. Il **ignore** les écarts du
+ * conteneur, les retours à la ligne d'un texte long et le clavier. C'est une
+ * **borne INFÉRIEURE**, et les deux conclusions n'ont pas la même force :
+ *
+ *   · « ça déborde » est **sûr** — la vraie hauteur est supérieure ;
+ *   · « ça tient » est **probable**, et la marge mesure la confiance.
+ *
+ * *Un modèle qui sous-estime se lit dans un seul sens, et il faut dire lequel.*
+ *
+ * Zéro import : une hauteur s'additionne sans rien rendre (frontière A223).
+ */
+
+/**
+ * LES NOMBRES DE LA CHARTE, recopiés **avec leur source**.
+ *
+ * Ils vivent dans `constants/theme.ts`, `shipment-kit.tsx`, `code-input.tsx` et
+ * `photo-shelf.tsx`, qu'un module pur ne peut pas importer (ils tirent
+ * `react-native`). Une fiche confronte **chaque nombre à son fichier** : *une
+ * constante recopiée sans garde est une constante qui va dériver.*
+ */
+export const HAUTEURS = {
+  /** `shipment-kit` : `paddingVertical: Spacing.three`, donc deux fois 16. */
+  rembourrageDeSection: 32,
+  /** `shipment-kit` : `sectionTitle` a `lineHeight: 22`. */
+  titreDeSection: 22,
+  /** `shipment-kit` : `gap: Spacing.two` entre les enfants d'une section. */
+  ecartInterne: 8,
+  /** Une ligne de `type="small"` : interligne 18. */
+  ligneDeTexte: 18,
+  /** `code-input.tsx` : `height: 60`. */
+  casesDuCode: 60,
+  /** `photo-shelf.tsx` : une vignette de 84. */
+  etagereDePhotos: 84,
+  /** Une `Action` : la cible de 44 pt et son rembourrage. */
+  action: 48,
+  /** L'en-tête de l'écran poussé : retour et titre. */
+  entete: 56,
+  /** La barre d'envoi, en bas. */
+  barre: 72,
+} as const;
+
+/**
+ * LA HAUTEUR UTILE DU PLUS PETIT ÉCRAN QUE L'APP DOIT TENIR.
+ *
+ * iPhone SE (3ᵉ génération) : **667 pt**, moins la barre d'état (**20**) et la
+ * marge basse du système (**20**).
+ *
+ * **On ne budgète PAS sur l'appareil du cadrage** (un iPhone 17 Pro) : *un
+ * budget calé sur le plus grand écran ne dit rien du plus petit* — leçon de
+ * D107, où un plancher fixe était faux sur la moitié de la flotte. Tenir ici,
+ * c'est tenir partout.
+ */
+export const HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN = 667 - 20 - 20;
+
+/** Une section : son titre, son rembourrage, et ce qu'elle contient. */
+function section(corps: number): number {
+  return HAUTEURS.titreDeSection + HAUTEURS.rembourrageDeSection + corps;
+}
+
+/** Ce que l'écran affiche, selon l'état servi par le serveur. */
+export type FormeDeLaRemise = {
+  /** D242 — le résumé du voyage est-il encore là ? `false` depuis ce lot. */
+  resumeDuVoyage: boolean;
+  /** Le compte à rebours et son explication, quand le serveur verrouille (A38). */
+  verrouille: boolean;
+  /** L'issue « appeler le destinataire », quand le serveur a servi un numéro. */
+  appelPossible: boolean;
+  /** Le compteur d'essais, qui ne parle que s'il a baissé (D211). */
+  essaisMontres: boolean;
+};
+
+/** La hauteur du contenu défilant, en points. */
+export function hauteurDuContenu(forme: FormeDeLaRemise): number {
+  let total = 0;
+  if (forme.resumeDuVoyage) total += section(HAUTEURS.ligneDeTexte);
+
+  // La photo : son explication, l'étagère, la rangée de boutons.
+  total += section(
+    HAUTEURS.ligneDeTexte +
+      HAUTEURS.ecartInterne +
+      HAUTEURS.etagereDePhotos +
+      HAUTEURS.ecartInterne +
+      HAUTEURS.action
+  );
+
+  // Le code : son explication, les six cases, puis ce qui dépend de l'état.
+  let code = HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.casesDuCode;
+  if (forme.essaisMontres) code += HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne;
+  // L'encart de verrouillage porte deux lignes et son propre rembourrage.
+  if (forme.verrouille) code += HAUTEURS.ligneDeTexte * 2 + HAUTEURS.rembourrageDeSection;
+  if (forme.appelPossible) code += HAUTEURS.action + HAUTEURS.ecartInterne;
+  total += section(code);
+
+  return total;
+}
+
+/** La hauteur TOTALE : l'en-tête, le contenu, la barre d'envoi. */
+export function hauteurDeLEcran(forme: FormeDeLaRemise): number {
+  return HAUTEURS.entete + hauteurDuContenu(forme) + HAUTEURS.barre;
+}
+
+/** Tient-il sans défiler sur le plus petit écran supporté ? */
+export function tientSansDefiler(forme: FormeDeLaRemise): boolean {
+  return hauteurDeLEcran(forme) <= HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN;
+}
+
+/**
+ * LES ÉTATS QUI DOIVENT TENIR, et c'est la liste qui compte.
+ *
+ * Un écran ne tient pas « en général » : il tient dans **chacun** de ses états.
+ * Celui qui déborde est presque toujours le plus rare — ici l'écran verrouillé,
+ * qui porte un encart de deux lignes **en plus** du reste, et qu'on ne voit
+ * qu'après trois codes refusés.
+ *
+ * *Un état rare qui déborde se découvre au pire moment : celui où l'utilisateur
+ * est déjà en difficulté.*
+ */
+export const ETATS_A_TENIR: readonly Omit<FormeDeLaRemise, 'resumeDuVoyage'>[] = [
+  { verrouille: false, appelPossible: false, essaisMontres: false },
+  { verrouille: false, appelPossible: true, essaisMontres: false },
+  { verrouille: false, appelPossible: true, essaisMontres: true },
+  { verrouille: true, appelPossible: true, essaisMontres: false },
+];
