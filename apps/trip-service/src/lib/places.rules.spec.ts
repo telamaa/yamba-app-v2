@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 /**
  * places.rules.spec.ts — la projection de la réponse Google (A211).
  */
@@ -103,6 +106,128 @@ describe("le détail d'un lieu", () => {
       // D233 (3d) — une VILLE n'a pas d'adresse formatée : `null`, jamais une
       // chaîne vide. *Un champ absent se rend `null`, il ne se devine pas.*
       formattedAddress: null,
+      // D239 — et rien d'inventé pour une ville : ni rue, ni code postal, ni
+      // région. `toEqual` sur l'objet ENTIER est le sujet de cette fiche : il
+      // rougit si un champ apparaît sans décision, ce qui est exactement ce
+      // qu'on veut d'une projection servie à un client.
+      streetLine1: null,
+      postalCode: null,
+      region: null,
+      regionCode: null,
+    });
+  });
+
+  describe("D239 — l'adresse STRUCTURÉE, depuis des composants déjà demandés", () => {
+    /** Une vraie réponse de lieu d'échange, composants compris. */
+    const gareDeLyon = {
+      location: { latitude: 48.8443, longitude: 2.3744 },
+      displayName: { text: "Gare de Lyon" },
+      formattedAddress: "20 bd Diderot, 75012 Paris, France",
+      addressComponents: [
+        { longText: "20", shortText: "20", types: ["street_number"] },
+        { longText: "Boulevard Diderot", shortText: "Bd Diderot", types: ["route"] },
+        { longText: "Paris", shortText: "Paris", types: ["locality", "political"] },
+        { longText: "75012", shortText: "75012", types: ["postal_code"] },
+        {
+          longText: "Île-de-France",
+          shortText: "IDF",
+          types: ["administrative_area_level_1", "political"],
+        },
+        { longText: "France", shortText: "FR", types: ["country", "political"] },
+      ],
+    };
+
+    it("le numéro précède la rue", () => {
+      expect(mapGoogleDetails(gareDeLyon).streetLine1).toBe("20 Boulevard Diderot");
+    });
+
+    it("la RUE SEULE suffit — « 20 » tout seul n'est pas une adresse", () => {
+      const sansNumero = {
+        ...gareDeLyon,
+        addressComponents: gareDeLyon.addressComponents.filter(
+          (c) => !c.types.includes("street_number")
+        ),
+      };
+      expect(mapGoogleDetails(sansNumero).streetLine1).toBe("Boulevard Diderot");
+
+      const sansRue = {
+        ...gareDeLyon,
+        addressComponents: gareDeLyon.addressComponents.filter((c) => !c.types.includes("route")),
+      };
+      expect(mapGoogleDetails(sansRue).streetLine1).toBeNull();
+    });
+
+    it("le code postal et la région en toutes lettres", () => {
+      expect(mapGoogleDetails(gareDeLyon).postalCode).toBe("75012");
+      expect(mapGoogleDetails(gareDeLyon).region).toBe("Île-de-France");
+    });
+
+    it("le code région est PRÉFIXÉ du pays, et seulement s'il ne l'est pas déjà", () => {
+      expect(mapGoogleDetails(gareDeLyon).regionCode).toBe("FR-IDF");
+      const dejaPrefixe = {
+        ...gareDeLyon,
+        addressComponents: gareDeLyon.addressComponents.map((c) =>
+          c.types.includes("administrative_area_level_1") ? { ...c, shortText: "fr-idf" } : c
+        ),
+      };
+      expect(mapGoogleDetails(dejaPrefixe).regionCode).toBe("FR-IDF");
+    });
+
+    it("SANS code pays, aucun code région — « -IDF » a l'air d'un code et n'en est pas un", () => {
+      const sansPays = {
+        ...gareDeLyon,
+        addressComponents: gareDeLyon.addressComponents.filter(
+          (c) => !c.types.includes("country")
+        ),
+      };
+      expect(mapGoogleDetails(sansPays).regionCode).toBeNull();
+      expect(mapGoogleDetails(sansPays).region).toBe("Île-de-France");
+    });
+
+    it("un composant VIDE ou absent rend `null`, jamais une chaîne vide", () => {
+      // Une chaîne vide remplit un champ de formulaire d'un espace invisible,
+      // et fait croire à une saisie.
+      const vides = {
+        addressComponents: [
+          { longText: "   ", shortText: "", types: ["route"] },
+          { longText: "", shortText: "", types: ["postal_code"] },
+        ],
+      };
+      const projete = mapGoogleDetails(vides);
+      expect(projete.streetLine1).toBeNull();
+      expect(projete.postalCode).toBeNull();
+      expect(projete.region).toBeNull();
+      expect(projete.regionCode).toBeNull();
+    });
+
+    it("LA VILLE A TROIS REPLIS, et chacun a sa raison", () => {
+      // Le relais lisait `locality` puis le nom affiché ; le site lisait
+      // `locality` puis `administrative_area_level_2`. Deux fronts, deux villes
+      // possibles pour le même lieu — on garde les deux replis.
+      const commune = {
+        displayName: { text: "Un point d'intérêt" },
+        addressComponents: [
+          { longText: "Montreuil", shortText: "Montreuil", types: ["administrative_area_level_2"] },
+        ],
+      };
+      expect(mapGoogleDetails(commune).city).toBe("Montreuil");
+      expect(mapGoogleDetails(gareDeLyon).city).toBe("Paris");
+    });
+
+    it("AUCUN CHAMP N'A ÉTÉ AJOUTÉ AU MASQUE GOOGLE — c'est tout l'intérêt du lot", () => {
+      /**
+       * `addressComponents` y figurait depuis A211 : ces composants
+       * traversaient le réseau à chaque appel et étaient abandonnés au mapping.
+       * *C'est le défaut de D102 un étage plus bas.*
+       *
+       * La fiche lit le service sur le disque : si quelqu'un ajoute un champ
+       * au masque, il doit le justifier au TARIF, et cette ligne le lui
+       * rappellera.
+       */
+      const service = readFileSync(resolve(__dirname, "../services/places.service.ts"), "utf8");
+      expect(service).toMatch(
+        /DETAILS_FIELD_MASK = "location,displayName,addressComponents,formattedAddress"/
+      );
     });
   });
 
