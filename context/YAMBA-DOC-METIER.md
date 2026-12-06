@@ -16132,3 +16132,64 @@ erreur 500 à la première écriture.
 | 5 | Démarrer un bundle **sans** le dépôt à côté | il **démarre**, avec une ligne « non vérifiée » |
 | 6 | Retirer un champ du schéma sans régénérer | il **démarre** : le client en sait plus, pas moins |
 | 7 | Oublier l'appel dans un `main.ts` | **la CI rougit**, en nommant le service |
+
+---
+
+# D238 — Un trajet parti n'est plus « En ligne » — 06/12/2026
+
+## Le besoin
+
+La liste « Mes trajets » du Voyageur **s'ouvrait sur les trajets qu'il ne peut
+plus vendre**, en les annonçant « En ligne ».
+
+Deux affirmations fausses, et la première coûtait le haut de l'écran :
+
+1. **Un trajet publié dont le départ est passé restait « En ligne ».** La
+   recherche ne le montrait plus à personne — c'est le serveur qui le décide —
+   mais l'écran du Voyageur disait le contraire. Et comme la section est triée
+   par date croissante, **ces trajets étaient les premiers de la liste**.
+2. **Un trajet en pause était dit « En ligne ».** Une pause est précisément ce
+   qui le rend invisible.
+
+Et ce n'était pas une affaire de quelques heures : la tâche qui termine les
+trajets **saute tout trajet portant une réservation en cours**, donc un trajet
+parti avec un colis en cours restait affiché « En ligne » **sans limite**.
+
+Le site, lui, rangeait ces deux cas correctement — **les deux fronts ne
+racontaient pas la même chose sur les mêmes trajets.**
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-TRJ-01** | « En ligne » ne contient que les trajets **publiés dont le départ est à venir** — c'est-à-dire exactement ceux que les Expéditeurs peuvent trouver. | **nouvelle**, appliquée |
+| **RG-TRJ-02** | Un trajet **en pause** est rangé avec ce qui attend un geste (« À finaliser »), jamais avec ce qui est en ligne. | **nouvelle**, appliquée |
+| **RG-TRJ-03** | Un départ est « passé » **à la fin de son jour de départ**, pas à l'heure exacte : un Voyageur qui part ce matin garde son trajet sous les yeux toute la journée. | **nouvelle**, appliquée |
+| **RG-TRJ-04** | Un trajet **sans date** n'est jamais rangé dans l'historique (il attend une saisie) et n'apparaît **jamais en tête** d'une liste triée par date. | **nouvelle**, appliquée |
+| **RG-TRJ-05** | « En ligne » est trié par **prochain départ d'abord** ; « Passés » par **plus récent d'abord** ; à même jour, **l'heure départage**. | **nouvelle**, appliquée |
+| **RG-TRJ-06** | Le compteur « trajets en cours » ne compte **pas** un trajet parti. | **nouvelle**, appliquée |
+| **RG-TRJ-07** | Les deux fronts appliquent la **même** règle de classement et de tri. | **nouvelle**, garantie par trois fiches |
+| — | **Les noms des sections restent différents** entre le site (« À venir / Historique ») et le téléphone (« En ligne / Passés »). Recommandation : adopter le triplet du téléphone, plus cohérent. | **à valider** — changement visible, demande un regard sur l'écran |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : aucune donnée, aucun champ, aucune route. Le changement prend
+effet au prochain chargement de chaque front.
+
+**À savoir en recette** : un trajet de recette publié avec une date passée
+basculait auparavant en tête de « En ligne ». Il apparaît maintenant dans
+« Passés » — ce n'est pas une régression, c'est l'objet du lot.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet au départ **demain**, ouvrir « Mes trajets » | il est dans **« En ligne »** |
+| 2 | Un trajet publié dont le départ est **hier** | il est dans **« Passés »**, et **pas** en haut de « En ligne » |
+| 3 | Un trajet publié dont le départ est **aujourd'hui** | il est encore **« En ligne »** — toute la journée |
+| 4 | Mettre un trajet **en pause** | il passe dans **« À finaliser »** |
+| 5 | Le remettre en ligne | il revient dans **« En ligne »** |
+| 6 | Deux trajets le **même jour**, 06:15 et 20:30 | **06:15 d'abord** |
+| 7 | Un brouillon **sans date** | il reste dans « À finaliser », et n'apparaît **jamais** en tête de « En ligne » |
+| 8 | Lire le compteur en haut de l'écran | il ne compte **pas** les trajets partis |
+| 9 | Comparer la liste **site** et la liste **téléphone** pour le même compte | **mêmes sections, même ordre** (seuls les titres diffèrent — voir « à valider ») |
