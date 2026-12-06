@@ -231,3 +231,22 @@ export function quoteShipperPrice(input: QuoteInput, p: PricingParams = PRICING_
     currencyCode: "EUR",
   };
 }
+
+/**
+ * D235 — LE PRIX COMPARABLE REJOINT LE MOTEUR, et ce n'est pas un rangement.
+ *
+ * La règle vivait dans `apps/trip-service/src/lib/comparable-price.ts`, donc
+ * hors d'atteinte des deux SCRIPTS qui l'écrivent : `seed-deals.ts` et
+ * `backfill-comparable-price.ts` en portaient chacun une recopie, et **les deux
+ * étaient fausses de la même façon** — `× 2` au lieu de `× max(référence,
+ * plancher)` (le plancher D81 de 2,3 kg manquait) **et un minimum de 800 cents
+ * que D81 a précisément SUPPRIMÉ** en le remplaçant par le plancher en kilos.
+ *
+ * Mesuré sur la base de recette : un trajet à 11,50 €/kg portait 2300 au lieu
+ * de 2645. Le seed étant la remise à zéro de recette, **toute recette mesurait
+ * un ordre faux**, et le défaut de données se lisait comme un défaut de code.
+ *
+ * *Un script de réparation qui RE-DÉRIVE la règle au lieu de l'importer répare
+ * vers la mauvaise valeur — et il le fait avec l'autorité d'un correctif.*
+ */
+export * from "./prix-comparable";

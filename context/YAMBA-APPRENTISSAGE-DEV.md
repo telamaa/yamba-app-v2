@@ -35580,3 +35580,408 @@ est supprimé après.
   qui exige un appel vaut mieux qu'une convention.
 - D164 et D233 6A : les deux autres formes du contrôle aveugle à ce qu'il
   prépare.
+
+---
+
+# D235 — Un curseur est un filtre : paginer sans perdre la moitié de la liste
+
+> Chapitre du lot `fix/un-tri-qui-ne-mentit-pas`. Ce qu'on y apprend :
+> comment fonctionne vraiment une pagination « par curseur », pourquoi elle
+> casse sur un champ qui peut être absent, et comment écrire une fiche qui
+> empêche la rechute sans faire confiance à la mémoire de personne.
+
+## 1. Deux façons de paginer, et elles ne se mélangent pas
+
+Quand une liste est trop longue pour un seul appel, il y a deux grandes
+techniques.
+
+**L'offset** (« donne-moi 10 résultats en sautant les 20 premiers ») :
+
+```ts
+const page = tout.slice(20, 30);
+```
+
+Simple, mais il faut **relire la liste entière** à chaque page, et si un élément
+est inséré entre deux appels, un résultat peut être vu deux fois ou pas du tout.
+
+**Le curseur** (« donne-moi 10 résultats *après celui-ci* ») :
+
+```ts
+prisma.trip.findMany({
+  orderBy: [{ departureAt: "asc" }, { id: "asc" }],
+  cursor: { id: "6b0b…1e20" },
+  skip: 1,
+  take: 11,
+});
+```
+
+Plus solide, et c'est pour ça que tout le monde le préfère. Mais il faut
+comprendre **ce que la base fait de ce curseur**, parce que ce n'est pas « se
+positionner à la ligne N ».
+
+## 2. Ce qu'un curseur devient réellement
+
+Il n'existe pas de « signet » dans un document Mongo. Prisma fait donc ceci :
+il **lit la ligne-curseur**, récupère **la valeur de ses clés de tri**, et
+fabrique une **condition** :
+
+```
+(clé  <  valeurDuCurseur)                       -- pour un tri décroissant
+   OU (clé = valeurDuCurseur  ET  id > curseur) -- l'égalité, départagée
+```
+
+Autrement dit : **un curseur n'est pas une position, c'est un filtre.** Et dès
+qu'on a écrit cette phrase, le défaut du lot devient évident.
+
+## 3. Le défaut : `null` et « absent » ne sont pas la même chose
+
+Sur MongoDB, un champ optionnel peut être dans **trois** états, pas deux :
+
+| état | le document contient | `{ champ: null }` le trouve ? |
+|---|---|---|
+| une valeur | `{ note: 4.5 }` | non |
+| `null` explicite | `{ note: null }` | **oui** |
+| **absent** | `{ }` | **NON** |
+
+Ce piège est écrit dans `CLAUDE.md` et avait déjà été payé **six fois** dans des
+`where`. La parade connue :
+
+```ts
+where: { OR: [{ champ: null }, { champ: { isSet: false } }] }
+```
+
+Mais un curseur, on ne l'écrit pas : **c'est Prisma qui écrit le filtre**, et il
+l'écrit avec `= null`. Donc sur les treize trajets de la base de recette, dont
+sept portaient `note: null` et six n'avaient **pas** le champ :
+
+```
+curseur sur une ligne « null »  →  « note = null ET id > … »
+                                →  ne voit JAMAIS les six documents sans le champ
+```
+
+Mesuré : `curseur 1e28 -> 0`, avec six trajets derrière.
+
+> **Un `null` et un champ absent ne se distinguent pas à la lecture d'un
+> document ; ils se distinguent à la lecture d'un FILTRE — et un curseur est un
+> filtre.**
+
+### La leçon de méthode, et elle vaut plus que la leçon technique
+
+Le code portait ce commentaire :
+
+```ts
+// En desc, MongoDB met les nulls en dernier naturellement → parfait.
+```
+
+C'est **exact**. L'ordre *est* bon. Ce qui manque, c'est la deuxième moitié de
+la question. *Un commentaire qui valide une clé de tri sans parler de son
+curseur valide la moitié du mécanisme — et la moitié validée rassure sur
+l'autre.*
+
+Quand vous relisez un mécanisme à deux étages (ordonner **et** paginer),
+demandez-vous toujours lequel des deux le commentaire a regardé.
+
+## 4. Le remède : ne pas réparer le curseur, changer de technique
+
+On aurait pu rendre la clé non nulle (écrire `0` partout, puis réparer les
+documents existants avec `repair-absent-scalars.ts`). Ça aurait marché, et ça
+aurait créé une autre question : **un Voyageur sans avis vaut-il 0 ?** Non — la
+carte n'affiche jamais « 0,0 », et un zéro le classerait comme un mauvais
+Voyageur.
+
+Le remède retenu est plus simple, et il réglait un **deuxième** défaut du même
+coup :
+
+```ts
+if (params.sort === "lowestPrice" || params.sort === "bestRated") {
+  const offset = offsetDuCurseur(params.cursor);
+  const [all, totalCount] = await Promise.all([
+    prisma.trip.findMany({ where, orderBy: { id: "asc" }, take: FENETRE_DE_TRI, include: TRIP_SEARCH_INCLUDE }),
+    prisma.trip.count({ where }),
+  ]);
+  const sorted =
+    params.sort === "lowestPrice"
+      ? sortByPriceForWeight(all, enrichKg ?? REFERENCE_KG, pricing)
+      : classerParNoteVivante(all);
+  const page = sorted.slice(offset, offset + params.limit);
+  const nextCursor = curseurSuivant(offset, params.limit, sorted.length);
+  …
+}
+```
+
+Ces deux tris classent une **fenêtre bornée en mémoire** et se paginent par
+**offset** — exactement ce que `relevance` (D80) et `lowestPrice`-avec-poids
+(D33 V2) faisaient déjà. Pourquoi c'est légitime ici : **la clé de tri dépend de
+paramètres de lecture** (le poids que l'Expéditeur vient de saisir, la note
+vivante, les paramètres de plateforme), donc **aucun index n'est possible** — et
+sans index, le curseur ne rapporte rien de toute façon.
+
+Et le deuxième défaut qui tombe avec : le tri classait une valeur **figée à la
+publication** (`comparablePriceCents`, `carrierRatingSnapshot`) tandis que la
+carte affiche une valeur **recalculée à la lecture**. En classant en mémoire, on
+classe exactement ce que le DTO montre.
+
+> **Deux défauts qui se corrigent d'un même geste n'étaient pas deux défauts.**
+
+## 5. Trois pièges du patron « fenêtre + offset », dont deux étaient déjà posés
+
+### ① La fenêtre doit être ORDONNÉE
+
+```ts
+prisma.trip.findMany({ where, take: 200 })              // ❌
+prisma.trip.findMany({ where, orderBy: { id: "asc" }, take: 200 })  // ✅
+```
+
+Un curseur-offset **relit la fenêtre** à chaque page. Si la fenêtre n'est pas
+déterministe, la page 2 n'est pas la suite de la page 1 : elle peut répéter ou
+sauter des trajets. **L'ordre naturel de Mongo n'est pas une promesse** —
+c'est un détail d'implémentation. Les deux branches préexistantes n'avaient pas
+cet `orderBy`.
+
+### ② Le tri doit avoir un DÉPARTAGE
+
+```ts
+if (na !== nb) { … }
+return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;   // ← ne jamais l'oublier
+```
+
+Sans lui, deux trajets de même note peuvent s'échanger entre deux appels, et
+l'offset 2 ne désigne plus la même ligne. *Un tri sans départage n'est pas un
+tri instable, c'est un tri absent une fois sur deux.*
+
+### ③ Le curseur suivant se calcule sur ce qui a été CLASSÉ
+
+```ts
+export function curseurSuivant(offset: number, limite: number, classes: number): string | null {
+  const prochain = offset + limite;
+  return prochain < classes ? `o:${prochain}` : null;
+}
+```
+
+`classes`, pas `totalCount` : le total compte ce que le **filtre** a trouvé, la
+fenêtre dit ce que ce **tri** sait rendre. *Un curseur qui promet au-delà de ce
+que la page sait rendre rend une page vide* — c'est le symptôme exact du défaut
+de départ, vu par l'autre bout.
+
+Et symétriquement, une entrée douteuse doit rendre la **première** page :
+
+```ts
+export function offsetDuCurseur(cursor?: string | null): number {
+  if (typeof cursor !== "string" || !cursor.startsWith("o:")) return 0;
+  const brut = Number(cursor.slice(2));
+  if (!Number.isFinite(brut) || brut <= 0) return 0;
+  return Math.floor(brut);
+}
+```
+
+Un identifiant de document arrive ici dès qu'on change de tri sans réinitialiser
+la pagination. Avant : page vide. Après : première page.
+
+## 6. Faire tenir la règle par le COMPILATEUR, pas par la vigilance
+
+La fonction qui construisait l'ordre acceptait trois tris :
+
+```ts
+function buildOrderBy(sort: "earliest" | "lowestPrice" | "bestRated") { … }
+```
+
+Elle n'en accepte plus qu'un :
+
+```ts
+function buildOrderBy(sort: "earliest") { … }
+```
+
+Ajouter demain un tri paginé par curseur sur une clé nullable **ne compile
+plus**. C'est la forme de D105 (le `BackButton` sans prop `size`) appliquée à un
+tri : *une charte ne se défait pas par malveillance, elle se défait par un
+paramètre de trop.*
+
+## 7. La fiche-balayage : viser la STRUCTURE, pas le souvenir
+
+Une fiche qui dirait « `bestRated` ne doit plus trier sur la note figée » ne
+protège qu'un cas. Celle du lot répond à la question générale, en lisant le
+schéma Prisma sur le disque :
+
+```ts
+const CLES_TOLEREES: Record<string, { raison: string; garantiePar: RegExp }> = {
+  departureAt: {
+    raison: "le `where` de la recherche exige departureAt >= now : …",
+    garantiePar: /where\.departureAt = departureAtFilter/,
+  },
+};
+
+it("chaque clé de tête est soit TOUJOURS présente, soit tolérée AVEC sa raison", () => {
+  const optionnels = champsOptionnelsDeTrip();          // lus dans schema.prisma
+  const fautives: string[] = [];
+  for (const cle of clesDeTeteDuTriPagine()) {          // lues dans le contrôleur
+    if (!optionnels.has(cle)) continue;
+    const toleree = CLES_TOLEREES[cle];
+    if (!toleree) { fautives.push(cle); continue; }
+    expect(toleree.raison.length).toBeGreaterThan(20);
+    expect(CONTROLEUR).toMatch(toleree.garantiePar);
+  }
+  expect(fautives).toEqual([]);
+});
+```
+
+Quatre choix méritent d'être repris tels quels :
+
+1. **`departureAt` est nullable et pourtant légitime** — parce que le `where`
+   garantit sa présence. La fiche ne l'interdit donc pas : elle exige une
+   **raison écrite** *et* vérifie que la garantie **existe encore dans le
+   code** (`garantiePar`). Une exception dont la justification a disparu
+   redevient une faute.
+2. **La raison doit faire plus de vingt caractères** — reprise du recensement
+   d'A224 lot 5 : *une exception sans raison est une omission déguisée.*
+3. **Le message porte les clés fautives**, pas un booléen. `expect(false)` dit
+   « false » ; `expect(fautives).toEqual([])` dit *lesquelles*.
+4. **Le balayage se garde lui-même** :
+
+```ts
+it("le balayage balaie quelque chose", () => {
+  expect(clesDeTeteDuTriPagine().length).toBeGreaterThanOrEqual(1);
+  expect(champsOptionnelsDeTrip().size).toBeGreaterThan(10);
+});
+```
+
+Sans ça, renommer `buildOrderBy` rendrait zéro clé et la fiche serait verte
+**en ne vérifiant rien**. *Toute fiche qui compte doit prouver qu'elle a
+compté.*
+
+### Et on vérifie qu'elle ROUGIT
+
+Une fiche de non-régression qu'on n'a jamais vue rouge est une hypothèse. Le
+contre-essai se fait en **remettant le défaut** une minute :
+
+```sh
+# on réintroduit l'ancienne clé dans buildOrderBy…
+Tests: 2 failed, 24 passed    ← le balayage ET la régression nommée
+# …puis on la retire
+Tests: 26 passed
+```
+
+## 8. Prouver une propriété au lieu de l'affirmer
+
+Le tri par prix classe sur le **transport** (clé éprouvée depuis D33 V2) alors
+que la carte affiche le **total** (transport + service, avec un plancher de 3 €).
+Les deux ordres sont-ils les mêmes ? Un plancher est précisément ce qui casse une
+monotonie — la question est légitime. Donc on ne suppose pas, on balaie :
+
+```ts
+const PRIX_PAR_KILO = [0, 120, 250, 299, 300, 350, 650, 800, 950, 1000, 1150, 2400];
+
+for (const poids of [0.5, 1, 2, 2.3, 3, 7.5, 30]) {
+  const parTransport = sortByPriceForWeight(trajets, poids, PRICING_PARAMS).map(t => t.id);
+  const parTotal     = […].sort(parLeTotal).map(t => t.id);
+  expect(parTotal).toEqual(parTransport);
+}
+```
+
+Les valeurs ne sont pas prises au hasard : `299`, `300`, `350` encadrent
+exactement le plancher de commission, et `2.3` le plancher de poids. *Un
+balayage se cadre sur les SEUILS, pas sur des valeurs rondes.*
+
+## 9. Le défaut le plus coûteux était dans le jeu d'essai
+
+La formule du prix de référence existait en **cinq** exemplaires. Deux étaient
+fausses, et c'étaient le **seed de recette** et le **script de réparation** :
+
+```ts
+// avant, dans les deux :
+Math.max(Math.round(perKg * 2), 800)
+// la règle réelle :
+Math.round(perKg * Math.max(referenceKg, billingFloorKg))   // × 2,3 depuis D81
+```
+
+Le `× 2` oubliait le plancher D81, et le `800` était **le minimum de 8 € que D81
+avait justement supprimé** en le remplaçant par ce plancher. Les deux scripts
+appliquaient encore une règle retirée du produit.
+
+Conséquence : **toute recette du tri par prix mesurait un ordre faux**, et le
+défaut de données se lisait comme un défaut de code.
+
+> **Un script de réparation qui RE-DÉRIVE la règle au lieu de l'importer répare
+> vers la mauvaise valeur — et il le fait avec l'autorité d'un correctif.**
+
+La règle a donc déménagé dans `@packages/pricing`, d'où un service, un seed et un
+script peuvent tous l'importer. Et le déménagement a repayé un piège maison :
+
+```js
+// apps/trip-service/webpack.config.js
+"@packages/pricing": resolve(__dirname, "../../packages/libs/pricing/src/index.ts"),
+"@packages": resolve(__dirname, "../../packages"),   // ← le joker rendrait packages/pricing
+```
+
+`tsc` lit `tsconfig.base.json` ; `nx serve` lit ce fichier-ci. **Un typecheck
+vert ne dit rien de ce que le bundle saura résoudre** — d'où
+`bash scripts/smoke-services.sh` après tout changement d'alias.
+
+## 10. Une fiche que personne ne type est verte pour la pire des raisons
+
+Trouvé en chemin : `apps/trip-service/tsconfig.json` ne **référençait** pas
+`tsconfig.spec.json`.
+
+```json
+"references": [
+  { "path": "./tsconfig.app.json" },
+  { "path": "./tsconfig.spec.json" }   // ← absent
+]
+```
+
+Pourquoi ça compte : `TypeScript (fiches de test)` est le seul des neuf
+contrôles à voir les `.spec.ts`, mais il lance la cible `typecheck` de chaque
+projet — ici **inférée** par `@nx/js`, donc `tsc --build tsconfig.json`, donc
+**uniquement les programmes référencés**. Et `nx test` ne rattrape pas : le
+préréglage Nx de ts-jest ne rend pas les diagnostics de typage.
+
+Mesuré en ajoutant la référence : **sept erreurs dormaient dans trois fiches.**
+Deux valent d'être connues.
+
+**① La signature mentait, pas la fiche.**
+
+```ts
+export function completerLesCodesPays<T extends Record<string, unknown>>(data: T): T
+```
+
+Elle annonce rendre *exactement* son entrée, alors que son travail est
+d'**ajouter** `originCountryCode` / `destinationCountryCode`. La fiche lisait
+donc un champ que le type ne connaissait pas. Le correctif est dans la
+signature, pas dans la fiche :
+
+```ts
+export type CodesPaysCompletes<T> = T & {
+  originCountryCode?: string | null;
+  destinationCountryCode?: string | null;
+};
+```
+
+**② Une assertion qui compile sur les deux branches d'une union n'en vérifie
+aucune.**
+
+```ts
+expect(refused.reason).toMatch(/active deals/i);   // ❌ `reason` n'existe que sur la branche refusée
+```
+
+Sur la branche autorisée, `reason` vaut `undefined` et l'assertion passerait sur
+un objet qui n'a rien à voir. On **réduit** d'abord :
+
+```ts
+if (refused.allowed) throw new Error("cancel devait être refusé …");
+expect(refused.reason).toMatch(/active deals/i);
+```
+
+La référence est ajoutée pour ce service, et la fiche du lot la **garde** —
+*la garde de la garde*. Cinq autres projets sont dans le même cas : nommés,
+mesurés, laissés à un lot dédié, parce que corriger leurs erreurs dans une PR de
+tri mélangerait deux sujets.
+
+## 11. Pour aller plus loin
+
+- Pagination par curseur chez Prisma, et le fait qu'elle se traduise en
+  conditions : <https://www.prisma.io/docs/orm/prisma-client/queries/pagination#cursor-based-pagination>
+- Ordre des valeurs BSON (où se placent `null` et un champ manquant) :
+  <https://www.mongodb.com/docs/manual/reference/bson-type-comparison-order/>
+- `CLAUDE.md`, « Known pitfalls » : la famille `null` / `isSet`, et pourquoi
+  elle a été payée six fois avant celle-ci.
+- D104 et D105 dans le registre : les deux balayages dont celui-ci reprend la
+  forme — *ce qui empêche la répétition est la structure, pas la mémoire.*

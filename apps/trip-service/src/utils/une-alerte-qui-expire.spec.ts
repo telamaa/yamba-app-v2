@@ -31,7 +31,6 @@ import {
   estExpiree,
   expireBientot,
   PREAVIS_EN_JOURS,
-  PROLONGATION_EN_MOIS,
   sonneEncore,
 } from "@packages/alertes/cycle-de-vie";
 
