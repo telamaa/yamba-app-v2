@@ -28,6 +28,18 @@ import { conteneurDePage, HAUTEUR_D_EN_TETE } from "@/lib/layout/largeur-de-page
 
 type FilterMode = "all" | TransportMode;
 
+/**
+ * D237 — LES DEUX DÉFAUTS PORTENT UN NOM, comme sur le téléphone. Le littéral
+ * était écrit à plusieurs endroits, et c'est ainsi que la pastille « filtres
+ * actifs » a gardé l'ancien défaut (`earliest`) après que D80 l'eut changé en
+ * `relevance` : elle était allumée en permanence.
+ *
+ * *Un défaut recopié n'est pas un défaut : c'est trois défauts qui vont
+ * diverger.*
+ */
+const TRI_PAR_DEFAUT: SortOption = "relevance";
+const MODE_PAR_DEFAUT: FilterMode = "all";
+
 const HEADER_HEIGHT = HAUTEUR_D_EN_TETE;
 const SEARCH_BAR_FIXED_HEIGHT = 96;
 const SIDEBAR_TOP = HEADER_HEIGHT + SEARCH_BAR_FIXED_HEIGHT + 16;
@@ -336,12 +348,12 @@ export default function SearchResultsView() {
   const tCommon = useTranslations("common");
   const locale = useLocale() as "fr" | "en";
 
-  const [activeMode, setActiveMode] = useState<FilterMode>("all");
+  const [activeMode, setActiveMode] = useState<FilterMode>(MODE_PAR_DEFAUT);
   // D100 1A — le défaut de l'écran est celui du CONTRAT (`relevance`, D80), et
   // il est désormais le même des deux côtés. Il valait `earliest` ici pendant
   // que le serveur appliquait la pertinence : l'écran affirmait un ordre qu'il
   // ne demandait pas.
-  const [sort, setSort] = useState<SortOption>("relevance");
+  const [sort, setSort] = useState<SortOption>(TRI_PAR_DEFAUT);
 
   const [superTripperOnly, setSuperTripperOnly] = useState(false);
   const [profileVerifiedOnly, setProfileVerifiedOnly] = useState(false);
@@ -539,9 +551,23 @@ export default function SearchResultsView() {
     setSearchDraft({ from: value.from, to: value.to, dateValue: value.dateValue });
   };
 
+  /**
+   * D237 — `sort !== "earliest"` ÉTAIT TOUJOURS VRAI. D80 a fait de
+   * `relevance` le défaut du serveur et D100 l'a posé comme état de départ des
+   * deux écrans ; cette comparaison, elle, est restée sur l'ancien défaut. La
+   * pastille « des filtres sont actifs » était donc allumée **en permanence**,
+   * y compris sur une page vierge — troisième fois que ce dépôt rencontre
+   * *un signal toujours présent n'est pas un signal*, et la même régression que
+   * D101 avait corrigée sur le TÉLÉPHONE sans venir ici. « Grep ton jumeau »,
+   * une fois de plus.
+   *
+   * Le littéral n'existe plus : les deux défauts portent un nom, lu par l'état
+   * de départ ET par cette comparaison. *Un défaut recopié n'est pas un
+   * défaut : c'est trois défauts qui vont diverger.*
+   */
   const hasActiveFilters =
-    sort !== "earliest" ||
-    activeMode !== "all" ||
+    sort !== TRI_PAR_DEFAUT ||
+    activeMode !== MODE_PAR_DEFAUT ||
     superTripperOnly ||
     profileVerifiedOnly ||
     instantBookingOnly ||
