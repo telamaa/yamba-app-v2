@@ -596,3 +596,52 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+## 06/12/2026 — chantier « tri », lot 4 de 4 : `fix/un-trajet-parti-nest-plus-en-ligne` (D238)
+
+Le chantier « tri » est **clos**. Quatre PR indépendantes, chacune partie de
+`dev` : #571 (serveur de recherche), #572 (listes d'activité), #573 (fronts de
+recherche), et celle-ci (Mes trajets).
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 505 / 157** |
+| user-ui | 977 / 60 | **995 / 61** |
+| plateforme | 6 960 | **6 989** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| builds des fronts | 2/2 | **2/2** |
+
+### Ce que le lot a fermé
+
+Un trajet publié dont le départ est passé restait **« En ligne »** sur le
+téléphone — et, la section étant triée par date croissante, **en tête de
+l'écran**. Un trajet en pause aussi. Le site les rangeait correctement : les
+deux fronts ne racontaient pas la même chose sur les mêmes trajets.
+
+La règle est désormais **un module pur dupliqué à l'octet** (huitième paire du
+dépôt), avec **trois** fiches : l'égalité des copies, le comportement côté
+téléphone, le comportement côté site.
+
+Deux défauts propres au **site** tombent avec : le tri ignorait l'heure, et une
+date absente remontait **première** en ordre croissant.
+
+### À valider
+
+**Les noms des sections restent différents** — « À finaliser / En ligne /
+Passés » sur le téléphone, « À finaliser / À venir / Historique » sur le site.
+Recommandation écrite dans le module : adopter le triplet du téléphone (trois
+états, là où le site mêle un état et un temps). Renommer est **visible** : ça
+demande un regard sur l'écran, pas une PR de tri.
+
+### Dettes nommées par le chantier, non traitées
+
+- **L'A224 des services** : `api-gateway`, `deal-service`, `notification-service`,
+  `message-service` et `admin-ui` ne référencent pas leur programme de fiches —
+  leurs `.spec.ts` ne sont typés par rien. Mesuré sur trip-service (corrigé) :
+  **sept erreurs dormantes**.
+- **Les trois listes de réservations ne sont pas paginées** (`findMany` sans
+  `take`).
+- **`carrierRatingSnapshot` n'est plus une clé de tri** : lot de nettoyage.
+- **Les favoris** : triés sur la date du favori, trajets passés non distingués.
+- **Le compte annoncé reste borné à la fenêtre** (200) sur les trois tris classés
+  en mémoire.

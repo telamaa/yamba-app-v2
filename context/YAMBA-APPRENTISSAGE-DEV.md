@@ -36048,3 +36048,210 @@ C'est la même famille que le piège du bundle servi (D102) et celui de l'alias
 webpack rappelé plus haut : **le vert qu'on lit n'est pas toujours celui qu'on
 croit mesurer** — il faut savoir, chaque fois, *quelle* commande vient
 réellement de s'exécuter.
+# D238 — Classer sur un état ET sur le temps, et la fiche qui vieillit mal
+
+> Chapitre du lot `fix/un-trajet-parti-nest-plus-en-ligne`. Trois choses à
+> retenir : pourquoi un statut ne suffit jamais à dire « visible », comment une
+> clé de tri vide gagne, et comment une fiche peut changer de sens toute seule.
+
+## 1. Un statut dit ce qui a été décidé, pas ce qui est vrai aujourd'hui
+
+```ts
+// avant, sur le téléphone
+export function sectionDuStatut(statut: StatutTrajet): SectionDesTrajets {
+  if (statut === 'DRAFT') return 'aFinaliser';
+  if (statut === 'PUBLISHED' || statut === 'PAUSED') return 'enLigne';
+  return 'passes';
+}
+```
+
+Cette fonction est **lisible, pure, testée** — et fausse. `PUBLISHED` ne veut pas
+dire « visible » : il veut dire « publié un jour ». La visibilité, le serveur la
+calcule **avec la date** :
+
+```ts
+where.departureAt = { gte: new Date() };   // trip-search.controller.ts
+```
+
+Donc l'écran du Voyageur affirmait une visibilité que le serveur refusait. La
+question à se poser devant tout classement par statut :
+
+> *Le serveur utilise-t-il autre chose que ce statut pour décider la même
+> chose ?* Si oui, l'écran doit utiliser la même chose.
+
+Et l'aggravation vient du tri : la section « En ligne » est triée par date
+**croissante** (le prochain départ d'abord, ce qui est juste), donc les trajets
+**les plus anciens** — c'est-à-dire les partis — étaient **en tête**. Un défaut
+de classement et un tri correct se composent en « le haut de mon écran ne sert à
+rien ».
+
+## 2. Ne pas croire qu'une tâche planifiée borne le défaut
+
+Premier réflexe : « de toute façon le cron termine les trajets 24 h après
+l'arrivée, donc le défaut dure un jour ». Il faut **lire la condition** :
+
+```ts
+// complete-trips.cron.ts — règle 2
+// les trips avec des deals en cours sont simplement SAUTÉS
+```
+
+Un trajet parti **avec une réservation en cours** reste `PUBLISHED` sans limite
+de temps. Le défaut n'était pas borné du tout.
+
+> **Un défaut qu'on croit borné par une tâche planifiée se vérifie en lisant la
+> condition de cette tâche.**
+
+## 3. Une clé de tri qui vaut la chaîne vide ne trie pas : elle met en tête
+
+Le site triait ainsi :
+
+```ts
+map.upcoming.sort((a, b) =>
+  (a.departureDateLocal ?? "").localeCompare(b.departureDateLocal ?? "")
+);
+```
+
+Deux défauts dans une ligne, et aucun des deux ne saute aux yeux.
+
+**① `?? ""` est un piège d'ordre croissant.** La chaîne vide est plus petite que
+toute date, donc un trajet **sans date** remonte **premier** — avant le prochain
+départ. En ordre décroissant il tomberait dernier, ce qui est correct : *la même
+expression est juste dans un sens et fausse dans l'autre*, et le fichier
+contenait les deux.
+
+**② Comparer `"2026-12-09"` perd l'heure.** Deux trajets du même jour sortent
+alors dans l'ordre du tableau, c'est-à-dire l'ordre du serveur — par date de
+création. Et si on « corrige » naïvement en comparant parfois la date seule et
+parfois `date + "T" + heure`, on compare un **préfixe** :
+
+```
+"2026-12-09"        <  "2026-12-09T08:00"      → toujours avant
+```
+
+D'où une clé **toujours complète**, qui rend `null` plutôt qu'une chaîne vide
+pour que l'appelant décide :
+
+```ts
+export function cleDeTri(trajet: TrajetAClasser): string | null {
+  if (!trajet.dateDepart) return null;
+  const heure = (trajet.heureDepart ?? '').trim();
+  return `${trajet.dateDepart}T${/^\d{2}:\d{2}/.test(heure) ? heure.slice(0, 5) : '00:00'}`;
+}
+```
+
+…et un tri qui place l'absence en dernier **quel que soit le sens** :
+
+```ts
+if (ka === null) return kb === null ? 0 : 1;
+if (kb === null) return -1;
+return ka < kb ? -sens : ka > kb ? sens : 0;
+```
+
+*Un `null` explicite force la décision ; une chaîne vide la prend à votre
+place.*
+
+## 4. Injecter l'horloge, et pourquoi ce n'est pas du zèle
+
+```ts
+export function sectionDuTrajet(trajet: TrajetAClasser, maintenant: Date): SectionDeTrajet
+```
+
+Trois bénéfices, dont le dernier est le vrai :
+
+1. la règle redevient **pure** (même entrée, même sortie) ;
+2. on peut éprouver « la veille », « le jour même à 23 h 59 », « minuit et une
+   seconde » — impossible autrement ;
+3. **l'appelant doit dire QUAND**, ce qui rend visible une question qu'on ne se
+   pose pas : faut-il recalculer à chaque rendu ? Non — on juge le **jour**, donc
+   `new Date()` au moment du groupement suffit, et le `useMemo` reste sur la
+   liste.
+
+## 5. Judger le jour, pas la minute — un arbitrage, pas un détail
+
+```ts
+const finDuJour = new Date(`${dateDepart}T23:59:59`);
+return finDuJour.getTime() < maintenant.getTime();
+```
+
+Basculer à l'heure exacte du départ ferait **disparaître le trajet de l'écran
+pendant que le Voyageur est à l'aéroport** — au moment précis où il a besoin de
+sa fiche, de ses réservations et de son code. Le coût du choix inverse (un
+trajet parti reste visible quelques heures) est nul.
+
+Deux gardes vont avec :
+
+```ts
+if (!dateDepart) return false;                                  // pas de date ≠ passé
+if (Number.isNaN(finDuJour.getTime())) return false;            // date illisible : on ne décide pas
+```
+
+> **Dans le doute, l'option qui reste juste si la réponse est l'inverse.** Un
+> brouillon sans date rangé dans l'historique y serait perdu ; laissé dans « à
+> finaliser », il attend une saisie. Et un statut **inconnu** tombe dans
+> « passés » pour la même raison : l'historique ne promet rien.
+
+## 6. Trois fiches, trois rôles — et pourquoi la comparaison d'octets ne suffit pas
+
+Le module est **dupliqué à l'octet** entre les deux fronts (huitième paire du
+dépôt). On pourrait croire qu'une fiche de parité suffit :
+
+```ts
+expect(la).toBe(ici);   // ← garde l'ÉGALITÉ
+```
+
+Non : *elle garde l'égalité de deux fichiers, jamais le comportement d'une
+règle.* Une règle fausse **des deux côtés** resterait verte — c'est le constat
+d'A224 après quatre lots. D'où une fiche de comportement **par front**, jouée
+dans le harnais de chacun.
+
+Et une quatrième assertion, souvent oubliée :
+
+```ts
+expect(ecranWeb).toContain('from "@/lib/sections-de-trajets"');
+expect(ecranWeb).not.toMatch(/map\.(finalize|upcoming|history)\.push/);
+```
+
+> *Un module partagé que personne n'importe est un commentaire* (D110).
+> Remplacer les vingt lignes du site sans brancher l'écran n'aurait rien
+> corrigé — et le diff aurait eu l'air d'une correction.
+
+## 7. Une fiche qui dépend de la date du jour est une fiche à retard
+
+```ts
+// avant
+departureDateLocal: '2026-11-28',
+```
+
+Cette valeur était dans le futur le jour où la fiche a été écrite. Elle est dans
+le passé aujourd'hui. **Tant que la section ne dépendait que du statut, ça ne
+changeait rien** ; dès que la date compte, cette fiche change de **sens** sans
+qu'un commit n'y soit pour rien — et le jour où elle rougira, le coupable
+semblera être le dernier à avoir touché le fichier.
+
+Deux remèdes, et il faut les deux :
+
+- une date de jeu d'essai **figée loin dans le futur**, avec la raison écrite
+  à côté ;
+- une **horloge injectée**, pour que les cas limites (« la veille », « minuit et
+  une seconde ») soient exprimables au lieu d'être attendus.
+
+## 8. Refuser un renommage, et l'écrire
+
+Les règles alignées, il reste deux noms pour le même contenu : « En ligne /
+Passés » (téléphone) contre « À venir / Historique » (site). La recommandation
+est écrite **dans le module**, pas dans un ticket, et le renommage n'est pas
+fait.
+
+> *Un effet d'interface ne se raisonne pas, il se REGARDE* (D98). Une PR de tri
+> n'est pas le bon endroit pour changer un titre de section — mais laisser la
+> divergence **sans la nommer**, c'est la condamner à être redécouverte.
+
+## 9. Pour aller plus loin
+
+- `Array.prototype.sort` est stable depuis ES2019 : c'est ce qui permet de dire
+  « les brouillons gardent l'ordre du serveur » —
+  <https://tc39.es/ecma262/#sec-array.prototype.sort>
+- Le format des dates sans décalage est interprété en heure **locale** :
+  <https://tc39.es/ecma262/#sec-date-time-string-format>
+- D110 et A224 dans le registre : la source de vérité qu'on n'importe pas, et la
+  limite d'une comparaison d'octets.
