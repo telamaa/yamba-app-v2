@@ -36621,6 +36621,179 @@ fait.
 - D110 et A224 dans le registre : la source de vérité qu'on n'importe pas, et la
   limite d'une comparaison d'octets.
 
+---
+
+# D239 — Vérifier un champ au TARIF, et un contrat dans les deux sens
+
+> Chapitre du lot `feat/ladresse-structuree-par-le-relais`. Trois leçons :
+> comment on décide d'ajouter un champ à une API payante, pourquoi un type
+> client incomplet coûte de l'argent en silence, et comment lire une doc
+> officielle plutôt que sa mémoire.
+
+## 1. Avant d'ajouter un champ, lire le MASQUE qu'on envoie déjà
+
+Le réflexe, devant « il faut la rue et le code postal » : ajouter des champs à
+la requête Google. Le bon premier geste : **lire ce qu'on demande déjà**.
+
+```ts
+// apps/trip-service/src/services/places.service.ts
+const DETAILS_FIELD_MASK = "location,displayName,addressComponents,formattedAddress";
+```
+
+`addressComponents` y était **depuis avril**. Les composants traversaient le
+réseau à chaque appel et **le mapper les jetait** :
+
+```ts
+return { city, country, countryCode, lat, lng, formattedAddress };
+//        ↑ et rien d'autre, alors que tout le reste était là
+```
+
+Conclusion : **zéro champ ajouté, zéro palier changé, zéro API à activer.** Le
+travail était un mapping, pas un achat.
+
+> *C'est le défaut de D102 un étage plus bas : un contrat tenu d'un seul côté,
+> où le lecteur sait lire moins que ce que l'émetteur envoie.*
+
+## 2. Un champ de masque se vérifie au TARIF — et la vérification se note
+
+Les API de Google facturent **par palier de champs** (`Essentials`, `Pro`,
+`Enterprise`), et le palier retenu est **le plus haut** demandé dans la requête.
+Ajouter un champ « juste pour voir » peut donc multiplier une facture sans
+changer une ligne visible.
+
+Vérifié dans la doc le **06/12/2026** (`places/web-service/data-fields`) :
+
+| champ | palier |
+|---|---|
+| `addressComponents` | **Essentials** |
+| `formattedAddress` | **Essentials** |
+| `postalAddress` | **Essentials** |
+| `displayName` | **Pro** |
+| `location` | **Essentials** |
+
+Le masque contenant déjà `displayName` (*Pro*), tout champ *Essentials* est
+gratuit à la marge. **La date de la vérification est écrite dans le code**, car
+un tarif change sans qu'une ligne du dépôt bouge :
+
+> *Un champ de masque se vérifie au tarif AVANT d'être ajouté, pas après la
+> facture.*
+
+### Et le choix qu'on ne fait pas
+
+`postalAddress` rend l'adresse **déjà structurée** (`regionCode`, `postalCode`,
+`administrativeArea`, `locality`, `addressLines[]`) — tentant, et au même
+palier. Il a été **écarté** :
+
+> *Deux représentations de la même donnée finissent par diverger.*
+
+On garde `addressComponents`, déjà demandé, déjà extrait côté site, dont les
+règles sont connues et testables.
+
+## 3. Un type client incomplet est une dépense silencieuse
+
+```ts
+// avant, côté site ET côté téléphone
+export type DetailDeLieu = {
+  city: string; country: string | null; countryCode: string | null;
+  lat: number | null; lng: number | null; formattedAddress: string | null;
+};
+```
+
+Si le serveur se met à rendre quatre champs de plus et que personne ne les
+déclare, **il ne se passe rien** : `JSON.parse` les garde, TypeScript les ignore,
+aucun test ne rougit. On paie un transfert pour rien, et le prochain
+développeur conclura que le serveur ne les rend pas.
+
+D'où la fiche, et sa forme :
+
+```ts
+const duContrat = champs(contratLuSurLeDisque, "export const PlaceDetailsResponseSchema", ".strict()");
+expect(site).toEqual(duContrat);
+expect(telephone).toEqual(duContrat);
+```
+
+Trois détails de méthode valent d'être repris :
+
+**① `toEqual` sur la LISTE TRIÉE des noms**, pas une série de `toContain` : un
+`toContain` par champ ne dit rien de ce qui manque **en trop** ou **en moins**,
+et il faut y penser champ par champ.
+
+**② La fiche dépouille les commentaires** avant de compter :
+
+```ts
+.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "")
+```
+
+Les commentaires **citent** des noms de champs pour les expliquer — c'est le
+piège trouvé par A224 lot 5 dans son propre détecteur, puis par D110. *Une fiche
+qui compte doit compter des déclarations, pas des explications.*
+
+**③ Chaque `indexOf` est gardé** :
+
+```ts
+const debut = source.indexOf(ancre);
+expect(debut).toBeGreaterThanOrEqual(0);   // sinon la tranche serait VIDE
+```
+
+*`slice(indexOf(x), …)` sans vérifier le début rend une chaîne vide*, qui passe
+tous les `not.toContain` — une fiche verte pour la pire des raisons (D98).
+
+**Contre-essai** : on retire `postalCode` du type mobile → la fiche rougit en
+**nommant le front fautif** ; on le remet → vert.
+
+## 4. Lire la doc plutôt que sa mémoire : deux surprises
+
+Le cadrage demandait « `textContentType` iOS, `autoComplete` Android ». La doc
+React Native, lue le **06/12/2026**, dit autre chose :
+
+| prop | plateformes | remarque |
+|---|---|---|
+| `autoComplete` | **Android et iOS** pour `street-address`, `postal-code` | **la doc recommande de le préférer** |
+| `textContentType` | **iOS seulement** | `fullStreetAddress`, `postalCode`, `addressCity`… |
+| `postal-address-locality`, `postal-address-region` | **Android seulement** | les extras |
+
+Donc : **un seul prop partout**, deux ajouts Android — et non deux props
+parallèles. Côté web, les jetons HTML du cadrage sont exacts (`street-address`,
+`postal-code`, `address-level2`, `country` = **code ISO**, `address-level1` pour
+la région, `address-line2` pour le complément).
+
+> **« Vérifie dans la doc » n'est pas une formalité : deux des trois affirmations
+> vérifiées ici étaient périmées ou fausses**, et la troisième (le tarif) a
+> changé la forme du lot — de « ajouter des champs payants » à « lire ce qu'on
+> reçoit déjà ».
+
+## 5. Déplacer une règle, ne pas la réinventer
+
+Le site extrayait déjà ces composants… **dans le navigateur**. Les règles
+(numéro + rue, préfixe du code région, repli de la ville) n'ont pas été
+réécrites : elles ont été **lues et déplacées**.
+
+```ts
+// la règle du site, telle quelle, côté serveur
+const streetLine1 = rue === null ? null : numero === null ? rue : `${numero} ${rue}`;
+```
+
+Un seul endroit a demandé un arbitrage : **les deux chaînes de repli de la ville
+différaient**, donc les deux fronts pouvaient nommer différemment la même ville.
+On garde les **deux** replis, dans l'ordre qui respecte les deux motifs écrits —
+plutôt que de choisir celui qu'on a sous les yeux.
+
+> *Quand une règle existe, on la décalque au lieu d'en inventer une seconde
+> forme* (D232 3A) — et quand deux versions existent, on lit **les deux raisons**
+> avant d'en supprimer une.
+
+## 6. Pour aller plus loin
+
+- Les paliers de champs de Places API (New) — la page à relire avant tout ajout
+  au masque : <https://developers.google.com/maps/documentation/places/web-service/data-fields>
+- `PostalAddress` dans la réponse d'un lieu :
+  <https://developers.google.com/maps/documentation/places/web-service/reference/rest/v1/places#PostalAddress>
+- `autoComplete` et `textContentType` de `TextInput` :
+  <https://reactnative.dev/docs/textinput>
+- Les jetons `autocomplete` du HTML :
+  <https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input/text#autocomplete>
+- D102 dans le registre : la première fois que ce dépôt a payé un contrat lu
+  d'un seul côté.
 # D244 — Mesurer ce qu'une fonctionnalité EMPÊCHE avant de l'écrire — 06/12/2026
 
 Ce chapitre porte sur une erreur qu'aucun test n'attrape : **implémenter

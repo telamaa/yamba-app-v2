@@ -11048,6 +11048,30 @@
               "string",
               "null"
             ]
+          },
+          "streetLine1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "region": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "regionCode": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -11056,10 +11080,14 @@
           "countryCode",
           "lat",
           "lng",
-          "formattedAddress"
+          "formattedAddress",
+          "streetLine1",
+          "postalCode",
+          "region",
+          "regionCode"
         ],
         "additionalProperties": false,
-        "description": "Pays et coordonnées d'un lieu choisi (pour le corridor de prix)"
+        "description": "Pays, coordonnées et adresse structurée d'un lieu choisi"
       },
       "ArbitrationKind": {
         "type": "string",
