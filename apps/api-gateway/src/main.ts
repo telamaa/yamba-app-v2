@@ -1,3 +1,4 @@
+import { verifierLaFraicheurDuClient } from "@packages/libs/prisma/verifier-la-fraicheur";
 import express from 'express';
 import cors from 'cors';
 import proxy from "express-http-proxy";
@@ -10,6 +11,15 @@ import cookieParser from "cookie-parser";
 import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import { rateLimitMax, resolveRateLimits } from "@packages/middleware/rate-limit-tier"; // A147
+
+// D234 — la passerelle lit elle aussi la base (les paramètres de maintenance,
+// `libs/maintenance.ts`). Le client Prisma étant généré DANS node_modules, hors
+// de git, un changement de branche ne le met pas à jour : périmé, il fait
+// échouer la première lecture sans jamais nommer la cause. On refuse de
+// démarrer, à la place. *Une garde qu'un service peut oublier d'appeler est une
+// garde qui protège cinq services sur six* — d'où le balayage qui l'exige ici
+// aussi, bien que ce service ne soit pas un service métier.
+verifierLaFraicheurDuClient("api-gateway");
 
 const app = express();
 

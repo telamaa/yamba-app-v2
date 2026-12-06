@@ -16085,3 +16085,50 @@ quel, et le Voyageur peut le re-choisir en éditant son trajet.
 | 9 | Rouvrir le trajet pour l'éditer | le lieu choisi est **retrouvé**, adresse comprise |
 | 10 | Publier le **retour** depuis l'écran de fin | les lieux reviennent **avec leurs adresses**, inversés |
 | 11 | Mêmes gestes sur **le site** | même comportement |
+
+---
+
+# D234 — Un client à jour, ou pas de démarrage — 06/12/2026
+
+## Le besoin
+
+Un Voyageur a tenté de publier son trajet **dix-huit fois**. À chaque fois,
+l'application affichait un échec sans raison. Le serveur répondait, la base
+répondait, les six services étaient debout : **rien dans le produit ne pouvait
+lui dire ce qui n'allait pas**, parce que la cause était dans un fichier
+technique que personne ne regarde.
+
+## Les règles
+
+- **RG-EXP-10** — Un service **refuse de démarrer** si son client de base de
+  données ne connaît pas tous les champs que le schéma déclare.
+- **RG-EXP-11** — Le refus **nomme les champs manquants et la commande à
+  lancer**. Un message qui signale un problème sans le nommer oblige à refaire
+  le diagnostic.
+- **RG-EXP-12** — Quand la vérification est **impossible** (schéma absent du
+  serveur déployé), le service **démarre** et le dit en une ligne. Une
+  vérification qui ne peut pas mesurer ne bloque pas.
+- **RG-EXP-13** — La vérification ne signale **que** ce qui casserait une
+  écriture : un champ connu du client et retiré du schéma est sans effet.
+- **RG-EXP-14** — Les **six** services la font, la passerelle comprise.
+
+## Ce que cela change pour l'exploitation
+
+Rien en production : le client y est généré à la construction, et le schéma n'y
+est pas déployé — la vérification s'efface d'elle-même.
+
+En développement, un changement de branche qui touche au schéma se solde
+désormais par **un refus de démarrer immédiat et explicite**, au lieu d'une
+erreur 500 à la première écriture.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Démarrer les six services après `npx prisma generate` | **six démarrent**, aucune ligne de plus |
+| 2 | Ajouter un champ au schéma **sans** régénérer, redémarrer | le service **refuse de démarrer**, nomme le champ et la commande |
+| 3 | Lancer `npx prisma generate`, redémarrer | il démarre |
+| 4 | Lire le message du refus | il cite `node_modules` et le mot « branche » — la cause n'est pas devinable |
+| 5 | Démarrer un bundle **sans** le dépôt à côté | il **démarre**, avec une ligne « non vérifiée » |
+| 6 | Retirer un champ du schéma sans régénérer | il **démarre** : le client en sait plus, pas moins |
+| 7 | Oublier l'appel dans un `main.ts` | **la CI rougit**, en nommant le service |

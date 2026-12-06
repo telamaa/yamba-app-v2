@@ -35426,3 +35426,157 @@ est à jour.
   <https://developers.google.com/maps/documentation/places/web-service/place-autocomplete>
 - A211 dans le registre : le relais Places, et la dette du site que ce lot
   commence à fermer.
+
+---
+
+# D234 — Diagnostiquer un 500 qu'aucun test ne reproduit
+
+## 1. Le rapport de recette contenait déjà une hypothèse — et elle était fausse
+
+> « l'action Publier ne publie pas le voyage… ou peut-être un service éteint ? »
+
+La tentation est de vérifier l'hypothèse offerte. Les six services répondaient.
+**Vérifier l'hypothèse aurait coûté la soirée** ; ce qui l'a tranchée en trente
+secondes, c'est de demander au journal *ce qui s'est passé*, pas *si l'hypothèse
+tient* :
+
+```sh
+grep -c "/api/" services.log     # 114 requêtes — le téléphone parle bien
+grep "POST /api/trips" …          # 500, dix-huit fois
+```
+
+> **Un rapport d'utilisateur décrit un symptôme ; son hypothèse est un
+> symptôme de plus.** On la note, on ne la suit pas.
+
+## 2. Trois `grep` revenus vides pour une raison stupide
+
+```sh
+grep -oE '"method":"(POST|PATCH)","url":"[^"]*"' services.log   # → rien
+grep -oE "(GET|POST) /api/trips[^ ]* [0-9]{3}" services.log      # → rien
+```
+
+Les deux motifs étaient justes. Le journal contient des **codes de couleur
+ANSI** : `morgan` colore le code HTTP, donc `trips 500` est en réalité
+`trips \x1b[31m500\x1b[0m`.
+
+```sh
+sed 's/\x1b\[[0-9;]*m//g'   # à poser AVANT tout grep sur un journal de dev
+```
+
+> **Un `grep` vide sur un journal n'est pas une absence, c'est une question mal
+> posée.** Le réflexe utile : chercher d'abord un mot *large* (`grep -c "trips"`)
+> pour savoir s'il y a quelque chose, avant d'affiner le motif.
+
+## 3. La cause : ce qui n'est pas versionné ne suit pas les branches
+
+Le client Prisma est **généré dans `node_modules`**. `git checkout` réécrit
+`prisma/schema.prisma` et ne touche pas le client.
+
+```
+schéma   (git)          : TripLocationPoint { kind, label, details, addressLine, … }
+client   (node_modules) : TripLocationPoint { kind, details }
+```
+
+Résultat : `Unknown argument « label »`, un message qui nomme le symptôme et
+jamais la cause.
+
+> *Ce qui n'est pas versionné ne suit pas les branches ; ce qui ne suit pas les
+> branches se périme sans le dire.*
+
+La même famille que `.expo/types/router.d.ts` (D233 6A) : des artefacts générés,
+gitignorés, et donc désynchronisés en silence.
+
+## 4. Pourquoi la CI était aveugle — et c'est généralisable
+
+`ci.yml` lance `npx prisma generate` **cinq fois**.
+
+> **Un contrôle qui accomplit lui-même le geste manquant ne peut pas constater
+> qu'il manque ailleurs.**
+
+C'est la troisième forme de ce défaut dans ce dépôt :
+
+| | le contrôle… | ne peut pas voir… |
+|---|---|---|
+| D164 | est déclenché par une PR | l'absence de PR |
+| D233 6A | n'a pas le fichier généré | une route mal orthographiée |
+| **D234** | **génère le client lui-même** | **un client périmé** |
+
+La question à poser d'un contrôle : **que fait-il AVANT de mesurer ?** Tout ce
+qu'il prépare, il ne peut pas le vérifier.
+
+## 5. Une garde qui ne se déclenche jamais ne se vérifie que par une fiche
+
+C'est le vrai problème de conception. En temps normal la garde est muette : elle
+pourrait être cassée depuis des mois sans que rien ne le dise.
+
+D'où la séparation :
+
+```ts
+// pur, éprouvable sans base ni fichier
+export function ecartsDeFraicheur(schema, client): EcartDeFraicheur[]
+
+// impur, quelques lignes
+export function verifierLaFraicheurDuClient(service: string): void
+```
+
+Et une fiche qui **rejoue le défaut exact du 06/12** : un schéma portant `label`
+et `addressLine`, un client qui les ignore, et l'assertion que la garde les
+nomme tous les deux. Plus son **contre-essai** : un client à jour ne déclenche
+rien.
+
+## 6. Le sens de la comparaison est une décision, pas un détail
+
+```ts
+for (const [bloc, champs] of Object.entries(schema)) {
+  const connus = client[bloc];
+  if (connus === undefined) continue;        // ← on ne devine pas
+  // … on ne signale QUE schéma \ client
+}
+```
+
+Signaler l'inverse (le client connaît un champ que le schéma n'a plus) ferait
+rougir la garde **à chaque retour en arrière de branche** — et une garde qui
+crie sur une situation normale est une garde qu'on éteint.
+
+> **Avant d'écrire une comparaison, demandez-vous laquelle des deux différences
+> casse quelque chose.** Souvent une seule.
+
+## 7. Trouver un fichier sans supposer d'où l'on est lancé
+
+```ts
+export function trouverLeSchema(departs = [process.cwd(), __dirname]) { … }
+```
+
+`nx serve` part de la racine de l'espace de travail ; `scripts/smoke-services.sh`
+lance `node dist/main.js` depuis `apps/<service>`. Supposer l'un des deux, c'est
+une garde qui fonctionne dans un cas sur deux.
+
+Et la remontée est **bornée à huit niveaux** : au-delà on sort de l'espace de
+travail, et remonter jusqu'à la racine du disque n'a jamais trouvé un schéma.
+
+## 8. Le contre-essai de bout en bout, sans rien casser
+
+Une fiche unitaire prouve la règle ; elle ne prouve pas le **branchement**
+(lecture de fichier + DMMF réel). D'où un essai jetable :
+
+```ts
+evaluerLaFraicheur(Prisma.dmmf)                    // → a-jour, 43 blocs
+evaluerLaFraicheur(Prisma.dmmf, schemaDEssai)      // → perime, champ + commande
+evaluerLaFraicheur(Prisma.dmmf, null)              // → non-mesurable
+```
+
+Le schéma d'essai est une **copie** portant un champ de plus, dans un répertoire
+temporaire. Le dépôt n'est pas touché, le client réel est éprouvé, et le script
+est supprimé après.
+
+> **Un essai qui modifie ce qu'il éprouve ne prouve rien** — et il laisse une
+> trace qu'on oublie de retirer.
+
+## 9. Pour aller plus loin
+
+- `Prisma.dmmf` : le modèle de données que le client **a été généré avec**
+  — <https://www.prisma.io/docs/orm/prisma-client/queries/raw-database-access>
+- A178 dans le registre : le catalogue des crons, et pourquoi un balayage
+  qui exige un appel vaut mieux qu'une convention.
+- D164 et D233 6A : les deux autres formes du contrôle aveugle à ce qu'il
+  prépare.
