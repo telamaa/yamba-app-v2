@@ -78,6 +78,74 @@ export function shouldReplayLastSearch(
 }
 
 /**
+ * CE QUE LE REJEU DOIT REPOSER SUR L'ÉCRAN — et c'est le défaut de D237.
+ * ======================================================================
+ * D106 rejouait l'intention vers le SERVEUR et ne remettait rien sur l'écran :
+ * `setSort`, `setMode`, `setWeightKg`, `setTrust` et `setFamilies` n'étaient
+ * appelés que par les gestes de l'utilisateur. Après un remontage, le serveur
+ * appliquait donc « Prix le plus bas » pendant que la feuille de filtres
+ * affichait « Pertinence » cochée — **D100 à l'envers**.
+ *
+ * Et le pire venait ensuite : le geste suivant renvoyait le tri de l'ÉTAT, donc
+ * `relevance`, et **annulait en silence le tri choisi**.
+ *
+ * *Rejouer une intention sans la REPOSER sur l'écran, c'est fabriquer l'écart
+ * que l'on vient de corriger.*
+ *
+ * La règle est ici, pure, parce que l'écran ne peut pas être éprouvé (frontière
+ * A223) et que c'est la seule partie qui mérite de l'être : une valeur
+ * INCONNUE ne doit jamais devenir une option cochée qui n'existe pas. Le
+ * serveur, lui, dégrade un tri inconnu sur `relevance` (`.catch`) — l'écran
+ * fait la même chose, sinon les deux se contredisent une fois de plus.
+ */
+export type FiltresDeLEcran<Tri extends string, Mode extends string, Famille extends string> = {
+  mode: Mode;
+  sort: Tri;
+  weightKg: number | null;
+  trust: Record<'superTripper' | 'profileVerified' | 'instantBooking' | 'verifiedTicket', boolean>;
+  families: readonly Famille[];
+};
+
+/** Un membre d'une liste connue, ou le repli. Jamais la valeur brute. */
+function connu<T extends string>(valeur: string, liste: readonly T[], repli: T): T {
+  return (liste as readonly string[]).includes(valeur) ? (valeur as T) : repli;
+}
+
+/**
+ * L'intention mémorisée, traduite en états d'écran.
+ *
+ * Les listes sont passées en ARGUMENT et non importées : ce module est chargé
+ * par la mémoire de session, et *une règle pure qui tire les listes de l'écran
+ * finit par tirer l'écran*. L'appelant les connaît, lui.
+ */
+export function filtresDeLIntention<Tri extends string, Mode extends string, Famille extends string>(
+  intention: LastSearchIntent,
+  connus: { tris: readonly Tri[]; triParDefaut: Tri; modes: readonly Mode[]; modeParDefaut: Mode; familles: readonly Famille[] }
+): FiltresDeLEcran<Tri, Mode, Famille> {
+  return {
+    mode: connu(intention.mode, connus.modes, connus.modeParDefaut),
+    sort: connu(intention.sort, connus.tris, connus.triParDefaut),
+    // Un poids non fini (NaN venu d'une sérialisation, Infinity) n'est pas un
+    // poids : il vaut « rien de choisi », qui n'enlève aucun trajet (D101).
+    weightKg:
+      typeof intention.weightKg === 'number' && Number.isFinite(intention.weightKg)
+        ? intention.weightKg
+        : null,
+    trust: {
+      superTripper: intention.superTripper === true,
+      profileVerified: intention.profileVerified === true,
+      instantBooking: intention.instantBooking === true,
+      verifiedTicket: intention.verifiedTicket === true,
+    },
+    // Une famille inconnue est RETIRÉE, pas repliée : une pastille cochée que
+    // la liste ne contient pas serait un filtre invisible et indécochable.
+    families: (intention.families ?? []).filter((f): f is Famille =>
+      (connus.familles as readonly string[]).includes(f)
+    ),
+  };
+}
+
+/**
  * P0 — cette mémoire part avec la session : une dernière recherche porte un corridor et des filtres de confiance qui disent quelque chose de celui qui partait (D106) — c'est elle qui a été VUE au compte suivant.
  * L'inscription se fait au CHARGEMENT du module, pas dans un composant : un
  * module jamais importé n'a aucun état à vider, et c'est l'invariant voulu.
