@@ -7,7 +7,7 @@ import {
   hashDeliveryCode,
 } from "../../delivery-code/src/index";
 import { REPUTATION_PARAMS } from "../../api-contracts/src/booking/booking-rating.schema";
-import { computeComparablePriceCents } from "../../pricing/src/prix-comparable";
+import { computeComparablePriceCents } from "../../pricing/src/index";
 
 /**
  * Mot de passe DEV commun aux 12 users du seed (PR5) : Yamba-Dev-2026!

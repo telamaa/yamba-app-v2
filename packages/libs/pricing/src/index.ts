@@ -249,4 +249,47 @@ export function quoteShipperPrice(input: QuoteInput, p: PricingParams = PRICING_
  * *Un script de réparation qui RE-DÉRIVE la règle au lieu de l'importer répare
  * vers la mauvaise valeur — et il le fait avec l'autorité d'un correctif.*
  */
-export * from "./prix-comparable";
+
+/*
+ * ── LE PRIX COMPARABLE (D33) ────────────────────────────────────────────────
+ * Rendre comparables PER_KG et legacy :
+ *   PER_KG  → max(REFERENCE_KG, PLANCHER_KG) × pricePerKgCents      (D81)
+ *   legacy  → minPriceCents (le prix par catégorie le plus bas)
+ *   aucun   → null (le trajet n'apparaît pas dans le tri par prix)
+ * PER_KG prime quand les deux moteurs sont présents (A28).
+ *
+ * **Il vit DANS ce fichier et non à côté, et c'est une contrainte lue, pas un
+ * goût** : quatre `tsconfig` de deux fronts listent `pricing/src/index.ts`
+ * NOMMÉMENT dans leur `include`. Un second fichier dans ce paquet rougit donc
+ * `TypeScript (user-ui)` en TS6307 — mesuré sur la PR #571, où un fichier
+ * séparé a fait tomber trois contrôles. *Un paquet dont les consommateurs
+ * listent le fichier d'entrée à la main est un paquet à UN fichier.*
+ */
+export const REFERENCE_KG = 2;
+/**
+ * D81 — le plancher est en KILOS. Le colis de référence n'a pas de taille (c'est
+ * un étalon de comparabilité) : il ne porte donc aucun minimum de taille, et le
+ * plancher s'applique comme pour un S. Le prix comparable reste ainsi exactement
+ * ce que paierait l'Expéditeur du colis de référence.
+ */
+export const BILLING_FLOOR_KG = 2.3;
+
+/** D62 — les deux curseurs viennent des paramètres (`pricing.referenceKg`, `pricing.billingFloorKg`) ; les constantes sont les défauts. */
+export type ComparableParams = { referenceKg: number; billingFloorKg: number };
+export const DEFAULT_COMPARABLE_PARAMS: ComparableParams = { referenceKg: REFERENCE_KG, billingFloorKg: BILLING_FLOOR_KG };
+export function comparableParamsFromSettings(v: { "pricing.referenceKg": number; "pricing.billingFloorKg": number }): ComparableParams {
+  return { referenceKg: v["pricing.referenceKg"], billingFloorKg: v["pricing.billingFloorKg"] };
+}
+
+export function computeComparablePriceCents(input: {
+  pricePerKgCents?: number | null;
+  minPriceCents?: number | null;
+}, p: ComparableParams = DEFAULT_COMPARABLE_PARAMS): number | null {
+  if (typeof input.pricePerKgCents === "number" && input.pricePerKgCents > 0) {
+    return Math.round(input.pricePerKgCents * Math.max(p.referenceKg, p.billingFloorKg));
+  }
+  if (typeof input.minPriceCents === "number" && input.minPriceCents > 0) {
+    return input.minPriceCents;
+  }
+  return null;
+}

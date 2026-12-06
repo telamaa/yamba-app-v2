@@ -35985,3 +35985,66 @@ tri mélangerait deux sujets.
   elle a été payée six fois avant celle-ci.
 - D104 et D105 dans le registre : les deux balayages dont celui-ci reprend la
   forme — *ce qui empêche la répétition est la structure, pas la mémoire.*
+
+## 12. Post-scriptum : trois contrôles rouges, et ce qu'ils ont appris
+
+La première poussée de ce lot a fait tomber `TypeScript (user-ui)`,
+`Build des fronts (next)` et `TypeScript (fiches de test)` — **une seule
+cause** :
+
+```
+error TS6307: File 'packages/libs/pricing/src/prix-comparable.ts' is not listed
+within the file list of project 'apps/user-ui/tsconfig.json'.
+```
+
+Ce code d'erreur est méconnu et mérite d'être su : il ne dit pas « ce fichier
+n'existe pas » ni « ce type est faux », il dit **« ce projet n'a pas le droit de
+regarder ce fichier »**. Il apparaît quand un `tsconfig` énumère ses fichiers au
+lieu de les inclure par motif :
+
+```jsonc
+// apps/user-ui/tsconfig.json
+"include": [
+  "../../packages/libs/pricing/src/index.ts",      // ← nommément
+  "../../packages/libs/noms/src/index.ts",
+  …
+]
+```
+
+Quatre `tsconfig` de deux fronts font cela pour le paquet de prix. Un
+`export * from "./prix-comparable"` ajouté dans `index.ts` tire donc un
+deuxième fichier — invisible pour eux.
+
+**Deux leçons, et la seconde est la plus utile.**
+
+**① La forme d'un paquet est dictée par ses consommateurs.**
+
+> Un paquet dont les consommateurs listent le fichier d'entrée à la main est un
+> paquet à **UN** fichier.
+
+La règle a donc été intégrée à `index.ts`, avec la contrainte écrite juste
+au-dessus — parce que le prochain développeur qui voudra « ranger » refera
+exactement le même geste si rien ne l'en avertit.
+
+**② Un vert mis en cache n'est pas un vert.**
+
+La batterie locale était pourtant passée :
+
+```
+NX  Successfully ran target typecheck for 11 projects
+Nx read the output from the cache instead of running the command for 2 out of 11 tasks.
+```
+
+**`user-ui` était l'un des deux** — mis en cache *avant* le déplacement du
+fichier. Nx calcule son empreinte sur les entrées d'un projet ; un fichier
+**apparu dans un autre paquet** n'en fait pas partie, donc l'empreinte n'a pas
+bougé.
+
+> Dès qu'un lot **déplace, ajoute ou supprime** un fichier partagé, la batterie
+> se rejoue avec `--skip-nx-cache`. Ni le diff, ni un typecheck de projet, ni
+> `nx run-many` avec cache ne le signalent.
+
+C'est la même famille que le piège du bundle servi (D102) et celui de l'alias
+webpack rappelé plus haut : **le vert qu'on lit n'est pas toujours celui qu'on
+croit mesurer** — il faut savoir, chaque fois, *quelle* commande vient
+réellement de s'exécuter.

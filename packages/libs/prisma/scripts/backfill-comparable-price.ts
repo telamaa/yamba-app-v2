@@ -24,7 +24,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 
-import { computeComparablePriceCents } from "../../pricing/src/prix-comparable";
+import { computeComparablePriceCents } from "../../pricing/src/index";
 
 const prisma = new PrismaClient();
 

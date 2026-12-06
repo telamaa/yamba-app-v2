@@ -39428,3 +39428,38 @@ Et les cas limites, là où l'ancien code rendait le vide :
 | smoke | 6/6 | **6/6 `ok`** — *la vérification qui compte quand un alias webpack bouge* |
 | builds des fronts | 2/2 | **2/2** |
 | contrats OpenAPI | — | **5 fichiers, 5 lignes chacun : trois libellés devenus faux** |
+
+## Correctif de la PR #571 — trois contrôles tombés pour une seule cause
+
+`TypeScript (user-ui)`, `Build des fronts (next)` et `TypeScript (fiches de
+test)` ont rougi sur la même ligne :
+
+```
+packages/libs/pricing/src/index.ts(252,15): error TS6307: File
+'packages/libs/pricing/src/prix-comparable.ts' is not listed within the file
+list of project 'apps/user-ui/tsconfig.json'.
+```
+
+**Cause.** `apps/user-ui/tsconfig.json` ne déclare pas `packages/**` : il liste
+les fichiers partagés **un par un** dans son `include`, et
+`pricing/src/index.ts` y figure **nommément** — comme dans trois autres
+`tsconfig` (`user-ui/tsconfig.spec.json`, `mobile/tsconfig.json`,
+`mobile/tsconfig.spec.json`). Un `export * from "./prix-comparable"` tire donc
+un fichier que ces projets n'ont pas le droit de voir.
+
+> **Un paquet dont les consommateurs listent le fichier d'entrée à la main est
+> un paquet à UN fichier.** La règle vit désormais DANS `index.ts`, et la
+> contrainte est écrite au-dessus d'elle pour que le prochain qui veut « ranger »
+> la lise.
+
+**Et pourquoi la batterie locale ne l'avait pas vu : Nx avait servi 2 des 11
+typecheck DEPUIS SON CACHE**, et `user-ui` était l'un des deux — mis en cache
+avant le déplacement du fichier.
+
+> **Un vert mis en cache n'est pas un vert quand la liste des fichiers a
+> changé.** La batterie se rejoue avec `--skip-nx-cache` dès qu'un lot
+> DÉPLACE, AJOUTE ou SUPPRIME un fichier partagé — ce que ni un diff ni un
+> typecheck de projet ne signalent.
+
+Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
+trip-service **623 / 40**, user-ui **977 / 60**.
