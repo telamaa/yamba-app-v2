@@ -37848,3 +37848,186 @@ npm run generate:openapi && git status --short
 ```
 
 Désormais dans la batterie, **après** le build des fronts et **avant** la PR.
+
+---
+
+# D227 — La jauge de positionnement du prix — 05/12/2026
+
+*Lot 1 de 4 du chantier « création de trajet ». Branche `feat/jauge-de-positionnement`.*
+
+## Le constat, et il ne se lit pas : il se CALCULE
+
+Retour de recette sur « Ton prix, tes kilos » : « l'affichage actuel est trop
+simpliste ». La capture montre « Marché : 3,16 €/kg » et, à droite,
+« Au-dessus du marché ».
+
+Le défaut n'est pas la finesse de la jauge. **C'est que le verdict ne pouvait
+pas changer :**
+
+```
+base EUROPE                       6,50 €/kg
+× DOMESTIC_RATIO (0,55)           3,58     borné dans [3 ; 6]
+× distance 360 km (−10 %)         3,22     ← la médiane affichée
+haut de fourchette (+15 %)        3,67
+PRIX_MIN_PAR_KG (les deux fronts) 5,00     ← le plus BAS saisissable
+```
+
+**5 > 3,67.** Sur tout corridor domestique européen, aucun prix saisissable ne
+tombait dans la fourchette : « au-dessus du marché » était le seul verdict
+atteignable. *Un signal toujours présent n'est pas un signal* — quatrième fois
+dans ce dépôt (D100 le point mangue, D101 `filtersActive`, D109 la fente).
+
+Les quatre valeurs d'usage (8, 10, 12, 15 €/kg) valaient, elles, **entre 2,5 et
+4,7 fois** la médiane du corridor.
+
+## Lequel des deux nombres avait tort — le dépôt répond lui-même
+
+L'en-tête de `packages/libs/pricing/src/index.ts` déroule l'exemple qui a
+**justifié D81** :
+
+> « le PLANCHER passe en KILOS (2,3 kg) […] **à 3,50 €/kg il vaut 8,05 €**,
+> l'économie d'hier au centime près »
+
+**Le prix de référence du moteur de prix était interdit par le formulaire qui le
+règle.** Ce n'est donc pas la table des corridors qui dérive, c'est le plancher
+du champ. *Quand deux nombres du même dépôt se contredisent, on cherche lequel
+porte une justification écrite.*
+
+## Ce qui a été fait
+
+### ① Le plancher passe de 5 à 3 €/kg, sur les deux fronts
+
+`PRIX_MIN_PAR_KG` (`apps/mobile/src/lib/publish-pricing.ts`) et
+`PRICE_PER_KG_RANGE.min` (`create-trip.config.ts`). Pas plus bas que 3 : c'est
+la borne basse de `DOMESTIC_MIN` dans la table des corridors, donc la fourchette
+devient atteignable **partout**, y compris sur le corridor le moins cher. Le pas
+reste 0,50 €.
+
+**C'est une borne MÉTIER.** Elle est signalée comme telle et réversible d'un
+nombre.
+
+### ② Un module pur, dupliqué à l'octet près — le quatrième
+
+`price-gauge.ts`, présent à l'identique dans `apps/mobile/src/lib/` et
+`apps/user-ui/src/lib/`, **zéro import** (un import est un chemin, et deux
+fronts n'ont pas les mêmes). Il suit `pricing-example.ts`, `search-facets.ts` et
+`parcel-weight.ts`.
+
+Il rend des **nombres et des clés**, jamais des phrases : *un nombre s'écrit
+dans la langue de celui qui le lit* (D108), et cette règle n'a qu'un domicile par
+front.
+
+Un seul appel sert l'écran :
+
+```ts
+positionnementDuPrix(prix, fourchette, bornes)
+// → { zone, position, debutZoneJuste, finZoneJuste, conseille, dejaConseille, estimation }
+```
+
+Deux calculs du même nombre, c'est deux occasions de diverger.
+
+### ③ `fourchetteAtteignable` — la garde, pas un détail d'affichage
+
+```ts
+fourchetteAtteignable(fourchette, bornes): boolean
+```
+
+Vrai quand **au moins un cran saisissable** tombe dans la fourchette conseillée.
+Deux fiches la balaient sur **256 corridors × 5 distances**, une par front, avec
+les bornes RÉELLES de chaque champ — et chacune porte son **contre-essai** :
+avec l'ancien plancher de 5 €/kg, le corridor domestique sort de portée.
+
+> *Ce qui rend ce défaut invisible, c'est qu'il n'est dans AUCUN des deux
+> fichiers* : la table est juste, le champ est juste, c'est leur RENCONTRE qui
+> ne l'est pas. Seule une machine confronte 256 corridors sans se lasser.
+
+### ④ La jauge devient une jauge
+
+Trois zones **nommées** (« En dessous du marché » / « Dans le marché » /
+« Au-dessus du marché »), un repère qui **glisse** (220 ms, `Animated`, posé sans
+trajet quand « Réduire les animations » est actif), **une phrase de conséquence**
+par zone, la fourchette écrite en chiffres, et le prix conseillé applicable d'un
+geste.
+
+**La zone est lisible sans la couleur** : son nom est toujours écrit, et le nom
+accessible porte le prix, la zone et la fourchette.
+
+Côté mobile, les repères sous le pas-à-pas **suivent le corridor**
+(`valeursConseillees` → bas / conseillé / haut, dédoublonnés) et le conseillé se
+NOMME : c'est lui, le « bouton pour appliquer le prix conseillé ». Un second
+bouton à 40 px de là qui ferait la même chose serait du bruit — même arbitrage
+que la carte de gain, retirée de cet écran pour cette raison. Côté site, où
+l'espace le permet, c'est un vrai bouton, **qui disparaît quand il ne ferait
+rien** : un bouton toujours présent qui n'a parfois aucun effet est un bouton qui
+ment.
+
+### ⑤ « Estimation » remplace le SILENCE
+
+D111 ter masquait la jauge quand aucun code pays n'était connu (« l'écran se tait
+plutôt que d'inventer »). D227 l'affiche, marquée « Estimation ».
+
+Le retournement est motivé : D111 ter se taisait pour ne pas faire passer une
+base de repli pour une mesure — *or ce qui trompait n'était pas le chiffre,
+c'était son silence sur sa NATURE.* Le mot retire la fausse précision sans
+retirer le repère ; se taire laissait le Voyageur sans aucune référence, ce que
+D111 ter voulait précisément corriger.
+
+### ⑥ Ce que l'Expéditeur paiera
+
+Une ligne, sous la jauge, sur les deux fronts : « Un colis de 2 kg coûtera
+X € à l'Expéditeur, commission comprise. »
+
+**Le gain du Voyageur ne bouge pas d'un centime**, et c'est le point — voir le
+refus (3A) ci-dessous. `estimateShipperTotalCents` existait déjà des deux côtés :
+zéro calcul nouveau.
+
+## Deux points du cadrage REFUSÉS, et pourquoi
+
+### (3A) « le gain net du Voyageur après la commission de 15 % »
+
+Deux erreurs de prémisse, toutes deux vérifiables dans le dépôt :
+
+| | demandé | mesuré |
+|---|---|---|
+| taux | 15 % | **12 %** (`PRICING_PARAMS.commissionPct`, D16) |
+| qui paie | prélevé sur le Voyageur | **payé par l'Expéditeur EN SUS** |
+
+> **COM-01** — « Yamba prélève un pourcentage du prix du transport, **payé par
+> l'Expéditeur en sus**. »
+> **COM-03** — « Voyageur : son net, uniquement. »
+> `@packages/pricing` — `carrierNetCents = transportCents`.
+
+Afficher « ton gain net après commission » **amputerait de 12 % un nombre qui est
+déjà le net**, et contredirait D16. Ce que le lot fait à la place : le gain reste
+tel quel, et l'écran ajoute **le prix vu d'en face**.
+
+### (3B) « la même jauge sur les suppléments de famille »
+
+Un supplément est un **pourcentage appliqué à un prix déjà positionné**, pas un
+prix : il n'a pas de corridor, donc pas de marché, donc pas de médiane. Une jauge
+y serait une jauge **sans référence** — exactement le défaut que ce lot corrige.
+Le lot 2 dira l'effet du supplément **en euros sur un colis de référence**.
+
+## Constaté, NON corrigé — la cohérence des kilos
+
+| règle | valeur | fichier |
+|---|---|---|
+| poids d'un colis réservé | **≤ 50 kg** | `booking-request.schema.ts` |
+| capacité d'un trajet | **≤ 30 kg** | les deux fronts |
+| poids d'un colis cherché | **≤ 30 kg** | `parcel-weight.ts` |
+
+**Un colis de 31 à 50 kg est acceptable par le contrat et ne tient dans AUCUN
+trajet publiable.** Le 50 est l'intrus. Sa correction est un changement de
+contrat public : **nommée ici, pas commise ici**.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 387 / 151 suites | **3 401 / 152** |
+| user-ui | 918 / 55 suites | **931 / 56** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | inchangés | **inchangés** |
+
+Aucun service touché, aucun contrat touché, aucune migration.

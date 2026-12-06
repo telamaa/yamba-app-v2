@@ -41,6 +41,7 @@ import {
   SURCHARGE_PCT_RANGE,
   bagEquivalentPerKg,
   estimateNetGain,
+  prixConseilleDuCorridor,
   getDefaultLocationsForMode,
   getFairPriceVerdict,
   isBagActive,
@@ -60,7 +61,14 @@ import {
   SliderField,
 } from "../TripPricingUi";
 import LocationsSection from "../LocationsSection";
-import { BILLING_FLOOR_KG, formatMoney, formatPerKg } from "@/lib/pricing-example";
+import {
+  BILLING_FLOOR_KG,
+  PRICING_EXAMPLE_PARAMS,
+  estimateShipperTotalCents,
+  formatMoney,
+  formatMoneyFromCents,
+  formatPerKg,
+} from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
 
 export default function StepConditions({
@@ -87,6 +95,8 @@ export default function StepConditions({
       ? getFairPriceVerdict(draft.pricePerKg, suggestion)
       : null;
   const netGain = estimateNetGain(draft);
+  /** D227 — le prix conseillé, déjà ramené à un cran du champ. */
+  const advised = prixConseilleDuCorridor(suggestion);
   const capacity = typeof draft.capacityKg === "number" ? draft.capacityKg : 0;
 
   /* ── Pré-remplissage (D15 : la suggestion guide, le Voyageur ajuste) ──
@@ -192,15 +202,37 @@ export default function StepConditions({
         price={draft.pricePerKg}
         suggestion={suggestion}
         verdict={verdict}
+        advised={advised}
+        onApplyAdvisedAction={(value) => setDraft((prev) => ({ ...prev, pricePerKg: value }))}
         labels={{
           low: copy.gaugeLow,
           median: copy.gaugeMedian,
           high: copy.gaugeHigh,
-          ok: copy.fairPriceOk,
-          tooLow: copy.fairPriceLow,
-          tooHigh: copy.fairPriceHigh,
+          zone:
+            verdict === "bas" ? copy.zoneBas : verdict === "haut" ? copy.zoneHaut : copy.zoneJuste,
+          advice:
+            verdict === "bas"
+              ? copy.adviceBas
+              : verdict === "haut"
+                ? copy.adviceHaut
+                : copy.adviceJuste,
+          apply: copy.applyAdvised(formatPerKg(advised, tag)),
+          estimate: copy.gaugeEstimate,
         }}
       />
+      {/* D227 ④ — le prix vu d'EN FACE. Le gain ne bouge pas d'un centime :
+          la commission est payée par l'Expéditeur EN SUS (D16/COM-01), le
+          prix du Voyageur est déjà son net. */}
+      <p className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+        {copy.shipperPays(
+          PRICING_EXAMPLE_PARAMS.exampleWeightKg,
+          formatMoneyFromCents(
+            estimateShipperTotalCents(Math.round((typeof draft.pricePerKg === "number" ? draft.pricePerKg : 0) * 100))
+              .totalCents,
+            tag
+          )
+        )}
+      </p>
       <div className="-mt-1 flex items-center gap-1 text-[12px] text-slate-500 dark:text-slate-400">
         {copy.priceAnchor(formatPerKg(suggestion.median, tag), formatMoney(suggestion.low, tag), formatPerKg(suggestion.high, tag))}
         <InfoHint label={copy.whyThisPrice}>

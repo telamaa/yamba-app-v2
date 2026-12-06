@@ -109,45 +109,16 @@ export function fourchetteDuCorridor(
   };
 }
 
-export type VerdictDePrix = 'bas' | 'juste' | 'haut';
-
-/** Où tombe le tarif choisi dans la fourchette — la règle du site, mot pour mot. */
-export function verdictDePrix(prix: number, fourchette: Fourchette): VerdictDePrix {
-  if (prix < fourchette.bas) return 'bas';
-  if (prix > fourchette.haut) return 'haut';
-  return 'juste';
-}
-
-/** Arrondi commercial au demi-euro : les Voyageurs affichent 11,50 — pas 11,47. */
-export function arrondiCommercial(valeur: number): number {
-  return Math.round(valeur * 2) / 2;
-}
-
-/* ── La jauge ─────────────────────────────────────────────────────────── */
-
 /**
- * Les bornes VISIBLES de la jauge.
+ * D227 — LE VERDICT ET LA JAUGE ONT DÉMÉNAGÉ dans `@/lib/price-gauge`, qui est
+ * DUPLIQUÉ À L'OCTET PRÈS avec le site et comparé par une fiche.
  *
- * Pas la fourchette elle-même : si la piste commençait à « bas » et finissait
- * à « haut », un tarif hors fourchette serait collé à un bord sans qu'on voie
- * DE COMBIEN il dépasse. On laisse donc une marge d'une demi-fourchette de
- * chaque côté — assez pour que « très au-dessus » se distingue de « un peu
- * au-dessus ».
- */
-export function bornesDeLaJauge(fourchette: Fourchette): { min: number; max: number } {
-  const marge = Math.max((fourchette.haut - fourchette.bas) / 2, 0.5);
-  return { min: Math.max(fourchette.bas - marge, 0), max: fourchette.haut + marge };
-}
-
-/**
- * Où poser le repère, entre 0 et 1.
+ * Rien n'est ré-exporté ici, délibérément : un alias de compatibilité est un
+ * second nom pour une seule règle, et le dépôt vient de payer l'inverse
+ * (D224 — quatre fonctions exportées sans aucun appelant). Les trois appelants
+ * ont été déplacés d'un import.
  *
- * Toujours DANS [0, 1] : un tarif très au-delà des bornes se pose sur le
- * bord, il ne sort pas de la piste (et il ne rend pas `NaN` quand la
- * fourchette est plate — le cas d'une base de repli sans distance).
+ * Ce qui RESTE ici : `fourchetteDuCorridor`, qui a besoin du moteur de
+ * corridors — donc d'un import, donc d'un chemin, donc de ce qui empêche un
+ * fichier d'être duplicable entre deux fronts.
  */
-export function positionSurLaJauge(prix: number, fourchette: Fourchette): number {
-  const { min, max } = bornesDeLaJauge(fourchette);
-  if (!(max > min)) return 0.5;
-  return Math.min(Math.max((prix - min) / (max - min), 0), 1);
-}

@@ -238,6 +238,16 @@ export type CreateTripCopy = {
   fairPriceHigh: string;
   priceAnchor: (median: string, low: string, high: string) => string;
   gaugeLow: string;
+  /** D227 — les trois zones nommées, leur conséquence, et le geste qui applique. */
+  zoneBas: string;
+  zoneJuste: string;
+  zoneHaut: string;
+  adviceBas: string;
+  adviceJuste: string;
+  adviceHaut: string;
+  applyAdvised: (value: string) => string;
+  gaugeEstimate: string;
+  shipperPays: (kg: number, total: string) => string;
   gaugeMedian: string;
   gaugeHigh: string;
   families: string;
