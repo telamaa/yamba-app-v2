@@ -18,6 +18,16 @@
  * le paquet**, pas ici.
  */
 export {
+  // D229 — la séquence du trajet qui prend la route, mesurée dans le paquet
+  // partagé : *deux fronts qui célèbrent à des rythmes différents sont deux
+  // produits* (D183).
+  DUREE_DES_VILLES_MS,
+  DUREE_DE_LA_LIGNE_MS,
+  SEQUENCE_MIN_MS,
+  SEQUENCE_MAX_MS,
+  dureeTotaleDeLaSequenceMs,
+  etatFinalApresInterruption,
+  traceDeLaLigne,
   DUREE_DE_LA_MARQUE_MS,
   DUREE_DE_LAUREOLE_MS,
   ECHELLE_DE_DEPART,

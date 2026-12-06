@@ -15829,3 +15829,56 @@ Trois défauts du même écran, tous vus en recette le 05/12 :
 | 10 | Passer une famille en « Supplément », monter à 20 % | « **Soit X € de plus pour un colis de 2 kg.** » |
 | 11 | Basculer en **anglais**, refaire 1, 6, 8 et 10 | tout est traduit, rien n'est coupé |
 | 12 | Une liste de réservations (le mode n'y est pas) | « **Bagage 23 kg** », jamais « Soute » |
+
+---
+
+# D229 — Le trajet prend la route — 05/12/2026
+
+## Le besoin
+
+À la fin d'un tunnel de sept écrans, le Voyageur voyait une coche et un titre.
+**L'écran ne montrait pas ce qui venait d'être créé** — alors que le produit
+tout entier est un itinéraire. Et il n'offrait **aucun moyen de partager** son
+trajet, au moment précis où le Voyageur est le plus disponible pour le faire.
+
+## Les règles
+
+- **RG-PUB-10** — L'écran de fin de publication **trace l'itinéraire** :
+  la ville de départ, un trait qui se trace jusqu'à celle d'arrivée, puis la
+  marque de réussite de la maison.
+- **RG-PUB-11** — **La célébration de la maison n'est pas remplacée.** La
+  marque, l'auréole et la volée de pastilles restent celles de D152/D162,
+  partagées avec la remise du colis et le site.
+- **RG-PUB-12** — La séquence dure **entre 1,5 et 2,5 s** (mesurée : 1 660 ms),
+  et **toucher l'écran la fait sauter à la fin** — elle ne s'annule pas.
+- **RG-PUB-13** — Avec « Réduire les animations » : la ligne est **tracée
+  d'emblée**, les villes sont là, la marque est posée finie, **la volée ne part
+  pas**. Une ligne reliant deux villes porte une information ; une pastille n'en
+  porte aucune.
+- **RG-PUB-14** — La vibration suit le réglage « **Vibrations** » et non celui
+  des animations, et passe par le service haptique central.
+- **RG-PUB-15** — Le Voyageur peut **partager son trajet** depuis l'écran de
+  fin. **Le message ne contient aucun lien** tant qu'aucun domaine public
+  n'existe : un partage qui promet une page que personne ne peut ouvrir est pire
+  qu'un partage absent.
+- **RG-PUB-16** — L'ordre des actions : « **Publier le retour** » (principal,
+  quand un retour est en attente), « Voir mon trajet » et « Partager mon
+  trajet » (secondaires), « Terminer » (tertiaire).
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Publier un trajet, regarder l'écran de fin | les deux villes apparaissent, **le trait se trace de l'une à l'autre**, la marque se pose |
+| 2 | Chronométrer du début à la fin de la volée | **entre 1,5 et 2,5 s** |
+| 3 | **Toucher l'écran pendant la séquence** | elle **saute à la fin** : trait entier, marque posée |
+| 4 | Refaire 3 plusieurs fois, à différents moments | **le même état final** à chaque fois |
+| 5 | « Réduire les animations » actif | trait **entier d'emblée**, villes présentes, marque finie, **aucune pastille** |
+| 6 | « Réduire les animations » actif + « Vibrations » actif | **la vibration reste** |
+| 7 | « Vibrations » éteint | la marque s'affiche, **sans vibration** |
+| 8 | VoiceOver / TalkBack sur l'écran | les villes **ne sont pas lues deux fois** (le titre les dit déjà) |
+| 9 | Toucher « Partager mon trajet » | la feuille du système s'ouvre, message « Je voyage de X à Y… » |
+| 10 | Lire le message partagé | **aucune adresse web** |
+| 11 | Refermer la feuille de partage sans envoyer | **aucune erreur affichée** |
+| 12 | Publier **sans** aller-retour possible | pas de carte « Et le retour ? », « Voir mon trajet » devient l'action principale |
+| 13 | Mêmes gestes **sur le site** (Chrome, puis `prefers-reduced-motion`) | même séquence, mêmes durées |

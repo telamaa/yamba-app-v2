@@ -18,17 +18,35 @@
  * trouveront.
  *
  * L'écran n'a pas de retour arrière : le tunnel est terminé, et il a été
- * REMPLACÉ dans la pile (`router.replace`). Ses trois sorties sont devant.
+ * REMPLACÉ dans la pile (`router.replace`). Ses sorties sont devant.
+ *
+ * ── D229 — L'ITINÉRAIRE PREND LA ROUTE, PUIS LA MAISON CÉLÈBRE ─────────────
+ * L'écran ne disait rien de ce qui venait d'être CRÉÉ : une coche et un titre,
+ * alors que le produit tout entier est un itinéraire. La ligne se trace
+ * d'abord (`TrajetEnLigne`), la marque de maison se pose ensuite — elle n'est
+ * pas remplacée : elle a été arbitrée en recette (D220) et elle est partagée
+ * avec la remise du colis et le site.
+ *
+ * **Toucher l'écran pendant la séquence la fait SAUTER À LA FIN**, il ne
+ * l'annule pas : l'état final est le même par tous les chemins (D220 ⑧).
+ *
+ * ── D229 2A — ET UN PARTAGE, QUI MANQUAIT ──────────────────────────────────
+ * Un Voyageur remplit ses kilos par son propre réseau avant de les remplir par
+ * la recherche, et l'écran où il est le plus disponible n'avait aucun moyen de
+ * le faire. Le message part **SANS lien** tant qu'aucun domaine public
+ * n'existe (D214, dette d'infrastructure) : *un partage qui promet une page que
+ * personne ne peut ouvrir est pire qu'un partage absent.*
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
 
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
+import { TrajetEnLigne, type PoigneeDuTrajet } from '@/components/ui/trajet-en-ligne';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
@@ -67,6 +85,33 @@ export default function PublishDoneScreen() {
     router.dismissAll();
   }, []);
 
+  /**
+   * D229 1D — la séquence saute à la fin au premier toucher. Une `ref` plutôt
+   * qu'un état : faire re-rendre l'écran pour terminer une animation le ferait
+   * repartir de zéro.
+   */
+  const poigneeDuTrajet = useRef<PoigneeDuTrajet>(null);
+  const terminerLaSequence = useCallback(() => {
+    poigneeDuTrajet.current?.terminer();
+  }, []);
+
+  /**
+   * D229 2A — le partage. `Share` est déjà employé pour le lien de suivi :
+   * c'est la feuille du système, donc les conversations que le membre utilise
+   * vraiment, et non un schéma tiers qu'il faudrait déclarer dans le binaire.
+   *
+   * Une feuille refermée par l'OS n'est PAS un échec : on ne dit rien.
+   */
+  const partager = useCallback(() => {
+    if (retour === null || retour.depart === null || retour.arrivee === null) return;
+    void Share.share({
+      message: t('done.shareMessage', {
+        from: retour.arrivee.ville,
+        to: retour.depart.ville,
+      }),
+    }).catch(() => undefined);
+  }, [retour, t]);
+
   const voirLeTrajet = useCallback(() => {
     oublierLeRetour();
     if (id) router.replace({ pathname: '/trip/[id]', params: { id } });
@@ -79,13 +124,26 @@ export default function PublishDoneScreen() {
           d'écran. Elle part du centre de l'écran, là où la marque est posée. */}
       <VoleeDePastilles active={devraitLancerLaVolee(animationsReduites)} />
       <SafeAreaView style={styles.column} edges={['top', 'left', 'right', 'bottom']}>
-        <ScrollView contentContainerStyle={styles.content}>
+        {/* D229 1D — le toucher termine la séquence. `accessible={false}` :
+            ce n'est pas une commande, c'est un raccourci de geste ; l'annoncer
+            ferait croire à un bouton. */}
+        <ScrollView
+          contentContainerStyle={styles.content}
+          onTouchStart={terminerLaSequence}>
           {/* D152 — **UN MOMENT, PAS UN ÉTAT.** Cette pastille portait une coche
               STATIQUE : teal sur un fond neutre, posée là. Le seul instant où le
               Voyageur est à la fois convaincu et disponible passait sans être
               marqué. La marque arrive maintenant, avec une auréole et une
               vibration de confirmation — et elle **se tait** quand le membre a
               demandé de réduire les animations, sans pour autant disparaître. */}
+          {retour !== null && retour.arrivee !== null && retour.depart !== null ? (
+            <TrajetEnLigne
+              depart={retour.arrivee.ville}
+              arrivee={retour.depart.ville}
+              poignee={poigneeDuTrajet}
+            />
+          ) : null}
+
           <MarqueDeReussite nomAccessible={t('done.title')} />
 
           <ThemedText type="title">{t('done.title')}</ThemedText>
@@ -132,6 +190,22 @@ export default function PublishDoneScreen() {
             ]}>
             <ThemedText type="smallBold">{t('done.viewCta')}</ThemedText>
           </Pressable>
+
+          {retour !== null && retour.arrivee !== null && retour.depart !== null ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={partager}
+              style={({ pressed }) => [
+                styles.secondaire,
+                { borderColor: theme.backgroundElement },
+                pressed && styles.pressed,
+              ]}>
+              <View style={styles.rangeeDeBouton}>
+                <Ionicons name="share-outline" size={16} color={Brand.mango} />
+                <ThemedText type="smallBold">{t('done.shareCta')}</ThemedText>
+              </View>
+            </Pressable>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
@@ -185,6 +259,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.three,
     borderWidth: 1,
     borderRadius: 12,
+  },
+  rangeeDeBouton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
   },
   tertiaire: {
     minHeight: 44,

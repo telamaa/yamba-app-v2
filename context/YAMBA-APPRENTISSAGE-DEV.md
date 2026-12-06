@@ -34579,3 +34579,192 @@ nombre que l'Expéditeur ne verra jamais sur sa facture.
   le même angle mort.
 - D102 : les libellés de familles lus dans l'espace de noms voisin plutôt que
   recopiés — la même pratique que la liste des interdits ici.
+
+---
+
+# D229 — Animer une ligne : origine de transformation, interruption, et la somme qu'on n'additionne pas
+
+## 1. Le critère pour choisir un effet n'est pas le goût
+
+Trois concepts étaient sur la table pour l'écran de fin : une ligne qui se
+trace, une carte vers laquelle des points convergent, un compteur de kilos.
+
+Le départage ne s'est pas fait sur « lequel est le plus joli » mais sur une
+question vérifiable : **quel vocabulaire visuel chacun emprunte-t-il à un effet
+qui existe déjà ?**
+
+| concept | emprunte à |
+|---|---|
+| points qui convergent | le **rail du voyage** (D219), qui a déjà des points |
+| compteur de kilos | la **barre de gain**, qui compte déjà |
+| **ligne horizontale, continue, en un trait** | **rien** |
+
+Un produit qui réemploie le même mouvement pour deux sens différents apprend à
+son utilisateur que le mouvement ne veut rien dire.
+
+## 2. `transform-origin` n'existe pas en React Native
+
+Le trait doit grandir **depuis la gauche**. En CSS, c'est un mot :
+
+```css
+.yamba-trace { transform-origin: left center; animation: yambaTrace …; }
+```
+
+En React Native, il n'y a pas d'origine de transformation : **tout tourne et
+s'échelonne autour du centre**. Un `scaleX` naïf fait donc partir le trait du
+milieu **vers les deux villes à la fois**, ce qui ne raconte aucun voyage.
+
+La compensation est un sandwich de translations :
+
+```ts
+transform: [
+  { translateX: -LARGEUR / 2 },  // ramène le bord gauche au centre
+  { scaleX: ligne },             // grandit autour du centre…
+  { translateX: LARGEUR / 2 },   // …puis remet tout en place
+]
+```
+
+**L'ordre compte** : les transformations s'appliquent de gauche à droite, et
+inverser les deux translations donne un trait qui glisse au lieu de grandir.
+
+## 3. Pourquoi `scaleX` et pas `width` — des deux côtés
+
+| | ce qui est animé | ce qui est évité |
+|---|---|---|
+| React Native | `transform`, `opacity` (`useNativeDriver: true`) | le pont JavaScript |
+| Navigateur | `transform`, `opacity` (compositeur) | un **reflow** |
+
+Ce sont les deux seules propriétés qui n'obligent pas à recalculer la mise en
+page. Une animation de `width` saute sur un écran qui vient de faire une requête
+réseau — ce qui est **exactement** le cas d'un écran de fin de publication.
+
+## 4. « Interruptible » : deux lectures, une seule juste
+
+```ts
+export function etatFinalApresInterruption() { return { ligne: 1, villes: 1 }; }
+```
+
+Le mot « interruptible » peut vouloir dire deux choses :
+
+- **annuler** → le trait revient à zéro → **toucher l'écran effacerait le trajet
+  dessiné** ;
+- **sauter à la fin** → le trait est entier → l'état est le même par tous les
+  chemins.
+
+Seule la seconde est juste, et la mettre dans une **fonction** plutôt que dans
+un `if` d'un gestionnaire de geste lui donne une fiche :
+
+```ts
+expect(etatFinalApresInterruption().ligne).toBe(traceDeLaLigne(true));
+```
+
+Cette assertion dit quelque chose de fort : **« interrompre » et « mouvement
+réduit » doivent aboutir au même état.** Si l'un des deux change un jour, la
+fiche rougit — alors qu'aucune relecture ne rapproche spontanément ces deux
+chemins.
+
+Côté React, l'interruption passe par une `ref` et `useImperativeHandle`, jamais
+par un état :
+
+```ts
+const poignee = useRef<PoigneeDuTrajet>(null);
+poignee.current?.terminer();
+```
+
+**Un `setState` pour terminer une animation la ferait repartir de zéro**, parce
+qu'il re-rend le composant qui la porte.
+
+## 5. La somme que personne n'additionne
+
+```ts
+export function dureeTotaleDeLaSequenceMs(): number {
+  return DUREE_DES_VILLES_MS + DUREE_DE_LA_LIGNE_MS
+       + RETARD_DE_LAUREOLE_MS + DUREE_DE_LAUREOLE_MS;
+}
+```
+
+Un effet se règle **durée par durée** : « 900 ms pour le trait », « 120 ms avant
+l'auréole ». Chacune est défendable seule. C'est la **somme** qui déborde — et
+personne ne l'additionne en relisant une PR.
+
+La fiche la tient **aux deux bornes** et porte son contre-essai :
+
+```ts
+it('il ne descend pas sous 1,5 s', …);     // sinon l'effet n'a pas eu lieu
+it('il ne dépasse pas 2,5 s', …);           // sinon c'est une attente
+it('CONTRE-ESSAI — une durée doublée ferait bien déborder', …);
+```
+
+Et le total est **calculé**, jamais recopié : un nombre figé se périmerait au
+premier réglage et rougirait sans dire lequel.
+
+## 6. Faire descendre un nombre d'un module TypeScript dans une feuille de style
+
+Le problème : les durées vivent dans `@packages/reussite/mesures`, que les deux
+fronts importent. Le CSS, lui, ne sait pas lire un module.
+
+La réponse n'est pas de recopier le nombre dans le CSS — *un nombre recopié dans
+une feuille de style est un nombre que personne ne vient plus mettre à jour*.
+C'est une **variable personnalisée**, posée par le composant :
+
+```css
+.yamba-trace {
+  animation: yambaTrace var(--yamba-trace-duree) cubic-bezier(…) var(--yamba-trace-retard) both;
+}
+```
+
+```tsx
+style={{ "--yamba-trace-duree": `${DUREE_DE_LA_LIGNE_MS}ms` } as React.CSSProperties}
+```
+
+Le `as React.CSSProperties` est nécessaire : TypeScript ne connaît pas les
+propriétés personnalisées dans `style`. Et une fiche interdit tout `Nms` littéral
+dans la règle, ce qui empêche le retour en arrière.
+
+## 7. `prefers-reduced-motion` : le CSS décide sur le site, JavaScript sur le téléphone
+
+| | comment le réglage est connu | qui applique |
+|---|---|---|
+| navigateur | **synchronement**, par `@media` | le **CSS** |
+| téléphone | **asynchronement** (`AccessibilityInfo`) | un hook, avec un troisième état `null` = « on ne sait pas encore » |
+
+D'où, côté téléphone, une règle qui n'a pas d'équivalent web :
+
+```ts
+expect(devraitAnimer(null)).toBe(false);   // dans le doute, on n'anime pas
+expect(traceDeLaLigne(null)).toBe(1);      // mais la ligne est LÀ
+```
+
+*Un mouvement qu'on déclenche puis qu'on devrait annuler est pire que pas de
+mouvement du tout.* La **règle** est partagée ; **qui l'applique** dépend de la
+plateforme.
+
+## 8. Un défaut qui ne vit que dans une fiche
+
+`TypeScript (fiches de test)` a rougi sur une constante `LOIN` devenue
+inutilisée après un déplacement de section de test.
+
+Pourquoi aucun autre contrôle ne l'a vue :
+
+- les neuf autres jobs TypeScript lancent `tsc -p tsconfig.app.json`, **qui
+  exclut `src/**/*.spec.ts`** ;
+- **Jest ne se plaint pas** d'une constante inutilisée : il exécute, il ne
+  vérifie pas.
+
+C'est précisément pourquoi ce job existe depuis le 18/09, où `nx typecheck
+auth-service` affichait **53 erreurs** pendant que la CI était verte.
+
+> *Un défaut qui ne vit que dans une fiche est invisible à tout le reste de la
+> chaîne.*
+
+## 9. Pour aller plus loin
+
+- `Animated.sequence` et `useNativeDriver` :
+  <https://reactnative.dev/docs/animated>
+- `transform-origin` en CSS :
+  <https://developer.mozilla.org/docs/Web/CSS/transform-origin>
+- D220 dans le registre : l'effet de célébration que le dépôt avait **déjà**,
+  arbitré en recette — et la règle « toucher pendant l'animation la fait sauter
+  à la fin ».
+- D214 : le lien universel, dette d'infrastructure — la raison pour laquelle le
+  message de partage ne porte aucune adresse.
