@@ -596,3 +596,39 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+
+---
+
+## 06/12/2026 — chantier « adresses », lot 2 de 4 : `feat/ladresse-qui-se-tape` (D240)
+
+La **règle** des deux modes de saisie. Aucun écran touché, aucun champ en base.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 525 / 158** |
+| user-ui | 977 / 60 | **987 / 61** |
+| plateforme | 6 988 | **7 029** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+
+### Le point qui a tout décidé
+
+**Mesuré : cinquante pays et territoires n'ont AUCUN code postal**, dont **neuf
+des corridors les plus servis par Yamba** (CI, CG, CD, CM, GA, ML, BF, TG, BJ).
+Une « validation adaptée au pays » appliquée naïvement aurait fermé exactement
+ces pays. D'où : **seuls la ville et le pays sont requis**, le champ « code
+postal » **se retire** là où il n'existe pas, et **un format inconnu ne refuse
+rien** (dix formats épinglés, tout le reste permissif).
+
+Contre-essai : exiger le code postal rougit **4 fiches côté téléphone, 2 côté
+site**.
+
+### Reste au chantier « adresses »
+
+| lot | objet |
+|---|---|
+| **1** | ✅ **#575** — le relais rend l'adresse structurée |
+| **2** | ✅ cette PR — la règle des deux modes |
+| **2b** | **l'écran** : le mode « Saisir manuellement » dans `CityPicker` (téléphone) et dans le composant relais du site, avec l'autocomplétion native (`autoComplete` sur les deux plateformes) |
+| **3** | **le site quitte le navigateur** : les 10 montages de `CityAutocomplete` passent au relais, `lib/googlePlaces.ts` et la clé publique disparaissent |
+| **4** | **les écrans adoptent le composant** : lieu d'échange, profil, alertes, adresse principale du Voyageur |
