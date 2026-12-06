@@ -37201,7 +37201,7 @@ encore sa variable affiche « Ce que {name} a déclaré » à l'écran.
 
 # D242 — Quand une fiche arrête son propre auteur
 
-> Chapitre du lot `fix/rien-a-cacher`. La leçon technique est un budget de
+> Chapitre du lot `fix/la-remise-qui-tient`. La leçon technique est un budget de
 > hauteur. **La vraie leçon est une volte-face**, et ce qui l'a provoquée.
 
 ## 1. Transformer une promesse de mise en page en nombre

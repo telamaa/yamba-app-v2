@@ -40171,7 +40171,7 @@ parce que son jeu d'essai devait porter les quatre nouveaux champs.
 
 # D242 — Rien à cacher — 06/12/2026
 
-> Branche `fix/rien-a-cacher`. **Lot 1 du chantier « remise du colis »** —
+> Branche `fix/la-remise-qui-tient`. **Lot 1 du chantier « remise du colis »** —
 > troisième item de l'ordre d'implémentation demandé. Téléphone uniquement.
 
 ## L'exigence existait depuis D219, personne ne l'avait calculée

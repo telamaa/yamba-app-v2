@@ -845,7 +845,7 @@ recensement plutôt qu'un seuil.*
 
 ---
 
-## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/rien-a-cacher` (D242)
+## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/la-remise-qui-tient` (D242)
 
 Troisième item de l'ordre d'implémentation du matin. Téléphone uniquement.
 
