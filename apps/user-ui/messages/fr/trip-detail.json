@@ -118,8 +118,6 @@
     "refused": "Refusé par le Voyageur",
     "surcharge": "Supplément de {pct} % (risque)",
     "bags": "Bagage entier — forfait",
-    "checkedBag": "Bagage en soute 23 kg",
-    "cabinBag": "Bagage cabine 12 kg",
     "family": {
       "DOCUMENTS_PAPERS": "Documents & papiers",
       "CLOTHES_TEXTILE": "Vêtements & textile",
@@ -136,6 +134,20 @@
     "estimateLabelFromSearch": "Estimation pour ton colis de {kg, number} kg (poids de ta recherche)",
     "allIn": "tout compris (transport + service Yamba)",
     "finalAtBooking": "Le prix définitif est fixé à la réservation.",
-    "lightParcel": "Colis léger (enveloppe, passeport, lunettes…) : facturé {kg, number} kg minimum, quel que soit son poids."
+    "lightParcel": "Colis léger (enveloppe, passeport, lunettes…) : facturé {kg, number} kg minimum, quel que soit son poids.",
+    "bagNames": {
+      "checked": {
+        "neutral": "Bagage 23 kg",
+        "PLANE": "Soute (23 kg)",
+        "TRAIN": "Grande valise (23 kg)",
+        "CAR": "Coffre (23 kg)"
+      },
+      "cabin": {
+        "neutral": "Bagage 12 kg",
+        "PLANE": "Cabine (12 kg)",
+        "TRAIN": "Bagage à main (12 kg)",
+        "CAR": "Habitacle (12 kg)"
+      }
+    }
   }
 }

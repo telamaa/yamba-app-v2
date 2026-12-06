@@ -34382,3 +34382,200 @@ lui-même : **ses bornes de saisie**.
 - A224 lot 5, `recensement.spec.ts` : c'est lui qui a rougi à la minute où
   `price-gauge.ts` est apparu dans `src/lib` sans fiche. *Une liste des modules
   que personne ne surveille vaut mieux qu'un seuil de couverture.*
+
+---
+
+# D228 — `flex: 1`, ou pourquoi un mot se coupe
+
+*Chapitre sur trois choses : ce que `flex` fait vraiment, une clé i18n que
+personne ne voit, et la question à se poser avant de créer une donnée.*
+
+## 1. `flex: 1` n'est pas « prends ta part »
+
+En React Native comme en CSS, `flex: 1` est un **raccourci de trois
+propriétés** :
+
+```
+flex: 1   ⟺   flexGrow: 1   flexShrink: 1   flexBasis: 0%
+```
+
+Le piège est `flexBasis: 0%`. Il dit : **« ta taille de départ est zéro, oublie
+ton contenu »**. Les trois pastilles partent donc de 0 et se partagent la
+largeur en **tiers exacts** — « Oui » et « Supplément » reçoivent la même place,
+alors que l'un fait trois lettres et l'autre dix.
+
+Et `flexShrink: 1` autorise à descendre **sous** la taille naturelle : c'est lui
+qui transforme « Supplément » en « Supplémen / t ».
+
+Le remède dit exactement ce qu'on veut :
+
+```ts
+flexGrow: 1,        // partage la place RESTANTE
+flexShrink: 0,      // mais ne descends jamais sous ta taille naturelle
+flexBasis: 'auto',  // et ta taille de départ, c'est ton CONTENU
+```
+
+plus, sur le conteneur :
+
+```ts
+flexWrap: 'wrap',   // s'il ne reste plus la place, passe à la ligne
+```
+
+**Mesure qui transforme l'intuition en diagnostic** (iPhone 390 pt de large) :
+
+```
+390 − 2×16 (gouttière) − 2×16 (padding de carte) − 2×12 (écarts) = 302
+302 ÷ 3 = 100 pt par pastille, − 2×12 de padding = 76 pt de texte
+« Supplément » à la taille de corps par défaut ≈ 78 pt
+```
+
+Deux points d'écart. **Et le rapport empire à chaque cran de Dynamic Type**,
+parce que le texte grandit et pas la largeur de l'écran.
+
+> **Ce qu'il ne faut PAS faire** : `numberOfLines={1}`. Il remplace une coupure
+> par des points de suspension. *On ne corrige pas un texte tronqué en le
+> tronquant mieux.*
+
+## 2. La clé i18n calculée : l'angle mort parfait
+
+```tsx
+{t(`families.bagNames.${bagLabelKey('CHECKED_BAG_23KG', draft.mode)}`)}
+```
+
+Cette clé n'existe **qu'à l'exécution**. Elle traverse donc :
+
+| contrôle | pourquoi il ne la voit pas |
+|---|---|
+| `tsc` | un **gabarit** (`template literal`) se type toujours en `string` |
+| contrôle i18n de la CI | il compare **FR et EN entre eux** : une clé absente **des deux** passe |
+| les fiches | ce harnais ne **rend** aucun composant (frontière A223) |
+
+Une clé manquante ne jette pas : `next-intl` et `use-intl` affichent **le chemin
+de la clé** à l'utilisateur. C'est le défaut de D83, qui avait coûté 58 fiches.
+
+La parade tient en une constante exportée **à côté de la fonction qui calcule** :
+
+```ts
+export const BAG_LABEL_KEYS: readonly string[] = [
+  'checked.neutral', 'checked.PLANE', 'checked.TRAIN', 'checked.CAR',
+  'cabin.neutral',   'cabin.PLANE',   'cabin.TRAIN',   'cabin.CAR',
+];
+```
+
+et **trois** fiches, pas une :
+
+1. les huit existent et ne sont pas vides, **dans chaque locale** ;
+2. elles rendent **huit libellés DISTINCTS** — un dictionnaire qui recopierait
+   le même mot huit fois passerait la fiche ① en étant exactement le défaut
+   qu'on corrige ;
+3. `bagLabelKey` ne rend **jamais** une clé hors du catalogue, quel que soit ce
+   qu'on lui passe (`null`, `'plane'` en minuscules, `'BOAT'`).
+
+La ③ est celle qui vaut le plus : elle rend le **repli** explicite au lieu de le
+supposer.
+
+## 3. Avant de créer une donnée, cherche le MOT
+
+Le cadrage demandait « adapte les options de bagage au mode de transport ». La
+lecture naïve : trois listes de produits, donc une énumération par mode, donc un
+champ de plus, donc une migration, donc un snapshot qui change de forme.
+
+La lecture juste commence par une question : **qu'est-ce qui est VENDU ?** Une
+franchise de 23 kg. Une grande valise. Cela existe en train et en voiture. Ce
+qui était faux n'était pas le produit, **c'était le mot**.
+
+```ts
+export function bagLabelKey(product, mode) {
+  const famille = product === 'CHECKED_BAG_23KG' ? 'checked' : 'cabin';
+  if (mode !== 'PLANE' && mode !== 'TRAIN' && mode !== 'CAR') return `${famille}.neutral`;
+  return `${famille}.${mode}`;
+}
+```
+
+Neuf lignes, aucune migration, aucun contrat touché, le snapshot immuable des
+Bookings intact.
+
+> *Avant de créer une donnée, on vérifie si ce qui manque n'est pas un mot.*
+
+**Et le repli est une décision, pas un défaut.** Quand le mode est inconnu — une
+liste de réservations qui ne le porte pas —, on rend le libellé **neutre**
+(« Bagage 23 kg »), qui n'est jamais faux, plutôt que celui de l'avion, qui l'est
+deux fois sur trois. *Dans le doute, le mot qui reste juste quelle que soit la
+réponse.*
+
+## 4. Un nom de clé qui existait déjà : le conflit chaîne / dossier
+
+```jsonc
+"offer": {
+  "bags": "Bagage entier — forfait",     // une PHRASE
+  "bags": { "checked": { … } }           // ❌ impossible : un DOSSIER
+}
+```
+
+Un chemin i18n ne peut pas être à la fois une valeur et un objet. D'où
+`bagNames` — et **des deux côtés**, même là où `bags` était libre :
+
+> *Un nom qui diffère d'un front à l'autre est une divergence qui attend son
+> heure.*
+
+## 5. Une règle qui vivait en double
+
+```ts
+// téléphone                      // site
+export function forfaitActif(…)   export function isBagActive(…)
+```
+
+Même règle (RG-B-29 : un forfait est actif si son prix est posé **et** que la
+capacité contient la franchise), deux écritures, deux fichiers, deux fronts.
+
+Elle vit maintenant dans `bag-products.ts`, et les deux anciens noms
+**délèguent** :
+
+```ts
+export function isBagActive(price: number | "", bagKg: number, capacityKg: number | "") {
+  return bagActive(price === "" ? null : price, bagKg, capacityKg === "" ? null : capacityKg);
+}
+```
+
+Deux raisons de garder les noms plutôt que de renommer partout : ils sont lus
+par trois écrans et quatre fiches, et **un renommage de confort n'est pas une
+amélioration**. La fonction qui reste fait une seule chose utile : **traduire le
+vide du formulaire** (`""`) en vide du domaine (`null`). C'est une frontière, et
+une frontière mérite une fonction.
+
+Et la fiche ne compare pas deux appels bien choisis, elle **balaie le domaine** :
+
+```ts
+for (const prix of [null, 0, 1, 40])
+  for (const capacite of [null, 0, 11, 12, 22, 23, 30])
+    expect(forfaitActif(prix, 23, capacite)).toBe(bagActive(prix, 23, capacite));
+```
+
+*Une comparaison de sorties ne prend que les cas auxquels on a pensé* — sauf
+quand on prend tout le domaine.
+
+## 6. Un pourcentage se constate en monnaie
+
+```ts
+export function familySurchargeExtraCents(pricePerKgCents, surchargePct, weightKg = 2) {
+  const sans = estimateShipperTotalCents(pricePerKgCents, weightKg);
+  const avec = estimateShipperTotalCents(Math.round(pricePerKgCents * (1 + surchargePct / 100)), weightKg);
+  return Math.max(avec.totalCents - sans.totalCents, 0);
+}
+```
+
+**Pourquoi deux TOTAUX et non deux transports ?** Parce que le supplément porte
+sur le transport (D14/CAT-03), que la commission se calcule **sur** le transport,
+et qu'elle a un **plancher** (3 €). Soustraire deux transports donnerait un
+nombre que l'Expéditeur ne verra jamais sur sa facture.
+
+*Un nombre affiché à l'un doit être le nombre payé par l'autre.*
+
+## 7. Pour aller plus loin
+
+- `flex` en React Native, et la différence avec le CSS :
+  <https://reactnative.dev/docs/flexbox#flex>
+- D83 dans le registre : les clés calculées du paiement, 58 fiches pour fermer
+  le même angle mort.
+- D102 : les libellés de familles lus dans l'espace de noms voisin plutôt que
+  recopiés — la même pratique que la liste des interdits ici.

@@ -38031,3 +38031,176 @@ contrat public : **nommée ici, pas commise ici**.
 | contrats OpenAPI | inchangés | **inchangés** |
 
 Aucun service touché, aucun contrat touché, aucune migration.
+
+---
+
+# D228 — Ce que tu acceptes : les mots, la coupure, la monnaie — 05/12/2026
+
+*Lot 2 de 4 du chantier « création de trajet ». Branche `feat/ce-que-tu-acceptes`.*
+
+## ① Le vocabulaire de l'avion, sur un trajet en voiture
+
+**Le constat se COMPTE.** « Soute » et « cabine » étaient écrits dans **dix
+fichiers de dictionnaire** des deux fronts (`publish`, `tripDetail`, `booking`,
+`myDeals`, `common`, `search`, `myTrips`, `shipments`, × 2 locales), pour un
+produit que le Voyageur vend **aussi en train et en voiture**. Capture du
+05/12 : un Toulouse → Lyon **en voiture** proposant « Soute 23 kg ».
+
+### Ce qui a été refusé : créer des produits par mode
+
+Le cadrage demandait « adapte les options au mode ». Les deux produits ne sont
+pas des options d'affichage :
+
+| `CHECKED_BAG_23KG` / `CABIN_BAG_12KG` sont figés dans… | |
+|---|---|
+| le contrat public | `ParcelProductSchema` |
+| le moteur de prix | `BAG_KG` dans `@packages/pricing` |
+| le **snapshot immuable** d'un Booking | PRC-08 |
+| la recherche et les filtres | `search` |
+
+Ce qui se vend est **une franchise de 23 kg ou de 12 kg** — une grande valise,
+un bagage à main —, et cela existe sur les trois modes. **Seul le MOT change.**
+
+> *Avant de créer une donnée, on vérifie si ce qui manque n'est pas un mot.*
+
+| mode | 23 kg | 12 kg |
+|---|---|---|
+| avion | Soute | Cabine |
+| train | Grande valise | Bagage à main |
+| voiture | Coffre | Habitacle |
+| **inconnu** | **Bagage 23 kg** | **Bagage 12 kg** |
+
+**La réponse à « signale ce qui doit changer côté backend » est donc : rien.**
+Zéro migration, zéro changement de contrat, zéro ligne de service.
+
+### `bag-products.ts` — le cinquième module dupliqué à l'octet près
+
+Pur, **zéro import**, présent à l'identique dans les deux `src/lib`, comparé par
+une fiche. Il rend **une CLÉ, jamais une phrase** (D108). Quand le mode est
+inconnu — une liste de réservations qui ne le porte pas —, il rend le libellé
+**NEUTRE**, qui n'est jamais faux, plutôt que le vocabulaire de l'avion, qui
+l'est deux fois sur trois.
+
+Il absorbe au passage **une règle qui vivait en double** : RG-B-29 (le forfait
+suspendu) s'écrivait `forfaitActif` côté téléphone et `isBagActive` côté site.
+*Une règle en deux exemplaires n'est pas une règle, c'est un pari sur le fait
+qu'on les modifiera ensemble.* Les deux noms restent et **délèguent** — un
+renommage de confort n'est pas une amélioration, et le champ du site porte `""`
+là où le module attend `null` : la traduction se fait en un seul endroit.
+
+### La garde : une clé i18n CALCULÉE n'est vue par personne
+
+`families.bagNames.${bagLabelKey(...)}` est l'angle mort de D83 : ni `tsc` (un
+gabarit se type toujours), ni le contrôle i18n de la CI (il compare FR et EN
+**entre eux**, donc une clé absente des deux passe), ni un rendu — ce harnais
+n'en fait aucun. **Une clé manquante ferait lire le CHEMIN de la clé au
+Voyageur.**
+
+`BAG_LABEL_KEYS` liste les huit, et la fiche :
+- vérifie que les huit existent et ne sont pas vides, **dans chaque locale** ;
+- vérifie qu'elles rendent **huit libellés distincts** (un dictionnaire qui
+  recopierait le même mot partout passerait la première fiche en étant
+  exactement le défaut corrigé) ;
+- vérifie que **« soute » ne sort pas du mode avion**, et que le neutre ne le
+  contient pas.
+
+> **Détail de nommage qui a coûté une passe** : `offer.bags` existait déjà comme
+> CHAÎNE (« Bagage entier — forfait ») dans le dictionnaire du site. Un même
+> chemin ne peut pas être à la fois une phrase et un dossier. D'où `bagNames`,
+> **des deux côtés** : *un nom qui diffère d'un front à l'autre est une
+> divergence qui attend son heure.*
+
+## ② « Tout accepté » ne dit pas ce qu'on accepte
+
+C'est un **résumé d'état**, pas un choix — le cadrage le prenait pour un choix
+sélectionné par défaut, « ce qui est la preuve qu'il ne se comprenait pas ».
+
+Il devient : **« Tu acceptes les 8 familles autorisées. »** Et, juste dessous, le
+lien vers ce qui est **interdit** — déplié SUR PLACE, parce qu'un tunnel de
+création perdrait son brouillon de vue si on en sortait.
+
+**Le texte des interdits existait déjà** dans `tripDetail.conditions.prohibited*`
+(la fiche publique du trajet) : on le LIT, on n'en écrit pas une onzième copie.
+Même pratique que les familles, lues dans `search.families.*` depuis D102.
+
+**La voix reste le tutoiement**, et c'est un écart assumé au cadrage, qui
+proposait « J'accepte toutes les catégories autorisées » : tout l'écran dit
+« ton prix », « tes kilos », « ce que tu acceptes ». *Une seule phrase à la
+première personne au milieu d'un écran à la deuxième se lit comme une erreur de
+copier-coller.*
+
+## ③ « Supplément » n'était pas coupé par sa largeur
+
+```ts
+pastille: { flex: 1, … }   // ← la cause
+```
+
+`flex: 1` vaut `flexGrow:1 flexShrink:1 flexBasis:0%` : **la base à zéro écrase
+le contenu**, le `flexShrink:1` l'autorise. Les trois pastilles se partageaient
+le tiers **exact** de la rangée.
+
+Mesuré à 390 pt d'écran : `390 − 2×16 − 2×16 − 2×12 = ~302`, `÷ 3 = ~100 pt`,
+moins `2×12` de padding → **~76 pt pour un mot qui en mesure 78**. Et le rapport
+empire **à chaque cran de Dynamic Type**.
+
+```ts
+choix:    { flexWrap: 'wrap', … }
+pastille: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', minHeight: 44, … }
+```
+
+`flexGrow` répartit la place **restante**, `flexBasis:'auto'` laisse le contenu
+dire sa largeur, `flexShrink:0` interdit de l'écraser — c'est ce dernier qui
+remplace la coupure par un **retour à la ligne**. À grande police, la troisième
+pastille passe dessous, **entière**, en gardant ses 44 pt.
+
+**Pas de `numberOfLines={1}`** : il remplacerait une coupure par des points de
+suspension. *On ne corrige pas un texte tronqué en le tronquant mieux.*
+
+> **La fiche qui garde cela est honnête sur ce qu'elle garde** : elle lit la
+> SOURCE, donc elle voit une forme, jamais un rendu (frontière A223). Elle ne
+> prouve pas que le mot tient à l'écran — seul l'iPhone le prouve. Elle empêche
+> le **retour en arrière**, qui est l'autre moitié du travail : `flex: 1` est le
+> réflexe de quiconque veut « trois boutons de même largeur ».
+
+## ④ Un pourcentage ne se décide pas, il se constate en monnaie
+
+Le Voyageur réglait « +20 % » sans jamais voir d'euros ; l'Expéditeur, lui, ne
+voit que des euros. Chaque supplément dit maintenant son effet **sur le colis de
+référence de 2 kg** :
+
+```ts
+familySurchargeExtraCents(pricePerKgCents, surchargePct, weightKg?)
+```
+
+Ajouté dans `pricing-example.ts` — donc **dans les deux copies, à l'octet près**.
+Il soustrait deux **TOTAUX** et non deux transports : le supplément porte sur le
+transport (D14/CAT-03), la commission suit mécaniquement, et le nombre rendu est
+bien l'écart que l'Expéditeur paie, **plancher de commission compris**.
+
+C'est aussi la réponse au point du cadrage refusé en D227 (3B) — une jauge de
+positionnement sur un supplément : un pourcentage appliqué à un prix déjà
+positionné n'a ni corridor ni médiane.
+
+## Où les nouveaux mots sont câblés, et où ils ne le sont pas
+
+| écran | front | état |
+|---|---|---|
+| création, étape « Ce que tu acceptes » | mobile + site | **câblé** |
+| création, récapitulatif | mobile + site | **câblé** |
+| fiche publique du trajet | mobile + site | **câblé** |
+| liste de réservations, expéditions, recherche | les deux | **libellé NEUTRE** — le mode n'y est pas porté |
+
+Le neutre n'est **jamais faux**. Câbler le mode partout demanderait de le
+remonter dans des vues qui ne le portent pas : **nommé ici, pas commis ici.**
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 401 / 152 | **3 420 / 154** |
+| user-ui | 931 / 56 | **942 / 57** |
+| typecheck | 11/11 | **11/11** |
+| build des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **inchangés** |
+
+Aucun service, aucun contrat, aucune migration.

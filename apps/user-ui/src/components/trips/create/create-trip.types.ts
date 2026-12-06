@@ -252,8 +252,11 @@ export type CreateTripCopy = {
   gaugeHigh: string;
   families: string;
   bags: string;
-  checkedBag23: string;
-  cabinBag12: string;
+  /** D228 — le libellé d'une franchise de bagage, choisi par `bagLabelKey`. */
+  bagLabel: (key: string) => string;
+  prohibitedLink: string;
+  prohibitedList: string;
+  surchargeInMoney: (amount: string, kg: number) => string;
   bagConsumes: (kg: number) => string;
   netGain: string;
   yourOffer: string;
@@ -268,7 +271,7 @@ export type CreateTripCopy = {
   capacityHint: string;
   familiesHint: string;
   bagsHint: string;
-  familiesAllAccepted: string;
+  familiesAllAccepted: (count: number) => string;
   accepted: string;
   refused: string;
   addSurcharge: string;

@@ -24,6 +24,7 @@
  * deviendra le vrai « Réserver » au lot suivant, sans bouger d'un pixel.
  */
 import { Ionicons } from '@expo/vector-icons';
+import { bagLabelKey } from '@/lib/bag-products';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -759,7 +760,7 @@ function Offer({ trip }: { trip: PublicTrip }) {
           {trip.checkedBag23PriceCents ? (
             <View style={styles.row}>
               <ThemedText type="small" style={styles.rowLabel}>
-                {t('offer.checkedBag')}
+                {t(`offer.bagNames.${bagLabelKey('CHECKED_BAG_23KG', trip.transportMode)}`)}
               </ThemedText>
               <ThemedText type="smallBold">
                 {formatPriceShort(trip.checkedBag23PriceCents, trip.currencyCode, locale)}
@@ -769,7 +770,7 @@ function Offer({ trip }: { trip: PublicTrip }) {
           {trip.cabinBag12PriceCents ? (
             <View style={styles.row}>
               <ThemedText type="small" style={styles.rowLabel}>
-                {t('offer.cabinBag')}
+                {t(`offer.bagNames.${bagLabelKey('CABIN_BAG_12KG', trip.transportMode)}`)}
               </ThemedText>
               <ThemedText type="smallBold">
                 {formatPriceShort(trip.cabinBag12PriceCents, trip.currencyCode, locale)}

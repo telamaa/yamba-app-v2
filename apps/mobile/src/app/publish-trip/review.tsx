@@ -26,6 +26,7 @@
  *    geste ne doit pas rendre six écrans de saisie.
  */
 import { Ionicons } from '@expo/vector-icons';
+import { bagLabelKey } from '@/lib/bag-products';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -250,10 +251,10 @@ export default function PublishReviewScreen() {
                 list: [
                   draft.forfaitSouteEur === null
                     ? null
-                    : `${t('families.checkedBag')} ${formatMoney(draft.forfaitSouteEur, tag)}`,
+                    : `${t(`families.bagNames.${bagLabelKey('CHECKED_BAG_23KG', draft.mode)}`)} ${formatMoney(draft.forfaitSouteEur, tag)}`,
                   draft.forfaitCabineEur === null
                     ? null
-                    : `${t('families.cabinBag')} ${formatMoney(draft.forfaitCabineEur, tag)}`,
+                    : `${t(`families.bagNames.${bagLabelKey('CABIN_BAG_12KG', draft.mode)}`)} ${formatMoney(draft.forfaitCabineEur, tag)}`,
                 ]
                   .filter(Boolean)
                   .join(' · '),

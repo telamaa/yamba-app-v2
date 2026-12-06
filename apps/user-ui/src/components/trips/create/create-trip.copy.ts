@@ -89,8 +89,32 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
         : `A ${kg} kg parcel will cost the Shipper ${total}, commission included.`,
     families: isFr ? "Familles de colis" : "Parcel families",
     bags: isFr ? "Bagages entiers — forfait" : "Whole bags — flat rate",
-    checkedBag23: isFr ? "Bagage soute 23 kg" : "Checked bag 23 kg",
-    cabinBag12: isFr ? "Bagage cabine 12 kg" : "Cabin bag 12 kg",
+    // D228 — LE MODE CHANGE LES MOTS, PAS L'ÉNUMÉRATION. « Soute » et
+    // « cabine » sont le vocabulaire de l'AVION ; les franchises (23 et 12 kg)
+    // sont des produits vendus, figés dans le contrat, et elles existent en
+    // train comme en voiture. `bagLabelKey` choisit, cette table nomme.
+    bagLabel: (key: string) => {
+      const mots: Record<string, [string, string]> = {
+        "checked.neutral": ["Bagage 23 kg", "23 kg bag"],
+        "checked.PLANE": ["Soute (23 kg)", "Hold (23 kg)"],
+        "checked.TRAIN": ["Grande valise (23 kg)", "Large suitcase (23 kg)"],
+        "checked.CAR": ["Coffre (23 kg)", "Boot (23 kg)"],
+        "cabin.neutral": ["Bagage 12 kg", "12 kg bag"],
+        "cabin.PLANE": ["Cabine (12 kg)", "Cabin (12 kg)"],
+        "cabin.TRAIN": ["Bagage à main (12 kg)", "Hand luggage (12 kg)"],
+        "cabin.CAR": ["Habitacle (12 kg)", "Cabin space (12 kg)"],
+      };
+      const paire = mots[key] ?? mots["checked.neutral"];
+      return isFr ? paire[0] : paire[1];
+    },
+    prohibitedLink: isFr ? "Ce qui est interdit, quoi qu'il arrive" : "What is never allowed",
+    prohibitedList: isFr
+      ? "Substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons."
+      : "Illegal substances, weapons, cash, live animals, dangerous or flammable goods, counterfeits.",
+    surchargeInMoney: (amount: string, kg: number) =>
+      isFr
+        ? `Soit ${amount} de plus pour un colis de ${kg} kg.`
+        : `That is ${amount} more for a ${kg} kg parcel.`,
     bagConsumes: (kg: number) =>
       isFr ? `consomme ${kg} kg de ta capacité` : `uses ${kg} kg of your capacity`,
     netGain: isFr ? "Tu gagnes" : "You earn",
@@ -137,7 +161,11 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
     bagsHint: isFr
       ? "Tu loues ta franchise complète à un prix forfaitaire, hors logique au kilo. Le bagage consomme sa franchise sur ta capacité."
       : "Rent your full allowance at a flat rate, outside the per-kg logic. The bag consumes its allowance from your capacity.",
-    familiesAllAccepted: isFr ? "Toutes les familles acceptées" : "All families accepted",
+    // D228 — « Toutes les familles acceptées » ne dit pas CE QU'ON accepte.
+    familiesAllAccepted: (count: number) =>
+      isFr
+        ? `Tu acceptes les ${count} familles autorisées.`
+        : `You accept all ${count} allowed families.`,
     accepted: isFr ? "Accepté" : "Accepted",
     refused: isFr ? "Refusé" : "Refused",
     addSurcharge: isFr ? "Ajouter un supplément" : "Add a surcharge",
