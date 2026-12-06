@@ -39547,6 +39547,168 @@ trip-service **623 / 40**, user-ui **977 / 60**.
 | deal-service | 799 / 54 | **812 / 55** |
 | ordre rendu | `20/11 21/11 16/11 20/11 26/11 29/11` | **`29/11 26/11 21/11 20/11 20/11 16/11`** |
 | deux lectures, même ordre | non garanti | **oui** (vérifié en rejouant la requête) |
+# D237 — Les filtres disent vrai — 06/12/2026
+
+> Branche `fix/les-filtres-disent-vrai`. Lot **3 de 4** du chantier « tri » :
+> les **fronts**. Indépendante des lots 1 et 2 (aucun fichier de code commun) —
+> elle part de `dev`.
+
+## Trois défauts, lus dans le code
+
+### ① Le téléphone rejouait l'intention sans la reposer sur l'écran
+
+`(tabs)/index.tsx`, branche de rejeu de D106 : l'intention mémorisée partait
+vers le **serveur**, et **aucun** des cinq poseurs d'état n'était appelé.
+
+```ts
+// avant
+const m = memoire as NonNullable<typeof memoire>;
+void runSearchWith(paramsFor({ …, sort: m.sort as SearchSort, … }), true);
+//                                  ^^^^^^^^ le serveur l'applique
+//                         mais `setSort` n'est appelé que par un GESTE
+```
+
+Après un remontage de l'onglet : le serveur applique « Prix le plus bas »,
+la feuille affiche « Pertinence » **cochée**. C'est **D100 à l'envers**. Et le
+pire vient ensuite : **le geste suivant renvoie le tri de l'état, donc
+`relevance`, et annule en silence le tri choisi.**
+
+> **Rejouer une intention sans la REPOSER sur l'écran, c'est fabriquer l'écart
+> que l'on vient de corriger.**
+
+### ② Le site : `sort !== "earliest"` était vrai en permanence
+
+```ts
+const hasActiveFilters =
+  sort !== "earliest" ||   // ← l'état de départ vaut "relevance"
+  activeMode !== "all" || …
+```
+
+La pastille « des filtres sont actifs » était donc allumée **sur une page
+vierge**. Troisième fois que ce dépôt rencontre *un signal toujours présent
+n'est pas un signal* (D99 3A, D100 4A) — et **exactement la régression que D101
+avait corrigée sur le TÉLÉPHONE sans venir ici**, il y a trois semaines.
+
+### ③ Les deux clients : « le tri part TOUJOURS » écrit au-dessus d'un `if`
+
+```ts
+// D100 1A — le tri part TOUJOURS : un défaut écrit des deux côtés dérive.
+if (params.sort) query.set('sort', params.sort);
+```
+
+Deux lignes qui se contredisent, dont l'une est un commentaire : c'est la
+seconde qu'on croit.
+
+> **Un commentaire qui affirme une garantie que le code d'en dessous ne tient
+> pas est pire qu'aucun commentaire — il dispense de regarder.**
+
+## La correction structurelle est un NOM
+
+Le littéral du défaut était écrit à plusieurs endroits par front : l'état de
+départ, la comparaison « filtres actifs », la recherche large. **C'est ainsi que
+le site a gardé l'ancien pendant trois semaines.**
+
+```ts
+const TRI_PAR_DEFAUT: SearchSort = 'relevance';
+const MODE_PAR_DEFAUT: SearchTransportFilter = 'all';
+```
+
+Lus par l'état de départ **et** par la comparaison, sur **chaque** front. Forme
+de D105 (le `BackButton` sans prop `size`) et de D110 (le gabarit de largeur),
+appliquée à une valeur par défaut.
+
+> **Un défaut recopié n'est pas un défaut : c'est trois défauts qui vont
+> diverger.**
+
+## La restauration est une règle pure, et elle dégrade comme le serveur
+
+```ts
+export function filtresDeLIntention(intention, connus) {
+  return {
+    mode: connu(intention.mode, connus.modes, connus.modeParDefaut),
+    sort: connu(intention.sort, connus.tris, connus.triParDefaut),
+    weightKg: Number.isFinite(intention.weightKg) ? intention.weightKg : null,
+    trust: { superTripper: intention.superTripper === true, … },
+    families: (intention.families ?? []).filter((f) => connus.familles.includes(f)),
+  };
+}
+```
+
+Quatre décisions qui ne se lisent pas :
+
+1. **Un tri inconnu retombe sur le défaut** — exactement ce que fait le contrat
+   (`.catch("relevance")`). *Deux dégradations différentes sur la même valeur,
+   c'est l'écart de D100 reconstitué.*
+2. **Un poids non fini vaut « rien de choisi »** : un `NaN` envoyé au serveur
+   ferait disparaître des trajets d'une page qui promet de les montrer tous
+   (D101).
+3. **Une famille inconnue est RETIRÉE, pas repliée** : une pastille cochée que
+   la liste ne contient pas serait un filtre **invisible et indécochable**.
+4. **Les listes sont passées en ARGUMENT, pas importées** : ce module est chargé
+   par la mémoire de session, et *une règle pure qui tire les listes de l'écran
+   finit par tirer l'écran*.
+
+Et une fiche lit la **branche** de rejeu, pas le fichier : la règle pure ne sert
+à rien si l'écran ne l'applique pas — forme exacte du défaut de D104 (une règle
+juste, du mauvais côté d'une condition).
+
+## Deux fiches existantes épinglaient une DEMI-correction
+
+### La fiche de D100 exigeait la condition elle-même
+
+```ts
+expect(source).toMatch(/if \(params\.sort\)/);   // ← elle demandait le défaut
+```
+
+*Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126). Elle vise
+désormais l'envoi inconditionnel, **et** confronte le défaut client au défaut du
+contrat.
+
+### La fiche de D101 visait l'orthographe de la BONNE valeur
+
+```ts
+expect(ecran).toMatch(/filtersActive\s*=\s*sort !== 'relevance'/);
+```
+
+Elle serait repassée au rouge au prochain changement de défaut — c'est-à-dire
+qu'elle **imposait de recopier le littéral une fois de plus**. Elle vise
+maintenant le LIEN entre l'état de départ et la comparaison. *On vise un usage,
+jamais une orthographe* — cinquième fois ce mois-ci, et la première où
+l'orthographe visée était **la bonne**.
+
+### Et le piège était aussi dans la fiche
+
+L'assertion négative « aucune comparaison du tri à un littéral » rougissait sur
+les **commentaires** qui CITENT le défaut corrigé. La fiche dépouille désormais
+les commentaires avant de chercher — le défaut trouvé par A224 lot 5 dans son
+propre détecteur, puis par D110.
+
+## Ce que ce lot ne garde PAS directement
+
+Les deux corrections du **site** ne sont tenues que par des fiches du harnais
+**mobile**, qui le lisent au `readFileSync`. C'est la frontière A224 (une règle
+qui vit dans un composant ne s'importe pas depuis un harnais `node`), et le prix
+en est connu : *cela garde la FORME du code, pas le comportement rendu.* Sortir
+la règle du composant serait le bon geste — lot à part.
+
+## Contre-essais joués
+
+| on remet le défaut | la fiche qui rougit |
+|---|---|
+| on retire les cinq `set*` de la branche de rejeu | `last-search` ⑦ — « l'écran les repose vraiment » |
+| on remet `sort !== "earliest"` sur le site | `ecran-sans-mensonge` — « la pastille se compare au défaut » |
+
+Dans les deux cas : rouge avec le défaut, vert sans.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 502 / 157** |
+| user-ui | 977 / 60 | **977 / 60** — les corrections du site sont gardées par ricochet, voir ci-dessus |
+| plateforme | 6 960 | **6 968** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
 
 # D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
 
