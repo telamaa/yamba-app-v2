@@ -39463,3 +39463,196 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+
+# D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
+
+**Branche** `feat/noter-des-deux-cotes` · **Point 4 de l'ordre** donné le
+06/12 : « noter un Voyageur en tant qu'Expéditeur, noter un Expéditeur en tant
+que Voyageur ; harmoniser les deux parcours — même structure, mêmes composants,
+libellés adaptés au rôle ; dire si le commentaire est modifiable et quel est le
+délai ».
+
+## Ce que l'audit a trouvé AVANT d'écrire une ligne
+
+Le cadrage demandait trois choses. **Deux étaient déjà faites**, et le dire est
+la moitié du travail :
+
+| demande | état mesuré | depuis |
+|---|---|---|
+| « même structure » | un SEUL écran sert les deux rôles sur le téléphone (`components/rating/ecran-de-notation.tsx`), un seul client sur le site (`RatingClient`) ; chaque route garde SA sortie | **D136** |
+| « mêmes composants » | idem — les deux routes (`deal/[id]/rate`, `shipment/[id]/rate`) ne font que passer un `retourAction` | **D136** |
+| « libellés adaptés au rôle » | **FAUX sur le téléphone** — voir ci-dessous | — |
+
+Et le serveur n'avait **rien** à corriger : révélation en double aveugle,
+fenêtre de 14 jours, relances J+5 / J+7, critères par rôle servis depuis le
+contrat Zod, commentaire déclaré immuable. **Ce lot n'écrit aucune ligne de
+service.**
+
+> *Un cadrage qui demande ce qui existe déjà s'audite avant d'être exécuté.*
+> L'exécuter quand même aurait produit un second écran de notation — c'est-à-dire
+> exactement le défaut que D136 avait fermé.
+
+## Le défaut : un seul critère est partagé, et il avait une seule question
+
+Les deux listes ne se croisent qu'en un point :
+
+```
+CARRIER = PUNCTUALITY · COMMUNICATION · PARCEL_CARE
+SHIPPER = PUNCTUALITY · DECLARATION_CLARITY · RESPONSIVENESS
+          ^^^^^^^^^^^ le seul des deux côtés
+```
+
+Le téléphone posait, pour ce critère, **la même phrase aux deux rôles** :
+
+```
+« À l'heure au rendez-vous et à la remise ? »
+```
+
+Or **l'Expéditeur n'assiste pas à la remise** : le colis est remis au
+DESTINATAIRE, qui dicte le code de livraison (D43). On demandait donc au
+Voyageur si l'Expéditeur avait été ponctuel à un rendez-vous où il n'était pas.
+
+La correction tient dans une fonction pure, dans `apps/mobile/src/lib/rating-form.ts` :
+
+```ts
+export const CRITERES_PARTAGES: readonly RatingCriterion[] = CARRIER_CRITERIA.filter(
+  (critere) => (SHIPPER_CRITERIA as readonly RatingCriterion[]).includes(critere)
+);
+
+export function cleDeLaQuestion(critere: RatingCriterion, roleNote: RoleNote): string {
+  return CRITERES_PARTAGES.includes(critere)
+    ? `rating.criteria.${critere}.desc${roleNote}`
+    : `rating.criteria.${critere}.desc`;
+}
+```
+
+Deux choses méritent d'être notées sur cette forme :
+
+1. **`CRITERES_PARTAGES` est CALCULÉ, pas écrit.** Le jour où un deuxième
+   critère entre dans les deux listes, il gagne automatiquement deux questions
+   — et la fiche i18n rougit parce que les clés `descCARRIER` / `descSHIPPER`
+   manquent. *Une liste dérivable ne se recopie pas : la recopier, c'est créer
+   la divergence qu'on devra détecter plus tard.*
+2. **Un critère propre à un rôle garde UNE question.** Deux clés pour un
+   critère qu'un seul rôle peut recevoir seraient deux traductions dont une
+   morte. Le `desc` plat de `PUNCTUALITY` est donc **supprimé** du
+   dictionnaire, pas conservé en repli.
+
+L'écran consomme la fonction au lieu de composer la clé lui-même
+(`ecran-de-notation.tsx`) :
+
+```tsx
+{t(cleDeLaQuestion(criterion, context.ratedRole))}
+```
+
+Le site, lui, **portait déjà** `descCARRIER` et `descSHIPPER`. *Après avoir
+corrigé un écran, grep son jumeau* (D97) — ici le jumeau avait raison.
+
+## Le vocabulaire du dépôt, payé sur mon propre premier jet
+
+L'Expéditeur confie le colis à la **prise en charge** ; la **remise** est le
+geste du Voyageur vers le destinataire. Mon premier libellé écrivait
+« rendez-vous de **remise** du colis » pour le geste de l'Expéditeur : le mot de
+l'autre extrémité de la chaîne. La fiche ne compare donc pas des longueurs (mon
+premier jet le faisait, et rougissait en anglais sans rien dire du sens) mais
+les **mots du domaine** :
+
+```ts
+const ATTENDU = {
+  fr: { shipper: /prise en charge/i, carrier: /remise/i },
+  en: { shipper: /pickup/i, carrier: /delivery/i },
+};
+```
+
+> *Une fiche qui mesure une longueur mesure une mise en forme, jamais une idée.*
+
+## La trouvaille non demandée : le français déduisait le genre du RÔLE
+
+Mesuré sur `apps/user-ui/messages/fr/rating.json` : **toutes** les chaînes
+`CARRIER` au masculin, **toutes** les chaînes `SHIPPER` au féminin.
+
+| clé | avant |
+|---|---|
+| `h1.CARRIER` | Comment {firstName} s'est-**il** comporté ? |
+| `h1.SHIPPER` | Comment {firstName} s'est-**elle** comportée ? |
+| `PUNCTUALITY.descCARRIER` | {firstName} était-**il** à l'heure pour le **pickup** et la livraison ? |
+| `PUNCTUALITY.descSHIPPER` | {firstName} était-**elle** à l'heure au point de remise ? |
+| `RESPONSIVENESS.descSHIPPER` | {firstName} a-t-**elle** répondu rapidement à tes messages ? |
+| `COMMUNICATION.descCARRIER` | **Réactif, clair, professionnel** ? |
+
+C'est le **seul écran du produit qui pose une question SUR quelqu'un en le
+nommant**, donc le seul où l'erreur est lue par l'intéressé·e. Et le H1 est la
+première chose affichée.
+
+Les formulations retenues ne contournent pas le problème par une périphrase :
+le titre qualifie l'**échange** (« ta livraison », « ton envoi »), les questions
+passent par « Est-ce que », et les trois adjectifs de `COMMUNICATION`
+s'accordent avec « communication » — un objet, pas une personne.
+
+**Et la passe mécanique n'en trouvait que cinq sur six** : la sixième est genrée
+par accord d'adjectif, invisible à toute expression régulière raisonnable. D'où
+une fiche à deux moitiés, décrite au chapitre d'apprentissage.
+
+## Un husk de plus
+
+L'en-tête de `apps/user-ui/src/app/[locale]/carrier/deals/[dealId]/rate/page.tsx`
+annonçait « Mock : le dealId doit contenir "shipper" pour charger le bon
+contexte » alors que `rating.api.ts` appelle le serveur réel depuis B5-PR2.
+C'est le husk de D242 (« une SEULE étape est ouverte à la fois »), deux jours
+plus tard, sur l'autre front.
+
+## Les trois copies des listes, enfin confrontées
+
+| copie | fichier | pourquoi elle existe |
+|---|---|---|
+| contrat | `packages/libs/api-contracts/src/booking/booking-rating.schema.ts` | la source |
+| téléphone | `apps/mobile/src/lib/rating-form.ts` | un écran ne peut pas importer zod (A223 : zod est hors du programme Metro) |
+| site | `apps/user-ui/src/components/rating/rating.types.ts` | historique |
+
+La fiche les confronte **ordre compris** — le défaut de D99 bis, où la parité
+comparait les règles mais jamais l'ordre — en lisant les fichiers avec
+`readFileSync`, **jamais** par un `import` : *un `import` à travers une
+frontière de projet est une dépendance de BUILD* (D93).
+
+## Le fichier de fiches en double, et comment il s'est révélé
+
+Les nouvelles fiches ont d'abord été écrites dans
+`apps/mobile/src/lib/notation-des-deux-cotes.spec.ts` — **à un mot** de
+`noter-des-deux-cotes.spec.ts`, qui existait depuis D136, dans le même dossier,
+sur le même objet.
+
+Rien ne l'a signalé : les deux fichiers étaient verts et le typecheck aussi.
+C'est la **correction du dictionnaire** qui a fait rougir la fiche de D136
+(elle exigeait un `desc` plat sur les six critères) et révélé son existence.
+
+Les deux sont fusionnées, le doublon supprimé, et la fiche de D136 passe
+désormais par `cleDeLaQuestion` au lieu de deviner le nom de la clé.
+
+## Les deux questions du cadrage, répondues par le contrat
+
+| question | réponse | d'où elle vient |
+|---|---|---|
+| le commentaire est-il modifiable ? | **non** | `booking-rating.schema.ts` : « Public, attributed, immutable » |
+| quel délai pour noter ? | **14 jours** | `RATING_WINDOW_DAYS = 14` |
+| relances ? | **J+5 et J+7** | `RATING_REMINDER_DAYS = [5, 7]` |
+| bornes de la note | **1 à 5** | le contrat, et les deux fronts |
+| longueur du commentaire | **1 000** | la même valeur des trois côtés, gardée par la fiche |
+
+## Dette recensée, non corrigée
+
+**Dix-sept chaînes françaises du site** portent encore « pickup »
+(`bookingTracker` 5, `carrierDealAccepted` 7, `myTrips` 3, `booking` 1,
+`shipments` 1). Le téléphone n'en a **aucune**. Les deux de `rating.json`
+partent avec ce lot ; les dix-sept autres sont **comptées par la fiche**, qui
+rougira à la dix-huitième.
+
+## Chiffres — MESURÉS, sans cache
+
+Rejoué avec `--skip-nx-cache` : typecheck **11/11**, tests **7/7**, i18n
+**miroir parfait** (31 domaines, 62 fichiers). Mobile **3 494 → 3 516 fiches /
+157 suites** (+22 : les cinq sections de D243, fusionnées dans le fichier de
+D136, qui passe de 10 à 32 fiches).
+
+Contre-essai joué : réintroduire `h1.CARRIER` genré **et** « Réactif, clair,
+professionnel ? » fait rougir **deux** fiches (la passe mécanique et
+l'épinglage) ; rétabli, 22/22.

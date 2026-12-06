@@ -413,7 +413,8 @@
       "down": "À améliorer",
       "PUNCTUALITY": {
         "name": "Ponctualité",
-        "desc": "À l'heure au rendez-vous et à la remise ?"
+        "descCARRIER": "À l'heure à la prise en charge et à la remise ?",
+        "descSHIPPER": "À l'heure au rendez-vous de prise en charge ?"
       },
       "COMMUNICATION": {
         "name": "Communication",
