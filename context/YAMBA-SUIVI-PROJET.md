@@ -596,6 +596,39 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+## 06/12/2026 — chantier « tri », lot 2 de 3 : `fix/mes-envois-dans-lordre` (D236)
+
+Indépendante du lot 1 : **aucun fichier commun**, elle part de `dev`. Seul le
+registre et les documents cumulatifs se touchent (une ligne insérée au même
+endroit) — un conflit d'une ligne est attendu à la seconde fusion, et il se
+résout en gardant **les deux** décisions.
+
+| | avant | après |
+|---|---|---|
+| deal-service | 799 / 54 | **812 / 55** |
+| plateforme | 6 988 | **7 001** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| contrats OpenAPI | — | **inchangés** |
+
+**Mesuré, sur un Expéditeur à six réservations de la base de recette :**
+
+```
+AVANT (createdAt desc) : 11-20  11-21  11-16  11-20  11-26  11-29
+APRÈS (D236)           : 11-29  11-26  11-21  11-20  11-20  11-16
+deux lectures, même ordre : oui
+```
+
+Dette nommée : ces trois listes **ne sont pas paginées** (`findMany` sans
+`take`) — un Expéditeur à mille envois reçoit mille lignes. Hors de ce lot.
+
+**Reste le lot 3 : les fronts.** Trois défauts lus dans le code, non encore
+corrigés — l'état des filtres non restauré au retour sur le téléphone (le rejeu
+D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille
+« filtres actifs » allumée en permanence sur le site (`sort !== "earliest"`
+alors que le défaut est `relevance` : la régression D101, corrigée sur le
+téléphone seulement), et un trajet publié dont le départ est passé qui reste
+« En ligne » sur le téléphone pendant qu'il part en « Historique » sur le site.
 
 ---
 
