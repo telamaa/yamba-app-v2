@@ -39416,6 +39416,87 @@ Et les cas limites, là où l'ancien code rendait le vide :
 | `cursor=o:99`, au-delà de la fin | — | **0 trajet, `nextCursor` nul** (pas de boucle) |
 | `weightKg=5` | — | **20,50 → 64,40**, strictement croissant |
 | aucun poids | tri sur une valeur figée | **3,50 → 11,50 €/kg**, calculé à la lecture |
+# D236 — Mes envois, dans l'ordre — 06/12/2026
+
+> Branche `fix/mes-envois-dans-lordre`. Lot **2 de 3** du chantier « tri » :
+> les listes d'**activité**. Indépendante du lot 1 (aucun fichier commun) —
+> elle part de `dev`.
+
+## Ce qui a été mesuré
+
+Un Expéditeur à six réservations, sur la base de recette :
+
+```
+AVANT (createdAt desc) : 11-20  11-21  11-16  11-20  11-26  11-29
+APRÈS (D236)           : 11-29  11-26  11-21  11-20  11-20  11-16
+```
+
+Ces dates sont celles que l'écran **affiche** (« il y a N jours »). Pendant ce
+temps, le **Voyageur** voyait les mêmes réservations dans le bon ordre.
+
+## La cause : trois `orderBy` écrits à la main, dont deux sur la mauvaise clé
+
+| endpoint | écran | clé de tri |
+|---|---|---|
+| `GET /me/bookings` | Mes envois (Expéditeur) | `createdAt` |
+| `GET /trips/:id/deals` | demandes d'un trajet | `createdAt` |
+| `GET /me/deals` | Mes demandes (Voyageur) | `requestedAt` |
+
+Et c'est `requestedAt` que le mappeur sert aux deux fronts (`toMilestones`,
+puis `ShipmentRow`). Les deux dates sont voisines **à la création**… et pas
+après : **mesuré, 23 réservations sur 27 ont plus d'une minute d'écart.**
+
+Le pire cas est celui de la recette : sur un jeu d'essai créé d'un bloc,
+`createdAt` est identique **à la seconde** sur toute la liste, donc l'ordre
+rendu est l'ordre d'insertion Mongo.
+
+> **Une liste triée sur une date que l'écran ne montre pas n'a pas l'air mal
+> triée : elle a l'air aléatoire.**
+
+## Et aucune des trois n'avait de départage
+
+À valeur égale, MongoDB ne promet aucun ordre : deux rafraîchissements
+pouvaient rendre deux ordres. *Un tri sans départage n'est pas un tri instable,
+c'est un tri absent une fois sur deux.*
+
+```ts
+export const ORDRE_DES_RESERVATIONS: { requestedAt?: "desc"; id?: "desc" }[] = [
+  { [CLE_DES_RESERVATIONS]: "desc" },
+  { [DEPARTAGE_DES_RESERVATIONS]: "desc" },
+];
+```
+
+**Le départage va dans le même sens que la clé.** Deux sens opposés
+inverseraient deux réservations du même instant entre deux pages d'une
+pagination future — un défaut qui n'apparaît qu'à l'égalité, donc jamais en
+développement. Une fiche l'épingle.
+
+## Une constante, et un balayage qui oblige à s'en servir
+
+Les trois listes avaient chacune leur littéral, et **c'est exactement ainsi
+qu'elles ont divergé**. *Une source de vérité que l'on n'importe pas est un
+commentaire* (D110). La fiche refuse donc **tout `orderBy: {` écrit à la main**
+dans ce contrôleur, et compte les trois appels à la constante.
+
+Contre-essai joué : remettre un seul littéral rougit **deux** fiches (le
+balayage et son compte), et le vert revient en le retirant.
+
+## Examiné et délibérément NON touché
+
+- **Le portefeuille** (`wallet.service.ts`) reclasse en mémoire sur la date de
+  **chaque ligne affichée** : il respectait la règle avant qu'elle soit nommée.
+  *Un lot ne corrige pas ce qui est juste pour l'uniformiser* — et une fiche
+  l'épingle pour qu'il ne soit pas « aligné » par erreur plus tard.
+- **Les files de travail internes** (`payoutDueAt`, `updatedAt`, `occurredAt`)
+  gardent leurs clés : ce sont des files d'attente, pas des listes lues par un
+  membre. Étendre la règle aux crons la transformerait en superstition.
+
+## Dette nommée, hors de ce lot
+
+Ces trois listes **ne sont pas paginées** (`findMany` sans `take`) : le défaut
+de curseur de D235 ne peut donc pas s'y produire, mais un Expéditeur à mille
+envois reçoit mille lignes. *Corriger une pagination absente dans une PR de tri
+serait mélanger un correctif et une évolution.*
 
 ## Chiffres — MESURÉS
 
@@ -39463,6 +39544,9 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+| deal-service | 799 / 54 | **812 / 55** |
+| ordre rendu | `20/11 21/11 16/11 20/11 26/11 29/11` | **`29/11 26/11 21/11 20/11 20/11 16/11`** |
+| deux lectures, même ordre | non garanti | **oui** (vérifié en rejouant la requête) |
 
 # D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
 
