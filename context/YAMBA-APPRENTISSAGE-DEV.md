@@ -36048,6 +36048,154 @@ C'est la même famille que le piège du bundle servi (D102) et celui de l'alias
 webpack rappelé plus haut : **le vert qu'on lit n'est pas toujours celui qu'on
 croit mesurer** — il faut savoir, chaque fois, *quelle* commande vient
 réellement de s'exécuter.
+# D236 — Trier sur la bonne clé, et prouver qu'une quatrième liste ne pourra pas dévier
+
+> Chapitre du lot `fix/mes-envois-dans-lordre`. Court, parce que le correctif
+> l'est — mais il contient trois choses qui se reproduisent partout : comment
+> une clé de tri se choisit, pourquoi un départage n'est pas du luxe, et
+> comment écrire une fiche qui interdit un **littéral** plutôt qu'une valeur.
+
+## 1. Choisir une clé de tri : la question n'est pas « laquelle est juste ? »
+
+Le modèle `Booking` porte deux dates proches :
+
+```prisma
+requestedAt   DateTime      @default(now())   // l'instant métier : la demande
+createdAt     DateTime      @default(now())   // l'instant technique : la ligne
+```
+
+Trois endpoints triaient dessus, et pas tous sur la même. La bonne question
+n'est pas « quelle date est la vraie ? » — les deux le sont — mais :
+
+> **Quelle date l'écran montre-t-il ?**
+
+On remonte donc la chaîne jusqu'au composant :
+
+```tsx
+// apps/user-ui/src/components/dashboard/shipments/ShipmentRow.tsx
+when: item.requestedAt ? formatRelativePast(locale, item.requestedAt, nowMs) : …
+```
+
+`requestedAt`. La liste était triée sur l'autre. *Un tri classe la valeur qu'il
+affiche* — et c'est une question de **lecture de code**, pas d'opinion.
+
+## 2. Pourquoi « presque pareil » ne suffit pas
+
+À la création, les deux dates sont écrites à quelques millisecondes d'écart :
+on serait tenté de dire que ça ne change rien. **Il faut compter.**
+
+```ts
+const ecarts = tous.filter((b) => Math.abs(+b.requestedAt - +b.createdAt) > 60_000).length;
+// → 23 sur 27
+```
+
+Et le cas vraiment instructif est celui du **jeu d'essai**, qui crée tout d'un
+bloc : `createdAt` y est identique **à la seconde** sur toute la liste. Trier sur
+un champ dont toutes les valeurs sont égales, ce n'est pas trier — c'est rendre
+l'ordre de stockage.
+
+> **Une liste triée sur une date que l'écran ne montre pas n'a pas l'air mal
+> triée : elle a l'air aléatoire.** Et un bug qui a l'air aléatoire ne se
+> rapporte pas, il s'endure.
+
+## 3. Le départage : ce qu'on oublie toujours
+
+```ts
+orderBy: [{ requestedAt: "desc" }, { id: "desc" }]
+//                                   ^^^^^^^^^^^^ sans ça, l'égalité est un tirage
+```
+
+Aucune base ne promet d'ordre entre deux lignes de clé égale. Trois
+conséquences, par ordre de gravité croissante :
+
+1. l'affichage peut changer entre deux rafraîchissements ;
+2. une **pagination** peut répéter ou sauter une ligne ;
+3. et surtout : le défaut **n'apparaît qu'à l'égalité**, donc jamais pendant le
+   développement, où l'on crée ses données une par une.
+
+Détail qui compte et qui se rate : **le départage va dans le MÊME sens que la
+clé.**
+
+```ts
+[{ requestedAt: "desc" }, { id: "asc" }]   // ❌ incohérent
+[{ requestedAt: "desc" }, { id: "desc" }]  // ✅
+```
+
+Avec deux sens opposés, deux lignes du même instant sont bien ordonnées de façon
+déterministe… mais dans l'ordre inverse de la logique de la liste, ce qui se
+voit dès qu'une pagination coupe entre les deux.
+
+## 4. Une fiche qui interdit un LITTÉRAL, pas une valeur
+
+Vérifier « la clé vaut `requestedAt` » ne protège qu'aujourd'hui : rien
+n'empêche une **quatrième** liste d'arriver avec son propre `orderBy`. C'est
+précisément comme ça que les trois ont divergé. La fiche vise donc la **forme du
+code**, lu sur le disque :
+
+```ts
+const ordresEnDur = (): string[] =>
+  CONTROLEUR.split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^orderBy:\s*\{/.test(l));
+
+it("le balayage balaie bien les trois listes", () => {
+  expect(ordresPartages()).toHaveLength(3);        // ← la fiche prouve qu'elle a compté
+});
+
+it("et plus AUCUN ordre n'est écrit à la main", () => {
+  expect(ordresEnDur()).toEqual([]);
+});
+```
+
+Les deux vont **ensemble**, et c'est le point de méthode :
+
+- sans la seconde, on peut ajouter un littéral sans rien casser ;
+- sans la première, **supprimer** les trois appels rendrait la seconde verte —
+  *une fiche qui ne trouve rien est verte pour la pire des raisons.*
+
+Et on vérifie que la constante est **importée**, pas seulement écrite :
+*une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+### Le contre-essai, en une minute
+
+```sh
+# on remet UN seul littéral…
+Tests: 2 failed, 11 passed
+# …et on le retire
+Tests: 13 passed
+```
+
+## 5. Ne pas « uniformiser » ce qui est déjà juste
+
+Deux endroits trient autrement, et les deux ont raison :
+
+```ts
+// wallet.service.ts — chaque ligne porte SA date (versement, remboursement…)
+.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+```
+
+Le portefeuille classe **la valeur qu'il affiche** : il respectait la règle
+avant qu'elle soit nommée. Et les crons de règlement trient sur `payoutDueAt`
+ou `updatedAt` : ce sont des **files d'attente**, pas des listes lues par
+quelqu'un.
+
+> La règle « un tri classe la valeur qu'il affiche » ne s'applique qu'à **ce qui
+> s'affiche**. L'étendre aux traitements internes la transformerait en
+> superstition.
+
+Deux fiches épinglent ces deux exceptions — non pour les contraindre, mais pour
+qu'un futur lot de « cohérence » ne les aligne pas par réflexe. *Une exception
+qu'une fiche nomme survit à la relecture ; une exception tacite se fait
+corriger.*
+
+## 6. Pour aller plus loin
+
+- Ordre des documents à clé égale, et pourquoi aucune base ne le promet :
+  <https://www.mongodb.com/docs/manual/reference/method/cursor.sort/#sort-consistency>
+- `orderBy` multiple chez Prisma :
+  <https://www.prisma.io/docs/orm/prisma-client/queries/filtering-and-sorting#sort-by-multiple-fields>
+- D235 dans le registre : le même défaut un étage plus haut, où l'absence de
+  départage **tronquait** la liste au lieu de la désordonner.
 # D237 — Restaurer un état d'écran, et écrire une fiche qui ne vieillit pas mal
 
 > Chapitre du lot `fix/les-filtres-disent-vrai`. Deux sujets, et le second est

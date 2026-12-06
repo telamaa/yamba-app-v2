@@ -23,6 +23,7 @@ import {
   type CounterpartRecord,
 } from "../services/booking-view.mapper";
 import { activeTrackingLinkDates } from "../services/tracking-link.queries"; // D138 2A
+import { ORDRE_DES_RESERVATIONS } from "../lib/ordre-des-listes"; // D236
 
 /**
  * deal.controller.ts — lecture seule (PR3, périmètre B1)
@@ -188,7 +189,7 @@ export const getMyBookings = async (
         isDeleted: false,
         ...(status ? { status } : {}),
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: ORDRE_DES_RESERVATIONS, // D236
     })) as unknown as BookingRecord[];
 
     const counterparts = await loadCounterparts(
@@ -254,7 +255,7 @@ export const getTripDeals = async (
         isDeleted: false,
         ...(status ? { status } : {}),
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: ORDRE_DES_RESERVATIONS, // D236
     })) as unknown as BookingRecord[];
 
     const counterparts = await loadCounterparts(
@@ -309,7 +310,7 @@ export const getMyDeals = async (
         isDeleted: false,
         ...(status ? { status } : {}),
       },
-      orderBy: { requestedAt: "desc" },
+      orderBy: ORDRE_DES_RESERVATIONS, // D236
     })) as unknown as BookingRecord[];
 
     const counterparts = await loadCounterparts(bookings.map((b) => b.shipperId));
