@@ -158,10 +158,42 @@ export const PlaceDetailsResponseSchema = z
      * ne change pas le palier de facturation.**
      */
     formattedAddress: z.string().nullable(),
+    /**
+     * ── D239 — L'ADRESSE STRUCTURÉE, et elle ne coûte RIEN de plus ──────────
+     *
+     * **`addressComponents` était DÉJÀ dans le masque** demandé à Google
+     * (`places.service.ts`, depuis A211) : ces composants traversaient le
+     * réseau à chaque détail de lieu et étaient **abandonnés au mapping**. Rien
+     * à ajouter au masque, aucun palier à changer, aucune API à activer.
+     *
+     * *C'est le défaut de D102, un étage plus bas : un contrat tenu d'un seul
+     * côté, où le client sait lire moins que ce que le serveur envoie.*
+     *
+     * Vérifié dans la doc le 06/12/2026 : `addressComponents`,
+     * `formattedAddress` et `postalAddress` sont tous trois au palier
+     * *Essentials*, `displayName` est *Pro*, et la facturation retient le plus
+     * haut — donc le palier ne bouge pas. **`postalAddress` a été examiné et
+     * NON retenu** : il rendrait une SECONDE représentation de la même donnée,
+     * et *deux représentations de la même donnée finissent par diverger.*
+     */
+    /** « 20 boulevard Diderot » — numéro et rue, ou la rue seule. `null` pour une ville. */
+    streetLine1: z.string().nullable(),
+    /** Le code postal, ou `null` : Google ne le rend pas pour tous les lieux. */
+    postalCode: z.string().nullable(),
+    /** La région en toutes lettres (« Île-de-France »), ou `null`. */
+    region: z.string().nullable(),
+    /**
+     * ISO 3166-2 en MAJUSCULES (« FR-IDF »), ou `null`.
+     *
+     * Google rend parfois le code NU (« IDF »), parfois déjà préfixé : on ne
+     * préfixe que s'il ne l'est pas, et **jamais sans code pays** — un
+     * « -IDF » orphelin serait pire qu'une absence.
+     */
+    regionCode: z.string().nullable(),
   })
   .strict()
   .meta({
     id: "PlaceDetailsResponse",
-    description: "Pays et coordonnées d'un lieu choisi (pour le corridor de prix)",
+    description: "Pays, coordonnées et adresse structurée d'un lieu choisi",
   });
 export type PlaceDetails = z.infer<typeof PlaceDetailsResponseSchema>;

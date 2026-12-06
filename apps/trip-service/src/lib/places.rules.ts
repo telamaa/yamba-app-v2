@@ -170,7 +170,25 @@ function composant(payload: GooglePlaceDetailsPayload, type: string) {
  *     les comparaisons sans en déclencher une seule (la leçon d'A224 lot 3).
  */
 export function mapGoogleDetails(payload: GooglePlaceDetailsPayload): PlaceDetails {
-  const ville = composant(payload, "locality")?.longText ?? payload.displayName?.text ?? "";
+  /**
+   * D239 — LA CHAÎNE DE REPLI PORTE DÉSORMAIS LES DEUX RAISONS.
+   *
+   * Le relais lisait `locality` puis le nom affiché ; le site, lui, lisait
+   * `locality` puis `administrative_area_level_2`. **Deux fronts, deux villes
+   * possibles pour le même lieu.** On garde les deux replis, dans l'ordre qui
+   * respecte les deux raisons :
+   *   · `locality` — la ville, quand Google la nomme ;
+   *   · `administrative_area_level_2` — la commune, pour les lieux qui n'ont
+   *     pas de `locality` (le repli du site) ;
+   *   · le nom affiché — pour un AÉROPORT, qui n'en a souvent aucun des deux,
+   *     et où « Aéroport de Paris-Charles-de-Gaulle » vaut mieux qu'une chaîne
+   *     vide (le repli du relais).
+   */
+  const ville =
+    composant(payload, "locality")?.longText ??
+    composant(payload, "administrative_area_level_2")?.longText ??
+    payload.displayName?.text ??
+    "";
   /**
    * D233 (3d) — L'ADRESSE FORMATÉE, pour les lieux d'échange.
    *
@@ -186,6 +204,49 @@ export function mapGoogleDetails(payload: GooglePlaceDetailsPayload): PlaceDetai
   const nombre = (valeur: number | undefined): number | null =>
     typeof valeur === "number" && Number.isFinite(valeur) ? valeur : null;
 
+  /**
+   * ── D239 — L'ADRESSE STRUCTURÉE, à partir de composants DÉJÀ DEMANDÉS ─────
+   *
+   * `addressComponents` figurait au masque depuis A211 : ces composants
+   * traversaient le réseau à chaque appel et étaient **abandonnés ici**. Rien
+   * à ajouter au masque, aucun palier de facturation à changer.
+   *
+   * *C'est le défaut de D102 un étage plus bas : un contrat tenu d'un seul
+   * côté, où le lecteur sait lire moins que ce que l'émetteur envoie.*
+   *
+   * Les règles sont celles que le SITE appliquait déjà dans le navigateur
+   * (`CityAutocomplete.extractPlaceDetails`) — on les déplace, on ne les
+   * réinvente pas : *quand une règle existe, on la décalque au lieu d'en
+   * inventer une seconde forme* (D232 3A).
+   */
+  const texte = (valeur: string | undefined): string | null => {
+    const propre = (valeur ?? "").trim();
+    return propre.length > 0 ? propre : null;
+  };
+
+  // Le numéro vient AVANT la rue, et la rue seule suffit : « boulevard
+  // Diderot » est une adresse utile, « 20 » tout seul n'en est pas une.
+  const numero = texte(composant(payload, "street_number")?.longText);
+  const rue = texte(composant(payload, "route")?.longText);
+  const streetLine1 = rue === null ? null : numero === null ? rue : `${numero} ${rue}`;
+
+  const region = composant(payload, "administrative_area_level_1");
+  const regionNue = texte(region?.shortText)?.toUpperCase() ?? null;
+  /**
+   * Google rend parfois le code NU (« IDF »), parfois déjà préfixé
+   * (« FR-IDF »). On ne préfixe que s'il ne l'est pas — et **jamais sans code
+   * pays** : un « -IDF » orphelin serait pire qu'une absence, parce qu'il a
+   * l'air d'un code.
+   */
+  const regionCode =
+    regionNue === null
+      ? null
+      : regionNue.includes("-")
+        ? regionNue
+        : code.length === 2
+          ? `${code}-${regionNue}`
+          : null;
+
   return {
     city: ville,
     country: pays?.longText?.trim() || null,
@@ -193,6 +254,10 @@ export function mapGoogleDetails(payload: GooglePlaceDetailsPayload): PlaceDetai
     lat: nombre(payload.location?.latitude),
     lng: nombre(payload.location?.longitude),
     formattedAddress: adresse.length > 0 ? adresse : null,
+    streetLine1,
+    postalCode: texte(composant(payload, "postal_code")?.longText),
+    region: texte(region?.longText),
+    regionCode,
   };
 }
 
