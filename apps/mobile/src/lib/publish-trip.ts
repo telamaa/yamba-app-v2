@@ -105,6 +105,9 @@ export type LocationFlexibility = 'EXACT' | 'RADIUS' | 'CITY_WIDE';
 export type LieuBrouillon = {
   kind: LocationKind;
   actif: boolean;
+  /** D232 (3c) — le NOM du lieu, PUBLIC. « Gare de Lyon », « Terminal 2E ». */
+  label: string;
+  /** D232 (3c) — la PRÉCISION, servie aux deux parties à partir d'ACCEPTED. */
   details: string;
   flexibility: LocationFlexibility;
   radiusKm: number | null;
@@ -125,12 +128,12 @@ export function lieuxParDefaut(mode: TransportMode): LieuBrouillon[] {
   // reste quand la liste change autour de lui.
   const zone = souplesseDOuverture('CITY_AREA');
   if (mode === 'CAR') {
-    return [{ kind: 'CITY_AREA', actif: true, details: '', ...zone }];
+    return [{ kind: 'CITY_AREA', actif: true, label: '', details: '', ...zone }];
   }
   const principal: LocationKind = mode === 'PLANE' ? 'AIRPORT' : 'TRAIN_STATION';
   return [
-    { kind: principal, actif: true, details: '', ...souplesseDOuverture(principal) },
-    { kind: 'CITY_AREA', actif: false, details: '', ...zone },
+    { kind: principal, actif: true, label: '', details: '', ...souplesseDOuverture(principal) },
+    { kind: 'CITY_AREA', actif: false, label: '', details: '', ...zone },
   ];
 }
 

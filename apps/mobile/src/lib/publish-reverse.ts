@@ -158,6 +158,9 @@ export function lieuxRelus(valeur: unknown, mode: TransportMode | null): LieuBro
     const rempli: LieuBrouillon = {
       kind,
       actif: true,
+      // D232 (3c) — le nom suit le lieu quand on INVERSE le trajet : un lieu de
+      // remise à Paris devient un lieu de livraison à Paris, même terminal.
+      label: texte(lieu.label),
       details: texte(lieu.details),
       flexibility:
         flexibilite === 'EXACT' || flexibilite === 'RADIUS' || flexibilite === 'CITY_WIDE'

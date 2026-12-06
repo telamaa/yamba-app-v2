@@ -240,7 +240,9 @@ describe("buildBookingSnapshots (D17 : figé tel quel)", () => {
     expect(s.trackingEvents).toEqual([]);
     expect(s.deliveryPhotoUrls).toEqual([]);
     expect(s.recipient.phoneE164).toBe("+242061234567");
-    expect(s.pickupPlace).toEqual({ kind: "AIRPORT", details: "CDG T2" });
+    // D232 (3c) — le snapshot fige aussi le NOM du lieu : il est servi aux deux
+    // parties DÈS la demande, là où la précision attend l'acceptation.
+    expect(s.pickupPlace).toEqual({ kind: "AIRPORT", label: null, details: "CDG T2" });
     expect(s.deliveryPlace).toBeNull();
     expect(s.expiresAt.getTime() - s.requestedAt.getTime()).toBe(ACCEPTANCE_WINDOW_HOURS * 3600_000);
   });

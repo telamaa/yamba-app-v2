@@ -5,7 +5,7 @@ import {
   TransportModeSchema, TripTypeSchema, FlightTypeSchema, TrainTripTypeSchema,
   CarTripFlexibilitySchema, ParcelCategorySchema,
 } from "./trip.enums";
-import { CategoryConditionSchema, TripLocationPointSchema } from "./trip.schema";
+import { CategoryConditionSchema, PublicTripLocationPointSchema } from "./trip.schema";
 
 /**
  * @packages/api-contracts — trip public schemas
@@ -113,8 +113,11 @@ export const PublicTripSchema = z
     reservedKg: z.number().nonnegative().nullish().meta({
       description: "CAP-02 — lets shippers derive remaining capacity client-side",
     }),
-    pickupLocations: z.array(TripLocationPointSchema),
-    deliveryLocations: z.array(TripLocationPointSchema),
+    // D232 (3c) — LE NOM EST PUBLIC, LA PRÉCISION NE L'EST PAS. Ces deux
+    // tableaux portaient `details`, un texte libre de 120 caractères lisible
+    // sans compte et avant toute réservation.
+    pickupLocations: z.array(PublicTripLocationPointSchema),
+    deliveryLocations: z.array(PublicTripLocationPointSchema),
 
     handDeliveryOnly: z.boolean(),
     instantBooking: z.boolean(),

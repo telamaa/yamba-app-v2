@@ -206,6 +206,15 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
     flexibility: isFr ? "Flexibilité" : "Flexibility",
     // D231 (3b) — un lieu principal, un lieu alternatif qui s'AJOUTE.
     addAlternatePlace: isFr ? "Ajouter un autre lieu" : "Add another place",
+    // D232 (3c) — un champ qui ne dit pas qui le lira est un champ qu'on
+    // remplit à l'aveugle. L'ancien texte libre était SERVI DANS L'ANNONCE.
+    locationLabelPlaceholder: isFr ? "Nom du lieu — ex. Terminal 2E" : "Place name — e.g. Terminal 2E",
+    locationLabelScope: isFr
+      ? "Visible sur ton annonce, par tout le monde."
+      : "Shown on your listing, to everyone.",
+    locationDetailsScope: isFr
+      ? "Visible seulement une fois la réservation acceptée."
+      : "Shown only once the booking is accepted.",
     removePlace: isFr ? "Retirer ce lieu" : "Remove this place",
     duplicatePlaces: isFr
       ? "Tes deux lieux sont les mêmes : choisis-en un autre, ou retire-le."

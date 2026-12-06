@@ -156,7 +156,7 @@
     "AIRPORT": "Aéroport",
     "TRAIN_STATION": "Gare",
     "CITY_AREA": "En ville",
-    "detailsPlaceholder": "Ex. T2E, hall des départs",
+    "detailsPlaceholder": "Précision — ex. devant le Relay",
     "flexibility": "Souplesse",
     "EXACT": "Exact",
     "RADIUS": "{km, number} km",
@@ -164,7 +164,10 @@
     "noMode": "Choisis d'abord ton mode de transport.",
     "noModeCta": "Choisir",
     "addAlternate": "Ajouter un autre lieu",
-    "remove": "Retirer ce lieu"
+    "remove": "Retirer ce lieu",
+    "labelPlaceholder": "Nom du lieu — ex. Terminal 2E",
+    "labelScope": "Visible sur ton annonce, par tout le monde.",
+    "detailsScope": "Visible seulement une fois la réservation acceptée."
   },
   "review": {
     "title": "Vérifie et publie",

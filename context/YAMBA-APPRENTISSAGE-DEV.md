@@ -35090,3 +35090,158 @@ le module, avec sa condition de levée** (« quand le lieu portera sa ville »).
   pourquoi `MAX_EXCHANGE_PLACES` est exporté par le contrat.
 - Les pièges Prisma+Mongo de `CLAUDE.md` : l'autre bout du problème des formes
   du vide, où il faut au contraire les **distinguer**.
+
+---
+
+# D232 — Fermer une fuite sans amputer le produit
+
+## 1. Le réflexe qui aggrave : « retirons le champ »
+
+La fuite est nette : un champ de texte libre, servi par un endpoint public, dans
+lequel les gens écrivent leur adresse. Le réflexe est de le retirer du DTO
+public.
+
+Ce réflexe **casse le produit** : « Aéroport · exact » ne dit pas quel terminal,
+et c'est exactement l'information dont l'Expéditeur a besoin pour choisir.
+
+> *Corriger une fuite en supprimant l'information que le produit sert n'est pas
+> une correction, c'est une amputation.*
+
+La bonne question n'est pas « que faut-il cacher ? » mais **« quelles sont les
+deux natures d'information qui cohabitent dans ce champ ? »** :
+
+| | nature | portée |
+|---|---|---|
+| « Gare de Lyon » | un **repère partagé** | public — c'est l'intérêt de l'annonce |
+| « devant le Relay, 3e étage » | une **instruction de rendez-vous** | les deux parties, après accord |
+
+Un champ unique mélangeait les deux. **Deux champs, deux portées.** Le coût : une
+saisie de plus. Le gain : la fuite n'est plus possible **par construction**.
+
+## 2. Le champ doit dire qui le lira
+
+```
+[ Nom du lieu — ex. Terminal 2E ]
+  Visible sur ton annonce, par tout le monde.
+```
+
+Aucune règle de serveur n'aurait empêché la fuite, parce que **la fuite venait
+de ce que l'utilisateur écrivait**, pas de ce que le code servait. Le serveur
+faisait exactement ce qu'on lui demandait.
+
+> *Un champ qui ne dit pas qui le lira est un champ qu'on remplit à l'aveugle.*
+
+C'est une leçon de conception, pas d'implémentation : **la portée d'une donnée
+fait partie de son libellé**.
+
+## 3. Liste blanche, jamais soustraction
+
+```ts
+// ❌ la soustraction
+const vue = { ...lieu };
+delete vue.details;
+
+// ✅ la liste blanche
+return { kind: lieu.kind, label: lieu.label ?? null,
+         flexibility: lieu.flexibility, radiusKm: lieu.radiusKm ?? null };
+```
+
+Les deux donnent le même résultat **aujourd'hui**. Demain, 3d ajoute `placeId`,
+`lat`, `lng` et `addressLine` au modèle : la soustraction les **laisse passer**,
+la liste blanche les arrête.
+
+> *Un DTO à portée restreinte se construit par ce qu'il contient, jamais par ce
+> qu'on lui retire.*
+
+C'est une règle non négociable de ce dépôt (« Role-scoped DTOs are strict
+whitelists — never spread+delete »), et ce lot montre **pourquoi** : la
+protection doit survivre à l'ajout d'un champ par quelqu'un qui ne connaît pas
+la règle.
+
+**Et la fiche doit garder les CLÉS, pas les valeurs :**
+
+```ts
+const avecDesChampsFuturs = { ...stocke, placeId: "ChIJ…", addressLine: "12 rue…" };
+expect(Object.keys(lieuPourLePublic(avecDesChampsFuturs)).sort())
+  .toEqual(["flexibility", "kind", "label", "radiusKm"]);
+```
+
+Une assertion sur les **valeurs** (`expect(vue.details).toBeUndefined()`) serait
+verte le jour où `addressLine` traverse.
+
+## 4. Classer TOUS les états, et refuser par défaut
+
+```ts
+const A_PARTIR_DE_LACCEPTATION = new Set(["ACCEPTED","PICKED_UP","DELIVERED","COMPLETED","DISPUTED"]);
+```
+
+La machine a **neuf** statuts. Le `Set` en liste cinq ; les quatre autres
+(`PENDING`, `DECLINED`, `EXPIRED`, `CANCELLED`) tombent dans le `else`.
+
+La fiche ne vérifie pas « les cinq révèlent » : elle **balaie les neuf** et
+collecte les fautifs.
+
+```ts
+const fuites = AVANT_OU_SANS_ACCORD.filter((s) => placeForParty(lieu, s)?.details !== null);
+expect(fuites).toEqual([]);    // le message dit LESQUELS
+```
+
+Et surtout :
+
+```ts
+for (const inconnu of ["", "DRAFT", "WHATEVER", "accepted"]) {
+  expect(placeForParty(lieu, inconnu)?.details).toBeNull();
+}
+```
+
+Deux choses s'y jouent :
+
+**① Le défaut est la discrétion.** Un statut ajouté demain et non classé tombe du
+côté fermé. *Dans le doute, l'option qui reste juste si la réponse est
+l'inverse.*
+
+**② Le `"accepted"` en minuscules n'est pas un hasard.** Une comparaison
+insensible à la casse serait une **porte ouverte par une faute de frappe**. Le
+`Set` compare exactement, et la fiche le prouve.
+
+## 5. Décalquer une règle qui existe déjà
+
+`recipient-minimisation.ts` résolvait exactement ce problème depuis le 08/09 :
+*que voit le Voyageur du destinataire, et quand ?*
+
+`place-minimisation.ts` en reprend **la structure, le nom des fonctions, la
+table de révélation et la promesse de forme**.
+
+> **Quand une règle de confidentialité existe déjà dans le dépôt, on la décalque
+> au lieu d'en inventer une seconde forme.** Deux formes pour un même problème,
+> ce sont deux endroits à relire quand la loi change — et un des deux qu'on
+> oublie.
+
+Ce qui DIFFÈRE est explicite et justifié : le seuil. `PICKED_UP` pour le
+téléphone (il sert à **livrer**), `ACCEPTED` pour la précision du lieu (elle sert
+à **organiser**). *Une donnée que le produit force à redire est une donnée qu'il
+a mal servie.*
+
+## 6. Un champ optionnel est une migration qui n'existe pas
+
+```prisma
+label String?
+```
+
+Les documents existants n'ont pas la clé. Prisma rend `null`. L'affichage
+retombe sur la nature et la zone. **Aucun script.**
+
+> ⚠️ Le revers, payé six fois dans ce dépôt : **un champ optionnel ABSENT n'est
+> filtrable par aucune requête Prisma+Mongo** (`null` ne matche pas « absent »).
+> Tant qu'on ne FILTRE pas dessus, l'optionnel est gratuit. Le jour où l'on
+> filtre, il faut `OR: [{ label: null }, { label: { isSet: false } }]` — ou faire
+> écrire `null` explicitement par les écrivains.
+
+## 7. Pour aller plus loin
+
+- `recipient-minimisation.ts` et sa fiche : le même problème, résolu trois mois
+  plus tôt.
+- Les règles non négociables de `CLAUDE.md` : « Role-scoped DTOs are strict
+  whitelists (never spread+delete) » — ce lot en est la démonstration.
+- PRC-08 (snapshot immuable) : pourquoi le **nom** est figé dans la réservation
+  au lieu d'être relu sur le trajet, qui peut changer.

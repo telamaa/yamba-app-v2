@@ -41,6 +41,12 @@ export type LieuComparable = {
    * confondre, sinon un doublon passe en portant l'autre.*
    */
   radiusKm?: number | null;
+  /**
+   * D232 (3c) — le NOM du lieu, PUBLIC. Il entre dans l'empreinte du doublon :
+   * *deux lieux qui ne diffèrent que par leur nom sont deux lieux différents
+   * POUR CELUI QUI LES LIT.*
+   */
+  label?: string | null;
   details?: string | null;
 };
 
@@ -57,23 +63,25 @@ export function lieuxAEnvoyer<T extends { actif: boolean }>(lieux: readonly T[])
   return lieux.filter((lieu) => lieu.actif).slice(0, MAX_LIEUX_PAR_TYPE);
 }
 
-/** Une précision écrite, réduite à ce qui la distingue d'une autre. */
-function precisionNormalisee(details: string | null | undefined): string {
-  return (details ?? '').trim().toLocaleLowerCase();
+/** Un texte saisi, réduit à ce qui le distingue d'un autre. */
+function precisionNormalisee(texte: string | null | undefined): string {
+  return (texte ?? '').trim().toLocaleLowerCase();
 }
 
 /**
  * Deux lieux n'en font qu'un pour l'Expéditeur.
  *
  * On compare ce qu'il VOIT — la nature, la souplesse, le rayon, la précision
- * écrite — et non l'identité des objets : deux cartes construites séparément ne
- * sont jamais le même objet, et c'est pourtant le doublon qu'on veut refuser.
+ * écrite — le NOM, la nature, la souplesse, le rayon, la précision — et non
+ * l'identité des objets : deux cartes construites séparément ne sont jamais le
+ * même objet, et c'est pourtant le doublon qu'on veut refuser.
  */
 export function estLeMemeLieu(a: LieuComparable, b: LieuComparable): boolean {
   return (
     a.kind === b.kind &&
     a.flexibility === b.flexibility &&
     (a.radiusKm ?? null) === (b.radiusKm ?? null) &&
+    precisionNormalisee(a.label) === precisionNormalisee(b.label) &&
     precisionNormalisee(a.details) === precisionNormalisee(b.details)
   );
 }

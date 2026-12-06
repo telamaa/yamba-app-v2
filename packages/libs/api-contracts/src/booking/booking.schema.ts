@@ -90,9 +90,16 @@ export const CarrierRecipientViewSchema = z
 export const BookingPlaceSnapshotSchema = z
   .object({
     kind: LocationKindSchema,
+    /** D232 (3c) — le NOM du lieu : servi dès la demande, aux deux parties. */
+    label: z.string().nullish(),
+    /**
+     * D232 (3c) — la PRÉCISION : servie **à partir d'ACCEPTED** seulement.
+     * `null` avant, jamais absente — *un client n'a pas à gérer deux formes
+     * pour le même champ.*
+     */
     details: z.string().nullish(),
   })
-  .meta({ id: "BookingPlaceSnapshot", description: "Meeting point chosen at booking (frozen)" });
+  .meta({ id: "BookingPlaceSnapshot", description: "Meeting point chosen at booking (frozen). D232: `details` is served from ACCEPTED onwards." });
 
 export const BookingPickupInfoSchema = z
   .object({

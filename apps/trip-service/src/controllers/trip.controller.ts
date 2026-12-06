@@ -36,6 +36,7 @@ import {
 } from "../services/pricing-gate";
 import { chunkUpdateData } from "../lib/mongo-update-chunks";
 import { publicTripWhere } from "../lib/public-visibility.rules";
+import { lieuxPourLePublic } from "../lib/place-privacy.rules";
 // ⭐ D128 — ce qui sort vers le propriétaire est DÉRIVÉ du contrat, jamais recopié
 import { toOwnerTrip } from "../lib/owner-trip.dto";
 import { changedTicketFacts, tripTicketRejectionReason, tripTicketStatusFromDocuments } from "../lib/ticket-status.rules";
@@ -1355,9 +1356,17 @@ export const getPublicTrip: RequestHandler = async (req, res, next) => {
       acceptedCategories: trip.acceptedCategories,
       categoryConditions: trip.categoryConditions,
 
-      // ⭐ Lieux de remise / livraison
-      pickupLocations: trip.pickupLocations,
-      deliveryLocations: trip.deliveryLocations,
+      /**
+       * ⭐ Lieux de remise / livraison — D232 (3c) : LE NOM EST PUBLIC, LA
+       * PRÉCISION NE L'EST PAS.
+       *
+       * Ces deux tableaux partaient TELS QUELS, `details` compris — un champ de
+       * texte libre de 120 caractères, lisible par n'importe quel visiteur sans
+       * compte, avant toute réservation. Un Voyageur qui y écrivait son adresse
+       * la publiait sans le savoir.
+       */
+      pickupLocations: lieuxPourLePublic(trip.pickupLocations),
+      deliveryLocations: lieuxPourLePublic(trip.deliveryLocations),
 
       handDeliveryOnly: trip.handDeliveryOnly,
       instantBooking: trip.instantBooking,

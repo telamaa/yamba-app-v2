@@ -36,6 +36,7 @@ const lieu = (p: Partial<LieuDuBrouillon> = {}): LieuDuBrouillon => ({
   kind: 'CITY_AREA',
   flexibility: 'RADIUS',
   radiusKm: 3,
+  label: '',
   details: '',
   actif: true,
   ...p,
@@ -94,16 +95,16 @@ describe('③ LA GARDE — ce qui est mémorisé n’est pas ce qui est envoyé'
     // Un écran qui montrerait trois cartes et n'en enverrait que deux mentirait
     // sur ce qui est publié : la borne vit dans la règle, et le payload la lit.
     const trop = [
-      { kind: 'CITY_AREA' as const, actif: true, details: 'a', flexibility: 'RADIUS' as const, radiusKm: 3 },
-      { kind: 'CITY_AREA' as const, actif: true, details: 'b', flexibility: 'RADIUS' as const, radiusKm: 10 },
-      { kind: 'CITY_AREA' as const, actif: true, details: 'c', flexibility: 'CITY_WIDE' as const, radiusKm: null },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'a', flexibility: 'RADIUS' as const, radiusKm: 3 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'b', flexibility: 'RADIUS' as const, radiusKm: 10 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: 'c', flexibility: 'CITY_WIDE' as const, radiusKm: null },
     ];
     expect(lieuxPourLApi(trop)).toHaveLength(MAX_LIEUX_PAR_TYPE);
   });
 
   it('un rayon n’est envoyé qu’avec `RADIUS`, même si l’écran en mémorisait un', () => {
     const memoire = [
-      { kind: 'CITY_AREA' as const, actif: true, details: '', flexibility: 'CITY_WIDE' as const, radiusKm: 10 },
+      { kind: 'CITY_AREA' as const, actif: true, label: '', details: '', flexibility: 'CITY_WIDE' as const, radiusKm: 10 },
     ];
     expect(lieuxPourLApi(memoire)[0].radiusKm).toBeNull();
   });
@@ -149,8 +150,16 @@ describe('⑤ LA GARDE — la règle du serveur et celle des fronts disent la m�
     kind: string;
     flexibility: string;
     radiusKm?: number | null;
+    label?: string | null;
     details?: string | null;
-  }) => [l.kind, l.flexibility, l.radiusKm ?? '', (l.details ?? '').trim().toLocaleLowerCase()].join('|');
+  }) =>
+    [
+      l.kind,
+      l.flexibility,
+      l.radiusKm ?? '',
+      (l.label ?? '').trim().toLocaleLowerCase(),
+      (l.details ?? '').trim().toLocaleLowerCase(),
+    ].join('|');
 
   const cas: Array<[LieuDuBrouillon, LieuDuBrouillon]> = [
     [lieu(), lieu()],
@@ -159,6 +168,10 @@ describe('⑤ LA GARDE — la règle du serveur et celle des fronts disent la m�
     [lieu({ kind: 'AIRPORT', flexibility: 'EXACT', radiusKm: null }), lieu()],
     [lieu({ radiusKm: null }), lieu({ radiusKm: null })],
     [lieu({ details: 'a' }), lieu({ details: 'b' })],
+    // D232 (3c) — le NOM distingue aussi : deux zones de 3 km nommées
+    // différemment sont deux lieux différents pour celui qui les lit.
+    [lieu({ label: 'Gare' }), lieu({ label: 'Centre' })],
+    [lieu({ label: 'Gare' }), lieu({ label: '  gare ' })],
   ];
 
   it.each(cas)('même verdict sur %#', (a, b) => {

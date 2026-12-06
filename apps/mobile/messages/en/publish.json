@@ -156,7 +156,7 @@
     "AIRPORT": "Airport",
     "TRAIN_STATION": "Station",
     "CITY_AREA": "In town",
-    "detailsPlaceholder": "e.g. T2E, departures hall",
+    "detailsPlaceholder": "Detail — e.g. in front of the newsagent",
     "flexibility": "Flexibility",
     "EXACT": "Exact",
     "RADIUS": "{km, number} km",
@@ -164,7 +164,10 @@
     "noMode": "Pick your transport mode first.",
     "noModeCta": "Pick",
     "addAlternate": "Add another place",
-    "remove": "Remove this place"
+    "remove": "Remove this place",
+    "labelPlaceholder": "Place name — e.g. Terminal 2E",
+    "labelScope": "Shown on your listing, to everyone.",
+    "detailsScope": "Shown only once the booking is accepted."
   },
   "review": {
     "title": "Check and publish",

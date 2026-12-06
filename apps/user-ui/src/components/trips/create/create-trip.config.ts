@@ -336,12 +336,12 @@ export function getDefaultLocationsForMode(
   if (mode === "plane") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "AIRPORT", enabled: true, details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "AIRPORT", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "AIRPORT", enabled: true, details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "AIRPORT", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }
@@ -349,12 +349,12 @@ export function getDefaultLocationsForMode(
   if (mode === "train") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "TRAIN_STATION", enabled: true, details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "TRAIN_STATION", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "TRAIN_STATION", enabled: true, details: "", flexibility: "EXACT", radiusKm: null },
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "TRAIN_STATION", enabled: true, label: "", details: "", flexibility: "EXACT", radiusKm: null },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: false, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }
@@ -362,10 +362,10 @@ export function getDefaultLocationsForMode(
   if (mode === "car") {
     return {
       pickupLocations: [
-        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: true, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "PICKUP", kind: "CITY_AREA", enabled: true, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
       deliveryLocations: [
-        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: true, details: "", flexibility: "RADIUS", radiusKm: 10 },
+        { id: makeLocId(), context: "DELIVERY", kind: "CITY_AREA", enabled: true, label: "", details: "", flexibility: "RADIUS", radiusKm: 10 },
       ],
     };
   }
