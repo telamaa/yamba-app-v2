@@ -326,15 +326,15 @@ describe('⑤ le contrat, et ce que l’écran n’affiche pas', () => {
 
       /**
        * **D223 — LE PARCOURS PLIÉ EST PARTI, SES CLÉS AVEC.** D219 en avait
-       * posé neuf ; il n'en reste que les quatre du RÉSUMÉ du voyage, qui est
-       * la ligne de la première section. *Un lot qui retire une rangée retire
-       * aussi ce qui la nourrissait* (D199, lu dans l'autre sens).
+       * posé neuf ; il n'en restait que les quatre du RÉSUMÉ du voyage.
+       * *Un lot qui retire une rangée retire aussi ce qui la nourrissait*
+       * (D199, lu dans l'autre sens).
+       *
+       * **D242 retire la ligne de résumé, donc `steps` DISPARAÎT ENTIÈREMENT.**
+       * Zéro clé orpheline : le recensement des textes (D125 2B) l'exige, et
+       * c'est lui qui a rougi quand elles sont devenues illisibles.
        */
-      const etapes = dict.steps as unknown as Record<string, Record<string, string>>;
-      for (const cle of ['title', 'all', 'none', 'some'])
-        expect(etapes.journey?.[cle]).toBeTruthy();
-      expect(etapes.photo).toBeUndefined();
-      expect(etapes.code).toBeUndefined();
+      expect(dict.steps).toBeUndefined();
       // Les DEUX versions de chaque phrase qui nomme quelqu'un : un prénom
       // absent ne doit pas laisser « demande à  » (famille D100).
       for (const paire of [

@@ -797,6 +797,89 @@ site**.
 | **2b** | **l'écran** : le mode « Saisir manuellement » dans `CityPicker` (téléphone) et dans le composant relais du site, avec l'autocomplétion native (`autoComplete` sur les deux plateformes) |
 | **3** | **le site quitte le navigateur** : les 10 montages de `CityAutocomplete` passent au relais, `lib/googlePlaces.ts` et la clé publique disparaissent |
 | **4** | **les écrans adoptent le composant** : lieu d'échange, profil, alertes, adresse principale du Voyageur |
+## 06/12/2026 — chantier « prise en charge », lot 1 : `feat/comparer-suppose-de-montrer` (D241)
+
+Deuxième item de l'ordre d'implémentation demandé le matin (après le bug de
+tri). **Téléphone uniquement : le site n'avait rien à corriger.**
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 524 / 158** |
+| plateforme | 6 988 | **7 018** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| i18n (miroir FR/EN) | ✓ | **✓** |
+
+### Le constat
+
+L'écran demandait de cocher « le contenu correspond à la déclaration » **sans
+afficher la déclaration** : zéro occurrence de `parcel`, `description`,
+`photoUrls` ou `declaredValue` dans `pickup.tsx`. Le serveur servait tout cela
+depuis toujours ; la projection du téléphone le jetait — **septième forme du
+défaut de D102**. Et le jeu d'essai portait `declaredValueCents: 12000` depuis
+le premier jour, sans que rien ne le lise.
+
+### Ce qui n'était PAS en cause, et c'est une réponse au cadrage
+
+Les conséquences d'un **refus de prise en charge** sont **entièrement
+définies** : remboursement intégral émis avant l'écriture, réservation annulée
+avec motif, kilos libérés, réputation neutre (marque dédiée), deux événements
+et un remboursement rapproché par identifiant. Rien à proposer.
+
+### Trois recensements du dépôt ont rougi sur ce lot, et avaient raison
+
+`rangee-qui-defile` (le gabarit maison), `couleurs` (le noir de la visionneuse,
+désormais une exception nommée) et `nombres-dans-la-langue` (un `{kg}` nu, qui
+aurait écrit « 1.5 » en français). Plus `TypeScript (fiches de test)`, qui a
+refusé un jeu d'essai incomplet. *C'est ce qu'on achète en écrivant un
+recensement plutôt qu'un seuil.*
+
+### Reste du chantier « prise en charge » et au-delà
+
+| | objet |
+|---|---|
+| **confirmation par les deux parties** | le cadrage la demande ; aujourd'hui la prise en charge est un geste du **Voyageur seul** (le serveur l'exige ainsi). À arbitrer : une confirmation de l'Expéditeur changerait la machine à états. |
+| **lot 3 du cadrage initial** | la **remise du colis** à rechallenger |
+| **lots 4 à 6** | notations, signalement + blocage, écrans restants |
+| **chantier « adresses »** | lot 2b (l'écran de saisie manuelle) **attend la fusion de #577**, puis lots 3 et 4 |
+
+---
+
+## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/rien-a-cacher` (D242)
+
+Troisième item de l'ordre d'implémentation du matin. Téléphone uniquement.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 538 / 159** |
+| plateforme | 6 988 | **7 032** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| hauteur de l'écran, pire état | **684** (déborde de 57) | **612** (marge 15) |
+
+### Le constat, enfin calculé
+
+L'exigence « l'écran de remise tient sans défiler » était affirmée par D219 et
+D223, **jamais additionnée**. Mesurée sur le plus petit écran supporté (627 pt
+utiles) : **642 pt** libre, **684 verrouillé**. Elle n'était pas tenue.
+
+### La volte-face, et c'est la leçon du lot
+
+**J'ai commencé par réintroduire l'accordéon que D223 avait retiré la veille**,
+sur objection de l'utilisateur. Ce qui m'a arrêté n'est pas une relecture : c'est
+**une fiche existante** (`un-ecran-qui-montre.spec.ts` ②, « aucun contenu n'est
+replié »). Tout a été défait avant d'être commis.
+
+Et le défaut qui m'a égaré était un **husk** : l'en-tête du fichier promettait
+encore l'accordéon retiré. *Un husk de commentaire survit à son mécanisme et
+promet ce qui n'existe plus.*
+
+### À arbitrer
+
+**L'ordre du parcours.** Le cadrage liste « code → photo » parmi les exigences
+validées ; l'écran applique « photo → code » depuis D219, parce que **le code
+est irréversible**. L'ordre actuel est conservé, la contradiction est écrite
+dans l'écran, la fiche et le registre. **Réponse attendue.**
 ## 06/12/2026 — point 4 de l'ordre : `feat/noter-des-deux-cotes` (D243)
 
 **Point 4 sur 6** de l'ordre d'implémentation donné par l'utilisateur (1 tri, 2
