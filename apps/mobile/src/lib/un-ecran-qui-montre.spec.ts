@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { JALONS, resumeDuVoyage } from './jalons';
 
 /**
  * un-ecran-qui-montre.spec.ts — L'ÉCRAN DE REMISE MONTRE CE QU'IL VALIDE (D223)
@@ -20,7 +19,7 @@ import { JALONS, resumeDuVoyage } from './jalons';
  *   ① l'ORDRE — voyage, photo, code — qui tient à une règle métier ;
  *   ② rien n'est caché, rien n'est désactivé, rien ne bouge tout seul ;
  *   ③ la parité avec le jumeau ;
- *   ④ le résumé du voyage.
+ *   ④ D242 — la disparition du résumé du voyage, et de sa fonction.
  *
  * *Une fiche doit épingler ce qui survit à un changement d'avis* — ici, trois
  * fois en un jour.
@@ -37,28 +36,38 @@ const REMISE = 'src/app/deal/[id]/deliver.tsx';
 const PRISE = 'src/app/deal/[id]/pickup.tsx';
 
 describe('① l’ordre survit, et il tient à une règle métier', () => {
-  it('voyage, puis photo, puis code', () => {
+  it('la photo, puis le code', () => {
     /**
      * Le code vient en DERNIER parce qu'il est irréversible : il confirme la
      * remise, arme la fenêtre de vérification de l'Expéditeur, puis la
      * libération des fonds. *Une photo prise après documente une remise déjà
      * close.*
+     *
+     * **D242 — le voyage ne figure plus dans cet ordre** : sa ligne de résumé a
+     * été retirée. Elle était la seule section non actionnable de l'écran, elle
+     * signalait un manque irréparable d'ici, et elle coûtait les 72 pt qui
+     * faisaient déborder l'écran (`lib/hauteur-de-la-remise.ts`).
+     *
+     * ⚠️ Le cadrage du 06/12 liste l'ordre INVERSE (« code → photo ») parmi les
+     * exigences validées. L'ordre de D219 est conservé, et la contradiction est
+     * nommée dans l'en-tête de l'écran et au registre : *entre deux lectures
+     * d'une exigence, on garde celle qui porte une raison écrite.*
      */
     const e = code(REMISE);
-    const rangs = [
-      e.indexOf("t('steps.journey.title')"),
-      e.indexOf("t('photosTitle')"),
-      e.indexOf("t('codeTitle')"),
-    ];
+    const rangs = [e.indexOf("t('photosTitle')"), e.indexOf("t('codeTitle')")];
     expect(rangs.every((r) => r > -1)).toBe(true);
     expect([...rangs].sort((a, b) => a - b)).toEqual(rangs);
   });
 
-  it('et le voyage ne porte AUCUN geste : il est raconté ailleurs (D219)', () => {
+  it('D242 — LE VOYAGE N’EST PLUS LÀ DU TOUT : ni geste, ni résumé', () => {
+    // D219 l'avait réduit à une ligne ; D242 la retire. *Une ligne qui rapporte
+    // un problème qu'on ne peut pas corriger sur cet écran est pire qu'une
+    // ligne absente* — le cul-de-sac poli d'A209, en version informative.
     const e = code(REMISE);
     expect(e).not.toContain('confirmerLeJalon');
     expect(e).not.toMatch(/JALONS\.map/);
-    expect(e).toContain('resumeDuVoyage');
+    expect(e).not.toContain('resumeDuVoyage');
+    expect(e).not.toContain('steps.journey');
   });
 });
 
@@ -133,30 +142,25 @@ describe('③ la parité avec le jumeau, et c’est elle qui a tranché', () => 
   });
 });
 
-describe('④ le résumé du voyage', () => {
-  it('trois sur trois : tout est raconté', () => {
-    expect(resumeDuVoyage(3, 3)).toEqual({
-      faits: 3,
-      enTout: 3,
-      tousPoses: true,
-      aucunPose: false,
-    });
+describe('④ D242 — le résumé du voyage a disparu, et sa fonction avec', () => {
+  it('`resumeDuVoyage` n’est plus exporté — il n’avait qu’un appelant', () => {
+    /**
+     * *Une fonctionnalité qui survit à sa raison est une dette qui a l'air d'un
+     * acquis* (D223). La fonction servait la seule ligne retirée par D242 :
+     * la garder aurait laissé un module qui promet un écran qui ne l'appelle
+     * plus.
+     *
+     * Et le refus d'origine redevient vrai : *« un compteur à côté de trois
+     * lignes visibles compte ce qu'on voit déjà »* — D219 l'avait levé en
+     * nommant ce qui avait changé, D242 remet la circonstance d'avant.
+     */
+    const module = code('src/lib/jalons.ts');
+    expect(module).not.toMatch(/export function resumeDuVoyage/);
   });
 
-  it('aucun cran posé se distingue d’un cran posé', () => {
-    expect(resumeDuVoyage(0, 3).aucunPose).toBe(true);
-    expect(resumeDuVoyage(1, 3).aucunPose).toBe(false);
-    expect(resumeDuVoyage(1, 3).tousPoses).toBe(false);
-  });
-
-  it('un compte aberrant ne produit pas « 7 crans sur 3 »', () => {
-    // Le serveur peut servir un cran que l'app ne connaît pas encore.
-    expect(resumeDuVoyage(7, 3).faits).toBe(3);
-    expect(resumeDuVoyage(-2, 3).faits).toBe(0);
-  });
-
-  it('il compte sur les crans RÉELS, pas sur un nombre écrit à la main', () => {
-    expect(code(REMISE)).toContain('JALONS.length');
-    expect(JALONS.length).toBe(3);
+  it('et aucun écran ne l’appelle plus', () => {
+    for (const ecran of [REMISE, PRISE, 'src/app/deal/[id]/index.tsx']) {
+      expect(code(ecran)).not.toContain('resumeDuVoyage');
+    }
   });
 });

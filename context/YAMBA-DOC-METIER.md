@@ -16270,3 +16270,87 @@ Rien à migrer : aucun champ en base, aucune route. Les quatre informations
 | 10 | Thème sombre | la section et les vignettes restent lisibles ; le plein écran reste noir |
 | 11 | VoiceOver / TalkBack sur une vignette | « Photo 1 sur 3 », et le bouton de fermeture est nommé |
 | 12 | Comparer avec **le site** | les mêmes champs, dans le même ordre |
+
+---
+
+# D242 — Rien à cacher — 06/12/2026
+
+## Le besoin
+
+« La page *Remise du colis* ne me convient pas, même après la dernière
+refonte. » — et l'exigence écrite est qu'elle **tienne sans défiler**.
+
+Cette exigence avait été affirmée deux fois (par deux révisions successives de
+l'écran) et **jamais calculée**. Calculée ici, sur le plus petit téléphone que
+l'application doit servir :
+
+| l'écran, avant ce lot | tient-il ? |
+|---|---|
+| en situation normale | **non** — il dépasse de 15 points |
+| après trois codes refusés (écran verrouillé) | **non** — il dépasse de 57 points |
+
+Le second cas est le pire : c'est celui où le Voyageur est **déjà en
+difficulté**, devant le destinataire, et c'est là que l'écran débordait le plus.
+
+## La décision, et ce qu'elle refuse
+
+**On ne cache pas de la hauteur, on en retire.**
+
+Replier des sections avait été essayé, puis **retiré la veille** sur ton
+objection : « le collapse laisse le bouton orphelin en bas, et valider une
+action à l'extérieur d'un collapse n'est pas pratique ». La raison de fond vaut
+d'être redite : **« Valider la remise » libère les fonds — il ne doit pas
+valider un code que l'on ne voit pas.**
+
+Ce qui part est donc la seule section **sans aucune action** : la ligne
+« Le voyage — 2 crans sur 3 ».
+
+Pourquoi elle ne manquera pas : les trois crans du voyage se posent **pendant le
+trajet**, sur la page de la réservation. Sur l'écran de remise, cette ligne ne
+pouvait que **signaler un manque impossible à réparer de là**.
+
+> **Une ligne qui rapporte un problème qu'on ne peut pas corriger sur cet écran
+> est pire qu'une ligne absente.**
+
+**Alternative refusée** : la rendre cliquable vers la page de la réservation. Ce
+serait ouvrir une sortie au milieu d'une tâche irréversible, à l'instant précis
+où le colis change de mains.
+
+## Un point à arbitrer — une contradiction dans le cadrage
+
+Ton cadrage liste, parmi les exigences « déjà validées », l'ordre
+**« où en est le colis → code de livraison → photo de la remise »**.
+
+L'écran applique l'ordre **inverse** (photo, puis code) depuis une décision
+antérieure, et pour une raison : **le code est irréversible**. Il confirme la
+remise, ouvre la fenêtre de vérification de l'Expéditeur, puis déclenche le
+versement — *une photo prise après documente une remise déjà close.*
+
+**L'ordre actuel est conservé et la contradiction t'est signalée** : changer
+l'ordre d'un geste irréversible n'est pas une décision d'écran. **À valider.**
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-REM-01** | L'écran de remise tient **sans défiler** sur le plus petit téléphone supporté, **dans chacun de ses états** — y compris verrouillé. | **nouvelle**, mesurée |
+| **RG-REM-02** | Rien n'est replié : le bouton qui libère les fonds **ne valide jamais un contenu caché**. | D223, **confirmée et gardée** |
+| **RG-REM-03** | L'écran de remise ne porte **aucune information non actionnable**. | **nouvelle**, appliquée |
+| **RG-REM-04** | L'ordre reste **photo puis code**, le geste irréversible en dernier. | D219, **conservée** — contradiction du cadrage signalée, **à valider** |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer. Le suivi du voyage reste **entièrement** disponible sur la page de
+la réservation, où les crans sont **actionnables**.
+
+## Tests d'acceptation — iOS et Android
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir « Remettre le colis » | **deux** sections : la photo, puis le code. **Aucune** ligne « Le voyage » |
+| 2 | Lire l'écran de haut en bas | tout est visible **sans faire défiler** |
+| 3 | Saisir trois codes faux jusqu'au verrouillage | le compte à rebours et l'issue « Appeler » sont visibles **sans défiler** |
+| 4 | Ajouter deux photos | l'écran ne défile toujours pas |
+| 5 | Chercher le suivi du voyage | il est sur la **page de la réservation**, avec ses actions |
+| 6 | Toucher le bouton « Valider la remise » | rien de ce qu'il valide n'était caché |
+| 7 | Même écran sur un petit téléphone (SE) | même verdict qu'au 2 et au 3 |

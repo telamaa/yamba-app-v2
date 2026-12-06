@@ -36236,3 +36236,202 @@ encore sa variable affiche « Ce que {name} a déclaré » à l'écran.
 - D102 dans le registre : la première fois que ce dépôt a payé un contrat lu
   d'un seul côté — ce lot en est la **septième** forme.
 - D83 : la clé calculée absente, et ce qu'elle fait lire à l'utilisateur.
+
+---
+
+# D242 — Quand une fiche arrête son propre auteur
+
+> Chapitre du lot `fix/rien-a-cacher`. La leçon technique est un budget de
+> hauteur. **La vraie leçon est une volte-face**, et ce qui l'a provoquée.
+
+## 1. Transformer une promesse de mise en page en nombre
+
+« L'écran tient sans défiler » est une affirmation **vérifiable** — à condition
+de l'additionner. Le harnais de ce dépôt ne rend rien (frontière A223), mais une
+hauteur n'a pas besoin d'être rendue pour être calculée :
+
+```ts
+function section(corps: number): number {
+  return HAUTEURS.titreDeSection + HAUTEURS.rembourrageDeSection + corps;
+}
+export function hauteurDeLEcran(forme: FormeDeLaRemise): number {
+  return HAUTEURS.entete + hauteurDuContenu(forme) + HAUTEURS.barre;
+}
+```
+
+Résultat sur le plus petit écran supporté (**627 pt** utiles) : **642** libre,
+**684** verrouillé. L'exigence, affirmée par deux décisions successives, **n'était
+pas tenue.**
+
+### Dire dans quel sens le modèle se trompe
+
+Il ignore les écarts du conteneur, les retours à la ligne, le clavier. C'est une
+**borne inférieure** :
+
+> *Un modèle qui sous-estime se lit dans un seul sens, et il faut dire lequel.*
+> « Ça déborde » est **sûr** ; « ça tient » est **probable**, et la marge mesure
+> la confiance.
+
+Sans cette phrase, le module serait un oracle. Avec elle, c'est un instrument.
+
+### Budgéter sur le plus petit, jamais sur l'appareil du cadrage
+
+```ts
+export const HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN = 667 - 20 - 20; // iPhone SE
+```
+
+Le cadrage parlait d'un iPhone 17 Pro. *Un budget calé sur le plus grand écran
+ne dit rien du plus petit* — c'est la leçon de D107, où un plancher fixe était
+faux sur la moitié de la flotte. Tenir sur le SE, c'est tenir partout ;
+l'inverse est faux.
+
+### Et « ça tient » n'est pas une moyenne
+
+```ts
+export const ETATS_A_TENIR: readonly …[] = [
+  { verrouille: false, appelPossible: false, essaisMontres: false },
+  …
+  { verrouille: true,  appelPossible: true,  essaisMontres: false },
+];
+```
+
+> *Un écran ne tient pas « en général » : il tient dans CHACUN de ses états.*
+
+Et l'état qui débordait le plus (+57 pt) est le plus **rare** : l'écran
+verrouillé, après trois codes refusés.
+
+> *Un état rare qui déborde se découvre au pire moment : celui où l'utilisateur
+> est déjà en difficulté.*
+
+## 2. La volte-face
+
+Devant 642 pt sur un plafond de 627, le premier réflexe est **de replier**. C'est
+ce que j'ai fait : un composant `EtapeDepliante` dans le kit partagé, un état
+d'ouverture, une règle de bascule, six clés i18n, vingt-quatre fiches. Tout
+fonctionnait.
+
+**C'était exactement ce que D219 avait fait et ce que D223 avait retiré la
+veille**, sur l'objection de l'utilisateur :
+
+> « le collapse laisse le bouton orphelin en bas, et valider une action à
+> l'extérieur d'un collapse n'est pas pratique »
+
+Avec, derrière, une raison de fond : **« Valider la remise » libère les fonds ; il
+ne doit pas valider un code que l'on ne voit pas.**
+
+### Ce qui m'a arrêté n'est pas une relecture
+
+C'est une **fiche existante** :
+
+```
+● ② l'écran montre ce qu'il valide › aucun contenu n'est replié : plus un seul accordéon
+```
+
+Elle est tombée rouge au moment où j'ai lancé la batterie. Sans elle, j'aurais
+livré une PR qui défaisait la correction de la veille, avec un budget de hauteur
+en guise de justification.
+
+> **Une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition
+> est la structure** (D105). Cette fois la structure a tenu **contre son propre
+> auteur.**
+
+C'est aussi la réponse à une question qu'on se pose en écrivant une fiche
+« négative » (« ceci ne doit pas revenir ») : *à quoi sert-elle, puisque
+personne ne veut le refaire ?* À ceci exactement.
+
+### Et le défaut qui m'a égaré était un HUSK
+
+L'en-tête du fichier affirmait encore :
+
+```
+ * Et une SEULE étape est ouverte à la fois : c'est ce qui fait tenir l'écran
+ * sans défiler.
+ * […] Une étape à venir est REPLIÉE, jamais désactivée (A209) — son en-tête
+ * l'ouvre.
+```
+
+Le mécanisme de D219, **retiré par D223**, dont les phrases étaient **restées**.
+En lisant le fichier, j'ai cru découvrir un commentaire qui mentait sur un
+mécanisme jamais écrit — alors qu'il décrivait un mécanisme **effacé**.
+
+> **Un husk de commentaire survit à son mécanisme et promet ce qui n'existe
+> plus.**
+
+L'ironie complète la leçon : D223 s'était donné la règle « tout ce qui ne sert
+plus s'en va, **sans husk** »… et l'a appliquée au code, pas à son en-tête.
+
+**La règle opérationnelle qui en sort**, et elle est simple :
+
+> Quand un lot RETIRE un mécanisme, la liste des choses à retirer comprend
+> **l'en-tête du fichier**. Un husk de code se voit (il ne compile plus, ou il
+> n'a plus d'appelant) ; un husk de commentaire ne se voit pas — il se **lit**,
+> et il est cru.
+
+## 3. Retirer un bloc à la fois
+
+```ts
+it('et c’est le RÉSUMÉ DU VOYAGE qui faisait la différence — le seul bloc', () => {
+  for (const etat of ETATS_A_TENIR) {
+    expect(hauteurDeLEcran(HIER(etat)) - hauteurDeLEcran(AUJOURDHUI(etat))).toBe(
+      HAUTEURS.titreDeSection + HAUTEURS.rembourrageDeSection + HAUTEURS.ligneDeTexte
+    );
+  }
+});
+```
+
+> *Quand deux remèdes arrivent ensemble, on ne sait plus lequel a guéri*
+> (D223 2A — appliqué ici à D223 elle-même).
+
+Et le bloc retiré ne l'est pas **pour sa hauteur** : c'était la seule section
+**non actionnable** de l'écran, signalant un manque réparable seulement
+ailleurs.
+
+> **Une ligne qui rapporte un problème qu'on ne peut pas corriger sur cet écran
+> est pire qu'une ligne absente.**
+
+La hauteur dit *qu'il fallait couper*. Le produit dit *où*. Les deux ensemble
+font une décision ; l'une sans l'autre fait un arbitrage subi.
+
+## 4. Un refus écrit redevient vrai
+
+`jalons.ts` portait, en commentaire, le refus d'un compteur :
+
+> *« un compteur à côté de trois lignes visibles compte ce qu'on voit déjà »*
+
+D219 l'avait **levé en nommant ce qui avait changé** (l'écran ne montrait plus
+les trois lignes). D242 remet la circonstance d'avant → le refus **redevient
+simplement vrai**, et la fonction part avec son unique appelant.
+
+> *Un refus écrit vaut tant que vaut sa raison ; on le lève en nommant ce qui a
+> changé, jamais en silence* — et, symétriquement, **on le rétablit en nommant ce
+> qui est revenu.**
+
+C'est pour cela qu'un refus se **commente** au lieu de se supprimer : il reste
+disponible pour le jour où sa circonstance revient.
+
+## 5. Viser l'usage, pas le mot — sixième fois ce mois-ci
+
+La fiche qui interdit tout pli dans cet écran rougissait… sur **l'en-tête
+corrigé**, qui CITE la promesse retirée pour l'expliquer.
+
+```ts
+const CODE_SEUL = ECRAN.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+expect(CODE_SEUL).not.toContain('EtapeDepliante');
+```
+
+> *Citer une promesse retirée est exactement ce que fait une bonne
+> documentation.* Toute assertion **négative** sur un fichier se joue sur le code
+> dépouillé.
+
+Et pour l'en-tête, la fiche a changé de **nature** : au lieu d'interdire des
+tournures, elle **exige le paragraphe de correction** — qu'il nomme D223 et qu'il
+donne la raison. *Interdire un mot dans une documentation revient à interdire de
+l'expliquer.*
+
+## 6. Pour aller plus loin
+
+- D219, D223 et ce lot : trois révisions du même écran en trois jours, dont deux
+  qui se contredisent. À lire ensemble — c'est le meilleur exemple du dépôt sur
+  la valeur d'un registre qui garde **les raisons**, pas seulement les états.
+- A209 : le bouton désactivé, le cul-de-sac poli, et sa version informative.
+- D107 : pourquoi un plancher fixe est faux sur la moitié de la flotte.

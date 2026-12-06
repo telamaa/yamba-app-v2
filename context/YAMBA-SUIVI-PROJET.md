@@ -644,3 +644,41 @@ recensement plutôt qu'un seuil.*
 | **lot 3 du cadrage initial** | la **remise du colis** à rechallenger |
 | **lots 4 à 6** | notations, signalement + blocage, écrans restants |
 | **chantier « adresses »** | lot 2b (l'écran de saisie manuelle) **attend la fusion de #577**, puis lots 3 et 4 |
+
+---
+
+## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/rien-a-cacher` (D242)
+
+Troisième item de l'ordre d'implémentation du matin. Téléphone uniquement.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 538 / 159** |
+| plateforme | 6 988 | **7 032** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| hauteur de l'écran, pire état | **684** (déborde de 57) | **612** (marge 15) |
+
+### Le constat, enfin calculé
+
+L'exigence « l'écran de remise tient sans défiler » était affirmée par D219 et
+D223, **jamais additionnée**. Mesurée sur le plus petit écran supporté (627 pt
+utiles) : **642 pt** libre, **684 verrouillé**. Elle n'était pas tenue.
+
+### La volte-face, et c'est la leçon du lot
+
+**J'ai commencé par réintroduire l'accordéon que D223 avait retiré la veille**,
+sur objection de l'utilisateur. Ce qui m'a arrêté n'est pas une relecture : c'est
+**une fiche existante** (`un-ecran-qui-montre.spec.ts` ②, « aucun contenu n'est
+replié »). Tout a été défait avant d'être commis.
+
+Et le défaut qui m'a égaré était un **husk** : l'en-tête du fichier promettait
+encore l'accordéon retiré. *Un husk de commentaire survit à son mécanisme et
+promet ce qui n'existe plus.*
+
+### À arbitrer
+
+**L'ordre du parcours.** Le cadrage liste « code → photo » parmi les exigences
+validées ; l'écran applique « photo → code » depuis D219, parce que **le code
+est irréversible**. L'ordre actuel est conservé, la contradiction est écrite
+dans l'écran, la fiche et le registre. **Réponse attendue.**
