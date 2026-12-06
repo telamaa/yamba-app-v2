@@ -6,6 +6,8 @@ import { recordSearch, tripViews } from "@packages/libs/redis/trip-stats";
 import redis from "@packages/libs/redis";
 import { Prisma } from "@prisma/client";
 import { sortByPriceForWeight, totalForWeightCents, transportForWeightCents, weightPricingFromSettings, type WeightPricingParams } from "../lib/price-for-weight";
+import { REFERENCE_KG } from "@packages/pricing";
+import { FENETRE_DE_TRI, classerParNoteVivante, curseurSuivant, offsetDuCurseur } from "../lib/tri-de-la-recherche";
 import { placeSearchTerm } from "../lib/place-text";
 import { platformSettings } from "@packages/libs/settings/default";
 import prisma from "@packages/libs/prisma";
@@ -209,24 +211,28 @@ function enrichForWeight(
 }
 
 /**
- * Construit l'orderBy selon le sort.
- * Le `id` en second garantit la stabilité du cursor (deux trips au même
- * prix sont triés de façon déterministe).
+ * L'ordre du SEUL tri qui se pagine par curseur de document.
+ *
+ * **La signature ne prend plus que `earliest`, et c'est la garde de D235.**
+ * Elle en acceptait trois : `lowestPrice` classait sur `comparablePriceCents`
+ * et `bestRated` sur `carrierRatingSnapshot`, deux champs OPTIONNELS — or
+ * Prisma fabrique la condition de curseur depuis la valeur de la ligne-curseur,
+ * et `clé == null AND id > curseur` **ne matche pas un champ ABSENT** (piège
+ * §6.5). Mesuré : « Les mieux notés » rendait deux trajets sur huit, la page
+ * suivante vide. Les deux sont passés au patron « fenêtre + offset » plus bas.
+ *
+ * `departureAt` est nullable au schéma mais **le `where` de la recherche exige
+ * `departureAt >= now`** : la clé est donc toujours présente sur les lignes
+ * paginées — balayage complet des treize trajets vérifié vert. C'est la seule
+ * des trois à pouvoir être indexée, donc la seule qui passe l'échelle.
+ *
+ * *Ce qu'un contrôle requis peut attraper, il doit l'attraper* (D126) : ajouter
+ * ici un tri sur une clé nullable ne compile plus.
  */
-function buildOrderBy(
-  sort: "earliest" | "lowestPrice" | "bestRated"
-): Prisma.TripOrderByWithRelationInput[] {
-  if (sort === "lowestPrice") {
-    // ⚠️ MongoDB ne supporte pas `nulls: 'last'`.
-    // D33 — tri sur le prix COMPARABLE (colis de référence 2 kg) : PER_KG et
-    // legacy ensemble. Les trips sans valeur sont exclus côté `where`.
-    return [{ comparablePriceCents: "asc" }, { minPriceCents: "asc" }, { id: "asc" }];
-  }
-  if (sort === "bestRated") {
-    // En desc, MongoDB met les nulls en dernier naturellement → parfait.
-    return [{ carrierRatingSnapshot: "desc" }, { id: "asc" }];
-  }
-  // earliest = default
+function buildOrderBy(sort: "earliest"): Prisma.TripOrderByWithRelationInput[] {
+  void sort;
+  // Le `id` en second garantit la stabilité du curseur : deux trajets au même
+  // instant de départ sont ordonnés de façon déterministe.
   return [{ departureAt: "asc" }, { id: "asc" }];
 }
 
@@ -294,19 +300,23 @@ export const searchTrips = async (
     // ANO-API-11 (recette API 08/09/2026) — on n'exclut PLUS les trajets sans prix
     // comparable. L'exclusion faisait disparaître les deux tiers de l'offre du tri le plus
     // utilisé (mesuré : 1 résultat sur 3), et `totalCount` le cachait : un tri doit changer
-    // l'ORDRE, jamais le NOMBRE. L'invariant est désormais posé à la publication
-    // (trip.controller.ts) et rattrapé pour l'existant par
-    // packages/libs/prisma/scripts/backfill-comparable-price.ts, si bien qu'un trajet
-    // visible porte toujours sa valeur.
+    // l'ORDRE, jamais le NOMBRE.
     //
-    // Le tri secondaire sur `minPriceCents` puis `id` garde un ordre déterministe si une
-    // valeur manquait malgré tout : ces trajets remontent en tête plutôt que de disparaître
-    // — un défaut d'affichage vaut mieux qu'une offre invisible.
+    // D235 — CE PARAGRAPHE DISAIT ENSUITE QUE LE TRI PAR PRIX S'APPUIE SUR
+    // `comparablePriceCents`, « posé à la publication et rattrapé par le script de
+    // backfill ». Les deux moitiés étaient périmées : le script portait une formule
+    // FAUSSE (plancher D81 absent, minimum de 8 € supprimé par D81 — voir son en-tête),
+    // et surtout le tri ne lit plus ce champ du tout. Il classe le prix AFFICHÉ, calculé
+    // à la lecture comme la carte le calcule. *Un commentaire qui cite une garde est faux
+    // le jour où la garde part, et rien ne le relit.*
+    //
+    // Le champ reste écrit et lu par `feed-ranking.ts` (l'échelle de prix de la
+    // pertinence) : il n'est plus une clé de tri, il est un signal de classement.
 
-    // ⭐ D33 V2 — tri par prix POUR LE POIDS SAISI : la clé dépend du poids
-    // (crossover legacy/PER_KG), donc pas d'index possible → tri en mémoire
-    // sur une fenêtre bornée (WEIGHT_SORT_WINDOW) avec un curseur-offset
-    // « o:<n> ». Assumé v1 (volumes faibles) ; documenté dans la fiche.
+    // ⭐ D33 V2 / D235 — les tris « prix » et « notes » classent la valeur du DTO : la clé
+    // dépend du poids demandé, de la note vivante et des paramètres de plateforme, donc
+    // aucun index n'est possible → classement en mémoire sur une fenêtre bornée
+    // (`FENETRE_DE_TRI`) avec un curseur-offset « o:<n> ».
     const pricing = weightPricingFromSettings(await platformSettings().get()); // D62
 
     // ⭐ D80 — le DÉFAUT du contrat : flux d'atterrissage localisé. Anneaux de proximité à
@@ -327,14 +337,18 @@ export const searchTrips = async (
           if (ipAnchor) anchor = { ...ipAnchor, source: "ip" };
         }
       }
-      const offset = params.cursor?.startsWith("o:") ? Number(params.cursor.slice(2)) || 0 : 0;
+      const offset = offsetDuCurseur(params.cursor);
       const [all, totalCount] = await Promise.all([
-        prisma.trip.findMany({ where, take: FEED_PARAMS.windowSize, include: TRIP_SEARCH_INCLUDE }),
+        // D235 — LA FENÊTRE EST ORDONNÉE. Un curseur-offset relit la fenêtre à
+        // chaque page : si elle n'est pas déterministe, la page 2 peut répéter
+        // ou sauter des trajets. L'ordre naturel de Mongo n'est pas une
+        // promesse — `id` l'est, et il est indexé.
+        prisma.trip.findMany({ where, orderBy: { id: "asc" }, take: FEED_PARAMS.windowSize, include: TRIP_SEARCH_INCLUDE }),
         prisma.trip.count({ where }),
       ]);
       const ranked = rankFeedWindow(all, anchor, new Date());
       const page = ranked.slice(offset, offset + params.limit);
-      const nextCursor = offset + params.limit < ranked.length ? `o:${offset + params.limit}` : null;
+      const nextCursor = curseurSuivant(offset, params.limit, ranked.length);
       const mapped: YambaTripResultDto[] = [];
       for (const r of page) {
         try {
@@ -358,26 +372,64 @@ export const searchTrips = async (
       });
     }
 
-    if (params.sort === "lowestPrice" && params.weightKg) {
-      const WEIGHT_SORT_WINDOW = 200;
-      const offset = params.cursor?.startsWith("o:") ? Number(params.cursor.slice(2)) || 0 : 0;
+    /**
+     * ⭐ D235 — LES DEUX TRIS QUI CLASSENT CE QUE LA CARTE AFFICHE.
+     *
+     * `lowestPrice` ne passait ici qu'avec un poids saisi (D33 V2) ; sans poids
+     * il tombait sur `orderBy comparablePriceCents`, c'est-à-dire sur une valeur
+     * FIGÉE à la publication, alors que la carte affiche un total recalculé à la
+     * lecture — mesuré, `29,62 €` au-dessus de `26,00 €` à l'écran. `bestRated`
+     * triait sur `carrierRatingSnapshot`, figé de même, et sa pagination par
+     * curseur rendait **deux trajets sur huit** (piège §6.5 : un curseur est un
+     * filtre, et `null` n'y matche pas un champ ABSENT).
+     *
+     * Les deux rejoignent donc le patron de `relevance` : une fenêtre bornée,
+     * ordonnée, classée en mémoire sur la valeur du DTO, paginée par offset.
+     */
+    if (params.sort === "lowestPrice" || params.sort === "bestRated") {
+      const offset = offsetDuCurseur(params.cursor);
       const [all, totalCount] = await Promise.all([
-        prisma.trip.findMany({ where, take: WEIGHT_SORT_WINDOW, include: TRIP_SEARCH_INCLUDE }),
+        // Même raison que pour `relevance` : un curseur-offset relit la fenêtre.
+        prisma.trip.findMany({ where, orderBy: { id: "asc" }, take: FENETRE_DE_TRI, include: TRIP_SEARCH_INCLUDE }),
         prisma.trip.count({ where }),
       ]);
-      const sorted = sortByPriceForWeight(all, params.weightKg, pricing);
+      /**
+       * Le poids qui CLASSE est celui qui est AFFICHÉ : le poids choisi, sinon
+       * le colis supposé par le front, sinon le colis de référence — auquel
+       * `transportForWeightCents` applique de lui-même le plancher D81, si bien
+       * que ce dernier cas rend exactement le prix comparable de D33, mais
+       * calculé avec les paramètres de plateforme D'AUJOURD'HUI.
+       */
+      const sorted =
+        params.sort === "lowestPrice"
+          ? sortByPriceForWeight(all, enrichKg ?? REFERENCE_KG, pricing)
+          : classerParNoteVivante(all);
       const page = sorted.slice(offset, offset + params.limit);
-      const nextCursor = offset + params.limit < sorted.length ? `o:${offset + params.limit}` : null;
+      const nextCursor = curseurSuivant(offset, params.limit, sorted.length);
       const mapped: YambaTripResultDto[] = [];
       for (const t of page) {
         try {
-          mapped.push(enrichForWeight(mapTripToYambaResult(t as any, params.locale), t, params.weightKg, pricing));
+          const dto = mapTripToYambaResult(t as any, params.locale);
+          mapped.push(enrichKg ? enrichForWeight(dto, t, enrichKg, pricing) : dto);
         } catch (err) {
           console.warn(`[search] Skipping invalid trip ${t.id}: ${(err as Error).message}`);
         }
       }
       await markFavorites((req as { user?: { id?: string } }).user?.id, mapped); // D46
       await markViewsAndCountSearch(mapped, params, totalCount); // D5 / C-PR6
+      /**
+       * `Math.min` : le compte annoncé ne dépasse pas ce que la pagination sait
+       * rendre — choix repris des deux branches « fenêtre » existantes (D33 V2,
+       * D80), pour que les trois tris disent la même chose.
+       *
+       * **La tension avec ANO-API-11 est réelle et assumée** (« un tri doit
+       * changer l'ORDRE, jamais le NOMBRE ») : au-delà de `FENETRE_DE_TRI`,
+       * changer de tri FERAIT bouger le compte. Sans objet aujourd'hui (le
+       * corridor le plus fourni est à deux chiffres) ; le jour où ça compte, le
+       * bon correctif est de classer côté base, pas de choisir entre deux
+       * nombres faux. *Un arbitrage nommé se rouvre ; un arbitrage hérité se
+       * redécouvre comme un bug.*
+       */
       return res.status(200).json({ trips: mapped, nextCursor, totalCount: Math.min(totalCount, sorted.length) });
     }
 

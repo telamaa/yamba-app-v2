@@ -39187,6 +39187,235 @@ champ qu'il ne peut pas connaître :
 
 ---
 
+# D235 — Un tri qui ne mentit pas — 06/12/2026
+
+> Branche `fix/un-tri-qui-ne-mentit-pas`. Lot **1 de 3** du chantier « tri » :
+> le SERVEUR de recherche. Les deux autres sont les listes d'activité
+> (deal-service) et les fronts.
+>
+> Retour de recette, répété : « bug de tri (toujours présent) », avec consigne
+> de lister tous les tris, d'en trouver la cause racine et de la corriger
+> partout.
+
+## Ce qui a été mesuré, avant d'écrire une ligne
+
+La pile tournait et portait huit trajets visibles. Deux appels ont suffi.
+
+**« Les mieux notés », pages de 2 :**
+
+| page | trajets rendus | `nextCursor` |
+|---|---|---|
+| 1 | `1e20`, `1e28` | **servi** |
+| 2 | **aucun** | — |
+
+…avec `totalCount: 8`. L'utilisateur fait défiler, rien ne vient, et rien ne
+dit pourquoi.
+
+Rejoué directement sur Prisma, le balayage des treize trajets de la base dit
+exactement où ça casse :
+
+```
+orderBy [carrierRatingSnapshot desc, id asc] — 13 trajets
+  curseur 1e27 -> 1   (1e28)
+  curseur 1e28 -> 0            ← six trajets suivent pourtant
+  curseur b6f7 -> 4   (b6fb 7603 205f 3a28)
+```
+
+**« Prix le plus bas », à l'écran :** `11,05 · 17,95 · 21,40 · 24,85 ·
+29,62 · 26,00`. Les deux derniers sont inversés.
+
+## La cause n°1 : un curseur est un filtre
+
+`carrierRatingSnapshot` est **absent** sur quinze documents et **explicitement
+`null`** sur trente-sept (compté). Prisma construit la condition de curseur à
+partir de la valeur de la ligne-curseur :
+
+```
+note < <valeur>  OU  (note = <valeur>  ET  id > <curseur>)
+```
+
+Avec `<valeur> = null`, `note < null` ne matche rien et `note = null` ne matche
+**pas un champ ABSENT** — c'est le piège §6.5 de `CLAUDE.md`, payé six fois dans
+des `where`. Les deux populations sont donc **mutuellement inatteignables**, et
+la frontière entre elles est un mur.
+
+> **Un `null` et un champ absent ne se distinguent pas à la lecture d'un
+> document ; ils se distinguent à la lecture d'un FILTRE — et un curseur est un
+> filtre.**
+
+Le code portait, au-dessus de cet `orderBy`, ce commentaire :
+
+```ts
+if (sort === "bestRated") {
+  // En desc, MongoDB met les nulls en dernier naturellement → parfait.
+  return [{ carrierRatingSnapshot: "desc" }, { id: "asc" }];
+}
+```
+
+Il est **vrai de l'ordre** et **faux de la pagination**. *Un commentaire qui
+valide une clé de tri sans parler de son curseur valide la moitié du mécanisme —
+et la moitié validée rassure sur l'autre.*
+
+### La loi qui en sort
+
+> **Toute pagination par curseur dont la clé de tri de TÊTE est nullable tronque
+> silencieusement la liste sur Prisma+Mongo.**
+
+Trois clés étaient concernées :
+
+| clé | nullable | verdict |
+|---|---|---|
+| `carrierRatingSnapshot` | oui | **cassé** (mesuré) |
+| `comparablePriceCents` | oui | à un `null` près — l'exclusion qui la protégeait a été retirée par ANO-API-11 le 08/09, et le commentaire qui la citait est resté |
+| `departureAt` | oui | **sain** : le `where` exige `departureAt >= now`, donc la clé est toujours présente sur les lignes paginées (balayage complet vérifié) |
+
+## La cause n°2 : un tri qui classe autre chose que ce qu'il montre
+
+`lowestPrice` triait sur `comparablePriceCents`, **figé à la publication** ;
+la carte affiche `totalForWeight`, **recalculé à la lecture** (D99 3C : seul le
+serveur connaît les paramètres de plateforme). Les deux avaient divergé.
+
+Même maladie sur la note : le tri lisait l'instantané de publication, la carte
+lit `carrierPage.ratingsAvg` **vivant** — donc un Voyageur noté 5 ★ après sa
+publication reste classé dernier **pour toujours**.
+
+> **Un tri classe la valeur qu'il AFFICHE.**
+
+## Le correctif : un seul geste pour les deux défauts
+
+`lowestPrice` et `bestRated` rejoignent le patron que `relevance` (D80) et
+`lowestPrice`-avec-poids (D33 V2) utilisaient déjà : **fenêtre bornée, ordonnée,
+classée en mémoire sur la valeur du DTO, paginée par curseur-offset `o:<n>`**.
+
+```ts
+if (params.sort === "lowestPrice" || params.sort === "bestRated") {
+  const offset = offsetDuCurseur(params.cursor);
+  const [all, totalCount] = await Promise.all([
+    prisma.trip.findMany({ where, orderBy: { id: "asc" }, take: FENETRE_DE_TRI, include: TRIP_SEARCH_INCLUDE }),
+    prisma.trip.count({ where }),
+  ]);
+  const sorted =
+    params.sort === "lowestPrice"
+      ? sortByPriceForWeight(all, enrichKg ?? REFERENCE_KG, pricing)
+      : classerParNoteVivante(all);
+  …
+}
+```
+
+*Deux défauts qui se corrigent d'un même geste n'étaient pas deux défauts.*
+
+Trois détails portent le correctif :
+
+### La signature de `buildOrderBy` devient la garde
+
+Elle acceptait trois tris, elle n'en accepte plus qu'un : `function
+buildOrderBy(sort: "earliest")`. Ajouter un tri paginé par curseur sur une clé
+nullable **ne compile plus**. *Ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126).
+
+### La fenêtre est ORDONNÉE
+
+Un curseur-offset **relit la fenêtre** à chaque page : si elle n'est pas
+déterministe, la page 2 peut répéter ou sauter des trajets. L'ordre naturel de
+Mongo n'est pas une promesse — `id` l'est, et il est indexé. Les deux branches
+préexistantes n'avaient pas cet `orderBy` : elles l'ont maintenant.
+
+### Le poids qui CLASSE est celui qui est AFFICHÉ
+
+Le poids choisi, sinon le colis supposé par le front, sinon le colis de
+référence — auquel `transportForWeightCents` applique de lui-même le plancher
+D81, si bien que ce dernier cas rend exactement le prix comparable de D33, mais
+calculé avec les paramètres de plateforme **d'aujourd'hui**.
+
+## La formule du prix comparable existait en CINQ copies, dont deux fausses
+
+| où | formule | verdict |
+|---|---|---|
+| `comparable-price.ts` (la règle) | `perKg × max(référence, plancher)` | juste |
+| `trip.controller.ts` | l'importe | juste |
+| `seed-deals.ts` | `max(round(perKg × 2), 800)` | **fausse** |
+| `backfill-comparable-price.ts` | `max(round(perKg × 2), 800)` | **fausse** |
+
+Deux écarts, et tous deux silencieux : le plancher D81 de **2,3 kg** manquait,
+et le minimum de **800 cents** est exactement celui que **D81 a supprimé** en le
+remplaçant par le plancher en kilos. Les deux scripts appliquaient donc encore
+une règle retirée du produit.
+
+Mesuré : un trajet à 11,50 €/kg portait **2300** au lieu de **2645**.
+
+Deux conséquences, et la seconde est la pire : `seed-deals.ts` est la **remise à
+zéro de recette**, donc **toute recette mesurait un ordre faux** et le défaut de
+données se lisait comme un défaut de code ; et c'est
+`backfill-comparable-price.ts` que le commentaire de la recherche citait comme
+la garantie qu'« un trajet visible porte toujours sa valeur ».
+
+> **Un script de réparation qui RE-DÉRIVE la règle au lieu de l'importer répare
+> vers la mauvaise valeur — et il le fait avec l'autorité d'un correctif.**
+
+La règle déménage donc dans `@packages/pricing` (son vrai domicile : une règle
+de prix partagée par un service, un seed et un script), et les deux scripts
+l'importent. Le piège du joker webpack est repayé au passage : `@packages/…`
+résout `packages/…` alors que le moteur vit sous `packages/libs/pricing` — une
+entrée explicite est ajoutée, comme celle d'`@packages/alertes` juste au-dessus.
+`tsc` lit `tsconfig.base.json`, pas le webpack : **un typecheck vert ne dit rien
+de ce que `nx serve` saura résoudre.**
+
+## Trouvé en chemin : les fiches de ce service n'étaient typées par RIEN
+
+`apps/trip-service/tsconfig.json` ne référençait pas `tsconfig.spec.json`.
+Or `TypeScript (fiches de test)` lance la cible `typecheck` de chaque projet —
+ici **inférée** par `@nx/js`, donc elle construit `tsconfig.json` et ne voit que
+les programmes **référencés**.
+
+Mesuré en ajoutant la référence : **sept erreurs de typage dormaient dans trois
+fiches**, et `nx test` restait vert (le préréglage Nx de ts-jest ne rend pas les
+diagnostics). L'une d'elles était instructive :
+`completerLesCodesPays` annonçait rendre `T`, c'est-à-dire exactement son
+entrée, alors que son travail est d'**ajouter** des clés — *la fiche avait
+raison, c'est la signature qui mentait.* Une autre lisait `.reason` sur une
+union dont une branche ne le porte pas : *une assertion qui compile sur les deux
+branches d'une union n'en vérifie aucune.*
+
+**Dette NOMMÉE et mesurée, non corrigée ici** (ce serait mélanger deux sujets
+dans une PR de tri) : `api-gateway`, `deal-service`, `notification-service`,
+`message-service` et `admin-ui` sont dans le même cas. Seul `auth-service`
+l'avait, et `mobile` / `user-ui` s'en sortent par une cible surchargée (A223 /
+A224). **C'est l'A224 des services, et c'est un lot à part.**
+
+## La fenêtre, et ce qu'elle coûte — dit, pas caché
+
+Au-delà de 200 trajets correspondants, ces deux tris classent une fenêtre et non
+l'ensemble. Arbitrage déjà assumé par D33 V2 et D80 pour la même raison : la clé
+dépend de paramètres de **lecture** (poids demandé, note vivante, paramètres de
+plateforme), donc aucun index n'est possible.
+
+Le compte annoncé reste borné à la fenêtre, comme dans les deux branches
+existantes. **La tension avec ANO-API-11 est réelle et assumée** (« un tri doit
+changer l'ORDRE, jamais le NOMBRE ») : sans objet aujourd'hui, et le jour où ça
+comptera, le bon correctif sera de classer côté base — pas de choisir entre deux
+nombres faux. *Un arbitrage nommé se rouvre ; un arbitrage hérité se redécouvre
+comme un bug.*
+
+## Le contre-essai, joué sur le service RÉEL
+
+Le bundle reconstruit a été lancé sur le port 6902, à côté de la pile en cours,
+et les quatre tris ont été parcourus **jusqu'au bout**, pages de 2 :
+
+| tri | trajets reçus | uniques | ordre des totaux affichés |
+|---|---|---|---|
+| `bestRated` | **8 / 8** *(2 avant)* | 8 | — (aucun Voyageur noté dans ce jeu) |
+| `lowestPrice` | 8 / 8 | 8 | **11,05 · 17,95 · 21,40 · 24,85 · 26 · 26 · 26 · 29,62** |
+| `earliest` | 8 / 8 | 8 | inchangé (curseur de document) |
+| `relevance` | 8 / 8 | 8 | inchangé |
+
+Et les cas limites, là où l'ancien code rendait le vide :
+
+| entrée | avant | après |
+|---|---|---|
+| curseur = un identifiant de document | page vide | **première page** |
+| `cursor=o:99`, au-delà de la fin | — | **0 trajet, `nextCursor` nul** (pas de boucle) |
+| `weightKg=5` | — | **20,50 → 64,40**, strictement croissant |
+| aucun poids | tri sur une valeur figée | **3,50 → 11,50 €/kg**, calculé à la lecture |
 # D236 — Mes envois, dans l'ordre — 06/12/2026
 
 > Branche `fix/mes-envois-dans-lordre`. Lot **2 de 3** du chantier « tri » :
@@ -39273,6 +39502,48 @@ serait mélanger un correctif et une évolution.*
 
 | | avant | après |
 |---|---|---|
+| trip-service | 595 / 39 | **623 / 40** |
+| plateforme | 6 960 | **6 988** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| smoke | 6/6 | **6/6 `ok`** — *la vérification qui compte quand un alias webpack bouge* |
+| builds des fronts | 2/2 | **2/2** |
+| contrats OpenAPI | — | **5 fichiers, 5 lignes chacun : trois libellés devenus faux** |
+
+## Correctif de la PR #571 — trois contrôles tombés pour une seule cause
+
+`TypeScript (user-ui)`, `Build des fronts (next)` et `TypeScript (fiches de
+test)` ont rougi sur la même ligne :
+
+```
+packages/libs/pricing/src/index.ts(252,15): error TS6307: File
+'packages/libs/pricing/src/prix-comparable.ts' is not listed within the file
+list of project 'apps/user-ui/tsconfig.json'.
+```
+
+**Cause.** `apps/user-ui/tsconfig.json` ne déclare pas `packages/**` : il liste
+les fichiers partagés **un par un** dans son `include`, et
+`pricing/src/index.ts` y figure **nommément** — comme dans trois autres
+`tsconfig` (`user-ui/tsconfig.spec.json`, `mobile/tsconfig.json`,
+`mobile/tsconfig.spec.json`). Un `export * from "./prix-comparable"` tire donc
+un fichier que ces projets n'ont pas le droit de voir.
+
+> **Un paquet dont les consommateurs listent le fichier d'entrée à la main est
+> un paquet à UN fichier.** La règle vit désormais DANS `index.ts`, et la
+> contrainte est écrite au-dessus d'elle pour que le prochain qui veut « ranger »
+> la lise.
+
+**Et pourquoi la batterie locale ne l'avait pas vu : Nx avait servi 2 des 11
+typecheck DEPUIS SON CACHE**, et `user-ui` était l'un des deux — mis en cache
+avant le déplacement du fichier.
+
+> **Un vert mis en cache n'est pas un vert quand la liste des fichiers a
+> changé.** La batterie se rejoue avec `--skip-nx-cache` dès qu'un lot
+> DÉPLACE, AJOUTE ou SUPPRIME un fichier partagé — ce que ni un diff ni un
+> typecheck de projet ne signalent.
+
+Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
+trip-service **623 / 40**, user-ui **977 / 60**.
 | deal-service | 799 / 54 | **812 / 55** |
 | ordre rendu | `20/11 21/11 16/11 20/11 26/11 29/11` | **`29/11 26/11 21/11 20/11 20/11 16/11`** |
 | deux lectures, même ordre | non garanti | **oui** (vérifié en rejouant la requête) |

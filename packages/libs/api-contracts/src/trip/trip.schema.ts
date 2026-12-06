@@ -210,9 +210,9 @@ export const TripSchema = z
     notes: z.string().nullish(),
 
     /* Dénormalisés (recalculés par le service) */
-    minPriceCents: z.number().int().nullish().meta({ description: "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables, exclus du tri lowestPrice — A28)" }),
+    minPriceCents: z.number().int().nullish().meta({ description: "min(categoryConditions.priceAmountCents) — null si aucune condition ; les trips PER_KG restent null (moteurs incomparables — A28). D235 — plus aucune exclusion du tri lowestPrice : il classe le prix pour le poids demandé, quel que soit le moteur" }),
     departureHourLocal: z.number().int().nullish().meta({ description: "Heure locale de départ (0-23), pour les buckets de recherche" }),
-    carrierRatingSnapshot: z.number().nullish().meta({ description: "Note carrier figée à la publication (tri bestRated)" }),
+    carrierRatingSnapshot: z.number().nullish().meta({ description: "Note carrier figée à la publication. D235 — N'EST PLUS une clé de tri (bestRated classe la note vivante) : ne sert plus qu'à l'échelle de prix de la pertinence" }),
 
     /* Documents */
     documents: z.array(TripDocumentSchema).nullish(),

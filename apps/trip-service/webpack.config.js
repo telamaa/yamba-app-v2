@@ -22,6 +22,14 @@ module.exports = {
         __dirname,
         "../../packages/libs/alertes/cycle-de-vie.ts"
       ),
+      // D235 — même piège que l'entrée `@packages/alertes/…` ci-dessus : le
+      // joker rendrait `packages/pricing`, et le moteur vit sous
+      // `packages/libs/pricing`. `tsc` lit tsconfig.base.json, pas ceci — donc
+      // un typecheck vert ne dit RIEN de ce que `nx serve` saura résoudre.
+      "@packages/pricing": resolve(
+        __dirname,
+        "../../packages/libs/pricing/src/index.ts"
+      ),
       "@packages": resolve(__dirname, "../../packages"),
     },
     extensions: [".ts", ".js"],

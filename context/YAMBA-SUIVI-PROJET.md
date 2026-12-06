@@ -536,6 +536,66 @@ La CI lance chaque projet dans un job séparé : elle n'est pas concernée.
 
 ---
 
+## 06/12/2026 — chantier « tri », lot 1 de 3 : `fix/un-tri-qui-ne-mentit-pas` (D235)
+
+### La plateforme, REMESURÉE après D235
+
+| projet | fiches | suites | mouvement |
+|---|---|---|---|
+| auth-service | **816** | 76 | — |
+| trip-service | **623** | 40 | **+46** depuis la mesure du 06/12 au matin (577) : +18 par D234, **+28 par D235** |
+| deal-service | **799** | 54 | — |
+| notification-service | **137** | 12 | — |
+| message-service | **142** | 21 | — |
+| user-ui | **977** | 60 | — |
+| mobile | **3 494** | 157 | — |
+| **total** | **6 988** | **420** | le tableau ci-dessus (**6 942**) datait d'AVANT D234 et n'avait pas été remesuré |
+
+### Ce que le lot a fermé
+
+Trois défauts, tous **reproduits sur la pile vivante avant d'écrire une ligne** :
+
+1. **« Les mieux notés » rendait 2 trajets sur 8.** Un curseur de document sur
+   une clé nullable (`carrierRatingSnapshot` : 15 absents, 37 `null` comptés) —
+   le piège §6.5, payé pour la **septième** fois et la **première dans un
+   curseur de tri**. Mesuré au niveau Prisma : `curseur 1e28 -> 0` avec six
+   trajets derrière.
+2. **« Prix le plus bas » affichait 29,62 € au-dessus de 26,00 €.** Le tri
+   classait une valeur figée à la publication, la carte affiche une valeur
+   recalculée à la lecture.
+3. **Le seed de recette écrivait lui-même le défaut n°2.** Quatrième copie de la
+   formule du prix comparable, sans le plancher D81 et avec le minimum de 8 €
+   que D81 avait supprimé — et le **script de réparation** portait la même.
+
+Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
+**quatre** tris parcourus jusqu'au bout rendent **8/8 trajets, 8 uniques**, et
+« Prix le plus bas » rend `11,05 · 17,95 · 21,40 · 24,85 · 26 · 26 · 26 · 29,62`.
+
+### Dettes NOMMÉES par ce lot, non corrigées
+
+- **L'A224 des services** : `apps/trip-service/tsconfig.json` ne référençait pas
+  son programme de fiches — **sept erreurs de typage dormaient dans trois
+  fiches**, `nx test` vert (le préréglage Nx de ts-jest ne rend pas les
+  diagnostics). Corrigé **pour ce service seulement**. Même cas, mesuré :
+  **api-gateway, deal-service, notification-service, message-service,
+  admin-ui**. Lot à part.
+- **`carrierRatingSnapshot` n'est plus une clé de tri** : il ne sert plus qu'à
+  l'échelle de prix de la pertinence. Le rafraîchir à chaque avis révélé serait
+  une écriture en éventail inter-services — refusée. Sa suppression est un lot
+  de nettoyage.
+- **Les favoris** : triés sur la date du favori, trajets passés servis **sans
+  être distingués** dans une liste qui affiche des dates de départ. Changement
+  d'écran, pas correctif de tri → part au lot des fronts.
+- **Le compte annoncé reste borné à la fenêtre** (200) sur les trois tris
+  classés en mémoire. Tension assumée avec ANO-API-11 (« un tri change l'ordre,
+  jamais le nombre »), sans objet aux volumes actuels.
+
+### Les deux lots suivants du chantier
+
+| lot | objet | mesuré |
+|---|---|---|
+| 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
+| 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
 ## 06/12/2026 — chantier « tri », lot 2 de 3 : `fix/mes-envois-dans-lordre` (D236)
 
 Indépendante du lot 1 : **aucun fichier commun**, elle part de `dev`. Seul le
