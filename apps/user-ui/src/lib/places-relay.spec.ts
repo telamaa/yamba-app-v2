@@ -12,6 +12,9 @@
  * entier, et le relais est l'un des rares appels dont l'échec est ATTENDU
  * (réseau coupé, quota, Google muet).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import {
   MIN_CARACTERES,
   detailDuLieu,
@@ -142,5 +145,75 @@ describe("⑤ le jeton de session", () => {
     for (let i = 0; i < 50; i += 1) {
       expect(nouveauJetonDeSession()).toMatch(/^[A-Za-z0-9._~-]{1,36}$/);
     }
+  });
+});
+
+describe("⑥ D239 — LES DEUX FRONTS SAVENT LIRE TOUT CE QUE LE CONTRAT ENVOIE", () => {
+  /**
+   * **Le contrat se vérifie dans les DEUX sens** (D102) : ce que chaque client
+   * sait émettre, et ce qu'il sait LIRE. Le défaut de D102, mot pour mot :
+   * `GET /trips/search/facets` rendait sept champs, le type mobile en déclarait
+   * deux, et cinq compteurs étaient abandonnés au `JSON.parse` à chaque appel.
+   *
+   * Ici le serveur rend quatre champs de plus (`streetLine1`, `postalCode`,
+   * `region`, `regionCode`) depuis des composants Google **déjà demandés** :
+   * sans ces lignes dans les deux types, ils traverseraient le réseau pour
+   * rien.
+   *
+   * On lit les fichiers plutôt que de les importer : *un `import` à travers une
+   * frontière de projet est une dépendance de BUILD* (D93), et le contrat vit
+   * dans un paquet que le programme Metro du téléphone ne déclare même pas.
+   */
+  const RACINE = resolve(__dirname, "../../../..");
+
+  /** Les noms de champs déclarés dans un bloc `{ … }` de type ou de schéma. */
+  function champs(source: string, ancre: string, fin: string): string[] {
+    const debut = source.indexOf(ancre);
+    expect(debut).toBeGreaterThanOrEqual(0); // sans cette garde, la tranche serait VIDE (D98)
+    const borne = source.indexOf(fin, debut);
+    expect(borne).toBeGreaterThan(debut);
+    const bloc = source
+      .slice(debut, borne)
+      // On DÉPOUILLE les commentaires : ils citent des noms de champs, et une
+      // fiche qui compte doit compter des déclarations, pas des explications.
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    return [...bloc.matchAll(/^\s{2,4}([a-zA-Z][a-zA-Z0-9]*)\s*:/gm)].map((m) => m[1]).sort();
+  }
+
+  const duContrat = champs(
+    readFileSync(
+      resolve(RACINE, "packages/libs/api-contracts/src/places/places.schema.ts"),
+      "utf8"
+    ),
+    "export const PlaceDetailsResponseSchema",
+    ".strict()"
+  );
+
+  it("le contrat porte bien les quatre champs d'adresse, et la fiche l'a vérifié", () => {
+    // *Toute fiche qui compte doit prouver qu'elle a compté.*
+    expect(duContrat).toContain("streetLine1");
+    expect(duContrat).toContain("postalCode");
+    expect(duContrat).toContain("region");
+    expect(duContrat).toContain("regionCode");
+    expect(duContrat.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("le type du SITE déclare exactement les champs du contrat", () => {
+    const site = champs(
+      readFileSync(resolve(RACINE, "apps/user-ui/src/lib/places-relay.ts"), "utf8"),
+      "export type DetailDeLieu = {",
+      "\n};"
+    );
+    expect(site).toEqual(duContrat);
+  });
+
+  it("le type du TÉLÉPHONE déclare exactement les mêmes", () => {
+    const telephone = champs(
+      readFileSync(resolve(RACINE, "apps/mobile/src/lib/api/places.api.ts"), "utf8"),
+      "export type CityDetails = {",
+      "\n};"
+    );
+    expect(telephone).toEqual(duContrat);
   });
 });

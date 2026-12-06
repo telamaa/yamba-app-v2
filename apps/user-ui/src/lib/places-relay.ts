@@ -35,6 +35,22 @@ export type DetailDeLieu = {
   lat: number | null;
   lng: number | null;
   formattedAddress: string | null;
+  /**
+   * ── D239 — L'ADRESSE STRUCTURÉE, lue par le client ──────────────────────
+   *
+   * Le serveur l'envoie depuis des composants qu'il demandait DÉJÀ à Google.
+   * Les déclarer ici n'est pas du zèle : *un contrat se vérifie dans les DEUX
+   * sens — ce que le client sait émettre, et ce qu'il sait LIRE* (D102). Sans
+   * ces quatre lignes, les champs traverseraient le réseau et seraient
+   * abandonnés au `JSON.parse`, ce qui est le défaut que ce lot corrige un
+   * étage plus haut.
+   */
+  /** « 20 Boulevard Diderot » — numéro et rue, ou la rue seule. `null` pour une ville. */
+  streetLine1: string | null;
+  postalCode: string | null;
+  region: string | null;
+  /** ISO 3166-2 (« FR-IDF »), ou `null` — jamais un code orphelin. */
+  regionCode: string | null;
 };
 
 /**
