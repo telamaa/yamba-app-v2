@@ -16371,6 +16371,29 @@ Ce lot ne change **aucun écran** : il ouvre la porte aux trois suivants.
 
 **Compté : 10 montages de l'autocomplétion « navigateur » dans 6 composants du
 site, contre 1 seul qui passe par le relais.**
+# D240 — L'adresse qui se tape — 06/12/2026
+
+## Le besoin
+
+Partout où une adresse se saisit, il faut **deux chemins** : l'autocomplétion
+Google par défaut, et **« Saisir l'adresse manuellement »** toujours disponible.
+Ce lot pose les **règles** des deux chemins ; l'écran vient ensuite.
+
+## La question qui a tout décidé
+
+« Validation adaptée au pays » — soit. Mais adaptée **comment** ?
+
+**Mesuré le 06/12/2026 : cinquante pays et territoires n'ont AUCUN code
+postal.** Et parmi eux, neuf des corridors les plus servis par Yamba :
+
+> **Côte d'Ivoire · Congo-Brazzaville · RD Congo · Cameroun · Gabon · Mali ·
+> Burkina Faso · Togo · Bénin**
+
+Exiger un code postal, ou même simplement **afficher le champ**, c'est demander à
+un Expéditeur de Brazzaville une information qui n'existe pas dans son pays.
+
+> **Une validation « adaptée au pays » qui ne connaît qu'un pays n'est pas une
+> validation, c'est un refus avec un accent.**
 
 ## Les règles
 
@@ -16405,6 +16428,24 @@ Vérifié, rien n'en dépend : la cohérence de ville se juge sur la **ville**
 distance, la carte est refusée depuis D233, et la zone publique reste le rayon
 déclaré. **Donc aucune API supplémentaire à activer et aucun coût Google de
 plus.**
+| **RG-ADR-06** | Une adresse enregistrée dit **comment elle a été obtenue** (autocomplétion ou saisie manuelle). | **nouvelle**, appliquée |
+| **RG-ADR-07** | Seuls **la ville et le pays** sont obligatoires — partout. Ni la rue, ni le code postal. | **nouvelle**, appliquée |
+| **RG-ADR-08** | Dans un pays **sans code postal**, le champ n'est pas affiché. Un champ qu'un pays n'a pas ne se valide pas : il se retire. | **nouvelle**, appliquée |
+| **RG-ADR-09** | Un code postal **donné** est vérifié **si** son format est connu. Un format inconnu **ne refuse jamais** une adresse. | **nouvelle**, appliquée |
+| **RG-ADR-10** | La saisie manuelle est **toujours accessible**, et **mise en avant** quand la recherche ne rend rien ou que le service ne répond pas. | **nouvelle**, appliquée |
+| **RG-ADR-11** | Une adresse saisie à la main **n'a pas de coordonnées**, et le produit **ne les invente pas**. | **nouvelle**, appliquée |
+| **RG-ADR-12** | Le **complément** (étage, porte, bâtiment, code d'accès) est enregistré dans les deux modes et **n'est jamais public** — même régime que la précision d'un lieu d'échange (D232). | **nouvelle**, appliquée |
+| **RG-ADR-13** | La validation **nomme les champs manquants**, elle ne dit pas « adresse invalide ». | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : ce lot n'ajoute **aucun champ en base** et ne touche **aucun
+écran**. Il pose les règles que le lot suivant consommera.
+
+**Les dix formats de code postal épinglés** (France, Belgique, Suisse, Canada,
+États-Unis, Maroc, Algérie, Tunisie, Sénégal, Nigeria) sont les seuls qui
+peuvent refuser quelque chose. Tout autre pays est permissif — y compris le
+Royaume-Uni, délibérément.
 
 ## Tests d'acceptation
 
@@ -16415,6 +16456,18 @@ plus.**
 | 3 | Choisir un **aéroport** | la ville vaut le nom affiché, jamais une chaîne vide |
 | 4 | Choisir un lieu dont Google ne donne pas la région | **aucun code région** plutôt qu'un code tronqué |
 | 5 | Lire la réponse de `GET /places/details` | les mêmes champs que le contrat, ni plus ni moins |
+| 1 | Adresse à **Brazzaville** : ville + pays, rien d'autre | **acceptée** |
+| 2 | Même adresse, pays **Congo** | **aucun champ « code postal »** proposé |
+| 3 | Adresse en France sans code postal | **acceptée** (il n'est pas obligatoire) |
+| 4 | Adresse en France, code postal `7501` | **refusée**, et c'est **le code postal** qui est nommé |
+| 5 | Adresse au Royaume-Uni, code `SW1A 1AA` | **acceptée** |
+| 6 | Adresse sans ville | **refusée**, et c'est **la ville** qui est nommée |
+| 7 | Saisir un complément « 3e étage, code 4512 », puis relire l'adresse | le complément est **conservé** et **n'apparaît pas** dans la ligne d'adresse |
+| 8 | Publier un lieu d'échange avec ce complément, ouvrir l'annonce **déconnecté** | le complément **n'est pas visible** |
+| 9 | Chercher une adresse, aucun résultat | « Adresse introuvable ? Saisis-la manuellement » **mis en avant** |
+| 10 | Couper le réseau et chercher | même proposition, avec le message d'indisponibilité — **pas** « aucun résultat » |
+| 11 | Pendant le chargement des suggestions | la proposition de saisie manuelle **ne s'affiche pas** |
+| 12 | Enregistrer une adresse manuelle puis la relire | tous les champs reviennent ; **aucune coordonnée** n'a été inventée |
 # D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
 
 ## Le besoin

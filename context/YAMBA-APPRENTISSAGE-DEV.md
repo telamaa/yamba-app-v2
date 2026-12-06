@@ -36794,6 +36794,223 @@ plutôt que de choisir celui qu'on a sous les yeux.
   <https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input/text#autocomplete>
 - D102 dans le registre : la première fois que ce dépôt a payé un contrat lu
   d'un seul côté.
+# D240 — Valider une adresse sans fermer un pays
+
+> Chapitre du lot `feat/ladresse-qui-se-tape`. La leçon centrale n'est pas
+> technique : **une validation est un refus, et un refus se mesure à qui il
+> exclut.**
+
+## 1. « Validation adaptée au pays » : la question piège
+
+La demande semblait claire — « validation adaptée au pays (format du code
+postal, champs obligatoires) ». Le premier réflexe serait une table de formats
+par pays et un code postal obligatoire.
+
+**Mesure, dans la liste des codes postaux par pays, le 06/12/2026** : cinquante
+pays et territoires portent la mention **« no codes »**. Et parmi eux :
+
+> Côte d'Ivoire · Congo-Brazzaville · RD Congo · Cameroun · Gabon · Mali ·
+> Burkina Faso · Togo · Bénin
+
+C'est-à-dire **neuf des corridors que Yamba existe pour servir**. Un champ
+obligatoire les ferme tous.
+
+> **Une validation « adaptée au pays » qui ne connaît qu'un pays n'est pas une
+> validation, c'est un refus avec un accent.**
+
+La leçon de méthode, et elle vaut au-delà des adresses :
+
+> Avant d'écrire une validation, demande **qui elle refuse**. Une règle de
+> formulaire n'est pas un détail d'ergonomie : c'est une politique d'accès.
+
+## 2. Un champ qu'un pays n'a pas ne se valide pas : il se retire
+
+Trois réponses étaient possibles pour le code postal en Côte d'Ivoire :
+
+| réponse | ce que vit l'utilisateur |
+|---|---|
+| champ obligatoire | **bloqué** |
+| champ affiché, optionnel | il **cherche** une information qui n'existe pas |
+| champ **absent** | rien à se demander |
+
+La liste des cinquante pays ne sert donc pas à *valider*, elle sert à **ne pas
+afficher** :
+
+```ts
+export function leCodePostalExiste(countryCode: string | null): boolean {
+  const pays = codePaysPropre(countryCode);
+  if (pays === null) return true;   // on ne retire pas un champ sur un doute
+  return !PAYS_SANS_CODE_POSTAL.includes(pays);
+}
+```
+
+Noter le `return true` sur un pays inconnu : **retirer un champ est une
+affirmation**, et on ne l'affirme que sur une liste vérifiée.
+
+## 3. Un format qu'on ne connaît pas ne refuse rien
+
+C'est l'inverse de ce qu'écrit une validation naïve, et c'est le cœur du
+module :
+
+```ts
+export function codePostalValide(code: string | null, countryCode: string | null): boolean {
+  const propre = texte(code);
+  if (propre === null) return true;                       // absent : jamais un défaut
+  const pays = codePaysPropre(countryCode);
+  if (pays === null || !leCodePostalExiste(pays)) return true;
+  const format = FORMATS_DE_CODE_POSTAL[pays];
+  return format === undefined ? true : format.test(propre);  // inconnu : on laisse passer
+}
+```
+
+Le raisonnement, en une ligne :
+
+> **Le coût d'un format mal deviné est une adresse juste REFUSÉE ; celui d'un
+> format absent est un code postal bancal — et seul le premier bloque
+> quelqu'un.**
+
+Dix pays sont épinglés. Le Royaume-Uni **ne l'est pas**, délibérément : son
+format réel demande une expression d'une centaine de caractères, et une version
+approximative refuserait des codes valides.
+
+### Deux gardes sur les listes elles-mêmes
+
+```ts
+it('les dix formats sont des expressions ANCRÉES — sinon « 75012abc » passerait', …)
+it('aucun pays ne figure à la fois SANS code postal et AVEC un format', …)
+```
+
+La seconde est le genre de contradiction interne qu'on n'écrit jamais
+volontairement et qui s'installe en six mois : le format deviendrait
+**inatteignable** (la branche « pays sans code postal » rend `true` avant), et
+rien ne le dirait.
+
+## 4. `source` : distinguer « on ne sait pas » de « il n'y en a pas »
+
+Une adresse manuelle n'a pas de coordonnées. Une adresse *choisie* peut aussi
+n'en avoir aucune (Google muet sur ce point). Le champ `lat` vaut `null` dans les
+deux cas — et les deux cas n'appellent pas la même conduite :
+
+```ts
+source: 'autocompletion' | 'manuelle'
+```
+
+> **Un champ absent se lit de deux façons — « on ne sait pas » et « il n'y en a
+> pas » — et seule la source les distingue.**
+
+C'est la même question que D106 posait à une valeur vide (« l'utilisateur n'a
+rien demandé » ou « il a tout demandé ? »), et la même réponse : **le `null` ne
+suffit pas, il faut un champ qui dise pourquoi.**
+
+### Et le corollaire : on ne géocode pas pour combler
+
+Tentant, et c'est un piège. Une adresse est tapée **parce que Google ne la
+connaît pas** : le géocodage rendrait le centroïde de la ville — une coordonnée
+**plausible et fausse**. Avant de refuser, on vérifie **qui en dépend** :
+
+| ce qui voudrait des coordonnées | sans elles |
+|---|---|
+| cohérence de ville (D233 3A) | lit la **ville**, qui est saisie |
+| prix | **au kilo par corridor** — aucune distance |
+| carte | **refusée** depuis D233 5A |
+| zone publique | le **rayon déclaré** |
+
+Personne. Donc aucune API supplémentaire à activer, et le `null` est la bonne
+réponse. *Mieux vaut une absence qu'une valeur qui a l'air juste.*
+
+## 5. Deux règles pour une seule porte
+
+```ts
+offrirLaSaisieManuelle(etat)        // partout sauf 'charge'
+mettreEnAvantLaSaisieManuelle(etat) // 'aucun' | 'indisponible'
+```
+
+Pourquoi deux fonctions et non une :
+
+> *Une porte qui n'apparaît qu'en cas de panne se cherche au mauvais moment* —
+> et *une invitation permanente n'est plus une invitation, c'est un deuxième
+> bouton.*
+
+L'exception du **chargement** vaut d'être comprise : la réponse arrive dans un
+instant, et offrir une sortie à ce moment-là, c'est inviter à abandonner.
+
+## 6. Une fiche ne doit pas épingler le contenu d'une branche voisine
+
+Premier jet de la fiche qui confronte la forme commune au contrat du relais :
+
+```ts
+for (const champ of ['city', 'countryCode', 'postalCode', 'streetLine1', 'region', 'lat', 'lng']) {
+  expect(bloc).toContain(`${champ}:`);
+}
+```
+
+Rouge sur `dev`. Cause : `postalCode`, `streetLine1` et `region` arrivent au
+contrat avec **D239**, qui est **une autre PR**, pas encore fusionnée.
+
+> **Une fiche qui épingle le contenu d'une branche voisine couple deux lots sans
+> le dire** — et transforme deux PR indépendantes en pile.
+
+La propriété voulue ne dépend d'aucune fusion : **tout champ commun aux deux
+formes porte le même nom.** Elle s'exprime sur l'**intersection** :
+
+```ts
+const communs = duContrat.filter((champ) => deLaForme.includes(champ));
+…
+for (const champ of duContrat) {
+  if (deLaForme.includes(champ)) continue;
+  expect(['country']).toContain(champ);   // le seul écart admis est une ABSENCE motivée
+}
+```
+
+Vraie avant la fusion, vraie après. *Quand une fiche rougit pour une raison
+d'organisation et non de comportement, c'est l'assertion qu'il faut changer, pas
+l'ordre des PR.*
+
+## 7. Pour aller plus loin
+
+- La liste des codes postaux par pays, et la mention « no codes » :
+  <https://en.wikipedia.org/wiki/List_of_postal_codes>
+- D232 : le régime de confidentialité que le complément d'adresse reprend.
+- D106 : la première fois que ce dépôt a eu besoin d'un champ pour dire **ce que
+  signifie une absence**.
+
+## 8. Post-scriptum — zsh a mangé deux mots de mon message de commit
+
+```
+(eval):source:1: not enough arguments
+(eval):1: command not found: details
+```
+
+Le message de D240 citait deux noms de champs entre **accents graves** —
+`` `source` `` et `` `details` `` — à l'intérieur d'un `-m "…"` en **doubles
+guillemets**. Or, en double quotes, le shell exécute ce qui est entre accents
+graves : les deux mots ont été **remplacés par la sortie de deux commandes
+inexistantes**, c'est-à-dire par rien. Le commit porte donc « …suit le régime de
+(D232) », sans le nom du champ.
+
+**La forme sûre, quand un message cite du code :** des **guillemets simples**
+pour le `-m`, ou des guillemets français (« … ») à la place des accents graves.
+
+```sh
+git commit -m 'le champ `source` dit d'"'"'où vient l'"'"'adresse'   # lourd
+git commit -m "le champ « source » dit d'où vient l'adresse"          # lisible
+```
+
+Trois choses à retenir, et la troisième dépasse le shell :
+
+1. **un accent grave dans une chaîne en doubles guillemets est une
+   exécution** — pas une citation ;
+2. **l'erreur ne fait pas échouer le commit** : il est créé, avec un trou. Le
+   message d'erreur passe dans le flux, et la ligne suivante affiche un
+   identifiant de commit rassurant ;
+3. *une sortie d'erreur suivie d'un succès se lit comme un succès* — c'est la
+   même famille que la génération Prisma mise en sourdine de D234
+   (`>/dev/null 2>&1`), et que *ce qui n'échoue pas bruyamment ne s'apprend
+   jamais*.
+
+Le correctif ici n'a pas été de réécrire l'historique (`--amend` demande une
+poussée forcée, que ce dépôt refuse) : **le texte complet vit dans la
+description de la PR**, et la leçon dans ce chapitre.
 # D243 — Garder un texte, c'est garder une idée, pas une orthographe — 06/12/2026
 
 Ce chapitre porte sur un sujet qui paraît mineur jusqu'à ce qu'on essaie de le
