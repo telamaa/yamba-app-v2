@@ -24,7 +24,13 @@
  */
 import { initSentry } from "@packages/error-handler";
 // C-PR3 (D56 7A) — Sentry : inerte sans SENTRY_DSN ; 5xx tagués du service et de l'identifiant de corrélation.
+import { verifierLaFraicheurDuClient } from "@packages/libs/prisma/verifier-la-fraicheur";
 initSentry("deal-service");
+// D234 — le client Prisma est généré DANS node_modules, hors de git : un
+// changement de branche ne le met pas à jour. Périmé, il fait échouer la
+// PREMIÈRE écriture avec un message qui ne nomme jamais la cause (mesuré le
+// 06/12 : dix-huit 500 sur POST /api/trips). On refuse de démarrer, à la place.
+verifierLaFraicheurDuClient("deal-service");
 import express from "express";
 import cors from "cors";
 import cookieParser = require("cookie-parser");

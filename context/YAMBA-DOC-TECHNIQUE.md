@@ -39026,3 +39026,161 @@ un correctif de ce lot.
 | smoke | 6/6 | **6/6 `ok`** |
 | build des fronts | 2/2 | **2/2** |
 | contrats OpenAPI | — | **régénérés** |
+
+---
+
+# D234 — Un client à jour, ou pas de démarrage — 06/12/2026
+
+*Branche `feat/un-client-a-jour`. Défaut trouvé **en recette sur iPhone
+physique** : « l'action Publier ne publie pas le voyage ».*
+
+## Ce qui a été mesuré
+
+```
+POST /api/trips  →  500        × 18 tentatives, toutes identiques
+PrismaClientValidationError: Unknown argument « label »
+```
+
+Le champ `label` existe au schéma depuis **D232**. Le client **généré** ne le
+connaissait pas. Et en comptant, pire : `addressLine` (D233) était à **zéro
+occurrence** dans le client — le Voyageur aurait buté une seconde fois, un lot
+plus loin.
+
+> Le premier réflexe du rapport de recette était « ou peut-être un service
+> éteint ? ». Les six répondaient. **Chercher le service éteint aurait coûté le
+> reste de la soirée** : la réponse était dans le journal, à condition de le
+> lire en retirant les codes de couleur ANSI — mes trois premiers `grep` sont
+> revenus vides pour cette seule raison.
+
+## La cause n'est pas une faute de code
+
+Le client Prisma est généré **dans `node_modules`, hors de git**. Un changement
+de branche réécrit `prisma/schema.prisma` et **ne touche pas le client**.
+
+> *Ce qui n'est pas versionné ne suit pas les branches ; ce qui ne suit pas les
+> branches se périme sans le dire.*
+
+Les sept résolutions de conflits du 05-06/12 ont fait basculer de branche une
+quinzaine de fois.
+
+## Et aucun des 21 contrôles ne pouvait le voir
+
+**Parce que la CI lance elle-même `npx prisma generate`** — cinq fois dans
+`ci.yml`.
+
+> *Un contrôle qui accomplit lui-même le geste manquant ne peut pas constater
+> qu'il manque ailleurs.*
+
+C'est le symétrique du défaut de D164 (« un contrôle déclenché par une PR ne
+peut pas rapporter l'absence de PR »).
+
+**Et ce qui aurait dû l'attraper avait été mis en sourdine** : la génération du
+lot 3d était écrite `npx prisma generate >/dev/null 2>&1`. *Une étape dont on
+fait taire la sortie est une étape dont on ne saura jamais qu'elle a échoué* —
+une génération silencieuse ne se distingue pas d'une génération absente.
+
+## La garde
+
+```ts
+verifierLaFraicheurDuClient("trip-service");   // en tête de main.ts
+```
+
+**Elle refuse de démarrer, elle n'avertit pas.** Un service qui démarre avec un
+client périmé rend des 500 à l'utilisateur ; un service qui refuse de démarrer
+rend une ligne au développeur :
+
+```
+[trip-service] Le client Prisma est PÉRIMÉ : le schéma déclare 2 champ(s) qu'il
+ignore — TripLocationPoint.label, TripLocationPoint.addressLine. Le client est
+généré dans node_modules, hors de git : un changement de branche ne le met PAS
+à jour. Lance `npx prisma generate` puis redémarre le service.
+```
+
+> *Entre échouer tôt avec la cause et échouer tard sans elle, il n'y a pas
+> d'arbitrage.*
+
+### Elle s'efface quand elle ne peut pas mesurer
+
+Le schéma n'est pas toujours lisible à l'exécution (bundle déployé, conteneur
+sans le dépôt). Introuvable, la garde **se tait et laisse démarrer**.
+
+> *Une garde qui ne peut pas mesurer le dit et s'écarte ; elle ne devine pas, et
+> elle ne bloque pas sur son propre aveuglement.*
+
+### Elle ne crie que dans UN sens
+
+Seuls les champs **présents au schéma et absents du client** sont signalés —
+ceux qui feront échouer une écriture. L'inverse (un champ que le client connaît
+et que le schéma n'a plus) est inoffensif, et le signaler ferait rougir la garde
+sur un simple retour en arrière de branche.
+
+> *Une garde qui crie dans les deux sens finit par être éteinte.*
+
+### La règle est pure, le branchement ne l'est pas
+
+Comparer deux inventaires de champs est une fonction (`fraicheur-du-client.ts`,
+zéro dépendance) ; lire un fichier et interroger le DMMF n'en est pas une
+(`verifier-la-fraicheur.ts`, quelques lignes). Forme de D110 — et ici c'est
+indispensable :
+
+> **Une garde qui ne se déclenche jamais quand tout va bien ne se vérifie que
+> par une fiche.**
+
+### La lecture du schéma est GROSSIÈRE, et c'est un choix
+
+Écrire un analyseur de schéma Prisma serait écrire un second Prisma. On ne
+cherche pas à comprendre le schéma, seulement à répondre à *« ce nom de champ
+existe-t-il des deux côtés ? »*. Sont ignorés : les `enum` (sans champs), les
+attributs de bloc (`@@index`), les commentaires `//` et `///`.
+
+Le piège que la fiche garde : **`/// un commentaire` au-dessus d'un champ
+ressemble à un champ**, et un `//` peut contenir le mot `String`.
+
+## Le balayage
+
+Les six services importent `@packages/libs/prisma` — la passerelle comprise,
+pour les paramètres de maintenance. Une fiche **sweep les six `main.ts`** et
+exige l'appel :
+
+```ts
+if (!new RegExp(`verifierLaFraicheurDuClient\\("${service}"\\)`).test(source)) sans.push(service);
+expect(sans).toEqual([]);
+```
+
+Deux détails : elle vise **l'appel**, pas l'import (*importer sans appeler ne
+protège rien*), et elle exige que **chacun se nomme lui-même** — un copier-coller
+gardant le nom du voisin rendrait le message d'arrêt trompeur au pire moment.
+
+> *Une garde qu'un service peut oublier d'appeler est une garde qui protège cinq
+> services sur six* — c'est ce qu'A178 a nommé pour les crons absents du
+> catalogue.
+
+## Elle ne tourne PAS dans les fiches
+
+Elle vit dans `main.ts`, qu'aucun test ne charge — et **non** à l'import du
+singleton, lu par des centaines de fiches et par les seeds.
+
+> *Une garde posée sur un chemin partagé devient un obstacle partagé.*
+
+## Le contre-essai, joué contre le client RÉEL
+
+Une fiche unitaire prouve la règle ; elle ne prouve pas le branchement. D'où un
+essai de bout en bout, le client réel confronté à un schéma d'essai portant un
+champ qu'il ne peut pas connaître :
+
+| | verdict |
+|---|---|
+| client réel / schéma réel | `a-jour`, **43 blocs** |
+| client réel / schéma d'essai | `perime` — le champ **et** la commande dans le message |
+| schéma introuvable | `non-mesurable` — **ne bloque pas** |
+| recherche hors du dépôt | `null` — **ne bloque pas** |
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| trip-service | 577 / 38 | **595 / 39** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| **smoke** | 6/6 | **6/6 `ok`** — *la vérification qui compte pour une garde de démarrage* |
+| contrats OpenAPI | — | **inchangés** |
