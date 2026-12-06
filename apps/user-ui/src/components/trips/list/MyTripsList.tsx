@@ -13,6 +13,7 @@ import TripActionRow from "@/components/dashboard/trips/TripActionRow";
 import TripDealRow from "@/components/dashboard/trips/TripDealRow";
 import PayoutBlockedBanner from "@/components/dashboard/trips/PayoutBlockedBanner";
 import { deriveCarrierActions, type CarrierDealItem } from "@/components/dashboard/trips/trips.types";
+import { grouperLesTrajets, type SectionDeTrajet } from "@/lib/sections-de-trajets"; // D238
 import {
   countPending,
   groupDealsByTrip,
@@ -317,30 +318,44 @@ export default function MyTripsList() {
     carrierPage?.stripeOnboardingComplete && carrierPage?.stripeChargesEnabled;
   const needsOnboarding = !hasOnboarding;
 
-  /* Groupement */
+  /**
+   * Groupement — D238 : LA RÈGLE EST PARTAGÉE AVEC LE TÉLÉPHONE.
+   *
+   * Elle vivait ici, en vingt lignes, et le téléphone en portait une autre
+   * version qui ne regardait que le statut. Elle vit maintenant dans
+   * `lib/sections-de-trajets.ts`, **dupliqué à l'octet** entre les deux fronts
+   * avec une fiche qui compare les deux copies.
+   *
+   * Deux défauts de CE côté tombent avec le déménagement :
+   *   · le tri comparait `departureDateLocal` SANS l'heure, donc deux trajets
+   *     du même jour sortaient dans l'ordre du serveur ;
+   *   · une date absente valait la chaîne VIDE, qui remonte **première** en
+   *     ordre croissant — un trajet sans date s'affichait donc avant le
+   *     prochain départ. *Une clé de tri qui vaut la chaîne vide ne trie pas :
+   *     elle met en tête.*
+   */
   const grouped = useMemo(() => {
     const map: Record<Group, TripListItem[]> = {
       finalize: [],
       upcoming: [],
       history: [],
     };
-    for (const trip of trips) {
-      if (trip.status === "DRAFT" || trip.status === "PAUSED")
-        map.finalize.push(trip);
-      else if (
-        trip.status === "PUBLISHED" &&
-        !isTripPastDeparture(trip.departureDateLocal)
-      )
-        map.upcoming.push(trip);
-      else map.history.push(trip); // COMPLETED, CANCELLED, ARCHIVED, PUBLISHED passés
+    const parSection: Record<SectionDeTrajet, Group> = {
+      aFinaliser: "finalize",
+      enLigne: "upcoming",
+      passes: "history",
+    };
+    for (const groupe of grouperLesTrajets(
+      trips.map((trip) => ({
+        ...trip,
+        statut: trip.status,
+        dateDepart: trip.departureDateLocal,
+        heureDepart: trip.departureTimeLocal ?? null,
+      })),
+      new Date()
+    )) {
+      map[parSection[groupe.section]] = groupe.trajets as unknown as TripListItem[];
     }
-    const byDate = (a: TripListItem, b: TripListItem) =>
-      (b.departureDateLocal ?? "").localeCompare(a.departureDateLocal ?? "");
-    map.finalize.sort(byDate);
-    map.upcoming.sort((a, b) =>
-      (a.departureDateLocal ?? "").localeCompare(b.departureDateLocal ?? "")
-    );
-    map.history.sort(byDate);
     return map;
   }, [trips]);
 

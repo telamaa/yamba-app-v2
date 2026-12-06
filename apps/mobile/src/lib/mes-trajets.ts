@@ -145,51 +145,32 @@ export function peut(trajet: TrajetDeLaListe, action: ActionTrajet): boolean {
 
 /* ── Les trois sections ───────────────────────────────────────────────── */
 
-export type SectionDesTrajets = 'aFinaliser' | 'enLigne' | 'passes';
-
-// D150 — un N-UPLET, pas un tableau : `segmentDOuverture` exige au moins une
-// section, et `as const satisfies` le garantit AU TYPAGE tout en verifiant que
-// chaque valeur appartient bien a l'union. *Un garde que le compilateur tient
-// ne se contourne pas par distraction.*
-export const SECTIONS = ['aFinaliser', 'enLigne', 'passes'] as const satisfies readonly SectionDesTrajets[];
-
 /**
- * Trois sections, et pas de filtre à choisir.
+ * D238 — LA RÈGLE DE CLASSEMENT A DÉMÉNAGÉ, et elle est PARTAGÉE.
  *
- * Des pastilles de filtre donneraient un écran VIDE dès qu'on en tape une
- * qui ne correspond à rien — et un écran vide qu'on a provoqué soi-même se
- * lit comme une panne. Des sections montrent tout d'un coup d'œil, et celles
- * qui n'ont rien disparaissent.
- */
-export function sectionDuStatut(statut: StatutTrajet): SectionDesTrajets {
-  if (statut === 'DRAFT') return 'aFinaliser';
-  if (statut === 'PUBLISHED' || statut === 'PAUSED') return 'enLigne';
-  return 'passes';
-}
-
-/**
- * Les trajets groupés, dans l'ordre des sections, les vides retirées.
+ * Elle vivait ici, en trois lignes, et ne regardait que le STATUT : un trajet
+ * `PUBLISHED` dont le départ était passé restait donc « En ligne » — en TÊTE de
+ * la section, puisqu'elle est triée par date croissante. Le site, lui, le
+ * rangeait dans « Historique ». Deux fronts, deux réponses, et c'est le
+ * téléphone qui avait tort.
  *
- * Tri INTERNE : « en ligne » par date de départ CROISSANTE (le prochain
- * voyage d'abord — c'est celui qui demande une décision), les autres dans
- * l'ordre du serveur (le plus récemment créé d'abord). Un trajet sans date
- * passe en dernier plutôt que de s'intercaler au hasard.
+ * La règle vit maintenant dans `sections-de-trajets.ts`, **dupliqué à l'octet
+ * entre les deux fronts** avec une fiche qui compare les deux copies : c'est le
+ * patron de `pricing-example`, `search-facets`, `parcel-weight`,
+ * `price-gauge`, `bag-products`, `exchange-radius` et `exchange-places`.
+ *
+ * Ce qui est ré-exporté ici l'est pour les appelants existants (l'écran
+ * `trips/mine.tsx` et ses fiches) : *un déménagement qui casse ses appelants
+ * est un déménagement qu'on repousse.*
  */
-export function grouperLesTrajets(
-  trajets: TrajetDeLaListe[]
-): { section: SectionDesTrajets; trajets: TrajetDeLaListe[] }[] {
-  return SECTIONS.map((section) => {
-    const dedans = trajets.filter((trajet) => sectionDuStatut(trajet.statut) === section);
-    if (section === 'enLigne') {
-      dedans.sort((a, b) => {
-        if (a.dateDepart === null) return b.dateDepart === null ? 0 : 1;
-        if (b.dateDepart === null) return -1;
-        return a.dateDepart.localeCompare(b.dateDepart);
-      });
-    }
-    return { section, trajets: dedans };
-  }).filter((groupe) => groupe.trajets.length > 0);
-}
+export {
+  SECTIONS_DE_TRAJETS as SECTIONS,
+  compteEnCours,
+  departEstPasse,
+  grouperLesTrajets,
+  sectionDuTrajet,
+  type SectionDeTrajet,
+} from '@/lib/sections-de-trajets';
 
 /* ── L'action mise en avant ───────────────────────────────────────────── */
 
@@ -210,7 +191,3 @@ export function actionMiseEnAvant(trajet: TrajetDeLaListe): ActionMiseEnAvant {
   return null;
 }
 
-/** Le compte affiché en tête d'écran : ce que le Voyageur a en cours. */
-export function compteEnCours(trajets: TrajetDeLaListe[]): number {
-  return trajets.filter((trajet) => sectionDuStatut(trajet.statut) !== 'passes').length;
-}
