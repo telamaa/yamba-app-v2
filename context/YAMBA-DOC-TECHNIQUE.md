@@ -39463,3 +39463,148 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+
+---
+
+# D242 — Rien à cacher — 06/12/2026
+
+> Branche `fix/rien-a-cacher`. **Lot 1 du chantier « remise du colis »** —
+> troisième item de l'ordre d'implémentation demandé. Téléphone uniquement.
+
+## L'exigence existait depuis D219, personne ne l'avait calculée
+
+« L'écran de remise tient sans défiler » : affirmé par D219, réaffirmé par D223,
+jamais **additionné**. Calculé ici, sur le plus petit écran supporté (iPhone SE,
+**627 pt** utiles) :
+
+| l'écran tel que D223 l'a laissé | hauteur | verdict |
+|---|---|---|
+| libre | **642** | déborde de 15 |
+| verrouillé par le serveur (A38) | **684** | **déborde de 57** |
+
+**L'exigence n'était pas tenue** — ce qui est exactement la plainte : *« la page
+ne me convient pas, même après la dernière refonte »*.
+
+Et le modèle **sous-estime** (il ignore les écarts du conteneur, les retours à
+la ligne, le clavier) :
+
+> *Un modèle qui sous-estime se lit dans un seul sens, et il faut dire lequel.*
+> « Ça déborde » est **sûr**. « Ça tient » est **probable**, et la marge mesure
+> la confiance — 15 pt dans le pire état.
+
+## La volte-face, et pourquoi elle compte plus que le lot
+
+**Mon premier geste a été d'écrire un accordéon** : une étape ouverte, l'autre
+repliée, avec son composant partagé, ses clés i18n et ses fiches. C'est
+**précisément ce que D219 avait fait et ce que D223 avait retiré la veille**, sur
+une objection de recette :
+
+> « le collapse laisse le bouton orphelin en bas, et valider une action à
+> l'extérieur d'un collapse n'est pas pratique »
+
+Ce qui m'a arrêté n'est pas une relecture : c'est **une fiche existante**,
+`un-ecran-qui-montre.spec.ts` ②, intitulée « aucun contenu n'est replié : plus
+un seul accordéon ».
+
+> *Une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition
+> est la structure* (D105). Cette fois la structure a tenu **contre son propre
+> auteur.**
+
+Tout a été défait — composant, écran, dictionnaires — avant d'être commis.
+
+### Et le défaut qui m'a égaré était un HUSK
+
+L'en-tête du fichier affirmait encore, en deux phrases, qu'« une SEULE étape est
+ouverte à la fois » et qu'« une étape à venir est REPLIÉE » : le mécanisme de
+D219, **retiré par D223, dont les phrases étaient restées.**
+
+> **Un husk de commentaire survit à son mécanisme et promet ce qui n'existe
+> plus** — il m'a fait rouvrir, un jour plus tard, la correction de la veille.
+
+C'est la famille de D237 ③, et l'ironie est entière : D223 s'était donné la
+règle « sans husk » (4A), l'a appliquée au **code** et pas à son **en-tête**.
+
+## Ce qui part, et ce n'est pas qu'une question de place
+
+Le **résumé du voyage** (« Le voyage — 2 crans sur 3 »), 72 pt. C'est le **seul**
+bloc dont le retrait rend l'exigence vraie :
+
+| | avec | sans |
+|---|---|---|
+| libre | 642 | **570** (marge 57) |
+| verrouillé | 684 | **612** (marge 15) |
+
+Mais il ne part pas pour sa hauteur : c'était la **seule section non
+actionnable** de l'écran. Les trois crans se posent pendant le trajet, sur la
+page de la réservation (D219 1B) — cette ligne signalait donc un manque **qu'on
+ne peut pas réparer d'ici**.
+
+> **Une ligne qui rapporte un problème qu'on ne peut pas corriger sur cet écran
+> est pire qu'une ligne absente** — le cul-de-sac poli d'A209, en version
+> informative.
+
+**Alternative examinée et refusée** : la rendre actionnable (un lien vers la page
+de la réservation). Ce serait ajouter une porte au milieu d'une tâche
+irréversible — *on ne met pas une sortie dans un couloir qu'on demande de
+terminer.*
+
+Et **on retire un bloc à la fois** : une fiche vérifie que l'écart entre « avec »
+et « sans » vaut exactement le coût de ce bloc. *Quand deux remèdes arrivent
+ensemble, on ne sait plus lequel a guéri* (D223 2A, appliqué à lui-même).
+
+## Sans husk, cette fois
+
+| ce qui disparaît | pourquoi |
+|---|---|
+| la `<Section>` du voyage | non actionnable, 72 pt |
+| l'état `confirmes` et `jalonsConfirmes` dans l'écran | ne nourrissaient plus que cette ligne |
+| `resumeDuVoyage` dans `jalons.ts` | **un seul appelant**, il part avec lui |
+| les quatre clés `steps.journey.*`, donc `steps` entier | plus aucun lecteur |
+
+Et le refus d'origine écrit dans `jalons.ts` — *« un compteur à côté de trois
+lignes visibles compte ce qu'on voit déjà »* — **redevient simplement vrai** :
+D219 l'avait levé en nommant ce qui avait changé, D242 remet la circonstance
+d'avant, et le dit.
+
+C'est **le recensement des textes (D125 2B) qui a exigé** le nettoyage des clés,
+en rougissant sur deux d'entre elles devenues illisibles.
+
+### Et le bloc de commentaire dupliqué
+
+Deux `{/*` pour un seul `*/}` — la trace d'une modification appliquée deux fois
+dont la seconde n'a jamais été relue. Une fiche compte désormais les ouvertures
+et les fermetures.
+
+## L'ordre est signalé, pas tranché en silence
+
+Le cadrage liste **« code de livraison → photo de la remise »** parmi les
+exigences « déjà validées ». Le code et le registre portent l'ordre **inverse**
+depuis D219, avec sa raison : *le code est irréversible ; une photo prise après
+documente une remise déjà close.*
+
+**L'ordre de D219 est conservé**, et la contradiction est écrite dans l'en-tête
+de l'écran, dans la fiche et au registre.
+
+> *Entre deux lectures d'une exigence, on garde celle qui porte une raison
+> écrite, et on nomme l'autre.*
+
+## La fiche interdit de recacher ce qu'on vient de retirer
+
+Elle refuse tout mécanisme de pli dans cet écran — sur le **code dépouillé de
+ses commentaires**, parce que l'en-tête **cite** la promesse retirée pour
+l'expliquer.
+
+> *Citer une promesse retirée est exactement ce que fait une bonne
+> documentation* — et viser le mot plutôt que l'usage est le défaut que ce dépôt
+> a payé **six fois** ce mois-ci.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 538 / 159** |
+| plateforme | 6 988 | **7 032** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| i18n (miroir FR/EN) | ✓ | **✓** |
+| hauteur de l'écran, pire état | **684** (déborde) | **612** (marge 15) |

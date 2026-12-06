@@ -45,14 +45,6 @@
   "permissionCameraBody": "Autorise l'appareil photo pour photographier la remise.",
   "permissionLibraryTitle": "Photothèque",
   "permissionLibraryBody": "Autorise l'accès aux photos pour en choisir une.",
-  "steps": {
-    "journey": {
-      "title": "Le voyage",
-      "all": "tout est raconté",
-      "none": "aucun cran posé",
-      "some": "{faits, plural, one {# cran} other {# crans}} sur {total}"
-    }
-  },
   "donePrevenu": "L'Expéditeur vient d'être prévenu.",
   "donePrevenuNamed": "{name} vient d'être prévenu."
 }

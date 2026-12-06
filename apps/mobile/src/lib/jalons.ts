@@ -62,33 +62,23 @@ export function jalonSuivant(confirmes: readonly Jalon[]): Jalon | null {
 }
 
 /**
- * **D223 — LE « 2 SUR 3 » A MAINTENANT UN LECTEUR, ET C'EST POURQUOI IL ENTRE.**
+ * D242 — `resumeDuVoyage` A ÉTÉ RETIRÉ, et le refus d'origine redevient vrai.
  *
- * Ce fichier portait ici, en commentaire, le refus d'une telle fonction : *« un
- * compteur à côté de trois lignes visibles compte ce qu'on voit déjà »*. C'était
- * juste tant que l'écran de remise affichait les trois crans.
+ * Ce fichier portait ici le refus d'un compteur : *« un compteur à côté de
+ * trois lignes visibles compte ce qu'on voit déjà »*. D219 l'avait levé en
+ * nommant ce qui avait changé — l'écran de remise ne gardait qu'une ligne de
+ * résumé, le compteur ne doublait plus rien, il remplaçait.
  *
- * **La circonstance a changé** (D219) : les crans se posent sur la page de la
- * réservation, et l'écran de remise n'en garde qu'une LIGNE DE RÉSUMÉ. Le
- * compteur ne double donc plus rien — il remplace.
+ * **D242 retire cette ligne** : non actionnable, elle signalait un manque
+ * qu'on ne peut pas réparer depuis l'écran de remise, et elle coûtait les 72 pt
+ * qui faisaient déborder l'écran. La fonction n'avait qu'un appelant : elle
+ * part avec lui.
  *
- * *Un refus écrit vaut tant que vaut sa raison ; on le lève en nommant ce qui a
- * changé, jamais en silence.*
+ * *Une fonctionnalité qui survit à sa raison est une dette qui a l'air d'un
+ * acquis* (D223) — et un refus écrit, une fois sa circonstance disparue,
+ * redevient simplement vrai.
  */
-export function resumeDuVoyage(
-  poses: number,
-  total: number
-): { faits: number; enTout: number; tousPoses: boolean; aucunPose: boolean } {
-  const faits = Math.max(0, Math.min(poses, total));
-  return {
-    faits,
-    enTout: total,
-    // `tousPoses` plutôt que de laisser l'écran comparer deux entiers : la
-    // question « le voyage est-il entièrement raconté ? » se pose une fois.
-    tousPoses: total > 0 && faits >= total,
-    aucunPose: faits === 0,
-  };
-}
+
 
 /**
  * Le serveur accepterait-il ce cran maintenant ? L'app ne propose que

@@ -596,3 +596,41 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+
+---
+
+## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/rien-a-cacher` (D242)
+
+Troisième item de l'ordre d'implémentation du matin. Téléphone uniquement.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 538 / 159** |
+| plateforme | 6 988 | **7 032** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| hauteur de l'écran, pire état | **684** (déborde de 57) | **612** (marge 15) |
+
+### Le constat, enfin calculé
+
+L'exigence « l'écran de remise tient sans défiler » était affirmée par D219 et
+D223, **jamais additionnée**. Mesurée sur le plus petit écran supporté (627 pt
+utiles) : **642 pt** libre, **684 verrouillé**. Elle n'était pas tenue.
+
+### La volte-face, et c'est la leçon du lot
+
+**J'ai commencé par réintroduire l'accordéon que D223 avait retiré la veille**,
+sur objection de l'utilisateur. Ce qui m'a arrêté n'est pas une relecture : c'est
+**une fiche existante** (`un-ecran-qui-montre.spec.ts` ②, « aucun contenu n'est
+replié »). Tout a été défait avant d'être commis.
+
+Et le défaut qui m'a égaré était un **husk** : l'en-tête du fichier promettait
+encore l'accordéon retiré. *Un husk de commentaire survit à son mécanisme et
+promet ce qui n'existe plus.*
+
+### À arbitrer
+
+**L'ordre du parcours.** Le cadrage liste « code → photo » parmi les exigences
+validées ; l'écran applique « photo → code » depuis D219, parce que **le code
+est irréversible**. L'ordre actuel est conservé, la contradiction est écrite
+dans l'écran, la fiche et le registre. **Réponse attendue.**
