@@ -37,6 +37,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     consent, // D66 — mesure d'audience
     tracking, // D69 — page destinataire
     errors, // pages d'erreur et page introuvable
+    blocage, // D245 — ne plus faire affaire
   ] = await Promise.all([
     import(`../../messages/${locale}/common.json`),
     import(`../../messages/${locale}/home.json`),
@@ -68,6 +69,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/consent.json`), // D66
     import(`../../messages/${locale}/tracking.json`), // D69
     import(`../../messages/${locale}/errors.json`),
+    import(`../../messages/${locale}/blocage.json`), // D245
   ]);
   return {
     locale,
@@ -102,6 +104,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       consent: consent.default, // D66
       tracking: tracking.default, // D69
       errors: errors.default,
+      blocage: blocage.default, // D245 — ne plus faire affaire
     },
   };
 });

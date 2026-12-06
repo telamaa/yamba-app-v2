@@ -133,6 +133,14 @@ export type PublicTrip = {
 
   /** D46 — favori du membre connecté (false pour un visiteur). */
   isFavorite?: boolean;
+  /**
+   * D245 / BLO-07 — AI-JE bloqué ce Voyageur (false pour un visiteur).
+   *
+   * ORIENTÉ : il n'existe aucun champ pour le sens inverse, et c'est la règle
+   * (BLO-02). Si c'est l'autre qui m'a bloqué, cet écran ne le sait pas et le
+   * refus arrive au paiement, neutre.
+   */
+  blockedByMe?: boolean;
   /** D5 / C-PR6 — vues dédoublonnées, cette vue comprise (absent si Redis indisponible). */
   viewsCount?: number;
 };

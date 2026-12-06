@@ -8,7 +8,14 @@
  * Aucune écriture : les deux gestes d'écriture vivent dans auth-service, qui
  * possède le membre. *Jamais d'écriture inter-services* — règle du dépôt.
  */
-import { affaireRefusee, aEcarterPour, ouPourLaPaire, ouPourLeMembre, type Blocage } from "./index";
+import {
+  affaireRefusee,
+  aEcarterPour,
+  ouPourLaPaire,
+  ouPourLeBlocagePose,
+  ouPourLeMembre,
+  type Blocage,
+} from "./index";
 
 type Row = Record<string, unknown>;
 export type BlocageDb = {
@@ -46,4 +53,27 @@ export async function membresEcartesPour(db: BlocageDb, viewerId: string | null 
   if (!viewerId) return [];
   const lignes = await db.userBlock.findMany({ where: ouPourLeMembre(viewerId), select: CHAMPS });
   return aEcarterPour(viewerId, enBlocages(lignes));
+}
+
+/**
+ * D245 / BLO-02 — « ce lecteur a-t-il posé un blocage SUR ce membre ? »
+ *
+ * Orientée, et c'est tout son objet : elle nourrit ce qu'une interface peut
+ * DIRE (« tu as bloqué cette personne », et le geste de réservation qui
+ * disparaît en le disant — BLO-07). Le sens inverse n'est servi à personne.
+ *
+ * Rend `false` sans toucher la base pour un visiteur, pour deux identifiants
+ * égaux, ou pour une valeur vide : il n'y a alors pas de « moi » à comparer.
+ */
+export async function blocagePose(
+  db: BlocageDb,
+  blockerUserId: string | null | undefined,
+  blockedUserId: string | null | undefined
+): Promise<boolean> {
+  if (!blockerUserId || !blockedUserId || blockerUserId === blockedUserId) return false;
+  const lignes = await db.userBlock.findMany({
+    where: ouPourLeBlocagePose(blockerUserId, blockedUserId),
+    select: CHAMPS,
+  });
+  return lignes.length > 0;
 }

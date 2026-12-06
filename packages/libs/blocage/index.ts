@@ -89,3 +89,19 @@ export function ouPourLaPaire(a: string, b: string) {
 export function ouPourLeMembre(userId: string) {
   return { OR: [{ blockerUserId: userId }, { blockedUserId: userId }] };
 }
+
+/**
+ * Le `where` d'un blocage ORIENTÉ : « est-ce MOI qui ai posé celui-ci ? »
+ *
+ * D245 — c'est le seul sens qu'une interface a le droit de montrer. Les deux
+ * `where` ci-dessus sont bidirectionnels parce qu'ils servent à REFUSER, où le
+ * refus doit être identique des deux côtés (BLO-02). Celui-ci sert à
+ * AFFICHER : servir l'autre sens apprendrait à la cible qu'elle est bloquée,
+ * ce qui transforme une mise à distance en motif de représailles (SIG-04).
+ *
+ * *Une lecture qui refuse et une lecture qui affiche n'ont pas le même droit
+ * de savoir, et c'est pour cela qu'elles ont deux fonctions.*
+ */
+export function ouPourLeBlocagePose(blockerUserId: string, blockedUserId: string) {
+  return { blockerUserId, blockedUserId };
+}

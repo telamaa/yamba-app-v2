@@ -17,6 +17,7 @@ import {
   MessageCircle,
   Users,
   Flag,
+  Ban,
   Settings,
   Sparkles,
 } from "lucide-react";
@@ -27,7 +28,10 @@ import {
   useUpdateFollowPreferences,
 } from "@/hooks/useFollowMutations";
 import ReportDialog from "@/components/shared/ReportDialog"; // D68
+import BlockDialog from "@/components/shared/BlockDialog"; // D245
 import AuthGateModal from "@/components/auth/shared/AuthGateModal";
+import { gesteDeBlocage, relationDeBlocage, signalementProposable } from "@/lib/blocage-de-membre"; // D245
+import { unblockMember } from "@/services/blocks.api"; // D245
 
 type Props = {
   user: PublicUser;
@@ -35,6 +39,7 @@ type Props = {
 
 export default function FollowSidebar({ user }: Props) {
   const t = useTranslations("userProfile.sidebar");
+  const tBlocage = useTranslations("blocage"); // D245
   const tGate = useTranslations("common.authGate.follow");
   const router = useRouter();
   const pathname = usePathname();
@@ -72,6 +77,39 @@ export default function FollowSidebar({ user }: Props) {
   // D68 — signaler ce profil : modale générique (porte de connexion si visiteur)
   const [reportOpen, setReportOpen] = useState(false);
   const handleReport = () => setReportOpen(true);
+
+  /**
+   * **D245 — les deux recours, et la RELATION qui décide lequel.**
+   *
+   * `isLoggedIn` est déjà déduit de `isFollowedByMe !== null` au-dessus : on
+   * ne redevine pas la connexion autrement. *Deux conditions recopiées
+   * divergent* (D237).
+   */
+  const [blockOpen, setBlockOpen] = useState(false);
+  const [unblocking, setUnblocking] = useState(false);
+  const relation = relationDeBlocage({
+    estSonProfil: user.isOwnProfile,
+    bloqueParMoi: user.blockedByMe ?? null,
+  });
+  const gesteBlocage = gesteDeBlocage({ connecte: isLoggedIn, relation });
+  const peutSignaler = signalementProposable({ connecte: isLoggedIn, relation });
+
+  /**
+   * Le déblocage n'a PAS de confirmation (`DEBLOCAGE_DEMANDE_CONFIRMATION`
+   * vaut `false`). On recharge la route plutôt que de muter un état local :
+   * `blockedByMe` appartient au serveur, et c'est lui qui fait réapparaître le
+   * geste de réservation (BLO-07).
+   */
+  const handleUnblock = async () => {
+    if (unblocking) return;
+    setUnblocking(true);
+    try {
+      await unblockMember(user.publicSlug);
+    } finally {
+      router.refresh();
+      setUnblocking(false);
+    }
+  };
 
   return (
     <div className="space-y-3">
@@ -175,20 +213,90 @@ export default function FollowSidebar({ user }: Props) {
         </div>
       )}
 
-      {/* ─── Lien Signaler ────────────────────────── */}
-      {!user.isOwnProfile && (
-        <div className="flex justify-center pt-1">
-          <button
-            type="button"
-            onClick={handleReport}
-            className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-          >
-            <Flag size={12} />
-            {t("reportProfile")}
-          </button>
+      {/* ─── D245 — « tu as bloqué cette personne », et sa page reste lisible ───
+           Un geste retiré sans un mot se cherche (D104) : l'état se DIT, et il
+           dit aussi ce qu'il ne fait pas (la page reste là). L'autre sens —
+           « cette personne t'a bloqué » — n'existe nulle part ici, et ce n'est
+           pas une lacune : le serveur ne le sert à personne (BLO-02). */}
+      {relation === "bloque-par-moi" && (
+        <div className="rounded-2xl border border-red-200 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-500/10">
+          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-red-800 dark:text-red-300">
+            <Ban size={13} />
+            {tBlocage("etatBloque")}
+          </p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-red-700/90 dark:text-red-200/80">
+            {tBlocage("etatBloqueAide")}
+          </p>
         </div>
       )}
-      {reportOpen && <ReportDialog target={{ type: "USER", ref: user.publicSlug, label: `${user.firstName} ${user.lastInitial}.` }} onCloseAction={() => setReportOpen(false)} />}
+
+      {/* ─── Liens Signaler / Bloquer ─────────────────
+           EN RETRAIT et au bas de la colonne : un recours n'est pas une
+           destination, et *une invitation permanente n'est plus une
+           invitation, c'est un deuxième bouton* (D240 1A). */}
+      {(peutSignaler || gesteBlocage !== null) && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-1">
+          {peutSignaler && (
+            <button
+              type="button"
+              onClick={handleReport}
+              className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              <Flag size={12} />
+              {t("reportProfile")}
+            </button>
+          )}
+          {gesteBlocage === "bloquer" && (
+            <button
+              type="button"
+              onClick={() => setBlockOpen(true)}
+              className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              <Ban size={12} />
+              {tBlocage("bloquer")}
+            </button>
+          )}
+          {gesteBlocage === "debloquer" && (
+            <button
+              type="button"
+              onClick={() => void handleUnblock()}
+              aria-busy={unblocking}
+              disabled={unblocking}
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 transition-colors hover:text-teal-800 disabled:opacity-70 dark:text-teal-400"
+            >
+              <Ban size={12} />
+              {unblocking ? tBlocage("enCours") : tBlocage("debloquer")}
+            </button>
+          )}
+        </div>
+      )}
+      {reportOpen && (
+        <ReportDialog
+          target={{ type: "USER", ref: user.publicSlug, label: `${user.firstName} ${user.lastInitial}.` }}
+          onCloseAction={() => setReportOpen(false)}
+          /* D245 — « signaler ET bloquer » : deux gestes distincts (BLO-05), donc
+             on ferme l'accusé de réception et on ouvre la fenêtre de blocage, qui
+             énonce ses conséquences. Enchaîner les deux en un seul appel aurait
+             posé un état sans jamais montrer ce qu'il fait. Et le second geste
+             n'est proposé que s'il a un effet. */
+          onAlsoBlockAction={
+            relation === "bloque-par-moi"
+              ? undefined
+              : () => {
+                  setReportOpen(false);
+                  setBlockOpen(true);
+                }
+          }
+        />
+      )}
+      {blockOpen && (
+        <BlockDialog
+          slug={user.publicSlug}
+          firstName={user.firstName}
+          onCloseAction={() => setBlockOpen(false)}
+          onBlockedAction={() => router.refresh()}
+        />
+      )}
     </div>
   );
 }
