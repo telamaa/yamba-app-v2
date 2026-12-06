@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import {
+  filtresDeLIntention,
   forgetLastSearch,
   readLastSearch,
   rememberLastSearch,
@@ -212,5 +213,100 @@ describe('D145 — l’accueil montre l’offre, quelle que soit la porte', () =
     const bloc = ACCUEIL.slice(debut, ACCUEIL.indexOf('}, []);', debut));
     // Deux `return;` : un par branche conditionnelle.
     expect(bloc.match(/return;/g) ?? []).toHaveLength(2);
+  });
+});
+
+describe('D237 — le rejeu REPOSE les cinq états sur l’écran', () => {
+  /**
+   * Le défaut : D106 rejouait l'intention vers le SERVEUR et laissait les cinq
+   * `useState` à leur valeur de montage. Le serveur appliquait donc
+   * « Prix le plus bas » pendant que la feuille affichait « Pertinence »
+   * cochée — **D100 à l'envers** — et le geste suivant renvoyait le tri de
+   * l'ÉTAT, donc annulait en silence le tri choisi.
+   */
+  const CONNUS = {
+    tris: ['relevance', 'earliest', 'lowestPrice', 'bestRated'] as const,
+    triParDefaut: 'relevance' as const,
+    modes: ['all', 'plane', 'train', 'car'] as const,
+    modeParDefaut: 'all' as const,
+    familles: ['DOCUMENTS_PAPERS', 'CLOTHES_TEXTILE'] as const,
+  };
+  const intention = (p: Partial<Parameters<typeof filtresDeLIntention>[0]> = {}) => ({
+    mode: 'all',
+    sort: 'relevance',
+    ...p,
+  });
+
+  it('elle rend ce qui avait été demandé', () => {
+    const f = filtresDeLIntention(
+      intention({
+        mode: 'train',
+        sort: 'lowestPrice',
+        weightKg: 7.5,
+        superTripper: true,
+        families: ['CLOTHES_TEXTILE'],
+      }),
+      CONNUS
+    );
+    expect(f.sort).toBe('lowestPrice');
+    expect(f.mode).toBe('train');
+    expect(f.weightKg).toBe(7.5);
+    expect(f.trust.superTripper).toBe(true);
+    expect(f.families).toEqual(['CLOTHES_TEXTILE']);
+  });
+
+  it('UN TRI INCONNU DÉGRADE SUR LE DÉFAUT, comme le serveur', () => {
+    // Le contrat porte `.catch("relevance")` : si l'écran gardait la valeur
+    // brute, il cocherait une option qui n'existe pas pendant que le serveur
+    // en appliquerait une autre. *Deux dégradations différentes sur la même
+    // valeur, c'est l'écart de D100 reconstitué.*
+    expect(filtresDeLIntention(intention({ sort: 'parEnchantement' }), CONNUS).sort).toBe('relevance');
+    expect(filtresDeLIntention(intention({ mode: 'fusee' }), CONNUS).mode).toBe('all');
+  });
+
+  it('un poids NON FINI vaut « rien de choisi », qui ne retire aucun trajet', () => {
+    // D101 : `null` n'envoie que `estimateKg`, qui enrichit sans filtrer. Un
+    // NaN envoyé au serveur ferait disparaître des trajets d'une page qui
+    // promet de les montrer tous.
+    for (const poids of [Number.NaN, Number.POSITIVE_INFINITY, undefined, null]) {
+      expect(filtresDeLIntention(intention({ weightKg: poids as never }), CONNUS).weightKg).toBeNull();
+    }
+    expect(filtresDeLIntention(intention({ weightKg: 0 }), CONNUS).weightKg).toBe(0);
+  });
+
+  it('une famille INCONNUE est retirée, pas repliée', () => {
+    // Une pastille cochée que la liste ne contient pas serait un filtre
+    // invisible ET indécochable.
+    const f = filtresDeLIntention(
+      intention({ families: ['CLOTHES_TEXTILE', 'LICORNES'] as never }),
+      CONNUS
+    );
+    expect(f.families).toEqual(['CLOTHES_TEXTILE']);
+  });
+
+  it('les quatre signaux de confiance sont des BOOLÉENS, jamais `undefined`', () => {
+    const f = filtresDeLIntention(intention(), CONNUS);
+    expect(Object.values(f.trust)).toEqual([false, false, false, false]);
+  });
+
+  it('ET L’ÉCRAN LES REPOSE VRAIMENT — les cinq `set*` sont dans la branche de rejeu', () => {
+    /**
+     * La règle pure ne sert à rien si l'écran ne l'applique pas : c'est
+     * exactement la forme du défaut de D104 (une règle juste, du mauvais côté
+     * d'une condition). On lit donc la BRANCHE de rejeu, pas le fichier entier.
+     */
+    const ACCUEIL = readFileSync(join(SRC, 'app/(tabs)/index.tsx'), 'utf8');
+    const debut = ACCUEIL.indexOf('if (shouldReplayLastSearch(');
+    expect(debut).toBeGreaterThan(-1);
+    const fin = ACCUEIL.indexOf('return;', debut);
+    expect(fin).toBeGreaterThan(debut);
+    const branche = ACCUEIL.slice(debut, fin);
+    for (const poseur of ['setMode(', 'setSort(', 'setWeightKg(', 'setTrust(', 'setFamilies(']) {
+      expect(branche).toContain(poseur);
+    }
+    // Et la requête part avec les MÊMES valeurs, pas avec l'intention brute :
+    // deux dégradations différentes rouvriraient l'écart.
+    expect(branche).toContain('filtresDeLIntention(');
+    expect(branche).not.toMatch(/sort: m\.sort/);
   });
 });
