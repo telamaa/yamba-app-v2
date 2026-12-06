@@ -205,10 +205,11 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
       : "Details (e.g. T2E departures hall, café at the station…)",
     flexibility: isFr ? "Flexibilité" : "Flexibility",
     flexExact: isFr ? "Exact" : "Exact",
-    flexRadius5: isFr ? "Rayon 5 km" : "5 km radius",
-    flexRadius10: isFr ? "Rayon 10 km" : "10 km radius",
-    flexRadius15: isFr ? "Rayon 15 km" : "15 km radius",
-    flexRadius20: isFr ? "Rayon 20 km" : "20 km radius",
+    // D230 (3a) — UNE fonction au lieu de quatre clés figées. C'est la cause
+    // structurelle de la divergence : ajouter un rayon coûtait une clé ici et
+    // rien sur le téléphone, qui avait déjà un libellé paramétré. *Un libellé
+    // qui demande une clé par valeur fait diverger les listes qu'il nomme.*
+    flexRadius: (km: number) => (isFr ? `Rayon ${km} km` : `${km} km radius`),
     flexCityWide: isFr ? "Ville entière" : "Whole city",
     locationsCount: (n: number) =>
       isFr ? `${n} lieu${n > 1 ? "x" : ""}` : `${n} location${n > 1 ? "s" : ""}`,

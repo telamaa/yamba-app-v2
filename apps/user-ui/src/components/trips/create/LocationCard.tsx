@@ -1,5 +1,6 @@
 "use client";
 
+import { memeSouplesse, souplessesPour } from "@/lib/exchange-radius";
 import { Plane, Train, Building2 } from "lucide-react";
 import type {
   CreateTripCopy,
@@ -40,31 +41,44 @@ type FlexOption = {
   label: string;
 };
 
-function getFlexOptions(kind: LocationKind, copy: CreateTripCopy): FlexOption[] {
-  if (kind === "CITY_AREA") {
-    return [
-      { flexibility: "RADIUS", radiusKm: 5, label: copy.flexRadius5 },
-      { flexibility: "RADIUS", radiusKm: 10, label: copy.flexRadius10 },
-      { flexibility: "RADIUS", radiusKm: 15, label: copy.flexRadius15 },
-      { flexibility: "RADIUS", radiusKm: 20, label: copy.flexRadius20 },
-      { flexibility: "CITY_WIDE", radiusKm: null, label: copy.flexCityWide },
-    ];
-  }
-  // AIRPORT or TRAIN_STATION
-  return [
-    { flexibility: "EXACT", radiusKm: null, label: copy.flexExact },
-    { flexibility: "RADIUS", radiusKm: 5, label: copy.flexRadius5 },
-    { flexibility: "RADIUS", radiusKm: 10, label: copy.flexRadius10 },
-  ];
+/**
+ * D230 (3a) — **LA LISTE N'EST PLUS ÉCRITE ICI.** Elle vient de
+ * `@/lib/exchange-radius`, dupliqué à l'octet près avec le téléphone.
+ *
+ * Elle était écrite deux fois, et les deux copies avaient DIVERGÉ : ce fichier
+ * proposait un rayon de **15 km** que le téléphone ignorait. La cause
+ * structurelle était dans les libellés — quatre clés figées (`flexRadius5`,
+ * `…10`, `…15`, `…20`) là où le téléphone avait une clé PARAMÉTRÉE. Ajouter un
+ * rayon coûtait une clé ici et rien là-bas, donc les listes ont divergé sans
+ * que personne n'ait rien décidé.
+ *
+ * Le libellé est donc **calculé** lui aussi : un rayon ne demande plus de clé.
+ *
+ * `current` est passé pour que la souplesse DÉJÀ enregistrée reste visible et
+ * sélectionnée, même si le catalogue ne la propose plus (D99 3C).
+ */
+function getFlexOptions(
+  kind: LocationKind,
+  copy: CreateTripCopy,
+  current?: TripLocationPoint | null
+): FlexOption[] {
+  return souplessesPour(kind, current ?? null).map((option) => ({
+    flexibility: option.flexibility,
+    radiusKm: option.radiusKm,
+    label:
+      option.flexibility === "RADIUS"
+        ? copy.flexRadius(option.radiusKm ?? 0)
+        : option.flexibility === "EXACT"
+          ? copy.flexExact
+          : copy.flexCityWide,
+  }));
 }
 
-function isFlexOptionActive(
-  opt: FlexOption,
-  current: TripLocationPoint
-): boolean {
-  if (opt.flexibility !== current.flexibility) return false;
-  if (opt.flexibility === "RADIUS") return opt.radiusKm === current.radiusKm;
-  return true;
+function isFlexOptionActive(opt: FlexOption, current: TripLocationPoint): boolean {
+  // D230 (3a) — la règle d'égalité vient du module partagé : elle était écrite
+  // ici ET dans `memeFlexibilite` côté téléphone, avec deux traitements
+  // différents du `null` et de l'`undefined`.
+  return memeSouplesse(opt, { flexibility: current.flexibility, radiusKm: current.radiusKm ?? null });
 }
 
 /* ── Component ────────────────────────────────────── */
@@ -80,7 +94,7 @@ export default function LocationCard({
 }) {
   const Icon = getKindIcon(location.kind);
   const label = getKindLabel(location.kind, copy);
-  const flexOptions = getFlexOptions(location.kind, copy);
+  const flexOptions = getFlexOptions(location.kind, copy, location);
   const enabled = location.enabled;
 
   const toggleEnabled = () => {

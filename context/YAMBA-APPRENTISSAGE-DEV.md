@@ -34768,3 +34768,162 @@ auth-service` affichait **53 erreurs** pendant que la CI était verte.
   à la fin ».
 - D214 : le lien universel, dette d'infrastructure — la raison pour laquelle le
   message de partage ne porte aucune adresse.
+
+---
+
+# D230 — Quand la cause d'une divergence est dans la FORME du libellé
+
+## 1. Le défaut : deux listes, et aucune n'était fautive
+
+Deux fichiers, deux fronts, la même intention :
+
+```ts
+// apps/mobile — publish-trip.ts
+return [{ flexibility: 'RADIUS', radiusKm: 5 }, { …10 }, { …20 }, { CITY_WIDE }];
+
+// apps/user-ui — LocationCard.tsx
+return [{ radiusKm: 5, label: copy.flexRadius5 },  { …10 }, { …15 },
+        { …20 }, { CITY_WIDE, label: copy.flexCityWide }];
+```
+
+Relisez-les séparément : **aucune n'est fausse.** C'est leur **différence** qui
+l'est, et personne ne lit deux fichiers de deux applications côte à côte.
+
+## 2. La cause n'était pas la liste, c'était le coût d'y ajouter une valeur
+
+| | ajouter « 15 km » coûte |
+|---|---|
+| téléphone | **rien** — le libellé est paramétré : `"{km, number} km"` |
+| site | **une clé**, dans deux fichiers de dictionnaire |
+
+Le front où c'était gratuit a reçu des valeurs ; l'autre non.
+
+> **La leçon généralisable** : quand deux implémentations divergent, cherchez
+> laquelle **coûte plus cher à modifier**. La divergence suit le coût, pas
+> l'intention. *Un libellé qui demande une clé par valeur fait diverger les
+> listes qu'il nomme.*
+
+Le remède n'est donc pas « ajoutons la clé manquante », c'est **supprimer le
+coût** :
+
+```ts
+flexRadius: (km: number) => (isFr ? `Rayon ${km} km` : `${km} km radius`),
+```
+
+Et la fiche interdit le retour en arrière en visant la **forme** du nom, pas une
+valeur :
+
+```ts
+expect(copie).not.toMatch(/flexRadius\d+\s*:/);   // plus aucune clé par valeur
+expect(copie).toMatch(/flexRadius:\s*\(km: number\)/);
+```
+
+## 3. Changer un catalogue sans abîmer ce qui est déjà enregistré
+
+Retirer 15 et 20 du catalogue est facile. Le piège est ailleurs : **des trajets
+publiés les portent.**
+
+Un formulaire rouvert aurait montré une liste où **aucune option n'est
+cochée** — et le premier cran aurait posé silencieusement une autre valeur. Le
+Voyageur n'a rien demandé.
+
+```ts
+export function souplessesPour(kind, courante) {
+  const catalogue = catalogueDeSouplesses(kind);
+  if (courante == null) return catalogue;
+  if (souplesseAuCatalogue(kind, courante)) return catalogue;
+  if (courante.flexibility === 'RADIUS' && courante.radiusKm > 0) {
+    return [...catalogue, { flexibility: 'RADIUS', radiusKm: courante.radiusKm }];
+  }
+  return catalogue;   // une souplesse ABSURDE n'est pas rescapée
+}
+```
+
+Trois décisions tiennent dans ces six lignes :
+
+**① La valeur rescapée est en FIN de liste.** Elle n'est plus recommandée ; elle
+reste atteignable. L'ordre d'une liste de choix est une recommandation.
+
+**② Une valeur absurde n'est PAS rescapée.** « Exact » sur une zone de ville ne
+veut rien dire : la rescaper la rendrait **choisissable**, c'est-à-dire
+transformerait une donnée héritée en option offerte.
+
+**③ Le second terme est OPTIONNEL.** `souplessesPour(kind)` sans valeur courante
+rend le catalogue pur — c'est ce dont a besoin un écran de création, qui n'a
+rien à rescaper.
+
+> Le nom de ce motif : **« catalogue + rescapé »**. Il vaut pour toute liste de
+> choix dont les valeurs sont persistées — statuts, devises, tailles, rayons.
+
+## 4. Le `return ""` qui se cachait depuis toujours
+
+```ts
+if (radiusKm === 5)  return copy.flexRadius5;
+if (radiusKm === 10) return copy.flexRadius10;
+if (radiusKm === 15) return copy.flexRadius15;
+if (radiusKm === 20) return copy.flexRadius20;
+return "";   // ← « ça n'arrive pas »
+```
+
+Ça arrivait : tout rayon hors de ces quatre valeurs rendait une chaîne vide, et
+**l'aperçu public affichait un lieu sans sa souplesse**, sans rien signaler.
+
+C'est exactement le défaut d'A224 lot 3 (`formatExpiresIn` et son `NaN` qui
+traversait trois comparaisons pour tomber dans le `return` final), transposé
+d'une comparaison numérique à une **énumération de valeurs**.
+
+> *Le dernier `return` d'une cascade n'est pas un cas, c'est un fourre-tout.*
+
+La question à se poser devant toute cascade : **quelles entrées atteignent la
+dernière ligne, et qu'est-ce qu'elles méritent ?** Ici : un libellé calculé.
+
+## 5. Lire le fichier d'un autre projet plutôt que l'importer
+
+```ts
+const schema = readFileSync(
+  resolve(MOBILE, '../trip-service/src/schemas/trip.schema.ts'), 'utf8'
+);
+expect(corps).toMatch(/radiusKm:\s*z\.number\(\)\.int\(\)\.min\(1\)\.max\(100\)/);
+```
+
+Pourquoi `readFileSync` et pas un `import` ?
+
+**Un `import` à travers une frontière de projet est une dépendance de build**
+(D93). `targetDefaults.test.dependsOn = ["^build"]` : importer le schéma du
+serveur depuis une fiche du téléphone ferait **construire trip-service** avant
+de jouer les tests du mobile, et coupleraient deux contrôles de CI qui n'ont
+aucune raison de l'être.
+
+La lecture de fichier garde l'assertion **vraie à l'exécution** sans créer le
+lien. C'est ce que font déjà les cinq fiches de parité du dépôt.
+
+## 6. Un nombre dérivé ne se fige pas dans une fiche
+
+```ts
+// AVANT — rougit le jour où D230 revoit les rayons, sans dire pourquoi
+expect(lieux[0]).toMatchObject({ kind: 'CITY_AREA', flexibility: 'RADIUS', radiusKm: 10 });
+
+// APRÈS — épingle la RÈGLE
+expect(lieux[0]).toMatchObject({ kind: 'CITY_AREA', ...souplesseDOuverture('CITY_AREA') });
+```
+
+Deuxième fois dans la même journée (la première : « 30 crans de 0,50 € » qui
+valait pour un plancher de 5 €/kg).
+
+> *Une fiche qui fige un nombre dérivé rougit pour la bonne raison, mais elle ne
+> dit pas laquelle.*
+
+Distinguer les deux cas :
+
+- un nombre **décidé** (le plancher de facturation, 2,3 kg) se fige — c'est la
+  décision qu'on garde ;
+- un nombre **dérivé** (le rayon d'ouverture = le plus serré du catalogue) se
+  calcule — c'est la règle qu'on garde.
+
+## 7. Pour aller plus loin
+
+- D99 3C dans le registre : *un contrôle qui affiche une valeur qu'il n'applique
+  pas* — et son symétrique, trouvé ici.
+- A224 lot 3 : `formatExpiresIn`, le `NaN` et le fourre-tout final.
+- D93 : pourquoi les fiches de parité lisent les fichiers de l'autre front avec
+  `readFileSync` et jamais avec un `import`.

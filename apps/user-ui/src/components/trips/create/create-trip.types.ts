@@ -305,10 +305,8 @@ export type CreateTripCopy = {
   locationDetailsPlaceholder: string;
   flexibility: string;
   flexExact: string;
-  flexRadius5: string;
-  flexRadius10: string;
-  flexRadius15: string;
-  flexRadius20: string;
+  /** D230 (3a) — un rayon ne demande plus de clé : il se nomme. */
+  flexRadius: (km: number) => string;
   flexCityWide: string;
   locationsCount: (n: number) => string;
 
