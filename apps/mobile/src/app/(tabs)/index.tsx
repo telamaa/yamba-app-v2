@@ -85,7 +85,7 @@ import {
   type SearchTransportFilter,
   type TripSearchResult,
 } from '@/lib/api/search.api';
-import { readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
+import { filtresDeLIntention, readLastSearch, rememberLastSearch, shouldReplayLastSearch } from '@/lib/last-search';
 import { consumeBrowseOnLanding } from '@/lib/welcome-state';
 import { BottomSheet, RNHostView } from '@expo/ui';
 
@@ -135,6 +135,19 @@ const TRANSPORT_TABS: SearchTransportFilter[] = ['all', 'plane', 'train', 'car']
 
 // D100 1B — le défaut du serveur en tête, enfin nommé.
 const SORT_OPTIONS: SearchSort[] = ['relevance', 'earliest', 'lowestPrice', 'bestRated'];
+
+/**
+ * D237 — LES DEUX DÉFAUTS PORTENT UN NOM, et c'est la correction structurelle
+ * du lot. Le littéral était écrit à TROIS endroits — l'état de départ, la
+ * comparaison « des filtres sont actifs », et la recherche large — et c'est
+ * ainsi que le site a gardé pendant trois semaines `sort !== 'earliest'`
+ * (régression D101) : le défaut avait changé, pas sa copie.
+ *
+ * *Un défaut recopié n'est pas un défaut : c'est trois défauts qui vont
+ * diverger.*
+ */
+const TRI_PAR_DEFAUT: SearchSort = 'relevance';
+const MODE_PAR_DEFAUT: SearchTransportFilter = 'all';
 /** D102 — aucun signal de confiance exigé : l'état de départ, et le défaut de
  *  `paramsFor`. Figé hors du composant pour ne pas se recréer à chaque rendu. */
 const TRUST_NONE: Record<TrustFilter, boolean> = {
@@ -162,8 +175,8 @@ export default function SearchScreen() {
   const { from, to, date } = draft;
   const [state, setState] = useState<SearchState>({ kind: 'idle' });
   // Pastille transport active + tri (serveur) — persistent d'une recherche à l'autre.
-  const [mode, setMode] = useState<SearchTransportFilter>('all');
-  const [sort, setSort] = useState<SearchSort>('relevance');
+  const [mode, setMode] = useState<SearchTransportFilter>(MODE_PAR_DEFAUT);
+  const [sort, setSort] = useState<SearchSort>(TRI_PAR_DEFAUT);
   /**
    * D101 1A — le colis de l'Expéditeur. `null` = « rien de choisi » : la
    * recherche n'envoie alors que `estimateKg`, qui enrichit sans FILTRER, et
@@ -553,20 +566,38 @@ export default function SearchScreen() {
     const memoire = readLastSearch();
     if (shouldReplayLastSearch(memoire, 'idle')) {
       const m = memoire as NonNullable<typeof memoire>;
+      /**
+       * D237 — ON REPOSE LES CINQ ÉTATS SUR L'ÉCRAN, pas seulement dans la
+       * requête. D106 rejouait l'intention vers le serveur et laissait les
+       * cinq `useState` à leur valeur de montage : le serveur appliquait
+       * « Prix le plus bas » pendant que la feuille affichait « Pertinence »
+       * cochée, et le geste suivant renvoyait le tri de l'ÉTAT, donc annulait
+       * en silence le tri choisi.
+       *
+       * *Rejouer une intention sans la REPOSER sur l'écran, c'est fabriquer
+       * l'écart que l'on vient de corriger.*
+       */
+      const filtres = filtresDeLIntention(m, {
+        tris: SORT_OPTIONS,
+        triParDefaut: TRI_PAR_DEFAUT,
+        modes: TRANSPORT_TABS,
+        modeParDefaut: MODE_PAR_DEFAUT,
+        familles: SEARCH_FAMILIES,
+      });
+      setMode(filtres.mode);
+      setSort(filtres.sort);
+      setWeightKg(filtres.weightKg);
+      setTrust(filtres.trust);
+      setFamilies(filtres.families);
       void runSearchWith(
         paramsFor({
           from: m.from,
           to: m.to,
-          mode: m.mode as SearchTransportFilter,
-          sort: m.sort as SearchSort,
-          weightKg: m.weightKg,
-          trust: {
-            superTripper: m.superTripper === true,
-            profileVerified: m.profileVerified === true,
-            instantBooking: m.instantBooking === true,
-            verifiedTicket: m.verifiedTicket === true,
-          },
-          families: (m.families ?? []) as readonly SearchFamily[],
+          mode: filtres.mode,
+          sort: filtres.sort,
+          weightKg: filtres.weightKg,
+          trust: filtres.trust,
+          families: filtres.families,
         }),
         true
       );
@@ -703,7 +734,7 @@ export default function SearchScreen() {
   );
 
   const filtersActive =
-    sort !== 'relevance' ||
+    sort !== TRI_PAR_DEFAUT ||
     weightKg !== null ||
     families.length > 0 ||
     TRUST_FILTERS.some((cle) => trust[cle]);

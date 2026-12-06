@@ -596,3 +596,75 @@ Contre-essai sur le bundle reconstruit (port 6902, à côté de la pile) : les
 |---|---|---|
 | 2 | **« Mes envois » trié sur une date qu'il n'affiche pas** — `/me/bookings` trie sur `createdAt`, `/me/deals` sur `requestedAt`, l'écran montre la seconde, et **aucune des deux n'a de départage** | sur un expéditeur à 6 réservations : `20/11, 21/11, 16/11, 20/11, 26/11, 29/11` à l'écran |
 | 3 | **les fronts** — l'état des filtres non restauré au retour (mobile : le rejeu D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille « filtres actifs » allumée en permanence sur le site (`sort !== "earliest"` alors que le défaut est `relevance` — régression D101 corrigée sur le téléphone seulement), et un trajet publié dont le départ est passé qui reste « En ligne » sur le téléphone et part en « Historique » sur le site | lecture des deux fronts |
+## 06/12/2026 — chantier « tri », lot 2 de 3 : `fix/mes-envois-dans-lordre` (D236)
+
+Indépendante du lot 1 : **aucun fichier commun**, elle part de `dev`. Seul le
+registre et les documents cumulatifs se touchent (une ligne insérée au même
+endroit) — un conflit d'une ligne est attendu à la seconde fusion, et il se
+résout en gardant **les deux** décisions.
+
+| | avant | après |
+|---|---|---|
+| deal-service | 799 / 54 | **812 / 55** |
+| plateforme | 6 988 | **7 001** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| contrats OpenAPI | — | **inchangés** |
+
+**Mesuré, sur un Expéditeur à six réservations de la base de recette :**
+
+```
+AVANT (createdAt desc) : 11-20  11-21  11-16  11-20  11-26  11-29
+APRÈS (D236)           : 11-29  11-26  11-21  11-20  11-20  11-16
+deux lectures, même ordre : oui
+```
+
+Dette nommée : ces trois listes **ne sont pas paginées** (`findMany` sans
+`take`) — un Expéditeur à mille envois reçoit mille lignes. Hors de ce lot.
+
+**Reste le lot 3 : les fronts.** Trois défauts lus dans le code, non encore
+corrigés — l'état des filtres non restauré au retour sur le téléphone (le rejeu
+D106 envoie le tri mémorisé et ne rappelle jamais `setSort`), la pastille
+« filtres actifs » allumée en permanence sur le site (`sort !== "earliest"`
+alors que le défaut est `relevance` : la régression D101, corrigée sur le
+téléphone seulement), et un trajet publié dont le départ est passé qui reste
+« En ligne » sur le téléphone pendant qu'il part en « Historique » sur le site.
+## 06/12/2026 — chantier « tri », lot 3 : `fix/les-filtres-disent-vrai` (D237)
+
+Indépendante des lots 1 et 2 : **aucun fichier de code commun**, elle part de
+`dev`. Seuls le registre et les documents cumulatifs se touchent.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 502 / 157** |
+| user-ui | 977 / 60 | **977 / 60** (corrections du site gardées par les fiches du harnais mobile) |
+| plateforme | 6 960 | **6 968** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+
+### Les trois défauts fermés
+
+1. **Le rejeu de D106 ne reposait rien sur l'écran** : le serveur appliquait le
+   tri mémorisé, la feuille affichait « Pertinence » cochée, et le geste suivant
+   **annulait en silence le tri choisi**.
+2. **`sort !== "earliest"` sur le site** : la pastille « filtres actifs »
+   allumée **en permanence**, trois semaines après que D101 ait corrigé la même
+   régression sur le téléphone.
+3. **« Le tri part TOUJOURS » écrit au-dessus d'un `if`** : il ne partait pas
+   quand l'appelant ne le nommait pas.
+
+### Deux fiches existantes CORRIGÉES — et c'est le fait rare du lot
+
+- celle de D100 **exigeait `if (params.sort)`**, c'est-à-dire la condition
+  qu'elle était censée dénoncer : elle gardait une demi-correction et rendait la
+  seconde moitié impossible sans la toucher ;
+- celle de D101 **visait l'orthographe de la bonne valeur**
+  (`sort !== 'relevance'`) : elle aurait imposé de recopier le littéral au
+  prochain changement de défaut, soit exactement le geste qui a produit le bug.
+
+### Reste au chantier
+
+| lot | objet |
+|---|---|
+| 4 | **Mes trajets** — un trajet publié dont le départ est passé reste « En ligne » sur le téléphone (et, la section étant triée par date croissante, **les trajets déjà partis sont tout en haut**) pendant qu'il part en « Historique » sur le site ; `PAUSED` est « En ligne » sur le téléphone et « À finaliser » sur le site. Le cron de complétion saute tout trajet ayant une réservation vivante : la fenêtre n'est pas de 24 h, elle est illimitée. |
+| à valider | **Les favoris** — triés sur la date du favori, trajets passés servis sans être distingués dans une liste qui affiche des dates de départ. Changement d'écran, pas correctif de tri. |

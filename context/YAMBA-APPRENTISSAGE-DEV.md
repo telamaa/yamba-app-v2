@@ -36048,3 +36048,368 @@ C'est la même famille que le piège du bundle servi (D102) et celui de l'alias
 webpack rappelé plus haut : **le vert qu'on lit n'est pas toujours celui qu'on
 croit mesurer** — il faut savoir, chaque fois, *quelle* commande vient
 réellement de s'exécuter.
+# D236 — Trier sur la bonne clé, et prouver qu'une quatrième liste ne pourra pas dévier
+
+> Chapitre du lot `fix/mes-envois-dans-lordre`. Court, parce que le correctif
+> l'est — mais il contient trois choses qui se reproduisent partout : comment
+> une clé de tri se choisit, pourquoi un départage n'est pas du luxe, et
+> comment écrire une fiche qui interdit un **littéral** plutôt qu'une valeur.
+
+## 1. Choisir une clé de tri : la question n'est pas « laquelle est juste ? »
+
+Le modèle `Booking` porte deux dates proches :
+
+```prisma
+requestedAt   DateTime      @default(now())   // l'instant métier : la demande
+createdAt     DateTime      @default(now())   // l'instant technique : la ligne
+```
+
+Trois endpoints triaient dessus, et pas tous sur la même. La bonne question
+n'est pas « quelle date est la vraie ? » — les deux le sont — mais :
+
+> **Quelle date l'écran montre-t-il ?**
+
+On remonte donc la chaîne jusqu'au composant :
+
+```tsx
+// apps/user-ui/src/components/dashboard/shipments/ShipmentRow.tsx
+when: item.requestedAt ? formatRelativePast(locale, item.requestedAt, nowMs) : …
+```
+
+`requestedAt`. La liste était triée sur l'autre. *Un tri classe la valeur qu'il
+affiche* — et c'est une question de **lecture de code**, pas d'opinion.
+
+## 2. Pourquoi « presque pareil » ne suffit pas
+
+À la création, les deux dates sont écrites à quelques millisecondes d'écart :
+on serait tenté de dire que ça ne change rien. **Il faut compter.**
+
+```ts
+const ecarts = tous.filter((b) => Math.abs(+b.requestedAt - +b.createdAt) > 60_000).length;
+// → 23 sur 27
+```
+
+Et le cas vraiment instructif est celui du **jeu d'essai**, qui crée tout d'un
+bloc : `createdAt` y est identique **à la seconde** sur toute la liste. Trier sur
+un champ dont toutes les valeurs sont égales, ce n'est pas trier — c'est rendre
+l'ordre de stockage.
+
+> **Une liste triée sur une date que l'écran ne montre pas n'a pas l'air mal
+> triée : elle a l'air aléatoire.** Et un bug qui a l'air aléatoire ne se
+> rapporte pas, il s'endure.
+
+## 3. Le départage : ce qu'on oublie toujours
+
+```ts
+orderBy: [{ requestedAt: "desc" }, { id: "desc" }]
+//                                   ^^^^^^^^^^^^ sans ça, l'égalité est un tirage
+```
+
+Aucune base ne promet d'ordre entre deux lignes de clé égale. Trois
+conséquences, par ordre de gravité croissante :
+
+1. l'affichage peut changer entre deux rafraîchissements ;
+2. une **pagination** peut répéter ou sauter une ligne ;
+3. et surtout : le défaut **n'apparaît qu'à l'égalité**, donc jamais pendant le
+   développement, où l'on crée ses données une par une.
+
+Détail qui compte et qui se rate : **le départage va dans le MÊME sens que la
+clé.**
+
+```ts
+[{ requestedAt: "desc" }, { id: "asc" }]   // ❌ incohérent
+[{ requestedAt: "desc" }, { id: "desc" }]  // ✅
+```
+
+Avec deux sens opposés, deux lignes du même instant sont bien ordonnées de façon
+déterministe… mais dans l'ordre inverse de la logique de la liste, ce qui se
+voit dès qu'une pagination coupe entre les deux.
+
+## 4. Une fiche qui interdit un LITTÉRAL, pas une valeur
+
+Vérifier « la clé vaut `requestedAt` » ne protège qu'aujourd'hui : rien
+n'empêche une **quatrième** liste d'arriver avec son propre `orderBy`. C'est
+précisément comme ça que les trois ont divergé. La fiche vise donc la **forme du
+code**, lu sur le disque :
+
+```ts
+const ordresEnDur = (): string[] =>
+  CONTROLEUR.split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^orderBy:\s*\{/.test(l));
+
+it("le balayage balaie bien les trois listes", () => {
+  expect(ordresPartages()).toHaveLength(3);        // ← la fiche prouve qu'elle a compté
+});
+
+it("et plus AUCUN ordre n'est écrit à la main", () => {
+  expect(ordresEnDur()).toEqual([]);
+});
+```
+
+Les deux vont **ensemble**, et c'est le point de méthode :
+
+- sans la seconde, on peut ajouter un littéral sans rien casser ;
+- sans la première, **supprimer** les trois appels rendrait la seconde verte —
+  *une fiche qui ne trouve rien est verte pour la pire des raisons.*
+
+Et on vérifie que la constante est **importée**, pas seulement écrite :
+*une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+### Le contre-essai, en une minute
+
+```sh
+# on remet UN seul littéral…
+Tests: 2 failed, 11 passed
+# …et on le retire
+Tests: 13 passed
+```
+
+## 5. Ne pas « uniformiser » ce qui est déjà juste
+
+Deux endroits trient autrement, et les deux ont raison :
+
+```ts
+// wallet.service.ts — chaque ligne porte SA date (versement, remboursement…)
+.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+```
+
+Le portefeuille classe **la valeur qu'il affiche** : il respectait la règle
+avant qu'elle soit nommée. Et les crons de règlement trient sur `payoutDueAt`
+ou `updatedAt` : ce sont des **files d'attente**, pas des listes lues par
+quelqu'un.
+
+> La règle « un tri classe la valeur qu'il affiche » ne s'applique qu'à **ce qui
+> s'affiche**. L'étendre aux traitements internes la transformerait en
+> superstition.
+
+Deux fiches épinglent ces deux exceptions — non pour les contraindre, mais pour
+qu'un futur lot de « cohérence » ne les aligne pas par réflexe. *Une exception
+qu'une fiche nomme survit à la relecture ; une exception tacite se fait
+corriger.*
+
+## 6. Pour aller plus loin
+
+- Ordre des documents à clé égale, et pourquoi aucune base ne le promet :
+  <https://www.mongodb.com/docs/manual/reference/method/cursor.sort/#sort-consistency>
+- `orderBy` multiple chez Prisma :
+  <https://www.prisma.io/docs/orm/prisma-client/queries/filtering-and-sorting#sort-by-multiple-fields>
+- D235 dans le registre : le même défaut un étage plus haut, où l'absence de
+  départage **tronquait** la liste au lieu de la désordonner.
+# D237 — Restaurer un état d'écran, et écrire une fiche qui ne vieillit pas mal
+
+> Chapitre du lot `fix/les-filtres-disent-vrai`. Deux sujets, et le second est
+> rare : **comment deux fiches parfaitement vertes peuvent empêcher une
+> correction.**
+
+## 1. Rejouer une requête ≠ restaurer un écran
+
+Le code de D106 ressemblait à ceci :
+
+```ts
+const m = readLastSearch();
+if (shouldReplayLastSearch(m, 'idle')) {
+  void runSearchWith(paramsFor({ …, sort: m.sort as SearchSort, … }), true);
+  return;
+}
+```
+
+Il est **juste** : la requête repart avec les bons paramètres. Et il est
+**incomplet** : les cinq `useState` de l'écran (`mode`, `sort`, `weightKg`,
+`trust`, `families`) restent à leur valeur de montage, parce que leurs `set*` ne
+sont appelés que par les gestes de l'utilisateur.
+
+Résultat :
+
+| | ce que le serveur applique | ce que l'écran affiche |
+|---|---|---|
+| après un remontage | « Prix le plus bas » | « Pertinence » **cochée** |
+
+C'est **D100 à l'envers** (là, l'écran affichait un tri qu'il ne demandait pas ;
+ici, il demande un tri qu'il n'affiche pas). Et le vrai dégât vient **du geste
+suivant** : il reconstruit les paramètres depuis l'état, donc renvoie
+`relevance`, et **annule le tri choisi sans que rien ne le dise**.
+
+> **Rejouer une intention sans la REPOSER sur l'écran, c'est fabriquer l'écart
+> que l'on vient de corriger.**
+
+La question à se poser devant tout code de restauration — brouillon, filtres,
+position de défilement, onglet actif :
+
+> *Qu'est-ce qui, dans cet écran, est la SOURCE de ce que j'envoie ?* Si ce
+> n'est pas ce que je viens de restaurer, j'ai restauré deux fois rien.
+
+## 2. Une restauration se dégrade comme le serveur, pas autrement
+
+La valeur restaurée vient d'ailleurs : une mémoire de session, un lien, une
+version précédente de l'app. Elle peut être **inconnue**.
+
+```ts
+function connu<T extends string>(valeur: string, liste: readonly T[], repli: T): T {
+  return (liste as readonly string[]).includes(valeur) ? (valeur as T) : repli;
+}
+```
+
+Et le repli n'est pas libre : le contrat serveur porte `.catch("relevance")`,
+donc **l'écran doit retomber sur la même valeur**.
+
+> *Deux dégradations différentes sur la même valeur, c'est l'écart de D100
+> reconstitué* — un écran qui coche A pendant que le serveur applique B.
+
+Deux cas voisins se traitent **différemment**, et c'est le point fin :
+
+```ts
+// un tri inconnu → on REPLIE sur le défaut (il faut bien un tri)
+sort: connu(intention.sort, connus.tris, connus.triParDefaut),
+
+// une famille inconnue → on RETIRE (il n'y a pas de « famille par défaut »)
+families: (intention.families ?? []).filter((f) => connus.familles.includes(f)),
+```
+
+Replier une famille inconnue cocherait une pastille que la liste ne contient
+pas : **un filtre invisible et indécochable**. *Le bon repli dépend de ce que
+l'absence VEUT DIRE* — même question que D106 se posait sur sa valeur vide.
+
+Et le poids :
+
+```ts
+weightKg: typeof intention.weightKg === 'number' && Number.isFinite(intention.weightKg)
+  ? intention.weightKg : null,
+```
+
+`Number.isFinite` et non `!isNaN` : `Infinity` passe le second. Un poids non
+fini envoyé au serveur **filtre sur la capacité** et fait disparaître des
+trajets d'une page qui promet de les montrer tous (D101).
+
+## 3. Les listes en argument, pas en import
+
+```ts
+export function filtresDeLIntention(intention, connus: {
+  tris; triParDefaut; modes; modeParDefaut; familles;
+}) { … }
+```
+
+Ce module est chargé par la mémoire de session (il s'inscrit au nettoyage de
+session **au chargement**). S'il importait les listes de l'écran, il importerait
+l'écran — et la frontière A223 (les règles pures, testables dans un harnais
+`node`) tomberait.
+
+> *Une règle pure qui tire les listes de l'écran finit par tirer l'écran.*
+> L'appelant les connaît, lui.
+
+## 4. Un défaut recopié n'est pas un défaut
+
+Le site portait `sort !== "earliest"` **trois semaines** après que `relevance`
+soit devenu le défaut. Pourquoi ça a tenu si longtemps : le littéral était écrit
+à plusieurs endroits, et seuls certains ont été corrigés.
+
+```ts
+// avant : trois littéraux indépendants
+useState<SortOption>("relevance")     // ← corrigé par D100
+sort !== "earliest"                   // ← oublié
+paramsFor({ mode: 'all', sort: 'relevance' })
+```
+
+```ts
+// après : un NOM
+const TRI_PAR_DEFAUT: SortOption = "relevance";
+useState<SortOption>(TRI_PAR_DEFAUT)
+sort !== TRI_PAR_DEFAUT
+```
+
+> **Un défaut recopié n'est pas un défaut : c'est trois défauts qui vont
+> diverger.**
+
+C'est la forme de D105 (`BackButton` sans prop `size`) et de D110 (le gabarit de
+largeur) appliquée à une **valeur**. Le principe général : quand une valeur doit
+être la même en N endroits, le correctif n'est pas de la corriger N fois, c'est
+de rendre impossible d'en écrire une deuxième.
+
+## 5. Le sujet rare : deux fiches vertes qui bloquaient la correction
+
+### ① Une fiche qui exige le défaut qu'elle dénonce
+
+```ts
+// ecran-sans-mensonge.spec.ts, avant
+it('aucun front n’OMET le paramètre de tri', () => {
+  expect(source).not.toMatch(/sort\s*!==\s*["']earliest["']/);
+  expect(source).toMatch(/if \(params\.sort\)/);        // ← elle EXIGE la condition
+});
+```
+
+Le titre dit « n'omet pas le paramètre ». L'assertion exige `if (params.sort)`,
+c'est-à-dire **exactement la condition qui l'omet** quand `sort` est absent. La
+fiche gardait la moitié de sa propre correction — et **rendait la seconde moitié
+impossible sans la toucher**.
+
+> *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126). Si l'on
+> ne corrige qu'à moitié, la fiche porte `it.failing` ou la valeur CORRECTE —
+> jamais l'état intermédiaire.
+
+### ② Une fiche qui vise l'orthographe de la BONNE valeur
+
+```ts
+// parcel-weight.spec.ts, avant
+expect(ecran).toMatch(/filtersActive\s*=\s*sort !== 'relevance'/);
+```
+
+Elle était juste, et elle était un piège : au prochain changement de défaut,
+elle serait repassée au rouge — c'est-à-dire qu'elle **imposait de recopier le
+littéral une fois de plus**, exactement le geste qui a produit le bug.
+
+```ts
+// après : on épingle le LIEN, pas la valeur
+expect(ecran).not.toMatch(/filtersActive\s*=\s*sort !== ['"]\w+['"]/);
+expect(ecran).toMatch(/filtersActive\s*=\s*sort !== TRI_PAR_DEFAUT/);
+expect(ecran).toMatch(/useState<SearchSort>\(TRI_PAR_DEFAUT\)/);
+```
+
+> **On vise un usage, jamais une orthographe** — cinquième fois ce mois-ci, et
+> la première où l'orthographe visée était **la bonne**. C'est le cas le plus
+> traître : rien ne signale une fiche juste qui vieillira mal.
+
+### ③ Et le piège était aussi DANS la fiche
+
+Le premier jet de l'assertion négative rougissait… sur les **commentaires** qui
+citent le défaut corrigé (« il lisait `sort !== 'earliest'` »).
+
+```ts
+function sansCommentaires(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(?<![:"'])\/\/[^\n]*/g, '');
+}
+expect(sansCommentaires(ecran)).not.toMatch(/sort\s*!==\s*["']\w+["']/);
+```
+
+Toute assertion **négative** sur du code doit dépouiller les commentaires :
+c'est là que vit l'explication du défaut, et une bonne explication le **cite**.
+Trouvé par A224 lot 5 dans son propre détecteur, puis par D110, et ici.
+
+## 6. Lire la BRANCHE, pas le fichier
+
+Une règle pure ne sert à rien si l'écran ne l'applique pas — c'est le défaut de
+D104 (une règle juste, du mauvais côté d'une condition). La fiche découpe donc
+la branche :
+
+```ts
+const debut = ACCUEIL.indexOf('if (shouldReplayLastSearch(');
+const fin = ACCUEIL.indexOf('return;', debut);
+const branche = ACCUEIL.slice(debut, fin);
+for (const poseur of ['setMode(', 'setSort(', 'setWeightKg(', 'setTrust(', 'setFamilies(']) {
+  expect(branche).toContain(poseur);
+}
+expect(branche).not.toMatch(/sort: m\.sort/);   // ← plus l'intention BRUTE
+```
+
+Les deux `indexOf` sont gardés par un `expect` : *`slice(indexOf(x), indexOf(y))`
+sans vérifier le début rend une chaîne VIDE*, qui passe tous les
+`not.toContain` — une fiche verte pour la pire des raisons (D98).
+
+## 7. Pour aller plus loin
+
+- `Number.isFinite` contre `isNaN` :
+  <https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Number/isFinite>
+- D100, D101, D106 dans le registre : les trois lots dont celui-ci ferme les
+  restes — et la démonstration qu'une correction de front se vérifie **sur les
+  deux fronts, le même jour**.
+- D126 : les deux régimes d'une fiche, et pourquoi un écart ouvert ne s'écrit
+  jamais comme l'attendu.
