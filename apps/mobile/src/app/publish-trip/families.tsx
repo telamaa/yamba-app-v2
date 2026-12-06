@@ -24,6 +24,26 @@
  * RG-B-29 — un forfait dont la franchise dépasse la capacité est SUSPENDU :
  * ni envoyé, ni effacé. L'écran le DIT, avec les deux nombres, au lieu de
  * griser un champ sans raison.
+ *
+ * D228 — TROIS CORRECTIONS VENUES DE LA RECETTE DU 05/12.
+ *
+ * ① LES MOTS DU BAGAGE SUIVENT LE MODE. « Soute » et « cabine » sont le
+ *    vocabulaire de l'AVION : un trajet Toulouse → Lyon en voiture proposait
+ *    « Soute 23 kg ». Les franchises (23 et 12 kg) ne bougent pas — ce sont
+ *    des produits vendus, figés dans le contrat et le snapshot —, seuls les
+ *    mots changent (`bagLabelKey`). *Avant de créer une donnée, on vérifie si
+ *    ce qui manque n'est pas un MOT.*
+ *
+ * ② « TOUT ACCEPTÉ » NE DIT PAS CE QU'ON ACCEPTE. La ligne nomme désormais ce
+ *    qui est transporté et porte le lien vers ce qui est INTERDIT — lequel
+ *    existe déjà dans le dépôt (`tripDetail.conditions.prohibited*`), donc on
+ *    le lit au lieu d'en écrire une onzième copie.
+ *
+ * ③ « SUPPLÉMENT » N'ÉTAIT PAS COUPÉ PAR SA LARGEUR mais par un `flex: 1` :
+ *    les trois pastilles se partageaient le tiers exact de la rangée, soit
+ *    ~76 pt de texte pour un mot qui en mesure 78. La rangée se répartit
+ *    maintenant par le CONTENU et retourne à la ligne. *Un gabarit qui divise
+ *    par trois impose au texte le plus long la largeur du plus court.*
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -38,7 +58,13 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { intlTagFor } from '@/lib/number-format';
-import { formatMoneyFromCents, formatPerKg } from '@/lib/pricing-example';
+import {
+  PRICING_EXAMPLE_PARAMS,
+  familySurchargeExtraCents,
+  formatMoneyFromCents,
+  formatPerKg,
+} from '@/lib/pricing-example';
+import { bagLabelKey } from '@/lib/bag-products';
 import { setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import { sauvegarderLeBrouillon } from '@/lib/publish-sauvegarde';
 import {
@@ -62,6 +88,10 @@ const CLE_DE_MODE: Record<FamilyMode, string> = {
 export default function PublishFamiliesScreen() {
   const t = useTranslations('publish');
   const tFamilles = useTranslations('search');
+  // La liste des interdits vit déjà dans la fiche publique du trajet : on la
+  // LIT, on n'en écrit pas une onzième copie (même pratique que les familles,
+  // lues dans `search.families.*` depuis D102).
+  const tTrajet = useTranslations('tripDetail');
   const locale = useLocale();
   const tag = intlTagFor(locale);
   const theme = useTheme();
@@ -115,6 +145,7 @@ export default function PublishFamiliesScreen() {
    * on ne replie jamais une décision déjà prise.
    */
   const [deplie, setDeplie] = useState(refusees > 0 || surtaxees > 0);
+  const [montreInterdits, setMontreInterdits] = useState(false);
   const gainCents = gainSiToutPartCents(draft.prixParKiloEur, draft.capaciteKg);
 
   const souteActif = forfaitActif(draft.forfaitSouteEur, FRANCHISE_SOUTE_KG, draft.capaciteKg);
@@ -132,10 +163,15 @@ export default function PublishFamiliesScreen() {
       onContinueAction={onContinue}>
       {/* Un compte s'écrit au pluriel de sa langue, pas avec « (s) » —
           « 1 refusée(s), 1 avec supplément » était la phrase d'un formulaire
-          administratif. Deux clés ICU, jointes seulement si les deux comptent. */}
+          administratif. Deux clés ICU, jointes seulement si les deux comptent.
+
+          D228 — « Tout accepté » ne disait pas ce qu'on accepte : la phrase
+          nomme ce qui est transporté. Ce n'est PAS un choix à cocher, c'est le
+          résumé de l'état des huit familles — le cadrage l'avait pris pour un
+          choix, ce qui est la preuve qu'il ne se comprenait pas. */}
       <ThemedText type="small" themeColor="textSecondary">
         {refusees === 0 && surtaxees === 0
-          ? t('families.allAccepted')
+          ? t('families.allAccepted', { count: FAMILLES.length })
           : [
               refusees > 0 ? t('families.refusedCount', { count: refusees }) : null,
               surtaxees > 0 ? t('families.surchargedCount', { count: surtaxees }) : null,
@@ -143,6 +179,26 @@ export default function PublishFamiliesScreen() {
               .filter(Boolean)
               .join(' · ')}
       </ThemedText>
+
+      {/* Le lien vers ce qui est INTERDIT. Il n'ouvre pas une page : l'écran de
+          création est un tunnel, et en sortir perdrait le brouillon de vue. Le
+          texte est déplié sur place, lu dans l'espace de noms voisin — la même
+          liste que la fiche publique du trajet, jamais une copie. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: montreInterdits }}
+        onPress={() => setMontreInterdits((ouvert) => !ouvert)}
+        style={({ pressed }) => [styles.bascule, pressed && styles.pressed]}>
+        <Ionicons name="information-circle-outline" size={15} color={Brand.mango} />
+        <ThemedText type="small" style={{ color: Brand.mango }}>
+          {t('families.prohibitedLink')}
+        </ThemedText>
+      </Pressable>
+      {montreInterdits ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {tTrajet('conditions.prohibitedDescription')}
+        </ThemedText>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"
@@ -193,7 +249,22 @@ export default function PublishFamiliesScreen() {
                 })}
               </View>
               {condition.mode === 'SURCHARGE' ? (
-                <NumberStepper
+                <>
+                  {/* D228 — un pourcentage ne se décide pas, il se constate en
+                      monnaie : le MÊME nombre que l'Expéditeur verra. */}
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t('families.surchargeInMoney', {
+                      kg: PRICING_EXAMPLE_PARAMS.exampleWeightKg,
+                      amount: formatMoneyFromCents(
+                        familySurchargeExtraCents(
+                          Math.round((draft.prixParKiloEur ?? 0) * 100),
+                          condition.surchargePct
+                        ),
+                        tag
+                      ),
+                    })}
+                  </ThemedText>
+                  <NumberStepper
                   valeur={t('families.surchargeValue', { pct: condition.surchargePct })}
                   unite=""
                   peutMonter={peutCranerSurcharge(condition.surchargePct, 1)}
@@ -202,9 +273,10 @@ export default function PublishFamiliesScreen() {
                   labelPlus={t('families.stepUpSurcharge')}
                   nomDeLaValeur={t('families.surchargeName', { pct: condition.surchargePct })}
                   onStepAction={(sens) =>
-                    changerSurcharge(famille, cranSurcharge(condition.surchargePct, sens))
-                  }
-                />
+                      changerSurcharge(famille, cranSurcharge(condition.surchargePct, sens))
+                    }
+                  />
+                </>
               ) : null}
             </View>
           );
@@ -221,7 +293,7 @@ export default function PublishFamiliesScreen() {
         <View style={[styles.carteFamille, { borderColor: theme.backgroundElement }]}>
           <LigneForfait
             tag={tag}
-            nom={t('families.checkedBag')}
+            nom={t(`families.bagNames.${bagLabelKey('CHECKED_BAG_23KG', draft.mode)}`)}
             franchiseKg={FRANCHISE_SOUTE_KG}
             valeur={draft.forfaitSouteEur}
             actif={souteActif}
@@ -230,7 +302,7 @@ export default function PublishFamiliesScreen() {
           <View style={[styles.filet, { backgroundColor: theme.backgroundElement }]} />
           <LigneForfait
             tag={tag}
-            nom={t('families.cabinBag')}
+            nom={t(`families.bagNames.${bagLabelKey('CABIN_BAG_12KG', draft.mode)}`)}
             franchiseKg={FRANCHISE_CABINE_KG}
             valeur={draft.forfaitCabineEur}
             actif={cabineActif}
@@ -343,10 +415,22 @@ const styles = StyleSheet.create({
   },
   choix: {
     flexDirection: 'row',
+    // D228 — la rangée RETOURNE À LA LIGNE. À grande police, la troisième
+    // pastille passe dessous, entière, au lieu de couper « Supplément » en
+    // « Supplémen / t ».
+    flexWrap: 'wrap',
     gap: Spacing.two,
   },
   pastille: {
-    flex: 1,
+    // D228 — `flex: 1` divisait la rangée en tiers EXACTS : ~76 pt de texte
+    // pour un mot qui en mesure 78 à la taille de corps par défaut, et le
+    // rapport empire à chaque cran de Dynamic Type. `flexGrow` répartit la
+    // place RESTANTE, `flexBasis: 'auto'` laisse le contenu dire sa largeur,
+    // et `flexShrink: 0` interdit de l'écraser sous sa taille naturelle —
+    // c'est ce dernier qui remplace la coupure par un retour à la ligne.
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: Spacing.two,

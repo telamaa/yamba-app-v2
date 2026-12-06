@@ -118,20 +118,34 @@
     "stepDownSurcharge": "Lower the surcharge",
     "stepUpSurcharge": "Raise the surcharge",
     "surchargeName": "Surcharge of {pct, number}%",
-    "allAccepted": "All accepted",
+    "allAccepted": "You accept all {count, number} allowed families.",
     "refusedCount": "{count, plural, one {# refused} other {# refused}}",
     "surchargedCount": "{count, plural, one {# surcharged} other {# surcharged}}",
     "bagsTitle": "Whole bag",
     "bagsSubtitle": "A flat price for a suitcase.",
-    "checkedBag": "Checked",
-    "cabinBag": "Cabin",
     "bagFranchise": "{kg, number} kg",
     "bagPlaceholder": "Price",
     "bagPerKg": "{value}",
     "bagSuspended": "You need {kg, number} kg of capacity.",
     "bagNone": "No flat rate",
     "adjust": "Adjust",
-    "hide": "Collapse"
+    "hide": "Collapse",
+    "prohibitedLink": "What is never allowed",
+    "surchargeInMoney": "That is {amount} more for a {kg, number} kg parcel.",
+    "bagNames": {
+      "checked": {
+        "neutral": "23 kg bag",
+        "PLANE": "Hold (23 kg)",
+        "TRAIN": "Large suitcase (23 kg)",
+        "CAR": "Boot (23 kg)"
+      },
+      "cabin": {
+        "neutral": "12 kg bag",
+        "PLANE": "Cabin (12 kg)",
+        "TRAIN": "Hand luggage (12 kg)",
+        "CAR": "Cabin space (12 kg)"
+      }
+    }
   },
   "places": {
     "title": "Where you hand over",

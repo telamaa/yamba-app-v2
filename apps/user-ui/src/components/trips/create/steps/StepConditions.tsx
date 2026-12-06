@@ -61,6 +61,7 @@ import {
   SliderField,
 } from "../TripPricingUi";
 import LocationsSection from "../LocationsSection";
+import { bagLabelKey } from "@/lib/bag-products";
 import {
   BILLING_FLOOR_KG,
   PRICING_EXAMPLE_PARAMS,
@@ -167,7 +168,23 @@ export default function StepConditions({
 
   /* ── Résumés des accordéons ── */
   const tag = intlTagFor(isFr ? "fr" : "en");
-  const familiesSummary = summarizeFamilyConditions(draft.familyConditions, isFr) ?? copy.familiesAllAccepted;
+  /**
+   * D228 — le brouillon du site écrit le mode en minuscules (« plane »), le
+   * contrat en majuscules (« PLANE »). La traduction se fait ICI, une fois :
+   * `bagLabelKey` ne connaît que le vocabulaire du CONTRAT, puisqu'il est
+   * dupliqué à l'octet près avec le téléphone, qui n'a que celui-là.
+   */
+  const modeDuTrajet =
+    draft.transportMode === "plane"
+      ? "PLANE"
+      : draft.transportMode === "train"
+        ? "TRAIN"
+        : draft.transportMode === "car"
+          ? "CAR"
+          : null;
+  const familiesSummary =
+    summarizeFamilyConditions(draft.familyConditions, isFr) ??
+    copy.familiesAllAccepted(PARCEL_FAMILIES.length);
   const bagsCount =
     (isBagActive(draft.checkedBag23Price, CHECKED_BAG_KG, draft.capacityKg) ? 1 : 0) +
     (isBagActive(draft.cabinBag12Price, CABIN_BAG_KG, draft.capacityKg) ? 1 : 0);
@@ -316,6 +333,15 @@ export default function StepConditions({
           </div>
         </Accordion>
 
+        {/* D228 — le lien vers ce qui est INTERDIT. Il ne quitte pas le
+            formulaire : le tunnel de création perdrait son brouillon de vue. */}
+        <details className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
+            {copy.prohibitedLink}
+          </summary>
+          <p className="mt-1">{copy.prohibitedList}</p>
+        </details>
+
         {/* ═══ ▸ Bagage entier — forfait (PRC-04) ═══ */}
         <Accordion
           title={copy.bags}
@@ -327,7 +353,7 @@ export default function StepConditions({
           <div className="space-y-2">
             <BagFlatRateRow
               icon={BAG_ICONS.checked}
-              label={copy.checkedBag23}
+              label={copy.bagLabel(bagLabelKey("CHECKED_BAG_23KG", modeDuTrajet))}
               hint={copy.bagConsumes(CHECKED_BAG_KG)}
               equivalent={eqChecked !== null ? copy.bagEquivalent(formatPerKg(eqChecked, tag)) : null}
               disabledReason={capacity < CHECKED_BAG_KG ? copy.bagNeedsCapacity(CHECKED_BAG_KG) : null}
@@ -337,7 +363,7 @@ export default function StepConditions({
             />
             <BagFlatRateRow
               icon={BAG_ICONS.cabin}
-              label={copy.cabinBag12}
+              label={copy.bagLabel(bagLabelKey("CABIN_BAG_12KG", modeDuTrajet))}
               hint={copy.bagConsumes(CABIN_BAG_KG)}
               equivalent={eqCabin !== null ? copy.bagEquivalent(formatPerKg(eqCabin, tag)) : null}
               disabledReason={capacity < CABIN_BAG_KG ? copy.bagNeedsCapacity(CABIN_BAG_KG) : null}

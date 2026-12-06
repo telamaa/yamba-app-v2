@@ -1,8 +1,8 @@
 /**
  * publish-pricing.ts — l'offre du Voyageur : bornes, crans, valeurs d'usage.
  * ===========================================================================
- * Zéro import, comme `publish-trip.ts` : le harnais doit pouvoir lire ces
- * règles sans traverser Metro.
+ * UN SEUL import, et vers un module lui-même pur (`bag-products.ts`, D228) :
+ * le harnais doit pouvoir lire ces règles sans traverser Metro.
  *
  * Les NOMBRES sont ceux du site (`create-trip.config.ts` : `PRICE_PER_KG_RANGE`,
  * `CAPACITY_KG_RANGE`, `CHECKED_BAG_KG`, `CABIN_BAG_KG`) et une fiche les
@@ -18,6 +18,7 @@
  * kilo ») plutôt qu'il n'explore un continuum. D'où un pas-à-pas de 44 pt
  * et des valeurs d'usage — mêmes nombres, mode de parcours natif.
  */
+import { bagActive, bagPerKg } from '@/lib/bag-products';
 
 /* ── Le prix au kilo ───────────────────────────────────────────────────── */
 
@@ -145,22 +146,28 @@ export function gainSiToutPartCents(prixParKiloEur: number | null, capaciteKg: n
 }
 
 /**
- * RG-B-29 — un forfait n'est ACTIF que si son prix est posé ET que la
- * capacité peut contenir la franchise. Sinon il est SUSPENDU : la valeur est
- * mémorisée, mais rien n'est envoyé au serveur (qui la refuserait).
+ * D228 — RG-B-29 (le forfait SUSPENDU) ET LA LECTURE EN €/kg ONT DÉMÉNAGÉ
+ * dans `@/lib/bag-products.ts`, dupliqué à l'octet près avec le site.
+ *
+ * Elles vivaient en DOUBLE — `forfaitActif` ici, `isBagActive` là-bas, même
+ * règle, deux écritures. *Une règle en deux exemplaires n'est pas une règle,
+ * c'est un pari sur le fait qu'on les modifiera ensemble.*
+ *
+ * Les deux noms français restent, et ne font que déléguer : ils sont lus par
+ * trois écrans et quatre fiches, et un renommage de confort n'est pas une
+ * amélioration.
  */
 export function forfaitActif(
   prixEur: number | null,
   franchiseKg: number,
   capaciteKg: number | null
 ): boolean {
-  return prixEur !== null && prixEur > 0 && capaciteKg !== null && capaciteKg >= franchiseKg;
+  return bagActive(prixEur, franchiseKg, capaciteKg);
 }
 
 /** Un forfait lu en €/kg — pour que le Voyageur voie s'il brade ses kilos. */
 export function forfaitParKilo(prixEur: number | null, franchiseKg: number): number | null {
-  if (prixEur === null || prixEur <= 0) return null;
-  return Math.round((prixEur / franchiseKg) * 100) / 100;
+  return bagPerKg(prixEur, franchiseKg);
 }
 
 /* ── Ce qui manque à l'offre ───────────────────────────────────────────── */

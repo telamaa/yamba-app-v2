@@ -6,6 +6,7 @@ import {
   type Fourchette,
   type ZoneDePrix,
 } from "@/lib/price-gauge";
+import { bagActive, bagPerKg } from "@/lib/bag-products";
 import type {
   CategoryCondition,
   Draft,
@@ -208,16 +209,22 @@ export function summarizeFamilyConditions(
   return parts.length === 0 ? null : parts.join(" · ");
 }
 
-/** RG-B-29 — un forfait n'est ACTIF que si son prix > 0 ET que la capacité
- *  peut contenir la franchise. Sinon il est suspendu (valeur mémorisée). */
+/**
+ * D228 — RG-B-29 et la lecture en €/kg ont déménagé dans `@/lib/bag-products`,
+ * dupliqué à l'octet près avec le téléphone. Elles vivaient en DOUBLE
+ * (`isBagActive` ici, `forfaitActif` là-bas) : *une règle en deux exemplaires
+ * n'est pas une règle, c'est un pari sur le fait qu'on les modifiera ensemble.*
+ *
+ * Les deux noms restent et délèguent : le champ du site porte `""` et non
+ * `null` pour « vide », et c'est ICI que la traduction se fait, en un endroit.
+ */
 export function isBagActive(price: number | "", bagKg: number, capacityKg: number | ""): boolean {
-  return typeof price === "number" && price > 0 && typeof capacityKg === "number" && capacityKg >= bagKg;
+  return bagActive(price === "" ? null : price, bagKg, capacityKg === "" ? null : capacityKg);
 }
 
 /** Un forfait bagage lu en €/kg — pour que le Voyageur voie s'il brade. */
 export function bagEquivalentPerKg(price: number | "", kg: number): number | null {
-  if (typeof price !== "number" || price <= 0) return null;
-  return Math.round((price / kg) * 100) / 100;
+  return bagPerKg(price === "" ? null : price, kg);
 }
 
 /**

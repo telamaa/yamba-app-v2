@@ -41,11 +41,23 @@
       "TOYS_CHILDCARE": "Toys & childcare",
       "MISC_ACCESSORIES": "Accessories & misc."
     },
-    "checkedBag": "Checked bag 23 kg",
-    "cabinBag": "Cabin bag 12 kg",
     "estimateShort": "≈ {price} for a {kg, number} kg parcel, all in",
     "priceDetails": "Price details",
-    "refusedFamilies": "Refused families"
+    "refusedFamilies": "Refused families",
+    "bagNames": {
+      "checked": {
+        "neutral": "23 kg bag",
+        "PLANE": "Hold (23 kg)",
+        "TRAIN": "Large suitcase (23 kg)",
+        "CAR": "Boot (23 kg)"
+      },
+      "cabin": {
+        "neutral": "12 kg bag",
+        "PLANE": "Cabin (12 kg)",
+        "TRAIN": "Hand luggage (12 kg)",
+        "CAR": "Cabin space (12 kg)"
+      }
+    }
   },
   "categories": {
     "title": "What {firstName} offers",
