@@ -16156,6 +16156,21 @@ la même façon à l'écran :
 
 Le troisième point est le plus coûteux commercialement : **un bon Voyageur
 devenait invisible dans le tri qui existe pour le mettre en avant.**
+# D236 — Mes envois, dans l'ordre — 06/12/2026
+
+## Le besoin
+
+« Mes envois » n'était pas dans l'ordre. Mesuré sur un Expéditeur à six
+réservations : les dates affichées se succédaient `20/11, 21/11, 16/11, 20/11,
+26/11, 29/11`. Et le **Voyageur**, pour les **mêmes** réservations, voyait le
+bon ordre — les deux côtés d'une même affaire ne se racontaient pas la même
+histoire.
+
+La cause tient en une phrase : la liste était triée sur la date d'**écriture de
+la ligne en base**, jamais montrée à personne, au lieu de la date de **demande**
+que l'écran affiche. Sur le jeu d'essai de recette, où tout est créé d'un bloc,
+ces dates d'écriture sont identiques à la seconde — **la liste n'avait alors
+aucun ordre du tout.**
 # D238 — Un trajet parti n'est plus « En ligne » — 06/12/2026
 
 ## Le besoin
@@ -16206,6 +16221,19 @@ alignait sur la mauvaise valeur. Les deux importent désormais la règle unique.
 **À faire une fois sur la base de recette** (facultatif, le tri n'en dépend
 plus) : `npx tsx --env-file=.env packages/libs/prisma/scripts/backfill-comparable-price.ts`
 pour aligner les trajets existants, ou simplement rejouer `seed-deals.ts`.
+| **RG-TRI-01** | Un tri classe la valeur que l'écran **affiche**. | D235, **appliquée ici aux listes d'activité** |
+| **RG-TRI-08** | Les trois listes de réservations (Mes envois, Mes demandes, demandes d'un trajet) sont triées sur la **date de demande**, la plus récente d'abord — la même clé des deux côtés. | **nouvelle**, appliquée |
+| **RG-TRI-05** | À date égale, l'ordre est **stable** : deux affichages de la même liste donnent le même ordre. | D235, **appliquée ici** |
+| **RG-TRI-09** | Le portefeuille garde son propre ordre : chaque ligne y porte **sa** date (versement, remboursement…), et c'est celle-là qui classe. | **constatée et confirmée** (comportement déjà juste) |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : aucun champ n'est ajouté, aucune donnée réécrite. Le changement
+est une clé de tri, et il prend effet au redémarrage de `deal-service`.
+
+À noter pour la recette : **avant ce lot, l'ordre de « Mes envois » sur un jeu
+d'essai fraîchement rejoué n'était pas reproductible** — ce qui rendait tout
+test de tri sur cet écran sans valeur.
 | **RG-TRJ-01** | « En ligne » ne contient que les trajets **publiés dont le départ est à venir** — c'est-à-dire exactement ceux que les Expéditeurs peuvent trouver. | **nouvelle**, appliquée |
 | **RG-TRJ-02** | Un trajet **en pause** est rangé avec ce qui attend un geste (« À finaliser »), jamais avec ce qui est en ligne. | **nouvelle**, appliquée |
 | **RG-TRJ-03** | Un départ est « passé » **à la fin de son jour de départ**, pas à l'heure exacte : un Voyageur qui part ce matin garde son trajet sous les yeux toute la journée. | **nouvelle**, appliquée |
@@ -16237,6 +16265,14 @@ basculait auparavant en tête de « En ligne ». Il apparaît maintenant dans
 | 7 | Un Voyageur sans aucun avis | il apparaît **après** les Voyageurs notés, et sa carte **n'affiche pas « 0 »** |
 | 8 | Changer de tri en milieu de liste | la liste repart **du début**, jamais sur une page vide |
 | 9 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre, mêmes nombres (le tri est calculé par le serveur) |
+| 1 | Ouvrir **Mes envois** (Expéditeur) | les dates affichées sont **décroissantes**, sans exception |
+| 2 | Ouvrir **Mes demandes** (Voyageur) sur les mêmes réservations | **le même ordre** que l'Expéditeur |
+| 3 | Ouvrir les demandes d'un trajet | même ordre, même clé |
+| 4 | Rafraîchir deux fois de suite | **le même ordre** les deux fois |
+| 5 | Deux réservations demandées à la même seconde | elles ne s'échangent **jamais** entre deux affichages |
+| 6 | Rejouer `seed-deals.ts` puis ouvrir Mes envois | l'ordre est celui des dates — avant, il était arbitraire |
+| 7 | Ouvrir le **portefeuille** | inchangé : chaque ligne reste classée sur **sa** date |
+| 8 | Mêmes gestes sur **le site** et sur **le téléphone** | même ordre (le tri est fait par le serveur) |
 | 1 | Publier un trajet au départ **demain**, ouvrir « Mes trajets » | il est dans **« En ligne »** |
 | 2 | Un trajet publié dont le départ est **hier** | il est dans **« Passés »**, et **pas** en haut de « En ligne » |
 | 3 | Un trajet publié dont le départ est **aujourd'hui** | il est encore **« En ligne »** — toute la journée |
