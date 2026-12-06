@@ -154,5 +154,10 @@ export const BOOKING_REQUEST_ERROR_CODES = [
   "PAYMENT_ALREADY_USED",
   "NEW_ACCOUNT_CAP", // D71 — plafond progressif CNF-06 (details.cap, limit, value)
   "ACCOUNT_DELETED", // A179 — le compte de l'Expéditeur a été effacé pendant la création
+  // D244 / BLO-02 — l'un des deux membres a bloqué l'autre. Le code est le MÊME
+  // dans les deux sens et ne nomme personne : *dire à quelqu'un qu'il a été
+  // bloqué transforme une mise à distance en motif de représailles* (SIG-04).
+  // Il ne porte donc aucun `details` supplémentaire, délibérément.
+  "BLOCKED",
 ] as const;
 export type BookingRequestErrorCode = (typeof BOOKING_REQUEST_ERROR_CODES)[number];

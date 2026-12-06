@@ -1192,6 +1192,32 @@ model TrackingLink {
   revokedAt DateTime?
 }
 
+/**
+ * UserBlock — « ne plus faire affaire avec cette personne » (D244, BLO-01…05).
+ *
+ * Collection NEUVE : la migration est additive et réversible, aucun champ n'est
+ * ajouté à un modèle existant et rien n'est écrit sur `User`.
+ *
+ * Les quatre champs sont REQUIS sans valeur par défaut : le piège §6.5 (un
+ * `null` ne voit pas un champ ABSENT) ne s'applique donc pas ici — il n'y a
+ * aucun filtre nullable à écrire sur cette collection, et aucun document ne
+ * peut devenir inatteignable.
+ *
+ * L'unicité composée rend l'opération IDEMPOTENTE (BLO-03 : un blocage est un
+ * ÉTAT, pas un événement), et l'index sur `blockedUserId` sert la lecture dans
+ * le sens inverse — un blocage mord dans les DEUX sens (BLO-02).
+ */
+model UserBlock {
+  id            String @id @default(auto()) @map("_id") @db.ObjectId
+  blockerUserId String @db.ObjectId
+  blockedUserId String @db.ObjectId
+
+  createdAt DateTime @default(now())
+
+  @@unique([blockerUserId, blockedUserId])
+  @@index([blockedUserId])
+}
+
 model Report {
   id             String @id @default(auto()) @map("_id") @db.ObjectId
   reporterUserId String @db.ObjectId

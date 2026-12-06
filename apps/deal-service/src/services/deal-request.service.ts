@@ -33,6 +33,7 @@ import { cancellationParamsFromSettings } from "./booking-lifecycle";
 import type { SettingsReader } from "@packages/libs/settings";
 import { withWriteConflictRetry } from "../lib/write-conflict-retry";
 import { makeTrustService, type TrustService } from "./trust.service"; // D71
+import { affaireBloquee, type BlocageDb } from "@packages/libs/blocage/load"; // D244
 import {
   BookingDomainEventSchema,
   type CreateBookingRequest,
@@ -133,6 +134,23 @@ function toShipperPricing(quote: ShipperQuote) {
 }
 
 export function makeDealRequestService(provider: PaymentProvider, clock: () => Date = () => new Date(), settings: SettingsReader = platformSettings(), trust: TrustService = makeTrustService({ settings, clock })){
+  /**
+   * BLO-02 — une NOUVELLE affaire est refusée si l'un des deux membres a bloqué
+   * l'autre, dans un sens ou dans l'autre, avec le même code neutre.
+   *
+   * Appelée aux DEUX points d'entrée, et d'abord à celui de l'ARGENT : refuser
+   * seulement à la création du deal poserait l'empreinte bancaire avant de
+   * refuser — c'est exactement le défaut ANO-API-12 corrigé dix lignes plus bas
+   * sur les plafonds. *Un refus certain se prononce avant le paiement.*
+   *
+   * Et le blocage ne touche JAMAIS un deal vivant (BLO-01) : cette garde est au
+   * point de CRÉATION, et nulle part dans le cycle de vie.
+   */
+  async function refuserSiBloques(shipperId: string, carrierId: string): Promise<void> {
+    const bloque = await affaireBloquee(prisma as unknown as BlocageDb, shipperId, carrierId);
+    if (bloque) throw new BookingRequestError("BLOCKED", "A new deal between these members is not possible.");
+  }
+
   return {
     async createPaymentIntent(
       user: RequestingUser,
@@ -141,6 +159,7 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
       const now = clock();
       const trip = await loadTrip(input.tripId);
       checkTripBookable(trip, user.id, now);
+      await refuserSiBloques(user.id, trip.userId); // D244 / BLO-02 — avant l'empreinte
       // D71 — plafonds CNF-06 AVANT d'autoriser l'argent. ANO-API-12 : la valeur déclarée
       // était passée à 0 en dur, donc le plafond DECLARED_VALUE ne pouvait pas se déclencher
       // ici ; il ne tombait qu'à la création du deal, une fois la carte déjà pré-autorisée.
@@ -185,6 +204,7 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
       const now = clock();
       const trip = await loadTrip(input.tripId);
       checkTripBookable(trip, user.id, now);
+      await refuserSiBloques(user.id, trip.userId); // D244 / BLO-02
       await trust.assertWithinCaps(user.id, { declaredValueCents: input.declaredValueCents, weightKg: input.product === "PARCEL" ? input.weightKg ?? null : null }); // D71 — plafonds CNF-06 (valeur déclarée comprise)
       const settingsNow = await settings.get();
       const quote = quoteOr400(trip, input, pricingParamsFromSettings(settingsNow)); // D62
