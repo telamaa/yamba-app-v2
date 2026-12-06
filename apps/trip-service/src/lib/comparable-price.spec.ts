@@ -1,4 +1,4 @@
-import { computeComparablePriceCents } from "./comparable-price";
+import { computeComparablePriceCents } from "@packages/pricing";
 
 /**
  * D81 — le colis de référence pèse 2 kg, mais il est FACTURÉ au plancher (2,3 kg)

@@ -28,7 +28,7 @@ export const SortOptionSchema = z
   .meta({
     id: "SortOption",
     description:
-      "Tri des résultats — DÉFAUT : relevance (D80, flux d'atterrissage localisé : anneaux de proximité à l'ancrage + score qualité ; qualité seule quand `from` est saisi). lowestPrice trie sur comparablePriceCents (D33 : colis de référence 2 kg). Un tri inconnu dégrade sur relevance.",
+      "Tri des résultats — DÉFAUT : relevance (D80, flux d'atterrissage localisé : anneaux de proximité à l'ancrage + score qualité ; qualité seule quand `from` est saisi). D235 — lowestPrice et bestRated classent la valeur AFFICHÉE par la carte (prix total pour le poids demandé, note vivante du Voyageur), sur une fenêtre bornée paginée par curseur-offset `o:<n>` comme relevance ; earliest reste paginé par curseur de document. Un tri inconnu dégrade sur relevance.",
   });
 
 export const ProximityRingSchema = z
