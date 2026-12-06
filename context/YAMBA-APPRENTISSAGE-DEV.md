@@ -36048,3 +36048,191 @@ C'est la même famille que le piège du bundle servi (D102) et celui de l'alias
 webpack rappelé plus haut : **le vert qu'on lit n'est pas toujours celui qu'on
 croit mesurer** — il faut savoir, chaque fois, *quelle* commande vient
 réellement de s'exécuter.
+
+---
+
+# D241 — Lire un écran en se demandant ce qu'il DEMANDE de croire
+
+> Chapitre du lot `feat/comparer-suppose-de-montrer`. La leçon centrale n'est
+> pas une technique : c'est une **question à poser à tout formulaire**.
+
+## 1. La question qui a trouvé le défaut
+
+L'écran de prise en charge demande cinq confirmations. La première :
+
+> « Le contenu correspond à la déclaration »
+
+La question à poser devant toute case à cocher :
+
+> **Qu'est-ce que l'utilisateur doit AVOIR SOUS LES YEUX pour répondre
+> honnêtement ?**
+
+Ici : la déclaration. Compté dans le fichier :
+
+```sh
+grep -c "parcel\|description\|photoUrls\|declaredValue" pickup.tsx   # → 0
+```
+
+> **On ne demande pas de comparer ce qu'on ne montre pas : on demande de
+> signer.**
+
+Et le réflexe suivant, que ce dépôt a payé quatre fois : **aller voir le
+jumeau.** Le site affichait tout — catégorie, poids, valeur, description,
+photos — avec une invite à comparer, et sur grand écran la carte **collée au
+défilement**.
+
+> **Quand deux fronts divergent, le pire n'est pas la divergence : c'est
+> qu'elle penche du côté où le geste a lieu.** Le téléphone est l'écran qu'on
+> tient debout, dans un hall de gare, colis ouvert entre les mains.
+
+## 2. Le jeu d'essai savait déjà
+
+```ts
+// mes-demandes.spec.ts — depuis le premier jour
+parcel: { categoryFamily: 'CLOTHES_TEXTILE', declaredValueCents: 12000 },
+```
+
+Ce `12000` n'était lu par rien. En ajoutant les quatre champs à la projection,
+la fiche `toEqual` a rougi en annonçant `valeurDeclareeCents: 12000` là où
+j'attendais `null` — **la fixture était la preuve du défaut.**
+
+> *Un jeu d'essai qui porte une valeur que rien ne lit dit, à qui le regarde,
+> que le code jette quelque chose.*
+
+Corollaire de méthode : un `toEqual` sur **l'objet entier** vaut mieux qu'une
+série de `toBe` champ par champ. Il rougit quand un champ **apparaît**, ce qui
+est exactement ce qu'on veut d'une projection servie à un écran.
+
+## 3. Rendre une exigence tenue par le COMPILATEUR
+
+Comment empêcher qu'un sixième point d'inspection arrive demain sans sa preuve ?
+
+```ts
+export const PREUVE_DE_CHAQUE_POINT: Readonly<Record<PointAProuver, ChampDeLaDeclaration>> = {
+  CONTENT_MATCHES: 'description',
+  WEIGHT_OK: 'poids',
+  NO_FORBIDDEN: 'categorie',
+  PACKAGING_OK: 'photos',
+  ITEMS_IDENTIFIED: 'photos',
+};
+```
+
+Un `Record<Union, …>` est **exhaustif** : il ne compile pas si une clé de
+l'union manque. C'est la forme de D105 (le `BackButton` sans prop `size`)
+appliquée à une checklist.
+
+Et deux fiches complètent ce que le typage ne dit pas :
+
+```ts
+it('chaque preuve est un champ RÉEL de la déclaration', …)   // sinon case injustifiable
+it('la valeur et le lieu ne prouvent AUCUN point', …)         // ils servent autre chose
+```
+
+La seconde est inhabituelle : **elle épingle une absence voulue.** Sans elle,
+quelqu'un « compléterait » la table par symétrie, et l'écran ferait croire que
+la valeur déclarée coche quelque chose.
+
+## 4. Deux zéros, deux traitements — et il faut l'écrire
+
+```ts
+if (typeof kg === 'number' && Number.isFinite(kg) && kg > 0) …        // poids
+if (typeof cents === 'number' && Number.isFinite(cents) && cents >= 0) … // valeur
+```
+
+Le `>` et le `>=` à deux lignes d'écart ressemblent à une étourderie. Ils n'en
+sont pas :
+
+| | zéro signifie | donc |
+|---|---|---|
+| poids | une donnée absente ou fausse | **ne pas afficher** |
+| valeur déclarée | « ça ne vaut rien » | **afficher** |
+
+> *Lire deux lignes voisines ensemble : toute différence est soit une décision,
+> soit un bug* (A224 lot 4). Quand c'est une décision, **deux fiches voisines**
+> la nomment — sinon la prochaine relecture « corrigera » l'asymétrie.
+
+`Number.isFinite` et non `!isNaN` : `Infinity` passe le second, et un
+« Infinity kg » au moment de peser un colis est pire qu'un silence.
+
+## 5. Une image trop petite n'est pas une image
+
+Le site affiche des vignettes ; le réflexe serait d'en afficher aussi. Mais
+l'usage demandé est de **comparer un objet réel à sa photo**.
+
+> **Une image trop petite pour l'usage qu'on en demande n'est pas une image,
+> c'est un indicateur de présence.**
+
+D'où trois choix, chacun contre un réflexe :
+
+```tsx
+<Modal …>                      // et non une route : on revient d'un REGARD
+  <Image contentFit="contain"/>  // et non "cover" : rogner cacherait peut-être
+</Modal>                         //                 ce qu'on cherche
+```
+
+Le `Modal` protège aussi l'état : une route aurait pu démonter l'écran et perdre
+les cases cochées. *Le choix du conteneur n'est pas un détail d'implémentation :
+il décide de ce qui survit.*
+
+## 6. Quand trois recensements vous attrapent le même jour
+
+Trois fiches écrites pour d'autres lots ont rougi sur ce code, et **les trois
+avaient raison** :
+
+| fiche | ce qu'elle a vu | la vraie leçon |
+|---|---|---|
+| `rangee-qui-defile` | ma `ScrollView` horizontale n'utilisait pas le gabarit maison | le gabarit **était la bonne réponse** : une rangée de photos doit atteindre le bord de l'écran, sinon rien ne dit qu'il y en a d'autres |
+| `couleurs` | un noir écrit en dur | il **reste**, mais comme **exception nommée avec sa raison** : une visionneuse n'est pas une surface du thème |
+| `nombres-dans-la-langue` | mon gabarit i18n portait `{kg}` **nu** | un nombre interpolé sans formatage s'écrit « 1.5 » en français (D108) |
+
+Plus une quatrième, en typage : `carrefour.spec.ts` ne compilait plus, parce que
+son jeu d'essai devait porter les quatre nouveaux champs.
+`TypeScript (fiches de test)` est le **seul** des neuf contrôles à voir cela.
+
+> **Trois gardes écrites pour d'autres lots ont attrapé trois défauts du mien le
+> jour même. C'est exactement ce qu'on achète en écrivant un recensement plutôt
+> qu'un seuil** — un seuil de couverture n'aurait rien dit d'un `{kg}` nu.
+
+### Et la bonne réaction devant un recensement rouge
+
+Trois issues, dans cet ordre de préférence :
+
+1. **se conformer** (le gabarit de la rangée) — le recensement avait raison sur
+   le fond ;
+2. **s'inscrire en exception, avec sa raison** (le noir) — la règle ne couvre
+   pas ce cas, et on le dit ;
+3. **changer la règle** — jamais sans mesurer d'abord les autres usages.
+
+Ce qu'il ne faut **pas** faire : désactiver la fiche. *Un faux positif dans un
+balayage coûte autant qu'un trou, parce qu'on finit par le désactiver* (D110) —
+mais ici il n'y avait aucun faux positif.
+
+## 7. Une clé calculée n'est vue par personne
+
+```tsx
+t(`declared.${ligne.champ}`)
+```
+
+Ni `tsc` (un gabarit se type toujours), ni le contrôle i18n de la CI (il compare
+FR et EN **entre eux**, donc deux dictionnaires également incomplets passent).
+Une clé absente ferait lire **le chemin de la clé** au Voyageur, debout, au
+moment de décider s'il prend un colis — le défaut de D83.
+
+D'où une fiche qui lit les deux dictionnaires et exige une entrée par champ, **y
+compris les variables des gabarits** :
+
+```ts
+expect(d.declaredTitle).toContain('{name}');
+expect(d.declaredTitleNoName).not.toContain('{name}');  // ← la version SANS nom
+```
+
+La seconde assertion est celle qu'on oublie : une phrase de repli qui porte
+encore sa variable affiche « Ce que {name} a déclaré » à l'écran.
+
+## 8. Pour aller plus loin
+
+- `Record<Union, T>` et l'exhaustivité :
+  <https://www.typescriptlang.org/docs/handbook/2/mapped-types.html>
+- D102 dans le registre : la première fois que ce dépôt a payé un contrat lu
+  d'un seul côté — ce lot en est la **septième** forme.
+- D83 : la clé calculée absente, et ce qu'elle fait lire à l'utilisateur.

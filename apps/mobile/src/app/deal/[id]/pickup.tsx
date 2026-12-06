@@ -43,11 +43,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
 import { IdentityGate } from '@/components/identity-gate';
 import { PhotoShelf } from '@/components/photo-shelf';
+import { VignettesDePhotos } from '@/components/vignettes-de-photos';
 import { Action, Choice, Notice, Section } from '@/components/shipment/shipment-kit';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -56,6 +57,9 @@ import { usePhotos } from '@/hooks/use-photos';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
+import { declarationAComparer } from '@/lib/declaration-a-comparer';
+import { formatParcelKg } from '@/lib/parcel-weight';
+import { formatAmountFromCents } from '@/lib/pricing-example';
 import {
   MauvaisRoleError,
   laDemande,
@@ -86,6 +90,13 @@ type Etat =
 function PriseEnChargeContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useTranslations('pickup');
+  /**
+   * D241 — le mot du colis vit dans `myDeals` (`families.*` / `categories.*`),
+   * et on l'y LIT plutôt que de recopier seize clés dans ce dictionnaire-ci.
+   * *Une clé recopiée dans deux namespaces est une clé qui va diverger.*
+   */
+  const tColis = useTranslations('myDeals');
+  const locale = useLocale();
   const theme = useTheme();
   const topInset = useTopInset();
   const insets = useSafeAreaInsets();
@@ -290,6 +301,17 @@ function PriseEnChargeContent() {
 
   const { demande } = etat;
   const prenom = demande.expediteur.split(' ')[0] ?? '';
+  // D241 — la référence de comparaison, calculée par la règle pure : les champs
+  // absents sont RETIRÉS, pas rendus vides (une étiquette suivie d'un tiret
+  // occupe la place de ce qui informe, et cet écran tient dans une main).
+  const lignesDeLaDeclaration = declarationAComparer({
+    colis: demande.colis === null ? null : demande.colis.code,
+    poidsKg: demande.poidsKg,
+    valeurDeclareeCents: demande.valeurDeclareeCents,
+    description: demande.description,
+    photos: demande.photosDeclarees,
+    lieuDeRemise: demande.lieuDeRemise,
+  });
   const manque = montrerLesManques ? phraseDuManque() : null;
 
   return (
@@ -304,6 +326,69 @@ function PriseEnChargeContent() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.intro}>
               {prenom.length > 0 ? t('intro', { name: prenom }) : t('introNoName')}
             </ThemedText>
+
+            {/* ── D241 — CE QUE L'EXPÉDITEUR A DÉCLARÉ ─────────────────────
+                LA RÉFÉRENCE DE COMPARAISON, ET ELLE PASSE AVANT LES CASES.
+
+                Le premier point de la checklist demande « le contenu correspond
+                à la déclaration » : cet écran ne montrait NI la description, NI
+                la valeur déclarée, NI les photos de l'Expéditeur, NI le lieu
+                convenu. *On ne demande pas de comparer ce qu'on ne montre pas :
+                on demande de signer.*
+
+                Le serveur servait tout cela depuis toujours ; c'est la
+                projection du téléphone qui le jetait (septième forme de D102).
+                Le site, lui, l'affichait déjà — et sur grand écran la carte
+                reste collée au défilement.
+
+                Placée AVANT la checklist : une référence posée après les cases
+                se lit après les avoir cochées, c'est-à-dire jamais. */}
+            {lignesDeLaDeclaration.length > 0 ? (
+              <Section
+                title={
+                  prenom.length > 0
+                    ? t('declaredTitle', { name: prenom })
+                    : t('declaredTitleNoName')
+                }>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('declaredWhy')}
+                </ThemedText>
+                {lignesDeLaDeclaration.map((ligne) => {
+                  if (ligne.champ === 'photos') {
+                    return (
+                      <VignettesDePhotos
+                        key="photos"
+                        urls={ligne.urls}
+                        textes={{
+                          vignette: (rang, total) => t('declaredPhoto', { rang, total }),
+                          fermer: t('declaredPhotoClose'),
+                        }}
+                      />
+                    );
+                  }
+                  return (
+                    <View key={ligne.champ} style={styles.ligneDeclaree}>
+                      <ThemedText type="small" themeColor="textSecondary" style={styles.etiquette}>
+                        {t(`declared.${ligne.champ}`)}
+                      </ThemedText>
+                      <ThemedText type="small" style={styles.valeurDeclaree}>
+                        {ligne.champ === 'categorie'
+                          ? tColis(
+                              `${demande.colis?.source === 'famille' ? 'families' : 'categories'}.${ligne.cle}`
+                            )
+                          : ligne.champ === 'poids'
+                            ? t('declaredKg', { weight: formatParcelKg(ligne.kg, locale) })
+                            : ligne.champ === 'valeur'
+                              ? `${formatAmountFromCents(ligne.cents, locale)} ${demande.devise}`
+                              : ligne.champ === 'description'
+                                ? ligne.texte
+                                : ligne.nom}
+                      </ThemedText>
+                    </View>
+                  );
+                })}
+              </Section>
+            ) : null}
 
             {/* ── Les cinq vérifications ───────────────────────────────── */}
             <Section title={t('checklistTitle')}>
@@ -556,6 +641,11 @@ export default function PriseEnChargeScreen() {
 }
 
 const styles = StyleSheet.create({
+  // D241 — l'étiquette au-dessus, la valeur en dessous : à cette largeur, deux
+  // colonnes couperaient une description de deux lignes.
+  ligneDeclaree: { gap: 2 },
+  etiquette: { textTransform: 'uppercase', letterSpacing: 0.4 },
+  valeurDeclaree: { lineHeight: 20 },
   ecran: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   colonne: { flex: 1, maxWidth: MaxContentWidth },
   remplit: { flex: 1 },

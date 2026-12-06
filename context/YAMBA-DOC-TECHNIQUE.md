@@ -39463,3 +39463,126 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+
+---
+
+# D241 — Comparer suppose de montrer — 06/12/2026
+
+> Branche `feat/comparer-suppose-de-montrer`. **Lot 1 du chantier « prise en
+> charge »** — deuxième item de l'ordre d'implémentation demandé. **Téléphone
+> uniquement : le site n'avait rien à corriger**, et c'est le constat du lot.
+
+## Ce qui a été lu
+
+L'écran de prise en charge (D115) demande au Voyageur de cocher cinq points.
+Le premier est `CONTENT_MATCHES` — **« le contenu correspond à la
+déclaration »**. Compté dans `pickup.tsx` : **zéro occurrence** de `parcel`,
+`description`, `photoUrls` ou `declaredValue`.
+
+> **On ne demande pas de comparer ce qu'on ne montre pas : on demande de
+> signer.**
+
+### Et le site le montrait déjà
+
+`PickupDeclaredCard.tsx` sert la catégorie, le poids, la valeur déclarée, la
+description **et les photos**, avec une invite à comparer — et sur grand écran
+la carte reste **collée au défilement** pendant toute la vérification.
+
+> **Quand deux fronts divergent, le pire n'est pas la divergence : c'est
+> qu'elle penche du côté où le geste a lieu.** Le téléphone est l'écran qu'on
+> tient debout, dans un hall de gare, colis ouvert entre les mains.
+
+## La cause, pour la septième fois
+
+Le serveur sert tout cela à la vue Voyageur depuis toujours
+(`toParcelSnapshot`, et `pickupPlace` révélé dès `ACCEPTED` par D232). La
+projection du téléphone n'en gardait que la famille et le poids : **le reste
+traversait le réseau et mourait au `JSON.parse`** — et la phrase était **déjà
+écrite dans ce fichier**, trois champs plus bas, pour `peutNoter`.
+
+### Et la preuve était dans la fiche
+
+```ts
+// mes-demandes.spec.ts, jeu d'essai, depuis le premier jour
+parcel: { categoryFamily: 'CLOTHES_TEXTILE', declaredValueCents: 12000 },
+```
+
+Personne ne le lisait. Le voir apparaître dans le `toEqual` de la projection est
+**la mesure du défaut**.
+
+> *Un jeu d'essai qui porte une valeur que rien ne lit dit, à qui le regarde,
+> que le code jette quelque chose.*
+
+## Chaque point d'inspection a sa preuve, et le typage l'exige
+
+```ts
+export const PREUVE_DE_CHAQUE_POINT: Readonly<Record<PointAProuver, ChampDeLaDeclaration>> = {
+  CONTENT_MATCHES: 'description',
+  WEIGHT_OK: 'poids',
+  NO_FORBIDDEN: 'categorie',
+  PACKAGING_OK: 'photos',
+  ITEMS_IDENTIFIED: 'photos',
+};
+```
+
+Le `Record` est **exhaustif par le typage** : ajouter un sixième point sans dire
+ce qui le prouve **ne compile pas** — forme de D105 appliquée à une checklist.
+
+Les photos prouvent **deux** points (l'emballage se regarde ; identifier les
+objets, c'est les retrouver un par un sur les clichés). **La valeur et le lieu
+ne prouvent rien** : ils servent la responsabilité et le rendez-vous, et les
+ranger comme des preuves ferait croire qu'ils cochent.
+
+Et les points sans preuve **nuancent l'invite, ils ne bloquent pas** : *un colis
+refusé faute d'une photo de déclaration, c'est un Expéditeur puni pour une
+donnée manquante côté serveur.*
+
+## Deux zéros, deux traitements — délibérément
+
+| | affiché ? | pourquoi |
+|---|---|---|
+| poids = 0 | **non** | ce n'est pas un colis |
+| valeur déclarée = 0 | **oui** | l'Expéditeur a dit « ça ne vaut rien », et c'est une information pour qui engage sa responsabilité |
+
+Deux fiches voisines le disent, pour qu'une relecture lise **une décision** et
+non une incohérence.
+
+## Les vignettes s'agrandissent, et c'est le sujet
+
+Une vignette de 84 pt ne sert pas à comparer un colis : elle sert à savoir
+**qu'il y a une photo**.
+
+> **Une image trop petite pour l'usage qu'on en demande n'est pas une image,
+> c'est un indicateur de présence.**
+
+D'où le plein écran au toucher, en `contain` et non `cover` (rogner cacherait
+peut-être ce qu'on cherche), dans un `Modal` et non une route — *on revient d'un
+regard, pas d'une navigation*, et l'écran ne doit pas perdre son état de
+checklist pour une photo.
+
+## Trois recensements du dépôt ont rougi — et ils avaient raison trois fois
+
+| recensement | ce qu'il a trouvé | ce qui a été fait |
+|---|---|---|
+| `rangee-qui-defile` | ma rangée horizontale ne passait pas par le gabarit maison | elle y passe — et c'était le bon choix : une rangée de photos doit atteindre le **bord**, sinon rien ne dit qu'il y en a d'autres |
+| `couleurs` | le noir du plein écran écrit en dur | **exception nommée avec sa raison** : une visionneuse n'est pas une surface du thème, et un fond clair change la perception des couleurs — précisément ce qu'on demande de juger |
+| `nombres-dans-la-langue` | mon gabarit portait un `{kg}` **nu** | il porte `{weight}`, formaté par `formatParcelKg` (D108) — un `{kg}` nu aurait écrit « 1.5 » en français |
+
+> **Trois gardes écrites pour d'autres lots ont attrapé trois défauts du mien le
+> jour même : c'est exactement ce qu'on achète en écrivant un recensement plutôt
+> qu'un seuil.**
+
+Et une quatrième l'a attrapé en typage : `carrefour.spec.ts` ne compilait plus,
+parce que son jeu d'essai devait porter les quatre nouveaux champs.
+`TypeScript (fiches de test)` est le seul des neuf contrôles à voir cela.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 524 / 158** |
+| plateforme | 6 988 | **7 018** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| i18n (miroir FR/EN) | ✓ | **✓** |
+| user-ui | 977 / 60 | **inchangé — le site n'avait rien à corriger** |
