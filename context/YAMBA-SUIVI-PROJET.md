@@ -1030,3 +1030,48 @@ bloqués dans les réglages, et le retrait du geste de réservation sur la page
 publique d'un membre bloqué (BLO-07). **Le serveur refuse donc avant que
 l'interface n'explique, le temps d'un lot** — c'est dit, et le refus est nommé
 dans les quatre dictionnaires.
+
+## 07/12/2026 — correction trouvée en auditant : `fix/le-relais-du-site-lisait-a-cote` (D246)
+
+**Un écran livré le 05/12 ne proposait rien depuis le 05/12.** Trouvé en
+préparant le lot 3 du chantier « adresses », donc en regardant tout autre chose.
+
+`places-relay.ts` lisait `items` / `mainText` ; le serveur envoie
+`suggestions` / `main` — ce que le **téléphone** lit depuis A211. `reponse.items`
+valait toujours `undefined`, donc l'autocomplétion du lieu d'échange du site
+rendait une liste vide, affichée comme « aucun lieu ne correspond ».
+
+**Et ses vingt fiches encodaient la même erreur** : elles fabriquaient la
+réponse du serveur avec les mêmes faux noms. *Une fiche qui fabrique elle-même
+la réponse du serveur ne vérifie pas le contrat : elle vérifie qu'elle est
+d'accord avec elle-même.*
+
+La garde qui aurait attrapé ça **existait pour l'autre route** (le détail d'un
+lieu, D239, confronté au contrat dans les deux sens). *Une garde écrite pour une
+route ne garde pas sa voisine.*
+
+| | |
+|---|---|
+| user-ui | **1 014 / 62** (+6) |
+| typecheck | 11/11 |
+| contre-essais | 2/2 rouges (faux noms remis · émission de `countryCode` retirée) |
+
+**Trouvé dans le même audit, corrigé ici** : le serveur validait `countryCode`
+depuis D178 (avec un refus soigné de l'alpha-3) et **aucun client du site ne
+l'envoyait** — D101 mot pour mot.
+
+**Nommé, non fait** : le lot 3 lui-même (porter les **dix** montages de
+`CityAutocomplete` sur le relais, faire disparaître `lib/googlePlaces.ts`,
+`lib/googleMaps.ts`, la dépendance `@googlemaps/js-api-loader` et la clé
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` du bundle client). L'audit de ce lot a aussi
+mesuré **trois choses mortes** dans `CityAutocomplete` : `regionBias` (prop
+câblée en cinq endroits, **zéro appelant**), `cityCode` (**toujours `null`**), et
+`extractPlaceDetails` (le client analyse les `addressComponents` de Google que
+le serveur découpe déjà depuis D239).
+
+### Ce qui n'est PAS vérifié
+
+| | |
+|---|---|
+| **L'écran** | le champ corrigé **n'a pas été vu** dans un navigateur : la correction est un nom de champ, gardée par une confrontation au contrat et deux contre-essais, mais *un correctif d'interface non regardé n'est pas un correctif* (D107) |
+| **Le vrai Google** | aucune clé appelée : le relais n'a pas été joué contre l'API réelle |

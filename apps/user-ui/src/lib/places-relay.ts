@@ -78,8 +78,27 @@ export function nouveauJetonDeSession(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * La réponse du relais, **aux noms du contrat** (`PlaceAutocompleteResponse`).
+ *
+ * ── D246 — CE TYPE ÉTAIT FAUX, ET RIEN NE LE DISAIT ─────────────────────────
+ * Il déclarait `items?: { mainText, secondaryText, placeId }[]`. Le serveur
+ * envoie `{ suggestions: [{ main, secondary, placeId }] }` — c'est ce que le
+ * téléphone lit depuis A211, et c'est ce que le contrat Zod déclare.
+ *
+ * Conséquence, vécue du 05/12 au 07/12 : `reponse.items` valait toujours
+ * `undefined`, donc **l'autocomplétion du lieu d'échange ne proposait jamais
+ * rien** — et l'écran lisait cette liste vide comme « aucun lieu ne
+ * correspond », c'est-à-dire exactement la confusion que ce module avait été
+ * écrit pour éviter.
+ *
+ * *Un type optionnel sur une donnée qui vient du réseau transforme une erreur
+ * de nom en silence* : `items?` ne pouvait pas échouer, il pouvait seulement
+ * être vide. Les champs restent optionnels — un serveur plus ancien existe —
+ * mais une fiche confronte désormais ces NOMS au contrat lui-même.
+ */
 type ReponseDuRelais = {
-  items?: { mainText?: string; secondaryText?: string; placeId?: string }[];
+  suggestions?: { main?: string; secondary?: string; placeId?: string }[];
 };
 
 /**
@@ -92,7 +111,7 @@ type ReponseDuRelais = {
  */
 export async function suggererDesLieux(
   saisie: string,
-  options: { langue: string; jetonDeSession: string; genre?: string }
+  options: { langue: string; jetonDeSession: string; genre?: string; codePays?: string | null }
 ): Promise<ResultatDeSuggestion> {
   const texte = saisie.trim();
   if (texte.length < MIN_CARACTERES) return { statut: "ok", items: [] };
@@ -103,14 +122,29 @@ export async function suggererDesLieux(
     sessionToken: options.jetonDeSession,
   });
   if (options.genre) query.set("genre", options.genre);
+  /**
+   * D246 / D178 — la RESTRICTION par pays, que le serveur validait déjà et
+   * qu'aucun client du site ne savait émettre.
+   *
+   * *Un contrat se vérifie dans les DEUX sens : ce que le client sait LIRE, et
+   * ce qu'il sait ÉMETTRE* (D101/D102). Ici le serveur refuse explicitement un
+   * code à trois lettres (400 `INVALID_QUERY`) — un soin qui ne servait à
+   * personne, faute d'appelant.
+   *
+   * Deux lettres exactement, sinon on n'envoie RIEN : un filtre mal formé
+   * ferait un 400 sur la frappe, et *un filtre ignoré se lit comme « aucune
+   * ville ne correspond »*.
+   */
+  const codePays = options.codePays?.trim() ?? "";
+  if (/^[A-Za-z]{2}$/.test(codePays)) query.set("countryCode", codePays.toLowerCase());
 
   try {
     const reponse = await apiFetch<ReponseDuRelais>(`/places/autocomplete?${query.toString()}`);
     return {
       statut: "ok",
-      items: (reponse.items ?? []).map((item) => ({
-        nom: (item.mainText ?? "").trim(),
-        contexte: (item.secondaryText ?? "").trim(),
+      items: (reponse.suggestions ?? []).map((item) => ({
+        nom: (item.main ?? "").trim(),
+        contexte: (item.secondary ?? "").trim(),
         placeId: (item.placeId ?? "").trim(),
       })),
     };

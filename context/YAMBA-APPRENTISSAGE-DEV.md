@@ -37950,3 +37950,157 @@ suivante.
   sur son existence (règle 403/404 du dépôt) et un lien partagé cesserait de
   fonctionner sans raison dicible. Un 404 apprendrait au visiteur bloqué qu'il
   l'est — ce que BLO-02 interdit.
+
+# D246 — Pourquoi une fiche qui simule le serveur ne prouve rien
+
+> Chapitre du lot `fix/le-relais-du-site-lisait-a-cote`. Un seul sujet, et c'est
+> le plus utile de la semaine : **la différence entre tester son code et tester
+> un contrat**.
+
+## 1. Le défaut, et le fait qu'il était certifié
+
+```ts
+// ce que le module déclarait
+type ReponseDuRelais = { items?: { mainText?: string; secondaryText?: string; placeId?: string }[] };
+
+// ce que le serveur envoie
+{ suggestions: [{ main: "Gare de Lyon", secondary: "75012 Paris", placeId: "ChIJ…" }] }
+```
+
+`reponse.items` valait toujours `undefined` ; `?? []` en faisait une liste vide.
+L'autocomplétion ne proposait **jamais rien**, pendant deux jours, avec **vingt
+fiches vertes**.
+
+Voici l'une de ces vingt :
+
+```ts
+appel.mockResolvedValue({ items: [{ mainText: "  Gare  ", placeId: " ChIJ " }] });
+const resultat = await suggererDesLieux("gare", { … });
+expect(resultat.items[1]).toEqual({ nom: "Gare", contexte: "", placeId: "ChIJ" });
+```
+
+Elle est **impeccable** : elle vérifie le `trim`, la normalisation des champs
+absents, l'ordre. Et elle ne peut pas découvrir le défaut, parce que **c'est
+elle qui a inventé la forme de l'entrée**.
+
+> **Une fiche qui fabrique elle-même la réponse du serveur ne vérifie pas le
+> contrat : elle vérifie qu'elle est d'accord avec elle-même.**
+
+## 2. Deux familles de tests, et il faut les deux
+
+| ce qu'on veut savoir | la forme du test |
+|---|---|
+| « mon code traite-t-il correctement cette entrée ? » | une **doublure** (`mock`) — on fabrique l'entrée |
+| « cette entrée est-elle celle que je recevrai ? » | une **confrontation au contrat** — on ne fabrique rien |
+
+La première est celle qu'on écrit spontanément. La seconde est celle qui
+attrape les erreurs de nom, de casse, de pluriel, de structure. **Une doublure
+ne peut pas se tromper**, et c'est exactement son problème.
+
+## 3. Comment écrire la seconde sans importer le contrat
+
+Le contrat vit dans un paquet partagé ; l'importer depuis le front créerait une
+dépendance de **build** (D93), et le programme Metro du téléphone ne déclare
+même pas ce paquet. On lit donc le **texte** :
+
+```ts
+function nomsDuBloc(source: string, ancre: string, fin: string): string[] {
+  const debut = source.indexOf(ancre);
+  expect(debut).toBeGreaterThanOrEqual(0);     // ← sans ça, la tranche serait VIDE
+  const borne = source.indexOf(fin, debut);
+  expect(borne).toBeGreaterThan(debut);
+  const bloc = source.slice(debut, borne)
+    .replace(/\/\*[\s\S]*?\*\//g, "")           // les commentaires CITENT des noms
+    .replace(/\/\/[^\n]*/g, "");
+  return [...bloc.matchAll(/^\s{2,4}([a-zA-Z][a-zA-Z0-9]*)\??\s*:/gm)].map((m) => m[1]).sort();
+}
+
+expect(nomsDuBloc(contrat, "export const PlaceAutocompleteResponseSchema", ".strict()"))
+  .toEqual(nomsDuBloc(moduleDuSite, "type ReponseDuRelais = {", "\n};"));
+```
+
+**Trois détails qui comptent, et chacun a été payé dans ce dépôt :**
+
+1. **les deux `expect` sur les bornes.** `slice(indexOf(x), indexOf(y))` sans
+   vérifier les positions rend une chaîne **vide** quand l'ancre a bougé — et
+   une chaîne vide passe tous les `not.toContain` (D98, « une fiche verte pour
+   la pire des raisons »).
+2. **le dépouillement des commentaires.** Ils citent des noms de champs pour les
+   expliquer : une fiche qui compte doit compter des **déclarations**.
+3. **le `.sort()`.** On compare des ENSEMBLES de noms, pas un ordre : réordonner
+   un schéma n'est pas un défaut.
+
+## 4. Et la garde existait… pour l'autre route
+
+Le plus instructif : cette fiche contenait **déjà** une confrontation au
+contrat — pour la route du **détail** d'un lieu, écrite par D239, dans les deux
+sens, et verte à raison.
+
+Personne n'avait écrit la même chose pour l'**autocomplétion**.
+
+> **Une garde écrite pour une route ne garde pas sa voisine.**
+
+**Technique de relecture à en tirer** : quand on trouve une bonne garde dans un
+fichier, la question suivante n'est pas « est-elle correcte ? » mais
+« **que ne couvre-t-elle pas ?** ». Ici : deux routes, une garde.
+
+## 5. Ce qui a caché le défaut : une collision de noms
+
+```ts
+export type ResultatDeSuggestion = { statut: "ok"; items: SuggestionDeLieu[] } | …
+//                                                 ^^^^^ la SORTIE, correcte
+type ReponseDuRelais = { items?: … };
+//                       ^^^^^ l'ENTRÉE, fausse
+```
+
+Une relecture voyait `items` partout, et n'avait aucune raison de douter.
+
+> **Quand un même mot nomme l'entrée et la sortie d'une fonction, une erreur sur
+> l'un se lit comme une cohérence.**
+
+Et le champ était **optionnel**. `items?` ne pouvait pas échouer : il pouvait
+seulement être vide. *Un champ optionnel sur une donnée venue du réseau
+transforme une erreur de nom en silence* — c'est la contrepartie de la
+tolérance, et il faut la payer avec une confrontation au contrat.
+
+## 6. Qui a raison, quand deux clients divergent ?
+
+Le téléphone lisait `suggestions` / `main` **depuis A211** et fonctionnait. Le
+site lisait `items` / `mainText` depuis le 05/12.
+
+> **On cherche qui marche avant de décider qui a tort.**
+
+Une fiche l'inscrit, pour que le prochain lecteur sache où est la référence :
+
+```ts
+expect(telephone).toContain("{ suggestions: CitySuggestion[] }");
+expect(telephone).not.toContain("mainText");
+```
+
+## 7. L'autre moitié d'un contrat : ce qu'un client sait ÉMETTRE
+
+Le même audit a trouvé que le serveur validait un paramètre `countryCode`
+depuis D178 — avec un refus soigné de l'alpha-3 (« FRA » → 400) — et
+qu'**aucun client du site ne l'envoyait**.
+
+> *Un contrat se vérifie dans les DEUX sens : ce que le client sait LIRE (D102),
+> et ce qu'il sait ÉMETTRE (D101).*
+
+Et la règle d'émission mérite d'être su : **on n'envoie pas un filtre mal
+formé**. Un 400 sur la troisième lettre tapée est pire qu'un filtre absent,
+parce que *un filtre ignoré se lit comme « aucune ville ne correspond »*.
+
+```ts
+const codePays = options.codePays?.trim() ?? "";
+if (/^[A-Za-z]{2}$/.test(codePays)) query.set("countryCode", codePays.toLowerCase());
+```
+
+## 8. Pour aller plus loin
+
+- D102 / D101 : un contrat se vérifie dans les deux sens.
+- D98 : `slice(indexOf(x), indexOf(y))` sans garde rend une chaîne vide, qui
+  passe tous les `not.toContain`.
+- D93 : un `import` à travers une frontière de projet est une dépendance de
+  build — d'où `readFileSync`.
+- A224 : une comparaison d'octets garde l'égalité de deux fichiers, jamais le
+  comportement d'une règle.
