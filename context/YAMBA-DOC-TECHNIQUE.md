@@ -39463,3 +39463,213 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+
+# D244 — Ne plus faire affaire (lot 1/2 : le socle serveur) — 06/12/2026
+
+**Branche** `feat/ne-plus-faire-affaire` · **Point 5 de l'ordre** : « signalement
+et blocage ». Lot **1 de 2** : le serveur. Les écrans sont le lot 2.
+
+## L'audit sépare les deux moitiés du point 5
+
+| moitié | état mesuré |
+|---|---|
+| **signalement** | **complet** (D68, SIG-01…04) : motifs FERMÉS par cible, refus nommés (`OWN_TARGET`, `REASON_NOT_ALLOWED`, `ALREADY_REPORTED`), file admin sous `reports.review`, seuil de revue prioritaire à 3, **jamais de sanction automatique**, la cible n'apprend jamais qui l'a signalée. Feuille native sur le téléphone, dialogue sur le site, file au back-office. **Rien à corriger.** |
+| **blocage** | **inexistant** : aucun modèle au schéma, aucune route, aucun écran, **aucune chaîne i18n** |
+
+## La mesure qui redimensionne le lot
+
+**Ce produit n'a pas de messagerie libre.** Les onze routes membres de
+message-service opèrent toutes sur une conversation **existante**
+(`/conversations/:id/…`) ; il n'y a aucun `POST /conversations`. Une
+`Conversation` naît d'un **deal accepté** et de rien d'autre (D61).
+
+Et deux membres ne se lient qu'en **un seul point** de tout le dépôt :
+
+```
+POST /deals/payment-intents ─┐
+                             ├─> deal-request.service.ts ─> tx.booking.create
+POST /deals ─────────────────┘
+```
+
+Le sens inverse n'existe pas : un Voyageur ne postule pas sur un envoi publié
+(`carrierDealRequest`, côté site, est sa VUE d'une demande entrante).
+
+> **Donc un « blocage » emprunté aux réseaux sociaux — empêcher les messages —
+> serait du théâtre ici : il n'y a aucun message à empêcher.** *Avant
+> d'implémenter une fonctionnalité connue, mesurer ce qu'elle empêcherait dans
+> CE produit : son nom vient d'ailleurs, son objet non.*
+
+D'où la définition, en une ligne : **bloquer quelqu'un, c'est refuser toute
+NOUVELLE affaire avec lui.**
+
+## Les cinq règles
+
+| règle | ce qu'elle dit | où elle vit |
+|---|---|---|
+| **BLO-01** | un blocage ne touche **jamais** un deal vivant — ni sa conversation, ni son code, ni son escrow, ni l'avis qui suivra | la garde est au point de CRÉATION, et une fiche balaye le cycle de vie pour qu'elle n'y entre pas |
+| **BLO-02** | il mord dans les **deux sens**, avec le même refus **neutre** (`BLOCKED`, jamais `YOU_ARE_BLOCKED`) | `affaireRefusee` + `ouPourLaPaire` |
+| **BLO-03** | c'est un **état**, pas un événement : l'opération est idempotente | `@@unique([blockerUserId, blockedUserId])` + `alreadyBlocked` |
+| **BLO-04** | aucune notification, aucun e-mail, aucun événement sortant | le service ne prend qu'une base — une fiche épingle ses trois seules méthodes |
+| **BLO-05** | ce n'est **pas** un signal de modération : ni seuil de revue, ni TrustScore, ni file admin | aucune route admin n'existe |
+
+**À VALIDER** : ces cinq règles sont **proposées**, pas déduites — le produit
+n'avait aucune règle de blocage. Quatre points méritent un arbitrage explicite,
+et ils sont argumentés dans l'entrée de registre D244 : (1A) le deal vivant,
+(1B) la symétrie et le silence, (1C) l'idempotence, (2B) la page publique.
+
+## Le modèle, additif et réversible
+
+```prisma
+model UserBlock {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  blockerUserId String   @db.ObjectId
+  blockedUserId String   @db.ObjectId
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerUserId, blockedUserId])
+  @@index([blockedUserId])
+}
+```
+
+Une collection **neuve** : aucun champ ajouté à un modèle existant, rien écrit
+sur `User`, et la supprimer ne retirerait rien à personne.
+
+Et **le piège §6.5 ne s'applique pas** : les quatre champs sont REQUIS sans
+valeur par défaut, donc aucun filtre nullable à écrire, donc aucun document
+inatteignable. L'index sur `blockedUserId` sert la lecture du sens inverse.
+
+## La lib partagée, sans nouvel alias
+
+```
+packages/libs/blocage/
+  index.ts   règles PURES (peutBloquer, affaireRefusee, aEcarterPour, les deux `where`)
+  load.ts    la LECTURE, Prisma injecté (affaireBloquee, membresEcartesPour)
+```
+
+C'est la forme exacte de `@packages/libs/trust`, et c'est délibéré :
+`tsconfig.base.json` déclare un alias générique `@packages/* → packages/*`, donc
+`@packages/libs/blocage` se résout **sans ajouter une ligne** nulle part — et le
+piège du dépôt (« un nouvel alias doit AUSSI être ajouté au `webpack.config.js`
+de chaque service consommateur ») n'est pas payé parce qu'il n'y a pas de nouvel
+alias.
+
+> Trois copies de cinq lignes de Prisma dans trois services est exactement ce que
+> ce dépôt a payé quatre fois (`getInitials`, A224 lot 4).
+
+## La garde du point de création : l'argent d'abord
+
+```ts
+async function refuserSiBloques(shipperId: string, carrierId: string): Promise<void> {
+  const bloque = await affaireBloquee(prisma as unknown as BlocageDb, shipperId, carrierId);
+  if (bloque) throw new BookingRequestError("BLOCKED", "A new deal between these members is not possible.");
+}
+```
+
+Appelée aux **deux** points d'entrée, et d'abord à celui de l'**argent** :
+refuser seulement à la création du deal poserait l'empreinte bancaire avant de
+refuser — c'est le défaut ANO-API-12, déjà payé sur les plafonds CNF-06 **dans
+ce même fichier**. *Un refus certain se prononce avant le paiement.*
+
+Le refus ne transporte **aucun `details`** supplémentaire, et une fiche le
+vérifie : `NEW_ACCOUNT_CAP` passe `{ cap, limit, value }` sans risque, mais ici
+tout détail (un id, un slug, un sens) révélerait l'auteur du blocage.
+
+## Le filtre de recherche, et pourquoi son paramètre est OBLIGATOIRE
+
+`buildBaseWhere` est appelé **quatre** fois dans le contrôleur de recherche : une
+fois pour la liste, trois fois pour les **compteurs** de facettes. Un filtre
+appliqué à la liste mais pas aux compteurs ferait annoncer « 8 trajets » au-dessus
+de six.
+
+La liste des membres écartés est donc un **paramètre requis** :
+
+```ts
+function buildBaseWhere(
+  params: BaseFilterParams,
+  membresEcartes: readonly string[],   // ← requis
+  opts: { ignoreMode?: boolean } = {}
+)
+```
+
+En oublier un **ne compile plus** — *ce qu'un contrôle requis peut attraper, il
+doit l'attraper* (D126). Le compilateur a d'ailleurs listé les quatre appels dès
+le changement de signature.
+
+Deux détails qui comptent :
+
+```ts
+// une seule lecture par requête, partagée par la liste ET ses compteurs
+const membresEcartes = await membresEcartesPour(prisma as unknown as BlocageDb, idDuLecteur(req));
+
+// et la clause n'est posée que si la liste n'est pas vide :
+// `notIn: []` est un filtre qui ne filtre rien, donc une clause morte
+// dans CHAQUE recherche anonyme — c'est-à-dire dans le cas nominal.
+if (membresEcartes.length > 0) where.userId = { notIn: [...membresEcartes] };
+```
+
+La recherche est `isOptionallyAuthenticated` : l'absence de `req.user` est le cas
+**nominal**, pas une erreur, et `membresEcartesPour` rend `[]` **sans toucher la
+base** pour un visiteur.
+
+## Le défaut trouvé en chemin : une traduction rendue inatteignable
+
+Pour que le refus ATTEIGNE le client (règle non négociable du dépôt), `BLOCKED`
+rejoint la liste blanche des codes que chaque front sait nommer. En écrivant la
+fiche qui confronte ces listes au contrat, elle a rougi sur autre chose :
+
+> **`ACCOUNT_DELETED` était traduit sur le site depuis A179 et absent de sa liste
+> blanche.** Le serveur l'envoyait, la phrase existait — relue, versionnée — et
+> elle retombait sur le message générique.
+
+*Un husk à l'envers : non pas un texte qui décrit un montage disparu, mais un
+texte parfait rendu inatteignable par une liste.* Corrigé (une ligne), et la
+fiche garde désormais les deux listes blanches contre la liste FERMÉE du contrat,
+avec une liste d'exceptions **vide** dont chaque entrée future devra porter une
+raison de plus de vingt caractères.
+
+## Le contre-essai, joué sur les bundles RECONSTRUITS
+
+La pile de développement servait l'ancien code (`ROUTE_NOT_FOUND` sur la
+nouvelle route) — *le vert qu'on lit n'est pas toujours celui qu'on croit
+mesurer*. Les trois services ont donc été rebâtis et lancés **à côté** de la
+pile (ports 6901/6902/6903, méthode de D235), avec une session réelle :
+
+| n° | geste | mesuré |
+|---|---|---|
+| ① | session de l'Expéditeur | 200 |
+| ② | liste des blocages, avant | `{items: [], total: 0}` |
+| ③ | bloquer par slug | **201**, nom public « Enrique Marven G. » |
+| ④ | rejouer le même geste | **200**, `alreadyBlocked: true`, **même `createdAt`** |
+| ⑤ | un slug inconnu | **404 `USER_NOT_FOUND`** |
+| ⑥ | recherche du lecteur connecté | **8 → 2 trajets**, `totalCount` suit, le trajet bloqué absent |
+| ⑦ | recherche d'un visiteur anonyme | **8 trajets**, inchangé |
+| ⑧ | `POST /deals/payment-intents` | **409 `BLOCKED`**, `details: {type:"booking", code:"BLOCKED"}`, **avant toute empreinte** |
+| ⑨ | débloquer | **200** avec la liste rafraîchie `{items: [], total: 0}` |
+| ⑩ | rejouer le déblocage | **200** |
+| ⑪ | recherche après déblocage | **8 trajets**, le trajet est revenu |
+| ⑫ | réserver après déblocage | le refus **change** : `MISSING_SIZE` — la garde ne tire plus |
+
+La base est rendue propre (0 ligne de blocage) : le jeu de recette n'est pas
+pollué.
+
+## Chiffres — MESURÉS, sans cache
+
+Typecheck **11/11**, tests **7/7**, `npm run generate:openapi` (les cinq
+contrats régénérés, **+80 lignes d'ajouts purs** sur quatre services, +289 sur
+auth, **0 suppression**), `smoke-services.sh` **6/6**, i18n miroir parfait.
+
+| projet | fiches | delta |
+|---|---|---|
+| auth-service | **836** | +20 (`block.service.spec.ts`) |
+| deal-service | **806** | +7 (`deal-request-blocage.spec.ts`) |
+| trip-service | **631** | +8 (`recherche-sans-les-bloques.spec.ts`) |
+| mobile | **3 501** | +7 (`refus-nommes-des-deux-cotes.spec.ts`) |
+
+## Ce que le lot 1 ne fait pas
+
+Les écrans (lot 2 : bloquer depuis la page d'un membre, « signaler **et**
+bloquer » dans la feuille de signalement, la liste des membres bloqués dans les
+réglages — iOS, Android, web) et aucune vue admin. **Le serveur refuse donc
+avant que l'interface n'explique, le temps d'un lot** — c'est dit dans l'entrée
+de registre, et le refus est nommé dans les quatre dictionnaires pour que
+personne ne lise un code technique.

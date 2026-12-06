@@ -21785,6 +21785,86 @@
         "additionalProperties": false,
         "description": "D69 — recipient tracking page: minimal content, no address, no phone, no delivery code"
       },
+      "CreateBlockRequest": {
+        "type": "object",
+        "properties": {
+          "targetRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "targetRef"
+        ],
+        "additionalProperties": false
+      },
+      "BlockItem": {
+        "type": "object",
+        "properties": {
+          "userSlug": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "userSlug",
+          "displayName",
+          "avatarUrl",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "BlocksResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlockItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "additionalProperties": false
+      },
+      "CreateBlockResponse": {
+        "type": "object",
+        "properties": {
+          "block": {
+            "$ref": "#/components/schemas/BlockItem"
+          },
+          "alreadyBlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "block",
+          "alreadyBlocked"
+        ],
+        "additionalProperties": false
+      },
       "MemberRegisterRequest": {
         "type": "object",
         "properties": {

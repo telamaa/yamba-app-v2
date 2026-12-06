@@ -33,12 +33,25 @@ import {
 } from "../dto/trip-search.dto";
 import { FEED_PARAMS, rankFeedWindow, type FeedAnchor } from "../lib/feed-ranking";
 import { resolveIpAnchor } from "@packages/libs/geoip";
+import { membresEcartesPour, type BlocageDb } from "@packages/libs/blocage/load"; // D244
 
 /**
  * La langue d'une réponse de recherche (dette D-1, règle commune D44) : la surcharge explicite
  * `?locale=`, puis la langue du COMPTE, puis celle de l'appareil. La recherche est
  * `isOptionallyAuthenticated` : `req.user` peut être absent, et c'est le cas nominal.
  */
+/**
+ * L'identifiant du lecteur, ou `null` pour un visiteur (D244).
+ *
+ * La recherche est `isOptionallyAuthenticated` : l'absence de `req.user` est le
+ * cas NOMINAL, pas une erreur — et une recherche anonyme n'est pas filtrée,
+ * puisqu'il n'y a personne à qui comparer.
+ */
+function idDuLecteur(req: Request): string | null {
+  const u = (req as { user?: { id?: string } }).user;
+  return typeof u?.id === "string" && u.id.length > 0 ? u.id : null;
+}
+
 function localeDeLaRequete(req: Request): SupportedLocale {
   return resolveViewerLocale({
     query: typeof req.query.locale === "string" ? req.query.locale : null,
@@ -80,6 +93,22 @@ type BaseFilterParams = {
  */
 function buildBaseWhere(
   params: BaseFilterParams,
+  /**
+   * D244 / BLO-02 — les membres à ÉCARTER pour le lecteur connecté : ceux qu'il
+   * a bloqués et ceux qui l'ont bloqué, dans les deux sens, calculés une fois
+   * par requête par `membresEcartesPour`.
+   *
+   * Le paramètre est **requis**, et c'est le point : il y a cinq appels à cette
+   * fonction, dont trois servent les COMPTEURS de facettes. Un filtre appliqué
+   * à la liste mais pas aux compteurs ferait annoncer « 8 trajets » au-dessus
+   * de six — *un contrôle qui affiche une valeur qu'il n'applique pas est pire
+   * qu'un contrôle vide* (D99 3C), et c'est le défaut de D100 à l'envers. En le
+   * rendant obligatoire, en oublier un ne compile plus : *ce qu'un contrôle
+   * requis peut attraper, il doit l'attraper* (D126).
+   *
+   * Vide pour un visiteur non connecté : il n'y a pas de « qui » à comparer.
+   */
+  membresEcartes: readonly string[],
   opts: { ignoreMode?: boolean } = {}
 ): Prisma.TripWhereInput {
   const where: Prisma.TripWhereInput = {
@@ -92,6 +121,12 @@ function buildBaseWhere(
     // C-PR4 (D57 3A) — « masqué par Yamba » : absent OU null (pitfall Mongo).
     ...notHiddenFilter(),
   };
+
+  // D244 / BLO-02 — les trajets d'un membre bloqué (dans un sens ou dans
+  // l'autre) sortent des résultats : leur réservation répondrait 409. On ne
+  // pose la clause que si la liste n'est pas vide — `notIn: []` est un filtre
+  // qui ne filtre rien, donc une clause morte dans chaque requête anonyme.
+  if (membresEcartes.length > 0) where.userId = { notIn: [...membresEcartes] };
 
   // ─── Date range ──────────────────────────────────
   // dateFrom override la borne "now()" SEULEMENT s'il est dans le futur.
@@ -269,6 +304,9 @@ export const searchTrips = async (
     const enrichKg = params.weightKg ?? params.estimateKg;
 
     // Base : hard filters + filtres structurants
+    // D244 / BLO-02 — une lecture par requête, partagée par la liste et son total.
+    const membresEcartes = await membresEcartesPour(prisma as unknown as BlocageDb, idDuLecteur(req));
+
     let where = buildBaseWhere({
       mode: params.mode,
       from: params.from,
@@ -279,7 +317,7 @@ export const searchTrips = async (
       families: params.families,
       weightKg: params.weightKg,
       departureBuckets: params.departureBuckets,
-    });
+    }, membresEcartes);
 
     // Soft toggles
     if (params.superTripper) {
@@ -509,6 +547,11 @@ export const searchTripsFacets = async (
     //    "X trips Super Tripper PARMI le mode actif")
     //  - WITHOUT mode → pour les counts par mode (on veut savoir combien il
     //    y a dans chaque mode peu importe le mode actuellement sélectionné)
+    // D244 / BLO-02 — la MÊME liste pour les trois `where` de facettes : un
+    // compteur qui ignore le filtre de la liste annoncerait plus que ce que la
+    // liste montre.
+    const membresEcartes = await membresEcartesPour(prisma as unknown as BlocageDb, idDuLecteur(req));
+
     const baseWhere = buildBaseWhere({
       mode: params.mode,
       from: params.from,
@@ -519,7 +562,7 @@ export const searchTripsFacets = async (
       families: params.families,
       weightKg: params.weightKg,
       departureBuckets: params.departureBuckets,
-    });
+    }, membresEcartes);
 
     const baseWhereNoMode = buildBaseWhere(
       {
@@ -533,6 +576,7 @@ export const searchTripsFacets = async (
         weightKg: params.weightKg,
         departureBuckets: params.departureBuckets,
       },
+      membresEcartes,
       { ignoreMode: true }
     );
 
@@ -598,7 +642,7 @@ export const searchTripsFacets = async (
       families: [],
       weightKg: params.weightKg,
       departureBuckets: params.departureBuckets,
-    });
+    }, membresEcartes);
     const familyCountValues = await Promise.all(
       PARCEL_FAMILIES.map((family) =>
         prisma.trip.count({

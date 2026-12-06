@@ -3,6 +3,7 @@ import { eraseMyAccount, exportMyData, getMyErasureBlockers, requestSudoCode, up
 import { changeMyPassword, confirmEmailChange, getSudoStatus, listMySessions, requestEmailChange, revokeMyAllSessions, revokeMyOtherSessions, revokeMySession, verifySudo } from "../controller/account.controller"; // D65
 import { deleteMyAvatar, getMyProfile, setMyAvatar, updateMyProfile } from "../controller/profile.controller"; // D67
 import { makeReportController } from "../controller/report.controller"; // D68
+import { makeBlockController } from "../controller/block.controller"; // D244
 import {
   finishPasskeyAuthentication,
   finishPasskeyRegistration,
@@ -147,6 +148,15 @@ router.delete("/auth/me/avatar", isAuthenticated, deleteMyAvatar);
 // D68 — signaler un trajet ou un membre (un seul endpoint, SIG-02)
 const reports = makeReportController();
 router.post("/reports", isAuthenticated, reports.createReport);
+
+// D244 — « ne plus faire affaire avec cette personne » (BLO-01…05)
+// Le signalement (au-dessus) et le blocage sont offerts côte à côte à l'écran
+// mais ne sont PAS le même geste : le premier ouvre un dossier de modération,
+// le second est privé, bilatéral, silencieux et réversible.
+const blocks = makeBlockController();
+router.post("/auth/me/blocks", isAuthenticated, blocks.create);
+router.get("/auth/me/blocks", isAuthenticated, blocks.list);
+router.delete("/auth/me/blocks/:slug", isAuthenticated, blocks.remove);
 
 // ─── Connexion par code e-mail (D158) ──────────────────
 // Le limiteur par IP ne garde que les deux routes qui ENVOIENT un e-mail. `verify`

@@ -93,6 +93,7 @@ const KNOWN_CODES = new Set([
   'PAYMENT_ALREADY_USED',
   'ACCOUNT_DELETED',
   'ACCOUNT_SUSPENDED',
+  'BLOCKED', // D244 / BLO-02 — refus neutre, il ne nomme personne
 ]);
 
 /**
