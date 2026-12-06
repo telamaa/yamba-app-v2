@@ -1,3 +1,4 @@
+import { departEstPasse } from "@/lib/sections-de-trajets"; // D238
 /* ── Types ─────────────────────────────────── */
 
 export type TripStatus =
@@ -203,9 +204,17 @@ export function formatTripDate(dateStr: string | null, locale: string): string {
   });
 }
 
+/**
+ * D238 — ELLE DÉLÈGUE DÉSORMAIS À LA RÈGLE PARTAGÉE.
+ *
+ * Même comportement, au caractère près (fin du jour de départ, une date absente
+ * n'est pas passée) — mais une seule définition de « le départ est passé », des
+ * deux côtés. Trois composants du site l'appellent (`MyTripsList`,
+ * `HomeClient`, `my-deals.adapter`) : *une règle à trois appelants et deux
+ * implémentations finit par en avoir deux comportements.*
+ */
 export function isTripPastDeparture(dateStr: string | null): boolean {
-  if (!dateStr) return false;
-  return new Date(dateStr + "T23:59:59") < new Date();
+  return departEstPasse(dateStr, new Date());
 }
 
 /* ── Pagination ───────────────────────────── */
