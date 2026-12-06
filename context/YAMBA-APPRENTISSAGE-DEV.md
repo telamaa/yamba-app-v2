@@ -34927,3 +34927,166 @@ Distinguer les deux cas :
 - A224 lot 3 : `formatExpiresIn`, le `NaN` et le fourre-tout final.
 - D93 : pourquoi les fiches de parité lisent les fichiers de l'autre front avec
   `readFileSync` et jamais avec un `import`.
+
+---
+
+# D231 — Quand faut-il un champ, et quand l'ordre suffit-il ?
+
+## 1. Le réflexe du champ, et pourquoi il coûte cher
+
+« Le premier lieu est le principal, le second l'alternatif. » Le réflexe :
+
+```prisma
+type TripLocationPoint {
+  role LocationRole   // PRIMARY | ALTERNATE
+}
+```
+
+Ce que ce champ coûte réellement :
+
+- un **enum** de plus dans le schéma, le contrat et l'OpenAPI ;
+- une **migration** pour remplir les documents existants ;
+- un **invariant** (« le premier élément porte `PRIMARY` ») que **rien ne
+  garantit** — et qui peut être violé par n'importe quelle écriture ;
+- deux sources de vérité : l'ordre du tableau **et** le champ.
+
+Or **une liste est déjà ordonnée**, en Mongo comme en JSON.
+
+> *Deux sources de vérité pour la même information finissent par se
+> contredire.* Avant d'ajouter un champ, demandez-vous si la structure ne porte
+> pas déjà l'information.
+
+Le critère de décision : **le champ apporte-t-il quelque chose que l'ordre ne
+peut pas dire ?** Si l'on voulait un jour trois lieux dont *deux* alternatifs
+équivalents, oui. Pour « premier / second », non.
+
+## 2. `null` et `undefined` : deux formes du même vide
+
+```ts
+(a.radiusKm ?? null) === (b.radiusKm ?? null)
+```
+
+Le contrat du serveur écrit `radiusKm: z.number().optional().nullable()` : un
+lieu peut arriver **sans la clé** comme **avec la clé à `null`**. Les deux
+veulent dire « pas de rayon ».
+
+Comparer `a.radiusKm === b.radiusKm` laisserait passer un doublon dont l'une des
+copies vient d'un formulaire (`null`) et l'autre de l'API (clé absente).
+
+```ts
+undefined === null   // false  ← le doublon passe
+(undefined ?? null) === (null ?? null)   // true  ← il est vu
+```
+
+**Et le type doit le dire** : `radiusKm?: number | null`, pas `radiusKm: number
+| null`. Un type plus strict que la réalité oblige l'appelant à mentir (en
+fabriquant un `null` qu'il n'a pas) ou le code à se protéger deux fois.
+
+> C'est la même famille que le piège Prisma+Mongo de ce dépôt, payé six fois :
+> *un champ absent n'est pas un champ nul*. Ici, il faut au contraire les
+> **confondre** — mais la question est la même : **lesquelles des formes du vide
+> votre règle doit-elle distinguer ?**
+
+## 3. Une règle écrite deux fois, et la fiche qui en fait une
+
+Le serveur ne peut pas importer `exchange-places.ts` (c'est un module
+d'application) et **toute limite métier se tient côté serveur**. La règle est
+donc écrite deux fois.
+
+Ce n'est pas un problème — **à une condition** :
+
+```ts
+const empreinteDuServeur = (l) =>
+  [l.kind, l.flexibility, l.radiusKm ?? '', (l.details ?? '').trim().toLocaleLowerCase()].join('|');
+
+const cas = [ [a1, b1], [a2, b2], … ];       // six paires, dont les cas limites
+it.each(cas)('même verdict sur %#', (a, b) => {
+  expect(estLeMemeLieu(a, b)).toBe(empreinteDuServeur(a) === empreinteDuServeur(b));
+});
+```
+
+La fiche ne compare pas deux **sorties choisies**, elle compare deux
+**implémentations sur un jeu de cas commun** — et le jeu inclut ce qui les
+séparerait : la casse, les espaces, les deux formes du vide.
+
+> **Deux écritures d'une même règle ne sont pas un problème tant qu'une fiche
+> les joue sur le même jeu de cas.** Sans cela, ce sont deux règles qui se
+> ressemblent.
+
+`it.each` avec `%#` numérote les cas : un échec dit **lequel**, sans qu'on ait à
+nommer chaque paire.
+
+## 4. Supprimer un contrôle plutôt que de le déplacer
+
+L'ancien écran : deux cartes, la seconde éteinte, un interrupteur sur chacune.
+
+Le nouveau : une carte, un bouton « Ajouter », une croix pour retirer.
+
+L'interrupteur ne **déménage** pas, il **disparaît** — et pour une raison
+structurelle, pas esthétique : la carte n'étant plus rendue que lorsqu'elle est
+proposée, **l'état « éteint » n'est jamais visible**.
+
+> *Un contrôle à deux états dont un seul est jamais visible n'est pas un
+> contrôle.*
+
+Et le principal n'a **pas** de croix :
+
+> *Offrir une sortie à un champ obligatoire, c'est offrir un chemin qui ne mène
+> qu'à un refus.*
+
+Mais la vertu de l'ancien écran est **gardée** : le brouillon conserve le lieu
+retiré avec ses réglages. Changer la forme d'un contrôle ne doit pas changer la
+mémoire qu'il y avait derrière.
+
+## 5. Un message d'erreur ne nomme pas un bouton
+
+```
+avant : « Active au moins 1 lieu de remise »
+après : « Indique où l'Expéditeur te remet le colis »
+```
+
+Le premier décrivait **l'interrupteur**. Une fois celui-ci retiré, il envoyait
+chercher un contrôle qui n'existait plus.
+
+> **Un message d'erreur dit ce qu'il faut FAIRE, jamais quel widget actionner.**
+> Le premier se périme à chaque refonte ; le second ne se périme jamais.
+
+Et la fiche qui le garde **vise le mot** :
+
+```ts
+expect(String(message).toLowerCase()).not.toContain('active');
+```
+
+Viser une orthographe est d'ordinaire une erreur dans ce dépôt (payé cinq fois).
+Ici c'est juste, **parce que le mot EST l'objet du défaut** : c'est lui qui
+désignait le bouton disparu.
+
+## 6. Nommer ce qu'on ne fait pas, dans le code
+
+```ts
+/**
+ * CE QUE CE MODULE NE FAIT PAS, ET POURQUOI — la cohérence des villes.
+ * Tant que le lieu est un TEXTE LIBRE, la vérification ne peut être que
+ * textuelle — et comparer « T2E, hall des départs » à « Paris » produirait un
+ * avertissement sur presque tous les lieux justes.
+ */
+```
+
+La demande était explicite (« signale une incohérence sans bloquer »). La
+livrer à moitié aurait produit un avertissement **sur la majorité des lieux
+corrects**.
+
+> *Un balayage à faux positifs coûte autant qu'un trou, parce qu'on finit par le
+> désactiver* (A224 lot 5).
+
+Ce qui transforme un report en décision plutôt qu'en oubli : **il est écrit dans
+le module, avec sa condition de levée** (« quand le lieu portera sa ville »).
+
+## 7. Pour aller plus loin
+
+- `it.each` et ses formateurs (`%#`, `%s`, `%p`) :
+  <https://jestjs.io/docs/api#testeachtablename-fn-timeout>
+- D110 : *une source de vérité que l'on recopie est un commentaire* — et
+  pourquoi `MAX_EXCHANGE_PLACES` est exporté par le contrat.
+- Les pièges Prisma+Mongo de `CLAUDE.md` : l'autre bout du problème des formes
+  du vide, où il faut au contraire les **distinguer**.

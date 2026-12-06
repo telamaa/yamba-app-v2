@@ -1,7 +1,7 @@
 "use client";
 
 import { memeSouplesse, souplessesPour } from "@/lib/exchange-radius";
-import { Plane, Train, Building2 } from "lucide-react";
+import { Plane, Train, Building2, X } from "lucide-react";
 import type {
   CreateTripCopy,
   LocationFlexibility,
@@ -84,11 +84,16 @@ function isFlexOptionActive(opt: FlexOption, current: TripLocationPoint): boolea
 /* ── Component ────────────────────────────────────── */
 
 export default function LocationCard({
-                                       location,
-                                       onChangeAction,
-                                       copy,
-                                     }: {
+  location,
+  removable,
+  onRemoveAction,
+  onChangeAction,
+  copy,
+}: {
   location: TripLocationPoint;
+  /** D231 (3b) — seul l'ALTERNATIF se retire : le principal est obligatoire. */
+  removable: boolean;
+  onRemoveAction: () => void;
   onChangeAction: (next: TripLocationPoint) => void;
   copy: CreateTripCopy;
 }) {
@@ -96,10 +101,6 @@ export default function LocationCard({
   const label = getKindLabel(location.kind, copy);
   const flexOptions = getFlexOptions(location.kind, copy, location);
   const enabled = location.enabled;
-
-  const toggleEnabled = () => {
-    onChangeAction({ ...location, enabled: !enabled });
-  };
 
   const updateDetails = (details: string) => {
     onChangeAction({ ...location, details });
@@ -122,36 +123,26 @@ export default function LocationCard({
           : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900",
       ].join(" ")}
     >
-      {/* Header: icon + label + toggle */}
-      <button
-        type="button"
-        onClick={toggleEnabled}
-        className="flex w-full items-center justify-between gap-2"
-        aria-pressed={enabled}
-      >
+      {/* D231 (3b) — Header : l'interrupteur est remplacé par un retrait.
+          La carte n'est plus rendue que lorsqu'elle est PROPOSÉE, donc un
+          interrupteur n'y a plus d'objet — et *un contrôle à deux états dont
+          un seul est jamais visible n'est pas un contrôle.* */}
+      <div className="flex w-full items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white">
-          <Icon
-            size={14}
-            className={enabled ? "text-mango" : "text-slate-400 dark:text-slate-500"}
-          />
+          <Icon size={14} className="text-mango" />
           {label}
         </span>
-        <span
-          className={[
-            "relative inline-block h-[14px] w-[26px] flex-shrink-0 rounded-full border-[0.5px] transition-colors",
-            enabled
-              ? "border-mango bg-mango"
-              : "border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800",
-          ].join(" ")}
-        >
-          <span
-            className={[
-              "absolute top-[1px] h-[10px] w-[10px] rounded-full bg-white shadow-sm transition-all",
-              enabled ? "left-[13px]" : "left-[1px]",
-            ].join(" ")}
-          />
-        </span>
-      </button>
+        {removable && (
+          <button
+            type="button"
+            onClick={onRemoveAction}
+            aria-label={`${copy.removePlace} — ${label}`}
+            className="-m-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          >
+            <X size={14} aria-hidden />
+          </button>
+        )}
+      </div>
 
       {/* Body: details + flexibility — only when enabled */}
       {enabled && (

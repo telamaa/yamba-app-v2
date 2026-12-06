@@ -10076,6 +10076,7 @@
           "pickupLocations": {
             "anyOf": [
               {
+                "maxItems": 2,
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/TripLocationPoint"
@@ -10089,6 +10090,7 @@
           "deliveryLocations": {
             "anyOf": [
               {
+                "maxItems": 2,
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/TripLocationPoint"
@@ -10507,6 +10509,7 @@
           "pickupLocations": {
             "anyOf": [
               {
+                "maxItems": 2,
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/TripLocationPoint"
@@ -10520,6 +10523,7 @@
           "deliveryLocations": {
             "anyOf": [
               {
+                "maxItems": 2,
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/TripLocationPoint"

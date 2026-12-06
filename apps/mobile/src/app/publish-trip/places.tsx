@@ -29,7 +29,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useLocale, useTranslations } from 'use-intl';
 
@@ -42,6 +42,7 @@ import { formatMoneyFromCents } from '@/lib/pricing-example';
 import { setPublishDraft, usePublishDraft } from '@/lib/publish-draft';
 import { sauvegarderLeBrouillon } from '@/lib/publish-sauvegarde';
 import { gainSiToutPartCents } from '@/lib/publish-pricing';
+import { peutAjouterUnLieu } from '@/lib/exchange-places';
 import {
   flexibilitesPour,
   lieuxParDefaut,
@@ -171,6 +172,10 @@ function Groupe({
 }) {
   const t = useTranslations('publish');
   const theme = useTheme();
+  // Le premier lieu RETIRÉ que l'on peut rallumer — et `null` quand il n'y en
+  // a pas, ce qui est le cas d'un trajet en voiture (un seul lieu proposé).
+  const indexAAjouter = lieux.findIndex((lieu) => !lieu.actif);
+  const peutAjouter = peutAjouterUnLieu(lieux);
   return (
     <View style={styles.group}>
       <ThemedText type="smallBold" themeColor="textSecondary">
@@ -192,13 +197,39 @@ function Groupe({
           </Pressable>
         </View>
       ) : (
-        lieux.map((lieu, index) => (
-          <Carte
-            key={`${lieu.kind}-${index}`}
-            lieu={lieu}
-            onChangeAction={(patch) => onChangeLieuAction(index, patch)}
-          />
-        ))
+        <>
+          {/* D231 (3b) — LE PREMIER EST LE PRINCIPAL, et il n'a pas de sortie :
+              publier sans lui est refusé, donc lui offrir un bouton « Retirer »
+              serait offrir un chemin qui ne mène qu'à un refus. */}
+          {lieux.map((lieu, index) =>
+            lieu.actif ? (
+              <Carte
+                key={`${lieu.kind}-${index}`}
+                lieu={lieu}
+                retirable={index > 0}
+                onRetirerAction={() => onChangeLieuAction(index, { actif: false })}
+                onChangeAction={(patch) => onChangeLieuAction(index, patch)}
+              />
+            ) : null
+          )}
+
+          {/* L'ALTERNATIF s'AJOUTE. L'interrupteur d'avant laissait une carte
+              entière à l'écran pour un lieu que la plupart ne proposent pas :
+              deux blocs à lire pour un seul à régler. Le bouton dit la même
+              chose en une ligne — et *retirer ne perd rien* : le brouillon
+              garde les précisions, les rajouter les retrouve. */}
+          {indexAAjouter >= 0 && peutAjouter ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onChangeLieuAction(indexAAjouter, { actif: true })}
+              style={({ pressed }) => [styles.ajouter, pressed && styles.pressed]}>
+              <Ionicons name="add-circle-outline" size={18} color={Brand.mango} />
+              <ThemedText type="smallBold" style={{ color: Brand.mango }}>
+                {t('places.addAlternate')}
+              </ThemedText>
+            </Pressable>
+          ) : null}
+        </>
       )}
       {manque ? (
         <View style={styles.manque}>
@@ -214,9 +245,14 @@ function Groupe({
 
 function Carte({
   lieu,
+  retirable,
+  onRetirerAction,
   onChangeAction,
 }: {
   lieu: LieuBrouillon;
+  /** D231 (3b) — seul l'ALTERNATIF se retire : le principal est obligatoire. */
+  retirable: boolean;
+  onRetirerAction: () => void;
   onChangeAction: (patch: Partial<LieuBrouillon>) => void;
 }) {
   const t = useTranslations('publish');
@@ -237,16 +273,20 @@ function Carte({
         <ThemedText type="smallBold" style={styles.enteteTexte}>
           {nom}
         </ThemedText>
-        <Switch
-          value={lieu.actif}
-          onValueChange={(actif) => onChangeAction({ actif })}
-          trackColor={{ true: Brand.mango, false: theme.backgroundSelected }}
-          accessibilityLabel={`${t('places.enable')} — ${nom}`}
-        />
+        {retirable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('places.remove')} — ${nom}`}
+            onPress={onRetirerAction}
+            hitSlop={8}
+            style={({ pressed }) => [styles.retirer, pressed && styles.pressed]}>
+            <Ionicons name="close" size={16} color={theme.textSecondary} />
+          </Pressable>
+        ) : null}
       </View>
 
-      {/* Éteint, la carte se tait : ses réglages ne concernent personne tant
-          qu'elle n'est pas proposée. Ses valeurs, elles, sont gardées. */}
+      {/* La carte n'est rendue QUE lorsqu'elle est proposée : l'interrupteur
+          d'avant laissait une carte entière à l'écran pour un lieu éteint. */}
       {lieu.actif ? (
         <>
           <TextInput
@@ -343,6 +383,21 @@ const styles = StyleSheet.create({
   },
   lienVersLeMode: {
     minHeight: 44,
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+  ajouter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    minHeight: 44,
+  },
+  retirer: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   manque: {

@@ -19,6 +19,7 @@
  *   • un forfait SUSPENDU (franchise > capacité, RG-B-29) ne part pas : il est
  *     mémorisé à l'écran, mais le serveur le refuserait.
  */
+import { lieuxAEnvoyer } from '@/lib/exchange-places';
 
 import {
   FAMILLES,
@@ -139,8 +140,11 @@ export function texteOuNull(valeur: string): string | null {
 
 /** Les lieux ALLUMÉS, débarrassés de ce qui n'appartient qu'à l'écran. */
 export function lieuxPourLApi(lieux: LieuBrouillon[]): LieuApi[] {
-  return lieux
-    .filter((lieu) => lieu.actif)
+  // D231 (3b) — la borne de DEUX porte sur ce qui PART, jamais sur ce que le
+  // brouillon mémorise : les cartes retirées gardent leurs précisions pour ne
+  // pas les faire retaper, et *une limite qui compte des brouillons punit la
+  // mémoire.*
+  return lieuxAEnvoyer(lieux)
     .map((lieu) => ({
       kind: lieu.kind,
       details: texteOuNull(lieu.details),

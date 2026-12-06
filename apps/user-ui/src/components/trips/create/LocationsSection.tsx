@@ -1,6 +1,7 @@
 "use client";
 
-import { PackagePlus, PackageCheck, Check } from "lucide-react";
+import { peutAjouterUnLieu } from "@/lib/exchange-places";
+import { PackagePlus, PackageCheck, Check, Plus } from "lucide-react";
 import type {
   CreateTripCopy,
   LocationContext,
@@ -41,6 +42,18 @@ export default function LocationsSection({
     onChangeAction(locations.map((l) => (l.id === updated.id ? updated : l)));
   };
 
+  /** Le premier lieu RETIRÉ que l'on peut rajouter, et la borne de deux. */
+  const aAjouter = locations.find((l) => !l.enabled) ?? null;
+  const peutAjouter = peutAjouterUnLieu(
+    locations.map((l) => ({
+      kind: l.kind,
+      flexibility: l.flexibility,
+      radiusKm: l.radiusKm,
+      details: l.details,
+      actif: l.enabled,
+    }))
+  );
+
   return (
     <div className="mb-5">
       {/* Header: title + subtitle + status badge */}
@@ -71,18 +84,43 @@ export default function LocationsSection({
         </span>
       </div>
 
-      {/* Cards grid */}
+      {/* D231 (3b) — LE PRINCIPAL EST RENDU, L'ALTERNATIF S'AJOUTE.
+          L'interrupteur d'avant laissait une carte entière à l'écran pour un
+          lieu que la plupart ne proposent pas : deux blocs à lire pour un seul
+          à régler. Le bouton dit la même chose en une ligne — et *retirer ne
+          perd rien* : le brouillon garde les réglages, les rajouter les
+          retrouve. */}
       {locations.length > 0 ? (
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {locations.map((loc) => (
-            <LocationCard
-              key={loc.id}
-              location={loc}
-              onChangeAction={handleCardChange}
-              copy={copy}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {locations
+              .filter((loc) => loc.enabled)
+              .map((loc, index) => (
+                <LocationCard
+                  key={loc.id}
+                  location={loc}
+                  /* Le PREMIER est le principal : publier sans lui est refusé,
+                     donc lui offrir « Retirer » serait offrir un chemin qui ne
+                     mène qu'à un refus. */
+                  removable={index > 0}
+                  onRemoveAction={() => handleCardChange({ ...loc, enabled: false })}
+                  onChangeAction={handleCardChange}
+                  copy={copy}
+                />
+              ))}
+          </div>
+
+          {aAjouter && peutAjouter && (
+            <button
+              type="button"
+              onClick={() => handleCardChange({ ...aAjouter, enabled: true })}
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-[12px] font-semibold text-mango-on-light transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-600 dark:text-mango-on-dark dark:hover:bg-slate-800"
+            >
+              <Plus size={14} aria-hidden />
+              {copy.addAlternatePlace}
+            </button>
+          )}
+        </>
       ) : (
         <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500">
           {copy.emptyValue}

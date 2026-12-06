@@ -304,6 +304,10 @@ export type CreateTripCopy = {
   inTheCity: string;
   locationDetailsPlaceholder: string;
   flexibility: string;
+  /** D231 (3b) — l'alternatif s'ajoute et se retire. */
+  addAlternatePlace: string;
+  removePlace: string;
+  duplicatePlaces: string;
   flexExact: string;
   /** D230 (3a) — un rayon ne demande plus de clé : il se nomme. */
   flexRadius: (km: number) => string;

@@ -204,6 +204,12 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
       ? "Précisions (ex. T2E hall départ, café de la gare…)"
       : "Details (e.g. T2E departures hall, café at the station…)",
     flexibility: isFr ? "Flexibilité" : "Flexibility",
+    // D231 (3b) — un lieu principal, un lieu alternatif qui s'AJOUTE.
+    addAlternatePlace: isFr ? "Ajouter un autre lieu" : "Add another place",
+    removePlace: isFr ? "Retirer ce lieu" : "Remove this place",
+    duplicatePlaces: isFr
+      ? "Tes deux lieux sont les mêmes : choisis-en un autre, ou retire-le."
+      : "Your two places are the same: pick another one, or remove it.",
     flexExact: isFr ? "Exact" : "Exact",
     // D230 (3a) — UNE fonction au lieu de quatre clés figées. C'est la cause
     // structurelle de la divergence : ajouter un rayon coûtait une clé ici et

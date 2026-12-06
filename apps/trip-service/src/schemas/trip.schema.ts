@@ -73,6 +73,32 @@ const optionalDateLike = z
 
 /* ── Trip location point (shared by create + update) ── */
 
+/** D231 (3b) — un lieu principal, un lieu alternatif. Pas trois. */
+const MAX_LIEUX_PAR_TYPE = 2;
+
+/**
+ * D231 (3b) — deux lieux n'en font qu'un pour l'Expéditeur quand il voit la
+ * même chose : la nature, la souplesse, le rayon et la précision écrite.
+ *
+ * La règle est écrite **deux fois** — ici et dans `exchange-places.ts` côté
+ * fronts — et c'est assumé : le serveur ne peut pas importer un module
+ * d'application, et *toute limite métier se tient côté serveur*. Une fiche
+ * confronte les deux comportements sur le même jeu de cas.
+ */
+function contientUnDoublonServeur(
+  lieux: readonly { kind: string; flexibility: string; radiusKm?: number | null; details?: string | null }[]
+): boolean {
+  const empreinte = (lieu: (typeof lieux)[number]) =>
+    [lieu.kind, lieu.flexibility, lieu.radiusKm ?? "", (lieu.details ?? "").trim().toLocaleLowerCase()].join("|");
+  const vues = new Set<string>();
+  for (const lieu of lieux) {
+    const cle = empreinte(lieu);
+    if (vues.has(cle)) return true;
+    vues.add(cle);
+  }
+  return false;
+}
+
 export const tripLocationPointSchema = z
   .object({
     kind: LocationKindEnum,
@@ -185,8 +211,8 @@ export const createTripSchema = z
     categoryConditions: z.array(categoryConditionSchema).max(20).optional(),
 
     // ⭐ NEW : Locations
-    pickupLocations: z.array(tripLocationPointSchema).max(10).optional(),
-    deliveryLocations: z.array(tripLocationPointSchema).max(10).optional(),
+    pickupLocations: z.array(tripLocationPointSchema).max(MAX_LIEUX_PAR_TYPE).optional(),
+    deliveryLocations: z.array(tripLocationPointSchema).max(MAX_LIEUX_PAR_TYPE).optional(),
 
     handDeliveryOnly: z.boolean().optional(),
     instantBooking: z.boolean().optional(),
@@ -221,6 +247,31 @@ export const createTripSchema = z
         message: "At least one delivery location is required to publish.",
         path: ["deliveryLocations"],
       });
+    }
+
+    /**
+     * D231 (3b) — DEUX LIEUX IDENTIQUES NE SONT PAS DEUX CHOIX.
+     *
+     * Un lieu alternatif qui répète le principal donne à l'Expéditeur une liste
+     * de deux entrées entre lesquelles rien ne le départage — et il le découvre
+     * à la réservation, pas à la publication.
+     *
+     * La règle est celle des deux fronts (`exchange-places.ts`), appliquée ici
+     * parce que **toute limite métier se tient côté serveur** : le front ne fait
+     * que la refléter.
+     */
+    for (const [champ, liste] of [
+      ["pickupLocations", data.pickupLocations],
+      ["deliveryLocations", data.deliveryLocations],
+    ] as const) {
+      if (!liste || liste.length < 2) continue;
+      if (contientUnDoublonServeur(liste)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "The two exchange places must differ.",
+          path: [champ],
+        });
+      }
     }
 
     // Publish-only validation: categories — legacy PER_CATEGORY only.
@@ -329,8 +380,8 @@ export const updateTripSchema = z.object({
   acceptedCategories: z.array(ParcelCategoryEnum).max(20).optional(),
   categoryConditions: z.array(categoryConditionSchema).max(20).optional(),
 
-  pickupLocations: z.array(tripLocationPointSchema).max(10).optional(),
-  deliveryLocations: z.array(tripLocationPointSchema).max(10).optional(),
+  pickupLocations: z.array(tripLocationPointSchema).max(MAX_LIEUX_PAR_TYPE).optional(),
+  deliveryLocations: z.array(tripLocationPointSchema).max(MAX_LIEUX_PAR_TYPE).optional(),
 
   handDeliveryOnly: z.boolean().optional(),
   instantBooking: z.boolean().optional(),

@@ -15927,3 +15927,60 @@ plus **proposés** à un nouveau réglage.
 | 6 | Créer un trajet **en voiture** | la zone s'ouvre sur **3 km** |
 | 7 | Aperçu public d'un trajet à 20 km (site) | la souplesse est **écrite**, pas vide |
 | 8 | Basculer en anglais | « 3 km radius », « Whole city » |
+
+---
+
+# D231 — Un principal, un alternatif — 05/12/2026
+
+## Le besoin
+
+Le Voyageur dit **où** l'Expéditeur lui remet le colis, et **où** il est
+récupéré à l'arrivée. Il peut proposer **deux** lieux par bout — un principal et
+une solution de repli — et l'Expéditeur choisit à la réservation.
+
+L'écran proposait d'office **deux cartes**, la seconde éteinte derrière un
+interrupteur : deux blocs à lire pour un seul à régler. Et rien n'empêchait de
+proposer **deux fois le même lieu**.
+
+## Les règles
+
+- **RG-LIE-20** — **Un lieu de dépôt et un lieu de retrait sont obligatoires**
+  pour publier. Chacun peut être accompagné d'**un** lieu alternatif : **deux
+  maximum par bout**.
+- **RG-LIE-21** — **Le premier lieu est le principal**, le second l'alternatif.
+  C'est l'**ordre** qui porte le rôle.
+- **RG-LIE-22** — Le lieu principal **ne peut pas être retiré** ; l'alternatif
+  s'ajoute et se retire librement.
+- **RG-LIE-23** — **Retirer un lieu ne perd pas ses réglages** : le rajouter les
+  retrouve.
+- **RG-LIE-24** — **Deux lieux identiques sont refusés** dans un même bout. Deux
+  lieux sont identiques quand l'Expéditeur y verrait la même chose : même nature,
+  même souplesse, même rayon, même précision écrite (casse et espaces de bord
+  ignorés).
+- **RG-LIE-25** — Le **même** lieu au départ et à l'arrivée **reste permis**.
+- **RG-LIE-26** — Le refus du doublon s'applique **à la publication**, pas au
+  brouillon.
+- **RG-LIE-27** — Ces limites sont tenues **par le serveur**, les écrans ne font
+  que les refléter.
+
+## Ce que cela ne change PAS
+
+Aucun trajet existant n'est modifié, aucun champ n'est ajouté en base, aucune
+migration n'est nécessaire.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Écran des lieux, trajet en avion | **une seule carte** par bout, plus un bouton « Ajouter un autre lieu » |
+| 2 | Toucher « Ajouter un autre lieu » | une **seconde** carte apparaît, avec une croix pour la retirer |
+| 3 | Chercher une croix sur la **première** carte | **il n'y en a pas** |
+| 4 | Remplir l'alternatif, le retirer, le rajouter | **les réglages sont retrouvés** |
+| 5 | Ajouter un second lieu, le régler **exactement comme le premier**, continuer | refus : « Tes deux lieux sont les mêmes… » |
+| 6 | Même chose en changeant **seulement la précision écrite** | **accepté** |
+| 7 | Même chose en ne changeant que la **casse** de la précision | **refusé** |
+| 8 | Mettre le **même** lieu au départ **et** à l'arrivée | **accepté** |
+| 9 | Laisser un bout **sans aucun lieu**, continuer | refus, **et le message dit quoi faire**, pas quel bouton activer |
+| 10 | Enregistrer un **brouillon** avec deux lieux identiques | **accepté** — seul publier refuse |
+| 11 | Envoyer **trois** lieux par l'API | refusé par le serveur |
+| 12 | Mêmes gestes sur **le site** | même comportement, mêmes refus |
