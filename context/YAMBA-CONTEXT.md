@@ -3105,6 +3105,36 @@ rien a corriger** : identite uniquement par le jeton, aucun cache de membre part
 l'identifiant du membre. `clear()` rend la fuite impossible sans cela ; prefixer dix-huit cles
 touche autant de sites d'invalidation. Lot a part (defense en profondeur).
 
+## Etat au 6 decembre 2026 — les dix lots du 5 sont sur `dev`
+
+`dev` = **03f856f1** (#568). **Aucune PR ouverte.** D226 a D233 fusionnees, un
+commit par decision, plus les deux handoffs du 5.
+
+**Plateforme MESUREE le 06/12 sur `dev`** : **6 942 fiches / 418 suites** —
+auth 816 (76), trip 577 (38), deal 799 (54), notification 137 (12),
+message 142 (21), user-ui 977 (60), mobile 3 494 (157). La ligne de reference
+de `CLAUDE.md` annoncait 3 723, mesurees le 28/11 : **+3 219 en huit jours**, et
+chacun des sept chiffres par projet etait faux. Remesuree et redatee.
+
+**CE QUI N'A PAS ETE VU, ET C'EST LA SEULE LISTE QUI COMPTE.** Rien de ce que
+D227 a D233 ont ecrit n'a ete regarde sur un appareil : ce Mac ne rend ni
+animation ni retour haptique, et les ecrans de lieux sont derriere la porte
+d'identite. Les gestes sont dans `YAMBA-DOC-METIER.md`, une dizaine par lot.
+*Un effet d'interface ne se raisonne pas, il se REGARDE* (D98).
+
+**Redpanda n'est pas lance** (demon Docker arrete) : `notification-service` est
+`degraded`, ses deux consommateurs a l'arret. Aucun geste de recette n'en
+depend — ils passent tous par Mongo. Ce qui ne part pas : notifications, emails
+declenches par evenement, remontee PostHog.
+
+**Une lecon de fusion, payee sept fois.** Une fusion en SQUASH cree sur `dev` un
+commit neuf, qui ne partage plus d'historique avec une pile de PR : git rediffuse
+tout depuis l'ancetre commun et signale des conflits sur des fichiers dont le
+contenu ne diverge pas. Ce qui a rendu les sept passes sures, c'est un
+VERIFICATEUR qui mesure avant d'agir et refuse quand la mesure echoue —
+*un document cumulatif se resout par mesure, un fichier de code se LIT*. Il a
+refuse trois fois sur sept, chaque fois sur du code.
+
 ## Dettes techniques et TODO vivants (registre §7.2-7.3)
 
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)

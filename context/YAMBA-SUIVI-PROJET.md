@@ -444,3 +444,92 @@ d'accès).
   pas pu être vus depuis ce Mac — dit dans chaque PR plutôt que tu.
 - **L'adhésion Apple Developer**, et **deux captures vides** dans
   `context/captures/5-12` (`02.32.32`, `02.35.27`, 0 octet).
+
+---
+
+## 6 décembre 2026 — les dix lots du 5 sont sur `dev`
+
+**`dev` est à `03f856f1` (#568), et il ne reste aucune PR ouverte.** Dix lots
+fusionnés dans l'ordre, un commit par décision :
+
+| | |
+|---|---|
+| #559 · #564 | les deux handoffs du 5 décembre |
+| #560 | **D226** — les correctifs de sécurité non majeurs |
+| #561 | **D227** — la jauge de positionnement du prix |
+| #562 | **D228** — ce que tu acceptes : les mots, la coupure, la monnaie |
+| #563 | **D229** — le trajet prend la route |
+| #565 | **D230** — les rayons d'un seul domicile *(lot 3a)* |
+| #566 | **D231** — un principal, un alternatif *(lot 3b)* |
+| #567 | **D232** — le nom est public, la rue ne l'est pas *(lot 3c)* |
+| #568 | **D233** — l'adresse qui se choisit *(lot 3d)* |
+
+### La plateforme, MESURÉE le 06/12 sur `dev` après #568
+
+| projet | fiches | suites |
+|---|---|---|
+| auth-service | **816** | 76 |
+| trip-service | **577** | 38 |
+| deal-service | **799** | 54 |
+| notification-service | **137** | 12 |
+| message-service | **142** | 21 |
+| user-ui | **977** | 60 |
+| mobile | **3 494** | 157 |
+| **total** | **6 942** | **418** |
+
+Contre **3 723** annoncées par `CLAUDE.md`, mesurées le 28/11 : **+3 219 fiches
+en huit jours**, et *chacun* des sept chiffres par projet était faux. La ligne
+de référence est remesurée et redatée.
+
+### Ce que la fusion a coûté, et la leçon qui en sort
+
+**Sept résolutions de conflits**, une par PR empilée à partir de la deuxième.
+Cause unique et structurelle : **une fusion en SQUASH crée sur `dev` un commit
+neuf, qui ne partage plus d'historique avec la pile** — git rediffuse alors tout
+depuis l'ancêtre commun et signale des conflits sur des fichiers dont le contenu
+ne diverge pas.
+
+Ce qui a rendu les sept passes sûres plutôt que laborieuses, c'est d'avoir cessé
+de recoudre des marqueurs et d'avoir écrit un **vérificateur** qui MESURE avant
+d'agir, et **refuse** quand la mesure échoue :
+
+```
+① les trois documents cumulatifs : `dev` doit être un PRÉFIXE EXACT de la branche
+② le registre                    : aucune décision absente, aucun doublon
+③ les fichiers de CODE           : il s'arrête et les NOMME — ils se lisent
+```
+
+> **Un document cumulatif se résout par mesure ; un fichier de code se lit.** Le
+> vérificateur a refusé trois fois sur sept, et chaque refus portait sur du code
+> — exactement là où une résolution automatique aurait été un pari.
+
+Deux pièges payés en chemin, tous deux du même genre :
+
+- **un diff montre un déplacement comme une perte.** Deux fois, une clé i18n
+  (`remove`, puis `detailsScope`) apparaissait retirée : elle avait seulement
+  changé de place à la re-sérialisation du JSON. Seul un **comptage clé par
+  clé** les distingue ;
+- **un fichier généré ne se fusionne pas, il se reproduit.** Les cinq contrats
+  OpenAPI ont été régénérés, jamais recousus.
+
+### L'instabilité de tests n'était pas dans le code
+
+`deal-service` puis `auth-service` échouaient par intermittence sous
+`nx run-many --target=test --all`. En **séquentiel** (`--parallel=1`) : **7/7**,
+et Nx ne signale plus aucune tâche instable. C'est le parallélisme sur ce Mac.
+La CI lance chaque projet dans un job séparé : elle n'est pas concernée.
+
+### Ce qui attend une main humaine
+
+- **Les gestes de recette sur l'iPhone** — une dizaine par lot, dans
+  `YAMBA-DOC-METIER.md`. **Rien de ce que D227 à D233 ont écrit n'a été vu sur un
+  appareil** : ce Mac ne rend ni animation, ni retour haptique, et les écrans de
+  lieux sont derrière la porte d'identité.
+- **Redpanda** n'est pas lancé (démon Docker arrêté) : `notification-service` est
+  `degraded`, ses deux consommateurs à l'arrêt. **Aucun des gestes ci-dessus n'en
+  dépend** — ils passent tous par Mongo. Ce qui ne part pas : notifications,
+  e-mails déclenchés par événement, remontée PostHog.
+- **Les branches distantes** s'accumulent : le classifieur refuse
+  `--delete-branch`, les dix branches fusionnées sont à retirer à la main.
+- **L'adhésion Apple Developer**, et **deux captures vides** dans
+  `context/captures/5-12` (`02.32.32`, `02.35.27`, 0 octet).
