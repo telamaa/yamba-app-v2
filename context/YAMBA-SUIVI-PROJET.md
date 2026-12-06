@@ -764,6 +764,39 @@ passe par le relais.
 - **Ne pas géocoder une adresse manuelle** : rien n'en dépend (le prix est au
   kilo par corridor, la cohérence se juge sur la ville, la carte est refusée
   depuis D233), donc **aucune API supplémentaire à activer**.
+## 06/12/2026 — chantier « adresses », lot 2 de 4 : `feat/ladresse-qui-se-tape` (D240)
+
+La **règle** des deux modes de saisie. Aucun écran touché, aucun champ en base.
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 525 / 158** |
+| user-ui | 977 / 60 | **987 / 61** |
+| plateforme | 6 988 | **7 029** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+
+### Le point qui a tout décidé
+
+**Mesuré : cinquante pays et territoires n'ont AUCUN code postal**, dont **neuf
+des corridors les plus servis par Yamba** (CI, CG, CD, CM, GA, ML, BF, TG, BJ).
+Une « validation adaptée au pays » appliquée naïvement aurait fermé exactement
+ces pays. D'où : **seuls la ville et le pays sont requis**, le champ « code
+postal » **se retire** là où il n'existe pas, et **un format inconnu ne refuse
+rien** (dix formats épinglés, tout le reste permissif).
+
+Contre-essai : exiger le code postal rougit **4 fiches côté téléphone, 2 côté
+site**.
+
+### Reste au chantier « adresses »
+
+| lot | objet |
+|---|---|
+| **1** | ✅ **#575** — le relais rend l'adresse structurée |
+| **2** | ✅ cette PR — la règle des deux modes |
+| **2b** | **l'écran** : le mode « Saisir manuellement » dans `CityPicker` (téléphone) et dans le composant relais du site, avec l'autocomplétion native (`autoComplete` sur les deux plateformes) |
+| **3** | **le site quitte le navigateur** : les 10 montages de `CityAutocomplete` passent au relais, `lib/googlePlaces.ts` et la clé publique disparaissent |
+| **4** | **les écrans adoptent le composant** : lieu d'échange, profil, alertes, adresse principale du Voyageur |
 ## 06/12/2026 — point 5 de l'ordre : `feat/ne-plus-faire-affaire` (D244, lot 1/2)
 
 **Point 5 sur 6** de l'ordre d'implémentation (1 tri ✅ #571, 2 prise en charge,
