@@ -58,15 +58,16 @@ import {
   type RatingReview,
 } from '@/lib/api/rating.api';
 import {
-  canSubmitRating,
-  criteresPour,
-  describeComment,
   EMPTY_RATING_FORM,
   RATING_COMMENT_MAX_LENGTH,
+  canSubmitRating,
+  cleDeLaQuestion,
+  criteresPour,
+  describeComment,
   ratingFace,
   ratingFailureKey,
-  toggleCriterion,
   toRatingPayload,
+  toggleCriterion,
   type RatingCriterion,
   type RatingForm,
 } from '@/lib/rating-form';
@@ -387,7 +388,9 @@ export default function EcranDeNotation({ dealId, retourAction }: EcranDeNotatio
                 <View style={styles.flex}>
                   <ThemedText type="smallBold">{t(`rating.criteria.${criterion}.name`)}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {t(`rating.criteria.${criterion}.desc`)}
+                    {/* D243 — la QUESTION dépend du rôle noté pour un critère
+                        partagé : l'Expéditeur n'assiste pas à la remise. */}
+                    {t(cleDeLaQuestion(criterion, context.ratedRole))}
                   </ThemedText>
                 </View>
                 <View style={styles.thumbs}>

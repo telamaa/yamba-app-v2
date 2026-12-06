@@ -16394,42 +16394,6 @@ un Expéditeur de Brazzaville une information qui n'existe pas dans son pays.
 
 > **Une validation « adaptée au pays » qui ne connaît qu'un pays n'est pas une
 > validation, c'est un refus avec un accent.**
-# D241 — Comparer suppose de montrer — 06/12/2026
-
-## Le besoin
-
-Le moment de la prise en charge est celui où le Voyageur engage sa
-responsabilité : il ouvre le colis, le compare à ce que l'Expéditeur a déclaré,
-et **coche cinq cases** — dont la première dit « le contenu correspond à la
-déclaration ».
-
-**Sur le téléphone, la déclaration n'était pas affichée.** Ni la description, ni
-la valeur déclarée, ni les photos de l'Expéditeur, ni le lieu de remise
-convenu.
-
-> **On ne demande pas de comparer ce qu'on ne montre pas : on demande de
-> signer.**
-
-Le site, lui, l'affichait déjà — et sur grand écran la carte reste visible
-pendant toute la vérification. C'est donc **l'écran qu'on tient debout devant
-l'Expéditeur** qui en montrait le moins.
-
-## Ce qui N'ÉTAIT PAS en cause — et vaut d'être dit
-
-Le cadrage demandait de signaler ce qui n'est pas défini dans les conséquences
-d'un **refus de prise en charge**. Vérifié : **tout l'est**, et correctement.
-
-| | |
-|---|---|
-| l'argent | **remboursement intégral** de l'Expéditeur, émis **avant** l'écriture en base (A40 / D39) |
-| la réservation | passe en **annulée**, fermée par le Voyageur, avec le **motif** enregistré |
-| les kilos | **libérés** sur le trajet |
-| la réputation | le refus est un fait **neutre** : une marque spéciale l'exclut du décompte, et les deux parties sont recalculées |
-| la trace | deux événements (`pickup_refused`, `refund_issued`) et le remboursement rapproché par son identifiant |
-
-Rien à proposer : la règle existe, elle est exécutée par la machine à états, et
-elle est testée.
-
 ## Les règles
 
 | № | Règle | Statut |
@@ -16503,6 +16467,46 @@ Royaume-Uni, délibérément.
 | 10 | Couper le réseau et chercher | même proposition, avec le message d'indisponibilité — **pas** « aucun résultat » |
 | 11 | Pendant le chargement des suggestions | la proposition de saisie manuelle **ne s'affiche pas** |
 | 12 | Enregistrer une adresse manuelle puis la relire | tous les champs reviennent ; **aucune coordonnée** n'a été inventée |
+# D241 — Comparer suppose de montrer — 06/12/2026
+
+## Le besoin
+
+Le moment de la prise en charge est celui où le Voyageur engage sa
+responsabilité : il ouvre le colis, le compare à ce que l'Expéditeur a déclaré,
+et **coche cinq cases** — dont la première dit « le contenu correspond à la
+déclaration ».
+
+**Sur le téléphone, la déclaration n'était pas affichée.** Ni la description, ni
+la valeur déclarée, ni les photos de l'Expéditeur, ni le lieu de remise
+convenu.
+
+> **On ne demande pas de comparer ce qu'on ne montre pas : on demande de
+> signer.**
+
+Le site, lui, l'affichait déjà — et sur grand écran la carte reste visible
+pendant toute la vérification. C'est donc **l'écran qu'on tient debout devant
+l'Expéditeur** qui en montrait le moins.
+
+## Ce qui N'ÉTAIT PAS en cause — et vaut d'être dit
+
+Le cadrage demandait de signaler ce qui n'est pas défini dans les conséquences
+d'un **refus de prise en charge**. Vérifié : **tout l'est**, et correctement.
+
+| | |
+|---|---|
+| l'argent | **remboursement intégral** de l'Expéditeur, émis **avant** l'écriture en base (A40 / D39) |
+| la réservation | passe en **annulée**, fermée par le Voyageur, avec le **motif** enregistré |
+| les kilos | **libérés** sur le trajet |
+| la réputation | le refus est un fait **neutre** : une marque spéciale l'exclut du décompte, et les deux parties sont recalculées |
+| la trace | deux événements (`pickup_refused`, `refund_issued`) et le remboursement rapproché par son identifiant |
+
+Rien à proposer : la règle existe, elle est exécutée par la machine à états, et
+elle est testée.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
 | **RG-PEC-01** | Avant de cocher, le Voyageur voit **ce que l'Expéditeur a déclaré** : contenu annoncé, poids, valeur, description, photos, et le lieu de remise convenu. | **nouvelle**, appliquée |
 | **RG-PEC-02** | La référence est affichée **avant** la checklist. | **nouvelle**, appliquée |
 | **RG-PEC-03** | **Chaque case a une preuve affichée.** Une case dont la preuve manque reste cochable — le Voyageur n'est pas puni d'une donnée absente — mais l'écran ne prétend pas la lui avoir montrée. | **nouvelle**, appliquée |
@@ -16616,6 +16620,66 @@ la réservation, où les crans sont **actionnables**.
 | 5 | Chercher le suivi du voyage | il est sur la **page de la réservation**, avec ses actions |
 | 6 | Toucher le bouton « Valider la remise » | rien de ce qu'il valide n'était caché |
 | 7 | Même écran sur un petit téléphone (SE) | même verdict qu'au 2 et au 3 |
+
+# D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
+
+## Le besoin
+
+Les deux membres d'une livraison se notent l'un l'autre. Le mécanisme existait
+et fonctionnait des deux côtés depuis D136 ; ce qui n'allait pas, c'est **ce
+qu'on demandait** à chacun.
+
+Un seul critère est commun aux deux rôles : la **ponctualité**. Et une seule
+question lui était posée, la même aux deux rôles : *« À l'heure au rendez-vous
+et à la remise ? »*. Or **l'Expéditeur n'est pas à la remise** : le colis est
+remis au destinataire, qui dicte le code de livraison. On demandait donc au
+Voyageur de juger l'Expéditeur sur un rendez-vous où l'Expéditeur n'était pas.
+
+Trouvé en passant, et plus visible encore : sur le site, le français de cet
+écran **déduisait le genre du membre de son rôle** — toutes les questions sur
+un Voyageur au masculin, toutes celles sur un Expéditeur au féminin, y compris
+le titre de l'écran, qui nomme la personne.
+
+## Les règles
+
+| n° | règle | état |
+|---|---|---|
+| **RG-243-1** | Chaque rôle est noté sur **ses** critères : le Voyageur sur ponctualité, communication et soin du colis ; l'Expéditeur sur ponctualité, clarté de la déclaration et réactivité. | existant (D136), désormais gardé des trois côtés (contrat, téléphone, site), **ordre compris** |
+| **RG-243-2** | Un critère commun aux deux rôles porte **une question par rôle noté**. La ponctualité du Voyageur couvre la prise en charge **et** la remise ; celle de l'Expéditeur couvre le **seul** rendez-vous de prise en charge. | **nouveau** |
+| **RG-243-3** | Un critère propre à un seul rôle ne porte **qu'une** question. | **nouveau** (évite une traduction morte) |
+| **RG-243-4** | Le vocabulaire est celui du produit : l'Expéditeur confie le colis à la **prise en charge**, le Voyageur le **remet** au destinataire. Jamais « pickup » dans une phrase française. | **nouveau** sur l'écran de notation ; dette de 17 chaînes recensée ailleurs sur le site |
+| **RG-243-5** | Aucun texte visible ne déduit le **genre** d'un membre de son rôle, de son prénom ou de quoi que ce soit d'autre. | **nouveau**, et balayé sur les 2 800+ chaînes françaises des deux fronts |
+| **RG-243-6** | Le commentaire d'un avis est **public, attribué et immuable** : il ne se modifie pas après envoi. | existant au contrat, désormais **écrit** et gardé |
+| **RG-243-7** | La fenêtre pour noter est de **14 jours** après la fin de la livraison, avec relance à **J+5** et **J+7**. | existant au contrat, désormais gardé |
+| **RG-243-8** | La note va de **1 à 5** ; le commentaire est plafonné à **1 000** caractères, la même valeur sur le serveur, le téléphone et le site. | existant, désormais confronté |
+
+**Aucune règle métier n'a été modifiée** : la révélation en double aveugle, la
+fenêtre, les relances et l'immuabilité sont celles du serveur, inchangées. Ce
+lot corrige des libellés et pose des gardes.
+
+## Ce que cela change pour un membre
+
+| avant | après |
+|---|---|
+| Un Voyageur à qui l'on demande si l'Expéditeur était « à l'heure à la remise » — un rendez-vous où l'Expéditeur n'était pas. | « Est-ce que {prénom} était à l'heure au rendez-vous de prise en charge ? » |
+| Une Voyageuse qui lit « Comment {son prénom} s'est-**il** comporté ? » en haut de l'écran qui la note. | « Comment s'est passée ta livraison avec {prénom} ? » |
+| Un Expéditeur noté sur « Réactif, clair, professionnel ? » — trois adjectifs accordés au masculin. | « Communication réactive, claire, professionnelle ? » — l'accord porte sur la communication. |
+| « À l'heure au **pickup** et livraison ? » dans l'interface française. | « À l'heure à la prise en charge et à la remise ? » |
+
+## Tests d'acceptation
+
+| n° | geste | attendu |
+|---|---|---|
+| 1 | Noter un **Voyageur** après une livraison | trois critères : ponctualité, communication, soin du colis |
+| 2 | Noter un **Expéditeur** après une livraison | trois critères : ponctualité, clarté de la déclaration, réactivité |
+| 3 | Lire la question de **ponctualité** côté Voyageur noté | elle parle de la prise en charge **et** de la remise |
+| 4 | Lire la question de **ponctualité** côté Expéditeur noté | elle parle du **seul** rendez-vous de prise en charge, jamais de la remise |
+| 5 | Noter une **femme** Voyageuse, puis un **homme** Expéditeur, sur le site en français | aucun texte ne lui attribue un genre |
+| 6 | Parcourir l'écran en français | aucune occurrence de « pickup » |
+| 7 | Envoyer un avis, puis rouvrir l'écran | le commentaire n'est **pas** modifiable |
+| 8 | Attendre la fin de la fenêtre | plus de geste de notation après **14 jours** ; relances reçues à J+5 et J+7 |
+| 9 | Mêmes gestes sur **le téléphone** et sur **le site** | mêmes critères, dans le même ordre, et une question par rôle des deux côtés |
+
 # D244 — Ne plus faire affaire (lot 1/2 : le socle serveur) — 06/12/2026
 
 ## Le besoin

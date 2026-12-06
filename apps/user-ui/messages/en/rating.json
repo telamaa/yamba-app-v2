@@ -13,8 +13,8 @@
     "subShort": "Your feedback helps the community"
   },
   "h1": {
-    "CARRIER": "How did {firstName} do?",
-    "SHIPPER": "How did {firstName} do?"
+    "CARRIER": "How did your delivery with {firstName} go?",
+    "SHIPPER": "How did your shipment with {firstName} go?"
   },
   "h1Subtitle": {
     "CARRIER": "Rate this Traveler on what matters to you.",
@@ -40,10 +40,10 @@
     "PUNCTUALITY": {
       "name": "Punctuality at the meeting",
       "nameShort": "Punctuality",
-      "descCARRIER": "Was {firstName} on time for pickup and delivery?",
-      "descShortCARRIER": "On time at pickup and delivery?",
-      "descSHIPPER": "Was {firstName} on time at the handover point?",
-      "descShortSHIPPER": "On time at the handover point?"
+      "descCARRIER": "Was {firstName} on time at pickup and at delivery?",
+      "descShortCARRIER": "On time at pickup and at delivery?",
+      "descSHIPPER": "Was {firstName} on time at the pickup meeting?",
+      "descShortSHIPPER": "On time at the pickup meeting?"
     },
     "COMMUNICATION": {
       "name": "Communication",

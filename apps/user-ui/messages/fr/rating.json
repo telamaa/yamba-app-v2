@@ -13,8 +13,8 @@
     "subShort": "Ton retour aide la communauté"
   },
   "h1": {
-    "CARRIER": "Comment {firstName} s'est-il comporté ?",
-    "SHIPPER": "Comment {firstName} s'est-elle comportée ?"
+    "CARRIER": "Comment s'est passée ta livraison avec {firstName} ?",
+    "SHIPPER": "Comment s'est passé ton envoi avec {firstName} ?"
   },
   "h1Subtitle": {
     "CARRIER": "Note ce Voyageur sur les éléments qui comptent pour toi.",
@@ -40,16 +40,16 @@
     "PUNCTUALITY": {
       "name": "Ponctualité au rendez-vous",
       "nameShort": "Ponctualité",
-      "descCARRIER": "{firstName} était-il à l'heure pour le pickup et la livraison ?",
-      "descShortCARRIER": "À l'heure au pickup et livraison ?",
-      "descSHIPPER": "{firstName} était-elle à l'heure au point de remise ?",
-      "descShortSHIPPER": "À l'heure au point de remise ?"
+      "descCARRIER": "Est-ce que {firstName} était à l'heure à la prise en charge et à la remise ?",
+      "descShortCARRIER": "À l'heure à la prise en charge et à la remise ?",
+      "descSHIPPER": "Est-ce que {firstName} était à l'heure au rendez-vous de prise en charge ?",
+      "descShortSHIPPER": "À l'heure au rendez-vous de prise en charge ?"
     },
     "COMMUNICATION": {
       "name": "Communication",
       "nameShort": "Communication",
-      "descCARRIER": "Réactif, clair, professionnel ?",
-      "descShortCARRIER": "Réactif, clair, professionnel ?"
+      "descCARRIER": "Communication réactive, claire, professionnelle ?",
+      "descShortCARRIER": "Communication réactive et claire ?"
     },
     "PARCEL_CARE": {
       "name": "Soin du colis",
@@ -66,7 +66,7 @@
     "RESPONSIVENESS": {
       "name": "Réactivité",
       "nameShort": "Réactivité",
-      "descSHIPPER": "{firstName} a-t-elle répondu rapidement à tes messages ?",
+      "descSHIPPER": "Est-ce que {firstName} a répondu rapidement à tes messages ?",
       "descShortSHIPPER": "Réponses rapides à tes messages ?"
     },
     "thumbUp": "Bien",

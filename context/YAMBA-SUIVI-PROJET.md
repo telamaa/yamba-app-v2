@@ -845,7 +845,7 @@ recensement plutôt qu'un seuil.*
 
 ---
 
-## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/rien-a-cacher` (D242)
+## 06/12/2026 — chantier « remise du colis », lot 1 : `fix/la-remise-qui-tient` (D242)
 
 Troisième item de l'ordre d'implémentation du matin. Téléphone uniquement.
 
@@ -880,6 +880,69 @@ promet ce qui n'existe plus.*
 validées ; l'écran applique « photo → code » depuis D219, parce que **le code
 est irréversible**. L'ordre actuel est conservé, la contradiction est écrite
 dans l'écran, la fiche et le registre. **Réponse attendue.**
+## 06/12/2026 — point 4 de l'ordre : `feat/noter-des-deux-cotes` (D243)
+
+**Point 4 sur 6** de l'ordre d'implémentation donné par l'utilisateur (1 tri, 2
+prise en charge, 3 livraison, **4 notation**, 5 signalement + blocage, 6 autres
+écrans).
+
+### Ce que l'audit a trouvé AVANT le code
+
+| demande du cadrage | état mesuré |
+|---|---|
+| « même structure » | **déjà fait** (D136) — un seul écran pour les deux rôles sur le téléphone, un seul client sur le site |
+| « mêmes composants » | **déjà fait** (D136) |
+| « libellés adaptés au rôle » | **FAUX sur le téléphone** — une seule question pour le seul critère partagé |
+| « le commentaire est-il modifiable ? » | **non**, et c'était déjà au contrat (« Public, attributed, immutable ») |
+| « quel délai ? » | **14 jours**, relances **J+5 / J+7** — déjà au contrat |
+
+**Le serveur n'a pas été touché** : révélation en double aveugle, fenêtre,
+relances et critères par rôle étaient complets.
+
+### Les défauts corrigés
+
+1. **`PUNCTUALITY` est le seul critère des DEUX listes, et il avait une seule
+   question** : *« À l'heure au rendez-vous et à la remise ? »* posée aussi bien
+   sur le Voyageur que sur l'Expéditeur — alors que **l'Expéditeur n'assiste pas
+   à la remise** (le destinataire dicte le code, D43). Le site, lui, portait
+   déjà `descCARRIER` / `descSHIPPER`.
+2. **Le français du site déduisait le genre du RÔLE** : six chaînes, dont le
+   titre de l'écran — *« Comment {prénom} s'est-il comporté ? »* servi à qui
+   note une Voyageuse. C'est le seul écran du produit qui pose une question
+   **sur** quelqu'un en le nommant.
+3. **Les trois copies des listes de critères** (contrat, téléphone, site)
+   n'étaient confrontées par rien — la situation de D102 avant sa fiche.
+4. **Un husk** : l'en-tête de la page de notation du Voyageur sur le site
+   décrivait un montage (« Mock : le dealId doit contenir "shipper" ») retiré
+   depuis B5-PR2.
+
+### La trouvaille de méthode, et elle est contre son auteur
+
+Les nouvelles fiches ont d'abord été écrites dans
+`notation-des-deux-cotes.spec.ts`, **à un mot** de `noter-des-deux-cotes.spec.ts`
+(D136), même dossier, même objet. Les deux étaient vertes ; c'est la correction
+du dictionnaire qui a fait rougir la fiche de D136 et révélé le doublon.
+Fusionnées, doublon supprimé. *Ne cherche pas LE jumeau, compte les copies* —
+quatrième rappel de la leçon d'A224 lot 4, première fois sur une fiche.
+
+### Dette NOMMÉE par ce lot, non corrigée
+
+- **« pickup » dans dix-sept chaînes FRANÇAISES du site** (`bookingTracker` 5,
+  `carrierDealAccepted` 7, `myTrips` 3, `booking` 1, `shipments` 1). Le
+  téléphone n'en a **aucune**. Les deux de `rating.json` partent avec ce lot ;
+  les dix-sept autres sont **comptées par la fiche**, qui rougira à la
+  dix-huitième. Campagne de vocabulaire à part.
+
+### Chiffres — MESURÉS, sans cache
+
+| projet | fiches | suites | delta |
+|---|---|---|---|
+| mobile | **3 516** | 157 | **+22** (les cinq sections de D243 fusionnées dans le fichier de D136, qui passe de 10 à 32) |
+
+Typecheck **11/11**, tests **7/7**, i18n miroir parfait (31 domaines, 62
+fichiers). Contre-essai : réintroduire les deux formes genrées fait rougir
+**deux** fiches (la passe mécanique **et** l'épinglage) ; rétabli, 22/22.
+
 ## 06/12/2026 — point 5 de l'ordre : `feat/ne-plus-faire-affaire` (D244, lot 1/2)
 
 **Point 5 sur 6** de l'ordre d'implémentation (1 tri ✅ #571, 2 prise en charge,
