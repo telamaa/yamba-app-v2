@@ -36230,3 +36230,41 @@ l'ordre des PR.*
 - D232 : le régime de confidentialité que le complément d'adresse reprend.
 - D106 : la première fois que ce dépôt a eu besoin d'un champ pour dire **ce que
   signifie une absence**.
+
+## 8. Post-scriptum — zsh a mangé deux mots de mon message de commit
+
+```
+(eval):source:1: not enough arguments
+(eval):1: command not found: details
+```
+
+Le message de D240 citait deux noms de champs entre **accents graves** —
+`` `source` `` et `` `details` `` — à l'intérieur d'un `-m "…"` en **doubles
+guillemets**. Or, en double quotes, le shell exécute ce qui est entre accents
+graves : les deux mots ont été **remplacés par la sortie de deux commandes
+inexistantes**, c'est-à-dire par rien. Le commit porte donc « …suit le régime de
+(D232) », sans le nom du champ.
+
+**La forme sûre, quand un message cite du code :** des **guillemets simples**
+pour le `-m`, ou des guillemets français (« … ») à la place des accents graves.
+
+```sh
+git commit -m 'le champ `source` dit d'"'"'où vient l'"'"'adresse'   # lourd
+git commit -m "le champ « source » dit d'où vient l'adresse"          # lisible
+```
+
+Trois choses à retenir, et la troisième dépasse le shell :
+
+1. **un accent grave dans une chaîne en doubles guillemets est une
+   exécution** — pas une citation ;
+2. **l'erreur ne fait pas échouer le commit** : il est créé, avec un trou. Le
+   message d'erreur passe dans le flux, et la ligne suivante affiche un
+   identifiant de commit rassurant ;
+3. *une sortie d'erreur suivie d'un succès se lit comme un succès* — c'est la
+   même famille que la génération Prisma mise en sourdine de D234
+   (`>/dev/null 2>&1`), et que *ce qui n'échoue pas bruyamment ne s'apprend
+   jamais*.
+
+Le correctif ici n'a pas été de réécrire l'historique (`--amend` demande une
+poussée forcée, que ce dépôt refuse) : **le texte complet vit dans la
+description de la PR**, et la leçon dans ce chapitre.
