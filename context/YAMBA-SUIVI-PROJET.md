@@ -668,6 +668,55 @@ Indépendante des lots 1 et 2 : **aucun fichier de code commun**, elle part de
 |---|---|
 | 4 | **Mes trajets** — un trajet publié dont le départ est passé reste « En ligne » sur le téléphone (et, la section étant triée par date croissante, **les trajets déjà partis sont tout en haut**) pendant qu'il part en « Historique » sur le site ; `PAUSED` est « En ligne » sur le téléphone et « À finaliser » sur le site. Le cron de complétion saute tout trajet ayant une réservation vivante : la fenêtre n'est pas de 24 h, elle est illimitée. |
 | à valider | **Les favoris** — triés sur la date du favori, trajets passés servis sans être distingués dans une liste qui affiche des dates de départ. Changement d'écran, pas correctif de tri. |
+## 06/12/2026 — chantier « tri », lot 4 de 4 : `fix/un-trajet-parti-nest-plus-en-ligne` (D238)
+
+Le chantier « tri » est **clos**. Quatre PR indépendantes, chacune partie de
+`dev` : #571 (serveur de recherche), #572 (listes d'activité), #573 (fronts de
+recherche), et celle-ci (Mes trajets).
+
+| | avant | après |
+|---|---|---|
+| mobile | 3 494 / 157 | **3 505 / 157** |
+| user-ui | 977 / 60 | **995 / 61** |
+| plateforme | 6 960 | **6 989** |
+| typecheck (sans cache) | 11/11 | **11/11** |
+| tests, tous projets (sans cache) | 7/7 | **7/7** |
+| builds des fronts | 2/2 | **2/2** |
+
+### Ce que le lot a fermé
+
+Un trajet publié dont le départ est passé restait **« En ligne »** sur le
+téléphone — et, la section étant triée par date croissante, **en tête de
+l'écran**. Un trajet en pause aussi. Le site les rangeait correctement : les
+deux fronts ne racontaient pas la même chose sur les mêmes trajets.
+
+La règle est désormais **un module pur dupliqué à l'octet** (huitième paire du
+dépôt), avec **trois** fiches : l'égalité des copies, le comportement côté
+téléphone, le comportement côté site.
+
+Deux défauts propres au **site** tombent avec : le tri ignorait l'heure, et une
+date absente remontait **première** en ordre croissant.
+
+### À valider
+
+**Les noms des sections restent différents** — « À finaliser / En ligne /
+Passés » sur le téléphone, « À finaliser / À venir / Historique » sur le site.
+Recommandation écrite dans le module : adopter le triplet du téléphone (trois
+états, là où le site mêle un état et un temps). Renommer est **visible** : ça
+demande un regard sur l'écran, pas une PR de tri.
+
+### Dettes nommées par le chantier, non traitées
+
+- **L'A224 des services** : `api-gateway`, `deal-service`, `notification-service`,
+  `message-service` et `admin-ui` ne référencent pas leur programme de fiches —
+  leurs `.spec.ts` ne sont typés par rien. Mesuré sur trip-service (corrigé) :
+  **sept erreurs dormantes**.
+- **Les trois listes de réservations ne sont pas paginées** (`findMany` sans
+  `take`).
+- **`carrierRatingSnapshot` n'est plus une clé de tri** : lot de nettoyage.
+- **Les favoris** : triés sur la date du favori, trajets passés non distingués.
+- **Le compte annoncé reste borné à la fenêtre** (200) sur les trois tris classés
+  en mémoire.
 
 ## 06/12/2026 — point 5 de l'ordre : `feat/ne-plus-faire-affaire` (D244, lot 1/2)
 

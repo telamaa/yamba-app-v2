@@ -71,7 +71,7 @@ import {
   grouperLesTrajets,
   peut,
   trajetDeLApi,
-  type SectionDesTrajets,
+  type SectionDeTrajet,
   type TrajetDeLaListe,
 } from '@/lib/mes-trajets';
 import { segmentDOuverture } from '@/lib/segment-d-ouverture';
@@ -106,7 +106,7 @@ function MesTrajetsContent() {
    * suit l'arrivée des données — mémoriser un défaut le figerait sur la valeur
    * connue avant la réponse du serveur (famille de D106).
    */
-  const [choisie, setChoisie] = useState<SectionDesTrajets | null>(null);
+  const [choisie, setChoisie] = useState<SectionDeTrajet | null>(null);
 
   const recharger = useCallback(async () => {
     const trajets = await mesTrajets();
@@ -130,10 +130,14 @@ function MesTrajetsContent() {
   const trajets = (bruts ?? [])
     .map(trajetDeLApi)
     .filter((trajet): trajet is TrajetDeLaListe => trajet !== null);
-  const groupes = grouperLesTrajets(trajets);
+  // D238 — le classement a besoin de L'HEURE : un trajet publié dont le départ
+  // est passé n'est plus « En ligne ». `useMemo` sur `trajets` seulement, comme
+  // avant : l'horloge ne doit pas faire recalculer l'écran à chaque rendu, et
+  // une bascule de section à la seconde près n'a aucun sens (on juge le JOUR).
+  const groupes = grouperLesTrajets(trajets, new Date());
 
   /** Combien de lignes porte une section — `grouperLesTrajets` retire les vides. */
-  const compterLaSection = (section: SectionDesTrajets) =>
+  const compterLaSection = (section: SectionDeTrajet) =>
     groupes.find((groupe) => groupe.section === section)?.trajets.length ?? 0;
 
   const section = choisie ?? segmentDOuverture(SECTIONS, compterLaSection);
