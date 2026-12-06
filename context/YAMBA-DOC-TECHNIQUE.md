@@ -39830,6 +39830,98 @@ On remet l'ancienne règle (statut seul) dans le module partagé :
 | téléphone | **5 échecs** / 32 | 32 ✅ |
 | site | **4 échecs** / 18 | 18 ✅ |
 
+---
+
+# D239 — L'adresse structurée par le relais — 06/12/2026
+
+> Branche `feat/ladresse-structuree-par-le-relais`. **Lot 1 de 4** du chantier
+> « adresses » : le relais. **Aucun écran touché.**
+
+## Le constat se compte, et il surprend
+
+Le masque demandé à Google pour un détail de lieu vaut, **depuis A211** :
+
+```ts
+const DETAILS_FIELD_MASK = "location,displayName,addressComponents,formattedAddress";
+```
+
+`addressComponents` **y était déjà**. Les composants d'adresse traversaient donc
+le réseau à **chaque** appel, et `mapGoogleDetails` n'en gardait que la ville et
+le pays.
+
+> **Aucun champ n'est ajouté au masque par ce lot. Aucun palier de facturation
+> ne change. Aucune API n'est à activer.**
+
+*C'est le défaut de D102 un étage plus bas : un contrat tenu d'un seul côté, où
+le lecteur sait lire moins que ce que l'émetteur envoie.*
+
+Et pendant ce temps, le **site** faisait le travail… dans le navigateur
+(`CityAutocomplete.extractPlaceDetails`, avec la bibliothèque Google chargée
+dans la page) : **compté, 10 montages dans 6 composants**, contre **un seul**
+qui passe par le relais.
+
+## Quatre champs, et chacun a sa garde
+
+```ts
+const numero = texte(composant(payload, "street_number")?.longText);
+const rue = texte(composant(payload, "route")?.longText);
+const streetLine1 = rue === null ? null : numero === null ? rue : `${numero} ${rue}`;
+```
+
+- **`streetLine1`** : le numéro précède la rue, et **la rue seule suffit** —
+  « 20 » tout seul n'est pas une adresse.
+- **`postalCode`**, **`region`** : tels que Google les nomme dans la langue
+  demandée.
+- **`regionCode`, jamais orphelin** : Google rend parfois le code nu (« IDF »),
+  parfois préfixé (« FR-IDF »). On ne préfixe que s'il ne l'est pas, et **sans
+  code pays on ne rend rien** — *un « -IDF » serait pire qu'une absence, parce
+  qu'il a l'air d'un code.*
+- **Un composant vide rend `null`**, jamais la chaîne vide : *une chaîne vide
+  remplit un champ de formulaire d'un espace invisible, et fait croire à une
+  saisie.*
+
+## La chaîne de repli de la ville portait DEUX règles différentes
+
+| | repli 1 | repli 2 |
+|---|---|---|
+| relais | `locality` | nom affiché |
+| site | `locality` | `administrative_area_level_2` |
+
+**Deux fronts, deux villes possibles pour le même lieu.** Les trois replis
+cohabitent désormais, dans l'ordre qui respecte les deux motifs écrits : la
+ville, puis la commune (pour les lieux sans `locality`), puis le nom affiché
+(pour un **aéroport**, où « Aéroport de Paris-Charles-de-Gaulle » vaut mieux
+qu'une chaîne vide).
+
+## Les deux clients savent lire — et une fiche l'exige dans les deux sens
+
+Déclarer les quatre champs dans `DetailDeLieu` (site) et `CityDetails`
+(téléphone) n'est pas du zèle : sans eux, ils traverseraient le réseau pour être
+**abandonnés au `JSON.parse`** — le défaut de D102, mot pour mot.
+
+```ts
+const duContrat = champs(…, "export const PlaceDetailsResponseSchema", ".strict()");
+expect(site).toEqual(duContrat);
+expect(telephone).toEqual(duContrat);
+```
+
+Le contrat est lu au `readFileSync`, jamais importé : *un `import` à travers une
+frontière de projet est une dépendance de BUILD* (D93), et le téléphone ne
+déclare même pas ce paquet dans son programme Metro.
+
+La fonction qui extrait les noms **dépouille les commentaires** avant de
+compter : ils citent des noms de champs, et *une fiche qui compte doit compter
+des déclarations, pas des explications.*
+
+**Contre-essai joué** : on retire `postalCode` du type mobile → la fiche rougit
+en nommant le front fautif ; on le remet → vert.
+
+## La migration est une lecture
+
+Quatre champs nullables ajoutés à une réponse d'API : **aucun modèle, aucune
+donnée, aucun script**. Les cinq `openapi.json` bougent de 30 lignes
+**identiques** — le schéma vit au registre Zod global, comme pour D235.
+
 ## Chiffres — MESURÉS (sans cache)
 
 | | avant | après |
@@ -39846,6 +39938,13 @@ On remet l'ancienne règle (statut seul) dans le module partagé :
 | tests, tous projets | 7/7 | **7/7** |
 | builds des fronts | 2/2 | **2/2** |
 | contrats OpenAPI | — | **inchangés** |
+| trip-service | 623 / 40 | **631 / 40** |
+| user-ui | 977 / 60 | **980 / 60** |
+| plateforme | 6 988 | **6 999** |
+| typecheck | 11/11 | **11/11** |
+| tests, tous projets | 7/7 | **7/7** |
+| smoke | 6/6 | **6/6 `ok`** |
+| contrats OpenAPI | — | **5 fichiers, +30 lignes chacun** |
 
 # D243 — Un critère partagé n'est pas une question partagée — 06/12/2026
 
