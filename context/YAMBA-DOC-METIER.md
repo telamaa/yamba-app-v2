@@ -17121,3 +17121,51 @@ lieu de dormir.
 débit, la sonde publique d'état et le routage par préfixe. La recette a déjà
 payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous
 les appels en 500). La garde le **compte** sans l'exiger.
+
+# D248 — Une erreur 500 que seuls les membres connectés voyaient — 08/12/2026
+
+## Le besoin
+
+Un membre connecté qui cherchait un trajet recevait une **erreur 500**. Un
+visiteur non connecté, sur le même écran, était servi normalement — donc le
+défaut était invisible à toute vérification faite sans se connecter.
+
+La cause n'est pas une faute de code : l'outil d'accès à la base, régénéré à la
+main et non suivi par le versionnement, **ignorait une table ajoutée le matin
+même** (la mise à distance de membres, D244).
+
+> **Un outil qui ne suit pas les branches se périme sans le dire.**
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| remise en service | immédiate : régénération + redémarrage, chemin fautif rejoué sans erreur |
+| garde corrigée | elle détecte désormais une **table entière** manquante, pas seulement un champ |
+| faux positifs | **0**, mesuré : 44 tables au schéma, 44 connues d'un outil à jour |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-EXP-01** | Un service **refuse de démarrer** si son outil d'accès à la base ignore une table ou un champ que le schéma déclare, et le message nomme ce qui manque **et** la commande à lancer. | **existante**, élargie aux tables |
+| **RG-EXP-02** | Si l'outil ne reconnaît **aucune** table du schéma, le service démarre quand même : la mesure n'est pas possible, et une garde qui ne peut pas mesurer ne bloque pas. | **nouvelle**, gardée |
+
+## Ce que cela change pour l'exploitation
+
+Rien côté membre. Pour l'équipe : un service lancé après un changement de
+branche **s'arrête avec la cause** au lieu de rendre des erreurs 500 dont le
+message ne dit rien.
+
+**Ce que ça ne protège pas** : un service **déjà démarré** quand le schéma
+change, et la CI — qui régénère elle-même l'outil, donc ne peut pas constater
+qu'il manque ailleurs.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Se connecter, chercher un trajet | des résultats, aucune erreur |
+| 2 | Changer de branche vers une branche qui ajoute une table, relancer un service **sans** régénérer | le service **refuse de démarrer** et nomme la table |
+| 3 | Lancer la commande indiquée, relancer | le service démarre |
+| 4 | Supprimer l'outil généré (cas « jamais généré ») | le service démarre quand même — la garde ne devine pas |
