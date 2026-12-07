@@ -224,9 +224,44 @@ depuis D58.
 | **`cityCode`** | **toujours `null`** quand il vient de l'autocomplétion, rempli pour de vrai par le pré-remplissage depuis `primaryAddress`. **Conservé** à dessein : *un champ qu'une source remplit et une autre non se documente, il ne se supprime pas* |
 | **La limite du détecteur de vouvoiement** | son exception s'applique à la **chaîne entière**, pas à l'occurrence : une phrase contenant « rendez-vous » échappe en entier à la règle. Mesuré sur 64 dictionnaires : **cinq** chaînes, dont **quatre pluriels légitimes** et **un vrai défaut** (corrigé dans #582). **Non changé**, et c'est l'arbitrage : viser l'occurrence rougirait sur les quatre pluriels |
 | ~~**L'A224 des services**~~ | **FAIT cette nuit** par #587 (A226) : trois `tsconfig` corrigés, 19 erreurs trouvées dans `deal-service`, et une garde qui refuse le quatrième oubli |
-| **`api-gateway` n'a AUCUNE fiche** | A223/A224 transposé : un projet qu'aucun test n'exécute, et il porte le CORS (deux familles de regex), la limitation de débit, la sonde publique `/api/status` et le routage par préfixe. La recette a déjà payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous les appels en 500). La garde d'A226 le **compte** sans l'exiger |
+| **`api-gateway` n'a AUCUNE fiche** | A223/A224 transposé : un projet qu'aucun test n'exécute, et il porte le CORS, la limitation de débit, la sonde publique `/api/status` et le routage par préfixe. La recette a déjà payé un défaut de cette zone (#151). La garde d'A226 le **compte** sans l'exiger. **L'audit du lot est fait — voir le § 6 bis, il n'est pas à refaire** |
 | **Les trois listes de réservations** | `findMany` sans `take` : un Expéditeur à mille envois reçoit mille lignes |
 | **L'adhésion Apple Developer** | toujours absente : aucune construction signée, donc aucun effet natif regardable sur un appareil à jour |
+
+---
+
+## 6 bis. Le prochain lot est AUDITÉ, et c'est son audit qui est ici
+
+**A227 — la passerelle se teste.** Commencé cette nuit, **arrêté avant d'écrire
+une ligne**, et la raison vaut d'être dite : sa fiche doit modifier celle
+d'A226 (qui affirme « `api-gateway` : 0 fiche »), donc le lot devrait
+**s'empiler sur #587**. *Deux piles à fusionner coûtent plus que le lot ne
+rapporte* — il part donc en l'état, avec sa mesure, pour que la prochaine
+session commence par le code et non par l'audit.
+
+### Ce qui est TESTABLE, et à quel prix
+
+| | |
+|---|---|
+| `src/libs/origins.ts` | **PUR, zéro import.** 3 expressions (`localhost:300[01]`, `192.168.x.x:300[01]`, `10.x.x.x:300[01]`), une fonction, un corps de refus. C'est le cœur : la recette a payé #151 ici, et le refus a dû passer de **500 à 403** (WEB-NRG-11) parce qu'une `Error` dans le callback de `cors` devenait une panne apparente, comptée dans les 5xx |
+| `src/main.ts` | lisible au `readFileSync`, comme le fait déjà `recherche-sans-les-bloques.spec.ts` : **l'ORDRE des intergiciels** y est une règle — `GET /api/status` est déclaré **AVANT** le limiteur (D70 1A, cache 10 s à la place), et le refus d'origine **avant** `cors` |
+| la table de routage | ~17 blocs `app.use(...)` : chaque préfixe `/api/*` vers son port et son chemin réécrit. Une fiche peut confronter cette table au `CLAUDE.md`, qui la décrit |
+| `src/libs/maintenance.ts` | **NON testable en l'état** : il importe `prisma`. Les règles pures vivent déjà dans `@packages/libs/maintenance` (et y sont éprouvées) ; ce fichier n'est que le cache de 10 s et le branchement Express |
+
+### Ce que le harnais coûte : **zéro dépendance nouvelle**
+
+Même recette qu'A223 et A224, vérifiée cette nuit sur un service existant
+(`notification-service`) : un `jest.config.ts` de dix lignes, un
+`tsconfig.spec.json` de douze, et la référence dans la solution — `jest@30`,
+`ts-jest` et `@types/jest` sont déjà à la racine, et `@nx/jest/plugin` est déjà
+dans `nx.json`, donc **poser le fichier suffit à faire apparaître la cible
+`test`**.
+
+### Et le piège à ne pas rater
+
+La fiche d'A226 affirme `expect(passerelle?.fiches).toBe(0)`. **Elle rougira au
+premier fichier de fiche ajouté à la passerelle, et c'est voulu** : c'est le
+moment où quelqu'un relira pourquoi ce compte était là.
 
 ---
 
