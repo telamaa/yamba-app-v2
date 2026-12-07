@@ -17122,6 +17122,100 @@ débit, la sonde publique d'état et le routage par préfixe. La recette a déj�
 payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous
 les appels en 500). La garde le **compte** sans l'exiger.
 
+# A227 — La porte d'entrée n'avait aucune serrure testée — 08/12/2026
+
+## Le besoin
+
+Tout ce qu'un visiteur, un membre ou le back-office demande à Yamba passe par
+**un seul programme** : la passerelle. Elle décide **qui a le droit d'appeler**
+(CORS), **combien de fois** (limitation de débit), **ce que le moniteur externe
+peut voir** (la sonde publique) et **vers quel service part chaque adresse**
+(le routage).
+
+Elle n'avait **aucun test**. Aucun des 21 contrôles obligatoires ne l'exécutait :
+le seul qui la lise vérifie des **types**, et un type ne dit rien d'une règle.
+
+> **Un composant que personne n'exécute n'a pas de comportement connu : il a un
+> comportement supposé.**
+
+Ce n'est pas une inquiétude théorique. La recette a déjà payé un défaut de cette
+zone : un nouveau front sur un port absent de la liste d'autorisation, et **tous
+ses appels en erreur 500** (#151).
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| fiches créées | **60**, trois suites, sur un projet qui en avait **0** |
+| dépendances ajoutées | **0** |
+| contre-essais joués | **6**, tous rouges au moment voulu — dont **un qui a trouvé un trou dans ma propre fiche** |
+| règles désormais gardées | les origines autorisées · l'ordre des intergiciels · la table de routage entière |
+| écarts trouvés, **non corrigés** | **2**, nommés ci-dessous |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-GW-01** | Seules les origines `http://localhost`, `http://192.168.x.x` et `http://10.x.x.x`, sur les ports **3000** (site) et **3001** (back-office), peuvent appeler l'API depuis un navigateur. Toute autre est refusée en **403** avec un code, jamais en 500. | **existante**, désormais gardée |
+| **RG-GW-02** | Un **sosie** d'origine autorisée (`http://localhost:3000.exemple-mechant.fr`) est refusé : la comparaison est ancrée, jamais « contient ». | **existante**, désormais gardée |
+| **RG-GW-03** | Une requête **sans** en-tête `Origin` (appel serveur à serveur, sonde, `curl`) n'est pas une requête de navigateur et n'est pas refusée. | **existante**, désormais gardée |
+| **RG-GW-04** | La **sonde publique** `/api/status` répond toujours, même sous forte charge : elle est servie **avant** la limitation de débit, avec un cache de 10 secondes. | **existante**, désormais gardée |
+| **RG-GW-05** | Chaque adresse `/api/<quelque-chose>` part vers **un service et un seul**, à un port épinglé, et le préfixe `/api` est retiré avant transmission. | **existante**, désormais gardée |
+| **RG-GW-06** | Aucune adresse ne peut en **masquer** une autre : une route plus générale déclarée avant une plus précise rendrait la seconde inatteignable. | **nouvelle**, gardée |
+| **RG-GW-07** | Quand un service est arrêté, la passerelle répond **502 « service injoignable »** — jamais une page d'erreur serveur, et **jamais** l'adresse interne du service. | **existante**, désormais gardée |
+
+## Les deux écarts trouvés — et pourquoi ils ne sont PAS corrigés ici
+
+**① Un réseau en `172.16.x.x` charge le site et ne peut rien en faire.** Les deux
+fronts déclarent ce réseau comme origine de développement autorisée ; la
+passerelle ne connaît que `192.168` et `10`. Sur un tel réseau, les pages
+s'affichent et **chaque appel est refusé**. C'est le défaut de #151 avec un autre
+masque.
+
+*Élargir une liste d'autorisation est un arbitrage de sécurité, pas un correctif
+de test* : il est proposé au registre et attend une décision. La fiche épingle
+le comportement **réel**, de sorte que le jour où l'arbitrage tombe, c'est elle
+qui le rappelle.
+
+**② Le code d'un refus d'origine n'arrive pas jusqu'au navigateur.** La réponse
+403 porte bien `ORIGIN_NOT_ALLOWED`, et un outil comme `curl` le lit. Un
+navigateur, lui, n'affichera qu'une erreur réseau : le refus est renvoyé avant
+que les en-têtes CORS ne soient posés, donc la page n'a pas le droit de lire la
+réponse.
+
+**C'est le bon ordre** — poser des en-têtes d'autorisation sur un refus
+reviendrait à autoriser ce qu'on refuse. Ce qui était faux, c'est la **promesse
+écrite en commentaire** (« le code atteint le client »). Le code sert les
+journaux, la recette et les clients non navigateurs ; il est désormais dit où il
+arrive et où il n'arrive pas.
+
+> **Un commentaire qui promet plus que le mécanisme est un test faux écrit en
+> prose.**
+
+## Ce que cela change pour l'exploitation
+
+**Rien n'est visible côté membre** : aucune route, aucun écran, aucun message ne
+change. Le seul effet est qu'une modification de la passerelle qui casserait
+l'une des sept règles ci-dessus **fait rougir la CI** au lieu de passer en
+silence.
+
+**Un geste reste à faire, et il n'est pas automatisable** : le nouveau contrôle
+`Tests unitaires (api-gateway)` tourne sur chaque demande de fusion mais **ne
+bloque rien** tant qu'il n'est pas coché comme obligatoire dans les réglages du
+dépôt.
+
+## Tests d'acceptation
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Appeler l'API depuis le site (`http://localhost:3000`) | les appels passent |
+| 2 | Appeler l'API depuis le téléphone via le Wi-Fi (`http://192.168.x.x:3000`) | les appels passent |
+| 3 | Rejouer un appel en forçant une autre origine (`curl -H 'Origin: http://evil.example:3000'`) | **403** et `{"details":{"code":"ORIGIN_NOT_ALLOWED"}}` |
+| 4 | Même geste avec un sosie (`http://localhost:3000.evil.example`) | **403** |
+| 5 | Interroger `/api/status` en boucle rapide | aucune réponse « trop de requêtes » |
+| 6 | Arrêter un service et appeler l'une de ses routes | **502**, message « service injoignable », aucune adresse interne |
+| 7 | Ouvrir une demande de fusion | le contrôle `Tests unitaires (api-gateway)` apparaît et passe |
+
 # D248 — Une erreur 500 que seuls les membres connectés voyaient — 08/12/2026
 
 ## Le besoin

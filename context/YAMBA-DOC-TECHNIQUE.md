@@ -41487,6 +41487,132 @@ La fiche ne l'exige pas. Elle le **compte**.
 | tests | **7/7** — user-ui **1 013 / 63** (+5) |
 | erreurs corrigées | **19** |
 
+# A227 — La passerelle se teste (le dernier projet que rien n'exécutait) — 08/12/2026
+
+> Branche `chore/a227-la-passerelle-se-teste`. Dette nommée par **A226 dans sa
+> propre fiche** (« `api-gateway` n'a AUCUNE fiche »), auditée dans le handoff du
+> 07/12 et exécutée ici. **Entrée de registre gravée AVANT le code.**
+
+## 1. Le constat se compte
+
+| | |
+|---|---|
+| fiches dans `apps/api-gateway` | **0** |
+| lignes de `main.ts` | **311** |
+| blocs de routage | **19** |
+| contrôles requis qui l'exécutaient | **0** — seul `TypeScript (api-gateway)` le LIT |
+
+C'est A223 (mobile) et A224 (site) transposés au dernier projet qui restait. La
+différence : la passerelle ne porte pas d'écran. Elle porte le CORS, la
+limitation de débit, la sonde publique `/api/status` et le routage par préfixe —
+c'est-à-dire **quatre règles dont aucune n'a de propriétaire ailleurs**.
+
+## 2. Ce qui est testable, et à quel prix
+
+| fichier | verdict |
+|---|---|
+| `src/libs/origins.ts` | **PUR, zéro import** — exercé pour de vrai |
+| `src/main.ts` | **non importable** (`app.listen` à l'import, et `verifierLaFraicheurDuClient` touche Prisma) → lu au `readFileSync` |
+| `src/libs/maintenance.ts` | **non testable en l'état** : il importe `prisma`. Ses règles pures vivent déjà dans `@packages/libs/maintenance`, éprouvées là-bas. Assumé, pas oublié |
+
+**La limite de la lecture de source est dite dans la fiche elle-même** : elle
+garde l'ORDRE des déclarations, pas leur effet — un intergiciel qui ne ferait
+rien passerait. C'est le prix d'un fichier non importable, et c'est beaucoup
+mieux que rien, **puisque tous les défauts connus de cette zone sont des défauts
+d'ordre**.
+
+## 3. Le harnais : zéro dépendance
+
+`jest@30`, `ts-jest` et `@types/jest` sont à la racine ; `@nx/jest/plugin` est
+dans `nx.json`. **Poser `jest.config.ts` fait APPARAÎTRE la cible `test`** :
+
+```sh
+npx nx show project @yamba-app/api-gateway --json   # → 'test' dans les cibles
+npx nx test @yamba-app/api-gateway --ci             # la commande exacte de la CI
+```
+
+Trois fichiers, la recette d'A223/A224/A226 : `jest.config.ts`,
+`tsconfig.spec.json`, et **la référence dans la solution** `tsconfig.json` — sans
+quoi le programme des fiches n'est typechecké par personne (c'est tout A226).
+`tsconfig.app.json` exclut désormais `src/**/*.spec.ts`.
+
+## 4. Les trois fiches
+
+| fiche | ce qu'elle garde | fiches |
+|---|---|---|
+| `src/libs/origins.spec.ts` | les deux bords d'une allow-list : trop étroite (#151), trop large (requête inter-site authentifiée, `credentials: true`), les sosies, l'absence d'`Origin` | 19 |
+| `src/ordre-des-intergiciels.spec.ts` | refus d'origine **avant** `cors` · sonde **avant** le limiteur (D70 1A) · `trust proxy` **avant** le limiteur · catch-all **dernier** · rattrapage 502 **après** lui · garde Prisma **avant** l'application | 10 |
+| `src/table-de-routage.spec.ts` | la table **entière** épinglée (préfixe, port, rang), les réécritures, l'absence de masquage, et la confrontation à `CLAUDE.md` | 31 |
+
+## 5. Le contre-essai qui a trouvé un trou dans ma fiche
+
+Six contre-essais joués. Cinq ont rougi du premier coup. **Le sixième est passé
+au VERT alors qu'il cassait une vraie règle** : détourner `/api/messages` du port
+6005 vers 6003.
+
+La raison : ma fiche ne vérifiait le port que des **neuf** préfixes que
+`CLAUDE.md` nomme explicitement. **Dix lignes sur dix-neuf n'avaient aucune
+assertion de port.**
+
+> **Une fiche verte n'est pas une fiche correcte — et seul un contre-essai le
+> dit.** C'est la sixième fois ce mois-ci dans ce dépôt, et la deuxième dans ma
+> propre garde.
+
+Correction : la table est désormais épinglée **ligne à ligne et dans l'ordre**
+(`TABLE_ATTENDUE`). Le même contre-essai rougit, et un septième — **déplacer une
+route sans changer son port** — rougit aussi.
+
+Le choix de l'épinglage total est délibéré : *la table EST la règle de ce
+service*. Ajouter une route oblige à mettre la fiche à jour, c'est-à-dire à
+relire le port ET le rang — exactement ce qu'on veut rendre obligatoire.
+
+## 6. La dette d'A226 est soldée en INVERSANT sa garde
+
+A226 affirmait `expect(passerelle?.fiches).toBe(0)` et son commentaire annonçait
+qu'elle rougirait « au premier fichier de fiche ajouté, et c'est voulu ».
+
+Elle devient : la passerelle **a** des fiches, donc elle a un programme et une
+référence — plus une garde que les autres `it` n'offrent pas : *elle ne peut pas
+retomber à zéro fiche en silence*.
+
+> **Une dette se solde en changeant la garde qui la nommait, jamais en la
+> supprimant.**
+
+## 7. Le job de CI, et ce qu'il ne fait PAS tout seul
+
+`ci.yml` gagne `Tests unitaires (api-gateway)` — sinon ce serait le défaut d'A226
+recommis : *une cible que la CI ne joue pas n'est pas une garde*.
+
+**Mais un job ajouté ne devient jamais requis tout seul** (D122, #438). La CI
+déplie donc **22 jobs pour 21 requis**, et l'écart est écrit dans `CLAUDE.md`
+plutôt que lissé. **Cocher le 22ᵉ revient à l'utilisateur.**
+
+La garde de gouvernance (`la-gouvernance-dit-vrai.spec.ts`, D225) a **rougi sur
+les trois conséquences** de l'ajout, avant toute relecture : le job absent de la
+charte, le compte de la famille (7 → 8), le total (21 → 22). *Quatre gardes
+écrites pour d'autres lots ont attrapé les défauts du mien le jour même* — c'est
+ce qu'on achète en écrivant un recensement plutôt qu'un seuil.
+
+## 8. Chiffres — MESURÉS (sans cache)
+
+| | |
+|---|---|
+| api-gateway | **0 → 60 fiches**, 3 suites |
+| user-ui | **1 058 / 66** — inchangé par ce lot : deux fiches MODIFIÉES, aucune ajoutée (le compte est celui de `dev`, qui porte la fiche d'A226 depuis #587) |
+| `nx test @yamba-app/api-gateway --ci` | vert, **1,5 s** |
+| typecheck | **11/11** sans cache (1 min 29 s), les deux programmes de la passerelle inclus |
+| contre-essais | **7**, tous rouges au moment voulu (dont un qui a d'abord été vert à tort) |
+| dépendances ajoutées | **0** |
+
+## 9. Dette NOMMÉE, non corrigée
+
+- **`172.16.x.x` autorisé par les deux fronts, refusé par la passerelle** —
+  arbitrage proposé (A227 2A ②), non pris.
+- **`libs/maintenance.ts` reste non testé ici** : il importe `prisma`. Le jour
+  où son cache de 10 s mériterait une fiche, c'est le cache qu'il faudra sortir,
+  pas la fiche qu'il faudra contorsionner — *une règle qu'on veut tester SORT de
+  l'écran* (A223).
+
 # D248 — La garde ne voyait pas un modèle entier — 08/12/2026
 
 > Branche `fix/la-garde-ne-voyait-pas-un-modele`. Née d'un signalement de
