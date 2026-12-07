@@ -38659,6 +38659,215 @@ if (/^[A-Za-z]{2}$/.test(codePays)) query.set("countryCode", codePays.toLowerCas
 - A224 : une comparaison d'octets garde l'égalité de deux fichiers, jamais le
   comportement d'une règle.
 
+# D247 — Déplacer un transport, et découvrir ce qui ne tenait que par lui
+
+> Chapitre du lot `feat/le-site-quitte-le-navigateur`. La technique est un
+> changement de transport (la bibliothèque Google dans la page → un relais
+> serveur). **La leçon est ailleurs** : ce qu'un déménagement révèle de code qui
+> n'existait que pour l'ancienne adresse.
+
+## 1. Compter les feuilles avant d'estimer
+
+Le cadrage disait « les dix montages de `CityAutocomplete` passent au relais ».
+Dix montages, six composants : cela ressemble à dix chantiers.
+
+```sh
+grep -rln "CityAutocomplete" apps/user-ui/src        # 6 composants qui le MONTENT
+grep -rln "googlePlaces" apps/user-ui/src            # 1 fichier  ← la feuille
+grep -rln "googleMaps"   apps/user-ui/src            # 1 fichier  ← et son chargeur
+```
+
+La chaîne est `googleMaps.ts → googlePlaces.ts → CityAutocomplete.tsx`, et elle
+n'a **qu'une feuille**. Porter ce seul composant fait disparaître les deux
+modules, la dépendance, ses types et la clé publique.
+
+> **Avant d'estimer une migration, on compte les feuilles.** Dix appelants d'un
+> composant qui a un seul fournisseur, c'est un chantier, pas dix.
+
+**Technique générale** : remonter la chaîne des `import` depuis la dépendance
+qu'on veut retirer, pas depuis les écrans qui l'utilisent indirectement.
+
+## 2. Ce qui ne tenait que par le transport
+
+C'est le cœur du chapitre, et c'est ce qu'on ne prévoit jamais.
+
+L'ancien chargeur était configuré `region: "FR"`. **Google omet alors le pays
+des lieux de cette région** :
+
+| saisie | sous-titre reçu |
+|---|---|
+| Kinshasa | « République démocratique du Congo » |
+| Paris | **vide** |
+| Paris-Beauvais | « Route de l'Aéroport, **Tillé** » ← une localité |
+
+Le code avait donc, légitimement, un repli :
+
+```ts
+const subtitle = p.secondaryText?.text || "France";
+```
+
+Avec un commentaire qui expliquait précisément pourquoi. **Le relais n'envoie
+aucun biais de région** : le pays revient pour Paris comme pour Kinshasa.
+
+> **Un repli dont la raison est le TRANSPORT disparaît avec le transport — et
+> s'il survit, il devient un mensonge.**
+
+Car après le port, un sous-titre vide ne veut plus dire « c'est français » : il
+veut dire « Google n'a rien donné ». Garder le repli aurait étiqueté « France »
+des lieux inconnus — dans un produit dont les corridors sont africains.
+
+**La question à se poser à chaque déménagement** : *ce code existe-t-il pour le
+métier, ou pour le chemin que je viens de changer ?* Le commentaire qui explique
+un repli est souvent la réponse : s'il parle du transport, le repli part avec.
+
+## 3. Deux analyseurs d'un même format
+
+Le client contenait `extractPlaceDetails` : recomposition de `street_number` +
+`route`, complétion de `administrative_area_level_1` en ISO 3166-2, repli
+`locality` → `administrative_area_level_2`.
+
+**Le serveur fait exactement cela depuis D239.**
+
+> *Deux analyseurs d'un même format sont un endroit où ils vont diverger* — et
+> ici celui du client était le moins éprouvé des deux (aucune fiche ne le
+> touchait, le harnais du site ne rend pas de composants).
+
+Même sort pour la table `TYPES_PAR_GENRE`, recopiée côté client pour faire
+converger **deux** transports. Son commentaire le disait : *« deux transports,
+un seul résultat attendu »*. Il n'en reste qu'un, donc la recopie n'a plus
+d'objet.
+
+> **Une table dupliquée pour faire converger deux chemins disparaît quand il
+> n'en reste qu'un** — sinon elle devient une seconde source de vérité pour une
+> règle qui n'a plus qu'un lieu.
+
+## 4. Mesurer avant de retirer — et savoir ne pas retirer
+
+Trois choses semblaient mortes. **Deux l'étaient.**
+
+```sh
+grep -rn "regionBias" apps/user-ui/src | grep -v CityAutocomplete.tsx    # → rien
+```
+
+`regionBias` : une prop déclarée, câblée en **cinq** endroits, envoyée à Google,
+**qu'aucun des dix montages ne renseignait**. *Un paramètre qu'aucun appelant ne
+peut atteindre n'est pas une option, c'est du code qui dort.*
+
+`cityCode`, lui, est **toujours `null`** dans ce composant — les deux branches
+de l'ancienne version l'écrivaient ainsi. Tentant de le supprimer du type. Mais :
+
+```ts
+// CarrierOnboardingWizard.tsx — un AUTRE chemin, qui copie une valeur de la base
+cityCode: pa.cityCode ?? null,
+```
+
+> **Un champ qu'une source remplit et une autre non se documente, il ne se
+> supprime pas.**
+
+**La leçon de méthode** : « toujours null » est une mesure **locale**. Avant de
+retirer un champ d'un type partagé, on cherche *toutes* les sources qui
+l'écrivent, pas seulement celle qu'on regarde.
+
+## 5. Deux fiches ont rougi, et les deux rouges étaient bons
+
+### ① Une fiche épinglait le nom d'un paramètre de transport
+
+```ts
+expect(code(AUTOCOMPLETE)).toContain("includedRegionCodes");
+```
+
+`includedRegionCodes` est le nom du paramètre de l'API Places. Il n'est plus
+dans le composant — il est chez le serveur.
+
+> **Une fiche qui épingle le nom d'un paramètre de TRANSPORT rougit quand le
+> transport déménage, et c'est exactement ce qu'on lui demande : poser la
+> question « la règle a-t-elle survécu ? ».**
+
+La bonne réécriture ne consiste pas à supprimer l'assertion, mais à **suivre la
+chaîne par ce que chaque étage ÉMET** :
+
+```ts
+expect(code(PROFIL)).toContain("restrictToCountry={form.countryCode || null}");
+expect(code(AUTOCOMPLETE)).toContain("codePays: restrictToCountry");
+expect(code(RELAIS)).toContain('query.set("countryCode"');
+expect(code(APPEL_GOOGLE)).toContain("includedRegionCodes");
+```
+
+Quatre étages, quatre noms — et la règle est gardée de bout en bout plutôt qu'à
+un seul endroit.
+
+### ② Et sa voisine était devenue silencieusement vide
+
+```ts
+const villes = s.slice(s.indexOf("villes:"), s.indexOf("pays:"));
+expect(villes).not.toContain("airport");
+```
+
+Ce lot supprime la table que cette fiche découpait. Les deux `indexOf` rendent
+**−1**, `slice(-1, -1)` rend **la chaîne vide**, et `not.toContain` passe.
+
+**Verte, et ne gardant plus rien.** C'est le défaut D98 dans sa forme la plus
+pure, et il faut **deux** remèdes :
+
+```ts
+const debut = s.indexOf("villes: [");
+expect(debut).toBeGreaterThan(0);        // ← ① vérifier les bornes
+const fin = s.indexOf("\n", debut);      // ← ② et ne pas découper trop large
+expect(fin).toBeGreaterThan(debut);
+```
+
+> **Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide.**
+
+Et le premier jet de ma correction découpait jusqu'à `} as const` : il
+embarquait l'entrée `adresses`, qui contient légitimement « airport ».
+
+> **Une borne trop large ne rend pas une fiche plus sévère, elle la rend
+> fausse.**
+
+## 6. Une garde qui s'attrape elle-même
+
+La nouvelle fiche balaie toutes les sources du site et refuse `regionBias`.
+Premier essai : **elle s'est trouvée elle-même**, parce qu'elle nomme
+`regionBias` dans ses propres noms de tests.
+
+```ts
+const FICHIERS = sources(join(WEB, "src")).filter((f) => f !== __filename);
+```
+
+Dépouiller les commentaires ne suffisait pas : *un nom de test n'est pas un
+commentaire.*
+
+**Et l'exclusion est systématique, pas ponctuelle.** Les autres balayages du même
+fichier passaient — mais **par chance** : leurs motifs sont échappés
+(`/process\.env\.NEXT_PUBLIC…/`), donc ils ne se reconnaissent pas eux-mêmes.
+
+> **Une garde qui tient par chance tient jusqu'au prochain motif écrit
+> autrement.**
+
+C'est la **troisième fois ce mois-ci** qu'un détecteur de ce dépôt contient ce
+qu'il cherche : A224 lot 5 dans son recensement, A225 dans son détecteur de
+tableaux, ici.
+
+## 7. `.env.example` est une instruction, pas une archive
+
+La clé publique y figurait, avec son explication. La laisser ferait recréer la
+dette **au prochain poste installé**.
+
+> **Un exemple est une instruction.**
+
+Elle part, la section passe de « DEUX clés, deux usages » à « UNE SEULE clé, et
+elle ne quitte pas le serveur », et une fiche lit les **déclarations** du
+fichier (`^[A-Z_]+=`) — pas son texte, qui cite la clé pour expliquer son
+retrait.
+
+## 8. Pour aller plus loin
+
+- A211 : le relais serveur, et le motif (une clé embarquée est extractible).
+- D209 3A : la dette nommée, avec son asymétrie défendable et son reproche juste.
+- D246 : pourquoi le lecteur du relais devait être réparé AVANT ce lot.
+- D239 : le découpage de l'adresse, mis sur le serveur.
+- D98 : un `slice` sans garde rend du vide, qui passe tous les `not.toContain`.
+
 # A226 — Pourquoi un `tsconfig` ne se lit pas au motif, et autres leçons d'un contrôle aveugle
 
 > Chapitre du lot `chore/a226-les-fiches-des-services`. Deux sujets, et le

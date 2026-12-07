@@ -235,5 +235,8 @@
     "gateTitle": "Sign in to report",
     "gateSubtitle": "A report is always signed: it protects everyone from abuse.",
     "notFound": "This item cannot be found: it no longer exists or is no longer visible."
+  },
+  "places": {
+    "unavailable": "Place search is unavailable. You can type the place by hand."
   }
 }

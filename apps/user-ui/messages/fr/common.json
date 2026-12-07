@@ -235,5 +235,8 @@
     "gateTitle": "Connecte-toi pour signaler",
     "gateSubtitle": "Un signalement est toujours signé : cela protège tout le monde des abus.",
     "notFound": "Cet élément est introuvable : il n'existe plus ou n'est plus visible."
+  },
+  "places": {
+    "unavailable": "La recherche de lieux est indisponible. Tu peux saisir le lieu à la main."
   }
 }

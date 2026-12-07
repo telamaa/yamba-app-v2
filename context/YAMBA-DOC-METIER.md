@@ -17006,6 +17006,71 @@ immédiat au déploiement du site.
 | 4 | Couper le réseau et taper trois lettres | le message d'**indisponibilité**, et **pas** « aucun lieu » |
 | 5 | Dans un champ restreint à un pays, chercher une ville d'un autre pays | elle **n'est pas** proposée |
 
+# D247 — Plus aucune clé Google dans un client Yamba — 07/12/2026
+
+## Le besoin
+
+Pour proposer des villes pendant qu'on tape, le site appelait Google **depuis le
+navigateur du visiteur**. Cela suppose une clé publiée dans la page : n'importe
+qui peut l'extraire, et **l'utiliser à nos frais**.
+
+Le téléphone ne le faisait plus depuis A211 : ses appels passent par notre
+serveur, qui garde la clé. Le site, lui, était resté en arrière — et cette
+asymétrie avait été nommée comme dette par D209 sans pouvoir être remboursée.
+
+> **Une clé dans un bundle client est extractible, donc facturable par
+> n'importe qui.**
+
+## Ce que cela change pour le membre
+
+**Rien, en apparence** : le champ se comporte pareil, les suggestions arrivent
+pareil. Trois choses s'améliorent quand même :
+
+| | avant | après |
+|---|---|---|
+| réseau coupé | « aucun lieu ne correspond » | **« la recherche est indisponible, tu peux saisir à la main »** |
+| un lieu sans pays connu | étiqueté **« France »** | aucun pays inventé |
+| un champ restreint à un pays | la restriction ne partait pas | elle part |
+
+Le second point mérite d'être dit : le repli « France » existait pour une raison
+technique (le chargeur Google était réglé sur la France, et Google omettait
+alors le pays des lieux français). Cette raison a disparu avec le transport —
+la garder aurait étiqueté « France » des lieux inconnus, dans un produit dont
+les corridors sont africains.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-12** | **Aucun client Yamba — site ou application — n'embarque de clé Google.** Toute autocomplétion de lieu passe par le relais serveur. | **nouvelle**, appliquée |
+| **RG-ADR-13** | Un lieu dont le pays n'est pas connu **n'est étiqueté d'aucun pays**. On n'invente pas un pays par défaut. | **nouvelle**, appliquée |
+| **RG-ADR-14** | Tout champ de lieu distingue « aucun résultat » de « recherche indisponible », et propose la saisie libre dans le second cas. | existante (A207/D233), **étendue au site entier** |
+| **RG-ADR-15** | L'adresse est découpée **une seule fois**, sur le serveur. Aucun client ne ré-analyse les composants d'adresse de Google. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+| | |
+|---|---|
+| **une clé à révoquer** | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` n'est plus lue par aucun code. Elle peut être **supprimée du projet Google** — et c'est recommandé : une clé publiée reste extractible dans les anciens bundles déjà servis |
+| **une seule clé à surveiller** | `GOOGLE_MAPS_SERVER_API_KEY`, restreinte par API et plafonnée en budget |
+| **un service de plus dans le chemin** | le site dépend désormais de `trip-service` pour l'autocomplétion. C'était déjà le cas du téléphone, et l'échec est modélisé partout : `PLACES_UNAVAILABLE` → saisie libre, rien ne casse |
+
+## Tests d'acceptation — web
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Page d'accueil, taper « Par » dans « Départ » | des suggestions, avec leur pays |
+| 2 | Chercher « Kinshasa » | « Kinshasa » et « République démocratique du Congo » |
+| 3 | Chercher « Paris » | « Paris » et **« France »** — venu du serveur, pas d'un repli |
+| 4 | Choisir une ville, regarder le champ | « Ville, Pays » |
+| 5 | Couper le réseau, taper trois lettres | **le message d'indisponibilité**, pas « aucun lieu » |
+| 6 | Profil : choisir un pays, puis chercher une ville d'un autre pays | elle **n'est pas** proposée |
+| 7 | Créer un trajet, lieu d'échange, chercher « Gare » | des gares et adresses |
+| 8 | Devenir Voyageur : l'adresse principale | les suggestions fonctionnent |
+| 9 | Routes enregistrées : créer une route | les deux champs fonctionnent |
+| 10 | Ouvrir les outils du navigateur, onglet Réseau | **aucun appel vers `maps.googleapis.com`** |
+| 11 | Chercher `GOOGLE_MAPS` dans les sources servies | **aucune clé** |
+
 # A226 — Un contrôle requis qui ne lisait pas trois dossiers — 07/12/2026
 
 ## Le besoin

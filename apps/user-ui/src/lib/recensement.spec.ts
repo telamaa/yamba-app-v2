@@ -32,8 +32,6 @@ const FRAMEWORK = /^import .*(react|next|axios|posthog|@tanstack)/m;
 const EXCEPTIONS: Record<string, string> = {
   // Chargeurs de scripts externes : ils n'ont pas de règle, ils ont un effet
   // de bord sur le DOM. Les tester reviendrait à tester Google.
-  "googleMaps.ts": "charge un script externe — aucun calcul à vérifier",
-  "googlePlaces.ts": "charge un script externe — aucun calcul à vérifier",
   // Appels réseau : la règle testable est dans les modules qu'ils appellent.
   "api.ts": "enveloppe de `fetch` — pas de règle propre",
   "api/auth.ts": "appels réseau — pas de règle propre",
