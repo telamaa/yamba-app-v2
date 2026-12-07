@@ -1031,6 +1031,66 @@ publique d'un membre bloqué (BLO-07). **Le serveur refuse donc avant que
 l'interface n'explique, le temps d'un lot** — c'est dit, et le refus est nommé
 dans les quatre dictionnaires.
 
+## 07/12/2026 — point 5 de l'ordre, lot 2/2 : `feat/mettre-a-distance` (D245)
+
+**Les écrans du blocage, sur les deux fronts** — le lot que D244 avait nommé
+dans sa propre documentation (« le serveur refuse donc avant que l'interface
+n'explique, le temps d'un lot »).
+
+### Ce que l'audit a trouvé AVANT d'écrire une ligne
+
+**Le téléphone ne pouvait pas signaler un membre**, et la preuve était
+traduite : `ReportTargetType` déclarait `'USER'`, le contrat servait ses quatre
+motifs, et `tripDetail.report.title.USER` — « Signaler ce profil » — existait
+**dans les deux langues** depuis D68. La feuille n'était montée que sur la page
+d'un trajet. *Une clé traduite pour un geste qu'aucun écran n'offre dit, à qui
+la lit, qu'il manque un écran.* C'est D102 pour la **huitième** fois.
+
+### La plateforme de tests, MESURÉE sans cache après le lot
+
+| projet | fiches | suites | delta |
+|---|---|---|---|
+| auth-service | **842** | 78 | +6 (`profil-public-et-blocage.spec.ts`) |
+| deal-service | **819** | 56 | — |
+| trip-service | **647** | 42 | +8 (`lecture-orientee-du-blocage.spec.ts`) |
+| notification-service | **137** | 12 | — |
+| message-service | **142** | 21 | — |
+| user-ui | **1 028** | 63 | +20 (`blocage-de-membre.spec.ts`) |
+| mobile | **3 659** | 162 | +34 (`blocage-a-l-ecran.spec.ts`) |
+| **total** | **7 274** | **434** | **+68** |
+
+Typecheck **11/11** (sans cache), tests **7/7**, i18n **32 espaces de noms /
+64 fichiers**, miroir parfait, construction des deux fronts **2/2**, contrats
+régénérés (**+2 champs**, aucune autre dérive).
+
+### Les quatre contre-essais, dont un a trouvé un défaut dans MA fiche
+
+| contre-essai | verdict |
+|---|---|
+| lecture bidirectionnelle dans le DTO du trajet | ✅ rouge |
+| un quatrième état `'m-a-bloque'` au type | ✅ rouge |
+| une conséquence retirée d'un seul dictionnaire | ✅ rouge |
+| la barre téléphone-web cesse d'appliquer BLO-07 | ❌ **verte à tort**, puis corrigée et rejouée rouge |
+
+Ma garde demandait que le fichier **contienne** `reservationProposable` : une
+ligne d'`import` suffisait à la satisfaire. *On vise un usage, jamais une
+orthographe* — sixième fois ce mois-ci, première fois dans ma propre garde.
+
+### Ce qui n'est PAS vérifié
+
+| | |
+|---|---|
+| **Les écrans** | **aucun des sept écrans touchés n'a été VU sur un appareil ni dans un navigateur.** Ce sont des règles pures gardées par 68 fiches et quatre contre-essais ; *un correctif d'interface non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107). La recette manuelle est en 16 gestes dans `YAMBA-DOC-METIER.md` § D245 |
+| **La recette navigateur** | `npx nx e2e e2e` n'a pas été jouée (elle n'est pas un contrôle de CI) |
+| **Le bout en bout** | aucun blocage posé contre la pile vivante : les trois routes sont celles de D244, déjà éprouvées par ses fiches, mais le PARCOURS complet (bloquer → chercher → lien direct → débloquer) reste à jouer |
+
+### Dette NOMMÉE par ce lot
+
+Les textes de signalement vivent dans l'espace de noms `tripDetail`, alors que
+la feuille sert maintenant **deux** écrans. Une seule maison, donc aucun risque
+de divergence (D241 4A) — mais un nom qui ment sur son contenu. Lot de
+nettoyage.
+
 ## 07/12/2026 — correction trouvée en auditant : `fix/le-relais-du-site-lisait-a-cote` (D246)
 
 **Un écran livré le 05/12 ne proposait rien depuis le 05/12.** Trouvé en

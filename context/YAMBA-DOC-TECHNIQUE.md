@@ -40739,6 +40739,202 @@ avant que l'interface n'explique, le temps d'un lot** — c'est dit dans l'entr�
 de registre, et le refus est nommé dans les quatre dictionnaires pour que
 personne ne lise un code technique.
 
+# D245 — Ne plus faire affaire (lot 2/2 : les écrans) — 07/12/2026
+
+> Branche `feat/mettre-a-distance`. **Lot 2 de 2** du point 5 de l'ordre
+> d'implémentation. D244 a posé le socle serveur et a écrit sa propre dette,
+> mot pour mot : *« le serveur refuse donc avant que l'interface n'explique, le
+> temps d'un lot »*. Ce lot est ce lot.
+
+## Ce qui a été lu, et ce que le compte a dit
+
+Avant d'écrire une ligne, l'audit a mesuré ce que chaque front savait faire.
+
+| geste | téléphone | site |
+|---|---|---|
+| signaler un **membre** | **absent** | présent (D68) |
+| bloquer un membre | absent | absent |
+| relire ses blocages | absent | absent |
+| réservation retirée (BLO-07) | absente | absente |
+
+Le premier ligne est la trouvaille, et elle est mesurable :
+
+```sh
+grep -c "ReportSheet\|signaler\|bloquer" apps/mobile/src/app/user/\[slug\].tsx
+# → 0            (l'écran n'offrait que « Suivre »)
+grep -n "'TRIP' | 'USER'" apps/mobile/src/lib/api/report.api.ts
+# → 16           (le type déclarait la cible MEMBRE)
+grep -n "USER" packages/libs/api-contracts/src/admin/reports.schema.ts
+# → 23:  USER: ["SCAM", "INAPPROPRIATE", "IMPERSONATION", "OTHER"]
+```
+
+Et `tripDetail.report.title.USER` — « Signaler ce profil » — existait **traduit
+dans les deux langues** depuis D68, pour un geste qu'aucun écran n'offrait.
+L'en-tête du composant le promettait même en toutes lettres : *« signaler une
+annonce (ou, demain, un membre) »*.
+
+> **Une clé traduite pour un geste qu'aucun écran n'offre dit, à qui la lit,
+> qu'il manque un écran.**
+
+C'est D102 pour la huitième fois, et la deuxième où le défaut penche du côté du
+téléphone (D241 0B) — *quand deux fronts divergent, le pire n'est pas la
+divergence : c'est qu'elle penche du côté où le geste a lieu.*
+
+## Trois états, et un quatrième qui n'existe pas
+
+```ts
+export type RelationDeBlocage = 'inconnue' | 'soi-meme' | 'bloque-par-moi';
+```
+
+Il n'y a **aucun** membre pour « cette personne m'a bloqué ». Ce n'est pas un
+oubli, c'est BLO-02 rendue **structurelle** : le serveur sert à un membre la
+liste qu'il a POSÉE, jamais celle qu'il subit, et le refus de réservation est
+neutre (`BLOCKED`, jamais `YOU_ARE_BLOCKED`).
+
+> **Une règle écrite dans un commentaire se contourne par distraction ; une
+> règle qu'aucun type ne permet d'écrire ne se contourne pas.**
+
+Forme de D105 (le `BackButton` sans prop `size`) et de D241 1B (le `Record`
+exhaustif des preuves). Une fiche lit l'union **dans la source** et exige
+qu'elle soit close sur trois états ; le contre-essai — ajouter `'m-a-bloque'` —
+la fait rougir.
+
+L'asymétrie qui en découle est la moitié difficile du lot :
+
+| | ce que l'interface fait |
+|---|---|
+| **j'ai bloqué** | elle l'explique (« Tu as bloqué cette personne »), dit que la page reste lisible, et offre de défaire |
+| **on m'a bloqué** | **rien** — elle ne le sait pas, et le serveur refuse à la fin sans nommer de cause |
+
+*On accepte un refus tardif plutôt qu'une divulgation.*
+
+## Deux lectures n'ont pas le même droit de savoir
+
+D244 avait deux lectures, toutes deux **bidirectionnelles**, et c'était juste :
+elles servent à **refuser**, et le refus doit être identique des deux côtés.
+
+```ts
+// @packages/libs/blocage — D244, bidirectionnelles : pour REFUSER
+ouPourLaPaire(a, b)        // { OR: [ {a→b}, {b→a} ] }
+ouPourLeMembre(userId)     // { OR: [ {blocker}, {blocked} ] }
+
+// D245, orientée : pour AFFICHER
+ouPourLeBlocagePose(blockerUserId, blockedUserId)   // aucun OR
+```
+
+> **Un paquet qui expose trois lectures dont deux en savent trop range le piège
+> à portée de main** — la garde ne peut donc pas être le nom de la fonction,
+> elle doit être une fiche.
+
+D'où, dans chaque service qui sert un DTO public, une fiche qui exige
+`blocagePose(` et **refuse** `affaireBloquee(` et `membresEcartesPour(`.
+
+**Première version du lot refaite** : elle requêtait `prisma.userBlock` à la
+main dans auth-service, avec le bon sens mais hors du seul endroit qui porte la
+règle — *une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+## Les deux moitiés, et pourquoi elles sont deux listes
+
+BLO-01 dit qu'un blocage ne touche **jamais** un deal vivant. C'est délibéré
+(sinon le blocage deviendrait une porte de sortie du paiement) et **personne ne
+le devine**.
+
+```ts
+export const CE_QUE_LE_BLOCAGE_FAIT = ['nouvelleAffaireRefusee', 'rechercheRetiree'] as const;
+export const CE_QUE_LE_BLOCAGE_NE_FAIT_PAS = [
+  'livraisonEnCoursPoursuivie', 'conversationEtRendezVousGardes',
+  'avisEncorePossible', 'personneNEstAvertie',
+] as const;
+```
+
+Deux listes **fermées et disjointes**, affichées ensemble, et une fiche vérifie
+que leur intersection est vide : une conséquence ne peut pas être annoncée comme
+faite **et** comme épargnée dans le même écran.
+
+> **Une confirmation qui n'apprend rien est un péage ; une confirmation qui
+> énonce une règle invisible est le seul endroit où cette règle sera lue.**
+
+Et l'asymétrie des confirmations est écrite : `BLOCAGE_DEMANDE_CONFIRMATION`
+vaut `true`, `DEBLOCAGE_DEMANDE_CONFIRMATION` vaut `false` — *une confirmation
+devant un geste réversible et sans effet de bord apprend à confirmer sans lire.*
+
+## BLO-07, et la double interface qui l'aurait coupée en deux
+
+La page publique reste **lisible** ; c'est le **geste** qui disparaît, avec son
+motif et un chemin pour le défaire. Mais le site sert ce geste depuis **deux
+arbres séparés**, commutés par la largeur :
+
+| surface | fichier |
+|---|---|
+| grand écran | `BookingSummaryCard.tsx` |
+| sous `lg:` | `BookingMobileBar.tsx` |
+| téléphone natif | `app/trip/[id].tsx` (barre du bas) |
+
+Une règle écrite dans un seul des deux arbres web n'aurait protégé que **la
+moitié des lecteurs** — c'est le défaut D93, payé 27 jours sur
+`HeaderSkeleton`. Une fiche exige l'appel dans les deux.
+
+## Le module partagé ne peut pas imposer un nom de champ
+
+Premier essai, et il a buté sur une contrainte qu'il fallait écrire :
+
+```ts
+// ❌ le téléphone nomme ce champ `bloqueLe`, le site `createdAt`
+ordonnerLesBlocages<T extends { createdAt: string }>(items: readonly T[])
+
+// ✅ il demande la VALEUR, pas le chemin pour l'atteindre
+ordonnerLesBlocages<T>(items: readonly T[], dateDe: (item: T) => string)
+```
+
+> **Un module dupliqué à l'octet entre deux fronts ne peut pas imposer le nom
+> d'un champ à des données que chacun nomme à sa façon.**
+
+Même contrainte sur l'i18n, et elle est écrite dans le module : les clés
+calculées sont **relatives** à l'espace de noms `blocage`, qui doit donc porter
+le même nom des deux côtés. Une fiche le vérifie plutôt que de l'espérer.
+
+## Chiffres — MESURÉS (sans cache)
+
+| projet | avant | après | ce qui bouge |
+|---|---|---|---|
+| auth-service | 836 / 77 | **842 / 78** | `profil-public-et-blocage.spec.ts` |
+| trip-service | 639 / 41 | **647 / 42** | `lecture-orientee-du-blocage.spec.ts` |
+| mobile | 3 625 / 161 | **3 659 / 162** | `blocage-a-l-ecran.spec.ts` (34) |
+| user-ui | 1 008 / 62 | **1 028 / 63** | `blocage-de-membre.spec.ts` (20) |
+| **total** | | **7 274** | |
+
+`npm run generate:openapi` : **+2 champs** sur les cinq contrats (registre Zod
+global), aucune autre dérive.
+
+## Trois contre-essais joués, et l'un m'a pris en faute
+
+| contre-essai | verdict |
+|---|---|
+| lecture bidirectionnelle dans le DTO du trajet | ✅ rouge |
+| un quatrième état `'m-a-bloque'` au type | ✅ rouge |
+| une conséquence retirée d'un seul dictionnaire | ✅ rouge |
+| **la barre téléphone-web cesse d'appliquer BLO-07** | ❌ **verte à tort**, au premier essai |
+
+Ma fiche demandait que le fichier **contienne** `reservationProposable`.
+Remplacer l'appel par `true ?` laisse la ligne d'`import` : la garde restait
+verte en cessant de s'appliquer.
+
+> **On vise un USAGE, jamais une orthographe** — sixième fois ce mois-ci dans ce
+> dépôt, et la première où le piège était dans ma propre garde.
+
+Corrigé en dépouillant les `import` et en visant la forme d'un **appel**
+(`\breservationProposable\s*\(`). Le contre-essai rejoué rougit.
+
+> *Un contre-essai n'est pas une formalité : c'est la seule chose qui distingue
+> une fiche d'une décoration.*
+
+## Dette NOMMÉE, non corrigée
+
+Les textes de signalement vivent dans l'espace `tripDetail`, alors que la
+feuille sert maintenant **deux** écrans. Une seule maison, donc aucun risque de
+divergence (D241 4A) — mais un nom qui ment sur son contenu. Le déplacement est
+un lot de nettoyage, pas une correction de ce lot-ci.
+
 # D246 — Le relais du site lisait à côté — 07/12/2026
 
 > Branche `fix/le-relais-du-site-lisait-a-cote`. Défaut trouvé **en auditant**
