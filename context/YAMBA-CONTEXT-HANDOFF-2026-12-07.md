@@ -75,18 +75,27 @@ Et ce que chaque PR y ajoute :
 
 ---
 
-## 2. L'ordre de fusion — **#582 est fusionnée, les quatre autres sont recousues**
+## 2. L'ordre de fusion — **trois PR fusionnées, les trois autres recousues**
 
-**Horodaté au 07/12/2026, reprise de matinée.** `dev` est à **76b3d1c8**
-(#582, D245). Les cinq PR restantes sont **`MERGEABLE`**, dans cet ordre :
+**Horodaté au 07/12/2026, après-midi** — et la seule lecture juste reste
+`gh pr list --state open` :
 
-| PR | contenu | ordre |
+| PR | contenu | état |
 |---|---|---|
 | ~~#582~~ (D245) | — | **fusionnée en squash** (`76b3d1c8`) |
-| **#583** (A225) | A225 + la recouture | libre |
-| **#587** (A226) | A226 + la recouture | libre |
-| **#584** (D246) | 1 commit + la recouture | **contenue dans #585** |
-| **#585** (D247) | D246 **puis** D247 + la recouture | après #584, ou À SA PLACE |
+| ~~#583~~ (A225) | — | **fusionnée** (`60d565c4`) — son détecteur est donc dans `dev` |
+| ~~#584~~ (D246) | — | **fusionnée en squash** (`8333d71b`) |
+| **#585** (D247) | D247 + les recoutures | libre (D246 est déjà dans `dev`) |
+| **#587** (A226) | A226 + les recoutures | libre |
+| **#586** (ce handoff) | — | libre |
+
+> **Chaque fusion en squash a remis en conflit les branches qui portaient le
+> commit fusionné** : #583 portait celui de #582, #585 portait celui de #584.
+> *Une fusion en squash réécrit le contenu sous un autre commit : toute branche
+> qui portait l'original devient divergente, et aucun outil ne le dit avant.*
+> Dans ce cas les entailles ont un **côté `dev` vide** — on garde le sien, et
+> ce qu'il faut vérifier n'est pas la décapitation mais le **doublon** (un
+> chapitre présent deux fois).
 
 > **La ligne « #582 libre » était fausse, et c'est elle qui a produit les quatre
 > conflits** : la branche de #583 était **empilée sur celle de #582** (elle
