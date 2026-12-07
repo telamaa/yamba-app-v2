@@ -131,6 +131,24 @@ beforeEach(() => {
 // A — pickup
 // ─────────────────────────────────────────────
 
+/**
+ * A226 — **POURQUOI CES APPELS PASSENT `photoUrls: []` EXPLICITEMENT.**
+ *
+ * `DeliverDealRequestSchema` déclare `photoUrls` avec `.default([])` : le champ
+ * est donc **optionnel à l'ENTRÉE** et **requis à la SORTIE**. `z.infer` rend la
+ * forme de SORTIE, et le service reçoit cette forme-là — le contrôleur analyse
+ * avant de l'appeler.
+ *
+ * > **Un service reçoit la forme APRÈS analyse ; une fiche qui l'appelle
+ * > directement doit construire cette forme-là, pas celle que le client
+ * > envoie.**
+ *
+ * Ces neuf appels omettaient le champ. À l'exécution il valait `undefined`, que
+ * `input.photoUrls ?? []` rattrapait côté service — donc les fiches étaient
+ * VERTES en exerçant une forme que la production ne peut pas recevoir. Le
+ * typage le disait depuis toujours : **personne ne le lisait**, parce que
+ * `apps/deal-service/tsconfig.json` ne référençait pas son programme de fiches.
+ */
 describe("A — confirmPickup (D42/D43)", () => {
   it("chemin nominal : ACCEPTED→PICKED_UP conditionnel, code né en transaction (hash + AES cohérents), checklist figée, booking.picked_up", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord());
@@ -369,7 +387,7 @@ describe("E — deliver (A38)", () => {
 
   it("bon code : PICKED_UP→DELIVERED conditionnel (statut + compteur), payoutDueAt = J+4, booking.delivered avec attemptsUsed", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash, deliveryAttempts: 1 }));
-    const result = await makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" });
+    const result = await makeService().deliver(CARRIER, BOOKING_ID, { code: "742891", photoUrls: [] });
     const { where, data } = lastUpdate();
     const payoutDueAt = new Date("2026-07-22T12:00:00.000Z");
     expect(where).toEqual({ id: BOOKING_ID, status: "PICKED_UP", deliveryAttempts: 1 });
@@ -386,7 +404,7 @@ describe("E — deliver (A38)", () => {
 
   it("mauvais code (1er) : compteur +1 par écriture conditionnelle, 409 DELIVERY_CODE_INVALID attemptsLeft 2, AUCUN événement", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash }));
-    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000" }), "DELIVERY_CODE_INVALID");
+    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000", photoUrls: [] }), "DELIVERY_CODE_INVALID");
     expect(err.details).toMatchObject({ attemptsLeft: 2 });
     expect(prismaMock.booking.updateMany).toHaveBeenCalledWith({
       where: { id: BOOKING_ID, status: "PICKED_UP", deliveryAttempts: 0 },
@@ -398,7 +416,7 @@ describe("E — deliver (A38)", () => {
 
   it("3e échec : verrou 15 min ET compteur remis à 0, 409 DELIVERY_LOCKED lockedUntil", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash, deliveryAttempts: 2 }));
-    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000" }), "DELIVERY_LOCKED");
+    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000", photoUrls: [] }), "DELIVERY_LOCKED");
     const lockedUntil = minutesFromNow(15);
     expect(err.details).toMatchObject({ lockedUntil: lockedUntil.toISOString(), attemptsLeft: 0 });
     expect(prismaMock.booking.updateMany).toHaveBeenCalledWith({
@@ -417,7 +435,7 @@ describe("E — deliver (A38)", () => {
     prismaMock.booking.findUnique.mockResolvedValue(
       makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash, deliveryLockedUntil: lockedUntil })
     );
-    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" }), "DELIVERY_LOCKED");
+    const err = await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891", photoUrls: [] }), "DELIVERY_LOCKED");
     expect(err.message).toContain("locked");
     expect((err.details as { lockedUntil?: string }).lockedUntil).toBe(lockedUntil.toISOString());
     expect((err.details as { attemptsLeft?: number }).attemptsLeft).toBe(0);
@@ -428,22 +446,22 @@ describe("E — deliver (A38)", () => {
     prismaMock.booking.findUnique.mockResolvedValue(
       makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash, deliveryLockedUntil: minutesFromNow(-1) })
     );
-    const result = await makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" });
+    const result = await makeService().deliver(CARRIER, BOOKING_ID, { code: "742891", photoUrls: [] });
     expect(result.status).toBe("DELIVERED");
   });
 
   it("PICKED_UP sans hash (enregistrement pré-B3) → 409 DELIVERY_CODE_UNAVAILABLE, rien d'écrit", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: null }));
-    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" }), "DELIVERY_CODE_UNAVAILABLE");
+    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891", photoUrls: [] }), "DELIVERY_CODE_UNAVAILABLE");
     expect(prismaMock.booking.updateMany).not.toHaveBeenCalled();
   });
 
   it("course sur le compteur (count 0) → 409 sans double comptage ; Expéditeur → 403 ; ACCEPTED → 409", async () => {
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "PICKED_UP", deliveryCodeHash: hash }));
     prismaMock.booking.updateMany.mockResolvedValue({ count: 0 });
-    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000" }), "TRANSITION_NOT_ALLOWED");
-    await expect(makeService().deliver(SHIPPER, BOOKING_ID, { code: "742891" })).rejects.toBeInstanceOf(ForbiddenError);
+    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "000000", photoUrls: [] }), "TRANSITION_NOT_ALLOWED");
+    await expect(makeService().deliver(SHIPPER, BOOKING_ID, { code: "742891", photoUrls: [] })).rejects.toBeInstanceOf(ForbiddenError);
     prismaMock.booking.findUnique.mockResolvedValue(makeBookingRecord({ status: "ACCEPTED", deliveryCodeHash: hash }));
-    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" }), "TRANSITION_NOT_ALLOWED");
+    await expectCode(makeService().deliver(CARRIER, BOOKING_ID, { code: "742891", photoUrls: [] }), "TRANSITION_NOT_ALLOWED");
   });
 });

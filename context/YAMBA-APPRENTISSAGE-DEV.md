@@ -38867,3 +38867,197 @@ retrait.
 - D246 : pourquoi le lecteur du relais devait être réparé AVANT ce lot.
 - D239 : le découpage de l'adresse, mis sur le serveur.
 - D98 : un `slice` sans garde rend du vide, qui passe tous les `not.toContain`.
+
+# A226 — Pourquoi un `tsconfig` ne se lit pas au motif, et autres leçons d'un contrôle aveugle
+
+> Chapitre du lot `chore/a226-les-fiches-des-services`. Deux sujets, et le
+> second est le plus réutilisable : **comment lire un `tsconfig`** sans le
+> détruire.
+
+## 1. Un contrôle requis peut ne rien lire, et le dire vert
+
+Les projets Nx utilisent les **références de projets** TypeScript :
+
+```jsonc
+// apps/deal-service/tsconfig.json — la SOLUTION : aucun fichier
+{ "files": [], "references": [ { "path": "./tsconfig.app.json" } ] }
+```
+
+La cible `typecheck` lance `tsc -p apps/deal-service`. TypeScript construit les
+programmes **référencés**. Si `tsconfig.spec.json` n'est pas dans la liste,
+**aucun `.spec.ts` n'est lu**.
+
+Et le second filet n'existe pas : le préréglage `@nx/jest` de ts-jest **ne
+remonte pas les diagnostics**, donc `nx test` passe sur du code mal typé.
+
+**La technique de mesure, et elle tient en une ligne par projet :**
+
+```sh
+npx tsc --noEmit -p apps/<projet>/tsconfig.spec.json 2>&1 | grep -c "error TS"
+```
+
+| projet | erreurs dormantes |
+|---|---|
+| `deal-service` | **19** |
+| `notification-service` | 0 |
+| `message-service` | 0 |
+
+> **Les deux zéros comptent autant que le 19** : c'est parce que le résultat
+> n'était pas devinable qu'il fallait le mesurer projet par projet, au lieu de
+> supposer « si l'un est cassé, tous le sont » ou l'inverse.
+
+## 2. Ce que 19 erreurs de typage dans des tests veulent dire
+
+Elles ne sont pas toutes équivalentes. **Il faut les trier avant de les
+corriger**, parce que certaines signalent un test faux et d'autres du bruit.
+
+### Classe A — le test exerce une forme impossible (9 cas)
+
+```ts
+await makeService().deliver(CARRIER, ID, { code: "742891" });   // photoUrls manque
+```
+
+Le contrat :
+
+```ts
+photoUrls: z.array(z.url()).max(2).default([])
+```
+
+**`.default([])` rend le champ optionnel à l'ENTRÉE et requis à la SORTIE.** Et
+`z.infer<T>` est l'alias de `z.output<T>` — donc le type du service dit
+« requis », à juste titre : le contrôleur analyse avant d'appeler.
+
+> **Un service reçoit la forme APRÈS analyse ; une fiche qui l'appelle
+> directement doit construire cette forme-là, pas celle que le client envoie.**
+
+**À retenir pour tout projet qui valide avec Zod** : `z.input<T>` et `z.output<T>`
+diffèrent dès qu'il y a `.default()`, `.transform()` ou `.coerce`. Une fiche qui
+appelle la couche *derrière* la validation travaille en `output`.
+
+### Classe B — la doublure est incomplète (1 cas)
+
+```ts
+function stripeLike(overrides: Partial<PaymentProvider> = {}): PaymentProvider & {…} {
+  return { name: "STRIPE", authorize: jest.fn(), /* … */ ...overrides };
+  //       ↑ `inspect` manque, requis par l'interface depuis D58
+}
+```
+
+`Partial<…>` rend tout optionnel, donc l'absence passe le typage **de
+l'argument** mais pas celui du **retour**.
+
+> *Une doublure qui omet une méthode de l'interface rétrécit en silence ce que
+> les fiches peuvent exercer.*
+
+### Classe C — la doublure mal déclarée rend une assertion illisible (1 cas)
+
+```ts
+const envoyer = jest.fn(async () => ({ ok: true }));   // ZÉRO paramètre déclaré
+…
+envoyer.mock.calls[0][0]      // ← `calls[0]` est le tuple VIDE `[]`
+```
+
+> *Une doublure qui déclare moins d'arguments qu'elle n'en reçoit rend
+> illisibles les assertions qui les lisent.*
+
+Remède : déclarer le paramètre, même en `unknown`.
+
+```ts
+const envoyer = jest.fn(async (_message: unknown) => ({ ok: true }));
+```
+
+### Classe D — du bruit honnête (7 cas)
+
+La doublure Prisma ne déclarait pas `booking.update` ni `outboxEvent` ; les
+fiches les posaient à l'exécution. **Les assertions étaient justes.** Mais *une
+doublure qu'on complète à l'exécution est une doublure dont le type mentira au
+premier qui le lira* — on les déclare.
+
+## 3. **Un `tsconfig` ne se lit PAS au motif** — et c'est la leçon la plus réutilisable
+
+Un `tsconfig` est du JSON **avec commentaires et virgules traînantes**. Il faut
+donc les retirer avant `JSON.parse`. Premier jet :
+
+```ts
+.replace(/\/\*[\s\S]*?\*\//g, "")   // ❌
+```
+
+Et voici le fichier qui l'a cassé :
+
+```json
+"paths": { "@/*": ["src/*"] }
+```
+
+Le `/*` est **dans une chaîne**. L'expression l'a pris pour un début de
+commentaire et a mangé jusqu'au `*/` de `["src/*"]`. Le JSON devenait invalide,
+et la fiche **ne démarrait même pas**.
+
+> **Un dépouilleur de commentaires qui ignore les chaînes de caractères détruit
+> exactement les fichiers qu'il doit lire.**
+
+**Pourquoi aucune expression régulière ne peut faire ce travail** : il faut un
+ÉTAT (« suis-je dans une chaîne ? »), et une expression régulière n'en a pas.
+Vingt lignes suffisent :
+
+```ts
+function sansCommentaires(brut: string): string {
+  let out = ""; let dansChaine = false; let echappe = false;
+  for (let i = 0; i < brut.length; i += 1) {
+    const c = brut[i] as string;
+    if (dansChaine) {
+      out += c;
+      if (echappe) echappe = false;
+      else if (c === "\\") echappe = true;
+      else if (c === '"') dansChaine = false;
+      continue;
+    }
+    if (c === '"') { dansChaine = true; out += c; continue; }
+    if (c === "/" && brut[i + 1] === "/") { while (i < brut.length && brut[i] !== "\n") i += 1; out += "\n"; continue; }
+    if (c === "/" && brut[i + 1] === "*") { const f = brut.indexOf("*/", i + 2); i = f === -1 ? brut.length : f + 1; continue; }
+    out += c;
+  }
+  return out;
+}
+```
+
+**Trois détails qui comptent** : l'échappement (`\"` dans une chaîne ne la
+ferme pas) ; le commentaire de ligne qui rend un `\n` pour préserver les
+numéros de ligne ; et le commentaire non terminé, qui consomme la fin du
+fichier au lieu de boucler.
+
+Et **l'ordre** : les virgules traînantes se retirent **après** le scanner. Avant,
+on risquerait d'en toucher une dans une chaîne.
+
+## 4. Une exception doit nommer quelque chose qui existe
+
+```ts
+for (const [projet, raison] of Object.entries(EXCEPTIONS)) {
+  expect(raison.length).toBeGreaterThan(20);     // une raison, pas un haussement d'épaules
+  expect(noms.has(projet)).toBe(true);           // et un projet qui EXISTE
+}
+```
+
+La seconde assertion est celle qu'on oublie. Sans elle, une exception survit à
+son objet : le projet disparaît, l'exception reste, et elle **dispense** un jour
+un projet homonyme sans que personne ne l'ait décidé.
+
+> **Une exception qui nomme un objet disparu n'est pas inerte : c'est un
+> mensonge archivé.** (A224 lot 5)
+
+**Et les raisons se VÉRIFIENT.** Celles de ce lot ont toutes été mesurées :
+
+| exception | comment la raison a été vérifiée |
+|---|---|
+| `mobile`, `user-ui` | lu dans leur `package.json` : cible `typecheck` surchargée, deux programmes lancés |
+| les deux projets `*-e2e` | `tsc -p … --listFiles \| grep -c "<projet>/src"` → 4 fichiers, la fiche comprise |
+
+*Une raison plausible n'est pas une raison vérifiée* — et c'est la même règle
+que « une cause plausible n'est pas une cause » (D107).
+
+## 5. Pour aller plus loin
+
+- A223 / A224 : les deux harnais qui n'existaient pas, et la frontière assumée.
+- D105 : ce qui empêche la répétition est la structure, pas la mémoire.
+- A224 lot 5 : le recensement qui exige une raison, et refuse une exception
+  orpheline.
+- D126 : *ce qu'un contrôle requis peut attraper, il doit l'attraper.*

@@ -41326,3 +41326,163 @@ cherche : A224 lot 5, A225, ici.
 | construction des fronts | **2/2** |
 | fumigène | **6/6** (une dépendance a été retirée) |
 | `npm ci --dry-run` | **exit 0** |
+
+# A226 — L'A224 des services : trois programmes de fiches que personne ne lisait — 07/12/2026
+
+> Branche `chore/a226-les-fiches-des-services`. Dette nommée par le handoff du
+> 06/12 (« l'A224 des services »), corrigée pour `trip-service` seulement ce
+> jour-là. Les quatre projets restants, mesurés ici.
+
+## Le défaut est structurel, et invisible par construction
+
+```
+apps/<projet>/tsconfig.json       ← la SOLUTION : aucun fichier, que des références
+  ├── tsconfig.app.json            ← le code
+  └── tsconfig.spec.json           ← les fiches        ← si absente des références…
+```
+
+Le contrôle **requis** `TypeScript (fiches de test)` joue
+`nx run-many --target=typecheck --all`, et chaque cible lance `tsc -p <projet>`.
+**Si la solution ne référence pas le programme des fiches, les `.spec.ts` ne
+sont typecheckés par personne.**
+
+Et `nx test` ne les voit pas davantage : le préréglage `@nx/jest` de ts-jest
+**ne remonte pas les diagnostics**. Une erreur de typage dans une fiche ne casse
+donc ni le typecheck, ni les tests, ni la construction.
+
+## Le constat se compte
+
+```sh
+for p in trip-service api-gateway deal-service notification-service message-service; do
+  python3 -c "…lire les references de apps/$p/tsconfig.json…"
+done
+```
+
+| projet | référençait | erreurs dormantes |
+|---|---|---|
+| `auth-service` | app **+ spec** | — |
+| `trip-service` | app **+ spec** (corrigé le 06/12) | 7, trouvées ce jour-là |
+| `deal-service` | app seule | **19** |
+| `notification-service` | app seule | **0** |
+| `message-service` | app seule | **0** |
+| `api-gateway` | app seule | **aucune fiche du tout** |
+
+Les deux zéros comptent autant que le 19 : *c'est parce que le résultat n'était
+pas devinable qu'il fallait mesurer, projet par projet.*
+
+## Les 19 ne sont pas du bruit — trois classes, dont deux vrais défauts
+
+### ① Neuf appels exerçaient une forme impossible
+
+```ts
+await makeService().deliver(CARRIER, BOOKING_ID, { code: "742891" });
+//                                                 ^ `photoUrls` manque
+```
+
+Le contrat déclare `photoUrls` avec **`.default([])`** : optionnel à l'**entrée**,
+requis à la **sortie**. `z.infer` rend la sortie, et c'est ce que le service
+reçoit — le contrôleur analyse avant d'appeler.
+
+À l'exécution le champ valait `undefined`, qu'un `input.photoUrls ?? []`
+rattrapait côté service. **Les fiches étaient vertes en exerçant une forme que
+la production ne peut pas recevoir.**
+
+> **Un service reçoit la forme APRÈS analyse ; une fiche qui l'appelle
+> directement doit construire cette forme-là, pas celle que le client envoie.**
+
+### ② Une doublure de paiement n'implémentait pas `inspect`
+
+Requise par `PaymentProvider` depuis D58 (le rapprochement lecture seule du
+dossier d'argent admin). `Partial<PaymentProvider>` rendant tout optionnel,
+l'absence passait.
+
+> *Une doublure qui omet une méthode de l'interface rétrécit en silence ce que
+> les fiches peuvent exercer* — aucune fiche de ce fichier ne pouvait atteindre
+> un chemin qui inspecte, puisqu'il aurait jeté.
+
+### ③ Une doublure d'e-mail déclarée sans paramètre
+
+```ts
+const sendTransactionalEmail = jest.fn(async () => ({ … }));   // zéro paramètre
+…
+const email = sendTransactionalEmail.mock.calls[0][0];          // ← tuple VIDE
+```
+
+> *Une doublure qui déclare moins d'arguments qu'elle n'en reçoit rend
+> illisibles les assertions qui les lisent.*
+
+### Et les sept derniers sont du bruit honnête
+
+La doublure Prisma ne déclarait ni `booking.update` ni `outboxEvent`, que les
+fiches posaient à l'exécution (`prismaMock.outboxEvent = { … } as never`). Les
+assertions étaient **justes** — ce n'était pas un faux vert — mais *une doublure
+qu'on complète à l'exécution est une doublure dont le type mentira au premier
+qui le lira.*
+
+## La garde, parce que ce défaut a déjà été corrigé une fois sans garde
+
+`apps/user-ui/src/lib/les-fiches-sont-typecheckees.spec.ts` croise trois
+questions par projet : **a-t-il des fiches ?**, **a-t-il un programme pour les
+lire ?**, **sa solution le référence-t-elle ?**
+
+Et chaque exception porte une raison **vérifiée** :
+
+| projet | raison, et comment elle a été vérifiée |
+|---|---|
+| `mobile`, `user-ui` | cible `typecheck` **surchargée** (`-p tsconfig.json && -p tsconfig.spec.json`) — lu dans leur `package.json` |
+| `api-gateway-e2e`, `auth-service-e2e` | programme **unique** qui inclut déjà leur fiche — vérifié au `tsc --listFiles` |
+| `e2e` | harnais Playwright, programme unique lancé par sa propre cible |
+
+Elle refuse aussi **une exception qui nomme un projet disparu** — sinon elle
+survivrait à son objet et deviendrait un mensonge archivé (A224 lot 5).
+
+**Contre-essais joués** : retirer une référence rougit ; nommer un projet
+fantôme rougit.
+
+## Quatrième fois ce mois-ci qu'un détecteur contient son propre défaut
+
+Un `tsconfig` est du JSON **avec commentaires**, donc il faut les dépouiller. Le
+premier jet l'a fait au motif :
+
+```ts
+.replace(/\/\*[\s\S]*?\*\//g, "")
+```
+
+Or `apps/admin-ui/tsconfig.json` porte :
+
+```json
+"paths": { "@/*": ["src/*"] }
+```
+
+Le `/*` est **dans une chaîne**. L'expression l'a pris pour un début de
+commentaire et a mangé jusqu'au `*/` de `["src/*"]`. Le JSON devenait invalide
+et **la fiche ne démarrait même pas**.
+
+> **Un dépouilleur de commentaires qui ignore les chaînes de caractères détruit
+> exactement les fichiers qu'il doit lire.**
+
+Remède : un scanner de vingt lignes qui tient l'état « suis-je dans une
+chaîne ? » — *ce qu'aucune expression régulière ne sait faire*, et c'est la
+raison pour laquelle le JSON5 ne se lit pas au motif.
+
+**Les quatre occurrences du mois** : A224 lot 5 (son recensement trouvait ses
+propres commentaires), A225 (son détecteur de tableaux rendait deux faux
+positifs), D247 (sa garde se trouvait elle-même), et celle-ci.
+
+## Dette NOMMÉE, comptée, non traitée
+
+**`api-gateway` n'a aucune fiche.** C'est A223/A224 transposé : un projet
+qu'aucun test n'exécute, et il porte le CORS (deux familles de regex), la
+limitation de débit, la sonde publique `/api/status` et le routage par préfixe
+— des règles dont la recette a déjà payé les défauts (#151 : un nouveau port
+absent de l'allow-list, et tous les appels en 500).
+
+La fiche ne l'exige pas. Elle le **compte**.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | |
+|---|---|
+| typecheck | **11/11**, et il fait désormais **plus** de travail |
+| tests | **7/7** — user-ui **1 013 / 63** (+5) |
+| erreurs corrigées | **19** |
