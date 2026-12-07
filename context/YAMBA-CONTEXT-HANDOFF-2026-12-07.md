@@ -7,7 +7,7 @@ la nuit tient en une ligne — **une fiche verte n'est pas une fiche correcte** 
 et elle s'est vérifiée six fois, dont trois fois contre moi.*
 
 > **Rien n'a été fusionné.** La fusion reste ta main (le classifieur refuse
-> `gh pr merge`). L'ordre compte pour une seule paire : **#584 avant #585**.
+> `gh pr merge`). **#585 contient déjà #584** : la fusionner seule suffit (§ 2).
 
 ---
 
@@ -51,17 +51,31 @@ Sur `dev` : **7 206 fiches / 427 suites**. Et ce que chaque PR y ajoute :
 
 ## 2. **Ce qu'il faut faire en premier** — l'ordre de fusion
 
-Les quatre sont vertes. Une seule contrainte d'ordre, et elle est réelle :
+Les six sont vertes, et **aucune contrainte d'ordre n'est bloquante** :
 
-| ordre | PR | pourquoi |
+| PR | contenu | ordre |
 |---|---|---|
-| libre | **#582** (D245) | indépendante |
-| libre | **#583** (A225) | documents + une fiche |
-| libre | **#587** (A226) | trois `tsconfig`, quatre fiches, une garde |
-| **1er** | **#584** (D246) | une **correction** : le relais du site lisait à côté |
-| **2nd** | **#585** (D247) | **empilée sur #584.** Sa base est `fix/le-relais-du-site-lisait-a-cote`, pas `dev` |
+| **#582** (D245) | 1 commit | libre |
+| **#583** (A225) | 1 commit | libre |
+| **#587** (A226) | 1 commit | libre |
+| **#584** (D246) | 1 commit | **contenue dans #585** |
+| **#585** (D247) | **2 commits : D246 PUIS D247** | après #584, ou À SA PLACE |
 
-Et comme toujours : **les quatre touchent les mêmes lignes de `context/`**, donc
+> **#585 contient déjà le commit de #584** : sa branche a été créée depuis
+> celle-là. Donc **fusionner #585 seule suffit**, et #584 se refermera
+> d'elle-même. Fusionner #584 d'abord marche aussi.
+>
+> *Vérifié à la machine plutôt qu'écrit de mémoire* :
+> `git log --oneline origin/dev..origin/feat/le-site-quitte-le-navigateur` rend
+> **deux** commits, celui de `fix/le-relais-du-site-lisait-a-cote` en rend
+> **un**, et c'est le même (`e30d13ef`).
+>
+> La première version de ce handoff disait « #584 **avant** #585, sa base n'est
+> pas `dev` » — vrai sur la base, trompeur sur la conséquence. *Une consigne
+> d'ordre inexacte coûte plus qu'une consigne absente : on la suit, puis on
+> cherche pourquoi la seconde fusion ne change rien.*
+
+Et comme toujours : **les six touchent les mêmes lignes de `context/`**, donc
 chaque fusion rend les autres `CONFLICTING`. La procédure, inchangée :
 
 1. fusionner **une** PR ;
