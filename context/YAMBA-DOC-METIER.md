@@ -16957,6 +16957,55 @@ Rien à migrer, aucun code produit touché. Le seul effet est qu'une fusion de
 documents cumulatifs qui décapite un tableau **fait désormais rougir la CI** au
 lieu de passer en silence.
 
+# D246 — Le relais du site lisait à côté — 07/12/2026
+
+## Le besoin
+
+Un écran livré le 05/12 — le champ d'adresse du **lieu d'échange** d'un trajet,
+sur le site — ne proposait **aucune suggestion** depuis sa livraison. Et il ne
+le disait pas : il affichait « aucun lieu ne correspond », c'est-à-dire la
+phrase réservée à une recherche qui a bien fonctionné et n'a rien trouvé.
+
+Un Voyageur qui tapait « Gare de Lyon » lisait donc que Gare de Lyon n'existe
+pas.
+
+> **Un écran qui confond « rien trouvé » et « pas pu demander » fait retaper une
+> saisie juste.**
+
+## Ce qui n'allait pas
+
+Le site lisait la réponse du serveur sous de **faux noms de champs**. Le
+téléphone, qui appelle la même adresse depuis plus longtemps, la lisait
+correctement : *quand deux clients d'une même route divergent, le plus ancien en
+production a raison.*
+
+Et **vingt tests automatiques certifiaient que tout allait bien** : ils
+fabriquaient eux-mêmes la réponse du serveur, avec les mêmes faux noms. Ils
+vérifiaient que le code était d'accord avec eux, pas avec le serveur.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-09** | Le champ de lieu d'échange du site propose des suggestions, et distingue **« aucun résultat »** de **« service indisponible »** par deux phrases différentes. | existante (D233), **enfin vraie** |
+| **RG-ADR-10** | Un champ de lieu restreint à un pays **envoie cette restriction au serveur**. Un code mal formé n'est pas envoyé du tout : il ne doit jamais se lire comme « aucune ville ne correspond ». | **nouvelle**, appliquée |
+| **RG-ADR-11** | Un contrôle automatique confronte les **noms de champs** du contrat à ceux que chaque front lit, **sur les deux routes** du relais — sans simuler la réponse du serveur. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer, aucune donnée touchée, aucune API supplémentaire. L'effet est
+immédiat au déploiement du site.
+
+## Tests d'acceptation — web
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Créer un trajet, aller au lieu d'échange, taper « Gare » | **des suggestions apparaissent** (c'est ce qui ne marchait pas) |
+| 2 | Choisir une suggestion | l'adresse se remplit : rue, code postal, ville, pays |
+| 3 | Taper une suite de lettres sans correspondance | « aucun lieu ne correspond » |
+| 4 | Couper le réseau et taper trois lettres | le message d'**indisponibilité**, et **pas** « aucun lieu » |
+| 5 | Dans un champ restreint à un pays, chercher une ville d'un autre pays | elle **n'est pas** proposée |
+
 # A226 — Un contrôle requis qui ne lisait pas trois dossiers — 07/12/2026
 
 ## Le besoin

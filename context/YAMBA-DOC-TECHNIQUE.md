@@ -41051,6 +41051,122 @@ hauteurs, ici.
 **Contre-essai joué** : redécapiter le tableau `RG-ADR-06` la fait rougir, et le
 fichier est restauré à l'octet après coup.
 
+# D246 — Le relais du site lisait à côté — 07/12/2026
+
+> Branche `fix/le-relais-du-site-lisait-a-cote`. Défaut trouvé **en auditant**
+> le lot 3 du chantier « adresses », c'est-à-dire en préparant tout autre chose.
+> Lot séparé à dessein : c'est une **correction** qui doit précéder une
+> migration.
+
+## Le défaut, en trois lignes
+
+```ts
+// ce que le module déclarait
+type ReponseDuRelais = { items?: { mainText?, secondaryText?, placeId? }[] };
+
+// ce que le serveur envoie (contrat Zod, et ce que le téléphone lit depuis A211)
+{ suggestions: [{ main, secondary, placeId }] }
+```
+
+`reponse.items` valait **toujours `undefined`**, `?? []` rendait la liste vide,
+donc **l'autocomplétion du lieu d'échange du site ne proposait jamais rien** du
+05/12 au 07/12.
+
+Et l'écran lisait cette liste vide comme « aucun lieu ne correspond » — c'est
+**exactement la confusion que ce module avait été écrit pour éviter** :
+
+> *« `indisponible` n'est PAS une liste vide, et la distinction est le sujet. »*
+> — en-tête de `places-relay.ts`, D233
+
+*Un module qui tombe dans le défaut qu'il énonce dans son propre en-tête est le
+rappel le plus net qu'une intention n'est pas une garde.*
+
+## Sa fiche encodait la même erreur
+
+```ts
+appel.mockResolvedValue({ items: [{ mainText: "  Gare  ", placeId: " ChIJ " }] });
+```
+
+Les vingt fiches **fabriquaient** la réponse du serveur, et le module la lisait
+de la même façon. Les deux étaient d'accord, et faux ensemble.
+
+**100 % vert, 0 % juste.**
+
+> **Une fiche qui fabrique elle-même la réponse du serveur ne vérifie pas le
+> contrat : elle vérifie qu'elle est d'accord avec elle-même.**
+
+## Et la garde qui aurait attrapé ça existait — pour l'autre route
+
+La section ⑥ de cette même fiche confronte le contrat du **détail** d'un lieu
+aux deux types clients, dans les deux sens (D102/D239), en lisant les fichiers
+avec `readFileSync` plutôt qu'en les important (D93). Elle était verte, à
+raison : ce contrat-là était bien lu.
+
+**Personne n'avait écrit la même chose pour l'autocomplétion.**
+
+> **Une garde écrite pour une route ne garde pas sa voisine.**
+
+La ⑦ la complète. Elle ne simule rien :
+
+```ts
+const contrat = nomsDuBloc(lire(".../places.schema.ts"), "export const PlaceAutocompleteResponseSchema", ".strict()");
+const site    = nomsDuBloc(lire(".../places-relay.ts"),  "type ReponseDuRelais = {", "\n};");
+expect(site).toEqual(contrat);
+expect(contrat).toEqual(["suggestions"]);   // et le nom exact, parce que c'est LUI qui était faux
+```
+
+## Ce qui a caché le défaut : une collision de noms
+
+`items` est le nom de la **sortie** du module (`ResultatDeSuggestion.items`,
+parfaitement correct) **autant que** celui de l'entrée supposée. Une relecture
+voyait `items` partout et n'avait aucune raison de douter.
+
+> **Quand un même mot nomme l'entrée et la sortie d'une fonction, une erreur sur
+> l'un se lit comme une cohérence.**
+
+Et le champ était **optionnel** (`items?`), donc un nom faux ne pouvait pas
+échouer — il pouvait seulement être vide. *Un champ optionnel sur une donnée
+venue du réseau transforme une erreur de nom en silence.*
+
+## Trouvé dans le même audit : `countryCode` n'était pas émettable
+
+| | |
+|---|---|
+| le serveur | valide `countryCode` depuis **D178**, et refuse l'alpha-3 (« FRA ») par un 400 `INVALID_QUERY` |
+| le client du site | ne l'envoyait **jamais** |
+
+C'est D101 mot pour mot : *un contrat se vérifie dans les DEUX sens — ce que le
+client sait LIRE, et ce qu'il sait ÉMETTRE.* Un soin serveur qui ne servait à
+personne, faute d'appelant.
+
+Le client l'émet désormais, **normalisé en minuscules** (format ccTLD), et
+**n'envoie rien** si le code est mal formé : *un filtre ignoré se lit comme
+« aucune ville ne correspond »*, et un 400 sur la frappe serait pire.
+
+## Pourquoi ce lot est seul
+
+Il a été trouvé en préparant le lot 3 du chantier « adresses » — porter les
+**dix** montages de `CityAutocomplete` sur le relais. Les porter sur un lecteur
+cassé aurait **propagé le défaut à tout le site** au lieu de le corriger, et
+aurait mêlé une correction à une migration.
+
+> *On répare le lecteur avant de brancher des appelants dessus*, et on retire un
+> bloc à la fois (D242 1C).
+
+## Contre-essais joués
+
+| contre-essai | verdict |
+|---|---|
+| remettre les faux noms (`items`/`mainText`) | ✅ rouge |
+| retirer l'émission de `countryCode` | ✅ rouge |
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| user-ui | 1 008 / 62 | **1 014 / 62** (+6) |
+| typecheck | 11/11 | **11/11** |
+
 # A226 — L'A224 des services : trois programmes de fiches que personne ne lisait — 07/12/2026
 
 > Branche `chore/a226-les-fiches-des-services`. Dette nommée par le handoff du
