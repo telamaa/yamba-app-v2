@@ -35728,6 +35728,11 @@ nulle part. *Une asymétrie non écrite se lit comme un oubli.*
 - **Non vu sur appareil** : tous les écrans touchés sont derrière la porte
   d'identité. Ce qui a été vérifié : le contraste **calculé** sur les quatre
   fonds réels, les deux programmes TypeScript, 3 234 fiches.
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
 | fiches mobiles | **3 196 → 3 210** (143 suites) |
 | nouvelle fiche | `une-ville-qui-se-choisit.spec.ts` (14) |
 | appelants trouvés par le compilateur | **2** |
@@ -39544,6 +39549,11 @@ avant le déplacement du fichier.
 
 Rejoué sans cache : typecheck **11/11**, builds des fronts **2/2**,
 trip-service **623 / 40**, user-ui **977 / 60**.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
 | deal-service | 799 / 54 | **812 / 55** |
 | ordre rendu | `20/11 21/11 16/11 20/11 26/11 29/11` | **`29/11 26/11 21/11 20/11 20/11 16/11`** |
 | deux lectures, même ordre | non garanti | **oui** (vérifié en rejouant la requête) |
@@ -40934,6 +40944,112 @@ Les textes de signalement vivent dans l'espace `tripDetail`, alors que la
 feuille sert maintenant **deux** écrans. Une seule maison, donc aucun risque de
 divergence (D241 4A) — mais un nom qui ment sur son contenu. Le déplacement est
 un lot de nettoyage, pas une correction de ce lot-ci.
+
+# A225 — Les tableaux décapités des documents de gouvernance — 07/12/2026
+
+> Branche `chore/tableaux-decapites`. Lot de nettoyage né d'un défaut rencontré
+> en résolvant les conflits de #579 et #581, nommé comme dette ce jour-là.
+
+## Le défaut est mécanique, pas humain
+
+`git` fusionne en **partageant les lignes identiques**. Deux chapitres voisins
+des documents cumulatifs écrivent, mot pour mot :
+
+```
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+```
+
+La fusion fond ces lignes en **un seul exemplaire**. Le second tableau se
+retrouve collé à la prose qui le précède :
+
+```
+Rien à proposer : la règle existe, elle est exécutée par la machine à états.
+| **RG-PEC-01** | Avant de cocher, le Voyageur voit ce que l'Expéditeur a déclaré…
+```
+
+Sept règles métier cessent d'être un tableau. **Aucune ligne n'est perdue.**
+
+> **Un script qui vérifie qu'aucune ligne n'est PERDUE ne dit rien de ce qui a
+> été FUSIONNÉ.**
+
+C'est le même constat que le chapitre D241 inséré **au milieu** de D240, réparé
+le 06/12 en résolvant #579 : zéro ligne perdue, document faux.
+
+## Le constat se compte
+
+| | |
+|---|---|
+| tableaux décapités | **10** |
+| documents touchés | **4** |
+| dont tables de **règles métier** | **6** (`RG-VILLE`, `RG-TRI`, `RG-TRJ`, `RG-ADR`) |
+| dont tables de **chiffres mesurés** | **2** |
+| le plus ancien | **17/10/2026** |
+
+## Les en-têtes sont restitués, jamais réinventés
+
+```sh
+# pour chaque rangée orpheline : le commit qui l'a écrite, puis SA version
+git log --all --format=%H -S "<la rangée>" -- context/LE-FICHIER.md | tail -1
+git show "<sha>:context/LE-FICHIER.md" | grep -B 4 "<la rangée>"
+```
+
+**Sept** en-têtes viennent de là. Les **trois** autres n'en ont jamais eu : ils
+prennent la forme de leur **tableau frère exact** dans le même document, trouvé
+en cherchant un séparateur précédé d'une rangée de même nombre de cellules.
+
+> *On relit le précédent du dépôt, on n'invente pas* — c'est ce qui distingue
+> une réparation d'une réécriture.
+
+Diff : **+43 lignes, 0 suppression.**
+
+## La garde est structurelle, parce que le défaut est invisible au diff
+
+Il apparaît dans un fichier que **personne n'a édité**, à un endroit que le diff
+montre comme un simple déplacement. Une relecture ne l'attrape pas.
+
+`apps/user-ui/src/lib/tableaux-de-gouvernance.spec.ts` balaie `context/*.md` et
+refuse toute rangée de tableau qui n'est précédée ni suivie d'un séparateur.
+
+## Et le détecteur a dû être corrigé avant d'être cru
+
+Son premier jet rendait **douze** cas, dont **deux faux positifs** :
+
+| faux positif | pourquoi |
+|---|---|
+| `\| ---- \| ---- \|` | un séparateur **avec espaces**, parfaitement valide, que le motif `\|---` ne reconnaissait pas |
+| `\| null`. Un type plus strict…` | une ligne de **prose repliée** — le bout d'un type inline `number \| null` coupé en fin de ligne |
+
+D'où deux discriminants, et leur raison est écrite au-dessus de chacun :
+
+```ts
+const SEPARATEUR = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
+
+function estRangee(ligne: string): boolean {
+  // Une rangée porte une barre d'OUVERTURE et une de FERMETURE ;
+  // une prose repliée n'en a qu'une. Discriminant trouvé par un faux positif.
+  return ligne.trimStart().startsWith("|") && (ligne.match(/\|/g) ?? []).length >= 2;
+}
+```
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+> par le désactiver* (D110).
+
+Et c'est la **troisième fois ce mois-ci** qu'un détecteur de ce dépôt contient le
+défaut qu'il cherche : A224 lot 5 dans son propre recensement, D110 sur les
+hauteurs, ici.
+
+## La fiche éprouve le détecteur, et se garde elle-même
+
+| ce qu'elle vérifie | pourquoi |
+|---|---|
+| **six cas écrits à la main**, dont les deux faux positifs | *un détecteur qui balaie des milliers de lignes doit être éprouvé sur des cas CHOISIS, sinon on ne sait pas ce qu'il refuse* |
+| plus de **2 000 rangées** lues, plus de **10** documents | *un balayage qui ne balaie rien est vert pour la pire des raisons* (A224 lot 5) |
+
+**Contre-essai joué** : redécapiter le tableau `RG-ADR-06` la fait rougir, et le
+fichier est restauré à l'octet après coup.
 
 # A226 — L'A224 des services : trois programmes de fiches que personne ne lisait — 07/12/2026
 
