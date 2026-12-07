@@ -41166,3 +41166,163 @@ aurait mêlé une correction à une migration.
 |---|---|---|
 | user-ui | 1 008 / 62 | **1 014 / 62** (+6) |
 | typecheck | 11/11 | **11/11** |
+
+# D247 — Le site quitte le navigateur (chantier « adresses », lot 3/4) — 07/12/2026
+
+> Branche `feat/le-site-quitte-le-navigateur`, **empilée sur #584 (D246)** — qui
+> a dû précéder : porter dix écrans sur un lecteur cassé aurait propagé le
+> défaut au lieu de le corriger.
+
+## La dette était nommée, datée, et sa raison écrite
+
+A211 avait mis l'autocomplétion derrière un relais serveur **et n'avait déplacé
+que le téléphone**. D209 3A l'a mesuré, l'a inscrite comme dette, avec
+l'asymétrie défendable qui allait avec — *« une clé de navigateur se restreint
+par référent HTTP, pas une clé d'application »* — et le reproche juste :
+**elle n'était écrite nulle part.**
+
+## Et la chaîne n'avait qu'UNE feuille
+
+```
+googleMaps.ts  →  googlePlaces.ts  →  CityAutocomplete.tsx
+                                      (10 montages, 6 composants)
+```
+
+En portant **un** composant, voilà ce qui disparaît :
+
+| ce qui part | |
+|---|---|
+| `src/lib/googleMaps.ts` | le chargeur `@googlemaps/js-api-loader` |
+| `src/lib/googlePlaces.ts` | l'accès à la bibliothèque Places |
+| `@googlemaps/js-api-loader` | dépendance |
+| `@types/google.maps` | dépendance de développement |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | **du bundle client et de `.env.example`** |
+
+> *Avant d'estimer une migration, on compte les feuilles : dix montages sur une
+> seule feuille, ce n'est pas dix chantiers.*
+
+## Le changement de transport a emporté un repli avec lui
+
+Le chargeur navigateur était configuré `region: "FR"`. Google **omet** alors le
+pays des lieux de cette région :
+
+| saisie | sous-titre reçu (bibliothèque, `region=FR`) |
+|---|---|
+| Kinshasa | « République démocratique du Congo » |
+| Paris | **vide** |
+| Paris-Beauvais | « Route de l'Aéroport, **Tillé** » — une localité, pas un pays |
+
+D'où un `|| "France"` dans le rendu et un libellé reconstruit en deux temps.
+**Le relais n'envoie aucun biais de région** : le pays revient pour Paris comme
+pour Kinshasa.
+
+> **Un repli dont la raison est le TRANSPORT disparaît avec le transport — et
+> s'il survit, il devient un mensonge.**
+
+Après le port, un sous-titre vide ne veut plus dire « c'est français », il veut
+dire « Google n'a rien donné ». Écrire « France » là serait étiqueter un lieu
+inconnu d'un pays au hasard, dans un produit dont les corridors sont africains
+— le défaut que D240 a refusé.
+
+## `extractPlaceDetails` disparaît : le serveur découpe déjà
+
+Le client analysait les `addressComponents` **dans la page** : `street_number`
++ `route` recomposés, `administrative_area_level_1` complété en ISO 3166-2,
+repli `locality` → `administrative_area_level_2` pour la ville.
+
+**D239 a mis exactement cela sur le serveur** (`places.rules.ts`), et le relais
+sert le résultat découpé.
+
+> *Deux analyseurs d'un même format sont un endroit où ils vont diverger* — et
+> celui du client était le moins éprouvé des deux.
+
+Même sort pour `TYPES_PAR_GENRE`, recopiée côté client pour faire converger
+**deux** transports (son commentaire le disait : *« deux transports, un seul
+résultat attendu »*). Il n'en reste qu'un.
+
+## Trois choses mortes, mesurées avant d'être retirées
+
+| | mesure | verdict |
+|---|---|---|
+| `regionBias` | prop câblée en **5** endroits, **0 appelant** | **retirée** |
+| le repli `\|\| "France"` | sa raison était le transport | **retiré** |
+| `cityCode` | **toujours `null`** dans ce composant | **conservé**, et c'est un arbitrage |
+
+`cityCode` reste parce qu'un **autre** chemin le remplit pour de vrai : le
+pré-remplissage depuis `primaryAddress` dans l'onboarding Voyageur, qui copie
+une valeur venue de la base. *Un champ qu'une source remplit et une autre non se
+documente, il ne se supprime pas.*
+
+## Et « indisponible » cesse d'être une liste vide
+
+```ts
+// avant
+} catch (err) {
+  console.warn("[CityAutocomplete] suggestions indisponibles :", err);
+  setItems([]); setOpen(false);     // ← un réseau coupé = « aucune ville »
+}
+
+// après
+if (resultat.statut === "indisponible") { setIndisponible(true); … }
+```
+
+La phrase existait déjà **en dur** dans `create-trip.copy.ts`. Elle entre au
+dictionnaire (`common.places.unavailable`) et le composant la lit — elle n'est
+**pas** une prop : *une chaîne passée par dix appelants est une chaîne qui va
+diverger* (D241 4A).
+
+## Deux fiches existantes ont rougi au port, et les deux rouges étaient bons
+
+### ① Une fiche de D178 épinglait un nom de paramètre Google
+
+```ts
+expect(code(AUTOCOMPLETE)).toContain("includedRegionCodes");   // ❌ après le port
+```
+
+> **Une fiche qui épingle le nom d'un paramètre de TRANSPORT rougit quand le
+> transport déménage, et c'est exactement ce qu'on lui demande : poser la
+> question « la règle a-t-elle survécu ? ».**
+
+Elle suit désormais la chaîne par ce que **chaque étage émet** :
+
+| étage | ce qu'il émet |
+|---|---|
+| l'écran | `restrictToCountry` |
+| le composant | `codePays` |
+| le client du relais | `countryCode` (D246) |
+| le serveur | `includedRegionCodes` |
+
+### ② Et sa voisine était devenue SILENCIEUSEMENT VIDE
+
+Elle découpait `TYPES_PAR_GENRE` **du composant**, que ce lot supprime : les
+deux `indexOf` rendaient **−1**, `slice(-1, -1)` rendait la chaîne vide, et
+`not.toContain("airport")` passait. **Verte, et ne gardant plus rien** — le
+défaut D98 dans sa forme la plus pure.
+
+> *Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide.*
+
+Et le premier jet de la correction a découpé jusqu'à `} as const`, embarquant
+l'entrée `adresses` qui contient légitimement « airport » : *une borne trop
+large ne rend pas une fiche plus sévère, elle la rend fausse.*
+
+## La nouvelle garde s'est attrapée elle-même
+
+`aucun-google-dans-le-navigateur.spec.ts` NOMME `regionBias` dans ses propres
+noms de tests. Dépouiller les commentaires ne suffit pas — *un nom de test n'est
+pas un commentaire.* Elle s'exclut donc du balayage (`f !== __filename`),
+**systématiquement** et pas seulement là où elle a rougi : les autres balayages
+passaient par chance (leurs motifs sont échappés), et *une garde qui tient par
+chance tient jusqu'au prochain motif écrit autrement.*
+
+**Troisième fois ce mois-ci** qu'un détecteur de ce dépôt contient ce qu'il
+cherche : A224 lot 5, A225, ici.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | |
+|---|---|
+| user-ui | **1 025 / 63** (+11 — la nouvelle garde) |
+| typecheck | **11/11** |
+| construction des fronts | **2/2** |
+| fumigène | **6/6** (une dépendance a été retirée) |
+| `npm ci --dry-run` | **exit 0** |

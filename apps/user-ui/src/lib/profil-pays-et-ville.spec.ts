@@ -11,7 +11,15 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const SITE = resolve(__dirname, "../..");
-const brut = (c: string): string => readFileSync(join(SITE, c), "utf8");
+/**
+ * D247 — la chaîne de la restriction par pays traverse maintenant QUATRE
+ * étages, dont deux hors du site : on lit donc aussi depuis la racine.
+ * *Un `import` à travers une frontière de projet est une dépendance de BUILD*
+ * (D93) — d'où `readFileSync`, comme partout dans ce dépôt.
+ */
+const RACINE = resolve(SITE, "../..");
+const brut = (c: string): string =>
+  readFileSync(c.startsWith("apps/") ? join(RACINE, c) : join(SITE, c), "utf8");
 const code = (c: string): string =>
   brut(c)
     .replace(/\/\*[\s\S]*?\*\//g, " ")
@@ -20,6 +28,12 @@ const code = (c: string): string =>
 const PROFIL = "src/components/dashboard/sections/Profile.tsx";
 const AUTOCOMPLETE = "src/components/search/CityAutocomplete.tsx";
 const API = "src/services/profile.api.ts";
+/** Le client du relais, côté site — il émet `countryCode` depuis D246. */
+const RELAIS = "src/lib/places-relay.ts";
+/** La table des types de lieux, côté serveur — elle a quitté le composant. */
+const TYPES_SERVEUR = "apps/trip-service/src/lib/places.rules.ts";
+/** Et l'appel à Google : seul endroit du dépôt où `includedRegionCodes` vit. */
+const APPEL_GOOGLE = "apps/trip-service/src/services/places.service.ts";
 
 describe("① pays PUIS ville, et la ville est restreinte au pays", () => {
   it("le champ pays vient AVANT le champ ville dans l’écran", () => {
@@ -37,12 +51,26 @@ describe("① pays PUIS ville, et la ville est restreinte au pays", () => {
 
   it("la ville est RESTREINTE au pays choisi, pas seulement orientée", () => {
     /**
-     * `regionBias` ne fait que pencher — une recherche de trajet doit pouvoir
-     * sortir du pays, un champ « ta ville » non. La restriction est
-     * `includedRegionCodes` (doc Places (new), 04/12/2026).
+     * Une recherche de trajet doit pouvoir sortir du pays, un champ « ta
+     * ville » non. La restriction doit donc traverser toute la chaîne.
+     *
+     * ── D247 — CETTE FICHE A ROUGI AU PORT, ET C'ÉTAIT UN BON ROUGE ─────────
+     * Elle épinglait `includedRegionCodes` **dans le composant** : c'est le nom
+     * du paramètre de l'API Places, et il n'y est plus — le site n'appelle plus
+     * Google depuis le navigateur. *Une fiche qui épingle le nom d'un paramètre
+     * de TRANSPORT rougit quand le transport déménage, et c'est exactement ce
+     * qu'on lui demande : poser la question « la règle a-t-elle survécu ? ».*
+     *
+     * Elle suit donc la chaîne, à chaque étage, par ce que chacun ÉMET :
+     *   l'écran → `restrictToCountry` ;
+     *   le composant → `codePays` au relais ;
+     *   le client du relais → `countryCode` au serveur (D246) ;
+     *   et le serveur → `includedRegionCodes` à Google.
      */
     expect(code(PROFIL)).toContain("restrictToCountry={form.countryCode || null}");
-    expect(code(AUTOCOMPLETE)).toContain("includedRegionCodes");
+    expect(code(AUTOCOMPLETE)).toContain("codePays: restrictToCountry");
+    expect(code(RELAIS)).toContain('query.set("countryCode"');
+    expect(code(APPEL_GOOGLE)).toContain("includedRegionCodes");
   });
 
   it("le champ ville DIT pourquoi il attend, au lieu d’être grisé en silence", () => {
@@ -62,8 +90,30 @@ describe("① pays PUIS ville, et la ville est restreinte au pays", () => {
   });
 
   it("et un lieu de vie n’est jamais un aéroport", () => {
-    const s = code(AUTOCOMPLETE);
-    const villes = s.slice(s.indexOf("villes:"), s.indexOf("pays:"));
+    /**
+     * ── D247 — CETTE FICHE ÉTAIT DEVENUE SILENCIEUSEMENT VIDE ──────────────
+     * Elle découpait la table `TYPES_PAR_GENRE` **du composant**. Le port l'a
+     * supprimée (le serveur choisit les types désormais), donc les deux
+     * `indexOf` rendaient **−1**, `slice(-1, -1)` rendait **la chaîne vide**,
+     * et `not.toContain("airport")` passait. **Verte, et ne gardant plus
+     * rien** — le défaut D98, dans sa forme la plus pure.
+     *
+     * Deux remèdes, et il faut les deux : lire la table **là où elle vit
+     * maintenant** (le serveur), et **vérifier les bornes du découpage** avant
+     * de conclure. *Un `slice` dont on ne vérifie pas les bornes est un
+     * `expect` sur du vide.*
+     */
+    const s = code(TYPES_SERVEUR);
+    const debut = s.indexOf("villes: [");
+    expect(debut).toBeGreaterThan(0);
+    // UNE SEULE ligne, et c'est le point : le premier jet découpait jusqu'à
+    // `} as const`, donc il embarquait `adresses`, qui contient légitimement
+    // « airport ». *Une borne de découpage trop large ne rend pas une fiche
+    // plus sévère, elle la rend fausse.*
+    const fin = s.indexOf("\n", debut);
+    expect(fin).toBeGreaterThan(debut);
+    const villes = s.slice(debut, fin);
+    expect(villes).toContain("locality");
     expect(villes).not.toContain("airport");
   });
 });
