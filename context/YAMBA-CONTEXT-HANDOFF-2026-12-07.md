@@ -1,10 +1,10 @@
 # Handoff — 7 décembre 2026 (nuit)
 
 *Passe autonome demandée (« continue toute la nuit en toute autonomie »).
-**Quatre PR ouvertes, toutes vertes**, et le fil conducteur n'était pas prévu :
-trois des quatre lots ont été trouvés **en auditant autre chose**. La phrase de
+**Cinq PR ouvertes, toutes vertes**, et le fil conducteur n'était pas prévu :
+**quatre des cinq lots ont été trouvés en auditant autre chose.** La phrase de
 la nuit tient en une ligne — **une fiche verte n'est pas une fiche correcte** —
-et elle s'est vérifiée quatre fois, dont deux fois contre moi.*
+et elle s'est vérifiée six fois, dont trois fois contre moi.*
 
 > **Rien n'a été fusionné.** La fusion reste ta main (le classifieur refuse
 > `gh pr merge`). L'ordre compte pour une seule paire : **#584 avant #585**.
@@ -27,7 +27,7 @@ gh pr checks <n> --json name,state      # et on COMPTE, par leur nom
 | | |
 |---|---|
 | `dev` | **f9c192a6** (#581, D244) |
-| PR ouvertes | **4** — #582, #583, #584, #585 |
+| PR ouvertes | **5** — #582, #583, #584, #585, #587 (plus #586, ce handoff) |
 | contrôles sur chacune | **22/22**, zéro échec, **les 21 requis tous joués** |
 
 ### La plateforme de tests, MESURÉE sans cache
@@ -40,6 +40,7 @@ Sur `dev` : **7 206 fiches / 427 suites**. Et ce que chaque PR y ajoute :
 | #583 | **A225** | user-ui **1 036** (+8) |
 | #584 | **D246** | user-ui **1 014** (+6) |
 | #585 | **D247** | user-ui **1 025** (+11) |
+| #587 | **A226** | user-ui **1 013** (+5) — et **19 erreurs de typage corrigées** |
 
 > Les trois dernières partent du même point de base : **#583, #584 et #585
 > comptent user-ui séparément**, elles ne s'additionnent pas. Après les quatre
@@ -56,6 +57,7 @@ Les quatre sont vertes. Une seule contrainte d'ordre, et elle est réelle :
 |---|---|---|
 | libre | **#582** (D245) | indépendante |
 | libre | **#583** (A225) | documents + une fiche |
+| libre | **#587** (A226) | trois `tsconfig`, quatre fiches, une garde |
 | **1er** | **#584** (D246) | une **correction** : le relais du site lisait à côté |
 | **2nd** | **#585** (D247) | **empilée sur #584.** Sa base est `fix/le-relais-du-site-lisait-a-cote`, pas `dev` |
 
@@ -153,6 +155,34 @@ omettait le pays des lieux français), `extractPlaceDetails` (le serveur découp
 depuis D239), la table `TYPES_PAR_GENRE` (recopiée pour faire converger **deux**
 transports), et `regionBias` (**zéro appelant**, câblé en cinq endroits).
 
+### #587 — A226 · L'A224 des services ⚠️
+
+**Un contrôle REQUIS ne lisait pas les fiches de trois services sur sept.**
+
+La solution `tsconfig.json` d'un projet ne contient aucun fichier : elle
+RÉFÉRENCE des programmes. Sans `tsconfig.spec.json` dans la liste, `tsc -p
+<projet>` ne lit aucun `.spec.ts` — et `nx test` ne les voit pas davantage (le
+préréglage `@nx/jest` de ts-jest ne remonte pas les diagnostics).
+
+| projet | référençait | erreurs dormantes |
+|---|---|---|
+| **deal-service** | **non** | **19** |
+| **notification-service** | **non** | **0** |
+| **message-service** | **non** | **0** |
+| api-gateway | — | **aucune fiche du tout** |
+
+> **Les deux zéros comptent autant que le 19** : le résultat n'était pas
+> devinable, il fallait mesurer projet par projet.
+
+Et les 19 ont été **triées** avant d'être corrigées — deux classes signalaient
+un test faux : neuf appels omettaient un champ **requis après analyse** (`z.infer`
+est `z.output` : `.default([])` rend un champ optionnel en entrée et requis en
+sortie), et une doublure de paiement **n'implémentait pas `inspect`**, requise
+depuis D58.
+
+> **Un service reçoit la forme APRÈS analyse ; une fiche qui l'appelle
+> directement doit construire cette forme-là, pas celle que le client envoie.**
+
 ---
 
 ## 4. **Ce qui n'est PAS vérifié** — la liste la plus importante
@@ -193,7 +223,8 @@ transports), et `regionBias` (**zéro appelant**, câblé en cinq endroits).
 | **Les textes de signalement** | ils vivent dans l'espace de noms `tripDetail` alors que la feuille sert maintenant **deux** écrans. Une seule maison, donc aucun risque de divergence (D241 4A) — mais un nom qui ment sur son contenu |
 | **`cityCode`** | **toujours `null`** quand il vient de l'autocomplétion, rempli pour de vrai par le pré-remplissage depuis `primaryAddress`. **Conservé** à dessein : *un champ qu'une source remplit et une autre non se documente, il ne se supprime pas* |
 | **La limite du détecteur de vouvoiement** | son exception s'applique à la **chaîne entière**, pas à l'occurrence : une phrase contenant « rendez-vous » échappe en entier à la règle. Mesuré sur 64 dictionnaires : **cinq** chaînes, dont **quatre pluriels légitimes** et **un vrai défaut** (corrigé dans #582). **Non changé**, et c'est l'arbitrage : viser l'occurrence rougirait sur les quatre pluriels |
-| **L'A224 des services** | `api-gateway`, `deal-service`, `notification-service`, `message-service`, `admin-ui` ne référencent pas leur programme de fiches : des erreurs de typage peuvent y dormir avec `nx test` vert. Corrigé pour `trip-service` seulement (06/12) |
+| ~~**L'A224 des services**~~ | **FAIT cette nuit** par #587 (A226) : trois `tsconfig` corrigés, 19 erreurs trouvées dans `deal-service`, et une garde qui refuse le quatrième oubli |
+| **`api-gateway` n'a AUCUNE fiche** | A223/A224 transposé : un projet qu'aucun test n'exécute, et il porte le CORS (deux familles de regex), la limitation de débit, la sonde publique `/api/status` et le routage par préfixe. La recette a déjà payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous les appels en 500). La garde d'A226 le **compte** sans l'exiger |
 | **Les trois listes de réservations** | `findMany` sans `take` : un Expéditeur à mille envois reçoit mille lignes |
 | **L'adhésion Apple Developer** | toujours absente : aucune construction signée, donc aucun effet natif regardable sur un appareil à jour |
 
@@ -209,6 +240,8 @@ transports), et `regionBias` (**zéro appelant**, câblé en cinq endroits).
 | **#582** | ma garde demandait que le fichier **contienne** `reservationProposable` ; remplacer l'appel par `true ?` laisse la ligne d'`import`, donc elle restait verte en cessant de s'appliquer |
 | **#585** | une fiche de D178 découpait une table que le lot supprime : `slice(-1, -1)` rendait `""`, et `not.toContain` passait. **Verte, et ne gardant plus rien** |
 | **#585** | ma correction de cette fiche découpait **trop large** et embarquait une entrée contenant légitimement le mot cherché |
+| **#587** | neuf fiches de `deal-service` exerçaient une forme que la production **ne peut pas recevoir**, et une doublure omettait une méthode de l'interface — invisibles parce que le contrôle requis ne lisait pas ces fichiers |
+| **#587** | ma garde ne démarrait pas, son lecteur de `tsconfig` ayant détruit le JSON qu'il devait lire |
 
 > **On vise un USAGE, jamais une orthographe.** Et *un contre-essai n'est pas
 > une formalité : c'est la seule chose qui distingue une fiche d'une
@@ -217,10 +250,18 @@ transports), et `regionBias` (**zéro appelant**, câblé en cinq endroits).
 
 ### ② Un détecteur contient souvent ce qu'il cherche
 
-**Trois fois ce mois-ci** : A224 lot 5 dans son recensement, **A225** dans son
+**QUATRE fois ce mois-ci** : A224 lot 5 dans son recensement, **A225** dans son
 détecteur de tableaux (douze cas dont **deux faux positifs**), **D247** dans sa
 nouvelle garde (elle s'est trouvée elle-même, en nommant `regionBias` dans ses
-propres noms de tests — *un nom de test n'est pas un commentaire*).
+propres noms de tests — *un nom de test n'est pas un commentaire*), et **A226**
+dans son lecteur de `tsconfig` : il dépouillait les commentaires **au motif**,
+et `"paths": { "@/*": ["src/*"] }` contient un `/*` **dans une chaîne** — la
+fiche ne démarrait même pas.
+
+> **Un dépouilleur de commentaires qui ignore les chaînes de caractères détruit
+> exactement les fichiers qu'il doit lire.** Le remède est un scanner qui tient
+> l'état « suis-je dans une chaîne ? » : *ce qu'aucune expression régulière ne
+> sait faire.*
 
 Et l'exclusion doit être **systématique**, pas ponctuelle : les autres balayages
 du même fichier passaient **par chance** (leurs motifs sont échappés). *Une
@@ -280,3 +321,9 @@ d'abord**. Précédents assumés : D98, D165, D166.
 
 > **Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide.**
 > (D247, et c'est D98 qui revient)
+
+> **Un contrôle requis qui ne lit pas un fichier est pire qu'un contrôle
+> absent : il donne l'assurance sans la couverture.** (A226)
+
+> **Un service reçoit la forme APRÈS analyse ; une fiche qui l'appelle
+> directement doit construire cette forme-là.** (A226)
