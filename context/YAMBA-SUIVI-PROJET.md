@@ -1075,3 +1075,59 @@ le serveur découpe déjà depuis D239).
 |---|---|
 | **L'écran** | le champ corrigé **n'a pas été vu** dans un navigateur : la correction est un nom de champ, gardée par une confrontation au contrat et deux contre-essais, mais *un correctif d'interface non regardé n'est pas un correctif* (D107) |
 | **Le vrai Google** | aucune clé appelée : le relais n'a pas été joué contre l'API réelle |
+
+## 07/12/2026 — chantier « adresses », lot 3 de 4 : `feat/le-site-quitte-le-navigateur` (D247)
+
+**Plus aucune clé Google dans un client Yamba.** Dette nommée par D209 3A, que
+A211 avait laissée ouverte côté site.
+
+### Ce qui disparaît
+
+| | |
+|---|---|
+| `src/lib/googleMaps.ts`, `src/lib/googlePlaces.ts` | supprimés |
+| `@googlemaps/js-api-loader`, `@types/google.maps` | retirés du manifeste |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | du code **et** de `.env.example` |
+| `extractPlaceDetails` | le serveur découpe l'adresse depuis D239 |
+| `TYPES_PAR_GENRE` | recopiée pour faire converger deux transports ; il n'en reste qu'un |
+| `regionBias` | prop câblée en 5 endroits, **0 appelant** |
+| le repli `\|\| "France"` | sa raison était le transport |
+
+**Conservé, et c'est un arbitrage** : `cityCode`, toujours `null` ici, mais
+rempli pour de vrai par un autre chemin (pré-remplissage depuis
+`primaryAddress`). *Un champ qu'une source remplit et une autre non se
+documente, il ne se supprime pas.*
+
+### Mesures, sans cache
+
+| | |
+|---|---|
+| user-ui | **1 025 / 63** (+11) |
+| typecheck | **11/11** |
+| construction des fronts | **2/2** |
+| fumigène | **6/6** (une dépendance retirée) |
+| `npm ci --dry-run` | **exit 0** |
+
+### Deux fiches existantes ont rougi, et les deux rouges étaient bons
+
+① Une fiche de D178 épinglait `includedRegionCodes` **dans le composant** — un
+nom de paramètre de transport. Elle suit désormais la chaîne par ce que chaque
+étage ÉMET (écran → composant → relais → serveur).
+
+② **Sa voisine était devenue silencieusement vide** : elle découpait la table
+supprimée, donc `slice(-1, -1)` rendait "" et `not.toContain` passait. Défaut
+D98. *Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide.*
+
+### À faire côté exploitation
+
+`NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` n'est plus lue par aucun code : elle peut
+être **supprimée du projet Google**, et c'est recommandé — une clé publiée
+reste extractible dans les bundles déjà servis. La ligne subsiste dans
+`apps/user-ui/.env.local` (non versionné) : elle n'a plus d'effet.
+
+### Ce qui n'est PAS vérifié
+
+| | |
+|---|---|
+| **Les écrans** | **aucun des dix montages n'a été vu dans un navigateur**, et c'est le risque principal de ce lot : il touche la barre de recherche de la page d'accueil. La recette est en 11 gestes dans `YAMBA-DOC-METIER.md` § D247, dont deux qui se lisent dans les outils du navigateur (aucun appel à `maps.googleapis.com`, aucune clé dans les sources servies) |
+| **Le vrai Google** | aucune clé appelée cette nuit |

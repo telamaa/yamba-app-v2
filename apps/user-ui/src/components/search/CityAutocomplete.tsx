@@ -1,9 +1,47 @@
 "use client";
 
+/**
+ * CityAutocomplete.tsx — LE SITE NE CHARGE PLUS GOOGLE DANS LE NAVIGATEUR (D247).
+ * ================================================================================
+ * **Dette ouverte par A211, fermée ici.** A211 avait mis l'autocomplétion de
+ * lieux derrière un relais serveur — la clé Google y reste et n'en sort jamais
+ * — **mais n'avait déplacé que le téléphone**. Ce composant chargeait encore la
+ * bibliothèque Places dans la page, ce qui suppose une clé publiée au client.
+ * D233 (lot 3d) a ouvert le relais côté site pour UN écran neuf, délibérément :
+ * *un lot qui ferme une dette en ouvre une autre s'il remplace tout d'un coup.*
+ *
+ * Ce composant est l'unique feuille de la chaîne `googleMaps.ts` →
+ * `googlePlaces.ts` → ici. En le portant, **les deux modules, la dépendance
+ * `@googlemaps/js-api-loader` et la clé publique disparaissent du site.**
+ *
+ * ── CE QUE LE CHANGEMENT DE TRANSPORT A EMPORTÉ AVEC LUI ────────────────────
+ * Le chargeur navigateur était configuré `region: "FR"`, et Google OMET alors
+ * le pays des lieux français : « Kinshasa · RD Congo » mais « Paris » avec un
+ * sous-titre VIDE. D'où un repli `|| "France"` et un libellé reconstruit en
+ * deux temps. **Le relais n'envoie aucun biais de région** : le pays revient
+ * dans le sous-titre, pour Paris comme pour Kinshasa.
+ *
+ * Le repli est donc SUPPRIMÉ, et pas conservé par prudence : *un repli dont la
+ * raison est le TRANSPORT disparaît avec le transport — et s'il survit, il
+ * devient un mensonge.* Après le port, un sous-titre vide ne veut plus dire
+ * « c'est français », il veut dire « Google n'a rien donné ».
+ *
+ * ── ET « INDISPONIBLE » N'EST PLUS UNE LISTE VIDE ───────────────────────────
+ * L'ancienne version avalait l'erreur dans un `console.warn` et affichait une
+ * liste vide, donc « aucun lieu ne correspond » pour un réseau coupé. Le relais
+ * distingue les deux (`ResultatDeSuggestion`), et l'écran le dit.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronRight, Loader2, MapPin, X } from "lucide-react";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
-import { loadPlacesLibrary } from "@/lib/googlePlaces";
+import {
+  MIN_CARACTERES,
+  detailDuLieu,
+  nouveauJetonDeSession,
+  suggererDesLieux,
+  type SuggestionDeLieu,
+} from "@/lib/places-relay";
 
 export type PlaceDetails = {
   formattedAddress: string;
@@ -20,58 +58,33 @@ export type PlaceDetails = {
   postalCode: string | null;
 };
 
-function extractPlaceDetails(place: google.maps.places.Place): PlaceDetails {
-  const components = place.addressComponents ?? [];
-  const getLong = (type: string): string | null => {
-    const comp = components.find((c) => c.types.includes(type));
-    return comp?.longText ?? null;
-  };
-  const getShort = (type: string): string | null => {
-    const comp = components.find((c) => c.types.includes(type));
-    return comp?.shortText ?? null;
-  };
-
-  const streetNumber = getLong("street_number");
-  const route = getLong("route");
-  let streetLine1: string | null = null;
-  if (streetNumber && route) streetLine1 = `${streetNumber} ${route}`;
-  else if (route) streetLine1 = route;
-
-  const countryLong = getLong("country");
-  const countryCode = getShort("country");
-  const regionLong = getLong("administrative_area_level_1");
-  const regionShortRaw = getShort("administrative_area_level_1");
-  let regionCode: string | null = null;
-  if (regionShortRaw && countryCode) {
-    regionCode = regionShortRaw.includes("-")
-      ? regionShortRaw.toUpperCase()
-      : `${countryCode}-${regionShortRaw}`.toUpperCase();
-  }
-
-  const cityLong = getLong("locality") ?? getLong("administrative_area_level_2");
-
-  return {
-    formattedAddress: place.formattedAddress ?? "",
-    placeId: place.id ?? "",
-    lat: place.location?.lat() ?? null,
-    lng: place.location?.lng() ?? null,
-    streetLine1,
-    city: cityLong,
-    region: regionLong,
-    country: countryLong,
-    cityCode: null,
-    regionCode,
-    countryCode,
-    postalCode: getLong("postal_code"),
-  };
-}
-
+/**
+ * D247 — `extractPlaceDetails` a DISPARU, et c'est le cœur du lot.
+ *
+ * Elle analysait les `addressComponents` de Google dans le navigateur :
+ * `street_number` + `route` recomposés, `administrative_area_level_1` complété
+ * en ISO 3166-2, repli `locality` → `administrative_area_level_2` pour la
+ * ville. **Le serveur fait exactement cela depuis D239** (`places.rules.ts`),
+ * et le relais sert le résultat découpé.
+ *
+ * *Deux analyseurs d'un même format sont un endroit où ils vont diverger* — et
+ * celui du client était le moins testé des deux.
+ */
 type Props = {
   value: string;
   action: (v: string) => void;
   placeholder: string;
   language?: "fr" | "en";
-  regionBias?: string;
+  /**
+   * D247 — `regionBias` a été SUPPRIMÉ. Mesuré avant de le retirer :
+   * `grep -rn "regionBias" apps/user-ui/src` ne trouvait **aucun appelant** —
+   * une prop déclarée, câblée en cinq endroits, envoyée à Google, et qu'aucun
+   * des dix montages ne renseignait. *Un paramètre qu'aucun appelant ne peut
+   * atteindre n'est pas une option, c'est du code qui dort.*
+   *
+   * Le relais ne biaise d'ailleurs par région nulle part : seule la
+   * RESTRICTION par pays existe (`restrictToCountry`), et elle, elle sert.
+   */
   onSelect?: (v: string) => void;
   onPlaceSelect?: (details: PlaceDetails) => void;
   onClear?: () => void;
@@ -88,9 +101,12 @@ type Props = {
    */
   autoSelectIfPrefilled?: string | null;
   /**
-   * D178 — **RESTREINT les propositions à ce pays** (ISO alpha-2). À ne pas
-   * confondre avec `regionBias`, qui ne fait que *pencher* : une recherche de
-   * trajet doit pouvoir sortir du pays, un champ « ta ville » non.
+   * D178 — **RESTREINT les propositions à ce pays** (ISO alpha-2) : une
+   * recherche de trajet doit pouvoir sortir du pays, un champ « ta ville » non.
+   *
+   * D247 — c'est désormais le RELAIS qui l'applique (`countryCode`), et il ne
+   * l'émettait pas avant D246 : le serveur validait ce paramètre depuis D178
+   * sans qu'aucun client du site ne l'envoie.
    *
    * Le paramètre de l'API Places (new) est `includedRegionCodes` — doc
    * officielle consultée le 04/12/2026 : *« Array of up to 15 two-character
@@ -106,23 +122,24 @@ type Props = {
 };
 
 /**
- * Les mêmes listes que le relais serveur (`places.rules.ts`), parce que les deux
- * fronts doivent proposer les mêmes lieux : le site passe par la bibliothèque du
- * navigateur (clé restreinte par référent, A211), le téléphone par le relais
- * (clé serveur) — **deux transports, un seul résultat attendu**.
+ * D247 — **la table `TYPES_PAR_GENRE` est partie avec son dernier lecteur.**
+ *
+ * Elle recopiait côté client les listes de types de lieux du relais serveur
+ * (`places.rules.ts`), avec un commentaire qui disait exactement pourquoi :
+ * *« deux transports, un seul résultat attendu »*. Le transport est maintenant
+ * UN seul, donc la recopie n'a plus d'objet : le composant envoie `genre` et
+ * le serveur choisit les types.
+ *
+ * *Une table dupliquée pour faire converger deux chemins disparaît quand il
+ * n'en reste qu'un* — sinon elle devient une seconde source de vérité pour une
+ * règle qui n'a plus qu'un lieu.
  */
-const TYPES_PAR_GENRE = {
-  villesEtAeroports: ["locality", "airport"],
-  villes: ["locality"],
-  pays: ["country"],
-} as const;
 
 export default function CityAutocomplete({
                                            value,
                                            action,
                                            placeholder,
                                            language = "fr",
-                                           regionBias,
                                            onSelect,
                                            onPlaceSelect,
                                            onClear,
@@ -136,9 +153,23 @@ export default function CityAutocomplete({
                                            restrictToCountry = null,
                                            genreDeLieu = "villesEtAeroports",
                                          }: Props) {
+  /**
+   * D247 — le composant TRADUIT une phrase, et c'est la première. Elle n'est
+   * pas une prop : les dix montages auraient eu à la passer, donc à la
+   * recopier — *une chaîne passée par dix appelants est une chaîne qui va
+   * diverger* (D241 4A). `ReportDialog` fait pareil depuis D68.
+   */
+  const tPlaces = useTranslations("common.places");
+
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<google.maps.places.PlacePrediction[]>([]);
+  const [items, setItems] = useState<SuggestionDeLieu[]>([]);
   const [loading, setLoading] = useState(false);
+  /**
+   * D247 — « on n'a pas pu demander » n'est pas « aucun lieu ne correspond ».
+   * L'ancienne version avalait l'erreur dans un `console.warn` et vidait la
+   * liste : un réseau coupé se lisait comme une ville inexistante.
+   */
+  const [indisponible, setIndisponible] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const hasSelectedRef = useRef(false);
@@ -151,74 +182,79 @@ export default function CityAutocomplete({
   const outsideClickEnabled = open && !dropdownInline;
   useOnClickOutside(wrapRef, () => setOpen(false), outsideClickEnabled);
 
-  const canQuery = useMemo(() => value.trim().length >= 2, [value]);
-  const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
+  const canQuery = useMemo(() => value.trim().length >= MIN_CARACTERES, [value]);
+  /**
+   * Le jeton de SESSION regroupe les frappes et le détail final en UNE session
+   * facturée par Google. C'est l'appelant qui le tient, parce que lui seul sait
+   * quand une saisie commence — et il MEURT au choix, pas avant.
+   */
+  const sessionTokenRef = useRef<string>(nouveauJetonDeSession());
 
   const select = useCallback(
-    async (p: google.maps.places.PlacePrediction) => {
+    async (suggestion: SuggestionDeLieu) => {
       /*
-       * Libellé normalisé « Ville, Pays » — en DEUX temps, parce que la prédiction seule ne
-       * suffit pas (recette manuelle du 18/09/2026, captures « paris » / « kinsha ») :
+       * Libellé normalisé « Ville, Pays », EN DEUX TEMPS — et le second temps
+       * n'est plus une rustine, c'est un raffinement.
        *
-       * Le script Google est chargé avec `region=FR`, et Google OMET le pays de la région dans
-       * ses prédictions : « Kinshasa · République démocratique du Congo », mais « Paris » avec un
-       * sous-titre VIDE, et « Paris-Beauvais (BVA) · Route de l'Aéroport, Tillé » — une LOCALITÉ
-       * en dernière position, pas un pays. L'ancien code prenait « le dernier segment du
-       * sous-titre » pour le pays : rien à rétablir sur « Paris », et « …, Tillé » sur un
-       * aéroport français.
+       * AVANT (bibliothèque du navigateur, `region: "FR"`) : Google omettait le
+       * pays des lieux français, donc le sous-titre de « Paris » était VIDE et
+       * celui de « Paris-Beauvais » portait une LOCALITÉ (« …, Tillé »). Le
+       * libellé provisoire devait deviner « France », et le libellé exact
+       * venait de l'analyse des `addressComponents` dans la page.
        *
-       * 1. IMMÉDIAT (le champ et `onSelect` ne doivent pas attendre le réseau) : un libellé
-       *    provisoire. Sous-titre vide → le pays omis est PAR CONSTRUCTION celui de la région du
-       *    chargeur, la France (« France » s'écrit pareil en fr et en en).
-       * 2. EXACT (après coup) : le pays lu dans `addressComponents` — même langue et même
-       *    graphie que les prédictions Google, tous cas couverts, aéroports compris. Le champ
-       *    est raffiné par `action(...)` seul : `onSelect` n'est PAS rejoué (il a pu fermer un
-       *    plein écran ou déclencher une navigation). Le serveur, lui, ne lit que le premier
-       *    segment avant la virgule (`placeSearchTerm`, ANO-WEB-13) : les deux formes cherchent
-       *    pareil.
+       * MAINTENANT (relais, aucun biais de région) : le sous-titre porte le
+       * pays pour Paris comme pour Kinshasa. Le provisoire est donc VRAI, et le
+       * détail ne sert plus qu'à préciser — plus à réparer.
        *
-       * Coût assumé : un appel Place Details par sélection, même sans `onPlaceSelect`. Il clôt
-       * la session d'autocomplétion (le jeton posé par `fetchAutocompleteSuggestions` suit le
-       * `toPlace()`), ce que la tarification par session de Google attend de toute façon.
+       * ① IMMÉDIAT : le champ et `onSelect` ne doivent pas attendre le réseau.
+       * ② EXACT : le pays vient du relais, DÉJÀ découpé par le serveur (D239).
+       *    Le champ est raffiné par `action(...)` SEUL — `onSelect` n'est pas
+       *    rejoué (il a pu fermer un plein écran ou lancer une navigation).
+       *
+       * Le serveur de recherche, lui, ne lit que le premier segment avant la
+       * virgule (`placeSearchTerm`, ANO-WEB-13) : les deux formes cherchent
+       * pareil.
        */
-      const main = p.mainText?.text ?? "";
-      const secondary = p.secondaryText?.text ?? "";
-      const dernierSegment = secondary.split(",").map((x) => x.trim()).filter(Boolean).pop() ?? "";
-      const paysProvisoire = dernierSegment || "France";
-      const label = main
-        ? paysProvisoire !== main
-          ? `${main}, ${paysProvisoire}`
-          : main
-        : (p.text?.text ?? "");
+      const main = suggestion.nom;
+      const contexte = suggestion.contexte;
+      // Le DERNIER segment du contexte est le pays quand Google en donne un
+      // (« 75012 Paris, France », « Texas, États-Unis »). Vide, on n'invente
+      // RIEN : plus de repli « France », qui n'avait de sens qu'avec le biais
+      // de région du chargeur navigateur.
+      const paysProvisoire = contexte.split(",").map((x) => x.trim()).filter(Boolean).pop() ?? "";
+      const label = main ? (paysProvisoire && paysProvisoire !== main ? `${main}, ${paysProvisoire}` : main) : "";
       hasSelectedRef.current = true;
 
       action(label);
       onSelect?.(label);
       setOpen(false);
       setItems([]);
+      setIndisponible(false);
       setHighlightedIndex(-1);
 
-      try {
-        const place = p.toPlace();
-        await place.fetchFields({
-          fields: ["formattedAddress", "location", "addressComponents"],
-        });
-        const details = extractPlaceDetails(place);
-        const pays = details.country;
-        const labelExact = main && pays && pays !== main ? `${main}, ${pays}` : label;
-        // `action` seul : le texte du champ se corrige (« …, Tillé » → « …, France »), sans
-        // rejouer `onSelect` ni rouvrir la liste (`hasSelectedRef` reste posé).
-        if (labelExact !== label) action(labelExact);
-        onPlaceSelect?.(details);
-      } catch (err) {
-        console.error("[CityAutocomplete] fetchFields failed:", err);
+      // Le MÊME jeton que l'autocomplétion qui précède : sans lui, Google
+      // facture deux requêtes au lieu d'une session. Il meurt juste après.
+      const jetonDeCeChoix = sessionTokenRef.current;
+      sessionTokenRef.current = nouveauJetonDeSession();
+
+      const detail = await detailDuLieu(suggestion.placeId, {
+        langue: language,
+        jetonDeSession: jetonDeCeChoix,
+      });
+
+      if (detail === null) {
+        /**
+         * Un détail indisponible ne doit pas effacer ce que l'utilisateur vient
+         * de choisir : on sert ce qu'on a — le libellé et le `placeId` —, et le
+         * reste est `null`, ce qui est la vérité.
+         */
         onPlaceSelect?.({
           formattedAddress: label,
-          placeId: p.placeId ?? "",
+          placeId: suggestion.placeId,
           lat: null,
           lng: null,
           streetLine1: null,
-          city: null,
+          city: main || null,
           region: null,
           country: null,
           cityCode: null,
@@ -226,11 +262,38 @@ export default function CityAutocomplete({
           countryCode: null,
           postalCode: null,
         });
+        return;
       }
 
-      sessionTokenRef.current = null;
+      const labelExact =
+        main && detail.country && detail.country !== main ? `${main}, ${detail.country}` : label;
+      if (labelExact !== label) action(labelExact);
+
+      onPlaceSelect?.({
+        formattedAddress: detail.formattedAddress ?? label,
+        placeId: suggestion.placeId,
+        lat: detail.lat,
+        lng: detail.lng,
+        streetLine1: detail.streetLine1,
+        city: detail.city || null,
+        region: detail.region,
+        country: detail.country,
+        /**
+         * D247 — `cityCode` reste `null` ici, et c'est MESURÉ : il l'était déjà
+         * avant ce lot (les deux branches de l'ancienne version l'écrivaient
+         * `null`). Le relais ne le sert pas. Le champ est CONSERVÉ au type
+         * parce qu'un AUTRE chemin le remplit pour de vrai — le
+         * pré-remplissage depuis `primaryAddress` dans l'onboarding Voyageur,
+         * qui copie une valeur venue de la base. *Un champ qu'une source
+         * remplit et une autre non se documente, il ne se supprime pas.*
+         */
+        cityCode: null,
+        regionCode: detail.regionCode,
+        countryCode: detail.countryCode,
+        postalCode: detail.postalCode,
+      });
     },
-    [action, onSelect, onPlaceSelect]
+    [action, onSelect, onPlaceSelect, language]
   );
 
   useEffect(() => {
@@ -238,6 +301,7 @@ export default function CityAutocomplete({
 
     if (!canQuery) {
       setItems([]);
+      setIndisponible(false);
       setLoading(false);
       setOpen(false);
       setHighlightedIndex(-1);
@@ -251,77 +315,68 @@ export default function CityAutocomplete({
 
     const timer = setTimeout(() => {
       (async () => {
-        try {
-          setLoading(true);
-          const places = await loadPlacesLibrary({
-            language,
-            ...(regionBias ? { region: regionBias } : {}),
-          });
-          const { AutocompleteSuggestion, AutocompleteSessionToken } = places;
+        setLoading(true);
+        const resultat = await suggererDesLieux(value, {
+          langue: language,
+          jetonDeSession: sessionTokenRef.current,
+          genre: genreDeLieu,
+          codePays: restrictToCountry,
+        });
 
-          if (!sessionTokenRef.current) {
-            sessionTokenRef.current = new AutocompleteSessionToken();
-          }
+        if (!alive) return;
+        setLoading(false);
 
-          const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
-            input: value,
-            language,
-            // Villes et aéroports par défaut : plus de « Paris 13 », de rues ni
-            // de POI. D178 — `villes` ou `pays` selon ce que l'écran demande.
-            includedPrimaryTypes: [...TYPES_PAR_GENRE[genreDeLieu]],
-            ...(regionBias ? { region: regionBias } : {}),
-            // D178 — RESTRICTION et non biais : un champ « ta ville » filtré par
-            // le pays choisi ne doit pas proposer un autre pays, même en second.
-            ...(restrictToCountry && restrictToCountry.trim().length === 2
-              ? { includedRegionCodes: [restrictToCountry.trim().toLowerCase()] }
-              : {}),
-            sessionToken: sessionTokenRef.current,
-          });
-
-          const preds = (suggestions ?? [])
-            .map((s) => s.placePrediction)
-            .filter(Boolean) as google.maps.places.PlacePrediction[];
-
-          if (!alive) return;
-
-          const top = preds.slice(0, 8);
-          setItems(top);
-          setHighlightedIndex(-1);
-
-          // ✨ AUTO-SELECT au mount si match exact avec valeur préremplie
-          if (
-            autoSelectIfPrefilled &&
-            !hasAutoSelectedRef.current &&
-            !hasInteractedRef.current &&
-            top.length > 0
-          ) {
-            const target = autoSelectIfPrefilled.toLowerCase().trim();
-            const exactMatch = top.find(
-              (p) => (p.mainText?.text ?? "").toLowerCase().trim() === target
-            );
-            if (exactMatch) {
-              hasAutoSelectedRef.current = true;
-              select(exactMatch).catch(() => {});
-              return; // Ne pas ouvrir la dropdown
-            }
-          }
-
-          // Un brouillon hydraté (accueil → /search, puce corridor) n'est PAS une
-          // interaction : la liste ne s'ouvre que si l'utilisateur a touché le champ
-          // (focus ou saisie) — les suggestions restent prêtes pour son premier focus.
-          if (hasInteractedRef.current) {
-            setOpen(top.length > 0);
-          }
-        } catch (err) {
-          console.warn("[CityAutocomplete] suggestions indisponibles :", err);
-          if (!alive) return;
+        /**
+         * D247 — « indisponible » n'est PAS une liste vide. L'ancienne version
+         * attrapait l'erreur, vidait la liste et fermait : un réseau coupé se
+         * lisait comme « aucune ville ne correspond », donc on faisait retaper
+         * une saisie juste.
+         *
+         * Et le relais ne JETTE jamais : son échec est attendu (réseau, quota,
+         * Google muet), donc il est modélisé et non exceptionnel.
+         */
+        if (resultat.statut === "indisponible") {
           setItems([]);
-          setOpen(false);
-        } finally {
-          if (!alive) return;
-          setLoading(false);
+          setIndisponible(true);
+          setHighlightedIndex(-1);
+          if (hasInteractedRef.current) setOpen(true);
+          return;
         }
-      })().catch(() => {});
+
+        setIndisponible(false);
+        // Le relais en rend huit au plus (`PLACES_MAX_SUGGESTIONS`), et le
+        // garde ici serait une seconde source de vérité pour un même nombre.
+        const top = resultat.items;
+        setItems(top);
+        setHighlightedIndex(-1);
+
+        // ✨ AUTO-SELECT au mount si match exact avec valeur préremplie
+        if (
+          autoSelectIfPrefilled &&
+          !hasAutoSelectedRef.current &&
+          !hasInteractedRef.current &&
+          top.length > 0
+        ) {
+          const target = autoSelectIfPrefilled.toLowerCase().trim();
+          const exactMatch = top.find((item) => item.nom.toLowerCase().trim() === target);
+          if (exactMatch) {
+            hasAutoSelectedRef.current = true;
+            select(exactMatch).catch(() => {});
+            return; // Ne pas ouvrir la dropdown
+          }
+        }
+
+        // Un brouillon hydraté (accueil → /search, puce corridor) n'est PAS une
+        // interaction : la liste ne s'ouvre que si l'utilisateur a touché le champ
+        // (focus ou saisie) — les suggestions restent prêtes pour son premier focus.
+        if (hasInteractedRef.current) {
+          setOpen(top.length > 0);
+        }
+      })().catch(() => {
+        // Filet de dernier recours : `suggererDesLieux` ne jette pas, mais un
+        // `setState` après démontage ne doit pas remonter en console.
+        if (alive) setLoading(false);
+      });
     }, 220);
 
     return () => {
@@ -333,7 +388,7 @@ export default function CityAutocomplete({
     // *Un filtre absent des dépendances est un filtre qui s'applique au
     // prochain caractère tapé*, ce qui se lit comme une lenteur et non comme un
     // défaut.
-  }, [value, canQuery, language, regionBias, restrictToCountry, genreDeLieu, autoSelectIfPrefilled, select]);
+  }, [value, canQuery, language, restrictToCountry, genreDeLieu, autoSelectIfPrefilled, select]);
 
   const handleClear = useCallback(
     (e: React.MouseEvent) => {
@@ -345,7 +400,6 @@ export default function CityAutocomplete({
       hasSelectedRef.current = false;
       hasInteractedRef.current = false;
       hasAutoSelectedRef.current = false;
-      sessionTokenRef.current = null;
 
       if (onClear) onClear();
       else action("");
@@ -385,7 +439,14 @@ export default function CityAutocomplete({
     }
   }, [canQuery, items.length]);
 
-  const shouldShowDropdown = open && items.length > 0;
+  /**
+   * D247 — la liste s'ouvre aussi pour DIRE qu'on n'a pas pu demander.
+   *
+   * Avant ce lot, un réseau coupé fermait la liste : l'écran se taisait, et la
+   * saisie juste paraissait fausse. *Un écran qui confond « rien trouvé » et
+   * « pas pu demander » fait retaper une saisie juste.*
+   */
+  const shouldShowDropdown = open && (items.length > 0 || indisponible);
 
   const dropdown = shouldShowDropdown && (
     <div
@@ -398,21 +459,38 @@ export default function CityAutocomplete({
         "dark:bg-slate-950 dark:ring-1 dark:ring-slate-800",
       ].join(" ")}
     >
-      {items.map((p, idx) => {
-        const title = p.mainText?.text ?? p.text?.text ?? "";
-        // Sous-titre vide = Google a omis le pays de la région du chargeur (FR) : on l'affiche,
-        // pour que « Paris · France » et « Kinshasa · République démocratique du Congo » se
-        // lisent pareil. Un sous-titre non vide est laissé tel quel — pour un lieu français il
-        // porte la localité (« Orly »), une information juste, simplement sans pays.
-        const subtitle = p.secondaryText?.text || "France";
+      {indisponible ? (
+        <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400" role="status">
+          {tPlaces("unavailable")}
+        </p>
+      ) : null}
+      {items.map((item, idx) => {
+        const title = item.nom;
+        /**
+         * D247 — **le repli `|| "France"` est SUPPRIMÉ.**
+         *
+         * Il existait parce que le chargeur navigateur était configué
+         * `region: "FR"` et que Google omet alors le pays des lieux français :
+         * le sous-titre de « Paris » était vide. Le relais n'envoie **aucun
+         * biais de région**, donc le pays revient pour Paris comme pour
+         * Kinshasa.
+         *
+         * *Un repli dont la raison est le TRANSPORT disparaît avec le
+         * transport — et s'il survit, il devient un mensonge* : après le port,
+         * un sous-titre vide ne veut plus dire « c'est français », il veut
+         * dire « Google n'a rien donné ». Écrire « France » là serait étiqueter
+         * un lieu inconnu d'un pays au hasard, dans un produit dont les
+         * corridors sont africains.
+         */
+        const subtitle = item.contexte;
         const isHighlighted = idx === highlightedIndex;
         return (
           <button
-            key={p.placeId ?? `${title}-${idx}`}
+            key={item.placeId || `${title}-${idx}`}
             type="button"
             role="option"
             aria-selected={isHighlighted}
-            onClick={() => select(p)}
+            onClick={() => select(item)}
             onMouseEnter={() => setHighlightedIndex(idx)}
             className={[
               "flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors",
