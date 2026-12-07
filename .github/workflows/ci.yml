@@ -160,6 +160,16 @@ jobs:
           # regle. Environnement `node`, aucun rendu de composant (A224 2A).
           - project: user-ui
             nx_project: "@yamba-app/user-ui"
+          # A227 — le VINGT-DEUXIEME job, et le dernier projet que rien n'executait.
+          # `apps/api-gateway` ne porte aucun ecran et aucune regle metier, mais il
+          # porte le CORS (une allow-list dont la recette a deja paye un defaut,
+          # #151), la limitation de debit, la sonde publique `/api/status` et le
+          # routage par prefixe — 19 lignes dont l'ORDRE est la regle. Seul
+          # `TypeScript (api-gateway)` le lisait, et un typecheck ne dit rien d'une
+          # regle. ATTENTION : un job ajoute ici ne devient PAS requis tout seul
+          # (D122, #438) — il faut le cocher dans la protection de branche.
+          - project: api-gateway
+            nx_project: "@yamba-app/api-gateway"
     steps:
       - uses: actions/checkout@v4
 
