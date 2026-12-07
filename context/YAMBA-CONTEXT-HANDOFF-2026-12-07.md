@@ -31,6 +31,11 @@ gh pr checks <n> --json name,state      # et on COMPTE, par leur nom
 | PR ouvertes | **5** — #582, #583, #584, #585, #587 (plus #586, ce handoff) |
 | contrôles sur chacune | **22/22**, zéro échec, **les 21 requis tous joués** |
 
+> **Cet instantané est périmé depuis la reprise de matinée** — #582 a été
+> fusionnée et les quatre autres branches recousues. L'état d'après est au § 2,
+> et il porte sa date lui aussi. *Un instantané n'est pas faux parce qu'il a
+> vieilli ; il devient faux le jour où rien ne dit qu'il a vieilli.*
+
 ### La plateforme de tests, MESURÉE sans cache
 
 Sur `dev` (`f9c192a6`), **mesuré sans cache le 07/12** :
@@ -70,43 +75,66 @@ Et ce que chaque PR y ajoute :
 
 ---
 
-## 2. **Ce qu'il faut faire en premier** — l'ordre de fusion
+## 2. L'ordre de fusion — **#582 est fusionnée, les quatre autres sont recousues**
 
-Les six sont vertes, et **aucune contrainte d'ordre n'est bloquante** :
+**Horodaté au 07/12/2026, reprise de matinée.** `dev` est à **76b3d1c8**
+(#582, D245). Les cinq PR restantes sont **`MERGEABLE`**, dans cet ordre :
 
 | PR | contenu | ordre |
 |---|---|---|
-| **#582** (D245) | 1 commit | libre |
-| **#583** (A225) | 1 commit | libre |
-| **#587** (A226) | 1 commit | libre |
-| **#584** (D246) | 1 commit | **contenue dans #585** |
-| **#585** (D247) | **2 commits : D246 PUIS D247** | après #584, ou À SA PLACE |
+| ~~#582~~ (D245) | — | **fusionnée en squash** (`76b3d1c8`) |
+| **#583** (A225) | A225 + la recouture | libre |
+| **#587** (A226) | A226 + la recouture | libre |
+| **#584** (D246) | 1 commit + la recouture | **contenue dans #585** |
+| **#585** (D247) | D246 **puis** D247 + la recouture | après #584, ou À SA PLACE |
 
-> **#585 contient déjà le commit de #584** : sa branche a été créée depuis
-> celle-là. Donc **fusionner #585 seule suffit**, et #584 se refermera
-> d'elle-même. Fusionner #584 d'abord marche aussi.
->
-> *Vérifié à la machine plutôt qu'écrit de mémoire* :
-> `git log --oneline origin/dev..origin/feat/le-site-quitte-le-navigateur` rend
-> **deux** commits, celui de `fix/le-relais-du-site-lisait-a-cote` en rend
-> **un**, et c'est le même (`e30d13ef`).
->
-> La première version de ce handoff disait « #584 **avant** #585, sa base n'est
-> pas `dev` » — vrai sur la base, trompeur sur la conséquence. *Une consigne
-> d'ordre inexacte coûte plus qu'une consigne absente : on la suit, puis on
-> cherche pourquoi la seconde fusion ne change rien.*
+> **La ligne « #582 libre » était fausse, et c'est elle qui a produit les quatre
+> conflits** : la branche de #583 était **empilée sur celle de #582** (elle
+> portait son commit `287659c6`), fusionnée en squash. *Une branche empilée ne
+> se voit pas dans la liste des PR : elle se voit en comptant les commits que
+> la branche ajoute à `dev`* — `git log --oneline origin/dev..origin/<branche>`,
+> **pour chacune**, ce que ce handoff n'avait fait que pour #584 et #585.
 
-Et comme toujours : **les six touchent les mêmes lignes de `context/`**, donc
-chaque fusion rend les autres `CONFLICTING`. La procédure, inchangée :
+### La recouture a été faite, et elle a trouvé le défaut d'A225 EN DIRECT
+
+Les quatre branches ont repris `dev`. Et **« garder les deux côtés » ne suffit
+pas** : `git` fusionne en partageant les lignes identiques, donc les lignes
+qu'écrivent **les deux** chapitres disparaissent en double exemplaire et un
+«  côté » les perd. Trois cas rencontrés, tous rendus aux deux chapitres :
+
+| document | ce que la fusion avait fondu |
+|---|---|
+| `YAMBA-SUIVI-PROJET.md` | `### Ce qui n'est PAS vérifié` **et** l'en-tête du tableau qui le suit |
+| `YAMBA-DOC-METIER.md` | `## Les règles` **et** `\| № \| Règle \| Statut \|` — **deux fois**, sur #584 et sur #587 |
+| `YAMBA-APPRENTISSAGE-DEV.md` | la dernière puce (`- A224 : une comparaison d'octets…`), qui terminait les **deux** listes « Pour aller plus loin » |
+
+> **Un conflit signale les lignes qui diffèrent ; le défaut est dans celles qui
+> se ressemblent.** C'est pour cela que la vérification ne peut pas être « plus
+> aucun marqueur » : sur #585, **quatre documents sur cinq se sont fusionnés
+> tout seuls**, et c'est exactement là qu'il fallait regarder.
+
+**Ce qui a été vérifié sur chaque recouture** — et pas relu :
+
+1. **aucune ligne perdue des DEUX côtés** (`git show :2:<f>` et `:3:<f>`
+   confrontés au résultat) — nécessaire, et *insuffisant* : il ne dit rien de
+   ce qui a été fondu ;
+2. **le détecteur d'A225 rejoué contre le résultat** (copié depuis #583, joué,
+   supprimé sans être commité) : il ne trouve que les **10** tableaux qu'A225
+   répare, donc **aucun nouveau** ;
+3. **les chapitres comptés** (`grep -E '^#{1,2} .*(D245|D246|D247|A226)'`) :
+   chacun entier dans les quatre documents cumulatifs ;
+4. sur #587, **la garde du lot elle-même rejouée** (D245 ajoute des fiches à
+   deux services, donc son compte pouvait bouger) : 5 fiches vertes.
+
+La procédure reste la même pour les fusions suivantes, avec ce complément :
 
 1. fusionner **une** PR ;
-2. sur chacune des suivantes : `git merge origin/dev`, résoudre **en gardant les
-   deux côtés** ;
-3. vérifier, puis pousser.
-
-> **Et cette nuit a appris pourquoi cette recouture mérite une garde** : voir
-> #583. *Un script qui vérifie qu'aucune ligne n'est PERDUE ne dit rien de ce
-> qui a été FUSIONNÉ.*
+2. sur chacune des suivantes : `git merge origin/dev` — ou, pour une branche
+   **empilée**, `git merge <la branche du dessous déjà recousue>`, ce qui évite
+   de rejouer la même résolution (fait pour #585) ;
+3. résoudre en gardant les deux côtés, **puis chercher ce que la fusion a fondu
+   en silence** ;
+4. rejouer le détecteur d'A225, puis pousser.
 
 ---
 
