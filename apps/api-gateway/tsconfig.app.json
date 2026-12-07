@@ -16,6 +16,8 @@
     "../../packages/**/*.ts"
   ],
   "exclude": [
+    "src/**/*.spec.ts",
+    "jest.config.ts",
     "../../packages/**/*.spec.ts"
   ]
 }
