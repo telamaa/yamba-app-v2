@@ -205,21 +205,26 @@ describe("tout projet qui a des fiches les fait typechecker", () => {
     expect(Object.keys(EXCEPTIONS).length).toBeGreaterThan(2);
   });
 
-  it("DETTE NOMMÉE : `api-gateway` n’a AUCUNE fiche", () => {
+  it("DETTE SOLDÉE (A227) : `api-gateway` a des fiches, et quelqu’un les lit", () => {
     /**
-     * Ce n'est pas un défaut de typecheck, c'est le constat d'A223 et d'A224
-     * transposé : **un projet qu'aucun test n'exécute**. La passerelle fait le
-     * CORS (deux familles de regex), la limitation de débit, la sonde publique
-     * `/api/status` et le routage par préfixe — des règles dont la recette a
-     * déjà payé les défauts (#151 : un nouveau port absent de l'allow-list, et
-     * tous les appels en 500).
+     * **Cette fiche affirmait `toBe(0)`, et c'était fait pour rougir.** Le
+     * commentaire d'origine le disait : « la fiche ne l'exige pas encore — elle
+     * le COMPTE, pour qu'au jour où la passerelle gagnera une fiche, personne
+     * n'ait à redécouvrir qu'elle n'en avait aucune ». Ce jour est A227.
      *
-     * La fiche ne l'exige pas encore — elle **le compte**, pour qu'au jour où
-     * la passerelle gagnera une fiche, personne n'ait à redécouvrir qu'elle
-     * n'en avait aucune.
+     * *Une dette se solde en changeant la garde qui la nommait, jamais en la
+     * supprimant* : l'assertion s'inverse au lieu de disparaître, et la
+     * passerelle rejoint la règle commune des deux `it` ci-dessus — des fiches,
+     * donc un `tsconfig.spec.json`, donc une référence dans la solution.
+     *
+     * Ce que ce `it` garde en PLUS de la règle commune, et qui lui est propre :
+     * **que la passerelle ne retombe pas à zéro fiche.** Supprimer un fichier
+     * de fiches est silencieux pour tous les autres contrôles.
      */
     const passerelle = PROJETS.find((p) => p.nom === "api-gateway");
     expect(passerelle).toBeDefined();
-    expect(passerelle?.fiches).toBe(0);
+    expect(passerelle?.fiches).toBeGreaterThan(0);
+    expect(passerelle?.aUnProgrammeDeFiches).toBe(true);
+    expect(passerelle?.reference).toBe(true);
   });
 });

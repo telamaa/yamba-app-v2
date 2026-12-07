@@ -1247,6 +1247,60 @@ limitation de débit, la sonde publique `/api/status` et le routage par préfixe
 et la recette a déjà payé un défaut de cette zone (#151). La garde le
 **compte** sans l'exiger.
 
+## 08/12/2026 — la dernière dette d'A223/A224 : `chore/a227-la-passerelle-se-teste` (A227)
+
+**`apps/api-gateway` avait 0 fiche, et aucun des 21 contrôles requis ne
+l'exécutait.** Dette nommée par A226 **dans sa propre fiche**, auditée dans le
+handoff du 07/12, exécutée ici. Entrée de registre gravée **avant** le code.
+
+La passerelle ne porte pas d'écran : elle porte le CORS, la limitation de débit,
+la sonde publique et le routage par préfixe — **quatre règles sans propriétaire
+ailleurs**, et la recette a déjà payé un défaut de cette zone (#151).
+
+### Mesures, sans cache
+
+| | |
+|---|---|
+| api-gateway | **0 → 60 fiches**, 3 suites |
+| user-ui | **1 058 / 66** — inchangé (deux fiches modifiées, aucune ajoutée) |
+| typecheck | **11/11**, les deux programmes de la passerelle inclus |
+| `npx nx test @yamba-app/api-gateway --ci` | vert, 1,5 s |
+| dépendances ajoutées | **0** |
+| contre-essais | **7** |
+
+### Le contre-essai qui a trouvé un trou dans ma propre fiche
+
+Détourner `/api/messages` vers le mauvais port est resté **VERT** : la fiche ne
+vérifiait le port que des neuf préfixes nommés par `CLAUDE.md` — **dix lignes sur
+dix-neuf sans assertion**. La table est désormais épinglée ligne à ligne et dans
+l'ordre. *Une fiche verte n'est pas une fiche correcte, et seul un contre-essai
+le dit* — sixième fois ce mois-ci, deuxième dans ma propre garde.
+
+### Deux écarts trouvés, NON corrigés — arbitrages proposés
+
+1. **`172.16.x.x:3000`** est refusé par la passerelle alors que **les deux**
+   `next.config.js` l'autorisent : sur un tel réseau, le site se charge et chaque
+   appel est refusé. Élargir une allow-list CORS est un arbitrage de sécurité.
+2. **Le code d'un refus d'origine n'atteint pas le JavaScript d'un navigateur**
+   (mesuré contre la passerelle vivante) : le refus précède `cors()`, donc la
+   réponse 403 ne porte aucun en-tête CORS. L'ordre est bon ; c'est la promesse
+   écrite en commentaire qui était fausse.
+
+### Ce qui attend un geste humain
+
+**`Tests unitaires (api-gateway)` est joué mais PAS requis.** `ci.yml` déplie
+désormais **22 jobs pour 21 requis** — cocher le 22ᵉ dans la protection de
+branche revient à l'utilisateur. *Un job ajouté à `ci.yml` ne devient jamais
+requis tout seul* (D122, #438).
+
+### Ce qui n'est PAS vérifié
+
+| | |
+|---|---|
+| **L'effet des intergiciels** | les fiches gardent l'ORDRE des déclarations, pas leur effet : `main.ts` n'est pas importable (il ouvre un port). La limite est écrite dans la fiche |
+| **`libs/maintenance.ts`** | toujours sans fiche ici : il importe `prisma`. Ses règles pures sont éprouvées dans `@packages/libs/maintenance` |
+| **La recette navigateur** | `npx nx e2e e2e` non jouée (elle n'est pas un contrôle de CI) |
+
 ## 08/12/2026 — recette iPhone : `fix/icone-active-lisible-en-sombre` (D249)
 
 **« En thème sombre, l'icône de l'onglet actif reste noire, donc invisible. »**

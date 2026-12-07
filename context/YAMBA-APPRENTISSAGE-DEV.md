@@ -39062,6 +39062,176 @@ que « une cause plausible n'est pas une cause » (D107).
   orpheline.
 - D126 : *ce qu'un contrôle requis peut attraper, il doit l'attraper.*
 
+# A227 — Tester un fichier qu'on ne peut pas importer
+
+> Chapitre du lot `chore/a227-la-passerelle-se-teste`. Deux techniques, et une
+> leçon de méthode qui vaut plus que les deux : **le contre-essai n'est pas une
+> formalité de fin de lot, c'est l'outil qui trouve les trous de vos propres
+> fiches.**
+
+## 1. Le problème : `main.ts` ne s'importe pas
+
+Un service Express se termine par :
+
+```ts
+const server = app.listen(port, () => { … });
+```
+
+Un `import "./main"` dans une fiche **exécute** ce fichier : il ouvre un vrai
+port, et ici il appelle en plus `verifierLaFraicheurDuClient`, qui touche Prisma.
+Jest lancerait donc un serveur par exécution, et refuserait de rendre la main.
+
+Trois réponses existent, et il faut savoir les ranger :
+
+| réponse | ce qu'elle coûte | quand la choisir |
+|---|---|---|
+| **extraire** la construction de l'app (`createApp()`) et tester avec `supertest` | une refonte du fichier + une dépendance | quand on veut tester l'EFFET des intergiciels |
+| **lire le source** au `readFileSync` | rien, mais on ne garde que la FORME | quand les défauts connus sont des défauts de structure |
+| ne rien faire | zéro fiche, l'état d'avant | jamais |
+
+Ce lot choisit la deuxième, **et dit sa limite dans la fiche elle-même** :
+
+```ts
+/**
+ * **La limite est assumée et il faut la dire** : cette fiche garde l'ORDRE des
+ * déclarations, pas leur effet. Un intergiciel qui ne ferait rien passerait.
+ */
+const SOURCE = readFileSync(resolve(__dirname, "main.ts"), "utf8");
+```
+
+Pourquoi c'est défendable ici, et pas partout : **tous les défauts connus de
+cette zone sont des défauts d'ordre** (le refus CORS rendu en 500 parce qu'il
+était dans le callback de `cors` ; les deux « ⚠️ Déclarés AVANT le catch-all »
+écrits en commentaire faute de garde). *On teste d'abord ce qui a déjà cassé.*
+
+## 2. Comparer des POSITIONS, pas des lignes
+
+Le réflexe naïf est de compter les lignes. Elles bougent à la première
+reformulation. On compare des **positions dans le texte** :
+
+```ts
+const ou = (motif: RegExp): number => SOURCE.search(motif);
+
+const refus = ou(/origineAutorisee\(req\.headers\.origin\)/);
+const cors  = ou(/cors\(\{/);
+expect(refus).toBeLessThan(cors);
+```
+
+Et on vise un **usage** (`origineAutorisee(req.headers.origin)`), jamais une
+tournure : ce dépôt a payé sept fois ce mois-ci une fiche qui visait un MOT.
+
+## 3. Reconstruire une table depuis le source
+
+Les 19 routes sont extraites par une seule expression, et c'est l'**ordre du
+fichier** qui est conservé — parce que chez Express, l'ordre décide :
+
+```ts
+const bloc = /app\.use\(\s*"([^"]+)",\s*proxy\("http:\/\/localhost:(\d+)"([\s\S]*?)\n\)\;/g;
+```
+
+De là, trois propriétés qu'aucune relecture ne donne :
+
+1. **le masquage** — pour chaque route, aucune route DÉCLARÉE AVANT ne doit en
+   être un préfixe (`/api/admin` avant `/api/admin/deals` volerait toute
+   l'administration des affaires) ;
+2. **la réécriture** — `/api/x` doit devenir `/x`, sinon le service répond 404
+   sur une route qui existe ;
+3. **le rang du catch-all** — `app.use("/")` doit être le dernier, sinon tout ce
+   qui suit est inatteignable.
+
+## 4. La leçon de méthode : un contre-essai qui passe au vert
+
+Les six premiers contre-essais : casser l'allow-list, déplacer le limiteur,
+masquer un préfixe, oublier un `/api`, déplacer une route. Tous rouges.
+
+**Le sixième — détourner `/api/messages` du port 6005 vers 6003 — est resté
+VERT.**
+
+La cause, une fois lue : ma fiche ne vérifiait le port que des **neuf** préfixes
+que `CLAUDE.md` nomme. Dix lignes sur dix-neuf n'avaient **aucune** assertion de
+port. La fiche donnait l'impression de garder une table ; elle en gardait la
+moitié.
+
+> **Une fiche verte n'est pas une fiche correcte. Ce qui distingue une fiche
+> d'une décoration, c'est de la casser exprès.**
+
+Le remède n'est pas d'ajouter neuf cas : c'est de **changer la nature de
+l'assertion**.
+
+```ts
+const TABLE_ATTENDUE: Array<[string, number]> = [ … 19 lignes … ];
+
+it("elle est exactement celle-ci", () => {
+  expect(table().map((l) => [l.prefixe, l.port])).toEqual(TABLE_ATTENDUE);
+});
+```
+
+Objection classique : « c'est un instantané, ça rougira au premier ajout ». Oui,
+**et c'est le but** : la table EST la règle de ce service, et mettre la fiche à
+jour oblige à relire le port ET le rang de la route ajoutée. C'est la forme déjà
+choisie par A224 lot 5 (le recensement) : *un seuil se tait sur ce qu'on vient
+d'ajouter ; une liste, non.*
+
+## 5. Ce qu'on apprend d'un écart entre deux fichiers de configuration
+
+Les deux `next.config.js` autorisent `172.16.*.*` comme origine de
+développement ; la passerelle ne connaît que `192.168` et `10`. Sur un tel
+réseau : **le site se charge, et chaque appel est refusé.**
+
+Deux façons de traiter ça, et une seule est honnête quand on écrit une fiche de
+test :
+
+- aligner la passerelle « puisque l'autre fichier le dit » — c'est élargir une
+  règle de sécurité par imitation ;
+- **épingler le comportement réel et nommer l'écart** (D126 : *un écart ouvert
+  s'épingle à sa valeur RÉELLE, jamais à celle qu'on souhaite*).
+
+La fiche fait le second, et l'arbitrage part au registre. Le jour où il tombe,
+c'est elle qui rougit — et c'est exactement ce qu'on lui demande.
+
+## 6. Quand un commentaire promet plus que le code
+
+`origins.ts` affirmait : « `details.code` atteint le client (A146) ». Mesuré
+contre la passerelle vivante :
+
+```
+$ curl -s -D- -H 'Origin: http://evil.example:3000' http://localhost:8080/api/status
+HTTP/1.1 403 Forbidden
+{"status":"error","message":"Origin not allowed","details":{"code":"ORIGIN_NOT_ALLOWED"}}
+```
+
+Pas un seul en-tête `Access-Control-*`. Donc : **vrai pour `curl`, faux pour un
+navigateur**, qui n'autorisera jamais la page à lire ce corps.
+
+L'ordre est pourtant le bon — poser des en-têtes d'autorisation sur un refus
+reviendrait à autoriser ce qu'on refuse. Ce qui était faux, c'est la promesse.
+
+> **Un commentaire qui promet plus que le mécanisme est une fiche fausse écrite
+> en prose** : personne ne l'exécute, et tout le monde le croit.
+
+## 7. Ajouter un job de CI : ce que la machine ne fera pas pour vous
+
+Poser `jest.config.ts` fait apparaître la cible `test` (plugin `@nx/jest`). Mais
+une cible que la CI ne joue pas ne garde rien — il faut l'ajouter à `ci.yml`.
+
+Et là, le piège que ce dépôt a payé une semaine (D122) : **un job ajouté à
+`ci.yml` ne devient pas requis tout seul.** Il tourne, il parle, il ne bloque
+rien tant qu'il n'est pas coché dans la protection de branche — un geste humain,
+dans les réglages du dépôt.
+
+D'où la forme retenue ici : la charte écrit **22 jobs joués pour 21 requis**,
+avec le nom de l'écart, au lieu d'un chiffre unique qui serait faux dans les deux
+sens.
+
+## 8. Pour aller plus loin
+
+- A223 / A224 / A226 : la même recette de harnais, trois fois, et la raison pour
+  laquelle elle ne coûte aucune dépendance.
+- D126 : les deux régimes d'une fiche, et l'écart ouvert qu'on n'écrit jamais
+  comme résultat attendu.
+- D225 : `CLAUDE.md` suit la CI, pas l'inverse — et la garde qui l'exige.
+- D105 : ce qui empêche la répétition est la structure, pas la mémoire.
+
 # D249 — Une couleur ne se choisit pas, elle se mesure contre son fond
 
 > Chapitre du lot `fix/icone-active-lisible-en-sombre`. Trois techniques —
