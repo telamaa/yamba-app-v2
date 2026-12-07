@@ -110,7 +110,7 @@ chaque fusion rend les autres `CONFLICTING`. La procédure, inchangée :
 
 ---
 
-## 3. Les quatre lots, et ce que chacun a trouvé
+## 3. Les cinq lots, et ce que chacun a trouvé
 
 ### #582 — D245 · Ne plus faire affaire (lot 2/2 : les écrans)
 
@@ -315,8 +315,22 @@ moment où quelqu'un relira pourquoi ce compte était là.
 
 > **On vise un USAGE, jamais une orthographe.** Et *un contre-essai n'est pas
 > une formalité : c'est la seule chose qui distingue une fiche d'une
-> décoration.* Les quatre défauts ci-dessus ont été trouvés par des
-> contre-essais, pas par relecture.
+> décoration.*
+
+**Et il faut être exact sur ce qui les a trouvés**, parce que la première
+version de ce paragraphe disait « les quatre défauts ci-dessus ont été trouvés
+par des contre-essais » — ils sont six, et ce n'est vrai que de deux :
+
+| ce qui a trouvé le défaut | lesquels |
+|---|---|
+| un **contre-essai** (casser exprès, voir rougir) | la garde satisfaite par un `import` (#582) · la correction trop large (#585) |
+| une **mesure directe** (`tsc` sur le programme des fiches) | les neuf fiches à la forme impossible, et la doublure incomplète (#587) |
+| une **suite qui rougit** au moment du port | la fiche de D178 devenue vide (#585) · ma garde qui ne démarrait pas (#587) |
+| un **audit**, en préparant autre chose | les vingt fiches qui fabriquaient la réponse du serveur (#584) |
+
+Aucun n'a été trouvé en **relisant**. C'est le seul point commun, et c'est lui
+qui compte : *ce qui trouve un faux vert, c'est de faire tourner quelque
+chose.*
 
 ### ② Un détecteur contient souvent ce qu'il cherche
 
