@@ -1,10 +1,11 @@
 # Handoff — 7 décembre 2026 (nuit)
 
 *Passe autonome demandée (« continue toute la nuit en toute autonomie »).
-**Cinq PR ouvertes, toutes vertes**, et le fil conducteur n'était pas prévu :
-**quatre des cinq lots ont été trouvés en auditant autre chose.** La phrase de
-la nuit tient en une ligne — **une fiche verte n'est pas une fiche correcte** —
-et elle s'est vérifiée six fois, dont trois fois contre moi.*
+**Cinq lots livrés, six PR, toutes vertes et toutes `MERGEABLE`** — et le fil
+conducteur n'était pas prévu : **quatre des cinq lots ont été trouvés en
+auditant autre chose.** La phrase de la nuit tient en une ligne — **une fiche
+verte n'est pas une fiche correcte** — et elle s'est vérifiée six fois, dont
+trois fois contre moi.*
 
 > **Rien n'a été fusionné.** La fusion reste ta main (le classifieur refuse
 > `gh pr merge`). **#585 contient déjà #584** : la fusionner seule suffit (§ 2).
@@ -32,7 +33,26 @@ gh pr checks <n> --json name,state      # et on COMPTE, par leur nom
 
 ### La plateforme de tests, MESURÉE sans cache
 
-Sur `dev` : **7 206 fiches / 427 suites**. Et ce que chaque PR y ajoute :
+Sur `dev` (`f9c192a6`), **mesuré sans cache le 07/12** :
+
+| projet | fiches | suites |
+|---|---|---|
+| auth-service | **836** | 77 |
+| trip-service | **639** | 41 |
+| deal-service | **819** | 56 |
+| notification-service | **137** | 12 |
+| message-service | **142** | 21 |
+| user-ui | **1 008** | 62 |
+| mobile | **3 617** | 161 |
+| **total** | **7 198** | **430** |
+
+> **La première version de ce handoff annonçait « 7 206 / 427 » — faux sur les
+> deux.** C'était une addition de tête, pas une mesure, et elle est tombée
+> exactement dans le défaut que D225 dénonce : *un chiffre dans un document de
+> gouvernance porte sa date, ou il ment.* Celui-ci porte la sienne, et la
+> commande qui l'a produit est au-dessus.
+
+Et ce que chaque PR y ajoute :
 
 | PR | décision | ce qui bouge |
 |---|---|---|
@@ -42,10 +62,11 @@ Sur `dev` : **7 206 fiches / 427 suites**. Et ce que chaque PR y ajoute :
 | #585 | **D247** | user-ui **1 025** (+11) |
 | #587 | **A226** | user-ui **1 013** (+5) — et **19 erreurs de typage corrigées** |
 
-> Les trois dernières partent du même point de base : **#583, #584 et #585
-> comptent user-ui séparément**, elles ne s'additionnent pas. Après les quatre
-> fusions, re-mesurer plutôt que sommer — *un chiffre porte sa date, ou il
-> ment* (D225).
+> **Ces deltas ne s'additionnent PAS.** #583, #584, #585 et #587 partent toutes
+> du même `dev` et comptent `user-ui` séparément : 1 036, 1 014, 1 025 et 1 013
+> sont quatre mesures du même projet dans quatre mondes parallèles, pas une
+> progression. **Après les fusions, re-mesurer** — c'est la seule opération
+> juste.
 
 ---
 
