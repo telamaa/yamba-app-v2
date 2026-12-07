@@ -227,10 +227,15 @@ export const PublicUserProfileSchema = z
     shipper: z.object({ reviewsPreview: z.array(PublicReviewSchema), reviewsCount: z.number().int() }),
     follow: z.object({ followersCount: z.number().int(), followingCount: z.number().int(), isFollowedByMe: z.boolean().nullable(), notifyNextTrip: z.boolean().nullable() }),
     isOwnProfile: z.boolean(),
+    // D245 / BLO-02 — the viewer's OWN block on this member, never the reverse:
+    // null for an anonymous visitor (no "me" to compare), boolean once signed in.
+    // There is deliberately NO field for "this member blocked you": the server
+    // never serves it, so no client can display it.
+    blockedByMe: z.boolean().nullable(),
     isMe: z.boolean().optional(),
     hidden: z.boolean().optional(),
   })
-  .meta({ id: "PublicUserProfile", description: "D28 / D29 / D67: location nulled when showCity is off; 404 to others when profilePublic is off (owner sees hidden: true)" });
+  .meta({ id: "PublicUserProfile", description: "D28 / D29 / D67: location nulled when showCity is off; 404 to others when profilePublic is off (owner sees hidden: true). D245: blockedByMe is one-directional by design (BLO-02)" });
 export const PublicUserResponseSchema = z.object({ success: z.literal(true), user: PublicUserProfileSchema }).meta({ id: "PublicUserResponse" });
 export const PublicReviewsResponseSchema = z.object({ success: z.literal(true), reviews: z.array(PublicReviewSchema), nextCursor: z.string().nullable() }).meta({ id: "PublicReviewsResponse" });
 export const PublicTripsResponseSchema = z.object({ success: z.literal(true), trips: z.array(PublicTripPreviewSchema), nextCursor: z.string().nullable() }).meta({ id: "PublicTripsResponse" });

@@ -153,6 +153,14 @@ describe("largeur-de-page — le balayage : aucun contournement", () => {
     // ici le groupe a UNE raison, écrite ci-dessus, pas vingt-cinq.
     const COLONNES_ETROITES = [
       "app/[locale]/(marketing)/help/page.tsx",
+      // D245 — « Membres bloqués », trentième colonne. Même forme et même
+      // raison que `following` plus bas : une liste personnelle courte se lit
+      // mal sur 1 280 px. Recensée, donc COMPTÉE — tout l'objet de cette
+      // liste (D110). Et sa place est ALPHABÉTIQUE : la fiche compare la
+      // liste TRIÉE, donc une entrée mal rangée rougit — ce qui vient
+      // d'arriver, et c'est un bon défaut : il se corrige en trois secondes
+      // et il interdit une liste rangée « à peu près ».
+      "app/[locale]/dashboard/blocked/page.tsx",
       "app/[locale]/dashboard/favorites/page.tsx",
       "app/[locale]/dashboard/finances/preview/page.tsx",
       "app/[locale]/dashboard/following/page.tsx",

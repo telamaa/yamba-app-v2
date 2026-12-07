@@ -37951,6 +37951,358 @@ suivante.
   fonctionner sans raison dicible. Un 404 apprendrait au visiteur bloqué qu'il
   l'est — ce que BLO-02 interdit.
 
+# D245 — Faire tenir une règle de confidentialité par le TYPE, et non par la vigilance
+
+> Chapitre du lot `feat/mettre-a-distance`. La leçon centrale n'est pas une
+> technique de React : c'est **une façon de ranger une règle pour qu'elle ne
+> puisse pas être oubliée**. La seconde leçon est plus humble — *ma propre
+> fiche était verte pour la mauvaise raison*, et c'est un contre-essai qui l'a
+> dit.
+
+## 1. Lire un lot précédent comme une liste de dettes
+
+D244 avait écrit, dans sa propre documentation :
+
+> *« Le serveur refuse donc avant que l'interface n'explique, le temps d'un
+> lot. »*
+
+C'est une phrase rare et précieuse : **un lot qui nomme ce qu'il ne fait pas**.
+Le premier geste de ce lot-ci a donc été de la relire, pas de coder.
+
+**Technique, et elle vaut pour tout dépôt** : avant d'ouvrir un chantier,
+cherchez dans le lot précédent la section « ce que ce lot ne fait pas ». Si elle
+n'existe pas, le chantier commence par un audit ; si elle existe, elle **est**
+le cahier des charges.
+
+## 2. Compter avant de croire — et le compte a trouvé mieux que prévu
+
+Le cadrage parlait des écrans du blocage. L'audit a mesuré, et a trouvé un
+trou **plus ancien** :
+
+```sh
+grep -c "ReportSheet\|signaler\|bloquer" apps/mobile/src/app/user/\[slug\].tsx
+# → 0
+grep -n "'TRIP' | 'USER'" apps/mobile/src/lib/api/report.api.ts
+# → 16:export type ReportTargetType = 'TRIP' | 'USER';
+```
+
+Le type déclarait la cible « membre ». Le contrat servait quatre motifs pour
+elle. Le libellé **était traduit dans les deux langues**. La feuille n'était
+montée que sur la page d'un trajet.
+
+> **Une clé traduite pour un geste qu'aucun écran n'offre dit, à qui la lit,
+> qu'il manque un écran.**
+
+**Pourquoi ce genre de défaut survit si longtemps** : rien ne casse. Le
+typecheck est vert (le type est correct), les tests sont verts (rien ne teste
+l'absence d'un écran), l'i18n est verte (les deux langues sont là). *Un défaut
+qui ne casse rien est pire qu'une panne, parce que rien ne le signale* — la
+leçon de D143 sur les icônes manquantes, transposée aux écrans.
+
+**Technique à retenir** : pour trouver cette classe de défaut, comparez ce que
+le **contrat** permet avec ce que les **écrans** exercent. Pas le code avec le
+code.
+
+## 3. Rendre une règle de confidentialité IMPOSSIBLE à enfreindre
+
+La règle à tenir : *l'interface ne doit jamais dire à quelqu'un qu'il a été
+bloqué.* La raison est humaine — une mise à distance qui se sait devient un
+motif de représailles.
+
+### La mauvaise façon : un commentaire
+
+```ts
+// ⚠️ NE JAMAIS afficher blockedMe — voir BLO-02
+type Relation = { blockedByMe: boolean; blockedMe: boolean };
+```
+
+Cela tient jusqu'au jour où quelqu'un a besoin de la donnée « juste pour un
+indicateur ». Le commentaire ne s'y oppose pas ; il explique.
+
+### La bonne façon : une union close
+
+```ts
+export type RelationDeBlocage = 'inconnue' | 'soi-meme' | 'bloque-par-moi';
+```
+
+Il n'y a **pas de membre** pour l'autre sens. Pour l'écrire, il faudrait
+modifier le type, donc toucher le module, donc croiser sa fiche :
+
+```ts
+const union = /export type RelationDeBlocage = ([^;]+);/.exec(source);
+expect(etats).toEqual(['inconnue', 'soi-meme', 'bloque-par-moi']);
+```
+
+**Noter la forme de la fiche** : elle lit la **source** du module avec
+`readFileSync` et une expression régulière, au lieu d'importer le type — parce
+qu'un type **n'existe pas à l'exécution**. On ne peut pas interroger une union
+TypeScript depuis un test ; on peut lire le texte qui la déclare.
+
+> **Une règle écrite dans un commentaire se contourne par distraction ; une
+> règle qu'aucun type ne permet d'écrire ne se contourne pas.**
+
+C'est la troisième fois que ce dépôt applique cette forme : D105 (le
+`BackButton` **sans** prop `size`), D241 1B (le `Record` exhaustif des preuves),
+et ici. *Ce qui empêche la répétition est la structure, pas la mémoire.*
+
+### Et la garde ne suffit pas seule
+
+Le type ne protège que **ce module**. Un écran pourrait recevoir un champ du
+serveur et l'afficher sans jamais passer par lui. D'où un second balayage, sur
+les **sept** fichiers par lesquels la donnée entre :
+
+```ts
+const sansCommentaires = lire(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+if (/\b(blockedMe|blockedByThem|hasBlockedMe)\b/.test(sansCommentaires)) fautifs.push(f);
+```
+
+**Le dépouillement des commentaires n'est pas une coquetterie** : ces fichiers
+**expliquent** la règle en citant le sens interdit. Une fiche qui viserait le
+mot rougirait sur sa propre documentation — défaut payé six fois ce mois-ci dans
+ce dépôt.
+
+> **Une règle de confidentialité se vérifie là où la donnée ENTRE, pas là où on
+> espère qu'elle passe.**
+
+## 4. Deux lectures de la même table, deux droits de savoir
+
+Voici le piège le plus intéressant du lot, et il est de conception.
+
+D244 avait écrit deux lectures, **bidirectionnelles** :
+
+```ts
+ouPourLaPaire(a, b)      // { OR: [ {blocker:a,blocked:b}, {blocker:b,blocked:a} ] }
+ouPourLeMembre(userId)   // { OR: [ {blocker:userId}, {blocked:userId} ] }
+```
+
+Et elles avaient raison : elles servent à **refuser**, et un refus doit être
+identique des deux côtés (sinon la personne bloquée réserve dans l'autre sens
+dix secondes plus tard).
+
+Mais **afficher** n'est pas **refuser**. D245 ajoute donc une troisième lecture :
+
+```ts
+ouPourLeBlocagePose(blockerUserId, blockedUserId)   // aucun OR
+```
+
+> **Une lecture qui refuse et une lecture qui affiche n'ont pas le même droit de
+> savoir, et c'est pour cela qu'elles ont deux fonctions.**
+
+### Le risque que cela crée, et comment on le garde
+
+Les trois lectures vivent dans le **même paquet**, et leurs noms ne disent pas
+laquelle en sait trop. *Un paquet qui expose trois lectures dont deux en savent
+trop range le piège à portée de main.*
+
+La garde ne peut donc pas être le nom. C'est une fiche, par service :
+
+```ts
+expect(CODE_SEUL).toContain('blocagePose(');
+expect(CODE_SEUL).not.toContain('affaireBloquee(');
+expect(CODE_SEUL).not.toContain('membresEcartesPour(');
+```
+
+### Et une technique de test qui vaut d'être copiée
+
+Pour éprouver que la lecture est **vraiment** orientée, le faux de base **jette**
+si on l'interroge autrement :
+
+```ts
+findMany: async (args) => {
+  const where = args.where as Record<string, unknown>;
+  if (typeof where.blockerUserId !== 'string' || typeof where.blockedUserId !== 'string') {
+    throw new Error("la lecture d'affichage a cessé d'être orientée");
+  }
+  …
+}
+```
+
+**Pourquoi c'est mieux qu'un `expect` sur le résultat** : un faux permissif
+rendrait `false` pour un `OR` mal écrit, et la fiche passerait en croyant
+vérifier l'orientation. Un faux **intolérant** transforme un changement de forme
+en échec bruyant. *Un doublure de test doit refuser ce qu'on ne veut pas voir
+arriver, pas seulement répondre à ce qu'on attend.*
+
+## 5. Un module partagé ne peut imposer ni un nom de champ, ni un espace de noms
+
+Le module de ce lot est la **dixième** paire dupliquée à l'octet du dépôt. Deux
+contraintes sont apparues à l'usage, et toutes les deux sont écrites dans le
+fichier.
+
+### ① Le nom d'un champ
+
+```ts
+// ❌ premier essai — le téléphone nomme ce champ `bloqueLe`, le site `createdAt`
+ordonnerLesBlocages<T extends { createdAt: string }>(items: readonly T[]): T[]
+
+// ✅ il demande la VALEUR, pas le chemin pour l'atteindre
+ordonnerLesBlocages<T>(items: readonly T[], dateDe: (item: T) => string): T[]
+```
+
+Le téléphone **traduit** ses DTO en français au bord du réseau ; le site garde
+les noms du contrat. Les deux choix sont défendables, et un module commun ne
+peut pas arbitrer entre eux.
+
+> **Un module dupliqué entre deux fronts ne peut pas imposer le nom d'un champ à
+> des données que chacun nomme à sa façon.** Il demande la valeur.
+
+**La leçon générale** : un paramètre d'ordre supérieur (`(item) => string`) est
+souvent la bonne réponse à « mes deux appelants ont des formes différentes ».
+Le coût est trois caractères au point d'appel ; le gain est l'indépendance.
+
+### ② L'espace de noms i18n
+
+```ts
+export function cleDeLaConsequence(consequence: Consequence): string {
+  return `consequences.${consequence}`;   // RELATIF à l'espace `blocage`
+}
+```
+
+Une clé **calculée** dans un module partagé impose son espace de noms **aux deux
+côtés**. C'est une contrainte réelle : il a fallu créer un domaine `blocage.json`
+sur chaque front, et le déclarer dans deux registres différents
+(`i18n/messages.ts` côté Metro, `i18n/request.ts` côté next-intl).
+
+Et cette contrainte se **vérifie** plutôt que de s'espérer :
+
+```ts
+expect(lire(registreMobile)).toContain('blocage: blocageFr');
+expect(lire(requestWeb)).toContain('blocage: blocage.default');
+```
+
+> **Un dictionnaire ajouté sans sa ligne de liaison est un fichier mort que
+> personne ne voit mourir.** Il parse, il mire FR/EN, et il ne s'affiche jamais.
+
+## 6. La double interface, et la moitié de lecteurs qu'on oublie
+
+Le site rend le bouton « Réserver » depuis **deux arbres séparés**, commutés par
+la largeur : `BookingSummaryCard` (grand écran) et `BookingMobileBar` (sous
+`lg:`). Plus l'app native, qui a sa propre barre.
+
+Écrire la règle dans un seul des deux arbres web, c'est protéger **la moitié**
+des lecteurs — et c'est exactement le défaut D93, où `HeaderSkeleton` a montré
+le CTA mangue dans le tunnel de paiement pendant **27 jours** parce que la règle
+n'était écrite que dans la branche « réelle ».
+
+**Technique de garde** — ne pas vérifier le comportement (il faudrait monter
+React), vérifier que **les deux fichiers appellent la règle** :
+
+```ts
+for (const f of ['…/BookingSummaryCard.tsx', '…/BookingMobileBar.tsx']) {
+  const code = codeSeul(join(WEB, f));
+  expect(appelle(code, 'reservationProposable')).toBe(true);
+}
+```
+
+**Comment trouver ces paires dans un dépôt qu'on ne connaît pas** : cherchez les
+suffixes (`Desktop`/`Mobile`), les `useIsMobile`, et les classes `lg:hidden` /
+`hidden lg:block`. Chacune est un endroit où une règle peut n'exister qu'à
+moitié.
+
+## 7. Le contre-essai qui m'a pris en faute — et pourquoi il faut en jouer
+
+Quatre contre-essais ont été joués. Trois ont rougi comme prévu. **Le quatrième
+est resté vert à tort**, et c'était le mien.
+
+```ts
+// ❌ ma garde
+expect(code).toContain('reservationProposable');
+```
+
+Le contre-essai remplaçait `reservationProposable(relation) ?` par `true ?`.
+La ligne d'`import` reste, donc `toContain` reste satisfait : **la garde de
+BLO-07 sur la barre téléphone-web est restée verte en cessant de s'appliquer.**
+
+```ts
+// ✅ après
+function codeSeul(chemin: string): string {
+  return lire(chemin)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+    .replace(/^\s*import[\s\S]*?;\s*$/gm, '');   // ← la correction
+}
+function appelle(code: string, fonction: string): boolean {
+  return new RegExp(`\\b${fonction}\\s*\\(`).test(code);   // un APPEL, pas un mot
+}
+```
+
+> **On vise un USAGE, jamais une orthographe** — sixième fois ce mois-ci dans ce
+> dépôt, et la première où le piège était dans ma propre garde.
+
+**La leçon de méthode, et c'est la plus importante du chapitre** : une fiche
+verte ne prouve rien. Ce qui prouve, c'est de **casser exprès** ce qu'elle
+prétend garder et de la voir rougir.
+
+> **Un contre-essai n'est pas une formalité : c'est la seule chose qui distingue
+> une fiche d'une décoration.**
+
+**Comment en jouer sans y passer la journée** — une fonction de shell suffit :
+sauvegarder, substituer, lancer la fiche, restaurer, et imprimer un verdict.
+Quatre contre-essais ont coûté moins de deux minutes.
+
+## 8. Quand quatre recensements vous attrapent le même jour
+
+| recensement | ce qu'il a exigé |
+|---|---|
+| `recensement-des-textes` (D125 2B) | cinq clés déclarées et jamais lues — dont **une qui manquait un message** |
+| `routes-declarees` (D197) | la route neuve absente de la pile racine, **avant toute mise en route** |
+| `largeur-de-page` (D110) | la **trentième** colonne étroite au recensement… puis **sa place alphabétique** |
+| `recensement` des modules purs (A224 lot 5) | le module partagé refusé tant qu'aucune fiche du site ne l'éprouvait |
+
+La troisième mérite un mot : la fiche compare la liste **triée**. Une entrée
+rangée « au bon endroit à peu près » rougit. C'est désagréable trente secondes
+et cela interdit une liste qui dérive.
+
+La première mérite mieux qu'un mot. Quatre des cinq clés attendaient simplement
+leurs écrans. **La cinquième, `echecDeblocage`, ne servait nulle part** — et le
+bon réflexe n'était ni de la supprimer ni de l'inventer un usage, mais de
+demander *pourquoi je l'avais écrite*. Réponse : parce qu'un déblocage qui
+échoue doit se dire, et que je l'avais oublié à l'écran.
+
+> **Une clé déclarée que rien ne lit est parfois le signe qu'il manque un
+> message, pas qu'il faut retirer la clé.**
+
+> *Quatre gardes écrites pour d'autres lots ont attrapé quatre défauts du mien le
+> jour même : c'est exactement ce qu'on achète en écrivant un recensement plutôt
+> qu'un seuil.*
+
+## 9. Un détecteur dont l'exception est trop large — et pourquoi on ne l'a pas changé
+
+Le contrôle i18n refuse le vouvoiement (la plateforme tutoie), avec une liste
+d'exceptions dont `rendez-vous` — un **nom commun** qui contient « vous ».
+
+Mais l'exception est testée sur la **chaîne entière** :
+
+```js
+if (motif.test(texte) && !(sauf && sauf.test(texte))) fail(…)
+//                        ↑ la chaîne, pas l'occurrence
+```
+
+Donc toute phrase contenant « rendez-vous » échappe **en entier** à la règle.
+Mesuré sur les 64 dictionnaires : **cinq** chaînes dans ce cas, dont **quatre
+pluriels légitimes** (« vous aurez tous les deux noté ») et **un vrai défaut**
+sur la page d'accueil.
+
+**L'arbitrage, et il est contre-intuitif : on ne change pas le détecteur.**
+Viser l'occurrence rougirait sur les quatre pluriels, et *un faux positif dans
+un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver*
+(D110). La limite est **nommée, mesurée, datée** ; le défaut trouvé est corrigé.
+
+> **Quand un détecteur a une limite, le choix n'est pas « corriger ou subir » :
+> c'est « corriger, ou mesurer la limite et l'écrire ».**
+
+## 10. Pour aller plus loin
+
+- D244 : le socle serveur, et la mesure qui a redimensionné le chantier (« ce
+  produit n'a pas de messagerie libre »).
+- D105 : la forme « le type interdit ce qu'un commentaire demanderait ».
+- D93 : la double interface, et les 27 jours du `HeaderSkeleton`.
+- D102 / D101 : un contrat se vérifie dans les deux sens — ce qu'un client peut
+  **lire**, et ce qu'il peut **émettre**.
+- D110 : une source de vérité que l'on n'importe pas est un commentaire.
+- A224 : une comparaison d'octets garde l'égalité de deux fichiers, jamais le
+  comportement d'une règle.
+
 # A226 — Pourquoi un `tsconfig` ne se lit pas au motif, et autres leçons d'un contrôle aveugle
 
 > Chapitre du lot `chore/a226-les-fiches-des-services`. Deux sujets, et le

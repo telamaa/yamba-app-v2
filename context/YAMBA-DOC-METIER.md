@@ -16757,6 +16757,133 @@ refuserait exactement quand il compte.
 | 11 | une livraison **en cours** avec la personne bloquée | elle continue : conversation, rendez-vous, code, argent, avis | garanti par construction (aucune lecture de blocage dans le cycle de vie) |
 | 12 | la personne bloquée reçoit-elle quelque chose ? | **non** : aucun e-mail, aucune notification | garanti par construction (le service n'a pas de mailer) |
 
+# D245 — Ne plus faire affaire : les écrans — 07/12/2026
+
+## Le besoin
+
+Le lot précédent a rendu le blocage **réel** côté serveur : la garde au point de
+création d'une affaire, le filtre de recherche, les trois routes. Mais aucun
+écran ne permettait de bloquer, ni de relire ce qu'on avait bloqué.
+
+> **Un produit qui sait POSER un état et pas le RELIRE n'a pas livré une
+> fonctionnalité : il a posé un piège.**
+
+Et l'audit a trouvé un trou plus ancien : **sur le téléphone, on ne pouvait pas
+non plus signaler un membre.** Le type le prévoyait, le serveur servait les
+quatre motifs, le libellé « Signaler ce profil » était **déjà traduit dans les
+deux langues** — la feuille n'était simplement montée nulle part sur la page
+d'un membre.
+
+## Ce que ce lot ne fait PAS, et c'est le point délicat
+
+**Le produit ne dira jamais à quelqu'un qu'il a été bloqué.**
+
+| situation | ce que la personne voit |
+|---|---|
+| **j'ai bloqué quelqu'un** | l'écran le dit, explique ce que ça change, et offre de défaire |
+| **quelqu'un m'a bloqué** | **rien.** Le trajet n'apparaît plus dans mes recherches ; si j'y arrive par un lien, la réservation est refusée à la fin, sans motif nommé |
+
+C'est volontaire, et c'est la règle de la modération appliquée au blocage :
+*dire à quelqu'un qu'il a été bloqué transforme une mise à distance en motif de
+représailles.* Le prix assumé est un refus **tardif** plutôt qu'une
+divulgation.
+
+## La question qui a décidé l'écran de confirmation
+
+Bloquer ne demande pas « es-tu sûr ? ». L'écran énonce **deux moitiés** :
+
+| | |
+|---|---|
+| **ce que ça change** | plus aucune nouvelle réservation entre vous, dans un sens comme dans l'autre ; ses trajets quittent tes recherches |
+| **ce que ça ne change pas** | une livraison **en cours continue** jusqu'au bout, avec sa conversation, son rendez-vous et son code ; vous pourrez encore vous noter ; **personne n'est averti** |
+
+La seconde moitié est la plus importante, et elle n'est pas une précaution de
+rédaction : **sans elle, un membre croit annuler une livraison qu'il a payée.**
+
+> **Une mise à distance qui ne dit pas ce qu'elle NE FAIT PAS laisse croire
+> qu'elle annule la livraison en cours.**
+
+Et le **déblocage** n'a aucune confirmation : il est réversible et sans effet de
+bord — *une confirmation devant un geste sans conséquence apprend à confirmer
+sans lire.*
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-BLO-08** | Le geste de blocage est proposé **sur la page d'un membre**, en retrait, jamais au poids d'une action principale. | **nouvelle**, appliquée |
+| **RG-BLO-09** | Il n'est **jamais** proposé à un visiteur non connecté ni sur son propre profil — le serveur refuse les deux. | **nouvelle**, appliquée |
+| **RG-BLO-10** | Poser un blocage affiche **les deux moitiés** de ses conséquences : ce qu'il fait, et ce qu'il n'annule pas (BLO-01). | **nouvelle**, appliquée |
+| **RG-BLO-11** | **Débloquer est immédiat**, sans confirmation. Un échec se dit. | **nouvelle**, appliquée |
+| **RG-BLO-12** | « Signaler » et « bloquer » sont proposés **côte à côte et restent deux gestes** : le premier alerte l'équipe, le second met à distance. Signaler reste possible sur quelqu'un qu'on a déjà bloqué. | **nouvelle**, appliquée |
+| **RG-BLO-13** | La liste des membres bloqués est **relisible** depuis les réglages, du plus récent au plus ancien, et chaque ligne peut être défaite. | **nouvelle**, appliquée |
+| **RG-BLO-14** | Sur un trajet d'un membre que **j'ai** bloqué, la page reste lisible et **le geste de réservation disparaît en disant pourquoi**, avec un chemin pour le défaire (BLO-07). | **nouvelle**, appliquée |
+| **RG-BLO-15** | **Aucun écran, dans aucune langue, ne peut dire « cette personne t'a bloqué »** — le serveur ne sert pas cette donnée et aucun type client ne permet de l'écrire (BLO-02). | **nouvelle**, appliquée |
+| **RG-SIG-05** | Un **membre** se signale depuis sa page publique, sur les deux fronts, avec les mêmes quatre motifs. | **nouvelle** sur le téléphone, existante sur le site |
+
+## Les points où je challenge la demande
+
+**① Un compteur sur la rangée « Membres bloqués » — refusé.** Seul le serveur
+connaît la liste ; afficher « 0 » avant de l'avoir lue serait affirmer qu'elle
+est vide. *Un contrôle qui affiche une valeur qu'il n'a pas lue est pire qu'un
+contrôle sans valeur.*
+
+**② Une entrée de navigation dédiée sur le site — refusée.** La liste vit dans
+« Mes données », **la même maison que sur le téléphone** : un blocage est une
+donnée personnelle qu'on a posée, au même titre que l'audience de son profil.
+*Le membre qui passe d'un écran à l'autre ne doit pas réapprendre où regarder.*
+
+**③ Masquer la page d'un membre bloqué — refusé.** Elle mentirait sur son
+existence, casserait un lien partagé, et un 404 apprendrait au visiteur bloqué
+qu'il l'est.
+
+**④ Enchaîner « signaler » et « bloquer » en un seul appel — refusé.** Cela
+poserait un état sans jamais montrer ce qu'il fait, et empêcherait de défaire
+l'un sans l'autre. *Un bouton qui fait deux choses à la fois empêche d'en
+défaire une seule.*
+
+## Un défaut de langue corrigé en passant
+
+La page d'accueil disait « **Vous** fixez le rendez-vous dans la messagerie
+Yamba » — un vouvoiement, alors que la plateforme tutoie. Il avait échappé au
+contrôle automatique parce que la phrase contient « rendez-vous », et que
+l'exception prévue pour ce **nom commun** dispense la chaîne **entière** de la
+règle.
+
+Mesuré sur les 64 dictionnaires : **cinq** chaînes sont dans ce cas, dont
+**quatre sont des pluriels légitimes** (« vous aurez tous les deux noté ») et
+**une était un vrai défaut**. Le contrôle n'est **pas** changé : viser
+l'occurrence rougirait sur les quatre pluriels, et *un faux positif dans un
+balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.* La
+limite est nommée et datée.
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer : aucun champ en base, aucune route nouvelle. Deux DTO publics
+gagnent un booléen (`blockedByMe`), calculé à la lecture et **jamais** servi
+dans l'autre sens.
+
+## Tests d'acceptation — iOS, Android et web
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Ouvrir la page d'un membre, non connecté | **aucun** des deux recours n'est proposé |
+| 2 | Ouvrir sa propre page publique | **aucun** des deux recours n'est proposé |
+| 3 | Ouvrir la page d'un autre membre, connecté | « Signaler ce profil » **et** « Bloquer », en bas et atténués |
+| 4 | Toucher « Bloquer » | les **deux** moitiés s'affichent, dont « une livraison en cours continue » |
+| 5 | Confirmer | la page indique « Tu as bloqué cette personne » et que sa page reste lisible |
+| 6 | Chercher un trajet de cette personne | il n'apparaît plus dans les résultats **ni dans les compteurs** |
+| 7 | Ouvrir un de ses trajets par un **lien direct** | la page s'affiche entière ; **le bouton « Réserver » est remplacé** par son motif et un lien pour débloquer |
+| 8 | Même écran **sous 1 024 px de large** (site) | même verdict qu'au 7 — c'est l'autre arbre de composants |
+| 9 | Réglages → « Membres bloqués » | la personne y est, en tête, avec sa date |
+| 10 | Toucher « Débloquer » | **aucune confirmation** ; la liste se met à jour |
+| 11 | Débloquer deux fois de suite | aucun échec affiché |
+| 12 | Rouvrir un de ses trajets | « Réserver » est revenu |
+| 13 | Signaler un membre, puis « Bloquer aussi cette personne » | la feuille de blocage s'ouvre avec ses conséquences — **ce n'est pas le même geste** |
+| 14 | Signaler quelqu'un **déjà** bloqué | le signalement reste possible ; le second geste n'est **pas** proposé |
+| 15 | Se faire bloquer par quelqu'un puis ouvrir sa page | **aucune mention** ; seule la réservation échoue, sans motif nommé |
+| 16 | Parcourir les écrans en anglais | aucune clé affichée en clair, aucun chemin de clé |
+
 # A226 — Un contrôle requis qui ne lisait pas trois dossiers — 07/12/2026
 
 ## Le besoin

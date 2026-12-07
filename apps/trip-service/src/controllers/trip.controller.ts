@@ -1,5 +1,6 @@
 import type { Response, NextFunction, RequestHandler } from "express";
 import prisma from "@packages/libs/prisma";
+import { blocagePose, type BlocageDb } from "@packages/libs/blocage/load"; // D245 / BLO-07
 import { recordTripView, tripViews, viewerKey } from "@packages/libs/redis/trip-stats";
 import redis from "@packages/libs/redis";
 import { AppError, AuthError, ForbiddenError, NotFoundError, ValidationError } from "@packages/error-handler";
@@ -1424,6 +1425,30 @@ export const getPublicTrip: RequestHandler = async (req, res, next) => {
       publishedAt: trip.publishedAt,
       // D46 — isOptionallyAuthenticated : connecté → son favori, visiteur → false
       isFavorite: (await favoriteTripIds((req as { user?: { id?: string } }).user?.id, [trip.id])).has(trip.id),
+
+      /**
+       * **D245 / BLO-07 — la page reste lisible, le GESTE disparaît.**
+       *
+       * Un trajet d'un membre bloqué ne sort plus de la recherche (BLO-06),
+       * mais il reste atteignable par un lien partagé ou un favori posé avant
+       * le blocage. L'écran doit alors retirer la réservation **en le disant** :
+       * proposer un bouton dont la réservation répondra 409 est exactement le
+       * défaut « un contrôle qui affiche une valeur qu'il n'applique pas »
+       * (D99 3C), et le retirer sans un mot laisse chercher (D104).
+       *
+       * ORIENTÉ, et c'est la règle : seul « j'ai bloqué » est servi. Si c'est
+       * l'autre qui m'a bloqué, l'écran ne le sait pas et le refus arrive à la
+       * fin, neutre (BLO-02). On accepte un refus tardif plutôt qu'une
+       * divulgation.
+       *
+       * Jumeau de `isFavorite` juste au-dessus : même `isOptionallyAuthenticated`,
+       * `false` pour un visiteur.
+       */
+      blockedByMe: await blocagePose(
+        prisma as unknown as BlocageDb,
+        (req as { user?: { id?: string } }).user?.id,
+        trip.user.id
+      ),
     };
 
     res.status(200).json({ success: true, trip: publicDto });

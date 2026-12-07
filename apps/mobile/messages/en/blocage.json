@@ -1,0 +1,42 @@
+{
+  "titre": "Stop dealing with {prenom}?",
+  "invite": "You won't be able to book with this person any more, and they won't be able to book with you.",
+  "ceQuiChange": "What this changes",
+  "ceQuiNeChangePas": "What this does not change",
+  "consequences": {
+    "nouvelleAffaireRefusee": "No new booking between you, in either direction.",
+    "rechercheRetiree": "Their trips no longer appear in your searches.",
+    "livraisonEnCoursPoursuivie": "A delivery under way carries on as normal, all the way through.",
+    "conversationEtRendezVousGardes": "You both keep the conversation, the meetup and the delivery code for that delivery.",
+    "avisEncorePossible": "You will still be able to rate each other at the end.",
+    "personneNEstAvertie": "Nobody is told: no email, no notification."
+  },
+  "bloquer": "Block",
+  "debloquer": "Unblock",
+  "annuler": "Cancel",
+  "enCours": "One moment…",
+  "fait": "{prenom} is blocked.",
+  "dejaBloque": "{prenom} was already blocked.",
+  "echec": "The block could not be saved. Please try again.",
+  "echecDeblocage": "The unblock could not be saved. Please try again.",
+  "etatBloque": "You have blocked this person.",
+  "etatBloqueAide": "Their page stays readable. Unblock them to be able to book again.",
+  "reservationRetiree": "You have blocked this Traveler, so you cannot book this trip. Unblock them from their page to do so.",
+  "signalerEtBloquer": "Also block this person",
+  "signalerEtBloquerAide": "Reporting and blocking are two different things: the first alerts us, the second keeps them at a distance.",
+  "reglages": {
+    "rangee": "Blocked members",
+    "valeurAucun": "None",
+    "valeur": "{count, plural, one {# person} other {# people}}"
+  },
+  "liste": {
+    "titre": "Blocked members",
+    "retour": "Settings",
+    "description": "You no longer deal with these people. They have not been told.",
+    "vide": "You haven't blocked anyone.",
+    "videAide": "You can block someone from their profile page.",
+    "bloqueLe": "Blocked on {date}",
+    "echec": "The list could not be loaded. Please try again.",
+    "reessayer": "Try again"
+  }
+}
