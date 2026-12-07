@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation"; // D245
 import { useQueryClient } from "@tanstack/react-query";
 import type { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
 import { CardSection } from "@/components/dashboard/DashboardUI";
@@ -16,7 +17,7 @@ import useUser from "@/hooks/useUser";
 import { ErasureBlockedError, downloadMyData, eraseMyAccount, fetchErasureBlockers, updateMyPreferences, type ErasureBlocker } from "@/services/privacy.api";
 import { isSudoRequired } from "@/services/account.api";
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";
 
@@ -24,6 +25,11 @@ type Flow = "idle" | "export" | "erase";
 
 export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
   const locale = useLocale();
+  /**
+   * D245 — la rangée LIT les textes de sa page (D177) : *une clé recopiée dans
+   * deux espaces de noms est une clé qui va diverger* (D241 4A).
+   */
+  const tBlocage = useTranslations("blocage");
   const p = copy.privacy;
   const router = useRouter();
   const qc = useQueryClient();
@@ -156,6 +162,31 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
             </button>
           </div>
         )}
+        {/* **D245 — la liste des membres bloqués se RELIT, et elle est ICI.**
+
+            Dans « Mes données » et pas dans un groupe de navigation à elle :
+            un blocage est une donnée personnelle qu'on a posée, au même titre
+            que l'audience de son profil. Et c'est **la même maison que sur le
+            téléphone** (bloc « Mes données » des réglages) : *le membre qui
+            passe d'un écran à l'autre ne doit pas réapprendre où regarder*
+            (D134 1A / D180 lot 4a).
+
+            Aucun compteur sur la rangée : seul le serveur connaît la liste, et
+            afficher « 0 » avant de l'avoir lue serait affirmer qu'elle est
+            vide — *un contrôle qui affiche une valeur qu'il n'a pas lue est
+            pire qu'un contrôle sans valeur* (D99 3C). */}
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div>
+            <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{tBlocage("reglages.rangee")}</p>
+            <p className="text-[12px] text-slate-500 dark:text-slate-400">{tBlocage("liste.description")}</p>
+          </div>
+          <Link
+            href="/dashboard/blocked"
+            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium dark:border-slate-700"
+          >
+            {tBlocage("liste.titre")}
+          </Link>
+        </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.export}</p>

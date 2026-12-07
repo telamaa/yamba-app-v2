@@ -3,6 +3,7 @@ import prisma from "@packages/libs/prisma";
 import { AuthError, NotFoundError, ValidationError } from "@packages/error-handler";
 import { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
 import { ReviewKind } from "@prisma/client";
+import { blocagePose, type BlocageDb } from "@packages/libs/blocage/load"; // D245
 import { publicProfileWhere } from "../utils/public-visibility";
 
 // Helper pour les logs avec timestamp précis
@@ -220,6 +221,7 @@ export const getUserPublic: RequestHandler = async (
       followersCount,
       followingCount,
       myFollow,
+      myBlock,
     ] = await Promise.all([
       isCarrier
         ? prisma.trip.findMany({
@@ -318,6 +320,24 @@ export const getUserPublic: RequestHandler = async (
           select: { notifyNextTrip: true },
         })
         : Promise.resolve(null),
+
+      /**
+       * D245 — « ai-JE bloqué ce membre ? », et jamais l'inverse.
+       *
+       * La lecture passe par `blocagePose`, l'UNIQUE lecture orientée du dépôt
+       * (`@packages/libs/blocage/load`) : servir le sens inverse apprendrait à
+       * la cible qu'elle est bloquée, ce que BLO-02 interdit — doctrine SIG-04
+       * (« la cible n'apprend jamais qui l'a signalée ») transposée au blocage.
+       *
+       * On ne refait donc pas la requête ici. *Une source de vérité que l'on
+       * n'importe pas est un commentaire* (D110) : les deux lectures
+       * bidirectionnelles de la recherche vivent déjà dans ce paquet, celle-ci
+       * les rejoint.
+       *
+       * Place dans le `Promise.all` : jumelle de `myFollow` juste au-dessus,
+       * même condition d'entrée et même repli pour un visiteur.
+       */
+      blocagePose(prisma as unknown as BlocageDb, currentUserId, user.id),
     ]);
 
     console.log(`[${ts()}] [getUserPublic] 📊 myFollow=${myFollow ? "EXISTS" : "null"} followersCount=${followersCount}`);
@@ -420,6 +440,14 @@ export const getUserPublic: RequestHandler = async (
       },
 
       isOwnProfile,
+
+      /**
+       * D245 / BLO-02 — `null` pour un visiteur (pas de « moi » à comparer),
+       * booléen pour un membre connecté. Il n'existe AUCUN champ pour le sens
+       * inverse, et c'est la règle : l'interface ne peut pas dire ce que le
+       * serveur ne sert pas.
+       */
+      blockedByMe: currentUserId && !isOwnProfile ? myBlock : null,
     };
 
     res.status(200).json({ success: true, user: dto });

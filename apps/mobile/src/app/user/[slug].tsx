@@ -26,13 +26,23 @@ import { useLocale, useTranslations } from 'use-intl';
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
 import { BackButton } from '@/components/back-button';
+import { FeuilleDeBlocage } from '@/components/feuille-de-blocage';
+import { ReportSheet } from '@/components/report-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
+import { debloquerLeMembre } from '@/lib/api/blocks.api';
 import { getProfilPublic, suivreLeVoyageur, type ProfilPublic } from '@/lib/api/public-user.api';
+import {
+  DEBLOCAGE_DEMANDE_CONFIRMATION,
+  gesteDeBlocage,
+  relationDeBlocage,
+  signalementProposable,
+} from '@/lib/blocage-de-membre';
+import { Icone } from '@/components/ui/icone';
 import { tonDuNiveau, type ReputationPublique } from '@/lib/reputation';
 import { formatRating, intlTagFor } from '@/lib/number-format';
 import { habillageDuTon } from '@/lib/ton-du-statut';
@@ -55,6 +65,11 @@ export default function ProfilPublicEcran() {
 
   const [etat, setEtat] = useState<Etat>({ kind: 'loading' });
   const [suiviEnCours, setSuiviEnCours] = useState(false);
+  // D245 — deux recours, deux feuilles, JAMAIS la même : signaler est une voix
+  // dans une file de modération, bloquer est un état privé (BLO-05).
+  const [signalementOuvert, setSignalementOuvert] = useState(false);
+  const [blocageOuvert, setBlocageOuvert] = useState(false);
+  const [blocageEnCours, setBlocageEnCours] = useState(false);
 
   const charger = useCallback(async () => {
     try {
@@ -80,6 +95,22 @@ export default function ProfilPublicEcran() {
       await charger();
     } finally {
       setSuiviEnCours(false);
+    }
+  };
+
+  /**
+   * D245 — le déblocage n'a PAS de confirmation (`DEBLOCAGE_DEMANDE_CONFIRMATION`
+   * vaut `false`) : il est réversible et sans effet de bord. On RELIT ensuite,
+   * parce que l'état appartient au serveur — même doctrine que le suivi.
+   */
+  const debloquer = async (profil: ProfilPublic) => {
+    if (blocageEnCours) return;
+    setBlocageEnCours(true);
+    try {
+      await debloquerLeMembre(profil.slug);
+    } finally {
+      await charger();
+      setBlocageEnCours(false);
     }
   };
 
@@ -157,10 +188,154 @@ export default function ProfilPublicEcran() {
                 </ThemedText>
               </View>
             ) : null}
+
+            {/* **D245 — LES DEUX RECOURS, EN DERNIER ET EN RETRAIT.**
+
+                Le téléphone n'en offrait AUCUN : `report.api.ts` déclarait
+                `'USER'`, le contrat servait quatre motifs pour cette cible, et
+                `tripDetail.report.title.USER` — « Signaler ce profil » —
+                existait TRADUIT dans les deux langues depuis D68. La feuille
+                n'était montée que sur la page d'un trajet. *Une clé traduite
+                pour un geste qu'aucun écran n'offre dit, à qui la lit, qu'il
+                manque un écran.*
+
+                Ils sont en bas et atténués : un recours n'est pas une
+                destination, et *une invitation permanente n'est plus une
+                invitation, c'est un deuxième bouton* (D240 1A). */}
+            <Recours
+              profil={etat.profil}
+              occupe={blocageEnCours}
+              onSignalerAction={() => setSignalementOuvert(true)}
+              onBloquerAction={() => setBlocageOuvert(true)}
+              onDebloquerAction={() => void debloquer(etat.profil)}
+            />
           </ScrollView>
         )}
       </SafeAreaView>
+
+      {etat.kind === 'loaded' ? (
+        <>
+          <ReportSheet
+            visible={signalementOuvert}
+            targetType="USER"
+            targetRef={etat.profil.slug}
+            onCloseAction={() => setSignalementOuvert(false)}
+            /* D245 — « signaler ET bloquer », deux gestes distincts : on ferme
+               l'accusé de réception et on ouvre la feuille de blocage, qui
+               énonce ses conséquences. Enchaîner les deux en un seul appel
+               aurait posé un état sans jamais montrer ce qu'il fait.
+
+               Et le second geste n'est proposé que s'il a un effet : déjà
+               bloqué, la prop est absente (BLO-03 rend l'appel inoffensif,
+               mais un geste sans effet reste un mensonge d'interface). */
+            onBloquerAussiAction={
+              etat.profil.bloqueParMoi === true
+                ? undefined
+                : () => {
+                    setSignalementOuvert(false);
+                    setBlocageOuvert(true);
+                  }
+            }
+          />
+          <FeuilleDeBlocage
+            visible={blocageOuvert}
+            slug={etat.profil.slug}
+            prenom={etat.profil.prenom}
+            onCloseAction={() => setBlocageOuvert(false)}
+            // On RELIT : `bloqueParMoi` appartient au serveur, et c'est lui qui
+            // fait disparaître le geste de réservation (BLO-07).
+            onBloqueAction={() => void charger()}
+          />
+        </>
+      ) : null}
     </ThemedView>
+  );
+}
+
+/**
+ * La zone des recours — et son contenu dépend de la RELATION, jamais d'un
+ * drapeau recopié ici.
+ *
+ * Quand J'AI bloqué, l'écran le DIT (« Tu as bloqué cette personne ») et
+ * rappelle que sa page reste lisible : *un geste retiré sans un mot se
+ * cherche* (D104). Quand c'est l'inverse, il n'y a rien à dire — l'app ne le
+ * sait pas, et c'est la règle BLO-02, pas une lacune.
+ */
+function Recours({
+  profil,
+  occupe,
+  onSignalerAction,
+  onBloquerAction,
+  onDebloquerAction,
+}: {
+  profil: ProfilPublic;
+  occupe: boolean;
+  onSignalerAction: () => void;
+  onBloquerAction: () => void;
+  onDebloquerAction: () => void;
+}) {
+  const t = useTranslations('blocage');
+  /**
+   * D245 — le lien LIT le titre de la feuille de signalement au lieu de
+   * recopier un libellé : *une clé recopiée dans deux espaces de noms est une
+   * clé qui va diverger* (D241 4A), et *une rangée lit le titre de sa page*
+   * (D177). « Signaler ce profil » était déjà traduit, pour un geste
+   * qu'aucun écran n'offrait.
+   */
+  const tSignalement = useTranslations('tripDetail');
+  const theme = useTheme();
+
+  // `suiviParMoi === null` est le signal de « visiteur non connecté » déjà
+  // utilisé par le bouton de suivi : on ne le redevine pas autrement.
+  const connecte = profil.suiviParMoi !== null;
+  const relation = relationDeBlocage({ estSonProfil: profil.cestMoi, bloqueParMoi: profil.bloqueParMoi });
+  const geste = gesteDeBlocage({ connecte, relation });
+  const signalable = signalementProposable({ connecte, relation });
+
+  if (geste === null && !signalable) return null;
+
+  return (
+    <View style={[styles.recours, { borderTopColor: theme.backgroundElement }]}>
+      {relation === 'bloque-par-moi' ? (
+        <View style={styles.etatBloque}>
+          <Icone nom="bloquer" taille="petite" couleur={theme.refus} />
+          <View style={styles.etatBloqueTexte}>
+            <ThemedText type="smallBold">{t('etatBloque')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('etatBloqueAide')}
+            </ThemedText>
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.recoursLiens}>
+        {signalable ? (
+          <Pressable onPress={onSignalerAction} hitSlop={12} accessibilityRole="button">
+            <ThemedText type="small" themeColor="textSecondary">
+              {tSignalement('report.title.USER')}
+            </ThemedText>
+          </Pressable>
+        ) : null}
+        {geste === 'bloquer' ? (
+          <Pressable onPress={onBloquerAction} hitSlop={12} accessibilityRole="button">
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('bloquer')}
+            </ThemedText>
+          </Pressable>
+        ) : null}
+        {geste === 'debloquer' ? (
+          <Pressable
+            onPress={onDebloquerAction}
+            disabled={occupe}
+            hitSlop={12}
+            accessibilityRole="button">
+            <ThemedText type="small" themeColor="tint">
+              {occupe ? t('enCours') : t('debloquer')}
+            </ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -300,4 +475,8 @@ const styles = StyleSheet.create({
   bloc: { gap: Spacing.two, paddingTop: Spacing.three },
   fait: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
   avis: { gap: 2, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
+  recours: { gap: Spacing.three, paddingTop: Spacing.three, marginTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth },
+  etatBloque: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  etatBloqueTexte: { flex: 1, gap: 2 },
+  recoursLiens: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
 });

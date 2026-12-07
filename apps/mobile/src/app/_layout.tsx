@@ -219,6 +219,12 @@ export default function RootLayout() {
             {/* D179 lot 3a — même raison : une route absente de cette liste
                 n'hérite d'aucune option de la pile. */}
             <Stack.Screen name="bilan" />
+            {/* D245 — la liste des membres bloqués, poussée depuis les
+                réglages. Déclarée ici comme les cinq au-dessus : une route
+                absente de cette liste n'hérite d'aucune option de la pile, et
+                `routes-declarees.spec.ts` balaie désormais les deux sens — ce
+                qui vient de l'attraper avant toute mise en route. */}
+            <Stack.Screen name="membres-bloques" />
             {/* D179 lot 3b — « Aide » et les documents légaux, natifs : la
                 consigne du dépôt interdit la WebView et le renvoi au site. */}
             <Stack.Screen name="aide" />

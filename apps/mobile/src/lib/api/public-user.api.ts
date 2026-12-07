@@ -40,6 +40,13 @@ export type ProfilPublic = {
   superVoyageur: boolean;
   /** `null` pour un visiteur non connecté : on ne propose pas un geste qu'il ne peut pas faire. */
   suiviParMoi: boolean | null;
+  /**
+   * D245 / BLO-02 — AI-JE bloqué cette personne. `null` pour un visiteur.
+   *
+   * Il n'existe aucun champ pour le sens inverse, et c'est la règle : le
+   * serveur ne le sert pas, donc l'app ne peut pas l'afficher.
+   */
+  bloqueParMoi: boolean | null;
   /** Mon propre profil : aucun geste de suivi, aucune invitation à se suivre soi-même. */
   cestMoi: boolean;
 };
@@ -64,6 +71,8 @@ type ProfilDto = {
   tripper?: { isVerified?: boolean; isSuperCarrier?: boolean; reviewsPreview?: unknown[] } | null;
   shipper?: { reviewsPreview?: unknown[] } | null;
   follow?: { isFollowedByMe?: boolean | null } | null;
+  /** D245 / BLO-02 — mon blocage SUR lui, jamais le sien sur moi. */
+  blockedByMe?: boolean | null;
 };
 
 const nombre = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -115,6 +124,9 @@ export async function getProfilPublic(slug: string): Promise<ProfilPublic> {
     verifie: u.tripper?.isVerified === true,
     superVoyageur: u.tripper?.isSuperCarrier === true,
     suiviParMoi: typeof u.follow?.isFollowedByMe === 'boolean' ? u.follow.isFollowedByMe : null,
+    // D245 — un serveur plus ancien qui ne sert pas le champ vaut « on ne sait
+    // pas », donc `null` : jamais `false`, qui affirmerait l'absence de blocage.
+    bloqueParMoi: typeof u.blockedByMe === 'boolean' ? u.blockedByMe : null,
     cestMoi: u.isMe === true,
   };
 }
