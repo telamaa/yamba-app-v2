@@ -4,12 +4,27 @@
  * prisma mocké, FakePaymentProvider réel (le rapprochement lit son état), exécuteur de versement mocké
  * (c'est lui qui est testé dans deal-settlement.service.spec — ici on vérifie qu'on passe PAR lui).
  */
+/**
+ * A226 — **LA DOUBLURE DÉCLARE TOUT CE QUE LES FICHES LUI POSENT.**
+ *
+ * Elle ne déclarait ni `booking.update` ni `outboxEvent` ; sept fiches les
+ * posaient à l'exécution (`prismaMock.booking.update = jest.fn()`,
+ * `prismaMock.outboxEvent = { … } as never`). Les assertions étaient donc
+ * JUSTES — ce n'était pas un faux vert — mais **sept erreurs de typage
+ * dormaient**, invisibles parce que `apps/deal-service/tsconfig.json` ne
+ * référençait pas son programme de fiches.
+ *
+ * *Une doublure qu'on complète à l'exécution est une doublure dont le type
+ * mentira au premier qui le lira.* Les deux clés sont déclarées ici, chacune
+ * remise à zéro par les fiches qui s'en servent.
+ */
 const prismaMock = {
-  booking: { findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), count: jest.fn() },
+  booking: { findUnique: jest.fn(), findMany: jest.fn(), updateMany: jest.fn(), count: jest.fn(), update: jest.fn() },
   dispute: { findMany: jest.fn() },
   user: { findMany: jest.fn() },
   carrierPage: { findMany: jest.fn() },
   adminAction: { findMany: jest.fn(), create: jest.fn() },
+  outboxEvent: { create: jest.fn() },
   $transaction: jest.fn(),
 };
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
@@ -234,7 +249,7 @@ describe("C-PR5b — rapport, export journalisé, remboursement manuel", () => {
     await expect(makeService().proposeManualRefund({ ...ADMIN, id: SHIPPER_ID }, ID, { amountCents: 500, reason: REASON })).rejects.toBeInstanceOf(ForbiddenError);
     const r = await makeService().proposeManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON });
     expect(r.proposedAt).toBe(NOW.toISOString());
-    expect((prismaMock.booking.update as jest.Mock).mock.calls[0][0].data).toMatchObject({ manualRefundProposedCents: 500, manualRefundProposedByAdminId: ADMIN.id });
+    expect(prismaMock.booking.update.mock.calls[0][0].data).toMatchObject({ manualRefundProposedCents: 500, manualRefundProposedByAdminId: ADMIN.id });
     expect(recordAdminAction).toHaveBeenCalledWith(prismaMock, expect.objectContaining({ action: "REFUND_MANUAL_PROPOSED", after: { amountCents: 500, reason: REASON } }));
   });
   it("applyManualRefund : l'argent d'abord (D39), puis cumul + refundId + outbox refund_issued (ADMIN) + journal dans la transaction ; verrou sur le cumul", async () => {
@@ -243,14 +258,14 @@ describe("C-PR5b — rapport, export journalisé, remboursement manuel", () => {
     await provider.capture(a.intentId);
     prismaMock.booking.findUnique.mockResolvedValue(record({ paymentIntentId: a.intentId, payoutStatus: "SENT", refundAmountCents: null, expiresAt: NOW, parcel: { category: "BOOKS", categoryFamily: null } }));
     prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.outboxEvent = { create: jest.fn().mockResolvedValue({}) } as never;
+    prismaMock.outboxEvent.create = jest.fn().mockResolvedValue({});
     const r = await makeService(provider).applyManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON });
     expect(r).toMatchObject({ bookingId: ID, refundedCents: 500, totalRefundedCents: 500, currencyCode: "EUR" });
     expect(r.refundId).toMatch(/^re_fake_/);
     const u = prismaMock.booking.updateMany.mock.calls[0][0];
     expect(u.where).toEqual({ id: ID, status: "COMPLETED", OR: [{ refundAmountCents: null }, { refundAmountCents: { isSet: false } }] });
     expect(u.data).toMatchObject({ refundAmountCents: 500, manualRefundCents: 500, manualRefundByAdminId: ADMIN.id, manualRefundProposedCents: null });
-    const ev = (prismaMock.outboxEvent as { create: jest.Mock }).create.mock.calls[0][0].data;
+    const ev = prismaMock.outboxEvent.create.mock.calls[0][0].data;
     expect(ev.eventType).toBe("booking.refund_issued");
     const stored = typeof ev.payload === "string" ? JSON.parse(ev.payload) : ev.payload;
     expect(stored.payload).toMatchObject({ actor: "ADMIN", amountCents: 500, refundedAt: NOW.toISOString() });
@@ -264,7 +279,7 @@ describe("C-PR5b — rapport, export journalisé, remboursement manuel", () => {
     const first = { refundId: "re_1", amountCents: 1000, refundedAt: new Date("2026-03-10T00:00:00Z"), kind: "CANCELLATION" };
     prismaMock.booking.findUnique.mockResolvedValue(record({ status: "CANCELLED", paymentIntentId: a.intentId, payoutStatus: "SENT", refundAmountCents: 1000, refunds: [first], parcel: { category: "BOOKS", categoryFamily: null } }));
     prismaMock.booking.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.outboxEvent = { create: jest.fn().mockResolvedValue({}) } as never;
+    prismaMock.outboxEvent.create = jest.fn().mockResolvedValue({});
     const r = await makeService(provider).applyManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON });
     expect(prismaMock.booking.updateMany.mock.calls[0][0].data.refunds).toEqual([first, { refundId: r.refundId, amountCents: 500, refundedAt: NOW, kind: "MANUAL" }]);
   });
@@ -276,7 +291,7 @@ describe("C-PR5b — rapport, export journalisé, remboursement manuel", () => {
     let liberer!: () => void;
     const lent = new Promise<void>((r) => (liberer = r));
     prismaMock.booking.updateMany.mockImplementation(async () => { await lent; return { count: 1 }; });
-    prismaMock.outboxEvent = { create: jest.fn().mockResolvedValue({}) } as never;
+    prismaMock.outboxEvent.create = jest.fn().mockResolvedValue({});
     const svc = makeService(provider);
     const premier = svc.applyManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON });
     const second = svc.applyManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON });
@@ -297,7 +312,7 @@ describe("C-PR5b — rapport, export journalisé, remboursement manuel", () => {
     await provider.capture(a.intentId);
     const spy = jest.spyOn(provider, "refund");
     prismaMock.booking.findUnique.mockResolvedValue(record({ paymentIntentId: a.intentId, payoutStatus: "SENT", refundAmountCents: 1000, parcel: { category: "BOOKS", categoryFamily: null } }));
-    prismaMock.outboxEvent = { create: jest.fn().mockResolvedValue({}) } as never;
+    prismaMock.outboxEvent.create = jest.fn().mockResolvedValue({});
     prismaMock.booking.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
     const svc = makeService(provider);
     await expect(svc.applyManualRefund(ADMIN, ID, { amountCents: 500, reason: REASON })).rejects.toMatchObject({ statusCode: 409 });

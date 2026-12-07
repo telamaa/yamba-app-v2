@@ -16756,3 +16756,54 @@ refuserait exactement quand il compte.
 | 10 | chercher et réserver après déblocage | tout redevient possible | 8 trajets, le refus devient un autre |
 | 11 | une livraison **en cours** avec la personne bloquée | elle continue : conversation, rendez-vous, code, argent, avis | garanti par construction (aucune lecture de blocage dans le cycle de vie) |
 | 12 | la personne bloquée reçoit-elle quelque chose ? | **non** : aucun e-mail, aucune notification | garanti par construction (le service n'a pas de mailer) |
+
+# A226 — Un contrôle requis qui ne lisait pas trois dossiers — 07/12/2026
+
+## Le besoin
+
+Ce lot ne change aucune fonctionnalité. Il répare la **couverture d'un contrôle
+obligatoire**, et c'est un sujet métier parce qu'il porte sur la confiance qu'on
+accorde à un feu vert.
+
+Le contrôle `TypeScript (fiches de test)` est **requis** : aucune livraison ne
+passe sans lui. Mesuré ici : il ne lisait pas les fiches de **trois** services
+sur sept. Un feu vert annonçait donc une vérification qui n'avait pas eu lieu.
+
+> **Un contrôle requis qui ne lit pas un fichier est pire qu'un contrôle
+> absent : il donne l'assurance sans la couverture.**
+
+## Ce que ça cachait
+
+**Dix-neuf erreurs** dans les fiches de `deal-service`, dont trois classes qui
+touchent la valeur des tests eux-mêmes :
+
+| ce qui dormait | conséquence |
+|---|---|
+| neuf appels omettaient un champ **requis après analyse** | les fiches exerçaient une forme que la production ne peut pas recevoir |
+| une doublure de paiement n'implémentait pas une méthode de l'interface | aucune fiche ne pouvait exercer le chemin qui l'appelle |
+| une doublure d'e-mail déclarée sans paramètre | l'assertion qui lisait son argument n'était pas vérifiable |
+
+Les deux autres services n'en avaient **aucune** — et c'est important : *le
+résultat n'était pas devinable, il fallait mesurer.*
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-CI-01** | Tout projet qui contient des fiches les fait **typechecker**, soit par une référence dans sa solution, soit par une cible surchargée qui lance les deux programmes. | **nouvelle**, appliquée |
+| **RG-CI-02** | Une exception à RG-CI-01 porte une **raison vérifiée**, et nommer un projet qui n'existe pas la fait échouer. | **nouvelle**, appliquée |
+| **RG-CI-03** | Une fiche qui appelle un service **directement** construit la forme d'**après analyse** du contrat, pas celle que le client envoie. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien en production. Le contrôle de CI fait **plus** de travail — c'est le but —
+et une erreur de typage dans une fiche de `deal-service`,
+`notification-service` ou `message-service` bloque désormais une livraison au
+lieu de dormir.
+
+## Dette nommée, comptée, non traitée
+
+**`api-gateway` n'a aucune fiche**, alors qu'il porte le CORS, la limitation de
+débit, la sonde publique d'état et le routage par préfixe. La recette a déjà
+payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous
+les appels en 500). La garde le **compte** sans l'exiger.

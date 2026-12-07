@@ -223,6 +223,19 @@ describe("B — executePayout : le net du snapshot, rattaché à la charge, jama
       capture: jest.fn(),
       cancel: jest.fn(),
       refund: jest.fn(),
+      /**
+       * A226 — `inspect` MANQUAIT, et c'était une vraie lacune.
+       *
+       * Elle est requise par `PaymentProvider` depuis D58 (le rapprochement
+       * lecture seule du dossier d'argent admin). `Partial<PaymentProvider>`
+       * rendant tout optionnel, l'absence passait — et le typage le disait
+       * depuis toujours, sans personne pour le lire.
+       *
+       * *Une doublure qui omet une méthode de l'interface rétrécit en silence
+       * ce que les fiches peuvent exercer* : aucune fiche de ce fichier ne
+       * pouvait atteindre un chemin qui inspecte, puisqu'il aurait jeté.
+       */
+      inspect: jest.fn(),
       async transfer(input) {
         calls.push(input);
         return { provider: "STRIPE", transferId: "tr_test_1", amountCents: input.amountCents, currencyCode: input.currencyCode };

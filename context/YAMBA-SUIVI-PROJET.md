@@ -1030,3 +1030,58 @@ bloqués dans les réglages, et le retrait du geste de réservation sur la page
 publique d'un membre bloqué (BLO-07). **Le serveur refuse donc avant que
 l'interface n'explique, le temps d'un lot** — c'est dit, et le refus est nommé
 dans les quatre dictionnaires.
+
+## 07/12/2026 — `chore/a226-les-fiches-des-services` (A226)
+
+**Un contrôle REQUIS ne lisait pas les fiches de trois services sur sept.**
+Dette nommée par le handoff du 06/12, corrigée pour `trip-service` seulement ce
+jour-là.
+
+| projet | référençait son programme de fiches | erreurs dormantes |
+|---|---|---|
+| auth-service | oui | — |
+| trip-service | oui (corrigé le 06/12) | 7, trouvées alors |
+| **deal-service** | **non** | **19** |
+| **notification-service** | **non** | **0** |
+| **message-service** | **non** | **0** |
+| api-gateway | sans objet | **aucune fiche du tout** |
+
+Les deux zéros comptent autant que le 19 : *le résultat n'était pas devinable,
+il fallait mesurer projet par projet.*
+
+### Les 19, triées avant d'être corrigées
+
+| classe | nombre | ce que ça voulait dire |
+|---|---|---|
+| appels à `deliver` sans `photoUrls` | **9** | les fiches exerçaient une forme que la production **ne peut pas recevoir** (`.default([])` : optionnel en entrée, requis en sortie) |
+| doublure de paiement sans `inspect` | **1** | aucune fiche ne pouvait exercer le chemin qui l'appelle (requise depuis D58) |
+| doublure d'e-mail sans paramètre | **1** | `mock.calls[0]` était le tuple vide : l'assertion n'était pas vérifiable |
+| doublure Prisma incomplète | **7** | bruit honnête — les assertions étaient justes |
+
+### Mesures, sans cache
+
+| | |
+|---|---|
+| typecheck | **11/11**, et il fait désormais **plus** de travail |
+| tests | **7/7** — user-ui **1 013 / 63** (+5) |
+| contre-essais | 2/2 rouges (référence retirée · exception nommant un projet fantôme) |
+
+### Quatrième fois ce mois-ci qu'un détecteur contient son propre défaut
+
+Le premier jet de la garde dépouillait les commentaires d'un `tsconfig` **au
+motif**. Or `apps/admin-ui/tsconfig.json` porte `"paths": { "@/*": ["src/*"] }` :
+le `/*` est **dans une chaîne**, l'expression a mangé jusqu'au `*/` suivant, et
+la fiche ne démarrait même pas.
+
+> **Un dépouilleur de commentaires qui ignore les chaînes de caractères détruit
+> exactement les fichiers qu'il doit lire.**
+
+Remède : un scanner de vingt lignes qui tient l'état « suis-je dans une
+chaîne ? ». *Ce qu'aucune expression régulière ne sait faire.*
+
+### Dette nommée, comptée, non traitée
+
+**`api-gateway` n'a aucune fiche** — A223/A224 transposé. Il porte le CORS, la
+limitation de débit, la sonde publique `/api/status` et le routage par préfixe,
+et la recette a déjà payé un défaut de cette zone (#151). La garde le
+**compte** sans l'exiger.

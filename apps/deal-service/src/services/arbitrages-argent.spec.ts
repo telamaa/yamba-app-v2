@@ -18,7 +18,18 @@ const prismaMock = {
   user: { findUnique: jest.fn() },
   notification: { upsert: jest.fn() },
 };
-const sendTransactionalEmail = jest.fn(async () => ({ provider: "fake", providerMessageId: "x" }));
+/**
+ * A226 — la doublure DÉCLARE son argument.
+ *
+ * Écrite `jest.fn(async () => …)`, elle annonçait une fonction **sans
+ * paramètre** : `mock.calls[0]` était donc le tuple vide `[]`, et
+ * `calls[0][0]` une erreur de typage qui dormait. *Une doublure qui déclare
+ * moins d'arguments qu'elle n'en reçoit rend illisibles les assertions qui les
+ * lisent.*
+ */
+const sendTransactionalEmail = jest.fn(
+  async (_message: unknown) => ({ provider: "fake", providerMessageId: "x" })
+);
 jest.mock("@packages/libs/prisma", () => ({ __esModule: true, default: prismaMock }));
 jest.mock("@packages/email", () => ({ isEmailConfigured: () => true, sendTransactionalEmail }));
 
@@ -70,7 +81,7 @@ describe("A198 (c) — l'alerte dit ce que la requête mesure", () => {
   });
 
   it("le seuil affiché suit le paramètre, pas une constante en dur", () => {
-    const [alerte] = evaluateAlerts(snapshot({ failedPayoutsOverThreshold: 1 }), T0, { ...({} as never), payoutFailedHours: 6, disputeUndecidedHours: 72, retentionHeldDays: 7, reversalOpenHours: 48, outboxParkedAttempts: 10, outboxLagMinutes: 15, emailsFailedWindowHours: 24, noTripPublishedDays: 7 } as never);
+    const [alerte] = evaluateAlerts(snapshot({ failedPayoutsOverThreshold: 1 }), T0, { ...({} as Record<string, number>), payoutFailedHours: 6, disputeUndecidedHours: 72, retentionHeldDays: 7, reversalOpenHours: 48, outboxParkedAttempts: 10, outboxLagMinutes: 15, emailsFailedWindowHours: 24, noTripPublishedDays: 7 } as never);
     expect(alerte.title).toBe("Versements non partis 6 h après la fin du deal");
   });
 });
@@ -82,7 +93,7 @@ describe("A198 (d) — le Voyageur apprend qu'on renonce à refaire son virement
     expect(envoye).toBe(true);
     expect(prismaMock.notification.upsert).toHaveBeenCalledTimes(1);
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
-    const email = sendTransactionalEmail.mock.calls[0][0] as unknown as { to: string; locale: string; subject: string };
+    const email = sendTransactionalEmail.mock.calls[0][0] as { to: string; locale: string; subject: string };
     expect(email.to).toBe("thomas@example.test");
     expect(email.locale).toBe("fr");
     expect(email.subject).toBe("Au sujet du virement de tes gains");
