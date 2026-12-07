@@ -134,6 +134,10 @@ export const PublicTripSchema = z
     tripper: PublicTripperSchema,
     publishedAt: z.iso.datetime().nullish(),
     isFavorite: z.boolean().optional().meta({ description: "D46 — true si l'utilisateur connecté a mis ce trajet en favori (isOptionallyAuthenticated)" }),
+    // D245 / BLO-07 — ONE-DIRECTIONAL by design: true only when the signed-in
+    // reader has blocked this trip's carrier. The reverse direction is never
+    // served to anyone (BLO-02), so no client can reveal it.
+    blockedByMe: z.boolean().optional().meta({ description: "D245 / BLO-07 — true when the signed-in reader blocked this carrier; the booking gesture disappears and says why. Never the reverse direction (BLO-02)" }),
     viewsCount: z.number().int().optional().meta({ description: "D5 / C-PR6 — vues dédoublonnées par visiteur et par jour (Redis), cette vue comprise ; absent si Redis indisponible" }),
   })
   .meta({ id: "PublicTrip", description: "Vue publique filtrée d'un trip PUBLISHED" });

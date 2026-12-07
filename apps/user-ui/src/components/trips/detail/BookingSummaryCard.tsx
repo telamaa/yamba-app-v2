@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Lock, Shield, Leaf } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { Lock, Shield, Leaf, Ban } from "lucide-react";
+import { useRouter, Link } from "@/i18n/navigation";
 import useUser from "@/hooks/useUser";
 import BookingAuthGateModal from "./BookingAuthGateModal";
 import type { PublicTrip } from "@/lib/public-trip.types";
@@ -15,6 +15,7 @@ import {
 } from "@/lib/public-trip.helpers";
 import { roundToTenth } from "@/lib/number-format";
 import { BILLING_FLOOR_KG, estimateShipperTotalCents } from "@/lib/pricing-example";
+import { relationDeBlocage, reservationProposable } from "@/lib/blocage-de-membre"; // D245 / BLO-07
 
 type Props = {
   trip: PublicTrip;
@@ -23,6 +24,7 @@ type Props = {
 
 export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
   const t = useTranslations("tripDetail");
+  const tBlocage = useTranslations("blocage"); // D245
   const locale = useLocale() as "fr" | "en";
   const router = useRouter();
 
@@ -34,6 +36,15 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
 
   const { user, isLoading: userLoading } = useUser();
   const [gateOpen, setGateOpen] = useState(false);
+
+  /**
+   * D245 — le serveur tranche, la page reflète : *le front ne décide d'aucune
+   * limite, il reflète ce que l'API sert* (règle du dépôt). `estSonProfil` est
+   * `false` ici : un Voyageur n'arrive pas sur cette carte pour son propre
+   * trajet (le serveur sert alors un autre parcours), et `blockedByMe` ne peut
+   * de toute façon pas être vrai sur soi-même.
+   */
+  const relation = relationDeBlocage({ estSonProfil: false, bloqueParMoi: trip.blockedByMe ?? null });
 
   // A58 — visiteur non connecté : la porte s'ouvre ICI, au-dessus du trajet.
   // Utilisateur inconnu (chargement) : on laisse la page /book trancher.
@@ -92,13 +103,44 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
 
       {/* CTA */}
       <div className="px-5 pb-4">
-        <button
-          type="button"
-          onClick={handleReserve}
-          className="w-full rounded-full bg-mango px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99]"
-        >
-          {t("booking.reserve")}
-        </button>
+        {/* **D245 / BLO-07 — LA PAGE RESTE LISIBLE, LE GESTE DISPARAÎT.**
+
+            Le serveur répondrait 409 `BLOCKED` au paiement : *un parcours qui
+            s'ouvre pour être refusé au bout est pire qu'un parcours fermé, il
+            fait travailler avant de dire non* (D148 1C).
+
+            Et le geste n'est pas simplement absent — il DIT pourquoi et mène
+            là où on peut le défaire (*un geste retiré sans un mot se
+            cherche*, D104). La page du trajet, elle, ne cache rien : la
+            masquer mentirait sur son existence et casserait un lien partagé
+            sans raison dicible. */}
+        {reservationProposable(relation) ? (
+          <button
+            type="button"
+            onClick={handleReserve}
+            className="w-full rounded-full bg-mango px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all hover:bg-mango-hover active:scale-[0.99]"
+          >
+            {t("booking.reserve")}
+          </button>
+        ) : (
+          <div className="rounded-xl border border-red-200 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-500/10">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-red-800 dark:text-red-300">
+              <Ban size={13} />
+              {tBlocage("etatBloque")}
+            </p>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-red-700/90 dark:text-red-200/80">
+              {tBlocage("reservationRetiree")}
+            </p>
+            {trip.tripper.publicSlug && (
+              <Link
+                href={`/u/${trip.tripper.publicSlug}`}
+                className="mt-2 inline-block text-[12px] font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+              >
+                {tBlocage("debloquer")}
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Trust strip */}

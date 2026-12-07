@@ -14,6 +14,20 @@
  * refuse tout motif hors liste, et ses refus parlent par `details.code`
  * (`OWN_TARGET`, doublon 409, cible invisible 404) — on les traduit, on ne
  * les invente pas.
+ *
+ * D245 — « OU, DEMAIN, UN MEMBRE » : C'ÉTAIT AUJOURD'HUI.
+ * ------------------------------------------------------
+ * L'en-tête de ce fichier promettait un membre depuis D68, `report.api.ts`
+ * déclarait `'USER'`, le contrat servait quatre motifs pour cette cible et
+ * `report.title.USER` était traduit dans les deux langues. La feuille n'était
+ * montée que sur la page d'un trajet. Elle l'est maintenant aussi sur celle
+ * d'un membre.
+ *
+ * Et l'accusé de réception offre alors un SECOND geste — bloquer — **sans le
+ * confondre avec le premier** : signaler est une voix dans une file de
+ * modération, bloquer est un état privé qui ne compte dans aucun seuil
+ * (BLO-05). Deux appels, deux effets, une phrase qui le dit. *Un bouton qui
+ * fait deux choses à la fois empêche d'en défaire une seule.*
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -55,10 +69,16 @@ type Props = {
   targetType: ReportTargetType;
   targetRef: string;
   onCloseAction: () => void;
+  /**
+   * D245 — proposé sur l'accusé de réception d'un signalement de MEMBRE, et
+   * seulement si le blocage n'est pas déjà posé. Absent = pas de second geste.
+   */
+  onBloquerAussiAction?: () => void;
 };
 
-export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: Props) {
+export function ReportSheet({ visible, targetType, targetRef, onCloseAction, onBloquerAussiAction }: Props) {
   const t = useTranslations('tripDetail');
+  const tBlocage = useTranslations('blocage');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { status } = useSession();
@@ -141,6 +161,23 @@ export function ReportSheet({ visible, targetType, targetRef, onCloseAction }: P
               <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
                 {t('report.doneHint')}
               </ThemedText>
+
+              {/* D245 — le second geste n'est proposé QUE pour un membre : on ne
+                  bloque pas une annonce, on bloque une personne. Et il n'est
+                  pas proposé s'il est déjà posé (`onBloquerAussiAction`
+                  absent), pour ne pas offrir un geste sans effet. */}
+              {targetType === 'USER' && onBloquerAussiAction ? (
+                <View style={styles.aussiBloquer}>
+                  <Pressable onPress={onBloquerAussiAction} hitSlop={12} accessibilityRole="button">
+                    <ThemedText type="linkPrimary" style={styles.centered}>
+                      {tBlocage('signalerEtBloquer')}
+                    </ThemedText>
+                  </Pressable>
+                  <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
+                    {tBlocage('signalerEtBloquerAide')}
+                  </ThemedText>
+                </View>
+              ) : null}
             </View>
           ) : status !== 'authenticated' ? (
             <View style={styles.doneBlock}>
@@ -327,6 +364,11 @@ const styles = StyleSheet.create({
   },
   centered: {
     textAlign: 'center',
+  },
+  aussiBloquer: {
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingTop: Spacing.three,
   },
   footer: {
     paddingHorizontal: Spacing.three,

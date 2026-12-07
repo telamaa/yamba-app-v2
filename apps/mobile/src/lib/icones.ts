@@ -31,6 +31,7 @@ export type NomDIcone =
   | 'apparence'
   | 'avion'
   | 'banque'
+  | 'bloquer'
   | 'bouclier'
   | 'bouclier-plein'
   | 'cadenas'
@@ -102,6 +103,9 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   avion: { sf: 'airplane', material: 'flight', ionicon: 'airplane-outline' },
   banque: { sf: 'building.columns', material: 'account-balance', ionicon: 'business-outline' },
   bouclier: { sf: 'checkmark.shield', material: 'verified-user', ionicon: 'shield-checkmark-outline' },
+  // D245 — « ne plus faire affaire » : un cercle barré, pas une croix (qui
+  // ferme) ni un drapeau (qui signale). Les trois vocabulaires l'ont.
+  bloquer: { sf: 'nosign', material: 'block', ionicon: 'ban-outline' },
   'bouclier-plein': { sf: 'checkmark.shield.fill', material: 'verified-user', ionicon: 'shield-checkmark' },
   cadenas: { sf: 'lock', material: 'lock-outline', ionicon: 'lock-closed-outline' },
   'cadenas-plein': { sf: 'lock.fill', material: 'lock', ionicon: 'lock-closed' },

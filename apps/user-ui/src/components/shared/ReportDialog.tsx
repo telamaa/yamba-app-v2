@@ -6,6 +6,12 @@
  * Un motif fermé par cible, des précisions facultatives, un envoi. Visiteur non connecté :
  * la porte de connexion (reporter identifié). Le serveur refuse sa propre cible, le doublon
  * (409) et une cible invisible (404) : le dialogue affiche ces refus tels quels.
+ *
+ * D245 — l'accusé de réception d'un signalement de MEMBRE offre un SECOND geste,
+ * bloquer, **sans le confondre avec le premier** : signaler est une voix dans une
+ * file de modération, bloquer est un état privé qui ne compte dans aucun seuil
+ * (BLO-05). Deux appels, deux effets, une phrase qui le dit. *Un bouton qui fait
+ * deux choses à la fois empêche d'en défaire une seule.*
  */
 import { useRef, useState } from "react";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
@@ -18,8 +24,21 @@ import { createReport, REPORT_REASONS_BY_TARGET, type ReportReason, type ReportT
 
 export type ReportTarget = { type: ReportTargetType; ref: string; label: string };
 
-export default function ReportDialog({ target, onCloseAction }: { target: ReportTarget; onCloseAction: () => void }) {
+export default function ReportDialog({
+  target,
+  onCloseAction,
+  onAlsoBlockAction,
+}: {
+  target: ReportTarget;
+  onCloseAction: () => void;
+  /**
+   * D245 — proposé sur l'accusé de réception d'un signalement de MEMBRE, et
+   * seulement si le blocage n'est pas déjà posé. Absent = pas de second geste.
+   */
+  onAlsoBlockAction?: () => void;
+}) {
   const t = useTranslations("common.report");
+  const tBlocage = useTranslations("blocage"); // D245
   const { user } = useUser();
   const pathname = usePathname();
   const reasons = REPORT_REASONS_BY_TARGET[target.type];
@@ -65,6 +84,21 @@ export default function ReportDialog({ target, onCloseAction }: { target: Report
           <>
             <p className="mt-3 text-[13px] text-emerald-700 dark:text-emerald-300">{t("done")}</p>
             <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">{t("doneHint")}</p>
+            {/* D245 — un membre se bloque, une annonce non. */}
+            {target.type === "USER" && onAlsoBlockAction && (
+              <div className="mt-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={onAlsoBlockAction}
+                  className="text-[13px] font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+                >
+                  {tBlocage("signalerEtBloquer")}
+                </button>
+                <p className="mt-1 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {tBlocage("signalerEtBloquerAide")}
+                </p>
+              </div>
+            )}
             <button type="button" onClick={onCloseAction} className="mt-3 w-full rounded-lg bg-slate-900 px-3 py-2 text-[13px] font-semibold text-white dark:bg-white dark:text-slate-900">
               {t("back")}
             </button>

@@ -130,6 +130,15 @@ export type PublicUser = {
 
   follow: PublicUserFollow;
   isOwnProfile: boolean;
+  /**
+   * D245 / BLO-02 — AI-JE bloqué ce membre. `null` pour un visiteur non
+   * connecté (pas de « moi » à comparer), jumeau exact de `isFollowedByMe`.
+   *
+   * Il n'existe **aucun** champ pour le sens inverse : le serveur ne le sert à
+   * personne, donc aucun front ne peut l'afficher. *Dire à quelqu'un qu'il a
+   * été bloqué transforme une mise à distance en motif de représailles.*
+   */
+  blockedByMe?: boolean | null;
   /** D67 — le propriétaire voit sa page même masquée ; ce drapeau la signale (ANO-WEB-21). */
   hidden?: boolean;
 };

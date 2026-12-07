@@ -6818,6 +6818,10 @@
             "description": "D46 — true si l'utilisateur connecté a mis ce trajet en favori (isOptionallyAuthenticated)",
             "type": "boolean"
           },
+          "blockedByMe": {
+            "description": "D245 / BLO-07 — true when the signed-in reader blocked this carrier; the booking gesture disappears and says why. Never the reverse direction (BLO-02)",
+            "type": "boolean"
+          },
           "viewsCount": {
             "description": "D5 / C-PR6 — vues dédoublonnées par visiteur et par jour (Redis), cette vue comprise ; absent si Redis indisponible",
             "type": "integer",
@@ -25599,6 +25603,12 @@
           "isOwnProfile": {
             "type": "boolean"
           },
+          "blockedByMe": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
           "isMe": {
             "type": "boolean"
           },
@@ -25619,10 +25629,11 @@
           "tripper",
           "shipper",
           "follow",
-          "isOwnProfile"
+          "isOwnProfile",
+          "blockedByMe"
         ],
         "additionalProperties": false,
-        "description": "D28 / D29 / D67: location nulled when showCity is off; 404 to others when profilePublic is off (owner sees hidden: true)"
+        "description": "D28 / D29 / D67: location nulled when showCity is off; 404 to others when profilePublic is off (owner sees hidden: true). D245: blockedByMe is one-directional by design (BLO-02)"
       },
       "PublicUserResponse": {
         "type": "object",

@@ -994,10 +994,22 @@ function BottomBar({
   border: string;
 }) {
   const t = useTranslations('tripDetail');
+  const tBlocage = useTranslations('blocage');
   const locale = useLocale() as SupportedLocale;
   const insets = useSafeAreaInsets();
   const { status, user } = useSession();
   const monTrajet = estMonPropreTrajet({ lecteur: user?.id, proprietaire: trip.tripper?.id });
+  /**
+   * D245 / BLO-07 — le serveur tranche, l'écran reflète. On ne recoupe pas
+   * `blockedByMe` avec autre chose : *le front ne décide d'aucune limite, il
+   * reflète ce que l'API sert* (règle du dépôt).
+   *
+   * `monTrajet` l'emporterait de toute façon (on ne se bloque pas soi-même),
+   * mais l'ordre des branches le rend lisible : bloqué d'abord, parce que
+   * c'est le seul cas où la réservation est IMPOSSIBLE côté serveur.
+   */
+  const bloqueParMoi = trip.blockedByMe === true;
+  const slugDuVoyageur = trip.tripper?.publicSlug ?? null;
 
   const perKgCents =
     trip.pricePerKgCents != null && trip.pricePerKgCents > 0 ? trip.pricePerKgCents : null;
@@ -1064,7 +1076,37 @@ function BottomBar({
           structure : « C'est ton trajet » et une sortie vers « Mes trajets ».
           Le libellé est MOT POUR MOT celui du site (D126 ②), pas une phrase
           inventée pour le téléphone. */}
-      {monTrajet ? (
+      {bloqueParMoi ? (
+        /* **D245 / BLO-07 — LA PAGE RESTE LISIBLE, LE GESTE DISPARAÎT.**
+
+           Même forme que la barre « c'est ton trajet » juste en dessous, et
+           pour la même raison (D148 1C) : *un parcours qui s'ouvre pour être
+           refusé au bout est pire qu'un parcours fermé.* Ici le serveur
+           répondrait 409 `BLOCKED` au paiement.
+
+           Et le geste n'est pas simplement absent : il DIT pourquoi, et il
+           mène là où on peut le défaire — *un geste retiré sans un mot se
+           cherche* (D104). La page du trajet, elle, ne cache rien : la masquer
+           mentirait sur son existence, et un lien partagé cesserait de
+           fonctionner sans raison dicible. */
+        <View style={styles.bottomOwner}>
+          <View style={styles.bottomOwnerTexte}>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {tBlocage('etatBloque')}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+              {tBlocage('reservationRetiree')}
+            </ThemedText>
+          </View>
+          {slugDuVoyageur === null ? null : (
+            <BoutonPrincipal
+              libelle={tBlocage('debloquer')}
+              onPressAction={() => router.push({ pathname: '/user/[slug]', params: { slug: slugDuVoyageur } })}
+              style={styles.bottomLarge}
+            />
+          )}
+        </View>
+      ) : monTrajet ? (
         <View style={styles.bottomOwner}>
           <View style={styles.bottomOwnerTexte}>
             <ThemedText type="smallBold" numberOfLines={1}>

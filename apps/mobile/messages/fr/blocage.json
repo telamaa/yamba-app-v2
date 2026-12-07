@@ -1,0 +1,42 @@
+{
+  "titre": "Ne plus faire affaire avec {prenom} ?",
+  "invite": "Tu ne pourras plus réserver avec cette personne, et elle ne pourra plus réserver avec toi.",
+  "ceQuiChange": "Ce que ça change",
+  "ceQuiNeChangePas": "Ce que ça ne change pas",
+  "consequences": {
+    "nouvelleAffaireRefusee": "Plus aucune nouvelle réservation entre toi et cette personne, dans un sens comme dans l'autre.",
+    "rechercheRetiree": "Ses trajets n'apparaissent plus dans tes recherches.",
+    "livraisonEnCoursPoursuivie": "Une livraison en cours continue normalement, jusqu'au bout.",
+    "conversationEtRendezVousGardes": "Tu gardes la conversation, le rendez-vous et le code de livraison de cette livraison.",
+    "avisEncorePossible": "Tu pourras encore la noter à la fin, et elle aussi.",
+    "personneNEstAvertie": "Personne n'est averti : aucun e-mail, aucune notification."
+  },
+  "bloquer": "Bloquer",
+  "debloquer": "Débloquer",
+  "annuler": "Annuler",
+  "enCours": "Un instant…",
+  "fait": "{prenom} est bloqué·e.",
+  "dejaBloque": "{prenom} était déjà bloqué·e.",
+  "echec": "Le blocage n'a pas pu être enregistré. Réessaie.",
+  "echecDeblocage": "Le déblocage n'a pas pu être enregistré. Réessaie.",
+  "etatBloque": "Tu as bloqué cette personne.",
+  "etatBloqueAide": "Sa page reste lisible. Débloque-la pour pouvoir réserver de nouveau.",
+  "reservationRetiree": "Tu as bloqué ce Voyageur : tu ne peux pas réserver ce trajet. Débloque-le depuis sa page pour le faire.",
+  "signalerEtBloquer": "Bloquer aussi cette personne",
+  "signalerEtBloquerAide": "Signaler et bloquer sont deux gestes différents : le premier nous alerte, le second te met à distance.",
+  "reglages": {
+    "rangee": "Membres bloqués",
+    "valeurAucun": "Aucun",
+    "valeur": "{count, plural, one {# personne} other {# personnes}}"
+  },
+  "liste": {
+    "titre": "Membres bloqués",
+    "retour": "Réglages",
+    "description": "Tu ne fais plus affaire avec ces personnes. Elles n'en ont pas été averties.",
+    "vide": "Tu n'as bloqué personne.",
+    "videAide": "Tu peux bloquer quelqu'un depuis sa page de profil.",
+    "bloqueLe": "Bloqué·e le {date}",
+    "echec": "La liste n'a pas pu être chargée. Réessaie.",
+    "reessayer": "Réessayer"
+  }
+}

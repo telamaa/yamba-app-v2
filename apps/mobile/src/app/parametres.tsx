@@ -78,6 +78,8 @@ function ContenuDesParametres() {
    * suivante hérite d'un import qu'elle ne comprend plus.
    */
   const ta = useTranslations('aide');
+  /** D245 — la rangée LIT le titre de sa page, elle ne le recopie pas (D177). */
+  const tb = useTranslations('blocage');
   const { user, signOut } = useSession();
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
@@ -365,6 +367,20 @@ function ContenuDesParametres() {
                     nomAccessible={t('parametres.audience')}
                   />
                 }
+              />
+              {/* **D245 — la liste des membres bloqués se RELIT.**
+
+                  Elle est dans le bloc « Mes données » et pas dans un bloc à
+                  elle : un blocage est une donnée personnelle qu'on a posée,
+                  au même titre que l'audience de son profil. Et la rangée ne
+                  porte PAS de compteur : le serveur seul connaît la liste, et
+                  afficher « 0 » avant de l'avoir lue serait affirmer qu'elle
+                  est vide — *un contrôle qui affiche une valeur qu'il n'a pas
+                  lue est pire qu'un contrôle sans valeur* (D99 3C). */}
+              <RangeeDeReglage
+                icone="bloquer"
+                libelle={tb('reglages.rangee')}
+                onPressAction={() => router.push('/membres-bloques')}
               />
             </BlocDeReglages>
 
