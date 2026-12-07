@@ -1,0 +1,282 @@
+# Handoff — 7 décembre 2026 (nuit)
+
+*Passe autonome demandée (« continue toute la nuit en toute autonomie »).
+**Quatre PR ouvertes, toutes vertes**, et le fil conducteur n'était pas prévu :
+trois des quatre lots ont été trouvés **en auditant autre chose**. La phrase de
+la nuit tient en une ligne — **une fiche verte n'est pas une fiche correcte** —
+et elle s'est vérifiée quatre fois, dont deux fois contre moi.*
+
+> **Rien n'a été fusionné.** La fusion reste ta main (le classifieur refuse
+> `gh pr merge`). L'ordre compte pour une seule paire : **#584 avant #585**.
+
+---
+
+## 1. Où en est le dépôt — **la question se pose à la machine**
+
+```sh
+git log --oneline -1 origin/dev
+gh pr list --state open
+gh pr checks <n> --json name,state      # et on COMPTE, par leur nom
+```
+
+> *Un état recopié dans un document n'est pas une information, c'est une date de
+> péremption qu'on n'écrit pas* (handoff du 03/12).
+
+**Horodaté au 07/12/2026, fin de nuit** — et jamais mis à jour ensuite :
+
+| | |
+|---|---|
+| `dev` | **f9c192a6** (#581, D244) |
+| PR ouvertes | **4** — #582, #583, #584, #585 |
+| contrôles sur chacune | **22/22**, zéro échec, **les 21 requis tous joués** |
+
+### La plateforme de tests, MESURÉE sans cache
+
+Sur `dev` : **7 206 fiches / 427 suites**. Et ce que chaque PR y ajoute :
+
+| PR | décision | ce qui bouge |
+|---|---|---|
+| #582 | **D245** | auth **842** (+6) · trip **647** (+8) · user-ui **1 028** (+20) · mobile **3 659** (+34) |
+| #583 | **A225** | user-ui **1 036** (+8) |
+| #584 | **D246** | user-ui **1 014** (+6) |
+| #585 | **D247** | user-ui **1 025** (+11) |
+
+> Les trois dernières partent du même point de base : **#583, #584 et #585
+> comptent user-ui séparément**, elles ne s'additionnent pas. Après les quatre
+> fusions, re-mesurer plutôt que sommer — *un chiffre porte sa date, ou il
+> ment* (D225).
+
+---
+
+## 2. **Ce qu'il faut faire en premier** — l'ordre de fusion
+
+Les quatre sont vertes. Une seule contrainte d'ordre, et elle est réelle :
+
+| ordre | PR | pourquoi |
+|---|---|---|
+| libre | **#582** (D245) | indépendante |
+| libre | **#583** (A225) | documents + une fiche |
+| **1er** | **#584** (D246) | une **correction** : le relais du site lisait à côté |
+| **2nd** | **#585** (D247) | **empilée sur #584.** Sa base est `fix/le-relais-du-site-lisait-a-cote`, pas `dev` |
+
+Et comme toujours : **les quatre touchent les mêmes lignes de `context/`**, donc
+chaque fusion rend les autres `CONFLICTING`. La procédure, inchangée :
+
+1. fusionner **une** PR ;
+2. sur chacune des suivantes : `git merge origin/dev`, résoudre **en gardant les
+   deux côtés** ;
+3. vérifier, puis pousser.
+
+> **Et cette nuit a appris pourquoi cette recouture mérite une garde** : voir
+> #583. *Un script qui vérifie qu'aucune ligne n'est PERDUE ne dit rien de ce
+> qui a été FUSIONNÉ.*
+
+---
+
+## 3. Les quatre lots, et ce que chacun a trouvé
+
+### #582 — D245 · Ne plus faire affaire (lot 2/2 : les écrans)
+
+Le lot que D244 avait nommé dans sa propre documentation (« le serveur refuse
+donc avant que l'interface n'explique, le temps d'un lot »).
+
+**La trouvaille de l'audit** : le téléphone **ne pouvait pas signaler un
+membre**, et la preuve était traduite — `ReportTargetType` déclarait `'USER'`,
+le contrat servait ses quatre motifs, et `tripDetail.report.title.USER` —
+« Signaler ce profil » — existait **dans les deux langues depuis D68**. La
+feuille n'était montée que sur la page d'un trajet.
+
+> **Une clé traduite pour un geste qu'aucun écran n'offre dit, à qui la lit,
+> qu'il manque un écran.**
+
+**Ce que le lot pose, et qui mérite ta lecture** :
+
+- **trois états, et un quatrième qui n'existe pas.** `RelationDeBlocage` ne
+  porte aucun membre pour « cette personne m'a bloqué » : BLO-02 est rendue
+  **structurelle**. *Une règle qu'aucun type ne permet d'écrire ne se contourne
+  pas.*
+- **deux moitiés affichées ensemble** : ce que le blocage fait, et ce qu'il
+  **n'annule pas** (BLO-01). *Une mise à distance qui ne dit pas ce qu'elle ne
+  fait pas laisse croire qu'elle annule la livraison en cours.*
+- **BLO-07 sur les trois surfaces de réservation**, dont les deux arbres web
+  séparés — défaut D93, payé 27 jours sur `HeaderSkeleton`.
+
+### #583 — A225 · Un tableau décapité n'est plus un tableau
+
+Né en résolvant les conflits de #579 et #581.
+
+`git` fusionne en **partageant les lignes identiques** : deux chapitres voisins
+écrivent mot pour mot `## Les règles` + la ligne de titres + le séparateur, la
+fusion n'en garde qu'un exemplaire, et le second tableau se colle à la prose.
+
+**Mesuré : dix tableaux**, quatre documents, dont **six tables de règles
+métier** (`RG-VILLE`, `RG-TRI`, `RG-TRJ`, `RG-ADR`). Le plus ancien du 17/10.
+
+Les dix en-têtes sont **restitués depuis l'historique** (sept) ou depuis le
+tableau frère du même document (trois). **Zéro inventé, zéro suppression.**
+
+### #584 — D246 · Le relais du site lisait à côté ⚠️
+
+**Un écran livré le 05/12 ne proposait rien depuis le 05/12.**
+
+`places-relay.ts` lisait `items` / `mainText` ; le serveur envoie
+`suggestions` / `main` — ce que le **téléphone** lit depuis A211. Donc
+`reponse.items` valait toujours `undefined`, et l'autocomplétion du **lieu
+d'échange** rendait une liste vide — affichée comme « aucun lieu ne
+correspond », c'est-à-dire la confusion exacte que ce module avait été écrit
+pour éviter.
+
+**Et ses vingt fiches encodaient la même erreur.** Elles fabriquaient la
+réponse du serveur avec les mêmes faux noms.
+
+> **Une fiche qui fabrique elle-même la réponse du serveur ne vérifie pas le
+> contrat : elle vérifie qu'elle est d'accord avec elle-même.**
+
+La garde qui aurait attrapé ça **existait pour l'autre route** (le détail d'un
+lieu, D239, confronté au contrat dans les deux sens). *Une garde écrite pour une
+route ne garde pas sa voisine.*
+
+### #585 — D247 · Le site quitte le navigateur (adresses, lot 3/4)
+
+**Plus aucune clé Google dans un client Yamba.** Dette nommée par D209 3A, que
+A211 avait laissée ouverte côté site.
+
+La chaîne n'avait **qu'une feuille** (`googleMaps.ts` → `googlePlaces.ts` →
+`CityAutocomplete.tsx`), donc porter un composant fait disparaître deux modules,
+la dépendance, ses types, et la clé publique du code **et** de `.env.example`.
+
+> **Avant d'estimer une migration, on compte les feuilles.**
+
+Et le déménagement a révélé du code qui ne tenait que par l'ancienne adresse :
+le repli `|| "France"` (le chargeur était réglé `region: "FR"`, donc Google
+omettait le pays des lieux français), `extractPlaceDetails` (le serveur découpe
+depuis D239), la table `TYPES_PAR_GENRE` (recopiée pour faire converger **deux**
+transports), et `regionBias` (**zéro appelant**, câblé en cinq endroits).
+
+---
+
+## 4. **Ce qui n'est PAS vérifié** — la liste la plus importante
+
+| | |
+|---|---|
+| **Les écrans** | **aucun écran n'a été vu**, ni sur un appareil ni dans un navigateur, des quatre lots. C'est voulu — une passe de nuit ne peut pas regarder — mais *un correctif d'interface non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107) |
+| **Le plus risqué** | **#585** : il touche la **barre de recherche de la page d'accueil**. Deux de ses onze gestes de recette se lisent dans les outils du navigateur (aucun appel à `maps.googleapis.com`, aucune clé dans les sources servies) |
+| **Le bout en bout du blocage** | #582 : les trois routes sont celles de D244, déjà éprouvées, mais le PARCOURS complet (bloquer → chercher → lien direct → débloquer) n'a pas été joué contre la pile vivante |
+| **Le vrai Google** | aucune clé appelée cette nuit |
+| **La recette navigateur** | `npx nx e2e e2e` non jouée (elle n'est pas un contrôle de CI) |
+| **Redpanda** | non lancé. Rien de ce qui précède n'en dépend |
+
+**Les recettes manuelles sont écrites**, geste par geste, dans
+`YAMBA-DOC-METIER.md` : § D245 (16 gestes, iOS/Android/web), § D246 (5 gestes),
+§ D247 (11 gestes).
+
+---
+
+## 5. **Ce qui attend un arbitrage de ta part**
+
+| sujet | la question | ma recommandation |
+|---|---|---|
+| **Les quatre règles de blocage** | BLO-01 (un blocage ne touche jamais un deal vivant) · BLO-02 (il mord dans les deux sens, refus neutre) · BLO-03 (un état idempotent) · BLO-07 (la page publique reste lisible) sont marquées **« à valider »** depuis D244 | **les garder telles quelles** : #582 les applique, et chacune porte son alternative écartée dans le registre |
+| **La clé Google publique** | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` n'est plus lue par aucun code après #585 | **la supprimer du projet Google** — une clé publiée reste extractible dans les bundles déjà servis |
+| **Le nom des sections de « Mes trajets »** | « À finaliser / En ligne / Passés » (téléphone) contre « À finaliser / À venir / Historique » (site) | adopter le **triplet du téléphone** — mais *un effet d'interface se REGARDE* (D98), donc ça demande un écran |
+| **Les favoris** | triés sur la date du favori ; des trajets **passés** servis sans être distingués | les séparer « À venir / Passés » — changement d'écran, pas correctif de tri |
+| **L'adresse de rue du Voyageur** | `Address.streetLine1` / `postalCode` sont collectés, le produit n'affiche que « ville, pays » — **aucun consommateur** | lui donner un usage (facturation, pré-remplissage Stripe) **ou cesser de la collecter** |
+
+---
+
+## 6. Les dettes NOMMÉES par la nuit, non traitées
+
+| dette | ce qui a été mesuré |
+|---|---|
+| **Le lot 4 du chantier « adresses »** | les écrans adoptent le composant de saisie manuelle : lieu d'échange, profil, alertes, adresse principale du Voyageur. Le lot **2b** (l'écran de saisie manuelle lui-même) n'est **pas** fait non plus — D240 n'a posé que la RÈGLE |
+| **Le point 6 de l'ordre d'implémentation** | « autres écrans », jamais cadré |
+| **Les textes de signalement** | ils vivent dans l'espace de noms `tripDetail` alors que la feuille sert maintenant **deux** écrans. Une seule maison, donc aucun risque de divergence (D241 4A) — mais un nom qui ment sur son contenu |
+| **`cityCode`** | **toujours `null`** quand il vient de l'autocomplétion, rempli pour de vrai par le pré-remplissage depuis `primaryAddress`. **Conservé** à dessein : *un champ qu'une source remplit et une autre non se documente, il ne se supprime pas* |
+| **La limite du détecteur de vouvoiement** | son exception s'applique à la **chaîne entière**, pas à l'occurrence : une phrase contenant « rendez-vous » échappe en entier à la règle. Mesuré sur 64 dictionnaires : **cinq** chaînes, dont **quatre pluriels légitimes** et **un vrai défaut** (corrigé dans #582). **Non changé**, et c'est l'arbitrage : viser l'occurrence rougirait sur les quatre pluriels |
+| **L'A224 des services** | `api-gateway`, `deal-service`, `notification-service`, `message-service`, `admin-ui` ne référencent pas leur programme de fiches : des erreurs de typage peuvent y dormir avec `nx test` vert. Corrigé pour `trip-service` seulement (06/12) |
+| **Les trois listes de réservations** | `findMany` sans `take` : un Expéditeur à mille envois reçoit mille lignes |
+| **L'adhésion Apple Developer** | toujours absente : aucune construction signée, donc aucun effet natif regardable sur un appareil à jour |
+
+---
+
+## 7. Les pièges payés cette nuit — **à ne pas repayer**
+
+### ① Une fiche verte n'est pas une fiche correcte — quatre fois, dont deux contre moi
+
+| où | ce qui s'est passé |
+|---|---|
+| **#584** | vingt fiches **fabriquaient** la réponse du serveur avec les mêmes faux noms que le code : 100 % vert, 0 % juste |
+| **#582** | ma garde demandait que le fichier **contienne** `reservationProposable` ; remplacer l'appel par `true ?` laisse la ligne d'`import`, donc elle restait verte en cessant de s'appliquer |
+| **#585** | une fiche de D178 découpait une table que le lot supprime : `slice(-1, -1)` rendait `""`, et `not.toContain` passait. **Verte, et ne gardant plus rien** |
+| **#585** | ma correction de cette fiche découpait **trop large** et embarquait une entrée contenant légitimement le mot cherché |
+
+> **On vise un USAGE, jamais une orthographe.** Et *un contre-essai n'est pas
+> une formalité : c'est la seule chose qui distingue une fiche d'une
+> décoration.* Les quatre défauts ci-dessus ont été trouvés par des
+> contre-essais, pas par relecture.
+
+### ② Un détecteur contient souvent ce qu'il cherche
+
+**Trois fois ce mois-ci** : A224 lot 5 dans son recensement, **A225** dans son
+détecteur de tableaux (douze cas dont **deux faux positifs**), **D247** dans sa
+nouvelle garde (elle s'est trouvée elle-même, en nommant `regionBias` dans ses
+propres noms de tests — *un nom de test n'est pas un commentaire*).
+
+Et l'exclusion doit être **systématique**, pas ponctuelle : les autres balayages
+du même fichier passaient **par chance** (leurs motifs sont échappés). *Une
+garde qui tient par chance tient jusqu'au prochain motif écrit autrement.*
+
+### ③ Un rouge au déménagement est une bonne question, pas une corvée
+
+Une fiche qui épingle le **nom d'un paramètre de transport** rougit quand le
+transport bouge. C'est exactement ce qu'on lui demande : *la règle a-t-elle
+survécu ?* La bonne réécriture suit la chaîne par ce que **chaque étage émet**,
+elle ne supprime pas l'assertion.
+
+### ④ Les recensements du dépôt gagnent leur place
+
+**#582** a rougi sur **quatre** d'entre eux, et les quatre avaient raison :
+`recensement-des-textes` (dont **une clé non lue signalait un MESSAGE
+manquant**, pas une clé en trop), `routes-declarees` (la route neuve absente de
+la pile racine, **avant toute mise en route**), `largeur-de-page` (la 30ᵉ
+colonne étroite, puis **sa place alphabétique**), et le recensement des modules
+purs.
+
+> *Quatre gardes écrites pour d'autres lots ont attrapé quatre défauts du mien
+> le jour même : c'est exactement ce qu'on achète en écrivant un recensement
+> plutôt qu'un seuil.*
+
+---
+
+## 8. Une exception de méthode, nommée
+
+**D245 et D247 sont gravées APRÈS le code**, et le registre le dit. L'audit a
+précédé la première ligne dans les deux cas — c'est lui qui a tranché les trois
+états de D245 et le sort du repli de D247 — mais la passe était une continuation
+autonome, et **je n'ai pas interrompu l'enchaînement pour écrire l'entrée
+d'abord**. Précédents assumés : D98, D165, D166.
+
+> *Une exception qui se nomme coûte moins qu'une règle qu'on prétend avoir
+> suivie.*
+
+**D246 et A225**, elles, sont gravées **avant** le code.
+
+---
+
+## 9. Les phrases de la nuit
+
+> **Une fiche qui fabrique elle-même la réponse du serveur ne vérifie pas le
+> contrat : elle vérifie qu'elle est d'accord avec elle-même.** (D246)
+
+> **Une garde écrite pour une route ne garde pas sa voisine.** (D246)
+
+> **Un script qui vérifie qu'aucune ligne n'est PERDUE ne dit rien de ce qui a
+> été FUSIONNÉ.** (A225)
+
+> **Une règle qu'aucun type ne permet d'écrire ne se contourne pas.** (D245)
+
+> **Un repli dont la raison est le TRANSPORT disparaît avec le transport — et
+> s'il survit, il devient un mensonge.** (D247)
+
+> **Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide.**
+> (D247, et c'est D98 qui revient)
