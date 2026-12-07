@@ -1052,6 +1052,8 @@ verrous qui ne donnent pas leur horizon.
 **3 OK · 1 KO** — mais ce KO a révélé **deux anomalies**, dont une bloquante, et l'une d'elles
 rendait muet tout l'envoi d'emails transactionnels.
 
+| Fiche | Intitulé | Gravité | Verdict | Pourquoi |
+|---|---|---|---|---|
 | API-NOTIF-01 | Lire ses notifications | mineure | **OK** | 200, `unreadCount` juste, types cohérents avec les clés d'événement. |
 | API-NOTIF-02 | Marquer lu | mineure | **OK** | Idempotent des deux côtés : `updatedCount` **7** puis **0** au rejeu, `unreadCount` final **0**. |
 | API-NOTIF-03 | **La notification d'autrui** | **bloquante** | **OK** | **403** (pas destinataire) · **404** (inexistante) · **400** (identifiant malformé) · **401** (sans session). Les quatre statuts sont **distincts et corrects** — le tableau complet de la sémantique, mieux tenu qu'ailleurs dans la plateforme. La notification de l'autre membre reste non lue. |
