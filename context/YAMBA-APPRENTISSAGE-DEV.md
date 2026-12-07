@@ -38302,3 +38302,205 @@ un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver*
 - D110 : une source de vérité que l'on n'importe pas est un commentaire.
 - A224 : une comparaison d'octets garde l'égalité de deux fichiers, jamais le
   comportement d'une règle.
+
+# A225 — Écrire un détecteur qu'on n'aura pas envie de désactiver
+
+> Chapitre du lot `chore/tableaux-decapites`. La leçon n'est pas « réparer des
+> tableaux Markdown » : c'est **comment on construit un balayage automatique
+> dont on peut se servir**, et pourquoi le premier jet du mien était faux.
+
+## 1. Un défaut qui naît d'une fusion ne se voit pas dans un diff
+
+Point de départ : en résolvant les conflits de deux PR, j'ai trouvé un chapitre
+inséré **au milieu** d'un autre, et des tableaux collés à la prose.
+
+La cause est mécanique. `git` fusionne en **partageant les lignes identiques**,
+et deux chapitres voisins écrivent mot pour mot :
+
+```
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+```
+
+Ces trois lignes sont **communes** aux deux côtés : la fusion n'en garde qu'un
+exemplaire. Le second tableau perd son en-tête.
+
+**Pourquoi c'est invisible** : le fichier apparaît dans le diff comme ayant subi
+un *déplacement*, pas une suppression. Et le script de résolution — qui
+vérifiait qu'aucune ligne non vide des deux parents n'était perdue — était
+**vert**, à juste titre.
+
+> **Un script qui vérifie qu'aucune ligne n'est PERDUE ne dit rien de ce qui a
+> été FUSIONNÉ.**
+
+**Technique à retenir, valable pour tout format à structure implicite**
+(Markdown, CSV, YAML…) : une vérification de **conservation** (rien n'est perdu)
+ne remplace pas une vérification de **structure** (ce qui reste est bien formé).
+Il faut les deux.
+
+## 2. Mesurer avant de réparer, et réparer dans l'ordre inverse
+
+```sh
+# combien, et où ?
+python3 detecteur.py        # → 10 cas, 4 fichiers, le plus ancien du 17/10
+```
+
+**Un piège d'implémentation qui coûte toujours une passe** : réparer en
+insérant des lignes **décale tous les repères suivants**. Deux remèdes, et le
+second est meilleur :
+
+```python
+# ❌ réparer par le début : chaque insertion invalide les lignes suivantes
+for n in [107, 1055, 16255]: inserer(n, entete)
+
+# ✅ réparer par la FIN : les lignes antérieures ne bougent pas
+for n in sorted(cas, reverse=True): inserer(n, entete)
+```
+
+**Et un piège plus sournois** : mon premier script repérait les rangées par leur
+**préfixe de texte** (`| **RG-TRI-01** |`). Il a trouvé **deux** correspondances
+— le document contient deux règles `RG-TRI-01`, dans deux chapitres, avec deux
+libellés différents. *Un repère textuel qui semble unique ne l'est pas dans un
+document cumulatif* : on repère par **numéro de ligne**, mesuré juste avant.
+
+## 3. Restituer, jamais réinventer
+
+Pour chaque en-tête perdu, la question n'est pas « que mettrais-je ? » mais
+« **qu'y avait-il ?** ».
+
+```sh
+# le commit qui a INTRODUIT la rangée (le plus ancien qui la contient)
+git log --all --format=%H -S "<la rangée>" -- context/LE-FICHIER.md | tail -1
+# puis sa version du fichier, et les lignes qui précédaient
+git show "<sha>:context/LE-FICHIER.md" | grep -B 4 "<la rangée>"
+```
+
+`git log -S` cherche les commits où le **nombre d'occurrences** d'une chaîne a
+changé : c'est l'outil pour « d'où vient cette ligne ». Sept en-têtes sur dix
+sont sortis de là, mot pour mot.
+
+Les trois autres n'en ont **jamais** eu. Plutôt que d'inventer, on cherche le
+**tableau frère** : un séparateur du même document précédé d'une rangée du même
+nombre de cellules.
+
+```python
+def cellules(l):  # Markdown : on coupe sur les barres NON échappées
+    return len(re.split(r'(?<!\\)\|', l.strip())[1:-1])
+```
+
+> *On relit le précédent du dépôt, on n'invente pas* — c'est ce qui distingue
+> une réparation d'une réécriture.
+
+## 4. Le cœur du chapitre : deux faux positifs, et ce qu'ils enseignent
+
+Mon premier détecteur rendait **douze** cas. Deux étaient faux, et chacun
+enseigne une règle de conception.
+
+### ① Viser la FORME, pas une orthographe
+
+```python
+if not suivante.startswith("|---"):   # ❌
+```
+
+Un séparateur Markdown valide peut s'écrire `| ---- | ---- |`, avec des espaces,
+et `|:---|---:|` avec des alignements. Mon motif n'en reconnaissait qu'une
+graphie.
+
+```python
+SEPARATEUR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
+```
+
+**C'est le même défaut, dans sa version la plus pure, que celui que ce dépôt a
+payé six fois ce mois-ci** : viser une chaîne au lieu d'un usage.
+
+### ② Trouver le DISCRIMINANT, pas une exception
+
+Le second faux positif :
+
+```
+**Et le type doit le dire** : `radiusKm?: number | null`, pas `radiusKm: number
+| null`. Un type plus strict que la réalité oblige l'appelant à mentir…
+```
+
+Une ligne de **prose repliée**, dont la continuation commence par `| null`.
+
+La mauvaise réaction est d'ajouter une exception (« ignorer les lignes
+contenant `null` »). La bonne est de chercher **ce qui distingue vraiment** une
+rangée de tableau d'une prose repliée :
+
+```python
+def est_rangee(l):
+    # une rangée a une barre d'OUVERTURE **et** une de FERMETURE
+    return l.lstrip().startswith("|") and l.count("|") >= 2
+```
+
+> **Une exception ferme un cas ; un discriminant ferme une classe de cas.**
+
+Et il faut aussi neutraliser les clôtures ```` ``` ```` : un `|` y est une union
+de types ou un tube de shell, jamais une cellule. On les remplace par du vide
+**en gardant les positions**, pour que les numéros de ligne restent justes :
+
+```python
+out.append("" if dedans else l)   # et non : ne rien ajouter
+```
+
+## 5. Un détecteur s'éprouve sur des cas CHOISIS
+
+Un balayage qui lit des milliers de lignes et rend « 0 » ne prouve rien. La
+fiche contient donc six cas écrits à la main, **dont les deux faux positifs du
+premier jet** :
+
+```ts
+const cas: Array<[string, readonly string[], boolean]> = [
+  ["un tableau en règle",            ["| a | b |", "|---|---|", "| 1 | 2 |"], false],
+  ["un tableau décapité",            ["du texte", "| 1 | 2 |", "| 3 | 4 |"],  true ],
+  ["un séparateur AVEC espaces",     ["| a | b |", "| --- | --- |", "| 1 | 2 |"], false],
+  ["une prose repliée sur `| null`", ["un type `number", "| null`. Et la suite."], false],
+  …
+];
+it.each(cas)("%s", (_nom, lignes, attenduDecapite) => { … });
+```
+
+**Pourquoi inscrire les faux positifs dans la fiche** : ce sont les cas qu'on
+re-cassera en « simplifiant » le motif dans six mois. Un faux positif corrigé
+sans fiche est un faux positif qui revient.
+
+## 6. Et la garde se garde
+
+```ts
+expect(rangees).toBeGreaterThan(2_000);
+expect(documents().length).toBeGreaterThan(10);
+```
+
+Si une refonte de `context/` ou un changement de chemin rendait la lecture
+muette, la fiche resterait **verte en ne gardant plus rien**.
+
+> **Un balayage qui ne balaie rien est vert pour la pire des raisons.**
+
+C'est la mécanique d'A224 lot 5, et c'est la troisième fois ce mois-ci qu'un
+détecteur de ce dépôt contenait le défaut qu'il cherchait.
+
+## 7. Le contre-essai, en six lignes de shell
+
+```sh
+cp "$f" /tmp/sauve && python3 - <<'PY'   # on casse exprès
+…retirer l'en-tête restitué…
+PY
+npx nx test <projet> -- --testPathPatterns=<fiche>   # doit ROUGIR
+cp /tmp/sauve "$f"                                    # on restaure
+diff <(git show HEAD:"$f") "$f"                       # et on le VÉRIFIE
+```
+
+La dernière ligne compte autant que les autres : *un contre-essai qui ne
+restaure pas exactement ce qu'il a cassé transforme une vérification en
+dégât.*
+
+## 8. Pour aller plus loin
+
+- D110 : un faux positif dans un balayage coûte autant qu'un trou.
+- A224 lot 5 : le recensement qui se garde lui-même, et le défaut trouvé dans
+  son propre détecteur.
+- D105 : ce qui empêche la répétition est la structure, pas la mémoire.
+- D241 / #579 : le chapitre inséré au milieu d'un autre, même cause mécanique.
