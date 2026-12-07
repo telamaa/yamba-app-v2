@@ -212,10 +212,6 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
     fichier: 'components/reglages/interrupteur-de-reglage.android.tsx',
     raison: 'Pouce d’interrupteur Material : valeur imposée par le composant natif, pas par la charte.',
   },
-  {
-    fichier: 'lib/barre-native.ts',
-    raison: 'Teintes de la barre d’onglets native ; le mangue vient désormais de `couleurs.ts`, les gris restent à jetonner.',
-  },
 ];
 
 function fichiers(dossier: string): string[] {

@@ -20,7 +20,14 @@
  * gratuitement.
  */
 
-import { MANGUE } from '@/lib/couleurs';
+import {
+  avecOpacite,
+  ENCRE_SUR_MANGUE,
+  ICONE_BARRE_AU_REPOS,
+  LIBELLE_BARRE_ACTIF,
+  MANGUE,
+  MANGUE_SOMBRE,
+} from '@/lib/couleurs';
 
 /**
  * La FORME d'une destination. Elle sert de contrat (`satisfies` plus bas) et non
@@ -87,8 +94,17 @@ export const ONGLETS_NATIFS = [
   {
     route: 'messages',
     cleDeLibelle: 'messages',
-    sf: { default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' },
-    md: { default: 'forum', selected: 'forum' },
+    // D249 — UNE bulle, pas deux. `bubble.left.and.bubble.right` dessine une
+    // CONVERSATION DE GROUPE : deux bulles, deux queues, le glyphe le plus
+    // chargé des cinq, à côté d'un cœur et d'un carton qui sont des objets
+    // simples. `message` est le glyphe de l'app Messages d'Apple, et sa paire
+    // contour/plein existe — vérifié dans l'union officielle installée
+    // (`sf-symbols-typescript`), pas de mémoire.
+    sf: { default: 'message', selected: 'message.fill' },
+    // Android : `forum` est le pendant exact de la double bulle. Material
+    // Symbols distingue le contour du plein par DEUX noms (`_outline`), là où
+    // Apple ajoute `.fill` — vérifié dans le catalogue embarqué (4 055 noms).
+    md: { default: 'chat_bubble_outline', selected: 'chat_bubble' },
     compteur: 'messages',
   },
 ] as const satisfies readonly FormeDOnglet[];
@@ -183,11 +199,69 @@ export function routesDesOnglets(): string[] {
 export const COULEURS_DE_BARRE = {
   /** La pastille Material 3 derrière l'icône active. Marque : invariante. */
   indicateur: MANGUE,
-  /** L'icône POSÉE sur la pastille : encre, 8,82:1 sur le mangue. Invariante. */
-  icôneActive: '#111111',
-  /** L'ondulation Material au toucher. Marque : invariante. */
-  ondulation: 'rgba(255,153,0,0.20)',
+  /**
+   * L'icône posée **SUR la pastille mangue** — Android seulement, parce que
+   * c'est la seule plateforme qui peint une pastille. 8,13:1 sur le mangue.
+   *
+   * **Elle s'appelait `icôneActive` et valait `'#111111'` en dur jusqu'au
+   * 08/12** : un nom qui promettait « l'icône active », partout, alors que la
+   * valeur n'avait de sens que sur une surface qu'iOS ne dessine pas. *Un nom
+   * trop large est une invitation à l'employer trop loin.*
+   */
+  encreSurPastille: ENCRE_SUR_MANGUE,
+  /**
+   * L'ondulation Material au toucher. Marque : invariante.
+   *
+   * **Dérivée du jeton, plus recopiée** : elle était écrite
+   * `'rgba(255,153,0,0.20)'`, c'est-à-dire un quatrième exemplaire du mangue
+   * sous une notation que les balayages du dépôt ne cherchent pas.
+   */
+  ondulation: avecOpacite(MANGUE, 0.2),
 } as const;
+
+/**
+ * **L'ICÔNE DE L'ONGLET ACTIF — D249. Elle dépend de la PLATEFORME avant de
+ * dépendre du thème.**
+ *
+ * ── LE DÉFAUT, MESURÉ ───────────────────────────────────────────────────────
+ * `iconColor.selected` recevait `'#111111'`, justifié par « elle est posée sur
+ * la pastille mangue ». **C'est vrai sur Android et faux sur iOS** : `UITabBar`
+ * ne peint aucune pastille, donc cette encre se posait sur le FOND de la barre
+ * — **1,11:1 en thème sombre**, c'est-à-dire une icône noire sur noir. Signalé
+ * en recette : « l'icône de l'onglet actif reste noire, donc invisible ».
+ *
+ * La source installée d'`expo-router` le dit noir sur blanc : `iconColor` est
+ * annoté `@platform android` ET `@platform iOS`, et `appearance.ios.js` pose
+ * `selectedIconColor` sur l'apparence « selected ». *Une propriété qui vaut
+ * pour deux plateformes ne peut pas porter la justification d'une seule.*
+ *
+ * ── CE QUE CHAQUE PLATEFORME REÇOIT, ET POURQUOI ────────────────────────────
+ *
+ * | | surface | couleur | contraste |
+ * |---|---|---|---|
+ * | Android | la pastille mangue | `ENCRE_SUR_MANGUE` | **8,13:1** |
+ * | iOS clair | le fond de la barre | `MANGUE_SOMBRE` | **3,31:1** |
+ * | iOS sombre | le fond de la barre | `MANGUE` | **7,95:1** |
+ *
+ * Le mangue PUR est gardé en sombre et refusé en clair (2,14:1) : *une seule
+ * couleur ne peut pas servir deux fonds opposés* — la leçon de D109 bis, qui
+ * l'avait déjà tranchée pour le libellé.
+ *
+ * ── POURQUOI PAS LA MÊME COULEUR QUE LE LIBELLÉ ─────────────────────────────
+ * Le libellé actif reste noir/blanc (`libelleActif`) et **ce n'est pas une
+ * incohérence** : une icône est un composant d'interface (seuil **3:1**), un
+ * libellé de 10 pt est du TEXTE (seuil **4,5:1**), et `MANGUE_SOMBRE` ne rend
+ * que 3,31:1 sur blanc. *Deux seuils différents donnent deux jetons différents ;
+ * les unifier casserait celui des deux qui est le plus exigeant.*
+ *
+ * Exposée par une fonction SANS valeur par défaut, comme ses deux voisines :
+ * *un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès aux
+ * deux* (forme du `BackButton` de D105).
+ */
+export function icôneActive(plateforme: 'ios' | 'android', sombre: boolean): string {
+  if (plateforme === 'android') return COULEURS_DE_BARRE.encreSurPastille;
+  return sombre ? MANGUE : MANGUE_SOMBRE;
+}
 
 /**
  * Les quatre icônes au repos — la seule couleur de la barre qui dépende du
@@ -198,7 +272,7 @@ export const COULEURS_DE_BARRE = {
  * du `BackButton` de D105, qui n'expose aucune prop `size`.
  */
 export function icôneAuRepos(sombre: boolean): string {
-  return sombre ? '#9BA1A8' : '#60646C';
+  return sombre ? ICONE_BARRE_AU_REPOS.sombre : ICONE_BARRE_AU_REPOS.clair;
 }
 
 /**
@@ -221,7 +295,7 @@ export function icôneAuRepos(sombre: boolean): string {
  * de choisir sa branche s'il n'a pas accès aux deux.*
  */
 export function libelleActif(sombre: boolean): string {
-  return sombre ? '#FFFFFF' : '#111111';
+  return sombre ? LIBELLE_BARRE_ACTIF.sombre : LIBELLE_BARRE_ACTIF.clair;
 }
 
 /** Les cinq destinations sont nommées en permanence (D109 1A, tenue en natif). */

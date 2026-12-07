@@ -42,6 +42,40 @@ export const TEAL = '#0F766E';
 /** Recopié de `Brand.encreSurMangue`. L'encre de cette surface, et la seule. */
 export const ENCRE_SUR_MANGUE = '#1A1A1A';
 
+/**
+ * Recopié de `Brand.mangoDark`. **Le mangue assombri, pour une petite icône
+ * posée sur un fond CLAIR.**
+ *
+ * Il existait déjà — côté SITE (`MANGO.profond`), et son commentaire disait
+ * pourquoi : « le mangue au repos manque de contraste » sur blanc. Mesuré :
+ * `#FF9900` rend **2,14:1** sur blanc, `#CC7A00` rend **3,31:1**, au-dessus du
+ * seuil de 3:1 d'un composant d'interface.
+ *
+ * *Quand on corrige une classe de défaut, la première question n'est pas
+ * « comment » mais « où est-ce déjà corrigé ? »* (A224 lot 4) — la barre native
+ * a passé une semaine avec une encre invisible pendant que le site servait la
+ * bonne valeur.
+ */
+export const MANGUE_SOMBRE = '#CC7A00';
+
+/**
+ * **LES DEUX ENCRES QUI REPOSENT SUR LE FOND DE LA BARRE D'ONGLETS.**
+ *
+ * Elles vivaient en dur dans `barre-native.ts` (D147, D109 bis), ce qui les
+ * rendait invisibles à tout balayage de couleurs — et D249 a dû en ajouter une
+ * troisième au même endroit. *Une couleur qui n'a pas de nom ne peut pas être
+ * comparée, donc elle ne peut pas être fausse : elle peut seulement se
+ * remarquer sur une capture.*
+ *
+ * Les rapports, calculés par les fiches et non cités ici de mémoire :
+ *  · repos : **5,94:1** sur blanc, **6,53:1** sur `#1C1C1E` ;
+ *  · libellé actif : **16,22:1** et **16,80:1** — c'est du TEXTE (seuil 4,5:1).
+ */
+export const ICONE_BARRE_AU_REPOS = { clair: '#60646C', sombre: '#9BA1A8' } as const;
+
+/** L'encre du libellé de l'onglet actif, posée sur le même fond. */
+export const LIBELLE_BARRE_ACTIF = { clair: '#111111', sombre: '#FFFFFF' } as const;
+
 /** Recopiés de `Colors.light` / `Colors.dark` — les quatre fonds à éprouver. */
 export const FONDS = {
   clair: { page: '#ffffff', element: '#F0F0F3' },
@@ -79,6 +113,27 @@ export function luminanceRelative(hex: string): number {
     0.7152 * canal((n >> 8) & 0xff) +
     0.0722 * canal(n & 0xff)
   );
+}
+
+/**
+ * La même couleur, avec une opacité — en `rgba(…)`, la seule notation que
+ * React Native accepte pour un canal alpha sur toutes les plateformes.
+ *
+ * **Existe pour tuer une littérale.** `barre-native.ts` portait
+ * `'rgba(255,153,0,0.20)'` écrit à la main : un quatrième exemplaire du mangue,
+ * que rien ne reliait au jeton et qu'aucune fiche ne pouvait confronter à lui.
+ * *Une couleur recopiée sous une autre notation échappe à tous les balayages
+ * qui cherchent la première.*
+ */
+export function avecOpacite(hex: string, opacite: number): string {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+    throw new Error(`avecOpacite : « ${hex} » n'est pas un #rrggbb.`);
+  }
+  if (!(opacite >= 0 && opacite <= 1)) {
+    throw new Error(`avecOpacite : l'opacité « ${opacite} » sort de [0, 1].`);
+  }
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 0xff},${(n >> 8) & 0xff},${n & 0xff},${opacite})`;
 }
 
 /** Le rapport de contraste entre deux couleurs, de 1 (identiques) à 21. */

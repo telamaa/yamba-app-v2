@@ -17121,3 +17121,69 @@ lieu de dormir.
 débit, la sonde publique d'état et le routage par préfixe. La recette a déjà
 payé un défaut de cette zone (#151 : un port absent de l'allow-list, et tous
 les appels en 500). La garde le **compte** sans l'exiger.
+
+# D249 — L'onglet où l'on se trouve redevient visible — 08/12/2026
+
+## Le besoin
+
+En thème sombre, dans la barre de navigation du téléphone, **l'icône de
+l'onglet actif restait noire sur un fond noir** : la destination où le membre
+se trouve était la seule qu'il ne pouvait pas voir.
+
+> **Une barre de navigation qui ne montre pas où l'on est fait recommencer la
+> navigation pour le savoir.**
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| cause | une encre prévue pour la pastille d'Android, appliquée aussi sur iOS, où cette pastille n'existe pas — **1,11:1** mesuré |
+| iOS | l'onglet actif prend la famille du mangue, **assombrie en thème clair** (3,31:1) et **pure en sombre** (7,95:1) |
+| Android | inchangé : l'encre reste sur la pastille mangue (8,13:1) |
+| site | un autre défaut trouvé au passage : les onglets au repos étaient **à 2,56:1** en thème clair — deux gris justes, posés du mauvais côté |
+| icônes | Messages passe de la **double** bulle à une seule ; Accueil garde la maison, déjà la plus simple |
+| gardes | 38 nouvelles vérifications qui **calculent** le contraste des quatre états, dans les deux thèmes, sur les deux plateformes et sur le site |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-NAV-01** | L'onglet actif et les onglets au repos atteignent au minimum **3:1** contre le fond de la barre (icône) et **4,5:1** quand la couleur sert aussi au libellé. | **nouvelle**, gardée |
+| **RG-NAV-02** | Les couleurs de la barre viennent des **jetons** de la charte : aucune couleur n'est écrite dans un composant de navigation. | **nouvelle**, gardée |
+| **RG-NAV-03** | La sélection n'est **jamais** signalée par la seule couleur : l'icône change de variante (contour → plein). | **existante**, désormais gardée |
+| **RG-NAV-04** | Les icônes sont celles du système (SF Symbols sur iOS, Material Symbols sur Android), et leurs noms sont vérifiés contre les catalogues officiels. | **existante**, désormais gardée |
+| **RG-NAV-05** | Le changement de thème s'applique **sans relancer** l'application : les couleurs sont lues à chaque rendu, jamais figées au démarrage. | **existante**, inchangée |
+
+## Pourquoi Messages change d'icône, et pas Accueil
+
+**Messages** portait deux bulles accolées. C'est le glyphe le plus chargé des
+cinq, à côté d'un cœur et d'un carton qui sont des objets simples — et il dit
+autre chose que ce que l'écran fait : deux bulles, c'est une **conversation de
+groupe**. Une seule bulle (celle de l'app Messages d'Apple) est plus sobre et
+plus juste.
+
+**Accueil** garde la maison : c'était déjà le glyphe le plus simple du
+catalogue. *On ne change pas une icône pour changer.*
+
+## Ce que cela change pour l'exploitation
+
+Rien à migrer, aucune donnée touchée. L'effet est visible au prochain
+lancement de l'application et au prochain déploiement du site.
+
+## Recette manuelle — à jouer sur un appareil
+
+**Pourquoi elle est indispensable ici** : ce Mac ne peut pas construire pour
+iOS, donc **aucune de ces couleurs n'a été VUE** — elles ont été calculées.
+
+| № | Geste | Attendu |
+|---|---|---|
+| 1 | Thème **clair**, ouvrir chaque onglet (Accueil, Favoris, Suivi, Messages) | l'icône active est **orange foncé**, lisible ; les autres sont grises |
+| 2 | Thème **sombre**, même parcours | l'icône active est **orange vif**, lisible ; les autres sont grises claires |
+| 3 | Réglages → Apparence → **Système**, puis basculer le thème de l'appareil | la barre change **sans relancer** l'application |
+| 4 | Sur chaque onglet actif | l'icône est **pleine**, les inactives sont en **contour** |
+| 5 | Appuyer longuement sur un onglet | l'état d'appui reste lisible dans les deux thèmes |
+| 6 | Avec des messages non lus | la pastille rouge est lisible sur l'icône active **et** inactive |
+| 7 | **Android** : même parcours | la pastille mangue porte une icône sombre, lisible |
+| 8 | **VoiceOver / TalkBack** : parcourir la barre | chaque onglet annonce son **nom** et son état sélectionné |
+| 9 | **Site**, sous 768 px, thème clair puis sombre | l'onglet actif est orange ; les autres sont lisibles (c'est le défaut corrigé) |
+| 10 | Site, zoom à 200 % | les libellés restent lisibles et la barre ne recouvre pas le contenu |

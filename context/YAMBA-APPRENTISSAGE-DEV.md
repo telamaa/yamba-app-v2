@@ -39061,3 +39061,138 @@ que « une cause plausible n'est pas une cause » (D107).
 - A224 lot 5 : le recensement qui exige une raison, et refuse une exception
   orpheline.
 - D126 : *ce qu'un contrôle requis peut attraper, il doit l'attraper.*
+
+# D249 — Une couleur ne se choisit pas, elle se mesure contre son fond
+
+> Chapitre du lot `fix/icone-active-lisible-en-sombre`. Trois techniques —
+> remonter à la cause dans `node_modules`, calculer un contraste plutôt que
+> l'affirmer, retourner une fiche devenue fausse — et une leçon de méthode sur
+> les seuils qu'on invente.
+
+## 1. Remonter à la cause : la source installée, pas la mémoire
+
+Le symptôme : « l'icône de l'onglet actif reste noire en thème sombre ». Le
+code incriminé tenait en une ligne :
+
+```tsx
+iconColor={{ selected: COULEURS_DE_BARRE.icôneActive }}   // '#111111'
+```
+
+Et un commentaire juste au-dessus **justifiait** cette valeur : « elle est posée
+SUR la pastille mangue ». Tout le travail a consisté à ne pas le croire :
+
+```sh
+grep -rn 'iconColor' node_modules/expo-router/build/native-tabs/
+```
+
+Deux faits en sont sortis : la propriété est annotée `@platform android` **et**
+`@platform iOS`, et `appearance.ios.js` l'applique à l'apparence « selected ».
+Donc la pastille n'existe pas sur iOS, et l'encre tombe sur le fond de la barre.
+
+> **Un commentaire qui affirme une surface dispense de la vérifier : c'est une
+> mesure que personne ne refait.**
+
+Et pour dater la régression, une seule commande :
+
+```sh
+git log --oneline -S "icôneActive: '#111111'" -- apps/mobile/src/lib/barre-native.ts
+```
+
+## 2. Calculer un contraste, au lieu de le citer
+
+Le dépôt a `lib/couleurs.ts` depuis D208 (« le contraste se CALCULE, il ne se
+cite pas »). La décision se prend donc en lisant un tableau de nombres :
+
+| encre | barre claire | barre sombre |
+|---|---|---|
+| `#111111` (celle en place) | 18,88 | **1,11** |
+| mangue `#FF9900` | **2,14** | 7,95 |
+| mangue assombri `#CC7A00` | 3,31 | 5,15 |
+
+La lecture donne la règle sans discussion : **aucune couleur unique ne sert les
+deux fonds**, donc la fonction prend le thème en paramètre. Et le mangue
+assombri existait déjà côté site, avec le bon commentaire.
+
+> *Quand on corrige une classe de défaut, la première question n'est pas
+> « comment » mais « où est-ce déjà corrigé ? »*
+
+## 3. Deux seuils, parce que deux natures
+
+C'est le point que l'on rate le plus souvent :
+
+- une **icône** est un composant d'interface → WCAG §1.4.11, **3:1** ;
+- un **libellé** de 10 pt est du texte → §1.4.3, **4,5:1**.
+
+Le mangue assombri rend 3,31:1 sur blanc : il passe pour l'icône et **échoue**
+pour le libellé. D'où deux jetons différents pour deux éléments collés l'un à
+l'autre — ce qui ressemble à une incohérence de charte et n'en est pas une.
+
+## 4. Un nom trop large EST une moitié de défaut
+
+`COULEURS_DE_BARRE.icôneActive` promettait « l'icône active », partout. Sa
+valeur n'avait de sens que sur une surface qu'une des deux plateformes ne
+dessine pas. Renommée `encreSurPastille`, elle ne peut plus être employée de
+travers sans que ça se voie à la lecture.
+
+Et la nouvelle règle est **une fonction sans valeur par défaut** :
+
+```ts
+export function icôneActive(plateforme: 'ios' | 'android', sombre: boolean): string
+```
+
+*Un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès aux
+deux* — la forme du `BackButton` de D105, qui n'expose aucune prop `size`.
+
+## 5. Le piège du seuil inventé
+
+Mon premier jet de fiche exigeait que l'actif et le repos diffèrent d'au moins
+**1,3:1**. Rouge : en thème sombre, le mangue et le gris rendent **1,22:1**.
+
+L'erreur n'est pas le chiffre, c'est l'**instrument** : un rapport de
+luminance ne voit que la clarté, et ces deux couleurs diffèrent par la TEINTE.
+WCAG, d'ailleurs, n'exige rien entre deux états — il exige que chacun contraste
+avec son **fond** (1.4.11), et que la couleur ne soit pas le **seul** signal
+(1.4.1), ce dont répond la variante pleine du glyphe.
+
+> **Un seuil inventé pour faire passer une intuition mesure autre chose que ce
+> qu'il prétend.**
+
+La fiche garde donc ce qui est vrai : chaque état tient son seuil, les deux
+couleurs diffèrent, **et le glyphe change**.
+
+## 6. Retourner une fiche devenue fausse
+
+Deux fiches existantes gardaient des règles que ce lot rend fausses :
+
+- l'une comparait l'icône au repos (sur le fond) à l'active (sur la pastille) —
+  deux surfaces, ce que la même fiche reproche vingt lignes plus haut ;
+- l'autre, nommée « le libellé actif atteint 4,5:1 », mesurait l'encre de la
+  pastille : un doublon exact de la ligne précédente.
+
+Elles ne sont **pas supprimées** : elles disent la règle neuve, avec le
+pourquoi de l'ancienne. *Une fiche qui épingle un comportement devenu faux ne
+se supprime pas.*
+
+## 7. Vérifier un nom de glyphe plutôt que le croire
+
+Un nom d'icône inventé ne casse rien : il rend un vide. Les deux catalogues
+sont **dans `node_modules`** :
+
+```ts
+const unionSF = readFileSync('node_modules/sf-symbols-typescript/dist/index.d.ts', 'utf8');
+const catalogueMD = Object.keys(JSON.parse(readFileSync('node_modules/expo-symbols/build/android/symbols.json', 'utf8')));
+```
+
+Piège rencontré en les interrogeant : ma première recherche a répondu « ABSENT »
+pour **les seize** noms — c'était mon échappement de point qui était faux, pas
+le catalogue. *Cinquième fois ce mois-ci qu'un détecteur de ce dépôt contient le
+défaut qu'il cherche.* La parade est la même qu'ailleurs : vérifier d'abord que
+le balayage trouve quelque chose (`expect(catalogueMD.length).toBeGreaterThan(3000)`).
+
+## 8. Pour aller plus loin
+
+- D208 : pourquoi un rapport de contraste écrit dans un commentaire se périme.
+- D147 / D109 bis : les deux corrections précédentes de la même barre, et la
+  raison pour laquelle elles n'ont pas vu celle-ci.
+- D105 : le type interdit ce qu'un commentaire demanderait.
+- D186 : le recensement des teintes, qui a rougi sur ce lot le jour même.

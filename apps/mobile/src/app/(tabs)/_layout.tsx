@@ -30,6 +30,7 @@ import { useTabBadges } from '@/lib/activite-context';
 import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
+  icôneActive,
   icôneAuRepos,
   libelleActif,
   libelleDePastille,
@@ -37,7 +38,6 @@ import {
   ONGLETS_NATIFS,
   REPLI_IOS,
 } from '@/lib/barre-native';
-import { Brand } from '@/constants/theme';
 
 /** La plateforme, lue une fois : `web` retombe sur le comportement iOS (barre complète). */
 const PLATEFORME = Platform.OS === 'android' ? 'android' : 'ios';
@@ -63,16 +63,24 @@ export default function TabsLayout() {
         minimizeBehavior={REPLI_IOS}
         // La marque teinte la sélection ; le reste suit le système (matériau, flou,
         // hauteur, typographie), parce que c'est précisément ce qu'on vient chercher.
-        tintColor={Brand.mango}
+        //
+        // D249 — la teinte suit le THÈME. `Brand.mango` en dur rendait 2,14:1 sur
+        // une barre claire : la teinte iOS s'applique aussi à ce que le système
+        // dessine lui-même (l'indicateur de la barre latérale d'iPad, par exemple).
+        tintColor={icôneActive(PLATEFORME, sombre)}
         // Android (Material 3) : la pastille ET ce qui se pose dessus. Poser l'une
         // sans l'autre, c'est le demi-réglage qui a fait disparaître l'icône active.
         indicatorColor={COULEURS_DE_BARRE.indicateur}
         iconColor={{
-          // D147 — la SEULE couleur de la barre qui suive le thème : elle repose sur
-          // son fond, que le système peint. Les trois autres sont des couleurs de
-          // MARQUE, posées sur la pastille mangue : `barre-native.ts` dit pourquoi.
+          // D249 — LES DEUX suivent le thème, et l'active suit AUSSI la plateforme.
+          // Ce commentaire disait « la SEULE couleur de la barre qui suive le
+          // thème » et c'était faux : `selected` recevait l'encre de la pastille
+          // mangue — une surface qu'iOS ne dessine pas. Résultat mesuré sur un
+          // iPhone : **1,11:1**, une icône noire sur une barre noire.
+          // *Une propriété qui vaut pour deux plateformes ne peut pas porter la
+          // justification d'une seule.*
           default: icôneAuRepos(sombre),
-          selected: COULEURS_DE_BARRE.icôneActive,
+          selected: icôneActive(PLATEFORME, sombre),
         }}
         // D109 bis — LE LIBELLÉ REPOSE SUR LE FOND, PAS SUR LA PASTILLE. Il
         // portait `icôneActive` (l'encre du mangue) : 1,15:1 en sombre, mesuré

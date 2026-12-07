@@ -36,7 +36,7 @@ export function BoutonActionFlottant({
       <Host matchContents>
         <FloatingActionButton onClick={onPress} containerColor={COULEURS_DE_BARRE.indicateur}>
           <FloatingActionButton.Icon>
-            <Icon source={PLUS} tint={COULEURS_DE_BARRE.icôneActive} size={24} />
+            <Icon source={PLUS} tint={COULEURS_DE_BARRE.encreSurPastille} size={24} />
           </FloatingActionButton.Icon>
         </FloatingActionButton>
       </Host>
