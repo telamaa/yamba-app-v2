@@ -42262,3 +42262,100 @@ autre chose que ce qu'elle annonce.
 | dette | mesure |
 |---|---|
 | **`apps/admin-ui` n'a aucune cible de test** | il est balayé par la fiche du site, ce qui est un pis-aller : une fiche qui garde un autre projet ne remplace pas un harnais. C'est l'« A223 du back-office », et c'est le dernier |
+
+# D252 — Le recensement des champs d'adresse (R16.1), et la seconde autocomplétion qu'il a trouvée — 09/12/2026
+
+## Pourquoi un recensement et pas un inventaire
+
+R16.1 demande *« l'inventaire de tous les champs d'adresse »*. Un inventaire écrit en prose
+est juste **le jour où on l'écrit** : le douzième champ ajouté la semaine suivante n'y figure
+pas, et rien ne le dit. Le livrable est donc un **recensement exécutable** — même forme que
+le recensement des modules purs (A224 lot 5) et celui des colonnes de page (D110) :
+
+> *Une liste de ce que personne ne surveille, pas un seuil de couverture.*
+
+Chaque point de saisie d'un lieu est soit **couvert** — il monte le composant partagé de son
+front, donc il hérite de l'autocomplétion **et** de la porte de saisie manuelle (D250) —
+soit **nommé** dans une table avec sa raison.
+
+## L'inventaire, MESURÉ
+
+| front | fichier | état |
+|---|---|---|
+| site | `components/search/CityAutocomplete.tsx` | **couvert** — c'est le composant partagé |
+| site | `components/carrier/CarrierOnboardingWizard.tsx` (KYC) | **couvert** |
+| site | `components/dashboard/sections/Profile.tsx` | **couvert** (monte le composant) |
+| site | `components/saved-routes/CreateSavedRouteModal.tsx` | **couvert** |
+| site | `components/search/SaisieManuelleDuLieu.tsx` | nommé — c'est le formulaire manuel lui-même |
+| site | `lib/places-relay.ts` | nommé — transport, aucun écran |
+| site | **`components/trips/create/AdresseDuLieu.tsx`** | **nommé — DETTE R16.2** |
+| site | **`components/trips/create/LocationCard.tsx`** | **nommé — monte le précédent** |
+| téléphone | `components/city-picker.tsx` (5 montages) | **couvert** — composant partagé |
+| téléphone | `components/saisie-manuelle-adresse.tsx` | nommé — le formulaire manuel |
+| téléphone | `lib/api/places.api.ts` | nommé — transport |
+| téléphone | `app/booking/payment/card.tsx` | nommé — **formulaire de TIERS** (`CardField` Stripe, `postalCodeEnabled={false}`), hors périmètre R16.1 |
+
+## Ce que le recensement a trouvé, et ce n'était pas le sujet
+
+**Le site a DEUX autocomplétions.** `AdresseDuLieu.tsx` (193 lignes) appelle le relais
+directement (`suggererDesLieux`, `detailDuLieu`) et **n'offre pas la porte de saisie
+manuelle**. Conséquence concrète : **le champ de lieu d'échange de la création de trajet
+n'a pas de saisie manuelle**, alors que R16.2 la veut toujours visible.
+
+Son en-tête dit pourquoi elle est née : *« premier appelant du relais serveur côté site »* —
+D233, **avant** que D247 ne fasse passer `CityAutocomplete` par le même relais. Et son
+commentaire affirme encore que *« `CityAutocomplete` charge la bibliothèque Google »*.
+
+> **Un repli dont la raison est le TRANSPORT disparaît avec le transport — et s'il survit,
+> il devient un mensonge.** (D247, mot pour mot, replayé six jours plus tard sur le fichier
+> voisin.)
+
+La dette est **nommée dans la table**, et une fiche exige que **les deux fichiers y
+figurent** : le jour où R16.2 les fera passer par le composant partagé, il faudra retirer
+les deux exceptions, et la fiche rougira si on en oublie une.
+
+## Le faux positif, payé et corrigé par le SENS
+
+Le premier jet signalait **quatre** fichiers qui ne capturent rien : `deal.types.ts`,
+`create-trip.types.ts`, `create-trip.reverse-mapper.ts`, `useUser.ts`. Ils **nomment**
+`streetLine1` sans jamais rendre de champ.
+
+Les inscrire en exceptions aurait « réglé » le rouge **en diluant la table**. Le détecteur
+distingue donc deux familles :
+
+| marque | où elle trahit une saisie |
+|---|---|
+| un **appel au relais** (`suggererDesLieux`, `suggestCities`, `detailDuLieu`) | partout, `.ts` comme `.tsx` |
+| un **nom de champ** (`streetLine1`, `postalCode`) | **seulement dans un `.tsx`**, c'est-à-dire un fichier qui rend |
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le
+> désactiver* (D110). **On vise le sens, pas la forme.**
+
+Quatre exceptions **inertes** ont également été retirées — les deux composants partagés
+(couverts par construction) et le module de règles pures. *Une exception inerte dilue la
+table et finit par faire lire les autres en diagonale.*
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| retrait de l'exception `AdresseDuLieu.tsx` | **2 fiches rouges sur 8** — l'orpheline **et** celle qui exige que la dette soit nommée |
+
+Les deux rouges sont justes : le fichier redevient orphelin, **et** la dette cesse d'être
+inscrite. *Un contre-essai qui rougit au bon endroit ET pour les bonnes raisons.*
+
+## Chiffres — MESURÉS
+
+| | |
+|---|---|
+| `recensement-des-champs-d-adresse.spec.ts` (**neuf**) | **8 fiches** |
+| points de saisie recensés | **12** (8 site, 4 téléphone) |
+| fichiers de produit modifiés | **0** |
+| dépendances ajoutées | **0** |
+
+## Dette NOMMÉE, non corrigée — et c'est R16.2
+
+| dette | mesure |
+|---|---|
+| **la seconde autocomplétion du site** | `AdresseDuLieu.tsx` + `LocationCard.tsx` : le lieu d'échange de la création de trajet n'offre pas la saisie manuelle. Le remède est de le faire passer par `CityAutocomplete`, ce qui est le travail de R16.2 |
+| **l'état de repos du site** | la liste ne s'ouvre que s'il y a quelque chose à montrer, donc la porte n'apparaît pas sur un champ vide (arbitrage laissé ouvert par D250) |
