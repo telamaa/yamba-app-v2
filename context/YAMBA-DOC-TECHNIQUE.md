@@ -42453,3 +42453,469 @@ dit où personne n'a regardé ; il ne remplace pas de regarder.*
 | pages du site | **46**, plus **20** domaines de composants |
 | proxys mesurés puis **jetés** | **2** |
 | fichiers de produit modifiés | **0** |
+
+# D254 — Cloisonner les données locales par membre (R00.5) — 09/12/2026
+
+## La mesure d'abord, et elle a réduit le périmètre de moitié
+
+L'utilisateur a tranché le 09/12 : **cloisonner par utilisateur**, là où D170 avait choisi
+l'effacement total. Première commande du lot, avant toute ligne :
+
+```sh
+# les douze mémoires du registre d'oubli du téléphone, une par une
+grep -loE 'AsyncStorage|SecureStore' apps/mobile/src/lib/<mémoire>.ts
+```
+
+**Onze des douze sont en mémoire de PROCESSUS.** Elles meurent avec l'app, et le nettoyage
+les couvre déjà : les cloisonner serait du **coût sans effet**. Ce qui persiste sur le
+téléphone est un réglage d'appareil, une sentinelle de verrou et le jeton de session —
+**aucune donnée de membre**.
+
+> *Un arbitrage s'applique là où il a un objet ; l'appliquer partout serait obéir sans
+> comprendre.*
+
+## Le défaut vivant était sur le site — et D170 l'avait prédit sur lui-même
+
+D170 efface une **liste de clés fixes**. Trois familles du site **construisent** la leur :
+
+| famille | forme |
+|---|---|
+| dossier de paiement en attente | `yamba.booking.pendingPayment:<tripId>` |
+| brouillon et étape de réservation | la clé est un paramètre du hook |
+| état de formulaire | `yamba:form:<clé>` |
+
+**Aucune ne figurait dans la liste.** Elles survivaient donc à la déconnexion : sur le même
+onglet, B relisait le dossier de paiement ou le brouillon de A, pour le même trajet.
+
+Et le module portait déjà la phrase :
+
+> *« Une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas. »*
+> **La dix-neuvième était déjà là.**
+
+## Le remède : un espace de noms, pas une liste
+
+Toute donnée de membre vit sous `u:<id>:`. Trois effets, et le deuxième est le vrai gain :
+
+1. **B ne peut pas LIRE A**, même si une clé de A survit — il ne la cherche jamais ;
+2. **l'effacement devient un balayage de PRÉFIXE** : la clé écrite demain est couverte sans
+   que personne l'inscrive nulle part ;
+3. **A retrouve ses brouillons** en revenant, ce que l'effacement total interdisait.
+
+Le module `lib/cloisonnement-par-membre.ts` est **pur, zéro import** : il décide des noms, il
+ne touche à aucun stockage. Ce sont les hooks qui lisent et écrivent, parce qu'eux seuls
+connaissent le membre — *et une fonction qui répond à une question n'écrit jamais* (CQS, le
+défaut de D83).
+
+## Le piège que le cloisonnement naïf aurait créé
+
+**On peut commencer une réservation en visiteur et se connecter au milieu du tunnel.** Ranger
+sous `u:anonyme:` et s'arrêter là **jetterait** le brouillon au moment précis où la personne
+s'engage.
+
+D'où la **migration à l'arrivée** (`clesAMigrer`), avec une règle : *ce que le membre avait
+déjà gagne* — c'est le plus récent, et une migration qui écrase ce qu'elle trouve est une
+perte.
+
+> **Un rangement qui perd ce qu'il range n'en est pas un.**
+
+## Le défaut que ce lot a INTRODUIT, trouvé et corrigé dans la même passe
+
+L'effet de reprise après un retour de Stripe tourne **au montage** — donc **avant** que
+`/auth/me` ait répondu. `idMembre` y valait `null` : la **lecture** visait l'espace anonyme,
+l'**écriture** celui du membre, et **la reprise d'un paiement autorisé aurait été
+silencieusement perdue**.
+
+```tsx
+if (membreEnCours) return;   // on n'ouvre pas le dossier avant de savoir à qui il est
+```
+
+> *Un cloisonnement introduit une question que le code n'avait pas à se poser avant :
+> « sais-je déjà de qui il s'agit ? »*
+
+## Une zone sans fiches, révélée en passant
+
+`pending-payment.ts` décide si un paiement **déjà autorisé** est repris après un retour de
+Stripe. Mesuré au `grep` : **aucune fiche**. Neuf la couvrent maintenant, dont **quatre qui
+épinglent les gardes d'ORIGINE** (péremption, mauvais trajet, stockage absent) — *un lot qui
+range ne doit pas déplacer une décision au passage.*
+
+## La garde, qui empêche la vingtième clé
+
+Un recensement exige que **toute écriture persistante** des deux fronts passe par
+`cleCloisonnee`, ou soit **nommée** avec sa raison :
+
+| front | écrivains | nommés |
+|---|---|---|
+| site | 12 | **11** (jetons de session, parcours antérieurs à l'existence d'un compte, propriétés de l'appareil) |
+| téléphone | 3 | **3** (réglage d'appareil, sentinelle de verrou, jeton de session) |
+
+Une raison est une **propriété**, jamais un coût (D109). Et la fiche du téléphone **compte**
+ses trois écrivains : un quatrième devra passer par là.
+
+## Ce qui reste hors de tout espace — liste FERMÉE
+
+`theme`, `lang`, `yamba_consent` : propriétés de l'**appareil** (arbitrage D147). *Se
+déconnecter ne change pas l'apparence du navigateur qu'on tient*, et un refus de mesure
+d'audience oublié reposerait une question qu'un refus interdit.
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| une écriture `localStorage.setItem` **nue** ajoutée dans `src/lib` | **1 fiche rouge sur 6**, nommant le fichier |
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| `cloisonnement-par-membre.spec.ts` (**neuf**) | — | **19** |
+| `pending-payment.spec.ts` (**neuf**) | — | **9** |
+| `arrivee-du-membre.spec.ts` (**neuf**) | — | **7** |
+| `recensement-des-stockages.spec.ts` (**neuf**) | — | **6** |
+| fichiers de produit touchés | | **6** |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE
+
+| dette | mesure |
+|---|---|
+| **le téléphone n'a rien à cloisonner** | onze mémoires sur douze sont en RAM, et les trois écritures persistantes sont d'appareil ou de session. La garde l'exigera le jour où une donnée de membre y persistera |
+| **l'écriture avant que le membre soit connu** | un formulaire rempli dans la première seconde écrit dans l'espace anonyme, puis migre à la connexion. Correct, mais c'est un aller-retour que seul un `Suspense` sur `/auth/me` supprimerait |
+
+# D255 — La capacité a enfin une borne, et deux « défauts » n'existaient pas (R14.1) — 09/12/2026
+
+## Trois défauts annoncés, un seul réel — et le dire fait partie du lot
+
+| annoncé | verdict **mesuré** |
+|---|---|
+| ① le serveur n'a **aucun maximum** sur `capacityKg` | **VRAI** — `z.number().positive()` acceptait 900 kg |
+| ② le serveur ne vérifie pas que le colis **tient** dans la capacité | **FAUX** — `booking-request.ts:192` : `reservedKg: { lte: trip.capacityKg - kg }` |
+| ③ le colis de référence de 2 kg n'est pas annoncé comme un exemple | **FAUX** — « **Un colis de 2 kg** coûtera … à l'Expéditeur, commission comprise » |
+
+> *Un diagnostic annoncé avant mesure est une hypothèse ; l'écrire au registre après mesure
+> est ce qui empêche de le réinventer.*
+
+**Et l'incohérence « 2 kg vs 20 kg » n'en était pas une.** Trois grandeurs portaient trois
+vocabulaires légitimes :
+
+| grandeur | bornes | valeurs d'usage | sens |
+|---|---|---|---|
+| capacité du Voyageur | 2 → 30 | 5, 10, 12, 23 | des **franchises de bagage** |
+| colis de l'Expéditeur | 0,5 → 30 | 1, 2, 5, 10, 20 | des **tailles d'envoi** |
+| référence du moteur de prix | 2 (D33) | — | un **prix d'exemple** |
+
+Confondre les trois était l'erreur du premier diagnostic.
+
+## La borne vit dans un fichier SANS aucun import
+
+`packages/libs/api-contracts/src/trip/capacite.ts` — sur le modèle de `locale.ts` et
+`theme.ts`. Trois lecteurs, trois besoins :
+
+| lecteur | comment |
+|---|---|
+| **le serveur** | `z.number().min(MIN_CAPACITY_KG).max(MAX_CAPACITY_KG)` dans `trip.schema.ts` |
+| **le site** | un alias dédié `@packages/api-contracts/trip-capacite`, **sans embarquer zod** dans le bundle |
+| **le téléphone** | garde sa copie (son programme Metro ne déclare pas le contrat, A223) + **une fiche qui compare** |
+
+`trip.schema.ts` la ré-exporte pour que `@packages/api-contracts` continue de la servir d'un
+bloc.
+
+## Le piège payé : une ré-exportation crée une dépendance d'ORDRE
+
+`trip-pricing.schema.ts` lisait la borne **via** `trip.schema`. À l'évaluation, la constante
+valait `undefined` — la génération OpenAPI jetait :
+
+```
+TypeError: Cannot read properties of undefined (reading 'MIN_CAPACITY_KG')
+```
+
+> **On lit la SOURCE, jamais la ré-exportation.** Un `export { … } from` est résolu plus tard
+> que l'`import` qui en dépend.
+
+## Les valeurs, choisies contre les données
+
+Mesuré **avant** de borner :
+
+```
+trajets: 54 | avec capacité: 29 | max observé: 23 | au-dessus de 30 kg: 0
+```
+
+- **30 kg** : la valeur que les deux fronts portaient déjà, au-dessus de la plus grande
+  franchise en soute (23 kg). **Aucun trajet existant n'est invalidé.**
+- **2 kg** : en dessous, le plancher de facturation (2,3 kg, D81) dépasserait la capacité
+  entière — le Voyageur publierait une offre qu'aucun colis ne peut remplir.
+
+## Le troisième défaut, le vrai, trouvé par la fiche neuve
+
+```ts
+rameneCapacite(NaN)   // → NaN
+```
+
+`Math.min(Math.max(NaN, min), max)` ne borne **rien** : **toute comparaison avec `NaN` est
+fausse**. La valeur partait donc au serveur, qui la refuse — et le Voyageur lisait un refus
+sans savoir ce qu'il avait fait.
+
+C'est `formatExpiresIn` d'A224 lot 3 **replayé sur un bornage**. Le repli est le **minimum**,
+seule valeur dont on soit sûr qu'elle est recevable.
+
+## Une fiche a rougi au déménagement, et c'était la bonne question
+
+`publish-pricing.spec.ts` épinglait les **littéraux** du site (`min: 2, max: 30`), disparus au
+profit du contrat.
+
+> *Un rouge au déménagement est une bonne question, pas une corvée* (D247).
+
+Elle a été **réécrite pour suivre la chaîne** : le site doit désormais **nommer** les
+constantes du contrat et ne plus porter aucun nombre pour ces deux bornes. Le **pas** reste
+comparé littéralement — il décrit un geste d'interface, pas une règle métier.
+
+## Les cinq OpenAPI
+
+```diff
+-  "exclusiveMinimum": 0
++  "minimum": 2,
++  "maximum": 30
+```
+
+Cinq fois, une par service, parce que le contrat est partagé. **Rien d'autre n'a bougé** —
+vérifié au `git diff --numstat` : 10 ajouts et 5 retraits par fichier.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `trip.schema.spec.ts` | 14 | **19** |
+| `capacite-bornee.spec.ts` (téléphone, **neuf**) | — | **3** |
+| `publish-pricing.spec.ts` | 22 | **23** (une fiche réécrite, une ajoutée) |
+| défauts réels corrigés | | **2** — la borne absente, et le `NaN` qui s'échappait |
+| défauts annoncés **inexistants** | | **2**, écrits au registre |
+
+# D256 — « Je n'ai pas pu demander » n'est pas « il n'y a personne » (R18) — 09/12/2026
+
+## Le retour portait son propre diagnostic
+
+> *« Quand je recharge l'appli il me propose de me connecter, ce que je ne fais pas, mais
+> pourtant je reste connecté à la précédente session. »*
+
+Les deux faits **coexistent** : l'écran de connexion s'affiche **et** la session est vivante.
+Ce n'est donc pas une session perdue — c'est une **conclusion prise avant de savoir**.
+
+## Le premier coupable, en une ligne
+
+```ts
+const sessionUser = hasSession ? await me().catch(() => null) : null;
+setStatus(sessionUser !== null ? 'authenticated' : 'anonymous');
+```
+
+`.catch(() => null)` avale **toute** panne — réseau pas encore prêt après un rechargement,
+500, délai dépassé — et conclut « anonyme », ce qui déclenche la redirection vers l'accueil
+visiteur. Les jetons, eux, restent valides : **d'où la seconde moitié du retour**.
+
+## Le second coupable est pire, et son commentaire disait le contraire de son code
+
+```ts
+} catch {
+  // Panne réseau : on n'invalide PAS la session (le refresh resservira),
+  return false;
+}
+```
+
+…et `refreshSession` faisait, sur ce même `false` :
+
+```ts
+if (!ok) { await clearTokens(); laSessionEstPerdue(); }
+```
+
+**Une coupure réseau détruisait une session valide.**
+
+> *Une intention n'est pas une garde* (D246, mot pour mot).
+
+## La règle est celle du relais de lieux, transposée
+
+Le dépôt avait déjà tranché deux fois que *« indisponible » n'est pas « aucun résultat »*
+(D246, D247). Une session se décide pareil :
+
+| ce qu'on sait | issue | pourquoi |
+|---|---|---|
+| aucun jeton | **anonyme** | certitude : personne ne s'est connecté |
+| le serveur répond 401 / 403 | **anonyme** | une réponse, pas un silence |
+| le serveur ne répond pas (réseau, 5xx, corps illisible) | **indéterminée** | on n'a pas pu demander |
+
+Et une issue indéterminée **ne route nulle part**.
+
+## Trois issues partout où il y en avait deux
+
+| fonction | avant | après |
+|---|---|---|
+| `doRefresh` | `boolean` | `ok \| refuse \| injoignable` |
+| `refreshSession` | jetait les jetons sur chaque `false` | les jette **seulement** sur `refuse` |
+| `bootstrapSession` | `boolean` | `restauree \| aucune \| injoignable` |
+
+**Un 200 sans jetons est `injoignable`, pas `refuse`** : le serveur n'a pas dit que le jeton
+était invalide, il a mal répondu. *On ne détruit une session que sur une phrase, jamais sur un
+bredouillement.*
+
+## Comment distinguer un refus d'un silence sans élargir une signature de plus
+
+Après un **refus**, `refreshSession` a jeté les jetons. Après un **silence**, il les garde.
+Donc `bootstrapSession` relit simplement le trousseau :
+
+```ts
+return (await getRefreshToken()) === null ? 'aucune' : 'injoignable';
+```
+
+> *Lire l'effet plutôt qu'ajouter un canal* : un troisième paramètre de retour aurait traversé
+> deux fonctions pour dire ce que l'état dit déjà.
+
+## La reprise est courte, bornée, et ne retarde aucun refus
+
+Deux reprises : **300 ms, 900 ms**. Le cas visé est un réseau pas encore prêt au
+rechargement, pas une panne durable — marteler est le travail du disjoncteur.
+
+Une fiche **plafonne la somme à 1,5 s** : *un repli qui attend trois secondes au démarrage
+coûte plus cher que le défaut qu'il corrige.* Et **R18.6 est tenu par l'issue, non par le
+délai** : un 401 conclut immédiatement, sans passer par aucune reprise.
+
+**Reprises épuisées — arbitrage assumé** : on conclut « anonyme » **mais sans toucher aux
+jetons**. Le pire cas devient une connexion proposée en vain, au lieu d'une session détruite ;
+rester sur l'écran d'amorce ferait d'une coupure réseau un blocage total.
+
+## Le balayage a trouvé six endroits sans garde et ZÉRO défaut
+
+Six tests de `status !== 'authenticated'` n'ont aucune garde `loading`, dont **deux qui
+poussent vers `/login`**. Aucun n'est atteignable : `_layout.tsx` pose un **voile plein
+écran** pendant `'loading'`, `pointerEvents: 'auto'`, `zIndex: 10`.
+
+> **Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.**
+
+D'où une fiche qui épingle **le voile** — pas les six consommateurs. La retirer rendrait les
+six atteignables d'un coup.
+
+## Ma propre fiche a été trop large, et le mesurer valait la peine
+
+Elle interdisait `me().catch(() => null)` dans tout le fichier. Le motif y existe **deux**
+fois, et la seconde est **voulue** — dans `signIn` : *« un échec ici ne casse PAS la
+connexion : on garde ce que le login a dit »*.
+
+> *Un balayage se cadre sur la RÉGION qu'il garde, pas sur le fichier qui la contient.*
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| `clearTokens()` remis dans la branche du **silence** | **1 fiche rouge sur 8**, la bonne |
+| le voile passé à `pointerEvents="none"` | **1 fiche rouge**, la bonne |
+
+Les deux ensemble : **2 rouges sur 8**, aucune autre.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `issue-de-la-session.spec.ts` (**neuf**) | — | **25** |
+| `ne-pas-conclure-avant-de-savoir.spec.ts` (**neuf**) | — | **8** |
+| fichiers de produit touchés | | **3** (`session-context`, `client`, `auth.api`) |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE
+
+| dette | mesure |
+|---|---|
+| **le jumeau du site (R18.4)** | non traité : `SessionExpiredGate` et le premier rendu du navigateur n'ont pas été audités. Le site n'a pas de trousseau asynchrone (les jetons sont en cookie), donc le mécanisme diffère — mais la question « conclut-il avant de savoir ? » se pose pareil |
+| **les reprises épuisées** | conclure « anonyme » sans jeter les jetons reste un arbitrage : une coupure longue au démarrage propose une connexion inutile |
+
+# D257 — Le jumeau du site avait le même défaut, et il détruisait plus que la tranquillité (R18.4) — 09/12/2026
+
+## Le défaut, mesuré
+
+```ts
+} catch (refreshError) {
+  refreshFailedAt = Date.now();
+  if (typeof window !== "undefined" && aEuUneSession()) {
+    oublierSession();
+    window.dispatchEvent(new CustomEvent("yamba:session-expired"));   // « ta session a expiré »
+  }
+```
+
+Ce `catch` attrapait **n'importe quel** échec du `POST /auth/refresh` — panne réseau, 500,
+requête abandonnée. Or les jetons du site vivent dans des **cookies** : ils survivaient à la
+fenêtre. **Un membre parfaitement connecté lisait qu'il ne l'était plus.**
+
+**Troisième occurrence de la même maladie** : D246 et D247 (le relais de lieux), D256 (la
+session du téléphone), et celle-ci.
+
+> *« Je n'ai pas pu demander » n'est pas « il n'y a personne ».*
+
+## La gravité était plus haute que prévu, parce que deux lots se croisent
+
+La fenêtre appelle `nettoyerLaSession`. Depuis **D254** (le même soir), ce nettoyage balaie
+**tout l'espace du membre** — préfixe `u:`. Donc avant ce correctif :
+
+> **Un simple hoquet réseau détruisait les brouillons de réservation du membre.**
+
+*Deux lots justes peuvent composer un défaut que ni l'un ni l'autre ne contient* — la leçon de
+D104, rejouée sur deux lots écrits le même jour.
+
+## La seconde moitié de R18.4 était déjà correcte, et c'est écrit
+
+`Header.tsx` affiche son **squelette** pendant `isLoading`, au lieu de « Connexion » :
+
+```tsx
+<div style={{ display: userState.isLoading ? "block" : "none" }}>   {/* squelette */}
+<div style={{ display: userState.isLoading ? "none" : "block" }}>   {/* le vrai en-tête */}
+```
+
+Il ne conclut donc **rien** avant de savoir. Rien ne l'y obligeait, et rien ne l'empêchait de
+changer — d'où une fiche qui **épingle du code déjà juste**, pour la même raison que le voile
+d'amorce du téléphone :
+
+> *Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.*
+
+## La règle vit en deux copies, et la fiche les compare sans les confondre
+
+Les deux fronts ne peuvent pas s'importer (D93), donc la règle est **dupliquée** — comme
+`parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
+
+Mais les copies **diffèrent légitimement** : le site doit reconnaître la forme d'axios
+(`error.response.status`), le téléphone la forme plate. La fiche de parité ne compare donc
+**ni les octets ni les sorties** :
+
+| ce qu'elle compare | comment |
+|---|---|
+| la **liste des codes de refus** | lue dans la source du téléphone au `readFileSync`, jamais recopiée |
+| la **décision** sur une table de cas | dix cas partagés, dont un `status` en chaîne, un `0`, un objet sans statut |
+| la **table elle-même** | une fiche vérifie qu'elle contient **les deux familles** — une table qui n'aurait que des refus serait verte en ne distinguant rien |
+
+## Un contre-essai qui rougit deux fiches pour une injection est un couplage
+
+La fiche du disjoncteur comparait l'armement à la **position de la condition**. En retirant la
+condition, elle rougissait **par ricochet** — et le contre-essai ne disait plus « une
+injection, un rouge par sujet ».
+
+Elle s'ancre désormais sur le **premier `if (`** de la branche, qui existe quelle que soit la
+condition.
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| l'annonce remise sur n'importe quel échec | **1 fiche rouge sur 4** |
+| le squelette de l'en-tête masqué pendant le chargement | **1 rouge** |
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `issue-de-la-session.spec.ts` (site, **neuf**) | — | **15** |
+| `parite-de-l-issue-de-session.spec.ts` (**neuf**) | — | **12** |
+| `ne-pas-annoncer-avant-de-savoir.spec.ts` (**neuf**) | — | **4** |
+| fichiers de produit touchés | | **1** (`api-client.ts`) |
+| dépendances ajoutées | | **0** |
+
+## Ordre de fusion — à ne pas se tromper
+
+Cette branche est **empilée volontairement** sur celle de D256 : la fiche de parité lit le
+module du téléphone, qui n'existe que là. **Fusionner #599 avant cette PR.** L'empilement est
+**déclaré**, contrairement à celui de D254 sur D253, qui a été découvert après coup.

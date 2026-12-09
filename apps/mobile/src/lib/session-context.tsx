@@ -64,6 +64,7 @@ import '@/lib/payment-choice';
 import '@/lib/publish-draft';
 import '@/lib/search-draft';
 import '@/lib/welcome-state';
+import { delaiAvantLaReprise, issueDeLaSession } from '@/lib/issue-de-la-session'; // R18
 import {
   bootstrapSession,
   login,
@@ -119,13 +120,63 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const hasSession = await bootstrapSession();
-      const sessionUser = hasSession ? await me().catch(() => null) : null;
-      if (!cancelled) {
+      /**
+       * **R18 — ON NE CONCLUT PAS AVANT DE SAVOIR.** Cette restauration faisait :
+       *
+       *     const sessionUser = hasSession ? await me().catch(() => null) : null;
+       *     setStatus(sessionUser !== null ? 'authenticated' : 'anonymous');
+       *
+       * Le `.catch(() => null)` avalait **toute** panne et concluait « anonyme ».
+       * Au rechargement de l'app, le réseau n'est pas toujours prêt : l'écran de
+       * connexion s'affichait alors que les jetons étaient valides — d'où le
+       * retour *« il me propose de me connecter […] pourtant je reste
+       * connecté »*.
+       *
+       * Deux reprises courtes (300 ms, 900 ms) couvrent le cas visé. Un **refus**
+       * du serveur, lui, ne passe par aucune reprise : il conclut tout de suite
+       * (R18.6 — une session réellement expirée mène à l'écran de connexion sans
+       * attente perceptible).
+       */
+      for (let tentative = 0; ; tentative += 1) {
+        const demarrage = await bootstrapSession();
+        let echec: unknown | null = demarrage === 'injoignable' ? new Error('refresh injoignable') : null;
+        let sessionUser: SessionUser | null = null;
+        if (demarrage === 'restauree') {
+          try {
+            sessionUser = await me();
+          } catch (e) {
+            echec = e;
+          }
+        }
+        if (cancelled) return;
+
+        const issue = issueDeLaSession({ aUnJeton: demarrage !== 'aucune', echec });
+
+        if (issue === 'indeterminee') {
+          const delai = delaiAvantLaReprise(tentative);
+          if (delai !== null) {
+            await new Promise((resoudre) => setTimeout(resoudre, delai));
+            if (cancelled) return;
+            continue;
+          }
+          /**
+           * **REPRISES ÉPUISÉES, et ce qui suit est un ARBITRAGE assumé.** Il
+           * faut bien afficher un écran. On conclut « anonyme » — mais **sans
+           * toucher aux jetons** : au prochain démarrage, ou à la prochaine
+           * requête, la session repartira d'elle-même. *Le pire cas devient une
+           * connexion proposée en vain, au lieu d'une session détruite.*
+           *
+           * L'autre option — rester indéfiniment sur l'écran d'amorce — ferait
+           * d'une coupure réseau un blocage total : un remède plus coûteux que
+           * le défaut.
+           */
+        }
+
         setUser(sessionUser);
         setPreferredLocale(sessionUser?.preferredLocale ?? null);
         setThemeDuCompte(sessionUser?.themePreference ?? null);
-        setStatus(sessionUser !== null ? 'authenticated' : 'anonymous');
+        setStatus(issue === 'authentifiee' ? 'authenticated' : 'anonymous');
+        return;
       }
     })();
     return () => {

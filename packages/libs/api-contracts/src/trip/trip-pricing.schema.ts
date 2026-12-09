@@ -9,6 +9,11 @@
  * l'exécution côté trip-service (une seule source de vérité).
  */
 import { z } from "zod";
+// R14.1 — on lit la SOURCE, jamais la ré-exportation de `trip.schema` : un
+// `export { … } from` crée une dépendance d'ORDRE D'ÉVALUATION, et la constante
+// valait `undefined` au moment où ce schéma se construisait (mesuré : la
+// génération OpenAPI jetait « Cannot read properties of undefined »).
+import { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "./capacite";
 
 /** D14 — la famille répond à « qu'est-ce que c'est ? » (risque,
  *  conformité, protection) — plus jamais au prix. Liste FIGÉE CAT-02. */
@@ -73,7 +78,7 @@ export const tripPerKgPricingFields = {
   cabinBag12PriceCents: z.number().int().positive().nullish().meta({
     description: "PRC-04 — full 12kg cabin bag flat rate. Null = not offered",
   }),
-  capacityKg: z.number().positive().nullish().meta({
+  capacityKg: z.number().min(MIN_CAPACITY_KG).max(MAX_CAPACITY_KG).nullish().meta({
     description: "CAP-01/D19 — carrier declared capacity in kg (immutable after publication). Required alongside pricePerKgCents to publish PER_KG (gate A28)",
   }),
   familyConditions: z.array(TripFamilyConditionSchema).nullish().meta({

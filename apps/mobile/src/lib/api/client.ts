@@ -11,6 +11,7 @@
  * `details.code`, exposé tel quel dans `ApiError.code`.
  */
 import { currentLocale } from '@/i18n/locale-state';
+import { REFUS_DU_SERVEUR } from '@/lib/issue-de-la-session'; // R18
 
 import { apiBaseUrl } from './base-url';
 import {
@@ -84,9 +85,29 @@ function breakerOpen(): boolean {
   );
 }
 
-async function doRefresh(): Promise<boolean> {
+/**
+ * **R18 — TROIS ISSUES, PARCE QU'IL Y EN A TROIS.** Ce rafraîchissement rendait
+ * un booléen, et `refreshSession` jetait les jetons sur chaque `false`. Or son
+ * `catch` réseau portait ce commentaire : *« Panne réseau : on n'invalide PAS la
+ * session »* — **et le code faisait l'inverse**, parce qu'il rendait le même
+ * `false` qu'un refus.
+ *
+ * > *Une intention n'est pas une garde* (D246).
+ *
+ *   · `refuse`      — le serveur a répondu « non » (401, 403). Une réponse.
+ *   · `injoignable` — réseau coupé, 5xx, corps illisible. Un silence.
+ *   · `ok`          — de nouveaux jetons sont en place.
+ *
+ * Un **200 sans jetons** est `injoignable` et non `refuse` : le serveur n'a pas
+ * dit que le jeton était invalide, il a mal répondu. *On ne détruit une session
+ * que sur une phrase, jamais sur un bredouillement.*
+ */
+type IssueDuRafraichissement = 'ok' | 'refuse' | 'injoignable';
+
+async function doRefresh(): Promise<IssueDuRafraichissement> {
   const refreshToken = await getRefreshToken();
-  if (refreshToken === null) return false;
+  // Rien à rafraîchir : il n'y a pas de session à perdre.
+  if (refreshToken === null) return 'refuse';
 
   try {
     const response = await fetch(`${apiBaseUrl()}/auth/refresh`, {
@@ -97,17 +118,20 @@ async function doRefresh(): Promise<boolean> {
         'x-locale': currentLocale(),
       },
     });
-    if (!response.ok) return false;
+    if (!response.ok) {
+      return (REFUS_DU_SERVEUR as readonly number[]).includes(response.status)
+        ? 'refuse'
+        : 'injoignable';
+    }
 
     const body = (await response.json()) as { tokens?: SessionTokens };
-    if (!body.tokens) return false;
+    if (!body.tokens) return 'injoignable';
 
     await storeSessionTokens(body.tokens);
-    return true;
+    return 'ok';
   } catch {
-    // Panne réseau : on n'invalide PAS la session (le refresh resservira),
-    // mais le breaker évitera de marteler.
-    return false;
+    // Panne réseau : on n'invalide PAS la session — et depuis R18, c'est VRAI.
+    return 'injoignable';
   }
 }
 
@@ -118,16 +142,26 @@ export async function refreshSession(): Promise<boolean> {
 
   if (refreshInFlight === null) {
     refreshInFlight = doRefresh()
-      .then(async (ok) => {
-        if (!ok) {
+      .then(async (issue) => {
+        if (issue === 'injoignable') {
+          // **R18 — on arme le disjoncteur et on NE TOUCHE PAS aux jetons.**
+          // Le serveur n'a pas dit non : il n'a rien dit. Jeter la session ici
+          // déconnectait un membre parce que son réseau avait hésité une
+          // seconde — et c'est ce que le commentaire de `doRefresh` prétendait
+          // déjà ne pas faire.
+          lastRefreshFailureAt = Date.now();
+          return false;
+        }
+        if (issue === 'refuse') {
           lastRefreshFailureAt = Date.now();
           await clearTokens();
           // D142 1B — les jetons sont jetés ; il faut que l'APP l'apprenne.
           // Sans cette ligne, `SessionProvider` garde son `status` du montage
           // et l'app se croit connectée jusqu'au prochain démarrage.
           laSessionEstPerdue();
+          return false;
         }
-        return ok;
+        return true;
       })
       .finally(() => {
         refreshInFlight = null;

@@ -40000,3 +40000,559 @@ Si une seule avait rougi, il aurait fallu se demander laquelle des deux gardes n
   tables et ses quatre gardes.
 - Les autres recensements du dépôt, tous écrits pour la même raison : A224 lot 5 (modules
   purs), D110 (colonnes de page), D186 (couleurs), A226 (programmes de fiches).
+
+# D253 — Mesurer « retravaillé », ou l'inventaire qui n'est qu'une opinion
+
+> Chapitre du lot `chore/r15-1-inventaire-des-ecrans`, **écrit après coup** : le lot a été
+> livré avec deux documents cumulatifs sur trois, et la règle du dépôt en demande trois. *Un
+> oubli rattrapé se dit ; un oubli tu devient une habitude.*
+
+## 1. Une question qui n'a pas de réponse évidente
+
+« Quels écrans n'ont pas été retravaillés ? » Pour répondre, il faut d'abord **définir
+« retravaillé » de façon mesurable** — sinon l'inventaire classe des impressions.
+
+## 2. Premier proxy : la date de dernière touche
+
+```sh
+git log -1 --format=%ad --date=short -- <écran>
+```
+
+**Ne discrimine rien** : le plus ancien écran du téléphone datait de huit jours. Un chantier
+intense touche tout, donc la date ne distingue plus rien.
+
+## 3. Deuxième proxy : le nombre de fichiers du commit
+
+L'idée est bonne — un **balayage** touche beaucoup de fichiers, un lot **dédié** en touche peu.
+Donc pour chaque écran, on cherche le commit le plus **ciblé** parmi ceux qui l'ont touché.
+
+Et il est **faux au seuil** : à douze fichiers, le téléphone rend quinze écrans « jamais pris
+pour sujet », alors que D182 (treize fichiers) **est** le lot du Profil, D156 celui de la
+Sécurité, D209 celui des villes.
+
+> **Un seuil ne sait pas lire un sujet.**
+
+## 4. Et le même proxy sur le mauvais objet
+
+Appliqué aux `page.tsx` du site, il rend **32 pages sur 46**. Absurde : une page du site est
+une **enveloppe mince** qui délègue à un arbre de composants.
+
+> **Un proxy qui mesure le mauvais objet donne un chiffre juste sur une question fausse.**
+
+**Technique générale** : avant de croire un chiffre, demander *de quoi il est la mesure*. Ici
+la bonne unité n'était pas le fichier de route mais le **domaine de composants**.
+
+## 5. La mesure retenue, et ce qu'elle a coûté
+
+Le compte de fichiers **présélectionne**, le **sujet** du commit **tranche**. C'est-à-dire
+qu'une partie du travail reste humaine — et c'est écrit dans la décision, pour que personne ne
+croie qu'une fiche la tient.
+
+> *Toutes les mesures ne s'automatisent pas. Celle qui ne s'automatise pas doit dire qu'elle
+> ne s'automatise pas.*
+
+## 6. Le résultat convergeait, et c'est ce qui l'a rendu crédible
+
+Les écrans que personne n'avait jamais pris pour sujet étaient, **sur les deux fronts**, les
+écrans **légaux et d'aide**. Deux mesures indépendantes, un même résultat : c'est le signe
+qu'on mesure enfin quelque chose.
+
+## 7. Pour aller plus loin
+
+- La décision D253 au registre, et son § « ce que cet inventaire NE dit pas ».
+- Le recensement de D252, qui est l'inverse de celui-ci : **automatisable**, donc confié à une
+  fiche plutôt qu'à une relecture.
+
+# D254 — Cloisonner un stockage, et les trois questions que ça fait apparaître
+
+> Chapitre du lot `fix/r00-5-cloisonner-par-membre`. La technique est un **espace de noms**
+> sur des clés de stockage. L'enseignement est ailleurs : ce qu'un cloisonnement **révèle**,
+> et ce qu'il **casse** si on ne s'arrête pas pour y penser.
+
+## 1. Mesurer avant d'obéir
+
+La consigne était « cloisonner par utilisateur ». La première commande du lot a divisé son
+périmètre par deux :
+
+```sh
+grep -loE 'AsyncStorage|SecureStore' apps/mobile/src/lib/<mémoire>.ts
+# → 11 des 12 mémoires n'y figurent pas : elles sont en RAM
+```
+
+Cloisonner une mémoire de processus par utilisateur n'a **aucun effet** : elle meurt avec
+l'application. Le travail utile était ailleurs — sur le site.
+
+> **Un arbitrage s'applique là où il a un objet.** L'appliquer partout serait obéir sans
+> comprendre, et le code porterait un préfixe inutile que le prochain lecteur croirait
+> nécessaire.
+
+## 2. Une liste de clés ne peut nommer que ce qu'elle connaît
+
+Le module de nettoyage du site efface une liste fixe. Trois familles de données portent un
+nom **construit** :
+
+```
+yamba.booking.pendingPayment:<tripId>
+yamba:form:<clé>
+<clé du brouillon, paramètre du hook>
+```
+
+Aucune n'y figurait. Et le module portait la phrase qui le condamnait :
+
+> *« Une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas. »*
+
+**Concept général** : un effacement par **énumération** est faux dès qu'une clé est calculée.
+Un effacement par **préfixe** est juste pour toujours — il couvre la clé écrite demain.
+
+```ts
+export function clesAOublierAuDepart(toutes: readonly string[]): string[] {
+  return toutes.filter((cle) => estCloisonnee(cle));
+}
+```
+
+## 3. Le cloisonnement casse un parcours, et il faut le voir AVANT
+
+**On peut commencer une réservation sans compte, puis se connecter au milieu du tunnel.**
+Ranger les données du visiteur sous `u:anonyme:` et s'arrêter là jetterait son brouillon **au
+moment précis où il s'engage** — le pire moment du parcours.
+
+D'où la migration, avec une règle qui n'est pas évidente :
+
+```ts
+if (existantes.has(vers)) continue;   // ce que le membre avait déjà GAGNE
+```
+
+> **Un rangement qui perd ce qu'il range n'en est pas un.** Et *une migration qui écrase ce
+> qu'elle trouve est une perte, pas un déménagement.*
+
+## 4. La question que le code n'avait pas à se poser avant
+
+Le défaut que ce lot a **introduit**, trouvé dans la même passe :
+
+```tsx
+useEffect(() => {
+  const pending = readPendingPayment(idMembre, trip.tripId);   // ⛔ idMembre === null ici
+}, []);
+```
+
+Cet effet tourne **au montage**, donc avant que `/auth/me` ait répondu. Avant le
+cloisonnement, la clé était la même pour tous : le moment n'importait pas. Après, lire trop
+tôt vise **l'espace anonyme** alors que l'écriture visera celui du membre — et la reprise d'un
+paiement autorisé disparaît en silence.
+
+```tsx
+if (membreEnCours) return;   // on n'ouvre pas le dossier avant de savoir à qui il est
+```
+
+> **Un cloisonnement introduit une question que le code n'avait pas à se poser :
+> « sais-je déjà de qui il s'agit ? »** Elle se pose à **tout** code qui lit un stockage au
+> montage.
+
+**Technique générale** : quand une donnée devient dépendante d'une identité asynchrone, tout
+lecteur synchrone devient suspect. Cherchez les `useEffect(..., [])` qui lisent.
+
+## 5. Où mettre le préfixe : au stockage, jamais chez l'appelant
+
+Trois familles, six points d'appel. La tentation est de faire traverser l'identifiant par les
+signatures. On l'a fait **une seule fois** — pour `pending-payment.ts`, qui n'est pas un hook
+— et avec un paramètre **obligatoire** :
+
+```ts
+export function savePendingPayment(idMembre: string | null, p: …): void
+```
+
+> **Un paramètre que l'on peut omettre est un paramètre qu'un appelant omettra** — et ici
+> l'omission rendrait la clé partageable, donc le défaut silencieusement rouvert. Un visiteur
+> passe `null`, ce qui est explicite.
+
+Pour les deux autres familles, le préfixe est posé **dans les hooks internes**
+(`usePersistedFormState`, `usePersistedStep`) : les deux écrans appelants n'ont rien à savoir,
+et aucun futur appelant ne peut l'oublier. *C'est D105 et D110 appliqués à une clé de
+stockage.*
+
+## 6. Ce qu'un lot révèle en passant
+
+`pending-payment.ts` décide si un paiement **déjà autorisé** est repris. Mesuré au `grep` :
+**aucune fiche**. Le lot en ajoute neuf, dont **quatre sur les gardes d'origine** —
+péremption, mauvais trajet, stockage absent.
+
+> *Un lot qui range ne doit pas déplacer une décision au passage* : sans ces quatre fiches,
+> rien ne dirait que le cloisonnement n'a pas changé la règle de péremption.
+
+## 7. Et la garde qui empêche la vingtième clé
+
+```ts
+const orphelins = ecrivains.filter((e) => !e.cloisonne && !nommes.includes(e.fichier));
+```
+
+Toute écriture persistante des deux fronts passe par `cleCloisonnee` ou est **nommée** avec sa
+raison. Onze exceptions côté site — jetons de session, parcours antérieurs à l'existence d'un
+compte, propriétés de l'appareil — et trois côté téléphone, **comptées** : un quatrième
+écrivain devra passer par là.
+
+## 8. Pour aller plus loin
+
+- `apps/user-ui/src/lib/cloisonnement-par-membre.ts` — le module pur et ses cinq décisions.
+- `arrivee-du-membre.spec.ts` — le geste, éprouvé sur un faux magasin plutôt que sur des noms.
+- Les autres recensements : A224 lot 5, D110, D252 (champs d'adresse), D251 (perte de focus).
+
+# D255 — Trois grandeurs qui se ressemblent, et une ré-exportation qui arrive trop tard
+
+> Chapitre du lot `fix/r14-1-la-capacite-a-une-borne`. Deux enseignements de **méthode** —
+> annoncer un défaut avant de l'avoir mesuré, et distinguer trois grandeurs homonymes — et un
+> enseignement **technique** rare : une ré-exportation crée une dépendance d'ordre
+> d'évaluation.
+
+## 1. Annoncer trois défauts, en mesurer un
+
+J'avais annoncé trois défauts. La mesure en a confirmé **un** :
+
+| annoncé | mesuré |
+|---|---|
+| le serveur n'a aucun maximum sur la capacité | **vrai** |
+| le serveur ne vérifie pas que le colis tient dans la capacité | **faux** — la garde existe, avec le piège Prisma A34 nommé à côté |
+| le colis de référence n'est pas annoncé comme un exemple | **faux** — la chaîne i18n le dit mot pour mot |
+
+> **Un diagnostic annoncé avant mesure est une hypothèse.** La discipline n'est pas de ne
+> jamais se tromper : c'est de **mesurer avant de corriger**, et d'**écrire** ce que la mesure
+> a démenti — sinon la même hypothèse revient dans six mois avec la même assurance.
+
+## 2. Trois grandeurs homonymes : le piège de « kg »
+
+Le rapport parlait d'une incohérence « 2 kg vs 20 kg ». Trois grandeurs portaient ces
+nombres :
+
+| grandeur | qui la déclare | vocabulaire |
+|---|---|---|
+| **capacité** | le Voyageur | des franchises de bagage : 5, 10, 12, 23 |
+| **colis** | l'Expéditeur | des tailles d'envoi : 1, 2, 5, 10, 20 |
+| **référence** | le moteur de prix | 2 kg, pour afficher un prix d'exemple |
+
+Les trois s'affichent en kilos, sur des écrans voisins. **Aucune incohérence** : trois
+vocabulaires, trois acteurs.
+
+**Technique générale** : devant deux nombres de même unité qui « devraient » coïncider,
+demandez d'abord **qui déclare quoi**. Une unité partagée n'est pas une grandeur partagée.
+
+## 3. Où poser une borne pour qu'elle soit lue par trois étages
+
+Le serveur doit l'**appliquer**, les deux fronts doivent la **montrer**. Et :
+
+- `trip.schema.ts` importe `zod` : le navigateur n'a rien à faire avec, donc on n'y met pas
+  la borne ;
+- le téléphone **ne peut pas** importer le contrat du tout (son programme Metro ne le déclare
+  pas, A223) ;
+- recopier le nombre trois fois est le défaut que ce dépôt poursuit depuis D105.
+
+La réponse est un fichier **sans aucun import** :
+
+```ts
+// packages/libs/api-contracts/src/trip/capacite.ts
+export const MIN_CAPACITY_KG = 2;
+export const MAX_CAPACITY_KG = 30;
+```
+
+Le serveur l'importe par le contrat, le site par un **alias dédié** (le motif de `locale.ts`
+et `theme.ts`), le téléphone en garde une copie **sous garde** : une fiche de son programme de
+tests lit le contrat — ce que son programme d'écrans ne peut pas faire — et refuse la
+divergence.
+
+## 4. Le piège technique : `export … from` arrive trop tard
+
+Pour que `@packages/api-contracts` continue de servir la borne d'un bloc, `trip.schema.ts` la
+**ré-exporte** :
+
+```ts
+export { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "./capacite";
+```
+
+Et un module voisin l'a lue **par cette ré-exportation** :
+
+```ts
+import { MAX_CAPACITY_KG } from "./trip.schema";   // ⛔
+// TypeError: Cannot read properties of undefined (reading 'MIN_CAPACITY_KG')
+```
+
+Un `export { … } from` est une **liaison résolue à l'évaluation du module**, et le module qui
+en dépend peut s'évaluer avant. La constante valait `undefined` au moment exact où le schéma
+se construisait — un `.min(undefined)` silencieux jusqu'à la génération OpenAPI.
+
+> **On lit la SOURCE, jamais la ré-exportation.** La ré-exportation est un service rendu aux
+> appelants EXTERNES ; à l'intérieur du paquet, on importe le fichier.
+
+## 5. `NaN` traverse tous les bornages
+
+La fiche neuve a trouvé un défaut en trois lignes :
+
+```ts
+rameneCapacite(NaN)   // → NaN
+```
+
+```ts
+const borne = Math.min(Math.max(valeur, min), max);   // NaN traverse
+```
+
+**Toute comparaison avec `NaN` est fausse**, donc `Math.max(NaN, 2)` rend `NaN`, et
+`Math.min(NaN, 30)` aussi. Aucun bornage ne s'applique.
+
+C'est `formatExpiresIn` d'A224 lot 3, replayé sur un bornage. Le remède :
+
+```ts
+if (!Number.isFinite(valeur)) return min;
+```
+
+Et le repli est le **minimum** — la seule valeur dont on soit sûr qu'elle soit recevable.
+*Un repli doit être une valeur valide, pas une valeur neutre.*
+
+## 6. Un rouge au déménagement se réécrit, il ne se supprime pas
+
+Une fiche existante épinglait les **littéraux** du site (`min: 2, max: 30`). Ils ont disparu.
+
+La mauvaise réaction est de supprimer l'assertion. La bonne suit la chaîne par ce que chaque
+étage **émet** :
+
+```ts
+expect(tranche).toContain('MIN_CAPACITY_KG');
+expect(tranche).not.toMatch(/min:\s*[0-9]/);   // plus aucun nombre en dur
+```
+
+Et le **pas** (`step`) reste comparé littéralement : il décrit un **geste d'interface**, pas
+une règle métier, donc il n'a rien à faire dans le contrat. *Toutes les constantes voisines
+n'ont pas le même domicile.*
+
+## 7. Pour aller plus loin
+
+- `packages/libs/api-contracts/src/trip/capacite.ts` et ses deux lecteurs aliasés.
+- `apps/mobile/src/lib/capacite-bornee.spec.ts` — la garde de la copie.
+- Les autres bornes du dépôt et leurs domiciles : `parcel-weight.ts` (le colis),
+  `pricing/index.ts` (le plancher de facturation, D81), `price-gauge.ts` (le marché).
+
+# D256 — Conclure sur un silence, ou le même défaut pour la troisième fois
+
+> Chapitre du lot `fix/r18-ne-pas-conclure-avant-de-savoir`. La technique est simple — un
+> type à trois valeurs au lieu d'un booléen. **L'enseignement est que ce dépôt a payé la même
+> erreur trois fois**, sur trois sujets qui n'ont rien à voir, et qu'il faut savoir la
+> reconnaître.
+
+## 1. Un booléen qui répond à deux questions
+
+```ts
+async function doRefresh(): Promise<boolean>
+```
+
+Ce `false` disait **deux choses incompatibles** : « le serveur a refusé ce jeton » et « je
+n'ai pas pu joindre le serveur ». L'appelant en tirait une seule conclusion — jeter les
+jetons — donc il avait tort la moitié du temps.
+
+> **Un type à deux valeurs pour trois situations force l'appelant à deviner**, et il devinera
+> la plus destructrice, parce que c'est elle qui ressemble à de la prudence.
+
+## 2. La troisième occurrence du MÊME défaut
+
+| lot | ce qui était confondu |
+|---|---|
+| **D246** | `indisponible` (le relais n'a pas répondu) et **liste vide** (aucun lieu ne correspond) |
+| **D247** | la moitié restante du même défaut, sur l'autre front |
+| **D256** | **session expirée** (le serveur a dit non) et **session non vérifiable** (il n'a rien dit) |
+
+Trois sujets sans rapport, une seule maladie : **traiter un silence comme une réponse**.
+
+**Technique générale** : devant tout `catch` qui produit une valeur de repli, demander
+*« cette valeur signifie-t-elle "j'ai la réponse" ou "je n'ai pas pu demander" ? »* Si les
+deux, il manque un état.
+
+## 3. Le commentaire qui dit l'inverse du code
+
+```ts
+} catch {
+  // Panne réseau : on n'invalide PAS la session (le refresh resservira),
+  return false;        // ← et l'appelant, lui, invalide
+}
+```
+
+Le commentaire énonçait la **bonne** règle. Il était faux depuis le jour où il a été écrit,
+parce qu'il décrivait une intention que rien n'appliquait.
+
+> *Une intention n'est pas une garde* (D246). Et un commentaire juste à côté d'un code faux
+> est **pire** qu'un code faux tout seul : il rassure le relecteur.
+
+## 4. Lire l'effet plutôt qu'ajouter un canal
+
+Après le correctif, `bootstrapSession` devait distinguer un refus d'un silence. La solution
+évidente est de faire remonter la raison à travers deux fonctions. La solution retenue est
+plus courte :
+
+```ts
+if (await refreshSession()) return 'restauree';
+return (await getRefreshToken()) === null ? 'aucune' : 'injoignable';
+```
+
+Parce que `refreshSession` **jette les jetons sur un refus et les garde sur un silence**,
+leur présence **est** la réponse.
+
+> *Lire l'effet plutôt qu'ajouter un canal* — à condition que l'effet soit garanti par une
+> fiche, sinon c'est une devinette. Ici, deux fiches le garantissent.
+
+## 5. Une reprise se borne, et son coût se mesure contre le défaut
+
+```ts
+export const DELAIS_DE_REPRISE_MS = [300, 900] as const;
+```
+
+Et une fiche plafonne leur somme :
+
+```ts
+expect(DELAIS_DE_REPRISE_MS.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1500);
+```
+
+> *Un repli qui attend trois secondes au démarrage coûte plus cher que le défaut qu'il
+> corrige.*
+
+Point subtil : l'exigence « une session expirée mène à la connexion **sans attente
+perceptible** » n'est pas tenue par le délai, elle est tenue par **l'issue** — un 401 conclut
+« anonyme » tout de suite et ne passe par aucune reprise. *Une exigence de temps se garantit
+par un chemin, pas par un chronomètre.*
+
+## 6. Six endroits sans garde, zéro défaut : la protection était ailleurs
+
+Le balayage a trouvé six tests de `status !== 'authenticated'` sans garde `loading`, dont deux
+qui poussent vers `/login`. Aucun n'est atteignable, parce que `_layout.tsx` pose un voile
+plein écran pendant `'loading'` avec `pointerEvents: 'auto'`.
+
+La bonne réaction n'est pas d'ajouter six gardes redondantes. C'est d'**épingler le voile** :
+
+```ts
+expect(layout).toMatch(/pointerEvents=\{status === 'loading' \? 'auto' : 'none'\}/);
+```
+
+> **Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.** Six gardes locales auraient ajouté du bruit ; une fiche sur le voile dit
+> *pourquoi* les six vont bien.
+
+## 7. Et ma fiche était trop large
+
+Premier jet : interdire `me().catch(() => null)` dans tout le fichier. Rouge immédiat — le
+motif y existe **deux** fois, et la seconde est voulue (dans `signIn`, où l'échec d'un
+enrichissement ne doit pas casser une connexion réussie).
+
+> *Un balayage se cadre sur la RÉGION qu'il garde, pas sur le fichier qui la contient.* Et
+> une tranche prouve ses bornes (D98) avant d'affirmer quoi que ce soit.
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/src/lib/issue-de-la-session.ts` — le module pur, ses trois issues et ses
+  délais.
+- Les deux lots de la même famille : D246 et D247 (`indisponible` ≠ liste vide).
+- `apps/mobile/src/lib/api/client.ts` — le disjoncteur de 30 s, qui reste le bon outil contre
+  le martèlement : la reprise de R18 ne le remplace pas, elle le complète.
+
+# D257 — Comparer deux copies d'une même règle sans les confondre
+
+> Chapitre du lot `fix/r18-4-le-jumeau-du-site`. La correction tient en une condition ajoutée.
+> **Les enseignements sont ailleurs** : comment comparer deux implémentations qui doivent
+> différer, et pourquoi un contre-essai qui rougit deux fois est moins bon qu'un qui rougit
+> une fois.
+
+## 1. Le même défaut, pour la troisième fois
+
+| lot | ce qui était confondu |
+|---|---|
+| D246, D247 | le relais « indisponible » et « aucun lieu ne correspond » |
+| D256 | la session « expirée » et « non vérifiable » (téléphone) |
+| **D257** | la même chose, sur le site |
+
+Quand une maladie revient trois fois, le réflexe utile n'est pas de corriger plus vite : c'est
+de **chercher ses autres nids**. Ici le nid a été trouvé parce que D256 avait **nommé la
+dette** au lieu de la laisser implicite.
+
+> *Un défaut nommé qu'on ne traite pas devient un défaut qu'on croit traité.*
+
+## 2. Deux lots justes, un défaut qu'aucun ne contient
+
+La fenêtre « ta session a expiré » appelle `nettoyerLaSession`. Le même jour, **D254** a fait
+de ce nettoyage un **balayage de préfixe** qui emporte tout l'espace du membre — brouillons
+compris.
+
+Pris séparément :
+- annoncer une expiration sur un silence : désagréable ;
+- vider l'espace du membre à l'expiration : **correct**.
+
+Composés : **un hoquet réseau détruit un formulaire en cours.**
+
+> *Deux lots justes peuvent composer un défaut que ni l'un ni l'autre ne contient* — la leçon
+> de D104 (le bouton de retour juste, la porte d'identité juste, leur composition piégeuse),
+> rejouée sur deux lots écrits le même jour.
+
+**Technique générale** : après avoir élargi l'effet d'une fonction, chercher **qui l'appelle
+déjà** — pas seulement qui l'appellera.
+
+## 3. Comparer deux copies qui doivent différer
+
+La règle vit en deux copies (les deux fronts ne peuvent pas s'importer, D93). La tentation est
+de comparer les fichiers **à l'octet**, comme le dépôt le fait pour `parcel-weight.ts`.
+
+Impossible ici, et pour une bonne raison : **les formes d'erreur diffèrent**.
+
+```ts
+// site (axios)         error.response.status
+// téléphone            error.status
+```
+
+Alors on compare **trois choses, et aucune n'est le texte** :
+
+```ts
+// ① la liste des codes, LUE dans la source de l'autre front
+const codes = [...source.slice(debut, fin).matchAll(/\d+/g)].map(Number);
+expect(codes.sort()).toEqual([...REFUS_DU_SITE].sort());
+
+// ② la décision, sur une table de cas partagée
+expect(refusVuParLeSite(erreur)).toBe(refusVuParLeTelephone(statut));
+
+// ③ la table elle-même : contient-elle les DEUX familles ?
+expect(refus.length).toBeGreaterThanOrEqual(2);
+expect(CAS.length - refus.length).toBeGreaterThanOrEqual(5);
+```
+
+La troisième est la plus importante et la moins évidente : **une table de cas qui ne
+contiendrait que des refus serait verte en ne distinguant rien**. C'est le même défaut qu'un
+balayage qui ne balaie rien.
+
+## 4. Un contre-essai qui rougit deux fois est moins bon qu'un qui rougit une fois
+
+Premier jet de la fiche du disjoncteur :
+
+```ts
+expect(armement).toBeLessThan(branche.indexOf('faudraAnnoncerLExpiration'));
+```
+
+En retirant la condition pour le contre-essai, **deux** fiches rougissaient : celle qui garde
+l'annonce, et celle-ci — **par ricochet**, parce qu'elle se repérait sur la condition.
+
+Ce n'est pas un faux positif : c'est un **couplage**, et il rend le contre-essai muet. On ne
+sait plus si la seconde garde quelque chose.
+
+```ts
+const premiereCondition = branche.indexOf('if (');   // existe quelle que soit la condition
+expect(premiereCondition).toBeGreaterThan(armement);
+```
+
+> **Une injection, un rouge par sujet.** Si une injection rougit trois fiches, deux d'entre
+> elles mesurent la première.
+
+## 5. Épingler du code déjà juste
+
+`Header.tsx` affichait déjà son squelette pendant `isLoading`. Il n'y avait **rien à
+corriger** — et une fiche a quand même été écrite.
+
+> *Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.*
+
+C'est la deuxième fois dans la même soirée : le voile d'amorce du téléphone (D256) protégeait
+six consommateurs sans garde, et personne ne le savait.
+
+## 6. Pour aller plus loin
+
+- `apps/user-ui/src/lib/parite-de-l-issue-de-session.spec.ts` — la fiche qui compare deux
+  fronts sans comparer leur texte.
+- Les quatre règles pures dupliquées du dépôt, et leurs fiches de comparaison :
+  `parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.

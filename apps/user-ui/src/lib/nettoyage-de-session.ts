@@ -56,6 +56,8 @@
  * colis — une préférence de recherche, donc de la personne et non de
  * l'appareil.
  */
+import { clesAMigrer, clesAOublierAuDepart, clesDesAutresMembres } from "./cloisonnement-par-membre";
+
 export const CLES_A_OUBLIER = [
   "pwd_reset_email",
   "pwd_reset_token",
@@ -122,6 +124,43 @@ export function nettoyerLaSession(cache: CacheDeRequetes): ResultatDuNettoyage {
       }
     }
   }
+
+  /**
+   * **R00.5 — LE BALAYAGE DE PRÉFIXE, et c'est ce qui manquait.** La liste
+   * ci-dessus ne peut nommer que des clés FIXES. Or trois familles du site
+   * construisent la leur (`…pendingPayment:<tripId>`, le brouillon de
+   * réservation, `yamba:form:<clé>`) : elles survivaient à la déconnexion, et
+   * sur le même onglet B pouvait lire celles de A.
+   *
+   * Ce module l'avait prédit sur lui-même — *« une liste de dix-huit clés est
+   * une liste où la dix-neuvième ne serait pas »*. Depuis R00.5, toute donnée de
+   * membre vit sous un espace préfixé, et **le préfixe s'efface en bloc** : la
+   * clé écrite demain est couverte sans que personne l'inscrive ici.
+   *
+   * Les clés d'appareil (thème, langue, consentement) ne portent aucun espace,
+   * donc ce balayage ne peut pas les atteindre — garanti par `CLES_DAPPAREIL`
+   * et ses fiches.
+   */
+  for (const magasin of magasins()) {
+    try {
+      const toutes: string[] = [];
+      for (let i = 0; i < magasin.length; i += 1) {
+        const cle = magasin.key(i);
+        if (cle !== null) toutes.push(cle);
+      }
+      for (const cle of clesAOublierAuDepart(toutes)) {
+        try {
+          magasin.removeItem(cle);
+          if (!clesOubliees.includes(cle)) clesOubliees.push(cle);
+        } catch {
+          /* Une clé qui refuse de partir n'empêche pas les suivantes. */
+        }
+      }
+    } catch {
+      /* Énumérer le magasin peut jeter quand le stockage est bloqué. */
+    }
+  }
+
   return { cacheVide, clesOubliees };
 }
 
@@ -145,4 +184,64 @@ function magasins(): Storage[] {
     /* L'accès lui-même peut jeter quand le stockage est bloqué. */
   }
   return trouves;
+}
+
+/**
+ * **L'ARRIVÉE D'UN MEMBRE (R00.5).** Pendant du départ, et il fait deux choses
+ * que `nettoyerLaSession` ne peut pas faire : lui ne sait pas QUI arrive.
+ *
+ * ① **Le déménagement du visiteur.** On peut commencer une réservation sans
+ *    compte et se connecter au milieu du tunnel : l'espace anonyme devient celui
+ *    du membre, sinon le cloisonnement **jetterait** le brouillon au moment
+ *    précis où la personne s'engage. *Un rangement qui perd ce qu'il range n'en
+ *    est pas un.*
+ *
+ * ② **La purge des autres espaces**, et c'est un FILET, pas une redondance : si
+ *    un départ a été interrompu — onglet fermé, stockage momentanément refusé —
+ *    les clés du compte précédent sont encore là quand le suivant arrive.
+ *
+ * Appelé quand `/auth/me` rend un membre, jamais pendant un rendu : *une
+ * fonction qui répond à une question n'écrit jamais* (CQS, le défaut de D83).
+ */
+export function accueillirLeMembre(idMembre: string): { migrees: string[]; purgees: string[] } {
+  const migrees: string[] = [];
+  const purgees: string[] = [];
+  if (idMembre.trim().length === 0) return { migrees, purgees };
+
+  for (const magasin of magasins()) {
+    try {
+      const toutes: string[] = [];
+      for (let i = 0; i < magasin.length; i += 1) {
+        const cle = magasin.key(i);
+        if (cle !== null) toutes.push(cle);
+      }
+
+      for (const { depuis, vers } of clesAMigrer(toutes, idMembre)) {
+        try {
+          const valeur = magasin.getItem(depuis);
+          if (valeur === null) continue;
+          magasin.setItem(vers, valeur);
+          magasin.removeItem(depuis);
+          if (!migrees.includes(vers)) migrees.push(vers);
+        } catch {
+          /* Une clé qui refuse de déménager reste où elle est : le pire cas est
+             un brouillon oublié, jamais une donnée montrée au mauvais compte. */
+        }
+      }
+
+      for (const cle of clesDesAutresMembres(toutes, idMembre)) {
+        try {
+          magasin.removeItem(cle);
+          if (!purgees.includes(cle)) purgees.push(cle);
+        } catch {
+          /* Ici l'échec compte : on le laisse passer parce que la LECTURE est
+             déjà impossible (B ne cherche pas dans l'espace de A), mais le
+             balayage du prochain départ repassera. */
+        }
+      }
+    } catch {
+      /* Énumérer le magasin peut jeter quand le stockage est bloqué. */
+    }
+  }
+  return { migrees, purgees };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import axios, { AxiosError } from "axios";
+import { faudraAnnoncerLExpiration } from "@/lib/issue-de-la-session"; // R18.4
 import { getCurrentLocale } from "@/lib/current-locale";
 import { aEuUneSession, marquerSessionActive, oublierSession } from "@/lib/session-marker";
 
@@ -159,14 +160,35 @@ apiClient.interceptors.response.use(
       // Refresh échoué : enclenchement du circuit breaker
       refreshFailedAt = Date.now();
       flushRefreshQueue(refreshError);
-      // Pas de redirection ici — mais UN signal global (A89) : la fenêtre
-      // « ta session a expiré » s'ouvre par-dessus la page (SessionExpiredGate),
-      // à la place d'un toast « Erreur » par écran. useUser retourne user:
-      // undefined, le header affiche « Connexion ».
-      // ANO-WEB-01 — on ne signale une EXPIRATION que s'il y avait une session. Un visiteur
-      // qui n'a jamais été connecté n'a rien perdu : le header affiche « Connexion », et
-      // aucune fenêtre ne vient se poser sur la page.
-      if (typeof window !== "undefined" && aEuUneSession()) {
+      /**
+       * **R18.4 — ON N'ANNONCE PAS UNE EXPIRATION QU'ON N'A PAS CONSTATÉE.**
+       *
+       * Ce `catch` attrapait **n'importe quel** échec du rafraîchissement —
+       * panne réseau, 500, requête abandonnée — et ouvrait la fenêtre « ta
+       * session a expiré ». Or les jetons du site vivent dans des **cookies** :
+       * ils survivaient à cette fenêtre. Un membre parfaitement connecté lisait
+       * donc qu'il ne l'était plus.
+       *
+       * C'est le jumeau exact du défaut du téléphone (R18, D256), et la
+       * troisième occurrence de la même maladie dans ce dépôt après D246 et
+       * D247 : *« je n'ai pas pu demander » n'est pas « il n'y a personne ».*
+       *
+       * Un **silence** ne conclut rien : on rejette la requête, le disjoncteur
+       * est armé, et le prochain rafraîchissement tranchera. La marque de
+       * session est **conservée** — l'effacer ferait perdre, au prochain vrai
+       * refus, l'information qui distingue un membre déconnecté d'un visiteur
+       * qui n'a jamais eu de compte (ANO-WEB-01).
+       *
+       * Pas de redirection ici — mais UN signal global (A89) : la fenêtre
+       * s'ouvre par-dessus la page (`SessionExpiredGate`), à la place d'un toast
+       * « Erreur » par écran. `useUser` retourne `user: undefined`, le header
+       * affiche « Connexion ».
+       */
+      if (
+        typeof window !== "undefined" &&
+        faudraAnnoncerLExpiration(refreshError) &&
+        aEuUneSession()
+      ) {
         oublierSession();
         window.dispatchEvent(new CustomEvent("yamba:session-expired"));
       }
