@@ -2,6 +2,38 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Suivi des retours — OBLIGATOIRE
+
+> **Cette section passe avant toutes les autres.** Elle existe parce que le suivi des
+> demandes de l'utilisateur a été PERDU : il vivait dans des conversations, donc nulle part.
+> *Un suivi qui n'est pas versionné n'est pas un suivi.*
+
+**Au début de CHAQUE session, avant toute autre action** — avant de lire le code, avant
+`context/YAMBA-CONTEXT.md`, avant de répondre à la demande :
+
+1. lire `docs/backlog/HANDOFF.md` — l'état courant en une page ;
+2. lire `docs/backlog/YAMBA-BACKLOG-RETOURS.md` — la **source de vérité unique** des
+   demandes (R00 → R17, puis R18, R19… ).
+
+**Toute nouvelle demande de l'utilisateur** est d'abord **ajoutée au backlog** avec un
+nouvel identifiant (R18, R19…), **puis commitée**, **AVANT** d'écrire une ligne de code.
+Une demande qui n'est pas dans le backlog n'existe pas.
+
+**Chaque branche, commit et PR cite les identifiants traités** — par exemple
+`fix(R07.2): le retrait d'un favori est instantané`, ou `feat(R04.1, R04.5): connexion par
+code e-mail`. Une branche par tâche, jamais de commit direct sur `dev` (voir « Git & CI »).
+
+**Après chaque PR** — ouverte, fusionnée **ou bloquée** — mettre à jour les statuts dans le
+backlog **et** le HANDOFF, puis commiter. Le tableau de suivi de chaque point porte
+**iOS · Android · Web · Backend · PR · Tests · Reste à faire**.
+
+**Un point n'est ✅ que s'il est fusionné ET présent sur les trois plateformes concernées ET
+testé.** Sinon 🟡, avec ce qui manque écrit noir sur blanc.
+
+**Ne jamais supprimer un point du backlog.** Le marquer ➖ avec sa raison (« remplacé par
+R06 », « abandonné à la demande de l'utilisateur »). *Un point effacé est un point qu'on
+redécouvrira.*
+
 ## What this is
 
 Yamba is a crowdshipping app: **shippers** (expéditeurs) book parcel deliveries with **carriers** (voyageurs — « Voyageur » FR / « Traveler » EN in every visible string, A144; code identifiers such as `becomeYamber` / `superTripper` are untouched) who publish trips. Nx monorepo (npm workspaces), TypeScript strict, comments/docs/i18n primarily in **French** — keep new comments and docs in French. Public API surfaces (OpenAPI, API error messages, event keys) are in **English**.

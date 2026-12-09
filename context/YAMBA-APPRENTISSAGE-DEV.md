@@ -39752,6 +39752,161 @@ exactement la correction « trop large » payée dans #585.
 - **Ce qui a trouvé les défauts de ce chantier** : un `grep` d'importeurs, un
   bundle lu, un écran regardé. *Aucun n'a été trouvé en relisant du code.*
 
+# D251 — Pourquoi React démonte un composant qu'on croyait identique
+
+> Chapitre du lot `fix/r02-a2-le-focus-ne-part-plus`. La technique est une règle de
+> **réconciliation React** que beaucoup de développeurs rencontrent sans jamais la nommer.
+> **La leçon de méthode est ailleurs** : une correction juste, écrite, documentée — et sans
+> garde.
+
+## 1. Le mécanisme, et il tient en une phrase
+
+React, pour décider s'il doit **mettre à jour** un composant ou le **démonter puis
+remonter**, compare les **types**. Et pour un composant de fonction, le type **est la
+fonction elle-même**, comparée par identité (`===`).
+
+```tsx
+function Ecran() {
+  const [valeur, setValeur] = useState('');
+
+  // ⛔ une NOUVELLE fonction à chaque rendu d'Ecran
+  function Ligne() {
+    return <TextInput value={valeur} onChangeText={setValeur} />;
+  }
+
+  return <Ligne />;
+}
+```
+
+À chaque frappe, `setValeur` re-rend `Ecran`, donc **recrée `Ligne`**. React voit un type
+différent de celui du rendu précédent, conclut « autre composant », **démonte le
+sous-arbre** et en monte un neuf. Le `TextInput` est un nouveau nœud natif : **il n'a pas le
+focus**.
+
+Le remède est de sortir le composant du corps :
+
+```tsx
+// ✅ une seule identité, pour toute la vie du module
+function Ligne({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+  return <TextInput value={valeur} onChangeText={onChange} />;
+}
+```
+
+> **Un composant qui ne ferme sur rien peut vivre n'importe où ; c'est la fermeture qui le
+> retenait prisonnier.** (D148 1B, mot pour mot)
+
+## 2. Deux faits nécessaires, et c'est ce qui rend le défaut invisible
+
+Le composant interne **ne suffit pas**. Il faut aussi que le parent **se re-rende pendant la
+frappe**. Un écran sans état local ni brouillon ne manifeste rien — le composant interne y
+dort, parfaitement fautif et parfaitement silencieux.
+
+**Conséquence de méthode** : on ne trouve pas ce défaut en relisant un fichier, parce que
+chaque fichier est défendable seul. On le trouve en **comptant** le motif sur tout un front.
+
+## 3. Écrire la règle dans un commentaire ne la fait pas respecter
+
+D148 a corrigé deux écrans et écrit la cause en vingt lignes de commentaire. Un mois plus
+tard, mesure :
+
+```
+apps/mobile   : 0 composant interne portant un champ — 0 garde
+apps/user-ui  : 0 — 0 garde
+apps/admin-ui : 0 — 0 garde
+```
+
+Le code était **propre**. Et la règle n'existait que dans deux commentaires, dans deux
+fichiers, que personne n'ouvre pour écrire un troisième écran.
+
+> **Ce qui empêche la répétition est la structure, pas la mémoire** (D105). Un commentaire
+> informe celui qui le lit ; une fiche arrête celui qui ne l'a pas lu.
+
+## 4. Un balayage se décide sur un SIGNAL, pas sur une orthographe
+
+Comment distinguer « composant au niveau du module » (sain) de « composant dans le corps
+d'un autre » (fautif) sans analyser le code ? **Par l'indentation.**
+
+```ts
+/^([ \t]+)(?:const\s+([A-Z][A-Za-z0-9]*)\s*=\s*…\s*=>|function\s+([A-Z][A-Za-z0-9]*)\s*\()/
+```
+
+À la colonne zéro, un composant vit au niveau du module. Indenté, il est dans le corps de
+quelque chose. Le `[ \t]+` initial **est** le diagnostic.
+
+**Concept général** : un balayage utile vise une propriété **structurelle** (ici la position
+dans le fichier), jamais un nom ni une tournure. *On vise un usage, jamais une orthographe.*
+
+## 5. Le piège du détecteur — cinquième fois en un mois
+
+Les deux fichiers corrigés par D148 **citent `TextInput` dans leurs commentaires**, pour
+expliquer le remède. Un détecteur qui ne dépouille pas les commentaires **accuse les deux
+fichiers qui ont été corrigés**.
+
+Et le dépouillage lui-même est un piège. Le motif naïf :
+
+```ts
+source.replace(/\/\*[\s\S]*?\*\//g, '')   // ⛔
+```
+
+détruit `"paths": { "@/*": ["src/*"] }` — le `/*` est **dans une chaîne** — et mange tout
+jusqu'au `*/` suivant. C'est le défaut exact d'A226, et le quatrième détecteur du mois à
+contenir ce qu'il cherche.
+
+Le remède est un **scanner à état** de vingt-cinq lignes :
+
+```ts
+if (chaine !== null) { /* on recopie, on surveille la fin de chaîne et les échappements */ }
+if (c === '"' || c === "'" || c === '`') { chaine = c; }
+if (c === '/' && suivant === '/') { /* jusqu'à la fin de ligne */ }
+if (c === '/' && suivant === '*') { /* jusqu'au délimiteur fermant */ }
+```
+
+> **Un dépouilleur de commentaires qui ignore les chaînes détruit exactement les fichiers
+> qu'il doit lire.** *Ce qu'aucune expression régulière ne sait faire : tenir un état.*
+
+Et le scanner est **lui-même éprouvé** par trois fiches — sur une chaîne contenant `/*`, sur
+une URL contenant `//`, et sur un commentaire citant la marque cherchée.
+
+## 6. Garder un projet qui n'a pas de harnais
+
+`apps/admin-ui` n'a **aucune cible de test**. Plutôt que de le laisser sans garde, la fiche
+du site le balaie — au `readFileSync`, **jamais** par un `import` :
+
+> **Un `import` à travers une frontière de projet est une dépendance de CONSTRUCTION.**
+> `targetDefaults.test.dependsOn = ["^build"]` : importer du code d'admin-ui depuis une fiche
+> de user-ui ferait **construire admin-ui** avant chaque exécution des tests du site, et
+> coupleraient les deux contrôles de CI (D93, mesuré à 53 s).
+
+Avec une précaution qui compte : la fiche vérifie **d'abord que le projet existe là où elle
+le cherche**.
+
+```ts
+expect(() => statSync(join(ADMIN, 'src'))).not.toThrow();
+```
+
+Sans cette ligne, déplacer `admin-ui` rendrait le balayage **vide**, donc **vert**, donc
+muet. *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+
+## 7. Le contre-essai se COMPTE autant qu'il se regarde
+
+Injection du motif sur chaque front : **1 fiche rouge sur 7** (téléphone), **1 sur 7**
+(site), **1 sur 7** (back-office par procuration). Chaque rouge nomme fichier, ligne et
+composant.
+
+Ce chiffre dit **deux** choses : que la garde s'applique, **et** qu'elle ne déborde pas. Une
+injection qui rougirait six fiches signalerait une garde qui mesure autre chose que ce
+qu'elle annonce.
+
+## 8. Pour aller plus loin
+
+- **Réconciliation React** : la documentation officielle (« Preserving and Resetting State »)
+  explique la comparaison par type et par position. C'est le même mécanisme qui fait qu'un
+  `key` changeant remonte un sous-arbre.
+- `apps/mobile/src/app/publish-trip/when.tsx` et `places.tsx` : les commentaires de D148 1B,
+  qui décrivent le défaut mieux que ce chapitre.
+- Les quatre autres détecteurs qui contenaient leur propre défaut : A224 lot 5
+  (recensement), A225 (tableaux), D247 (garde de `regionBias`), A226 (lecteur de `tsconfig`).
+
 # D255 — Trois grandeurs qui se ressemblent, et une ré-exportation qui arrive trop tard
 
 > Chapitre du lot `fix/r14-1-la-capacite-a-une-borne`. Deux enseignements de **méthode** —

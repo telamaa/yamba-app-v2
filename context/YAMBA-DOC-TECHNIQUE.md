@@ -42143,6 +42143,126 @@ distingue une fiche d'une décoration.*
 | **sur le site, l'état de repos n'existe pas** | `shouldShowDropdown = open && (items.length > 0 \|\| indisponible \|\| etat === "aucun" \|\| modeManuel)` : sur un champ vide la liste ne s'ouvre pas, donc `offrirLaSaisieManuelle("repos")` rend `true` et **le site ne le demande jamais**. Ouvrir une liste déroulante ne contenant que la porte serait un changement de PRODUIT, pas une correction de lisibilité — arbitrage laissé ouvert, la porte apparaît dès qu'il y a quelque chose à montrer |
 | **les trois autres écrans du téléphone** | seul un écran a été regardé en recette. Les quatre autres montages partagent le composant, donc la correction les suit **par construction** — mais ils n'ont pas été vus, et c'est exactement la dette que ce lot-ci vient de fermer sur le premier |
 
+# D251 — Le focus ne part plus, et une garde le tient (R02.A2) — 09/12/2026
+
+## Le constat, et il n'est pas celui qu'on attendait
+
+Le point **R02.A2** du backlog dit : *« perte de focus à chaque caractère (Publier et
+ailleurs) : cause racine corrigée globalement, liste de tous les écrans vérifiés »*.
+L'audit du 09/12 avait conclu « aucune trace d'un lot dédié ». **C'était faux**, et la
+première commande du lot l'a montré :
+
+```sh
+grep -rn 'TextInput' apps/mobile/src/app/publish-trip/*.tsx
+# → when.tsx:195  « porte un `TextInput` : à chaque rendu, une nouvelle identité… »
+# → places.tsx:152 « …le `TextInput` était détruit puis recréé, et le focus partait. »
+```
+
+**D148 1B** (PR #464) avait corrigé le défaut et écrit sa cause. Le titre de la PR ne parle
+pas de focus : *un audit qui lit des titres de PR manque ce qui n'est pas dans le titre.*
+
+## La cause racine, telle que D148 l'a écrite
+
+Un composant déclaré **dans le corps d'un autre** est une **nouvelle identité de fonction à
+chaque rendu**. React compare les types de composants **par identité** : il conclut « autre
+composant » et **démonte le sous-arbre**. Si ce sous-arbre porte un champ, le champ est
+détruit puis recréé — et le focus part.
+
+> **Deux faits sont nécessaires, aucun ne suffit seul** : ① le composant vit dans le corps
+> d'un autre, ② l'écran se re-rend à chaque frappe (un brouillon, un `useState`).
+
+C'est ce qui rend le défaut si difficile à voir : **chaque fichier est défendable seul**, et
+les écrans sans store ne le manifestent pas.
+
+## Ce que ce lot ajoute : la garde, et rien d'autre
+
+Mesuré **avant** d'écrire une ligne :
+
+| front | composants internes portant un champ | garde existante |
+|---|---|---|
+| `apps/mobile` | **0** | **aucune** |
+| `apps/user-ui` | **0** | **aucune** |
+| `apps/admin-ui` | **0** | **aucune** |
+
+Le code était propre, et la règle n'existait que dans **deux commentaires**. *Une correction
+sans garde est une correction qui attend son prochain tour* — et *ce qui empêche la
+répétition est la structure, pas la mémoire* (D105).
+
+## Comment le balayage décide
+
+```ts
+const DECLARATION_INTERNE =
+  /^([ \t]+)(?:const\s+([A-Z][A-Za-z0-9]*)\s*=\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>|function\s+([A-Z][A-Za-z0-9]*)\s*\()/;
+```
+
+**L'indentation est le signal.** À la colonne zéro, un composant vit au niveau du module et
+ne change jamais d'identité ; indenté, il est dans le corps de quelque chose. Le corps du
+composant est ensuite lu jusqu'à la première ligne d'indentation inférieure ou égale, et l'on
+y cherche une **marque de champ** — `TextInput` sur le téléphone, `<input>` / `<textarea>` /
+`<select>` sur le web, plus les composants maison qui en portent un.
+
+**Le message d'échec porte le remède**, pas seulement le constat :
+
+```
+components/mon-ecran.tsx:42 → LigneFautive
+   attendu : « aucun — sortir le composant au niveau du module (D148 1B) »
+```
+
+*Qui lira ce rouge dans six mois n'aura pas D148 en tête.*
+
+## Le piège évité, et c'est la cinquième fois ce mois-ci
+
+**Les deux fichiers corrigés par D148 citent `TextInput` dans leurs commentaires** — pour
+expliquer le remède. Un dépouillage naïf les accuserait tous les deux : le détecteur
+contiendrait exactement le défaut qu'il cherche, comme A224 lot 5 dans son recensement, A225
+dans son détecteur de tableaux, D247 dans sa garde et A226 dans son lecteur de `tsconfig`.
+
+Le dépouilleur est donc un **scanner qui tient l'état « suis-je dans une chaîne ? »** —
+*ce qu'aucune expression régulière ne sait faire* — et il est éprouvé par trois fiches sur
+chaque front :
+
+| cas | pourquoi |
+|---|---|
+| `{ "@/*": ["src/*"] }` | le `/*` est **dans une chaîne** (le défaut exact d'A226) |
+| `'https://yamba.app'` | le `//` est dans une URL |
+| un commentaire citant la marque cherchée | le cas des deux fichiers de D148 |
+
+## Le back-office, balayé par procuration
+
+`apps/admin-ui` **n'a aucune cible de test** : le contrôle `Tests unitaires (admin-ui)`
+n'existe pas. C'est le dernier front sans fiches — constat d'A223, A224, A226 et A227
+transposé. Plutôt que de le laisser seul sans garde, **la fiche du site le balaie**, au
+`readFileSync` et jamais par un `import` (D93, sinon `test` dépendrait du `build` de l'autre
+projet). Une fiche vérifie d'abord **que le projet existe là où elle le cherche** : sans
+cela, un déplacement rendrait le balayage vide, donc vert, donc muet.
+
+## Contre-essais joués — et comptés
+
+| injection | résultat |
+|---|---|
+| un composant interne portant un `TextInput` dans `apps/mobile/src/components` | **1 fiche rouge sur 7** |
+| le même dans `apps/user-ui/src/components` | **1 rouge** |
+| le même dans `apps/admin-ui/src` | **1 rouge** (le balayage par procuration) |
+
+Chaque rouge nomme **fichier, ligne et composant**. *Le compte d'un contre-essai dit autant
+que sa couleur* : une injection qui rougirait six fiches signalerait une garde qui mesure
+autre chose que ce qu'elle annonce.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| `le-focus-ne-part-plus.spec.ts` (téléphone, **neuf**) | — | **7** |
+| `…-sur-le-site.spec.ts` (**neuf**) | — | **7** |
+| fichiers de produit modifiés | | **0** — le code était déjà propre |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE, non corrigée
+
+| dette | mesure |
+|---|---|
+| **`apps/admin-ui` n'a aucune cible de test** | il est balayé par la fiche du site, ce qui est un pis-aller : une fiche qui garde un autre projet ne remplace pas un harnais. C'est l'« A223 du back-office », et c'est le dernier |
+
 # D255 — La capacité a enfin une borne, et deux « défauts » n'existaient pas (R14.1) — 09/12/2026
 
 ## Trois défauts annoncés, un seul réel — et le dire fait partie du lot
