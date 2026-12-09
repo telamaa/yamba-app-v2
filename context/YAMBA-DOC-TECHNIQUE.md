@@ -42494,3 +42494,98 @@ Les deux ensemble : **2 rouges sur 8**, aucune autre.
 |---|---|
 | **le jumeau du site (R18.4)** | non traité : `SessionExpiredGate` et le premier rendu du navigateur n'ont pas été audités. Le site n'a pas de trousseau asynchrone (les jetons sont en cookie), donc le mécanisme diffère — mais la question « conclut-il avant de savoir ? » se pose pareil |
 | **les reprises épuisées** | conclure « anonyme » sans jeter les jetons reste un arbitrage : une coupure longue au démarrage propose une connexion inutile |
+
+# D257 — Le jumeau du site avait le même défaut, et il détruisait plus que la tranquillité (R18.4) — 09/12/2026
+
+## Le défaut, mesuré
+
+```ts
+} catch (refreshError) {
+  refreshFailedAt = Date.now();
+  if (typeof window !== "undefined" && aEuUneSession()) {
+    oublierSession();
+    window.dispatchEvent(new CustomEvent("yamba:session-expired"));   // « ta session a expiré »
+  }
+```
+
+Ce `catch` attrapait **n'importe quel** échec du `POST /auth/refresh` — panne réseau, 500,
+requête abandonnée. Or les jetons du site vivent dans des **cookies** : ils survivaient à la
+fenêtre. **Un membre parfaitement connecté lisait qu'il ne l'était plus.**
+
+**Troisième occurrence de la même maladie** : D246 et D247 (le relais de lieux), D256 (la
+session du téléphone), et celle-ci.
+
+> *« Je n'ai pas pu demander » n'est pas « il n'y a personne ».*
+
+## La gravité était plus haute que prévu, parce que deux lots se croisent
+
+La fenêtre appelle `nettoyerLaSession`. Depuis **D254** (le même soir), ce nettoyage balaie
+**tout l'espace du membre** — préfixe `u:`. Donc avant ce correctif :
+
+> **Un simple hoquet réseau détruisait les brouillons de réservation du membre.**
+
+*Deux lots justes peuvent composer un défaut que ni l'un ni l'autre ne contient* — la leçon de
+D104, rejouée sur deux lots écrits le même jour.
+
+## La seconde moitié de R18.4 était déjà correcte, et c'est écrit
+
+`Header.tsx` affiche son **squelette** pendant `isLoading`, au lieu de « Connexion » :
+
+```tsx
+<div style={{ display: userState.isLoading ? "block" : "none" }}>   {/* squelette */}
+<div style={{ display: userState.isLoading ? "none" : "block" }}>   {/* le vrai en-tête */}
+```
+
+Il ne conclut donc **rien** avant de savoir. Rien ne l'y obligeait, et rien ne l'empêchait de
+changer — d'où une fiche qui **épingle du code déjà juste**, pour la même raison que le voile
+d'amorce du téléphone :
+
+> *Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.*
+
+## La règle vit en deux copies, et la fiche les compare sans les confondre
+
+Les deux fronts ne peuvent pas s'importer (D93), donc la règle est **dupliquée** — comme
+`parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
+
+Mais les copies **diffèrent légitimement** : le site doit reconnaître la forme d'axios
+(`error.response.status`), le téléphone la forme plate. La fiche de parité ne compare donc
+**ni les octets ni les sorties** :
+
+| ce qu'elle compare | comment |
+|---|---|
+| la **liste des codes de refus** | lue dans la source du téléphone au `readFileSync`, jamais recopiée |
+| la **décision** sur une table de cas | dix cas partagés, dont un `status` en chaîne, un `0`, un objet sans statut |
+| la **table elle-même** | une fiche vérifie qu'elle contient **les deux familles** — une table qui n'aurait que des refus serait verte en ne distinguant rien |
+
+## Un contre-essai qui rougit deux fiches pour une injection est un couplage
+
+La fiche du disjoncteur comparait l'armement à la **position de la condition**. En retirant la
+condition, elle rougissait **par ricochet** — et le contre-essai ne disait plus « une
+injection, un rouge par sujet ».
+
+Elle s'ancre désormais sur le **premier `if (`** de la branche, qui existe quelle que soit la
+condition.
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| l'annonce remise sur n'importe quel échec | **1 fiche rouge sur 4** |
+| le squelette de l'en-tête masqué pendant le chargement | **1 rouge** |
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `issue-de-la-session.spec.ts` (site, **neuf**) | — | **15** |
+| `parite-de-l-issue-de-session.spec.ts` (**neuf**) | — | **12** |
+| `ne-pas-annoncer-avant-de-savoir.spec.ts` (**neuf**) | — | **4** |
+| fichiers de produit touchés | | **1** (`api-client.ts`) |
+| dépendances ajoutées | | **0** |
+
+## Ordre de fusion — à ne pas se tromper
+
+Cette branche est **empilée volontairement** sur celle de D256 : la fiche de parité lit le
+module du téléphone, qui n'existe que là. **Fusionner #599 avant cette PR.** L'empilement est
+**déclaré**, contrairement à celui de D254 sur D253, qui a été découvert après coup.

@@ -40119,3 +40119,114 @@ enrichissement ne doit pas casser une connexion réussie).
 - Les deux lots de la même famille : D246 et D247 (`indisponible` ≠ liste vide).
 - `apps/mobile/src/lib/api/client.ts` — le disjoncteur de 30 s, qui reste le bon outil contre
   le martèlement : la reprise de R18 ne le remplace pas, elle le complète.
+
+# D257 — Comparer deux copies d'une même règle sans les confondre
+
+> Chapitre du lot `fix/r18-4-le-jumeau-du-site`. La correction tient en une condition ajoutée.
+> **Les enseignements sont ailleurs** : comment comparer deux implémentations qui doivent
+> différer, et pourquoi un contre-essai qui rougit deux fois est moins bon qu'un qui rougit
+> une fois.
+
+## 1. Le même défaut, pour la troisième fois
+
+| lot | ce qui était confondu |
+|---|---|
+| D246, D247 | le relais « indisponible » et « aucun lieu ne correspond » |
+| D256 | la session « expirée » et « non vérifiable » (téléphone) |
+| **D257** | la même chose, sur le site |
+
+Quand une maladie revient trois fois, le réflexe utile n'est pas de corriger plus vite : c'est
+de **chercher ses autres nids**. Ici le nid a été trouvé parce que D256 avait **nommé la
+dette** au lieu de la laisser implicite.
+
+> *Un défaut nommé qu'on ne traite pas devient un défaut qu'on croit traité.*
+
+## 2. Deux lots justes, un défaut qu'aucun ne contient
+
+La fenêtre « ta session a expiré » appelle `nettoyerLaSession`. Le même jour, **D254** a fait
+de ce nettoyage un **balayage de préfixe** qui emporte tout l'espace du membre — brouillons
+compris.
+
+Pris séparément :
+- annoncer une expiration sur un silence : désagréable ;
+- vider l'espace du membre à l'expiration : **correct**.
+
+Composés : **un hoquet réseau détruit un formulaire en cours.**
+
+> *Deux lots justes peuvent composer un défaut que ni l'un ni l'autre ne contient* — la leçon
+> de D104 (le bouton de retour juste, la porte d'identité juste, leur composition piégeuse),
+> rejouée sur deux lots écrits le même jour.
+
+**Technique générale** : après avoir élargi l'effet d'une fonction, chercher **qui l'appelle
+déjà** — pas seulement qui l'appellera.
+
+## 3. Comparer deux copies qui doivent différer
+
+La règle vit en deux copies (les deux fronts ne peuvent pas s'importer, D93). La tentation est
+de comparer les fichiers **à l'octet**, comme le dépôt le fait pour `parcel-weight.ts`.
+
+Impossible ici, et pour une bonne raison : **les formes d'erreur diffèrent**.
+
+```ts
+// site (axios)         error.response.status
+// téléphone            error.status
+```
+
+Alors on compare **trois choses, et aucune n'est le texte** :
+
+```ts
+// ① la liste des codes, LUE dans la source de l'autre front
+const codes = [...source.slice(debut, fin).matchAll(/\d+/g)].map(Number);
+expect(codes.sort()).toEqual([...REFUS_DU_SITE].sort());
+
+// ② la décision, sur une table de cas partagée
+expect(refusVuParLeSite(erreur)).toBe(refusVuParLeTelephone(statut));
+
+// ③ la table elle-même : contient-elle les DEUX familles ?
+expect(refus.length).toBeGreaterThanOrEqual(2);
+expect(CAS.length - refus.length).toBeGreaterThanOrEqual(5);
+```
+
+La troisième est la plus importante et la moins évidente : **une table de cas qui ne
+contiendrait que des refus serait verte en ne distinguant rien**. C'est le même défaut qu'un
+balayage qui ne balaie rien.
+
+## 4. Un contre-essai qui rougit deux fois est moins bon qu'un qui rougit une fois
+
+Premier jet de la fiche du disjoncteur :
+
+```ts
+expect(armement).toBeLessThan(branche.indexOf('faudraAnnoncerLExpiration'));
+```
+
+En retirant la condition pour le contre-essai, **deux** fiches rougissaient : celle qui garde
+l'annonce, et celle-ci — **par ricochet**, parce qu'elle se repérait sur la condition.
+
+Ce n'est pas un faux positif : c'est un **couplage**, et il rend le contre-essai muet. On ne
+sait plus si la seconde garde quelque chose.
+
+```ts
+const premiereCondition = branche.indexOf('if (');   // existe quelle que soit la condition
+expect(premiereCondition).toBeGreaterThan(armement);
+```
+
+> **Une injection, un rouge par sujet.** Si une injection rougit trois fiches, deux d'entre
+> elles mesurent la première.
+
+## 5. Épingler du code déjà juste
+
+`Header.tsx` affichait déjà son squelette pendant `isLoading`. Il n'y avait **rien à
+corriger** — et une fiche a quand même été écrite.
+
+> *Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.*
+
+C'est la deuxième fois dans la même soirée : le voile d'amorce du téléphone (D256) protégeait
+six consommateurs sans garde, et personne ne le savait.
+
+## 6. Pour aller plus loin
+
+- `apps/user-ui/src/lib/parite-de-l-issue-de-session.spec.ts` — la fiche qui compare deux
+  fronts sans comparer leur texte.
+- Les quatre règles pures dupliquées du dépôt, et leurs fiches de comparaison :
+  `parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
