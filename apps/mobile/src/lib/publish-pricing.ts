@@ -94,6 +94,19 @@ export const FRANCHISE_CABINE_KG = 12;
 /* ── Arithmétique de curseur, en pas-à-pas ─────────────────────────────── */
 
 function ramene(valeur: number, min: number, max: number, pas: number): number {
+  /**
+   * **R14.1 — `NaN` SORTAIT DU CONTRÔLE.** `Math.min(Math.max(NaN, min), max)`
+   * rend `NaN` : toute comparaison avec `NaN` étant fausse, aucun bornage ne
+   * s'applique. La valeur partait donc telle quelle vers le serveur, qui la
+   * refuse (`zod` rejette `NaN`) — et le Voyageur lisait un refus sans savoir
+   * ce qu'il avait fait.
+   *
+   * C'est le défaut `formatExpiresIn` d'A224 lot 3, replayé sur un bornage :
+   * *toute comparaison avec `NaN` est fausse, donc une cascade de gardes le
+   * laisse passer intact.* Le repli est le MINIMUM : c'est la seule valeur dont
+   * on soit sûr qu'elle soit recevable.
+   */
+  if (!Number.isFinite(valeur)) return min;
   const borne = Math.min(Math.max(valeur, min), max);
   const crans = Math.round((borne - min) / pas) * pas + min;
   // Le produit flottant rouvre des 10.500000000000002 : on referme à la

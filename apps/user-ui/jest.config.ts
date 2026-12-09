@@ -45,6 +45,11 @@ export default {
       '<rootDir>/../../packages/libs/api-contracts/src/locale.ts',
     '^@packages/api-contracts/theme$':
       '<rootDir>/../../packages/libs/api-contracts/src/theme.ts', // D147
+    // R14.1 — les bornes de capacité, dans un fichier SANS import (le
+    // navigateur les lit sans embarquer zod). L'ordre compte : cette ligne doit
+    // précéder celle du contrat complet, jest prenant la PREMIÈRE qui correspond.
+    '^@packages/api-contracts/trip-capacite$':
+      '<rootDir>/../../packages/libs/api-contracts/src/trip/capacite.ts',
     // Le contrat COMPLET, pour les fiches seulement (D115 bis) : l'ordre des
     // deux lignes compte, jest prend la PREMIÈRE qui correspond.
     '^@packages/api-contracts$': '<rootDir>/../../packages/libs/api-contracts/src/index.ts',

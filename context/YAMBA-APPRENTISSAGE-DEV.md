@@ -40133,3 +40133,134 @@ compte, propriétés de l'appareil — et trois côté téléphone, **comptées*
 - `apps/user-ui/src/lib/cloisonnement-par-membre.ts` — le module pur et ses cinq décisions.
 - `arrivee-du-membre.spec.ts` — le geste, éprouvé sur un faux magasin plutôt que sur des noms.
 - Les autres recensements : A224 lot 5, D110, D252 (champs d'adresse), D251 (perte de focus).
+
+# D255 — Trois grandeurs qui se ressemblent, et une ré-exportation qui arrive trop tard
+
+> Chapitre du lot `fix/r14-1-la-capacite-a-une-borne`. Deux enseignements de **méthode** —
+> annoncer un défaut avant de l'avoir mesuré, et distinguer trois grandeurs homonymes — et un
+> enseignement **technique** rare : une ré-exportation crée une dépendance d'ordre
+> d'évaluation.
+
+## 1. Annoncer trois défauts, en mesurer un
+
+J'avais annoncé trois défauts. La mesure en a confirmé **un** :
+
+| annoncé | mesuré |
+|---|---|
+| le serveur n'a aucun maximum sur la capacité | **vrai** |
+| le serveur ne vérifie pas que le colis tient dans la capacité | **faux** — la garde existe, avec le piège Prisma A34 nommé à côté |
+| le colis de référence n'est pas annoncé comme un exemple | **faux** — la chaîne i18n le dit mot pour mot |
+
+> **Un diagnostic annoncé avant mesure est une hypothèse.** La discipline n'est pas de ne
+> jamais se tromper : c'est de **mesurer avant de corriger**, et d'**écrire** ce que la mesure
+> a démenti — sinon la même hypothèse revient dans six mois avec la même assurance.
+
+## 2. Trois grandeurs homonymes : le piège de « kg »
+
+Le rapport parlait d'une incohérence « 2 kg vs 20 kg ». Trois grandeurs portaient ces
+nombres :
+
+| grandeur | qui la déclare | vocabulaire |
+|---|---|---|
+| **capacité** | le Voyageur | des franchises de bagage : 5, 10, 12, 23 |
+| **colis** | l'Expéditeur | des tailles d'envoi : 1, 2, 5, 10, 20 |
+| **référence** | le moteur de prix | 2 kg, pour afficher un prix d'exemple |
+
+Les trois s'affichent en kilos, sur des écrans voisins. **Aucune incohérence** : trois
+vocabulaires, trois acteurs.
+
+**Technique générale** : devant deux nombres de même unité qui « devraient » coïncider,
+demandez d'abord **qui déclare quoi**. Une unité partagée n'est pas une grandeur partagée.
+
+## 3. Où poser une borne pour qu'elle soit lue par trois étages
+
+Le serveur doit l'**appliquer**, les deux fronts doivent la **montrer**. Et :
+
+- `trip.schema.ts` importe `zod` : le navigateur n'a rien à faire avec, donc on n'y met pas
+  la borne ;
+- le téléphone **ne peut pas** importer le contrat du tout (son programme Metro ne le déclare
+  pas, A223) ;
+- recopier le nombre trois fois est le défaut que ce dépôt poursuit depuis D105.
+
+La réponse est un fichier **sans aucun import** :
+
+```ts
+// packages/libs/api-contracts/src/trip/capacite.ts
+export const MIN_CAPACITY_KG = 2;
+export const MAX_CAPACITY_KG = 30;
+```
+
+Le serveur l'importe par le contrat, le site par un **alias dédié** (le motif de `locale.ts`
+et `theme.ts`), le téléphone en garde une copie **sous garde** : une fiche de son programme de
+tests lit le contrat — ce que son programme d'écrans ne peut pas faire — et refuse la
+divergence.
+
+## 4. Le piège technique : `export … from` arrive trop tard
+
+Pour que `@packages/api-contracts` continue de servir la borne d'un bloc, `trip.schema.ts` la
+**ré-exporte** :
+
+```ts
+export { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "./capacite";
+```
+
+Et un module voisin l'a lue **par cette ré-exportation** :
+
+```ts
+import { MAX_CAPACITY_KG } from "./trip.schema";   // ⛔
+// TypeError: Cannot read properties of undefined (reading 'MIN_CAPACITY_KG')
+```
+
+Un `export { … } from` est une **liaison résolue à l'évaluation du module**, et le module qui
+en dépend peut s'évaluer avant. La constante valait `undefined` au moment exact où le schéma
+se construisait — un `.min(undefined)` silencieux jusqu'à la génération OpenAPI.
+
+> **On lit la SOURCE, jamais la ré-exportation.** La ré-exportation est un service rendu aux
+> appelants EXTERNES ; à l'intérieur du paquet, on importe le fichier.
+
+## 5. `NaN` traverse tous les bornages
+
+La fiche neuve a trouvé un défaut en trois lignes :
+
+```ts
+rameneCapacite(NaN)   // → NaN
+```
+
+```ts
+const borne = Math.min(Math.max(valeur, min), max);   // NaN traverse
+```
+
+**Toute comparaison avec `NaN` est fausse**, donc `Math.max(NaN, 2)` rend `NaN`, et
+`Math.min(NaN, 30)` aussi. Aucun bornage ne s'applique.
+
+C'est `formatExpiresIn` d'A224 lot 3, replayé sur un bornage. Le remède :
+
+```ts
+if (!Number.isFinite(valeur)) return min;
+```
+
+Et le repli est le **minimum** — la seule valeur dont on soit sûr qu'elle soit recevable.
+*Un repli doit être une valeur valide, pas une valeur neutre.*
+
+## 6. Un rouge au déménagement se réécrit, il ne se supprime pas
+
+Une fiche existante épinglait les **littéraux** du site (`min: 2, max: 30`). Ils ont disparu.
+
+La mauvaise réaction est de supprimer l'assertion. La bonne suit la chaîne par ce que chaque
+étage **émet** :
+
+```ts
+expect(tranche).toContain('MIN_CAPACITY_KG');
+expect(tranche).not.toMatch(/min:\s*[0-9]/);   // plus aucun nombre en dur
+```
+
+Et le **pas** (`step`) reste comparé littéralement : il décrit un **geste d'interface**, pas
+une règle métier, donc il n'a rien à faire dans le contrat. *Toutes les constantes voisines
+n'ont pas le même domicile.*
+
+## 7. Pour aller plus loin
+
+- `packages/libs/api-contracts/src/trip/capacite.ts` et ses deux lecteurs aliasés.
+- `apps/mobile/src/lib/capacite-bornee.spec.ts` — la garde de la copie.
+- Les autres bornes du dépôt et leurs domiciles : `parcel-weight.ts` (le colis),
+  `pricing/index.ts` (le plancher de facturation, D81), `price-gauge.ts` (le marché).

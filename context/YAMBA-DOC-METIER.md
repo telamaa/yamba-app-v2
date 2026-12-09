@@ -17675,3 +17675,49 @@ Rien côté serveur. Côté support, deux comportements à connaître :
 
 > **Non joué** : ces cinq gestes n'ont pas été exécutés. Le geste 35 est le plus important —
 > c'est celui qui touche de l'argent.
+
+# D255 — Une capacité qu'aucun voyage ne peut transporter (R14.1) — 09/12/2026
+
+## Le besoin
+
+R14.1 demandait de vérifier le poids maximum contre les règles métier, une incohérence
+« 2 kg vs 20 kg » étant soupçonnée.
+
+**L'incohérence n'existait pas** : trois grandeurs portent trois vocabulaires légitimes — la
+**capacité** du Voyageur se déclare en franchises de bagage, le **colis** de l'Expéditeur en
+tailles d'envoi, et le **2 kg** est le colis de référence qui sert à afficher un prix
+d'exemple.
+
+**Mais la vérification a trouvé autre chose** : le serveur n'imposait **aucun maximum** à la
+capacité. Un Voyageur pouvait déclarer 900 kg.
+
+## Ce qui a été fait
+
+La capacité est bornée **côté serveur**, de 2 à 30 kg, et la borne vit en **un seul endroit**.
+Les trois étages (serveur, site, téléphone) la lisent du même contrat.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-CAP-03** | La capacité déclarée par le Voyageur est comprise entre **2 et 30 kg**, et c'est le **serveur** qui l'applique. | **nouvelle**, appliquée |
+| **RG-CAP-04** | Les bornes vivent dans le contrat partagé : aucune n'est recopiée dans un front sans une fiche qui la compare. | **nouvelle**, appliquée |
+
+**Pourquoi 2 et 30** : 30 kg dépasse la plus grande franchise en soute (23 kg) sans permettre
+une capacité irréaliste — et **aucun des 29 trajets existants n'est invalidé** (maximum
+observé : 23 kg). En dessous de 2 kg, le plancher de facturation (2,3 kg) dépasserait la
+capacité entière : l'offre serait impossible à remplir.
+
+## Ce que cela change pour l'exploitation
+
+Un Voyageur qui tentait de déclarer plus de 30 kg recevait une publication acceptée ; il
+reçoit maintenant un refus de validation. **Aucun trajet existant n'est touché.**
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 36 | Publier un trajet, régler la capacité au maximum | **30 kg**, et la publication est acceptée |
+| 37 | Appeler l'API avec `capacityKg: 900` | **refus de validation** sur `capacityKg` |
+| 38 | Sur le téléphone, effacer entièrement le champ de capacité | la valeur revient au **minimum (2 kg)**, jamais à vide ni à `NaN` |
+| 39 | Éditer un trajet existant déclaré à 23 kg | accepté sans modification |
