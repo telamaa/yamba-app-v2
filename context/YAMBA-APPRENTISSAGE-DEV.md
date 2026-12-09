@@ -39232,6 +39232,114 @@ sens.
 - D225 : `CLAUDE.md` suit la CI, pas l'inverse — et la garde qui l'exige.
 - D105 : ce qui empêche la répétition est la structure, pas la mémoire.
 
+# D248 — Pourquoi une garde ne voit pas ce qu'elle n'a pas vécu
+
+> Chapitre du lot `fix/la-garde-ne-voyait-pas-un-modele`. Un seul sujet : **le
+> périmètre d'une garde se décide par raisonnement, jamais par le souvenir de
+> l'incident qui l'a fait naître.**
+
+## 1. Lire un 500, dans le bon ordre
+
+Le signalement tenait en six mots (« erreur http 500 sur mon iPhone »). La
+méthode qui l'a résolu en trois commandes :
+
+1. **le journal de la passerelle**, pas celui du service — c'est lui qui voit
+   TOUTES les requêtes et leur code :
+   ```sh
+   grep -E '^(GET|POST) .* 5[0-9][0-9] ' services.log
+   ```
+   → `GET /api/trips/search … 500`, trois fois ;
+2. **reproduire** : `curl` sur la même adresse → **200**. Le défaut n'était donc
+   pas dans la route, mais dans un CHEMIN de la route ;
+3. **la trace**, qui nomme la ligne : `membresEcartesPour`, et la lecture du
+   fichier montre `if (!viewerId) return []` — le chemin n'existe que pour un
+   membre connecté.
+
+> **Quand une reproduction anonyme répond 200 alors que l'utilisateur voit 500,
+> la différence EST le diagnostic.**
+
+## 2. Le défaut de fond : ce qui n'est pas versionné ne suit pas les branches
+
+Le client Prisma est généré dans `node_modules`, hors de git. Changer de branche
+réécrit `prisma/schema.prisma` et **ne touche pas le client**. Un modèle ajouté
+par la branche d'en face n'existe donc pas à l'exécution, et
+`db.monModele.findMany()` jette `Cannot read properties of undefined`.
+
+## 3. Le vrai sujet : le périmètre d'une garde
+
+D234 avait écrit la garde après un incident où un **champ** manquait. Son
+module notait explicitement :
+
+```ts
+// Un bloc ABSENT du client est ignoré, et c'est délibéré : il signale un client
+// vide (jamais généré) ou un schéma d'un autre monde. On ne devine pas.
+```
+
+L'argument est bon, et pourtant il mène à une mauvaise conclusion. Il **fusionne
+deux situations** :
+
+| situation | mesurable ? |
+|---|---|
+| le client ne connaît **aucun** bloc du schéma | non — client vide, ou autre monde |
+| le client en connaît **43 sur 44** | **oui** — il est périmé, point |
+
+Une ligne suffit à les séparer :
+
+```ts
+const enCommun = Object.keys(schema).filter((b) => client[b] !== undefined).length;
+if (enCommun === 0) return [];
+```
+
+> **Une garde qui ne peut pas distinguer deux cas doit se taire ; si elle PEUT
+> les distinguer, se taire n'est plus de la prudence, c'est un angle mort.**
+
+## 4. Mesurer le faux positif AVANT d'écrire la règle
+
+Élargir un balayage, c'est risquer de le rendre criard — et *un balayage criard
+finit désactivé*. La question se tranche à la machine, pas à l'intuition :
+
+```ts
+const absents = Object.keys(schema).filter((b) => !(b in client));
+// → 0, sur 44 blocs
+```
+
+Zéro absence légitime avec un client à jour : la règle ne peut produire aucun
+faux positif sur ce dépôt aujourd'hui. **C'est cette mesure qui autorise le
+changement**, pas le raisonnement qui le précède.
+
+## 5. Nommer un écart sans fabriquer un faux champ
+
+Représenter « le bloc entier manque » par `{ bloc, champ: null }` oblige à
+traiter le cas dans le message :
+
+```ts
+.map((e) => (e.champ === null ? `${e.bloc} (modèle entier)` : `${e.bloc}.${e.champ}`))
+```
+
+Sans cette ligne, le message dirait `UserBlock.undefined`, et enverrait le
+lecteur chercher un champ qui n'existe pas. *Un message d'erreur est une
+instruction : il doit pouvoir être suivi littéralement.*
+
+## 6. Le piège du contre-essai (payé dans ce lot)
+
+Casser exprès, c'est bien. **Annuler la cassure avec `git checkout -- <fichier>`
+sur un fichier non commité, c'est perdre son propre correctif** — `checkout`
+rend la version de `HEAD`, qui ne contient pas le travail en cours.
+
+Ce qui l'a dit tout de suite : les fiches **restées rouges après le
+rétablissement**. Un retour au vert attendu qui n'arrive pas est une
+information, pas un caprice.
+
+> *Un contre-essai s'annule avec une copie, jamais avec `git checkout` sur un
+> travail non commité.*
+
+## 7. Pour aller plus loin
+
+- D234 : la garde d'origine, et sa doctrine « elle s'efface quand elle ne peut
+  pas mesurer ».
+- A227 / A226 : retourner une garde plutôt que la supprimer, même forme.
+- D110 : un faux positif coûte autant qu'un trou.
+
 # D249 — Une couleur ne se choisit pas, elle se mesure contre son fond
 
 > Chapitre du lot `fix/icone-active-lisible-en-sombre`. Trois techniques —

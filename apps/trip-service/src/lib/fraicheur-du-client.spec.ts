@@ -135,8 +135,87 @@ type TripLocationPoint {
     expect(ecartsDeFraicheur(schema, enAvance)).toEqual([]);
   });
 
-  it("un bloc ABSENT du client est ignoré — on ne devine pas", () => {
+  it("un client qui ne connaît AUCUN bloc du schéma : on ne devine pas", () => {
+    /**
+     * **Cette fiche affirmait autre chose jusqu'au 08/12** : « un bloc ABSENT
+     * du client est ignoré ». C'était vrai, et c'était l'angle mort que D248
+     * a payé — un modèle entier manquant ne déclenchait rien.
+     *
+     * Ce qui reste gardé ici est le cas qui justifiait VRAIMENT le silence :
+     * **l'intersection vide**. Un client qui ne connaît aucun bloc du schéma
+     * est un client jamais généré, ou le schéma d'un autre monde ; dans les
+     * deux cas la garde ne peut pas mesurer, donc elle se tait et laisse
+     * démarrer (doctrine D234 ①).
+     *
+     * *Une fiche qui épingle un comportement devenu faux ne se supprime pas :
+     * elle dit la règle neuve, et le cas qu'elle protégeait reste gardé.*
+     */
     expect(ecartsDeFraicheur(schema, {})).toEqual([]);
+  });
+});
+
+describe("③ D248 — UN MODÈLE ENTIER QUI MANQUE, le défaut du 08/12", () => {
+  /**
+   * Rejoué avec les noms réels. D244 ajoute `UserBlock` au schéma ; le client
+   * de `node_modules` ne le connaît pas (il est généré hors de git, donc un
+   * changement de branche ne le met pas à jour). `db.userBlock` vaut
+   * `undefined`, et `membresEcartesPour` jette
+   * `Cannot read properties of undefined (reading 'findMany')` —
+   * **500 pour tout membre connecté**, et rien du tout pour un visiteur
+   * anonyme, qui n'atteint jamais cette ligne.
+   */
+  const schemaAvecBlocage = champsDuSchema(`
+    model User {
+      id    String @id
+      email String
+    }
+    model UserBlock {
+      id        String @id
+      blockerId String
+      blockedId String
+    }
+  `);
+
+  const clientSansBlocage = { User: ["id", "email"] };
+
+  it("le bloc manquant est signalé, et il est signalé UNE fois", () => {
+    expect(ecartsDeFraicheur(schemaAvecBlocage, clientSansBlocage)).toEqual([
+      { bloc: "UserBlock", champ: null },
+    ]);
+  });
+
+  it("CONTRE-ESSAI — un client qui le connaît ne déclenche rien", () => {
+    const clientAJour = {
+      User: ["id", "email"],
+      UserBlock: ["id", "blockerId", "blockedId"],
+    };
+    expect(ecartsDeFraicheur(schemaAvecBlocage, clientAJour)).toEqual([]);
+  });
+
+  it("le message le nomme « modèle entier », jamais `UserBlock.undefined`", () => {
+    /**
+     * *Un message qui dit qu'il y a un problème sans dire lequel oblige à
+     * refaire le diagnostic qu'il vient de faire* — et un message qui nomme un
+     * champ inexistant envoie le lecteur le chercher.
+     */
+    const message = messageDeFraicheur([{ bloc: "UserBlock", champ: null }]);
+    expect(message).toContain("UserBlock (modèle entier)");
+    expect(message).not.toContain("undefined");
+    expect(message).toContain(COMMANDE_DE_GENERATION);
+  });
+
+  it("un bloc manquant et un champ manquant se comptent ENSEMBLE", () => {
+    const client = { User: ["id"] };
+    expect(ecartsDeFraicheur(schemaAvecBlocage, client)).toEqual([
+      { bloc: "User", champ: "email" },
+      { bloc: "UserBlock", champ: null },
+    ]);
+  });
+
+  it("et le schéma RÉEL du dépôt déclare bien `UserBlock` (D244)", () => {
+    // Si ce modèle disparaissait, la fiche ci-dessus garderait un fantôme.
+    const reel = champsDuSchema(readFileSync(resolve(RACINE, "prisma/schema.prisma"), "utf8"));
+    expect(Object.keys(reel)).toContain("UserBlock");
   });
 });
 

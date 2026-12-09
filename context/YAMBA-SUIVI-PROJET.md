@@ -1301,6 +1301,32 @@ requis tout seul* (D122, #438).
 | **`libs/maintenance.ts`** | toujours sans fiche ici : il importe `prisma`. Ses règles pures sont éprouvées dans `@packages/libs/maintenance` |
 | **La recette navigateur** | `npx nx e2e e2e` non jouée (elle n'est pas un contrôle de CI) |
 
+## 08/12/2026 — 500 en recette sur iPhone : `fix/la-garde-ne-voyait-pas-un-modele` (D248)
+
+**`GET /api/trips/search` rendait 500 pour tout membre CONNECTÉ** : le client
+Prisma ignorait le modèle `UserBlock` (D244, fusionné le matin), donc
+`db.userBlock` valait `undefined`. Correctif immédiat sur la pile de recette :
+`npx prisma generate` + redémarrage des six services, chemin rejoué sans
+exception.
+
+**La garde de D234 était en place et s'est tue** : elle compare les CHAMPS des
+blocs que le client connaît déjà, et ignorait un bloc entier manquant — c'était
+écrit et assumé. D232 avait ajouté un champ, D244 un modèle. *Une garde née d'un
+incident protège la forme exacte de cet incident.*
+
+| | |
+|---|---|
+| trip-service | **18 → 23** fiches sur `fraicheur-du-client.spec.ts` |
+| contre-essais | **2**, rouges au moment voulu |
+| schéma réel | 44 blocs, 44 connus d'un client à jour → **zéro faux positif** |
+
+### Ce qui n'est PAS vérifié
+
+| | |
+|---|---|
+| **La CI ne verra jamais ce défaut** | elle lance elle-même `npx prisma generate` — par construction, et c'est dit dans l'entrée |
+| **Les autres postes** | la garde protège le démarrage ; elle ne peut rien pour un client déjà démarré |
+
 ## 08/12/2026 — recette iPhone : `fix/icone-active-lisible-en-sombre` (D249)
 
 **« En thème sombre, l'icône de l'onglet actif reste noire, donc invisible. »**
