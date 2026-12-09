@@ -214,3 +214,74 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | Date | Auteur | Changement |
 |---|---|---|
 | 2026-12-09 | Consolidation initiale | Regroupement de toutes les demandes du 1er au 9 décembre 2026 |
+
+---
+
+# Suivi des points — audit par preuves du 09/12/2026
+
+> **Comment lire ce tableau, et c'est une convention, pas une interprétation silencieuse.**
+>
+> Ce qui a été **VÉRIFIÉ** : la présence des fichiers, l'existence et la fusion des PR
+> (`gh pr list --state all` → 132 PR fusionnées du 1er au 9 décembre), la présence et le
+> nombre des fiches, le suivi des fichiers par git.
+>
+> Ce qui n'a **PAS** été vérifié et ne peut pas l'être depuis ce poste : le **rendu sur un
+> vrai iPhone ou un vrai Android**, et le comportement dans un navigateur. *Un correctif
+> d'interface non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107) — et
+> la recette du 09/12 vient de le démontrer, un défaut trouvé en trois minutes sur sept
+> scénarios joués.
+>
+> **iOS et Android partagent le même code** (Expo / React Native) sauf fichier
+> `*.ios.tsx` / `*.android.tsx` dédié. Deux colonnes identiques veulent donc dire « le même
+> code sert les deux », jamais « vu sur les deux appareils ».
+>
+> **✅ signifie ici : fusionné + code présent sur les plateformes concernées + fiches
+> automatisées.** La colonne « Reste à faire » dit si la recette manuelle a été jouée.
+
+| Point | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|---|
+| **R00** P0 session | 🟡 | 🟡 | 🟡 | 🟡 | #502 (D170) | ✅ 51 fiches | **R00.4 impossible** (push jamais codé) · **R00.5 non fait** (nettoyage total, pas de cloisonnement par `userId`) · **R00.2 sans trace** d'un verdict client/serveur écrit |
+| **R01** thème + langue | ✅ | ✅ | ✅ | ✅ | #463 (D147) | ✅ | **R01.6** : e-mails à la langue du destinataire ✅, **push absent** |
+| **R02.A1 / R07.2** favoris | ✅ | ✅ | ✅ | ✅ | #503 (D171) | ✅ | recette non jouée |
+| **R02.A2** perte de focus | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **aucune preuve d'un lot dédié** — à traiter |
+| **R02.A3** filtres + poids | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 | ✅ | « Estimation » ✅ · **échelle de poids 2 kg vs 20 kg non tranchée** (voir R14.1) |
+| **R02.B1** pas sa propre réservation | ✅ | ✅ | ✅ | ✅ | — | ✅ | garde serveur dans `booking-request.ts` + fiches |
+| **R02.B2** effet de réussite | ✅ | ✅ | ✅ | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
+| **R02.C1** page Paramètres | ➖ | ➖ | ➖ | ➖ | — | ➖ | **remplacé par R06** |
+| **R02.C2** lignes de réglage | 🟡 | 🟡 | 🟡 | ➖ | #464 (D148/D149) | 🟡 | à confirmer écran par écran |
+| **R02.C3** doublons de pages | 🟡 | 🟡 | 🟡 | ➖ | #464, #500 (D169) | 🟡 | **inventaire complet non produit** |
+| **R02.C4** Activité native | ✅ | ✅ | ✅ | ✅ | #465 (D150) | ✅ | recette non jouée |
+| **R02.D1** Messages natif | 🟡 | 🟡 | ✅ | ✅ | — | 🟡 | écran présent (`(tabs)/messages.tsx`) ; **pas de lot dédié à sa refonte native** |
+| **R02.D2** Notifications natif | ✅ | ✅ | ✅ | ✅ | #467 (D151) | ✅ | recette non jouée |
+| **R03** biométrie / clés d'accès | ✅ | ✅ | ✅ | ✅ | #471→#474, #482, #484 | ✅ | web = passkeys WebAuthn ✅ ; recette non jouée |
+| **R04** connexion par code e-mail | ✅ | ✅ | ✅ | ✅ | #476→#482, #493, #494, #495 | ✅ | **R04.7 : SPF / DKIM / DMARC à faire par l'utilisateur** |
+| **R05** connexion simplifiée | ✅ | ✅ | ✅ | ✅ | #497, #498 (D167) | ✅ | recette non jouée |
+| **R06** Activité / Réglages / Profil / Stripe | 🟡 | 🟡 | 🟡 | ✅ | #464, #465, #499, #501, #509, #512 | ✅ | **R06.5 : URL de retour Stripe à configurer par l'utilisateur** (Stripe refuse `localhost`) |
+| **R07.3** souhaits = alertes | 🟡 | 🟡 | ✅ | ✅ | #528 (D197), #529 (D198) | ✅ | **libellé unique harmonisé partout : non vérifié** |
+| **R07.4** voyageurs suivis | ✅ | ✅ | ✅ | ✅ | #506 (D174) | ✅ | recette non jouée |
+| **R07.5** majuscules des noms | ✅ | ✅ | ✅ | ✅ | #504, #507, #527 | ✅ | recette non jouée |
+| **R07.6** heure relative | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R07.7** accordéon Rendez-vous | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R08** configuration Google | 🟡 | 🟡 | 🟡 | ✅ | — | ➖ | **ÉCART : `docs/setup/` n'est suivi par AUCUN fichier dans git** (le `.md` et le `.pdf` existent sur le disque, datés du 04/12) · `.gitignore` ne porte **aucune** règle `docs/setup/*.pdf` |
+| **R09** session expirée | ✅ | ✅ | ✅ | ✅ | #517 (D187) | ✅ | recette non jouée |
+| **R10** accusés de lecture | ✅ | ✅ | ✅ | ✅ | #511, #518, #519 | ✅ | **cahier n° 5 écrit (#520), 40 scénarios NON joués** |
+| **R11** autocomplétion des villes | ✅ | ✅ | ✅ | ✅ | #540 (D209), #575, #577, #585, #591 | ✅ | **R11.3 : clé Google / Places API / facturation à vérifier par l'utilisateur** |
+| **R12** remise + vibrations | 🟡 | 🟡 | 🟡 | ✅ | #549, #550, #551, #579 | ✅ | **R12.2 ✅** (`lib/haptique.ts`, seul importateur, fiche de balayage) · **R12.3 ✅** · **la page ne convient toujours pas → R15.5** |
+| **R13** écran Filtres | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 (D237) | ✅ | **R13.1 (éléments coupés) à reconfirmer en recette** · chips, accordéon, pied fixe : non vérifiés un par un |
+| **R14** création d'un trajet | 🟡 | 🟡 | 🟡 | ✅ | #561→#563, #565→#568 | ✅ | **R14.1 : incohérence 2 kg / 20 kg NON tranchée** · R14.4 effet de fin : #470 / #513 |
+| **R15.1** inventaire des écrans | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non produit** |
+| **R15.2 / R15.3** notations | ✅ | ✅ | ✅ | ✅ | #580 (D243) | ✅ | recette non jouée |
+| **R15.4** signaler / bloquer | ✅ | ✅ | ✅ | ✅ | #581 (D244), #582 (D245) | ✅ | recette non jouée |
+| **R15.5** remise à rechallenger | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non commencé** — c'est le point que R12 renvoie ici |
+| **R15.6** prise en charge | 🟡 | 🟡 | 🟡 | ✅ | #578 (D241, **lot 1**) | ✅ | le titre dit « lot 1 » : **les lots suivants ne sont pas identifiés** |
+| **R15.7** bug de tri | 🟡 | 🟡 | 🟡 | ✅ | #571→#574 (D235→D238) | ✅ | quatre lots livrés le 06/12, **et le retour dit « toujours présent »** : à rejouer avant de clore |
+| **R16** adresses | 🟡 | 🟡 | 🟡 | ✅ | #575, #577, #585, #591 | ✅ | **R16.2 couvre les champs VILLE / LIEU, pas tous les champs d'adresse** · **R16.1 inventaire non produit** |
+| **R17.1** icône active en sombre | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
+| **R17.2** icônes Accueil / Messages | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | recette non jouée |
+| **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
+
+## Journal des mises à jour de ce fichier (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Audit par preuves | Tableau de suivi des 18 points renseigné (PR, fichiers, fiches, suivi git). Six écarts nommés, voir le HANDOFF |
