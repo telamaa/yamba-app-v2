@@ -17540,6 +17540,44 @@ le remède dans le message d'échec (« sortir le composant au niveau du module 
 > le risque de régression est nul par construction — mais *le défaut d'origine était
 > précisément un défaut que seule la frappe révèle.*
 
+# D252 — Savoir où l'on demande une adresse (R16.1) — 09/12/2026
+
+## Le besoin
+
+R16.1 demande l'inventaire de **tous** les champs d'adresse, pour savoir lesquels offrent
+déjà la saisie manuelle et lesquels non. Sans cet inventaire, R16.2 (« la saisie manuelle
+partout ») ne peut pas être vérifié : on ne sait pas ce que « partout » recouvre.
+
+## Ce qui a été fait
+
+**Douze points de saisie** recensés sur les deux fronts, chacun classé : couvert par le
+composant partagé, ou nommé avec sa raison. Le recensement est **exécuté par la CI**, donc
+il ne se périme pas.
+
+Aucun écran modifié.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-19** | Tout champ qui demande un lieu ou une adresse passe par **le composant partagé de son front**, donc offre l'autocomplétion **et** la saisie manuelle. Toute exception est **nommée** avec sa raison, et sa raison est une **propriété** du fichier, jamais un coût. | **nouvelle**, appliquée |
+| **RG-ADR-20** | Les formulaires de **tiers** (le champ carte de Stripe, l'onboarding Stripe) sont **hors périmètre** : ce ne sont pas nos écrans. | **nouvelle**, explicitée |
+
+## Ce que cela change pour l'exploitation
+
+Rien. Un écart est en revanche **nommé**, et il concerne un parcours vivant :
+
+> **Le champ « lieu d'échange » de la création de trajet n'offre pas la saisie manuelle.**
+> Un Voyageur dont l'adresse d'échange est absente de Google n'a, sur cet écran, aucune
+> autre porte. C'est la dette **R16.2**, désormais inscrite au lieu d'être découverte.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 29 | **Site** — créer un trajet → étape des lieux d'échange → taper une adresse introuvable | **ÉCHEC ATTENDU aujourd'hui** : aucune porte de saisie manuelle. C'est la dette R16.2, et ce geste est le test de sa correction |
+| 30 | **Site** — profil, alertes, KYC → un champ de ville | la porte « Saisir l'adresse à la main » est présente (héritée du composant partagé) |
+
 # D255 — Une capacité qu'aucun voyage ne peut transporter (R14.1) — 09/12/2026
 
 ## Le besoin

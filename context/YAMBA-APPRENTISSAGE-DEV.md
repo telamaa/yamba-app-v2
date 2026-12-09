@@ -39907,6 +39907,100 @@ qu'elle annonce.
 - Les quatre autres détecteurs qui contenaient leur propre défaut : A224 lot 5
   (recensement), A225 (tableaux), D247 (garde de `regionBias`), A226 (lecteur de `tsconfig`).
 
+# D252 — Un recensement contre un inventaire, et le faux positif qui dilue
+
+> Chapitre du lot `chore/r16-1-recensement-des-adresses`. Aucune ligne de produit touchée :
+> c'est un lot d'**inventaire**, et tout l'enseignement est dans la **forme** du livrable.
+
+## 1. Pourquoi une liste en prose ne tient pas
+
+On demande « l'inventaire de tous les champs d'adresse ». Le réflexe est d'écrire un tableau
+dans un document. Il est **juste le jour où on l'écrit**, et faux la semaine suivante — sans
+que rien ne le signale.
+
+Un **recensement exécutable** répond à la même question et ne se périme pas :
+
+```ts
+const orphelins = points.filter((p) => !p.couvert && !nommes.includes(p.fichier));
+expect(orphelins.map((p) => p.fichier).join('\n') || 'aucun').toBe('aucun');
+```
+
+> **Un seuil de couverture dit « combien de code tourne ». Un recensement dit « lequel
+> personne ne surveille ».** C'est la seconde question qui coûte cher quand on ne la pose
+> pas.
+
+**Technique générale** : quand on vous demande une liste, demandez-vous si la liste peut
+**se vérifier elle-même**. Si oui, elle doit.
+
+## 2. Le détecteur a signalé quatre innocents — et c'est grave
+
+Premier passage, quatre fichiers accusés : `deal.types.ts`, `create-trip.types.ts`,
+`create-trip.reverse-mapper.ts`, `useUser.ts`. Tous **nomment** `streetLine1`. Aucun ne rend
+de champ.
+
+La tentation est de les inscrire en exceptions : le rouge disparaît, le travail « avance ».
+**C'est le pire choix**, parce qu'une table d'exceptions diluée finit par se lire en
+diagonale, et qu'on y glisse alors un vrai défaut sans que personne le voie.
+
+Le remède est de corriger le **sens** du détecteur :
+
+| marque | où elle trahit une saisie |
+|---|---|
+| un appel au relais (`suggererDesLieux`, `detailDuLieu`) | partout, `.ts` comme `.tsx` |
+| un nom de champ (`streetLine1`, `postalCode`) | **seulement dans un `.tsx`** — un fichier qui rend |
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le
+> désactiver* (D110). **On vise le sens, pas la forme.**
+
+## 3. Une exception inerte est aussi un défaut
+
+Quatre entrées de la table ne correspondaient à **aucun** fichier signalé : les deux
+composants partagés (couverts par construction) et le module de règles pures. Elles ont été
+retirées.
+
+Une exception inerte ne casse rien — elle **use** la table. Et une table d'exceptions n'a de
+valeur que si chaque ligne force une question.
+
+**Deux gardes gardent la table elle-même** :
+
+```ts
+expect(() => statSync(join(SITE, fichier))).not.toThrow();      // le fichier existe
+expect(raison.toLowerCase()).not.toMatch(/risqu|trop long|plus tard|co[ûu]teux/);
+```
+
+La seconde est la plus intéressante : **une raison doit être une propriété du fichier, jamais
+un coût.** « Y toucher est risqué » n'est pas une exception, c'est une dette déguisée — le
+défaut exact que D109 a **supprimé** au lieu de le reconduire.
+
+## 4. Ce que le recensement a trouvé en passant
+
+**Le site avait deux autocomplétions.** `AdresseDuLieu.tsx` appelle le relais directement et
+n'offre pas la saisie manuelle. Son en-tête explique sa raison d'être : elle était le
+*« premier appelant du relais côté site »* — vrai avant D247, faux après.
+
+> **Un repli dont la raison est le TRANSPORT disparaît avec le transport ; s'il survit, il
+> devient un mensonge.** (D247 — et c'est le **fichier voisin** qui le reprouve six jours
+> plus tard.)
+
+**Leçon de méthode** : lorsqu'un lot déplace un transport, la bonne question n'est pas
+« mon code marche-t-il encore ? » mais **« qu'est-ce qui n'existait que pour l'ancien
+transport ? »** — et elle se pose aux fichiers voisins, pas seulement à ceux qu'on édite.
+
+## 5. Un contre-essai se lit AUSSI dans son compte
+
+Retirer l'exception d'`AdresseDuLieu` fait rougir **deux** fiches : l'orpheline, et celle qui
+exige que la dette soit nommée. Les deux rouges sont justes et disent deux choses
+différentes — le fichier redevient non surveillé, **et** la dette cesse d'être inscrite.
+
+Si une seule avait rougi, il aurait fallu se demander laquelle des deux gardes ne garde rien.
+
+## 6. Pour aller plus loin
+
+- `apps/user-ui/src/lib/recensement-des-champs-d-adresse.spec.ts` — le recensement, ses deux
+  tables et ses quatre gardes.
+- Les autres recensements du dépôt, tous écrits pour la même raison : A224 lot 5 (modules
+  purs), D110 (colonnes de page), D186 (couleurs), A226 (programmes de fiches).
+
 # D255 — Trois grandeurs qui se ressemblent, et une ré-exportation qui arrive trop tard
 
 > Chapitre du lot `fix/r14-1-la-capacite-a-une-borne`. Deux enseignements de **méthode** —
