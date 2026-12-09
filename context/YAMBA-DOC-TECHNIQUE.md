@@ -41612,3 +41612,102 @@ ce qu'on achète en écrivant un recensement plutôt qu'un seuil.
   où son cache de 10 s mériterait une fiche, c'est le cache qu'il faudra sortir,
   pas la fiche qu'il faudra contorsionner — *une règle qu'on veut tester SORT de
   l'écran* (A223).
+
+# D248 — La garde ne voyait pas un modèle entier — 08/12/2026
+
+> Branche `fix/la-garde-ne-voyait-pas-un-modele`. Née d'un signalement de
+> recette : « erreur http 500 sur mon iPhone physique » — **même appareil, même
+> symptôme que l'incident qui a fait naître D234 deux jours plus tôt.**
+
+## 1. Le diagnostic, dans l'ordre où il s'est fait
+
+Les journaux de la pile vivante, pas une hypothèse :
+
+```
+GET /api/trips/search?estimateKg=2&sort=relevance&limit=20 500 23.6 ms - 68
+Unhandled error: TypeError: Cannot read properties of undefined (reading 'findMany')
+    at membresEcartesPour (packages/libs/blocage/load.ts:45)
+    at searchTrips (apps/trip-service/src/controllers/trip-search.controller.ts:239)
+```
+
+`db.userBlock` valait `undefined` : le client Prisma de `node_modules` ne
+connaissait pas le modèle `UserBlock`, **ajouté au schéma par D244 et fusionné
+le matin même**.
+
+**Un détail qui explique pourquoi rien ne l'avait vu** : `membresEcartesPour`
+rend `[]` sans toucher la base tant qu'il n'y a pas de `viewerId`. Le défaut
+n'existait donc **que pour un membre connecté** — une vérification au `curl`
+anonyme répondait 200.
+
+> **Un défaut qui ne se voit qu'une fois connecté passe toute vérification faite
+> sans session.**
+
+## 2. La garde existait, et elle s'est tue — c'était écrit
+
+`verifierLaFraicheurDuClient` (D234) est appelée par les six services. Son
+module pur disait :
+
+> « Un bloc ABSENT du client est ignoré, et c'est délibéré : il signale un
+> client vide (jamais généré) ou un schéma d'un autre monde. »
+
+D232 avait ajouté un **champ** ; D244 a ajouté un **modèle**. La garde comparait
+les champs des blocs déjà connus — forme voisine, angle mort complet.
+
+> **Une garde née d'un incident protège la forme exacte de cet incident.**
+
+## 3. La règle, et la seule exception conservée
+
+Les deux cas se distinguent très bien :
+
+| client | verdict |
+|---|---|
+| connaît **0** bloc du schéma | non mesurable → se tait, laisse démarrer (D234 ① inchangé) |
+| connaît **43 sur 44** | **périmé** → refuse de démarrer, et nomme le bloc |
+
+```ts
+const enCommun = Object.keys(schema).filter((b) => client[b] !== undefined).length;
+if (enCommun === 0) return [];
+…
+if (connus === undefined) { ecarts.push({ bloc, champ: null }); continue; }
+```
+
+`champ: null` = le bloc entier. Le message l'écrit **« UserBlock (modèle
+entier) »** — `UserBlock.undefined` enverrait chercher un champ qui n'existe pas.
+
+**Mesuré avant d'écrire la règle : 44 blocs au schéma, 44 connus d'un client à
+jour, zéro absence légitime.** *Un faux positif coûte autant qu'un trou, parce
+qu'on finit par désactiver le balayage* — on le mesure, on ne l'espère pas.
+
+## 4. La fiche qui gardait l'angle mort est RETOURNÉE
+
+`fraicheur-du-client.spec.ts` affirmait « un bloc ABSENT du client est ignoré —
+on ne devine pas ». Elle garde désormais le cas qui justifiait vraiment le
+silence : **l'intersection vide**. Même forme qu'A227 retournant la garde
+d'A226.
+
+> **Une fiche qui épingle un comportement devenu faux ne se supprime pas : elle
+> dit la règle neuve, et le cas qu'elle protégeait reste gardé.**
+
+## 5. Chiffres et contre-essais
+
+| | |
+|---|---|
+| trip-service | `fraicheur-du-client.spec.ts` **18 → 23** fiches |
+| contre-essai ① | remettre « bloc absent ignoré » → **2 rouges** |
+| contre-essai ② | retirer la garde de l'intersection vide → **3 rouges** |
+| schéma réel | 44 blocs, 44 connus du client à jour |
+
+**Piège payé pendant les contre-essais, et il vaut d'être écrit** : annuler une
+cassure volontaire avec `git checkout -- <fichier>` sur un fichier **non
+commité** rend la version de `dev` — c'est-à-dire que le contre-essai a emporté
+le correctif. Les trois fiches restées rouges l'ont dit immédiatement. *Un
+contre-essai s'annule avec une copie, jamais avec `git checkout` sur un travail
+non commité.*
+
+## 6. Ce que ce lot ne fait PAS
+
+Il ne versionne pas le client généré et n'ajoute aucun geste à la CI : *un
+contrôle qui accomplit lui-même le geste manquant ne peut pas constater qu'il
+manque ailleurs* — la CI lance `npx prisma generate`, donc elle ne verra jamais
+ce défaut, par construction. Ce qui protège le poste de développement est le
+refus de démarrer, et lui seul.
