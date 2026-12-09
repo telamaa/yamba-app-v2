@@ -369,3 +369,33 @@ pas (R00.5). **C'est faux** : `nettoyage-de-session.ts` la porte, fermée et mot
 thème et la langue survivent, et eux seuls »*, parce que ce sont des propriétés de l'appareil
 et non du compte (D147). Seule la **première** moitié de R00.5 reste ouverte : le
 cloisonnement par identifiant d'utilisateur, écarté au profit d'un effacement total.
+
+---
+
+# Arbitrages rendus par l'utilisateur — 09/12/2026
+
+> Les cinq décisions que l'audit avait listées comme « prises sans toi, à valider ». Quatre
+> sont tranchées ici, et **elles changent le travail à faire** : deux d'entre elles annulent
+> un choix précédent. *Une décision prise par l'utilisateur s'inscrit avant d'être codée,
+> sinon elle redevient une conversation.*
+
+| № | question | **arbitrage** | ce que ça change |
+|---|---|---|---|
+| 1 | **R00.5** — cloisonner les données locales par utilisateur, ou garder l'effacement total ? | **CLOISONNER par utilisateur** | l'effacement total livré par D170 **ne suffit plus** : il reste le filet de sécurité, mais chaque mémoire locale doit être **rangée sous l'identifiant de son propriétaire**, de sorte qu'A retrouve ses brouillons en revenant et que B ne les voie jamais. Travail réel, les douze mémoires du registre sont concernées |
+| 2 | **R14.1** — l'incohérence **2 kg / 20 kg** | **CORRIGER l'incohérence** | c'est une **règle métier** : la valeur retenue doit être tranchée contre `packages/libs/pricing` et les règles de poids, puis propagée aux deux fronts. Ne pas inventer : mesurer d'abord ce que chaque endroit croit |
+| 3 | **R15.5 / R12** — rechallenger la remise de zéro, ou partir de l'existant ? | **PARTIR DE L'EXISTANT** | les quatre lots investis (#549, #550, #551, #579) ne sont pas jetés. R15.5 cesse d'être « repartir de zéro » et devient « reprendre l'existant jusqu'à ce qu'il convienne », en gardant les exigences de R12 |
+| 4 | **ordre de travail** | **R16.1, puis R15.1** | les deux inventaires d'abord, parce qu'ils conditionnent le reste de leurs points |
+| 5 | **R16.2** — porte de saisie manuelle sur un champ vide côté site | *non tranché* | reste ouvert |
+
+## Conséquence sur les statuts
+
+- **R00.5** repasse de « fait à moitié » à **🟡 avec travail identifié** : le cloisonnement
+  par `userId` est désormais **demandé**, pas écarté.
+- **R15.5** cesse d'être ⬜ « non commencé » pour devenir **🟡 — reprise de l'existant**.
+- **R14.1** passe de « incohérence non tranchée » à **🟡 — correction demandée**.
+
+## Journal (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Arbitrages utilisateur | R00.5 → cloisonner · R14.1 → corriger · R15.5/R12 → partir de l'existant · ordre : R16.1 puis R15.1 |
