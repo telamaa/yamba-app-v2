@@ -40001,6 +40001,68 @@ Si une seule avait rougi, il aurait fallu se demander laquelle des deux gardes n
 - Les autres recensements du dépôt, tous écrits pour la même raison : A224 lot 5 (modules
   purs), D110 (colonnes de page), D186 (couleurs), A226 (programmes de fiches).
 
+# D253 — Mesurer « retravaillé », ou l'inventaire qui n'est qu'une opinion
+
+> Chapitre du lot `chore/r15-1-inventaire-des-ecrans`, **écrit après coup** : le lot a été
+> livré avec deux documents cumulatifs sur trois, et la règle du dépôt en demande trois. *Un
+> oubli rattrapé se dit ; un oubli tu devient une habitude.*
+
+## 1. Une question qui n'a pas de réponse évidente
+
+« Quels écrans n'ont pas été retravaillés ? » Pour répondre, il faut d'abord **définir
+« retravaillé » de façon mesurable** — sinon l'inventaire classe des impressions.
+
+## 2. Premier proxy : la date de dernière touche
+
+```sh
+git log -1 --format=%ad --date=short -- <écran>
+```
+
+**Ne discrimine rien** : le plus ancien écran du téléphone datait de huit jours. Un chantier
+intense touche tout, donc la date ne distingue plus rien.
+
+## 3. Deuxième proxy : le nombre de fichiers du commit
+
+L'idée est bonne — un **balayage** touche beaucoup de fichiers, un lot **dédié** en touche peu.
+Donc pour chaque écran, on cherche le commit le plus **ciblé** parmi ceux qui l'ont touché.
+
+Et il est **faux au seuil** : à douze fichiers, le téléphone rend quinze écrans « jamais pris
+pour sujet », alors que D182 (treize fichiers) **est** le lot du Profil, D156 celui de la
+Sécurité, D209 celui des villes.
+
+> **Un seuil ne sait pas lire un sujet.**
+
+## 4. Et le même proxy sur le mauvais objet
+
+Appliqué aux `page.tsx` du site, il rend **32 pages sur 46**. Absurde : une page du site est
+une **enveloppe mince** qui délègue à un arbre de composants.
+
+> **Un proxy qui mesure le mauvais objet donne un chiffre juste sur une question fausse.**
+
+**Technique générale** : avant de croire un chiffre, demander *de quoi il est la mesure*. Ici
+la bonne unité n'était pas le fichier de route mais le **domaine de composants**.
+
+## 5. La mesure retenue, et ce qu'elle a coûté
+
+Le compte de fichiers **présélectionne**, le **sujet** du commit **tranche**. C'est-à-dire
+qu'une partie du travail reste humaine — et c'est écrit dans la décision, pour que personne ne
+croie qu'une fiche la tient.
+
+> *Toutes les mesures ne s'automatisent pas. Celle qui ne s'automatise pas doit dire qu'elle
+> ne s'automatise pas.*
+
+## 6. Le résultat convergeait, et c'est ce qui l'a rendu crédible
+
+Les écrans que personne n'avait jamais pris pour sujet étaient, **sur les deux fronts**, les
+écrans **légaux et d'aide**. Deux mesures indépendantes, un même résultat : c'est le signe
+qu'on mesure enfin quelque chose.
+
+## 7. Pour aller plus loin
+
+- La décision D253 au registre, et son § « ce que cet inventaire NE dit pas ».
+- Le recensement de D252, qui est l'inverse de celui-ci : **automatisable**, donc confié à une
+  fiche plutôt qu'à une relecture.
+
 # D254 — Cloisonner un stockage, et les trois questions que ça fait apparaître
 
 > Chapitre du lot `fix/r00-5-cloisonner-par-membre`. La technique est un **espace de noms**
