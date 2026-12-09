@@ -285,3 +285,87 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | Date | Auteur | Changement |
 |---|---|---|
 | 2026-12-09 | Audit par preuves | Tableau de suivi des 18 points renseigné (PR, fichiers, fiches, suivi git). Six écarts nommés, voir le HANDOFF |
+
+---
+
+# R00.2 — VERDICT : le défaut était **entièrement côté client**
+
+> Diagnostic du 09/12/2026. **Aucune ligne de code modifiée** : c'est une question, et une
+> question se répond par des preuves. Chacune est reproductible par la commande qui l'a
+> trouvée.
+
+## La question posée
+
+> *« Est-ce seulement client (caches), ou le serveur renvoie-t-il des données du mauvais
+> utilisateur ? »*
+
+## Réponse : client uniquement. Cinq preuves.
+
+**① L'identité vient TOUJOURS du jeton, jamais du client.**
+`packages/middleware/isAuthenticated.ts` lit le jeton dans le cookie `access_token` ou
+l'en-tête `Bearer`, le vérifie (`jsonwebtoken`), et pose `req.user`. Un balayage des
+contrôleurs des six services cherchant une identité prise dans la requête
+(`req.query.userId`, `req.body.userId`, `req.params.id` utilisé comme identité) ne rend
+**qu'une seule occurrence** : `listDataRequests`, c'est-à-dire `GET /admin/privacy/requests`
+— route **admin**, gardée par `isAdminAuthenticated` **et** la permission
+`privacy.requests.read`, et **journalisée** avec sa cible. Usage légitime et voulu (A179).
+
+**② Aucun cache de données de membre côté Next.js.**
+`grep -rnE "unstable_cache|cache: 'force-cache'|next: \{ revalidate|export const revalidate"`
+sur `apps/user-ui/src` : **zéro occurrence**. Et le `/api/*` du site est un **proxy de
+passage** (`next.config.js`, `rewrites()` vers `API_PROXY_TARGET`), pas un cache.
+
+**③ Aucun cache serveur ne porte de donnée de membre.**
+Les caches Redis existants sont : les **suggestions de villes** (`places.service.ts`), les
+**KPI admin** (`yamba:pilotage:*`), les **clés publiques Apple**
+(`apple-token.verifier.ts`), et les compteurs d'OTP / de limitation de débit. Aucun ne
+mémorise une réponse de membre.
+
+**④ L'`ETag` d'Express ne peut pas servir les données de A à B.**
+Un `304` n'est rendu que si le corps est **identique** à celui dont le client détient
+l'empreinte. Un corps différent produit une empreinte différente, donc un `200` avec les
+données du bon compte. Mesuré sur la pile vivante pendant la session : les quatre routes
+`/me/*` du téléphone ont bien répondu `401` → rafraîchissement → `200`, jamais un `304`
+croisé.
+
+**⑤ Le chemin fautif est nommé dans le code, et il est côté client.**
+`apps/mobile/src/lib/session-context.tsx` porte, en commentaire, **le scénario exact du
+rapport** : *« compte A déconnecté par inactivité, compte B connecté »*. La cause était une
+**liste de gestes d'oubli recopiée dans `signOut`** et **incomplète dans le chemin
+d'inactivité** — une mémoire vidée par l'un, pas par l'autre.
+
+## Gravité
+
+| | |
+|---|---|
+| **Fuite entre comptes par l'API** | **aucune** — le serveur n'a jamais servi les données d'un autre utilisateur |
+| **Sur un appareil PARTAGÉ** | **élevée** — si A et B sont deux personnes réelles, B voyait les données de A : historique de recherche, brouillons, favoris en cache, choix de paiement |
+| **Sur un appareil personnel** | faible — la personne revoyait ses propres données sous un autre compte |
+| **Exposition hors de l'appareil** | **aucune** — rien n'a quitté le téléphone ou le navigateur |
+
+## Données qui étaient concernées
+
+Les **douze mémoires** aujourd'hui inscrites au registre d'oubli du téléphone :
+`accuses-en-attente`, `alerte-brouillon`, `auth-flow-state`, `booking-draft`,
+`favoris-state`, `last-search`, `payment-choice`, `profil-brouillon`, `publish-draft`,
+`retraits-en-attente`, `search-draft`, `welcome-state` — plus le cache de requêtes
+(TanStack Query).
+
+## Pourquoi ça ne peut plus se reproduire par distraction
+
+Le remède de D170 n'est pas une liste, c'est un **registre** : chaque mémoire **s'inscrit
+elle-même** (`enregistrerUnOubli`), et `nettoyerLaSession()` joue toutes les inscriptions.
+*Une liste recopiée oublie ; un registre ne peut pas oublier ce qui s'y inscrit.* Quatre
+points d'appel sur le téléphone (inactivité, adoption de jetons, connexion, déconnexion) et
+quatre sur le site (`LoginForm` ×2, `SessionExpiredGate`, `HeaderUserMenuContent`).
+
+Côté site, le choix est `cache.clear()` **et non une liste de clés**, avec sa raison écrite :
+*« une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas »*.
+
+## Correction apportée à l'audit de ce fichier
+
+L'audit du 09/12 affirmait que la **liste de ce qui peut rester sur l'appareil** n'existait
+pas (R00.5). **C'est faux** : `nettoyage-de-session.ts` la porte, fermée et motivée — *« le
+thème et la langue survivent, et eux seuls »*, parce que ce sont des propriétés de l'appareil
+et non du compte (D147). Seule la **première** moitié de R00.5 reste ouverte : le
+cloisonnement par identifiant d'utilisateur, écarté au profit d'un effacement total.
