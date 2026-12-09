@@ -39232,6 +39232,249 @@ sens.
 - D225 : `CLAUDE.md` suit la CI, pas l'inverse — et la garde qui l'exige.
 - D105 : ce qui empêche la répétition est la structure, pas la mémoire.
 
+# D248 — Pourquoi une garde ne voit pas ce qu'elle n'a pas vécu
+
+> Chapitre du lot `fix/la-garde-ne-voyait-pas-un-modele`. Un seul sujet : **le
+> périmètre d'une garde se décide par raisonnement, jamais par le souvenir de
+> l'incident qui l'a fait naître.**
+
+## 1. Lire un 500, dans le bon ordre
+
+Le signalement tenait en six mots (« erreur http 500 sur mon iPhone »). La
+méthode qui l'a résolu en trois commandes :
+
+1. **le journal de la passerelle**, pas celui du service — c'est lui qui voit
+   TOUTES les requêtes et leur code :
+   ```sh
+   grep -E '^(GET|POST) .* 5[0-9][0-9] ' services.log
+   ```
+   → `GET /api/trips/search … 500`, trois fois ;
+2. **reproduire** : `curl` sur la même adresse → **200**. Le défaut n'était donc
+   pas dans la route, mais dans un CHEMIN de la route ;
+3. **la trace**, qui nomme la ligne : `membresEcartesPour`, et la lecture du
+   fichier montre `if (!viewerId) return []` — le chemin n'existe que pour un
+   membre connecté.
+
+> **Quand une reproduction anonyme répond 200 alors que l'utilisateur voit 500,
+> la différence EST le diagnostic.**
+
+## 2. Le défaut de fond : ce qui n'est pas versionné ne suit pas les branches
+
+Le client Prisma est généré dans `node_modules`, hors de git. Changer de branche
+réécrit `prisma/schema.prisma` et **ne touche pas le client**. Un modèle ajouté
+par la branche d'en face n'existe donc pas à l'exécution, et
+`db.monModele.findMany()` jette `Cannot read properties of undefined`.
+
+## 3. Le vrai sujet : le périmètre d'une garde
+
+D234 avait écrit la garde après un incident où un **champ** manquait. Son
+module notait explicitement :
+
+```ts
+// Un bloc ABSENT du client est ignoré, et c'est délibéré : il signale un client
+// vide (jamais généré) ou un schéma d'un autre monde. On ne devine pas.
+```
+
+L'argument est bon, et pourtant il mène à une mauvaise conclusion. Il **fusionne
+deux situations** :
+
+| situation | mesurable ? |
+|---|---|
+| le client ne connaît **aucun** bloc du schéma | non — client vide, ou autre monde |
+| le client en connaît **43 sur 44** | **oui** — il est périmé, point |
+
+Une ligne suffit à les séparer :
+
+```ts
+const enCommun = Object.keys(schema).filter((b) => client[b] !== undefined).length;
+if (enCommun === 0) return [];
+```
+
+> **Une garde qui ne peut pas distinguer deux cas doit se taire ; si elle PEUT
+> les distinguer, se taire n'est plus de la prudence, c'est un angle mort.**
+
+## 4. Mesurer le faux positif AVANT d'écrire la règle
+
+Élargir un balayage, c'est risquer de le rendre criard — et *un balayage criard
+finit désactivé*. La question se tranche à la machine, pas à l'intuition :
+
+```ts
+const absents = Object.keys(schema).filter((b) => !(b in client));
+// → 0, sur 44 blocs
+```
+
+Zéro absence légitime avec un client à jour : la règle ne peut produire aucun
+faux positif sur ce dépôt aujourd'hui. **C'est cette mesure qui autorise le
+changement**, pas le raisonnement qui le précède.
+
+## 5. Nommer un écart sans fabriquer un faux champ
+
+Représenter « le bloc entier manque » par `{ bloc, champ: null }` oblige à
+traiter le cas dans le message :
+
+```ts
+.map((e) => (e.champ === null ? `${e.bloc} (modèle entier)` : `${e.bloc}.${e.champ}`))
+```
+
+Sans cette ligne, le message dirait `UserBlock.undefined`, et enverrait le
+lecteur chercher un champ qui n'existe pas. *Un message d'erreur est une
+instruction : il doit pouvoir être suivi littéralement.*
+
+## 6. Le piège du contre-essai (payé dans ce lot)
+
+Casser exprès, c'est bien. **Annuler la cassure avec `git checkout -- <fichier>`
+sur un fichier non commité, c'est perdre son propre correctif** — `checkout`
+rend la version de `HEAD`, qui ne contient pas le travail en cours.
+
+Ce qui l'a dit tout de suite : les fiches **restées rouges après le
+rétablissement**. Un retour au vert attendu qui n'arrive pas est une
+information, pas un caprice.
+
+> *Un contre-essai s'annule avec une copie, jamais avec `git checkout` sur un
+> travail non commité.*
+
+## 7. Pour aller plus loin
+
+- D234 : la garde d'origine, et sa doctrine « elle s'efface quand elle ne peut
+  pas mesurer ».
+- A227 / A226 : retourner une garde plutôt que la supprimer, même forme.
+- D110 : un faux positif coûte autant qu'un trou.
+
+# D249 — Une couleur ne se choisit pas, elle se mesure contre son fond
+
+> Chapitre du lot `fix/icone-active-lisible-en-sombre`. Trois techniques —
+> remonter à la cause dans `node_modules`, calculer un contraste plutôt que
+> l'affirmer, retourner une fiche devenue fausse — et une leçon de méthode sur
+> les seuils qu'on invente.
+
+## 1. Remonter à la cause : la source installée, pas la mémoire
+
+Le symptôme : « l'icône de l'onglet actif reste noire en thème sombre ». Le
+code incriminé tenait en une ligne :
+
+```tsx
+iconColor={{ selected: COULEURS_DE_BARRE.icôneActive }}   // '#111111'
+```
+
+Et un commentaire juste au-dessus **justifiait** cette valeur : « elle est posée
+SUR la pastille mangue ». Tout le travail a consisté à ne pas le croire :
+
+```sh
+grep -rn 'iconColor' node_modules/expo-router/build/native-tabs/
+```
+
+Deux faits en sont sortis : la propriété est annotée `@platform android` **et**
+`@platform iOS`, et `appearance.ios.js` l'applique à l'apparence « selected ».
+Donc la pastille n'existe pas sur iOS, et l'encre tombe sur le fond de la barre.
+
+> **Un commentaire qui affirme une surface dispense de la vérifier : c'est une
+> mesure que personne ne refait.**
+
+Et pour dater la régression, une seule commande :
+
+```sh
+git log --oneline -S "icôneActive: '#111111'" -- apps/mobile/src/lib/barre-native.ts
+```
+
+## 2. Calculer un contraste, au lieu de le citer
+
+Le dépôt a `lib/couleurs.ts` depuis D208 (« le contraste se CALCULE, il ne se
+cite pas »). La décision se prend donc en lisant un tableau de nombres :
+
+| encre | barre claire | barre sombre |
+|---|---|---|
+| `#111111` (celle en place) | 18,88 | **1,11** |
+| mangue `#FF9900` | **2,14** | 7,95 |
+| mangue assombri `#CC7A00` | 3,31 | 5,15 |
+
+La lecture donne la règle sans discussion : **aucune couleur unique ne sert les
+deux fonds**, donc la fonction prend le thème en paramètre. Et le mangue
+assombri existait déjà côté site, avec le bon commentaire.
+
+> *Quand on corrige une classe de défaut, la première question n'est pas
+> « comment » mais « où est-ce déjà corrigé ? »*
+
+## 3. Deux seuils, parce que deux natures
+
+C'est le point que l'on rate le plus souvent :
+
+- une **icône** est un composant d'interface → WCAG §1.4.11, **3:1** ;
+- un **libellé** de 10 pt est du texte → §1.4.3, **4,5:1**.
+
+Le mangue assombri rend 3,31:1 sur blanc : il passe pour l'icône et **échoue**
+pour le libellé. D'où deux jetons différents pour deux éléments collés l'un à
+l'autre — ce qui ressemble à une incohérence de charte et n'en est pas une.
+
+## 4. Un nom trop large EST une moitié de défaut
+
+`COULEURS_DE_BARRE.icôneActive` promettait « l'icône active », partout. Sa
+valeur n'avait de sens que sur une surface qu'une des deux plateformes ne
+dessine pas. Renommée `encreSurPastille`, elle ne peut plus être employée de
+travers sans que ça se voie à la lecture.
+
+Et la nouvelle règle est **une fonction sans valeur par défaut** :
+
+```ts
+export function icôneActive(plateforme: 'ios' | 'android', sombre: boolean): string
+```
+
+*Un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès aux
+deux* — la forme du `BackButton` de D105, qui n'expose aucune prop `size`.
+
+## 5. Le piège du seuil inventé
+
+Mon premier jet de fiche exigeait que l'actif et le repos diffèrent d'au moins
+**1,3:1**. Rouge : en thème sombre, le mangue et le gris rendent **1,22:1**.
+
+L'erreur n'est pas le chiffre, c'est l'**instrument** : un rapport de
+luminance ne voit que la clarté, et ces deux couleurs diffèrent par la TEINTE.
+WCAG, d'ailleurs, n'exige rien entre deux états — il exige que chacun contraste
+avec son **fond** (1.4.11), et que la couleur ne soit pas le **seul** signal
+(1.4.1), ce dont répond la variante pleine du glyphe.
+
+> **Un seuil inventé pour faire passer une intuition mesure autre chose que ce
+> qu'il prétend.**
+
+La fiche garde donc ce qui est vrai : chaque état tient son seuil, les deux
+couleurs diffèrent, **et le glyphe change**.
+
+## 6. Retourner une fiche devenue fausse
+
+Deux fiches existantes gardaient des règles que ce lot rend fausses :
+
+- l'une comparait l'icône au repos (sur le fond) à l'active (sur la pastille) —
+  deux surfaces, ce que la même fiche reproche vingt lignes plus haut ;
+- l'autre, nommée « le libellé actif atteint 4,5:1 », mesurait l'encre de la
+  pastille : un doublon exact de la ligne précédente.
+
+Elles ne sont **pas supprimées** : elles disent la règle neuve, avec le
+pourquoi de l'ancienne. *Une fiche qui épingle un comportement devenu faux ne
+se supprime pas.*
+
+## 7. Vérifier un nom de glyphe plutôt que le croire
+
+Un nom d'icône inventé ne casse rien : il rend un vide. Les deux catalogues
+sont **dans `node_modules`** :
+
+```ts
+const unionSF = readFileSync('node_modules/sf-symbols-typescript/dist/index.d.ts', 'utf8');
+const catalogueMD = Object.keys(JSON.parse(readFileSync('node_modules/expo-symbols/build/android/symbols.json', 'utf8')));
+```
+
+Piège rencontré en les interrogeant : ma première recherche a répondu « ABSENT »
+pour **les seize** noms — c'était mon échappement de point qui était faux, pas
+le catalogue. *Cinquième fois ce mois-ci qu'un détecteur de ce dépôt contient le
+défaut qu'il cherche.* La parade est la même qu'ailleurs : vérifier d'abord que
+le balayage trouve quelque chose (`expect(catalogueMD.length).toBeGreaterThan(3000)`).
+
+## 8. Pour aller plus loin
+
+- D208 : pourquoi un rapport de contraste écrit dans un commentaire se périme.
+- D147 / D109 bis : les deux corrections précédentes de la même barre, et la
+  raison pour laquelle elles n'ont pas vu celle-ci.
+- D105 : le type interdit ce qu'un commentaire demanderait.
+- D186 : le recensement des teintes, qui a rougi sur ce lot le jour même.
+
 # D250 — Brancher une règle que personne n'importait, et la regarder ensuite
 
 > Chapitre du lot `feat/ladresse-se-tape-a-lecran` (lot 2b du chantier

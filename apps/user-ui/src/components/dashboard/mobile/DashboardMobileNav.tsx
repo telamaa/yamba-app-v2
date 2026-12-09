@@ -13,9 +13,7 @@ import {
   MobileTab,
   type SectionKey,
 } from "@/app/[locale]/dashboard/dashboard.config";
-import { MANGO } from "@/lib/charte-de-couleurs";
-
-const MANGO_DARK = MANGO.profond;
+import { CLASSES_BARRE } from "@/lib/barre-mobile-du-site";
 
 // Helper local : résout une SectionKey vers son path URL (slug ou key)
 function getPathForSection(key: SectionKey): string {
@@ -59,17 +57,16 @@ export default function DashboardMobileNav() {
           <Link
             key={tab.key}
             href={`/dashboard/${firstSectionPath}`}
+            // D249 — les deux états viennent des JETONS, et ils suivent le thème.
+            // Le style en ligne posait une seule couleur pour les deux thèmes ; et
+            // l'état au repos avait ses deux gris PERMUTÉS (2,56:1 en clair).
             className={[
               "flex flex-col items-center gap-0.5 px-2 py-1 text-[10px]",
-              isActive ? "font-medium" : "",
+              isActive ? `font-medium ${CLASSES_BARRE.actif}` : CLASSES_BARRE.repos,
             ].join(" ")}
-            style={{ color: isActive ? MANGO_DARK : undefined }}
           >
             <span className="relative">
-              <Icon
-                size={22}
-                className={isActive ? "" : "text-slate-400 dark:text-slate-500"}
-              />
+              <Icon size={22} />
               {tab.key === "activity" && activityBadge > 0 && (
                 <span
                   aria-label={String(activityBadge)}
@@ -79,11 +76,7 @@ export default function DashboardMobileNav() {
                 </span>
               )}
             </span>
-            <span
-              className={isActive ? "" : "text-slate-400 dark:text-slate-500"}
-            >
-              {t(tab.labelKey)}
-            </span>
+            <span>{t(tab.labelKey)}</span>
           </Link>
         );
       })}

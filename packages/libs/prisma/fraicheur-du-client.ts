@@ -90,8 +90,15 @@ export function champsDuClient(dmmf: {
   return inventaire;
 }
 
-/** Un écart : un champ que le schéma déclare et que le client ignore. */
-export type EcartDeFraicheur = { bloc: string; champ: string };
+/**
+ * Un écart : ce que le schéma déclare et que le client ignore.
+ *
+ * `champ: null` signifie **le bloc entier** — un `model` ou un `type` que le
+ * client ne connaît pas du tout. C'est le cas D248 : `db.userBlock` valait
+ * `undefined`, et tout appel dessus jetait `Cannot read properties of
+ * undefined (reading 'findMany')`.
+ */
+export type EcartDeFraicheur = { bloc: string; champ: string | null };
 
 /**
  * CE QUE LE CLIENT NE SAIT PAS ENCORE.
@@ -104,18 +111,45 @@ export type EcartDeFraicheur = { bloc: string; champ: string };
  *
  * *Une garde qui crie dans les deux sens finit par être éteinte.*
  *
- * Un bloc ABSENT du client est ignoré, et c'est délibéré : il signale un client
- * vide (jamais généré) ou un schéma d'un autre monde — deux cas que la lecture
- * du schéma, elle, ne permet pas de distinguer. On ne devine pas.
+ * ── D248 — UN BLOC ABSENT EST UN ÉCART, ET IL NE L'ÉTAIT PAS ────────────────
+ * **Jusqu'au 08/12, un bloc absent du client était IGNORÉ**, au motif qu'il
+ * pouvait signaler un client jamais généré ou un schéma d'un autre monde. La
+ * raison était réelle ; la conclusion, trop large. Le prix, mesuré : D244
+ * ajoute le modèle `UserBlock`, le client ne le connaît pas, et la recherche
+ * rend **500 à tout membre connecté** — sur le même iPhone et avec le même
+ * symptôme que l'incident qui avait fait naître cette garde deux jours plus
+ * tôt.
+ *
+ * Les deux cas se distinguent pourtant très bien : un client qui ne connaît
+ * **aucun** bloc du schéma n'est pas mesurable ; un client qui en connaît 43
+ * sur 44 est simplement **périmé**.
+ *
+ * > **Une garde qui ne peut pas distinguer deux cas doit se taire ; si elle
+ * > PEUT les distinguer, se taire n'est plus de la prudence, c'est un angle
+ * > mort.**
+ *
+ * D'où la seule exception conservée : **l'intersection vide**, qui rend `[]`
+ * et laisse démarrer (doctrine D234 ① inchangée).
  */
 export function ecartsDeFraicheur(
   schema: InventaireDeChamps,
   client: InventaireDeChamps
 ): EcartDeFraicheur[] {
+  // L'intersection : combien de blocs du schéma le client connaît-il ? Zéro
+  // veut dire « je ne peux pas mesurer » (client vide, ou schéma d'un autre
+  // monde) — et dans ce cas on se tait, comme avant D248.
+  const enCommun = Object.keys(schema).filter((bloc) => client[bloc] !== undefined).length;
+  if (enCommun === 0) return [];
+
   const ecarts: EcartDeFraicheur[] = [];
   for (const [bloc, champs] of Object.entries(schema)) {
     const connus = client[bloc];
-    if (connus === undefined) continue;
+    // D248 — le bloc entier manque : inutile d'énumérer ses champs, c'est UN
+    // écart, et le plus grave (toute lecture dessus jette).
+    if (connus === undefined) {
+      ecarts.push({ bloc, champ: null });
+      continue;
+    }
     const vus = new Set(connus);
     for (const champ of champs) {
       if (!vus.has(champ)) ecarts.push({ bloc, champ });
@@ -135,11 +169,15 @@ export function ecartsDeFraicheur(
 export const COMMANDE_DE_GENERATION = 'npx prisma generate';
 
 export function messageDeFraicheur(ecarts: readonly EcartDeFraicheur[]): string {
-  const montres = ecarts.slice(0, 10).map((e) => `${e.bloc}.${e.champ}`);
+  // D248 — un bloc entier manquant se NOMME comme tel : « UserBlock.undefined »
+  // ferait chercher un champ qui n'existe pas.
+  const montres = ecarts
+    .slice(0, 10)
+    .map((e) => (e.champ === null ? `${e.bloc} (modèle entier)` : `${e.bloc}.${e.champ}`));
   const reste = ecarts.length - montres.length;
   const liste = montres.join(', ') + (reste > 0 ? ` (et ${reste} autre(s))` : '');
   return (
-    `Le client Prisma est PÉRIMÉ : le schéma déclare ${ecarts.length} champ(s) ` +
+    `Le client Prisma est PÉRIMÉ : le schéma déclare ${ecarts.length} élément(s) ` +
     `qu'il ignore — ${liste}. ` +
     `Le client est généré dans node_modules, hors de git : un changement de ` +
     `branche ne le met PAS à jour. Lance \`${COMMANDE_DE_GENERATION}\` puis ` +
