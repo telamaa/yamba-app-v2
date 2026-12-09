@@ -240,10 +240,10 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 
 | Point | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|---|
-| **R00** P0 session | 🟡 | 🟡 | 🟡 | 🟡 | #502 (D170) | ✅ 51 fiches | **R00.4 impossible** (push jamais codé) · **R00.5 non fait** (nettoyage total, pas de cloisonnement par `userId`) · **R00.2 sans trace** d'un verdict client/serveur écrit |
+| **R00** P0 session | 🟡 | 🟡 | ✅ | ✅ | #502, #592, **#601** | ✅ 51 + 41 fiches | **R00.2 ✅ verdict rendu** (client uniquement, cinq preuves, #592) · **R00.5 ✅ cloisonné par membre** sur le site (D254, #601 verte) — **rien à cloisonner sur le téléphone, mesuré** : 11 des 12 mémoires sont en RAM · **R00.4 ⛔** le push n'existe pas |
 | **R01** thème + langue | ✅ | ✅ | ✅ | ✅ | #463 (D147) | ✅ | **R01.6** : e-mails à la langue du destinataire ✅, **push absent** |
 | **R02.A1 / R07.2** favoris | ✅ | ✅ | ✅ | ✅ | #503 (D171) | ✅ | recette non jouée |
-| **R02.A2** perte de focus | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **aucune preuve d'un lot dédié** — à traiter |
+| **R02.A2** perte de focus | ✅ | ✅ | ✅ | ➖ | #464 (D148 1B), **#593** (D251) | ✅ 14 fiches | **l'audit s'était trompé** : D148 1B l'avait corrigé, titre muet sur le focus. Il manquait **la garde** — balayage des trois fronts, 0 coupable mesuré, contre-essais joués |
 | **R02.A3** filtres + poids | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 | ✅ | « Estimation » ✅ · **échelle de poids 2 kg vs 20 kg non tranchée** (voir R14.1) |
 | **R02.B1** pas sa propre réservation | ✅ | ✅ | ✅ | ✅ | — | ✅ | garde serveur dans `booking-request.ts` + fiches |
 | **R02.B2** effet de réussite | ✅ | ✅ | ✅ | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
@@ -262,20 +262,20 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R07.5** majuscules des noms | ✅ | ✅ | ✅ | ✅ | #504, #507, #527 | ✅ | recette non jouée |
 | **R07.6** heure relative | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
 | **R07.7** accordéon Rendez-vous | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
-| **R08** configuration Google | 🟡 | 🟡 | 🟡 | ✅ | — | ➖ | **ÉCART : `docs/setup/` n'est suivi par AUCUN fichier dans git** (le `.md` et le `.pdf` existent sur le disque, datés du 04/12) · `.gitignore` ne porte **aucune** règle `docs/setup/*.pdf` |
+| **R08** configuration Google | 🟡 | 🟡 | 🟡 | ✅ | **#594** | ➖ | **R08.4 ✅ fermé** : `docs/setup/` est versionné (sources seules), `docs/setup/*.pdf` au `.gitignore`, et **aucune valeur secrète** — vérifié valeur par valeur contre le `.env`, pas seulement par motif. **R08.1 → R08.3 restent TON geste** (Google Cloud) |
 | **R09** session expirée | ✅ | ✅ | ✅ | ✅ | #517 (D187) | ✅ | recette non jouée |
 | **R10** accusés de lecture | ✅ | ✅ | ✅ | ✅ | #511, #518, #519 | ✅ | **cahier n° 5 écrit (#520), 40 scénarios NON joués** |
 | **R11** autocomplétion des villes | ✅ | ✅ | ✅ | ✅ | #540 (D209), #575, #577, #585, #591 | ✅ | **R11.3 : clé Google / Places API / facturation à vérifier par l'utilisateur** |
 | **R12** remise + vibrations | 🟡 | 🟡 | 🟡 | ✅ | #549, #550, #551, #579 | ✅ | **R12.2 ✅** (`lib/haptique.ts`, seul importateur, fiche de balayage) · **R12.3 ✅** · **la page ne convient toujours pas → R15.5** |
 | **R13** écran Filtres | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 (D237) | ✅ | **R13.1 (éléments coupés) à reconfirmer en recette** · chips, accordéon, pied fixe : non vérifiés un par un |
-| **R14** création d'un trajet | 🟡 | 🟡 | 🟡 | ✅ | #561→#563, #565→#568 | ✅ | **R14.1 : incohérence 2 kg / 20 kg NON tranchée** · R14.4 effet de fin : #470 / #513 |
-| **R15.1** inventaire des écrans | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non produit** |
+| **R14** création d'un trajet | 🟡 | 🟡 | 🟡 | ✅ | #561→#563, #565→#568, **#601** | ✅ | **R14.1 ✅ tranché** (D255, #601) : l'incohérence **n'existait pas** — trois grandeurs homonymes — mais le serveur n'avait **aucune borne** (il acceptait 900 kg) et `NaN` s'échappait du contrôle. Deux de mes trois constats étaient **faux**, écrits au registre · R14.2/R14.3/R14.4 inchangés |
+| **R15.1** inventaire des écrans | ✅ | ✅ | ✅ | ➖ | **#596** (D253) | ➖ | **produit**, avec sa méthode et **deux proxys jetés**. Résultat convergent : les écrans jamais pris pour sujet sont les **écrans légaux et d'aide**, plus le sélecteur de date et la **page publique d'un Voyageur**. *Non automatisable en fiche, et c'est écrit* |
 | **R15.2 / R15.3** notations | ✅ | ✅ | ✅ | ✅ | #580 (D243) | ✅ | recette non jouée |
 | **R15.4** signaler / bloquer | ✅ | ✅ | ✅ | ✅ | #581 (D244), #582 (D245) | ✅ | recette non jouée |
 | **R15.5** remise à rechallenger | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non commencé** — c'est le point que R12 renvoie ici |
 | **R15.6** prise en charge | 🟡 | 🟡 | 🟡 | ✅ | #578 (D241, **lot 1**) | ✅ | le titre dit « lot 1 » : **les lots suivants ne sont pas identifiés** |
 | **R15.7** bug de tri | 🟡 | 🟡 | 🟡 | ✅ | #571→#574 (D235→D238) | ✅ | quatre lots livrés le 06/12, **et le retour dit « toujours présent »** : à rejouer avant de clore |
-| **R16** adresses | 🟡 | 🟡 | 🟡 | ✅ | #575, #577, #585, #591 | ✅ | **R16.2 couvre les champs VILLE / LIEU, pas tous les champs d'adresse** · **R16.1 inventaire non produit** |
+| **R16** adresses | 🟡 | 🟡 | 🟡 | ✅ | #575, #577, #585, #591, **#595** | ✅ | **R16.1 ✅ produit** sous forme de **recensement exécuté par la CI** (D252) : 12 points de saisie classés. Il a trouvé que **le site a DEUX autocomplétions** — `AdresseDuLieu.tsx` n'offre pas la saisie manuelle, donc **le lieu d'échange de la création de trajet n'en a pas**. Dette **R16.2 inscrite**, pas découverte |
 | **R17.1** icône active en sombre | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
 | **R17.2** icônes Accueil / Messages | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | recette non jouée |
 | **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
@@ -438,10 +438,74 @@ d'affichage prise avant de savoir**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ➖ | — | ⬜ | **tout** : R18.1 à R18.6. Aucune ligne écrite — ce point vient d'être reçu |
+| ✅ | ✅ | ✅ | ➖ | **#601** (D256, D257) | ✅ 52 fiches | **R18.2 → R18.5 faits**, les deux fronts. **R18.1 non joué** (recette : gestes 40-47). **R18.6 tenu par l'ISSUE et non par un délai** : un refus conclut immédiatement |
+
+**Ce que R18 a trouvé, et c'était deux défauts** : ① la restauration avalait **toute** panne
+(`me().catch(() => null)`) et concluait « anonyme » ; ② le `catch` réseau de `doRefresh`
+portait le commentaire *« on n'invalide PAS la session »* et **détruisait les jetons** — *une
+intention n'est pas une garde.* Et **R18.4 a montré le même défaut sur le site**, où croisé
+avec D254 il **détruisait les brouillons de réservation**.
 
 ## Journal (suite)
 
 | Date | Auteur | Changement |
 |---|---|---|
 | 2026-12-09 | Retour utilisateur | **R18** ajouté : l'écran de connexion s'affiche au rechargement alors que la session est vivante |
+
+---
+
+# Ce qui a été traité les 09 et 10/12/2026 — et ce que chaque point a coûté
+
+> **Lecture** : « fusionné » veut dire sur `dev`. « vert, en attente » veut dire que les
+> **21 contrôles requis** sont passés et que la fusion attend un geste humain. *Un suivi qui
+> confond les deux dit faux la moitié du temps.*
+
+| point | décision | PR | état |
+|---|---|---|---|
+| **R00.2** verdict client/serveur | — | #592 | **fusionné** |
+| **R02.A2** perte de focus | D251 | #593 | **fusionné** |
+| **R08.4** livrable Google versionné | — | #594 | **fusionné** |
+| **R16.1** recensement des adresses | D252 | #595 | **fusionné** |
+| **R15.1** inventaire des écrans | D253 | #596 | **fusionné** |
+| **R00.5** cloisonnement par membre | D254 | #601 | **vert, en attente** |
+| **R14.1** borne de capacité | D255 | #601 | **vert, en attente** |
+| **R18** l'app ne conclut plus trop tôt | D256 | #601 | **vert, en attente** |
+| **R18.4** le jumeau du site | D257 | #601 | **vert, en attente** |
+| **R17.1 / R17.2 / R17.3** barre de navigation | D249 | #590 | **fusionné** (la veille) |
+
+## Les cinq défauts que personne ne cherchait
+
+1. **le site avait DEUX autocomplétions** — le lieu d'échange de la création de trajet n'offre
+   pas la saisie manuelle (dette R16.2, **inscrite**) ;
+2. **trois familles de clés de stockage survivaient à la déconnexion**, dont celle qui porte un
+   **paiement autorisé** ;
+3. **le serveur acceptait une capacité de 900 kg** — aucune borne, alors que les deux fronts
+   plafonnaient à 30 ;
+4. **une coupure réseau détruisait une session valide**, sur les deux fronts — et sur le site,
+   croisée avec le cloisonnement, elle **détruisait les brouillons de réservation** ;
+5. **le livrable Google n'était pas dans git** : exactement la maladie que ce backlog corrige.
+
+## Deux fois j'ai annoncé un défaut qui n'existait pas
+
+« Le serveur ne vérifie pas que le colis tient dans la capacité » et « le 2 kg n'est pas
+annoncé comme un exemple » : **tous deux faux**, mesure à l'appui. Les deux sont écrits au
+registre (D255) plutôt qu'effacés.
+
+> *Un diagnostic annoncé avant mesure est une hypothèse ; l'écrire après mesure est ce qui
+> empêche de le réinventer.*
+
+## Et trois outils de vérification contenaient le défaut qu'ils traquaient
+
+| outil | son propre défaut |
+|---|---|
+| un dépouilleur de commentaires | il accusait les deux fichiers **déjà corrigés**, qui citaient le motif cherché dans leurs commentaires |
+| un recensement d'adresses | quatre **faux positifs** : des fichiers de types qui *nomment* un champ sans en rendre aucun |
+| le script de recouture | il ne cherchait que les lignes **perdues** — une union a **dupliqué** un chapitre entier, et il disait « zéro perte » |
+
+Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les deux sens.
+
+## Journal (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-10 | Mise à jour après les lots | Neuf points traités : R00.2, R00.5, R02.A2, R08.4, R14.1, R15.1, R16.1, R18, R18.4. Statuts, PR et dettes inscrits |
