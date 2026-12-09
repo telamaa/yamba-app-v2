@@ -3,7 +3,7 @@
 > **À lire en PREMIER, à chaque session**, avant `docs/backlog/YAMBA-BACKLOG-RETOURS.md`
 > et avant toute autre action. Règle écrite en tête de `CLAUDE.md`.
 
-**Dernière mise à jour : 09/12/2026, 22h00** — audit par preuves des points R00 → R17.
+**Dernière mise à jour : 09/12/2026, 22h30** — audit R00 → R17, **et verdict R00.2 rendu**.
 
 ---
 
@@ -35,10 +35,12 @@ le backlog, section « Suivi des points ».
 2. **R00.4 est impossible en l'état** : le token push ne peut pas être « détaché du compte A »
    puisque **le push n'a jamais été codé** (décidé par D120, jamais implémenté — Expo Go ne
    reçoit plus de push depuis le SDK 53, il faut un build de développement).
-3. **R00.5 n'est pas fait** : le remède livré est un **nettoyage total** à la déconnexion, pas
-   un **cloisonnement par identifiant d'utilisateur**. Aucun `userId` n'apparaît dans
-   `nettoyage-de-session.ts` des deux fronts. La liste explicite de ce qui peut rester
-   (thème, langue) n'est écrite nulle part.
+3. **R00.5 est fait à MOITIÉ, et mon audit s'était trompé sur l'autre.** Le cloisonnement
+   par identifiant d'utilisateur n'existe pas (effacement **total** à la place) : ça reste
+   ouvert. Mais **la liste de ce qui peut rester sur l'appareil EXISTE**, fermée et motivée
+   dans `nettoyage-de-session.ts` — *« le thème et la langue survivent, et eux seuls »*,
+   parce que ce sont des propriétés de l'appareil et non du compte (D147). *Un audit qui lit
+   un résumé au lieu du fichier se trompe exactement comme un grep qui lit un commentaire.*
 4. **R15.7 (bug de tri) : quatre lots livrés le 06/12** (#571 → #574) **et le retour dit
    « toujours présent »**. Soit le retour précède les lots, soit ils n'ont pas suffi — ça ne
    se devine pas, ça se rejoue.
@@ -102,8 +104,8 @@ meilleur argument chiffré pour jouer les autres.
 |---|---|
 | `dev` | **b639aa04** — D248, D249, D250, D250 bis fusionnés |
 | PR ouvertes | **une** : `chore/suivi-des-retours` (ce backlog, ce HANDOFF, la règle `CLAUDE.md`) |
-| Point en cours | **aucun** — audit livré, en attente de ta validation |
-| Prochain point prévu | **R00.2** puis **R00.5** |
+| Point en cours | **R00.2 ✅ verdict rendu** (client uniquement, cinq preuves) → ensuite R02.A2 |
+| Prochain point prévu | **R02.A2** (perte de focus, aucun lot à ce jour), puis **R08.4**, puis **R15.7** |
 | Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
 ## 2. Ce qui vient de se passer (09/12, soirée)
@@ -125,3 +127,17 @@ vérification de structure.
 - **Un volume Docker nommé survit à l'arrêt des conteneurs** : les topics Redpanda
   pré-existaient, `docker compose up -d` a suffi à relancer le drainage, et six e-mails sont
   partis par Gmail avant la bascule vers Mailpit (adresses `@seed.yamba.dev`, inexistantes).
+
+## 4. R00.2 — verdict rendu le 09/12/2026
+
+**Le défaut était entièrement côté client.** Le serveur n'a jamais servi les données d'un
+autre utilisateur : l'identité vient toujours du jeton, aucun cache Next.js ne porte de
+donnée de membre, aucun cache serveur non plus, et un `ETag` ne peut pas rendre le corps de
+A à B. Cinq preuves, chacune reproductible, dans le backlog.
+
+**Gravité** : aucune fuite par l'API, rien n'a quitté l'appareil — mais **élevée sur un
+appareil partagé**, où B voyait l'historique de recherche, les brouillons et les favoris de A.
+
+**Ce qui reste de R00** : **R00.5 première moitié** (cloisonnement par `userId`, écarté au
+profit d'un effacement total — décision à valider) et **R00.4 ⛔** (le push n'existe pas).
+R00.1, R00.3 et R00.6 sont faits et gardés par 51 fiches.
