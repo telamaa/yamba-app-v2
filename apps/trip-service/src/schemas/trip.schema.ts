@@ -50,6 +50,7 @@ const optionalTrimmedString = (max: number) =>
 
 // ISO code: trim + uppercase, allow null/empty
 import { codePaysAEcrire } from "@packages/country"; // D140 1A
+import { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "@packages/api-contracts"; // R14.1
 
 const isoCodeSchema = z
   .union([z.string(), z.null()])
@@ -167,7 +168,13 @@ export const familyConditionSchema = z
   });
 const perKgPricingFields = {
   pricePerKgCents: z.number().int().positive().optional().nullable(),
-  capacityKg: z.number().positive().optional().nullable(),
+  /**
+   * **R14.1 — LA BORNE EXISTE ENFIN ICI.** `positive()` acceptait 900 kg quand
+   * les deux fronts plafonnaient à 30 : une limite que seuls les fronts
+   * connaissent n'est pas une limite. Les bornes viennent du contrat partagé,
+   * jamais d'un littéral — *une valeur recopiée est une valeur qui divergera.*
+   */
+  capacityKg: z.number().min(MIN_CAPACITY_KG).max(MAX_CAPACITY_KG).optional().nullable(),
   checkedBag23PriceCents: z.number().int().positive().optional().nullable(),
   cabinBag12PriceCents: z.number().int().positive().optional().nullable(),
   familyConditions: z.array(familyConditionSchema).max(8).optional().nullable(),

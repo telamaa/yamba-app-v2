@@ -57,6 +57,10 @@ export const TripDocumentSchema = z
  */
 export const MAX_EXCHANGE_PLACES = 2;
 
+// R14.1 — les bornes vivent dans un fichier SANS import (le navigateur les lit
+// sans embarquer zod) ; on les ré-exporte pour que le contrat les serve d'un bloc.
+export { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "./capacite";
+
 export const TripLocationPointSchema = z
   .object({
     kind: LocationKindSchema,

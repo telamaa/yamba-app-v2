@@ -42142,3 +42142,111 @@ distingue une fiche d'une décoration.*
 |---|---|
 | **sur le site, l'état de repos n'existe pas** | `shouldShowDropdown = open && (items.length > 0 \|\| indisponible \|\| etat === "aucun" \|\| modeManuel)` : sur un champ vide la liste ne s'ouvre pas, donc `offrirLaSaisieManuelle("repos")` rend `true` et **le site ne le demande jamais**. Ouvrir une liste déroulante ne contenant que la porte serait un changement de PRODUIT, pas une correction de lisibilité — arbitrage laissé ouvert, la porte apparaît dès qu'il y a quelque chose à montrer |
 | **les trois autres écrans du téléphone** | seul un écran a été regardé en recette. Les quatre autres montages partagent le composant, donc la correction les suit **par construction** — mais ils n'ont pas été vus, et c'est exactement la dette que ce lot-ci vient de fermer sur le premier |
+
+# D255 — La capacité a enfin une borne, et deux « défauts » n'existaient pas (R14.1) — 09/12/2026
+
+## Trois défauts annoncés, un seul réel — et le dire fait partie du lot
+
+| annoncé | verdict **mesuré** |
+|---|---|
+| ① le serveur n'a **aucun maximum** sur `capacityKg` | **VRAI** — `z.number().positive()` acceptait 900 kg |
+| ② le serveur ne vérifie pas que le colis **tient** dans la capacité | **FAUX** — `booking-request.ts:192` : `reservedKg: { lte: trip.capacityKg - kg }` |
+| ③ le colis de référence de 2 kg n'est pas annoncé comme un exemple | **FAUX** — « **Un colis de 2 kg** coûtera … à l'Expéditeur, commission comprise » |
+
+> *Un diagnostic annoncé avant mesure est une hypothèse ; l'écrire au registre après mesure
+> est ce qui empêche de le réinventer.*
+
+**Et l'incohérence « 2 kg vs 20 kg » n'en était pas une.** Trois grandeurs portaient trois
+vocabulaires légitimes :
+
+| grandeur | bornes | valeurs d'usage | sens |
+|---|---|---|---|
+| capacité du Voyageur | 2 → 30 | 5, 10, 12, 23 | des **franchises de bagage** |
+| colis de l'Expéditeur | 0,5 → 30 | 1, 2, 5, 10, 20 | des **tailles d'envoi** |
+| référence du moteur de prix | 2 (D33) | — | un **prix d'exemple** |
+
+Confondre les trois était l'erreur du premier diagnostic.
+
+## La borne vit dans un fichier SANS aucun import
+
+`packages/libs/api-contracts/src/trip/capacite.ts` — sur le modèle de `locale.ts` et
+`theme.ts`. Trois lecteurs, trois besoins :
+
+| lecteur | comment |
+|---|---|
+| **le serveur** | `z.number().min(MIN_CAPACITY_KG).max(MAX_CAPACITY_KG)` dans `trip.schema.ts` |
+| **le site** | un alias dédié `@packages/api-contracts/trip-capacite`, **sans embarquer zod** dans le bundle |
+| **le téléphone** | garde sa copie (son programme Metro ne déclare pas le contrat, A223) + **une fiche qui compare** |
+
+`trip.schema.ts` la ré-exporte pour que `@packages/api-contracts` continue de la servir d'un
+bloc.
+
+## Le piège payé : une ré-exportation crée une dépendance d'ORDRE
+
+`trip-pricing.schema.ts` lisait la borne **via** `trip.schema`. À l'évaluation, la constante
+valait `undefined` — la génération OpenAPI jetait :
+
+```
+TypeError: Cannot read properties of undefined (reading 'MIN_CAPACITY_KG')
+```
+
+> **On lit la SOURCE, jamais la ré-exportation.** Un `export { … } from` est résolu plus tard
+> que l'`import` qui en dépend.
+
+## Les valeurs, choisies contre les données
+
+Mesuré **avant** de borner :
+
+```
+trajets: 54 | avec capacité: 29 | max observé: 23 | au-dessus de 30 kg: 0
+```
+
+- **30 kg** : la valeur que les deux fronts portaient déjà, au-dessus de la plus grande
+  franchise en soute (23 kg). **Aucun trajet existant n'est invalidé.**
+- **2 kg** : en dessous, le plancher de facturation (2,3 kg, D81) dépasserait la capacité
+  entière — le Voyageur publierait une offre qu'aucun colis ne peut remplir.
+
+## Le troisième défaut, le vrai, trouvé par la fiche neuve
+
+```ts
+rameneCapacite(NaN)   // → NaN
+```
+
+`Math.min(Math.max(NaN, min), max)` ne borne **rien** : **toute comparaison avec `NaN` est
+fausse**. La valeur partait donc au serveur, qui la refuse — et le Voyageur lisait un refus
+sans savoir ce qu'il avait fait.
+
+C'est `formatExpiresIn` d'A224 lot 3 **replayé sur un bornage**. Le repli est le **minimum**,
+seule valeur dont on soit sûr qu'elle est recevable.
+
+## Une fiche a rougi au déménagement, et c'était la bonne question
+
+`publish-pricing.spec.ts` épinglait les **littéraux** du site (`min: 2, max: 30`), disparus au
+profit du contrat.
+
+> *Un rouge au déménagement est une bonne question, pas une corvée* (D247).
+
+Elle a été **réécrite pour suivre la chaîne** : le site doit désormais **nommer** les
+constantes du contrat et ne plus porter aucun nombre pour ces deux bornes. Le **pas** reste
+comparé littéralement — il décrit un geste d'interface, pas une règle métier.
+
+## Les cinq OpenAPI
+
+```diff
+-  "exclusiveMinimum": 0
++  "minimum": 2,
++  "maximum": 30
+```
+
+Cinq fois, une par service, parce que le contrat est partagé. **Rien d'autre n'a bougé** —
+vérifié au `git diff --numstat` : 10 ajouts et 5 retraits par fichier.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `trip.schema.spec.ts` | 14 | **19** |
+| `capacite-bornee.spec.ts` (téléphone, **neuf**) | — | **3** |
+| `publish-pricing.spec.ts` | 22 | **23** (une fiche réécrite, une ajoutée) |
+| défauts réels corrigés | | **2** — la borne absente, et le `NaN` qui s'échappait |
+| défauts annoncés **inexistants** | | **2**, écrits au registre |
