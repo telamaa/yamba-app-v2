@@ -17494,3 +17494,52 @@ Ouvrir une liste ne contenant que la porte serait un changement de produit, pas
 une correction de lisibilité. L'écart est **nommé** plutôt que comblé : la porte
 apparaît dès qu'il y a quelque chose à montrer, c'est-à-dire dès que le membre a
 tapé deux caractères.
+
+# D256 — Un rechargement ne doit pas te proposer de te connecter (R18) — 09/12/2026
+
+## Le besoin
+
+**Retour du 09/12, iPhone physique** : *« quand je recharge l'appli il me propose de me
+connecter, ce que je ne fais pas, mais pourtant je reste connecté à la précédente session. »*
+
+L'app proposait une connexion **dont elle n'avait pas besoin**. Et un second défaut, trouvé
+en cherchant le premier, était plus grave : **une coupure réseau déconnectait vraiment** le
+membre, en détruisant des jetons valides.
+
+## Ce qui a été fait
+
+L'app distingue désormais trois situations là où elle n'en voyait que deux :
+
+| situation | ce que l'app fait |
+|---|---|
+| aucun compte sur cet appareil | elle propose de se connecter |
+| le serveur dit que la session est expirée | elle propose de se connecter, **immédiatement** |
+| le serveur **ne répond pas** | elle **réessaie** (deux fois, moins d'une seconde et demie), et ne détruit rien |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-08** | Une session n'est déclarée expirée que si le **serveur l'a dit**. Une absence de réponse n'est pas une réponse. | **nouvelle**, appliquée |
+| **RG-SES-09** | Les jetons d'une session ne sont **jamais** détruits sur une panne réseau ou une erreur serveur — seulement sur un refus explicite. | **nouvelle**, appliquée |
+| **RG-SES-10** | Une session **réellement** expirée mène à l'écran de connexion **sans attente perceptible** : le refus conclut tout de suite. | **nouvelle**, garantie par l'issue et non par un délai |
+
+## Ce que cela change pour l'exploitation
+
+Deux comportements à connaître du support :
+
+- **un rechargement de l'app dans un réseau hésitant** ne propose plus de se connecter ;
+- **une coupure réseau ne déconnecte plus personne** — avant ce lot, elle pouvait détruire la
+  session, et le membre devait se reconnecter sans comprendre pourquoi.
+
+Coût : jusqu'à **1,2 seconde** d'amorce supplémentaire, **et seulement** quand le réseau
+hésite. Dans tous les autres cas, rien ne change.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 40 | **iPhone** — recharger l'app, connecté | **aucune** proposition de connexion ; l'app revient connectée |
+| 41 | Couper le Wi-Fi, recharger l'app | l'app **réessaie** brièvement ; aucune déconnexion, et la session repart dès le réseau revenu |
+| 42 | Se déconnecter vraiment, puis recharger | l'écran de connexion s'affiche **sans attente perceptible** |
+| 43 | Couper le Wi-Fi pendant l'usage, faire une action, le rétablir | la session **survit** — avant ce lot, les jetons pouvaient être détruits |

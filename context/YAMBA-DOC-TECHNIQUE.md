@@ -42142,3 +42142,138 @@ distingue une fiche d'une décoration.*
 |---|---|
 | **sur le site, l'état de repos n'existe pas** | `shouldShowDropdown = open && (items.length > 0 \|\| indisponible \|\| etat === "aucun" \|\| modeManuel)` : sur un champ vide la liste ne s'ouvre pas, donc `offrirLaSaisieManuelle("repos")` rend `true` et **le site ne le demande jamais**. Ouvrir une liste déroulante ne contenant que la porte serait un changement de PRODUIT, pas une correction de lisibilité — arbitrage laissé ouvert, la porte apparaît dès qu'il y a quelque chose à montrer |
 | **les trois autres écrans du téléphone** | seul un écran a été regardé en recette. Les quatre autres montages partagent le composant, donc la correction les suit **par construction** — mais ils n'ont pas été vus, et c'est exactement la dette que ce lot-ci vient de fermer sur le premier |
+
+# D256 — « Je n'ai pas pu demander » n'est pas « il n'y a personne » (R18) — 09/12/2026
+
+## Le retour portait son propre diagnostic
+
+> *« Quand je recharge l'appli il me propose de me connecter, ce que je ne fais pas, mais
+> pourtant je reste connecté à la précédente session. »*
+
+Les deux faits **coexistent** : l'écran de connexion s'affiche **et** la session est vivante.
+Ce n'est donc pas une session perdue — c'est une **conclusion prise avant de savoir**.
+
+## Le premier coupable, en une ligne
+
+```ts
+const sessionUser = hasSession ? await me().catch(() => null) : null;
+setStatus(sessionUser !== null ? 'authenticated' : 'anonymous');
+```
+
+`.catch(() => null)` avale **toute** panne — réseau pas encore prêt après un rechargement,
+500, délai dépassé — et conclut « anonyme », ce qui déclenche la redirection vers l'accueil
+visiteur. Les jetons, eux, restent valides : **d'où la seconde moitié du retour**.
+
+## Le second coupable est pire, et son commentaire disait le contraire de son code
+
+```ts
+} catch {
+  // Panne réseau : on n'invalide PAS la session (le refresh resservira),
+  return false;
+}
+```
+
+…et `refreshSession` faisait, sur ce même `false` :
+
+```ts
+if (!ok) { await clearTokens(); laSessionEstPerdue(); }
+```
+
+**Une coupure réseau détruisait une session valide.**
+
+> *Une intention n'est pas une garde* (D246, mot pour mot).
+
+## La règle est celle du relais de lieux, transposée
+
+Le dépôt avait déjà tranché deux fois que *« indisponible » n'est pas « aucun résultat »*
+(D246, D247). Une session se décide pareil :
+
+| ce qu'on sait | issue | pourquoi |
+|---|---|---|
+| aucun jeton | **anonyme** | certitude : personne ne s'est connecté |
+| le serveur répond 401 / 403 | **anonyme** | une réponse, pas un silence |
+| le serveur ne répond pas (réseau, 5xx, corps illisible) | **indéterminée** | on n'a pas pu demander |
+
+Et une issue indéterminée **ne route nulle part**.
+
+## Trois issues partout où il y en avait deux
+
+| fonction | avant | après |
+|---|---|---|
+| `doRefresh` | `boolean` | `ok \| refuse \| injoignable` |
+| `refreshSession` | jetait les jetons sur chaque `false` | les jette **seulement** sur `refuse` |
+| `bootstrapSession` | `boolean` | `restauree \| aucune \| injoignable` |
+
+**Un 200 sans jetons est `injoignable`, pas `refuse`** : le serveur n'a pas dit que le jeton
+était invalide, il a mal répondu. *On ne détruit une session que sur une phrase, jamais sur un
+bredouillement.*
+
+## Comment distinguer un refus d'un silence sans élargir une signature de plus
+
+Après un **refus**, `refreshSession` a jeté les jetons. Après un **silence**, il les garde.
+Donc `bootstrapSession` relit simplement le trousseau :
+
+```ts
+return (await getRefreshToken()) === null ? 'aucune' : 'injoignable';
+```
+
+> *Lire l'effet plutôt qu'ajouter un canal* : un troisième paramètre de retour aurait traversé
+> deux fonctions pour dire ce que l'état dit déjà.
+
+## La reprise est courte, bornée, et ne retarde aucun refus
+
+Deux reprises : **300 ms, 900 ms**. Le cas visé est un réseau pas encore prêt au
+rechargement, pas une panne durable — marteler est le travail du disjoncteur.
+
+Une fiche **plafonne la somme à 1,5 s** : *un repli qui attend trois secondes au démarrage
+coûte plus cher que le défaut qu'il corrige.* Et **R18.6 est tenu par l'issue, non par le
+délai** : un 401 conclut immédiatement, sans passer par aucune reprise.
+
+**Reprises épuisées — arbitrage assumé** : on conclut « anonyme » **mais sans toucher aux
+jetons**. Le pire cas devient une connexion proposée en vain, au lieu d'une session détruite ;
+rester sur l'écran d'amorce ferait d'une coupure réseau un blocage total.
+
+## Le balayage a trouvé six endroits sans garde et ZÉRO défaut
+
+Six tests de `status !== 'authenticated'` n'ont aucune garde `loading`, dont **deux qui
+poussent vers `/login`**. Aucun n'est atteignable : `_layout.tsx` pose un **voile plein
+écran** pendant `'loading'`, `pointerEvents: 'auto'`, `zIndex: 10`.
+
+> **Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.**
+
+D'où une fiche qui épingle **le voile** — pas les six consommateurs. La retirer rendrait les
+six atteignables d'un coup.
+
+## Ma propre fiche a été trop large, et le mesurer valait la peine
+
+Elle interdisait `me().catch(() => null)` dans tout le fichier. Le motif y existe **deux**
+fois, et la seconde est **voulue** — dans `signIn` : *« un échec ici ne casse PAS la
+connexion : on garde ce que le login a dit »*.
+
+> *Un balayage se cadre sur la RÉGION qu'il garde, pas sur le fichier qui la contient.*
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| `clearTokens()` remis dans la branche du **silence** | **1 fiche rouge sur 8**, la bonne |
+| le voile passé à `pointerEvents="none"` | **1 fiche rouge**, la bonne |
+
+Les deux ensemble : **2 rouges sur 8**, aucune autre.
+
+## Chiffres — MESURÉS
+
+| | avant | après |
+|---|---|---|
+| `issue-de-la-session.spec.ts` (**neuf**) | — | **25** |
+| `ne-pas-conclure-avant-de-savoir.spec.ts` (**neuf**) | — | **8** |
+| fichiers de produit touchés | | **3** (`session-context`, `client`, `auth.api`) |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE
+
+| dette | mesure |
+|---|---|
+| **le jumeau du site (R18.4)** | non traité : `SessionExpiredGate` et le premier rendu du navigateur n'ont pas été audités. Le site n'a pas de trousseau asynchrone (les jetons sont en cookie), donc le mécanisme diffère — mais la question « conclut-il avant de savoir ? » se pose pareil |
+| **les reprises épuisées** | conclure « anonyme » sans jeter les jetons reste un arbitrage : une coupure longue au démarrage propose une connexion inutile |

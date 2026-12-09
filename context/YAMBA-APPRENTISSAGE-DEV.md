@@ -39751,3 +39751,122 @@ exactement la correction « trop large » payée dans #585.
   (D101), `back-affordance.ts` (D105).
 - **Ce qui a trouvé les défauts de ce chantier** : un `grep` d'importeurs, un
   bundle lu, un écran regardé. *Aucun n'a été trouvé en relisant du code.*
+
+# D256 — Conclure sur un silence, ou le même défaut pour la troisième fois
+
+> Chapitre du lot `fix/r18-ne-pas-conclure-avant-de-savoir`. La technique est simple — un
+> type à trois valeurs au lieu d'un booléen. **L'enseignement est que ce dépôt a payé la même
+> erreur trois fois**, sur trois sujets qui n'ont rien à voir, et qu'il faut savoir la
+> reconnaître.
+
+## 1. Un booléen qui répond à deux questions
+
+```ts
+async function doRefresh(): Promise<boolean>
+```
+
+Ce `false` disait **deux choses incompatibles** : « le serveur a refusé ce jeton » et « je
+n'ai pas pu joindre le serveur ». L'appelant en tirait une seule conclusion — jeter les
+jetons — donc il avait tort la moitié du temps.
+
+> **Un type à deux valeurs pour trois situations force l'appelant à deviner**, et il devinera
+> la plus destructrice, parce que c'est elle qui ressemble à de la prudence.
+
+## 2. La troisième occurrence du MÊME défaut
+
+| lot | ce qui était confondu |
+|---|---|
+| **D246** | `indisponible` (le relais n'a pas répondu) et **liste vide** (aucun lieu ne correspond) |
+| **D247** | la moitié restante du même défaut, sur l'autre front |
+| **D256** | **session expirée** (le serveur a dit non) et **session non vérifiable** (il n'a rien dit) |
+
+Trois sujets sans rapport, une seule maladie : **traiter un silence comme une réponse**.
+
+**Technique générale** : devant tout `catch` qui produit une valeur de repli, demander
+*« cette valeur signifie-t-elle "j'ai la réponse" ou "je n'ai pas pu demander" ? »* Si les
+deux, il manque un état.
+
+## 3. Le commentaire qui dit l'inverse du code
+
+```ts
+} catch {
+  // Panne réseau : on n'invalide PAS la session (le refresh resservira),
+  return false;        // ← et l'appelant, lui, invalide
+}
+```
+
+Le commentaire énonçait la **bonne** règle. Il était faux depuis le jour où il a été écrit,
+parce qu'il décrivait une intention que rien n'appliquait.
+
+> *Une intention n'est pas une garde* (D246). Et un commentaire juste à côté d'un code faux
+> est **pire** qu'un code faux tout seul : il rassure le relecteur.
+
+## 4. Lire l'effet plutôt qu'ajouter un canal
+
+Après le correctif, `bootstrapSession` devait distinguer un refus d'un silence. La solution
+évidente est de faire remonter la raison à travers deux fonctions. La solution retenue est
+plus courte :
+
+```ts
+if (await refreshSession()) return 'restauree';
+return (await getRefreshToken()) === null ? 'aucune' : 'injoignable';
+```
+
+Parce que `refreshSession` **jette les jetons sur un refus et les garde sur un silence**,
+leur présence **est** la réponse.
+
+> *Lire l'effet plutôt qu'ajouter un canal* — à condition que l'effet soit garanti par une
+> fiche, sinon c'est une devinette. Ici, deux fiches le garantissent.
+
+## 5. Une reprise se borne, et son coût se mesure contre le défaut
+
+```ts
+export const DELAIS_DE_REPRISE_MS = [300, 900] as const;
+```
+
+Et une fiche plafonne leur somme :
+
+```ts
+expect(DELAIS_DE_REPRISE_MS.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1500);
+```
+
+> *Un repli qui attend trois secondes au démarrage coûte plus cher que le défaut qu'il
+> corrige.*
+
+Point subtil : l'exigence « une session expirée mène à la connexion **sans attente
+perceptible** » n'est pas tenue par le délai, elle est tenue par **l'issue** — un 401 conclut
+« anonyme » tout de suite et ne passe par aucune reprise. *Une exigence de temps se garantit
+par un chemin, pas par un chronomètre.*
+
+## 6. Six endroits sans garde, zéro défaut : la protection était ailleurs
+
+Le balayage a trouvé six tests de `status !== 'authenticated'` sans garde `loading`, dont deux
+qui poussent vers `/login`. Aucun n'est atteignable, parce que `_layout.tsx` pose un voile
+plein écran pendant `'loading'` avec `pointerEvents: 'auto'`.
+
+La bonne réaction n'est pas d'ajouter six gardes redondantes. C'est d'**épingler le voile** :
+
+```ts
+expect(layout).toMatch(/pointerEvents=\{status === 'loading' \? 'auto' : 'none'\}/);
+```
+
+> **Une protection implicite protège jusqu'au jour où quelqu'un la retire sans savoir qu'elle
+> protégeait.** Six gardes locales auraient ajouté du bruit ; une fiche sur le voile dit
+> *pourquoi* les six vont bien.
+
+## 7. Et ma fiche était trop large
+
+Premier jet : interdire `me().catch(() => null)` dans tout le fichier. Rouge immédiat — le
+motif y existe **deux** fois, et la seconde est voulue (dans `signIn`, où l'échec d'un
+enrichissement ne doit pas casser une connexion réussie).
+
+> *Un balayage se cadre sur la RÉGION qu'il garde, pas sur le fichier qui la contient.* Et
+> une tranche prouve ses bornes (D98) avant d'affirmer quoi que ce soit.
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/src/lib/issue-de-la-session.ts` — le module pur, ses trois issues et ses
+  délais.
+- Les deux lots de la même famille : D246 et D247 (`indisponible` ≠ liste vide).
+- `apps/mobile/src/lib/api/client.ts` — le disjoncteur de 30 s, qui reste le bon outil contre
+  le martèlement : la reprise de R18 ne le remplace pas, elle le complète.
