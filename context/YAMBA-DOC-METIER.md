@@ -17615,3 +17615,63 @@ Une mesure, et deux méthodes écartées parce qu'elles mesuraient le mauvais ob
 
 Il dit **où personne n'a regardé**, pas **ce qui va mal**. Un écran retravaillé dix fois peut
 rester mauvais : D250 bis l'a prouvé le jour même, sur un écran neuf.
+
+# D254 — Tes données locales t'appartiennent (R00.5) — 09/12/2026
+
+## Le besoin
+
+R00 a signalé le pire défaut du produit : **connecté avec un compte A, déconnecté pour
+inactivité, reconnecté avec B — et l'app montrait encore les données de A.** D170 l'a fermé
+en **effaçant tout** à la déconnexion.
+
+L'utilisateur a tranché le 09/12 : **cloisonner par utilisateur** plutôt qu'effacer. Deux
+raisons, et la seconde n'était pas prévue :
+
+1. **tu retrouves tes brouillons** en revenant sur ton compte, ce que l'effacement interdisait ;
+2. **l'effacement laissait passer trois familles de données** — mesuré, pas supposé.
+
+## Ce qui était encore ouvert, et c'est le cœur du lot
+
+L'effacement de D170 repose sur une **liste de clés**. Trois données du site portent un nom
+**construit** (le dossier de paiement en attente d'un trajet, le brouillon de réservation,
+l'état d'un formulaire) : aucune ne pouvait figurer dans la liste, et aucune n'y figurait.
+
+**Conséquence réelle** : sur le même onglet, le compte suivant pouvait relire le dossier de
+paiement ou le brouillon du précédent, pour le même trajet.
+
+## Ce qui a été fait
+
+Toute donnée locale appartenant à un membre est rangée **sous son identifiant**. Un autre
+compte ne la cherche jamais, donc ne la voit pas — même si elle survivait. Et l'effacement
+cesse d'être une liste : il balaie l'espace entier.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-04** | Toute donnée locale appartenant à un membre est rangée **sous son identifiant**. Un autre compte ne peut pas la lire. | **nouvelle**, appliquée au site |
+| **RG-SES-05** | **Ce qui reste hors de tout espace est une liste fermée** : thème, langue, consentement de mesure d'audience — propriétés de l'**appareil**, pas du compte. Se déconnecter ne change pas l'apparence du navigateur qu'on tient. | **existante** (D147), désormais appliquée par le code |
+| **RG-SES-06** | Une réservation **commencée sans compte** suit la personne quand elle se connecte : son espace de visiteur **déménage** dans le sien. | **nouvelle**, appliquée |
+| **RG-SES-07** | À l'arrivée d'un membre, les espaces des **autres** comptes sont purgés — filet pour une déconnexion interrompue. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien côté serveur. Côté support, deux comportements à connaître :
+
+- **tu retrouves ton brouillon** en te reconnectant sur le même navigateur, ce qui n'était
+  plus le cas depuis D170 ;
+- un membre qui change de compte sur le même onglet **ne voit plus rien** du précédent, y
+  compris les données dont le nom est construit.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 31 | **Site** — commencer une réservation (étape 2), se déconnecter, se reconnecter avec le **même** compte | le brouillon et l'étape sont **retrouvés** |
+| 32 | Même geste, mais se reconnecter avec un **autre** compte | le tunnel repart **vierge** — aucune trace du premier |
+| 33 | Commencer une réservation **sans compte**, puis se connecter au milieu du tunnel | le brouillon **suit** : il n'est pas perdu |
+| 34 | Changer le thème, se déconnecter | le thème **reste** celui du navigateur |
+| 35 | Lancer un paiement, revenir de Stripe, puis changer de compte dans l'onglet | le second compte **ne reprend pas** le paiement du premier |
+
+> **Non joué** : ces cinq gestes n'ont pas été exécutés. Le geste 35 est le plus important —
+> c'est celui qui touche de l'argent.

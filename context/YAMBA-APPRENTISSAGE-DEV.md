@@ -40000,3 +40000,136 @@ Si une seule avait rougi, il aurait fallu se demander laquelle des deux gardes n
   tables et ses quatre gardes.
 - Les autres recensements du dépôt, tous écrits pour la même raison : A224 lot 5 (modules
   purs), D110 (colonnes de page), D186 (couleurs), A226 (programmes de fiches).
+
+# D254 — Cloisonner un stockage, et les trois questions que ça fait apparaître
+
+> Chapitre du lot `fix/r00-5-cloisonner-par-membre`. La technique est un **espace de noms**
+> sur des clés de stockage. L'enseignement est ailleurs : ce qu'un cloisonnement **révèle**,
+> et ce qu'il **casse** si on ne s'arrête pas pour y penser.
+
+## 1. Mesurer avant d'obéir
+
+La consigne était « cloisonner par utilisateur ». La première commande du lot a divisé son
+périmètre par deux :
+
+```sh
+grep -loE 'AsyncStorage|SecureStore' apps/mobile/src/lib/<mémoire>.ts
+# → 11 des 12 mémoires n'y figurent pas : elles sont en RAM
+```
+
+Cloisonner une mémoire de processus par utilisateur n'a **aucun effet** : elle meurt avec
+l'application. Le travail utile était ailleurs — sur le site.
+
+> **Un arbitrage s'applique là où il a un objet.** L'appliquer partout serait obéir sans
+> comprendre, et le code porterait un préfixe inutile que le prochain lecteur croirait
+> nécessaire.
+
+## 2. Une liste de clés ne peut nommer que ce qu'elle connaît
+
+Le module de nettoyage du site efface une liste fixe. Trois familles de données portent un
+nom **construit** :
+
+```
+yamba.booking.pendingPayment:<tripId>
+yamba:form:<clé>
+<clé du brouillon, paramètre du hook>
+```
+
+Aucune n'y figurait. Et le module portait la phrase qui le condamnait :
+
+> *« Une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas. »*
+
+**Concept général** : un effacement par **énumération** est faux dès qu'une clé est calculée.
+Un effacement par **préfixe** est juste pour toujours — il couvre la clé écrite demain.
+
+```ts
+export function clesAOublierAuDepart(toutes: readonly string[]): string[] {
+  return toutes.filter((cle) => estCloisonnee(cle));
+}
+```
+
+## 3. Le cloisonnement casse un parcours, et il faut le voir AVANT
+
+**On peut commencer une réservation sans compte, puis se connecter au milieu du tunnel.**
+Ranger les données du visiteur sous `u:anonyme:` et s'arrêter là jetterait son brouillon **au
+moment précis où il s'engage** — le pire moment du parcours.
+
+D'où la migration, avec une règle qui n'est pas évidente :
+
+```ts
+if (existantes.has(vers)) continue;   // ce que le membre avait déjà GAGNE
+```
+
+> **Un rangement qui perd ce qu'il range n'en est pas un.** Et *une migration qui écrase ce
+> qu'elle trouve est une perte, pas un déménagement.*
+
+## 4. La question que le code n'avait pas à se poser avant
+
+Le défaut que ce lot a **introduit**, trouvé dans la même passe :
+
+```tsx
+useEffect(() => {
+  const pending = readPendingPayment(idMembre, trip.tripId);   // ⛔ idMembre === null ici
+}, []);
+```
+
+Cet effet tourne **au montage**, donc avant que `/auth/me` ait répondu. Avant le
+cloisonnement, la clé était la même pour tous : le moment n'importait pas. Après, lire trop
+tôt vise **l'espace anonyme** alors que l'écriture visera celui du membre — et la reprise d'un
+paiement autorisé disparaît en silence.
+
+```tsx
+if (membreEnCours) return;   // on n'ouvre pas le dossier avant de savoir à qui il est
+```
+
+> **Un cloisonnement introduit une question que le code n'avait pas à se poser :
+> « sais-je déjà de qui il s'agit ? »** Elle se pose à **tout** code qui lit un stockage au
+> montage.
+
+**Technique générale** : quand une donnée devient dépendante d'une identité asynchrone, tout
+lecteur synchrone devient suspect. Cherchez les `useEffect(..., [])` qui lisent.
+
+## 5. Où mettre le préfixe : au stockage, jamais chez l'appelant
+
+Trois familles, six points d'appel. La tentation est de faire traverser l'identifiant par les
+signatures. On l'a fait **une seule fois** — pour `pending-payment.ts`, qui n'est pas un hook
+— et avec un paramètre **obligatoire** :
+
+```ts
+export function savePendingPayment(idMembre: string | null, p: …): void
+```
+
+> **Un paramètre que l'on peut omettre est un paramètre qu'un appelant omettra** — et ici
+> l'omission rendrait la clé partageable, donc le défaut silencieusement rouvert. Un visiteur
+> passe `null`, ce qui est explicite.
+
+Pour les deux autres familles, le préfixe est posé **dans les hooks internes**
+(`usePersistedFormState`, `usePersistedStep`) : les deux écrans appelants n'ont rien à savoir,
+et aucun futur appelant ne peut l'oublier. *C'est D105 et D110 appliqués à une clé de
+stockage.*
+
+## 6. Ce qu'un lot révèle en passant
+
+`pending-payment.ts` décide si un paiement **déjà autorisé** est repris. Mesuré au `grep` :
+**aucune fiche**. Le lot en ajoute neuf, dont **quatre sur les gardes d'origine** —
+péremption, mauvais trajet, stockage absent.
+
+> *Un lot qui range ne doit pas déplacer une décision au passage* : sans ces quatre fiches,
+> rien ne dirait que le cloisonnement n'a pas changé la règle de péremption.
+
+## 7. Et la garde qui empêche la vingtième clé
+
+```ts
+const orphelins = ecrivains.filter((e) => !e.cloisonne && !nommes.includes(e.fichier));
+```
+
+Toute écriture persistante des deux fronts passe par `cleCloisonnee` ou est **nommée** avec sa
+raison. Onze exceptions côté site — jetons de session, parcours antérieurs à l'existence d'un
+compte, propriétés de l'appareil — et trois côté téléphone, **comptées** : un quatrième
+écrivain devra passer par là.
+
+## 8. Pour aller plus loin
+
+- `apps/user-ui/src/lib/cloisonnement-par-membre.ts` — le module pur et ses cinq décisions.
+- `arrivee-du-membre.spec.ts` — le geste, éprouvé sur un faux magasin plutôt que sur des noms.
+- Les autres recensements : A224 lot 5, D110, D252 (champs d'adresse), D251 (perte de focus).

@@ -42453,3 +42453,131 @@ dit où personne n'a regardé ; il ne remplace pas de regarder.*
 | pages du site | **46**, plus **20** domaines de composants |
 | proxys mesurés puis **jetés** | **2** |
 | fichiers de produit modifiés | **0** |
+
+# D254 — Cloisonner les données locales par membre (R00.5) — 09/12/2026
+
+## La mesure d'abord, et elle a réduit le périmètre de moitié
+
+L'utilisateur a tranché le 09/12 : **cloisonner par utilisateur**, là où D170 avait choisi
+l'effacement total. Première commande du lot, avant toute ligne :
+
+```sh
+# les douze mémoires du registre d'oubli du téléphone, une par une
+grep -loE 'AsyncStorage|SecureStore' apps/mobile/src/lib/<mémoire>.ts
+```
+
+**Onze des douze sont en mémoire de PROCESSUS.** Elles meurent avec l'app, et le nettoyage
+les couvre déjà : les cloisonner serait du **coût sans effet**. Ce qui persiste sur le
+téléphone est un réglage d'appareil, une sentinelle de verrou et le jeton de session —
+**aucune donnée de membre**.
+
+> *Un arbitrage s'applique là où il a un objet ; l'appliquer partout serait obéir sans
+> comprendre.*
+
+## Le défaut vivant était sur le site — et D170 l'avait prédit sur lui-même
+
+D170 efface une **liste de clés fixes**. Trois familles du site **construisent** la leur :
+
+| famille | forme |
+|---|---|
+| dossier de paiement en attente | `yamba.booking.pendingPayment:<tripId>` |
+| brouillon et étape de réservation | la clé est un paramètre du hook |
+| état de formulaire | `yamba:form:<clé>` |
+
+**Aucune ne figurait dans la liste.** Elles survivaient donc à la déconnexion : sur le même
+onglet, B relisait le dossier de paiement ou le brouillon de A, pour le même trajet.
+
+Et le module portait déjà la phrase :
+
+> *« Une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas. »*
+> **La dix-neuvième était déjà là.**
+
+## Le remède : un espace de noms, pas une liste
+
+Toute donnée de membre vit sous `u:<id>:`. Trois effets, et le deuxième est le vrai gain :
+
+1. **B ne peut pas LIRE A**, même si une clé de A survit — il ne la cherche jamais ;
+2. **l'effacement devient un balayage de PRÉFIXE** : la clé écrite demain est couverte sans
+   que personne l'inscrive nulle part ;
+3. **A retrouve ses brouillons** en revenant, ce que l'effacement total interdisait.
+
+Le module `lib/cloisonnement-par-membre.ts` est **pur, zéro import** : il décide des noms, il
+ne touche à aucun stockage. Ce sont les hooks qui lisent et écrivent, parce qu'eux seuls
+connaissent le membre — *et une fonction qui répond à une question n'écrit jamais* (CQS, le
+défaut de D83).
+
+## Le piège que le cloisonnement naïf aurait créé
+
+**On peut commencer une réservation en visiteur et se connecter au milieu du tunnel.** Ranger
+sous `u:anonyme:` et s'arrêter là **jetterait** le brouillon au moment précis où la personne
+s'engage.
+
+D'où la **migration à l'arrivée** (`clesAMigrer`), avec une règle : *ce que le membre avait
+déjà gagne* — c'est le plus récent, et une migration qui écrase ce qu'elle trouve est une
+perte.
+
+> **Un rangement qui perd ce qu'il range n'en est pas un.**
+
+## Le défaut que ce lot a INTRODUIT, trouvé et corrigé dans la même passe
+
+L'effet de reprise après un retour de Stripe tourne **au montage** — donc **avant** que
+`/auth/me` ait répondu. `idMembre` y valait `null` : la **lecture** visait l'espace anonyme,
+l'**écriture** celui du membre, et **la reprise d'un paiement autorisé aurait été
+silencieusement perdue**.
+
+```tsx
+if (membreEnCours) return;   // on n'ouvre pas le dossier avant de savoir à qui il est
+```
+
+> *Un cloisonnement introduit une question que le code n'avait pas à se poser avant :
+> « sais-je déjà de qui il s'agit ? »*
+
+## Une zone sans fiches, révélée en passant
+
+`pending-payment.ts` décide si un paiement **déjà autorisé** est repris après un retour de
+Stripe. Mesuré au `grep` : **aucune fiche**. Neuf la couvrent maintenant, dont **quatre qui
+épinglent les gardes d'ORIGINE** (péremption, mauvais trajet, stockage absent) — *un lot qui
+range ne doit pas déplacer une décision au passage.*
+
+## La garde, qui empêche la vingtième clé
+
+Un recensement exige que **toute écriture persistante** des deux fronts passe par
+`cleCloisonnee`, ou soit **nommée** avec sa raison :
+
+| front | écrivains | nommés |
+|---|---|---|
+| site | 12 | **11** (jetons de session, parcours antérieurs à l'existence d'un compte, propriétés de l'appareil) |
+| téléphone | 3 | **3** (réglage d'appareil, sentinelle de verrou, jeton de session) |
+
+Une raison est une **propriété**, jamais un coût (D109). Et la fiche du téléphone **compte**
+ses trois écrivains : un quatrième devra passer par là.
+
+## Ce qui reste hors de tout espace — liste FERMÉE
+
+`theme`, `lang`, `yamba_consent` : propriétés de l'**appareil** (arbitrage D147). *Se
+déconnecter ne change pas l'apparence du navigateur qu'on tient*, et un refus de mesure
+d'audience oublié reposerait une question qu'un refus interdit.
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| une écriture `localStorage.setItem` **nue** ajoutée dans `src/lib` | **1 fiche rouge sur 6**, nommant le fichier |
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| `cloisonnement-par-membre.spec.ts` (**neuf**) | — | **19** |
+| `pending-payment.spec.ts` (**neuf**) | — | **9** |
+| `arrivee-du-membre.spec.ts` (**neuf**) | — | **7** |
+| `recensement-des-stockages.spec.ts` (**neuf**) | — | **6** |
+| fichiers de produit touchés | | **6** |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE
+
+| dette | mesure |
+|---|---|
+| **le téléphone n'a rien à cloisonner** | onze mémoires sur douze sont en RAM, et les trois écritures persistantes sont d'appareil ou de session. La garde l'exigera le jour où une donnée de membre y persistera |
+| **l'écriture avant que le membre soit connu** | un formulaire rempli dans la première seconde écrit dans l'espace anonyme, puis migre à la connexion. Correct, mais c'est un aller-retour que seul un `Suspense` sur `/auth/me` supprimerait |

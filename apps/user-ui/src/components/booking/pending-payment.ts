@@ -27,6 +27,8 @@
  */
 
 /** Bump à chaque changement de forme : un dossier d'une autre version est ignoré. */
+import { cleCloisonnee } from "@/lib/cloisonnement-par-membre";
+
 export const PENDING_PAYMENT_VERSION = 1;
 
 /**
@@ -46,13 +48,30 @@ export type PendingPayment = {
   savedAt: number;
 };
 
-const key = (tripId: string) => `yamba.booking.pendingPayment:${tripId}`;
+/**
+ * **R00.5 — la clé vit dans l'espace du MEMBRE.** Elle était nue
+ * (`yamba.booking.pendingPayment:<tripId>`), donc lisible par le compte suivant
+ * sur le même onglet : A laissait son dossier d'attente, B le relisait. Et elle
+ * ne pouvait pas figurer dans la liste d'effacement de D170, puisqu'elle est
+ * construite.
+ *
+ * `idMembre` est **obligatoire dans la signature** plutôt qu'optionnel : un
+ * paramètre que l'on peut omettre est un paramètre qu'un appelant omettra, et
+ * l'omission rendrait silencieusement la clé partageable. Un visiteur passe
+ * `null`, ce qui est explicite et range dans l'espace anonyme.
+ */
+const key = (idMembre: string | null, tripId: string) =>
+  cleCloisonnee(idMembre, `booking.pendingPayment:${tripId}`);
 
 /** Écrit le dossier d'attente. Best effort : un échec de stockage ne casse rien. */
-export function savePendingPayment(p: Omit<PendingPayment, "v" | "savedAt">, now: number = Date.now()): void {
+export function savePendingPayment(
+  idMembre: string | null,
+  p: Omit<PendingPayment, "v" | "savedAt">,
+  now: number = Date.now()
+): void {
   try {
     const record: PendingPayment = { ...p, v: PENDING_PAYMENT_VERSION, savedAt: now };
-    window.sessionStorage.setItem(key(p.tripId), JSON.stringify(record));
+    window.sessionStorage.setItem(key(idMembre, p.tripId), JSON.stringify(record));
   } catch {
     /* navigation privée, stockage refusé, quota : on continue sans filet */
   }
@@ -62,9 +81,13 @@ export function savePendingPayment(p: Omit<PendingPayment, "v" | "savedAt">, now
  * Relit le dossier d'attente de CE trajet. Rend `null` dès qu'il manque, qu'il est
  * illisible, d'une autre version, périmé, ou qu'il parle d'un autre trajet.
  */
-export function readPendingPayment(tripId: string, now: number = Date.now()): PendingPayment | null {
+export function readPendingPayment(
+  idMembre: string | null,
+  tripId: string,
+  now: number = Date.now()
+): PendingPayment | null {
   try {
-    const raw = window.sessionStorage.getItem(key(tripId));
+    const raw = window.sessionStorage.getItem(key(idMembre, tripId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PendingPayment>;
     if (parsed?.v !== PENDING_PAYMENT_VERSION) return null;
@@ -84,9 +107,9 @@ export function readPendingPayment(tripId: string, now: number = Date.now()): Pe
   }
 }
 
-export function clearPendingPayment(tripId: string): void {
+export function clearPendingPayment(idMembre: string | null, tripId: string): void {
   try {
-    window.sessionStorage.removeItem(key(tripId));
+    window.sessionStorage.removeItem(key(idMembre, tripId));
   } catch {
     /* rien à faire : le dossier périme seul */
   }

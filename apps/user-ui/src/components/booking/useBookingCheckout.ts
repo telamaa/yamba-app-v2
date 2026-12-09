@@ -27,6 +27,7 @@ import {
   stripRedirectParams,
 } from "./pending-payment";
 import { track } from "@/lib/analytics";
+import useUser from "@/hooks/useUser";
 import type { Draft, PaymentIntentInfo, Step, TripContext } from "./booking.types";
 
 /**
@@ -64,6 +65,15 @@ const KNOWN_CODES = new Set([
 ]);
 
 export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step: Step; clear: () => void }) {
+  /**
+   * **R00.5 — l'espace du membre.** Le dossier d'attente du paiement vivait sous
+   * une clé NUE, donc lisible par le compte suivant sur le même onglet. L'id
+   * vient de `useUser()`, déjà en cache (un seul `/auth/me` par session) : aucune
+   * requête de plus. `null` pour un visiteur, ce qui range dans l'espace anonyme
+   * et migre à sa connexion.
+   */
+  const { user, isLoading: membreEnCours } = useUser();
+  const idMembre = user?.id ?? null;
   const queryClient = useQueryClient();
   const { draft, trip, step, clear } = args;
   // A45 — photos déclarées : upload direct ImageKit (D42), dossier dédié
@@ -126,11 +136,11 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
     (bookingId: string) => {
       void track("booking_created", { tripId: trip.tripId, bookingId }); // D66 3A
       toast.success(t("step4.requestSent"), { duration: 3500 });
-      clearPendingPayment(trip.tripId);
+      clearPendingPayment(idMembre, trip.tripId);
       clear();
       router.push(`/bookings/${bookingId}`);
     },
-    [trip.tripId, t, clear, router]
+    [trip.tripId, t, clear, router, idMembre]
   );
 
   const refreshIntent = useCallback(async () => {
@@ -197,7 +207,7 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
         // D82 7A — DERNIER instant où cette page existe à coup sûr : un moyen à redirection
         // (Klarna, PayPal) part maintenant vers la banque. On consigne ce qu'il faudra
         // retrouver au retour — l'autorisation déjà posée et les photos déjà téléversées.
-        savePendingPayment({
+        savePendingPayment(idMembre, {
           tripId: trip.tripId,
           paymentIntentId: intent.paymentIntentId,
           photoUrls,
@@ -207,7 +217,7 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
         if (!r.ok) {
           // La page est toujours là : il n'y a donc pas eu de redirection, et le dossier
           // d'attente n'a plus d'objet.
-          clearPendingPayment(trip.tripId);
+          clearPendingPayment(idMembre, trip.tripId);
           toast.error(r.message || t("step4.confirmFailed"));
           return;
         }
@@ -258,14 +268,26 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
    */
   useEffect(() => {
     if (typeof window === "undefined" || resumeStarted.current) return;
+    /**
+     * **R00.5 — ON N'OUVRE PAS LE DOSSIER AVANT DE SAVOIR À QUI IL EST.** Cet
+     * effet tourne au montage, c'est-à-dire AVANT que `/auth/me` ait répondu :
+     * `idMembre` y vaut alors `null`, et la lecture viserait l'espace anonyme
+     * alors que l'écriture, elle, a visé celui du membre. La reprise après un
+     * retour de Stripe serait silencieusement perdue.
+     *
+     * *Un cloisonnement introduit une question que le code n'avait pas à se
+     * poser avant : « sais-je déjà de qui il s'agit ? »* On attend la réponse.
+     * `resumeStarted` garde la reprise unique quand l'effet se rejoue.
+     */
+    if (membreEnCours) return;
     const ret = readRedirectReturn(window.location.search);
     if (!ret) return;
     resumeStarted.current = true;
-    const pending = readPendingPayment(trip.tripId);
+    const pending = readPendingPayment(idMembre, trip.tripId);
     stripRedirectParams();
     if (!matchesPendingPayment(ret, pending) || !pending) {
       if (ret.status === "failed") {
-        clearPendingPayment(trip.tripId);
+        clearPendingPayment(idMembre, trip.tripId);
         toast.error(t("step4.confirmFailed"));
       }
       // Aucune reprise à faire : l'étape 4 doit retrouver son droit de créer une
@@ -282,7 +304,7 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
         // Rien n'est perdu : le brouillon et l'étape sont en sessionStorage, et l'empreinte
         // non consommée sera libérée (D82 9A). On dit ce qui s'est passé, sans rien effacer.
         toast.error(errorMessage(e));
-        clearPendingPayment(trip.tripId);
+        clearPendingPayment(idMembre, trip.tripId);
         // ET on rouvre la porte : sans cela, le garde de reprise resterait levé et l'étape 4
         // ne pourrait PLUS JAMAIS recréer d'autorisation — le membre serait coincé devant un
         // bouton inerte, ce qui est pire que l'échec qu'on vient de lui annoncer.
@@ -293,7 +315,7 @@ export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step
     })();
     // Une seule fois par montage : la garde est `resumeStarted`, pas la liste de dépendances.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [idMembre, membreEnCours, trip.tripId, t, clear, router]);
 
   return { intent, intentLoading, intentError, refreshIntent, registerConfirm, submit, isSubmitting, isResuming };
 }
