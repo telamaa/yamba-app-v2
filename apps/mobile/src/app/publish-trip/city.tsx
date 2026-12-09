@@ -45,7 +45,20 @@ export default function PublishCityScreen() {
 
   const onPick = useCallback(
     (ville: VilleSaisie, contexte: { jetonDeSession: string }) => {
-      const choisie: VilleChoisie = { ...ville, countryCode: null, lat: null, lng: null };
+      /**
+       * **D250 — une ville TAPÉE porte son code pays, et il ne se perd pas.**
+       * Le code venait exclusivement du détail du lieu, donc d'un `placeId` :
+       * sans lui, `countryCode` restait `null` et le trajet partait sans pays
+       * — ce que D140 refuse (*on ne publie pas un trajet dont on ne sait pas
+       * dire le pays*). En saisie manuelle il est CHOISI, donc connu avant
+       * tout appel réseau.
+       */
+      const choisie: VilleChoisie = {
+        ...ville,
+        countryCode: ville.adresse?.countryCode ?? null,
+        lat: null,
+        lng: null,
+      };
       setPublishDraft({ [cible]: choisie } as Partial<{ depart: VilleChoisie; arrivee: VilleChoisie }>);
       revenir();
 

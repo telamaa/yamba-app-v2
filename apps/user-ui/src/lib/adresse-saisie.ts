@@ -220,6 +220,28 @@ export function adresseEnUneLigne(adresse: AdresseSaisie): string {
     : uneLigne(adresse.city, adresse.streetLine1, adresse.postalCode, adresse.countryCode);
 }
 
+/**
+ * LA LIGNE D'AFFICHAGE, AVEC LE PAYS DANS LA LANGUE DU LECTEUR (D250).
+ *
+ * `formattedAddress` porte le **code** (« Paris, FR ») : c'est la forme
+ * stockable, indépendante de toute langue. Mais *un écran écrit dans la langue
+ * de celui qui le lit* (D108), et « FR » n'est pas un pays, c'est un
+ * identifiant. Cette fonction recompose donc la même ligne avec le NOM, et
+ * retombe sur le code quand le système n'en connaît pas — jamais sur rien,
+ * parce qu'une adresse sans pays se lit comme une adresse locale.
+ *
+ * Le résolveur est injecté, pour la même raison que dans `paysQuiCorrespondent` :
+ * ce module n'a pas d'`Intl`.
+ */
+export function adresseEnUneLigneLocalisee(
+  adresse: AdresseSaisie,
+  nomDuPays: (code: string) => string | null
+): string {
+  const pays =
+    adresse.countryCode === null ? null : (nomDuPays(adresse.countryCode) ?? adresse.countryCode);
+  return uneLigne(adresse.city, adresse.streetLine1, adresse.postalCode, pays);
+}
+
 /* ── ② Quand proposer la saisie manuelle ─────────────────────────────────── */
 
 /** Où en est l'autocomplétion, du point de vue de l'écran. */
@@ -355,4 +377,177 @@ export function codePostalValide(code: string | null, countryCode: string | null
   if (pays === null || !leCodePostalExiste(pays)) return true;
   const format = FORMATS_DE_CODE_POSTAL[pays];
   return format === undefined ? true : format.test(propre);
+}
+
+/* ── ⑤ LE PAYS SE CHOISIT (D250) ─────────────────────────────────────────── */
+
+/**
+ * LES CODES ISO 3166-1 ALPHA-2 OFFICIELLEMENT ATTRIBUÉS — 249 entrées.
+ *
+ * **Une liste de CODES, pas de noms.** Le nom s'obtient du système
+ * (`countryName`, `Intl.DisplayNames`), doctrine D140 : aucun dictionnaire à
+ * maintenir, et le pays s'écrit dans la langue de celui qui le lit. Le dépôt a
+ * déjà payé l'autre approche — `PhoneInput.tsx` porte **182 pays aux noms
+ * français en dur**, affichés tels quels à un visiteur anglophone.
+ *
+ * **Pourquoi la liste ENTIÈRE, territoires inhabités compris.** Parce que
+ * *une liste de pays qui retire des pays décide à la place du membre où il a le
+ * droit d'habiter* — et qu'un sélecteur avec recherche ne coûte rien à la
+ * dernière entrée. On ne devine pas plus ici que D240 ne devine un format de
+ * code postal.
+ *
+ * Elle ne remplace AUCUNE des listes existantes : celles du téléphone portent
+ * des indicatifs, c'est-à-dire une autre donnée sur la même colonne
+ * d'identité. Une fiche confronte les trois **sans les fondre** : tout code
+ * d'une liste d'indicatifs doit exister ici, sinon l'une des deux a une faute
+ * de frappe.
+ */
+export const PAYS_ISO: readonly string[] = [
+  'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ',
+  'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
+  'BT', 'BV', 'BW', 'BY', 'BZ',
+  'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR', 'CU', 'CV', 'CW',
+  'CX', 'CY', 'CZ',
+  'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ',
+  'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET',
+  'FI', 'FJ', 'FK', 'FM', 'FO', 'FR',
+  'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT',
+  'GU', 'GW', 'GY',
+  'HK', 'HM', 'HN', 'HR', 'HT', 'HU',
+  'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT',
+  'JE', 'JM', 'JO', 'JP',
+  'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ',
+  'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY',
+  'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS',
+  'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ',
+  'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ',
+  'OM',
+  'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY',
+  'QA',
+  'RE', 'RO', 'RS', 'RU', 'RW',
+  'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS',
+  'ST', 'SV', 'SX', 'SY', 'SZ',
+  'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ',
+  'UA', 'UG', 'UM', 'US', 'UY', 'UZ',
+  'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU',
+  'WF', 'WS',
+  'YE', 'YT',
+  'ZA', 'ZM', 'ZW',
+];
+
+/**
+ * Le texte réduit à ce qui se compare : sans accent, sans casse, sans
+ * ponctuation d'écart.
+ *
+ * **C'est la condition pour que le produit soit utilisable sur ses propres
+ * corridors** : « cote » doit trouver la Côte d'Ivoire et « sao tome » São
+ * Tomé-et-Príncipe. *Une recherche qui exige l'accent exige un clavier*, et
+ * c'est précisément le clavier qu'un téléphone n'a pas.
+ *
+ * `normalize('NFD')` décompose « ô » en « o » + accent combinant, que la
+ * classe `\p{Diacritic}` retire. Sur Hermes, `normalize` est fourni par le
+ * moteur (pas un polyfill `Intl`) — vérifié par une fiche qui compare le
+ * résultat, pas la présence de la fonction.
+ */
+export function sansAccents(valeur: string): string {
+  return (valeur ?? '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/['’\-.]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * LES PAYS QUI CORRESPONDENT À CE QUE LE MEMBRE TAPE.
+ *
+ * `nomDuPays` est **injecté** : ce module reste pur (zéro import), et la
+ * traduction d'un code vit déjà ailleurs (`country-name.ts`). *Une fonction
+ * qui prend sa dépendance en argument se teste sans son environnement* — ici
+ * sans `Intl`, dont le comportement dépend du moteur et des données chargées.
+ *
+ * Trois règles, dans cet ordre :
+ *   ① une saisie vide rend TOUT (le sélecteur s'ouvre sur la liste complète) ;
+ *   ② on cherche dans le NOM, sans accent, **n'importe où dans la chaîne** :
+ *     « ivoire » doit trouver la Côte d'Ivoire, parce que *personne ne tape le
+ *     début du nom officiel d'un pays qu'il connaît par sa fin* ;
+ *   ③ un code tapé en entier (« CI », « ci ») passe **DEVANT** — et sans
+ *     exclure le reste. La première version FILTRAIT sur le code, et une
+ *     fiche l'a refusée : « sao tome et prin**ci**pe » contient « ci », donc
+ *     filtrer aurait fait disparaître un pays d'une liste de pays. *Deux
+ *     lettres ne désignent rien à elles seules* — celui qui tape son code sait
+ *     ce qu'il cherche, celui qui tape deux lettres cherche encore, et un ORDRE
+ *     sert les deux là où un filtre en trahit un.
+ *
+ * Un pays **sans nom localisé n'est pas proposé** : afficher « CG » dans une
+ * liste de pays n'aide personne (`country-name.ts`, mot pour mot) — et c'est
+ * aussi ce qui rend la liste sûre si un moteur ne connaît pas une région.
+ *
+ * Le tri est fait sur le NOM localisé par `comparer`, injecté lui aussi : un
+ * tri de pays dépend de la langue (`Intl.Collator`), et ce module n'en a pas.
+ */
+export function paysQuiCorrespondent(
+  saisie: string,
+  nomDuPays: (code: string) => string | null,
+  options?: {
+    codes?: readonly string[];
+    comparer?: (a: string, b: string) => number;
+  }
+): { code: string; nom: string }[] {
+  const codes = options?.codes ?? PAYS_ISO;
+  const comparer = options?.comparer ?? ((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const cherche = sansAccents(saisie);
+  const nommes: { code: string; nom: string }[] = [];
+  for (const code of codes) {
+    const nom = nomDuPays(code);
+    if (nom === null || nom.trim().length === 0) continue;
+    nommes.push({ code, nom });
+  }
+  const retenus =
+    cherche.length === 0
+      ? nommes
+      : nommes.filter(
+          (p) => sansAccents(p.code) === cherche || sansAccents(p.nom).includes(cherche)
+        );
+  const exact = (p: { code: string }) => (sansAccents(p.code) === cherche ? 0 : 1);
+  return retenus.sort((a, b) => exact(a) - exact(b) || comparer(a.nom, b.nom));
+}
+
+/**
+ * LE GENRE DE LIEU qu'un champ demande — **déclaré ICI et nulle part ailleurs**.
+ *
+ * Les deux fronts le portaient en union littérale dans leur propre composant
+ * (`genre` côté téléphone, `genreDeLieu` côté site), et le site n'en connaît
+ * que trois des quatre. *Deux unions littérales d'une même énumération sont
+ * deux énumérations* — celle du site a déjà pris un retard d'une valeur.
+ */
+export const GENRES_DE_LIEU = ['villes', 'villesEtAeroports', 'pays', 'adresses'] as const;
+export type GenreDeLieu = (typeof GENRES_DE_LIEU)[number];
+
+/**
+ * LES CHAMPS QUE LE FORMULAIRE MANUEL AFFICHE, dans l'ordre où on les remplit.
+ *
+ * Deux choses décident, et aucune n'est une préférence :
+ *   · **le GENRE de lieu demandé.** Une VILLE n'a pas de rue : demander une
+ *     rue pour un lieu de vie (le profil n'affiche que « ville, pays ») ou
+ *     pour un départ de trajet, c'est demander une donnée qu'on n'affichera
+ *     jamais. Seul un LIEU D'ÉCHANGE (D233) se situe à la rue.
+ *   · **le PAYS**, pour le seul code postal : il se retire là où il n'existe
+ *     pas (D240 ④, cinquante pays, dont neuf corridors majeurs). *Un champ
+ *     qu'un pays n'a pas ne se valide pas : il se retire.*
+ *
+ * La ville et le pays ferment la liste, toujours, parce qu'ils sont les deux
+ * seuls requis (D240 ③) et qu'on ne fait pas descendre le membre sous des
+ * champs optionnels pour atteindre l'obligatoire.
+ */
+export function champsDuFormulaire(
+  genre: GenreDeLieu,
+  countryCode: string | null
+): ChampDAdresse[] {
+  const champs: ChampDAdresse[] = [];
+  if (genre === 'adresses') champs.push('streetLine1', 'complement');
+  if (genre === 'adresses' && leCodePostalExiste(countryCode)) champs.push('postalCode');
+  champs.push('city', 'countryCode');
+  return champs;
 }

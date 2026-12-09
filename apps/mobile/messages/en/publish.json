@@ -75,7 +75,7 @@
     "noResult": "No city",
     "unavailable": "Suggestions unavailable",
     "useTyped": "Use “{city}”",
-    "unavailableStrict": "Suggestions unavailable — no city can be chosen right now",
+    "unavailableStrict": "Suggestions unavailable right now",
     "retry": "Try again"
   },
   "price": {

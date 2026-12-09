@@ -1,0 +1,25 @@
+{
+  "titre": "Saisir l'adresse",
+  "porte": "Saisir l'adresse à la main",
+  "questionIntrouvable": "Adresse introuvable ?",
+  "retourALaRecherche": "Revenir à la recherche",
+  "choisirLePays": "Choisir le pays",
+  "rechercherUnPays": "Rechercher un pays",
+  "aucunPays": "Aucun pays ne correspond",
+  "facultatif": "facultatif",
+  "valider": "Utiliser cette adresse",
+  "ilManque": "Il manque : {champs}",
+  "champs": {
+    "streetLine1": "Rue",
+    "complement": "Complément",
+    "postalCode": "Code postal",
+    "city": "Ville",
+    "countryCode": "Pays"
+  },
+  "indices": {
+    "streetLine1": "20 boulevard Diderot",
+    "complement": "Bâtiment, étage, code d'accès",
+    "postalCode": "75012",
+    "city": "Paris"
+  }
+}

@@ -99,7 +99,7 @@
     "noResult": "Aucune ville trouvée",
     "unavailable": "Suggestions indisponibles — tape la ville, la recherche fonctionne quand même",
     "useTyped": "Utiliser « {city} »",
-    "unavailableStrict": "Suggestions indisponibles — on ne peut pas choisir de ville pour l'instant",
+    "unavailableStrict": "Suggestions indisponibles pour l'instant",
     "retry": "Réessayer"
   },
   "badges": {

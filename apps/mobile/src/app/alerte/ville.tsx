@@ -62,6 +62,48 @@ export default function VilleDeLAlerteScreen() {
 
   const onPick = useCallback(
     (ville: VilleSaisie, contexte: { jetonDeSession: string }) => {
+      /**
+       * **D250 — UNE ADRESSE TAPÉE N'A RIEN À RÉSOUDRE, ET C'EST TOUT LE LOT.**
+       *
+       * Cet écran était sans issue quand Google se taisait : la saisie libre y
+       * est refusée (`accepteLaSaisieLibre={false}`, D197) pour une raison
+       * exacte — un texte nu n'a ni `placeId` ni code pays, et le serveur
+       * exige le code. La saisie MANUELLE le rend, parce que le membre le
+       * CHOISIT : `validateSavedRoutePayload` demande la ville, le nom du pays
+       * et son code sur deux lettres, **et rien d'autre** — ni coordonnées, ni
+       * `placeId`. Les trois sont là.
+       *
+       * Ce qu'on perd est nommé plutôt que découvert : sans coordonnées, le
+       * palier 3 de l'appariement (même pays, moins de 50 km, score 70) est
+       * hors d'atteinte. Le palier 2 — codes ISO + ville normalisée, score 100
+       * — ne l'est pas. Une alerte tapée apparie donc **sa** ville, pas celle
+       * d'à côté.
+       */
+      if (ville.adresse !== null) {
+        const codePays = ville.adresse.countryCode ?? '';
+        const nomDeVille = ville.adresse.city ?? ville.ville;
+        if (codePays.length === 0 || nomDeVille.trim().length === 0) {
+          // Impossible par construction (le formulaire exige les deux), mais
+          // on ne dépose pas un brouillon que le serveur refusera : c'est la
+          // leçon de D100 — *un contrôle qui affiche une valeur qu'il
+          // n'applique pas*.
+          Alert.alert(t('wishes.creer.echecTitre'), t('wishes.creer.echecCorps'));
+          return;
+        }
+        ecrireDansLeBrouillon({
+          [cible]: {
+            ville: nomDeVille,
+            pays: ville.pays.length > 0 ? ville.pays : null,
+            codePays,
+            placeId: null,
+            lat: null,
+            lng: null,
+          } satisfies LieuChoisi,
+        } as Partial<{ depart: LieuChoisi; arrivee: LieuChoisi }>);
+        revenir(RETOUR);
+        return;
+      }
+
       setResolution(true);
       void fetchPlaceDetails(ville.placeId, locale, contexte.jetonDeSession).then((details) => {
         setResolution(false);

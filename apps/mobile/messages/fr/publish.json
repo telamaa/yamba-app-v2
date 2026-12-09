@@ -75,7 +75,7 @@
     "noResult": "Aucune ville",
     "unavailable": "Suggestions indisponibles",
     "useTyped": "Utiliser « {city} »",
-    "unavailableStrict": "Suggestions indisponibles — on ne peut pas choisir de ville pour l'instant",
+    "unavailableStrict": "Suggestions indisponibles pour l'instant",
     "retry": "Réessayer"
   },
   "price": {

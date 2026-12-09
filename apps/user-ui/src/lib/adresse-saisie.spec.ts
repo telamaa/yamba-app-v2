@@ -12,15 +12,20 @@
  */
 import {
   FORMATS_DE_CODE_POSTAL,
+  PAYS_ISO,
   PAYS_SANS_CODE_POSTAL,
   adresseDuLieuChoisi,
+  adresseEnUneLigneLocalisee,
   adresseManuelle,
+  champsDuFormulaire,
   champsRequis,
   codePostalValide,
   leCodePostalExiste,
   manquesDeLAdresse,
   mettreEnAvantLaSaisieManuelle,
   offrirLaSaisieManuelle,
+  paysQuiCorrespondent,
+  sansAccents,
 } from '@/lib/adresse-saisie';
 
 describe('D240 ① la forme commune dit toujours d’où elle vient', () => {
@@ -103,5 +108,82 @@ describe('D240 ③ CE QUI COÛTERAIT UN CLIENT — le code postal exigé', () =>
     // chose* : vidée, les fiches ci-dessus passeraient sans rien vérifier.
     expect(PAYS_SANS_CODE_POSTAL.length).toBeGreaterThanOrEqual(45);
     expect(new Set(PAYS_SANS_CODE_POSTAL).size).toBe(PAYS_SANS_CODE_POSTAL.length);
+  });
+});
+
+/* ══ D250 — LE PAYS SE CHOISIT, ET LA RECHERCHE NE DEMANDE PAS DE CLAVIER ══ */
+
+describe('D250 la liste des pays, côté SITE', () => {
+  /**
+   * **Pourquoi ces fiches existent ici alors que le fichier est identique.**
+   * *Une comparaison d’octets garde l’ÉGALITÉ de deux fichiers, jamais le
+   * comportement d’une règle* (A224) — et ce côté-ci sert le visiteur qui n’a
+   * pas installé l’application. On y vise, comme le reste de cette suite, ce
+   * qui coûterait un client : un pays introuvable parce qu’il faut un accent.
+   */
+  const NOMS: Record<string, string> = {
+    CI: "Côte d’Ivoire",
+    CG: 'Congo-Brazzaville',
+    CD: 'Congo-Kinshasa',
+    FR: 'France',
+    ST: 'São Tomé-et-Príncipe',
+  };
+  const nom = (code: string) => NOMS[code] ?? null;
+  const codes = Object.keys(NOMS);
+
+  it('« cote » trouve la Côte d’Ivoire — sans accent, sans apostrophe', () => {
+    expect(paysQuiCorrespondent('cote', nom, { codes }).map((p) => p.code)).toEqual(['CI']);
+    expect(paysQuiCorrespondent("cote d'ivoire", nom, { codes }).map((p) => p.code)).toEqual(['CI']);
+  });
+
+  it('« congo » trouve LES DEUX Congo, et le lot ne choisit pas pour le membre', () => {
+    // Les deux sont des corridors servis. Deviner lequel serait exactement le
+    // défaut que D240 refuse sur les codes postaux.
+    expect(paysQuiCorrespondent('congo', nom, { codes }).map((p) => p.code).sort()).toEqual([
+      'CD',
+      'CG',
+    ]);
+  });
+
+  it('la liste ISO porte les 249 codes attribués, et les 50 sans code postal en font partie', () => {
+    expect(PAYS_ISO).toHaveLength(249);
+    for (const pays of PAYS_SANS_CODE_POSTAL) expect(PAYS_ISO).toContain(pays);
+  });
+
+  it('un pays sans nom localisé n’apparaît jamais sous son code', () => {
+    // « CG » dans une liste de pays n'aide personne : l'absence est plus
+    // honnête qu'un identifiant technique.
+    expect(paysQuiCorrespondent('', nom, { codes: [...codes, 'ZZ'] }).map((p) => p.code)).not.toContain(
+      'ZZ'
+    );
+  });
+
+  it('`sansAccents` réduit au comparable, et rien d’autre', () => {
+    expect(sansAccents('São Tomé-et-Príncipe')).toBe('sao tome et principe');
+    expect(sansAccents('  Côte   d’Ivoire  ')).toBe('cote d ivoire');
+  });
+});
+
+describe('D250 le formulaire du site n’affiche que ce qui a un sens', () => {
+  it('une ville ne demande pas de rue ; un lieu d’échange si', () => {
+    expect(champsDuFormulaire('villes', 'FR')).toEqual(['city', 'countryCode']);
+    expect(champsDuFormulaire('adresses', 'FR')[0]).toBe('streetLine1');
+  });
+
+  it('et le code postal disparaît en Côte d’Ivoire', () => {
+    expect(champsDuFormulaire('adresses', 'CI')).not.toContain('postalCode');
+  });
+
+  it('la ligne affichée nomme le pays dans la langue du lecteur, jamais son code', () => {
+    /**
+     * `formattedAddress` porte le CODE : c'est la forme stockable. Ce qui
+     * s'affiche porte le NOM — *un écran s'écrit dans la langue de celui qui le
+     * lit* (D108) — et retombe sur le code plutôt que sur rien, parce qu'une
+     * adresse sans pays se lit comme une adresse locale.
+     */
+    const tapee = adresseManuelle({ city: 'Abidjan', countryCode: 'CI' });
+    expect(tapee.formattedAddress).toBe('Abidjan, CI');
+    expect(adresseEnUneLigneLocalisee(tapee, () => "Côte d’Ivoire")).toBe("Abidjan, Côte d’Ivoire");
+    expect(adresseEnUneLigneLocalisee(tapee, () => null)).toBe('Abidjan, CI');
   });
 });

@@ -33,7 +33,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Loader2, MapPin, X } from "lucide-react";
+import { ChevronRight, Loader2, MapPin, Pencil, X } from "lucide-react";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import {
   MIN_CARACTERES,
@@ -42,6 +42,15 @@ import {
   suggererDesLieux,
   type SuggestionDeLieu,
 } from "@/lib/places-relay";
+import SaisieManuelleDuLieu from "@/components/search/SaisieManuelleDuLieu";
+import {
+  mettreEnAvantLaSaisieManuelle,
+  offrirLaSaisieManuelle,
+  type AdresseSaisie,
+  type EtatDeLAutocompletion,
+  type GenreDeLieu,
+} from "@/lib/adresse-saisie";
+import { countryName } from "@/lib/country-name";
 
 export type PlaceDetails = {
   formattedAddress: string;
@@ -118,7 +127,14 @@ type Props = {
    * recherche de trajets veut. `villes` pour un lieu de VIE — *un aéroport n'est
    * pas un domicile* — et `pays` pour le champ qui filtre la ville.
    */
-  genreDeLieu?: "villesEtAeroports" | "villes" | "pays";
+  /**
+   * D250 — le type vient de `@/lib/adresse-saisie`, qui le déclare pour les
+   * DEUX fronts. Celui écrit ici connaissait **trois** valeurs sur quatre :
+   * `adresses` (le lieu d'échange, D233) n'y figurait pas, alors que le relais
+   * et le téléphone le servent. *Deux unions littérales d'une même énumération
+   * sont deux énumérations, et la seconde prend du retard sans le dire.*
+   */
+  genreDeLieu?: GenreDeLieu;
 };
 
 /**
@@ -171,6 +187,8 @@ export default function CityAutocomplete({
    */
   const [indisponible, setIndisponible] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  /** D250 — l'autre mode de saisie, dans la même liste déroulante. */
+  const [modeManuel, setModeManuel] = useState(false);
 
   const hasSelectedRef = useRef(false);
   const hasInteractedRef = useRef(false);
@@ -291,6 +309,47 @@ export default function CityAutocomplete({
         regionCode: detail.regionCode,
         countryCode: detail.countryCode,
         postalCode: detail.postalCode,
+      });
+    },
+    [action, onSelect, onPlaceSelect, language]
+  );
+
+  /**
+   * **D250 — UNE ADRESSE TAPÉE SORT PAR LA MÊME PORTE QUE LES AUTRES.**
+   *
+   * Elle remplit un `PlaceDetails` : `placeId` vide, `lat`/`lng` nuls (on ne
+   * géocode pas pour combler — le géocodage rendrait le centre de la ville,
+   * c'est-à-dire une coordonnée plausible et fausse, D240 ①), et le code pays
+   * CHOISI par le membre. Les dix montages n'ont donc rien à apprendre, et
+   * `lieuComplet` (D197, les alertes) est satisfait : ville + nom du pays +
+   * code. *Un nouveau chemin qui rend la forme existante ne coûte rien aux
+   * appelants.*
+   */
+  const validerLaSaisieManuelle = useCallback(
+    (adresse: AdresseSaisie, libelle: string) => {
+      setModeManuel(false);
+      setOpen(false);
+      setItems([]);
+      setIndisponible(false);
+      setHighlightedIndex(-1);
+      hasSelectedRef.current = true;
+      action(libelle);
+      onSelect?.(libelle);
+      onPlaceSelect?.({
+        formattedAddress: adresse.formattedAddress,
+        placeId: "",
+        lat: null,
+        lng: null,
+        streetLine1: adresse.streetLine1,
+        city: adresse.city,
+        region: null,
+        // Le NOM, dans la langue du lecteur : `lieuComplet` l'exige non vide
+        // à côté du code, et le code est la source (D140).
+        country: adresse.countryCode === null ? null : countryName(adresse.countryCode, language),
+        cityCode: null,
+        regionCode: null,
+        countryCode: adresse.countryCode,
+        postalCode: adresse.postalCode,
       });
     },
     [action, onSelect, onPlaceSelect, language]
@@ -446,7 +505,34 @@ export default function CityAutocomplete({
    * saisie juste paraissait fausse. *Un écran qui confond « rien trouvé » et
    * « pas pu demander » fait retaper une saisie juste.*
    */
-  const shouldShowDropdown = open && (items.length > 0 || indisponible);
+  /**
+   * D250 — ce que le visiteur a sous les yeux, dit avec les mots de D240. Les
+   * deux règles d'offre de la saisie manuelle ne sont pas réécrites ici : elles
+   * sont APPELÉES, et le téléphone appelle les mêmes.
+   */
+  const etat: EtatDeLAutocompletion = !canQuery
+    ? "repos"
+    : loading
+      ? "charge"
+      : indisponible
+        ? "indisponible"
+        : items.length > 0
+          ? "resultats"
+          : "aucun";
+  const misEnAvant = mettreEnAvantLaSaisieManuelle(etat);
+
+  /**
+   * **D250 — « AUCUN LIEU NE CORRESPOND » N'ÉTAIT JAMAIS AFFICHÉ.**
+   *
+   * La condition d'ouverture était `items.length > 0 || indisponible` : une
+   * recherche qui ne rend rien FERMAIT la liste, donc une ville mal tapée
+   * laissait l'écran muet. D247 a séparé « pas pu demander » de « rien trouvé »
+   * et n'a donné de voix qu'au premier ; le téléphone a ses deux phrases depuis
+   * D209. *Un écran qui se taît sur une recherche sans résultat laisse croire
+   * que la saisie n'a pas été prise.*
+   */
+  const shouldShowDropdown =
+    open && (items.length > 0 || indisponible || etat === "aucun" || modeManuel);
 
   const dropdown = shouldShowDropdown && (
     <div
@@ -459,9 +545,23 @@ export default function CityAutocomplete({
         "dark:bg-slate-950 dark:ring-1 dark:ring-slate-800",
       ].join(" ")}
     >
-      {indisponible ? (
+      {modeManuel ? (
+        <SaisieManuelleDuLieu
+          genre={genreDeLieu}
+          langue={language}
+          villeInitiale={value.trim()}
+          paysImpose={restrictToCountry}
+          onValiderAction={validerLaSaisieManuelle}
+        />
+      ) : null}
+      {!modeManuel && indisponible ? (
         <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400" role="status">
           {tPlaces("unavailable")}
+        </p>
+      ) : null}
+      {!modeManuel && !indisponible && etat === "aucun" ? (
+        <p className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400" role="status">
+          {tPlaces("noResult")}
         </p>
       ) : null}
       {items.map((item, idx) => {
@@ -509,6 +609,50 @@ export default function CityAutocomplete({
           </button>
         );
       })}
+      {/**
+        * **D250 — LA PORTE DE LA SAISIE MANUELLE, EN PIED.**
+        *
+        * Elle doit exister SOUS des suggestions : la bonne adresse peut
+        * manquer d'une liste qui n'est pas vide — c'est même le cas le plus
+        * fréquent pour un lieu d'échange. Offerte en permanence sauf pendant
+        * le chargement, MISE EN AVANT seulement quand la question vient d'être
+        * posée : *une invitation permanente n'est plus une invitation, c'est un
+        * deuxième bouton* (D240 ②).
+        */}
+      {!modeManuel && offrirLaSaisieManuelle(etat) ? (
+        <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+          {misEnAvant ? (
+            <p className="mb-1 text-sm font-semibold text-slate-900 dark:text-white">
+              {tPlaces("notFound")}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setModeManuel(true)}
+            className={[
+              "inline-flex items-center gap-2 rounded-lg text-left transition-colors",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
+              /* **D250 bis — LA PORTE SE LIT DANS LES DEUX RÉGIMES.**
+                 Le téléphone a été corrigé d'abord, sur un constat de recette
+                 (09/12) : au repos le libellé portait le poids d'un INDICE et
+                 n'a pas été vu. Le site portait le MÊME défaut, écrit avec
+                 d'autres mots (`text-slate-500` au lieu de `textSecondary`) —
+                 *après avoir corrigé un écran, on COMPTE ses jumeaux* (D97,
+                 D103, A224 lot 4). Le libellé prend donc le poids d'une
+                 suggestion (`text-sm font-semibold`, cf. le titre d'une
+                 proposition) dans les deux cas ; ce qui distingue les régimes
+                 est la question au-dessus et la couleur d'accent, pas la
+                 lisibilité du libellé. D240 ② tient. */
+              misEnAvant
+                ? "text-sm font-semibold text-teal-700 dark:text-teal-300"
+                : "text-sm font-semibold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-300",
+            ].join(" ")}
+          >
+            <Pencil size={14} aria-hidden />
+            {tPlaces("manual")}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 
@@ -550,7 +694,15 @@ export default function CityAutocomplete({
             type="button"
             onClick={handleClear}
             onMouseDown={(e) => e.preventDefault()}
-            aria-label="Effacer"
+            /**
+             * **D250 — « Effacer » était écrit EN DUR, dans un composant qui
+             * traduit par ailleurs** (`tPlaces` est au-dessus). Le bouton
+             * d'effacement se nommait donc en français pour un visiteur
+             * anglophone — invisible à l'œil, puisque seul un lecteur d'écran
+             * le lit. *Un nom accessible est un texte de l'interface : il
+             * s'écrit dans la langue de celui qui le reçoit* (D108).
+             */
+            aria-label={tPlaces("clear")}
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
           >
             <X size={12} strokeWidth={2.5} />
