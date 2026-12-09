@@ -42142,3 +42142,97 @@ distingue une fiche d'une décoration.*
 |---|---|
 | **sur le site, l'état de repos n'existe pas** | `shouldShowDropdown = open && (items.length > 0 \|\| indisponible \|\| etat === "aucun" \|\| modeManuel)` : sur un champ vide la liste ne s'ouvre pas, donc `offrirLaSaisieManuelle("repos")` rend `true` et **le site ne le demande jamais**. Ouvrir une liste déroulante ne contenant que la porte serait un changement de PRODUIT, pas une correction de lisibilité — arbitrage laissé ouvert, la porte apparaît dès qu'il y a quelque chose à montrer |
 | **les trois autres écrans du téléphone** | seul un écran a été regardé en recette. Les quatre autres montages partagent le composant, donc la correction les suit **par construction** — mais ils n'ont pas été vus, et c'est exactement la dette que ce lot-ci vient de fermer sur le premier |
+
+# D253 — L'inventaire des écrans non retravaillés (R15.1), et les deux proxys qu'il a fallu jeter — 09/12/2026
+
+## La question, et pourquoi elle n'a pas de réponse évidente
+
+R15.1 demande *« l'inventaire de tous les écrans non retravaillés »*. Encore faut-il définir
+« retravaillé » de façon **mesurable** — sinon l'inventaire est une opinion.
+
+## Proxy n° 1, jeté : la date de dernière touche
+
+```sh
+git log -1 --format=%ad --date=short -- <écran>
+```
+
+**Ne discrimine rien** : le plus ancien écran du téléphone a été touché le **25/11**, tous
+les autres en décembre. Le chantier natif a tout effleuré.
+
+## Proxy n° 2, jeté : le nombre de fichiers du commit
+
+L'idée : un **balayage** touche beaucoup de fichiers, un lot **dédié** en touche peu. Donc
+pour chaque écran, on cherche le commit le **plus ciblé** parmi ceux qui l'ont touché.
+
+**Meilleur, mais faux au seuil.** Avec un seuil de 12 fichiers, le téléphone rend
+**15 écrans** « jamais pris pour sujet » — or D182 (13 fichiers) **est** le lot du Profil,
+D156 celui de la Sécurité, D209 celui des villes. *Un seuil ne sait pas lire un sujet.*
+
+Et sur le **site**, le proxy appliqué aux `page.tsx` rend **32 pages sur 46**, ce qui est
+absurde : une page du site est souvent une **enveloppe mince** qui délègue à un arbre de
+composants. `[locale]/search` paraît intouchée depuis la migration i18n, alors que sa
+recherche a été refaite dix fois.
+
+> **Un proxy qui mesure le mauvais objet donne un chiffre juste sur une question fausse.**
+
+## La mesure retenue : le commit le plus ciblé, croisé avec son SUJET
+
+Deux corrections :
+
+1. côté **site**, la mesure porte sur les **domaines de composants**
+   (`src/components/<domaine>`), pas sur les `page.tsx` ;
+2. le compte de fichiers ne **conclut** pas : il **présélectionne**, et le **sujet** du
+   commit tranche. D182 « Le Profil natif édite ce qu'il annonce » a pour sujet le profil,
+   quels que soient ses 13 fichiers.
+
+## L'inventaire
+
+### Site — 20 domaines de composants
+
+| domaine | état | lot le plus ciblé |
+|---|---|---|
+| `legal` | **JAMAIS pris pour sujet** | son unique touche ciblée est « refonte complète flow auth », qui ne le concerne pas |
+| `providers` | hors périmètre | infrastructure (contextes React), pas un écran |
+| `blocage` | retravaillé | D245 **est** son sujet (52 fichiers parce qu'il porte deux fronts) |
+| `brand` | retravaillé | « le logo Porter remplace… » est son sujet |
+| les **16 autres** | retravaillé | un lot ciblé à 1 à 8 fichiers, daté du 01/12 au 09/12 |
+
+### Téléphone — les écrans jamais pris pour sujet
+
+| écran | ce qui l'a touché | problème UX / métier pressenti |
+|---|---|---|
+| `legal/[document].tsx` | D207 (balayage de titres) | affichage de documents longs : lisibilité, ancres, retour. **Converge avec le site** |
+| `publish-trip/date.tsx` | « le tunnel natif publier un trajet » (27 fichiers) | le choix de date est un contrôle dense, jamais audité seul |
+| `user/[slug].tsx` | D205 (balayage) | page publique d'un Voyageur : c'est la **vitrine** du produit, et elle n'a jamais eu de lot |
+
+## Le résultat qui compte, et il converge
+
+> **Les écrans que personne n'a jamais pris pour sujet sont les écrans LÉGAUX et d'AIDE, sur
+> les deux fronts.** Ce sont aussi ceux que personne ne regarde en recette, et ceux qu'un
+> membre ouvre au pire moment — quand il cherche ses droits ou de l'aide.
+
+Deux autres sur le téléphone : le **sélecteur de date** de la publication, et la **page
+publique d'un Voyageur**, qui est la vitrine du produit.
+
+## Priorisation proposée
+
+| ordre | écran | pourquoi celui-là d'abord |
+|---|---|---|
+| 1 | **`user/[slug].tsx`** (téléphone) | c'est la vitrine : un Expéditeur décide d'y faire confiance ou non. Le site a sa page `u/[slug]`, qui sert de référence fonctionnelle |
+| 2 | **`legal` + aide**, les deux fronts | jamais audités, ouverts au pire moment, et ils portent des obligations (RGPD, CGU) |
+| 3 | **`publish-trip/date.tsx`** | contrôle dense sur le parcours qui crée l'offre ; à traiter avec R14 plutôt que seul |
+
+## Ce que cet inventaire NE dit pas
+
+Il mesure **qui a été pris pour sujet**, pas **ce qui va mal**. Un écran retravaillé dix fois
+peut rester mauvais — D250 bis l'a prouvé le jour même sur un écran neuf. *Un inventaire
+dit où personne n'a regardé ; il ne remplace pas de regarder.*
+
+## Chiffres
+
+| | |
+|---|---|
+| écrans du téléphone examinés | **~70** `.tsx` de `src/app` |
+| pages du site | **46**, plus **20** domaines de composants |
+| proxys mesurés puis **jetés** | **2** |
+| fichiers de produit modifiés | **0** |
