@@ -17770,3 +17770,49 @@ hésite. Dans tous les autres cas, rien ne change.
 | 41 | Couper le Wi-Fi, recharger l'app | l'app **réessaie** brièvement ; aucune déconnexion, et la session repart dès le réseau revenu |
 | 42 | Se déconnecter vraiment, puis recharger | l'écran de connexion s'affiche **sans attente perceptible** |
 | 43 | Couper le Wi-Fi pendant l'usage, faire une action, le rétablir | la session **survit** — avant ce lot, les jetons pouvaient être détruits |
+
+# D257 — Une coupure réseau ne doit pas te dire que ta session a expiré (R18.4) — 09/12/2026
+
+## Le besoin
+
+R18 a corrigé le téléphone. **Le site avait le même défaut, en pire.**
+
+Quand le rafraîchissement de session échouait — pour **n'importe quelle** raison, y compris
+une simple coupure réseau — le site affichait « **ta session a expiré** » et vidait les
+données locales du membre. Or la session, elle, était toujours valide : les jetons du site
+vivent dans des cookies.
+
+**Et depuis le cloisonnement par membre (même journée), ce vidage emportait les brouillons de
+réservation.** Un hoquet réseau pouvait donc faire perdre un formulaire en cours.
+
+## Ce qui a été fait
+
+Le site ne déclare plus une session expirée que si **le serveur l'a dit**. Sur une absence de
+réponse, il se tait : la requête échoue, le membre refait son geste, et rien n'est détruit.
+
+L'en-tête, lui, était **déjà correct** — il affiche son squelette tant qu'il ne sait pas, et
+n'annonce jamais « Connexion » par défaut. Rien n'a été touché, et une fiche le protège
+désormais.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-11** | Le site n'annonce une expiration de session que sur un **refus du serveur**. Une absence de réponse n'annonce rien. | **nouvelle**, appliquée |
+| **RG-SES-12** | Aucune donnée locale du membre n'est effacée sur une panne réseau — seulement sur un refus. | **nouvelle**, appliquée |
+| **RG-SES-13** | Tant que la session est indéterminée, l'interface **ne conclut pas** : elle montre un squelette. | **existante** côté site, désormais **gardée** |
+
+## Ce que cela change pour l'exploitation
+
+Un membre dont le réseau hésite ne voit plus « ta session a expiré », et **ne perd plus son
+brouillon de réservation**. La protection contre le martèlement (le disjoncteur de 30 s) reste
+armée dans tous les cas, y compris sur un silence.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 44 | **Site** — couper le réseau, provoquer un appel authentifié, le rétablir | **aucune** fenêtre « ta session a expiré » ; la session repart |
+| 45 | Même geste avec un brouillon de réservation en cours | le brouillon **survit** |
+| 46 | Se déconnecter dans un autre onglet, puis agir dans celui-ci | la fenêtre « ta session a expiré » **s'affiche** — c'est un vrai refus |
+| 47 | Recharger une page en étant connecté, réseau lent | l'en-tête montre son **squelette**, jamais « Connexion », puis l'avatar |
