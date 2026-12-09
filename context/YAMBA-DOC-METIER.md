@@ -17577,3 +17577,41 @@ Rien. Un écart est en revanche **nommé**, et il concerne un parcours vivant :
 |---|---|---|
 | 29 | **Site** — créer un trajet → étape des lieux d'échange → taper une adresse introuvable | **ÉCHEC ATTENDU aujourd'hui** : aucune porte de saisie manuelle. C'est la dette R16.2, et ce geste est le test de sa correction |
 | 30 | **Site** — profil, alertes, KYC → un champ de ville | la porte « Saisir l'adresse à la main » est présente (héritée du composant partagé) |
+
+# D253 — Savoir quels écrans personne n'a jamais regardés (R15.1) — 09/12/2026
+
+## Le besoin
+
+R15.1 demande l'inventaire des écrans **non retravaillés**, leurs problèmes, et une
+priorisation. C'est l'inventaire qui décide de l'ordre des lots suivants : sans lui, on
+retravaille ce qui vient à l'esprit, c'est-à-dire ce qu'on a déjà regardé.
+
+## Ce qui a été fait
+
+Une mesure, et deux méthodes écartées parce qu'elles mesuraient le mauvais objet. **Trois
+écrans nommés** plutôt que quinze supposés. Aucun écran modifié.
+
+## Le résultat
+
+| écran | pourquoi c'est un risque métier |
+|---|---|
+| **la page publique d'un Voyageur** (téléphone) | c'est la **vitrine** : un Expéditeur y décide s'il confie son colis. Jamais prise pour sujet |
+| **les écrans légaux et d'aide**, les deux fronts | ils portent des **obligations** (CGU, confidentialité) et s'ouvrent au pire moment — quand le membre cherche ses droits ou de l'aide. Jamais audités, jamais joués en recette |
+| **le sélecteur de date** de la publication | contrôle dense sur le parcours qui crée l'offre |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ECR-01** | « Retravaillé » signifie **qu'un lot a pris cet écran pour sujet**, pas qu'un balayage l'a touché. | **nouvelle**, méthode |
+
+## Priorisation proposée
+
+1. **la page publique d'un Voyageur** — le site a `u/[slug]` comme référence fonctionnelle ;
+2. **le légal et l'aide**, sur les deux fronts ;
+3. **le sélecteur de date**, à traiter **avec R14** plutôt que seul.
+
+## Ce que cet inventaire ne dit pas
+
+Il dit **où personne n'a regardé**, pas **ce qui va mal**. Un écran retravaillé dix fois peut
+rester mauvais : D250 bis l'a prouvé le jour même, sur un écran neuf.
