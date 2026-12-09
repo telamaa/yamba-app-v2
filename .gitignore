@@ -83,3 +83,11 @@ data/geoip/
 
 # D172 — les sauvegardes de migration portent des noms de personnes : jamais commitées.
 .backfills/
+
+# R08.4 — les PDF de `docs/setup/` ne sont PAS versionnes
+# =======================================================
+# La SOURCE (`.md`) l'est, et elle seule : un PDF est un artefact, il se
+# regenere (`scripts/build-doc-pdf.py`), il pese des centaines de kilo-octets et
+# il ne se relit pas dans un diff. *On versionne ce qui se relit, pas ce qui se
+# reconstruit.*
+docs/setup/*.pdf

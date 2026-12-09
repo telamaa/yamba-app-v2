@@ -17495,6 +17495,51 @@ une correction de lisibilité. L'écart est **nommé** plutôt que comblé : la 
 apparaît dès qu'il y a quelque chose à montrer, c'est-à-dire dès que le membre a
 tapé deux caractères.
 
+# D251 — Le focus ne part plus, et plus personne ne peut le refaire partir — 09/12/2026
+
+## Le besoin
+
+Le retour **R02.A2** disait : *« perte de focus à chaque caractère »*, sur l'écran de
+publication « et ailleurs ». Taper une lettre, voir le clavier se refermer, retoucher le
+champ, taper la suivante : un formulaire devient inutilisable.
+
+Le défaut avait été **corrigé** par D148 et sa cause écrite dans le code. Mais rien
+n'empêchait un prochain écran de le réintroduire — et le retour demande explicitement une
+correction **globale** avec **la liste de tous les écrans vérifiés**.
+
+## Ce qui a été fait
+
+Aucun écran n'a changé : le balayage du 09/12 mesure **zéro** écran fautif sur les trois
+fronts. Ce lot ajoute la **garde** qui manquait, et elle produit exactement ce que le retour
+demande — non pas une relecture, mais un **balayage qui liste**.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SAI-01** | Un champ de saisie ne perd **jamais** le focus pendant la frappe. | **existante** (D148), désormais **gardée** |
+| **RG-SAI-02** | Aucun composant portant un champ de saisie n'est déclaré **dans le corps d'un autre composant** : il vit au niveau du module. Toute exception est **nommée** avec sa raison, et sa raison est vérifiée. | **nouvelle**, appliquée aux trois fronts |
+
+## Ce que cela change pour l'exploitation
+
+Rien côté serveur, rien côté données, aucun écran modifié. Seules deux fiches de test
+s'ajoutent.
+
+Pour qui développe : **ajouter un composant interne portant un champ fait rougir la CI**, avec
+le remède dans le message d'échec (« sortir le composant au niveau du module »).
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 26 | **Téléphone** — Publier un trajet → saisir une heure caractère par caractère | le clavier **reste ouvert**, le curseur ne bouge pas, aucune lettre perdue |
+| 27 | Publier un trajet → lieux d'échange → taper une adresse | idem |
+| 28 | **Site** — formulaire de publication, saisir un texte long | idem |
+
+> **Non joué** : ces trois gestes n'ont pas été exécutés. Le lot ne modifie aucun écran, donc
+> le risque de régression est nul par construction — mais *le défaut d'origine était
+> précisément un défaut que seule la frappe révèle.*
+
 # D253 — Savoir quels écrans personne n'a jamais regardés (R15.1) — 09/12/2026
 
 ## Le besoin

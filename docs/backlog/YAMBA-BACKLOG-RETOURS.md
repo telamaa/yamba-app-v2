@@ -1,0 +1,447 @@
+# YAMBA — Backlog consolidé des retours (source de vérité)
+
+> Ce fichier regroupe **toutes les demandes** formulées entre le 1er et le 9 décembre 2026.
+> Il doit vivre dans le repo (`docs/backlog/YAMBA-BACKLOG-RETOURS.md`), être **versionné dans git** et **mis à jour après chaque PR**.
+> Chaque point a un identifiant (`R01`, `R01.2`…) à citer dans les PR, les commits et le journal.
+
+## Légende des statuts
+
+| Statut | Signification |
+|---|---|
+| ✅ | Fait, mergé, vérifié sur iOS + Android + web |
+| 🟡 | En cours / PR ouverte / fait sur une partie des plateformes |
+| ⛔ | Bloqué (préciser la cause) |
+| ⬜ | Pas commencé |
+| ➖ | Non concerné / remplacé par un autre point (préciser lequel) |
+
+Colonnes de suivi à tenir à jour pour chaque point : **iOS · Android · Web · Backend · PR · Tests · Reste à faire**.
+
+---
+
+## Règles transversales (s'appliquent à TOUS les points)
+
+- Toujours traiter **iOS, Android et web** : même comportement fonctionnel, rendu **natif** par plateforme (HIG iOS, Material Design 3 Android, bonnes pratiques web). La version web sert de référence fonctionnelle quand elle est plus complète.
+- Rôle attendu : **expert métier Yamba + expert UX/UI**. Challenger les demandes quand il y a mieux, justifier, puis appliquer la recommandation.
+- **Pages épurées** : une intention principale par écran, une seule action principale visible.
+- Conventions du projet : i18n (aucun texte en dur), design system, callbacks `*Action` dans les composants `"use client"`, **aucune couleur en dur**, thèmes clair et sombre, accessibilité (VoiceOver / TalkBack, navigation clavier web), **aucune perte de focus à la saisie**.
+- Terminologie : **« e-mail »** en français, « email » en anglais. Même forme (tutoiement ou vouvoiement) dans toute l'app.
+- Animations : courtes, interruptibles, désactivées / remplacées si « Réduire les animations » est actif. Vibrations uniquement via le **service haptique centralisé** (R12.2).
+- Sécurité : aucun secret, clé d'API ou donnée personnelle dans le code, les logs ou les commits. Migrations **additives et réversibles** uniquement.
+- Ne jamais modifier les règles métier (paiement, escrow, commission 15 %, OTP de livraison, catégories, poids) sans le signaler. Une règle manquante est proposée et marquée « à valider ».
+- Vérifier les API (Expo, React Native, next-intl, Stripe, Google, Apple…) dans la **doc officielle**, pas de mémoire.
+- Méthode : audit → proposition → PR petites et indépendantes → tests automatisés → checklist de recette manuelle **séparée pour iOS, Android et web**.
+
+---
+
+## R00 — P0 SÉCURITÉ : données d'un compte conservées après changement de compte (PRIORITÉ ABSOLUE)
+
+**Constat** : connecté avec un compte A, déconnecté automatiquement pour inactivité, reconnexion avec un compte B → l'app a conservé toutes les données de A (seuls l'e-mail et les notifications ont changé), y compris l'historique de recherche. Comptes de test fournis par l'utilisateur (ne jamais les committer).
+
+- R00.1 Reproduire sur les 3 plateformes : déconnexion manuelle, inactivité, expiration de session, 401, connexion d'un autre compte.
+- R00.2 Déterminer si c'est seulement client (caches) ou si **le serveur renvoie des données du mauvais utilisateur** (cache Next.js / serveur partagé, identifiant utilisateur pris côté client au lieu du token). Donner la gravité et les données concernées.
+- R00.3 Fonction **unique** de nettoyage de session, appelée dans tous les cas de déconnexion et avant toute connexion d'un autre compte : caches de requêtes, stores persistés, AsyncStorage / SecureStore / Keychain, localStorage / sessionStorage / IndexedDB / cookies, historique de recherche, brouillons, favoris en cache, navigation réinitialisée.
+- R00.4 Token push détaché du compte A et rattaché au compte B.
+- R00.5 Données locales cloisonnées par identifiant d'utilisateur. Liste explicite de ce qui peut rester sur l'appareil (thème, langue).
+- R00.6 Tests de non-régression automatisés : A → déconnexion (chaque cas) → B → aucune donnée de A visible (UI, stockages, notifications).
+
+## R01 — Thème et langue choisis par l'utilisateur
+
+- R01.1 Réglages : Thème (Système par défaut / Clair / Sombre) et Langue (Système par défaut / langues supportées).
+- R01.2 Persistance locale + enregistrement dans le profil côté backend (synchronisation entre appareils), règle de priorité définie en cas de conflit.
+- R01.3 Mode « Système » qui suit en direct les changements de l'OS.
+- R01.4 Web : aucun flash de mauvais thème au chargement ; changement de langue cohérent avec les routes `/[locale]` et le cookie next-intl, sans casser URL ni SEO ; attribut `lang` mis à jour.
+- R01.5 Mobile : thème appliqué aux composants natifs (tab bar, barre de statut, pickers, sheets, clavier) ; changement de langue sans redémarrage si possible.
+- R01.6 Stripe et widgets tiers au bon thème et à la bonne langue ; e-mails et push dans la langue préférée de l'utilisateur.
+
+## R02 — Retours UX/UI série 1
+
+- R02.A1 **Favoris / souhaits non synchronisés** : ajout et retrait instantanés (optimistic update + rollback), synchronisés sur tous les écrans, l'élément retiré disparaît avec toast « Retiré des favoris — Annuler ». (Voir aussi R07.2.)
+- R02.A2 **Perte de focus à chaque caractère** (Publier et ailleurs) : cause racine corrigée globalement, liste de tous les écrans vérifiés.
+- R02.A3 **Écran Filtres** : sélection des filtres et réglage du poids (−, +, valeurs) fonctionnels ; libellé « Estimation » avec un E majuscule ; vérifier la cohérence de l'échelle de poids avec les règles métier. (Voir aussi R13.)
+- R02.B1 **Un propriétaire ne peut pas réserver son propre trajet** : bouton remplacé par un état adapté (« C'est votre trajet » + « Gérer mon trajet ») avec micro-interaction ; **contrôle backend** qui refuse la réservation.
+- R02.B2 **Effet de succès en fin de création** : moment marquant, sobre et rapide, haptique sur mobile, puis suite claire. (Voir R14.4 pour la page de fin de création de trajet.)
+- R02.C1 Page Paramètres par blocs avec icônes → **remplacé par R06**.
+- R02.C2 **Lignes de réglage sur une seule ligne** (libellé à gauche, valeur / contrôle à droite, ex : « Thème — Clair »), choix dans un écran ou menu natif.
+- R02.C3 **Suppression des doublons de pages** (ex : « Voyageurs suivis » = Favoris → Voyageurs), inventaire complet, redirection des anciennes routes.
+- R02.C4 **Page Activité** en style natif (listes groupées, icônes) avec **tri et filtrage par statut** dans chaque sous-menu, composants natifs par plateforme. (Structure : voir R06.1.)
+- R02.D1 **Écran Messages** natif (liste des conversations + fil), respect des règles métier de la messagerie.
+- R02.D2 **Écran Notifications** natif : lu / non lu, regroupement par date, action au toucher vers l'écran concerné.
+
+## R03 — Déverrouillage biométrique (Face ID / empreinte / clé d'accès)
+
+- R03.1 Réglages → Sécurité : ligne native avec interrupteur, visible seulement si l'appareil est compatible (sinon guidage vers les réglages du téléphone).
+- R03.2 iOS Face ID / Touch ID, Android BiometricPrompt, web **passkeys / WebAuthn**.
+- R03.3 Biométrie requise pour activer l'option ; options : verrouillage à l'ouverture et après délai en arrière-plan, biométrie pour actions sensibles (finances, versements, e-mail / téléphone / mot de passe).
+- R03.4 Repli (code de l'appareil, mot de passe, OTP) ; désactivation à la déconnexion ; invalidation si la biométrie de l'appareil change.
+- R03.5 Sécurité : la biométrie déverrouille un secret local (Keychain / Keystore), ne remplace jamais l'authentification serveur ; aucune donnée biométrique stockée ; WebAuthn côté backend (enregistrement, vérification, liste, révocation) ; `NSFaceIDUsageDescription` traduit.
+- R03.6 Liste et révocation des appareils / clés d'accès dans Réglages → Sécurité.
+
+## R04 — Connexion sans mot de passe par code e-mail
+
+- R04.1 Parcours : e-mail → code à 6 chiffres reçu par e-mail → connexion. S'ajoute aux modes existants.
+- R04.2 Règles métier : e-mail inconnu (création de compte ou redirection, **sans jamais révéler si un compte existe**), cohabitation avec le mot de passe, comptes suspendus / non vérifiés, e-mail marqué vérifié.
+- R04.3 Sécurité : générateur cryptographique, code **haché** côté serveur, jamais dans les logs, lié à un identifiant de challenge, comparaison en temps constant, rate limiting e-mail / IP / appareil, anti-bot, même réponse et même temps de réponse (non-énumération), journal d'audit, notification « Nouvelle connexion ».
+- R04.4 **Délais** (serveur = seule source de vérité, UTC, centralisés en configuration) : validité 10 min ; usage unique ; un renvoi invalide le code précédent ; délai de renvoi 60 s puis progressif (60 s → 2 min → 5 min), plafond 5 codes / heure / e-mail ; 5 essais puis blocage temporaire 15 min (progressif, jamais définitif) ; pas de tolérance après `expiresAt` ; purge automatique des codes expirés.
+- R04.5 UX des délais : durée indiquée dans l'e-mail ; compte à rebours calculé depuis `expiresAt` ; « Renvoyer dans 0:45 » ; « Ce code a expiré » + « Recevoir un nouveau code » ; « Trop de tentatives. Réessayez dans X min » ; essais restants ; recalcul au retour d'arrière-plan ; reprise de l'écran du code si encore valide.
+- R04.6 Durées de session définies (access token, refresh, inactivité) et comportement à l'expiration.
+- R04.7 E-mail transactionnel sobre et traduit, sans lien de connexion cliquable ; liste des réglages DNS à faire (SPF, DKIM, DMARC).
+- R04.8 Écrans natifs : clavier e-mail, champ OTP 6 cases, collage, validation automatique, remplissage automatique (`oneTimeCode` iOS, Autofill Android, `one-time-code` web), « Modifier l'e-mail », « Ouvrir l'app Mail », haptique d'erreur.
+- R04.9 Tests avec horloge simulée (9:59 valide / 10:01 refusé, renvoi, blocage / déblocage, purge, arrière-plan, décalage d'horloge).
+
+## R05 — Page de connexion simplifiée
+
+- R05.1 Label visible sur le champ e-mail, identique au formulaire d'inscription.
+- R05.2 **Suppression du bouton « Continuer »** et de l'écran de confirmation intermédiaire (deux chemins vers le même écran). Options directes : « Recevoir un code par e-mail », « Continuer avec e-mail et mot de passe », « Continuer avec Apple », « Continuer avec Google ».
+- R05.3 E-mail déjà saisi transmis aux écrans mot de passe et code, **modifiable** ; champ vide / invalide → erreur sous le champ, pas de navigation ; e-mail conservé au retour arrière ; jamais dans l'URL sur le web.
+- R05.4 Gestionnaires de mots de passe : `username` / `password` (iOS `textContentType`, Android Autofill / Credential Manager, web `autocomplete`).
+- R05.5 Disposition challengée (position Apple / Google vs champ e-mail), conformité aux règles Apple (Sign in with Apple) et Google.
+- R05.6 Harmonisation « e-mail » / « email » dans toute l'app.
+- R05.7 Code mort supprimé, anciennes routes redirigées.
+
+## R06 — Architecture Activité / Réglages / Profil / Stripe
+
+- R06.1 **Onglet Activité** : « Ce qui t'attend » (renommer, pistes : « À faire », « À venir », « Prochaines étapes ») + Activité → Mes trajets / Demandes reçues / Mes envois. Nom de l'onglet challengé. Comportement pour un non-Tripper. Tri / filtres par statut conservés.
+- R06.2 **Suppression de « Publier un trajet »** dans l'onglet Activité (vérifier que la publication reste accessible par son point d'entrée principal).
+- R06.3 **Avatar (photo ou initiales) → page « Réglages »** au style réglages natif : en-tête avatar + nom ; blocs **Finances** (récapitulatif « Comme voyageur / Comme expéditeur » déplacé et renommé, ex : « Mon bilan » ; Versements Stripe ; Paiements), **Sécurité**, **Paramètres** (thème, langue, notifications, vibrations…), **Aide**, Déconnexion. Icônes SF Symbols / Material Symbols. Doublons supprimés, routes redirigées.
+- R06.4 **Appui sur l'en-tête (nom) → page Profil** : prénom, nom, photo (ajout / changement / suppression), champs du web ; **pays et ville avec Google Places** (ville filtrée par pays, appels via backend, stockage normalisé ISO + place ID, sessions Google, RGPD) ; champs vérifiés (KYC, téléphone) selon les règles métier.
+- R06.5 **Page Stripe Connect (versements + onboarding) introuvable** : corriger la cause, la rendre accessible. Statuts : non configuré / incomplet / vérification en cours / actif / action requise (depuis `stripeOnboardingComplete`, `stripeChargesEnabled`, exigences Stripe, webhooks). Mobile : navigateur intégré sécurisé (SFSafariViewController / ASWebAuthenticationSession, Custom Tabs), **pas de WebView**, retour par deep link (URL de retour + rafraîchissement). Attention : Stripe refuse les URL localhost en dev.
+- R06.6 Points d'entrée Stripe : Réglages → Finances → Versements ; après le KYC dans le parcours Tripper (éviter la double vérification) ; avant le premier trajet / la première demande acceptée si non configuré ; bandeau sur la page bilan.
+
+## R07 — Retours série 2
+
+- R07.1 **P0 sécurité de session** → voir **R00**.
+- R07.2 **Favoris** : le retrait (et l'annulation du retrait) n'est pas instantané, il faut changer d'onglet. Cause racine corrigée, même correctif pour Souhaits et Voyageurs.
+- R07.3 **Souhaits = Alertes trajets du web** (`/fr/dashboard/saved-routes`) : alignement complet sur le web, libellé unique choisi et harmonisé partout, bouton « Ajouter une alerte » (aussi dans l'état vide), parcours d'ajout complet avec autocomplétion, **effet de succès** puis retour à la liste avec la nouvelle alerte mise en avant, doublons et erreurs gérés, modification / activation / suppression.
+- R07.4 **Voyageurs suivis** : même comportement que la liste Trajets, action « Ne plus suivre » (balayage / menu natif / bouton web) avec toast « Annuler », appui → page publique du voyageur (`/fr/u/{identifiant}` et équivalent natif).
+- R07.5 **Majuscule initiale des noms et prénoms partout** (messages, profil, boutique, cartes, réservations, notifications, e-mails, reçus) via **un utilitaire partagé** gérant prénoms composés, apostrophes, accents, particules ; normalisation à la saisie ; pas d'écrasement destructif des noms vérifiés KYC.
+- R07.6 **Messages — heure relative** : « à l'instant », « il y a 5 min », « il y a 2 h », « hier à 14:32 », puis date ; mise à jour en direct ; heure exacte au appui long / survol.
+- R07.7 **Messages — accordéon « Rendez-vous »** : tout le bloc jusqu'à « Proposer un rendez-vous » dans un accordéon, replié par défaut avec résumé dans le titre (statut, date), signalé quand une action est attendue.
+
+## R08 — Configuration Google (connexion Google + Places)
+
+- R08.1 Lister les variables d'environnement exactes (fichier, secrète ou non), les **origines JavaScript** et **URI de redirection** (local + production), Bundle ID, package Android, commandes SHA-1 (debug, EAS, Google Play), Branding / Audience / scopes (`openid`, `email`, `profile`), pages confidentialité / CGU.
+- R08.2 Vérification backend de l'ID token (audiences web / iOS / Android), liaison sûre avec un compte existant (e-mail vérifié par Google obligatoire).
+- R08.3 Client secret jamais côté client (`NEXT_PUBLIC_` / `EXPO_PUBLIC_`), `.env` ignoré par git, `.env.example` à jour.
+- R08.4 Livrable : **PDF** `docs/setup/GOOGLE-AUTH-PLATFORM-SETUP.pdf` (+ source `.md`), sans aucune valeur secrète, `docs/setup/*.pdf` dans `.gitignore`.
+
+## R09 — Session expirée : mêmes options de connexion
+
+- R09.1 Page et pop-up « Session expirée » (et tout écran de reconnexion) : mêmes options que la page principale, dont **« Recevoir un code par e-mail »**, + biométrie si activée.
+- R09.2 **Un seul composant de connexion partagé** par plateforme (seuls le titre et le message changent).
+- R09.3 E-mail prérempli + « Ce n'est pas vous ? Utiliser un autre compte » ; même compte → retour à l'écran d'origine ; autre compte → nettoyage complet (R00).
+- R09.4 Test qui échoue si un écran de connexion diverge de la page principale.
+
+## R10 — Accusés de lecture dans Messages
+
+- R10.1 Statuts sur mes messages : envoi en cours (horloge), envoyé (1 coche grise), distribué (2 coches grises), **lu (2 coches couleur d'accent Yamba**, pas le bleu WhatsApp), échec (« Réessayer »).
+- R10.2 Détail « Distribué à… / Lu à… » au appui long / survol ; mise à jour en temps réel.
+- R10.3 « Lu » seulement si le message est réellement affiché, app au premier plan ; marque aussi les messages précédents ; cohérence des compteurs de non-lus (onglet, liste, badge de l'icône, notifications).
+- R10.4 Recommandation sur une option de confidentialité (désactivation avec réciprocité).
+- R10.5 Backend : dernier message distribué / lu par participant et conversation, horodatage UTC, envoi groupé, file hors ligne sans doublon, contrôle d'accès serveur.
+
+## R11 — Autocomplétion des villes absente sur mobile (recette)
+
+- R11.1 Inventaire de tous les champs ville / pays (recherche, publication, alertes, profil).
+- R11.2 Diagnostic code vs configuration : variable `EXPO_PUBLIC_` absente ou build non refait, URL backend injoignable depuis le téléphone (`localhost`), restrictions de clé Google (référents web, en-têtes iOS / Android manquants), Places API (New) non activée ou facturation absente, composant non porté, liste masquée, erreur silencieuse.
+- R11.3 Rapport : cause exacte + ce que l'utilisateur doit configurer (Google Cloud, `.env`, EAS, rebuild).
+- R11.4 Correction code : autocomplétion branchée partout, via backend, sessions Google, états chargement / aucun résultat / erreur (« Suggestions indisponibles, saisis la ville manuellement »).
+
+## R12 — Remise du colis (refonte) + vibrations
+
+- R12.1 **Ordre du parcours** : 1. Où en est le colis ? 2. Code de livraison 3. Photo de la remise — en stepper (étapes terminées repliées, suivantes verrouillées).
+- R12.2 **Service haptique centralisé** (motifs `success`, `error`, `warning`, `selection`, `celebration`) par lequel passent **toutes** les vibrations de l'app + migration de tous les appels directs existants.
+- R12.3 **Réglage « Vibrations »** dans Réglages → Paramètres (activé par défaut, propre à l'appareil, respecte aussi les réglages système) qui coupe **toutes** les vibrations de l'app ; masqué sur le web si sans effet.
+- R12.4 Tient sur un écran **sans défilement sur iPhone 17 Pro** (défilement accepté sur petits écrans / grande police, action principale toujours visible).
+- R12.5 « Où en est le colis ? » en parcours visuel + **phrase courte sur la valeur d'informer l'expéditeur** (3 propositions) + effet inspiré de « Snake » réinterprété (phrase / point qui suit le tracé, haptique rythmée), 2–3 s, une fois, interruptible.
+- R12.6 Code de livraison : champ natif ; **règle métier : le code n'est jamais connu du voyageur à l'avance** (vérifier qui saisit, sur quel appareil).
+- R12.7 Photo de la remise = **même composant partagé** que « Photo du colis » de la page « Le contenu ».
+- R12.8 **Célébration de remise réussie** : animation moderne (2–3 concepts proposés) + vibration de succès, puis suite (expéditeur notifié, libération des fonds selon escrow, avis).
+- ⚠️ La page actuelle ne convient toujours pas → **à rechallenger, voir R15.5**.
+
+## R13 — Écran Filtres de la recherche
+
+- R13.1 Éléments **coupés** (dont « Que veux-tu envoyer ? ») : cause racine corrigée, vérifié en grande police et toutes langues.
+- R13.2 **« Ton colis »** : options **horizontales en boutons arrondis / chips** (retour à la ligne ou défilement horizontal, choix justifié), états clairs (pas la couleur seule), zones tactiles 44 pt / 48 dp, interactions fonctionnelles (poids −/+), « Estimation ».
+- R13.3 **« Que veux-tu envoyer ? » dans un accordéon** avec résumé de la sélection dans le titre, état par défaut justifié.
+- R13.4 Pied de page fixe « Réinitialiser » + « Afficher X trajets » (compteur en direct) ; présentation native (sheet iOS, bottom sheet Android, panneau / modale web).
+
+## R14 — Parcours de création d'un trajet
+
+Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 12.52.27.png`, `12.54.08.png`, `13.05.04.png`).
+
+- R14.1 **« Ton prix, tes kilos » — jauge de positionnement prix** : en dessous / dans la moyenne / au-dessus du marché, mise à jour en direct, message selon la zone, fourchette recommandée + bouton pour l'appliquer, **gain net** après commission (15 %, minimum prévu). Référence marché = moteur de prix + trajets comparables ; sans données → « Estimation ». Conseille, ne bloque pas. Vérifier le **poids maximum** par rapport aux règles métier (incohérence possible 2 kg vs 20 kg).
+- R14.2 **« Ce que tu acceptes »** : remplacer « Tout accepté » par un libellé explicite (ex : « J'accepte toutes les catégories autorisées »), **sélectionné par défaut** ; « Supplément » en un mot, jamais coupé ; **options de bagage adaptées au mode de transport** (avion : cabine / soute ; train : bagage à main / grand bagage ; voiture : habitacle / coffre — à challenger) + impact backend / prix ; jauge prix pour les suppléments si pertinent.
+- R14.3 **Lieux d'échange** : **dépôt 2 lieux max dont 1 obligatoire, retrait 2 lieux max dont 1 obligatoire** (principal + alternatif facultatif, pas de doublon, suivant désactivé tant qu'il manque un lieu) ; **adresse avec autocomplétion Google Places** (+ saisie manuelle, voir R16) ; souplesse adresse précise ou zone ; **rayons revus** (2 km / 5 km / toute la ville à challenger) ; cohérence avec villes de départ / arrivée ; carte de prévisualisation native ; **l'expéditeur choisit un lieu de dépôt et un de retrait à la réservation** (rappel messagerie + remise) ; adresse précise visible seulement après réservation acceptée ; migration (lieu actuel → lieu principal).
+- R14.4 **Page de fin de création** : moderne, innovante, simple et épurée ; effet de succès inspiré de l'idée des effets de suivi du voyage (décollage, atterrissage, remise) **sans les reproduire** (2–3 concepts) ; haptique via service centralisé ; actions : voir mon trajet, partager, publier le retour, accueil.
+
+## R15 — Écrans non encore revus + bug de tri
+
+- R15.1 **Inventaire** de tous les écrans non retravaillés, problèmes UX/métier, priorisation.
+- R15.2 **Notation du voyageur** (par l'expéditeur) : après livraison confirmée, relance, note + critères métier (ponctualité, communication, soin), commentaire facultatif ; règles : avis mutuels, délai, publication simultanée (anti-représailles), modification, impact score de confiance / boutique.
+- R15.3 **Notation de l'expéditeur** (par le voyageur) : même structure, critères adaptés (exactitude de la déclaration, ponctualité, communication).
+- R15.4 **Signaler** : points d'entrée (utilisateur, trajet, réservation, message, avis), motifs clairs, pièces jointes, confirmation, **bloquer** l'utilisateur, confidentialité, backend (statut, anti-abus, suivi).
+- R15.5 **Remise du colis à rechallenger de zéro** (la version actuelle ne convient pas) en gardant les exigences R12 ; cohérence avec la prise en charge.
+- R15.6 **Prise en charge du colis par le voyageur** : lieu de dépôt choisi, vérification du contenu vs déclaration (photos), colis non scellé, catégories interdites, photo de prise en charge (composant partagé), confirmation des deux parties, statut « Pris en charge » + notification ; refus avec motif et conséquences (réservation, paiement) ; utilisable debout, à une main.
+- R15.7 **Bug de tri (toujours présent)** : inventaire de tous les tris / filtres (résultats, Activité, favoris, alertes, messages, notifications), reproduction, **cause racine**, correction partout, tests automatisés par tri.
+
+## R16 — Adresses : autocomplétion Google + saisie manuelle partout
+
+- R16.1 Inventaire de tous les champs d'adresse (profil, lieux d'échange, destinataire, alertes, KYC, facturation…), hors formulaires gérés par des tiers (onboarding Stripe).
+- R16.2 **Composant d'adresse unique et partagé** par plateforme : autocomplétion Places par défaut (via backend, sessions, filtrage par contexte, complément d'adresse) + **option « Saisir l'adresse manuellement »** toujours visible et proposée automatiquement en cas d'erreur / aucun résultat (champs structurés, saisie automatique native, validation par pays, retour à l'autocomplétion possible).
+- R16.3 Format de données commun (affichage, composants, pays ISO, complément, coordonnées, place ID, source), gestion des adresses manuelles sans coordonnées (impact distance / prix / carte, coût Geocoding signalé), migration sans perte.
+- R16.4 Confidentialité des adresses d'échange respectée, aucune adresse dans les logs.
+
+## R17 — Barre de navigation mobile
+
+- R17.1 **Régression** : en thème sombre, l'icône de l'onglet actif (Accueil, Favoris, Suivi, Messages) reste noire, donc invisible. Trouver la cause (et le commit), couleurs issues des tokens du thème, contraste AA (y compris Liquid Glass), tous les états (actif, inactif, appuyé, badge), changement de thème en direct, mode Système, web vérifié.
+- R17.2 **Nouvelles icônes Accueil et Messages (iOS)** : SF Symbols les plus simples (ex : `house` / `house.fill`, `message` / `message.fill` ou `bubble.left` / `bubble.left.fill`), plein pour actif / contour pour inactif, cohérence avec Favoris et Suivi ; équivalents Material Symbols sur Android (`home`, `chat_bubble`) ; cohérence web.
+- R17.3 Test de non-régression des couleurs d'icônes en clair / sombre, interdiction des couleurs en dur dans la navigation.
+
+---
+
+## Ordre de priorité recommandé pour la suite
+
+1. **R00** (P0 sécurité de session) et **R09** (reconnexion).
+2. Bugs : **R17.1**, **R07.2 / R02.A1**, **R02.A2**, **R13.1 / R02.A3**, **R15.7**, **R11**.
+3. Authentification : **R05**, **R04**, **R03**, **R08**.
+4. Architecture et navigation : **R06**, **R02.C2–C4**, **R17.2**.
+5. Parcours métier : **R14**, **R15.6**, **R15.5 / R12**, **R16**.
+6. Communauté et messagerie : **R02.D1–D2**, **R07.3–R07.7**, **R10**, **R15.2–R15.4**.
+7. Préférences : **R01**.
+
+## Journal des mises à jour de ce fichier
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Consolidation initiale | Regroupement de toutes les demandes du 1er au 9 décembre 2026 |
+
+---
+
+# Suivi des points — audit par preuves du 09/12/2026
+
+> **Comment lire ce tableau, et c'est une convention, pas une interprétation silencieuse.**
+>
+> Ce qui a été **VÉRIFIÉ** : la présence des fichiers, l'existence et la fusion des PR
+> (`gh pr list --state all` → 132 PR fusionnées du 1er au 9 décembre), la présence et le
+> nombre des fiches, le suivi des fichiers par git.
+>
+> Ce qui n'a **PAS** été vérifié et ne peut pas l'être depuis ce poste : le **rendu sur un
+> vrai iPhone ou un vrai Android**, et le comportement dans un navigateur. *Un correctif
+> d'interface non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107) — et
+> la recette du 09/12 vient de le démontrer, un défaut trouvé en trois minutes sur sept
+> scénarios joués.
+>
+> **iOS et Android partagent le même code** (Expo / React Native) sauf fichier
+> `*.ios.tsx` / `*.android.tsx` dédié. Deux colonnes identiques veulent donc dire « le même
+> code sert les deux », jamais « vu sur les deux appareils ».
+>
+> **✅ signifie ici : fusionné + code présent sur les plateformes concernées + fiches
+> automatisées.** La colonne « Reste à faire » dit si la recette manuelle a été jouée.
+
+| Point | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|---|
+| **R00** P0 session | 🟡 | 🟡 | 🟡 | 🟡 | #502 (D170) | ✅ 51 fiches | **R00.4 impossible** (push jamais codé) · **R00.5 non fait** (nettoyage total, pas de cloisonnement par `userId`) · **R00.2 sans trace** d'un verdict client/serveur écrit |
+| **R01** thème + langue | ✅ | ✅ | ✅ | ✅ | #463 (D147) | ✅ | **R01.6** : e-mails à la langue du destinataire ✅, **push absent** |
+| **R02.A1 / R07.2** favoris | ✅ | ✅ | ✅ | ✅ | #503 (D171) | ✅ | recette non jouée |
+| **R02.A2** perte de focus | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **aucune preuve d'un lot dédié** — à traiter |
+| **R02.A3** filtres + poids | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 | ✅ | « Estimation » ✅ · **échelle de poids 2 kg vs 20 kg non tranchée** (voir R14.1) |
+| **R02.B1** pas sa propre réservation | ✅ | ✅ | ✅ | ✅ | — | ✅ | garde serveur dans `booking-request.ts` + fiches |
+| **R02.B2** effet de réussite | ✅ | ✅ | ✅ | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
+| **R02.C1** page Paramètres | ➖ | ➖ | ➖ | ➖ | — | ➖ | **remplacé par R06** |
+| **R02.C2** lignes de réglage | 🟡 | 🟡 | 🟡 | ➖ | #464 (D148/D149) | 🟡 | à confirmer écran par écran |
+| **R02.C3** doublons de pages | 🟡 | 🟡 | 🟡 | ➖ | #464, #500 (D169) | 🟡 | **inventaire complet non produit** |
+| **R02.C4** Activité native | ✅ | ✅ | ✅ | ✅ | #465 (D150) | ✅ | recette non jouée |
+| **R02.D1** Messages natif | 🟡 | 🟡 | ✅ | ✅ | — | 🟡 | écran présent (`(tabs)/messages.tsx`) ; **pas de lot dédié à sa refonte native** |
+| **R02.D2** Notifications natif | ✅ | ✅ | ✅ | ✅ | #467 (D151) | ✅ | recette non jouée |
+| **R03** biométrie / clés d'accès | ✅ | ✅ | ✅ | ✅ | #471→#474, #482, #484 | ✅ | web = passkeys WebAuthn ✅ ; recette non jouée |
+| **R04** connexion par code e-mail | ✅ | ✅ | ✅ | ✅ | #476→#482, #493, #494, #495 | ✅ | **R04.7 : SPF / DKIM / DMARC à faire par l'utilisateur** |
+| **R05** connexion simplifiée | ✅ | ✅ | ✅ | ✅ | #497, #498 (D167) | ✅ | recette non jouée |
+| **R06** Activité / Réglages / Profil / Stripe | 🟡 | 🟡 | 🟡 | ✅ | #464, #465, #499, #501, #509, #512 | ✅ | **R06.5 : URL de retour Stripe à configurer par l'utilisateur** (Stripe refuse `localhost`) |
+| **R07.3** souhaits = alertes | 🟡 | 🟡 | ✅ | ✅ | #528 (D197), #529 (D198) | ✅ | **libellé unique harmonisé partout : non vérifié** |
+| **R07.4** voyageurs suivis | ✅ | ✅ | ✅ | ✅ | #506 (D174) | ✅ | recette non jouée |
+| **R07.5** majuscules des noms | ✅ | ✅ | ✅ | ✅ | #504, #507, #527 | ✅ | recette non jouée |
+| **R07.6** heure relative | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R07.7** accordéon Rendez-vous | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R08** configuration Google | 🟡 | 🟡 | 🟡 | ✅ | — | ➖ | **ÉCART : `docs/setup/` n'est suivi par AUCUN fichier dans git** (le `.md` et le `.pdf` existent sur le disque, datés du 04/12) · `.gitignore` ne porte **aucune** règle `docs/setup/*.pdf` |
+| **R09** session expirée | ✅ | ✅ | ✅ | ✅ | #517 (D187) | ✅ | recette non jouée |
+| **R10** accusés de lecture | ✅ | ✅ | ✅ | ✅ | #511, #518, #519 | ✅ | **cahier n° 5 écrit (#520), 40 scénarios NON joués** |
+| **R11** autocomplétion des villes | ✅ | ✅ | ✅ | ✅ | #540 (D209), #575, #577, #585, #591 | ✅ | **R11.3 : clé Google / Places API / facturation à vérifier par l'utilisateur** |
+| **R12** remise + vibrations | 🟡 | 🟡 | 🟡 | ✅ | #549, #550, #551, #579 | ✅ | **R12.2 ✅** (`lib/haptique.ts`, seul importateur, fiche de balayage) · **R12.3 ✅** · **la page ne convient toujours pas → R15.5** |
+| **R13** écran Filtres | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 (D237) | ✅ | **R13.1 (éléments coupés) à reconfirmer en recette** · chips, accordéon, pied fixe : non vérifiés un par un |
+| **R14** création d'un trajet | 🟡 | 🟡 | 🟡 | ✅ | #561→#563, #565→#568 | ✅ | **R14.1 : incohérence 2 kg / 20 kg NON tranchée** · R14.4 effet de fin : #470 / #513 |
+| **R15.1** inventaire des écrans | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non produit** |
+| **R15.2 / R15.3** notations | ✅ | ✅ | ✅ | ✅ | #580 (D243) | ✅ | recette non jouée |
+| **R15.4** signaler / bloquer | ✅ | ✅ | ✅ | ✅ | #581 (D244), #582 (D245) | ✅ | recette non jouée |
+| **R15.5** remise à rechallenger | ⬜ | ⬜ | ⬜ | ➖ | **aucune** | ⬜ | **non commencé** — c'est le point que R12 renvoie ici |
+| **R15.6** prise en charge | 🟡 | 🟡 | 🟡 | ✅ | #578 (D241, **lot 1**) | ✅ | le titre dit « lot 1 » : **les lots suivants ne sont pas identifiés** |
+| **R15.7** bug de tri | 🟡 | 🟡 | 🟡 | ✅ | #571→#574 (D235→D238) | ✅ | quatre lots livrés le 06/12, **et le retour dit « toujours présent »** : à rejouer avant de clore |
+| **R16** adresses | 🟡 | 🟡 | 🟡 | ✅ | #575, #577, #585, #591 | ✅ | **R16.2 couvre les champs VILLE / LIEU, pas tous les champs d'adresse** · **R16.1 inventaire non produit** |
+| **R17.1** icône active en sombre | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
+| **R17.2** icônes Accueil / Messages | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | recette non jouée |
+| **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
+
+## Journal des mises à jour de ce fichier (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Audit par preuves | Tableau de suivi des 18 points renseigné (PR, fichiers, fiches, suivi git). Six écarts nommés, voir le HANDOFF |
+
+---
+
+# R00.2 — VERDICT : le défaut était **entièrement côté client**
+
+> Diagnostic du 09/12/2026. **Aucune ligne de code modifiée** : c'est une question, et une
+> question se répond par des preuves. Chacune est reproductible par la commande qui l'a
+> trouvée.
+
+## La question posée
+
+> *« Est-ce seulement client (caches), ou le serveur renvoie-t-il des données du mauvais
+> utilisateur ? »*
+
+## Réponse : client uniquement. Cinq preuves.
+
+**① L'identité vient TOUJOURS du jeton, jamais du client.**
+`packages/middleware/isAuthenticated.ts` lit le jeton dans le cookie `access_token` ou
+l'en-tête `Bearer`, le vérifie (`jsonwebtoken`), et pose `req.user`. Un balayage des
+contrôleurs des six services cherchant une identité prise dans la requête
+(`req.query.userId`, `req.body.userId`, `req.params.id` utilisé comme identité) ne rend
+**qu'une seule occurrence** : `listDataRequests`, c'est-à-dire `GET /admin/privacy/requests`
+— route **admin**, gardée par `isAdminAuthenticated` **et** la permission
+`privacy.requests.read`, et **journalisée** avec sa cible. Usage légitime et voulu (A179).
+
+**② Aucun cache de données de membre côté Next.js.**
+`grep -rnE "unstable_cache|cache: 'force-cache'|next: \{ revalidate|export const revalidate"`
+sur `apps/user-ui/src` : **zéro occurrence**. Et le `/api/*` du site est un **proxy de
+passage** (`next.config.js`, `rewrites()` vers `API_PROXY_TARGET`), pas un cache.
+
+**③ Aucun cache serveur ne porte de donnée de membre.**
+Les caches Redis existants sont : les **suggestions de villes** (`places.service.ts`), les
+**KPI admin** (`yamba:pilotage:*`), les **clés publiques Apple**
+(`apple-token.verifier.ts`), et les compteurs d'OTP / de limitation de débit. Aucun ne
+mémorise une réponse de membre.
+
+**④ L'`ETag` d'Express ne peut pas servir les données de A à B.**
+Un `304` n'est rendu que si le corps est **identique** à celui dont le client détient
+l'empreinte. Un corps différent produit une empreinte différente, donc un `200` avec les
+données du bon compte. Mesuré sur la pile vivante pendant la session : les quatre routes
+`/me/*` du téléphone ont bien répondu `401` → rafraîchissement → `200`, jamais un `304`
+croisé.
+
+**⑤ Le chemin fautif est nommé dans le code, et il est côté client.**
+`apps/mobile/src/lib/session-context.tsx` porte, en commentaire, **le scénario exact du
+rapport** : *« compte A déconnecté par inactivité, compte B connecté »*. La cause était une
+**liste de gestes d'oubli recopiée dans `signOut`** et **incomplète dans le chemin
+d'inactivité** — une mémoire vidée par l'un, pas par l'autre.
+
+## Gravité
+
+| | |
+|---|---|
+| **Fuite entre comptes par l'API** | **aucune** — le serveur n'a jamais servi les données d'un autre utilisateur |
+| **Sur un appareil PARTAGÉ** | **élevée** — si A et B sont deux personnes réelles, B voyait les données de A : historique de recherche, brouillons, favoris en cache, choix de paiement |
+| **Sur un appareil personnel** | faible — la personne revoyait ses propres données sous un autre compte |
+| **Exposition hors de l'appareil** | **aucune** — rien n'a quitté le téléphone ou le navigateur |
+
+## Données qui étaient concernées
+
+Les **douze mémoires** aujourd'hui inscrites au registre d'oubli du téléphone :
+`accuses-en-attente`, `alerte-brouillon`, `auth-flow-state`, `booking-draft`,
+`favoris-state`, `last-search`, `payment-choice`, `profil-brouillon`, `publish-draft`,
+`retraits-en-attente`, `search-draft`, `welcome-state` — plus le cache de requêtes
+(TanStack Query).
+
+## Pourquoi ça ne peut plus se reproduire par distraction
+
+Le remède de D170 n'est pas une liste, c'est un **registre** : chaque mémoire **s'inscrit
+elle-même** (`enregistrerUnOubli`), et `nettoyerLaSession()` joue toutes les inscriptions.
+*Une liste recopiée oublie ; un registre ne peut pas oublier ce qui s'y inscrit.* Quatre
+points d'appel sur le téléphone (inactivité, adoption de jetons, connexion, déconnexion) et
+quatre sur le site (`LoginForm` ×2, `SessionExpiredGate`, `HeaderUserMenuContent`).
+
+Côté site, le choix est `cache.clear()` **et non une liste de clés**, avec sa raison écrite :
+*« une liste de dix-huit clés est une liste où la dix-neuvième ne serait pas »*.
+
+## Correction apportée à l'audit de ce fichier
+
+L'audit du 09/12 affirmait que la **liste de ce qui peut rester sur l'appareil** n'existait
+pas (R00.5). **C'est faux** : `nettoyage-de-session.ts` la porte, fermée et motivée — *« le
+thème et la langue survivent, et eux seuls »*, parce que ce sont des propriétés de l'appareil
+et non du compte (D147). Seule la **première** moitié de R00.5 reste ouverte : le
+cloisonnement par identifiant d'utilisateur, écarté au profit d'un effacement total.
+
+---
+
+# Arbitrages rendus par l'utilisateur — 09/12/2026
+
+> Les cinq décisions que l'audit avait listées comme « prises sans toi, à valider ». Quatre
+> sont tranchées ici, et **elles changent le travail à faire** : deux d'entre elles annulent
+> un choix précédent. *Une décision prise par l'utilisateur s'inscrit avant d'être codée,
+> sinon elle redevient une conversation.*
+
+| № | question | **arbitrage** | ce que ça change |
+|---|---|---|---|
+| 1 | **R00.5** — cloisonner les données locales par utilisateur, ou garder l'effacement total ? | **CLOISONNER par utilisateur** | l'effacement total livré par D170 **ne suffit plus** : il reste le filet de sécurité, mais chaque mémoire locale doit être **rangée sous l'identifiant de son propriétaire**, de sorte qu'A retrouve ses brouillons en revenant et que B ne les voie jamais. Travail réel, les douze mémoires du registre sont concernées |
+| 2 | **R14.1** — l'incohérence **2 kg / 20 kg** | **CORRIGER l'incohérence** | c'est une **règle métier** : la valeur retenue doit être tranchée contre `packages/libs/pricing` et les règles de poids, puis propagée aux deux fronts. Ne pas inventer : mesurer d'abord ce que chaque endroit croit |
+| 3 | **R15.5 / R12** — rechallenger la remise de zéro, ou partir de l'existant ? | **PARTIR DE L'EXISTANT** | les quatre lots investis (#549, #550, #551, #579) ne sont pas jetés. R15.5 cesse d'être « repartir de zéro » et devient « reprendre l'existant jusqu'à ce qu'il convienne », en gardant les exigences de R12 |
+| 4 | **ordre de travail** | **R16.1, puis R15.1** | les deux inventaires d'abord, parce qu'ils conditionnent le reste de leurs points |
+| 5 | **R16.2** — porte de saisie manuelle sur un champ vide côté site | *non tranché* | reste ouvert |
+
+## Conséquence sur les statuts
+
+- **R00.5** repasse de « fait à moitié » à **🟡 avec travail identifié** : le cloisonnement
+  par `userId` est désormais **demandé**, pas écarté.
+- **R15.5** cesse d'être ⬜ « non commencé » pour devenir **🟡 — reprise de l'existant**.
+- **R14.1** passe de « incohérence non tranchée » à **🟡 — correction demandée**.
+
+## Journal (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Arbitrages utilisateur | R00.5 → cloisonner · R14.1 → corriger · R15.5/R12 → partir de l'existant · ordre : R16.1 puis R15.1 |
+
+---
+
+## R18 — Au rechargement de l'app, l'écran de connexion s'affiche alors que la session est VIVANTE
+
+**Retour du 09/12/2026, iPhone physique, Expo Go.** Mot pour mot :
+
+> *« Quand je recharge l'appli sur mon iPhone il me propose de me connecter, ce que je ne
+> fais pas, mais pourtant je reste connecté à la précédente session. »*
+
+**Ce que ça dit, et c'est la partie importante** : l'app propose une connexion **dont elle
+n'a pas besoin**. Les deux faits coexistent — l'écran de connexion s'affiche, **et** la
+session précédente est bien là. Donc ce n'est pas une session perdue : c'est une **décision
+d'affichage prise avant de savoir**.
+
+- R18.1 Reproduire : rechargement Expo, fermeture / réouverture de l'app, retour
+  d'arrière-plan après plusieurs minutes. Dire lesquels affichent l'écran.
+- R18.2 Déterminer **l'ordre réel** : le trousseau (`SecureStore`) répond de façon
+  **asynchrone**, et le premier rendu a lieu avant. Mesurer si l'écran de connexion est
+  affiché parce que `status` vaut « déconnecté » par **défaut** plutôt que « je ne sais pas
+  encore ».
+- R18.3 Introduire un état **« en cours de détermination »** distinct de « déconnecté », et
+  n'router que sur une réponse. *Un état par défaut qui ressemble à une réponse est un
+  mensonge au premier rendu.*
+- R18.4 Vérifier le **jumeau du site** : même question pour `SessionExpiredGate` et le
+  premier rendu côté navigateur.
+- R18.5 Fiche de non-régression : aucune route d'authentification n'est décidée tant que la
+  session est indéterminée.
+- R18.6 Et le cas inverse, à ne pas casser : une session réellement expirée doit **toujours**
+  mener à l'écran de connexion, sans attente perceptible.
+
+> **Lien avec R00** : c'est la même famille que le P0 — *une décision prise avant de savoir
+> qui est là*. R00.2 a montré que le serveur ne fautait pas ; ici non plus, c'est le client
+> qui conclut trop tôt.
+
+### Suivi
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ➖ | — | ⬜ | **tout** : R18.1 à R18.6. Aucune ligne écrite — ce point vient d'être reçu |
+
+## Journal (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Retour utilisateur | **R18** ajouté : l'écran de connexion s'affiche au rechargement alors que la session est vivante |
