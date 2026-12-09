@@ -41711,3 +41711,149 @@ contrôle qui accomplit lui-même le geste manquant ne peut pas constater qu'il
 manque ailleurs* — la CI lance `npx prisma generate`, donc elle ne verra jamais
 ce défaut, par construction. Ce qui protège le poste de développement est le
 refus de démarrer, et lui seul.
+
+# D249 — L'icône active était noire sur noir — 08/12/2026
+
+> Branche `fix/icone-active-lisible-en-sombre`. Signalement de recette, sur
+> iPhone physique. Couvre **iOS, Android et le site**.
+
+## 1. La cause racine, lue dans la source installée
+
+```tsx
+iconColor={{ default: icôneAuRepos(sombre), selected: COULEURS_DE_BARRE.icôneActive }}
+//                                          ^ '#111111', « posée sur la pastille mangue »
+```
+
+L'affirmation est **vraie sur Android et fausse sur iOS** : `UITabBar` ne peint
+aucune pastille. Vérifié dans `node_modules` plutôt que de mémoire :
+
+- `expo-router/build/native-tabs/types.d.ts` annote `iconColor` **`@platform
+  android` ET `@platform iOS`** ;
+- `appearance.ios.js` pose `selectedIconColor` sur l'apparence « selected ».
+
+Mesure : `#111111` sur un fond de barre sombre → **1,11:1**.
+
+> **Une propriété qui vaut pour deux plateformes ne peut pas porter la
+> justification d'une seule.**
+
+**Introduit par D143** (`ffd8b902`, 01/12), le lot qui a rendu la barre au
+système — `git log -S` sur la constante le donne en trois secondes.
+
+## 2. Pourquoi les deux lots suivants ne l'ont pas vu
+
+D147 a corrigé l'icône au repos, D109 bis le libellé actif, tous deux en
+mesurant **contre le fond**. Ni l'un ni l'autre n'a regardé l'icône ACTIVE :
+son commentaire affirmait qu'elle reposait sur la pastille.
+
+> **Un commentaire qui affirme une surface dispense de la vérifier : c'est une
+> mesure que personne ne refait.**
+
+## 3. La règle
+
+```ts
+export function icôneActive(plateforme: 'ios' | 'android', sombre: boolean): string {
+  if (plateforme === 'android') return COULEURS_DE_BARRE.encreSurPastille;
+  return sombre ? MANGUE : MANGUE_SOMBRE;
+}
+```
+
+| | surface | couleur | contraste |
+|---|---|---|---|
+| Android | la pastille mangue | `ENCRE_SUR_MANGUE` | **8,13:1** |
+| iOS clair | le fond de la barre | `MANGUE_SOMBRE` | **3,31:1** |
+| iOS sombre | le fond de la barre | `MANGUE` | **7,95:1** |
+
+Deux détails de forme portent la correction :
+
+- **une fonction, pas une constante**, et sans valeur par défaut : *un appelant
+  ne peut pas oublier de choisir sa branche s'il n'a pas accès aux deux* (D105) ;
+- **`icôneActive` est renommée `encreSurPastille`** dans l'objet des couleurs
+  invariantes. *Le nom trop large était la moitié du défaut* : il invitait à
+  l'employer hors de la surface qui le justifiait.
+
+**Et la valeur existait déjà, côté site** : `MANGO.profond` (`#CC7A00`), avec
+pour commentaire « le mangue au repos manque de contraste sur blanc ».
+
+## 4. Les glyphes, vérifiés contre les catalogues officiels
+
+| onglet | avant | après | raison |
+|---|---|---|---|
+| Messages (iOS) | `bubble.left.and.bubble.right` | **`message`** / `message.fill` | deux bulles = conversation de GROUPE, et le glyphe le plus chargé des cinq |
+| Messages (Android) | `forum` | **`chat_bubble_outline`** / `chat_bubble` | même raison, et Material distingue contour et plein par deux NOMS |
+| Accueil | `house` | **inchangé** | déjà le plus sobre — *on ne change pas pour changer* |
+
+Les quatre noms sont confrontés, par une fiche, à l'union
+`sf-symbols-typescript` et aux **4 055** noms de `expo-symbols/android/symbols.json`.
+
+## 5. Le site : un autre défaut, plus ancien
+
+`DashboardMobileNav` servait `text-slate-400 dark:text-slate-500` au repos —
+**le gris le plus clair sur le fond le plus clair** :
+
+| | avant | après |
+|---|---|---|
+| clair | `slate-400` → **2,56:1** | `slate-500` → **4,76:1** |
+| sombre | `slate-500` → 4,24:1 | `slate-400` → **7,87:1** |
+
+> **Deux valeurs justes posées du mauvais côté donnent un défaut qu'aucune
+> relecture de palette ne voit : il faut mesurer contre le FOND.**
+
+L'état actif du site passait déjà (3,31 / 6,10) mais était posé en **style en
+ligne**, donc identique dans les deux thèmes. La règle sort du composant
+(`lib/barre-mobile-du-site.ts`) et le site gagne son `lib/contraste.ts` — le
+jumeau de celui du mobile (D208), avec une fiche qui compare les **corps** des
+trois fonctions.
+
+## 6. Plus aucune couleur écrite dans les deux barres
+
+- les quatre encres de la barre native deviennent des jetons
+  (`ICONE_BARRE_AU_REPOS`, `LIBELLE_BARRE_ACTIF`, `MANGUE_SOMBRE`) ;
+- l'ondulation Material est **dérivée** du mangue (`avecOpacite(MANGUE, 0.2)`)
+  au lieu d'être une `rgba(…)` recopiée — *une couleur recopiée sous une autre
+  notation échappe à tous les balayages qui cherchent la première* ;
+- deux fiches refusent tout `#rrggbb` dans les composants de navigation.
+
+**Un recensement du dépôt a rougi dessus, et il avait raison** : mon premier jet
+écrivait `'#CC7A00'` dans le module du site, et `couleurs-nommees.spec.ts` (D186)
+exige que toute teinte de la famille vienne du domicile. L'exception
+`lib/barre-native.ts` a été **retirée** de la liste du mobile : son objet
+(« les gris restent à jetonner ») a disparu.
+
+## 7. Trois fiches existantes ont changé de nature
+
+① **« l'icône au repos reste MOINS contrastée que l'active »** comparait deux
+SURFACES différentes — ce que la même fiche reproche vingt lignes plus haut. Sur
+iOS en clair, l'actif (3,31) est légitimement moins contrasté que le repos
+(5,94) : la sélection se porte par la **teinte** et par la variante **pleine**
+du glyphe. *Une règle de hiérarchie écrite en contraste suppose que la couleur
+n'a qu'une dimension.*
+
+② Un `it` nommé **« le libellé actif atteint 4,5:1 »** mesurait l'encre de la
+pastille — doublon exact de la ligne au-dessus. *Un nom de fiche qui ne décrit
+pas sa mesure fait croire que la chose est gardée.*
+
+③ **Mon propre premier jet** exigeait 1,3:1 entre l'actif et le repos. Mesuré :
+**1,22:1** en sombre — ils diffèrent par la teinte. WCAG n'exige rien de tel.
+*Un seuil inventé pour faire passer une intuition mesure autre chose que ce
+qu'il prétend.*
+
+## 8. Chiffres — MESURÉS (sans cache)
+
+| | |
+|---|---|
+| mobile | **3 683 / 163** (+38 : `barre-couleurs-du-theme.spec.ts` 22, et 16 revues) |
+| user-ui | **1 073 / 67** (+15 : `barre-mobile-du-site.spec.ts`) |
+| typecheck | mobile (2 programmes) et site : exit 0 |
+| contre-essais | **4**, tous rouges au moment voulu |
+| dépendances | **0** |
+
+## 9. Ce qui n'a PAS été regardé
+
+**Aucune capture.** Ce Mac ne peut pas construire pour iOS (macOS 13 / Xcode 15,
+adhésion Apple absente) et l'appareil de recette est celui de l'utilisateur. Les
+couleurs sont **calculées et gardées**, pas **vues** — *un correctif d'interface
+non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107). La
+recette manuelle, dix gestes, est dans `YAMBA-DOC-METIER.md`.
+
+**Dette NOMMÉE** : le site et le téléphone divergent encore sur la métaphore de
+« Suivi » (un éclair contre un carton). Hors du périmètre de ce lot.

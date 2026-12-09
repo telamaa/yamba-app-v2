@@ -1326,3 +1326,41 @@ incident protège la forme exacte de cet incident.*
 |---|---|
 | **La CI ne verra jamais ce défaut** | elle lance elle-même `npx prisma generate` — par construction, et c'est dit dans l'entrée |
 | **Les autres postes** | la garde protège le démarrage ; elle ne peut rien pour un client déjà démarré |
+
+## 08/12/2026 — recette iPhone : `fix/icone-active-lisible-en-sombre` (D249)
+
+**« En thème sombre, l'icône de l'onglet actif reste noire, donc invisible. »**
+Cause racine : `iconColor.selected` recevait l'encre prévue pour la pastille
+d'Android, et `expo-router` applique cette propriété **aussi sur iOS**, où il
+n'y a pas de pastille — **1,11:1** mesuré. Introduit par D143 (01/12).
+
+### Mesures, sans cache
+
+| | |
+|---|---|
+| mobile | **3 683 / 163** (+38) |
+| user-ui | **1 073 / 67** (+15) |
+| typecheck | mobile (2 programmes) + site : exit 0 |
+| contre-essais | **4**, rouges au moment voulu |
+| dépendances | **0** |
+
+### Ce que le balayage a trouvé en plus
+
+- **Le site avait ses deux gris PERMUTÉS** au repos : 2,56:1 en thème clair,
+  jamais signalé. La paire était juste, les côtés étaient inversés.
+- **Trois fiches mesuraient autre chose que leur nom** — dont une des miennes,
+  avec un seuil inventé de 1,3:1 entre deux états que WCAG ne compare pas.
+- **Un recensement du dépôt (D186) a rougi sur mon premier jet** et avait
+  raison : j'écrivais une teinte du mangue au lieu de l'importer du domicile.
+
+### Ce qui attend un geste humain
+
+**Aucune capture, et c'est la limite du lot** : ce Mac ne peut pas construire
+pour iOS, l'appareil de recette est celui de l'utilisateur. Les couleurs sont
+calculées et gardées, pas VUES — *un correctif d'interface non regardé n'est pas
+un correctif* (D107). Dix gestes de recette sont écrits dans `YAMBA-DOC-METIER.md`.
+
+### Dette NOMMÉE
+
+Le site et le téléphone divergent sur la métaphore de « Suivi » (un éclair
+contre un carton). Hors périmètre.

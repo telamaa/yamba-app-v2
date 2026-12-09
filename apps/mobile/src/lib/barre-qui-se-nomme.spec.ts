@@ -24,9 +24,12 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+import { contraste } from '@/lib/couleurs';
+
 import {
   actionDansLaBarre,
   COULEURS_DE_BARRE,
+  icôneActive,
   icôneAuRepos,
   libelleActif,
   LIBELLES_PERMANENTS,
@@ -39,17 +42,17 @@ const MOBILE = resolve(__dirname, '../..');
 const lire = (chemin: string) => readFileSync(join(MOBILE, chemin), 'utf8');
 const LAYOUT = 'src/app/(tabs)/_layout.tsx';
 
-/** Luminance relative WCAG d'une couleur `#rrggbb`. */
-function luminance(hex: string): number {
-  const canaux = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  const lin = canaux.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-}
-
-function contraste(a: string, b: string): number {
-  const [la, lb] = [luminance(a), luminance(b)];
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
+/**
+ * **D249 — CETTE FICHE RECOPIAIT LA FORMULE WCAG.** Elle portait ses propres
+ * `luminance` et `contraste`, alors que `lib/couleurs.ts` existe exactement
+ * pour ça depuis D208 (« le contraste se CALCULE, il ne se cite pas »). Deux
+ * implémentations de la même formule, c'est une qui dérivera — et celle d'ici
+ * n'avait aucune garde sur la notation (`rgba(…)` aurait rendu `NaN`, et
+ * *toute comparaison avec `NaN` est fausse*, donc le seuil serait passé en
+ * silence).
+ *
+ * *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+ */
 
 describe('① les cinq destinations se nomment', () => {
   it('le libellé n’est PAS conditionné à la sélection', () => {
@@ -123,7 +126,12 @@ describe('③ la barre emprunte sa teinte, jamais sa typographie', () => {
     // son travail : elle épinglait la ligne exacte, donc elle a vu la seule
     // modification qu'on pouvait vouloir lui cacher.
     expect(layout).toContain('labelStyle={{ selected: { color: libelleActif(sombre) } }}');
+    // D249 — la constante a changé de nom (`encreSurPastille`) PARCE QUE son
+    // ancien nom invitait à l'employer hors de la pastille. Les deux noms sont
+    // donc refusés ici : *une garde qui ne vise que l'orthographe d'hier laisse
+    // passer celle de demain.*
     expect(layout).not.toContain('color: COULEURS_DE_BARRE.icôneActive }');
+    expect(layout).not.toContain('color: COULEURS_DE_BARRE.encreSurPastille }');
   });
 
   it('`typography.spec.ts` n’exempte PLUS la barre', () => {
@@ -175,11 +183,22 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
     // « vous êtes ici » en fait partie. C'est le défaut vu à l'écran le
     // 01/12 — la pastille mangue sans icône dedans, faute d'avoir posé la
     // couleur de ce qui se pose DESSUS.
-    expect(contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(3);
+    expect(contraste(COULEURS_DE_BARRE.encreSurPastille, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(3);
   });
 
-  it('le libellé actif atteint les 4,5:1 d’un texte courant', () => {
-    expect(contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(4.5);
+  it('et elle dépasse même les 4,5:1 — la pastille peut porter un texte', () => {
+    /**
+     * **CE `it` S'APPELAIT « le libellé actif atteint les 4,5:1 » et mesurait
+     * l'encre de la PASTILLE** — exactement la même paire que la ligne
+     * au-dessus. Il était donc vert pour une raison sans rapport avec son nom,
+     * et le libellé actif n'a été mesuré pour de vrai qu'à partir de D109 bis,
+     * contre le FOND de la barre.
+     *
+     * *Un nom de fiche qui ne décrit pas sa mesure est pire qu'un nom absent :
+     * il fait croire que la chose est gardée.* Le nom dit désormais ce que la
+     * ligne fait.
+     */
+    expect(contraste(COULEURS_DE_BARRE.encreSurPastille, COULEURS_DE_BARRE.indicateur)).toBeGreaterThanOrEqual(4.5);
   });
 
   /**
@@ -221,8 +240,8 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
 
   it('l’ancienne encre du libellé actif est bien REFUSÉE par cette mesure', () => {
     // Contre-épreuve : sans elle, la fiche pourrait passer pour une formalité.
-    // `icôneActive` sur un fond sombre est exactement le défaut corrigé.
-    expect(contraste(COULEURS_DE_BARRE.icôneActive, '#1C1C1E')).toBeLessThan(4.5);
+    // L'encre de la pastille sur un fond sombre est exactement le défaut corrigé.
+    expect(contraste(COULEURS_DE_BARRE.encreSurPastille, '#1C1C1E')).toBeLessThan(4.5);
   });
 
   it('le libellé actif est PLUS lisible que l’icône au repos — la hiérarchie tient', () => {
@@ -251,19 +270,79 @@ describe('④ ce que la marque pose sur la barre est lisible', () => {
     expect(Math.abs(clair - sombre)).toBeLessThan(2);
   });
 
-  it('l’icône au repos reste MOINS contrastée que l’active : c’est elle qui désigne la page', () => {
-    const active = contraste(COULEURS_DE_BARRE.icôneActive, COULEURS_DE_BARRE.indicateur);
+  it('sur ANDROID, l’active est plus lisible que le repos — la pastille le permet', () => {
     for (const sombre of [false, true]) {
       const fond = sombre ? '#1C1C1E' : '#FFFFFF';
-      expect(contraste(icôneAuRepos(sombre), fond)).toBeLessThan(active);
+      expect(contraste(icôneAuRepos(sombre), fond)).toBeLessThan(
+        contraste(icôneActive('android', sombre), COULEURS_DE_BARRE.indicateur)
+      );
+    }
+  });
+
+  it('sur iOS, la sélection se porte par la TEINTE et par le GLYPHE, pas par le contraste', () => {
+    /**
+     * **CETTE FICHE A CHANGÉ DE NATURE, ET C'EST UNE MESURE QUI L'A EXIGÉ.**
+     * Elle demandait que l'icône active soit TOUJOURS plus contrastée que celle
+     * au repos. Sur iOS en thème clair, c'est **faux et voulu** : le mangue
+     * assombri rend 3,31:1 quand le gris de repos rend 5,94:1.
+     *
+     * Vouloir inverser ce rapport mènerait à une encre presque noire pour
+     * l'onglet actif — c'est-à-dire à perdre la marque, et à ne plus distinguer
+     * l'actif que par un demi-ton. **Apple ne procède pas ainsi** : dans une
+     * `UITabBar`, la sélection est portée par la TEINTE (hue) et par la
+     * variante PLEINE du glyphe, pas par un écart de luminance.
+     *
+     * *Une règle de hiérarchie écrite en contraste suppose que la couleur n'a
+     * qu'une dimension.* La fiche garde donc ce qui est vrai des deux côtés :
+     * les deux états atteignent leur seuil, ils ne sont pas la même couleur, et
+     * le glyphe CHANGE entre les deux.
+     */
+    for (const sombre of [false, true]) {
+      const fond = sombre ? '#1C1C1E' : '#FFFFFF';
+      // ① chacun tient son seuil sur le fond de la barre ;
+      expect(contraste(icôneActive('ios', sombre), fond)).toBeGreaterThanOrEqual(3);
+      expect(contraste(icôneAuRepos(sombre), fond)).toBeGreaterThanOrEqual(3);
+      // ② et les deux états ne sont pas la même couleur.
+      //
+      // **PAS DE SEUIL DE CONTRASTE ENTRE LES DEUX, ET C'EST MESURÉ.** Mon
+      // premier jet exigeait 1,3:1 entre l'actif et le repos : en thème sombre,
+      // le mangue et le gris rendent **1,22:1** — ils diffèrent par la TEINTE,
+      // pas par la clarté, et un rapport de luminance ne sait pas voir ça.
+      //
+      // WCAG n'exige d'ailleurs rien de tel : chaque état doit contraster avec
+      // son FOND (1.4.11, ci-dessus), et la couleur ne doit pas être le SEUL
+      // signal (1.4.1) — ce dont répond la variante pleine du glyphe, vérifiée
+      // juste en dessous. *Un seuil inventé pour faire passer une intuition
+      // mesure autre chose que ce qu'il prétend.*
+      expect(icôneActive('ios', sombre)).not.toBe(icôneAuRepos(sombre));
+    }
+  });
+
+  it('et le GLYPHE change entre repos et sélection — la convention iOS', () => {
+    // Un daltonien ne lit pas la teinte : la variante pleine est le second
+    // signal, et c'est celui qu'Apple tient pour obligatoire.
+    for (const onglet of ONGLETS_NATIFS) {
+      expect(onglet.sf.selected).not.toBe(onglet.sf.default);
+      expect(onglet.sf.selected).toBe(`${onglet.sf.default}.fill`);
     }
   });
 
   it('les trois AUTRES couleurs n’ont pas de variante, et c’est une décision (D147)', () => {
-    // `indicateur`, `icôneActive` et `ondulation` sont des couleurs de MARQUE : posées sur
-    // la pastille mangue, pas sur le fond. Si quelqu'un les double un jour, il lira ici que
-    // l'invariance était le but — et `barre-native.ts` porte les contrastes mesurés.
-    expect(Object.keys(COULEURS_DE_BARRE).sort()).toEqual(['icôneActive', 'indicateur', 'ondulation']);
+    // `indicateur`, `encreSurPastille` et `ondulation` sont des couleurs de MARQUE :
+    // posées sur la pastille mangue, pas sur le fond. Si quelqu'un les double un jour,
+    // il lira ici que l'invariance était le but — et `barre-native.ts` porte les
+    // contrastes mesurés.
+    //
+    // **D249 — `icôneActive` a QUITTÉ cet objet.** Elle y figurait comme une couleur
+    // invariante, et c'est précisément ce qui a produit le défaut : posée telle quelle
+    // sur iOS, où il n'y a pas de pastille, elle donnait 1,11:1 en thème sombre. Elle
+    // est devenue une FONCTION de la plateforme et du thème — donc impossible à lire
+    // sans choisir les deux.
+    expect(Object.keys(COULEURS_DE_BARRE).sort()).toEqual([
+      'encreSurPastille',
+      'indicateur',
+      'ondulation',
+    ]);
   });
 });
 
