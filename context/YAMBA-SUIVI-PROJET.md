@@ -1364,3 +1364,96 @@ un correctif* (D107). Dix gestes de recette sont écrits dans `YAMBA-DOC-METIER.
 
 Le site et le téléphone divergent sur la métaphore de « Suivi » (un éclair
 contre un carton). Hors périmètre.
+
+---
+
+## 09/12/2026 — chantier « adresses », lot 2b : `feat/ladresse-se-tape-a-lecran` (D250 + D250 bis)
+
+**Le lot que D240 avait nommé en annonçant qu'il ne le faisait pas.** D240 avait
+écrit la règle des deux modes de saisie (`adresse-saisie.ts`, 358 lignes,
+dupliqué à l'octet entre les deux fronts, 41 fiches) et D233 la promesse servie
+au membre dans les deux langues (« tu peux saisir le lieu à la main »). Entre
+les deux, **il n'y avait jamais eu d'écran**.
+
+| mesuré avant le code | |
+|---|---|
+| importeurs de `adresse-saisie.ts` hors fiches | **0** (`grep -rn "adresse-saisie" apps/*/src`) |
+| montages offrant le geste promis | **0** sur 15 |
+
+> *Quarante et une fiches qui gardent une règle qu'aucun écran n'exerce
+> certifient qu'un module est d'accord avec lui-même.* C'est D110 au carré — à
+> cette aggravation près que D110 avait au moins deux usages.
+
+### Ce qui est livré
+
+- Le mode manuel vit dans le composant **partagé** de chaque front
+  (`city-picker.tsx`, 5 montages ; `CityAutocomplete.tsx`, 10 montages) : aucun
+  appelant n'a rien à passer, aucun écran ne peut l'oublier.
+- Le **pays se choisit** (codes ISO, noms rendus par `Intl.DisplayNames`,
+  recherche insensible aux accents) ; aucun dictionnaire de pays n'est créé.
+- L'**écran d'alerte cesse d'être sans issue** quand Google se tait, tout en
+  continuant de refuser le texte nu — deux portes, deux régimes, un seul écran.
+- Deux écarts trouvés en auditant le site : « aucun lieu ne correspond » qui
+  n'était **jamais** affiché, et un `aria-label="Effacer"` écrit en dur.
+
+### D250 bis — et c'est le vrai enseignement du lot
+
+Le lot a été livré avec une dette écrite : **aucun écran n'avait été vu**. Elle
+a été payée le **09/12** sur un iPhone physique. Résultat :
+
+| | |
+|---|---|
+| scénarios joués | **7** sur 43 |
+| anomalies trouvées | **1 majeure** (`ADR-POR-1`), corrigée le jour même |
+| ce que les 66 fiches vertes du lot en disaient | **rien** |
+
+Au repos, la porte était rendue au poids d'un **indice** et n'a pas été vue. Le
+site portait le même défaut **écrit avec d'autres mots** (`text-slate-500` au
+lieu de `textSecondary`) — corrigé aussi, parce que *« grep ton jumeau » contient
+un singulier tacite*.
+
+> **Une action qui ne se distingue de rien que par sa discrétion passe sous le
+> seuil du regard.**
+
+### Chiffres — MESURÉS, sans cache, le 09/12/2026
+
+| | avant | après |
+|---|---|---|
+| `nx test @yamba-app/mobile` | 3 494 / 157 suites *(06/12)* | **3 707 / 163** |
+| `nx test user-ui` | 977 / 60 suites *(06/12)* | **1 086 / 67** |
+| typechecks | | **mobile (2 programmes) + user-ui : verts** |
+| contre-essais joués | | **8** (6 pour D250, 2 pour D250 bis), tous rouges au moment voulu |
+| dépendances ajoutées | | **0** |
+| lignes de serveur touchées | | **0** |
+
+> La ligne de référence de `CLAUDE.md` dit encore 3 494 et 977, **mesurés le
+> 06/12** : l'écart (+213 et +109) est ce lot. Elle se **remesure** à la fusion,
+> elle ne se recopie pas (D225).
+
+### Livré aussi : le cahier de recette n° 6
+
+`docs/recette/RECETTE-06-ADRESSES-A-LA-MAIN.md` — **43 scénarios**, neuf
+chapitres, dont un `ADR-NON` de quatre non-promesses à lire **avant** de jouer.
+Premier cahier du dépôt écrit **pendant** une recette et non avant : sept
+scénarios y étaient déjà consignés à la rédaction.
+
+Sa particularité est son § 2.3 : six scénarios exigent un relais **muet**, ce qui
+s'obtient en relançant `trip-service` sans sa clé Google (le bundle, pas
+`nx serve`, qui réimposerait le `.env`). *« Indisponible » n'est pas « aucun
+résultat », et un scénario joué dans le mauvais régime ne prouve rien.*
+
+### Ce qui attend un geste humain
+
+- **36 scénarios sur 43 ne sont pas joués**, dont les cinq du site et les quatre
+  de l'écran d'alerte — ce dernier étant le seul dont le comportement **change de
+  nature**, donc un défaut y serait bloquant.
+- **La fusion** de cette branche, et celle de **#589** et **#590**, vertes
+  (23 contrôles sur 23) et fusionnables depuis le 07/12.
+
+### Dette NOMMÉE, non corrigée
+
+| dette | ce qui a été mesuré |
+|---|---|
+| **sur le site, l'état de repos n'existe pas** | la liste déroulante ne s'ouvre que s'il y a quelque chose à montrer, donc `offrirLaSaisieManuelle("repos")` rend `true` et le site ne le demande jamais. Ouvrir une liste ne contenant que la porte serait un changement de **produit** — arbitrage laissé ouvert |
+| **le lot 4 du chantier « adresses »** | les écrans qui **enregistrent** une adresse doivent encore consommer le champ `VilleSaisie.adresse` |
+| **`PhoneInput.tsx`** | 182 noms de pays français en dur, dans un composant — et 182 contre 20 pays entre les deux fronts |

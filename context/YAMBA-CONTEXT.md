@@ -3135,6 +3135,53 @@ VERIFICATEUR qui mesure avant d'agir et refuse quand la mesure echoue —
 *un document cumulatif se resout par mesure, un fichier de code se LIT*. Il a
 refuse trois fois sur sept, chaque fois sur du code.
 
+## Etat au 9 decembre 2026 — la recette iPhone paie une dette, et trouve un defaut
+
+`dev` = **d5eb9fc4** (#588). **DEUX PR ouvertes, vertes (23 controles sur 23) et
+fusionnables depuis le 07/12 : #589 (D248) et #590 (D249).** La fusion attend un
+geste humain.
+
+**Branche en cours : `feat/ladresse-se-tape-a-lecran`** — chantier « adresses »,
+lot 2b : **D250** (les ecrans de saisie manuelle, les deux fronts) et
+**D250 bis** (la porte se lit dans les deux regimes). Detail complet dans
+`YAMBA-SUIVI-PROJET.md`.
+
+**Plateforme MESUREE le 09/12 sur la branche** (les deux fronts seulement, sans
+cache) : **mobile 3 707 / 163 suites**, **user-ui 1 086 / 67**. La ligne de
+`CLAUDE.md` dit encore 3 494 et 977, mesurees le 06/12 — l'ecart est ce lot.
+Elle se remesure a la fusion, elle ne se recopie pas (D225).
+
+**CE QUI A ETE VU, ET C'EST NOUVEAU.** Le § precedent disait, le 06/12 : *« rien
+de ce que D227 a D233 ont ecrit n'a ete regarde sur un appareil »*, et D250 a ete
+livre avec la meme dette ecrite noir sur blanc. Elle a ete payee le 09/12 sur un
+**iPhone physique** : **7 scenarios joues sur 43, une anomalie majeure trouvee en
+trois minutes**, corrigee le jour meme et sur les DEUX fronts (le site portait le
+meme defaut ecrit avec d'autres mots). Les 66 fiches du lot etaient vertes et
+n'en disaient rien.
+
+> *Un correctif d'interface non regarde n'est pas un correctif, c'est une
+> hypothese deployee* (D107) — et cette fois la demonstration est datee.
+
+**Redpanda est LANCE** (contrairement au 06/12) : les deux consommateurs tournent
+sur leurs 12 partitions, la chaine transition → outbox → courtier → consommateur
+→ notification → e-mail est prouvee de bout en bout. Les e-mails sont routes vers
+**Mailpit** (`http://localhost:8026`) et non vers Gmail.
+
+**Defaut d'exploitation paye ce soir, a ne pas repayer** : un volume Docker nomme
+(`redpanda-data`) **survit a l'arret des conteneurs**, donc les topics
+pre-existaient et `docker compose up -d` a suffi a relancer tout le drainage —
+six e-mails sont reellement partis par Gmail avant la bascule vers Mailpit (vers
+des adresses `@seed.yamba.dev`, inexistantes : aucune personne reelle
+destinataire, six avis de non-remise attendus). *Un etat suppose absent se
+MESURE* : `docker exec yamba-redpanda rpk topic list` avant d'affirmer qu'un
+topic n'existe pas.
+
+**Nouveau cahier de recette : le n° 6**
+(`docs/recette/RECETTE-06-ADRESSES-A-LA-MAIN.md`, 43 scenarios). Son § 2.3 est le
+prerequis particulier : six scenarios exigent un relais **muet**, obtenu en
+relancant `trip-service` sans sa cle Google — depuis son bundle, car `nx serve`
+reimposerait le `.env` racine.
+
 ## Dettes techniques et TODO vivants (registre §7.2-7.3)
 
 ### Dettes NOMMEES pendant le chantier natif (etat au 28/11/2026)

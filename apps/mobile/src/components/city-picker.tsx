@@ -30,14 +30,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useLocale } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 
 import { BackButton } from '@/components/back-button';
+import { SaisieManuelleAdresse } from '@/components/saisie-manuelle-adresse';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Icone } from '@/components/ui/icone';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import {
+  adresseEnUneLigneLocalisee,
+  mettreEnAvantLaSaisieManuelle,
+  offrirLaSaisieManuelle,
+  type AdresseSaisie,
+  type EtatDeLAutocompletion,
+  type GenreDeLieu,
+} from '@/lib/adresse-saisie';
 import { suggestCities, type CitySuggestion } from '@/lib/api/places.api';
+import { countryName } from '@/lib/country-name';
 import { placeCountry, placeLabel } from '@/lib/place-label';
 
 const DEBOUNCE_MS = 220;
@@ -57,6 +68,17 @@ export type VilleSaisie = {
   pays: string;
   libelle: string;
   placeId: string;
+  /**
+   * **D250 — l'adresse ENTIÈRE, et seulement en saisie manuelle.**
+   *
+   * `null` pour une suggestion ou une saisie libre : le détail d'un lieu
+   * choisi se demande au relais par l'appelant, avec le jeton de session, et
+   * le composant ne l'a pas. *Un champ qu'une source remplit et une autre non
+   * se documente, il ne se devine pas* — c'est `source` de D240, remonté au
+   * contrat de l'écran : `adresse !== null` veut dire « le membre l'a tapée,
+   * il n'y a ni `placeId` ni coordonnées, et le code pays est CHOISI ».
+   */
+  adresse: AdresseSaisie | null;
 };
 
 export type CityPickerTextes = {
@@ -124,7 +146,13 @@ export function CityPicker({
   pays?: string | null;
   /** D178 — `villes` pour un lieu de vie, `pays` pour le champ qui filtre. */
   /** D233 (3d) — `adresses` pour un LIEU D'ÉCHANGE (rue, gare, point d'intérêt). */
-  genre?: 'villes' | 'villesEtAeroports' | 'pays' | 'adresses';
+  /**
+   * D250 — le type vient de `@/lib/adresse-saisie`, qui le déclare pour les
+   * DEUX fronts : l'union était écrite ici et une autre, plus courte d'une
+   * valeur, dans le composant du site. *Deux unions littérales d'une même
+   * énumération sont deux énumérations.*
+   */
+  genre?: GenreDeLieu;
   /**
    * **D197 — la sortie « utiliser ce que j'ai tapé » est-elle une vraie sortie ?**
    *
@@ -144,11 +172,22 @@ export function CityPicker({
 }) {
   const theme = useTheme();
   const locale = useLocale();
+  /**
+   * D250 — les mots de la saisie manuelle sont traduits PAR le composant, et
+   * non passés par les cinq appelants comme l'est `textes`. *Une chaîne passée
+   * par cinq appelants est une chaîne qui va diverger* (D241 4A) — et la
+   * recopier cinq fois pour l'ajouter était justement l'occasion de ne pas le
+   * faire. Les phrases de `textes` restent passées : les migrer n'est pas
+   * l'objet de ce lot, et l'asymétrie est nommée ici plutôt que subie.
+   */
+  const tAdresse = useTranslations('adresse');
 
   const [query, setQuery] = useState(initial);
   const [suggestions, setSuggestions] = useState<CitySuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [available, setAvailable] = useState(true);
+  /** D250 — l'autre mode de saisie. Même page, même en-tête, autre geste. */
+  const [modeManuel, setModeManuel] = useState(false);
   const jeton = useRef(nouveauJeton());
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null);
   // La frappe qui a déclenché la requête : une réponse en retard est jetée.
@@ -193,7 +232,9 @@ export function CityPicker({
     (texte: string) => {
       const ville = texte.trim();
       if (ville.length === 0) return;
-      onPickAction({ ville, pays: '', libelle: ville, placeId: '' }, {
+      // `adresse: null` — une saisie LIBRE n'est pas une saisie MANUELLE : elle
+      // n'a pas de code pays, et c'est toute la différence (D250 1C).
+      onPickAction({ ville, pays: '', libelle: ville, placeId: '', adresse: null }, {
         jetonDeSession: jeton.current,
       });
     },
@@ -208,6 +249,9 @@ export function CityPicker({
           pays: placeCountry(item),
           libelle: placeLabel(item),
           placeId: item.placeId,
+          // Le détail (coordonnées, code pays) se demande au relais par
+          // l'appelant, avec le jeton : le composant ne l'a pas.
+          adresse: null,
         },
         { jetonDeSession: jeton.current }
       );
@@ -215,7 +259,41 @@ export function CityPicker({
     [onPickAction]
   );
 
+  /**
+   * D250 — ce que le membre a sous les yeux, dit avec les mots de D240. La
+   * règle « quand propose-t-on la saisie manuelle ? » n'est PAS réécrite ici :
+   * elle est appelée (`offrirLaSaisieManuelle`, `mettreEnAvantLaSaisieManuelle`).
+   */
+  const commitManuelle = useCallback(
+    (adresse: AdresseSaisie) => {
+      const nomDuPays = (code: string) => countryName(code, locale);
+      onPickAction(
+        {
+          ville: adresse.city ?? '',
+          // Le NOM, pas le code : c'est ce que les appelants enregistrent, et
+          // le serveur l'exige non vide à côté du code (`validateSavedRoutePayload`).
+          pays: (adresse.countryCode === null ? null : nomDuPays(adresse.countryCode)) ?? '',
+          libelle: adresseEnUneLigneLocalisee(adresse, nomDuPays),
+          placeId: '',
+          adresse,
+        },
+        { jetonDeSession: jeton.current }
+      );
+    },
+    [onPickAction, locale]
+  );
+
   const typing = query.trim().length >= MIN_CHARS;
+  const etat: EtatDeLAutocompletion = !typing
+    ? 'repos'
+    : loading
+      ? 'charge'
+      : !available
+        ? 'indisponible'
+        : suggestions.length > 0
+          ? 'resultats'
+          : 'aucun';
+  const misEnAvant = mettreEnAvantLaSaisieManuelle(etat);
 
   return (
     <ThemedView style={styles.container}>
@@ -228,11 +306,28 @@ export function CityPicker({
             styles.header,
             { borderBottomColor: theme.backgroundElement, paddingTop: topInset + Spacing.two },
           ]}>
-          <BackButton label={textes.back} onPress={onCloseAction} />
+          {/* **D250 — en mode manuel, le retour RAMÈNE À LA RECHERCHE.**
+              Fermer l'écran depuis le formulaire ferait perdre la frappe et
+              reviendrait deux étapes en arrière pour un seul geste. *Un retour
+              aboutit à l'étape précédente, pas à celle d'avant* (D104/D105). */}
+          <BackButton
+            label={modeManuel ? tAdresse('retourALaRecherche') : textes.back}
+            onPress={modeManuel ? () => setModeManuel(false) : onCloseAction}
+          />
           <ThemedText type="subtitle" style={styles.title}>
-            {title}
+            {modeManuel ? tAdresse('titre') : title}
           </ThemedText>
         </View>
+
+        {modeManuel ? (
+          <SaisieManuelleAdresse
+            genre={genre ?? 'villes'}
+            paysImpose={pays}
+            villeInitiale={query.trim()}
+            onValiderAction={commitManuelle}
+          />
+        ) : (
+          <>
 
         <View style={styles.inputRow}>
           <Ionicons name="location-outline" size={18} color={theme.textSecondary} />
@@ -340,7 +435,66 @@ export function CityPicker({
               <Ionicons name="chevron-forward" size={16} color={theme.backgroundSelected} />
             </Pressable>
           )}
+          /**
+           * **D250 — LA PORTE DE LA SAISIE MANUELLE, en PIED et non dans le
+           * vide.** `ListEmptyComponent` ne s'affiche que sur une liste vide :
+           * la porte doit exister aussi SOUS des suggestions, parce que la
+           * bonne adresse peut être absente d'une liste qui n'est pas vide —
+           * c'est même le cas le plus fréquent pour un lieu d'échange.
+           *
+           * Elle est offerte en permanence sauf pendant le chargement
+           * (`offrirLaSaisieManuelle`), et MISE EN AVANT seulement quand la
+           * question vient d'être posée (`mettreEnAvantLaSaisieManuelle`) :
+           * *une invitation permanente n'est plus une invitation, c'est un
+           * deuxième bouton* (D240 ②).
+           */
+          ListFooterComponent={
+            offrirLaSaisieManuelle(etat) ? (
+              <View>
+                {misEnAvant ? (
+                  <ThemedText type="smallBold" style={styles.question}>
+                    {tAdresse('questionIntrouvable')}
+                  </ThemedText>
+                ) : null}
+                <Pressable
+                  onPress={() => setModeManuel(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={tAdresse('porte')}
+                  style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}>
+                  <View
+                    style={[
+                      styles.pin,
+                      { backgroundColor: misEnAvant ? theme.backgroundSelected : theme.backgroundElement },
+                    ]}>
+                    <Icone nom="crayon" taille="petite" couleur={misEnAvant ? theme.tint : theme.text} />
+                  </View>
+                  {/* **D250 bis — LA PORTE SE LIT DANS LES DEUX RÉGIMES.**
+                      Trouvé en recette sur un iPhone physique (09/12) : au repos,
+                      le libellé était rendu en `small` + `textSecondary`, c'est-à-dire
+                      au poids d'un INDICE, et il n'a pas été vu — alors que l'état
+                      mis en avant, lui, l'a été immédiatement. *Une action qui ne se
+                      distingue de rien que par sa discrétion passe sous le seuil du
+                      regard*, symétrique de D99 5C et D103 (un indice au poids de la
+                      valeur). Le libellé porte donc le MÊME poids qu'une suggestion
+                      (`smallBold`, cf. `styles.suggestionMain`) dans les deux cas.
+                      Ce qui distingue les régimes n'est pas la lisibilité du libellé
+                      mais le fait de le DÉSIGNER : la question au-dessus, la pastille
+                      teintée et la couleur d'accent. D240 ② tient — l'invitation
+                      permanente reste discrète, elle n'est plus illisible. */}
+                  <ThemedText
+                    numberOfLines={1}
+                    type="smallBold"
+                    themeColor={misEnAvant ? 'tint' : 'text'}
+                    style={styles.useTyped}>
+                    {tAdresse('porte')}
+                  </ThemedText>
+                </Pressable>
+              </View>
+            ) : undefined
+          }
         />
+          </>
+        )}
       </SafeAreaView>
     </ThemedView>
   );
@@ -394,6 +548,10 @@ const styles = StyleSheet.create({
     marginLeft: 36 + Spacing.three,
   },
   noResult: {
+    paddingTop: Spacing.three,
+  },
+  /** La question qui n'apparaît que quand elle vient d'être posée (D250). */
+  question: {
     paddingTop: Spacing.three,
   },
   useTyped: {

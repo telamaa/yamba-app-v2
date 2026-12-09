@@ -237,6 +237,27 @@
     "notFound": "This item cannot be found: it no longer exists or is no longer visible."
   },
   "places": {
-    "unavailable": "Place search is unavailable. You can type the place by hand."
+    "unavailable": "Place search is unavailable. You can type the place by hand.",
+    "noResult": "No place matches this search.",
+    "notFound": "Address not found?",
+    "manual": "Type the address by hand",
+    "clear": "Clear the field",
+    "choose": "Choose the country",
+    "optional": "optional",
+    "use": "Use this address",
+    "missing": "Missing: {fields}",
+    "fields": {
+      "streetLine1": "Street",
+      "complement": "Extra details",
+      "postalCode": "Postcode",
+      "city": "City",
+      "countryCode": "Country"
+    },
+    "hints": {
+      "streetLine1": "20 boulevard Diderot",
+      "complement": "Building, floor, access code",
+      "postalCode": "75012",
+      "city": "Paris"
+    }
   }
 }

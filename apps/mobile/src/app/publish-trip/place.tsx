@@ -74,6 +74,26 @@ export default function PublishPlaceScreen() {
 
   const choisir = useCallback(
     (ville: VilleSaisie, contexte: { jetonDeSession: string }) => {
+      /**
+       * **D250 — une adresse TAPÉE s'écrit en entier, et sans réseau.**
+       * Elle porte déjà la rue, la ville et le pays : il n'y a rien à
+       * enrichir, et `lat`/`lng` restent nuls à dessein — *on ne géocode pas
+       * pour combler, le géocodage rendrait le centre de la ville, une
+       * coordonnée plausible et fausse* (D240 ①).
+       */
+      if (ville.adresse !== null) {
+        ecrire({
+          label: ville.libelle,
+          placeId: null,
+          addressLine: ville.adresse.formattedAddress,
+          city: ville.adresse.city,
+          lat: null,
+          lng: null,
+        });
+        revenir();
+        return;
+      }
+
       // Le NOM d'abord : c'est ce que l'utilisateur vient de lire et de toucher.
       ecrire({ label: ville.ville, placeId: ville.placeId || null });
       revenir();

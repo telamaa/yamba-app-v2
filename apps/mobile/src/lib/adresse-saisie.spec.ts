@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 
 import {
   CHAMPS_DADRESSE,
+  GENRES_DE_LIEU,
+  PAYS_ISO,
   ETATS_DE_LAUTOCOMPLETION,
   FORMATS_DE_CODE_POSTAL,
   PAYS_SANS_CODE_POSTAL,
@@ -10,6 +12,7 @@ import {
   adresseDuLieuChoisi,
   adresseEnUneLigne,
   adresseManuelle,
+  champsDuFormulaire,
   champsRequis,
   codePaysPropre,
   codePostalValide,
@@ -17,6 +20,8 @@ import {
   manquesDeLAdresse,
   mettreEnAvantLaSaisieManuelle,
   offrirLaSaisieManuelle,
+  paysQuiCorrespondent,
+  sansAccents,
 } from '@/lib/adresse-saisie';
 
 /**
@@ -33,6 +38,7 @@ import {
  */
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
+const DEPOT = resolve(MOBILE, '../..');
 
 describe('① une forme unique, qui dit d’où elle vient', () => {
   it('un lieu CHOISI porte son `placeId`, ses coordonnées, et la source `autocompletion`', () => {
@@ -390,6 +396,195 @@ describe('⑤ les deux copies du module sont la MÊME', () => {
       // recalcule depuis le code (D140), et le stocker serait une seconde
       // source de vérité.
       expect(['country']).toContain(champ);
+    }
+  });
+});
+
+/* ══ ⑥ LE PAYS SE CHOISIT (D250) ════════════════════════════════════════════ */
+
+describe('D250 ⑥ la liste des pays est une liste de CODES', () => {
+  it('249 codes ISO, triés, sans doublon', () => {
+    // Le compte officiel des alpha-2 ATTRIBUÉS. Le fixer est ce qui
+    // distingue une liste d'une collection : un ajout fantaisiste rougit,
+    // et une suppression aussi.
+    expect(PAYS_ISO).toHaveLength(249);
+    expect(new Set(PAYS_ISO).size).toBe(249);
+    expect([...PAYS_ISO]).toEqual([...PAYS_ISO].sort());
+  });
+
+  it('chaque code a la FORME d’un alpha-2', () => {
+    for (const code of PAYS_ISO) expect(code).toMatch(/^[A-Z]{2}$/);
+  });
+
+  it('les neuf corridors majeurs sans code postal y sont, et les cinquante aussi', () => {
+    // La liste des pays sans code postal est une liste de CODES elle aussi :
+    // un code qui n'existerait pas dans PAYS_ISO serait une faute de frappe
+    // qui retire un champ à personne — verte, et sans objet.
+    for (const corridor of ['CI', 'CG', 'CD', 'CM', 'GA', 'ML', 'BF', 'TG', 'BJ']) {
+      expect(PAYS_ISO).toContain(corridor);
+    }
+    for (const pays of PAYS_SANS_CODE_POSTAL) expect(PAYS_ISO).toContain(pays);
+  });
+
+  it('et tout code des DEUX listes d’indicatifs du dépôt existe ici', () => {
+    /**
+     * **Trois listes de pays cohabitent, et le lot ne les fond PAS.** Celles
+     * du téléphone portent des indicatifs — une autre donnée sur la même
+     * colonne d'identité. Ce que cette fiche refuse est la faute de frappe :
+     * un code présent dans un sélecteur d'indicatif et absent de l'ISO est
+     * faux dans l'un des deux fichiers.
+     *
+     * Mesuré le 07/12/2026 : **zéro écart** (182 côté site, 20 côté
+     * téléphone). *Un balayage qui ne trouve rien le jour où on l'écrit vaut
+     * d'être écrit quand même* (A224 lot 3) — il garde la liste le jour où
+     * quelqu'un ajoutera un pays à la main.
+     */
+    const codesDe = (chemin: string, motif: RegExp) => {
+      const source = readFileSync(join(DEPOT, chemin), 'utf8');
+      const trouves = [...source.matchAll(motif)].map((m) => m[1]);
+      // Sans cette garde, un motif périmé rendrait une liste vide et la
+      // boucle ci-dessous ne vérifierait rien (D98).
+      expect(trouves.length).toBeGreaterThan(15);
+      return trouves;
+    };
+    // **Le motif accepte LES DEUX guillemets, et c'est le premier rouge de ce
+    // lot.** Le site écrit `code: "FR"`, le téléphone aussi — mais mon premier
+    // jet visait l'apostrophe simple côté téléphone et rendait ZÉRO, ce que la
+    // garde ci-dessus a dit tout de suite. *On vise un USAGE, jamais une
+    // orthographe* : sixième fois ce mois-ci dans ce dépôt.
+    const MOTIF = /code:\s*['"]([A-Z]{2})['"]/g;
+    const duSite = codesDe('apps/user-ui/src/components/ui/PhoneInput.tsx', MOTIF);
+    const duTelephone = codesDe('apps/mobile/src/lib/phone-prefixes.ts', MOTIF);
+    for (const code of [...duSite, ...duTelephone]) expect(PAYS_ISO).toContain(code);
+  });
+});
+
+describe('D250 ⑥ la recherche de pays se fait sans accent', () => {
+  // Un dictionnaire MINUSCULE injecté : la fonction ne doit rien savoir
+  // d'`Intl`, dont les données dépendent du moteur (Hermes charge un polyfill).
+  const NOMS: Record<string, string> = {
+    CI: 'Côte d’Ivoire',
+    FR: 'France',
+    ST: 'São Tomé-et-Príncipe',
+    CG: 'Congo-Brazzaville',
+    XX: '',
+  };
+  const nom = (code: string) => NOMS[code] ?? null;
+  const codes = ['CI', 'FR', 'ST', 'CG', 'XX', 'ZZ'];
+
+  it('« cote » trouve la Côte d’Ivoire — la condition pour que le produit serve ses corridors', () => {
+    expect(paysQuiCorrespondent('cote', nom, { codes }).map((p) => p.code)).toEqual(['CI']);
+  });
+
+  it('« sao tome » trouve São Tomé, et « SAO TOMÉ » aussi', () => {
+    expect(paysQuiCorrespondent('sao tome', nom, { codes })[0]?.code).toBe('ST');
+    expect(paysQuiCorrespondent('SAO TOMÉ', nom, { codes })[0]?.code).toBe('ST');
+  });
+
+  it('« ivoire » trouve aussi : on cherche N’IMPORTE OÙ dans le nom', () => {
+    // Personne ne tape le début du nom officiel d'un pays qu'il connaît par
+    // sa fin. Un `startsWith` aurait rendu une liste vide ici.
+    expect(paysQuiCorrespondent('ivoire', nom, { codes }).map((p) => p.code)).toEqual(['CI']);
+  });
+
+  it('un CODE tapé en entier passe DEVANT, dans les deux casses', () => {
+    /**
+     * **Et il passe devant sans EXCLURE : c'est le deuxième rouge du lot.**
+     * Ma fiche exigeait que « ci » ne rende que la Côte d'Ivoire — faux, et
+     * pour une bonne raison : « sao tome et prin**ci**pe » contient « ci ».
+     * Deux lettres ne désignent rien à elles seules, donc filtrer sur un code
+     * aurait fait DISPARAÎTRE des pays d'une liste de pays.
+     *
+     * La règle juste est un ORDRE, pas un filtre : *celui qui tape son code
+     * sait ce qu'il cherche, celui qui tape deux lettres cherche encore.*
+     */
+    const pour = (q: string) => paysQuiCorrespondent(q, nom, { codes }).map((p) => p.code);
+    expect(pour('ci')[0]).toBe('CI');
+    expect(pour('CI')[0]).toBe('CI');
+    expect(pour('ci')).toContain('ST'); // « principe » : rien ne disparaît
+  });
+
+  it('une saisie vide rend TOUT ce qui a un nom', () => {
+    // Le sélecteur s'ouvre sur la liste complète : *une liste qui exige une
+    // saisie avant de montrer quoi que ce soit se lit comme une liste vide.*
+    expect(paysQuiCorrespondent('', nom, { codes })).toHaveLength(4);
+    expect(paysQuiCorrespondent('   ', nom, { codes })).toHaveLength(4);
+  });
+
+  it('un pays SANS nom localisé n’est pas proposé — jamais son code nu', () => {
+    // « CG » dans une liste de pays n'aide personne (`country-name.ts`), et
+    // un moteur qui ne connaît pas une région ne doit pas la faire apparaître
+    // sous forme technique.
+    const tous = paysQuiCorrespondent('', nom, { codes }).map((p) => p.code);
+    expect(tous).not.toContain('ZZ'); // nom null
+    expect(tous).not.toContain('XX'); // nom vide
+  });
+
+  it('le tri passe par le comparateur INJECTÉ, pas par un ordre d’octets', () => {
+    /**
+     * Un tri de pays dépend de la langue. Ce module n'a pas d'`Intl`, donc il
+     * reçoit le comparateur — et la fiche le prouve en en passant un INVERSÉ :
+     * si la fonction triait elle-même, l'ordre ne bougerait pas. *Un
+     * contre-essai est la seule chose qui distingue une fiche d'une
+     * décoration.*
+     */
+    const inverse = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
+    const noms = paysQuiCorrespondent('', nom, { codes, comparer: inverse }).map((p) => p.nom);
+    expect(noms).toEqual([...noms]);
+    expect(noms[0]).toBe('São Tomé-et-Príncipe');
+    expect(noms[noms.length - 1]).toBe('Congo-Brazzaville');
+  });
+
+  it('`sansAccents` ne garde que ce qui se compare', () => {
+    expect(sansAccents('Côte d’Ivoire')).toBe('cote d ivoire');
+    expect(sansAccents('  SÃO   TOMÉ ')).toBe('sao tome');
+    expect(sansAccents('Guinée-Bissau')).toBe('guinee bissau');
+    expect(sansAccents('')).toBe('');
+  });
+});
+
+describe('D250 ⑥ le formulaire manuel n’affiche que ce qui a un sens', () => {
+  it('une VILLE ne demande ni rue ni code postal', () => {
+    // Le profil n'affiche que « ville, pays » : demander une rue serait
+    // demander une donnée qu'on n'affichera jamais.
+    expect(champsDuFormulaire('villes', 'FR')).toEqual(['city', 'countryCode']);
+    expect(champsDuFormulaire('villesEtAeroports', 'FR')).toEqual(['city', 'countryCode']);
+    expect(champsDuFormulaire('pays', 'FR')).toEqual(['city', 'countryCode']);
+  });
+
+  it('un LIEU D’ÉCHANGE se situe à la rue', () => {
+    expect(champsDuFormulaire('adresses', 'FR')).toEqual([
+      'streetLine1',
+      'complement',
+      'postalCode',
+      'city',
+      'countryCode',
+    ]);
+  });
+
+  it('et le code postal SE RETIRE là où le pays n’en a pas', () => {
+    // Côte d'Ivoire : un champ qu'un pays n'a pas ne se valide pas, il se
+    // retire (D240 ④).
+    expect(champsDuFormulaire('adresses', 'CI')).not.toContain('postalCode');
+    expect(champsDuFormulaire('adresses', 'CG')).not.toContain('postalCode');
+    // Pays inconnu : on ne retire pas un champ sur un doute.
+    expect(champsDuFormulaire('adresses', null)).toContain('postalCode');
+  });
+
+  it('la ville et le pays FERMENT toujours la liste', () => {
+    // Les deux seuls requis (D240 ③) : on ne fait pas descendre le membre
+    // sous des champs optionnels pour atteindre l'obligatoire.
+    for (const genre of GENRES_DE_LIEU) {
+      const champs = champsDuFormulaire(genre, 'FR');
+      expect(champs.slice(-2)).toEqual(['city', 'countryCode']);
+    }
+  });
+
+  it('et tout champ affiché est un champ que la forme commune porte', () => {
+    for (const genre of GENRES_DE_LIEU) {
+      for (const champ of champsDuFormulaire(genre, 'FR')) {
+        expect(CHAMPS_DADRESSE).toContain(champ);
+      }
     }
   });
 });

@@ -17329,3 +17329,168 @@ iOS, donc **aucune de ces couleurs n'a été VUE** — elles ont été calculée
 | 8 | **VoiceOver / TalkBack** : parcourir la barre | chaque onglet annonce son **nom** et son état sélectionné |
 | 9 | **Site**, sous 768 px, thème clair puis sombre | l'onglet actif est orange ; les autres sont lisibles (c'est le défaut corrigé) |
 | 10 | Site, zoom à 200 % | les libellés restent lisibles et la barre ne recouvre pas le contenu |
+
+# D250 — Une adresse que Google ne connaît pas peut enfin se taper — 07/12/2026
+
+## Le besoin
+
+Yamba sert des corridors où l'autocomplétion de Google est **inégale** : une rue
+d'Abidjan, un quartier de Brazzaville, un point de rendez-vous qui n'est pas un
+commerce référencé. Et quand elle ne rend rien, le membre n'a aucun tort : son
+adresse existe.
+
+Jusqu'ici, deux écrans sur trois lui disaient quoi faire, et aucun ne le lui
+permettait.
+
+| ce que le produit disait | ce qu'il offrait |
+|---|---|
+| **sur le site**, dans les deux langues : « La recherche de lieux est indisponible. **Tu peux saisir le lieu à la main.** » | rien. Aucun des dix champs de lieu du site n'avait ce geste |
+| **sur le téléphone**, écran d'alerte : « Suggestions indisponibles — **on ne peut pas choisir de ville pour l'instant** » | un bouton « Réessayer », et rien d'autre |
+
+> **Une phrase qui promet un geste que l'écran n'offre pas est pire qu'un
+> silence : elle fait chercher une porte qui n'existe pas.**
+
+Et le plus coûteux était le second : sur l'écran de création d'alerte, le membre
+ne pouvait **pas** créer son alerte. Pas « moins bien » : pas du tout.
+
+## Ce qui a été fait
+
+| | |
+|---|---|
+| un mode **« saisir à la main »** | sur les **quinze** champs de lieu des deux fronts (5 téléphone, 10 site) |
+| les champs demandés | la **ville** et le **pays** sont requis ; la rue et le complément n'apparaissent que pour un **lieu d'échange** ; le code postal **se retire** dans les cinquante pays qui n'en ont pas |
+| le pays | **choisi** dans une liste de 249 pays, écrits dans la langue du lecteur |
+| l'écran d'alerte | cesse d'être sans issue : une ville tapée à la main y crée une alerte |
+| ce que le site gagne en plus | la phrase « aucun lieu ne correspond », qui n'était **jamais** affichée, et un bouton d'effacement qui se nomme dans la langue du lecteur |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-10** | La saisie manuelle d'une adresse est offerte **en permanence** sur tout champ de lieu, sauf pendant le chargement d'une suggestion. | **nouvelle**, appliquée |
+| **RG-ADR-11** | Elle est **mise en avant**, avec la question « Adresse introuvable ? », uniquement quand la recherche ne rend rien ou que le service est muet. | **nouvelle**, appliquée |
+| **RG-ADR-12** | Seuls la **ville** et le **pays** sont obligatoires. Ni la rue, ni le code postal, ni des coordonnées. | **existante** (D240), désormais appliquée par un écran |
+| **RG-ADR-13** | Le pays est **choisi**, jamais déduit d'un texte : c'est ce qui distingue une saisie manuelle d'une saisie libre, et c'est ce que le serveur exige. | **nouvelle**, appliquée |
+| **RG-ADR-14** | Le nom d'un pays s'affiche dans la **langue du lecteur**, et un pays dont le nom est inconnu du système n'est **pas** proposé — jamais sous son code. | **nouvelle**, appliquée |
+| **RG-ADR-15** | Une adresse tapée **n'a pas de coordonnées**, et le produit n'en invente pas. En conséquence, une alerte créée ainsi apparie **sa** ville (codes ISO + ville normalisée) et non les villes situées à moins de 50 km. | **nouvelle**, appliquée |
+| **RG-ADR-16** | Là où un champ **restreint** les propositions à un pays (le champ « ta ville » du profil), la saisie manuelle respecte la même restriction : le pays s'affiche, il ne se change pas. | **nouvelle**, appliquée |
+| **RG-ADR-17** | Une recherche de lieu qui ne rend **aucun** résultat le **dit**. Elle ne se distingue pas d'un service indisponible : ce sont deux phrases différentes. | **existante** côté téléphone (D209), **nouvelle** côté site |
+
+## Ce que cela change pour l'exploitation
+
+Rien côté serveur : aucune route, aucun champ en base, aucune migration. Les
+adresses tapées arrivent par les mêmes portes que les autres, avec un `placeId`
+vide et sans coordonnées — ce que le modèle accepte déjà.
+
+Un effet à connaître du support : **une alerte créée à la main n'est pas
+notifiée pour un trajet d'une ville voisine.** C'est voulu (voir RG-ADR-15), et
+c'est la contrepartie assumée de ne pas inventer de coordonnées.
+
+## Tests d'acceptation (recette manuelle, geste par geste)
+
+**Téléphone** — `npx nx start @yamba-app/mobile`, les six services en route.
+
+| № | geste | attendu |
+|---|---|---|
+| 1 | Recherche → champ « Départ » → taper `Zzzzzz` | « Aucune ville trouvée », puis **« Adresse introuvable ? »** et la porte **« Saisir l'adresse à la main »** |
+| 2 | Même champ, ne rien taper | la porte est là, **discrète**, sans la question |
+| 3 | Pendant le chargement (frappe rapide) | la porte **disparaît** le temps du chargement |
+| 4 | Ouvrir la porte, valider sans rien remplir | « Il manque : Ville, Pays », les deux champs cerclés de rouge |
+| 5 | Taper une ville, choisir le pays, valider | retour à l'écran de recherche avec « Ville, Pays » dans le champ |
+| 6 | Dans le sélecteur de pays, taper `cote` | **Côte d'Ivoire** apparaît (sans accent, sans apostrophe) |
+| 7 | Y taper `ci` | la Côte d'Ivoire est **première**, les autres pays contenant « ci » restent dessous |
+| 8 | Changer la langue en anglais, rouvrir | les pays sont écrits **en anglais** et triés en anglais |
+| 9 | Publier un trajet → « Lieu d'échange » → la porte | le formulaire demande **en plus** la rue, le complément et le code postal |
+| 10 | Y choisir **Côte d'Ivoire** | le champ **« Code postal » disparaît** |
+| 11 | Profil → « Ta ville » (pays déjà choisi) → la porte | le pays est **affiché et verrouillé** (cadenas), il ne se change pas |
+| 12 | **Favoris → créer une alerte → départ → la porte** | l'alerte se crée **sans réseau Google**, et apparaît dans la liste |
+| 13 | Dans le formulaire, toucher le retour | retour **à la recherche**, pas à l'écran d'avant, et la frappe est conservée |
+
+**Site** — `npx nx dev user-ui`, `http://localhost:3000`.
+
+| № | geste | attendu |
+|---|---|---|
+| 14 | Accueil → champ « Départ » → taper `Zzzzzz` | **« Aucun lieu ne correspond à cette recherche. »** (avant ce lot : la liste se fermait, l'écran se taisait) |
+| 15 | Même état | **« Adresse introuvable ? »** et le lien **« Saisir l'adresse à la main »** |
+| 16 | Taper `Paris` | des suggestions **et** le lien, discret, **sous** la liste |
+| 17 | Ouvrir le formulaire, valider vide | « Il manque : Ville, Pays » |
+| 18 | Choisir le pays dans la liste déroulante | c'est le sélecteur **du système** ; taper les premières lettres y navigue |
+| 19 | Valider | le champ affiche « Ville, Pays » et la liste se referme |
+| 20 | Mes alertes → créer → les deux villes à la main | le bouton de création **s'active** (ville + nom du pays + code présents) |
+| 21 | Passer le site en anglais, rouvrir le formulaire | libellés, phrases **et noms de pays** en anglais |
+| 22 | Avec un lecteur d'écran (ou l'inspecteur), viser la croix du champ de lieu | son nom est **« Clear the field »** en anglais (avant : « Effacer », en toute langue) |
+
+> **Partiellement joué — mis à jour le 09/12/2026.** À la livraison, aucun des
+> vingt-deux gestes n'avait été exécuté : le lot posait **66 fiches neuves**
+> (107 sur les quatre suites touchées) et six contre-essais, ce qui ne remplace
+> pas un écran. *Un correctif d'interface non regardé n'est pas un correctif,
+> c'est une hypothèse déployée* (D107).
+>
+> **Deux gestes ont été joués depuis, sur un iPhone physique** : le n° 1 (vert)
+> et le n° 2 (**ROUGE** — la porte était là, et n'a pas été vue). D'où D250 bis
+> ci-dessous. Les vingt autres restent à jouer.
+
+# D250 bis — Une porte qu'on ne voit pas n'est pas une porte — 09/12/2026
+
+## Le besoin
+
+D250 a posé la saisie manuelle d'adresse et l'a offerte **en permanence**
+(RG-ADR-10), discrète au repos et mise en avant quand la recherche échoue
+(RG-ADR-11). La recette du 09/12, sur un iPhone physique, a donné ce retour en
+une phrase : *« la saisie manuelle ne s'affiche pas »*.
+
+Elle s'affichait. Le libellé était rendu au poids d'un **indice** — petit texte,
+couleur secondaire — et le membre ne l'a pas vu. L'état mis en avant, lui, a été
+vu immédiatement.
+
+**Une offre permanente que personne ne remarque ne tient pas sa promesse.** Et
+cette promesse est ancienne : depuis D233, la phrase d'indisponibilité dit au
+membre, dans sa langue, qu'il peut saisir le lieu à la main.
+
+## Ce qui a été fait
+
+Le libellé de la porte prend le poids d'une **suggestion**, dans les deux
+régimes, sur les **deux fronts**. Ce qui distingue le régime discret du régime
+mis en avant devient ce qui **désigne** la porte — la question « Adresse
+introuvable ? », la pastille teintée, la couleur d'accent — et non la
+lisibilité du texte.
+
+Aucune règle de D240 ni de D250 n'est réécrite : les deux régimes existent
+toujours, aux mêmes conditions.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-ADR-18** | Le libellé de la saisie manuelle est **lisible dans les deux régimes** : il porte le poids d'une suggestion, jamais celui d'un indice. Ce qui change entre « offerte » et « mise en avant » est l'**emphase** (la question, l'accent), pas le contraste du texte. | **nouvelle**, appliquée aux deux fronts |
+
+> RG-ADR-10 et RG-ADR-11 sont **inchangées**. RG-ADR-18 dit comment la première
+> se rend visible, elle ne change pas quand la porte est offerte.
+
+## Ce que cela change pour l'exploitation
+
+Rien. Deux fichiers d'interface, un par front. Aucune route, aucun champ, aucune
+donnée, aucune dépendance.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 23 | **Téléphone** — champ de ville, ne rien taper | la porte « Saisir l'adresse à la main » est **lisible** (poids d'une suggestion), **sans** la question au-dessus |
+| 24 | Taper `Zzzzzz` | la question « Adresse introuvable ? » **apparaît**, et la porte prend la couleur d'accent — la différence entre les deux états se **voit**, sans que le premier soit illisible |
+| 25 | **Site** — taper `Paris`, regarder sous les suggestions | le lien est **lisible**, pas gris clair ; au survol il passe à la couleur d'accent |
+
+> **Joué le 09/12/2026** : les gestes 23 et 24 sont l'objet même du lot et ont
+> été constatés sur l'appareil **avant** correction (23 rouge, 24 vert). Le
+> geste 25 n'a pas été joué dans un navigateur — dette nommée, pas refermée.
+
+## Périmètre NON traité, et c'est un arbitrage de produit
+
+Sur le **site**, l'état de repos n'existe pas : la liste déroulante ne s'ouvre
+que s'il y a des suggestions, une indisponibilité ou « aucun résultat ». Sur un
+champ vide, la porte n'apparaît donc pas du tout.
+
+Ouvrir une liste ne contenant que la porte serait un changement de produit, pas
+une correction de lisibilité. L'écart est **nommé** plutôt que comblé : la porte
+apparaît dès qu'il y a quelque chose à montrer, c'est-à-dire dès que le membre a
+tapé deux caractères.

@@ -54,6 +54,7 @@ export type NomDIcone =
   | 'arbitrage'
   | 'colis'
   | 'courriel'
+  | 'crayon'
   | 'empreinte'
   | 'echanger'
   | 'eprouvette'
@@ -143,6 +144,8 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   colis: { sf: 'shippingbox.fill', material: 'inventory-2', ionicon: 'cube-outline' },
   empreinte: { sf: 'touchid', material: 'fingerprint', ionicon: 'finger-print-outline' },
   courriel: { sf: 'envelope', material: 'mail-outline', ionicon: 'mail-outline' },
+  // D250 — « saisir soi-même » : la porte de la saisie manuelle d'adresse.
+  crayon: { sf: 'square.and.pencil', material: 'edit', ionicon: 'create-outline' },
   echanger: { sf: 'arrow.up.arrow.down', material: 'swap-vert', ionicon: 'swap-vertical' },
   eprouvette: { sf: 'testtube.2', material: 'science', ionicon: 'flask-outline' },
   fermer: { sf: 'xmark', material: 'close', ionicon: 'close' },

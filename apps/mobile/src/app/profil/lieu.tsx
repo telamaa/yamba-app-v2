@@ -20,7 +20,7 @@ import { useCallback } from 'react';
 
 import { useLocale, useTranslations } from 'use-intl';
 
-import { CityPicker } from '@/components/city-picker';
+import { CityPicker, type VilleSaisie } from '@/components/city-picker';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { fetchPlaceDetails } from '@/lib/api/places.api';
 import { deposerLaVille, deposerLePays } from '@/lib/profil-brouillon';
@@ -43,7 +43,10 @@ export default function LieuDuProfilScreen() {
 
   const onPick = useCallback(
     (
-      lieu: { ville: string; pays: string; libelle: string; placeId: string },
+      // D250 — le type du composant, et non une COPIE de sa forme : la copie
+      // ignorait le champ qu'il venait d'ajouter. *Un type recopié est un type
+      // qui va se taire* — et `tsc` l'a dit à la première lecture.
+      lieu: VilleSaisie,
       contexte: { jetonDeSession: string }
     ) => {
       const nom = lieu.ville || lieu.libelle;
@@ -62,6 +65,17 @@ export default function LieuDuProfilScreen() {
        * n'enverra rien — plutôt que de laisser le serveur refuser.
        */
       if (cible === 'pays') {
+        /**
+         * **D250 — un pays CHOISI à la main est un pays connu.** La saisie
+         * manuelle rend le code ISO, donc la branche « on dépose le nom seul
+         * et l'écran dira incomplet » ne s'applique plus : c'était la
+         * conséquence d'un texte sans code, pas d'une saisie sans réseau.
+         */
+        if (lieu.adresse?.countryCode != null) {
+          deposerLePays(nom, lieu.adresse.countryCode);
+          revenir();
+          return;
+        }
         if (lieu.placeId.length === 0) {
           deposerLePays(nom, '');
           revenir();

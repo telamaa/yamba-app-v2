@@ -41857,3 +41857,288 @@ recette manuelle, dix gestes, est dans `YAMBA-DOC-METIER.md`.
 
 **Dette NOMMÉE** : le site et le téléphone divergent encore sur la métaphore de
 « Suivi » (un éclair contre un carton). Hors du périmètre de ce lot.
+
+# D250 — L'adresse se tape enfin à l'écran (chantier « adresses », lot 2b) — 07/12/2026
+
+## Le point de départ : deux moitiés écrites, aucune branchée
+
+| moitié | écrite le | état mesuré avant ce lot |
+|---|---|---|
+| **la règle** — `adresse-saisie.ts`, 358 lignes, dupliqué à l'octet entre les deux fronts, **41 fiches** (31 téléphone, 10 site) | 06/12 (D240) | **zéro importeur** hors de ses propres fiches |
+| **la promesse** — « La recherche de lieux est indisponible. **Tu peux saisir le lieu à la main.** » / « …**by hand** », `common.places.unavailable` | 05/12 (D233) | **aucun** des dix montages du site n'offrait ce geste |
+
+```sh
+grep -rn "adresse-saisie" apps/mobile/src apps/user-ui/src
+# → deux `.spec.ts`, deux lignes de commentaire. Rien d'autre.
+```
+
+> **Quarante et une fiches qui gardent une règle qu'aucun écran n'exerce ne
+> gardent rien : elles certifient qu'un module est d'accord avec lui-même.**
+
+C'est D110 au carré (*une source de vérité qu'on n'importe pas est un
+commentaire*), avec cette aggravation que la précédente avait au moins deux
+usages. Et la promesse, elle, ne s'adressait pas au développeur : elle
+s'affichait **au membre**, au moment exact où il est bloqué.
+
+## Le cul-de-sac du téléphone, et pourquoi il tombe ici
+
+`alerte/ville.tsx` porte `accepteLaSaisieLibre={false}` depuis D197, pour une
+raison **exacte et écrite** : une ville tapée n'a ni `placeId` ni code pays, et
+le serveur exige le code. D209 y avait ajouté un bouton « Réessayer » — le seul
+geste de l'écran quand Google se tait.
+
+Or le serveur demande **exactement trois choses** par extrémité
+(`validateSavedRoutePayload`, auth-service) :
+
+| ce qui est exigé | ce qu'une saisie manuelle en fait |
+|---|---|
+| `originCity` non vide | le membre la tape |
+| `originCountry` non vide (le **nom**) | `countryName(code, locale)` — doctrine D140 |
+| `originCountryCode` sur **deux lettres** | **choisi** dans la liste, jamais deviné |
+| coordonnées | **non exigées** |
+| `placeId` | **non exigé** |
+
+> **Une sortie refusée pour une raison technique se réexamine le jour où la
+> technique change ; sinon le refus survit à son motif.**
+
+Le prix est **nommé, pas découvert** : sans coordonnées, le palier 3 de
+l'appariement (`countryCode` + haversine < 50 km, score 70) est hors d'atteinte.
+Le palier 2 — codes ISO + ville normalisée, **score 100** — ne l'est pas. Une
+alerte tapée apparie donc **sa** ville, pas celle d'à côté.
+
+## Ce qui a été ajouté au module pur (les deux copies, à l'octet)
+
+| ajout | ce qu'il décide |
+|---|---|
+| `PAYS_ISO` | **249 codes** ISO 3166-1 alpha-2 attribués, triés, sans doublon. Une liste de **codes** : les noms viennent du système |
+| `sansAccents` | la réduction à ce qui se compare — « cote » doit trouver la Côte d'Ivoire |
+| `paysQuiCorrespondent` | le filtre et l'ordre, **résolveur de nom et comparateur injectés** (le module n'a pas d'`Intl`) |
+| `champsDuFormulaire` | quels champs s'affichent : le **genre** décide de la rue, le **pays** décide du code postal |
+| `GENRES_DE_LIEU` | l'énumération, enfin **déclarée une fois** |
+| `adresseEnUneLigneLocalisee` | la ligne affichée, pays **en toutes lettres** |
+
+**`GENRES_DE_LIEU` a trouvé un écart en naissant** : l'union était écrite dans
+le composant du téléphone **et** dans celui du site, et celle du site connaissait
+**trois** valeurs sur quatre — `adresses` (le lieu d'échange, D233) n'y figurait
+pas, alors que le relais et le téléphone le servent.
+
+> **Deux unions littérales d'une même énumération sont deux énumérations, et la
+> seconde prend du retard sans le dire.**
+
+## Les deux écrans, un par front — et deux gestes différents
+
+| | téléphone | site |
+|---|---|---|
+| le formulaire | `components/saisie-manuelle-adresse.tsx` | `components/search/SaisieManuelleDuLieu.tsx` |
+| le pays | liste **cherchable** (le relais peut être muet : on ne va pas chercher une liste de pays sur le réseau) | **`<select>` natif** |
+| la porte | pied de `FlatList` | pied de la liste déroulante |
+| les mots | espace `adresse` (nouveau), traduits **par le composant** | `common.places`, déjà traduit par le composant |
+
+Le `<select>` est un choix, pas une facilité : il se cherche au clavier dans
+tous les navigateurs, s'annonce correctement aux lecteurs d'écran, et sur un
+téléphone c'est le sélecteur du système qui s'ouvre. *Même règle, même liste de
+codes, geste de la plateforme* — doctrine A207/D143, celle qui avait fait
+préférer un pas-à-pas de 44 pt à la glissière du site pour le poids d'un colis
+(D101).
+
+**La porte est en PIED de liste, pas dans le composant de liste vide.**
+`ListEmptyComponent` ne s'affiche que sur une liste vide ; or la bonne adresse
+manque le plus souvent d'une liste qui **n'est pas** vide — c'est même le cas
+ordinaire d'un lieu d'échange.
+
+## Ce que le lot n'a pas confondu
+
+`accepteLaSaisieLibre={false}` **reste faux** sur l'écran d'alerte : du texte nu
+n'y est toujours pas recevable. La saisie manuelle y est pourtant offerte, parce
+qu'elle rend un code ISO **choisi**. Deux portes, deux régimes, un seul écran —
+et c'est pour cela que le mode manuel ne passe **pas** par la prop existante.
+
+> **Une prop dont le nom laisse croire qu'elle gouverne les deux est un piège
+> pour le prochain lecteur.**
+
+Une fiche l'épingle **structurellement** : le bloc de la porte ne doit pas
+contenir la chaîne `accepteLaSaisieLibre`.
+
+## Les quatre écarts trouvés en chemin, et ce qu'on en a fait
+
+| # | écart | mesuré | traité |
+|---|---|---|---|
+| ① | **« Aucun lieu ne correspond » n'était JAMAIS affiché sur le site** : `shouldShowDropdown = open && (items.length > 0 \|\| indisponible)` **fermait** la liste sur une recherche sans résultat | la condition, lue | **corrigé** — D247 avait séparé « pas pu demander » de « rien trouvé » puis n'avait donné de voix qu'au premier |
+| ② | **`aria-label="Effacer"` écrit en dur** dans un composant qui traduit par ailleurs | 1 occurrence | **corrigé**, et la famille **comptée** : **12** noms accessibles littéraux sur le site, dont **dix en anglais** et deux en français. Plafond posé à 11, il ne peut que descendre |
+| ③ | **`PlaceInfo` est une copie de `PlaceDetails`**, tenue à jour par un commentaire (« IMPORTANT: doit rester compatible ») | 2 types, 12 champs, **aucun écart aujourd'hui** | **gardé** par une fiche qui compare les deux déclarations champ par champ. C'est aussi pourquoi ce lot n'a **pas** ajouté de champ au type : il aurait cassé en silence la compatibilité que ce commentaire affirme |
+| ④ | `profil/lieu.tsx` **recopiait la forme** de `VilleSaisie` au lieu d'employer le type | 1 occurrence | **corrigé** — et c'est `tsc` qui l'a dit à la première lecture, la copie ignorant le champ qui venait d'être ajouté |
+
+## Le pays : une liste de codes, pas de noms
+
+Le dépôt portait déjà **trois** listes de pays, et le lot ne les fond pas :
+
+| liste | taille | ce qu'elle porte |
+|---|---|---|
+| `PAYS_ISO` (ce lot) | **249** | l'identité seule — le nom vient d'`Intl.DisplayNames` |
+| `PhoneInput.tsx` (site) | **182** | indicatif + **nom français en dur** + drapeau + exemple |
+| `phone-prefixes.ts` (téléphone) | **20** | indicatif + libellé FR et EN |
+
+Une fiche confronte les trois **sans les fondre** : tout code d'une liste
+d'indicatifs doit exister dans `PAYS_ISO`. Mesuré le 07/12 : **zéro écart**.
+*Un balayage qui ne trouve rien le jour où on l'écrit vaut d'être écrit quand
+même* (A224 lot 3) — il garde la liste le jour où quelqu'un ajoutera un pays.
+
+**Dette nommée, non traitée** : les 182 noms de pays français en dur de
+`PhoneInput.tsx` sont servis tels quels à un visiteur anglophone, et les deux
+fronts ne proposent pas les mêmes pays (182 contre 20). C'est un lot à part.
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| `adresse-saisie.spec.ts` (téléphone) | 31 | **48** |
+| `adresse-saisie.spec.ts` (site) | 10 | **18** |
+| `ladresse-se-tape.spec.ts` (téléphone, **neuf**) | — | **24** |
+| `ladresse-se-tape-sur-le-site.spec.ts` (**neuf**) | — | **17** |
+| dépendances ajoutées | | **0** |
+| contre-essais joués | | **6** (3 par front), tous rouges au moment voulu |
+
+## Dette NOMMÉE, non corrigée
+
+| dette | ce qui a été mesuré |
+|---|---|
+| **le lot 4** du chantier « adresses » | les écrans **adoptent** le composant : lieu d'échange, profil, alertes, adresse principale du Voyageur. `VilleSaisie.adresse` est le champ par lequel il passera |
+| **`PhoneInput.tsx`** | 182 noms de pays français en dur, dans un composant ; et 182 contre 20 pays entre les deux fronts |
+| **dix noms accessibles littéraux** | dont dix en anglais sur un produit francophone — comptés, plafonnés, non corrigés |
+| **les textes de `CityPicker`** | les cinq phrases historiques sont toujours passées par les cinq appelants, alors que celles de ce lot sont traduites par le composant. L'asymétrie est **nommée** dans le code |
+| ~~**aucun écran n'a été VU**~~ — **DETTE FERMÉE le 09/12/2026** | elle a été payée en recette sur un iPhone physique, et **elle a trouvé un défaut dès le premier regard** : voir « D250 bis » ci-dessous. *Un correctif d'interface non regardé n'est pas un correctif, c'est une hypothèse déployée* (D107) — et la démonstration a pris trois minutes |
+
+# D250 bis — La porte se lit dans les deux régimes (recette iPhone) — 09/12/2026
+
+## Le constat, et comment il est arrivé
+
+Le lot D250 a été livré avec une dette nommée : **aucun écran n'avait été vu**,
+ni sur un appareil ni dans un navigateur. La recette du 09/12 l'a payée, sur un
+iPhone physique via Expo Go — et le premier retour a été : « la saisie manuelle
+ne s'affiche pas ».
+
+Le diagnostic a suivi la doctrine D102, c'est-à-dire **sans rien supposer du
+code source** :
+
+```sh
+# Ce que le TÉLÉPHONE a reçu, pas ce que le typecheck pense
+curl -s "http://127.0.0.1:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&…" -o bundle.js
+grep -c SaisieManuelleAdresse bundle.js            # → 7
+grep -o '[A-Za-z_$]*\.offrirLaSaisieManuelle' b.js # → _libAdresseSaisie.offrirLaSaisieManuelle
+```
+
+Le code était **servi et correctement lié** : ni cache Metro, ni fichier oublié.
+La question suivante a donc été posée à l'écran, pas au code — et la réponse est
+arrivée en une phrase : *« la phrase "Adresse introuvable ?" apparaît »*.
+
+**C'est ce qui a tranché.** Les deux régimes sortent du MÊME pied de liste :
+
+```tsx
+// apps/mobile/src/components/city-picker.tsx
+ListFooterComponent={
+  offrirLaSaisieManuelle(etat) ? (
+    <View>
+      {misEnAvant ? <ThemedText …>{tAdresse('questionIntrouvable')}</ThemedText> : null}
+      <Pressable …>{/* la porte */}</Pressable>
+    </View>
+  ) : undefined
+}
+```
+
+Il n'existe **aucun chemin** où la phrase est rendue et le bouton absent. Donc
+le bouton était là depuis le début, au repos comme en avant — et il n'avait pas
+été vu. *Quand deux états sortent du même composant, « l'un s'affiche et l'autre
+non » n'est pas une question de rendu : c'est une question de seuil.*
+
+## Le défaut
+
+Au repos, le libellé était rendu **au poids d'un indice** :
+
+```tsx
+type={misEnAvant ? 'default' : 'small'}
+themeColor={misEnAvant ? 'text' : 'textSecondary'}
+```
+
+C'est le symétrique exact de deux défauts que ce dépôt a déjà nommés — **D99 5C**
+(« un pays écrit à la taille de la ville ne diffère que par la couleur, ce qui
+n'est pas une hiérarchie ») et **D103** (un indice au poids de la valeur). Ici
+l'inverse : *une action qui ne se distingue de rien que par sa discrétion passe
+sous le seuil du regard.*
+
+## Le remède, et pourquoi il ne casse pas D240 ②
+
+| front | avant (au repos) | après |
+|---|---|---|
+| téléphone | `small` + `textSecondary` | `smallBold` + couleur de texte pleine |
+| site | `text-sm text-slate-500` | `text-sm font-semibold text-slate-900` |
+
+Le libellé prend le poids d'une **suggestion** (`styles.suggestionMain` côté
+téléphone, le titre d'une proposition côté site). Ce qui distingue les deux
+régimes devient donc **ce qui DÉSIGNE la porte** — la question au-dessus, la
+pastille teintée, la couleur d'accent — et non la lisibilité du libellé.
+
+D240 ② (*une invitation permanente n'est plus une invitation, c'est un deuxième
+bouton*) **tient** : l'invitation reste discrète, elle n'est plus illisible. La
+discrétion se joue sur l'emphase, pas sur le contraste du texte.
+
+## Le jumeau, compté avant d'être corrigé
+
+Le site portait **le même défaut écrit avec d'autres mots** : `text-slate-500`
+au lieu de `textSecondary`. Il n'aurait pas été trouvé en cherchant la chaîne du
+téléphone.
+
+> *Après avoir corrigé un écran, on COMPTE ses jumeaux* — D97, D103, et A224
+> lot 4 qui en avait trouvé **quatre** copies de `getInitials`. Corriger un seul
+> front aurait recréé l'écart que ce lot venait de combler.
+
+## Les fiches : des propriétés, pas un style
+
+Trois fiches par front (`D250 bis` dans les deux `.spec.ts` du lot). Elles
+n'épinglent **pas** le style du jour — il changerait et elles rougiraient pour
+rien, défaut nommé par D98 — mais deux propriétés :
+
+1. le libellé n'est **jamais** rendu au poids d'un indice (aucun traitement
+   « secondaire » dans la région de la porte) ;
+2. les deux régimes restent **distincts** par ce qui désigne la porte.
+
+Côté site, les deux branches du ternaire de classes sont lues **telles quelles**
+et comparées, plutôt que cherchées une par une :
+
+```ts
+const ternaire = bloc.match(/misEnAvant[\s\S]{0,40}\?\s*("[^"]*")[\s\S]{0,20}:\s*("[^"]*")/);
+expect(ternaire).not.toBeNull();
+expect(auRepos).toContain('font-semibold');
+expect(auRepos).not.toContain('text-slate-500');
+```
+
+Chaque fiche prouve d'abord **qu'elle lit la bonne région** (`expect(debut)
+.toBeGreaterThanOrEqual(0)` puis une assertion sur le contenu) : *un `slice`
+dont on ne vérifie pas les bornes est un `expect` sur du vide* — D98, repayé par
+D247.
+
+## Contre-essais joués
+
+| injection | résultat |
+|---|---|
+| téléphone : retour à `themeColor={misEnAvant ? 'text' : 'textSecondary'}` | **1 fiche rouge** sur 27 |
+| site : retour à `text-sm text-slate-500 …` | **1 fiche rouge** sur 20 |
+
+Une seule fiche rougit de chaque côté : la garde vise juste et **ne déborde
+pas**. *Un contre-essai n'est pas une formalité : c'est la seule chose qui
+distingue une fiche d'une décoration.*
+
+## Chiffres — MESURÉS (sans cache)
+
+| | avant | après |
+|---|---|---|
+| `ladresse-se-tape.spec.ts` (téléphone) | 24 | **27** |
+| `ladresse-se-tape-sur-le-site.spec.ts` | 17 | **20** |
+| fichiers de produit touchés | | **2** (un par front) |
+| dépendances ajoutées | | **0** |
+
+## Dette NOMMÉE, non corrigée
+
+| dette | ce qui a été mesuré |
+|---|---|
+| **sur le site, l'état de repos n'existe pas** | `shouldShowDropdown = open && (items.length > 0 \|\| indisponible \|\| etat === "aucun" \|\| modeManuel)` : sur un champ vide la liste ne s'ouvre pas, donc `offrirLaSaisieManuelle("repos")` rend `true` et **le site ne le demande jamais**. Ouvrir une liste déroulante ne contenant que la porte serait un changement de PRODUIT, pas une correction de lisibilité — arbitrage laissé ouvert, la porte apparaît dès qu'il y a quelque chose à montrer |
+| **les trois autres écrans du téléphone** | seul un écran a été regardé en recette. Les quatre autres montages partagent le composant, donc la correction les suit **par construction** — mais ils n'ont pas été vus, et c'est exactement la dette que ce lot-ci vient de fermer sur le premier |

@@ -237,6 +237,27 @@
     "notFound": "Cet élément est introuvable : il n'existe plus ou n'est plus visible."
   },
   "places": {
-    "unavailable": "La recherche de lieux est indisponible. Tu peux saisir le lieu à la main."
+    "unavailable": "La recherche de lieux est indisponible. Tu peux saisir le lieu à la main.",
+    "noResult": "Aucun lieu ne correspond à cette recherche.",
+    "notFound": "Adresse introuvable ?",
+    "manual": "Saisir l'adresse à la main",
+    "clear": "Effacer la saisie",
+    "choose": "Choisir le pays",
+    "optional": "facultatif",
+    "use": "Utiliser cette adresse",
+    "missing": "Il manque : {fields}",
+    "fields": {
+      "streetLine1": "Rue",
+      "complement": "Complément",
+      "postalCode": "Code postal",
+      "city": "Ville",
+      "countryCode": "Pays"
+    },
+    "hints": {
+      "streetLine1": "20 boulevard Diderot",
+      "complement": "Bâtiment, étage, code d'accès",
+      "postalCode": "75012",
+      "city": "Paris"
+    }
   }
 }

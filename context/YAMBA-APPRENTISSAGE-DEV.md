@@ -39474,3 +39474,280 @@ le balayage trouve quelque chose (`expect(catalogueMD.length).toBeGreaterThan(30
   raison pour laquelle elles n'ont pas vu celle-ci.
 - D105 : le type interdit ce qu'un commentaire demanderait.
 - D186 : le recensement des teintes, qui a rougi sur ce lot le jour même.
+
+# D250 — Brancher une règle que personne n'importait, et la regarder ensuite
+
+> Chapitre du lot `feat/ladresse-se-tape-a-lecran` (lot 2b du chantier
+> « adresses »), **et de son correctif D250 bis**, trouvé en recette sur un
+> iPhone trois minutes après la première ouverture d'écran.
+>
+> La technique : un module pur partagé entre deux fronts, un pied de liste
+> `FlatList`, les noms de pays servis par le système, et des fiches qui lisent
+> des composants au `readFileSync`. **La leçon est ailleurs** : un module gardé
+> par quarante et une fiches et importé par personne, puis une porte parfaitement
+> rendue que l'œil ne voyait pas.
+
+## 1. Le constat se compte, il ne se lit pas
+
+D240 avait écrit la règle des deux modes de saisie : `adresse-saisie.ts`,
+**358 lignes**, dupliqué à l'octet entre les deux fronts, **41 fiches**. Du beau
+travail. La première commande du lot a été celle-ci :
+
+```sh
+grep -rn "adresse-saisie" apps/*/src
+# → apps/mobile/src/lib/adresse-saisie.spec.ts
+# → apps/user-ui/src/lib/adresse-saisie.spec.ts
+# → deux lignes de commentaire
+```
+
+**Zéro importeur hors des fiches.** Quarante et une fiches qui gardent une règle
+qu'aucun écran n'exerce ne gardent rien : elles certifient qu'un module est
+d'accord avec lui-même.
+
+> **Une source de vérité qu'on n'importe pas est un commentaire** (D110). Ici en
+> pire : D110 avait au moins deux usages.
+
+**Technique générale** : avant d'ajouter une règle à un module partagé, compter
+ses importeurs. `grep -rn "<module>" apps/*/src` et retirer mentalement les
+`.spec.ts` — ce qui reste est le vrai périmètre d'application.
+
+## 2. `ListFooterComponent` plutôt que `ListEmptyComponent`
+
+Le réflexe, pour une porte de secours, est le composant de liste vide. Il est
+faux :
+
+```tsx
+// apps/mobile/src/components/city-picker.tsx
+ListEmptyComponent={…}   // ne s'affiche QUE sur une liste vide
+ListFooterComponent={…}  // s'affiche AUSSI sous des suggestions   ← la porte
+```
+
+La bonne adresse peut manquer d'une liste qui **n'est pas** vide — c'est même le
+cas le plus fréquent pour un lieu d'échange, où Google propose trois rues
+voisines mais pas la bonne.
+
+> **Un recours placé dans le composant de liste vide ne secourt que l'absence de
+> résultats, pas l'absence du BON résultat.**
+
+## 3. Une règle à deux étages : offrir, et désigner
+
+Le module ne rend pas un booléen, il en rend **deux**, et c'est la clé du lot :
+
+```ts
+// apps/mobile/src/lib/adresse-saisie.ts
+export function offrirLaSaisieManuelle(etat: EtatDeLAutocompletion): boolean {
+  return etat !== 'charge';          // presque toujours
+}
+export function mettreEnAvantLaSaisieManuelle(etat: EtatDeLAutocompletion): boolean {
+  return etat === 'aucun' || etat === 'indisponible';   // seulement quand la question se pose
+}
+```
+
+Pourquoi deux fonctions plutôt qu'une ? Parce que *une porte qui n'apparaît
+qu'en cas de panne se cherche au mauvais moment*, et que *une invitation
+permanente n'est plus une invitation, c'est un deuxième bouton* (D240 ②). Les
+deux phrases sont vraies **en même temps** ; une seule fonction aurait obligé à
+choisir.
+
+**Concept général** : quand deux contraintes opposées portent sur le même
+élément, elles ne se résolvent pas par un compromis mais par **deux décisions
+séparées** — ici *existe-t-elle ?* et *la désigne-t-on ?*
+
+## 4. Les cinq états, et pourquoi une fiche les compte
+
+```ts
+const etat: EtatDeLAutocompletion = !typing ? 'repos'
+  : loading ? 'charge'
+  : !available ? 'indisponible'
+  : suggestions.length > 0 ? 'resultats'
+  : 'aucun';
+```
+
+Une fiche vérifie que l'écran **produit les cinq valeurs** du module :
+
+```ts
+for (const valeur of ["'repos'", "'charge'", "'resultats'", "'aucun'", "'indisponible'"]) {
+  expect(PICKER_NU).toContain(valeur);
+}
+```
+
+Sans elle, un état que l'écran ne sait pas fabriquer rendrait une branche de la
+règle **inatteignable** : vraie, testée, et jamais évaluée en production. C'est
+le défaut que D100 a payé sur `sort` (une valeur présente au contrat, absente
+des deux interfaces).
+
+## 5. Le pays vient du système, jamais d'un dictionnaire
+
+```ts
+// apps/mobile/src/lib/country-name.ts — doctrine D140
+countryName('CI', 'en')  // → "Côte d'Ivoire" (Intl.DisplayNames)
+```
+
+Trois conséquences, toutes voulues : aucun dictionnaire à maintenir, aucun pays
+écrit dans la mauvaise langue, et **un pays dont le nom est inconnu du système
+n'est pas proposé** plutôt que proposé sous son code — *« CG » n'aide personne,
+l'absence est plus honnête*.
+
+La recherche du sélecteur est **insensible aux accents** : sans ça, « cote » ne
+trouve pas la Côte d'Ivoire, et le neuvième corridor du produit se tape avec un
+clavier qu'on n'a pas.
+
+**Écarté volontairement** : un ordre préférentiel (la France et les corridors en
+tête). *Un ordre « par popularité » est une hypothèse déguisée en service* — et
+la liste est triée par **nom localisé**, donc son ordre change avec la langue,
+ce qu'aucune liste figée ne peut suivre.
+
+## 6. Des fiches qui lisent un composant sans l'importer
+
+Le harnais du téléphone est en `testEnvironment: node` et **ne rend aucun
+composant** (frontière A223/A224). Pour garder une règle d'écran, on lit donc le
+fichier :
+
+```ts
+const PICKER = readFileSync(join(SRC, 'components', 'city-picker.tsx'), 'utf8');
+const PICKER_NU = PICKER.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+```
+
+Deux pièges, tous deux déjà payés par ce dépôt :
+
+**① Dépouiller les commentaires est obligatoire.** Cinq commentaires du fichier
+citent les noms qu'on cherche, pour les expliquer. Une fiche qui ne les retire
+pas se félicite d'une règle écrite dans une phrase. *On vise un usage, jamais
+une orthographe* — et un détecteur contient souvent ce qu'il cherche (A224 lot 5,
+A225, A226).
+
+**② Une tranche prouve ses bornes.**
+
+```ts
+const debut = PICKER_NU.indexOf('ListFooterComponent=');
+expect(debut).toBeGreaterThanOrEqual(0);        // sans cette ligne…
+const pied = PICKER_NU.slice(debut, debut + 1400);
+expect(pied).toContain("tAdresse('porte')");    // …et sans celle-ci
+```
+
+`indexOf` rend `-1` quand il ne trouve rien, et `slice(-1, 1399)` rend une
+chaîne **vide** — qui satisfait tous les `not.toContain` du monde. C'est le
+défaut de D98, repayé par D247. Dans ce lot, la fenêtre du site a réellement
+rougi : 900 caractères s'arrêtaient juste avant le libellé, mangés par les
+classes Tailwind.
+
+## 7. D250 bis — l'écran qu'on n'a pas regardé
+
+Le lot a été livré avec une dette écrite noir sur blanc : **aucun écran n'a été
+vu**. Elle a été payée le lendemain, sur un iPhone physique, et le premier
+retour fut : *« la saisie manuelle ne s'affiche pas »*.
+
+### 7.1 Lire le bundle, pas le code source
+
+Le premier réflexe correct n'est pas de relire le composant, c'est de demander
+**ce que l'appareil a reçu** (doctrine D102) :
+
+```sh
+curl -s "http://127.0.0.1:8081/node_modules/expo-router/entry.bundle?platform=ios&dev=true&…" -o bundle.js
+grep -c SaisieManuelleAdresse bundle.js              # → 7   : le code est là
+grep -o '[A-Za-z_$]*\.offrirLaSaisieManuelle' bundle.js
+# → _libAdresseSaisie.offrirLaSaisieManuelle          : et il est LIÉ
+```
+
+Pourquoi le préfixe et non le suffixe ? Parce qu'un `grep 'X.map('` matche aussi
+le `_m.X.map(` correctement lié, et a déjà induit en erreur (D102). **Le
+contrôle qui tranche est le bundle servi, pas le typecheck** : un alias ajouté à
+chaud donne « Unable to resolve » sur l'appareil avec un typecheck vert.
+
+### 7.2 La question qui a tout réglé tenait en une phrase
+
+Plutôt que de chercher, j'ai demandé **ce qui était à l'écran**. Réponse : « la
+phrase "Adresse introuvable ?" apparaît ».
+
+Or les deux régimes sortent du **même** pied de liste : la question est un
+`misEnAvant ? … : null` **à l'intérieur** du bloc qui contient le bouton. Il
+n'existe aucun chemin où la phrase est rendue et le bouton absent.
+
+> **Quand deux états sortent du même composant, « l'un s'affiche et l'autre
+> non » n'est pas un problème de rendu : c'est un problème de seuil.** Le bouton
+> était là depuis le début. Il n'avait pas été vu.
+
+### 7.3 Le défaut, et sa famille
+
+```tsx
+type={misEnAvant ? 'default' : 'small'}
+themeColor={misEnAvant ? 'text' : 'textSecondary'}   // ← au repos : un INDICE
+```
+
+C'est le symétrique de **D99 5C** (« un pays écrit à la taille de la ville ne
+diffère que par la couleur, ce qui n'est pas une hiérarchie ») et de **D103** (un
+indice au poids de la valeur).
+
+> **Une action qui ne se distingue de rien que par sa discrétion passe sous le
+> seuil du regard.**
+
+Le remède ne supprime pas la discrétion, il **déplace ce qui la porte** : le
+libellé prend le poids d'une suggestion dans les deux cas, et l'emphase passe
+par ce qui **désigne** la porte — la question, la pastille teintée, la couleur
+d'accent.
+
+### 7.4 Compter les jumeaux, pas chercher LE jumeau
+
+Le site portait le même défaut, **écrit avec d'autres mots** :
+
+| front | la même idée, deux orthographes |
+|---|---|
+| téléphone | `themeColor="textSecondary"` |
+| site | `className="text-slate-500"` |
+
+Chercher la chaîne du téléphone dans le site n'aurait **rien** trouvé. C'est la
+leçon de D97, D103 et surtout d'A224 lot 4, qui a découvert **quatre** copies du
+même défaut de `getInitials` : *« grep ton jumeau » contient un singulier
+tacite — ne cherche pas LE jumeau, COMPTE les copies.*
+
+### 7.5 Épingler une propriété, pas un style
+
+Une fiche qui aurait figé `themeColor="text"` rougirait au prochain changement
+d'effet, pour rien. D98 l'a payé : l'effet d'interface a changé cinq fois en un
+jour. Les trois fiches visent donc :
+
+```ts
+expect(PIED).not.toContain('textSecondary');   // ① pas le poids d'un indice
+expect(PIED).toContain('questionIntrouvable'); // ② les deux régimes subsistent
+expect([...PIED.matchAll(/misEnAvant/g)].length).toBeGreaterThanOrEqual(3);
+```
+
+Côté site, les **deux branches du ternaire** sont extraites et comparées, ce qui
+dit la propriété en une fois :
+
+```ts
+const ternaire = bloc.match(/misEnAvant[\s\S]{0,40}\?\s*("[^"]*")[\s\S]{0,20}:\s*("[^"]*")/);
+expect(ternaire).not.toBeNull();          // la borne se prouve
+expect(auRepos).toContain('font-semibold');
+expect(auRepos).not.toContain('text-slate-500');
+```
+
+### 7.6 Le contre-essai, et ce qu'il prouve de PLUS
+
+En réinjectant l'ancien traitement sur chaque front : **une seule fiche rouge de
+chaque côté** (1/27 et 1/20).
+
+Ce chiffre dit deux choses, pas une : que la garde **s'applique** (elle rougit),
+et qu'elle **ne déborde pas** (une seule). Une injection qui rougit six fiches
+signale une garde qui mesure autre chose que ce qu'elle annonce — c'est
+exactement la correction « trop large » payée dans #585.
+
+> *Un contre-essai n'est pas une formalité : c'est la seule chose qui distingue
+> une fiche d'une décoration.* Et son **compte** est aussi informatif que sa
+> couleur.
+
+## 8. Pour aller plus loin
+
+- **`Intl.DisplayNames`** — MDN, et la raison du choix dans
+  `apps/mobile/src/lib/country-name.ts` : la liste des pays est une liste de
+  **codes**, les noms sont une projection.
+- **`FlatList`** — `ListFooterComponent`, `ListEmptyComponent`,
+  `onScrollToIndexFailed` : lire la documentation versionnée d'Expo (cf.
+  `apps/mobile/AGENTS.md`), pas sa mémoire.
+- **Les frontières de harnais** : `apps/mobile/jest.config.ts` et
+  `apps/user-ui/jest.config.ts` (`testEnvironment: node`, aucun rendu). Quand
+  une règle mérite une fiche, elle **sort** de l'écran — c'est arrivé quatre
+  fois : `tunnel.ts` (D93), `search-facets.ts` (D100), `parcel-weight.ts`
+  (D101), `back-affordance.ts` (D105).
+- **Ce qui a trouvé les défauts de ce chantier** : un `grep` d'importeurs, un
+  bundle lu, un écran regardé. *Aucun n'a été trouvé en relisant du code.*

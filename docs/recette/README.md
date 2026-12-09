@@ -1,8 +1,10 @@
 # Cahiers de recette
 
-**Cinq** cahiers de bout en bout. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
+**Six** cahiers de bout en bout. Chacun est autonome : prérequis, conventions, scénarios détaillés, tableau de consignation, critères de sortie.
 
 Les quatre premiers datent de **septembre 2026** et ont été écrits avant l'ouverture du chantier mobile ; le cinquième, de **décembre 2026**, est le premier à couvrir une fonctionnalité sur les **trois** surfaces à la fois.
+
+Le sixième, du **09/12/2026**, est le premier à être écrit **pendant** une recette plutôt qu'avant : sept de ses scénarios étaient déjà joués à sa rédaction, et l'un d'eux avait trouvé une anomalie. *Un cahier écrit après le premier regard sait où regarder.*
 
 | # | Cahier | Public | Scénarios | Fichier |
 |---|---|---|---|---|
@@ -11,6 +13,7 @@ Les quatre premiers datent de **septembre 2026** et ont été écrits avant l'ou
 | 3 | API — sans navigateur | développeur, intégrateur | 146 | `RECETTE-03-API.md` |
 | 4 | Tâches planifiées, relais, consommateurs | développeur, exploitation | 90 | `RECETTE-04-CRONS.md` |
 | 5 | **Accusés de lecture** — deux comptes, deux appareils | testeur produit | 40 | `RECETTE-05-ACCUSES-DE-LECTURE.md` |
+| 6 | **Adresses tapées à la main** — les deux fronts | testeur produit | 43 | `RECETTE-06-ADRESSES-A-LA-MAIN.md` |
 
 ## Ordre conseillé
 
@@ -19,6 +22,7 @@ Les quatre premiers datent de **septembre 2026** et ont été écrits avant l'ou
 3. **Admin**, qui suppose des données créées par les deux précédents (un litige, un signalement, un versement).
 4. **Crons** : plusieurs tâches n'ont d'objet que sur des deals déjà avancés.
 5. **Accusés de lecture** (04/12/2026) : il suppose un deal **accepté**, donc un fil ouvert — jouable dès que le Web a créé ce deal. **Il exige deux comptes ET deux appareils**, ce qui en fait le seul cahier qu'on ne peut pas jouer seul devant un écran : un accusé est par nature une information qu'un membre produit et qu'un autre lit.
+6. **Adresses tapées à la main** (09/12/2026) : jouable **en premier** si on veut, il ne dépend d'aucune donnée créée ailleurs — un champ de ville suffit. Sa particularité est son § 2.3 : six de ses scénarios exigent que la recherche de lieux soit **indisponible**, ce qui s'obtient en relançant `trip-service` sans sa clé Google. *« Indisponible » n'est pas « aucun résultat », et un scénario joué dans le mauvais régime ne prouve rien.*
 
 ## Prérequis communs
 
