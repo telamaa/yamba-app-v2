@@ -399,3 +399,49 @@ cloisonnement par identifiant d'utilisateur, écarté au profit d'un effacement 
 | Date | Auteur | Changement |
 |---|---|---|
 | 2026-12-09 | Arbitrages utilisateur | R00.5 → cloisonner · R14.1 → corriger · R15.5/R12 → partir de l'existant · ordre : R16.1 puis R15.1 |
+
+---
+
+## R18 — Au rechargement de l'app, l'écran de connexion s'affiche alors que la session est VIVANTE
+
+**Retour du 09/12/2026, iPhone physique, Expo Go.** Mot pour mot :
+
+> *« Quand je recharge l'appli sur mon iPhone il me propose de me connecter, ce que je ne
+> fais pas, mais pourtant je reste connecté à la précédente session. »*
+
+**Ce que ça dit, et c'est la partie importante** : l'app propose une connexion **dont elle
+n'a pas besoin**. Les deux faits coexistent — l'écran de connexion s'affiche, **et** la
+session précédente est bien là. Donc ce n'est pas une session perdue : c'est une **décision
+d'affichage prise avant de savoir**.
+
+- R18.1 Reproduire : rechargement Expo, fermeture / réouverture de l'app, retour
+  d'arrière-plan après plusieurs minutes. Dire lesquels affichent l'écran.
+- R18.2 Déterminer **l'ordre réel** : le trousseau (`SecureStore`) répond de façon
+  **asynchrone**, et le premier rendu a lieu avant. Mesurer si l'écran de connexion est
+  affiché parce que `status` vaut « déconnecté » par **défaut** plutôt que « je ne sais pas
+  encore ».
+- R18.3 Introduire un état **« en cours de détermination »** distinct de « déconnecté », et
+  n'router que sur une réponse. *Un état par défaut qui ressemble à une réponse est un
+  mensonge au premier rendu.*
+- R18.4 Vérifier le **jumeau du site** : même question pour `SessionExpiredGate` et le
+  premier rendu côté navigateur.
+- R18.5 Fiche de non-régression : aucune route d'authentification n'est décidée tant que la
+  session est indéterminée.
+- R18.6 Et le cas inverse, à ne pas casser : une session réellement expirée doit **toujours**
+  mener à l'écran de connexion, sans attente perceptible.
+
+> **Lien avec R00** : c'est la même famille que le P0 — *une décision prise avant de savoir
+> qui est là*. R00.2 a montré que le serveur ne fautait pas ; ici non plus, c'est le client
+> qui conclut trop tôt.
+
+### Suivi
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ➖ | — | ⬜ | **tout** : R18.1 à R18.6. Aucune ligne écrite — ce point vient d'être reçu |
+
+## Journal (suite)
+
+| Date | Auteur | Changement |
+|---|---|---|
+| 2026-12-09 | Retour utilisateur | **R18** ajouté : l'écran de connexion s'affiche au rechargement alors que la session est vivante |
