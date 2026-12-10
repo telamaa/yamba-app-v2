@@ -43789,3 +43789,107 @@ calcul.
 | contre-essais joués | **4**, un défaut à la fois |
 | écart de prix que le silence coûtait | **−10 % à +5 %** selon le corridor |
 | appel de géocodage ajouté | **0**, et une fiche l'interdit |
+
+---
+
+# D265 — Quatre points, et ce qu'on trouve en comptant (R02.C3 / R07.3 / R02.C2 / R12) — 10/12/2026
+
+## R02.C3 — l'exemple du point était périmé
+
+Le backlog cite « « Voyageurs suivis » = Favoris → Voyageurs ». Mesuré sur les deux fronts :
+
+| | Favoris | Alertes | Voyageurs |
+|---|---|---|---|
+| **mobile** | \multicolumn — **trois segments d'un seul écran** (`Trajets · Alertes · Voyageurs`) | | |
+| **site** | `dashboard/favorites` (trajets seuls) | `dashboard/saved-routes` | `dashboard/following` |
+
+**Le mobile a déjà fusionné.** Il n'existe donc aucun doublon à supprimer : il existe une
+**divergence entre les deux fronts**, et c'est un arbitrage de produit — une barre latérale de
+bureau peut porter trois entrées là où un téléphone ne le peut pas.
+
+> *Deux fronts qui divergent ne sont pas forcément deux fronts dont l'un a tort.*
+
+## Le seul vrai doublon était du code mort, et ça se prouve
+
+`dashboard/[section]/page.tsx` résout n'importe quel segment de la navigation. Mais **en App
+Router, un segment statique l'emporte sur un segment dynamique** :
+
+```
+dashboard/trips/page.tsx          → MyTripsList      ← sert /dashboard/trips
+dashboard/[section] + case "trips" → MyTrips          ← atteignable par AUCUNE URL
+```
+
+Prouvé par les importeurs, pas supposé :
+
+```sh
+grep -rl "DashboardSectionRenderer"  # → rendu uniquement par [section]/page.tsx
+grep -rl "from .*/MyTrips\""          # → importé uniquement par le renderer
+```
+
+La branche et son enveloppeur (17 lignes) sont retirés. **Rien de visible ne change.**
+
+Reste un arbitrage nommé : `MyTripsList` et `TripsClient` revendiquent tous deux « mes
+trajets », le second ne servant plus que l'aperçu de développement.
+
+## L'inventaire se JOUE, il ne se rédige pas
+
+Un inventaire écrit dans un document est périmé à la route suivante, **en silence**.
+`recensement-des-routes.spec.ts` balaie `src/app/[locale]`, et chaque route doit être :
+
+1. **une section atteinte par la navigation** — lue dans `NAV_GROUPS`, avec la règle même du
+   produit (`item.slug ?? item.key`) ;
+2. **une route paramétrée** — on y arrive depuis une liste, par construction ;
+3. **citée quelque part** dans le code du site ;
+4. ou **nommée avec sa raison**, de plus de quarante caractères.
+
+Douze routes sont dans le quatrième cas, et leur raison est écrite : cinq aperçus de
+développement, deux pages de diagnostic d'erreur, le retour de Stripe (**on y arrive depuis
+l'extérieur**), deux pages d'atterrissage « devenir », la cible de partage, l'attrape-tout.
+
+### Le détecteur a été faux d'abord, et c'est dit
+
+Sa première version cherchait des `href` littéraux et déclarait `dashboard/following`
+orpheline — alors que la navigation **fabrique** ses URL depuis la configuration.
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par l'éteindre*
+> (D110). Septième fois dans ce dépôt, deuxième fois à l'intérieur du détecteur.
+
+## R07.3 — une incohérence de charte se COMPTE
+
+```sh
+grep -rhoE "alertes? (trajet|de route)|( trip| route) alerts?" …/messages | sort | uniq -c
+  1 alertes de route     1 route alerts      # mobile
+  1 alertes trajet       1 trip alerts       # site
+```
+
+**Quatre tournures, une par front et par langue**, pour un seul concept. Le produit nomme un
+trajet « trajet » partout ; « route » est un identifiant de code (`savedRoutes`,
+`ROUTE_ALERT_LIMIT`), pas un mot du produit. Le mobile s'aligne → **deux tournures, une par
+langue**.
+
+## R02.C2 et R12 — vérifiés, pas réécrits
+
+| | mesure |
+|---|---|
+| **R02.C2** | `BlocDeReglages` / `RangeeDeChoix` : **18 emplois** dans le seul écran de réglages, et **16 sélecteurs natifs** |
+| **R12.8** | `deliver.tsx` monte `MarqueDeReussite`, `VoleeDePastilles` et `vibrer` |
+| **R12.5** | `RailDuVoyage` porte le parcours sur la page du deal ; l'effet reste ouvert, pour la raison écrite par D258 |
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/user-ui/src/lib/recensement-des-routes.spec.ts` | **neuf** — 7 fiches, le recensement et la garde du doublon |
+| `apps/user-ui/src/components/dashboard/DashboardSectionRenderer.tsx` | la branche morte retirée, avec sa raison |
+| `apps/user-ui/src/components/dashboard/sections/MyTrips.tsx` | **supprimé** — 17 lignes, zéro importeur |
+| `apps/mobile/messages/{fr,en}/tabs.json` | « alerte trajet » / « trip alerts » |
+
+## Chiffres
+
+| | |
+|---|---|
+| user-ui | **1 192 → 1 199** (78 suites) |
+| routes recensées | **46** · nommées comme non atteignables | **12** |
+| doublons trouvés | **1**, et il était mort |
+| tournures d'un même concept | **4 → 2** |
+| points clos **sans une ligne de produit** | **3 sur 4** |

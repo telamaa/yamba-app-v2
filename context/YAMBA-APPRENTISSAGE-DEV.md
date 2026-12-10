@@ -41595,3 +41595,108 @@ for (const chemin of [...APPELANTS, 'pricing-corridors.ts']) {
 - `apps/{mobile,user-ui}/src/lib/pricing-corridors.ts` — neuvième paire dupliquée à l'octet du
   dépôt, et la fiche qui compare les deux copies.
 - D261 — l'arbitrage d'origine : *mieux vaut une absence qu'une valeur qui a l'air juste*.
+
+---
+
+# D265 — Mesurer avant d'écrire, et prouver qu'un code est mort
+
+## 1. Le problème, en une phrase
+
+Quatre points « à vérifier » — et trois d'entre eux ne demandaient **aucune ligne de code**,
+seulement une mesure.
+
+## 2. Un point qu'on n'a pas mesuré coûte autant qu'un point faux
+
+R02.C3 demande de « supprimer les doublons de pages » et cite un exemple. L'exemple était
+**périmé** : le mobile avait déjà fusionné, le site non. Écrire du code sur cette foi aurait
+produit une fusion que personne n'avait demandée.
+
+| | ce que ça aurait coûté |
+|---|---|
+| croire le point | une refonte du tableau de bord du site, non demandée |
+| le mesurer | vingt minutes, et un arbitrage rendu à qui de droit |
+
+> **Un point se mesure avant de s'écrire — et parfois la mesure EST le livrable.**
+
+## 3. Prouver qu'un code est mort (et pas seulement le croire)
+
+En Next.js App Router, un segment **statique** l'emporte sur un segment **dynamique** :
+
+```
+app/[locale]/dashboard/trips/page.tsx        ← sert /dashboard/trips
+app/[locale]/dashboard/[section]/page.tsx    ← sert tout le reste
+```
+
+Donc `case "trips"` dans le rendu dynamique n'est atteignable par aucune URL. **Mais un
+raisonnement sur le routage ne suffit pas** : il faut vérifier que le composant n'est pas monté
+ailleurs.
+
+```sh
+grep -rl "DashboardSectionRenderer"   # → rendu uniquement par [section]/page.tsx
+grep -rl "from .*/MyTrips\""           # → importé uniquement par ce rendu
+```
+
+**Deux grep ferment la chaîne.** Sans eux, « c'est du code mort » reste une hypothèse — et
+supprimer du code sur une hypothèse est le genre d'erreur qu'on ne découvre qu'en production.
+
+## 4. Un inventaire rédigé est périmé à la ligne suivante
+
+R02.C3 demande un « inventaire complet ». Écrit dans un document, il est faux dès la route
+suivante, **et rien ne le dit**. Écrit en fiche, il rougit :
+
+```ts
+const orphelines = routes().filter((route) => {
+  if (NON_ATTEIGNABLES[route] !== undefined) return false;   // nommée avec sa raison
+  if (nav.has(segment)) return false;                        // atteinte par la navigation
+  if (route.includes("[")) return false;                     // paramétrée : vient d'une liste
+  return !citeeQuelquePart(route);                           // ou citée quelque part
+});
+expect(orphelines).toEqual([]);
+```
+
+C'est le troisième recensement du dépôt après D252 (champs d'adresse) et A224 lot 5 (modules
+purs), et ils répondent tous à la même question : **« qu'est-ce que personne ne regarde ? »** —
+pas « combien de code tourne », à quoi répond la couverture.
+
+## 5. Lire la CONFIGURATION, pas des chaînes
+
+Ma première version du détecteur cherchait des `href` littéraux. Elle déclarait
+`dashboard/following` orpheline — alors que la navigation fabrique ses URL :
+
+```ts
+export function getNavItemPath(item: NavItem): string {
+  return item.slug ?? item.key;      // ← aucune chaîne "/dashboard/following" n'existe
+}
+```
+
+Le détecteur **reproduit cette règle** plutôt que de chercher son résultat.
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par l'éteindre*
+> (D110). Septième fois dans ce dépôt, deuxième à l'intérieur du détecteur lui-même.
+
+## 6. Une incohérence de charte se COMPTE
+
+```sh
+grep -rhoE "alertes? (trajet|de route)|( trip| route) alerts?" …/messages | sort | uniq -c
+```
+
+Quatre tournures pour un concept, **une occurrence de chacune** : invisible à la lecture, nette
+au comptage. C'est la méthode de D105 (neuf tailles de chevron) et de D203 (quatre hauteurs de
+bouton).
+
+**Et le choix se justifie** : le produit dit « trajet » partout ; « route » n'existe que dans
+des identifiants de code (`savedRoutes`, `ROUTE_ALERT_LIMIT`). *Un identifiant de code n'est pas
+un mot du produit* — même distinction qu'`A144` entre `becomeYamber` et « Voyageur ».
+
+## 7. Le contre-essai qui se joue tout seul
+
+La garde des orphelines n'a pas eu besoin d'injection : **elle a trouvé deux vraies routes
+non classées à son premier passage** (`become/shipper`, le retour de Stripe). Une fiche qui
+rougit la première fois qu'on la joue a déjà prouvé qu'elle regarde quelque chose.
+
+## 8. Pour aller plus loin
+
+- `apps/user-ui/src/lib/recensement-des-routes.spec.ts` — le recensement et la garde du doublon.
+- `apps/user-ui/src/app/[locale]/dashboard/dashboard.config.ts` — `getNavItemPath`, la règle que
+  le détecteur reproduit.
+- Les autres recensements : A224 lot 5, D110, D252, D259, D263.

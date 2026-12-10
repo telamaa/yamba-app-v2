@@ -2,7 +2,6 @@
 
 import { SectionKey } from "@/app/[locale]/dashboard/dashboard.config";
 import { DashboardCopy } from "@/app/[locale]/dashboard/dashboard.copy";
-import MyTrips from "@/components/dashboard/sections/MyTrips";
 import MyDeals from "@/components/dashboard/sections/MyDeals";
 import MyShipments from "@/components/dashboard/sections/MyShipments";
 import CreateTrip from "@/components/dashboard/sections/CreateTrip";
@@ -27,8 +26,14 @@ export default function DashboardSectionRenderer({ section, copy, isFr }: Props)
   switch (section) {
     case "home":
       return <HomeSection copy={copy} />;
-    case "trips":
-      return <MyTrips copy={copy} />;
+    /* **D265 — LA BRANCHE `trips` EST RETIRÉE, parce qu'elle était MORTE.**
+       En App Router, un segment STATIQUE l'emporte sur un segment dynamique :
+       `dashboard/trips/page.tsx` existe, donc `/dashboard/trips` rend
+       `MyTripsList` et ce `case` n'était atteignable par AUCUNE URL. Vérifié
+       par les importeurs : `MyTrips` n'était importé que d'ici, et ce rendu
+       n'est monté que par `dashboard/[section]`.
+       Une fiche interdit désormais qu'une section ait les deux
+       (`recensement-des-routes.spec.ts`). */
     // D180 lot 4a — la troisième porte du groupe « Activité », nommée par D169
     // comme un écart web/mobile et laissée à faire.
     case "deals":
