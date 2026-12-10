@@ -77,12 +77,49 @@ describe('③ un corridor INCONNU ne se déguise pas en mesure', () => {
     expect(f.mediane).toBe(DEFAULT_BASE_PER_KG);
   });
 
-  it('un seul code pays connu suffit à sortir du repli', () => {
+  /**
+   * **D264 — CETTE FICHE ÉPINGLAIT LE DÉFAUT.** Elle s'appelait « un seul code
+   * pays connu suffit à sortir du repli » et attendait `precis === true`.
+   *
+   * C'est faux deux fois : avec UNE zone inconnue, `corridorBasePerKg` prend la
+   * branche `DEFAULT_BASE_PER_KG` — le repli, justement —, et le facteur de
+   * distance ne s'applique pas faute d'une coordonnée. Le chiffre rendu est un
+   * repli que l'écran annonçait comme une mesure.
+   *
+   * *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126).
+   */
+  it('un seul code pays connu NE suffit PAS : c’est encore le repli', () => {
     const f = fourchetteDuCorridor(PARIS, { countryCode: null, lat: null, lng: null }, {
       volDirect: false,
       dateDepart: null,
       maintenant: MAINTENANT,
     });
+    expect(f.precis).toBe(false);
+    expect(f.mediane).toBe(DEFAULT_BASE_PER_KG);
+  });
+
+  /**
+   * **LE CAS QUE R16.3 OUVRE** : deux pays bien connus, mais une ville TAPÉE À
+   * LA MAIN — donc aucune coordonnée. Le facteur de distance (±10 %) est sauté
+   * en silence, et l'écran annonçait tout de même un chiffre ferme : 10 % trop
+   * haut sur 500 km, 5 % trop bas sur 15 000.
+   */
+  it('deux pays connus mais une ville sans coordonnées : estimation, pas mesure', () => {
+    const f = fourchetteDuCorridor(
+      PARIS,
+      { countryCode: 'CI', lat: null, lng: null },
+      { volDirect: false, dateDepart: null, maintenant: MAINTENANT }
+    );
+    expect(f.precis).toBe(false);
+  });
+
+  /** Et le contraste : les deux villes choisies dans l'autocomplétion. */
+  it('deux villes AVEC coordonnées : c’est une mesure', () => {
+    const f = fourchetteDuCorridor(
+      PARIS,
+      { countryCode: 'CI', lat: 5.345, lng: -4.024 },
+      { volDirect: false, dateDepart: null, maintenant: MAINTENANT }
+    );
     expect(f.precis).toBe(true);
   });
 

@@ -105,9 +105,34 @@ describe("② la suggestion dit si elle est une MESURE ou une estimation", () =>
     expect(fourchetteDe(s).precis).toBe(false);
   });
 
-  it("un seul code pays suffit à sortir du repli", () => {
+  /**
+   * **D264 — CETTE FICHE ÉPINGLAIT LE DÉFAUT**, exactement comme sa jumelle du
+   * téléphone. Elle attendait `precise === true` avec un seul code pays connu.
+   *
+   * Faux deux fois : avec UNE zone inconnue, `corridorBasePerKg` prend la
+   * branche `DEFAULT_BASE_PER_KG` — le repli —, et le facteur de distance ne
+   * s'applique pas faute d'une coordonnée.
+   *
+   * *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126).
+   */
+  it("un seul code pays NE suffit PAS : c’est encore le repli", () => {
     const s = suggestPricePerKg({ ...(options as object), fromPlace: PARIS, toPlace: SANS_PAYS } as never);
-    expect(s.precise).toBe(true);
+    expect(s.precise).toBe(false);
+    expect(fourchetteDe(s).precis).toBe(false);
+  });
+
+  /**
+   * **LE CAS QUE R16.3 OUVRE** : deux villes bien connues, mais l'une TAPÉE À
+   * LA MAIN — donc un pays, aucune coordonnée. Le facteur de distance (±10 %)
+   * est sauté en silence, et l'écran annonçait un chiffre ferme.
+   */
+  it("deux pays connus mais une ville sans coordonnées : estimation, pas mesure", () => {
+    const s = suggestPricePerKg({
+      ...(options as object),
+      fromPlace: PARIS,
+      toPlace: { countryCode: "CI", lat: null, lng: null },
+    } as never);
+    expect(s.precise).toBe(false);
   });
 
   it("et la jauge reste utilisable dans les deux cas — elle ne se tait plus", () => {

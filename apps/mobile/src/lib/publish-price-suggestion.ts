@@ -102,10 +102,13 @@ export function fourchetteDuCorridor(
       arrivee: corridor.toZone,
       domestique: corridor.domestic,
     },
-    // Sans AUCUN code pays, la matrice n'a rien lu : le chiffre est une base
-    // de repli, pas un corridor. L'écran doit pouvoir le dire au lieu de
-    // présenter une médiane qui a l'air mesurée (le défaut de D100).
-    precis: (depart?.countryCode ?? null) !== null || (arrivee?.countryCode ?? null) !== null,
+    // **D264 — on TRANSMET la précision, on ne la recalcule pas.**
+    // Elle se décidait ici, à partir du seul code pays, pendant que le facteur
+    // de distance (±10 %) était sauté en silence faute de coordonnées — le
+    // défaut de D100 commis dans le drapeau écrit pour l'éviter. Elle vit
+    // désormais dans `corridorBasePerKg`, qui est le seul à connaître les
+    // TROIS entrées du calcul.
+    precis: corridor.precis,
   };
 }
 

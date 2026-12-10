@@ -41458,3 +41458,140 @@ npx nx build auth-service          && grep -c "rédigé" apps/auth-service/dist/
 - Les autres recensements du dépôt, tous écrits pour la même question — *qu'est-ce que personne
   ne regarde ?* : A224 lot 5 (modules purs), D110 (colonnes de page), D252 (champs d'adresse),
   D259 (la liste des interdits).
+
+---
+
+# D264 — Quand une fiche verte épingle le défaut, et pourquoi mesurer ce qui ne casse pas
+
+## 1. Le problème, en une phrase
+
+Un drapeau nommé `precis` décidait si un prix était une **mesure** ou une **estimation**, en ne
+regardant qu'**une** de ses deux entrées.
+
+## 2. Mesurer ce qui NE casse pas vaut la moitié du lot
+
+R16.3 nomme trois conséquences : distance, prix, carte. Le réflexe est de les traiter toutes
+les trois. Dix minutes de mesure en éliminent deux :
+
+```sh
+grep -rn "leaflet" apps/user-ui/src apps/mobile/src packages   # (vide) → aucune carte
+```
+
+`ExchangePlace.lat/lng` : **écrit partout, relu par personne** pour calculer.
+
+> **Une conséquence qu'on annonce sans la mesurer coûte autant qu'un défaut tu** : elle fait
+> écrire du code pour un problème qui n'existe pas, et détourne du seul qui existe.
+
+Le vrai défaut n'était pas où le point le cherchait — pas dans les **lieux d'échange**, mais
+dans le prix d'un **trajet**, qui lit les coordonnées des **villes**.
+
+## 3. Deux copies d'une règle fausse
+
+Le site portait ce commentaire, au-dessus de son calcul de précision :
+
+```ts
+// Même règle que le téléphone, mot pour mot (`fourchetteDuCorridor`).
+```
+
+**Il disait vrai.** Les deux étaient identiques — et fausses de la même façon. Une duplication
+fidèle ne protège de rien si ce qu'elle duplique est faux.
+
+> *Deux copies d'une règle fausse ne font pas une règle vraie.*
+
+Le remède n'est pas une troisième copie : c'est de **déplacer la décision là où les entrées
+sont connues**. `corridorBasePerKg` reçoit déjà le pays de départ, celui d'arrivée **et** la
+distance. Il rend donc la précision, et les appelants la transmettent.
+
+```ts
+return { base, fromZone, toZone, domestic, precis: corridorLu && distanceAppliquee };
+```
+
+Une fiche interdit ensuite à tout appelant de la redériver — ce qui vaut pour le cinquième
+appelant, celui qu'on n'a pas écrit.
+
+## 4. Une fiche verte peut épingler le défaut
+
+Les deux fronts avaient une fiche intitulée :
+
+```ts
+it('un seul code pays connu suffit à sortir du repli', () => {
+  expect(f.precis).toBe(true);
+});
+```
+
+Elle était **verte depuis son écriture**. Et elle avait tort :
+
+```ts
+} else if (fromZone === "UNKNOWN" || toZone === "UNKNOWN") {
+  base = DEFAULT_BASE_PER_KG;      // ← le repli, justement
+}
+```
+
+Avec **une** zone inconnue, la matrice de corridors n'est pas lue du tout. La fiche affirmait
+donc l'inverse de ce que le code fait, **et personne ne l'avait relue** parce qu'elle était
+verte.
+
+**Et j'ai repris son erreur** : ma première version écrivait `fromZone !== "UNKNOWN" || toZone
+!== "UNKNOWN"`. C'est la fiche rouge qui m'a forcé à relire la cascade.
+
+> *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126). Une fiche qui décrit le
+> comportement **actuel** plutôt que le comportement **voulu** protège le bogue.
+
+Les deux fiches sont corrigées, **titre compris** — un titre qui ment survit à l'assertion qui
+le contredit — et leur ancien attendu est écrit dans leur commentaire.
+
+## 5. Isoler un cas avant de l'affirmer
+
+Ma première assertion de remplacement était fausse aussi :
+
+```ts
+expect(corridorBasePerKg(PARIS, null, 4800).base).toBe(DEFAULT_BASE_PER_KG);  // 10.98 ≠ 11
+```
+
+Le repli **reçoit lui aussi** le correctif de distance. Pour vérifier *la branche de base*, il
+faut la mesurer **sans distance** :
+
+```ts
+expect(corridorBasePerKg(PARIS, null).base).toBe(DEFAULT_BASE_PER_KG);         // 11 ✅
+expect(corridorBasePerKg(PARIS, null, 4800).precis).toBe(false);               // et le drapeau
+```
+
+> **Une assertion qui traverse deux mécanismes ne dit laquelle des deux a bougé.** On fait
+> varier une chose à la fois, dans la fiche comme dans le contre-essai.
+
+## 6. Mesurer l'écart plutôt que l'affirmer
+
+Dire « le correctif vaut ±10 % » est une affirmation. La fiche le **mesure** :
+
+```ts
+const sans  = corridorBasePerKg(FR, CI, null).base;
+const court = corridorBasePerKg(FR, CI, 500).base;
+expect((sans - court) / sans).toBeCloseTo(0.1, 2);
+```
+
+C'est le chiffre que le silence coûtait, et il est désormais dans une fiche plutôt que dans un
+commentaire.
+
+## 7. Refuser quelque chose, et l'épingler
+
+Combler le trou par un géocodage est tentant : une ligne, et la distance existe. Elle serait
+**plausible et fausse** — le centre de la ville, pas le lieu — et facturée à l'appel.
+
+Le refus ne vaut que s'il résiste à la prochaine personne pressée :
+
+```ts
+for (const chemin of [...APPELANTS, 'pricing-corridors.ts']) {
+  expect(nu(lire(chemin))).not.toMatch(/geocod/i);
+}
+```
+
+> **Un arbitrage qui n'est écrit que dans un registre se reperd ; écrit dans une fiche, il
+> rougit.**
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/src/lib/une-ville-sans-coordonnees.spec.ts` — les 11 fiches, dont la garde
+  structurelle et le refus du géocodage.
+- `apps/{mobile,user-ui}/src/lib/pricing-corridors.ts` — neuvième paire dupliquée à l'octet du
+  dépôt, et la fiche qui compare les deux copies.
+- D261 — l'arbitrage d'origine : *mieux vaut une absence qu'une valeur qui a l'air juste*.

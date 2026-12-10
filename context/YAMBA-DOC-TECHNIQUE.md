@@ -43660,3 +43660,132 @@ lot 5 dans son propre détecteur).
 rédaction (`grep` dans `dist/main.js` du gateway **et** d'auth-service). *Un build vert n'est
 pas un service qui démarre*, et un alias qui résout chez `tsc` ne résout pas forcément chez
 webpack.
+
+---
+
+# D264 — Une ville sans coordonnées, et le drapeau qui ne regardait qu'une entrée sur deux (R16.3) — 10/12/2026
+
+## Commencer par ce qui NE casse pas
+
+R16.3 nomme trois conséquences possibles d'une adresse sans coordonnées : distance, prix,
+carte. Deux des trois n'existent pas, et c'est la moitié du travail.
+
+**La carte** — `leaflet ^1.9.4` est installé à la racine et **importé par zéro fichier** :
+
+```sh
+grep -rn "leaflet" apps/user-ui/src apps/mobile/src packages   # (vide)
+```
+
+Il n'y a **aucune carte dans le produit**. R14.3 promet une « carte de prévisualisation
+native » ; elle reste à faire, et le cas « lieu sans coordonnées » sera son premier cas plutôt
+qu'une surprise. Dépendance inemployée **nommée ici**, pas retirée : une modification de
+dépendance appartient à un `chore/deps`, jamais à une PR de fonctionnalité.
+
+**Les lieux d'échange** — `ExchangePlace.lat/lng` est **écrit, jamais relu pour calculer**.
+Aucune distance, aucun prix n'en dépend. Le défaut est donc ailleurs que là où R16.3 le
+cherchait : dans le prix d'un **trajet**, qui lit les coordonnées des **villes**.
+
+> *Mesurer ce qui ne casse pas prend dix minutes et épargne un lot entier.*
+
+## Le défaut, et il se chiffre
+
+```ts
+export function corridorBasePerKg(fromCountry, toCountry, distanceKm?) {
+  // … cascade de bases par zone …
+  if (typeof distanceKm === "number" && distanceKm > 0) {
+    // ±10 % max : 500 km → −10 %, 5 000 km → 0, 15 000 km → +5 %
+    const f = Math.max(-0.1, Math.min(0.1, Math.log10(distanceKm / 5000) * 0.1));
+    base = base * (1 + f);
+  }
+}
+```
+
+Le correctif est **sauté en silence** sans distance. Et les deux fronts décidaient ensuite de
+la précision ainsi :
+
+```ts
+// téléphone
+precis: (depart?.countryCode ?? null) !== null || (arrivee?.countryCode ?? null) !== null,
+// site — avec, au-dessus, ce commentaire :
+// « Même règle que le téléphone, mot pour mot (`fourchetteDuCorridor`). »
+```
+
+Le commentaire disait vrai. **Les deux copies étaient fausses de la même façon.**
+
+> *Deux copies d'une règle fausse ne font pas une règle vraie.*
+
+Une ville tapée à la main donne un **pays** (la saisie manuelle exige ville + pays, D240 ③)
+**sans coordonnées**. Le drapeau disait donc « mesuré » pendant qu'une des deux entrées
+manquait.
+
+## Et un second défaut, trouvé par les fiches existantes
+
+Deux fiches — une par front — ont rougi au premier essai :
+
+```ts
+it('un seul code pays connu suffit à sortir du repli', () => { … expect(f.precis).toBe(true); });
+```
+
+**Elles épinglaient le défaut.** Relu, le code dit le contraire :
+
+```ts
+} else if (fromZone === "UNKNOWN" || toZone === "UNKNOWN") {
+  base = DEFAULT_BASE_PER_KG;      // ← le repli, justement
+}
+```
+
+Avec **une** zone inconnue, la matrice n'est pas lue : le chiffre est un repli. Les deux fiches
+affirmaient le contraire depuis leur écriture, et ma première version du correctif reprenait
+leur erreur (`||` au lieu de `&&`).
+
+> *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126). Les deux fiches sont
+> corrigées, titre compris, et leur ancien attendu est écrit dans leur commentaire pour qu'on
+> sache ce qui a changé et pourquoi.
+
+## Le correctif : la précision se décide là où les entrées sont connues
+
+```ts
+const distanceAppliquee = typeof distanceKm === "number" && distanceKm > 0;
+const corridorLu = fromZone !== "UNKNOWN" && toZone !== "UNKNOWN";
+return { base, fromZone, toZone, domestic, precis: corridorLu && distanceAppliquee };
+```
+
+`corridorBasePerKg` reçoit **déjà** les trois entrées. C'est donc lui qui rend la précision, et
+les appelants la **transmettent** :
+
+```ts
+precis: corridor.precis,     // téléphone
+precise: corridor.precis,    // site
+```
+
+Une fiche interdit à tout appelant de la redériver — la seule forme qui survive à un cinquième
+appelant.
+
+## Ce qu'on refuse, et c'est épinglé
+
+**On ne géocode pas pour combler le trou**, reconduction explicite de l'arbitrage de D261 : le
+géocodage rendrait le **centre de la ville**, donc une distance plausible et fausse, et il se
+paierait à l'appel. Une fiche refuse toute occurrence de `geocod` dans les trois fichiers du
+calcul.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/{mobile,user-ui}/src/lib/pricing-corridors.ts` | `corridorBasePerKg` rend `precis` — **dupliqué à l'octet**, neuvième paire du dépôt |
+| `apps/mobile/src/lib/publish-price-suggestion.ts` | transmet au lieu de redériver |
+| `apps/user-ui/src/components/trips/create/create-trip.config.ts` | idem |
+| `apps/mobile/src/lib/publish-price-suggestion.spec.ts` | la fiche qui épinglait le défaut, **corrigée** + 2 cas neufs |
+| `apps/user-ui/src/lib/price-gauge.spec.ts` | sa jumelle, **corrigée** + 1 cas neuf |
+| `apps/mobile/src/lib/une-ville-sans-coordonnees.spec.ts` | **neuf** — 11 fiches, dont la garde structurelle |
+
+## Chiffres
+
+| | |
+|---|---|
+| mobile | **3 860 → 3 873** (173 suites) |
+| user-ui | **1 191 → 1 192** |
+| fiches **corrigées parce qu'elles gardaient le défaut** | **2** |
+| contre-essais joués | **4**, un défaut à la fois |
+| écart de prix que le silence coûtait | **−10 % à +5 %** selon le corridor |
+| appel de géocodage ajouté | **0**, et une fiche l'interdit |
