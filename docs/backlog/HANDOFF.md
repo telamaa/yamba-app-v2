@@ -106,6 +106,28 @@ vu est une hypothèse déployée* (D107).
 
 **Android n'a été vu nulle part.**
 
+### ① bis. SEIZE POINTS « FAITS » QUE PERSONNE N'A JAMAIS VUS — et c'est neuf
+
+**Trouvé le 10/12 parce que l'utilisateur cherchait « l'activation du Face ID » et ne la
+trouvait nulle part.** R03 portait ✅ sur ses quatre colonnes, donc n'apparaissait dans aucun
+état de ce qui reste — alors que sa propre dernière colonne disait « recette non jouée ».
+
+**La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web », et
+**seize lignes** portaient ✅ en avouant elles-mêmes que la recette n'avait pas été jouée.
+Elles sont désormais **🔵**, et le backlog porte une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
+regarder, à l'écran »** : pour chacune, l'écran et le geste.
+
+> *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit.*
+
+**Le premier à regarder, parce qu'il a un piège nommé** : **R03 → Réglages → section
+« Sécurité »**. La rangée « Face ID » y est **masquée si le sondage de l'appareil échoue** —
+`interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Section absente
+sur un iPhone à Face ID enrôlé = c'est le diagnostic.
+
+⚠️ **L'inverse n'est pas prouvé.** Une ligne restée ✅ sans mention de recette n'a pas pour
+autant été vue : le backlog n'a **jamais eu de colonne « vu en recette »**. 🔵 ne bouche le
+trou que là où le texte l'avouait.
+
 ### ② CE QUI ATTEND TON ARBITRAGE
 
 **R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, c'est une

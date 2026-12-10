@@ -28,7 +28,17 @@ backlog **et** le HANDOFF, puis commiter. Le tableau de suivi de chaque point po
 **iOS · Android · Web · Backend · PR · Tests · Reste à faire**.
 
 **Un point n'est ✅ que s'il est fusionné ET présent sur les trois plateformes concernées ET
-testé.** Sinon 🟡, avec ce qui manque écrit noir sur blanc.
+testé ET VU EN RECETTE.** Sinon 🟡, avec ce qui manque écrit noir sur blanc — ou **🔵 quand il
+est livré et couvert par des fiches mais que PERSONNE ne l'a jamais vu à l'écran**.
+
+**🔵 existe parce qu'un point marqué « fait » devient invisible.** Mesuré le 10/12/2026 :
+l'utilisateur cherche « l'activation du Face ID » et ne la trouve dans aucun état, parce que
+R03 portait ✅ sur ses quatre colonnes — alors que sa propre dernière colonne disait « recette
+non jouée », et que la légende définissait ✅ comme « vérifié sur iOS + Android + web ».
+**Seize lignes** étaient dans ce cas. *Un point qu'on ne peut pas retrouver est un point perdu,
+même s'il est écrit.* Le backlog porte désormais une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
+regarder, à l'écran »** : chaque point y dit l'écran et le geste. Et l'inverse n'est pas
+prouvé — une ligne restée ✅ sans mention de recette n'a pas pour autant été vue.
 
 **Ne jamais supprimer un point du backlog.** Le marquer ➖ avec sa raison (« remplacé par
 R06 », « abandonné à la demande de l'utilisateur »). *Un point effacé est un point qu'on
