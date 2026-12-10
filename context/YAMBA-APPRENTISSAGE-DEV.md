@@ -41182,3 +41182,138 @@ Deux leçons, et la seconde porte plus loin que ce lot :
   ici — « copie octet pour octet, donc le comportement vérifié là-bas est le même ici, par
   identité du fichier » — n'est vraie que **parce que** la fiche de comparaison existe. Écrire
   l'exception avant la fiche aurait fabriqué un mensonge qui se relit comme une garantie.
+
+---
+
+# D263 — Chercher une fuite en comptant les SORTIES, et un recensement plutôt qu'une liste
+
+## 1. Le problème, en une phrase
+
+Une donnée privée — l'adresse qu'un membre tape — sortait par **deux** chemins que personne
+n'avait rapprochés : le journal du gateway, et le rapport d'erreur envoyé à un tiers.
+
+## 2. La question qui trouve, et celle qui ne trouve pas
+
+La question naturelle est *« est-ce qu'on journalise des adresses ? »*. Elle mène à chercher le
+mot « adresse » dans les appels de journalisation — et ici elle **ne trouve rien** : les 223
+appels `console.*` du dépôt ne nomment aucune adresse.
+
+La question qui trouve est : **« par où une donnée privée peut-elle SORTIR ? »**
+
+| sortie | ce qu'elle emporte |
+|---|---|
+| `morgan` sur le gateway | `req.originalUrl`, **query string comprise** |
+| `captureServerError` → Sentry | `extra.path = req.originalUrl` |
+
+Aucune des deux ne nomme une adresse. **Les deux en transportent une**, parce qu'un GET met ses
+paramètres dans l'URL.
+
+> **On ne cherche pas le nom de la donnée, on cherche les sorties du processus.**
+
+## 3. Lire la bibliothèque installée, encore
+
+Le format `dev` de morgan aurait pu ne journaliser que le chemin. Trente secondes :
+
+```js
+morgan.format('dev', compile(':method :url :status :response-time ms - :res[content-length]'))
+morgan.token('url', function (req) { return req.originalUrl || req.url })
+```
+
+`:url`, pas `:path`. **Le doute est levé par une lecture, jamais par une supposition** — c'est
+la troisième fois dans ce chantier que la source installée tranche en moins d'une minute.
+
+## 4. Rédiger n'est pas effacer
+
+Le réflexe serait de supprimer la query du journal. On remplacerait alors un défaut de
+confidentialité par un défaut de **diagnostic** : plus moyen de savoir quelle requête a échoué.
+
+```
+GET /api/places/autocomplete?input=[rédigé]&language=fr  200  12ms   ✅
+GET /api/places/autocomplete                             200  12ms   ✗ illisible
+```
+
+**Le nom reste, la valeur part.** Le chemin, le verbe, le statut et le temps de réponse sont
+intacts.
+
+## 5. Pourquoi PAS `URLSearchParams`
+
+C'est l'outil qu'on prend par réflexe, et il est faux ici :
+
+```ts
+new URLSearchParams('from=Paris%20Nord').toString()  // → 'from=Paris+Nord'
+```
+
+Il **normalise l'encodage de tout ce qu'il touche**. Un journal cesserait alors de montrer ce
+qui est vraiment passé sur le fil — et c'est précisément ce qu'on vient y lire quand on
+débogue. On découpe donc sur `&`, et on ne touche **qu'aux valeurs visées**.
+
+> **Un outil qui normalise est un mauvais outil quand on veut rendre compte du réel.**
+
+## 6. Une liste pourrit ; un recensement rougit
+
+C'est le cœur du lot, et la partie qui tiendra dans six mois.
+
+```ts
+export const PARAMETRES_SENSIBLES = ['input', 'placeId'];
+```
+
+Cette liste est juste **aujourd'hui**. Au prochain paramètre d'adresse ajouté au contrat, elle
+sera fausse — et **silencieusement** : rien ne casse, rien ne prévient, la fuite revient.
+
+La fiche confronte donc **chaque clé** des schémas de query du contrat à deux ensembles :
+
+```ts
+const nonClasses = clesDeQuery().filter(
+  (cle) => !PARAMETRES_SENSIBLES.includes(cle) && EXCEPTIONS[cle] === undefined
+);
+expect(nonClasses).toEqual([]);
+```
+
+Un paramètre neuf **doit être classé** : rédigé, ou excepté **avec sa raison**. Contre-essai
+joué : ajouter `rueExacte` au contrat fait rougir la CI.
+
+Quatre propriétés font la différence entre un recensement et une liste déguisée :
+
+| | |
+|---|---|
+| **la raison est obligatoire** (> 20 caractères) | une exception sans raison est une omission déguisée |
+| **une exception ORPHELINE rougit** | sinon elle survit à son objet et devient un mensonge |
+| **rien n'est à la fois rédigé ET excepté** | les deux ensembles se contredisent, il faut choisir |
+| **le balayage se garde lui-même** (≥ 5 clés) | *un balayage qui ne balaie rien est vert pour la pire des raisons* |
+
+## 7. L'ordre d'un jeton morgan
+
+```ts
+morgan.token("url", …);   // ① redéfinir
+app.use(morgan("dev"));   // ② monter
+```
+
+Inverser les deux ne produit **aucune erreur** : le format est compilé au montage, et un jeton
+redéfini après n'est jamais relu. La fiche compare donc deux **positions** dans le fichier :
+
+```ts
+expect(montage).toBeGreaterThan(jeton);
+```
+
+*On vise un usage, jamais une orthographe* — et ici l'usage est un **ordre**.
+
+## 8. Le contrôle qui conclut : le bundle servi
+
+`tsc` résout les alias de `tsconfig.base.json` ; **webpack ne les résout pas** (piège documenté
+de ce dépôt : tout nouvel `@packages/*` doit figurer dans le `resolve.alias` du service). Ici
+l'alias générique existait déjà — mais « existait » se vérifie :
+
+```sh
+npx nx build @yamba-app/api-gateway && grep -c "rédigé" apps/api-gateway/dist/main.js   # 2
+npx nx build auth-service          && grep -c "rédigé" apps/auth-service/dist/main.js   # 5
+```
+
+> **Un typecheck vert prouve que le code compile ; seul le bundle prouve qu'il part.**
+
+## 9. Pour aller plus loin
+
+- `packages/libs/journal/url-sans-adresse.ts` — la règle, pure et à zéro import.
+- `apps/api-gateway/src/journal-sans-adresse.spec.ts` — les 16 fiches, dont le recensement.
+- Les autres recensements du dépôt, tous écrits pour la même question — *qu'est-ce que personne
+  ne regarde ?* : A224 lot 5 (modules purs), D110 (colonnes de page), D252 (champs d'adresse),
+  D259 (la liste des interdits).

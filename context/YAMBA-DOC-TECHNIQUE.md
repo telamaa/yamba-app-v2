@@ -43390,3 +43390,128 @@ fichier.
 | fiches neuves | **26** (`ce-qui-ne-voyage-pas.spec.ts`) + **1** exception nommée au recensement du site |
 | contre-essais | **5** défauts injectés un par un |
 | règle métier modifiée | **aucune** — la checklist reste à cinq points |
+
+---
+
+# D263 — Aucune adresse dans les logs, ni chez Sentry (R16.4) — 10/12/2026
+
+## Le constat, et il tient en deux lignes de code
+
+```ts
+// apps/api-gateway/src/main.ts:56
+app.use(morgan("dev"));
+```
+
+Lu **dans le paquet installé** plutôt que supposé :
+
+```js
+// node_modules/morgan/index.js
+morgan.format('dev', compile(':method :url :status :response-time ms - :res[content-length]'))
+// …
+morgan.token('url', function getUrlToken (req) { return req.originalUrl || req.url })   // :252
+```
+
+`:url` rend `req.originalUrl` — **query string comprise**. Or l'autocomplétion de lieux est un
+**GET** dont le texte tapé est un paramètre d'URL :
+
+```ts
+export const PlaceAutocompleteQuerySchema = z.object({
+  input: z.string().trim().min(2).max(100),   // ← ce que la personne tape
+  …
+});
+// controllers/places.controller.ts:28
+const parsed = PlaceAutocompleteQuerySchema.safeParse(req.query);
+```
+
+**Chaque `GET /api/places/autocomplete?input=12+rue+de+la+Paix` était donc écrit tel quel dans
+le journal du gateway.**
+
+## Le second chemin, vers un tiers
+
+```ts
+// packages/error-handler/sentry.ts — AVANT
+extra: { method: req?.method, path: req?.originalUrl ?? req?.url },
+```
+
+Sur une 5xx du relais Places — Google en panne, Redis muet —, **l'adresse tapée partait chez
+Sentry**. Un journal local est une fuite ; une fuite vers un tiers en est une autre, et la
+seconde **survit à la rotation des journaux**.
+
+> *Quand on cherche une fuite, on compte les SORTIES, pas les écritures.*
+
+## La règle : pure, et deux consommateurs
+
+`packages/libs/journal/url-sans-adresse.ts` — zéro import, donc lisible par un harnais
+`testEnvironment: node`.
+
+```ts
+export const PARAMETRES_SENSIBLES = ['input', 'placeId'];
+export const MARQUE_DE_REDACTION = '[rédigé]';
+export function redigerLUrl(url: string): string { … }
+```
+
+Elle ne vit ni dans le gateway ni dans `error-handler` **parce qu'elle sert aux deux** : *une
+règle écrite dans le composant qui s'en sert ne protège qu'une page* (D93).
+
+**Aucun alias webpack à ajouter** — le piège documenté de ce dépôt. Le gateway et les cinq
+services portent déjà l'alias générique `@packages`, vérifié avant d'écrire la première ligne.
+
+### Côté gateway : un jeton, pas un format
+
+```ts
+morgan.token("url", (req) => redigerLUrl(req.originalUrl ?? req.url ?? ""));
+app.use(morgan("dev"));
+```
+
+**L'ordre compte** : un jeton redéfini *après* le montage ne s'applique pas au format déjà
+compilé. Une fiche compare les deux **positions**, pas la présence d'un mot.
+
+### Trois détails du code qui ne sont pas des détails
+
+1. **On rédige la valeur, jamais le nom.** `?input=[rédigé]` reste diagnosticable ; `?` tout
+   court ne l'est plus.
+2. **Ni `URL` ni `URLSearchParams`.** Le premier exige une base ; le second **réécrit
+   l'encodage de tout ce qu'il touche** — `Paris%20Nord` deviendrait `Paris+Nord`, et le
+   journal cesserait de montrer ce qui est vraiment passé sur le fil. On découpe sur `&` et on
+   ne touche qu'aux valeurs visées.
+3. **Une entrée absurde ne propage rien** : `undefined`, chaîne vide, couple sans `=`.
+   *En cas de doute sur une donnée privée, on en dit moins, pas plus.*
+
+## Ce qui empêche la règle de pourrir : un recensement, pas une liste
+
+Une liste de paramètres sensibles écrite aujourd'hui est fausse au prochain paramètre ajouté,
+**en silence**. La fiche confronte donc **chaque clé** des schémas de query du contrat à deux
+ensembles : rédigée, ou exceptée **avec une raison de plus de vingt caractères**.
+
+Quatre exceptions nommées : `language`, `sessionToken`, `countryCode`, `genre` — chacune avec
+la phrase qui dit pourquoi elle ne désigne aucun lieu.
+
+Le recensement **se garde lui-même** (il exige d'avoir trouvé au moins cinq clés), refuse
+qu'un paramètre soit **à la fois** rédigé et excepté, et rougit sur une exception **orpheline**
+— sinon elle survit à son objet et devient un mensonge silencieux (le défaut trouvé par A224
+lot 5 dans son propre détecteur).
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `packages/libs/journal/url-sans-adresse.ts` | **neuf** — pur, zéro import : la liste, la marque, la rédaction |
+| `apps/api-gateway/src/main.ts` | un jeton `url` posé **avant** le montage de morgan |
+| `packages/error-handler/sentry.ts` | le chemin rédigé avant de partir chez le tiers |
+| `apps/api-gateway/src/journal-sans-adresse.spec.ts` | **neuf** — 16 fiches, dont le recensement |
+
+## Chiffres
+
+| | |
+|---|---|
+| api-gateway | **60 → 76** fiches |
+| fiches neuves | **16** |
+| contre-essais joués | **5**, un défaut injecté à la fois |
+| sorties fermées | **2** (journal local, service tiers) |
+| alias webpack ajoutés | **0** — vérifié avant d'écrire |
+| règle métier modifiée | **aucune** |
+
+**Et la vérification qui compte** : les deux bundles **construits** portent la marque de
+rédaction (`grep` dans `dist/main.js` du gateway **et** d'auth-service). *Un build vert n'est
+pas un service qui démarre*, et un alias qui résout chez `tsc` ne résout pas forcément chez
+webpack.

@@ -1,4 +1,5 @@
 import { verifierLaFraicheurDuClient } from "@packages/libs/prisma/verifier-la-fraicheur";
+import { redigerLUrl } from "@packages/libs/journal/url-sans-adresse"; // D263
 import express from 'express';
 import cors from 'cors';
 import proxy from "express-http-proxy";
@@ -53,6 +54,21 @@ app.use((req, _res, next) => {
   next();
 });
 
+/**
+ * **D263 — LE JOURNAL NE PORTE AUCUNE ADRESSE.**
+ *
+ * Le format `dev` de morgan est `:method :url :status …`, et son jeton `:url`
+ * rend `req.originalUrl` — **query string comprise** (lu dans le paquet
+ * installé, `morgan/index.js:252`). L'autocomplétion de lieux étant un GET dont
+ * le texte tapé est un paramètre d'URL, **chaque frappe d'une adresse était
+ * écrite en clair** dans le journal du gateway.
+ *
+ * On ne retire pas le journal : on rédige la VALEUR des paramètres qui
+ * désignent un lieu, et on garde le nom. Le chemin, le verbe, le statut et le
+ * temps de réponse sont intacts — *rédiger n'est pas effacer*, et un journal
+ * illisible remplace un défaut de confidentialité par un défaut de diagnostic.
+ */
+morgan.token("url", (req) => redigerLUrl((req as { originalUrl?: string; url?: string }).originalUrl ?? (req as { url?: string }).url ?? ""));
 app.use(morgan("dev"));
 app.use(express.json({ limit: "100mb" }));
 app.use(express.urlencoded({ limit: "100mb", extended: true }));
