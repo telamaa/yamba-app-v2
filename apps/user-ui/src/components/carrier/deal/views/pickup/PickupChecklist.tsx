@@ -11,6 +11,12 @@
 import { elider } from "@/lib/elision"; // ANO-WEB-49
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import {
+  CLE_COLIS_OUVERT_VOYAGEUR,
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from "@/lib/ce-qui-ne-voyage-pas";
 import type { PickupChecklistItemId } from "@/components/carrier/deal/deal.types";
 import PickupBlock from "./PickupBlock";
 
@@ -38,6 +44,8 @@ export default function PickupChecklist({
                                           compact = false,
                                         }: Props) {
   const t = useTranslations("carrierDealPickup");
+  // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
 
   const labels: Record<PickupChecklistItemId, string> = compact
     ? {
@@ -65,6 +73,14 @@ export default function PickupChecklist({
       sub={compact ? t("checklist.subShort") : t("checklist.sub")}
       compact={compact}
     >
+      {/* **D259 — LE COLIS SE REMET OUVERT.** Les cinq cases le présupposent —
+          « j'ai vu et identifié CHAQUE article » — et rien ne le disait, ni à
+          l'Expéditeur qui emballe, ni au Voyageur qui coche. Ce n'est PAS une
+          sixième case : la checklist est validée 5/5 côté serveur (B3). */}
+      <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        {tInterdits(CLE_COLIS_OUVERT_VOYAGEUR)}
+      </p>
+
       <ul className="space-y-2">
         {PICKUP_CHECKLIST_ITEMS.map((id) => {
           const isChecked = checked.has(id);
@@ -102,6 +118,17 @@ export default function PickupChecklist({
                   {labels[id]}
                 </span>
               </button>
+              {/* **D259 — ON NE FAIT PAS CERTIFIER UNE LISTE QU'ON NE MONTRE
+                  PAS.** La case nommait trois exemples quand la page du trajet
+                  en nomme six : espèces, animaux vivants et matières
+                  dangereuses disparaissaient là où quelqu'un engage sa
+                  responsabilité. La liste vient de sa source, et elle est la
+                  même sur les deux fronts. */}
+              {id === "NO_FORBIDDEN" && (
+                <p className="mt-1 pl-[2.25rem] text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {ligneDesInterdits(tInterdits)}
+                </p>
+              )}
             </li>
           );
         })}

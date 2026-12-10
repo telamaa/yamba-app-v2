@@ -1,0 +1,13 @@
+{
+  "titre": "What never travels",
+  "SUBSTANCES": "Illicit substances",
+  "ARMES": "Weapons",
+  "ESPECES": "Cash",
+  "ANIMAUX": "Live animals",
+  "DANGEREUX": "Hazardous or flammable materials",
+  "CONTREFACONS": "Counterfeits",
+  "colisOuvert": {
+    "expediteur": "Bring the parcel OPEN. The Traveler has to see every item before taking it — they cannot accept a sealed parcel.",
+    "voyageur": "The parcel must be handed to you open. If it is sealed, ask to open it — or refuse it."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "titre": "Ce qui ne voyage pas",
+  "SUBSTANCES": "Substances illicites",
+  "ARMES": "Armes",
+  "ESPECES": "Espèces",
+  "ANIMAUX": "Animaux vivants",
+  "DANGEREUX": "Matières dangereuses ou inflammables",
+  "CONTREFACONS": "Contrefaçons",
+  "colisOuvert": {
+    "expediteur": "Apporte le colis OUVERT. Le Voyageur doit voir chaque article avant de l'emporter — il ne peut pas accepter un colis scellé.",
+    "voyageur": "Le colis doit t'être remis ouvert. S'il est scellé, demande à l'ouvrir — ou refuse-le."
+  }
+}

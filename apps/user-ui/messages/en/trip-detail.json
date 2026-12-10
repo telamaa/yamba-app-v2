@@ -68,10 +68,6 @@
       "full": "Full refund up to 48 h before departure",
       "half": "Less than 48 h before departure: partial refund (a retention goes to the Traveler)",
       "none": "After the parcel handover: no cancellation, only a dispute"
-    },
-    "prohibited": {
-      "title": "Prohibited items",
-      "description": "Illicit substances, weapons, cash, live animals, hazardous or flammable materials, counterfeits."
     }
   },
   "booking": {

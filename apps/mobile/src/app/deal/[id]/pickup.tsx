@@ -58,6 +58,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTopInset } from '@/hooks/use-top-inset';
 import { ApiError } from '@/lib/api/client';
 import { declarationAComparer } from '@/lib/declaration-a-comparer';
+import {
+  CLE_COLIS_OUVERT_VOYAGEUR,
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from '@/lib/ce-qui-ne-voyage-pas';
 import { formatParcelKg } from '@/lib/parcel-weight';
 import { formatAmountFromCents } from '@/lib/pricing-example';
 import {
@@ -96,6 +101,8 @@ function PriseEnChargeContent() {
    * *Une clé recopiée dans deux namespaces est une clé qui va diverger.*
    */
   const tColis = useTranslations('myDeals');
+  // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   const locale = useLocale();
   const theme = useTheme();
   const topInset = useTopInset();
@@ -395,14 +402,44 @@ function PriseEnChargeContent() {
               <ThemedText type="small" themeColor="textSecondary">
                 {t('checklistWhy')}
               </ThemedText>
+
+              {/* **D259 — LE COLIS SE REMET OUVERT, ET ON LE DIT ICI AUSSI.**
+                  Les cinq cases la présupposent — `ITEMS_IDENTIFIED` dit « j'ai
+                  vu et identifié CHAQUE article » — et rien ne la disait, ni à
+                  l'Expéditeur qui emballe, ni au Voyageur qui coche. *On
+                  demandait une inspection que rien n'avait rendue possible.*
+
+                  Ce n'est PAS une sixième case : la checklist est validée 5/5
+                  côté serveur (B3), une case de plus serait un changement de
+                  contrat. C'est une phrase, à l'endroit où elle agit. */}
+              <Notice icon="cube-outline">{tInterdits(CLE_COLIS_OUVERT_VOYAGEUR)}</Notice>
+
               {POINTS_INSPECTION.map((point) => (
-                <Choice
-                  key={point}
-                  kind="check"
-                  label={libelleDuPoint(point, demande.poidsKg, t)}
-                  selected={points.includes(point)}
-                  onToggleAction={() => setPoints((avant) => basculerPoint(avant, point))}
-                />
+                <View key={point} style={styles.pointVerifie}>
+                  <Choice
+                    kind="check"
+                    label={libelleDuPoint(point, demande.poidsKg, t)}
+                    selected={points.includes(point)}
+                    onToggleAction={() => setPoints((avant) => basculerPoint(avant, point))}
+                  />
+                  {/* **D259 — ON NE FAIT PAS CERTIFIER UNE LISTE QU'ON NE MONTRE
+                      PAS.** La case nommait trois exemples quand la page du
+                      trajet en nomme six : espèces, animaux vivants et matières
+                      dangereuses disparaissaient exactement là où quelqu'un
+                      engage sa responsabilité. La liste vient maintenant de
+                      `ce-qui-ne-voyage-pas.ts`, et elle est la même partout.
+
+                      C'est le défaut que D241 a corrigé une section plus haut,
+                      resté intact dans celle-ci. */}
+                  {point === 'NO_FORBIDDEN' ? (
+                    <ThemedText
+                      type="small"
+                      themeColor="textSecondary"
+                      style={styles.listeDesInterdits}>
+                      {ligneDesInterdits(tInterdits)}
+                    </ThemedText>
+                  ) : null}
+                </View>
               ))}
             </Section>
 
@@ -675,6 +712,17 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   intro: { paddingTop: Spacing.three },
+  pointVerifie: { gap: Spacing.one },
+  /**
+   * La liste s'aligne sous le LIBELLÉ de la case, pas sous sa coche : c'est la
+   * phrase qu'elle précise, pas le geste. Le retrait vaut la largeur de la
+   * marque (`choiceMark.width`) plus l'écart de la rangée (`choice.gap`).
+   *
+   * **Ces deux nombres sont RECOPIÉS de `shipment-kit.tsx`, et une fiche les y
+   * confronte.** Le premier jet écrivait 24 : *une constante recopiée sans
+   * garde est une constante qui a déjà dérivé.*
+   */
+  listeDesInterdits: { paddingLeft: 22 + Spacing.two, paddingBottom: Spacing.one },
   zoneTexte: {
     minHeight: 96,
     borderRadius: 12,

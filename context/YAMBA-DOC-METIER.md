@@ -17867,3 +17867,57 @@ livraison garde ses six chiffres, son compteur d'essais serveur et son verrou. L
 restent facultatifs. L'ordre photo → code est **conservé**, alors que le cadrage du 06/12 liste
 l'ordre inverse parmi les exigences « déjà validées » : *entre deux lectures d'une exigence, on
 garde celle qui porte une raison écrite, et on nomme l'autre.*
+
+---
+
+# D259 — Savoir ce qu'on signe, et pouvoir le vérifier (R15.6) — 10/12/2026
+
+## Le besoin
+
+Au moment de la prise en charge, le Voyageur **engage sa responsabilité** : il coche cinq
+cases, dont « aucun produit interdit n'est présent », et c'est ce qui le protège en cas de
+contrôle. Deux conditions doivent être réunies pour que cette signature veuille dire quelque
+chose :
+
+1. il doit **savoir** ce qui est interdit — la liste complète, pas trois exemples ;
+2. il doit **pouvoir regarder** — donc recevoir un colis ouvert.
+
+Aucune des deux n'était tenue.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-259-1** | La liste des produits interdits est **unique** dans le produit. Elle compte six familles : substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons. | Avant ce lot, la version montrée au moment de la signature en nommait **trois**. Espèces, animaux vivants et matières dangereuses manquaient là où quelqu'un engage sa responsabilité. |
+| **RG-259-2** | Cette liste est **montrée** partout où elle est invoquée : page du trajet, déclaration du colis, création d'un trajet, et **la case que le Voyageur coche**. | *On ne demande pas de certifier ce qu'on ne montre pas : on demande de signer.* |
+| **RG-259-3** | L'ordre d'affichage est **fixe** : du plus grave au plus administratif. | Une liste se lit du début ; un ordre alphabétique mettrait « contrefaçons » avant « substances illicites ». |
+| **RG-259-4** | L'Expéditeur est averti, **au moment où il prépare son colis**, qu'il doit l'apporter **ouvert**. | Le Voyageur doit avoir « vu et identifié chaque article ». Un colis scellé rend l'inspection impossible — et c'est le Voyageur qui en portait le risque. |
+| **RG-259-5** | Le Voyageur est averti, **au moment de l'inspection**, que le colis doit lui être remis ouvert et qu'il peut demander à l'ouvrir ou refuser. | Deux phrases différentes pour deux gestes : une seule dirait à chacun ce qui concerne l'autre. |
+| **RG-259-6** | La checklist reste à **cinq** points. | Elle est validée 5/5 côté serveur (B3) : une case de plus serait un changement de contrat. L'exigence « colis ouvert » se tient par la parole, pas par une case. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | ouvrir la prise en charge, regarder la case « aucun produit interdit » | **les six familles** listées dessous, dans l'ordre |
+| 2 | ouvrir la page d'un trajet, section « Conditions » | **la même** liste, les mêmes mots |
+| 3 | déclarer un colis, déplier « ce qui est interdit » | **la même** liste |
+| 4 | créer un trajet, déplier « ce qui est interdit, quoi qu'il arrive » | **la même** liste |
+| 5 | basculer l'interface en anglais, refaire 1 à 4 | la même liste, traduite, **identique d'un écran à l'autre** |
+| 6 | déclarer un colis, ouvrir les règles d'or | la consigne d'apporter le colis **ouvert** |
+| 7 | ouvrir la prise en charge | la consigne que le colis doit être **remis ouvert**, et qu'on peut refuser |
+| 8 | compter les cases à cocher | **cinq**, comme avant |
+
+## Ce que ce lot ne change pas
+
+**Aucune règle métier.** L'obligation était et reste « aucun produit interdit » — le serveur ne
+valide pas une liste, il valide cinq points cochés et au moins une photo. Ce qui change est ce
+que le produit **montre** de cette obligation. Le vocabulaire des catégories de colis n'est pas
+touché ; les motifs de refus restent les cinq du contrat (A40) ; les conséquences du refus
+(remboursement intégral, aucune pénalité pour le Voyageur) sont inchangées.
+
+## Ce qui reste ouvert, et demande un arbitrage
+
+**La « confirmation des deux parties » demandée par R15.6 n'existe pas** : la prise en charge
+est confirmée par le **Voyageur seul**, l'Expéditeur est seulement notifié. L'ajouter est un
+changement de la machine à états — donc une règle métier, donc une décision, pas une correction.

@@ -108,9 +108,16 @@ export function getCreateTripCopy(isFr: boolean): CreateTripCopy {
       return isFr ? paire[0] : paire[1];
     },
     prohibitedLink: isFr ? "Ce qui est interdit, quoi qu'il arrive" : "What is never allowed",
-    prohibitedList: isFr
-      ? "Substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons."
-      : "Illegal substances, weapons, cash, live animals, dangerous or flammable goods, counterfeits.",
+    // **D259 — `prohibitedList` est SUPPRIMÉE d'ici.** C'était la neuvième
+    // écriture de cette liste, et la seule qu'aucune recherche d'i18n ne
+    // voyait : elle vivait dans un fichier de `copy`, pas dans un
+    // dictionnaire. L'écran la compose maintenant depuis
+    // `lib/ce-qui-ne-voyage-pas.ts`, comme les cinq autres.
+    //
+    // Elle n'a PAS été recomposée ici : ce fichier ne peut pas lire les
+    // dictionnaires (`messages/` est hors du programme TypeScript du site,
+    // TS6307), et l'y faire entrer pour une ligne élargirait le programme à
+    // 66 fichiers de traduction. *On déplace la ligne, pas la frontière.*
     surchargeInMoney: (amount: string, kg: number) =>
       isFr
         ? `Soit ${amount} de plus pour un colis de ${kg} kg.`
