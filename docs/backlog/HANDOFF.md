@@ -106,14 +106,14 @@ vu est une hypothèse déployée* (D107).
 
 **Android n'a été vu nulle part.**
 
-### ① bis. SEIZE POINTS « FAITS » QUE PERSONNE N'A JAMAIS VUS — et c'est neuf
+### ① bis. DIX-SEPT POINTS « FAITS » QUE PERSONNE N'A JAMAIS VUS — et c'est neuf
 
 **Trouvé le 10/12 parce que l'utilisateur cherchait « l'activation du Face ID » et ne la
 trouvait nulle part.** R03 portait ✅ sur ses quatre colonnes, donc n'apparaissait dans aucun
 état de ce qui reste — alors que sa propre dernière colonne disait « recette non jouée ».
 
 **La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web », et
-**seize lignes** portaient ✅ en avouant elles-mêmes que la recette n'avait pas été jouée.
+**dix-sept lignes** portaient ✅ en avouant elles-mêmes que la recette n'avait pas été jouée.
 Elles sont désormais **🔵**, et le backlog porte une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
 regarder, à l'écran »** : pour chacune, l'écran et le geste.
 
