@@ -262,6 +262,13 @@ R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jou
 - **Un diff de Jest compte des LIGNES, pas des éléments.** « Received + 3 » sur un tableau
   d'un seul élément, ce sont les trois lignes du formatage — j'ai conclu « trois fichiers » et
   il y en avait un. *On imprime, on ne déduit pas d'un compte de lignes.*
+- **Un `tsc` lancé à la main n'est pas le typecheck de la CI, et ça a coûté une CI rouge.**
+  Ma vérification locale lançait `npx tsc --noEmit -p apps/<projet>/tsconfig.spec.json` — un
+  programme choisi, avec les options de ce fichier. La CI lance `nx run-many
+  --target=typecheck`, dont la cible exécute `tsc --build tsconfig.json
+  --emitDeclarationOnly` : **deux programmes, deux résultats**, et c'est le second qui bloque
+  la fusion (TS6133 sur une liaison déstructurée inutilisée, invisible au premier).
+  **On lance la commande de la CI** : `npx nx typecheck <projet>`.
 - **Une PR empilée ne reçoit AUCUNE CI dans ce dépôt** (§ 2) : `ci.yml` ne se déclenche que
   vers `dev` et `main`. Mesuré : 1 contrôle contre 23. *Un contrôle qu'on croit joué et qui ne
   l'est pas est pire qu'un contrôle absent.*
