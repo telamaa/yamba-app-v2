@@ -43893,3 +43893,116 @@ langue**.
 | doublons trouvés | **1**, et il était mort |
 | tournures d'un même concept | **4 → 2** |
 | points clos **sans une ligne de produit** | **3 sur 4** |
+
+---
+
+# D266 — Aucun code dans l'objet ni le préheader (R19.1) — 10/12/2026
+
+## Le constat, mesuré en RENDANT
+
+Les 26 e-mails d'auth ont été rendus par le gabarit EJS commun, puis cherchés — plutôt que
+relus :
+
+```
+RENDUS=26
+BALISES_ECHAPPEES=[]
+OBJETS_AVEC_CODE=10: ["fr/verifyEmail","fr/resetPassword","fr/sudoCode","fr/loginCode",
+                      "fr/verifyNewEmail","en/…"]
+```
+
+La fonction coupable était nommée :
+
+```ts
+export function objetAvecCode(otp: string, suite: string): string {
+  return `${otp} — ${suite}`;        // ← le code est le PREMIER MOT
+}
+```
+
+**Les préheaders, eux, étaient déjà sans code.** Le constat ne portait que sur l'objet — et le
+dire évite de corriger ce qui n'est pas cassé.
+
+## Le piège du lot : un pronom sans antécédent
+
+Les préheaders disaient « **Saisis-le** pour te connecter sans mot de passe ». Le pronom
+renvoyait au code **annoncé dans l'objet**. Retirer le code sans toucher au préheader aurait
+laissé un « le » qui ne désigne rien.
+
+Les deux se réécrivent donc **ensemble** : l'objet **nomme le genre** du code, le préheader dit
+**où il est** et **combien de temps il vaut**.
+
+```
+objet      « Ton code de connexion Yamba »
+préheader  « Il est à l'intérieur, et valable 10 minutes. »
+```
+
+« Il » a désormais un antécédent — dans l'objet, qui est la ligne du dessus.
+
+## Ce qui ne change pas, et c'est la moitié de la décision
+
+Vérifié **avant** d'écrire : les cinq e-mails portaient déjà, dans leur corps, le bloc `code`
+(valeur en grand), `afterCode` (durée) et `notice` (« si tu n'es pas à l'origine de cette
+demande… »). Rien à ajouter.
+
+> *On déplace un affichage, on ne retouche pas une règle de sécurité.*
+
+## `objetAvecCode` est SUPPRIMÉE, pas neutralisée
+
+La laisser sans appelant en ferait une porte que le prochain e-mail à code rouvrirait de bonne
+foi — le dépôt a déjà payé un `chore` « quatre fonctions sans appelant ». Une fiche vérifie son
+absence par le texte.
+
+## La fiche qui épinglait le défaut
+
+`otp-emails.spec.ts` portait un bloc entier intitulé « ① le code est en TÊTE de l'objet
+(D160 1A) », avec trois assertions dont :
+
+```ts
+expect(subject.startsWith(OTP)).toBe(true);
+expect(sujet).toContain("objetAvecCode(otp,");
+```
+
+Elle était **verte et fidèle à une doctrine renversée**. Le bloc est retourné, son ancien
+attendu écrit dans le commentaire, et le titre changé — *un titre qui ment survit à l'assertion
+qui le contredit*.
+
+### Et un effet de bord à nommer
+
+La fiche « `afterCode` apparaît après le code » cherchait `html.indexOf("valable 10 minutes")`
+**depuis le début du document**. Le préheader neuf dit lui aussi la durée, et il vit dans un
+bloc masqué **tout en tête du HTML** : la recherche trouvait l'aperçu. Borne corrigée
+(`indexOf(…, posCode)`).
+
+> *Une borne posée sur un motif non unique découpe la mauvaise région* — troisième fois ce soir.
+
+## Le balayage, et pourquoi pas une liste
+
+Une fiche qui nommerait les cinq parcours serait fausse au sixième, **en silence**.
+`aucun-code-dans-lapercu.spec.ts` rend **tout le dictionnaire**, dans **toutes** les langues
+déclarées (`SUPPORTED_LOCALES`), et refuse :
+
+- toute séquence de six chiffres dans l'objet ;
+- la même chose dans le préheader ;
+- la **valeur** injectée, quelle que soit sa forme (si un code cessait d'avoir six chiffres) ;
+- toute variable de code interpolée dans un objet des **quatre autres services** ;
+- toute trace de `deliveryCode` dans un gabarit — la règle non négociable, plus ancienne et
+  plus forte que R19.1.
+
+Le balayage se garde lui-même : ≥ 20 e-mails rendus, chaque langue couverte, ≥ 10 objets
+examinés côté services.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/auth-service/src/emails/auth-emails.ts` | 10 objets et 10 préheaders réécrits ; `objetAvecCode` supprimée |
+| `apps/auth-service/src/emails/otp-emails.spec.ts` | le bloc ① retourné, et une borne de recherche corrigée |
+| `apps/auth-service/src/emails/aucun-code-dans-lapercu.spec.ts` | **neuf** — 9 fiches, le balayage |
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **842 → 862** fiches (79 suites) |
+| objets corrigés | **10** · préheaders réécrits | **10** |
+| contre-essais joués | **4**, un défaut à la fois |
+| règle de sécurité modifiée | **aucune** — seulement l'endroit d'affichage |

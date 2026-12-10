@@ -18207,3 +18207,59 @@ finit par écrire du code pour un problème qu'on n'a jamais regardé.
 **Le site doit-il fusionner Favoris, Alertes et Voyageurs comme le téléphone l'a fait ?** Une
 barre latérale de bureau peut porter trois entrées là où un écran de téléphone ne le peut pas.
 *Deux fronts qui divergent ne sont pas forcément deux fronts dont l'un a tort.*
+
+---
+
+# D266 — Un code ne s'affiche pas sur un écran verrouillé (R19.1) — 10/12/2026
+
+## Le besoin
+
+L'objet d'un e-mail et son **préheader** (le texte d'aperçu) s'affichent dans la notification,
+donc **sur l'écran verrouillé**. Un code à usage unique qui s'y trouve n'a plus besoin d'être
+**reçu** : il suffit d'être **vu**. Le facteur de possession — « seul celui qui a accès à la
+boîte peut se connecter » — tombe devant un téléphone posé sur une table.
+
+**Mesuré en rendant les e-mails, pas en les lisant : dix objets** portaient le code à six
+chiffres — cinq parcours × deux langues.
+
+## Ce que cette décision renverse, et c'est dit
+
+D160 1A mettait **délibérément** le code en tête de l'objet, et une fiche l'exigeait. La règle
+est inversée **sur arbitrage de l'utilisateur**. Ce n'est pas une correction de défaut : c'est
+un changement de doctrine, et il est écrit comme tel.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-266-1** | Aucun code n'apparaît dans l'objet d'un e-mail. | L'aperçu d'une notification est lisible sans déverrouiller le téléphone. |
+| **RG-266-2** | Aucun code n'apparaît dans le préheader. | Même raison : l'aperçu en affiche souvent deux lignes. |
+| **RG-266-3** | L'objet **nomme le genre** du code au lieu d'en montrer la valeur. | « Ton code de connexion Yamba » se reconnaît dans une liste ; « Yamba » ne se reconnaît pas. |
+| **RG-266-4** | Le corps garde **la valeur, la durée de validité et l'avertissement**. | On déplace un affichage, on ne retouche pas une règle de sécurité. |
+| **RG-266-5** | Le préheader ne répète pas l'objet. | Deux lignes d'aperçu qui disent la même chose gâchent la seconde. |
+
+## Les dix objets, avant et après
+
+| | avant | après |
+|---|---|---|
+| activation | « **428913** — ton code d'activation Yamba » | « Active ton compte Yamba » |
+| connexion | « **428913** — ton code de connexion Yamba » | « Ton code de connexion Yamba » |
+| mot de passe | « **428913** — ton code de réinitialisation Yamba » | « Réinitialise ton mot de passe Yamba » |
+| action sensible | « **428913** — ton code de confirmation Yamba » | « Confirme une action sensible » |
+| nouvelle adresse | « **428913** — ton code pour ta nouvelle adresse Yamba » | « Confirme ta nouvelle adresse e-mail » |
+
+*(et leurs cinq jumeaux anglais)*
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | demander un code de connexion, regarder la notification **sans déverrouiller** | **aucun chiffre** — ni dans l'objet, ni dans l'aperçu |
+| 2 | ouvrir l'e-mail | le code en grand, sa durée, et « si tu n'es pas à l'origine… » |
+| 3 | lire l'objet dans une liste de messages | on sait **de quel code il s'agit** sans l'ouvrir |
+| 4 | les cinq parcours, en français **et** en anglais | même comportement |
+
+## Ce que ce lot ne change pas
+
+**Rien de la sécurité du code** : ni sa longueur, ni son tirage, ni sa durée (10 minutes), ni
+le nombre d'essais, ni le blocage. Seulement **l'endroit où il s'affiche**.
