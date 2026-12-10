@@ -38,6 +38,19 @@ export type EmailContent = {
    * Discrète par construction (13 px, gris) : c'est une précision, pas une alerte.
    */
   afterCode?: string;
+  /**
+   * **D269 — UN MONTANT MIS EN VALEUR : un libellé, un chiffre, et rien d'autre.**
+   *
+   * Ajouté en migrant les gabarits hérités (R19.5), où quatre e-mails portaient
+   * un bloc de ce genre — les gains du Voyageur, le montant autorisé, celui
+   * remboursé, le motif d'un refus. **Le gabarit commun n'avait aucun
+   * emplacement pour eux**, et une migration mécanique les aurait supprimés en
+   * silence : ce sont pourtant les chiffres pour lesquels l'e-mail est ouvert.
+   *
+   * Distinct de `code` : un code se copie (espacement typographique, police à
+   * chasse fixe), un montant se lit.
+   */
+  highlight?: { label: string; value: string };
   /** Encadré (expiration, sécurité, confirmation). */
   notice?: { tone: EmailNoticeTone; text: string };
   /** Bouton principal. */
@@ -124,6 +137,16 @@ export const LAYOUT_EJS = `<!DOCTYPE html>
             <p style="margin:-14px 0 24px 0;font-size:13px;line-height:1.5;color:#64748b;text-align:center;"><%= content.afterCode %></p>
 <% } %>
 <% if (content.notice) { %>
+            <% if (content.highlight) { %>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px 0;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+              <tr>
+                <td style="padding:16px 20px;text-align:center;">
+                  <p style="margin:0 0 4px 0;font-size:12px;color:#0F766E;text-transform:uppercase;letter-spacing:2px;font-weight:700;"><%= content.highlight.label %></p>
+                  <p style="margin:0;font-size:24px;font-weight:800;color:#0f172a;line-height:1.3;"><%= content.highlight.value %></p>
+                </td>
+              </tr>
+            </table>
+            <% } %>
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px 0;background-color:<%= noticeStyle.bg %>;border:1px solid <%= noticeStyle.border %>;border-radius:10px;">
               <tr>
                 <td style="padding:14px 16px;">
