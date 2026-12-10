@@ -17616,6 +17616,206 @@ Une mesure, et deux méthodes écartées parce qu'elles mesuraient le mauvais ob
 Il dit **où personne n'a regardé**, pas **ce qui va mal**. Un écran retravaillé dix fois peut
 rester mauvais : D250 bis l'a prouvé le jour même, sur un écran neuf.
 
+# D254 — Tes données locales t'appartiennent (R00.5) — 09/12/2026
+
+## Le besoin
+
+R00 a signalé le pire défaut du produit : **connecté avec un compte A, déconnecté pour
+inactivité, reconnecté avec B — et l'app montrait encore les données de A.** D170 l'a fermé
+en **effaçant tout** à la déconnexion.
+
+L'utilisateur a tranché le 09/12 : **cloisonner par utilisateur** plutôt qu'effacer. Deux
+raisons, et la seconde n'était pas prévue :
+
+1. **tu retrouves tes brouillons** en revenant sur ton compte, ce que l'effacement interdisait ;
+2. **l'effacement laissait passer trois familles de données** — mesuré, pas supposé.
+
+## Ce qui était encore ouvert, et c'est le cœur du lot
+
+L'effacement de D170 repose sur une **liste de clés**. Trois données du site portent un nom
+**construit** (le dossier de paiement en attente d'un trajet, le brouillon de réservation,
+l'état d'un formulaire) : aucune ne pouvait figurer dans la liste, et aucune n'y figurait.
+
+**Conséquence réelle** : sur le même onglet, le compte suivant pouvait relire le dossier de
+paiement ou le brouillon du précédent, pour le même trajet.
+
+## Ce qui a été fait
+
+Toute donnée locale appartenant à un membre est rangée **sous son identifiant**. Un autre
+compte ne la cherche jamais, donc ne la voit pas — même si elle survivait. Et l'effacement
+cesse d'être une liste : il balaie l'espace entier.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-04** | Toute donnée locale appartenant à un membre est rangée **sous son identifiant**. Un autre compte ne peut pas la lire. | **nouvelle**, appliquée au site |
+| **RG-SES-05** | **Ce qui reste hors de tout espace est une liste fermée** : thème, langue, consentement de mesure d'audience — propriétés de l'**appareil**, pas du compte. Se déconnecter ne change pas l'apparence du navigateur qu'on tient. | **existante** (D147), désormais appliquée par le code |
+| **RG-SES-06** | Une réservation **commencée sans compte** suit la personne quand elle se connecte : son espace de visiteur **déménage** dans le sien. | **nouvelle**, appliquée |
+| **RG-SES-07** | À l'arrivée d'un membre, les espaces des **autres** comptes sont purgés — filet pour une déconnexion interrompue. | **nouvelle**, appliquée |
+
+## Ce que cela change pour l'exploitation
+
+Rien côté serveur. Côté support, deux comportements à connaître :
+
+- **tu retrouves ton brouillon** en te reconnectant sur le même navigateur, ce qui n'était
+  plus le cas depuis D170 ;
+- un membre qui change de compte sur le même onglet **ne voit plus rien** du précédent, y
+  compris les données dont le nom est construit.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 31 | **Site** — commencer une réservation (étape 2), se déconnecter, se reconnecter avec le **même** compte | le brouillon et l'étape sont **retrouvés** |
+| 32 | Même geste, mais se reconnecter avec un **autre** compte | le tunnel repart **vierge** — aucune trace du premier |
+| 33 | Commencer une réservation **sans compte**, puis se connecter au milieu du tunnel | le brouillon **suit** : il n'est pas perdu |
+| 34 | Changer le thème, se déconnecter | le thème **reste** celui du navigateur |
+| 35 | Lancer un paiement, revenir de Stripe, puis changer de compte dans l'onglet | le second compte **ne reprend pas** le paiement du premier |
+
+> **Non joué** : ces cinq gestes n'ont pas été exécutés. Le geste 35 est le plus important —
+> c'est celui qui touche de l'argent.
+
+# D255 — Une capacité qu'aucun voyage ne peut transporter (R14.1) — 09/12/2026
+
+## Le besoin
+
+R14.1 demandait de vérifier le poids maximum contre les règles métier, une incohérence
+« 2 kg vs 20 kg » étant soupçonnée.
+
+**L'incohérence n'existait pas** : trois grandeurs portent trois vocabulaires légitimes — la
+**capacité** du Voyageur se déclare en franchises de bagage, le **colis** de l'Expéditeur en
+tailles d'envoi, et le **2 kg** est le colis de référence qui sert à afficher un prix
+d'exemple.
+
+**Mais la vérification a trouvé autre chose** : le serveur n'imposait **aucun maximum** à la
+capacité. Un Voyageur pouvait déclarer 900 kg.
+
+## Ce qui a été fait
+
+La capacité est bornée **côté serveur**, de 2 à 30 kg, et la borne vit en **un seul endroit**.
+Les trois étages (serveur, site, téléphone) la lisent du même contrat.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-CAP-03** | La capacité déclarée par le Voyageur est comprise entre **2 et 30 kg**, et c'est le **serveur** qui l'applique. | **nouvelle**, appliquée |
+| **RG-CAP-04** | Les bornes vivent dans le contrat partagé : aucune n'est recopiée dans un front sans une fiche qui la compare. | **nouvelle**, appliquée |
+
+**Pourquoi 2 et 30** : 30 kg dépasse la plus grande franchise en soute (23 kg) sans permettre
+une capacité irréaliste — et **aucun des 29 trajets existants n'est invalidé** (maximum
+observé : 23 kg). En dessous de 2 kg, le plancher de facturation (2,3 kg) dépasserait la
+capacité entière : l'offre serait impossible à remplir.
+
+## Ce que cela change pour l'exploitation
+
+Un Voyageur qui tentait de déclarer plus de 30 kg recevait une publication acceptée ; il
+reçoit maintenant un refus de validation. **Aucun trajet existant n'est touché.**
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 36 | Publier un trajet, régler la capacité au maximum | **30 kg**, et la publication est acceptée |
+| 37 | Appeler l'API avec `capacityKg: 900` | **refus de validation** sur `capacityKg` |
+| 38 | Sur le téléphone, effacer entièrement le champ de capacité | la valeur revient au **minimum (2 kg)**, jamais à vide ni à `NaN` |
+| 39 | Éditer un trajet existant déclaré à 23 kg | accepté sans modification |
+
+# D256 — Un rechargement ne doit pas te proposer de te connecter (R18) — 09/12/2026
+
+## Le besoin
+
+**Retour du 09/12, iPhone physique** : *« quand je recharge l'appli il me propose de me
+connecter, ce que je ne fais pas, mais pourtant je reste connecté à la précédente session. »*
+
+L'app proposait une connexion **dont elle n'avait pas besoin**. Et un second défaut, trouvé
+en cherchant le premier, était plus grave : **une coupure réseau déconnectait vraiment** le
+membre, en détruisant des jetons valides.
+
+## Ce qui a été fait
+
+L'app distingue désormais trois situations là où elle n'en voyait que deux :
+
+| situation | ce que l'app fait |
+|---|---|
+| aucun compte sur cet appareil | elle propose de se connecter |
+| le serveur dit que la session est expirée | elle propose de se connecter, **immédiatement** |
+| le serveur **ne répond pas** | elle **réessaie** (deux fois, moins d'une seconde et demie), et ne détruit rien |
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-08** | Une session n'est déclarée expirée que si le **serveur l'a dit**. Une absence de réponse n'est pas une réponse. | **nouvelle**, appliquée |
+| **RG-SES-09** | Les jetons d'une session ne sont **jamais** détruits sur une panne réseau ou une erreur serveur — seulement sur un refus explicite. | **nouvelle**, appliquée |
+| **RG-SES-10** | Une session **réellement** expirée mène à l'écran de connexion **sans attente perceptible** : le refus conclut tout de suite. | **nouvelle**, garantie par l'issue et non par un délai |
+
+## Ce que cela change pour l'exploitation
+
+Deux comportements à connaître du support :
+
+- **un rechargement de l'app dans un réseau hésitant** ne propose plus de se connecter ;
+- **une coupure réseau ne déconnecte plus personne** — avant ce lot, elle pouvait détruire la
+  session, et le membre devait se reconnecter sans comprendre pourquoi.
+
+Coût : jusqu'à **1,2 seconde** d'amorce supplémentaire, **et seulement** quand le réseau
+hésite. Dans tous les autres cas, rien ne change.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 40 | **iPhone** — recharger l'app, connecté | **aucune** proposition de connexion ; l'app revient connectée |
+| 41 | Couper le Wi-Fi, recharger l'app | l'app **réessaie** brièvement ; aucune déconnexion, et la session repart dès le réseau revenu |
+| 42 | Se déconnecter vraiment, puis recharger | l'écran de connexion s'affiche **sans attente perceptible** |
+| 43 | Couper le Wi-Fi pendant l'usage, faire une action, le rétablir | la session **survit** — avant ce lot, les jetons pouvaient être détruits |
+
+# D257 — Une coupure réseau ne doit pas te dire que ta session a expiré (R18.4) — 09/12/2026
+
+## Le besoin
+
+R18 a corrigé le téléphone. **Le site avait le même défaut, en pire.**
+
+Quand le rafraîchissement de session échouait — pour **n'importe quelle** raison, y compris
+une simple coupure réseau — le site affichait « **ta session a expiré** » et vidait les
+données locales du membre. Or la session, elle, était toujours valide : les jetons du site
+vivent dans des cookies.
+
+**Et depuis le cloisonnement par membre (même journée), ce vidage emportait les brouillons de
+réservation.** Un hoquet réseau pouvait donc faire perdre un formulaire en cours.
+
+## Ce qui a été fait
+
+Le site ne déclare plus une session expirée que si **le serveur l'a dit**. Sur une absence de
+réponse, il se tait : la requête échoue, le membre refait son geste, et rien n'est détruit.
+
+L'en-tête, lui, était **déjà correct** — il affiche son squelette tant qu'il ne sait pas, et
+n'annonce jamais « Connexion » par défaut. Rien n'a été touché, et une fiche le protège
+désormais.
+
+## Les règles
+
+| № | Règle | Statut |
+|---|---|---|
+| **RG-SES-11** | Le site n'annonce une expiration de session que sur un **refus du serveur**. Une absence de réponse n'annonce rien. | **nouvelle**, appliquée |
+| **RG-SES-12** | Aucune donnée locale du membre n'est effacée sur une panne réseau — seulement sur un refus. | **nouvelle**, appliquée |
+| **RG-SES-13** | Tant que la session est indéterminée, l'interface **ne conclut pas** : elle montre un squelette. | **existante** côté site, désormais **gardée** |
+
+## Ce que cela change pour l'exploitation
+
+Un membre dont le réseau hésite ne voit plus « ta session a expiré », et **ne perd plus son
+brouillon de réservation**. La protection contre le martèlement (le disjoncteur de 30 s) reste
+armée dans tous les cas, y compris sur un silence.
+
+## Tests d'acceptation (recette manuelle)
+
+| № | geste | attendu |
+|---|---|---|
+| 44 | **Site** — couper le réseau, provoquer un appel authentifié, le rétablir | **aucune** fenêtre « ta session a expiré » ; la session repart |
+| 45 | Même geste avec un brouillon de réservation en cours | le brouillon **survit** |
+| 46 | Se déconnecter dans un autre onglet, puis agir dans celui-ci | la fenêtre « ta session a expiré » **s'affiche** — c'est un vrai refus |
+| 47 | Recharger une page en étant connecté, réseau lent | l'en-tête montre son **squelette**, jamais « Connexion », puis l'avatar |
 ---
 
 # D258 — Remettre un colis sans perdre le fil du voyage (R15.5 / R12) — 10/12/2026

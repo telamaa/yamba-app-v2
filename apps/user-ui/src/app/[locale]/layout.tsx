@@ -5,6 +5,7 @@ import Header from "@/components/layout/Header";
 import HtmlLang from "@/components/layout/HtmlLang";
 import { UiPreferencesProvider } from "@/components/providers/UiPreferencesProvider";
 import SemeurDeTheme from "@/components/theme/SemeurDeTheme"; // D147
+import RangeurDesEspaces from "@/components/providers/RangeurDesEspaces";
 import SessionExpiredGate from "@/components/providers/SessionExpiredGate";
 import { ToastProvider } from "@/components/ui/Toast";
 import { routing } from "@/i18n/routing";
@@ -73,6 +74,10 @@ export default async function LocaleLayout({
                 pour que le layout RACINE amorce le bon theme des le premier octet sur un
                 appareil neuf. Sous `Providers` parce qu'il lit `useUser()`. */}
             <SemeurDeTheme />
+            {/* R00.5 — ne peint rien : à l'arrivée d'un membre, il déménage l'espace du
+                visiteur dans le sien (une réservation peut commencer sans compte) et purge
+                les espaces des autres comptes, filet pour un départ interrompu. */}
+            <RangeurDesEspaces />
             {/* Recette 01-WEB 5.1 (WEB-ACC-2) : <html lang> suit la langue après une bascule côté client */}
             <HtmlLang locale={locale} />
             <Header />

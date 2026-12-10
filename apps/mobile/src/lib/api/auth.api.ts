@@ -79,10 +79,42 @@ export async function me(): Promise<SessionUser> {
 }
 
 /** Au démarrage : s'il y a un refresh en réserve, rouvre la session. */
-export async function bootstrapSession(): Promise<boolean> {
-  if (getAccessToken() !== null) return true;
-  if ((await getRefreshToken()) === null) return false;
-  return refreshSession();
+/**
+ * **R18 — TROIS ISSUES, et le booléen en cachait une.** Cette fonction rendait
+ * `false` aussi bien quand il n'y avait **aucun jeton** que quand le
+ * rafraîchissement était **injoignable**. Le contexte de session en concluait
+ * « anonyme » dans les deux cas, et l'app proposait une connexion dont elle
+ * n'avait pas besoin — avec les jetons encore en place, d'où le retour :
+ * *« il me propose de me connecter […] pourtant je reste connecté »*.
+ *
+ *   · `aucune`      — il n'y a rien à restaurer. **Certitude.**
+ *   · `restauree`   — un jeton d'accès est en place.
+ *   · `injoignable` — il y a un jeton de rafraîchissement, et on n'a pas pu
+ *                     s'en servir. **On ne sait pas**, donc on ne conclut pas.
+ *
+ * *« Je n'ai pas pu demander » n'est pas « il n'y a personne »* — la règle que
+ * D246 et D247 ont posée pour le relais de lieux, appliquée à la session.
+ */
+export type IssueDuDemarrage = 'restauree' | 'aucune' | 'injoignable';
+
+export async function bootstrapSession(): Promise<IssueDuDemarrage> {
+  if (getAccessToken() !== null) return 'restauree';
+  if ((await getRefreshToken()) === null) return 'aucune';
+  if (await refreshSession()) return 'restauree';
+  /**
+   * **COMMENT DISTINGUER UN REFUS D'UN SILENCE SANS ÉLARGIR UNE SIGNATURE DE
+   * PLUS : la présence du jeton EST le signal.** Depuis R18, `refreshSession`
+   * ne jette les jetons que sur un **refus du serveur** (401, 403) ; sur un
+   * silence (réseau, 5xx, corps illisible) il les garde et arme seulement son
+   * disjoncteur.
+   *
+   * Donc : le jeton a disparu ⇒ le serveur a dit non ⇒ **certitude**. Le jeton
+   * est encore là ⇒ on n'a pas pu demander ⇒ **on ne conclut pas**.
+   *
+   * *Lire l'effet plutôt qu'ajouter un canal* : un troisième paramètre de
+   * retour aurait traversé deux fonctions pour dire ce que l'état dit déjà.
+   */
+  return (await getRefreshToken()) === null ? 'aucune' : 'injoignable';
 }
 
 /* ── Inscription (miroir des endpoints du web : pending Redis + OTP 6 chiffres,

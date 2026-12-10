@@ -24,6 +24,9 @@ import { usePersistedFormState } from "@/hooks/usePersistedFormState";
 import { DRAFT_VERSION, initialDraft } from "@/components/booking/booking.state";
 import type { Draft, Step } from "@/components/booking/booking.types";
 
+import useUser from "@/hooks/useUser";
+import { cleCloisonnee } from "@/lib/cloisonnement-par-membre";
+
 const DRAFT_KEY = "booking-wizard";
 const STEP_KEY = "booking-wizard-step";
 
@@ -65,9 +68,16 @@ export function useBookingDraft(initial: Draft = initialDraft, tripId?: string) 
  * number, so we roll our own minimal version here.
  */
 function usePersistedStep(
-  key: string,
+  cleNue: string,
   initial: Step
 ): [Step, (value: Step | ((prev: Step) => Step)) => void, () => void] {
+  /**
+   * **R00.5 — l'étape du tunnel appartient au membre.** Elle vivait sous une clé
+   * nue, donc B reprenait le tunnel de A à l'étape où A l'avait laissé — sur le
+   * même trajet, avec le brouillon de A derrière.
+   */
+  const { user } = useUser();
+  const key = cleCloisonnee(user?.id ?? null, cleNue);
   const [step, setStepRaw] = useState<Step>(initial);
 
   // Hydrate from sessionStorage on mount (client only)

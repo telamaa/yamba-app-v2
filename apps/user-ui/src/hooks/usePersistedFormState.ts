@@ -53,6 +53,9 @@ type StoredState<T> = {
   data: Partial<T>;
 };
 
+import useUser from "@/hooks/useUser";
+import { cleCloisonnee } from "@/lib/cloisonnement-par-membre";
+
 const PREFIX = "yamba:form:";
 
 // ── Marqueurs de sérialisation pour les types non-JSON ──
@@ -164,7 +167,18 @@ export function usePersistedFormState<T extends object>(
   options: Options<T> = {}
 ): [T, React.Dispatch<React.SetStateAction<T>>, () => void, boolean] {
   const { exclude = [], version = 1 } = options;
-  const storageKey = `${PREFIX}${key}`;
+  /**
+   * **R00.5 — la clé vit dans l'espace du MEMBRE.** `yamba:form:<clé>` était nue :
+   * sur le même onglet, le compte suivant relisait le formulaire du précédent, et
+   * aucune liste d'effacement ne pouvait la nommer puisqu'elle est construite.
+   *
+   * L'identifiant vient de `useUser()`, déjà en cache. Tant qu'il n'est pas connu
+   * (premier rendu), l'écriture va dans l'espace anonyme — et la **migration** à
+   * la connexion le déménage, de sorte qu'un formulaire commencé en visiteur
+   * n'est pas perdu.
+   */
+  const { user } = useUser();
+  const storageKey = cleCloisonnee(user?.id ?? null, `${PREFIX}${key}`);
 
   const stateRef = useRef<T>(initialValue);
 

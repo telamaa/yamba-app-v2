@@ -71,12 +71,36 @@ describe('① les bornes sont celles du site, pas les nôtres', () => {
     });
   });
 
-  it('la capacité : mêmes min, max et pas', () => {
-    expect(litLaBorne('CAPACITY_KG_RANGE')).toEqual({
-      min: CAPACITE_MIN_KG,
-      max: CAPACITE_MAX_KG,
-      step: CAPACITE_PAS_KG,
-    });
+  /**
+   * **R14.1 — CETTE FICHE A ROUGI AU DÉMÉNAGEMENT, et c'était la bonne
+   * question.** Elle lisait les LITTÉRAUX du site (`min: 2, max: 30`). Depuis
+   * R14.1, le site lit les bornes dans le contrat partagé — parce que le
+   * serveur n'en avait AUCUNE et acceptait 900 kg.
+   *
+   * *Un rouge au déménagement est une bonne question, pas une corvée* (D247) :
+   * la bonne réécriture suit la chaîne par ce que chaque étage **émet**, elle ne
+   * supprime pas l'assertion. Ici, les trois étages doivent dire le même
+   * nombre, et la source est le contrat.
+   */
+  it('la capacité : le site lit le CONTRAT, il ne recopie plus les nombres', () => {
+    const debut = CONFIG_DU_SITE.indexOf('export const CAPACITY_KG_RANGE =');
+    expect(debut).toBeGreaterThanOrEqual(0);
+    const tranche = CONFIG_DU_SITE.slice(debut, CONFIG_DU_SITE.indexOf('}', debut));
+    expect(tranche).toContain('MIN_CAPACITY_KG');
+    expect(tranche).toContain('MAX_CAPACITY_KG');
+    // Et surtout : plus aucun nombre en dur pour le min et le max.
+    expect(tranche).not.toMatch(/min:\s*[0-9]/);
+    expect(tranche).not.toMatch(/max:\s*[0-9]/);
+  });
+
+  it('et le pas de la capacité reste accordé entre les deux fronts', () => {
+    // Le PAS n'est pas dans le contrat : il décrit un geste d'interface, pas une
+    // règle métier. Il reste donc comparé littéralement, et c'est voulu.
+    const debut = CONFIG_DU_SITE.indexOf('export const CAPACITY_KG_RANGE =');
+    const tranche = CONFIG_DU_SITE.slice(debut, CONFIG_DU_SITE.indexOf('}', debut));
+    const pas = tranche.match(/step:\s*([0-9.]+)/);
+    expect(pas).not.toBeNull();
+    expect(Number((pas as RegExpMatchArray)[1])).toBe(CAPACITE_PAS_KG);
   });
 
   it('le supplément : mêmes min, max et pas', () => {

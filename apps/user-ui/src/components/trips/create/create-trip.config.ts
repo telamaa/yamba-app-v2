@@ -1,4 +1,5 @@
 import { DEFAULT_BASE_PER_KG, corridorBasePerKg, haversineKm, type Zone } from "@/lib/pricing-corridors";
+import { MAX_CAPACITY_KG, MIN_CAPACITY_KG } from "@packages/api-contracts/trip-capacite"; // R14.1
 import {
   prixConseille,
   zoneDuPrix,
@@ -68,7 +69,13 @@ export function createDefaultFamilyConditions(): Record<ParcelFamily, FamilyCond
 const SANS_ADRESSE = { placeId: null, addressLine: null, city: null, lat: null, lng: null } as const;
 
 export const PRICE_PER_KG_RANGE = { min: 3, max: 20, step: 0.5 } as const;
-export const CAPACITY_KG_RANGE = { min: 2, max: 30, step: 1 } as const;
+/**
+ * **R14.1 — les bornes viennent du CONTRAT, plus d'un littéral.** Elles étaient
+ * écrites ici (`{ min: 2, max: 30 }`), dans le téléphone, et **nulle part côté
+ * serveur** — qui acceptait donc 900 kg. *Une borne que seuls les fronts
+ * connaissent est une convention, pas une borne.*
+ */
+export const CAPACITY_KG_RANGE = { min: MIN_CAPACITY_KG, max: MAX_CAPACITY_KG, step: 1 } as const;
 export const SURCHARGE_PCT_RANGE = { min: 5, max: 50, step: 5 } as const;
 
 /** PRC-04 — un bagage entier consomme sa franchise complète de capacité. */
