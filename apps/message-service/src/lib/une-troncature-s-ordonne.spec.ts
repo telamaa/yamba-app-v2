@@ -167,7 +167,11 @@ describe('D260 ② TOUTE TRONCATURE PORTE UN ORDRE, ou elle est nommée', () => 
   });
 
   it('chaque exception porte une RAISON, et c’est une propriété', () => {
-    for (const [nom, raison] of Object.entries(EXCEPTIONS)) {
+    // `Object.values` et non `Object.entries` : le nom ne sert pas ici, et
+    // une liaison déstructurée inutilisée est une erreur TS6133 — que seul
+    // `TypeScript (fiches de test)` voit, parce que les neuf autres
+    // typechecks EXCLUENT les `.spec.ts`.
+    for (const raison of Object.values(EXCEPTIONS)) {
       expect(raison.length).toBeGreaterThan(30);
       // *Une raison qui est un COÛT est une dette déguisée en exception* (D109).
       for (const mot of ['coût', 'cher', 'plus tard', 'pour l’instant', 'TODO']) {
