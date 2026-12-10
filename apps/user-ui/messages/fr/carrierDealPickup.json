@@ -56,7 +56,7 @@
       "CONTENT_MATCHES_short": "Contenu conforme à la déclaration",
       "WEIGHT_OK": "Le poids me semble correspondre à la déclaration ({weight} kg)",
       "WEIGHT_OK_short": "Poids cohérent avec {weight} kg",
-      "NO_FORBIDDEN": "Aucun produit interdit n''est présent (armes, drogues, contrefaçons, etc.)",
+      "NO_FORBIDDEN": "Aucun produit interdit n''est présent",
       "NO_FORBIDDEN_short": "Aucun produit interdit présent",
       "PACKAGING_OK": "L''emballage est correct et le colis peut voyager sans risque",
       "PACKAGING_OK_short": "Emballage correct pour le transport",

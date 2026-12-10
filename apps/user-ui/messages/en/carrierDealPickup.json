@@ -56,7 +56,7 @@
       "CONTENT_MATCHES_short": "Content matches the declaration",
       "WEIGHT_OK": "The weight seems to match the declaration ({weight} kg)",
       "WEIGHT_OK_short": "Weight consistent with {weight} kg",
-      "NO_FORBIDDEN": "No prohibited items present (weapons, drugs, counterfeits, etc.)",
+      "NO_FORBIDDEN": "No prohibited items present",
       "NO_FORBIDDEN_short": "No prohibited items present",
       "PACKAGING_OK": "Packaging is correct and the parcel can travel safely",
       "PACKAGING_OK_short": "Packaging fit for transport",

@@ -264,7 +264,8 @@ export type CreateTripCopy = {
   /** D228 — le libellé d'une franchise de bagage, choisi par `bagLabelKey`. */
   bagLabel: (key: string) => string;
   prohibitedLink: string;
-  prohibitedList: string;
+  // D259 — `prohibitedList` est partie : l'écran compose la liste depuis
+  // `lib/ce-qui-ne-voyage-pas.ts` et le dictionnaire `interdits`.
   surchargeInMoney: (amount: string, kg: number) => string;
   bagConsumes: (kg: number) => string;
   netGain: string;

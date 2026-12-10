@@ -68,10 +68,6 @@
       "full": "Remboursement intégral jusqu'à 48 h avant le départ",
       "half": "Moins de 48 h avant le départ : remboursement partiel (une retenue est reversée au Voyageur)",
       "none": "Après la remise du colis : plus d'annulation possible, seul le litige"
-    },
-    "prohibited": {
-      "title": "Objets interdits",
-      "description": "Substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons."
     }
   },
   "booking": {

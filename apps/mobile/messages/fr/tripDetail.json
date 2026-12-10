@@ -96,9 +96,7 @@
     "cancellationTitle": "Politique d'annulation",
     "cancellationFull": "Remboursement intégral jusqu'à 48 h avant le départ",
     "cancellationHalf": "Moins de 48 h avant le départ : remboursement partiel (une retenue est reversée au Voyageur)",
-    "cancellationNone": "Après la remise du colis : plus d'annulation possible, seul le litige",
-    "prohibitedTitle": "Objets interdits",
-    "prohibitedDescription": "Substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons."
+    "cancellationNone": "Après la remise du colis : plus d'annulation possible, seul le litige"
   },
   "tripper": {
     "title": "Le Voyageur",

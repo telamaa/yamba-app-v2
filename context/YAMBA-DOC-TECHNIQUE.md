@@ -43274,3 +43274,119 @@ désormais le **rendu** (`offrirLaSaisieManuelle(etat)`, le libellé réellement
 | fiches | 8 → **11** |
 | contre-essais | **4**, dont un qui a trouvé un trou dans la fiche |
 | règle métier modifiée | **aucune** |
+
+---
+
+# D259 — La liste qu'on signe était la plus courte (R15.6, lot 2) — 10/12/2026
+
+## Le point de départ : un audit, pas un retour
+
+R15.6 portait depuis le 09/12 une dette écrite : *« le titre dit lot 1 : les lots suivants ne
+sont pas identifiés »* (#578, D241). Les **neuf** exigences du point ont donc été confrontées
+au code, une par une.
+
+**Six sont tenues** — lieu de dépôt affiché, contenu vs déclaration (D241), photo par composant
+partagé, cinq vérifications, motif de refus pris dans la liste fermée du contrat (A40), statut
+et notification côté serveur. Et le refus **dit ses conséquences**, ce qui est assez rare pour
+être noté : *« L'Expéditeur est remboursé intégralement et tu n'es pas pénalisé »*.
+
+Trois ne le sont pas. Deux font ce lot ; la troisième est nommée et laissée.
+
+## ① La liste des interdits existait en neuf écritures et deux versions
+
+| où | combien d'entrées |
+|---|---|
+| page du trajet (mobile + site, FR + EN) | **6** — substances illicites, armes, espèces, animaux vivants, matières dangereuses ou inflammables, contrefaçons |
+| étape « ton colis » du site, familles du mobile | **6** (la même, lue dans le dictionnaire du trajet) |
+| `create-trip.copy.ts` (site) | **6**, mais écrite en dur dans un fichier de `copy` |
+| **case cochée à la prise en charge** (mobile + site, FR + EN) | **3** — « armes, drogues, contrefaçons… » |
+
+**Espèces, animaux vivants et matières dangereuses disparaissaient exactement là où quelqu'un
+engage sa responsabilité.** Et « drogues » n'est pas « substances illicites ».
+
+### Deux commentaires affirmaient déjà « une source unique », et la liste a divergé
+
+```ts
+// apps/user-ui/src/components/booking/steps/StepParcel.tsx, AVANT
+// La liste des objets interdits est celle de la fiche trajet — UNE source,
+// pas une copie qui divergera […]
+const tTrip = useTranslations("tripDetail");
+```
+
+```ts
+// apps/mobile/src/app/publish-trip/families.tsx, AVANT — en tête du fichier
+// […] existe déjà dans le dépôt (`tripDetail.conditions.prohibited*`), donc on
+// le lit au lieu d'en écrire une onzième copie.
+```
+
+Les deux avaient raison et ne suffisaient pas : ils désignaient un **dictionnaire**, et rien
+n'obligeait le troisième écran à s'en servir.
+
+> **Une source de vérité qu'on n'importe pas est un commentaire** (D110) — ici, littéralement
+> deux.
+
+### Ce qui remplace
+
+`lib/ce-qui-ne-voyage-pas.ts`, pur, zéro import, **dupliqué octet pour octet** entre les deux
+fronts avec une fiche qui compare les copies (le cinquième du dépôt sur ce patron, après
+`pricing-example`, `search-facets`, `parcel-weight`, `adresse-saisie`). Il porte **l'ordre**
+(du plus grave au plus administratif, pas alphabétique) ; les **mots** vivent dans un
+dictionnaire `interdits`, du même nom sur les deux fronts, que la CI i18n met déjà en miroir.
+
+Les **six** endroits qui montraient la liste la composent maintenant par ce module, et une
+fiche interdit le littéral partout ailleurs.
+
+## ② Le colis se remet ouvert, et personne ne le disait à celui qui l'emballe
+
+Les cinq vérifications présupposent un colis ouvert — `ITEMS_IDENTIFIED` dit « j'ai vu et
+identifié **chaque article** ». Mesuré sur les deux fronts, FR et EN : **zéro** occurrence
+d'une consigne « non scellé » adressée à l'Expéditeur, nulle part dans le parcours.
+
+> *On demandait une inspection que rien n'avait rendue possible* — et quand elle échoue, c'est
+> le Voyageur qui coche sous sa responsabilité, ou qui refuse debout devant quelqu'un.
+
+**Ce n'est pas une sixième case.** La checklist est validée **5/5 côté serveur** (B3) : une
+case de plus serait un changement de contrat, donc de règle métier. L'exigence se tient par la
+parole, **aux deux bouts du rendez-vous** — d'où deux clés et deux phrases différentes, parce
+qu'une seule dirait à chacun ce qui concerne l'autre.
+
+## ③ Ce qui est nommé et NON fait
+
+| | pourquoi pas |
+|---|---|
+| **confirmation des deux parties** | la transition `pickup` porte `actor: "CARRIER"` et l'Expéditeur n'est que `NOTIFY_SHIPPER`. Une confirmation bilatérale est un **changement de règle métier** (nouvel état ou nouvelle transition, serveur + deux fronts) : *on ne modifie jamais une règle métier sans le signaler*, et celle-ci demande un arbitrage |
+| **« utilisable debout, à une main »** | aucune mesure n'existe pour cet écran. Et la question n'y est pas celle de la remise : la remise ne doit pas DÉFILER, la prise en charge a six sections et défilera — ce qui se mesure ici est **l'atteinte du pouce**. Lot à part |
+
+## Ce que le balayage a trouvé à son premier passage
+
+**Une neuvième copie que nulle recherche d'i18n ne pouvait voir** :
+`apps/user-ui/src/components/trips/create/create-trip.copy.ts` portait la liste en dur dans un
+fichier de `copy`, pas dans un dictionnaire.
+
+Elle n'a **pas** été recomposée sur place : ce fichier ne peut pas lire les dictionnaires —
+`messages/` est hors du programme TypeScript du site (TS6307) — et l'y faire entrer pour une
+ligne élargirait le programme à 66 fichiers de traduction. *On déplace la ligne, pas la
+frontière* : `StepConditions.tsx` la compose, et `prohibitedList` disparaît du type comme du
+fichier.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/{mobile,user-ui}/src/lib/ce-qui-ne-voyage-pas.ts` | **neufs**, identiques à l'octet |
+| `apps/{mobile,user-ui}/messages/{fr,en}/interdits.json` | **neufs** — les six mots, le titre, les deux consignes |
+| `apps/mobile/src/i18n/messages.ts`, `apps/user-ui/src/i18n/request.ts` | le dictionnaire enregistré |
+| mobile : `trip/[id].tsx`, `publish-trip/families.tsx`, `deal/[id]/pickup.tsx`, `booking/content.tsx` | composent depuis le module |
+| site : `ConditionsCard.tsx`, `StepParcel.tsx`, `PickupChecklist.tsx`, `StepConditions.tsx` | idem |
+| `create-trip.copy.ts` + `.types.ts` | `prohibitedList` **supprimée** |
+| `messages/{fr,en}/tripDetail.json`, `trip-detail.json`, `pickup.json`, `carrierDealPickup.json` | clés mortes et parenthèses redondantes retirées |
+
+## Chiffres
+
+| | |
+|---|---|
+| écritures de la liste avant | **9** · après | **4** (les dictionnaires) |
+| endroits qui la MONTRENT | **6**, tous par le module |
+| fiches neuves | **26** (`ce-qui-ne-voyage-pas.spec.ts`) + **1** exception nommée au recensement du site |
+| contre-essais | **5** défauts injectés un par un |
+| règle métier modifiée | **aucune** — la checklist reste à cinq points |

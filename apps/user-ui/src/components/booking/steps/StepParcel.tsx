@@ -2,6 +2,13 @@
 
 import { ChevronDown, Lightbulb, Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+
+import {
+  CLE_COLIS_OUVERT_EXPEDITEUR,
+  CLE_TITRE_DES_INTERDITS,
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from "@/lib/ce-qui-ne-voyage-pas";
 import { useCallback, useMemo, useState } from "react";
 import { MAX_PARCEL_KG, MAX_PHOTOS, isPerKgTrip, parseWeight } from "../booking.config";
 import { quoteShipperPrice } from "@packages/pricing";
@@ -89,10 +96,15 @@ export default function StepParcel({
                                    }: Props) {
   const pricingParams = usePricingParams(); // D62 7A
   const t = useTranslations("booking");
-  // La liste des objets interdits est celle de la fiche trajet — UNE source,
-  // pas une copie qui divergera (le lien ci-dessous ne faisait que l'écrire
-  // dans la console : une promesse d'interface qui ne menait nulle part).
-  const tTrip = useTranslations("tripDetail");
+  /**
+   * **D259 — CE COMMENTAIRE AVAIT RAISON ET NE SUFFISAIT PAS.** Il disait déjà
+   * « UNE source, pas une copie qui divergera », et désignait le dictionnaire
+   * de la fiche trajet. Elle a divergé quand même : la case que le Voyageur
+   * coche à la prise en charge en nommait **trois** là où celle-ci en nomme
+   * **six**. *Une source de vérité qu'on n'importe pas est un commentaire*
+   * (D110) — c'en était littéralement un. Elle vient maintenant d'un module.
+   */
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   const locale = useLocale();
   const [showProhibited, setShowProhibited] = useState(false);
   const [showRefused, setShowRefused] = useState(false);
@@ -738,11 +750,23 @@ export default function StepParcel({
         ))}
       </ul>
       {showProhibited && (
+        /* D259 — TROISIÈME rendu de la même liste sur ce front, et il tire
+           maintenant de la source plutôt que du dictionnaire du trajet. */
         <p className="mt-2 pl-10 text-[12px] leading-relaxed text-slate-600 dark:text-slate-300">
-          <span className="font-semibold">{tTrip("conditions.prohibited.title")} : </span>
-          {tTrip("conditions.prohibited.description")}
+          <span className="font-semibold">{tInterdits(CLE_TITRE_DES_INTERDITS)} : </span>
+          {ligneDesInterdits(tInterdits)}
         </p>
       )}
+
+      {/* **D259 — CE QU'ON NE DISAIT À PERSONNE : LE COLIS SE REMET OUVERT.**
+          Mesuré sur les deux fronts, FR et EN : zéro consigne de ce genre
+          adressée à l'Expéditeur. Or la prise en charge lui demande d'avoir
+          « vu et identifié chaque article ». *On demandait une inspection que
+          rien n'avait rendue possible* — et c'est ici, au moment où l'on pense
+          à son emballage, que la phrase sert. */}
+      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        {tInterdits(CLE_COLIS_OUVERT_EXPEDITEUR)}
+      </p>
     </details>
   );
 

@@ -96,9 +96,7 @@
     "cancellationTitle": "Cancellation policy",
     "cancellationFull": "Full refund up to 48 h before departure",
     "cancellationHalf": "Less than 48 h before departure: partial refund (a retention goes to the Traveler)",
-    "cancellationNone": "After the parcel handover: no cancellation, only a dispute",
-    "prohibitedTitle": "Prohibited items",
-    "prohibitedDescription": "Illicit substances, weapons, cash, live animals, hazardous or flammable materials, counterfeits."
+    "cancellationNone": "After the parcel handover: no cancellation, only a dispute"
   },
   "tripper": {
     "title": "The Traveler",

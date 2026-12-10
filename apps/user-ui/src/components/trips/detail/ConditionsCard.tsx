@@ -3,8 +3,16 @@
 import { useTranslations } from "next-intl";
 import { Check, X } from "lucide-react";
 
+import {
+  CLE_TITRE_DES_INTERDITS,
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from "@/lib/ce-qui-ne-voyage-pas";
+
 export default function ConditionsCard() {
   const t = useTranslations("tripDetail");
+  // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
 
   return (
     <section>
@@ -39,10 +47,13 @@ export default function ConditionsCard() {
 
         <div>
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {t("conditions.prohibited.title")}
+            {tInterdits(CLE_TITRE_DES_INTERDITS)}
           </div>
+          {/* D259 — la liste vient de sa SOURCE, elle n'est plus une phrase
+              recopiée. Une autre version, plus courte de trois entrées, vivait
+              dans la case que le Voyageur coche à la prise en charge. */}
           <p className="text-xs text-slate-700 dark:text-slate-300">
-            {t("conditions.prohibited.description")}
+            {ligneDesInterdits(tInterdits)}
           </p>
         </div>
       </div>

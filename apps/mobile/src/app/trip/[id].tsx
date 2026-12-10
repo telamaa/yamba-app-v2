@@ -78,6 +78,11 @@ import {
   showsViews,
 } from '@/lib/trip-format';
 import { roundToTenth, formatRating, intlTagFor } from '@/lib/number-format';
+import {
+  CLE_TITRE_DES_INTERDITS,
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from '@/lib/ce-qui-ne-voyage-pas';
 
 /** Les 8 familles D14, dans l'ordre du site, avec le pictogramme qui les
  *  désigne — une liste d'icônes se balaie, une liste de mots se lit. */
@@ -956,6 +961,8 @@ function ConditionBullet({ ok, children }: { ok: boolean; children: string }) {
 
 function Conditions() {
   const t = useTranslations('tripDetail');
+  // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   return (
     <Section>
       {/* Replié : c'est ce qu'on lit APRÈS avoir choisi, pas avant. */}
@@ -970,10 +977,15 @@ function Conditions() {
           type="small"
           themeColor="textSecondary"
           style={[styles.overline, styles.conditionsSecondTitle]}>
-          {t('conditions.prohibitedTitle')}
+          {tInterdits(CLE_TITRE_DES_INTERDITS)}
         </ThemedText>
+        {/* **D259 — LA LISTE VIENT DE SA SOURCE, elle n'est plus une phrase.**
+            Elle était écrite ici, et une AUTRE version, plus courte de trois
+            entrées, était écrite dans la case que le Voyageur coche au moment
+            de prendre le colis. *Une source de vérité qu'on n'importe pas est
+            un commentaire* (D110). */}
         <ThemedText type="small" themeColor="textSecondary">
-          {t('conditions.prohibitedDescription')}
+          {ligneDesInterdits(tInterdits)}
         </ThemedText>
       </Disclosure>
     </Section>

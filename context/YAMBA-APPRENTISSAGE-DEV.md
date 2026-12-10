@@ -40980,3 +40980,205 @@ trou se déclare, il ne se remplit pas avec une approximation.**
 - Les autres dettes nommées puis remboursées du dépôt : A223 (harnais mobile), A224 (harnais
   du site), D226 (l'audit npm), D109 (l'exception de `typography.spec.ts`, **supprimée** parce
   que sa raison était un coût).
+
+---
+
+# D259 — Quand « une seule source » est écrit dans un commentaire
+
+## 1. Le constat, et pourquoi il se compte
+
+Une liste de six produits interdits. Le dépôt en avait **neuf écritures** et **deux versions**,
+et la plus courte était celle qu'on fait signer.
+
+Ce constat ne se lit pas, il se compte — un `grep` sur un mot caractéristique de la liste
+suffit :
+
+```sh
+grep -rn "animaux vivants\|live animals\|contrefa\|counterfeit" \
+     apps/mobile/messages apps/user-ui/messages packages/libs/api-contracts/src
+```
+
+Huit lignes, quatre namespaces, deux longueurs. *Une incohérence de charte ne se lit pas, elle
+se COMPTE* (D105) — trois secondes là où une relecture ne voit rien.
+
+## 2. Le piège, et il est écrit dans le code lui-même
+
+Deux fichiers portaient déjà la bonne intention :
+
+```ts
+// StepParcel.tsx
+// La liste des objets interdits est celle de la fiche trajet — UNE source,
+// pas une copie qui divergera […]
+const tTrip = useTranslations("tripDetail");
+```
+
+```ts
+// families.tsx, en tête
+// […] donc on le lit au lieu d'en écrire une onzième copie.
+```
+
+Les deux avaient **raison**. La liste a divergé quand même — dans un troisième écran, qui
+n'avait aucune raison d'aller lire le dictionnaire d'un quatrième.
+
+> **Une source de vérité qu'on n'importe pas est un commentaire** (D110). Ici, c'en était
+> littéralement deux : le commentaire *disait* « une source » et *désignait* un dictionnaire
+> que rien n'obligeait personne à consulter.
+
+La forme du remède est celle de D105 (`BackButton` sans prop `size`) et de D110 (le littéral
+qui n'existe plus que dans `largeur-de-page.ts`) : **ce qui empêche la répétition est la
+structure, pas la mémoire.**
+
+## 3. Séparer ce qui est une RÈGLE de ce qui est un MOT
+
+Le module est pur et **ne contient aucun texte** :
+
+```ts
+export const INTERDITS = [
+  'SUBSTANCES', 'ARMES', 'ESPECES', 'ANIMAUX', 'DANGEREUX', 'CONTREFACONS',
+] as const;
+
+export function ligneDesInterdits(libelle: (cle: string) => string): string {
+  return INTERDITS.map((i) => libelle(i))
+    .map((mot) => (typeof mot === 'string' ? mot.trim() : ''))
+    .filter((mot) => mot.length > 0)
+    .join(SEPARATEUR_DINTERDITS);
+}
+```
+
+Trois décisions tiennent dans ces dix lignes :
+
+- **l'ordre appartient au module**, les mots au dictionnaire. L'ordre est une décision de
+  produit (du plus grave au plus administratif) ; les mots sont une affaire de langue ;
+- **le module reçoit une FONCTION de libellé**, pas un dictionnaire. Il reste donc pur, se teste
+  sans i18n, et fonctionne avec `useTranslations` comme avec n'importe quoi d'autre ;
+- **une entrée sans libellé est sautée**, pas rendue vide. C'est le défaut de D100 : un ` · `
+  posé sans condition autour d'une valeur optionnelle finissait la ligne sur rien
+  (« Thomas N. · »). Ici les six existent toujours — et *une garde qu'on n'écrit que lorsqu'elle
+  sert arrive toujours trop tard.*
+
+Une fiche vérifie même l'absence de langue dans le code :
+
+```ts
+const suspects = code.replace(/' · '/g, '').match(/[À-ÿ]/g) ?? [];
+expect(suspects).toEqual([]);
+```
+
+## 4. Le balayage qui trouve ce qu'aucune recherche d'i18n ne voit
+
+```ts
+it.each([['animaux vivants', 'ANIMAUX'], ['substances illicites', 'SUBSTANCES'], …])(
+  '« %s » ne s’écrit que dans son domicile', (mot) => {
+    const coupables = TOUS.filter((chemin) => {
+      if (DOMICILES.some((d) => chemin.endsWith(d))) return false;
+      const nu = lire(chemin)
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^[ \t]*\/\/.*$/gm, '');
+      return nu.toLowerCase().includes(mot);
+    });
+    expect(coupables.map((c) => c.slice(DEPOT.length + 1))).toEqual([]);
+  });
+```
+
+Quatre détails qui font la différence entre un balayage utile et un balayage qu'on désactive :
+
+- il **dépouille les commentaires** avant de chercher. Les fichiers de ce lot *citent* la liste
+  pour expliquer pourquoi elle n'y est plus — un `grep` naïf les accuserait. *On vise un usage,
+  jamais une orthographe* : c'est la sixième fois que ce piège se paie dans ce dépôt, et trois
+  fois il était **dans le détecteur lui-même** ;
+- il rend la **liste** des coupables, pas leur nombre. Une liste dit *lequel* ;
+- il **prouve qu'il a balayé** (`expect(TOUS.length).toBeGreaterThan(500)`). Un balayage qui ne
+  balaie rien est vert pour la pire des raisons (D104) ;
+- les **domiciles** sont nommés, et ce sont des fichiers, pas des dossiers.
+
+**Il a trouvé une neuvième copie à son premier passage** : `create-trip.copy.ts`, un fichier de
+`copy` en `isFr ? … : …`. Aucune recherche d'i18n ne pouvait la voir — elle n'était dans aucun
+dictionnaire.
+
+## 5. Quand la correction évidente élargit une frontière
+
+Premier réflexe pour cette neuvième copie : la recomposer sur place depuis les dictionnaires.
+
+```
+error TS6307: File '…/messages/en/interdits.json' is not listed within the file
+list of project '…/apps/user-ui/tsconfig.json'.
+```
+
+`messages/` est **hors du programme TypeScript du site**. L'y faire entrer pour une ligne,
+c'est ajouter 66 fichiers de traduction au typecheck d'une application — et c'est exactement le
+genre d'élargissement qu'on regrette trois mois plus tard.
+
+La ligne a donc déménagé dans le composant, qui a déjà next-intl à portée, et `prohibitedList`
+a disparu du type comme du fichier.
+
+> **On déplace la ligne, pas la frontière.** C'est la même leçon qu'A223 sous un autre angle :
+> *quand un test ne peut pas charger ton code, il te dit où est la frontière — déplace le code,
+> pas la frontière.*
+
+## 6. La fiche qui visait le mauvais bloc
+
+La fiche ⑤ voulait vérifier que la liste se rend **dans la branche de la case**. Premier jet :
+
+```ts
+const i = source.indexOf('NO_FORBIDDEN');
+expect(source.slice(i, i + 900)).toContain('ligneDesInterdits');
+```
+
+Rouge. Le premier `NO_FORBIDDEN` du fichier est la **déclaration du tableau des cinq points**, à
+cent lignes du rendu : la tranche lisait tout autre chose.
+
+```ts
+const condition = /=== ['"]NO_FORBIDDEN['"]/.exec(source);
+expect(condition).not.toBeNull();
+const i = condition?.index ?? -1;
+expect(i).toBeGreaterThan(0);
+expect(source.slice(i, i + 600)).toContain('ligneDesInterdits');
+```
+
+*Une fiche intelligente vise le mauvais bloc* (D103) — et une tranche dont on ne vérifie pas
+les bornes est un `expect` sur du vide (D98). Les deux lignes de garde valent la tranche.
+
+## 7. Le contre-essai, et le cas où DEUX rouges sont la bonne réponse
+
+| défaut injecté | fiches rouges |
+|---|---|
+| une entrée retirée de la liste | **1** |
+| les deux fronts divergent d'un mot | **1** |
+| la case du site cesse de montrer la liste | **1** |
+| **une ancienne clé morte revient avec le littéral** | **2** |
+
+Les trois premiers : une rouge chacun, pas de couplage. Le quatrième en rougit **deux**, et
+c'est juste — il viole deux propriétés différentes : le littéral sort de son domicile (fiche ④)
+*et* une clé qu'on avait vidée est repeuplée (fiche ④ bis). *Deux fiches rouges pour une
+injection sont un couplage quand elles disent la même chose, et une bonne nouvelle quand elles
+en disent deux.*
+
+## 8. Pour aller plus loin
+
+- `apps/mobile/src/lib/ce-qui-ne-voyage-pas.ts` et sa copie du site — le cinquième fichier
+  dupliqué octet pour octet du dépôt, et pourquoi (D93 : un `import` par-dessus une frontière
+  de projet est une dépendance de build).
+- `apps/mobile/src/lib/ce-qui-ne-voyage-pas.spec.ts` — les vingt-six fiches, dont le balayage
+  et la comparaison octet pour octet.
+- Les autres applications de la même forme : `largeur-de-page.ts` (D110), `back-affordance.ts`
+  (D105), `search-facets.ts` (D100), `parcel-weight.ts` (D101).
+
+## 9. Post-scriptum — la fiche que l'en-tête promettait et qui n'existait pas
+
+L'en-tête du module annonçait, dès le premier jet : *« Ce fichier est dupliqué octet pour octet
+dans `apps/user-ui/src/lib/`, et une fiche compare les deux. »* **Elle n'existait pas.** Le
+balayage, les dictionnaires, les écrans : tout était gardé, sauf l'égalité des deux copies —
+c'est-à-dire précisément ce que la phrase promettait.
+
+Ce qui l'a révélé n'est pas une relecture, c'est **le recensement du site** (A224 lot 5), qui
+exige que tout module pur de `src/lib` soit couvert par une fiche **ou** nommé avec sa raison.
+La copie web n'était ni l'un ni l'autre, et il a rougi.
+
+Deux leçons, et la seconde porte plus loin que ce lot :
+
+- *Un husk de commentaire survit à son mécanisme et promet ce qui n'existe plus* (D242) — ici
+  commis **à l'envers** : promettre ce qui n'existe pas **encore**. Les deux se lisent pareil
+  six mois plus tard ;
+- **la raison d'une exception doit être une PROPRIÉTÉ, jamais un coût** (D109). Celle écrite
+  ici — « copie octet pour octet, donc le comportement vérifié là-bas est le même ici, par
+  identité du fichier » — n'est vraie que **parce que** la fiche de comparaison existe. Écrire
+  l'exception avant la fiche aurait fabriqué un mensonge qui se relit comme une garantie.
