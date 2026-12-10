@@ -62,6 +62,28 @@ de reconnaître D258 comme déjà présent.
 **Les deux branches mortes ont été supprimées** — sans quoi `Branches sans PR` les aurait
 signalées, à juste titre.
 
+## 1 ter. Le ménage des branches (10/12, nuit)
+
+**111 branches distantes → 2.** Classées par **deux critères indépendants**, jamais par leur
+nom : l'état de leur PR **et** la présence de leur numéro dans l'histoire de `dev`. Les deux
+listes concordaient exactement.
+
+| | |
+|---|---|
+| **104** supprimées | PR **fusionnée** *et* numéro cité dans un commit de `dev` |
+| **4** supprimées | PR **fermée** (#597 → #600) mais travail **consolidé dans #601** — chaque fichier introduit vérifié présent sur `dev`, un par un |
+| **1** supprimée | `docs/etat-qui-ne-perime-pas` — son seul fichier est **identique à `dev`**, zéro ligne d'écart |
+| **1 GARDÉE** | `docs/handoff-soir-etat-final` — **18 lignes qui n'existent nulle part ailleurs** (brouillon du handoff du 03/12 au soir, PR #492 fermée). *On ne supprime pas du contenu qui n'a pas de second exemplaire.* `Branches sans PR` la signalera : c'est voulu, elle parle. |
+| **1 GARDÉE** | `feat/r15-6-la-liste-recuperee` — PR #607 ouverte |
+
+Les pointes des 109 branches sont relevées : une suppression reste réversible par
+`git push origin <sha>:refs/heads/<nom>` tant que GitHub ne ramasse pas les objets.
+
+> **Un écart d'une heure systématique n'est pas du travail, c'est un fuseau.** Le premier
+> classement voyait « un commit après la fusion » sur **100** branches : je comparais
+> `%cI` (`+01:00`) et `mergedAt` (`Z`) **comme des chaînes**. Après analyse en vraies dates :
+> **zéro**. *Deux horodatages ne se comparent jamais en texte.*
+
 ## 2. Ce qu'il faut faire, dans cet ordre
 
 1. **FUSIONNER la PR de récupération de D259.** Tant qu'elle n'y est pas, `dev` porte un trou :
@@ -390,6 +412,12 @@ cahier numéroté. *Un écart nommé est une consigne ; un écart lissé est un 
   `flexGrow: 0` sur le `ScrollView` des filtres semblait être la cause racine de R13.1 ;
   `ScrollView.js:1969` compose `{ flexGrow: 1, flexShrink: 1 }` **sous** le style fourni, donc
   `flexShrink: 1` survit, la feuille se borne et défile. Hypothèse morte avant d'être codée.
+
+- **Deux horodatages ne se comparent JAMAIS en texte.** Un classement de branches voyait « un
+  commit après la fusion » sur **100** d'entre elles : `%cI` porte `+01:00`, `mergedAt` porte
+  `Z`, et `"21:28+01:00" > "20:32Z"` est vrai en chaîne, faux en temps. Analysé en vraies
+  dates : **zéro**. *Un écart systématique d'exactement une heure n'est pas un fait, c'est une
+  unité.*
 
 ## 8. La règle de suivi, et elle a tenu
 
