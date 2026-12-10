@@ -28,11 +28,32 @@
  * **③ « AUCUN RÉSULTAT » ET « INDISPONIBLE » NE SE DISENT PAS PAREIL.** La
  * première phrase invite à reformuler, la seconde promet une sortie : *un écran
  * qui confond les deux fait retaper une saisie juste.*
+ *
+ * ── D261 — LA SECONDE PORTE, et c'est une DETTE INSCRITE qui se referme ─────
+ * Le recensement de D252 (R16.1) classait ce fichier en exception, avec sa
+ * raison écrite : *« seconde autocomplétion du site, née avant D247 ; elle
+ * appelle le relais directement et n'offre PAS la saisie manuelle »*. Et
+ * `LocationCard.tsx` l'accompagnait : *« monte AdresseDuLieu, donc hérite de la
+ * même dette ; se refermera avec elle »*.
+ *
+ * Conséquence mesurée : **le lieu d'échange de la création de trajet était le
+ * seul champ d'adresse du site sans porte de sortie.** Un Voyageur dont le
+ * point de rendez-vous n'est pas dans Google — un commerce, un carrefour, une
+ * gare routière informelle — ne pouvait pas le décrire.
+ *
+ * *Une dette comptée se rembourse ; une dette promise s'oublie* — celle-ci
+ * était comptée, par une fiche que la CI joue.
+ *
+ * **Les deux règles d'offre ne sont pas réécrites ici : elles sont APPELÉES**
+ * (`offrirLaSaisieManuelle`, `mettreEnAvantLaSaisieManuelle`), les mêmes que
+ * `CityAutocomplete` et que le téléphone. *Une source de vérité qu'on
+ * n'importe pas est un commentaire* (D110).
  */
 import { useEffect, useRef, useState } from "react";
-import { useLocale } from "next-intl";
-import { MapPin } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { MapPin, Pencil } from "lucide-react";
 
+import SaisieManuelleDuLieu from "@/components/search/SaisieManuelleDuLieu";
 import {
   MIN_CARACTERES,
   detailDuLieu,
@@ -40,6 +61,12 @@ import {
   suggererDesLieux,
   type SuggestionDeLieu,
 } from "@/lib/places-relay";
+import {
+  mettreEnAvantLaSaisieManuelle,
+  offrirLaSaisieManuelle,
+  type AdresseSaisie,
+  type EtatDeLAutocompletion,
+} from "@/lib/adresse-saisie";
 import type { CreateTripCopy } from "./create-trip.types";
 
 /** Ce que le parent reçoit d'un choix — exactement ce que le lieu stocke. */
@@ -65,10 +92,24 @@ export function AdresseDuLieu({
   onPickAction: (choix: LieuChoisi) => void;
 }) {
   const langue = useLocale();
+  // D261 — les MÊMES clés que l'autre autocomplétion du site et que le
+  // téléphone : la porte ne peut pas se nommer autrement d'un écran à l'autre.
+  const tPlaces = useTranslations("common.places");
   const [saisie, setSaisie] = useState(valeurInitiale);
   const [items, setItems] = useState<SuggestionDeLieu[]>([]);
   const [indisponible, setIndisponible] = useState(false);
   const [ouvert, setOuvert] = useState(false);
+  /**
+   * **D261 — LE CHARGEMENT N'ÉTAIT PAS UN ÉTAT, ET IL LE DEVIENT.**
+   *
+   * `offrirLaSaisieManuelle` ferme la porte pendant le chargement — *la
+   * réponse arrive dans un instant, et l'offrir serait inviter à abandonner*.
+   * Sans ce drapeau, ce composant n'aurait jamais pu atteindre cet état et
+   * aurait offert la porte pendant l'attente : **la règle aurait été appelée
+   * et son cas le plus utile n'aurait jamais été atteint.**
+   */
+  const [chargement, setChargement] = useState(false);
+  const [modeManuel, setModeManuel] = useState(false);
 
   /** ① Le jeton vit toute la saisie et meurt au choix. */
   const jeton = useRef(nouveauJetonDeSession());
@@ -80,18 +121,22 @@ export function AdresseDuLieu({
     if (!ouvert || texte.length < MIN_CARACTERES) {
       setItems([]);
       setIndisponible(false);
+      setChargement(false);
       return;
     }
     const numero = dernier.current + 1;
     dernier.current = numero;
+    setChargement(true);
     const minuteur = setTimeout(() => {
       void suggererDesLieux(texte, {
         langue,
         jetonDeSession: jeton.current,
         genre: "adresses",
       }).then((resultat) => {
-        // ② La réponse d'une frappe ANCIENNE est jetée.
+        // ② La réponse d'une frappe ANCIENNE est jetée — et elle n'éteint pas
+        // le chargement d'une frappe plus récente qui, elle, attend encore.
         if (dernier.current !== numero) return;
+        setChargement(false);
         setIndisponible(resultat.statut === "indisponible");
         setItems(resultat.statut === "ok" ? resultat.items : []);
       });
@@ -132,6 +177,47 @@ export function AdresseDuLieu({
     });
   };
 
+  /**
+   * **D261 — CE QUE REND UNE ADRESSE TAPÉE À LA MAIN.**
+   *
+   * Pas de `placeId`, et **pas de coordonnées** : `adresse-saisie.ts` l'écrit
+   * noir sur blanc — *une adresse est tapée parce que Google ne la connaît
+   * pas ; la géocoder rendrait le centre de la ville, c'est-à-dire une
+   * coordonnée plausible et FAUSSE. Mieux vaut une absence qu'une valeur qui a
+   * l'air juste.* Le parent reçoit donc `lat`/`lng` à `null`, et c'est une
+   * information, pas un trou.
+   */
+  const validerLaSaisieManuelle = (adresse: AdresseSaisie, libelle: string) => {
+    setSaisie(libelle);
+    setModeManuel(false);
+    setOuvert(false);
+    setItems([]);
+    onPickAction({
+      label: libelle,
+      placeId: null,
+      addressLine: adresse.formattedAddress || null,
+      city: adresse.city,
+      lat: null,
+      lng: null,
+    });
+  };
+
+  /**
+   * L'état de l'autocompletion, dit avec les mots de D240 — et les deux règles
+   * d'offre sont APPELÉES, pas réécrites.
+   */
+  const etat: EtatDeLAutocompletion =
+    saisie.trim().length < MIN_CARACTERES
+      ? "repos"
+      : chargement
+        ? "charge"
+        : indisponible
+          ? "indisponible"
+          : items.length > 0
+            ? "resultats"
+            : "aucun";
+  const misEnAvant = mettreEnAvantLaSaisieManuelle(etat);
+
   return (
     <div className="relative">
       <div className="flex items-center gap-1.5">
@@ -156,16 +242,29 @@ export function AdresseDuLieu({
 
       {ouvert && saisie.trim().length >= MIN_CARACTERES && (
         <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+          {/* **D261 — LE FORMULAIRE MANUEL EST CELUI DU SITE**, pas un second.
+              `SaisieManuelleDuLieu` sert déjà `CityAutocomplete` : en écrire un
+              ici aurait fait DEUX formulaires d'adresse sur le même front —
+              exactement la divergence que R16.2 demande de fermer. */}
+          {modeManuel ? (
+            <SaisieManuelleDuLieu
+              genre="adresses"
+              langue={langue}
+              villeInitiale={saisie.trim()}
+              paysImpose={null}
+              onValiderAction={validerLaSaisieManuelle}
+            />
+          ) : null}
           {/* ③ Deux situations, deux phrases. */}
-          {indisponible ? (
+          {!modeManuel && indisponible ? (
             <p className="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
               {copy.pickAddressUnavailable}
             </p>
-          ) : items.length === 0 ? (
+          ) : !modeManuel && items.length === 0 ? (
             <p className="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
               {copy.pickAddressNoResult}
             </p>
-          ) : (
+          ) : modeManuel ? null : (
             <ul>
               {items.map((item) => (
                 <li key={`${item.placeId}-${item.nom}`}>
@@ -186,6 +285,43 @@ export function AdresseDuLieu({
               ))}
             </ul>
           )}
+
+          {/* **D261 — LA PORTE, SOUS LES SUGGESTIONS.**
+              Elle doit exister SOUS une liste non vide : la bonne adresse peut
+              manquer alors même que Google en propose d'autres — c'est le cas
+              le plus fréquent pour un lieu de rendez-vous. Offerte en
+              permanence SAUF pendant le chargement, mise en avant seulement
+              quand la question vient d'être posée : *une invitation permanente
+              n'est plus une invitation, c'est un deuxième bouton* (D240 ②).
+
+              Le libellé garde le poids d'une suggestion dans les DEUX régimes
+              — c'est la leçon de D250 bis, trouvée en recette sur un iPhone
+              puis retrouvée sur le site : au repos, un libellé en gris de
+              légende n'était pas VU. */}
+          {!modeManuel && offrirLaSaisieManuelle(etat) ? (
+            <div className="border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+              {misEnAvant ? (
+                <p className="mb-1 text-[11px] font-semibold text-slate-900 dark:text-white">
+                  {tPlaces("notFound")}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setModeManuel(true)}
+                className={[
+                  "inline-flex items-center gap-1.5 rounded-lg text-left transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
+                  misEnAvant
+                    ? "text-[12px] font-semibold text-teal-700 dark:text-teal-300"
+                    : "text-[12px] font-semibold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-300",
+                ].join(" ")}
+              >
+                <Pencil size={13} aria-hidden />
+                {tPlaces("manual")}
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

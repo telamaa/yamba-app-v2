@@ -80,15 +80,11 @@ const EXCEPTIONS: readonly { fichier: string; raison: string }[] = [
     fichier: 'src/lib/places-relay.ts',
     raison: 'le transport vers le relais serveur, aucun champ ni écran',
   },
-  {
-    fichier: 'src/components/trips/create/AdresseDuLieu.tsx',
-    raison:
-      "DETTE R16.2 — seconde autocomplétion du site, née avant D247 ; elle appelle le relais directement et n'offre PAS la saisie manuelle",
-  },
-  {
-    fichier: 'src/components/trips/create/LocationCard.tsx',
-    raison: 'monte AdresseDuLieu, donc hérite de la même dette R16.2 ; se refermera avec elle',
-  },
+  // **D261 — LES DEUX EXCEPTIONS DE LA DETTE R16.2 SONT PARTIES, PAS DÉPLACÉES.**
+  // `AdresseDuLieu.tsx` offre désormais la saisie manuelle, et `LocationCard.tsx`
+  // la monte : les deux raisons disaient « se refermera avec elle », et elles se
+  // sont refermées ensemble. *Une exception qui survit à son objet devient un
+  // mensonge* — celle-ci est retirée le jour où son objet disparaît.
 ];
 
 const EXCEPTIONS_MOBILE: readonly { fichier: string; raison: string }[] = [
@@ -232,15 +228,80 @@ describe('R16.1 — recensement des champs d’adresse du TÉLÉPHONE', () => {
   });
 });
 
-describe('R16.1 — la dette R16.2 est NOMMÉE, donc elle ne peut pas se perdre', () => {
-  it('les deux fichiers de la seconde autocomplétion sont dans la table', () => {
-    // Le jour où R16.2 les fera passer par le composant partagé, ces deux
-    // exceptions devront être RETIRÉES — et la fiche rougira si on les oublie,
-    // puisqu'une exception inutile reste une exception à justifier.
-    const dette = EXCEPTIONS.filter((e) => e.raison.includes('R16.2'));
-    expect(dette.map((e) => e.fichier).sort()).toEqual([
-      'src/components/trips/create/AdresseDuLieu.tsx',
-      'src/components/trips/create/LocationCard.tsx',
-    ]);
+describe('R16.2 — la dette est REMBOURSÉE, et cette fiche a changé de nature (D261)', () => {
+  /**
+   * **CETTE FICHE EXIGEAIT L'INVERSE, ET C'EST NORMAL.** Elle demandait que
+   * les deux fichiers de la seconde autocomplétion figurent dans la table des
+   * exceptions — *le jour où R16.2 les fera passer par le composant partagé,
+   * ces deux exceptions devront être RETIRÉES*, disait son propre commentaire.
+   *
+   * Ce jour est arrivé. Elle ne disparaît pas pour autant : elle garde
+   * maintenant le FAIT, au lieu de garder la dette. *Quand une fiche a tort,
+   * on change sa nature* (D110) — et une dette remboursée dont la fiche
+   * disparaît se rouvre en silence.
+   */
+  it('plus aucune exception ne parle de R16.2 — la dette n’a pas été déplacée', () => {
+    expect(EXCEPTIONS.filter((e) => e.raison.includes('R16.2'))).toEqual([]);
+  });
+
+  it('**la seconde autocomplétion offre la saisie manuelle**, par le composant partagé', () => {
+    const source = readFileSync(
+      join(SITE, 'src/components/trips/create/AdresseDuLieu.tsx'),
+      'utf8'
+    );
+    // Le FORMULAIRE est celui du site, pas un second : deux formulaires
+    // d'adresse sur un même front, c'est la divergence que R16.2 ferme.
+    expect(source).toContain('SaisieManuelleDuLieu');
+
+    /**
+     * **ON VISE LE RENDU, PAS L'IMPORT — et le premier jet visait l'import.**
+     *
+     * `toContain('offrirLaSaisieManuelle')` passait encore après avoir
+     * SUPPRIMÉ tout le bloc de la porte : le nom restait dans la ligne
+     * d'`import`. Le contre-essai l'a montré — **une injection qui ne rougit
+     * rien est un trou, pas une bonne nouvelle.**
+     *
+     * *On vise un usage, jamais une orthographe* — et ici l'usage est un
+     * APPEL dans une condition de rendu, plus le libellé que l'on touche.
+     */
+    const rendu = source.slice(source.indexOf('return ('));
+    expect(rendu.length).toBeGreaterThan(500);
+    expect(rendu).toContain('offrirLaSaisieManuelle(etat)');
+    expect(source).toContain('mettreEnAvantLaSaisieManuelle(etat)');
+    expect(rendu).toContain('tPlaces("manual")');
+  });
+
+  it('elle sait être EN CHARGEMENT, sans quoi la règle aurait un cas inatteignable', () => {
+    /**
+     * `offrirLaSaisieManuelle` ferme la porte pendant le chargement. Ce
+     * composant n'avait aucun état de chargement : la règle aurait été
+     * appelée et **son seul cas négatif n'aurait jamais été atteint** — une
+     * garde verte qui ne garde rien.
+     */
+    const source = readFileSync(
+      join(SITE, 'src/components/trips/create/AdresseDuLieu.tsx'),
+      'utf8'
+    );
+    expect(source).toContain('setChargement(true)');
+    expect(source).toContain('setChargement(false)');
+    expect(source).toMatch(/chargement\s*\n?\s*\?\s*['"]charge['"]/);
+  });
+
+  it('une adresse tapée à la main ne reçoit NI place id NI coordonnées', () => {
+    /**
+     * *Une adresse est tapée parce que Google ne la connaît pas ; la géocoder
+     * rendrait le centre de la ville, c'est-à-dire une coordonnée plausible et
+     * FAUSSE. Mieux vaut une absence qu'une valeur qui a l'air juste.*
+     */
+    const source = readFileSync(
+      join(SITE, 'src/components/trips/create/AdresseDuLieu.tsx'),
+      'utf8'
+    );
+    const bloc = source.slice(source.indexOf('const validerLaSaisieManuelle'));
+    expect(bloc.length).toBeGreaterThan(100);
+    const corps = bloc.slice(0, bloc.indexOf('};'));
+    expect(corps).toContain('placeId: null');
+    expect(corps).toContain('lat: null');
+    expect(corps).toContain('lng: null');
   });
 });
