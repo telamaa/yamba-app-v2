@@ -6,87 +6,81 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, fin de session** — **D258 → D261 livrées, quatre PR
-ouvertes, aucune fusionnée.** Reprise prévue le soir même.
+**Dernière mise à jour : 10/12/2026, nuit** — **D258, D260 et D261 FUSIONNÉES** (#603, #605,
+#606). **D259 a été récupérée** : elle avait fusionné dans le vide, et c'est le fait marquant
+de cette reprise.
 
 ---
 
 ## 0. REPRISE — les trois premières choses, dans l'ordre
 
 1. **Relire ce fichier**, puis le backlog. C'est la règle en tête de `CLAUDE.md`.
-2. **Relever l'état réel des quatre PR** plutôt que de croire le tableau ci-dessous : il porte
-   sa date, et une date est ce qui vieillit le mieux. `gh pr view <n> --json state,mergeStateStatus`.
-3. **Si des PR ont été fusionnées entre-temps**, la branche suivante part d'un `dev` à jour —
-   *une branche née d'un `dev` périmé revient en arrière en silence* (§ 7), et ça a failli
-   coûter la mise à jour du backlog de la veille.
+2. **Relever l'état réel de la PR ouverte** plutôt que de croire le tableau ci-dessous :
+   `gh pr view <n> --json state,mergeStateStatus`. Ce fichier porte sa date ; une date est ce
+   qui vieillit le mieux.
+3. **Vérifier qu'une PR « Merged » l'est AU BON ENDROIT**, et c'est neuf (§ 1 bis) :
+   `git cat-file -e origin/dev:<un fichier du lot>`. Le statut dit « fusionné », pas « où ».
 
-**L'état de la machine** : Metro tournait encore à la fin de la session (`--clear`, bundle iOS
-construit et vérifié). Il ne survivra pas à une mise en veille — à relancer par
-`npx expo start --go` depuis `apps/mobile`, et `--clear` **seulement** si un écran neuf refuse
-de se résoudre (piège D102).
-
----
+**L'état de la machine** : Metro ne tourne plus. À relancer par `npx expo start --go` depuis
+`apps/mobile`, et `--clear` **seulement** si un écran neuf refuse de se résoudre (piège D102).
 
 ## 1. Où on en est
 
 | | |
 |---|---|
-| `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601, #602) |
-| PR ouvertes | **quatre**, **aucune fusionnée** (relevé le 10/12 en fin de session) |
+| `dev` | **47374ef8** — D248 → D258, D260, D261 fusionnés (#601 → #603, #605, #606) |
+| PR ouvertes | **une** : la récupération de **D259** |
 | Points livrés, **non vus** | **R15.5/R12** (D258) · **R15.6 lot 2** (D259) · **R15.7 lot 5** (D260) · **R16.2 site** (D261) |
-| Prochain point | **R13.1** (éléments coupés, écran Filtres), puis **R16.3** (adresses sans coordonnées : distance / prix / carte) |
+| Prochain point | **R13** (écran Filtres) — **audité ce soir, voir § 9** · puis **R16.3** |
 | En attente de TOI | **R15.6 — la confirmation des deux parties** (règle métier, trois lectures au § 4.2) |
 | Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
-### Les quatre PR
+**La CI se vérifie par les NOMS, pas par un total** : les **21 contextes requis** sont
+confrontés un à un à `gh pr checks`, et les deux joués-non-requis doivent être exactement ceux
+que `CLAUDE.md` nomme (`Branches sans PR`, `Tests unitaires (api-gateway)`). *On compare deux
+LISTES, jamais deux totaux* (D164). Mesuré sur #605 et #606 : **21/21**, et **23 joués**.
 
-| | porte | base | contrôles | à savoir |
-|---|---|---|---|---|
-| **#603** | D258 — la remise refondue | `dev` | **23/23** | à fusionner **en premier** |
-| **#604** | D259 — la liste qu'on signe | **#603** | **1/1 — et ce 1 ne veut rien dire** | à fusionner **après #603** |
-| **#605** | D260 — la troncature au hasard | `dev` | **23/23** | ordre libre |
-| **#606** | D261 — la seconde porte | `dev` | **23/23** | ordre libre |
+## 1 bis. LE FAIT DE LA REPRISE — #604 avait fusionné dans le vide
 
-> ⚠️ **#604 AFFICHE « CLEAN » ET N'A PAS ÉTÉ CONTRÔLÉE.** `ci.yml` ne se déclenche que sur
-> `pull_request: branches: [dev, main]` : une PR dont la base est une branche de
-> fonctionnalité n'en déclenche **rien**, et comme aucune protection ne s'applique à cette
-> base, GitHub la déclare « CLEAN ». **Le vert est vide de sens.** GitHub la re-ciblera sur
-> `dev` dès que #603 sera fusionnée, et **sa CI tournera alors** : c'est à ce moment-là qu'il
-> faut la regarder. En attendant, elle porte la batterie locale complète, écrite dans sa
-> description.
->
-> *Un contrôle qu'on croit joué et qui ne l'est pas est pire qu'un contrôle absent.*
+**GitHub affichait « Merged ». Le code n'était sur aucune branche vivante.**
 
-**La CI des trois autres est vérifiée par les NOMS, pas par un total** : les **21 contextes
-requis sont tous joués** ; les deux joués-non-requis sont exactement ceux que `CLAUDE.md` nomme
-(`Branches sans PR`, `Tests unitaires (api-gateway)`). *On compare deux LISTES, jamais deux
-totaux* (D164).
+#603 a fusionné à 19:15:14 ; #604, empilée dessus, **32 secondes plus tard** — dans
+`feat/r15-5-la-remise-refondue`, sa base, que la fusion n'avait **pas supprimée**. GitHub ne
+recible une PR empilée vers `dev` que si sa branche de base **disparaît**.
+
+> **Une PR empilée dont la base est fusionnée SANS être supprimée fusionne dans le vide.**
+> Le statut « Merged » ne dit pas OÙ. On vérifie le CONTENU, jamais l'étiquette.
+
+Ce qui était en rade avec : la liste des produits interdits unifiée, la consigne du colis
+ouvert, les deux fronts, **et la mise à jour du suivi**.
+
+**Récupéré** par report du seul commit de D259 sur un `dev` à jour — les **28 fichiers de code
+sont byte-pour-byte** ceux de l'original. Une PR directe depuis `feat/r15-5` était impossible :
+essayée à blanc, elle conflituait sur **six** fichiers, la fusion *squash* de #603 empêchant git
+de reconnaître D258 comme déjà présent.
+
+**Les deux branches mortes ont été supprimées** — sans quoi `Branches sans PR` les aurait
+signalées, à juste titre.
 
 ## 2. Ce qu'il faut faire, dans cet ordre
 
-1. **OUVRIR LES ÉCRANS SUR TON IPHONE.** C'est le seul pas qui manque aux quatre lots, et le
+1. **FUSIONNER la PR de récupération de D259.** Tant qu'elle n'y est pas, `dev` porte un trou :
+   la case que le Voyageur coche nomme **trois** familles interdites sur **six**.
+
+2. **OUVRIR LES ÉCRANS SUR TON IPHONE.** C'est le seul pas qui manque aux quatre lots, et le
    seul que l'outil ne peut pas faire. *Un correctif d'interface non vu est une hypothèse
-   déployée* (D107). Trois gestes suffisent :
+   déployée* (D107).
 
    | écran | ce qu'il faut toucher |
    |---|---|
    | **remise d'un colis** | « Ajouter une photo » → une feuille monte du bas · le **ruban du parcours** en haut ne doit **rien** faire au toucher · « Appeler … » ne doit plus peser autant que « Valider la remise » |
    | **prise en charge** | sous « aucun produit interdit », **les six familles** doivent être listées · la consigne « le colis doit t'être remis ouvert » |
    | **messages** | la liste doit être classée par **dernière activité**, et **chaque** fil doit montrer son aperçu |
+   | **Filtres** (neuf) | ouvrir la feuille **avec la police au maximum** et dire ce qui est coupé — c'est la seule inconnue de R13.1 (§ 9) |
 
-   Le quatrième (R16.2) est **sur le site** : créer un trajet, taper trois lettres dans un lieu
-   d'échange, et vérifier que la porte « Saisir l'adresse manuellement » est là **sous** les
-   suggestions.
-
-2. **FUSIONNER.** `#603` d'abord, **puis** `#604`. `#605` et `#606` dans n'importe quel ordre.
-
-   **Chaque fusion fera un conflit sur les quatre documents cumulatifs** (chacune ajoute son
-   chapitre en queue) : concaténation dans l'ordre chronologique, puis vérification de
-   **structure** et pas seulement du compte (§ 7). Je recouds sur demande.
-
-   > Tant que #603 n'est pas fusionnée, **toute nouvelle branche qui touche au mobile doit être
-   > empilée dessus** : `photo-shelf.tsx` y change de signature (`ajouter`, `annuler`), donc une
-   > branche partie de `dev` ne compilerait pas. Et une branche empilée **n'a pas de CI**.
+   Le quatrième lot (R16.2) est **sur le site** : créer un trajet, taper trois lettres dans un
+   lieu d'échange, et vérifier que la porte « Saisir l'adresse manuellement » est là **sous**
+   les suggestions.
 
 3. **TRANCHER R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, et
    c'est une **règle métier** : l'outil ne décide pas.
@@ -95,19 +89,19 @@ totaux* (D164).
    joué depuis A227 et **ne bloque rien**. *Un job ajouté à `ci.yml` ne devient jamais requis
    tout seul* (D122).
 
-5. **remesurer la ligne de référence de `CLAUDE.md`** une fois les fusions faites : elle annonce
-   mobile 3 494 / user-ui 977, mesurés le 06/12. Après #601 : mobile 3 775, user-ui 1 188,
-   trip 657. **Après les quatre PR : mobile 3 842, user-ui 1 191, message-service 157.** Elle se
-   remesure sur `dev` fusionné, jamais sur une branche (D225).
+5. **remesurer la ligne de référence de `CLAUDE.md`** une fois D259 fusionnée : elle annonce
+   mobile 3 494 / user-ui 977, mesurés le 06/12. **Mesuré ce soir, D259 comprise : mobile
+   3 842, user-ui 1 191, message-service 157.** Elle se remesure sur `dev` fusionné, jamais sur
+   une branche (D225).
 
 ## 2 bis. Ce que la session a livré, en une ligne chacun
 
 | | le défaut, tel qu'il a été MESURÉ |
 |---|---|
-| **D258** (#603) | un `flexWrap` faisait mentir le budget de hauteur sur **trois** écrans ; l'état verrouillé **débordait de 41 pt** pendant que le modèle annonçait 15 pt de marge |
-| **D259** (#604) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
-| **D260** (#605) | **196** lectures de base balayées, **3** tronquées sans ordre — dont une liste dont le tri dépendait d'un **budget partagé entre les lignes** |
-| **D261** (#606) | le lieu d'échange était **le seul champ d'adresse du site sans porte de sortie**, et la dette était inscrite depuis la veille |
+| **D258** (#603 ✅) | un `flexWrap` faisait mentir le budget de hauteur sur **trois** écrans ; l'état verrouillé **débordait de 41 pt** pendant que le modèle annonçait 15 pt de marge |
+| **D259** (#604 ⚠️ **fusionnée dans le vide, récupérée**) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
+| **D260** (#605 ✅) | **196** lectures de base balayées, **3** tronquées sans ordre — dont une liste dont le tri dépendait d'un **budget partagé entre les lignes** |
+| **D261** (#606 ✅) | le lieu d'échange était **le seul champ d'adresse du site sans porte de sortie**, et la dette était inscrite depuis la veille |
 
 ## 3. D258 — la remise refondue, et ce qu'il reste à en faire
 
@@ -363,6 +357,40 @@ cahier numéroté. *Un écart nommé est une consigne ; un écart lissé est un 
 - **La première action pour rembourser une dette inscrite est de RETIRER son exception**, pas
   d'écrire du code : la fiche dit alors exactement ce qui manque, au lieu qu'on le devine.
 
+- **Une PR empilée dont la base est fusionnée SANS être supprimée fusionne dans le VIDE.**
+  #604 affichait « Merged » et son contenu n'était sur aucune branche vivante (§ 1 bis).
+  GitHub ne recible vers `dev` que si la base **disparaît**. *Un statut dit « fusionné », pas
+  « où ».*
+- **Une PR fusionnée remet toutes les suivantes en conflit** sur les quatre documents
+  cumulatifs. #606 a payé **deux** fusions en une heure. Ce n'est pas un incident, c'est la
+  forme du dépôt : un document où tout le monde ajoute en queue conflite autant de fois qu'il
+  y a de PR devant soi.
+- **Huit « conflits » peuvent n'être que DEUX chapitres entrelacés** par git, séparés par des
+  en-têtes communs qui appartiennent aux deux. On recoud chapitre par chapitre, jamais conflit
+  par conflit.
+- **Le contrôle qui tranche est le diff dans les DEUX sens, pas le compte de lignes.** Contre
+  `dev` comme contre la branche, un recousage correct ne produit que des ajouts **purs** (`a`
+  seul, aucun `c`, aucun `d`). Un compte de lignes, lui, a menti d'une ligne vide déplacée.
+- **Une queue après le dernier marqueur de conflit n'appartient pas toujours à personne.**
+  `DOC-TECHNIQUE` en avait une : la dernière rangée d'un tableau, **commune aux deux
+  chapitres**. Rendue telle quelle en fin de fichier, elle atterrissait hors de son tableau —
+  **avec un compte de lignes juste**. L'outil refuse désormais ce cas.
+- **Le séparateur d'avant-chapitre (`---`) vit dans le préfixe COMMUN** : il n'y est qu'une
+  fois pour deux chapitres. Il se repose explicitement devant celui qu'on ajoute, sinon le
+  titre colle à la dernière ligne du précédent.
+- **Un `---` collé à du texte est un SOULIGNEMENT de titre en Markdown, pas une barre.** D258
+  en avait écrit un sur `dev`. Corrigé **aux coutures seulement** : un troisième, trouvé à
+  28 000 lignes du conflit, a été laissé — *on ne corrige pas ce qu'on n'est pas venu
+  corriger.*
+- **Une sortie de commande tronquée fait manquer un conflit.** `cherry-pick … | tail -12` a
+  caché le troisième fichier en conflit ; je l'ai cru auto-fusionné et j'ai lu mes propres
+  marqueurs comme des séparateurs manquants. *On demande la LISTE à git
+  (`git diff --name-only --diff-filter=U`), on ne la déduit pas d'un affichage.*
+- **Lire le `.d.ts` ou la source installée tranche une hypothèse en trente secondes.**
+  `flexGrow: 0` sur le `ScrollView` des filtres semblait être la cause racine de R13.1 ;
+  `ScrollView.js:1969` compose `{ flexGrow: 1, flexShrink: 1 }` **sous** le style fourni, donc
+  `flexShrink: 1` survit, la feuille se borne et défile. Hypothèse morte avant d'être codée.
+
 ## 8. La règle de suivi, et elle a tenu
 
 **R18 est le premier retour inscrit au backlog AVANT qu'une ligne de code soit écrite**, puis
@@ -370,3 +398,42 @@ corrigé dans la même session. C'est exactement ce que la section « Suivi des 
 `CLAUDE.md` impose — et c'est ce qui a manqué pendant les neuf jours précédents.
 
 > *Un suivi qui n'est pas versionné n'est pas un suivi.*
+
+## 9. R13 — l'écran Filtres, audité point par point (10/12, soir)
+
+**Le suivi disait « 🟡 … non vérifiés un par un », ce qui se lit « fait mais pas contrôlé ».
+C'est plus grave : trois des quatre points ne sont pas faits sur le téléphone.**
+
+| | téléphone | site |
+|---|---|---|
+| **R13.1** éléments coupés | **indéterminé** — demande un appareil | — |
+| **R13.2** chips, 44 pt, −/+, « Estimation » | **partiel** | ✅ |
+| **R13.3** accordéon « Que veux-tu envoyer ? » | ❌ **absent** | ❌ **absent** |
+| **R13.4** pied fixe « Réinitialiser » + « Afficher X trajets » | ❌ **rien** | ✅ **les trois existent** |
+
+**R13.4 est le plus net, et c'est un écart à SENS UNIQUE.** Le site a déjà tout ce que R13.4
+demande (`SearchResultsView.tsx` ~838 : panneau plein écran, pied fixe, compteur vivant
+`viewTrips`, « Tout effacer » en tête). La feuille du téléphone s'arrête à son `ScrollView` :
+**aucun « Réinitialiser » n'existe dans les filtres du mobile** — `clearAll` n'y vit que dans
+l'éditeur de recherche, pour les trois champs. La règle transversale du backlog dit que le site
+fait référence quand il est plus complet ; ici il l'est.
+
+**R13.2 se mesure.** Les pastilles de confiance et de familles portent `minHeight: 34`
+(`(tabs)/index.tsx`, style `chip`), sans `hitSlop`. Le dépôt a pourtant sa constante nommée :
+`CIBLE_TACTILE_MINIMALE = 48` dans `lib/icones.ts`, « le plus exigeant des deux systèmes
+gagnant ». **Trois fichiers l'importent, aucun n'est un écran.** *Une source de vérité qu'on
+n'importe pas est un commentaire* (D110).
+
+Deux points NON retenus comme défauts, avec leur raison :
+- « Ton colis » en liste groupée plutôt qu'en chips est **délibéré** (D148 1D, « la grammaire
+  du système ») ; les −/+ fonctionnent et « Estimation » a sa majuscule.
+- `flexGrow: 0` sur le `ScrollView` de la feuille **n'est pas un défaut** (§ 7).
+
+**R13.1 attend un œil.** Aucune capture ne la documente : `context/captures/filtre/` ne contient
+que deux images du **29/09, du site**. La seule piste statique : rien ne borne la mise à
+l'échelle des polices dans tout le mobile (zéro `maxFontSizeMultiplier`), et une pastille dont
+le libellé dépasse la rangée **déborde au lieu de passer à la ligne** — `chip` n'a ni
+`flexShrink` ni `minWidth: 0`, son texte pas de `numberOfLines`, et `flexWrap` fait passer *les
+pastilles* à la ligne, jamais *le texte d'une pastille*. En grande police, « Alimentaire sec &
+scellé » est le premier candidat. **C'est une hypothèse, pas une cause.**
+
