@@ -40556,6 +40556,7 @@ six consommateurs sans garde, et personne ne le savait.
   fronts sans comparer leur texte.
 - Les quatre règles pures dupliquées du dépôt, et leurs fiches de comparaison :
   `parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
+
 ---
 
 # D258 — Deux erreurs qui se compensent, et la fiche qui ne regardait pas la forme
@@ -40718,3 +40719,138 @@ jamais sans numéro servi.
   une disposition.
 - `apps/mobile/src/lib/parcours-de-la-remise.ts` — un module pur à zéro import qui décide d'un
   affichage et ne rend rien (frontière A223).
+
+---
+
+# D260 — `take` sans `orderBy`, et le budget qu'on croit innocent
+
+## 1. Ce qu'un `take` sans `orderBy` fait vraiment
+
+```ts
+prisma.booking.findMany({ where: { … }, take: 100 });
+```
+
+Rien dans cette ligne ne dit *lesquels* cent. Prisma les demande dans l'ordre **naturel** de
+MongoDB — l'ordre de stockage, qui n'est ni garanti, ni stable dans le temps, ni lié à quoi que
+ce soit que l'écran veuille montrer. Deux appels successifs peuvent rendre deux ensembles
+différents.
+
+La gravité tient ensuite à **une seule question** : l'ensemble se vide-t-il ?
+
+| | conséquence |
+|---|---|
+| le lot **converge** (la ligne traitée quitte le `where`) | l'arriéré se draine dans le désordre — gênant |
+| le lot **ne converge pas** | la même tête est servie à chaque passe : **la queue n'est jamais atteinte** |
+
+Le second cas existait dans le dépôt : un cron de relance d'inscription dont le `where` garde le
+membre tant qu'il n'a pas été relancé assez de fois. Au-delà de la troncature, il ne pouvait
+**ni** être relancé, **ni** sortir de la file.
+
+> *Une file qu'on sert toujours par le même bout n'est pas une file.*
+
+## 2. Le défaut le plus intéressant : un tri qui dépend des voisins
+
+```ts
+// le dernier message de CHAQUE fil, en UNE requête
+prisma.message.findMany({
+  where: { conversationId: { in: convIds } },
+  orderBy: { createdAt: "desc" },
+  take: 200,
+});
+// …puis, pour chaque fil, le premier message rencontré
+for (const m of lastMessages) if (!lastBy.has(m.conversationId)) lastBy.set(m.conversationId, m);
+```
+
+Une requête au lieu de cent : le réflexe est bon. Mais le `take: 200` est un **budget partagé
+entre les lignes**. Un fil bavard le consomme, les autres n'ont plus de dernier message — et la
+fonction de tri a un repli :
+
+```ts
+if (item.lastMessage) return new Date(item.lastMessage.createdAt).getTime();
+return new Date(booking?.acceptedAt ?? booking?.createdAt).getTime();   // ← le repli
+```
+
+Le repli est correct. La requête groupée est correcte. Le tri est correct. **Leur composition
+ne l'est pas** : un fil qui vient de recevoir un message se classe à la date d'acceptation de
+sa réservation, *parce qu'un autre fil a parlé plus souvent*.
+
+> **Un ordre qui dépend de ce que les autres lignes ont consommé n'est pas un ordre, c'est un
+> tirage.**
+
+Et la tentation, devant ce défaut, est de monter le budget à mille. *Un budget partagé est le
+défaut lui-même, pas sa taille* — mille repousse le seuil, il ne le supprime pas.
+
+## 3. Écrire un décor qui fait échouer le bug
+
+Première version de la fiche de comportement : deux fils, le bavard en tête. Rejouée contre le
+code d'origine, elle rendait **le bon ordre**. Le bug était là, la fiche était verte.
+
+La raison est arithmétique : le fil affamé retombait sur la date de son deal, et cette date le
+laissait à sa place. Il faut donc que **le repli le fasse changer de place** :
+
+| fil | deal | dernier message | place attendue | place sous le bug |
+|---|---|---|---|---|
+| `d-ancien` (bavard) | il y a 30 j | il y a **36 h** | 1ᵉʳ | 2ᵉ |
+| `d-recent` (affamé) | il y a **24 h** | il y a 48 h | 2ᵉ | **1ᵉʳ** (repli à 24 h) |
+
+Les trois dates sont choisies pour que `24 h < 36 h < 48 h` : le repli de la victime la fait
+passer **devant** le survivant. Rejoué contre le code d'origine, la fiche rougit **trois fois**,
+dont sur l'ordre lui-même.
+
+> *Une fiche dont le bon résultat est aussi le résultat du bug ne prouve rien* (D181). Et le
+> seul moyen de le savoir est de **rejouer le défaut**, pas de relire la fiche.
+
+## 4. Le balayage, et les deux fois où il s'est trompé
+
+```ts
+for (const m of source.matchAll(/\.(findMany|findFirst)\(\s*\{/g)) {
+  // on lit l'appel en COMPTANT les accolades : un `where: { OR: [...] }`
+  // ferme des accolades qu'un `.*?` prendrait pour la fin de l'appel.
+}
+```
+
+**Première erreur : il lisait les commentaires.** Ceux que ce lot venait d'écrire citent
+`take: 200` pour expliquer le défaut corrigé — le détecteur les comptait comme du code. C'est
+la sixième fois dans ce dépôt, et la troisième où le piège est **dans le détecteur**. Le
+dépouillement préserve les longueurs :
+
+```ts
+const blanchir = (bloc: string) => bloc.replace(/[^\n]/g, ' ');
+```
+
+Sans cela, tous les numéros de ligne rapportés ensuite seraient décalés.
+
+**Seconde erreur : la forme abrégée.** `orderBy: /\borderBy\s*:/` rate `orderBy,` — la
+propriété raccourcie de JavaScript, qu'emploie `trip-search.controller.ts`. Une requête
+parfaitement saine était accusée.
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le
+> désactiver* (D110).
+
+Détail de méthode : **les deux balayages de ce lot ont donné des résultats différents** — un
+script Python jetable et la fiche TypeScript. Le Python ratait le cas de la forme abrégée en
+l'acceptant, la fiche le ratait en le refusant. *Deux implémentations d'une même mesure qui
+divergent valent mieux qu'une seule : leur écart est l'endroit où l'une des deux a tort.*
+
+## 5. Un compte de lignes n'est pas un compte d'éléments
+
+```
+- Expected  - 1
++ Received  + 3
+```
+
+Lu trop vite : « trois fichiers fautifs ». Il y en avait **un** — les trois lignes sont le
+formatage du tableau (`Array [`, l'entrée, `]`). Une impression explicite l'a montré en dix
+secondes.
+
+> *On imprime, on ne déduit pas d'un compte de lignes.*
+
+## 6. Pour aller plus loin
+
+- `apps/message-service/src/lib/une-troncature-s-ordonne.spec.ts` — le balayage, son
+  dépouillement, sa liste d'exceptions vide.
+- `apps/message-service/src/services/liste-sans-famine.spec.ts` — le décor calculé, et ce
+  qu'il prouve.
+- Les autres recensements du dépôt, tous écrits pour la même question — *qu'est-ce que
+  personne ne regarde ?* : A224 lot 5 (modules purs), D110 (colonnes de page), D252 (champs
+  d'adresse), D259 (la liste des interdits).

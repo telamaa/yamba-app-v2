@@ -26,6 +26,23 @@ export function makeRecipientRedactionService(clock: () => Date = () => new Date
           AND: [{ OR: [{ completedAt: { lt: before } }, { closedAt: { lt: before } }] }],
         } as never,
         select: { id: true, status: true, completedAt: true, closedAt: true, recipientRedactedAt: true },
+        /**
+         * **D260 — LE PLUS ANCIEN D'ABORD, et c'est le seul des trois cas du
+         * lot qui soit BÉNIN.** Ce lot-ci **converge** : la ligne traitée
+         * reçoit `recipientRedactedAt` et quitte le `where`. L'absence d'ordre
+         * n'y affamait donc personne — elle drainait seulement un arriéré dans
+         * le désordre, là où une obligation de **rétention** veut le plus
+         * ancien d'abord.
+         *
+         * *Un écart nommé est une consigne ; un écart lissé est un piège*
+         * (D225) : il est corrigé ET sa faible gravité est écrite.
+         *
+         * `createdAt` plutôt que `completedAt` / `closedAt` : ces deux-là sont
+         * facultatifs et alternatifs (le `where` accepte l'un OU l'autre), donc
+         * aucun des deux ne trie la totalité du lot. `createdAt` est toujours
+         * présent et monotone — c'est un **proxy**, et il est nommé comme tel.
+         */
+        orderBy: { createdAt: "asc" },
         take: BATCH,
       });
       let redacted = 0;

@@ -27,7 +27,7 @@ const prismaMock = {
   booking: { findMany: jest.fn(), findFirst: jest.fn() },
   user: { findMany: jest.fn(), findUnique: jest.fn() },
   meetup: { findMany: jest.fn() },
-  message: { findMany: jest.fn(), count: jest.fn() },
+  message: { findMany: jest.fn(), findFirst: jest.fn(), count: jest.fn() },
   phoneReveal: { findUnique: jest.fn() },
   outboxEvent: { create: jest.fn() },
   $transaction: jest.fn(),
@@ -66,6 +66,14 @@ beforeEach(() => {
   prismaMock.user.findMany.mockResolvedValue([{ id: AUTRE, isDeleted: false, firstName: "Aminata", avatar: null }]);
   prismaMock.meetup.findMany.mockResolvedValue([]);
   prismaMock.message.findMany.mockResolvedValue([]);
+  /**
+   * **D260 — LE DERNIER MESSAGE SE LIT MAINTENANT UN FIL À LA FOIS.** C'était
+   * un `findMany` commun à tous les fils, avec un `take: 200` partagé : un fil
+   * bavard affamait les autres, et `activiteDuFil` les reclassait alors à la
+   * date de leur deal. *Un ordre qui dépend de ce que les autres lignes ont
+   * consommé n'est pas un ordre, c'est un tirage.*
+   */
+  prismaMock.message.findFirst.mockResolvedValue(null);
   prismaMock.message.count.mockResolvedValue(0);
 });
 
@@ -199,9 +207,12 @@ describe("④ l’ordre : le plus vivant d’abord, même sans message", () => {
     prismaMock.conversation.findMany.mockResolvedValue([
       { id: "64b00000000000000000c001", bookingId: "64b00000000000000000b001", shipperId: AUTRE, carrierId: MOI, shipperLastReadAt: null, carrierLastReadAt: null },
     ]);
-    prismaMock.message.findMany.mockResolvedValue([
-      { conversationId: "64b00000000000000000c001", body: "On se voit au Terminal 2", authorRole: "SHIPPER", createdAt: new Date("2026-11-28T07:00:00.000Z") },
-    ]);
+    // D260 — un fil, une lecture : le mock répond pour CE fil et pour lui seul.
+    prismaMock.message.findFirst.mockImplementation(async (args: { where: { conversationId: string } }) =>
+      args.where.conversationId === "64b00000000000000000c001"
+        ? { conversationId: "64b00000000000000000c001", body: "On se voit au Terminal 2", authorRole: "SHIPPER", createdAt: new Date("2026-11-28T07:00:00.000Z") }
+        : null
+    );
 
     const lu = await service.list(MOI);
 
