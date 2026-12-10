@@ -43393,6 +43393,151 @@ fichier.
 
 ---
 
+# D262 — Le pied de la feuille de filtres, et la cible tactile qui se calcule (R13.4 / R13.2) — 10/12/2026
+
+## Le point de départ : un audit qui corrige le suivi
+
+Le backlog disait, pour R13 : *« chips, accordéon, pied fixe : non vérifiés un par un »*. Cette
+phrase se lit **« faits mais pas contrôlés »**. Confrontée au code des deux fronts, elle était
+fausse : **trois des quatre points de R13 n'étaient pas faits sur le téléphone**.
+
+| | téléphone | site |
+|---|---|---|
+| **R13.1** éléments coupés | indéterminé (demande un appareil) | — |
+| **R13.2** 44 pt / 48 dp | **non** — pastilles à 34 pt | ✅ |
+| **R13.3** accordéon | **non** | **non** |
+| **R13.4** pied fixe + compteur + remise à zéro | **rien** | ✅ **les trois** |
+
+> *Une mesure absente et une mesure faite ne s'écrivent pas pareil.*
+
+## ① R13.4 — un écart à sens unique, donc décidable
+
+`SearchResultsView.tsx` sert déjà, en largeur téléphone, un panneau plein écran avec
+« Tout effacer » en tête, un corps qui défile et un **pied fixe portant `viewTrips`**, compteur
+vivant. La feuille du mobile s'arrêtait à son `ScrollView`.
+
+La règle transversale du backlog tranche : *la version web sert de référence fonctionnelle
+quand elle est plus complète.* Ici elle l'est — il n'y avait pas à inventer une forme.
+
+**Attention au faux jumeau** : le mobile a bien un `clearAll`, mais dans
+`app/search/edit.tsx`, et il efface **les trois champs de la recherche**. Confondre les deux
+aurait fait perdre le trajet cherché à quelqu'un qui voulait juste élargir ses filtres.
+
+## ② Le compteur ne doit pas mentir pendant qu'il cherche
+
+Les cinq gestes de filtre (`pickMode`, `pickSort`, `pickWeight`, `toggleTrust`,
+`toggleFamily`) relancent la recherche **immédiatement**, avec `keepResults: true` :
+
+```ts
+setState((prev) => (prev.kind === 'results' ? { ...prev, refreshing: true } : { kind: 'loading' }));
+```
+
+Donc `state.page.totalCount` **reste celui d'AVANT** pendant l'aller-retour. Afficher
+« Afficher 7 trajets » alors que le serveur est en train de répondre 3 est exactement ce que
+D261 refuse pour une adresse sans coordonnées, et ce que D100 avait balayé sur quatre
+contrôles : **une valeur qui a l'air juste**.
+
+Le libellé **perd son nombre** pendant la recherche :
+
+```tsx
+libelle={
+  state.kind === 'results' && !state.refreshing
+    ? t('filters.afficherTrajets', { count: state.page.totalCount })
+    : t('filters.afficherTrajetsEnCours')
+}
+enCours={state.kind === 'loading' || (state.kind === 'results' && state.refreshing)}
+```
+
+> *Un compteur qui n'est pas sûr de son nombre dit le geste, pas le nombre.*
+
+## ③ « Réinitialiser » lit la règle qui allume déjà le point mangue
+
+`filtersActive` existait déjà, et c'est lui qui peint la pastille des filtres. La remise à zéro
+porte **exactement** sur les mêmes quatre états — `sort`, `weightKg`, `trust`, `families`. Une
+fiche compare les deux ensembles plutôt que de faire confiance : si un cinquième filtre
+apparaît d'un seul côté, le point annoncerait un filtre que la remise à zéro n'enlève pas.
+
+**Le piège évité, et il a un nom dans ce dépôt** : les valeurs neuves sont passées **en dur** à
+`paramsFor`, jamais relues depuis l'état.
+
+```ts
+setSort(TRI_PAR_DEFAUT); /* … */
+void runSearchWith(paramsFor({ …, sort: TRI_PAR_DEFAUT, weightKg: null, families: [] }), false, true);
+```
+
+Lire `sort` juste après `setSort` renverrait la valeur d'AVANT — la **valeur gelée** que
+`filtres-qui-tiennent.spec.ts` traque depuis D143, et qui aurait rendu la remise à zéro
+inopérante au premier essai.
+
+## ④ R13.2 — la cible tactile se calcule, elle ne se recopie pas
+
+Les pastilles portaient `minHeight: 34`, sans `hitSlop`. Le dépôt nomme pourtant sa cible
+depuis D105 : `CIBLE_TACTILE_MINIMALE = 48` dans `lib/icones.ts`. **Trois fichiers
+l'importaient, et aucun n'était un écran** — *une source de vérité qu'on n'importe pas est un
+commentaire* (D110).
+
+**Et le remède n'est pas `minHeight: 48`.** `icones.ts` écrit lui-même la doctrine :
+
+> « Le GLYPHE, lui, est plus petit que sa cible — c'est la zone tactile qui porte le minimum,
+> jamais le dessin. »
+
+`back-affordance.ts` l'applique déjà (icône 22 + `hitSlop` 12). Ici :
+
+```ts
+export const HAUTEUR_DE_PASTILLE = 44;                       // le DESSIN, cible d'Apple
+export const MARGE_TACTILE_DE_PASTILLE =
+  (CIBLE_TACTILE_MINIMALE - HAUTEUR_DE_PASTILLE) / 2;        // DÉRIVÉE, jamais écrite
+export const ECART_ENTRE_PASTILLES = 4;
+```
+
+La marge vaut **2**, soit exactement la moitié de l'écart entre pastilles : **les zones se
+touchent sans se chevaucher**. Deux cibles qui se recouvrent rendent un toucher ambigu, et une
+fiche l'exige (`2 × marge ≤ écart`).
+
+**Dérivée et non écrite** : si la constante du dépôt bouge, la marge suit. *Ce qui empêche une
+charte de se défaire n'est pas la mémoire, c'est la structure* (D105, le `BackButton` sans prop
+`size`).
+
+## ⑤ `flexGrow: 0` devient un défaut CE JOUR-CI, et pas avant
+
+Hérité de D102, laissé en place quand D148 1D a remplacé `maxHeight: '85%'` par `flex: 1`, il
+était **inoffensif** — vérifié dans la source installée (`ScrollView.js`) plutôt que supposé :
+
+```js
+baseVertical: { flexGrow: 1, flexShrink: 1, flexDirection: 'column', overflow: 'scroll' }
+// …
+style: StyleSheet.compose(baseStyle, this.props.style)
+```
+
+Le style fourni est composé **par-dessus** : `flexGrow` passait à 0, mais `flexShrink: 1`
+survivait, donc la feuille se bornait et défilait. **Un pied fixe change la question** : sans
+croissance, le corps s'arrête à la hauteur de son contenu et le pied remonte avec lui.
+
+> *Un reliquat inoffensif le reste jusqu'à ce qu'on ajoute la pièce qui le rend faux.*
+
+C'est pour cela qu'il est corrigé **en nommant la pièce**, pas en invoquant l'ancienneté.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/mobile/src/lib/search-filters.ts` | + la géométrie d'une pastille, dérivée de `CIBLE_TACTILE_MINIMALE` |
+| `apps/mobile/src/app/(tabs)/index.tsx` | le pied fixe, la remise à zéro, le compteur honnête, les deux `hitSlop`, `flex: 1` |
+| `apps/mobile/messages/{fr,en}/search.json` | trois chaînes, dont un pluriel ICU qui gère le **zéro** |
+| `apps/mobile/src/lib/pied-de-filtres.spec.ts` | **neuf** — 18 fiches |
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches du mobile | **3 842 → 3 860** (172 suites) |
+| fiches neuves | **18** |
+| contre-essais joués | **7**, un défaut injecté à la fois — **une** fiche rouge chacun |
+| dépendance nouvelle | **0** |
+| règle métier modifiée | **aucune** |
+
+---
+
 # D263 — Aucune adresse dans les logs, ni chez Sentry (R16.4) — 10/12/2026
 
 ## Le constat, et il tient en deux lignes de code
