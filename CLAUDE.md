@@ -101,7 +101,7 @@ npx prisma db push                 # sync schema to MongoDB (no migrations — M
 npm run generate:openapi           # regenerate the FIVE openapi.json (trip, deal, notification, message, auth — A145) from the global Zod registry; CI diffs them
 ```
 
-Test platform baseline — **MEASURED on `dev` 10/12/2026, after #607 (`028b7c81`): 7 705 fiches / 462 suites** — auth-service **842** (78) · trip-service **657** (42) · deal-service **819** (56) · notification-service **137** (12) · message-service **157** (23) · user-ui **1 191** (77) · mobile **3 842** (171) · **api-gateway 60 (3)**.
+Test platform baseline — **MEASURED on `dev` 10/12/2026, after #613 (`ebe175a1`): 7 760 fiches / 466 suites** — auth-service **842** (78) · trip-service **657** (42) · deal-service **819** (56) · notification-service **137** (12) · message-service **157** (23) · user-ui **1 199** (78) · mobile **3 873** (173) · api-gateway **76** (4).
 
 > **The 06/12 line omitted a whole project, and that is a different failure from a stale number.** It read « 6 942 fiches / 418 suites » and listed seven projects — `api-gateway` was missing, although A227 had given it a test target on 08/12 and `ci.yml` has been playing `Tests unitaires (api-gateway)` ever since. A figure that rots is corrected by remeasuring; **a list that is incomplete is not corrected by remeasuring the items it contains.** The sum was right for the seven and wrong for the repo. *On compare deux LISTES, jamais deux totaux* (D164) — the rule was written for CI contexts and applies verbatim here.
 
