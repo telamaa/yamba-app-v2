@@ -109,9 +109,6 @@ export const AUTH_EMAIL_KEYS = [
  * quatre costumes pour un même retour). Une fiche dérive la liste des cinq de la table
  * `parScope` d'`auth.helper` — un sixième parcours y entrera tout seul.
  */
-export function objetAvecCode(otp: string, suite: string): string {
-  return `${otp} — ${suite}`;
-}
 
 function greet(firstName: string | undefined, fr: boolean): string {
   const name = firstName?.trim();
@@ -133,9 +130,9 @@ export function formatLockDurationLocalized(seconds: number, locale: SupportedLo
 
 const fr: AuthEmailDictionary = {
   verifyNewEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "ton code pour ta nouvelle adresse Yamba"),
+    subject: "Confirme ta nouvelle adresse e-mail",
     content: {
-      preheader: `Saisis-le pour confirmer ta nouvelle adresse. Valable ${expiresInMinutes} minutes.`,
+      preheader: `Le code est à l'intérieur. Valable ${expiresInMinutes} minutes.`,
       title: "Nouvelle adresse email",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à utiliser cette adresse pour ton compte Yamba. Saisis le code ci-dessous pour la confirmer :"],
@@ -160,9 +157,9 @@ const fr: AuthEmailDictionary = {
     },
   }),
   sudoCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "ton code de confirmation Yamba"),
+    subject: "Confirme une action sensible",
     content: {
-      preheader: `Saisis-le pour confirmer une action sensible. Valable ${expiresInMinutes} minutes.`,
+      preheader: `Le code de confirmation est à l'intérieur. Valable ${expiresInMinutes} minutes.`,
       title: "Confirme une action sensible",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à télécharger tes données ou à supprimer ton compte. Saisis le code ci-dessous pour confirmer :"],
@@ -174,9 +171,9 @@ const fr: AuthEmailDictionary = {
     },
   }),
   loginCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "ton code de connexion Yamba"),
+    subject: "Ton code de connexion Yamba",
     content: {
-      preheader: `Saisis-le pour te connecter sans mot de passe. Valable ${expiresInMinutes} minutes.`,
+      preheader: `Il est à l'intérieur, et valable ${expiresInMinutes} minutes.`,
       title: "Connecte-toi à Yamba",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à te connecter sans mot de passe. Saisis le code ci-dessous :"],
@@ -205,9 +202,9 @@ const fr: AuthEmailDictionary = {
     },
   }),
   verifyEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "ton code d'activation Yamba"),
+    subject: "Active ton compte Yamba",
     content: {
-      preheader: `Saisis-le pour activer ton compte. Valable ${expiresInMinutes} minutes.`,
+      preheader: `Le code d'activation est à l'intérieur. Valable ${expiresInMinutes} minutes.`,
       title: "Active ton compte Yamba",
       greeting: greet(firstName, true),
       paragraphs: [
@@ -224,9 +221,9 @@ const fr: AuthEmailDictionary = {
     },
   }),
   resetPassword: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "ton code de réinitialisation Yamba"),
+    subject: "Réinitialise ton mot de passe Yamba",
     content: {
-      preheader: `Saisis-le pour choisir un nouveau mot de passe. Valable ${expiresInMinutes} minutes.`,
+      preheader: `Le code est à l'intérieur. Valable ${expiresInMinutes} minutes.`,
       title: "Réinitialise ton mot de passe",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à réinitialiser ton mot de passe. Saisis le code ci-dessous pour continuer :"],
@@ -418,9 +415,9 @@ const fr: AuthEmailDictionary = {
 
 const en: AuthEmailDictionary = {
   verifyNewEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "your code for your new Yamba address"),
+    subject: "Confirm your new email address",
     content: {
-      preheader: `Enter it to confirm your new address. Valid for ${expiresInMinutes} minutes.`,
+      preheader: `The code is inside. Valid for ${expiresInMinutes} minutes.`,
       title: "New email address",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to use this address for your Yamba account. Enter the code below to confirm it:"],
@@ -445,9 +442,9 @@ const en: AuthEmailDictionary = {
     },
   }),
   sudoCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "your Yamba confirmation code"),
+    subject: "Confirm a sensitive action",
     content: {
-      preheader: `Enter it to confirm a sensitive action. Valid for ${expiresInMinutes} minutes.`,
+      preheader: `The confirmation code is inside. Valid for ${expiresInMinutes} minutes.`,
       title: "Confirm a sensitive action",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to download your data or to delete your account. Enter the code below to confirm:"],
@@ -459,9 +456,9 @@ const en: AuthEmailDictionary = {
     },
   }),
   loginCode: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "your Yamba sign-in code"),
+    subject: "Your Yamba sign-in code",
     content: {
-      preheader: `Enter it to sign in without a password. Valid for ${expiresInMinutes} minutes.`,
+      preheader: `It is inside, and valid for ${expiresInMinutes} minutes.`,
       title: "Sign in to Yamba",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to sign in without a password. Enter the code below:"],
@@ -490,9 +487,9 @@ const en: AuthEmailDictionary = {
     },
   }),
   verifyEmail: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "your Yamba activation code"),
+    subject: "Activate your Yamba account",
     content: {
-      preheader: `Enter it to activate your account. Valid for ${expiresInMinutes} minutes.`,
+      preheader: `The activation code is inside. Valid for ${expiresInMinutes} minutes.`,
       title: "Activate your Yamba account",
       greeting: greet(firstName, false),
       paragraphs: ["Thanks for signing up. Enter the code below to activate your account:"],
@@ -507,9 +504,9 @@ const en: AuthEmailDictionary = {
     },
   }),
   resetPassword: ({ firstName, otp, expiresInMinutes }) => ({
-    subject: objetAvecCode(otp, "your Yamba password reset code"),
+    subject: "Reset your Yamba password",
     content: {
-      preheader: `Enter it to choose a new password. Valid for ${expiresInMinutes} minutes.`,
+      preheader: `The code is inside. Valid for ${expiresInMinutes} minutes.`,
       title: "Reset your password",
       greeting: greet(firstName, false),
       paragraphs: ["You asked to reset your password. Enter the code below to continue:"],

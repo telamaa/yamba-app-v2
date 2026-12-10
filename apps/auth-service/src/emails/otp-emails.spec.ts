@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SUPPORTED_LOCALES } from "@packages/api-contracts";
 import { renderTransactionalEmail } from "@packages/email";
-import { AUTH_EMAILS, AUTH_EMAIL_KEYS, objetAvecCode, type AuthEmailDictionary } from "./auth-emails";
+import { AUTH_EMAILS, AUTH_EMAIL_KEYS, type AuthEmailDictionary } from "./auth-emails";
 
 const OTP = "442143";
 const PARAMS = { firstName: "Awa", otp: OTP, expiresInMinutes: 10 };
@@ -62,29 +62,64 @@ describe("la liste balayée vient de la table, et elle n'est pas vide", () => {
   });
 });
 
-describe("① le code est en TÊTE de l'objet (D160 1A)", () => {
-  it.each(CAS)("$locale · $cle", ({ locale, cle }) => {
+/**
+ * **D266 — CE BLOC ÉPINGLAIT LE COMPORTEMENT QUE R19.1 INTERDIT.**
+ *
+ * Il s'intitulait « ① le code est en TÊTE de l'objet (D160 1A) » et exigeait
+ * `subject.startsWith(OTP)`, plus l'emploi obligatoire d'un assembleur
+ * `objetAvecCode(otp, suite)` rendant `${otp} — ${suite}`.
+ *
+ * C'était un choix délibéré de D160, **renversé par l'utilisateur le
+ * 10/12/2026** : *un préheader s'affiche sur un écran verrouillé, donc un code
+ * n'a rien à faire ni là ni dans l'objet.* Le risque n'est pas la boîte aux
+ * lettres — c'est le téléphone posé sur une table : un code à usage unique
+ * n'a alors plus besoin d'être REÇU, il suffit d'être VU.
+ *
+ * L'assembleur est **supprimé**, pas laissé sans appelant : une fonction sans
+ * appelant est une porte que le prochain e-mail à code rouvrira.
+ *
+ * *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126) — et
+ * l'ancien attendu est écrit ici pour qu'on sache ce qui a changé, et pourquoi.
+ */
+describe("① aucun code dans l'objet, ni nulle part dans l'aperçu (R19.1, D266)", () => {
+  it.each(CAS)("$locale · $cle — l'objet ne contient AUCUNE séquence de six chiffres", ({ locale, cle }) => {
     const { subject } = rendre(locale, cle);
-    expect(subject.startsWith(OTP)).toBe(true);
-    // …et une seule fois : un objet qui répète le code bégaie dans la liste.
-    expect(subject.split(OTP)).toHaveLength(2);
+    expect(subject).not.toContain(OTP);
+    expect(subject).not.toMatch(/\d{6}/);
   });
 
-  it("l'assembleur est la SEULE façon de composer ces objets", () => {
-    // Sans cela, un sixième e-mail écrirait « Ton code … 442143 » à la main, et le code
-    // repartirait en fin d'objet sans que rien ne le dise.
-    const source = readFileSync(join(__dirname, "auth-emails.ts"), "utf-8");
-    const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-    for (const cle of CLES) {
-      const bloc = new RegExp(`\\n  ${cle}: \\(\\{[^}]*\\}\\) => \\(\\{\\n    subject: ([^\\n]+)`, "g");
-      const trouves = [...code.matchAll(bloc)].map((m) => m[1]);
-      expect(trouves.length).toBeGreaterThanOrEqual(2); // FR et EN
-      for (const sujet of trouves) expect(sujet).toContain("objetAvecCode(otp,");
+  it.each(CAS)("$locale · $cle — le préheader non plus", ({ locale, cle }) => {
+    const { content } = rendre(locale, cle);
+    expect(content.preheader).not.toContain(OTP);
+    expect(content.preheader).not.toMatch(/\d{6}/);
+  });
+
+  it("l'objet NOMME le genre du code au lieu d'en montrer la valeur", () => {
+    // Sans cela, « Yamba » suffirait à passer les deux règles ci-dessus — et un
+    // objet qui ne dit rien est un objet qu'on n'ouvre pas.
+    for (const { locale, cle } of CAS) {
+      const { subject } = rendre(locale, cle);
+      expect(subject.length).toBeGreaterThan(12);
+      expect(subject).toMatch(/[a-zà-ÿ]/i);
     }
   });
 
-  it("l'assembleur met le code devant, séparé, sans rien inventer", () => {
-    expect(objetAvecCode("123456", "ton code de connexion Yamba")).toBe("123456 — ton code de connexion Yamba");
+  it("l'assembleur qui mettait le code devant n'existe plus", () => {
+    // Supprimé, pas neutralisé : le dépôt a déjà payé « quatre fonctions sans
+    // appelant » (chore du 05/12). Une fonction qui survit à sa raison est une
+    // porte que quelqu'un rouvrira de bonne foi.
+    const source = readFileSync(join(__dirname, "auth-emails.ts"), "utf-8");
+    expect(source).not.toContain("objetAvecCode");
+  });
+
+  it("et le CORPS garde tout ce qui comptait : la valeur, la durée, l'avertissement", () => {
+    // *On déplace un affichage, on ne retouche pas une règle de sécurité.*
+    for (const { locale, cle } of CAS) {
+      const { content } = rendre(locale, cle);
+      expect(content.code?.value).toBe(OTP);
+      expect(String(content.afterCode ?? "")).toMatch(/\d+/);
+      expect(content.notice?.text ?? "").not.toBe("");
+    }
   });
 });
 
@@ -144,7 +179,12 @@ describe("le gabarit rend bien la ligne sous le code (D160 1E)", () => {
     const { subject, content } = rendre("fr", "loginCode");
     const html = String(renderTransactionalEmail({ locale: "fr", subject, content }));
     const posCode = html.indexOf(OTP, html.indexOf("CODE DE CONNEXION") >= 0 ? html.indexOf("CODE DE CONNEXION") : 0);
-    const posApres = html.indexOf("valable 10 minutes");
+    // **La recherche part d'APRÈS le code, et c'est nécessaire depuis D266** : le
+    // préheader — tout en tête du HTML, dans son bloc masqué — dit lui aussi la
+    // durée de validité. Chercher depuis le début trouvait l'aperçu, pas la ligne
+    // sous le code. *Une borne posée sur un motif non unique découpe la mauvaise
+    // région.*
+    const posApres = html.indexOf("valable 10 minutes", posCode);
     const posEncadre = html.indexOf("Si tu n&#39;es pas à l&#39;origine") >= 0 ? html.indexOf("Si tu n&#39;es pas à l&#39;origine") : html.indexOf("Si tu n");
     expect(posApres).toBeGreaterThan(posCode);
     expect(posEncadre).toBeGreaterThan(posApres);

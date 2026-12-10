@@ -41700,3 +41700,103 @@ rougit la première fois qu'on la joue a déjà prouvé qu'elle regarde quelque 
 - `apps/user-ui/src/app/[locale]/dashboard/dashboard.config.ts` — `getNavItemPath`, la règle que
   le détecteur reproduit.
 - Les autres recensements : A224 lot 5, D110, D252, D259, D263.
+
+---
+
+# D266 — Renverser une doctrine proprement, et le pronom qui perd son antécédent
+
+## 1. Le problème, en une phrase
+
+Un code à usage unique s'affichait **sur l'écran verrouillé**, parce qu'il était le premier mot
+de l'objet de l'e-mail.
+
+## 2. La menace n'est pas celle qu'on croit
+
+Un e-mail à code est protégé par un **facteur de possession** : seul celui qui accède à la
+boîte peut lire le code. Mettre le code dans l'objet change la nature de la protection :
+
+| | ce qu'il faut pour obtenir le code |
+|---|---|
+| code dans le **corps** | accéder à la boîte — mot de passe, session, appareil déverrouillé |
+| code dans l'**objet** | **voir** le téléphone. C'est tout. |
+
+> **Le code n'a plus besoin d'être REÇU, il suffit d'être VU.**
+
+C'est aussi pourquoi la règle vise l'objet **et** le préheader : l'aperçu d'une notification
+affiche souvent deux lignes.
+
+## 3. Mesurer en RENDANT, pas en lisant
+
+Lire `auth-emails.ts` donne une impression. Le rendre donne une liste :
+
+```
+RENDUS=26 · OBJETS_AVEC_CODE=10 · BALISES_ECHAPPEES=[]
+```
+
+Le même passage a **éliminé** une autre hypothèse au passage (aucune balise échappée dans le
+gabarit commun) — ce qu'une lecture n'aurait jamais prouvé.
+
+## 4. Le pronom qui perd son antécédent
+
+C'est le piège du lot, et il ne se voit pas dans un diff de l'objet seul.
+
+```
+AVANT   objet      « 428913 — ton code de connexion Yamba »
+        préheader  « Saisis-le pour te connecter sans mot de passe. »
+                       ↑ « le » = le code, annoncé dans l'objet
+
+NAÏF    objet      « Ton code de connexion Yamba »
+        préheader  « Saisis-le pour te connecter sans mot de passe. »
+                       ↑ « le » ne désigne plus rien
+```
+
+**Un texte n'est pas une somme de champs.** L'objet et le préheader se lisent à la suite ; les
+corriger séparément casse la phrase. Ils ont été réécrits ensemble : l'objet **nomme le genre**
+du code, le préheader dit **où il est** et **combien de temps il vaut**.
+
+## 5. Renverser une doctrine, proprement
+
+D160 avait mis le code en tête **délibérément**, et une fiche l'exigeait. Trois gestes :
+
+1. **Dire que c'est un renversement**, pas une correction de bogue — dans le registre, dans la
+   fiche, dans le message de commit. Sinon on relira D160 comme une erreur, et ce n'en était
+   pas une.
+2. **Retourner la fiche, titre compris.** Elle s'appelait « ① le code est en TÊTE de l'objet ».
+   Un titre qui ment survit à l'assertion qui le contredit.
+3. **Écrire l'ancien attendu dans le commentaire.** Dans six mois, quelqu'un se demandera
+   pourquoi l'objet ne porte pas le code — la réponse doit être là, pas dans un registre.
+
+## 6. Supprimer plutôt que neutraliser
+
+`objetAvecCode` n'avait plus d'appelant. La garder « au cas où » en ferait une porte que le
+prochain e-mail à code rouvrirait **de bonne foi** — elle s'appelle « objet avec code », après
+tout. Supprimée, et une fiche vérifie son absence par le texte.
+
+## 7. Le balayage, parce qu'une liste pourrit
+
+Nommer les cinq parcours serait faux au sixième, **en silence**. La fiche rend **tout** le
+dictionnaire, dans **toutes** les langues déclarées, et vérifie quatre choses au lieu d'une :
+
+```ts
+expect(subject).not.toMatch(/\d{6}/);            // la forme
+expect(subject).not.toContain(PARAMS.otp);        // la valeur, si la forme change un jour
+// + les objets des quatre autres services
+// + aucun `deliveryCode` dans un gabarit (règle plus ancienne et plus forte)
+```
+
+## 8. L'effet de bord qu'un préheader provoque
+
+La fiche « `afterCode` apparaît après le code » cherchait `indexOf("valable 10 minutes")**
+depuis le début du HTML**. Le préheader neuf dit lui aussi la durée — et il vit dans un bloc
+masqué **tout en tête du document**. La recherche trouvait l'aperçu.
+
+> *Une borne posée sur un motif non unique découpe la mauvaise région.* Troisième fois dans la
+> même session. Le remède est toujours le même : **ancrer sur une position déjà calculée**
+> (`indexOf(motif, posDuBlocPrécédent)`).
+
+## 9. Pour aller plus loin
+
+- `apps/auth-service/src/emails/aucun-code-dans-lapercu.spec.ts` — le balayage.
+- `apps/auth-service/src/emails/otp-emails.spec.ts` — la fiche retournée, avec son histoire.
+- `packages/libs/email/src/layout.ts` — le gabarit commun : **21 interpolations échappées, zéro
+  brute**. C'est ce qui protège les e-mails d'une injection HTML par un nom de membre.
