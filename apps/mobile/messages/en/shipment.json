@@ -310,6 +310,8 @@
       "ask": "Ask {recipientFirstName} for them if you don't have any.",
       "camera": "Take a photo",
       "library": "Choose a photo",
+      "add": "Add a photo",
+      "cancel": "Cancel",
       "remove": "Remove this photo",
       "uploading": "Uploading…",
       "errors": {

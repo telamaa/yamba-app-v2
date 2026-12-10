@@ -428,8 +428,10 @@ function PriseEnChargeContent() {
                 photos={photos}
                 max={PHOTOS_MAX}
                 textes={{
+                  ajouter: t('addPhoto'),
                   prendre: t('takePhoto'),
                   photothèque: t('fromLibrary'),
+                  annuler: t('cancel'),
                   retirer: t('remove'),
                   reessayer: t('retry'),
                   echec: (code) => t(`uploadErrors.${code}`, { maxMb: PHOTO_MAX_MB }),
