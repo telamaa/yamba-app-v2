@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit** — **D258, D259 et D260 livrées** ; trois PR, et **une seule est empilée**.
+**Dernière mise à jour : 10/12/2026, nuit** — **D258 → D261 livrées** ; quatre PR, **une seule est empilée**.
 
 ---
 
@@ -15,9 +15,9 @@
 | | |
 |---|---|
 | `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601 et #602) |
-| PR ouvertes | **trois** : **#603** (D258) sur `dev`, CI verte · **#604** (D259) **empilée sur #603** — se fusionne APRÈS · **#605** (D260) sur `dev`, **indépendante des deux autres** |
-| Points en cours | **R15.5 / R12** (D258), **R15.6 lot 2** (D259), **R15.7 lot 5** (D260) — livrés ; les deux premiers **PAS ENCORE VUS** sur un appareil |
-| Prochain point | **R13.1** (éléments coupés dans l'écran Filtres), puis **R14** (sous-points restants) |
+| PR ouvertes | **quatre** : **#603** (D258) · **#604** (D259) **empilée sur #603**, à fusionner APRÈS · **#605** (D260) · **#606** (D261). Les trois autres partent de `dev` et se fusionnent dans **n'importe quel ordre** |
+| Points en cours | **R15.5/R12** (D258), **R15.6** (D259), **R15.7** (D260), **R16.2** (D261) — livrés ; **aucun n'a été VU à l'écran** |
+| Prochain point | **R13.1** (éléments coupés, écran Filtres), puis **R16.3** (adresses sans coordonnées : distance / prix / carte) |
 | Blocages | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
 **La CI de #603 est vérifiée par les NOMS, pas par un total** : les **21 contextes requis sont
@@ -203,6 +203,24 @@ reclassait alors à la date de leur réservation.
 **Rejouer en recette** pour confirmer que c'est bien ce que tu voyais. C'est la seule partie de
 R15.7 que l'outil ne peut pas faire — et cette fois, contrairement aux quatre lots précédents,
 il y a une cause racine nommée et une fiche qui la rejoue.
+
+## 4 ter. R16.2 — la dernière porte du site (D261, #606)
+
+**Une dette inscrite par D252 et jouée par la CI depuis le 09/12** : le lieu d'échange de la
+création de trajet était **le seul champ d'adresse du site sans porte de saisie manuelle**. Un
+Voyageur dont le point de rendez-vous n'est pas dans Google — un commerce, un carrefour, une
+gare routière informelle — ne pouvait pas le décrire.
+
+Remboursée : le **formulaire partagé** et les **règles partagées**, pas une seconde copie.
+
+### Deux choses qui méritent ton œil
+
+1. **Une adresse tapée à la main n'a pas de coordonnées**, et on refuse de les inventer (le
+   géocodage rendrait le centre de la ville — *mieux vaut une absence qu'une valeur qui a
+   l'air juste*). Ce que ça fait à la **distance**, au **prix** et à la **carte** d'un lieu
+   d'échange est documenté mais **pas vérifié à l'écran**. C'est le cœur de **R16.3**.
+2. **R16.2 côté téléphone** n'est pas rouvert ici : le recensement dit que tous ses points de
+   saisie sont déjà couverts.
 
 ## 5. Ce que l'utilisateur doit faire lui-même
 
