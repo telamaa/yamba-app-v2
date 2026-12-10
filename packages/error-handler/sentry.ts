@@ -8,6 +8,8 @@
  */
 import * as Sentry from "@sentry/node";
 
+import { redigerLUrl } from "../libs/journal/url-sans-adresse"; // D263
+
 let enabled = false;
 
 export function initSentry(service: string): boolean {
@@ -33,6 +35,9 @@ export function captureServerError(err: unknown, req?: { headers?: Record<string
   const correlationId = typeof req?.headers?.["x-correlation-id"] === "string" ? (req.headers["x-correlation-id"] as string) : undefined;
   Sentry.captureException(err, {
     tags: { correlationId: correlationId ?? "none" },
-    extra: { method: req?.method, path: req?.originalUrl ?? req?.url },
+    // **D263 — le chemin part chez un TIERS, donc il est rédigé.** Une 5xx du
+    // relais Places emportait l'adresse tapée par le membre jusqu'à Sentry : une
+    // fuite qui, contrairement à celle d'un journal local, survit à la rotation.
+    extra: { method: req?.method, path: redigerLUrl(req?.originalUrl ?? req?.url ?? "") },
   });
 }

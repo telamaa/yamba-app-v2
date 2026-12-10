@@ -18057,3 +18057,46 @@ ni ce que le serveur filtre. Les cinq gestes de filtre relançaient déjà la re
 immédiatement ; le pied ne fait que **dire** ce qu'ils produisent. **R13.3** (accordéon pour
 « Que veux-tu envoyer ? ») n'est pas traité : fermé par défaut, il cacherait la section que le
 retour de recette dit déjà mal vue — c'est un arbitrage, pas un oubli.
+
+---
+
+# D263 — Une adresse ne sort pas dans un journal (R16.4) — 10/12/2026
+
+## Le besoin
+
+R16.4 tient en une phrase : *« confidentialité des adresses d'échange respectée, **aucune
+adresse dans les logs** »*. Le point n'avait jamais été ouvert, donc jamais mesuré.
+
+Mesuré : **l'adresse qu'un membre tape dans un champ d'autocomplétion partait en clair dans le
+journal du gateway, à chaque frappe** — et, sur une erreur serveur, **jusque chez Sentry**,
+c'est-à-dire chez un tiers.
+
+Une adresse d'échange est le lieu où deux inconnus se retrouvent avec un colis. Elle n'est
+révélée à l'autre partie qu'après acceptation, et le numéro de téléphone au plus tôt deux
+heures avant le rendez-vous. Qu'elle traîne en clair dans un journal annule cette précaution.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-263-1** | Aucun journal de l'application ne contient la valeur d'un paramètre qui désigne un lieu saisi ou choisi par un membre. | R16.4 mot pour mot. Un journal se conserve, se copie et se lit par des gens qui n'ont pas à connaître ces adresses. |
+| **RG-263-2** | Aucune de ces valeurs ne part vers un service tiers d'observabilité. | Une fuite vers l'extérieur survit à la rotation des journaux et échappe à toute purge. |
+| **RG-263-3** | Le **nom** du paramètre reste lisible ; seule sa **valeur** est remplacée. | Un journal illisible remplace un défaut de confidentialité par un défaut de diagnostic. *Rédiger n'est pas effacer.* |
+| **RG-263-4** | Tout paramètre de requête du contrat est **classé** : rédigé, ou excepté **avec sa raison écrite**. | Une liste figée est fausse au prochain paramètre ajouté, **en silence**. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | taper une adresse dans un champ de lieu, lire le journal du gateway | `input=[rédigé]`, **jamais** le texte tapé |
+| 2 | lire la même ligne | le chemin, le verbe, le statut et le temps de réponse **intacts** |
+| 3 | provoquer une erreur serveur sur le relais de lieux | le chemin envoyé à Sentry est rédigé |
+| 4 | chercher un trajet Paris → Abidjan | les villes **restent lisibles** : ce ne sont pas des adresses d'échange |
+| 5 | ajouter un paramètre de lieu au contrat sans le classer | **la CI rougit** |
+
+## Ce que ce lot ne change pas
+
+Aucune règle métier, aucun comportement visible par un membre : les requêtes partent et
+reviennent à l'identique. Ce qui change est **ce qui s'écrit après coup**. Les adresses
+stockées en base, leur régime de publication et le moment où elles sont révélées sont
+inchangés.

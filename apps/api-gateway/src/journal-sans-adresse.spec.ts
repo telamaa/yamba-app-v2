@@ -1,0 +1,195 @@
+/**
+ * journal-sans-adresse.spec.ts — aucune adresse dans les logs (R16.4, D263)
+ * ================================================================================
+ * **CE QUI A ÉTÉ MESURÉ, ET QUI TENAIT EN DEUX LIGNES DE CODE.**
+ *
+ * `main.ts` monte `morgan("dev")`, dont le format est `:method :url :status …`.
+ * Le jeton `:url` rend `req.originalUrl || req.url` — **query string comprise**
+ * (lu dans `node_modules/morgan/index.js`, jamais supposé). L'autocomplétion de
+ * lieux étant un **GET** dont le texte tapé est un paramètre d'URL, chaque
+ * `GET /api/places/autocomplete?input=12+rue+de+la+Paix` était écrit tel quel.
+ *
+ * Et un **second chemin** menait au même secret, vers un TIERS :
+ * `captureServerError` envoyait `extra.path = req.originalUrl` à Sentry.
+ *
+ * ── CE QUE CETTE FICHE GARDE, ET POURQUOI LE RECENSEMENT EST LA PIÈCE CLÉ ────
+ * Une liste de paramètres sensibles écrite aujourd'hui est fausse au prochain
+ * paramètre ajouté, **en silence**. Le dernier bloc confronte donc **chaque
+ * clé** des schémas de query du contrat à deux ensembles : rédigée, ou
+ * exceptée **avec une raison**. Un paramètre neuf non classé rougit.
+ *
+ * C'est le motif d'A224 lot 5 et de D252 : *la couverture répond « combien de
+ * code tourne » ; un recensement répond « qu'est-ce que personne ne regarde »,
+ * et c'est la seconde question qui coûte cher.*
+ *
+ * Le contrat est lu au `readFileSync`, **jamais importé** (D93) : un `import`
+ * à travers une frontière de projet est une dépendance de construction.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import {
+  MARQUE_DE_REDACTION,
+  PARAMETRES_SENSIBLES,
+  redigerLUrl,
+} from '../../../packages/libs/journal/url-sans-adresse';
+
+const RACINE = resolve(__dirname, '../../..');
+const lire = (chemin: string): string => readFileSync(resolve(RACINE, chemin), 'utf8');
+const nu = (s: string): string =>
+  s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+
+/* ══ ① La règle elle-même ════════════════════════════════════════════════ */
+
+describe('redigerLUrl — la valeur part, le nom reste', () => {
+  it('rédige l’adresse tapée dans l’autocomplétion', () => {
+    const rendu = redigerLUrl('/api/places/autocomplete?input=12+rue+de+la+Paix&language=fr');
+    expect(rendu).not.toContain('rue');
+    expect(rendu).not.toContain('Paix');
+    expect(rendu).toContain(`input=${MARQUE_DE_REDACTION}`);
+  });
+
+  it('garde le NOM du paramètre : un journal doit rester diagnosticable', () => {
+    // *Rédiger n'est pas effacer.* Sans le nom, on ne sait plus quelle requête
+    // a échoué — un défaut de confidentialité remplacé par un défaut de
+    // diagnostic n'est pas un progrès.
+    expect(redigerLUrl('/api/places/autocomplete?input=secret')).toContain('input=');
+  });
+
+  it('rédige aussi le placeId : il ne dit pas la rue, mais il la retrouve', () => {
+    const rendu = redigerLUrl('/api/places/details?placeId=ChIJd8BlQ2BZwokRAFUEcm_qrcA');
+    expect(rendu).not.toContain('ChIJ');
+    expect(rendu).toContain(`placeId=${MARQUE_DE_REDACTION}`);
+  });
+
+  it('laisse intacts le chemin et les paramètres qui ne désignent aucun lieu', () => {
+    const url = '/api/places/autocomplete?language=fr&countryCode=FR&sessionToken=abc-123';
+    expect(redigerLUrl(url)).toBe(url);
+  });
+
+  it('ne touche à RIEN quand il n’y a pas de query', () => {
+    expect(redigerLUrl('/api/trips/search')).toBe('/api/trips/search');
+  });
+
+  it('ne réécrit pas l’encodage des valeurs gardées', () => {
+    // `URLSearchParams` normaliserait `+` en `%20` et inversement : le journal
+    // cesserait de montrer ce qui est VRAIMENT passé sur le fil.
+    const url = '/api/trips/search?from=Paris%20Nord&to=Abidjan+Plateau';
+    expect(redigerLUrl(url)).toBe(url);
+  });
+
+  it('une entrée vide ou absurde ne propage rien', () => {
+    expect(redigerLUrl('')).toBe('');
+    expect(redigerLUrl(undefined as unknown as string)).toBe('');
+    // Un couple sans `=` est laissé tel quel : il ne porte pas de valeur.
+    expect(redigerLUrl('/x?drapeau')).toBe('/x?drapeau');
+  });
+
+  it('rédige TOUTES les occurrences, pas seulement la première', () => {
+    const rendu = redigerLUrl('/x?input=a&language=fr&input=b');
+    expect(rendu).not.toMatch(/input=(a|b)/);
+    expect(rendu.match(new RegExp(`input=\\${MARQUE_DE_REDACTION[0]}`, 'g'))).toHaveLength(2);
+  });
+});
+
+/* ══ ② Les DEUX consommateurs l’emploient vraiment ═══════════════════════ */
+
+describe('les deux chemins de sortie sont fermés', () => {
+  it('le gateway REMPLACE le jeton `url` AVANT de monter morgan', () => {
+    // L'ordre compte : un jeton redéfini après le montage ne s'applique pas au
+    // format déjà compilé. *On vise un usage, jamais une orthographe* — donc on
+    // compare deux POSITIONS, pas la présence d'un mot.
+    const source = nu(lire('apps/api-gateway/src/main.ts'));
+    const jeton = source.indexOf('morgan.token("url"');
+    const montage = source.indexOf('app.use(morgan(');
+    expect(jeton).toBeGreaterThan(0);
+    expect(montage).toBeGreaterThan(jeton);
+    expect(source.slice(jeton, montage)).toContain('redigerLUrl');
+  });
+
+  it('Sentry ne reçoit JAMAIS un chemin brut', () => {
+    const source = nu(lire('packages/error-handler/sentry.ts'));
+    expect(source).toContain('redigerLUrl');
+    // Le défaut d'origine, mot pour mot : `path: req?.originalUrl ?? req?.url`.
+    expect(source).not.toMatch(/path:\s*req\?\.originalUrl/);
+  });
+
+  it('aucun des deux ne garde une seconde route vers l’URL brute', () => {
+    // Un `console.log(req.originalUrl)` ajouté plus tard rouvrirait la porte
+    // que ce lot ferme, sans qu'aucune des fiches ci-dessus ne bronche.
+    for (const fichier of ['apps/api-gateway/src/main.ts', 'packages/error-handler/sentry.ts']) {
+      const source = nu(lire(fichier));
+      expect(source).not.toMatch(/console\.\w+\([^)]*originalUrl/);
+    }
+  });
+});
+
+/* ══ ③ LE RECENSEMENT — ce qui empêche la règle de pourrir ═══════════════ */
+
+/**
+ * Les paramètres de query du contrat qui ne désignent AUCUN lieu, avec leur
+ * raison. **La raison est obligatoire** : une exception sans raison est une
+ * omission déguisée (A224 lot 5).
+ */
+const EXCEPTIONS: Record<string, string> = {
+  language:
+    'Une langue d’affichage. Elle ne désigne ni ne restreint un lieu, et figure déjà dans l’en-tête x-locale.',
+  sessionToken:
+    'Un jeton opaque fabriqué par le client pour grouper la facturation Google. Il ne porte aucune donnée du membre.',
+  countryCode:
+    'Un pays sur deux lettres (ISO 3166-1). Trop large pour identifier qui que ce soit, et nécessaire au diagnostic d’un filtre.',
+  genre:
+    'Le type de lieu demandé (ville, adresse). Une catégorie, jamais une position : elle ne désigne aucun lieu précis.',
+};
+
+describe('recensement — tout paramètre de query du contrat est classé', () => {
+  const CONTRAT = 'packages/libs/api-contracts/src/places/places.schema.ts';
+
+  /** Les clés déclarées par les schémas de query, lues dans le fichier. */
+  function clesDeQuery(): string[] {
+    const source = nu(lire(CONTRAT));
+    const cles = new Set<string>();
+    for (const nomSchema of ['PlaceAutocompleteQuerySchema', 'PlaceDetailsQuerySchema']) {
+      const debut = source.indexOf(`export const ${nomSchema}`);
+      expect(debut).toBeGreaterThan(0);
+      const fin = source.indexOf('.strict()', debut);
+      expect(fin).toBeGreaterThan(debut);
+      for (const trouve of source.slice(debut, fin).matchAll(/^\s{4}(\w+):/gm)) {
+        cles.add(trouve[1]);
+      }
+    }
+    return [...cles];
+  }
+
+  it('le recensement a bien recensé quelque chose', () => {
+    // *Un balayage qui ne balaie rien est vert pour la pire des raisons.*
+    expect(clesDeQuery().length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('chaque paramètre est soit RÉDIGÉ, soit excepté AVEC sa raison', () => {
+    const nonClasses = clesDeQuery().filter(
+      (cle) => !PARAMETRES_SENSIBLES.includes(cle) && EXCEPTIONS[cle] === undefined
+    );
+    expect(nonClasses).toEqual([]);
+  });
+
+  it('une raison d’exception est une PHRASE, pas un mot', () => {
+    for (const [cle, raison] of Object.entries(EXCEPTIONS)) {
+      expect(`${cle}: ${raison}`.length).toBeGreaterThan(20);
+      expect(raison.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('une exception qui ne désigne plus rien rougit', () => {
+    // Sinon elle survit à son objet et devient un mensonge silencieux —
+    // exactement ce qu'A224 lot 5 a trouvé dans son propre recensement.
+    const cles = clesDeQuery();
+    const orphelines = Object.keys(EXCEPTIONS).filter((cle) => !cles.includes(cle));
+    expect(orphelines).toEqual([]);
+  });
+
+  it('aucun paramètre n’est à la fois rédigé ET excepté', () => {
+    const doubles = PARAMETRES_SENSIBLES.filter((cle) => EXCEPTIONS[cle] !== undefined);
+    expect(doubles).toEqual([]);
+  });
+});
