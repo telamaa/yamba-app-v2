@@ -91,7 +91,9 @@ npx prisma db push                 # sync schema to MongoDB (no migrations — M
 npm run generate:openapi           # regenerate the FIVE openapi.json (trip, deal, notification, message, auth — A145) from the global Zod registry; CI diffs them
 ```
 
-Test platform baseline — **MEASURED on `dev` 06/12/2026, after #568: 6 942 fiches / 418 suites** — auth-service **816** (76) · trip-service **577** (38) · deal-service **799** (54) · notification-service **137** (12) · message-service **142** (21) · user-ui **977** (60) · mobile **3 494** (157).
+Test platform baseline — **MEASURED on `dev` 10/12/2026, after #607 (`028b7c81`): 7 705 fiches / 462 suites** — auth-service **842** (78) · trip-service **657** (42) · deal-service **819** (56) · notification-service **137** (12) · message-service **157** (23) · user-ui **1 191** (77) · mobile **3 842** (171) · **api-gateway 60 (3)**.
+
+> **The 06/12 line omitted a whole project, and that is a different failure from a stale number.** It read « 6 942 fiches / 418 suites » and listed seven projects — `api-gateway` was missing, although A227 had given it a test target on 08/12 and `ci.yml` has been playing `Tests unitaires (api-gateway)` ever since. A figure that rots is corrected by remeasuring; **a list that is incomplete is not corrected by remeasuring the items it contains.** The sum was right for the seven and wrong for the repo. *On compare deux LISTES, jamais deux totaux* (D164) — the rule was written for CI contexts and applies verbatim here.
 
 > **The previous line said 3 723, measured 28/11, and EVERY per-project figure in it was wrong by the 6th** — auth 407 against 816, trip 430 against 577, mobile 1 573 against 3 494. Eight days, **+3 219 fiches**. *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) — and this one carried its date, which is exactly what made the drift visible instead of silent. **The date is what works; the figure is what rots.**
 
