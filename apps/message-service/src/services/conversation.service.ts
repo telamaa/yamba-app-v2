@@ -334,6 +334,19 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
           OR: [{ shipperId: userId }, { carrierId: userId }],
         },
         select: BOOKING_SELECT,
+        /**
+         * **D260 — UN `take` SANS `orderBy` EST UNE TRONCATURE AU HASARD.**
+         * Ce `take: 100` n'en avait pas : au-delà de cent deals éligibles,
+         * QUELLES conversations entrent dans la liste était décidé par l'ordre
+         * naturel de Mongo, et pouvait changer d'un appel à l'autre.
+         *
+         * La clé choisie est **exactement celle du repli de tri**
+         * (`activiteDuFil` : `acceptedAt ?? createdAt`). On garde donc les cent
+         * deals les plus récemment engagés — la meilleure approximation
+         * disponible **sans joindre les messages**, et elle ne peut pas
+         * contredire le tri appliqué juste après.
+         */
+        orderBy: [{ acceptedAt: 'desc' }, { createdAt: 'desc' }],
         take: 100,
       })) as unknown as BookingRow[];
       if (bookings.length === 0) return { items: [], totalUnread: 0 };
@@ -349,13 +362,36 @@ export function makeConversationService(clock: () => Date = () => new Date(), se
         convIds.length === 0
           ? Promise.resolve([])
           : prisma.meetup.findMany({ where: { conversationId: { in: convIds }, status: { in: ["PROPOSED", "ACCEPTED"] } } }),
-        convIds.length === 0
-          ? Promise.resolve([])
-          : prisma.message.findMany({ where: { conversationId: { in: convIds } }, orderBy: { createdAt: "desc" }, take: 200, select: { conversationId: true, body: true, authorRole: true, createdAt: true } }),
+        /**
+         * **D260 — LE DERNIER MESSAGE DE CHAQUE FIL, UN FIL À LA FOIS.**
+         *
+         * C'était **un seul** `findMany({ take: 200 })` portant sur TOUS les
+         * fils, dont on gardait le premier message rencontré par conversation.
+         * Un budget partagé entre les lignes : **un seul fil bavard consommait
+         * les deux cents et affamait les autres** — leur aperçu disparaissait,
+         * et `activiteDuFil` retombait alors sur la date du DEAL.
+         *
+         * > **Un ordre qui dépend de ce que les autres lignes ont consommé
+         * > n'est pas un ordre, c'est un tirage.**
+         *
+         * Le coût est assumé et borné : une lecture par fil, au plus cent,
+         * et c'est déjà le régime du comptage des non-lus juste en dessous.
+         * *Un budget partagé est le défaut lui-même, pas sa taille* — le
+         * monter à mille l'aurait seulement éloigné.
+         */
+        Promise.all(
+          rows.map(async (r) =>
+            prisma.message.findFirst({
+              where: { conversationId: r.id },
+              orderBy: { createdAt: "desc" },
+              select: { conversationId: true, body: true, authorRole: true, createdAt: true },
+            })
+          )
+        ),
       ]);
       const userBy = new Map(users.map((u) => [u.id, u]));
-      const lastBy = new Map<string, (typeof lastMessages)[number]>();
-      for (const m of lastMessages) if (!lastBy.has(m.conversationId)) lastBy.set(m.conversationId, m);
+      const lastBy = new Map<string, NonNullable<(typeof lastMessages)[number]>>();
+      for (const m of lastMessages) if (m) lastBy.set(m.conversationId, m);
 
       // Un fil non matérialisé n'a aucun message : zéro non-lu, sans requête.
       const unreadByConv = new Map<string, number>(
