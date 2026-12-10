@@ -44006,3 +44006,100 @@ examinés côté services.
 | objets corrigés | **10** · préheaders réécrits | **10** |
 | contre-essais joués | **4**, un défaut à la fois |
 | règle de sécurité modifiée | **aucune** — seulement l'endroit d'affichage |
+
+---
+
+# D267 — La version texte, et pourquoi elle vient du contenu (R19.3 / R19.8) — 10/12/2026
+
+## Le constat est dans le CONTRAT, pas dans un gabarit
+
+```ts
+export type OutgoingEmail = {
+  to: string; from: string; subject: string; html: string;
+  tags?: …; idempotencyKey?: …; inlineImages?: …;
+  //                                   ← et pas de `text`
+};
+```
+
+Les trois fournisseurs — Resend par `fetch`, SMTP par Nodemailer, Fake — envoyaient donc des
+messages **HTML seuls**. Ce n'est pas un oubli de gabarit : c'est un champ absent du contrat,
+donc impossible à poser depuis un appelant.
+
+## La règle de conception, et c'est tout le lot
+
+> **Le texte se dérive du CONTENU STRUCTURÉ, jamais du HTML.**
+
+`EmailContent` porte déjà `title`, `greeting`, `paragraphs`, `code`, `afterCode`, `notice`,
+`cta`, `footnotes`, `reason`, `help`. La version texte en découle **sans qu'aucune balise
+n'existe jamais** — il n'y a donc rien à nettoyer, et rien qui puisse passer au travers d'un
+nettoyage.
+
+*Dériver le texte du HTML, c'est se donner un problème de nettoyage qu'on n'avait pas* — et
+c'est précisément la troisième cause que le cadrage de R19.3 nomme.
+
+Deux choix du texte qui ne sont pas des détails :
+
+- **le bouton devient une adresse** : `« Voir mon trajet : https://… »`. En texte brut, un
+  libellé sans URL est un cul-de-sac ;
+- **le préheader n'y est pas** : c'est un texte d'aperçu, fait pour la liste de messages. Le
+  remettre en tête du corps le ferait lire deux fois.
+
+## Le chemin hérité n'a pas ce luxe
+
+Les quinze gabarits EJS n'ont pas de contenu structuré : `texteDepuisHtml` dérive leur texte du
+HTML rendu. **L'ordre des opérations y est tout** :
+
+```ts
+① s.replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, " ");  // avec leur contenu
+② s.replace(/<br\s*\/?>/gi, "\n"); …                          // ce qui saute une ligne
+③ s.replace(/<[^>]*>/g, "");                                  // PUIS les balises
+④ for (const [motif, r] of ENTITES) s = s.replace(motif, r);  // ET ENFIN les entités
+```
+
+**Décoder avant de retirer transforme une donnée en balisage.** Un membre qui a tapé
+`<span>coucou</span>` voit sa saisie échappée en `&lt;span&gt;…` par EJS — ce qui est correct.
+Dans le bon ordre, elle redevient du texte intact. Dans l'ordre inverse, elle redeviendrait une
+« balise » que l'étape suivante supprimerait : **la donnée du membre amputée en silence**.
+
+### Et ce piège a failli passer
+
+Le contre-essai « entités décodées avant le retrait » est **resté vert** au premier jeu. Le
+commentaire de la fonction expliquait pourtant l'ordre ; **rien ne l'éprouvait**.
+
+> *Une règle expliquée dans un commentaire et gardée par personne n'est pas une règle, c'est un
+> souhait.*
+
+Trois fiches ont été ajoutées pour cela — et le contre-essai rougit désormais.
+
+## Le faux positif que ce lot a failli publier
+
+Le premier jet de la fiche signalait « undefined » dans quatre e-mails — `securityAlert`,
+`newSignIn`, `carrierOnboardingComplete`, `emailChanged`. **Ce n'étaient pas des défauts du
+produit** : mon jeu d'essai ne passait pas les bons noms (`attemptCount`, `whenText`, `appUrl`,
+`newEmailMasked`).
+
+> *Un détecteur dont l'entrée est incomplète signale ses propres manques comme des défauts du
+> produit* — et c'est la pire sorte de faux positif, parce qu'elle est crédible.
+
+Le remède est **structurel** : un bloc ⓪ lit les paramètres **déstructurés dans la source** et
+exige que le jeu d'essai les couvre tous. Il a immédiatement trouvé **cinq** autres manques
+(`changedAt`, `userAgent`, `securityUrl`, `loginUrl`, `currentStep`) que je n'avais pas vus.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `packages/libs/email/src/texte.ts` | **neuf** — pur, zéro import : `texteDepuisContenu`, `texteDepuisHtml` |
+| `packages/libs/email/src/provider.ts` | `text?: string` au contrat, transmis par Resend **et** Nodemailer |
+| `packages/libs/email/src/index.ts` | les deux chemins d'envoi calculent le texte |
+| `apps/auth-service/src/emails/version-texte.spec.ts` | **neuf** — 17 fiches, dont le garde du jeu d'essai |
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **862 → 879** fiches |
+| e-mails ayant désormais une version texte | **tous** |
+| contre-essais joués | **5**, un défaut à la fois — dont **un resté vert**, qui a fait ajouter trois fiches |
+| faux positifs attrapés avant publication | **4**, puis **5** autres par le garde structurel |
+| démarrage des bundles | **6 / 6** (paquet partagé modifié) |
