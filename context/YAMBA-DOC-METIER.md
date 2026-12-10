@@ -17819,6 +17819,58 @@ armée dans tous les cas, y compris sur un silence.
 
 ---
 
+# D258 — Remettre un colis sans perdre le fil du voyage (R15.5 / R12) — 10/12/2026
+
+## Le besoin
+
+Le Voyageur remet le colis **dans une rue, un hall, un parking, devant quelqu'un qui attend**.
+Il a trois choses à faire : constater où en est le voyage, photographier s'il le juge utile, et
+taper les six chiffres que le destinataire lui dicte. L'écran doit tenir **sans défiler**, sur
+le plus petit téléphone supporté, **dans chacun de ses états** — y compris le pire, celui qui
+suit trois codes refusés.
+
+Le retour de recette, après quatre refontes : *« je n'aime pas la page actuelle »*, avec une
+capture. Six des huit exigences de R12 étaient tenues. *Une exigence tenue n'est pas un écran
+réussi.*
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-258-1** | L'**état d'avancement du voyage** (trois crans) est affiché sur l'écran de remise **dans tous ses états**, y compris quand les trois crans sont posés et quand aucun ne l'est. | Le Voyageur sait ce que l'Expéditeur voit de son côté, au moment où il clôt le transport. |
+| **RG-258-2** | Cet affichage est **en lecture seule** : aucun cran ne se pose depuis l'écran de remise, et aucun lien n'en sort. | Le geste reste sur la page de la réservation (D219). *Un écran qui agit à deux endroits sur la même donnée finit par en avoir deux vérités.* |
+| **RG-258-3** | Les crans restent **facultatifs** : n'en avoir posé aucun n'empêche pas de remettre le colis, et le ruban ne se présente jamais comme une condition. | Règle métier inchangée (A39). |
+| **RG-258-4** | Un cran confirmé **hors séquence** ne s'affiche pas comme fait. | Le serveur refuse tout cran qui saute son tour (`TRACKING_STEP_NOT_ALLOWED`) : afficher « fait » ferait croire à un état que le serveur nie. |
+| **RG-258-5** | L'ajout d'une photo se fait par **un seul geste** : un bouton, puis le choix entre l'appareil photo et la photothèque. L'appareil photo est proposé en premier. | On est devant le colis : la photo se prend, elle ne se cherche pas. |
+| **RG-258-6** | La photo reste **facultative** (A76, deux au plus) et ne garde jamais la saisie du code. | Règle métier inchangée. |
+| **RG-258-7** | L'ordre reste **photo → code**. | Le code est irréversible : il confirme la remise, arme la fenêtre de vérification de l'Expéditeur, puis la libération des fonds. *Une photo prise après documente une remise déjà close.* |
+| **RG-258-8** | « Appeler le destinataire » est un **recours**, pas une action : il n'a pas le poids visuel du geste qui termine la tâche, et il n'apparaît que si le serveur a servi un numéro (ANO-API-15). | *Hiérarchiser, ce n'est pas rendre le second plus petit : c'est lui donner la forme de ce qu'il est.* |
+| **RG-258-9** | L'écran tient **sans défiler** dans ses quatre états, sur un iPhone SE (627 pt utiles). | Mesuré : 448 / 546 / 572 / **596** pt. L'état le plus lourd débordait de 41 pt avant ce lot. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | ouvrir la remise avec **aucun** cran posé | le ruban, « 0 cran sur 3 », la première pastille en cours |
+| 2 | ouvrir la remise avec les **trois** crans posés | le ruban, « 3 crans sur 3 », trois pastilles cochées, **rien qui clignote** |
+| 3 | toucher le ruban | **rien** — il n'est pas tapable |
+| 4 | toucher « Ajouter une photo » | une feuille monte du bas, avec « Prendre une photo », « Depuis la photothèque », « Annuler » |
+| 5 | choisir « Prendre une photo » | la feuille se ferme, **puis** l'appareil photo s'ouvre |
+| 6 | glisser la feuille vers le bas | elle se ferme, aucune photo n'est ajoutée |
+| 7 | taper trois codes faux | « Trop d'essais. Réessaie dans … » sur **une** ligne, et l'écran tient toujours sans défiler |
+| 8 | regarder « Appeler … » à côté de « Valider la remise » | deux poids visuels **différents** : un lien, un bouton |
+| 9 | remettre le colis sans aucune photo et sans aucun cran | la remise passe |
+
+## Ce que ce lot ne change pas
+
+Aucune règle de paiement, d'escrow, de commission, de catégorie ni de poids. Le code de
+livraison garde ses six chiffres, son compteur d'essais serveur et son verrou. Les jalons
+restent facultatifs. L'ordre photo → code est **conservé**, alors que le cadrage du 06/12 liste
+l'ordre inverse parmi les exigences « déjà validées » : *entre deux lectures d'une exigence, on
+garde celle qui porte une raison écrite, et on nomme l'autre.*
+
+---
+
 # D260 — Retrouver ses conversations dans l'ordre, et ne manquer personne (R15.7) — 10/12/2026
 
 ## Le besoin

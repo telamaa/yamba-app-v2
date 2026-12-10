@@ -23,12 +23,20 @@
  * « Vérification… » pour toujours quand une photo échoue. Ici le bouton dit
  * ce qui le retient, et une photo en échec se réessaie d'une touche.
  *
- * LES JALONS ONT DÉMÉNAGÉ SUR LA PAGE DU DEAL (D219). Les trois crans se
- * posent PENDANT le vol, la remise se fait à l'arrivée : les réunir obligeait
- * cet écran à afficher trois actions déjà passées au moment d'agir. **D242 en a
- * retiré jusqu'au RÉSUMÉ** : une ligne non actionnable, qui signalait un manque
- * irréparable depuis cet écran, coûtait 72 pt pour ne rien permettre. Le geste
- * est là où il se joue, comme sur le site (`TrackingTimeline`).
+ * LE GESTE DES JALONS EST SUR LA PAGE DU DEAL (D219), **LEUR ÉTAT EST ICI**
+ * (D258). Les trois crans se posent PENDANT le vol, la remise se fait à
+ * l'arrivée : les réunir obligeait cet écran à afficher trois actions déjà
+ * passées au moment d'agir. D242 en a retiré jusqu'au RÉSUMÉ — 72 pt pour une
+ * ligne non actionnable, sur un écran qui débordait.
+ *
+ * Les deux raisons étaient justes, et **aucune ne disait qu'il fallait cacher
+ * le parcours** : elles disaient qu'il ne faut pas l'ACTIONNER ici, et qu'il
+ * ne doit pas coûter cher. Le `RubanDuParcours` fait les deux — une rangée de
+ * 44 pt, trois pastilles, aucun geste. *Montrer n'est pas offrir.*
+ *
+ * Demandé mot pour mot (10/12/2026) : *« il y avait l'état d'avancement mais
+ * il n'apparaît peut-être plus car déjà renseigné. Il doit toujours apparaître
+ * mais en lecture seule dans ce cas. »*
  *
  * L'ORDRE EST PHOTO → CODE (D219, D242). Le code vient en DERNIER parce
  * qu'il est irréversible : il confirme la remise, arme la fenêtre de
@@ -59,6 +67,7 @@ import {
   KeyboardAvoidingView,
   Linking,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -75,6 +84,8 @@ import { BackButton } from '@/components/back-button';
 import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { PhotoShelf } from '@/components/photo-shelf';
+import { Icone } from '@/components/ui/icone';
+import { RubanDuParcours } from '@/components/ui/ruban-du-parcours';
 import { MarqueDeReussite } from '@/components/ui/marque-de-reussite';
 import { VoleeDePastilles } from '@/components/ui/volee-de-pastilles';
 import { useAnimationsReduites } from '@/hooks/use-animations-reduites';
@@ -94,7 +105,8 @@ import {
   remettre,
 } from '@/lib/api/my-deals.api';
 import { PHOTO_MAX_MB, uploadDeliveryPhoto } from '@/lib/api/upload.api';
-import { JALONS, jalonsConfirmes, type Jalon } from '@/lib/jalons';
+import { jalonsConfirmes, type Jalon } from '@/lib/jalons';
+import { cransPoses, parcoursAffiche } from '@/lib/parcours-de-la-remise';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
 import {
   PHOTOS_REMISE_MAX,
@@ -404,6 +416,9 @@ function RemiseContent() {
   const telephone = demande.destinataire.telephone;
   const manque = montrerLesManques ? phraseDuManque() : null;
   const verrouille = restantMs > 0;
+  // D258 — l'état d'avancement, lu du serveur, affiché dans TOUS ses états.
+  const crans = parcoursAffiche(confirmes);
+  const poses = cransPoses(confirmes);
 
   return (
     <ThemedView style={styles.ecran}>
@@ -417,21 +432,41 @@ function RemiseContent() {
             ref={defilement}
             contentContainerStyle={styles.page}
             keyboardShouldPersistTaps="handled">
-            {/* ── D242 — LE RÉSUMÉ DU VOYAGE EST PARTI ─────────────────────
-                C'était la seule section NON ACTIONNABLE de l'écran : les trois
-                crans se posent pendant le trajet, sur la page de la
-                réservation (D219 1B). Elle signalait donc un manque qu'on ne
-                peut pas réparer ici — *une ligne qui rapporte un problème qu'on
-                ne peut pas corriger sur cet écran est pire qu'une ligne
-                absente* (le cul-de-sac poli d'A209, en version informative).
+            {/* ── ① LE PARCOURS, VU SANS ÊTRE OFFERT (D258) ─────────────────
+                D242 avait retiré le résumé du voyage : 72 pt pour une section
+                NON ACTIONNABLE, sur un écran qui débordait. La raison tenait,
+                et elle ne disait pas de CACHER — elle disait de ne pas
+                ACTIONNER ici, et de ne pas coûter cher.
 
-                Et c'est le SEUL bloc dont le retrait rend l'exigence vraie :
-                642 → 570 libre, 684 → 612 verrouillé, pour un plafond de 627
-                (`lib/hauteur-de-la-remise.ts`). On ne CACHE pas de la hauteur,
-                on en RETIRE — replier a été essayé par D219 et retiré par D223.
-
-                Ce bloc de commentaire existait en DOUBLE, dont une ouverture
-                non fermée : la trace d'une modification appliquée deux fois. */}
+                Le ruban coûte 44 pt, n'a pas de titre de section (un titre en
+                coûterait 54 pour annoncer ce que trois pastilles montrent) et
+                ne porte AUCUN geste : une contre-fiche l'interdit. Le plus
+                lourd des quatre états mesure 596 pt pour un plafond de 627
+                (`lib/hauteur-de-la-remise.ts`), contre 668 avant ce lot. */}
+            <View style={styles.ruban}>
+              <View style={styles.enTeteDuRuban}>
+                <ThemedText type="smallBold">{t('parcours.title')}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('parcours.summary', { done: poses, total: crans.length })}
+                </ThemedText>
+              </View>
+              <RubanDuParcours
+                crans={crans.map((cran) => ({
+                  cle: cran.cran,
+                  libelle: t(cran.cleDeLibelle),
+                  etat: cran.etat,
+                }))}
+                /* Trois pastilles et trois mots lus un par un donnent six
+                   arrêts pour une information : le ruban est UN élément, et
+                   c'est ici qu'on a les mots pour le nommer (D105). */
+                nomAccessible={`${t('parcours.title')} — ${t('parcours.summary', {
+                  done: poses,
+                  total: crans.length,
+                })} : ${crans
+                  .map((cran) => `${t(cran.cleDeLibelle)} ${t(`parcours.statuses.${cran.etat}`)}`)
+                  .join(', ')}`}
+              />
+            </View>
 
             {/* ── ② La photo : AVANT le code, parce que le code est irréversible ─ */}
             <View onLayout={mesurer('photos')}>
@@ -456,8 +491,10 @@ function RemiseContent() {
               photos={photos}
               max={PHOTOS_REMISE_MAX}
               textes={{
+                ajouter: t('addPhoto'),
                 prendre: t('takePhoto'),
                 photothèque: t('fromLibrary'),
+                annuler: t('cancel'),
                 retirer: t('remove'),
                 reessayer: t('retry'),
                 echec: (code_) => t(`uploadErrors.${code_}`, { maxMb: PHOTO_MAX_MB }),
@@ -544,18 +581,35 @@ function RemiseContent() {
 
             {/* L'issue quand le code ne vient pas : appeler. Elle n'apparaît
                 que si le serveur a servi un numéro (il ne l'ouvre qu'à
-                partir de la prise en charge — ANO-API-15). */}
+                partir de la prise en charge — ANO-API-15).
+
+                **D258 — UN RECOURS N'EST PAS UNE ACTION, ET IL REDEVIENT UN
+                LIEN.** D211 l'avait promu en bouton plein parce qu'il était un
+                ton `quiet` centré sur un écran aligné à gauche — il se lisait
+                comme une légende, et c'était vrai. Mais sur la capture du
+                10/12 le résultat est pire : « Appeler Lukeni » occupe une
+                bande de 48 pt, bordée, pleine largeur, **au même poids visuel
+                que « Valider la remise »**. L'écran propose donc deux gestes
+                de rang égal, dont un seul termine la tâche.
+
+                > *Hiérarchiser, ce n'est pas rendre le second plus petit :
+                > c'est lui donner la forme de ce qu'il est.* Un recours est
+                > une sortie de secours — on la voit quand on la cherche, elle
+                > ne vous attend pas au milieu du couloir.
+
+                Un lien de 24 pt, aligné comme le reste, et la cible tactile
+                reste au plancher par `hitSlop`. */}
             {telephone !== null ? (
-              /* **D211 — LE RECOURS RESSEMBLE À UN BOUTON.** C'était un ton
-                 `quiet` : fond transparent, pas de bordure, centré au milieu
-                 d'un écran aligné à gauche — il se lisait comme une légende.
-                 C'est pourtant la SEULE issue quand le code ne vient pas. */
-              <Action
-                label={prenom.length > 0 ? t('callNamed', { name: prenom }) : t('call')}
-                tone="neutral"
-                icon="call-outline"
-                onPressAction={() => void Linking.openURL(`tel:${telephone}`)}
-              />
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={12}
+                onPress={() => void Linking.openURL(`tel:${telephone}`)}
+                style={({ pressed }) => [styles.recours, pressed && styles.recoursPresse]}>
+                <Icone nom="telephone" taille="petite" couleur={theme.tint} />
+                <ThemedText type="smallBold" themeColor="tint">
+                  {prenom.length > 0 ? t('callNamed', { name: prenom }) : t('call')}
+                </ThemedText>
+              </Pressable>
             ) : null}
             </Section>
             </View>
@@ -660,6 +714,16 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   cases: { paddingVertical: Spacing.three },
+  // D258 — le ruban du parcours : pas de `Section`, donc sa propre respiration.
+  ruban: { paddingTop: Spacing.three, gap: Spacing.one },
+  enTeteDuRuban: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
+  /**
+   * Le recours : aligné à gauche comme tout le reste de l'écran, et une cible
+   * de 24 pt complétée par `hitSlop` plutôt qu'une bande de 48 (D105 — le
+   * plancher porte sur la CIBLE, jamais sur le dessin).
+   */
+  recours: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 24 },
+  recoursPresse: { opacity: 0.6 },
   barre: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.four,

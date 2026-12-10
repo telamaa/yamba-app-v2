@@ -1,12 +1,27 @@
 {
   "title": "Remise du colis",
   "back": "Retour",
+  "parcours": {
+    "title": "Le voyage",
+    "steps": {
+      "AT_AIRPORT": "Aéroport",
+      "FLIGHT_DEPARTED": "Décollage",
+      "FLIGHT_ARRIVED": "Arrivée"
+    },
+    "summary": "{done, plural, one {# cran sur {total}} other {# crans sur {total}}}",
+    "update": "Mettre le suivi à jour",
+    "statuses": {
+      "fait": "fait",
+      "courant": "à poser",
+      "a-venir": "à venir"
+    }
+  },
   "codeTitle": "Le code de livraison",
   "codeWhy": "{name} a reçu un code à six chiffres. Demande-lui de te le dire.",
   "codeWhyNoName": "Le destinataire a reçu un code à six chiffres. Demande-lui de te le dire.",
   "codeLabel": "Code de livraison à six chiffres",
   "attemptsLeft": "{count, plural, one {Encore # essai} other {Encore # essais}}",
-  "lockedBody": "Trop d'essais. La saisie se rouvre dans {countdown}.",
+  "lockedBody": "Trop d'essais. Réessaie dans {countdown}.",
   "wrongCode": "Ce n'est pas le bon code. Fais-le répéter, chiffre par chiffre.",
   "wrongCodeNamed": "Ce n'est pas le bon code. Fais-le répéter à {name}, chiffre par chiffre.",
   "codeUnavailable": "Ce colis n'a pas de code. Contacte Yamba avant de le remettre.",
@@ -17,6 +32,8 @@
   "photosWhy": "Facultatif, jusqu'à {max}. Le code prouve la remise ; la photo prouve l'état du colis.",
   "takePhoto": "Prendre une photo",
   "fromLibrary": "Depuis la photothèque",
+  "addPhoto": "Ajouter une photo",
+  "cancel": "Annuler",
   "retry": "Réessayer",
   "remove": "Retirer",
   "uploadErrors": {

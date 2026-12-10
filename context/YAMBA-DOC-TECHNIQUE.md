@@ -42922,6 +42922,125 @@ module du téléphone, qui n'existe que là. **Fusionner #599 avant cette PR.** 
 
 ---
 
+# D258 — La remise refondue (R15.5 / R12) : un bouton, un ruban, et un budget qui cesse de mentir — 10/12/2026
+
+## Le point de départ : une capture, pas une description
+
+Le retour tenait en une phrase : *« la page remise de colis : je n'aime pas la page actuelle,
+fais une refonte en tant qu'expert UX/UI »*, avec une capture d'écran. Et deux consignes
+précises : *« Pour la photo pas besoin d'avoir 2 boutons distincts, un seul suffit, au clic
+soit on prend la photo ou on en choisit dans la galerie »* et *« je pense qu'il y avait l'état
+d'avancement mais il n'apparaît peut-être plus car déjà renseigné. Il doit toujours apparaître
+mais en lecture seule dans ce cas. »*
+
+C'est le **cinquième** passage sur cet écran (#549 → #579, puis D242). Six des huit exigences
+de R12 étaient tenues. *Une exigence tenue n'est pas un écran réussi.*
+
+## Les trois défauts, et le troisième se mesure
+
+| | ce que la capture montre | ce que c'est |
+|---|---|---|
+| ① | deux boutons photo, de largeurs différentes, **empilés** | deux décisions pour une intention, et une colonne en escalier |
+| ② | ~310 px de vide entre le dernier contrôle et la barre | l'écran ne se sert pas de sa place |
+| ③ | « Appeler Lukeni » en bouton plein, pleine largeur, bordé | deux gestes de rang égal, dont un seul termine la tâche |
+
+Et un quatrième, invisible à l'œil : **le modèle de hauteur de D242 mentait**.
+`photo-shelf.tsx` disposait ses deux boutons en `flexDirection: 'row'` **avec
+`flexWrap: 'wrap'`** ; les deux libellés ne tiennent pas sur une ligne, donc ils passaient à la
+ligne — pendant que `hauteur-de-la-remise.ts` budgétait « la rangée de boutons » à **une
+seule** action. Le défaut touchait les **trois** écrans qui montent l'étagère.
+
+> **Un `flexWrap` fait mentir un budget calculé sur une rangée.** Les fiches de D242
+> confrontent chaque **constante** à son fichier ; aucune ne confrontait une **disposition**.
+
+Et l'erreur avait une **jumelle de sens inverse** : l'étagère de photos était comptée à 84 pt
+même quand aucune photo n'était posée (elle ne se rend qu'à partir de la première). Les deux
+s'annulaient presque.
+
+> **Deux erreurs qui se compensent sont pires qu'une seule : le total paraît plausible, donc
+> personne ne le vérifie.**
+
+## Le budget, avant et après
+
+| état de l'écran | modèle D242 | RÉALITÉ mesurée | après D258 | plafond |
+|---|---|---|---|---|
+| repos | 488 | 544 | **448** | 627 |
+| + appel | 544 | 600 | **546** | 627 |
+| + appel + essais | 570 | 626 | **572** | 627 |
+| **verrouillé + appel** | 612 | **668 — DÉBORDE** | **596** | 627 |
+
+Le pire état — celui qu'on ne voit qu'après trois codes refusés, c'est-à-dire quand la personne
+est déjà en difficulté — débordait de 41 pt pendant que le modèle annonçait 15 pt de marge.
+
+## Ce qui a été fait
+
+**① Un seul bouton de photo, et le système ouvre le choix.**
+`photo-shelf.tsx` n'offre plus qu'un bouton pleine largeur, « Ajouter une photo ». Il ouvre
+`components/choix-de-source-photo.tsx` : une feuille **du système** — `BottomSheet` d'`@expo/ui`,
+qui rend un *sheet* SwiftUI sur iOS et un `ModalBottomSheet` Material 3 sur Android (D143,
+*un contrôle que le système fournit est utilisé, pas redessiné*). `snapPoints` est **omis** :
+la feuille se dimensionne alors sur son contenu, ce que deux rangées exigent. Le contenu est
+enveloppé dans `RNHostView` — sans quoi l'hôte est monté en `pointerEvents: "none"` et rien ne
+répond dedans (leçon D148 1D, payée une fois sur les deux plateformes).
+
+**② Le ruban du parcours, toujours là, jamais actionnable.**
+`components/ui/ruban-du-parcours.tsx` : une rangée de **44 pt**, trois pastilles reliées par un
+trait rempli jusqu'au dernier cran posé, trois libellés courts (« Aéroport · Décollage ·
+Arrivée »), et un résumé « 2 crans sur 3 ». Aucun `Pressable`, aucun `onPress`, aucune
+navigation : une contre-fiche l'interdit. La règle d'affichage vit dans un module pur à zéro
+import, `lib/parcours-de-la-remise.ts`.
+
+**③ « Appeler » redevient un recours.**
+D211 l'avait promu en bouton plein parce qu'il était un ton `quiet` centré sur un écran aligné
+à gauche — et c'était vrai. Le résultat était pire : il pesait autant que « Valider la remise ».
+Il redevient un lien teinté de 24 pt, avec son icône, aligné comme le reste, et sa cible reste
+au plancher par `hitSlop`.
+
+> *Hiérarchiser, ce n'est pas rendre le second plus petit : c'est lui donner la forme de ce
+> qu'il est.*
+
+**④ L'encart de verrouillage tient en une ligne.** « Trop d'essais. Réessaie dans 14:32. »
+Expliquer plus long au pire moment n'aide personne.
+
+## Deux écarts avec la décision gravée avant le code, et pourquoi
+
+L'entrée D258 du registre a été écrite **avant** le code. Le code en a dévié deux fois, et
+l'entrée a été **amendée** plutôt que laissée en l'état.
+
+1. **Le choix de source est un seul fichier**, pas la paire `xxx.tsx` / `xxx.android.tsx`
+   prévue. Lu dans le paquet installé : `BottomSheet` d'`@expo/ui` rend déjà les deux
+   plateformes, et le dépôt l'emploie déjà (D143 lot 3). *On ne construit pas une paire de
+   fichiers pour une différence que la bibliothèque a déjà absorbée.*
+2. **Il n'y a aucun lien « mettre le suivi à jour »**, que la décision prévoyait. D242 avait
+   déjà examiné et refusé l'idée (*« on ne met pas une porte dans un couloir qu'on demande de
+   terminer »*), et le mot de la demande est « en lecture seule ». La fonction
+   `offrirLeLienDeSuivi` a été retirée du module plutôt que laissée sans appelant.
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/mobile/src/lib/parcours-de-la-remise.ts` | **neuf** — pur, zéro import : états des trois crans, compte, clés i18n |
+| `apps/mobile/src/components/ui/ruban-du-parcours.tsx` | **neuf** — la rangée de 44 pt, en lecture seule |
+| `apps/mobile/src/components/choix-de-source-photo.tsx` | **neuf** — la feuille du système |
+| `apps/mobile/src/components/photo-shelf.tsx` | un seul bouton, plus de `flexWrap` sur l'action |
+| `apps/mobile/src/lib/hauteur-de-la-remise.ts` | le budget corrigé de ses **deux** erreurs |
+| `apps/mobile/src/app/deal/[id]/deliver.tsx` | le ruban, le recours en lien, l'encart d'une ligne |
+| `apps/mobile/src/app/deal/[id]/pickup.tsx`, `shipment/[id]/report.tsx` | le nouveau contrat de l'étagère |
+| `apps/mobile/src/lib/icones.ts` | `appareil-photo`, distinct d'`image` |
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches du mobile | **3 752 → 3 777** (167 suites) |
+| fiches neuves | **22** (`la-remise-refondue.spec.ts`) + **11** (`parcours-de-la-remise.spec.ts`) |
+| contre-essais joués | **3**, un défaut injecté à la fois — **une** fiche rouge chacun |
+| marge du pire état | **−41 pt → +31 pt** |
+| dépendance nouvelle | **0** |
+
+---
+
 # D260 — Un `take` sans `orderBy` est une troncature au hasard (R15.7) — 10/12/2026
 
 ## Pourquoi un cinquième lot « tri »

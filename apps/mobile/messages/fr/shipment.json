@@ -310,6 +310,8 @@
       "ask": "Demande-les à {recipientFirstName} si tu ne les as pas.",
       "camera": "Prendre une photo",
       "library": "Choisir une photo",
+      "add": "Ajouter une photo",
+      "cancel": "Annuler",
       "remove": "Retirer cette photo",
       "uploading": "Envoi…",
       "errors": {

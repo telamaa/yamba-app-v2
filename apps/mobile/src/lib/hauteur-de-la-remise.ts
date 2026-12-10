@@ -87,6 +87,19 @@ export const HAUTEURS = {
   entete: 56,
   /** La barre d'envoi, en bas. */
   barre: 72,
+  /**
+   * **D258 — la rangée du parcours**, en lecture seule : trois crans et leur
+   * libellé court, sur une seule ligne. Elle n'a pas de titre de section : un
+   * titre coûterait 54 pt (titre + rembourrage) pour annoncer ce que la rangée
+   * montre déjà.
+   */
+  rangeeDuParcours: 44,
+  /**
+   * **D258 — un RECOURS, pas une action.** « Appeler le destinataire » passe
+   * d'un bouton plein (48) à un lien de texte : il n'est pas le chemin, il est
+   * la sortie quand le chemin se bloque.
+   */
+  lien: 24,
 } as const;
 
 /**
@@ -111,6 +124,19 @@ function section(corps: number): number {
 export type FormeDeLaRemise = {
   /** D242 — le résumé du voyage est-il encore là ? `false` depuis ce lot. */
   resumeDuVoyage: boolean;
+  /**
+   * **D258 — une photo est-elle déjà posée ?** L'étagère ne se rend QUE s'il y
+   * en a une (`photos.length > 0`, vérifié dans `photo-shelf.tsx`) — et le
+   * modèle comptait ses 84 pt **toujours**. Avec la sous-estimation des boutons
+   * qui passent à la ligne, cela faisait **deux erreurs de sens opposé**.
+   *
+   * > **Deux erreurs qui se compensent sont pires qu'une seule : le total
+   * > paraît plausible, donc personne ne le vérifie.**
+   *
+   * Depuis D258, l'explication et l'étagère sont **mutuellement exclusives** —
+   * un indice disparaît une fois qu'on a agi.
+   */
+  photoPosee: boolean;
   /** Le compte à rebours et son explication, quand le serveur verrouille (A38). */
   verrouille: boolean;
   /** L'issue « appeler le destinataire », quand le serveur a servi un numéro. */
@@ -124,11 +150,32 @@ export function hauteurDuContenu(forme: FormeDeLaRemise): number {
   let total = 0;
   if (forme.resumeDuVoyage) total += section(HAUTEURS.ligneDeTexte);
 
-  // La photo : son explication, l'étagère, la rangée de boutons.
+  /**
+   * **D258 — le parcours, toujours affiché, sans titre de section.** Demandé
+   * par l'utilisateur : *« il doit toujours apparaître mais en lecture seule »*.
+   *
+   * **Il ne coûte PAS de lien**, et c'est une décision relue plutôt que refaite :
+   * D242 avait déjà refusé de rendre cette ligne actionnable (*« on ne met pas
+   * une porte dans un couloir qu'on demande de terminer »*), et « en lecture
+   * seule » est le mot de la demande. Une contre-fiche le tient
+   * (`parcours-de-la-remise.spec.ts` ③).
+   */
+  total += HAUTEURS.rangeeDuParcours + HAUTEURS.ecartInterne;
+
+  /**
+   * **La photo : UN SEUL bouton depuis D258, et c'est ce qui rend ce budget
+   * VRAI.** Il comptait déjà une seule `action` — en appelant cela « la rangée
+   * de boutons ». Or `photo-shelf.tsx` les disposait en `flexDirection: 'row'`
+   * avec **`flexWrap: 'wrap'`**, et les deux libellés ne tiennent pas sur une
+   * ligne : ils passaient à la ligne, et le budget sous-estimait de 48 pt sur
+   * les TROIS écrans qui montent l'étagère.
+   *
+   * > **Un `flexWrap` fait mentir un budget calculé sur une rangée.** Les fiches
+   * > de D242 confrontent chaque CONSTANTE à son fichier ; aucune ne confrontait
+   * > une DISPOSITION. Celle de D258 le fait.
+   */
   total += section(
-    HAUTEURS.ligneDeTexte +
-      HAUTEURS.ecartInterne +
-      HAUTEURS.etagereDePhotos +
+    (forme.photoPosee ? HAUTEURS.etagereDePhotos : HAUTEURS.ligneDeTexte) +
       HAUTEURS.ecartInterne +
       HAUTEURS.action
   );
@@ -136,9 +183,19 @@ export function hauteurDuContenu(forme: FormeDeLaRemise): number {
   // Le code : son explication, les six cases, puis ce qui dépend de l'état.
   let code = HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.casesDuCode;
   if (forme.essaisMontres) code += HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne;
-  // L'encart de verrouillage porte deux lignes et son propre rembourrage.
-  if (forme.verrouille) code += HAUTEURS.ligneDeTexte * 2 + HAUTEURS.rembourrageDeSection;
-  if (forme.appelPossible) code += HAUTEURS.action + HAUTEURS.ecartInterne;
+  /**
+   * **D258 — l'encart de verrouillage tient en UNE ligne.** Il en portait deux,
+   * et c'est l'état qui débordait : mesuré à **668 pt** contre un plafond de
+   * 627, alors que le modèle de D242 annonçait 612. *Le pire état d'un écran
+   * est celui qu'on voit le moins — ici après trois codes refusés, c'est-à-dire
+   * au moment où la personne est déjà en difficulté.*
+   *
+   * Une ligne suffit : « Trop d'essais. Réessaie dans 14:32. » Expliquer plus
+   * long au pire moment n'aide personne.
+   */
+  if (forme.verrouille) code += HAUTEURS.ligneDeTexte + HAUTEURS.rembourrageDeSection;
+  // D258 — « Appeler » est un recours : un lien, pas un bouton plein.
+  if (forme.appelPossible) code += HAUTEURS.lien + HAUTEURS.ecartInterne;
   total += section(code);
 
   return total;
@@ -166,8 +223,16 @@ export function tientSansDefiler(forme: FormeDeLaRemise): boolean {
  * est déjà en difficulté.*
  */
 export const ETATS_A_TENIR: readonly Omit<FormeDeLaRemise, 'resumeDuVoyage'>[] = [
-  { verrouille: false, appelPossible: false, essaisMontres: false },
-  { verrouille: false, appelPossible: true, essaisMontres: false },
-  { verrouille: false, appelPossible: true, essaisMontres: true },
-  { verrouille: true, appelPossible: true, essaisMontres: false },
+  { verrouille: false, appelPossible: false, essaisMontres: false, photoPosee: false },
+  { verrouille: false, appelPossible: true, essaisMontres: false, photoPosee: true },
+  { verrouille: false, appelPossible: true, essaisMontres: true, photoPosee: true },
+  /**
+   * **L'ÉTAT LE PLUS LOURD, et il DÉBORDAIT avant D258** : mesuré à 668 pt
+   * contre un plafond de 627, pendant que le modèle annonçait 612.
+   *
+   * `essaisMontres: false` est volontaire : verrouillé, le compteur d'essais
+   * laisse sa place à l'encart. *Un état impossible dans la liste des états à
+   * tenir coûte des points qu'on retire à un état réel.*
+   */
+  { verrouille: true, appelPossible: true, essaisMontres: false, photoPosee: true },
 ];

@@ -29,6 +29,7 @@ export type NomDIcone =
   | 'alerte'
   | 'alerte-pleine'
   | 'apparence'
+  | 'appareil-photo'
   | 'avion'
   | 'banque'
   | 'bloquer'
@@ -101,6 +102,12 @@ export const CATALOGUE_DICONES: Readonly<Record<NomDIcone, EntreeDIcone>> = {
   alerte: { sf: 'exclamationmark.circle', material: 'error-outline', ionicon: 'alert-circle-outline' },
   'alerte-pleine': { sf: 'exclamationmark.circle.fill', material: 'error', ionicon: 'alert-circle' },
   apparence: { sf: 'circle.lefthalf.filled', material: 'contrast', ionicon: 'contrast-outline' },
+  /**
+   * D258 — « photographier », distinct d'`image` (« une photo qui existe »).
+   * Le bouton unique de l'étagère ouvre un CHOIX entre les deux : le nommer
+   * `image` aurait désigné la moitié de ce qu'il propose.
+   */
+  'appareil-photo': { sf: 'camera', material: 'photo-camera', ionicon: 'camera-outline' },
   avion: { sf: 'airplane', material: 'flight', ionicon: 'airplane-outline' },
   banque: { sf: 'building.columns', material: 'account-balance', ionicon: 'business-outline' },
   bouclier: { sf: 'checkmark.shield', material: 'verified-user', ionicon: 'shield-checkmark-outline' },
