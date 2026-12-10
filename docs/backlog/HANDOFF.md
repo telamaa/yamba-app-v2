@@ -6,20 +6,20 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit** — **D258, D260 et D261 FUSIONNÉES** (#603, #605,
-#606). **D259 a été récupérée** : elle avait fusionné dans le vide, et c'est le fait marquant
-de cette reprise.
+**Dernière mise à jour : 10/12/2026, nuit** — **les quatre lots sont sur `dev`** (#603, #605,
+#606, #607). **Aucune PR ouverte. Rien ne reste à fusionner.** Le dépôt est propre : 2 branches
+distantes au lieu de 111.
 
 ---
 
 ## 0. REPRISE — les trois premières choses, dans l'ordre
 
 1. **Relire ce fichier**, puis le backlog. C'est la règle en tête de `CLAUDE.md`.
-2. **Relever l'état réel de la PR ouverte** plutôt que de croire le tableau ci-dessous :
-   `gh pr view <n> --json state,mergeStateStatus`. Ce fichier porte sa date ; une date est ce
-   qui vieillit le mieux.
-3. **Vérifier qu'une PR « Merged » l'est AU BON ENDROIT**, et c'est neuf (§ 1 bis) :
-   `git cat-file -e origin/dev:<un fichier du lot>`. Le statut dit « fusionné », pas « où ».
+2. **Vérifier qu'aucune PR n'est ouverte** et que `dev` est bien à `028b7c81` ou plus loin :
+   `gh pr list --state open` et `git log --oneline -1 origin/dev`.
+3. **Si une PR a été fusionnée entre-temps**, vérifier qu'elle l'a été AU BON ENDROIT
+   (§ 1 bis) : `git cat-file -e origin/dev:<un fichier du lot>`. *Un statut dit « fusionné »,
+   pas « où ».*
 
 **L'état de la machine** : Metro ne tourne plus. À relancer par `npx expo start --go` depuis
 `apps/mobile`, et `--clear` **seulement** si un écran neuf refuse de se résoudre (piège D102).
@@ -28,17 +28,19 @@ de cette reprise.
 
 | | |
 |---|---|
-| `dev` | **47374ef8** — D248 → D258, D260, D261 fusionnés (#601 → #603, #605, #606) |
-| PR ouvertes | **une** : la récupération de **D259** |
+| `dev` | **028b7c81** — D248 → D261 fusionnés, **D259 comprise** |
+| PR ouvertes | **aucune** |
+| Branches | **2** distantes (`dev`, `docs/handoff-soir-etat-final`) — voir § 1 ter |
+| Ligne de référence | **remesurée le 10/12 sur `dev` fusionné : 7 705 fiches / 462 suites** (`CLAUDE.md`) |
 | Points livrés, **non vus** | **R15.5/R12** (D258) · **R15.6 lot 2** (D259) · **R15.7 lot 5** (D260) · **R16.2 site** (D261) |
-| Prochain point | **R13** (écran Filtres) — **audité ce soir, voir § 9** · puis **R16.3** |
-| En attente de TOI | **R15.6 — la confirmation des deux parties** (règle métier, trois lectures au § 4.2) |
+| Prochain travail d'outil | **R13.4 + R13.2** (écran Filtres, § 9) — mesurables, sans appareil |
+| En attente de TOI | **R15.6 — la confirmation des deux parties** (§ 4.2) · **la recette** (§ 2) |
 | Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
-**La CI se vérifie par les NOMS, pas par un total** : les **21 contextes requis** sont
-confrontés un à un à `gh pr checks`, et les deux joués-non-requis doivent être exactement ceux
-que `CLAUDE.md` nomme (`Branches sans PR`, `Tests unitaires (api-gateway)`). *On compare deux
-LISTES, jamais deux totaux* (D164). Mesuré sur #605 et #606 : **21/21**, et **23 joués**.
+**La CI se vérifie par les NOMS, pas par un total** : les **21 contextes requis** confrontés un
+à un à `gh pr checks`, et les deux joués-non-requis doivent être exactement
+`Branches sans PR` et `Tests unitaires (api-gateway)`. *On compare deux LISTES, jamais deux
+totaux* (D164). Mesuré sur #605, #606 et #607 : **21/21 requis, 23 joués**.
 
 ## 1 bis. LE FAIT DE LA REPRISE — #604 avait fusionné dans le vide
 
@@ -86,42 +88,83 @@ Les pointes des 109 branches sont relevées : une suppression reste réversible 
 
 ## 2. Ce qu'il faut faire, dans cet ordre
 
-1. **FUSIONNER la PR de récupération de D259.** Tant qu'elle n'y est pas, `dev` porte un trou :
-   la case que le Voyageur coche nomme **trois** familles interdites sur **six**.
+**Plus rien à fusionner.** Ce qui reste se range en trois familles, et la première n'appartient
+qu'à toi.
 
-2. **OUVRIR LES ÉCRANS SUR TON IPHONE.** C'est le seul pas qui manque aux quatre lots, et le
-   seul que l'outil ne peut pas faire. *Un correctif d'interface non vu est une hypothèse
-   déployée* (D107).
+### ① CE QUE SEUL TOI PEUX FAIRE — la recette
 
-   | écran | ce qu'il faut toucher |
-   |---|---|
-   | **remise d'un colis** | « Ajouter une photo » → une feuille monte du bas · le **ruban du parcours** en haut ne doit **rien** faire au toucher · « Appeler … » ne doit plus peser autant que « Valider la remise » |
-   | **prise en charge** | sous « aucun produit interdit », **les six familles** doivent être listées · la consigne « le colis doit t'être remis ouvert » |
-   | **messages** | la liste doit être classée par **dernière activité**, et **chaque** fil doit montrer son aperçu |
-   | **Filtres** (neuf) | ouvrir la feuille **avec la police au maximum** et dire ce qui est coupé — c'est la seule inconnue de R13.1 (§ 9) |
+Quatre lots sont sur `dev` et **aucun n'a été vu sur un écran**. *Un correctif d'interface non
+vu est une hypothèse déployée* (D107).
 
-   Le quatrième lot (R16.2) est **sur le site** : créer un trajet, taper trois lettres dans un
-   lieu d'échange, et vérifier que la porte « Saisir l'adresse manuellement » est là **sous**
-   les suggestions.
+| écran | ce qu'il faut toucher |
+|---|---|
+| **remise d'un colis** | « Ajouter une photo » → une feuille monte du bas · le **ruban du parcours** ne doit **rien** faire au toucher · « Appeler … » ne doit plus peser autant que « Valider la remise » |
+| **prise en charge** | sous « aucun produit interdit », **les six familles** doivent être listées · la consigne « le colis doit t'être remis ouvert » |
+| **messages** | liste classée par **dernière activité**, et **chaque** fil montre son aperçu |
+| **Filtres** | l'ouvrir **avec la police au maximum** et dire ce qui est coupé — seule inconnue de R13.1 (§ 9) |
+| **site : créer un trajet** | taper trois lettres dans un lieu d'échange → « Saisir l'adresse manuellement » **sous** les suggestions |
 
-3. **TRANCHER R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, et
-   c'est une **règle métier** : l'outil ne décide pas.
+**Android n'a été vu nulle part.**
 
-4. **cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev` : le job est
-   joué depuis A227 et **ne bloque rien**. *Un job ajouté à `ci.yml` ne devient jamais requis
-   tout seul* (D122).
+### ① bis. SEIZE POINTS « FAITS » QUE PERSONNE N'A JAMAIS VUS — et c'est neuf
 
-5. **remesurer la ligne de référence de `CLAUDE.md`** une fois D259 fusionnée : elle annonce
-   mobile 3 494 / user-ui 977, mesurés le 06/12. **Mesuré ce soir, D259 comprise : mobile
-   3 842, user-ui 1 191, message-service 157.** Elle se remesure sur `dev` fusionné, jamais sur
-   une branche (D225).
+**Trouvé le 10/12 parce que l'utilisateur cherchait « l'activation du Face ID » et ne la
+trouvait nulle part.** R03 portait ✅ sur ses quatre colonnes, donc n'apparaissait dans aucun
+état de ce qui reste — alors que sa propre dernière colonne disait « recette non jouée ».
+
+**La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web », et
+**seize lignes** portaient ✅ en avouant elles-mêmes que la recette n'avait pas été jouée.
+Elles sont désormais **🔵**, et le backlog porte une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
+regarder, à l'écran »** : pour chacune, l'écran et le geste.
+
+> *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit.*
+
+**Le premier à regarder, parce qu'il a un piège nommé** : **R03 → Réglages → section
+« Sécurité »**. La rangée « Face ID » y est **masquée si le sondage de l'appareil échoue** —
+`interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Section absente
+sur un iPhone à Face ID enrôlé = c'est le diagnostic.
+
+⚠️ **L'inverse n'est pas prouvé.** Une ligne restée ✅ sans mention de recette n'a pas pour
+autant été vue : le backlog n'a **jamais eu de colonne « vu en recette »**. 🔵 ne bouche le
+trou que là où le texte l'avouait.
+
+### ② CE QUI ATTEND TON ARBITRAGE
+
+**R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, c'est une
+**règle métier**, l'outil ne décide pas.
+
+**R02.A3 / R14.1 — l'échelle de poids** : 2 kg contre 20 kg. R14.1 a montré que
+l'incohérence **n'existait pas** (trois grandeurs homonymes), mais l'échelle affichée dans les
+filtres reste à trancher.
+
+### ③ CE QUE L'OUTIL PEUT FAIRE SANS TOI — par ordre de netteté
+
+1. **R13.4 + R13.2** (§ 9) — le pied fixe avec compteur vivant et remise à zéro dans la feuille
+   du téléphone, et les pastilles ramenées à `CIBLE_TACTILE_MINIMALE` en l'**important**.
+   Mesurable, sans appareil. **R13.3** (accordéon) attend ton avis : fermé par défaut, il cache
+   la section que le retour dit déjà mal vue.
+2. **R16.3** — format d'adresse commun, et ce qu'une adresse **sans coordonnées** fait à la
+   distance, au prix et à la carte. Documenté par D261, **jamais vérifié à l'écran**.
+3. **R16.4** — confidentialité : aucune adresse dans les logs. Jamais balayé.
+4. **R02.C3** — l'inventaire des doublons de pages n'a **jamais été produit**.
+5. **R07.3** — « souhaits = alertes » : libellé unique partout, **non vérifié**.
+6. **R02.C2** — lignes de réglage, à confirmer écran par écran.
+7. **R12.5** (effet « Snake » sur la page du deal) et **R12.8** (célébration, faite par D220,
+   à reconfirmer).
+
+### ④ LES DEUX GESTES D'ADMINISTRATION
+
+- **cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev` : joué depuis
+  A227, **ne bloque rien**. *Un job ajouté à `ci.yml` ne devient jamais requis tout seul*
+  (D122). C'est **un clic**, et c'est la plus vieille dette ouverte de cette liste.
+- **supprimer la branche de base à la fusion** quand une PR est empilée — sinon § 1 bis.
 
 ## 2 bis. Ce que la session a livré, en une ligne chacun
 
 | | le défaut, tel qu'il a été MESURÉ |
 |---|---|
 | **D258** (#603 ✅) | un `flexWrap` faisait mentir le budget de hauteur sur **trois** écrans ; l'état verrouillé **débordait de 41 pt** pendant que le modèle annonçait 15 pt de marge |
-| **D259** (#604 ⚠️ **fusionnée dans le vide, récupérée**) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
+| **D259** (#604 → **récupérée par #607**) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
 | **D260** (#605 ✅) | **196** lectures de base balayées, **3** tronquées sans ordre — dont une liste dont le tri dépendait d'un **budget partagé entre les lignes** |
 | **D261** (#606 ✅) | le lieu d'échange était **le seul champ d'adresse du site sans porte de sortie**, et la dette était inscrite depuis la veille |
 

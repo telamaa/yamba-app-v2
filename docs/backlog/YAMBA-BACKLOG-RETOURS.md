@@ -8,7 +8,8 @@
 
 | Statut | Signification |
 |---|---|
-| ✅ | Fait, mergé, vérifié sur iOS + Android + web |
+| ✅ | Fait, mergé, couvert par des fiches **et VU en recette** sur la plateforme |
+| 🔵 | **Livré et couvert par des fiches, JAMAIS vu sur un écran.** Du code qui marche en test n'est pas un écran qui marche |
 | 🟡 | En cours / PR ouverte / fait sur une partie des plateformes |
 | ⛔ | Bloqué (préciser la cause) |
 | ⬜ | Pas commencé |
@@ -199,6 +200,41 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 
 ---
 
+## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
+
+> **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
+> Le 10/12, l'utilisateur a cherché *« l'activation du Face ID »* et ne l'a trouvée nulle part :
+> R03 était ✅ sur les quatre colonnes, donc absente de la liste de ce qui reste. Elle était
+> pourtant **livrée et jamais vue**.
+>
+> *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit.*
+>
+> **La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web » et
+> **seize lignes** portaient ✅ en disant elles-mêmes « recette non jouée ». Elles sont 🔵.
+>
+> ⚠️ **L'inverse n'est pas prouvé** : une ligne restée ✅ sans mention de recette n'a pas pour
+> autant été vue. Le backlog n'a **jamais eu de colonne « vu en recette »** — c'est le trou de
+> structure, et 🔵 ne le bouche que là où le texte l'avouait.
+
+| point | où c'est, à l'écran | ce qui doit se produire |
+|---|---|---|
+| **R03** biométrie | **Réglages → section « Sécurité »** (téléphone) | une rangée nommée **« Face ID »** (ou « Empreinte ») avec son interrupteur. ⚠️ **Elle est MASQUÉE si le sondage de l'appareil échoue** — `interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Si la section est absente sur un iPhone à Face ID enrôlé, c'est le diagnostic |
+| **R05** connexion simplifiée | écran de connexion | une seule intention visible, les autres modes en retrait |
+| **R09** session expirée | se déconnecter dans un autre onglet, puis agir | les **mêmes** options de connexion qu'à l'entrée |
+| **R10** accusés de lecture | un fil de conversation | **cahier n° 5 écrit, 40 scénarios, 0 joué** |
+| **R02.A1 / R07.2** favoris | ajouter/retirer un favori | retrait **instantané**, toast « Retiré — Annuler » |
+| **R02.B2** effet de réussite | fin de création d'un trajet | célébration sobre + vibration |
+| **R02.C4** Activité native | onglet Activité | listes groupées, tri et filtrage par statut |
+| **R02.D2** Notifications | écran Notifications | lu / non lu, regroupement par date, toucher → l'écran concerné |
+| **R07.4** voyageurs suivis | Favoris → Voyageurs | plus de page en double |
+| **R07.5** majuscules des noms | partout où un nom s'affiche | « Marven Mabiala », jamais « MARVEN MABIALA » ni « marven » |
+| **R07.6** heure relative | listes datées | « il y a 3 h », jamais « il y a NaN » |
+| **R07.7** accordéon Rendez-vous | fil d'une réservation | le bloc se replie, résumé dans le titre |
+| **R15.2 / R15.3** notations | après une livraison confirmée | la relance, les critères, la publication simultanée |
+| **R15.4** signaler / bloquer | profil, trajet, message, avis | les cinq points d'entrée, et le blocage effectif |
+| **R17.1** icône active en sombre | barre d'onglets, thème sombre | l'icône active **visible** (c'était la régression) |
+| **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
+
 ## Ordre de priorité recommandé pour la suite
 
 1. **R00** (P0 sécurité de session) et **R09** (reconnexion).
@@ -242,42 +278,42 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 |---|---|---|---|---|---|---|---|
 | **R00** P0 session | 🟡 | 🟡 | ✅ | ✅ | #502, #592, **#601** | ✅ 51 + 41 fiches | **R00.2 ✅ verdict rendu** (client uniquement, cinq preuves, #592) · **R00.5 ✅ cloisonné par membre** sur le site (D254, #601 verte) — **rien à cloisonner sur le téléphone, mesuré** : 11 des 12 mémoires sont en RAM · **R00.4 ⛔** le push n'existe pas |
 | **R01** thème + langue | ✅ | ✅ | ✅ | ✅ | #463 (D147) | ✅ | **R01.6** : e-mails à la langue du destinataire ✅, **push absent** |
-| **R02.A1 / R07.2** favoris | ✅ | ✅ | ✅ | ✅ | #503 (D171) | ✅ | recette non jouée |
+| **R02.A1 / R07.2** favoris | 🔵 | 🔵 | 🔵 | ✅ | #503 (D171) | ✅ | recette non jouée |
 | **R02.A2** perte de focus | ✅ | ✅ | ✅ | ➖ | #464 (D148 1B), **#593** (D251) | ✅ 14 fiches | **l'audit s'était trompé** : D148 1B l'avait corrigé, titre muet sur le focus. Il manquait **la garde** — balayage des trois fronts, 0 coupable mesuré, contre-essais joués |
 | **R02.A3** filtres + poids | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 | ✅ | « Estimation » ✅ · **échelle de poids 2 kg vs 20 kg non tranchée** (voir R14.1) |
 | **R02.B1** pas sa propre réservation | ✅ | ✅ | ✅ | ✅ | — | ✅ | garde serveur dans `booking-request.ts` + fiches |
-| **R02.B2** effet de réussite | ✅ | ✅ | ✅ | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
+| **R02.B2** effet de réussite | 🔵 | 🔵 | 🔵 | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
 | **R02.C1** page Paramètres | ➖ | ➖ | ➖ | ➖ | — | ➖ | **remplacé par R06** |
 | **R02.C2** lignes de réglage | 🟡 | 🟡 | 🟡 | ➖ | #464 (D148/D149) | 🟡 | à confirmer écran par écran |
 | **R02.C3** doublons de pages | 🟡 | 🟡 | 🟡 | ➖ | #464, #500 (D169) | 🟡 | **inventaire complet non produit** |
-| **R02.C4** Activité native | ✅ | ✅ | ✅ | ✅ | #465 (D150) | ✅ | recette non jouée |
+| **R02.C4** Activité native | 🔵 | 🔵 | 🔵 | ✅ | #465 (D150) | ✅ | recette non jouée |
 | **R02.D1** Messages natif | 🟡 | 🟡 | ✅ | ✅ | — | 🟡 | écran présent (`(tabs)/messages.tsx`) ; **pas de lot dédié à sa refonte native** |
-| **R02.D2** Notifications natif | ✅ | ✅ | ✅ | ✅ | #467 (D151) | ✅ | recette non jouée |
-| **R03** biométrie / clés d'accès | ✅ | ✅ | ✅ | ✅ | #471→#474, #482, #484 | ✅ | web = passkeys WebAuthn ✅ ; recette non jouée |
+| **R02.D2** Notifications natif | 🔵 | 🔵 | 🔵 | ✅ | #467 (D151) | ✅ | recette non jouée |
+| **R03** biométrie / clés d'accès | 🔵 | 🔵 | 🔵 | ✅ | #471→#474, #482, #484 | ✅ | web = passkeys WebAuthn ✅ ; recette non jouée |
 | **R04** connexion par code e-mail | ✅ | ✅ | ✅ | ✅ | #476→#482, #493, #494, #495 | ✅ | **R04.7 : SPF / DKIM / DMARC à faire par l'utilisateur** |
-| **R05** connexion simplifiée | ✅ | ✅ | ✅ | ✅ | #497, #498 (D167) | ✅ | recette non jouée |
+| **R05** connexion simplifiée | 🔵 | 🔵 | 🔵 | ✅ | #497, #498 (D167) | ✅ | recette non jouée |
 | **R06** Activité / Réglages / Profil / Stripe | 🟡 | 🟡 | 🟡 | ✅ | #464, #465, #499, #501, #509, #512 | ✅ | **R06.5 : URL de retour Stripe à configurer par l'utilisateur** (Stripe refuse `localhost`) |
 | **R07.3** souhaits = alertes | 🟡 | 🟡 | ✅ | ✅ | #528 (D197), #529 (D198) | ✅ | **libellé unique harmonisé partout : non vérifié** |
-| **R07.4** voyageurs suivis | ✅ | ✅ | ✅ | ✅ | #506 (D174) | ✅ | recette non jouée |
-| **R07.5** majuscules des noms | ✅ | ✅ | ✅ | ✅ | #504, #507, #527 | ✅ | recette non jouée |
-| **R07.6** heure relative | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
-| **R07.7** accordéon Rendez-vous | ✅ | ✅ | ✅ | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R07.4** voyageurs suivis | 🔵 | 🔵 | 🔵 | ✅ | #506 (D174) | ✅ | recette non jouée |
+| **R07.5** majuscules des noms | 🔵 | 🔵 | 🔵 | ✅ | #504, #507, #527 | ✅ | recette non jouée |
+| **R07.6** heure relative | 🔵 | 🔵 | 🔵 | ➖ | #505 (D173) | ✅ | recette non jouée |
+| **R07.7** accordéon Rendez-vous | 🔵 | 🔵 | 🔵 | ➖ | #505 (D173) | ✅ | recette non jouée |
 | **R08** configuration Google | 🟡 | 🟡 | 🟡 | ✅ | **#594** | ➖ | **R08.4 ✅ fermé** : `docs/setup/` est versionné (sources seules), `docs/setup/*.pdf` au `.gitignore`, et **aucune valeur secrète** — vérifié valeur par valeur contre le `.env`, pas seulement par motif. **R08.1 → R08.3 restent TON geste** (Google Cloud) |
-| **R09** session expirée | ✅ | ✅ | ✅ | ✅ | #517 (D187) | ✅ | recette non jouée |
-| **R10** accusés de lecture | ✅ | ✅ | ✅ | ✅ | #511, #518, #519 | ✅ | **cahier n° 5 écrit (#520), 40 scénarios NON joués** |
+| **R09** session expirée | 🔵 | 🔵 | 🔵 | ✅ | #517 (D187) | ✅ | recette non jouée |
+| **R10** accusés de lecture | 🔵 | 🔵 | 🔵 | ✅ | #511, #518, #519 | ✅ | **cahier n° 5 écrit (#520), 40 scénarios NON joués** |
 | **R11** autocomplétion des villes | ✅ | ✅ | ✅ | ✅ | #540 (D209), #575, #577, #585, #591 | ✅ | **R11.3 : clé Google / Places API / facturation à vérifier par l'utilisateur** |
 | **R12** remise + vibrations | 🟡 | 🟡 | ➖ | ✅ | #549, #550, #551, #579, **#603 (D258)** | ✅ | **R12.1 ✅ autrement** : l'état d'avancement revient, **en lecture seule** — le *stepper* reste refusé (D223, sur objection de recette) · **R12.2 ✅** · **R12.3 ✅** · **R12.4 ✅ ET MESURÉ** : 448 / 546 / 572 / **596** pt pour un plafond de 627 (iPhone SE) — l'état verrouillé **débordait de 41 pt** sans que personne le sache · **R12.7 ✅** (étagère partagée, un seul bouton) · **reste : R12.5** (effet « Snake »), **R12.8** (célébration : faite par D220, à reconfirmer) · **à VOIR sur un appareil** |
 | **R13** écran Filtres | 🟡 | 🟡 | 🟡 | ✅ | #466, #573 (D237) | ✅ | **AUDITÉ point par point le 10/12 — et le constat corrige ce suivi** : « non vérifiés un par un » se lisait « faits mais pas contrôlés » ; **trois des quatre points ne sont pas faits sur le téléphone**. **R13.4 ⬜ mobile / ✅ site** — écart à SENS UNIQUE : le site a pied fixe + compteur vivant + « Tout effacer », la feuille du téléphone n'a **aucun** « Réinitialiser » (`clearAll` ne vit que dans l'éditeur de recherche). **R13.3 ⬜ sur les DEUX fronts** (aucun accordéon). **R13.2 🟡** : −/+ et « Estimation » ✅, mais les pastilles font **34 pt** contre `CIBLE_TACTILE_MINIMALE = 48` du dépôt, que **trois fichiers importent et aucun écran** · « Ton colis » en liste groupée est **délibéré** (D148 1D). **R13.1 ⬜ indéterminé** : aucune capture ne la documente (celles de `captures/filtre/` datent du 29/09 et montrent le **site**) — à ouvrir **en grande police** sur l'appareil. Détail au § 9 du HANDOFF |
 | **R14** création d'un trajet | 🟡 | 🟡 | 🟡 | ✅ | #561→#563, #565→#568, **#601** | ✅ | **R14.1 ✅ tranché** (D255, #601) : l'incohérence **n'existait pas** — trois grandeurs homonymes — mais le serveur n'avait **aucune borne** (il acceptait 900 kg) et `NaN` s'échappait du contrôle. Deux de mes trois constats étaient **faux**, écrits au registre · R14.2/R14.3/R14.4 inchangés |
 | **R15.1** inventaire des écrans | ✅ | ✅ | ✅ | ➖ | **#596** (D253) | ➖ | **produit**, avec sa méthode et **deux proxys jetés**. Résultat convergent : les écrans jamais pris pour sujet sont les **écrans légaux et d'aide**, plus le sélecteur de date et la **page publique d'un Voyageur**. *Non automatisable en fiche, et c'est écrit* |
-| **R15.2 / R15.3** notations | ✅ | ✅ | ✅ | ✅ | #580 (D243) | ✅ | recette non jouée |
-| **R15.4** signaler / bloquer | ✅ | ✅ | ✅ | ✅ | #581 (D244), #582 (D245) | ✅ | recette non jouée |
+| **R15.2 / R15.3** notations | 🔵 | 🔵 | 🔵 | ✅ | #580 (D243) | ✅ | recette non jouée |
+| **R15.4** signaler / bloquer | 🔵 | 🔵 | 🔵 | ✅ | #581 (D244), #582 (D245) | ✅ | recette non jouée |
 | **R15.5** remise à rechallenger | 🟡 | 🟡 | ➖ | ➖ | **#603 (D258)** | ✅ 33 fiches | **refonte livrée, partie de l'existant** (ton arbitrage du 09/12), sur une **capture** et non une description : un seul bouton de photo + feuille du système, le parcours en lecture seule, « Appeler » redevenu un recours, l'encart de verrou sur une ligne. **Défaut de fond trouvé en mesurant** : un `flexWrap` faisait mentir le budget de hauteur sur **trois** écrans. **Android non vu · iOS à voir sur l'appareil** |
 | **R15.6** prise en charge | 🟡 | 🟡 | 🟡 | ✅ | #578 (D241, lot 1), **#604 (D259, lot 2)** | ✅ 26 fiches | **les neuf exigences sont désormais AUDITÉES une par une** (la dette « lots non identifiés » est fermée) : **six tenues** · **deux traitées par D259** — la liste des interdits est unique et MONTRÉE là où on la signe (elle en nommait **3** sur **6** dans la case à cocher), et la consigne « colis ouvert » est dite aux deux bouts du rendez-vous · **reste ⛔ la confirmation des DEUX parties** (`actor: "CARRIER"` — **règle métier, arbitrage requis**) et **⬜ « utilisable à une main »** (aucune mesure, lot à part) |
 | **R15.7** bug de tri | 🟡 | 🟡 | 🟡 | ✅ | #571→#574 (D235→D238), **#605 (D260)** | ✅ 15 fiches | **la surface manquante est trouvée** : R15.7 nomme six surfaces, les quatre lots en ont traité trois ; favoris, alertes et notifications sont **justes** (vérifié) et **« messages » n'avait jamais été regardé**. Balayage : **196** lectures, **3** tronquées sans ordre — dont la liste des conversations, dont le tri dépendait d'un **budget partagé entre les lignes**. **Reste : rejouer en recette** pour confirmer que c'était bien ce que tu voyais |
 | **R16** adresses | 🟡 | 🟡 | 🟡 | ✅ | #575, #577, #585, #591, #595, **#606 (D261)** | ✅ 11 fiches | **R16.1 ✅** (recensement joué par la CI, D252) · **R16.2 ✅ côté SITE** : la dette inscrite par D252 est **remboursée** — `AdresseDuLieu` offre la saisie manuelle par le **formulaire partagé** et les **règles partagées**, et le lieu d'échange de la création de trajet cesse d'être le seul champ d'adresse du site sans porte. **Reste : R16.3** (format commun, adresses sans coordonnées — impact distance / prix / carte **à regarder en recette**) et **R16.4** (confidentialité, aucune adresse dans les logs) |
-| **R17.1** icône active en sombre | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
-| **R17.2** icônes Accueil / Messages | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | recette non jouée |
+| **R17.1** icône active en sombre | 🔵 | 🔵 | 🔵 | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
+| **R17.2** icônes Accueil / Messages | 🔵 | 🔵 | 🔵 | ➖ | #590 (D249) | ✅ | recette non jouée |
 | **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
 
 ## Journal des mises à jour de ce fichier (suite)
@@ -516,3 +552,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-10 | D261 (#606) | **R16.2 côté site.** Une dette **inscrite, datée et jouée par la CI** depuis D252 : le lieu d'échange était le seul champ d'adresse du site sans porte de saisie manuelle. Remboursée — et la fiche qui la nommait **change de nature** plutôt que de disparaître |
 | 2026-12-10 | **D259 récupérée** | **#604 affichait « Merged » et son contenu n'était sur aucune branche vivante** : empilée sur #603, fusionnée 32 s après elle, elle est partie dans sa base — que la fusion n'avait pas supprimée. *GitHub ne recible une PR empilée que si sa base DISPARAÎT ; un statut dit « fusionné », pas « où ».* Reportée sur un `dev` à jour, **28 fichiers de code byte-pour-byte** identiques |
 | 2026-12-10 | **R13 audité** | Les quatre points confrontés au code des deux fronts, avant toute ligne écrite. **Trois ne sont pas faits sur le téléphone**, et le suivi disait « non vérifiés ». *Une mesure absente et une mesure faite ne s'écrivent pas pareil* |
+| 2026-12-10 | **🔵 créé — « livré » n'est pas « vu »** | L'utilisateur cherche *« l'activation du Face ID »* et ne la trouve nulle part : **R03 était ✅ sur les quatre colonnes**, donc absente de tout état de ce qui reste. Mesuré : **seize lignes** portaient ✅ en disant elles-mêmes « recette non jouée », alors que la légende définissait ✅ comme « **vérifié** sur iOS + Android + web ». Statut 🔵 créé, légende corrigée, et une section **« où regarder, à l'écran »** pour que chacun de ces points soit RETROUVABLE. *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit* |
