@@ -40556,3 +40556,129 @@ six consommateurs sans garde, et personne ne le savait.
   fronts sans comparer leur texte.
 - Les quatre règles pures dupliquées du dépôt, et leurs fiches de comparaison :
   `parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
+
+---
+
+# D261 — Rembourser une dette que la CI compte, et le trou qu'un contre-essai révèle
+
+## 1. Une dette qui vit dans une fiche, pas dans un ticket
+
+D252 avait recensé les douze points de saisie d'adresse du site et du téléphone. Chacun devait
+être **couvert** (il monte le composant partagé) ou **nommé** avec sa raison. Deux fichiers
+étaient nommés :
+
+```ts
+{
+  fichier: 'src/components/trips/create/AdresseDuLieu.tsx',
+  raison: "DETTE R16.2 — seconde autocomplétion du site […] n'offre PAS la saisie manuelle",
+},
+{
+  fichier: 'src/components/trips/create/LocationCard.tsx',
+  raison: 'monte AdresseDuLieu, donc hérite de la même dette R16.2 ; se refermera avec elle',
+},
+```
+
+La différence avec un ticket est opérationnelle, pas morale : **la CI joue cette table à chaque
+PR**. Une exception qui ne désigne plus rien rougit ; une exception sans raison rougit ; un
+treizième point de saisie non couvert rougit.
+
+> *Une dette comptée se rembourse ; une dette promise s'oublie.*
+
+## 2. Rembourser, c'est RETIRER l'exception — et voir ce qui casse
+
+La première action du lot n'est pas d'écrire du code : c'est de **supprimer les deux entrées**
+et de lancer la fiche. Elle dit alors exactement ce qui manque, sans qu'on ait à le deviner.
+
+Et elle a dit quelque chose d'inattendu : une fiche **exigeait** que ces deux entrées existent.
+
+```ts
+it('les deux fichiers de la seconde autocomplétion sont dans la table', () => {
+  const dette = EXCEPTIONS.filter((e) => e.raison.includes('R16.2'));
+  expect(dette.map((e) => e.fichier).sort()).toEqual([…]);
+});
+```
+
+Son propre commentaire annonçait sa fin : *« le jour où R16.2 les fera passer par le composant
+partagé, ces deux exceptions devront être RETIRÉES »*. On ne la supprime pas pour autant —
+**on la retourne** : elle garde désormais le *fait* (la porte est rendue, aucune exception ne
+parle plus de R16.2) au lieu de garder la *dette*.
+
+> *Quand une fiche a tort, on change sa NATURE* (D110). Et une dette remboursée dont la fiche
+> disparaît se rouvre en silence.
+
+## 3. Une règle dont un cas est inatteignable n'est pas appliquée
+
+```ts
+export function offrirLaSaisieManuelle(etat: EtatDeLAutocompletion): boolean {
+  return etat !== 'charge';   // ← le SEUL cas négatif
+}
+```
+
+Le composant à corriger n'avait aucun état de chargement. On peut parfaitement appeler cette
+règle sans lui : le code compile, la fiche passe, la porte s'affiche. Sauf que `'charge'` ne se
+produit jamais — donc la règle rend `true` toujours, et la seule chose qu'elle protège n'est
+jamais protégée.
+
+> **Une règle dont un cas ne peut pas se produire n'est pas appliquée, elle est citée.**
+
+Le drapeau coûte quatre lignes, dont la plus subtile :
+
+```ts
+.then((resultat) => {
+  if (dernier.current !== numero) return;   // une réponse ANCIENNE…
+  setChargement(false);                      // …n'éteint pas l'attente d'une récente
+  …
+});
+```
+
+Le `return` précède l'extinction : sans cet ordre, une réponse en retard éteindrait le
+chargement d'une frappe plus récente qui, elle, attend encore.
+
+## 4. Le contre-essai qui trouve un trou dans sa propre fiche
+
+Quatre défauts injectés, un par un. Trois rougissent. **Le premier — supprimer tout le bloc de
+la porte — ne rougit rien.**
+
+```ts
+expect(source).toContain('offrirLaSaisieManuelle');   // ← trouve l'IMPORT
+```
+
+Le nom survit dans la ligne d'`import` même quand le rendu a disparu. La fiche visait une
+**orthographe**, pas un **usage** — le piège que ce dépôt a déjà payé six fois, et trois fois
+*dans* un détecteur.
+
+```ts
+const rendu = source.slice(source.indexOf('return ('));
+expect(rendu.length).toBeGreaterThan(500);       // D98 — une tranche se borne
+expect(rendu).toContain('offrirLaSaisieManuelle(etat)');
+expect(rendu).toContain('tPlaces("manual")');
+```
+
+> **Une injection qui ne rougit rien est un trou, pas une bonne nouvelle.** C'est la seule
+> raison d'être du contre-essai : une fiche verte sur du code sain ne prouve rien du tout.
+
+## 5. Ce qu'on refuse d'inventer
+
+```ts
+onPickAction({ label: libelle, placeId: null, addressLine: …, city: …, lat: null, lng: null });
+```
+
+Une adresse tapée à la main n'a pas de coordonnées, et **on ne les géocode pas pour les
+combler** : le géocodage rendrait le centre de la ville, c'est-à-dire un point *plausible et
+faux* sur la carte d'un rendez-vous.
+
+> *Mieux vaut une absence qu'une valeur qui a l'air juste.*
+
+C'est le même principe que D100 (« un contrôle qui affiche une valeur qu'il n'applique pas est
+pire qu'un contrôle vide ») et que D246 (« indisponible n'est pas une liste vide ») : **un
+trou se déclare, il ne se remplit pas avec une approximation.**
+
+## 6. Pour aller plus loin
+
+- `apps/user-ui/src/lib/recensement-des-champs-d-adresse.spec.ts` — le recensement, sa table
+  d'exceptions, et la fiche retournée.
+- `apps/user-ui/src/lib/adresse-saisie.ts` — les deux règles d'offre, et pourquoi une adresse
+  manuelle n'a pas de coordonnées.
+- Les autres dettes nommées puis remboursées du dépôt : A223 (harnais mobile), A224 (harnais
+  du site), D226 (l'audit npm), D109 (l'exception de `typography.spec.ts`, **supprimée** parce
+  que sa raison était un coût).

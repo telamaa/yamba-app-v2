@@ -42919,3 +42919,119 @@ condition.
 Cette branche est **empilée volontairement** sur celle de D256 : la fiche de parité lit le
 module du téléphone, qui n'existe que là. **Fusionner #599 avant cette PR.** L'empilement est
 **déclaré**, contrairement à celui de D254 sur D253, qui a été découvert après coup.
+
+---
+
+# D261 — La seconde porte de saisie manuelle (R16.2) — 10/12/2026
+
+## Une dette inscrite, datée, et jouée par la CI
+
+Ce lot ne décide presque rien : il **exécute** ce que D252 (R16.1) avait inscrit le 09/12 dans
+la table d'exceptions de son recensement, avec sa raison écrite :
+
+```ts
+{
+  fichier: 'src/components/trips/create/AdresseDuLieu.tsx',
+  raison: "DETTE R16.2 — seconde autocomplétion du site, née avant D247 ;
+           elle appelle le relais directement et n'offre PAS la saisie manuelle",
+},
+{
+  fichier: 'src/components/trips/create/LocationCard.tsx',
+  raison: 'monte AdresseDuLieu, donc hérite de la même dette R16.2 ;
+           se refermera avec elle',
+},
+```
+
+**Conséquence mesurée : le lieu d'échange de la création de trajet était le seul champ
+d'adresse du site sans porte de sortie.** Un Voyageur dont le point de rendez-vous n'est pas
+dans Google — un commerce, un carrefour, une gare routière informelle — ne pouvait pas le
+décrire.
+
+> *Une dette comptée se rembourse ; une dette promise s'oublie.* Celle-ci était comptée, par
+> une fiche que la CI joue à chaque PR.
+
+## Ce qui a été fait
+
+**Le formulaire est celui du site, pas un second.** `SaisieManuelleDuLieu` sert déjà
+`CityAutocomplete` ; en écrire un ici aurait fait **deux** formulaires d'adresse sur le même
+front — exactement la divergence que R16.2 demande de fermer.
+
+**Les deux règles d'offre sont appelées, pas réécrites** :
+
+```tsx
+{!modeManuel && offrirLaSaisieManuelle(etat) ? (
+  <div className="border-t …">
+    {misEnAvant ? <p …>{tPlaces("notFound")}</p> : null}
+    <button type="button" onClick={() => setModeManuel(true)} …>
+      <Pencil size={13} aria-hidden />
+      {tPlaces("manual")}
+    </button>
+  </div>
+) : null}
+```
+
+Mêmes règles, mêmes clés i18n, même composant que l'autre autocomplétion du site et que le
+téléphone. *Une source de vérité qu'on n'importe pas est un commentaire* (D110).
+
+**La porte se lit dans les deux régimes** : offerte en permanence sauf pendant le chargement,
+mise en avant seulement quand la question vient d'être posée (D240 ②), et le libellé garde le
+poids d'une suggestion même au repos — leçon de **D250 bis**, trouvée en recette sur un iPhone
+puis retrouvée sur le site.
+
+## La seule décision neuve : le chargement devient un état
+
+`AdresseDuLieu` n'avait aucun état de chargement. `offrirLaSaisieManuelle` ferme la porte
+pendant le chargement, et **seulement** alors :
+
+```ts
+export function offrirLaSaisieManuelle(etat: EtatDeLAutocompletion): boolean {
+  return etat !== 'charge';
+}
+```
+
+Sans le drapeau, ce composant n'aurait jamais pu atteindre `'charge'` : la règle aurait été
+appelée et **son unique cas négatif n'aurait jamais été atteint**.
+
+> **Une règle dont un cas ne peut pas se produire n'est pas appliquée, elle est citée.**
+
+## La fiche de la dette change de nature
+
+Elle **exigeait** que les deux fichiers figurent dans la table des exceptions — et son propre
+commentaire annonçait sa fin : *« le jour où R16.2 les fera passer par le composant partagé,
+ces deux exceptions devront être RETIRÉES »*. Elle garde désormais le **fait** au lieu de la
+dette :
+
+| elle vérifie | |
+|---|---|
+| plus aucune exception ne parle de R16.2 | la dette n'a pas été **déplacée** |
+| la porte est **rendue** | et le formulaire est le partagé |
+| le chargement existe | sinon la règle a un cas inatteignable |
+| une adresse manuelle n'a **ni place id ni coordonnées** | *mieux vaut une absence qu'une valeur qui a l'air juste* |
+
+*Quand une fiche a tort, on change sa nature* (D110) — et une dette remboursée dont la fiche
+disparaît se rouvre en silence.
+
+## Le contre-essai a trouvé un trou dans ma propre fiche
+
+Supprimer **tout le bloc de la porte** ne rougissait **rien** : `toContain(
+'offrirLaSaisieManuelle')` trouvait encore le nom dans la ligne d'`import`. La fiche vise
+désormais le **rendu** (`offrirLaSaisieManuelle(etat)`, le libellé réellement touché).
+
+> **Une injection qui ne rougit rien est un trou, pas une bonne nouvelle.**
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/user-ui/src/components/trips/create/AdresseDuLieu.tsx` | la porte, le formulaire partagé, l'état de chargement |
+| `apps/user-ui/src/lib/recensement-des-champs-d-adresse.spec.ts` | deux exceptions **retirées**, la fiche de dette **retournée** |
+
+## Chiffres
+
+| | |
+|---|---|
+| exceptions du recensement du site | **4 → 2** |
+| champs d'adresse du site sans porte | **1 → 0** |
+| fiches | 8 → **11** |
+| contre-essais | **4**, dont un qui a trouvé un trou dans la fiche |
+| règle métier modifiée | **aucune** |

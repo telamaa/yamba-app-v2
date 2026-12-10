@@ -17816,3 +17816,45 @@ armée dans tous les cas, y compris sur un silence.
 | 45 | Même geste avec un brouillon de réservation en cours | le brouillon **survit** |
 | 46 | Se déconnecter dans un autre onglet, puis agir dans celui-ci | la fenêtre « ta session a expiré » **s'affiche** — c'est un vrai refus |
 | 47 | Recharger une page en étant connecté, réseau lent | l'en-tête montre son **squelette**, jamais « Connexion », puis l'avatar |
+
+---
+
+# D261 — Décrire un lieu de rendez-vous que Google ne connaît pas (R16.2) — 10/12/2026
+
+## Le besoin
+
+Un Voyageur qui publie un trajet choisit **où il récupère et où il remet** les colis. Ces
+points de rendez-vous sont souvent des endroits que Google ne référence pas : un commerce de
+quartier, un carrefour, une gare routière informelle, l'entrée d'un marché.
+
+C'était le **seul champ d'adresse du site sans porte de saisie manuelle** : l'autocomplétion ne
+proposait rien, et il n'y avait aucune sortie.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-261-1** | Le champ « lieu d'échange » de la création de trajet offre la **saisie manuelle**, comme tous les autres champs d'adresse du site. | Avant ce lot, un lieu absent de Google était simplement impossible à déclarer. |
+| **RG-261-2** | La porte est offerte **en permanence**, sauf pendant le chargement d'une recherche. | *Une porte qui n'apparaît qu'en cas de panne se cherche au mauvais moment.* Et l'offrir pendant l'attente inviterait à abandonner une seconde avant la réponse. |
+| **RG-261-3** | Elle est **mise en avant** (avec la question « Adresse introuvable ? ») seulement quand la recherche n'a rien donné ou que le service est muet. | *Une invitation permanente n'est plus une invitation, c'est un deuxième bouton.* |
+| **RG-261-4** | Elle existe **sous une liste non vide** : la bonne adresse peut manquer alors même que des suggestions s'affichent. | C'est même le cas le plus fréquent pour un lieu de rendez-vous. |
+| **RG-261-5** | Le formulaire manuel est **celui du site**, le même que pour les autres champs. | Deux formulaires d'adresse sur un même front divergent — c'est ce que R16.2 ferme. |
+| **RG-261-6** | Une adresse tapée à la main n'a **ni identifiant Google ni coordonnées**, et on ne les invente pas. | Géocoder rendrait le centre de la ville : une coordonnée **plausible et fausse**. *Mieux vaut une absence qu'une valeur qui a l'air juste.* |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | créer un trajet, taper trois lettres dans un lieu d'échange | des suggestions, **et** la porte « Saisir l'adresse manuellement » en dessous |
+| 2 | taper un lieu qui ne donne rien | « Adresse introuvable ? » **mise en avant**, au-dessus de la porte |
+| 3 | pendant que la recherche tourne | **pas** de porte — la réponse arrive |
+| 4 | toucher la porte | le formulaire d'adresse du site, avec ce qui était déjà tapé **repris** |
+| 5 | valider une adresse manuelle | elle s'affiche dans le champ, et le trajet la garde |
+| 6 | inspecter la donnée enregistrée | **aucune** coordonnée, **aucun** identifiant Google |
+
+## Ce que ce lot ne change pas
+
+Aucune règle métier. Les règles d'offre de la saisie manuelle sont celles de D240, déjà
+appliquées partout ailleurs. Le format d'adresse (R16.3) est inchangé. Les conséquences d'une
+adresse sans coordonnées — sur la distance, le prix et la carte — sont celles qu'`adresse-
+saisie.ts` documente déjà, et elles méritent d'être regardées en recette sur un lieu d'échange.
