@@ -17871,6 +17871,47 @@ garde celle qui porte une raison écrite, et on nomme l'autre.*
 
 ---
 
+# D260 — Retrouver ses conversations dans l'ordre, et ne manquer personne (R15.7) — 10/12/2026
+
+## Le besoin
+
+Trois promesses du produit reposaient sur un classement, et aucune des trois n'était tenue de
+façon fiable :
+
+1. **la liste des conversations** annonce « la plus active d'abord » ;
+2. **le rappel d'inscription** doit atteindre **tous** les Voyageurs qui n'ont pas terminé leur
+   onboarding ;
+3. **la rédaction des données de destinataire** doit traiter en priorité ce qui dépasse depuis
+   le plus longtemps.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-260-1** | La liste des conversations est classée par **dernière activité réelle** : le dernier message du fil, ou à défaut le moment où la réservation a été acceptée. | Avant ce lot, un fil silencieux depuis 36 h pouvait passer devant un fil qui venait de recevoir un message — parce qu'un **autre** fil avait consommé le budget de lecture partagé. |
+| **RG-260-2** | Le classement d'une conversation ne dépend **jamais** de l'activité des autres conversations. | *Un ordre qui dépend de ce que les autres lignes ont consommé n'est pas un ordre, c'est un tirage.* |
+| **RG-260-3** | Quand la liste est tronquée, elle garde les conversations **les plus récemment engagées**, jamais un sous-ensemble arbitraire. | Au-delà de cent réservations éligibles, *quelles* conversations apparaissaient était décidé par l'ordre de stockage de la base, et pouvait changer d'un rafraîchissement à l'autre. |
+| **RG-260-4** | Le rappel d'inscription sert la file **par le plus ancien**, et atteint donc sa fin. | Au-delà de deux cents inscriptions en cours, les derniers inscrits n'étaient **jamais** relancés — et ne pouvaient pas sortir de la file, puisqu'en sortir demande d'avoir été relancé. |
+| **RG-260-5** | La purge des données de destinataire traite **le plus ancien d'abord**. | Une obligation de rétention se rattrape en commençant par ce qui dépasse depuis le plus longtemps. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | deux conversations : A très bavarde, B qui reçoit un message plus récent | **B en tête**, et les deux avec leur aperçu |
+| 2 | ouvrir la liste deux fois de suite sans rien changer | **le même ordre**, les mêmes fils |
+| 3 | une conversation jamais ouverte, dont la réservation vient d'être acceptée | elle apparaît, sans aperçu, à la place que sa date lui donne |
+| 4 | une liste vide | aucune lecture inutile, aucune erreur |
+| 5 | plus de 200 inscriptions en cours, laisser tourner les relances | les comptes **les plus anciens** sont relancés les premiers, et la file avance |
+
+## Ce que ce lot ne change pas
+
+Aucune règle métier : ni le contenu des conversations, ni les droits d'accès, ni le calendrier
+des relances (`REMINDER_SCHEDULE`, `MAX_REMINDERS`), ni le délai de rétention des
+destinataires. Ce qui change est **l'ordre dans lequel les choses sont lues et servies**.
+
+---
+
 # D261 — Décrire un lieu de rendez-vous que Google ne connaît pas (R16.2) — 10/12/2026
 
 ## Le besoin

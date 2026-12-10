@@ -41,6 +41,23 @@ async function processOnboardingReminders(now: Date = new Date()): Promise<{ sen
       carrierPage: { reminderCount: { lt: MAX_REMINDERS } },
     } as never,
     include: { carrierPage: true },
+    /**
+     * **D260 — SANS ORDRE, CETTE FILE NE SE SERT QUE PAR UN BOUT.**
+     *
+     * `take: 200` n'avait pas d'`orderBy`, et ce `where` **ne se vide pas** :
+     * un Voyageur y reste tant que `reminderCount < MAX_REMINDERS`. Au-delà de
+     * deux cents comptes en cours d'inscription, la même tête d'ordre naturel
+     * était servie à chaque passe et la queue n'était **jamais** relancée —
+     * elle ne pouvait même pas sortir du lot, puisqu'en sortir demande d'avoir
+     * été relancé.
+     *
+     * > *Une file qu'on sert toujours par le même bout n'est pas une file.*
+     *
+     * Le plus ancien d'abord : celui qui attend depuis le plus longtemps est
+     * celui qu'il est le plus urgent de relancer, et c'est la seule clé
+     * toujours présente sur un compte.
+     */
+    orderBy: { createdAt: "asc" },
     take: 200,
   });
 

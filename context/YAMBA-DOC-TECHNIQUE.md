@@ -43041,6 +43041,126 @@ l'entrée a été **amendée** plutôt que laissée en l'état.
 
 ---
 
+# D260 — Un `take` sans `orderBy` est une troncature au hasard (R15.7) — 10/12/2026
+
+## Pourquoi un cinquième lot « tri »
+
+Quatre lots avaient déjà été livrés (#571 → #574, D235 → D238) et le retour disait toujours
+« bug de tri **toujours présent** ». La question n'était donc pas *« qu'ai-je mal corrigé »*,
+mais *« qu'ai-je omis de regarder »*.
+
+R15.7 nomme **six** surfaces : résultats, Activité, favoris, alertes, messages, notifications.
+
+| surface | état |
+|---|---|
+| résultats | D235 (serveur) + D237 (fronts) |
+| Activité | D236 |
+| Mes trajets | D238 |
+| favoris, alertes, notifications | **justes** — `createdAt desc`, vérifié |
+| **messages** | **jamais regardé** |
+
+## Le balayage, et son chiffre
+
+**196** appels `findMany` / `findFirst` lus dans les cinq services. **Trois** tronquent
+(`take`) sans ordonner (`orderBy`). *Un constat se compte, il ne se lit pas* (D105) — et trois
+sur cent quatre-vingt-seize n'est pas un chiffre qu'une relecture aurait produit.
+
+Prisma rend alors les documents dans l'**ordre naturel** de Mongo : non garanti, non stable,
+sans rapport avec ce que l'écran veut montrer. La gravité dépend ensuite d'une seule question :
+**l'ensemble se vide-t-il ?**
+
+## ① La liste des conversations — le cas grave
+
+Elle promet en commentaire « Mes conversations, **la plus active d'abord** ». Trois mécanismes,
+chacun défendable seul, la contredisaient ensemble :
+
+```ts
+// 1. quelles conversations existent — décidé par l'ordre naturel de Mongo
+prisma.booking.findMany({ where: { … }, select: BOOKING_SELECT, take: 100 })
+
+// 2. le dernier message de CHAQUE fil, tiré d'un budget COMMUN
+prisma.message.findMany({ where: { conversationId: { in: convIds } },
+                          orderBy: { createdAt: "desc" }, take: 200 })
+
+// 3. et quand ce message manque, on retombe sur la date du DEAL
+function activiteDuFil(item, bookings) {
+  if (item.lastMessage) return new Date(item.lastMessage.createdAt).getTime();
+  const booking = bookings.find((b) => b.id === item.bookingId);
+  return new Date(booking?.acceptedAt ?? booking?.createdAt).getTime();
+}
+```
+
+Un seul fil bavard consomme les deux cents et **affame les autres** : leur aperçu disparaît, et
+le tri les reclasse à la date d'acceptation de leur réservation.
+
+> **Un ordre qui dépend de ce que les autres lignes ont consommé n'est pas un ordre, c'est un
+> tirage.**
+
+C'est la forme de D106 : *trois mécanismes individuellement CORRECTS produisent le défaut par
+leur composition* — et aucun ne peut être accusé seul.
+
+**Correction** : la troncature trie sur la clé de son propre repli
+(`[{ acceptedAt: 'desc' }, { createdAt: 'desc' }]`, exactement ce que lit `activiteDuFil`), et
+le dernier message se lit **un fil à la fois**. Le coût est assumé et borné — une lecture par
+fil, au plus cent, et c'est déjà le régime du comptage des non-lus dix lignes plus bas. *Un
+budget partagé est le défaut lui-même, pas sa taille* : le monter à mille l'aurait éloigné.
+
+## ② Le rappel d'onboarding — la famine
+
+`take: 200` sans ordre, sur un `where` qui **ne se vide pas** : un Voyageur y reste tant que
+`reminderCount < MAX_REMINDERS`. Au-delà de deux cents inscriptions en cours, la même tête
+d'ordre naturel est servie à chaque passe et la queue n'est **jamais** relancée — elle ne peut
+même pas sortir du lot, puisqu'en sortir demande d'avoir été relancé.
+
+> *Une file qu'on sert toujours par le même bout n'est pas une file.*
+
+## ③ La rédaction des destinataires — bénin, et c'est écrit
+
+Ce lot **converge** : la ligne traitée reçoit `recipientRedactedAt` et quitte le `where`.
+Personne n'y est affamé ; il manquait seulement l'ordre que son obligation de **rétention**
+réclame — le plus ancien d'abord. *Un écart nommé est une consigne ; un écart lissé est un
+piège* (D225).
+
+## Les deux fiches
+
+| | ce qu'elle garde |
+|---|---|
+| `liste-sans-famine.spec.ts` (7) | **le comportement** : l'ordre servi, le fait qu'aucun fil ne perd son dernier message, une lecture par fil. Rejouée contre le code d'origine, elle rougit **trois fois** |
+| `une-troncature-s-ordonne.spec.ts` (8) | **le balayage** : tout `take` porte un `orderBy`, ou il est nommé avec sa raison. La liste d'exceptions naît **vide** |
+
+## Deux défauts dans le détecteur lui-même
+
+1. **Il lisait les commentaires.** Ceux que D260 venait d'écrire citent `take: 200` pour
+   expliquer le défaut corrigé — le détecteur les prenait pour du code. Sixième fois dans ce
+   dépôt, et troisième fois **à l'intérieur du détecteur**.
+2. **Il ignorait la forme abrégée.** `trip-search.controller.ts` passe `orderBy,` (la variable
+   porte le nom de la clé) et était accusé à tort. *Un faux positif dans un balayage coûte
+   autant qu'un trou, parce qu'on finit par le désactiver* (D110).
+
+## Fichiers
+
+| fichier | ce qu'il devient |
+|---|---|
+| `apps/message-service/src/services/conversation.service.ts` | l'ordre de la troncature, et la fin du budget partagé |
+| `apps/auth-service/src/cron/onboarding-reminder.cron.ts` | le plus ancien d'abord |
+| `apps/deal-service/src/services/recipient-redaction.service.ts` | idem, avec sa faible gravité écrite |
+| `apps/message-service/src/services/liste-sans-famine.spec.ts` | **neuf** — le comportement |
+| `apps/message-service/src/lib/une-troncature-s-ordonne.spec.ts` | **neuf** — le balayage |
+| `apps/message-service/src/services/conversation-list.service.spec.ts` | la nouvelle forme de lecture |
+
+## Chiffres
+
+| | |
+|---|---|
+| appels examinés | **196** · tronqués sans ordre | **3** |
+| fiches neuves | **15** |
+| message-service | **142 → 157** fiches |
+| contre-essais | **4**, dont le rejeu du défaut d'origine |
+| règle métier modifiée | **aucune** |
+
+
+---
+
 # D261 — La seconde porte de saisie manuelle (R16.2) — 10/12/2026
 
 ## Une dette inscrite, datée, et jouée par la CI
