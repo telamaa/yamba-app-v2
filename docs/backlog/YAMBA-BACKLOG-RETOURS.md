@@ -210,7 +210,7 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 > *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit.*
 >
 > **La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web » et
-> **seize lignes** portaient ✅ en disant elles-mêmes « recette non jouée ». Elles sont 🔵.
+> **dix-sept lignes** portaient ✅ en disant elles-mêmes « recette non jouée ». Elles sont 🔵.
 >
 > ⚠️ **L'inverse n'est pas prouvé** : une ligne restée ✅ sans mention de recette n'a pas pour
 > autant été vue. Le backlog n'a **jamais eu de colonne « vu en recette »** — c'est le trou de
@@ -234,6 +234,7 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R15.4** signaler / bloquer | profil, trajet, message, avis | les cinq points d'entrée, et le blocage effectif |
 | **R17.1** icône active en sombre | barre d'onglets, thème sombre | l'icône active **visible** (c'était la régression) |
 | **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
+| **R18** session vivante au rechargement | recharger l'app, fermer/rouvrir, revenir après une longue mise en arrière-plan | **jamais l'écran de connexion** si la session est vivante — et le refus immédiat si elle est morte (**R18.1 non joué**, gestes 40-47 du cahier) |
 
 ## Ordre de priorité recommandé pour la suite
 
@@ -474,7 +475,7 @@ d'affichage prise avant de savoir**.
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ✅ | ✅ | ✅ | ➖ | **#601** (D256, D257) | ✅ 52 fiches | **R18.2 → R18.5 faits**, les deux fronts. **R18.1 non joué** (recette : gestes 40-47). **R18.6 tenu par l'ISSUE et non par un délai** : un refus conclut immédiatement |
+| 🔵 | 🔵 | 🔵 | ➖ | **#601** (D256, D257) | ✅ 52 fiches | **R18.2 → R18.5 faits**, les deux fronts. **R18.1 non joué** (recette : gestes 40-47). **R18.6 tenu par l'ISSUE et non par un délai** : un refus conclut immédiatement |
 
 **Ce que R18 a trouvé, et c'était deux défauts** : ① la restauration avalait **toute** panne
 (`me().catch(() => null)`) et concluait « anonyme » ; ② le `catch` réseau de `doRefresh`
@@ -494,7 +495,8 @@ avec D254 il **détruisait les brouillons de réservation**.
 
 > **Lecture** : « fusionné » veut dire sur `dev`. « vert, en attente » veut dire que les
 > **21 contrôles requis** sont passés et que la fusion attend un geste humain. *Un suivi qui
-> confond les deux dit faux la moitié du temps.*
+> confond les deux dit faux la moitié du temps.* **Au 10/12 au soir, plus aucune ligne n'est
+> dans ce second état : tout est sur `dev`.**
 
 | point | décision | PR | état |
 |---|---|---|---|
@@ -503,10 +505,10 @@ avec D254 il **détruisait les brouillons de réservation**.
 | **R08.4** livrable Google versionné | — | #594 | **fusionné** |
 | **R16.1** recensement des adresses | D252 | #595 | **fusionné** |
 | **R15.1** inventaire des écrans | D253 | #596 | **fusionné** |
-| **R00.5** cloisonnement par membre | D254 | #601 | **vert, en attente** |
-| **R14.1** borne de capacité | D255 | #601 | **vert, en attente** |
-| **R18** l'app ne conclut plus trop tôt | D256 | #601 | **vert, en attente** |
-| **R18.4** le jumeau du site | D257 | #601 | **vert, en attente** |
+| **R00.5** cloisonnement par membre | D254 | #601 | **fusionné** |
+| **R14.1** borne de capacité | D255 | #601 | **fusionné** |
+| **R18** l'app ne conclut plus trop tôt | D256 | #601 | **fusionné** |
+| **R18.4** le jumeau du site | D257 | #601 | **fusionné** |
 | **R17.1 / R17.2 / R17.3** barre de navigation | D249 | #590 | **fusionné** (la veille) |
 
 ## Les cinq défauts que personne ne cherchait
@@ -552,4 +554,5 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-10 | D261 (#606) | **R16.2 côté site.** Une dette **inscrite, datée et jouée par la CI** depuis D252 : le lieu d'échange était le seul champ d'adresse du site sans porte de saisie manuelle. Remboursée — et la fiche qui la nommait **change de nature** plutôt que de disparaître |
 | 2026-12-10 | **D259 récupérée** | **#604 affichait « Merged » et son contenu n'était sur aucune branche vivante** : empilée sur #603, fusionnée 32 s après elle, elle est partie dans sa base — que la fusion n'avait pas supprimée. *GitHub ne recible une PR empilée que si sa base DISPARAÎT ; un statut dit « fusionné », pas « où ».* Reportée sur un `dev` à jour, **28 fichiers de code byte-pour-byte** identiques |
 | 2026-12-10 | **R13 audité** | Les quatre points confrontés au code des deux fronts, avant toute ligne écrite. **Trois ne sont pas faits sur le téléphone**, et le suivi disait « non vérifiés ». *Une mesure absente et une mesure faite ne s'écrivent pas pareil* |
-| 2026-12-10 | **🔵 créé — « livré » n'est pas « vu »** | L'utilisateur cherche *« l'activation du Face ID »* et ne la trouve nulle part : **R03 était ✅ sur les quatre colonnes**, donc absente de tout état de ce qui reste. Mesuré : **seize lignes** portaient ✅ en disant elles-mêmes « recette non jouée », alors que la légende définissait ✅ comme « **vérifié** sur iOS + Android + web ». Statut 🔵 créé, légende corrigée, et une section **« où regarder, à l'écran »** pour que chacun de ces points soit RETROUVABLE. *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit* |
+| 2026-12-10 | **🔵 créé — « livré » n'est pas « vu »** | L'utilisateur cherche *« l'activation du Face ID »* et ne la trouve nulle part : **R03 était ✅ sur les quatre colonnes**, donc absente de tout état de ce qui reste. Mesuré : **dix-sept lignes** portaient ✅ en disant elles-mêmes « recette non jouée », alors que la légende définissait ✅ comme « **vérifié** sur iOS + Android + web ». Statut 🔵 créé, légende corrigée, et une section **« où regarder, à l'écran »** pour que chacun de ces points soit RETROUVABLE. *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit* |
+| 2026-12-10 | **R18 rejoint les 🔵, et le balayage avoue son trou** | Le passage en 🔵 cherchait les lignes commençant par `| **R` : **R18 vit dans un sous-tableau SANS colonne de nom** et portait ✅ en disant « R18.1 non joué ». Dix-sept, pas seize. *Un balayage qui vise une FORME de ligne rate ce qui est écrit autrement — sixième fois dans ce dépôt.* Au passage, les quatre « vert, en attente » de #601 passent à « fusionné » |

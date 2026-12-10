@@ -35,7 +35,7 @@ est livré et couvert par des fiches mais que PERSONNE ne l'a jamais vu à l'éc
 l'utilisateur cherche « l'activation du Face ID » et ne la trouve dans aucun état, parce que
 R03 portait ✅ sur ses quatre colonnes — alors que sa propre dernière colonne disait « recette
 non jouée », et que la légende définissait ✅ comme « vérifié sur iOS + Android + web ».
-**Seize lignes** étaient dans ce cas. *Un point qu'on ne peut pas retrouver est un point perdu,
+**Dix-sept lignes** étaient dans ce cas. *Un point qu'on ne peut pas retrouver est un point perdu,
 même s'il est écrit.* Le backlog porte désormais une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
 regarder, à l'écran »** : chaque point y dit l'écran et le geste. Et l'inverse n'est pas
 prouvé — une ligne restée ✅ sans mention de recette n'a pas pour autant été vue.
