@@ -6,41 +6,78 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit** — **les quatre lots sont sur `dev`** (#603, #605,
-#606, #607). **Aucune PR ouverte. Rien ne reste à fusionner.** Le dépôt est propre : 2 branches
-distantes au lieu de 111.
+**Dernière mise à jour : 10/12/2026, nuit (3)** — **D262 → D265 fusionnées** (#610, #611,
+#612, #613). **Aucune PR ouverte.** La pile tourne et sert `dev` ; l'utilisateur teste sur un
+iPhone physique.
 
 ---
 
 ## 0. REPRISE — les trois premières choses, dans l'ordre
 
 1. **Relire ce fichier**, puis le backlog. C'est la règle en tête de `CLAUDE.md`.
-2. **Vérifier qu'aucune PR n'est ouverte** et que `dev` est bien à `028b7c81` ou plus loin :
-   `gh pr list --state open` et `git log --oneline -1 origin/dev`.
+2. **Vérifier qu'aucune PR n'est ouverte** et où en est `dev` :
+   `gh pr list --state open` · `git log --oneline -1 origin/dev`.
 3. **Si une PR a été fusionnée entre-temps**, vérifier qu'elle l'a été AU BON ENDROIT
-   (§ 1 bis) : `git cat-file -e origin/dev:<un fichier du lot>`. *Un statut dit « fusionné »,
-   pas « où ».*
+   (§ 1 bis) : `git cat-file -e origin/dev:<un fichier du lot>`.
 
-**L'état de la machine** : Metro ne tourne plus. À relancer par `npx expo start --go` depuis
-`apps/mobile`, et `--clear` **seulement** si un écran neuf refuse de se résoudre (piège D102).
+**L'état de la machine, à la fin de cette session** : les six services, le site, Metro, Redpanda
+et Mailpit tournaient. Rien de tout cela ne survit à une mise en veille — § 1 quater dit comment
+relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 ## 1. Où on en est
 
 | | |
 |---|---|
-| `dev` | **028b7c81** — D248 → D261 fusionnés, **D259 comprise** |
+| `dev` | **ebe175a1** — D248 → **D265** |
 | PR ouvertes | **aucune** |
-| Branches | **2** distantes (`dev`, `docs/handoff-soir-etat-final`) — voir § 1 ter |
-| Ligne de référence | **remesurée le 10/12 sur `dev` fusionné : 7 705 fiches / 462 suites** (`CLAUDE.md`) |
-| Points livrés, **non vus** | **R15.5/R12** (D258) · **R15.6 lot 2** (D259) · **R15.7 lot 5** (D260) · **R16.2 site** (D261) |
-| Prochain travail d'outil | **R13.4 + R13.2** (écran Filtres, § 9) — mesurables, sans appareil |
-| En attente de TOI | **R15.6 — la confirmation des deux parties** (§ 4.2) · **la recette** (§ 2) |
+| Branches | **2** distantes (`dev`, `docs/handoff-soir-etat-final` — voir § 1 ter) |
+| Ligne de référence | **remesurée sur `dev` fusionné : 7 760 fiches / 466 suites** (`CLAUDE.md`) |
+| Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog |
+| En attente de TOI | **R15.6** (confirmation des deux parties) · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** |
 | Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
-**La CI se vérifie par les NOMS, pas par un total** : les **21 contextes requis** confrontés un
-à un à `gh pr checks`, et les deux joués-non-requis doivent être exactement
-`Branches sans PR` et `Tests unitaires (api-gateway)`. *On compare deux LISTES, jamais deux
-totaux* (D164). Mesuré sur #605, #606 et #607 : **21/21 requis, 23 joués**.
+**La CI se vérifie par les NOMS** : les **21 contextes requis** confrontés un à un à
+`gh pr checks`, et les deux joués-non-requis doivent être exactement `Branches sans PR` et
+`Tests unitaires (api-gateway)`. Mesuré sur #610 → #613 : **21/21 requis, 23 joués**.
+
+## 1 quater. RELANCER LA PILE — et ce qu'il faut vérifier AVANT
+
+La procédure complète et mesurée vit dans `docs/setup/RECETTE-IPHONE-PHYSIQUE.md`. Trois
+terminaux : `npm run dev` · `npx nx dev user-ui` · `cd apps/mobile && npm start`.
+
+**Et un contrôle qui passe AVANT, parce qu'il a failli coûter de vrais envois :**
+
+```sh
+grep -E "^SMTP_HOST=|^EMAIL_PROVIDER=" .env
+```
+
+Le 10/12, `.env` pointait sur **`smtp.gmail.com:465`** au moment où l'utilisateur allait tester
+des inscriptions depuis un vrai iPhone. Des codes de connexion seraient partis vers de vraies
+adresses — exactement les six e-mails du § 7.
+
+**Montage de recette** (arbitré par l'utilisateur, D35 6A) : `docker compose up -d` puis
+`SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_USER=`/`SMTP_PASS=` vides. Les e-mails se lisent
+sur **`http://localhost:8026`**. Retour en arrière : `cp .env.avant-mailpit .env` **puis
+redémarrage des services** — `nx serve` lit le `.env` AU DÉMARRAGE.
+
+> **Un service qui tourne déjà ne relit pas `.env`.** Changer les e-mails sans redémarrer ne
+> change rien, et on le croit fait.
+
+**Redpanda** : `docker compose up -d` monte aussi Mailpit. Les topics survivent dans un volume
+nommé (`yamba-app_redpanda-data`), donc rien à ré-amorcer ; `scripts/redpanda-bootstrap.sh`
+reste idempotent si besoin. **Les consommateurs ne se rattachent PAS tout seuls** : sans
+Redpanda au démarrage, notification-service reste `degraded` et il faut relancer les services.
+Vérifier le résultat plutôt que le supposer :
+
+```sh
+curl -s localhost:6004/health | python3 -m json.tool      # consumers.ok doit être true
+docker exec yamba-redpanda rpk group list                 # deux groupes « Stable »
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/api/status   # 200, pas 503
+```
+
+> **Un `curl` nu sur `:8081` ne teste PAS Metro pour iOS** : il demande la page web, que ce
+> projet ne sait pas bundler (Stripe importe des internes de React Native). Le bon contrôle
+> porte les en-têtes d'Expo Go : `-H 'expo-platform: ios'`.
 
 ## 1 bis. LE FAIT DE LA REPRISE — #604 avait fusionné dans le vide
 
@@ -88,76 +125,54 @@ Les pointes des 109 branches sont relevées : une suppression reste réversible 
 
 ## 2. Ce qu'il faut faire, dans cet ordre
 
-**Plus rien à fusionner.** Ce qui reste se range en trois familles, et la première n'appartient
-qu'à toi.
+**Plus rien à fusionner.** Ce qui reste tient en trois familles.
 
 ### ① CE QUE SEUL TOI PEUX FAIRE — la recette
 
-Quatre lots sont sur `dev` et **aucun n'a été vu sur un écran**. *Un correctif d'interface non
-vu est une hypothèse déployée* (D107).
+**Dix lots sont sur `dev` et aucun n'a été vu sur un écran.** *Un correctif d'interface non vu
+est une hypothèse déployée* (D107). La pile tournait à la fin de la session (§ 1 quater).
 
 | écran | ce qu'il faut toucher |
 |---|---|
-| **remise d'un colis** | « Ajouter une photo » → une feuille monte du bas · le **ruban du parcours** ne doit **rien** faire au toucher · « Appeler … » ne doit plus peser autant que « Valider la remise » |
-| **prise en charge** | sous « aucun produit interdit », **les six familles** doivent être listées · la consigne « le colis doit t'être remis ouvert » |
-| **messages** | liste classée par **dernière activité**, et **chaque** fil montre son aperçu |
-| **Filtres** | l'ouvrir **avec la police au maximum** et dire ce qui est coupé — seule inconnue de R13.1 (§ 9) |
-| **site : créer un trajet** | taper trois lettres dans un lieu d'échange → « Saisir l'adresse manuellement » **sous** les suggestions |
+| **remise d'un colis** | feuille de photo du système · ruban du parcours **non tapable** · « Appeler » redevenu un recours |
+| **prise en charge** | **les six familles** interdites listées · « le colis doit t'être remis ouvert » |
+| **messages** | classés par **dernière activité**, chaque fil avec son aperçu |
+| **Filtres** (D262) | le **pied fixe**, « Réinitialiser », « Afficher X trajets » · et **l'ouvrir en POLICE MAXIMALE** : seule inconnue de R13.1 |
+| **Réglages → Sécurité** | la rangée **Face ID**. Absente sur un iPhone à Face ID enrôlé = le diagnostic du § 9 |
+| **créer un trajet, ville TAPÉE À LA MAIN** (D264) | le prix doit dire **« Estimation »**, pas un chiffre ferme |
+| **site : lieu d'échange** | « Saisir l'adresse manuellement » **sous** les suggestions |
 
 **Android n'a été vu nulle part.**
 
-### ① bis. DIX-SEPT POINTS « FAITS » QUE PERSONNE N'A JAMAIS VUS — et c'est neuf
+### ② LES TROIS ARBITRAGES QUI T'APPARTIENNENT
 
-**Trouvé le 10/12 parce que l'utilisateur cherchait « l'activation du Face ID » et ne la
-trouvait nulle part.** R03 portait ✅ sur ses quatre colonnes, donc n'apparaissait dans aucun
-état de ce qui reste — alors que sa propre dernière colonne disait « recette non jouée ».
+1. **R15.6 — la confirmation des deux parties** (§ 4.2). Changement de **machine à états** :
+   trois lectures possibles, c'est une règle métier.
+2. **Favoris / Alertes / Voyageurs sur le SITE** (D265) : le téléphone les a fusionnés en trois
+   segments d'un écran, le site garde trois entrées de navigation. **Ce n'est pas un doublon,
+   c'est une divergence** — une barre latérale de bureau peut porter trois entrées là où un
+   téléphone ne le peut pas.
+3. **L'échelle de poids** (R02.A3) : 2 kg contre 20 kg. R14.1 a prouvé que l'incohérence
+   **n'existait pas** (trois grandeurs homonymes) ; ce que les filtres AFFICHENT reste à
+   décider.
 
-**La légende mentait** : elle définissait ✅ comme « vérifié sur iOS + Android + web », et
-**dix-sept lignes** portaient ✅ en avouant elles-mêmes que la recette n'avait pas été jouée.
-Elles sont désormais **🔵**, et le backlog porte une section **« 🔵 LIVRÉ MAIS JAMAIS VU — où
-regarder, à l'écran »** : pour chacune, l'écran et le geste.
+### ③ CE QUE L'OUTIL PEUT ENCORE FAIRE
 
-> *Un point qu'on ne peut pas retrouver est un point perdu, même s'il est écrit.*
+La liste des « prêts sans toi » est **épuisée** — R13, R16.3, R16.4, R02.C3, R07.3, R02.C2,
+R12.8 sont traités. Restent, par ordre de netteté :
 
-**Le premier à regarder, parce qu'il a un piège nommé** : **R03 → Réglages → section
-« Sécurité »**. La rangée « Face ID » y est **masquée si le sondage de l'appareil échoue** —
-`interrogerLAppareil` rend « incompatible » sur toute panne, **sans un mot**. Section absente
-sur un iPhone à Face ID enrôlé = c'est le diagnostic.
+1. **R12.5** — l'effet « Snake » sur la page du deal, où `RailDuVoyage` porte déjà le parcours.
+   Ouvert pour une raison écrite (D258), pas par oubli.
+2. **R16.3, dernière part** — la « migration sans perte » n'a pas été regardée.
+3. **R02.D1** — l'écran Messages existe, **aucun lot dédié à sa refonte native**.
+4. **Les cahiers de recette** des lots du 10/12 : **aucun n'est écrit** (§ 6).
+5. **Dette nommée** : `leaflet` installé et importé par **zéro fichier** — un `chore/deps`,
+   jamais une PR de fonctionnalité.
 
-⚠️ **L'inverse n'est pas prouvé.** Une ligne restée ✅ sans mention de recette n'a pas pour
-autant été vue : le backlog n'a **jamais eu de colonne « vu en recette »**. 🔵 ne bouche le
-trou que là où le texte l'avouait.
+### ④ LE GESTE D'ADMINISTRATION QUI RESTE
 
-### ② CE QUI ATTEND TON ARBITRAGE
-
-**R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, c'est une
-**règle métier**, l'outil ne décide pas.
-
-**R02.A3 / R14.1 — l'échelle de poids** : 2 kg contre 20 kg. R14.1 a montré que
-l'incohérence **n'existait pas** (trois grandeurs homonymes), mais l'échelle affichée dans les
-filtres reste à trancher.
-
-### ③ CE QUE L'OUTIL PEUT FAIRE SANS TOI — par ordre de netteté
-
-1. **R13.4 + R13.2** (§ 9) — le pied fixe avec compteur vivant et remise à zéro dans la feuille
-   du téléphone, et les pastilles ramenées à `CIBLE_TACTILE_MINIMALE` en l'**important**.
-   Mesurable, sans appareil. **R13.3** (accordéon) attend ton avis : fermé par défaut, il cache
-   la section que le retour dit déjà mal vue.
-2. **R16.3** — format d'adresse commun, et ce qu'une adresse **sans coordonnées** fait à la
-   distance, au prix et à la carte. Documenté par D261, **jamais vérifié à l'écran**.
-3. **R16.4** — confidentialité : aucune adresse dans les logs. Jamais balayé.
-4. **R02.C3** — l'inventaire des doublons de pages n'a **jamais été produit**.
-5. **R07.3** — « souhaits = alertes » : libellé unique partout, **non vérifié**.
-6. **R02.C2** — lignes de réglage, à confirmer écran par écran.
-7. **R12.5** (effet « Snake » sur la page du deal) et **R12.8** (célébration, faite par D220,
-   à reconfirmer).
-
-### ④ LES DEUX GESTES D'ADMINISTRATION
-
-- **cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev` : joué depuis
-  A227, **ne bloque rien**. *Un job ajouté à `ci.yml` ne devient jamais requis tout seul*
-  (D122). C'est **un clic**, et c'est la plus vieille dette ouverte de cette liste.
-- **supprimer la branche de base à la fusion** quand une PR est empilée — sinon § 1 bis.
+**Cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev`. Un clic, joué
+depuis le 08/12, **ne bloque rien**. C'est la plus vieille dette ouverte de cette page.
 
 ## 2 bis. Ce que la session a livré, en une ligne chacun
 
@@ -167,6 +182,10 @@ filtres reste à trancher.
 | **D259** (#604 → **récupérée par #607**) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
 | **D260** (#605 ✅) | **196** lectures de base balayées, **3** tronquées sans ordre — dont une liste dont le tri dépendait d'un **budget partagé entre les lignes** |
 | **D261** (#606 ✅) | le lieu d'échange était **le seul champ d'adresse du site sans porte de sortie**, et la dette était inscrite depuis la veille |
+| **D262** (#610 ✅) | la feuille de filtres du téléphone n'avait **ni sortie ni compteur** quand le site avait les deux ; et les pastilles faisaient **34 pt** contre les 48 que le dépôt nomme |
+| **D263** (#611 ✅) | **l'adresse tapée partait en clair dans le journal du gateway**, à chaque frappe — et jusque chez Sentry sur une 5xx |
+| **D264** (#612 ✅) | un drapeau « précis » qui ne regardait **qu'une de ses deux entrées** : prix **10 % trop haut** sur 500 km quand une ville est tapée à la main |
+| **D265** (#613 ✅) | l'exemple de R02.C3 était **périmé** ; le seul vrai doublon était **du code mort** ; quatre tournures pour un concept, comptées |
 
 ## 3. D258 — la remise refondue, et ce qu'il reste à en faire
 
@@ -461,6 +480,33 @@ cahier numéroté. *Un écart nommé est une consigne ; un écart lissé est un 
   `Z`, et `"21:28+01:00" > "20:32Z"` est vrai en chaîne, faux en temps. Analysé en vraies
   dates : **zéro**. *Un écart systématique d'exactement une heure n'est pas un fait, c'est une
   unité.*
+
+- **Un service qui tourne déjà ne relit pas `.env`.** `nx serve` le lit AU DÉMARRAGE. Changer
+  la destination des e-mails sans redémarrer ne change rien — et on le croit fait.
+- **Un `curl` nu sur le port de Metro ne teste pas Metro pour iOS.** Il demande la page **web**,
+  que ce projet ne sait pas bundler (Stripe importe des internes de React Native). Il rend 000
+  pendant que le manifeste iOS rend 200. *On interroge un service avec les en-têtes de son vrai
+  client*, ici `-H 'expo-platform: ios'`.
+- **Les consommateurs Kafka ne se rattachent pas tout seuls** après un démarrage sans broker :
+  notification-service reste `degraded` et il faut relancer les services. La sonde publique dit
+  alors **503**, et c'est honnête — elle ne masque pas.
+- **Un `str.replace(',', ' ')` appliqué à une phrase entière mange aussi la virgule de la
+  date.** Vu en remesurant la ligne de référence : « 10/12/2026, after #613 » est devenu
+  « 10/12/2026  after #613 ». *Une substitution globale sur du texte libre touche ce qu'on ne
+  visait pas.*
+- **Un `slice(indexOf(x), indexOf(y))` ancré sur un motif NON UNIQUE découpe la mauvaise
+  région** — quatre assertions sur dix-huit sont parties rouges pour cela le même soir. Les
+  gardes `expect(bloc.length).toBeGreaterThan(n)` en ont attrapé deux immédiatement.
+- **Une fiche VERTE peut épingler le défaut.** Deux fiches, une par front, attendaient
+  `precis === true` là où le code prenait sa branche de repli. Elles étaient vertes depuis leur
+  écriture, et **j'ai d'abord repris leur erreur**. *Un écart ouvert ne s'écrit jamais comme le
+  résultat attendu* (D126).
+- **Mesurer ce qui NE casse pas vaut la moitié d'un lot.** R16.3 nommait trois conséquences :
+  deux n'existaient pas (aucune carte dans le produit, aucun calcul ne lit les coordonnées d'un
+  lieu d'échange). Dix minutes de mesure ont évité d'écrire du code pour un problème absent.
+- **La question qui trouve une fuite n'est pas « journalise-t-on X ? » mais « par où X
+  peut-il SORTIR ? »** Les 223 appels `console.*` du dépôt ne nommaient aucune adresse ; deux
+  sorties en transportaient une.
 
 ## 8. La règle de suivi, et elle a tenu
 
