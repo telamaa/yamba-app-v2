@@ -41,7 +41,10 @@
     "lightParcel": "Light parcel (envelope, passport, glasses…): billed at {kg, number} kg minimum.",
     "trustSafety": "Trust and safety",
     "families": "What are you sending?",
-    "presetKg": "{kg, number} kg"
+    "presetKg": "{kg, number} kg",
+    "reinitialiser": "Reset",
+    "afficherTrajets": "{count, plural, =0 {No trips} =1 {Show 1 trip} other {Show # trips}}",
+    "afficherTrajetsEnCours": "Show trips"
   },
   "corridors": {
     "label": "Right now",

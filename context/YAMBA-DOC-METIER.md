@@ -18005,3 +18005,55 @@ touché ; les motifs de refus restent les cinq du contrat (A40) ; les conséquen
 **La « confirmation des deux parties » demandée par R15.6 n'existe pas** : la prise en charge
 est confirmée par le **Voyageur seul**, l'Expéditeur est seulement notifié. L'ajouter est un
 changement de la machine à états — donc une règle métier, donc une décision, pas une correction.
+
+---
+
+# D262 — Sortir des filtres en sachant ce qu'on va voir (R13.4 / R13.2) — 10/12/2026
+
+## Le besoin
+
+L'Expéditeur ouvre les filtres pour **réduire une liste**. Deux questions le suivent tout du
+long : *combien de trajets me restera-t-il ?* et *comment je reviens en arrière si j'ai trop
+filtré ?*
+
+Le site répondait aux deux depuis longtemps, en largeur téléphone : « Tout effacer » en tête,
+un corps qui défile, et un **pied fixe portant le nombre de trajets**. La feuille du téléphone
+ne répondait à aucune des deux : elle s'arrêtait à son contenu défilant.
+
+**Et il n'existait aucun « Réinitialiser » dans les filtres du mobile.** Le seul « Tout
+effacer » de l'application vit dans l'éditeur de recherche et efface les trois champs de la
+recherche — départ, destination, date. Ce n'est pas la même chose : quelqu'un qui veut élargir
+ses filtres ne veut pas perdre le trajet qu'il cherche.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-262-1** | La feuille de filtres porte un **pied fixe**, hors de la zone qui défile. | Les deux gestes de sortie restent sous le pouce quel que soit le défilement. |
+| **RG-262-2** | Le pied affiche **le nombre de trajets** que les filtres courants laissent. | C'est la question que l'on se pose en filtrant ; y répondre ailleurs oblige à fermer pour savoir. |
+| **RG-262-3** | Pendant que la recherche tourne, le pied **n'affiche aucun nombre** et dit seulement le geste. | Le compte affiché est celui d'AVANT tant que le serveur n'a pas répondu. *Mieux vaut une absence qu'une valeur qui a l'air juste.* |
+| **RG-262-4** | « Réinitialiser » **n'apparaît que** s'il y a au moins un filtre posé. | On n'offre pas un geste pour le refuser ensuite (A209). Pas de bouton grisé. |
+| **RG-262-5** | « Réinitialiser » remet à zéro **les filtres**, jamais la recherche : ni départ, ni destination, ni date. | Élargir ses filtres ne doit pas faire perdre le trajet cherché. |
+| **RG-262-6** | L'ensemble remis à zéro est **exactement** celui qui allume le point mangue des filtres. | Un cinquième filtre ajouté à l'un doit l'être à l'autre, sinon le point annonce un filtre que la remise à zéro n'enlève pas. |
+| **RG-262-7** | Une pastille de filtre offre une zone tactile d'au moins **44 pt de dessin et 48 pt de cible**. | Les règles d'Apple (44) et de Material (48). Les pastilles faisaient 34. |
+| **RG-262-8** | Les zones tactiles de deux pastilles voisines **ne se chevauchent pas**. | Deux cibles qui se recouvrent rendent le toucher ambigu : on n'atteint pas celle qu'on vise. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | ouvrir les filtres sans en avoir posé | le pied, **sans** « Réinitialiser », et « Afficher N trajets » |
+| 2 | cocher une famille | « Réinitialiser » **apparaît**, le nombre se met à jour |
+| 3 | regarder le pied **pendant** la recherche | « Afficher les trajets », **sans nombre**, avec l'indicateur d'attente |
+| 4 | toucher « Réinitialiser » | les filtres tombent, **la ville et la date restent** |
+| 5 | faire défiler la feuille jusqu'en bas | le pied **n'a pas bougé** |
+| 6 | toucher le bord haut d'une pastille | c'est **cette** pastille qui bascule, pas sa voisine |
+| 7 | toucher « Afficher N trajets » | la feuille se ferme sur la liste déjà filtrée |
+
+## Ce que ce lot ne change pas
+
+Aucune règle métier : ni le moteur de prix, ni les catégories, ni le plancher de facturation,
+ni ce que le serveur filtre. Les cinq gestes de filtre relançaient déjà la recherche
+immédiatement ; le pied ne fait que **dire** ce qu'ils produisent. **R13.3** (accordéon pour
+« Que veux-tu envoyer ? ») n'est pas traité : fermé par défaut, il cacherait la section que le
+retour de recette dit déjà mal vue — c'est un arbitrage, pas un oubli.

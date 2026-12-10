@@ -41182,3 +41182,144 @@ Deux leçons, et la seconde porte plus loin que ce lot :
   ici — « copie octet pour octet, donc le comportement vérifié là-bas est le même ici, par
   identité du fichier » — n'est vraie que **parce que** la fiche de comparaison existe. Écrire
   l'exception avant la fiche aurait fabriqué un mensonge qui se relit comme une garantie.
+
+---
+
+# D262 — Dériver plutôt que recopier, et borner un `slice` sur un motif unique
+
+## 1. Le problème, en une phrase
+
+Une feuille de filtres sans sortie ni compteur, et des pastilles trop petites pour un pouce —
+alors que le dépôt possédait déjà **la constante** qui dit la bonne taille, et le site déjà
+**la forme** qui donne la sortie.
+
+## 2. Pourquoi « importer » vaut mieux que « respecter »
+
+`CIBLE_TACTILE_MINIMALE = 48` existait depuis D105, dans `lib/icones.ts`, avec un commentaire
+qui explique pourquoi 48 et pas 44. **Trois fichiers l'importaient, et aucun n'était un
+écran.** Les pastilles faisaient 34.
+
+C'est le motif exact de D110 : *une source de vérité qu'on n'importe pas est un commentaire*.
+Un développeur consciencieux qui écrit `minHeight: 34` n'a pas désobéi — il n'a jamais
+rencontré la règle. Ce qui fait respecter une charte, ce n'est pas qu'elle soit écrite, c'est
+qu'il soit **plus facile de l'importer que de la réécrire**.
+
+## 3. Une constante DÉRIVÉE ne peut pas dériver
+
+Le réflexe serait d'écrire :
+
+```ts
+export const MARGE_TACTILE_DE_PASTILLE = 2; // pour atteindre 48
+```
+
+C'est juste **aujourd'hui**, et faux le jour où quelqu'un passe la cible à 52. Le commentaire,
+lui, continuera de dire « pour atteindre 48 ». La forme qui tient :
+
+```ts
+export const MARGE_TACTILE_DE_PASTILLE =
+  (CIBLE_TACTILE_MINIMALE - HAUTEUR_DE_PASTILLE) / 2;
+```
+
+Et la fiche ne vérifie pas que la valeur **vaut** 2 : elle vérifie que la **ligne contient les
+deux noms**.
+
+```ts
+const ligne = source.split('\n').find((l) => l.includes('MARGE_TACTILE_DE_PASTILLE') && l.includes('='));
+expect(ligne).toContain('CIBLE_TACTILE_MINIMALE');
+expect(ligne).toContain('HAUTEUR_DE_PASTILLE');
+```
+
+> **On épingle la DÉPENDANCE, pas le résultat.** Épingler le résultat (`toBe(2)`) rendrait la
+> fiche rouge au moment même où quelqu'un fait la bonne chose.
+
+## 4. Deux cibles tactiles ne doivent pas se recouvrir
+
+Un `hitSlop` agrandit la zone sensible **sans toucher au dessin**. Mais si deux voisins
+s'agrandissent chacun de 7 pt alors que l'écart vaut 4, leurs zones se recouvrent de 10 pt :
+le toucher devient ambigu, et React Native ne prévient pas.
+
+```ts
+expect(2 * MARGE_TACTILE_DE_PASTILLE).toBeLessThanOrEqual(ECART_ENTRE_PASTILLES);
+```
+
+**C'est une propriété géométrique, pas un style.** Elle se calcule, donc elle se teste — et
+c'est le genre de chose qu'aucune relecture ne voit.
+
+## 5. Un `state` qui n'est pas encore à jour
+
+Dans un composant React, après `setSort(x)`, la variable `sort` **vaut encore l'ancienne
+valeur** jusqu'au rendu suivant. D'où :
+
+```ts
+setSort(TRI_PAR_DEFAUT);
+void runSearchWith(paramsFor({ …, sort: TRI_PAR_DEFAUT }), false, true); // ✅ en dur
+// void runSearchWith(paramsFor({ …, sort }), …);                        // ✗ valeur GELÉE
+```
+
+Ce dépôt a payé ce défaut **six fois** (D143, `filtres-qui-tiennent.spec.ts`) : un filtre posé
+disparaissait au geste suivant, en silence, l'écran continuant d'afficher la pastille comme
+active. Une fiche exige donc les valeurs littérales dans l'appel.
+
+## 6. Borner un `slice` sur un motif UNIQUE — quatre rouges en une fois
+
+La fiche lit le fichier de l'écran et découpe des régions. Quatre des dix-huit assertions sont
+parties rouges au premier essai, **toutes pour la même raison** : une borne posée sur un motif
+qui apparaît plus tôt dans le fichier.
+
+| borne écrite | ce qu'elle trouvait vraiment |
+|---|---|
+| `indexOf('chipEmpty')` | `styles.chipEmpty` dans le **JSX**, bien avant la feuille de styles |
+| `indexOf('afficherTrajets')` | le libellé, alors que la **condition** le précède |
+| `slice(indexOf('styles.sheetFooter'))` | jusqu'à la **fin du fichier**, styles compris — où `Brand.mango` est légitime |
+| `indexOf('false,')` | le `superTripper: false,` d'un `setTrust`, bien avant l'appel visé |
+
+**Deux `expect(bloc.length).toBeGreaterThan(…)` ont attrapé deux de ces quatre erreurs
+immédiatement.** C'est la leçon de D98 : `slice(indexOf(x), indexOf(y))` sans vérifier l'ordre
+rend une chaîne **vide**, qui passe tous les `not.toContain` — *une fiche verte pour la pire des
+raisons*. Depuis, toute région découpée est mesurée avant d'être lue.
+
+> **Un `slice` trop large accuse le voisin ; un `slice` vide absout tout le monde.**
+
+## 7. Le contre-essai : un défaut à la fois
+
+Une fiche verte ne prouve rien tant qu'on ne l'a pas vue rougir. Sept injections, jouées une
+par une, chacune restaurée avant la suivante :
+
+| défaut réinjecté | résultat |
+|---|---|
+| pastille rendue à 34 pt | **1 rouge** / 17 vertes |
+| corps qui ne croît plus (`flexGrow: 0`) | **1 rouge** |
+| `hitSlop` retiré d'**une seule** rangée | **1 rouge** |
+| compteur affirmant toujours son nombre | **1 rouge** |
+| remise à zéro effaçant aussi la ville | **1 rouge** |
+| « Réinitialiser » offert puis grisé | **1 rouge** |
+| remise à zéro lisant l'état gelé | **1 rouge** |
+
+**Une rouge par défaut, jamais deux** : chaque fiche vise une chose et une seule. Si une
+injection en avait fait rougir trois, c'est que les fiches se recouvrent — et on ne saurait
+plus laquelle garde quoi.
+
+## 8. Lire la bibliothèque installée plutôt que supposer
+
+`flexGrow: 0` sur le `ScrollView` de la feuille avait **toutes les apparences** d'une cause
+racine. Trente secondes dans `node_modules/react-native/Libraries/Components/ScrollView/ScrollView.js` :
+
+```js
+baseVertical: { flexGrow: 1, flexShrink: 1, … }
+style: StyleSheet.compose(baseStyle, this.props.style)
+```
+
+Le style fourni est composé **par-dessus** la base : `flexGrow` passait à 0, `flexShrink: 1`
+survivait, la feuille se bornait. **L'hypothèse est morte avant d'être codée.**
+
+Et pourtant il fallait bien le corriger — mais pour une **autre raison**, apparue avec le pied
+fixe. *Un reliquat inoffensif le reste jusqu'à ce qu'on ajoute la pièce qui le rend faux.*
+
+## 9. Pour aller plus loin
+
+- `apps/mobile/src/lib/search-filters.ts` — un module pur à zéro dépendance externe, lisible
+  par un harnais `testEnvironment: node` (frontière A223).
+- `apps/mobile/src/lib/pied-de-filtres.spec.ts` — les 18 fiches, dont celles qui visent une
+  **disposition** et non un nombre (leçon de D258).
+- `apps/mobile/src/components/ui/bouton-principal.tsx` — le seul domicile de la mangue (D203),
+  et un composant qui **n'expose ni géométrie ni couleur** (D105 : la prop de trop).

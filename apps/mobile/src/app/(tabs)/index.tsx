@@ -47,6 +47,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TripResultCard } from '@/components/trip-result-card';
+import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { RangeeDeChoix } from '@/components/ui/rangee-de-choix';
 import { Brand, MaxContentWidth, ReserveBasse, Spacing } from '@/constants/theme';
 import { Font } from '@/constants/typography';
@@ -60,6 +61,8 @@ import {
   PRICING_EXAMPLE_PARAMS as PARAMS_EXEMPLE,
 } from '@/lib/pricing-example';
 import {
+  HAUTEUR_DE_PASTILLE,
+  MARGE_TACTILE_DE_PASTILLE,
   SEARCH_FAMILIES,
   TRUST_FILTERS,
   type SearchFamily,
@@ -733,6 +736,44 @@ export default function SearchScreen() {
     [facets, trust]
   );
 
+  /**
+   * **D262 1C — « Réinitialiser » remet à zéro les FILTRES, jamais la
+   * recherche.** Ni départ, ni destination, ni date : ceux-là ont leur propre
+   * « Tout effacer » dans l'éditeur (`/search/edit`), et les confondre
+   * effacerait le trajet qu'on cherche au moment où l'on voulait juste élargir.
+   *
+   * Les quatre remises à zéro sont celles — exactement — que lit
+   * `filtersActive` deux lignes plus bas. *Une règle, deux consommateurs* :
+   * c'est l'inverse de D110, où une source de vérité non importée n'était qu'un
+   * commentaire. Si un cinquième filtre apparaît, les deux doivent bouger
+   * ensemble, et une fiche l'exige.
+   */
+  const reinitialiserLesFiltres = useCallback(() => {
+    setSort(TRI_PAR_DEFAUT);
+    setWeightKg(null);
+    setTrust({
+      superTripper: false,
+      profileVerified: false,
+      instantBooking: false,
+      verifiedTicket: false,
+    });
+    setFamilies([]);
+    void runSearchWith(
+      paramsFor({ from, to, date, mode, sort: TRI_PAR_DEFAUT, weightKg: null, trust: {
+        superTripper: false,
+        profileVerified: false,
+        instantBooking: false,
+        verifiedTicket: false,
+      }, families: [] }),
+      false,
+      true
+    );
+    // Les valeurs remises à zéro sont passées EN DUR à `paramsFor` : les
+    // `setState` ci-dessus ne sont pas encore visibles dans ce rendu, et lire
+    // `sort`/`trust`/`families` ici renverrait l'état d'AVANT — exactement la
+    // « valeur gelée » que `filtres-qui-tiennent.spec.ts` traque depuis D143.
+  }, [runSearchWith, paramsFor, from, to, date, mode]);
+
   const filtersActive =
     sort !== TRI_PAR_DEFAUT ||
     weightKg !== null ||
@@ -1241,6 +1282,7 @@ export default function SearchScreen() {
                         onPress={() => toggleTrust(cle)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: choisi }}
+                        hitSlop={{ top: MARGE_TACTILE_DE_PASTILLE, bottom: MARGE_TACTILE_DE_PASTILLE }}
                         style={({ pressed }) => [
                           styles.chip,
                           {
@@ -1282,6 +1324,7 @@ export default function SearchScreen() {
                       onPress={() => toggleFamily(famille)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: choisi }}
+                      hitSlop={{ top: MARGE_TACTILE_DE_PASTILLE, bottom: MARGE_TACTILE_DE_PASTILLE }}
                       style={({ pressed }) => [
                         styles.chip,
                         {
@@ -1309,6 +1352,52 @@ export default function SearchScreen() {
               </View>
             </View>
             </ScrollView>
+
+            {/* ── Le pied FIXE (D262 1A) ────────────────────────────────────
+                Le site sert déjà cela en largeur téléphone (`SearchResultsView`:
+                « Tout effacer » en tête, corps qui défile, pied fixe portant le
+                compteur vivant). La feuille du mobile s'arrêtait à son
+                `ScrollView` : **aucun « Réinitialiser » n'existait dans les
+                filtres du téléphone**. *La version web sert de référence
+                fonctionnelle quand elle est plus complète* (règle transversale
+                du backlog) — ici elle l'est.
+
+                Le pied est HORS du `ScrollView` : c'est ce qui le rend fixe. */}
+            <View style={styles.sheetFooter}>
+              {/* **Il n'apparaît que s'il y a quelque chose à réinitialiser**, et
+                  il lit EXACTEMENT la règle qui allume la pastille mangue.
+                  A209 interdit d'offrir un geste pour le refuser ensuite : il
+                  n'existe donc pas de « Réinitialiser » grisé. */}
+              {filtersActive ? (
+                <Pressable
+                  onPress={reinitialiserLesFiltres}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('filters.reinitialiser')}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.sheetReset, pressed && styles.pressed]}>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {t('filters.reinitialiser')}
+                  </ThemedText>
+                </Pressable>
+              ) : null}
+
+              {/* **Le compteur ne ment pas pendant qu'il cherche (D262 1B).**
+                  Les cinq gestes de filtre relancent la recherche aussitôt, donc
+                  `totalCount` est vivant — mais pendant l'aller-retour il porte
+                  encore le compte d'AVANT. On dit alors le GESTE, pas le nombre.
+                  *Mieux vaut une absence qu'une valeur qui a l'air juste*
+                  (D261, D100). */}
+              <BoutonPrincipal
+                libelle={
+                  state.kind === 'results' && !state.refreshing
+                    ? t('filters.afficherTrajets', { count: state.page.totalCount })
+                    : t('filters.afficherTrajetsEnCours')
+                }
+                enCours={state.kind === 'loading' || (state.kind === 'results' && state.refreshing)}
+                onPressAction={() => setFiltersOpen(false)}
+                style={styles.sheetFooterCta}
+              />
+            </View>
             </ThemedView>
           </RNHostView>
         </BottomSheet>
@@ -1478,8 +1567,37 @@ const styles = StyleSheet.create({
     // par le bon mécanisme.
     flex: 1,
   },
+  /**
+   * **`flex: 1`, et `flexGrow: 0` était un reliquat devenu FAUX ce jour-ci.**
+   * Hérité de D102, laissé en place quand D148 1D a remplacé `maxHeight: '85%'`
+   * par `flex: 1`, il était inoffensif : un `ScrollView` vertical compose
+   * `{ flexGrow: 1, flexShrink: 1 }` SOUS le style fourni, donc `flexShrink: 1`
+   * survivait et la feuille se bornait. **Un pied FIXE change la question** :
+   * sans croissance, le corps s'arrête à la hauteur de son contenu et le pied
+   * remonte avec lui au lieu de rester en bas. (D262 3A)
+   */
   sheetScroll: {
-    flexGrow: 0,
+    flex: 1,
+  },
+  /**
+   * Le pied vit HORS du `ScrollView` : c'est ce qui le rend fixe. Le trait du
+   * haut le détache du contenu qui défile dessous — sans lui, la dernière
+   * rangée de pastilles semble coller au bouton.
+   */
+  sheetFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(148,163,184,0.3)',
+  },
+  /** La largeur appartient à la MISE EN PAGE, pas au bouton (D203). */
+  sheetFooterCta: {
+    flex: 1,
+  },
+  sheetReset: {
+    paddingVertical: Spacing.two,
   },
   sheetScrollContent: {
     paddingBottom: Spacing.two,
@@ -1558,8 +1676,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.one,
   },
+  /**
+   * **Le DESSIN fait 44 (cible d'Apple) ; `MARGE_TACTILE_DE_PASTILLE` porte le
+   * reste jusqu'aux 48 de Material.** Elle est DÉRIVÉE de
+   * `CIBLE_TACTILE_MINIMALE`, jamais écrite : si la constante du dépôt bouge,
+   * la marge suit. Elle vaut exactement la moitié de l'écart entre pastilles,
+   * donc les zones se touchent sans se chevaucher. (D262 2A/2B)
+   */
   chip: {
-    minHeight: 34,
+    minHeight: HAUTEUR_DE_PASTILLE,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
