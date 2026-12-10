@@ -176,10 +176,13 @@ export function suggestPricePerKg(
     median: round(median),
     high: round(median * (1 + p.highPct / 100)),
     factors,
-    // Même règle que le téléphone, mot pour mot (`fourchetteDuCorridor`).
-    precise:
-      (draft.fromPlace?.countryCode ?? null) !== null ||
-      (draft.toPlace?.countryCode ?? null) !== null,
+    // **D264 — on TRANSMET la précision, on ne la recalcule pas.**
+    // Ce commentaire disait « même règle que le téléphone, mot pour mot » : il
+    // disait vrai, et les deux copies étaient fausses de la même façon — le
+    // seul code pays, alors que le facteur de distance (±10 %) était sauté en
+    // silence faute de coordonnées. *Deux copies d'une règle fausse ne font pas
+    // une règle vraie.*
+    precise: corridor.precis,
   };
 }
 

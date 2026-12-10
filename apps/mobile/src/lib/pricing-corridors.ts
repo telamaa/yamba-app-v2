@@ -123,7 +123,7 @@ export function corridorBasePerKg(
   fromCountry: string | null | undefined,
   toCountry: string | null | undefined,
   distanceKm?: number | null
-): { base: number; fromZone: Zone; toZone: Zone; domestic: boolean } {
+): { base: number; fromZone: Zone; toZone: Zone; domestic: boolean; precis: boolean } {
   const fromZone = zoneOf(fromCountry);
   const toZone = zoneOf(toCountry);
   let base: number;
@@ -142,12 +142,49 @@ export function corridorBasePerKg(
     base = pair ? pair[2] : (BASE_FROM_EUROPE[fromZone] + BASE_FROM_EUROPE[toZone]) / 2;
   }
 
-  if (typeof distanceKm === "number" && distanceKm > 0) {
+  const distanceAppliquee = typeof distanceKm === "number" && distanceKm > 0;
+  if (distanceAppliquee) {
     // ±10 % max : 500 km → −10 %, 5 000 km → 0, 15 000 km → +5 %
-    const f = Math.max(-0.1, Math.min(0.1, Math.log10(distanceKm / 5000) * 0.1));
+    const f = Math.max(-0.1, Math.min(0.1, Math.log10(distanceKm as number / 5000) * 0.1));
     base = base * (1 + f);
   }
-  return { base: Math.round(base * 100) / 100, fromZone, toZone, domestic: isDomestic(fromCountry, toCountry) };
+
+  /**
+   * **D264 — LA PRÉCISION SE DÉCIDE ICI, parce que c'est ici que les entrées
+   * sont connues.**
+   *
+   * Elle était recalculée par CHAQUE appelant, à partir du seul code pays —
+   * et un commentaire du site affirmait « même règle que le téléphone, mot
+   * pour mot ». C'était vrai : les deux étaient identiques, **et fausses de la
+   * même façon**. *Deux copies d'une règle fausse ne font pas une règle vraie.*
+   *
+   * Une ville **tapée à la main** donne un pays (la saisie manuelle exige ville
+   * + pays, D240 ③) **sans coordonnées**. Le facteur de distance — ±10 % — est
+   * alors sauté en silence, et l'écran annonçait tout de même un chiffre ferme :
+   * 10 % trop haut sur 500 km, 5 % trop bas sur 15 000.
+   *
+   * **On ne géocode pas pour combler le trou** (reconduction de D261) : le
+   * géocodage rendrait le centre de la ville, donc une distance plausible et
+   * fausse, et il se paierait à l'appel. *Mieux vaut une absence qu'une valeur
+   * qui a l'air juste.*
+   */
+  /**
+   * **`&&`, et le `||` était le défaut lui-même.** Avec UNE seule zone
+   * inconnue, la cascade ci-dessus prend la branche `DEFAULT_BASE_PER_KG` : la
+   * matrice de corridors n'est pas lue, le chiffre est un repli. Un « ou »
+   * déclarait donc « mesuré » un nombre qui ne l'était pas — et deux fiches,
+   * une par front, **épinglaient ce résultat comme attendu**.
+   *
+   * *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126).
+   */
+  const corridorLu = fromZone !== "UNKNOWN" && toZone !== "UNKNOWN";
+  return {
+    base: Math.round(base * 100) / 100,
+    fromZone,
+    toZone,
+    domestic: isDomestic(fromCountry, toCountry),
+    precis: corridorLu && distanceAppliquee,
+  };
 }
 
 /** Distance orthodromique (km) — null si une coordonnée manque. */

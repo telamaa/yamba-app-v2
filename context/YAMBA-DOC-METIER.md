@@ -18100,3 +18100,62 @@ Aucune règle métier, aucun comportement visible par un membre : les requêtes 
 reviennent à l'identique. Ce qui change est **ce qui s'écrit après coup**. Les adresses
 stockées en base, leur régime de publication et le moment où elles sont révélées sont
 inchangés.
+
+---
+
+# D264 — Une ville tapée à la main ne rend pas un prix mesuré (R16.3) — 10/12/2026
+
+## Le besoin
+
+Depuis D250 et D261, un membre peut **taper son adresse à la main** quand Google ne connaît pas
+le lieu — un commerce, un carrefour, une gare routière informelle. Une adresse tapée **n'a pas
+de coordonnées**, et le produit refuse d'en inventer.
+
+R16.3 demande ce que cette absence fait à la **distance**, au **prix** et à la **carte**.
+
+**Mesuré, et deux des trois réponses sont « rien » :**
+
+| | réponse |
+|---|---|
+| **carte** | **il n'y a aucune carte dans le produit.** `leaflet` est installé et importé par zéro fichier |
+| **distance / prix d'un lieu d'échange** | **rien** : `ExchangePlace.lat/lng` est écrit, jamais relu pour calculer |
+| **prix d'un TRAJET** | **c'est là qu'est le défaut**, et il se chiffre |
+
+## Le défaut
+
+La suggestion de prix d'un trajet applique un **correctif de distance de ±10 %** entre les
+villes de départ et d'arrivée. Quand une ville est tapée à la main, il n'y a pas de distance :
+le correctif est **sauté en silence**.
+
+Or l'écran dit si son chiffre est une **mesure** ou une **estimation** — et ce drapeau ne
+regardait que le **pays**, jamais la distance. Une ville tapée donne un pays. **Le produit
+annonçait donc un prix ferme calculé sans l'une de ses deux entrées** : 10 % trop haut sur un
+corridor de 500 km, 5 % trop bas sur 15 000.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-264-1** | Une suggestion de prix n'est annoncée comme **mesurée** que si la matrice de corridors a été lue **et** le correctif de distance appliqué. | Un chiffre présenté comme ferme engage le Voyageur sur son revenu. |
+| **RG-264-2** | Dès qu'une entrée manque, l'écran dit **« Estimation »**. | *Mieux vaut une absence qu'une valeur qui a l'air juste.* |
+| **RG-264-3** | Le produit **ne géocode pas** une adresse tapée pour s'en fabriquer une distance. | Le géocodage rendrait le centre de la ville : une distance plausible et fausse, facturée à l'appel. |
+| **RG-264-4** | La précision est décidée **à un seul endroit**, là où les trois entrées sont connues. | Elle était recalculée par chaque appelant à partir d'un sous-ensemble — deux copies, fausses de la même façon. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | créer un trajet avec deux villes choisies dans l'autocomplétion | un prix suggéré, **sans** mention « Estimation » |
+| 2 | créer un trajet avec une ville **tapée à la main** | **« Estimation »**, et la jauge reste utilisable |
+| 3 | comparer les deux suggestions sur un corridor court | celle de la ville tapée est **plus haute** : le −10 % n'a pas pu s'appliquer |
+| 4 | ne renseigner qu'une seule ville | **« Estimation »** : c'est un repli, pas un corridor |
+
+## Ce que ce lot ne change pas
+
+Le **moteur de prix lui-même** est intact : mêmes bases, même matrice, même correctif. Ce qui
+change est **ce que le produit dit de son chiffre**. Aucune règle de paiement, de commission ni
+de plancher n'est touchée.
+
+**Dette nommée** : `leaflet` est une dépendance inemployée, et R14.3 promet toujours une
+« carte de prévisualisation native ». Quand elle existera, un lieu sans coordonnées sera son
+premier cas — pas une surprise.
