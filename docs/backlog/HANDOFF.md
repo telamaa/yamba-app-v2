@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit** — **D258 et D259 livrées**, deux PR empilées.
+**Dernière mise à jour : 10/12/2026, nuit** — **D258, D259 et D260 livrées** ; trois PR, et **une seule est empilée**.
 
 ---
 
@@ -15,9 +15,9 @@
 | | |
 |---|---|
 | `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601 et #602) |
-| PR ouvertes | **deux, EMPILÉES** : **#603** (`feat/r15-5-la-remise-refondue`) porte **D258**, CI verte, `MERGEABLE CLEAN` · **#604** (`feat/r15-6-la-prise-en-charge`) porte **D259** et part de #603 — **elle se fusionne APRÈS** |
-| Points en cours | **R15.5 / R12** (D258) et **R15.6 lot 2** (D259) — livrés, **PAS ENCORE VUS** sur un appareil |
-| Prochain point | **R15.7** (bug de tri, à rejouer avant de décider), puis **R13.1** |
+| PR ouvertes | **trois** : **#603** (D258) sur `dev`, CI verte · **#604** (D259) **empilée sur #603** — se fusionne APRÈS · **#605** (D260) sur `dev`, **indépendante des deux autres** |
+| Points en cours | **R15.5 / R12** (D258), **R15.6 lot 2** (D259), **R15.7 lot 5** (D260) — livrés ; les deux premiers **PAS ENCORE VUS** sur un appareil |
+| Prochain point | **R13.1** (éléments coupés dans l'écran Filtres), puis **R14** (sous-points restants) |
 | Blocages | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
 **La CI de #603 est vérifiée par les NOMS, pas par un total** : les **21 contextes requis sont
@@ -37,7 +37,19 @@ deux totaux* (D164).
    hypothèse déployée* (D107). Ce qu'il faut toucher : le bouton « Ajouter une photo » (la
    feuille doit monter du bas), le ruban du parcours en haut (il ne doit **rien** faire au
    toucher), et « Appeler … », qui ne doit plus peser autant que « Valider la remise ».
-2. **fusionner #603 PUIS #604**, dans cet ordre : #604 est empilée sur #603. **Tant qu'elle n'est
+2. **fusionner #603 PUIS #604**, dans cet ordre : #604 est empilée sur #603. **#605 se fusionne
+   quand tu veux**, elle ne partage aucun fichier de code avec les deux autres.
+
+   > ⚠️ **UNE PR EMPILÉE NE REÇOIT AUCUNE CI, et c'est mesuré** : #604 affiche **1** contrôle
+   > là où #603 en affiche **23**. `ci.yml` se déclenche sur `pull_request: branches: [dev,
+   > main]` — une PR dont la base est une branche de fonctionnalité n'en déclenche rien.
+   > GitHub re-ciblera #604 sur `dev` dès que #603 sera fusionnée, **et sa CI tournera alors** :
+   > c'est à ce moment-là qu'il faut la regarder, pas avant. En attendant, elle porte la
+   > batterie locale complète, écrite dans sa description.
+
+   **Les trois fusions feront chacune un conflit sur les quatre documents cumulatifs** (chacune
+   ajoute son chapitre en queue). C'est le cas connu : concaténation dans l'ordre
+   chronologique, puis vérification de STRUCTURE et pas seulement du compte (§ 7). **Tant qu'elle n'est
    pas fusionnée, toute branche suivante qui touche au mobile doit être EMPILÉE dessus** :
    `photo-shelf.tsx` y change de signature (`ajouter`, `annuler`), donc une branche partie de
    `dev` ne compilerait pas. *Une branche née d'un `dev` périmé revient en arrière en silence*
@@ -158,6 +170,40 @@ Trois lectures possibles, et c'est toi qui tranches :
 | **b** | l'Expéditeur doit confirmer à son tour, et le colis n'est « pris en charge » qu'ensuite — plus sûr, mais il bloque le départ si l'Expéditeur ne répond pas |
 | **c** | l'Expéditeur peut **contester** dans une fenêtre courte après la prise en charge, sans bloquer |
 
+## 4 bis. R15.7 — la surface que quatre lots n'avaient pas ouverte (D260, #605)
+
+Quatre lots livrés le 06/12, et le retour disait toujours « bug de tri **toujours présent** ».
+*La question n'était pas « qu'ai-je mal corrigé » mais « qu'ai-je omis de regarder ».*
+
+R15.7 nomme **six** surfaces. Les quatre lots en ont traité trois. **Favoris, alertes et
+notifications sont justes** (vérifié). **« Messages » n'avait jamais été regardé.**
+
+### Ce que le balayage a mesuré
+
+**196** appels `findMany` / `findFirst` dans les cinq services, **3** tronquent (`take`) sans
+ordonner. Prisma rend alors les documents dans l'ordre **naturel** de Mongo.
+
+| | gravité |
+|---|---|
+| **la liste des conversations** | **grave** — son tri dépendait d'un **budget partagé entre les lignes** |
+| **le rappel d'onboarding** | **famine** — au-delà de 200 inscriptions en cours, la queue n'était jamais relancée |
+| la rédaction des destinataires | **bénin, et c'est écrit** — ce lot converge, personne n'y était affamé |
+
+### Le défaut de fond, en une phrase
+
+Le dernier message de **chaque** fil était tiré d'**un seul** `take: 200` portant sur **tous**
+les fils. Un fil bavard le consommait ; les autres perdaient leur aperçu, et le tri les
+reclassait alors à la date de leur réservation.
+
+> **Un ordre qui dépend de ce que les autres lignes ont consommé n'est pas un ordre, c'est un
+> tirage.**
+
+### Ce qu'il reste
+
+**Rejouer en recette** pour confirmer que c'est bien ce que tu voyais. C'est la seule partie de
+R15.7 que l'outil ne peut pas faire — et cette fois, contrairement aux quatre lots précédents,
+il y a une cause racine nommée et une fiche qui la rejoue.
+
 ## 5. Ce que l'utilisateur doit faire lui-même
 
 | quoi | pourquoi | point |
@@ -216,6 +262,12 @@ R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jou
 - **Un diff de Jest compte des LIGNES, pas des éléments.** « Received + 3 » sur un tableau
   d'un seul élément, ce sont les trois lignes du formatage — j'ai conclu « trois fichiers » et
   il y en avait un. *On imprime, on ne déduit pas d'un compte de lignes.*
+- **Une PR empilée ne reçoit AUCUNE CI dans ce dépôt** (§ 2) : `ci.yml` ne se déclenche que
+  vers `dev` et `main`. Mesuré : 1 contrôle contre 23. *Un contrôle qu'on croit joué et qui ne
+  l'est pas est pire qu'un contrôle absent.*
+- **Un décor de fiche peut rendre le BON résultat sous le bug.** La fiche de D260 a dû être
+  recalculée : rejouée contre le code d'origine, sa première version passait. *Le seul moyen de
+  savoir qu'une fiche garde quelque chose est de rejouer le défaut qu'elle prétend attraper.*
 - **Sur ce Mac, `nx run-many --target=test --all` fait rougir deux suites `deal-service`**
   (`deal-transport.service.spec.ts` monte à 56 s). Mesuré **deux fois**, et **819/819 vertes
   en lançant le projet seul** : c'est la contention de la machine, pas une régression. La CI
