@@ -285,8 +285,8 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R02.B1** pas sa propre réservation | ✅ | ✅ | ✅ | ✅ | — | ✅ | garde serveur dans `booking-request.ts` + fiches |
 | **R02.B2** effet de réussite | 🔵 | 🔵 | 🔵 | ➖ | #470 (D152), #513 (D183) | ✅ | recette non jouée |
 | **R02.C1** page Paramètres | ➖ | ➖ | ➖ | ➖ | — | ➖ | **remplacé par R06** |
-| **R02.C2** lignes de réglage | 🟡 | 🟡 | 🟡 | ➖ | #464 (D148/D149) | 🟡 | à confirmer écran par écran |
-| **R02.C3** doublons de pages | 🟡 | 🟡 | 🟡 | ➖ | #464, #500 (D169) | 🟡 | **inventaire complet non produit** |
+| **R02.C2** lignes de réglage | 🟡 | 🟡 | 🟡 | ➖ | #464 (D148/D149), **#613 (D265)** | ✅ | **✅ vérifié** : les réglages passent par le gabarit partagé — **18 emplois** de `BlocDeReglages`/`RangeeDeChoix` dans le seul écran de réglages, et **16 sélecteurs natifs**. Aucun code écrit |
+| **R02.C3** doublons de pages | 🟡 | 🟡 | 🟡 | ➖ | #464, #500 (D169), **#613 (D265)** | ✅ 7 fiches | **INVENTAIRE PRODUIT, et joué par la CI** (`recensement-des-routes.spec.ts`) : 46 routes, 12 nommées non atteignables avec leur raison. **L'exemple du point est PÉRIMÉ** — le mobile a déjà fusionné Favoris/Alertes/Voyageurs, le site garde trois entrées : c'est une **divergence entre fronts**, donc **ton arbitrage**, pas une correction. **Un seul vrai doublon, et il était MORT** : `case "trips"` du rendu dynamique, inatteignable (le segment statique l'emporte) — retiré, avec son enveloppeur |
 | **R02.C4** Activité native | 🔵 | 🔵 | 🔵 | ✅ | #465 (D150) | ✅ | recette non jouée |
 | **R02.D1** Messages natif | 🟡 | 🟡 | ✅ | ✅ | — | 🟡 | écran présent (`(tabs)/messages.tsx`) ; **pas de lot dédié à sa refonte native** |
 | **R02.D2** Notifications natif | 🔵 | 🔵 | 🔵 | ✅ | #467 (D151) | ✅ | recette non jouée |
@@ -294,7 +294,7 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R04** connexion par code e-mail | ✅ | ✅ | ✅ | ✅ | #476→#482, #493, #494, #495 | ✅ | **R04.7 : SPF / DKIM / DMARC à faire par l'utilisateur** |
 | **R05** connexion simplifiée | 🔵 | 🔵 | 🔵 | ✅ | #497, #498 (D167) | ✅ | recette non jouée |
 | **R06** Activité / Réglages / Profil / Stripe | 🟡 | 🟡 | 🟡 | ✅ | #464, #465, #499, #501, #509, #512 | ✅ | **R06.5 : URL de retour Stripe à configurer par l'utilisateur** (Stripe refuse `localhost`) |
-| **R07.3** souhaits = alertes | 🟡 | 🟡 | ✅ | ✅ | #528 (D197), #529 (D198) | ✅ | **libellé unique harmonisé partout : non vérifié** |
+| **R07.3** souhaits = alertes | 🟡 | 🟡 | ✅ | ✅ | #528 (D197), #529 (D198), **#613 (D265)** | ✅ | **✅ mesuré et aligné** : « alerte » était déjà le mot partout ; **quatre tournures composées** existaient pour un concept (« alerte **de route** » mobile contre « alerte **trajet** » site, FR et EN). Le mobile s'aligne → **deux, une par langue** |
 | **R07.4** voyageurs suivis | 🔵 | 🔵 | 🔵 | ✅ | #506 (D174) | ✅ | recette non jouée |
 | **R07.5** majuscules des noms | 🔵 | 🔵 | 🔵 | ✅ | #504, #507, #527 | ✅ | recette non jouée |
 | **R07.6** heure relative | 🔵 | 🔵 | 🔵 | ➖ | #505 (D173) | ✅ | recette non jouée |
@@ -560,3 +560,5 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-10 | D263 (#611) | **R16.4, jamais ouvert jusqu'ici.** La question qui trouve n'était pas « journalise-t-on des adresses ? » — les 223 appels `console.*` n'en nomment aucune — mais **« par où une donnée privée peut-elle SORTIR ? »**. Deux sorties, aucune ne nommant une adresse, **les deux en transportant une** |
 | 2026-12-10 | D264 (#612) | **R16.3.** Deux des trois conséquences nommées **n'existent pas** — il n'y a aucune carte, et aucun calcul ne lit les coordonnées d'un lieu d'échange. Le défaut était dans le prix d'un TRAJET : un drapeau « précis » qui ne regardait qu'**une de ses deux entrées**. Et **deux fiches vertes épinglaient ce défaut comme résultat attendu** |
 | 2026-12-10 | **Dette nommée** | `leaflet` est installé à la racine et **importé par zéro fichier**. Non retiré : une modification de dépendance appartient à un `chore/deps`, jamais à une PR de fonctionnalité. R14.3 promet toujours une « carte de prévisualisation native » |
+| 2026-12-10 | D265 (#613) | **Quatre points pris d'un bloc, et TROIS se closent sans une ligne de produit.** R02.C3 : l'exemple du point était **périmé** (le mobile a déjà fusionné) — inventaire produit et joué par la CI, un seul vrai doublon trouvé et **il était mort**. R07.3 : quatre tournures pour un concept, comptées, ramenées à deux. R02.C2 et R12.8 : **vérifiés tenus**. *Un point vérifié et clos vaut un point corrigé* |
+| 2026-12-10 | **Arbitrage en attente** | **Le site doit-il fusionner Favoris / Alertes / Voyageurs comme le téléphone l'a fait ?** Une barre latérale de bureau peut porter trois entrées là où un écran de téléphone ne le peut pas. *Deux fronts qui divergent ne sont pas forcément deux fronts dont l'un a tort* |

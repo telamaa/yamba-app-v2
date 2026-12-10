@@ -18159,3 +18159,51 @@ de plancher n'est touchée.
 **Dette nommée** : `leaflet` est une dépendance inemployée, et R14.3 promet toujours une
 « carte de prévisualisation native ». Quand elle existera, un lieu sans coordonnées sera son
 premier cas — pas une surprise.
+
+---
+
+# D265 — Quatre points vérifiés, dont trois sans une ligne de code (R02.C3 / R07.3 / R02.C2 / R12) — 10/12/2026
+
+## Le besoin
+
+Quatre points restaient marqués « à confirmer », « non vérifié » ou « inventaire non produit ».
+Un point qu'on n'a pas mesuré coûte autant qu'un point faux : il revient à chaque état, et on
+finit par écrire du code pour un problème qu'on n'a jamais regardé.
+
+## Ce que la mesure a rendu
+
+| point | verdict |
+|---|---|
+| **R02.C3** doublons de pages | **l'exemple du backlog est périmé** — le mobile a déjà fusionné, le site garde trois entrées : c'est une **divergence entre fronts**, donc un **arbitrage**, pas une correction. Un seul vrai doublon trouvé : **du code mort** |
+| **R07.3** libellé unique | **tenu, sauf quatre mots** : « alerte » partout, mais « alerte **de route** » sur le mobile contre « alerte **trajet** » sur le site |
+| **R02.C2** lignes de réglage | **tenu** : les réglages passent par le gabarit partagé (18 emplois) et seize sélecteurs natifs |
+| **R12.8** célébration de remise | **tenu** : l'écran de remise monte bien la marque de réussite, la volée et la vibration |
+| **R12.5** effet « Snake » | **ouvert, pour une raison déjà écrite** (D258) : le parcours est en lecture seule sur la remise |
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-265-1** | Toute page du site est **atteignable** — par la navigation ou par un lien — ou **nommée avec sa raison**. | Une page que personne n'atteint est soit un oubli, soit un outil : les deux méritent d'être dits. |
+| **RG-265-2** | Une section du tableau de bord n'a **jamais** à la fois une page statique et une branche dynamique. | En App Router le statique l'emporte : l'autre est du code que personne ne voit, et qui dérive. |
+| **RG-265-3** | Un concept porte **un seul mot** dans les textes visibles, sur les deux fronts et dans les deux langues. | « alerte de route » et « alerte trajet » obligent à se demander si ce sont deux choses. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | ouvrir Favoris sur le téléphone, lire la porte d'identité | « tes **alertes trajet** », le mot du site |
+| 2 | ouvrir `/dashboard/trips` | la liste des trajets — **une seule** implémentation la sert |
+| 3 | ajouter une page sans lien ni entrée de navigation | **la CI rougit** tant qu'elle n'est pas nommée |
+| 4 | ouvrir Réglages sur le téléphone | des rangées à une ligne, libellé à gauche, valeur à droite |
+| 5 | terminer une remise | la marque de réussite, la volée et la vibration |
+
+## Ce que ce lot ne change pas
+
+**Aucun comportement visible** hors un mot. Le code retiré n'était atteignable par aucune URL.
+
+## Ce qui attend un arbitrage
+
+**Le site doit-il fusionner Favoris, Alertes et Voyageurs comme le téléphone l'a fait ?** Une
+barre latérale de bureau peut porter trois entrées là où un écran de téléphone ne le peut pas.
+*Deux fronts qui divergent ne sont pas forcément deux fronts dont l'un a tort.*
