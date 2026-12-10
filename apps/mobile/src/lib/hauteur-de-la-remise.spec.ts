@@ -74,10 +74,40 @@ describe('② CE QUI NE TENAIT PAS — la plainte, mesurée', () => {
      * la ligne et le clavier) : *« ça déborde » est donc une conclusion SÛRE*,
      * et la vraie hauteur était supérieure.
      */
-    const libre = HIER({ verrouille: false, appelPossible: true, essaisMontres: true });
-    const verrouille = HIER({ verrouille: true, appelPossible: true, essaisMontres: false });
-    expect(hauteurDeLEcran(libre)).toBeGreaterThan(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN);
-    expect(hauteurDeLEcran(verrouille)).toBeGreaterThan(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN);
+    /**
+     * **D258 — CETTE FICHE MESURE L'HISTOIRE, DONC ELLE PORTE SA PROPRE
+     * ARITHMÉTIQUE.** Elle reconstruisait l'écran de D223 avec le modèle
+     * COURANT. Or D258 a corrigé ce modèle sur deux points — l'étagère n'est
+     * comptée que s'il y a une photo, et le bouton unique remplace deux boutons
+     * qui passaient à la ligne — si bien que le modèle d'aujourd'hui ne décrit
+     * plus l'écran d'hier.
+     *
+     * > *Un modèle décrit l'écran courant ; l'histoire se pin avec ses propres
+     * > nombres, ou elle se met à dépendre des corrections qui lui sont
+     * > postérieures.*
+     *
+     * Les nombres ci-dessous sont ceux de D223, figés : résumé du voyage,
+     * explication ET étagère comptées ensemble, DEUX boutons de source (ils
+     * passaient à la ligne, `flexWrap`), et « Appeler » en bouton plein.
+     */
+    const hierEnEntier = (verrouille: boolean, essais: boolean) => {
+      const sec = (corps: number) =>
+        HAUTEURS.titreDeSection + HAUTEURS.rembourrageDeSection + corps;
+      const photo = sec(
+        HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.etagereDePhotos +
+          HAUTEURS.ecartInterne + HAUTEURS.action * 2 + HAUTEURS.ecartInterne
+      );
+      let code = HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne + HAUTEURS.casesDuCode;
+      if (essais) code += HAUTEURS.ligneDeTexte + HAUTEURS.ecartInterne;
+      if (verrouille) code += HAUTEURS.ligneDeTexte * 2 + HAUTEURS.rembourrageDeSection;
+      code += HAUTEURS.action + HAUTEURS.ecartInterne; // « Appeler », bouton plein
+      return (
+        HAUTEURS.entete + sec(HAUTEURS.ligneDeTexte) + photo + sec(code) + HAUTEURS.barre
+      );
+    };
+
+    expect(hierEnEntier(false, true)).toBeGreaterThan(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN);
+    expect(hierEnEntier(true, false)).toBeGreaterThan(HAUTEUR_UTILE_DU_PLUS_PETIT_ECRAN);
   });
 
   it('et c’est le RÉSUMÉ DU VOYAGE qui faisait la différence — le seul bloc', () => {
@@ -101,7 +131,12 @@ describe('② CE QUI NE TENAIT PAS — la plainte, mesurée', () => {
   });
 
   it('chaque option visible COÛTE quelque chose — sinon le modèle ne modélise rien', () => {
-    const nu = AUJOURDHUI({ verrouille: false, appelPossible: false, essaisMontres: false });
+    const nu = AUJOURDHUI({
+      verrouille: false,
+      appelPossible: false,
+      essaisMontres: false,
+      photoPosee: false,
+    });
     expect(hauteurDeLEcran({ ...nu, appelPossible: true })).toBeGreaterThan(hauteurDeLEcran(nu));
     expect(hauteurDeLEcran({ ...nu, essaisMontres: true })).toBeGreaterThan(hauteurDeLEcran(nu));
     expect(hauteurDeLEcran({ ...nu, verrouille: true })).toBeGreaterThan(hauteurDeLEcran(nu));

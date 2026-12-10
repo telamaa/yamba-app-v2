@@ -17,11 +17,25 @@
  * échec : le Voyageur devait reprendre la photo du colis ouvert, debout,
  * devant l'Expéditeur. Le fichier est déjà sur l'appareil — on le renvoie.
  *
- * ── L'APPAREIL PHOTO AVANT LA PHOTOTHÈQUE ───────────────────────────────
- * Et les deux boutons sont VISIBLES, là où les trois copies posent une
- * `Alert` à trois branches (« Appareil photo / Photothèque / Annuler »). On
- * est devant le colis : la photo se prend, elle ne se cherche pas. Deux
- * boutons = un geste ; une alerte = deux gestes et une liste à lire.
+ * ── UN SEUL BOUTON DEPUIS D258, ET L'ARGUMENT CONTRAIRE EST NOMMÉ ───────
+ * Ce fichier a longtemps défendu l'inverse : *« les deux boutons sont
+ * VISIBLES […] deux boutons = un geste ; une alerte = deux gestes et une
+ * liste à lire. »* L'argument tenait debout — **à condition que les deux
+ * boutons tiennent sur une rangée.**
+ *
+ * Ils n'y tenaient pas. `boutons` portait `flexWrap: 'wrap'`, et mesuré sur
+ * la capture du 10/12 « Prendre une photo » et « Depuis la photothèque »
+ * occupent **96 pt sur deux lignes**, soit la moitié de la section photo pour
+ * un choix fait une fois. Le budget de `lib/hauteur-de-la-remise.ts` comptait
+ * UNE action, en appelant cela « la rangée de boutons » : il sous-estimait de
+ * 48 pt sur les TROIS écrans qui montent cette étagère.
+ *
+ * > **Un argument d'ergonomie qui repose sur une géométrie se vérifie sur la
+ * > géométrie** — celui-là a tenu trois semaines sans qu'on regarde l'écran.
+ *
+ * Reste un seul bouton, pleine largeur, qui ouvre `ChoixDeSourcePhoto` — une
+ * feuille du SYSTÈME, pas l'`Alert` centrée des trois copies. L'appareil
+ * photo y est toujours la PREMIÈRE rangée : on est devant le colis.
  *
  * ── IL NE CONNAÎT AUCUN DICTIONNAIRE ────────────────────────────────────
  * Ses mots arrivent en `textes`. Le signalement dit « preuves », la prise en
@@ -32,19 +46,26 @@
  */
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { ChoixDeSourcePhoto } from '@/components/choix-de-source-photo';
 import { ThemedText } from '@/components/themed-text';
+import { Icone } from '@/components/ui/icone';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { placesLibres, type PhotoLocale } from '@/lib/photos';
 import type { SourcePhoto } from '@/hooks/use-photos';
 
 export type TextesDeLEtagere = {
-  /** « Prendre une photo » — l'appareil photo, en premier. */
+  /** D258 — le libellé du BOUTON unique : « Ajouter une photo ». */
+  ajouter: string;
+  /** « Prendre une photo » — l'appareil photo, première rangée de la feuille. */
   prendre: string;
   /** « Depuis la photothèque » */
   photothèque: string;
+  /** « Annuler » — la sortie explicite de la feuille. */
+  annuler: string;
   retirer: string;
   reessayer: string;
   /** Le code d'échec, déjà traduit par l'appelant (`INVALID_TYPE`…). */
@@ -68,6 +89,7 @@ export function PhotoShelf({
 }) {
   const theme = useTheme();
   const libres = placesLibres(photos, max);
+  const [choixOuvert, setChoixOuvert] = useState(false);
 
   return (
     <View style={styles.bloc}>
@@ -118,50 +140,37 @@ export function PhotoShelf({
           </ThemedText>
         ))}
 
+      {/* **UN SEUL BOUTON, PLEINE LARGEUR (D258).** Il ne dit plus QUELLE
+          source : il dit l'INTENTION. Le choix de la source arrive après,
+          dans la feuille — et il n'est plus payé par qui ne photographie
+          pas. */}
       {libres > 0 ? (
-        <View style={styles.boutons}>
-          <Bouton
-            label={textes.prendre}
-            icon="camera-outline"
-            theme={theme}
-            onPress={() => onChoisirAction('camera')}
-          />
-          <Bouton
-            label={textes.photothèque}
-            icon="images-outline"
-            theme={theme}
-            onPress={() => onChoisirAction('photothèque')}
-          />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={textes.ajouter}
+          onPress={() => setChoixOuvert(true)}
+          style={({ pressed }) => [
+            styles.bouton,
+            { borderColor: theme.backgroundSelected },
+            pressed && styles.presse,
+          ]}>
+          <Icone nom="appareil-photo" taille="moyenne" couleur={theme.text} />
+          <ThemedText type="smallBold">{textes.ajouter}</ThemedText>
+        </Pressable>
       ) : null}
-    </View>
-  );
-}
 
-/** Un bouton de source. Deux lignes de style, mais il est frappé deux fois. */
-function Bouton({
-  label,
-  icon,
-  theme,
-  onPress,
-}: {
-  label: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  theme: ReturnType<typeof useTheme>;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.bouton,
-        { borderColor: theme.backgroundSelected },
-        pressed && styles.presse,
-      ]}>
-      <Ionicons name={icon} size={17} color={theme.text} />
-      <ThemedText type="smallBold">{label}</ThemedText>
-    </Pressable>
+      <ChoixDeSourcePhoto
+        ouvert={choixOuvert}
+        textes={{
+          titre: textes.ajouter,
+          prendre: textes.prendre,
+          photothèque: textes.photothèque,
+          annuler: textes.annuler,
+        }}
+        onChoisirAction={onChoisirAction}
+        onFermerAction={() => setChoixOuvert(false)}
+      />
+    </View>
   );
 }
 
@@ -194,10 +203,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
-  boutons: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
   bouton: {
     flexDirection: 'row',
+    // **D258 — CENTRÉ ET PLEINE LARGEUR, DONC PAS DE `flexWrap`.** La rangée
+    // de deux boutons portait `flexWrap: 'wrap'` et c'est elle qui faisait
+    // mentir le budget : un seul bouton ne peut plus passer à la ligne.
     alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.two,
     borderWidth: 1,
     borderRadius: 12,

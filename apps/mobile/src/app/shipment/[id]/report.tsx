@@ -449,8 +449,10 @@ function ShipmentReportScreenContent() {
                 photos={photos}
                 max={PHOTOS_MAX}
                 textes={{
+                  ajouter: t('report.photos.add'),
                   prendre: t('report.photos.camera'),
                   photothèque: t('report.photos.library'),
+                  annuler: t('report.photos.cancel'),
                   retirer: t('report.photos.remove'),
                   reessayer: t('report.photos.retry'),
                   /* Le code d'échec est traduit ICI : ImageKit répondrait en
