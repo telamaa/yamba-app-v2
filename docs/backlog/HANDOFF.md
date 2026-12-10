@@ -6,7 +6,24 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit** — **D258 → D261 livrées** ; quatre PR, **une seule est empilée**.
+**Dernière mise à jour : 10/12/2026, fin de session** — **D258 → D261 livrées, quatre PR
+ouvertes, aucune fusionnée.** Reprise prévue le soir même.
+
+---
+
+## 0. REPRISE — les trois premières choses, dans l'ordre
+
+1. **Relire ce fichier**, puis le backlog. C'est la règle en tête de `CLAUDE.md`.
+2. **Relever l'état réel des quatre PR** plutôt que de croire le tableau ci-dessous : il porte
+   sa date, et une date est ce qui vieillit le mieux. `gh pr view <n> --json state,mergeStateStatus`.
+3. **Si des PR ont été fusionnées entre-temps**, la branche suivante part d'un `dev` à jour —
+   *une branche née d'un `dev` périmé revient en arrière en silence* (§ 7), et ça a failli
+   coûter la mise à jour du backlog de la veille.
+
+**L'état de la machine** : Metro tournait encore à la fin de la session (`--clear`, bundle iOS
+construit et vérifié). Il ne survivra pas à une mise en veille — à relancer par
+`npx expo start --go` depuis `apps/mobile`, et `--clear` **seulement** si un écran neuf refuse
+de se résoudre (piège D102).
 
 ---
 
@@ -14,52 +31,83 @@
 
 | | |
 |---|---|
-| `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601 et #602) |
-| PR ouvertes | **quatre** : **#603** (D258) · **#604** (D259) **empilée sur #603**, à fusionner APRÈS · **#605** (D260) · **#606** (D261). Les trois autres partent de `dev` et se fusionnent dans **n'importe quel ordre** |
-| Points en cours | **R15.5/R12** (D258), **R15.6** (D259), **R15.7** (D260), **R16.2** (D261) — livrés ; **aucun n'a été VU à l'écran** |
+| `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601, #602) |
+| PR ouvertes | **quatre**, **aucune fusionnée** (relevé le 10/12 en fin de session) |
+| Points livrés, **non vus** | **R15.5/R12** (D258) · **R15.6 lot 2** (D259) · **R15.7 lot 5** (D260) · **R16.2 site** (D261) |
 | Prochain point | **R13.1** (éléments coupés, écran Filtres), puis **R16.3** (adresses sans coordonnées : distance / prix / carte) |
-| Blocages | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
+| En attente de TOI | **R15.6 — la confirmation des deux parties** (règle métier, trois lectures au § 4.2) |
+| Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
-**La CI de #603 est vérifiée par les NOMS, pas par un total** : les **21 contextes requis sont
-tous joués**, zéro manquant ; les deux joués-non-requis sont exactement ceux que `CLAUDE.md`
-nomme (`Branches sans PR`, `Tests unitaires (api-gateway)`). *On compare deux LISTES, jamais
-deux totaux* (D164).
+### Les quatre PR
 
-> ⚠️ **Trois tests `deal-service` ont rougi en local** en lançant les sept projets en parallèle
-> pendant que Metro reconstruisait (`deal-transport.service.spec.ts` à 59 s). **Rejoués seuls :
-> 819/819.** C'est la contention de cette machine, pas une régression — la CI, qui lance projet
-> par projet, est verte. *Un échec qui ne se reproduit pas seul se nomme avant d'être cru.*
+| | porte | base | contrôles | à savoir |
+|---|---|---|---|---|
+| **#603** | D258 — la remise refondue | `dev` | **23/23** | à fusionner **en premier** |
+| **#604** | D259 — la liste qu'on signe | **#603** | **1/1 — et ce 1 ne veut rien dire** | à fusionner **après #603** |
+| **#605** | D260 — la troncature au hasard | `dev` | **23/23** | ordre libre |
+| **#606** | D261 — la seconde porte | `dev` | **23/23** | ordre libre |
+
+> ⚠️ **#604 AFFICHE « CLEAN » ET N'A PAS ÉTÉ CONTRÔLÉE.** `ci.yml` ne se déclenche que sur
+> `pull_request: branches: [dev, main]` : une PR dont la base est une branche de
+> fonctionnalité n'en déclenche **rien**, et comme aucune protection ne s'applique à cette
+> base, GitHub la déclare « CLEAN ». **Le vert est vide de sens.** GitHub la re-ciblera sur
+> `dev` dès que #603 sera fusionnée, et **sa CI tournera alors** : c'est à ce moment-là qu'il
+> faut la regarder. En attendant, elle porte la batterie locale complète, écrite dans sa
+> description.
+>
+> *Un contrôle qu'on croit joué et qui ne l'est pas est pire qu'un contrôle absent.*
+
+**La CI des trois autres est vérifiée par les NOMS, pas par un total** : les **21 contextes
+requis sont tous joués** ; les deux joués-non-requis sont exactement ceux que `CLAUDE.md` nomme
+(`Branches sans PR`, `Tests unitaires (api-gateway)`). *On compare deux LISTES, jamais deux
+totaux* (D164).
 
 ## 2. Ce qu'il faut faire, dans cet ordre
 
-1. **OUVRIR LA REMISE SUR TON IPHONE** et regarder. C'est le seul pas qui manque à D258, et
-   c'est le seul que l'outil ne peut pas faire. *Un correctif d'interface non vu est une
-   hypothèse déployée* (D107). Ce qu'il faut toucher : le bouton « Ajouter une photo » (la
-   feuille doit monter du bas), le ruban du parcours en haut (il ne doit **rien** faire au
-   toucher), et « Appeler … », qui ne doit plus peser autant que « Valider la remise ».
-2. **fusionner #603 PUIS #604**, dans cet ordre : #604 est empilée sur #603. **#605 se fusionne
-   quand tu veux**, elle ne partage aucun fichier de code avec les deux autres.
+1. **OUVRIR LES ÉCRANS SUR TON IPHONE.** C'est le seul pas qui manque aux quatre lots, et le
+   seul que l'outil ne peut pas faire. *Un correctif d'interface non vu est une hypothèse
+   déployée* (D107). Trois gestes suffisent :
 
-   > ⚠️ **UNE PR EMPILÉE NE REÇOIT AUCUNE CI, et c'est mesuré** : #604 affiche **1** contrôle
-   > là où #603 en affiche **23**. `ci.yml` se déclenche sur `pull_request: branches: [dev,
-   > main]` — une PR dont la base est une branche de fonctionnalité n'en déclenche rien.
-   > GitHub re-ciblera #604 sur `dev` dès que #603 sera fusionnée, **et sa CI tournera alors** :
-   > c'est à ce moment-là qu'il faut la regarder, pas avant. En attendant, elle porte la
-   > batterie locale complète, écrite dans sa description.
+   | écran | ce qu'il faut toucher |
+   |---|---|
+   | **remise d'un colis** | « Ajouter une photo » → une feuille monte du bas · le **ruban du parcours** en haut ne doit **rien** faire au toucher · « Appeler … » ne doit plus peser autant que « Valider la remise » |
+   | **prise en charge** | sous « aucun produit interdit », **les six familles** doivent être listées · la consigne « le colis doit t'être remis ouvert » |
+   | **messages** | la liste doit être classée par **dernière activité**, et **chaque** fil doit montrer son aperçu |
 
-   **Les trois fusions feront chacune un conflit sur les quatre documents cumulatifs** (chacune
-   ajoute son chapitre en queue). C'est le cas connu : concaténation dans l'ordre
-   chronologique, puis vérification de STRUCTURE et pas seulement du compte (§ 7). **Tant qu'elle n'est
-   pas fusionnée, toute branche suivante qui touche au mobile doit être EMPILÉE dessus** :
-   `photo-shelf.tsx` y change de signature (`ajouter`, `annuler`), donc une branche partie de
-   `dev` ne compilerait pas. *Une branche née d'un `dev` périmé revient en arrière en silence*
-   (§ 7).
-3. **cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev` : le job est
+   Le quatrième (R16.2) est **sur le site** : créer un trajet, taper trois lettres dans un lieu
+   d'échange, et vérifier que la porte « Saisir l'adresse manuellement » est là **sous** les
+   suggestions.
+
+2. **FUSIONNER.** `#603` d'abord, **puis** `#604`. `#605` et `#606` dans n'importe quel ordre.
+
+   **Chaque fusion fera un conflit sur les quatre documents cumulatifs** (chacune ajoute son
+   chapitre en queue) : concaténation dans l'ordre chronologique, puis vérification de
+   **structure** et pas seulement du compte (§ 7). Je recouds sur demande.
+
+   > Tant que #603 n'est pas fusionnée, **toute nouvelle branche qui touche au mobile doit être
+   > empilée dessus** : `photo-shelf.tsx` y change de signature (`ajouter`, `annuler`), donc une
+   > branche partie de `dev` ne compilerait pas. Et une branche empilée **n'a pas de CI**.
+
+3. **TRANCHER R15.6 — la confirmation des deux parties** (§ 4.2). Trois lectures possibles, et
+   c'est une **règle métier** : l'outil ne décide pas.
+
+4. **cocher `Tests unitaires (api-gateway)`** dans la protection de branche `dev` : le job est
    joué depuis A227 et **ne bloque rien**. *Un job ajouté à `ci.yml` ne devient jamais requis
    tout seul* (D122).
-4. **remesurer la ligne de référence de `CLAUDE.md`** : elle annonce mobile 3 494 / user-ui 977,
-   mesurés le 06/12. Après #601 : mobile 3 775, user-ui 1 188, trip-service 657. **Après #603 :
-   mobile 3 777.** Elle se remesure sur `dev` fusionné, jamais sur une branche (D225).
+
+5. **remesurer la ligne de référence de `CLAUDE.md`** une fois les fusions faites : elle annonce
+   mobile 3 494 / user-ui 977, mesurés le 06/12. Après #601 : mobile 3 775, user-ui 1 188,
+   trip 657. **Après les quatre PR : mobile 3 842, user-ui 1 191, message-service 157.** Elle se
+   remesure sur `dev` fusionné, jamais sur une branche (D225).
+
+## 2 bis. Ce que la session a livré, en une ligne chacun
+
+| | le défaut, tel qu'il a été MESURÉ |
+|---|---|
+| **D258** (#603) | un `flexWrap` faisait mentir le budget de hauteur sur **trois** écrans ; l'état verrouillé **débordait de 41 pt** pendant que le modèle annonçait 15 pt de marge |
+| **D259** (#604) | la liste des produits interdits existait en **neuf écritures et deux versions**, et **la plus courte était celle qu'on fait signer** |
+| **D260** (#605) | **196** lectures de base balayées, **3** tronquées sans ordre — dont une liste dont le tri dépendait d'un **budget partagé entre les lignes** |
+| **D261** (#606) | le lieu d'échange était **le seul champ d'adresse du site sans porte de sortie**, et la dette était inscrite depuis la veille |
 
 ## 3. D258 — la remise refondue, et ce qu'il reste à en faire
 
@@ -239,9 +287,14 @@ Remboursée : le **formulaire partagé** et les **règles partagées**, pas une 
 | n° 5 — accusés de lecture (R10) | 40 | **0** |
 | n° 6 — adresses à la main (R16) | 43 | **7** |
 | gestes ajoutés par les lots du 09/12 (R00.5, R14.1, R18, R18.4, R02.A2, R16.1) | **22** (n° 26 → 47) | **0** |
+| **gestes ajoutés par les lots du 10/12** (D258 → D261) | **aucun cahier écrit** | **0** |
 
 La recette du 09/12 a trouvé **une anomalie majeure sur sept scénarios joués**, et le retour
 R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jouer les autres.*
+
+**Et les quatre lots du 10/12 n'ont PAS de cahier.** C'est une dette nommée ici plutôt que
+promise : les gestes à jouer sont écrits au § 2 ①, sous forme de tableau, mais ce n'est pas un
+cahier numéroté. *Un écart nommé est une consigne ; un écart lissé est un piège* (D225).
 
 ## 7. Les pièges payés ces trois jours — à ne pas repayer
 
@@ -298,6 +351,17 @@ R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jou
   en lançant le projet seul** : c'est la contention de la machine, pas une régression. La CI
   lance projet par projet et ne la voit pas. *Un échec qui ne se reproduit pas seul se nomme
   avant d'être cru.*
+
+- **Une injection qui ne rougit RIEN est un trou, pas une bonne nouvelle.** Supprimer tout le
+  bloc d'une porte de saisie laissait la fiche verte : `toContain('offrirLaSaisieManuelle')`
+  trouvait encore le nom dans la ligne d'`import`. *On vise un usage, jamais une orthographe* —
+  et c'est la sixième fois dans ce dépôt, dont trois **à l'intérieur d'un détecteur**.
+- **Une règle dont un cas ne peut pas se produire n'est pas appliquée, elle est citée.**
+  `offrirLaSaisieManuelle` n'a qu'un cas négatif (le chargement) ; le composant qui l'appelait
+  n'avait aucun état de chargement. Le code compilait, la fiche passait, la règle ne gardait
+  rien.
+- **La première action pour rembourser une dette inscrite est de RETIRER son exception**, pas
+  d'écrire du code : la fiche dit alors exactement ce qui manque, au lieu qu'on le devine.
 
 ## 8. La règle de suivi, et elle a tenu
 
