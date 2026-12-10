@@ -15,6 +15,8 @@
   "photosWhy": "From 1 to 5 photos. They count as evidence if the parcel is disputed on arrival.",
   "takePhoto": "Take a photo",
   "fromLibrary": "From the library",
+  "addPhoto": "Add a photo",
+  "cancel": "Cancel",
   "retry": "Try again",
   "remove": "Remove",
   "notesTitle": "Anything to note? (optional)",

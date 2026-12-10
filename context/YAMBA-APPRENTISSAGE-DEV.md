@@ -40556,3 +40556,165 @@ six consommateurs sans garde, et personne ne le savait.
   fronts sans comparer leur texte.
 - Les quatre règles pures dupliquées du dépôt, et leurs fiches de comparaison :
   `parcel-weight.ts`, `search-facets.ts`, `pricing-example.ts`, `adresse-saisie.ts`.
+---
+
+# D258 — Deux erreurs qui se compensent, et la fiche qui ne regardait pas la forme
+
+## 1. Le problème, en une phrase
+
+Un module pur additionnait des hauteurs pour répondre à « cet écran tient-il sans défiler ? ».
+Il annonçait **612 pt** pour un plafond de 627. L'écran en faisait **668**. Et il avait **seize
+fiches vertes**.
+
+## 2. Pourquoi les fiches ne voyaient rien
+
+La méthode de D242 était bonne : un module pur ne peut pas importer la charte (elle tire
+`react-native`, frontière A223), donc il **recopie** ses nombres, et une fiche confronte chaque
+nombre à son fichier par `readFileSync`.
+
+```ts
+// hauteur-de-la-remise.spec.ts — la méthode, et elle a tenu
+it('la vignette de photo fait bien 84 dans photo-shelf.tsx', () => {
+  const source = readFileSync(chemin('components/photo-shelf.tsx'), 'utf8');
+  expect(source).toContain('width: 84');
+  expect(HAUTEURS.etagereDePhotos).toBe(84);
+});
+```
+
+Toutes les constantes étaient justes. Ce qui manquait n'était pas un **nombre**, c'était la
+**forme qui les additionne** :
+
+```tsx
+// photo-shelf.tsx, AVANT — deux boutons, et une disposition qui replie
+boutons: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
+```
+
+`flexWrap: 'wrap'` veut dire « si ça ne tient pas, passe à la ligne ». « Prendre une photo » et
+« Depuis la photothèque » ne tiennent pas côte à côte sur un téléphone. Donc la « rangée »
+faisait **deux** rangées, 96 pt au lieu de 48, sur **trois** écrans.
+
+> **Une fiche qui ne vérifie que des nombres est aveugle à la forme qui les additionne.**
+
+## 3. La jumelle, et pourquoi elle est pire que la première
+
+Le même modèle comptait l'étagère de photos à 84 pt **toujours** — alors que `photo-shelf.tsx`
+ne rend la rangée de vignettes que si `photos.length > 0`. Une erreur de **+48** et une erreur
+de **−66**, de sens opposé.
+
+Le total restait **plausible**. Et c'est exactement ce qui fait qu'on ne le vérifie pas.
+
+> **Deux erreurs qui se compensent sont pires qu'une seule : le total paraît plausible, donc
+> personne ne le vérifie.**
+
+C'est la version arithmétique d'un défaut que ce dépôt a déjà payé : D99 3C, où un curseur
+affichait 2 kg par défaut pendant que le serveur en supposait 2 — *les deux nombres
+coïncidaient par hasard*, et le contrôle semblait marcher.
+
+## 4. La fiche qui vise une DISPOSITION
+
+Écrire « il ne doit pas y avoir de `flexWrap` dans ce fichier » serait faux : il en faut un sur
+la rangée de **vignettes** (deux à cinq carrés de 84 pt doivent s'empiler). Ce qu'on veut
+interdire, c'est un `flexWrap` sur ce qui sert à calculer une hauteur d'**action**.
+
+```ts
+it('plus un seul `flexWrap` dans l’étagère hors vignettes', () => {
+  const styles = ETAGERE_NUE.slice(ETAGERE_NUE.indexOf('StyleSheet.create'));
+  expect(styles.length).toBeGreaterThan(100);       // D98 — borner la tranche
+  const enveloppants = [...styles.matchAll(/(\w+):\s*\{[^}]*flexWrap/g)].map((m) => m[1]);
+  expect(enveloppants).toEqual(['rangee']);         // la liste, pas un compte
+});
+```
+
+Trois détails qui comptent :
+
+- `ETAGERE_NUE` est la source **dépouillée de ses commentaires**. Le fichier *explique* en
+  commentaire pourquoi `flexWrap` a disparu — un `grep` naïf aurait mesuré cette phrase. *On
+  vise un usage, jamais une orthographe* (A224 lot 5, D110, D253 : le défaut est entré dans le
+  détecteur cinq fois en un mois).
+- `expect(styles.length).toBeGreaterThan(100)` : *un `slice` dont on ne vérifie pas les bornes
+  est un `expect` sur du vide* (D98). Un `indexOf` qui rend `-1` donne une tranche qui passe
+  tous les `not.toContain`.
+- On compare la **liste** des styles fautifs, pas leur nombre. Une liste dit *lequel* ; un
+  compte dit seulement *combien*, et rougit sans expliquer.
+
+## 5. Le contre-essai, un défaut à la fois
+
+Vingt-deux fiches vertes au premier jet, c'est suspect. *Une fiche verte n'est pas une fiche
+correcte.* Trois défauts ont donc été réinjectés, **un par un** :
+
+| injection | fiches rouges |
+|---|---|
+| `flexWrap: 'wrap'` remis sur le bouton | **1** |
+| `RNHostView` retiré de la feuille | **1** |
+| `HAUTEUR_DU_RUBAN` passé de 44 à 48 | **1** |
+
+**Une** rouge par injection, jamais deux. Si une seule injection en avait rougi deux, c'est que
+deux fiches regarderaient la même chose — et l'une des deux ne garderait rien.
+
+## 6. La contre-fiche : empêcher qu'on refasse une décision déjà prise
+
+Le premier jet de ce lot portait un lien « mettre le suivi à jour » sur le ruban. **D242 avait
+déjà examiné et refusé l'idée**, avec sa raison écrite : *« on ne met pas une porte dans un
+couloir qu'on demande de terminer. »* Et le mot de la demande était « en lecture seule ».
+
+Le supprimer ne suffit pas : dans six mois, quelqu'un le remettra avec la même bonne intention.
+
+```ts
+it('le ruban ne porte ni geste ni navigation', () => {
+  const sansCommentaires = ruban.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  for (const geste of ['Pressable', 'TouchableOpacity', 'onPress', 'router.', 'Link']) {
+    expect(sansCommentaires).not.toContain(geste);
+  }
+});
+```
+
+> *Ce qui empêche la répétition est la structure, pas la mémoire* (D105).
+
+## 7. Une bibliothèque qu'on lit avant d'écrire deux fichiers
+
+La décision gravée **avant** le code annonçait une paire `choix-de-source-photo.tsx` /
+`.android.tsx` : `ConfirmationDialog` SwiftUI d'un côté, `ModalBottomSheet` Compose de l'autre.
+Le patron existe dans le dépôt (`bouton-action-flottant`, `selecteur-de-date`).
+
+Lire le paquet installé a évité les deux fichiers :
+
+```
+node_modules/@expo/ui/build/universal/BottomSheet/types.d.ts
+  snapPoints?: SnapPoint[];
+  // "When omitted, the sheet auto-sizes to its content."
+```
+
+`BottomSheet` d'`@expo/ui` rend **déjà** un *sheet* SwiftUI sur iOS et un `ModalBottomSheet`
+Material 3 sur Android, le dépôt l'emploie déjà depuis D143 lot 3, et **omettre `snapPoints`**
+règle le problème qui motivait la paire (deux rangées n'ont rien à faire dans une détente
+« demi-écran »).
+
+> *On ne construit pas une paire de fichiers pour une différence que la bibliothèque a déjà
+> absorbée.* Et : **lire le `.d.ts` installé coûte trente secondes ; deviner coûte deux
+> fichiers.**
+
+Une leçon y était déjà payée et n'a pas été redécouverte : `@expo/ui` 58 monte l'hôte de la
+feuille avec `pointerEvents: "none"`, donc le sous-arbre React Native hébergé ne reçoit **aucun
+toucher** — symptôme « la feuille s'ouvre, rien ne répond dedans », mesuré sur les deux
+plateformes (D148 1D). Le remède est `RNHostView`, et une fiche le tient désormais.
+
+## 8. Quand une fiche doit changer d'avis
+
+D211 avait épinglé `tone="neutral"` sur « Appeler le destinataire » : le recours était un ton
+`quiet` qui se lisait comme une légende. Constat juste. D258 mesure le résultat et le retourne :
+le bouton plein pèse maintenant autant que « Valider la remise ».
+
+La fiche n'est pas supprimée — elle **change de nature** et garde ce qui survit au changement
+d'avis : il est **visible**, il est **nommé**, sa cible respecte le plancher, il n'apparaît
+jamais sans numéro servi.
+
+> *Une fiche épingle ce qui survit à un changement d'avis, pas l'effet du jour* (D98).
+
+## 9. Pour aller plus loin
+
+- `apps/mobile/src/lib/hauteur-de-la-remise.ts` — le budget, ses deux erreurs corrigées, et
+  pourquoi il se lit dans un seul sens (« ça déborde » est sûr, « ça tient » est probable).
+- `apps/mobile/src/lib/la-remise-refondue.spec.ts` — les vingt-deux fiches, dont celle qui vise
+  une disposition.
+- `apps/mobile/src/lib/parcours-de-la-remise.ts` — un module pur à zéro import qui décide d'un
+  affichage et ne rend rien (frontière A223).

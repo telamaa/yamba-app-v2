@@ -174,13 +174,59 @@ describe('④ un seul verbe de validation par écran', () => {
   });
 });
 
-describe('⑤ le recours ressemble à un bouton', () => {
-  it('l’appel au destinataire n’est plus un ton « quiet »', () => {
-    const bloc = ECRAN_NU.slice(ECRAN_NU.indexOf("t('callNamed'"));
-    expect(bloc.slice(0, 300)).toContain('tone="neutral"');
+describe('⑤ le recours se VOIT sans peser autant que l’acte', () => {
+  /**
+   * **CETTE FICHE A CHANGÉ D’AVIS, ET C’EST LA FICHE QUI LE DIT.**
+   *
+   * D211 épinglait ici `tone="neutral"` : l’appel au destinataire était un ton
+   * `quiet` — fond transparent, pas de bordure, centré sur un écran aligné à
+   * gauche — et il se lisait comme une légende. Le constat était juste.
+   *
+   * **D258 mesure le résultat et le retourne** : sur la capture du 10/12,
+   * « Appeler Lukeni » occupe une bande bordée de 48 pt, pleine largeur, au
+   * même poids visuel que « Valider la remise ». L’écran proposait deux gestes
+   * de rang égal, dont un seul termine la tâche.
+   *
+   * > *Hiérarchiser, ce n’est pas rendre le second plus petit : c’est lui
+   * > donner la forme de ce qu’il est.*
+   *
+   * Ce qui ne change pas d’un lot à l’autre, et que cette fiche garde : il est
+   * VISIBLE (pas `quiet`), il est NOMMÉ, sa cible respecte le plancher, et il
+   * ne paraît jamais sans numéro servi. *Une fiche épingle ce qui survit à un
+   * changement d’avis, pas l’effet du jour* (D98).
+   */
+  /**
+   * Le bloc se découpe sur la CONDITION, pas sur le libellé : l'appel est
+   * désormais une icône, un rôle et un `hitSlop` AVANT son texte, et une
+   * tranche prise sur le libellé commencerait après la moitié de ce qu'elle
+   * doit lire. *Une fiche qui tranche trop tard lit la fin d'autre chose.*
+   */
+  const debut = ECRAN_NU.indexOf('telephone !== null');
+  const bloc = ECRAN_NU.slice(debut, debut + 600);
+
+  it('la tranche vise bien le recours, et pas la section suivante', () => {
+    // Un `slice` dont on ne vérifie pas les bornes est un `expect` sur du vide (D98).
+    expect(debut).toBeGreaterThan(0);
+    expect(bloc).toContain("t('callNamed'");
   });
 
-  it('et il reste conditionné au numéro servi par le serveur (ANO-API-15)', () => {
+  it('ce n’est plus un bouton plein : l’acte est le seul de son rang', () => {
+    expect(bloc).not.toContain('tone="neutral"');
+    expect(bloc).not.toContain('<Action');
+  });
+
+  it('mais il se voit : un lien nommé, teinté, avec son icône', () => {
+    expect(bloc).toContain('accessibilityRole="link"');
+    expect(bloc).toContain("themeColor=\"tint\"");
+    expect(bloc).toContain("nom=\"telephone\"");
+  });
+
+  it('et sa cible tactile reste au plancher malgré ses 24 pt de dessin', () => {
+    // D105 — le plancher porte sur la CIBLE, jamais sur le dessin.
+    expect(bloc).toContain('hitSlop');
+  });
+
+  it('il reste conditionné au numéro servi par le serveur (ANO-API-15)', () => {
     expect(ECRAN_NU).toContain('telephone !== null');
   });
 });

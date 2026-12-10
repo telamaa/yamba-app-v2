@@ -1,12 +1,27 @@
 {
   "title": "Hand the parcel over",
   "back": "Back",
+  "parcours": {
+    "title": "The journey",
+    "steps": {
+      "AT_AIRPORT": "Airport",
+      "FLIGHT_DEPARTED": "Take-off",
+      "FLIGHT_ARRIVED": "Arrival"
+    },
+    "summary": "{done, plural, one {# step of {total}} other {# steps of {total}}}",
+    "update": "Update the tracking",
+    "statuses": {
+      "fait": "done",
+      "courant": "to log",
+      "a-venir": "to come"
+    }
+  },
   "codeTitle": "The delivery code",
   "codeWhy": "{name} received a six-digit code. Ask them to read it out.",
   "codeWhyNoName": "The recipient received a six-digit code. Ask them to read it out.",
   "codeLabel": "Six-digit delivery code",
   "attemptsLeft": "{count, plural, one {# attempt left} other {# attempts left}}",
-  "lockedBody": "Too many attempts. Entry reopens in {countdown}.",
+  "lockedBody": "Too many tries. Try again in {countdown}.",
   "wrongCode": "That is not the right code. Have it read out again, digit by digit.",
   "wrongCodeNamed": "That is not the right code. Ask {name} to read it out again, digit by digit.",
   "codeUnavailable": "This parcel has no code. Contact Yamba before handing it over.",
@@ -17,6 +32,8 @@
   "photosWhy": "Optional, up to {max}. The code proves the hand-over; the photo proves the parcel's state.",
   "takePhoto": "Take a photo",
   "fromLibrary": "From the library",
+  "addPhoto": "Add a photo",
+  "cancel": "Cancel",
   "retry": "Try again",
   "remove": "Remove",
   "uploadErrors": {
