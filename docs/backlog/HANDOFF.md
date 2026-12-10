@@ -6,7 +6,7 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, soirée** — **D258 livrée et CI verte**, R15.6 ouvert ensuite.
+**Dernière mise à jour : 10/12/2026, nuit** — **D258 et D259 livrées**, deux PR empilées.
 
 ---
 
@@ -15,9 +15,9 @@
 | | |
 |---|---|
 | `dev` | **2dfe3c26** — D248 → D257 fusionnés (#601 et #602) |
-| PR ouvertes | **une** : **#603** (`feat/r15-5-la-remise-refondue`, 3 commits), elle porte **D258** — la remise refondue, `dev` recousu dedans. **CI VERTE, `MERGEABLE CLEAN`** |
-| Point en cours | **R15.5 / R12 — livré, PAS ENCORE VU** sur un appareil (voir § 3) |
-| Prochain point | **R15.6 — la prise en charge** (voir § 4), **branche EMPILÉE sur #603** |
+| PR ouvertes | **deux, EMPILÉES** : **#603** (`feat/r15-5-la-remise-refondue`) porte **D258**, CI verte, `MERGEABLE CLEAN` · **#604** (`feat/r15-6-la-prise-en-charge`) porte **D259** et part de #603 — **elle se fusionne APRÈS** |
+| Points en cours | **R15.5 / R12** (D258) et **R15.6 lot 2** (D259) — livrés, **PAS ENCORE VUS** sur un appareil |
+| Prochain point | **R15.7** (bug de tri, à rejouer avant de décider), puis **R13.1** |
 | Blocages | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
 **La CI de #603 est vérifiée par les NOMS, pas par un total** : les **21 contextes requis sont
@@ -37,7 +37,7 @@ deux totaux* (D164).
    hypothèse déployée* (D107). Ce qu'il faut toucher : le bouton « Ajouter une photo » (la
    feuille doit monter du bas), le ruban du parcours en haut (il ne doit **rien** faire au
    toucher), et « Appeler … », qui ne doit plus peser autant que « Valider la remise ».
-2. **fusionner #603.** CI verte, 21/21 requis joués, `MERGEABLE CLEAN`. **Tant qu'elle n'est
+2. **fusionner #603 PUIS #604**, dans cet ordre : #604 est empilée sur #603. **Tant qu'elle n'est
    pas fusionnée, toute branche suivante qui touche au mobile doit être EMPILÉE dessus** :
    `photo-shelf.tsx` y change de signature (`ajouter`, `annuler`), donc une branche partie de
    `dev` ne compilerait pas. *Une branche née d'un `dev` périmé revient en arrière en silence*
@@ -101,55 +101,62 @@ personne est déjà en difficulté, debout devant le destinataire.
 | **R12.1** en *stepper* (étapes terminées repliées) | D223 l'a retiré **sur objection de recette** : *« le collapse laisse le bouton orphelin en bas »*, et *un acte irréversible ne valide pas ce qu'on ne voit pas*. L'ordre reste **photo → code** : le code arme la libération des fonds |
 | **R12.5** effet « Snake » sur le parcours | le parcours est désormais en **lecture seule** ici : une animation qui ne suit aucun geste est du bruit. L'effet a sa place sur la page du deal, où le cran se pose (D220 y a mis le rail et son point lumineux) |
 
-## 4. R15.6 — le prochain point, et ce qui en est DÉJÀ mesuré
+## 4. R15.6 — audité point par point, lot 2 livré (D259, #604)
 
-**Pourquoi celui-là.** Le backlog dit de R15.5 : *« cohérence avec la prise en charge »*, et le
-dépôt a sa propre règle — *après avoir refait un écran, cherche son jumeau* (D97, payée trois
-fois). `pickup.tsx` (711 lignes) et `deliver.tsx` (733) sont ce couple. Et le suivi du point
-porte sa dette écrite depuis le 09/12 : *« le titre dit lot 1 : les lots suivants ne sont pas
-identifiés »* (#578, D241).
+La dette du suivi — *« le titre dit lot 1 : les lots suivants ne sont pas identifiés »* — est
+**fermée** : les neuf exigences sont confrontées au code, une par une.
 
-### Ce qui est VÉRIFIÉ, fichier en main
+| exigence | verdict |
+|---|---|
+| lieu de dépôt choisi | ✅ |
+| contenu vs déclaration (photos) | ✅ D241 |
+| photo de prise en charge, composant partagé | ✅ |
+| les cinq vérifications | ✅ |
+| motif de refus | ✅ liste fermée du contrat (A40) |
+| refus : **conséquences** réservation / paiement | ✅ **et bien dit** — *« remboursé intégralement, tu n'es pas pénalisé »* |
+| statut « Pris en charge » + notification | ✅ serveur |
+| **catégories interdites** | ✅ **D259** |
+| **colis non scellé** | ✅ **D259** |
+| **confirmation des deux parties** | ⛔ **règle métier — ton arbitrage** (§ 4.2) |
+| « utilisable debout, à une main » | ⬜ non mesuré, lot à part |
 
-| exigence R15.6 | état | où |
-|---|---|---|
-| lieu de dépôt choisi | ✅ affiché | `declaration-a-comparer.ts`, ligne `lieu` |
-| contenu vs déclaration (photos) | ✅ | D241, la section « ce que l'Expéditeur a déclaré », **placée avant les cases** |
-| photo de prise en charge, composant partagé | ✅ | `PhotoShelf`, et il passe au bouton unique avec D258 |
-| les cinq vérifications | ✅ | `POINTS_INSPECTION` (`CONTENT_MATCHES`, `WEIGHT_OK`, `NO_FORBIDDEN`, `PACKAGING_OK`, `ITEMS_IDENTIFIED`) |
-| refus avec motif | ✅ | `RAISONS_REFUS`, cinq motifs du contrat (A40), jamais un champ libre |
-| refus : **conséquences** réservation / paiement | ✅ **et c'est bien dit** | *« L'Expéditeur est remboursé intégralement et tu n'es pas pénalisé »* |
-| statut « Pris en charge » + notification | ✅ | serveur |
+### 4.1 Ce que D259 corrige
 
-### L'ÉCART TROUVÉ, et c'est le même défaut que D241 une section plus bas
+**La liste des produits interdits existait en NEUF écritures et DEUX versions**, et la plus
+courte était celle qu'on fait signer : six familles sur la page du trajet, **trois** dans la
+case que le Voyageur coche. Espèces, animaux vivants et matières dangereuses manquaient là où
+quelqu'un engage sa responsabilité.
 
-**La case `NO_FORBIDDEN` demande de certifier qu'il n'y a rien d'interdit — et la liste des
-catégories interdites n'existe NULLE PART dans le mobile.** Mesuré : aucun module de `src/lib`
-ni de `src/constants` ne porte cette liste.
+Deux commentaires du code affirmaient déjà « UNE source, pas une copie qui divergera » — et
+désignaient un dictionnaire. *Une source de vérité qu'on n'importe pas est un commentaire*
+(D110). Elle vient maintenant d'un module pur, dupliqué octet pour octet entre les fronts, et
+un balayage interdit le littéral ailleurs.
 
-> C'est mot pour mot ce que D241 a corrigé juste au-dessus : *on ne demande pas de comparer ce
-> qu'on ne montre pas, on demande de signer.* La correction a été faite pour la déclaration et
-> **pas** pour l'interdit, dans le même écran, le même jour.
+**Et le colis se remet ouvert, ce que personne ne disait à celui qui l'emballe.** Les cinq
+vérifications le présupposent (« j'ai vu et identifié chaque article ») ; mesuré sur les deux
+fronts, FR et EN : zéro consigne. Deux phrases désormais, aux deux bouts du rendez-vous — **pas
+une sixième case** : la checklist est validée 5/5 côté serveur.
 
-### Ce qui reste à MESURER avant d'écrire une ligne
+> ⚠️ **Correction de mon audit d'hier soir.** Le § 4 précédent écrivait que la liste
+> « n'existe NULLE PART dans le mobile ». **C'était faux** : j'avais mesuré `src/lib` et
+> `src/constants`, et conclu sur l'application entière. Elle existait — en neuf endroits, ce
+> qui est un défaut d'une autre nature et finalement plus grave. *Une mesure partielle
+> annoncée comme générale est une erreur, pas une approximation.*
 
-Trois exigences du point ne sont **pas encore vérifiées**, et elles sont écrites ici pour ne
-pas être confondues avec les lignes ✅ ci-dessus :
+### 4.2 Ce qui attend TON arbitrage
 
-1. **« colis non scellé »** — rien ne dit encore si l'écran l'exige ou l'explique ;
-2. **« confirmation des deux parties »** — a priori seul le Voyageur confirme, **à vérifier
-   dans la machine à états du serveur**, pas dans l'écran ;
-3. **« utilisable debout, à une main »** — aucune mesure n'existe, là où la remise a désormais
-   son budget (`hauteur-de-la-remise.ts`). La question n'est pas la même : la remise ne doit
-   pas DÉFILER, la prise en charge a six sections et défilera — ce qui se mesure ici, c'est
-   **l'atteinte du pouce**, pas le débordement.
+**R15.6 demande une « confirmation des deux parties ». Elle n'existe pas** : la transition
+`pickup` porte `actor: "CARRIER"`, et l'Expéditeur n'est que `NOTIFY_SHIPPER`. L'ajouter est un
+**changement de la machine à états** — nouvel état ou nouvelle transition, serveur plus les deux
+fronts. *On ne modifie jamais une règle métier sans le signaler.*
 
-### Contrainte de branche
+Trois lectures possibles, et c'est toi qui tranches :
 
-`feat/r15-6-la-prise-en-charge` doit être **empilée sur `feat/r15-5-la-remise-refondue`** tant
-que #603 n'est pas fusionnée : `photo-shelf.tsx` y change de signature, et `pickup.tsx` consomme
-déjà le nouveau contrat. Une branche partie de `dev` ne compilerait pas — et surtout, elle
-**reviendrait en arrière** sur les fichiers communs (§ 7).
+| | ce que ça voudrait dire |
+|---|---|
+| **a** | on garde l'état actuel : le Voyageur confirme, l'Expéditeur est notifié et reçoit le code de livraison — ce qui est déjà une forme de contre-signature |
+| **b** | l'Expéditeur doit confirmer à son tour, et le colis n'est « pris en charge » qu'ensuite — plus sûr, mais il bloque le départ si l'Expéditeur ne répond pas |
+| **c** | l'Expéditeur peut **contester** dans une fenêtre courte après la prise en charge, sans bloquer |
 
 ## 5. Ce que l'utilisateur doit faire lui-même
 
@@ -200,6 +207,20 @@ R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jou
 - **Lire le `.d.ts` installé coûte trente secondes ; deviner coûte deux fichiers.** La paire
   `xxx.tsx` / `xxx.android.tsx` prévue pour la feuille de choix était inutile : la
   bibliothèque absorbait déjà la différence.
+- **Une mesure partielle annoncée comme générale est une erreur, pas une approximation.**
+  L'audit d'hier soir disait « la liste n'existe nulle part dans le mobile » après avoir
+  mesuré `src/lib` et `src/constants`. Elle existait, en neuf endroits.
+- **Un commentaire peut promettre une garde qui n'existe pas ENCORE**, et ça se lit comme un
+  husk six mois plus tard. L'en-tête du module annonçait « une fiche compare les deux copies »
+  avant que la fiche soit écrite ; c'est le recensement du site qui l'a dit en rougissant.
+- **Un diff de Jest compte des LIGNES, pas des éléments.** « Received + 3 » sur un tableau
+  d'un seul élément, ce sont les trois lignes du formatage — j'ai conclu « trois fichiers » et
+  il y en avait un. *On imprime, on ne déduit pas d'un compte de lignes.*
+- **Sur ce Mac, `nx run-many --target=test --all` fait rougir deux suites `deal-service`**
+  (`deal-transport.service.spec.ts` monte à 56 s). Mesuré **deux fois**, et **819/819 vertes
+  en lançant le projet seul** : c'est la contention de la machine, pas une régression. La CI
+  lance projet par projet et ne la voit pas. *Un échec qui ne se reproduit pas seul se nomme
+  avant d'être cru.*
 
 ## 8. La règle de suivi, et elle a tenu
 
