@@ -94,7 +94,7 @@ const fr: SettlementEmailDictionary = {
           p.reminderNumber === 2 ? "C'est le dernier rappel — après, on ne t'en parle plus." : "On te le rappellera une seule fois de plus.",
         ],
         cta: { label: `Noter ${other}`, url: p.rateUrl },
-        reason: "Tu reçois cet email parce qu'un deal Yamba terminé attend ta note (deux rappels au plus).",
+        reason: "Tu reçois cet e-mail parce qu'un deal Yamba terminé attend ta note (deux rappels au plus).",
       },
     };
   },
@@ -112,7 +112,7 @@ const fr: SettlementEmailDictionary = {
         ],
         cta: { label: "Ouvrir mon suivi", url: p.ctaUrl },
         footnotes: ["Les autres étapes du voyage restent dans tes notifications, sans email."],
-        reason: "Tu reçois cet email parce que le Voyageur de ton envoi Yamba vient d'arriver à destination.",
+        reason: "Tu reçois cet e-mail parce que le Voyageur de ton envoi Yamba vient d'arriver à destination.",
       },
     };
   },
@@ -132,7 +132,7 @@ const fr: SettlementEmailDictionary = {
         ],
         cta: { label: `Noter ${carrier}`, url: p.rateUrl },
         footnotes: ["Une note prend 30 secondes et aide les autres Expéditeurs à choisir. Elle reste secrète jusqu'à ce que vous ayez noté tous les deux, ou 14 jours."],
-        reason: "Tu reçois cet email parce que ton envoi Yamba vient d'être clôturé.",
+        reason: "Tu reçois cet e-mail parce que ton envoi Yamba vient d'être clôturé.",
       },
     };
   },
@@ -153,7 +153,7 @@ const fr: SettlementEmailDictionary = {
         ],
         cta: { label: "Voir le deal", url: p.ctaUrl },
         footnotes: ["Le détail de tes versements est disponible dans ton espace de paiement Stripe."],
-        reason: "Tu reçois cet email parce qu'un versement Yamba vient d'être émis vers ton compte.",
+        reason: "Tu reçois cet e-mail parce qu'un versement Yamba vient d'être émis vers ton compte.",
       },
     };
   },
@@ -172,7 +172,7 @@ const fr: SettlementEmailDictionary = {
         notice: { tone: "info", text: `Dossier ${p.ticketNumber} — un signalement est définitif : il ne peut plus être modifié.` },
         cta: { label: "Voir mon envoi", url: p.ctaUrl },
         footnotes: [`Une question sur ton dossier ? Écris-nous à ${p.supportEmail} en rappelant le numéro ${p.ticketNumber}.`],
-        reason: "Tu reçois cet email parce que tu as ouvert un signalement sur un envoi Yamba.",
+        reason: "Tu reçois cet e-mail parce que tu as ouvert un signalement sur un envoi Yamba.",
       },
     };
   },
@@ -193,7 +193,7 @@ const fr: SettlementEmailDictionary = {
         notice: { tone: "info", text: `Dossier ${p.ticketNumber} — garde ce numéro pour nos échanges.` },
         cta: { label: "Donner ma version", url: p.ctaUrl },
         footnotes: [`Tu peux nous écrire dès maintenant à ${p.supportEmail} en rappelant le numéro ${p.ticketNumber}.`],
-        reason: "Tu reçois cet email parce qu'un signalement concerne un transport que tu as effectué avec Yamba.",
+        reason: "Tu reçois cet e-mail parce qu'un signalement concerne un transport que tu as effectué avec Yamba.",
       },
     };
   },
@@ -226,7 +226,7 @@ const fr: SettlementEmailDictionary = {
         ],
         notice: { tone: "info", text: `Désaccord ? Une médiation conventionnelle est possible : écris-nous à ${p.supportEmail}${p.ticketNumber ? ` en rappelant ${p.ticketNumber}` : ""}.` },
         cta: { label: "Voir l'envoi", url: p.ctaUrl },
-        reason: "Tu reçois cet email parce qu'une médiation Yamba concernant ton envoi vient d'être tranchée.",
+        reason: "Tu reçois cet e-mail parce qu'une médiation Yamba concernant ton envoi vient d'être tranchée.",
       },
     };
   },
@@ -256,7 +256,7 @@ const fr: SettlementEmailDictionary = {
         ],
         notice: { tone: "info", text: `Désaccord ? Une médiation conventionnelle est possible : écris-nous à ${p.supportEmail}${p.ticketNumber ? ` en rappelant ${p.ticketNumber}` : ""}.` },
         cta: { label: "Voir le deal", url: p.ctaUrl },
-        reason: "Tu reçois cet email parce qu'une médiation Yamba concernant ton transport vient d'être tranchée.",
+        reason: "Tu reçois cet e-mail parce qu'une médiation Yamba concernant ton transport vient d'être tranchée.",
       },
     };
   },
@@ -274,7 +274,7 @@ const fr: SettlementEmailDictionary = {
         ],
         cta: { label: "Vérifier ma livraison", url: p.ctaUrl },
         footnotes: ["Conseil : demande au destinataire d'ouvrir le colis avant de confirmer."],
-        reason: "Tu reçois cet email parce que la période de vérification de ton envoi Yamba se termine demain.",
+        reason: "Tu reçois cet e-mail parce que la période de vérification de ton envoi Yamba se termine demain.",
       },
     };
   },

@@ -24,7 +24,7 @@ const fr: MessagingEmailDictionary = {
       paragraphs: [`${p.counterpartFirstName} t'a envoyé un message à propos du trajet ${p.route}. Pour organiser la remise du colis, réponds directement dans l'application.`],
       cta: { label: "Lire le message", url: p.conversationUrl },
       footnotes: ["Le code de livraison se donne en main propre, jamais par écrit."],
-      reason: "Tu reçois cet email parce qu'un message Yamba est resté sans lecture pendant quinze minutes. Au plus un rappel par heure et par conversation.",
+      reason: "Tu reçois cet e-mail parce qu'un message Yamba est resté sans lecture pendant quinze minutes. Au plus un rappel par heure et par conversation.",
     },
   }),
 };
