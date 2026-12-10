@@ -85,7 +85,7 @@ Colonnes de suivi à tenir à jour pour chaque point : **iOS · Android · Web �
 - R04.4 **Délais** (serveur = seule source de vérité, UTC, centralisés en configuration) : validité 10 min ; usage unique ; un renvoi invalide le code précédent ; délai de renvoi 60 s puis progressif (60 s → 2 min → 5 min), plafond 5 codes / heure / e-mail ; 5 essais puis blocage temporaire 15 min (progressif, jamais définitif) ; pas de tolérance après `expiresAt` ; purge automatique des codes expirés.
 - R04.5 UX des délais : durée indiquée dans l'e-mail ; compte à rebours calculé depuis `expiresAt` ; « Renvoyer dans 0:45 » ; « Ce code a expiré » + « Recevoir un nouveau code » ; « Trop de tentatives. Réessayez dans X min » ; essais restants ; recalcul au retour d'arrière-plan ; reprise de l'écran du code si encore valide.
 - R04.6 Durées de session définies (access token, refresh, inactivité) et comportement à l'expiration.
-- R04.7 E-mail transactionnel sobre et traduit, sans lien de connexion cliquable ; liste des réglages DNS à faire (SPF, DKIM, DMARC).
+- R04.7 E-mail transactionnel sobre et traduit, sans lien de connexion cliquable ; liste des réglages DNS à faire (SPF, DKIM, DMARC). **Et aucun code dans l'objet ni dans le préheader — voir R19.1**, qui généralise la règle à TOUS les codes de l'app. *(Note de suivi, 10/12/2026 : la demande disait « remplacer dans R04.7 l'option “code dans l'objet ou le préheader si compatible avec la sécurité” ». Cette tournure **n'a jamais existé** dans ce fichier — le mot « préheader » n'y apparaissait nulle part. Il n'y avait donc rien à remplacer : la règle est AJOUTÉE, et R04.7 la renvoie. Écrit plutôt que tu, parce qu'un point corrigé en silence laisse croire qu'un défaut existait.)*
 - R04.8 Écrans natifs : clavier e-mail, champ OTP 6 cases, collage, validation automatique, remplissage automatique (`oneTimeCode` iOS, Autofill Android, `one-time-code` web), « Modifier l'e-mail », « Ouvrir l'app Mail », haptique d'erreur.
 - R04.9 Tests avec horloge simulée (9:59 valide / 10:01 refusé, renvoi, blocage / déblocage, purge, arrière-plan, décalage d'horloge).
 
@@ -236,6 +236,73 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
 | **R18** session vivante au rechargement | recharger l'app, fermer/rouvrir, revenir après une longue mise en arrière-plan | **jamais l'écran de connexion** si la session est vivante — et le refus immédiat si elle est morte (**R18.1 non joué**, gestes 40-47 du cahier) |
 
+## R19 — Audit et correction des e-mails transactionnels
+
+> **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
+> l'écran de connexion s'affiche alors que la session est vivante », livré par #601, D256/D257).
+> *Ne jamais supprimer ni réaffecter un point du backlog.*
+>
+> **Constats de l'utilisateur, 10/12/2026** : ① des balises `<span>` apparaissent **en clair**
+> dans le texte de certains e-mails reçus ; ② nouvelle règle de sécurité, ci-dessous.
+
+- R19.1 **AUCUN code dans l'objet d'un e-mail, ni dans le préheader** (le texte d'aperçu, qui
+  s'affiche aussi dans les notifications et **sur l'écran verrouillé**). Concerne **tous** les
+  codes : connexion, vérification, livraison, réinitialisation, et tout code à usage unique. Le
+  code n'apparaît **que dans le corps**, avec sa durée de validité et la mention « si tu n'es
+  pas à l'origine de cette demande, ignore cet e-mail ». Ni le code ni sa durée ne changent —
+  **seulement l'endroit où il apparaît**.
+- R19.2 **Inventaire de TOUS les e-mails** que l'app peut envoyer (tâches planifiées et
+  webhooks compris) : déclencheur, gabarit, langues, objet, préheader, variables injectées,
+  présence d'une version texte en plus du HTML.
+- R19.3 **Cause racine des balises en clair**, avec les fichiers : traductions contenant du HTML
+  et échappées à l'injection · valeurs déjà formatées en HTML injectées dans un gabarit qui les
+  échappe · version texte dérivée du HTML sans retirer les balises · objet ou préheader
+  contenant du HTML · gabarits divergents selon la langue ou le type.
+- R19.4 **Correction SANS désactiver l'échappement globalement.** Les données saisies par les
+  membres (noms, messages, descriptions, adresses) restent **toujours** échappées — une
+  injection HTML dans un e-mail est une faille. Seul le balisage de mise en forme **contrôlé par
+  l'app** peut être rendu, par une solution propre (balises riches de la bibliothèque i18n,
+  composants de gabarit).
+- R19.5 **Mise en page commune** partagée par tous les gabarits : layout, en-tête, pied de page,
+  styles.
+- R19.6 **Contenu à jour avec les règles métier** : commission, escrow, libération des fonds,
+  **le code de livraison n'est jamais communiqué au Voyageur** ; libellés cohérents avec l'app
+  (« e-mail », noms des pages et onglets actuels) ; majuscule initiale des noms et prénoms
+  (utilitaire partagé, R07.5) ; même tutoiement que l'app.
+- R19.7 **Traductions** : chaque e-mail dans toutes les langues, envoyé dans la langue préférée
+  du destinataire, aucun texte en dur, aucune clé affichée telle quelle (`email.booking.title`),
+  aucune variable vide ou non remplacée (`{{firstName}}`, `undefined`, `null`).
+- R19.8 **Format** : version HTML **et** version texte propre pour chaque e-mail ; objet clair
+  et court ; préheader utile et **sans code** ; dates et heures au fuseau et au format du
+  destinataire ; montants avec la bonne devise.
+- R19.9 **Rendu** : Gmail, Apple Mail, Outlook (web et bureau), mobile ; thèmes clair **et
+  sombre** des clients ; largeur adaptée ; boutons à zone cliquable suffisante ; images avec
+  texte alternatif et **rendu correct si les images sont bloquées**.
+- R19.10 **Liens** : tous fonctionnels, vers le bon environnement (**jamais `localhost` en
+  production**), ouvrant l'app par liens universels / App Links quand c'est prévu.
+- R19.11 **Sécurité et confidentialité** : R19.1 ; aucun code de connexion dans un lien
+  cliquable (R04.7) ; aucun secret ni jeton exposé inutilement ; **aucune donnée personnelle
+  superflue** (l'adresse précise d'un lieu d'échange avant réservation acceptée, par exemple) ;
+  expéditeur et adresse de réponse corrects.
+- R19.12 **Délivrabilité** : rappeler ce qui doit être configuré côté domaine (SPF, DKIM,
+  DMARC) et **signaler ce qui manque**.
+- R19.13 **Tests automatisés pour chaque e-mail, dans chaque langue** : rendu HTML et texte ·
+  **aucune balise visible** dans la version texte ni dans l'objet · **aucun code ni variable de
+  code dans l'objet ni le préheader** · aucune variable non remplacée, aucune clé brute ·
+  **échappement des données du membre** (essai avec un nom contenant `<script>` ou `<span>`).
+- R19.14 **Prévisualisation locale** de tous les e-mails, **sans envoi réel** (page de
+  prévisualisation en développement seulement, ou outil existant).
+- R19.15 **Checklist de recette manuelle** : envoi de chaque e-mail vers une boîte de test,
+  vérification sur Gmail, Apple Mail et Outlook, clair et sombre, dans chaque langue, **y
+  compris l'aperçu de notification sur téléphone — aucun code visible**.
+
+**Contrainte permanente** : aucun e-mail réel vers de vrais membres pendant les essais —
+adresses de test ou service de capture (Mailpit, § 1 quater du HANDOFF).
+
+**Livrables attendus** : un rapport d'audit (tableau par e-mail), puis **quatre PR petites et
+indépendantes** — ① cause racine + mise en page commune, ② objets et préheaders sans code,
+③ contenu et traductions, ④ tests et prévisualisation.
+
 ## Ordre de priorité recommandé pour la suite
 
 1. **R00** (P0 sécurité de session) et **R09** (reconnexion).
@@ -316,6 +383,7 @@ Captures : `context/captures/5-12/prix-kilos/` (dont `Screenshot 2026-12-05 at 1
 | **R17.1** icône active en sombre | 🔵 | 🔵 | 🔵 | ➖ | #590 (D249) | ✅ 214 fiches | recette non jouée |
 | **R17.2** icônes Accueil / Messages | 🔵 | 🔵 | 🔵 | ➖ | #590 (D249) | ✅ | recette non jouée |
 | **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
+| **R19** audit des e-mails | ⬜ | ⬜ | ⬜ | ⬜ | — | ⬜ | **INSCRIT AVANT TOUTE LIGNE DE CODE** (10/12). Deux constats : des balises `<span>` **en clair** dans le texte reçu, et une règle neuve — **aucun code dans l'objet ni le préheader** (R19.1), parce qu'un préheader s'affiche sur l'**écran verrouillé**. 15 sous-points : inventaire, cause racine, correction **sans désactiver l'échappement**, mise en page commune, contenu/traductions/format/rendu/liens/sécurité/délivrabilité, tests par e-mail et par langue, prévisualisation locale, checklist de recette |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -562,3 +630,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-10 | **Dette nommée** | `leaflet` est installé à la racine et **importé par zéro fichier**. Non retiré : une modification de dépendance appartient à un `chore/deps`, jamais à une PR de fonctionnalité. R14.3 promet toujours une « carte de prévisualisation native » |
 | 2026-12-10 | D265 (#613) | **Quatre points pris d'un bloc, et TROIS se closent sans une ligne de produit.** R02.C3 : l'exemple du point était **périmé** (le mobile a déjà fusionné) — inventaire produit et joué par la CI, un seul vrai doublon trouvé et **il était mort**. R07.3 : quatre tournures pour un concept, comptées, ramenées à deux. R02.C2 et R12.8 : **vérifiés tenus**. *Un point vérifié et clos vaut un point corrigé* |
 | 2026-12-10 | **Arbitrage en attente** | **Le site doit-il fusionner Favoris / Alertes / Voyageurs comme le téléphone l'a fait ?** Une barre latérale de bureau peut porter trois entrées là où un écran de téléphone ne le peut pas. *Deux fronts qui divergent ne sont pas forcément deux fronts dont l'un a tort* |
+| 2026-12-10 | **R19 inscrit** | Audit et correction des e-mails, **ajouté au backlog avant toute ligne de code**. **Pris sous R19 et non R18** : `R18` et `R18.1` sont déjà attribués (session vivante au rechargement, #601) — *on ne réaffecte jamais un identifiant*. Et la tournure que la demande voulait remplacer dans R04.7 (« code dans l'objet ou le préheader si compatible avec la sécurité ») **n'a jamais existé** : le mot « préheader » n'apparaissait nulle part. La règle est donc AJOUTÉE, pas substituée, et R04.7 la renvoie |
