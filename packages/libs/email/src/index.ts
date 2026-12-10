@@ -14,7 +14,9 @@
  * mockent le module sans jamais toucher au réseau.
  */
 import { createEmailProviderFromEnv, type EmailProvider, type SendResult } from "./provider";
+import { texteDepuisContenu, texteDepuisHtml } from "./texte"; // D267
 export * from "./provider";
+export * from "./texte"; // D267 — la version text/plain
 export * from "./webhook";
 export * from "./recipient"; // D35 4A — ANO-ADM-10 / 11 : une seule règle de destinataire joignable
 import ejs from "ejs";
@@ -62,7 +64,13 @@ export type TemplatedEmail = {
 export async function sendTemplatedEmail(email: TemplatedEmail & { tags?: Record<string, string>; idempotencyKey?: string }): Promise<SendResult> {
   const templatePath = path.join(email.templatesDir, `${email.template}.ejs`);
   const html = await ejs.renderFile(templatePath, email.data, { async: true });
-  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html, tags: { template: email.template, ...(email.tags ?? {}) }, idempotencyKey: email.idempotencyKey });
+  // **D267 — chemin HÉRITÉ : le texte se dérive du HTML, faute de mieux.** Ces
+  // quinze gabarits n'ont pas de contenu structuré ; `texteDepuisHtml` retire les
+  // balises PUIS décode les entités — jamais l'inverse, qui transformerait un
+  // `&lt;span&gt;` écrit par un membre en balise à retirer. Dette nommée : ils
+  // n'auront une vraie version texte qu'en migrant vers le gabarit commun (R19.5).
+  const text = texteDepuisHtml(String(html));
+  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html: String(html), text, tags: { template: email.template, ...(email.tags ?? {}) }, idempotencyKey: email.idempotencyKey });
 }
 
 /**
@@ -118,5 +126,10 @@ export function layoutInlineImages(): InlineImage[] {
 /** Envoie un email rendu par le gabarit partagé. */
 export async function sendTransactionalEmail(email: TransactionalEmail): Promise<SendResult> {
   const html = renderTransactionalEmail(email);
-  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html, tags: email.tags, idempotencyKey: email.idempotencyKey, inlineImages: layoutInlineImages() });
+  // **D267 — le texte vient du CONTENU, jamais du HTML.** `EmailContent` porte
+  // déjà le titre, les paragraphes, le code, l'encadré, le bouton et le pied :
+  // la version texte en découle sans qu'aucune balise n'existe jamais. Il n'y a
+  // donc rien à nettoyer, et rien qui puisse passer au travers d'un nettoyage.
+  const text = texteDepuisContenu(email.content);
+  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html, text, tags: email.tags, idempotencyKey: email.idempotencyKey, inlineImages: layoutInlineImages() });
 }

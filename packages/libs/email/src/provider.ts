@@ -31,6 +31,17 @@ export type OutgoingEmail = {
   from: string;
   subject: string;
   html: string;
+  /**
+   * **D267 — la partie `text/plain`, et elle n'existait pas.** Sans elle, chaque
+   * client se fabrique son propre repli — pour la liste de messages, la
+   * recherche, et surtout **l'aperçu de notification**. Ces dérivations sont
+   * crues et varient d'un client à l'autre.
+   *
+   * Optionnelle dans le type, **obligatoire en pratique** : les deux fonctions
+   * d'envoi la calculent toujours. Le rester permet à un appelant d'essai de
+   * ne poser que le HTML sans casser.
+   */
+  text?: string;
   /** Étiquettes de rapprochement (jamais de donnée personnelle) : template, service. */
   tags?: Record<string, string>;
   /** Clé d'idempotence : un même envoi rejoué ne part pas deux fois (Resend). */
@@ -66,6 +77,7 @@ export class ResendEmailProvider implements EmailProvider {
       to: [e.to],
       subject: e.subject,
       html: e.html,
+      ...(e.text ? { text: e.text } : {}),
       ...(e.tags ? { tags: Object.entries(e.tags).map(([name, value]) => ({ name, value: String(value).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256) })) } : {}),
       // D94 : `content_id` en SNAKE. Le SDK JavaScript de Resend expose
       // `contentId` et le convertit avant l'appel ; ici on poste le JSON brut
@@ -127,6 +139,7 @@ export class SmtpEmailProvider implements EmailProvider {
         to: e.to,
         subject: e.subject,
         html: e.html,
+        ...(e.text ? { text: e.text } : {}),
         ...(attachments.length ? { attachments } : {}),
       })) as { messageId?: string };
       return { provider: "SMTP", providerMessageId: info?.messageId ?? null };

@@ -41800,3 +41800,114 @@ masqué **tout en tête du document**. La recherche trouvait l'aperçu.
 - `apps/auth-service/src/emails/otp-emails.spec.ts` — la fiche retournée, avec son histoire.
 - `packages/libs/email/src/layout.ts` — le gabarit commun : **21 interpolations échappées, zéro
   brute**. C'est ce qui protège les e-mails d'une injection HTML par un nom de membre.
+
+---
+
+# D267 — L'ordre de deux `replace`, et le détecteur qui accuse à tort
+
+## 1. Le problème, en une phrase
+
+Aucun e-mail n'avait de partie `text/plain` — et le champ n'existait même pas dans le contrat
+d'envoi.
+
+## 2. Chercher le défaut dans le CONTRAT, pas dans les gabarits
+
+Devant « des balises apparaissent en clair », le réflexe est d'ouvrir les gabarits. Quinze
+fichiers EJS, un gabarit commun de 163 lignes : des heures de lecture.
+
+Le contrat tient en sept lignes :
+
+```ts
+export type OutgoingEmail = { to; from; subject; html; tags?; idempotencyKey?; inlineImages? };
+```
+
+**Pas de `text`.** Un appelant ne *pouvait pas* en poser une, même en le voulant.
+
+> **Quand un comportement manque partout, cherchez le champ qui manque — pas le fichier qui
+> se trompe.**
+
+## 3. Dériver du contenu, pas du rendu
+
+Deux façons de fabriquer un texte :
+
+| | |
+|---|---|
+| depuis le **HTML** | il faut retirer les balises, décoder les entités, supprimer le CSS… et espérer n'avoir rien oublié |
+| depuis le **contenu** | aucune balise n'a jamais existé |
+
+La seconde n'est pas « plus propre », elle est **d'une autre nature** : il n'y a pas de
+nettoyage, donc pas de nettoyage incomplet.
+
+```ts
+export function texteDepuisContenu(content: EmailContent): string {
+  const blocs = [content.title, content.greeting, ...content.paragraphs];
+  if (content.code) blocs.push(`${content.code.label} : ${content.code.value}`);
+  if (content.cta)  blocs.push(`${content.cta.label} : ${content.cta.url}`);
+  …
+}
+```
+
+## 4. L'ordre de deux `replace` décide du sort d'une donnée
+
+C'est la ligne la plus subtile du lot. Un membre tape `<span>coucou</span>` dans son nom ; EJS
+l'échappe en `&lt;span&gt;coucou&lt;/span&gt;` — correct, c'est ce qui protège le HTML.
+
+| ordre | résultat |
+|---|---|
+| **retirer les balises, PUIS décoder** | `<span>coucou</span>` — la saisie du membre, **intacte**, inerte en texte brut |
+| décoder, PUIS retirer | `coucou` — **la saisie du membre amputée**, en silence |
+
+> **Décoder avant de retirer transforme une donnée en balisage.**
+
+## 5. Un contre-essai VERT est un trou, pas une bonne nouvelle
+
+J'ai inversé ces deux étapes pour vérifier que la fiche attrapait le défaut. **Les quatorze
+fiches sont restées vertes.** Le commentaire de la fonction expliquait pourtant l'ordre et sa
+raison.
+
+> *Une règle expliquée dans un commentaire et gardée par personne n'est pas une règle, c'est un
+> souhait.*
+
+Trois fiches ont été écrites pour la garder — dont celle qui exige qu'un chevron tapé par un
+membre **survive** au nettoyage. Le contre-essai rougit désormais.
+
+## 6. Un détecteur incomplet accuse le produit de ses propres manques
+
+Le premier jet signalait « undefined » dans quatre e-mails. C'était crédible : des variables
+non remplacées, exactement ce que R19.7 traque.
+
+**C'était faux.** Mon jeu d'essai ne passait pas `attemptCount`, `whenText`, `appUrl`,
+`newEmailMasked` — les vrais noms des paramètres.
+
+> **Un détecteur dont l'entrée est incomplète signale ses propres manques comme des défauts du
+> produit.** C'est la pire sorte de faux positif, parce qu'elle est crédible.
+
+Le remède n'est pas « faire attention », c'est une **structure** :
+
+```ts
+// Les paramètres que chaque entrée DÉSTRUCTURE, lus dans la source.
+for (const m of source.matchAll(/\n  ([a-zA-Z]+): \(\{([^}]*)\}\) =>/g)) { … }
+expect(manquants).toEqual([]);
+```
+
+Il a trouvé **cinq** manques de plus, que je n'avais pas vus.
+
+## 7. Et le contrôle qui conclut, après un paquet partagé
+
+`packages/libs/email` est importé par les cinq services. Un typecheck vert ne prouve pas qu'ils
+démarrent :
+
+```sh
+bash scripts/smoke-services.sh      # 6 / 6 ✅
+```
+
+> *Un build vert n'est pas un service qui démarre* — la leçon de la migration TypeScript 6, qui
+> vaut pour tout changement de paquet partagé.
+
+## 8. Pour aller plus loin
+
+- `packages/libs/email/src/texte.ts` — les deux fonctions, et le commentaire sur l'ordre.
+- `apps/auth-service/src/emails/version-texte.spec.ts` — les 17 fiches, dont le bloc ⓪ qui
+  garde le jeu d'essai lui-même.
+- `packages/libs/email/src/layout.ts` — 21 interpolations échappées, **zéro brute** : ce qui
+  protège les e-mails d'une injection par un nom de membre.

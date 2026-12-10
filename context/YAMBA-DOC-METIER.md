@@ -18263,3 +18263,61 @@ un changement de doctrine, et il est écrit comme tel.
 
 **Rien de la sécurité du code** : ni sa longueur, ni son tirage, ni sa durée (10 minutes), ni
 le nombre d'essais, ni le blocage. Seulement **l'endroit où il s'affiche**.
+
+---
+
+# D267 — Chaque e-mail a enfin une version texte (R19.3 / R19.8) — 10/12/2026
+
+## Le besoin
+
+Un e-mail se lit rarement dans un seul contexte : la liste de messages, la recherche, le mode
+texte d'un client, et surtout **l'aperçu de notification** sur un téléphone.
+
+Tous ces contextes utilisent la partie **`text/plain`** d'un message. **Yamba n'en envoyait
+aucune** : les trois fournisseurs expédiaient du HTML seul. Chaque client devait donc
+s'en fabriquer une — chacun à sa façon, plus ou moins proprement. C'est l'explication la plus
+solide du constat « des balises en clair dans **certains** e-mails ».
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-267-1** | Tout e-mail part avec une version **HTML** et une version **texte**. | Le client n'a plus à en inventer une. |
+| **RG-267-2** | La version texte est construite depuis le **contenu structuré**, jamais depuis le HTML. | Aucune balise n'existe jamais, donc aucune ne peut fuir. |
+| **RG-267-3** | Elle garde le **code**, sa **durée** et l'**adresse** de chaque bouton. | En texte brut, un libellé de bouton sans son URL est un cul-de-sac. |
+| **RG-267-4** | Elle ne contient ni balise, ni clé de traduction, ni variable non remplacée. | Ce sont les quatre formes que R19.7 nomme. |
+| **RG-267-5** | Les données saisies par un membre restent **échappées dans le HTML** et **intactes dans le texte**. | Un correctif de rendu qui ouvre une injection est une régression. |
+
+## Ce que la mesure a éliminé
+
+Le cadrage listait cinq causes possibles aux balises en clair. **Quatre sont écartées par la
+mesure** :
+
+| piste | verdict |
+|---|---|
+| le gabarit commun échappe du balisage | **26 e-mails rendus, zéro entité de balise** |
+| des textes contiennent du HTML | aucun, dans tous les services |
+| les gabarits EJS | leur balisage est **dans** le gabarit, les valeurs échappées — correct |
+| objet ou préheader contenant du HTML | aucun |
+| **la version texte dérivée du HTML** | **il n'y avait pas de version texte du tout** |
+
+**La cause n'est pas prouvée sur l'e-mail reçu**, qui n'a pas encore été produit. Elle est la
+seule hypothèse non éliminée, et la correction vaut de toute façon.
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | recevoir n'importe quel e-mail, l'afficher en mode texte | un texte lisible, **aucune balise** |
+| 2 | regarder l'aperçu de notification | du texte, pas du balisage |
+| 3 | un e-mail à code, en texte | le code, sa durée, l'avertissement |
+| 4 | un e-mail à bouton, en texte | le libellé **et l'adresse** |
+| 5 | un membre dont le nom contient `<span>` | aucune balise active dans le HTML, son texte intact en texte brut |
+
+## Ce que ce lot ne change pas
+
+Aucun contenu, aucun objet, aucune règle métier. **Un canal est ajouté**, rien n'est retiré.
+
+**Dette nommée** : les quinze gabarits hérités (notification ×12, trip ×3) n'ont pas de contenu
+structuré — leur texte est dérivé de leur HTML, ce qui marche mais reste un pis-aller. Ils
+n'auront une vraie version texte qu'en migrant vers la mise en page commune (R19.5).
