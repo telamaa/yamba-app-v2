@@ -23,6 +23,7 @@ import messagingEn from '../../messages/en/messaging.json';
 import notificationsEn from '../../messages/en/notifications.json';
 import myShipmentsEn from '../../messages/en/myShipments.json';
 import deliverEn from '../../messages/en/deliver.json';
+import interditsEn from '../../messages/en/interdits.json';
 import pickupEn from '../../messages/en/pickup.json';
 import myTripsEn from '../../messages/en/myTrips.json';
 import publishEn from '../../messages/en/publish.json';
@@ -46,6 +47,7 @@ import messagingFr from '../../messages/fr/messaging.json';
 import notificationsFr from '../../messages/fr/notifications.json';
 import myShipmentsFr from '../../messages/fr/myShipments.json';
 import deliverFr from '../../messages/fr/deliver.json';
+import interditsFr from '../../messages/fr/interdits.json';
 import pickupFr from '../../messages/fr/pickup.json';
 import myTripsFr from '../../messages/fr/myTrips.json';
 import publishFr from '../../messages/fr/publish.json';
@@ -72,6 +74,7 @@ export const MESSAGES = {
     notifications: notificationsFr,
     myShipments: myShipmentsFr,
     deliver: deliverFr,
+    interdits: interditsFr,
     pickup: pickupFr,
     myTrips: myTripsFr,
     publish: publishFr,
@@ -97,6 +100,7 @@ export const MESSAGES = {
     notifications: notificationsEn,
     myShipments: myShipmentsEn,
     deliver: deliverEn,
+    interdits: interditsEn,
     pickup: pickupEn,
     myTrips: myTripsEn,
     publish: publishEn,

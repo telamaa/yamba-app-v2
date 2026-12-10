@@ -13,6 +13,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     dashboard,
     carrier,
     search,
+    interdits, // D259 — ce qui ne voyage pas, source unique
     tripDetail,
     userProfile,
     savedRoutes,
@@ -45,6 +46,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     import(`../../messages/${locale}/dashboard.json`),
     import(`../../messages/${locale}/carrier.json`),
     import(`../../messages/${locale}/search.json`),
+    import(`../../messages/${locale}/interdits.json`),
     import(`../../messages/${locale}/trip-detail.json`),
     import(`../../messages/${locale}/user-profile.json`),
     import(`../../messages/${locale}/savedRoutes.json`),
@@ -80,6 +82,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
       dashboard: dashboard.default,
       carrier: carrier.default,
       search: search.default,
+      interdits: interdits.default,
       tripDetail: tripDetail.default,
       userProfile: userProfile.default,
       savedRoutes: savedRoutes.default,

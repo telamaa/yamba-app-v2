@@ -48,6 +48,10 @@ const EXCEPTIONS: Record<string, string> = {
   // cette fiche qui l'a dit, le jour même.
   "aide.ts":
     "Une seule constante, l'adresse du support, comparée à sa jumelle du téléphone par une fiche du harnais mobile (D179 lot 3b) : la couvrir ici serait un doublon de cette comparaison.",
+  // D259 — même forme que `aide.ts`, et la raison est une PROPRIÉTÉ du fichier
+  // (il est identique à l'octet), pas un coût — ce que D109 refuse.
+  "ce-qui-ne-voyage-pas.ts":
+    "Copie OCTET POUR OCTET du module du téléphone, où vingt-quatre fiches éprouvent son comportement et où l'une d'elles compare les deux fichiers : le comportement vérifié là-bas est le même ici, par identité du fichier.",
 };
 
 /** Tous les `.ts` de `src/lib`, hors fiches et déclarations. */

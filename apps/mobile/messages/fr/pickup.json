@@ -7,7 +7,7 @@
   "items": {
     "CONTENT_MATCHES": "Le contenu correspond à ce qui a été déclaré",
     "WEIGHT_OK": "Le poids me semble correspondre à la déclaration ({weight} kg)",
-    "NO_FORBIDDEN": "Aucun produit interdit n'est présent (armes, drogues, contrefaçons…)",
+    "NO_FORBIDDEN": "Aucun produit interdit n'est présent",
     "PACKAGING_OK": "L'emballage est correct et le colis peut voyager sans risque",
     "ITEMS_IDENTIFIED": "J'ai vu et identifié chaque article du colis"
   },

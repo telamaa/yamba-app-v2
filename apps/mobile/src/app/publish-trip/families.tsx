@@ -36,8 +36,10 @@
  *
  * ② « TOUT ACCEPTÉ » NE DIT PAS CE QU'ON ACCEPTE. La ligne nomme désormais ce
  *    qui est transporté et porte le lien vers ce qui est INTERDIT — lequel
- *    existe déjà dans le dépôt (`tripDetail.conditions.prohibited*`), donc on
- *    le lit au lieu d'en écrire une onzième copie.
+ *    existe déjà dans le dépôt, donc on le lit au lieu d'en écrire une
+ *    onzième copie. **D259 : la source qu'il lisait était elle-même une copie,
+ *    plus courte de trois entrées dans l'écran qui la fait signer. Elle vient
+ *    désormais de `lib/ce-qui-ne-voyage-pas.ts`.**
  *
  * ③ « SUPPLÉMENT » N'ÉTAIT PAS COUPÉ PAR SA LARGEUR mais par un `flex: 1` :
  *    les trois pastilles se partageaient le tiers exact de la rangée, soit
@@ -77,6 +79,7 @@ import {
   peutCranerSurcharge,
 } from '@/lib/publish-pricing';
 import { FAMILLES, SURCHARGE_PAR_DEFAUT, type FamilyMode, type ParcelFamily } from '@/lib/publish-trip';
+import { NAMESPACE_DES_INTERDITS, ligneDesInterdits } from '@/lib/ce-qui-ne-voyage-pas';
 
 const MODES_DE_FAMILLE: readonly FamilyMode[] = ['ACCEPT', 'SURCHARGE', 'REFUSE'];
 const CLE_DE_MODE: Record<FamilyMode, string> = {
@@ -92,6 +95,8 @@ export default function PublishFamiliesScreen() {
   // LIT, on n'en écrit pas une onzième copie (même pratique que les familles,
   // lues dans `search.families.*` depuis D102).
   const tTrajet = useTranslations('tripDetail');
+  // D259 — la liste des interdits a sa source, et son dictionnaire.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   const locale = useLocale();
   const tag = intlTagFor(locale);
   const theme = useTheme();
@@ -195,8 +200,11 @@ export default function PublishFamiliesScreen() {
         </ThemedText>
       </Pressable>
       {montreInterdits ? (
+        /* **D259 — le commentaire en tête de ce fichier disait déjà « on le lit
+           au lieu d'en écrire une onzième copie », et il lisait une copie.**
+           La phrase vient maintenant du module, comme partout ailleurs. */
         <ThemedText type="small" themeColor="textSecondary">
-          {tTrajet('conditions.prohibitedDescription')}
+          {ligneDesInterdits(tInterdits)}
         </ThemedText>
       ) : null}
 

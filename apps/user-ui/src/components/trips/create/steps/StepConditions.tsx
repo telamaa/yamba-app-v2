@@ -23,6 +23,12 @@
  */
 
 import React, { useCallback, useEffect, useMemo } from "react";
+import { useTranslations } from "next-intl";
+
+import {
+  NAMESPACE_DES_INTERDITS,
+  ligneDesInterdits,
+} from "@/lib/ce-qui-ne-voyage-pas";
 import type {
   CreateTripCopy,
   Draft,
@@ -85,6 +91,8 @@ export default function StepConditions({
   setDraft: React.Dispatch<React.SetStateAction<Draft>>;
   errors: ValidationErrors;
 }) {
+  // D259 — les interdits ont leur dictionnaire, le même nom sur les deux fronts.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   // La suggestion ne dépend que de 3 champs de l'étape 1 → mémo ciblé
   const suggestion = useMemo(
     () => suggestPricePerKg(draft),
@@ -339,7 +347,10 @@ export default function StepConditions({
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
             {copy.prohibitedLink}
           </summary>
-          <p className="mt-1">{copy.prohibitedList}</p>
+          {/* **D259 — LA NEUVIÈME COPIE, trouvée par le balayage à son premier
+              passage.** Elle vivait dans un fichier de `copy` et non dans un
+              dictionnaire : aucune recherche d'i18n ne la voyait. */}
+          <p className="mt-1">{ligneDesInterdits(tInterdits)}</p>
         </details>
 
         {/* ═══ ▸ Bagage entier — forfait (PRC-04) ═══ */}

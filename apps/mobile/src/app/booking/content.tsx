@@ -35,6 +35,10 @@ import { quoteDraft, validateContentStep } from '@/lib/booking-rules';
 import { choisirDesImages, type SourceDImage } from '@/lib/choix-dimages';
 import { formatPrice } from '@/lib/trip-format';
 import { revenir } from '@/lib/revenir';
+import {
+  CLE_COLIS_OUVERT_EXPEDITEUR,
+  NAMESPACE_DES_INTERDITS,
+} from '@/lib/ce-qui-ne-voyage-pas';
 
 /** Le même plafond que le site (MAX_PHOTOS) : une photo du contenu, une de l'emballage, et de la marge. */
 const MAX_PHOTOS = 5;
@@ -45,6 +49,8 @@ const GOLDEN_RULES_KEYS = ['pack', 'weigh', 'describe', 'prohibited'] as const;
 export default function BookingContentScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
   const t = useTranslations('booking');
+  // D259 — la consigne « colis ouvert », dite là où l'on emballe.
+  const tInterdits = useTranslations(NAMESPACE_DES_INTERDITS);
   const locale = useLocale() as SupportedLocale;
   const theme = useTheme();
   const draft = useBookingDraft();
@@ -284,6 +290,21 @@ export default function BookingContentScreen() {
               </ThemedText>
             </View>
           ))}
+          {/* **D259 — CE QU'ON NE DISAIT À PERSONNE : LE COLIS SE REMET
+              OUVERT.** Mesuré sur les deux fronts, FR et EN : zéro consigne de
+              ce genre adressée à l'Expéditeur. Or la prise en charge demande au
+              Voyageur d'avoir « vu et identifié chaque article ». *On demandait
+              une inspection que rien n'avait rendue possible* — et c'est ici,
+              dans les règles d'or, au moment où l'on pense à son emballage, que
+              la phrase sert. */}
+          <View style={styles.ruleItem}>
+            <ThemedText type="small" themeColor="textSecondary">
+              •
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.ruleText}>
+              {tInterdits(CLE_COLIS_OUVERT_EXPEDITEUR)}
+            </ThemedText>
+          </View>
         </View>
       ) : null}
     </BookingStepFrame>

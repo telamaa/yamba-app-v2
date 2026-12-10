@@ -7,7 +7,7 @@
   "items": {
     "CONTENT_MATCHES": "The contents match what was declared",
     "WEIGHT_OK": "The weight looks consistent with the declaration ({weight} kg)",
-    "NO_FORBIDDEN": "No prohibited item is present (weapons, drugs, counterfeits…)",
+    "NO_FORBIDDEN": "No prohibited item is present",
     "PACKAGING_OK": "The packaging is sound and the parcel can travel safely",
     "ITEMS_IDENTIFIED": "I have seen and identified every item in the parcel"
   },
