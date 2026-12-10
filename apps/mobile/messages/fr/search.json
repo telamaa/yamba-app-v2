@@ -41,7 +41,10 @@
     "lightParcel": "Colis léger (enveloppe, passeport, lunettes…) : facturé {kg, number} kg minimum.",
     "trustSafety": "Confiance et sécurité",
     "families": "Que veux-tu envoyer ?",
-    "presetKg": "{kg, number} kg"
+    "presetKg": "{kg, number} kg",
+    "reinitialiser": "Réinitialiser",
+    "afficherTrajets": "{count, plural, =0 {Aucun trajet} =1 {Afficher 1 trajet} other {Afficher # trajets}}",
+    "afficherTrajetsEnCours": "Afficher les trajets"
   },
   "corridors": {
     "label": "En ce moment",
