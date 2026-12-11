@@ -1549,6 +1549,15 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > devant un `À`. *Un outil de mesure se vérifie sur un cas qu'on connaît avant de lui faire dire
 > quelque chose qu'on ignore.*
 
+> **ET UNE FICHE DU TÉLÉPHONE A REFUSÉ MON TEXTE, ce qui est le dispositif qui fonctionne.**
+> Mon gabarit de prix écrivait `{kg}` nu ; `nombres-dans-la-langue.spec.ts` (D108, harnais
+> **mobile**) balaie les dictionnaires des DEUX fronts et l'a rougi : un gabarit nu échappe à la
+> locale et rendrait « 2.3 » là où le français écrit « 2,3 ». **Le défaut ne se voit pas sur le
+> poids de référence, qui est entier** — *un défaut invisible sur le cas par défaut est un défaut
+> qui attend le premier cas réel*, et le plancher de facturation (D81) vaut 2,3 kg. Corrigé en
+> `{kg, number}`. *Une règle de présentation partagée se garde depuis les deux côtés, ou elle ne se
+> garde pas.*
+
 - R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
   PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et
   les 24 se répartissent entre l'**en-tête** partagé (pastilles « BETA » à **8 px**), le **pied**

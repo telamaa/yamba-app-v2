@@ -5,7 +5,7 @@
     "titreFin": ". Your parcel can travel with them.",
     "sousTitre": "Verified Travelers have room in their luggage.",
     "preuve": "Your payment is held until delivery",
-    "prixDepuis": "From {prix} for {kg} kg, all included",
+    "prixDepuis": "From {prix} for {kg, number} kg, all included",
     "prixAide": "Transport and service fee included. The price shown is the price paid.",
     "voyageur": "Traveling soon?",
     "voyageurAction": "Put your spare kilos to work"

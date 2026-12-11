@@ -5,7 +5,7 @@
     "titreFin": ". Ton colis peut partir avec lui.",
     "sousTitre": "Des Voyageurs vérifiés ont de la place dans leurs bagages.",
     "preuve": "Ton paiement reste bloqué jusqu'à la livraison",
-    "prixDepuis": "À partir de {prix} pour {kg} kg, tout compris",
+    "prixDepuis": "À partir de {prix} pour {kg, number} kg, tout compris",
     "prixAide": "Prix du transport et service inclus. Le prix affiché est le prix payé.",
     "voyageur": "Tu voyages bientôt ?",
     "voyageurAction": "Rentabilise tes kilos libres"

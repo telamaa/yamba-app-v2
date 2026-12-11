@@ -88,6 +88,18 @@ export default function Promesse() {
  * **Le poids est NOMMÉ à côté du prix**, et c'est la leçon de D99 bis : « pour
  * 2 kg, tout compris » se lisait comme un **seuil** (« il me faut 2 kg ? je peux
  * en envoyer moins ? »). *Un prix sans son poids est un piège.*
+ *
+ * **ET IL EST ANNONCÉ COMME UN NOMBRE (`{kg, number}`), pas comme un texte.**
+ * Mon premier jet écrivait `{kg}` nu : une fiche du harnais MOBILE l'a refusé
+ * (`nombres-dans-la-langue.spec.ts`, D108), parce qu'un gabarit nu échappe à la
+ * locale et rendrait « 2.3 » là où le français écrit « 2,3 ». Le défaut ne se
+ * voit PAS sur le poids de référence, qui est entier — *un défaut invisible sur
+ * le cas par défaut est un défaut qui attend le premier cas réel*, et le
+ * plancher de facturation (D81) vaut 2,3 kg.
+ *
+ * Que ce soit une fiche de l'AUTRE front qui l'ait attrapé est le dispositif qui
+ * fonctionne : *une règle de présentation partagée se garde depuis les deux
+ * côtés, ou elle ne se garde pas.*
  */
 export function AncrageDePrix() {
   const t = useTranslations("accueilV2.promesse");
