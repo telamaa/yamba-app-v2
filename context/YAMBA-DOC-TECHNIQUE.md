@@ -44106,6 +44106,106 @@ exige que le jeu d'essai les couvre tous. Il a immédiatement trouvé **cinq** a
 
 ---
 
+# D268 / D269 — Voir les e-mails, et le bloc qui manquait pour les migrer (R19.14 / R19.5) — 10/12/2026
+
+## L'ordre est la décision
+
+R19 annonçait quatre PR, la mise en page commune (R19.5) avant la prévisualisation (R19.14).
+**L'ordre est inversé, délibérément** : R19.5 change le rendu de douze e-mails de production, et
+*un effet d'interface ne se raisonne pas, il se regarde* (D98).
+
+Rien, dans ce dépôt, ne permettait de voir un e-mail sans en envoyer un.
+
+> *Une migration de rendu sans moyen de la regarder est une hypothèse déployée.*
+
+## D268 — la prévisualisation
+
+```sh
+npx tsx scripts/previsualiser-emails.ts
+open tmp/emails/index.html
+```
+
+**28 e-mails**, HTML **et** texte, plus un index. Pas de serveur, pas de route de développement
+à protéger, pas de port à fermer : un script qui **écrit des fichiers**.
+
+| propriété | pourquoi, et comment elle est gardée |
+|---|---|
+| **aucun envoi possible** | aucun fournisseur instancié, aucun transport, aucune connexion — une fiche interdit `getEmailProvider`, `sendTransactionalEmail`, `fetch(`, `createTransport` |
+| **aucun secret lu** | la fiche interdit toute lecture `process.env.(SMTP\|RESEND\|STRIPE\|EMAIL)_` |
+| **sortie dans `tmp/`** | déjà ignoré — *des fichiers non suivis sont l'endroit où un vrai changement va se cacher* |
+| **l'objet et le préheader en premier** | c'est ce qu'on voit sur un écran verrouillé, donc ce que R19.1 protège |
+| **les échecs s'écrivent** | « ⚠️ non rendu » avec son motif — *un `catch` muet transforme un e-mail manquant en e-mail inexistant* |
+
+### Le détecteur a encore visé une orthographe
+
+Sa première version interdisait `_KEY` n'importe où et **rougissait sur `AUTH_EMAIL_KEYS`**. Il
+vise désormais la lecture (`process.env.…`), pas le mot.
+
+> Septième fois dans ce dépôt, **troisième à l'intérieur d'un détecteur**.
+
+## D269 — ce qu'une migration mécanique aurait détruit
+
+Les douze gabarits sont parfaitement réguliers (`h1 · p · p… · a`), et un extracteur en tire
+toutes les paires FR/EN **sans qu'une chaîne soit recopiée à la main**.
+
+```
+  balises rencontrées : Counter({'p': 45, 'h1': 12, 'a': 12, 'strong': 1})
+```
+
+**Mais il ne lit que les ternaires `locale === "fr" ? … : …`.** Quatre valeurs vivent dehors,
+parce qu'elles ne sont pas traduites :
+
+| gabarit | valeur perdue |
+|---|---|
+| `booking-requested-carrier` | **`earnings`** — les gains du Voyageur |
+| `payment-authorized-shipper` | **`amount`** — le montant autorisé |
+| `refund-issued-shipper` | **`amount`** — le montant remboursé |
+| `pickup-refused-shipper` | `reason` — le motif du refus |
+
+Une migration menée sur la seule extraction les aurait **supprimées sans erreur, sans test
+rouge et sans bruit**. Ce sont les chiffres pour lesquels l'e-mail est ouvert.
+
+### Comment c'est apparu
+
+En vérifiant une chaîne qui semblait être un paragraphe isolé : « Tes gains si tu acceptes ».
+
+> *Une phrase qui n'a pas de sens toute seule annonce quelque chose qu'on n'a pas vu.*
+
+## Le bloc `highlight`, et pourquoi il est distinct de `code`
+
+`EmailContent` portait `code` — mais un code se **copie** (chasse fixe, `letter-spacing: 8px`)
+tandis qu'un montant se **lit**. Ce ne sont pas deux variantes d'un même bloc.
+
+```ts
+highlight?: { label: string; value: string };
+```
+
+Ajouté **aux trois endroits à la fois** : le type, le gabarit HTML, la version texte. Sans le
+troisième, le chiffre existerait en HTML et disparaîtrait en texte brut — ce que D267 vient
+d'interdire.
+
+**L'échappement reste fermé** : 20 → **23 interpolations échappées, toujours zéro brute**.
+
+## Ce qui n'est PAS dans ce lot, et pourquoi c'est écrit
+
+**La migration des douze gabarits.** L'outil pour les regarder existe, le verrou de structure
+est levé, l'extraction fidèle est écrite. **Ce qui manque est le coup d'œil** — et livrer sans
+lui reproduirait exactement ce que ce chantier dénonce depuis le matin.
+
+> *On ne clôt pas un lot de rendu sur un raisonnement.*
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **879 → 887** fiches |
+| e-mails prévisualisables | **28**, HTML + texte |
+| valeurs qu'une migration mécanique aurait perdues | **4** |
+| interpolations brutes dans le gabarit commun | **0**, avant comme après |
+| contre-essais joués | **4** sur la prévisualisation |
+
+---
+
 # D270 — Le recensement des e-mails, et le détecteur qui ne gardait rien (R19.2) — 10/12/2026
 
 ## Un inventaire rédigé est périmé au prochain e-mail
