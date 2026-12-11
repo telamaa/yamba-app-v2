@@ -38,9 +38,17 @@ export type ProprietesDeChampDeSaisie = {
    * une biographie**, et en mettre une au hasard ferait proposer au clavier de
    * la remplir avec un nom. *Un indice de remplissage faux est pire qu'aucun.*
    */
-  autoComplete?: 'given-name' | 'family-name' | 'nickname' | 'tel';
-  /** Le clavier : `tel` pour un numéro, le défaut sinon. */
-  clavier?: 'default' | 'phone-pad';
+  autoComplete?: 'given-name' | 'family-name' | 'nickname' | 'tel' | 'email';
+  /**
+   * Le clavier : `tel` pour un numéro, `email` pour une adresse, le défaut
+   * sinon.
+   *
+   * **`email` est arrivé avec R24.7 (D281)**, et pas seulement pour le confort :
+   * sur le clavier par défaut, le `@` et le `.` sont dans un sous-menu, et une
+   * adresse se tape caractère par caractère en changeant de page. *Un clavier
+   * qui cache la touche dont on a besoin est une faute de saisie en attente.*
+   */
+  clavier?: 'default' | 'phone-pad' | 'email';
   multiligne?: boolean;
   maxLongueur?: number;
   /** Le compte de caractères, affiché AVANT la coupe — jamais après. */
@@ -86,13 +94,29 @@ export function ChampDeSaisie({
         placeholder={exemple}
         placeholderTextColor={theme.textSecondary}
         {...(autoComplete !== undefined ? { autoComplete } : {})}
-        keyboardType={clavier}
+        /* `email` côté API s'écrit `email-address` côté React Native : le nom
+           de la propriété n'est pas celui de la valeur. */
+        keyboardType={clavier === 'email' ? 'email-address' : clavier}
         /**
-         * **`words` sur un nom, `sentences` sur un texte libre.** Mettre des
-         * capitales à chaque mot d'une biographie en ferait un titre — et D172
-         * capitalise les NOMS, pas les phrases. Un numéro ne se capitalise pas.
+         * **`words` sur un nom, `sentences` sur un texte libre, `none` sur ce
+         * qui n'est pas de la prose.** Mettre des capitales à chaque mot d'une
+         * biographie en ferait un titre — et D172 capitalise les NOMS, pas les
+         * phrases. Un numéro ne se capitalise pas.
+         *
+         * **Une ADRESSE non plus, et c'était un défaut en attente** : avant
+         * R24.7, un champ d'e-mail aurait hérité de `words` et affiché
+         * « Marven@Exemple.Com » pendant la frappe. Le serveur normalise en
+         * minuscules, donc rien n'aurait cassé — *un défaut qui ne casse rien
+         * est celui qu'on ne corrige jamais*, et il aurait fait douter le membre
+         * de ce qu'il venait de taper.
          */
-        autoCapitalize={clavier === 'phone-pad' ? 'none' : multiligne ? 'sentences' : 'words'}
+        autoCapitalize={
+          clavier === 'phone-pad' || clavier === 'email'
+            ? 'none'
+            : multiligne
+              ? 'sentences'
+              : 'words'
+        }
         multiline={multiligne}
         maxLength={maxLongueur}
         // Sur un champ multiligne, « Entrée » doit faire un retour à la ligne :

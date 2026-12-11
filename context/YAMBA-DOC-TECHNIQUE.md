@@ -45694,3 +45694,183 @@ apparu* — c'est pour cela qu'il est exhaustif.
 | défauts de mon propre code trouvés avant la PR | **3** (nom déjà pris, `as never` masquant, pluriel cassé) |
 | défaut du SITE nommé, non corrigé | **1** (les trois bornes recopiées en littéraux) |
 | batterie | typecheck **11/11** · tests mobile **178/178** · i18n miroir parfait |
+
+---
+
+# D281 — Changer l'adresse qui sert à se connecter (R24.7) — 11/12/2026
+
+## Ce que ce lot livre
+
+**Réglages → Sécurité → « Mon adresse e-mail »** : un écran poussé qui change l'identifiant de
+connexion en deux temps — `POST /auth/me/email/request` (sous la fenêtre sudo), puis
+`POST /auth/me/email/confirm` avec le code reçu **à la nouvelle adresse**.
+
+C'était le **dernier** des sept trous de R24 qui ne soit pas bloqué par l'infrastructure.
+
+**On montrait l'adresse sans offrir de la corriger.** La carte de compte de Paramètres affiche
+`user.email` depuis toujours, et les deux routes étaient appelées par **zéro** ligne du mobile. Or
+la connexion par code arrive dans cette boîte : *un membre qui perd l'accès à sa boîte perd
+l'accès à son compte*, et le seul front capable de l'aider était celui qu'il n'a pas sous la main.
+
+## Deux codes à six chiffres, dans deux boîtes différentes
+
+C'est le piège de ce parcours, et il n'existe sur aucun autre écran de l'application :
+
+| le code | il part à | il prouve |
+|---|---|---|
+| fenêtre **sudo** | l'adresse **ACTUELLE** | que c'est bien le propriétaire du compte qui demande |
+| **confirmation** | la **NOUVELLE** adresse | qu'elle existe et qu'elle est à lui |
+
+Deux codes de même forme, à la même minute, dans deux boîtes. **Chaque écran de saisie dit donc
+où regarder**, et ce n'est pas une politesse : *un code qu'on cherche dans la mauvaise boîte se lit
+comme un code qui n'est pas arrivé* — exactement le faux bug du 11/12, où un code attendu dans
+Gmail dormait dans Mailpit.
+
+Deux conséquences de code :
+
+- **deux états de saisie distincts** (`codeSudo`, `codeDeConfirmation`). Un champ partagé
+  garderait les six chiffres de la porte au moment de confirmer, et enverrait **le mauvais code à
+  la bonne route** ;
+- chaque phrase reçoit **l'adresse qui lui correspond** : `user?.email` pour la porte,
+  `adresse.trim()` pour la confirmation.
+
+## Deux temps, deux régimes — lus dans le contrôleur
+
+`requestEmailChange` appelle `requireSudo` ; `confirmEmailChange` **non**, parce que le code reçu
+à la nouvelle adresse **est** la preuve, et en redemander une seconde ferait payer deux fois la
+même chose.
+
+C'est la **troisième asymétrie de ce genre en trois lots** (D278 sur le renommage d'une clé, D279
+sur l'export, celle-ci), et la règle qui en sort est stable :
+
+> *Le client reflète le régime du serveur, route par route — et une fiche le LIT dans le
+> contrôleur plutôt que de le supposer.*
+
+## Trois conséquences, dites avant le premier geste
+
+Confirmer le changement ① remplace l'identifiant de connexion, ② **déconnecte tous les autres
+appareils** et ③ **envoie un avis à l'ANCIENNE adresse** — qui est le seul signal qu'un
+détournement de compte laisse à son propriétaire.
+
+*Un écran qui laisse découvrir après coup qu'on a été déconnecté partout transforme une sécurité
+en panne.* Les trois sont énoncées **avant** la saisie, et une fiche vérifie cette position
+(voir plus bas : elle a d'abord été vide).
+
+## Le champ servi que le site avait perdu
+
+`confirmEmailChange` rend `revokedSessions` — le nombre d'appareils déconnectés. Le mobile le
+**déclare et l'affiche**.
+
+**Défaut du site, et il est dans le même fichier que sa correction** :
+
+| dans `apps/user-ui/src/services/account.api.ts` | `revokedSessions` déclaré ? | annoncé à l'écran ? |
+|---|---|---|
+| `changePassword` | **oui** | **oui** (`passwordDoneRevoked`) |
+| `confirmEmailChange` | **non** | jamais |
+
+Vingt lignes d'écart, deux conséquences identiques, une annoncée et l'autre tue. *Une règle
+appliquée à un endroit ne se propage pas d'elle-même à son voisin* — « ne cherche pas LE jumeau,
+COMPTE les copies » (A224 lot 4). Lot de site ; une fiche du mobile **constate** l'écart et
+rougira le jour de sa correction.
+
+## Ce que le client ne valide pas, et pourquoi
+
+`booking-rules.ts` porte déjà un contrôle de forme d'adresse, avec sa doctrine écrite
+(« volontairement permissif : on refuse ce qui ne PEUT pas être un e-mail […] le serveur tranche
+vraiment »). Et `lib/photos.ts` édicte la règle du dépôt : **« on factorise au moment où l'on
+devient le quatrième, pas le deuxième »**, en ajoutant qu'entrer dans le tunnel de réservation
+pour un motif cosmétique est « un risque, pas une dette qu'on paie ».
+
+Donc **ni extraction, ni deuxième expression régulière de forme**. Le garde se limite à :
+
+- ce qui **ne peut pas** être une adresse — vide, sans `@`, avec un espace, au-delà de 254 ;
+- ce qui serait **certainement** refusé — l'adresse courante (`EMAIL_SAME`).
+
+Et il est **délibérément plus permissif** que celui du tunnel, qui exige un point dans le
+domaine : là-bas on saisit l'adresse d'un tiers qu'on peut avoir mal recopiée, ici la sienne.
+*Refuser plus que le serveur n'accepte invente une règle, et personne ne saura laquelle des deux a
+raison* (D278, sur une borne de 60 caractères).
+
+## Le champ partagé gagne un clavier, et perd une capitale
+
+`ChampDeSaisie` (extrait par D274) ne connaissait que `default` et `phone-pad`. Il gagne `email` :
+
+- `keyboardType` devient `email-address` — *un clavier qui cache la touche dont on a besoin est
+  une faute de saisie en attente* : sur le clavier par défaut, `@` et `.` sont dans un sous-menu ;
+- `autoCapitalize` passe à `none`. **C'était un défaut en attente** : un champ d'e-mail aurait
+  hérité de `words` et affiché « Marven@Exemple.Com » pendant la frappe. Le serveur normalise en
+  minuscules, donc rien n'aurait cassé — *un défaut qui ne casse rien est celui qu'on ne corrige
+  jamais*, et il aurait fait douter le membre de ce qu'il venait de taper.
+
+**L'extension ne déplace aucun appelant existant** : une fiche vérifie que `default` et
+`phone-pad` gardent exactement leurs valeurs. Mon premier jet avait réécrit la cascade et changé
+un cas théorique (multiligne + `phone-pad`) ; remis à la forme d'origine, avec le nouveau clavier
+ajouté et rien d'autre. *Une extension qui déplace le comportement de ses appelants n'est pas une
+extension, c'est une réécriture.*
+
+## La règle sudo est composée, pas recopiée — et le balayage l'a confirmé
+
+`changer-mon-adresse.ts` **importe** `ouvreLaFenetre` et **réexporte** `cleDuRefus` sous le nom
+`cleDuRefusDeCode`. Aucun `'SUDO_REQUIRED'` littéral, aucune table d'`otp.errors` dupliquée.
+
+Le balayage des écrans sudo (`un-refus-se-lit.spec.ts`) a rougi sur le **sixième écran** — et
+**pour la deuxième fois de suite**. Sur D279 il avait trouvé un `suiteDuRefus` local, troisième
+nom pour une règle déjà fusionnée. Cette fois il n'a trouvé qu'un écran de plus.
+
+> *Une dette qui compte ne dit pas seulement qu'on l'aggrave : elle dit aussi quand on a arrêté de
+> l'aggraver.*
+
+## Un commentaire serveur qui ment, nommé et non corrigé
+
+`account.controller.ts` écrit « la fenêtre de CHANGEMENT (30 min, la clé Redis ci-dessus) » alors
+que `EMAIL_CHANGE_TTL_MINUTES` vaut **10**. La **leçon** du commentaire est juste — deux durées,
+deux champs (`expiresInMinutes` pour la fenêtre, `expiresAt` pour le code), *les confondre ferait
+compter l'écran sur la mauvaise* (D157 1E) — mais **son chiffre ment**.
+
+> *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance : il porte sa date,
+> ou il ment* (D225).
+
+L'écran **n'écrit donc aucune durée** : une fiche l'interdit, et une autre constate le commentaire
+périmé pour qu'il ne soit pas oublié.
+
+## Trois de mes contre-essais n'ont rien rougi, et deux étaient de vrais trous
+
+Le protocole (injecter un défaut, exiger la fiche visée en rouge) a mis en défaut **ma propre
+fiche** deux fois :
+
+| contre-essai | pourquoi rien n'a rougi |
+|---|---|
+| retirer le garde `actuelle.length > 0` | mes cas comparaient tous une saisie **pleine** à une courante vide, où l'égalité est fausse de toute façon. Le garde ne sert que **quand les deux sont vides** |
+| supprimer le bloc des conséquences | la fiche comparait `indexOf(a) < indexOf(b)` : **`indexOf` rend `-1`**, et `-1 < n` est vrai |
+| retirer `revokedSessions: number` | `MotDePasseChange` porte **la même chaîne** vingt lignes plus haut : la fiche trouvait le voisin |
+
+Trois leçons, et elles généralisent :
+
+1. *Un contre-essai qui ne rougit pas ne dit pas que le code est juste : il dit que la fiche ne
+   regardait pas là.*
+2. **D'abord la présence, ensuite l'ordre.** *Une comparaison de positions est vide quand la chose
+   est absente* — la famille du `slice(indexOf(x), indexOf(y))` qui rend une chaîne vide et
+   satisfait tous les `not.toContain` (D98).
+3. *Une assertion qui cherche une chaîne dans tout un fichier trouve le voisin* : on découpe le
+   bloc du type visé avant de chercher.
+
+Les trois fiches sont corrigées, et les trois contre-essais rejoués **rougissent** désormais.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **49** → mobile **4 100 → 4 149** (178 → **179 suites**) |
+| dont la fiche du lot | **46** ; les **3** autres sont des balayages EXISTANTS |
+| contre-essais | **20**, dont **3 rejoués** après correction de la fiche ou de l'injection |
+| trous trouvés dans ma propre fiche par les contre-essais | **2** (+1 injection mal ciblée) |
+| nouvelles copies de règle | **0** — la règle sudo est importée, les phrases de code réexportées |
+| composant partagé étendu | **1** (`ChampDeSaisie` : un clavier de plus, zéro appelant déplacé) |
+| lignes serveur | **0** — les deux routes, les deux durées et les trois refus existaient |
+| défauts nommés, non corrigés | **2** (le site qui perd `revokedSessions`, le commentaire serveur à « 30 min ») |
+| batterie | typecheck **11/11** · tests mobile **179/179** · i18n miroir parfait |
+
+> **R24 EST CLOS, sauf l'infrastructure.** Les sept trous du recensement du 11/12 plus le
+> huitième trouvé après coup : **R24.1** (D276), **R24.2** (D277), **R24.5** (D279),
+> **R24.6** (D280), **R24.7** (D281), **R24.8** (D278) — et **R24.3 / R24.4 ⛔**, qui demandent un
+> module natif WebAuthn, un build de développement et un domaine.

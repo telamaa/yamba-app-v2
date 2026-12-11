@@ -322,6 +322,23 @@ function Contenu() {
                   libelle={t('appareils.rangee')}
                   onPressAction={() => router.push('/securite/appareils')}
                 />
+                {/* **R24.7 / D281 — L'ADRESSE QUI SERT À SE CONNECTER.**
+                    Elle était AFFICHÉE dans la carte de compte de Paramètres et
+                    corrigeable nulle part — alors que la connexion par code
+                    arrive dans cette boîte : *un membre qui perd l'accès à sa
+                    boîte perd l'accès à son compte.*
+
+                    Elle est ICI et pas dans « Mes données » pour trois raisons
+                    qui convergent : c'est un **identifiant de connexion**, le
+                    serveur la range avec le mot de passe et les sessions
+                    (`account.controller.ts`), et la changer **déconnecte les
+                    autres appareils**. La mettre ailleurs en aurait fait une
+                    préférence. */}
+                <RangeeDeReglage
+                  icone="courriel"
+                  libelle={t('adresseEmail.rangee')}
+                  onPressAction={() => router.push('/securite/adresse-email')}
+                />
               </BlocDeReglages>
 
               <BlocDeReglages titre={t('clefs.listeTitre')} pied={t('clefs.listeAide')} retrait={0}>

@@ -265,7 +265,7 @@ describe('④ la règle est éprouvable', () => {
     expect(Number((m as RegExpExecArray)[1])).toBe(LONGUEUR_DU_CODE);
   });
 
-  it('les CINQ écrans qui demandent une fenêtre sudo sont connus', () => {
+  it('les SIX écrans qui demandent une fenêtre sudo sont connus', () => {
     /**
      * *Un défaut signalé sur un écran se compte sur tous ceux qui partagent
      * son mécanisme* (D105). Le signalement ne portait que sur Versements ;
@@ -299,8 +299,17 @@ describe('④ la règle est éprouvable', () => {
     // D276 venait de fusionner depuis deux fichiers** — remplacé par une
     // composition de `suiteDuGeste`. *Une dette nommée qui ne compte rien n'est
     // qu'un regret écrit ; celle-ci compte, donc elle arrête quelque chose.*
+    //
+    // **R24.7 / D281 — LE SIXIÈME, et le balayage a parlé pour la DEUXIÈME fois
+    // de suite.** Sur D279 il avait trouvé un `suiteDuRefus` local, troisième
+    // nom pour une règle déjà fusionnée. Cette fois il n'a trouvé qu'un écran de
+    // plus : `changer-mon-adresse.ts` **importe** `ouvreLaFenetre` et
+    // **réexporte** `cleDuRefus` au lieu de les recopier. *Une dette qui compte
+    // ne dit pas seulement qu'on l'aggrave : elle dit aussi quand on a arrêté
+    // de l'aggraver.*
     expect(demandeurs).toEqual([
       'apps/mobile/src/app/mes-donnees.tsx',
+      'apps/mobile/src/app/securite/adresse-email.tsx',
       'apps/mobile/src/app/securite/index.tsx',
       'apps/mobile/src/app/securite/mot-de-passe.tsx',
       'apps/mobile/src/app/suppression-de-compte.tsx',

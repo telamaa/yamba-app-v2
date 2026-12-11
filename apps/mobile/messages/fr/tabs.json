@@ -246,5 +246,34 @@
     "fait": "{count, plural, =0 {Aucun appareil à déconnecter.} one {1 appareil déconnecté.} other {# appareils déconnectés.}}",
     "faitUn": "Appareil déconnecté.",
     "echec": "La déconnexion a échoué. Réessaie."
+  },
+  "adresseEmail": {
+    "rangee": "Mon adresse e-mail",
+    "titre": "Changer mon adresse e-mail",
+    "retour": "Retour",
+    "intro": "Ton adresse actuelle est {email}. C'est elle qui reçoit les codes de connexion.",
+    "consequences": "Changer d'adresse déconnecte tes autres appareils, et un avis part à ton adresse actuelle — c'est ainsi que tu serais prévenu si quelqu'un d'autre tentait le changement.",
+    "champ": "Nouvelle adresse",
+    "champExemple": "nouvelle@exemple.com",
+    "dejaLaTienne": "C'est déjà ton adresse.",
+    "envoyerLeCode": "M'envoyer un code",
+    "envoiEnCours": "Envoi…",
+    "sudoTitre": "Confirme que c’est bien toi",
+    "sudoCorps": "Un code vient de partir à ton adresse ACTUELLE, {email}. Il autorise le changement.",
+    "continuer": "Continuer",
+    "codeTitre": "Vérifie ta nouvelle adresse",
+    "codeCorps": "Un code vient de partir à {email}. C'est dans CETTE boîte qu'il faut le chercher.",
+    "confirmer": "Confirmer le changement",
+    "faitTitre": "Adresse changée",
+    "faitCorps": "Tu te connecteras désormais avec {email}.",
+    "faitDeconnectes": "{count, plural, one {# autre appareil a été déconnecté.} other {# autres appareils ont été déconnectés.}}",
+    "faitAucunAutre": "Aucun autre appareil n'était connecté.",
+    "terminer": "Terminer",
+    "erreurs": {
+      "generic": "Ça n'a pas marché. Réessaie dans un instant.",
+      "EMAIL_SAME": "C'est déjà l'adresse de ton compte.",
+      "EMAIL_ALREADY_USED": "Cette adresse est déjà utilisée par un autre compte.",
+      "EMAIL_CHANGE_EXPIRED": "La demande a expiré. Saisis à nouveau ta nouvelle adresse."
+    }
   }
 }

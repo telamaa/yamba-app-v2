@@ -18936,3 +18936,73 @@ existaient et servaient déjà le site. **Ce lot met le téléphone au niveau de
 
 Défaut du **site** nommé sans être corrigé : sa carte de dépôt recopie les trois bornes
 (50 / 2 000 / 5) en valeurs locales au lieu de les lire au contrat. C'est un lot de site.
+
+---
+
+# D281 — Changer l'adresse qui reçoit les codes (R24.7) — 11/12/2026
+
+## Le besoin
+
+L'adresse e-mail d'un membre n'est pas une coordonnée parmi d'autres : **c'est son identifiant de
+connexion**, et c'est elle qui reçoit les codes qui ouvrent le compte.
+
+L'application l'**affichait** (carte de compte, dans Paramètres) et n'offrait **aucun moyen de la
+corriger**. Conséquence concrète : *un membre qui perd l'accès à sa boîte perd l'accès à son
+compte* — et le seul front capable de l'aider était celui qu'il n'a pas sous la main.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-281-1** | Un membre peut changer l'adresse e-mail de son compte depuis l'application. |
+| **RG-281-2** | Le changement se fait en **deux temps** : on demande, puis on confirme avec un code. |
+| **RG-281-3** | La **demande** exige une re-vérification d'identité : un code est envoyé à l'adresse **ACTUELLE**. |
+| **RG-281-4** | La **confirmation** exige un code envoyé à la **NOUVELLE** adresse — c'est ainsi qu'on prouve qu'elle existe et qu'elle est à soi. **Aucune autre preuve n'est redemandée à ce moment-là.** |
+| **RG-281-5** | Chaque écran de saisie **dit dans quelle boîte** le code a été envoyé. |
+| **RG-281-6** | Une adresse déjà utilisée par un autre compte est **refusée tout de suite**, avant l'envoi du code. |
+| **RG-281-7** | Sa propre adresse est refusée, et l'écran le dit **sans appeler le serveur**. |
+| **RG-281-8** | Le changement **déconnecte tous les autres appareils**, et l'écran dit **combien**. |
+| **RG-281-9** | Un avis part à l'**ANCIENNE** adresse — c'est le signal qui alerte le propriétaire si quelqu'un d'autre tentait le changement. |
+| **RG-281-10** | Les trois conséquences (RG-281-8, RG-281-9 et le changement d'identifiant) sont énoncées **avant** le premier geste. |
+| **RG-281-11** | Si la demande expire avant la confirmation, l'écran **ramène à la saisie** : le code en main ne vaut plus rien. |
+
+## Pourquoi deux codes, et pourquoi on dit où regarder
+
+Les deux codes ont la même forme — six chiffres — et peuvent arriver à une minute d'écart, **dans
+deux boîtes différentes**.
+
+| étape | la boîte à ouvrir |
+|---|---|
+| « Confirme que c'est bien toi » | l'adresse **actuelle** |
+| « Vérifie ta nouvelle adresse » | la **nouvelle** adresse |
+
+*Un code qu'on cherche dans la mauvaise boîte se lit comme un code qui n'est pas arrivé.* C'est
+arrivé pour de vrai le 11/12, sur un tout autre parcours : un code attendu dans Gmail dormait dans
+un autre outil, et le diagnostic a été « l'e-mail n'est pas parti ».
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| Réglages → Sécurité | une rangée « Mon adresse e-mail », avec le mot de passe et les appareils |
+| ouvrir l'écran | son adresse actuelle **nommée**, et les trois conséquences écrites |
+| taper son adresse actuelle | « C'est déjà ton adresse. » sous le champ, bouton **inerte**, **aucun appel** |
+| taper une adresse sans `@` | bouton **inerte** |
+| taper une adresse valide → « M'envoyer un code » | la demande d'identité, avec un code envoyé à l'adresse **ACTUELLE** (la phrase le dit) |
+| saisir ce code | l'étape suivante : un code envoyé à la **NOUVELLE** adresse (la phrase le dit, et la nomme) |
+| saisir le second code | « Adresse changée », la nouvelle adresse **telle que le serveur l'écrit**, et le nombre d'appareils déconnectés |
+| revenir dans Paramètres | la carte de compte affiche la **nouvelle** adresse |
+| vérifier l'ancienne boîte | un avis « ton adresse a changé » y est arrivé |
+| adresse déjà prise par un autre compte | refus **avant** l'envoi du code |
+| attendre l'expiration puis confirmer | retour à la saisie, avec la raison — pas un champ de code inutile |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : les deux routes, la fenêtre de confirmation sur la première
+seule, la déconnexion des autres appareils, l'avis à l'ancienne adresse et les trois refus
+existaient et servaient déjà le site. **Ce lot met le téléphone au niveau de la règle.**
+
+Deux défauts sont **nommés sans être corrigés** : le site ne dit jamais combien d'appareils ont
+été déconnectés par un changement d'adresse (alors qu'il le dit pour un changement de mot de
+passe, vingt lignes plus haut dans le même fichier), et un commentaire du serveur annonce une
+fenêtre de 30 minutes là où la constante vaut 10.
