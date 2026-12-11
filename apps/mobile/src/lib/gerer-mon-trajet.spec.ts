@@ -22,6 +22,8 @@ import { trajetDeLApi, offreDeGestion, type TrajetDeLaListe } from './mes-trajet
 import {
   ACTION_DE_MODIFICATION,
   ROUTE_DU_TUNNEL,
+  STATUTS_EN_LIGNE,
+  finDuParcours,
   jePeuxModifier,
   repriseDuTrajet,
 } from './publish-reverse';
@@ -36,6 +38,7 @@ const FICHE = 'apps/mobile/src/app/trip/[id].tsx';
 const LISTE = 'apps/mobile/src/app/trips/mine.tsx';
 const SEUIL = 'apps/mobile/src/app/(tabs)/publish.tsx';
 const REVERSE = 'apps/mobile/src/lib/publish-reverse.ts';
+const CADRE = 'apps/mobile/src/components/publish/publish-step-frame.tsx';
 const MACHINE = 'apps/trip-service/src/services/trip-state-machine.ts';
 const CONTROLEUR = 'apps/trip-service/src/controllers/trip.controller.ts';
 
@@ -352,5 +355,315 @@ describe('les mots, dans les deux langues', () => {
     expect(typeof d.gerer).toBe('string');
     // Et elle ne se confond pas avec « Continuer », qui est l'autre geste.
     expect(String(d.gerer)).not.toBe(String(d.continuer));
+  });
+});
+
+/* ══ R25.4 → R25.6 / D283 — les trois retours de recette ═════════════════ */
+
+describe('la rangée du propriétaire n’écrase plus rien', () => {
+  const fiche = () => nu(lire(FICHE));
+
+  it('LE BLOC DE TEXTE EST PARTI — et il était la CAUSE du texte vertical', () => {
+    /**
+     * **Vu à l'écran le 11/12 : « texte vertical ».** La rangée est un `row`
+     * dont les DEUX enfants portaient `flexShrink: 1` **sans `minWidth: 0`** :
+     * le bloc « C'est ton trajet / Les Expéditeurs voient cette page telle
+     * quelle » gardait sa largeur de contenu, et le second enfant était écrasé —
+     * une phrase rendue **un caractère par ligne**.
+     *
+     * C'est le piège que `CLAUDE.md` nomme sur les grilles du site (« déclarer
+     * `min-w-0` sur les cellules »), transposé à une barre native. *La
+     * correction qui enlève la cause vaut mieux que celle qui ajoute une
+     * contrainte* : la rangée n'a plus qu'un enfant.
+     */
+    const s = fiche();
+    const debut = s.indexOf('demande.litige') > -1 ? 0 : 0;
+    expect(debut).toBe(0);
+    expect(s).not.toContain("t('owner.title')");
+    expect(s).not.toContain("t('owner.subtitle')");
+  });
+
+  it('…et la branche « bloqué » garde SON bloc de texte, intacte', () => {
+    // *Un lot qui nettoie au-delà de son objet casse ce que personne ne lui
+    // avait demandé de toucher.* Cette branche a un bouton COURT à droite
+    // (« Débloquer »), pas une phrase : elle n'a jamais eu le défaut.
+    const s = fiche();
+    expect(s).toContain("tBlocage('etatBloque')");
+    expect(s).toContain('styles.bottomOwnerTexte');
+  });
+
+  it('UNE PHRASE NE PORTE PLUS UN STYLE DE BOUTON', () => {
+    // *Un style emprunté à un autre rôle marche jusqu'au premier contenu qui
+    // ne lui ressemble pas.* `bottomLarge` est fait pour un geste qui prend la
+    // place qui RESTE dans une barre en `space-between`.
+    const s = fiche();
+    const debut = s.indexOf("t('owner.reserved')");
+    expect(debut).toBeGreaterThan(-1);
+    const bloc = s.slice(Math.max(0, debut - 420), debut);
+    expect(bloc).toContain('styles.bottomPhrase');
+    expect(bloc).not.toContain('styles.bottomLarge');
+  });
+
+  it('LE GESTE NE PORTE AUCUNE LARGEUR — D203, citée dans ce fichier même', () => {
+    /**
+     * **VU À L'ÉCRAN : le bouton mangeait toute la barre.** Mon premier jet lui
+     * donnait `flex: 1` « puisqu'il est seul dans la rangée » — alors que D203
+     * est écrite dix lignes plus bas dans ce même fichier : *« la LARGEUR
+     * appartient à la mise en page, pas au bouton »*.
+     *
+     * Sans style, il prend la largeur de son libellé et le
+     * `justifyContent: 'flex-end'` de la rangée le pose à DROITE : c'est la
+     * forme exacte du « Continuer » du tunnel, où le CTA n'a aucun style non
+     * plus et où c'est le bloc de GAUCHE qui porte le `flex: 1`.
+     *
+     * *Quand deux écrans doivent se ressembler, on copie leur STRUCTURE, pas
+     * leurs dimensions.*
+     */
+    const s = fiche();
+    const debut = s.indexOf("t('owner.manage')");
+    expect(debut).toBeGreaterThan(-1);
+    const ligne = s.slice(s.lastIndexOf('<BoutonPrincipal', debut), s.indexOf('/>', debut) + 2);
+    expect(ligne).not.toContain('style=');
+    // Le style fautif n'existe plus du tout.
+    expect(lire(FICHE)).not.toContain('bottomSeul');
+    // La PHRASE, elle, occupe bien la largeur : ce n'est pas un geste.
+    expect(lire(FICHE)).toContain('bottomPhrase: { flex: 1 }');
+    // Et la rangée pose son enfant à DROITE — **lu dans SON bloc**, pas dans le
+    // fichier entier. *Une assertion qui cherche large trouve le voisin* : le
+    // premier jet faisait `/bottomOwner:[\s\S]*?flex-end/`, et le contre-essai
+    // qui changeait l'alignement de CETTE rangée restait vert, parce que le
+    // motif allait chercher le `flex-end` d'un autre style plus bas. Troisième
+    // fois dans cette session qu'une recherche trop large trouve le voisin.
+    const feuille = lire(FICHE);
+    const blocRangee = feuille.slice(
+      feuille.indexOf('  bottomOwner: {'),
+      feuille.indexOf('  },', feuille.indexOf('  bottomOwner: {'))
+    );
+    expect(blocRangee).toContain("justifyContent: 'flex-end'");
+  });
+
+  it('…et le tunnel a EXACTEMENT la même structure, vérifiée chez lui', () => {
+    // La ressemblance n'est pas affirmée, elle est LUE : le CTA du cadre de
+    // publication n'a pas de style, et c'est son voisin de gauche qui s'étire.
+    const cadre = lire('apps/mobile/src/components/publish/publish-step-frame.tsx');
+    const bloc = cadre.slice(cadre.indexOf('<BoutonPrincipal'), cadre.indexOf('</View>', cadre.indexOf('<BoutonPrincipal')));
+    expect(bloc).toContain('libelle={ctaLabel}');
+    expect(bloc).not.toContain('style=');
+    expect(cadre).toContain('value: {\n    flex: 1,\n  }');
+  });
+});
+
+describe('finDuParcours — « en ligne » ou « mis à jour »', () => {
+  it('un trajet DÉJÀ en ligne donne « mis à jour »', () => {
+    expect(finDuParcours('PUBLISHED')).toBe('misAJour');
+    expect(finDuParcours('PAUSED')).toBe('misAJour');
+    expect([...STATUTS_EN_LIGNE]).toEqual(['PUBLISHED', 'PAUSED']);
+  });
+
+  it('TOUT LE RESTE donne « publié » — y compris un brouillon SERVEUR', () => {
+    /**
+     * **LE PIÈGE DE CE RETOUR, ET IL EST NOMMÉ.** Il était tentant de tester
+     * `draft.tripId !== null` : un brouillon enregistré côté serveur (D111
+     * quater) en porte un, et le publier est bien une **publication**. Ce test
+     * aurait annoncé « trajet mis à jour » à quelqu'un qui publie pour la
+     * première fois.
+     */
+    expect(finDuParcours('DRAFT')).toBe('publie');
+    expect(finDuParcours(null)).toBe('publie');
+    expect(finDuParcours(undefined)).toBe('publie');
+    expect(finDuParcours('CANCELLED')).toBe('publie');
+  });
+
+  it('le brouillon RELU porte le statut d’origine', () => {
+    expect(repriseDuTrajet(servi()).brouillon.statutDOrigine).toBe('PUBLISHED');
+    expect(repriseDuTrajet(servi({ status: 'DRAFT' })).brouillon.statutDOrigine).toBe('DRAFT');
+    expect(repriseDuTrajet({ id: 'x' }).brouillon.statutDOrigine).toBeNull();
+  });
+
+  it('un brouillon VIERGE ne vient de nulle part', () => {
+    // Sans quoi un trajet neuf annoncerait « mis à jour ».
+    const vide = nu(lire('apps/mobile/src/lib/publish-draft.ts'));
+    expect(vide).toContain('statutDOrigine: null');
+  });
+
+  it('`review` LIT le statut AVANT d’effacer le brouillon', () => {
+    // *Un ordre d'instructions est une règle quand l'une efface ce que l'autre
+    // lit* : `clearPublishDraft()` remet le brouillon à vide, donc
+    // `statutDOrigine` à `null`.
+    const s = nu(lire('apps/mobile/src/app/publish-trip/review.tsx'));
+    const ouEstLaLecture = s.indexOf('const statutDOrigine = draft.statutDOrigine');
+    const ouEstLEffacement = s.indexOf('clearPublishDraft()');
+    expect(ouEstLaLecture).toBeGreaterThan(-1);
+    expect(ouEstLEffacement).toBeGreaterThan(-1);
+    expect(ouEstLaLecture).toBeLessThan(ouEstLEffacement);
+    expect(s).toContain('fin: finDuParcours(statutDOrigine)');
+  });
+
+  it('l’écran de fin choisit son titre, et son repli est le cas le plus fréquent', () => {
+    const s = nu(lire('apps/mobile/src/app/publish-trip/done.tsx'));
+    expect(s).toContain("fin === 'misAJour'");
+    expect(s).toContain("t(misAJour ? 'done.titleUpdated' : 'done.title')");
+    // La marque de réussite porte le MÊME nom accessible que le titre : *un
+    // lecteur d'écran qui annonce « en ligne » sur une mise à jour dit faux.*
+    expect(s.match(/misAJour \? 'done\.titleUpdated' : 'done\.title'/g)?.length).toBe(2);
+  });
+
+  it.each(['fr', 'en'] as const)('%s : les deux titres existent et DIFFÈRENT', (locale) => {
+    const d = JSON.parse(lire(`apps/mobile/messages/${locale}/publish.json`)).done;
+    expect(typeof d.titleUpdated).toBe('string');
+    expect(String(d.titleUpdated)).not.toBe(String(d.title));
+    const [attendu] = locale === 'fr' ? ['mis à jour'] : ['updated'];
+    expect(String(d.titleUpdated).toLowerCase()).toContain(attendu);
+  });
+});
+
+describe('la sortie du tunnel — R25.6', () => {
+  const cadre = () => nu(lire(CADRE));
+
+  it('elle est dans le CADRE PARTAGÉ, donc sur les six écrans d’un coup', () => {
+    // *Une sortie ajoutée écran par écran en oublie un.*
+    const s = cadre();
+    expect(s).toContain("accessibilityLabel={t('quitter.nomAccessible')}");
+    expect(s).toContain('onPress={quitter}');
+    // Et le cadre est bien partagé par six écrans du tunnel.
+    const { readdirSync } = require('node:fs') as typeof import('node:fs');
+    const ecrans = readdirSync(join(RACINE, 'apps/mobile/src/app/publish-trip')).filter((f) =>
+      /\.tsx$/.test(f) && !f.startsWith('_')
+    );
+    const avecCadre = ecrans.filter((f) =>
+      lire(`apps/mobile/src/app/publish-trip/${f}`).includes('PublishStepFrame')
+    );
+    expect(avecCadre.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('L’INTENTION ÉTAIT ÉCRITE DEPUIS LE PREMIER JOUR', () => {
+    // *Une intention n'est pas une garde* (D246) : l'en-tête de la pile
+    // annonçait « on termine ou ON QUITTE » et le bouton n'existait pas. C'est
+    // D104 rejoué — la règle écrite, correcte, et jamais implémentée.
+    //
+    // **ET CETTE ASSERTION A ROUGI SUR LA PHRASE QU'ELLE CITE** : elle est
+    // coupée sur deux lignes par le commentaire (« on termine\n * ou on
+    // quitte »). *On vise une phrase, pas sa mise en page* — on replie donc les
+    // blancs avant de chercher, comme la fiche de D110 dépouillait les
+    // commentaires avant de compter.
+    const layout = lire('apps/mobile/src/app/publish-trip/_layout.tsx')
+      .replace(/\n\s*\*\s?/g, ' ')
+      .replace(/\s+/g, ' ');
+    expect(layout).toMatch(/on termine ou on quitte/i);
+  });
+
+  it('elle CONFIRME, et la fermeture est DANS la confirmation', () => {
+    /**
+     * **UN CONTRE-ESSAI A MONTRÉ QUE CETTE FICHE ÉTAIT TROP FAIBLE.** Le
+     * premier jet vérifiait que `Alert.alert(` est ÉCRIT dans le fichier. J'ai
+     * injecté `if (false) Alert.alert(…)` — la confirmation devenait
+     * inatteignable, le bouton ne faisait plus rien, et **la fiche est restée
+     * verte**. *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi
+     * que ce soit.*
+     *
+     * Ce qui est éprouvé ici est donc la STRUCTURE : la confirmation vient en
+     * premier dans le corps du geste, et la fermeture n'existe qu'APRÈS un
+     * `onPress:` — c'est-à-dire dans un bouton de l'alerte.
+     *
+     * ── LA LIMITE, NOMMÉE PLUTÔT QUE TUE ────────────────────────────────────
+     * Une fiche qui LIT un fichier ne peut pas prouver qu'un chemin est
+     * ATTEIGNABLE : il faudrait exécuter le composant, donc rendre du
+     * react-native, ce que ce harnais ne fait pas à dessein (frontière A223).
+     * *Une limite écrite se contourne quand il faut ; une limite tue se
+     * découvre en recette.*
+     */
+    const s = cadre();
+    const debut = s.indexOf('const quitter = useCallback(');
+    expect(debut).toBeGreaterThan(-1);
+    const corps = s.slice(debut, s.indexOf('}, [draft.statutDOrigine, t]);', debut));
+
+    const ouEstLAlerte = corps.indexOf('Alert.alert(');
+    // **Le geste a changé de nature en recette** : c'était `dismissAll()`, c'est
+    // maintenant un `replace` vers une destination connue. La fiche suit le
+    // GESTE, pas son ancien nom — *une fiche qui épingle une implémentation
+    // rougit à la première correction, et on apprend à la désarmer.*
+    const ouEstLeGeste = corps.indexOf('router.replace');
+    const ouEstLeBouton = corps.indexOf('onPress:');
+    expect(ouEstLAlerte).toBeGreaterThan(-1);
+    expect(ouEstLeBouton).toBeGreaterThan(-1);
+    // La confirmation ouvre le geste…
+    expect(ouEstLAlerte).toBeLessThan(ouEstLeGeste);
+    // …et la fermeture n'est atteignable que par un bouton de l'alerte.
+    expect(ouEstLeBouton).toBeLessThan(ouEstLeGeste);
+    // Les deux issues existent, et « rester » est celle qu'on annule.
+    expect(corps).toContain("t('quitter.titre')");
+    expect(corps).toContain("style: 'cancel'");
+    expect(corps).toContain("style: 'destructive'");
+  });
+
+  it('elle NE DÉTRUIT RIEN — ni le brouillon local, ni la copie serveur', () => {
+    // *Une sortie qui détruit se paie une fois, en silence, et sans deuxième
+    // chance.* Le seuil sait déjà proposer « Reprendre / Recommencer ».
+    const s = cadre();
+    expect(s).not.toContain('clearPublishDraft');
+    expect(s).not.toContain('supprimerLeBrouillon');
+    expect(s).not.toContain('remplacerLeBrouillon');
+  });
+
+  it('ELLE SORT PAR UNE SEULE NAVIGATION — pas une fermeture suivie d’un retour', () => {
+    /**
+     * **CORRIGÉ EN RECETTE, SUR L'APPAREIL.** Mon premier jet faisait
+     * `router.dismissAll()` puis `revenir()`. Les logs de Metro, surveillés
+     * pendant la recette, ont rendu :
+     *
+     *   `The action 'GO_BACK' was not handled by any navigator`
+     *
+     * *Deux gestes de navigation dans la même frappe ne se lisent pas l'un
+     * l'autre* : `canGoBack()` est lu sur un état que `dismissAll()` vient de
+     * changer, et il répond sur l'état d'avant. Et `dismissAll()` seule n'est
+     * pas la sortie — la doc dit *« Returns to the first screen of the closest
+     * stack »*, donc elle ramène à l'étape 1.
+     *
+     * *Une sortie qui ne peut pas échouer vaut mieux qu'une sortie élégante.*
+     */
+    const s = cadre();
+    expect(s).not.toContain('router.dismissAll()');
+    expect(s).not.toContain('revenir()');
+    expect(s).not.toContain('router.back()');
+    // Une seule navigation, et c'est un `replace` : *un repli ne laisse pas
+    // d'entrée fantôme derrière lui* (D193).
+    const debut = s.indexOf('onPress:');
+    const corps = s.slice(debut, s.indexOf('},', s.indexOf('router.replace', debut)));
+    expect(corps.match(/router\.replace/g)?.length).toBe(2);
+    expect(corps).not.toContain('router.push');
+  });
+
+  it('…et la destination se DÉDUIT de ce qu’on a déjà', () => {
+    // Plutôt que de se faire passer en paramètre par six écrans : on modifiait
+    // un trajet → sa fiche ; on en créait un → l'onglet Publier.
+    const s = cadre();
+    expect(s).toContain("router.replace({ pathname: '/trip/[id]', params: { id: draft.tripId } })");
+    expect(s).toContain("router.replace('/(tabs)/publish')");
+    // La fiche n'est visée QUE si l'on modifiait, et qu'on a l'identifiant.
+    expect(s).toContain('if (misAJour && draft.tripId !== null)');
+  });
+
+  it('la phrase dépend d’où l’on vient, par la MÊME règle que le message de fin', () => {
+    // *Une distinction qui sert deux écrans mérite un domicile, pas deux tests.*
+    const s = cadre();
+    expect(s).toContain("finDuParcours(draft.statutDOrigine) === 'misAJour'");
+    expect(s).toContain("t(misAJour ? 'quitter.corpsModification' : 'quitter.corpsCreation')");
+  });
+
+  it('la cible fait 44 pt, comme tout geste du dépôt (D105)', () => {
+    expect(lire(CADRE)).toContain('sortie: { minWidth: 44, minHeight: 44');
+  });
+
+  it.each(['fr', 'en'] as const)('%s : les six textes de la sortie existent', (locale) => {
+    const d = JSON.parse(lire(`apps/mobile/messages/${locale}/publish.json`)).quitter;
+    for (const cle of ['titre', 'corpsCreation', 'corpsModification', 'rester', 'confirmer', 'nomAccessible']) {
+      expect(typeof d[cle]).toBe('string');
+      expect(String(d[cle]).trim().length).toBeGreaterThan(0);
+    }
+    // Les deux corps DISENT ce qui se passe, et ils ne disent pas la même chose.
+    expect(String(d.corpsCreation)).not.toBe(String(d.corpsModification));
+    const [publie, garde] = locale === 'fr' ? ['publié', 'reste'] : ['published', 'stays'];
+    expect(String(d.corpsCreation).toLowerCase()).toContain(publie);
+    expect(String(d.corpsModification).toLowerCase()).toContain(garde);
   });
 });

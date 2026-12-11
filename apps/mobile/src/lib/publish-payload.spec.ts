@@ -32,6 +32,9 @@ const TRIP = resolve(MOBILE, '../trip-service');
 function brouillonComplet(): PublishDraft {
   return {
     tripId: null,
+  // R25.5 / D283 — le statut d'avant : `null` ici, ces jeux d'essai
+  // décrivent une création.
+  statutDOrigine: null,
     mode: 'PLANE',
     sousType: 'WITH_LAYOVER',
     escales: 'Istanbul, Doha',

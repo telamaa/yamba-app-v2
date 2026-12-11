@@ -1274,15 +1274,26 @@ function BottomBar({
           )}
         </View>
       ) : monTrajet ? (
+        /* **R25.1 bis / D283 — LE BLOC DE TEXTE EST PARTI, ET IL CASSAIT LA
+           RANGÉE.**
+
+           Il disait « C'est ton trajet » puis « Les Expéditeurs voient cette
+           page telle quelle. » — deux lignes pour dire ce que la page montre
+           déjà : on est sur son propre trajet, et une page publique est
+           publique. *Un texte qui décrit ce que l'écran montre occupe la place
+           de ce qui permettrait d'agir.*
+
+           **Et il causait le défaut vu à l'écran** : la rangée est un `row` dont
+           les DEUX enfants portaient `flexShrink: 1` sans `minWidth: 0`. Le bloc
+           de texte gardait sa largeur de contenu, le second était écrasé — une
+           phrase rendue **un caractère par ligne**, à la verticale. C'est le
+           piège que `CLAUDE.md` nomme sur les grilles du site (« déclarer
+           `min-w-0` sur les cellules »), transposé à une barre native.
+
+           *La correction qui enlève la cause vaut mieux que celle qui ajoute une
+           contrainte* : la rangée n'a plus qu'un enfant, donc plus rien à
+           écraser. */
         <View style={styles.bottomOwner}>
-          <View style={styles.bottomOwnerTexte}>
-            <ThemedText type="smallBold" numberOfLines={1}>
-              {t('owner.title')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {t('owner.subtitle')}
-            </ThemedText>
-          </View>
           {/* **R25.1 → R25.3 / D282.** Trois changements, et le troisième est
               une règle SERVEUR qu'on reflète :
 
@@ -1297,13 +1308,26 @@ function BottomBar({
                  tomberait après dix écrans re-remplis. L'écran DIT pourquoi
                  plutôt que de promettre. */}
           {jePeuxLeModifier ? (
-            <BoutonPrincipal
-              libelle={t('owner.manage')}
-              onPressAction={gerer}
-              style={styles.bottomLarge}
-            />
+            /* **R25.7 / D283 bis — LE BOUTON NE PORTE AUCUNE LARGEUR, et c'est
+               la doctrine de ce fichier.** D203 est citée dix lignes plus bas :
+               *« la LARGEUR appartient à la mise en page, pas au bouton »*. Mon
+               premier jet lui donnait `flex: 1`, et il mangeait toute la barre.
+
+               Sans style, il prend la largeur de son libellé, et le
+               `justifyContent: 'flex-end'` de la rangée le pose à DROITE —
+               exactement la forme du « Continuer » du tunnel, où le CTA n'a lui
+               non plus aucun style et où c'est le bloc de GAUCHE qui porte le
+               `flex: 1`. *Quand deux écrans doivent se ressembler, on copie leur
+               STRUCTURE, pas leurs dimensions.* */
+            <BoutonPrincipal libelle={t('owner.manage')} onPressAction={gerer} />
           ) : monTrajetServeur !== null ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.bottomLarge} numberOfLines={2}>
+            /* **UNE PHRASE N'EST PAS UN BOUTON**, et elle ne porte donc pas le
+               style d'un bouton : `bottomLarge` est fait pour un geste qui prend
+               la place qui RESTE dans une barre en `space-between`. Appliqué à
+               une phrase de deux lignes, il l'écrasait. *Un style emprunté à un
+               autre rôle marche jusqu'au premier contenu qui ne lui ressemble
+               pas.* */
+            <ThemedText type="small" themeColor="textSecondary" style={styles.bottomPhrase}>
               {t('owner.reserved')}
             </ThemedText>
           ) : null}
@@ -1646,7 +1670,18 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: Spacing.three,
   },
+  /** La branche « bloqué » garde ce style : elle n'est pas touchée par ce lot,
+   *  et son second enfant est un bouton COURT (« Débloquer »), pas une phrase. */
   bottomOwnerTexte: { flexShrink: 1 },
+  /**
+   * R25.7 / D283 bis — une **PHRASE** occupe la largeur et revient à la ligne.
+   *
+   * Le **geste**, lui, ne porte AUCUN style : D203 (dix lignes plus haut) dit
+   * que *la largeur appartient à la mise en page, pas au bouton*, et le
+   * `justifyContent: 'flex-end'` de la rangée le pose à droite à la largeur de
+   * son libellé — la forme exacte du « Continuer » du tunnel.
+   */
+  bottomPhrase: { flex: 1 },
   /* États */
   spinner: {
     paddingTop: Spacing.five,

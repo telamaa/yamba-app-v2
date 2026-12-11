@@ -43,6 +43,7 @@ import { useChoixDuBillet } from '@/hooks/use-choix-du-billet';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
 import { attacherLeBillet, publierLeBrouillon, publierLeTrajet } from '@/lib/api/publish.api';
+import { finDuParcours } from '@/lib/publish-reverse';
 import { PHOTO_MAX_MB } from '@/lib/api/upload.api';
 import { intlTagFor } from '@/lib/number-format';
 import { formatMoney, formatMoneyFromCents, formatPerKg } from '@/lib/pricing-example';
@@ -132,11 +133,24 @@ export default function PublishReviewScreen() {
       // de l'échec, et l'écran de fin le DIT plutôt que de le taire.
       const billetJoint =
         draft.billet === null ? null : await attacherLeBillet(trajet.id, draft.billet);
+      // Lu AVANT l'effacement : `clearPublishDraft()` remet le brouillon à
+      // vide, donc `statutDOrigine` à `null`. *Un ordre d'instructions est une
+      // règle quand l'une efface ce que l'autre lit.*
+      const statutDOrigine = draft.statutDOrigine;
       memoriserLeRetour(draft);
       clearPublishDraft();
+      // **R25.5 / D283 — l'écran de fin doit savoir CE QU'ON VIENT DE FAIRE.**
+      // La nature du geste est décidée ICI, avant d'effacer le brouillon, par
+      // une règle pure — et elle ne regarde PAS `tripId` : un brouillon
+      // enregistré côté serveur en porte un, et le publier est une
+      // publication. C'est le statut d'AVANT qui tranche.
       router.replace({
         pathname: '/publish-trip/done',
-        params: { id: trajet.id, ...(billetJoint === false ? { billet: 'ko' } : {}) },
+        params: {
+          id: trajet.id,
+          fin: finDuParcours(statutDOrigine),
+          ...(billetJoint === false ? { billet: 'ko' } : {}),
+        },
       });
     } catch (erreur) {
       const code = erreur instanceof ApiError ? erreur.code : null;

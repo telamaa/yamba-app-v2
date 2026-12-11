@@ -245,7 +245,8 @@
     "viewCta": "See my trip",
     "doneCta": "Done",
     "shareCta": "Share my trip",
-    "shareMessage": "I’m travelling from {from} to {to} and I have room for a parcel. Tell me if you have something to send!"
+    "shareMessage": "I’m travelling from {from} to {to} and I have room for a parcel. Tell me if you have something to send!",
+    "titleUpdated": "Trip updated"
   },
   "ticket": {
     "title": "Your ticket",
@@ -264,5 +265,13 @@
     "permissionTitle": "Photo access",
     "permissionBody": "Allow access to pick your ticket.",
     "notAttached": "Your ticket could not be attached."
+  },
+  "quitter": {
+    "titre": "Leave publishing?",
+    "corpsCreation": "Your trip will not be published. You can pick it up again from the Publish tab.",
+    "corpsModification": "Your changes will not be saved, and your trip stays as it is online.",
+    "rester": "Keep going",
+    "confirmer": "Leave",
+    "nomAccessible": "Leave publishing"
   }
 }
