@@ -18,6 +18,8 @@
  */
 import { apiFetch } from '@/lib/api/client';
 
+import type { AppareilServi } from '@/lib/mes-appareils';
+
 /** Ce que le serveur répond quand on demande si l'effacement est possible. */
 export type VerificationDEffacement = {
   blockers: string[];
@@ -115,4 +117,41 @@ export function changerMonMotDePasse(nouveauMotDePasse: string): Promise<MotDePa
     method: 'POST',
     body: { newPassword: nouveauMotDePasse },
   });
+}
+
+/* ══ R24.2 / D277 — mes appareils connectés ═══════════════════════════════ */
+
+/**
+ * `GET /auth/me/sessions` — la liste, **déjà triée par le serveur** (session
+ * courante d'abord, puis activité décroissante). Le front ne retrie pas.
+ *
+ * **Aucune de ces quatre routes n'exige sudo**, contrairement au mot de passe
+ * (D276), et c'est une décision serveur qu'on ne contredit pas : *fermer une
+ * session n'ouvre rien ; c'est le geste de quelqu'un qui est déjà inquiet, et
+ * lui demander un code par e-mail le ferait attendre pendant qu'un intrus est
+ * connecté.*
+ */
+export function listerMesAppareils(): Promise<{ items: AppareilServi[] }> {
+  return apiFetch<{ items: AppareilServi[] }>('/auth/me/sessions');
+}
+
+/** `DELETE /auth/me/sessions/:jti` — un appareil. `current` dit si c'était celui-ci. */
+export function deconnecterUnAppareil(jti: string): Promise<{ ok: boolean; current: boolean }> {
+  return apiFetch<{ ok: boolean; current: boolean }>(`/auth/me/sessions/${jti}`, { method: 'DELETE' });
+}
+
+/** `DELETE /auth/me/sessions` — tous les AUTRES. Celui-ci survit, par définition. */
+export function deconnecterLesAutresAppareils(): Promise<{ ok: boolean; revoked: number }> {
+  return apiFetch<{ ok: boolean; revoked: number }>('/auth/me/sessions', { method: 'DELETE' });
+}
+
+/**
+ * `DELETE /auth/me/sessions/all` — **TOUS, celui-ci compris**.
+ *
+ * La route est montée AVANT `:jti` côté serveur, sinon « all » tomberait dans le
+ * paramètre (D78). Et l'appelant doit enchaîner sur une déconnexion LOCALE : le
+ * serveur vient de tuer la session qui a posé la question.
+ */
+export function deconnecterPartout(): Promise<{ ok: boolean; revoked: number }> {
+  return apiFetch<{ ok: boolean; revoked: number }>('/auth/me/sessions/all', { method: 'DELETE' });
 }

@@ -207,5 +207,33 @@
       "PASSWORD_PREDICTABLE": "It is too common. Pick something less predictable.",
       "PASSWORD_CONTAINS_PERSONAL_INFO": "It contains your name or email address."
     }
+  },
+  "appareils": {
+    "titre": "My devices",
+    "rangee": "Signed-in devices",
+    "aide": "These are the devices where your session is open. If you don't recognise one, sign it out.",
+    "celuiCi": "This device",
+    "inconnu": "Unknown device",
+    "vu": "Seen {quand}",
+    "chargement": "Loading…",
+    "vide": "No session open other than this one.",
+    "erreur": "The list could not be loaded. Please try again.",
+    "reessayer": "Try again",
+    "deconnecter": "Sign out",
+    "lesAutres": "Sign out all other devices",
+    "partout": "Sign me out everywhere",
+    "partoutAide": "Including this device: you will need to sign in again.",
+    "confirmerUn": "Sign out this device?",
+    "confirmerUnCorps": "{appareil} will need to sign in again to access your account.",
+    "confirmerCeluiCi": "Sign out THIS device?",
+    "confirmerCeluiCiCorps": "You will be signed out right away and will need to sign in again.",
+    "confirmerLesAutres": "Sign out all others?",
+    "confirmerLesAutresCorps": "{count, plural, one {1 other device will need to sign in again.} other {# other devices will need to sign in again.}}",
+    "confirmerPartout": "Sign me out everywhere?",
+    "confirmerPartoutCorps": "All your sessions will be closed, including this one.",
+    "annuler": "Cancel",
+    "fait": "{count, plural, =0 {No device to sign out.} one {1 device signed out.} other {# devices signed out.}}",
+    "faitUn": "Device signed out.",
+    "echec": "Signing out failed. Please try again."
   }
 }
