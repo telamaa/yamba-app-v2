@@ -299,20 +299,29 @@ describe('revokedSessions — servi, et le site l’a perdu au typage', () => {
     expect(s).toContain("t('adresseEmail.faitAucunAutre')");
   });
 
-  it('LE SITE, LUI, NE LE DÉCLARE PAS — et il l’affiche pour le MOT DE PASSE', () => {
-    // Deux conséquences identiques, une annoncée et l'autre tue, dans le même
-    // fichier. *Une règle appliquée à un endroit ne se propage pas d'elle-même
-    // à son voisin* — « ne cherche pas LE jumeau, COMPTE les copies » (A224
-    // lot 4). Défaut nommé dans D281 1D, non corrigé ici : lot de site. Le jour
-    // où le site le déclarera, cette fiche rougira et la dette disparaîtra.
+  it('LE SITE LE DÉCLARE AUSSI, DEPUIS R30.2 — et il l’affiche comme pour le MOT DE PASSE', () => {
+    // **CETTE FICHE A ROUGI LE JOUR DE LA CORRECTION, ET C'ÉTAIT SON TRAVAIL.**
+    // Elle épinglait la dette de D281 1D — le site ne déclarait pas
+    // `revokedSessions`, donc rien ne pouvait l'afficher — et disait en toutes
+    // lettres « le jour où le site le déclarera, cette fiche rougira et la dette
+    // disparaîtra ». R30.2 (D287) l'a déclaré : la fiche a rougi dans la CI de
+    // #639, et elle décrit maintenant l'état CORRIGÉ.
+    //
+    // *Une fiche qui épingle un défaut comme attendu est un réveil, pas une
+    // garantie : elle doit être réécrite par le lot qui paie la dette, jamais
+    // désactivée.* D126 préfère pour cela `it.failing` portant l'attendu
+    // CORRECT, parce qu'il dit au lecteur ce qu'il faut écrire ; un `toContain`
+    // sur le défaut ne dit que ce qu'il faut effacer.
     const api = lire('apps/user-ui/src/services/account.api.ts');
     const ligneEmail = /export const confirmEmailChange = .*/.exec(api) as RegExpExecArray;
-    expect(ligneEmail[0]).not.toContain('revokedSessions');
+    expect(ligneEmail[0]).toContain('revokedSessions');
     const lignePwd = /export const changePassword = .*/.exec(api) as RegExpExecArray;
     expect(lignePwd[0]).toContain('revokedSessions');
-    expect(lire('apps/user-ui/src/components/dashboard/sections/Security.tsx')).toContain(
-      'r.revokedSessions > 0'
-    );
+    // Et les DEUX gestes l'affichent, au même seuil : *deux conséquences
+    // identiques se disent de la même façon, ou l'une des deux passe pour
+    // moindre.*
+    const ecran = lire('apps/user-ui/src/components/dashboard/sections/Security.tsx');
+    expect([...ecran.matchAll(/r\.revokedSessions > 0/g)]).toHaveLength(2);
   });
 
   it.each(['fr', 'en'] as const)('%s : le pluriel du compte ne colle pas le nombre à du texte', (locale) => {
@@ -451,13 +460,26 @@ describe('le câblage de l’écran', () => {
 /* ══ Le commentaire serveur qui ment, nommé et non corrigé ═══════════════ */
 
 describe('les deux durées servies, et le commentaire périmé', () => {
-  it('le contrôleur annonce « 30 min » là où la constante vaut 10', () => {
-    // *Un commentaire qui porte un nombre vieillit comme un chiffre de
-    // gouvernance : il porte sa date, ou il ment* (D225). La LEÇON du
-    // commentaire est juste — deux durées, deux champs — et c'est pourquoi on la
-    // garde en nommant le chiffre faux. Cette fiche rougira le jour de la
-    // correction, et c'est voulu.
-    expect(lire(CONTROLEUR)).toContain('la fenêtre de CHANGEMENT (30 min');
+  it('le contrôleur ne porte plus de durée fausse, et NOMME sa constante', () => {
+    // **SECOND RÉVEIL DU MÊME LOT, ET IL A SONNÉ.** Cette fiche épinglait le
+    // commentaire de D281 1E — « la fenêtre de CHANGEMENT (30 min) » contre « le
+    // CODE (10 min) », alors que la constante vaut 10 pour les deux — et disait
+    // « cette fiche rougira le jour de la correction, et c'est voulu ». R30.3
+    // (D287) a corrigé le commentaire ; elle décrit l'état corrigé.
+    //
+    // *Un commentaire absent fait chercher ; un commentaire faux fait conclure* —
+    // celui-ci n'était pas un chiffre périmé mais un RAISONNEMENT périmé, qui
+    // argumentait une distinction inexistante en citant une décision à l'appui.
+    // D'où la règle : **un commentaire nomme la constante, il ne recopie pas sa
+    // valeur** (D225, transposé du chiffre de gouvernance au chiffre de code).
+    const controleur = lire(CONTROLEUR);
+    const debut = controleur.indexOf('`expiresInMinutes` décrit la fenêtre');
+    expect(debut).toBeGreaterThanOrEqual(0); // la tranche prouve ses bornes (D98)
+    const fin = controleur.indexOf('`expiresAt`', debut);
+    expect(fin).toBeGreaterThan(debut);
+    const phrase = controleur.slice(debut, fin);
+    expect(phrase).not.toMatch(/\d+\s*min/);
+    expect(phrase).toContain('EMAIL_CHANGE_TTL_MINUTES');
     expect(lire(CONTRAT)).toContain('export const EMAIL_CHANGE_TTL_MINUTES = 10;');
   });
 

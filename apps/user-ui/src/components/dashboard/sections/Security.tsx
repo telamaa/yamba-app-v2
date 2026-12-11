@@ -82,7 +82,19 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
     setMsg(null);
     try {
       const r = await confirmEmailChange(emailCode);
-      setMsg({ tone: "ok", text: s.emailDone.replace("{email}", r.email) });
+      /* R30.2 (D287) — la même forme que le changement de mot de passe vingt
+         lignes plus haut : on dit le compte **servi** quand il est non nul, et
+         rien quand il l'est. *Annoncer « 0 autre session fermée » apprendrait au
+         membre un détail d'implémentation à la place d'une information.* */
+      setMsg({
+        tone: "ok",
+        text:
+          r.revokedSessions > 0
+            ? s.emailDoneRevoked
+                .replace("{email}", r.email)
+                .replace("{n}", String(r.revokedSessions))
+            : s.emailDone.replace("{email}", r.email),
+      });
       setFlow("idle");
       qc.invalidateQueries({ queryKey: ["user"] });
       loadSessions();

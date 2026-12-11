@@ -60,18 +60,60 @@ import {
  * entrée se fait contourner.*
  */
 export function lireLeCodeDErreur(entree: unknown): string | null {
+  const data = corpsDuRefus(entree);
+  if (data === null) return null;
+  const details = (data as { details?: unknown }).details;
+  const dansDetails =
+    details && typeof details === "object" ? (details as { code?: unknown }).code : undefined;
+  const code = typeof dansDetails === "string" ? dansDetails : (data as { code?: unknown }).code;
+  return typeof code === "string" && code.length > 0 ? code : null;
+}
+
+/**
+ * **Le corps d'un refus, qu'on tienne l'erreur ou son corps.**
+ *
+ * Extraite de `lireLeCodeDErreur` par D287, parce que `detailDuRefus` en avait
+ * besoin mot pour mot. *Deux copies du même déballage dans le fichier qui
+ * dénonce « quatre chemins pour un seul tort » auraient été une leçon à
+ * l'envers.*
+ */
+function corpsDuRefus(entree: unknown): object | null {
   if (!entree || typeof entree !== "object") return null;
   const reponse = (entree as { response?: unknown }).response;
   const data =
     reponse && typeof reponse === "object" && (reponse as { data?: unknown }).data
       ? ((reponse as { data?: unknown }).data as unknown)
       : entree;
-  if (!data || typeof data !== "object") return null;
+  return data && typeof data === "object" ? data : null;
+}
+
+/**
+ * **CE QUI ACCOMPAGNE LE CODE — `details.<clef>`, brut (R30.1, D287).**
+ *
+ * Un refus métier porte son `code` et, parfois, de quoi l'EXPLIQUER :
+ * `nextAt` pour un plafond, `activeDeals` pour un trajet qu'on ne peut pas
+ * annuler, `expiresAt` pour une fenêtre. La règle non négociable du dépôt dit
+ * que ce `details` **parvient au client en production** (A146) — et jusqu'ici
+ * le site ne savait lire que le code, donc il **inventait** le reste : « tu
+ * pourras en redemander un demain » là où le serveur disait l'heure.
+ *
+ * **Elle rend `unknown`, et c'est une décision.** Les détails n'ont pas tous la
+ * même forme (un instant ISO, un nombre, une liste), et un lecteur qui
+ * promettrait `string` mentirait une fois sur trois. L'appelant valide ce qu'il
+ * attend — c'est exactement ce que fait `delaiAvant(nextAt: unknown, …)`, des
+ * deux côtés. *Un type qui ne peut pas être vrai pour toutes les clés d'un
+ * dictionnaire n'est pas un type, c'est un vœu.*
+ *
+ * Elle NE lit PAS le premier niveau : `details.code` est recopié à la racine
+ * pour les clients historiques (dette D-5), **le reste ne l'est pas**. Chercher
+ * `nextAt` à la racine donnerait à croire que le serveur l'y écrit.
+ */
+export function detailDuRefus(entree: unknown, clef: string): unknown {
+  const data = corpsDuRefus(entree);
+  if (data === null) return undefined;
   const details = (data as { details?: unknown }).details;
-  const dansDetails =
-    details && typeof details === "object" ? (details as { code?: unknown }).code : undefined;
-  const code = typeof dansDetails === "string" ? dansDetails : (data as { code?: unknown }).code;
-  return typeof code === "string" && code.length > 0 ? code : null;
+  if (!details || typeof details !== "object") return undefined;
+  return (details as Record<string, unknown>)[clef];
 }
 
 type Phrase = (fr: boolean) => string;

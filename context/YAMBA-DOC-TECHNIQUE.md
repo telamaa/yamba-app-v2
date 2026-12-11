@@ -46413,3 +46413,257 @@ Refait avec **quatre** lignes reçues en désordre, il éprouve les deux à la f
 | nombres de pastilles codés en dur | **0** — une fiche l'interdit |
 | lignes serveur | **0** |
 | batterie | typecheck **11/11** · tests **181/181** · i18n miroir parfait |
+
+---
+
+# D287 — Le site jette ce que le serveur lui dit (R30.1 → R30.4) — 11/12/2026
+
+## Le lot en une phrase
+
+Trois endroits où le serveur sert une information exacte et où le site la perd — **à
+l'affichage**, **à la frappe**, **dans un commentaire** — plus la copie locale qui bloquait la
+première correction.
+
+**Aucune règle métier touchée. Une seule ligne de serveur, et c'est un commentaire.**
+
+## D'où vient ce lot : des dettes que j'avais nommées moi-même
+
+D281 (R24.7, fusionnée le matin même) porte deux puces : **1D** décrit `revokedSessions` perdu au
+typage, avec son fichier et son numéro de ligne ; **1E** décrit le commentaire serveur qui annonce
+une demi-heure là où la constante vaut dix minutes. Les deux finissent par « dette nommée, non
+corrigée ».
+
+> *Écrire « dette nommée, non corrigée » prouve qu'on a vu, pas qu'on a corrigé.* Et une dette qui
+> ne porte pas d'identifiant de backlog n'entre dans aucune file : elle n'est pas priorisable,
+> donc elle ne sera jamais prise.
+
+D'où **R30**, qui leur donne un numéro, et qui nomme ce qu'elles ont en commun.
+
+## R30.1 — « Demain » est faux le matin
+
+Le plafond de l'export RGPD court sur 24 h **depuis l'export**, pas depuis minuit. Le serveur le
+dit exactement :
+
+```ts
+// apps/auth-service/src/controller/privacy.controller.ts:85
+throw new ValidationError(`One export per ${DATA_EXPORT_MIN_INTERVAL_HOURS} hours.`, {
+  code: "EXPORT_RATE_LIMITED",
+  nextAt: new Date(last.getTime() + DATA_EXPORT_MIN_INTERVAL_HOURS * 3_600_000).toISOString(),
+});
+```
+
+Le site n'en faisait rien :
+
+```ts
+// AVANT — apps/user-ui/src/app/[locale]/dashboard/dashboard.copy.ts
+exportRateLimited: isFr
+  ? "Un seul export par 24 heures : tu pourras en redemander un demain."
+```
+
+**Le cas qui démontre le défaut** : export à 23 h le 11, nouvelle tentative à 8 h le 12. `nextAt`
+vaut 23 h **le 12** — c'est-à-dire **aujourd'hui** pour qui lit à 8 h. L'écran disait « demain ».
+
+> *Un délai calculé depuis l'instant de l'ACTION et annoncé depuis l'instant de la LECTURE se
+> trompe de jour dès que les deux ne tombent pas le même jour.*
+
+Et il se trompe **du mauvais côté** : il fait attendre un jour de trop quelqu'un qui exerce un
+droit RGPD.
+
+### Où est-ce déjà fait ?
+
+Le téléphone lit `nextAt` depuis D279 (`delaiAvant`, `Math.ceil`). La question n'était donc pas
+« comment faire » mais **« où est-ce déjà fait »** — troisième fois en un mois (A224 lots 3 et 4,
+où la bonne version existait à trois lignes, dans le fichier voisin, ou sur l'autre front).
+
+Le nouveau module, `apps/user-ui/src/lib/plafond-de-l-export.ts`, **zéro import** :
+
+```ts
+export function delaiAvant(nextAt: unknown, maintenantMs: number): DelaiAvant | null {
+  if (typeof nextAt !== "string") return null;
+  const instant = new Date(nextAt).getTime();
+  if (Number.isNaN(instant)) return null;
+  const ecart = instant - maintenantMs;
+  if (ecart <= 0) return null;
+  if (ecart >= JOUR) return { unite: "jour", valeur: Math.ceil(ecart / JOUR) };
+  if (ecart >= HEURE) return { unite: "heure", valeur: Math.ceil(ecart / HEURE) };
+  return { unite: "minute", valeur: Math.ceil(ecart / MINUTE) };
+}
+```
+
+**`null` couvre trois situations qu'il ne faut PAS distinguer à l'écran** : rien servi, servi
+illisible, instant déjà passé. Dans les trois cas la seule phrase honnête est celle qui ne promet
+pas d'heure — d'où **deux** textes, et non un seul paramétré. *Remplacer un délai inventé par un
+autre délai inventé n'aurait rien corrigé.*
+
+**Et aucune constante de 24 heures n'apparaît côté site.** Une fiche l'interdit par le NOM d'une
+constante (`PLAFOND`, `INTERVAL`…) et non par le nombre 24, qui figure légitimement dans
+`JOUR = 24 * HEURE` — le faux positif payé par D278 et par le détecteur d'A224 lot 5.
+
+## R30.4 — La copie locale qui bloquait R30.1
+
+Pour lire `details.nextAt`, il fallait un lecteur de détails. `PrivacySection.tsx` en portait
+déjà un, local, pour le code :
+
+```tsx
+// SUPPRIMÉE
+function codeDe(e: unknown): string | null {
+  return (e as { response?: { data?: { details?: { code?: string } } } })?.response?.data?.details?.code
+    ?? (e as { response?: { data?: { code?: string } } })?.response?.data?.code
+    ?? null;
+}
+```
+
+**Mon instruction de ce point était fausse, et je l'ai corrigée avant la première ligne de
+produit.** J'avais écrit que le module partagé « garde son extracteur privé ». Lecture faite :
+`lireLeCodeDErreur` est **exportée**, **éprouvée par ses propres fiches**, et **importée par deux
+écrans d'authentification**.
+
+> *Instruire un lot, c'est lire le module, pas se souvenir de lui.*
+
+Le défaut réel est plus accablant : la copie a été écrite **vingt lignes au-dessus du commentaire
+qui raconte la suppression de trois copies de la règle voisine** (`errorText`,
+`getApiErrorMessage`, `apiMessage`). *Une source de vérité que l'on n'importe pas est un
+commentaire* (D110).
+
+**Et elle était plus faible** : elle n'ouvrait que `response.data`, là où la partagée accepte
+aussi bien l'erreur que son corps. Le jour où un appelant lui passait le corps, elle rendait
+`null` et l'écran retombait sur sa phrase générique — un défaut muet.
+
+Ce qui manquait vraiment au module, c'était le **détail** :
+
+```ts
+export function detailDuRefus(entree: unknown, clef: string): unknown {
+  const data = corpsDuRefus(entree);
+  if (data === null) return undefined;
+  const details = (data as { details?: unknown }).details;
+  if (!details || typeof details !== "object") return undefined;
+  return (details as Record<string, unknown>)[clef];
+}
+```
+
+Deux décisions y sont écrites. **Elle rend `unknown`** : les détails n'ont pas tous la même forme
+(un instant ISO, un nombre, une liste), et *un type qui ne peut pas être vrai pour toutes les clés
+d'un dictionnaire n'est pas un type, c'est un vœu*. **Elle ne lit pas le premier niveau** : seul
+`details.code` y est recopié pour les clients historiques (dette D-5) ; chercher `nextAt` à la
+racine donnerait à croire que le serveur l'y écrit.
+
+Le déballage commun est **extrait** (`corpsDuRefus`) : *deux copies du même déballage dans le
+fichier qui dénonce « quatre chemins pour un seul tort » auraient été une leçon à l'envers.*
+
+### Le recensement, et la correction qu'il m'a imposée
+
+Mon premier jet de fiche affirmait *« rien d'autre que le module partagé ne déballe `details` »*.
+**La mesure a dit dix-huit fichiers, pour vingt-six accès.**
+
+> *Un total écrit avant d'être compté est faux une fois sur deux ; on compte la liste, on ne lit
+> pas le total* (D164).
+
+La fiche **recense** donc au lieu d'interdire : la liste nominative des dix-huit est écrite, un
+dix-neuvième rougit, et une seconde fiche vérifie que « Mes données » **a quitté la liste**. C'est
+la forme de D282 1H (neuf littéraux de route, une fiche qui rougit au dixième) : *une conversion
+partielle installerait deux conventions au lieu d'une*, et dix-huit écrans ne se convertissent pas
+dans un lot de vérité. Dette **R30.6**.
+
+## R30.2 — Un champ perdu à la frappe
+
+```ts
+// serveur — account.controller.ts:221
+return res.status(200).json({ ok: true, email: newEmailKey, revokedSessions: revoked });
+
+// site, AVANT — services/account.api.ts
+export const confirmEmailChange = async (code: string): Promise<{ email: string }> => …
+```
+
+D102 a mesuré le même défaut sur le téléphone, où *un champ servi que le client ne déclare pas est
+jeté à `JSON.parse`*. Sur le site, axios garde la valeur dans l'objet — **mais rien ne peut la
+lire sans la déclarer**, donc le résultat est identique et l'absence est **invisible** :
+
+> *Aucun typecheck ne rougit pour un champ qu'on a oublié de VOULOIR.*
+
+Vingt lignes plus haut, `changePassword` le déclare ET l'affiche. **Deux conséquences identiques
+dans le même fichier, une annoncée et l'autre tue** : le défaut se trouve en COMPARANT deux appels
+voisins, jamais en relisant l'un (A224 lot 4).
+
+L'écran suit la même forme que le mot de passe, **zéro compris** : *annoncer « 0 autre session
+fermée » apprendrait au membre un détail d'implémentation à la place d'une information.*
+
+**Dette voisine nommée et NON prise** : `requestEmailChange` ignore `expiresAt`, servi lui aussi.
+Contrairement à `revokedSessions`, aucun écran ne promet cette information — la déclarer sans
+l'afficher n'aurait rien corrigé.
+
+## R30.3 — Un commentaire qui argumentait une distinction inexistante
+
+```ts
+// AVANT
+// `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, la clé Redis
+// ci-dessus) ; `expiresAt` décrit celle du CODE (10 min). **Deux durées
+// différentes, deux champs** — les confondre ferait compter l'écran sur la
+// mauvaise (D157 1E).
+```
+
+`EMAIL_CHANGE_TTL_MINUTES = 10`. **Les deux durées sont la même.** Ce n'était pas un chiffre
+périmé, c'était un **raisonnement** périmé, qui argumentait une différence inexistante en citant
+une décision à l'appui.
+
+> *Un commentaire absent fait chercher ; un commentaire faux fait conclure.*
+
+La leçon vraie est conservée (deux champs, deux horloges qui pourraient diverger), **ses nombres
+partent**, et le commentaire **nomme la constante** au lieu de la recopier.
+
+**Et j'ai commis dans ma correction le défaut que ce lot corrige** : mon premier jet y recopiait
+« 30 min » pour raconter l'erreur, de sorte que la fiche trouvait son interdit dans l'explication
+de l'interdit. Les nombres y sont désormais **en mots**.
+
+## Les deux contre-essais muets, et ce qu'ils ont accusé
+
+Sur vingt-et-un contre-essais, dix-neuf ont fait rougir exactement la fiche visée. Les deux autres
+n'ont rien fait rougir — **et dans les deux cas le code injecté était bien un défaut : ce sont mes
+fiches qui étaient trop faibles.**
+
+| contre-essai | pourquoi la fiche se taisait | ce qu'elle exige maintenant |
+|---|---|---|
+| retirer `revokedSessions` du type de **retour** | le mot restait dans le **générique d'axios**, et `toContain` était content | les **deux** occurrences, et le type de retour **nommément** |
+| retirer le nom de la constante du commentaire | le nom figure aussi dans le **paragraphe voisin** (l'avertissement) | la **phrase qui décrit le champ**, tranchée entre ses deux bornes |
+
+> *Une assertion qui accepte deux endroits ne garde aucun des deux.* Et *une assertion qui cherche
+> dans un bloc trouve le voisin* — onzième fois ce mois-ci.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+55** → user-ui **1 199 → 1 254** (78 → **79** suites) |
+| contre-essais | **21**, dont **2** qui ont accusé mes fiches |
+| fiches resserrées après contre-essai | **2** |
+| lignes de serveur | **1**, et c'est un commentaire |
+| règles métier touchées | **0** |
+| dettes comptées, non prises | **2** (R30.5 l'état « plafonné », R30.6 les dix-huit lecteurs) |
+| batterie | typecheck **11/11** · user-ui **79/79** · auth-service **934** vertes |
+
+## Épilogue — la CI a rougi sur deux fiches du téléphone, par construction
+
+`Tests unitaires (mobile)` a échoué sur #639, et **c'était le dispositif qui fonctionnait**.
+
+D281 avait posé **deux réveils** dans `apps/mobile/src/lib/changer-mon-adresse.spec.ts` : des
+fiches qui épinglaient les défauts du site et du commentaire **comme état attendu**, avec leur
+intention écrite —
+
+```ts
+// Défaut nommé dans D281 1D, non corrigé ici : lot de site. Le jour
+// où le site le déclarera, cette fiche rougira et la dette disparaîtra.
+expect(ligneEmail[0]).not.toContain('revokedSessions');
+```
+
+Elles ont rougi **sur la PR même qui payait la dette**, ce qui est le meilleur moment possible :
+c'est la preuve que la dette était comptée, et par le bon front.
+
+Les deux sont **réécrites** sur l'état corrigé, et l'une est renforcée au passage : elle exige
+désormais que le site affiche le compte pour les **deux** gestes, au même seuil, en comptant les
+occurrences — *deux conséquences identiques se disent de la même façon, ou l'une des deux passe
+pour moindre.*
+
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.*
+
+Et D126 a raison de préférer `it.failing` portant l'attendu **correct** : un `toContain` sur le
+défaut dit au lecteur ce qu'il faut **effacer**, jamais ce qu'il faut **écrire**.

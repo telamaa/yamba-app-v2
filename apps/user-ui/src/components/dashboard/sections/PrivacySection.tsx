@@ -16,7 +16,8 @@ import { CardSection } from "@/components/dashboard/DashboardUI";
 import useUser from "@/hooks/useUser";
 import { ErasureBlockedError, downloadMyData, eraseMyAccount, fetchErasureBlockers, updateMyPreferences, type ErasureBlocker } from "@/services/privacy.api";
 import { isSudoRequired } from "@/services/account.api";
-import { messageDuRefus } from "@/lib/api/refus-de-l-api";
+import { detailDuRefus, lireLeCodeDErreur, messageDuRefus } from "@/lib/api/refus-de-l-api";
+import { delaiAvant, texteDuDelai } from "@/lib/plafond-de-l-export";
 import { useLocale, useTranslations } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";
@@ -78,7 +79,8 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
       setFlow("idle");
     } catch (e) {
       if (isSudoRequired(e)) setGate(true);
-      else if (codeDe(e) === "EXPORT_RATE_LIMITED") setMsg({ tone: "err", text: p.exportRateLimited });
+      else if (lireLeCodeDErreur(e) === "EXPORT_RATE_LIMITED")
+        setMsg({ tone: "err", text: phraseDuPlafond(e, locale === "fr", p) });
       else setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, p.error) });
     } finally {
       setBusy(false);
@@ -244,11 +246,35 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
   );
 }
 
-/** Le `details.code` d'un refus métier (A146) — le front dit le refus dans la langue du membre. */
-function codeDe(e: unknown): string | null {
-  return (e as { response?: { data?: { details?: { code?: string }; code?: string } } })?.response?.data?.details?.code
-    ?? (e as { response?: { data?: { code?: string } } })?.response?.data?.code
-    ?? null;
+/**
+ * **`codeDe` A ÉTÉ SUPPRIMÉE (R30.1, D287), et c'est la quatrième copie locale
+ * retirée de ce fichier.**
+ *
+ * Elle lisait `details.code` à la main, vingt lignes au-dessus du commentaire
+ * qui raconte la suppression de `errorText`, `getApiErrorMessage` et
+ * `apiMessage` — alors que `lireLeCodeDErreur` **existait, exportée, éprouvée
+ * par ses propres fiches et importée par deux écrans d'authentification**.
+ * *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+ *
+ * Et elle était **plus faible** : elle ne déballait que `response.data`, là où
+ * la partagée accepte aussi bien l'erreur que son corps. Le jour où un appelant
+ * lui passait le corps, elle rendait `null` et l'écran retombait sur sa phrase
+ * générique — un défaut muet.
+ */
+
+/**
+ * **Le refus du plafond, en phrase — et il DIT L'HEURE que le serveur a servie.**
+ *
+ * Le choix de la phrase est ici parce qu'il lit l'erreur ; le choix de l'UNITÉ
+ * et les mots sont dans `lib/plafond-de-l-export.ts`, qui est pur et éprouvé.
+ * Aucune durée n'est écrite de ce côté : *une limite recopiée côté client
+ * devient une seconde vérité, et la mauvaise* (D279).
+ */
+function phraseDuPlafond(e: unknown, fr: boolean, p: DashboardCopy["privacy"]): string {
+  const delai = delaiAvant(detailDuRefus(e, "nextAt"), Date.now());
+  return delai === null
+    ? p.exportRateLimited
+    : p.exportRateLimitedIn.replace("{delai}", texteDuDelai(delai, fr));
 }
 
 /**
