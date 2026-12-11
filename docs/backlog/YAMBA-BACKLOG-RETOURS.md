@@ -656,7 +656,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > fiche dépouille, l'autre cassait une chaîne au lieu de déplacer une rangée. *Un contre-essai
   > qui ne reproduit pas le défaut qu'il prétend injecter teste la fiche sur autre chose.*
   > Réécrits, les deux rougissent sur la bonne fiche.
-- R24.6 🟡 **PR OUVERTE (D280)** — **Donner sa version dans un litige** — `POST /deals/:id/dispute/statement`.
+- R24.6 ✅ **LIVRÉ (D280, #633)** — **Donner sa version dans un litige** — `POST /deals/:id/dispute/statement`.
   ~~Un Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone.~~
   **ÉNONCÉ CORRIGÉ LE 11/12, APRÈS LECTURE DU SERVEUR.** Cette route est réservée au
   **VOYAGEUR** (`CARRIER_ONLY`, 403) : l'Expéditeur, lui, s'explique **en ouvrant** le litige
@@ -707,7 +707,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🟡 livré, **non vu en recette** |
   > | Web | ✅ existait depuis C-PR2 (D55) — **avec le défaut ③ ci-dessus** |
   > | Backend | ✅ rien à faire : route, vue servie, délai réglable et refus existaient |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#633 fusionnée** |
   > | Tests | ✅ 53 fiches (50 du lot + 3 ramassées par des balayages existants) · typecheck 11/11 |
   > | Reste à faire | la **recette** : il faut un deal EN LITIGE côté Voyageur (`seed-deals.ts` puis ouvrir un litige côté Expéditeur) |
   >
@@ -782,9 +782,49 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN **entre eux**, donc deux
   > phrases périmées symétriques passent. *Quand on ajoute un geste à un écran, les fichiers à
   > toucher comprennent les phrases qui DÉCRIVENT l'écran.*
-- R24.7 🔴 **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
+- R24.7 🟡 **EN COURS (D281)** — **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
   code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
   pas parce qu'il est moins vrai.
+  > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — sept constats mesurés.
+  >
+  > **① LE CONSTAT.** Les deux routes sont appelées par **zéro** ligne du mobile. L'adresse
+  > s'affiche pourtant dans la carte de compte de Paramètres (`user.email`) : *on montre une
+  > donnée et on n'offre aucun moyen de la corriger.* Un membre qui perd l'accès à sa boîte perd
+  > l'accès à son compte, puisque la connexion par code y arrive.
+  >
+  > **② DEUX TEMPS, ET DEUX RÉGIMES DIFFÉRENTS.** `request` exige la **fenêtre sudo** ;
+  > `confirm` **ne l'exige pas** — le code reçu à la nouvelle adresse EST la preuve. L'asymétrie
+  > est juste et sera reflétée, pas devinée (la forme de D278 et D279).
+  >
+  > **③ LE CODE PART À LA NOUVELLE ADRESSE, ET L'ANCIENNE EST PRÉVENUE APRÈS.** `confirm` envoie
+  > `emailChanged` à l'**ancienne** adresse : c'est le seul signal qu'un détournement de compte
+  > laisse à son propriétaire. L'écran doit le dire AVANT, pas le laisser découvrir.
+  >
+  > **④ LE CHANGEMENT DÉCONNECTE TOUS LES AUTRES APPAREILS**, et le serveur rend le compte
+  > (`revokedSessions`). **DÉFAUT DU SITE, trouvé en instruisant** : `account.api.ts` déclare
+  > `confirmEmailChange` comme rendant `{ email }` **seulement** — `revokedSessions` est jeté au
+  > typage, et `Security.tsx` ne l'annonce jamais. *Et dans le MÊME fichier,
+  > `changePassword` le déclare et l'affiche* (« passwordDoneRevoked »). Deux conséquences
+  > identiques, une annoncée et l'autre tue, à vingt lignes d'écart. Lot de site.
+  >
+  > **⑤ COMMENTAIRE SERVEUR PÉRIMÉ, nommé non corrigé** : `account.controller.ts` écrit « la
+  > fenêtre de CHANGEMENT (30 min, la clé Redis ci-dessus) » alors que
+  > `EMAIL_CHANGE_TTL_MINUTES = 10`. La **leçon** du commentaire est juste (deux durées, deux
+  > champs : `expiresInMinutes` pour la fenêtre, `expiresAt` pour le code) ; **son chiffre
+  > ment**. *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance.*
+  >
+  > **⑥ LA FORME DE L'ADRESSE NE SERA PAS RECOPIÉE.** `booking-rules.ts` porte déjà un contrôle
+  > de forme, avec sa doctrine écrite (« volontairement permissif : on refuse ce qui ne PEUT pas
+  > être un e-mail […] le serveur tranche vraiment »). Le dépôt dit aussi **« on factorise au
+  > moment où l'on devient le quatrième, pas le deuxième »** (`lib/photos.ts`) : on n'extrait
+  > donc pas, et on n'écrit pas une deuxième expression régulière. Le garde du client se limite à
+  > ce qui **ne peut pas** être une adresse et à ce qui serait **certainement** refusé
+  > (`EMAIL_SAME`).
+  >
+  > **⑦ LA PORTE VA DANS SÉCURITÉ**, à côté du mot de passe, des appareils et des clés : une
+  > adresse d'e-mail est un **identifiant de connexion**, pas une préférence — c'est d'ailleurs
+  > là que le serveur la range (`account.controller.ts`, avec le mot de passe et les sessions) et
+  > là que le site la met.
 
 > **⚠️ CORRECTION DU 11/12, ET ELLE PORTE SUR LA MÉTHODE.** Le détecteur comparait des
 > **gabarits de chemin sans le VERBE**. Conséquence : toute route dont le mobile atteignait
