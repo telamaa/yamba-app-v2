@@ -39,7 +39,6 @@ import { Icone } from '@/components/ui/icone';
 import { usePublishDraft } from '@/lib/publish-draft';
 import { ECRANS_PUBLICATION, PHASES_PUBLICATION, phaseDeLEcran } from '@/lib/publish-trip';
 import { finDuParcours } from '@/lib/publish-reverse';
-import { revenir } from '@/lib/revenir';
 
 type Props = {
   /** Le titre de l'étape — rendu EN TÊTE DU CONTENU, pas dans la barre. */
@@ -94,10 +93,28 @@ export function PublishStepFrame({
    *    de fin (`finDuParcours`) : *une distinction qui sert deux écrans mérite
    *    un domicile, pas deux tests.*
    *
-   * `dismissAll()` **n'est pas** la sortie : la doc officielle dit *« Returns to
-   * the first screen of the closest stack »*, donc elle ramène à la première
-   * ÉTAPE. On ferme la pile, PUIS on revient (`revenir`, D193 — le seul endroit
-   * du téléphone qui appelle `router.back()`).
+   * ── COMMENT ON SORT, ET POURQUOI PAS AUTREMENT (corrigé en recette) ────────
+   * Premier jet : `router.dismissAll()` puis `revenir()`. **Vu sur l'appareil,
+   * dans les logs de Metro** : `The action 'GO_BACK' was not handled by any
+   * navigator`. Enchaîner une fermeture de pile et un retour est une COURSE —
+   * `canGoBack()` est lu sur un état que `dismissAll()` vient de changer, et il
+   * répond sur l'état d'avant. *Deux gestes de navigation dans la même frappe
+   * ne se lisent pas l'un l'autre.*
+   *
+   * Et `dismissAll()` seule n'est pas la sortie non plus : la doc officielle dit
+   * *« Returns to the first screen of the closest stack »* — elle ramène à la
+   * première ÉTAPE du tunnel.
+   *
+   * On sort donc par **une seule navigation, vers une destination connue** :
+   *
+   *   · on modifiait un trajet → sa FICHE, celle d'où l'on vient ;
+   *   · on en créait un → l'onglet **Publier**, là où la publication commence.
+   *
+   * `replace` et non `push` : *un repli ne laisse pas d'entrée fantôme derrière
+   * lui* (D193). Et la destination se DÉDUIT de ce qu'on a déjà —
+   * `statutDOrigine` et `tripId` — plutôt que de se faire passer en paramètre
+   * par six écrans. *Une sortie qui ne peut pas échouer vaut mieux qu'une
+   * sortie élégante.*
    */
   const quitter = useCallback(() => {
     const misAJour = finDuParcours(draft.statutDOrigine) === 'misAJour';
@@ -110,8 +127,11 @@ export function PublishStepFrame({
           text: t('quitter.confirmer'),
           style: 'destructive',
           onPress: () => {
-            router.dismissAll();
-            revenir();
+            if (misAJour && draft.tripId !== null) {
+              router.replace({ pathname: '/trip/[id]', params: { id: draft.tripId } });
+              return;
+            }
+            router.replace('/(tabs)/publish');
           },
         },
       ]

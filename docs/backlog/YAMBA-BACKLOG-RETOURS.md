@@ -1087,6 +1087,16 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > pas prouver qu'un chemin est ATTEIGNABLE, il faudrait rendre du react-native (A223). *Une
 > limite écrite se contourne quand il faut ; une limite tue se découvre en recette.*
 
+> **ET LE MONITEUR A ATTRAPÉ UN DÉFAUT DE MA SORTIE, SUR L'APPAREIL.** Second événement des logs
+> de Metro : `The action 'GO_BACK' was not handled by any navigator`. Mon geste faisait
+> `router.dismissAll()` **puis** `revenir()` — *deux gestes de navigation dans la même frappe ne
+> se lisent pas l'un l'autre* : `canGoBack()` est lu sur un état que `dismissAll()` vient de
+> changer, et il répond sur l'état d'avant. La sortie est donc **une seule navigation vers une
+> destination connue**, déduite de ce qu'on a déjà (`statutDOrigine` + `tripId`) : la fiche du
+> trajet quand on le modifiait, l'onglet Publier quand on le créait. *Une sortie qui ne peut pas
+> échouer vaut mieux qu'une sortie élégante.* **Deux défauts nommés par la même surveillance, dans
+> la même demi-heure** — l'un avant que le lot soit fini, l'autre sur du code déjà poussé.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**

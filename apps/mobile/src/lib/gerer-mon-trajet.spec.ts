@@ -578,7 +578,11 @@ describe('la sortie du tunnel — R25.6', () => {
     const corps = s.slice(debut, s.indexOf('}, [draft.statutDOrigine, t]);', debut));
 
     const ouEstLAlerte = corps.indexOf('Alert.alert(');
-    const ouEstLeGeste = corps.indexOf('router.dismissAll()');
+    // **Le geste a changé de nature en recette** : c'était `dismissAll()`, c'est
+    // maintenant un `replace` vers une destination connue. La fiche suit le
+    // GESTE, pas son ancien nom — *une fiche qui épingle une implémentation
+    // rougit à la première correction, et on apprend à la désarmer.*
+    const ouEstLeGeste = corps.indexOf('router.replace');
     const ouEstLeBouton = corps.indexOf('onPress:');
     expect(ouEstLAlerte).toBeGreaterThan(-1);
     expect(ouEstLeBouton).toBeGreaterThan(-1);
@@ -601,17 +605,42 @@ describe('la sortie du tunnel — R25.6', () => {
     expect(s).not.toContain('remplacerLeBrouillon');
   });
 
-  it('elle ferme la pile PUIS revient — `dismissAll` seule ramènerait à l’étape 1', () => {
-    // La doc officielle : « Returns to the first screen of the closest stack ».
-    // *Une API dont on devine le sens par son nom se venge au premier cas
-    // limite.*
+  it('ELLE SORT PAR UNE SEULE NAVIGATION — pas une fermeture suivie d’un retour', () => {
+    /**
+     * **CORRIGÉ EN RECETTE, SUR L'APPAREIL.** Mon premier jet faisait
+     * `router.dismissAll()` puis `revenir()`. Les logs de Metro, surveillés
+     * pendant la recette, ont rendu :
+     *
+     *   `The action 'GO_BACK' was not handled by any navigator`
+     *
+     * *Deux gestes de navigation dans la même frappe ne se lisent pas l'un
+     * l'autre* : `canGoBack()` est lu sur un état que `dismissAll()` vient de
+     * changer, et il répond sur l'état d'avant. Et `dismissAll()` seule n'est
+     * pas la sortie — la doc dit *« Returns to the first screen of the closest
+     * stack »*, donc elle ramène à l'étape 1.
+     *
+     * *Une sortie qui ne peut pas échouer vaut mieux qu'une sortie élégante.*
+     */
     const s = cadre();
-    const debut = s.indexOf('router.dismissAll()');
-    expect(debut).toBeGreaterThan(-1);
-    expect(s.indexOf('revenir()')).toBeGreaterThan(debut);
-    // Et le retour passe par le SEUL endroit autorisé (D193).
-    expect(s).toContain("from '@/lib/revenir'");
+    expect(s).not.toContain('router.dismissAll()');
+    expect(s).not.toContain('revenir()');
     expect(s).not.toContain('router.back()');
+    // Une seule navigation, et c'est un `replace` : *un repli ne laisse pas
+    // d'entrée fantôme derrière lui* (D193).
+    const debut = s.indexOf('onPress:');
+    const corps = s.slice(debut, s.indexOf('},', s.indexOf('router.replace', debut)));
+    expect(corps.match(/router\.replace/g)?.length).toBe(2);
+    expect(corps).not.toContain('router.push');
+  });
+
+  it('…et la destination se DÉDUIT de ce qu’on a déjà', () => {
+    // Plutôt que de se faire passer en paramètre par six écrans : on modifiait
+    // un trajet → sa fiche ; on en créait un → l'onglet Publier.
+    const s = cadre();
+    expect(s).toContain("router.replace({ pathname: '/trip/[id]', params: { id: draft.tripId } })");
+    expect(s).toContain("router.replace('/(tabs)/publish')");
+    // La fiche n'est visée QUE si l'on modifiait, et qu'on a l'identifiant.
+    expect(s).toContain('if (misAJour && draft.tripId !== null)');
   });
 
   it('la phrase dépend d’où l’on vient, par la MÊME règle que le message de fin', () => {
