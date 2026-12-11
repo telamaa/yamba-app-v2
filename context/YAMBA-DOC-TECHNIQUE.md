@@ -44283,6 +44283,86 @@ qu'il prétendait injecter.
 
 ---
 
+# D271 — « e-mail », 46 fois, et la règle qu'on a refusé d'automatiser (R19.6 / R19.7) — 10/12/2026
+
+## Le constat se compte
+
+```
+auth-emails 18 · admin-emails 10 · settlement 9 · ops 3 · messaging 1 · admin-trip 4 · 1 EJS
+                                                                        ─────────────
+                                                                              46
+```
+
+`CLAUDE.md` pose la règle : **« e-mail » en français, « email » en anglais**. Les six
+dictionnaires la violaient, chacun un peu. Ce n'est pas une faute isolée, c'est une **érosion**
+— et elle ne se voit qu'au comptage, comme les neuf chevrons de D105 ou les quatre hauteurs de
+bouton de D203.
+
+## La correction a deux côtés
+
+Un `replace` global aurait transformé les **22 « email » anglais**, parfaitement corrects. Le
+remplacement ne touche donc **que le bloc `const fr`**, délimité par **comptage d'accolades** —
+pas par une expression régulière, qui n'aurait pas su où le bloc finit :
+
+```python
+m = re.search(r'\nconst fr\b[^=]*=\s*\{', s)
+profondeur = 1
+while profondeur > 0:               # on compte, on ne devine pas
+    profondeur += 1 if s[j] == '{' else (-1 if s[j] == '}' else 0)
+```
+
+Et **le mot est visé nu**, pas en sous-chaîne : `(?<![-@.\w])email(?![-@.\w])`. Sans les deux
+gardes, `@packages/email`, `e-mail` et `email@exemple` auraient été touchés.
+
+Vérifié après coup : **0 « email » nu côté FR, 0 « e-mail » côté EN**.
+
+## R19.7 était tenu, et la mesure le dit avant la fiche
+
+| dictionnaire | fr | en |
+|---|---|---|
+| auth · admin · settlement | 14 · 10 · 9 | **identiques** |
+| ops · messaging · admin-trip | 4 · 1 · 4 | **identiques** |
+
+Aucune clé de traduction brute, aucune variable `{{…}}`, aucun `undefined`. Le constat est
+donc : *rien à corriger, mais rien ne l'empêchait de se défaire* — d'où la fiche.
+
+## Ce qu'on a refusé d'automatiser
+
+Le premier détecteur traquait le vouvoiement par le mot « vous » :
+
+```
+settlement-emails.ts : « Ta note reste secrète jusqu'à ce que vous ayez noté tous les deux »
+```
+
+C'est un *vous* **pluriel**, parfaitement correct en tutoiement. La règle a été **retirée de la
+fiche**, pas affaiblie.
+
+> *Un détecteur qui ne distingue pas deux sens d'un même mot produit des faux positifs
+> crédibles, et on finit par l'éteindre* (D110).
+
+**Le tutoiement se relit, il ne se grep pas** — et le dire vaut mieux que de prétendre le
+garder.
+
+## Un contre-essai n'a rien injecté
+
+Le second visait une chaîne anglaise **qui n'existait pas** dans le fichier choisi : le script
+a échoué sur son assertion, puis joué la fiche sur un fichier **intact**. Son « 12 passed » ne
+voulait rien dire.
+
+> *Deuxième fois aujourd'hui qu'un contre-essai muet a failli passer pour une preuve.*
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **887 → 899** fiches seule, **906 / 83 suites** après fusion de D270 (mesuré le 11/12/2026) — *la ligne disait « 886 → 891 » : les DEUX bornes étaient fausses, la fiche porte **12** fiches et non 5.* |
+| chaînes corrigées | **46** (six dictionnaires + un gabarit) |
+| anglais touché | **0** |
+| contre-essais | **3**, dont **un muet** rejoué |
+| règles refusées à l'automatisation | **1**, nommée avec sa raison |
+
+---
+
 # D272 — Liens, adresse de réponse, délivrabilité (R19.10/11/12) — 10/12/2026
 
 ## R19.10 — onze replis silencieux, et trois noms pour une adresse
@@ -44361,7 +44441,7 @@ rien injecté* — leçon payée deux fois le même soir, désormais dans l'outi
 
 | | |
 |---|---|
-| auth-service | **887 → 899** fiches seule, **906 / 83 suites** après fusion de D270 (mesuré le 11/12/2026) — *la ligne disait « 891 → 899 » : la borne de droite était juste, celle de gauche recopiée du chiffre faux de D271. Un chiffre faux se propage de chapitre en chapitre tant que personne ne remesure.* |
+| auth-service | **906 → 918** fiches (**84 suites**), mesuré le 11/12/2026 après fusion de D270 **et** D271 — la fiche porte **12** fiches. *La ligne disait « 891 → 899 » : la borne de droite était juste, celle de gauche recopiée du chiffre faux de D271 — **un chiffre faux se propage de chapitre en chapitre tant que personne ne remesure**, parce que le chapitre suivant part du total du précédent au lieu de compter.* |
 | replis vers `localhost` sans garde | **11 → 0** |
 | noms pour une même adresse | **3**, absorbés en un résolveur |
 | contre-essais | **4**, dont **un refusé par le garde-fou du harnais** |

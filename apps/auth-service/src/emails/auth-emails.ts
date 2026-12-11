@@ -133,27 +133,27 @@ const fr: AuthEmailDictionary = {
     subject: "Confirme ta nouvelle adresse e-mail",
     content: {
       preheader: `Le code est à l'intérieur. Valable ${expiresInMinutes} minutes.`,
-      title: "Nouvelle adresse email",
+      title: "Nouvelle adresse e-mail",
       greeting: greet(firstName, true),
       paragraphs: ["Tu as demandé à utiliser cette adresse pour ton compte Yamba. Saisis le code ci-dessous pour la confirmer :"],
       code: { label: "Code de confirmation", value: otp },
       afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
-      notice: { tone: "warning", text: "Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne change." },
-      reason: "Tu reçois cet email car cette adresse a été proposée comme nouvelle adresse d'un compte Yamba.",
+      notice: { tone: "warning", text: "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : rien ne change." },
+      reason: "Tu reçois cet e-mail car cette adresse a été proposée comme nouvelle adresse d'un compte Yamba.",
     },
   }),
   emailChanged: ({ firstName, newEmailMasked, supportEmail }) => ({
-    subject: "L'adresse email de ton compte Yamba a changé",
+    subject: "L'adresse e-mail de ton compte Yamba a changé",
     content: {
       preheader: "Ton adresse de connexion vient d'être remplacée.",
-      title: "Adresse email modifiée",
+      title: "Adresse e-mail modifiée",
       greeting: greet(firstName, true),
       paragraphs: [
         `L'adresse de ton compte Yamba vient d'être remplacée par ${newEmailMasked}. Cette ancienne adresse ne sert plus à te connecter.`,
         "Toutes tes autres sessions ont été fermées.",
       ],
       notice: { tone: "warning", text: `Si tu n'es pas à l'origine de ce changement, écris tout de suite à ${supportEmail} depuis cette adresse.` },
-      reason: "Tu reçois cet email parce que l'adresse de ton compte Yamba vient de changer.",
+      reason: "Tu reçois cet e-mail parce que l'adresse de ton compte Yamba vient de changer.",
     },
   }),
   sudoCode: ({ firstName, otp, expiresInMinutes }) => ({
@@ -167,7 +167,7 @@ const fr: AuthEmailDictionary = {
       afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
       notice: { tone: "warning", text: "Si tu n'es pas à l'origine de cette demande, change ton mot de passe : quelqu'un a accès à ta session." },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
-      reason: "Tu reçois cet email car une action sensible a été demandée depuis ton compte Yamba.",
+      reason: "Tu reçois cet e-mail car une action sensible a été demandée depuis ton compte Yamba.",
     },
   }),
   loginCode: ({ firstName, otp, expiresInMinutes }) => ({
@@ -198,7 +198,7 @@ const fr: AuthEmailDictionary = {
         "Ce qui reste, sans ton nom : l'historique des réservations et des litiges (obligations comptables), les avis et les messages déjà échangés avec d'autres membres.",
         "Ton compte de versement Stripe n'est pas supprimé par Yamba : tu peux le clôturer depuis Stripe.",
       ],
-      reason: `Tu reçois cet email parce qu'un compte Yamba lié à cette adresse vient d'être supprimé. Une question ? ${supportEmail}`,
+      reason: `Tu reçois cet e-mail parce qu'un compte Yamba lié à cette adresse vient d'être supprimé. Une question ? ${supportEmail}`,
     },
   }),
   verifyEmail: ({ firstName, otp, expiresInMinutes }) => ({
@@ -217,7 +217,7 @@ const fr: AuthEmailDictionary = {
         text: "Si tu n'as pas créé de compte sur Yamba, ignore cet email.",
       },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
-      reason: "Tu reçois cet email car un compte a été créé sur Yamba avec cette adresse.",
+      reason: "Tu reçois cet e-mail car un compte a été créé sur Yamba avec cette adresse.",
     },
   }),
   resetPassword: ({ firstName, otp, expiresInMinutes }) => ({
@@ -231,10 +231,10 @@ const fr: AuthEmailDictionary = {
       afterCode: `Ce code est valable ${expiresInMinutes} minutes.`,
       notice: {
         tone: "warning",
-        text: "Si tu n'es pas à l'origine de cette demande, ignore cet email : ton compte reste sécurisé.",
+        text: "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : ton compte reste sécurisé.",
       },
       footnotes: ["Conseil sécurité : ne partage jamais ce code, même avec le support Yamba."],
-      reason: "Tu reçois cet email car une réinitialisation de mot de passe a été demandée pour ce compte Yamba.",
+      reason: "Tu reçois cet e-mail car une réinitialisation de mot de passe a été demandée pour ce compte Yamba.",
     },
   }),
   passwordChanged: ({ firstName, changedAt, ip, userAgent, securityUrl, supportEmail }) => ({
@@ -255,7 +255,7 @@ const fr: AuthEmailDictionary = {
       },
       cta: securityUrl ? { label: "Vérifier la sécurité de mon compte", url: securityUrl } : undefined,
       footnotes: ["Si tu es à l'origine de cette modification, aucune action n'est nécessaire."],
-      reason: "Tu reçois cet email car le mot de passe de ton compte Yamba vient d'être changé.",
+      reason: "Tu reçois cet e-mail car le mot de passe de ton compte Yamba vient d'être changé.",
       help: { label: "Besoin d'aide ?", url: `mailto:${supportEmail}` },
     },
   }),
@@ -275,7 +275,7 @@ const fr: AuthEmailDictionary = {
       },
       cta: loginUrl ? { label: "Me connecter", url: loginUrl } : undefined,
       footnotes: ["Si tu n'es pas à l'origine de cette création de compte, contacte-nous rapidement."],
-      reason: "Tu reçois cet email car un compte Yamba vient d'être créé avec cette adresse.",
+      reason: "Tu reçois cet e-mail car un compte Yamba vient d'être créé avec cette adresse.",
       help: { label: "Besoin d'aide ?", url: `mailto:${supportEmail}` },
     },
   }),
@@ -312,7 +312,7 @@ const fr: AuthEmailDictionary = {
             ? "Si c'était bien toi : aucune action n'est requise. Tu pourras réessayer à la fin du blocage."
             : "Si c'était bien toi : aucune action n'est requise. Tu pourras demander un nouveau code à la fin du blocage.",
         ],
-        reason: "Cet email t'est envoyé automatiquement pour protéger ton compte Yamba.",
+        reason: "Cet e-mail t'est envoyé automatiquement pour protéger ton compte Yamba.",
         help: { label: `Une question ? ${supportEmail}`, url: `mailto:${supportEmail}` },
       },
     };
@@ -332,7 +332,7 @@ const fr: AuthEmailDictionary = {
         ? { tone: "success", text: "Paiements Stripe : connectés." }
         : { tone: "warning", text: "Stripe n'est pas encore configuré : tu pourras le faire plus tard depuis ton espace." },
       cta: { label: "Publier mon premier trajet", url: `${appUrl}/trips/create` },
-      reason: "Tu reçois cet email car tu as créé un profil Voyageur sur Yamba.",
+      reason: "Tu reçois cet e-mail car tu as créé un profil Voyageur sur Yamba.",
       help: { label: "Gérer mes notifications", url: `${appUrl}/settings/notifications` },
     },
   }),
@@ -372,7 +372,7 @@ const fr: AuthEmailDictionary = {
         reason:
           step === 3
             ? "Ceci est notre dernier rappel : tu ne recevras plus d'emails à ce sujet."
-            : "Tu reçois cet email car tu as commencé l'inscription Voyageur sur Yamba.",
+            : "Tu reçois cet e-mail car tu as commencé l'inscription Voyageur sur Yamba.",
         help: { label: "Se désabonner", url: `${appUrl}/settings/notifications` },
       },
     };
@@ -387,7 +387,7 @@ const fr: AuthEmailDictionary = {
         "Merci d'avoir pris le temps de nous signaler ce qui ne va pas. Notre équipe va regarder et prendra les mesures qui s'imposent.",
         "Pour protéger tout le monde, nous ne communiquons pas la suite donnée à un signalement, et la personne concernée ne saura jamais qui l'a signalée.",
       ],
-      reason: "Cet email confirme la réception d'un signalement envoyé depuis ton compte Yamba.",
+      reason: "Cet e-mail confirme la réception d'un signalement envoyé depuis ton compte Yamba.",
       help: { label: `Une question ? ${supportEmail}`, url: `mailto:${supportEmail}` },
     },
   }),
@@ -406,7 +406,7 @@ const fr: AuthEmailDictionary = {
       ],
       notice: { tone: "warning", text: "Si ce n'était pas toi, sécurise ton compte tout de suite : change ton mot de passe et déconnecte les appareils que tu ne reconnais pas." },
       ...(manageUrl ? { cta: { label: "Voir mes appareils connectés", url: manageUrl } } : {}),
-      reason: `Tu reçois cet email pour t'avertir d'une connexion à ton compte Yamba. Un doute ? ${supportEmail}`,
+      reason: `Tu reçois cet e-mail pour t'avertir d'une connexion à ton compte Yamba. Un doute ? ${supportEmail}`,
     },
   }),
 };

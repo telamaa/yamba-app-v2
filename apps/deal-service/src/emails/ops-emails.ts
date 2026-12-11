@@ -44,11 +44,11 @@ const fr: Dictionary = {
       greeting: `Bonjour ${p.firstName},`,
       paragraphs: [
         `Le virement de ${p.amount} correspondant au deal ${p.dealRef} a été renversé par notre prestataire de paiement, et notre équipe a décidé de ne pas le relancer.`,
-        "Si tu penses que c'est une erreur, réponds à cet email ou écris-nous : nous réexaminons le dossier avec toi.",
+        "Si tu penses que c'est une erreur, réponds à cet e-mail ou écris-nous : nous réexaminons le dossier avec toi.",
       ],
       notice: { tone: "warning", text: "Cette décision ne remet en cause ni ton compte, ni tes autres virements." },
       cta: { label: "Nous écrire", url: `mailto:${p.supportEmail}` },
-      reason: "Tu reçois cet email parce qu'une décision a été prise sur un virement de tes gains Yamba.",
+      reason: "Tu reçois cet e-mail parce qu'une décision a été prise sur un virement de tes gains Yamba.",
     },
   }),
   payoutFailedCarrier: (p) => ({
@@ -63,7 +63,7 @@ const fr: Dictionary = {
       ],
       notice: { tone: "warning", text: "Aucune action de notre côté n'est possible sans un RIB valide." },
       cta: { label: "Vérifier mon RIB", url: p.financesUrl },
-      reason: "Tu reçois cet email parce qu'un virement de tes gains Yamba a été refusé par ta banque.",
+      reason: "Tu reçois cet e-mail parce qu'un virement de tes gains Yamba a été refusé par ta banque.",
     },
   }),
   opsDigest: (p) => {
