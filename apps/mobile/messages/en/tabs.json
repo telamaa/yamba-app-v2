@@ -150,7 +150,7 @@
     "retour": "Back",
     "intro": "The passkeys saved on your account. Each one signs you in without a password, from the device where it was created.",
     "listeTitre": "Saved",
-    "listeAide": "Tap a passkey to remove it. A code will be sent to you by email.",
+    "listeAide": "Tap a passkey to rename or remove it. Removing one asks for a code sent by email.",
     "aucune": "No passkey on this account yet.",
     "jamais": "never used",
     "age": {
@@ -177,8 +177,19 @@
       "PASSKEY_COUNTER_REGRESSION": "This passkey was refused for your security.",
       "PASSKEY_ALREADY_REGISTERED": "This device already holds a passkey for this account.",
       "PASSKEYS_UNAVAILABLE": "Passkeys are not available right now.",
-      "SUDO_REQUIRED": "The code expired. Start the removal again."
-    }
+      "SUDO_REQUIRED": "The code expired. Start the removal again.",
+      "MISSING_FIELDS": "Give this passkey a name."
+    },
+    "gestesTitre": "What do you want to do?",
+    "gestesCorps": "“{nom}”",
+    "renommer": "Rename",
+    "renommerTitre": "Rename this passkey",
+    "renommerAide": "This name is for you only: it helps you recognise the device, nobody else sees it.",
+    "renommerChamp": "Passkey name",
+    "renommerExemple": "My iPhone",
+    "renommerEnregistrer": "Save name",
+    "renommee": "Passkey renamed.",
+    "nomInchange": "That was already its name: nothing changed."
   },
   "motDePasse": {
     "titre": "Change my password",

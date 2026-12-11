@@ -520,18 +520,43 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > (serveur, site, mobile) dont l'alignement est demandé par un COMMENTAIRE ; et la danse sudo
   > existe en **quatre copies** d'écran — un balayage les compte, et `versements.tsx` est un
   > écran d'ARGENT qu'on ne refond pas dans un lot qui parle de mot de passe.
-- R24.2 🔴 **Ses appareils connectés** — `GET /auth/me/sessions` et trois `DELETE`
+- R24.2 🟡 **PR #630 OUVERTE (D277)** — **Ses appareils connectés** — `GET /auth/me/sessions` et trois `DELETE`
   (une session, toutes, toutes les autres). C'est la page qu'on ouvre quand on craint qu'un
   autre ait sa session, et elle n'existe pas sur le téléphone. *Une fonction de sécurité
   absente de l'appareil qu'on a dans la main est absente au moment où on en a besoin.*
-- R24.3 🔴 **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
+  > **Ce point est resté 🔴 pendant que sa PR était ouverte**, et c'est un manquement à la règle
+  > du dépôt (« après chaque PR — ouverte, fusionnée **ou bloquée** — mettre à jour les statuts »).
+  > Corrigé en écrivant R24.8. *Un suivi qui ne bouge qu'à la fusion ne dit pas où en est le
+  > travail : il dit où en était la dernière fusion.*
+- R24.3 ⛔ **BLOQUÉ (infrastructure, voir ci-dessous)** — **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
   `/verify`. L'écran Sécurité **LISTE et RÉVOQUE** déjà les clés (`GET`/`DELETE
   /auth/me/passkeys`) : il montre donc une liste **qu'on ne peut pas remplir depuis le
   téléphone**. *Un écran qui sait retirer et pas ajouter est un écran qui ne sert qu'une fois.*
-- R24.4 🔴 **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
+- R24.4 ⛔ **BLOQUÉ, même cause** — **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
   et `/verify`. Le pendant de R24.3 : même enrôlée depuis le site, une clé ne sert pas à entrer
   depuis l'app. À arbitrer avec R24.3, dont elle dépend — *une clé qu'on ne peut pas utiliser
   ne vaut pas la peine d'être créée.*
+  > **⛔ BLOQUÉ PAR L'INFRASTRUCTURE, PAS PAR LE CODE** (mesuré le 11/12/2026). Cinq prérequis
+  > manquent, et aucun ne s'écrit dans un écran :
+  >
+  > | prérequis | état mesuré |
+  > |---|---|
+  > | une bibliothèque WebAuthn pour React Native | **aucune** — `expo-local-authentication` est la BIOMÉTRIE (verrou local), pas les clés d'accès ; celle du site (`@simplewebauthn/browser`) touche `navigator.credentials`, absent de RN |
+  > | un **build de développement** | `npm start` lance `expo start --go` : **Expo Go ne charge aucun module natif arbitraire**. Le profil `development` (`developmentClient: true`) existe dans `eas.json` et n'a jamais servi |
+  > | iOS — **Associated Domains** | `app.json` : `ios.associatedDomains` **ABSENT**, aucun entitlement |
+  > | Android — `assetlinks.json` | `android.intentFilters` **ABSENT** |
+  > | un **domaine en HTTPS** servant le fichier d'association | rien n'est déployé. `USER_APP_URL=http://localhost:3000`, et un téléphone ne joint pas `localhost`. La règle du dépôt **refuse déjà** une adresse IP comme `rpID` (mesuré le 02/12 : une IP n'est pas une *valid domain string*, WebAuthn §5.4.2) |
+  >
+  > **Écrire les écrans maintenant donnerait du code qu'Expo Go ne peut pas charger, qu'aucun
+  > domaine ne peut configurer, et que personne ne peut essayer.** *Un réglage visible qui
+  > échoue toujours coûte plus cher qu'un réglage absent* — la leçon de D100, déjà appliquée par
+  > le serveur qui répond `PASSKEYS_UNAVAILABLE` plutôt que de proposer une cérémonie vouée à
+  > l'échec.
+  >
+  > **Ce qu'il faut pour débloquer, dans l'ordre** : ① un domaine et un déploiement (même de
+  > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
+  > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
+  > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
 - R24.5 🔴 **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
@@ -540,9 +565,73 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
   se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
   être entendu.
+- R24.8 🟡 **PR OUVERTE (D278)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
+  **CE TROU MANQUAIT À R24, et c'est un défaut de mon recensement, pas un oubli de lecture.**
+  Le détecteur comparait des **gabarits de chemin sans le VERBE** : le mobile appelant
+  `DELETE /auth/me/passkeys/:id`, le gabarit `/auth/me/passkeys/:p` comptait comme atteint — et
+  masquait que `PATCH` sur le MÊME chemin ne l'est pas. Le site, lui, renomme
+  (`passkeys.api.ts`). *Un faux positif est inconfortable mais récupérable ; un faux négatif est
+  pire qu'absent, parce qu'il rassure* (A224 lot 5, sur son propre détecteur).
+  > **Conséquence à l'écran** : la page Sécurité **liste et révoque** des clés qu'elle ne sait
+  > pas renommer, alors que leur nom est la seule chose qui permette de reconnaître l'appareil
+  > qu'on s'apprête à retirer. *Un écran qui sait retirer et pas corriger force à retirer pour
+  > corriger.*
+  >
+  > **LIVRÉ le 11/12/2026 (D278), PR ouverte.** Un menu système sur la rangée (Renommer /
+  > Retirer / Annuler, qui NOMME la clé), un champ déjà rempli du nom actuel, un compteur
+  > `n/60`, **aucun code demandé** — le serveur n'en demande pas pour renommer, et le client
+  > reflète cette asymétrie au lieu de la deviner. mobile **3 934 → 3 967 fiches (175 suites)**,
+  > **10 contre-essais** chacun rouge sur la ou les fiches visées, **zéro ligne serveur**.
+  >
+  > | | |
+  > |---|---|
+  > | iOS | 🟡 livré, **non vu en recette** |
+  > | Android | 🟡 livré, **non vu en recette** |
+  > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
+  > | Backend | ✅ rien à faire : route, contrat et refus existaient |
+  > | PR | 🟡 **ouverte** |
+  > | Tests | ✅ 33 fiches + 10 contre-essais · typecheck 11/11 |
+  > | Reste à faire | la **recette** : toucher une clé, renommer, vérifier qu'aucun code n'est demandé |
+  >
+  > **DEUX FAITS QUE LE CONTRAT NE DISAIT PAS, et qui ont changé le code.** Le schéma porte
+  > `name: z.string().min(1).max(60)` — mais `renameMyPasskey` est un contrôleur **légataire**
+  > qui ne valide PAS par le schéma. Donc : un nom blanc est refusé (`MISSING_FIELDS`, posé par
+  > le contrôleur), et un nom de 80 caractères **n'est pas refusé** — `nomDeLaClef` tronque à 60
+  > **en silence**. *Un client qui refuse ce que le serveur accepte invente une règle, et
+  > personne ne saura laquelle des deux a raison* : mon premier jet refusait au-delà de 60, sur
+  > la foi du contrat. Le plafond est désormais tenu par le CHAMP, structurellement.
+  >
+  > **Trois défauts de mon propre code, trouvés avant la PR** : les règles pures écrites dans
+  > le fichier qui importe `client.ts` (donc **intestables** — frontière A223, payée par D102 et
+  > D105) ; `nomEnvoyable` trop strict ; et un détecteur CQS **rouge sur du code juste**, qui
+  > interdisait un `=` et matchait le `>=` de `length >= NOM_LONGUEUR_MINIMALE` — *on vise un
+  > usage, jamais une orthographe*, **huitième fois ce mois-ci**, et la première où le piège
+  > était dans la fiche écrite pour énoncer la règle.
+  >
+  > **Une phrase du dictionnaire était périmée, et elle était vraie la veille** :
+  > `clefs.listeAide` disait « Touche une clé pour la retirer. » Rien ne l'aurait signalé —
+  > `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN **entre eux**, donc deux
+  > phrases périmées symétriques passent. *Quand on ajoute un geste à un écran, les fichiers à
+  > toucher comprennent les phrases qui DÉCRIVENT l'écran.*
 - R24.7 🔴 **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
   code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
   pas parce qu'il est moins vrai.
+
+> **⚠️ CORRECTION DU 11/12, ET ELLE PORTE SUR LA MÉTHODE.** Le détecteur comparait des
+> **gabarits de chemin sans le VERBE**. Conséquence : toute route dont le mobile atteignait
+> *une* méthode comptait comme couverte pour **toutes** — d'où **R24.8 manqué** (`PATCH` sur
+> `/auth/me/passkeys/:id`, là où le mobile n'appelle que `DELETE`).
+>
+> Une v2 par `(verbe, chemin)` a d'abord produit **dix faux positifs « mobile seul »**, dont
+> `/auth/login/code/request` : le site passe par `authApi.post(…)` et `axiosInstance.post(…)`,
+> formes que la v2 ignorait, et parfois avec le chemin **sur la ligne suivante**. Une v3
+> acceptant n'importe quel receveur les a ramenés à **deux**, encore suspects.
+>
+> **La leçon, et elle vaut plus que le chiffre** : *un recensement dont le détecteur n'est pas
+> lui-même éprouvé n'est pas un recensement, c'est une liste.* Les sept trous de la v1 restent
+> vrais — chacun a été vérifié à la main. Ce qui n'est pas prouvé, c'est qu'ils soient les
+> SEULS. Un recensement par verbe, **joué par la CI** plutôt que par un script de terminal,
+> est un lot à part : c'est la forme qu'ont prise D252, A224 lot 5, D263, D265 et D270.
 
 **CE QUI EST VÉRIFIÉ COMPLET par ailleurs** : sur les 201 routes montées, **54** sont hors
 périmètre (admin, webhooks, santé), **68** sont atteintes par les deux fronts, **57** par aucun

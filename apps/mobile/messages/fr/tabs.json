@@ -150,7 +150,7 @@
     "retour": "Retour",
     "intro": "Les clés d'accès enregistrées sur ton compte. Chacune te connecte sans mot de passe, depuis l'appareil où elle a été créée.",
     "listeTitre": "Enregistrées",
-    "listeAide": "Touche une clé pour la retirer. Un code te sera demandé par e-mail.",
+    "listeAide": "Touche une clé pour la renommer ou la retirer. Un retrait demande un code reçu par e-mail.",
     "aucune": "Aucune clé d'accès sur ce compte.",
     "jamais": "jamais utilisée",
     "age": {
@@ -177,8 +177,19 @@
       "PASSKEY_COUNTER_REGRESSION": "Cette clé d'accès a été refusée pour ta sécurité.",
       "PASSKEY_ALREADY_REGISTERED": "Cet appareil porte déjà une clé d'accès de ce compte.",
       "PASSKEYS_UNAVAILABLE": "Les clés d'accès ne sont pas disponibles pour l'instant.",
-      "SUDO_REQUIRED": "Le code a expiré. Recommence le retrait."
-    }
+      "SUDO_REQUIRED": "Le code a expiré. Recommence le retrait.",
+      "MISSING_FIELDS": "Donne un nom à cette clé."
+    },
+    "gestesTitre": "Que faire de cette clé ?",
+    "gestesCorps": "« {nom} »",
+    "renommer": "Renommer",
+    "renommerTitre": "Renommer cette clé",
+    "renommerAide": "Ce nom ne sert qu'à toi : il t'aide à reconnaître l'appareil, personne d'autre ne le voit.",
+    "renommerChamp": "Nom de la clé",
+    "renommerExemple": "Mon iPhone",
+    "renommerEnregistrer": "Enregistrer le nom",
+    "renommee": "Clé d'accès renommée.",
+    "nomInchange": "Ce nom était déjà le sien : rien n'a changé."
   },
   "motDePasse": {
     "titre": "Changer mon mot de passe",

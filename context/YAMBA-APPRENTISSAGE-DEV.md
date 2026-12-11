@@ -42769,3 +42769,262 @@ de robot, et la fiche exige les trois branches.
 - La danse sudo existe en **quatre copies** d'écran. La RÈGLE est partagée ; l'enchaînement non,
   parce qu'un *hook* ne s'éprouve pas dans ce harnais. Un balayage les compte, et il rougira le
   jour de la convergence : **c'est ce qu'on veut d'une dette.**
+
+---
+
+# Chapitre D278 — Lire le serveur, pas le contrat (R24.8)
+
+Ce chapitre porte sur une habitude qui ressemble à de la rigueur et qui n'en est pas : **écrire
+un client d'après le schéma de validation plutôt que d'après le code qui répond.**
+
+## Le point de départ : un contrat de dix mots
+
+```ts
+// packages/libs/api-contracts/src/auth/member-auth.schema.ts
+export const PasskeyRenameRequestSchema = z.object({ name: z.string().min(1).max(60) })
+  .meta({ id: "PasskeyRenameRequest" });
+```
+
+Un schéma Zod se lit comme une loi : `min(1)` → le vide est refusé, `max(60)` → au-delà c'est
+refusé aussi. J'ai écrit le client là-dessus :
+
+```ts
+export function nomEnvoyable(nom: string): boolean {
+  const propre = nom.trim();
+  return propre.length >= 1 && propre.length <= 60;   // ← FAUX
+}
+```
+
+## Ce que disait le code qui répond
+
+```ts
+// apps/auth-service/src/controller/webauthn.controller.ts
+export const renameMyPasskey = async (req, res, next) => {
+  const { name } = req.body as { name?: unknown };
+  if (typeof name !== "string" || !name.trim()) {
+    return next(new ValidationError("A passkey name is required.", { code: "MISSING_FIELDS" }));
+  }
+  return res.status(200).json({ passkey: await renommerUneClef(deps(), req.user.id, String(req.params.id), name) });
+};
+```
+
+```ts
+// apps/auth-service/src/lib/webauthn.rules.ts
+export const LONGUEUR_MAX_DU_NOM = 60;
+export function nomDeLaClef(propose: string | null | undefined, defaut: string): string {
+  const nettoye = (propose ?? '').trim().replace(/\s+/g, ' ');
+  if (!nettoye) return defaut;
+  return nettoye.slice(0, LONGUEUR_MAX_DU_NOM);   // ← TRONQUE. Ne refuse pas.
+}
+```
+
+**Le schéma n'est jamais appelé.** Pas de `.parse()`, pas de *middleware* de validation : ce
+contrôleur est **légataire**, et le dépôt l'écrit noir sur blanc dans son `CLAUDE.md` — les
+contrats membre *décrivent* les contrôleurs légataires, ils ne les gardent pas encore.
+
+Donc :
+
+| entrée | ce que le contrat laissait croire | ce qui se passe |
+|---|---|---|
+| `""` | refus | refus `MISSING_FIELDS` ✔ |
+| `"x".repeat(80)` | refus | **200**, et 60 caractères gardés |
+
+### Pourquoi ça compte, et pas qu'un peu
+
+Un client qui refuse ce que le serveur accepte **invente une règle**. Il y a alors deux lois pour
+une question, et rien ne dit laquelle est la bonne : le jour où quelqu'un corrige le serveur pour
+accepter 80 caractères, le téléphone continuera de refuser, et le défaut sera cherché côté
+serveur. C'est exactement le défaut de D100 (*un défaut écrit des DEUX côtés d'un contrat
+dérive*), transposé.
+
+**Règle à retenir : un schéma de validation est une documentation, pas un comportement.** La
+question n'est pas « que dit le contrat ? » mais « **qui l'applique ?** ». On le vérifie en trois
+secondes :
+
+```sh
+grep -n "PasskeyRenameRequestSchema\|\.parse(" apps/auth-service/src/controller/webauthn.controller.ts
+```
+
+Vide → le schéma ne garde rien.
+
+## Technique — là où la règle a dû aller, et la règle de placement
+
+Le client doit quand même connaître le 60, puisque le serveur tronque sans le dire. Où l'écrire ?
+
+Mon premier jet l'a mis dans `lib/api/passkeys.api.ts`, à côté de l'appel. **Erreur
+structurelle** : ce fichier importe `@/lib/api/client`, qui importe `base-url.ts`, qui importe
+`expo-constants`. Le harnais de fiches du mobile tourne en `testEnvironment: node` et **ne sait
+pas charger un module natif** : la règle aurait été *intestable*.
+
+```
+clefs-dacces.ts        → zéro import           → testable
+api/passkeys.api.ts    → client → expo-constants → PAS testable
+```
+
+C'est la **frontière A223** du dépôt : les règles sortent de l'écran et des modules branchés pour
+devenir des fonctions pures. D102 et D105 l'ont payée le même jour de novembre. *Quand une fiche
+ne peut pas charger ton code, elle te dit où est la frontière : on déplace le code, pas la
+frontière.* Et comme une leçon écrite n'est pas une leçon apprise, une fiche l'empêche de
+revenir :
+
+```ts
+it('AUCUNE RÈGLE PURE NE VIT DANS CE FICHIER, et la raison est écrite', () => {
+  const s = sansCommentaires(api());
+  expect(s).toContain("from '@/lib/api/client'");
+  for (const regle of ['nomEnvoyable', 'nomNormalise', 'leNomChange', 'NOM_LONGUEUR_MAXIMALE']) {
+    expect(s).not.toContain(regle);
+  }
+  expect(api()).toMatch(/intestable/i);
+});
+```
+
+## Technique — comparer deux implémentations SANS comparer leurs corps
+
+`nomNormalise` (téléphone) est le miroir de `nomDeLaClef` (serveur). Le dépôt a deux formes
+établies pour garder deux copies alignées :
+
+1. **octet pour octet** (`pricing-example.ts`, `search-facets.ts`, `parcel-weight.ts`) ;
+2. **corps à corps normalisé** (A224 lot 3, pour `getInitials`).
+
+**Aucune des deux ne convient ici**, et c'est le point intéressant. Les deux fonctions
+*diffèrent volontairement* : le serveur prend un second argument (un nom blanc retombe sur
+l'ancien nom), ce dont le client n'a pas besoin — il connaît déjà le nom courant. Une
+comparaison de corps rougirait sur une différence voulue, et **un faux positif finit
+désactivé** : il coûte autant qu'un trou.
+
+La fiche compare donc deux choses, dans cet ordre :
+
+```ts
+// ① les OPÉRATIONS sont présentes des deux côtés
+for (const operation of ['.trim()', "replace(/\\s+/g, ' ')", 'slice(0,']) {
+  expect(corpsServeur).toContain(operation);
+  expect(lire('apps/mobile/src/lib/clefs-dacces.ts')).toContain(operation);
+}
+
+// ② et elles produisent le MÊME RÉSULTAT sur un balayage de cas
+const duServeur = (propose: string, defaut: string): string => { /* réécrit à l'identique */ };
+for (const c of ['Mon iPhone', '  bords  ', 'a  b   c', 'x'.repeat(75), 'é'.repeat(70)]) {
+  expect(nomNormalise(c)).toBe(duServeur(c, 'PRECEDENT'));
+}
+```
+
+① dit que les règles sont là, ② dit qu'elles se comportent pareil. *Une comparaison de code ne
+prouve pas un comportement.* Et l'écart voulu est **épinglé explicitement**, pas laissé implicite :
+
+```ts
+expect(nomNormalise('   ')).toBe('');
+expect(duServeur('   ', 'PRECEDENT')).toBe('PRECEDENT');
+```
+
+## Piège — mon détecteur a rougi sur du code juste, dans la fiche qui énonce la règle
+
+La règle CQS du dépôt : *une fonction qui répond à une question n'écrit jamais* (D88). Je l'ai
+mise en fiche comme ceci :
+
+```ts
+expect(corps).not.toMatch(/\bset[A-Z]|=\s*[^=>]/);   // ← rouge sur du code CORRECT
+```
+
+Le corps vérifié est :
+
+```ts
+return nomNormalise(nom).length >= NOM_LONGUEUR_MINIMALE;
+```
+
+Le `=` de `>=` est suivi d'un espace puis d'une lettre : le motif matche. **J'ai visé une
+orthographe au lieu d'un usage** — huitième fois ce mois-ci dans ce dépôt, et la première où le
+piège était *dans la fiche écrite pour énoncer la règle*.
+
+L'usage, formulé : « le corps est une seule instruction, et c'est un `return` ». Ça se mesure :
+
+```ts
+const instructions = corps.split(';').map((i) => i.trim()).filter((i) => i.length > 0);
+expect(instructions).toHaveLength(1);
+expect(instructions[0].startsWith('return ')).toBe(true);
+```
+
+## Technique — une rangée qui porte deux gestes
+
+Avant, toucher une clé la retirait. Un geste unique peut rester implicite ; **deux ne peuvent
+pas** — et un appui long, un balayage ou une icône de crayon sont des gestes qu'il faut deviner.
+
+```tsx
+Alert.alert(t('clefs.gestesTitre'), t('clefs.gestesCorps', { nom: clef.name }), [
+  { text: t('clefs.codeAnnuler'), style: 'cancel' },
+  { text: t('clefs.renommer'), onPress: () => ouvrirLeRenommage(clef) },
+  { text: t('clefs.retirer'), style: 'destructive', onPress: () => demanderLeRetrait(clef) },
+]);
+```
+
+Deux décisions dans ces six lignes :
+
+- **le menu est celui du système** (D143), et il **nomme la clé** : « renommer cette clé » sans
+  dire laquelle ne vaut rien sur une liste ;
+- **il ne remplace pas la confirmation du retrait.** Un menu est une liste de choix, pas une
+  confirmation. Le pouce qui vise « Renommer » et touche « Retirer » supprimerait un moyen de se
+  connecter. Une fiche compte donc **exactement deux** `Alert.alert` :
+
+```ts
+expect(s.split('Alert.alert(').length - 1).toBe(2);
+```
+
+Ni un (le garde-fou a sauté), ni trois (un dialogue de trop).
+
+## Piège — une phrase d'aide vraie la veille
+
+`clefs.listeAide` disait « Touche une clé pour la retirer. » C'était **exact jusqu'à ce lot**.
+
+Rien ne l'aurait signalé : `tsc` ne lit pas une chaîne, le contrôle i18n de la CI compare FR et
+EN **entre eux** (deux phrases périmées symétriques passent), et aucune fiche ne lisait cette
+clé. *Une phrase d'aide qui décrit un geste quand il y en a deux est périmée en silence.*
+
+```ts
+it.each(['fr', 'en'] as const)('%s : l’aide de la liste nomme les DEUX gestes', (locale) => {
+  const aide = String(JSON.parse(lire(`apps/mobile/messages/${locale}/tabs.json`)).clefs.listeAide);
+  const [renommer, retirer] = locale === 'fr' ? ['renommer', 'retirer'] : ['rename', 'remove'];
+  expect(aide.toLowerCase()).toContain(renommer);
+  expect(aide.toLowerCase()).toContain(retirer);
+});
+```
+
+**Généralisation utile : quand on ajoute un geste à un écran, la liste des fichiers à toucher
+comprend les phrases qui DÉCRIVENT l'écran.** Même famille que D276, où un renommage de fichier
+avait laissé deux fiches pointer un chemin disparu.
+
+## Piège — chercher une liste de refus au mauvais endroit
+
+Le dictionnaire du téléphone n'avait pas `MISSING_FIELDS`. La table des refus avait été bâtie
+depuis l'union du **service** :
+
+```ts
+export type RefusWebAuthn = "CHALLENGE_EXPIRED" | "PASSKEY_VERIFICATION_FAILED" | ... ;
+```
+
+Or trois des codes que le client peut recevoir **ne viennent pas du service** :
+`PASSKEYS_UNAVAILABLE` et `MISSING_FIELDS` du **contrôleur**, `SUDO_REQUIRED` de la **fenêtre
+sudo**. Chercher la liste dans le service conclut qu'ils n'existent pas.
+
+L'écran rend `MISSING_FIELDS` impossible (bouton inerte sur un nom blanc) — et la phrase est
+écrite quand même : *un refus qu'on croit impossible est exactement celui qui affichera un code
+technique le jour où il arrive* (D83, payé quatre fois).
+
+## Ce que les fiches qui COMPTENT ont fait sur ce lot
+
+`CODES_DU_SERVEUR` : 7 → **8**. `CLES_DE_MESSAGE` : 8 → **9**. Les deux fiches de comptage ont
+rougi dès l'ajout.
+
+**C'est le but.** Une fiche qui compte ne protège pas une valeur, elle protège une *décision* :
+elle oblige à écrire que le nombre a changé, et pourquoi. Sans elle, un neuvième code entrerait
+un jour sans phrase, et le membre lirait `MISSING_FIELDS` à l'écran.
+
+## Pour aller plus loin
+
+- **Le recensement R24 était aveugle aux verbes** : il comparait des gabarits de chemin, donc
+  `DELETE /auth/me/passkeys/:id` faisait passer `PATCH` pour couvert. *Un faux négatif est pire
+  qu'un trou, parce qu'il rassure.* Un recensement conscient des couples (verbe, chemin), joué
+  par la CI, est nommé comme lot à part dans le backlog.
+- **Créer** une clé d'accès depuis le téléphone reste impossible, et ce n'est pas une question de
+  code : il manque un module natif WebAuthn, un **build de développement** (Expo Go ne charge
+  aucun module natif arbitraire), un `associatedDomains` dans `app.json`, et un **domaine** —
+  `rpID` refuse une adresse IP (§5.4.2 de la spécification). Les cinq prérequis sont mesurés dans
+  le backlog sous R24.3/R24.4.

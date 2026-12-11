@@ -53,12 +53,20 @@ export function doitAvertirDeLaFragilite(clefs: readonly { deviceType: string; b
 
 /**
  * Miroir de `RefusWebAuthn` (`webauthn.service.ts`) plus le refus
- * d'environnement du contrôleur. **Le téléphone n'en voit que trois en
- * pratique** — il ne fait que lister et révoquer — mais la table est complète :
+ * d'environnement du contrôleur. **Le téléphone n'en voit que quatre en
+ * pratique** — il liste, renomme et révoque — mais la table est complète :
  * *une table de messages incomplète fait lire le CHEMIN de la clé au membre*
  * (D83, payé quatre fois).
+ *
+ * **`MISSING_FIELDS` entre ici avec R24.8**, et il ne vient pas du service : il
+ * vient du CONTRÔLEUR, qui refuse un nom vide avant d'appeler quoi que ce soit
+ * (`renameMyPasskey`). L'écran l'empêche par construction — le bouton reste
+ * inerte tant que le nom est blanc —, et il porte quand même son message :
+ * *un refus qu'on croit impossible est exactement celui qui affichera un code
+ * technique le jour où il arrive.*
  */
 export const CODES_DU_SERVEUR = [
+  'MISSING_FIELDS',
   'CHALLENGE_EXPIRED',
   'PASSKEY_VERIFICATION_FAILED',
   'PASSKEY_UNKNOWN',
@@ -125,4 +133,82 @@ export function etatDeLaPage(entree: { clefs: readonly unknown[] | null; echec: 
   if (entree.echec) return 'erreur';
   if (entree.clefs === null) return 'chargement';
   return entree.clefs.length === 0 ? 'vide' : 'liste';
+}
+
+/* ══ R24.8 / D278 — le nom d'une clé, et ce que le serveur en fait ═══════ */
+
+/**
+ * **La borne vient du serveur, et une fiche l'y confronte.**
+ * `webauthn.rules.ts` porte `LONGUEUR_MAX_DU_NOM = 60` ; la fiche lit ce fichier
+ * au `readFileSync` et jamais par un `import` (D93 — un import à travers une
+ * frontière de projet est une dépendance de construction).
+ */
+export const NOM_LONGUEUR_MAXIMALE = 60;
+export const NOM_LONGUEUR_MINIMALE = 1;
+
+/**
+ * Le nom **tel que le serveur l'écrira**.
+ *
+ * Miroir de `nomDeLaClef` (`webauthn.rules.ts`) : on coupe les bords, on ramène
+ * les suites d'espaces à un seul, on tronque à 60. C'est la **quatrième** règle
+ * de ce dépôt dupliquée volontairement entre un front et sa source, et la
+ * raison est la même que pour les trois autres : le téléphone ne peut pas
+ * importer le serveur. La fiche compare donc les deux CORPS normalisés — la
+ * forme qu'A224 lot 3 a employée pour `getInitials`.
+ *
+ * ── POURQUOI LE CLIENT A BESOIN DE CETTE FONCTION ───────────────────────────
+ * Parce que le serveur **tronque en silence** au lieu de refuser : il n'y a
+ * aucun refus à attendre d'un nom de 70 caractères, seulement 60 caractères
+ * gardés. *Un écran qui laisse taper ce qui ne sera pas gardé mentira au moment
+ * d'enregistrer.*
+ */
+export function nomNormalise(nom: string): string {
+  return nom.trim().replace(/\s+/g, ' ').slice(0, NOM_LONGUEUR_MAXIMALE);
+}
+
+/**
+ * Le nom est-il **envoyable** ?
+ *
+ * **La question est plus étroite qu'elle n'en a l'air.** Le contrat Zod porte
+ * `.min(1).max(60)`, mais `renameMyPasskey` est un contrôleur hérité : il ne
+ * valide pas par le schéma (le dépôt l'écrit — les contrats membre *décrivent*
+ * les contrôleurs légataires, ils ne les gardent pas encore). Ce qu'il fait :
+ *
+ *   · nom vide ou blanc → `MISSING_FIELDS`, **un vrai refus** ;
+ *   · nom trop long     → **aucun refus**, troncature silencieuse.
+ *
+ * Donc un seul cas se garde ici, et le plafond est tenu par le champ de saisie.
+ * On ne NORMALISE pas en répondant : *une fonction qui répond à une question
+ * n'écrit jamais* (CQS, D88).
+ */
+export function nomEnvoyable(nom: string): boolean {
+  return nomNormalise(nom).length >= NOM_LONGUEUR_MINIMALE;
+}
+
+/**
+ * Le nom **changera-t-il vraiment** ?
+ *
+ * Réenregistrer le nom qu'on avait déjà ne doit pas coûter un aller-retour ni
+ * afficher « renommée », qui serait faux. La comparaison porte sur le nom
+ * NORMALISÉ, parce que c'est celui que le serveur écrira : `"  Mon  iPhone "` et
+ * `"Mon iPhone"` sont le même nom, et une comparaison brute aurait annoncé un
+ * changement que personne n'aurait vu.
+ */
+export function leNomChange(avant: string, apres: string): boolean {
+  return nomNormalise(avant) !== nomNormalise(apres);
+}
+
+/**
+ * **Que peut-on faire d'une clé ?** Deux gestes, et ils n'ont pas le même poids.
+ *
+ * Le serveur le dit par son code : `revokeMyPasskey` appelle `requireSudo`,
+ * `renameMyPasskey` **non**. L'asymétrie est juste — retirer une clé supprime un
+ * moyen de se connecter, la renommer ne touche à aucun pouvoir — et le client la
+ * reflète au lieu de la deviner : *une re-vérification qu'un geste ne justifie
+ * pas apprend à les expédier.*
+ */
+export type GesteSurUneClef = 'renommer' | 'retirer';
+
+export function demandeLaFenetreSudo(geste: GesteSurUneClef): boolean {
+  return geste === 'retirer';
 }
