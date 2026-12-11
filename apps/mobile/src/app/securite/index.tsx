@@ -312,6 +312,16 @@ function Contenu() {
                   valeur={t('motDePasse.rangeeValeur')}
                   onPressAction={() => router.push('/securite/mot-de-passe')}
                 />
+                {/* **R24.2 / D277 — LES APPAREILS CONNECTÉS.** C'est la page
+                    qu'on ouvre quand on craint qu'un autre ait sa session, et
+                    quatre routes la servaient depuis D78 sans qu'aucun écran ne
+                    les appelle. Elle vient après le mot de passe : on change son
+                    secret d'abord, on ferme les sessions ensuite. */}
+                <RangeeDeReglage
+                  icone="cle"
+                  libelle={t('appareils.rangee')}
+                  onPressAction={() => router.push('/securite/appareils')}
+                />
               </BlocDeReglages>
 
               <BlocDeReglages titre={t('clefs.listeTitre')} pied={t('clefs.listeAide')} retrait={0}>

@@ -18674,6 +18674,55 @@ la révocation des sessions existaient. **Ce lot met le téléphone au niveau de
 
 ---
 
+# D277 — Voir et fermer ses sessions depuis l'application (R24.2) — 11/12/2026
+
+## Le besoin
+
+Un membre qui craint qu'un autre ait accès à son compte doit pouvoir **voir où sa session est
+ouverte** et **la fermer**, depuis son téléphone. Le serveur le permet depuis D78 ; l'app ne le
+proposait pas.
+
+## Les règles
+
+- **RG-R277-1** — La liste montre **chaque appareil** où la session est ouverte, avec son nom
+  (navigateur + système), sa dernière activité, et **lequel est celui-ci**.
+- **RG-R277-2** — Trois gestes : fermer **un** appareil, fermer **tous les autres**, ou **se
+  déconnecter partout**. Aucun ne demande de code par e-mail : fermer une session n'ouvre rien,
+  et faire attendre quelqu'un d'inquiet serait le contraire du but.
+- **RG-R277-3** — Chaque geste est **confirmé**, parce qu'il est irréversible : l'appareil
+  fermé devra se reconnecter.
+- **RG-R277-4** — « Me déconnecter partout » ferme **aussi celui-ci**. On le dit avant, et on
+  déconnecte l'app tout de suite après : rester sur un écran dont la session est morte serait
+  mentir.
+- **RG-R277-5** — Fermer **cet** appareil est permis, et se confirme avec son propre message :
+  on ne le propose pas par mégarde.
+- **RG-R277-6** — « Déconnecter tous les autres » **n'apparaît pas** s'il n'y en a aucun. Un
+  bouton qui ne peut rien faire est une promesse.
+- **RG-R277-7** — Quand la liste **n'a pas pu être lue**, l'écran dit qu'il ne sait rien — jamais
+  « aucun appareil ». *« Rien » et « on ne sait pas » ne sont pas le même « rien ».*
+- **RG-R277-8** — L'ordre de la liste est celui du **serveur** : cet appareil d'abord, puis du
+  plus récemment actif au plus ancien.
+
+## Essais d'acceptation
+
+| essai | attendu |
+|---|---|
+| Réglages → Sécurité | une rangée « Appareils connectés », après le mot de passe |
+| ouvrir la page avec une seule session | la sienne, marquée « Cet appareil », + « Aucune session ouverte en dehors de celle-ci. » |
+| ouvrir avec deux sessions | les deux, la sienne en tête, l'autre avec « Vu il y a … » |
+| toucher un autre appareil | une confirmation nommant l'appareil, puis il disparaît de la liste |
+| toucher **cet** appareil | une confirmation DIFFÉRENTE, puis l'app se déconnecte |
+| « Déconnecter tous les autres » | une confirmation avec le NOMBRE, puis la liste n'a plus que la sienne |
+| « Me déconnecter partout » | une confirmation, puis l'app revient à l'écran de connexion |
+| couper le réseau puis ouvrir la page | « La liste n'a pas pu être lue » + « Réessayer », **jamais** « aucun appareil » |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée. Les quatre routes, l'absence de fenêtre sudo et le tri
+existaient. **Ce lot met le téléphone au niveau de la règle.**
+
+---
+
 # D278 — Donner un nom à une clé d'accès (R24.8) — 11/12/2026
 
 ## Le besoin

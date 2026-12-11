@@ -218,5 +218,33 @@
       "PASSWORD_PREDICTABLE": "Il est trop courant. Choisis-en un moins prévisible.",
       "PASSWORD_CONTAINS_PERSONAL_INFO": "Il contient ton nom ou ton adresse e-mail."
     }
+  },
+  "appareils": {
+    "titre": "Mes appareils",
+    "rangee": "Appareils connectés",
+    "aide": "Ce sont les appareils où ta session est ouverte. Si tu ne reconnais pas l'un d'eux, déconnecte-le.",
+    "celuiCi": "Cet appareil",
+    "inconnu": "Appareil inconnu",
+    "vu": "Vu {quand}",
+    "chargement": "Chargement…",
+    "vide": "Aucune session ouverte en dehors de celle-ci.",
+    "erreur": "La liste n'a pas pu être lue. Réessaie.",
+    "reessayer": "Réessayer",
+    "deconnecter": "Déconnecter",
+    "lesAutres": "Déconnecter tous les autres appareils",
+    "partout": "Me déconnecter partout",
+    "partoutAide": "Y compris cet appareil : tu devras te reconnecter.",
+    "confirmerUn": "Déconnecter cet appareil ?",
+    "confirmerUnCorps": "{appareil} devra se reconnecter pour accéder à ton compte.",
+    "confirmerCeluiCi": "Déconnecter CET appareil ?",
+    "confirmerCeluiCiCorps": "Tu seras déconnecté tout de suite et tu devras te reconnecter.",
+    "confirmerLesAutres": "Déconnecter tous les autres ?",
+    "confirmerLesAutresCorps": "{count, plural, one {1 autre appareil devra se reconnecter.} other {# autres appareils devront se reconnecter.}}",
+    "confirmerPartout": "Me déconnecter partout ?",
+    "confirmerPartoutCorps": "Toutes tes sessions seront fermées, celle-ci comprise.",
+    "annuler": "Annuler",
+    "fait": "{count, plural, =0 {Aucun appareil à déconnecter.} one {1 appareil déconnecté.} other {# appareils déconnectés.}}",
+    "faitUn": "Appareil déconnecté.",
+    "echec": "La déconnexion a échoué. Réessaie."
   }
 }

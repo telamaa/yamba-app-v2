@@ -42772,6 +42772,108 @@ de robot, et la fiche exige les trois branches.
 
 ---
 
+# Chapitre D277 — Extraire au moment où l'on allait copier (R24.2)
+
+## Le signal, et il est toujours le même
+
+J'avais besoin de quatre états d'écran — chargement, vide, liste, erreur. Ils existaient dans
+`clefs-dacces.ts`, sous le nom `etatDeLaPage`, avec un paramètre nommé `clefs`.
+
+Trois réactions possibles :
+
+1. **copier les quatre lignes** — rapide, et deux copies dérivent au premier correctif ;
+2. **importer `etatDeLaPage` depuis `clefs-dacces`** — mon écran dépendrait d'un module de clés
+   d'accès, ce qui est faux sémantiquement ;
+3. **extraire** vers un module neutre.
+
+Le troisième, et le signal qui le déclenche est précis : **j'allais copier**. Pas plus tôt (un
+module partagé sans second appelant est une abstraction spéculative), pas plus tard (deux copies
+dérivent).
+
+> C'est la **quatrième** fois de la journée : `ChampTexte` (D274), `corpsDuProfil` (D274), la
+> règle de la fenêtre sudo (D276), celle-ci. *Une leçon écrite n'est pas une leçon apprise ; ce
+> qui prévient la répétition est le signal, et le signal est « j'allais copier ».*
+
+## Ce que l'extraction sauve, et ce n'est pas le code
+
+Les quatre lignes de `etatDeLaListe` ne valent rien. Ce qui vaut, c'est les **vingt lignes de
+commentaire** attachées :
+
+```
+Vu sur l'émulateur le 02/12 : la page affichait DEUX PHRASES CONTRADICTOIRES —
+« Les clés d'accès ne sont pas disponibles pour l'instant. » suivi de « Aucune clé
+d'accès sur ce compte. » La seconde était FAUSSE : on ne savait pas que le compte
+n'en avait aucune, on savait qu'on n'avait pas pu demander.
+```
+
+Copier la fonction aurait laissé cette leçon derrière, attachée aux clés d'accès — alors
+qu'elle vaut pour **toute** liste lue sur un réseau.
+
+> **« Rien » et « on ne sait pas » ne sont pas le même « rien ».**
+
+Et une fiche l'exige maintenant du module générique : `expect(generique).toContain('02/12')`.
+Une leçon qui porte sa date se vérifie.
+
+## Technique — garder une règle qu'on n'a PAS ajoutée
+
+Les trois révocations ne demandent pas de fenêtre sudo. C'est délibéré côté serveur, et mon
+écran pourrait « bien faire » en en ajoutant une.
+
+**Un front qui durcit une règle que le serveur a délibérément assouplie invente une règle.** La
+fiche le vérifie dans les deux sens :
+
+```ts
+for (const nomFn of ['revokeMySession', 'revokeMyOtherSessions', 'revokeMyAllSessions']) {
+  const corps = src.slice(debut, src.indexOf('\n};', debut));
+  expect(corps.length).toBeGreaterThan(100);   // on a bien lu un corps
+  expect(corps).not.toContain('requireSudo');  // il n'en demande pas
+}
+expect(nu(lire(ECRAN))).not.toContain('demanderLeCodeSudo');  // et l'écran non plus
+```
+
+Le `length > 100` est le garde du garde : *une tranche vide passe tous les `not.toContain`* —
+c'est le défaut `slice(indexOf(x), indexOf(y))` que D98 a payé.
+
+## Piège 1 — deux erreurs dans un seul `slice`
+
+```ts
+// Premier jet : 0 champ trouvé
+const bloc = contrat.slice(debut, contrat.indexOf('MemberSessionItem"'));
+const champs = [...bloc.matchAll(/^\s{6}([a-zA-Z]+):/gm)];
+```
+
+Deux fautes, et le plancher `>= 7` les a attrapées l'une après l'autre :
+
+- **six espaces** d'indentation là où le fichier en a quatre — *on vise un usage, jamais une
+  orthographe* : le motif devient `([a-zA-Z]+):\s*z\.`, c'est-à-dire « un champ zod » ;
+- la tranche finissait **au premier `.meta(`**, et `device` en porte un **en ligne** : cinq
+  champs sur sept. *Une ancre doit être unique, sinon elle coupe au premier homonyme.*
+
+Sans le plancher, la fiche aurait été **verte** sur zéro champ vérifié.
+
+## Piège 2 — une faute de syntaxe vaut mieux qu'une fiche à moitié verte
+
+```ts
+// Ceci n'est pas du JavaScript
+for (const mauvais = ['', 'a'.repeat(31)], m of mauvais.entries()) { … }
+```
+
+Jest a refusé **la suite entière** : « Test suite failed to run ». C'est l'échec le plus franc
+qu'on puisse avoir — bien meilleur qu'une fiche verte sur un fichier dont la moitié n'a pas été
+exécutée.
+
+## Pour aller plus loin
+
+- `DELETE /auth/me/sessions/all` est montée **avant** `:jti` côté serveur, sinon « all »
+  tomberait dans le paramètre (D78). Une fiche compare les deux positions dans le routeur :
+  *l'ordre des lignes est la règle, donc il se garde.*
+- La session courante **reste révocable**, parce que le serveur l'accepte. Le front la nomme et
+  la confirme autrement, mais ne l'interdit pas : *le serveur reste seul juge.*
+- Le serveur **trie déjà**. Une fiche interdit `.sort(` dans l'écran — la version « liste » de
+  « quand le serveur sait trancher, le front ne recompose pas le verdict ».
+
+---
+
 # Chapitre D278 — Lire le serveur, pas le contrat (R24.8)
 
 Ce chapitre porte sur une habitude qui ressemble à de la rigueur et qui n'en est pas : **écrire

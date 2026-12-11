@@ -6,10 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (5)** — **tout est fusionné jusqu'à #629** (`b0799ddc`,
-D248 → **D276**). **DEUX PR attendent ta fusion** : **#630** (R24.2, les appareils connectés) et
-celle de **R24.8** (le renommage d'une clé d'accès, D278). R19 → R24 sont livrés sauf les
-arbitrages listés § 1.
+**Dernière mise à jour : 11/12/2026 (6)** — **tout est fusionné jusqu'à #630** (`c88012dd`,
+D248 → **D277**). **UNE PR attend ta fusion** : **#631** (R24.8, le renommage d'une clé d'accès,
+D278). R19 → R24 sont livrés sauf **R24.5 / R24.6 / R24.7** (à faire), **R24.3 / R24.4** (⛔
+infrastructure) et les arbitrages listés § 1.
 
 > **⚠️ LES E-MAILS PARTENT MAINTENANT PAR GMAIL, PAS PAR MAILPIT.** Tu l'as demandé le 11/12
 > pour tester sur ton iPhone. `.env` porte `SMTP_HOST=smtp.gmail.com` et `SMTP_PORT=465` :
@@ -34,9 +34,9 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **b0799ddc** — D248 → **D276** (#629) |
-| PR ouvertes | **2** : **#630** (R24.2, D277 — mes appareils connectés) et **R24.8** (D278 — renommer une clé d'accès). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
-| Branches | **3** distantes : `dev`, `main`, `feat/r24-2-mes-appareils-connectes` (#630) — plus celle de R24.8 à son push |
+| `dev` | **c88012dd** — D248 → **D277** (#630) |
+| PR ouvertes | **1** : **#631** (R24.8, D278 — renommer une clé d'accès). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| Branches | **3** distantes : `dev`, `main`, `feat/r24-8-renommer-une-clef` (#631) |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D278** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés et le renommage d'une clé |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |

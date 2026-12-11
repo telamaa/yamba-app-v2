@@ -29,6 +29,8 @@
  * ce qui est vrai de toutes les clés d'accès, pas une excuse de Yamba.
  */
 
+import { etatDeLaListe, type EtatDeLaListe } from '@/lib/etat-de-liste';
+
 /* ══ La fragilité d'une clé — partagé avec le site ═══════════════════════ */
 
 /**
@@ -103,36 +105,21 @@ export const CLES_DE_MESSAGE: readonly string[] = [
  */
 export const SERVEUR_TRIE_DEJA = true;
 
-/**
- * **QUATRE ÉTATS, ET LE QUATRIÈME A ÉTÉ TROUVÉ À L'ÉCRAN.**
+/* R24.2 / D277 — LES QUATRE ÉTATS SONT SORTIS D'ICI, vers
+ * `lib/etat-de-liste.ts`. L'écran des appareils connectés a exactement les
+ * mêmes, et le nom de paramètre `clefs` était la seule chose de spécifique aux
+ * clés dans cette règle. *La recopier aurait perdu avec elle la leçon trouvée à
+ * l'écran le 02/12* — deux phrases contradictoires, dont une fausse.
  *
- *   · `chargement` — on ne sait pas encore ;
- *   · `vide`       — le compte n'a aucune clé : **un état normal**, pas une
- *                    panne, et il se dit avec une phrase, pas avec un vide ;
- *   · `liste`      — il y en a ;
- *   · `erreur`     — **la lecture a échoué, donc on ne sait RIEN.**
- *
- * *Un écran vide sans phrase se lit comme un chargement qui n'a jamais fini.*
- *
- * ── POURQUOI LE QUATRIÈME EXISTE ────────────────────────────────────────────
- * Vu sur l'émulateur le 02/12 : la page affichait **deux phrases
- * contradictoires** — « Les clés d'accès ne sont pas disponibles pour
- * l'instant. » suivi de « Aucune clé d'accès sur ce compte. » La seconde était
- * FAUSSE : on ne savait pas que le compte n'en avait aucune, on savait qu'on
- * n'avait pas pu demander. Le premier jet retombait sur une liste vide en cas
- * d'échec, et une liste vide se lisait comme une réponse.
- *
- * *Un état vide affirmé après une lecture ratée est un mensonge* — la famille de
- * D100, et le même défaut que D106 sur la valeur vide d'un état persisté :
- * **« rien » et « on ne sait pas » ne sont pas le même « rien ».**
+ * `EtatDeLaPage` et `etatDeLaPage` sont RÉEXPORTÉS sous leur nom d'origine : les
+ * renommer obligerait l'écran des clés à changer sans rien y gagner, et *deux
+ * noms pour une même chose est le piège que D276 a payé.* Le nom générique est
+ * celui du module ; ces alias sont son usage ici.
  */
-export type EtatDeLaPage = 'chargement' | 'vide' | 'liste' | 'erreur';
+export type EtatDeLaPage = EtatDeLaListe;
 
 export function etatDeLaPage(entree: { clefs: readonly unknown[] | null; echec: boolean }): EtatDeLaPage {
-  // L'échec l'emporte : il décrit ce qu'on SAIT, et on ne sait rien.
-  if (entree.echec) return 'erreur';
-  if (entree.clefs === null) return 'chargement';
-  return entree.clefs.length === 0 ? 'vide' : 'liste';
+  return etatDeLaListe({ elements: entree.clefs, echec: entree.echec });
 }
 
 /* ══ R24.8 / D278 — le nom d'une clé, et ce que le serveur en fait ═══════ */
