@@ -27,7 +27,8 @@
     "restaurer": "Restore",
     "supprimer": "Delete",
     "annuler": "Cancel trip",
-    "voir": "See listing"
+    "voir": "See listing",
+    "gerer": "Manage"
   },
   "confirmCancelTitle": "Cancel this trip?",
   "confirmCancelBody": "It leaves the search. Shippers who spotted it will not find it any more.",

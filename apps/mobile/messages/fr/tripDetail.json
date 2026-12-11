@@ -162,6 +162,7 @@
   "owner": {
     "title": "C'est ton trajet",
     "subtitle": "Les Expéditeurs voient cette page telle quelle.",
-    "manage": "Gérer mon trajet"
+    "manage": "Gérer",
+    "reserved": "Ce trajet a une réservation en cours : il n'est plus modifiable. Annule-la d'abord si tu dois le changer."
   }
 }

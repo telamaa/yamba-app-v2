@@ -172,6 +172,33 @@ export {
   type SectionDeTrajet,
 } from '@/lib/sections-de-trajets';
 
+/* ── R25.3 / D282 — l'offre de GESTION, en action seconde ─────────────── */
+
+/**
+ * **« Gérer » apparaît-il sur cette ligne ?**
+ *
+ * Demande de recette du 11/12 : *« ajouter le bouton gérer aussi sur les
+ * trajets actifs »*. Deux décisions, et aucune ne touche `actionMiseEnAvant` —
+ * qui garde sa règle écrite (*« UNE action par carte, et c'est délibéré »*) :
+ *
+ * **① « Gérer » est une action SECONDE**, à côté de « Voir » : la carte garde en
+ * avant ce qui fait AVANCER le trajet (mettre en pause, remettre en ligne), et
+ * modifier n'avance pas, il corrige.
+ *
+ * **② JAMAIS sur un brouillon.** Pour un DRAFT, « Continuer » **est** le geste
+ * de modification : il relit le même brouillon et ouvre le même tunnel.
+ * *Deux boutons qui font la même chose sous deux noms font douter des deux.*
+ *
+ * Et le droit vient du SERVEUR (`edit` ∈ `allowedActions`), jamais du statut :
+ * un trajet PUBLISHED **réservé** n'est pas modifiable (« trajet réservé =
+ * intouchable »), et l'offrir ferait tomber le refus après dix écrans
+ * re-remplis.
+ */
+export function offreDeGestion(trajet: TrajetDeLaListe): boolean {
+  if (trajet.statut === 'DRAFT') return false;
+  return peut(trajet, 'edit');
+}
+
 /* ── L'action mise en avant ───────────────────────────────────────────── */
 
 /**

@@ -41,7 +41,7 @@ import {
   remplacerLeBrouillon,
   usePublishDraft,
 } from '@/lib/publish-draft';
-import { brouillonDepuisLeTrajet, resumeDuBrouillon } from '@/lib/publish-reverse';
+import { repriseDuTrajet, resumeDuBrouillon } from '@/lib/publish-reverse';
 
 function PublishContent() {
   const t = useTranslations('publish');
@@ -85,7 +85,7 @@ function PublishContent() {
    */
   const reprendreLeServeur = useCallback(() => {
     if (brouillonServeur === null) return;
-    remplacerLeBrouillon(brouillonDepuisLeTrajet(brouillonServeur));
+    remplacerLeBrouillon(repriseDuTrajet(brouillonServeur).brouillon);
     router.push('/publish-trip');
   }, [brouillonServeur]);
 

@@ -67,6 +67,7 @@ import {
 import { deposerLeBillet, supprimerLeBrouillon } from '@/lib/api/publish.api';
 import {
   actionMiseEnAvant,
+  offreDeGestion,
   SECTIONS,
   grouperLesTrajets,
   peut,
@@ -78,7 +79,7 @@ import { segmentDOuverture } from '@/lib/segment-d-ouverture';
 import { intlTagFor } from '@/lib/number-format';
 import { formatPerKg } from '@/lib/pricing-example';
 import { remplacerLeBrouillon } from '@/lib/publish-draft';
-import { brouillonDepuisLeTrajet } from '@/lib/publish-reverse';
+import { repriseDuTrajet } from '@/lib/publish-reverse';
 import { formatDayMonth } from '@/lib/trip-format';
 import { countryName } from '@/lib/country-name';
 import { habillageDuTon, tonDuTrajet } from '@/lib/ton-du-statut';
@@ -197,11 +198,20 @@ function MesTrajetsContent() {
     [choisir, recharger, t]
   );
 
-  const continuer = useCallback((trajet: Record<string, unknown>) => {
-    // Le même mapper que la reprise d'un brouillon depuis le seuil : une
-    // seule relecture dans l'app, pas deux (D111 quater).
-    remplacerLeBrouillon(brouillonDepuisLeTrajet(trajet));
-    router.push('/publish-trip');
+  /**
+   * Reprendre un trajet dans le tunnel — brouillon à finir, ou trajet publié à
+   * corriger (R25.3). **Un seul geste pour les deux**, parce que c'est le même :
+   * relire, poser, pousser.
+   *
+   * La règle pure DÉCIDE (quoi poser, où aller) et l'écran AGIT — et la route
+   * n'a qu'un domicile : *une quatrième copie choisirait peut-être
+   * `/publish-trip/review`, et deux portes mèneraient au même tunnel par deux
+   * marches différentes* (D282 1G).
+   */
+  const reprendre = useCallback((trajet: Record<string, unknown>) => {
+    const reprise = repriseDuTrajet(trajet);
+    remplacerLeBrouillon(reprise.brouillon);
+    router.push(reprise.route);
   }, []);
 
   const confirmer = useCallback(
@@ -369,7 +379,7 @@ function MesTrajetsContent() {
           {enCours ? <ActivityIndicator size="small" color={Brand.mango} /> : null}
 
           {enAvant === 'continuer' && !enCours ? (
-            <Bouton label={t('actions.continuer')} principal onPressAction={() => continuer(brut)} />
+            <Bouton label={t('actions.continuer')} principal onPressAction={() => reprendre(brut)} />
           ) : null}
           {enAvant === 'pause' && !enCours ? (
             <Bouton
@@ -391,6 +401,14 @@ function MesTrajetsContent() {
               principal
               onPressAction={() => void agir(trajet, () => restaurerLeTrajet(trajet.id))}
             />
+          ) : null}
+
+          {/* **R25.3 / D282 — « Gérer », en action SECONDE.** Jamais sur un
+              brouillon (« Continuer » est déjà ce geste), et seulement si le
+              serveur autorise `edit` : un trajet réservé est intouchable, et
+              l'offrir ferait tomber le refus après dix écrans re-remplis. */}
+          {offreDeGestion(trajet) && !enCours ? (
+            <Bouton label={t('actions.gerer')} onPressAction={() => reprendre(brut)} />
           ) : null}
 
           {/* Les gestes qui DÉFONT : en second, et confirmés. */}

@@ -893,14 +893,14 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > connecté et user je dois etre rediriger vers la page de création mais en mode modification,
 > toute données présaisie, ajouter le bouton gerer aussi sur activé sur les trajet actif »*
 
-- R25.1 🔴 **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
+- R25.1 🟡 **PR OUVERTE (D282)** — **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
   mon trajet » / « Manage my trip ». Le bloc dit déjà « C'est ton trajet » juste au-dessus :
   *répéter « mon trajet » dans le bouton, c'est le dire deux fois dans deux centimètres.*
-- R25.2 🔴 **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
+- R25.2 🟡 **PR OUVERTE (D282)** — **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
   aujourd'hui à `/trips/mine`, c'est-à-dire à **la liste**, d'où il faut retrouver le trajet et
   appuyer encore. *Un bouton posé sur une fiche qui renvoie à la liste d'où l'on vient fait
   reculer d'un écran pour avancer d'un geste.*
-- R25.3 🔴 **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
+- R25.3 🟡 **PR OUVERTE (D282)** — **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
   en jeu (voir l'encadré).
 
 > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et la bonne nouvelle est que presque
@@ -944,6 +944,42 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > deuxième » (`lib/photos.ts`) — mais il dit aussi, pour les règles, *« on extrait au signal : j'allais
 > copier »* (D277, D278). Ici ce n'est pas une règle, c'est un enchaînement de trois lignes dont
 > une est un `router.push` : **arbitré dans la décision.**
+>
+> **LIVRÉ le 11/12/2026 (D282), PR ouverte.** mobile **4 149 → 4 180 fiches (180 suites)**,
+> **17 contre-essais**, **zéro ligne serveur**, **zéro règle métier modifiée**.
+>
+> | | |
+> |---|---|
+> | iOS | 🟡 livré, **non vu en recette** — et le bundle servi le porte déjà |
+> | Android | 🟡 livré, **non vu en recette** |
+> | Web | ✅ a son mode modification depuis longtemps (`?edit=<id>`) |
+> | Backend | ✅ rien à faire : route, droit, refus et drapeau de publication existaient |
+> | PR | 🟡 **ouverte** |
+> | Tests | ✅ 31 fiches + 17 contre-essais · typecheck 11/11 |
+> | Reste à faire | la **recette** : un trajet actif SANS réservation (le bouton), puis un trajet RÉSERVÉ (la phrase) |
+>
+> **LE DÉFAUT QUI AURAIT COÛTÉ DES DONNÉES, et pourquoi il n'arrive pas** : `review.tsx` envoie
+> un `POST` quand `draft.tripId` est `null`. Un mapper qui perdrait l'id transformerait
+> « modifier mon trajet » en « en publier un second ». Vérifié avant de câbler, et épinglé en
+> première fiche du lot. *Dans un lot de câblage, on cherche d'abord ce qui laisse une trace dans
+> la BASE, pas à l'écran.*
+>
+> **DEUX ERREURS DE MA DÉCISION, corrigées en cours de route et écrites comme telles.** ① D282 1F
+> annonçait une fonction qui POSERAIT le brouillon et POUSSERAIT la route : impossible, le module
+> d'accueil est pur — *une extraction qui fait franchir une frontière à son module d'accueil
+> n'est pas une extraction, c'est un déménagement.* Elle rend donc `{ brouillon, route }`, et
+> l'écran agit. ② 1F parlait d'un « troisième appelant » : vrai du GESTE, faux de la ROUTE, qui
+> existe en **neuf** littéraux. Ma fiche l'a dit en rougissant d'abord sur un CTA légitime
+> (ouvrir le tunnel VIERGE), puis en annonçant « huit » là où il y en a neuf — j'avais relu « le
+> seuil ×3 » quand il en porte quatre. *Un total écrit avant d'être compté est faux une fois sur
+> deux : on compte la liste.* **Troisième fois dans la session, et la troisième fois que c'est
+> une fiche qui le dit.** Les huit littéraux restants sont une dette **comptée**, pas convertie :
+> *une conversion partielle installerait deux conventions au lieu d'une.*
+>
+> **ET « GÉRER » N'A PAS CASSÉ LA RÈGLE DE LA LISTE** : `actionMiseEnAvant` garde son « UNE
+> action par carte » ; le bouton entre dans la grammaire EXISTANTE des actions secondes, à côté
+> de « Voir ». *Quand une demande semble contredire une décision écrite, chercher si l'écran a
+> déjà un emplacement pour elle avant de modifier la décision.*
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
@@ -1402,3 +1438,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D279 (R24.5) | **Emporter ses données existe en natif — et des deux droits RGPD, l'app n'offrait que l'irréversible.** Quatre choses à garder. **①** *Une dépendance qu'on installe sans savoir si la plateforme de recette la charge est du code qu'on écrit sans pouvoir le voir* : les deux modules ont été vérifiés dans `bundledNativeModules.json` **et** dans leur doc avant la première ligne — c'est ce qui distingue ce lot de R24.3/R24.4. **②** `npx expo install` a fait **deux choses non demandées** : un plugin de configuration (une extension de partage iOS, pour *recevoir* — retirée) et une **copie nichée d'un module natif** (le piège A47 ; quatre tentatives avant `deduped`). *On lit ce qu'un installeur a FAIT, pas ce qu'il a dit.* **③** *Un export est une pièce : on la transmet, on ne la recompose pas* — d'où un mode texte **dans** le client existant, et pas un second client. **④** **J'ai écrit la troisième version de la règle sudo, le lendemain du lot qui en fusionnait deux, et c'est un balayage qui l'a dit** : il a rougi sur le cinquième écran, c'est-à-dire au moment où j'aggravais la dette. *Une dette nommée qui ne compte rien n'est qu'un regret écrit.* |
 | 2026-12-11 | D280 (R24.6) | **Donner sa version dans un litige — et le trou était plus large que le formulaire.** Quatre choses à garder. **①** **L'énoncé du backlog nommait le mauvais acteur** : il annonçait « un Voyageur ou un Expéditeur », la route est `CARRIER_ONLY` et l'Expéditeur s'explique en OUVRANT le litige. *Un point de backlog qui nomme mal l'acteur fait chercher une fonction au mauvais endroit* — même défaut que D275 : **on lit le serveur avant d'écrire le besoin**, et on BARRE l'énoncé faux au lieu de l'effacer. **②** *Quand un lot ressemble à « il manque un bouton », chercher ce que le serveur sert déjà et que personne ne lit* : `CarrierDisputeView` servait **sept champs** depuis C-PR2 et `mes-demandes.ts` n'en projetait aucun — D102 rejoué sur un dossier de médiation. Le formulaire était le symptôme. **③** **Un `as never` dans un jeu d'essai cache précisément l'écart que la fiche existe pour attraper** : ma fixture écrivait `enVol`/`echec` au lieu de `uploading`/`errorCode`, et le cast a fait taire le compilateur là où il avait raison. Le remède est de TYPER le jeu d'essai. **④** *Un contrôle qui vérifie la forme ne dit rien du résultat* : `(minimum #min)` parse et rend « minimum 50min », parce que dans un `plural` le `#` est le nombre. Et le choix de ne pas rendre le message dans la fiche est ÉCRIT, plutôt que d'élargir la seule exemption de transformation du harnais — *on ne grossit pas le harnais pour une règle : on vise la règle.* |
 | 2026-12-11 | D281 (R24.7) | **Changer l'adresse qui sert à se connecter — et R24 est clos sauf l'infrastructure.** Quatre choses à garder. **①** **Trois de mes vingt contre-essais n'ont rien rougi, et deux étaient de vrais trous dans ma fiche** : *un contre-essai qui ne rougit pas ne dit pas que le code est juste, il dit que la fiche ne regardait pas là.* Pour un garde `A && B`, écrire un cas où **A seul** est faux ; et **d'abord la présence, ensuite l'ordre**, parce que `indexOf` rend `-1` et que `-1 < n` est vrai — la famille du `slice(indexOf…)` de D98. **②** *Une assertion qui cherche une chaîne dans tout un fichier trouve le voisin* : `MotDePasseChange` portait le même `revokedSessions: number` vingt lignes plus haut, et la fiche le trouvait. On découpe le bloc du type visé avant de chercher. **③** **Deux codes à six chiffres dans deux boîtes différentes**, à une minute d'écart : chaque écran dit où regarder, et les deux codes sont deux états distincts — un champ partagé enverrait le mauvais code à la bonne route. **④** *Une extension qui déplace le comportement de ses appelants n'est pas une extension, c'est une réécriture* : mon premier jet avait réécrit la cascade d'`autoCapitalize` du champ partagé et changé un cas théorique. Remis à la forme d'origine, avec le nouveau clavier et rien d'autre. |
+| 2026-12-11 | D282 (R25) | **« Gérer » un trajet, et le modifier vraiment — un câblage, pas une fonction.** Trois choses à garder. **①** *Avant d'écrire un parcours, on cherche s'il existe déjà sous un autre nom* : la route de mise à jour, le mode modification du site, le mapper inverse du mobile et le choix créer/mettre-à-jour **existaient tous**. Cinq `grep` ont transformé une semaine en un après-midi, et le lot n'a coûté **aucune ligne serveur**. **②** *Dans un lot de câblage, on cherche d'abord le défaut qui laisse une trace dans la BASE* : un mapper sans l'id du trajet aurait publié un SECOND trajet au lieu de modifier le premier. **③** *Un total écrit avant d'être compté est faux une fois sur deux : on compte la liste, on ne lit pas le total* — ma décision parlait de « trois appelants » de la route, il y en a **neuf**, et c'est ma propre fiche qui l'a dit (en rougissant d'abord sur un CTA légitime, puis en annonçant huit au lieu de neuf). **Troisième fois dans la session.** Au passage, une **règle métier signalée et non modifiée** : un trajet réservé est intouchable, donc le bouton n'y est pas et l'écran dit pourquoi. |

@@ -149,3 +149,38 @@ export async function getPublicTrip(id: string): Promise<PublicTrip> {
   const body = await apiFetch<{ success: boolean; trip: PublicTrip }>(`/trips/${id}/public`);
   return body.trip;
 }
+
+/* ══ R25.2 / D282 — la vue PROPRIÉTAIRE d'un trajet ══════════════════════ */
+
+/**
+ * `GET /trips/:id` — **la vue du propriétaire, et elle n'est pas la vue
+ * publique.**
+ *
+ * La fiche d'un trajet lit `GET /trips/:id/public` : celle que tout le monde
+ * voit, qui ne porte **pas** `allowedActions`. Elle sait donc « c'est mon
+ * trajet » (en comparant deux identifiants) mais **pas** s'il est modifiable —
+ * et la machine à états du serveur dit qu'un trajet RÉSERVÉ ne l'est pas
+ * (`TRIP_NOT_EDITABLE`, « trajet réservé = intouchable »).
+ *
+ * *Le front reflète ce que l'API autorise, il ne décide jamais* (règle non
+ * négociable du dépôt). D'où cet appel, fait **uniquement quand le lecteur est
+ * le propriétaire** — et il rapporte deux choses d'un coup :
+ *
+ *   ① `allowedActions`, donc le DROIT de modifier ;
+ *   ② le trajet dans la projection `toOwnerTrip`, **la même que
+ *      `GET /trips/my`** — c'est-à-dire exactement la forme que
+ *      `brouillonDepuisLeTrajet` sait déjà relire. Aucun second mapper.
+ *
+ * Le type est volontairement OUVERT (`Record<string, unknown>`) : c'est le
+ * mapper inverse qui lit ce corps, défensivement, et lui seul. *Déclarer ici
+ * trente champs qu'on ne lit pas en ferait trente occasions de divergence.*
+ */
+export type TrajetDuProprietaire = Record<string, unknown> & {
+  id: string;
+  allowedActions?: unknown;
+};
+
+export async function getMonTrajet(id: string): Promise<TrajetDuProprietaire> {
+  const corps = await apiFetch<{ success: boolean; trip: TrajetDuProprietaire }>(`/trips/${id}`);
+  return corps.trip;
+}

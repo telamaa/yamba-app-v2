@@ -19006,3 +19006,61 @@ Deux défauts sont **nommés sans être corrigés** : le site ne dit jamais comb
 été déconnectés par un changement d'adresse (alors qu'il le dit pour un changement de mot de
 passe, vingt lignes plus haut dans le même fichier), et un commentaire du serveur annonce une
 fenêtre de 30 minutes là où la constante vaut 10.
+
+---
+
+# D282 — Corriger un trajet qu'on a déjà publié (R25) — 11/12/2026
+
+## Le besoin
+
+Un Voyageur qui relit son trajet et y voit une erreur — un prix, une heure, un lieu de remise —
+doit pouvoir la corriger **depuis la page où il l'a vue**.
+
+Le bouton existait et s'appelait « Gérer mon trajet ». Il menait à **la liste de ses trajets**,
+c'est-à-dire à l'écran d'où l'on venait : *un bouton posé sur une fiche qui renvoie à la liste
+d'où l'on vient fait reculer d'un écran pour avancer d'un geste.*
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-282-1** | Sur la fiche de son propre trajet, le Voyageur voit un bouton **« Gérer »**. |
+| **RG-282-2** | Ce bouton ouvre **l'assistant de publication avec toutes les données déjà saisies**, et l'enregistrement **met à jour** le trajet — il n'en crée jamais un second. |
+| **RG-282-3** | Le bouton n'apparaît **que si le trajet est modifiable**, et c'est le serveur qui le dit. |
+| **RG-282-4** | **Un trajet qui a une réservation en cours n'est pas modifiable.** L'écran le **dit**, avec la cause (la réservation) et la sortie (l'annuler d'abord). |
+| **RG-282-5** | Modifier un trajet **en pause ne le remet pas en ligne**. |
+| **RG-282-6** | Dans la liste de ses trajets, « Gérer » apparaît **en action seconde** sur les trajets actifs ou en pause modifiables. |
+| **RG-282-7** | **Jamais sur un brouillon** : « Continuer » y est déjà ce geste. |
+
+## Pourquoi RG-282-4 n'est pas une limitation de l'application
+
+C'est une règle de la plateforme, écrite dans la machine à états du serveur :
+
+> *« DRAFT : toujours éditable. PUBLISHED / PAUSED : éditable UNIQUEMENT sans réservation active
+> (pattern BlaBlaCar strict : trajet réservé = intouchable). »*
+
+Un Expéditeur qui a réservé a payé sur la foi d'un prix, d'une date et d'un lieu. Les changer
+après coup changerait son contrat sans son accord. La sortie existe et elle est honnête :
+**annuler la réservation d'abord** — ce qui a ses propres conséquences, annoncées ailleurs.
+
+L'application ne pouvait donc pas offrir « Gérer » partout : *un bouton qui mène à un refus connu
+d'avance n'est pas un bouton, c'est un piège* — et le refus serait tombé **après dix écrans
+re-remplis**.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| ouvrir la fiche de son propre trajet actif, **sans réservation** | le bloc « C'est ton trajet » et un bouton **« Gérer »** |
+| toucher « Gérer » | l'assistant de publication, **tout présaisi** (villes, dates, prix, lieux, familles) |
+| modifier le prix et enregistrer | le trajet est **mis à jour** — et il n'y en a **pas deux** dans « Mes trajets » |
+| ouvrir la fiche d'un trajet **réservé** | **pas de bouton**, mais la phrase qui dit la réservation et l'annulation |
+| modifier un trajet **en pause** | il reste **en pause** après enregistrement |
+| « Mes trajets », un trajet actif modifiable | « Gérer » en **action seconde**, à côté de « Voir » ; l'action en avant reste « Mettre en pause » |
+| « Mes trajets », un **brouillon** | **un seul** bouton, « Continuer » |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : la route de mise à jour, le droit de modifier, le refus sur
+réservation active et le fait que publier ne concerne qu'un brouillon existaient tous. **Ce lot
+met le bouton là où la question se pose.**

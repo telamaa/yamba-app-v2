@@ -6,8 +6,14 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (9)** — **tout est fusionné jusqu'à #633** (`65261b42`,
-D248 → **D280**). **UNE PR attend ta fusion** : **R24.7** (changer son adresse e-mail, D281).
+**Dernière mise à jour : 11/12/2026 (10)** — **tout est fusionné jusqu'à #634** (`8361ab77`,
+D248 → **D281**). **UNE PR attend ta fusion** : **R25** (« Gérer » un trajet, D282).
+
+> **LA PILE TOURNE, pour la recette.** Les six services et le site tournaient déjà depuis 17 h et
+> sont à jour (aucun lot depuis n'a touché un service) ; **Metro a été redémarré avec `--clear`**,
+> parce qu'il datait d'avant 36 fichiers mobiles et deux modules natifs — le piège de D102.
+> `exp://192.168.1.155:8081` · site `http://192.168.1.155:3000` · **Mailpit est sur :8026, pas
+> :8025**, et il n'est PAS utilisé (`.env` pointe sur Gmail).
 
 > **R24 EST CLOS, SAUF L'INFRASTRUCTURE.** Les sept trous du recensement du 11/12 plus le huitième
 > trouvé après coup sont livrés — R24.1 (D276), R24.2 (D277), R24.5 (D279), R24.6 (D280),
@@ -40,14 +46,15 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **65261b42** — D248 → **D280** (#633) |
-| PR ouvertes | **1** : **R24.7** (D281 — changer son adresse e-mail). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
-| Branches | **3** distantes : `dev`, `main`, `feat/r24-7-changer-mon-adresse` |
+| `dev` | **8361ab77** — D248 → **D281** (#634) |
+| PR ouvertes | **1** : **R25** (D282 — « Gérer » un trajet). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| Branches | **3** distantes : `dev`, `main`, `feat/r25-gerer-mon-trajet` |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
+| Dette COMPTÉE le 11/12 (mobile) | la route du tunnel de publication existe en **neuf littéraux** (`'/publish-trip'`) : 6 ouvertures, 2 retours `dismissTo`, 1 constante. **Non convertie** — une conversion partielle installerait deux conventions au lieu d'une. Une fiche la compte et rougira au dixième |
 | Dette du SERVEUR, nommée le 11/12 | `account.controller.ts` écrit « la fenêtre de CHANGEMENT (30 min) » alors que `EMAIL_CHANGE_TTL_MINUTES` vaut **10**. La leçon du commentaire est juste, son chiffre ment. *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance* |
 | Dette du SITE, nommée le 11/12 (2) | `DisputeStatementCard.tsx` redéclare les trois bornes du litige (`MIN_LENGTH = 50`, `MAX_LENGTH = 2000`, `MAX_PHOTOS = 5`) en littéraux locaux alors que le contrat les exporte. **Une fiche du mobile CONSTATE cette copie** : le jour où le site importera le contrat, elle rougira et la dette se supprimera |
 | Dette du SITE, nommée le 11/12 | son message de plafond d'export dit « tu pourras en redemander un **demain** » alors que le serveur lui sert `nextAt` en ISO (`dashboard.copy.ts`). Faux dès que le dernier export date de 23 h 10. *Le serveur sert une date, le site affiche un adverbe* — lot de site |
