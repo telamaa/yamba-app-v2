@@ -52,6 +52,10 @@ const EXCEPTIONS: Record<string, string> = {
   // (il est identique à l'octet), pas un coût — ce que D109 refuse.
   "ce-qui-ne-voyage-pas.ts":
     "Copie OCTET POUR OCTET du module du téléphone, où vingt-quatre fiches éprouvent son comportement et où l'une d'elles compare les deux fichiers : le comportement vérifié là-bas est le même ici, par identité du fichier.",
+  // D274 — TROISIÈME de cette forme, après `aide.ts` et `ce-qui-ne-voyage-pas.ts`,
+  // et la raison reste une PROPRIÉTÉ du fichier : il est identique à l'octet.
+  "profil-voyageur.ts":
+    "Copie OCTET POUR OCTET du module du téléphone, où vingt-quatre fiches éprouvent son comportement et où l'une d'elles compare les deux fichiers caractère pour caractère : une modification faite de ce seul côté rougit là-bas. Le couvrir ici serait un doublon, et c'est le site qui l'IMPORTE depuis D274 — l'assistant d'onboarding ne garde plus ses règles en ligne.",
 };
 
 /** Tous les `.ts` de `src/lib`, hors fiches et déclarations. */

@@ -44606,3 +44606,203 @@ deux comptes `@seed.yamba.dev` au lieu d'emprunter les leurs.
 | simulacres retirés des fiches | **2**, et ils étaient la cause de l'angle mort |
 | services touchés | **1** — les cinq autres étaient corrects |
 | preuve | **remesurée bout en bout** après reconstruction du service |
+
+---
+
+# D274 — « Devenir Voyageur » en natif, et le contrat qui manquait (R21.1) — 11/12/2026
+
+## Le constat se compte
+
+Le recensement R21 a confronté les **46 pages** du site aux **64 écrans** du mobile. Un seul
+vrai trou, et c'est celui-ci.
+
+| | site | mobile (avant) |
+|---|---|---|
+| le parcours | `/carrier/onboarding`, assistant 2 étapes | **aucun** |
+| les portes d'entrée | **6** (accueil ×2, pied, menu, page destinataire, `/become/carrier`) | **0** |
+| les champs du profil | dans l'assistant | ✅ `/profil`, `/profil/lieu` |
+| le relais Stripe | dans l'assistant | ✅ `/versements` |
+
+`grep 'Devenir Voyageur'` dans tout `apps/mobile` ne trouvait que **le commentaire qui
+déplorait son absence**. C'était la seule des **seize** sections du tableau de bord du site
+sans équivalent natif.
+
+## Le défaut n'était pas un écran, c'était un contrat inexerçable — dans les deux sens
+
+**Ce que le mobile pouvait ÉMETTRE** (D101). `carrier.api.ts` portait les **trois** appels
+Stripe et **ni** `POST /carrier/onboarding/profile` **ni** `/complete`. L'étape 1 était
+littéralement inatteignable.
+
+**Ce que le mobile pouvait LIRE** (D102). `SessionUser` ne déclarait **pas** `carrierPage`,
+que `/auth/me` sert pourtant (liste blanche `ME_RELATION_FIELDS`), avec `onboardingStep`,
+`stripeChargesEnabled` et l'adresse principale.
+
+> **Un champ servi que le client ne déclare pas est jeté au `JSON.parse`** — le défaut de D102,
+> cinq compteurs en moins, rejoué sur l'onboarding.
+
+Écrire l'écran sans réparer cela aurait donné **un écran qui ne sait pas où il en est**.
+
+## Quatre règles du site ne sont pas gardées par le serveur — signalé, pas corrigé
+
+Le serveur n'exige que `name` non vide et `bio ≤ 500`. Le site exige **en plus** :
+
+| règle | serveur | site |
+|---|---|---|
+| nom ≥ 2 caractères | ❌ | ✅ |
+| bio ≥ 20 caractères | ❌ | ✅ |
+| adresse **avec une ville** | ❌ | ✅ |
+| téléphone `+` et ≥ 8 | ❌ | ✅ |
+
+Un membre passant par un client qui ne les applique pas pourrait créer une bio de cinq
+caractères. *Un défaut écrit sur les deux côtés d'un contrat dérive* (D100) — et ici il n'est
+écrit que d'un côté, ce qui est pire.
+
+**La règle métier n'est PAS modifiée dans ce lot** : la consigne est explicite, et durcir le
+serveur refuserait peut-être des profils existants. La dette est **nommée au backlog**.
+
+## Les règles sortent de l'écran, et le site les IMPORTE
+
+`profil-voyageur.ts`, **pur** (zéro import), **dupliqué octet pour octet** entre les deux
+fronts, avec une fiche qui les compare caractère pour caractère — le motif de
+`pricing-example.ts`, `search-facets.ts` et `parcel-weight.ts`.
+
+Il rend des **CODES**, pas des messages :
+
+```ts
+export type FauteDeProfil =
+  | "nomManquant" | "nomTropCourt"
+  | "bioManquante" | "bioTropCourte" | "bioTropLongue"
+  | "adresseManquante" | "adresseSansVille"
+  | "telephoneManquant" | "telephoneInvalide";
+```
+
+*Une règle qui porte son libellé force sa traduction à vivre avec elle.* Chaque front traduit
+ce qu'il veut ; le module ne sait pas dans quelle langue on lit.
+
+Et **l'ORDRE des fautes est la décision** : il suit celui des champs à l'écran, parce que
+l'écran défile vers « la première » et que « première » doit vouloir dire « la plus haute ».
+Le site s'appuyait sur l'ordre du DOM, qui coïncidait par hasard.
+
+**Le site a été modifié pour l'importer** : ses quatre comparaisons en ligne (`< 2`,
+`< copy.bioMinLength`, `.startsWith("+")`, `.length < 8`) ont disparu, et une fiche interdit
+leur retour. *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+Au passage, un message **manquait** : `bioTooLong` n'existait pas, parce que le champ coupe à
+500 et que la borne haute est inatteignable **à la frappe**. Un collage, lui, peut dépasser.
+*Une règle ne se fie pas à la contrainte d'un widget.*
+
+## Un corps d'API ne se compose pas dans un écran
+
+Les deux fronts composaient le corps de `POST /profile` à la main, champ par champ, avec dix
+`?? undefined` chacun. `corpsDuProfil` le construit une fois, et **omet les champs vides**
+plutôt que d'envoyer `null` : le serveur traite l'absence comme « ne change pas » et un `null`
+comme « efface ».
+
+> **Ce déplacement est né d'un faux positif qui avait raison.** Le recensement des champs
+> d'adresse (R16.1) a signalé mon écran, parce qu'il nommait `streetLine1` et `postalCode`.
+> Il ne rend aucun champ d'adresse — il POUSSE vers le sélecteur. J'ai d'abord voulu une
+> exception ; la bonne réponse était que **l'écran n'a pas à connaître la forme du corps qu'il
+> envoie**. Le détecteur visait le bon endroit pour la mauvaise raison, et la correction est
+> meilleure que l'exception.
+
+## Un parcours natif n'est pas un assistant recopié
+
+Le site est **un** composant de 548 lignes qui garde son étape dans un `useState` et dessine
+une frise. Le téléphone **pousse un écran par étape**, comme les dix de `/publish-trip/*` et
+les huit de `/booking/*` — *copier le WIDGET de l'autre front est la mauvaise façon d'obtenir
+la parité* (D101).
+
+Et l'étape atteinte se lit **sur le serveur** (`onboardingStep`), jamais dans un état d'écran :
+un membre qui commence sur son téléphone et finit sur le site retrouve son avancement.
+
+`etapeDeReprise` porte le second mot du verdict : **`COMPLETE` sans Stripe actif retombe sur
+`STRIPE`**. Une étape `COMPLETE` seule serait une promesse — c'est exactement ce que le site
+vérifie avant d'afficher sa coche.
+
+## L'étape Stripe ne se redessine pas, elle se réutilise
+
+`/versements` existe et passe la main au navigateur système, avec sa raison écrite : *aucun
+onboarding Stripe entièrement natif, à aucun prix* — la documentation Stripe interdit de sortir
+un Account Link de l'application de la plateforme, et c'est chez Stripe que l'identité et
+l'IBAN sont vérifiés.
+
+**C'est la seule sortie vers un navigateur de toute l'app, et elle reste argumentée.** L'écran
+explique pourquoi la main passe, la passe, puis **n'interprète pas l'issue** — ni succès, ni
+annulation : il relit `/auth/me` et ne demande `/complete` que si Stripe répond présent.
+
+## La porte est le seuil de publication, et c'est une décision de produit
+
+Sur le site, « Devenir Voyageur » est un appel d'**acquisition** sur la page d'accueil. Sur le
+téléphone, l'accueil est une **RECHERCHE** : l'endroit où l'on découvre qu'il faut être
+Voyageur est l'onglet **Publier**, qui est déjà un SEUIL et non une destination (A210).
+
+Jusqu'ici ce seuil proposait « publier un trajet » à qui n'avait aucun espace Voyageur : le
+tunnel s'ouvrait et le refus venait plus loin. *Un contrôle qui annonce une capacité absente
+est une promesse* (D178 0A).
+
+Le libellé suit le **geste**, et le deuxième cas est celui qu'on oublie :
+
+| état du compte | geste |
+|---|---|
+| aucune page Voyageur | `commencer` |
+| **page commencée, non finie** | **`reprendre`** |
+| terminée | `publier` |
+
+Proposer « commencer » à qui a déjà rempli son profil lui ferait croire qu'il a tout perdu.
+
+Une **seconde porte** est posée dans les Paramètres, groupe « Argent » — là où D149 avait nommé
+l'absence, et elle arrive **avec son écran** plutôt qu'en rangée grisée (*une rangée qui annonce
+un lot à venir est une promesse, pas une fonction*, D125 1B). Elle ne s'affiche que si le
+parcours n'est pas fini : *une porte vers un parcours déjà fait est une porte vers rien.*
+
+## Quatre gardes du dépôt m'ont corrigé, et l'un m'a fait changer d'avis
+
+| garde | ce qu'il a refusé |
+|---|---|
+| `une-alerte-se-cree-ici.spec.ts` ④ | mon `accepteLaSaisieLibre={false}` |
+| `ladresse-se-tape.spec.ts` ⑤ | mon écran ne lisait pas une adresse TAPÉE |
+| `un-retour-aboutit.spec.ts` ② | mon `router.back()` nu |
+| `routes-declarees.spec.ts` | ma route absente de la pile racine |
+
+**Le premier est le plus instructif.** J'avais coupé la saisie libre, au motif que la règle
+exige une **ville** et qu'une adresse tapée n'en porte pas. Le raisonnement était juste et la
+conclusion fausse : R16.2 et R16.3 ont ouvert une porte de sortie **partout** où une adresse
+peut manquer au relais, et couper ici laisserait sans recours quiconque habite une adresse que
+Google ne connaît pas.
+
+> **C'est la RÈGLE qui refuse, pas l'écran.** Une adresse tapée arrive sans ville, et
+> `fautesDuProfil` rend `adresseSansVille` — une faute **distincte** de « adresse manquante »,
+> avec son propre message. *Refuser à la saisie et refuser à la règle ne disent pas la même
+> chose au membre.*
+
+Les trois autres sont des règles que je connaissais et n'ai pas appliquées. *Une leçon écrite
+n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.*
+
+## Deux composants sortent de l'écran où ils vivaient
+
+`ChampTexte` était **local à `profil/index.tsx`**, correct et bien commenté — et il me fallait
+exactement le même. Le recopier en aurait fait la seconde copie, c'est-à-dire la première
+occasion de diverger. Il devient `components/reglages/champ-de-saisie.tsx`, et `profil` le
+consomme au lieu de le posséder.
+
+L'extraction ajoute un **emplacement de faute**, et `accessibilityLabel` la REPREND : *un
+signal visuel sans équivalent annoncé n'est pas un signal, c'est une couleur.*
+
+`session-context.tsx` gagne `rafraichir` : il savait appeler `/auth/me` (à la connexion et à
+l'amorçage) et **aucun écran ne pouvait le demander**. Sans lui, l'onglet Publier continuerait
+d'afficher son seuil à un membre devenu Voyageur.
+
+## Chiffres
+
+| | |
+|---|---|
+| mobile | **3 873 → 3 908** fiches (**174 suites**), mesuré le 11/12/2026 |
+| user-ui | **1 199** fiches (78 suites) — inchangé, l'exception du recensement est nommée |
+| écrans natifs neufs | **3** (`index`, `adresse`, `versement`) |
+| appels d'API qui manquaient | **2** |
+| champs du contrat non déclarés | **10** (`carrierPage` et son adresse) |
+| règles sorties de l'écran du site | **4**, plus un message qui n'existait pas |
+| implémentations de la règle | **2 → 1**, dupliquée octet pour octet |
+| composants sortis d'un écran | **2** |
+| gardes du dépôt qui m'ont corrigé | **4**, dont un qui m'a fait changer d'avis |
+| batterie | typecheck **11/11** · tests **8/8** · fumée **6/6** · fronts **2/2** |

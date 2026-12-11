@@ -64,6 +64,7 @@ import { useLocale, useTranslations } from 'use-intl';
 
 import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
+import { ChampDeSaisie } from '@/components/reglages/champ-de-saisie';
 import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
 import { SelecteurDeDate } from '@/components/reglages/selecteur-de-date';
@@ -434,13 +435,13 @@ export default function ProfilScreen() {
 
               {/* ── Le nom ───────────────────────────────────────────────── */}
               <BlocDeReglages titre={t('identite.titre')} pied={t('identite.aide')}>
-                <ChampTexte
+                <ChampDeSaisie
                   libelle={t('champs.prenom')}
                   valeur={forme.prenom}
                   onChangeAction={(v) => setForme((f) => ({ ...f, prenom: v }))}
                   autoComplete="given-name"
                 />
-                <ChampTexte
+                <ChampDeSaisie
                   libelle={t('champs.nom')}
                   valeur={forme.nom}
                   onChangeAction={(v) => setForme((f) => ({ ...f, nom: v }))}
@@ -520,7 +521,7 @@ export default function ProfilScreen() {
               {/* ── Le Voyageur : nom affiché et bio ────────────────────── */}
               {profil?.carrier !== null && profil !== null ? (
                 <BlocDeReglages titre={t('voyageur.titre')} pied={t('voyageur.aide')}>
-                  <ChampTexte
+                  <ChampDeSaisie
                     libelle={t('champs.nomAffiche')}
                     valeur={forme.nomAffiche}
                     onChangeAction={(v) => setForme((f) => ({ ...f, nomAffiche: v }))}
@@ -530,7 +531,7 @@ export default function ProfilScreen() {
                       plafond est celui du contrat, et le compteur le dit AVANT
                       la coupe plutôt qu'après (le refus silencieux d'une saisie
                       tronquée est le défaut qu'A209 nomme). */}
-                  <ChampTexte
+                  <ChampDeSaisie
                     libelle={t('champs.bio')}
                     valeur={forme.bio}
                     onChangeAction={(v) => setForme((f) => ({ ...f, bio: v.slice(0, BIO_MAX) }))}
@@ -639,69 +640,17 @@ export default function ProfilScreen() {
   );
 }
 
-/**
- * Un champ texte dans la grammaire des réglages : **le libellé reste visible à
- * gauche** pendant la frappe. Un indice (`placeholder`) disparaît au premier
- * caractère, et le membre qui relit son formulaire ne sait plus ce qu'il a tapé.
+/* D274 — `ChampTexte` vivait ICI, et il est devenu
+ * `components/reglages/champ-de-saisie.tsx`. Le parcours « Devenir Voyageur »
+ * avait besoin exactement du même : le recopier en aurait fait la SECONDE copie,
+ * c'est-à-dire la première occasion de diverger. *Une règle écrite dans le
+ * composant qui s'en sert ne protège qu'une page* (D93), et *une source de vérité
+ * que l'on n'importe pas est un commentaire* (D110).
+ *
+ * L'extraction a ajouté un emplacement de FAUTE, que cet écran n'utilise pas :
+ * il enregistre d'un bouton et affiche un message global. Le parcours Voyageur,
+ * lui, valide quatre champs et doit dire lequel est en faute.
  */
-function ChampTexte({
-  libelle,
-  valeur,
-  onChangeAction,
-  autoComplete,
-  multiligne = false,
-  maxLongueur = 40,
-  compteur,
-}: {
-  libelle: string;
-  valeur: string;
-  onChangeAction: (v: string) => void;
-  /**
-   * Absent sur la bio : **il n'existe aucune valeur `autoComplete` pour un texte
-   * libre**, et en mettre une au hasard ferait proposer au clavier de remplir
-   * une biographie avec un nom. *Un indice de remplissage faux est pire
-   * qu'aucun.*
-   */
-  autoComplete?: 'given-name' | 'family-name' | 'nickname';
-  multiligne?: boolean;
-  maxLongueur?: number;
-  /** Le compte de caractères, affiché AVANT la coupe — jamais après. */
-  compteur?: string;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={styles.champ}>
-      <View style={styles.champEntete}>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.champLibelle}>
-          {libelle}
-        </ThemedText>
-        {compteur !== undefined ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {compteur}
-          </ThemedText>
-        ) : null}
-      </View>
-      <TextInput
-        value={valeur}
-        onChangeText={onChangeAction}
-        style={[styles.saisie, multiligne && styles.saisieHaute, { color: theme.text }]}
-        accessibilityLabel={libelle}
-        {...(autoComplete !== undefined ? { autoComplete } : {})}
-        /**
-         * **`words` sur un nom, `sentences` sur un texte libre.** Mettre des
-         * capitales à chaque mot d'une biographie en ferait un titre — et
-         * D172 capitalise les NOMS, pas les phrases.
-         */
-        autoCapitalize={multiligne ? 'sentences' : 'words'}
-        multiline={multiligne}
-        maxLength={maxLongueur}
-        // Sur un champ multiligne, « Entrée » doit faire un retour à la ligne :
-        // `done` fermerait le clavier au milieu d'un paragraphe.
-        returnKeyType={multiligne ? undefined : 'done'}
-      />
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   ecran: { flex: 1 },

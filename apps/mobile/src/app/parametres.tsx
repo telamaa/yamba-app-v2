@@ -52,6 +52,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { CarteDeCompte } from '@/components/reglages/carte-de-compte';
 import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
+import { gesteDuSeuilDePublication } from '@/lib/profil-voyageur';
 import { SelecteurDeReglage } from '@/components/reglages/selecteur-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -81,6 +82,8 @@ function ContenuDesParametres() {
   /** D245 — la rangée LIT le titre de sa page, elle ne le recopie pas (D177). */
   const tb = useTranslations('blocage');
   const { user, signOut } = useSession();
+  const tv = useTranslations('voyageur');
+  const gesteVoyageur = gesteDuSeuilDePublication(user);
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
   const locale = useLocale();
@@ -283,6 +286,30 @@ function ContenuDesParametres() {
                 }
               />
             </BlocDeReglages>
+
+            {/**
+              * D274 — **LA SECONDE PORTE DU PARCOURS « DEVENIR VOYAGEUR ».**
+              * L'en-tête de cet écran nommait six groupes sans destination
+              * native, dont celui-ci. Il en reste deux ; celle-là arrive avec
+              * son écran, comme D149 l'avait promis — *une rangée grisée qui
+              * annonce un lot à venir est une promesse, pas une fonction*
+              * (D125 1B).
+              *
+              * Elle ne s'affiche QUE si le parcours n'est pas terminé : une
+              * porte vers un parcours déjà fait est une porte vers rien. Les
+              * Voyageurs atteignent leurs versements depuis Activité.
+              */}
+            {gesteVoyageur !== 'publier' ? (
+              <BlocDeReglages titre={tv('seuil.reglagesTitre')} pied={tv('seuil.reglagesAide')}>
+                <RangeeDeReglage
+                  icone="portefeuille"
+                  libelle={tv('seuil.reglagesRangee')}
+                  valeur={gesteVoyageur === 'reprendre' ? tv('seuil.reprendre') : undefined}
+                  onPressAction={() => router.push('/devenir-voyageur')}
+                  attire={gesteVoyageur === 'reprendre'}
+                />
+              </BlocDeReglages>
+            ) : null}
 
             {verrouVisible ? (
               <BlocDeReglages

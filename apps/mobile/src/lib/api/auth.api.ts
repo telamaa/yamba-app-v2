@@ -41,6 +41,38 @@ export type SessionUser = {
    */
   messagingReminderEmails?: boolean | null;
   analyticsOptIn?: boolean | null;
+  /**
+   * D274 — la page Voyageur, servie par `/auth/me` depuis longtemps
+   * (`ME_RELATION_FIELDS`) et que ce client ne DÉCLARAIT PAS : elle était donc
+   * jetée au `JSON.parse`, et le téléphone ne pouvait pas savoir où en était le
+   * parcours « Devenir Voyageur ». *Un champ servi que le client ne déclare pas
+   * est perdu* — le défaut de D102, cinq compteurs en moins, rejoué ici.
+   *
+   * Absente tant que le membre n'a rien commencé : son absence EST l'information
+   * « ce membre n'est pas Voyageur ».
+   */
+  carrierPage?: {
+    id: string;
+    name?: string | null;
+    bio?: string | null;
+    phoneE164?: string | null;
+    /** `PROFILE` | `STRIPE` | `COMPLETE` — voir `lib/profil-voyageur.ts`. */
+    onboardingStep?: string | null;
+    stripeOnboardingComplete?: boolean | null;
+    stripeChargesEnabled?: boolean | null;
+    primaryAddress?: {
+      formattedAddress?: string | null;
+      placeId?: string | null;
+      lat?: number | null;
+      lng?: number | null;
+      streetLine1?: string | null;
+      city?: string | null;
+      region?: string | null;
+      postalCode?: string | null;
+      country?: string | null;
+      countryCode?: string | null;
+    } | null;
+  } | null;
 };
 
 type LoginResponse = {

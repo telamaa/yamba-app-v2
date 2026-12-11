@@ -29,6 +29,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { IdentityGate } from '@/components/identity-gate';
+import { gesteDuSeuilDePublication } from '@/lib/profil-voyageur';
+import { useSession } from '@/lib/session-context';
 import { BoutonPrincipal } from '@/components/ui/bouton-principal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -45,6 +47,8 @@ import { brouillonDepuisLeTrajet, resumeDuBrouillon } from '@/lib/publish-revers
 
 function PublishContent() {
   const t = useTranslations('publish');
+  const tv = useTranslations('voyageur');
+  const { user } = useSession();
   const theme = useTheme();
   const draft = usePublishDraft();
   const enCours = brouillonCommence(draft);
@@ -75,6 +79,19 @@ function PublishContent() {
   );
 
   const resumeServeur = brouillonServeur === null ? null : resumeDuBrouillon(brouillonServeur);
+
+  /**
+   * D274 — **LE SEUIL DEMANDE D'ABORD SI ON EST VOYAGEUR.** Jusqu'ici cet écran
+   * proposait « publier un trajet » à qui n'avait aucun espace Voyageur : le
+   * tunnel s'ouvrait et le refus venait plus loin. *Un contrôle qui annonce une
+   * capacité absente est une promesse* (D178 0A).
+   *
+   * Et c'est ICI que la porte doit être, pas sur l'accueil : sur le site,
+   * « Devenir Voyageur » est un appel d'acquisition sur la page d'accueil ; sur
+   * le téléphone, l'accueil est une RECHERCHE. L'endroit où l'on découvre qu'il
+   * faut être Voyageur est celui où l'on essaie de publier.
+   */
+  const geste = gesteDuSeuilDePublication(user);
   const reprendreLeServeur = useCallback(() => {
     if (brouillonServeur === null) return;
     remplacerLeBrouillon(brouillonDepuisLeTrajet(brouillonServeur));
@@ -159,6 +176,21 @@ function PublishContent() {
                   </ThemedText>
                 </Pressable>
               </View>
+            </View>
+          ) : geste !== 'publier' ? (
+            /* Pas encore Voyageur : on le DIT, et on mène au parcours. Le
+               libellé suit le geste — « commencer » à qui n'a rien commencé,
+               « reprendre » à qui a laissé son parcours en route : proposer
+               « commencer » à ce dernier lui ferait croire qu'il a tout perdu. */
+            <View style={[styles.resume, { borderColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">{tv('seuil.titre')}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {tv('seuil.aide')}
+              </ThemedText>
+              <BoutonPrincipal
+                libelle={geste === 'reprendre' ? tv('seuil.reprendre') : tv('seuil.commencer')}
+                onPressAction={() => router.push('/devenir-voyageur')}
+              />
             </View>
           ) : (
             <BoutonPrincipal

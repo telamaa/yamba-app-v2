@@ -184,10 +184,27 @@ describe('③ l’écran est branché, et il l’est par le bon bout', () => {
      * Un indice (`placeholder`) disparaît au premier caractère : le membre qui
      * relit son formulaire ne sait plus ce qu'il a tapé. Le libellé est donc un
      * texte à part, et il sert aussi de nom accessible.
+     *
+     * **D274 — LA RÈGLE A DÉMÉNAGÉ, ET LA FICHE SUIT.** Le champ vivait dans cet
+     * écran ; le parcours « Devenir Voyageur » en avait besoin du même, donc il
+     * est devenu `components/reglages/champ-de-saisie.tsx`. *Une fiche qui
+     * continue de chercher la règle à son ancienne adresse devient verte pour la
+     * pire des raisons* — ici elle est devenue ROUGE, ce qui est le bon sens de
+     * l'échec, et c'est elle qui a rappelé que l'extraction n'était pas finie.
      */
+    const champ = code('src/components/reglages/champ-de-saisie.tsx');
+    // Le libellé est annoncé, et la FAUTE s'y ajoute quand il y en a une : un
+    // lecteur d'écran qui dit « Bio » sans dire qu'elle est trop courte laisse
+    // son lecteur deviner.
+    expect(champ).toContain('accessibilityLabel={faute === undefined ? libelle :');
+    // Et il est rendu comme un TEXTE à part, pas comme un `placeholder`.
+    expect(champ).toMatch(/<ThemedText[\s\S]{0,120}\{libelle\}/);
+
+    // L'écran, lui, ne redéclare plus de champ : il consomme le composant.
     const s = code(ECRAN);
-    expect(s).toContain('accessibilityLabel={libelle}');
-    expect(s).toContain('styles.champLibelle');
+    expect(s).toContain("from '@/components/reglages/champ-de-saisie'");
+    expect(s).toContain('<ChampDeSaisie');
+    expect(s).not.toMatch(/function ChampTexte\(/);
   });
 
   it('retirer sa photo DEMANDE confirmation, et c’est cohérent avec D175', () => {

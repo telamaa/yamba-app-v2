@@ -91,6 +91,12 @@ type SessionState = {
    * photo manquent d'un côté seulement (D44, D88 5A).
    */
   adopterLesJetons: (tokens: SessionTokens) => Promise<SessionUser>;
+  /**
+   * D274 — relire `/auth/me` après un geste qui change ce que le compte EST
+   * (créer sa page Voyageur ajoute `carrierPage` et le rôle). Ne jette jamais
+   * et ne vide pas `user` en cas d'échec.
+   */
+  rafraichir: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -298,9 +304,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await oublierLeReglage(CLE_PROPOSITION_DU_VERROU);
   }, [desarmerLeVerrou, setPreferredLocale, setThemeDuCompte]);
 
+  /**
+   * D274 — **relire le compte à la demande.** Le contexte savait déjà appeler
+   * `/auth/me` (à la connexion et à l'amorçage) et aucun écran ne pouvait le
+   * demander. Il le faut dès qu'un geste change ce que le compte EST : créer sa
+   * page Voyageur ajoute `carrierPage` et le rôle, et sans relecture l'onglet
+   * Publier continuerait d'afficher son seuil à un membre devenu Voyageur.
+   *
+   * Un échec ne casse rien et ne vide pas `user` : on garde ce qu'on avait.
+   * *Une relecture qui échoue ne doit pas déconnecter* — c'est la règle déjà
+   * appliquée à la connexion, trois lignes plus haut.
+   */
+  const rafraichir = useCallback(async () => {
+    const frais = await me().catch(() => null);
+    if (frais === null) return;
+    setUser(frais);
+    setPreferredLocale(frais.preferredLocale ?? null);
+    setThemeDuCompte(frais.themePreference ?? null);
+  }, [setPreferredLocale, setThemeDuCompte]);
+
   const value = useMemo(
-    () => ({ status, user, signIn, signOut, adopterLesJetons }),
-    [status, user, signIn, signOut, adopterLesJetons]
+    () => ({ status, user, signIn, signOut, adopterLesJetons, rafraichir }),
+    [status, user, signIn, signOut, adopterLesJetons, rafraichir]
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
