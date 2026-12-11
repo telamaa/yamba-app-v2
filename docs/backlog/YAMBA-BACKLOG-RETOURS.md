@@ -782,7 +782,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN **entre eux**, donc deux
   > phrases périmées symétriques passent. *Quand on ajoute un geste à un écran, les fichiers à
   > toucher comprennent les phrases qui DÉCRIVENT l'écran.*
-- R24.7 🟡 **PR OUVERTE (D281)** — **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
+- R24.7 ✅ **LIVRÉ (D281, #634)** — **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
   code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
   pas parce qu'il est moins vrai.
   > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — sept constats mesurés.
@@ -837,7 +837,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🟡 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D65 4A — **avec le défaut ④ ci-dessus** |
   > | Backend | ✅ rien à faire : deux routes, deux durées, trois refus |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#634 fusionnée** |
   > | Tests | ✅ 49 fiches (46 du lot + 3 ramassées par des balayages existants) · typecheck 11/11 |
   > | Reste à faire | la **recette**, et elle demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle |
   >
@@ -885,6 +885,65 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
 périmètre (admin, webhooks, santé), **68** sont atteintes par les deux fronts, **57** par aucun
 (fonctions non construites ou routes internes), **0** par le mobile seul. Les sept ci-dessus
 sont la liste exhaustive de ce que le site atteint et le téléphone pas.
+
+## R25 — « Gérer » un trajet depuis sa fiche, et le modifier vraiment
+
+> **Demandé le 11/12/2026, EN RECETTE, sur iPhone.** Verbatim : *« pour l'utilisateur connecté,
+> sur mon detail trajet j'ai un bouton "Gérer mon trajet" : Renommé en "Gérer" et si je suis
+> connecté et user je dois etre rediriger vers la page de création mais en mode modification,
+> toute données présaisie, ajouter le bouton gerer aussi sur activé sur les trajet actif »*
+
+- R25.1 🔴 **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
+  mon trajet » / « Manage my trip ». Le bloc dit déjà « C'est ton trajet » juste au-dessus :
+  *répéter « mon trajet » dans le bouton, c'est le dire deux fois dans deux centimètres.*
+- R25.2 🔴 **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
+  aujourd'hui à `/trips/mine`, c'est-à-dire à **la liste**, d'où il faut retrouver le trajet et
+  appuyer encore. *Un bouton posé sur une fiche qui renvoie à la liste d'où l'on vient fait
+  reculer d'un écran pour avancer d'un geste.*
+- R25.3 🔴 **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
+  en jeu (voir l'encadré).
+
+> **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et la bonne nouvelle est que presque
+> tout existe.
+>
+> **① TOUT LE MÉCANISME DE MODIFICATION EXISTE DÉJÀ, DES DEUX CÔTÉS.** `PUT /trips/:id`
+> (`updateTrip`) est monté depuis longtemps ; le **site** l'utilise pour son mode modification
+> (`?edit=<id>` sur `/trips/create` → `useEditTrip` → `mapTripToDraft` → `useUpdateTrip`) ; et le
+> **mobile** a déjà **son mapper inverse** (`lib/publish-reverse.ts`,
+> `brouillonDepuisLeTrajet`, avec sa fiche) plus l'appel de mise à jour
+> (`publierLeBrouillon` = `PUT` avec `publish: true`). `review.tsx` **choisit déjà** entre créer
+> et mettre à jour selon `draft.tripId`, et le mapper **porte bien l'id** — donc *aucun risque de
+> créer un doublon.* Le lot est un CÂBLAGE, pas une fonction.
+>
+> **② CE QUI MANQUE VRAIMENT : la fiche du trajet ne sait pas si le trajet est MODIFIABLE.**
+> Elle lit `GET /trips/:id/public` — la vue que tout le monde voit —, qui ne porte **pas**
+> `allowedActions`. La vue PROPRIÉTAIRE (`GET /trips/:id`, owner only) les porte, et **avec la
+> même projection** (`toOwnerTrip`) que `GET /trips/my`, donc exactement la forme que le mapper
+> inverse sait déjà relire. *Le front reflète ce que l'API autorise, il ne décide jamais* — règle
+> non négociable du dépôt.
+>
+> **③ ⚠️ RÈGLE MÉTIER À TE SIGNALER : un trajet RÉSERVÉ n'est pas modifiable.** La machine à
+> états dit, mot pour mot : *« DRAFT : toujours éditable. PUBLISHED / PAUSED : éditable
+> UNIQUEMENT sans réservation active (pattern BlaBlaCar strict : trajet réservé =
+> intouchable) »*, et le refus est `TRIP_NOT_EDITABLE`. Donc « le bouton Gérer sur les trajets
+> actifs » marchera **sur un trajet actif sans réservation**, et sur un trajet réservé il ne peut
+> pas tenir sa promesse. **Je ne touche pas à cette règle** : l'écran dira *pourquoi* au lieu
+> d'offrir un bouton qui mène à un refus — et le refus arriverait au PIRE moment, après avoir
+> re-rempli dix écrans. *Un bouton qui mène à un refus connu d'avance n'est pas un bouton, c'est
+> un piège.* Dis-moi si tu veux que la règle change : c'est une décision de produit, pas de code.
+>
+> **④ `publish: true` NE RE-PUBLIE PAS un trajet déjà publié**, vérifié dans le contrôleur :
+> le drapeau n'agit que `&& trip.status === "DRAFT"`. Modifier un trajet PAUSED ne le remet donc
+> pas en ligne — *ce qui est heureux, parce qu'un enregistrement qui dé-pause en silence serait un
+> défaut grave.* En revanche le NOM `publierLeBrouillon` devient trompeur à son troisième
+> appelant : *un nom qui décrit le mauvais usage se réutilisera mal* (D275 1E).
+>
+> **⑤ TROISIÈME APPELANT DU MÊME GESTE.** « relire le trajet → remplacer le brouillon → pousser
+> l'assistant » existe dans `(tabs)/publish.tsx` et `trips/mine.tsx`. La fiche du trajet serait le
+> **troisième**. Le dépôt dit « on factorise au moment où l'on devient le quatrième, pas le
+> deuxième » (`lib/photos.ts`) — mais il dit aussi, pour les règles, *« on extrait au signal : j'allais
+> copier »* (D277, D278). Ici ce n'est pas une règle, c'est un enchaînement de trois lignes dont
+> une est un `router.push` : **arbitré dans la décision.**
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
