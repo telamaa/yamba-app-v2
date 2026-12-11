@@ -190,10 +190,25 @@ export const requestEmailChange = async (req: AuthenticatedRequest, res: Respons
     await refuserSiTropDeDemandesChangementDEmail(newEmailKey);
     await redis.set(emailChangeKey(req.user.id), newEmailKey, "EX", EMAIL_CHANGE_TTL_MINUTES * 60);
     const { expiresAt } = await sendEmailChangeOtp(req.user.firstName, newEmailKey, req.user.preferredLocale);
-    // `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, la clé Redis
-    // ci-dessus) ; `expiresAt` décrit celle du CODE (10 min). **Deux durées
-    // différentes, deux champs** — les confondre ferait compter l'écran sur la
-    // mauvaise (D157 1E).
+    // **DEUX CHAMPS PARCE QU'IL Y A DEUX HORLOGES**, et elles pourraient
+    // diverger un jour : `expiresInMinutes` décrit la fenêtre de CHANGEMENT
+    // (la clé Redis ci-dessus, `EMAIL_CHANGE_TTL_MINUTES`) ; `expiresAt` décrit
+    // celle du CODE, rendue par `sendEmailChangeOtp`. Les confondre ferait
+    // compter l'écran sur la mauvaise (D157 1E).
+    //
+    // ⚠️ R30.3 (D287) — **CE COMMENTAIRE OPPOSAIT UNE DEMI-HEURE AUX DIX
+    // MINUTES DU CODE, alors que les deux durées sont AUJOURD'HUI la même** :
+    // `EMAIL_CHANGE_TTL_MINUTES` est la seule valeur en jeu. Les nombres sont
+    // écrits en mots ici, et une seule fois : la fiche de R30.3 interdit le
+    // chiffre à côté du champ, et *une fiche qui trouve son interdit dans le
+    // commentaire qui l'explique est verte pour la pire raison* (onze fois ce
+    // mois-ci). Ce n'était pas un chiffre périmé : c'était un RAISONNEMENT
+    // périmé, qui argumentait une différence inexistante en citant une décision
+    // à l'appui. *Un commentaire absent fait chercher ; un commentaire faux fait
+    // conclure* — le prochain lecteur qui voudrait allonger la fenêtre
+    // chercherait une constante d'une demi-heure, ou l'écrirait. La leçon reste, **les
+    // nombres partent** : un commentaire nomme la constante, il ne la recopie
+    // pas (D225 : *un chiffre porte sa date, ou il ment*).
     return res.status(200).json({ ok: true, pendingEmail: maskEmail(newEmailKey), expiresInMinutes: EMAIL_CHANGE_TTL_MINUTES, expiresAt });
   } catch (e) {
     return next(e);

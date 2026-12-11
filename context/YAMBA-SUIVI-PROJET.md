@@ -1457,3 +1457,54 @@ résultat », et un scénario joué dans le mauvais régime ne prouve rien.*
 | **sur le site, l'état de repos n'existe pas** | la liste déroulante ne s'ouvre que s'il y a quelque chose à montrer, donc `offrirLaSaisieManuelle("repos")` rend `true` et le site ne le demande jamais. Ouvrir une liste ne contenant que la porte serait un changement de **produit** — arbitrage laissé ouvert |
 | **le lot 4 du chantier « adresses »** | les écrans qui **enregistrent** une adresse doivent encore consommer le champ `VilleSaisie.adresse` |
 | **`PhoneInput.tsx`** | 182 noms de pays français en dur, dans un composant — et 182 contre 20 pays entre les deux fronts |
+
+---
+
+**11/12 — D287, R30 : le site jette ce que le serveur lui dit.** Trois endroits où une information
+**exacte** est servie et perdue — à l'affichage, à la frappe, dans un commentaire — plus la copie
+locale qui bloquait la première correction. **Ce lot ne vient pas d'un retour : il exécute deux
+dettes que j'avais nommées dans D287 la veille** (D281 1D et 1E), avec leurs fichiers et leurs
+numéros de ligne. *Écrire « dette nommée, non corrigée » prouve qu'on a vu, pas qu'on a corrigé* —
+et sans identifiant de backlog, une dette n'entre dans aucune file.
+
+**① Le délai de l'export RGPD.** Le serveur sert `details.nextAt` ; le site répondait « tu pourras
+en redemander un demain ». Le plafond court **24 h depuis l'export**, pas depuis minuit : export à
+23 h, tentative à 8 h le lendemain, et la porte se rouvre « à 23 h » — **aujourd'hui**. *Un délai
+calculé depuis l'instant de l'ACTION et annoncé depuis l'instant de la LECTURE se trompe de jour
+dès que les deux ne tombent pas le même jour* — et il se trompait **du mauvais côté**, en faisant
+attendre un jour de trop quelqu'un qui exerce un droit. Le téléphone le lisait déjà depuis D279 :
+la question n'était pas « comment faire » mais **« où est-ce déjà fait »**, troisième fois en un
+mois. Nouveau module pur `plafond-de-l-export.ts`, **zéro import**, et **aucune constante de
+24 heures côté site** (une fiche l'interdit par le NOM d'une constante, jamais par le nombre 24 qui
+vit légitimement dans `JOUR = 24 * HEURE`).
+
+**② `revokedSessions`, perdu à la frappe.** Le serveur rend `{ ok, email, revokedSessions }` ; le
+site typait `Promise<{ email }>`. D102 avait mesuré la version dure du défaut sur le téléphone (un
+champ non déclaré est jeté à `JSON.parse`) ; ici axios garde la valeur, mais rien ne peut la lire,
+donc le résultat est le même **et l'absence est invisible** : *aucun typecheck ne rougit pour un
+champ qu'on a oublié de VOULOIR*. Vingt lignes plus haut, `changePassword` le déclare ET l'affiche
+— *le défaut se trouve en COMPARANT deux appels voisins, jamais en relisant l'un*.
+
+**③ Un commentaire qui argumentait une distinction inexistante.** Le serveur écrivait « la fenêtre
+de CHANGEMENT (30 min) » contre « le CODE (10 min) », alors que la constante vaut 10 pour les deux.
+Pas un chiffre périmé : un **raisonnement** périmé, cité à l'appui d'une décision. *Un commentaire
+absent fait chercher ; un commentaire faux fait conclure.*
+
+**④ La copie locale, et le recensement qu'elle a imposé.** `PrivacySection` avait son propre
+lecteur de `details.code`, **plus faible** que le partagé (il n'ouvrait que `response.data`), écrit
+**vingt lignes au-dessus du commentaire qui raconte la suppression de trois copies de la règle
+voisine**. **Mon instruction de ce point était fausse** — j'avais écrit que le module partagé
+« garde son extracteur privé » alors qu'il est exporté, éprouvé et importé par deux écrans ;
+corrigé **avant la première ligne de produit**. *Instruire un lot, c'est lire le module, pas se
+souvenir de lui.* Et **ma fiche affirmait « exactement un » là où la mesure dit dix-huit fichiers
+et vingt-six accès** : elle **recense** donc, nominativement, et rougit au dix-neuvième (dette
+**R30.6**, la forme de D282 1H).
+
+**Chiffres** : user-ui **1 199 → 1 254 fiches (78 → 79 suites)**, **21 contre-essais**, **zéro
+règle métier touchée**, **une ligne de serveur et c'est un commentaire**. **Deux contre-essais sont
+restés muets, et tous deux ont accusé mes fiches** : l'une acceptait le mot `revokedSessions` dans
+le générique d'axios au lieu du type de retour (*une assertion qui accepte deux endroits ne garde
+aucun des deux*), l'autre trouvait le nom d'une constante dans le paragraphe de commentaire voisin
+(*une assertion qui cherche dans un bloc trouve le voisin* — onzième fois ce mois-ci). **Dettes
+inscrites** : **R30.5** (le site n'a pas l'état « plafonné » du téléphone, donc son bouton reste
+actif devant un refus connu d'avance) et **R30.6**.

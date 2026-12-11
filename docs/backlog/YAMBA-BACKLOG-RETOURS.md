@@ -1108,18 +1108,18 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > la perd — à l'affichage, à la frappe, ou dans un commentaire. *Un client qui jette ce que le
 > serveur lui dit est pire qu'un client mal informé : il INVENTE à la place.*
 
-- R30.1 🟡 **À FAIRE** — **Le refus d'export dit « demain », le serveur dit QUAND.**
+- R30.1 🔵 **LIVRÉ (D287)** — **Le refus d'export dit « demain », le serveur dit QUAND.**
   `dashboard.copy.ts:186` affiche *« Un seul export par 24 heures : tu pourras en redemander un
   demain »*, alors que `privacy.controller.ts:85` sert `details.nextAt` (un instant ISO, 24 h
   après le DERNIER export). Le téléphone le lit depuis D279 (`delaiAvant`, arrondi vers le haut).
-- R30.2 🟡 **À FAIRE** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
+- R30.2 🔵 **LIVRÉ (D287)** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
   changement d'adresse. `account.controller.ts:221` rend `{ ok, email, revokedSessions }` ;
   `account.api.ts:34` type la réponse `Promise<{ email: string }>`. Vingt lignes plus haut,
   `changePassword` le déclare ET l'affiche (`Security.tsx:71`).
-- R30.3 🟡 **À FAIRE** — **Un commentaire du serveur invente une durée qui n'existe pas** :
+- R30.3 🔵 **LIVRÉ (D287)** — **Un commentaire du serveur invente une durée qui n'existe pas** :
   `account.controller.ts:193` explique que `expiresInMinutes` vaut **30 min** et le distingue des
   **10 min** du code. Or `EMAIL_CHANGE_TTL_MINUTES = 10` : les deux durées sont la MÊME.
-- R30.4 🟡 **À FAIRE** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
+- R30.4 🔵 **LIVRÉ (D287)** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
   **exporté, éprouvé et importé ailleurs**. `refus-de-l-api.ts` exporte `lireLeCodeDErreur`, avec
   ses fiches, utilisée par deux écrans d'authentification ; `PrivacySection.tsx:248` a écrit
   `codeDe` quand même — **vingt lignes au-dessus du commentaire qui raconte la suppression de
@@ -1167,10 +1167,54 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > 24 ni de 10 n'apparaît côté site : *une limite recopiée côté client devient une seconde
 > vérité, et la mauvaise* (D279).
 
+> **LIVRÉ le 11/12/2026 (D287).** user-ui **1 199 → 1 254 fiches (78 → 79 suites)**,
+> **21 contre-essais** — **19 rouges du premier coup sur la fiche visée, et les DEUX muets ont
+> accusé mes fiches, pas mon code** (voir plus bas). **Zéro règle métier touchée**, et
+> **une seule ligne de serveur : un commentaire**.
+>
+> | | |
+> |---|---|
+> | iOS | ➖ hors sujet : le téléphone lisait déjà `nextAt` depuis D279 |
+> | Android | ➖ hors sujet |
+> | Web | 🔵 livré, **non vu en recette** |
+> | Backend | ✅ un commentaire corrigé, aucun comportement changé |
+> | PR | 🟡 **ouverte** |
+> | Tests | ✅ 55 fiches + 21 contre-essais · typecheck 11/11 · auth-service 934 vertes |
+> | Reste à faire | la **recette** : deux exports de suite (le second doit annoncer des HEURES), et un changement d'adresse avec un autre appareil connecté |
+>
+> **LES DEUX CONTRE-ESSAIS MUETS, parce qu'ils sont la partie instructive du lot.**
+>
+> ① Retirer `revokedSessions` du type de RETOUR n'a rien fait rougir : ma fiche cherchait le mot
+> dans la ligne, et il restait dans le **générique d'axios**. Or c'est le type de retour qui
+> décide ce que l'appelant PEUT lire. *Une assertion qui accepte deux endroits ne garde aucun des
+> deux.* Elle exige maintenant les **deux** occurrences, nommément.
+>
+> ② Retirer le nom de la constante du commentaire du serveur n'a rien fait rougir : ma fiche
+> cherchait dans tout le bloc, et le nom figure aussi dans le paragraphe d'avertissement voisin.
+> *Une assertion qui cherche dans un bloc trouve le voisin* — onzième fois ce mois-ci. Elle vise
+> désormais la phrase qui décrit le champ.
+>
+> **ET LE DÉFAUT QUE J'AI COMMIS DANS LE COMMENTAIRE DU SERVEUR EST CELUI QUE LE LOT CORRIGE** :
+> mon premier jet y recopiait « 30 min » pour raconter l'erreur, donc la fiche trouvait son
+> interdit dans l'explication de l'interdit. Les nombres y sont maintenant **en mots**, et le
+> commentaire **nomme la constante** au lieu de la recopier.
+
 - R30.5 ⛔ **DETTE INSCRITE, hors de ce lot** — **le site n'a pas l'état « plafonné »** : son
   bouton d'export reste actif alors que le refus est connu d'avance. Le téléphone a cet état
   depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
   change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
+
+- R30.6 ⛔ **DETTE COMPTÉE, hors de ce lot** — **dix-huit fichiers du site lisent `details.code`
+  à la main**, pour **vingt-six accès** (mesuré le 11/12, après le retrait de la copie de « Mes
+  données »). Le lecteur partagé existe, exporté et éprouvé ; ces dix-huit ne l'importent pas.
+  *Une conversion partielle installerait deux conventions au lieu d'une* — la dette est donc
+  **recensée par une fiche nominative** qui rougit au dix-neuvième, comme les neuf littéraux de
+  route de D282 1H. *Une dette comptée se rembourse ; une dette promise s'oublie.*
+
+> ⚠️ **Et ce chiffre est une correction de ma propre fiche** : son premier jet affirmait « rien
+> d'autre que le module partagé ne déballe `details` », et la mesure a dit **dix-huit**. *Un total
+> écrit avant d'être compté est faux une fois sur deux ; on compte la liste, on ne lit pas le
+> total* (D164).
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
@@ -1208,6 +1252,8 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
 | **R19** les e-mails | **Mailpit, `http://localhost:8026`** — jamais une vraie boîte, et `grep SMTP_HOST .env` AVANT d'essayer | **aucun code dans l'objet ni dans l'aperçu** · une **version texte** propre sur chaque message · **« e-mail »**, jamais « email » · **aucun lien vers `localhost`**. Cahier n° 7, **47 scénarios, 0 joué**. ⚠️ **Deux parts ne peuvent venir que de l'écran** : le **rendu** sur Gmail / Apple Mail / Outlook en clair et sombre (R19.9), et **l'e-mail qui montrait les `<span>`** — c'est la dernière pièce de R19.3 |
 | **R18** session vivante au rechargement | recharger l'app, fermer/rouvrir, revenir après une longue mise en arrière-plan | **jamais l'écran de connexion** si la session est vivante — et le refus immédiat si elle est morte (**R18.1 non joué**, gestes 40-47 du cahier) |
+| **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
+| **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
