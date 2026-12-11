@@ -44203,3 +44203,80 @@ lui reproduirait exactement ce que ce chantier dénonce depuis le matin.
 | valeurs qu'une migration mécanique aurait perdues | **4** |
 | interpolations brutes dans le gabarit commun | **0**, avant comme après |
 | contre-essais joués | **4** sur la prévisualisation |
+
+---
+
+# D270 — Le recensement des e-mails, et le détecteur qui ne gardait rien (R19.2) — 10/12/2026
+
+## Un inventaire rédigé est périmé au prochain e-mail
+
+R19.2 demande « l'inventaire de tous les e-mails ». Écrit dans un document, il a raison le jour
+de son écriture et tort le lendemain, **sans que rien ne le dise**.
+
+C'est le **cinquième recensement** du dépôt — après D252 (champs d'adresse), A224 lot 5
+(modules purs), D263 (paramètres de requête) et D265 (routes du site) — et tous répondent à la
+question à laquelle la couverture de lignes ne répond pas : **« qu'est-ce que personne ne
+regarde ? »**
+
+## La surface, mesurée
+
+| dictionnaire | entrées |
+|---|---|
+| `auth-emails.ts` | **14** |
+| `admin-emails.ts` | **10** |
+| `settlement-emails.ts` | **9** |
+| `ops-emails.ts` (deal) | **4** |
+| `admin-trip-emails.ts` | **4** |
+| `messaging-emails.ts` | **1** |
+| **total** | **42** |
+| gabarits EJS hérités | **15** |
+
+Le plancher de la fiche est posé **sur cette mesure** (40), pas sur une estimation : *un seuil
+deviné rougit pour rien ou ne garde rien.*
+
+## Résultat du premier passage : aucun orphelin
+
+Chaque entrée a un appelant hors de son dictionnaire, chaque gabarit est désigné par du code,
+et **les 42 déclarent objet, préheader et raison de réception**.
+
+La liste d'exceptions est **vide** — et c'est une information, pas une absence : elle existe,
+elle est prête, et le jour où une entrée perdra son appelant il faudra l'y écrire **avec sa
+raison**.
+
+## Et le recensement ne gardait RIEN, à son premier jeu
+
+Deux défauts injectés — un préheader renommé, un appel de dictionnaire renommé — **sont passés
+verts**.
+
+```ts
+if (!b.includes("preheader")) …     // satisfait par « preheaderXX »
+```
+
+> **Troisième fois de la journée qu'un détecteur vise une orthographe au lieu d'un usage, et
+> quatrième fois dans l'histoire du dépôt que le défaut est à l'intérieur du détecteur.**
+
+Corrigé en visant le **champ** :
+
+```ts
+if (!/\bpreheader\s*:/.test(b)) …
+```
+
+*Un détecteur qui rassure est pire qu'un détecteur absent.*
+
+### Et l'un des deux contre-essais était lui-même malformé
+
+Le second remplaçait la **première occurrence** d'une chaîne dans un fichier — qui se trouvait
+être un `import` de `unreadReminderDue`, pas l'appel visé. Il n'a donc jamais injecté le défaut
+qu'il prétendait injecter.
+
+> *Un contre-essai se vérifie comme une fiche : s'il ne rougit pas, la première hypothèse à
+> examiner est qu'il n'a rien injecté.*
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **879 → 886** fiches (81 suites) |
+| e-mails recensés | **42** entrées + **15** gabarits |
+| orphelins trouvés | **0** |
+| contre-essais | **2**, tous deux **verts au premier jeu** — et c'est la trouvaille |
