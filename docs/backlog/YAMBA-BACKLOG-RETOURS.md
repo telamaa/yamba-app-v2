@@ -568,10 +568,45 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
   > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
   > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
-- R24.5 🔴 **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+- R24.5 🟡 **EN COURS (D279)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
   offrir le seul des deux droits qu'on ne peut pas reprendre.*
+  > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — six constats mesurés.
+  >
+  > **① Le constat se compte** : `POST /auth/me/data-export` est appelé par **zéro** ligne du
+  > mobile ; `/suppression-de-compte` existe, avec son bouton en pied de Paramètres. Le site
+  > fait les deux depuis D63.
+  >
+  > **② La réponse est un FICHIER, et un téléphone ne « télécharge » pas.** Le serveur répond
+  > `Content-Disposition: attachment` + le JSON ; le site fabrique un `<a download>`. Le geste
+  > natif équivalent est **écrire un fichier puis le passer à la feuille de partage du
+  > système** (« Enregistrer dans Fichiers », Mail, AirDrop). D'où **deux dépendances** —
+  > `expo-file-system` et `expo-sharing` — et elles sont **dans le bundle du SDK 58**, donc
+  > chargées par **Expo Go** : vérifié dans `node_modules/expo/bundledNativeModules.json`
+  > (`~58.0.15` et `~58.0.24`) et dans la doc officielle des deux modules (« Included in Expo
+  > Go »). *Contrairement à R24.3/R24.4, ce lot est testable aujourd'hui — c'est pour cela
+  > qu'il passe avant.*
+  >
+  > **③ Le fichier doit être CELUI DU SERVEUR.** `apiFetch` fait `response.json()` : réécrire
+  > ensuite en `JSON.stringify(…, null, 2)` donnerait un fichier *presque* identique et ferait
+  > du client une seconde autorité sur le format d'un document que le membre garde. *Un export
+  > est une pièce : on la transmet, on ne la recompose pas.*
+  >
+  > **④ Le plafond est vérifié AVANT la fenêtre sudo**, dans cet ordre, par le contrôleur : un
+  > membre déjà servi est refusé **sans avoir à saisir de code**. L'écran tente donc d'abord et
+  > n'ouvre la porte que sur `SUDO_REQUIRED` — la forme de la révocation de clé.
+  >
+  > **⑤ DÉFAUT DU SITE, trouvé en instruisant : le serveur sert une DATE, le site affiche un
+  > ADVERBE.** `EXPORT_RATE_LIMITED` porte `nextAt` (ISO) ; `dashboard.copy.ts` écrit « tu
+  > pourras en redemander un demain » — faux dès que le dernier export date de 23 h 10, où la
+  > prochaine fenêtre s'ouvre *aujourd'hui*. Le téléphone lira `nextAt`. **Nommé, non corrigé
+  > ici** : c'est un lot de site.
+  >
+  > **⑥ Ce que l'export contient sera ÉNONCÉ, et la liste vient du CONTRAT.**
+  > `DataExportSchema` déclare **20 rubriques**. *Un écran qui dit « 20 rubriques » sans les
+  > nommer n'apprend rien ; une liste recopiée dérivera au premier ajout serveur* — une fiche
+  > les confronte aux clés du schéma, lu au `readFileSync` (D93).
 - R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
   Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
   se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
