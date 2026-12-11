@@ -179,5 +179,33 @@
       "PASSKEYS_UNAVAILABLE": "Passkeys are not available right now.",
       "SUDO_REQUIRED": "The code expired. Start the removal again."
     }
+  },
+  "motDePasse": {
+    "titre": "Change my password",
+    "rangee": "Password",
+    "rangeeValeur": "Change",
+    "aide": "Pick a new password. Yamba does not ask for the old one: your identity is re-verified by code.",
+    "avertissementSessions": "For your security, all your other devices will be signed out. This one stays signed in.",
+    "champ": "New password",
+    "enregistrer": "Change my password",
+    "codeTitre": "Confirm it's you",
+    "codeAide": "A 6-digit code has just been sent to your email address.",
+    "codeChamp": "Confirmation code",
+    "confirmer": "Confirm",
+    "fait": "Password changed",
+    "revenir": "Back to Security",
+    "erreurGenerique": "The change failed. Please try again.",
+    "sessionsRevoquees": "{count, plural, =0 {No other device was signed in.} one {1 other device was signed out.} other {# other devices were signed out.}}",
+    "refus": {
+      "PASSWORD_REQUIRED": "A password is required.",
+      "PASSWORD_TOO_SHORT": "It is too short.",
+      "PASSWORD_NO_LOWERCASE": "It needs a lowercase letter.",
+      "PASSWORD_NO_UPPERCASE": "It needs an uppercase letter.",
+      "PASSWORD_NO_DIGIT": "It needs a digit.",
+      "PASSWORD_NO_SPECIAL": "It needs a special character.",
+      "PASSWORD_LOOKS_LIKE_DATE": "It looks like a date: too easy to guess.",
+      "PASSWORD_PREDICTABLE": "It is too common. Pick something less predictable.",
+      "PASSWORD_CONTAINS_PERSONAL_INFO": "It contains your name or email address."
+    }
   }
 }

@@ -42549,3 +42549,124 @@ await terminerLeParcoursVoyageur().catch(() => undefined);
 - La question « où mettre la porte ? » n'a pas la même réponse sur les deux fronts, et ce n'est
   pas une divergence : le site a une page d'accueil d'acquisition, le téléphone a une
   recherche. **La porte va là où la question se pose.**
+
+---
+
+# Chapitre D276 — Avant d'écrire, inventorier ce qui existe (R24.1)
+
+## Le lot aurait pu faire 600 lignes ; il en fait 250
+
+La demande : « changer son mot de passe depuis le téléphone ». La tentation : un écran, un
+champ, un indicateur de force, des règles de validation, un champ de code, des messages
+d'erreur. Tout cela existait déjà.
+
+```sh
+# Les cinq questions posées AVANT d'ouvrir un éditeur
+grep -rn "me/password" apps/auth-service/src/routes/      # le contrat serveur
+ls apps/mobile/src/lib/ | grep -i password                # les règles ? déjà là
+ls apps/mobile/src/components/auth/                        # l'indicateur ? déjà là
+grep -rln "demanderLeCodeSudo" apps/mobile/src/app         # la danse sudo ? trois fois
+grep -rn "CODE_LENGTH" apps/mobile/src/components/         # le champ de code ? déjà là
+```
+
+**Cinq réponses, cinq copies évitées.** Le lot se réduit à : un appel réseau, un écran qui
+compose, et une porte.
+
+> *Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux
+> copies.*
+
+## Piège 1 — j'ai écrit un module en double, et il n'était pas redondant
+
+Premier jet : `lib/porte-sudo.ts`, pour deux questions que `fenetre-sudo.ts` (D200) ne couvrait
+pas — « ce refus ouvre-t-il la fenêtre ? » et « ce code est-il envoyable ? ». Lui répondait à
+« que DIRE d'un refus survenu DANS la fenêtre ».
+
+Les deux étaient donc **complémentaires**. Et c'était quand même une faute :
+
+> **Deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui
+> durera plus longtemps que les deux fichiers.**
+
+Dans six mois, qui saura lequel lire ? Fusionnés — et la fiche interdit désormais le retour du
+second :
+
+```ts
+expect(() => lire('apps/mobile/src/lib/porte-sudo.ts')).toThrow();
+```
+
+> *Une règle se range par le mécanisme qu'elle sert, pas par le lot qui l'a écrite.*
+
+## Technique — aligner deux constantes qu'on ne peut pas partager
+
+`CodeInput` porte `CODE_LENGTH = 6` et dessine six cases. Le module de règles doit connaître la
+même longueur, et il est **pur** : l'importer tirerait `react-native` dans un harnais
+`testEnvironment: node` (frontière A223).
+
+Le motif du dépôt : **lire l'autre fichier**.
+
+```ts
+const m = /export const CODE_LENGTH = (\d+);/.exec(lire('…/components/code-input.tsx'));
+expect(Number(m[1])).toBe(LONGUEUR_DU_CODE);
+```
+
+Ce n'est pas élégant, et c'est la seule garde qui marche à travers une frontière de projet
+(D93). *Deux longueurs pour un même code, c'est un champ qui accepte six chiffres et une règle
+qui en attend cinq.*
+
+## Technique — garder une clé CALCULÉE
+
+```ts
+t(`motDePasse.refus.${code}`)
+```
+
+Trois contrôles passent à côté, et c'est l'angle mort nommé par D83 :
+
+| contrôle | pourquoi il ne voit rien |
+|---|---|
+| `tsc` | un gabarit se type **toujours** |
+| le contrôle i18n de la CI | il compare FR et EN **entre eux**, pas aux clés appelées |
+| le harnais | il ne rend aucun composant |
+
+La fiche doit donc **énumérer la source** et exiger la phrase :
+
+```ts
+for (const code of codesDuServeur())            // lus dans password-rules.ts
+  for (const langue of ['fr', 'en'] as const)
+    expect(typeof lit(dico(langue), `motDePasse.refus.${code}`)).toBe('string');
+```
+
+Et `codesDuServeur()` **lit le fichier du serveur** plutôt que de recopier la liste — avec un
+plancher (`>= 8`), parce qu'*un balayage qui ne balaie rien est vert pour la pire des raisons*.
+
+## Piège 2 — un renommage se termine dans les fichiers qui nomment le chemin
+
+`securite.tsx` est devenu `securite/index.tsx`. `<Stack.Screen name="securite" />` continue de
+valoir, le typecheck passe, l'app démarre.
+
+**Deux fiches sont devenues rouges** — elles lisaient `app/securite.tsx` au `readFileSync` et
+ouvraient un fichier disparu. C'est D149 élargi : *un renommage se termine dans les fichiers
+qui nomment le chemin*, et une fiche nomme des chemins.
+
+Le bon sens de l'échec : **elles ont rougi**. Une fiche qui lirait un chemin devenu optionnel
+serait devenue verte pour rien.
+
+## Technique — le pluriel qui traite le zéro
+
+```json
+"{count, plural, =0 {Aucun autre appareil n'était connecté.} one {1 autre appareil a été déconnecté.} other {# autres appareils ont été déconnectés.}}"
+```
+
+Le `=0` n'est pas une coquetterie : zéro est une **information** (le membre n'avait aucun autre
+appareil), pas un compte à afficher. « 0 autres appareils ont été déconnectés » est une phrase
+de robot, et la fiche exige les trois branches.
+
+## Pour aller plus loin
+
+- Le serveur **ne demande pas l'ancien mot de passe**, et c'est une décision de sécurité, pas
+  un oubli : la fenêtre sudo a déjà revérifié l'identité **par un canal différent** (un code
+  e-mail). Redemander l'ancien secret ajouterait une friction sans ajouter de preuve.
+- Les règles de robustesse existent en **trois copies** (serveur, site, mobile) et leur
+  alignement est demandé par un **commentaire**. Ce lot n'en crée pas de quatrième et nomme la
+  dette — *une source de vérité que l'on n'importe pas est un commentaire* (D110).
+- La danse sudo existe en **quatre copies** d'écran. La RÈGLE est partagée ; l'enchaînement non,
+  parce qu'un *hook* ne s'éprouve pas dans ce harnais. Un balayage les compte, et il rougira le
+  jour de la convergence : **c'est ce qu'on veut d'une dette.**

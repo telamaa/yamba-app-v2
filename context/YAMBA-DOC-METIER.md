@@ -18572,3 +18572,54 @@ Le site mène à ce parcours depuis six endroits. L'application depuis aucun.
 appliquées que par les clients — le serveur accepte, lui, un nom non vide et une bio d'au plus
 500 caractères. **Cette divergence est nommée au backlog et attend un arbitrage** : la durcir
 refuserait peut-être des profils existants, et ce n'est pas une décision d'outillage.
+
+---
+
+# D276 — Changer son mot de passe depuis l'application (R24.1) — 11/12/2026
+
+## Le besoin
+
+Un membre doit pouvoir changer son mot de passe depuis son téléphone. Jusqu'ici l'app ne savait
+que le **réinitialiser** : il fallait déclarer l'avoir oublié et attendre un code, alors qu'on
+le connaissait.
+
+## Les règles
+
+- **RG-R276-1** — Changer son mot de passe demande une **revérification d'identité par code**
+  (la fenêtre sudo). L'ancien mot de passe n'est **pas** demandé : le code prouve déjà qui on
+  est, et le redemander serait une seconde preuve de la même chose.
+- **RG-R276-2** — Le nouveau mot de passe suit les **mêmes exigences** que celui de
+  l'inscription : longueur, minuscule, majuscule, chiffre, caractère spécial, et il ne doit
+  contenir ni le nom ni l'adresse e-mail de son porteur.
+- **RG-R276-3** — Le nouveau mot de passe ne peut pas être **le même que l'actuel**. Le serveur
+  seul en juge, puisque seul lui connaît l'empreinte de l'ancien.
+- **RG-R276-4** — Changer son mot de passe **déconnecte tous les autres appareils**. C'est le
+  but : un changement de secret qui laisse vivre les autres sessions n'a rien changé. **Cet
+  appareil-ci reste connecté**, sinon on se déconnecterait en sécurisant son compte.
+- **RG-R276-5** — La conséquence est **annoncée avant** le geste, et le **nombre** d'appareils
+  déconnectés est dit après. Zéro est une information : il n'y en avait aucun.
+- **RG-R276-6** — Un refus de code ne se montre jamais comme un identifiant technique : le
+  membre lit une phrase, et quand le code a expiré on lui en propose un nouveau plutôt que de
+  le laisser retaper l'ancien.
+- **RG-R276-7** — Un e-mail « mot de passe modifié » part à l'adresse du compte, dans la langue
+  du compte (R20). Il n'est pas une confirmation à cliquer : c'est une **alerte de sécurité**.
+
+## Essais d'acceptation
+
+| essai | attendu |
+|---|---|
+| Réglages → Sécurité | une rangée « Mot de passe · Modifier », **en tête** |
+| saisir un mot de passe trop court | le bouton reste inactif, l'indicateur le dit |
+| saisir un mot de passe contenant son prénom | refusé, avec la raison |
+| saisir un mot de passe valide, première fois | un code à 6 chiffres part par e-mail |
+| saisir ce code | « Mot de passe changé » + le nombre d'appareils déconnectés |
+| n'avoir aucun autre appareil | « Aucun autre appareil n'était connecté. » |
+| saisir un code faux | une phrase claire, et on peut retaper |
+| saisir un code expiré | on propose un **nouveau** code, pas de retaper celui-là |
+| réutiliser son mot de passe actuel | refusé par le serveur, avec la raison |
+| rester connecté sur CET appareil après le changement | oui, toujours |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : la route, la fenêtre sudo, les exigences de robustesse et
+la révocation des sessions existaient. **Ce lot met le téléphone au niveau de la règle.**

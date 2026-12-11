@@ -70,7 +70,7 @@ describe('etatDeLaPage — quatre états, et le quatrième a été trouvé à l�
   });
 
   it('l’écran n’affiche l’état vide QUE sur un « vide », jamais sur une erreur', () => {
-    const ecran = lire('apps/mobile/src/app/securite.tsx');
+    const ecran = lire('apps/mobile/src/app/securite/index.tsx');
     expect(ecran).toContain("etat === 'vide'");
     expect(ecran).toContain('etatDeLaPage({ clefs, echec })');
   });
@@ -258,7 +258,7 @@ describe('les clés CALCULÉES existent dans les DEUX dictionnaires', () => {
 /* ══ Le câblage de l'écran ═══════════════════════════════════════════════ */
 
 describe('l’écran de sécurité', () => {
-  const ecran = () => lire('apps/mobile/src/app/securite.tsx');
+  const ecran = () => lire('apps/mobile/src/app/securite/index.tsx');
 
   it('la route est DÉCLARÉE dans la pile racine (la leçon de D149)', () => {
     expect(lire('apps/mobile/src/app/_layout.tsx')).toContain('name="securite"');

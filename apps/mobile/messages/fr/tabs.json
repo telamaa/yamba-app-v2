@@ -179,5 +179,33 @@
       "PASSKEYS_UNAVAILABLE": "Les clés d'accès ne sont pas disponibles pour l'instant.",
       "SUDO_REQUIRED": "Le code a expiré. Recommence le retrait."
     }
+  },
+  "motDePasse": {
+    "titre": "Changer mon mot de passe",
+    "rangee": "Mot de passe",
+    "rangeeValeur": "Modifier",
+    "aide": "Choisis un nouveau mot de passe. Yamba ne te demande pas l'ancien : ton identité est revérifiée par code.",
+    "avertissementSessions": "Par sécurité, tous tes autres appareils seront déconnectés. Celui-ci reste connecté.",
+    "champ": "Nouveau mot de passe",
+    "enregistrer": "Changer mon mot de passe",
+    "codeTitre": "Confirme que c'est bien toi",
+    "codeAide": "Un code à 6 chiffres vient de partir à ton adresse e-mail.",
+    "codeChamp": "Code de confirmation",
+    "confirmer": "Confirmer",
+    "fait": "Mot de passe changé",
+    "revenir": "Revenir à la Sécurité",
+    "erreurGenerique": "Le changement a échoué. Réessaie.",
+    "sessionsRevoquees": "{count, plural, =0 {Aucun autre appareil n'était connecté.} one {1 autre appareil a été déconnecté.} other {# autres appareils ont été déconnectés.}}",
+    "refus": {
+      "PASSWORD_REQUIRED": "Le mot de passe est requis.",
+      "PASSWORD_TOO_SHORT": "Il est trop court.",
+      "PASSWORD_NO_LOWERCASE": "Il lui manque une minuscule.",
+      "PASSWORD_NO_UPPERCASE": "Il lui manque une majuscule.",
+      "PASSWORD_NO_DIGIT": "Il lui manque un chiffre.",
+      "PASSWORD_NO_SPECIAL": "Il lui manque un caractère spécial.",
+      "PASSWORD_LOOKS_LIKE_DATE": "Il ressemble à une date : trop facile à deviner.",
+      "PASSWORD_PREDICTABLE": "Il est trop courant. Choisis-en un moins prévisible.",
+      "PASSWORD_CONTAINS_PERSONAL_INFO": "Il contient ton nom ou ton adresse e-mail."
+    }
   }
 }

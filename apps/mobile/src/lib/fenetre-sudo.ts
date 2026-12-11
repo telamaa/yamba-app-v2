@@ -3,8 +3,19 @@
  * ===========================================================================
  * **PUR, zéro import** : une règle écrite dans un composant ne s'éprouve pas
  * (A223, et la leçon de D93 — *une règle écrite DANS le composant qui s'en
- * sert ne protège qu'une page*). Trois écrans la partagent : Versements,
- * Sécurité et Suppression de compte.
+ * sert ne protège qu'une page*). **QUATRE** écrans la partagent depuis R24.1 :
+ * Versements, Sécurité, Suppression de compte et Changement de mot de passe.
+ *
+ * ── R24.1 / D276 — CE QUI A ÉTÉ AJOUTÉ ICI PLUTÔT QU'À CÔTÉ ─────────────────
+ * Ce module répondait à « que DIRE d'un refus survenu DANS la fenêtre ». Il
+ * manquait l'autre moitié : « ce refus OUVRE-t-il la fenêtre ? » et « ce code
+ * est-il envoyable ? ».
+ *
+ * J'ai d'abord écrit un `porte-sudo.ts` voisin. **Deux modules « fenêtre » et
+ * « porte » sur le même mécanisme, c'est un piège de nom qui durera plus
+ * longtemps que les deux fichiers** : lequel lire ? Ils sont donc fusionnés —
+ * *une règle se range par le mécanisme qu'elle sert, pas par le lot qui l'a
+ * écrite.*
  *
  * ── CE QUE CE MODULE NE FAIT PAS, ET C'EST L'ESSENTIEL ──────────────────────
  * Il n'invente **aucune phrase**. Les mots d'un code par e-mail existent déjà
@@ -103,3 +114,62 @@ export const CLES_ATTENDUES: readonly string[] = [
   CLE_GENERIQUE,
   CLE_RESEAU,
 ];
+
+/* ══ R24.1 / D276 — l'OUVERTURE de la fenêtre ═════════════════════════════ */
+
+/** Le code que le serveur renvoie quand la fenêtre est fermée (D65). */
+export const CODE_QUI_OUVRE = 'SUDO_REQUIRED';
+
+/** La longueur d'un code — alignée sur `CODE_LENGTH` de `CodeInput`, qui dessine
+ *  autant de cases. Un module pur ne peut pas l'importer (il tirerait
+ *  `react-native` dans le harnais) : une fiche compare les deux fichiers. */
+export const LONGUEUR_DU_CODE = 6;
+
+/** Ce qu'il faut faire après une tentative. */
+export type SuiteDuGeste =
+  /** Le geste est passé : plus rien à demander. */
+  | { readonly suite: 'fait' }
+  /** La fenêtre est fermée : demander un code, puis relancer le geste. */
+  | { readonly suite: 'ouvrirLaFenetre' }
+  /** Un vrai refus : il se montre, et `cleDuRefus` dit avec quels mots. */
+  | { readonly suite: 'refus'; readonly code: string | null };
+
+/**
+ * Ce refus demande-t-il d'ouvrir la fenêtre ?
+ *
+ * On compare le CODE, jamais le message : la surface d'API est en anglais et un
+ * message se reformule sans prévenir (D96 — le site lisait « request failed with
+ * status code 401 » là où le téléphone lisait `details.code`).
+ */
+export function ouvreLaFenetre(code: string | null | undefined): boolean {
+  return code === CODE_QUI_OUVRE;
+}
+
+/**
+ * La suite d'un geste, depuis le code de son refus.
+ *
+ * `null` veut dire « aucun refus » : le geste est passé. C'est le cas qu'un
+ * `switch` sur des codes d'erreur oublie, donc il vient **en premier** — *le
+ * dernier cas d'une cascade n'est pas un cas, c'est un fourre-tout* (A224 lot 3).
+ */
+export function suiteDuGeste(code: string | null | undefined): SuiteDuGeste {
+  if (code === null || code === undefined) return { suite: 'fait' };
+  if (ouvreLaFenetre(code)) return { suite: 'ouvrirLaFenetre' };
+  return { suite: 'refus', code };
+}
+
+/**
+ * Le code saisi est-il **envoyable** ?
+ *
+ * On refuse d'appeler le serveur avec quatre chiffres : chaque tentative compte
+ * dans le quota anti-abus du membre, et une saisie incomplète n'est pas une
+ * tentative. *Un garde-fou client qui épargne un quota n'usurpe pas le rôle du
+ * serveur : il évite de lui poser une question dont on connaît la réponse.*
+ *
+ * Il ne normalise PAS — ni espaces retirés, ni chiffres extraits : *une fonction
+ * qui répond à une question n'écrit jamais* (CQS, D88). Le champ de saisie fait
+ * ce travail, sous les yeux du membre.
+ */
+export function codeEnvoyable(code: string): boolean {
+  return new RegExp(`^[0-9]{${LONGUEUR_DU_CODE}}$`).test(code);
+}
