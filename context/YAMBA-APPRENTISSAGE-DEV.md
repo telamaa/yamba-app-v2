@@ -43130,3 +43130,280 @@ un jour sans phrase, et le membre lirait `MISSING_FIELDS` à l'écran.
   aucun module natif arbitraire), un `associatedDomains` dans `app.json`, et un **domaine** —
   `rpID` refuse une adresse IP (§5.4.2 de la spécification). Les cinq prérequis sont mesurés dans
   le backlog sous R24.3/R24.4.
+
+---
+
+# Chapitre D279 — Ajouter une dépendance native sans en ajouter deux (R24.5)
+
+Ce chapitre porte sur trois choses qu'on apprend mal en lisant du code : **vérifier qu'un module
+est chargeable avant de l'utiliser**, **constater qu'un `npm install` a créé une seconde copie**,
+et **remarquer qu'on vient d'écrire la troisième version d'une règle**.
+
+## Étape 1 — la question à poser AVANT d'installer
+
+Le besoin : écrire un fichier, puis le proposer au système. Deux modules évidents,
+`expo-file-system` et `expo-sharing`. La question qui vient avant `npm install` n'est pas « ça
+existe ? » mais :
+
+> **Est-ce que l'environnement dans lequel je teste sait le charger ?**
+
+Ici l'environnement est **Expo Go**, qui embarque un ensemble **fixe** de modules natifs. Un
+module hors de cet ensemble demande un *development build*. C'est exactement ce qui bloque
+R24.3/R24.4 (les clés d'accès). Deux sources, et on lit les deux :
+
+```sh
+python3 -c "
+import json; d=json.load(open('node_modules/expo/bundledNativeModules.json'))
+print(d['expo-file-system'], d['expo-sharing'])"
+# ~58.0.15 ~58.0.24
+```
+
+et la doc officielle de chaque module, qui porte l'étiquette « **Included in Expo Go** ». *Une
+dépendance qu'on installe sans savoir si la plateforme de recette la charge est du code qu'on
+écrit sans pouvoir le voir.*
+
+## Étape 2 — lire ce que l'installeur a fait, pas seulement ce qu'il a dit
+
+`npx expo install expo-file-system expo-sharing` a fait **deux choses non demandées**.
+
+### (a) Il a ajouté un plugin de configuration
+
+```diff
+       ],
+-      "expo-sharing"
++      ]
+```
+
+`app.json` a gagné `"expo-sharing"` dans ses `plugins`. En lisant le plugin :
+
+```js
+// node_modules/expo-sharing/plugin/build/withShareExtension.js
+```
+
+C'est une **extension de partage iOS** — pour *recevoir* du contenu venu d'autres applications.
+Nous n'envoyons que. La doc le confirme : `shareAsync` n'a pas besoin du plugin. **Retiré.** *Un
+plugin qui ajoutera une cible d'application à un futur build n'est pas neutre, et « l'installeur
+l'a mis » n'est pas une raison.*
+
+### (b) Il a créé une seconde copie d'un module natif
+
+```sh
+npm ls expo-file-system
+# ├── expo-file-system@58.0.17
+# └─┬ expo@58.1.0
+#   └── expo-file-system@58.0.15
+ls apps/mobile/node_modules
+# expo-file-system          ← une copie NICHÉE
+```
+
+**C'est le piège A47 que `CLAUDE.md` nomme** : une copie nichée avec une version différente
+masque celle de la racine. Et pour un module **natif**, c'est la maladie de D146 — deux `react`
+donnaient deux dispatchers de hooks, et le routeur ne parlait plus au renderer.
+
+La règle du dépôt est courte : **`npm ls <pkg>` doit dire « deduped »**.
+
+## Étape 3 — quatre tentatives, et pourquoi les trois premières échouent
+
+| tentative | pourquoi ça ne marche pas |
+|---|---|
+| `rm -rf apps/mobile/node_modules && npm install` | le **lock** portait l'entrée nichée ; `npm install` réinstalle d'après le lock |
+| mettre `"58.0.15"` (exact) dans le manifeste seul | npm signale `invalid` et **garde** l'arbre tel quel : il constate le conflit, il ne le répare pas |
+| `overrides` à la racine | corrige la copie **transitive** (celle d'`expo`), pas la dépendance **directe** d'un *workspace* |
+| **exact + retirer les entrées du lock + `npm install`** | npm doit alors re-résoudre, et les deux plages pointent la même version |
+
+```python
+l = json.load(open("package-lock.json"))
+for k in [k for k in l["packages"] if k.endswith("expo-file-system")]:
+    del l["packages"][k]          # on force une VRAIE ré-résolution
+```
+
+```sh
+npm ls expo-file-system
+# ├── expo-file-system@58.0.15 overridden
+# └─┬ expo@58.1.0
+#   └── expo-file-system@58.0.15 deduped
+```
+
+**Puis on retire l'`overrides`**, et on vérifie que la déduplication tient sans lui. Elle tient.
+
+> *Un contournement gardé après la disparition de sa raison est pire qu'un qui n'a jamais
+> marché : rien ne rappelle qu'il est là.*
+
+C'est le paragraphe de `CLAUDE.md` sur `--legacy-peer-deps`, appliqué le jour même à autre chose.
+Et le contrôle qui clôt toute modification de dépendance :
+
+```sh
+npm ci --dry-run    # la SEULE commande qui dit ce que la CI dira
+```
+
+## Technique — `Paths.cache` ou `Paths.document` ? La question est : à qui est le fichier ?
+
+```ts
+const fichier = new File(Paths.cache, nom);
+await fichier.write(texte);
+if (await Sharing.isAvailableAsync()) {
+  await Sharing.shareAsync(fichier.uri, { mimeType: 'application/json', UTI: 'public.json' });
+}
+```
+
+Trois décisions dans ces cinq lignes :
+
+- **`Paths.cache`** : le système peut reprendre ce fichier quand la place manque, et c'est
+  voulu. **L'app n'est pas un classeur.** Dans `Paths.document`, l'export deviendrait une copie
+  permanente des données personnelles du membre *à l'intérieur de l'application* — l'inverse du
+  but d'un export.
+- **`isAvailableAsync()` d'abord**, et une autre phrase si la feuille n'existe pas. Le fichier
+  est écrit **avant** le partage, donc le membre l'a dans les deux cas. *Un écran qui annonce
+  « prêt » sans dire où est le fichier laisse chercher.*
+- **`UTI: 'public.json'`** : sur iOS, c'est l'UTI qui décide des applications proposées. Sans
+  elle, un `.json` passe pour un binaire opaque et « Fichiers » disparaît de la feuille.
+
+## Technique — rendre le corps TEL QUEL, sans écrire un second client
+
+`apiFetch` fait `response.json()`. Pour un document que le membre garde, ça ne suffit pas :
+
+> *Un export est une pièce : on la transmet, on ne la recompose pas.*
+
+La tentation est d'écrire un petit `fetch` à côté. **Non** : il faudrait réimplémenter le vol de
+refresh unique, le circuit breaker, l'id de corrélation et `toApiError`. On ajoute donc un mode
+au client existant :
+
+```ts
+export async function apiFetchTexte(path, options = {}, enTeteVoulu = 'content-disposition') {
+  const correlationId = newCorrelationId();
+  let response = await rawFetch(path, options, correlationId);
+  if (response.status === 401 && options.requireAuth !== false) {
+    const refreshed = await refreshSession();
+    if (!refreshed) throw await toApiError(response, correlationId);
+    response = await rawFetch(path, options, correlationId);
+  }
+  if (!response.ok) throw await toApiError(response, correlationId);
+  return { texte: await response.text(), enTete: response.headers.get(enTeteVoulu) };
+}
+```
+
+Et il y a un précédent qui justifie la forme : **le site a payé le piège inverse**. Avec
+`responseType: "blob"`, un 403 `SUDO_REQUIRED` arrivait **lui aussi en Blob** ; le code n'était
+jamais lu, la porte sudo ne s'ouvrait pas, l'export était inutilisable (ANO-WEB-09). Le correctif
+du site relit le Blob en JSON dans le `catch`. Ici le refus passe par le chemin normal : *une
+forme qui rend un cas impossible vaut mieux qu'une garde qui le rattrape.*
+
+## Piège — un nom qui vient d'un en-tête ne devient jamais un chemin
+
+```ts
+const segment = brut.split(/[/\\]/).pop() ?? '';     // dernier segment
+const propre = segment.replace(/[^A-Za-z0-9._-]/g, ''); // liste BLANCHE
+if (!/^[A-Za-z0-9]/.test(propre)) return NOM_PAR_DEFAUT; // jamais un fichier caché
+```
+
+`filename="../../ailleurs.json"` écrirait hors du dossier prévu. Le serveur est le nôtre et le
+nom vient d'une date : le risque est **théorique**. C'est précisément le bon moment :
+
+> *Une garde posée quand le danger est théorique coûte trois lignes ; posée après, elle coûte un
+> incident.*
+
+Deux détails valent d'être copiés : la **liste blanche** (une liste noire oublie toujours un
+cas) et le refus d'un nom commençant par `.` — `filename=".json"` donnerait un fichier *caché*
+que personne ne retrouve.
+
+## Technique — arrondir dans le bon sens
+
+```ts
+// lib/boite.ts — le PASSÉ
+if (ecart >= HEURE) return { unite: 'heure', valeur: Math.floor(ecart / HEURE) };
+// lib/export-de-mes-donnees.ts — l'ATTENTE
+if (ecart >= HEURE) return { unite: 'heure', valeur: Math.ceil(ecart / HEURE) };
+```
+
+Deux fonctions presque identiques, un arrondi opposé, et ce n'est pas une incohérence :
+
+- « il y a 3 h » pour 3 h 50 écoulées : **vrai** ;
+- « dans 3 h » pour 3 h 50 d'attente : **faux**, et le membre revient trop tôt se faire refuser
+  une seconde fois.
+
+> *Un délai annoncé trop court transforme une information en promesse non tenue.*
+
+Une fiche lit les deux corps de fonction et exige `Math.floor` dans l'une, `Math.ceil` dans
+l'autre. Sans cela, quelqu'un « harmonisera » un jour, pour la symétrie.
+
+## Piège — j'ai écrit la troisième version d'une règle, le lendemain de sa fusion
+
+Mon premier jet portait :
+
+```ts
+export function suiteDuRefus(code: unknown): 'ouvrirLaPorte' | 'plafonne' | 'direLeRefus' { … }
+```
+
+Or `lib/fenetre-sudo.ts` a déjà `suiteDuGeste`, et **D276 avait SUPPRIMÉ un `porte-sudo.ts`
+voisin** en écrivant que *deux modules « fenêtre » et « porte » sur le même mécanisme est un
+piège de nom*. J'en écrivais un troisième, sous un troisième nom, le lendemain.
+
+**Et ce n'est pas moi qui l'ai vu : c'est un balayage.** `un-refus-se-lit.spec.ts` compte les
+écrans qui appellent `verifierLeCodeSudo(` et les compare à une liste écrite. Il a rougi sur le
+**cinquième écran**. Sa dette disait qu'il « rougirait le jour de la convergence » ; il a rougi le
+jour de **l'aggravation**, ce qui est mieux.
+
+> *Une dette nommée qui ne compte rien n'est qu'un regret écrit.*
+
+Le remède est la **composition**, et l'ordre est la moitié de la règle :
+
+```ts
+export function suiteDeLExport(code: string | null | undefined): SuiteDeLExport {
+  if (code === CODE_DU_PLAFOND) return { suite: 'plafonne' };  // le cas PROPRE à l'export
+  return suiteDuGeste(code);                                   // tout le reste : la règle partagée
+}
+```
+
+Si l'appel délégué passait d'abord, `EXPORT_RATE_LIMITED` serait classé en `refus` ordinaire et
+l'écran perdrait la date. *Un cas particulier placé après le cas général n'est jamais atteint.*
+
+Détail qui va avec : l'écran passe `'INCONNU'` et non `null` quand l'erreur n'est pas une
+`ApiError`, parce que `null` signifie « aucun refus » pour la règle partagée — une panne réseau
+serait classée « le geste est passé ». *Un silence n'est pas un oui* (R18).
+
+## Piège — deux détecteurs rouges sur du code juste, dans la même fiche
+
+| jet | ce que la fiche interdisait | ce qu'elle a trouvé |
+|---|---|---|
+| ① | la chaîne `"24"` | `const JOUR = 24 * HEURE` : la **définition d'un jour** |
+| ② | le mot `PLAFOND` | `CODE_DU_PLAFOND = 'EXPORT_RATE_LIMITED'` : le **nom du code serveur** |
+
+*On vise un usage, jamais une orthographe.* Ce qu'il faut interdire ici est une **DURÉE**, pas un
+mot qui ressemble au défaut :
+
+```ts
+expect(source).not.toMatch(
+  /MIN_INTERVAL|INTERVALLE|DELAI_ENTRE|HEURES_ENTRE|EXPORT_PAR_|UN_PAR_|PLAFOND_(HEURES|JOURS|MS|MINUTES)/i
+);
+expect(source).not.toMatch(/86[_ ]?400[_ ]?000|24\s*\*\s*3[_ ]?600[_ ]?000/);
+```
+
+Et comme un interdit négatif ne prouve rien tout seul, une **seconde fiche** montre que les
+unités existantes n'ont qu'un consommateur, `delaiAvant` : *une unité de formatage devient une
+règle le jour où quelqu'un d'autre la lit.*
+
+## Deux contre-essais sur dix-sept étaient FAUX, et c'est une leçon de méthode
+
+Le protocole : injecter un défaut, exiger exactement la ou les fiches visées en rouge. Deux ont
+donné un résultat inattendu, et dans les deux cas **l'injection était fausse, pas la fiche** :
+
+- j'ai injecté `// JSON.stringify` en **commentaire** — or la fiche dépouille les commentaires
+  avant de chercher (c'est sa qualité). Rien n'a rougi, et c'était juste ;
+- j'ai cassé la chaîne `'/mes-donnees'` au lieu de **déplacer** la rangée : c'est la fiche
+  « Paramètres y mène une seule fois » qui a parlé, pas celle de l'ordre.
+
+> *Un contre-essai qui ne reproduit pas le défaut qu'il prétend injecter teste la fiche sur autre
+> chose.*
+
+Réécrits, les deux rougissent sur la bonne fiche. **Quinze contre-essais justes du premier coup,
+deux à refaire : le protocole s'applique aussi à lui-même.**
+
+## Pour aller plus loin
+
+- **Le site a un défaut nommé dans ce lot et non corrigé** : son message de plafond écrit « tu
+  pourras en redemander un demain » alors que le serveur lui sert `nextAt`. *Le serveur sert une
+  date, le site affiche un adverbe.* On ne corrige pas l'autre front dans un lot qui n'y touche
+  pas — mais on l'écrit, sinon personne ne le saura.
+- **Un chiffre de gouvernance a encore été écrit avant d'être compté** : D279 disait « 20
+  rubriques », qui est la longueur du schéma, en-tête comprise. Il y en a **18**. *Un total n'est
+  pas une liste : on compte la liste* (D164).

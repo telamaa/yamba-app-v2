@@ -568,7 +568,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
   > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
   > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
-- R24.5 🟡 **EN COURS (D279)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+- R24.5 🟡 **PR OUVERTE (D279)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
   offrir le seul des deux droits qu'on ne peut pas reprendre.*
@@ -604,9 +604,58 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > ici** : c'est un lot de site.
   >
   > **⑥ Ce que l'export contient sera ÉNONCÉ, et la liste vient du CONTRAT.**
-  > `DataExportSchema` déclare **20 rubriques**. *Un écran qui dit « 20 rubriques » sans les
-  > nommer n'apprend rien ; une liste recopiée dérivera au premier ajout serveur* — une fiche
-  > les confronte aux clés du schéma, lu au `readFileSync` (D93).
+  > `DataExportSchema` déclare **20 clés, dont 2 d'en-tête** (`exportedAt`, `format`) : donc
+  > **18 rubriques**. *Première rédaction : « 20 rubriques » — j'avais pris la longueur du
+  > schéma pour le nombre de rubriques. Un total n'est pas une liste : on compte la liste.*
+  > *Un écran qui dit « 18 rubriques » sans les nommer n'apprend rien ; une liste recopiée
+  > dérivera au premier ajout serveur* — une fiche les confronte aux clés du schéma, lu au
+  > `readFileSync` (D93).
+  >
+  > **LIVRÉ le 11/12/2026 (D279), PR ouverte.** Un écran `mes-donnees.tsx`, une porte dans
+  > « Notifications et données » **au-dessus** du bouton de suppression, les 18 rubriques
+  > nommées, le fichier écrit dans le cache et passé à la feuille de partage du système.
+  > mobile **3 995 → 4 047 fiches (177 suites)**, **17 contre-essais**, **zéro ligne serveur**.
+  >
+  > | | |
+  > |---|---|
+  > | iOS | 🟡 livré, **non vu en recette** |
+  > | Android | 🟡 livré, **non vu en recette** |
+  > | Web | ✅ existait depuis D63 — **mais avec le défaut ⑤ ci-dessus** |
+  > | Backend | ✅ rien à faire : route, contenu, plafond et `nextAt` existaient |
+  > | PR | 🟡 **ouverte** |
+  > | Tests | ✅ 52 fiches (46 du lot + 6 ramassées par des balayages existants) · typecheck 11/11 · `npm ci --dry-run` exit 0 |
+  > | Reste à faire | la **recette** : préparer le fichier, l'enregistrer dans Fichiers, puis redemander tout de suite pour voir le délai réel |
+  >
+  > **DEUX DÉPENDANCES, ET LE PIÈGE DE L'OMBRAGE PAYÉ EN DIRECT.** `npx expo install` a posé
+  > `expo-file-system@~58.0.17` alors qu'`expo` résout `58.0.15` : npm a créé
+  > `apps/mobile/node_modules/expo-file-system`, soit **deux exemplaires d'un module natif** —
+  > le piège A47 et la maladie de D146. Quatre tentatives : réinstaller (le lock ramène la
+  > copie), épingler seul (npm dit `invalid` et garde l'arbre), `overrides` (corrige la copie
+  > transitive, pas la dépendance directe d'un *workspace*), puis **épingler EXACT + retirer les
+  > entrées du lock** → `deduped`, zéro nichée. L'`overrides` a ensuite été **retiré** parce
+  > qu'il ne servait plus : *un contournement gardé après la disparition de sa raison est pire
+  > qu'un qui n'a jamais marché.* Et `npx expo install` avait aussi ajouté un **plugin
+  > `expo-sharing`** à `app.json` : retiré après lecture — c'est un `withShareExtension`, pour
+  > *recevoir* du contenu, et la doc dit que `shareAsync` n'en a pas besoin.
+  >
+  > **J'AI ÉCRIT LA TROISIÈME VERSION DE LA RÈGLE SUDO, ET UN BALAYAGE L'A DIT.** Premier jet :
+  > un `suiteDuRefus` local — alors que D276 avait **supprimé** un `porte-sudo.ts` la veille en
+  > écrivant que *deux modules « fenêtre » et « porte » sur le même mécanisme est un piège de
+  > nom*. Le balayage des écrans sudo a rougi sur le **cinquième écran** : sa dette disait qu'il
+  > rougirait « le jour de la convergence », il a rougi le jour de **l'aggravation**, ce qui est
+  > mieux. Remède : composition de `suiteDuGeste`, et `donnees.json` a perdu l'`OTP_INVALID`
+  > qu'il avait d'abord — **sixième copie** d'une phrase que l'espace `auth` écrit depuis D97.
+  >
+  > **DEUX DÉTECTEURS ROUGES SUR DU CODE JUSTE, dans la même fiche** : l'un interdisait la
+  > chaîne « 24 » et trouvait `const JOUR = 24 * HEURE` (la définition d'un jour), l'autre le mot
+  > « PLAFOND » et trouvait `CODE_DU_PLAFOND` (le nom du code serveur). *On vise un usage, jamais
+  > une orthographe* — **neuvième et dixième fois ce mois-ci**, et la seconde fois en deux lots
+  > que le piège est dans la fiche écrite pour énoncer la règle.
+  >
+  > **ET DEUX CONTRE-ESSAIS SUR DIX-SEPT ÉTAIENT FAUX** — l'un injectait un commentaire que la
+  > fiche dépouille, l'autre cassait une chaîne au lieu de déplacer une rangée. *Un contre-essai
+  > qui ne reproduit pas le défaut qu'il prétend injecter teste la fiche sur autre chose.*
+  > Réécrits, les deux rougissent sur la bonne fiche.
 - R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
   Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
   se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
@@ -875,7 +924,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
 | **R22** la porte du Voyageur | 🔵 | 🔵 | ➖ | ✅ | **D275** | ✅ **4 gardes** · mobile **3 908 → 3 912** | **CORRECTION D'UNE RÈGLE QUE J'AVAIS INVENTÉE À L'ENVERS.** D274 1F bloquait la publication pour un non-Voyageur ; la règle est qu'**on publie librement et qu'on devient Voyageur à l'acceptation du premier deal** — et elle existait déjà : gate **D31** du serveur, code **au contrat**, traité par le site. **R22.1 ✅** le verrou est retiré du seuil (6 lignes). **R22.2 ✅**, et c'était le vrai trou : le `catch` de l'acceptation était NU, donc ce refus arrivait en « échec » sans issue — il ouvre maintenant la porte, avec « Plus tard » et la mention que la demande reste en attente. **R22.3 ✅** tout le reste de D274 est gardé. **R22.4 📝** *avant de décider où va une porte, on cherche si le serveur en a déjà une.* **🔵 À VOIR** : publier sans espace Voyageur doit MARCHER, et accepter un deal doit demander le parcours — **sur un vrai fournisseur de paiement**, le gate étant sauté avec `fake` |
 | **R23** enquêter sur un e-mail | ➖ | ➖ | 🔴 | 🔴 | — | — | **DEMANDÉ le 11/12** après « mon mail de connexion n'est pas parti » : la réponse a demandé de lire **Mailpit depuis un terminal**, ce qui n'existe pas en production. **Déjà présent** : les `EmailDelivery` par membre (D79), par deal, par état, et les webhooks qui les mettent à jour. **Manque** — **R23.1** les e-mails d'AUTHENTIFICATION n'écrivent aucune `EmailDelivery` (seul notification-service en crée, depuis un `eventId` d'outbox) : **28 e-mails sur 42 sont invisibles**. **R23.2** un échec d'auth ne laisse qu'un `console.error` — la confidentialité d'ANO-API-08 est à GARDER, mais *ne rien révéler à l'appelant n'oblige pas à ne rien garder*. **R23.3** rien ne montre ce qui a été envoyé (objet, langue) — ⚖️ arbitrage : ni corps, ni OTP, ni code de livraison en base. **R23.4** `memberAuthEvent` existe et **aucun écran admin ne le lit** (*servi, écrit, et sans porte*). **R23.5 ⚖️** une page « E-mails » au back-office, sous `exports.personal` et journalisée. Web/Backend 🔴, mobile ➖ (back-office de bureau) |
-| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2), **D278** (R24.8) | ✅ **79 fiches** · mobile **3 912 → 3 995** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3 ⛔ BLOQUÉ** enrôler une clé d'accès et **R24.4 ⛔ BLOQUÉ** se connecter par clé — **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code (pas de bibliothèque WebAuthn pour React Native, pas de build de développement, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP) · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **HUITIÈME TROU TROUVÉ APRÈS COUP : R24.8 🟡 renommer une clé d'accès (D278)** — mon détecteur comparait des **gabarits de chemin SANS LE VERBE**, donc `DELETE` sur une route faisait passer `PATCH` pour couvert. *Les sept trous de la v1 restent vrais ; ce qui n'est pas prouvé, c'est qu'ils soient les SEULS* — un recensement par (verbe, chemin) joué par la CI est un lot à part. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
+| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2), **D278** (R24.8), **D279** (R24.5) | ✅ **131 fiches** · mobile **3 912 → 4 047** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3 ⛔ BLOQUÉ** enrôler une clé d'accès et **R24.4 ⛔ BLOQUÉ** se connecter par clé — **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code (pas de bibliothèque WebAuthn pour React Native, pas de build de développement, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP) · **R24.5 🟡 LIVRÉ (D279)** — emporter ses données : un fichier remis TEL QUEL et passé à la feuille de partage du système, 18 rubriques nommées depuis le contrat, et le plafond de 24 h qui reste au serveur · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **HUITIÈME TROU TROUVÉ APRÈS COUP : R24.8 🟡 renommer une clé d'accès (D278)** — mon détecteur comparait des **gabarits de chemin SANS LE VERBE**, donc `DELETE` sur une route faisait passer `PATCH` pour couvert. *Les sept trous de la v1 restent vrais ; ce qui n'est pas prouvé, c'est qu'ils soient les SEULS* — un recensement par (verbe, chemin) joué par la CI est un lot à part. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -1140,3 +1189,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D276 (R24.1) | **Changer son mot de passe existe en natif.** Trois choses à garder. **①** *Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux copies* : cinq `grep` avant d'ouvrir un éditeur ont évité cinq copies — les règles, l'indicateur, le champ de code, les mots des refus et la règle de la fenêtre sudo existaient. Le lot fait 250 lignes au lieu de 600. **②** J'ai quand même écrit un module en double, `porte-sudo.ts`, **complémentaire et non redondant** de `fenetre-sudo.ts` — et c'était une faute : *deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui durera plus longtemps que les deux fichiers.* Fusionnés, et une fiche interdit le retour du second. **③** *Un renommage se termine dans les fichiers qui nomment le chemin* (D149, élargi) : `securite.tsx` devenu `securite/index.tsx` a fait rougir deux fiches qui lisaient l'ancien chemin — et c'est le bon sens de l'échec. |
 | 2026-12-11 | D277 (R24.2) | **Mes appareils connectés existent en natif.** Trois choses à garder. **①** *Un front qui durcit une règle que le serveur a délibérément assouplie invente une règle* : les trois révocations ne demandent pas de fenêtre sudo — fermer une session n'ouvre rien, et faire attendre un code à quelqu'un d'inquiet serait le contraire du but. Une fiche LIT les trois corps de fonction plutôt que de le supposer. **②** **Quatrième extraction de la journée faite au signal « j'allais copier »** (après `ChampTexte`, `corpsDuProfil` et la règle sudo) : `etatDeLaPage` sort de `clefs-dacces.ts`. Et *ce que l'extraction sauve n'est pas le code — quatre lignes — mais les vingt lignes de leçon attachées*, trouvée à l'écran le 02/12 : « rien » et « on ne sait pas » ne sont pas le même « rien ». **③** Le plancher d'un balayage a attrapé DEUX de mes erreurs d'affilée (0 puis 5 champs au lieu de 7) : une indentation visée au lieu d'un usage, et une ancre de fin non unique coupant au premier homonyme. *Sans le plancher, la fiche était verte sur zéro champ vérifié.* |
 | 2026-12-11 | D278 (R24.8) | **Renommer une clé d'accès existe en natif — et le trou venait de mon propre recensement.** Trois choses à garder. **①** *Un faux négatif est pire qu'un trou, parce qu'il rassure* : le détecteur R24 comparait des gabarits de CHEMIN sans le verbe, donc `DELETE /auth/me/passkeys/:id` faisait passer `PATCH` pour couvert. Un trou non recensé laisse une question ouverte ; un trou recensé comme couvert la ferme. **②** *Un schéma de validation est une documentation, pas un comportement — la question n'est pas « que dit le contrat ? » mais « QUI l'applique ? ».* Le contrat porte `name: min(1).max(60)`, mais le contrôleur est légataire : il refuse le nom blanc et **tronque** silencieusement à 60. Mon premier jet refusait au-delà de 60, et *un client qui refuse ce que le serveur accepte invente une règle, et personne ne saura laquelle des deux a raison*. Le plafond est donc tenu **structurellement par le champ de saisie**. **③** *On vise un usage, jamais une orthographe* — **huitième fois ce mois-ci**, et la première où le piège était dans la fiche écrite pour énoncer la règle : le détecteur CQS interdisait un `=` et rougissait sur le `>=` de `length >= NOM_LONGUEUR_MINIMALE`, c'est-à-dire sur du code juste. **Et une phrase d'aide vraie la veille est devenue fausse en silence** : « Touche une clé pour la retirer » — `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN entre eux, donc deux phrases périmées symétriques passent. |
+| 2026-12-11 | D279 (R24.5) | **Emporter ses données existe en natif — et des deux droits RGPD, l'app n'offrait que l'irréversible.** Quatre choses à garder. **①** *Une dépendance qu'on installe sans savoir si la plateforme de recette la charge est du code qu'on écrit sans pouvoir le voir* : les deux modules ont été vérifiés dans `bundledNativeModules.json` **et** dans leur doc avant la première ligne — c'est ce qui distingue ce lot de R24.3/R24.4. **②** `npx expo install` a fait **deux choses non demandées** : un plugin de configuration (une extension de partage iOS, pour *recevoir* — retirée) et une **copie nichée d'un module natif** (le piège A47 ; quatre tentatives avant `deduped`). *On lit ce qu'un installeur a FAIT, pas ce qu'il a dit.* **③** *Un export est une pièce : on la transmet, on ne la recompose pas* — d'où un mode texte **dans** le client existant, et pas un second client. **④** **J'ai écrit la troisième version de la règle sudo, le lendemain du lot qui en fusionnait deux, et c'est un balayage qui l'a dit** : il a rougi sur le cinquième écran, c'est-à-dire au moment où j'aggravais la dette. *Une dette nommée qui ne compte rien n'est qu'un regret écrit.* |

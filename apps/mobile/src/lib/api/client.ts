@@ -240,3 +240,47 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   if (!response.ok) throw await toApiError(response, correlationId);
   return (await response.json()) as T;
 }
+
+/**
+ * **Le CORPS TEL QUEL, et un en-tête choisi.** (R24.5, D279)
+ *
+ * `apiFetch` rend du JSON analysé, ce qui convient à tout l'app sauf à une
+ * chose : un **document que le membre emporte**. L'export RGPD est servi avec
+ * `Content-Disposition: attachment` et un JSON mis en forme par le serveur ;
+ * l'analyser puis le réécrire en `JSON.stringify(…, null, 2)` donnerait un
+ * fichier *presque* identique et ferait du client une **seconde autorité sur le
+ * format** d'une pièce que le membre garde et pourra opposer.
+ *
+ * > *Un export est une pièce : on la transmet, on ne la recompose pas.*
+ *
+ * ── POURQUOI ICI ET PAS DANS UN SECOND CLIENT ───────────────────────────────
+ * Parce que tout ce qui précède doit s'appliquer à l'identique : le vol de
+ * refresh UNIQUE partagé, le circuit breaker, l'id de corrélation, et surtout
+ * `toApiError` — un refus arrive en JSON même sur cette route, et c'est lui qui
+ * porte `details.code`. **Un second client aurait réimplémenté les quatre, et
+ * deux clients dérivent** (D110, transposée au réseau).
+ *
+ * *Et le site a déjà payé ce piège dans l'autre sens* : avec
+ * `responseType: "blob"`, un 403 `SUDO_REQUIRED` arrivait lui aussi en Blob, le
+ * code n'était jamais lu, la porte ne s'ouvrait pas et l'export était
+ * inutilisable (ANO-WEB-09). Ici le refus passe par le chemin normal, donc le
+ * piège n'existe pas — *une forme qui rend un cas impossible vaut mieux qu'une
+ * garde qui le rattrape.*
+ */
+export async function apiFetchTexte(
+  path: string,
+  options: ApiFetchOptions = {},
+  enTeteVoulu = 'content-disposition'
+): Promise<{ texte: string; enTete: string | null }> {
+  const correlationId = newCorrelationId();
+  let response = await rawFetch(path, options, correlationId);
+
+  if (response.status === 401 && options.requireAuth !== false) {
+    const refreshed = await refreshSession();
+    if (!refreshed) throw await toApiError(response, correlationId);
+    response = await rawFetch(path, options, correlationId);
+  }
+
+  if (!response.ok) throw await toApiError(response, correlationId);
+  return { texte: await response.text(), enTete: response.headers.get(enTeteVoulu) };
+}

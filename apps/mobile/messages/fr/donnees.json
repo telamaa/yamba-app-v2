@@ -1,0 +1,49 @@
+{
+  "titre": "Mes données",
+  "retour": "Retour",
+  "rangee": "Emporter mes données",
+  "rangeeValeur": "Fichier",
+  "intro": "Tu peux récupérer tout ce que Yamba garde de toi, dans un seul fichier. Il s'ouvre dans n'importe quel éditeur de texte, et tu en fais ce que tu veux : le garder, le relire, l'emporter ailleurs.",
+  "contenuTitre": "Ce qu'il contient",
+  "contenuAide": "Dix-huit rubriques. Ce qui ne t'appartient pas n'y est pas : ni les coordonnées de l'autre partie, ni le code de livraison, ni les notes internes de Yamba.",
+  "rubriques": {
+    "profile": "Ton profil",
+    "preferences": "Tes préférences",
+    "addresses": "Tes adresses",
+    "consents": "Tes consentements",
+    "carrierProfile": "Ta page Voyageur",
+    "trips": "Tes trajets publiés",
+    "bookings": "Tes deals, comme expéditeur et comme Voyageur",
+    "reviewsGiven": "Les avis que tu as laissés",
+    "reviewsReceived": "Les avis que tu as reçus",
+    "messages": "Tes messages",
+    "meetups": "Les rendez-vous que tu as proposés",
+    "phoneReveals": "Les numéros révélés, dans les deux sens",
+    "savedRoutes": "Tes alertes de trajet",
+    "favorites": "Tes trajets favoris",
+    "following": "Les Voyageurs que tu suis",
+    "notifications": "Tes notifications",
+    "reportsMade": "Les signalements que tu as faits",
+    "dataRequests": "Tes demandes sur tes données"
+  },
+  "demander": "Préparer mon fichier",
+  "preparation": "Préparation du fichier…",
+  "codeTitre": "Confirme que c’est bien toi",
+  "codeIntro": "Un code vient de partir par e-mail. Il autorise la préparation de ton fichier.",
+  "codeConfirmer": "Confirmer",
+  "codeAnnuler": "Annuler",
+  "remis": "Ton fichier est prêt : {nom}. Choisis où le ranger.",
+  "remisSansPartage": "Ton fichier est prêt : {nom}. Il est enregistré sur cet appareil.",
+  "plafonneTitre": "Un seul export à la fois",
+  "plafonne": {
+    "minute": "{count, plural, one {Tu pourras en redemander un dans # minute.} other {Tu pourras en redemander un dans # minutes.}}",
+    "heure": "{count, plural, one {Tu pourras en redemander un dans # heure.} other {Tu pourras en redemander un dans # heures.}}",
+    "jour": "{count, plural, one {Tu pourras en redemander un dans # jour.} other {Tu pourras en redemander un dans # jours.}}"
+  },
+  "plafonneSansDate": "Tu en as déjà demandé un récemment. Réessaie plus tard.",
+  "erreurs": {
+    "generic": "Ça n'a pas marché. Réessaie dans un instant.",
+    "EXPORT_RATE_LIMITED": "Tu en as déjà demandé un récemment.",
+    "SUDO_REQUIRED": "Le code a expiré. Recommence."
+  }
+}

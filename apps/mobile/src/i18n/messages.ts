@@ -23,6 +23,7 @@ import messagingEn from '../../messages/en/messaging.json';
 import notificationsEn from '../../messages/en/notifications.json';
 import myShipmentsEn from '../../messages/en/myShipments.json';
 import deliverEn from '../../messages/en/deliver.json';
+import donneesEn from '../../messages/en/donnees.json'; // D279
 import interditsEn from '../../messages/en/interdits.json';
 import pickupEn from '../../messages/en/pickup.json';
 import myTripsEn from '../../messages/en/myTrips.json';
@@ -48,6 +49,7 @@ import messagingFr from '../../messages/fr/messaging.json';
 import notificationsFr from '../../messages/fr/notifications.json';
 import myShipmentsFr from '../../messages/fr/myShipments.json';
 import deliverFr from '../../messages/fr/deliver.json';
+import donneesFr from '../../messages/fr/donnees.json'; // D279
 import interditsFr from '../../messages/fr/interdits.json';
 import pickupFr from '../../messages/fr/pickup.json';
 import myTripsFr from '../../messages/fr/myTrips.json';
@@ -87,6 +89,7 @@ export const MESSAGES = {
     profil: profilFr,
     versements: versementsFr,
     voyageur: voyageurFr,
+    donnees: donneesFr,
     welcome: welcomeFr,
   },
   en: {
@@ -114,6 +117,7 @@ export const MESSAGES = {
     profil: profilEn,
     versements: versementsEn,
     voyageur: voyageurEn,
+    donnees: donneesEn,
     welcome: welcomeEn,
   },
 } satisfies Record<SupportedLocale, Record<string, unknown>>;

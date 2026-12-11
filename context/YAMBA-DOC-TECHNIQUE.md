@@ -45354,3 +45354,176 @@ sur les `;`.
 > **33**, ce qui confirme le comptage et condamne la dérivation. *Un chiffre dérivé d'un autre
 > hérite de l'erreur des deux ; un chiffre mesuré sur l'arbre qui part en PR n'hérite de rien.*
 > C'est la seule mesure retenue ici, parce que c'est celle qui sera vraie sur `dev`.
+
+---
+
+# D279 — Emporter ses données : un fichier, pas une page (R24.5) — 11/12/2026
+
+## Ce que ce lot livre
+
+**Réglages → Notifications et données → « Emporter mes données »** : un écran poussé qui demande
+le fichier d'export RGPD (`POST /auth/me/data-export`), l'écrit sur l'appareil et le passe à la
+**feuille de partage du système** — « Enregistrer dans Fichiers », Mail, AirDrop.
+
+Avant ce lot, **des deux droits RGPD l'app n'offrait que l'irréversible** : la suppression de
+compte avait son bouton en pied de Paramètres depuis toujours, et `POST /auth/me/data-export`
+était appelé par **zéro** ligne du mobile, alors que le site fait les deux depuis D63. *Offrir
+la suppression sans l'export, c'est n'offrir que celui des deux droits qu'on ne peut pas
+reprendre* — et c'est pire qu'une fonction absente, parce que l'écran a l'air complet.
+
+## Le geste natif n'est pas le geste du navigateur
+
+Le serveur répond `Content-Disposition: attachment` et un JSON. Le site fabrique un
+`<a download>` ; sur un téléphone, il n'y a pas de dossier Téléchargements à viser.
+
+| front | le geste | ce qu'il suppose |
+|---|---|---|
+| site | `URL.createObjectURL` + `<a download>` + `click()` | un système de fichiers visible par l'utilisateur |
+| téléphone | `new File(Paths.cache, nom)` + `Sharing.shareAsync` | **le membre choisit où ça va**, dans la feuille du système |
+
+*Copier le WIDGET de l'autre front est la mauvaise façon d'obtenir la parité* (D101) : on partage
+le **droit**, pas le mécanisme. Même doctrine que `parcel-weight.ts` (un pas-à-pas natif contre
+un curseur web) et que `search-calendar.tsx`.
+
+**Le fichier va dans le cache, et c'est voulu.** `Paths.cache` : le système peut le reprendre
+quand la place manque, et c'est exactement ce qu'on veut. **L'app n'est pas un classeur** — le
+fichier existe le temps que le membre choisisse où le ranger. L'écrire dans `Paths.document` en
+ferait une copie permanente de ses données personnelles *dans l'app*, soit l'inverse du but d'un
+export.
+
+## Deux dépendances, et la raison pour laquelle ce lot passe avant les clés d'accès
+
+`expo-file-system` et `expo-sharing`. **Vérifié avant d'écrire une ligne**, dans
+`node_modules/expo/bundledNativeModules.json` *et* dans la doc officielle des deux modules
+(« Included in Expo Go ») : **Expo Go les charge**. Le lot est donc **testable aujourd'hui** — là
+où R24.3/R24.4 demandaient un module natif WebAuthn à écrire, un build de développement, un
+`associatedDomains` et un domaine HTTPS.
+
+Et `npx expo install` a ajouté au passage `"expo-sharing"` aux `plugins` d'`app.json` :
+**retiré**, après lecture du plugin. C'est un `withShareExtension` — il crée une **extension de
+partage iOS**, pour *recevoir* du contenu venu d'autres applications. On n'envoie que. *Un
+plugin qui ajoute une cible d'application à un futur build n'est pas neutre, et la doc dit
+explicitement que `shareAsync` n'en a pas besoin.*
+
+## Le piège de l'ombrage, payé en direct
+
+`npx expo install` a installé `expo-file-system@~58.0.17` pour le mobile, alors qu'`expo` résout
+`58.0.15` : npm a créé **`apps/mobile/node_modules/expo-file-system`**, c'est-à-dire **deux
+exemplaires d'un module natif** — la maladie de D146 (deux React, deux dispatchers de hooks) et
+le piège A47 que `CLAUDE.md` nomme : *« `npm ls <pkg>` doit dire “deduped” »*.
+
+Quatre tentatives, et la bonne est la plus simple :
+
+| tentative | résultat |
+|---|---|
+| `rm -rf apps/mobile/node_modules && npm install` | **nichée revenue** (le lock la portait) |
+| épingler `58.0.15` dans le manifeste seul | `invalid`, nichée gardée — npm ne redescend pas tout seul |
+| `overrides` à la racine | corrige la copie d'`expo`, **pas** la dépendance directe du *workspace* |
+| **épingler EXACT + retirer les deux entrées du lock, puis `npm install`** | **`58.0.15 overridden` + `deduped`, zéro nichée** |
+
+Puis l'`overrides` a été **retiré**, parce qu'il ne servait plus : *un contournement gardé après
+la disparition de sa raison est pire qu'un qui n'a jamais marché — rien ne rappelle qu'il est
+là* (la leçon de `--legacy-peer-deps`, écrite dans `CLAUDE.md`). Contrôle final :
+`npm ci --dry-run` **exit 0**.
+
+## Le fichier remis est celui du serveur
+
+`apiFetch` fait `response.json()`. Analyser puis réécrire en `JSON.stringify(…, null, 2)`
+donnerait un fichier *presque* identique — et ferait du client une **seconde autorité sur le
+format** d'une pièce que le membre garde et pourra opposer.
+
+> *Un export est une pièce : on la transmet, on ne la recompose pas.*
+
+D'où `apiFetchTexte`, **dans le client existant et pas à côté** : il réutilise le vol de refresh
+unique, le circuit breaker, l'id de corrélation et `toApiError`. *Deux clients dérivent* (D110,
+transposée au réseau). Et le site a payé le piège inverse : avec `responseType: "blob"`, un 403
+`SUDO_REQUIRED` arrivait **lui aussi en Blob**, le code n'était jamais lu, la porte ne s'ouvrait
+pas et l'export était inutilisable (ANO-WEB-09). Ici le refus passe par le chemin normal, donc
+le piège n'existe pas — *une forme qui rend un cas impossible vaut mieux qu'une garde qui le
+rattrape.*
+
+## Le plafond est au serveur, et nulle part ailleurs
+
+Le contrôleur compare `lastExportAt` **puis** appelle `requireSudo`. Deux conséquences :
+
+1. **on tente d'abord.** Un membre déjà servi est refusé *sans avoir eu à saisir un code* —
+   *demander un code avant de savoir si le geste est permis fait payer une preuve d'identité
+   pour un refus* ;
+2. **aucune durée de 24 h n'existe côté mobile**, et une fiche l'interdit. *Une limite recopiée
+   côté client devient une seconde vérité — et la mauvaise, puisqu'elle dépend de l'horloge de
+   l'appareil.* Même famille que la borne de 60 caractères de D278 et le tri de D100.
+
+**Le serveur sert une date, le site affiche un adverbe.** `EXPORT_RATE_LIMITED` porte `nextAt` en
+ISO ; `dashboard.copy.ts` écrit « tu pourras en redemander un demain » — faux dès que le dernier
+export date de 23 h 10, où la prochaine fenêtre s'ouvre *aujourd'hui*. Le téléphone lit `nextAt`
+et rend une **unité + un nombre**, le dictionnaire écrivant la phrase (D108). **Défaut du site
+nommé, non corrigé ici** : c'est un lot de site.
+
+`delaiAvant` arrondit **vers le haut**, là où `ancienneteDe` arrondit vers le bas : elle parle du
+passé (« il y a 3 h » pour 3 h 50 est vrai), celle-ci d'une attente — *un délai annoncé trop
+court transforme une information en promesse non tenue.*
+
+## J'ai écrit la troisième copie de la règle sudo, et c'est un balayage qui l'a dit
+
+Premier jet : un `suiteDuRefus` local, avec sa table de codes et sa `cleDuRefus`. Or
+`lib/fenetre-sudo.ts` répond déjà à cette question, et **D276, la veille, avait SUPPRIMÉ un
+`porte-sudo.ts` voisin** en écrivant que *deux modules « fenêtre » et « porte » sur le même
+mécanisme est un piège de nom*. J'en faisais un troisième, sous un troisième nom.
+
+**Ce n'est pas moi qui l'ai vu.** Le balayage des écrans sudo (`un-refus-se-lit.spec.ts`) a rougi
+sur le **cinquième écran**. Sa dette écrite disait qu'il « rougirait le jour de la convergence » ;
+il a rougi le jour de **l'aggravation**, ce qui est mieux : il a parlé au moment où le coût
+augmentait. *Une dette nommée qui ne compte rien n'est qu'un regret écrit ; celle-ci compte,
+donc elle arrête quelque chose.*
+
+Remède : **composition**. `suiteDeLExport` teste la branche qui lui appartient puis **délègue** —
+et l'ordre est la moitié de la règle, car `suiteDuGeste` classerait `EXPORT_RATE_LIMITED` en
+refus ordinaire et l'écran perdrait la date. Les phrases des refus de code viennent de
+`cleDuRefus` et de l'espace `auth`, qui sert cinq parcours depuis D97 : `donnees.json` a perdu
+l'`OTP_INVALID` qu'il avait d'abord, **sixième copie** d'une phrase déjà écrite.
+
+## Un nom qui vient d'un en-tête ne devient jamais un chemin
+
+`Content-Disposition` propose le nom, et on le garde — il porte la date, donc deux exports ne
+s'écrasent pas. Mais on n'écrit pas ce nom tel quel : dernier segment, puis **liste blanche** de
+caractères (`[A-Za-z0-9._-]`), puis refus d'un nom qui ne commence pas par un caractère utile
+(sinon on écrit un fichier *caché* que personne ne retrouve). Le serveur est le nôtre et le nom
+vient d'une date : le risque est théorique **aujourd'hui**, et c'est exactement pour cela qu'on
+le ferme — *une garde posée quand le danger est théorique coûte trois lignes ; posée après, elle
+coûte un incident.*
+
+## Mes deux détecteurs ont rougi sur du code juste, dans la même fiche
+
+| jet | ce que la fiche interdisait | ce qu'elle a trouvé |
+|---|---|---|
+| ① | la chaîne `"24"` | `const JOUR = 24 * HEURE` — la **définition d'un jour**, qui formate un délai |
+| ② | le mot `PLAFOND` | `CODE_DU_PLAFOND = 'EXPORT_RATE_LIMITED'` — le **nom du code de refus** du serveur |
+
+*On vise un usage, jamais une orthographe* — **neuvième et dixième fois ce mois-ci**, et la
+seconde fois en deux lots que le piège est dans la fiche écrite pour énoncer la règle (D278
+l'avait payée sur le `>=` de `nomEnvoyable`). L'usage interdit est une **DURÉE** : un identifiant
+qui encode l'intervalle entre deux exports, ou 24 h en millisecondes. Une seconde fiche prouve
+que les unités `MINUTE`/`HEURE`/`JOUR` n'ont **qu'un** consommateur, `delaiAvant`.
+
+## Un chiffre de gouvernance faux, corrigé en comptant
+
+D279 et le backlog disaient **« 20 rubriques »**. `DataExportSchema` a **20 clés dont 2
+d'en-tête** (`exportedAt`, `format`) : il y a **18 rubriques**. J'avais pris la longueur du
+schéma pour le nombre de rubriques. *Un total n'est pas une liste : on compte la liste* (D164).
+Les deux documents sont corrigés avec la mention de l'erreur, et une fiche compte désormais les
+deux nombres.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **52** → mobile **3 995 → 4 047** (176 → **177 suites**), mesuré sur la branche |
+| dont la fiche du lot | **46** ; les **6** autres sont des balayages EXISTANTS qui ont ramassé le nouvel écran et le nouvel espace de noms tout seuls |
+| contre-essais | **17**, chacun rouge sur la ou les fiches visées — dont **2 réécrits** parce que l'injection était fausse, pas la fiche |
+| dépendances ajoutées | **2**, toutes deux dans le bundle du SDK 58 · `npm ci --dry-run` **exit 0** |
+| copies nichées de module natif | **0** (`npm ls` dit « deduped ») |
+| plugin de configuration ajouté puis retiré | **1** (`withShareExtension`, pour *recevoir* — on n'envoie que) |
+| lignes serveur | **0** — la route, le contrat, le plafond et `nextAt` existaient |
+| défauts de mon propre code trouvés avant la PR | **4** (règle sudo recopiée, 6ᵉ copie d'une phrase de refus, 2 détecteurs rouges sur du code juste) |
+| défaut du SITE nommé, non corrigé | **1** (« demain » au lieu de `nextAt`) |
+| batterie | typecheck **11/11** · tests mobile **177/177** · i18n miroir parfait |

@@ -6,10 +6,9 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (6)** — **tout est fusionné jusqu'à #630** (`c88012dd`,
-D248 → **D277**). **UNE PR attend ta fusion** : **#631** (R24.8, le renommage d'une clé d'accès,
-D278). R19 → R24 sont livrés sauf **R24.5 / R24.6 / R24.7** (à faire), **R24.3 / R24.4** (⛔
-infrastructure) et les arbitrages listés § 1.
+**Dernière mise à jour : 11/12/2026 (7)** — **tout est fusionné jusqu'à #631** (`d28ec5c3`,
+D248 → **D278**). **UNE PR attend ta fusion** : **R24.5** (emporter ses données, D279). R19 → R24
+sont livrés sauf **R24.6 / R24.7** (à faire) et **R24.3 / R24.4** (⛔ infrastructure).
 
 > **⚠️ LES E-MAILS PARTENT MAINTENANT PAR GMAIL, PAS PAR MAILPIT.** Tu l'as demandé le 11/12
 > pour tester sur ton iPhone. `.env` porte `SMTP_HOST=smtp.gmail.com` et `SMTP_PORT=465` :
@@ -34,13 +33,14 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **c88012dd** — D248 → **D277** (#630) |
-| PR ouvertes | **1** : **#631** (R24.8, D278 — renommer une clé d'accès). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
-| Branches | **3** distantes : `dev`, `main`, `feat/r24-8-renommer-une-clef` (#631) |
+| `dev` | **d28ec5c3** — D248 → **D278** (#631) |
+| PR ouvertes | **1** : **R24.5** (D279 — emporter ses données). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| Branches | **3** distantes : `dev`, `main`, `feat/r24-5-emporter-ses-donnees` |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
-| Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D278** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés et le renommage d'une clé |
+| Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D279** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé et l'export de ses données |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
+| Dette du SITE, nommée le 11/12 | son message de plafond d'export dit « tu pourras en redemander un **demain** » alors que le serveur lui sert `nextAt` en ISO (`dashboard.copy.ts`). Faux dès que le dernier export date de 23 h 10. *Le serveur sert une date, le site affiche un adverbe* — lot de site |
 | Dette de méthode NOMMÉE | le **recensement R24 était aveugle aux verbes** : il comparait des gabarits de chemin, donc `DELETE` sur une route faisait passer `PATCH` pour couvert — c'est ainsi que R24.8 avait été manqué. Les sept trous de la v1 restent vrais ; **ce qui n'est pas prouvé, c'est qu'ils soient les seuls.** Un recensement par **(verbe, chemin)** joué par la CI est un lot à part |
 
 **La CI se vérifie par les NOMS** : les **21 contextes requis** confrontés un à un à
