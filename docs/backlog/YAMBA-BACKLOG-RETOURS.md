@@ -419,6 +419,68 @@ pas nommer l'action d'un seul appelant*. L'aide des Réglages dit la règle rée
 gardes neuves, quatre contre-essais, chacun rouge exactement une fois** ; la fiche lit le code
 d'erreur là où le serveur le LÈVE et là où le contrat le DÉCLARE. mobile **3 908 → 3 912**.
 
+## R23 — Enquêter sur un e-mail depuis le back-office, sans lire Mailpit
+
+> **Demande du 11/12/2026** : *« note que je dois être capable de faire ce genre d'investigation
+> dans Admin »* — après « mon mail de connexion pour le code n'est pas parti », où la réponse a
+> demandé de lire l'API de Mailpit depuis un terminal.
+
+**L'e-mail ÉTAIT parti.** Il fallait, pour le savoir, interroger un serveur de capture local.
+En production il n'y a pas de Mailpit : la même question serait restée sans réponse.
+
+**CE QUE L'ADMIN A DÉJÀ, et il faut le dire avant de réclamer** (vérifié, pas supposé) :
+
+| où | quoi |
+|---|---|
+| `admin-user-communications.service.ts` (D79) | les `EmailDelivery` **d'un membre**, avec leur état et le compte des échecs |
+| `admin-history.service.ts` (deal-service) | les e-mails **d'un deal**, mêlés à l'outbox, au journal et aux notifications |
+| `admin-status.controller.ts` | les `EmailDelivery` **groupés par état** sur la page d'état |
+| webhooks Resend | `delivered`, `bounced`, `complained` remontent et mettent `EmailDelivery` à jour |
+
+**CE QUI MANQUE, ET C'EST EXACTEMENT LE CAS VÉCU :**
+
+- R23.1 🔴 **Les e-mails d'AUTHENTIFICATION n'écrivent AUCUNE ligne `EmailDelivery`.** Mesuré :
+  seul le notification-service en crée (`booking-emails.ts`), à partir d'un `eventId` d'outbox.
+  Le chemin auth (`send-auth-email.ts`) n'écrit **rien** — il journalise sur la sortie standard
+  et rend un booléen. Donc **code de connexion, mot de passe oublié, changement d'e-mail,
+  alerte de nouvelle connexion, invitation d'administrateur : invisibles partout.** C'est la
+  moitié des e-mails du dépôt (les **28** du dictionnaire auth sur les 42 entrées recensées
+  par D270).
+- R23.2 🔴 **Un envoi d'auth qui ÉCHOUE ne laisse qu'une ligne de `console.error`.**
+  `envoyerSansRienReveler` (ANO-API-08) attrape l'erreur et l'écrit sur la sortie standard —
+  et c'est **délibéré et juste** : la réponse ne doit révéler ni l'existence du compte, ni un
+  verrou anti-abus, ni une panne du fournisseur. **La contrainte de confidentialité est à
+  garder ; ce qui manque est la trace SERVEUR**, qui n'a rien à voir avec la réponse. *Ne rien
+  révéler à l'appelant n'oblige pas à ne rien garder.*
+- R23.3 🔴 **Rien ne montre ce qui a été ENVOYÉ.** `EmailDelivery` garde le gabarit, l'état et
+  l'identifiant du fournisseur — jamais l'objet ni le corps. Pour vérifier « le code n'est pas
+  dans l'objet » (R19.1) ou « l'e-mail est bien dans la langue du compte » (R20), il faut
+  aujourd'hui l'e-mail reçu. ⚠️ **Et c'est un arbitrage, pas une évidence** : stocker le corps
+  d'un e-mail transactionnel, c'est stocker des données personnelles **et un code à usage
+  unique**. Piste sans ce risque : garder l'**objet**, la **langue**, le **gabarit** et une
+  **empreinte** du corps — assez pour enquêter, rien à voler. Les OTP et le code de livraison
+  ne doivent JAMAIS être écrits (règle non négociable du dépôt).
+- R23.4 🔴 **`memberAuthEvent` existe et AUCUN écran admin ne le lit.** Le journal garde déjà
+  `EMAIL_CODE_REQUESTED`, `EMAIL_CODE_BLOCKED`, `EMAIL_CODE_SUCCEEDED` — la trace la plus
+  proche de la question posée, et elle est **invisible**. *Servi, écrit, et sans porte* — la
+  troisième façon de mourir, nommée par D178.
+  > Et une PRÉCISION qui change le diagnostic : `EMAIL_CODE_REQUESTED` n'est écrit **qu'après
+  > un envoi réussi** (`sendOtpScoped` jette avant, sur `OTP_SEND_FAILED`). Son absence veut
+  > donc dire « rien n'est parti » — mais rien ne la distingue de « la demande n'a jamais eu
+  > lieu ». *Un journal qui n'écrit que les succès ne répond pas à « pourquoi ça n'est pas
+  > parti ».*
+- R23.5 ⚖️ **À arbitrer : une page « E-mails » dans le back-office.** Recherche par adresse, par
+  gabarit, par état, par fenêtre de temps ; le détail d'un envoi avec son objet, sa langue, son
+  fournisseur, son identifiant de message et ses événements de webhook. Les exports de données
+  personnelles passent par `exports.personal` (SUPER_ADMIN ou PRIVACY, motif ≥ 20 caractères) :
+  la même règle doit s'appliquer, et **tout accès se journalise** (`recordAdminAction`, dans la
+  même transaction que le geste).
+
+**LA LEÇON DE MÉTHODE, et elle est à moi** : j'ai répondu à « mon mail n'est pas parti » en
+lisant Mailpit depuis un terminal. C'était rapide **et ce n'est pas un outil** — personne
+d'autre ne peut le refaire, et en production cela n'existe pas. *Une investigation que seul
+l'outil peut mener n'est pas une capacité du produit.*
+
 ## R24 — Sept parcours que le serveur sait faire et que le téléphone n'atteint pas
 
 > **Recensement du 11/12/2026**, demandé après R21 : *« y a-t-il d'autres parcours ou pages
@@ -675,6 +737,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R20** langue du compte | 🔵 | 🔵 | ➖ | ✅ | **cette PR** | ✅ **16 fiches** · auth-service **918 → 934** (85 suites) | **MESURÉ inversé le 11/12, CORRIGÉ et REMESURÉ le même jour.** Avant : compte `en` + requête `fr` → e-mail **français**. Après : e-mail **anglais**. **QUATRE** sites fautifs (code de connexion, mot de passe oublié ×2, mot de passe modifié), tous avec le compte déjà chargé. La règle vit désormais dans `utils/langue-de-lenvoi.ts`, **seule porte** : `localeFromHeaders` et `getClientLocale` sont **SUPPRIMÉES**, et un balayage interdit à tout contrôleur de lire `x-locale` ou `accept-language` à la main. **Le balayage a trouvé la TROISIÈME copie de la règle**, que ma lecture avait manquée. **J'avais écrit CINQ sites** : l'alerte « nouvelle connexion » lisait déjà le compte à ses trois appels — *compter un site sur un nom de variable plutôt que sur son usage*. Reste : rien côté outil. **🔵 iOS / Android : à voir sur un écran** — bascule la langue du compte, demande un code, lis l'e-mail dans Mailpit. Web ➖ : l'e-mail ne dépend pas du front |
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
 | **R22** la porte du Voyageur | 🔵 | 🔵 | ➖ | ✅ | **D275** | ✅ **4 gardes** · mobile **3 908 → 3 912** | **CORRECTION D'UNE RÈGLE QUE J'AVAIS INVENTÉE À L'ENVERS.** D274 1F bloquait la publication pour un non-Voyageur ; la règle est qu'**on publie librement et qu'on devient Voyageur à l'acceptation du premier deal** — et elle existait déjà : gate **D31** du serveur, code **au contrat**, traité par le site. **R22.1 ✅** le verrou est retiré du seuil (6 lignes). **R22.2 ✅**, et c'était le vrai trou : le `catch` de l'acceptation était NU, donc ce refus arrivait en « échec » sans issue — il ouvre maintenant la porte, avec « Plus tard » et la mention que la demande reste en attente. **R22.3 ✅** tout le reste de D274 est gardé. **R22.4 📝** *avant de décider où va une porte, on cherche si le serveur en a déjà une.* **🔵 À VOIR** : publier sans espace Voyageur doit MARCHER, et accepter un deal doit demander le parcours — **sur un vrai fournisseur de paiement**, le gate étant sauté avec `fake` |
+| **R23** enquêter sur un e-mail | ➖ | ➖ | 🔴 | 🔴 | — | — | **DEMANDÉ le 11/12** après « mon mail de connexion n'est pas parti » : la réponse a demandé de lire **Mailpit depuis un terminal**, ce qui n'existe pas en production. **Déjà présent** : les `EmailDelivery` par membre (D79), par deal, par état, et les webhooks qui les mettent à jour. **Manque** — **R23.1** les e-mails d'AUTHENTIFICATION n'écrivent aucune `EmailDelivery` (seul notification-service en crée, depuis un `eventId` d'outbox) : **28 e-mails sur 42 sont invisibles**. **R23.2** un échec d'auth ne laisse qu'un `console.error` — la confidentialité d'ANO-API-08 est à GARDER, mais *ne rien révéler à l'appelant n'oblige pas à ne rien garder*. **R23.3** rien ne montre ce qui a été envoyé (objet, langue) — ⚖️ arbitrage : ni corps, ni OTP, ni code de livraison en base. **R23.4** `memberAuthEvent` existe et **aucun écran admin ne le lit** (*servi, écrit, et sans porte*). **R23.5 ⚖️** une page « E-mails » au back-office, sous `exports.personal` et journalisée. Web/Backend 🔴, mobile ➖ (back-office de bureau) |
 | **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1) | ✅ **20 fiches** · mobile **3 912 → 3 930** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2** ses appareils connectés (4 routes) · **R24.3** enrôler une clé d'accès — l'écran Sécurité LISTE et RÉVOQUE déjà, donc il montre une liste qu'on ne peut pas remplir · **R24.4** se connecter par clé d'accès · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
@@ -935,5 +998,6 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | **R21 recensé** | « Y a-t-il des pages web qu'on n'a pas encore faites en mobile ? » Répondu par recensement — **46 pages contre 64 écrans** — et non de mémoire. **Un seul vrai trou**, le parcours « Devenir Voyageur ». Trois choses valent d'être gardées. **①** *Un nom différent n'est pas une absence* : six pages du site n'avaient pas d'écran homonyme, et quatre étaient en fait couvertes sous un autre nom (`/bookings/*` → `/shipment/*`, `/dashboard/blocked` → `/membres-bloques`…). On compare des CONCEPTS, pas des chemins. **②** *Un commentaire d'en-tête périme comme un chiffre* : `parametres.tsx` nie trois écrans qui existent depuis, et m'aurait fait répondre faux si je l'avais cru. **③** Le recensement a trouvé ce qu'on ne cherchait pas : un `page.tsx` de **0 octet** dans le routeur du site, et une page du site en retard sur l'app — le seul endroit où le sens s'inverse. |
 | 2026-12-11 | D274 (R21.1) | **Le parcours « Devenir Voyageur » existe en natif.** Trois leçons. **①** *Le défaut n'était pas un écran manquant, c'était un contrat inexerçable* : le mobile ne pouvait ni ÉMETTRE les deux appels de l'étape 1, ni LIRE les dix champs de `carrierPage` que `/auth/me` sert — écrire l'écran d'abord aurait donné un écran qui ne sait pas où il en est. **②** *Un faux positif peut avoir raison* : le recensement R16.1 a signalé mon écran parce qu'il nommait `streetLine1`. Il ne rend aucun champ d'adresse — mais il composait le corps de la requête à la main. La bonne réponse n'était pas une exception, c'était de déplacer la construction du corps dans le module pur : **un écran n'a pas à connaître la forme de ce qu'il envoie.** **③** *Un garde peut faire changer d'avis, pas seulement corriger* : j'avais coupé la saisie libre de l'adresse par un raisonnement juste et une conclusion fausse. Quatre gardes du dépôt m'ont repris, sur des règles que je connaissais — *une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.* |
 | 2026-12-11 | D275 (R22) | **J'avais inventé une règle métier à l'envers, et l'utilisateur l'a corrigée le jour même.** Trois choses à garder. **①** *Avant de décider où va une porte, on cherche si le serveur en a déjà une* : le gate D31 existait, son code était au contrat, documenté dans l'OpenAPI, et traité par le site. Un `grep CARRIER_ONBOARDING` l'aurait rendu en une seconde. C'est « quand le serveur sait trancher, le front ne recompose pas le verdict », mais appliqué à un PARCOURS — et cette version-là n'était pas écrite. **②** *Un `catch` qui traite tous les refus de la même façon transforme une consigne en panne* : le bloc était correct pour une panne, et il est devenu faux le jour où le serveur a répondu une consigne. **③** *Un renversement partiel qui ne dit pas ce qu'il garde se lit comme un abandon* — d'où le tableau explicite : trois écrans, une porte, un module et un contrat restent justes, seul l'emplacement d'un verrou était faux. |
+| 2026-12-11 | **R23 inscrit** | « Je dois être capable de faire ce genre d'investigation dans Admin. » Deux choses à garder. **①** *Une investigation que seul l'outil peut mener n'est pas une capacité du produit* : j'ai répondu « l'e-mail est parti » en interrogeant l'API de Mailpit depuis un terminal — rapide, inutilisable par quiconque d'autre, et inexistant en production. **②** Le constat a demandé de distinguer ce que l'admin A DÉJÀ (trois lectures d'`EmailDelivery`, et les webhooks qui les mettent à jour) de ce qui manque vraiment : le chemin AUTH n'écrit aucune ligne, et un échec n'y laisse qu'un `console.error`. *Avant de réclamer une fonction, on mesure ce qui existe* — la leçon de D275, appliquée le jour même. |
 | 2026-12-11 | **R24 recensé** | « Y a-t-il d'autres parcours manquants dans le mobile ? » R21 comparait les PAGES du site aux écrans ; celui-ci compare ce que le SERVEUR sait faire à ce que chaque front ATTEINT — **sept trous**, liste exhaustive. **Et le premier jet était faux** : il cherchait `apiFetch(` et `apiClient.get(`, or le site passe aussi par `postJson(`, d'où **16 routes déclarées « mobile seul » dont `/auth/login`**. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.* La méthode a été INVERSÉE — les routes montées deviennent la référence, un chemin de navigation ne peut plus créer de faux positif — et chaque candidat vérifié à la main, par endpoint ET par concept en français : sept des vingt-deux survivants étaient encore faux. *Un recensement qu'on n'a pas contre-vérifié n'est pas un recensement, c'est une liste.* |
 | 2026-12-11 | D276 (R24.1) | **Changer son mot de passe existe en natif.** Trois choses à garder. **①** *Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux copies* : cinq `grep` avant d'ouvrir un éditeur ont évité cinq copies — les règles, l'indicateur, le champ de code, les mots des refus et la règle de la fenêtre sudo existaient. Le lot fait 250 lignes au lieu de 600. **②** J'ai quand même écrit un module en double, `porte-sudo.ts`, **complémentaire et non redondant** de `fenetre-sudo.ts` — et c'était une faute : *deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui durera plus longtemps que les deux fichiers.* Fusionnés, et une fiche interdit le retour du second. **③** *Un renommage se termine dans les fichiers qui nomment le chemin* (D149, élargi) : `securite.tsx` devenu `securite/index.tsx` a fait rougir deux fiches qui lisaient l'ancien chemin — et c'est le bon sens de l'échec. |
