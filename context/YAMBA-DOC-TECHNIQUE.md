@@ -46024,3 +46024,162 @@ rougit.
 | dette COMPTÉE, non payée | **8 littéraux** de la route du tunnel |
 | erreurs de ma décision corrigées en cours de route | **2** (la forme de l'extraction, le compte des littéraux) |
 | batterie | typecheck **11/11** · tests mobile **180/180** · i18n miroir · **bundle servi 15,2 Mo en 32 s** |
+
+---
+
+# D283 — Trois retours de recette sur « Gérer » (R25.4 → R25.6) — 11/12/2026
+
+## Ce que ce lot corrige
+
+Trois retours, le jour même de D282, pendant la recette sur iPhone :
+
+1. **le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle » disparaît** —
+   et il était la **cause** du texte vertical ;
+2. **la fin du parcours dit « Trajet mis à jour »** quand on vient de modifier ;
+3. **une sortie dans le tunnel**, création comme modification.
+
+## « Le bouton Gérer n'apparaît pas » — le serveur avait raison, et je l'ai mesuré
+
+Connecté en `thomas.carrier@seed.yamba.dev`, `GET /trips/my` rend trois trajets **PUBLISHED** :
+
+| trajet | `allowedActions` |
+|---|---|
+| Paris → Brazzaville (1) | `view, viewPublic, duplicate, `**`edit`**`, pause, unpublish, cancel` |
+| Paris → Brazzaville (2) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+| Paris → Brazzaville (3) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+
+Les deux derniers portent une réservation : la machine à états refuse `edit`, **exactement comme
+D282 1C l'annonçait**. Il n'y avait donc pas de défaut sur le bouton.
+
+> *Un écran qui n'explique pas son silence se fait prendre pour un bug.*
+
+Et c'est là qu'était le vrai défaut : **la phrase qui devait le dire était illisible.**
+
+## Le texte vertical : la cause est le bloc qu'on me demandait de supprimer
+
+La rangée du propriétaire est un `row` dont les **deux** enfants portaient `flexShrink: 1`
+**sans `minWidth: 0`** :
+
+```
+bottomOwner (row, flex: 1, justifyContent: 'flex-end')
+├── bottomOwnerTexte  flexShrink: 1   ← deux lignes de texte, large min-content
+└── <ma phrase>       flexShrink: 1   ← écrasée à UN CARACTÈRE PAR LIGNE
+```
+
+C'est le piège que `CLAUDE.md` nomme sur les grilles du site — *« déclarer `min-w-0` sur les
+cellules »* — transposé à une barre native. **Et ma phrase portait en plus
+`styles.bottomLarge`, un style de bouton** : *un style emprunté à un autre rôle marche jusqu'au
+premier contenu qui ne lui ressemble pas.*
+
+Supprimer le bloc de texte — ce qui était demandé — **enlève la cause** : la rangée n'a plus qu'un
+enfant, donc plus rien à écraser.
+
+> *La correction qui enlève la cause vaut mieux que celle qui ajoute une contrainte.*
+
+Et le texte ne manque pas : il disait ce que la page montre déjà (on est sur son propre trajet, et
+une page publique est publique). *Un texte qui décrit ce que l'écran montre occupe la place de ce
+qui permettrait d'agir.*
+
+**La branche « bloqué par moi » garde son bloc de texte** : son second enfant est un bouton
+**court** (« Débloquer »), elle n'a jamais eu le défaut, et *un lot qui nettoie au-delà de son
+objet casse ce que personne ne lui avait demandé de toucher.* Une fiche le vérifie.
+
+## « Trajet mis à jour » demandait une distinction que l'app n'avait pas
+
+Le piège, et il est nommé : **`draft.tripId !== null` ne veut pas dire « modification »**. Un
+brouillon enregistré côté serveur (D111 quater) en porte un, et le publier est bien une
+**publication** — ce test aurait annoncé « mis à jour » à qui publie pour la première fois.
+
+Ce qui distingue est le **statut du trajet avant d'entrer dans le tunnel** :
+
+| d'où l'on vient | `statutDOrigine` | l'écran de fin dit |
+|---|---|---|
+| trajet neuf | `null` | « Ton trajet est en ligne » |
+| brouillon (local ou serveur) | `DRAFT` | « Ton trajet est en ligne » |
+| **« Gérer » sur un trajet en ligne** | `PUBLISHED` / `PAUSED` | **« Trajet mis à jour »** |
+
+Le brouillon gagne donc **un champ**, `statutDOrigine`, et la règle est pure :
+`finDuParcours(statutDOrigine)`. **Ce champ sert les trois retours** — le message de fin et les
+deux phrases de la sortie : *une distinction qui sert deux écrans mérite un domicile, pas deux
+tests.*
+
+Un détail qui est une règle : `review.tsx` **lit le statut avant** `clearPublishDraft()`. *Un
+ordre d'instructions est une règle quand l'une efface ce que l'autre lit.*
+
+## La sortie : l'intention était écrite depuis le premier jour
+
+L'en-tête de `publish-trip/_layout.tsx` dit, depuis sa création :
+
+> *« Sept écrans poussés l'un après l'autre, par-dessus les onglets : **on termine ou on
+> quitte**, ce n'est pas une destination où l'on navigue. »*
+
+**Le bouton n'a jamais été construit.** *Une intention n'est pas une garde* (D246) — et c'est
+**D104 rejoué** : la règle était écrite, correcte, et personne ne l'avait implémentée.
+
+Le cadre `PublishStepFrame` est partagé par **six** écrans : la sortie va dans son en-tête, parce
+qu'*une sortie ajoutée écran par écran en oublie un.*
+
+Trois décisions :
+
+| | |
+|---|---|
+| **elle confirme** | on peut avoir tapé dix écrans ; une croix au bord de l'écran se touche par accident |
+| **elle ne détruit rien** | ni brouillon local, ni copie serveur — le seuil sait déjà proposer « Reprendre / Recommencer ». *Une sortie qui détruit se paie une fois, en silence, et sans deuxième chance.* |
+| **elle dit ce qui se passe** | « ton trajet ne sera pas publié » ou « tes modifications ne seront pas enregistrées », par la même règle que le message de fin |
+
+**Et `dismissAll()` n'est pas la sortie.** La doc officielle dit : *« Returns to the first screen
+of the closest stack »* — elle ramène à la **première étape** du tunnel. On ferme la pile **puis**
+on revient (`revenir`, D193, le seul endroit du téléphone qui appelle `router.back()`). *Une API
+dont on devine le sens par son nom se venge au premier cas limite.*
+
+## Le moniteur a vu le défaut avant moi, sur son téléphone
+
+J'avais armé une surveillance des logs de Metro pendant la recette. Elle a signalé, **pendant que
+j'écrivais encore** :
+
+```
+ERROR [Error: MISSING_MESSAGE: publish.quitter.nomAccessible (fr)]
+```
+
+Metro avait **rechargé à chaud** le cadre sur l'appareil en cours de test, avec les appels `t()`
+mais sans les clés — qui n'étaient pas encore écrites. Deux leçons :
+
+- *le rechargement à chaud livre à l'appareil ce que le dépôt n'a pas encore fini* : pendant une
+  recette, l'ordre d'écriture compte — **les clés d'abord, l'appel ensuite** ;
+- une surveillance des logs **pendant** la recette vaut mieux qu'un rapport après : le défaut a
+  été nommé en trois secondes, par son message exact, sans que personne ait à le décrire.
+
+## Deux faiblesses de mes fiches, trouvées par les contre-essais
+
+**① Une assertion rouge sur la phrase qu'elle cite.** La fiche qui vérifie que l'intention est
+écrite dans le layout cherchait `/on termine ou on quitte/i` — et la phrase est **coupée sur deux
+lignes** par le commentaire. *On vise une phrase, pas sa mise en page* : on replie les blancs
+avant de chercher, comme la fiche de D110 dépouillait les commentaires avant de compter.
+
+**② Une confirmation vérifiée comme un texte, pas comme une commande.** La fiche vérifiait que
+`Alert.alert(` est **écrit**. Injection : `if (false) Alert.alert(…)` — la confirmation devient
+inatteignable, le bouton ne fait plus rien, **et la fiche reste verte**.
+
+> *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit.*
+
+Renforcée, elle éprouve la **structure** : la confirmation vient en premier dans le corps du
+geste, et la fermeture n'existe qu'**après** un `onPress:`. Le contre-essai « la fermeture sort de
+la confirmation » rougit désormais.
+
+**Et la limite est NOMMÉE dans la fiche** : une fiche qui lit un fichier ne peut pas prouver qu'un
+chemin est **atteignable** — il faudrait exécuter le composant, donc rendre du react-native, ce
+que ce harnais ne fait pas à dessein (A223). *Une limite écrite se contourne quand il faut ; une
+limite tue se découvre en recette.*
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **21** → mobile **4 180 → 4 201** (180 suites) |
+| contre-essais | **18**, dont **2 rejoués** (une ancre fausse, une fiche trop faible) |
+| faiblesses trouvées dans mes propres fiches | **2** |
+| champ ajouté au brouillon | **1** (`statutDOrigine`), qui sert **trois** écrans |
+| écrans gagnant une sortie | **6**, par un seul ajout dans le cadre partagé |
+| textes supprimés | **2** (`owner.title`, `owner.subtitle` ne sont plus lus) |
+| lignes serveur | **0** |
+| batterie | typecheck **11/11** · tests **180/180** · i18n miroir parfait |

@@ -38,6 +38,9 @@ import {
  */
 const VIDE: PublishDraft = {
   tripId: null,
+  // R25.5 / D283 — un trajet neuf ne vient de nulle part : l'écran de fin
+  // annoncera donc une PUBLICATION.
+  statutDOrigine: null,
   mode: null,
   sousType: null,
   escales: '',
