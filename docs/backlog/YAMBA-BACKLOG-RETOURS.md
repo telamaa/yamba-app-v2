@@ -611,7 +611,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > dérivera au premier ajout serveur* — une fiche les confronte aux clés du schéma, lu au
   > `readFileSync` (D93).
   >
-  > **LIVRÉ le 11/12/2026 (D279), PR ouverte.** Un écran `mes-donnees.tsx`, une porte dans
+  > **LIVRÉ le 11/12/2026 (D279), #632 FUSIONNÉE.** Un écran `mes-donnees.tsx`, une porte dans
   > « Notifications et données » **au-dessus** du bouton de suppression, les 18 rubriques
   > nommées, le fichier écrit dans le cache et passé à la feuille de partage du système.
   > mobile **3 995 → 4 047 fiches (177 suites)**, **17 contre-essais**, **zéro ligne serveur**.
@@ -695,7 +695,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > de `reason` : « *read by BOTH parties* ». *Un écran qui laisse écrire sa version et ne montre
   > jamais la décision fait parler dans le vide.*
   >
-  > **LIVRÉ le 11/12/2026 (D280), PR ouverte.** Deux choses, et la seconde n'était pas demandée :
+  > **LIVRÉ le 11/12/2026 (D280), #633 FUSIONNÉE.** Deux choses, et la seconde n'était pas demandée :
   > l'écran `deal/[id]/ma-version.tsx` (récit de 50 à 2 000 caractères + 5 photos), **et le bloc
   > du dossier de médiation dans le détail du deal** — ticket, catégorie, échéance, état de ma
   > version, décision. mobile **4 047 → 4 100 fiches (178 suites)**, **18 contre-essais**,
@@ -826,7 +826,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > là que le serveur la range (`account.controller.ts`, avec le mot de passe et les sessions) et
   > là que le site la met.
   >
-  > **LIVRÉ le 11/12/2026 (D281), PR ouverte.** Un écran `securite/adresse-email.tsx` en deux
+  > **LIVRÉ le 11/12/2026 (D281), #634 FUSIONNÉE.** Un écran `securite/adresse-email.tsx` en deux
   > temps, une porte dans Sécurité, et **le compte des appareils déconnectés enfin dit**.
   > mobile **4 100 → 4 149 fiches (179 suites)**, **20 contre-essais**, **zéro ligne serveur**,
   > **zéro nouvelle copie de règle**.
@@ -945,7 +945,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > copier »* (D277, D278). Ici ce n'est pas une règle, c'est un enchaînement de trois lignes dont
 > une est un `router.push` : **arbitré dans la décision.**
 >
-> **LIVRÉ le 11/12/2026 (D282), PR ouverte.** mobile **4 149 → 4 180 fiches (180 suites)**,
+> **LIVRÉ le 11/12/2026 (D282), #635 FUSIONNÉE.** mobile **4 149 → 4 180 fiches (180 suites)**,
 > **17 contre-essais**, **zéro ligne serveur**, **zéro règle métier modifiée**.
 >
 > | | |
@@ -1103,7 +1103,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > les libellés : Ton nom = Identité, Ta date de naissance : Date de naissance, Ou tu es :
 > Localisation, Ta page voyageur : Bio »*
 
-- R26.1 🟡 **PR OUVERTE (D284, #637)** — **Quatre libellés de section perdent leur possessif** :
+- R26.1 🔵 **LIVRÉ (D284, #637)** — **Quatre libellés de section perdent leur possessif** :
 
   | clé | avant | après |
   |---|---|---|
@@ -1152,7 +1152,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > Verbatim : *« je trouve l'icone trop petite au lancement de l'app sur mobile. peux tu l'agrandir
 > de façon raisonnable … au lancement page de chargement et non sur les autres pages »*
 
-- R27.1 🟡 **PR OUVERTE (D285, #637)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
+- R27.1 🔵 **LIVRÉ (D285, #637)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
   `imageWidth` 76 → **120** dans `app.json`, et `TAILLE_SYMBOLE` 47 → **74** dans le splash JS.
   > **LES DEUX NOMBRES SONT LIÉS PAR UN RAPPORT, et une fiche le tenait déjà** : le splash JS doit
   > être la copie exacte du natif, sinon le logo **saute** à la bascule. Le PNG est cadré à
@@ -1166,7 +1166,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > Verbatim : *« sur la tapbar sur les icones changent de couleur lorsqu'elles sont actives. changer
 > egalement la couleur des libellés »*
 
-- R28.1 🟡 **PR OUVERTE (D285, #637)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
+- R28.1 🔵 **LIVRÉ (D285, #637)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
   partagent **un seul** jeton.
   > **D109 bis AVAIT REFUSÉ LE MANGUE POUR UNE RAISON JUSTE** : un libellé de 10 pt est du TEXTE
   > (seuil 4,5:1) et `MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc. Le libellé était donc
@@ -1183,6 +1183,84 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   > **UN SEUL JETON** : deux mangues à deux millimètres d'écart auraient fait deux sélections au
   > lieu d'une. Et le commentaire de dix lignes qui défendait l'ancienne décision est **corrigé**,
   > pas laissé — *un commentaire qui explique un refus doit être relu quand le refus tombe.*
+
+## R29 — Le bloc « Ce que tu peux envoyer » déborde (11/12/2026, recette)
+
+> Verbatim : *« sur la page de détail d'un trajet, bloc Ce que tu peux envoyer, laisser afficher
+> les 3 premières lignes et mettre les autres dans dans l'accordéon (Voir plus) »*, puis
+> *« pas voir plus, plutôt "Aficher les x(nbre) autres" »*
+
+- R29.1 🟡 **PR OUVERTE (D286, #638)** — **Trois lignes restent, le reste se replie**, derrière
+  « Afficher les X autres ».
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « TROIS LIGNES » NE SE COMPTE PAS, ÇA SE MESURE.** Les familles ne sont pas des lignes :
+> ce sont des **pastilles en flux** (`flexWrap`), de largeurs très différentes (« Documents &
+> papiers » contre « Accessoires & divers »). Le nombre qui tient sur une ligne dépend de la
+> largeur de l'écran, de la **langue** et de la taille de police choisie par le membre (Dynamic
+> Type). *« Trois lignes » n'est donc pas « six pastilles »* : ce serait juste sur un iPhone 15 en
+> français, faux sur un SE, faux en anglais, faux pour qui grossit ses textes. Chaque pastille dit
+> donc **où elle s'est posée** (`onLayout`) et une règle pure regroupe par ordonnée — la démarche
+> de D103 (encarts mesurés) et de D110 (gouttières comptées) : *un nombre qui dépend de l'écran se
+> demande à l'écran.*
+>
+> **② LE LIBELLÉ DIT COMBIEN, et la correction en recette l'a amélioré.** La première demande
+> disait « (Voir plus) », la seconde « Afficher les x(nbre) autres ». La seconde est meilleure :
+> *« voir plus » ne dit pas s'il reste une ligne ou dix, donc il ne permet pas de décider si l'on
+> veut l'ouvrir.*
+>
+> **③ ON NE REPLIE PAS UNE SEULE PASTILLE** : l'accordéon coûterait plus de place qu'il n'en
+> économise. *Un accordéon vide est un bouton qui ne mène à rien.*
+>
+> **④ LA LIMITE, ÉCRITE** : le pli arrive APRÈS la première passe de mise en page, donc les
+> pastilles sont toutes visibles le temps d'une image. *Montrer moins avant de savoir ferait sauter
+> le bloc à la mesure* — on préfère un pli qui se referme à une liste qui s'ouvre.
+>
+> **LIVRÉ.** mobile **4 180 → 4 197 fiches (181 suites)**, **12 contre-essais** — dont un qui a
+> révélé du **code mort** : mon garde `if (mesures.length === 0)` ne changeait rien, puisque sans
+> mesure il n'y a aucune ligne et que la boucle ne tourne pas. *Un garde qui répète ce que
+> l'algorithme fait déjà n'est pas une précaution, c'est une ligne de plus à lire.* Retiré, et la
+> fiche qui éprouve ce cas prouve désormais que le comportement SORT de l'algorithme.
+>
+> **ET UN DE MES CAS DE TEST ÉTAIT MAL CONSTRUIT** : celui qui devait prouver que l'ordre reçu est
+> conservé portait trois lignes seulement — donc rien à replier — et j'attendais un pli. *Un cas
+> de test qui mélange deux propriétés n'en éprouve aucune.* Refait avec quatre lignes en désordre,
+> il éprouve bien les deux.
+
+## R31 — La carte de compte promet une page et ouvre l'autre (11/12/2026, trouvé en vérifiant)
+
+> **Ce point n'est pas un retour : il a été trouvé en VÉRIFIANT un chemin de recette**, pendant la
+> résolution des conflits de #638. J'allais écrire « Profil (avatar → Profil) » dans le tableau 🔵 ;
+> en le lisant dans `parametres.tsx`, le chemin s'est révélé autre — et le défaut est apparu.
+>
+> *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
+> voit pas.* C'est la deuxième fois dans la même session : quatre chemins devinés, trois faux.
+
+- R31.1 🟡 **À FAIRE** — **Le nom accessible de la carte de compte annonce « voir mon profil
+  public », et le geste ouvre l'écran d'ÉDITION.** `parametres.tsx` passe
+  `action={t('parametres.carteAction')}` — *« voir mon profil public »* — tandis que
+  `onPressAction` pousse `/profil`. **D178 lot 2b a changé la destination et laissé le nom**, son
+  propre commentaire expliquant pourquoi la destination devait changer (*« une page qui montre ce
+  qu'on est, là où on venait changer ce qu'on est »*).
+
+> **POURQUOI C'EST PLUS GRAVE QUE ÇA N'EN A L'AIR, et pourquoi ce n'est pas qu'un libellé.**
+> `action` n'est **pas** du texte visible : `carte-de-compte.tsx` ne s'en sert que pour
+> `accessibilityLabel`. Le défaut est donc **invisible à l'œil et audible au lecteur d'écran** :
+> un membre voyant touche la carte et découvre l'écran de modification, ce qui est le
+> comportement voulu ; un membre aveugle s'entend promettre sa fiche publique.
+>
+> *Un défaut qui ne se voit que par la voix ne se trouve pas en regardant* — et une recette faite
+> à l'œil ne l'aurait jamais levé.
+>
+> **LA CLASSE DE DÉFAUT, ELLE, SE BALAIE** : un nom accessible qui promet une destination doit
+> dire CELLE QU'ON ATTEINT. Le lot devra donc compter les `accessibilityLabel` qui nomment une
+> action et les confronter à la navigation du même composant, plutôt que corriger cette chaîne —
+> *corriger une occurrence d'une classe de défaut, c'est s'engager à la retrouver.*
+>
+> ⚠️ **Hors du périmètre de #638 (R29), délibérément.** *Un périmètre qu'on élargit en cours de
+> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là est une résolution de
+> conflit, pas un lot de produit.
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
@@ -1227,6 +1305,9 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R25.1 → R25.3** « Gérer » un trajet | **fiche d'un trajet à soi** (Activité → un trajet) | un bouton **« Gérer »** à droite, qui ouvre l'assistant **tout présaisi**. ⚠️ **il est ABSENT sur un trajet déjà réservé, et c'est juste** — le serveur retire `edit` (« trajet réservé = intouchable ») |
 | **R25.4 → R25.6** le tunnel de modification | l'assistant ouvert par « Gérer » | **une croix à chaque étape** (confirmation qui dit que rien n'est publié), et la fin qui dit **« Trajet mis à jour »**, pas « en ligne » |
 | **R25.7** largeur du bouton « Gérer » | fiche d'un trajet à soi, **sur téléphone** | il fait la largeur de son texte, aligné à droite — **pas** toute la rangée |
+| **R26** libellés du Profil | **avatar (en tête) → Réglages → toucher la CARTE DE COMPTE en haut** (prénom, nom, e-mail) | **Identité · Date de naissance · Localisation · Bio**, plus aucun possessif — et *« Ta page voyageur »* est devenue **Bio** |
+| **R27** l'icône du lancement | **fermer l'app complètement, puis la rouvrir** | le symbole occupe **31 %** de la largeur, contre 19 % avant. ⚠️ **ne se voit qu'au démarrage à froid** : un retour depuis l'arrière-plan ne rejoue pas l'écran de chargement |
+| **R28** libellé actif de la barre | **barre d'onglets**, en thème **clair ET sombre** | le libellé de l'onglet courant est **mangue**, comme son icône, et les deux partagent un seul jeton |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

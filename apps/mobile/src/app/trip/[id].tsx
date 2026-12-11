@@ -27,7 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { bagLabelKey } from '@/lib/bag-products';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -57,9 +57,15 @@ import {
   getPublicTrip,
   type PublicTrip,
   type TrajetDuProprietaire,
+  type TripFamilyCondition,
   type TripLocationPoint,
 } from '@/lib/api/trip.api';
 import { remplacerLeBrouillon } from '@/lib/publish-draft';
+import {
+  repartirParLignes,
+  vautLaPeineDeReplier,
+  type MesureDePastille,
+} from '@/lib/pastilles-en-lignes';
 import { jePeuxModifier, repriseDuTrajet } from '@/lib/publish-reverse';
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import {
@@ -798,37 +804,13 @@ function Offer({ trip }: { trip: PublicTrip }) {
       </ThemedText>
       {/* Ce que le Voyageur ACCEPTE : c'est l'information utile. Ce qu'il
           refuse se replie — huit familles affichées, c'étaient huit lignes
-          de bruit pour une qui concerne l'expéditeur. */}
-      <View style={styles.familyWrap}>
-        {allowed.map(({ key, icon }) => {
-          const condition = conditions.get(key);
-          const surcharge = condition?.mode === 'SURCHARGE';
-          const color = surcharge ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.text;
-          return (
-            <View
-              key={key}
-              style={[
-                styles.familyChip,
-                surcharge
-                  ? {
-                      backgroundColor: dark ? 'rgba(255,153,0,0.12)' : MANGO.fondClair,
-                      borderColor: 'rgba(255,153,0,0.45)',
-                    }
-                  : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
-              ]}>
-              <Ionicons name={icon} size={12} color={color} />
-              <ThemedText type="small" style={{ color }} numberOfLines={1}>
-                {t(`offer.family.${key}`)}
-              </ThemedText>
-              {surcharge && (
-                <ThemedText type="smallBold" style={{ color }}>
-                  {t('offer.surcharge', { pct: condition?.surchargePct ?? 0 })}
-                </ThemedText>
-              )}
-            </View>
-          );
-        })}
-      </View>
+          de bruit pour une qui concerne l'expéditeur.
+
+          R29 / D286 — ET CE QU'IL ACCEPTE SE REPLIE AUSSI, au-delà de TROIS
+          LIGNES. Vu à l'écran le 11/12 : huit familles acceptées remplissent
+          quatre lignes de pastilles, et le prix — l'information qu'on vient
+          chercher — se retrouve poussé hors de l'écran. */}
+      <FamillesAcceptees allowed={allowed} conditions={conditions} dark={dark} />
       {refused.length > 0 && (
         <Disclosure title={t('offer.refusedFamilies')} count={refused.length}>
           <View style={styles.familyWrap}>
@@ -997,6 +979,124 @@ function Conditions() {
         </ThemedText>
       </Disclosure>
     </Section>
+  );
+}
+
+/* ── R29 / D286 — les familles acceptées, repliées au-delà de trois lignes ── */
+
+/**
+ * **« LES TROIS PREMIÈRES LIGNES » SE MESURE, IL NE SE COMPTE PAS.**
+ *
+ * Les familles sont des pastilles en flux, de largeurs différentes : le nombre
+ * qui tient sur une ligne dépend de la largeur de l'écran, de la langue et de
+ * la taille de police choisie par le membre. *« Trois lignes » n'est donc pas
+ * « six pastilles »* — ce serait juste sur un iPhone 15 en français et faux
+ * partout ailleurs.
+ *
+ * Chaque pastille dit donc **où elle s'est posée** (`onLayout`), et une règle
+ * pure regroupe par ordonnée (`repartirParLignes`). C'est la démarche de D103
+ * (les encarts mesurés plutôt que devinés) : *un nombre qui dépend de l'écran se
+ * demande à l'écran.*
+ *
+ * ── LA LIMITE, ÉCRITE ───────────────────────────────────────────────────────
+ * Le pli arrive **après** la première passe de mise en page : au tout premier
+ * rendu du bloc, les huit pastilles sont visibles le temps d'une image. *Montrer
+ * moins avant de savoir ferait sauter le bloc à la mesure* — on préfère un pli
+ * qui se referme à une liste qui s'ouvre.
+ */
+function FamillesAcceptees({
+  allowed,
+  conditions,
+  dark,
+}: {
+  allowed: readonly { key: string; icon: ComponentProps<typeof Ionicons>['name'] }[];
+  conditions: Map<string, TripFamilyCondition>;
+  dark: boolean;
+}) {
+  const t = useTranslations('tripDetail');
+  const theme = useTheme();
+  const [mesures, setMesures] = useState<readonly MesureDePastille[]>([]);
+  const [ouvert, setOuvert] = useState(false);
+
+  /**
+   * On ne garde la mesure que si elle CHANGE : `onLayout` repasse à chaque
+   * rotation, à chaque changement de police, et poser un état identique à
+   * chaque passe ferait boucler le rendu. *Une lecture qui écrit la même valeur
+   * n'est pas inoffensive : elle réveille tout l'arbre.*
+   */
+  const noter = useCallback((cle: string, y: number) => {
+    setMesures((avant) => {
+      const connue = avant.find((m) => m.cle === cle);
+      if (connue !== undefined && Math.abs(connue.y - y) < 0.5) return avant;
+      return [...avant.filter((m) => m.cle !== cle), { cle, y }];
+    });
+  }, []);
+
+  /** L'ordre RENDU, pas l'ordre de mesure : les pastilles ne se retrient pas. */
+  const dansLOrdre = allowed
+    .map(({ key }) => mesures.find((m) => m.cle === key))
+    .filter((m): m is MesureDePastille => m !== undefined);
+  const { repliees } = repartirParLignes(dansLOrdre);
+  const onReplie = vautLaPeineDeReplier(repliees);
+  const caches = new Set(onReplie && !ouvert ? repliees : []);
+
+  return (
+    <View>
+      <View style={styles.familyWrap}>
+        {allowed.map(({ key, icon }) => {
+          if (caches.has(key)) return null;
+          const condition = conditions.get(key);
+          const surcharge = condition?.mode === 'SURCHARGE';
+          const color = surcharge ? (dark ? MANGO.surSombre : MANGO.encreSurFondClair) : theme.text;
+          return (
+            <View
+              key={key}
+              onLayout={(e) => noter(key, e.nativeEvent.layout.y)}
+              style={[
+                styles.familyChip,
+                surcharge
+                  ? {
+                      backgroundColor: dark ? 'rgba(255,153,0,0.12)' : MANGO.fondClair,
+                      borderColor: 'rgba(255,153,0,0.45)',
+                    }
+                  : { backgroundColor: theme.backgroundElement, borderColor: 'transparent' },
+              ]}>
+              <Ionicons name={icon} size={12} color={color} />
+              <ThemedText type="small" style={{ color }} numberOfLines={1}>
+                {t(`offer.family.${key}`)}
+              </ThemedText>
+              {surcharge && (
+                <ThemedText type="smallBold" style={{ color }}>
+                  {t('offer.surcharge', { pct: condition?.surchargePct ?? 0 })}
+                </ThemedText>
+              )}
+            </View>
+          );
+        })}
+      </View>
+      {/* **LE LIBELLÉ DIT COMBIEN, pas « voir plus ».** Demandé en recette :
+          *« pas voir plus, plutôt Afficher les x(nbre) autres »*. Et c'est plus
+          juste — *« voir plus » ne dit pas s'il reste une ligne ou dix, donc il
+          ne permet pas de décider si l'on veut l'ouvrir.* */}
+      {onReplie && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: ouvert }}
+          onPress={() => setOuvert((v) => !v)}
+          style={({ pressed }) => [styles.disclosureHead, pressed && styles.pressed]}>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.disclosureTitle}>
+            {ouvert
+              ? t('offer.familiesLess')
+              : t('offer.familiesMore', { count: repliees.length })}
+          </ThemedText>
+          <Ionicons
+            name={ouvert ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={theme.textSecondary}
+          />
+        </Pressable>
+      )}
+    </View>
   );
 }
 

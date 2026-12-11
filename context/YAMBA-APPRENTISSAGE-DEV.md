@@ -44461,3 +44461,138 @@ La seconde ligne est l'ajout utile : elle vérifie non seulement que le code est
 - **Aucune des trois corrections n'a touché un seuil d'accessibilité.** Quand une demande semble
   demander d'assouplir une règle, la bonne question est : *existe-t-il une valeur qui satisfait
   tout le monde ?* Ici oui, et il a suffi de six candidats et quatre fonds pour la trouver.
+
+---
+
+# Chapitre D286 — Mesurer plutôt que supposer, et les deux fautes de mes propres essais (R29)
+
+Ce chapitre porte sur une demande en apparence triviale — « montre trois lignes, replie le
+reste » — et sur ce qu'elle apprend : **une unité d'affichage n'est pas une unité de données**, et
+**un contre-essai éprouve aussi la fiche**.
+
+## Étape 1 — repérer que « trois lignes » n'est pas un nombre
+
+La demande : *« laisser afficher les 3 premières lignes et mettre les autres dans l'accordéon »*.
+
+Le réflexe :
+
+```tsx
+{allowed.slice(0, 6).map(…)}      // « six pastilles ≈ trois lignes »
+```
+
+Il est faux, et pas « approximativement faux » : le nombre de pastilles par ligne dépend de **la
+largeur de l'écran**, de **la langue** (« Alimentaire sec & scellé » contre « Dry sealed food ») et
+de **la taille de police choisie par le membre** (Dynamic Type). Juste sur un iPhone 15 en
+français, faux sur un SE, faux en anglais, faux pour qui grossit ses textes.
+
+> **Une unité d'affichage (la ligne) n'est pas une unité de données (la pastille).** Quand une
+> demande parle en unités d'affichage, c'est l'affichage qu'il faut interroger.
+
+## Technique — demander à la mise en page ce qu'elle a fait
+
+```tsx
+<View onLayout={(e) => noter(key, e.nativeEvent.layout.y)} …>
+```
+
+Chaque pastille rapporte son **ordonnée**, et une règle **pure** regroupe :
+
+```ts
+const lignes: number[] = [];
+for (const { y } of [...mesures].sort((a, b) => a.y - b.y)) {
+  const derniere = lignes[lignes.length - 1];
+  if (derniere === undefined || Math.abs(y - derniere) >= TOLERANCE_DE_LIGNE) lignes.push(y);
+}
+const plancher = lignes[Math.min(lignesVisibles, lignes.length) - 1];
+```
+
+Trois détails portent la valeur :
+
+- **la tolérance n'est pas du confort.** `onLayout` rend des flottants : deux pastilles d'une même
+  ligne diffèrent de quelques centièmes, davantage si l'une porte une majuscule accentuée. *Sans
+  tolérance, chaque pastille serait sa propre ligne* et le pli tomberait à trois pastilles ;
+- **la tolérance est bornée des deux côtés** (`> 1` et `< 22`, la hauteur de la plus petite
+  pastille) : trop petite elle ne sert à rien, trop grande elle fusionne deux lignes réelles ;
+- **on parcourt dans l'ordre REÇU**, pas dans l'ordre trié : *re-trier une liste que le serveur a
+  ordonnée donnerait deux vérités sur une seule question* (D150 1A). Le tri ne sert qu'à trouver
+  les lignes.
+
+## Technique — une mesure qui ne doit pas boucler
+
+```ts
+const noter = useCallback((cle: string, y: number) => {
+  setMesures((avant) => {
+    const connue = avant.find((m) => m.cle === cle);
+    if (connue !== undefined && Math.abs(connue.y - y) < 0.5) return avant;   // ← la garde
+    return [...avant.filter((m) => m.cle !== cle), { cle, y }];
+  });
+}, []);
+```
+
+`onLayout` repasse à chaque rotation, à chaque changement de police, et à chaque nouveau rendu du
+bloc. Poser un état **identique** à chaque passe ferait tourner le rendu en rond.
+
+> *Une lecture qui écrit la même valeur n'est pas inoffensive : elle réveille tout l'arbre.*
+
+C'est la cousine de la règle CQS du dépôt (D88, « une fonction qui répond à une question n'écrit
+jamais ») : ici on écrit, mais **seulement si la valeur change**.
+
+## Piège — un garde qui répète l'algorithme
+
+Mon premier jet :
+
+```ts
+if (mesures.length === 0) return { visibles: [], repliees: [] };
+```
+
+Le contre-essai l'a retiré, et **aucune fiche n'a rougi**. En lisant : sans mesure, `lignes` est
+vide, la boucle sur `mesures` ne tourne pas, et le résultat est déjà `{ [], [] }`.
+
+> *Un garde qui répète ce que l'algorithme fait déjà n'est pas une précaution, c'est une ligne de
+> plus à lire.*
+
+Retiré — et la fiche qui éprouve ce cas devient **plus forte** : elle prouve que le comportement
+sort de l'algorithme, au lieu de prouver qu'un cas particulier existe.
+
+**Méthode à retenir** : un contre-essai qui ne rougit pas n'accuse pas toujours la fiche. Parfois
+il accuse le **code** — en disant qu'une ligne ne sert à rien.
+
+## Piège — un cas de test qui mélange deux propriétés
+
+Celui-ci devait prouver que l'ordre reçu est conservé :
+
+```ts
+const desordre = [{ cle: 'g', y: 90 }, { cle: 'a', y: 0 }, { cle: 'd', y: 30 }];
+expect(visibles).toEqual(['a', 'd']);   // ← faux
+expect(repliees).toEqual(['g']);
+```
+
+Trois ordonnées distinctes = **trois lignes** = rien à replier. J'attendais un pli dans un cas qui
+n'en produit aucun, et le test m'a dit que `g` était visible — ce qui était **juste**.
+
+> *Un cas de test qui mélange deux propriétés n'en éprouve aucune.*
+
+Refait avec **quatre** lignes reçues en désordre, il éprouve les deux séparément : `c` reste avant
+`a` (l'ordre reçu est gardé) **et** la quatrième ligne se replie.
+
+## Technique — un libellé qui dit combien
+
+| version | libellé | ce qu'il permet |
+|---|---|---|
+| première demande | « Voir plus » | rien : une ligne ou dix ? |
+| correction en recette | **« Afficher les X autres »** | décider si l'on ouvre |
+
+> *« Voir plus » ne dit pas s'il reste une ligne ou dix, donc il ne permet pas de décider si l'on
+> veut l'ouvrir.*
+
+Et le pluriel est un `plural` ICU avec le `#` **détaché** du texte — le défaut de D280, où
+`(minimum #min)` rendait « minimum 50min ». Une fiche l'interdit, dans les deux langues.
+
+## Pour aller plus loin
+
+- **La limite est écrite dans le code** : le pli arrive après la première passe de mise en page,
+  donc tout est visible le temps d'une image. *Montrer moins avant de savoir ferait sauter le bloc
+  à la mesure* — on préfère un pli qui se referme à une liste qui s'ouvre. Écrire la limite vaut
+  mieux que la masquer avec une opacité : *une limite tue se découvre en recette.*
+- **On ne replie pas une seule pastille** (`REPLI_MINIMAL = 2`) : le bouton coûterait plus de place
+  qu'il n'en économise. C'est la même famille que « un signal toujours présent n'est pas un
+  signal », appliquée à un geste.
