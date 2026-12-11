@@ -1457,6 +1457,63 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   page ? » n'est pas décidable par un balayage. *Une classe de défaut qu'on ne peut pas balayer se
   recette, ou elle ne se trouve pas.*
 
+## R33 — La page d'accueil du site, challengée et reproposée (11/12/2026)
+
+> Verbatim : *« challenge aussi la page d'accueil du site en tant qu'expert ux/ui, certains
+> éléments ne sont pas ok, fais une meilleure proposition de la page d'accueil. n'écrase pas
+> l'ancienne, place-la dans une autre branche »*
+
+> **MESURÉ DANS LE NAVIGATEUR AVANT DE PROPOSER QUOI QUE CE SOIT** (Chrome système, pile locale,
+> `getBoundingClientRect` + `getComputedStyle`, 390×844 et 1440×900) — *un effet d'interface ne se
+> raisonne pas, il se REGARDE* (D98), et un reproche d'UX sans mesure est un avis.
+
+### Les six défauts, et chacun porte son chiffre
+
+- R33.1 🟡 **LA PAGE PUBLIE SA PROPRE RARETÉ, et le dépôt avait déjà écrit la règle.** Les puces
+  de corridors affichent le nombre de trajets par corridor. **Mesuré sur la pile locale : 8
+  trajets publiés, 8 corridors, donc `1 trajet` pour les 8** — la page d'accueil dit donc **six
+  fois « 1 trajet »**. Or `lib/trip-signals.ts` édicte mot pour mot, pour cette classe exacte de
+  défaut : *« Publier un compteur à 1, c'est publier l'impopularité d'une offre »* (D100 4A,
+  `MIN_SHOWN_VIEWS = 15`). **La règle existe, elle a un domicile, et l'accueil ne l'applique
+  pas.**
+- R33.2 🟡 **LA HIÉRARCHIE EST INVERSÉE, mesurée en pixels.** `h1` = **24 px** (téléphone) /
+  **36 px** (bureau). Le titre du dernier bloc (`h2` du CTA final) = **30 px / 48 px**, soit
+  **+25 % et +33 %** : *le dernier bloc crie plus fort que la promesse de la page.* Et deux autres
+  `h2` valent **exactement** la taille du `h1` sur bureau (36 px). **Quatre titres pèsent autant
+  ou plus que la promesse** — *une page où quatre titres pèsent autant que la promesse n'a pas de
+  promesse.*
+- R33.3 🟡 **UN SQUELETTE QUI NE CHARGE RIEN.** `FinalCtaSection` porte
+  `const SKELETON_DURATION = 300` et un `setTimeout` : il affiche des rectangles pulsés pendant
+  300 ms **sur un bloc entièrement statique**, à chaque visite. *Un état de chargement qui ne
+  charge rien apprend au visiteur à ne pas croire les états de chargement* — et c'est la forme
+  inverse du défaut déjà payé ici (« un signal toujours présent n'est pas un signal »).
+- R33.4 🟡 **LES MÊMES TROIS MÉCANISMES SONT DITS DEUX FOIS, avec les mêmes icônes.** Séquestre,
+  code de livraison, profils vérifiés : une fois en ligne de confiance sous la barre de recherche
+  (`ShieldCheck`, `KeyRound`, `BadgeCheck`), une seconde fois en bloc « Confiance et sécurité »
+  (les mêmes trois, plus la médiation). *La page montre, puis se ré-explique* — défaut nommé et
+  mesuré par **D135** sur le suivi de réservation, où une consigne apparaissait cinq fois.
+- R33.5 🟡 **TRENTE-NEUF TEXTES À 11 PX OU MOINS**, dont des sur-titres à **10 px capitales avec
+  0,2 em d'interlettrage**. Compté dans le DOM, nœuds feuilles non vides. *Un sur-titre illisible
+  n'introduit rien : il décore.*
+- R33.6 🟡 **AUCUN PRIX, NULLE PART.** La première question d'un Expéditeur est *« combien ça
+  coûte ? »*, et la page ne répond pas une seule fois — alors que le produit a un moteur de prix
+  partagé (`lib/pricing-example.ts`, `estimateShipperTotalCents`) et que la carte de résultat
+  sait afficher « ≈ 24,85 € ». *Une place de marché qui ne montre pas son prix fait cliquer pour
+  savoir si elle est trop chère.*
+
+> **ET DEUX CHOSES QUE LE CHALLENGE NE RETIENT PAS, parce qu'elles sont justes.** La barre de
+> recherche **collante en pleine taille** (74 px mesurés, sous l'en-tête, sur toute la hauteur) est
+> le bon choix : sur une place de marché, l'action ne doit jamais remonter. Et les quatre
+> mécanismes de confiance **existent dans le code** — séquestre Stripe, code à six chiffres,
+> billets vérifiés, médiation : *ce bloc ne promet rien qu'on ne tienne*, et c'est rare. Le défaut
+> n'est pas qu'ils soient là, c'est qu'ils soient dits deux fois.
+
+### La proposition
+
+- R33.7 🟡 **À FAIRE** — **une seconde page d'accueil, à une AUTRE route, l'ancienne intacte.**
+  Demandé explicitement. Les deux se comparent côte à côte sur la pile locale, ce qui est la seule
+  façon d'arbitrer une refonte : *on ne choisit pas entre une page et le souvenir d'une page.*
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
