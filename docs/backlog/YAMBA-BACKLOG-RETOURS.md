@@ -744,7 +744,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > qu'on s'apprête à retirer. *Un écran qui sait retirer et pas corriger force à retirer pour
   > corriger.*
   >
-  > **LIVRÉ le 11/12/2026 (D278), PR ouverte.** Un menu système sur la rangée (Renommer /
+  > **LIVRÉ le 11/12/2026 (D278), #631 FUSIONNÉE.** Un menu système sur la rangée (Renommer /
   > Retirer / Annuler, qui NOMME la clé), un champ déjà rempli du nom actuel, un compteur
   > `n/60`, **aucun code demandé** — le serveur n'en demande pas pour renommer, et le client
   > reflète cette asymétrie au lieu de la deviner. mobile **3 962 → 3 995 fiches (176 suites,
@@ -758,7 +758,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🔵 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
   > | Backend | ✅ rien à faire : route, contrat et refus existaient |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#631 fusionnée** |
   > | Tests | ✅ 33 fiches + 10 contre-essais · typecheck 11/11 · 176 suites vertes après fusion |
   > | Reste à faire | la **recette** : toucher une clé, renommer, vérifier qu'aucun code n'est demandé |
   >
@@ -989,13 +989,13 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > ligne comme pour la création »* · *« Dans le processus de création ou de mise à jour, il faut un
 > bouton pour quitter pour éviter de revenir sur tous les écrans pour quitter »*
 
-- R25.4 🟡 **PR OUVERTE (D283)** — **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
+- R25.4 🔵 **LIVRÉ (D283, #636)** — **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
   disparaît** — et il était la CAUSE du texte vertical.
-- R25.5 🟡 **PR OUVERTE (D283)** — **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
+- R25.5 🔵 **LIVRÉ (D283, #636)** — **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
   « Ton trajet est en ligne ».
-- R25.6 🟡 **PR OUVERTE (D283)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
+- R25.6 🔵 **LIVRÉ (D283, #636)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
   quitter pour éviter de revenir sur tous les écrans »*.
-- R25.7 🟡 **PR OUVERTE (D283 bis)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
+- R25.7 🔵 **LIVRÉ (D283 bis, #636)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
   — *« conserver l'alignement à droite mais longueur plus petite, à l'image du bouton Continuer de
   la création »*. **Mon premier jet lui donnait `flex: 1`** « puisqu'il est seul dans la rangée »,
   alors que **D203 est écrite dix lignes plus bas dans ce même fichier** : *« la LARGEUR
@@ -1056,7 +1056,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > fois, en silence, et sans deuxième chance.* La confirmation dit donc ce qui se passe — le trajet
 > n'est **pas** publié, ou n'est **pas** modifié — et où le reprendre.
 
-> **LIVRÉ le 11/12/2026 (D283), PR ouverte.** mobile **4 180 → 4 201 fiches (180 suites)**,
+> **LIVRÉ le 11/12/2026 (D283), #636 FUSIONNÉE.** mobile **4 180 → 4 201 fiches (180 suites)**,
 > **18 contre-essais**, **zéro ligne serveur**.
 >
 > | | |
@@ -1065,7 +1065,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🟡 livré, **non vu en recette** |
 > | Web | ➖ hors sujet : les trois retours portent sur des écrans natifs |
 > | Backend | ✅ rien à faire |
-> | PR | 🟡 **ouverte** |
+> | PR | ✅ **#636 fusionnée** |
 > | Tests | ✅ 21 fiches + 18 contre-essais · typecheck 11/11 |
 > | Reste à faire | la **recette** : la croix à chaque étape, les deux phrases de sortie, et « Trajet mis à jour » après une modification |
 >
@@ -1103,7 +1103,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > les libellés : Ton nom = Identité, Ta date de naissance : Date de naissance, Ou tu es :
 > Localisation, Ta page voyageur : Bio »*
 
-- R26.1 🟡 **PR OUVERTE (D284)** — **Quatre libellés de section perdent leur possessif** :
+- R26.1 🟡 **PR OUVERTE (D284, #637)** — **Quatre libellés de section perdent leur possessif** :
 
   | clé | avant | après |
   |---|---|---|
@@ -1152,7 +1152,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > Verbatim : *« je trouve l'icone trop petite au lancement de l'app sur mobile. peux tu l'agrandir
 > de façon raisonnable … au lancement page de chargement et non sur les autres pages »*
 
-- R27.1 🟡 **PR OUVERTE (D285)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
+- R27.1 🟡 **PR OUVERTE (D285, #637)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
   `imageWidth` 76 → **120** dans `app.json`, et `TAILLE_SYMBOLE` 47 → **74** dans le splash JS.
   > **LES DEUX NOMBRES SONT LIÉS PAR UN RAPPORT, et une fiche le tenait déjà** : le splash JS doit
   > être la copie exacte du natif, sinon le logo **saute** à la bascule. Le PNG est cadré à
@@ -1166,7 +1166,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > Verbatim : *« sur la tapbar sur les icones changent de couleur lorsqu'elles sont actives. changer
 > egalement la couleur des libellés »*
 
-- R28.1 🟡 **PR OUVERTE (D285)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
+- R28.1 🟡 **PR OUVERTE (D285, #637)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
   partagent **un seul** jeton.
   > **D109 bis AVAIT REFUSÉ LE MANGUE POUR UNE RAISON JUSTE** : un libellé de 10 pt est du TEXTE
   > (seuil 4,5:1) et `MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc. Le libellé était donc
@@ -1220,6 +1220,13 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
 | **R19** les e-mails | **Mailpit, `http://localhost:8026`** — jamais une vraie boîte, et `grep SMTP_HOST .env` AVANT d'essayer | **aucun code dans l'objet ni dans l'aperçu** · une **version texte** propre sur chaque message · **« e-mail »**, jamais « email » · **aucun lien vers `localhost`**. Cahier n° 7, **47 scénarios, 0 joué**. ⚠️ **Deux parts ne peuvent venir que de l'écran** : le **rendu** sur Gmail / Apple Mail / Outlook en clair et sombre (R19.9), et **l'e-mail qui montrait les `<span>`** — c'est la dernière pièce de R19.3 |
 | **R18** session vivante au rechargement | recharger l'app, fermer/rouvrir, revenir après une longue mise en arrière-plan | **jamais l'écran de connexion** si la session est vivante — et le refus immédiat si elle est morte (**R18.1 non joué**, gestes 40-47 du cahier) |
+| **R24.5** emporter ses données | **avatar (en tête) → Réglages → bloc « Notifications et données » → rangée « Emporter mes données »** | le code sudo arrive dans la boîte, puis la feuille de partage iOS propose un **fichier `.json`** — jamais une page à recopier |
+| **R24.6** ma version dans un litige | **Activité → un deal en litige → bloc du litige → « Ma version »** | le champ n'apparaît **que** tant que l'arbitrage n'est pas tranché, et une fois envoyé il se relit sans se réécrire |
+| **R24.7** changer son adresse | **Réglages → bloc « Sécurité » → « Clés d'accès » → rangée « Mon adresse e-mail »** | **DEUX codes, DEUX boîtes** : le sudo arrive à l'**ancienne** adresse, la confirmation à la **nouvelle**. ⚠️ c'est le geste le plus facile à mal jouer : attendre les deux |
+| **R24.8** renommer une clé d'accès | **Réglages → bloc « Sécurité » → « Clés d'accès » → bloc « Enregistrées » → toucher une rangée** | un menu système **qui nomme la clé** (Renommer / Retirer / Annuler), un champ prérempli, un compteur `n/60`, et **aucun code demandé** |
+| **R25.1 → R25.3** « Gérer » un trajet | **fiche d'un trajet à soi** (Activité → un trajet) | un bouton **« Gérer »** à droite, qui ouvre l'assistant **tout présaisi**. ⚠️ **il est ABSENT sur un trajet déjà réservé, et c'est juste** — le serveur retire `edit` (« trajet réservé = intouchable ») |
+| **R25.4 → R25.6** le tunnel de modification | l'assistant ouvert par « Gérer » | **une croix à chaque étape** (confirmation qui dit que rien n'est publié), et la fin qui dit **« Trajet mis à jour »**, pas « en ligne » |
+| **R25.7** largeur du bouton « Gérer » | fiche d'un trajet à soi, **sur téléphone** | il fait la largeur de son texte, aligné à droite — **pas** toute la rangée |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
