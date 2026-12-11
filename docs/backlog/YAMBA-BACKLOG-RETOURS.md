@@ -283,6 +283,73 @@ sont en anglais — et ce sont **deux vraies adresses Gmail**. Le chemin anglais
 été exercé sur un compte de test. C'est pourquoi la mesure ci-dessus a créé deux comptes
 `@seed.yamba.dev` au lieu d'emprunter les leurs.
 
+## R21 — Quelles pages du site n'existent pas encore en natif
+
+> **Demande du 11/12/2026** : « y a-t-il des pages web qu'on n'a pas encore faites en mobile ? »
+> Répondu par **recensement**, pas de mémoire : **46 pages** du site (`page.tsx` sous
+> `src/app/[locale]`) confrontées une à une aux **64 écrans** du mobile (`src/app/**.tsx`).
+
+**IL Y A UN SEUL VRAI TROU, et il est déjà nommé dans le code.**
+
+- R21.1 🔴 **Le parcours « Devenir Voyageur »** — `/carrier/onboarding` sur le site, un
+  assistant en **deux étapes** (`profile` puis `stripe`, `CarrierOnboardingWizard.tsx`). Le
+  téléphone a les **champs** (`/profil/index` pour le nom et la bio, `/profil/lieu` pour
+  l'adresse) et le **relais Stripe** (`/versements`, qui passe par le navigateur avec sa raison
+  écrite : *aucun onboarding Stripe entièrement natif, à aucun prix*). Mais il n'a **ni
+  parcours, ni porte** : `grep 'Devenir Voyageur'` ne trouve, dans tout `apps/mobile`, que le
+  commentaire qui déplore son absence. Le site y mène depuis **six** endroits (l'accueil ×2, le
+  pied, le menu, la page destinataire, `/become/carrier`) ; l'app depuis **zéro**.
+  C'est la section `BecomeYamber` du tableau de bord du site, et **la seule des seize** qui
+  n'ait aucun équivalent natif.
+
+- R21.2 ⚖️ **`/track/[token]`, la page destinataire** — publique, **sans compte**, indexation
+  refusée (D69). **À arbitrer** : le destinataire n'est pas membre et n'a pas l'app ; un lien
+  SMS qui ouvre le navigateur n'est donc pas la violation que « mobile full natif, jamais le
+  site » interdit. Mais ce n'est pas à moi de le décider.
+
+- R21.3 ➖ **La vérification d'identité** — absente des **deux** fronts (`grep` sur `KYC`,
+  `identityVerif`, `identityDocument` : zéro fichier côté site). Ce n'est donc pas un trou de
+  parité, c'est une fonction non construite. Nommée dans l'en-tête de `parametres.tsx` et dans
+  D149.
+
+**DEUX DÉFAUTS TROUVÉS AU PASSAGE, ET ILS SONT CÔTÉ SITE :**
+
+- R21.4 🔴 **`/carrier/deals/[dealId]/accepted/page.tsx` fait 0 OCTET.** Un fichier
+  d'échafaudage du commit `c522db8e` (« scaffold dossiers Phase 2 + 3 »), jamais écrit. Rien ne
+  pointe dessus, mais **l'URL existe** et un module sans export par défaut la fait échouer à
+  l'exécution. *Un fichier vide dans un routeur par convention est une route qui plante.*
+  Le mobile, lui, traite l'acceptation dans `/deal/[id]/index`.
+
+- R21.5 🟡 **`/share` est un bouchon** : `return <div …>Share your trip (UI only)</div>`, trois
+  lignes. Le **téléphone a mieux** (`components/invite-kit.tsx`). C'est donc le SITE qui doit
+  rattraper l'app, et c'est le seul endroit de ce recensement où le sens va dans ce sens-là.
+
+**UN COMMENTAIRE PÉRIMÉ, qui a failli me faire répondre faux :**
+
+- R21.6 📝 L'en-tête de `apps/mobile/src/app/parametres.tsx` affirme qu'il n'existe dans l'app
+  « ni écran de finances, ni compte de versement, ni vérification d'identité, ni parcours
+  *Devenir Voyageur*, ni écran de sécurité ». **Trois des cinq existent aujourd'hui**
+  (`/bilan`, `/versements`, `/securite`). Le commentaire était vrai à D149 et ne porte pas sa
+  date. *Un état recopié dans un commentaire n'est pas une information, c'est une date de
+  péremption* — la leçon du handoff du 03/12, dans un fichier de code.
+
+**CE QUI EST VÉRIFIÉ COMPLET, et c'est l'essentiel du recensement :**
+
+Les 46 pages du site ont leur équivalent natif, à l'exception des points ci-dessus — y compris
+les parcours longs : réservation (`/trips/[id]/book` → les **8** écrans `/booking/*`),
+publication (`/trips/create` → les **10** écrans `/publish-trip/*`), recherche (`/search` →
+`/(tabs)/index` + `/search/*`), les deals Voyageur, les expéditions, les notations, les
+signalements, les alertes de route, les favoris, les membres bloqués, l'aide, le légal, la
+suppression de compte, les clés d'accès et la fenêtre sudo.
+
+Et **aucun écran du mobile n'est sans porte** : les douze écrans hors onglets ont tous au moins
+une entrée mesurée (`router.push`), donc pas de défaut D104 dormant.
+
+**Hors périmètre, nommé pour ne pas y revenir** : `/become/carrier` et `/become/shipper` sont
+de simples **redirections** (vers `/carrier/onboarding` et `/search`) ; `/[...rest]`,
+`/(auth)/refresh`, `/dev/erreur` et `/bookings/dev-erreur` sont techniques ; `apps/admin-ui`
+est un back-office de bureau, hors app.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
@@ -469,6 +536,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
 | **R19** audit des e-mails | 🟡 | 🟡 | 🟡 | ✅ | **#616 (D266)**, **#617 (D267)**, **#618 (D268, D269)**, **#619 (D270)**, **#620 (D271)**, **#621 (D272)**, **#622** (cahier n° 7) | ✅ **65 fiches** · auth-service **918 / 84 suites** (mesuré 11/12) | **Neuf points sur treize sont ✅.** **R19.1 ✅** (D266) : les **10 objets sur 10** portaient le code, préheaders compris — *un préheader s'affiche sur un écran verrouillé*. Renverse D160 1A, sur ton arbitrage. · **R19.2 ✅** (D270) : recensement joué par la CI — **42 entrées** sur six dictionnaires + **15 gabarits**, **aucun orphelin**. Son détecteur ne gardait RIEN au premier jet (`includes("preheader")`, que `preheaderXX` satisfait) : *un détecteur qui rassure est pire qu'un détecteur absent*. · **R19.4 ✅** : l'échappement n'a **jamais** été désactivé — **23 interpolations échappées, 0 brute**, éprouvé avec un prénom contenant `<script>`. · **R19.7 ✅** (D271) : parité fr/en parfaite, aucune clé brute, aucune variable non remplacée. · **R19.8 ✅** (D267) : aucun e-mail n'avait de version texte — le champ n'existait pas **AU CONTRAT**, donc aucun appelant ne POUVAIT en poser un ; le texte se dérive du **contenu structuré**, jamais du HTML. · **R19.10/11/12 ✅** (D272) : **onze replis vers `localhost`** sans garde de production et **trois noms** pour une même adresse, absorbés en un résolveur qui **refuse de démarrer en production** plutôt que d'envoyer un lien mort. **Déjà propres, et mesurés** : aucun jeton, aucune adresse de lieu d'échange, aucun code de livraison. SPF/DKIM/DMARC au § 8 de `docs/setup/RECETTE-IPHONE-PHYSIQUE.md`. · **R19.13 ✅** : les deux langues, les deux formats, l'objet, le préheader. · **R19.14 ✅** (D268) : on voit les **28** e-mails **sans en envoyer un seul**, et c'est une propriété VÉRIFIÉE du script. · **R19.15 ✅** (#622) : cahier n° 7, **47 scénarios**. **RESTE QUATRE PARTS, aucune n'est un oubli.** **R19.3 🟡** : quatre des cinq causes du `<span>` sont ÉLIMINÉES par la mesure ; la cinquième — le client fabrique son propre repli faute de partie texte — tient si **l'e-mail reçu** le montre. *Une cause plausible n'est pas une cause* (D107). **R19.5 🟡** (D269) : le verrou est levé — **4 valeurs vivaient HORS des ternaires bilingues** (`earnings`, `amount` ×2, `reason`) et une migration mécanique les aurait supprimées en silence ; le bloc `highlight` existe. **Il manque le coup d'œil** : `npx tsx scripts/previsualiser-emails.ts`. **R19.6 🟡** (D271) : les **libellés** sont faits — **46 chaînes françaises** disaient « email », l'anglais intact — mais R19.6 demande AUSSI la **commission**, l'**escrow**, la **libération des fonds**, la **capitale des noms** (R07.5) et le **tutoiement** : aucun des quatre premiers n'est éprouvé par une fiche, et le tutoiement est **délibérément NON automatisé** (le détecteur confondait le *vous* pluriel — règle retirée avec sa raison). *Un libellé corrigé n'est pas un contenu vérifié.* **R19.9 🟡** : Gmail · Apple Mail · Outlook, clair et sombre — **demande des yeux**, le cahier n° 7 le scénarise |
 | **R20** langue du compte | 🔵 | 🔵 | ➖ | ✅ | **cette PR** | ✅ **16 fiches** · auth-service **918 → 934** (85 suites) | **MESURÉ inversé le 11/12, CORRIGÉ et REMESURÉ le même jour.** Avant : compte `en` + requête `fr` → e-mail **français**. Après : e-mail **anglais**. **QUATRE** sites fautifs (code de connexion, mot de passe oublié ×2, mot de passe modifié), tous avec le compte déjà chargé. La règle vit désormais dans `utils/langue-de-lenvoi.ts`, **seule porte** : `localeFromHeaders` et `getClientLocale` sont **SUPPRIMÉES**, et un balayage interdit à tout contrôleur de lire `x-locale` ou `accept-language` à la main. **Le balayage a trouvé la TROISIÈME copie de la règle**, que ma lecture avait manquée. **J'avais écrit CINQ sites** : l'alerte « nouvelle connexion » lisait déjà le compte à ses trois appels — *compter un site sur un nom de variable plutôt que sur son usage*. Reste : rien côté outil. **🔵 iOS / Android : à voir sur un écran** — bascule la langue du compte, demande un code, lis l'e-mail dans Mailpit. Web ➖ : l'e-mail ne dépend pas du front |
+| **R21** parité site / mobile | 🟡 | 🟡 | 🟡 | ➖ | — | ➖ recensement manuel | **RECENSÉ le 11/12 : 46 pages du site confrontées aux 64 écrans du mobile.** **Un seul vrai trou : le parcours « Devenir Voyageur »** (`/carrier/onboarding`, assistant en 2 étapes). Le téléphone a les CHAMPS (`/profil`, `/profil/lieu`) et le relais Stripe (`/versements`), mais **ni parcours ni porte** — le site y mène depuis six endroits, l'app depuis zéro. Seule des **seize** sections du tableau de bord sans équivalent natif. · **À arbitrer** : `/track/[token]`, page destinataire publique sans compte (D69) — le destinataire n'est pas membre et n'a pas l'app. · **Absent des DEUX fronts** : la vérification d'identité (pas un trou de parité). · **Deux défauts côté SITE** : `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (échafaudage de `c522db8e` jamais écrit — une route qui plante), et `/share` est un bouchon de 3 lignes alors que le mobile a `invite-kit.tsx`. · **Un commentaire périmé** : l'en-tête de `parametres.tsx` nie trois écrans qui existent. Reste : R21.1 → R21.6 |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -725,3 +793,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | **trois chiffres faux, dont un PROPAGÉ** | D270 disait « 879 → 886 » (mesuré avant la fusion de #618), D271 « 886 → 891 » (**deux** bornes fausses), D272 « 891 → 899 » — et cette dernière borne de gauche était **recopiée du chiffre faux de D271**. Mesure : base **887 / 81**, +7, +12, +12 → **906 / 83**. *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) — ils la portaient, **et c'est ce qui les a rendus visibles**. Leçon neuve : **un chiffre faux se propage de chapitre en chapitre tant que personne ne remesure**, parce que le suivant part du total du précédent au lieu de compter. |
 | 2026-12-11 | **R20 inscrit** | « Vérifie que les mails reprennent bien la langue de l'utilisateur. » Vérifié **par la mesure**, e-mails capturés dans Mailpit : **les deux sens sont inversés**, l'e-mail suit l'appareil et non le compte. Cinq sites, tous avec le compte en main. *Une vérification qui relit le code aurait conclu l'inverse* — les commentaires, le registre et `CLAUDE.md` énoncent tous la bonne règle, et cinq appels ne l'appliquent pas. Au passage, un artefact instructif : l'e-mail capturé portait le code dans son OBJET, que D266 avait retiré le matin — le service tournait depuis 10 h, donc sur un bundle périmé. **Un e-mail mesuré prouve l'état du BUNDLE, pas celui du dépôt** : il faut confronter les deux avant de déclarer un défaut. |
 | 2026-12-11 | D273 (R20) | **Corrigé et REMESURÉ** : l'e-mail suit enfin le compte, prouvé sur le même scénario après reconstruction du service. Trois leçons. **①** *Une règle énoncée partout et appliquée nulle part rend la relecture inutile* : D44, `resolveViewerLocale` et `CLAUDE.md` disaient tous la bonne règle, et quatre appels lisaient l'appareil. **②** Le remède n'est pas de corriger quatre lignes mais de **supprimer le choix** — une porte unique, les deux autres implémentations supprimées, et un balayage qui interdit la lecture directe des en-têtes. Le balayage a d'ailleurs trouvé une **troisième** copie que ma lecture avait manquée. **③** *Un montage qui pose le champ ne prouve rien sur le vrai écrivain* : les fiches posaient `preferredLocale: "fr"` ET simulaient l'en-tête à `"fr"` — les deux valeurs coïncidant, elles ne distinguaient rien. Toute fiche de langue met désormais les deux sources à l'INVERSE l'une de l'autre. **Et j'ai dû corriger mon propre compte-rendu** : j'avais écrit cinq sites fautifs, il y en a quatre — le cinquième lisait déjà le compte. |
+| 2026-12-11 | **R21 recensé** | « Y a-t-il des pages web qu'on n'a pas encore faites en mobile ? » Répondu par recensement — **46 pages contre 64 écrans** — et non de mémoire. **Un seul vrai trou**, le parcours « Devenir Voyageur ». Trois choses valent d'être gardées. **①** *Un nom différent n'est pas une absence* : six pages du site n'avaient pas d'écran homonyme, et quatre étaient en fait couvertes sous un autre nom (`/bookings/*` → `/shipment/*`, `/dashboard/blocked` → `/membres-bloques`…). On compare des CONCEPTS, pas des chemins. **②** *Un commentaire d'en-tête périme comme un chiffre* : `parametres.tsx` nie trois écrans qui existent depuis, et m'aurait fait répondre faux si je l'avais cru. **③** Le recensement a trouvé ce qu'on ne cherchait pas : un `page.tsx` de **0 octet** dans le routeur du site, et une page du site en retard sur l'app — le seul endroit où le sens s'inverse. |
