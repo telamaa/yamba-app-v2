@@ -1457,6 +1457,111 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   page ? » n'est pas décidable par un balayage. *Une classe de défaut qu'on ne peut pas balayer se
   recette, ou elle ne se trouve pas.*
 
+## R32 — Audit de parité : tout le périmètre du site est-il sur le mobile ? (11/12/2026)
+
+> **Demandé avant de lancer la recette.** Mesuré le 11/12/2026 sur `dev` à `31fe31aa`
+> (D248 → **D288**), **avant** la recette et sans écrire une ligne de produit.
+
+> **LA MÉTHODE, ET POURQUOI CE N'EST PAS UNE COMPARAISON D'ÉCRANS.** Compter les écrans ne dit
+> rien : le site en a **46**, le mobile **72**, et l'écart ne mesure qu'un découpage — le tunnel de
+> réservation fait 4 pages sur le site et 7 écrans sur le téléphone (divergence assumée, revue UX
+> du 17/10). *La parité ne se mesure pas écran par écran, elle se mesure par le CONTRAT que chaque
+> front sait exercer* (D101, qui l'a payé sur `weightKg`). On relève donc les **chemins d'API**
+> que chaque front appelle vraiment.
+>
+> | | site | mobile |
+> |---|---|---|
+> | pages / écrans | **46** | **72** |
+> | chemins d'API distincts | **107** | **96** |
+> | chemins **communs** | **93** | **93** |
+> | chemins d'un seul côté | **14** | **3** |
+>
+> ⚠️ **MON PREMIER DÉTECTEUR A PRODUIT SIX FAUX POSITIFS, ET C'EST LA PARTIE À RETENIR.** Il
+> annonçait que le mobile ne savait appeler ni `/auth/google`, ni `/auth/logout`, ni
+> `/auth/refresh`, et que le site ignorait `/trips/:id/pause`, `/resume`, `/trips/my`. **Les six
+> étaient faux**, pour trois angles morts différents :
+>
+> | angle mort | exemple | front touché |
+> |---|---|---|
+> | chemin assemblé depuis une **constante de base** | `` `${BASE}/${tripId}/pause` `` | site |
+> | appel en `fetch` **brut** avec l'URL complète | `` fetch(`${apiBaseUrl()}/auth/refresh`) `` | mobile |
+> | chemin passé par une **variable** | `apiClient.get(url)` | site |
+>
+> *Un balayage qui vise une ORTHOGRAPHE au lieu d'un USAGE accuse des innocents* (D110, A224
+> lot 5) — et un audit à faux positifs est pire qu'un audit absent : il fait corriger ce qui
+> marche. **Chaque écart annoncé ci-dessous a donc été VÉRIFIÉ en lisant le code des deux côtés.**
+
+### Ce qui manque VRAIMENT au mobile
+
+- R32.1 🟡 **À FAIRE** — **Archiver un trajet.** `POST /trips/:id/archive` existe au serveur
+  (one-way), le site l'offre dans la liste **et** la fiche. Le mobile **déclare** `'archive'` dans
+  son type d'actions mais **n'offre aucun geste** : `actionMiseEnAvant` ne le propose jamais et
+  `my-trips.api.ts` ne l'appelle pas. *Déclarer une action qu'on n'exécute pas, c'est lire un
+  droit sans pouvoir s'en servir.*
+- R32.2 🟡 **À FAIRE** — **Repasser un trajet en brouillon** (`POST /trips/:id/unpublish`,
+  PUBLISHED/PAUSED → DRAFT). Le mobile a pause/reprise, qui est autre chose : une pause garde le
+  trajet publié-mais-invisible, un retour en brouillon le rend ré-éditable sans contrainte.
+- R32.3 🟡 **À FAIRE** — **Retirer un billet déjà déposé** (`DELETE /trips/:id/documents/:docId`)
+  **et l'image derrière** (`DELETE /uploads/imagekit/:fileId`). Le mobile sait **déposer** un
+  billet, pas en **retirer** un — donc un billet envoyé par erreur y reste.
+- R32.4 🟡 **À FAIRE** — **Dupliquer un trajet.** Le site le fait (`useDuplicateTrip` : relire
+  puis recréer). Le mobile déclare `'duplicate'` et ne l'offre pas — alors que c'est le geste le
+  plus utile d'un Voyageur régulier, et que le mapper inverse de la reprise (D282) fournit déjà
+  tout ce qu'il faut.
+- R32.5 🟡 **À FAIRE** — **Le mode maintenance n'existe pas sur le mobile.** Le site lit
+  `GET /maintenance` toutes les 60 s (15 s en maintenance) et affiche une bannière ; le téléphone
+  ne lit rien. En maintenance, l'app ne répondra que par des refus 503 **sans dire pourquoi** —
+  *un écran qui n'explique pas son silence se fait prendre pour un bug* (D283 1A).
+- R32.6 🟡 **À FAIRE** — **Aucune mesure d'usage côté mobile.** L'app **collecte** le
+  consentement (`analyticsOptIn`, bascule dans Réglages) et **n'envoie rien** : aucune dépendance
+  PostHog, aucun appel. Le site mesure son entonnoir. *Demander un consentement qu'on n'utilise
+  pas est une question posée pour rien* — à trancher dans les deux sens (brancher, ou retirer la
+  bascule).
+
+### Ce qui manque et qui était DÉJÀ inscrit
+
+- **R24.3 / R24.4 ⛔** — créer et utiliser une clé d'accès (4 chemins `passkeys` côté site).
+  Bloqués par cinq prérequis d'infrastructure, rien à faire côté code.
+- **R21.2** — la page publique de suivi `/track/:token`. Le mobile **crée** le lien
+  (`POST /deals/:id/tracking-link`, même endpoint que le site) mais ne rend pas la page : son
+  propre commentaire dit que *« le parcours natif se termine par va sur le site »*. Arbitrage en
+  attente.
+
+### Équivalent par un autre chemin — AUCUN écart
+
+> *Un chemin différent n'est pas une fonction manquante, et les confondre produit du travail
+> inutile.* Les quatre cas, vérifiés un par un :
+
+| le site appelle | le mobile fait | verdict |
+|---|---|---|
+| `POST /auth/google` | `` POST `/auth/${fournisseur}` `` (Apple / Google / Facebook) | identique |
+| `POST /trips/:id/publish` | `PUT /trips/:id` avec `publish: true` — son commentaire dit « les mêmes appels que le site » | identique |
+| `GET /messages/conversations/:id` | `GET /messages/conversations/by-deal/:id` | même donnée |
+| `GET /auth/me/sudo` (état de la fenêtre) | réagit au refus `SUDO_REQUIRED` au lieu de pré-lire | acceptable, le serveur reste juge |
+
+### Écrans du site qui ne sont PAS du périmètre
+
+`/share` (bouchon, « Share your trip (UI only) ») · `/dev/erreur` et `/bookings/dev-erreur`
+(pannes volontaires de recette, `⏭` en production) · `/become/carrier` et `/become/shipper`
+(redirections) · les six `/dashboard/*/preview` · `/(auth)/refresh` · `/[...rest]` (404).
+
+### R32.7 — UN DÉFAUT DU SITE TROUVÉ EN CHEMIN, et il dure depuis six mois
+
+- R32.7 🟡 **À FAIRE** — **`/carrier/deals/[dealId]/accepted` rend HTTP 500.** Son fichier
+  `page.tsx` fait **0 octet** — le seul fichier vide des deux fronts (balayage fait). Next refuse
+  à l'exécution : *« The default export is not a React Component »*, **mesuré** sur la pile locale.
+  Né le **17/06/2026** d'un commit de squelette (`chore(post-acceptance): scaffold dossiers Phase
+  2 + 3`), et **aucun lien de l'interface n'y mène** — ce qui explique qu'il ait survécu.
+  ⚠️ **`Build des fronts (next)` est VERT** : la construction ne valide pas l'export par défaut
+  d'une page dynamique, seule la requête le fait. *Un contrôle qui construit ne prouve pas qu'une
+  page s'affiche.* Deux issues, à trancher : supprimer la route, ou l'écrire.
+
+> **CE QUE CET AUDIT NE DIT PAS, et il faut le lire avant de s'en servir.** Il compare ce que
+> chaque front sait **appeler**, pas ce qu'il sait **montrer** : deux fronts qui appellent le même
+> endpoint peuvent en afficher deux choses différentes (c'est exactement ce que D99 → D102 ont
+> corrigé quatre fois de suite). *La parité des contrats est une condition nécessaire, jamais
+> suffisante* — le reste se voit en recette, et c'est à cela que sert le tableau 🔵.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**

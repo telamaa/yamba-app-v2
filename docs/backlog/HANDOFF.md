@@ -6,9 +6,17 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (17)** — **tout est fusionné jusqu'à #639** (`11002fdf`,
-D248 → **D287**). **UNE PR attend ta fusion** : **#640** (R31 — D288 : ce que la carte de compte
-promet au lecteur d'écran).
+**Dernière mise à jour : 11/12/2026 (18)** — **tout est fusionné jusqu'à #640** (`31fe31aa`,
+D248 → **D288**). **UNE PR attend ta fusion** : l'**audit de parité R32** (documents seuls, aucun
+code produit).
+
+> **L'AUDIT DEMANDÉ AVANT LA RECETTE EST FAIT, et il tient dans une phrase : le mobile sait
+> exercer 93 des 107 chemins d'API du site, et sur les 14 restants, SIX sont de vrais manques.**
+> Détail, méthode et angles morts du détecteur : section **R32** du backlog. Les six :
+> **archiver** un trajet, **repasser en brouillon**, **retirer un billet déposé**, **dupliquer**
+> un trajet, le **mode maintenance**, et la **mesure d'usage** (le consentement est collecté, rien
+> n'est envoyé). Plus **R32.7** : une route du SITE qui rend **500** depuis le 17/06, invisible à
+> la CI.
 
 > **L'ARBITRAGE ANNONCÉ À LA FUSION PRÉCÉDENTE A EU LIEU, et il a coûté une ligne.** #639 portait
 > *« R31 — trouvé, inscrit, **non corrigé** »*, vrai quand c'était écrit. #640 le corrige, donc la
@@ -58,12 +66,13 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **11002fdf** — D248 → **D287** (#639) |
-| PR ouvertes | **1** : **#640** (R31, D288 — la carte de compte dit le titre de l'écran qu'elle ouvre). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis **onze** de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session (§ 10 bis) |
+| `dev` | **31fe31aa** — D248 → **D288** (#640) |
+| PR ouvertes | **1** : l'**audit de parité R32** (documents seuls). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — l'outil de recousue vit dans le scratchpad de session (§ 10 bis) |
 | Branches | **6** distantes : `dev`, `main`, `fix/r31-nom-qui-dit-la-destination` (#640), et **`fix/r25-1-geste-du-proprietaire`, `fix/r26-libelles-du-profil`, `fix/r29-familles-en-accordeon` + `fix/r30-ce-que-le-serveur-dit`, dont les PR #636 → #639 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
+| **GO attendu sur R32** | L'audit nomme **six manques** et **un défaut du site**. Rien n'est codé : *sur des retours de recette, inventaire et réponse structurée d'abord, GO ensuite.* Mon ordre proposé est écrit dans la section R32 |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
