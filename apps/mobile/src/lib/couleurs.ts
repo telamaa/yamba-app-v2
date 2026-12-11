@@ -59,6 +59,43 @@ export const ENCRE_SUR_MANGUE = '#1A1A1A';
 export const MANGUE_SOMBRE = '#CC7A00';
 
 /**
+ * **LE MANGUE DE LA SÉLECTION DE LA BARRE D'ONGLETS, sur fond CLAIR** (R28,
+ * D285).
+ *
+ * Mesuré : `#804D00` rend **7,05:1** sur blanc et **6,20:1** sur l'élément.
+ *
+ * ── TROIS CONTRAINTES, ET C'EST LA TROISIÈME QUI A TRANCHÉ ──────────────────
+ * ① le seuil du **TEXTE** (4,5:1), parce qu'un libellé de 10 pt est du texte et
+ *    non un composant — c'est ce qui avait fait écarter le mangue en D109 bis
+ *    (`MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc) ;
+ * ② le seuil d'un **composant** (3:1) pour l'icône, qui partage le jeton ;
+ * ③ **la HIÉRARCHIE** : le libellé actif doit être PLUS lisible que l'icône au
+ *    REPOS (5,94:1 sur blanc), *sinon la destination où l'on se trouve se lit
+ *    moins bien que celles où l'on ne se trouve pas.*
+ *
+ * **Mon premier jet prenait `#995C00`** — le mangue le plus clair qui passe ①
+ * (5,40:1) — et **une fiche existante l'a refusé** : 5,40 < 5,94, la hiérarchie
+ * s'inversait. *Le seuil le plus exigeant n'est pas toujours celui qu'on avait
+ * en tête* : ici ce n'est ni 4,5 ni 3, c'est un contraste VOISIN qu'il faut
+ * battre. `#8C5500` (6,15:1) passerait de 0,21 — on prend `#804D00`, qui laisse
+ * une marge.
+ *
+ * ── POURQUOI UN SEUL JETON POUR L'ICÔNE **ET** LE LIBELLÉ ───────────────────
+ * Le retour de recette du 11/12 était : *« les icônes changent de couleur
+ * lorsqu'elles sont actives, changer également la couleur des libellés »*. On
+ * pouvait teinter le libellé avec un mangue plus sombre que celui de l'icône —
+ * et obtenir **deux mangues différents à deux millimètres d'écart**. *Une barre
+ * qui teinte sa sélection avec deux couleurs n'a pas une sélection, elle en a
+ * deux.*
+ *
+ * Le jeton est donc UNIQUE, et c'est **la contrainte la plus exigeante des
+ * trois qui le choisit**. L'icône y gagne au passage (7,05:1 là où elle tenait
+ * 3,31:1) — *quand deux usages partagent une couleur, on la calcule sur le plus
+ * strict, jamais sur la moyenne.*
+ */
+export const MANGUE_SELECTION = '#804D00';
+
+/**
  * **LES DEUX ENCRES QUI REPOSENT SUR LE FOND DE LA BARRE D'ONGLETS.**
  *
  * Elles vivaient en dur dans `barre-native.ts` (D147, D109 bis), ce qui les
@@ -73,8 +110,16 @@ export const MANGUE_SOMBRE = '#CC7A00';
  */
 export const ICONE_BARRE_AU_REPOS = { clair: '#60646C', sombre: '#9BA1A8' } as const;
 
-/** L'encre du libellé de l'onglet actif, posée sur le même fond. */
-export const LIBELLE_BARRE_ACTIF = { clair: '#111111', sombre: '#FFFFFF' } as const;
+/**
+ * L'encre du libellé de l'onglet actif, posée sur le même fond.
+ *
+ * **R28 / D285 — ELLE EST MANGUE, et elle ne l'était pas.** Elle valait
+ * `#111111` / `#FFFFFF` : le libellé actif changeait bien (le repos est gris),
+ * mais *un noir un peu plus noir ne se lit pas comme une sélection* — vu à
+ * l'écran. Les deux valeurs passent le seuil du TEXTE : 5,40:1 et 7,95:1 sur le
+ * fond de barre, et une fiche les mesure.
+ */
+export const LIBELLE_BARRE_ACTIF = { clair: MANGUE_SELECTION, sombre: MANGUE } as const;
 
 /** Recopiés de `Colors.light` / `Colors.dark` — les quatre fonds à éprouver. */
 export const FONDS = {

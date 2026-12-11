@@ -46186,6 +46186,127 @@ limite tue se découvre en recette.*
 
 ---
 
+# D284 / D285 — Trois réglages de recette où la mesure a tranché (R26 → R28) — 11/12/2026
+
+## Ce que ce lot corrige
+
+| # | demande | ce qui a été fait |
+|---|---|---|
+| **R26** | « supprimer les articles sur les libellés » du Profil | **cinq** titres de section perdent leur possessif, et une **règle** les tient |
+| **R27** | « l'icône au lancement est trop petite » | 19 % → **31 %** de la largeur, par une paire **calculée** |
+| **R28** | « changer aussi la couleur des libellés » de la barre | un **seul** mangue pour la sélection, choisi par trois contraintes |
+
+## R26 — un titre de section n'est pas une phrase
+
+« Ton nom » parle au membre ; « Identité » nomme une rubrique. Un écran de réglages est une liste
+qu'on **parcourt** : *un titre qui s'adresse au lecteur se lit comme une consigne, et on relit une
+consigne alors qu'on survole une étiquette.* Le reste de l'app suit déjà cette grammaire
+(« Photo », « Sécurité », « Mes données ») — le Profil était l'exception.
+
+Et « Identité » est **plus juste** que « Ton nom » : la section porte le prénom *et* le nom de
+famille. *Un libellé qui ne nomme qu'un des champs qu'il coiffe est faux d'une moitié.*
+
+### Ma propre fiche m'a corrigé
+
+La demande nommait **quatre** libellés. J'ai écrit une fiche qui éprouve la **grammaire** plutôt
+que les quatre chaînes — *une correction de quatre chaînes se défait au premier ajout ; une règle
+tient* — puis j'ai déclaré `public.titre` (« Ton profil public ») hors périmètre, en affirmant que
+l'écran ne le montait pas.
+
+**La règle que je venais d'écrire l'a contredit** : l'écran monte bien `t('public.titre')`.
+
+> *Une règle dont on exempte un cas qu'elle couvre n'est pas une règle, c'est une liste.*
+
+Converti — cinquième libellé du lot — parce que laisser l'écran à moitié converti aurait reproduit
+l'incohérence signalée.
+
+Et une exception qui n'en est pas une : « Retirer ta photo ? » garde son possessif, parce que la
+règle ne porte que sur les `*.titre` de section. *Une règle dont on doit exempter des cas est une
+règle mal cadrée : on cadre, on n'exempte pas.*
+
+## R27 — deux nombres liés par un rapport ne se règlent pas à l'œil
+
+À 76 px sur un écran de 390, le symbole occupait **19 %** de la largeur. *Un logo qui s'excuse ne
+dit pas qu'une application démarre.*
+
+Mais le splash JS doit être la **copie exacte** du splash natif, sinon le logo **saute** à la
+bascule — et une fiche tenait déjà l'écart sous 1 px :
+
+| | cadrage | glyphe rendu |
+|---|---|---|
+| natif, `imageWidth: 120` | PNG cadré 142/240 | **71,0 px** |
+| JS, `TAILLE_SYMBOLE: 74` | SVG cadré 184/192 | **70,9 px** |
+| | | **écart 0,08 px** |
+
+La paire est donc **calculée**, pas choisie. Et la demande disait « au lancement **et non sur les
+autres pages** » : une seconde fiche **compte les porteurs** de la constante — il n'y en a qu'un,
+donc rien ne peut grossir ailleurs. *Une constante qui ne sort pas de son fichier ne peut pas
+grossir ailleurs.*
+
+## R28 — la contrainte qui tranche n'était pas celle que j'attendais
+
+Le libellé actif valait `#111111` / `#FFFFFF`. Il **changeait** (le repos est gris), mais *un noir
+un peu plus noir ne se lit pas comme une sélection.*
+
+D109 bis avait refusé le mangue pour une raison **juste** : un libellé de 10 pt est du **texte**
+(4,5:1) et `MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc. Mais un mangue satisfaisant les deux
+seuils **existe** — et le trouver a demandé **trois** contraintes :
+
+| | contrainte | valeur à battre |
+|---|---|---|
+| ① | le texte (WCAG 1.4.3) | 4,5:1 |
+| ② | le composant (1.4.11), pour l'icône qui partage le jeton | 3:1 |
+| ③ | **la hiérarchie** : battre l'icône au REPOS | **5,94:1** sur blanc |
+
+**Mon premier jet prenait `#995C00`** — le mangue le plus clair qui passe ① (5,40:1). **Une fiche
+existante l'a refusé sur ③** : la destination où l'on se trouve se serait lue **moins bien** que
+celles où l'on ne se trouve pas.
+
+> *Le seuil le plus exigeant n'est pas toujours celui qu'on avait en tête* : ici ce n'est ni 4,5
+> ni 3, c'est un contraste **voisin** qu'il faut battre.
+
+`MANGUE_SELECTION = #804D00` rend **7,05:1** sur blanc et 6,20:1 sur l'élément — avec de la marge
+(`#8C5500` ne passait que de 0,21).
+
+### Un seul jeton, et le commentaire qui le refusait est corrigé
+
+Teinter le libellé d'un mangue plus sombre que l'icône aurait donné **deux mangues à deux
+millimètres d'écart** : *une barre qui teinte sa sélection avec deux couleurs n'a pas une
+sélection, elle en a deux.* L'icône partage donc le jeton — et y gagne (7,05:1 là où elle tenait
+3,31:1). *Quand deux usages partagent une couleur, on la calcule sur le plus strict, jamais sur la
+moyenne.*
+
+Et `barre-native.ts` portait **dix lignes** expliquant pourquoi le libellé « reste noir/blanc ».
+Le raisonnement était juste **pour `MANGUE_SOMBRE`** ; il ne l'est plus. Il est **corrigé**, pas
+laissé :
+
+> *Un commentaire qui explique un refus doit être relu quand le refus tombe : sinon il défend une
+> décision qui n'existe plus.*
+
+C'est le défaut que D281 1E avait nommé côté serveur (« 30 min » là où la constante valait 10),
+ici côté client.
+
+## Et une assertion a encore rougi sur un commentaire
+
+La fiche « un seul mangue » interdisait `MANGUE_SOMBRE` dans `barre-native.ts` — et le module
+**raconte** le refus de D109 bis, donc il NOMME ce jeton. **Onzième fois ce mois-ci** qu'une
+assertion rougit sur le commentaire qui explique pourquoi la chose est absente. *On dépouille la
+source avant de chercher* — et on vérifie en plus que le récit est **à jour**.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **13** → mobile **4 180 → 4 193** (181 suites) |
+| libellés convertis | **5** (quatre demandés + un trouvé par la règle) |
+| couleurs mesurées avant de choisir | **6 candidats**, sur **4 fonds** |
+| commentaires périmés corrigés | **1** (dix lignes dans `barre-native.ts`) |
+| fiches existantes qui m'ont corrigé | **2** (la hiérarchie de contraste, la grammaire des titres) |
+| lignes serveur | **0** |
+| batterie | typecheck **11/11** · tests **181/181** · i18n miroir parfait |
+
+---
+
 # D286 — « Les trois premières lignes », mesurées (R29) — 11/12/2026
 
 ## Ce que ce lot livre
