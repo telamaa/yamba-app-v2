@@ -981,6 +981,93 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > de « Voir ». *Quand une demande semble contredire une décision écrite, chercher si l'écran a
 > déjà un emplacement pour elle avant de modifier la décision.*
 
+## R26 — Les libellés du Profil nomment des sections, pas des phrases
+
+> **Demandé le 11/12/2026, EN RECETTE.** Verbatim : *« Dans profil, supprimer les articles sur
+> les libellés : Ton nom = Identité, Ta date de naissance : Date de naissance, Ou tu es :
+> Localisation, Ta page voyageur : Bio »*
+
+- R26.1 🟡 **PR OUVERTE (D284)** — **Quatre libellés de section perdent leur possessif** :
+
+  | clé | avant | après |
+  |---|---|---|
+  | `identite.titre` | Ton nom | **Identité** |
+  | `naissance.titre` | Ta date de naissance | **Date de naissance** |
+  | `lieu.titre` | Où tu es | **Localisation** |
+  | `voyageur.titre` | Ta page Voyageur | **Bio** |
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① CE N'EST PAS UNE PRÉFÉRENCE DE STYLE, C'EST UN CHANGEMENT DE NATURE.** « Ton nom » est une
+> **phrase adressée au lecteur** ; « Identité » est un **nom de rubrique**. Un écran de réglages
+> est une liste de rubriques qu'on parcourt du regard : *un titre qui s'adresse au lecteur se lit
+> comme une consigne, et on relit une consigne alors qu'on survole une étiquette.* Le reste de
+> l'app suit déjà cette grammaire — « Photo », « Sécurité », « Mes données », « Appareils ».
+>
+> **② ET « IDENTITÉ » EST PLUS JUSTE QUE « TON NOM »** : la section porte le prénom **et** le nom
+> de famille. *Un libellé qui ne nomme qu'un des champs qu'il coiffe est faux d'une moitié.*
+>
+> **③ ⚠️ « BIO » NOMME LA MOITIÉ DE SA SECTION, et je le signale.** Le bloc contient **deux**
+> champs — le **nom affiché** et la **bio** — et son texte d'aide dit « Le nom affiché ET la
+> présentation ». L'appeler « Bio » reproduit donc, dans l'autre sens, le défaut que ② corrige.
+> **J'applique ce qui est demandé** (c'est une décision de produit), et l'alternative tient en un
+> mot : « Page Voyageur », qui perd le possessif et coiffe les deux champs. Dis-moi.
+>
+> **④ DEUX AUTRES POSSESSIFS EXISTENT, et je ne les touche pas sans accord** :
+> `public.titre` = « Ton profil public » (une section) et `photo.retirerTitre` = « Retirer ta
+> photo ? » (une **question de confirmation**, où le possessif est à sa place — on parle bien de
+> SA photo au moment de la retirer). *Un lot qui étend sa portée sans le dire fait relire tout
+> l'écran à celui qui l'avait validé.*
+>
+> **⑤ LA RÈGLE DURABLE EST CE QU'UNE FICHE PEUT TENIR** : aucun titre de section de cet écran ne
+> commence par un possessif. Un libellé ajouté demain dans l'ancienne grammaire rougira — *une
+> correction de quatre chaînes se défait au premier ajout ; une règle tient.*
+>
+> **LIVRÉ, ET MA PROPRE RÈGLE M'A CORRIGÉ SUR LE POINT ④.** J'avais écrit que `public.titre`
+> (« Ton profil public ») était une dette hors périmètre, en affirmant que l'écran ne le montait
+> pas. **Faux** : l'écran monte bien `t('public.titre')`, et la fiche que je venais d'écrire l'a
+> dit. *Une règle dont on exempte un cas qu'elle couvre n'est pas une règle, c'est une liste* — et
+> laisser l'écran à moitié converti aurait reproduit l'incohérence signalée. Il est donc converti
+> en **« Profil public »** : c'est le **cinquième** libellé du lot, et l'utilisateur en est
+> informé.
+
+## R27 — L'icône du lancement est trop petite (11/12/2026, recette)
+
+> Verbatim : *« je trouve l'icone trop petite au lancement de l'app sur mobile. peux tu l'agrandir
+> de façon raisonnable … au lancement page de chargement et non sur les autres pages »*
+
+- R27.1 🟡 **PR OUVERTE (D285)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
+  `imageWidth` 76 → **120** dans `app.json`, et `TAILLE_SYMBOLE` 47 → **74** dans le splash JS.
+  > **LES DEUX NOMBRES SONT LIÉS PAR UN RAPPORT, et une fiche le tenait déjà** : le splash JS doit
+  > être la copie exacte du natif, sinon le logo **saute** à la bascule. Le PNG est cadré à
+  > 142/240, le SVG à 184/192 ; la paire retenue rend 71,0 px et 70,9 px — **0,08 px d'écart**.
+  > *Deux nombres liés par un rapport ne se règlent pas à l'œil : on calcule, puis une fiche garde
+  > le rapport.* Et une seconde fiche **compte les porteurs** de la constante : il n'y en a qu'un,
+  > donc rien ne grossit « sur les autres pages ».
+
+## R28 — Le libellé de l'onglet actif ne change pas de couleur (11/12/2026, recette)
+
+> Verbatim : *« sur la tapbar sur les icones changent de couleur lorsqu'elles sont actives. changer
+> egalement la couleur des libellés »*
+
+- R28.1 🟡 **PR OUVERTE (D285)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
+  partagent **un seul** jeton.
+  > **D109 bis AVAIT REFUSÉ LE MANGUE POUR UNE RAISON JUSTE** : un libellé de 10 pt est du TEXTE
+  > (seuil 4,5:1) et `MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc. Le libellé était donc
+  > `#111111`/`#FFFFFF` — il changeait, mais *un noir un peu plus noir ne se lit pas comme une
+  > sélection.*
+  >
+  > **UN MANGUE SATISFAISANT LES DEUX SEUILS EXISTE**, et le trouver a demandé **trois**
+  > contraintes : le texte (4,5:1), le composant (3:1) pour l'icône qui partage le jeton, et **la
+  > HIÉRARCHIE** — le libellé actif doit battre l'icône au REPOS (5,94:1 sur blanc). **Mon premier
+  > jet prenait `#995C00` (5,40:1), et une fiche EXISTANTE l'a refusé sur la troisième** : la
+  > destination où l'on se trouve se serait lue moins bien que les autres. `#804D00` rend
+  > **7,05:1**. *Le seuil le plus exigeant n'est pas toujours celui qu'on avait en tête.*
+  >
+  > **UN SEUL JETON** : deux mangues à deux millimètres d'écart auraient fait deux sélections au
+  > lieu d'une. Et le commentaire de dix lignes qui défendait l'ancienne décision est **corrigé**,
+  > pas laissé — *un commentaire qui explique un refus doit être relu quand le refus tombe.*
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**

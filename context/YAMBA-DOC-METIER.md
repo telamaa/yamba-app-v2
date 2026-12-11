@@ -19064,3 +19064,57 @@ re-remplis**.
 Aucune règle serveur n'est touchée : la route de mise à jour, le droit de modifier, le refus sur
 réservation active et le fait que publier ne concerne qu'un brouillon existaient tous. **Ce lot
 met le bouton là où la question se pose.**
+
+---
+
+# D284 / D285 — Ce que l'écran dit, et ce qu'il montre (R26 → R28) — 11/12/2026
+
+## Le besoin
+
+Trois remarques de recette, toutes sur la même idée : **l'écran doit se lire d'un coup d'œil.**
+
+1. dans le Profil, les titres de section étaient des **phrases** adressées au membre (« Ton nom »,
+   « Ta date de naissance ») au lieu de noms de rubriques ;
+2. au **lancement**, le symbole de la marque était trop petit ;
+3. dans la **barre d'onglets**, l'icône de l'onglet où l'on se trouve change de couleur — le
+   libellé non.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-284-1** | Un titre de section de réglages est un **nom de rubrique**, jamais une phrase adressée au membre. |
+| **RG-284-2** | Une **question** de confirmation, elle, s'adresse au membre : « Retirer ta photo ? » garde son possessif. |
+| **RG-285-1** | Au lancement, le symbole occupe environ **un tiers** de la largeur de l'écran. |
+| **RG-285-2** | Le symbole du lancement a **exactement** la même taille avant et après le passage de l'écran natif à l'écran de l'application : rien ne doit bouger. |
+| **RG-285-3** | Dans la barre d'onglets, **l'icône ET le libellé** de l'onglet actif portent la couleur de la marque. |
+| **RG-285-4** | Ils portent **la même** couleur de marque. |
+| **RG-285-5** | Le libellé actif reste **plus lisible** que les icônes des onglets où l'on ne se trouve pas. |
+
+## Pourquoi RG-285-5 n'est pas un détail d'esthétique
+
+La barre a trois niveaux de lecture : l'onglet **actif**, les onglets **disponibles**, et le fond.
+Si le libellé actif était moins contrasté que les icônes au repos, **la destination où l'on se
+trouve se lirait moins bien que celles où l'on ne se trouve pas** — la hiérarchie s'inverserait,
+et la barre cesserait de dire où l'on est.
+
+C'est ce qui a écarté le premier mangue essayé : il passait les seuils d'accessibilité, et perdait
+contre les icônes au repos.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| ouvrir le Profil | « Identité », « Date de naissance », « Localisation », « Bio », « Profil public » — aucun « Ton/Ta » |
+| toucher « Retirer la photo » | la question garde son possessif : « Retirer ta photo ? » |
+| lancer l'application | le symbole occupe environ un tiers de la largeur |
+| regarder le passage du lancement à l'application | **le symbole ne bouge pas** |
+| regarder la barre d'onglets | l'icône **et** le libellé de l'onglet actif sont mangue |
+| comparer actif et inactifs | l'onglet actif se lit **plus fort** que les autres |
+| basculer en thème sombre | même règle, mangue vif au lieu du mangue profond |
+
+## Ce qui ne change pas
+
+Aucune règle serveur. Et les seuils d'accessibilité du dépôt sont **inchangés** : ce lot ne les
+assouplit pas, il cherche une couleur qui les satisfait tous — y compris celui que personne n'avait
+formulé comme un seuil, la hiérarchie entre l'actif et le repos.

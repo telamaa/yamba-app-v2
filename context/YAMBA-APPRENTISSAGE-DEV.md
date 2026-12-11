@@ -44090,3 +44090,172 @@ déjà ce geste. *Deux boutons qui font la même chose sous deux noms font doute
 - **Une vérification qui rassure vaut d'être écrite** : `publish: true` n'agit que sur un `DRAFT`,
   donc modifier un trajet en pause ne le remet pas en ligne. *Un enregistrement qui dé-pause en
   silence serait un défaut grave* — une fiche lit le contrôleur plutôt que de l'espérer.
+
+---
+
+# Chapitre D284 / D285 — Quand une fiche existante refuse votre choix (R26 → R28)
+
+Trois réglages visuels, et le fil conducteur est le même : **dans chacun, une contrainte déjà
+écrite dans le dépôt a tranché à ma place.** C'est le chapitre le plus court et peut-être le plus
+utile : il montre à quoi sert un dépôt qui mesure.
+
+## ① Éprouver une grammaire, pas quatre chaînes
+
+La demande : « supprimer les articles sur les libellés », avec quatre paires avant/après. La fiche
+naïve :
+
+```ts
+expect(d.identite.titre).toBe('Identité');   // × 4
+```
+
+Elle protège **ce lot**, et rien de plus : *une correction de quatre chaînes se défait au premier
+ajout ; une règle tient.* Ce qui se teste vraiment est la **grammaire de l'écran** :
+
+```ts
+const POSSESSIFS = { fr: /^(ton|ta|tes|…|où tu)\b/i, en: /^(your|my|where you|…)\b/i };
+
+for (const section of sectionsMontees()) {          // LUES dans l'écran, pas recopiées
+  const titre = String(dico(locale)[section].titre);
+  if (POSSESSIFS[locale].test(titre)) fautifs.push(section);
+}
+expect(fautifs).toEqual([]);
+```
+
+Deux détails portent toute la valeur :
+
+- **`sectionsMontees()` lit l'écran** (`t('xxx.titre')`) au lieu d'une liste recopiée : *une liste
+  parallèle dérive au premier bloc ajouté* ;
+- **le motif vise le DÉBUT** du libellé : « Ce que les autres voient » est juste, et *un balayage
+  qui ramasse trop finit désactivé.*
+
+### Et la règle a trouvé un cinquième libellé
+
+J'avais écrit, dans la fiche, que `public.titre` (« Ton profil public ») était une dette hors
+périmètre — « la demande en nommait quatre » — en affirmant que l'écran ne le montait pas.
+
+**La règle que je venais d'écrire a rougi.** L'écran le monte.
+
+> *Une règle dont on exempte un cas qu'elle couvre n'est pas une règle, c'est une liste.*
+
+Deux conséquences : le libellé est converti (laisser l'écran à moitié converti aurait reproduit
+l'incohérence signalée), et **l'utilisateur en est informé** — étendre la portée d'un lot sans le
+dire fait relire tout l'écran à celui qui l'avait validé.
+
+### Cadrer plutôt qu'exempter
+
+« Retirer ta photo ? » s'adresse au lecteur **à juste titre**. La tentation est une exception dans
+la fiche. Le bon geste est un **cadrage** : la règle ne porte que sur les `*.titre` de section, et
+une question de confirmation n'en est pas un.
+
+> *Une règle dont on doit exempter des cas est une règle mal cadrée : on cadre, on n'exempte pas.*
+
+## ② Deux nombres liés par un rapport
+
+« L'icône du lancement est trop petite. » Un seul nombre semble concerné — `TAILLE_SYMBOLE`. En
+lisant l'en-tête du fichier :
+
+> *« LA TAILLE EST ACCORDÉE AU NATIF, et ce n'est pas un réglage libre : `app.json` affiche
+> `splash-icon.png` à 76 px, mais ce PNG est dessiné dans un carré de 240 dont le Y n'occupe que
+> ~142. »*
+
+Deux nombres, deux cadrages, **une fiche qui tient l'écart sous 1 px** — parce que le splash JS
+prolonge le splash natif et que tout écart fait **sauter** le logo à la bascule. On calcule donc :
+
+```python
+PNG, SVG = 142/240, 184/192
+for natif in (100, 110, 120, 128):
+    js = round(natif*PNG/SVG)
+    print(natif, js, abs(natif*PNG - js*SVG))   # 120 → 74, écart 0,08 px
+```
+
+> *Deux nombres liés par un rapport ne se règlent pas à l'œil : on calcule, puis une fiche garde le
+> rapport.*
+
+Et la demande précisait « au lancement **et non sur les autres pages** ». Ça aussi se teste — en
+**comptant les porteurs** de la constante :
+
+```ts
+const porteurs = fichiers.filter((f) => readFileSync(f, 'utf8').includes('TAILLE_SYMBOLE'));
+expect(porteurs).toEqual(['apps/mobile/src/components/app-splash.tsx']);
+```
+
+*Une constante qui ne sort pas de son fichier ne peut pas grossir ailleurs.*
+
+## ③ La contrainte qui tranche n'est pas toujours celle qu'on cherchait
+
+« Les icônes changent de couleur quand elles sont actives, changer aussi les libellés. »
+
+Le dépôt avait **refusé** ce changement, avec sa raison écrite (D109 bis) : un libellé de 10 pt est
+du **texte** (WCAG 1.4.3, 4,5:1), une icône est un **composant** (1.4.11, 3:1), et le mangue
+assombri ne rend que 3,31:1 sur blanc.
+
+Première démarche : chercher un mangue qui passe 4,5:1.
+
+```
+#CC7A00 → 3,31:1   ✗
+#A66300 → 4,77:1 sur blanc, 4,19:1 sur l'élément   ✗
+#995C00 → 5,40:1 sur blanc, 4,75:1 sur l'élément   ✓
+```
+
+`#995C00`, donc. **Et une fiche existante l'a refusé :**
+
+```ts
+it('le libellé actif est PLUS lisible que l’icône au repos — la hiérarchie tient', () => {
+  expect(contraste(libelleActif(sombre), fond)).toBeGreaterThan(contraste(icôneAuRepos(sombre), fond));
+});
+```
+
+L'icône au repos rend **5,94:1** sur blanc. 5,40 < 5,94 : *la destination où l'on se trouve se
+lirait moins bien que celles où l'on ne se trouve pas.*
+
+> **Le seuil le plus exigeant n'est pas toujours celui qu'on avait en tête.** Ici ce n'était ni
+> 4,5 ni 3, mais un contraste **voisin** qu'il fallait battre — et il n'était écrit dans aucune
+> norme, seulement dans une fiche de ce dépôt.
+
+`#804D00` rend **7,05:1**, avec de la marge (`#8C5500` ne passait que de 0,21).
+
+### Un seul jeton, choisi par le plus strict
+
+Garder `MANGUE_SOMBRE` pour l'icône et `#804D00` pour le libellé aurait donné **deux mangues à
+deux millimètres d'écart**. *Une barre qui teinte sa sélection avec deux couleurs n'a pas une
+sélection, elle en a deux.* Le jeton est unique, et :
+
+> *Quand deux usages partagent une couleur, on la calcule sur le plus strict, jamais sur la
+> moyenne.*
+
+## Piège — un commentaire qui défend une décision morte
+
+`barre-native.ts` portait dix lignes expliquant pourquoi le libellé « reste noir/blanc » : *« deux
+seuils différents donnent deux jetons différents ; les unifier casserait celui des deux qui est le
+plus exigeant »*. Juste **pour `MANGUE_SOMBRE`** ; faux dès qu'un mangue satisfait les deux.
+
+> *Un commentaire qui explique un refus doit être relu quand le refus tombe : sinon il défend une
+> décision qui n'existe plus.*
+
+C'est le défaut que D281 1E avait nommé côté serveur (un commentaire annonçant « 30 min » là où la
+constante valait 10) — **le même mois, l'autre côté du dépôt.** Il est corrigé, pas laissé, et le
+nouveau paragraphe raconte *pourquoi le refus est tombé*.
+
+## Piège — onzième assertion rouge sur un commentaire
+
+La fiche « un seul mangue » interdisait `MANGUE_SOMBRE` dans le module… qui **raconte** son refus
+et le nomme donc. *On vise un usage, jamais une orthographe* — on dépouille la source :
+
+```ts
+const nu = barre.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
+expect(nu).not.toContain('MANGUE_SOMBRE');
+expect(barre).toMatch(/LE LIBELLÉ PARTAGE DÉSORMAIS CE JETON/);   // et le récit est à JOUR
+```
+
+La seconde ligne est l'ajout utile : elle vérifie non seulement que le code est juste, mais que
+**l'histoire écrite à côté l'est aussi.**
+
+## Pour aller plus loin
+
+- **Trois demandes, trois fiches existantes qui ont pesé** : la grammaire des titres (que je
+  venais d'écrire), le rapport des deux splashs (écrit il y a des semaines), la hiérarchie de
+  contraste de la barre (écrite par D109 bis). *Un dépôt qui mesure ne ralentit pas les petits
+  lots : il les empêche d'être faux.*
+- **Aucune des trois corrections n'a touché un seuil d'accessibilité.** Quand une demande semble
+  demander d'assouplir une règle, la bonne question est : *existe-t-il une valeur qui satisfait
+  tout le monde ?* Ici oui, et il a suffi de six candidats et quatre fonds pour la trouver.
