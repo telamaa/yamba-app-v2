@@ -46413,3 +46413,154 @@ Refait avec **quatre** lignes reçues en désordre, il éprouve les deux à la f
 | nombres de pastilles codés en dur | **0** — une fiche l'interdit |
 | lignes serveur | **0** |
 | batterie | typecheck **11/11** · tests **181/181** · i18n miroir parfait |
+
+---
+
+# D288 — Un nom accessible qui promet une page doit nommer celle qu'on atteint (R31) — 11/12/2026
+
+## Le lot en une phrase
+
+La carte de compte de Réglages annonçait **« voir mon profil public »** au lecteur d'écran et
+ouvrait l'écran d'**édition**. Elle lit désormais le **titre de la page qu'elle ouvre**, comme ses
+trois voisines le font depuis D177.
+
+## D'où vient ce point : d'une vérification, pas d'un retour
+
+Pendant la résolution des conflits de #638, j'allais écrire « Profil (avatar → Profil) » dans le
+tableau 🔵 du backlog. En lisant `parametres.tsx` pour confirmer le chemin, il s'est révélé autre
+— c'est la **carte de compte** qui y mène — et le défaut est apparu au passage.
+
+> *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
+> voit pas.*
+
+## Pourquoi personne ne l'avait vu
+
+```tsx
+// apps/mobile/src/components/reglages/carte-de-compte.tsx
+accessibilityLabel={`${nomComplet} — ${action}`}
+```
+
+`action` **n'est jamais affichée**. Ce composant ne s'en sert que pour le nom accessible. Donc :
+
+| qui | ce qu'il perçoit |
+|---|---|
+| membre voyant | touche la carte, arrive sur l'édition — **le comportement voulu** |
+| membre aveugle | s'entend promettre **sa fiche publique** |
+
+> *Un défaut qui ne se voit que par la voix ne se trouve pas en regardant* — et aucune recette
+> faite à l'œil ne l'aurait levé.
+
+## C'est D178 lot 2b qui l'a créé, et sa propre fiche le gardait à côté
+
+Ce lot a changé la destination **pour une bonne raison**, écrite dans le code : la carte menait au
+profil public (`/user/{slug}`), qui n'existe pas pour un membre sans slug — *une page qui montre
+ce qu'on est, là où on venait changer ce qu'on est*. Il a écrit une fiche pour garder ce
+changement :
+
+```ts
+it('la carte de compte mène au PROFIL, et sans condition (D178 lot 2b)', () => {
+  expect(PAGE_NUE).toContain("router.push('/profil')");
+  expect(PAGE_NUE).not.toContain('router.push(`/user/${slug}`)');
+});
+```
+
+Le nom périmé est **trois lignes au-dessus**, dans le même appel. La fiche ne le regarde pas.
+
+> *Une fiche écrite pour garder un changement garde ce qu'on a changé, jamais ce qu'on a oublié de
+> changer.*
+
+## La mesure avant le code, et elle a réduit le lot
+
+| balayage | ce qu'il compte | résultat |
+|---|---|---|
+| ① | fichiers du mobile portant un nom accessible | **73** |
+| ② | ceux qui en portent un **et** naviguent | **28** |
+| ③ | ceux dont un nom promet d'aller voir quelque chose, par un `t()` **sur la même ligne** | **2**, tous deux corrects |
+| ④ | une chaîne de l'appelant dont le **seul** usage est le nom accessible, à côté du geste | **4** composants, dont **1** nomme une destination |
+
+**Le balayage ③ ne trouve pas le défaut, et c'est ce qui dit où il est** : le nom n'est pas écrit
+sur la ligne qui navigue, il est **assemblé dans un autre fichier** à partir d'une propriété.
+
+> *La promesse et la destination vivaient dans deux fichiers, donc aucun fichier lu seul ne
+> pouvait les contredire.*
+
+Et **balayer les 28 serait un faux positif de masse** : la plupart de ces noms décrivent un
+contrôle (« Retour », « Fermer », « Afficher le mot de passe »), pas une page. *Un faux positif
+coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110). La question « ce nom promet-il
+une page ? » ne se répond pas par une expression régulière — d'où la dette **R31.2** : la recette
+au lecteur d'écran, jamais jouée sur ce dépôt.
+
+## La correction n'est pas la chaîne, c'est sa source
+
+Réécrire « voir mon profil public » en « modifier mon profil » remettrait **une recopie** là où
+`parametres.tsx` édicte lui-même, **deux fois** :
+
+> *« la rangée LIT le titre de sa page (D177), elle ne le recopie pas »*
+
+— ce que font déjà ses rangées « Clés d'accès », « Aide » et « Mes données ». La carte était la
+**seule porte de cet écran** à ne pas le faire.
+
+```tsx
+// AVANT                                  // APRÈS
+action={t('parametres.carteAction')}      titreDeLaDestination={tprofil('titre')}
+```
+
+Et la clé `tabs.parametres.carteAction` **disparaît des deux dictionnaires** : *une clé que plus
+personne ne lit est une invitation à la relire de travers* — le site en portait 146 dans ce cas.
+
+### La prop change de nom, et c'est le cœur du lot
+
+`action: string` acceptait n'importe quelle phrase. C'est ce qui a permis à une promesse de
+survivre à sa destination. Elle devient **`titreDeLaDestination`**, et son commentaire dit la
+règle.
+
+> *Un nom qui n'exige rien se remplit de n'importe quoi.* On rend l'usage fautif difficile à
+> **écrire** plutôt que facile à **détecter** — la forme de D105 (le `BackButton` n'expose aucune
+> prop `size`) et de D110 (le littéral n'existe plus que dans son module).
+
+## La fiche confronte une RELATION, pas une chaîne
+
+Elle ne cherche ni « Profil » ni une clé en dur. Elle lit le couple
+(`titreDeLaDestination`, `router.push`) **dans le même appel**, puis va chercher **dans l'écran de
+destination** quelle clé y sert de titre, et exige que ce soit la même.
+
+> *Une fiche qui épingle une chaîne meurt à la prochaine traduction ; une fiche qui épingle une
+> relation survit.*
+
+## Deux restes du même oubli, dans le même fichier
+
+L'en-tête de `carte-de-compte.tsx` décrivait encore la condition supprimée par D178 lot 2b
+(« sans slug, la carte se rend en `View` »), alors que la fiche de ce même lot écrit que *« une
+porte conditionnelle devient inconditionnelle quand sa destination cesse de l'être »*.
+
+> **Un lot qui change une destination relit tout ce qui la nomme, le code comme la prose.**
+
+## Un contre-essai a trouvé un trou dans mes propres fiches
+
+Effacer la destination du nom accessible — `accessibilityLabel={nomComplet}` — ne faisait rougir
+**aucune** fiche. Je gardais la **justesse** de la promesse sans garder son **existence**, alors
+que c'est le travail même du composant, écrit dans son en-tête : *un chevron se voit mais ne
+s'entend pas.*
+
+> *Une fiche qui vérifie qu'une information est juste ne vérifie pas qu'elle est là.*
+
+## Et une borne de fiche a bougé, avec sa raison
+
+`lignes-autonomes.spec.ts` listait `carteAction` parmi ses minuscules délibérées, et exigeait au
+moins **cinq** exceptions pour ne pas être un balayage vide. La clé supprimée, la liste tombe à
+quatre.
+
+Le plancher passe à 4 **avec sa raison écrite** : *une dette remboursée fait rougir son compteur,
+et la fiche change alors de chiffre en disant pourquoi — jamais en silence* (D129). Baisser une
+borne sans sa raison serait l'inverse : une fiche qu'on désarme.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+4** → mobile **4 231 → 4 235** (182 suites) |
+| contre-essais | **11**, dont **1** qui a trouvé un trou dans mes fiches |
+| fiches resserrées après contre-essai | **1** |
+| clés i18n supprimées | **2** (fr + en), et l'exception qui les citait |
+| lignes de serveur | **0** |
+| batterie | typecheck **11/11** · mobile **182/182** · i18n miroir parfait |

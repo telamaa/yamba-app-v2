@@ -15,7 +15,7 @@
  *     les engagements de la charte) ;
  *   · des UNITÉS (« kg »), des SUBSTITUTS (« prenom@email.com »), des
  *     CONNECTEURS (« ou », « dès ») ;
- *   · et un nom accessible qui se recolle (« <nom> — voir mon profil public »).
+ *   · et des noms accessibles qui se recollent à autre chose.
  *
  * *Un faux positif coûte autant qu'un trou, parce qu'on finit par l'éteindre*
  * (D110). **Le défaut n'est donc pas systémique : il tient en trois chaînes**,
@@ -77,13 +77,20 @@ const FRAGMENTS: ReadonlyArray<{
     cle: 'waitingIn',
     raison: 'se colle à une échéance dans une phrase d’attente (« … sous 3 h »), pas une ligne à lui',
   },
-  {
-    domaine: 'tabs',
-    bloc: 'parametres',
-    cle: 'carteAction',
-    raison: 'nom accessible recollé par la carte de compte : « <nom> — voir mon profil public »',
-  },
 ];
+
+/**
+ * **UNE EXCEPTION EST PARTIE AVEC SON OBJET (R31, D288).**
+ *
+ * `tabs.parametres.carteAction` figurait ici — « nom accessible recollé par la
+ * carte de compte : *<nom> — voir mon profil public* ». La clé **n'existe plus** :
+ * la carte lit désormais le titre de l'écran qu'elle ouvre, parce que le libellé
+ * recopié avait survécu à sa destination.
+ *
+ * *Une exception qui survit à son objet devient un mensonge* (A224 lot 5) — et
+ * c'est pourquoi la fiche ci-dessous exige que chaque clé citée EXISTE encore :
+ * la retirer de la liste était obligatoire, pas optionnel.
+ */
 
 describe('les trois lignes autonomes prennent la capitale', () => {
   it.each(['fr', 'en'] as const)('%s : chacune commence par une majuscule', (langue) => {
@@ -109,7 +116,20 @@ describe('les trois lignes autonomes prennent la capitale', () => {
 
 describe('les fragments RESTENT en minuscule, chacun avec sa raison', () => {
   it('la liste n’est pas vide, et chaque raison est écrite', () => {
-    expect(FRAGMENTS.length).toBeGreaterThanOrEqual(5);
+    /**
+     * **CE PLANCHER EST PASSÉ DE 5 À 4 LE 11/12, ET SA RAISON EST ÉCRITE.**
+     *
+     * Il garde une seule chose : *un balayage qui ne balaie rien est vert pour
+     * la pire raison* (A224 lot 5). Il ne garde PAS un nombre d'exceptions —
+     * R31 (D288) a **supprimé** la clé `tabs.parametres.carteAction`, donc son
+     * entrée devait partir, et la fiche qui exige que chaque clé citée existe
+     * encore l'imposait.
+     *
+     * *Une dette remboursée fait rougir son compteur, et la fiche change alors
+     * de CHIFFRE en disant pourquoi — jamais en silence* (D129). Baisser une
+     * borne sans sa raison serait l'inverse : une fiche qu'on désarme.
+     */
+    expect(FRAGMENTS.length).toBeGreaterThanOrEqual(4);
     for (const { raison } of FRAGMENTS) {
       expect(raison.length).toBeGreaterThan(20);
     }

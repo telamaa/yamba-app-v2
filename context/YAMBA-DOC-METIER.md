@@ -19226,3 +19226,49 @@ la mise en page ce qu'elle a réellement fait, au lieu de supposer un nombre.
 
 Aucune règle serveur, et aucune famille n'est cachée au sens du produit : **tout reste accessible
 en un geste**, et le bouton dit combien il en reste — ce que « voir plus » ne disait pas.
+
+---
+
+# D288 — Ce qu'une porte promet, et où elle mène (R31) — 11/12/2026
+
+## Le besoin
+
+Un membre qui n'y voit pas doit savoir **où mène ce qu'il touche**. La carte de compte de Réglages
+lui annonçait « voir mon profil public » et l'emmenait sur l'écran de **modification** de son
+profil.
+
+Pour un membre voyant, rien n'était faux : la chaîne ne s'affiche pas. **Le défaut n'existait que
+par la voix.**
+
+## Les règles
+
+- **RG-R31-1** — Une porte qui mène à un écran **nomme cet écran** par son titre, et ce titre est
+  **lu dans l'écran d'arrivée**, jamais recopié. *Un libellé de destination recopié survit à sa
+  destination.*
+- **RG-R31-2** — Un chevron, une flèche, une carte pressable **disent au lecteur d'écran** où ils
+  mènent : *ce qui est implicite à l'œil doit être explicite à l'oreille.*
+- **RG-R31-3** — Un libellé qui décrit une destination ne décrit **pas** un geste (« voir »,
+  « modifier ») quand l'écran d'arrivée en permet plusieurs : le titre de l'écran suffit, et il
+  reste vrai quand l'écran change.
+
+## Ce qui ne change pas
+
+- **le comportement visible** : la carte menait déjà à l'écran Profil, et y mène toujours ;
+- le profil **public** reste atteignable, depuis le Profil, à sa place — *on regarde ce que les
+  autres voient après avoir modifié* ;
+- **aucune règle métier**, **aucune ligne de serveur**.
+
+## Ce qui reste à faire, et qui est écrit
+
+- **R31.2** — la **recette au lecteur d'écran** n'a jamais été jouée sur ce dépôt. La question
+  « ce nom promet-il une page ? » n'est pas décidable par un balayage : *une classe de défaut
+  qu'on ne peut pas balayer se recette, ou elle ne se trouve pas.*
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | VoiceOver actif, toucher la carte de compte de Réglages | il annonce **« <nom> — Profil »**, et l'écran Profil s'ouvre |
+| 2 | le même geste en anglais | **« <name> — Profile »** |
+| 3 | à l'œil, sans lecteur d'écran | **rien ne change** : la carte montre nom, adresse, chevron |
+| 4 | renommer le titre de l'écran Profil | la carte l'annonce **aussitôt**, sans toucher à Réglages |

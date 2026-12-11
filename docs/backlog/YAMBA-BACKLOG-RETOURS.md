@@ -1237,7 +1237,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
 > voit pas.* C'est la deuxième fois dans la même session : quatre chemins devinés, trois faux.
 
-- R31.1 🟡 **À FAIRE** — **Le nom accessible de la carte de compte annonce « voir mon profil
+- R31.1 🔵 **LIVRÉ (D288)** — **Le nom accessible de la carte de compte annonce « voir mon profil
   public », et le geste ouvre l'écran d'ÉDITION.** `parametres.tsx` passe
   `action={t('parametres.carteAction')}` — *« voir mon profil public »* — tandis que
   `onPressAction` pousse `/profil`. **D178 lot 2b a changé la destination et laissé le nom**, son
@@ -1286,6 +1286,37 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > et l'absence de `/user/${slug}`, trois lignes sous le nom périmé, et ne le regarde pas. *Une
 > fiche écrite pour garder un changement garde ce qu'on a changé, jamais ce qu'on a oublié de
 > changer.*
+
+> **LIVRÉ le 11/12/2026 (D288).** mobile **4 231 → 4 235 fiches (182 suites)**, **11
+> contre-essais**, **zéro ligne serveur**, **zéro règle métier touchée**.
+>
+> | | |
+> |---|---|
+> | iOS | 🔵 livré, **non vu en recette** — et il faut VoiceOver pour le voir |
+> | Android | 🔵 livré, **non vu en recette** |
+> | Web | ➖ hors sujet : la carte de compte est un écran natif |
+> | Backend | ✅ rien à faire |
+> | PR | 🟡 **ouverte** |
+> | Tests | ✅ 4 fiches + 11 contre-essais · typecheck 11/11 · i18n miroir parfait |
+> | Reste à faire | la **recette au lecteur d'écran** : activer VoiceOver, toucher la carte, entendre « <nom> — Profil » |
+>
+> **DEUX RESTES DU MÊME OUBLI, et le second n'était pas dans la demande.** L'en-tête de
+> `carte-de-compte.tsx` décrivait encore la condition supprimée par D178 lot 2b (« sans slug, la
+> carte se rend en `View` »), alors que la fiche de ce même lot écrit que *« une porte
+> conditionnelle devient inconditionnelle quand sa destination cesse de l'être »*. **Un lot qui
+> change une destination relit tout ce qui la nomme, le code comme la prose.**
+>
+> **ET UN CONTRE-ESSAI A TROUVÉ UN TROU DANS MES PROPRES FICHES** : effacer la destination du nom
+> accessible ne faisait rougir personne. Je gardais la JUSTESSE de la promesse sans garder son
+> EXISTENCE — alors que c'est le travail même de ce composant. *Une fiche qui vérifie qu'une
+> information est juste ne vérifie pas qu'elle est là.* Deuxième lot d'affilée où un contre-essai
+> muet accuse une fiche et non le code : la discipline n'est donc pas « injecter et voir du
+> rouge » mais **« si rien ne rougit, demander laquelle des deux a tort »**.
+>
+> **UNE BORNE DE FICHE A BOUGÉ, AVEC SA RAISON** : `lignes-autonomes.spec.ts` exigeait cinq
+> minuscules délibérées, la clé supprimée en laisse quatre. Le plancher passe à 4 **et la fiche
+> dit pourquoi** — *une dette remboursée fait rougir son compteur, et la fiche change alors de
+> chiffre en disant pourquoi, jamais en silence* (D129).
 
 - R31.2 ⛔ **DETTE INSCRITE** — **la recette au LECTEUR D'ÉCRAN n'a jamais été jouée sur ce
   dépôt**, et c'est le seul moyen de trouver les suivants : la question « ce nom promet-il une
@@ -1338,6 +1369,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R26** libellés du Profil | **avatar (en tête) → Réglages → toucher la CARTE DE COMPTE en haut** (prénom, nom, e-mail) | **Identité · Date de naissance · Localisation · Bio**, plus aucun possessif — et *« Ta page voyageur »* est devenue **Bio** |
 | **R27** l'icône du lancement | **fermer l'app complètement, puis la rouvrir** | le symbole occupe **31 %** de la largeur, contre 19 % avant. ⚠️ **ne se voit qu'au démarrage à froid** : un retour depuis l'arrière-plan ne rejoue pas l'écran de chargement |
 | **R28** libellé actif de la barre | **barre d'onglets**, en thème **clair ET sombre** | le libellé de l'onglet courant est **mangue**, comme son icône, et les deux partagent un seul jeton |
+| **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 
 ## R19 — Audit et correction des e-mails transactionnels
 
