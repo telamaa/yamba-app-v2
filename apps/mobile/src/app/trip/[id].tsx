@@ -52,7 +52,15 @@ import { MANGO } from '@/lib/charte-de-couleurs';
 import { addTripFavorite, removeTripFavorite } from '@/lib/api/favorite.api';
 import { oublierLEcart, poserLEcart, useFavori } from '@/lib/favoris-state'; // D148 1A
 import { estMonPropreTrajet } from '@/lib/mon-propre-trajet'; // D148 1C
-import { getPublicTrip, type PublicTrip, type TripLocationPoint } from '@/lib/api/trip.api';
+import {
+  getMonTrajet,
+  getPublicTrip,
+  type PublicTrip,
+  type TrajetDuProprietaire,
+  type TripLocationPoint,
+} from '@/lib/api/trip.api';
+import { remplacerLeBrouillon } from '@/lib/publish-draft';
+import { jePeuxModifier, repriseDuTrajet } from '@/lib/publish-reverse';
 import { DEFAULT_LOCATION_ICON, LOCATION_ICONS } from '@/lib/location-format';
 import {
   estimateShipperTotalCents,
@@ -1023,6 +1031,53 @@ function BottomBar({
   const bloqueParMoi = trip.blockedByMe === true;
   const slugDuVoyageur = trip.tripper?.publicSlug ?? null;
 
+  /**
+   * **R25.2 / D282 — LA VUE PROPRIÉTAIRE, lue UNIQUEMENT si c'est mon trajet.**
+   *
+   * La fiche lit `GET /trips/:id/public`, qui ne porte pas `allowedActions` :
+   * elle sait « c'est mon trajet » et pas « puis-je le modifier ». Cet appel
+   * rapporte les deux choses dont le bouton a besoin — le DROIT (la machine à
+   * états du serveur) et les DONNÉES à présaisir, dans la projection que le
+   * mapper inverse sait déjà relire.
+   *
+   * `null` tant qu'on ne sait pas : *« rien » et « on ne sait pas » ne sont pas
+   * le même « rien »* (D156). Le bouton n'apparaît donc pas avant la réponse,
+   * plutôt que d'apparaître et de se révéler menteur.
+   */
+  const [monTrajetServeur, setMonTrajetServeur] = useState<TrajetDuProprietaire | null>(null);
+
+  useEffect(() => {
+    if (!monTrajet) return;
+    let vivant = true;
+    void (async () => {
+      try {
+        const relu = await getMonTrajet(trip.id);
+        if (vivant) setMonTrajetServeur(relu);
+      } catch {
+        // Un échec ne doit pas abîmer la fiche : elle se lit sans ce bloc.
+        // *Un écran qui tombe parce qu'une option n'a pas pu charger punit le
+        // lecteur pour un bouton qu'il n'avait pas demandé.*
+      }
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [monTrajet, trip.id]);
+
+  const jePeuxLeModifier = jePeuxModifier(monTrajetServeur);
+
+  /**
+   * **Le geste : poser le brouillon relu, puis pousser le tunnel.** La règle
+   * pure décide (quoi poser, où aller), l'écran agit — la forme de
+   * `gesteDuParcoursVoyageur` (D275) et de `gesteDuBouton` (D279).
+   */
+  const gerer = useCallback(() => {
+    if (monTrajetServeur === null) return;
+    const reprise = repriseDuTrajet(monTrajetServeur);
+    remplacerLeBrouillon(reprise.brouillon);
+    router.push(reprise.route);
+  }, [monTrajetServeur]);
+
   const perKgCents =
     trip.pricePerKgCents != null && trip.pricePerKgCents > 0 ? trip.pricePerKgCents : null;
 
@@ -1128,11 +1183,30 @@ function BottomBar({
               {t('owner.subtitle')}
             </ThemedText>
           </View>
-          <BoutonPrincipal
-            libelle={t('owner.manage')}
-            onPressAction={() => router.push('/trips/mine')}
-            style={styles.bottomLarge}
-          />
+          {/* **R25.1 → R25.3 / D282.** Trois changements, et le troisième est
+              une règle SERVEUR qu'on reflète :
+
+              ① le libellé devient « Gérer » : le titre juste au-dessus dit déjà
+                 « C'est ton trajet », et *un libellé qui répète son contexte
+                 vole la place de ce qu'il pourrait dire* ;
+              ② il mène au TUNNEL, présaisi, au lieu de `/trips/mine` — *un
+                 bouton posé sur une fiche qui renvoie à la liste d'où l'on
+                 vient fait reculer d'un écran pour avancer d'un geste* ;
+              ③ il n'apparaît que si le serveur autorise `edit`. Un trajet
+                 RÉSERVÉ est intouchable (pattern BlaBlaCar strict), et le refus
+                 tomberait après dix écrans re-remplis. L'écran DIT pourquoi
+                 plutôt que de promettre. */}
+          {jePeuxLeModifier ? (
+            <BoutonPrincipal
+              libelle={t('owner.manage')}
+              onPressAction={gerer}
+              style={styles.bottomLarge}
+            />
+          ) : monTrajetServeur !== null ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.bottomLarge} numberOfLines={2}>
+              {t('owner.reserved')}
+            </ThemedText>
+          ) : null}
         </View>
       ) : (
         /* La promesse d'A213 est tenue : la pastille grise « Bientôt

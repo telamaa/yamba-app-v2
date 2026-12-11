@@ -43910,3 +43910,183 @@ fiche **constate le commentaire périmé** — elle rougira le jour de sa correc
 - **Le balayage des écrans sudo a parlé pour la deuxième fois de suite**, et différemment : sur
   D279 il avait trouvé une règle recopiée, ici seulement un écran de plus. *Une dette qui compte
   ne dit pas seulement qu'on l'aggrave : elle dit aussi quand on a arrêté de l'aggraver.*
+
+---
+
+# Chapitre D282 — Chercher avant d'écrire, compter avant d'affirmer (R25)
+
+Ce chapitre est court parce que le lot l'est, et il porte deux habitudes qui font la différence
+entre une journée et une semaine : **chercher si la fonction existe déjà sous un autre nom**, et
+**compter au lieu de relire**.
+
+## Étape 1 — l'inventaire, avant la première ligne
+
+La demande ressemblait à un gros morceau : « rediriger vers la page de création **en mode
+modification**, toutes données présaisies ». Dix écrans d'assistant, un mapper inverse, un
+endpoint de mise à jour.
+
+Cinq `grep` plus tard :
+
+```sh
+grep -nE 'router\.(put|patch)\(' apps/trip-service/src/routes/*.ts
+# → router.put("/:id", isAuthenticated, updateTrip)      ← la route existe
+
+grep -rn "useUpdateTrip" apps/user-ui/src
+# → CreateTripWizard.tsx                                  ← le SITE a déjà le mode modification
+
+grep -rn "brouillonDepuisLeTrajet" apps/mobile/src
+# → publish-reverse.ts + 2 appelants + sa fiche            ← le MOBILE a déjà le mapper inverse
+
+grep -n "draft.tripId" apps/mobile/src/app/publish-trip/review.tsx
+# → draft.tripId === null ? publierLeTrajet : publierLeBrouillon   ← le choix est déjà branché
+```
+
+**Tout existait.** Le lot n'était pas une fonction, c'était un **câblage** — et il n'a coûté
+aucune ligne serveur.
+
+> *Avant d'écrire un parcours, on cherche s'il existe déjà sous un autre nom.*
+
+## Étape 2 — chercher le défaut qui coûterait des DONNÉES
+
+Dans un lot de câblage, un seul défaut coûte autre chose qu'un écran :
+
+```ts
+draft.tripId === null
+  ? await publierLeTrajet(corps)      // POST  → crée
+  : await publierLeBrouillon(draft.tripId, corps);  // PUT → met à jour
+```
+
+Si le mapper inverse perdait l'id, « modifier mon trajet » deviendrait « **en publier un
+second** », et le Voyageur aurait deux annonces du même voyage. On le vérifie **avant** de
+câbler :
+
+```ts
+// publish-reverse.ts
+tripId: texteOuNull(trajet.id),
+```
+
+…et on l'épingle, en première fiche du lot. **La règle de méthode** : dans un lot de câblage,
+chercher d'abord ce qui, en cas d'erreur, laisse une trace **dans la base** plutôt qu'à l'écran.
+
+## Technique — une fonction pure qui DÉCIDE, un écran qui AGIT
+
+Ma décision annonçait `reprendreLeTrajet(trajet)` : poser le brouillon, pousser la route.
+**Impossible** — `publish-reverse.ts` est pur (frontière A223, il a sa fiche), et agir demanderait
+le magasin de brouillon et `expo-router`.
+
+> *Une extraction qui fait franchir une frontière à son module d'accueil n'est pas une
+> extraction, c'est un déménagement.*
+
+La forme qui marche est celle que ce dépôt emploie partout :
+
+```ts
+export const ROUTE_DU_TUNNEL = '/publish-trip';
+
+export function repriseDuTrajet(trajet: TrajetRelu): { brouillon: PublishDraft; route: typeof ROUTE_DU_TUNNEL } {
+  return { brouillon: brouillonDepuisLeTrajet(trajet), route: ROUTE_DU_TUNNEL };
+}
+```
+
+```tsx
+const reprise = repriseDuTrajet(monTrajetServeur);
+remplacerLeBrouillon(reprise.brouillon);
+router.push(reprise.route);
+```
+
+Deux lignes recopiées, **une décision à un seul domicile**, et le tout éprouvable. C'est
+`gesteDuParcoursVoyageur` (D275), `gesteDuBouton` (D279), `suiteDeLExport` (D279) — **le même
+patron**, et il vaut d'être reconnu : quand une extraction bute sur une frontière, on extrait la
+**question**, pas l'**action**.
+
+Une fiche tient la frontière, parce qu'un `import` suffit à la franchir sans bruit :
+
+```ts
+expect(s).not.toContain('expo-router');
+expect(s).not.toContain('remplacerLeBrouillon');
+```
+
+## Technique — le front reflète, et il faut parfois un appel de plus pour ça
+
+La fiche du trajet lit `GET /trips/:id/public` : la vue publique, **sans** `allowedActions`. Elle
+savait « c'est mon trajet », pas « puis-je le modifier ». Trois options :
+
+| option | pourquoi non / oui |
+|---|---|
+| afficher le bouton et laisser le serveur refuser | **non** : le refus tombe après **dix écrans re-remplis** |
+| déduire du statut (`PUBLISHED` → modifiable) | **non** : faux dès qu'il y a une réservation |
+| lire la vue PROPRIÉTAIRE quand c'est mon trajet | **oui** : un appel de plus, et il rapporte **deux** choses |
+
+Le troisième choix est bon pour une raison qu'on ne voit qu'en lisant le serveur : `GET /trips/:id`
+et `GET /trips/my` partagent la **même projection** (`toOwnerTrip`), donc la réponse est exactement
+la forme que le mapper inverse sait déjà relire. **Le droit et les données arrivent ensemble.**
+
+```tsx
+useEffect(() => {
+  if (!monTrajet) return;          // ① jamais pour les visiteurs
+  let vivant = true;               // ② pas d'état posé après démontage
+  void (async () => {
+    try { const relu = await getMonTrajet(trip.id); if (vivant) setMonTrajetServeur(relu); }
+    catch { /* ③ un échec n'abîme pas la fiche */ }
+  })();
+  return () => { vivant = false; };
+}, [monTrajet, trip.id]);
+```
+
+Les trois gardes ont chacun leur contre-essai, et le troisième a une raison à l'écran : *un écran
+qui tombe parce qu'une option n'a pas pu charger punit le lecteur pour un bouton qu'il n'avait pas
+demandé.*
+
+## Piège — « trois appelants » était vrai du geste, faux de la route
+
+Ma fiche a d'abord interdit `router.push('/publish-trip')` dans la liste. **Elle a rougi** — sur
+le CTA de l'état vide, qui ouvre le tunnel **vierge** : un geste légitime, sans brouillon à
+relire. En comptant pour de vrai :
+
+```sh
+grep -rn "'/publish-trip'" apps/mobile/src | grep -v '\.spec\.'
+# 9 lignes : 6 ouvertures, 2 retours dans le tunnel (dismissTo), 1 la constante
+```
+
+Puis la fiche a dit **« huit »** quand il y en avait **neuf** : j'avais relu « le seuil ×3 » là où
+il en porte **quatre**.
+
+> *Un total écrit avant d'être compté est faux une fois sur deux : on compte la liste, on ne lit
+> pas le total* (D164).
+
+**Et la décision de ne PAS convertir les huit autres est volontaire** : une conversion partielle
+installerait **deux conventions au lieu d'une**, et deux des huit sont dans les écrans du tunnel
+lui-même. La dette est donc **comptée par une fiche** qui rougira au dixième littéral — *une dette
+comptée se rembourse ; une dette promise s'oublie.*
+
+## Technique — ajouter un bouton sans casser une règle écrite
+
+`actionMiseEnAvant` porte sa règle dans son commentaire : *« UNE action par carte, et c'est
+délibéré : une liste n'est pas un tableau de bord. »* La demande voulait un bouton de plus sur les
+trajets actifs.
+
+**On ne touche pas la règle** : l'écran a déjà une grammaire à deux niveaux — une action mise en
+avant, puis des actions secondes (« Voir », annuler, supprimer). « Gérer » entre dans le second
+niveau. Une fiche le vérifie **des deux côtés** :
+
+```ts
+// la règle n'a pas bougé
+expect(corpsDeActionMiseEnAvant).not.toContain('offreDeGestion');
+// et le bouton n'est pas `principal`
+expect(blocDuBouton).not.toContain('principal');
+```
+
+> Quand une demande semble contredire une décision écrite, **chercher si l'écran a déjà un
+> emplacement pour elle** avant de modifier la décision.
+
+Et un cas à exclure explicitement : **jamais sur un brouillon**, parce que « Continuer » *est*
+déjà ce geste. *Deux boutons qui font la même chose sous deux noms font douter des deux.*
+
+## Pour aller plus loin
+
+- **Une règle métier a été signalée et non modifiée** : un trajet réservé est intouchable
+  (`TRIP_NOT_EDITABLE`). La demande disait « le bouton aussi sur les trajets actifs » ; il y est,
+  **sauf quand une réservation existe**, et l'écran dit alors la cause et la sortie. La consigne
+  permanente du dépôt est explicite : *on ne modifie pas une règle métier sans le signaler.*
+- **Une vérification qui rassure vaut d'être écrite** : `publish: true` n'agit que sur un `DRAFT`,
+  donc modifier un trajet en pause ne le remet pas en ligne. *Un enregistrement qui dé-pause en
+  silence serait un défaut grave* — une fiche lit le contrôleur plutôt que de l'espérer.

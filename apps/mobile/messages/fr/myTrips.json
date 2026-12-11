@@ -27,7 +27,8 @@
     "restaurer": "Restaurer",
     "supprimer": "Supprimer",
     "annuler": "Annuler le trajet",
-    "voir": "Voir l'annonce"
+    "voir": "Voir l'annonce",
+    "gerer": "Gérer"
   },
   "confirmCancelTitle": "Annuler ce trajet ?",
   "confirmCancelBody": "Il disparaît de la recherche. Les Expéditeurs qui l'avaient repéré ne le trouveront plus.",

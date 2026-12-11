@@ -162,6 +162,7 @@
   "owner": {
     "title": "This is your trip",
     "subtitle": "Senders see this page exactly like this.",
-    "manage": "Manage my trip"
+    "manage": "Manage",
+    "reserved": "This trip has an active booking: it can no longer be edited. Cancel the booking first if you need to change it."
   }
 }

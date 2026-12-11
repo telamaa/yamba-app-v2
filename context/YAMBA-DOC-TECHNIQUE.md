@@ -45874,3 +45874,153 @@ Les trois fiches sont corrigées, et les trois contre-essais rejoués **rougisse
 > huitième trouvé après coup : **R24.1** (D276), **R24.2** (D277), **R24.5** (D279),
 > **R24.6** (D280), **R24.7** (D281), **R24.8** (D278) — et **R24.3 / R24.4 ⛔**, qui demandent un
 > module natif WebAuthn, un build de développement et un domaine.
+
+---
+
+# D282 — « Gérer » un trajet, et le modifier vraiment (R25) — 11/12/2026
+
+## Ce que ce lot livre
+
+Trois choses demandées en recette, sur iPhone :
+
+1. le bouton de la fiche du trajet s'appelle **« Gérer »** (il disait « Gérer mon trajet ») ;
+2. il ouvre **l'assistant de publication en mode modification, tout présaisi** — il menait à
+   `/trips/mine`, c'est-à-dire **à la liste d'où l'on vient** ;
+3. « Gérer » apparaît aussi **sur les trajets actifs**, dans la liste, en **action seconde**.
+
+## Le défaut était un câblage, pas une fonction manquante
+
+Avant d'écrire une ligne, l'inventaire :
+
+| ce qu'il fallait | ce qui existait déjà |
+|---|---|
+| une route de mise à jour | `PUT /trips/:id` (`updateTrip`), montée depuis longtemps |
+| un mode modification | le **site** l'a : `?edit=<id>` → `mapTripToDraft` → `useUpdateTrip` |
+| un mapper trajet → brouillon | **le mobile l'a** : `lib/publish-reverse.ts`, avec sa fiche |
+| l'envoi en modification | `publierLeBrouillon` = `PUT` + `publish: true` |
+| le choix créer / mettre à jour | **déjà branché** : `review.tsx` teste `draft.tripId` |
+
+> *Avant d'écrire un parcours, on cherche s'il existe déjà sous un autre nom.*
+
+C'est ce qui distingue ce lot d'une semaine de travail. **Zéro ligne serveur.**
+
+## Le défaut qui aurait coûté des données, et pourquoi il n'arrive pas
+
+`review.tsx` envoie un `POST` quand `draft.tripId` est `null`. Un mapper qui perdrait l'id
+transformerait « modifier mon trajet » en « **en publier un second** », et le Voyageur se
+retrouverait avec deux annonces du même voyage.
+
+`brouillonDepuisLeTrajet` porte bien `tripId: texteOuNull(trajet.id)` — vérifié avant de câbler,
+et **épinglé par la première fiche du lot** : c'est le seul défaut de R25 qui coûterait autre
+chose qu'un écran.
+
+## Ce qui manquait vraiment : la fiche ne savait pas ce qu'elle pouvait promettre
+
+La fiche du trajet lit `GET /trips/:id/public` — la vue que **tout le monde** voit, qui ne porte
+pas `allowedActions`. Elle savait donc « c'est mon trajet » (en comparant deux identifiants) mais
+pas « puis-je le modifier ».
+
+La vue propriétaire (`GET /trips/:id`) les porte, **et partage la même projection**
+(`toOwnerTrip`) que `GET /trips/my` : un seul appel de plus, fait **uniquement quand le lecteur
+est le propriétaire**, et il rapporte deux choses d'un coup — le **droit** de modifier et les
+**données** à présaisir. Aucun second mapper.
+
+## ⚠️ Une règle métier signalée, et non modifiée
+
+La machine à états dit, mot pour mot : *« DRAFT : toujours éditable. PUBLISHED / PAUSED :
+éditable UNIQUEMENT sans réservation active (pattern BlaBlaCar strict : trajet réservé =
+intouchable) »*, refus `TRIP_NOT_EDITABLE`.
+
+La demande disait « ajouter le bouton Gérer **aussi sur les trajets actifs** ». Il apparaît donc
+sur un trajet actif **sans réservation** ; sur un trajet réservé, **l'écran dit pourquoi** :
+
+> *Un bouton qui mène à un refus connu d'avance n'est pas un bouton, c'est un piège* — et ce
+> refus tomberait **après dix écrans re-remplis**, ce qui est le pire moment pour l'apprendre.
+
+La consigne permanente est respectée : *on ne modifie pas une règle métier sans le signaler.*
+Le changement de règle, s'il est voulu, est une décision de produit.
+
+## Deux vérifications qui valaient le détour
+
+**① `publish: true` ne re-publie pas.** Le drapeau du `PUT` n'agit que
+`&& trip.status === "DRAFT"` : modifier un trajet **en pause ne le remet pas en ligne**. *Un
+enregistrement qui dé-pause en silence serait un défaut grave* — on le vérifie plutôt que de
+l'espérer, et une fiche le tient.
+
+**② Le libellé disait deux fois la même chose.** Le bloc porte « C'est ton trajet » en titre et
+« Gérer mon trajet » en bouton, à deux centimètres l'un de l'autre. *Un libellé qui répète son
+contexte vole la place de ce qu'il pourrait dire.*
+
+## L'extraction a changé de forme en cours de route
+
+D282 1F annonçait un `reprendreLeTrajet(trajet)` qui **poserait** le brouillon et **pousserait**
+la route. **Impossible** : `publish-reverse.ts` est pur (frontière A223, il a sa fiche), et agir
+demanderait le magasin de brouillon et `expo-router`.
+
+> *Une extraction qui fait franchir une frontière à son module d'accueil n'est pas une
+> extraction, c'est un déménagement.*
+
+Elle prend donc la forme employée partout ailleurs ici — `gesteDuParcoursVoyageur` (D275),
+`gesteDuBouton` (D279), `suiteDeLExport` (D279) : **une fonction pure qui décide, un écran qui
+agit**. `repriseDuTrajet(trajet)` rend `{ brouillon, route }`, et les trois appelants font deux
+lignes.
+
+## Et ma fiche a trouvé ce que ma décision sous-comptait
+
+1F parlait d'un « troisième appelant ». Vrai du **geste** de reprise, faux de la **route** :
+
+| | |
+|---|---|
+| ouvertures (`router.push`) | **6** — le seuil ×4, « mes deals », l'état vide de « mes trajets » |
+| retours DANS le tunnel (`dismissTo`) | **2** — `review` et `places` : même chemin, autre sens |
+| la constante de ce lot | **1** |
+| **total** | **9 littéraux** |
+
+**Les huit autres ne sont pas convertis ici**, et c'est un choix : *une conversion partielle
+installerait DEUX conventions au lieu d'une*, et deux des huit sont dans les écrans du tunnel
+lui-même, qu'on ne rouvre pas pour un motif de rangement. La dette est **comptée par une fiche**
+qui rougira au dixième littéral.
+
+Et le chemin pour y arriver est la vraie leçon :
+
+1. la fiche a d'abord **interdit** le littéral dans la liste — et a rougi sur le **CTA de l'état
+   vide**, qui ouvre le tunnel *vierge* (un geste légitime, sans brouillon à relire) ;
+2. corrigée, elle a dit **« huit »** quand il y en avait **neuf** : j'avais relu « le seuil ×3 »
+   là où il en porte **quatre**.
+
+> *Un total écrit avant d'être compté est faux une fois sur deux : on compte la liste, on ne lit
+> pas le total* (D164).
+
+**Troisième fois dans cette session** qu'un chiffre est écrit avant d'être mesuré, et **la
+troisième fois que c'est une fiche qui le dit et pas moi.**
+
+## « Gérer » dans la liste : une action seconde, pas une seconde action mise en avant
+
+`actionMiseEnAvant` porte une règle écrite : *« UNE action par carte, et c'est délibéré : une
+liste n'est pas un tableau de bord. »* Elle **n'est pas touchée**. « Gérer » entre dans la
+grammaire **existante** des actions secondes, à côté de « Voir ».
+
+Et **jamais sur un brouillon** : pour un DRAFT, « Continuer » **est** le geste de modification —
+il relit le même brouillon et ouvre le même tunnel. *Deux boutons qui font la même chose sous
+deux noms font douter des deux.*
+
+## Un contre-essai sur dix-sept était faux
+
+J'avais retiré le `try` sans retirer le `catch` : la fiche cherche le mot `catch` près de l'appel,
+elle l'a trouvé, elle est restée verte — et elle avait raison. *Un contre-essai qui ne reproduit
+pas le défaut qu'il prétend injecter teste la fiche sur autre chose.* Rejoué correctement, il
+rougit.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **31** → mobile **4 149 → 4 180** (179 → **180 suites**) |
+| contre-essais | **17**, dont **1 rejoué** parce que l'injection était fausse |
+| fonctions pures ajoutées | **3** (`repriseDuTrajet`, `jePeuxModifier`, `offreDeGestion`) |
+| appel d'API ajouté | **1** (`GET /trips/:id`, la vue propriétaire) |
+| lignes serveur | **0** — route, mapper, envoi et choix créer/mettre-à-jour existaient |
+| règle métier modifiée | **0** — une est signalée (le trajet réservé) |
+| dette COMPTÉE, non payée | **8 littéraux** de la route du tunnel |
+| erreurs de ma décision corrigées en cours de route | **2** (la forme de l'extraction, le compte des littéraux) |
+| batterie | typecheck **11/11** · tests mobile **180/180** · i18n miroir · **bundle servi 15,2 Mo en 32 s** |

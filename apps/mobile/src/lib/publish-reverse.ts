@@ -242,3 +242,70 @@ export function resumeDuBrouillon(trajet: TrajetRelu): { depart: string; arrivee
   if (depart.length === 0 || arrivee.length === 0) return null;
   return { depart, arrivee };
 }
+
+/* ══ R25.2 / D282 — reprendre un trajet dans le tunnel ═══════════════════ */
+
+/**
+ * **LA ROUTE DU TUNNEL N'A QU'UN DOMICILE.**
+ *
+ * Trois écrans mènent au tunnel de publication avec un brouillon relu : le
+ * seuil (`(tabs)/publish.tsx`), la liste (`trips/mine.tsx`) et désormais la
+ * fiche du trajet. Ce qui se recopierait n'est pas du code — deux lignes — mais
+ * une **décision** : *quelle route pousser après avoir posé le brouillon.* Une
+ * quatrième copie choisirait peut-être `/publish-trip/review`, et deux portes
+ * mèneraient au même tunnel par deux marches différentes.
+ */
+export const ROUTE_DU_TUNNEL = '/publish-trip';
+
+/**
+ * **Reprendre un trajet : ce qu'il faut poser, et où aller.**
+ *
+ * ── POURQUOI ELLE REND AU LIEU D'AGIR ───────────────────────────────────────
+ * La première rédaction de D282 annonçait un `reprendreLeTrajet(trajet)` qui
+ * aurait posé le brouillon et poussé la route. **Impossible ici** : ce module
+ * est PUR (frontière A223, il a sa fiche), et agir demanderait le magasin de
+ * brouillon et `expo-router` — deux choses que le harnais ne sait pas charger.
+ * *Une extraction qui fait franchir une frontière à son module d'accueil n'est
+ * pas une extraction, c'est un déménagement.*
+ *
+ * Elle prend donc la forme employée partout ailleurs dans ce dépôt —
+ * `gesteDuParcoursVoyageur` (D275), `gesteDuBouton` (D279), `suiteDeLExport`
+ * (D279) : **une fonction pure qui DÉCIDE, un écran qui AGIT.**
+ */
+export function repriseDuTrajet(trajet: TrajetRelu): {
+  brouillon: PublishDraft;
+  route: typeof ROUTE_DU_TUNNEL;
+} {
+  return { brouillon: brouillonDepuisLeTrajet(trajet), route: ROUTE_DU_TUNNEL };
+}
+
+/* ══ R25.3 / D282 — le trajet est-il modifiable ? ════════════════════════ */
+
+/**
+ * **`edit` est la clé que la machine à états du serveur expose au front** —
+ * la table de correspondance de `trip-state-machine.ts` le dit : `edit` ↔
+ * `PUT /trips/:id`.
+ */
+export const ACTION_DE_MODIFICATION = 'edit';
+
+/**
+ * **Puis-je modifier ce trajet ?** On LIT `allowedActions`, on ne déduit rien
+ * du statut.
+ *
+ * La règle serveur, mot pour mot : *« DRAFT : toujours éditable. PUBLISHED /
+ * PAUSED : éditable UNIQUEMENT sans réservation active (pattern BlaBlaCar
+ * strict : trajet réservé = intouchable) »*. Un front qui regarderait le seul
+ * statut offrirait donc « Gérer » sur un trajet réservé, et le refus
+ * (`TRIP_NOT_EDITABLE`) tomberait **après dix écrans re-remplis** — *un bouton
+ * qui mène à un refus connu d'avance n'est pas un bouton, c'est un piège.*
+ *
+ * `false` quand on ne sait pas (champ absent, liste illisible) : *« rien » et
+ * « on ne sait pas » ne sont pas le même « rien »* (D156), et dans le doute on
+ * ne promet pas.
+ */
+export function jePeuxModifier(trajet: TrajetRelu | null | undefined): boolean {
+  if (trajet === null || trajet === undefined) return false;
+  const actions = trajet.allowedActions;
+  if (!Array.isArray(actions)) return false;
+  return actions.includes(ACTION_DE_MODIFICATION);
+}
