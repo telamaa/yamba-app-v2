@@ -45071,3 +45071,130 @@ convergence des trois est une dette nommée, pas improvisée.
 | contre-essais | **5**, chacun rouge exactement une fois |
 | fiches repointées après le renommage | **2** |
 | batterie | typecheck **11/11** · tests **8/8** |
+
+---
+
+# D277 — Mes appareils connectés (R24.2) — 11/12/2026
+
+## Le constat
+
+Quatre routes servies depuis **D78** — `GET /auth/me/sessions` et trois `DELETE` (une session,
+les AUTRES, TOUTES) — et le mobile n'en appelait **aucune**.
+
+> *Une fonction de sécurité absente de l'appareil qu'on a dans la main est absente au moment où
+> on en a besoin.*
+
+C'est la page qu'on ouvre quand on craint qu'un autre ait sa session. Deuxième des sept trous
+recensés par R24.
+
+## Aucune fenêtre sudo, et c'est une décision serveur qu'on ne contredit pas
+
+`revokeMySession`, `revokeMyOtherSessions` et `revokeMyAllSessions` **ne passent pas** par
+`requireSudo` — contrairement au changement de mot de passe (D276). La raison tient :
+
+> *Fermer une session n'ouvre rien ; c'est le geste de quelqu'un qui est déjà inquiet, et lui
+> demander un code par e-mail le ferait attendre pendant qu'un intrus est connecté.*
+
+**Un front qui durcit une règle que le serveur a délibérément assouplie invente une règle.** Une
+fiche le **vérifie** plutôt que de le supposer : elle lit les trois corps de fonction côté
+serveur et exige qu'aucun ne contienne `requireSudo`.
+
+## Trois gestes, et le troisième se distingue des deux autres
+
+| geste | la session courante |
+|---|---|
+| fermer une **autre** session | survit |
+| fermer la session **courante** | **tombe** |
+| fermer **tous les autres** | survit, par définition |
+| **me déconnecter partout** | **tombe** |
+
+Le troisième cas est celui qu'on oublie, et il a une conséquence d'écran : le serveur vient de
+tuer la session qui a posé la question, donc l'app doit enchaîner sur une **déconnexion
+locale**.
+
+> *Un geste qui révoque celui qui l'a demandé doit finir par le dire à l'appareil qui l'a
+> demandé* — sinon l'app reste sur un état qui n'existe plus.
+
+La règle sort dans `laCouranteTombe(geste, cibleEstCourante)`, et une fiche épingle les quatre
+combinaisons.
+
+## La session courante se marque, et reste révocable
+
+Le serveur sert `current: true` **et accepte sa révocation** (il rend `{ current: true }`). On
+ne l'interdit donc pas — *le serveur reste seul juge* — mais on la **nomme** (« Cet appareil »)
+et on la confirme **différemment** : un pouce qui vise une rangée à 48 pt ne doit pas se
+déconnecter par accident, motif de D175 déjà appliqué au retrait d'une clé.
+
+## `etatDeLaPage` sort de `clefs-dacces.ts`, parce que j'allais la copier
+
+Elle porte la leçon des **quatre états**, trouvée à l'écran le 02/12 :
+
+> La page affichait **deux phrases contradictoires** — « Les clés d'accès ne sont pas
+> disponibles pour l'instant. » suivi de « Aucune clé d'accès sur ce compte. » La seconde était
+> **fausse** : on ne savait pas que le compte n'en avait aucune, on savait qu'on n'avait pas pu
+> demander.
+>
+> *Un état vide affirmé après une lecture ratée est un mensonge* — **« rien » et « on ne sait
+> pas » ne sont pas le même « rien ».**
+
+Sa logique n'a jamais rien eu de spécifique aux clés : seul son paramètre s'appelait `clefs`.
+Elle devient `lib/etat-de-liste.ts` / `etatDeLaListe({ elements, echec })`.
+
+**La recopier aurait perdu la leçon avec elle.** C'est la **quatrième** extraction de la journée
+faite au moment précis où la copie allait avoir lieu — après `ChampTexte`, `corpsDuProfil` et la
+règle de la fenêtre sudo.
+
+`clefs-dacces.ts` garde `etatDeLaPage` comme alias mince : la renommer obligerait l'écran des
+clés à changer sans rien y gagner, et *deux noms pour une même chose est le piège que D276 a
+payé* — ici le nom générique est celui du module, et l'alias est son usage local.
+
+## Ce que le lot ne fait que composer
+
+| réutilisé | d'où |
+|---|---|
+| les quatre états | `lib/etat-de-liste.ts` (extrait ci-dessus) |
+| « vu il y a 3 h » | `ancienneteDe` de `lib/boite.ts` — *aucun formateur de date n'est recopié* |
+| la grammaire | `BlocDeReglages`, `RangeeDeReglage` |
+| la sortie locale | `signOut` du contexte de session |
+| le tri | **le serveur** : courante d'abord, puis activité décroissante |
+
+Une fiche interdit `.sort(` dans l'écran : *quand le serveur sait trancher, le front ne
+recompose pas le verdict.*
+
+## Deux garde-fous qui ont attrapé mes propres erreurs
+
+**Le plancher d'un balayage.** `expect(champs.length).toBeGreaterThanOrEqual(7)` a rougi à
+**0**, puis à **5** : mon premier motif exigeait six espaces d'indentation là où le fichier en a
+quatre, et ma tranche finissait au premier `.meta(` — or `device` en porte un **en ligne**.
+
+> *On vise un usage, jamais une orthographe*, et *une ancre doit être unique, sinon elle coupe
+> au premier homonyme.*
+
+**Et une faute de syntaxe pure** : une boucle `for (const x = [...], y of x.entries())`, qui
+n'est pas du JavaScript. Jest a refusé la suite entière — un échec franc, bien meilleur qu'une
+fiche verte sur un fichier à moitié lu.
+
+## Contre-essais
+
+| injection | résultat |
+|---|---|
+| « partout » n'épargne plus la courante | 🔴 |
+| la déconnexion locale retirée | 🔴 |
+| un état vide affirmé après un échec | 🔴 |
+| une fenêtre sudo inventée | 🔴 |
+| un formateur de date recopié | 🔴 |
+| le bouton « les autres » toujours visible | 🔴 |
+
+Chacun rouge **exactement une fois**.
+
+## Chiffres
+
+| | |
+|---|---|
+| mobile | **3 936 → 3 962** fiches (**176 suites**) |
+| écran neuf | **1**, sous `/securite` |
+| appels d'API ajoutés | **4** |
+| règles extraites | **1** (les quatre états), avec sa leçon |
+| copies évitées | **4** (états, ancienneté, grammaire, sortie locale) |
+| contre-essais | **6**, chacun rouge exactement une fois |
+| batterie | typecheck **11/11** · tests **8/8** |
