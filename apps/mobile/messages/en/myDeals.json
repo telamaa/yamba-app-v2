@@ -111,5 +111,69 @@
   },
   "filterLabel": "Filter requests",
   "sectionWithCount": "{section} ({count, number})",
-  "sectionEmpty": "Nothing in this section."
+  "sectionEmpty": "Nothing in this section.",
+  "litige": {
+    "titre": "Dispute in progress",
+    "ticket": "Case {ticket}",
+    "motifInconnu": "Reason not provided.",
+    "categories": {
+      "NOT_DELIVERED": "The shipper states the parcel was never delivered.",
+      "CONTENT_MISSING": "The shipper states contents were missing or different.",
+      "DAMAGED": "The shipper states the parcel or its contents were damaged.",
+      "SIGNIFICANT_DELAY": "The shipper states the delay was far beyond the agreed date.",
+      "RECIPIENT_ISSUE": "The shipper states there was a problem at handover.",
+      "OTHER": "The shipper states another problem."
+    },
+    "echeance": "You can give your side until {quand}.",
+    "donnerMaVersion": "Give my side",
+    "envoyee": "Your side is recorded. Yamba will decide on both accounts.",
+    "plusLeTemps": "The response window has passed: Yamba may decide without your side.",
+    "issues": {
+      "REJECTED": "Decision: the dispute was dismissed, your payout stands.",
+      "PARTIAL_REFUND": "Decision: a partial refund was granted to the shipper.",
+      "FULL_REFUND": "Decision: the shipper was refunded in full."
+    }
+  },
+  "version": {
+    "titre": "My side",
+    "retour": "Back",
+    "intro": "Tell us what happened. Yamba decides on both accounts, and yours is read only by the mediation team.",
+    "aide": "You can only send it once: take the time to write everything.",
+    "champTitre": "What happened",
+    "champExemple": "Dates, places, messages, the state of the parcel at handover…",
+    "champOk": "{count} characters.",
+    "champManque": "{count, plural, one {# more character needed (minimum {min}).} other {# more characters needed (minimum {min}).}}",
+    "champPlein": "Limit reached ({max} characters).",
+    "photosTitre": "Your evidence",
+    "photosAide": "Photos of the handover, the parcel, a message. Up to {max} photos, {maxMb} MB each.",
+    "photosEnVol": "Uploading…",
+    "photos": {
+      "add": "Add a photo",
+      "camera": "Take a photo",
+      "library": "Choose a photo",
+      "cancel": "Cancel",
+      "remove": "Remove this photo",
+      "retry": "Try again",
+      "errors": {
+        "INVALID_TYPE": "Format not accepted — JPEG, PNG, HEIC or WebP.",
+        "TOO_LARGE": "Photo too large ({maxMb} MB maximum).",
+        "FAILED": "Upload failed. Tap the photo to try again."
+      },
+      "permissionTitle": "Photo access denied",
+      "permissionBody": "Allow photo access in your phone settings to attach evidence.",
+      "cameraDeniedTitle": "Camera denied",
+      "cameraDeniedBody": "Allow the camera in your phone settings, or choose a photo you already took."
+    },
+    "envoyer": "Send my side",
+    "envoiEnCours": "Sending…",
+    "envoyeeTitre": "Your side is recorded",
+    "envoyeeCorps": "It joins case {ticket}. Yamba will decide on both accounts.",
+    "retourAuDeal": "Back to the deal",
+    "erreurs": {
+      "conflict": "This dispute changed in the meantime: your side can no longer be filed. Go back to the deal to see where it stands.",
+      "categoryRefused": "This dispute no longer accepts a statement.",
+      "validation": "Your side was refused: check the length of the text.",
+      "generic": "Sending failed. Try again in a moment."
+    }
+  }
 }

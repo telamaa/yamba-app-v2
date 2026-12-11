@@ -151,6 +151,83 @@ export function reportFailureKey(code: string | null, status: number): string {
   if (code === 'TRANSITION_NOT_ALLOWED') return 'conflict';
   if (code === 'DISPUTE_CATEGORY_NOT_ALLOWED') return 'categoryRefused';
   if (code === 'SHIPPER_ONLY') return 'conflict';
+  // R24.6 / D280 — le symétrique : `POST /deals/:id/dispute/statement` est
+  // réservé au VOYAGEUR. Les deux refus disent la même chose au membre (« ce
+  // n'est pas à toi de faire ce geste ici »), donc la même clé : *deux phrases
+  // pour un seul sens, c'est une divergence qui attend son heure.*
+  if (code === 'CARRIER_ONLY') return 'conflict';
   if (status === 400) return 'validation';
   return 'generic';
+}
+
+/* ══ R24.6 / D280 — MA VERSION dans un litige ouvert ═════════════════════ */
+
+/**
+ * **CE BLOC NE REDÉCLARE AUCUN NOMBRE, ET C'EST LE POINT.**
+ *
+ * `POST /deals/:id/dispute/statement` est borné par les MÊMES constantes que
+ * l'ouverture d'un litige — `DISPUTE_MIN_DESCRIPTION_LENGTH` (50),
+ * `…_MAX_…` (2 000) et `DISPUTE_PHOTOS_MAX` (5), au contrat. Elles sont déjà
+ * ici, avec `describeDescription` et la gestion des photos : le dépôt de version
+ * les **réutilise**.
+ *
+ * *Une source de vérité que l'on n'importe pas est un commentaire* (D110). Et le
+ * site, lui, les a RECOPIÉES en littéraux locaux dans `DisputeStatementCard.tsx`
+ * (`MIN_LENGTH = 50`, `MAX_LENGTH = 2000`, `MAX_PHOTOS = 5`) : deuxième copie,
+ * alignée par rien. **Le mobile aurait été la troisième** — défaut nommé dans
+ * D280 1D, non corrigé ici parce que c'est un lot de site.
+ */
+
+/**
+ * **CINQ ÉTATS, ET AUCUN N'EST CALCULÉ À PARTIR D'UNE HORLOGE.**
+ *
+ *   · `pasDeLitige` — ce deal n'est pas en médiation ;
+ *   · `aEcrire`     — le serveur dit `canRespond` : à moi de parler ;
+ *   · `envoyee`     — ma version est déposée (`respondedAt`) ;
+ *   · `plusLeTemps` — le délai est passé sans que j'écrive : l'arbitre peut
+ *                     décider sans moi, et **le dire vaut mieux que de laisser
+ *                     un formulaire qui sera refusé** ;
+ *   · `tranchee`    — la décision est là, et elle se lit.
+ *
+ * **L'ordre des tests est la règle.** `envoyee` passe AVANT `plusLeTemps` : une
+ * version déposée reste déposée, même une fois l'échéance franchie. Et
+ * `tranchee` passe en premier des trois états terminaux, parce qu'une décision
+ * rend le reste sans objet. *Un cas particulier placé après le cas général n'est
+ * jamais atteint* (la leçon de D279).
+ *
+ * **Rien ici ne compare une date à `Date.now()`** : `peutRepondre` est servi, et
+ * le délai de 72 h est un paramètre de plateforme (`dispute.responseDelayHours`,
+ * D62) que le client n'a aucun moyen de connaître. *Recopier un délai réglable
+ * côté client, c'est inventer une seconde vérité qui ne saura jamais qu'elle a
+ * changé.*
+ */
+export type EtatDeMaVersion = 'pasDeLitige' | 'aEcrire' | 'envoyee' | 'plusLeTemps' | 'tranchee';
+
+export type LitigeLu = {
+  peutRepondre: boolean;
+  repondueLe: string | null;
+  decision: unknown | null;
+};
+
+export function etatDeMaVersion(litige: LitigeLu | null): EtatDeMaVersion {
+  // Le cas « aucun litige » en PREMIER : c'est celui qu'une cascade oublie.
+  if (litige === null) return 'pasDeLitige';
+  if (litige.decision !== null && litige.decision !== undefined) return 'tranchee';
+  if (litige.repondueLe !== null && litige.repondueLe.length > 0) return 'envoyee';
+  return litige.peutRepondre ? 'aEcrire' : 'plusLeTemps';
+}
+
+/**
+ * Le formulaire de version est-il **envoyable** ?
+ *
+ * Deux conditions, et aucune n'est nouvelle : le texte atteint le minimum
+ * (`describeDescription`, qui trime avant de mesurer parce que le contrat trime)
+ * et **aucune photo n'est encore en vol** — `POST …/statement` n'accepte que des
+ * URL, donc un téléversement en cours enverrait un tableau incomplet.
+ *
+ * *Un garde-fou client qui épargne un aller-retour n'usurpe pas le rôle du
+ * serveur : il évite de lui poser une question dont on connaît la réponse.*
+ */
+export function versionEnvoyable(texte: string, photos: readonly ReportPhoto[]): boolean {
+  return describeDescription(texte).ok && photosPretes(photos);
 }

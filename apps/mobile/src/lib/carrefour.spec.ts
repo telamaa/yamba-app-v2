@@ -47,6 +47,9 @@ function demande(extra: Partial<DemandeDeLaListe> = {}): DemandeDeLaListe {
     dateDepart: '2026-12-02',
     heureDepart: '08:00',
     expediteur: 'Aminata D.',
+    // R24.6 / D280 — un deal sans litige porte `null`, pas un objet vide : le
+    // champ est REQUIS pour qu'aucun écran ne puisse l'oublier.
+    litige: null,
     colis: { source: 'famille', code: 'CLOTHES_TEXTILE' },
     poidsKg: 5,
     // D241 — la déclaration que le Voyageur doit comparer. Ce jeu d'essai sert

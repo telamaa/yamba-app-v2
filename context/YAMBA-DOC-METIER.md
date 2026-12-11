@@ -18863,3 +18863,76 @@ le téléphone au niveau du droit.**
 Et un défaut du **site** est nommé sans être corrigé ici : son message de plafond dit « tu
 pourras en redemander un demain » alors que le serveur lui donne l'heure exacte. C'est un lot de
 site.
+
+---
+
+# D280 — Être entendu avant d'être arbitré (R24.6) — 11/12/2026
+
+## Le besoin
+
+Quand un Expéditeur ouvre un litige, Yamba tranche **au vu des deux récits**. L'Expéditeur
+raconte le sien en ouvrant le dossier ; le Voyageur a 72 heures pour donner le sien.
+
+Depuis le téléphone, le Voyageur **ne pouvait pas répondre** — et il ne voyait même pas qu'on
+attendait sa réponse. Son deal affichait « litige » et rien d'autre : ni de quoi on l'accuse, ni
+jusqu'à quand il peut parler, ni ce qui a été décidé.
+
+*Ne pas pouvoir écrire, c'est être arbitré sans être entendu.* Et un écran qui annonce un
+problème en retirant les moyens d'agir est pire qu'un écran muet.
+
+> **Correction d'énoncé.** Le besoin d'origine disait « un Voyageur **ou un Expéditeur** ne peut
+> pas s'expliquer ». C'est faux : cette route est réservée au **Voyageur**, et l'Expéditeur
+> s'explique en ouvrant le litige — ce que l'application sait faire depuis longtemps.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-280-1** | Un Voyageur dont un deal est en litige voit, depuis l'application : le **numéro de dossier**, la **catégorie** invoquée, et l'**échéance** pour répondre. |
+| **RG-280-2** | Il ne voit **jamais** le dossier de l'Expéditeur : ni son récit, ni ses photos, ni ce qu'il demande. Seule la catégorie lui est montrée. |
+| **RG-280-3** | Il peut **donner sa version** : un récit de **50 à 2 000 caractères** et jusqu'à **cinq photos**. |
+| **RG-280-4** | **Une seule fois.** Un second dépôt est refusé, et l'écran ne redevient pas un formulaire après un envoi réussi. |
+| **RG-280-5** | **C'est le serveur qui dit s'il peut encore répondre.** L'application n'ouvre la porte que lorsqu'il le dit, et ne calcule jamais le délai elle-même. |
+| **RG-280-6** | Une fois le délai passé sans réponse, l'écran le **dit** : Yamba peut trancher sans sa version. |
+| **RG-280-7** | Une fois la décision prise, le Voyageur lit **l'issue et le motif écrit par l'arbitre** — le même texte que l'Expéditeur. |
+| **RG-280-8** | Sa version n'est lue que par l'équipe de médiation. L'autre partie n'y a pas accès. |
+
+## Les cinq états du dossier, vus du Voyageur
+
+| état | ce que l'écran montre |
+|---|---|
+| pas de litige | rien — aucun bloc de médiation sur un deal qui se porte bien |
+| à écrire | la catégorie, l'échéance, et **« Donner ma version »** |
+| version envoyée | « Ta version est enregistrée. Yamba tranchera au vu des deux récits. » |
+| délai passé | « Le délai de réponse est passé : Yamba peut trancher sans ta version. » |
+| tranché | l'issue (litige écarté / remboursement partiel / remboursement total) **et le motif** |
+
+Deux précisions qui ne sont pas cosmétiques :
+
+- **une version déposée reste déposée**, même l'échéance franchie : sinon on dirait à quelqu'un
+  qui a parlé qu'il n'a pas parlé ;
+- **la décision efface le reste** : une fois tranché, il n'y a plus de délai à annoncer.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| ouvrir un deal en litige | un bloc « Litige en cours » avec le n° de dossier et la catégorie |
+| lire la catégorie | une phrase écrite **du point de vue du Voyageur** (« L'Expéditeur déclare… »), jamais le récit de l'autre |
+| toucher « Donner ma version » | un écran avec un champ de récit, un compteur, et l'étagère de photos |
+| écrire 49 caractères | le bouton d'envoi reste **inerte**, le compteur dit ce qui manque |
+| coller 49 caractères + des espaces | **toujours inerte** : les espaces ne comptent pas |
+| ajouter une photo puis envoyer aussitôt | l'envoi attend que la photo soit **en ligne** |
+| envoyer | « Ta version est enregistrée », avec le n° de dossier — et **pas de formulaire réaffiché** |
+| revenir au deal | le bloc dit « Ta version est enregistrée », la porte a disparu |
+| deal tranché | l'issue **et le motif de l'arbitre** |
+| deal sans litige | **aucun** bloc de médiation |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : la route, la vue servie au Voyageur, le délai de réponse (un
+paramètre de plateforme), l'unicité du dépôt et la confidentialité du dossier de l'Expéditeur
+existaient et servaient déjà le site. **Ce lot met le téléphone au niveau de la règle.**
+
+Défaut du **site** nommé sans être corrigé : sa carte de dépôt recopie les trois bornes
+(50 / 2 000 / 5) en valeurs locales au lieu de les lire au contrat. C'est un lot de site.

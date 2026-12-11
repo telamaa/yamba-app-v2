@@ -83,6 +83,8 @@ export type DemandeDeLaListe = {
   heureDepart: string;
   /** « Aminata D. » — ce que le serveur sert, pas davantage. */
   expediteur: string;
+  /** R24.6 / D280 — le dossier de médiation, ou `null`. Servi dès `DISPUTED`. */
+  litige: LitigeDuVoyageur | null;
   /**
    * CE QU'IL Y A DANS LE COLIS — un CODE, et d'où il vient. La règle ne
    * traduit pas : elle dit quel dictionnaire lire.
@@ -241,6 +243,90 @@ export function demandeDeLApi(brut: unknown): DemandeDeLaListe | null {
     verrouJusqua: texte(demande.deliveryLockedUntil) || null,
     jalons: demande.trackingEvents,
     destinataire: destinataireDuServeur(objet(demande.recipient)),
+    litige: litigeDuServeur(demande),
+  };
+}
+
+/* ══ R24.6 / D280 — le litige, vu par le Voyageur ════════════════════════ */
+
+/**
+ * **LE SERVEUR SERVAIT CET OBJET, ET LE TÉLÉPHONE N'EN LISAIT AUCUN CHAMP.**
+ *
+ * `CarrierBookingView.dispute` porte le numéro de ticket, la catégorie, le
+ * délai de réponse, l'état de ma version et la décision. Cette projection
+ * n'existait pas : le mobile connaissait le statut `DISPUTED` et s'arrêtait là.
+ * *Un écran qui affiche « litige » sans dire de quoi, ni jusqu'à quand, ni ce
+ * qui a été décidé, annonce un problème et retire les moyens d'agir.*
+ *
+ * C'est le défaut de D102 — *un champ servi que le client ne déclare pas est
+ * jeté au `JSON.parse`* — rejoué sur un dossier de médiation. Et le formulaire
+ * manquant (R24.6) n'en était que le symptôme.
+ *
+ * **CE QUE LE VOYAGEUR NE VOIT PAS, ET CE N'EST PAS UN OUBLI** : le dossier de
+ * l'Expéditeur. Le contrat le dit (« never the shipper's file », A68) — il voit
+ * la CATÉGORIE, jamais le récit ni les photos de l'autre partie.
+ */
+export type IssueDuLitige = 'REJECTED' | 'PARTIAL_REFUND' | 'FULL_REFUND';
+
+export type DecisionDuLitige = {
+  issue: IssueDuLitige;
+  /** Le motif ÉCRIT par l'arbitre. Le contrat dit : lu par les DEUX parties. */
+  motif: string;
+  trancheeLe: string;
+};
+
+export type LitigeDuVoyageur = {
+  /** `YAM-XXXX`, fabriqué à l'ouverture du dossier. */
+  ticket: string;
+  /** Un CODE de catégorie, jamais une phrase : c'est l'écran qui va la chercher. */
+  categorie: string;
+  ouvertLe: string | null;
+  /**
+   * **Le SERVEUR décide si je peux encore répondre, et l'app ne le recalcule
+   * jamais.** Le contrat l'écrit : « DISPUTED, no statement yet — *the front
+   * reflects, never decides* ». Et le délai lui-même est un paramètre de
+   * plateforme (`dispute.responseDelayHours`, D62) : *recopier un délai réglable
+   * côté client, c'est inventer une seconde vérité qui ne saura jamais qu'elle a
+   * changé.*
+   */
+  peutRepondre: boolean;
+  /** L'échéance, servie. `null` si elle est illisible — jamais une date calculée. */
+  echeance: string | null;
+  /** Quand j'ai déposé ma version, ou `null` si je ne l'ai pas fait. */
+  repondueLe: string | null;
+  decision: DecisionDuLitige | null;
+};
+
+const ISSUES: readonly IssueDuLitige[] = ['REJECTED', 'PARTIAL_REFUND', 'FULL_REFUND'];
+
+function decisionDuServeur(brut: Record<string, unknown>): DecisionDuLitige | null {
+  const issue = texte(brut.outcome) as IssueDuLitige;
+  if (!ISSUES.includes(issue)) return null;
+  return {
+    issue,
+    motif: texte(brut.reason).trim(),
+    trancheeLe: texte(brut.resolvedAt) || '',
+  };
+}
+
+function litigeDuServeur(demande: Record<string, unknown>): LitigeDuVoyageur | null {
+  const brut = objet(demande.dispute);
+  const ticket = texte(brut.ticketNumber).trim();
+  // **Pas de litige = `null`, et pas un objet vide.** *« rien » et « on ne sait
+  // pas » ne sont pas le même « rien »* (D156) : un objet aux champs vides
+  // ferait afficher un bloc de médiation sur un deal qui se porte bien.
+  if (ticket.length === 0) return null;
+  const resolution = objet(brut.resolution);
+  return {
+    ticket,
+    // `disputeCategory` est servi à part (le Voyageur voit la catégorie, A68) ;
+    // on préfère celui du dossier et on retombe sur l'autre.
+    categorie: texte(brut.category).trim() || texte(demande.disputeCategory).trim(),
+    ouvertLe: texte(brut.disputedAt) || null,
+    peutRepondre: brut.canRespond === true,
+    echeance: texte(brut.responseDeadlineAt) || null,
+    repondueLe: texte(brut.respondedAt) || null,
+    decision: Object.keys(resolution).length === 0 ? null : decisionDuServeur(resolution),
   };
 }
 

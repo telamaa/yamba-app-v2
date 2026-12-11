@@ -43407,3 +43407,257 @@ deux à refaire : le protocole s'applique aussi à lui-même.**
 - **Un chiffre de gouvernance a encore été écrit avant d'être compté** : D279 disait « 20
   rubriques », qui est la longueur du schéma, en-tête comprise. Il y en a **18**. *Un total n'est
   pas une liste : on compte la liste* (D164).
+
+---
+
+# Chapitre D280 — Le symptôme, la cause, et l'énoncé qu'on n'a pas vérifié (R24.6)
+
+Ce chapitre porte sur trois habitudes : **lire le serveur avant d'écrire le besoin**, **chercher
+la cause derrière le symptôme**, et **se méfier d'un cast dans un jeu d'essai**.
+
+## Étape 1 — l'énoncé du besoin était faux, et une `grep` l'a montré
+
+Le backlog disait :
+
+> « Un Voyageur **ou un Expéditeur** en litige ne peut pas s'expliquer depuis son téléphone. »
+
+Avant d'écrire une ligne, on lit le service :
+
+```ts
+// apps/deal-service/src/services/deal-mediation.service.ts
+async respond(user, dealId, input) {
+  const booking = await loadBookingForWrite(dealId);
+  if (booking.carrierId !== user.id)
+    throw new ForbiddenError("Only the carrier can answer this dispute.", { code: "CARRIER_ONLY" });
+```
+
+**Carrier-only.** L'Expéditeur, lui, s'explique en OUVRANT le litige (`POST /deals/:id/dispute`,
+avec sa description et ses photos) — et `shipment/[id]/report.tsx` le fait déjà.
+
+> *Un point de backlog qui nomme mal l'acteur fait chercher une fonction au mauvais endroit.*
+
+C'est le même défaut que D275, où une règle métier avait été **inventée à l'envers** et corrigée
+par l'utilisateur. La leçon n'est pas « lire mieux », c'est **l'ordre** : le serveur d'abord,
+l'énoncé ensuite. Et quand l'énoncé était faux, on le **barre** plutôt que de l'effacer — sinon
+on redécouvrira la même confusion dans six mois.
+
+## Étape 2 — le symptôme était le formulaire, la cause était la projection
+
+Le lot annoncé était « un formulaire manquant ». En lisant le contrat :
+
+```ts
+export const CarrierDisputeViewSchema = z.object({
+  ticketNumber: z.string(),
+  category: DisputeCategorySchema,
+  disputedAt: z.iso.datetime(),
+  canRespond: z.boolean(),          // « the front reflects, never decides »
+  responseDeadlineAt: z.iso.datetime(),
+  respondedAt: z.iso.datetime().nullable(),
+  resolution: DisputeResolutionViewSchema.nullable(),
+});
+```
+
+Sept champs, servis depuis C-PR2. Côté mobile :
+
+```sh
+grep -n "dispute" apps/mobile/src/lib/mes-demandes.ts
+# 34:  | 'DISPUTED';
+# 45:  'DISPUTED',
+```
+
+**Le statut, et rien d'autre.** Le mobile recevait les sept champs à chaque chargement et les
+jetait au `JSON.parse` — le défaut de **D102** (cinq compteurs de recherche perdus de la même
+façon), rejoué sur un dossier de médiation.
+
+> *Un écran qui annonce un problème et retire les moyens d'agir est pire qu'un écran muet.*
+
+**Écrire le formulaire sans projeter la vue aurait donné un écran qui laisse écrire sans dire à
+quelle question.** La méthode qui généralise : quand un lot ressemble à « il manque un bouton »,
+chercher **ce que le serveur sert déjà et que personne ne lit**. C'est souvent plus grand que le
+bouton.
+
+## Technique — un champ requis plutôt qu'optionnel
+
+```ts
+export type DemandeDeLaListe = {
+  …
+  litige: LitigeDuVoyageur | null;   // et NON `litige?: …`
+};
+```
+
+Le `?` aurait évité de toucher un jeu d'essai. C'est précisément ce qu'on ne veut pas : **un champ
+optionnel se laisse oublier par un écran**, et personne ne le signale. Avec un champ requis, le
+typecheck a immédiatement nommé le jeu d'essai incomplet — un rappel, pas un obstacle.
+
+## Technique — projeter sans trahir une règle de confidentialité
+
+```ts
+function litigeDuServeur(demande: Record<string, unknown>): LitigeDuVoyageur | null {
+  const brut = objet(demande.dispute);
+  const ticket = texte(brut.ticketNumber).trim();
+  if (ticket.length === 0) return null;   // pas de litige ≠ litige vide
+  …
+}
+```
+
+Deux choses à retenir :
+
+- **`null` et pas un objet vide.** *« rien » et « on ne sait pas » ne sont pas le même « rien »*
+  (D156) : un objet aux champs vides ferait apparaître un bloc de médiation sur un deal qui se
+  porte bien ;
+- **la restriction est TENUE PAR UNE FICHE**, pas par l'attention :
+
+```ts
+const bloc = source.slice(source.indexOf('function litigeDuServeur'));
+for (const interdit of ['description', 'photoUrls', 'shipperStatement', 'desiredOutcome']) {
+  expect(bloc).not.toContain(interdit);
+}
+expect(lire(CONTRAT)).toContain("never the shipper's file");   // la fiche ne repose pas sur ma mémoire
+```
+
+*Une restriction de confidentialité qui n'est tenue que par l'attention finit par céder à une
+ligne de confort.* Et la dernière assertion est importante : elle **confronte la fiche au
+contrat**, pour qu'elle ne devienne pas le dernier endroit où la règle est écrite.
+
+## Technique — l'ordre des cas est la règle, pas un détail de style
+
+```ts
+export function etatDeMaVersion(litige: LitigeLu | null): EtatDeMaVersion {
+  if (litige === null) return 'pasDeLitige';                                  // ① le cas oublié
+  if (litige.decision !== null && litige.decision !== undefined) return 'tranchee';  // ② efface le reste
+  if (litige.repondueLe !== null && litige.repondueLe.length > 0) return 'envoyee';  // ③ avant ④
+  return litige.peutRepondre ? 'aEcrire' : 'plusLeTemps';                     // ④
+}
+```
+
+Si ③ et ④ étaient inversés, un Voyageur **qui a répondu** après l'échéance lirait « le délai est
+passé » — autrement dit, **on lui dirait qu'il n'a pas parlé**. La fiche épingle l'ordre DANS le
+fichier, pas seulement les résultats :
+
+```ts
+const corps = /export function etatDeMaVersion[\s\S]*?\n}/.exec(lire(REGLES))!;
+expect(corps[0].indexOf('litige === null')).toBeLessThan(corps[0].indexOf('decision'));
+expect(corps[0].indexOf('decision')).toBeLessThan(corps[0].indexOf('repondueLe'));
+expect(corps[0].indexOf('repondueLe')).toBeLessThan(corps[0].indexOf('peutRepondre'));
+```
+
+Sans ça, un contre-essai qui réordonne les lignes reste vert dès que les cas de test choisis ne
+se recouvrent pas. *Un `switch` juste par accident est juste jusqu'au prochain cas limite.*
+
+Et une subtilité qui vaut un test : **une chaîne vide n'est pas une date.** La base porte des
+réservations écrites par le site, par d'anciennes versions et par des *seeds* ; `respondedAt: ""`
+ferait dire « ta version est enregistrée » à quelqu'un qui n'a rien écrit.
+
+## Piège — un `as never` dans un jeu d'essai
+
+```ts
+// mon premier jet
+const photo = (url: string | null, enVol = false) => ({
+  id: url ?? 'p', uri: 'file://x', url, enVol, echec: null,
+}) as never;        // ← et là, le compilateur se taît
+```
+
+Le type réel est :
+
+```ts
+export type PhotoLocale = {
+  id: string; uri: string; uploading: boolean; url: string | null; errorCode: string | null;
+};
+```
+
+`enVol` / `echec` **n'existent pas**. Le cast a fait taire TypeScript exactement là où il avait
+raison, et la fiche passait au code de production un objet qu'il ne verra jamais.
+
+> *Un cast dans un jeu d'essai cache précisément l'écart que la fiche existe pour attraper.*
+
+Le remède n'est pas « mieux relire » : c'est **typer le jeu d'essai** (`): PhotoLocale =>`) et
+laisser le compilateur faire son travail. Un jeu d'essai est du code de test ; il mérite le même
+typage que le reste — c'est d'ailleurs la raison d'être du contrôle CI `TypeScript (fiches de
+test)`, le seul des neuf qui voie les `.spec.ts`.
+
+## Piège — un message ICU qui PARSE et RENDE faux
+
+```json
+"champManque": "{count, plural, one {Encore # caractère (minimum #min).} other {…}}"
+```
+
+Dans un `plural`, **`#` EST le nombre**. `#min` rend donc « minimum 50min ». Et
+`scripts/check-i18n-messages.mjs` **parse** les messages — il ne les rend pas :
+
+> *Un contrôle qui vérifie la forme ne dit rien du résultat.*
+
+La bonne écriture référence le second argument avec ses accolades :
+
+```json
+"champManque": "{count, plural, one {Encore # caractère (minimum {min}).} other {Encore # caractères (minimum {min}).}}"
+```
+
+### Et le choix de ne PAS rendre le message dans la fiche
+
+Rendre serait plus fort. `intl-messageformat` est installé — mais publié en **ESM**, et le
+harnais du mobile n'exempte de transformation **qu'un seul paquet** :
+
+```ts
+// apps/mobile/jest.config.ts
+transformIgnorePatterns: ['node_modules/(?!@expo-google-fonts/)'],
+// « C'est le SEUL paquet exempté, et volontairement nommé plutôt que couvert par un motif large. »
+```
+
+L'exempter lui **et sa chaîne `@formatjs/*`** élargirait une frontière décidée pour tout le dépôt,
+au bénéfice d'une fiche. *On ne grossit pas le harnais pour une règle : on vise la règle.* On
+vise donc la **classe de défaut**, précisément :
+
+```ts
+expect(message).not.toMatch(/#[A-Za-z]/);   // le nombre collé à du texte
+expect(message).toContain('{min}');          // un second argument porte ses accolades
+```
+
+C'est moins fort qu'un rendu, et c'est **écrit dans la fiche** comme tel. *Une limite nommée vaut
+mieux qu'une limite tue* — et le jour où le harnais rendra des messages, cette fiche dira quoi
+remplacer.
+
+## Piège — un nom générique dans un gros fichier
+
+```
+src/app/deal/[id]/index.tsx:88:10 - error TS2451: Cannot redeclare block-scoped variable 'etat'.
+```
+
+`const etat` existait déjà dans ce fichier de 600 lignes : l'état de **chargement de la page**.
+Le typecheck l'a dit en une seconde, et c'est le bon outil pour ça. Renommé `etatDuLitige`.
+
+> *Un nom générique dans un fichier de 600 lignes finit par désigner deux choses.*
+
+## Technique — réutiliser au lieu de recopier, et nommer la copie de l'autre front
+
+Les trois bornes du contrat (`50`, `2000`, `5`) existaient déjà dans `report-form.ts`, avec le
+compteur, l'étagère de photos et la table des refus. Le lot **réutilise**, et la table des refus
+gagne exactement une ligne :
+
+```ts
+if (code === 'SHIPPER_ONLY') return 'conflict';
+if (code === 'CARRIER_ONLY') return 'conflict';   // le symétrique
+```
+
+*Deux phrases pour un seul sens, c'est une divergence qui attend son heure.*
+
+Le **site**, lui, a recopié les trois nombres en littéraux locaux. Une fiche **constate** cette
+copie :
+
+```ts
+const carte = lire('apps/user-ui/.../DisputeStatementCard.tsx');
+expect(carte).toMatch(/const MIN_LENGTH = 50;/);
+```
+
+C'est inhabituel — une fiche qui exige un défaut — et c'est délibéré : **le jour où le site
+importera le contrat, elle rougira et la dette se supprimera avec elle.** *Une dette comptée se
+rembourse ; une dette promise s'oublie.*
+
+## Pour aller plus loin
+
+- **Le délai de réponse est un paramètre de plateforme** (`dispute.responseDelayHours`, D62). Une
+  app qui écrirait « 72 h » ne saurait jamais qu'il a changé. Une fiche interdit donc le nombre
+  `72` dans les trois fichiers du lot **et** vérifie que le serveur le lit bien dans ses
+  paramètres : *on prouve les deux moitiés de la règle, pas seulement la sienne.*
+- **Une fiche exhaustive a fait son travail** : `mes-demandes.spec.ts` compare la projection champ
+  par champ (`toEqual`) et a rougi dès l'ajout du huitième. *Un `toEqual` partiel ne dit jamais
+  qu'un champ est apparu* — c'est le prix, et l'intérêt, d'une comparaison complète.
