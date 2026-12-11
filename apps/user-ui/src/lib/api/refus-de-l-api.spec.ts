@@ -17,7 +17,7 @@ import {
   passwordCodeMessage,
   registerCodeMessage,
 } from "@/lib/auth/auth-error-codes";
-import { CODES_TRADUITS, lireLeCodeDErreur, messageDuRefus } from "@/lib/api/refus-de-l-api";
+import { CODES_TRADUITS, detailDuRefus, lireLeCodeDErreur, messageDuRefus } from "@/lib/api/refus-de-l-api";
 
 /* ── Le refus qui ne porte PAS de `type` ───────────────────────────────────── */
 
@@ -78,6 +78,74 @@ describe("lireLeCodeDErreur — les deux places où le serveur écrit un code", 
         details: { code: "OTP_SEND_FAILED" },
       })
     ).toBe(OTP_SEND_FAILED);
+  });
+});
+
+/* ── Ce qui ACCOMPAGNE le code (R30.1, D287) ──────────────────────────────── */
+
+describe("detailDuRefus — le site lit ce que le serveur explique", () => {
+  const PLAFOND = {
+    isAxiosError: true,
+    response: {
+      status: 400,
+      data: {
+        status: "error",
+        message: "One export per 24 hours.",
+        code: "EXPORT_RATE_LIMITED",
+        details: { code: "EXPORT_RATE_LIMITED", nextAt: "2026-12-12T23:00:00.000Z" },
+      },
+    },
+  };
+
+  it("lit un détail dans une erreur axios complète", () => {
+    expect(detailDuRefus(PLAFOND, "nextAt")).toBe("2026-12-12T23:00:00.000Z");
+  });
+
+  /**
+   * **La même acceptation des deux formes que `lireLeCodeDErreur`.** C'est
+   * précisément ce que la copie locale de `PrivacySection` ne savait pas faire :
+   * elle n'ouvrait que `response.data`, donc elle rendait `null` à qui lui
+   * passait le corps. *Un lecteur unique qui refuse la forme la plus courante de
+   * son entrée se fait contourner.*
+   */
+  it("lit un détail dans le CORPS nu, pas seulement dans l'erreur", () => {
+    expect(detailDuRefus(PLAFOND.response.data, "nextAt")).toBe("2026-12-12T23:00:00.000Z");
+  });
+
+  it("rend le code comme n'importe quel autre détail", () => {
+    expect(detailDuRefus(PLAFOND, "code")).toBe("EXPORT_RATE_LIMITED");
+  });
+
+  /**
+   * **ELLE NE REGARDE PAS LE PREMIER NIVEAU, ET C'EST UNE DÉCISION.** Seul
+   * `details.code` y est recopié pour les clients historiques (dette D-5) ; le
+   * reste ne l'est pas. *Chercher `nextAt` à la racine donnerait à croire que le
+   * serveur l'y écrit* — et le jour où un serveur le ferait vraiment, cette
+   * fiche rougirait pour poser la question.
+   */
+  it("ne va PAS chercher un détail à la racine du corps", () => {
+    expect(detailDuRefus({ nextAt: "2026-12-12T23:00:00.000Z" }, "nextAt")).toBeUndefined();
+  });
+
+  it("rend les détails qui ne sont pas des chaînes, tels quels", () => {
+    expect(detailDuRefus({ details: { code: "TRIP_HAS_ACTIVE_DEALS", activeDeals: 3 } }, "activeDeals")).toBe(3);
+    expect(detailDuRefus({ details: { code: "X", blockers: ["ACTIVE_DEAL"] } }, "blockers")).toEqual(["ACTIVE_DEAL"]);
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+    ["une chaîne", "EXPORT_RATE_LIMITED"],
+    ["un corps vide", {}],
+    ["un details nul", { details: null }],
+    ["un details chaîne", { details: "nextAt" }],
+    ["un details tableau", { details: [] }],
+  ])("ne lève pas et rend undefined sur %s", (_quoi, entree) => {
+    expect(detailDuRefus(entree, "nextAt")).toBeUndefined();
+  });
+
+  it("rend undefined pour une clé que le refus ne porte pas", () => {
+    expect(detailDuRefus(PLAFOND, "expiresAt")).toBeUndefined();
   });
 });
 

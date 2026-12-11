@@ -19229,6 +19229,69 @@ en un geste**, et le bouton dit combien il en reste — ce que « voir plus » n
 
 ---
 
+# D287 — Le site raconte ce que le serveur sait (R30.1 → R30.4) — 11/12/2026
+
+## Le besoin
+
+Trois informations exactes, servies par le serveur, n'arrivaient pas au membre.
+
+1. **Quand pourra-t-il redemander ses données ?** Le site répondait « demain », au lieu de l'heure
+   que le serveur donne. Un membre qui exerce un droit RGPD attendait **un jour de trop**.
+2. **Combien d'appareils vient-il de déconnecter** en changeant son adresse de connexion ? L'écran
+   d'avant le lui **promettait** ; l'écran d'après ne le lui **confirmait** jamais.
+3. Et pour un développeur, **combien de temps dure la fenêtre de changement d'adresse** ? Un
+   commentaire du serveur annonçait une demi-heure là où le code dit dix minutes.
+
+## Les règles
+
+- **RG-R30-1** — Quand le serveur refuse un export parce qu'un autre a eu lieu dans les 24 heures,
+  **l'écran annonce le délai que le serveur a servi** (`details.nextAt`), jamais un délai calculé
+  par le client. Le plafond court depuis l'export précédent, **pas depuis minuit**.
+- **RG-R30-2** — Un délai annoncé est **arrondi vers le haut**. *Un délai annoncé trop court
+  transforme une information en promesse non tenue* : le membre revient trop tôt et se fait
+  refuser une seconde fois.
+- **RG-R30-3** — Quand le serveur n'a servi aucun instant, ou un instant illisible, ou un instant
+  déjà passé, **l'écran n'annonce aucun délai**. Il dit le plafond et rien de plus.
+- **RG-R30-4** — Le client **ne connaît pas le plafond**. Aucune durée de 24 heures n'est écrite
+  côté site : le serveur vérifie le plafond avant même d'exiger la confirmation d'identité, et
+  *une limite recopiée côté client devient une seconde vérité — la mauvaise, puisqu'elle dépend de
+  l'horloge du lecteur.*
+- **RG-R30-5** — La confirmation d'un changement d'adresse **dit le nombre d'appareils
+  déconnectés**, comme le fait déjà le changement de mot de passe. **Quand il est nul, elle ne dit
+  rien** : *annoncer « 0 autre session fermée » apprend un détail d'implémentation à la place d'une
+  information.*
+
+## Ce qui NE change pas
+
+- le plafond reste **un export par 24 heures**, tenu par le serveur ;
+- la fenêtre de changement d'adresse reste **ce que dit sa constante** ;
+- la révocation des autres sessions reste **ce qu'elle était** — elle est seulement **dite** ;
+- **aucune règle métier n'a été modifiée**, et **aucun comportement serveur** : la seule ligne
+  serveur de ce lot est un commentaire.
+
+## Ce qui reste à faire, et qui est écrit
+
+- **R30.5** — le site laisse son bouton d'export **actif** alors que le refus est connu d'avance.
+  Le téléphone a l'état « plafonné » depuis D279 : *un bouton qui mène à un refus connu d'avance
+  n'est pas un bouton, c'est un piège.* Le corriger change ce que l'écran **propose**, donc c'est
+  un lot de produit.
+- **R30.6** — **dix-huit fichiers du site** lisent le code de refus à la main plutôt que par le
+  lecteur partagé. Dette **comptée**, qui rougit au dix-neuvième.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | télécharger ses données, puis **relancer** le téléchargement | le refus annonce **des heures**, pas « demain » |
+| 2 | relancer **23 h plus tard** | le refus annonce **1 heure** (arrondi vers le haut) |
+| 3 | relancer **après** la fin du plafond | l'export part normalement |
+| 4 | un refus sans `nextAt` (serveur plus ancien) | l'écran dit le plafond **sans promettre d'heure** |
+| 5 | changer son adresse avec **un second appareil connecté** | la confirmation dit **« N autre(s) session(s) fermée(s) »** |
+| 6 | changer son adresse **sans** autre appareil | la phrase courte, **sans « 0 »** |
+| 7 | l'interface en anglais, essais 1, 2 et 5 | les mêmes phrases, en anglais, avec le bon pluriel |
+
+---
+
 # D288 — Ce qu'une porte promet, et où elle mène (R31) — 11/12/2026
 
 ## Le besoin

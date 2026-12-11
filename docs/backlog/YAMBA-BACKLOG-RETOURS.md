@@ -601,7 +601,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > ADVERBE.** `EXPORT_RATE_LIMITED` porte `nextAt` (ISO) ; `dashboard.copy.ts` écrit « tu
   > pourras en redemander un demain » — faux dès que le dernier export date de 23 h 10, où la
   > prochaine fenêtre s'ouvre *aujourd'hui*. Le téléphone lira `nextAt`. **Nommé, non corrigé
-  > ici** : c'est un lot de site.
+  > ici** : c'est un lot de site. ✅ **PAYÉ le 11/12 par R30.1 (D287, #639).**
   >
   > **⑥ Ce que l'export contient sera ÉNONCÉ, et la liste vient du CONTRAT.**
   > `DataExportSchema` déclare **20 clés, dont 2 d'en-tête** (`exportedAt`, `format`) : donc
@@ -806,12 +806,17 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > typage, et `Security.tsx` ne l'annonce jamais. *Et dans le MÊME fichier,
   > `changePassword` le déclare et l'affiche* (« passwordDoneRevoked »). Deux conséquences
   > identiques, une annoncée et l'autre tue, à vingt lignes d'écart. Lot de site.
+  > ✅ **PAYÉ le 11/12 par R30.2 (D287, #639)** — et c'est le **réveil** posé ici qui l'a dit :
+  > la fiche qui épinglait l'absence a rougi dans la CI du lot qui la corrigeait.
   >
   > **⑤ COMMENTAIRE SERVEUR PÉRIMÉ, nommé non corrigé** : `account.controller.ts` écrit « la
   > fenêtre de CHANGEMENT (30 min, la clé Redis ci-dessus) » alors que
   > `EMAIL_CHANGE_TTL_MINUTES = 10`. La **leçon** du commentaire est juste (deux durées, deux
   > champs : `expiresInMinutes` pour la fenêtre, `expiresAt` pour le code) ; **son chiffre
   > ment**. *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance.*
+  > ✅ **PAYÉ le 11/12 par R30.3 (D287, #639)**, et le diagnostic s'est affiné : ce n'était pas
+  > un chiffre périmé mais un **raisonnement** périmé, qui argumentait une distinction
+  > inexistante. Le commentaire **nomme** désormais la constante au lieu de la recopier.
   >
   > **⑥ LA FORME DE L'ADRESSE NE SERA PAS RECOPIÉE.** `booking-rules.ts` porte déjà un contrôle
   > de forme, avec sa doctrine écrite (« volontairement permissif : on refuse ce qui ne PEUT pas
@@ -1183,6 +1188,135 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   > **UN SEUL JETON** : deux mangues à deux millimètres d'écart auraient fait deux sélections au
   > lieu d'une. Et le commentaire de dix lignes qui défendait l'ancienne décision est **corrigé**,
   > pas laissé — *un commentaire qui explique un refus doit être relu quand le refus tombe.*
+## R30 — Le site jette ce que le serveur lui dit (11/12/2026, dette promue)
+
+> **Ce point ne vient pas d'un retour : il vient de trois dettes que j'ai NOMMÉES moi-même**
+> en livrant R24.5 et R24.7, et laissées en l'état faute d'ordre de mission. *« Continue en
+> autonomie »* est cet ordre. **Une dette nommée et jamais datée finit par être une excuse** :
+> elle prouve qu'on a vu, pas qu'on a corrigé.
+>
+> Les trois défauts ont **une seule forme** : le serveur sert une information exacte, et le site
+> la perd — à l'affichage, à la frappe, ou dans un commentaire. *Un client qui jette ce que le
+> serveur lui dit est pire qu'un client mal informé : il INVENTE à la place.*
+
+- R30.1 🔵 **LIVRÉ (D287, #639)** — **Le refus d'export dit « demain », le serveur dit QUAND.**
+  `dashboard.copy.ts:186` affiche *« Un seul export par 24 heures : tu pourras en redemander un
+  demain »*, alors que `privacy.controller.ts:85` sert `details.nextAt` (un instant ISO, 24 h
+  après le DERNIER export). Le téléphone le lit depuis D279 (`delaiAvant`, arrondi vers le haut).
+- R30.2 🔵 **LIVRÉ (D287, #639)** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
+  changement d'adresse. `account.controller.ts:221` rend `{ ok, email, revokedSessions }` ;
+  `account.api.ts:34` type la réponse `Promise<{ email: string }>`. Vingt lignes plus haut,
+  `changePassword` le déclare ET l'affiche (`Security.tsx:71`).
+- R30.3 🔵 **LIVRÉ (D287, #639)** — **Un commentaire du serveur invente une durée qui n'existe pas** :
+  `account.controller.ts:193` explique que `expiresInMinutes` vaut **30 min** et le distingue des
+  **10 min** du code. Or `EMAIL_CHANGE_TTL_MINUTES = 10` : les deux durées sont la MÊME.
+- R30.4 🔵 **LIVRÉ (D287, #639)** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
+  **exporté, éprouvé et importé ailleurs**. `refus-de-l-api.ts` exporte `lireLeCodeDErreur`, avec
+  ses fiches, utilisée par deux écrans d'authentification ; `PrivacySection.tsx:248` a écrit
+  `codeDe` quand même — **vingt lignes au-dessus du commentaire qui raconte la suppression de
+  trois copies de la règle voisine**. Et la copie est **plus faible** : elle ne déballe que
+  `response.data`, là où la partagée accepte aussi l'erreur nue. Ce qui manque vraiment au module
+  est le **détail** (il rend le code, jamais ce qui l'accompagne) — et `nextAt` est un détail,
+  donc c'est bien cette dette qui BLOQUE R30.1.
+
+> ⚠️ **Mon premier jet de R30.4 disait que le module « garde son extracteur privé ». C'était
+> faux, écrit de mémoire, et corrigé avant la première ligne de produit** (D287 1C porte la
+> correction). *Instruire un lot, c'est lire le module, pas se souvenir de lui* — et le défaut
+> réel est plus accablant que celui que j'avais imaginé.
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « DEMAIN » EST FAUX LE MATIN, ET C'EST LE CAS LE PLUS FRÉQUENT.** Le plafond court sur
+> 24 h depuis l'export, pas depuis minuit. Export à 23 h le 11, nouvelle tentative à 8 h le 12 :
+> le serveur dit *« à 23 h »* — **aujourd'hui** — et l'écran dit « demain ». *Un délai calculé
+> depuis l'instant de l'ACTION, annoncé depuis l'instant de la LECTURE, se trompe de jour dès
+> que les deux ne tombent pas le même jour.* Et l'erreur va dans le mauvais sens : elle fait
+> attendre **un jour de trop** quelqu'un qui exerce un droit RGPD.
+>
+> **② LE SITE N'A PAS L'ÉTAT, SEULEMENT LE MESSAGE.** Le téléphone connaît cinq états et
+> `plafonne` en est un (D279) : *un bouton qui mène à un refus connu d'avance n'est pas un
+> bouton, c'est un piège.* Le site, lui, laisse le bouton actif et répond par un message rouge.
+> **Ce point N'EST PAS dans ce lot**, et c'est délibéré : il change ce que l'écran PROPOSE, pas
+> seulement ce qu'il dit. Il est inscrit **R30.5 ⛔ dette**, pour ne pas disparaître.
+>
+> **③ LE TYPAGE EST UNE DÉCISION D'AFFICHAGE, PAS UNE FORMALITÉ.** D102 l'a mesuré sur le
+> téléphone : *un champ servi que le client ne déclare pas est jeté à `JSON.parse`*. Sur le site,
+> axios garde la valeur dans l'objet — mais rien ne peut la lire sans la déclarer, donc le
+> résultat est le même et il est invisible : **aucun typecheck ne rougit pour un champ qu'on a
+> oublié de vouloir.** Le défaut se trouve en COMPARANT deux appels voisins, jamais en relisant
+> l'un.
+>
+> **④ UN COMMENTAIRE QUI MENT COÛTE PLUS CHER QU'UN COMMENTAIRE ABSENT.** Celui-ci n'est pas
+> périmé par accident : il **argumente** une distinction (« deux durées différentes, deux
+> champs ») qui n'existe pas, et il cite une décision à l'appui. Le prochain lecteur qui voudra
+> allonger la fenêtre de changement cherchera une constante de 30 qu'il ne trouvera pas — ou,
+> pire, l'écrira.
+>
+> **⑤ CE LOT NE TOUCHE AUCUNE RÈGLE MÉTIER.** Le plafond reste au serveur (un export par 24 h),
+> la fenêtre reste à 10 minutes, la révocation des autres sessions reste ce qu'elle est. On
+> change ce qui est **dit**, jamais ce qui est **fait** — et c'est pourquoi aucune constante de
+> 24 ni de 10 n'apparaît côté site : *une limite recopiée côté client devient une seconde
+> vérité, et la mauvaise* (D279).
+
+> **LIVRÉ le 11/12/2026 (D287).** user-ui **1 199 → 1 254 fiches (78 → 79 suites)**,
+> **21 contre-essais** — **19 rouges du premier coup sur la fiche visée, et les DEUX muets ont
+> accusé mes fiches, pas mon code** (voir plus bas). **Zéro règle métier touchée**, et
+> **une seule ligne de serveur : un commentaire**.
+>
+> | | |
+> |---|---|
+> | iOS | ➖ hors sujet : le téléphone lisait déjà `nextAt` depuis D279 |
+> | Android | ➖ hors sujet |
+> | Web | 🔵 livré, **non vu en recette** |
+> | Backend | ✅ un commentaire corrigé, aucun comportement changé |
+> | PR | 🟡 **#639 ouverte** |
+> | Tests | ✅ 55 fiches + 21 contre-essais · typecheck 11/11 · auth-service 934 vertes |
+> | Reste à faire | la **recette** : deux exports de suite (le second doit annoncer des HEURES), et un changement d'adresse avec un autre appareil connecté |
+>
+> **LES DEUX CONTRE-ESSAIS MUETS, parce qu'ils sont la partie instructive du lot.**
+>
+> ① Retirer `revokedSessions` du type de RETOUR n'a rien fait rougir : ma fiche cherchait le mot
+> dans la ligne, et il restait dans le **générique d'axios**. Or c'est le type de retour qui
+> décide ce que l'appelant PEUT lire. *Une assertion qui accepte deux endroits ne garde aucun des
+> deux.* Elle exige maintenant les **deux** occurrences, nommément.
+>
+> ② Retirer le nom de la constante du commentaire du serveur n'a rien fait rougir : ma fiche
+> cherchait dans tout le bloc, et le nom figure aussi dans le paragraphe d'avertissement voisin.
+> *Une assertion qui cherche dans un bloc trouve le voisin* — onzième fois ce mois-ci. Elle vise
+> désormais la phrase qui décrit le champ.
+>
+> **ET LA CI A ROUGI SUR DEUX FICHES DU TÉLÉPHONE, PAR CONSTRUCTION.** D281 avait posé **deux
+> réveils** : des fiches qui épinglaient les défauts du site et du commentaire **comme état
+> attendu**, en écrivant noir sur blanc *« cette fiche rougira le jour de la correction, et c'est
+> voulu »*. Elles ont rougi dans `Tests unitaires (mobile)` sur #639, c'est-à-dire **exactement
+> sur la PR qui payait la dette**. Elles décrivent maintenant l'état corrigé.
+>
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.* Et D126 a raison de préférer
+> `it.failing` portant l'attendu **correct** : un `toContain` sur le défaut dit ce qu'il faut
+> effacer, jamais ce qu'il faut écrire.
+
+> **ET LE DÉFAUT QUE J'AI COMMIS DANS LE COMMENTAIRE DU SERVEUR EST CELUI QUE LE LOT CORRIGE** :
+> mon premier jet y recopiait « 30 min » pour raconter l'erreur, donc la fiche trouvait son
+> interdit dans l'explication de l'interdit. Les nombres y sont maintenant **en mots**, et le
+> commentaire **nomme la constante** au lieu de la recopier.
+
+- R30.5 ⛔ **DETTE INSCRITE, hors de ce lot** — **le site n'a pas l'état « plafonné »** : son
+  bouton d'export reste actif alors que le refus est connu d'avance. Le téléphone a cet état
+  depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
+  change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
+
+- R30.6 ⛔ **DETTE COMPTÉE, hors de ce lot** — **dix-huit fichiers du site lisent `details.code`
+  à la main**, pour **vingt-six accès** (mesuré le 11/12, après le retrait de la copie de « Mes
+  données »). Le lecteur partagé existe, exporté et éprouvé ; ces dix-huit ne l'importent pas.
+  *Une conversion partielle installerait deux conventions au lieu d'une* — la dette est donc
+  **recensée par une fiche nominative** qui rougit au dix-neuvième, comme les neuf littéraux de
+  route de D282 1H. *Une dette comptée se rembourse ; une dette promise s'oublie.*
+
+> ⚠️ **Et ce chiffre est une correction de ma propre fiche** : son premier jet affirmait « rien
+> d'autre que le module partagé ne déballe `details` », et la mesure a dit **dix-huit**. *Un total
+> écrit avant d'être compté est faux une fois sur deux ; on compte la liste, on ne lit pas le
+> total* (D164).
 
 ## R29 — Le bloc « Ce que tu peux envoyer » déborde (11/12/2026, recette)
 
@@ -1190,7 +1324,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > les 3 premières lignes et mettre les autres dans dans l'accordéon (Voir plus) »*, puis
 > *« pas voir plus, plutôt "Aficher les x(nbre) autres" »*
 
-- R29.1 🟡 **PR OUVERTE (D286, #638)** — **Trois lignes restent, le reste se replie**, derrière
+- R29.1 🔵 **LIVRÉ (D286, #638)** — **Trois lignes restent, le reste se replie**, derrière
   « Afficher les X autres ».
 
 > **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
@@ -1369,6 +1503,9 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R26** libellés du Profil | **avatar (en tête) → Réglages → toucher la CARTE DE COMPTE en haut** (prénom, nom, e-mail) | **Identité · Date de naissance · Localisation · Bio**, plus aucun possessif — et *« Ta page voyageur »* est devenue **Bio** |
 | **R27** l'icône du lancement | **fermer l'app complètement, puis la rouvrir** | le symbole occupe **31 %** de la largeur, contre 19 % avant. ⚠️ **ne se voit qu'au démarrage à froid** : un retour depuis l'arrière-plan ne rejoue pas l'écran de chargement |
 | **R28** libellé actif de la barre | **barre d'onglets**, en thème **clair ET sombre** | le libellé de l'onglet courant est **mangue**, comme son icône, et les deux partagent un seul jeton |
+| **R29** le bloc « Ce que tu peux envoyer » | **fiche d'un trajet qui accepte BEAUCOUP de familles** (huit, pour voir le pli) | trois lignes, puis **« Afficher les X autres »** — et le compte **s'ajuste** si l'on tourne l'écran ou si l'on grossit les textes. ⚠️ sur un trajet à trois familles il n'y a **pas de bouton**, et c'est correct |
+| **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
+| **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 
 ## R19 — Audit et correction des e-mails transactionnels

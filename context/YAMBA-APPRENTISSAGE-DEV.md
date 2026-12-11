@@ -44599,6 +44599,268 @@ Et le pluriel est un `plural` ICU avec le `#` **détaché** du texte — le déf
 
 ---
 
+# Chapitre D287 — Lire ce que le serveur dit, et ne pas le deviner (R30) — 11/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi un **délai** se calcule du côté qui connaît l'instant de départ ;
+2. ce qu'un **type TypeScript** décide vraiment — et pourquoi un champ non déclaré est invisible
+   sans qu'aucun contrôle ne rougisse ;
+3. comment **compter** une copie au lieu de la lire ;
+4. comment un **contre-essai muet** accuse la fiche, et comment resserrer celle-ci ;
+5. pourquoi un **commentaire faux** coûte plus cher qu'un commentaire absent.
+
+## 1. Un délai appartient à celui qui connaît son point de départ
+
+### La théorie
+
+Un plafond « un par 24 heures » ne se raconte pas en jours de calendrier. Il a un **instant de
+départ** (l'action précédente) et un **instant de fin** (départ + 24 h). Celui qui lit l'écran, de
+son côté, a un **troisième** instant : maintenant.
+
+Trois instants, et le piège est de n'en utiliser que deux :
+
+```
+export        23:00 le 11  ─────────────────────────┐
+                                                    │ 24 h
+lecture       08:00 le 12  ←── « demain » ?          │
+réouverture   23:00 le 12  ←── la vérité ────────────┘
+```
+
+« Demain », calculé à la lecture, désigne le **13**. La porte s'ouvre le **12**. L'écart n'est pas
+cosmétique : il fait attendre un jour de plus.
+
+> *Un délai calculé depuis l'instant de l'ACTION et annoncé depuis l'instant de la LECTURE se
+> trompe de jour dès que les deux ne tombent pas le même jour.*
+
+### Le code
+
+Le serveur sert l'instant de réouverture. Le client ne fait qu'une soustraction, et **ne connaît
+pas le plafond** :
+
+```ts
+// apps/user-ui/src/lib/plafond-de-l-export.ts — zéro import
+export function delaiAvant(nextAt: unknown, maintenantMs: number): DelaiAvant | null {
+  if (typeof nextAt !== "string") return null;
+  const instant = new Date(nextAt).getTime();
+  if (Number.isNaN(instant)) return null;
+  const ecart = instant - maintenantMs;
+  if (ecart <= 0) return null;
+  if (ecart >= JOUR) return { unite: "jour", valeur: Math.ceil(ecart / JOUR) };
+  if (ecart >= HEURE) return { unite: "heure", valeur: Math.ceil(ecart / HEURE) };
+  return { unite: "minute", valeur: Math.ceil(ecart / MINUTE) };
+}
+```
+
+**`Math.ceil` et non `Math.floor`.** Pour le PASSÉ, on arrondit vers le bas : « il y a 3 h » pour
+3 h 50 est vrai. Pour une ATTENTE, arrondir vers le bas annonce « dans 3 h » pour 3 h 50 — et le
+membre revient trop tôt.
+
+**`maintenantMs` est un paramètre, pas `Date.now()`.** C'est ce qui rend la règle éprouvable : une
+fonction qui lit l'horloge ne peut pas être testée sans mentir à l'horloge.
+
+### Le piège à ne pas reproduire
+
+Écrire côté client `if (heuresDepuisLeDernierExport < 24)`. C'est **une seconde vérité**, et c'est
+la mauvaise : elle dépend de l'horloge de l'appareil, que personne ne contrôle. Une fiche interdit
+donc toute constante de plafond côté site — **par son NOM**, jamais par le nombre 24, qui figure
+légitimement dans `const JOUR = 24 * HEURE`. *Un faux positif dans un balayage coûte autant qu'un
+trou, parce qu'on finit par le désactiver.*
+
+## 2. Ce qu'un type décide vraiment
+
+### La théorie
+
+Un type n'est pas une description, c'est une **autorisation de lire**. Ce que le type de retour ne
+nomme pas n'existe pas pour l'appelant, même si la valeur est physiquement là.
+
+```ts
+// Le serveur envoie { ok, email, revokedSessions }
+const r = await confirmEmailChange(code);   // Promise<{ email: string }>
+r.revokedSessions   // ❌ erreur de compilation — la valeur est là, le type l'interdit
+```
+
+Sur le téléphone, D102 avait mesuré la version dure du même défaut : un champ non déclaré est
+**jeté à `JSON.parse`**. Sur le site, axios garde l'objet entier — le résultat est pourtant
+identique, et **en pire** : rien ne rougit.
+
+> *Aucun typecheck ne rougit pour un champ qu'on a oublié de VOULOIR.*
+
+### Comment on trouve ce défaut
+
+**Pas en relisant la fonction.** En lisant ses **voisines** :
+
+```ts
+export const changePassword = … Promise<{ revokedSessions: number; hadPassword: boolean }> …
+export const confirmEmailChange = … Promise<{ email: string }> …        // ← vingt lignes plus bas
+```
+
+Deux conséquences identiques, une annoncée et l'autre tue, dans le même fichier. *Lis les lignes
+voisines ensemble — toute différence est soit une décision, soit un bug* (A224 lot 4).
+
+## 3. Compter une copie, plutôt que la lire
+
+### La théorie
+
+Une copie est **correcte**. C'est ce qui la rend indétectable à la lecture : il n'y a rien à
+reprocher à la ligne qu'on a sous les yeux. Ce qui est faux, c'est la **collection**.
+
+La méthode du dépôt est donc le comptage. D110 a trouvé 51 recopies d'une classe CSS en trois
+secondes de `grep -c`, là où trois jours de relecture n'avaient rien vu.
+
+### Le code
+
+```bash
+grep -rl "details\s*?*\.\s*code" apps/user-ui/src --include="*.ts" --include="*.tsx"
+```
+
+**Mon premier jet de fiche affirmait « exactement un ». La mesure a dit dix-huit.**
+
+> *Un total écrit avant d'être compté est faux une fois sur deux ; on compte la liste, on ne lit
+> pas le total* (D164).
+
+La fiche change alors de **nature** : elle ne peut pas interdire ce que dix-huit fichiers font, mais
+elle peut empêcher le dix-neuvième.
+
+```ts
+const LECTEURS_A_LA_MAIN: readonly string[] = [ /* les dix-huit, nommés */ ];
+
+it("la dette est RECENSÉE, et un dix-neuvième lecteur rougit", () => {
+  expect(lecteursALaMain()).toEqual([...LECTEURS_A_LA_MAIN].sort());
+});
+
+it("« Mes données » a quitté la liste", () => {
+  expect(lecteursALaMain()).not.toContain("components/dashboard/sections/PrivacySection.tsx");
+});
+```
+
+La seconde fiche est celle du **lot** : *une liste qui ne dit pas ce qui vient d'en sortir ne
+prouve pas qu'on en est sorti.*
+
+### À retenir sur les fiches qui lisent du code
+
+**Dépouiller les commentaires d'abord.** Onze fois ce mois-ci une assertion a trouvé le mot
+cherché dans le commentaire qui l'expliquait :
+
+```ts
+const nu = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+```
+
+Et quand même : **j'ai recommis le défaut dans le commentaire du serveur**, en y recopiant
+« 30 min » pour raconter l'erreur. Le remède n'est pas de désarmer la fiche, c'est d'écrire le
+nombre **en mots** — et de nommer la constante au lieu de la recopier.
+
+## 4. Un contre-essai muet accuse la fiche
+
+Le protocole du dépôt : injecter **un** défaut, attendre que **la fiche visée** rougisse, restaurer
+à l'octet. Sur vingt-et-un contre-essais, dix-neuf ont rougi là où il fallait. Les deux autres
+n'ont rien dit — et le code injecté était bel et bien fautif.
+
+**① Le mot survivait ailleurs sur la ligne.**
+
+```ts
+// la fiche, trop faible
+expect(ligne).toContain("revokedSessions");
+```
+
+Retirer le champ du type de **retour** laisse le mot dans le **générique d'axios** sur la même
+ligne. La fiche était contente ; l'appelant, lui, ne pouvait plus lire la valeur.
+
+```ts
+// la fiche, resserrée
+expect(ligne.split("revokedSessions").length - 1).toBe(2);
+expect(ligne).toContain("Promise<{ email: string; revokedSessions: number }>");
+```
+
+> *Une assertion qui accepte deux endroits ne garde aucun des deux.*
+
+**② L'assertion trouvait le voisin.** Elle cherchait le nom d'une constante dans **tout** le bloc
+de commentaire, où il figure aussi dans le paragraphe d'avertissement. Resserrée, elle **tranche**
+la phrase qui décrit le champ, entre deux bornes dont elle prouve l'existence :
+
+```ts
+const debut = b.indexOf("`expiresInMinutes` décrit la fenêtre");
+expect(debut).toBeGreaterThanOrEqual(0);
+const fin = b.indexOf("`expiresAt`", debut);
+expect(fin).toBeGreaterThan(debut);
+expect(b.slice(debut, fin)).toContain("EMAIL_CHANGE_TTL_MINUTES");
+```
+
+Les deux `expect` sur les bornes ne sont pas décoratifs : `slice(indexOf(x), indexOf(y))` avec un
+`indexOf` à `-1` rend une chaîne qui passe tous les `not.toContain` — une fiche verte pour la pire
+raison (D98).
+
+## 5. Un commentaire faux coûte plus cher qu'un commentaire absent
+
+```ts
+// `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, …) ;
+// `expiresAt` décrit celle du CODE (10 min). **Deux durées différentes, deux champs**
+```
+
+La constante vaut **dix**. Les deux durées sont la même. Ce commentaire ne portait pas un chiffre
+périmé : il portait un **raisonnement** périmé, argumenté, avec une décision citée à l'appui.
+
+> *Un commentaire absent fait chercher ; un commentaire faux fait conclure.*
+
+Le prochain lecteur qui voudra allonger la fenêtre cherchera une constante d'une demi-heure — ou
+l'écrira. La règle qui en sort : **un commentaire nomme la constante, il ne recopie pas sa
+valeur** — exactement ce que D225 dit des chiffres de gouvernance (*ils portent leur date, ou ils
+mentent*).
+
+## 6. Et une leçon de méthode sur l'instruction d'un lot
+
+J'ai instruit R30.4 **de mémoire**, en écrivant que le module partagé gardait son extracteur
+privé. Lecture faite : il est **exporté**, **éprouvé** et **importé par deux écrans**. La décision
+a été corrigée **avant** la première ligne de produit, et la correction est écrite dans le registre
+comme telle.
+
+> *Instruire un lot, c'est lire le module, pas se souvenir de lui.*
+
+Et le défaut réel s'est révélé plus accablant que celui que j'avais imaginé : une copie écrite à
+côté d'une source de vérité **disponible**, vingt lignes au-dessus du commentaire qui raconte la
+suppression de trois copies de la règle voisine.
+
+## Pour aller plus loin
+
+- `apps/mobile/src/lib/export-de-mes-donnees.ts` — la même règle, née deux lots plus tôt, et son
+  commentaire qui dit déjà *« le cinquième état est celui que le site n'a pas »* ;
+- `apps/user-ui/src/lib/api/refus-de-l-api.ts` — l'en-tête qui raconte « 18 endroits du site et 3
+  du téléphone » affichant l'anglais du serveur, et pourquoi un domicile unique ne suffit pas s'il
+  n'est pas **obligatoire** ;
+- `apps/user-ui/src/lib/recensement.spec.ts` — la fiche qui demande « quel module personne ne
+  surveille », et pourquoi ce n'est pas la même question qu'un seuil de couverture.
+
+## 7. Le réveil : une fiche qui épingle un défaut comme attendu
+
+### La théorie
+
+Quand on nomme une dette sans la corriger, on a trois façons de l'écrire :
+
+| forme | ce qu'elle dit | le jour de la correction |
+|---|---|---|
+| un commentaire | rien d'exécutable | **rien** : la dette peut disparaître ou empirer en silence |
+| `expect(x).not.toContain(…)` sur le défaut | « aujourd'hui c'est faux » | **rouge** — mais il faut deviner quoi écrire |
+| `it.failing` portant l'attendu CORRECT | « voilà ce qu'il faudrait » | **rouge**, avec la cible sous les yeux |
+
+Les deux dernières sonnent. Seule la troisième **dit quoi faire**.
+
+### Ce qui s'est passé ici
+
+D281 avait choisi la deuxième forme, avec son intention écrite en commentaire. Le lot R30 a payé
+la dette, et `Tests unitaires (mobile)` a rougi **sur la PR qui la payait** — au meilleur moment
+possible : la preuve que la dette était comptée, et comptée **par l'autre front**, celui qui ne
+changeait pas.
+
+Le remède n'est **jamais** de désactiver le réveil (`skip`, suppression) : c'est de le réécrire
+sur l'état corrigé, et d'en profiter pour le renforcer. Ici, la fiche réécrite ne se contente plus
+de vérifier que le site déclare le champ : elle **compte** les endroits qui l'affichent, et exige
+que les deux gestes jumeaux le fassent au même seuil.
+
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.*
+
+---
+
 # Chapitre D288 — Un nom accessible est du code, pas de la décoration (R31) — 11/12/2026
 
 ## Ce que ce chapitre apprend

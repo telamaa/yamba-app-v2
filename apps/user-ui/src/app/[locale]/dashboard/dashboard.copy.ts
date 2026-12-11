@@ -132,6 +132,14 @@ export function getDashboardCopy(isFr: boolean) {
       emailCodeLabel: isFr ? "Code reçu sur la nouvelle adresse" : "Code received on the new address",
       emailConfirm: isFr ? "Confirmer la nouvelle adresse" : "Confirm the new address",
       emailDone: isFr ? "Adresse changée : {email}." : "Address changed: {email}.",
+      /**
+       * R30.2 (D287) — la MÊME conséquence que le changement de mot de passe,
+       * dite de la même façon. `emailExplain` l'annonce AVANT ; sans cette
+       * phrase, rien ne la CONFIRMAIT après — et le serveur la compte
+       * (`revokedSessions`). *Une conséquence annoncée et jamais confirmée
+       * laisse croire qu'elle n'a pas eu lieu.*
+       */
+      emailDoneRevoked: isFr ? "Adresse changée : {email} — {n} autre(s) session(s) fermée(s)." : "Address changed: {email} — {n} other session(s) closed.",
       sessionsSub: isFr ? "Les appareils connectés à ton compte ; déconnecte ceux que tu ne reconnais pas." : "The devices signed in to your account; sign out the ones you don't recognise.",
       revokeOthers: isFr ? "Déconnecter les autres appareils" : "Sign out other devices",
       revokeAll: isFr ? "Déconnecter tous les appareils" : "Sign out all devices",
@@ -182,9 +190,26 @@ export function getDashboardCopy(isFr: boolean) {
       confirmLabel: isFr ? "Tape SUPPRIMER pour confirmer" : "Type SUPPRIMER to confirm",
       // ANO-WEB-84 (recette 5.25) : le refus arrivait en ANGLAIS (le `message` brut du serveur) — un refus métier
       // porte un `details.code`, et c'est le front qui le dit dans la langue du membre (A146).
+      /**
+       * R30.1 (D287) — **« demain » est parti, parce que le serveur dit QUAND.**
+       *
+       * Le plafond court 24 h depuis l'export, pas depuis minuit : un export à
+       * 23 h et une tentative à 8 h le lendemain, et la porte se rouvre « à
+       * 23 h » — **aujourd'hui**. L'écran lisait son horloge au lieu de lire
+       * `details.nextAt`, et se trompait d'un jour, **du mauvais côté**.
+       *
+       * Deux phrases parce qu'il y a deux situations, et **aucune des deux
+       * n'invente** : quand le serveur a servi l'instant, on l'annonce ; quand
+       * il ne l'a pas servi (ou qu'il est illisible), on dit le plafond et rien
+       * de plus. *Remplacer un délai inventé par un autre délai inventé n'aurait
+       * rien corrigé.*
+       */
       exportRateLimited: isFr
-        ? "Un seul export par 24 heures : tu pourras en redemander un demain."
-        : "One export per 24 hours: you can request another one tomorrow.",
+        ? "Un seul export par 24 heures : réessaie un peu plus tard."
+        : "One export per 24 hours: try again a little later.",
+      exportRateLimitedIn: isFr
+        ? "Un seul export par 24 heures : tu pourras en redemander un dans {delai}."
+        : "One export per 24 hours: you can request another one in {delai}.",
       cancel: isFr ? "Annuler" : "Cancel",
       error: isFr ? "Impossible pour le moment, réessaie." : "Not possible right now, try again.",
     },
