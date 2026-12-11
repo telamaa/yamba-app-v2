@@ -42209,3 +42209,172 @@ les deux).
 - `apps/auth-service/src/emails/liens-et-reponse.spec.ts` — les 12 fiches, dont celles qui
   éprouvent le refus en production sans polluer `process.env`.
 - `docs/setup/RECETTE-IPHONE-PHYSIQUE.md` § 8 — la délivrabilité.
+
+---
+
+# Chapitre D273 — Vérifier une règle : la mesurer, pas la relire (R20)
+
+## Le point de départ
+
+Une demande d'une ligne : « vérifie que les mails reprennent bien la langue de l'utilisateur ».
+
+La tentation est de **relire le code**. Elle est forte parce qu'elle est rapide, et ici elle
+aurait donné la mauvaise réponse — tout ce qui est *écrit* dans ce dépôt énonce la bonne règle.
+Quatre appels ne l'appliquaient pas.
+
+> **Une règle énoncée partout et appliquée nulle part est pire qu'une règle absente : elle rend
+> la relecture inutile.**
+
+## Technique 1 — mesurer un envoi sans envoyer
+
+Un e-mail se vérifie en le **lisant**. Encore faut-il qu'il n'aille chez personne. Deux pièces :
+
+1. **Un serveur de capture.** Mailpit écoute en SMTP sur `localhost:1025` et expose une API
+   HTTP sur `:8026`. Le `.env` pointe dessus (`SMTP_HOST=localhost`, `SMTP_PORT=1025`), donc
+   rien ne quitte la machine.
+2. **Des destinataires qui n'existent pas.** Deux comptes `@seed.yamba.dev`, **identiques sauf
+   la langue**. Ce « sauf » est tout le dispositif : si les comptes différaient par autre
+   chose, on ne saurait pas ce qui a causé l'écart.
+
+```sh
+curl -X POST http://localhost:8080/api/auth/login/code/request \
+  -H 'Content-Type: application/json' -H 'x-locale: fr' \
+  -d '{"email":"verif.langue.en@seed.yamba.dev"}'
+```
+
+Puis on lit, par l'API de capture :
+
+```python
+liste = get("http://localhost:8026/api/v1/messages?limit=4")
+for m in liste["messages"]:
+    d = get(f"http://localhost:8026/api/v1/message/{m['ID']}")
+    print(m["Subject"], d["Text"][:200])
+```
+
+**Le point de méthode** : l'en-tête dit systématiquement l'**inverse** du compte. C'est la
+seule façon de savoir **laquelle** des deux sources a été lue. Deux sources qui disent la même
+chose ne distinguent rien — et c'est exactement pourquoi les fiches existantes étaient vertes.
+
+## Piège 1 — un e-mail mesuré prouve l'état du *bundle*
+
+Le premier e-mail capturé portait le code de connexion dans son **objet**, alors que D266
+l'avait retiré le matin même. Le service tournait depuis dix heures : le bundle était antérieur
+au correctif.
+
+J'ai failli déclarer un défaut déjà corrigé. Le réflexe qui l'a évité :
+
+```sh
+curl -s localhost:6001/health          # uptime : 36 451 s = 10,1 h
+grep -A3 'loginCode:' .../auth-emails.ts   # le code source, lui, est à jour
+```
+
+> **Une mesure prouve l'état de ce qui tourne. Le dépôt, c'est autre chose.** Les deux se
+> confrontent — c'est le pendant de D102 (« le contrôle qui tranche est le bundle SERVI, pas le
+> typecheck »), dans l'autre sens.
+
+Et pour prouver la **correction**, il faut donc reconstruire : `nx build auth-service`, puis
+lancer le bundle sur un port libre pour ne pas bousculer la pile en cours —
+
+```sh
+cd apps/auth-service && PORT=6901 node --env-file=../../.env dist/main.js
+```
+
+(`nx serve` recharge le `.env` racine et écrase les variables passées en ligne de commande ;
+lancer le bundle laisse l'environnement du processus gagner.)
+
+## Technique 2 — supprimer le choix plutôt que documenter le bon choix
+
+Quatre appels fautifs, dans deux fichiers qui contenaient **aussi** des appels corrects. Les
+corriger un par un remet la charge sur la relecture — qui venait d'échouer quatre fois.
+
+Le motif du dépôt (D105 sur le bouton de retour, D110 sur la largeur de page) : **une seule
+porte, sans échappatoire.**
+
+```ts
+export type CompteAvecLangue = { preferredLocale?: string | null } | null | undefined;
+
+export function langueDeLEnvoi(compte: CompteAvecLangue, entetes: Record<string, unknown>): SupportedLocale {
+  const duCompte = compte?.preferredLocale;
+  if (typeof duCompte === "string" && duCompte.trim().length > 0) return resolveLocale(duCompte);
+  const x = entetes["x-locale"];
+  if (typeof x === "string" && x) return resolveLocale(x);
+  const accept = entetes["accept-language"];
+  return resolveLocale(typeof accept === "string" ? accept : undefined);
+}
+```
+
+Trois détails portent la conception :
+
+- **le premier paramètre est obligatoire**, et l'appelant écrit `null` quand il n'y a pas de
+  compte. Un défaut implicite aurait reproduit le défaut : c'est précisément « oublier le
+  compte » que l'on veut rendre impossible ;
+- **`.trim().length > 0`**, parce que `preferredLocale` est requis **à défaut** dans le schéma
+  Mongo : un document écrit avant son introduction peut ne pas l'avoir, et une chaîne vide
+  n'est pas une langue ;
+- **le module est pur** (un seul import, `@packages/api-contracts`), donc le harnais peut le
+  charger — la frontière A223. Une règle qu'on veut éprouver **sort** du contrôleur.
+
+Et les deux anciennes implémentations sont **supprimées**. Les garder « au cas où » rouvrirait
+le choix que la décision ferme : *une source de vérité que l'on n'importe pas est un
+commentaire* (D110).
+
+## Technique 3 — le balayage trouve ce que la lecture a manqué
+
+```ts
+it("aucun ne lit `x-locale` ni `accept-language` à la main", () => {
+  const fautifs: string[] = [];
+  for (const [nom, code] of controleurs()) {
+    if (/\[\s*["'`]x-locale["'`]\s*\]/.test(code)) fautifs.push(`${nom} → x-locale`);
+    if (/\[\s*["'`]accept-language["'`]\s*\]/.test(code)) fautifs.push(`${nom} → accept-language`);
+  }
+  expect(fautifs).toEqual([]);
+});
+```
+
+Au premier jeu, **rouge** — sur un fichier que j'avais pourtant lu : `getClientLocale`, une
+**troisième** implémentation de la même règle. Elle servait l'inscription, donc elle n'était
+pas fautive ; mais elle rendait la règle inrepérable.
+
+> *Un balayage ne sert pas à confirmer ce qu'on a lu ; il sert à trouver ce qu'on n'a pas lu.*
+
+Deux précautions, toutes deux payées plusieurs fois dans ce dépôt :
+
+- **le balayage se garde lui-même** (`expect(liste.length).toBeGreaterThanOrEqual(12)` et deux
+  fichiers nommés) — *un balayage qui ne balaie rien est vert pour la pire des raisons* ;
+- **on dépouille les commentaires avant de chercher**, parce qu'ils citent légitimement les
+  noms qu'on interdit. Mon propre script de correction a d'ailleurs rougi sur son propre
+  commentaire : *on vise un usage, jamais une orthographe.*
+
+## Piège 2 — un faux positif coûte autant qu'un trou
+
+Pour vérifier les 15 gabarits EJS hérités, premier jet : retirer toutes les balises `<% %>` et
+chercher du français dans le texte restant. **17 « fautes »**, toutes fausses.
+
+La raison est instructive. La forme
+
+```ejs
+<% if (locale === "fr") { %>Voir le trajet<% } else { %>View the trip<% } %>
+```
+
+laisse les **deux** langues en texte HTML brut. Un dépouillement naïf les colle : « Voir le
+trajet View the trip ». Le détecteur doit **suivre l'imbrication** des conditions et ne
+considérer que le texte situé hors de toute condition sur `locale`.
+
+Après correction : **zéro**. Et comme un détecteur qui passe de 17 à 0 doit être éprouvé, un
+contre-essai injecte une vraie chaîne française non conditionnée dans deux gabarits de formes
+différentes, et vérifie qu'il rougit.
+
+> *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le
+> désactiver.* Et un détecteur qui rassure est pire qu'un détecteur absent.
+
+## Pour aller plus loin
+
+- `resolveViewerLocale` (`packages/libs/api-contracts/src/locale.ts`) résout la langue d'une
+  **réponse d'API**, avec une source de plus (`?locale=`, une surcharge explicite). La porte de
+  ce chapitre résout celle d'un **envoi**. Deux questions voisines, deux fonctions — et la
+  seconde existe parce que la première ne pouvait pas servir ici sans importer son contexte.
+- `repair-absent-scalars.ts` : tout champ **requis à défaut** ajouté après coup laisse des
+  documents sans valeur, et sur Mongo aucun filtre ne les retrouve. `preferredLocale` y figure.
+- L'angle mort qui reste : sur 252 comptes, **2** sont en anglais, et ce sont deux vraies
+  adresses. Le chemin anglais n'avait jamais été exercé sur un compte de test — raison de plus
+  pour que la vérification crée les siens.

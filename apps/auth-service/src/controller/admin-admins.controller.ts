@@ -22,7 +22,8 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@
 import { recordAdminAction } from "@packages/admin-audit";
 import type { AuthenticatedRequest } from "@packages/middleware/isAuthenticated";
 import { AcceptAdminInviteRequestSchema, InviteAdminRequestSchema, ObjectIdSchema, RevokeAdminRequestSchema, UpdateAdminRoleRequestSchema, resolveLocale, type AdminAccount } from "@packages/api-contracts";
-import { localeFromHeaders, normalizeEmail, validatePasswordStrength } from "../utils/auth.helper";
+import { normalizeEmail, validatePasswordStrength } from "../utils/auth.helper";
+import { langueDeLEnvoi } from "../utils/langue-de-lenvoi";
 import { generateUniquePublicSlug } from "../utils/slug.helper";
 import { sendAuthEmail } from "../emails/send-auth-email";
 import { adminRoleLabel, getAdminEmails } from "../emails/admin-emails";
@@ -167,7 +168,10 @@ export const inviteAdmin = async (req: AuthenticatedRequest, res: Response, next
     }
 
     // Nouveau compte : AUCUN rôle client (il ne publie pas, n'envoie pas), pas de mot de passe avant le lien.
-    const locale = localeFromHeaders(req.headers as Record<string, unknown>);
+    // R20 — compte qui n'existe PAS encore : l'en-tête est la seule source, et
+    // c'est elle qui initialise `preferredLocale` juste en dessous. Le `null`
+    // est explicite pour que la lecture le dise.
+    const locale = langueDeLEnvoi(null, req.headers as Record<string, unknown>);
     // Pitfall Mongo : `publicSlug` est unique ET nullable → deux null entrent en collision (P2002). Toujours un slug.
     const publicSlug = await generateUniquePublicSlug(firstName, lastName);
     let created;

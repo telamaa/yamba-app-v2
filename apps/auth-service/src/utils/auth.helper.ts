@@ -5,7 +5,6 @@ import crypto from "node:crypto";
 import redis from "@packages/libs/redis";
 import { sendAuthEmail } from "../emails/send-auth-email";
 import { getAuthEmails, type AuthEmail } from "../emails/auth-emails";
-import { resolveLocale } from "@packages/api-contracts";
 import { getOtpFailurePolicy, formatLockDuration } from "./otp-policy";
 import {
   empreindreLeCode,
@@ -878,10 +877,9 @@ export const sendAccountCreatedEmail = async (
   );
 };
 
-/** Locale d'une requête HTTP (x-locale, sinon Accept-Language) — résolue. */
-export const localeFromHeaders = (headers: Record<string, unknown>): string => {
-  const x = headers["x-locale"];
-  if (typeof x === "string" && x) return resolveLocale(x);
-  const accept = headers["accept-language"];
-  return resolveLocale(typeof accept === "string" ? accept : undefined);
-};
+/* R20 / D273 — `localeFromHeaders` a été SUPPRIMÉE, pas conservée.
+ * Elle lisait l'appareil, et quatre appels s'en servaient pour choisir la langue
+ * d'un e-mail alors qu'ils avaient le compte en main. La règle vit désormais
+ * dans `utils/langue-de-lenvoi.ts`, seule porte : *supprimer le choix vaut mieux
+ * que documenter le bon choix* (D105, D110).
+ */

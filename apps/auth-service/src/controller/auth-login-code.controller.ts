@@ -40,11 +40,11 @@ import redis from "@packages/libs/redis";
 import {
   expirationDuCode,
   loginCodeLockSeconds,
-  localeFromHeaders,
   normalizeEmail,
   sendLoginCodeOtp,
   verifyLoginCodeOtp,
 } from "../utils/auth.helper";
+import { langueDeLEnvoi } from "../utils/langue-de-lenvoi";
 import { verdictDeRenvoi } from "../utils/login-code-policy";
 import { ipDuClient } from "../utils/ip-du-client";
 import { enregistrerUnEnvoi, lireLEtatDesEnvois, oublierLesEnvois, premierBlocageDeLaFenetre } from "../services/login-code.store";
@@ -96,7 +96,9 @@ function demanderUnCode(contexte: string) {
       const user = await destinatairePossible(emailKey);
 
       if (user) {
-        const locale = localeFromHeaders(req.headers);
+        // R20 / D273 — la langue du COMPTE, pas celle de l'appareil. Mesuré
+        // inversé le 11/12 : un compte anglais recevait son code en français.
+        const locale = langueDeLEnvoi(user, req.headers);
         const meta = sessionMetaOf(req);
         const ip = ipDuClient(req);
         envoyerSansRienReveler(async () => {
@@ -169,7 +171,9 @@ export const verifyLoginCode = async (req: Request, res: Response, next: NextFun
     }
 
     const emailKey = normalizeEmail(String(email));
-    const locale = localeFromHeaders(req.headers);
+    // R20 — le compte n'est chargé qu'après ; la langue de l'APPEL ne sert ici
+    // qu'aux messages d'erreur rendus à l'appelant, jamais à un e-mail.
+    const locale = langueDeLEnvoi(null, req.headers);
     const meta = sessionMetaOf(req);
     const ip = ipDuClient(req);
 

@@ -25,7 +25,6 @@ const helpers = {
   consumePasswordResetToken: jest.fn(async () => "awa.diop@example.test"),
   sendPasswordChangedEmail: jest.fn(async () => undefined),
   validatePasswordStrength: jest.fn(),
-  localeFromHeaders: () => "fr",
   normalizeEmail: (e: string) => e.trim().toLowerCase(),
 };
 const generateUniquePublicSlug = jest.fn(async () => "awa-diop");

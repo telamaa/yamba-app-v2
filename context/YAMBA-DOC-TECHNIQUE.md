@@ -44446,3 +44446,163 @@ rien injecté* — leçon payée deux fois le même soir, désormais dans l'outi
 | noms pour une même adresse | **3**, absorbés en un résolveur |
 | contre-essais | **4**, dont **un refusé par le garde-fou du harnais** |
 | démarrage des bundles | **6 / 6** |
+
+---
+
+# D273 — L'e-mail suivait l'appareil, pas le compte (R20) — 11/12/2026
+
+## La question, et pourquoi la relecture y aurait mal répondu
+
+> « Vérifie que les mails reprennent bien la langue de l'utilisateur. »
+
+Tout ce qui est **écrit** dans ce dépôt répond « oui » :
+
+| où | ce qui est écrit |
+|---|---|
+| D44 | « une locale par **UTILISATEUR**, pas par appareil » |
+| `resolveViewerLocale` | `preferredLocale` classé **AVANT** `x-locale`, avec quatre paragraphes de justification |
+| `CLAUDE.md` | « Email language = the RECIPIENT's `User.preferredLocale` » |
+| les trois mailers | « la locale est celle du **DESTINATAIRE**, jamais de l'acteur » |
+
+Et la réponse mesurée est **non**.
+
+## Le constat se mesure, il ne se relit pas
+
+Pile locale, e-mails capturés par **Mailpit** (rien ne sort de la machine), deux comptes de
+test `@seed.yamba.dev` **identiques sauf la langue** :
+
+| compte | en-tête `x-locale` | e-mail REÇU | attendu |
+|---|---|---|---|
+| `preferredLocale = en` | `fr` | **français** | anglais |
+| `preferredLocale = fr` | `en` | **anglais** | français |
+
+Les deux sens inversés. L'e-mail suivait **l'appareil qui appelle**, pas le compte qui reçoit.
+
+## Quatre sites, et ils avaient tous le compte en main
+
+- `auth-login-code.controller.ts:99` — le code de connexion
+- `auth.controller.ts:699` et `:738` — mot de passe oublié, envoi et renvoi
+- `auth.controller.ts:924` — mot de passe modifié
+
+Chacun avait chargé le compte à la ligne du dessus. `user.preferredLocale` était **disponible**
+et c'est `localeFromHeaders(req.headers)` qui a été lu.
+
+## La règle est conditionnelle, et les deux moitiés comptent
+
+> **Si un compte est en main, sa langue l'emporte ; sinon, et seulement sinon, l'en-tête.**
+
+L'inscription et l'invitation d'un administrateur n'ont **pas** encore de compte : leur lecture
+de l'en-tête est **correcte**, et c'est même elle qui initialise `preferredLocale`. Une
+correction qui aurait interdit l'en-tête partout aurait cassé l'inscription.
+
+## Pourquoi une porte et pas quatre corrections
+
+La faute et l'usage correct **cohabitaient dans le même fichier** : `auth.controller.ts` lisait
+`pending.preferredLocale ?? localeFromHeaders(…)` à un endroit et l'en-tête seul à trois
+autres. Aucun n'est faux isolément — ils sont faux **par rapport au compte déjà chargé**.
+
+Le remède n'est donc pas de corriger quatre lignes, c'est de **supprimer le choix** :
+
+```ts
+// apps/auth-service/src/utils/langue-de-lenvoi.ts — pur, zéro infrastructure
+export function langueDeLEnvoi(compte: CompteAvecLangue, entetes: Record<string, unknown>): SupportedLocale {
+  const duCompte = compte?.preferredLocale;
+  if (typeof duCompte === "string" && duCompte.trim().length > 0) return resolveLocale(duCompte);
+  const x = entetes["x-locale"];
+  if (typeof x === "string" && x) return resolveLocale(x);
+  const accept = entetes["accept-language"];
+  return resolveLocale(typeof accept === "string" ? accept : undefined);
+}
+```
+
+`localeFromHeaders` et `getClientLocale` sont **SUPPRIMÉES**, pas dépréciées. Les laisser « au
+cas où » rouvrirait le choix. On passe `null` quand il n'y a pas de compte, **explicitement** :
+un `null` se lit et se relit.
+
+## Le balayage a trouvé ce que ma lecture avait manqué
+
+Le dernier `describe` de la fiche interdit à **tout contrôleur** de lire `x-locale` ou
+`accept-language` à la main. Au premier jeu il a rougi : `getClientLocale`, dans
+`auth.controller.ts`, était une **TROISIÈME** implémentation de la même règle, après
+`localeFromHeaders` et le corps de `resolveViewerLocale`. Elle servait l'inscription — donc
+elle n'était pas fautive — mais elle rendait la règle **inrepérable**.
+
+> *Un balayage ne sert pas à confirmer ce qu'on a lu ; il sert à trouver ce qu'on n'a pas lu.*
+
+## Pourquoi aucune fiche ne pouvait le voir
+
+`auth-login-code.controller.spec.ts` posait `preferredLocale: "fr"` dans son montage **et**
+simulait `localeFromHeaders: () => "fr"`. **Les deux valeurs coïncidaient**, donc la fiche
+passait que le code lise l'une ou l'autre.
+
+C'est la règle Prisma de ce dépôt — *un montage qui pose le champ ne prouve rien sur le vrai
+écrivain* — transposée à l'i18n. Les deux simulacres sont retirés, et
+`langue-de-lenvoi.spec.ts` met **toujours** l'en-tête à l'INVERSE du compte. Elle vérifie les
+**deux sens** : un seul suffirait à passer avec un code qui lirait toujours l'en-tête et un
+défaut à `fr`.
+
+## Un effet de confidentialité, non cherché
+
+Sur « mot de passe oublié », un tiers qui demande une réinitialisation pour l'adresse d'autrui
+depuis un appareil anglais faisait arriver un e-mail **anglais** chez un membre francophone. La
+langue devenait le signal que la demande venait d'ailleurs. Lire le compte corrige le défaut
+**et** supprime le signal.
+
+> *Une donnée qui change selon le demandeur est un canal, même quand elle n'est pas un secret.*
+
+## Un artefact qui vaut une règle de méthode
+
+Le **premier** e-mail capturé portait le code dans son **objet**, que D266 avait retiré le matin
+même. Le service tournait depuis dix heures : le bundle était antérieur. J'ai failli déclarer
+un second défaut qui n'existait pas.
+
+> **Un e-mail mesuré prouve l'état du BUNDLE, pas celui du dépôt.**
+
+C'est le pendant de D102 (« le contrôle qui tranche est le bundle SERVI, pas le typecheck »),
+dans l'autre sens : là il fallait se méfier du typecheck, ici il faut se méfier de la mesure.
+Les deux se confrontent au code source.
+
+## Et j'ai dû corriger mon propre compte-rendu
+
+La première rédaction de R20 disait **cinq** sites fautifs et nommait l'alerte « nouvelle
+connexion ». Il y en a **quatre** : `auth.controller.ts:1036` est la connexion tierce, dont le
+`locale` sert à **créer** le compte (`socialSignIn` n'envoie aucun e-mail), et l'alerte lisait
+**déjà** `user.preferredLocale` à ses **trois** appels.
+
+> *J'ai compté un site sur la foi d'un nom de variable plutôt que de son usage* — en plus
+> petit, l'erreur même que cette décision corrige.
+
+## Ce qui est vérifié BON, écrit pour qu'on ne le re-cherche pas
+
+| vérification | mesure |
+|---|---|
+| les cinq autres services | lisent tous `user.preferredLocale` — aucun n'a été touché |
+| les six dictionnaires | **507 chaînes anglaises**, **0** mot français |
+| les 15 gabarits EJS | **0** chaîne française hors d'une condition sur `locale` |
+| `resolveLocale` | absent, vide, inconnu → `fr` |
+| `preferredLocale` | requis à défaut, **couvert** par `repair-absent-scalars.ts` |
+| la bascule de langue | écrit bien dans le compte, **depuis les deux fronts** |
+
+Les deux détecteurs ont été **contre-essayés**. Celui des gabarits a d'abord produit **17 faux
+positifs** : la forme `<% if (locale === "fr") { %>…<% } else { %>…<% } %>` laisse les **deux**
+langues en texte HTML brut, et un dépouillement naïf les colle. Il suit maintenant
+l'imbrication. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par
+le désactiver.*
+
+## Angle mort de recette, nommé et non corrigé
+
+Sur **252 comptes, 2** sont en anglais — et ce sont **deux vraies adresses Gmail**. Le chemin
+anglais n'avait donc jamais été exercé sur un compte de test. C'est pourquoi la mesure a créé
+deux comptes `@seed.yamba.dev` au lieu d'emprunter les leurs.
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **918 → 934** fiches (**85 suites**), mesuré le 11/12/2026 |
+| sites fautifs | **4** — et **5** annoncés d'abord, corrigé |
+| implémentations de la règle | **3 → 1** |
+| fonctions supprimées | **2** (`localeFromHeaders`, `getClientLocale`) |
+| simulacres retirés des fiches | **2**, et ils étaient la cause de l'angle mort |
+| services touchés | **1** — les cinq autres étaient corrects |
+| preuve | **remesurée bout en bout** après reconstruction du service |

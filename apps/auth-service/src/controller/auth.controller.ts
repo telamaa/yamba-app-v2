@@ -27,7 +27,6 @@ import {
   storePasswordResetToken,
   storePendingRegistration,
   refreshPendingRegistration,
-  localeFromHeaders,
   storeRefreshSession,
   storeVerificationToken,
   refuserSiTropDeDemandesMotDePasse,
@@ -43,6 +42,7 @@ import {
   isAbsoluteExpired,
   remainingLifetimeMs,
 } from "../utils/session-policy";
+import { langueDeLEnvoi } from "../utils/langue-de-lenvoi";
 import { recordRegistrationConsents } from "../utils/consent/consent.helper";
 import { describeUserAgent, shortUserAgent } from "../utils/session-device";
 import { assertLoginNotLocked, clearLoginFailures, registerLoginFailure } from "../utils/login-guard"; // D78
@@ -105,16 +105,12 @@ function collisionSur(e: unknown, champ: "email" | "slug"): boolean {
   return texte.includes(champ);
 }
 
-function getClientLocale(req: Request): string | undefined {
-  const headerLocale = req.headers["x-locale"];
-  if (typeof headerLocale === "string") return headerLocale;
-
-  const acceptLang = req.headers["accept-language"];
-  if (typeof acceptLang === "string") {
-    return acceptLang.split(",")[0]?.split("-")[0]?.toLowerCase();
-  }
-  return undefined;
-}
+/* R20 / D273 — cette fonction était la TROISIÈME implémentation de la même
+ * règle, après `localeFromHeaders` et le corps de `resolveViewerLocale`. Elle est
+ * supprimée : la langue d'un envoi se décide dans `utils/langue-de-lenvoi.ts` et
+ * nulle part ailleurs. *Une source de vérité que l'on n'importe pas est un
+ * commentaire* (D110).
+ */
 
 // ───────────────────────────────────────────────────────
 // REGISTER
@@ -145,10 +141,13 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
 
     const consentIp = getClientIp(req);
     const consentUserAgent = req.headers["user-agent"];
-    const consentLocale = getClientLocale(req);
+    // R20 — inscription : aucun compte n'existe encore, donc l'appareil décide,
+    // et sa valeur devient `preferredLocale` juste en dessous. Le `null` est
+    // explicite pour que la lecture dise POURQUOI l'en-tête l'emporte ici.
+    const consentLocale = langueDeLEnvoi(null, req.headers);
     // D44 — la langue de l'interface au moment de l'inscription devient la
     // langue de l'utilisateur (emails), modifiable ensuite via PATCH /auth/me/locale.
-    const preferredLocale = resolveLocale(consentLocale);
+    const preferredLocale = consentLocale; // déjà résolue par la porte
 
     await storePendingRegistration(emailKey, {
       firstName: data.firstName,
@@ -218,7 +217,7 @@ export const resendRegistrationOtp = async (
     await checkOtpRestrictions(emailKey);
     await refuserSiTropDeDemandesInscription(emailKey);
 
-    const { expiresAt } = await sendOtp(pending.firstName, emailKey, pending.preferredLocale ?? localeFromHeaders(req.headers));
+    const { expiresAt } = await sendOtp(pending.firstName, emailKey, langueDeLEnvoi(pending, req.headers));
     // Le renvoi PROLONGE la fenêtre d'inscription (sinon : code valide, session morte)
     await refreshPendingRegistration(emailKey);
 
@@ -301,7 +300,7 @@ export const verifyRegistrationOtp = async (
 
     // L'alerte sécurité (10e échec) part dans la langue de la requête ;
     // l'inscription elle-même n'est lue qu'après un code correct.
-    await verifyOtp(emailKey, String(otp), localeFromHeaders(req.headers));
+    await verifyOtp(emailKey, String(otp), langueDeLEnvoi(null, req.headers)); // R20 — pas encore de compte
 
     const pending = await getPendingRegistration(emailKey);
     if (!pending) {
@@ -309,7 +308,7 @@ export const verifyRegistrationOtp = async (
         new ValidationError("Registration session expired. Please register again.", { code: "REGISTRATION_EXPIRED" })
       );
     }
-    const registrationLocale = pending.preferredLocale ?? localeFromHeaders(req.headers);
+    const registrationLocale = pending.preferredLocale ?? langueDeLEnvoi(null, req.headers);
 
     const existingUser = await prisma.user.findUnique({
       where: { emailNormalized: emailKey },
@@ -696,7 +695,11 @@ export const requestPasswordResetOtp = async (
 
     // Le travail part en arrière-plan : la réponse ne l'attend pas (ANO-API-08).
     if (user) {
-      const locale = localeFromHeaders(req.headers);
+      // R20 / D273 — la langue du COMPTE. Et pas seulement par correction : un
+      // tiers qui demande une réinitialisation pour l'adresse d'autrui depuis un
+      // appareil anglais ferait arriver un e-mail ANGLAIS chez un francophone —
+      // la langue devient le signal que la demande vient d'ailleurs.
+      const locale = langueDeLEnvoi(user, req.headers);
       envoyerSansRienReveler(async () => {
         await checkForgotPasswordOtpRestrictions(emailKey);
         await refuserSiTropDeDemandesMotDePasse(emailKey);
@@ -735,7 +738,11 @@ export const resendPasswordResetOtp = async (
     // Anti-énumération : même réponse, et même TEMPS de réponse, que le compte
     // existe ou non (ANO-API-08 — la même fuite valait ici).
     if (user) {
-      const locale = localeFromHeaders(req.headers);
+      // R20 / D273 — la langue du COMPTE. Et pas seulement par correction : un
+      // tiers qui demande une réinitialisation pour l'adresse d'autrui depuis un
+      // appareil anglais ferait arriver un e-mail ANGLAIS chez un francophone —
+      // la langue devient le signal que la demande vient d'ailleurs.
+      const locale = langueDeLEnvoi(user, req.headers);
       envoyerSansRienReveler(async () => {
         await checkForgotPasswordOtpRestrictions(emailKey);
         await refuserSiTropDeDemandesMotDePasse(emailKey);
@@ -764,7 +771,7 @@ export const verifyPasswordResetOtp = async (
     }
 
     const emailKey = normalizeEmail(String(email));
-    await verifyForgotPasswordOtpCode(emailKey, String(otp), localeFromHeaders(req.headers));
+    await verifyForgotPasswordOtpCode(emailKey, String(otp), langueDeLEnvoi(null, req.headers)); // R20 — message rendu à l'appelant
 
     const passwordResetToken = createPasswordResetToken();
     await storePasswordResetToken(passwordResetToken, emailKey);
@@ -921,7 +928,8 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
       );
     }
 
-    const resetLocale = localeFromHeaders(req.headers);
+    // R20 — la langue du COMPTE dont le mot de passe vient de changer.
+    const resetLocale = langueDeLEnvoi(user, req.headers);
     await sendPasswordChangedEmail(user.firstName, emailKey, resetLocale, {
       changedAt: new Date().toLocaleString(resetLocale === "en" ? "en-US" : "fr-FR"),
       ip: req.ip,
@@ -1033,7 +1041,11 @@ function connexionTierce(provider: Fournisseur, verifier: TokenVerifier | null) 
             typeof firstName === "string" || typeof lastName === "string"
               ? { firstName: typeof firstName === "string" ? firstName : undefined, lastName: typeof lastName === "string" ? lastName : undefined }
               : undefined,
-          locale: localeFromHeaders(req.headers),
+          // R20 — connexion TIERCE : le compte peut ne pas exister encore (il est
+          // créé ici), donc l'en-tête est la seule source à l'entrée. C'est
+          // `socialSignIn` qui doit préférer `preferredLocale` pour l'alerte
+          // envoyée à un compte EXISTANT — voir la fiche de R20.
+          locale: langueDeLEnvoi(null, req.headers),
           ip: getClientIp(req),
           userAgent: typeof req.headers["user-agent"] === "string" ? req.headers["user-agent"] : undefined,
         }
