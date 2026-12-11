@@ -199,6 +199,8 @@ export function brouillonDepuisLeTrajet(trajet: TrajetRelu): PublishDraft {
 
   return {
     tripId: texteOuNull(trajet.id),
+    // R25.5 / D283 — d'où l'on vient, pour savoir quoi annoncer à l'arrivée.
+    statutDOrigine: texteOuNull(trajet.status),
 
     mode,
     sousType: sousTypeRelu(trajet, mode),
@@ -277,6 +279,33 @@ export function repriseDuTrajet(trajet: TrajetRelu): {
   route: typeof ROUTE_DU_TUNNEL;
 } {
   return { brouillon: brouillonDepuisLeTrajet(trajet), route: ROUTE_DU_TUNNEL };
+}
+
+/* ══ R25.5 / D283 — publication ou mise à jour ? ═════════════════════════ */
+
+/** Les statuts dans lesquels un trajet est **déjà en ligne**, donc modifié. */
+export const STATUTS_EN_LIGNE = ['PUBLISHED', 'PAUSED'] as const;
+
+/**
+ * **Ce que l'écran de fin doit annoncer.**
+ *
+ * `publie` — c'est une première mise en ligne : un trajet neuf, ou un brouillon
+ * (local ou enregistré côté serveur) qu'on vient de publier.
+ * `misAJour` — le trajet était DÉJÀ en ligne quand on est entré dans le tunnel.
+ *
+ * ── LE PIÈGE, NOMMÉ ─────────────────────────────────────────────────────────
+ * **On ne regarde PAS `tripId`.** Un brouillon enregistré côté serveur (D111
+ * quater) en porte un, et le publier est bien une publication : ce test aurait
+ * annoncé « mis à jour » à quelqu'un qui publie pour la première fois. Ce qui
+ * distingue les deux cas est le **statut d'avant**, et lui seul.
+ */
+export type FinDuParcours = 'publie' | 'misAJour';
+
+export function finDuParcours(statutDOrigine: string | null | undefined): FinDuParcours {
+  return typeof statutDOrigine === 'string' &&
+    (STATUTS_EN_LIGNE as readonly string[]).includes(statutDOrigine)
+    ? 'misAJour'
+    : 'publie';
 }
 
 /* ══ R25.3 / D282 — le trajet est-il modifiable ? ════════════════════════ */

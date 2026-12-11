@@ -58,7 +58,20 @@ import { useTheme } from '@/hooks/use-theme';
 import { oublierLeRetour, reprendreLeRetour, retourEnAttente } from '@/lib/publish-draft';
 
 export default function PublishDoneScreen() {
-  const { id, billet } = useLocalSearchParams<{ id?: string; billet?: string }>();
+  const { id, billet, fin } = useLocalSearchParams<{
+    id?: string;
+    billet?: string;
+    /** R25.5 / D283 — `misAJour` quand le trajet était DÉJÀ en ligne. */
+    fin?: string;
+  }>();
+  /**
+   * **« Ton trajet est en ligne » est faux quand on vient de corriger un trajet
+   * déjà publié.** Le repli est `publie` : un paramètre absent (lien direct,
+   * ancienne version de l'app) décrit le cas le plus fréquent, et *un repli doit
+   * être le cas le plus probable, pas le plus prudent* — ici les deux
+   * coïncident, puisqu'un trajet neuf ne peut pas être « mis à jour ».
+   */
+  const misAJour = fin === 'misAJour';
   const t = useTranslations('publish');
   const theme = useTheme();
   /**
@@ -144,9 +157,9 @@ export default function PublishDoneScreen() {
             />
           ) : null}
 
-          <MarqueDeReussite nomAccessible={t('done.title')} />
+          <MarqueDeReussite nomAccessible={t(misAJour ? 'done.titleUpdated' : 'done.title')} />
 
-          <ThemedText type="title">{t('done.title')}</ThemedText>
+          <ThemedText type="title">{t(misAJour ? 'done.titleUpdated' : 'done.title')}</ThemedText>
           {retour !== null && retour.arrivee !== null && retour.depart !== null ? (
             <ThemedText type="small" themeColor="textSecondary">
               {/* Le retour porte les villes DÉJÀ inversées : on les remet dans

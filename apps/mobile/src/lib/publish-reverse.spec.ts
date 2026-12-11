@@ -20,6 +20,8 @@ function brouillonComplet(): PublishDraft {
   familles.FOOD_DRY_SEALED = { mode: 'SURCHARGE', surchargePct: 25 };
   return {
     tripId: 'trajet-1',
+    // R25.5 / D283 — le statut d'avant ; `null` décrit une création.
+    statutDOrigine: null,
     mode: 'PLANE',
     sousType: 'WITH_LAYOVER',
     escales: 'Istanbul, Doha',

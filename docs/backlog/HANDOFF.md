@@ -6,14 +6,20 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (10)** — **tout est fusionné jusqu'à #634** (`8361ab77`,
-D248 → **D281**). **UNE PR attend ta fusion** : **R25** (« Gérer » un trajet, D282).
+**Dernière mise à jour : 11/12/2026 (11)** — **tout est fusionné jusqu'à #635** (`84b696b8`,
+D248 → **D282**). **UNE PR attend ta fusion** : **R25.4 → R25.6** (trois retours de recette sur
+« Gérer », D283).
 
 > **LA PILE TOURNE, pour la recette.** Les six services et le site tournaient déjà depuis 17 h et
 > sont à jour (aucun lot depuis n'a touché un service) ; **Metro a été redémarré avec `--clear`**,
 > parce qu'il datait d'avant 36 fichiers mobiles et deux modules natifs — le piège de D102.
 > `exp://192.168.1.155:8081` · site `http://192.168.1.155:3000` · **Mailpit est sur :8026, pas
 > :8025**, et il n'est PAS utilisé (`.env` pointe sur Gmail).
+>
+> **ET SURVEILLER LES LOGS DE METRO PENDANT LA RECETTE PAIE** : un `MISSING_MESSAGE` a été nommé
+> en trois secondes, sur l'appareil, avant même que le lot soit fini — *le rechargement à chaud
+> livre à l'appareil ce que le dépôt n'a pas encore fini*, donc pendant une recette on écrit **les
+> clés d'abord, l'appel ensuite**.
 
 > **R24 EST CLOS, SAUF L'INFRASTRUCTURE.** Les sept trous du recensement du 11/12 plus le huitième
 > trouvé après coup sont livrés — R24.1 (D276), R24.2 (D277), R24.5 (D279), R24.6 (D280),
@@ -46,9 +52,9 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **8361ab77** — D248 → **D281** (#634) |
-| PR ouvertes | **1** : **R25** (D282 — « Gérer » un trajet). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
-| Branches | **3** distantes : `dev`, `main`, `feat/r25-gerer-mon-trajet` |
+| `dev` | **84b696b8** — D248 → **D282** (#635) |
+| PR ouvertes | **1** : **R25.4 → R25.6** (D283 — retours de recette). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| Branches | **3** distantes : `dev`, `main`, `fix/r25-1-geste-du-proprietaire` |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |

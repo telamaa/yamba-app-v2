@@ -1174,15 +1174,26 @@ function BottomBar({
           )}
         </View>
       ) : monTrajet ? (
+        /* **R25.1 bis / D283 — LE BLOC DE TEXTE EST PARTI, ET IL CASSAIT LA
+           RANGÉE.**
+
+           Il disait « C'est ton trajet » puis « Les Expéditeurs voient cette
+           page telle quelle. » — deux lignes pour dire ce que la page montre
+           déjà : on est sur son propre trajet, et une page publique est
+           publique. *Un texte qui décrit ce que l'écran montre occupe la place
+           de ce qui permettrait d'agir.*
+
+           **Et il causait le défaut vu à l'écran** : la rangée est un `row` dont
+           les DEUX enfants portaient `flexShrink: 1` sans `minWidth: 0`. Le bloc
+           de texte gardait sa largeur de contenu, le second était écrasé — une
+           phrase rendue **un caractère par ligne**, à la verticale. C'est le
+           piège que `CLAUDE.md` nomme sur les grilles du site (« déclarer
+           `min-w-0` sur les cellules »), transposé à une barre native.
+
+           *La correction qui enlève la cause vaut mieux que celle qui ajoute une
+           contrainte* : la rangée n'a plus qu'un enfant, donc plus rien à
+           écraser. */
         <View style={styles.bottomOwner}>
-          <View style={styles.bottomOwnerTexte}>
-            <ThemedText type="smallBold" numberOfLines={1}>
-              {t('owner.title')}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {t('owner.subtitle')}
-            </ThemedText>
-          </View>
           {/* **R25.1 → R25.3 / D282.** Trois changements, et le troisième est
               une règle SERVEUR qu'on reflète :
 
@@ -1200,10 +1211,16 @@ function BottomBar({
             <BoutonPrincipal
               libelle={t('owner.manage')}
               onPressAction={gerer}
-              style={styles.bottomLarge}
+              style={styles.bottomSeul}
             />
           ) : monTrajetServeur !== null ? (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.bottomLarge} numberOfLines={2}>
+            /* **UNE PHRASE N'EST PAS UN BOUTON**, et elle ne porte donc pas le
+               style d'un bouton : `bottomLarge` est fait pour un geste qui prend
+               la place qui RESTE dans une barre en `space-between`. Appliqué à
+               une phrase de deux lignes, il l'écrasait. *Un style emprunté à un
+               autre rôle marche jusqu'au premier contenu qui ne lui ressemble
+               pas.* */
+            <ThemedText type="small" themeColor="textSecondary" style={styles.bottomPhrase}>
               {t('owner.reserved')}
             </ThemedText>
           ) : null}
@@ -1546,7 +1563,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: Spacing.three,
   },
+  /**
+   * R25.1 bis / D283 — **le geste est SEUL dans la rangée du propriétaire**, il
+   * prend donc toute la largeur. `flexShrink` ne suffisait pas : il décrit ce
+   * qu'on accepte de perdre, pas ce qu'on prend.
+   */
+  /** La branche « bloqué » garde ce style : elle n'est pas touchée par ce lot,
+   *  et son second enfant est un bouton COURT (« Débloquer »), pas une phrase. */
   bottomOwnerTexte: { flexShrink: 1 },
+  bottomSeul: { flex: 1 },
+  /** Une phrase, pas un geste : elle occupe la largeur et revient à la ligne. */
+  bottomPhrase: { flex: 1 },
   /* États */
   spinner: {
     paddingTop: Spacing.five,
