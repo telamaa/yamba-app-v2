@@ -42,6 +42,15 @@ export type OutgoingEmail = {
    * ne poser que le HTML sans casser.
    */
   text?: string;
+  /**
+   * **D272 — l'adresse à laquelle un membre peut RÉPONDRE.**
+   *
+   * Deux e-mails disaient « réponds à cet e-mail » alors que l'expéditeur vaut
+   * `no-reply@…` par défaut et qu'aucun `replyTo` n'existait : la phrase
+   * s'adressait, en cul-de-sac, à quelqu'un qui conteste une décision sur son
+   * argent.
+   */
+  replyTo?: string;
   /** Étiquettes de rapprochement (jamais de donnée personnelle) : template, service. */
   tags?: Record<string, string>;
   /** Clé d'idempotence : un même envoi rejoué ne part pas deux fois (Resend). */
@@ -78,6 +87,7 @@ export class ResendEmailProvider implements EmailProvider {
       subject: e.subject,
       html: e.html,
       ...(e.text ? { text: e.text } : {}),
+      ...(e.replyTo ? { reply_to: e.replyTo } : {}),
       ...(e.tags ? { tags: Object.entries(e.tags).map(([name, value]) => ({ name, value: String(value).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 256) })) } : {}),
       // D94 : `content_id` en SNAKE. Le SDK JavaScript de Resend expose
       // `contentId` et le convertit avant l'appel ; ici on poste le JSON brut
@@ -140,6 +150,7 @@ export class SmtpEmailProvider implements EmailProvider {
         subject: e.subject,
         html: e.html,
         ...(e.text ? { text: e.text } : {}),
+        ...(e.replyTo ? { replyTo: e.replyTo } : {}),
         ...(attachments.length ? { attachments } : {}),
       })) as { messageId?: string };
       return { provider: "SMTP", providerMessageId: info?.messageId ?? null };

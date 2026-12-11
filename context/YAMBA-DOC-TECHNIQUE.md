@@ -44203,3 +44203,89 @@ lui reproduirait exactement ce que ce chantier dénonce depuis le matin.
 | valeurs qu'une migration mécanique aurait perdues | **4** |
 | interpolations brutes dans le gabarit commun | **0**, avant comme après |
 | contre-essais joués | **4** sur la prévisualisation |
+
+---
+
+# D272 — Liens, adresse de réponse, délivrabilité (R19.10/11/12) — 10/12/2026
+
+## R19.10 — onze replis silencieux, et trois noms pour une adresse
+
+```sh
+grep -rnE '\|\|\s*"https?://localhost' apps/*/src     # 11 dans du code qui fabrique des liens d'e-mail
+```
+
+Aucune garde de production. Une variable oubliée au déploiement **ne casse rien, ne journalise
+rien** : elle envoie des liens morts.
+
+Et la même adresse porte **trois noms** — `FRONTEND_URL`, `USER_APP_URL`,
+`NEXT_PUBLIC_APP_URL`. Un déploiement qui en pose deux sur trois produit des e-mails
+**partiellement** justes, ce qui est le pire cas : un échantillon paraît bon.
+
+### Le remède suit A220
+
+Comme le fournisseur `fake` est **refusé en production même demandé explicitement**, le
+résolveur partagé **jette** :
+
+```ts
+if (enProduction() && /\blocalhost\b|\b127\.0\.0\.1\b/.test(valeur)) throw new Error(…);
+if (enProduction()) throw new Error(`Aucune adresse … les e-mails contiendraient « ${repli} ».`);
+return repli;   // hors production seulement, et c'est là qu'il est juste
+```
+
+**Les trois noms sont acceptés**, par ordre de préférence : les unifier d'un coup casserait un
+déploiement qui n'en pose qu'un. *On absorbe une divergence à un seul endroit plutôt que de la
+propager* — et une fiche garde la liste.
+
+## R19.11 — l'e-mail demandait une action que le transport ne permettait pas
+
+```ts
+// ops-emails.ts
+"Si tu penses que c'est une erreur, réponds à cet e-mail ou écris-nous…"
+```
+
+```ts
+// provider.ts, avant
+export type OutgoingEmail = { to; from; subject; html; text?; … };   // pas de replyTo
+export function getFromAddress() { … "no-reply@yamba.app" }
+```
+
+La phrase était un **cul-de-sac**, et elle s'adresse à quelqu'un qui conteste une décision sur
+son argent.
+
+`replyTo` entre au contrat et aux deux fournisseurs — **en `reply_to` chez Resend, en `replyTo`
+chez Nodemailer** : deux API, deux conventions, et une fiche vérifie les deux formes. Une
+adresse `no-reply` est **refusée** par le résolveur : ce serait le même trou.
+
+### Ce qui était déjà propre
+
+Aucun jeton, aucun secret, aucune signature dans un lien ; aucune `addressLine` dans un
+gabarit ; le code de livraison non plus (D266). **Les trois interdits les plus graves de R19.11
+étaient tenus** — et le dire évite d'écrire du code pour un problème absent (D264).
+
+## R19.12 — ce qui n'est pas du code se perd
+
+SPF, DKIM, DMARC se posent au DNS : **rien ici ne rougira s'ils manquent**. Ils sont écrits
+dans `docs/setup/RECETTE-IPHONE-PHYSIQUE.md` § 8 — là où on les cherchera — avec ce qu'ils
+protègent, trois commandes `dig`, le contrôle Gmail « Afficher l'original », et le piège le plus
+fréquent : **deux enregistrements SPF invalident les deux**.
+
+## Le contre-essai qui a dit « rien injecté »
+
+Le harnais d'injection porte désormais sa propre garde :
+
+```
+② localhost accepté en production     ⚠️ RIEN INJECTÉ
+```
+
+Au lieu d'un « 12 passed » trompeur. *S'il ne rougit pas, la première hypothèse est qu'il n'a
+rien injecté* — leçon payée deux fois le même soir, désormais dans l'outil.
+
+## Chiffres
+
+| | |
+|---|---|
+| auth-service | **891 → 899** fiches |
+| replis vers `localhost` sans garde | **11 → 0** |
+| noms pour une même adresse | **3**, absorbés en un résolveur |
+| contre-essais | **4**, dont **un refusé par le garde-fou du harnais** |
+| démarrage des bundles | **6 / 6** |
