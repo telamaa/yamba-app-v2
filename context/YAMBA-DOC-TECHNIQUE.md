@@ -46409,3 +46409,31 @@ fiches qui étaient trop faibles.**
 | règles métier touchées | **0** |
 | dettes comptées, non prises | **2** (R30.5 l'état « plafonné », R30.6 les dix-huit lecteurs) |
 | batterie | typecheck **11/11** · user-ui **79/79** · auth-service **934** vertes |
+
+## Épilogue — la CI a rougi sur deux fiches du téléphone, par construction
+
+`Tests unitaires (mobile)` a échoué sur #639, et **c'était le dispositif qui fonctionnait**.
+
+D281 avait posé **deux réveils** dans `apps/mobile/src/lib/changer-mon-adresse.spec.ts` : des
+fiches qui épinglaient les défauts du site et du commentaire **comme état attendu**, avec leur
+intention écrite —
+
+```ts
+// Défaut nommé dans D281 1D, non corrigé ici : lot de site. Le jour
+// où le site le déclarera, cette fiche rougira et la dette disparaîtra.
+expect(ligneEmail[0]).not.toContain('revokedSessions');
+```
+
+Elles ont rougi **sur la PR même qui payait la dette**, ce qui est le meilleur moment possible :
+c'est la preuve que la dette était comptée, et par le bon front.
+
+Les deux sont **réécrites** sur l'état corrigé, et l'une est renforcée au passage : elle exige
+désormais que le site affiche le compte pour les **deux** gestes, au même seuil, en comptant les
+occurrences — *deux conséquences identiques se disent de la même façon, ou l'une des deux passe
+pour moindre.*
+
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.*
+
+Et D126 a raison de préférer `it.failing` portant l'attendu **correct** : un `toContain` sur le
+défaut dit au lecteur ce qu'il faut **effacer**, jamais ce qu'il faut **écrire**.

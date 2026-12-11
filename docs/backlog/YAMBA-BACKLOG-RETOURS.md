@@ -601,7 +601,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > ADVERBE.** `EXPORT_RATE_LIMITED` porte `nextAt` (ISO) ; `dashboard.copy.ts` écrit « tu
   > pourras en redemander un demain » — faux dès que le dernier export date de 23 h 10, où la
   > prochaine fenêtre s'ouvre *aujourd'hui*. Le téléphone lira `nextAt`. **Nommé, non corrigé
-  > ici** : c'est un lot de site.
+  > ici** : c'est un lot de site. ✅ **PAYÉ le 11/12 par R30.1 (D287, #639).**
   >
   > **⑥ Ce que l'export contient sera ÉNONCÉ, et la liste vient du CONTRAT.**
   > `DataExportSchema` déclare **20 clés, dont 2 d'en-tête** (`exportedAt`, `format`) : donc
@@ -806,12 +806,17 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > typage, et `Security.tsx` ne l'annonce jamais. *Et dans le MÊME fichier,
   > `changePassword` le déclare et l'affiche* (« passwordDoneRevoked »). Deux conséquences
   > identiques, une annoncée et l'autre tue, à vingt lignes d'écart. Lot de site.
+  > ✅ **PAYÉ le 11/12 par R30.2 (D287, #639)** — et c'est le **réveil** posé ici qui l'a dit :
+  > la fiche qui épinglait l'absence a rougi dans la CI du lot qui la corrigeait.
   >
   > **⑤ COMMENTAIRE SERVEUR PÉRIMÉ, nommé non corrigé** : `account.controller.ts` écrit « la
   > fenêtre de CHANGEMENT (30 min, la clé Redis ci-dessus) » alors que
   > `EMAIL_CHANGE_TTL_MINUTES = 10`. La **leçon** du commentaire est juste (deux durées, deux
   > champs : `expiresInMinutes` pour la fenêtre, `expiresAt` pour le code) ; **son chiffre
   > ment**. *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance.*
+  > ✅ **PAYÉ le 11/12 par R30.3 (D287, #639)**, et le diagnostic s'est affiné : ce n'était pas
+  > un chiffre périmé mais un **raisonnement** périmé, qui argumentait une distinction
+  > inexistante. Le commentaire **nomme** désormais la constante au lieu de la recopier.
   >
   > **⑥ LA FORME DE L'ADRESSE NE SERA PAS RECOPIÉE.** `booking-rules.ts` porte déjà un contrôle
   > de forme, avec sa doctrine écrite (« volontairement permissif : on refuse ce qui ne PEUT pas
@@ -1194,6 +1199,17 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Une assertion qui cherche dans un bloc trouve le voisin* — onzième fois ce mois-ci. Elle vise
 > désormais la phrase qui décrit le champ.
 >
+> **ET LA CI A ROUGI SUR DEUX FICHES DU TÉLÉPHONE, PAR CONSTRUCTION.** D281 avait posé **deux
+> réveils** : des fiches qui épinglaient les défauts du site et du commentaire **comme état
+> attendu**, en écrivant noir sur blanc *« cette fiche rougira le jour de la correction, et c'est
+> voulu »*. Elles ont rougi dans `Tests unitaires (mobile)` sur #639, c'est-à-dire **exactement
+> sur la PR qui payait la dette**. Elles décrivent maintenant l'état corrigé.
+>
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.* Et D126 a raison de préférer
+> `it.failing` portant l'attendu **correct** : un `toContain` sur le défaut dit ce qu'il faut
+> effacer, jamais ce qu'il faut écrire.
+
 > **ET LE DÉFAUT QUE J'AI COMMIS DANS LE COMMENTAIRE DU SERVEUR EST CELUI QUE LE LOT CORRIGE** :
 > mon premier jet y recopiait « 30 min » pour raconter l'erreur, donc la fiche trouvait son
 > interdit dans l'explication de l'interdit. Les nombres y sont maintenant **en mots**, et le

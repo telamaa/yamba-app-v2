@@ -44525,3 +44525,32 @@ suppression de trois copies de la règle voisine.
   n'est pas **obligatoire** ;
 - `apps/user-ui/src/lib/recensement.spec.ts` — la fiche qui demande « quel module personne ne
   surveille », et pourquoi ce n'est pas la même question qu'un seuil de couverture.
+
+## 7. Le réveil : une fiche qui épingle un défaut comme attendu
+
+### La théorie
+
+Quand on nomme une dette sans la corriger, on a trois façons de l'écrire :
+
+| forme | ce qu'elle dit | le jour de la correction |
+|---|---|---|
+| un commentaire | rien d'exécutable | **rien** : la dette peut disparaître ou empirer en silence |
+| `expect(x).not.toContain(…)` sur le défaut | « aujourd'hui c'est faux » | **rouge** — mais il faut deviner quoi écrire |
+| `it.failing` portant l'attendu CORRECT | « voilà ce qu'il faudrait » | **rouge**, avec la cible sous les yeux |
+
+Les deux dernières sonnent. Seule la troisième **dit quoi faire**.
+
+### Ce qui s'est passé ici
+
+D281 avait choisi la deuxième forme, avec son intention écrite en commentaire. Le lot R30 a payé
+la dette, et `Tests unitaires (mobile)` a rougi **sur la PR qui la payait** — au meilleur moment
+possible : la preuve que la dette était comptée, et comptée **par l'autre front**, celui qui ne
+changeait pas.
+
+Le remède n'est **jamais** de désactiver le réveil (`skip`, suppression) : c'est de le réécrire
+sur l'état corrigé, et d'en profiter pour le renforcer. Ici, la fiche réécrite ne se contente plus
+de vérifier que le site déclare le champ : elle **compte** les endroits qui l'affichent, et exige
+que les deux gestes jumeaux le fassent au même seuil.
+
+> *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
+> réécrite par le lot qui paie la dette, jamais désactivée.*
