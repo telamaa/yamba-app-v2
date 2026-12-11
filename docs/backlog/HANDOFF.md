@@ -6,9 +6,11 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 10/12/2026, nuit (3)** — **D262 → D265 fusionnées** (#610, #611,
-#612, #613). **Aucune PR ouverte.** La pile tourne et sert `dev` ; l'utilisateur teste sur un
-iPhone physique.
+**Dernière mise à jour : 11/12/2026 (4)** — **R19, l'audit des e-mails, est livré** (§ 10).
+**Tout est fusionné de #616 à #622** (D266 → D272 + le cahier n° 7) ; **cette page est la
+DERNIÈRE PR ouverte** (#623). La pile tournait à la fin de la
+session et les e-mails partent dans **Mailpit** — § 1 quater dit comment le vérifier
+AVANT de relancer quoi que ce soit.
 
 ---
 
@@ -28,17 +30,18 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **ebe175a1** — D248 → **D265** |
-| PR ouvertes | **aucune** |
+| `dev` | **768ed5d9** — D248 → **D272** + le cahier n° 7 |
+| PR ouvertes | **1** : **#623**, cette page + la ligne de suivi R19. Chaque PR de R19 ajoutait au même endroit des documents cumulatifs, donc **chaque fusion conflituait la suivante** — payé **sept fois**, dont une recousue SEULE et une réglée en **reconstruisant la branche** au lieu de la refusionner (§ 10 bis) |
 | Branches | **2** distantes (`dev`, `docs/handoff-soir-etat-final` — voir § 1 ter) |
-| Ligne de référence | **remesurée sur `dev` fusionné : 7 760 fiches / 466 suites** (`CLAUDE.md`) |
+| Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog |
 | En attente de TOI | **R15.6** (confirmation des deux parties) · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** |
 | Blocage | **R00.4 ⛔** : le push n'existe pas et demande un build de développement |
 
 **La CI se vérifie par les NOMS** : les **21 contextes requis** confrontés un à un à
 `gh pr checks`, et les deux joués-non-requis doivent être exactement `Branches sans PR` et
-`Tests unitaires (api-gateway)`. Mesuré sur #610 → #613 : **21/21 requis, 23 joués**.
+`Tests unitaires (api-gateway)`. Mesuré sur #610 → #613, puis **sur #620 et #622 le 11/12 :
+21/21 requis verts, 23 joués, zéro requis absent**, et les deux joués-non-requis sont bien exactement `Branches sans PR` et `Tests unitaires (api-gateway)`.
 
 ## 1 quater. RELANCER LA PILE — et ce qu'il faut vérifier AVANT
 
@@ -125,7 +128,8 @@ Les pointes des 109 branches sont relevées : une suppression reste réversible 
 
 ## 2. Ce qu'il faut faire, dans cet ordre
 
-**Plus rien à fusionner.** Ce qui reste tient en trois familles.
+**Une seule PR attend ta fusion** : celle-ci (§ 1). Ce qui reste tient ensuite en trois
+familles.
 
 ### ① CE QUE SEUL TOI PEUX FAIRE — la recette
 
@@ -141,6 +145,7 @@ est une hypothèse déployée* (D107). La pile tournait à la fin de la session 
 | **Réglages → Sécurité** | la rangée **Face ID**. Absente sur un iPhone à Face ID enrôlé = le diagnostic du § 9 |
 | **créer un trajet, ville TAPÉE À LA MAIN** (D264) | le prix doit dire **« Estimation »**, pas un chiffre ferme |
 | **site : lieu d'échange** | « Saisir l'adresse manuellement » **sous** les suggestions |
+| **les e-mails** (R19) | cahier n° 7, **47 scénarios**. Deux parts ne peuvent venir que de toi : **le rendu** sur Gmail / Apple Mail / Outlook en clair et sombre (R19.9), et **l'e-mail reçu qui montrait les `<span>`** — c'est la dernière pièce de R19.3 |
 
 **Android n'a été vu nulle part.**
 
@@ -159,14 +164,16 @@ est une hypothèse déployée* (D107). La pile tournait à la fin de la session 
 ### ③ CE QUE L'OUTIL PEUT ENCORE FAIRE
 
 La liste des « prêts sans toi » est **épuisée** — R13, R16.3, R16.4, R02.C3, R07.3, R02.C2,
-R12.8 sont traités. Restent, par ordre de netteté :
+R12.8 et **R19** sont traités. Restent, par ordre de netteté :
 
 1. **R12.5** — l'effet « Snake » sur la page du deal, où `RailDuVoyage` porte déjà le parcours.
    Ouvert pour une raison écrite (D258), pas par oubli.
 2. **R16.3, dernière part** — la « migration sans perte » n'a pas été regardée.
 3. **R02.D1** — l'écran Messages existe, **aucun lot dédié à sa refonte native**.
 4. **Les cahiers de recette** des lots du 10/12 : **aucun n'est écrit** (§ 6).
-5. **Dette nommée** : `leaflet` installé et importé par **zéro fichier** — un `chore/deps`,
+5. **R19.5, la migration des 12 gabarits** — l'outillage et l'emplacement manquant existent
+   (D268/D269), il manque **le coup d'œil** : `npx tsx scripts/previsualiser-emails.ts`.
+6. **Dette nommée** : `leaflet` installé et importé par **zéro fichier** — un `chore/deps`,
    jamais une PR de fonctionnalité.
 
 ### ④ LE GESTE D'ADMINISTRATION QUI RESTE
@@ -366,6 +373,7 @@ Remboursée : le **formulaire partagé** et les **règles partagées**, pas une 
 | n° 6 — adresses à la main (R16) | 43 | **7** |
 | gestes ajoutés par les lots du 09/12 (R00.5, R14.1, R18, R18.4, R02.A2, R16.1) | **22** (n° 26 → 47) | **0** |
 | **gestes ajoutés par les lots du 10/12** (D258 → D261) | **aucun cahier écrit** | **0** |
+| **n° 7 — les e-mails (R19)** | **47** | **0** — *et son premier prérequis est `grep SMTP_HOST .env`, pas la pile* |
 
 La recette du 09/12 a trouvé **une anomalie majeure sur sept scénarios joués**, et le retour
 R18 en a trouvé **deux** de plus. *C'est le meilleur argument chiffré pour jouer les autres.*
@@ -554,3 +562,123 @@ le libellé dépasse la rangée **déborde au lieu de passer à la ligne** — `
 pastilles* à la ligne, jamais *le texte d'une pastille*. En grande police, « Alimentaire sec &
 scellé » est le premier candidat. **C'est une hypothèse, pas une cause.**
 
+## 10. R19 — l'audit des e-mails, et les trois parts qui ne sont pas de l'outil
+
+**Point de départ, tel que tu l'as posé** : des balises `<span>` en clair dans des e-mails
+reçus, et des codes visibles dans les objets. **Sept lots, 65 fiches**, et un cahier de recette.
+
+### Ce qui est livré, point par point
+
+| point | état | ce que c'était, MESURÉ |
+|---|---|---|
+| **R19.1** | ✅ D266 (#616) | **10 objets sur 10** portaient le code — un préheader s'affiche sur un **écran verrouillé**. Renverse D160 1F, sur ton arbitrage |
+| **R19.2** | ✅ D270 (#619) | **42 entrées + 15 gabarits** recensés, **0 orphelin**. Cinquième recensement du dépôt : *un inventaire rédigé est périmé au prochain e-mail, en silence* |
+| **R19.3** | 🟡 D267 (#617) | **quatre des cinq causes ÉLIMINÉES par la mesure.** La cinquième — le client fabrique son propre repli faute de partie texte — est l'hypothèse restante. **Il faut l'e-mail reçu** |
+| **R19.4** | ✅ | l'échappement n'a **jamais** été désactivé : **23 interpolations échappées, 0 brute** dans le gabarit commun, et une fiche l'éprouve avec un nom contenant `<script>` |
+| **R19.5** | 🟡 D269 (#618) | le verrou est levé : **4 valeurs vivaient HORS des ternaires bilingues** et une migration mécanique les aurait supprimées en silence. Le bloc `highlight` existe. **Ce qui manque est le coup d'œil** |
+| **R19.6** | 🟡 D271 (#620) | les **libellés** sont faits — **46 chaînes françaises** disaient « email », **0 anglaise touchée** — mais R19.6 demande AUSSI la **commission**, l'**escrow**, la **libération des fonds**, la **capitale des noms** (R07.5) et le **tutoiement**. **Aucun des quatre premiers n'est éprouvé par une fiche** (vérifié : `commission`, `escrow`, `libération`, `majuscule` n'apparaissent pas une fois dans `contenu-et-traductions.spec.ts`), et le tutoiement est **délibérément NON automatisé** avec sa raison écrite. *Un libellé corrigé n'est pas un contenu vérifié.* |
+| **R19.7** | ✅ D271 (#620) | parité fr/en parfaite, aucune clé de traduction brute, aucune variable non remplacée |
+| **R19.8** | ✅ D267 (#617) | **aucun e-mail n'avait de version texte** — le champ n'existait pas AU CONTRAT, donc aucun appelant ne POUVAIT en poser un |
+| **R19.9** | 🟡 | Gmail · Apple Mail · Outlook, clair **et** sombre. **Demande des yeux** : le cahier n° 7 le scénarise |
+| **R19.10 · 11 · 12** | ✅ D272 (#621) | **11 replis vers `localhost` sans garde**, et **3 noms** pour une même adresse, absorbés en un résolveur qui **refuse de démarrer en production** sans URL |
+| **R19.13** | ✅ | les **deux langues**, les deux formats, l'objet, le préheader, les variables non remplacées, l'échappement d'un nom hostile |
+| **R19.14** | ✅ D268 (#618) | on voit les **28** e-mails **sans en envoyer un seul** — et c'est une **propriété vérifiée du script**, pas une consigne |
+| **R19.15** | ✅ (#622) | `docs/recette/RECETTE-07-EMAILS.md`, **47 scénarios**. Son premier prérequis n'est pas la pile : c'est `grep SMTP_HOST .env` |
+
+### Les QUATRE parts qui restent, et aucune n'est un oubli
+
+1. **R19.3 — la cause racine.** Quatre hypothèses sur cinq sont mortes par la mesure. La
+   cinquième tient si l'e-mail reçu le montre. **Ce qu'il faut : l'e-mail d'origine**, pas une
+   relecture — *une cause plausible n'est pas une cause* (D107, payé deux fois).
+2. **R19.5 — la migration des 12 gabarits.** L'outillage et l'emplacement manquant existent.
+   *Un effet de rendu ne se raisonne pas, il se regarde* (D98) : `npx tsx
+   scripts/previsualiser-emails.ts` puis `open tmp/emails/index.html`.
+3. **R19.9 — le rendu sur les vrais clients.** Trois clients, deux thèmes, deux langues.
+   Aucun outil ne remplace l'œil ; le cahier n° 7 le découpe en scénarios.
+4. **R19.6, la part CONTENU.** Les libellés sont faits ; la **commission**, l'**escrow**, la
+   **libération des fonds** et la **capitale des noms** ne sont éprouvés par aucune fiche. Lot à
+   part, parce qu'il demande de confronter chaque phrase aux **règles métier** — pas une
+   orthographe. **Mon ✅ initial était faux ici, et `dev` avait raison avec 🟡** : *un libellé
+   corrigé n'est pas un contenu vérifié.*
+
+### La contrainte que tu as posée, et comment elle est tenue
+
+> *« Aucun e-mail réel envoyé à de vrais utilisateurs pendant les tests. »*
+
+Elle n'est pas une consigne dans un fichier : **c'est une propriété du code, et une fiche
+l'exige**. Le script de prévisualisation n'appelle aucun fournisseur, n'ouvre aucune connexion,
+ne lit aucun secret. Et le 10/12, `.env` pointait sur `smtp.gmail.com:465` au moment où tu
+allais tester des inscriptions depuis un vrai iPhone — § 1 quater dit le contrôle à passer
+AVANT.
+
+## 10 bis. La cascade des documents cumulatifs — payée TROIS fois
+
+Les quatre documents de `context/` sont cumulatifs : chaque PR y **ajoute** un chapitre, au même
+endroit. **Donc chaque fusion conflitue la suivante**, mécaniquement. C'est arrivé **quatre
+fois** sur R19 — **sept** en tout — et la première a coûté une **duplication de 248 lignes** du
+backlog. **La cinquième s'est recousue SEULE**, parce que les deux branches portaient la même
+ligne mot pour mot : c'est le but du procédé, pas un coup de chance.
+
+**Et la septième a été réglée autrement, parce qu'une branche n'a pas à accumuler ses fusions.**
+Trois commits dont DEUX de fusion, pour trois apports dans deux fichiers : la branche a été
+**reconstruite en UN commit** sur le `dev` du jour, ses trois apports réappliqués. *Quand une
+branche porte plus de commits de fusion que d'apports, on la rebâtit au lieu de la recoudre.*
+
+Détail de méthode qui a coûté trois essais : les apports ont d'abord été repérés par leur
+**indice de ligne**, faux trois fois de suite — une insertion plus haut décale tout ce qui
+suit. Ils le sont maintenant par leur **contenu**, avec une assertion d'unicité ; et l'ancre de
+la section 🔵 est la ligne ENTIÈRE, parce que son préfixe figure AUSSI au tableau de suivi.
+*On vise un contenu, jamais une position* — c'est la même leçon que « on vise un usage, jamais
+une orthographe », payée cinq fois dans ce dépôt sur des détecteurs.
+
+**La procédure, et elle est désormais outillée** : on lit les **TROIS versions** (base de
+fusion, ours, theirs) et **jamais les marqueurs de conflit**. Quatre garde-fous, chacun né d'un
+défaut :
+
+1. chaque côté doit être un ajout **pur** face à la base — vérifié par **reconstruction**
+   (`base == côté privé de son insertion`), pas par ressemblance ;
+2. les deux ajouts doivent être au **même point**, sinon la couture n'est pas mécanique ;
+3. le résultat compte **exactement** `base + ours + theirs` lignes ;
+4. le résultat **privé de l'ajout de l'un redonne EXACTEMENT l'autre** — la seule vérification
+   qui prouve à la fois l'absence de **perte** et de **duplication**.
+
+Le garde-fou ④ est celui qui manquait : la duplication de 248 lignes avait passé une
+vérification « sans perte ». *Un vérificateur qui ne cherche que la perte rassure sur la
+duplication.*
+
+Et le calcul est un **préfixe commun**, pas `SequenceMatcher` — qui ne rend pas la main sur
+44 000 lignes (mesuré : abandonné après 120 s). Le calcul exact vaut mieux qu'une heuristique,
+puisque c'est l'heuristique « le milieu commun est un segment commun » qui avait dupliqué le
+backlog.
+
+**À la quatrième cascade, l'outil a REFUSÉ deux fichiers sur cinq — et c'est le refus qui
+compte.** *Un outil de fusion doit refuser plutôt que deviner : une couture qui devine est une
+duplication qui attend.* Il a appris **un seul cas de plus**, l'ajout accompagné d'une
+modification **identique des deux côtés** — née d'une correction de chiffre écrite mot pour mot
+sur les deux branches, exprès pour que la fusion n'ait rien à arbitrer. **Le cas est accepté
+parce qu'il est vérifié octet par octet, jamais parce qu'il est plausible.**
+
+Le second refus était un vrai arbitrage : **les deux côtés réécrivaient la ligne de suivi R19
+différemment**. Une ligne de statut **se réécrit à l'état réel, jamais ne se concatène** — et
+elle a **un seul auteur par passe**, sinon trois branches la réécrivent trois fois. C'est #623
+qui la porte ; #621 et #622 reprennent la même, **mot pour mot**.
+
+**Un journal, lui, se dédoublonne.** Trois des cinq lignes que cette PR ajoutait racontaient des
+lots que `dev`, #621 et #622 racontent déjà : elles sont **abandonnées**. *Un journal qui
+raconte deux fois la même passe n'est plus un journal.*
+
+## 10 ter. Trois chiffres de gouvernance étaient faux, et le troisième s'était PROPAGÉ
+
+| chapitre | ce qu'il disait | ce que la mesure dit |
+|---|---|---|
+| **D270** | « 879 → 886 fiches (81 suites) » | **887 → 894** (81 → 82) — mesuré **avant** que #618 ne fusionne |
+| **D271** | « 886 → 891 » | **887 → 899** — les **deux** bornes fausses, la fiche porte **12** fiches et non 5 |
+| **D272** | « 891 → 899 » | **887 → 899** — la borne de droite juste, celle de **gauche recopiée du chiffre faux de D271** |
+
+Mesure du 11/12, **remesurée à chaque fusion plutôt que déduite** : base **887 / 81** → D270
+**+7** (894) → D271 **+12** (906) → D272 **+12** (**918 / 84**).
+
+*Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225). Ces trois-là
+portaient leur date — **et c'est exactement ce qui les a rendus visibles**. La leçon neuve est
+la troisième ligne : **un chiffre faux se propage de chapitre en chapitre tant que personne ne
+remesure**, parce que le chapitre suivant part du total du précédent au lieu de compter.
