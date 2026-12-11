@@ -9,7 +9,7 @@
 **Dernière mise à jour : 11/12/2026 (13)** — **tout est fusionné jusqu'à #636** (`8b9ef295`,
 D248 → **D283**). **TROIS PR attendent ta fusion** : **#637** (R26 → R28 — libellés du Profil,
 icône du lancement, libellés de la barre · D284/D285), **#638** (R29 — le bloc « Ce que tu peux
-envoyer » replié après trois lignes · D286) et **celle de R30** (D287 — le site dit QUAND, et ne
+envoyer » replié après trois lignes · D286) et **#639** (R30 — D287 : le site dit QUAND, et ne
 l'invente plus).
 
 > **ELLES SE FUSIONNENT DANS L'ORDRE, et chacune conflitue la suivante** sur les documents
@@ -60,7 +60,7 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 | | |
 |---|---|
 | `dev` | **8b9ef295** — D248 → **D283** (#636) |
-| PR ouvertes | **3** : **#637** (R26 → R28, D284/D285), **#638** (R29, D286) et **R30** (D287 — trois dettes que j'avais nommées moi-même dans D281, exécutées : « demain » remplacé par l'heure servie, `revokedSessions` déclaré, un commentaire serveur qui argumentait une durée inexistante). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| PR ouvertes | **3** : **#637** (R26 → R28, D284/D285), **#638** (R29, D286) et **#639** (R30, D287 — trois dettes que j'avais nommées moi-même dans D281, exécutées : « demain » remplacé par l'heure servie, `revokedSessions` déclaré, un commentaire serveur qui argumentait une durée inexistante). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
 | Branches | **6** distantes : `dev`, `main`, `fix/r26-libelles-du-profil` (#637), `fix/r29-familles-en-accordeon` (#638), `fix/r30-ce-que-le-serveur-dit`, et **`fix/r25-1-geste-du-proprietaire`, dont la PR #636 est FUSIONNÉE** — la branche survit parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` la nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) |
