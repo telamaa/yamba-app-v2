@@ -19064,3 +19064,49 @@ re-remplis**.
 Aucune règle serveur n'est touchée : la route de mise à jour, le droit de modifier, le refus sur
 réservation active et le fait que publier ne concerne qu'un brouillon existaient tous. **Ce lot
 met le bouton là où la question se pose.**
+
+---
+
+# D286 — Voir le prix sans faire défiler (R29) — 11/12/2026
+
+## Le besoin
+
+Sur la fiche d'un trajet, le bloc **« Ce que tu peux envoyer »** liste les familles de colis que le
+Voyageur accepte. Quand il en accepte huit — le cas le plus fréquent —, elles remplissent **quatre
+lignes**, et le prix se retrouve poussé hors de l'écran.
+
+*Un écran qui montre tout ne montre rien :* l'Expéditeur vient chercher un prix et une date, et il
+doit faire défiler pour les trouver.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-286-1** | Le bloc affiche les **trois premières lignes** de familles acceptées. |
+| **RG-286-2** | Les suivantes se replient derrière un bouton qui **dit combien** il en reste : « Afficher les X autres ». |
+| **RG-286-3** | **« Trois lignes » s'entend comme à l'écran** : ce que l'appareil du membre affiche vraiment, quelle que soit sa taille d'écran, sa langue ou sa taille de police. |
+| **RG-286-4** | S'il ne reste **qu'une** famille à replier, rien ne se replie : le bouton coûterait plus de place qu'il n'en économise. |
+| **RG-286-5** | Les familles **refusées** gardent leur propre accordéon, inchangé. |
+
+## Pourquoi RG-286-3 n'est pas un détail technique
+
+« Trois lignes » ne veut pas dire « six familles ». Sur un petit écran, en anglais, ou pour
+quelqu'un qui grossit ses textes, une ligne peut n'en porter qu'une ou deux. Le bloc demande donc à
+la mise en page ce qu'elle a réellement fait, au lieu de supposer un nombre.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| ouvrir un trajet qui accepte **huit** familles | trois lignes de pastilles, puis **« Afficher les 2 autres »** |
+| toucher le bouton | les deux dernières apparaissent, le bouton devient « Afficher moins » |
+| ouvrir un trajet qui accepte **trois** familles | tout est visible, **pas de bouton** |
+| tourner le téléphone en paysage | le compte s'ajuste : plus de familles tiennent sur trois lignes |
+| grossir les textes (Dynamic Type) | le compte s'ajuste dans l'autre sens |
+| basculer en anglais | le compte s'ajuste aux libellés plus courts |
+| regarder les familles **refusées** | leur accordéon est inchangé |
+
+## Ce qui ne change pas
+
+Aucune règle serveur, et aucune famille n'est cachée au sens du produit : **tout reste accessible
+en un geste**, et le bouton dit combien il en reste — ce que « voir plus » ne disait pas.

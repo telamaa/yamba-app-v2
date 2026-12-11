@@ -57,7 +57,9 @@
         "TRAIN": "Bagage à main (12 kg)",
         "CAR": "Habitacle (12 kg)"
       }
-    }
+    },
+    "familiesMore": "{count, plural, one {Afficher la # autre} other {Afficher les # autres}}",
+    "familiesLess": "Afficher moins"
   },
   "categories": {
     "title": "Ce que propose {firstName}",

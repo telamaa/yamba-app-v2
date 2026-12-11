@@ -57,7 +57,9 @@
         "TRAIN": "Hand luggage (12 kg)",
         "CAR": "Cabin space (12 kg)"
       }
-    }
+    },
+    "familiesMore": "{count, plural, one {Show the # other} other {Show the # others}}",
+    "familiesLess": "Show less"
   },
   "categories": {
     "title": "What {firstName} offers",

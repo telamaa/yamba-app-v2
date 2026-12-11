@@ -981,6 +981,50 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > de « Voir ». *Quand une demande semble contredire une décision écrite, chercher si l'écran a
 > déjà un emplacement pour elle avant de modifier la décision.*
 
+## R29 — Le bloc « Ce que tu peux envoyer » déborde (11/12/2026, recette)
+
+> Verbatim : *« sur la page de détail d'un trajet, bloc Ce que tu peux envoyer, laisser afficher
+> les 3 premières lignes et mettre les autres dans dans l'accordéon (Voir plus) »*, puis
+> *« pas voir plus, plutôt "Aficher les x(nbre) autres" »*
+
+- R29.1 🟡 **PR OUVERTE (D286)** — **Trois lignes restent, le reste se replie**, derrière
+  « Afficher les X autres ».
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « TROIS LIGNES » NE SE COMPTE PAS, ÇA SE MESURE.** Les familles ne sont pas des lignes :
+> ce sont des **pastilles en flux** (`flexWrap`), de largeurs très différentes (« Documents &
+> papiers » contre « Accessoires & divers »). Le nombre qui tient sur une ligne dépend de la
+> largeur de l'écran, de la **langue** et de la taille de police choisie par le membre (Dynamic
+> Type). *« Trois lignes » n'est donc pas « six pastilles »* : ce serait juste sur un iPhone 15 en
+> français, faux sur un SE, faux en anglais, faux pour qui grossit ses textes. Chaque pastille dit
+> donc **où elle s'est posée** (`onLayout`) et une règle pure regroupe par ordonnée — la démarche
+> de D103 (encarts mesurés) et de D110 (gouttières comptées) : *un nombre qui dépend de l'écran se
+> demande à l'écran.*
+>
+> **② LE LIBELLÉ DIT COMBIEN, et la correction en recette l'a amélioré.** La première demande
+> disait « (Voir plus) », la seconde « Afficher les x(nbre) autres ». La seconde est meilleure :
+> *« voir plus » ne dit pas s'il reste une ligne ou dix, donc il ne permet pas de décider si l'on
+> veut l'ouvrir.*
+>
+> **③ ON NE REPLIE PAS UNE SEULE PASTILLE** : l'accordéon coûterait plus de place qu'il n'en
+> économise. *Un accordéon vide est un bouton qui ne mène à rien.*
+>
+> **④ LA LIMITE, ÉCRITE** : le pli arrive APRÈS la première passe de mise en page, donc les
+> pastilles sont toutes visibles le temps d'une image. *Montrer moins avant de savoir ferait sauter
+> le bloc à la mesure* — on préfère un pli qui se referme à une liste qui s'ouvre.
+>
+> **LIVRÉ.** mobile **4 180 → 4 197 fiches (181 suites)**, **12 contre-essais** — dont un qui a
+> révélé du **code mort** : mon garde `if (mesures.length === 0)` ne changeait rien, puisque sans
+> mesure il n'y a aucune ligne et que la boucle ne tourne pas. *Un garde qui répète ce que
+> l'algorithme fait déjà n'est pas une précaution, c'est une ligne de plus à lire.* Retiré, et la
+> fiche qui éprouve ce cas prouve désormais que le comportement SORT de l'algorithme.
+>
+> **ET UN DE MES CAS DE TEST ÉTAIT MAL CONSTRUIT** : celui qui devait prouver que l'ordre reçu est
+> conservé portait trois lignes seulement — donc rien à replier — et j'attendais un pli. *Un cas
+> de test qui mélange deux propriétés n'en éprouve aucune.* Refait avec quatre lignes en désordre,
+> il éprouve bien les deux.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
