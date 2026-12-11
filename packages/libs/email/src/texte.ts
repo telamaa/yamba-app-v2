@@ -58,6 +58,10 @@ export function texteDepuisContenu(content: EmailContent): string {
     blocs.push(`${content.code.label} : ${content.code.value}`);
   }
   if (content.afterCode) blocs.push(content.afterCode);
+  // **D269 — le montant mis en valeur.** En HTML c'est un encadré ; en texte,
+  // c'est une ligne « libellé : valeur ». Le chiffre pour lequel l'e-mail est
+  // ouvert ne doit pas être celui qui disparaît en texte brut.
+  if (content.highlight) blocs.push(`${content.highlight.label} : ${content.highlight.value}`);
   if (content.notice) blocs.push(content.notice.text);
 
   if (content.cta) {

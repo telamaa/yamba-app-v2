@@ -41914,6 +41914,104 @@ bash scripts/smoke-services.sh      # 6 / 6 ✅
 
 ---
 
+# D268 / D269 — L'outil avant la migration, et l'angle mort d'un extracteur
+
+## 1. L'ordre d'un chantier est une décision, pas une formalité
+
+R19 listait : ① cause racine, ② objets, ③ contenu, ④ tests et prévisualisation. La
+prévisualisation arrivait **en dernier**.
+
+Elle est passée **avant la migration**, parce que migrer douze rendus qu'on ne peut pas
+regarder, c'est déployer douze hypothèses.
+
+> **L'outil qui permet de vérifier un travail vient avant le travail, pas après.**
+
+## 2. Un outil de prévisualisation ne doit pas POUVOIR envoyer
+
+La tentation est d'ajouter « et un drapeau `--envoyer` pour tester en vrai ». C'est précisément
+le chemin par lequel un e-mail part vers une vraie adresse.
+
+La contrainte n'est donc pas une consigne mais une **propriété vérifiée** :
+
+```ts
+for (const interdit of ["getEmailProvider","sendTransactionalEmail","nodemailer","createTransport"])
+  expect(code).not.toContain(interdit);
+expect(code).not.toMatch(/process\.env\.(SMTP|RESEND|STRIPE|EMAIL)_/);
+```
+
+## 3. Faire copier la machine
+
+Douze gabarits, ~70 chaînes bilingues. Les recopier à la main, c'est accepter des fautes de
+transcription qu'aucun test ne verra.
+
+```python
+PAIRE = re.compile(r'<%=\s*locale === "fr"\s*\?\s*(.*?)\s*:\s*(.*?)\s*%>', re.S)
+```
+
+> **La fidélité d'une migration se garantit en faisant copier la machine.**
+
+Et pour savoir où ranger chaque chaîne, l'extracteur capture aussi **la balise qui la
+contient** — la position seule trompe : un `<strong>` au milieu n'est pas un paragraphe.
+
+## 4. L'angle mort, et il aurait coûté cher
+
+L'extracteur ne lit que les ternaires `locale === "fr" ? … : …`. **Quatre valeurs vivent
+dehors**, parce qu'elles ne sont pas traduites :
+
+```ejs
+<%= locale === "fr" ? "Tes gains si tu acceptes" : "Your earnings if you accept" %>
+<p style="…font-size:24px;…"><%= earnings %></p>     ← invisible pour l'extracteur
+```
+
+Une migration menée sur la seule extraction aurait supprimé **les gains du Voyageur**, **le
+montant autorisé** et **le montant remboursé** — sans erreur, sans test rouge, sans bruit.
+
+### Comment ça s'est vu
+
+Une chaîne extraite n'avait pas de sens toute seule : « Tes gains si tu acceptes ». Un
+paragraphe ne finit pas ainsi.
+
+> **Une phrase qui n'a pas de sens toute seule annonce quelque chose qu'on n'a pas vu.**
+
+## 5. Mesurer l'angle mort plutôt que le corriger au cas par cas
+
+Une fois la première valeur trouvée, la question n'est pas « où est l'autre » mais **« combien
+y en a-t-il »** :
+
+```python
+src = TERNAIRE.sub(' ', source)          # on EFFACE ce que l'extracteur voit
+vals = SIMPLE.findall(src)               # ce qui reste est l'angle mort
+```
+
+Quatre, dans quatre gabarits. *Quand on trouve un trou, on mesure sa taille avant de le
+boucher* — c'est la méthode de D105 (compter les chevrons) appliquée à une migration.
+
+## 6. Un nouveau bloc se câble aux TROIS endroits
+
+`highlight` a été ajouté au **type**, au **gabarit HTML** et à la **version texte**. Omettre le
+troisième aurait produit un montant visible à l'écran et absent de l'aperçu de notification —
+exactement ce que D267 venait d'interdire.
+
+Et il est **distinct de `code`** : un code se copie (chasse fixe, lettres espacées), un montant
+se lit. Deux usages, deux blocs — les fondre aurait donné un bloc qui fait mal les deux.
+
+## 7. Savoir ne pas finir
+
+La migration elle-même n'est pas dans ce lot. L'outil existe, le verrou est levé, l'extraction
+est écrite — **ce qui manque est le coup d'œil**.
+
+> *On ne clôt pas un lot de rendu sur un raisonnement.* Livrer sans regarder aurait reproduit
+> exactement le défaut que ce chantier dénonce.
+
+## 8. Pour aller plus loin
+
+- `scripts/previsualiser-emails.ts` — 28 e-mails, HTML et texte, sans un envoi.
+- `apps/auth-service/src/emails/previsualisation.spec.ts` — les 8 fiches qui rendent l'envoi
+  impossible.
+- `packages/libs/email/src/layout.ts` — 23 interpolations échappées, **zéro brute**.
+
+---
+
 # D271 — Délimiter un bloc en comptant, et savoir refuser une règle
 
 ## 1. Le problème, en une phrase

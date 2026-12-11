@@ -18324,6 +18324,41 @@ n'auront une vraie version texte qu'en migrant vers la mise en page commune (R19
 
 ---
 
+# D268 / D269 — Voir un e-mail avant de l'envoyer (R19.14 / R19.5) — 10/12/2026
+
+## Le besoin
+
+Douze e-mails de production doivent changer d'habillage. On ne juge pas un e-mail sur sa
+description : **on le regarde**. Et rien, dans Yamba, ne permettait de voir un e-mail sans en
+envoyer un à quelqu'un.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-268-1** | On peut produire **tous** les e-mails, dans toutes les langues, **sans en envoyer aucun**. | R19 interdit tout envoi réel pendant les essais. |
+| **RG-268-2** | L'outil de prévisualisation **ne peut pas** envoyer : il n'a ni fournisseur, ni secret, ni connexion. | Une consigne s'oublie ; une propriété du code se vérifie. |
+| **RG-268-3** | La prévisualisation montre **l'objet et le préheader en premier**. | C'est ce qu'on voit sur un écran verrouillé — la règle la plus sensible (R19.1). |
+| **RG-269-1** | Un e-mail peut porter **un montant mis en valeur** : un libellé, un chiffre. | Les gains du Voyageur, le montant autorisé, le montant remboursé. |
+| **RG-269-2** | Ce montant figure **en HTML et en texte**. | Un chiffre qui disparaît en texte brut est un chiffre perdu pour l'aperçu de notification. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | lancer la prévisualisation | **28 e-mails**, et la boîte d'envoi reste vide |
+| 2 | ouvrir l'index | objet et préheader **avant** tout lien vers le rendu |
+| 3 | ouvrir une version texte | lisible, sans balise |
+| 4 | un e-mail à montant | le chiffre visible **en HTML et en texte** |
+
+## Ce que ce lot ne change pas
+
+**Aucun e-mail existant n'est modifié.** Un outil est ajouté, et un emplacement de contenu
+devient disponible. La migration des douze gabarits **n'est pas faite** : elle change un rendu,
+et le rendu se regarde. L'outil pour le faire existe désormais.
+
+---
+
 # D271 — Ce que les e-mails disent, et dans quelle langue (R19.6 / R19.7) — 10/12/2026
 
 ## Le besoin
