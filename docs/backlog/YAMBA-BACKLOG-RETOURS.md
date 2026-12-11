@@ -893,14 +893,14 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > connecté et user je dois etre rediriger vers la page de création mais en mode modification,
 > toute données présaisie, ajouter le bouton gerer aussi sur activé sur les trajet actif »*
 
-- R25.1 🟡 **PR OUVERTE (D282)** — **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
+- R25.1 ✅ **LIVRÉ (D282, #635)** — **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
   mon trajet » / « Manage my trip ». Le bloc dit déjà « C'est ton trajet » juste au-dessus :
   *répéter « mon trajet » dans le bouton, c'est le dire deux fois dans deux centimètres.*
-- R25.2 🟡 **PR OUVERTE (D282)** — **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
+- R25.2 ✅ **LIVRÉ (D282, #635)** — **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
   aujourd'hui à `/trips/mine`, c'est-à-dire à **la liste**, d'où il faut retrouver le trajet et
   appuyer encore. *Un bouton posé sur une fiche qui renvoie à la liste d'où l'on vient fait
   reculer d'un écran pour avancer d'un geste.*
-- R25.3 🟡 **PR OUVERTE (D282)** — **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
+- R25.3 ✅ **LIVRÉ (D282, #635)** — **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
   en jeu (voir l'encadré).
 
 > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et la bonne nouvelle est que presque
@@ -954,7 +954,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🟡 livré, **non vu en recette** |
 > | Web | ✅ a son mode modification depuis longtemps (`?edit=<id>`) |
 > | Backend | ✅ rien à faire : route, droit, refus et drapeau de publication existaient |
-> | PR | 🟡 **ouverte** |
+> | PR | ✅ **#635 fusionnée** |
 > | Tests | ✅ 31 fiches + 17 contre-essais · typecheck 11/11 |
 > | Reste à faire | la **recette** : un trajet actif SANS réservation (le bouton), puis un trajet RÉSERVÉ (la phrase) |
 >
@@ -980,6 +980,71 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > action par carte » ; le bouton entre dans la grammaire EXISTANTE des actions secondes, à côté
 > de « Voir ». *Quand une demande semble contredire une décision écrite, chercher si l'écran a
 > déjà un emplacement pour elle avant de modifier la décision.*
+
+### R25 bis — trois retours de recette sur « Gérer » (11/12/2026, sur iPhone)
+
+> Verbatim : *« le bouton Gérer n'apparait pas sur mon trajet actif, mais il est très mal
+> positionné sur mobile (Texte vertical), supprimer le texte "C'est ton trajte ... les
+> expé....." »* · *« a la fin du parcours le message doit être Trajet mis à jour et non trajet en
+> ligne comme pour la création »* · *« Dans le processus de création ou de mise à jour, il faut un
+> bouton pour quitter pour éviter de revenir sur tous les écrans pour quitter »*
+
+- R25.4 🔴 **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
+  disparaît** — et il était la CAUSE du texte vertical.
+- R25.5 🔴 **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
+  « Ton trajet est en ligne ».
+- R25.6 🔴 **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
+  quitter pour éviter de revenir sur tous les écrans »*.
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « LE BOUTON N'APPARAÎT PAS » : LE SERVEUR A RAISON, ET JE L'AI MESURÉ.** Connecté en
+> `thomas.carrier@seed.yamba.dev`, `GET /trips/my` rend ses trois trajets PUBLISHED :
+>
+> | trajet | `allowedActions` |
+> |---|---|
+> | Paris → Brazzaville (1) | `view, viewPublic, duplicate, **edit**, pause, unpublish, cancel` |
+> | Paris → Brazzaville (2) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+> | Paris → Brazzaville (3) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+>
+> Les deux derniers portent une réservation (ce sont les deals en litige YAM-2041/2042) : la
+> machine à états refuse `edit`, exactement comme D282 1C l'annonçait. **Il n'y a donc pas de
+> défaut sur le bouton** — le trajet testé était réservé. *Un écran qui n'explique pas son silence
+> se fait prendre pour un bug*, et c'est le vrai défaut : la phrase qui devait le dire était
+> illisible (voir ②).
+>
+> **② LE TEXTE VERTICAL : LA CAUSE EST LE BLOC DE TEXTE QU'IL FAUT SUPPRIMER.** La rangée du
+> propriétaire est un `row` dont les DEUX enfants portent `flexShrink: 1` **sans `minWidth: 0`** :
+> le bloc de texte garde sa largeur de contenu, le second est écrasé — ma phrase « ce trajet a une
+> réservation… » rendue **un caractère par ligne**. C'est le piège que `CLAUDE.md` nomme sur les
+> grilles du site (« déclarer `min-w-0` sur les cellules »), transposé à une barre native. **Et ma
+> phrase portait en plus `styles.bottomLarge`, un style de BOUTON** : *un style emprunté à un
+> autre rôle marche jusqu'au premier contenu qui ne lui ressemble pas.* Supprimer le bloc de texte
+> — ce qui est demandé — **enlève la cause** : la rangée n'a plus qu'un enfant. *La correction qui
+> enlève la cause vaut mieux que celle qui ajoute une contrainte.*
+>
+> **③ « TRAJET MIS À JOUR » DEMANDE UNE DISTINCTION QUE L'APP N'A PAS.** `draft.tripId !== null`
+> **ne veut pas dire « modification »** : un brouillon enregistré côté serveur (D111 quater) en a
+> un aussi, et le publier est bien une PUBLICATION. Ce qui distingue les deux cas est le **statut
+> du trajet AVANT d'entrer dans le tunnel** — `DRAFT` ou rien → publication ; `PUBLISHED`/`PAUSED`
+> → mise à jour. Le brouillon doit donc **se souvenir d'où il vient**, et ce même champ sert les
+> trois retours (voir ④).
+>
+> **④ LA SORTIE : L'INTENTION ÉTAIT DÉJÀ ÉCRITE, LE BOUTON JAMAIS CONSTRUIT.** L'en-tête de
+> `publish-trip/_layout.tsx` dit, depuis sa création : *« on termine ou **on quitte**, ce n'est pas
+> une destination où l'on navigue »*. *Une intention n'est pas une garde* (D246), et c'est le
+> défaut de D104 rejoué : la règle était écrite, correcte, et personne ne l'avait implémentée.
+> Le cadre `PublishStepFrame` est partagé par **six** écrans : une sortie dans son en-tête les
+> couvre tous d'un coup.
+>
+> **ET `dismissAll()` N'EST PAS LA SORTIE** : la doc officielle dit *« Returns to the first screen
+> of the closest stack »* — il ramène à la première ÉTAPE du tunnel, pas hors du tunnel. Vérifié
+> dans la doc plutôt que supposé. La sortie ferme donc la pile **puis** revient.
+>
+> **⑤ UNE SORTIE NE DÉTRUIT PAS.** Quitter ne jette ni le brouillon local ni la copie serveur : le
+> seuil sait déjà proposer « Reprendre / Recommencer », et *une sortie qui détruit se paie une
+> fois, en silence, et sans deuxième chance.* La confirmation dit donc ce qui se passe — le trajet
+> n'est **pas** publié, ou n'est **pas** modifié — et où le reprendre.
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
