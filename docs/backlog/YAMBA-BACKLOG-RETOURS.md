@@ -568,7 +568,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
   > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
   > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
-- R24.5 🟡 **PR OUVERTE (D279)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+- R24.5 ✅ **LIVRÉ (D279, #632)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
   offrir le seul des deux droits qu'on ne peut pas reprendre.*
@@ -622,7 +622,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🟡 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D63 — **mais avec le défaut ⑤ ci-dessus** |
   > | Backend | ✅ rien à faire : route, contenu, plafond et `nextAt` existaient |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#632 fusionnée** |
   > | Tests | ✅ 52 fiches (46 du lot + 6 ramassées par des balayages existants) · typecheck 11/11 · `npm ci --dry-run` exit 0 |
   > | Reste à faire | la **recette** : préparer le fichier, l'enregistrer dans Fichiers, puis redemander tout de suite pour voir le délai réel |
   >
@@ -656,11 +656,45 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > fiche dépouille, l'autre cassait une chaîne au lieu de déplacer une rangée. *Un contre-essai
   > qui ne reproduit pas le défaut qu'il prétend injecter teste la fiche sur autre chose.*
   > Réécrits, les deux rougissent sur la bonne fiche.
-- R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
-  Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
-  se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
-  être entendu.
-- R24.8 🟡 **PR OUVERTE (D278)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
+- R24.6 🟡 **EN COURS (D280)** — **Donner sa version dans un litige** — `POST /deals/:id/dispute/statement`.
+  ~~Un Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone.~~
+  **ÉNONCÉ CORRIGÉ LE 11/12, APRÈS LECTURE DU SERVEUR.** Cette route est réservée au
+  **VOYAGEUR** (`CARRIER_ONLY`, 403) : l'Expéditeur, lui, s'explique **en ouvrant** le litige
+  (`POST /deals/:id/dispute`, avec sa description et ses photos), et **le téléphone sait déjà le
+  faire** depuis `shipment/[id]/report.tsx`. *Un point de backlog qui nomme mal l'acteur fait
+  chercher une fonction au mauvais endroit.* Ce qui reste vrai, et c'est l'essentiel :
+  l'arbitrage se fait sur ce qu'écrivent les deux parties, donc **ne pas pouvoir écrire, c'est
+  être arbitré sans être entendu**.
+  > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et le trou est plus large que le
+  > formulaire annoncé.
+  >
+  > **① LE VOYAGEUR NE VOIT RIEN DU LITIGE, PAS SEULEMENT RIEN POUR RÉPONDRE.** Le serveur sert
+  > un objet `dispute` (`CarrierDisputeView`) avec le **numéro de ticket**, la **catégorie**, le
+  > **délai de réponse** (`responseDeadlineAt` = ouverture + 72 h), `canRespond`, `respondedAt`
+  > et la **décision**. Le mobile en projette **zéro champ** : `mes-demandes.ts` connaît le
+  > statut `DISPUTED` et s'arrête là. *Un écran qui affiche « litige » sans dire de quoi, ni
+  > jusqu'à quand, ni ce qui a été décidé, annonce un problème et retire les moyens d'agir.*
+  > Le formulaire manquant est le symptôme ; l'absence de projection est la cause.
+  >
+  > **② TOUT CE QU'IL FAUT EXISTE DÉJÀ CÔTÉ MOBILE, SAUF L'APPEL.** `report-form.ts` (pur) porte
+  > **les trois mêmes nombres** que le contrat (`50` / `2000` / `5 photos`) avec
+  > `describeDescription`, la gestion des photos et `reportFailureKey` ; `uploadDisputePhoto`
+  > téléverse déjà **dans le dossier ImageKit du site** (`/deals/dispute`). Le lot réutilise, il
+  > ne recopie pas : *une source de vérité que l'on n'importe pas est un commentaire* (D110).
+  >
+  > **③ DÉFAUT DU SITE NOMMÉ, NON CORRIGÉ ICI** : `DisputeStatementCard.tsx` redéclare
+  > `MIN_LENGTH = 50`, `MAX_LENGTH = 2000`, `MAX_PHOTOS = 5` en **littéraux locaux**, alors que
+  > le contrat les exporte (`DISPUTE_MIN_DESCRIPTION_LENGTH`…). Deuxième copie, alignée par
+  > rien. Lot de site.
+  >
+  > **④ LA VERSION SE DÉPOSE UNE SEULE FOIS, et c'est le SERVEUR qui le dit.** `canRespond` est
+  > servi (« DISPUTED, no statement yet — *the front reflects, never decides* ») et un second
+  > envoi est refusé `TRANSITION_NOT_ALLOWED`. L'écran reflète, il ne recalcule pas.
+  >
+  > **⑤ LA DÉCISION EST LUE PAR LES DEUX PARTIES, et elle entre dans ce lot.** Le contrat dit
+  > de `reason` : « *read by BOTH parties* ». *Un écran qui laisse écrire sa version et ne montre
+  > jamais la décision fait parler dans le vide.*
+- R24.8 ✅ **LIVRÉ (D278, #631)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
   **CE TROU MANQUAIT À R24, et c'est un défaut de mon recensement, pas un oubli de lecture.**
   Le détecteur comparait des **gabarits de chemin sans le VERBE** : le mobile appelant
   `DELETE /auth/me/passkeys/:id`, le gabarit `/auth/me/passkeys/:p` comptait comme atteint — et
@@ -682,8 +716,8 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   >
   > | | |
   > |---|---|
-  > | iOS | 🟡 livré, **non vu en recette** |
-  > | Android | 🟡 livré, **non vu en recette** |
+  > | iOS | 🔵 livré, **non vu en recette** |
+  > | Android | 🔵 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
   > | Backend | ✅ rien à faire : route, contrat et refus existaient |
   > | PR | 🟡 **ouverte** |
