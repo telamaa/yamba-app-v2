@@ -79,7 +79,11 @@
       "allDone": "Tout est dit. Il ne reste que la remise.",
       "failed": "Ce jalon n'est pas passé. Ce n'est pas grave : tu peux remettre le colis.",
       "valeur": "Chaque jalon que tu poses, c'est une inquiétude en moins."
-    }
+    },
+    "onboardingTitre": "Il te manque ton espace Voyageur",
+    "onboardingCorps": "Accepter un deal engage un paiement : Yamba a besoin de ton profil Voyageur et de ton compte de versement. Ça prend deux minutes, et la demande reste en attente pendant ce temps.",
+    "onboardingBouton": "Devenir Voyageur",
+    "plusTard": "Plus tard"
   },
   "families": {
     "DOCUMENTS_PAPERS": "Documents & papiers",

@@ -196,26 +196,37 @@ export type CompteDuLecteur = {
   carrierPage?: { onboardingStep?: string | null; stripeChargesEnabled?: boolean | null } | null;
 } | null | undefined;
 
-/** Le geste que le seuil de publication doit proposer. */
-export type GesteDuSeuil = "commencer" | "reprendre" | "publier";
+/** Où en est ce membre dans son parcours Voyageur. */
+export type GesteDuParcours = "commencer" | "reprendre" | "termine";
 
 /**
- * Le geste du seuil de publication, en UNE fonction pour les deux fronts.
+ * Où en est ce membre, en UNE fonction pour les deux fronts.
  *
  * Trois cas, et le deuxième est celui qu'on oublie :
  *   • **aucune page Voyageur** → `commencer` ;
  *   • **une page commencée et non finie** → `reprendre`, parce qu'un parcours
  *     entamé qui propose « commencer » fait croire qu'on a tout perdu ;
- *   • **terminée** → `publier`.
+ *   • **terminée** → `termine`.
  *
  * Le verdict est celui du SERVEUR (`onboardingStep` + Stripe actif), jamais un
  * rôle recomposé côté client : *quand le serveur sait trancher, le front ne
  * recompose pas le verdict.*
+ *
+ * ── D275 — ELLE S'APPELAIT `gesteDuSeuilDePublication`, ET C'ÉTAIT FAUX ─────
+ * Elle servait à bloquer la publication pour un non-Voyageur. **La règle est
+ * l'inverse** : on publie librement, et le parcours devient obligatoire à
+ * l'acceptation du premier deal — gate D31, côté serveur, qui existait déjà.
+ *
+ * Le nom décrivait donc un usage erroné, et un nom faux coûte à chaque
+ * relecture. Les appelants légitimes sont les Paramètres (proposer le parcours)
+ * et, demain, tout écran qui veut dire où en est un membre. **Jamais un seuil de
+ * publication.** Et le troisième cas s'appelle `termine` et plus `publier` :
+ * *un nom de valeur ne doit pas nommer l'action d'un seul appelant.*
  */
-export function gesteDuSeuilDePublication(compte: CompteDuLecteur): GesteDuSeuil {
+export function gesteDuParcoursVoyageur(compte: CompteDuLecteur): GesteDuParcours {
   const page = compte?.carrierPage;
   if (page === null || page === undefined) return "commencer";
-  if (onboardingTermine(page.onboardingStep, page.stripeChargesEnabled === true)) return "publier";
+  if (onboardingTermine(page.onboardingStep, page.stripeChargesEnabled === true)) return "termine";
   return "reprendre";
 }
 

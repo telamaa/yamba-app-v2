@@ -44806,3 +44806,118 @@ d'afficher son seuil à un membre devenu Voyageur.
 | composants sortis d'un écran | **2** |
 | gardes du dépôt qui m'ont corrigé | **4**, dont un qui m'a fait changer d'avis |
 | batterie | typecheck **11/11** · tests **8/8** · fumée **6/6** · fronts **2/2** |
+
+---
+
+# D275 — La porte du Voyageur n'était pas au bon endroit (R22) — 11/12/2026
+
+## Ce que l'utilisateur a corrigé, le jour même
+
+> *« Onglet Publier, avec un compte qui n'est pas Voyageur : le comportement c'est qu'on peut
+> publier même si on n'est pas voyageur, mais on est forcé à devenir voyageur lors de
+> l'acceptation du 1er deal. »*
+
+**D274 1F posait le verrou sur le seuil de publication**, par un raisonnement de produit :
+*l'endroit où l'on découvre qu'il faut être Voyageur est celui où l'on essaie de publier.* La
+phrase est jolie et la règle est l'inverse.
+
+Un trajet publié **n'engage personne**. Accepter un deal engage un **paiement**.
+
+## Et la règle existait déjà — écrite, gardée, nommée
+
+C'est le **gate D31**, dans `deal-lifecycle.service.ts`, à `POST /deals/:id/accept` :
+
+```ts
+if (provider.name !== "FAKE") {
+  const carrierPage = await prisma.carrierPage.findUnique({ /* … */ });
+  if (!carrierPage || carrierPage.onboardingStep === "PROFILE") {
+    throw new BookingLifecycleError("CARRIER_ONBOARDING_REQUIRED", /* … */);
+  }
+  if (!carrierPage.stripeOnboardingComplete || !carrierPage.stripeChargesEnabled) {
+    throw new BookingLifecycleError("CARRIER_ONBOARDING_REQUIRED", /* … */);
+  }
+}
+```
+
+Le code est **au contrat** (`BOOKING_LIFECYCLE_ERROR_CODES`), documenté dans l'OpenAPI de
+deal-service, et **le site le traite déjà** : `useDealRequestActions.ts` fait un toast explicite
+puis `router.push("/carrier/onboarding")`.
+
+> **Avant de décider où va une porte, on cherche si le serveur en a déjà une.** C'est « quand
+> le serveur sait trancher, le front ne recompose pas le verdict », appliqué à un **parcours**
+> et non à une valeur.
+
+## Le vrai trou est ailleurs, et il est plus grave que celui que j'avais fermé
+
+```ts
+// AVANT — deal/[id]/index.tsx
+} catch {
+  Alert.alert(t('detail.title'), t('detail.failed'));
+}
+```
+
+Un seul `catch`, nu, pour accepter **et** refuser. Sur `CARRIER_ONBOARDING_REQUIRED`, le
+Voyageur recevait donc **« échec »** : sans explication, sans issue, sans rien qui dise qu'il
+lui manque un profil.
+
+> **Un `catch` qui traite tous les refus de la même façon transforme une consigne en panne.**
+
+D83 disait « un code technique ne se montre jamais au membre : **on ouvre la porte** ». Ici on
+n'affichait même pas le code — on affichait un mur. Le remède est le geste déjà employé par
+`versements.tsx` sur `SUDO_REQUIRED` : on reconnaît le code, on explique en une phrase, et on
+propose le parcours. Avec « Plus tard », parce qu'une alerte sans sortie n'est pas une alerte.
+
+Et le corps dit que **la demande reste en attente** : sans cela, le membre croit la perdre en
+quittant l'écran.
+
+## Ce que D274 garde — un renversement partiel se lit mal
+
+| | état |
+|---|---|
+| les trois écrans natifs | ✅ gardés |
+| la porte des Paramètres | ✅ gardée, et devenue la **seule porte volontaire** |
+| le module de règles pur dupliqué | ✅ gardé |
+| le contrat réparé (2 appels, 10 champs) | ✅ gardé |
+| **le verrou sur le seuil de publication** | ❌ **retiré** |
+
+Six lignes de `publish.tsx`. **Seul l'emplacement était faux.**
+
+La porte des Paramètres reste, et son aide dit maintenant la règle réelle : « Tu peux le créer
+dès maintenant — sinon, il te sera demandé à l'acceptation de ton premier deal. » *Une
+obligation sans anticipation possible est une mauvaise surprise.*
+
+## Un renommage, parce qu'un nom faux coûte à chaque relecture
+
+`gesteDuSeuilDePublication` → **`gesteDuParcoursVoyageur`**, et la valeur `publier` →
+**`termine`**.
+
+Le nom décrivait l'usage erroné : bloquer une publication. La question qu'elle pose est « où en
+est ce membre ? », et ses appelants légitimes sont les Paramètres et, demain, tout écran qui
+veut le dire. Jamais un seuil de publication.
+
+> *Un nom de valeur ne doit pas nommer l'action d'un seul appelant* — les Paramètres n'ont rien
+> à publier. Renommer coûte un commit ; un nom faux coûte chaque relecture.
+
+## Les gardes neuves, et leurs contre-essais
+
+| garde | contre-essai |
+|---|---|
+| le seuil ne consulte plus le parcours | remettre `/devenir-voyageur` dans `publish.tsx` → **rouge** |
+| l'acceptation agit sur le code D31 | changer le code attendu → **rouge** |
+| la porte des Paramètres reste | la faire pointer ailleurs → **rouge** |
+| son aide dit la règle réelle | retirer « premier deal » → **rouge** |
+
+Quatre injections, **une seule fiche rouge à chaque fois**. Et la fiche lit le code d'erreur
+**là où le serveur le lève et là où le contrat le déclare** : *un code recopié de mémoire est
+un code qui ne matchera jamais.*
+
+## Chiffres
+
+| | |
+|---|---|
+| mobile | **3 908 → 3 912** fiches (174 suites) |
+| lignes retirées du seuil | **6** |
+| le vrai trou | **1** `catch` nu, sur deux gestes |
+| renommages | **1** fonction, **1** valeur |
+| contre-essais | **4**, chacun rouge exactement une fois |
+| batterie | typecheck **11/11** · tests **8/8** |
