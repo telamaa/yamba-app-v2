@@ -30,6 +30,11 @@ import { join, resolve } from 'node:path';
 
 import {
   CLES_ATTENDUES,
+  CODE_QUI_OUVRE,
+  LONGUEUR_DU_CODE,
+  codeEnvoyable,
+  ouvreLaFenetre,
+  suiteDuGeste,
   CLE_GENERIQUE,
   CLE_RESEAU,
   CLE_SESSION_PERDUE,
@@ -220,7 +225,47 @@ describe('④ la règle est éprouvable', () => {
     expect(nu(lire('apps/mobile/src/lib/fenetre-sudo.ts'))).not.toMatch(/^\s*import\s/m);
   });
 
-  it('les trois écrans qui demandent une fenêtre sudo sont connus', () => {
+  /* ══ R24.1 / D276 — l'OUVERTURE de la fenêtre ═════════════════════════ */
+
+  it('seul `SUDO_REQUIRED` ouvre la fenêtre, et la casse compte', () => {
+    expect(CODE_QUI_OUVRE).toBe('SUDO_REQUIRED');
+    expect(ouvreLaFenetre('SUDO_REQUIRED')).toBe(true);
+    for (const autre of ['UNAUTHENTICATED', 'NO_SESSION', 'sudo_required', 'Sudo_Required', '', null, undefined]) {
+      expect(ouvreLaFenetre(autre)).toBe(false);
+    }
+    // On ne devine pas un code : on le lit là où le serveur le lève.
+    expect(lire('apps/auth-service/src/utils/sudo.ts')).toContain('SUDO_REQUIRED');
+  });
+
+  it('la suite d’un geste met le cas « aucun refus » en PREMIER', () => {
+    // *Le dernier cas d'une cascade n'est pas un cas, c'est un fourre-tout*
+    // (A224 lot 3) : « pas d'erreur » est le cas qu'un `switch` oublie.
+    expect(suiteDuGeste(null)).toEqual({ suite: 'fait' });
+    expect(suiteDuGeste(undefined)).toEqual({ suite: 'fait' });
+    expect(suiteDuGeste('SUDO_REQUIRED')).toEqual({ suite: 'ouvrirLaFenetre' });
+    expect(suiteDuGeste('PASSWORD_TOO_SHORT')).toEqual({ suite: 'refus', code: 'PASSWORD_TOO_SHORT' });
+    const suites = new Set([null, 'SUDO_REQUIRED', 'AUTRE'].map((c) => suiteDuGeste(c).suite));
+    expect([...suites].sort()).toEqual(['fait', 'ouvrirLaFenetre', 'refus']);
+  });
+
+  it('un code incomplet ne part pas, pour épargner le quota', () => {
+    expect(codeEnvoyable('428913')).toBe(true);
+    for (const mauvais of ['', '4', '42891', '4289133', 'abcdef', '42891a', '4 2 8 9 1 3', ' 428913 ', '428-913']) {
+      expect(codeEnvoyable(mauvais)).toBe(false);
+    }
+  });
+
+  it('la longueur du code vient du COMPOSANT, pas d’un littéral parallèle', () => {
+    // `CodeInput` dessine `CODE_LENGTH` cases. Un module pur ne peut pas
+    // l'importer (il tirerait `react-native` dans le harnais) : on compare les
+    // deux fichiers. *Deux longueurs pour un même code, c'est un champ qui
+    // accepte six chiffres et une règle qui en attend cinq.*
+    const m = /export const CODE_LENGTH = (\d+);/.exec(lire('apps/mobile/src/components/code-input.tsx'));
+    expect(m).not.toBeNull();
+    expect(Number((m as RegExpExecArray)[1])).toBe(LONGUEUR_DU_CODE);
+  });
+
+  it('les QUATRE écrans qui demandent une fenêtre sudo sont connus', () => {
     /**
      * *Un défaut signalé sur un écran se compte sur tous ceux qui partagent
      * son mécanisme* (D105). Le signalement ne portait que sur Versements ;
@@ -241,8 +286,12 @@ describe('④ la règle est éprouvable', () => {
       .filter((f) => nu(readFileSync(f, 'utf8')).includes('verifierLeCodeSudo('))
       .map((f) => f.slice(RACINE.length + 1))
       .sort();
+    // R24.1 / D276 — le quatrième : changer son mot de passe. *Un défaut
+    // signalé sur un écran se compte sur tous ceux qui partagent son mécanisme*
+    // (D105), et cette liste est ce qui les compte.
     expect(demandeurs).toEqual([
-      'apps/mobile/src/app/securite.tsx',
+      'apps/mobile/src/app/securite/index.tsx',
+      'apps/mobile/src/app/securite/mot-de-passe.tsx',
       'apps/mobile/src/app/suppression-de-compte.tsx',
       ECRAN,
     ].sort());

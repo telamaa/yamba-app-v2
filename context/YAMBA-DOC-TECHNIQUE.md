@@ -44921,3 +44921,153 @@ un code qui ne matchera jamais.*
 | renommages | **1** fonction, **1** valeur |
 | contre-essais | **4**, chacun rouge exactement une fois |
 | batterie | typecheck **11/11** · tests **8/8** |
+
+---
+
+# D276 — Changer son mot de passe depuis son téléphone (R24.1) — 11/12/2026
+
+## Le constat, et il est gênant
+
+L'app mène le parcours « mot de passe oublié » **en entier** — `/auth/password/forgot`,
+`/verify`, `/reset` — et n'appelle **jamais** `POST /auth/me/password`.
+
+Donc un membre qui **connaît** son mot de passe et veut le changer devait passer par « je l'ai
+oublié », c'est-à-dire par un code e-mail.
+
+> **Le chemin de secours servait de chemin normal** — et le chemin normal existait côté serveur
+> depuis D65.
+
+Premier des sept trous recensés par R24.
+
+## Ce que le serveur demande, et ce qu'il ne demande pas
+
+| | |
+|---|---|
+| corps | `{ newPassword }` — c'est tout |
+| garde | la **fenêtre sudo** (`requireSudo`), **pas l'ancien mot de passe** |
+| refus | réutiliser le mot de passe courant, et les neuf codes `PASSWORD_*` |
+| effet | **révoque toutes les autres sessions** et rend leur compte |
+| puis | ferme la fenêtre sudo, envoie l'e-mail « mot de passe modifié » |
+
+**Pourquoi pas l'ancien mot de passe** : sudo a déjà revérifié l'identité par code. Le
+redemander serait une seconde preuve de la même chose.
+
+**Pourquoi la révocation compte** : *un changement de secret qui laisse vivre les autres
+sessions n'a rien changé.* La session de l'appareil courant survit — sinon on se
+déconnecterait en sécurisant son compte.
+
+## Rien n'a été réécrit, et c'est le cœur du lot
+
+| ce qu'il fallait | où ça vivait déjà |
+|---|---|
+| les règles de robustesse | `lib/password-rules.ts` (avec sa fiche et `auth-password-parite`) |
+| l'indicateur de force | `components/auth/password-strength-meter.tsx` |
+| le champ du code | `components/code-input.tsx` (`CodeInput`, `CODE_LENGTH`) |
+| les mots des refus de code | `auth.otp.errors.*`, qui servent cinq parcours depuis D97 |
+| la règle de la fenêtre sudo | `lib/fenetre-sudo.ts` (D200) |
+
+**Zéro nouvelle copie.** Et les refus du CODE passent par `cleDuRefus` : réécrire ces phrases
+en aurait fait une sixième version.
+
+## J'ai écrit un module en double, et je l'ai supprimé
+
+Premier jet : `lib/porte-sudo.ts`, pour « ce refus ouvre-t-il la fenêtre ? » et « ce code est-il
+envoyable ? » — deux questions que `fenetre-sudo.ts` (D200) ne couvrait pas : lui répond à
+« que DIRE d'un refus survenu DANS la fenêtre ».
+
+Les deux modules étaient donc complémentaires, pas redondants. **Et c'était quand même une
+faute** :
+
+> **Deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui
+> durera plus longtemps que les deux fichiers.** Lequel lire ?
+
+Fusionnés : `fenetre-sudo.ts` absorbe `CODE_QUI_OUVRE`, `ouvreLaFenetre`, `suiteDuGeste`,
+`codeEnvoyable` et `LONGUEUR_DU_CODE`. *Une règle se range par le mécanisme qu'elle sert, pas
+par le lot qui l'a écrite.*
+
+```ts
+export type SuiteDuGeste =
+  | { readonly suite: 'fait' }              // aucun refus — le cas qu'un switch oublie
+  | { readonly suite: 'ouvrirLaFenetre' }   // SUDO_REQUIRED : on ouvre, on n'affiche pas
+  | { readonly suite: 'refus'; readonly code: string | null };
+```
+
+Le cas « aucun refus » vient **en premier** : *le dernier cas d'une cascade n'est pas un cas,
+c'est un fourre-tout* (A224 lot 3).
+
+## Deux constantes qui ne doivent pas diverger
+
+`CodeInput` porte `CODE_LENGTH` et dessine autant de cases. Un module **pur** ne peut pas
+l'importer — il tirerait `react-native` dans le harnais (frontière A223). Une fiche compare
+donc les deux fichiers :
+
+```ts
+const m = /export const CODE_LENGTH = (\d+);/.exec(lire('…/code-input.tsx'));
+expect(Number(m[1])).toBe(LONGUEUR_DU_CODE);
+```
+
+> *Deux longueurs pour un même code, c'est un champ qui accepte six chiffres et une règle qui
+> en attend cinq.*
+
+## Les clés CALCULÉES, l'angle mort de D83
+
+L'écran fait `t(`motDePasse.refus.${code}`)`. **`tsc` ne le vérifie pas** (un gabarit se type
+toujours) et le contrôle i18n de la CI compare FR et EN **entre eux** sans savoir laquelle est
+appelée.
+
+La fiche lit donc les **neuf codes dans `password-rules.ts` du serveur** et exige une phrase
+pour chacun, dans les deux dictionnaires. Et la liste recopiée dans l'écran est **comparée** à
+celle du serveur — *une liste recopiée sans garde dérive*, ce que ce dépôt a payé quatre fois
+sur `getInitials`.
+
+## Le pluriel traite le zéro
+
+`{count, plural, =0 {Aucun autre appareil n'était connecté.} one {…} other {…}}`
+
+Zéro est une **information** : le membre n'avait aucun autre appareil. « 0 autres appareils ont
+été déconnectés » serait une phrase de robot.
+
+## L'écran va sous `/securite`, qui devient un dossier
+
+Le mot de passe appartient à la Sécurité — là où vivent déjà les clés d'accès et le verrou
+biométrique. `securite.tsx` → `securite/index.tsx` + `securite/mot-de-passe.tsx`.
+
+`<Stack.Screen name="securite" />` continue de valoir pour le dossier. Mais **deux fiches
+visaient l'ancien chemin** et sont devenues rouges : *un renommage se termine dans les fichiers
+qui nomment le chemin* (D149, élargi aux fiches).
+
+## Dette NOMMÉE, non payée ici
+
+**Trois écrans gardent leur copie de l'enchaînement** « tenter → `SUDO_REQUIRED` → demander →
+revérifier → relancer » : `securite/index.tsx`, `suppression-de-compte.tsx`, `versements.tsx`.
+Le nouveau est le quatrième.
+
+Le SITE, lui, l'a extrait une fois (`SudoGate.tsx`, trois sections). Mais un *hook* ne
+s'éprouve pas — le harnais ne rend aucun composant — et **`versements.tsx` est un écran
+d'ARGENT** : *on ne refond pas trois écrans sensibles dans un lot qui parle de mot de passe.*
+
+La règle sort ; l'enchaînement reste. Et un balayage **compte les quatre** écrans : le jour de
+la convergence, il rougira — *c'est exactement ce qu'on veut d'une dette.*
+
+## Les règles de robustesse existent en TROIS copies, et c'est nommé
+
+`apps/auth-service/src/utils/password-rules.ts` est pur et son en-tête dit : *« Miroir front :
+apps/user-ui/src/lib/auth/password-strength.ts — les deux listes DOIVENT rester alignées »*. Le
+mobile a la sienne.
+
+**Trois copies, et l'alignement est demandé par un COMMENTAIRE** — *une source de vérité que
+l'on n'importe pas est un commentaire* (D110). Ce lot **réutilise** la copie du mobile ; la
+convergence des trois est une dette nommée, pas improvisée.
+
+## Chiffres
+
+| | |
+|---|---|
+| mobile | **3 912 → 3 930** fiches (**175 suites**) |
+| écran neuf | **1**, sous `/securite` devenu un dossier |
+| appel d'API ajouté | **1** |
+| modules fusionnés | **2 → 1** (`porte-sudo` absorbé par `fenetre-sudo`) |
+| copies évitées | **5** (règles, indicateur, champ de code, mots des refus, règle sudo) |
+| contre-essais | **5**, chacun rouge exactement une fois |
+| fiches repointées après le renommage | **2** |
+| batterie | typecheck **11/11** · tests **8/8** |

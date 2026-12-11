@@ -85,3 +85,34 @@ export function updateMyPreferences(prefs: PreferencesAEnvoyer): Promise<unknown
 export function updateMyLocale(locale: 'fr' | 'en'): Promise<unknown> {
   return apiFetch<unknown>('/auth/me/locale', { method: 'PATCH', body: { locale } });
 }
+
+/* ══ R24.1 / D276 — changer son mot de passe ══════════════════════════════ */
+
+/** Ce que `POST /auth/me/password` répond. */
+export type MotDePasseChange = {
+  ok: boolean;
+  /** Le nombre de sessions révoquées — les AUTRES, pas celle-ci. */
+  revokedSessions: number;
+  /** `false` pour un compte créé par connexion tierce : on POSE un mot de passe. */
+  hadPassword: boolean;
+};
+
+/**
+ * `POST /auth/me/password` — **et il ne demande PAS l'ancien mot de passe**.
+ *
+ * La fenêtre sudo (D65) a déjà revérifié l'identité par code ; redemander
+ * l'ancien secret serait une seconde preuve de la même chose. Un refus
+ * `403 SUDO_REQUIRED` n'est donc pas une erreur à afficher : c'est une demande
+ * de revérification, et l'écran AGIT dessus (voir `lib/porte-sudo.ts`).
+ *
+ * Le serveur **révoque toutes les autres sessions** et rend leur compte : *un
+ * changement de secret qui laisse vivre les autres sessions n'a rien changé.*
+ * Celle de l'appareil courant survit — sans quoi le membre se déconnecterait en
+ * sécurisant son compte.
+ */
+export function changerMonMotDePasse(nouveauMotDePasse: string): Promise<MotDePasseChange> {
+  return apiFetch<MotDePasseChange>('/auth/me/password', {
+    method: 'POST',
+    body: { newPassword: nouveauMotDePasse },
+  });
+}

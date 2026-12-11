@@ -25,6 +25,7 @@
  * exacte de `suppression-de-compte.tsx`.
  */
 
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -208,6 +209,21 @@ function Contenu() {
 
           {etat === 'liste' && clefs !== null && (
             <View style={styles.bloc}>
+              {/* **R24.1 / D276 — LA PORTE DU MOT DE PASSE, EN TÊTE.**
+                  Le téléphone savait RÉINITIALISER un mot de passe par code et
+                  pas le CHANGER : un membre qui le connaissait devait passer par
+                  « je l'ai oublié ». *Le chemin de secours servait de chemin
+                  normal.* C'est le geste le plus attendu de cette page, donc il
+                  vient avant la liste des clés. */}
+              <BlocDeReglages>
+                <RangeeDeReglage
+                  icone="cadenas"
+                  libelle={t('motDePasse.rangee')}
+                  valeur={t('motDePasse.rangeeValeur')}
+                  onPressAction={() => router.push('/securite/mot-de-passe')}
+                />
+              </BlocDeReglages>
+
               <BlocDeReglages titre={t('clefs.listeTitre')} pied={t('clefs.listeAide')} retrait={0}>
                 {clefs.map((clef) => (
                   <RangeeDeReglage

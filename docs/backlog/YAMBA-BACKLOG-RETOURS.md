@@ -481,6 +481,74 @@ lisant Mailpit depuis un terminal. C'était rapide **et ce n'est pas un outil** 
 d'autre ne peut le refaire, et en production cela n'existe pas. *Une investigation que seul
 l'outil peut mener n'est pas une capacité du produit.*
 
+## R24 — Sept parcours que le serveur sait faire et que le téléphone n'atteint pas
+
+> **Recensement du 11/12/2026**, demandé après R21 : *« y a-t-il d'autres parcours ou pages
+> manquantes dans le mobile ? »* R21 comparait les **pages du site** aux écrans ; celui-ci
+> compare ce que le **serveur** sait faire à ce que chaque front **atteint**.
+
+**MÉTHODE, et le premier jet était faux.** J'avais listé les appels de chaque front en
+cherchant `apiFetch(` et `apiClient.get(` — or le site passe aussi par
+`postJson("/auth/register", …)`. Résultat : **16 routes déclarées « mobile seul »**, dont
+`/auth/login`. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+par le désactiver.*
+
+La méthode est donc **inversée** : les **201 routes montées** sont la référence, et pour
+chacune on demande à chaque front s'il contient un littéral correspondant. Un chemin de
+navigation Next (`/fr/search`) ne peut pas créer de faux positif, puisqu'il ne correspond à
+aucune route montée. Chaque candidat a ensuite été **vérifié à la main**, par endpoint exact
+ET par concept en français — sept des vingt-deux premiers étaient encore des faux positifs.
+
+**LES SEPT TROUS, dans l'ordre de gravité que je propose :**
+
+- R24.1 ✅ **LIVRÉ (D276)** — **Changer son mot de passe** — `POST /auth/me/password`. Le téléphone sait le
+  RÉINITIALISER par code (parcours « oublié »), il ne sait pas le CHANGER quand on le connaît.
+  Un membre qui veut durcir son compte depuis son téléphone doit passer par « j'ai oublié »,
+  c'est-à-dire par un code e-mail. Geste sensible : il passe par la **fenêtre sudo** (D65), que
+  le mobile sait déjà ouvrir (`/auth/me/sudo/request` et `/verify` sont appelés).
+  > **LIVRÉ le 11/12/2026 (D276).** Un écran `securite/mot-de-passe.tsx` (et `securite.tsx`
+  > devient un dossier), un appel, une porte **en tête** de la page Sécurité. **Zéro nouvelle
+  > copie** : les règles viennent de `lib/password-rules.ts`, l'indicateur du composant
+  > partagé, le champ de code de `CodeInput`, les mots des refus de code d'`otp.errors` (qui
+  > servent cinq parcours depuis D97), et la règle de la fenêtre de `fenetre-sudo.ts`.
+  > **J'avais écrit un `porte-sudo.ts` voisin — complémentaire, pas redondant, et quand même
+  > une faute** : deux modules « fenêtre » et « porte » sur le même mécanisme est un piège de
+  > nom. Fusionnés, et une fiche interdit le retour du second. mobile **3 912 → 3 930 fiches
+  > (175 suites)**, **5 contre-essais** chacun rouge exactement une fois.
+  >
+  > **DETTES NOMMÉES, non payées ici** : les règles de robustesse existent en **trois copies**
+  > (serveur, site, mobile) dont l'alignement est demandé par un COMMENTAIRE ; et la danse sudo
+  > existe en **quatre copies** d'écran — un balayage les compte, et `versements.tsx` est un
+  > écran d'ARGENT qu'on ne refond pas dans un lot qui parle de mot de passe.
+- R24.2 🔴 **Ses appareils connectés** — `GET /auth/me/sessions` et trois `DELETE`
+  (une session, toutes, toutes les autres). C'est la page qu'on ouvre quand on craint qu'un
+  autre ait sa session, et elle n'existe pas sur le téléphone. *Une fonction de sécurité
+  absente de l'appareil qu'on a dans la main est absente au moment où on en a besoin.*
+- R24.3 🔴 **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
+  `/verify`. L'écran Sécurité **LISTE et RÉVOQUE** déjà les clés (`GET`/`DELETE
+  /auth/me/passkeys`) : il montre donc une liste **qu'on ne peut pas remplir depuis le
+  téléphone**. *Un écran qui sait retirer et pas ajouter est un écran qui ne sert qu'une fois.*
+- R24.4 🔴 **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
+  et `/verify`. Le pendant de R24.3 : même enrôlée depuis le site, une clé ne sert pas à entrer
+  depuis l'app. À arbitrer avec R24.3, dont elle dépend — *une clé qu'on ne peut pas utiliser
+  ne vaut pas la peine d'être créée.*
+- R24.5 🔴 **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+  **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
+  droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
+  offrir le seul des deux droits qu'on ne peut pas reprendre.*
+- R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
+  Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
+  se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
+  être entendu.
+- R24.7 🔴 **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
+  code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
+  pas parce qu'il est moins vrai.
+
+**CE QUI EST VÉRIFIÉ COMPLET par ailleurs** : sur les 201 routes montées, **54** sont hors
+périmètre (admin, webhooks, santé), **68** sont atteintes par les deux fronts, **57** par aucun
+(fonctions non construites ou routes internes), **0** par le mobile seul. Les sept ci-dessus
+sont la liste exhaustive de ce que le site atteint et le téléphone pas.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
@@ -670,6 +738,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
 | **R22** la porte du Voyageur | 🔵 | 🔵 | ➖ | ✅ | **D275** | ✅ **4 gardes** · mobile **3 908 → 3 912** | **CORRECTION D'UNE RÈGLE QUE J'AVAIS INVENTÉE À L'ENVERS.** D274 1F bloquait la publication pour un non-Voyageur ; la règle est qu'**on publie librement et qu'on devient Voyageur à l'acceptation du premier deal** — et elle existait déjà : gate **D31** du serveur, code **au contrat**, traité par le site. **R22.1 ✅** le verrou est retiré du seuil (6 lignes). **R22.2 ✅**, et c'était le vrai trou : le `catch` de l'acceptation était NU, donc ce refus arrivait en « échec » sans issue — il ouvre maintenant la porte, avec « Plus tard » et la mention que la demande reste en attente. **R22.3 ✅** tout le reste de D274 est gardé. **R22.4 📝** *avant de décider où va une porte, on cherche si le serveur en a déjà une.* **🔵 À VOIR** : publier sans espace Voyageur doit MARCHER, et accepter un deal doit demander le parcours — **sur un vrai fournisseur de paiement**, le gate étant sauté avec `fake` |
 | **R23** enquêter sur un e-mail | ➖ | ➖ | 🔴 | 🔴 | — | — | **DEMANDÉ le 11/12** après « mon mail de connexion n'est pas parti » : la réponse a demandé de lire **Mailpit depuis un terminal**, ce qui n'existe pas en production. **Déjà présent** : les `EmailDelivery` par membre (D79), par deal, par état, et les webhooks qui les mettent à jour. **Manque** — **R23.1** les e-mails d'AUTHENTIFICATION n'écrivent aucune `EmailDelivery` (seul notification-service en crée, depuis un `eventId` d'outbox) : **28 e-mails sur 42 sont invisibles**. **R23.2** un échec d'auth ne laisse qu'un `console.error` — la confidentialité d'ANO-API-08 est à GARDER, mais *ne rien révéler à l'appelant n'oblige pas à ne rien garder*. **R23.3** rien ne montre ce qui a été envoyé (objet, langue) — ⚖️ arbitrage : ni corps, ni OTP, ni code de livraison en base. **R23.4** `memberAuthEvent` existe et **aucun écran admin ne le lit** (*servi, écrit, et sans porte*). **R23.5 ⚖️** une page « E-mails » au back-office, sous `exports.personal` et journalisée. Web/Backend 🔴, mobile ➖ (back-office de bureau) |
+| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1) | ✅ **20 fiches** · mobile **3 912 → 3 930** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2** ses appareils connectés (4 routes) · **R24.3** enrôler une clé d'accès — l'écran Sécurité LISTE et RÉVOQUE déjà, donc il montre une liste qu'on ne peut pas remplir · **R24.4** se connecter par clé d'accès · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -930,3 +999,5 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D274 (R21.1) | **Le parcours « Devenir Voyageur » existe en natif.** Trois leçons. **①** *Le défaut n'était pas un écran manquant, c'était un contrat inexerçable* : le mobile ne pouvait ni ÉMETTRE les deux appels de l'étape 1, ni LIRE les dix champs de `carrierPage` que `/auth/me` sert — écrire l'écran d'abord aurait donné un écran qui ne sait pas où il en est. **②** *Un faux positif peut avoir raison* : le recensement R16.1 a signalé mon écran parce qu'il nommait `streetLine1`. Il ne rend aucun champ d'adresse — mais il composait le corps de la requête à la main. La bonne réponse n'était pas une exception, c'était de déplacer la construction du corps dans le module pur : **un écran n'a pas à connaître la forme de ce qu'il envoie.** **③** *Un garde peut faire changer d'avis, pas seulement corriger* : j'avais coupé la saisie libre de l'adresse par un raisonnement juste et une conclusion fausse. Quatre gardes du dépôt m'ont repris, sur des règles que je connaissais — *une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.* |
 | 2026-12-11 | D275 (R22) | **J'avais inventé une règle métier à l'envers, et l'utilisateur l'a corrigée le jour même.** Trois choses à garder. **①** *Avant de décider où va une porte, on cherche si le serveur en a déjà une* : le gate D31 existait, son code était au contrat, documenté dans l'OpenAPI, et traité par le site. Un `grep CARRIER_ONBOARDING` l'aurait rendu en une seconde. C'est « quand le serveur sait trancher, le front ne recompose pas le verdict », mais appliqué à un PARCOURS — et cette version-là n'était pas écrite. **②** *Un `catch` qui traite tous les refus de la même façon transforme une consigne en panne* : le bloc était correct pour une panne, et il est devenu faux le jour où le serveur a répondu une consigne. **③** *Un renversement partiel qui ne dit pas ce qu'il garde se lit comme un abandon* — d'où le tableau explicite : trois écrans, une porte, un module et un contrat restent justes, seul l'emplacement d'un verrou était faux. |
 | 2026-12-11 | **R23 inscrit** | « Je dois être capable de faire ce genre d'investigation dans Admin. » Deux choses à garder. **①** *Une investigation que seul l'outil peut mener n'est pas une capacité du produit* : j'ai répondu « l'e-mail est parti » en interrogeant l'API de Mailpit depuis un terminal — rapide, inutilisable par quiconque d'autre, et inexistant en production. **②** Le constat a demandé de distinguer ce que l'admin A DÉJÀ (trois lectures d'`EmailDelivery`, et les webhooks qui les mettent à jour) de ce qui manque vraiment : le chemin AUTH n'écrit aucune ligne, et un échec n'y laisse qu'un `console.error`. *Avant de réclamer une fonction, on mesure ce qui existe* — la leçon de D275, appliquée le jour même. |
+| 2026-12-11 | **R24 recensé** | « Y a-t-il d'autres parcours manquants dans le mobile ? » R21 comparait les PAGES du site aux écrans ; celui-ci compare ce que le SERVEUR sait faire à ce que chaque front ATTEINT — **sept trous**, liste exhaustive. **Et le premier jet était faux** : il cherchait `apiFetch(` et `apiClient.get(`, or le site passe aussi par `postJson(`, d'où **16 routes déclarées « mobile seul » dont `/auth/login`**. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.* La méthode a été INVERSÉE — les routes montées deviennent la référence, un chemin de navigation ne peut plus créer de faux positif — et chaque candidat vérifié à la main, par endpoint ET par concept en français : sept des vingt-deux survivants étaient encore faux. *Un recensement qu'on n'a pas contre-vérifié n'est pas un recensement, c'est une liste.* |
+| 2026-12-11 | D276 (R24.1) | **Changer son mot de passe existe en natif.** Trois choses à garder. **①** *Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux copies* : cinq `grep` avant d'ouvrir un éditeur ont évité cinq copies — les règles, l'indicateur, le champ de code, les mots des refus et la règle de la fenêtre sudo existaient. Le lot fait 250 lignes au lieu de 600. **②** J'ai quand même écrit un module en double, `porte-sudo.ts`, **complémentaire et non redondant** de `fenetre-sudo.ts` — et c'était une faute : *deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui durera plus longtemps que les deux fichiers.* Fusionnés, et une fiche interdit le retour du second. **③** *Un renommage se termine dans les fichiers qui nomment le chemin* (D149, élargi) : `securite.tsx` devenu `securite/index.tsx` a fait rougir deux fiches qui lisaient l'ancien chemin — et c'est le bon sens de l'échec. |
