@@ -1491,32 +1491,83 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > lot 5) — et un audit à faux positifs est pire qu'un audit absent : il fait corriger ce qui
 > marche. **Chaque écart annoncé ci-dessous a donc été VÉRIFIÉ en lisant le code des deux côtés.**
 
-### Ce qui manque VRAIMENT au mobile
+### ⚠️ CHALLENGE : le site n'est pas une valeur de vérité
 
-- R32.1 🟡 **À FAIRE** — **Archiver un trajet.** `POST /trips/:id/archive` existe au serveur
-  (one-way), le site l'offre dans la liste **et** la fiche. Le mobile **déclare** `'archive'` dans
-  son type d'actions mais **n'offre aucun geste** : `actionMiseEnAvant` ne le propose jamais et
-  `my-trips.api.ts` ne l'appelle pas. *Déclarer une action qu'on n'exécute pas, c'est lire un
-  droit sans pouvoir s'en servir.*
-- R32.2 🟡 **À FAIRE** — **Repasser un trajet en brouillon** (`POST /trips/:id/unpublish`,
-  PUBLISHED/PAUSED → DRAFT). Le mobile a pause/reprise, qui est autre chose : une pause garde le
-  trajet publié-mais-invisible, un retour en brouillon le rend ré-éditable sans contrainte.
-- R32.3 🟡 **À FAIRE** — **Retirer un billet déjà déposé** (`DELETE /trips/:id/documents/:docId`)
-  **et l'image derrière** (`DELETE /uploads/imagekit/:fileId`). Le mobile sait **déposer** un
-  billet, pas en **retirer** un — donc un billet envoyé par erreur y reste.
-- R32.4 🟡 **À FAIRE** — **Dupliquer un trajet.** Le site le fait (`useDuplicateTrip` : relire
-  puis recréer). Le mobile déclare `'duplicate'` et ne l'offre pas — alors que c'est le geste le
-  plus utile d'un Voyageur régulier, et que le mapper inverse de la reprise (D282) fournit déjà
-  tout ce qu'il faut.
-- R32.5 🟡 **À FAIRE** — **Le mode maintenance n'existe pas sur le mobile.** Le site lit
-  `GET /maintenance` toutes les 60 s (15 s en maintenance) et affiche une bannière ; le téléphone
-  ne lit rien. En maintenance, l'app ne répondra que par des refus 503 **sans dire pourquoi** —
-  *un écran qui n'explique pas son silence se fait prendre pour un bug* (D283 1A).
-- R32.6 🟡 **À FAIRE** — **Aucune mesure d'usage côté mobile.** L'app **collecte** le
-  consentement (`analyticsOptIn`, bascule dans Réglages) et **n'envoie rien** : aucune dépendance
-  PostHog, aucun appel. Le site mesure son entonnoir. *Demander un consentement qu'on n'utilise
-  pas est une question posée pour rien* — à trancher dans les deux sens (brancher, ou retirer la
-  bascule).
+> **Demandé le 11/12, et c'est une meilleure question que celle que j'avais traitée.** Mon premier
+> jet listait six « manques » en prenant le site pour référence. *Une revue comparative doit
+> pouvoir conclure que le front qu'on soupçonnait est le bon* (D135, qui l'a mesuré : on cherchait
+> ce qui manquait au téléphone, et c'est le site qui était surchargé).
+>
+> Chaque écart a donc été repris avec la question inverse : **le mobile manque-t-il, ou le site
+> a-t-il tort ?** Deux verdicts sur six ont changé, et **un de mes constats était FAUX**.
+
+| # | écart | verdict après challenge |
+|---|---|---|
+| R32.1 | archiver un trajet | **pas un manque fonctionnel** — mais une déclaration à aligner |
+| R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
+| R32.3 | retirer un billet déposé | **manque RÉEL, et renforcé** : c'est un droit, pas un confort |
+| R32.4 | dupliquer un trajet | **manque réel, FORME à redessiner** |
+| R32.5 | mode maintenance | **manque réel, FORME à redessiner** : réagir, pas sonder |
+| R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
+| R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
+
+- R32.1 ➖ **PAS UN MANQUE FONCTIONNEL — une déclaration à aligner.** Mesuré dans la machine à
+  états : `archive` part **uniquement de `COMPLETED` ou `CANCELLED`**, est **sans retour** (« pas
+  de désarchivage MVP »), et ne sert donc qu'à **ranger un historique**. Or la liste du mobile
+  range déjà : `sections-de-trajets.ts` regroupe en **« à finaliser / en ligne / passés »**, et
+  tout trajet fini ou annulé tombe dans « passés », en bas, trié à l'envers. *Un geste
+  irréversible pour un gain cosmétique sur une liste qui se range déjà est un mauvais échange* —
+  et le dépôt l'a écrit autrement : *une sortie qui détruit se paie une fois, en silence, et sans
+  deuxième chance* (D283 1F).
+  **Le vrai défaut est ailleurs et il est petit** : `mes-trajets.ts` **déclare** `'archive'` (et
+  `'duplicate'`) dans son type d'actions, alors qu'aucun geste ne les propose. *Déclarer une
+  action qu'on n'exécute pas, c'est lire un droit sans pouvoir s'en servir.* À trancher : offrir,
+  ou cesser de déclarer.
+- R32.2 ➖ **DIVERGENCE DÉLIBÉRÉE, et c'est le site qu'on peut questionner.** `unpublish` ne fait
+  pas que dépublier : il écrit `status: DRAFT`, **`publishedAt: null`** et **`currentStep: 1`** —
+  il **rembobine l'assistant** et perd la date de publication. Le mobile expose `pause`, qui
+  n'écrit que `status: PAUSED` : réversible, et qui garde tout. Et depuis **D282** le mobile
+  **modifie un trajet publié directement**, sans repasser par le brouillon. *Le mobile offre le
+  geste réversible et se passe du destructeur ; c'est le site qui propose une remise à zéro là où
+  une pause suffit.*
+- R32.3 🟡 **MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
+  `DELETE /trips/:id/documents/:docId` et `DELETE /uploads/imagekit/:fileId` existent, le site les
+  offre, le mobile sait **déposer** et jamais **retirer**. Un billet d'avion porte un nom, un
+  numéro, un trajet : **c'est une pièce personnelle**, et ne pas pouvoir la retirer n'est pas un
+  manque de confort mais **un droit absent** — dans une app qui a par ailleurs tout un chapitre
+  RGPD (export, effacement). *Le seul des six qui touche ce qu'un membre peut faire de SES
+  données.*
+  Et l'objection fraude ne tient pas : si retirer un billet rejeté était un risque, le **site** ne
+  devrait pas l'offrir non plus. Le serveur l'autorise pour les deux.
+- R32.4 🟡 **MANQUE RÉEL, MAIS LA FORME DU SITE N'EST PAS LA BONNE — republier plutôt que
+  dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
+  à états le garde disponible même sur un trajet archivé : c'est **le geste du Voyageur régulier**.
+  Mais *copier le WIDGET de l'autre front est la mauvaise façon d'obtenir la parité* (D101) :
+  l'app a déjà `memoriserLeRetour` / `reprendreLeRetour`, qui propose **le retour** à la fin d'une
+  publication, et `repriseDuTrajet` (D282) sait reposer un brouillon complet. La forme native est
+  donc **« republier ce trajet »** depuis sa fiche, avec les dates vidées — pas un doublon à
+  éditer ensuite.
+- R32.5 🟡 **MANQUE RÉEL, FORME À REDESSINER — réagir au refus, pas sonder.** Le site sonde
+  `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
+  sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
+  temps en arrière-plan. Or la passerelle répond déjà **503 `MAINTENANCE` + `Retry-After`** sur
+  les écritures, et *un refus métier porte un `details.code` qui parvient au client* (A146) : le
+  mobile le **reçoit à chaque tentative** et ne le lit nulle part (zéro occurrence de
+  `MAINTENANCE` dans `apps/mobile`). La forme native est donc de **traduire ce refus quand il
+  arrive**. Lire `/maintenance` pour **prévenir avant** une maintenance planifiée est un choix de
+  produit, pas une exigence de parité.
+- R32.6 ➖ **MON CONSTAT ÉTAIT FAUX, et je le corrige ici.** J'avais écrit que l'app « collecte un
+  consentement qu'elle n'utilise pas » — *« une question posée pour rien »*. **C'est faux** :
+  `analytics-sink.ts` du notification-service filtre les destinataires sur `analyticsOptIn: true`
+  avant toute capture, **quel que soit le front**. Le consentement d'un membre mobile est donc
+  honoré pour tous les événements serveur.
+  Ce qui reste est autre chose, et bien plus discutable : le site mesure son **entonnoir côté
+  client** (`posthog-js`, importé dynamiquement **après** l'acceptation), le mobile non. Et sur un
+  natif on ne peut pas « ne pas embarquer » un SDK tiers selon la réponse : il est dans le bundle
+  pour tout le monde, y compris pour qui refuse. **La divergence est donc défendable**, et ce
+  point devient une **question de produit** — mesurer l'entonnoir natif, ou l'assumer non mesuré —
+  et non un manque de parité. *Je l'avais écrit comme un défaut parce que j'avais comparé deux
+  fronts sans lire le serveur qui les sert.*
 
 ### Ce qui manque et qui était DÉJÀ inscrit
 
@@ -1555,6 +1606,25 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   ⚠️ **`Build des fronts (next)` est VERT** : la construction ne valide pas l'export par défaut
   d'une page dynamique, seule la requête le fait. *Un contrôle qui construit ne prouve pas qu'une
   page s'affiche.* Deux issues, à trancher : supprimer la route, ou l'écrire.
+
+### L'autre sens : ce que le mobile a et le site non
+
+> **Mesuré aussi, parce qu'un audit à sens unique prend son référentiel pour la vérité.** Sur les
+> **3** chemins que seul le mobile appelle, **aucun** n'est une fonction absente du site : deux
+> sont les **endpoints explicites** là où le site utilise encore l'**alias de compatibilité**
+> (`DELETE /trips/:id` sans `?hard=true` est, mot pour mot dans le contrôleur, *« alias
+> backward-compat de cancel »*), le troisième est le gabarit social `/auth/${fournisseur}`.
+>
+> **Dette du SITE, nommée ici** : il appelle l'alias là où l'endpoint explicite existe
+> (`POST /trips/:id/cancel`). *Un alias de compatibilité qu'on continue d'appeler devient la
+> route principale par habitude* — et son commentaire d'origine dit qu'il existait pour ne pas
+> casser l'ancien client, pas pour rester.
+>
+> Au niveau des **écrans**, les 26 écrans mobiles sans page jumelle sont tous des **découpages de
+> navigation native** (sélecteurs de ville et de date poussés en modale, étapes du tunnel, écran
+> d'accueil de premier lancement) — vérifiés un par un : charte d'engagement, version du Voyageur
+> dans un litige, appareils connectés, membres bloqués, mes données, bilan, versements ont tous
+> leur équivalent sur le site, dans une page ou une carte.
 
 > **CE QUE CET AUDIT NE DIT PAS, et il faut le lire avant de s'en servir.** Il compare ce que
 > chaque front sait **appeler**, pas ce qu'il sait **montrer** : deux fronts qui appellent le même

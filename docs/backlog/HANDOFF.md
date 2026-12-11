@@ -10,13 +10,22 @@
 D248 → **D288**). **UNE PR attend ta fusion** : l'**audit de parité R32** (documents seuls, aucun
 code produit).
 
-> **L'AUDIT DEMANDÉ AVANT LA RECETTE EST FAIT, et il tient dans une phrase : le mobile sait
-> exercer 93 des 107 chemins d'API du site, et sur les 14 restants, SIX sont de vrais manques.**
-> Détail, méthode et angles morts du détecteur : section **R32** du backlog. Les six :
-> **archiver** un trajet, **repasser en brouillon**, **retirer un billet déposé**, **dupliquer**
-> un trajet, le **mode maintenance**, et la **mesure d'usage** (le consentement est collecté, rien
-> n'est envoyé). Plus **R32.7** : une route du SITE qui rend **500** depuis le 17/06, invisible à
-> la CI.
+> **L'AUDIT DEMANDÉ AVANT LA RECETTE EST FAIT, ET IL A ÉTÉ CHALLENGÉ** — *le site n'est pas une
+> valeur de vérité*. Le mobile sait exercer **93 des 107** chemins d'API du site ; sur les 14
+> restants, mon premier jet annonçait **six manques**, et la reprise en a laissé **trois** :
+>
+> - 🟡 **retirer un billet déposé** — le seul qui touche un **droit** sur ses propres pièces ;
+> - 🟡 **republier un trajet** (le site « duplique » ; la forme native est autre) ;
+> - 🟡 **le mode maintenance** — mais en **réagissant** au refus 503 `MAINTENANCE`, pas en sondant
+>   toutes les 60 s comme le site.
+>
+> Et trois sont tombés : **archiver** (geste irréversible pour ranger une liste déjà rangée — reste
+> une déclaration à aligner), **repasser en brouillon** (le site rembobine l'assistant là où la
+> pause suffit : c'est LUI qu'on peut questionner), et **la mesure d'usage** — où **mon constat
+> était faux** : le consentement EST honoré côté serveur.
+>
+> Plus **R32.7** : une route du SITE qui rend **500** depuis le 17/06, invisible à la CI. Méthode,
+> chiffres et les six faux positifs de mon propre détecteur : section **R32** du backlog.
 
 > **L'ARBITRAGE ANNONCÉ À LA FUSION PRÉCÉDENTE A EU LIEU, et il a coûté une ligne.** #639 portait
 > *« R31 — trouvé, inscrit, **non corrigé** »*, vrai quand c'était écrit. #640 le corrige, donc la
@@ -72,7 +81,7 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
-| **GO attendu sur R32** | L'audit nomme **six manques** et **un défaut du site**. Rien n'est codé : *sur des retours de recette, inventaire et réponse structurée d'abord, GO ensuite.* Mon ordre proposé est écrit dans la section R32 |
+| **GO attendu sur R32** | Après challenge : **trois manques réels** (retirer un billet, republier un trajet, le mode maintenance réagissant au refus), **une déclaration à aligner**, **une divergence assumée**, **un constat de moi corrigé**, et **un défaut du site** (route à 500). Rien n'est codé : *inventaire et réponse structurée d'abord, GO ensuite* |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
