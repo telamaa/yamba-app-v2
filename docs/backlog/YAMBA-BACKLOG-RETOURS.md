@@ -611,7 +611,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > dérivera au premier ajout serveur* — une fiche les confronte aux clés du schéma, lu au
   > `readFileSync` (D93).
   >
-  > **LIVRÉ le 11/12/2026 (D279), PR ouverte.** Un écran `mes-donnees.tsx`, une porte dans
+  > **LIVRÉ le 11/12/2026 (D279), #632 FUSIONNÉE.** Un écran `mes-donnees.tsx`, une porte dans
   > « Notifications et données » **au-dessus** du bouton de suppression, les 18 rubriques
   > nommées, le fichier écrit dans le cache et passé à la feuille de partage du système.
   > mobile **3 995 → 4 047 fiches (177 suites)**, **17 contre-essais**, **zéro ligne serveur**.
@@ -695,7 +695,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > de `reason` : « *read by BOTH parties* ». *Un écran qui laisse écrire sa version et ne montre
   > jamais la décision fait parler dans le vide.*
   >
-  > **LIVRÉ le 11/12/2026 (D280), PR ouverte.** Deux choses, et la seconde n'était pas demandée :
+  > **LIVRÉ le 11/12/2026 (D280), #633 FUSIONNÉE.** Deux choses, et la seconde n'était pas demandée :
   > l'écran `deal/[id]/ma-version.tsx` (récit de 50 à 2 000 caractères + 5 photos), **et le bloc
   > du dossier de médiation dans le détail du deal** — ticket, catégorie, échéance, état de ma
   > version, décision. mobile **4 047 → 4 100 fiches (178 suites)**, **18 contre-essais**,
@@ -831,7 +831,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > là que le serveur la range (`account.controller.ts`, avec le mot de passe et les sessions) et
   > là que le site la met.
   >
-  > **LIVRÉ le 11/12/2026 (D281), PR ouverte.** Un écran `securite/adresse-email.tsx` en deux
+  > **LIVRÉ le 11/12/2026 (D281), #634 FUSIONNÉE.** Un écran `securite/adresse-email.tsx` en deux
   > temps, une porte dans Sécurité, et **le compte des appareils déconnectés enfin dit**.
   > mobile **4 100 → 4 149 fiches (179 suites)**, **20 contre-essais**, **zéro ligne serveur**,
   > **zéro nouvelle copie de règle**.
@@ -950,7 +950,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > copier »* (D277, D278). Ici ce n'est pas une règle, c'est un enchaînement de trois lignes dont
 > une est un `router.push` : **arbitré dans la décision.**
 >
-> **LIVRÉ le 11/12/2026 (D282), PR ouverte.** mobile **4 149 → 4 180 fiches (180 suites)**,
+> **LIVRÉ le 11/12/2026 (D282), #635 FUSIONNÉE.** mobile **4 149 → 4 180 fiches (180 suites)**,
 > **17 contre-essais**, **zéro ligne serveur**, **zéro règle métier modifiée**.
 >
 > | | |
@@ -1102,6 +1102,92 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > échouer vaut mieux qu'une sortie élégante.* **Deux défauts nommés par la même surveillance, dans
 > la même demi-heure** — l'un avant que le lot soit fini, l'autre sur du code déjà poussé.
 
+## R26 — Les libellés du Profil nomment des sections, pas des phrases
+
+> **Demandé le 11/12/2026, EN RECETTE.** Verbatim : *« Dans profil, supprimer les articles sur
+> les libellés : Ton nom = Identité, Ta date de naissance : Date de naissance, Ou tu es :
+> Localisation, Ta page voyageur : Bio »*
+
+- R26.1 🔵 **LIVRÉ (D284, #637)** — **Quatre libellés de section perdent leur possessif** :
+
+  | clé | avant | après |
+  |---|---|---|
+  | `identite.titre` | Ton nom | **Identité** |
+  | `naissance.titre` | Ta date de naissance | **Date de naissance** |
+  | `lieu.titre` | Où tu es | **Localisation** |
+  | `voyageur.titre` | Ta page Voyageur | **Bio** |
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① CE N'EST PAS UNE PRÉFÉRENCE DE STYLE, C'EST UN CHANGEMENT DE NATURE.** « Ton nom » est une
+> **phrase adressée au lecteur** ; « Identité » est un **nom de rubrique**. Un écran de réglages
+> est une liste de rubriques qu'on parcourt du regard : *un titre qui s'adresse au lecteur se lit
+> comme une consigne, et on relit une consigne alors qu'on survole une étiquette.* Le reste de
+> l'app suit déjà cette grammaire — « Photo », « Sécurité », « Mes données », « Appareils ».
+>
+> **② ET « IDENTITÉ » EST PLUS JUSTE QUE « TON NOM »** : la section porte le prénom **et** le nom
+> de famille. *Un libellé qui ne nomme qu'un des champs qu'il coiffe est faux d'une moitié.*
+>
+> **③ ⚠️ « BIO » NOMME LA MOITIÉ DE SA SECTION, et je le signale.** Le bloc contient **deux**
+> champs — le **nom affiché** et la **bio** — et son texte d'aide dit « Le nom affiché ET la
+> présentation ». L'appeler « Bio » reproduit donc, dans l'autre sens, le défaut que ② corrige.
+> **J'applique ce qui est demandé** (c'est une décision de produit), et l'alternative tient en un
+> mot : « Page Voyageur », qui perd le possessif et coiffe les deux champs. Dis-moi.
+>
+> **④ DEUX AUTRES POSSESSIFS EXISTENT, et je ne les touche pas sans accord** :
+> `public.titre` = « Ton profil public » (une section) et `photo.retirerTitre` = « Retirer ta
+> photo ? » (une **question de confirmation**, où le possessif est à sa place — on parle bien de
+> SA photo au moment de la retirer). *Un lot qui étend sa portée sans le dire fait relire tout
+> l'écran à celui qui l'avait validé.*
+>
+> **⑤ LA RÈGLE DURABLE EST CE QU'UNE FICHE PEUT TENIR** : aucun titre de section de cet écran ne
+> commence par un possessif. Un libellé ajouté demain dans l'ancienne grammaire rougira — *une
+> correction de quatre chaînes se défait au premier ajout ; une règle tient.*
+>
+> **LIVRÉ, ET MA PROPRE RÈGLE M'A CORRIGÉ SUR LE POINT ④.** J'avais écrit que `public.titre`
+> (« Ton profil public ») était une dette hors périmètre, en affirmant que l'écran ne le montait
+> pas. **Faux** : l'écran monte bien `t('public.titre')`, et la fiche que je venais d'écrire l'a
+> dit. *Une règle dont on exempte un cas qu'elle couvre n'est pas une règle, c'est une liste* — et
+> laisser l'écran à moitié converti aurait reproduit l'incohérence signalée. Il est donc converti
+> en **« Profil public »** : c'est le **cinquième** libellé du lot, et l'utilisateur en est
+> informé.
+
+## R27 — L'icône du lancement est trop petite (11/12/2026, recette)
+
+> Verbatim : *« je trouve l'icone trop petite au lancement de l'app sur mobile. peux tu l'agrandir
+> de façon raisonnable … au lancement page de chargement et non sur les autres pages »*
+
+- R27.1 🔵 **LIVRÉ (D285, #637)** — **Le symbole du splash passe de 19 % à 31 % de la largeur.**
+  `imageWidth` 76 → **120** dans `app.json`, et `TAILLE_SYMBOLE` 47 → **74** dans le splash JS.
+  > **LES DEUX NOMBRES SONT LIÉS PAR UN RAPPORT, et une fiche le tenait déjà** : le splash JS doit
+  > être la copie exacte du natif, sinon le logo **saute** à la bascule. Le PNG est cadré à
+  > 142/240, le SVG à 184/192 ; la paire retenue rend 71,0 px et 70,9 px — **0,08 px d'écart**.
+  > *Deux nombres liés par un rapport ne se règlent pas à l'œil : on calcule, puis une fiche garde
+  > le rapport.* Et une seconde fiche **compte les porteurs** de la constante : il n'y en a qu'un,
+  > donc rien ne grossit « sur les autres pages ».
+
+## R28 — Le libellé de l'onglet actif ne change pas de couleur (11/12/2026, recette)
+
+> Verbatim : *« sur la tapbar sur les icones changent de couleur lorsqu'elles sont actives. changer
+> egalement la couleur des libellés »*
+
+- R28.1 🔵 **LIVRÉ (D285, #637)** — **Le libellé actif devient mangue**, comme l'icône, et les deux
+  partagent **un seul** jeton.
+  > **D109 bis AVAIT REFUSÉ LE MANGUE POUR UNE RAISON JUSTE** : un libellé de 10 pt est du TEXTE
+  > (seuil 4,5:1) et `MANGUE_SOMBRE` ne rend que 3,31:1 sur blanc. Le libellé était donc
+  > `#111111`/`#FFFFFF` — il changeait, mais *un noir un peu plus noir ne se lit pas comme une
+  > sélection.*
+  >
+  > **UN MANGUE SATISFAISANT LES DEUX SEUILS EXISTE**, et le trouver a demandé **trois**
+  > contraintes : le texte (4,5:1), le composant (3:1) pour l'icône qui partage le jeton, et **la
+  > HIÉRARCHIE** — le libellé actif doit battre l'icône au REPOS (5,94:1 sur blanc). **Mon premier
+  > jet prenait `#995C00` (5,40:1), et une fiche EXISTANTE l'a refusé sur la troisième** : la
+  > destination où l'on se trouve se serait lue moins bien que les autres. `#804D00` rend
+  > **7,05:1**. *Le seuil le plus exigeant n'est pas toujours celui qu'on avait en tête.*
+  >
+  > **UN SEUL JETON** : deux mangues à deux millimètres d'écart auraient fait deux sélections au
+  > lieu d'une. Et le commentaire de dix lignes qui défendait l'ancienne décision est **corrigé**,
+  > pas laissé — *un commentaire qui explique un refus doit être relu quand le refus tombe.*
 ## R30 — Le site jette ce que le serveur lui dit (11/12/2026, dette promue)
 
 > **Ce point ne vient pas d'un retour : il vient de trois dettes que j'ai NOMMÉES moi-même**
@@ -1268,6 +1354,16 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R17.2** icônes Accueil / Messages | barre d'onglets | plein pour actif, contour pour inactif |
 | **R19** les e-mails | **Mailpit, `http://localhost:8026`** — jamais une vraie boîte, et `grep SMTP_HOST .env` AVANT d'essayer | **aucun code dans l'objet ni dans l'aperçu** · une **version texte** propre sur chaque message · **« e-mail »**, jamais « email » · **aucun lien vers `localhost`**. Cahier n° 7, **47 scénarios, 0 joué**. ⚠️ **Deux parts ne peuvent venir que de l'écran** : le **rendu** sur Gmail / Apple Mail / Outlook en clair et sombre (R19.9), et **l'e-mail qui montrait les `<span>`** — c'est la dernière pièce de R19.3 |
 | **R18** session vivante au rechargement | recharger l'app, fermer/rouvrir, revenir après une longue mise en arrière-plan | **jamais l'écran de connexion** si la session est vivante — et le refus immédiat si elle est morte (**R18.1 non joué**, gestes 40-47 du cahier) |
+| **R24.5** emporter ses données | **avatar (en tête) → Réglages → bloc « Notifications et données » → rangée « Emporter mes données »** | le code sudo arrive dans la boîte, puis la feuille de partage iOS propose un **fichier `.json`** — jamais une page à recopier |
+| **R24.6** ma version dans un litige | **Activité → un deal en litige → bloc du litige → « Ma version »** | le champ n'apparaît **que** tant que l'arbitrage n'est pas tranché, et une fois envoyé il se relit sans se réécrire |
+| **R24.7** changer son adresse | **Réglages → bloc « Sécurité » → « Clés d'accès » → rangée « Mon adresse e-mail »** | **DEUX codes, DEUX boîtes** : le sudo arrive à l'**ancienne** adresse, la confirmation à la **nouvelle**. ⚠️ c'est le geste le plus facile à mal jouer : attendre les deux |
+| **R24.8** renommer une clé d'accès | **Réglages → bloc « Sécurité » → « Clés d'accès » → bloc « Enregistrées » → toucher une rangée** | un menu système **qui nomme la clé** (Renommer / Retirer / Annuler), un champ prérempli, un compteur `n/60`, et **aucun code demandé** |
+| **R25.1 → R25.3** « Gérer » un trajet | **fiche d'un trajet à soi** (Activité → un trajet) | un bouton **« Gérer »** à droite, qui ouvre l'assistant **tout présaisi**. ⚠️ **il est ABSENT sur un trajet déjà réservé, et c'est juste** — le serveur retire `edit` (« trajet réservé = intouchable ») |
+| **R25.4 → R25.6** le tunnel de modification | l'assistant ouvert par « Gérer » | **une croix à chaque étape** (confirmation qui dit que rien n'est publié), et la fin qui dit **« Trajet mis à jour »**, pas « en ligne » |
+| **R25.7** largeur du bouton « Gérer » | fiche d'un trajet à soi, **sur téléphone** | il fait la largeur de son texte, aligné à droite — **pas** toute la rangée |
+| **R26** libellés du Profil | **avatar (en tête) → Réglages → toucher la CARTE DE COMPTE en haut** (prénom, nom, e-mail) | **Identité · Date de naissance · Localisation · Bio**, plus aucun possessif — et *« Ta page voyageur »* est devenue **Bio** |
+| **R27** l'icône du lancement | **fermer l'app complètement, puis la rouvrir** | le symbole occupe **31 %** de la largeur, contre 19 % avant. ⚠️ **ne se voit qu'au démarrage à froid** : un retour depuis l'arrière-plan ne rejoue pas l'écran de chargement |
+| **R28** libellé actif de la barre | **barre d'onglets**, en thème **clair ET sombre** | le libellé de l'onglet courant est **mangue**, comme son icône, et les deux partagent un seul jeton |
 | **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 

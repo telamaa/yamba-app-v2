@@ -20,11 +20,11 @@
     "bioCompteur": "{n}/{max}"
   },
   "identite": {
-    "titre": "Ton nom",
+    "titre": "Identité",
     "aide": "C'est ce nom que l'autre partie d'un deal voit, avec l'initiale de ton nom de famille."
   },
   "lieu": {
-    "titre": "Où tu es",
+    "titre": "Localisation",
     "aide": "Sert à te situer pour l'autre partie d'un deal. Seule la ville est visible, et seulement si tu l'autorises dans les Réglages. Vide le pays pour retirer ton lieu."
   },
   "photo": {
@@ -42,7 +42,7 @@
     "echec": "L'envoi a échoué. Réessaie."
   },
   "public": {
-    "titre": "Ton profil public",
+    "titre": "Profil public",
     "voir": "Voir ce que les autres voient",
     "aide": "Ce que voit un membre qui ouvre ta fiche."
   },
@@ -52,12 +52,12 @@
     "lieuIncomplet": "Choisis un pays ET une ville, ou vide les deux."
   },
   "naissance": {
-    "titre": "Ta date de naissance",
+    "titre": "Date de naissance",
     "aide": "Elle n'est jamais affichée aux autres membres. Yamba demande {ans} ans au minimum.",
     "retirer": "Retirer ma date de naissance"
   },
   "voyageur": {
-    "titre": "Ta page Voyageur",
+    "titre": "Bio",
     "aide": "Le nom affiché et la présentation apparaissent sur ta page publique, pour les Expéditeurs qui regardent tes trajets."
   },
   "visibilite": {
