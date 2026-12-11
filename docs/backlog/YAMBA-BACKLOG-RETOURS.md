@@ -535,14 +535,39 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > états trouvée à l'écran le 02/12*. mobile **3 936 → 3 962 (176 suites)**, **6 contre-essais**
   > chacun rouge exactement une fois. Deux garde-fous ont attrapé mes propres erreurs : un
   > plancher de balayage (0 puis 5 champs au lieu de 7) et une faute de syntaxe franche.
-- R24.3 🔴 **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
+  > **Ce point est resté 🔴 pendant que sa PR était ouverte**, et c'est un manquement à la règle
+  > du dépôt (« après chaque PR — ouverte, fusionnée **ou bloquée** — mettre à jour les statuts »).
+  > Corrigé en écrivant R24.8. *Un suivi qui ne bouge qu'à la fusion ne dit pas où en est le
+  > travail : il dit où en était la dernière fusion.*
+- R24.3 ⛔ **BLOQUÉ (infrastructure, voir ci-dessous)** — **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
   `/verify`. L'écran Sécurité **LISTE et RÉVOQUE** déjà les clés (`GET`/`DELETE
   /auth/me/passkeys`) : il montre donc une liste **qu'on ne peut pas remplir depuis le
   téléphone**. *Un écran qui sait retirer et pas ajouter est un écran qui ne sert qu'une fois.*
-- R24.4 🔴 **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
+- R24.4 ⛔ **BLOQUÉ, même cause** — **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
   et `/verify`. Le pendant de R24.3 : même enrôlée depuis le site, une clé ne sert pas à entrer
   depuis l'app. À arbitrer avec R24.3, dont elle dépend — *une clé qu'on ne peut pas utiliser
   ne vaut pas la peine d'être créée.*
+  > **⛔ BLOQUÉ PAR L'INFRASTRUCTURE, PAS PAR LE CODE** (mesuré le 11/12/2026). Cinq prérequis
+  > manquent, et aucun ne s'écrit dans un écran :
+  >
+  > | prérequis | état mesuré |
+  > |---|---|
+  > | une bibliothèque WebAuthn pour React Native | **aucune** — `expo-local-authentication` est la BIOMÉTRIE (verrou local), pas les clés d'accès ; celle du site (`@simplewebauthn/browser`) touche `navigator.credentials`, absent de RN |
+  > | un **build de développement** | `npm start` lance `expo start --go` : **Expo Go ne charge aucun module natif arbitraire**. Le profil `development` (`developmentClient: true`) existe dans `eas.json` et n'a jamais servi |
+  > | iOS — **Associated Domains** | `app.json` : `ios.associatedDomains` **ABSENT**, aucun entitlement |
+  > | Android — `assetlinks.json` | `android.intentFilters` **ABSENT** |
+  > | un **domaine en HTTPS** servant le fichier d'association | rien n'est déployé. `USER_APP_URL=http://localhost:3000`, et un téléphone ne joint pas `localhost`. La règle du dépôt **refuse déjà** une adresse IP comme `rpID` (mesuré le 02/12 : une IP n'est pas une *valid domain string*, WebAuthn §5.4.2) |
+  >
+  > **Écrire les écrans maintenant donnerait du code qu'Expo Go ne peut pas charger, qu'aucun
+  > domaine ne peut configurer, et que personne ne peut essayer.** *Un réglage visible qui
+  > échoue toujours coûte plus cher qu'un réglage absent* — la leçon de D100, déjà appliquée par
+  > le serveur qui répond `PASSKEYS_UNAVAILABLE` plutôt que de proposer une cérémonie vouée à
+  > l'échec.
+  >
+  > **Ce qu'il faut pour débloquer, dans l'ordre** : ① un domaine et un déploiement (même de
+  > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
+  > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
+  > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
 - R24.5 🔴 **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
@@ -551,9 +576,75 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
   se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
   être entendu.
+- R24.8 🟡 **PR OUVERTE (D278)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
+  **CE TROU MANQUAIT À R24, et c'est un défaut de mon recensement, pas un oubli de lecture.**
+  Le détecteur comparait des **gabarits de chemin sans le VERBE** : le mobile appelant
+  `DELETE /auth/me/passkeys/:id`, le gabarit `/auth/me/passkeys/:p` comptait comme atteint — et
+  masquait que `PATCH` sur le MÊME chemin ne l'est pas. Le site, lui, renomme
+  (`passkeys.api.ts`). *Un faux positif est inconfortable mais récupérable ; un faux négatif est
+  pire qu'absent, parce qu'il rassure* (A224 lot 5, sur son propre détecteur).
+  > **Conséquence à l'écran** : la page Sécurité **liste et révoque** des clés qu'elle ne sait
+  > pas renommer, alors que leur nom est la seule chose qui permette de reconnaître l'appareil
+  > qu'on s'apprête à retirer. *Un écran qui sait retirer et pas corriger force à retirer pour
+  > corriger.*
+  >
+  > **LIVRÉ le 11/12/2026 (D278), PR ouverte.** Un menu système sur la rangée (Renommer /
+  > Retirer / Annuler, qui NOMME la clé), un champ déjà rempli du nom actuel, un compteur
+  > `n/60`, **aucun code demandé** — le serveur n'en demande pas pour renommer, et le client
+  > reflète cette asymétrie au lieu de la deviner. mobile **3 962 → 3 995 fiches (176 suites,
+  > mesuré après fusion de `dev` — le « 3 934 → 3 967 » d'avant la fusion était DÉRIVÉ, pas
+  > mesuré, et il était faux de 2)**,
+  > **10 contre-essais** chacun rouge sur la ou les fiches visées, **zéro ligne serveur**.
+  >
+  > | | |
+  > |---|---|
+  > | iOS | 🟡 livré, **non vu en recette** |
+  > | Android | 🟡 livré, **non vu en recette** |
+  > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
+  > | Backend | ✅ rien à faire : route, contrat et refus existaient |
+  > | PR | 🟡 **ouverte** |
+  > | Tests | ✅ 33 fiches + 10 contre-essais · typecheck 11/11 · 176 suites vertes après fusion |
+  > | Reste à faire | la **recette** : toucher une clé, renommer, vérifier qu'aucun code n'est demandé |
+  >
+  > **DEUX FAITS QUE LE CONTRAT NE DISAIT PAS, et qui ont changé le code.** Le schéma porte
+  > `name: z.string().min(1).max(60)` — mais `renameMyPasskey` est un contrôleur **légataire**
+  > qui ne valide PAS par le schéma. Donc : un nom blanc est refusé (`MISSING_FIELDS`, posé par
+  > le contrôleur), et un nom de 80 caractères **n'est pas refusé** — `nomDeLaClef` tronque à 60
+  > **en silence**. *Un client qui refuse ce que le serveur accepte invente une règle, et
+  > personne ne saura laquelle des deux a raison* : mon premier jet refusait au-delà de 60, sur
+  > la foi du contrat. Le plafond est désormais tenu par le CHAMP, structurellement.
+  >
+  > **Trois défauts de mon propre code, trouvés avant la PR** : les règles pures écrites dans
+  > le fichier qui importe `client.ts` (donc **intestables** — frontière A223, payée par D102 et
+  > D105) ; `nomEnvoyable` trop strict ; et un détecteur CQS **rouge sur du code juste**, qui
+  > interdisait un `=` et matchait le `>=` de `length >= NOM_LONGUEUR_MINIMALE` — *on vise un
+  > usage, jamais une orthographe*, **huitième fois ce mois-ci**, et la première où le piège
+  > était dans la fiche écrite pour énoncer la règle.
+  >
+  > **Une phrase du dictionnaire était périmée, et elle était vraie la veille** :
+  > `clefs.listeAide` disait « Touche une clé pour la retirer. » Rien ne l'aurait signalé —
+  > `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN **entre eux**, donc deux
+  > phrases périmées symétriques passent. *Quand on ajoute un geste à un écran, les fichiers à
+  > toucher comprennent les phrases qui DÉCRIVENT l'écran.*
 - R24.7 🔴 **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
   code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
   pas parce qu'il est moins vrai.
+
+> **⚠️ CORRECTION DU 11/12, ET ELLE PORTE SUR LA MÉTHODE.** Le détecteur comparait des
+> **gabarits de chemin sans le VERBE**. Conséquence : toute route dont le mobile atteignait
+> *une* méthode comptait comme couverte pour **toutes** — d'où **R24.8 manqué** (`PATCH` sur
+> `/auth/me/passkeys/:id`, là où le mobile n'appelle que `DELETE`).
+>
+> Une v2 par `(verbe, chemin)` a d'abord produit **dix faux positifs « mobile seul »**, dont
+> `/auth/login/code/request` : le site passe par `authApi.post(…)` et `axiosInstance.post(…)`,
+> formes que la v2 ignorait, et parfois avec le chemin **sur la ligne suivante**. Une v3
+> acceptant n'importe quel receveur les a ramenés à **deux**, encore suspects.
+>
+> **La leçon, et elle vaut plus que le chiffre** : *un recensement dont le détecteur n'est pas
+> lui-même éprouvé n'est pas un recensement, c'est une liste.* Les sept trous de la v1 restent
+> vrais — chacun a été vérifié à la main. Ce qui n'est pas prouvé, c'est qu'ils soient les
+> SEULS. Un recensement par verbe, **joué par la CI** plutôt que par un script de terminal,
+> est un lot à part : c'est la forme qu'ont prise D252, A224 lot 5, D263, D265 et D270.
 
 **CE QUI EST VÉRIFIÉ COMPLET par ailleurs** : sur les 201 routes montées, **54** sont hors
 périmètre (admin, webhooks, santé), **68** sont atteintes par les deux fronts, **57** par aucun
@@ -749,7 +840,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
 | **R22** la porte du Voyageur | 🔵 | 🔵 | ➖ | ✅ | **D275** | ✅ **4 gardes** · mobile **3 908 → 3 912** | **CORRECTION D'UNE RÈGLE QUE J'AVAIS INVENTÉE À L'ENVERS.** D274 1F bloquait la publication pour un non-Voyageur ; la règle est qu'**on publie librement et qu'on devient Voyageur à l'acceptation du premier deal** — et elle existait déjà : gate **D31** du serveur, code **au contrat**, traité par le site. **R22.1 ✅** le verrou est retiré du seuil (6 lignes). **R22.2 ✅**, et c'était le vrai trou : le `catch` de l'acceptation était NU, donc ce refus arrivait en « échec » sans issue — il ouvre maintenant la porte, avec « Plus tard » et la mention que la demande reste en attente. **R22.3 ✅** tout le reste de D274 est gardé. **R22.4 📝** *avant de décider où va une porte, on cherche si le serveur en a déjà une.* **🔵 À VOIR** : publier sans espace Voyageur doit MARCHER, et accepter un deal doit demander le parcours — **sur un vrai fournisseur de paiement**, le gate étant sauté avec `fake` |
 | **R23** enquêter sur un e-mail | ➖ | ➖ | 🔴 | 🔴 | — | — | **DEMANDÉ le 11/12** après « mon mail de connexion n'est pas parti » : la réponse a demandé de lire **Mailpit depuis un terminal**, ce qui n'existe pas en production. **Déjà présent** : les `EmailDelivery` par membre (D79), par deal, par état, et les webhooks qui les mettent à jour. **Manque** — **R23.1** les e-mails d'AUTHENTIFICATION n'écrivent aucune `EmailDelivery` (seul notification-service en crée, depuis un `eventId` d'outbox) : **28 e-mails sur 42 sont invisibles**. **R23.2** un échec d'auth ne laisse qu'un `console.error` — la confidentialité d'ANO-API-08 est à GARDER, mais *ne rien révéler à l'appelant n'oblige pas à ne rien garder*. **R23.3** rien ne montre ce qui a été envoyé (objet, langue) — ⚖️ arbitrage : ni corps, ni OTP, ni code de livraison en base. **R23.4** `memberAuthEvent` existe et **aucun écran admin ne le lit** (*servi, écrit, et sans porte*). **R23.5 ⚖️** une page « E-mails » au back-office, sous `exports.personal` et journalisée. Web/Backend 🔴, mobile ➖ (back-office de bureau) |
-| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2) | ✅ **46 fiches** · mobile **3 912 → 3 962** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3** enrôler une clé d'accès — l'écran Sécurité LISTE et RÉVOQUE déjà, donc il montre une liste qu'on ne peut pas remplir · **R24.4** se connecter par clé d'accès · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
+| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2), **D278** (R24.8) | ✅ **79 fiches** · mobile **3 912 → 3 995** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3 ⛔ BLOQUÉ** enrôler une clé d'accès et **R24.4 ⛔ BLOQUÉ** se connecter par clé — **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code (pas de bibliothèque WebAuthn pour React Native, pas de build de développement, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP) · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **HUITIÈME TROU TROUVÉ APRÈS COUP : R24.8 🟡 renommer une clé d'accès (D278)** — mon détecteur comparait des **gabarits de chemin SANS LE VERBE**, donc `DELETE` sur une route faisait passer `PATCH` pour couvert. *Les sept trous de la v1 restent vrais ; ce qui n'est pas prouvé, c'est qu'ils soient les SEULS* — un recensement par (verbe, chemin) joué par la CI est un lot à part. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -1013,3 +1104,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | **R24 recensé** | « Y a-t-il d'autres parcours manquants dans le mobile ? » R21 comparait les PAGES du site aux écrans ; celui-ci compare ce que le SERVEUR sait faire à ce que chaque front ATTEINT — **sept trous**, liste exhaustive. **Et le premier jet était faux** : il cherchait `apiFetch(` et `apiClient.get(`, or le site passe aussi par `postJson(`, d'où **16 routes déclarées « mobile seul » dont `/auth/login`**. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.* La méthode a été INVERSÉE — les routes montées deviennent la référence, un chemin de navigation ne peut plus créer de faux positif — et chaque candidat vérifié à la main, par endpoint ET par concept en français : sept des vingt-deux survivants étaient encore faux. *Un recensement qu'on n'a pas contre-vérifié n'est pas un recensement, c'est une liste.* |
 | 2026-12-11 | D276 (R24.1) | **Changer son mot de passe existe en natif.** Trois choses à garder. **①** *Le temps passé à inventorier est toujours inférieur au temps passé à faire converger deux copies* : cinq `grep` avant d'ouvrir un éditeur ont évité cinq copies — les règles, l'indicateur, le champ de code, les mots des refus et la règle de la fenêtre sudo existaient. Le lot fait 250 lignes au lieu de 600. **②** J'ai quand même écrit un module en double, `porte-sudo.ts`, **complémentaire et non redondant** de `fenetre-sudo.ts` — et c'était une faute : *deux modules « fenêtre » et « porte » sur le même mécanisme, c'est un piège de nom qui durera plus longtemps que les deux fichiers.* Fusionnés, et une fiche interdit le retour du second. **③** *Un renommage se termine dans les fichiers qui nomment le chemin* (D149, élargi) : `securite.tsx` devenu `securite/index.tsx` a fait rougir deux fiches qui lisaient l'ancien chemin — et c'est le bon sens de l'échec. |
 | 2026-12-11 | D277 (R24.2) | **Mes appareils connectés existent en natif.** Trois choses à garder. **①** *Un front qui durcit une règle que le serveur a délibérément assouplie invente une règle* : les trois révocations ne demandent pas de fenêtre sudo — fermer une session n'ouvre rien, et faire attendre un code à quelqu'un d'inquiet serait le contraire du but. Une fiche LIT les trois corps de fonction plutôt que de le supposer. **②** **Quatrième extraction de la journée faite au signal « j'allais copier »** (après `ChampTexte`, `corpsDuProfil` et la règle sudo) : `etatDeLaPage` sort de `clefs-dacces.ts`. Et *ce que l'extraction sauve n'est pas le code — quatre lignes — mais les vingt lignes de leçon attachées*, trouvée à l'écran le 02/12 : « rien » et « on ne sait pas » ne sont pas le même « rien ». **③** Le plancher d'un balayage a attrapé DEUX de mes erreurs d'affilée (0 puis 5 champs au lieu de 7) : une indentation visée au lieu d'un usage, et une ancre de fin non unique coupant au premier homonyme. *Sans le plancher, la fiche était verte sur zéro champ vérifié.* |
+| 2026-12-11 | D278 (R24.8) | **Renommer une clé d'accès existe en natif — et le trou venait de mon propre recensement.** Trois choses à garder. **①** *Un faux négatif est pire qu'un trou, parce qu'il rassure* : le détecteur R24 comparait des gabarits de CHEMIN sans le verbe, donc `DELETE /auth/me/passkeys/:id` faisait passer `PATCH` pour couvert. Un trou non recensé laisse une question ouverte ; un trou recensé comme couvert la ferme. **②** *Un schéma de validation est une documentation, pas un comportement — la question n'est pas « que dit le contrat ? » mais « QUI l'applique ? ».* Le contrat porte `name: min(1).max(60)`, mais le contrôleur est légataire : il refuse le nom blanc et **tronque** silencieusement à 60. Mon premier jet refusait au-delà de 60, et *un client qui refuse ce que le serveur accepte invente une règle, et personne ne saura laquelle des deux a raison*. Le plafond est donc tenu **structurellement par le champ de saisie**. **③** *On vise un usage, jamais une orthographe* — **huitième fois ce mois-ci**, et la première où le piège était dans la fiche écrite pour énoncer la règle : le détecteur CQS interdisait un `=` et rougissait sur le `>=` de `length >= NOM_LONGUEUR_MINIMALE`, c'est-à-dire sur du code juste. **Et une phrase d'aide vraie la veille est devenue fausse en silence** : « Touche une clé pour la retirer » — `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN entre eux, donc deux phrases périmées symétriques passent. |

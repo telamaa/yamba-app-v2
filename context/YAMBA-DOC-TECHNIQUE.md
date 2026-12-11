@@ -45198,3 +45198,159 @@ Chacun rouge **exactement une fois**.
 | copies évitées | **4** (états, ancienneté, grammaire, sortie locale) |
 | contre-essais | **6**, chacun rouge exactement une fois |
 | batterie | typecheck **11/11** · tests **8/8** |
+
+---
+
+# D278 — Renommer une clé d'accès, et le recensement qui ne voyait pas les verbes (R24.8) — 11/12/2026
+
+## Ce que ce lot livre
+
+La page **Réglages → Sécurité → Clés d'accès** savait **lister** et **révoquer**. Elle sait
+maintenant **renommer** : `PATCH /auth/me/passkeys/:id`, la route que le site utilise depuis
+D156 et que le téléphone n'avait jamais appelée.
+
+Ce n'est pas un confort. **Le nom d'une clé est la seule chose qui permette de reconnaître
+l'appareil qu'on s'apprête à retirer** — il est écrit par le membre, personne d'autre ne le voit,
+et rien d'autre dans la projection servie (`deviceType`, `backedUp`, deux dates) ne distingue
+deux clés. *Un écran qui sait retirer et pas corriger force à retirer pour corriger.*
+
+## Comment le trou a été trouvé : mon propre recensement était AVEUGLE AUX VERBES
+
+R24 avait recensé **201 routes montées** et conclu à **sept** trous. `PATCH
+/auth/me/passkeys/:id` n'y figurait pas, et la raison est dans le détecteur : **il comparait des
+gabarits de CHEMIN, pas des couples (verbe, chemin)**. Le mobile appelant `DELETE` sur
+`/auth/me/passkeys/:id`, le gabarit comptait comme atteint — pour tous les verbes.
+
+| ce que le détecteur voyait | ce qui était vrai |
+|---|---|
+| `/auth/me/passkeys/:id` → **atteint** | `DELETE` atteint, `PATCH` **jamais appelé** |
+
+**Un faux négatif est pire qu'un trou, parce qu'il rassure.** Un trou non recensé laisse une
+question ouverte ; un trou recensé comme couvert la ferme. C'est le défaut qu'A224 lot 5 avait
+déjà trouvé *dans son propre détecteur* le 15/11, et la correction est la même : le recensement
+porte désormais, dans le backlog, un encadré qui décrit v1/v2/v3 du détecteur et conclut que
+**les sept trous de la v1 restent vrais — ce qui n'est pas prouvé, c'est qu'ils soient les
+SEULS.** Un recensement conscient de verbes est nommé comme lot à part.
+
+## Deux faits que le contrat ne disait pas, et qui ont changé le code
+
+Le contrat Zod porte `PasskeyRenameRequestSchema = z.object({ name: z.string().min(1).max(60) })`.
+**Lu seul, il fait écrire le mauvais client.** Ce que fait réellement le serveur :
+
+| cas | ce que le contrat suggère | ce que le serveur FAIT |
+|---|---|---|
+| nom blanc | refus | **refus** `MISSING_FIELDS`, posé par le contrôleur |
+| nom de 80 caractères | refus `max(60)` | **aucun refus** : `nomDeLaClef` TRONQUE à 60, en silence |
+| fenêtre sudo | — | **non demandée** (`renameMyPasskey` n'appelle pas `requireSudo`) |
+
+La raison du deuxième est écrite dans le dépôt lui-même : les contrats membre **décrivent** les
+contrôleurs légataires, ils ne les gardent pas encore. Donc :
+
+- `nomEnvoyable()` ne répond que du nom blanc. *Un client qui refuse ce que le serveur accepte
+  invente une règle, et personne ne saura laquelle des deux a raison.* Le premier jet répondait
+  `false` au-delà de 60 — sur la foi du contrat, pas de la lecture.
+- **le plafond est tenu par le CHAMP** (`maxLongueur={NOM_LONGUEUR_MAXIMALE}`), structurellement :
+  *un écran qui laisse taper ce qui ne sera pas gardé mentira au moment d'enregistrer.* Un
+  plafond refusé par le serveur aurait pu rester une règle de client ; un plafond qui tronque en
+  silence doit se voir à la frappe.
+- **le renommage ne demande aucun code.** L'asymétrie du serveur est juste et elle est
+  *reflétée*, pas devinée : retirer une clé supprime un moyen de se connecter, la renommer ne
+  touche à aucun pouvoir. *Une re-vérification qu'un geste ne justifie pas apprend à les
+  expédier.* `demandeLaFenetreSudo(geste)` énonce la règle, et une fiche la confronte au
+  contrôleur route par route.
+
+## Une rangée qui porte DEUX gestes doit demander lequel
+
+Avant, toucher une clé la retirait (après confirmation) : un geste unique peut rester implicite.
+Deux ne peuvent pas — et *un appui long, un balayage ou une icône de crayon sont des gestes
+qu'il faut deviner*. La rangée ouvre donc un **menu du système** (D143 : un contrôle que le
+système fournit est utilisé, pas redessiné), qui **nomme la clé concernée**.
+
+**Et le menu ne remplace pas la confirmation du retrait.** Un menu est une liste de choix, pas
+une confirmation : le pouce qui vise « Renommer » et touche « Retirer » supprimerait un moyen de
+se connecter. Le retrait garde ses deux temps, et une fiche compte **exactement deux**
+`Alert.alert` dans l'écran — ni un (le garde-fou aurait sauté) ni trois.
+
+## Où le code est allé, et pourquoi pas ailleurs
+
+| ce qui est écrit | où | pourquoi là |
+|---|---|---|
+| `renommerUneClef(id, nom)` | `lib/api/passkeys.api.ts` | l'appel HTTP, et **rien d'autre** |
+| `nomNormalise`, `nomEnvoyable`, `leNomChange`, `demandeLaFenetreSudo`, `NOM_LONGUEUR_MAXIMALE` | `lib/clefs-dacces.ts` | **zéro import** : la frontière A223 |
+| le champ texte | `components/reglages/champ-de-saisie.tsx` | extrait par D274 — on le consomme, on ne le recopie pas |
+
+**Le premier jet avait mis les règles dans le fichier d'API, et elles auraient été
+INTESTABLES** : il importe `client.ts` → `base-url.ts` → `expo-constants`, que le harnais
+(`testEnvironment: node`) ne sait pas charger. *Quand une fiche ne peut pas charger ton code,
+elle te dit où est la frontière : on déplace le code, pas la frontière* — payé par D102 et D105
+le même jour de novembre, et une fiche interdit désormais aux quatre noms de revenir dans ce
+fichier.
+
+`nomNormalise` est le miroir de `nomDeLaClef` (`webauthn.rules.ts`), et la fiche ne compare pas
+les corps : elle compare les **opérations présentes** puis les **résultats sur un balayage de
+cas**. Comparer les corps aurait rougi sur une différence VOULUE — le serveur prend un nom par
+défaut en second argument (un nom blanc retombe sur l'ancien), ce dont le client n'a pas besoin
+puisqu'il connaît déjà le nom courant. *Une comparaison de code ne prouve pas un comportement*
+(A224 lot 3) ; une comparaison qui rougit sur une différence voulue est un faux positif, et un
+faux positif finit désactivé.
+
+## Deux phrases du dictionnaire étaient périmées, et l'une était vraie la veille
+
+- `clefs.listeAide` disait « **Touche une clé pour la retirer.** » — exact jusqu'à ce lot.
+  *Une phrase d'aide qui décrit un geste quand il y en a deux est périmée en silence* : aucun
+  contrôle ne la lit, le miroir FR/EN de la CI compare les deux langues entre elles, et `tsc` ne
+  voit pas une chaîne. Deux fiches la lisent maintenant et exigent les deux verbes.
+- `erreurs.MISSING_FIELDS` **n'existait pas**. Il vient du CONTRÔLEUR, pas de
+  `RefusWebAuthn` — chercher la liste des refus dans le service aurait conclu qu'il n'existe
+  pas. L'écran l'empêche par construction (bouton inerte sur un nom blanc) et il porte quand
+  même sa phrase : *un refus qu'on croit impossible est exactement celui qui affichera un code
+  technique le jour où il arrive.*
+
+## Une fiche qui compte a fait son travail sur ce lot
+
+`CODES_DU_SERVEUR` passe de **7 à 8** et `CLES_DE_MESSAGE` de **8 à 9** : les deux fiches de
+comptage ont rougi à l'ajout de `MISSING_FIELDS`. **C'est le but d'une fiche qui compte** — elle
+transforme un ajout silencieux en décision écrite.
+
+## Un détecteur a rougi sur la fonction CORRECTE, et c'était dans la fiche qui l'énonce
+
+La fiche CQS (« une fonction qui répond à une question n'écrit jamais ») interdisait un `=` suivi
+d'autre chose que `=` ou `>`. Le corps de `nomEnvoyable` porte `length >= NOM_LONGUEUR_MINIMALE` :
+le `=` du `>=` est suivi d'un espace puis d'une lettre. **Rouge sur du code juste.**
+
+*On vise un usage, jamais une orthographe* — **huitième fois ce mois-ci** dans ce dépôt, et la
+première où le piège était dans une fiche écrite pour énoncer la règle. L'usage, ici, c'est
+« le corps est **une seule** instruction, et c'est un `return` », ce qui se mesure en découpant
+sur les `;`.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **33** → mobile **3 962 → 3 995** (176 suites), **mesuré après fusion de `dev`** |
+| contre-essais joués | **10**, chacun rouge sur la ou les fiches visées |
+| fonctions pures ajoutées | **4** (`nomNormalise`, `nomEnvoyable`, `leNomChange`, `demandeLaFenetreSudo`) |
+| appel d'API ajouté | **1** (`PATCH`) |
+| clés i18n ajoutées | **11 × 2 langues** (10 textes + le refus `MISSING_FIELDS`) |
+| phrases périmées corrigées | **1** (`listeAide`, vraie la veille) |
+| règles pures déplacées hors du fichier réseau | **4** |
+| défauts de mon propre code trouvés avant la PR | **3** (règles intestables, `nomEnvoyable` trop strict, détecteur CQS) |
+| ligne serveur ajoutée | **0** — la route, le contrat et les refus existaient |
+| batterie | typecheck **11/11** · tests mobile **175/175** · i18n miroir parfait |
+
+> **Le chiffre porte sa méthode, pas seulement sa date — et celui-ci a été corrigé DEUX fois.**
+>
+> **① « 35 », estimé.** Le premier jet comptait les deux `it.each` ajoutés pour un cas au lieu de
+> deux. Recompté dans le diff : 57 `it` + 7 `it.each` à deux cas = **71** fiches dans la suite,
+> contre 28 + 5 = 38 avant, donc **+33**.
+>
+> **② « 3 934 », DÉRIVÉ au lieu d'être mesuré.** Avant la fusion de `dev`, j'avais écrit
+> « 3 934 → 3 967 » : 3 967 était mesuré, 3 934 était 3 967 moins 33. Or D277 annonçait **3 936**
+> comme sa propre base, sur la MÊME base `b0799ddc` — deux chiffres incompatibles de 2, et j'ai
+> nommé l'écart sans pouvoir le trancher.
+>
+> **La fusion l'a tranché, et par une mesure directe** : `dev` à `c88012dd` porte **3 962**
+> (chiffre de D277, fusionné), la branche recousue en porte **3 995**. L'écart est exactement
+> **33**, ce qui confirme le comptage et condamne la dérivation. *Un chiffre dérivé d'un autre
+> hérite de l'erreur des deux ; un chiffre mesuré sur l'arbre qui part en PR n'hérite de rien.*
+> C'est la seule mesure retenue ici, parce que c'est celle qui sera vraie sur `dev`.

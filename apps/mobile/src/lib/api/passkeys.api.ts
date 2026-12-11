@@ -35,3 +35,47 @@ export function listerMesClefs(): Promise<{ items: ClefDAcces[] }> {
 export function revoquerUneClef(id: string): Promise<{ revoked: true; noPasskeyLeft: boolean }> {
   return apiFetch<{ revoked: true; noPasskeyLeft: boolean }>(`/auth/me/passkeys/${id}`, { method: 'DELETE' });
 }
+
+/* ══ R24.8 / D278 — renommer une clé ══════════════════════════════════════ */
+
+/*
+ * **LES RÈGLES DU NOM NE SONT PAS ICI, ET CE N'EST PAS UN CHOIX DE RANGEMENT.**
+ * Ce fichier importe `client.ts`, qui tire `base-url.ts`, qui tire
+ * `expo-constants` : le harnais de fiches (`testEnvironment: node`) ne sait pas
+ * le charger. Une règle écrite ici serait **intestable** — payé par D102 et par
+ * D105 le même jour. *Quand une fiche ne peut pas charger ton code, elle te dit
+ * où est la frontière : on déplace le code, pas la frontière.*
+ * Donc `NOM_LONGUEUR_MAXIMALE`, `nomEnvoyable` et `leNomChange` vivent dans
+ * `lib/clefs-dacces.ts`, qui n'importe rien.
+ */
+
+/**
+ * `PATCH /auth/me/passkeys/:id` — **et ce trou manquait au recensement R24.**
+ *
+ * Le détecteur comparait des gabarits de CHEMIN sans le verbe : le mobile
+ * appelant `DELETE` sur `/auth/me/passkeys/:id`, le gabarit comptait comme
+ * atteint et masquait que `PATCH` ne l'est pas. *Un faux négatif est pire qu'un
+ * trou, parce qu'il rassure.*
+ *
+ * ── POURQUOI ÇA COMPTE À L'ÉCRAN ────────────────────────────────────────────
+ * La page Sécurité **listait et révoquait** des clés qu'elle ne savait pas
+ * renommer — alors que **leur nom est la seule chose qui permette de reconnaître
+ * l'appareil qu'on s'apprête à retirer**. *Un écran qui sait retirer et pas
+ * corriger force à retirer pour corriger.*
+ *
+ * ── CE GESTE NE PASSE PAS PAR LA FENÊTRE SUDO, ET C'EST VOULU ───────────────
+ * `revokeMyPasskey` appelle `requireSudo`, `renameMyPasskey` **ne l'appelle
+ * pas** (lu dans `webauthn.controller.ts`). L'asymétrie est juste : retirer une
+ * clé supprime un moyen de se connecter, la renommer ne touche à aucun pouvoir.
+ * *Une re-vérification qu'un geste ne justifie pas apprend à les expédier.*
+ *
+ * Seul refus possible ici : `MISSING_FIELDS` (nom vide ou blanc), plus
+ * `PASSKEY_UNKNOWN` si la clé n'est pas celle de ce membre — 404 plutôt que
+ * 403, pour ne pas révéler qu'elle existe ailleurs.
+ */
+export function renommerUneClef(id: string, nom: string): Promise<{ passkey: ClefDAcces }> {
+  return apiFetch<{ passkey: ClefDAcces }>(`/auth/me/passkeys/${id}`, {
+    method: 'PATCH',
+    body: { name: nom },
+  });
+}

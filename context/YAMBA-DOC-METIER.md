@@ -18720,3 +18720,71 @@ proposait pas.
 
 Aucune règle serveur n'est touchée. Les quatre routes, l'absence de fenêtre sudo et le tri
 existaient. **Ce lot met le téléphone au niveau de la règle.**
+
+---
+
+# D278 — Donner un nom à une clé d'accès (R24.8) — 11/12/2026
+
+## Le besoin
+
+Un membre peut avoir plusieurs clés d'accès : son téléphone, son ordinateur, une clé physique.
+**Leur nom est la seule chose qui les distingue à l'écran** — il est écrit par le membre, lui
+seul le voit, et rien d'autre dans ce que l'application affiche (type d'appareil, sauvegarde,
+dernier usage) ne dit *quel* appareil c'est.
+
+L'application savait **retirer** une clé et pas **la renommer**. Conséquence concrète : un nom
+mal choisi — ou devenu faux parce que l'appareil a changé de main — obligeait à **retirer la clé
+pour en recréer une**, c'est-à-dire à supprimer un moyen de se connecter pour corriger un texte.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-278-1** | Toute clé d'accès du compte peut être **renommée** par son propriétaire, depuis l'application. |
+| **RG-278-2** | Le nom est **écrit par le membre** et n'est visible que par lui. Il ne sert à rien d'autre qu'à reconnaître l'appareil. |
+| **RG-278-3** | Un nom **vide ou composé d'espaces est refusé**. L'application rend l'enregistrement impossible avant l'envoi. |
+| **RG-278-4** | Un nom est **limité à 60 caractères**. La limite est visible pendant la frappe (compteur), et la saisie s'arrête à 60 — on ne laisse pas taper ce qui ne sera pas gardé. |
+| **RG-278-5** | Les espaces de début et de fin sont retirés, les espaces multiples ramenés à un seul. `«  Mon  iPhone  »` et `« Mon iPhone »` sont **le même nom**. |
+| **RG-278-6** | Réenregistrer le nom qu'une clé portait déjà **ne change rien** et le dit : aucun message « renommée » n'est affiché pour un changement qui n'a pas eu lieu. |
+| **RG-278-7** | **Renommer ne demande aucun code de confirmation.** Le geste ne retire aucun pouvoir au compte. |
+| **RG-278-8** | **Retirer en demande toujours un**, et conserve sa confirmation. Le choix entre renommer et retirer est un menu, pas une confirmation. |
+| **RG-278-9** | Une clé qui n'appartient pas au membre est traitée comme **inexistante** (jamais « interdit ») : on ne révèle pas qu'elle existe ailleurs. |
+
+## Pourquoi RG-278-7 et RG-278-8 ne sont pas la même règle
+
+Les deux gestes partent de la même rangée, et ils n'ont pas le même poids :
+
+| geste | ce qu'il change | code demandé |
+|---|---|---|
+| **renommer** | un texte que seul le membre lit | **non** |
+| **retirer** | un moyen de se connecter, définitivement | **oui**, par e-mail |
+
+Demander un code pour renommer aurait été plus « sûr » en apparence. En pratique, *une
+re-vérification qu'un geste ne justifie pas apprend à les expédier* : à force de saisir un code
+pour corriger une faute de frappe, on le saisit sans lire, y compris le jour où il autorise une
+suppression.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| Réglages → Sécurité, toucher une clé | un menu qui **nomme cette clé** et propose Renommer / Retirer / Annuler |
+| choisir « Renommer » | un champ **déjà rempli** du nom actuel, un compteur `n/60`, Enregistrer et Annuler |
+| vider le champ | **Enregistrer est inerte** (et annoncé comme tel aux lecteurs d'écran) |
+| taper plus de 60 caractères | la saisie **s'arrête à 60**, le compteur l'indique |
+| enregistrer un nouveau nom | la liste se recharge avec le nouveau nom, message « Clé d'accès renommée. » |
+| enregistrer **le même** nom | le formulaire se referme, message « Ce nom était déjà le sien : rien n'a changé. » — **aucun appel réseau** |
+| renommer | **aucun code demandé** |
+| choisir « Retirer » dans le menu | la **confirmation** habituelle, puis le code par e-mail |
+| clé supprimée entre-temps depuis un autre appareil | « Cette clé d'accès n'existe plus. » — jamais un code technique |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : la route `PATCH /auth/me/passkeys/:id`, la limite de 60
+caractères, le nettoyage du nom et l'absence de fenêtre de confirmation existaient et servaient
+déjà le site. **Ce lot met le téléphone au niveau de la règle.**
+
+Et ce qui reste impossible depuis le téléphone est inchangé : **créer** une clé d'accès. Aucun
+module du SDK 58 n'expose les API natives correspondantes, et l'application ne renvoie personne
+vers le site — elle énonce le fait du protocole (*une clé se crée dans le navigateur où on
+l'utilise*).

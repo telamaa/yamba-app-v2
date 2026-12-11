@@ -1,7 +1,8 @@
 /**
  * securite.tsx — les clés d'accès du compte, depuis le téléphone (D156)
  * =====================================================================
- * **Ce que cet écran peut faire, et ce qu'il ne peut pas.** Lister et révoquer.
+ * **Ce que cet écran peut faire, et ce qu'il ne peut pas.** Lister, **renommer**
+ * (R24.8, D278) et révoquer.
  * **Pas créer** : mesuré le 02/12, aucun module du SDK 58 n'expose les API
  * natives de clé d'accès (Apple `ASAuthorizationPlatformPublicKeyCredential
  * Provider`, Android Credential Manager) — `expo-local-authentication` ne fait
@@ -32,6 +33,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { EnTeteDePage } from '@/components/ui/en-tete-de-page';
+import { ChampDeSaisie } from '@/components/reglages/champ-de-saisie';
 import { CodeInput } from '@/components/code-input';
 import { IdentityGate } from '@/components/identity-gate';
 import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
@@ -41,10 +43,17 @@ import { ThemedView } from '@/components/themed-view';
 import { ContenuDePagePoussee, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api/client';
-import { listerMesClefs, revoquerUneClef, type ClefDAcces } from '@/lib/api/passkeys.api';
+import { listerMesClefs, renommerUneClef, revoquerUneClef, type ClefDAcces } from '@/lib/api/passkeys.api';
 import { demanderLeCodeSudo, verifierLeCodeSudo } from '@/lib/api/privacy.api';
 import { ancienneteDe } from '@/lib/boite';
-import { cleDeMessage, doitAvertirDeLaFragilite, etatDeLaPage } from '@/lib/clefs-dacces';
+import {
+  cleDeMessage,
+  doitAvertirDeLaFragilite,
+  etatDeLaPage,
+  leNomChange,
+  nomEnvoyable,
+  NOM_LONGUEUR_MAXIMALE,
+} from '@/lib/clefs-dacces';
 
 /** **Pas un littéral parallèle** : la longueur vient du composant, sinon les
  *  deux dérivent au premier changement (la leçon de D110). */
@@ -78,6 +87,16 @@ function Contenu() {
   /** La clé dont le retrait attend un code — et la raison d'être de l'étape. */
   const [aRetirer, setARetirer] = useState<ClefDAcces | null>(null);
   const [code, setCode] = useState('');
+  /**
+   * La clé en cours de renommage, et le nom qu'on écrit (R24.8).
+   *
+   * **Deux états et pas un seul formulaire partagé** : le nom tapé appartient à
+   * UNE clé. Un champ global aurait gardé le texte en changeant de cible, et
+   * renommé la mauvaise — la famille du défaut de D106 (*un état dont la valeur
+   * vide a deux sens*), ici sur un état dont la valeur PLEINE a deux cibles.
+   */
+  const [aRenommer, setARenommer] = useState<ClefDAcces | null>(null);
+  const [nom, setNom] = useState('');
 
   const charger = useCallback(async () => {
     try {
@@ -151,6 +170,52 @@ function Contenu() {
   }, [aRetirer, charger, code, t]);
 
   /**
+   * **R24.8 — ouvrir le renommage.** On referme la porte sudo au passage : deux
+   * formulaires ouverts en même temps sur la même page poseraient la question
+   * « lequel enregistre ? » à un membre qui ne l'a pas posée.
+   */
+  const ouvrirLeRenommage = useCallback((clef: ClefDAcces) => {
+    setARetirer(null);
+    setMessage(null);
+    setARenommer(clef);
+    // Le champ part REMPLI du nom actuel : renommer, c'est corriger un texte,
+    // pas en retrouver un. Un champ vide obligerait à retaper ce qu'on garde.
+    setNom(clef.name);
+  }, []);
+
+  /**
+   * **Enregistrer le nom.** Trois décisions, et deux d'entre elles évitent un
+   * appel réseau :
+   *
+   *   ① un nom blanc n'est pas envoyé — le serveur le refuserait
+   *      (`MISSING_FIELDS`), et le bouton est déjà inerte ;
+   *   ② un nom inchangé n'est pas envoyé — *un aller-retour qui n'apprend rien
+   *      et un message « renommée » qui serait faux* ;
+   *   ③ le reste part, et `PATCH` ne demande AUCUNE fenêtre sudo (lu dans
+   *      `webauthn.controller.ts` : seule la révocation appelle `requireSudo`).
+   */
+  const enregistrerLeNom = useCallback(async () => {
+    if (aRenommer === null || !nomEnvoyable(nom)) return;
+    if (!leNomChange(aRenommer.name, nom)) {
+      setARenommer(null);
+      setMessage(t('clefs.nomInchange'));
+      return;
+    }
+    setOccupe(true);
+    setMessage(null);
+    try {
+      await renommerUneClef(aRenommer.id, nom);
+      setARenommer(null);
+      await charger();
+      setMessage(t('clefs.renommee'));
+    } catch (erreur) {
+      setMessage(t(`clefs.${cleDeMessage(erreur instanceof ApiError ? erreur.code : null)}`));
+    } finally {
+      setOccupe(false);
+    }
+  }, [aRenommer, charger, nom, t]);
+
+  /**
    * **UN GESTE IRRÉVERSIBLE SE CONFIRME, et la confirmation est celle du
    * SYSTÈME** (D143 : un contrôle que le système fournit est utilisé, pas
    * redessiné). Sans elle, un pouce qui vise une rangée retirerait un moyen de
@@ -164,6 +229,31 @@ function Contenu() {
       ]);
     },
     [retirer, t]
+  );
+
+  /**
+   * **R24.8 — UNE RANGÉE QUI PORTE DEUX GESTES DEMANDE LEQUEL.**
+   *
+   * Avant, toucher une clé la retirait (après confirmation) : le geste unique
+   * pouvait rester implicite. Deux gestes ne peuvent pas — et *un appui long,
+   * un balayage ou une icône de crayon sont des gestes qu'il faut deviner*.
+   * On ouvre donc un menu du SYSTÈME (D143 : un contrôle que le système fournit
+   * est utilisé, pas redessiné), qui nomme la clé concernée.
+   *
+   * **Et le menu ne REMPLACE PAS la confirmation du retrait.** Un menu est une
+   * liste de choix, pas une confirmation : le pouce qui vise « Renommer » et
+   * touche « Retirer » supprimerait un moyen de se connecter. Le retrait garde
+   * donc ses deux temps — la doctrine du dépôt sur les gestes irréversibles.
+   */
+  const gestesSurLaClef = useCallback(
+    (clef: ClefDAcces) => {
+      Alert.alert(t('clefs.gestesTitre'), t('clefs.gestesCorps', { nom: clef.name }), [
+        { text: t('clefs.codeAnnuler'), style: 'cancel' },
+        { text: t('clefs.renommer'), onPress: () => ouvrirLeRenommage(clef) },
+        { text: t('clefs.retirer'), style: 'destructive', onPress: () => demanderLeRetrait(clef) },
+      ]);
+    },
+    [demanderLeRetrait, ouvrirLeRenommage, t]
   );
 
   const etat = etatDeLaPage({ clefs, echec });
@@ -246,10 +336,42 @@ function Contenu() {
                        et c'est le dictionnaire qui écrit la phrase — un nombre
                        s'écrit dans la langue de celui qui le lit (D108). */
                     valeur={valeurDAge(clef, t)}
-                    onPressAction={() => demanderLeRetrait(clef)}
+                    onPressAction={() => gestesSurLaClef(clef)}
                   />
                 ))}
               </BlocDeReglages>
+            </View>
+          )}
+
+          {/* R24.8 — le renommage. **Aucun code demandé** : renommer ne retire
+              aucun pouvoir, et le serveur ne l'exige pas. */}
+          {aRenommer !== null && (
+            <View style={styles.bloc}>
+              <ThemedText type="subtitle">{t('clefs.renommerTitre')}</ThemedText>
+              <ThemedText type="small">{t('clefs.renommerAide')}</ThemedText>
+              <ChampDeSaisie
+                libelle={t('clefs.renommerChamp')}
+                valeur={nom}
+                onChangeAction={setNom}
+                exemple={t('clefs.renommerExemple')}
+                /* **Le plafond est ici, et il est structurel.** Le serveur
+                   TRONQUE à 60 sans rien refuser : laisser taper 70 caractères
+                   en garderait 60 sans le dire. `autoComplete` est absent — il
+                   n'existe aucune valeur pour « nom que tu donnes à un objet »,
+                   et une valeur au hasard ferait proposer un nom de personne. */
+                maxLongueur={NOM_LONGUEUR_MAXIMALE}
+                compteur={`${nom.length}/${NOM_LONGUEUR_MAXIMALE}`}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !nomEnvoyable(nom) || occupe }}
+                disabled={!nomEnvoyable(nom) || occupe}
+                onPress={() => void enregistrerLeNom()}>
+                <ThemedText type="linkPrimary">{t('clefs.renommerEnregistrer')}</ThemedText>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setARenommer(null)}>
+                <ThemedText type="small">{t('clefs.codeAnnuler')}</ThemedText>
+              </Pressable>
             </View>
           )}
 
