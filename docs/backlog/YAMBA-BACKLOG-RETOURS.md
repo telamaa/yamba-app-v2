@@ -1253,14 +1253,44 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Un défaut qui ne se voit que par la voix ne se trouve pas en regardant* — et une recette faite
 > à l'œil ne l'aurait jamais levé.
 >
-> **LA CLASSE DE DÉFAUT, ELLE, SE BALAIE** : un nom accessible qui promet une destination doit
-> dire CELLE QU'ON ATTEINT. Le lot devra donc compter les `accessibilityLabel` qui nomment une
-> action et les confronter à la navigation du même composant, plutôt que corriger cette chaîne —
-> *corriger une occurrence d'une classe de défaut, c'est s'engager à la retrouver.*
->
 > ⚠️ **Hors du périmètre de #638 (R29), délibérément.** *Un périmètre qu'on élargit en cours de
-> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là est une résolution de
+> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là était une résolution de
 > conflit, pas un lot de produit.
+
+> **MESURÉ LE 11/12/2026, AVANT LE CODE (D288) — et la mesure a RÉDUIT le lot.**
+>
+> | balayage | ce qu'il compte | résultat |
+> |---|---|---|
+> | ① | fichiers du mobile portant un nom accessible | **73** |
+> | ② | ceux qui en portent un **et** naviguent | **28** |
+> | ③ | ceux dont un nom PROMET d'aller voir quelque chose, par un `t()` sur la même ligne | **2**, tous deux corrects |
+> | ④ | une chaîne passée par l'appelant dont le **SEUL** usage est le nom accessible, à côté du geste | **4** composants, dont **UN** nomme une destination |
+>
+> **Le balayage ③ ne trouve PAS le défaut**, et c'est ce qui dit où il est : le nom de la carte
+> n'est pas écrit sur la ligne qui navigue, il est **assemblé dans un autre fichier** à partir
+> d'une chaîne passée en propriété. *La promesse et la destination vivaient dans deux fichiers,
+> donc aucun fichier lu seul ne pouvait les contredire.*
+>
+> **Et un balayage des 28 serait un faux positif de masse** : la plupart de ces noms décrivent un
+> CONTRÔLE (« Retour », « Fermer », « Afficher le mot de passe »), pas une page. *Un faux positif
+> coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110). La question « ce nom
+> promet-il une page ? » ne se répond pas par une expression régulière.
+>
+> **LA CORRECTION N'EST PAS LA CHAÎNE, C'EST SA SOURCE.** Réécrire « voir mon profil public » en
+> « modifier mon profil » remettrait une **recopie** là où `parametres.tsx` édicte lui-même, deux
+> fois : *« la rangée LIT le titre de sa page (D177), elle ne le recopie pas »* — ce que font déjà
+> ses rangées « Clés d'accès », « Aide » et « Mes données ». La carte lira donc le **titre de
+> `/profil`**, et la clé `parametres.carteAction` disparaît des deux dictionnaires.
+>
+> **ET C'EST LA FICHE DE D178 LOT 2B QUI AURAIT DÛ LE VOIR** : elle épingle `router.push('/profil')`
+> et l'absence de `/user/${slug}`, trois lignes sous le nom périmé, et ne le regarde pas. *Une
+> fiche écrite pour garder un changement garde ce qu'on a changé, jamais ce qu'on a oublié de
+> changer.*
+
+- R31.2 ⛔ **DETTE INSCRITE** — **la recette au LECTEUR D'ÉCRAN n'a jamais été jouée sur ce
+  dépôt**, et c'est le seul moyen de trouver les suivants : la question « ce nom promet-il une
+  page ? » n'est pas décidable par un balayage. *Une classe de défaut qu'on ne peut pas balayer se
+  recette, ou elle ne se trouve pas.*
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
