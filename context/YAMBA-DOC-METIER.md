@@ -18407,3 +18407,57 @@ Le premier détecteur traquait le vouvoiement par le mot « vous » et signalait
 
 La règle a été **retirée de la fiche**, pas affaiblie. *Le tutoiement se relit, il ne se grep
 pas* — et le dire vaut mieux que de prétendre le garder.
+
+---
+
+# D272 — Où un e-mail mène, et à qui on répond (R19.10 / R19.11 / R19.12) — 10/12/2026
+
+## Le besoin
+
+Un e-mail promet deux choses implicites : **ses liens mènent quelque part**, et **on peut y
+répondre**. Mesuré : ni l'une ni l'autre n'était garantie.
+
+## Deux défauts, et ils se ressemblent
+
+| | ce que l'e-mail promettait | ce que l'environnement tenait |
+|---|---|---|
+| **R19.10** | un lien vers Yamba | `http://localhost:3000` si une variable manque — **onze endroits, aucune garde** |
+| **R19.11** | « réponds à cet e-mail » | **aucune adresse de réponse**, et un expéditeur `no-reply@…` |
+
+Le second s'adresse à quelqu'un qui **conteste une décision sur son argent**.
+
+> *Un e-mail qui demande une action que le transport ne permet pas ment poliment.*
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-272-1** | En production, un lien d'e-mail **ne peut pas** pointer sur `localhost` : le service refuse d'envoyer. | Un lien mort chez un membre est un échec silencieux. |
+| **RG-272-2** | En production, une adresse de site **absente** est refusée, elle ne retombe pas sur un repli. | Une variable oubliée au déploiement ne doit pas se voir chez le membre. |
+| **RG-272-3** | Tout e-mail porte une **adresse de réponse** quand elle est configurée. | « Réponds à cet e-mail » doit être vrai. |
+| **RG-272-4** | Cette adresse n'est **jamais** une `no-reply`. | Ce serait le cul-de-sac qu'on corrige. |
+| **RG-272-5** | Aucun jeton, aucun secret, **aucune adresse de lieu d'échange** dans un e-mail. | Vérifié : les trois étaient déjà tenus. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | déployer sans `USER_APP_URL` | le service **refuse**, au lieu d'envoyer des liens morts |
+| 2 | poser `USER_APP_URL=http://localhost:3000` en production | **refusé aussi** — la variable existe mais ment |
+| 3 | répondre à un e-mail de refus de virement | la réponse arrive au support |
+| 4 | poser `EMAIL_REPLY_TO=no-reply@…` | **ignoré** : le produit n'invente pas une boîte |
+
+## Ce que ce lot ne change pas
+
+Aucun texte, aucune règle métier. Il rend vrai ce que les e-mails disaient déjà.
+
+## Ce qui reste à TA main (R19.12)
+
+**SPF, DKIM et DMARC se posent au DNS.** Rien dans ce dépôt ne peut les vérifier, et rien ne
+rougira s'ils manquent — c'est pour cette raison qu'ils se perdent. Ils sont désormais écrits
+dans `docs/setup/RECETTE-IPHONE-PHYSIQUE.md` § 8, avec ce qu'ils protègent, les trois
+commandes pour les vérifier, et le piège le plus fréquent (**deux enregistrements SPF
+invalident les deux**).
+
+Le point le plus sensible du produit en dépend : *un code de connexion qui arrive en
+indésirables est un membre qui ne peut pas se connecter, et qui ne saura pas pourquoi.*

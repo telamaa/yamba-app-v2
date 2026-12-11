@@ -218,3 +218,59 @@ kill <PID>
 | **Redpanda** (Kafka) | optionnel : les relais d'événements tournent sans lui, seul le consommateur de notifications reste muet |
 | **Mailpit** | le `.env` est sur `EMAIL_PROVIDER=smtp` vers Gmail ; les e-mails partent **pour de vrai** |
 | la recette navigateur `npx nx e2e e2e` | elle piloterait le Chrome du Mac, pas l'iPhone |
+
+---
+
+## 8. Délivrabilité — ce qui se pose au DNS, et que rien ici ne peut vérifier (R19.12, D272)
+
+> **Pourquoi c'est écrit ici** : SPF, DKIM et DMARC ne sont pas du code. Rien, dans ce dépôt,
+> ne rougira s'ils manquent — et c'est exactement pour cette raison qu'ils se perdent. Ils sont
+> donc à l'endroit où on les cherchera : la procédure qu'on ouvre avant d'envoyer un e-mail.
+
+### Ce qu'ils protègent, concrètement
+
+| | sans lui |
+|---|---|
+| **SPF** | n'importe quel serveur peut écrire « de la part de Yamba ». Les codes de connexion partent en indésirables, et une usurpation est indétectable. |
+| **DKIM** | le contenu n'est pas signé : un relais peut le modifier sans trace. |
+| **DMARC** | personne ne dit aux destinataires quoi faire d'un message qui échoue aux deux — et personne ne reçoit les rapports. |
+
+**Le point le plus sensible du produit en dépend** : un code de connexion qui arrive en
+indésirables est un membre qui ne peut pas se connecter, et qui ne saura pas pourquoi.
+
+### Ce qu'il faut poser, et où
+
+Chez le fournisseur du domaine (enregistrements DNS), **pour le domaine d'envoi réel** :
+
+1. **SPF** — un seul enregistrement `TXT` à la racine, incluant le fournisseur employé.
+   *Deux enregistrements SPF sur un même domaine invalident les deux* : c'est l'erreur la plus
+   fréquente.
+2. **DKIM** — les clés publiques fournies par le service d'envoi (Resend ou le SMTP), sur les
+   sous-domaines qu'il indique.
+3. **DMARC** — un `TXT` sur `_dmarc`, en commençant par `p=none` **avec une adresse de
+   rapport** : on observe avant de rejeter. Passer à `p=quarantine` puis `p=reject` **une fois
+   les rapports propres**, jamais avant.
+
+### Ce que le code, lui, garantit désormais
+
+| | |
+|---|---|
+| **l'expéditeur** | `EMAIL_FROM`, sinon `SMTP_FROM`, sinon `SMTP_FROM_NAME <SMTP_USER>` |
+| **l'adresse de réponse** | `EMAIL_REPLY_TO`, sinon `SUPPORT_EMAIL` — et **jamais** une adresse `no-reply` (D272) |
+| **les liens** | refusent de pointer sur `localhost` en production : le service **jette** plutôt que d'envoyer un lien mort |
+
+### Vérifier, plutôt que supposer
+
+```sh
+dig +short TXT yamba.app            | grep -i spf     # UN seul enregistrement
+dig +short TXT _dmarc.yamba.app                        # p=none au départ
+# DKIM : le sélecteur est donné par le fournisseur, p. ex.
+dig +short TXT resend._domainkey.yamba.app
+```
+
+Et le contrôle qui compte vraiment : **s'envoyer un e-mail sur une adresse Gmail**, ouvrir
+« Afficher l'original », et lire les trois lignes `SPF`, `DKIM`, `DMARC` — elles doivent toutes
+dire `PASS`.
+
+> *Un réglage DNS qu'on croit posé et qui ne l'est pas ne se voit qu'au moment où un membre ne
+> reçoit pas son code.*
