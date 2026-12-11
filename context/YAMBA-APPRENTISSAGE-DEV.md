@@ -45023,3 +45023,195 @@ une fiche qui a fait son travail.
 - `apps/mobile/src/lib/page-de-parametres.spec.ts`, section ④ bis — la fiche de relation ;
 - D105 (`BackButton` sans prop `size`) et D110 (le littéral dans un seul module) — les deux
   précédents de « rendre l'usage fautif difficile à écrire ».
+
+---
+
+# Chapitre D289 — Challenger une page, c'est la mesurer (R33) — 11/12/2026
+
+## Ce que ce chapitre apprend
+
+1. comment **mesurer** une page au lieu d'en donner un avis ;
+2. pourquoi une **règle de présentation** sort du composant ;
+3. le piège du **vide qui veut dire deux choses** (et pourquoi le type doit porter la preuve) ;
+4. pourquoi `as const` peut **rendre une fonction inéprouvable** ;
+5. `\b` en JavaScript est **ASCII**, et ce que ça coûte.
+
+## 1. Mesurer une page
+
+### La théorie
+
+Un désaccord d'UX sans chiffre ne se tranche pas : chacun décrit une autre page. On relève donc,
+dans un vrai navigateur, ce que l'on reproche — et on le relève **avant** de proposer, pour que la
+proposition réponde à quelque chose.
+
+### Le code
+
+```js
+// Chrome système (le harnais du dépôt), deux largeurs, le DOM calculé
+const m = await p.evaluate(() => {
+  const fs = (el) => parseFloat(getComputedStyle(el).fontSize);
+  const h1 = document.querySelector('h1');
+  const titres = [...document.querySelectorAll('h2')].map(fs).filter((x) => x > 18);
+  return {
+    h1: fs(h1),
+    titresQuiEgalentH1: titres.filter((t) => t >= fs(h1)).length,
+    ecrans: +(document.body.scrollHeight / innerHeight).toFixed(1),
+    petits: [...document.querySelectorAll('body *')]
+      .filter((e) => !e.children.length && e.innerText?.trim() && fs(e) < 12).length,
+    rarete: (document.body.innerText.match(/1 trajet/g) || []).length,
+  };
+});
+```
+
+Cinq lignes qui transforment « la hiérarchie me paraît bizarre » en **« le dernier bloc est 33 %
+plus gros que le `h1`, et quatre titres l'égalent »**.
+
+### Et il faut aussi mesurer ce que le SERVEUR rend
+
+Le navigateur montre l'état **final**. Un défaut peut vivre entre les deux :
+
+```bash
+curl -s http://localhost:3000/fr/accueil-v2 | grep -c "Dis-nous où tu envoies"   # → 1
+```
+
+C'est ainsi qu'a été trouvé l'éclair d'état vide — invisible dans le DOM mesuré après
+`networkidle`.
+
+## 2. Une règle de présentation sort du composant
+
+### Pourquoi
+
+Les six défauts avaient un point commun : **aucun n'était écrit nulle part**. Ils tenaient par la
+vigilance de chaque composant, et c'est ce qui les a laissés dériver trois mois.
+
+> *Une hiérarchie qui dépend de la vigilance de chaque composant ne tient pas un mois* — D110
+> l'avait mesuré sur une classe CSS recopiée **51 fois dans 37 fichiers**.
+
+### Le code
+
+```ts
+// lib/accueil/regles-de-l-accueil.ts — zéro import, donc éprouvable (frontière A224)
+export const ECHELLE_DE_TITRES = { promesse: {…}, section: {…}, carte: {…} } as const;
+export const PLANCHER_DE_TEXTE_PX = 12;
+export const AU_DESSUS_DU_PLI = ['promesse', 'recherche', 'preuve'] as const;
+```
+
+Et le **balayage** qui garde ce qui n'est pas encore écrit :
+
+```ts
+it("aucune taille de texte en dur sous le plancher", () => {
+  const fautes = [];
+  for (const { nom, source } of fichiersDeLAccueil())
+    for (const m of source.matchAll(/text-\[(\d+)px\]/g))
+      if (tailleInterdite(Number(m[1]))) fautes.push(`${nom} : ${m[0]}`);
+  expect(fautes).toEqual([]);
+});
+```
+
+**Dépouiller les commentaires d'abord** (`nu()`) : ce dossier cite « 10 px » et
+`SKELETON_DURATION` pour raconter les défauts qu'il interdit — onze fois ce mois-ci une assertion a
+trouvé le mot dans l'explication du mot.
+
+## 3. Le vide qui veut dire deux choses
+
+### La théorie
+
+```
+donnée absente  ─┬─ « pas encore chargé »   → ne rien dire
+                 └─ « rien à montrer »      → proposer autre chose
+```
+
+Confondre les deux produit un **éclair** : le serveur affirme l'absence, le client la démentit une
+seconde plus tard. C'est le trou null-contre-absent que ce dépôt a payé six fois sur Prisma,
+transposé à un rendu, et **D106** l'avait déjà formulé : *quand tu persistes un état, demande ce
+que son vide veut dire.*
+
+### Et la première correction ne suffit pas
+
+```ts
+export type EtatDesDestinations = 'attente' | 'vide' | 'liste';   // ← insuffisant
+```
+
+Avec une simple chaîne, l'écran doit écrire :
+
+```tsx
+{etat === 'vide' || corridors === null ? …}
+```
+
+La seconde moitié ne peut jamais être vraie quand la première est fausse — le compilateur l'exige
+parce qu'il ne voit pas le lien.
+
+> *Une condition que le compilateur exige mais que le raisonnement a déjà écartée est un pansement :
+> elle apprend au lecteur à se méfier d'un invariant qui tient.*
+
+**Le type doit porter la preuve** :
+
+```ts
+export type EtatDesDestinations =
+  | { etat: 'attente' }
+  | { etat: 'vide' }
+  | { etat: 'liste'; corridors: Corridor[] };
+```
+
+Dans la branche `liste`, les corridors **ne peuvent pas** être nuls, et personne ne le re-vérifie.
+C'est le motif que ce dépôt emploie déjà pour les refus métier, appliqué à un état d'affichage.
+
+## 4. `as const` peut rendre une fonction inéprouvable
+
+```ts
+const ECHELLE = { promesse: { mobile: 30 } } as const;
+export function echelleDecroissante(echelle = ECHELLE) { … }
+//                                  ^ type inféré : { promesse: { mobile: 30 } }
+```
+
+Le paramètre prend le type des **valeurs**, pas de la **forme**. Conséquence : impossible de lui
+passer une autre échelle — donc impossible de vérifier qu'elle **refuse** la mauvaise.
+
+**Jest était vert**, et `TypeScript (fiches de test)` rouge. C'est précisément le trou pour lequel
+ce contrôle existe : *un défaut vivant seulement dans un `.spec.ts` était invisible à toute la CI*
+(mesuré le 18/09 : 53 erreurs pendant que la CI était verte).
+
+```ts
+export type EchelleDeTitres = Record<NiveauDeTitre, { mobile: number; bureau: number }>;
+export function echelleDecroissante(echelle: EchelleDeTitres = ECHELLE_DE_TITRES): boolean
+```
+
+> *Une fonction qu'on dit interrogeable et dont le type refuse les questions n'est interrogeable
+> que sur le papier.*
+
+## 5. `\b` est ASCII en JavaScript
+
+```js
+/\bÀ partir de\b/.test("À partir de 11,05 €")   // → false
+```
+
+`\b` est défini par `\w`, c'est-à-dire `[A-Za-z0-9_]`. Devant un `À`, il n'y a **pas** de frontière
+de mot au sens de la spécification. Ma mesure a donc annoncé « aucun prix » sur une page qui
+l'affichait — troisième détecteur menteur de la journée, après deux balayages d'endpoints.
+
+> *Un outil de mesure se vérifie sur un cas qu'on connaît avant de lui faire dire quelque chose
+> qu'on ignore.*
+
+Le remède général, dans ce dépôt : préférer `toContain` sur une sous-chaîne, ou `String.includes`,
+quand on cherche une phrase française.
+
+## 6. Proposer à côté, pas à la place
+
+La demande était explicite — *« n'écrase pas l'ancienne »* — et c'est aussi la bonne méthode :
+
+> *On ne choisit pas entre une page et le souvenir d'une page.*
+
+Les deux routes répondent en même temps, à la même largeur, avec les mêmes données. Une fiche
+vérifie que l'ancienne existe toujours **et que la nouvelle ne l'importe pas** : *deux pages, deux
+arbres.* Et la dette de l'adoption est écrite : le jour où l'une est choisie, l'autre part dans le
+même lot.
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/trip-signals.ts` — la règle de D100 4A, écrite pour cette classe exacte de
+  défaut et non appliquée à l'accueil pendant trois mois ;
+- `apps/user-ui/src/lib/layout/largeur-de-page.spec.ts` — le recensement de D110 : les cinq
+  nouvelles colonnes y sont inscrites, **à leur place alphabétique**, parce que la fiche compare la
+  liste triée ;
+- D135 — la revue comparative qui a conclu que c'était le **site** qui était surchargé, et pas le
+  front qu'on soupçonnait.

@@ -1,0 +1,93 @@
+{
+  "promesse": {
+    "titre": "Quelqu'un part vers",
+    "titreAccent": "ta destination",
+    "titreFin": ". Ton colis peut partir avec lui.",
+    "sousTitre": "Des Voyageurs vérifiés ont de la place dans leurs bagages.",
+    "preuve": "Ton paiement reste bloqué jusqu'à la livraison",
+    "prixDepuis": "À partir de {prix} pour {kg} kg, tout compris",
+    "prixAide": "Prix du transport et service inclus. Le prix affiché est le prix payé.",
+    "voyageur": "Tu voyages bientôt ?",
+    "voyageurAction": "Rentabilise tes kilos libres"
+  },
+  "destinations": {
+    "titre": "Ces destinations sont desservies maintenant",
+    "sousTitre": "Touche-en une pour voir les départs réservables.",
+    "vide": "Dis-nous où tu envoies : on te prévient dès qu'un Voyageur publie ce trajet.",
+    "videAction": "Créer une alerte"
+  },
+  "parcours": {
+    "titre": "Comment ça marche",
+    "ongletEnvoyer": "J'envoie un colis",
+    "ongletVoyager": "Je voyage",
+    "envoyer": {
+      "trouver": {
+        "titre": "Trouve un trajet",
+        "corps": "Ta destination, la date, les kilos : les Voyageurs qui y partent affichent tout."
+      },
+      "reserver": {
+        "titre": "Réserve",
+        "corps": "Tu paies à la réservation. L'argent reste bloqué chez Stripe jusqu'à la livraison."
+      },
+      "remettre": {
+        "titre": "Remets ton colis",
+        "corps": "Vous fixez le rendez-vous dans la messagerie, avant le départ."
+      },
+      "livre": {
+        "titre": "C'est livré",
+        "corps": "Ton destinataire donne le code que toi seul connais. L'argent part alors au Voyageur."
+      }
+    },
+    "voyager": {
+      "publier": {
+        "titre": "Publie ton trajet",
+        "corps": "Destination, date, kilos libres, ton prix au kilo : deux minutes."
+      },
+      "accepter": {
+        "titre": "Accepte ce que tu veux",
+        "corps": "Tu vois le contenu déclaré et tu choisis. Rien ne t'est imposé."
+      },
+      "livrer": {
+        "titre": "Transporte et livre",
+        "corps": "Tu remets le colis contre le code de livraison : c'est ta preuve."
+      },
+      "gagner": {
+        "titre": "Reçois ton gain",
+        "corps": "Après la livraison, ton gain est versé sur ton compte."
+      }
+    }
+  },
+  "confiance": {
+    "titre": "Ce qui protège chaque envoi",
+    "sousTitre": "Quatre mécanismes, tous dans l'application — pas des promesses.",
+    "escrow": {
+      "titre": "L'argent est bloqué",
+      "corps": "Payé à la réservation, séquestré chez Stripe, versé seulement après la livraison."
+    },
+    "code": {
+      "titre": "Le code de livraison",
+      "corps": "Six chiffres connus de toi seul. Sans lui, la remise n'est pas validée et l'argent ne bouge pas."
+    },
+    "verified": {
+      "titre": "Profils et billets vérifiés",
+      "corps": "Identité contrôlée via Stripe, billet de transport vérifiable : le badge le montre sur le trajet."
+    },
+    "support": {
+      "titre": "Une équipe en cas de pépin",
+      "corps": "Signalement, médiation et remboursement selon la politique d'annulation."
+    }
+  },
+  "porte": {
+    "titre": "Prêt à commencer ?",
+    "expediteur": {
+      "titre": "J'envoie un colis",
+      "corps": "Cherche ta destination : c'est gratuit, et tu vois les prix avant de créer un compte.",
+      "action": "Chercher un trajet"
+    },
+    "voyageur": {
+      "titre": "Je transporte",
+      "corps": "Tes kilos libres financent une partie de ton billet. Tu choisis ce que tu acceptes.",
+      "action": "Devenir Voyageur"
+    }
+  }
+}

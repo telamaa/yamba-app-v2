@@ -1510,9 +1510,52 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 ### La proposition
 
-- R33.7 🟡 **À FAIRE** — **une seconde page d'accueil, à une AUTRE route, l'ancienne intacte.**
-  Demandé explicitement. Les deux se comparent côte à côte sur la pile locale, ce qui est la seule
-  façon d'arbitrer une refonte : *on ne choisit pas entre une page et le souvenir d'une page.*
+- R33.7 🔵 **LIVRÉ (D289)** — **une seconde page d'accueil, à une AUTRE route, l'ancienne
+  intacte.** Demandé explicitement. Les deux se comparent côte à côte sur la pile locale, ce qui
+  est la seule façon d'arbitrer une refonte : *on ne choisit pas entre une page et le souvenir
+  d'une page.*
+
+> **MESURÉ APRÈS, DANS LE MÊME NAVIGATEUR ET AUX MÊMES LARGEURS** — c'est la seule comparaison
+> qui vaille :
+>
+> | | ancienne | nouvelle |
+> |---|---|---|
+> | `h1` (téléphone / bureau) | 24 / 36 px | **30 / 48 px** |
+> | plus gros titre de section | 30 / 48 px | **22 / 30 px** |
+> | titres qui égalent ou dépassent le `h1` | **4** et 3 | **0** |
+> | écrans de défilement (téléphone / bureau) | 5,6 / 3,3 | **4,7 / 2,8** |
+> | « 1 trajet » affichés | **6** | **0** |
+> | un prix visible | **non** | **oui** (« À partir de 11,05 € pour 2 kg ») |
+> | vrai groupe d'onglets (`role="tablist"`) | 0 | **1** |
+> | débordement horizontal | 0 | 0 |
+>
+> **ET DEUX DÉFAUTS DE MON PROPRE CODE, trouvés par la mesure et par `tsc`, pas par moi.**
+>
+> ① **Un éclair d'état vide.** Mon premier jet ne distinguait pas « pas encore répondu » de « rien
+> à montrer » : **mesuré dans le HTML servi**, le serveur rendait *« Dis-nous où tu envoies »* à
+> chaque première visite, puis la page basculait sur les pastilles. *Un éclair d'état vide dit au
+> visiteur qu'il n'y a rien, puis se contredit* — le piège de **D106**, et le trou
+> null-contre-absent du dépôt transposé à un rendu. Trois états désormais, et le type **porte** les
+> corridors pour supprimer la double condition que le compilateur exigeait.
+>
+> ② **Une fonction dite interrogeable que son type refusait d'interroger.** `echelleDecroissante`
+> prenait son défaut d'un objet `as const` : la fiche ne pouvait donc **pas** lui passer l'échelle
+> de l'ancienne page pour vérifier qu'elle est refusée. **Jest était vert, `TypeScript (fiches de
+> test)` rouge** — exactement le trou pour lequel ce contrôle existe.
+>
+> **ET MON TROISIÈME DÉTECTEUR MENTEUR DE LA JOURNÉE** : ma mesure annonçait « aucun prix » sur la
+> nouvelle page alors qu'il s'affichait. La cause est dans mon expression régulière :
+> `/\bÀ partir de\b/` — en JavaScript, `\b` est **ASCII**, donc il ne reconnaît pas la frontière
+> devant un `À`. *Un outil de mesure se vérifie sur un cas qu'on connaît avant de lui faire dire
+> quelque chose qu'on ignore.*
+
+- R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
+  PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et
+  les 24 se répartissent entre l'**en-tête** partagé (pastilles « BETA » à **8 px**), le **pied**
+  (10-11 px) et la **barre de recherche** partagée — `MobileSearchExperience.tsx` étiquette
+  « Départ / Destination / Date » en **10 px capitales**. Les toucher serait modifier la page de
+  recherche et trente autres écrans pour juger un accueil : *une proposition qui déborde de son
+  périmètre ne se compare plus à ce qu'elle remplace.*
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
