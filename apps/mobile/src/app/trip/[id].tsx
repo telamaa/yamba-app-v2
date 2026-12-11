@@ -1208,11 +1208,18 @@ function BottomBar({
                  tomberait après dix écrans re-remplis. L'écran DIT pourquoi
                  plutôt que de promettre. */}
           {jePeuxLeModifier ? (
-            <BoutonPrincipal
-              libelle={t('owner.manage')}
-              onPressAction={gerer}
-              style={styles.bottomSeul}
-            />
+            /* **R25.7 / D283 bis — LE BOUTON NE PORTE AUCUNE LARGEUR, et c'est
+               la doctrine de ce fichier.** D203 est citée dix lignes plus bas :
+               *« la LARGEUR appartient à la mise en page, pas au bouton »*. Mon
+               premier jet lui donnait `flex: 1`, et il mangeait toute la barre.
+
+               Sans style, il prend la largeur de son libellé, et le
+               `justifyContent: 'flex-end'` de la rangée le pose à DROITE —
+               exactement la forme du « Continuer » du tunnel, où le CTA n'a lui
+               non plus aucun style et où c'est le bloc de GAUCHE qui porte le
+               `flex: 1`. *Quand deux écrans doivent se ressembler, on copie leur
+               STRUCTURE, pas leurs dimensions.* */
+            <BoutonPrincipal libelle={t('owner.manage')} onPressAction={gerer} />
           ) : monTrajetServeur !== null ? (
             /* **UNE PHRASE N'EST PAS UN BOUTON**, et elle ne porte donc pas le
                style d'un bouton : `bottomLarge` est fait pour un geste qui prend
@@ -1563,16 +1570,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: Spacing.three,
   },
-  /**
-   * R25.1 bis / D283 — **le geste est SEUL dans la rangée du propriétaire**, il
-   * prend donc toute la largeur. `flexShrink` ne suffisait pas : il décrit ce
-   * qu'on accepte de perdre, pas ce qu'on prend.
-   */
   /** La branche « bloqué » garde ce style : elle n'est pas touchée par ce lot,
    *  et son second enfant est un bouton COURT (« Débloquer »), pas une phrase. */
   bottomOwnerTexte: { flexShrink: 1 },
-  bottomSeul: { flex: 1 },
-  /** Une phrase, pas un geste : elle occupe la largeur et revient à la ligne. */
+  /**
+   * R25.7 / D283 bis — une **PHRASE** occupe la largeur et revient à la ligne.
+   *
+   * Le **geste**, lui, ne porte AUCUN style : D203 (dix lignes plus haut) dit
+   * que *la largeur appartient à la mise en page, pas au bouton*, et le
+   * `justifyContent: 'flex-end'` de la rangée le pose à droite à la largeur de
+   * son libellé — la forme exacte du « Continuer » du tunnel.
+   */
   bottomPhrase: { flex: 1 },
   /* États */
   spinner: {

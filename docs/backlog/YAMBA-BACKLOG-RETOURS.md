@@ -995,6 +995,16 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   « Ton trajet est en ligne ».
 - R25.6 🟡 **PR OUVERTE (D283)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
   quitter pour éviter de revenir sur tous les écrans »*.
+- R25.7 🟡 **PR OUVERTE (D283 bis)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
+  — *« conserver l'alignement à droite mais longueur plus petite, à l'image du bouton Continuer de
+  la création »*. **Mon premier jet lui donnait `flex: 1`** « puisqu'il est seul dans la rangée »,
+  alors que **D203 est écrite dix lignes plus bas dans ce même fichier** : *« la LARGEUR
+  appartient à la mise en page, pas au bouton »*. Sans style, il prend la largeur de son libellé
+  et le `justifyContent: 'flex-end'` de la rangée le pose à droite — **la structure exacte du
+  « Continuer » du tunnel**, où le CTA n'a lui non plus aucun style et où c'est le bloc de GAUCHE
+  qui porte le `flex: 1`. *Quand deux écrans doivent se ressembler, on copie leur STRUCTURE, pas
+  leurs dimensions.* Et une fiche LIT la structure du tunnel pour que la ressemblance soit
+  vérifiée, pas affirmée.
 
 > **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
 >

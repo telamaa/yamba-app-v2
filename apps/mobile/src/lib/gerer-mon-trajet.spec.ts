@@ -404,12 +404,52 @@ describe('la rangée du propriétaire n’écrase plus rien', () => {
     expect(bloc).not.toContain('styles.bottomLarge');
   });
 
-  it('le geste est SEUL dans sa rangée, donc il prend toute la largeur', () => {
+  it('LE GESTE NE PORTE AUCUNE LARGEUR — D203, citée dans ce fichier même', () => {
+    /**
+     * **VU À L'ÉCRAN : le bouton mangeait toute la barre.** Mon premier jet lui
+     * donnait `flex: 1` « puisqu'il est seul dans la rangée » — alors que D203
+     * est écrite dix lignes plus bas dans ce même fichier : *« la LARGEUR
+     * appartient à la mise en page, pas au bouton »*.
+     *
+     * Sans style, il prend la largeur de son libellé et le
+     * `justifyContent: 'flex-end'` de la rangée le pose à DROITE : c'est la
+     * forme exacte du « Continuer » du tunnel, où le CTA n'a aucun style non
+     * plus et où c'est le bloc de GAUCHE qui porte le `flex: 1`.
+     *
+     * *Quand deux écrans doivent se ressembler, on copie leur STRUCTURE, pas
+     * leurs dimensions.*
+     */
     const s = fiche();
-    expect(s).toContain('style={styles.bottomSeul}');
-    const styles = lire(FICHE);
-    expect(styles).toContain('bottomSeul: { flex: 1 }');
-    expect(styles).toContain('bottomPhrase: { flex: 1 }');
+    const debut = s.indexOf("t('owner.manage')");
+    expect(debut).toBeGreaterThan(-1);
+    const ligne = s.slice(s.lastIndexOf('<BoutonPrincipal', debut), s.indexOf('/>', debut) + 2);
+    expect(ligne).not.toContain('style=');
+    // Le style fautif n'existe plus du tout.
+    expect(lire(FICHE)).not.toContain('bottomSeul');
+    // La PHRASE, elle, occupe bien la largeur : ce n'est pas un geste.
+    expect(lire(FICHE)).toContain('bottomPhrase: { flex: 1 }');
+    // Et la rangée pose son enfant à DROITE — **lu dans SON bloc**, pas dans le
+    // fichier entier. *Une assertion qui cherche large trouve le voisin* : le
+    // premier jet faisait `/bottomOwner:[\s\S]*?flex-end/`, et le contre-essai
+    // qui changeait l'alignement de CETTE rangée restait vert, parce que le
+    // motif allait chercher le `flex-end` d'un autre style plus bas. Troisième
+    // fois dans cette session qu'une recherche trop large trouve le voisin.
+    const feuille = lire(FICHE);
+    const blocRangee = feuille.slice(
+      feuille.indexOf('  bottomOwner: {'),
+      feuille.indexOf('  },', feuille.indexOf('  bottomOwner: {'))
+    );
+    expect(blocRangee).toContain("justifyContent: 'flex-end'");
+  });
+
+  it('…et le tunnel a EXACTEMENT la même structure, vérifiée chez lui', () => {
+    // La ressemblance n'est pas affirmée, elle est LUE : le CTA du cadre de
+    // publication n'a pas de style, et c'est son voisin de gauche qui s'étire.
+    const cadre = lire('apps/mobile/src/components/publish/publish-step-frame.tsx');
+    const bloc = cadre.slice(cadre.indexOf('<BoutonPrincipal'), cadre.indexOf('</View>', cadre.indexOf('<BoutonPrincipal')));
+    expect(bloc).toContain('libelle={ctaLabel}');
+    expect(bloc).not.toContain('style=');
+    expect(cadre).toContain('value: {\n    flex: 1,\n  }');
   });
 });
 
