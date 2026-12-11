@@ -49,6 +49,7 @@ import {
 import { Action } from '@/components/shipment/shipment-kit';
 import { RailDuVoyage } from '@/components/ui/rail-du-voyage';
 import { vibrer } from '@/lib/haptique';
+import { ApiError } from '@/lib/api/client';
 import { confirmerLeJalon } from '@/lib/api/my-deals.api';
 import {
   JALONS,
@@ -173,7 +174,32 @@ function DemandeContent() {
         // qu'on vient de trancher n'a rien à proposer.
         Alert.alert(t('detail.title'), message);
         revenir();
-      } catch {
+      } catch (erreur) {
+        /**
+         * **D275 — LE GATE D31 N'EST PAS UNE PANNE, C'EST UNE CONSIGNE.**
+         *
+         * `POST /deals/:id/accept` refuse un Voyageur dont le profil ou le
+         * compte Stripe manque (`CARRIER_ONBOARDING_REQUIRED`) : c'est LÀ que le
+         * parcours « Devenir Voyageur » devient obligatoire, parce que c'est là
+         * que l'argent devient réel. Publier un trajet, non ; accepter un deal,
+         * oui.
+         *
+         * Jusqu'ici ce `catch` était NU, et ce refus arrivait au membre en
+         * « échec » — sans explication, sans issue, sans rien dire de ce qui
+         * manque. *Un `catch` qui traite tous les refus de la même façon
+         * transforme une consigne en panne.*
+         *
+         * On n'affiche donc pas le code : **on ouvre la porte** (D83, et le même
+         * geste que `versements.tsx` sur `SUDO_REQUIRED`). Et le corps dit que la
+         * demande reste EN ATTENTE, sinon le membre croit la perdre en quittant.
+         */
+        if (erreur instanceof ApiError && erreur.code === 'CARRIER_ONBOARDING_REQUIRED') {
+          Alert.alert(t('detail.onboardingTitre'), t('detail.onboardingCorps'), [
+            { text: t('detail.plusTard'), style: 'cancel' },
+            { text: t('detail.onboardingBouton'), onPress: () => router.push('/devenir-voyageur') },
+          ]);
+          return;
+        }
         Alert.alert(t('detail.title'), t('detail.failed'));
       } finally {
         setOccupe(false);
