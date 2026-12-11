@@ -53,3 +53,44 @@ export function submitDispute(
     },
   });
 }
+
+/* ══ R24.6 / D280 — MA VERSION, côté Voyageur ════════════════════════════ */
+
+/**
+ * `POST /deals/:id/dispute/statement` — **et cette route est au VOYAGEUR.**
+ *
+ * Le backlog annonçait « un Voyageur ou un Expéditeur ne peut pas s'expliquer ».
+ * Lu dans le service : `respond` refuse `CARRIER_ONLY` (403) à quiconque n'est
+ * pas le Voyageur, et l'Expéditeur s'explique **en ouvrant** le litige — ce que
+ * `submitDispute` fait juste au-dessus. *Un énoncé qui nomme mal l'acteur fait
+ * chercher une fonction au mauvais endroit.*
+ *
+ * ── UNE SEULE FOIS, ET C'EST LE SERVEUR QUI LE DIT ──────────────────────────
+ * Un second envoi est refusé `TRANSITION_NOT_ALLOWED`, comme un envoi sur un
+ * deal qui n'est plus `DISPUTED`. L'app **reflète** `canRespond`, elle ne
+ * recalcule rien : le délai de réponse est un paramètre de plateforme
+ * (`dispute.responseDelayHours`, D62) qu'un client ne peut pas connaître.
+ *
+ * Les photos sont **déjà en ligne** : elles montent chez ImageKit à la sélection
+ * (`uploadDisputePhoto`, dossier `/deals/dispute` — le même que le site, « deux
+ * dossiers pour la même preuve rendraient une moitié des réservations illisible
+ * selon le front qui les a créées »). Seules leurs URL voyagent ici (D42).
+ */
+export type MaVersionInput = {
+  /** Déjà trimée et longue d'au moins 50 caractères (le serveur re-vérifie). */
+  statement: string;
+  photoUrls: string[];
+};
+
+export type MaVersionResult = {
+  bookingId: string;
+  ticketNumber: string;
+  respondedAt: string;
+};
+
+export function deposerMaVersion(dealId: string, input: MaVersionInput): Promise<MaVersionResult> {
+  return apiFetch<MaVersionResult>(`/deals/${dealId}/dispute/statement`, {
+    method: 'POST',
+    body: { statement: input.statement, photoUrls: input.photoUrls },
+  });
+}

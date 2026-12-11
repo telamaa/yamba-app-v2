@@ -59,6 +59,7 @@ import {
   type Jalon,
 } from '@/lib/jalons';
 import { demandeDeLApi, peut, type DemandeDeLaListe } from '@/lib/mes-demandes';
+import { etatDeMaVersion } from '@/lib/report-form';
 import { useActivite } from '@/lib/activite-context';
 import { intlTagFor } from '@/lib/number-format';
 import { formatMoneyFromCents } from '@/lib/pricing-example';
@@ -248,6 +249,15 @@ function DemandeContent() {
     return details.length > 0 ? details : t('detail.placeFree');
   };
 
+  /**
+   * R24.6 / D280 — l'état de ma version, décidé par une règle pure et testée.
+   *
+   * **Nommé `etatDuLitige` et pas `etat` : ce fichier a DÉJÀ un `etat`**, celui
+   * du chargement de la page. Le typecheck l'a dit à la seconde — *un nom
+   * générique dans un fichier de 600 lignes finit par désigner deux choses.*
+   */
+  const etatDuLitige = etatDeMaVersion(demande.litige);
+
   const quand =
     demande.dateDepart === null
       ? t('noDate')
@@ -330,6 +340,80 @@ function DemandeContent() {
               {t('detail.gainNote')}
             </ThemedText>
           </Section>
+
+          {/* **R24.6 / D280 — LE DOSSIER DE MÉDIATION.**
+
+              Avant ce lot, un Voyageur en litige voyait le mot « litige » et
+              RIEN d'autre : ni de quoi on l'accuse, ni jusqu'à quand il peut
+              répondre, ni ce qui a été décidé. Le serveur servait pourtant tout
+              cela (`CarrierDisputeView`) et le téléphone n'en projetait aucun
+              champ — *un champ servi que le client ne déclare pas est jeté au
+              `JSON.parse`* (D102), rejoué sur un dossier de médiation.
+
+              *Un écran qui annonce un problème et retire les moyens d'agir est
+              pire qu'un écran muet.* Le bloc est ICI, dans le détail, parce que
+              c'est là que la question se pose ; ÉCRIRE sa version est une page
+              (D149) — 50 à 2 000 caractères et cinq photos ne tiennent pas dans
+              une rangée. */}
+          {demande.litige !== null && (
+            <Section titre={t('litige.titre')} theme={theme}>
+              <ThemedText type="smallBold">
+                {t('litige.ticket', { ticket: demande.litige.ticket })}
+              </ThemedText>
+              {/* La CATÉGORIE, jamais le dossier de l'Expéditeur (A68) : le
+                  contrat l'écrit — « never the shipper's file ». */}
+              <ThemedText type="small" themeColor="textSecondary">
+                {demande.litige.categorie.length === 0
+                  ? t('litige.motifInconnu')
+                  : t(`litige.categories.${demande.litige.categorie}`)}
+              </ThemedText>
+
+              {etatDuLitige === 'tranchee' && demande.litige.decision !== null && (
+                <>
+                  <ThemedText type="smallBold">
+                    {t(`litige.issues.${demande.litige.decision.issue}`)}
+                  </ThemedText>
+                  {/* Le motif est ÉCRIT par l'arbitre, et le contrat dit qu'il
+                      est lu par les DEUX parties. On le montre tel quel. */}
+                  {demande.litige.decision.motif.length > 0 && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {demande.litige.decision.motif}
+                    </ThemedText>
+                  )}
+                </>
+              )}
+
+              {etatDuLitige === 'envoyee' && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('litige.envoyee')}
+                </ThemedText>
+              )}
+
+              {etatDuLitige === 'plusLeTemps' && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('litige.plusLeTemps')}
+                </ThemedText>
+              )}
+
+              {etatDuLitige === 'aEcrire' && (
+                <>
+                  {/* L'ÉCHÉANCE VIENT DU SERVEUR. On ne la calcule pas : le
+                      délai est un paramètre de plateforme (D62), et une app qui
+                      recopierait « 72 h » ne saurait jamais qu'il a changé. */}
+                  {demande.litige.echeance !== null && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('litige.echeance', { quand: formatDayMonth(new Date(demande.litige.echeance), locale) })}
+                    </ThemedText>
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/deal/${demande.id}/ma-version`)}>
+                    <ThemedText type="linkPrimary">{t('litige.donnerMaVersion')}</ThemedText>
+                  </Pressable>
+                </>
+              )}
+            </Section>
+          )}
 
           {/* D117 — la porte vers le fil. Elle n'apparaît QUE si une
               conversation existe : un fil naît à l'acceptation (D61), donc

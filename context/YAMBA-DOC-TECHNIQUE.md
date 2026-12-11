@@ -45527,3 +45527,170 @@ deux nombres.
 | défauts de mon propre code trouvés avant la PR | **4** (règle sudo recopiée, 6ᵉ copie d'une phrase de refus, 2 détecteurs rouges sur du code juste) |
 | défaut du SITE nommé, non corrigé | **1** (« demain » au lieu de `nextAt`) |
 | batterie | typecheck **11/11** · tests mobile **177/177** · i18n miroir parfait |
+
+---
+
+# D280 — Donner sa version dans un litige, et la vue qui manquait (R24.6) — 11/12/2026
+
+## Ce que ce lot livre
+
+Deux choses, et la seconde n'était pas demandée :
+
+1. **« Donner ma version »** — un écran poussé depuis le détail du deal, qui dépose la version du
+   Voyageur dans un litige ouvert (`POST /deals/:id/dispute/statement`) : un récit de 50 à
+   2 000 caractères et jusqu'à cinq photos.
+2. **Le bloc du dossier de médiation**, dans le détail du deal : numéro de ticket, catégorie,
+   échéance de réponse, état de ma version, et **la décision** quand elle est prise.
+
+## L'énoncé du backlog nommait le mauvais acteur
+
+R24.6 disait : « un Voyageur **ou un Expéditeur** en litige ne peut pas s'expliquer depuis son
+téléphone. »
+
+| qui | comment il s'explique | le téléphone savait-il le faire ? |
+|---|---|---|
+| Expéditeur | **en ouvrant** le litige (`POST /deals/:id/dispute`, description + photos) | **oui**, depuis `shipment/[id]/report.tsx` |
+| Voyageur | en **répondant** (`POST …/dispute/statement`) | **non**, zéro appel |
+
+Le service refuse `CARRIER_ONLY` (403) à quiconque n'est pas le Voyageur. *Un point de backlog
+qui nomme mal l'acteur fait chercher une fonction au mauvais endroit* — et c'est le même défaut
+que D275, où j'avais inventé une règle métier à l'envers : **on lit le serveur avant d'écrire le
+besoin.** L'énoncé est corrigé dans le backlog, barré plutôt qu'effacé.
+
+## Le trou était plus large que le formulaire manquant
+
+Le serveur sert `dispute` (`CarrierDisputeView`) depuis C-PR2 : **sept champs**, dont le délai et
+la décision. `mes-demandes.ts` en projetait **zéro** — il connaissait le statut `DISPUTED` et
+s'arrêtait là.
+
+> *Un écran qui annonce un problème et retire les moyens d'agir est pire qu'un écran muet.*
+
+C'est le défaut de **D102** — *un champ servi que le client ne déclare pas est jeté au
+`JSON.parse`* — rejoué sur un dossier de médiation. **Le formulaire manquant n'en était que le
+symptôme** : l'écrire sans projeter la vue aurait donné un écran qui laisse écrire sans dire à
+quelle question.
+
+Le champ est **requis** dans le type (`litige: LitigeDuVoyageur | null`), pas optionnel : un
+champ optionnel se laisse oublier par un écran. Le typecheck a immédiatement rougi sur un jeu
+d'essai incomplet, ce qui est le comportement voulu.
+
+## Ce que le Voyageur ne voit pas, et ce n'est pas un oubli
+
+Le contrat l'écrit : « *never the shipper's file* » (A68). Il voit la **catégorie**, jamais le
+récit ni les photos de l'autre partie. Une fiche lit la fonction de projection et interdit
+`description`, `photoUrls`, `shipperStatement`, `desiredOutcome` — *une restriction de
+confidentialité qui n'est tenue que par l'attention finit par céder à une ligne de confort.*
+
+## Zéro nouvelle copie, et le détail compte
+
+Tout ce dont le lot avait besoin existait :
+
+| ce qu'il fallait | où ça vivait déjà |
+|---|---|
+| les trois bornes (50 / 2 000 / 5 photos) | `lib/report-form.ts`, alignées sur le contrat |
+| le compteur de caractères | `describeDescription` (qui **trime** avant de mesurer, parce que le contrat trime) |
+| l'étagère de photos | `usePhotos` + `PhotoShelf` + `lib/photos.ts` |
+| le téléversement | `uploadDisputePhoto` → **le dossier ImageKit du site** (`/deals/dispute`) |
+| la table des refus | `reportFailureKey` |
+
+`reportFailureKey` gagne **une ligne** : `CARRIER_ONLY` → `conflict`, le symétrique du
+`SHIPPER_ONLY` déjà présent. *Deux phrases pour un seul sens, c'est une divergence qui attend son
+heure.*
+
+**Défaut du site nommé, non corrigé ici** : `DisputeStatementCard.tsx` redéclare
+`MIN_LENGTH = 50`, `MAX_LENGTH = 2000`, `MAX_PHOTOS = 5` en **littéraux locaux** alors que le
+contrat les exporte. Deuxième copie, alignée par rien — **le mobile aurait été la troisième**. Une
+fiche *constate* cette copie : le jour où le site importera le contrat, elle rougira et la dette
+se supprimera.
+
+## Ce que cet écran ne décide pas
+
+Deux choses, et c'est la même règle :
+
+- **le droit de répondre** vient de `canRespond`, servi. Le contrat l'écrit : « *the front
+  reflects, never decides* » ;
+- **le délai** n'est pas recopié. C'est un **paramètre de plateforme**
+  (`dispute.responseDelayHours`, D62) : *recopier un délai réglable côté client, c'est inventer
+  une seconde vérité qui ne saura jamais qu'elle a changé.* Une fiche interdit le nombre `72`
+  dans les trois fichiers du lot, et vérifie que le serveur le lit bien dans ses paramètres.
+
+Conséquence de forme : **aucune horloge n'est lue** — ni dans la projection, ni dans la règle
+d'état, ni dans l'écran. L'échéance est **affichée** telle que servie.
+
+## Cinq états, et l'ordre est la règle
+
+```
+pasDeLitige → aEcrire → envoyee
+                ↘ plusLeTemps     (tous → tranchee)
+```
+
+`etatDeMaVersion` les teste dans cet ordre : `pasDeLitige`, puis `tranchee`, puis `envoyee`, puis
+`aEcrire`/`plusLeTemps`. Deux décisions s'y cachent :
+
+- **`envoyee` AVANT `plusLeTemps`** : une version déposée reste déposée, même l'échéance
+  franchie. Sans cet ordre, un Voyageur qui a répondu lirait « le délai est passé », c'est-à-dire
+  qu'on lui dirait **qu'il n'a pas parlé** ;
+- **`tranchee` en premier des états terminaux** : une décision rend le reste sans objet.
+
+*Un cas particulier placé après le cas général n'est jamais atteint* (la leçon de D279, rejouée).
+Une fiche épingle l'ORDRE dans le fichier, pas seulement les résultats.
+
+Et une chaîne vide n'est pas une date : `repondueLe === ''` — que la base peut porter sur une
+donnée ancienne — ferait dire « ta version est enregistrée » à quelqu'un qui n'a rien écrit.
+
+## La décision entre dans le lot, parce qu'elle clôt la même histoire
+
+Le contrat dit de `reason` : « *read by BOTH parties* ». Trois champs servis, aucun calcul :
+l'issue, le motif écrit par l'arbitre, la date. *Un écran qui laisse écrire sa version et ne
+montre jamais la décision fait parler dans le vide* — et sans elle, l'état « on ne peut plus
+répondre » est muet, ce qui est exactement le défaut des quatre états de D156.
+
+Une issue inconnue ne devient **pas** une décision inventée : `decisionDuServeur` rend `null`
+plutôt qu'une issue que l'écran ne saurait pas nommer (D83).
+
+## Deux défauts de mon propre code, dont un que le typecheck a attrapé en une seconde
+
+**① `const etat` existait déjà** dans `deal/[id]/index.tsx` — l'état de chargement de la page. Le
+typecheck a dit « Cannot redeclare block-scoped variable » immédiatement. Renommé en
+`etatDuLitige`. *Un nom générique dans un fichier de 600 lignes finit par désigner deux choses.*
+
+**② Un `as never` dans un jeu d'essai cachait la vraie forme du type.** Ma fixture de photo
+écrivait `enVol` et `echec` ; `PhotoLocale` porte `uploading` et `errorCode`. Le cast a fait taire
+le compilateur **exactement là où il avait raison** : le test passait au code de production un
+objet qu'il ne verra jamais, et aurait pu rester vert sur une règle fausse.
+
+> *Un cast dans un jeu d'essai cache précisément l'écart que la fiche existe pour attraper.*
+
+## Un pluriel ICU qui parse et rend faux
+
+J'avais écrit `(minimum #min)`. Dans un `plural`, **`#` EST le nombre** : le rendu disait
+« minimum 50min ». Et `scripts/check-i18n-messages.mjs` **PARSE** les messages — il ne les REND
+pas. *Un contrôle qui vérifie la forme ne dit rien du résultat*, et ce message faux passait la CI.
+
+**La fiche ne rend pas le message, et c'est assumé.** `intl-messageformat` est installé mais
+publié en ESM, et ce harnais n'exempte de transformation qu'**un** paquet
+(`@expo-google-fonts`), « volontairement nommé plutôt que couvert par un motif large ». L'exempter
+lui et sa chaîne `@formatjs/*` élargirait une frontière décidée pour tout le dépôt au bénéfice
+d'une fiche. *On ne grossit pas le harnais pour une règle : on vise la règle.* Ce qui est visé est
+donc la **classe de défaut** — un `#` suivi d'une lettre, et un second argument qui doit porter
+ses accolades.
+
+## Une fiche existante a fait son travail
+
+`mes-demandes.spec.ts` compare la projection **exhaustivement** (`toEqual` sur tous les champs) :
+elle a rougi au premier champ ajouté. *Un `toEqual` partiel ne dit jamais qu'un champ est
+apparu* — c'est pour cela qu'il est exhaustif.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **53** → mobile **4 047 → 4 100** (177 → **178 suites**) |
+| dont la fiche du lot | **50** ; les **3** autres sont des balayages EXISTANTS |
+| contre-essais | **18**, chacun rouge sur la ou les fiches visées |
+| champs enfin projetés | **7** (le dossier de médiation, servi depuis C-PR2 et jamais lu) |
+| nouvelles copies de règle | **0** — `reportFailureKey` gagne **une** ligne |
+| lignes serveur | **0** — la route, la vue, le délai et les refus existaient |
+| défauts de mon propre code trouvés avant la PR | **3** (nom déjà pris, `as never` masquant, pluriel cassé) |
+| défaut du SITE nommé, non corrigé | **1** (les trois bornes recopiées en littéraux) |
+| batterie | typecheck **11/11** · tests mobile **178/178** · i18n miroir parfait |

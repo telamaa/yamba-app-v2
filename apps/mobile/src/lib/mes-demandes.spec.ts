@@ -96,6 +96,11 @@ describe('① la projection ne fait pas confiance à la base', () => {
       valeurDeclareeCents: 12_000,
       photosDeclarees: [],
       lieuDeRemise: null,
+      // R24.6 / D280 — le dossier de médiation, projeté depuis ce lot. **Cette
+      // comparaison EXHAUSTIVE a rougi au premier champ ajouté**, et c'est
+      // exactement pourquoi elle est exhaustive : *un `toEqual` partiel ne dit
+      // jamais qu'un champ est apparu.*
+      litige: null,
       gainCents: 4500,
       devise: 'EUR',
       expireLe: '2026-11-28T10:00:00.000Z',

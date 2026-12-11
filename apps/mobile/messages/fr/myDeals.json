@@ -111,5 +111,69 @@
   },
   "filterLabel": "Filtrer les demandes",
   "sectionWithCount": "{section} ({count, number})",
-  "sectionEmpty": "Rien dans cette section."
+  "sectionEmpty": "Rien dans cette section.",
+  "litige": {
+    "titre": "Litige en cours",
+    "ticket": "Dossier {ticket}",
+    "motifInconnu": "Motif non communiqué.",
+    "categories": {
+      "NOT_DELIVERED": "L'Expéditeur déclare que le colis n'a jamais été livré.",
+      "CONTENT_MISSING": "L'Expéditeur déclare un contenu manquant ou différent.",
+      "DAMAGED": "L'Expéditeur déclare un colis ou un contenu endommagé.",
+      "SIGNIFICANT_DELAY": "L'Expéditeur déclare un délai largement dépassé.",
+      "RECIPIENT_ISSUE": "L'Expéditeur déclare un problème à la remise.",
+      "OTHER": "L'Expéditeur déclare un autre problème."
+    },
+    "echeance": "Tu peux donner ta version jusqu'au {quand}.",
+    "donnerMaVersion": "Donner ma version",
+    "envoyee": "Ta version est enregistrée. Yamba tranchera au vu des deux récits.",
+    "plusLeTemps": "Le délai de réponse est passé : Yamba peut trancher sans ta version.",
+    "issues": {
+      "REJECTED": "Décision : le litige est écarté, ton versement est maintenu.",
+      "PARTIAL_REFUND": "Décision : un remboursement partiel a été accordé à l'Expéditeur.",
+      "FULL_REFUND": "Décision : l'Expéditeur a été remboursé en totalité."
+    }
+  },
+  "version": {
+    "titre": "Ma version",
+    "retour": "Retour",
+    "intro": "Raconte ce qui s'est passé. Yamba tranche au vu des deux récits, et le tien n'est lu que par l'équipe de médiation.",
+    "aide": "Tu ne peux l'envoyer qu'une fois : prends le temps de tout écrire.",
+    "champTitre": "Ce qui s'est passé",
+    "champExemple": "Dates, lieux, échanges, état du colis à la remise…",
+    "champOk": "{count} caractères.",
+    "champManque": "{count, plural, one {Encore # caractère (minimum {min}).} other {Encore # caractères (minimum {min}).}}",
+    "champPlein": "Limite atteinte ({max} caractères).",
+    "photosTitre": "Tes preuves",
+    "photosAide": "Photos de la remise, du colis, d'un échange. Jusqu'à {max} photos, {maxMb} Mo chacune.",
+    "photosEnVol": "Envoi…",
+    "photos": {
+      "add": "Ajouter une photo",
+      "camera": "Prendre une photo",
+      "library": "Choisir une photo",
+      "cancel": "Annuler",
+      "remove": "Retirer cette photo",
+      "retry": "Réessayer",
+      "errors": {
+        "INVALID_TYPE": "Format non accepté — JPEG, PNG, HEIC ou WebP.",
+        "TOO_LARGE": "Photo trop lourde ({maxMb} Mo maximum).",
+        "FAILED": "Envoi échoué. Touche la photo pour réessayer."
+      },
+      "permissionTitle": "Accès aux photos refusé",
+      "permissionBody": "Autorise l'accès aux photos dans les réglages du téléphone pour joindre une preuve.",
+      "cameraDeniedTitle": "Appareil photo refusé",
+      "cameraDeniedBody": "Autorise l'appareil photo dans les réglages du téléphone, ou choisis une photo déjà prise."
+    },
+    "envoyer": "Envoyer ma version",
+    "envoiEnCours": "Envoi…",
+    "envoyeeTitre": "Ta version est enregistrée",
+    "envoyeeCorps": "Elle rejoint le dossier {ticket}. Yamba tranchera au vu des deux récits.",
+    "retourAuDeal": "Revenir au deal",
+    "erreurs": {
+      "conflict": "Ce litige a changé entre-temps : ta version ne peut plus être déposée. Reviens au deal pour voir où il en est.",
+      "categoryRefused": "Ce litige n'accepte plus de version.",
+      "validation": "Ta version a été refusée : vérifie la longueur du texte.",
+      "generic": "L'envoi n'a pas abouti. Réessaie dans un instant."
+    }
+  }
 }

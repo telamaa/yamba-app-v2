@@ -568,7 +568,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > recette) ; ② `associatedDomains` + `assetlinks.json` ; ③ un build de développement EAS ;
   > ④ alors seulement le choix d'une bibliothèque, et une passe `npm ci --dry-run`. C'est un
   > **chantier**, pas un lot d'écran — et le Mac de travail ne peut pas bâtir iOS localement.
-- R24.5 🟡 **PR OUVERTE (D279)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+- R24.5 ✅ **LIVRÉ (D279, #632)** — **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
   **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
   droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
   offrir le seul des deux droits qu'on ne peut pas reprendre.*
@@ -622,7 +622,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🟡 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D63 — **mais avec le défaut ⑤ ci-dessus** |
   > | Backend | ✅ rien à faire : route, contenu, plafond et `nextAt` existaient |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#632 fusionnée** |
   > | Tests | ✅ 52 fiches (46 du lot + 6 ramassées par des balayages existants) · typecheck 11/11 · `npm ci --dry-run` exit 0 |
   > | Reste à faire | la **recette** : préparer le fichier, l'enregistrer dans Fichiers, puis redemander tout de suite pour voir le délai réel |
   >
@@ -656,11 +656,83 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > fiche dépouille, l'autre cassait une chaîne au lieu de déplacer une rangée. *Un contre-essai
   > qui ne reproduit pas le défaut qu'il prétend injecter teste la fiche sur autre chose.*
   > Réécrits, les deux rougissent sur la bonne fiche.
-- R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
-  Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
-  se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
-  être entendu.
-- R24.8 🟡 **PR OUVERTE (D278)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
+- R24.6 🟡 **PR OUVERTE (D280)** — **Donner sa version dans un litige** — `POST /deals/:id/dispute/statement`.
+  ~~Un Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone.~~
+  **ÉNONCÉ CORRIGÉ LE 11/12, APRÈS LECTURE DU SERVEUR.** Cette route est réservée au
+  **VOYAGEUR** (`CARRIER_ONLY`, 403) : l'Expéditeur, lui, s'explique **en ouvrant** le litige
+  (`POST /deals/:id/dispute`, avec sa description et ses photos), et **le téléphone sait déjà le
+  faire** depuis `shipment/[id]/report.tsx`. *Un point de backlog qui nomme mal l'acteur fait
+  chercher une fonction au mauvais endroit.* Ce qui reste vrai, et c'est l'essentiel :
+  l'arbitrage se fait sur ce qu'écrivent les deux parties, donc **ne pas pouvoir écrire, c'est
+  être arbitré sans être entendu**.
+  > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et le trou est plus large que le
+  > formulaire annoncé.
+  >
+  > **① LE VOYAGEUR NE VOIT RIEN DU LITIGE, PAS SEULEMENT RIEN POUR RÉPONDRE.** Le serveur sert
+  > un objet `dispute` (`CarrierDisputeView`) avec le **numéro de ticket**, la **catégorie**, le
+  > **délai de réponse** (`responseDeadlineAt` = ouverture + 72 h), `canRespond`, `respondedAt`
+  > et la **décision**. Le mobile en projette **zéro champ** : `mes-demandes.ts` connaît le
+  > statut `DISPUTED` et s'arrête là. *Un écran qui affiche « litige » sans dire de quoi, ni
+  > jusqu'à quand, ni ce qui a été décidé, annonce un problème et retire les moyens d'agir.*
+  > Le formulaire manquant est le symptôme ; l'absence de projection est la cause.
+  >
+  > **② TOUT CE QU'IL FAUT EXISTE DÉJÀ CÔTÉ MOBILE, SAUF L'APPEL.** `report-form.ts` (pur) porte
+  > **les trois mêmes nombres** que le contrat (`50` / `2000` / `5 photos`) avec
+  > `describeDescription`, la gestion des photos et `reportFailureKey` ; `uploadDisputePhoto`
+  > téléverse déjà **dans le dossier ImageKit du site** (`/deals/dispute`). Le lot réutilise, il
+  > ne recopie pas : *une source de vérité que l'on n'importe pas est un commentaire* (D110).
+  >
+  > **③ DÉFAUT DU SITE NOMMÉ, NON CORRIGÉ ICI** : `DisputeStatementCard.tsx` redéclare
+  > `MIN_LENGTH = 50`, `MAX_LENGTH = 2000`, `MAX_PHOTOS = 5` en **littéraux locaux**, alors que
+  > le contrat les exporte (`DISPUTE_MIN_DESCRIPTION_LENGTH`…). Deuxième copie, alignée par
+  > rien. Lot de site.
+  >
+  > **④ LA VERSION SE DÉPOSE UNE SEULE FOIS, et c'est le SERVEUR qui le dit.** `canRespond` est
+  > servi (« DISPUTED, no statement yet — *the front reflects, never decides* ») et un second
+  > envoi est refusé `TRANSITION_NOT_ALLOWED`. L'écran reflète, il ne recalcule pas.
+  >
+  > **⑤ LA DÉCISION EST LUE PAR LES DEUX PARTIES, et elle entre dans ce lot.** Le contrat dit
+  > de `reason` : « *read by BOTH parties* ». *Un écran qui laisse écrire sa version et ne montre
+  > jamais la décision fait parler dans le vide.*
+  >
+  > **LIVRÉ le 11/12/2026 (D280), PR ouverte.** Deux choses, et la seconde n'était pas demandée :
+  > l'écran `deal/[id]/ma-version.tsx` (récit de 50 à 2 000 caractères + 5 photos), **et le bloc
+  > du dossier de médiation dans le détail du deal** — ticket, catégorie, échéance, état de ma
+  > version, décision. mobile **4 047 → 4 100 fiches (178 suites)**, **18 contre-essais**,
+  > **zéro ligne serveur**, **zéro nouvelle copie de règle**.
+  >
+  > | | |
+  > |---|---|
+  > | iOS | 🟡 livré, **non vu en recette** |
+  > | Android | 🟡 livré, **non vu en recette** |
+  > | Web | ✅ existait depuis C-PR2 (D55) — **avec le défaut ③ ci-dessus** |
+  > | Backend | ✅ rien à faire : route, vue servie, délai réglable et refus existaient |
+  > | PR | 🟡 **ouverte** |
+  > | Tests | ✅ 53 fiches (50 du lot + 3 ramassées par des balayages existants) · typecheck 11/11 |
+  > | Reste à faire | la **recette** : il faut un deal EN LITIGE côté Voyageur (`seed-deals.ts` puis ouvrir un litige côté Expéditeur) |
+  >
+  > **TROIS DÉFAUTS DE MON PROPRE CODE, trouvés avant la PR.** ① `const etat` existait déjà dans
+  > `deal/[id]/index.tsx` (l'état de chargement) — le typecheck l'a dit en une seconde ; renommé
+  > `etatDuLitige`, parce qu'*un nom générique dans un fichier de 600 lignes finit par désigner
+  > deux choses*. ② **Un `as never` dans un jeu d'essai cachait la vraie forme du type** : ma
+  > fixture de photo écrivait `enVol`/`echec` là où `PhotoLocale` porte `uploading`/`errorCode`,
+  > et le cast a fait taire le compilateur **exactement là où il avait raison**. *Un cast dans un
+  > jeu d'essai cache précisément l'écart que la fiche existe pour attraper.* ③ **Un pluriel ICU
+  > qui PARSE et rend faux** : `(minimum #min)` rendait « minimum 50min », parce que dans un
+  > `plural` le `#` EST le nombre — et le contrôle i18n de la CI *parse* les messages, il ne les
+  > *rend* pas.
+  >
+  > **ET LA FICHE NE REND PAS LE MESSAGE, C'EST ÉCRIT.** `intl-messageformat` est installé mais
+  > publié en ESM, et le harnais du mobile n'exempte de transformation qu'**un** paquet
+  > (`@expo-google-fonts`, « volontairement nommé plutôt que couvert par un motif large »).
+  > *On ne grossit pas le harnais pour une règle : on vise la règle* — donc la classe de défaut
+  > (`#` suivi d'une lettre, accolades obligatoires sur un second argument). **Limite nommée, pas
+  > tue.**
+  >
+  > **UNE FICHE EXIGE UN DÉFAUT DU SITE, délibérément** : elle constate les trois littéraux de
+  > `DisputeStatementCard.tsx`. Le jour où le site importera le contrat, elle rougira et la dette
+  > se supprimera avec elle. *Une dette comptée se rembourse ; une dette promise s'oublie.*
+- R24.8 ✅ **LIVRÉ (D278, #631)** — **Renommer une clé d'accès** — `PATCH /auth/me/passkeys/:id`.
   **CE TROU MANQUAIT À R24, et c'est un défaut de mon recensement, pas un oubli de lecture.**
   Le détecteur comparait des **gabarits de chemin sans le VERBE** : le mobile appelant
   `DELETE /auth/me/passkeys/:id`, le gabarit `/auth/me/passkeys/:p` comptait comme atteint — et
@@ -682,8 +754,8 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   >
   > | | |
   > |---|---|
-  > | iOS | 🟡 livré, **non vu en recette** |
-  > | Android | 🟡 livré, **non vu en recette** |
+  > | iOS | 🔵 livré, **non vu en recette** |
+  > | Android | 🔵 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
   > | Backend | ✅ rien à faire : route, contrat et refus existaient |
   > | PR | 🟡 **ouverte** |
@@ -924,7 +996,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
 | **R22** la porte du Voyageur | 🔵 | 🔵 | ➖ | ✅ | **D275** | ✅ **4 gardes** · mobile **3 908 → 3 912** | **CORRECTION D'UNE RÈGLE QUE J'AVAIS INVENTÉE À L'ENVERS.** D274 1F bloquait la publication pour un non-Voyageur ; la règle est qu'**on publie librement et qu'on devient Voyageur à l'acceptation du premier deal** — et elle existait déjà : gate **D31** du serveur, code **au contrat**, traité par le site. **R22.1 ✅** le verrou est retiré du seuil (6 lignes). **R22.2 ✅**, et c'était le vrai trou : le `catch` de l'acceptation était NU, donc ce refus arrivait en « échec » sans issue — il ouvre maintenant la porte, avec « Plus tard » et la mention que la demande reste en attente. **R22.3 ✅** tout le reste de D274 est gardé. **R22.4 📝** *avant de décider où va une porte, on cherche si le serveur en a déjà une.* **🔵 À VOIR** : publier sans espace Voyageur doit MARCHER, et accepter un deal doit demander le parcours — **sur un vrai fournisseur de paiement**, le gate étant sauté avec `fake` |
 | **R23** enquêter sur un e-mail | ➖ | ➖ | 🔴 | 🔴 | — | — | **DEMANDÉ le 11/12** après « mon mail de connexion n'est pas parti » : la réponse a demandé de lire **Mailpit depuis un terminal**, ce qui n'existe pas en production. **Déjà présent** : les `EmailDelivery` par membre (D79), par deal, par état, et les webhooks qui les mettent à jour. **Manque** — **R23.1** les e-mails d'AUTHENTIFICATION n'écrivent aucune `EmailDelivery` (seul notification-service en crée, depuis un `eventId` d'outbox) : **28 e-mails sur 42 sont invisibles**. **R23.2** un échec d'auth ne laisse qu'un `console.error` — la confidentialité d'ANO-API-08 est à GARDER, mais *ne rien révéler à l'appelant n'oblige pas à ne rien garder*. **R23.3** rien ne montre ce qui a été envoyé (objet, langue) — ⚖️ arbitrage : ni corps, ni OTP, ni code de livraison en base. **R23.4** `memberAuthEvent` existe et **aucun écran admin ne le lit** (*servi, écrit, et sans porte*). **R23.5 ⚖️** une page « E-mails » au back-office, sous `exports.personal` et journalisée. Web/Backend 🔴, mobile ➖ (back-office de bureau) |
-| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2), **D278** (R24.8), **D279** (R24.5) | ✅ **131 fiches** · mobile **3 912 → 4 047** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3 ⛔ BLOQUÉ** enrôler une clé d'accès et **R24.4 ⛔ BLOQUÉ** se connecter par clé — **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code (pas de bibliothèque WebAuthn pour React Native, pas de build de développement, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP) · **R24.5 🟡 LIVRÉ (D279)** — emporter ses données : un fichier remis TEL QUEL et passé à la feuille de partage du système, 18 rubriques nommées depuis le contrat, et le plafond de 24 h qui reste au serveur · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **HUITIÈME TROU TROUVÉ APRÈS COUP : R24.8 🟡 renommer une clé d'accès (D278)** — mon détecteur comparait des **gabarits de chemin SANS LE VERBE**, donc `DELETE` sur une route faisait passer `PATCH` pour couvert. *Les sept trous de la v1 restent vrais ; ce qui n'est pas prouvé, c'est qu'ils soient les SEULS* — un recensement par (verbe, chemin) joué par la CI est un lot à part. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
+| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | **D276** (R24.1), **D277** (R24.2), **D278** (R24.8), **D279** (R24.5), **D280** (R24.6) | ✅ **184 fiches** · mobile **3 912 → 4 100** | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1 ✅ LIVRÉ (D276)** — zéro nouvelle copie, et un module en double supprimé · **R24.2 ✅ LIVRÉ (D277)** — quatre appels, aucune fenêtre sudo inventée, et une règle extraite avec sa leçon · **R24.3 ⛔ BLOQUÉ** enrôler une clé d'accès et **R24.4 ⛔ BLOQUÉ** se connecter par clé — **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code (pas de bibliothèque WebAuthn pour React Native, pas de build de développement, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP) · **R24.5 🟡 LIVRÉ (D279)** — emporter ses données : un fichier remis TEL QUEL et passé à la feuille de partage du système, 18 rubriques nommées depuis le contrat, et le plafond de 24 h qui reste au serveur · **R24.6 🟡 LIVRÉ (D280)** — donner sa version dans un litige, **et le dossier de médiation enfin PROJETÉ** : sept champs servis depuis C-PR2 que le mobile jetait au `JSON.parse` · **R24.7** changer son adresse e-mail. **HUITIÈME TROU TROUVÉ APRÈS COUP : R24.8 🟡 renommer une clé d'accès (D278)** — mon détecteur comparait des **gabarits de chemin SANS LE VERBE**, donc `DELETE` sur une route faisait passer `PATCH` pour couvert. *Les sept trous de la v1 restent vrais ; ce qui n'est pas prouvé, c'est qu'ils soient les SEULS* — un recensement par (verbe, chemin) joué par la CI est un lot à part. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -1190,3 +1262,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D277 (R24.2) | **Mes appareils connectés existent en natif.** Trois choses à garder. **①** *Un front qui durcit une règle que le serveur a délibérément assouplie invente une règle* : les trois révocations ne demandent pas de fenêtre sudo — fermer une session n'ouvre rien, et faire attendre un code à quelqu'un d'inquiet serait le contraire du but. Une fiche LIT les trois corps de fonction plutôt que de le supposer. **②** **Quatrième extraction de la journée faite au signal « j'allais copier »** (après `ChampTexte`, `corpsDuProfil` et la règle sudo) : `etatDeLaPage` sort de `clefs-dacces.ts`. Et *ce que l'extraction sauve n'est pas le code — quatre lignes — mais les vingt lignes de leçon attachées*, trouvée à l'écran le 02/12 : « rien » et « on ne sait pas » ne sont pas le même « rien ». **③** Le plancher d'un balayage a attrapé DEUX de mes erreurs d'affilée (0 puis 5 champs au lieu de 7) : une indentation visée au lieu d'un usage, et une ancre de fin non unique coupant au premier homonyme. *Sans le plancher, la fiche était verte sur zéro champ vérifié.* |
 | 2026-12-11 | D278 (R24.8) | **Renommer une clé d'accès existe en natif — et le trou venait de mon propre recensement.** Trois choses à garder. **①** *Un faux négatif est pire qu'un trou, parce qu'il rassure* : le détecteur R24 comparait des gabarits de CHEMIN sans le verbe, donc `DELETE /auth/me/passkeys/:id` faisait passer `PATCH` pour couvert. Un trou non recensé laisse une question ouverte ; un trou recensé comme couvert la ferme. **②** *Un schéma de validation est une documentation, pas un comportement — la question n'est pas « que dit le contrat ? » mais « QUI l'applique ? ».* Le contrat porte `name: min(1).max(60)`, mais le contrôleur est légataire : il refuse le nom blanc et **tronque** silencieusement à 60. Mon premier jet refusait au-delà de 60, et *un client qui refuse ce que le serveur accepte invente une règle, et personne ne saura laquelle des deux a raison*. Le plafond est donc tenu **structurellement par le champ de saisie**. **③** *On vise un usage, jamais une orthographe* — **huitième fois ce mois-ci**, et la première où le piège était dans la fiche écrite pour énoncer la règle : le détecteur CQS interdisait un `=` et rougissait sur le `>=` de `length >= NOM_LONGUEUR_MINIMALE`, c'est-à-dire sur du code juste. **Et une phrase d'aide vraie la veille est devenue fausse en silence** : « Touche une clé pour la retirer » — `tsc` ne lit pas une chaîne, et le contrôle i18n compare FR et EN entre eux, donc deux phrases périmées symétriques passent. |
 | 2026-12-11 | D279 (R24.5) | **Emporter ses données existe en natif — et des deux droits RGPD, l'app n'offrait que l'irréversible.** Quatre choses à garder. **①** *Une dépendance qu'on installe sans savoir si la plateforme de recette la charge est du code qu'on écrit sans pouvoir le voir* : les deux modules ont été vérifiés dans `bundledNativeModules.json` **et** dans leur doc avant la première ligne — c'est ce qui distingue ce lot de R24.3/R24.4. **②** `npx expo install` a fait **deux choses non demandées** : un plugin de configuration (une extension de partage iOS, pour *recevoir* — retirée) et une **copie nichée d'un module natif** (le piège A47 ; quatre tentatives avant `deduped`). *On lit ce qu'un installeur a FAIT, pas ce qu'il a dit.* **③** *Un export est une pièce : on la transmet, on ne la recompose pas* — d'où un mode texte **dans** le client existant, et pas un second client. **④** **J'ai écrit la troisième version de la règle sudo, le lendemain du lot qui en fusionnait deux, et c'est un balayage qui l'a dit** : il a rougi sur le cinquième écran, c'est-à-dire au moment où j'aggravais la dette. *Une dette nommée qui ne compte rien n'est qu'un regret écrit.* |
+| 2026-12-11 | D280 (R24.6) | **Donner sa version dans un litige — et le trou était plus large que le formulaire.** Quatre choses à garder. **①** **L'énoncé du backlog nommait le mauvais acteur** : il annonçait « un Voyageur ou un Expéditeur », la route est `CARRIER_ONLY` et l'Expéditeur s'explique en OUVRANT le litige. *Un point de backlog qui nomme mal l'acteur fait chercher une fonction au mauvais endroit* — même défaut que D275 : **on lit le serveur avant d'écrire le besoin**, et on BARRE l'énoncé faux au lieu de l'effacer. **②** *Quand un lot ressemble à « il manque un bouton », chercher ce que le serveur sert déjà et que personne ne lit* : `CarrierDisputeView` servait **sept champs** depuis C-PR2 et `mes-demandes.ts` n'en projetait aucun — D102 rejoué sur un dossier de médiation. Le formulaire était le symptôme. **③** **Un `as never` dans un jeu d'essai cache précisément l'écart que la fiche existe pour attraper** : ma fixture écrivait `enVol`/`echec` au lieu de `uploading`/`errorCode`, et le cast a fait taire le compilateur là où il avait raison. Le remède est de TYPER le jeu d'essai. **④** *Un contrôle qui vérifie la forme ne dit rien du résultat* : `(minimum #min)` parse et rend « minimum 50min », parce que dans un `plural` le `#` est le nombre. Et le choix de ne pas rendre le message dans la fiche est ÉCRIT, plutôt que d'élargir la seule exemption de transformation du harnais — *on ne grossit pas le harnais pour une règle : on vise la règle.* |
