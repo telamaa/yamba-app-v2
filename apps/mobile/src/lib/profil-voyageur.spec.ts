@@ -32,7 +32,7 @@ import {
   estUneVille,
   etapeDeReprise,
   fautesDuProfil,
-  gesteDuSeuilDePublication,
+  gesteDuParcoursVoyageur,
   onboardingTermine,
   profilEnvoyable,
   type BrouillonDeProfil,
@@ -40,6 +40,11 @@ import {
 
 const RACINE = resolve(__dirname, '../../../..');
 const lire = (c: string): string => readFileSync(join(RACINE, c), 'utf-8');
+/** Le texte sans ses commentaires : ils CITENT les noms qu'on interdit —
+ *  mon propre en-tête nomme `gesteDuSeuilDePublication` pour expliquer qu'il
+ *  a disparu. *On vise un usage, jamais une orthographe.* */
+const nu = (t: string): string =>
+  t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^[ \t]*\/\/.*$/gm, ' ');
 
 /** Un brouillon complet et valide — chaque essai n'en change qu'UN champ. */
 const BON: BrouillonDeProfil = {
@@ -185,30 +190,94 @@ describe('l’étape de reprise se lit sur le serveur', () => {
   });
 });
 
-/* ══ Le geste du seuil de publication ════════════════════════════════════ */
+/* ══ Où en est ce membre dans son parcours ═══════════════════════════════ */
 
-describe('le seuil de publication propose le bon geste', () => {
+describe('le parcours Voyageur dit où en est le membre', () => {
   it('aucune page Voyageur → commencer', () => {
-    expect(gesteDuSeuilDePublication(null)).toBe('commencer');
-    expect(gesteDuSeuilDePublication(undefined)).toBe('commencer');
-    expect(gesteDuSeuilDePublication({})).toBe('commencer');
-    expect(gesteDuSeuilDePublication({ carrierPage: null })).toBe('commencer');
+    expect(gesteDuParcoursVoyageur(null)).toBe('commencer');
+    expect(gesteDuParcoursVoyageur(undefined)).toBe('commencer');
+    expect(gesteDuParcoursVoyageur({})).toBe('commencer');
+    expect(gesteDuParcoursVoyageur({ carrierPage: null })).toBe('commencer');
   });
 
   it('une page commencée et non finie → REPRENDRE, et c’est le cas qu’on oublie', () => {
     // Proposer « commencer » à qui a déjà rempli son profil lui fait croire
     // qu'il a tout perdu.
-    expect(gesteDuSeuilDePublication({ carrierPage: { onboardingStep: 'PROFILE' } })).toBe('reprendre');
-    expect(gesteDuSeuilDePublication({ carrierPage: { onboardingStep: 'STRIPE' } })).toBe('reprendre');
+    expect(gesteDuParcoursVoyageur({ carrierPage: { onboardingStep: 'PROFILE' } })).toBe('reprendre');
+    expect(gesteDuParcoursVoyageur({ carrierPage: { onboardingStep: 'STRIPE' } })).toBe('reprendre');
     expect(
-      gesteDuSeuilDePublication({ carrierPage: { onboardingStep: 'COMPLETE', stripeChargesEnabled: false } })
+      gesteDuParcoursVoyageur({ carrierPage: { onboardingStep: 'COMPLETE', stripeChargesEnabled: false } })
     ).toBe('reprendre');
   });
 
-  it('terminée → publier', () => {
+  it('terminée → termine, et le nom ne désigne plus l’action d’un appelant', () => {
+    // D275 — la valeur s'appelait `publier`, du nom de l'action du seul écran
+    // qui la lisait. *Un nom de valeur ne doit pas nommer l'action d'un seul
+    // appelant* : les Paramètres, eux, n'ont rien à publier.
     expect(
-      gesteDuSeuilDePublication({ carrierPage: { onboardingStep: 'COMPLETE', stripeChargesEnabled: true } })
-    ).toBe('publier');
+      gesteDuParcoursVoyageur({ carrierPage: { onboardingStep: 'COMPLETE', stripeChargesEnabled: true } })
+    ).toBe('termine');
+  });
+});
+
+/* ══ D275 — LA PORTE EST À L'ACCEPTATION, PAS À LA PUBLICATION ═══════════ */
+
+describe('on publie LIBREMENT, et le parcours s’impose à l’acceptation', () => {
+  /**
+   * **CE QUE CETTE SECTION EXISTE POUR EMPÊCHER EST UNE FAUTE QUE J'AI COMMISE.**
+   *
+   * D274 1F avait posé un verrou sur le seuil de publication, par raisonnement
+   * de produit. La règle est l'inverse — l'utilisateur l'a tranché le même jour :
+   * on publie librement, et le parcours devient obligatoire **à l'acceptation du
+   * premier deal**, parce que c'est là que l'argent devient réel.
+   *
+   * Et la règle existait déjà, **écrite et gardée** : gate D31 du serveur,
+   * `CARRIER_ONBOARDING_REQUIRED`, au contrat et traité par le site. *Avant de
+   * décider où va une porte, on cherche si le serveur en a déjà une.*
+   */
+  it('le seuil de publication NE consulte PLUS le parcours Voyageur', () => {
+    const seuil = nu(lire('apps/mobile/src/app/(tabs)/publish.tsx'));
+    expect(seuil).not.toContain('gesteDuParcoursVoyageur');
+    expect(seuil).not.toContain('gesteDuSeuilDePublication');
+    expect(seuil).not.toContain('/devenir-voyageur');
+    // Et il garde son appel d'origine, pour tout membre connecté.
+    expect(seuil).toContain("router.push('/publish-trip')");
+  });
+
+  it('l’acceptation d’un deal AGIT sur `CARRIER_ONBOARDING_REQUIRED`', () => {
+    // *Un `catch` qui traite tous les refus de la même façon transforme une
+    // consigne en panne* : ce refus arrivait en « échec », sans issue.
+    const deal = nu(lire('apps/mobile/src/app/deal/[id]/index.tsx'));
+    expect(deal).toContain("erreur.code === 'CARRIER_ONBOARDING_REQUIRED'");
+    expect(deal).toContain("router.push('/devenir-voyageur')");
+    // On n'affiche PAS le code au membre : on ouvre la porte (D83).
+    expect(deal).not.toMatch(/Alert\.alert\([^)]*CARRIER_ONBOARDING_REQUIRED/);
+    // Le refus est distingué AVANT le message générique, sinon il ne sert à rien.
+    expect(deal.indexOf("CARRIER_ONBOARDING_REQUIRED")).toBeLessThan(
+      deal.lastIndexOf("t('detail.failed')")
+    );
+  });
+
+  it('ce code est bien celui que le SERVEUR lève, et il est au contrat', () => {
+    // On ne devine pas un code d'erreur : on le lit là où il est levé et là où
+    // il est déclaré. Un code recopié de mémoire est un code qui ne matchera
+    // jamais.
+    const serveur = lire('apps/deal-service/src/services/deal-lifecycle.service.ts');
+    expect(serveur).toContain('CARRIER_ONBOARDING_REQUIRED');
+    const contrat = lire('packages/libs/api-contracts/src/booking/booking-lifecycle.schema.ts');
+    expect(contrat).toContain('"CARRIER_ONBOARDING_REQUIRED"');
+  });
+
+  it('la porte des Paramètres reste, et son aide dit la règle RÉELLE', () => {
+    // Une obligation sans anticipation possible est une mauvaise surprise : on
+    // doit pouvoir s'y préparer AVANT d'avoir un deal à refuser.
+    const reglages = nu(lire('apps/mobile/src/app/parametres.tsx'));
+    expect(reglages).toContain('gesteDuParcoursVoyageur');
+    expect(reglages).toContain("router.push('/devenir-voyageur')");
+    const fr = JSON.parse(lire('apps/mobile/messages/fr/voyageur.json')) as {
+      seuil: { reglagesAide: string };
+    };
+    expect(fr.seuil.reglagesAide).toContain('premier deal');
   });
 });
 

@@ -18572,3 +18572,51 @@ Le site mène à ce parcours depuis six endroits. L'application depuis aucun.
 appliquées que par les clients — le serveur accepte, lui, un nom non vide et une bio d'au plus
 500 caractères. **Cette divergence est nommée au backlog et attend un arbitrage** : la durcir
 refuserait peut-être des profils existants, et ce n'est pas une décision d'outillage.
+
+---
+
+# D275 — On publie librement ; on devient Voyageur pour accepter (R22) — 11/12/2026
+
+## Le besoin, tel que l'utilisateur l'a corrigé
+
+Publier un trajet **n'exige rien**. C'est une intention, et elle n'engage personne. Devenir
+Voyageur devient obligatoire **au moment d'accepter son premier deal**, parce que c'est là
+qu'un paiement est engagé et qu'il faut un compte pour le recevoir.
+
+D274 avait posé l'obligation sur la publication : c'était faux, et corrigé le même jour.
+
+## Les règles
+
+- **RG-R275-1** — Tout membre connecté peut publier un trajet. Aucun espace Voyageur n'est
+  demandé, aucun écran ne le réclame.
+- **RG-R275-2** — **Accepter un deal** exige un profil Voyageur **et** un compte de versement
+  actif. C'est le gate D31, appliqué par le serveur à `POST /deals/:id/accept`, et il est le
+  seul juge.
+- **RG-R275-3** — Un refus pour cette raison n'est **pas une erreur** : c'est une consigne. Le
+  membre reçoit une explication en une phrase et le chemin pour la suivre, jamais « échec ».
+- **RG-R275-4** — La demande de deal **reste en attente** pendant que le membre complète son
+  espace. On le lui dit, sinon il croit la perdre en quittant l'écran.
+- **RG-R275-5** — Le refus peut être **remis à plus tard** : l'alerte a une sortie. Le membre
+  revient à sa demande, qui est toujours là.
+- **RG-R275-6** — Le parcours reste **atteignable à l'avance**, depuis les Réglages, groupe
+  « Argent ». Une obligation qu'on ne peut pas anticiper est une mauvaise surprise.
+- **RG-R275-7** — En développement, avec le fournisseur de paiement factice, le gate est
+  **sauté** : c'est la règle serveur existante, et le téléphone n'y change rien.
+
+## Essais d'acceptation
+
+| essai | attendu |
+|---|---|
+| publier un trajet sans espace Voyageur | le tunnel s'ouvre **normalement** |
+| accepter un deal sans profil Voyageur (fournisseur réel) | une alerte qui EXPLIQUE + « Devenir Voyageur » + « Plus tard » |
+| toucher « Devenir Voyageur » sur cette alerte | le parcours s'ouvre à l'étape atteinte |
+| toucher « Plus tard » | retour à la demande, qui est **toujours en attente** |
+| accepter après avoir complété profil + Stripe | l'acceptation passe |
+| accepter en développement (`PAYMENT_PROVIDER=fake`) | l'acceptation passe sans rien demander |
+| Réglages → Argent, membre non Voyageur | la porte est là, et son aide dit « sinon, à ton premier deal » |
+| Réglages → Argent, Voyageur complet | **aucune** porte : elle ne mène plus nulle part |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée. Le gate D31 existait, le code d'erreur était au contrat, et
+le site le traitait déjà. **Ce lot met le téléphone au niveau de la règle, il ne la crée pas.**
