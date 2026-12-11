@@ -28,19 +28,32 @@
  * ailleurs dans l'app — voir `yamba-symbol.tsx`.
  *
  * LA TAILLE EST ACCORDÉE AU NATIF, et ce n'est pas un réglage libre :
- * `app.json` affiche `splash-icon.png` à 76 px de large, mais ce PNG est
- * dessiné dans un carré de 240 dont le Y n'occupe que ~142 — soit ~45 px de
+ * `app.json` affiche `splash-icon.png` à **120** px de large, mais ce PNG est
+ * dessiné dans un carré de 240 dont le Y n'occupe que ~142 — soit ~71 px de
  * glyphe visible. `yamba-symbol.svg` est cadré SERRÉ (le Y remplit 96 % de
- * sa largeur), donc 47 px ici rendent le même dessin à la même taille.
- * Changer l'un sans l'autre fait sauter le logo à la bascule.
+ * sa largeur), donc **74** px ici rendent le même dessin à la même taille.
+ * Changer l'un sans l'autre fait sauter le logo à la bascule, et une fiche
+ * tient l'écart sous 1 px.
+ *
+ * ── R27 / D285 — POURQUOI 120 ET PLUS 76 ────────────────────────────────────
+ * Vu à l'écran le 11/12 : *« je trouve l'icône trop petite au lancement »*. À
+ * 76 px sur un écran de 390, le symbole occupait **19 %** de la largeur — un
+ * splash se lit à bout de bras, et un logo qui s'excuse ne dit pas qu'une
+ * application démarre. À 120 il en occupe **31 %**, la proportion usuelle d'un
+ * écran de démarrage.
+ *
+ * **Les deux nombres ont été changés ENSEMBLE, et la paire est calculée** :
+ * 120 × (142/240) = 71,0 px de glyphe natif, 74 × (184/192) = 70,9 px côté JS —
+ * **0,08 px d'écart**. *Deux nombres liés par un rapport ne se règlent pas à
+ * l'œil : on calcule, puis une fiche garde le rapport.*
  */
 import { StyleSheet, View, useColorScheme } from 'react-native';
 
 import YambaSymbol from '@/components/yamba-symbol';
 import { Colors } from '@/constants/theme';
 
-/** Voir l'en-tête : la contrepartie exacte de `imageWidth: 76` d'`app.json`. */
-const TAILLE_SYMBOLE = 47;
+/** Voir l'en-tête : la contrepartie exacte de `imageWidth: 120` d'`app.json`. */
+const TAILLE_SYMBOLE = 74;
 
 export function AppSplash() {
   const sombre = useColorScheme() === 'dark';

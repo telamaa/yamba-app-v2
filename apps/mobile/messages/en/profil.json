@@ -20,11 +20,11 @@
     "bioCompteur": "{n}/{max}"
   },
   "identite": {
-    "titre": "Your name",
+    "titre": "Identity",
     "aide": "This is the name the other party in a deal sees, with your last name's initial."
   },
   "lieu": {
-    "titre": "Where you are",
+    "titre": "Location",
     "aide": "Used to situate you for the other party in a deal. Only the city is visible, and only if you allow it in Settings. Clear the country to remove your location."
   },
   "photo": {
@@ -42,7 +42,7 @@
     "echec": "Upload failed. Try again."
   },
   "public": {
-    "titre": "Your public profile",
+    "titre": "Public profile",
     "voir": "See what others see",
     "aide": "What a member sees when they open your page."
   },
@@ -52,12 +52,12 @@
     "lieuIncomplet": "Choose a country AND a city, or clear both."
   },
   "naissance": {
-    "titre": "Your date of birth",
+    "titre": "Date of birth",
     "aide": "It is never shown to other members. Yamba requires a minimum age of {ans}.",
     "retirer": "Remove my date of birth"
   },
   "voyageur": {
-    "titre": "Your Traveler page",
+    "titre": "Bio",
     "aide": "Your display name and introduction appear on your public page, for Shippers looking at your trips."
   },
   "visibilite": {

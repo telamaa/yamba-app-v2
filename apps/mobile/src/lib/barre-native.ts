@@ -26,7 +26,7 @@ import {
   ICONE_BARRE_AU_REPOS,
   LIBELLE_BARRE_ACTIF,
   MANGUE,
-  MANGUE_SOMBRE,
+  MANGUE_SELECTION,
 } from '@/lib/couleurs';
 
 /**
@@ -240,19 +240,28 @@ export const COULEURS_DE_BARRE = {
  * | | surface | couleur | contraste |
  * |---|---|---|---|
  * | Android | la pastille mangue | `ENCRE_SUR_MANGUE` | **8,13:1** |
- * | iOS clair | le fond de la barre | `MANGUE_SOMBRE` | **3,31:1** |
+ * | iOS clair | le fond de la barre | `MANGUE_SELECTION` | **7,05:1** |
  * | iOS sombre | le fond de la barre | `MANGUE` | **7,95:1** |
  *
  * Le mangue PUR est gardé en sombre et refusé en clair (2,14:1) : *une seule
- * couleur ne peut pas servir deux fonds opposés* — la leçon de D109 bis, qui
- * l'avait déjà tranchée pour le libellé.
+ * couleur ne peut pas servir deux fonds opposés* — la leçon de D109 bis.
  *
- * ── POURQUOI PAS LA MÊME COULEUR QUE LE LIBELLÉ ─────────────────────────────
- * Le libellé actif reste noir/blanc (`libelleActif`) et **ce n'est pas une
- * incohérence** : une icône est un composant d'interface (seuil **3:1**), un
- * libellé de 10 pt est du TEXTE (seuil **4,5:1**), et `MANGUE_SOMBRE` ne rend
- * que 3,31:1 sur blanc. *Deux seuils différents donnent deux jetons différents ;
- * les unifier casserait celui des deux qui est le plus exigeant.*
+ * ── R28 / D285 — LE LIBELLÉ PARTAGE DÉSORMAIS CE JETON, ET LE COMMENTAIRE
+ *    QUI DISAIT LE CONTRAIRE EST CORRIGÉ ICI ────────────────────────────────
+ * Ce paragraphe affirmait : *« le libellé actif reste noir/blanc, et ce n'est
+ * pas une incohérence : deux seuils différents donnent deux jetons
+ * différents »*. Le raisonnement était juste **pour `MANGUE_SOMBRE`**, qui ne
+ * rend que 3,31:1 sur blanc et échoue au seuil du texte.
+ *
+ * Le retour de recette du 11/12 (*« changer également la couleur des
+ * libellés »*) a conduit à chercher un mangue qui satisfasse **les deux**
+ * seuils à la fois — et il existe : `MANGUE_SELECTION` (#804D00) rend 7,05:1,
+ * donc au-dessus du 4,5:1 du texte comme du 3:1 d'un composant. **Un seul jeton
+ * suffit**, et deux mangues différents à deux millimètres d'écart auraient fait
+ * deux sélections au lieu d'une.
+ *
+ * *Un commentaire qui explique un refus doit être relu quand le refus tombe :
+ * sinon il défend une décision qui n'existe plus.*
  *
  * Exposée par une fonction SANS valeur par défaut, comme ses deux voisines :
  * *un appelant ne peut pas oublier de choisir sa branche s'il n'a pas accès aux
@@ -260,7 +269,12 @@ export const COULEURS_DE_BARRE = {
  */
 export function icôneActive(plateforme: 'ios' | 'android', sombre: boolean): string {
   if (plateforme === 'android') return COULEURS_DE_BARRE.encreSurPastille;
-  return sombre ? MANGUE : MANGUE_SOMBRE;
+  /* R28 / D285 — `MANGUE_SELECTION` et non `MANGUE_SOMBRE` : **le libellé actif
+     devient mangue lui aussi**, et deux mangues à deux millimètres d'écart ne
+     feraient pas une sélection mais deux. Le jeton unique est calculé sur le
+     seuil le plus exigeant des TROIS contraintes — dont celle qu'une fiche
+     existante a rappelée : le libellé actif doit battre l'icône au REPOS. */
+  return sombre ? MANGUE : MANGUE_SELECTION;
 }
 
 /**

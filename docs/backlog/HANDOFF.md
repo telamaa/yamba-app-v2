@@ -6,9 +6,10 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 11/12/2026 (11)** — **tout est fusionné jusqu'à #635** (`84b696b8`,
-D248 → **D282**). **UNE PR attend ta fusion** : **R25.4 → R25.6** (trois retours de recette sur
-« Gérer », D283).
+**Dernière mise à jour : 11/12/2026 (12)** — **tout est fusionné jusqu'à #636** (`8b9ef295`,
+D248 → **D283**). **DEUX PR attendent ta fusion** : **#637** (R26 → R28 — libellés du Profil,
+icône du lancement, libellés de la barre · D284/D285) et **#638** (R29 — le bloc « Ce que tu peux
+envoyer » replié après trois lignes · D286).
 
 > **LA PILE TOURNE, pour la recette.** Les six services et le site tournaient déjà depuis 17 h et
 > sont à jour (aucun lot depuis n'a touché un service) ; **Metro a été redémarré avec `--clear`**,
@@ -52,11 +53,11 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **84b696b8** — D248 → **D282** (#635) |
-| PR ouvertes | **1** : **R25.4 → R25.6** (D283 — retours de recette). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
-| Branches | **3** distantes : `dev`, `main`, `fix/r25-1-geste-du-proprietaire` |
+| `dev` | **8b9ef295** — D248 → **D283** (#636) |
+| PR ouvertes | **2** : **#637** (R26 → R28, D284/D285) et **#638** (R29, D286). **#638 est postérieure et conflituera donc quand #637 sera fusionnée** — c'est la cascade connue, et elle se recouse (§ 10 bis). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — payé **sept fois** sur R19, puis six de plus les 10-11/12 ; l'outil de recousue vit dans le scratchpad de session et les trois dernières sont passées **sans intervention manuelle** (§ 10 bis) |
+| Branches | **5** distantes : `dev`, `main`, `fix/r26-libelles-du-profil` (#637), `fix/r29-familles-en-accordeon` (#638), et **`fix/r25-1-geste-du-proprietaire`, dont la PR #636 est FUSIONNÉE** — la branche survit parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` la nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
-| Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) |
+| Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
