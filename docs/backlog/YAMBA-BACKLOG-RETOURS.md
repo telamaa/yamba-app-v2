@@ -1318,6 +1318,84 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > écrit avant d'être compté est faux une fois sur deux ; on compte la liste, on ne lit pas le
 > total* (D164).
 
+## R29 — Le bloc « Ce que tu peux envoyer » déborde (11/12/2026, recette)
+
+> Verbatim : *« sur la page de détail d'un trajet, bloc Ce que tu peux envoyer, laisser afficher
+> les 3 premières lignes et mettre les autres dans dans l'accordéon (Voir plus) »*, puis
+> *« pas voir plus, plutôt "Aficher les x(nbre) autres" »*
+
+- R29.1 🔵 **LIVRÉ (D286, #638)** — **Trois lignes restent, le reste se replie**, derrière
+  « Afficher les X autres ».
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « TROIS LIGNES » NE SE COMPTE PAS, ÇA SE MESURE.** Les familles ne sont pas des lignes :
+> ce sont des **pastilles en flux** (`flexWrap`), de largeurs très différentes (« Documents &
+> papiers » contre « Accessoires & divers »). Le nombre qui tient sur une ligne dépend de la
+> largeur de l'écran, de la **langue** et de la taille de police choisie par le membre (Dynamic
+> Type). *« Trois lignes » n'est donc pas « six pastilles »* : ce serait juste sur un iPhone 15 en
+> français, faux sur un SE, faux en anglais, faux pour qui grossit ses textes. Chaque pastille dit
+> donc **où elle s'est posée** (`onLayout`) et une règle pure regroupe par ordonnée — la démarche
+> de D103 (encarts mesurés) et de D110 (gouttières comptées) : *un nombre qui dépend de l'écran se
+> demande à l'écran.*
+>
+> **② LE LIBELLÉ DIT COMBIEN, et la correction en recette l'a amélioré.** La première demande
+> disait « (Voir plus) », la seconde « Afficher les x(nbre) autres ». La seconde est meilleure :
+> *« voir plus » ne dit pas s'il reste une ligne ou dix, donc il ne permet pas de décider si l'on
+> veut l'ouvrir.*
+>
+> **③ ON NE REPLIE PAS UNE SEULE PASTILLE** : l'accordéon coûterait plus de place qu'il n'en
+> économise. *Un accordéon vide est un bouton qui ne mène à rien.*
+>
+> **④ LA LIMITE, ÉCRITE** : le pli arrive APRÈS la première passe de mise en page, donc les
+> pastilles sont toutes visibles le temps d'une image. *Montrer moins avant de savoir ferait sauter
+> le bloc à la mesure* — on préfère un pli qui se referme à une liste qui s'ouvre.
+>
+> **LIVRÉ.** mobile **4 180 → 4 197 fiches (181 suites)**, **12 contre-essais** — dont un qui a
+> révélé du **code mort** : mon garde `if (mesures.length === 0)` ne changeait rien, puisque sans
+> mesure il n'y a aucune ligne et que la boucle ne tourne pas. *Un garde qui répète ce que
+> l'algorithme fait déjà n'est pas une précaution, c'est une ligne de plus à lire.* Retiré, et la
+> fiche qui éprouve ce cas prouve désormais que le comportement SORT de l'algorithme.
+>
+> **ET UN DE MES CAS DE TEST ÉTAIT MAL CONSTRUIT** : celui qui devait prouver que l'ordre reçu est
+> conservé portait trois lignes seulement — donc rien à replier — et j'attendais un pli. *Un cas
+> de test qui mélange deux propriétés n'en éprouve aucune.* Refait avec quatre lignes en désordre,
+> il éprouve bien les deux.
+
+## R31 — La carte de compte promet une page et ouvre l'autre (11/12/2026, trouvé en vérifiant)
+
+> **Ce point n'est pas un retour : il a été trouvé en VÉRIFIANT un chemin de recette**, pendant la
+> résolution des conflits de #638. J'allais écrire « Profil (avatar → Profil) » dans le tableau 🔵 ;
+> en le lisant dans `parametres.tsx`, le chemin s'est révélé autre — et le défaut est apparu.
+>
+> *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
+> voit pas.* C'est la deuxième fois dans la même session : quatre chemins devinés, trois faux.
+
+- R31.1 🟡 **À FAIRE** — **Le nom accessible de la carte de compte annonce « voir mon profil
+  public », et le geste ouvre l'écran d'ÉDITION.** `parametres.tsx` passe
+  `action={t('parametres.carteAction')}` — *« voir mon profil public »* — tandis que
+  `onPressAction` pousse `/profil`. **D178 lot 2b a changé la destination et laissé le nom**, son
+  propre commentaire expliquant pourquoi la destination devait changer (*« une page qui montre ce
+  qu'on est, là où on venait changer ce qu'on est »*).
+
+> **POURQUOI C'EST PLUS GRAVE QUE ÇA N'EN A L'AIR, et pourquoi ce n'est pas qu'un libellé.**
+> `action` n'est **pas** du texte visible : `carte-de-compte.tsx` ne s'en sert que pour
+> `accessibilityLabel`. Le défaut est donc **invisible à l'œil et audible au lecteur d'écran** :
+> un membre voyant touche la carte et découvre l'écran de modification, ce qui est le
+> comportement voulu ; un membre aveugle s'entend promettre sa fiche publique.
+>
+> *Un défaut qui ne se voit que par la voix ne se trouve pas en regardant* — et une recette faite
+> à l'œil ne l'aurait jamais levé.
+>
+> **LA CLASSE DE DÉFAUT, ELLE, SE BALAIE** : un nom accessible qui promet une destination doit
+> dire CELLE QU'ON ATTEINT. Le lot devra donc compter les `accessibilityLabel` qui nomment une
+> action et les confronter à la navigation du même composant, plutôt que corriger cette chaîne —
+> *corriger une occurrence d'une classe de défaut, c'est s'engager à la retrouver.*
+>
+> ⚠️ **Hors du périmètre de #638 (R29), délibérément.** *Un périmètre qu'on élargit en cours de
+> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là est une résolution de
+> conflit, pas un lot de produit.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
@@ -1364,6 +1442,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R26** libellés du Profil | **avatar (en tête) → Réglages → toucher la CARTE DE COMPTE en haut** (prénom, nom, e-mail) | **Identité · Date de naissance · Localisation · Bio**, plus aucun possessif — et *« Ta page voyageur »* est devenue **Bio** |
 | **R27** l'icône du lancement | **fermer l'app complètement, puis la rouvrir** | le symbole occupe **31 %** de la largeur, contre 19 % avant. ⚠️ **ne se voit qu'au démarrage à froid** : un retour depuis l'arrière-plan ne rejoue pas l'écran de chargement |
 | **R28** libellé actif de la barre | **barre d'onglets**, en thème **clair ET sombre** | le libellé de l'onglet courant est **mangue**, comme son icône, et les deux partagent un seul jeton |
+| **R29** le bloc « Ce que tu peux envoyer » | **fiche d'un trajet qui accepte BEAUCOUP de familles** (huit, pour voir le pli) | trois lignes, puis **« Afficher les X autres »** — et le compte **s'ajuste** si l'on tourne l'écran ou si l'on grossit les textes. ⚠️ sur un trajet à trois familles il n'y a **pas de bouton**, et c'est correct |
 | **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 

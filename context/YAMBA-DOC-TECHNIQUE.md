@@ -46307,6 +46307,115 @@ source avant de chercher* — et on vérifie en plus que le récit est **à jour
 
 ---
 
+# D286 — « Les trois premières lignes », mesurées (R29) — 11/12/2026
+
+## Ce que ce lot livre
+
+Sur la fiche d'un trajet, le bloc **« Ce que tu peux envoyer »** garde ses **trois premières
+lignes** de pastilles ; les autres se replient derrière **« Afficher les X autres »**.
+
+Vu à l'écran : huit familles acceptées remplissent **quatre** lignes, et le prix — l'information
+qu'on vient chercher — se retrouve poussé hors de l'écran.
+
+## Le piège : traduire « trois lignes » en un nombre
+
+Les familles ne sont pas des lignes, ce sont des **pastilles en flux** (`flexWrap`) de largeurs
+très différentes :
+
+| ce dont dépend « combien tient sur une ligne » | |
+|---|---|
+| la largeur de l'écran | un SE n'en porte pas autant qu'un Pro Max |
+| la **langue** | « Alimentaire sec & scellé » contre « Dry sealed food » |
+| la taille de police du membre | Dynamic Type change tout |
+
+Un `slice(0, 6)` aurait été juste sur un iPhone 15 en français et **faux partout ailleurs**.
+
+> *Un nombre qui dépend de l'écran se demande à l'écran.*
+
+Chaque pastille dit donc **où elle s'est posée** (`onLayout`), et une règle **pure** regroupe par
+ordonnée. C'est la démarche de D103 (les encarts mesurés plutôt que devinés) et de D110 (les
+gouttières comptées plutôt que relues).
+
+## Une tolérance de 4 points, et ce n'est pas du confort
+
+`onLayout` rend des flottants. Deux pastilles d'une même ligne diffèrent de quelques centièmes —
+davantage si l'une porte une majuscule accentuée ou un chiffre de surcharge. **Sans tolérance,
+chaque pastille serait sa propre ligne** et le pli tomberait à trois pastilles au lieu de trois
+lignes.
+
+4 pt séparent sûrement deux lignes (la plus petite pastille fait 22 pt de haut) sans jamais
+scinder une ligne réelle. Une fiche tient les deux bornes : `> 1` et `< 22`.
+
+## Le libellé dit combien — et c'est la deuxième version de la demande
+
+| version | libellé |
+|---|---|
+| première demande | « (Voir plus) » |
+| **correction en recette** | **« Afficher les X autres »** |
+
+La seconde est meilleure, et pour une raison qui se dit : *« voir plus » ne dit pas s'il reste une
+ligne ou dix, donc il ne permet pas de décider si l'on veut l'ouvrir.*
+
+Le pluriel est un `plural` ICU avec le `#` **détaché** du texte — le défaut de D280, où
+`(minimum #min)` rendait « minimum 50min ». Une fiche l'interdit.
+
+## Deux garde-fous qui tiennent l'écran, pas la règle
+
+**① On ne replie pas une seule pastille.** L'accordéon coûterait plus de place qu'il n'en
+économise : *un accordéon vide est un bouton qui ne mène à rien.*
+
+**② La mesure ne se réécrit pas à l'identique.** `onLayout` repasse à chaque rotation et à chaque
+changement de police ; poser un état identique à chaque passe ferait **boucler le rendu**. *Une
+lecture qui écrit la même valeur n'est pas inoffensive : elle réveille tout l'arbre.*
+
+## La limite, écrite plutôt que tue
+
+Le pli arrive **après** la première passe de mise en page : au tout premier rendu du bloc, les
+huit pastilles sont visibles le temps d'une image.
+
+> *Montrer moins avant de savoir ferait sauter le bloc à la mesure* — on préfère un pli qui se
+> referme à une liste qui s'ouvre.
+
+## Un contre-essai a révélé du code mort
+
+Mon premier jet commençait par :
+
+```ts
+if (mesures.length === 0) return { visibles: [], repliees: [] };
+```
+
+Le contre-essai « avant mesure, tout est replié » l'a retiré — et **aucune fiche n'a rougi**. En
+lisant : sans mesure il n'y a aucune ligne, la boucle ne tourne pas, et le résultat est déjà vide.
+
+> *Un garde qui répète ce que l'algorithme fait déjà n'est pas une précaution, c'est une ligne de
+> plus à lire.*
+
+Retiré. Et la fiche qui éprouve ce cas vaut mieux que lui : elle prouve désormais que le
+comportement **sort de l'algorithme** au lieu d'un cas particulier.
+
+## Et un de mes cas de test était mal construit
+
+Celui qui devait prouver que l'ordre reçu est conservé portait **trois** lignes — donc rien à
+replier — et j'attendais un pli.
+
+> *Un cas de test qui mélange deux propriétés n'en éprouve aucune.*
+
+Refait avec **quatre** lignes reçues en désordre, il éprouve les deux à la fois : `c` reste avant
+`a` (l'ordre reçu), et la quatrième ligne se replie (le pli par lignes).
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches ajoutées | **17** → mobile **4 180 → 4 197** (181 suites) |
+| contre-essais | **12**, dont **1** qui a révélé du code mort |
+| cas de test refaits | **1** (il mélangeait deux propriétés) |
+| nombres de pastilles codés en dur | **0** — une fiche l'interdit |
+| lignes serveur | **0** |
+| batterie | typecheck **11/11** · tests **181/181** · i18n miroir parfait |
+
+---
+
 # D287 — Le site jette ce que le serveur lui dit (R30.1 → R30.4) — 11/12/2026
 
 ## Le lot en une phrase
