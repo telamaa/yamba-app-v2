@@ -18356,3 +18356,54 @@ envoyer un à quelqu'un.
 **Aucun e-mail existant n'est modifié.** Un outil est ajouté, et un emplacement de contenu
 devient disponible. La migration des douze gabarits **n'est pas faite** : elle change un rendu,
 et le rendu se regarde. L'outil pour le faire existe désormais.
+
+---
+
+# D271 — Ce que les e-mails disent, et dans quelle langue (R19.6 / R19.7) — 10/12/2026
+
+## Le besoin
+
+Un e-mail est la seule partie de Yamba qui arrive **hors de l'app**, dans une boîte où elle
+côtoie tout le reste. Son vocabulaire doit être celui du produit, et chaque membre doit le
+recevoir **dans sa langue**.
+
+## Ce que la mesure a trouvé
+
+**46 chaînes françaises disaient « email »** au lieu de « e-mail » — la règle est pourtant
+écrite depuis longtemps. Les six dictionnaires étaient touchés, chacun un peu.
+
+> *Une règle de gouvernance gardée par personne se défait un mot à la fois.*
+
+Le reste de R19.7 était **tenu** : les six dictionnaires ont exactement les mêmes clés en
+français et en anglais, aucune clé technique visible, aucune variable non remplacée.
+
+## Les règles
+
+| n° | règle | ce qu'elle protège |
+|---|---|---|
+| **RG-271-1** | « e-mail » en français, « email » en anglais. | La terminologie du produit, posée en gouvernance. |
+| **RG-271-2** | Chaque e-mail existe dans **toutes** les langues, clé pour clé. | Une entrée ajoutée d'un seul côté enverrait l'autre langue dans le vide. |
+| **RG-271-3** | Le rôle s'appelle **« Voyageur » / « Traveler »**, jamais un identifiant de code. | A144 : `becomeYamber` n'est pas un mot du produit. |
+| **RG-271-4** | Aucune clé de traduction, aucune variable non remplacée, aucun `undefined`. | Ce sont les quatre formes que R19.7 nomme. |
+
+## Tests d'acceptation
+
+| | on fait | on doit voir |
+|---|---|---|
+| 1 | lire n'importe quel e-mail français | « e-mail », jamais « email » |
+| 2 | lire sa version anglaise | « email », jamais « e-mail » |
+| 3 | ajouter un e-mail dans une seule langue | **la CI rougit** |
+| 4 | chercher un identifiant de code dans un texte | aucun |
+
+## Ce que ce lot ne change pas
+
+Aucun sens, aucune règle métier : **un trait d'union**, 46 fois. Et aucune règle de
+tutoiement n'est automatisée — voir ci-dessous.
+
+## Ce qu'on a refusé d'automatiser, et pourquoi
+
+Le premier détecteur traquait le vouvoiement par le mot « vous » et signalait « jusqu'à ce que
+**vous** ayez noté tous les deux » — un *vous* **pluriel**, parfaitement correct en tutoiement.
+
+La règle a été **retirée de la fiche**, pas affaiblie. *Le tutoiement se relit, il ne se grep
+pas* — et le dire vaut mieux que de prétendre le garder.

@@ -23,7 +23,7 @@ const fr: TripEmailDictionary = {
       greeting: `Bonjour ${p.firstName},`,
       paragraphs: [`Nous avons vérifié le billet de ton trajet ${p.route}. Le badge « billet vérifié » est maintenant visible par les Expéditeurs : c'est un vrai plus pour tes réservations.`],
       cta: { label: "Voir mon trajet", url: p.tripUrl },
-      reason: "Tu reçois cet email parce qu'un document de ton trajet Yamba a été examiné.",
+      reason: "Tu reçois cet e-mail parce qu'un document de ton trajet Yamba a été examiné.",
     },
   }),
   ticketRejected: (p) => ({
@@ -34,7 +34,7 @@ const fr: TripEmailDictionary = {
       greeting: `Bonjour ${p.firstName},`,
       paragraphs: [`Nous n'avons pas pu valider le billet de ton trajet ${p.route} : ${p.reasonLabel}.`, "Ton trajet reste en ligne. Tu peux déposer un nouveau document depuis la page du trajet."],
       cta: { label: "Déposer un autre billet", url: p.tripUrl },
-      reason: "Tu reçois cet email parce qu'un document de ton trajet Yamba a été examiné.",
+      reason: "Tu reçois cet e-mail parce qu'un document de ton trajet Yamba a été examiné.",
       footnotes: [`Une question ? ${p.supportEmail}`],
     },
   }),
@@ -47,7 +47,7 @@ const fr: TripEmailDictionary = {
       paragraphs: [`Ton trajet ${p.route} n'apparaît plus dans la recherche ni sur sa page publique : il fait l'objet d'un examen par notre équipe (informations du trajet, justificatifs ou signalement).`, "Les réservations déjà acceptées continuent normalement. Ce n'est pas une annulation, et le trajet peut être rétabli."],
       notice: { tone: "warning", text: `Pour en discuter, écris-nous à ${p.supportEmail}.` },
       cta: { label: "Voir mon trajet", url: p.tripUrl }, // ANO-ADM-18 — le lien vers son trajet manquait (l'URL était calculée, jamais servie)
-      reason: "Tu reçois cet email parce qu'une décision a été prise sur un de tes trajets Yamba.",
+      reason: "Tu reçois cet e-mail parce qu'une décision a été prise sur un de tes trajets Yamba.",
     },
   }),
   tripUnhidden: (p) => ({
@@ -58,7 +58,7 @@ const fr: TripEmailDictionary = {
       greeting: `Bonjour ${p.firstName},`,
       paragraphs: [`Ton trajet ${p.route} est de nouveau visible dans la recherche et sur sa page publique.`],
       cta: { label: "Voir mon trajet", url: p.tripUrl },
-      reason: "Tu reçois cet email parce qu'une décision a été prise sur un de tes trajets Yamba.",
+      reason: "Tu reçois cet e-mail parce qu'une décision a été prise sur un de tes trajets Yamba.",
     },
   }),
 };
