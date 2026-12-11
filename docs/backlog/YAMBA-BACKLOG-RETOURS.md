@@ -744,7 +744,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > qu'on s'apprête à retirer. *Un écran qui sait retirer et pas corriger force à retirer pour
   > corriger.*
   >
-  > **LIVRÉ le 11/12/2026 (D278), PR ouverte.** Un menu système sur la rangée (Renommer /
+  > **LIVRÉ le 11/12/2026 (D278), #631 FUSIONNÉE.** Un menu système sur la rangée (Renommer /
   > Retirer / Annuler, qui NOMME la clé), un champ déjà rempli du nom actuel, un compteur
   > `n/60`, **aucun code demandé** — le serveur n'en demande pas pour renommer, et le client
   > reflète cette asymétrie au lieu de la deviner. mobile **3 962 → 3 995 fiches (176 suites,
@@ -758,7 +758,7 @@ ET par concept en français — sept des vingt-deux premiers étaient encore des
   > | Android | 🔵 livré, **non vu en recette** |
   > | Web | ✅ existait depuis D156 (`passkeys.api.ts`) |
   > | Backend | ✅ rien à faire : route, contrat et refus existaient |
-  > | PR | 🟡 **ouverte** |
+  > | PR | ✅ **#631 fusionnée** |
   > | Tests | ✅ 33 fiches + 10 contre-essais · typecheck 11/11 · 176 suites vertes après fusion |
   > | Reste à faire | la **recette** : toucher une clé, renommer, vérifier qu'aucun code n'est demandé |
   >
@@ -989,13 +989,13 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > ligne comme pour la création »* · *« Dans le processus de création ou de mise à jour, il faut un
 > bouton pour quitter pour éviter de revenir sur tous les écrans pour quitter »*
 
-- R25.4 🟡 **PR OUVERTE (D283)** — **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
+- R25.4 🔵 **LIVRÉ (D283, #636)** — **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
   disparaît** — et il était la CAUSE du texte vertical.
-- R25.5 🟡 **PR OUVERTE (D283)** — **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
+- R25.5 🔵 **LIVRÉ (D283, #636)** — **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
   « Ton trajet est en ligne ».
-- R25.6 🟡 **PR OUVERTE (D283)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
+- R25.6 🔵 **LIVRÉ (D283, #636)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
   quitter pour éviter de revenir sur tous les écrans »*.
-- R25.7 🟡 **PR OUVERTE (D283 bis)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
+- R25.7 🔵 **LIVRÉ (D283 bis, #636)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
   — *« conserver l'alignement à droite mais longueur plus petite, à l'image du bouton Continuer de
   la création »*. **Mon premier jet lui donnait `flex: 1`** « puisqu'il est seul dans la rangée »,
   alors que **D203 est écrite dix lignes plus bas dans ce même fichier** : *« la LARGEUR
@@ -1056,7 +1056,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > fois, en silence, et sans deuxième chance.* La confirmation dit donc ce qui se passe — le trajet
 > n'est **pas** publié, ou n'est **pas** modifié — et où le reprendre.
 
-> **LIVRÉ le 11/12/2026 (D283), PR ouverte.** mobile **4 180 → 4 201 fiches (180 suites)**,
+> **LIVRÉ le 11/12/2026 (D283), #636 FUSIONNÉE.** mobile **4 180 → 4 201 fiches (180 suites)**,
 > **18 contre-essais**, **zéro ligne serveur**.
 >
 > | | |
@@ -1065,7 +1065,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🟡 livré, **non vu en recette** |
 > | Web | ➖ hors sujet : les trois retours portent sur des écrans natifs |
 > | Backend | ✅ rien à faire |
-> | PR | 🟡 **ouverte** |
+> | PR | ✅ **#636 fusionnée** |
 > | Tests | ✅ 21 fiches + 18 contre-essais · typecheck 11/11 |
 > | Reste à faire | la **recette** : la croix à chaque étape, les deux phrases de sortie, et « Trajet mis à jour » après une modification |
 >
@@ -1108,18 +1108,18 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > la perd — à l'affichage, à la frappe, ou dans un commentaire. *Un client qui jette ce que le
 > serveur lui dit est pire qu'un client mal informé : il INVENTE à la place.*
 
-- R30.1 🔵 **LIVRÉ (D287)** — **Le refus d'export dit « demain », le serveur dit QUAND.**
+- R30.1 🔵 **LIVRÉ (D287, #639)** — **Le refus d'export dit « demain », le serveur dit QUAND.**
   `dashboard.copy.ts:186` affiche *« Un seul export par 24 heures : tu pourras en redemander un
   demain »*, alors que `privacy.controller.ts:85` sert `details.nextAt` (un instant ISO, 24 h
   après le DERNIER export). Le téléphone le lit depuis D279 (`delaiAvant`, arrondi vers le haut).
-- R30.2 🔵 **LIVRÉ (D287)** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
+- R30.2 🔵 **LIVRÉ (D287, #639)** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
   changement d'adresse. `account.controller.ts:221` rend `{ ok, email, revokedSessions }` ;
   `account.api.ts:34` type la réponse `Promise<{ email: string }>`. Vingt lignes plus haut,
   `changePassword` le déclare ET l'affiche (`Security.tsx:71`).
-- R30.3 🔵 **LIVRÉ (D287)** — **Un commentaire du serveur invente une durée qui n'existe pas** :
+- R30.3 🔵 **LIVRÉ (D287, #639)** — **Un commentaire du serveur invente une durée qui n'existe pas** :
   `account.controller.ts:193` explique que `expiresInMinutes` vaut **30 min** et le distingue des
   **10 min** du code. Or `EMAIL_CHANGE_TTL_MINUTES = 10` : les deux durées sont la MÊME.
-- R30.4 🔵 **LIVRÉ (D287)** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
+- R30.4 🔵 **LIVRÉ (D287, #639)** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
   **exporté, éprouvé et importé ailleurs**. `refus-de-l-api.ts` exporte `lireLeCodeDErreur`, avec
   ses fiches, utilisée par deux écrans d'authentification ; `PrivacySection.tsx:248` a écrit
   `codeDe` quand même — **vingt lignes au-dessus du commentaire qui raconte la suppression de
@@ -1178,7 +1178,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | ➖ hors sujet |
 > | Web | 🔵 livré, **non vu en recette** |
 > | Backend | ✅ un commentaire corrigé, aucun comportement changé |
-> | PR | 🟡 **ouverte** |
+> | PR | 🟡 **#639 ouverte** |
 > | Tests | ✅ 55 fiches + 21 contre-essais · typecheck 11/11 · auth-service 934 vertes |
 > | Reste à faire | la **recette** : deux exports de suite (le second doit annoncer des HEURES), et un changement d'adresse avec un autre appareil connecté |
 >
