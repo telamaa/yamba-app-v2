@@ -371,6 +371,60 @@ de simples **redirections** (vers `/carrier/onboarding` et `/search`) ; `/[...re
 `/(auth)/refresh`, `/dev/erreur` et `/bookings/dev-erreur` sont techniques ; `apps/admin-ui`
 est un back-office de bureau, hors app.
 
+## R24 — Sept parcours que le serveur sait faire et que le téléphone n'atteint pas
+
+> **Recensement du 11/12/2026**, demandé après R21 : *« y a-t-il d'autres parcours ou pages
+> manquantes dans le mobile ? »* R21 comparait les **pages du site** aux écrans ; celui-ci
+> compare ce que le **serveur** sait faire à ce que chaque front **atteint**.
+
+**MÉTHODE, et le premier jet était faux.** J'avais listé les appels de chaque front en
+cherchant `apiFetch(` et `apiClient.get(` — or le site passe aussi par
+`postJson("/auth/register", …)`. Résultat : **16 routes déclarées « mobile seul »**, dont
+`/auth/login`. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+par le désactiver.*
+
+La méthode est donc **inversée** : les **201 routes montées** sont la référence, et pour
+chacune on demande à chaque front s'il contient un littéral correspondant. Un chemin de
+navigation Next (`/fr/search`) ne peut pas créer de faux positif, puisqu'il ne correspond à
+aucune route montée. Chaque candidat a ensuite été **vérifié à la main**, par endpoint exact
+ET par concept en français — sept des vingt-deux premiers étaient encore des faux positifs.
+
+**LES SEPT TROUS, dans l'ordre de gravité que je propose :**
+
+- R24.1 🔴 **Changer son mot de passe** — `POST /auth/me/password`. Le téléphone sait le
+  RÉINITIALISER par code (parcours « oublié »), il ne sait pas le CHANGER quand on le connaît.
+  Un membre qui veut durcir son compte depuis son téléphone doit passer par « j'ai oublié »,
+  c'est-à-dire par un code e-mail. Geste sensible : il passe par la **fenêtre sudo** (D65), que
+  le mobile sait déjà ouvrir (`/auth/me/sudo/request` et `/verify` sont appelés).
+- R24.2 🔴 **Ses appareils connectés** — `GET /auth/me/sessions` et trois `DELETE`
+  (une session, toutes, toutes les autres). C'est la page qu'on ouvre quand on craint qu'un
+  autre ait sa session, et elle n'existe pas sur le téléphone. *Une fonction de sécurité
+  absente de l'appareil qu'on a dans la main est absente au moment où on en a besoin.*
+- R24.3 🔴 **Enrôler une clé d'accès** — `POST /auth/me/passkeys/registration/options` et
+  `/verify`. L'écran Sécurité **LISTE et RÉVOQUE** déjà les clés (`GET`/`DELETE
+  /auth/me/passkeys`) : il montre donc une liste **qu'on ne peut pas remplir depuis le
+  téléphone**. *Un écran qui sait retirer et pas ajouter est un écran qui ne sert qu'une fois.*
+- R24.4 🔴 **Se connecter avec une clé d'accès** — `POST /auth/passkeys/authentication/options`
+  et `/verify`. Le pendant de R24.3 : même enrôlée depuis le site, une clé ne sert pas à entrer
+  depuis l'app. À arbitrer avec R24.3, dont elle dépend — *une clé qu'on ne peut pas utiliser
+  ne vaut pas la peine d'être créée.*
+- R24.5 🔴 **Exporter ses données** — `POST /auth/me/data-export`. Le téléphone sait
+  **supprimer** le compte (`/suppression-de-compte`) et pas **emporter** ses données : des deux
+  droits RGPD, il n'offre que l'irréversible. *Offrir la suppression sans l'export, c'est
+  offrir le seul des deux droits qu'on ne peut pas reprendre.*
+- R24.6 🔴 **Déposer sa déclaration dans un litige** — `POST /deals/:id/dispute/statement`. Un
+  Voyageur ou un Expéditeur en litige ne peut pas s'expliquer depuis son téléphone. L'arbitrage
+  se fait sur ce qu'écrivent les deux parties : ne pas pouvoir écrire, c'est être arbitré sans
+  être entendu.
+- R24.7 🔴 **Changer son adresse e-mail** — `POST /auth/me/email/request` puis `/confirm`. Un
+  code part à la NOUVELLE adresse (D65 4A). Dernier de la liste parce que c'est le plus rare,
+  pas parce qu'il est moins vrai.
+
+**CE QUI EST VÉRIFIÉ COMPLET par ailleurs** : sur les 201 routes montées, **54** sont hors
+périmètre (admin, webhooks, santé), **68** sont atteintes par les deux fronts, **57** par aucun
+(fonctions non construites ou routes internes), **0** par le mobile seul. Les sept ci-dessus
+sont la liste exhaustive de ce que le site atteint et le téléphone pas.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
@@ -558,6 +612,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R19** audit des e-mails | 🟡 | 🟡 | 🟡 | ✅ | **#616 (D266)**, **#617 (D267)**, **#618 (D268, D269)**, **#619 (D270)**, **#620 (D271)**, **#621 (D272)**, **#622** (cahier n° 7) | ✅ **65 fiches** · auth-service **918 / 84 suites** (mesuré 11/12) | **Neuf points sur treize sont ✅.** **R19.1 ✅** (D266) : les **10 objets sur 10** portaient le code, préheaders compris — *un préheader s'affiche sur un écran verrouillé*. Renverse D160 1A, sur ton arbitrage. · **R19.2 ✅** (D270) : recensement joué par la CI — **42 entrées** sur six dictionnaires + **15 gabarits**, **aucun orphelin**. Son détecteur ne gardait RIEN au premier jet (`includes("preheader")`, que `preheaderXX` satisfait) : *un détecteur qui rassure est pire qu'un détecteur absent*. · **R19.4 ✅** : l'échappement n'a **jamais** été désactivé — **23 interpolations échappées, 0 brute**, éprouvé avec un prénom contenant `<script>`. · **R19.7 ✅** (D271) : parité fr/en parfaite, aucune clé brute, aucune variable non remplacée. · **R19.8 ✅** (D267) : aucun e-mail n'avait de version texte — le champ n'existait pas **AU CONTRAT**, donc aucun appelant ne POUVAIT en poser un ; le texte se dérive du **contenu structuré**, jamais du HTML. · **R19.10/11/12 ✅** (D272) : **onze replis vers `localhost`** sans garde de production et **trois noms** pour une même adresse, absorbés en un résolveur qui **refuse de démarrer en production** plutôt que d'envoyer un lien mort. **Déjà propres, et mesurés** : aucun jeton, aucune adresse de lieu d'échange, aucun code de livraison. SPF/DKIM/DMARC au § 8 de `docs/setup/RECETTE-IPHONE-PHYSIQUE.md`. · **R19.13 ✅** : les deux langues, les deux formats, l'objet, le préheader. · **R19.14 ✅** (D268) : on voit les **28** e-mails **sans en envoyer un seul**, et c'est une propriété VÉRIFIÉE du script. · **R19.15 ✅** (#622) : cahier n° 7, **47 scénarios**. **RESTE QUATRE PARTS, aucune n'est un oubli.** **R19.3 🟡** : quatre des cinq causes du `<span>` sont ÉLIMINÉES par la mesure ; la cinquième — le client fabrique son propre repli faute de partie texte — tient si **l'e-mail reçu** le montre. *Une cause plausible n'est pas une cause* (D107). **R19.5 🟡** (D269) : le verrou est levé — **4 valeurs vivaient HORS des ternaires bilingues** (`earnings`, `amount` ×2, `reason`) et une migration mécanique les aurait supprimées en silence ; le bloc `highlight` existe. **Il manque le coup d'œil** : `npx tsx scripts/previsualiser-emails.ts`. **R19.6 🟡** (D271) : les **libellés** sont faits — **46 chaînes françaises** disaient « email », l'anglais intact — mais R19.6 demande AUSSI la **commission**, l'**escrow**, la **libération des fonds**, la **capitale des noms** (R07.5) et le **tutoiement** : aucun des quatre premiers n'est éprouvé par une fiche, et le tutoiement est **délibérément NON automatisé** (le détecteur confondait le *vous* pluriel — règle retirée avec sa raison). *Un libellé corrigé n'est pas un contenu vérifié.* **R19.9 🟡** : Gmail · Apple Mail · Outlook, clair et sombre — **demande des yeux**, le cahier n° 7 le scénarise |
 | **R20** langue du compte | 🔵 | 🔵 | ➖ | ✅ | **cette PR** | ✅ **16 fiches** · auth-service **918 → 934** (85 suites) | **MESURÉ inversé le 11/12, CORRIGÉ et REMESURÉ le même jour.** Avant : compte `en` + requête `fr` → e-mail **français**. Après : e-mail **anglais**. **QUATRE** sites fautifs (code de connexion, mot de passe oublié ×2, mot de passe modifié), tous avec le compte déjà chargé. La règle vit désormais dans `utils/langue-de-lenvoi.ts`, **seule porte** : `localeFromHeaders` et `getClientLocale` sont **SUPPRIMÉES**, et un balayage interdit à tout contrôleur de lire `x-locale` ou `accept-language` à la main. **Le balayage a trouvé la TROISIÈME copie de la règle**, que ma lecture avait manquée. **J'avais écrit CINQ sites** : l'alerte « nouvelle connexion » lisait déjà le compte à ses trois appels — *compter un site sur un nom de variable plutôt que sur son usage*. Reste : rien côté outil. **🔵 iOS / Android : à voir sur un écran** — bascule la langue du compte, demande un code, lis l'e-mail dans Mailpit. Web ➖ : l'e-mail ne dépend pas du front |
 | **R21** parité site / mobile | 🔵 | 🔵 | ➖ | ✅ | **D274** (R21.1) | ✅ **24 fiches** · mobile **3 873 → 3 908** (174 suites) | **RECENSÉ puis LIVRÉ le 11/12.** Les 46 pages du site confrontées aux 64 écrans : **un seul vrai trou**, le parcours « Devenir Voyageur » — **R21.1 ✅** (D274), trois écrans natifs + deux portes, et le contrat réparé dans les deux sens (2 appels + 10 champs). · **R21.2 ⚖️ à arbitrer** : `/track/[token]`, page destinataire publique sans compte. · **R21.3 ➖** vérification d'identité, absente des deux fronts. · **R21.4 🔴** `/carrier/deals/[id]/accepted/page.tsx` fait **0 octet** (une route qui plante). · **R21.5 🟡** `/share` est un bouchon côté SITE. · **R21.6 📝** l'en-tête de `parametres.tsx` nie trois écrans qui existent. **🔵 iOS / Android : à VOIR sur un écran** — onglet Publier sans espace Voyageur, puis le parcours en entier. Web ➖ : il l'avait déjà |
+| **R24** ce que le serveur sait, le mobile pas | 🔴 | 🔴 | ➖ | ✅ | — | ➖ recensement | **RECENSÉ le 11/12 : les 201 routes MONTÉES confrontées à ce que chaque front atteint.** **Sept trous**, et la liste est exhaustive : **R24.1** changer son mot de passe · **R24.2** ses appareils connectés (4 routes) · **R24.3** enrôler une clé d'accès — l'écran Sécurité LISTE et RÉVOQUE déjà, donc il montre une liste qu'on ne peut pas remplir · **R24.4** se connecter par clé d'accès · **R24.5** exporter ses données (le téléphone sait SUPPRIMER le compte, pas emporter ses données : des deux droits RGPD, il n'offre que l'irréversible) · **R24.6** déposer sa déclaration dans un litige · **R24.7** changer son adresse e-mail. **Méthode inversée après 16 faux positifs** : le premier jet cherchait `apiFetch(` et le site passe aussi par `postJson(` — les routes montées sont désormais la référence, et chaque candidat a été vérifié à la main. Web ➖ : il les a toutes |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -816,3 +871,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D273 (R20) | **Corrigé et REMESURÉ** : l'e-mail suit enfin le compte, prouvé sur le même scénario après reconstruction du service. Trois leçons. **①** *Une règle énoncée partout et appliquée nulle part rend la relecture inutile* : D44, `resolveViewerLocale` et `CLAUDE.md` disaient tous la bonne règle, et quatre appels lisaient l'appareil. **②** Le remède n'est pas de corriger quatre lignes mais de **supprimer le choix** — une porte unique, les deux autres implémentations supprimées, et un balayage qui interdit la lecture directe des en-têtes. Le balayage a d'ailleurs trouvé une **troisième** copie que ma lecture avait manquée. **③** *Un montage qui pose le champ ne prouve rien sur le vrai écrivain* : les fiches posaient `preferredLocale: "fr"` ET simulaient l'en-tête à `"fr"` — les deux valeurs coïncidant, elles ne distinguaient rien. Toute fiche de langue met désormais les deux sources à l'INVERSE l'une de l'autre. **Et j'ai dû corriger mon propre compte-rendu** : j'avais écrit cinq sites fautifs, il y en a quatre — le cinquième lisait déjà le compte. |
 | 2026-12-11 | **R21 recensé** | « Y a-t-il des pages web qu'on n'a pas encore faites en mobile ? » Répondu par recensement — **46 pages contre 64 écrans** — et non de mémoire. **Un seul vrai trou**, le parcours « Devenir Voyageur ». Trois choses valent d'être gardées. **①** *Un nom différent n'est pas une absence* : six pages du site n'avaient pas d'écran homonyme, et quatre étaient en fait couvertes sous un autre nom (`/bookings/*` → `/shipment/*`, `/dashboard/blocked` → `/membres-bloques`…). On compare des CONCEPTS, pas des chemins. **②** *Un commentaire d'en-tête périme comme un chiffre* : `parametres.tsx` nie trois écrans qui existent depuis, et m'aurait fait répondre faux si je l'avais cru. **③** Le recensement a trouvé ce qu'on ne cherchait pas : un `page.tsx` de **0 octet** dans le routeur du site, et une page du site en retard sur l'app — le seul endroit où le sens s'inverse. |
 | 2026-12-11 | D274 (R21.1) | **Le parcours « Devenir Voyageur » existe en natif.** Trois leçons. **①** *Le défaut n'était pas un écran manquant, c'était un contrat inexerçable* : le mobile ne pouvait ni ÉMETTRE les deux appels de l'étape 1, ni LIRE les dix champs de `carrierPage` que `/auth/me` sert — écrire l'écran d'abord aurait donné un écran qui ne sait pas où il en est. **②** *Un faux positif peut avoir raison* : le recensement R16.1 a signalé mon écran parce qu'il nommait `streetLine1`. Il ne rend aucun champ d'adresse — mais il composait le corps de la requête à la main. La bonne réponse n'était pas une exception, c'était de déplacer la construction du corps dans le module pur : **un écran n'a pas à connaître la forme de ce qu'il envoie.** **③** *Un garde peut faire changer d'avis, pas seulement corriger* : j'avais coupé la saisie libre de l'adresse par un raisonnement juste et une conclusion fausse. Quatre gardes du dépôt m'ont repris, sur des règles que je connaissais — *une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.* |
+| 2026-12-11 | **R24 recensé** | « Y a-t-il d'autres parcours manquants dans le mobile ? » R21 comparait les PAGES du site aux écrans ; celui-ci compare ce que le SERVEUR sait faire à ce que chaque front ATTEINT — **sept trous**, liste exhaustive. **Et le premier jet était faux** : il cherchait `apiFetch(` et `apiClient.get(`, or le site passe aussi par `postJson(`, d'où **16 routes déclarées « mobile seul » dont `/auth/login`**. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit par le désactiver.* La méthode a été INVERSÉE — les routes montées deviennent la référence, un chemin de navigation ne peut plus créer de faux positif — et chaque candidat vérifié à la main, par endpoint ET par concept en français : sept des vingt-deux survivants étaient encore faux. *Un recensement qu'on n'a pas contre-vérifié n'est pas un recensement, c'est une liste.* |
