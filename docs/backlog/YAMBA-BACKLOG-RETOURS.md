@@ -1097,6 +1097,73 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > échouer vaut mieux qu'une sortie élégante.* **Deux défauts nommés par la même surveillance, dans
 > la même demi-heure** — l'un avant que le lot soit fini, l'autre sur du code déjà poussé.
 
+## R30 — Le site jette ce que le serveur lui dit (11/12/2026, dette promue)
+
+> **Ce point ne vient pas d'un retour : il vient de trois dettes que j'ai NOMMÉES moi-même**
+> en livrant R24.5 et R24.7, et laissées en l'état faute d'ordre de mission. *« Continue en
+> autonomie »* est cet ordre. **Une dette nommée et jamais datée finit par être une excuse** :
+> elle prouve qu'on a vu, pas qu'on a corrigé.
+>
+> Les trois défauts ont **une seule forme** : le serveur sert une information exacte, et le site
+> la perd — à l'affichage, à la frappe, ou dans un commentaire. *Un client qui jette ce que le
+> serveur lui dit est pire qu'un client mal informé : il INVENTE à la place.*
+
+- R30.1 🟡 **À FAIRE** — **Le refus d'export dit « demain », le serveur dit QUAND.**
+  `dashboard.copy.ts:186` affiche *« Un seul export par 24 heures : tu pourras en redemander un
+  demain »*, alors que `privacy.controller.ts:85` sert `details.nextAt` (un instant ISO, 24 h
+  après le DERNIER export). Le téléphone le lit depuis D279 (`delaiAvant`, arrondi vers le haut).
+- R30.2 🟡 **À FAIRE** — **`revokedSessions` est perdu À LA FRAPPE** sur la confirmation du
+  changement d'adresse. `account.controller.ts:221` rend `{ ok, email, revokedSessions }` ;
+  `account.api.ts:34` type la réponse `Promise<{ email: string }>`. Vingt lignes plus haut,
+  `changePassword` le déclare ET l'affiche (`Security.tsx:71`).
+- R30.3 🟡 **À FAIRE** — **Un commentaire du serveur invente une durée qui n'existe pas** :
+  `account.controller.ts:193` explique que `expiresInMinutes` vaut **30 min** et le distingue des
+  **10 min** du code. Or `EMAIL_CHANGE_TTL_MINUTES = 10` : les deux durées sont la MÊME.
+- R30.4 🟡 **À FAIRE** — **Le site a DEUX lecteurs du code de refus**, et le partagé ne l'expose
+  pas. `refus-de-l-api.ts` se déclare *« le seul endroit du site qui transforme un code de refus
+  en phrase »* et garde son extracteur **privé** ; `PrivacySection.tsx:248` en a donc écrit un
+  second. C'est la dette qui BLOQUE R30.1 : lire `details.nextAt` sans l'exposer en écrirait un
+  troisième.
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « DEMAIN » EST FAUX LE MATIN, ET C'EST LE CAS LE PLUS FRÉQUENT.** Le plafond court sur
+> 24 h depuis l'export, pas depuis minuit. Export à 23 h le 11, nouvelle tentative à 8 h le 12 :
+> le serveur dit *« à 23 h »* — **aujourd'hui** — et l'écran dit « demain ». *Un délai calculé
+> depuis l'instant de l'ACTION, annoncé depuis l'instant de la LECTURE, se trompe de jour dès
+> que les deux ne tombent pas le même jour.* Et l'erreur va dans le mauvais sens : elle fait
+> attendre **un jour de trop** quelqu'un qui exerce un droit RGPD.
+>
+> **② LE SITE N'A PAS L'ÉTAT, SEULEMENT LE MESSAGE.** Le téléphone connaît cinq états et
+> `plafonne` en est un (D279) : *un bouton qui mène à un refus connu d'avance n'est pas un
+> bouton, c'est un piège.* Le site, lui, laisse le bouton actif et répond par un message rouge.
+> **Ce point N'EST PAS dans ce lot**, et c'est délibéré : il change ce que l'écran PROPOSE, pas
+> seulement ce qu'il dit. Il est inscrit **R30.5 ⛔ dette**, pour ne pas disparaître.
+>
+> **③ LE TYPAGE EST UNE DÉCISION D'AFFICHAGE, PAS UNE FORMALITÉ.** D102 l'a mesuré sur le
+> téléphone : *un champ servi que le client ne déclare pas est jeté à `JSON.parse`*. Sur le site,
+> axios garde la valeur dans l'objet — mais rien ne peut la lire sans la déclarer, donc le
+> résultat est le même et il est invisible : **aucun typecheck ne rougit pour un champ qu'on a
+> oublié de vouloir.** Le défaut se trouve en COMPARANT deux appels voisins, jamais en relisant
+> l'un.
+>
+> **④ UN COMMENTAIRE QUI MENT COÛTE PLUS CHER QU'UN COMMENTAIRE ABSENT.** Celui-ci n'est pas
+> périmé par accident : il **argumente** une distinction (« deux durées différentes, deux
+> champs ») qui n'existe pas, et il cite une décision à l'appui. Le prochain lecteur qui voudra
+> allonger la fenêtre de changement cherchera une constante de 30 qu'il ne trouvera pas — ou,
+> pire, l'écrira.
+>
+> **⑤ CE LOT NE TOUCHE AUCUNE RÈGLE MÉTIER.** Le plafond reste au serveur (un export par 24 h),
+> la fenêtre reste à 10 minutes, la révocation des autres sessions reste ce qu'elle est. On
+> change ce qui est **dit**, jamais ce qui est **fait** — et c'est pourquoi aucune constante de
+> 24 ni de 10 n'apparaît côté site : *une limite recopiée côté client devient une seconde
+> vérité, et la mauvaise* (D279).
+
+- R30.5 ⛔ **DETTE INSCRITE, hors de ce lot** — **le site n'a pas l'état « plafonné »** : son
+  bouton d'export reste actif alors que le refus est connu d'avance. Le téléphone a cet état
+  depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
+  change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
