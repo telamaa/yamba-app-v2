@@ -42009,3 +42009,91 @@ est écrite — **ce qui manque est le coup d'œil**.
 - `apps/auth-service/src/emails/previsualisation.spec.ts` — les 8 fiches qui rendent l'envoi
   impossible.
 - `packages/libs/email/src/layout.ts` — 23 interpolations échappées, **zéro brute**.
+
+---
+
+# D271 — Délimiter un bloc en comptant, et savoir refuser une règle
+
+## 1. Le problème, en une phrase
+
+Quarante-six chaînes françaises disaient « email » là où la gouvernance impose « e-mail ».
+
+## 2. Une érosion ne se lit pas, elle se compte
+
+Aucune des 46 occurrences n'est choquante prise seule. C'est leur **collection** qui est le
+défaut — exactement comme les neuf chevrons de D105 ou les quatre hauteurs de bouton de D203.
+
+> **Une règle de gouvernance gardée par personne se défait un mot à la fois.**
+
+## 3. Délimiter un bloc : compter, pas deviner
+
+Il fallait corriger **le bloc français seulement**. Une expression régulière ne sait pas où un
+bloc `{ … }` finit — elle s'arrête à la première accolade fermante, qui est presque toujours la
+mauvaise.
+
+```python
+m = re.search(r'\nconst fr\b[^=]*=\s*\{', s)
+profondeur, j = 1, m.end()
+while j < len(s) and profondeur > 0:
+    profondeur += 1 if s[j] == '{' else (-1 if s[j] == '}' else 0)
+    j += 1
+```
+
+Dix lignes, et elles sont justes pour n'importe quel imbriquement.
+
+## 4. Viser un mot NU
+
+```python
+(?<![-@.\w]) email (?![-@.\w])
+```
+
+Sans les deux gardes :
+
+| ce qui aurait été touché | pourquoi c'est faux |
+|---|---|
+| `@packages/email` | un chemin d'import |
+| `e-mail` | déjà correct — il serait devenu `e-e-mail` |
+| `email@exemple.invalid` | une adresse |
+
+## 5. Une correction à deux côtés
+
+La règle dit **deux choses** : « e-mail » en français **et** « email » en anglais. Un `replace`
+global aurait corrigé le premier côté en cassant le second — 22 chaînes anglaises.
+
+La fiche garde donc **les deux sens**, et un contre-essai injecte « e-mail » côté anglais.
+
+> **Une règle qui a deux côtés se teste des deux côtés, sinon la corriger c'est la casser.**
+
+## 6. Savoir refuser une règle qu'on ne sait pas juger
+
+Le premier détecteur traquait le vouvoiement par le mot « vous ». Il a signalé :
+
+> « Ta note reste secrète jusqu'à ce que **vous** ayez noté tous les deux »
+
+C'est un *vous* **pluriel**, correct en tutoiement. La règle a été **retirée**, et sa raison
+écrite dans l'en-tête de la fiche.
+
+> *Un détecteur qui ne distingue pas deux sens d'un même mot produit des faux positifs
+> crédibles, et on finit par l'éteindre.*
+
+**Une fiche qui ne garde pas une règle est honnête ; une fiche qui prétend la garder est
+dangereuse.** Le tutoiement se relit.
+
+## 7. Un contre-essai muet n'est pas une preuve
+
+```
+AssertionError: absent: You're receiving this email
+  ② « e-mail » glissé côté ANGLAIS            Tests: 12 passed, 12 total
+```
+
+Le script a échoué à injecter, puis a joué la fiche sur un fichier **intact**. Le « 12 passed »
+ne disait rien du tout.
+
+> *Si un contre-essai ne rougit pas, la première hypothèse à examiner est qu'il n'a rien
+> injecté.* Deuxième fois dans la même journée.
+
+## 8. Pour aller plus loin
+
+- `apps/auth-service/src/emails/contenu-et-traductions.spec.ts` — les 12 fiches, et la règle
+  refusée, écrite avec sa raison.
+- D105, D203, D265 — les autres constats qui ne se voient qu'au comptage.
