@@ -257,6 +257,13 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" />
             <Stack.Screen name="versements" />
             <Stack.Screen name="suppression-de-compte" />
+            {/* R24.5 / D279 — « Mes données ». Déclarée ICI pour la même raison
+                que les autres : *une route absente de cette liste n'hérite
+                d'aucune option de pile*, et le renommage de D276 l'avait déjà
+                rappelé. Elle est voisine de la suppression de compte dans ce
+                fichier comme elle l'est dans Paramètres : **les deux droits
+                RGPD se tiennent côte à côte**, et l'app n'en offrait qu'un. */}
+            <Stack.Screen name="mes-donnees" />
             {/* La conversation d'un deal (un dossier AVEC `_layout.tsx` : il se
                 nomme par son dossier), et la fiche publique d'un membre (un
                 dossier SANS `index.tsx` ni `_layout.tsx` : expo-router le nomme

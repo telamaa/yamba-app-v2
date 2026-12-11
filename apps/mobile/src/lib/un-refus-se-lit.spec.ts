@@ -265,7 +265,7 @@ describe('④ la règle est éprouvable', () => {
     expect(Number((m as RegExpExecArray)[1])).toBe(LONGUEUR_DU_CODE);
   });
 
-  it('les QUATRE écrans qui demandent une fenêtre sudo sont connus', () => {
+  it('les CINQ écrans qui demandent une fenêtre sudo sont connus', () => {
     /**
      * *Un défaut signalé sur un écran se compte sur tous ceux qui partagent
      * son mécanisme* (D105). Le signalement ne portait que sur Versements ;
@@ -286,10 +286,21 @@ describe('④ la règle est éprouvable', () => {
       .filter((f) => nu(readFileSync(f, 'utf8')).includes('verifierLeCodeSudo('))
       .map((f) => f.slice(RACINE.length + 1))
       .sort();
-    // R24.1 / D276 — le quatrième : changer son mot de passe. *Un défaut
-    // signalé sur un écran se compte sur tous ceux qui partagent son mécanisme*
-    // (D105), et cette liste est ce qui les compte.
+    // R24.1 / D276 — le quatrième : changer son mot de passe. R24.5 / D279 — le
+    // cinquième : emporter ses données. *Un défaut signalé sur un écran se
+    // compte sur tous ceux qui partagent son mécanisme* (D105), et cette liste
+    // est ce qui les compte.
+    //
+    // **CE BALAYAGE A FAIT SON TRAVAIL SUR D279, ET PAS COMME PRÉVU.** Sa dette
+    // écrite disait qu'il « rougirait le jour de la convergence » ; il a rougi
+    // sur la CINQUIÈME COPIE, ce qui est mieux : il a dit qu'on aggravait la
+    // dette au moment où on l'aggravait. En allant voir, le cinquième écran
+    // portait en plus un `suiteDuRefus` local, **troisième nom pour la règle que
+    // D276 venait de fusionner depuis deux fichiers** — remplacé par une
+    // composition de `suiteDuGeste`. *Une dette nommée qui ne compte rien n'est
+    // qu'un regret écrit ; celle-ci compte, donc elle arrête quelque chose.*
     expect(demandeurs).toEqual([
+      'apps/mobile/src/app/mes-donnees.tsx',
       'apps/mobile/src/app/securite/index.tsx',
       'apps/mobile/src/app/securite/mot-de-passe.tsx',
       'apps/mobile/src/app/suppression-de-compte.tsx',

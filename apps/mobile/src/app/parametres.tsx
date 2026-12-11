@@ -81,6 +81,8 @@ function ContenuDesParametres() {
   const ta = useTranslations('aide');
   /** D245 — la rangée LIT le titre de sa page, elle ne le recopie pas (D177). */
   const tb = useTranslations('blocage');
+  /** D279 — même règle : « Mes données » se nomme dans son propre espace. */
+  const td = useTranslations('donnees');
   const { user, signOut } = useSession();
   const tv = useTranslations('voyageur');
   const gesteVoyageur = gesteDuParcoursVoyageur(user);
@@ -416,6 +418,23 @@ function ContenuDesParametres() {
                 icone="bloquer"
                 libelle={tb('reglages.rangee')}
                 onPressAction={() => router.push('/membres-bloques')}
+              />
+              {/* **R24.5 / D279 — EMPORTER SES DONNÉES, à côté des données
+                  qu'on a posées.** Des deux droits RGPD, l'app n'offrait que
+                  l'irréversible : la suppression est en pied de cette page
+                  depuis toujours, l'export n'existait pas. *Offrir la
+                  suppression sans l'export, c'est n'offrir que celui des deux
+                  droits qu'on ne peut pas reprendre.*
+
+                  La porte est ICI et pas en pied, **au-dessus** du bouton de
+                  suppression : on propose de partir avec ses données avant de
+                  proposer de les détruire. Et la rangée LIT le titre de sa page
+                  (D177), elle ne le recopie pas. */}
+              <RangeeDeReglage
+                icone="document"
+                libelle={td('rangee')}
+                valeur={td('rangeeValeur')}
+                onPressAction={() => router.push('/mes-donnees')}
               />
             </BlocDeReglages>
 

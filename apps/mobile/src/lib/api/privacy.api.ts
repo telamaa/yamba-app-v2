@@ -16,7 +16,7 @@
  * `/sudo/verify`), puis effacer. Un refus `403 SUDO_REQUIRED` signifie que la fenêtre
  * s'est refermée — quinze minutes — et non que le geste était illégitime.
  */
-import { apiFetch } from '@/lib/api/client';
+import { apiFetch, apiFetchTexte } from '@/lib/api/client';
 
 import type { AppareilServi } from '@/lib/mes-appareils';
 
@@ -154,4 +154,32 @@ export function deconnecterLesAutresAppareils(): Promise<{ ok: boolean; revoked:
  */
 export function deconnecterPartout(): Promise<{ ok: boolean; revoked: number }> {
   return apiFetch<{ ok: boolean; revoked: number }>('/auth/me/sessions/all', { method: 'DELETE' });
+}
+
+/* ══ R24.5 / D279 — emporter ses données ═════════════════════════════════ */
+
+/**
+ * `POST /auth/me/data-export` — **et il rend un FICHIER, pas un objet.**
+ *
+ * Le corps est remis **tel quel** (`apiFetchTexte`), avec le nom proposé par
+ * l'en-tête `Content-Disposition`. L'analyser puis le réécrire ferait du client
+ * une seconde autorité sur le format d'une pièce que le membre garde : *un
+ * export se transmet, il ne se recompose pas* (D279 1C).
+ *
+ * ── DEUX REFUS, ET LEUR ORDRE EST UNE RÈGLE D'ÉCRAN ─────────────────────────
+ * Le contrôleur compare `lastExportAt` **puis** appelle `requireSudo` :
+ *
+ *   · `EXPORT_RATE_LIMITED` (400, avec `nextAt` dans `details`) arrive **sans
+ *     qu'aucun code n'ait été demandé** — un membre déjà servi n'a pas à payer
+ *     une preuve d'identité pour s'entendre refuser ;
+ *   · `SUDO_REQUIRED` (403) n'est pas un refus de légitimité : la fenêtre de
+ *     quinze minutes s'est refermée (D65). L'appelant ouvre la porte et rejoue.
+ *
+ * **Aucune limite n'est recopiée ici** : le plafond de 24 h n'existe nulle part
+ * côté mobile, et une fiche l'interdit. *Une limite recopiée côté client devient
+ * une seconde vérité — et la mauvaise, puisqu'elle dépend de l'horloge de
+ * l'appareil.*
+ */
+export function exporterMesDonnees(): Promise<{ texte: string; enTete: string | null }> {
+  return apiFetchTexte('/auth/me/data-export', { method: 'POST', body: {} });
 }

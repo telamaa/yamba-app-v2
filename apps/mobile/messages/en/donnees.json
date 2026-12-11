@@ -1,0 +1,49 @@
+{
+  "titre": "My data",
+  "retour": "Back",
+  "rangee": "Take my data with me",
+  "rangeeValeur": "File",
+  "intro": "You can get back everything Yamba keeps about you, in a single file. It opens in any text editor, and it's yours to do what you want with: keep it, read it, take it elsewhere.",
+  "contenuTitre": "What's inside",
+  "contenuAide": "Eighteen sections. What isn't yours isn't in there: not the other party's contact details, not the delivery code, not Yamba's internal notes.",
+  "rubriques": {
+    "profile": "Your profile",
+    "preferences": "Your preferences",
+    "addresses": "Your addresses",
+    "consents": "Your consents",
+    "carrierProfile": "Your Traveler page",
+    "trips": "The trips you published",
+    "bookings": "Your deals, as shipper and as Traveler",
+    "reviewsGiven": "The reviews you left",
+    "reviewsReceived": "The reviews you received",
+    "messages": "Your messages",
+    "meetups": "The meetups you proposed",
+    "phoneReveals": "Phone numbers revealed, both ways",
+    "savedRoutes": "Your trip alerts",
+    "favorites": "Your favourite trips",
+    "following": "The Travelers you follow",
+    "notifications": "Your notifications",
+    "reportsMade": "The reports you made",
+    "dataRequests": "Your requests about your data"
+  },
+  "demander": "Prepare my file",
+  "preparation": "Preparing the file…",
+  "codeTitre": "Confirm it’s you",
+  "codeIntro": "A code has just been sent by email. It authorises preparing your file.",
+  "codeConfirmer": "Confirm",
+  "codeAnnuler": "Cancel",
+  "remis": "Your file is ready: {nom}. Choose where to keep it.",
+  "remisSansPartage": "Your file is ready: {nom}. It is saved on this device.",
+  "plafonneTitre": "One export at a time",
+  "plafonne": {
+    "minute": "{count, plural, one {You can ask for another one in # minute.} other {You can ask for another one in # minutes.}}",
+    "heure": "{count, plural, one {You can ask for another one in # hour.} other {You can ask for another one in # hours.}}",
+    "jour": "{count, plural, one {You can ask for another one in # day.} other {You can ask for another one in # days.}}"
+  },
+  "plafonneSansDate": "You already asked for one recently. Try again later.",
+  "erreurs": {
+    "generic": "That didn't work. Try again in a moment.",
+    "EXPORT_RATE_LIMITED": "You already asked for one recently.",
+    "SUDO_REQUIRED": "The code expired. Start again."
+  }
+}

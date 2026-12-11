@@ -18788,3 +18788,78 @@ Et ce qui reste impossible depuis le téléphone est inchangé : **créer** une 
 module du SDK 58 n'expose les API natives correspondantes, et l'application ne renvoie personne
 vers le site — elle énonce le fait du protocole (*une clé se crée dans le navigateur où on
 l'utilise*).
+
+---
+
+# D279 — Partir avec ses données (R24.5) — 11/12/2026
+
+## Le besoin
+
+Le RGPD donne deux droits sur ses données : **les emporter** et **les faire effacer**.
+L'application en offrait **un seul** — l'effacement, avec son bouton en pied de Paramètres.
+L'export existait côté serveur depuis D63 et côté site, mais **aucun écran du téléphone ne le
+demandait**.
+
+*Offrir la suppression sans l'export, c'est n'offrir que celui des deux droits qu'on ne peut pas
+reprendre.* Et c'est pire qu'une fonction absente : la page avait l'air complète.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-279-1** | Tout membre peut demander, depuis l'application, **un fichier contenant ce que Yamba garde de lui**. |
+| **RG-279-2** | Le fichier contient **dix-huit rubriques**, nommées à l'écran avant la demande. |
+| **RG-279-3** | Ce qui ne lui appartient pas n'y est **pas** : ni les coordonnées de l'autre partie, ni le code de livraison, ni les notes internes de Yamba, ni les signalements qui le visent. |
+| **RG-279-4** | La demande passe par la **fenêtre de confirmation** (code à six chiffres par e-mail) : c'est un geste sensible, il sort toutes les données du compte. |
+| **RG-279-5** | **Un export par 24 heures.** La limite est tenue par le serveur. |
+| **RG-279-6** | Un membre déjà servi est refusé **sans qu'on lui demande de code** : on ne fait pas payer une preuve d'identité pour un refus. |
+| **RG-279-7** | Le refus **dit quand** la prochaine demande sera possible, à partir de la date que le serveur donne — jamais « demain ». |
+| **RG-279-8** | Le fichier est remis **tel que le serveur l'a écrit**. L'application ne le reformate pas. |
+| **RG-279-9** | Le membre **choisit où le ranger** (feuille de partage du système). L'application ne le conserve pas : le fichier est écrit dans un espace que le système peut reprendre. |
+
+## Les dix-huit rubriques
+
+Ton profil · tes préférences · tes adresses · tes consentements · ta page Voyageur · tes trajets
+publiés · tes deals (comme expéditeur et comme Voyageur) · les avis que tu as laissés · les avis
+que tu as reçus · tes messages · les rendez-vous que tu as proposés · les numéros révélés (dans
+les deux sens) · tes alertes de trajet · tes trajets favoris · les Voyageurs que tu suis · tes
+notifications · les signalements que tu as faits · tes demandes sur tes données.
+
+**Cette liste n'est pas recopiée à la main** : elle est confrontée au contrat du serveur par une
+fiche. Si une dix-neuvième rubrique est servie un jour, la fiche rougit — *un écran qui annonce
+« dix-huit rubriques » sans les nommer n'apprend rien, et une liste non gardée mentira.*
+
+## Pourquoi RG-279-6 n'est pas un détail
+
+L'ordre des deux contrôles change ce que vit le membre :
+
+| ordre | ce que vit un membre déjà servi |
+|---|---|
+| code **puis** plafond | il attend un e-mail, saisit six chiffres, **puis** apprend qu'il n'y a pas droit |
+| plafond **puis** code *(le nôtre)* | il apprend tout de suite quand il pourra, sans rien saisir |
+
+*Une re-vérification d'identité qui débouche sur un refus connu d'avance apprend à les
+expédier.*
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| Réglages → Notifications et données | une rangée « Emporter mes données », **au-dessus** du bouton de suppression |
+| ouvrir l'écran | les **dix-huit rubriques** nommées, et la phrase qui dit ce qui n'y est pas |
+| « Préparer mon fichier », première fois | un code par e-mail, puis la feuille de partage du système avec un `.json` daté |
+| choisir « Enregistrer dans Fichiers » | le fichier s'ouvre dans n'importe quel éditeur de texte |
+| redemander tout de suite | « Un seul export à la fois » + **le délai réel** (« dans 23 heures »), **et aucun code demandé** |
+| appareil sans feuille de partage | « Ton fichier est prêt : *nom*. Il est enregistré sur cet appareil. » |
+| code refusé ou expiré | la phrase habituelle des codes e-mail, celle des cinq autres parcours |
+| visiteur non connecté | la porte d'identité, avec sa sortie |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée : la route, le contenu de l'export, le plafond de 24 heures,
+la fenêtre de confirmation et la date `nextAt` existaient et servaient déjà le site. **Ce lot met
+le téléphone au niveau du droit.**
+
+Et un défaut du **site** est nommé sans être corrigé ici : son message de plafond dit « tu
+pourras en redemander un demain » alors que le serveur lui donne l'heure exacte. C'est un lot de
+site.
