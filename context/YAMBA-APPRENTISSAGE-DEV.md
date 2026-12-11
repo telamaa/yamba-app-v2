@@ -43661,3 +43661,252 @@ rembourse ; une dette promise s'oublie.*
 - **Une fiche exhaustive a fait son travail** : `mes-demandes.spec.ts` compare la projection champ
   par champ (`toEqual`) et a rougi dès l'ajout du huitième. *Un `toEqual` partiel ne dit jamais
   qu'un champ est apparu* — c'est le prix, et l'intérêt, d'une comparaison complète.
+
+---
+
+# Chapitre D281 — Quand un contre-essai ne rougit pas (R24.7)
+
+Ce chapitre porte presque entièrement sur **la discipline des contre-essais**, parce que ce lot
+est celui où elle a rapporté le plus : sur vingt injections, **trois n'ont rien rougi**, et deux
+d'entre elles étaient de vrais trous dans ma fiche.
+
+## Le protocole, rappelé
+
+Pour chaque règle qu'une fiche prétend tenir : **injecter le défaut correspondant, et exiger que
+la fiche visée — et elle seule — devienne rouge.** Puis restaurer, et vérifier que les fichiers
+sont identiques à l'octet.
+
+```python
+def passe(titre, injecter):
+    restaurer(); injecter()
+    noms = rouges()
+    print(f"{titre} → {len(noms)} rouge(s)")
+    for n in noms: print("  ·", n)
+    restaurer()
+```
+
+Une injection qui ne rougit rien est **une information**, jamais un soulagement :
+
+> *Un contre-essai qui ne rougit pas ne dit pas que le code est juste : il dit que la fiche ne
+> regardait pas là.*
+
+## Trou n° 1 — mes cas de test ne touchaient pas le garde qu'ils prétendaient tenir
+
+```ts
+export function cEstDejaMonAdresse(saisie: string, courante: string | null | undefined): boolean {
+  const normalisee = saisie.trim().toLowerCase();
+  const actuelle = (courante ?? '').trim().toLowerCase();
+  return actuelle.length > 0 && normalisee === actuelle;   // ← ce garde
+}
+```
+
+J'ai retiré `actuelle.length > 0 &&`. **Rien n'a rougi.** En regardant mes cas :
+
+```ts
+expect(cEstDejaMonAdresse('marven@exemple.com', null)).toBe(false);      // '…' === ''  → faux de toute façon
+expect(cEstDejaMonAdresse('marven@exemple.com', undefined)).toBe(false); // idem
+expect(cEstDejaMonAdresse('marven@exemple.com', '  ')).toBe(false);      // idem
+```
+
+Les trois comparent une saisie **pleine** à une courante **vide**. L'égalité est fausse sans le
+garde. **Le garde ne sert que quand les deux sont vides** :
+
+```ts
+expect(cEstDejaMonAdresse('', null)).toBe(false);    // sans le garde : '' === '' → TRUE
+expect(cEstDejaMonAdresse('   ', undefined)).toBe(false);
+```
+
+Et le défaut réel, à l'écran : un champ vide afficherait « C'est déjà ton adresse » à quelqu'un
+dont on ne connaît pas l'adresse.
+
+**La méthode qui généralise** : pour un garde de la forme `A && B`, écrire un cas où **A seul est
+faux** — c'est-à-dire un cas où `B` serait vrai. Si tous les cas ont `B` faux, le garde n'est
+jamais exercé.
+
+## Trou n° 2 — `indexOf` rend `-1`, et `-1` est plus petit que tout
+
+```ts
+// la fiche : « les conséquences sont dites AVANT le premier geste »
+expect(s.indexOf("t('adresseEmail.consequences')"))
+  .toBeLessThan(s.indexOf("t('adresseEmail.envoyerLeCode')"));
+```
+
+J'ai **supprimé** le bloc des conséquences. `indexOf` rend `-1`, et `-1 < 250` est vrai : **la
+fiche est restée verte sur un écran qui ne dit plus rien.**
+
+```ts
+const ouEstLaPhrase = s.indexOf("t('adresseEmail.consequences')");
+const ouEstLeBouton = s.indexOf("t('adresseEmail.envoyerLeCode')");
+expect(ouEstLaPhrase).toBeGreaterThan(-1);   // ① LA PRÉSENCE
+expect(ouEstLeBouton).toBeGreaterThan(-1);
+expect(ouEstLaPhrase).toBeLessThan(ouEstLeBouton);   // ② L'ORDRE
+```
+
+> **D'abord la présence, ensuite l'ordre.** *Une comparaison de positions est vide quand la chose
+> est absente.*
+
+C'est la même famille que le défaut de D98, écrit dans ce dépôt : `slice(indexOf(x), indexOf(y))`
+sans vérifier `indexOf` rend une chaîne **vide**, qui satisfait tous les `not.toContain` — « une
+fiche verte pour la pire des raisons ». **Toute fiche de ce dépôt qui compare des positions doit
+être relue avec ça en tête**, et ce lot en a corrigé deux (l'ordre des conséquences, et l'ordre
+entre `setEtape('change')` et `rafraichir()`).
+
+## Trou n° 3 — une assertion qui cherche dans tout un fichier trouve le voisin
+
+```ts
+expect(nu(lire('…/privacy.api.ts'))).toContain('revokedSessions: number');
+```
+
+J'ai retiré la déclaration de **ma** route. Rien n'a rougi : `MotDePasseChange`, vingt lignes plus
+haut, porte **exactement la même chaîne**.
+
+```ts
+const api = nu(lire('…/privacy.api.ts'));
+const bloc = api.slice(api.indexOf('export type ChangementDAdresseConfirme'));
+expect(bloc.slice(0, bloc.indexOf('};'))).toContain('revokedSessions: number');
+```
+
+> *Une assertion qui cherche une chaîne dans tout un fichier trouve le voisin.*
+
+Celle-là n'était pas un trou de la fiche mais une **injection mal ciblée** (mon script remplaçait
+la *première* occurrence) — et la correction vaut quand même, parce que la fiche aurait eu le même
+angle mort face à un vrai défaut.
+
+## Technique — deux codes de même forme dans un même parcours
+
+Le piège de ce lot n'est pas technique, il est **cognitif** : deux codes à six chiffres, à une
+minute d'écart, dans **deux boîtes différentes**.
+
+```tsx
+// la porte sudo nomme l'adresse COURANTE
+{t('adresseEmail.sudoCorps', { email: user?.email ?? '' })}
+// la confirmation nomme celle qu'on vient de SAISIR
+{t('adresseEmail.codeCorps', { email: adresse.trim() })}
+```
+
+Et **deux états distincts**, jamais un champ partagé :
+
+```tsx
+const [codeSudo, setCodeSudo] = useState('');
+const [codeDeConfirmation, setCodeDeConfirmation] = useState('');
+```
+
+Un champ partagé garderait les six chiffres de la porte au moment de confirmer, et enverrait **le
+mauvais code à la bonne route** — un échec qui ressemble à « le code est faux » alors que le code
+est juste et mal adressé. Une fiche épingle les deux états séparément.
+
+## Technique — ne pas valider ce que le serveur valide, et savoir le dire
+
+Il était tentant d'écrire une expression régulière d'adresse. **Deux raisons de ne pas le faire**,
+et toutes deux sont écrites dans le dépôt :
+
+1. `booking-rules.ts` en porte déjà une, avec sa doctrine : « volontairement permissif : on refuse
+   ce qui ne PEUT pas être un e-mail, pas ce qui n'est pas dans une liste de domaines. Le serveur
+   tranche vraiment. » ;
+2. `lib/photos.ts` édicte : **« on factorise au moment où l'on devient le quatrième, pas le
+   deuxième »**, et « entrer dans le tunnel de réservation pour un motif cosmétique est un risque,
+   pas une dette qu'on paie ».
+
+Donc **ni extraction, ni deuxième expression** :
+
+```ts
+export function peutEtreUneAdresse(saisie: string): boolean {
+  const propre = saisie.trim();
+  if (propre.length === 0 || propre.length > ADRESSE_LONGUEUR_MAXIMALE) return false;
+  if (/\s/.test(propre)) return false;
+  const [local, domaine, ...reste] = propre.split('@');
+  return reste.length === 0 && local.length > 0 && domaine !== undefined && domaine.length > 0;
+}
+```
+
+Et une fiche **interdit** l'expression de forme, en nommant la règle du dépôt qu'elle applique :
+
+```ts
+expect(s).not.toContain('[^\\s@]+@');
+expect(s).toContain("split('@')");
+expect(lire('apps/mobile/src/lib/photos.ts')).toMatch(/quatrième, pas le deuxième/);
+```
+
+La dernière ligne compte : **la fiche cite la règle à sa source**, pour ne pas devenir le dernier
+endroit où elle est écrite.
+
+## Technique — étendre un composant partagé sans déplacer ses appelants
+
+`ChampDeSaisie` ne connaissait que deux claviers. Mon premier jet a **réécrit** la cascade :
+
+```tsx
+// avant
+autoCapitalize={clavier === 'phone-pad' ? 'none' : multiligne ? 'sentences' : 'words'}
+// mon premier jet — équivalent SAUF pour multiligne + phone-pad
+autoCapitalize={clavier === 'default' && !multiligne ? 'words' : multiligne ? 'sentences' : 'none'}
+```
+
+Personne n'utilise un champ multiligne avec un clavier numérique, donc rien n'aurait cassé —
+**et c'est exactement la raison de revenir à la forme d'origine** :
+
+```tsx
+autoCapitalize={
+  clavier === 'phone-pad' || clavier === 'email' ? 'none' : multiligne ? 'sentences' : 'words'
+}
+```
+
+> *Une extension qui déplace le comportement de ses appelants n'est pas une extension, c'est une
+> réécriture.*
+
+Le contrôle qui le prouve est un `git diff` lu ligne par ligne, et une fiche qui exige que
+`'phone-pad'`, `'sentences'` et `'words'` soient toujours là.
+
+Au passage, un **défaut en attente** a été corrigé : sans le `'email'` dans cette condition, un
+champ d'adresse aurait hérité de `words` et affiché « Marven@Exemple.Com » pendant la frappe. Le
+serveur normalise en minuscules, donc rien n'aurait cassé — *un défaut qui ne casse rien est celui
+qu'on ne corrige jamais*, et il aurait fait douter le membre de ce qu'il venait de taper.
+
+## La troisième asymétrie de régime en trois lots
+
+| lot | la route qui exige sudo | celle qui ne l'exige pas | pourquoi |
+|---|---|---|---|
+| D278 | `DELETE` une clé | `PATCH` son nom | renommer ne retire aucun pouvoir |
+| D279 | l'export | — (le plafond est vérifié avant) | on ne paie pas une preuve pour un refus |
+| **D281** | `email/request` | `email/confirm` | **le code reçu à la nouvelle adresse EST la preuve** |
+
+La règle qui en sort est stable, et elle se teste :
+
+```ts
+const demande = ctrl.slice(ctrl.indexOf('export const requestEmailChange'), ctrl.indexOf('export const confirmEmailChange'));
+const confirmation = ctrl.slice(ctrl.indexOf('export const confirmEmailChange'));
+expect(demande).toContain('requireSudo(req');
+expect(confirmation.slice(0, confirmation.indexOf('\n};'))).not.toContain('requireSudo');
+```
+
+> *Le client reflète le régime du serveur, route par route — et une fiche le LIT dans le
+> contrôleur plutôt que de le supposer.*
+
+Noter le `slice(0, indexOf('\n};'))` sur la seconde : sans lui, l'assertion lirait **tout le reste
+du fichier** et trouverait le `requireSudo` d'une autre route. Même leçon que le trou n° 3.
+
+## Piège — un commentaire qui porte un nombre
+
+```ts
+// `expiresInMinutes` décrit la fenêtre de CHANGEMENT (30 min, la clé Redis
+// ci-dessus) ; `expiresAt` décrit celle du CODE (10 min).
+```
+
+La **leçon** est juste : deux durées, deux champs, les confondre ferait compter l'écran sur la
+mauvaise. Mais `EMAIL_CHANGE_TTL_MINUTES` vaut **10**, pas 30.
+
+> *Un commentaire qui porte un nombre vieillit comme un chiffre de gouvernance : il porte sa date,
+> ou il ment* (D225).
+
+Deux conséquences : l'écran **n'écrit aucune durée** (il lit `expiresInMinutes` servi), et une
+fiche **constate le commentaire périmé** — elle rougira le jour de sa correction, et c'est voulu.
+
+## Pour aller plus loin
+
+- **Le site perd un champ servi, et il est dans le même fichier que sa correction** :
+  `confirmEmailChange` est typé `{ email }` seul, donc `revokedSessions` est jeté au typage et
+  jamais annoncé — alors que `changePassword`, vingt lignes plus haut, le déclare et l'affiche.
+  *Une règle appliquée à un endroit ne se propage pas d'elle-même à son voisin* : « ne cherche pas
+  LE jumeau, COMPTE les copies » (A224 lot 4).
+- **Le balayage des écrans sudo a parlé pour la deuxième fois de suite**, et différemment : sur
+  D279 il avait trouvé une règle recopiée, ici seulement un écran de plus. *Une dette qui compte
+  ne dit pas seulement qu'on l'aggrave : elle dit aussi quand on a arrêté de l'aggraver.*

@@ -183,3 +183,84 @@ export function deconnecterPartout(): Promise<{ ok: boolean; revoked: number }> 
 export function exporterMesDonnees(): Promise<{ texte: string; enTete: string | null }> {
   return apiFetchTexte('/auth/me/data-export', { method: 'POST', body: {} });
 }
+
+/* ══ R24.7 / D281 — changer l'adresse qui sert à se connecter ═════════════ */
+
+/**
+ * `POST /auth/me/email/request` — **sous la fenêtre sudo**, et le code part à la
+ * NOUVELLE adresse.
+ *
+ * Trois refus propres à cette route, en plus de `SUDO_REQUIRED` :
+ *   · `EMAIL_SAME` — c'est déjà l'adresse du compte ;
+ *   · `EMAIL_ALREADY_USED` (409) — un autre compte l'utilise. **Le serveur le
+ *     dit, et c'est assumé** : sans cela on enverrait un code à une adresse qui
+ *     ne pourra jamais être confirmée ;
+ *   · les refus d'ENVOI de code (`OTP_COOLDOWN`, `OTP_TOO_MANY`…), partagés avec
+ *     les cinq autres parcours depuis D97.
+ *
+ * ── DEUX DURÉES SERVIES, ET ELLES NE DISENT PAS LA MÊME CHOSE ───────────────
+ * `expiresInMinutes` décrit la fenêtre de **CHANGEMENT** (la clé Redis) ;
+ * `expiresAt` décrit celle du **CODE**. L'écran lit la première et **n'écrit
+ * aucune durée** : le commentaire du contrôleur serveur annonce « 30 min » là où
+ * la constante vaut 10, et *un commentaire qui porte un nombre vieillit comme un
+ * chiffre de gouvernance* (D281 1E).
+ *
+ * `pendingEmail` est **masqué** par le serveur (`maskEmail` : première lettre +
+ * domaine). L'écran, lui, a la saisie en clair — c'est le membre qui vient de
+ * l'écrire — et affiche celle-là : *masquer à quelqu'un ce qu'il vient de taper
+ * ne protège rien et se lit comme un défaut.*
+ */
+export type DemandeDeChangementDAdresse = {
+  ok: boolean;
+  /** Masqué par le serveur. Gardé au type parce qu'il est SERVI (D102). */
+  pendingEmail: string;
+  /** La fenêtre de CHANGEMENT, en minutes. Jamais recalculée côté client. */
+  expiresInMinutes: number;
+  /** La fin de validité du CODE, en ISO. Une autre durée, un autre champ. */
+  expiresAt: string;
+};
+
+export function demanderLeChangementDAdresse(
+  nouvelleAdresse: string
+): Promise<DemandeDeChangementDAdresse> {
+  return apiFetch<DemandeDeChangementDAdresse>('/auth/me/email/request', {
+    method: 'POST',
+    body: { newEmail: nouvelleAdresse },
+  });
+}
+
+/**
+ * `POST /auth/me/email/confirm` — **AUCUNE fenêtre sudo**, et c'est voulu.
+ *
+ * `confirmEmailChange` n'appelle pas `requireSudo` : le code reçu à la nouvelle
+ * adresse **est** la preuve, et en redemander une seconde ferait payer deux fois
+ * la même chose.
+ *
+ * ── CE QUE LE SUCCÈS ENTRAÎNE, ET QUI DOIT ÊTRE DIT AVANT ───────────────────
+ * ① l'identifiant de connexion change ; ② **tous les autres appareils sont
+ * déconnectés** (`revokedSessions`, que le serveur COMPTE) ; ③ un avis part à
+ * l'**ANCIENNE** adresse — le seul signal qu'un détournement de compte laisse à
+ * son propriétaire.
+ *
+ * **`revokedSessions` est DÉCLARÉ ici, et le site l'avait perdu** :
+ * `account.api.ts` type cette route comme rendant `{ email }` seul, donc le
+ * nombre est jeté au typage et `Security.tsx` ne l'annonce jamais — alors que
+ * `changePassword`, vingt lignes plus haut dans le même fichier, le déclare ET
+ * l'affiche. *Un champ servi que le client ne déclare pas est jeté au
+ * `JSON.parse`* (D102), et ici il emportait avec lui une conséquence de
+ * sécurité.
+ */
+export type ChangementDAdresseConfirme = {
+  ok: boolean;
+  /** L'adresse telle que le serveur l'a ÉCRITE (normalisée, en minuscules). */
+  email: string;
+  /** Combien d'autres appareils ont été déconnectés. */
+  revokedSessions: number;
+};
+
+export function confirmerLeChangementDAdresse(code: string): Promise<ChangementDAdresseConfirme> {
+  return apiFetch<ChangementDAdresseConfirme>('/auth/me/email/confirm', {
+    method: 'POST',
+    body: { code },
+  });
+}

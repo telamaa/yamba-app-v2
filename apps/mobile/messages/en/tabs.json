@@ -246,5 +246,34 @@
     "fait": "{count, plural, =0 {No device to sign out.} one {1 device signed out.} other {# devices signed out.}}",
     "faitUn": "Device signed out.",
     "echec": "Signing out failed. Please try again."
+  },
+  "adresseEmail": {
+    "rangee": "My email address",
+    "titre": "Change my email address",
+    "retour": "Back",
+    "intro": "Your current address is {email}. It is the one that receives sign-in codes.",
+    "consequences": "Changing your address signs out your other devices, and a notice goes to your current address — that is how you would be warned if someone else tried the change.",
+    "champ": "New address",
+    "champExemple": "new@example.com",
+    "dejaLaTienne": "That is already your address.",
+    "envoyerLeCode": "Send me a code",
+    "envoiEnCours": "Sending…",
+    "sudoTitre": "Confirm it’s you",
+    "sudoCorps": "A code has just been sent to your CURRENT address, {email}. It authorises the change.",
+    "continuer": "Continue",
+    "codeTitre": "Verify your new address",
+    "codeCorps": "A code has just been sent to {email}. That is the inbox to look in.",
+    "confirmer": "Confirm the change",
+    "faitTitre": "Address changed",
+    "faitCorps": "You will sign in with {email} from now on.",
+    "faitDeconnectes": "{count, plural, one {# other device was signed out.} other {# other devices were signed out.}}",
+    "faitAucunAutre": "No other device was signed in.",
+    "terminer": "Done",
+    "erreurs": {
+      "generic": "That didn't work. Try again in a moment.",
+      "EMAIL_SAME": "That is already your account's address.",
+      "EMAIL_ALREADY_USED": "This address is already used by another account.",
+      "EMAIL_CHANGE_EXPIRED": "The request expired. Enter your new address again."
+    }
   }
 }
