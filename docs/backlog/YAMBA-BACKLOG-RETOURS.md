@@ -1119,11 +1119,19 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 - R30.3 🟡 **À FAIRE** — **Un commentaire du serveur invente une durée qui n'existe pas** :
   `account.controller.ts:193` explique que `expiresInMinutes` vaut **30 min** et le distingue des
   **10 min** du code. Or `EMAIL_CHANGE_TTL_MINUTES = 10` : les deux durées sont la MÊME.
-- R30.4 🟡 **À FAIRE** — **Le site a DEUX lecteurs du code de refus**, et le partagé ne l'expose
-  pas. `refus-de-l-api.ts` se déclare *« le seul endroit du site qui transforme un code de refus
-  en phrase »* et garde son extracteur **privé** ; `PrivacySection.tsx:248` en a donc écrit un
-  second. C'est la dette qui BLOQUE R30.1 : lire `details.nextAt` sans l'exposer en écrirait un
-  troisième.
+- R30.4 🟡 **À FAIRE** — **Le site a DEUX lecteurs du code de refus**, et le partagé est
+  **exporté, éprouvé et importé ailleurs**. `refus-de-l-api.ts` exporte `lireLeCodeDErreur`, avec
+  ses fiches, utilisée par deux écrans d'authentification ; `PrivacySection.tsx:248` a écrit
+  `codeDe` quand même — **vingt lignes au-dessus du commentaire qui raconte la suppression de
+  trois copies de la règle voisine**. Et la copie est **plus faible** : elle ne déballe que
+  `response.data`, là où la partagée accepte aussi l'erreur nue. Ce qui manque vraiment au module
+  est le **détail** (il rend le code, jamais ce qui l'accompagne) — et `nextAt` est un détail,
+  donc c'est bien cette dette qui BLOQUE R30.1.
+
+> ⚠️ **Mon premier jet de R30.4 disait que le module « garde son extracteur privé ». C'était
+> faux, écrit de mémoire, et corrigé avant la première ligne de produit** (D287 1C porte la
+> correction). *Instruire un lot, c'est lire le module, pas se souvenir de lui* — et le défaut
+> réel est plus accablant que celui que j'avais imaginé.
 
 > **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
 >
