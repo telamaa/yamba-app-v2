@@ -22,8 +22,9 @@
  *     NOMME ce qui manque, il ne se tait pas en gris.
  */
 
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslations } from 'use-intl';
@@ -34,7 +35,10 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { Icone } from '@/components/ui/icone';
+import { usePublishDraft } from '@/lib/publish-draft';
 import { ECRANS_PUBLICATION, PHASES_PUBLICATION, phaseDeLEcran } from '@/lib/publish-trip';
+import { finDuParcours } from '@/lib/publish-reverse';
 
 type Props = {
   /** Le titre de l'étape — rendu EN TÊTE DU CONTENU, pas dans la barre. */
@@ -66,6 +70,73 @@ export function PublishStepFrame({
   const insets = useSafeAreaInsets();
   const t = useTranslations('publish');
   const phase = phaseDeLEcran(step);
+  const draft = usePublishDraft();
+
+  /**
+   * **R25.6 / D283 — LA SORTIE DU TUNNEL.**
+   *
+   * L'en-tête de `publish-trip/_layout.tsx` annonçait depuis le premier jour :
+   * *« on termine ou ON QUITTE, ce n'est pas une destination où l'on navigue »*.
+   * Le bouton n'avait jamais été construit — *une intention n'est pas une
+   * garde* (D246), et c'est D104 rejoué : la règle était écrite, correcte, et
+   * personne ne l'avait implémentée. Six écrans partagent ce cadre : la sortie
+   * est ici, parce qu'*une sortie ajoutée écran par écran en oublie un.*
+   *
+   * ── TROIS DÉCISIONS ────────────────────────────────────────────────────────
+   * ① **Elle CONFIRME.** On peut avoir tapé dix écrans ; une croix qui ferme
+   *    sans demander se touche par accident au bord de l'écran.
+   * ② **Elle ne DÉTRUIT rien** — ni le brouillon local, ni la copie serveur. Le
+   *    seuil sait déjà proposer « Reprendre / Recommencer », et *une sortie qui
+   *    détruit se paie une fois, en silence, et sans deuxième chance.*
+   * ③ **Elle dit ce qui se passe**, et la phrase dépend d'où l'on vient : le
+   *    trajet n'est pas publié, ou n'est pas modifié. Même règle que le message
+   *    de fin (`finDuParcours`) : *une distinction qui sert deux écrans mérite
+   *    un domicile, pas deux tests.*
+   *
+   * ── COMMENT ON SORT, ET POURQUOI PAS AUTREMENT (corrigé en recette) ────────
+   * Premier jet : `router.dismissAll()` puis `revenir()`. **Vu sur l'appareil,
+   * dans les logs de Metro** : `The action 'GO_BACK' was not handled by any
+   * navigator`. Enchaîner une fermeture de pile et un retour est une COURSE —
+   * `canGoBack()` est lu sur un état que `dismissAll()` vient de changer, et il
+   * répond sur l'état d'avant. *Deux gestes de navigation dans la même frappe
+   * ne se lisent pas l'un l'autre.*
+   *
+   * Et `dismissAll()` seule n'est pas la sortie non plus : la doc officielle dit
+   * *« Returns to the first screen of the closest stack »* — elle ramène à la
+   * première ÉTAPE du tunnel.
+   *
+   * On sort donc par **une seule navigation, vers une destination connue** :
+   *
+   *   · on modifiait un trajet → sa FICHE, celle d'où l'on vient ;
+   *   · on en créait un → l'onglet **Publier**, là où la publication commence.
+   *
+   * `replace` et non `push` : *un repli ne laisse pas d'entrée fantôme derrière
+   * lui* (D193). Et la destination se DÉDUIT de ce qu'on a déjà —
+   * `statutDOrigine` et `tripId` — plutôt que de se faire passer en paramètre
+   * par six écrans. *Une sortie qui ne peut pas échouer vaut mieux qu'une
+   * sortie élégante.*
+   */
+  const quitter = useCallback(() => {
+    const misAJour = finDuParcours(draft.statutDOrigine) === 'misAJour';
+    Alert.alert(
+      t('quitter.titre'),
+      t(misAJour ? 'quitter.corpsModification' : 'quitter.corpsCreation'),
+      [
+        { text: t('quitter.rester'), style: 'cancel' },
+        {
+          text: t('quitter.confirmer'),
+          style: 'destructive',
+          onPress: () => {
+            if (misAJour && draft.tripId !== null) {
+              router.replace({ pathname: '/trip/[id]', params: { id: draft.tripId } });
+              return;
+            }
+            router.replace('/(tabs)/publish');
+          },
+        },
+      ]
+    );
+  }, [draft.statutDOrigine, t]);
   // Le lecteur d'écran a droit au chiffre — TROIS, le nombre annoncé, jamais
   // sept : c'est la même promesse que ce qui est à l'écran.
   const progression = t('phaseProgress', {
@@ -101,6 +172,17 @@ export function PublishStepFrame({
                 );
               })}
             </ThemedText>
+            {/* La sortie, au bout de la rangée : à l'opposé du retour, parce
+                que *deux gestes voisins qui ne font pas la même chose se
+                touchent par erreur*. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('quitter.nomAccessible')}
+              onPress={quitter}
+              hitSlop={Spacing.two}
+              style={({ pressed }) => [styles.sortie, pressed && styles.sortiePressee]}>
+              <Icone nom="fermer" taille="moyenne" couleur={theme.textSecondary} />
+            </Pressable>
           </View>
           <View
             style={[styles.gaugeTrack, { backgroundColor: theme.backgroundElement }]}
@@ -179,6 +261,9 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
   },
+  /** La sortie : une cible de 44 pt, comme tout geste du dépôt (D105). */
+  sortie: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  sortiePressee: { opacity: 0.6 },
   phases: {
     flex: 1,
     textAlign: 'right',

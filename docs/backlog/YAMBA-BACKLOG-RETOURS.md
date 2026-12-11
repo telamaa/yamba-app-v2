@@ -893,14 +893,14 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > connecté et user je dois etre rediriger vers la page de création mais en mode modification,
 > toute données présaisie, ajouter le bouton gerer aussi sur activé sur les trajet actif »*
 
-- R25.1 🟡 **PR OUVERTE (D282)** — **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
+- R25.1 ✅ **LIVRÉ (D282, #635)** — **Renommer le bouton en « Gérer »** — `tripDetail.owner.manage`, aujourd'hui « Gérer
   mon trajet » / « Manage my trip ». Le bloc dit déjà « C'est ton trajet » juste au-dessus :
   *répéter « mon trajet » dans le bouton, c'est le dire deux fois dans deux centimètres.*
-- R25.2 🟡 **PR OUVERTE (D282)** — **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
+- R25.2 ✅ **LIVRÉ (D282, #635)** — **Le bouton doit ouvrir l'assistant en MODE MODIFICATION, tout présaisi** — il mène
   aujourd'hui à `/trips/mine`, c'est-à-dire à **la liste**, d'où il faut retrouver le trajet et
   appuyer encore. *Un bouton posé sur une fiche qui renvoie à la liste d'où l'on vient fait
   reculer d'un écran pour avancer d'un geste.*
-- R25.3 🟡 **PR OUVERTE (D282)** — **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
+- R25.3 ✅ **LIVRÉ (D282, #635)** — **Le bouton sur les trajets ACTIFS aussi** — et c'est là qu'une règle serveur entre
   en jeu (voir l'encadré).
 
 > **INSTRUIT LE 11/12/2026, AVANT TOUTE LIGNE DE CODE** — et la bonne nouvelle est que presque
@@ -954,7 +954,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🟡 livré, **non vu en recette** |
 > | Web | ✅ a son mode modification depuis longtemps (`?edit=<id>`) |
 > | Backend | ✅ rien à faire : route, droit, refus et drapeau de publication existaient |
-> | PR | 🟡 **ouverte** |
+> | PR | ✅ **#635 fusionnée** |
 > | Tests | ✅ 31 fiches + 17 contre-essais · typecheck 11/11 |
 > | Reste à faire | la **recette** : un trajet actif SANS réservation (le bouton), puis un trajet RÉSERVÉ (la phrase) |
 >
@@ -980,6 +980,122 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > action par carte » ; le bouton entre dans la grammaire EXISTANTE des actions secondes, à côté
 > de « Voir ». *Quand une demande semble contredire une décision écrite, chercher si l'écran a
 > déjà un emplacement pour elle avant de modifier la décision.*
+
+### R25 bis — trois retours de recette sur « Gérer » (11/12/2026, sur iPhone)
+
+> Verbatim : *« le bouton Gérer n'apparait pas sur mon trajet actif, mais il est très mal
+> positionné sur mobile (Texte vertical), supprimer le texte "C'est ton trajte ... les
+> expé....." »* · *« a la fin du parcours le message doit être Trajet mis à jour et non trajet en
+> ligne comme pour la création »* · *« Dans le processus de création ou de mise à jour, il faut un
+> bouton pour quitter pour éviter de revenir sur tous les écrans pour quitter »*
+
+- R25.4 🟡 **PR OUVERTE (D283)** — **Le texte « C'est ton trajet / Les Expéditeurs voient cette page telle quelle »
+  disparaît** — et il était la CAUSE du texte vertical.
+- R25.5 🟡 **PR OUVERTE (D283)** — **La fin du parcours dit « Trajet mis à jour »** quand on vient de modifier, pas
+  « Ton trajet est en ligne ».
+- R25.6 🟡 **PR OUVERTE (D283)** — **Une sortie dans le tunnel** — création comme modification : *« il faut un bouton pour
+  quitter pour éviter de revenir sur tous les écrans »*.
+- R25.7 🟡 **PR OUVERTE (D283 bis)** — **Le bouton « Gérer » ne doit pas prendre tout l'espace**
+  — *« conserver l'alignement à droite mais longueur plus petite, à l'image du bouton Continuer de
+  la création »*. **Mon premier jet lui donnait `flex: 1`** « puisqu'il est seul dans la rangée »,
+  alors que **D203 est écrite dix lignes plus bas dans ce même fichier** : *« la LARGEUR
+  appartient à la mise en page, pas au bouton »*. Sans style, il prend la largeur de son libellé
+  et le `justifyContent: 'flex-end'` de la rangée le pose à droite — **la structure exacte du
+  « Continuer » du tunnel**, où le CTA n'a lui non plus aucun style et où c'est le bloc de GAUCHE
+  qui porte le `flex: 1`. *Quand deux écrans doivent se ressembler, on copie leur STRUCTURE, pas
+  leurs dimensions.* Et une fiche LIT la structure du tunnel pour que la ressemblance soit
+  vérifiée, pas affirmée.
+
+> **INSTRUIT LE 11/12/2026, AVANT LE CODE.**
+>
+> **① « LE BOUTON N'APPARAÎT PAS » : LE SERVEUR A RAISON, ET JE L'AI MESURÉ.** Connecté en
+> `thomas.carrier@seed.yamba.dev`, `GET /trips/my` rend ses trois trajets PUBLISHED :
+>
+> | trajet | `allowedActions` |
+> |---|---|
+> | Paris → Brazzaville (1) | `view, viewPublic, duplicate, **edit**, pause, unpublish, cancel` |
+> | Paris → Brazzaville (2) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+> | Paris → Brazzaville (3) | `view, viewPublic, duplicate, pause` — **pas `edit`** |
+>
+> Les deux derniers portent une réservation (ce sont les deals en litige YAM-2041/2042) : la
+> machine à états refuse `edit`, exactement comme D282 1C l'annonçait. **Il n'y a donc pas de
+> défaut sur le bouton** — le trajet testé était réservé. *Un écran qui n'explique pas son silence
+> se fait prendre pour un bug*, et c'est le vrai défaut : la phrase qui devait le dire était
+> illisible (voir ②).
+>
+> **② LE TEXTE VERTICAL : LA CAUSE EST LE BLOC DE TEXTE QU'IL FAUT SUPPRIMER.** La rangée du
+> propriétaire est un `row` dont les DEUX enfants portent `flexShrink: 1` **sans `minWidth: 0`** :
+> le bloc de texte garde sa largeur de contenu, le second est écrasé — ma phrase « ce trajet a une
+> réservation… » rendue **un caractère par ligne**. C'est le piège que `CLAUDE.md` nomme sur les
+> grilles du site (« déclarer `min-w-0` sur les cellules »), transposé à une barre native. **Et ma
+> phrase portait en plus `styles.bottomLarge`, un style de BOUTON** : *un style emprunté à un
+> autre rôle marche jusqu'au premier contenu qui ne lui ressemble pas.* Supprimer le bloc de texte
+> — ce qui est demandé — **enlève la cause** : la rangée n'a plus qu'un enfant. *La correction qui
+> enlève la cause vaut mieux que celle qui ajoute une contrainte.*
+>
+> **③ « TRAJET MIS À JOUR » DEMANDE UNE DISTINCTION QUE L'APP N'A PAS.** `draft.tripId !== null`
+> **ne veut pas dire « modification »** : un brouillon enregistré côté serveur (D111 quater) en a
+> un aussi, et le publier est bien une PUBLICATION. Ce qui distingue les deux cas est le **statut
+> du trajet AVANT d'entrer dans le tunnel** — `DRAFT` ou rien → publication ; `PUBLISHED`/`PAUSED`
+> → mise à jour. Le brouillon doit donc **se souvenir d'où il vient**, et ce même champ sert les
+> trois retours (voir ④).
+>
+> **④ LA SORTIE : L'INTENTION ÉTAIT DÉJÀ ÉCRITE, LE BOUTON JAMAIS CONSTRUIT.** L'en-tête de
+> `publish-trip/_layout.tsx` dit, depuis sa création : *« on termine ou **on quitte**, ce n'est pas
+> une destination où l'on navigue »*. *Une intention n'est pas une garde* (D246), et c'est le
+> défaut de D104 rejoué : la règle était écrite, correcte, et personne ne l'avait implémentée.
+> Le cadre `PublishStepFrame` est partagé par **six** écrans : une sortie dans son en-tête les
+> couvre tous d'un coup.
+>
+> **ET `dismissAll()` N'EST PAS LA SORTIE** : la doc officielle dit *« Returns to the first screen
+> of the closest stack »* — il ramène à la première ÉTAPE du tunnel, pas hors du tunnel. Vérifié
+> dans la doc plutôt que supposé. La sortie ferme donc la pile **puis** revient.
+>
+> **⑤ UNE SORTIE NE DÉTRUIT PAS.** Quitter ne jette ni le brouillon local ni la copie serveur : le
+> seuil sait déjà proposer « Reprendre / Recommencer », et *une sortie qui détruit se paie une
+> fois, en silence, et sans deuxième chance.* La confirmation dit donc ce qui se passe — le trajet
+> n'est **pas** publié, ou n'est **pas** modifié — et où le reprendre.
+
+> **LIVRÉ le 11/12/2026 (D283), PR ouverte.** mobile **4 180 → 4 201 fiches (180 suites)**,
+> **18 contre-essais**, **zéro ligne serveur**.
+>
+> | | |
+> |---|---|
+> | iOS | 🟡 livré, **non vu en recette** (le bundle servi le porte) |
+> | Android | 🟡 livré, **non vu en recette** |
+> | Web | ➖ hors sujet : les trois retours portent sur des écrans natifs |
+> | Backend | ✅ rien à faire |
+> | PR | 🟡 **ouverte** |
+> | Tests | ✅ 21 fiches + 18 contre-essais · typecheck 11/11 |
+> | Reste à faire | la **recette** : la croix à chaque étape, les deux phrases de sortie, et « Trajet mis à jour » après une modification |
+>
+> **LE MONITEUR A NOMMÉ UN DÉFAUT AVANT MOI, SUR SON TÉLÉPHONE.** Une surveillance des logs de
+> Metro était armée pendant la recette ; elle a signalé
+> `MISSING_MESSAGE: publish.quitter.nomAccessible` **pendant que j'écrivais encore** — Metro avait
+> rechargé à chaud le cadre sur l'appareil, avec les appels `t()` mais sans les clés. *Le
+> rechargement à chaud livre à l'appareil ce que le dépôt n'a pas encore fini* : pendant une
+> recette, **les clés d'abord, l'appel ensuite.** Et surveiller les logs PENDANT vaut mieux qu'un
+> rapport après : le défaut a été nommé en trois secondes, par son message exact.
+>
+> **DEUX FAIBLESSES DE MES FICHES, trouvées par les contre-essais.** ① Une assertion **rouge sur
+> la phrase qu'elle cite** : elle cherchait « on termine ou on quitte » dans le layout, où la
+> phrase est coupée sur deux lignes par le commentaire — *on vise une phrase, pas sa mise en
+> page.* ② Une confirmation **vérifiée comme un texte** : la fiche contrôlait que `Alert.alert(`
+> est ÉCRIT ; un `if (false) Alert.alert(…)` rendait la confirmation inatteignable et **la fiche
+> restait verte**. Renforcée, elle éprouve la structure (la confirmation d'abord, la fermeture
+> dans un `onPress`) — **et sa limite est écrite dedans** : une fiche qui lit un fichier ne peut
+> pas prouver qu'un chemin est ATTEIGNABLE, il faudrait rendre du react-native (A223). *Une
+> limite écrite se contourne quand il faut ; une limite tue se découvre en recette.*
+
+> **ET LE MONITEUR A ATTRAPÉ UN DÉFAUT DE MA SORTIE, SUR L'APPAREIL.** Second événement des logs
+> de Metro : `The action 'GO_BACK' was not handled by any navigator`. Mon geste faisait
+> `router.dismissAll()` **puis** `revenir()` — *deux gestes de navigation dans la même frappe ne
+> se lisent pas l'un l'autre* : `canGoBack()` est lu sur un état que `dismissAll()` vient de
+> changer, et il répond sur l'état d'avant. La sortie est donc **une seule navigation vers une
+> destination connue**, déduite de ce qu'on a déjà (`statutDOrigine` + `tripId`) : la fiche du
+> trajet quand on le modifiait, l'onglet Publier quand on le créait. *Une sortie qui ne peut pas
+> échouer vaut mieux qu'une sortie élégante.* **Deux défauts nommés par la même surveillance, dans
+> la même demi-heure** — l'un avant que le lot soit fini, l'autre sur du code déjà poussé.
 
 ## R26 — Les libellés du Profil nomment des sections, pas des phrases
 
@@ -1526,3 +1642,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | D280 (R24.6) | **Donner sa version dans un litige — et le trou était plus large que le formulaire.** Quatre choses à garder. **①** **L'énoncé du backlog nommait le mauvais acteur** : il annonçait « un Voyageur ou un Expéditeur », la route est `CARRIER_ONLY` et l'Expéditeur s'explique en OUVRANT le litige. *Un point de backlog qui nomme mal l'acteur fait chercher une fonction au mauvais endroit* — même défaut que D275 : **on lit le serveur avant d'écrire le besoin**, et on BARRE l'énoncé faux au lieu de l'effacer. **②** *Quand un lot ressemble à « il manque un bouton », chercher ce que le serveur sert déjà et que personne ne lit* : `CarrierDisputeView` servait **sept champs** depuis C-PR2 et `mes-demandes.ts` n'en projetait aucun — D102 rejoué sur un dossier de médiation. Le formulaire était le symptôme. **③** **Un `as never` dans un jeu d'essai cache précisément l'écart que la fiche existe pour attraper** : ma fixture écrivait `enVol`/`echec` au lieu de `uploading`/`errorCode`, et le cast a fait taire le compilateur là où il avait raison. Le remède est de TYPER le jeu d'essai. **④** *Un contrôle qui vérifie la forme ne dit rien du résultat* : `(minimum #min)` parse et rend « minimum 50min », parce que dans un `plural` le `#` est le nombre. Et le choix de ne pas rendre le message dans la fiche est ÉCRIT, plutôt que d'élargir la seule exemption de transformation du harnais — *on ne grossit pas le harnais pour une règle : on vise la règle.* |
 | 2026-12-11 | D281 (R24.7) | **Changer l'adresse qui sert à se connecter — et R24 est clos sauf l'infrastructure.** Quatre choses à garder. **①** **Trois de mes vingt contre-essais n'ont rien rougi, et deux étaient de vrais trous dans ma fiche** : *un contre-essai qui ne rougit pas ne dit pas que le code est juste, il dit que la fiche ne regardait pas là.* Pour un garde `A && B`, écrire un cas où **A seul** est faux ; et **d'abord la présence, ensuite l'ordre**, parce que `indexOf` rend `-1` et que `-1 < n` est vrai — la famille du `slice(indexOf…)` de D98. **②** *Une assertion qui cherche une chaîne dans tout un fichier trouve le voisin* : `MotDePasseChange` portait le même `revokedSessions: number` vingt lignes plus haut, et la fiche le trouvait. On découpe le bloc du type visé avant de chercher. **③** **Deux codes à six chiffres dans deux boîtes différentes**, à une minute d'écart : chaque écran dit où regarder, et les deux codes sont deux états distincts — un champ partagé enverrait le mauvais code à la bonne route. **④** *Une extension qui déplace le comportement de ses appelants n'est pas une extension, c'est une réécriture* : mon premier jet avait réécrit la cascade d'`autoCapitalize` du champ partagé et changé un cas théorique. Remis à la forme d'origine, avec le nouveau clavier et rien d'autre. |
 | 2026-12-11 | D282 (R25) | **« Gérer » un trajet, et le modifier vraiment — un câblage, pas une fonction.** Trois choses à garder. **①** *Avant d'écrire un parcours, on cherche s'il existe déjà sous un autre nom* : la route de mise à jour, le mode modification du site, le mapper inverse du mobile et le choix créer/mettre-à-jour **existaient tous**. Cinq `grep` ont transformé une semaine en un après-midi, et le lot n'a coûté **aucune ligne serveur**. **②** *Dans un lot de câblage, on cherche d'abord le défaut qui laisse une trace dans la BASE* : un mapper sans l'id du trajet aurait publié un SECOND trajet au lieu de modifier le premier. **③** *Un total écrit avant d'être compté est faux une fois sur deux : on compte la liste, on ne lit pas le total* — ma décision parlait de « trois appelants » de la route, il y en a **neuf**, et c'est ma propre fiche qui l'a dit (en rougissant d'abord sur un CTA légitime, puis en annonçant huit au lieu de neuf). **Troisième fois dans la session.** Au passage, une **règle métier signalée et non modifiée** : un trajet réservé est intouchable, donc le bouton n'y est pas et l'écran dit pourquoi. |
+| 2026-12-11 | D283 (R25.4 → R25.6) | **Trois retours de recette sur « Gérer », trois causes différentes.** **①** *Un écran qui n'explique pas son silence se fait prendre pour un bug* : « le bouton n'apparaît pas » était le comportement ATTENDU (deux des trois trajets testés portaient une réservation, mesuré par `GET /trips/my`) — le défaut était que la phrase qui devait le dire était illisible. **②** *La correction qui enlève la cause vaut mieux que celle qui ajoute une contrainte* : le texte vertical venait de deux enfants en `flexShrink: 1` sans `minWidth: 0`, et supprimer le bloc de texte — ce qui était demandé — a retiré la cause au lieu d'ajouter une règle. **③** *Un ordre d'instructions est une règle quand l'une efface ce que l'autre lit*, et **`tripId !== null` ne veut pas dire « modification »** : un brouillon enregistré côté serveur en porte un. **④** *Une intention n'est pas une garde* : l'en-tête de la pile annonçait « on termine ou ON QUITTE » depuis le premier jour, le bouton n'existait pas. **⑤** *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit* — un `if (false) Alert.alert(…)` laissait ma fiche verte ; renforcée, elle éprouve la structure, et **sa limite est écrite dedans**. |

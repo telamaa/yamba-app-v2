@@ -44093,6 +44093,208 @@ déjà ce geste. *Deux boutons qui font la même chose sous deux noms font doute
 
 ---
 
+# Chapitre D283 — Le défaut signalé, la cause ailleurs (R25.4 → R25.6)
+
+Trois retours de recette, et chacun porte une leçon différente : **un comportement correct pris
+pour un bug**, **une cause qui est la chose qu'on demande de supprimer**, et **une intention
+écrite que personne n'avait implémentée**.
+
+## ① Quand « ça ne marche pas » est le comportement attendu
+
+Le rapport : *« le bouton Gérer n'apparaît pas sur mon trajet actif. »*
+
+Le réflexe serait de chercher le bug dans l'écran. Le bon réflexe est de **demander au serveur** :
+
+```sh
+T=$(curl -s -X POST .../auth/login -H 'x-token-delivery: body' -d '{...}' | jq -r .accessToken)
+curl -s .../trips/my -H "authorization: Bearer $T" | jq '.trips[] | {status, allowedActions}'
+```
+
+Résultat : trois trajets PUBLISHED, **un seul** avec `edit`. Les deux autres ont une réservation,
+et la machine à états refuse — exactement ce que la décision de la veille annonçait.
+
+**Il n'y avait pas de bug sur le bouton.** Mais il y en avait un :
+
+> *Un écran qui n'explique pas son silence se fait prendre pour un bug.*
+
+La phrase qui devait dire « ce trajet est réservé, donc non modifiable » **était illisible**. Le
+rapport était donc juste — sur un autre défaut que celui qu'il nommait. *Quand un rapport de
+recette ne correspond pas au code, c'est souvent que le code a raison et que l'écran se tait.*
+
+## ② La cause du défaut était la chose qu'on demandait de supprimer
+
+Le rapport : *« il est très mal positionné sur mobile (Texte vertical), supprimer le texte "C'est
+ton trajet…" »* — deux demandes, et elles n'en font qu'une.
+
+```
+bottomOwner (row, flex: 1)
+├── bottomOwnerTexte  flexShrink: 1   ← deux lignes, large min-content
+└── <ma phrase>       flexShrink: 1   ← écrasée : UN CARACTÈRE PAR LIGNE
+```
+
+Deux enfants qui n'acceptent que de **rétrécir**, aucun qui déclare `minWidth: 0` : le premier
+garde sa largeur de contenu, le second encaisse tout. C'est le piège que `CLAUDE.md` nomme pour
+les grilles du site (« déclarer `min-w-0` sur les cellules »), **transposé à une barre native** —
+et un rappel que les pièges de mise en page ne sont pas propres à une technologie.
+
+Il y avait un second défaut par-dessus : ma phrase portait `styles.bottomLarge`, **un style de
+bouton**.
+
+> *Un style emprunté à un autre rôle marche jusqu'au premier contenu qui ne lui ressemble pas.*
+
+Deux corrections étaient possibles :
+
+| | |
+|---|---|
+| ajouter `minWidth: 0` au second enfant | règle le symptôme, garde deux enfants qui se disputent |
+| **supprimer le bloc de texte** (ce qui était demandé) | **la rangée n'a plus qu'un enfant** |
+
+> *La correction qui enlève la cause vaut mieux que celle qui ajoute une contrainte.*
+
+Et une précaution : **la branche voisine garde son bloc de texte.** Elle a un bouton *court* à
+droite (« Débloquer »), elle n'a jamais eu le défaut, et *un lot qui nettoie au-delà de son objet
+casse ce que personne ne lui avait demandé de toucher.* Une fiche l'épingle.
+
+## ③ Le piège du test « presque juste »
+
+« Dire *mis à jour* au lieu de *en ligne* » ressemble à un `if`. Le `if` évident est faux :
+
+```ts
+const misAJour = draft.tripId !== null;   // ← FAUX
+```
+
+Un brouillon enregistré côté serveur **porte un `tripId`** (c'est le mécanisme de reprise), et le
+publier est une **publication**. Ce test aurait annoncé « mis à jour » à quelqu'un qui publie pour
+la première fois — un défaut qui ne se voit qu'en jouant le bon cas.
+
+Ce qui distingue est le **statut d'avant** :
+
+```ts
+export const STATUTS_EN_LIGNE = ['PUBLISHED', 'PAUSED'] as const;
+
+export function finDuParcours(statutDOrigine: string | null | undefined): FinDuParcours {
+  return typeof statutDOrigine === 'string' && STATUTS_EN_LIGNE.includes(statutDOrigine)
+    ? 'misAJour' : 'publie';
+}
+```
+
+**Méthode qui généralise** : quand un booléen d'affichage semble dériver d'un champ existant,
+énumérer **tous les chemins** qui mènent à cet écran. Ici il y en a trois, et deux partagent le
+champ qu'on allait tester.
+
+Et un détail qui est une règle :
+
+```ts
+const statutDOrigine = draft.statutDOrigine;   // AVANT
+memoriserLeRetour(draft);
+clearPublishDraft();                            // ← remet tout à vide
+```
+
+> *Un ordre d'instructions est une règle quand l'une efface ce que l'autre lit.*
+
+Une fiche épingle cet ordre, parce qu'inversé il rendrait `null` **sans rien casser** — et
+l'écran annoncerait « en ligne » sur une mise à jour.
+
+## ④ Une intention écrite n'est pas une garde
+
+```ts
+/**
+ * publish-trip/_layout.tsx
+ * Sept écrans poussés l'un après l'autre : on termine ou ON QUITTE, ce n'est
+ * pas une destination où l'on navigue.
+ */
+```
+
+**La sortie n'existait pas.** C'est D104 rejoué (« la règle était écrite, correcte, et sur le
+mauvais côté de la condition ») et D246 à la lettre : *une intention n'est pas une garde.*
+
+Le cadre `PublishStepFrame` étant partagé par **six** écrans, la sortie va dans son en-tête :
+*une sortie ajoutée écran par écran en oublie un.* Et une fiche **compte** les écrans qui
+utilisent le cadre, pour qu'un septième ne passe pas à côté.
+
+## Technique — lire la doc plutôt que deviner par le nom
+
+`dismissAll()` **semble** être « quitter la pile ». La doc officielle :
+
+> *« Returns to the first screen of the closest stack, dismissing all screens above it. »*
+
+Elle ramène à la **première étape du tunnel**, pas hors du tunnel. La sortie est donc en deux
+temps : fermer la pile, **puis** revenir — par `revenir()` (D193), le seul endroit du téléphone
+qui appelle `router.back()`.
+
+> *Une API dont on devine le sens par son nom se venge au premier cas limite.*
+
+## Technique — une sortie ne détruit pas
+
+Quitter ne jette **ni** le brouillon local **ni** la copie serveur. Le seuil sait déjà proposer
+« Reprendre / Recommencer », donc détruire n'apporterait rien et coûterait tout :
+
+> *Une sortie qui détruit se paie une fois, en silence, et sans deuxième chance.*
+
+La confirmation dit **ce qui se passe**, et pas la même chose selon le cas — par la **même règle**
+que le message de fin. *Une distinction qui sert deux écrans mérite un domicile, pas deux tests.*
+
+## Le moniteur a nommé le défaut avant que je l'écrive
+
+Une surveillance des logs de Metro était armée pendant la recette. Elle a signalé, **pendant la
+rédaction du lot** :
+
+```
+ERROR [Error: MISSING_MESSAGE: publish.quitter.nomAccessible (fr)]
+```
+
+Metro avait **rechargé à chaud** le cadre sur l'appareil en cours de test : les appels `t()`
+étaient livrés, les clés pas encore écrites.
+
+- *Le rechargement à chaud livre à l'appareil ce que le dépôt n'a pas encore fini.* Pendant une
+  recette, l'ordre d'écriture compte : **les clés d'abord, l'appel ensuite** ;
+- surveiller les logs **pendant** la recette vaut mieux qu'un rapport après : le défaut a été
+  nommé en trois secondes, par son message exact.
+
+## Deux faiblesses de mes fiches, trouvées par les contre-essais
+
+**① Rouge sur la phrase qu'elle cite.** La fiche cherchait `/on termine ou on quitte/i` dans le
+layout — la phrase y est **coupée sur deux lignes** par le commentaire. *On vise une phrase, pas
+sa mise en page* : on replie les blancs avant de chercher.
+
+```ts
+const layout = lire(LAYOUT).replace(/\n\s*\*\s?/g, ' ').replace(/\s+/g, ' ');
+expect(layout).toMatch(/on termine ou on quitte/i);
+```
+
+**② Une confirmation vérifiée comme un texte.** La fiche vérifiait que `Alert.alert(` est
+**écrit**. Injection : `if (false) Alert.alert(…)` → la confirmation devient inatteignable, le
+bouton ne fait plus rien, **la fiche reste verte**.
+
+> *Vérifier qu'un appel est écrit ne dit pas qu'il commande quoi que ce soit.*
+
+Renforcée, elle éprouve la structure dans le corps du geste :
+
+```ts
+expect(ouEstLAlerte).toBeLessThan(ouEstLeGeste);   // la confirmation ouvre le geste
+expect(ouEstLeBouton).toBeLessThan(ouEstLeGeste);  // la fermeture est dans un bouton de l'alerte
+```
+
+**Et la limite est écrite dans la fiche** : une fiche qui lit un fichier **ne peut pas** prouver
+qu'un chemin est atteignable — il faudrait exécuter le composant, donc rendre du react-native, ce
+que ce harnais ne fait pas à dessein (A223).
+
+> *Une limite écrite se contourne quand il faut ; une limite tue se découvre en recette.*
+
+Le contre-essai correspondant est **conservé et documenté comme non attrapé** : c'est plus honnête
+qu'une fiche qu'on croirait complète.
+
+## Pour aller plus loin
+
+- **Un champ, trois écrans** : `statutDOrigine` sert le message de fin et les deux phrases de la
+  sortie. Quand une même distinction s'apprête à être recalculée ailleurs, c'est le signal qu'elle
+  mérite un domicile — *et le bon moment pour le lui donner est le premier, pas le troisième.*
+- **Trois retours, trois causes différentes** : un comportement correct mal expliqué, une mise en
+  page cassée par un texte superflu, une intention jamais implémentée. *Grouper des retours par
+  écran est pratique ; les traiter par cause est ce qui évite d'en reproduire un.*
+
+---
+
 # Chapitre D284 / D285 — Quand une fiche existante refuse votre choix (R26 → R28)
 
 Trois réglages visuels, et le fil conducteur est le même : **dans chacun, une contrainte déjà

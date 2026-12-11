@@ -72,6 +72,8 @@ function litLEnum(nom: string): string[] {
 function brouillonVide(): PublishDraft {
   return {
     tripId: null,
+    // R25.5 / D283 — le statut d'avant ; `null` décrit une création.
+    statutDOrigine: null,
     mode: null,
     sousType: null,
     escales: '',

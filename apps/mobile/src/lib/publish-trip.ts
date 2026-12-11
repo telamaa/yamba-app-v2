@@ -234,6 +234,20 @@ export type PublishDraft = {
    */
   tripId: string | null;
 
+  /**
+   * **Le statut du trajet AVANT d'entrer dans le tunnel** (R25.5, D283).
+   *
+   * `null` pour un trajet neuf. Et **ce n'est PAS `tripId`** : un brouillon
+   * enregistré côté serveur (D111 quater) porte un `tripId` lui aussi, et le
+   * publier est une PUBLICATION, pas une mise à jour. S'en servir comme test
+   * aurait annoncé « trajet mis à jour » à qui publie pour la première fois.
+   *
+   * Un seul champ sert trois écrans : le message de fin, et les deux phrases de
+   * la sortie. *Une distinction qui sert deux écrans mérite un domicile, pas
+   * deux tests.*
+   */
+  statutDOrigine: string | null;
+
   mode: TransportMode | null;
   sousType: SousType | null;
   /** Villes traversées, telles que tapées (« Istanbul, Dubaï ») — séparées à l'envoi. */

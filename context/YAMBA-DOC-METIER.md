@@ -19067,6 +19067,68 @@ met le bouton là où la question se pose.**
 
 ---
 
+# D283 — Quitter, et savoir ce qu'on vient de faire (R25.4 → R25.6) — 11/12/2026
+
+## Le besoin
+
+Trois choses vues à l'écran, le jour même de la livraison de « Gérer » :
+
+1. la barre du propriétaire affichait deux lignes de texte qui **écrasaient** le reste — la phrase
+   voisine se lisait **à la verticale** ;
+2. après avoir **modifié** un trajet, l'application annonçait « Ton trajet est en ligne » — le
+   message de la **création** ;
+3. pour quitter le parcours de publication, il fallait **revenir en arrière sur tous les écrans**.
+
+## Les règles
+
+| n° | règle |
+|---|---|
+| **RG-283-1** | La barre du propriétaire ne porte que **le geste** : le bouton « Gérer », ou la phrase qui dit pourquoi il est absent. |
+| **RG-283-2** | Après avoir **modifié** un trajet déjà en ligne, l'écran de fin annonce **« Trajet mis à jour »**. |
+| **RG-283-3** | Après avoir **publié** — trajet neuf ou brouillon — il annonce **« Ton trajet est en ligne »**. |
+| **RG-283-4** | Chacun des six écrans du parcours porte une **sortie** (une croix, en haut à droite). |
+| **RG-283-5** | La sortie **demande confirmation**. |
+| **RG-283-6** | Elle **ne détruit rien** : le trajet en cours de saisie reste reprenable depuis l'onglet Publier, et un trajet déjà en ligne reste tel qu'il est. |
+| **RG-283-7** | La confirmation **dit ce qui se passe**, et ce n'est pas la même phrase selon qu'on créait ou qu'on modifiait. |
+
+## Pourquoi « mis à jour » n'était pas qu'un mot à changer
+
+Trois situations mènent à l'écran de fin, et deux d'entre elles sont des **publications** :
+
+| d'où l'on vient | ce qui se passe | le message |
+|---|---|---|
+| un trajet neuf | première mise en ligne | « Ton trajet est en ligne » |
+| un brouillon (gardé sur l'appareil ou chez Yamba) | première mise en ligne | « Ton trajet est en ligne » |
+| **« Gérer » sur un trajet déjà en ligne** | correction | **« Trajet mis à jour »** |
+
+Le deuxième cas est celui qui piège : un brouillon enregistré chez Yamba **a déjà un identifiant
+de trajet**, et s'en servir comme test aurait annoncé « mis à jour » à quelqu'un qui publie pour
+la première fois. Ce qui distingue, c'est **l'état du trajet avant d'entrer dans le parcours**.
+
+## Essais d'acceptation
+
+| ce qu'on fait | ce qu'on doit voir |
+|---|---|
+| fiche de son trajet actif modifiable | **le bouton seul**, en pleine largeur — plus de texte au-dessus |
+| fiche de son trajet **réservé** | la phrase, **lisible et sur toute la largeur** (plus de texte vertical) |
+| « Gérer » → modifier le prix → enregistrer | **« Trajet mis à jour »** |
+| publier un trajet neuf | **« Ton trajet est en ligne »** |
+| reprendre un brouillon et le publier | **« Ton trajet est en ligne »** |
+| n'importe quelle étape du parcours | une **croix** en haut à droite |
+| toucher la croix pendant une **création** | « Ton trajet ne sera pas publié. Tu pourras le reprendre depuis l'onglet Publier. » |
+| toucher la croix pendant une **modification** | « Tes modifications ne seront pas enregistrées, et ton trajet reste tel qu'il est en ligne. » |
+| confirmer | on sort du parcours **d'un coup**, là d'où l'on venait |
+| revenir dans l'onglet Publier après avoir quitté une création | le trajet est **toujours reprenable** |
+
+## Ce qui ne change pas
+
+Aucune règle serveur n'est touchée. Et le bouton « Gérer » reste **absent sur un trajet réservé** :
+c'est la règle de D282, confirmée par la mesure — sur le compte testé, deux des trois trajets
+actifs portaient une réservation, et le serveur refusait la modification. Ce qui a changé, c'est
+que **la raison est maintenant lisible**.
+
+---
+
 # D284 / D285 — Ce que l'écran dit, et ce qu'il montre (R26 → R28) — 11/12/2026
 
 ## Le besoin
