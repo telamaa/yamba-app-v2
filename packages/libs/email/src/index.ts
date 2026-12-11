@@ -15,8 +15,10 @@
  */
 import { createEmailProviderFromEnv, type EmailProvider, type SendResult } from "./provider";
 import { texteDepuisContenu, texteDepuisHtml } from "./texte"; // D267
+import { adresseDeReponse } from "./adresses"; // D272
 export * from "./provider";
 export * from "./texte"; // D267 — la version text/plain
+export * from "./adresses"; // D272 — où le lien mène, à qui on répond
 export * from "./webhook";
 export * from "./recipient"; // D35 4A — ANO-ADM-10 / 11 : une seule règle de destinataire joignable
 import ejs from "ejs";
@@ -70,7 +72,7 @@ export async function sendTemplatedEmail(email: TemplatedEmail & { tags?: Record
   // `&lt;span&gt;` écrit par un membre en balise à retirer. Dette nommée : ils
   // n'auront une vraie version texte qu'en migrant vers le gabarit commun (R19.5).
   const text = texteDepuisHtml(String(html));
-  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html: String(html), text, tags: { template: email.template, ...(email.tags ?? {}) }, idempotencyKey: email.idempotencyKey });
+  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html: String(html), text, replyTo: adresseDeReponse(), tags: { template: email.template, ...(email.tags ?? {}) }, idempotencyKey: email.idempotencyKey });
 }
 
 /**
@@ -131,5 +133,5 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
   // la version texte en découle sans qu'aucune balise n'existe jamais. Il n'y a
   // donc rien à nettoyer, et rien qui puisse passer au travers d'un nettoyage.
   const text = texteDepuisContenu(email.content);
-  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html, text, tags: email.tags, idempotencyKey: email.idempotencyKey, inlineImages: layoutInlineImages() });
+  return getEmailProvider().send({ from: getFromAddress(), to: email.to, subject: email.subject, html, text, replyTo: adresseDeReponse(), tags: email.tags, idempotencyKey: email.idempotencyKey, inlineImages: layoutInlineImages() });
 }

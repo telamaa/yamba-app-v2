@@ -42097,3 +42097,115 @@ ne disait rien du tout.
 - `apps/auth-service/src/emails/contenu-et-traductions.spec.ts` — les 12 fiches, et la règle
   refusée, écrite avec sa raison.
 - D105, D203, D265 — les autres constats qui ne se voient qu'au comptage.
+
+---
+
+# D272 — Refuser de démarrer plutôt que mentir, et le harnais qui s'auto-surveille
+
+## 1. Le problème, en une phrase
+
+Un e-mail promet deux choses implicites — ses liens mènent quelque part, et on peut y répondre
+— et aucune des deux n'était garantie.
+
+## 2. Un repli est un mensonge différé
+
+```ts
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3000";
+```
+
+Cette ligne est écrite **onze fois** dans le dépôt. Elle paraît prudente : « si la variable
+manque, on a quand même quelque chose ».
+
+Mais en production, « quelque chose » devient **un lien mort chez un membre** — et le défaut
+n'apparaît ni au démarrage, ni dans un journal, ni dans un test. Il apparaît **chez quelqu'un
+qui clique**.
+
+> **Un repli qui marche en développement et ment en production est pire qu'une absence de
+> repli**, parce qu'il ne se remarque qu'au bout de la chaîne.
+
+Le remède suit un précédent du dépôt (A220, le fournisseur de paiement `fake` refusé en
+production **même demandé explicitement**) : on **jette**.
+
+```ts
+if (enProduction()) throw new Error(`Aucune adresse … les e-mails contiendraient « ${repli} ».`);
+return repli;   // hors production seulement
+```
+
+**Un démarrage qui échoue se voit. Un lien mort, non.**
+
+## 3. Le cas le plus traître : la variable EXISTE
+
+```ts
+USER_APP_URL=http://localhost:3000     # en production
+```
+
+Rien ne manque. Aucune vérification « la variable est-elle définie ? » ne rougit. Il faut
+vérifier **ce qu'elle vaut**, pas seulement qu'elle vaut quelque chose.
+
+> **Vérifier la présence d'une configuration ne vérifie pas qu'elle est juste.**
+
+## 4. Absorber une divergence plutôt que la propager
+
+Trois noms pour une même adresse : `FRONTEND_URL`, `USER_APP_URL`, `NEXT_PUBLIC_APP_URL`.
+
+La tentation est d'en choisir un et de renommer partout — ce qui **casse le déploiement** qui
+n'en pose qu'un autre. Le résolveur les accepte **tous les trois, par ordre de préférence**, et
+une fiche garde la liste.
+
+> **On absorbe une divergence à un seul endroit, on ne la propage pas, et on ne la supprime pas
+> dans le dos d'un déploiement en cours.**
+
+## 5. Deux API, deux conventions pour la même idée
+
+```ts
+// Resend (HTTP, JSON)        → reply_to
+// Nodemailer (SMTP)          → replyTo
+```
+
+Une fiche vérifie **les deux formes**. Écrire l'une et croire l'autre faite est le genre
+d'erreur qui ne se voit qu'avec le fournisseur qu'on n'utilise pas en développement.
+
+## 6. Mesurer ce qui ne casse pas — encore
+
+R19.11 liste plusieurs interdits. Trois étaient **déjà tenus** : aucun jeton dans un lien,
+aucune adresse de lieu d'échange, aucun code de livraison. Les mesurer a pris dix minutes et a
+évité d'écrire du code pour un problème absent.
+
+Et le dire dans la décision compte autant que la correction : *sinon, le prochain lecteur ne
+saura pas si c'était vérifié ou oublié.*
+
+## 7. Le harnais de contre-essai s'auto-surveille
+
+Deux fois dans la même journée, un contre-essai a **échoué à injecter** son défaut et affiché
+un vert qui ne voulait rien dire. Le harnais porte désormais sa propre garde :
+
+```bash
+assert a in s, f"MOTIF ABSENT — le contre-essai n'injecte rien : {a[:60]}"
+…
+if [ $? -ne 0 ]; then printf "⚠️ RIEN INJECTÉ\n"; exit 0; fi
+```
+
+Et il a servi **immédiatement** : une injection mal échappée a été signalée au lieu de passer
+pour une preuve.
+
+> **Un outil de vérification se vérifie lui-même, sinon il est le dernier endroit où personne
+> ne regarde.**
+
+## 8. Ce qui n'est pas du code se perd
+
+SPF, DKIM, DMARC se posent au DNS. **Rien dans un dépôt ne rougira s'ils manquent** — et c'est
+précisément pour cette raison qu'on les oublie.
+
+Ils ne sont donc pas inscrits dans une ligne de backlog « à faire par l'utilisateur », mais
+dans **la procédure qu'on ouvre avant d'envoyer un e-mail**, avec ce qu'ils protègent, les
+commandes pour les vérifier, et le piège le plus fréquent (deux enregistrements SPF invalident
+les deux).
+
+> **Une consigne se range là où on la cherchera, pas là où elle est vraie.**
+
+## 9. Pour aller plus loin
+
+- `packages/libs/email/src/adresses.ts` — le résolveur, et ses deux refus de production.
+- `apps/auth-service/src/emails/liens-et-reponse.spec.ts` — les 12 fiches, dont celles qui
+  éprouvent le refus en production sans polluer `process.env`.
+- `docs/setup/RECETTE-IPHONE-PHYSIQUE.md` § 8 — la délivrabilité.
