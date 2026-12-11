@@ -1237,7 +1237,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
 > voit pas.* C'est la deuxième fois dans la même session : quatre chemins devinés, trois faux.
 
-- R31.1 🔵 **LIVRÉ (D288)** — **Le nom accessible de la carte de compte annonce « voir mon profil
+- R31.1 🔵 **LIVRÉ (D288, #640)** — **Le nom accessible de la carte de compte annonce « voir mon profil
   public », et le geste ouvre l'écran d'ÉDITION.** `parametres.tsx` passe
   `action={t('parametres.carteAction')}` — *« voir mon profil public »* — tandis que
   `onPressAction` pousse `/profil`. **D178 lot 2b a changé la destination et laissé le nom**, son
@@ -1296,7 +1296,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🔵 livré, **non vu en recette** |
 > | Web | ➖ hors sujet : la carte de compte est un écran natif |
 > | Backend | ✅ rien à faire |
-> | PR | 🟡 **ouverte** |
+> | PR | 🟡 **#640 ouverte** |
 > | Tests | ✅ 4 fiches + 11 contre-essais · typecheck 11/11 · i18n miroir parfait |
 > | Reste à faire | la **recette au lecteur d'écran** : activer VoiceOver, toucher la carte, entendre « <nom> — Profil » |
 >
