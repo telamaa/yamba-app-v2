@@ -14,6 +14,7 @@ Le sixième, du **09/12/2026**, est le premier à être écrit **pendant** une r
 | 4 | Tâches planifiées, relais, consommateurs | développeur, exploitation | 90 | `RECETTE-04-CRONS.md` |
 | 5 | **Accusés de lecture** — deux comptes, deux appareils | testeur produit | 40 | `RECETTE-05-ACCUSES-DE-LECTURE.md` |
 | 6 | **Adresses tapées à la main** — les deux fronts | testeur produit | 43 | `RECETTE-06-ADRESSES-A-LA-MAIN.md` |
+| 7 | **Les e-mails** — boîte de test, trois clients, deux langues | testeur produit | 47 | `RECETTE-07-EMAILS.md` |
 
 ## Ordre conseillé
 
