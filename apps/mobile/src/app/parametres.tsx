@@ -52,7 +52,7 @@ import { BlocDeReglages } from '@/components/reglages/bloc-de-reglages';
 import { CarteDeCompte } from '@/components/reglages/carte-de-compte';
 import { InterrupteurDeReglage } from '@/components/reglages/interrupteur-de-reglage';
 import { RangeeDeReglage } from '@/components/reglages/rangee-de-reglage';
-import { gesteDuSeuilDePublication } from '@/lib/profil-voyageur';
+import { gesteDuParcoursVoyageur } from '@/lib/profil-voyageur';
 import { SelecteurDeReglage } from '@/components/reglages/selecteur-de-reglage';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -83,7 +83,7 @@ function ContenuDesParametres() {
   const tb = useTranslations('blocage');
   const { user, signOut } = useSession();
   const tv = useTranslations('voyageur');
-  const gesteVoyageur = gesteDuSeuilDePublication(user);
+  const gesteVoyageur = gesteDuParcoursVoyageur(user);
   const { preference, prete: themePret, definir } = usePreferenceDeTheme();
   const { changer: changerLaLangue, prete: languePrete } = useChangementDeLangue();
   const locale = useLocale();
@@ -298,8 +298,16 @@ function ContenuDesParametres() {
               * Elle ne s'affiche QUE si le parcours n'est pas terminé : une
               * porte vers un parcours déjà fait est une porte vers rien. Les
               * Voyageurs atteignent leurs versements depuis Activité.
+              *
+              * **D275 — elle est désormais la SEULE porte volontaire du
+              * parcours.** Le seuil de publication a perdu la sienne : on
+              * publie librement, et le parcours devient obligatoire à
+              * l'acceptation du premier deal (gate D31). Celle-ci reste, parce
+              * qu'un membre doit pouvoir s'y préparer AVANT d'avoir un deal à
+              * refuser — *une obligation sans anticipation possible est une
+              * mauvaise surprise.*
               */}
-            {gesteVoyageur !== 'publier' ? (
+            {gesteVoyageur !== 'termine' ? (
               <BlocDeReglages titre={tv('seuil.reglagesTitre')} pied={tv('seuil.reglagesAide')}>
                 <RangeeDeReglage
                   icone="portefeuille"

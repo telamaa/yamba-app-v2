@@ -42552,6 +42552,105 @@ await terminerLeParcoursVoyageur().catch(() => undefined);
 
 ---
 
+# Chapitre D275 — Avant de poser une porte, chercher celle qui existe (R22)
+
+## La faute, et elle est de méthode
+
+J'ai livré un verrou sur le seuil de publication, avec une justification qui se lit bien :
+*l'endroit où l'on découvre qu'il faut être Voyageur est celui où l'on essaie de publier.*
+
+La règle était l'inverse, et **elle était déjà dans le dépôt** — écrite, gardée, nommée :
+
+```sh
+# La question que je n'ai pas posée
+grep -rn "CARRIER_ONBOARDING" --include='*.ts' apps packages | grep -v spec
+```
+
+Elle aurait rendu, en une seconde :
+- `deal-lifecycle.service.ts` — le gate **D31**, à `POST /deals/:id/accept` ;
+- `booking-lifecycle.schema.ts` — le code **au contrat** ;
+- `build-openapi.ts` — sa **documentation** ;
+- `useDealRequestActions.ts` — son **traitement par le site**.
+
+> **Avant de décider où va une porte, on cherche si le serveur en a déjà une.** C'est « quand
+> le serveur sait trancher, le front ne recompose pas le verdict » — mais appliqué à un
+> **parcours**, pas à une valeur. La version « valeur » de cette leçon était déjà écrite ici
+> quatre fois ; sa version « parcours » ne l'était pas.
+
+## Technique — reconnaître un refus de règle et ouvrir la porte
+
+Le motif existait, deux écrans plus loin, sur `SUDO_REQUIRED` :
+
+```ts
+} catch (erreur) {
+  if (erreur instanceof ApiError && erreur.code === 'CARRIER_ONBOARDING_REQUIRED') {
+    Alert.alert(t('detail.onboardingTitre'), t('detail.onboardingCorps'), [
+      { text: t('detail.plusTard'), style: 'cancel' },
+      { text: t('detail.onboardingBouton'), onPress: () => router.push('/devenir-voyageur') },
+    ]);
+    return;
+  }
+  Alert.alert(t('detail.title'), t('detail.failed'));
+}
+```
+
+Quatre décisions dans ces huit lignes :
+
+1. **on reconnaît le code, on ne l'affiche pas** (D83) — un identifiant technique n'a rien à
+   dire au membre ;
+2. **on ouvre la porte** plutôt que de décrire le mur ;
+3. **l'alerte a une sortie** (« Plus tard ») — une alerte sans sortie n'est pas une alerte ;
+4. **le corps dit que la demande reste en attente** — sans quoi le membre croit la perdre.
+
+Et le refus est distingué **avant** le message générique. Une fiche l'épingle par la position :
+
+```ts
+expect(deal.indexOf('CARRIER_ONBOARDING_REQUIRED')).toBeLessThan(deal.lastIndexOf("t('detail.failed')"));
+```
+
+## Piège — le `catch` nu
+
+```ts
+} catch {
+  Alert.alert(t('detail.title'), t('detail.failed'));
+}
+```
+
+Ce bloc existait depuis le lot d'origine, et il était **correct pour une panne**. Le défaut
+n'apparaît qu'au moment où le serveur commence à répondre des **consignes** plutôt que des
+pannes — ici, un `409` qui veut dire « il te manque ceci ».
+
+> **Un `catch` qui traite tous les refus de la même façon transforme une consigne en panne.**
+
+C'est le pendant de ce que le dépôt écrit sur `details.code` : *un refus métier porte un code,
+et ce code ATTEINT le client* (A146). Il l'atteignait ; c'est l'écran qui le jetait.
+
+## Technique — renommer quand le nom décrit le mauvais usage
+
+`gesteDuSeuilDePublication` est devenue `gesteDuParcoursVoyageur`, et sa valeur `publier` est
+devenue `termine`.
+
+Le signal : la fonction allait être lue par un second appelant (les Paramètres) **qui n'a rien
+à publier**. Un nom qui décrit l'usage de son premier appelant se réutilise mal.
+
+> *Un nom de valeur ne doit pas nommer l'action d'un seul appelant.* Renommer coûte un commit ;
+> un nom faux coûte chaque relecture.
+
+Et comme le module existe en **deux copies octet pour octet**, le renommage se fait des deux
+côtés et la fiche de parité le vérifie — c'est précisément ce que cette duplication achète.
+
+## Pour aller plus loin
+
+- Le gate D31 est **sauté avec le fournisseur `FAKE`** : en développement, accepter passe sans
+  rien demander. Une recette qui veut voir le refus doit donc tourner sur un vrai fournisseur —
+  et c'est écrit dans les essais d'acceptation, sinon on conclut que le code ne marche pas.
+- Le renversement est **partiel**, et c'est ce qui le rend difficile à lire : trois écrans, une
+  porte, un module et un contrat restent justes ; seul l'emplacement d'un verrou était faux.
+  D'où le tableau explicite dans la doc technique : *un renversement partiel qui ne dit pas ce
+  qu'il garde se lit comme un abandon.*
+
+---
+
 # Chapitre D276 — Avant d'écrire, inventorier ce qui existe (R24.1)
 
 ## Le lot aurait pu faire 600 lignes ; il en fait 250
