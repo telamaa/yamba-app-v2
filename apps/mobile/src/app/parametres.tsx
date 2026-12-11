@@ -83,6 +83,15 @@ function ContenuDesParametres() {
   const tb = useTranslations('blocage');
   /** D279 — même règle : « Mes données » se nomme dans son propre espace. */
   const td = useTranslations('donnees');
+  /**
+   * R31 (D288) — **la CARTE DE COMPTE lit elle aussi le titre de sa page**, et
+   * c'était la seule porte de cet écran à ne pas le faire : elle annonçait
+   * « voir mon profil public » au lecteur d'écran alors qu'elle ouvre l'écran
+   * d'édition depuis D178 lot 2b. *Un libellé de destination recopié survit à
+   * sa destination* — celui-ci l'a fait, invisible à l'œil, pendant tout ce
+   * temps.
+   */
+  const tprofil = useTranslations('profil');
   const { user, signOut } = useSession();
   const tv = useTranslations('voyageur');
   const gesteVoyageur = gesteDuParcoursVoyageur(user);
@@ -216,7 +225,7 @@ function ContenuDesParametres() {
               nom={user.lastName}
               email={user.email}
               photo={user.avatar?.url ?? null}
-              action={t('parametres.carteAction')}
+              titreDeLaDestination={tprofil('titre')}
               /**
                * **D178 lot 2b — L'EN-TÊTE MÈNE AU PROFIL, plus à la fiche
                * publique.** Elle menait à `/user/{slug}` : *une page qui montre

@@ -108,7 +108,6 @@
   "parametres": {
     "titre": "Réglages",
     "retour": "Retour",
-    "carteAction": "voir mon profil public",
     "preferencesTitre": "Préférences",
     "preferencesAide": "« Automatique » suit le réglage de ton téléphone, et le suit en direct. La langue, elle, suit ton compte sur tous tes appareils — et c'est aussi celle de tes e-mails. Les vibrations, comme le thème, ne valent que sur ce téléphone.",
     "donneesTitre": "Notifications et données",

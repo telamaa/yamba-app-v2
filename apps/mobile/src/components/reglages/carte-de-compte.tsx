@@ -12,16 +12,28 @@
  * la carte « Compte Apple » des Réglages d'iOS, mot pour mot : nom, adresse,
  * chevron, et rien qui annonce où mène le chevron.
  *
- * **Le chevron, lui, est dit au LECTEUR D'ÉCRAN** (`${nom} — ${action}`), parce
- * qu'un chevron se VOIT mais ne s'entend pas : ce qui est implicite à l'œil doit
- * être explicite à l'oreille.
+ * **Le chevron, lui, est dit au LECTEUR D'ÉCRAN** (`${nom} — ${titre de la page
+ * ouverte}`), parce qu'un chevron se VOIT mais ne s'entend pas : ce qui est
+ * implicite à l'œil doit être explicite à l'oreille. **Et ce titre se LIT dans la
+ * page d'arrivée** (R31, D288) — recopié, il survit à son objet : il a promis la
+ * fiche publique pendant tout le temps où la carte ouvrait déjà l'édition.
  *
  * ── LA CARTE N'EST PRESSABLE QUE SI ELLE MÈNE QUELQUE PART ──────────────────
- * Le profil public vit à `/user/[slug]`, et le `publicSlug` vient de
- * `/auth/me`. Sans slug, la carte se rend en `View` : *une porte sans
- * destination est exactement ce que D125 a retiré de cet écran.* Et c'est
- * `RangeeDeReglage` qui tient déjà cette règle — ici on ne fait que lui passer,
- * ou non, un geste.
+ * Sans geste, la carte se rend en `View` : *une porte sans destination est
+ * exactement ce que D125 a retiré de cet écran.* La règle reste, et c'est
+ * l'appelant qui décide en passant, ou non, un geste.
+ *
+ * **CE PARAGRAPHE DÉCRIVAIT UNE CONDITION QUI N'EXISTE PLUS (corrigé par R31,
+ * D288).** Il disait : *« le profil public vit à `/user/[slug]` […] sans slug, la
+ * carte se rend en `View` »*. D178 lot 2b a changé la destination pour l'écran
+ * Profil, **qui existe toujours** — donc la condition n'a plus d'objet, et sa
+ * propre fiche l'écrit (`page-de-parametres.spec.ts` : *« une porte
+ * conditionnelle devient inconditionnelle quand sa destination cesse de
+ * l'être »*). Le commentaire, lui, est resté.
+ *
+ * *Deux restes du même oubli dans le même fichier* — celui-ci et le nom
+ * accessible — et la leçon vaut pour les deux : **un lot qui change une
+ * destination relit tout ce qui la nomme**, le code comme la prose.
  */
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -43,8 +55,25 @@ export type ProprietesDeCarteDeCompte = {
   nom: string;
   email: string;
   photo: string | null;
-  /** Le nom lu par le lecteur d'écran pour dire OÙ mène le chevron. */
-  action: string;
+  /**
+   * **LE TITRE DE L'ÉCRAN QUE LE CHEVRON OUVRE — lu, jamais recopié (R31, D288).**
+   *
+   * Elle s'appelait `action: string` et acceptait n'importe quelle phrase. C'est
+   * ce qui a permis à *« voir mon profil public »* de survivre à sa destination :
+   * D178 lot 2b a fait pointer la carte vers l'écran Profil (l'édition) et a
+   * laissé le nom qui promettait la fiche PUBLIQUE. **Invisible à l'œil** — cette
+   * chaîne ne s'affiche pas — **et audible au lecteur d'écran.**
+   *
+   * Le nom dit la règle, parce que *un nom qui n'exige rien se remplit de
+   * n'importe quoi* : on y passe le **titre de l'écran de destination**, lu dans
+   * son propre espace de noms, comme le font déjà les rangées « Clés d'accès »,
+   * « Aide » et « Mes données » de cette page (D177 : *la rangée LIT le titre de
+   * sa page, elle ne le recopie pas*).
+   *
+   * C'est la forme de D105 — le `BackButton` n'expose AUCUNE prop `size` : *on
+   * rend l'usage fautif difficile à écrire plutôt que facile à détecter.*
+   */
+  titreDeLaDestination: string;
   /** Absent = la carte ne mène nulle part, et ne se presse donc pas. */
   onPressAction?: () => void;
 };
@@ -54,7 +83,7 @@ export function CarteDeCompte({
   nom,
   email,
   photo,
-  action,
+  titreDeLaDestination,
   onPressAction,
 }: ProprietesDeCarteDeCompte) {
   const theme = useTheme();
@@ -113,7 +142,7 @@ export function CarteDeCompte({
     <Pressable
       onPress={onPressAction}
       accessibilityRole="button"
-      accessibilityLabel={`${nomComplet} — ${action}`}
+      accessibilityLabel={`${nomComplet} — ${titreDeLaDestination}`}
       style={({ pressed }) => [
         styles.carte,
         { backgroundColor: theme.backgroundElement },

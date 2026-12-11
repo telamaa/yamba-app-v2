@@ -1371,7 +1371,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Vérifier un chemin qu'on croit connaître coûte trois minutes et trouve ce que la relecture ne
 > voit pas.* C'est la deuxième fois dans la même session : quatre chemins devinés, trois faux.
 
-- R31.1 🟡 **À FAIRE** — **Le nom accessible de la carte de compte annonce « voir mon profil
+- R31.1 🔵 **LIVRÉ (D288, #640)** — **Le nom accessible de la carte de compte annonce « voir mon profil
   public », et le geste ouvre l'écran d'ÉDITION.** `parametres.tsx` passe
   `action={t('parametres.carteAction')}` — *« voir mon profil public »* — tandis que
   `onPressAction` pousse `/profil`. **D178 lot 2b a changé la destination et laissé le nom**, son
@@ -1387,14 +1387,75 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Un défaut qui ne se voit que par la voix ne se trouve pas en regardant* — et une recette faite
 > à l'œil ne l'aurait jamais levé.
 >
-> **LA CLASSE DE DÉFAUT, ELLE, SE BALAIE** : un nom accessible qui promet une destination doit
-> dire CELLE QU'ON ATTEINT. Le lot devra donc compter les `accessibilityLabel` qui nomment une
-> action et les confronter à la navigation du même composant, plutôt que corriger cette chaîne —
-> *corriger une occurrence d'une classe de défaut, c'est s'engager à la retrouver.*
->
 > ⚠️ **Hors du périmètre de #638 (R29), délibérément.** *Un périmètre qu'on élargit en cours de
-> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là est une résolution de
+> route livre deux moitiés au lieu d'un tout* — et surtout : ce lot-là était une résolution de
 > conflit, pas un lot de produit.
+
+> **MESURÉ LE 11/12/2026, AVANT LE CODE (D288) — et la mesure a RÉDUIT le lot.**
+>
+> | balayage | ce qu'il compte | résultat |
+> |---|---|---|
+> | ① | fichiers du mobile portant un nom accessible | **73** |
+> | ② | ceux qui en portent un **et** naviguent | **28** |
+> | ③ | ceux dont un nom PROMET d'aller voir quelque chose, par un `t()` sur la même ligne | **2**, tous deux corrects |
+> | ④ | une chaîne passée par l'appelant dont le **SEUL** usage est le nom accessible, à côté du geste | **4** composants, dont **UN** nomme une destination |
+>
+> **Le balayage ③ ne trouve PAS le défaut**, et c'est ce qui dit où il est : le nom de la carte
+> n'est pas écrit sur la ligne qui navigue, il est **assemblé dans un autre fichier** à partir
+> d'une chaîne passée en propriété. *La promesse et la destination vivaient dans deux fichiers,
+> donc aucun fichier lu seul ne pouvait les contredire.*
+>
+> **Et un balayage des 28 serait un faux positif de masse** : la plupart de ces noms décrivent un
+> CONTRÔLE (« Retour », « Fermer », « Afficher le mot de passe »), pas une page. *Un faux positif
+> coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110). La question « ce nom
+> promet-il une page ? » ne se répond pas par une expression régulière.
+>
+> **LA CORRECTION N'EST PAS LA CHAÎNE, C'EST SA SOURCE.** Réécrire « voir mon profil public » en
+> « modifier mon profil » remettrait une **recopie** là où `parametres.tsx` édicte lui-même, deux
+> fois : *« la rangée LIT le titre de sa page (D177), elle ne le recopie pas »* — ce que font déjà
+> ses rangées « Clés d'accès », « Aide » et « Mes données ». La carte lira donc le **titre de
+> `/profil`**, et la clé `parametres.carteAction` disparaît des deux dictionnaires.
+>
+> **ET C'EST LA FICHE DE D178 LOT 2B QUI AURAIT DÛ LE VOIR** : elle épingle `router.push('/profil')`
+> et l'absence de `/user/${slug}`, trois lignes sous le nom périmé, et ne le regarde pas. *Une
+> fiche écrite pour garder un changement garde ce qu'on a changé, jamais ce qu'on a oublié de
+> changer.*
+
+> **LIVRÉ le 11/12/2026 (D288).** mobile **4 231 → 4 235 fiches (182 suites)**, **11
+> contre-essais**, **zéro ligne serveur**, **zéro règle métier touchée**.
+>
+> | | |
+> |---|---|
+> | iOS | 🔵 livré, **non vu en recette** — et il faut VoiceOver pour le voir |
+> | Android | 🔵 livré, **non vu en recette** |
+> | Web | ➖ hors sujet : la carte de compte est un écran natif |
+> | Backend | ✅ rien à faire |
+> | PR | 🟡 **#640 ouverte** |
+> | Tests | ✅ 4 fiches + 11 contre-essais · typecheck 11/11 · i18n miroir parfait |
+> | Reste à faire | la **recette au lecteur d'écran** : activer VoiceOver, toucher la carte, entendre « <nom> — Profil » |
+>
+> **DEUX RESTES DU MÊME OUBLI, et le second n'était pas dans la demande.** L'en-tête de
+> `carte-de-compte.tsx` décrivait encore la condition supprimée par D178 lot 2b (« sans slug, la
+> carte se rend en `View` »), alors que la fiche de ce même lot écrit que *« une porte
+> conditionnelle devient inconditionnelle quand sa destination cesse de l'être »*. **Un lot qui
+> change une destination relit tout ce qui la nomme, le code comme la prose.**
+>
+> **ET UN CONTRE-ESSAI A TROUVÉ UN TROU DANS MES PROPRES FICHES** : effacer la destination du nom
+> accessible ne faisait rougir personne. Je gardais la JUSTESSE de la promesse sans garder son
+> EXISTENCE — alors que c'est le travail même de ce composant. *Une fiche qui vérifie qu'une
+> information est juste ne vérifie pas qu'elle est là.* Deuxième lot d'affilée où un contre-essai
+> muet accuse une fiche et non le code : la discipline n'est donc pas « injecter et voir du
+> rouge » mais **« si rien ne rougit, demander laquelle des deux a tort »**.
+>
+> **UNE BORNE DE FICHE A BOUGÉ, AVEC SA RAISON** : `lignes-autonomes.spec.ts` exigeait cinq
+> minuscules délibérées, la clé supprimée en laisse quatre. Le plancher passe à 4 **et la fiche
+> dit pourquoi** — *une dette remboursée fait rougir son compteur, et la fiche change alors de
+> chiffre en disant pourquoi, jamais en silence* (D129).
+
+- R31.2 ⛔ **DETTE INSCRITE** — **la recette au LECTEUR D'ÉCRAN n'a jamais été jouée sur ce
+  dépôt**, et c'est le seul moyen de trouver les suivants : la question « ce nom promet-il une
+  page ? » n'est pas décidable par un balayage. *Une classe de défaut qu'on ne peut pas balayer se
+  recette, ou elle ne se trouve pas.*
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
@@ -1445,6 +1506,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R29** le bloc « Ce que tu peux envoyer » | **fiche d'un trajet qui accepte BEAUCOUP de familles** (huit, pour voir le pli) | trois lignes, puis **« Afficher les X autres »** — et le compte **s'ajuste** si l'on tourne l'écran ou si l'on grossit les textes. ⚠️ sur un trajet à trois familles il n'y a **pas de bouton**, et c'est correct |
 | **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
+| **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

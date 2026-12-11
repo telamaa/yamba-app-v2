@@ -246,6 +246,108 @@ describe('les deux bascules ne mentent pas sur l’état du serveur', () => {
       'router.push(`/user/${profil.publicSlug}`)'
     );
   });
+
+});
+
+/* ── ④ bis LA PROMESSE DITE AU LECTEUR D'ÉCRAN (R31, D288) ───────────────── */
+
+describe('ce que la carte de compte PROMET, et où elle mène', () => {
+  /**
+   * **CETTE FICHE A ÉTÉ ÉCRITE TROIS LIGNES AU-DESSUS DU DÉFAUT, ET NE L'A PAS
+   * VU (R31, D288).**
+   *
+   * D178 lot 2b a changé la destination de la carte et a écrit la fiche
+   * ci-dessus pour la garder. Dans le MÊME appel, trois lignes plus haut, le nom
+   * accessible annonçait toujours *« voir mon profil public »* — la destination
+   * d'AVANT. Il a vécu ainsi jusqu'au 11/12, et aucune recette ne pouvait le
+   * lever : `carte-de-compte.tsx` ne se sert de cette chaîne que pour
+   * `accessibilityLabel`, donc **le défaut était invisible à l'œil et audible au
+   * lecteur d'écran.**
+   *
+   * *Une fiche écrite pour garder un changement garde ce qu'on a changé, jamais
+   * ce qu'on a oublié de changer.*
+   *
+   * ── CE QU'ELLE ÉPINGLE, ET POURQUOI PAS LA CHAÎNE ──────────────────────────
+   * Elle n'épingle **ni** « Profil » **ni** une clé en dur : elle confronte une
+   * RELATION. Le titre passé à la carte doit être celui que l'écran de
+   * destination affiche en titre — lu dans cet écran, pas recopié ici. *Une
+   * fiche qui épingle une chaîne meurt à la prochaine traduction ; une fiche qui
+   * épingle une relation survit.*
+   */
+  it('le nom accessible de la carte annonce LE TITRE de l’écran qu’elle ouvre', () => {
+    // ① Ce que la page passe à la carte, et où elle l'envoie — dans le MÊME appel.
+    const appel = PAGE_NUE.slice(PAGE_NUE.indexOf('<CarteDeCompte'));
+    expect(appel.indexOf('<CarteDeCompte')).toBe(0); // la tranche prouve sa borne (D98)
+    const bloc = appel.slice(0, appel.indexOf('/>'));
+    expect(bloc).toContain("router.push('/profil')");
+
+    const promesse = /titreDeLaDestination=\{(\w+)\('([\w.]+)'\)\}/.exec(bloc);
+    expect(promesse).not.toBeNull();
+    const [, lecteur, cleDuTitre] = promesse as RegExpExecArray;
+
+    // ② Le lecteur vient bien de l'espace de noms de la DESTINATION.
+    const espace = new RegExp(`const ${lecteur} = useTranslations\\('(\\w+)'\\)`).exec(PAGE_NUE);
+    expect(espace).not.toBeNull();
+    expect((espace as RegExpExecArray)[1]).toBe('profil');
+
+    // ③ Et cette clé est bien CELLE que l'écran de destination affiche en titre.
+    const destination = sansCommentaires(lire(join(APP, 'profil', 'index.tsx')));
+    expect(destination).toContain("useTranslations('profil')");
+    const titreDeLEcran = /titre=\{t\('([\w.]+)'\)\}/.exec(destination);
+    expect(titreDeLEcran).not.toBeNull();
+    expect(cleDuTitre).toBe((titreDeLEcran as RegExpExecArray)[1]);
+
+    /**
+     * **④ ET LE NOM ACCESSIBLE DOIT PORTER CE TITRE — trou trouvé par un
+     * contre-essai.**
+     *
+     * Effacer la destination du nom (`accessibilityLabel={nomComplet}`) ne
+     * faisait rougir AUCUNE fiche : je gardais la justesse de la promesse sans
+     * garder son existence. Or c'est le travail même de ce composant, écrit dans
+     * son en-tête : *un chevron se VOIT mais ne s'entend pas.*
+     *
+     * *Une fiche qui vérifie qu'une information est juste ne vérifie pas qu'elle
+     * est là.*
+     */
+    expect(sansCommentaires(CARTE)).toContain(
+      'accessibilityLabel={`${nomComplet} — ${titreDeLaDestination}`}'
+    );
+  });
+
+  /**
+   * **ET LA PROMESSE D'AVANT NE DOIT PLUS EXISTER NULLE PART.** Pas seulement
+   * « ne plus être utilisée » : *une clé que plus personne ne lit est une
+   * invitation à la relire de travers* — le site en portait 146 dans ce cas.
+   */
+  it('« voir mon profil public » n’existe plus, ni comme clé ni comme prop', () => {
+    for (const langue of ['fr', 'en'] as const) {
+      const tabs = JSON.parse(
+        lire(resolve(__dirname, `../../messages/${langue}/tabs.json`))
+      ) as { parametres: Record<string, unknown> };
+      expect(Object.keys(tabs.parametres)).not.toContain('carteAction');
+    }
+    // La prop permissive non plus : *un nom qui n'exige rien se remplit de
+    // n'importe quoi* (la forme de D105, le `BackButton` sans prop `size`).
+    expect(sansCommentaires(CARTE)).not.toMatch(/\baction\b/);
+    expect(sansCommentaires(CARTE)).toContain('titreDeLaDestination');
+  });
+
+  /**
+   * **LE RESTE DU MÊME OUBLI, dans la prose du même fichier.** L'en-tête de
+   * `carte-de-compte.tsx` décrivait encore la condition supprimée par D178
+   * lot 2b (« sans slug, la carte se rend en `View` »), alors que la fiche
+   * ci-dessus écrit que *« une porte conditionnelle devient inconditionnelle
+   * quand sa destination cesse de l'être »*. **Deux restes, un seul oubli** :
+   * *un lot qui change une destination relit tout ce qui la nomme, le code comme
+   * la prose.*
+   */
+  it('l’en-tête de la carte ne décrit plus une condition qui n’existe plus', () => {
+    const entete = CARTE.slice(0, CARTE.indexOf('*/'));
+    expect(entete.length).toBeGreaterThan(200); // la tranche prouve sa borne
+    expect(entete).not.toMatch(/Sans slug, la carte se rend/);
+    // Et la carte ne lit aucun slug : la condition n'a plus d'objet.
+    expect(sansCommentaires(CARTE)).not.toContain('publicSlug');
+  });
 });
 
 /* ── ⑤ LES CLÉS i18n, Y COMPRIS LES CALCULÉES (le défaut de D83) ─────────── */

@@ -44858,3 +44858,168 @@ que les deux gestes jumeaux le fassent au même seuil.
 
 > *Une fiche qui épingle un défaut comme attendu est un réveil, pas une garantie : elle doit être
 > réécrite par le lot qui paie la dette, jamais désactivée.*
+
+---
+
+# Chapitre D288 — Un nom accessible est du code, pas de la décoration (R31) — 11/12/2026
+
+## Ce que ce chapitre apprend
+
+1. ce qu'un `accessibilityLabel` **est** vraiment, et pourquoi il échappe à toute relecture ;
+2. comment **cadrer un balayage** par la mesure au lieu de l'intuition ;
+3. pourquoi on corrige **la source d'une chaîne** plutôt que la chaîne ;
+4. comment une fiche épingle une **relation** et non un texte ;
+5. ce qu'un contre-essai muet apprend quand il accuse vos propres fiches.
+
+## 1. Un nom accessible est une interface, et personne ne la lit
+
+### La théorie
+
+Sur React Native, `accessibilityLabel` remplace le contenu annoncé par VoiceOver / TalkBack :
+
+```tsx
+<Pressable accessibilityRole="button" accessibilityLabel={`${nomComplet} — ${action}`}>
+```
+
+Trois propriétés en font un endroit où les défauts s'installent :
+
+- **il ne s'affiche jamais** — aucune capture, aucune relecture d'écran ne le montre ;
+- **il se type `string`** — donc `tsc` est content de n'importe quelle phrase ;
+- **il est souvent assemblé** à partir d'une variable venue d'un autre fichier.
+
+Le troisième point est le vrai piège. Ici la promesse (« voir mon profil public ») venait de
+`parametres.tsx` et l'assemblage vivait dans `carte-de-compte.tsx` ; la navigation, elle, était
+dans `parametres.tsx`.
+
+> *Une promesse et sa destination écrites dans deux fichiers ne peuvent être contredites par la
+> lecture d'aucun des deux.*
+
+### Comment ce défaut a été trouvé
+
+Pas par un test, pas par une relecture : en **vérifiant un chemin de recette** qu'on croyait
+connaître, pour l'écrire dans un document. Le chemin était faux, et le défaut était à côté.
+
+## 2. Cadrer un balayage par la mesure
+
+Tentation : « écrivons une fiche qui interdit les noms accessibles trompeurs ». Impossible — un
+nom trompeur n'est pas une forme, c'est un sens. Alors on **compte**, par cercles de plus en plus
+serrés :
+
+```bash
+# ① qui porte un nom accessible ?            → 73 fichiers
+# ② qui en porte un ET navigue ?             → 28
+# ③ qui PROMET d'aller voir quelque chose ?  → 2, tous deux corrects
+# ④ dont le SEUL usage est le nom, à côté du geste ? → 4, dont 1 nomme une page
+```
+
+Deux enseignements, et le second est le plus utile :
+
+- **un balayage des 28 serait un faux positif de masse** : « Retour », « Fermer », « Afficher le
+  mot de passe » décrivent un *contrôle*, pas une page. *Un faux positif coûte autant qu'un trou,
+  parce qu'on finit par l'éteindre* (D110) ;
+- **le balayage ③ ne trouve pas le défaut, et c'est une information** : il cherchait un `t()` sur
+  la ligne du nom. Son silence dit que le nom est assemblé **ailleurs**. Un balayage qui ne trouve
+  rien n'a pas forcément échoué : il a éliminé une hypothèse.
+
+## 3. On corrige la source d'une chaîne, pas la chaîne
+
+### Le mauvais réflexe
+
+```tsx
+action={t('parametres.carteActionCorrigee')}   // « modifier mon profil »
+```
+
+Ça marche… jusqu'au prochain déménagement de la destination. C'est **exactement** la façon dont le
+défaut est né : D178 lot 2b a changé la destination et laissé la chaîne.
+
+### La règle que le dépôt avait déjà
+
+`parametres.tsx` l'édicte lui-même, **deux fois**, dans ses propres commentaires :
+
+> *« la rangée LIT le titre de sa page (D177), elle ne le recopie pas »*
+
+Ses rangées « Clés d'accès », « Aide », « Mes données » le font. La carte était la **seule** à ne
+pas le faire.
+
+```tsx
+const tprofil = useTranslations('profil');   // l'espace de noms de la DESTINATION
+…
+titreDeLaDestination={tprofil('titre')}      // le titre que cet écran affiche
+```
+
+### Et la prop change de nom
+
+```tsx
+action: string;                  // accepte n'importe quelle phrase
+titreDeLaDestination: string;    // dit ce qu'on attend
+```
+
+> *Un nom qui n'exige rien se remplit de n'importe quoi.* On rend l'usage fautif difficile à
+> **écrire** plutôt que facile à **détecter** — la doctrine de D105 (`BackButton` sans prop
+> `size`) appliquée à une chaîne.
+
+Enfin la clé devenue muette **part** des deux dictionnaires : *une clé que plus personne ne lit est
+une invitation à la relire de travers.* Et son retrait a forcé le retrait de l'**exception** qui la
+citait dans une autre fiche — parce que cette fiche vérifie que chaque clé citée existe encore.
+*Une exception qui survit à son objet devient un mensonge.*
+
+## 4. Une fiche qui épingle une relation
+
+Épingler « Profil » serait mourir à la prochaine traduction. La fiche épingle donc un **chaînage**,
+en trois pas, et chaque tranche prouve ses bornes :
+
+```ts
+// ① dans le MÊME appel : ce qu'on promet, et où l'on va
+const appel = PAGE_NUE.slice(PAGE_NUE.indexOf('<CarteDeCompte'));
+expect(appel.indexOf('<CarteDeCompte')).toBe(0);      // D98 : slice(-1) rend "" et passe tout
+const bloc = appel.slice(0, appel.indexOf('/>'));
+expect(bloc).toContain("router.push('/profil')");
+const [, lecteur, cleDuTitre] = /titreDeLaDestination=\{(\w+)\('([\w.]+)'\)\}/.exec(bloc)!;
+
+// ② le lecteur vient de l'espace de noms de la destination
+// ③ et cette clé est CELLE que l'écran de destination affiche en titre
+const titreDeLEcran = /titre=\{t\('([\w.]+)'\)\}/.exec(destination)!;
+expect(cleDuTitre).toBe(titreDeLEcran[1]);
+```
+
+Renommer « Profil » en « Mon profil » : la fiche reste verte. Changer la destination sans changer
+le nom : elle rougit. **C'est l'inverse d'une fiche sur le texte.**
+
+## 5. Le contre-essai qui accuse vos fiches
+
+Onze défauts injectés, dix rouges sur la fiche visée. Le onzième — effacer la destination du nom
+accessible — n'a rien fait rougir :
+
+```tsx
+accessibilityLabel={nomComplet}    // aucune fiche ne proteste
+```
+
+Je gardais la **justesse** de la promesse sans garder son **existence**, alors que c'est le travail
+même du composant, écrit dans son en-tête.
+
+> *Une fiche qui vérifie qu'une information est juste ne vérifie pas qu'elle est là.*
+
+C'est la deuxième fois en deux lots qu'un contre-essai muet accuse une fiche et non le code. La
+discipline n'est donc pas « injecter un défaut et voir du rouge » mais **« si rien ne rougit,
+demander laquelle des deux a tort »**.
+
+## 6. Et une borne de fiche qui bouge
+
+`lignes-autonomes.spec.ts` exigeait au moins **cinq** exceptions pour prouver qu'elle balayait
+quelque chose. La clé supprimée, elles sont quatre, et la fiche rougit.
+
+On baisse la borne — **avec sa raison écrite dans la fiche** :
+
+> *Une dette remboursée fait rougir son compteur, et la fiche change alors de chiffre en disant
+> pourquoi — jamais en silence* (D129).
+
+Une borne baissée sans sa raison est une fiche qu'on désarme ; une borne baissée avec sa raison est
+une fiche qui a fait son travail.
+
+## Pour aller plus loin
+
+- `apps/mobile/src/components/reglages/carte-de-compte.tsx` — l'en-tête porte maintenant les deux
+  restes du même oubli, celui du nom **et** celui de la prose ;
+- `apps/mobile/src/lib/page-de-parametres.spec.ts`, section ④ bis — la fiche de relation ;
+- D105 (`BackButton` sans prop `size`) et D110 (le littéral dans un seul module) — les deux
+  précédents de « rendre l'usage fautif difficile à écrire ».
