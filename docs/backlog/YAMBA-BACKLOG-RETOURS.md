@@ -219,25 +219,43 @@ reçoit — exactement le contraire de D44 (« une locale par UTILISATEUR, pas p
 `resolveViewerLocale` (qui met `preferredLocale` AVANT `x-locale`) et de `CLAUDE.md`
 (« Email language = the RECIPIENT's `User.preferredLocale` »).
 
-- R20.1 **Les cinq sites fautifs**, tous dans l'auth-service, tous avec le compte DÉJÀ chargé
-  en mémoire — donc `user.preferredLocale` était disponible et c'est l'en-tête qui a été lu :
-  `auth-login-code.controller.ts:99` (code de connexion) · `auth.controller.ts:699` et `:738`
-  (mot de passe oublié, premier envoi et renvoi) · `auth.controller.ts:924` (mot de passe
-  modifié) · `auth.controller.ts:1036` (alerte « nouvelle connexion »).
+- R20.1 ✅ **Les QUATRE sites fautifs**, tous dans l'auth-service, tous avec le compte DÉJÀ
+  chargé en mémoire — donc `user.preferredLocale` était disponible et c'est l'en-tête qui a
+  été lu : `auth-login-code.controller.ts:99` (code de connexion) · `auth.controller.ts:699`
+  et `:738` (mot de passe oublié, premier envoi et renvoi) · `auth.controller.ts:924` (mot de
+  passe modifié).
+  > **CORRIGÉ : la première rédaction disait CINQ et nommait l'alerte « nouvelle connexion ».**
+  > C'était faux. `auth.controller.ts:1036` est la connexion TIERCE, dont le `locale` sert à
+  > CRÉER le compte (`socialSignIn` n'envoie aucun e-mail) — l'en-tête y est légitime. Et
+  > l'alerte de connexion lisait **déjà** `user.preferredLocale` à ses **trois** appels
+  > (mot de passe, code, WebAuthn). *J'ai compté un site sur la foi d'un nom de variable
+  > plutôt que de son usage* ; le vérifier a demandé de lire `socialSignIn` jusqu'au bout.
 - R20.2 **Ce qui est CORRECT et ne doit pas bouger** : les cinq autres services lisent tous
   `user.preferredLocale` (notification, deal, trip, message, et le reste de l'auth-service).
   Les flux **sans compte** (inscription, vérification du code d'inscription, invitation d'un
   admin) lisent l'en-tête **à juste titre** — il n'y a pas encore de compte, et la valeur est
   écrite dans `preferredLocale` à la création.
-- R20.3 **La règle, en une phrase** : *si un compte est en main, sa langue l'emporte ; sinon,
-  et seulement sinon, l'en-tête.* Elle doit être **gardée par un balayage**, pas par la
-  discipline — les cinq fautes sont dans le même fichier que les usages corrects.
-- R20.4 **Pourquoi aucune fiche ne l'a vu** : `auth-login-code.controller.spec.ts` pose
+- R20.3 ✅ **La règle, en une phrase** : *si un compte est en main, sa langue l'emporte ;
+  sinon, et seulement sinon, l'en-tête.* Elle vit dans `utils/langue-de-lenvoi.ts`, **seule
+  porte**, et le balayage de la fiche interdit à tout contrôleur de lire `x-locale` ou
+  `accept-language` à la main. *Supprimer le choix vaut mieux que documenter le bon choix*
+  (D105, D110) — les fautes étaient dans le même fichier que les usages corrects, donc la
+  relecture avait déjà échoué quatre fois.
+  > **LE BALAYAGE A TROUVÉ CE QUE JE N'AVAIS PAS VU** : `getClientLocale`, dans
+  > `auth.controller.ts`, était une **TROISIÈME** implémentation de la règle, après
+  > `localeFromHeaders` et le corps de `resolveViewerLocale`. Elle servait l'inscription (où
+  > l'en-tête est juste), mais elle rendait la règle inrepérable. Les deux fonctions sont
+  > **SUPPRIMÉES**, pas dépréciées : les laisser « au cas où » rouvrirait le choix.
+- R20.4 ✅ **Pourquoi aucune fiche ne l'a vu** : `auth-login-code.controller.spec.ts` pose
   `preferredLocale: "fr"` dans son montage, et l'en-tête par défaut vaut `fr` aussi. Les deux
   valeurs coïncidant, le test passe que le code lise l'une ou l'autre. *Un montage qui pose le
   champ ne prouve rien sur le vrai écrivain* — la règle Prisma du dépôt, transposée à l'i18n.
   Une fiche doit rendre les deux valeurs **DIFFÉRENTES**, sinon elle ne distingue rien.
-- R20.5 **Effet de bord de confidentialité** (mot de passe oublié) : un tiers qui demande une
+  Les deux simulacres `localeFromHeaders: () => "fr"` sont retirés des fiches : ils étaient la
+  cause de l'angle mort. `langue-de-lenvoi.spec.ts` (**16 fiches**) met toujours l'en-tête à
+  l'INVERSE du compte, et vérifie les **deux sens** — un seul suffirait à passer avec un code
+  qui lirait toujours l'en-tête et un défaut à `fr`.
+- R20.5 ✅ **Effet de bord de confidentialité** (mot de passe oublié) : un tiers qui demande une
   réinitialisation pour l'adresse de quelqu'un d'autre depuis un appareil anglais fait arriver
   un e-mail **anglais** chez un membre francophone. La langue devient un signal que la demande
   vient d'ailleurs. Lire le compte corrige le défaut **et** supprime le signal.
@@ -255,6 +273,10 @@ reçoit — exactement le contraire de D44 (« une locale par UTILISATEUR, pas p
   `repair-absent-scalars.ts` (le champ est requis à défaut, donc absent = défaut de DONNÉES).
 - la bascule de langue écrit bien dans le compte (`PATCH /auth/me/locale`), **depuis les deux
   fronts** : `HeaderLocaleSwitcher.tsx` côté site, `privacy.api.ts` côté téléphone.
+
+**CORRIGÉ ET PROUVÉ PAR LA MESURE**, service rebâti et rejoué sur le même scénario :
+compte `fr` + requête `en` → e-mail **français** ; compte `en` + requête `fr` → e-mail
+**anglais**. auth-service **918 → 934 fiches (85 suites)**.
 
 **À SAVOIR, et ce n'est pas un défaut mais un angle mort de recette** : sur **252 comptes, 2**
 sont en anglais — et ce sont **deux vraies adresses Gmail**. Le chemin anglais n'a donc jamais
@@ -446,7 +468,7 @@ indépendantes** — ① cause racine + mise en page commune, ② objets et pré
 | **R17.2** icônes Accueil / Messages | 🔵 | 🔵 | 🔵 | ➖ | #590 (D249) | ✅ | recette non jouée |
 | **R17.3** fiche de non-régression | ✅ | ✅ | ✅ | ➖ | #590 (D249) | ✅ | couleurs en dur interdites dans la navigation |
 | **R19** audit des e-mails | 🟡 | 🟡 | 🟡 | ✅ | **#616 (D266)**, **#617 (D267)**, **#618 (D268, D269)**, **#619 (D270)**, **#620 (D271)**, **#621 (D272)**, **#622** (cahier n° 7) | ✅ **65 fiches** · auth-service **918 / 84 suites** (mesuré 11/12) | **Neuf points sur treize sont ✅.** **R19.1 ✅** (D266) : les **10 objets sur 10** portaient le code, préheaders compris — *un préheader s'affiche sur un écran verrouillé*. Renverse D160 1A, sur ton arbitrage. · **R19.2 ✅** (D270) : recensement joué par la CI — **42 entrées** sur six dictionnaires + **15 gabarits**, **aucun orphelin**. Son détecteur ne gardait RIEN au premier jet (`includes("preheader")`, que `preheaderXX` satisfait) : *un détecteur qui rassure est pire qu'un détecteur absent*. · **R19.4 ✅** : l'échappement n'a **jamais** été désactivé — **23 interpolations échappées, 0 brute**, éprouvé avec un prénom contenant `<script>`. · **R19.7 ✅** (D271) : parité fr/en parfaite, aucune clé brute, aucune variable non remplacée. · **R19.8 ✅** (D267) : aucun e-mail n'avait de version texte — le champ n'existait pas **AU CONTRAT**, donc aucun appelant ne POUVAIT en poser un ; le texte se dérive du **contenu structuré**, jamais du HTML. · **R19.10/11/12 ✅** (D272) : **onze replis vers `localhost`** sans garde de production et **trois noms** pour une même adresse, absorbés en un résolveur qui **refuse de démarrer en production** plutôt que d'envoyer un lien mort. **Déjà propres, et mesurés** : aucun jeton, aucune adresse de lieu d'échange, aucun code de livraison. SPF/DKIM/DMARC au § 8 de `docs/setup/RECETTE-IPHONE-PHYSIQUE.md`. · **R19.13 ✅** : les deux langues, les deux formats, l'objet, le préheader. · **R19.14 ✅** (D268) : on voit les **28** e-mails **sans en envoyer un seul**, et c'est une propriété VÉRIFIÉE du script. · **R19.15 ✅** (#622) : cahier n° 7, **47 scénarios**. **RESTE QUATRE PARTS, aucune n'est un oubli.** **R19.3 🟡** : quatre des cinq causes du `<span>` sont ÉLIMINÉES par la mesure ; la cinquième — le client fabrique son propre repli faute de partie texte — tient si **l'e-mail reçu** le montre. *Une cause plausible n'est pas une cause* (D107). **R19.5 🟡** (D269) : le verrou est levé — **4 valeurs vivaient HORS des ternaires bilingues** (`earnings`, `amount` ×2, `reason`) et une migration mécanique les aurait supprimées en silence ; le bloc `highlight` existe. **Il manque le coup d'œil** : `npx tsx scripts/previsualiser-emails.ts`. **R19.6 🟡** (D271) : les **libellés** sont faits — **46 chaînes françaises** disaient « email », l'anglais intact — mais R19.6 demande AUSSI la **commission**, l'**escrow**, la **libération des fonds**, la **capitale des noms** (R07.5) et le **tutoiement** : aucun des quatre premiers n'est éprouvé par une fiche, et le tutoiement est **délibérément NON automatisé** (le détecteur confondait le *vous* pluriel — règle retirée avec sa raison). *Un libellé corrigé n'est pas un contenu vérifié.* **R19.9 🟡** : Gmail · Apple Mail · Outlook, clair et sombre — **demande des yeux**, le cahier n° 7 le scénarise |
-| **R20** langue du compte | 🟡 | 🟡 | 🟡 | 🟡 | — | — | **MESURÉ bout en bout le 11/12 : l'e-mail suit l'APPAREIL, pas le compte.** Compte `en` + requête `fr` → e-mail **français** ; compte `fr` + requête `en` → e-mail **anglais**. Les deux inversés. **Cinq sites**, tous dans l'auth-service, tous avec le compte DÉJÀ chargé : code de connexion, mot de passe oublié (×2), mot de passe modifié, alerte nouvelle connexion. Contredit D44, `resolveViewerLocale` et `CLAUDE.md`. **Les cinq autres services sont corrects** (ils lisent `user.preferredLocale`), et les flux SANS compte lisent l'en-tête à juste titre. **Aucune fiche ne pouvait le voir** : le montage pose `preferredLocale: "fr"` et l'en-tête par défaut vaut `fr` — les deux valeurs coïncident, donc le test ne distingue pas laquelle est lue. Reste : R20.1 → R20.5 |
+| **R20** langue du compte | 🔵 | 🔵 | ➖ | ✅ | **cette PR** | ✅ **16 fiches** · auth-service **918 → 934** (85 suites) | **MESURÉ inversé le 11/12, CORRIGÉ et REMESURÉ le même jour.** Avant : compte `en` + requête `fr` → e-mail **français**. Après : e-mail **anglais**. **QUATRE** sites fautifs (code de connexion, mot de passe oublié ×2, mot de passe modifié), tous avec le compte déjà chargé. La règle vit désormais dans `utils/langue-de-lenvoi.ts`, **seule porte** : `localeFromHeaders` et `getClientLocale` sont **SUPPRIMÉES**, et un balayage interdit à tout contrôleur de lire `x-locale` ou `accept-language` à la main. **Le balayage a trouvé la TROISIÈME copie de la règle**, que ma lecture avait manquée. **J'avais écrit CINQ sites** : l'alerte « nouvelle connexion » lisait déjà le compte à ses trois appels — *compter un site sur un nom de variable plutôt que sur son usage*. Reste : rien côté outil. **🔵 iOS / Android : à voir sur un écran** — bascule la langue du compte, demande un code, lis l'e-mail dans Mailpit. Web ➖ : l'e-mail ne dépend pas du front |
 
 ## Journal des mises à jour de ce fichier (suite)
 
@@ -702,3 +724,4 @@ Le troisième est le pire, parce qu'il **rassurait**. Il vérifie désormais les
 | 2026-12-11 | **la cascade des documents cumulatifs** | Les quatre documents de `context/` sont cumulatifs, donc **chaque fusion conflitue la suivante** — payé **trois fois** sur R19, la première au prix d'une **duplication de 248 lignes** du backlog. Outillé depuis : on lit les **trois versions** (base, ours, theirs) et **jamais les marqueurs**. Le garde-fou qui manquait : *retirer l'ajout de l'un doit redonner EXACTEMENT l'autre* — **un vérificateur qui ne cherche que la perte rassure sur la duplication.** |
 | 2026-12-11 | **trois chiffres faux, dont un PROPAGÉ** | D270 disait « 879 → 886 » (mesuré avant la fusion de #618), D271 « 886 → 891 » (**deux** bornes fausses), D272 « 891 → 899 » — et cette dernière borne de gauche était **recopiée du chiffre faux de D271**. Mesure : base **887 / 81**, +7, +12, +12 → **906 / 83**. *Un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) — ils la portaient, **et c'est ce qui les a rendus visibles**. Leçon neuve : **un chiffre faux se propage de chapitre en chapitre tant que personne ne remesure**, parce que le suivant part du total du précédent au lieu de compter. |
 | 2026-12-11 | **R20 inscrit** | « Vérifie que les mails reprennent bien la langue de l'utilisateur. » Vérifié **par la mesure**, e-mails capturés dans Mailpit : **les deux sens sont inversés**, l'e-mail suit l'appareil et non le compte. Cinq sites, tous avec le compte en main. *Une vérification qui relit le code aurait conclu l'inverse* — les commentaires, le registre et `CLAUDE.md` énoncent tous la bonne règle, et cinq appels ne l'appliquent pas. Au passage, un artefact instructif : l'e-mail capturé portait le code dans son OBJET, que D266 avait retiré le matin — le service tournait depuis 10 h, donc sur un bundle périmé. **Un e-mail mesuré prouve l'état du BUNDLE, pas celui du dépôt** : il faut confronter les deux avant de déclarer un défaut. |
+| 2026-12-11 | D273 (R20) | **Corrigé et REMESURÉ** : l'e-mail suit enfin le compte, prouvé sur le même scénario après reconstruction du service. Trois leçons. **①** *Une règle énoncée partout et appliquée nulle part rend la relecture inutile* : D44, `resolveViewerLocale` et `CLAUDE.md` disaient tous la bonne règle, et quatre appels lisaient l'appareil. **②** Le remède n'est pas de corriger quatre lignes mais de **supprimer le choix** — une porte unique, les deux autres implémentations supprimées, et un balayage qui interdit la lecture directe des en-têtes. Le balayage a d'ailleurs trouvé une **troisième** copie que ma lecture avait manquée. **③** *Un montage qui pose le champ ne prouve rien sur le vrai écrivain* : les fiches posaient `preferredLocale: "fr"` ET simulaient l'en-tête à `"fr"` — les deux valeurs coïncidant, elles ne distinguaient rien. Toute fiche de langue met désormais les deux sources à l'INVERSE l'une de l'autre. **Et j'ai dû corriger mon propre compte-rendu** : j'avais écrit cinq sites fautifs, il y en a quatre — le cinquième lisait déjà le compte. |

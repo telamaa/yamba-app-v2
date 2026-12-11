@@ -23,7 +23,6 @@ const prismaMock = {
 const EXPIRE_LE = "2026-12-02T10:10:00.000Z";
 const helpers = {
   normalizeEmail: (e: string) => e.trim().toLowerCase(),
-  localeFromHeaders: () => "fr",
   expirationDuCode: () => EXPIRE_LE,
   loginCodeLockSeconds: jest.fn(async () => 0),
   sendLoginCodeOtp: jest.fn(async () => ({ expiresAt: EXPIRE_LE })),

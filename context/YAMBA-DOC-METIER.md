@@ -18461,3 +18461,54 @@ invalident les deux**).
 
 Le point le plus sensible du produit en dépend : *un code de connexion qui arrive en
 indésirables est un membre qui ne peut pas se connecter, et qui ne saura pas pourquoi.*
+
+---
+
+# D273 — La langue d'un e-mail appartient à celui qui le lit (R20) — 11/12/2026
+
+## Le besoin
+
+Un membre choisit sa langue dans l'application. Tout ce qu'il **reçoit** doit arriver dans
+cette langue — pas dans celle du téléphone depuis lequel la demande a été faite, qui peut être
+celui d'un tiers, un appareil partagé, ou simplement un navigateur mal configuré.
+
+Mesuré le 11/12/2026 : un membre dont le compte est en anglais recevait son code de connexion
+**en français** parce que la requête venait d'un appareil français.
+
+## Les règles
+
+- **RG-R20-1** — La langue d'un e-mail est celle du **compte destinataire**
+  (`User.preferredLocale`). Cette règle n'a aucune exception quand un compte existe.
+- **RG-R20-2** — Quand **aucun compte n'existe encore** (inscription, invitation d'un
+  administrateur), la langue est celle de l'appareil qui appelle, et cette valeur **devient**
+  la langue du compte créé.
+- **RG-R20-3** — Une langue inconnue, vide ou absente ne se devine pas : elle retombe sur le
+  **français**, langue par défaut de la plateforme. En particulier, une valeur corrompue en
+  base ne doit **jamais** faire basculer la langue sur celle du demandeur.
+- **RG-R20-4** — Sur « mot de passe oublié », la langue est celle du **titulaire du compte**,
+  jamais celle du demandeur. Un e-mail dont la langue change selon qui l'a déclenché indique
+  au titulaire que la demande vient d'ailleurs : **la langue ne doit rien révéler**.
+- **RG-R20-5** — Un membre qui change de langue dans l'application change la langue de ses
+  e-mails : la bascule écrit dans le compte (`PATCH /auth/me/locale`), depuis le site **et**
+  depuis le téléphone.
+
+## Essais d'acceptation
+
+| essai | attendu |
+|---|---|
+| compte `en`, demande de code depuis un appareil `fr` | e-mail **en anglais** |
+| compte `fr`, demande de code depuis un appareil `en` | e-mail **en français** |
+| compte `en-GB` | e-mail **en anglais** (forme régionale normalisée) |
+| compte dont la langue vaut `de` | e-mail **en français**, pas en anglais |
+| inscription depuis un appareil `en` | e-mail **en anglais**, et le compte créé est `en` |
+| mot de passe oublié demandé pour l'adresse d'un francophone depuis un appareil `en` | e-mail **en français** |
+| compte dont `preferredLocale` est absent en base | e-mail dans la langue de l'appareil, **sans erreur** |
+
+Les deux premiers essais ont été joués **en vrai**, e-mails capturés et lus. Les deux sens sont
+vérifiés, et c'est délibéré : un seul passerait avec un code qui lirait toujours l'appareil.
+
+## Ce qui ne change pas
+
+Aucune règle métier n'est modifiée. Les cinq autres services envoyaient déjà dans la langue du
+destinataire, et les quinze gabarits hérités sont intégralement bilingues — vérifié, pas
+supposé.
