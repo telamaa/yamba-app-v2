@@ -33,6 +33,7 @@ import tabsEn from '../../messages/en/tabs.json';
 import tripDetailEn from '../../messages/en/tripDetail.json';
 import profilEn from '../../messages/en/profil.json'; // D178 lot 2b
 import versementsEn from '../../messages/en/versements.json';
+import voyageurEn from '../../messages/en/voyageur.json'; // D274
 import welcomeEn from '../../messages/en/welcome.json';
 import authFr from '../../messages/fr/auth.json';
 import adresseFr from '../../messages/fr/adresse.json'; // D250
@@ -57,6 +58,7 @@ import tabsFr from '../../messages/fr/tabs.json';
 import tripDetailFr from '../../messages/fr/tripDetail.json';
 import profilFr from '../../messages/fr/profil.json'; // D178 lot 2b
 import versementsFr from '../../messages/fr/versements.json';
+import voyageurFr from '../../messages/fr/voyageur.json'; // D274
 import welcomeFr from '../../messages/fr/welcome.json';
 
 export const MESSAGES = {
@@ -84,6 +86,7 @@ export const MESSAGES = {
     tripDetail: tripDetailFr,
     profil: profilFr,
     versements: versementsFr,
+    voyageur: voyageurFr,
     welcome: welcomeFr,
   },
   en: {
@@ -110,6 +113,7 @@ export const MESSAGES = {
     tripDetail: tripDetailEn,
     profil: profilEn,
     versements: versementsEn,
+    voyageur: voyageurEn,
     welcome: welcomeEn,
   },
 } satisfies Record<SupportedLocale, Record<string, unknown>>;

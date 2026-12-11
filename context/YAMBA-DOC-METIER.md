@@ -18512,3 +18512,63 @@ vérifiés, et c'est délibéré : un seul passerait avec un code qui lirait tou
 Aucune règle métier n'est modifiée. Les cinq autres services envoyaient déjà dans la langue du
 destinataire, et les quinze gabarits hérités sont intégralement bilingues — vérifié, pas
 supposé.
+
+---
+
+# D274 — Devenir Voyageur depuis son téléphone (R21.1) — 11/12/2026
+
+## Le besoin
+
+Un membre qui veut publier des trajets doit pouvoir **devenir Voyageur depuis l'application**.
+Jusqu'ici c'était impossible : l'application proposait « publier un trajet » à qui n'avait
+aucun espace Voyageur, le tunnel s'ouvrait, et le refus venait plus loin — sans jamais dire ce
+qui manquait ni comment l'obtenir.
+
+Le site mène à ce parcours depuis six endroits. L'application depuis aucun.
+
+## Les règles
+
+- **RG-R274-1** — Devenir Voyageur se fait en **deux étapes** : son espace (nom, bio, adresse,
+  téléphone), puis son compte de versement. L'ordre est fixe : on ne demande pas un compte
+  bancaire avant de savoir qui on est.
+- **RG-R274-2** — L'espace Voyageur exige **quatre** informations, toutes obligatoires : un nom
+  d'au moins 2 caractères, une bio de 20 à 500 caractères, une adresse **portant une ville**,
+  et un téléphone au format international.
+- **RG-R274-3** — De l'adresse, **seules la ville et le pays** sont publics. Le reste sert la
+  coordination et ne sort jamais.
+- **RG-R274-4** — Le compte de versement se configure **chez Stripe**, dans le navigateur. Ce
+  n'est pas un choix de confort : c'est là que l'identité et l'IBAN sont vérifiés, et ils ne
+  passent jamais par Yamba. L'écran le DIT, à l'endroit où la question se pose.
+- **RG-R274-5** — Le compte de versement peut être **remis à plus tard**. On peut alors publier,
+  mais pas être payé — et la sortie le dit.
+- **RG-R274-6** — L'avancement appartient au **compte**, pas à l'appareil : un parcours commencé
+  sur le téléphone se reprend sur le site, et l'inverse.
+- **RG-R274-7** — Le parcours n'est **terminé** que si l'étape est close **et** le compte de
+  versement actif. Une étape close seule n'est pas une fin.
+- **RG-R274-8** — Le seuil de publication dit **ce qui manque** et y mène. Son libellé distingue
+  « devenir Voyageur » de « reprendre où j'en étais » : proposer de commencer à qui a déjà
+  rempli son profil lui ferait croire qu'il a tout perdu.
+
+## Essais d'acceptation
+
+| essai | attendu |
+|---|---|
+| ouvrir l'onglet Publier sans espace Voyageur | « Deviens Voyageur pour publier » + le geste qui y mène |
+| ouvrir l'onglet Publier avec un parcours commencé | « Reprendre où j'en étais » |
+| ouvrir l'onglet Publier en Voyageur complet | « Publier un trajet », comme avant |
+| valider l'espace avec un nom d'un caractère | refus sur le NOM, les autres champs intacts |
+| valider avec une bio de 19 caractères | refus sur la BIO, message « au moins 20 » |
+| valider avec une bio de 20 caractères | accepté |
+| taper une adresse au lieu d'en choisir une | la saisie est PRISE, puis « cette adresse n'a pas de ville » |
+| valider avec un téléphone sans `+` | refus sur le TÉLÉPHONE |
+| laisser les quatre champs vides | quatre fautes, dans l'ordre des champs à l'écran |
+| fermer le navigateur Stripe sans finir | le parcours reste à l'étape versement, rien n'est perdu |
+| toucher « Plus tard » | retour au seuil de publication, publication possible |
+| revenir après un compte Stripe actif | « Tout est prêt » + « Publier un trajet » |
+
+## Ce qui ne change pas, et c'est délibéré
+
+**Aucune règle serveur n'est modifiée.** Les quatre exigences de forme ci-dessus ne sont
+appliquées que par les clients — le serveur accepte, lui, un nom non vide et une bio d'au plus
+500 caractères. **Cette divergence est nommée au backlog et attend un arbitrage** : la durcir
+refuserait peut-être des profils existants, et ce n'est pas une décision d'outillage.

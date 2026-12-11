@@ -42378,3 +42378,174 @@ différentes, et vérifie qu'il rougit.
 - L'angle mort qui reste : sur 252 comptes, **2** sont en anglais, et ce sont deux vraies
   adresses. Le chemin anglais n'avait jamais été exercé sur un compte de test — raison de plus
   pour que la vérification crée les siens.
+
+---
+
+# Chapitre D274 — Écrire un parcours natif : réparer le contrat d'abord (R21.1)
+
+## Le réflexe à ne pas avoir
+
+Un recensement dit « il manque le parcours Devenir Voyageur sur le téléphone ». Le réflexe est
+d'écrire l'écran. Ici, il aurait produit **un écran qui ne sait pas où il en est**.
+
+Deux questions passent avant, et ce sont les deux sens du même contrôle :
+
+```sh
+# ① ce que le client peut ÉMETTRE (D101)
+grep -n "carrier/onboarding" apps/mobile/src/lib/api/carrier.api.ts
+#   → trois appels Stripe. Ni /profile, ni /complete.
+
+# ② ce que le client peut LIRE (D102)
+grep -n "carrierPage" apps/mobile/src/lib/api/auth.api.ts
+#   → rien. Et `/auth/me` le sert.
+```
+
+> **Un champ servi que le client ne déclare pas est jeté au `JSON.parse`.** TypeScript ne dira
+> rien : le type décrit ce qu'on croit recevoir, pas ce qui arrive.
+
+Et le contrôle se fait **dans les deux sens** : déclarer un champ que le serveur ne donne pas
+produit un `undefined` qu'aucun test ne verra. D'où une fiche qui lit la liste blanche du
+serveur (`ME_RELATION_FIELDS` et le `select` du contrôleur) au `readFileSync`.
+
+## Technique 1 — un module pur, dupliqué octet pour octet
+
+Deux fronts, une règle, et un `import` à travers une frontière de projet est une **dépendance
+de construction** (D93 : importer du code web depuis le harnais mobile fait BÂTIR user-ui
+avant de jouer les fiches, 53 s mesurées).
+
+Le motif du dépôt, pour la quatrième fois après `pricing-example.ts`, `search-facets.ts` et
+`parcel-weight.ts` :
+
+1. un fichier **pur** — zéro import, donc chargeable par les deux harnais ;
+2. **deux copies**, une par front ;
+3. une fiche qui les compare **caractère pour caractère** :
+
+```ts
+const mobile = lire('apps/mobile/src/lib/profil-voyageur.ts');
+const site = lire('apps/user-ui/src/lib/profil-voyageur.ts');
+expect(site).toBe(mobile);
+```
+
+C'est la seule garde qui résiste à une modification faite d'un seul côté — et le contre-essai
+le prouve : changer `BIO_LONGUEUR_MINIMALE` dans la copie du site rougit **une** fiche.
+
+## Technique 2 — la règle rend des CODES, jamais des messages
+
+```ts
+export type FauteDeProfil = "nomManquant" | "nomTropCourt" | "bioTropCourte" | /* … */;
+export const CHAMP_DE_LA_FAUTE: Record<FauteDeProfil, "nom" | "bio" | "adresse" | "telephone">;
+```
+
+Deux conséquences qui valent le détour :
+
+- **le module ne sait pas dans quelle langue on lit.** Chaque front traduit — *une règle qui
+  porte son libellé force sa traduction à vivre avec elle* ;
+- **l'ORDRE du tableau de fautes est une décision.** L'écran défile vers « la première », et
+  « première » doit vouloir dire « la plus haute », pas « la première trouvée par le code ». Le
+  site s'appuyait sur l'ordre du DOM, qui coïncidait par hasard. Une fiche épingle l'ordre.
+
+Et la distinction qui porte toute l'ergonomie : `adresseManquante` **n'est pas**
+`adresseSansVille`. Dire « choisis une adresse » à quelqu'un qui vient d'en taper une est
+faux ; il faut dire « cette adresse n'a pas de ville ».
+
+## Piège 1 — un faux positif qui avait raison
+
+Le recensement des champs d'adresse (R16.1) a rougi sur mon écran. Son critère : un fichier qui
+nomme `streetLine1` ou `postalCode` **sans monter** le composant partagé.
+
+Mon écran ne rend aucun champ d'adresse : il POUSSE vers le sélecteur. J'ai d'abord voulu une
+exception. La bonne réponse était ailleurs — **pourquoi mon écran nommait-il ces champs ?**
+Parce qu'il composait le corps de la requête à la main :
+
+```ts
+// AVANT — dans l'écran, dix fois
+...(adresse?.streetLine1 ? { streetLine1: adresse.streetLine1 } : {}),
+...(adresse?.postalCode ? { postalCode: adresse.postalCode } : {}),
+```
+
+```ts
+// APRÈS — dans le module pur, une fois, pour les deux fronts
+await enregistrerLeProfilVoyageur(corpsDuProfil(brouillon));
+```
+
+> **Un écran ne devrait pas connaître la forme du corps qu'il envoie.** Le détecteur visait le
+> bon endroit pour la mauvaise raison, et la correction vaut mieux que l'exception.
+
+Au passage, `corpsDuProfil` **omet les champs vides** au lieu de les envoyer à `null` : le
+serveur traite l'absence comme « ne change pas » et un `null` comme « efface ». Envoyer `null`
+pour une région inconnue effacerait celle qu'on avait.
+
+## Piège 2 — un garde m'a fait changer d'avis, pas seulement corriger
+
+Premier jet de l'écran d'adresse : `accepteLaSaisieLibre={false}`, au motif que la règle exige
+une ville et qu'une adresse tapée n'en porte pas.
+
+`une-alerte-se-cree-ici.spec.ts` ④ exige que la saisie libre ne soit coupée **qu'à un seul
+endroit** :
+
+```ts
+const coupeurs = fichiers.filter((f) => nu(lire(f)).includes('accepteLaSaisieLibre={false}'));
+expect(coupeurs).toEqual([VILLE]);
+```
+
+Le raisonnement était juste, la conclusion fausse. R16.2 et R16.3 ont ouvert une porte de
+sortie **partout** où une adresse peut manquer au relais : couper ici laisserait sans recours
+quiconque habite une adresse que Google ne connaît pas.
+
+> **C'est la règle qui refuse, pas l'écran.** *Refuser à la saisie et refuser à la règle ne
+> disent pas la même chose au membre* : la première dit « tu ne peux pas », la seconde dit « il
+> manque ceci ».
+
+Trois autres gardes ont corrigé des règles que je connaissais : le geste de retour passe par
+`lib/revenir.ts` (jamais `router.back()` nu), tout écran de choix sait lire une adresse TAPÉE
+(D250 ⑤, et sans réseau — *on ne géocode pas pour combler*), et une route de premier niveau se
+déclare dans `_layout.tsx` sinon elle n'hérite d'aucune option de la pile et Metro ne le dit
+qu'en avertissement.
+
+*Une leçon écrite n'est pas une leçon apprise ; ce qui empêche la répétition est la structure.*
+
+## Technique 3 — extraire un composant au moment où on allait le copier
+
+`ChampTexte` vivait **dans** `profil/index.tsx`. Il était correct, bien commenté, et il me
+fallait exactement le même.
+
+Le signal : *j'allais le copier*. C'est précisément le moment d'extraire — pas plus tôt (un
+composant partagé sans second appelant est une abstraction spéculative), pas plus tard (deux
+copies dérivent au premier correctif).
+
+L'extraction a **ajouté** quelque chose, et c'est fréquent : un emplacement de faute, parce
+qu'un formulaire de quatre champs doit dire LEQUEL est en faute. Et la faute entre dans
+`accessibilityLabel` — *un signal visuel sans équivalent annoncé n'est pas un signal, c'est
+une couleur.*
+
+## Technique 4 — réutiliser la sortie argumentée au lieu d'en créer une seconde
+
+L'étape Stripe ne se redessine pas. `/versements` passe déjà la main au navigateur système avec
+sa raison écrite : la documentation Stripe interdit de sortir un Account Link de l'application
+de la plateforme, et l'Account Link est **à usage unique et de durée très courte** — donc on
+en refabrique un à chaque geste, jamais de cache.
+
+Le point de méthode est dans ce que l'écran NE fait pas :
+
+```ts
+await WebBrowser.openAuthSessionAsync(url, RETOUR_DANS_L_APP);
+// Aucun test sur l'issue, et c'est voulu : succès, annulation ou fermeture,
+// seul le serveur sait où en est le compte.
+await rafraichir();
+await terminerLeParcoursVoyageur().catch(() => undefined);
+```
+
+> **Quand le serveur sait trancher, le front ne recompose pas le verdict.**
+
+## Pour aller plus loin
+
+- `session-context.tsx` a gagné `rafraichir` : il savait appeler `/auth/me` et aucun écran ne
+  pouvait le demander. **Une capacité interne sans porte est une capacité absente** — c'est la
+  troisième façon pour un champ de mourir entre le serveur et l'écran, après « non servi » et
+  « non déclaré » (D178 la nomme : *servi, typé, et sans porte*).
+- Les quatre règles de forme ne sont **pas** gardées par le serveur. C'est écrit en tête du
+  module, nommé au backlog, et non corrigé : durcir une validation serveur est un changement de
+  règle métier, et il se signale.
+- La question « où mettre la porte ? » n'a pas la même réponse sur les deux fronts, et ce n'est
+  pas une divergence : le site a une page d'accueil d'acquisition, le téléphone a une
+  recherche. **La porte va là où la question se pose.**

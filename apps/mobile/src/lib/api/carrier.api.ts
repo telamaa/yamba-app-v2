@@ -15,6 +15,11 @@
  */
 import { apiFetch } from '@/lib/api/client';
 
+// Le corps vient du module de règles, et n'est pas redéclaré ici : une
+// couche réseau qui redéclare la forme de son corps est une seconde source
+// de vérité qui dérive au premier champ ajouté.
+import type { CorpsDuProfil } from '@/lib/profil-voyageur';
+
 /**
  * Ce que `GET /carrier/onboarding/stripe/status` répond.
  *
@@ -74,4 +79,35 @@ export function ouvrirLeTableauDeBordDeVersement(): Promise<{ url?: string }> {
     method: 'POST',
     body: {},
   });
+}
+
+/* ══ D274 — les DEUX appels que ce fichier n'avait pas ════════════════════ */
+
+/**
+ * `POST /carrier/onboarding/profile` — l'étape 1, et **le mobile ne pouvait pas
+ * l'émettre**.
+ *
+ * Ce fichier portait les trois appels Stripe et ni celui-ci ni `/complete` :
+ * l'étape 1 du parcours « Devenir Voyageur » était littéralement inatteignable
+ * depuis le téléphone. *La parité ne se mesure pas écran par écran, elle se
+ * mesure par le CONTRAT que chaque front peut exercer* (D101).
+ *
+ * Le corps est celui que le serveur lit (`saveCarrierProfile`), champ pour
+ * champ. Les règles de forme vivent dans `lib/profil-voyageur.ts`, pas ici :
+ * une couche réseau qui valide est une règle de plus à trouver.
+ */
+export function enregistrerLeProfilVoyageur(profil: CorpsDuProfil): Promise<unknown> {
+  return apiFetch<unknown>('/carrier/onboarding/profile', { method: 'POST', body: profil });
+}
+
+/**
+ * `POST /carrier/onboarding/complete` — la fin du parcours.
+ *
+ * C'est le serveur qui décide qu'un parcours est terminé, pas l'écran : le
+ * client le DEMANDE et relit ensuite `/auth/me`. *Quand le serveur sait
+ * trancher, le front ne recompose pas le verdict* — la règle écrite en tête de
+ * ce fichier, appliquée à l'étape finale.
+ */
+export function terminerLeParcoursVoyageur(): Promise<unknown> {
+  return apiFetch<unknown>('/carrier/onboarding/complete', { method: 'POST', body: {} });
 }

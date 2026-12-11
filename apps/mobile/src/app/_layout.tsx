@@ -195,6 +195,13 @@ export default function RootLayout() {
                 Voyageur du tunnel de réservation. Son seuil est l'onglet
                 « + » ; ici vit la pile qui se pousse par-dessus les onglets. */}
             <Stack.Screen name="publish-trip" />
+            {/* D274 — LE PARCOURS « DEVENIR VOYAGEUR » : deux écrans poussés,
+                plus celui du choix d'adresse. Déclaré ici comme les huit
+                au-dessus, et pour la même raison : une route absente de cette
+                liste n'hérite d'aucune option de la pile, et Metro ne le dit
+                qu'en avertissement — que personne ne lit. *Un écran neuf se
+                termine dans le fichier qui énumère les routes.* */}
+            <Stack.Screen name="devenir-voyageur" />
             {/* Le SUIVI d'un envoi : une destination, pas un tunnel. On y
                 revient pendant des jours — d'où sa pile à part de `booking`,
                 dont le retour retomberait sur une étape de paiement. */}

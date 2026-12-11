@@ -1,0 +1,65 @@
+{
+  "titre": "Devenir Voyageur",
+  "sousTitre": "Configure ton espace pour publier tes premiers trajets.",
+  "etapes": {
+    "profil": "Ton profil",
+    "versement": "Versements"
+  },
+  "profil": {
+    "titre": "Crée ton espace Voyageur",
+    "aide": "Ces informations seront visibles par les expéditeurs. Tous les champs sont obligatoires.",
+    "nom": "Nom de l'espace",
+    "nomIndice": "Pré-rempli avec ton prénom. Modifiable à tout moment.",
+    "nomExemple": "Ex : Marie D.",
+    "bio": "Bio",
+    "bioIndice": "{restant} caractères restants",
+    "bioExemple": "Parle de tes trajets habituels, de ce que tu transportes volontiers…",
+    "adresse": "Adresse",
+    "adresseIndice": "Seuls la ville et le pays seront visibles publiquement.",
+    "adresseChoisir": "Choisir une adresse",
+    "telephone": "Téléphone",
+    "telephoneIndice": "Utilisé uniquement pour la coordination des livraisons.",
+    "telephoneExemple": "+33 6 12 34 56 78",
+    "continuer": "Continuer",
+    "enregistrement": "Enregistrement…"
+  },
+  "fautes": {
+    "nomManquant": "Le nom de l'espace est requis",
+    "nomTropCourt": "Le nom doit contenir au moins {minimum} caractères",
+    "bioManquante": "Décris-toi en quelques mots",
+    "bioTropCourte": "La bio doit contenir au moins {minimum} caractères",
+    "bioTropLongue": "La bio ne peut pas dépasser {maximum} caractères",
+    "adresseManquante": "Choisis une adresse dans la liste",
+    "adresseSansVille": "Cette adresse n'a pas de ville : choisis-en une dans la liste",
+    "telephoneManquant": "Le téléphone est requis pour la coordination",
+    "telephoneInvalide": "Numéro de téléphone invalide"
+  },
+  "versement": {
+    "titre": "Reçois tes paiements",
+    "aide": "Yamba verse tes gains sur ton compte bancaire via Stripe. La configuration se fait sur le site sécurisé de Stripe.",
+    "pourquoiNavigateur": "Stripe demande ses informations sur son propre site : c'est là que ton identité et ton IBAN sont vérifiés, et ils ne passent jamais par Yamba.",
+    "configurer": "Configurer mes versements",
+    "plusTard": "Plus tard",
+    "plusTardIndice": "Tu pourras le faire à tout moment depuis les Réglages. Tant que ce n'est pas fait, tu peux publier mais pas être payé.",
+    "termine": "Tout est prêt",
+    "termineAide": "Tu peux publier ton premier trajet.",
+    "publier": "Publier un trajet"
+  },
+  "seuil": {
+    "titre": "Deviens Voyageur pour publier",
+    "aide": "Publier un trajet demande un espace Voyageur : un nom, une bio, et un compte pour recevoir tes gains.",
+    "commencer": "Devenir Voyageur",
+    "reprendre": "Reprendre où j'en étais",
+    "reglagesTitre": "Argent",
+    "reglagesAide": "Publier des trajets et recevoir tes gains demande un espace Voyageur.",
+    "reglagesRangee": "Devenir Voyageur"
+  },
+  "erreur": {
+    "enregistrement": "L'enregistrement a échoué. Réessaie.",
+    "versement": "La configuration des versements n'a pas pu s'ouvrir. Réessaie."
+  },
+  "adresseEcran": {
+    "titre": "Adresse",
+    "indice": "Commence à taper ton adresse"
+  }
+}

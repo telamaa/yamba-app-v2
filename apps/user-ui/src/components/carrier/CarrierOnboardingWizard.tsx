@@ -1,6 +1,18 @@
 "use client";
 
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
+// D274 — les règles du profil Voyageur vivent dans un module PUR, dupliqué
+// octet pour octet avec le mobile et comparé par une fiche. Elles étaient en
+// ligne ici, et le téléphone n'avait pas d'écran : la première chose qu'un
+// second front fait d'une règle écrite dans un composant, c'est la recopier.
+// *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+import {
+  BIO_LONGUEUR_MAXIMALE,
+  BIO_LONGUEUR_MINIMALE,
+  NOM_LONGUEUR_MINIMALE,
+  fautesDuProfil,
+  type FauteDeProfil,
+} from "@/lib/profil-voyageur";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -25,6 +37,19 @@ import {
 } from "lucide-react";
 
 type OnboardingStepKey = "profile" | "stripe";
+
+/** Le champ WEB de chaque faute. Le module rend des codes, pas des noms de champs. */
+const CHAMP_WEB_DE_LA_FAUTE: Record<FauteDeProfil, keyof FieldErrors> = {
+  nomManquant: "name",
+  nomTropCourt: "name",
+  bioManquante: "bio",
+  bioTropCourte: "bio",
+  bioTropLongue: "bio",
+  adresseManquante: "address",
+  adresseSansVille: "address",
+  telephoneManquant: "phone",
+  telephoneInvalide: "phone",
+};
 
 type FieldErrors = {
   name?: string;
@@ -66,14 +91,18 @@ function buildCopy(isFr: boolean) {
     namePlaceholder: isFr ? "Ex : Marie D." : "Ex: Marie D.",
     nameHint: isFr ? "Pré-rempli avec ton prénom. Modifiable à tout moment." : "Pre-filled with your first name. You can change it anytime.",
     nameRequired: isFr ? "Le nom du profil est requis" : "Profile name is required",
-    nameTooShort: isFr ? "Le nom doit contenir au moins 2 caractères" : "Name must be at least 2 characters",
+    nameTooShort: isFr ? `Le nom doit contenir au moins ${NOM_LONGUEUR_MINIMALE} caractères` : `Name must be at least ${NOM_LONGUEUR_MINIMALE} characters`,
 
     bioLabel: isFr ? "Bio" : "Bio",
     bioPlaceholder: isFr ? "Parle un peu de toi, de tes trajets habituels..." : "Tell us about yourself, your usual trips...",
-    bioLimit: 500,
-    bioMinLength: 20,
+    bioLimit: BIO_LONGUEUR_MAXIMALE,
+    bioMinLength: BIO_LONGUEUR_MINIMALE,
     bioRequired: isFr ? "Décris-toi en quelques mots" : "Describe yourself in a few words",
-    bioTooShort: isFr ? "La bio doit contenir au moins 20 caractères" : "Bio must be at least 20 characters",
+    bioTooShort: isFr ? `La bio doit contenir au moins ${BIO_LONGUEUR_MINIMALE} caractères` : `Bio must be at least ${BIO_LONGUEUR_MINIMALE} characters`,
+    // D274 — ce message N'EXISTAIT PAS : le champ coupe à 500 caractères, donc la
+    // borne haute était inatteignable À LA FRAPPE. Elle le reste, et le message
+    // existe parce que la RÈGLE existe — un collage, lui, peut dépasser.
+    bioTooLong: isFr ? `La bio ne peut pas dépasser ${BIO_LONGUEUR_MAXIMALE} caractères` : `Bio cannot exceed ${BIO_LONGUEUR_MAXIMALE} characters`,
 
     addressLabel: isFr ? "Adresse" : "Address",
     addressPlaceholder: isFr ? "Rechercher une adresse, une ville..." : "Search an address, a city...",
@@ -226,23 +255,40 @@ export default function CarrierOnboardingWizard() {
   }, [user, isStripeOnlyMode]);
 
   // ── Field validation ──
+  /**
+   * D274 — **LES COMPARAISONS NE SONT PLUS ICI.** Elles vivaient en ligne (`< 2`,
+   * `< copy.bioMinLength`, `.startsWith("+")`, `.length < 8`) et le mobile n'avait
+   * aucun écran : écrire le second front aurait recopié ces quatre lignes.
+   *
+   * Ce composant ne garde que la TRADUCTION des fautes — le module n'en porte
+   * aucune, parce qu'une règle qui porte son libellé force sa traduction à vivre
+   * avec elle.
+   */
+  const MESSAGE_DE_LA_FAUTE: Record<FauteDeProfil, () => string> = {
+    nomManquant: () => copy.nameRequired,
+    nomTropCourt: () => copy.nameTooShort,
+    bioManquante: () => copy.bioRequired,
+    bioTropCourte: () => copy.bioTooShort,
+    bioTropLongue: () => copy.bioTooLong,
+    adresseManquante: () => copy.addressRequired,
+    adresseSansVille: () => copy.addressRequired,
+    telephoneManquant: () => copy.phoneRequired,
+    telephoneInvalide: () => copy.phoneInvalid,
+  };
+
   const validateFields = (): FieldErrors => {
     const errs: FieldErrors = {};
-
-    const trimmedName = profile.name.trim();
-    if (!trimmedName) errs.name = copy.nameRequired;
-    else if (trimmedName.length < 2) errs.name = copy.nameTooShort;
-
-    const trimmedBio = profile.bio.trim();
-    if (!trimmedBio) errs.bio = copy.bioRequired;
-    else if (trimmedBio.length < copy.bioMinLength) errs.bio = copy.bioTooShort;
-
-    if (!profile.addressDetails || !profile.addressDetails.city) errs.address = copy.addressRequired;
-
-    const trimmedPhone = profile.phone.trim();
-    if (!trimmedPhone) errs.phone = copy.phoneRequired;
-    else if (!trimmedPhone.startsWith("+") || trimmedPhone.length < 8) errs.phone = copy.phoneInvalid;
-
+    for (const faute of fautesDuProfil({
+      nom: profile.name,
+      bio: profile.bio,
+      adresse: profile.addressDetails,
+      telephone: profile.phone,
+    })) {
+      const champ = CHAMP_WEB_DE_LA_FAUTE[faute];
+      // La PREMIÈRE faute d'un champ gagne : l'ordre du module est celui des
+      // champs à l'écran, donc « la première » veut dire « la plus haute ».
+      if (errs[champ] === undefined) errs[champ] = MESSAGE_DE_LA_FAUTE[faute]();
+    }
     return errs;
   };
 

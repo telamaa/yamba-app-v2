@@ -1,0 +1,65 @@
+{
+  "titre": "Become a Traveler",
+  "sousTitre": "Set up your space to publish your first trips.",
+  "etapes": {
+    "profil": "Your profile",
+    "versement": "Payouts"
+  },
+  "profil": {
+    "titre": "Create your Traveler space",
+    "aide": "This information will be visible to shippers. All fields are required.",
+    "nom": "Space name",
+    "nomIndice": "Pre-filled with your first name. You can change it anytime.",
+    "nomExemple": "Ex: Marie D.",
+    "bio": "Bio",
+    "bioIndice": "{restant} characters left",
+    "bioExemple": "Tell shippers about your usual routes and what you are happy to carry…",
+    "adresse": "Address",
+    "adresseIndice": "Only the city and country will be publicly visible.",
+    "adresseChoisir": "Choose an address",
+    "telephone": "Phone",
+    "telephoneIndice": "Used only for delivery coordination.",
+    "telephoneExemple": "+33 6 12 34 56 78",
+    "continuer": "Continue",
+    "enregistrement": "Saving…"
+  },
+  "fautes": {
+    "nomManquant": "Space name is required",
+    "nomTropCourt": "Name must be at least {minimum} characters",
+    "bioManquante": "Describe yourself in a few words",
+    "bioTropCourte": "Bio must be at least {minimum} characters",
+    "bioTropLongue": "Bio cannot exceed {maximum} characters",
+    "adresseManquante": "Select an address from the list",
+    "adresseSansVille": "This address has no city: pick one from the list",
+    "telephoneManquant": "Phone is required for coordination",
+    "telephoneInvalide": "Invalid phone number"
+  },
+  "versement": {
+    "titre": "Get paid",
+    "aide": "Yamba pays your earnings to your bank account through Stripe. Setup happens on Stripe's secure site.",
+    "pourquoiNavigateur": "Stripe asks for its information on its own site: that is where your identity and IBAN are verified, and they never pass through Yamba.",
+    "configurer": "Set up my payouts",
+    "plusTard": "Later",
+    "plusTardIndice": "You can do this anytime from Settings. Until then you can publish, but not get paid.",
+    "termine": "All set",
+    "termineAide": "You can publish your first trip.",
+    "publier": "Publish a trip"
+  },
+  "seuil": {
+    "titre": "Become a Traveler to publish",
+    "aide": "Publishing a trip needs a Traveler space: a name, a bio, and an account to receive your earnings.",
+    "commencer": "Become a Traveler",
+    "reprendre": "Pick up where I left off",
+    "reglagesTitre": "Money",
+    "reglagesAide": "Publishing trips and receiving your earnings needs a Traveler space.",
+    "reglagesRangee": "Become a Traveler"
+  },
+  "erreur": {
+    "enregistrement": "Saving failed. Please try again.",
+    "versement": "Payout setup could not open. Please try again."
+  },
+  "adresseEcran": {
+    "titre": "Address",
+    "indice": "Start typing your address"
+  }
+}
