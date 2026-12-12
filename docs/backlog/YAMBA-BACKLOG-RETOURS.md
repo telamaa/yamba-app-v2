@@ -1882,7 +1882,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   (`components/accueil-v2/*` ou `components/home/*`) partent **avec** les composants qu'elles
   décrivent, et le namespace i18n de la perdante avec. *Une dette dont le remboursement est écrit
   d'avance se rembourse ; une dette qu'on découvre se discute.*
-> **ARBITRAGE DU 12/12/2026 — TU AS CHOISI DE GARDER LES DEUX ENCORE UN TEMPS.**
+> **ARBITRAGE DU 12/12/2026 (D296, #651) — TU AS CHOISI DE GARDER LES DEUX ENCORE UN TEMPS.**
 >
 > La question t'a été posée avec les deux pages mesurées **dans Chrome**, à 1440 px, sur la pile
 > locale et à la même minute :
