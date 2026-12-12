@@ -1530,7 +1530,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   **modifie un trajet publié directement**, sans repasser par le brouillon. *Le mobile offre le
   geste réversible et se passe du destructeur ; c'est le site qui propose une remise à zéro là où
   une pause suffit.*
-- R32.3 🟡 **MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
+- R32.3 🟡 **EN COURS (D292) — MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
   `DELETE /trips/:id/documents/:docId` et `DELETE /uploads/imagekit/:fileId` existent, le site les
   offre, le mobile sait **déposer** et jamais **retirer**. Un billet d'avion porte un nom, un
   numéro, un trajet : **c'est une pièce personnelle**, et ne pas pouvoir la retirer n'est pas un
@@ -1539,6 +1539,31 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   données.*
   Et l'objection fraude ne tient pas : si retirer un billet rejeté était un risque, le **site** ne
   devrait pas l'offrir non plus. Le serveur l'autorise pour les deux.
+> **MESURÉ LE 12/12 AVANT D'ÉCRIRE UNE LIGNE, et deux de mes affirmations d'audit tombent.**
+>
+> ① **« et l'image derrière » (`DELETE /uploads/imagekit/:fileId`) n'est PAS nécessaire.** Le
+> contrôleur serveur supprime la ligne **puis** le fichier ImageKit lui-même, et son commentaire
+> dit pourquoi dans cet ordre : *« la base d'abord : elle est la source de vérité. Si l'appel à
+> ImageKit échoue, il reste un fichier orphelin chez le fournisseur (sans conséquence) plutôt
+> qu'une ligne qui pointe vers un fichier disparu. »* Le mobile n'a donc qu'**UN** appel à faire.
+> La route `/uploads/imagekit/:fileId` sert un **autre** cas, celui du site : retirer une image
+> **téléversée mais pas encore attachée** à un trajet.
+>
+> ② **La donnée n'est pas « jetée à `JSON.parse` »** — j'avais rangé ce point sous D102 par
+> habitude. Vérifié : `TrajetDuProprietaire` est **volontairement** `Record<string, unknown>`
+> (*« déclarer ici trente champs qu'on ne lit pas en ferait trente occasions de divergence »*) et
+> `apiFetch` fait `response.json() as T`, **sans projection**. Les documents **arrivent déjà sur
+> le téléphone, avec leurs identifiants** : c'est un **geste absent**, pas une donnée perdue.
+>
+> *Deux fois de suite, le défaut réel était plus simple que celui que j'avais rangé sous une
+> décision connue.* **Une classe de défaut qu'on reconnaît fait gagner du temps ; appliquée sans
+> vérifier, elle en fait perdre.**
+>
+> **CE QUI MANQUE VRAIMENT, et c'est tout :** un lecteur de `documents`, un appel
+> `DELETE /trips/:id/documents/:docId`, et un endroit pour le geste. Le serveur est déjà complet,
+> **et sa suppression est IDEMPOTENTE** (dette D-3 : rejouée, elle répond 200 « déjà supprimé » au
+> lieu d'un 400 — *le second clic d'un Voyageur ne doit pas ressembler à une erreur de saisie*).
+
 - R32.4 🟡 **MANQUE RÉEL, MAIS LA FORME DU SITE N'EST PAS LA BONNE — republier plutôt que
   dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
   à états le garde disponible même sur un trajet archivé : c'est **le geste du Voyageur régulier**.
