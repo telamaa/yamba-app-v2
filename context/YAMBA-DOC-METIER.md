@@ -19698,3 +19698,45 @@ de branche. Elles se jouent à la main, et c'est écrit.
 | 5 | un contrôle **non obligatoire** en échec | n'empêche pas « tout vert » |
 | 6 | une nouvelle livraison **pendant** l'attente | l'attente **repart**, et le dit |
 | 7 | demande de fusion déjà **fusionnée** | c'est dit, et « fusionnable » n'est pas interprété comme un conflit |
+
+# D296 — Quelle page d'accueil ? (R33.9) — 12/12/2026
+
+## Le besoin
+
+Le site a **deux** pages d'accueil depuis le 12/12 : celle que les visiteurs connaissent, et la
+proposition faite à la demande de l'utilisateur. Vivre avec les deux a un coût, et il fallait
+décider.
+
+## La décision
+
+**Garder les deux encore un temps**, pour continuer la comparaison à l'écran. C'est une décision
+**datée**, pas un report tacite : le coût ci-dessous commence à courir le 12/12/2026.
+
+## Les règles
+
+- **RG-R33-9-1** — Tant que les deux pages existent, **toute modification de l'une est à reporter
+  sur l'autre** : texte, lien, charte. L'oubli ne se voit pas, parce que la page oubliée est celle
+  qu'on ne regarde pas ce jour-là.
+- **RG-R33-9-2** — La décision finale est **« laquelle des deux »**, jamais « faut-il fusionner » :
+  elle emporte la **suppression** de la perdante, dont la recette est écrite d'avance.
+- **RG-R33-9-3** — Une page d'accueil de comparaison ne doit pas être **indexable** le jour d'une
+  mise en ligne : deux portes d'entrée pour un même produit divisent ce que les visiteurs trouvent.
+
+## Ce qui ne change pas
+
+- la page que voient les visiteurs : **`/` reste l'ancienne** ;
+- aucun écran, aucun texte, aucune règle métier.
+
+## Dette nommée
+
+- **R33.9** court à partir du 12/12/2026, avec son coût chiffré et sa recette de remboursement ;
+- **`/accueil-v2` n'a aucun `noindex`** : sans conséquence tant que rien n'est déployé, à corriger
+  avant toute mise en ligne (remède d'une ligne, non appliqué).
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | ouvrir `/fr` et `/fr/accueil-v2` dans deux onglets, **à la même largeur** | les deux répondent ; la promesse est le plus gros texte sur la nouvelle, pas sur l'ancienne |
+| 2 | compter les « 1 trajet » **visibles** | **6** sur l'ancienne, **0** sur la nouvelle |
+| 3 | corriger un texte de l'accueil | il est corrigé **dans les deux** pages, ou l'écart est écrit |

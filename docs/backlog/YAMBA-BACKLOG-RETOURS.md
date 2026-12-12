@@ -1882,6 +1882,50 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   (`components/accueil-v2/*` ou `components/home/*`) partent **avec** les composants qu'elles
   décrivent, et le namespace i18n de la perdante avec. *Une dette dont le remboursement est écrit
   d'avance se rembourse ; une dette qu'on découvre se discute.*
+> **ARBITRAGE DU 12/12/2026 — TU AS CHOISI DE GARDER LES DEUX ENCORE UN TEMPS.**
+>
+> La question t'a été posée avec les deux pages mesurées **dans Chrome**, à 1440 px, sur la pile
+> locale et à la même minute :
+>
+> | | ancienne `/fr` | nouvelle `/fr/accueil-v2` |
+> |---|---|---|
+> | taille du `h1` | **36 px** — alors que trois autres titres font 48 | **48 px**, le plus gros de la page |
+> | titres ≥ `h1` | **3** | **0** |
+> | « 1 trajet » **visibles** | **6**, tous en `text-[11px]` | **0** |
+> | textes ≤ 11 px | **39** | **24** (le chrome partagé, dette R33.8) |
+>
+> **Ce n'est pas un non-choix, c'est un choix daté** : la comparaison continue, et le coût
+> ci-dessous commence à courir aujourd'hui. *Un écart nommé est une consigne ; un écart lissé est
+> un piège.*
+>
+> **CE QUE ÇA COÛTE, À PARTIR DU 12/12/2026** — à relire le jour de la décision :
+>
+> ① **toute correction va dans une page sur deux.** Un texte, un lien, une couleur de charte :
+> l'oubli ne se voit pas, parce que la page oubliée est celle qu'on ne regarde pas ce jour-là.
+> ② **deux namespaces i18n** à maintenir (`home.json` 4 185 octets, `accueilV2.json` 3 265),
+> tous deux miroirés FR/EN par la CI — donc une clé ajoutée du mauvais côté passe.
+> ③ **le recensement de D110 porte dix lignes** dont cinq ne servent qu'à la comparaison.
+> ④ **`/accueil-v2` n'a AUCUN `noindex`** (vérifié dans le HTML servi). Rien n'est déployé
+> aujourd'hui, donc le risque est nul **tant que ça dure** : le jour d'une mise en ligne, ce sont
+> **deux portes d'entrée indexables**. Remède d'une ligne si tu le veux, dis-le.
+>
+> **LE REMBOURSEMENT, ÉCRIT D'AVANCE ET MESURÉ** (le 12/12, pour que ce soit mécanique) :
+>
+> | si la **nouvelle** gagne | si l'**ancienne** gagne |
+> |---|---|
+> | `(marketing)/page.tsx` monte `AccueilV2` | rien à faire sur `/` |
+> | supprimer `components/home/*` — **6 fichiers, 555 lignes** | supprimer `components/accueil-v2/*` — **6 fichiers, 660 lignes** — et `lib/accueil/regles-de-l-accueil.ts` (265) + sa fiche |
+> | supprimer la route `(marketing)/accueil-v2/` | idem |
+> | retirer `home.json` (fr + en) et son enregistrement dans `i18n/request.ts` | retirer `accueilV2.json` (fr + en) et ses **3** enregistrements dans `i18n/request.ts` |
+> | retirer les 5 lignes `components/home/*` du recensement de `largeur-de-page.spec.ts`, et l'entrée `CorridorsSection.tsx` de `ville-et-pays.spec.ts` | retirer les 5 lignes `components/accueil-v2/*` du recensement, et l'entrée de `cloisonnement-par-membre.spec.ts` |
+>
+> **ET UNE ERREUR DE MÉTHODE À MOI, CORRIGÉE DANS LA MÊME PASSE** : ma première mesure a été faite
+> au `curl`, et elle annonçait **« 5 occurrences de « 1 trajet » des deux côtés »** — donc aucune
+> différence. **Faux** : ces cinq occurrences sont le **dictionnaire next-intl sérialisé** dans le
+> script RSC (`__next_f.push`), identique sur les deux pages, et `document.body.textContent` inclut
+> le contenu des `<script>`. Les occurrences **visibles** sont 6 contre 0. *Une page se mesure dans
+> le DOM rendu, jamais dans le HTML servi* — c'est la deuxième fois de la journée que je mesure au
+> mauvais endroit (voir R35).
 
 - R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
   PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et

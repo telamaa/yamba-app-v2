@@ -6,9 +6,9 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (27)** — **tout est fusionné jusqu'à #649** (`77b47d71`,
-D248 → **D295**) : **l'audit R32 est CLOS**, ses trois manques réels livrés (#646, #647, #648).
-**UNE PR attend ta fusion** : **#650** (R36, A228 — l'outil d'attente de la CI, corrigé et versionné).
+**Dernière mise à jour : 12/12/2026 (28)** — **tout est fusionné jusqu'à #650** (`d4bd1135`,
+D248 → **D295** + **A228**) : **l'audit R32 est CLOS** et l'outil d'attente de la CI est versionné.
+**UNE PR attend ta fusion** : **R33.9** (D296 — l'arbitrage de l'accueil, daté et chiffré).
 
 > ⚠️ **L'OUTIL QUI VÉRIFIAIT « CI OK » MENTAIT, ET LE DÉFAUT N'ÉTAIT PAS CELUI QUE JE CROYAIS.**
 > Il comptait `len(noms & requis)` — **la PRÉSENCE d'un nom**, jamais son résultat — et affichait
@@ -108,18 +108,26 @@ D248 → **D295**) : **l'audit R32 est CLOS**, ses trois manques réels livrés 
 > à l'écrivain ne cloisonne rien : il perd la donnée.* Corrigé, et **revu dans le navigateur le
 > jour même** — premier point de la session dont la recette est jouée le jour de sa livraison.
 
-> ⚠️ **ET UNE DÉCISION EST MAINTENANT DUE, parce que la dette a commencé à courir.** `dev` porte
-> **DEUX pages d'accueil** : `/` (l'ancienne, ses six défauts mesurés intacts) et `/accueil-v2`.
-> C'était la condition de la comparaison — *on ne choisit pas entre une page et le souvenir d'une
-> page* — mais à partir d'ici chaque correction de texte, chaque lien, chaque évolution de charte
-> ira dans l'une et pas dans l'autre.
+> ⚠️ **L'ACCUEIL : TU AS TRANCHÉ LE 12/12 — GARDER LES DEUX ENCORE UN TEMPS (D296).** Ce n'est
+> pas un report tacite : c'est un choix **daté**, et son coût court à partir de ce jour. `/` reste
+> l'ancienne, `/accueil-v2` reste à côté.
 >
-> **La question n'est pas « fusionner » mais « laquelle des deux ».** Elle emporte la suppression
-> de la perdante : ses composants, son namespace i18n, et ses cinq lignes dans le recensement de
-> D110. Dette **R33.9**, avec son remboursement écrit d'avance.
+> **La règle de travail qui en découle, et elle vaut dès maintenant** : *toute correction de
+> l'accueil — texte, lien, charte — va dans les DEUX pages*, et l'oubli ne se voit pas, parce que
+> la page oubliée est celle qu'on ne regarde pas ce jour-là. Les deux namespaces i18n sont miroirés
+> FR/EN par la CI séparément, donc **une clé ajoutée du mauvais côté passe**.
 >
-> **À comparer dans deux onglets, à la même largeur** : `/fr` contre `/fr/accueil-v2`. Le défaut
-> qui se voit en trois secondes : l'ancienne dit **six fois « 1 trajet »**, la nouvelle zéro.
+> **Les deux recettes de suppression sont écrites et CHIFFRÉES au backlog**, fichier par fichier,
+> pour les deux issues — *une recette écrite le jour où l'on a encore les deux pages sous les yeux
+> ne se devine pas six semaines plus tard.*
+>
+> **À comparer dans deux onglets, à la même largeur** : `/fr` contre `/fr/accueil-v2`. Mesuré dans
+> Chrome le 12/12, à 1440 px — `h1` **36 px** contre **48**, **3** titres plus gros que le `h1`
+> contre **0**, « 1 trajet » **visible 6 fois** contre **0**, textes sous 12 px **39** contre **24**.
+>
+> ⚠️ **ET UNE CHOSE À SAVOIR AVANT TOUTE MISE EN LIGNE** : `/accueil-v2` n'a **aucun `noindex`**
+> (vérifié dans le HTML servi). Nul tant que rien n'est déployé ; deux portes d'entrée indexables le
+> jour d'un déploiement. **Remède d'une ligne, non appliqué** — dis-le si tu le veux.
 
 > **L'AUDIT DEMANDÉ AVANT LA RECETTE EST FAIT, ET IL A ÉTÉ CHALLENGÉ** — *le site n'est pas une
 > valeur de vérité*. Le mobile sait exercer **93 des 107** chemins d'API du site ; sur les 14
@@ -187,14 +195,14 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **77b47d71** — D248 → **D295** (#649) |
-| PR ouvertes | **1** : **#650** (R36, A228 — l'outil d'attente de la CI : il comptait les noms, il compte désormais les verts) |
+| `dev` | **d4bd1135** — D248 → **D295** + **A228** (#650) |
+| PR ouvertes | **1** : **R33.9** (D296 — l'arbitrage de l'accueil : garder les deux, daté et chiffré) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
 | **R32 : LES TROIS manques sont LIVRÉS** | **R32.3** (D292, #646), **R32.5** (D293, #647) et **R32.4** (D294, #648) — **l'audit est CLOS**. Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
-| **DÉCISION attendue : l'accueil** | **les deux pages sont EN LIGNE sur `dev`** (`/` et `/accueil-v2`). Les six défauts de `/` restent 🟡 tant qu'elle y est : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* La décision emporte la suppression de la perdante — dette **R33.9**, remboursement écrit d'avance |
+| **L'accueil : TRANCHÉ le 12/12 (D296)** | **garder les deux encore un temps.** `/` reste l'ancienne, ses six défauts restent 🟡 tant qu'elle y est. Choix **daté**, coût chiffré et deux recettes de suppression écrites — dette **R33.9**. ⚠️ **toute correction de l'accueil va dans les DEUX pages** · `/accueil-v2` est **indexable** (à régler avant toute mise en ligne) |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
