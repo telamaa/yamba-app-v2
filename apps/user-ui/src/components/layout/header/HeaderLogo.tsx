@@ -2,7 +2,6 @@
 
 import { Link } from "@/i18n/navigation";
 import YambaSymbol from "@/components/brand/YambaSymbol";
-import { HEADER_COLORS } from "./header.constants";
 
 type Props = {
   /** Mode compact (logo plus petit après scroll). */
@@ -44,8 +43,7 @@ export default function HeaderLogo({ compact = false, mobile = false }: Props) {
       >
         Yamba
         <span
-          className={`ml-1 align-super ${betaSize} font-semibold`}
-          style={{ color: HEADER_COLORS.mango }}
+          className={`ml-1 align-super ${betaSize} font-semibold text-mango-on-tint dark:text-mango-on-dark`}
         >
           BETA
         </span>

@@ -134,7 +134,7 @@ export default function Destinations() {
                 >
                   <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
                     {c.depart}
-                    <span className="mx-1.5 text-mango">→</span>
+                    <span className="mx-1.5 text-mango-on-tint dark:text-mango-on-dark">→</span>
                     {c.arrivee}
                   </span>
                   {/* Aucun compte ici : c'était le défaut R33.1. */}

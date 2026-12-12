@@ -101,7 +101,7 @@ export function FormField({ label, hint, error, children, badge }: FormFieldProp
         </div>
       )}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium" style={{ color: MANGO.repos }}>
+        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >
           {error}
         </div>
       )}

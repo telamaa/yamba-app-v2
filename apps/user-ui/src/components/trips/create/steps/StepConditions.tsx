@@ -344,7 +344,7 @@ export default function StepConditions({
         {/* D228 — le lien vers ce qui est INTERDIT. Il ne quitte pas le
             formulaire : le tunnel de création perdrait son brouillon de vue. */}
         <details className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
-          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
             {copy.prohibitedLink}
           </summary>
           {/* **D259 — LA NEUVIÈME COPIE, trouvée par le balayage à son premier

@@ -30,7 +30,7 @@ export default function UserStatsRow({ user }: Props) {
         value={
           globalRating ? (
             <span className="inline-flex items-center gap-1">
-              <Star size={15} className="fill-mango text-mango" />
+              <Star size={15} className="fill-mango text-mango-deep" />
               {formatRating(globalRating.average, intlTagFor(locale))}
             </span>
           ) : (

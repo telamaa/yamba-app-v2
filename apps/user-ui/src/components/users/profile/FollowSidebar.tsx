@@ -194,7 +194,7 @@ export default function FollowSidebar({ user }: Props) {
           <div className="space-y-1.5">
             {user.follow.followersCount > 0 && (
               <p className="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
-                <Users size={12} className="text-mango" />
+                <Users size={12} className="text-mango-deep" />
                 <span className="font-bold">{user.follow.followersCount}</span>
                 {t("followersLabel", {
                   count: user.follow.followersCount,

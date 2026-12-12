@@ -16,7 +16,7 @@ function Stars({ value }: { value: number }) {
   return (
     <span className="inline-flex gap-0.5" aria-label={`${value}/5`}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} size={14} className={i < value ? "fill-mango text-mango" : "text-slate-700 dark:text-slate-300"} aria-hidden="true" />
+        <Star key={i} size={14} className={i < value ? "fill-mango text-mango-deep" : "text-slate-700 dark:text-slate-300"} aria-hidden="true" />
       ))}
     </span>
   );

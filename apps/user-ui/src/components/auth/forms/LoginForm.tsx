@@ -693,7 +693,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
         {t("noAccount")}{" "}
         <Link
           href={registerHref}
-          className="text-mango hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
+          className="text-mango-on-tint dark:text-mango-on-dark hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
         >
           {t("registerLink")}
         </Link>

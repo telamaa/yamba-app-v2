@@ -207,14 +207,14 @@ export default function SearchFiltersSidebar({
       checked: superTripperOnly,
       onChange: onSuperTripperChange,
       label: t("badges.superTripper"),
-      icon: <Medal size={18} className="text-mango" />,
+      icon: <Medal size={18} className="text-mango-deep" />,
       count: superTripperCount,
     },
     {
       checked: profileVerifiedOnly,
       onChange: onProfileVerifiedChange,
       label: t("badges.profileVerified"),
-      icon: <ShieldCheck size={18} className="text-mango" />,
+      icon: <ShieldCheck size={18} className="text-mango-deep" />,
       count: profileVerifiedCount,
     },
     // D20 v1 — « Réservation instantanée » n'existe plus : toute demande passe
@@ -223,7 +223,7 @@ export default function SearchFiltersSidebar({
       checked: verifiedTicketOnly,
       onChange: onVerifiedTicketChange,
       label: t("badges.verifiedTicket"),
-      icon: <Ticket size={18} className="text-mango" />,
+      icon: <Ticket size={18} className="text-mango-deep" />,
       count: verifiedTicketCount,
     },
   ];
@@ -284,7 +284,7 @@ export default function SearchFiltersSidebar({
             <button
               type="button"
               onClick={onClear}
-              className="text-[12px] font-semibold text-mango transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
+              className="text-[12px] font-semibold text-mango-on-tint transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
             >
               {t("filters.clearAll")}
             </button>
@@ -342,7 +342,7 @@ export default function SearchFiltersSidebar({
                 <span
                   className={
                     isActive
-                      ? "text-mango"
+                      ? "text-mango-on-tint dark:text-mango-on-dark"
                       : "text-slate-500 dark:text-slate-400"
                   }
                 >

@@ -7,7 +7,6 @@ import { estimateNetGain } from "./create-trip.config";
 import { useLocale } from "next-intl";
 import { formatMoney, formatPerKg } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
-import { MANGO } from "@/lib/charte-de-couleurs";
 
 
 const modeIcons = {
@@ -42,7 +41,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "mode",
       node: (
         <div className="flex items-center gap-1.5">
-          <Icon size={15} style={{ color: MANGO.repos }} />
+          <Icon className="text-mango-deep" size={15} />
           <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300">
             {draft.transportMode === "plane"
               ? "Avion"

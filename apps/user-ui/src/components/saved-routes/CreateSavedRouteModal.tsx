@@ -210,7 +210,7 @@ export default function CreateSavedRouteModal({
         {/* ─── Header ─── */}
         <div className="flex items-start justify-between border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-950 sm:px-6 sm:py-5">
           <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-orange-50 text-mango dark:bg-orange-500/15">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-orange-50 text-mango-on-tint dark:text-mango-on-dark dark:bg-orange-500/15">
               <Bell size={18} strokeWidth={2.2} />
             </div>
             <div>

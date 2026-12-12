@@ -161,7 +161,7 @@ export default function FollowedTripperCard({ item }: Props) {
             {t("nextTripLabel")}
           </p>
           <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-            <MapPin size={13} className="shrink-0 text-mango" />
+            <MapPin size={13} className="shrink-0 text-mango-deep" />
             {/* D131 — « Ville, Pays », par le composant partagé : le pays dans la
                 langue du LECTEUR, plus petit et plus clair que la ville (D127). */}
             <span className="truncate">

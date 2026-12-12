@@ -221,7 +221,7 @@ export function AdresseDuLieu({
   return (
     <div className="relative">
       <div className="flex items-center gap-1.5">
-        <MapPin size={13} className="flex-shrink-0 text-mango" aria-hidden />
+        <MapPin size={13} className="flex-shrink-0 text-mango-deep" aria-hidden />
         <input
           type="text"
           value={saisie}

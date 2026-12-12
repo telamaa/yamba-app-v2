@@ -8,7 +8,6 @@ import { intlTagFor } from "@/lib/number-format";
 import { FormField, FormInput, ReviewCard, SectionLabel } from "@/components/trips/create/TripFormUi";
 import DocumentUpload from "../DocumentUpload";
 import TripPublicPreview, { summarizeLocations } from "../TripPublicPreview";
-import { MANGO } from "@/lib/charte-de-couleurs";
 
 
 function formatDate(d?: Date): string {
@@ -217,7 +216,7 @@ export default function StepReview({
           editLabel={copy.edit}
         >
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <span className="text-[18px] font-extrabold tabular-nums" style={{ color: MANGO.repos }}>
+            <span className="text-[18px] font-extrabold tabular-nums text-mango-on-tint dark:text-mango-on-dark" >
               {formatPerKg(draft.pricePerKg, tag)}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
@@ -294,8 +293,8 @@ export default function StepReview({
                 </span>
                 {condition && condition.priceAmount !== "" && (
                   <span
-                    className="text-[13px] font-medium"
-                    style={{ color: MANGO.repos }}
+                    className="text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+                    
                   >
                     {formatMoney(Number(condition.priceAmount), tag)}
                   </span>

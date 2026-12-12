@@ -44,7 +44,7 @@ export default function HomePage() {
           {t("trust.escrow")}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <KeyRound size={14} className="text-mango" />
+          <KeyRound size={14} className="text-mango-deep" />
           {t("trust.code")}
         </span>
         <span className="inline-flex items-center gap-1.5">

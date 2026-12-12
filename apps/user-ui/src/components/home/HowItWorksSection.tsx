@@ -80,10 +80,10 @@ export default function HowItWorksSection() {
               className="rounded-2xl border border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-950"
             >
               <div className="mb-3 flex items-center justify-between">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 text-mango dark:from-orange-950/40 dark:to-orange-900/40">
+                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 text-mango-on-tint dark:text-mango-on-dark dark:from-orange-950/40 dark:to-orange-900/40">
                   {step.icon}
                 </div>
-                <span className="text-xs font-bold tracking-[0.15em] text-mango">
+                <span className="text-xs font-bold tracking-[0.15em] text-mango-on-tint dark:text-mango-on-dark">
                   0{i + 1}
                 </span>
               </div>

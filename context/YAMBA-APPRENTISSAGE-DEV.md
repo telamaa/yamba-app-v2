@@ -47730,3 +47730,121 @@ est écrit partout*, le navigateur dit *ce qui est vu ici*.
 - **D305** pour la deuxième (seize textes du tableau de bord) et l'instrument de contraste.
 - **D298 → D306** : la série passe de « assez grand » à « assez contrasté », avec la même
   architecture — un domicile pur, une carte gelée asymétrique, un balayage qui prouve qu'il voit.
+
+---
+
+# Chapitre R39.2 / D307 — Classer avant de corriger, et faire rendre l'arbitrage
+
+> Lot : le mangue n'est pas une encre · 12/12/2026 · `fix/r39-2-le-mangue-n-est-pas-une-encre`
+
+## 1. La nature de l'élément décide du seuil, donc du remède
+
+WCAG n'a pas un seuil mais deux : **4,5:1** pour un texte (1.4.3) et **3:1** pour un graphique
+porteur de sens (1.4.11). Les 93 occurrences se classent donc d'abord :
+
+```python
+d = masque.rfind("<", max(0, i-1200), i)               # la balise qui porte la couleur
+while d > 0 and not masque[d+1:d+2].isalpha():         # un `<` n'est pas toujours une balise
+    d = masque.rfind("<", max(0, i-1200), d)
+nom = re.match(r"<([A-Za-z][\w.]*)", bal)
+icone = nom.group(1)[0].isupper() and bal.rstrip().endswith("/>")
+```
+
+**36 icônes, 53 textes** — et deux remèdes différents. *Corriger une couleur « en bloc » revient à
+choisir le seuil le plus strict partout, ce qui noircit des icônes sans raison, ou le plus laxiste,
+ce qui laisse des textes illisibles.*
+
+Détail qui compte : le masquage des commentaires **conserve les offsets** (`" " * len(m.group(0))`)
+au lieu de les supprimer, sinon toutes les positions calculées ensuite sont fausses.
+
+## 2. Chercher le remède dans le dépôt avant de l'inventer
+
+Les deux jetons nécessaires existaient, **avec leur raison écrite** :
+
+```ts
+/** Le mangue ASSOMBRI, pour une petite icône sur fond clair. */   profond: '#CC7A00',          // 3,31
+/** L'ENCRE SUR UN FOND TEINTÉ CLAIR (D213). */                    encreSurFondClair: '#92400E', // 7,09
+```
+
+93 emplacements employaient `repos` à leur place. *Une source de vérité qu'on n'importe pas est un
+commentaire* (D110) — ici, deux rôles nommés attendaient depuis des semaines.
+
+## 3. Une décision de marque se fait RENDRE, elle ne se prend pas en passant
+
+Le remède techniquement correct (l'encre à 7,09) **change l'apparence de la marque** sur 53 écrans.
+J'ai donc soumis trois options **chiffrées** — l'encre existante (7,09, brun-ambre), un onzième rôle
+orange (#B45309, 5,02, mais qui ne vaut que sur blanc), ou le mangue gardé **en aplat** (18,07, marque
+intacte, 53 textes transformés en pastilles) — et l'utilisateur a tranché.
+
+**Ce qui rend une question utile** : chaque option porte sa mesure, son coût en jetons, et ce qu'elle
+change à l'œil. *Une question sans chiffres délègue le travail au lieu de déléguer la décision.*
+
+## 4. La contrainte technique a retrouvé la règle de style
+
+```tsx
+style={{ color: MANGO.repos }}   // ← aucun `dark:` possible ici
+```
+
+**Une couleur écrite dans un `style` ne peut pas porter de variante sombre.** Les 23 textes en ligne
+*devaient* donc passer en classe : non parce que la charte le préfère (elle le dit depuis D185), mais
+parce qu'aucune autre forme ne peut exprimer « cette teinte en clair, celle-là en sombre ».
+
+*Une règle de style qu'une contrainte technique redécouvre n'est plus une règle de style.*
+
+## 5. Un alias est un nom de plus — et le navigateur l'a trouvé avant le code
+
+Mon balayage visait `MANGO.repos` et `text-mango`. Il a manqué :
+
+```ts
+// components/layout/header/header.constants.ts
+export const HEADER_COLORS = { mango: MANGO.repos, … };
+```
+
+Trois occurrences dans l'**en-tête** — la chrome la plus visible du site. C'est le relevé navigateur
+(« Partager » à 2,14:1) qui les a dénoncées, pas la grep. *On vise une valeur, pas un nom ; et un
+alias est un nom de plus.*
+
+## 6. Une classe qui n'existe pas ne peint rien
+
+```tsx
+className="… text-mango-on-light dark:text-mango-on-dark"   // `on-light` n'est pas un jeton
+```
+
+Tailwind ne génère que les utilitaires des clés **déclarées** : `JETONS_DU_MANGUE` porte `on-tint`,
+pas `on-light`. Ces deux libellés héritaient donc de la couleur du parent — et personne ne l'avait
+vu, parce que **rien ressemble à un choix**. La fiche compare maintenant les classes employées à
+l'ensemble des jetons :
+
+```ts
+const declares = new Set(Object.keys(JETONS_DU_MANGUE).map((c) => (c === "DEFAULT" ? "" : `-${c}`)));
+```
+
+**Technique transposable** à tout thème Tailwind étendu : *la liste des classes possibles est
+dérivable de la configuration — donc une fiche peut interdire l'invention.*
+
+## 7. Un instrument doit exclure ce que la norme exempte
+
+Mon relevé comptait des éléments à **1,48:1** : les **jours passés d'un calendrier**, `disabled`.
+**WCAG 1.4.3 exempte explicitement les composants inactifs.**
+
+```ts
+const inactif = (e: Element) => {           // lui ET ses ancêtres
+  let n: Element | null = e;
+  while (n) { if ((n as HTMLButtonElement).disabled === true) return true;
+              if (n.getAttribute?.("aria-disabled") === "true") return true; n = n.parentElement; }
+  return false;
+};
+```
+
+C'est le troisième affinage de cet instrument en trois lots : d'abord le fond **effectif** (D305),
+puis les ellipses **voulues** (R38.5), maintenant les composants **inactifs**. *Un détecteur qui
+compte l'exempté comme un défaut finit par être désactivé* — et chaque affinage change les chiffres,
+d'où la règle : **mesurer les deux côtés avec le MÊME instrument**, jamais l'avant d'hier contre
+l'après d'aujourd'hui.
+
+## Pour aller plus loin
+
+- **D185/D186/D213** pour la charte et les deux jetons que ce lot ne fait qu'employer.
+- **D306** pour la permutation des gris, dont ce lot est la suite nommée (R39.2).
+- Ce qui reste : **R39.3** (`slate-500` sur fond teinté, 4,34:1), **R39.4** (trois singletons),
+  **R39.5** (les 16 couleurs sémantiques).

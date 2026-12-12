@@ -166,8 +166,8 @@ function TripRow({
   } else if (group === "upcoming" && demands > 0) {
     cta = (
       <span
-        className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline-flex"
-        style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
+        className="hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium sm:inline-flex text-mango-on-tint dark:text-mango-on-dark"
+        style={{ background: "rgba(255,153,0,0.10)" }}
       >
         {t("list.demands", { count: demands })}
       </span>
@@ -223,8 +223,8 @@ function TripRow({
           <StatusBadge status={trip.status} needsOnboarding={needsOnboarding} />
           {demands > 0 && (
             <span
-              className="rounded-full px-2 py-0.5 text-xs font-medium"
-              style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
+              className="rounded-full px-2 py-0.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark"
+              style={{ background: "rgba(255,153,0,0.10)" }}
             >
               {t("list.demands", { count: demands })}
             </span>
@@ -550,8 +550,8 @@ export default function MyTripsList() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-3 text-[13px] font-medium"
-          style={{ color: MANGO.repos }}
+          className="mt-3 text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+          
         >
           {t("list.retry")}
         </button>

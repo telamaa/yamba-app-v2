@@ -2695,6 +2695,39 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **ET DEUX LIBELLÉS NE PEIGNENT RIEN** : `text-mango-on-light` est employé deux fois alors que
 > `on-light` **n'est pas un jeton déclaré** — Tailwind ne génère aucune règle et ces textes héritent.
 > *Une classe qui n'existe pas ne peint rien, et rien ressemble à un choix.*
+>
+> **FAIT (PR #à venir)** — **42 textes** passés à l'encre en classe, **23** sortis d'un `style` en
+> ligne, **27 icônes** au jeton des graphiques, **4 alias d'en-tête** rattrapés (dont « BETA » et les
+> deux CTA « Partager un trajet »), **2 classes fantômes** corrigées, **5 imports** devenus inutiles
+> retirés. **Mangue-encre restant : 0.**
+>
+> **ET UNE COULEUR EN LIGNE NE PEUT PAS PORTER DE VARIANTE SOMBRE** : les 23 textes en ligne devaient
+> passer en classe **par nécessité**, pas par préférence. *Une règle de style qu'une contrainte
+> technique redécouvre n'est plus une règle de style.*
+>
+> **ET TROIS ALIAS ONT ÉCHAPPÉ AU BALAYAGE DE CODE** — `HEADER_COLORS.mango`, dans l'en-tête. C'est
+> le relevé **navigateur** qui les a dénoncés (« Partager » à 2,14:1). *On vise une valeur, pas un
+> nom ; et un alias est un nom de plus.*
+>
+> **MESURÉ DANS CHROME**, six écrans, **même instrument des deux côtés** :
+>
+> | écran | @390 | @1440 |
+> |---|---|---|
+> | accueil (public) | 17 → **2** | 15 → **1** |
+> | recherche | 12 → **8** | 9 → **6** |
+> | connexion | 3 → **1** | 3 → **1** |
+> | tableau de bord | 3 → **2** | 4 → **2** |
+> | mes trajets | 4 → **3** | 5 → **3** |
+> | publication | 5 → **4** | 7 → **5** |
+> | **total** | **44 → 20** | **43 → 18** |
+>
+> Et le **pire cas du site** passe de **1,00:1** (« 1 demande », du mangue sur un fond mangue — le
+> singleton de R39.4) à **2,14:1**.
+>
+> **ET L'INSTRUMENT A ÉTÉ AFFINÉ UNE TROISIÈME FOIS** : il comptait les **jours passés d'un
+> calendrier** (1,48:1, `disabled`), que **WCAG 1.4.3 dispense explicitement**. Après le fond
+> effectif (D305) et les ellipses voulues (R38.5), c'est le troisième affinage — *et chaque affinage
+> change les chiffres, d'où la règle : mesurer les deux côtés avec le MÊME instrument.*
 
 - R39.3 **`slate-500` SUR UN FOND TEINTÉ : 4,34:1.** 4,76 sur blanc, 4,55 sur `slate-50`, **4,34 sur
   `slate-100`** — onglets de transport, compteurs de facettes, sélecteur de langue. *Une couleur ne

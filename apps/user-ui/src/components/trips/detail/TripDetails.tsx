@@ -260,7 +260,7 @@ function LocationRow({
   return (
     <div className="rounded-lg border border-slate-100 p-3 dark:border-slate-800">
       <div className="flex items-start gap-2.5">
-        <KindIcon size={14} className="mt-0.5 flex-shrink-0 text-mango" />
+        <KindIcon size={14} className="mt-0.5 flex-shrink-0 text-mango-deep" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium text-slate-900 dark:text-white">
             {kindLabel}
@@ -386,7 +386,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
   if (isError || !trip) return (
     <div className="py-20 text-center">
       <p className="text-[14px] text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
-      <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium" style={{ color: MANGO.repos }}>{t("list.retry")}</button>
+      <button type="button" onClick={() => refetch()} className="mt-3 text-[13px] font-medium text-mango-on-tint dark:text-mango-on-dark" >{t("list.retry")}</button>
     </div>
   );
 
@@ -499,7 +499,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                     <span className="text-[13px] font-medium text-slate-900 dark:text-white">
                       €/kg{typeof trip.capacityKg === "number" ? ` · ${trip.capacityKg} kg` : ""}
                     </span>
-                    <span className="text-[13px] font-semibold" style={{ color: MANGO.repos }}>
+                    <span className="text-[13px] font-semibold text-mango-on-tint dark:text-mango-on-dark" >
                       {formatPerKg(trip.pricePerKgCents / 100, tag)}
                     </span>
                   </div>
@@ -509,7 +509,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   return (
                     <div key={i} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-800">
                       <span className="text-[13px] font-medium text-slate-900 dark:text-white">{categoryLabel(t, c.category)}</span>
-                      <span className="text-[13px] font-semibold" style={{ color: MANGO.repos }}>{price}</span>
+                      <span className="text-[13px] font-semibold text-mango-on-tint dark:text-mango-on-dark" >{price}</span>
                     </div>
                   );
                 })}
@@ -524,7 +524,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                 {pickupLocations.length > 0 && (
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <PackagePlus size={12} className="text-mango" />
+                      <PackagePlus size={12} className="text-mango-deep" />
                       <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {t("detail.pickup")}
                       </span>
@@ -540,7 +540,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                 {deliveryLocations.length > 0 && (
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <PackageCheck size={12} className="text-mango" />
+                      <PackageCheck size={12} className="text-mango-deep" />
                       <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {t("detail.delivery")}
                       </span>

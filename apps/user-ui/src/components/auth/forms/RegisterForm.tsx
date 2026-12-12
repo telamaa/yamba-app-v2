@@ -634,7 +634,7 @@ export default function RegisterForm({ heroVisual }: Props) {
             {copy.haveAccount}{" "}
             <Link
               href={loginHref}
-              className="text-mango hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
+              className="text-mango-on-tint dark:text-mango-on-dark hover:underline hover:underline-offset-[3px] dark:text-[#FFB347]"
             >
               {copy.login}
             </Link>

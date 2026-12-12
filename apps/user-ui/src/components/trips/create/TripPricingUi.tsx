@@ -182,7 +182,7 @@ export function Accordion({
               </div>
             )}
           </div>
-          <span className="flex flex-shrink-0 items-center gap-1 text-[12px] font-medium" style={{ color: MANGO.repos }}>
+          <span className="flex flex-shrink-0 items-center gap-1 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >
             {open ? "" : actionLabel}
             <ChevronDown
               size={16}
@@ -471,8 +471,8 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           <button
             type="button"
             onClick={() => onChangeAction({ ...condition, mode: "SURCHARGE" })}
-            className="ml-11 min-h-[36px] text-[12px] font-medium"
-            style={{ color: MANGO.repos }}
+            className="ml-11 min-h-[36px] text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark"
+            
           >
             + {labels.addSurcharge}
           </button>

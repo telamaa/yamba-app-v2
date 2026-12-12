@@ -12,6 +12,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import couleursDeTailwind from "tailwindcss/colors";
 
+import { JETONS_DU_MANGUE, MANGO } from "@/lib/charte-de-couleurs";
+
 import {
   CONTRASTE_MINIMAL,
   CONTRASTE_MINIMAL_DUN_GRAPHIQUE,
@@ -207,6 +209,115 @@ describe("④ aucune couleur de texte n’échoue AA à l’état de base", () =
       for (const couleur of couleursDeBaseQuiEchouent(lire(fichier))) {
         expect(couleur).not.toMatch(/^(slate|gray|zinc)-/);
       }
+    }
+  });
+});
+
+describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
+  const BLANC_ = "#ffffff";
+  const SOMBRE_ = (couleursDeTailwind as never as Record<string, Record<string, string>>).slate["950"];
+
+  it("l’encre d’un texte en mangue passe AA dans les DEUX thèmes", () => {
+    // Le côté clair : `text-mango-on-tint` (#92400E).
+    expect(Number(contraste(MANGO.encreSurFondClair, BLANC_).toFixed(2))).toBe(7.09);
+    expect(contraste(MANGO.encreSurFondClair, BLANC_)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
+    // Le côté sombre : `dark:text-mango-on-dark` (#FFB84D). **La variante est
+    // OBLIGATOIRE** — l'encre claire ne rend que 2,85 sur une carte sombre.
+    expect(contraste(MANGO.encreSurFondClair, SOMBRE_)).toBeLessThan(CONTRASTE_MINIMAL);
+    expect(contraste(MANGO.surSombre, SOMBRE_)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
+  });
+
+  it("le jeton des ICÔNES passe le seuil des graphiques des deux côtés", () => {
+    // `text-mango-deep` (#CC7A00) — créé par D186 « pour une petite icône sur
+    // fond clair ». 3,31 et 6,10 : au-dessus de 3:1 (WCAG 1.4.11), en dessous de
+    // 4,5 — c'est pourquoi il ne sert QU'aux graphiques.
+    expect(contraste(MANGO.profond, BLANC_)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL_DUN_GRAPHIQUE);
+    expect(contraste(MANGO.profond, SOMBRE_)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL_DUN_GRAPHIQUE);
+    expect(contraste(MANGO.profond, BLANC_)).toBeLessThan(CONTRASTE_MINIMAL);
+  });
+
+  it("et le mangue AU REPOS échouait bien — sinon le lot ne corrigeait rien", () => {
+    expect(Number(contraste(MANGO.repos, BLANC_).toFixed(2))).toBe(2.14);
+  });
+
+  /**
+   * **UNE CLASSE QUI N'EXISTE PAS NE PEINT RIEN, ET RIEN RESSEMBLE À UN CHOIX.**
+   * `text-mango-on-light` était employé deux fois ; `on-light` n'est pas une clé
+   * de `JETONS_DU_MANGUE`, donc Tailwind ne générait aucune règle et ces deux
+   * libellés héritaient de la couleur du parent. La fiche compare les classes
+   * EMPLOYÉES aux jetons DÉCLARÉS — *on vise un usage, jamais une orthographe.*
+   */
+  it("toute classe `text-mango-*` correspond à un jeton DÉCLARÉ", () => {
+    const declares = new Set(
+      Object.keys(JETONS_DU_MANGUE).map((c) => (c === "DEFAULT" ? "" : `-${c}`))
+    );
+    const fantomes: string[] = [];
+    for (const fichier of sources()) {
+      const net = lire(fichier)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      for (const m of net.matchAll(/(?:dark:|hover:|focus:|group-hover:)?text-mango(-[a-z-]+)?(?![\w-])/g)) {
+        const suffixe = m[1] ?? "";
+        if (!declares.has(suffixe)) fantomes.push(`${fichier} · text-mango${suffixe}`);
+      }
+    }
+    expect(fantomes).toEqual([]);
+    // et la liste des jetons est bien peuplée : une garde qui compare à un
+    // ensemble vide est verte pour la pire des raisons.
+    expect(declares.size).toBeGreaterThan(8);
+  });
+
+  it("le mangue AU REPOS ne sert plus d’encre — ni en classe, ni en ligne", () => {
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      if (fichier === "lib/charte-de-couleurs.ts") continue; // le domicile PORTE les valeurs
+      const net = lire(fichier)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      if (/(?<![\w:-])text-mango(?![\w-])/.test(net)) fautifs.push(`${fichier} · classe text-mango`);
+      if (/color:\s*MANGO\.(repos|survol)/.test(net)) fautifs.push(`${fichier} · couleur en ligne`);
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  /**
+   * **ET UNE COULEUR EN LIGNE NE PEUT PAS PORTER DE VARIANTE SOMBRE** — c'est ce
+   * qui a rendu le passage en classe OBLIGATOIRE, et non préférable : 23 textes
+   * peignaient leur couleur dans un `style`, où aucun `dark:` n'existe. *La règle
+   * par défaut de la charte (D185) retrouvée par nécessité.*
+   */
+  it("aucun texte du site ne peint sa couleur dans un style en ligne", () => {
+    /**
+     * **UNE EXCEPTION NOMMÉE, ET SA RAISON EST UNE PROPRIÉTÉ DU COUPLE.**
+     * `DashboardUI` peint son fond teinté **en ligne** (`backgroundColor:
+     * MANGO.fondClair`) : ce fond ne change donc PAS avec le thème, et l'encre
+     * posée dessus rend **6,62:1 dans les deux**. *Une couleur n'a besoin d'une
+     * variante sombre que si son FOND en a une* — c'est le couple qui se mesure,
+     * jamais la couleur seule (D306 RG-306.3).
+     *
+     * Et on ne rend pas le détecteur plus malin pour l'avaler : remonter au fond
+     * effectif depuis une fiche, c'est refaire le navigateur, et D303 a mesuré ce
+     * que coûte un détecteur trop malin (20 désaccords, dont des faux positifs).
+     */
+    const EXCEPTIONS: Record<string, string> = {
+      "components/dashboard/DashboardUI.tsx":
+        "le bloc peint son fond teinté EN LIGNE, donc le couple ne change pas avec le thème : 6,62:1 des deux côtés",
+    };
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      if (fichier in EXCEPTIONS) continue;
+      const net = lire(fichier)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      for (const m of net.matchAll(/style=\{\{[^{}]*\bcolor:\s*MANGO\./g)) {
+        fautifs.push(`${fichier} · ${m[0].slice(0, 40)}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+    // *Une exception qui survit à son objet devient un mensonge* (A224 lot 5).
+    for (const [fichier, raison] of Object.entries(EXCEPTIONS)) {
+      expect(lire(fichier)).toMatch(/backgroundColor:\s*(MANGO\.fondClair|COLORS\.mangoTint)/);
+      expect(raison.length).toBeGreaterThan(40);
     }
   });
 });

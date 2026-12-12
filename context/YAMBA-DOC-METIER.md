@@ -20241,3 +20241,55 @@ exactement la teinte qu'ils avaient (l'échange met l'ancienne base du côté so
 | 5 | l'accueil public, 1440 px | **24 → 15** (le reste est le mangue, nommé) |
 | 6 | les pastilles d'état | **inchangées** — leur teinte dit un statut |
 | 7 | tout parcours | **comportement identique** |
+
+---
+
+# R39.2 / D307 — Le mangue se voit, parce qu'il devient une encre quand il porte un texte
+
+> PR **#à venir** · 12/12/2026 · registre **D307**
+
+## Le besoin
+
+La couleur de marque servait d'**encre** : « Partager un trajet », « Tout effacer », « BETA », les
+flèches des corridors, les mentions de prix. Sur blanc, `#FF9900` rend **2,14:1** — la norme demande
+**4,5:1** pour un texte. Autrement dit : *le mot le plus important de l'écran était le moins
+lisible.*
+
+## Les règles
+
+- **RG-307.1** — **Le mangue est un aplat, pas une encre.** Un texte en mangue sur fond clair porte
+  l'encre de la charte (`text-mango-on-tint`, **7,09:1**) et sa variante sombre
+  (`dark:text-mango-on-dark`, **11,73:1**).
+- **RG-307.2** — **Une icône en mangue porte le jeton des graphiques** (`text-mango-deep`, 3,31 /
+  6,10) : WCAG demande 3:1 d'un graphique porteur de sens, pas 4,5.
+- **RG-307.3** — **Une couleur de texte s'écrit en CLASSE**, jamais dans un `style` en ligne : un
+  style ne peut pas porter de variante sombre. Exception : un bloc qui peint **aussi son fond** en
+  ligne, car le couple ne change alors pas avec le thème.
+- **RG-307.4** — **Toute classe `text-mango-*` correspond à un jeton déclaré.** Une classe inventée
+  ne peint rien.
+- **RG-307.5** — **Aucune règle métier ne change**, aucun libellé n'est modifié.
+
+## Ce qui ne change pas
+
+Les **aplats** mangue (boutons pleins, barres de progression, fonds de pastilles) gardent `#FF9900`
+exactement : c'est là que la marque vit. Les bordures mangue restent. En thème sombre, les textes
+concernés gardent la teinte claire qu'ils avaient déjà dans 51 cas sur 93.
+
+## Dette nommée
+
+Le pire contraste du site passe de **1,00:1** à **2,14:1** — ce qui reste, par ordre : « Partager »
+(mangue sur blanc dans un cas de l'en-tête mobile), le compteur « 7 » (2,35), « 99+ » (3,76),
+« Accueil » actif (3,31) et `slate-500` sur fond teinté (4,34, R39.3). **Les 16 occurrences
+sémantiques** (ambre, émeraude, vert) restent renvoyées à `ton-du-statut.ts`.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | l'accueil public, téléphone, thème clair | éléments sous AA : **17 → 2** |
+| 2 | « BETA » dans l'en-tête | **lisible** (2,14 → 7,09:1) ; sa taille reste à 10 px (exception nommée) |
+| 3 | le CTA « Partager un trajet » | libellé lisible, **bordure mangue conservée** |
+| 4 | la pastille « Voyageur en attente » | fond mangue à 15 %, encre lisible |
+| 5 | « Ajouter un lieu » et le dépliant des conditions | **colorés** — ils héritaient d'une classe inexistante |
+| 6 | n'importe quel bouton plein mangue | **inchangé** : l'aplat, c'est la marque |
+| 7 | thème sombre, partout | teintes **inchangées** dans 51 cas sur 93 |
