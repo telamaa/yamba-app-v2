@@ -2799,7 +2799,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > lui. Les quatre autres tons passent (6,84 à 7,29). *Derrière une fiche qui compare les deux tables,
 > une copie se corrige des deux côtés ou pas du tout.*
 >
-> **FAIT (PR #à venir)** — **16 → 0** occurrences sémantiques, **aucun jeton créé** : les -700/-800
+> **FAIT (PR #664)** — **16 → 0** occurrences sémantiques, **aucun jeton créé** : les -700/-800
 > des familles, `etoile` (D213) pour les trois étoiles, `slate-600` pour le ton neutre **des deux
 > côtés**. La liste d'exceptions du recensement **est vide**.
 >

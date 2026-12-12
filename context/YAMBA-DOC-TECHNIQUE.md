@@ -49519,7 +49519,7 @@ Il éclaircissait la piste (`bg-slate-100` → `bg-slate-50`, où `slate-600` re
 
 # R39.5 / D309 — L'arbitrage que je croyais à rendre était déjà rendu, sur l'autre front
 
-> PR **#à venir** · branche `fix/r39-5-les-couleurs-semantiques` · 12/12/2026
+> PR **#664** · branche `fix/r39-5-les-couleurs-semantiques` · 12/12/2026
 > Registre : **D309** (gravée AVANT le code, `46832053`).
 
 ## J'avais écrit que ce lot demanderait un arbitrage de design. C'était faux.

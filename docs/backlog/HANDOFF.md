@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (41)** — **tout est fusionné jusqu'à #663** (`4e0e30ae`,
-D248 → **D308** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39.5, **D309** — l'arbitrage
+D248 → **D308** + **A228**). **UNE PR attend ta fusion** : **#664** (R39.5, **D309** — l'arbitrage
 que je croyais à rendre était déjà rendu, sur l'autre front).
 
 > **R39.5 : J'AVAIS ANNONCÉ UN ARBITRAGE DE DESIGN. IL ÉTAIT DÉJÀ RENDU.** D306 renvoyait les 16

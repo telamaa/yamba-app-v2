@@ -20345,7 +20345,7 @@ plutôt qu'un onzième rôle — l'unification est une décision de design, pas 
 
 # R39.5 / D309 — La couleur d'un statut se lit, sur les deux fronts
 
-> PR **#à venir** · 12/12/2026 · registre **D309**
+> PR **#664** · 12/12/2026 · registre **D309**
 
 ## Le besoin
 
