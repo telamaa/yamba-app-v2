@@ -384,7 +384,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             {memberSince && <span>{t("memberSince", { date: memberSince })}</span>}
             {trip.tripper.carrier?.isVerified && (
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck size={10} className="text-mango" />
+                <ShieldCheck size={10} className="text-mango-deep" />
                 {t("badges.profileVerified")}
               </span>
             )}

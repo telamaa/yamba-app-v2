@@ -106,12 +106,12 @@ export default function Parcours() {
               className="rounded-2xl border border-slate-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-950"
             >
               <div className="mb-3 flex items-center justify-between">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-mango dark:bg-orange-950/40">
+                <div className="grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-mango-on-tint dark:text-mango-on-dark dark:bg-orange-950/40">
                   {etape.icone}
                 </div>
                 {/* Le rang est un REPÈRE, pas une phrase : il échappe au
                     plancher de 12 px, et c'est écrit dans la règle. */}
-                <span className="text-[12px] font-bold tabular-nums text-mango" aria-hidden>
+                <span className="text-[12px] font-bold tabular-nums text-mango-on-tint dark:text-mango-on-dark" aria-hidden>
                   {rang + 1}/4
                 </span>
               </div>

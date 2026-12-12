@@ -176,11 +176,7 @@ export default function HeaderUserMenuContent({
           )}
           {user.carrierState === "pending" && (
             <span
-              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
-              style={{
-                backgroundColor: `${HEADER_COLORS.mango}26`,
-                color: HEADER_COLORS.mango,
-              }}
+              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full bg-mango/15 px-2 py-0.5 text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark"
             >
               {t("userMenu.badges.yamberPending")}
             </span>

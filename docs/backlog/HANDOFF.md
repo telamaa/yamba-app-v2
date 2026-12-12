@@ -6,9 +6,50 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (38)** — **tout est fusionné jusqu'à #660** (`cc528385`,
-D248 → **D305** + **A228**). **UNE PR attend ta fusion** : **#661** (R39, **D306** — le dépôt
-avait écrit ses paires de gris à l'envers, 172 fois).
+**Dernière mise à jour : 12/12/2026 (39)** — **tout est fusionné jusqu'à #661** (`595b8a23`,
+D248 → **D306** + **A228**). **UNE PR attend ta fusion** : **#662** (R39.2, **D307** — le mangue
+est un aplat, pas une encre).
+
+> **R39.2 : LE MOT LE PLUS IMPORTANT DE L'ÉCRAN ÉTAIT LE MOINS LISIBLE.** `#FF9900` rend **2,14:1**
+> sur blanc, et il servait d'encre à 93 endroits : « Partager un trajet », « Tout effacer »,
+> « BETA », les flèches des corridors, les mentions de prix.
+>
+> **CLASSÉES PAR LA BALISE QUI LES PORTE : 36 icônes et 53 textes** — parce que WCAG demande 4,5:1
+> d'un texte (1.4.3) et **3:1** d'un graphique (1.4.11). *La nature de l'élément décide du seuil,
+> donc du remède ; une couleur ne se corrige pas en bloc.*
+>
+> **ET LES DEUX REMÈDES EXISTAIENT DÉJÀ DANS LA CHARTE, AVEC LEUR RAISON ÉCRITE** :
+> `MANGO.profond` (#CC7A00, **3,31** / 6,10) créé par D186 « pour une petite icône sur fond clair »,
+> et `MANGO.encreSurFondClair` (#92400E, **7,09**) créé par D213 comme « l'encre d'un fond teinté
+> clair ». *La première question n'est pas « comment » mais « où est-ce déjà arbitré ? ».*
+>
+> **TU AS TRANCHÉ L'ARBITRAGE DE MARQUE** sur trois options chiffrées : l'encre existante (7,09, zéro
+> jeton nouveau, brun-ambre) — retenue ; un 11e rôle orange #B45309 (5,02, mais ne vaut que sur
+> blanc) ; le mangue gardé **en aplat** (18,07, marque intacte, 53 textes devenus pastilles).
+>
+> **ET LE SOMBRE A RENDU LE PASSAGE EN CLASSE OBLIGATOIRE** : #92400E ne rend que 2,85 sur une carte
+> sombre, et **une couleur écrite dans un `style` ne peut pas porter de `dark:`**. Les 23 textes en
+> ligne devaient donc devenir des classes — *une règle de style qu'une contrainte technique
+> redécouvre n'est plus une règle de style.*
+>
+> **TROIS ALIAS ONT ÉCHAPPÉ À MA GREP** (`HEADER_COLORS.mango`, dans l'en-tête) : c'est le
+> **navigateur** qui les a dénoncés. *On vise une valeur, pas un nom.*
+>
+> **ET DEUX LIBELLÉS NE PEIGNAIENT RIEN** : `text-mango-on-light` n'est pas un jeton déclaré, donc
+> Tailwind ne générait aucune règle. *Une classe qui n'existe pas ne peint rien, et rien ressemble à
+> un choix* — une fiche dérive désormais les classes possibles de la configuration.
+>
+> **MESURÉ DANS CHROME** (six écrans, même instrument des deux côtés) : accueil **17 → 2**,
+> recherche 12 → 8, connexion 3 → 1, tableau de bord 3 → 2, mes trajets 4 → 3, publication 5 → 4 à
+> 390 px. **Total 44 → 20** (et **43 → 18** à 1440). Le **pire cas du site** passe de **1,00:1** à
+> 2,14:1.
+>
+> **L'instrument a été affiné une troisième fois** : il comptait les jours `disabled` d'un
+> calendrier, que **WCAG 1.4.3 dispense**. Après le fond effectif (D305) et les ellipses voulues
+> (R38.5). *Chaque affinage change les chiffres — d'où la règle de mesurer les deux côtés avec le
+> MÊME instrument.*
+>
+> **Aucune règle métier touchée, aucun libellé modifié.** Les **aplats** mangue sont intacts.
 
 > **R39 : LE GRIS CLAIR ÉTAIT DU CÔTÉ CLAIR, 172 FOIS.** Le relevé part d'un **seuil**, pas d'une
 > couleur : la table de Tailwind recalculée (WCAG 2.1) donne **sept** couleurs de texte qui échouent

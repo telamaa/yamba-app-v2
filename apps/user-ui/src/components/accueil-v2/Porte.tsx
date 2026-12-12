@@ -57,7 +57,7 @@ export default function Porte() {
               className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-white/5"
             >
               <div className="mb-3 flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-mango dark:bg-orange-950/40">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-mango-on-tint dark:text-mango-on-dark dark:bg-orange-950/40">
                   {porte.icone}
                 </div>
                 <h3 className="text-[16px] font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">

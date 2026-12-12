@@ -253,7 +253,7 @@ export default function TripPublicPreview({
         {/* Row 2 (PER_KG) : prix au kilo + capacité + familles refusées */}
         {typeof draft.pricePerKg === "number" && draft.pricePerKg > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango">
+            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango-on-tint dark:text-mango-on-dark">
               {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
@@ -304,11 +304,7 @@ export default function TripPublicPreview({
         {/* Row 3: locations summary */}
         <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
           <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <MapPin
-              size={12}
-              className="mt-0.5 flex-shrink-0"
-              style={{ color: MANGO.repos }}
-            />
+            <MapPin size={12} className="mt-0.5 flex-shrink-0 text-mango-deep" />
             <span>
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.pickupLocations} :
@@ -317,11 +313,7 @@ export default function TripPublicPreview({
             </span>
           </div>
           <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <Flag
-              size={12}
-              className="mt-0.5 flex-shrink-0"
-              style={{ color: MANGO.repos }}
-            />
+            <Flag size={12} className="mt-0.5 flex-shrink-0 text-mango-deep" />
             <span>
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {copy.deliveryLocations} :

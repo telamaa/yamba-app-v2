@@ -279,7 +279,7 @@ export default function YambaTripResultCardMobile({
                     `else` de « a une note », donc toutes les cartes. */}
                 {typeof item.rating === "number" && (
                   <>
-                    <span className="text-mango">★</span>{" "}
+                    <span className="text-mango-on-tint dark:text-mango-on-dark">★</span>{" "}
                     {formatRating(item.rating, intlTagFor(locale))}{" "}
                     {typeof item.reviewCount === "number" && (
                       <span className="text-slate-500 dark:text-slate-400">

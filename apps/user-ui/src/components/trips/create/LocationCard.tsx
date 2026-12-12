@@ -136,7 +136,7 @@ export default function LocationCard({
           un seul est jamais visible n'est pas un contrôle.* */}
       <div className="flex w-full items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-[13px] font-medium text-slate-900 dark:text-white">
-          <Icon size={14} className="text-mango" />
+          <Icon size={14} className="text-mango-deep" />
           {label}
         </span>
         {removable && (

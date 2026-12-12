@@ -54,8 +54,7 @@ export default function DashboardSidebar() {
       >
         <Icon
           size={18}
-          className={isActive ? "opacity-100" : "opacity-50"}
-          style={isActive ? { color: MANGO.repos } : undefined}
+          className={isActive ? "text-mango-deep opacity-100" : "opacity-50"}
         />
         <span className="flex-1 truncate">
           {t(`sections.${item.labelKey}`)}

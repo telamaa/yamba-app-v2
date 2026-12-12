@@ -49293,3 +49293,112 @@ Et les **16 occurrences sémantiques** (ambre, émeraude, vert) restent nommées
 | fiches | user-ui **1 378 → 1 390** (85 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R39.2 / D307 — Le mangue est un aplat, pas une encre
+
+> PR **#662** · branche `fix/r39-2-le-mangue-n-est-pas-une-encre` · 12/12/2026
+> Registre : **D307** (gravée après l'arbitrage de l'utilisateur et AVANT le code, `7c19231e`).
+
+## Le relevé : 93 occurrences, et deux natures
+
+`#FF9900` rend **2,14:1** sur blanc. Classées par la **balise** qui les porte : **36 icônes**
+(composants auto-fermants), **53 textes** (21 `<div>`, 21 `<span>`, 9 `<button>`, 2 `<p>`).
+
+> *WCAG demande 4,5:1 d'un TEXTE (1.4.3) et 3:1 d'un GRAPHIQUE porteur de sens (1.4.11) : la nature
+> de l'élément décide du seuil, donc du remède. Une couleur ne se corrige pas en bloc.*
+
+## Et les deux remèdes existaient déjà, nommés, avec leur raison écrite
+
+| jeton | teinte | sur blanc | sur `slate-950` | créé par |
+|---|---|---|---|---|
+| `MANGO.profond` | #CC7A00 | **3,31** | **6,10** | **D186**, « pour une petite icône sur fond clair » |
+| `MANGO.encreSurFondClair` | #92400E | **7,09** | 2,85 | **D213**, « l'encre d'un fond teinté clair » |
+
+*Quand on corrige une classe de défaut, la première question n'est pas « comment » mais « où est-ce
+déjà arbitré ? »* — septième fois, et la plus nette : les deux jetons attendaient pendant que 93
+emplacements employaient `repos` à leur place.
+
+## L'arbitrage a été rendu par l'utilisateur
+
+Trois options chiffrées lui ont été soumises : `encreSurFondClair` (**7,09**, zéro jeton nouveau,
+brun-ambre), un **onzième rôle** « encre sur blanc » #B45309 (**5,02**, reste orange — mais écarté
+par D213 pour le rôle du fond teinté, où il tombe à 4,38, donc il ne vaudrait **que** sur blanc), ou
+**garder le mangue en aplat** (fond mangue + encre #1F1408, **18,07**, marque intacte mais 53 textes
+deviendraient des pastilles). **Choix retenu : `encreSurFondClair`.**
+
+> *Changer la couleur de marque d'un produit n'est pas une correction d'accessibilité, c'est une
+> décision de marque : on la mesure, on la chiffre, et on la fait rendre.*
+
+## Et le sombre exige sa variante — ce qui a rendu le passage en classe OBLIGATOIRE
+
+#92400E sur une carte sombre ne rend que **2,85**. La paire est donc
+`text-mango-on-tint dark:text-mango-on-dark` (**7,09** et **11,73**) — et **51 des 93 portaient déjà**
+la variante sombre : le thème sombre était juste, seul le côté clair échouait.
+
+**Or une couleur écrite dans un `style` ne peut PAS porter de `dark:`.** Les **23** textes qui
+peignaient leur couleur en ligne devaient donc passer en classe — non par préférence, mais par
+nécessité. *C'est la règle par défaut de la charte (D185) retrouvée par la contrainte.*
+
+## Et trois alias ont échappé au premier balayage
+
+`HEADER_COLORS.mango` (défini `mango: MANGO.repos`) sert dans `HeaderLogo`, `HeaderUserMenuContent`
+et `HeaderShareTripCTA` — l'**en-tête**, la chrome la plus visible du site. Mon balayage visait
+`MANGO.repos` et `text-mango` ; un alias local porte la même valeur sous un autre nom. *On vise une
+valeur, pas un nom — et un alias est un nom de plus.* Le relevé navigateur les a trouvés
+(« Partager » à 2,14:1), pas le code.
+
+## Et deux libellés ne peignaient rien du tout
+
+`text-mango-on-light` était employé dans `LocationsSection` et `StepConditions`. **`on-light` n'est
+pas une clé de `JETONS_DU_MANGUE`** (il y a `on-tint`) : Tailwind ne génère aucune règle, et ces deux
+textes héritaient de la couleur du parent.
+
+> *Une classe qui n'existe pas ne peint rien, et rien ressemble à un choix.* Une fiche compare
+> désormais les classes **employées** aux jetons **déclarés**.
+
+## Mesuré dans Chrome — et l'instrument a dû être affiné deux fois
+
+**WCAG 1.4.3 dispense explicitement les composants inactifs.** Mon relevé comptait les **jours
+passés d'un calendrier** (1,48:1, `disabled=true`) : *un détecteur qui compte l'exempté comme un
+défaut finit par être désactivé* — même piège que les ellipses voulues (R38.5). Il exclut maintenant
+tout élément `disabled` ou `aria-disabled`, lui et ses descendants.
+
+Éléments rendus sous AA, **même instrument des deux côtés** :
+
+| écran | @390 | @1440 |
+|---|---|---|
+| accueil (public) | 17 → **2** | 15 → **1** |
+| recherche | 12 → **8** | 9 → **6** |
+| connexion | 3 → **1** | 3 → **1** |
+| tableau de bord | 3 → **2** | 4 → **2** |
+| mes trajets | 4 → **3** | 5 → **3** |
+| publication | 5 → **4** | 7 → **5** |
+| **total des six** | **44 → 20** | **43 → 18** |
+
+Et le pire cas du site passe de **1,00:1** (« 1 demande », du mangue sur un fond mangue — le
+singleton de R39.4) à **2,14:1**.
+
+## Une exception nommée, et sa raison est une propriété du couple
+
+`DashboardUI` peint son fond teinté **en ligne**, donc ce fond **ne change pas avec le thème** :
+l'encre posée dessus rend **6,62:1 des deux côtés**. *Une couleur n'a besoin d'une variante sombre
+que si son FOND en a une.* Et on ne rend pas le détecteur plus malin pour l'avaler : remonter au fond
+effectif depuis une fiche, c'est refaire le navigateur, et D303 a mesuré ce que coûte un détecteur
+trop malin.
+
+## Chiffres
+
+| | |
+|---|---|
+| textes passés à l'encre | **42** en classe + **23** sortis d'un `style` en ligne |
+| icônes passées au jeton des graphiques | **27** |
+| alias d'en-tête rattrapés | **4** (dont « BETA » et les deux CTA) |
+| classes fantômes corrigées | **2** (`on-light` → `on-tint`) |
+| imports devenus inutiles, retirés | **5** |
+| mangue-encre restant | **0** |
+| éléments rendus sous AA (6 écrans) | **44 → 20** à 390 px · **43 → 18** à 1440 px |
+| fiches | user-ui **1 390 → 1 396** (85 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

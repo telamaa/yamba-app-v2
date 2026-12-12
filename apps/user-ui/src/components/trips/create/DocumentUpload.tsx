@@ -214,7 +214,7 @@ export default function DocumentUpload({
         >
           {isUploading ? (
             <>
-              <Loader2 size={16} className="animate-spin" style={{ color: MANGO.repos }} />
+              <Loader2 size={16} className="animate-spin text-mango-deep" />
               <p className="mt-1.5 text-[12px] font-medium text-slate-700 dark:text-slate-300">
                 {progress}%
               </p>

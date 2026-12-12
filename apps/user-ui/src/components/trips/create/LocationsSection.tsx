@@ -62,7 +62,7 @@ export default function LocationsSection({
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <Icon size={14} className="text-mango flex-shrink-0" />
+            <Icon size={14} className="text-mango-deep flex-shrink-0" />
             <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {title}
             </span>
@@ -118,7 +118,7 @@ export default function LocationsSection({
             <button
               type="button"
               onClick={() => handleCardChange({ ...aAjouter, enabled: true })}
-              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-[12px] font-semibold text-mango-on-light transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-600 dark:text-mango-on-dark dark:hover:bg-slate-800"
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-[12px] font-semibold text-mango-on-tint transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-600 dark:text-mango-on-dark dark:hover:bg-slate-800"
             >
               <Plus size={14} aria-hidden />
               {copy.addAlternatePlace}

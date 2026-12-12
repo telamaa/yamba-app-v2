@@ -281,7 +281,7 @@ export default function TripResultCard({
           <div className="relative flex w-full items-center gap-1.5">
             <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" />
             <div className="relative h-px flex-1 bg-slate-200 dark:bg-slate-800">
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-0.5 text-mango dark:bg-slate-900">
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-0.5 text-mango-on-tint dark:text-mango-on-dark dark:bg-slate-900">
                 <TransportIcon mode={item.transportMode} size={12} />
               </div>
             </div>

@@ -117,7 +117,7 @@ export default function FavoriteButton({ tripId, isFavorite, variant = "card", c
     );
   };
 
-  const iconClass = active ? "fill-mango text-mango" : "text-slate-500 dark:text-slate-400";
+  const iconClass = active ? "fill-mango text-mango-on-tint dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400";
 
   if (variant === "detail") {
     return (

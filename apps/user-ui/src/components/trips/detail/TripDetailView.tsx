@@ -101,7 +101,7 @@ export default function TripDetailView({ trip }: Props) {
         <div className="min-w-0">
           <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
             {trip.origin.city}{" "}
-            <span className="text-mango">→</span> {trip.destination.city}
+            <span className="text-mango-on-tint dark:text-mango-on-dark">→</span> {trip.destination.city}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {t("trippedBy", {

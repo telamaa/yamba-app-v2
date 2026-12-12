@@ -141,7 +141,7 @@ function buildCopy(isFr: boolean) {
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-mango">
+    <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-mango-on-tint dark:text-mango-on-dark">
       <AlertCircle size={12} className="flex-shrink-0" />
       <span>{message}</span>
     </div>
@@ -377,7 +377,7 @@ export default function CarrierOnboardingWizard() {
     }
   };
 
-  if (userLoading) return <main className="flex min-h-screen items-center justify-center"><Loader2 size={32} className="animate-spin text-mango" /></main>;
+  if (userLoading) return <main className="flex min-h-screen items-center justify-center"><Loader2 size={32} className="animate-spin text-mango-deep" /></main>;
   if (!user) return null;
 
   if (isComplete) {
@@ -459,7 +459,7 @@ export default function CarrierOnboardingWizard() {
             {/* Name */}
             <div data-field-error={!!errors.name}>
               <label htmlFor="carrier-name" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.nameLabel} <span className="text-mango">*</span>
+                {copy.nameLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <input
                 id="carrier-name" type="text" value={profile.name}
@@ -475,7 +475,7 @@ export default function CarrierOnboardingWizard() {
             {/* Bio */}
             <div data-field-error={!!errors.bio}>
               <label htmlFor="carrier-bio" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.bioLabel} <span className="text-mango">*</span>
+                {copy.bioLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <div className="relative mt-2">
                 <textarea
@@ -500,7 +500,7 @@ export default function CarrierOnboardingWizard() {
             {/* Address */}
             <div data-field-error={!!errors.address}>
               <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {copy.addressLabel} <span className="text-mango">*</span>
+                {copy.addressLabel} <span className="text-mango-on-tint dark:text-mango-on-dark">*</span>
               </label>
               <div className={`relative z-[50] mt-2 rounded-lg border px-4 py-2.5 dark:bg-slate-950 ${
                 errors.address ? "border-mango" : "border-slate-200 dark:border-slate-800 bg-white"

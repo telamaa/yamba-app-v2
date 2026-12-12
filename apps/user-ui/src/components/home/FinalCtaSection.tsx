@@ -63,7 +63,7 @@ export default function FinalCtaSection() {
                 <Package size={20} strokeWidth={2} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-mango">
+                <p className="text-xs font-bold uppercase tracking-wider text-mango-on-tint dark:text-mango-on-dark">
                   {t("shipper.tag")}
                 </p>
                 <p className="text-base font-bold text-slate-900 dark:text-white">{t("shipper.title")}</p>
@@ -88,7 +88,7 @@ export default function FinalCtaSection() {
                 <Plane size={20} strokeWidth={2} />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-mango">
+                <p className="text-xs font-bold uppercase tracking-wider text-mango-on-tint dark:text-mango-on-dark">
                   {t("yamber.tag")}
                 </p>
                 <p className="text-base font-bold text-slate-900 dark:text-white">{t("yamber.title")}</p>

@@ -12,7 +12,7 @@ export function FieldError({ error }: { error?: string }) {
   if (!error) return null;
   return (
     <div className="mt-1 animate-[fadeSlide_0.2s_ease]">
-      <span className="text-xs" style={{ color: MANGO.repos }}>{error}</span>
+      <span className="text-xs text-mango-on-tint dark:text-mango-on-dark" >{error}</span>
     </div>
   );
 }
@@ -35,7 +35,7 @@ export function ErrorSummary({
 
   return (
     <div className="mb-4 rounded-lg px-3 py-2 animate-[fadeSlide_0.2s_ease]" style={{ backgroundColor: MANGO_10 }}>
-      <span className="text-[12px] font-medium" style={{ color: MANGO.repos }}>{label}</span>
+      <span className="text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >{label}</span>
     </div>
   );
 }
@@ -353,8 +353,8 @@ export function ReviewCard({
         <button
           type="button"
           onClick={onEdit}
-          className="flex-shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors"
-          style={{ backgroundColor: MANGO_10, color: MANGO.repos }}
+          className="flex-shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors text-mango-on-tint dark:text-mango-on-dark"
+          style={{ backgroundColor: MANGO_10 }}
         >
           {editLabel}
         </button>

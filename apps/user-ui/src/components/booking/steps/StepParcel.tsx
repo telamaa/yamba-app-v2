@@ -500,12 +500,12 @@ export default function StepParcel({
       </div>
 
       {errors.weightKg && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango">
+        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.weightKg}
         </div>
       )}
       {errors.sizeClass && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango">
+        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.sizeClass}
         </div>
       )}
@@ -565,7 +565,7 @@ export default function StepParcel({
         </div>
       </div>
       {errors.declaredValueEur && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango">
+        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.declaredValueEur}
         </div>
       )}
@@ -858,7 +858,7 @@ function FormFieldWithTooltip({
       </label>
       {children}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango">
+        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
           {error}
         </div>
       )}

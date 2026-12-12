@@ -110,7 +110,7 @@ export default function CorridorsSection() {
             >
               <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
                 {c.fromCity}
-                <span className="mx-1.5 text-mango">→</span>
+                <span className="mx-1.5 text-mango-on-tint dark:text-mango-on-dark">→</span>
                 {c.toCity}
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400">

@@ -209,7 +209,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleClearAll}
-            className="text-[14px] font-semibold text-mango"
+            className="text-[14px] font-semibold text-mango-on-tint dark:text-mango-on-dark"
           >
             {tSearch("filters.clearAll")}
           </button>
