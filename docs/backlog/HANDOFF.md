@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (32)** — **tout est fusionné jusqu'à #654** (`4588e822`,
-D248 → **D299** + **A228**). **UNE PR attend ta fusion** : **R30.5** (D300 — le site a son état
+D248 → **D299** + **A228**). **UNE PR attend ta fusion** : **#655** (R30.5, D300 — le site a son état
 « plafonné » : le bouton d'export cesse de proposer l'impossible).
 
 > **R30.5 : LE SITE DISAIT LE REFUS ET LE REPROPOSAIT DANS LA MÊME SECONDE.** Mesuré dans
@@ -298,7 +298,7 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 | | |
 |---|---|
 | `dev` | **4588e822** — D248 → **D299** + **A228** (#654) |
-| PR ouvertes | **1** : **R30.5** (D300 — le site a son état « plafonné » : le bouton cesse de proposer l'impossible) |
+| PR ouvertes | **1** : **#655** (R30.5, D300 — le site a son état « plafonné » : le bouton cesse de proposer l'impossible) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |

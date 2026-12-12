@@ -1301,7 +1301,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > interdit dans l'explication de l'interdit. Les nombres y sont maintenant **en mots**, et le
 > commentaire **nomme la constante** au lieu de la recopier.
 
-- R30.5 🔵 **LIVRÉ (D300) — LE SITE A SON ÉTAT « PLAFONNÉ », et la dette disait une chose de trop.**
+- R30.5 🔵 **LIVRÉ (D300, #655) — LE SITE A SON ÉTAT « PLAFONNÉ », et la dette disait une chose de trop.**
   Mesuré dans `PrivacySection.tsx` : `runExport` attrape `EXPORT_RATE_LIMITED`, affiche le délai…
   puis `finally { setBusy(false) }` **rend le bouton cliquable**. L'écran annonçait « réessaie dans
   15 heures » et offrait de réessayer tout de suite.
