@@ -45378,3 +45378,112 @@ ou passer l'identifiant. Seul le troisième respecte la décision.
   commentaire qui dit désormais ce qu'il **ne peut pas** voir ;
 - D101 et D102 — le même défaut symétrique à deux jours d'intervalle : *un contrat se vérifie dans
   les deux sens.*
+
+---
+
+# Chapitre D291 — Ce qu'un build ne prouve pas (R32.7) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. ce qu'un `next build` **vérifie** et ce qu'il **ne vérifie pas** ;
+2. comment trouver une route que personne n'atteint ;
+3. la différence entre une URL de **geste** et une URL d'**état** ;
+4. quand écrire un balayage, et à quel niveau l'arrêter.
+
+## 1. Ce qu'un build ne prouve pas
+
+### Le fait
+
+```
+apps/user-ui/src/app/[locale]/carrier/deals/[dealId]/accepted/page.tsx   0 octet
+```
+
+`Build des fronts (next)` — un des 21 contrôles **requis** — était **vert** là-dessus pendant six
+mois. La requête, elle, répond :
+
+```
+⨯ Error: The default export is not a React Component in "/[locale]/carrier/deals/[dealId]/accepted/page"
+GET /fr/carrier/deals/test123/accepted  →  500
+```
+
+### Pourquoi
+
+Une page **dynamique** (`[dealId]`) n'est pas pré-rendue à la construction : Next ne l'évalue qu'à
+la requête. Le build vérifie que le module **compile**, pas qu'il **exporte un composant**.
+
+> *Un contrôle qui construit ne prouve pas qu'une page s'affiche.*
+
+C'est une leçon générale sur les contrôles : savoir ce qu'un contrôle vert **n'affirme pas** vaut
+autant que savoir ce qu'il affirme.
+
+## 2. Trouver une route que personne n'atteint
+
+Aucun lien de l'interface ne menait à cette route. Donc :
+
+- aucune recette ne pouvait tomber dessus — on ne clique pas sur ce qui n'existe pas ;
+- aucun test de navigation ne la visitait ;
+- et son dossier se lisait comme ses voisins, qui sont corrects.
+
+> *Une route sans entrée ne se découvre pas en naviguant, elle se découvre en COMPTANT les
+> routes.*
+
+```python
+# 55 fichiers de route, et on demande à chacun la même chose
+for f in ("page.tsx", "layout.tsx", "not-found.tsx", "error.tsx", "template.tsx"):
+    ...  # un export par défaut ?
+```
+
+Le comptage a rendu **1 sur 55**. C'est la méthode de D110 (`grep -c` sur une classe CSS, 51
+recopies trouvées en trois secondes) appliquée à des routes.
+
+## 3. URL de geste contre URL d'état
+
+### La théorie
+
+| | nomme | qui décide | a besoin d'une URL ? |
+|---|---|---|---|
+| `/deals/42/pickup` | un **geste** : remettre le colis | le membre | **oui** — on la lie, on la reprend, on l'ouvre depuis une notification |
+| `/deals/42/accepted` | un **état** : le deal est accepté | le **serveur** (`deal.status`) | **non** — l'état choisit la vue |
+
+```tsx
+// la vue est déjà choisie par le statut, et c'est la bonne façon
+if (deal.status === "ACCEPTED") return <DealAcceptedDesktop deal={deal} />;
+```
+
+> **Une URL nomme un geste ; un état choisit une vue.**
+
+### Pourquoi la confusion coûte cher
+
+Une URL d'état crée **deux vérités** sur la même question : l'URL dit un état, le serveur en dit
+peut-être un autre. Et comme rien n'y mène, la désynchronisation est **silencieuse** : le jour où
+la machine à états change, personne ne s'en aperçoit.
+
+Dans ce dépôt la règle est écrite : *le front reflète ce que l'API autorise, il ne décide jamais.*
+
+### Et donc : supprimer, pas compléter
+
+Le réflexe devant un fichier vide est de le remplir. Ici, les **huit** composants de
+`views/accepted/` existaient **et étaient montés**.
+
+> *Avant de remplir un vide, on cherche si ce qu'il promet existe déjà ailleurs.*
+
+## 4. Où arrêter un balayage
+
+La fiche vérifie l'**existence** d'un `export default`, **pas sa nature**. Vérifier qu'il s'agit
+d'un composant React demanderait un rendu — que le harnais du site ne fait pas (frontière A224).
+
+Ce niveau suffit, et le dire est important : le seul défaut de cette classe en 55 routes était un
+fichier **vide**. Monter le niveau aurait coûté jsdom et `@testing-library` pour attraper un cas
+qui ne s'est jamais produit.
+
+> *Le bon moment pour écrire un balayage est le jour où l'on découvre ce qu'il aurait attrapé* —
+> et le bon niveau est celui qui attrape ce qu'on vient de payer, pas celui qui attrape tout ce
+> qu'on imagine.
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/routes-qui-sont-des-pages.spec.ts` — le balayage, et son commentaire sur
+  ce que le build ne prouve pas ;
+- `apps/user-ui/src/components/carrier/deal/DealClient.tsx` — la vue choisie par le statut, qui
+  rendait l'URL inutile depuis le début ;
+- D110 — la méthode du comptage, et pourquoi un constat se compte au lieu de se lire.

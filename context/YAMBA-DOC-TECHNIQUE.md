@@ -47111,3 +47111,93 @@ C'est le premier point de la session dont la recette est jouée **le jour même*
 | instructions de moi corrigées | **1** (la deuxième en deux jours) |
 | lignes de serveur | **0** · règles métier touchées : **0** |
 | recette | ✅ **jouée et vue**, aux deux largeurs, sur les deux pages |
+
+---
+
+# D291 — Une URL nomme un geste, pas un état (R32.7) — 12/12/2026
+
+## Le lot en une phrase
+
+Une route du site rendait **HTTP 500 depuis le 17 juin 2026**, invisible à la CI et à toute
+recette. Elle est **supprimée** — pas « complétée » — et un balayage de huit lignes garde la
+classe.
+
+## Le défaut, mesuré
+
+```
+apps/user-ui/src/app/[locale]/carrier/deals/[dealId]/accepted/page.tsx  →  0 octet
+GET /fr/carrier/deals/test123/accepted                                  →  500
+⨯ Error: The default export is not a React Component
+```
+
+**55** fichiers de route dans le site, **un seul** sans export par défaut. Né d'un commit de
+squelette (`chore(post-acceptance): scaffold dossiers Phase 2 + 3`), et **aucun lien de
+l'interface n'y menait**.
+
+## Pourquoi rien ne l'a dit pendant six mois
+
+`Build des fronts (next)` était **vert**. La construction ne valide pas l'export par défaut d'une
+page **dynamique** : seule une requête le fait.
+
+> *Un contrôle qui construit ne prouve pas qu'une page s'affiche.*
+
+Et comme rien n'y menait, aucune recette ne pouvait tomber dessus :
+
+> *Une route sans entrée ne se découvre pas en naviguant, elle se découvre en COMPTANT les
+> routes.*
+
+## Supprimer ou écrire ? La réponse était dans le code
+
+```tsx
+// components/carrier/deal/DealClient.tsx — son en-tête l'écrit déjà
+//   ACCEPTED  → DealAcceptedDesktop/Mobile
+if (deal.status === "ACCEPTED") { … }
+```
+
+Les **huit** composants de `views/accepted/` existent et sont montés. **La fonctionnalité n'a
+jamais manqué** : c'est l'URL qui doublait un état.
+
+> *Avant de remplir un vide, on cherche si ce qu'il promet existe déjà ailleurs.*
+
+## Et la distinction avec ses trois voisines est la règle à retenir
+
+| route | ce qu'elle nomme | verdict |
+|---|---|---|
+| `/pickup`, `/deliver`, `/rate` | un **GESTE** — qu'on accomplit, qu'on peut lier, reprendre après une interruption, ouvrir depuis une notification | **restent** |
+| `/accepted` | un **ÉTAT**, que le serveur décide et sert dans `deal.status` | **part** |
+
+> **Une URL nomme un geste ; un état choisit une vue.**
+
+Les confondre crée deux vérités sur la même question, et dans ce dépôt c'est toujours le serveur
+qui a raison (*le front reflète ce que l'API autorise, il ne décide jamais*). Corollaire pratique :
+une URL d'état se désynchronise le jour où la machine à états change, et **personne ne s'en
+aperçoit**, puisque rien n'y mène.
+
+## Le balayage, et ce qu'il ne vise pas
+
+```ts
+const FICHIERS_DE_ROUTE = ["page.tsx", "layout.tsx", "not-found.tsx", "error.tsx", "template.tsx"];
+// aucun fichier de route n'est vide · chacun porte un `export default`
+```
+
+Il vise l'**existence** d'un export par défaut, pas sa nature : vérifier qu'il s'agit d'un
+composant React demanderait un rendu, que le harnais du site ne fait pas (frontière A224). Ce
+niveau suffit — le seul défaut de cette classe en 55 routes était un fichier **vide**.
+
+> *Le bon moment pour écrire un balayage est le jour où l'on découvre ce qu'il aurait attrapé.*
+
+## Vu dans le navigateur
+
+```
+/fr/carrier/deals/test123/accepted   500  →  404
+/fr/carrier/deals/test123            200  →  200
+```
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+4** → user-ui **1 287 → 1 291** (80 → **81** suites) |
+| contre-essais | **6**, tous rouges sur la fiche visée |
+| lignes supprimées | **1 fichier**, 0 octet, six mois de 500 |
+| lignes de serveur | **0** · règles métier touchées : **0** |
