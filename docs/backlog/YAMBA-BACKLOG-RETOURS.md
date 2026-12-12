@@ -2559,6 +2559,22 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > vrai message par l'API. *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à
 > la recette.*
 
+- R38.6 🔵 **LA CHROME DU TABLEAU DE BORD (D305) — et deux en-têtes à 2,56:1.**
+  La surface demandée était « la navigation » (4 littéraux) ; `components/dashboard` en porte **40**,
+  dont **30 à lire**. *Découper une chrome par fichier produit des écrans qui ne se ressemblent
+  plus* — le lot prend les 30, et c'est dit plutôt que fait en silence.
+> **① LES CINQ NOMS DE DESTINATIONS SONT À 10 px** — « Accueil / Suivi / Messages / Finances /
+> Plus », sous une icône de 22 px, dans la barre que **tout écran connecté** porte sur téléphone.
+> D109 avait donné ses noms à la barre du téléphone parce qu'une icône seule ne nomme rien. *Le nom
+> d'une destination n'est pas une légende d'icône.*
+>
+> **② L'EN-TÊTE DE SECTION EST RECOPIÉ CINQ FOIS, LES DEUX GRIS PERMUTÉS DANS DEUX D'ENTRE EUX.**
+> Contrastes mesurés : la paire majoritaire donne **4,76:1** (clair) et **7,87:1** (sombre) ; la
+> paire permutée **2,56:1** et **4,24:1** — **elle échoue AA des deux côtés**. Et **2,56:1 est le
+> chiffre exact** que le commentaire de D249 cite pour le défaut qu'il a corrigé dans la barre
+> d'onglets. *Un défaut corrigé dans un composant ne protège pas ses jumeaux — on COMPTE les
+> copies.* Le motif reçoit un domicile, et une fiche interdit le littéral ailleurs (D110).
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
