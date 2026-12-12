@@ -76,6 +76,7 @@ import { deposerLeBillet, supprimerLeBrouillon } from '@/lib/api/publish.api';
 import {
   actionMiseEnAvant,
   offreDeGestion,
+  offreDeRepublication,
   SECTIONS,
   grouperLesTrajets,
   peut,
@@ -87,7 +88,7 @@ import { segmentDOuverture } from '@/lib/segment-d-ouverture';
 import { intlTagFor } from '@/lib/number-format';
 import { formatPerKg } from '@/lib/pricing-example';
 import { remplacerLeBrouillon } from '@/lib/publish-draft';
-import { repriseDuTrajet } from '@/lib/publish-reverse';
+import { repriseDuTrajet, republicationDuTrajet } from '@/lib/publish-reverse';
 import { formatDayMonth } from '@/lib/trip-format';
 import { countryName } from '@/lib/country-name';
 import { habillageDuTon, tonDuTrajet } from '@/lib/ton-du-statut';
@@ -205,7 +206,15 @@ function MesTrajetsContent() {
   // est passé n'est plus « En ligne ». `useMemo` sur `trajets` seulement, comme
   // avant : l'horloge ne doit pas faire recalculer l'écran à chaque rendu, et
   // une bascule de section à la seconde près n'a aucun sens (on juge le JOUR).
-  const groupes = grouperLesTrajets(trajets, new Date());
+  //
+  // **R32.4 (D294) — UN SEUL instant, et il est maintenant NOMMÉ.** Il était
+  // construit à l'appel ; `offreDeRepublication` le lit aussi, et deux `new
+  // Date()` pourraient ranger une carte dans « Passés » tout en lui refusant
+  // l'offre qui n'appartient qu'à cette section. *Deux trajets de la même page
+  // ne se jugent pas à deux moments différents* (A199) — ni deux règles
+  // appliquées au même trajet.
+  const maintenant = new Date();
+  const groupes = grouperLesTrajets(trajets, maintenant);
 
   /** Combien de lignes porte une section — `grouperLesTrajets` retire les vides. */
   const compterLaSection = (section: SectionDeTrajet) =>
@@ -280,6 +289,24 @@ function MesTrajetsContent() {
    */
   const reprendre = useCallback((trajet: Record<string, unknown>) => {
     const reprise = repriseDuTrajet(trajet);
+    remplacerLeBrouillon(reprise.brouillon);
+    router.push(reprise.route);
+  }, []);
+
+  /**
+   * **R32.4 (D294) — REPUBLIER : le même tunnel, un trajet NEUF.**
+   *
+   * La règle pure décide **quoi poser et où aller** (et surtout ce qu'elle
+   * VIDE : l'identifiant, le statut d'origine, les dates, la référence) ;
+   * l'écran agit. Même forme que `reprendre` juste au-dessus, et **la même
+   * route** — *une quatrième porte mènerait au même tunnel par une autre
+   * marche* (D282 1G).
+   *
+   * Le trajet d'origine n'est pas touché : `tripId: null` fait de l'envoi un
+   * `POST`. *Le garder aurait écrasé le trajet qu'on voulait copier.*
+   */
+  const republier = useCallback((trajet: Record<string, unknown>) => {
+    const reprise = republicationDuTrajet(trajet);
     remplacerLeBrouillon(reprise.brouillon);
     router.push(reprise.route);
   }, []);
@@ -528,6 +555,20 @@ function MesTrajetsContent() {
               l'offrir ferait tomber le refus après dix écrans re-remplis. */}
           {offreDeGestion(trajet) && !enCours ? (
             <Bouton label={t('actions.gerer')} onPressAction={() => reprendre(brut)} />
+          ) : null}
+
+          {/* **R32.4 / D294 — « Republier », sur les trajets du PASSÉ.**
+              Le serveur autorise `duplicate` depuis tous les statuts, mais une
+              carte « en ligne » porte déjà quatre boutons : l'offre lit donc la
+              SECTION, la règle partagée à l'octet avec le site (D238).
+              *Republier est le geste d'un trajet qui appartient au passé ; un
+              trajet à venir a besoin d'être géré, pas republié.*
+
+              Et le site « duplique » en perdant 22 champs sur 52 — prix,
+              capacité, familles, lieux de rendez-vous. Ici c'est
+              `brouillonDepuisLeTrajet` qui relit, donc **tout** revient. */}
+          {offreDeRepublication(trajet, maintenant) && !enCours ? (
+            <Bouton label={t('actions.republier')} onPressAction={() => republier(brut)} />
           ) : null}
 
           {/* Les gestes qui DÉFONT : en second, et confirmés. */}

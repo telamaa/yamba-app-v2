@@ -370,7 +370,14 @@ describe('⑤ D238 — la règle de classement est la MÊME des deux côtés', (
       join(WEB, 'src/components/trips/list/MyTripsList.tsx'),
       'utf8'
     );
-    expect(ecranMobile).toMatch(/grouperLesTrajets\(trajets, new Date\(\)\)/);
+    // R32.4 (D294) — **on vise un USAGE, jamais une orthographe.** La fiche
+    // épinglait `grouperLesTrajets(trajets, new Date())` au caractère ; nommer
+    // l'instant l'a rougie alors que la consommation n'avait pas bougé. Elle
+    // demande donc l'appel, puis ce qui compte vraiment : **un seul instant
+    // pour tout l'écran**, pour que deux règles appliquées au même trajet ne
+    // le jugent pas à deux moments (A199).
+    expect(ecranMobile).toMatch(/grouperLesTrajets\(trajets, [A-Za-z]\w*\)/);
+    expect([...ecranMobile.matchAll(/new Date\(\)/g)]).toHaveLength(1);
     expect(ecranWeb).toContain('from "@/lib/sections-de-trajets"');
     expect(ecranWeb).toMatch(/grouperLesTrajets\(/);
     // Et plus aucun classement écrit à la main dans l'écran du site.

@@ -47488,3 +47488,200 @@ interne (`textes: { flex: 1 }`), qui est correcte. La fiche découpe maintenant 
 | contre-essais | **21**, tous rouges sur la fiche visée |
 | mes fiches corrigées en route | **3** |
 | requêtes réseau ajoutées | **0** · lignes de serveur : **0** · règles métier : **0** |
+
+# D294 — On republie un trajet, on ne le duplique pas (R32.4) — 12/12/2026
+
+**Branche** `feat/r32-4-republier-un-trajet` · **décision gravée AVANT le code** (D294 1A → 1G) ·
+**zéro ligne de serveur, zéro règle métier, aucun contrat touché.** Dernier des trois manques de
+parité de l'audit R32.
+
+## « Dupliquer » ne duplique pas, et c'est mesuré deux fois
+
+Le site offre « Dupliquer » sur toutes les cartes. Ce que le geste fait :
+
+```ts
+// apps/user-ui — useDuplicateTrip
+const res = await apiClient.get(`/trips/${tripId}`);
+const o = res.data.trip;
+await apiClient.post("/trips", { transportMode: o.transportMode, /* … 22 champs … */
+                                 publish: false });
+```
+
+**Première mesure, sur le contrat** : `createTripSchema` accepte **52** champs, le geste en recopie
+**22**. Huit des trente manquants sont les dates, et c'est voulu. Les vingt-deux autres sont
+`pricePerKgCents`, `capacityKg`, les deux forfaits de bagage, `familyConditions`,
+`pickupLocations`, `deliveryLocations`, `maxSlots`, les codes ISO, les fuseaux, le type de vol, les
+escales, la référence.
+
+**Seconde mesure, sur un VRAI trajet servi par l'API** (le Voyageur de seed, `GET /trips/my`) :
+
+| | le trajet servi | le « doublon » du site |
+|---|---|---|
+| prix au kilo | **11,50 €** | — |
+| capacité | **23 kg** | — |
+| forfait soute | **230 €** | — |
+| familles | électronique +25 %, alimentaire refusé | — |
+| lieu de remise | CDG, terminal départ | — |
+| lieu de livraison | BZV, hall d'arrivée | — |
+
+Et le verdict qui conclut : `publish: true` **exige** au moins un lieu de remise et un de livraison
+(`superRefine` de `createTripSchema`). **Le doublon n'est donc même pas publiable.**
+
+> *Un geste qui promet une copie et en rend la moitié coûte plus qu'un geste absent : on lui fait
+> confiance.*
+
+## Le mobile avait déjà le lecteur, et il est plus complet
+
+`brouillonDepuisLeTrajet` (D111 quater) lit **38 champs** défensivement et reconstruit un brouillon
+entier — prix, capacité, forfaits, familles, et les lieux **allumés comme éteints** avec leurs
+précisions. Mesuré sur le corps vivant, la republication rend un brouillon où **onze groupes de
+champs sont remplis** et où seuls l'identifiant, le statut d'origine, les dates et la référence sont
+vides.
+
+> *Copier le widget de l'autre front est la mauvaise façon d'obtenir la parité* (D101). Ici, le
+> copier aurait été une **régression**.
+
+## Le piège du lot : `tripId`
+
+```ts
+// publish-trip/review.tsx — le tunnel choisit son verbe sur CE champ
+draft.tripId === null ? publierLeTrajet(corps) : publierLeBrouillon(draft.tripId, corps);
+```
+
+Republier en gardant le `tripId` **écraserait le trajet qu'on voulait copier**, dates vidées. Et
+`statutDOrigine` a le même genre de conséquence, plus douce : `finDuParcours` le lit pour choisir
+entre « Trajet publié » et « Trajet mis à jour ».
+
+> **Deux champs dont l'oubli ne produit AUCUNE erreur : seulement un mensonge et une perte.** C'est
+> pourquoi ils sont **déclarés** et non enfouis dans le corps de la fonction :
+> `CHAMPS_VIDES_A_LA_REPUBLICATION` — *une liste qu'on ne peut pas interroger est un commentaire*
+> (D110).
+
+## La fiche qui garde la VALEUR du geste
+
+Elle ne liste pas ce qui doit revenir (on en oublierait) : elle compare les deux brouillons champ
+par champ et exige que **seules** les sept clés déclarées diffèrent.
+
+```ts
+const differents = Object.keys(relu).filter(
+  (cle) => JSON.stringify(relu[cle]) !== JSON.stringify(republie[cle])
+);
+expect(differents.sort()).toEqual([...CHAMPS_VIDES_A_LA_REPUBLICATION].sort());
+expect(Object.keys(republie).sort()).toEqual(Object.keys(relu).sort());
+```
+
+Vider le prix ou les lieux « au passage » la rougit — **c'est-à-dire exactement le défaut qu'on
+reproche au site.**
+
+## La fiche est le mauvais écran, et vérifié AVANT cette fois
+
+```ts
+// trip.controller.ts — getPublicTrip
+if (trip.isDeleted || trip.status !== "PUBLISHED" || trip.hiddenByAdminAt) { /* 404 */ }
+```
+
+`/trips/:id/public` ne sert **que** les trajets `PUBLISHED` : la fiche du trajet est donc
+**inatteignable** pour un trajet terminé, annulé ou archivé — ceux qu'on veut justement republier.
+Et la barre propriétaire de cette fiche n'a **qu'un enfant**, délibérément (D283 : deux enfants sans
+`minWidth: 0` rendaient une phrase un caractère par ligne).
+
+Le geste va donc dans **« Mes trajets »**, où `brut` — l'objet non projeté du serveur — est déjà
+gardé et où la grammaire des actions existe.
+
+> *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la grammaire
+> du geste* (D292) — appliqué **avant** de coder, cette fois.
+
+## Quand l'offrir : le droit du serveur, la place du passé
+
+Le serveur autorise `duplicate` depuis **tous** les statuts (`from: ALL_STATUSES`, aucune garde) et
+le sert dans `allowedActions`. Mieux : `'duplicate'` était **déjà déclaré** dans `ActionTrajet` du
+mobile, et c'était **sa seule occurrence dans toute l'app** — *le droit avait été porté, jamais le
+geste.*
+
+Mais une carte `PUBLISHED` porte **déjà quatre** boutons (Pause, Gérer, Voir, Annuler). D'où :
+
+```ts
+export function offreDeRepublication(trajet: TrajetDeLaListe, maintenant: Date): boolean {
+  if (!peut(trajet, 'duplicate')) return false;
+  return sectionDuTrajet(trajet, maintenant) === 'passes';
+}
+```
+
+La section est la règle **partagée à l'octet avec le site** (D238) — on ne l'a donc pas touchée, et
+une fiche compare encore les deux copies caractère par caractère.
+
+> *Republier est le geste d'un trajet qui appartient au passé ; un trajet à venir n'a pas besoin
+> d'être republié, il a besoin d'être géré.*
+
+Deux précisions qui comptent : ce n'est **pas une limite recopiée** (le serveur n'en pose aucune ;
+c'est une décision de présentation, de la même famille qu'`offreDeGestion` qui cache « Gérer » sur
+un brouillon) ; et les brouillons sont exclus **sans clause**, parce qu'un `DRAFT` va dans « À
+finaliser ». *Une condition qu'une règle existante couvre déjà ne se réécrit pas.*
+
+## Un seul instant pour tout l'écran
+
+```ts
+-  const groupes = grouperLesTrajets(trajets, new Date());
++  const maintenant = new Date();
++  const groupes = grouperLesTrajets(trajets, maintenant);
+```
+
+Sans ça, le groupement pourrait ranger une carte dans « Passés » tandis que l'offre, construisant sa
+propre horloge, lui refuserait le bouton qui n'appartient qu'à cette section. *Deux trajets de la
+même page ne se jugent pas à deux moments différents* (A199) — **ni deux règles appliquées au même
+trajet.**
+
+## Trois choses trouvées en écrivant les fiches
+
+### ① La lecture défensive s'arrêtait à la porte
+
+`brouillonDepuisLeTrajet(null)` **jetait** sur `trajet.transportMode`, alors que l'en-tête du
+fichier promet une lecture défensive « de bout en bout ». Chaque *champ* l'était ; le trajet
+lui-même, non. Aucun appelant ne pouvait le faire — mais la donnée vient d'un
+`response.json() as T`.
+
+> *Une promesse de lecture défensive qui s'arrête au premier champ n'en est pas une.*
+
+### ② Un type qui promet plus que sa source rend la garde inéprouvable
+
+`TrajetRelu = Record<string, unknown>` dit « rien n'est garanti » **tout en garantissant un objet
+non nul**. La garde d'entrée était donc impossible à atteindre depuis une fiche. Les trois portes
+prennent désormais `unknown` ; le type reste la documentation de la forme attendue.
+
+### ③ Jest vert, `TypeScript (fiches de test)` rouge — la démonstration
+
+Contre-essai ⑲ : remettre `TrajetRelu` sur la porte.
+
+```
+--- jest ---      Tests: 32 passed, 32 total
+--- typecheck --- error TS2345: Type 'null' is not assignable to type 'TrajetRelu'.
+```
+
+**C'est exactement la raison d'être de ce job**, ajouté le 18/09 et rendu requis le 28/11 : les neuf
+autres `TypeScript (…)` excluent les `.spec.ts`. *Une fiche verte n'est pas une fiche correcte.*
+
+Et une leçon de méthode, payée dans la même minute : **`npx nx typecheck … | tail -4` affiche le
+résumé de durée et cache l'erreur.** Le premier typecheck de ce lot est passé pour vert pour cette
+seule raison.
+
+### ④ Une fiche existante a rougi, et elle visait une orthographe
+
+```ts
+-  expect(ecranMobile).toMatch(/grouperLesTrajets\(trajets, new Date\(\)\)/);
++  expect(ecranMobile).toMatch(/grouperLesTrajets\(trajets, [A-Za-z]\w*\)/);
++  expect([...ecranMobile.matchAll(/new Date\(\)/g)]).toHaveLength(1);
+```
+
+Nommer l'instant l'a rougie alors que **la consommation n'avait pas bougé**. *On vise un usage,
+jamais une orthographe* — et la correction en profite pour épingler ce qui compte vraiment : un
+seul instant pour l'écran.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+32** → mobile **4 329 → 4 361** (184 → **185** suites) |
+| contre-essais | **19**, tous rouges sur la fiche visée — dont **un** que seul le typecheck voit |
+| champs perdus par le geste du site, sur un vrai trajet | **7** (dont le prix, la capacité et les deux lieux) |
+| champs du brouillon republié que la fiche compare un par un | **tous**, par différence |
+| lignes de serveur | **0** · règles métier : **0** · contrats : **0** |

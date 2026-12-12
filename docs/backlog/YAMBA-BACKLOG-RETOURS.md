@@ -1506,7 +1506,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | R32.1 | archiver un trajet | **pas un manque fonctionnel** — mais une déclaration à aligner |
 | R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
 | R32.3 | retirer un billet déposé | 🔵 **LIVRÉ (D292, #646)** — un droit, pas un confort |
-| R32.4 | dupliquer un trajet | **manque réel, FORME à redessiner** |
+| R32.4 | dupliquer un trajet | 🔵 **LIVRÉ (D294, #648)** — et « dupliquer » du site perd **22 champs** |
 | R32.5 | mode maintenance | 🔵 **LIVRÉ (D293, #647)** — manque réel, FORME redessinée : réagir, pas sonder |
 | R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
 | R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
@@ -1588,15 +1588,51 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la
 > grammaire du geste.*
 
-- R32.4 🟡 **MANQUE RÉEL, MAIS LA FORME DU SITE N'EST PAS LA BONNE — republier plutôt que
-  dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
+- R32.4 🔵 **LIVRÉ (D294, #648) — MANQUE RÉEL, ET LA FORME DU SITE EST PIRE QUE JE NE LE CROYAIS —
+  republier plutôt que dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
   à états le garde disponible même sur un trajet archivé : c'est **le geste du Voyageur régulier**.
   Mais *copier le WIDGET de l'autre front est la mauvaise façon d'obtenir la parité* (D101) :
   l'app a déjà `memoriserLeRetour` / `reprendreLeRetour`, qui propose **le retour** à la fin d'une
   publication, et `repriseDuTrajet` (D282) sait reposer un brouillon complet. La forme native est
-  donc **« republier ce trajet »** depuis sa fiche, avec les dates vidées — pas un doublon à
-  éditer ensuite.
-- R32.5 🔵 **LIVRÉ (D293, #647) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
+  donc **« republier ce trajet »**, avec les dates vidées — pas un doublon à éditer ensuite.
+> **MESURÉ LE 12/12 AVANT D'ÉCRIRE UNE LIGNE — sur la base, sur l'API VIVANTE, et deux de mes
+> propres affirmations ont bougé.**
+>
+> ① **« DUPLIQUER » NE DUPLIQUE PAS.** `useDuplicateTrip` recopie **22 champs sur les 52** que
+> `createTripSchema` accepte. Huit des trente manquants sont les dates (voulu). **Les vingt-deux
+> autres ne le sont pas** : `pricePerKgCents`, `capacityKg`, les deux forfaits de bagage,
+> `familyConditions`, `pickupLocations`, `deliveryLocations`, `maxSlots`, les codes ISO, les
+> fuseaux, le type de vol, les escales, la référence. **Le prix, la capacité, les familles et les
+> points de rendez-vous** — ce qui prend le plus de temps à saisir. Et `publish: true` **exige** au
+> moins un lieu de remise et un de livraison : le doublon **ne peut pas être publié** sans refaire
+> ce travail. *Un geste qui promet une copie et en rend la moitié coûte plus qu'un geste absent.*
+>
+> ② **LE MOBILE A DÉJÀ LE LECTEUR, ET IL EST PLUS COMPLET.** `brouillonDepuisLeTrajet` lit **38
+> champs** et reconstruit tout, lieux éteints compris. `GET /trips/my` sert **74 champs** (mesuré
+> sur l'API vivante, compte de seed) — les cinq champs de tarification y entrent par le
+> `...tripPerKgPricingFields`. **Copier le site aurait été une RÉGRESSION.**
+>
+> ③ **LE PIÈGE QUI COÛTERAIT LE TRAJET D'ORIGINE** : le tunnel choisit son verbe sur `tripId`
+> (`null` → `POST /trips`, sinon `PUT /trips/:id`). Republier en gardant le `tripId` **écraserait
+> le trajet qu'on voulait copier**, dates vidées. Deux champs à remettre à `null` — `tripId` et
+> `statutDOrigine` — dont l'oubli ne produit **aucune erreur**, seulement un mensonge et une perte.
+>
+> ④ **LA FICHE EST LE MAUVAIS ÉCRAN, et vérifié AVANT cette fois** : `/trips/:id/public` ne sert
+> **que** les trajets `PUBLISHED`, donc la fiche est **inatteignable** pour un trajet terminé,
+> annulé ou archivé — ceux qu'on veut republier. Le geste va dans **« Mes trajets »**.
+>
+> ⑤ **LE DROIT ÉTAIT DÉJÀ PORTÉ, PAS LE GESTE** : le serveur autorise `duplicate` depuis **tous**
+> les statuts et le sert dans `allowedActions` ; `'duplicate'` est **déjà** dans `ActionTrajet` du
+> mobile — **sa seule occurrence dans toute l'app**.
+>
+> **ET UNE DETTE DES SEEDS, NOMMÉE SANS ÊTRE CORRIGÉE** : `seed-deals.ts` écrit `departureAt` et
+> **pas** `departureDateLocal`, dont `sectionDuTrajet` a besoin. Mesuré : les trois trajets du
+> Voyageur de seed, **dont deux partis** (23/11 et 09/12), sont tous rangés « En ligne », **sur les
+> deux fronts**. La correction de D238 comme l'offre de republication sont donc indémontrables avec
+> les seules données de seed — la recette passe par un trajet **annulé** (voir la section 🔵).
+> *Un correctif qu'aucune donnée de recette ne peut montrer est un correctif qu'on redécouvrira
+> comme un défaut.*
+- R32.5 🔵 **LIVRÉ ET FUSIONNÉ (D293, #647) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
   `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
   sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
   temps en arrière-plan. Or la passerelle répond déjà **503 `MAINTENANCE` + `Retry-After`** sur
@@ -1994,6 +2030,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 | **R32.3** retirer un billet déposé | **Activité → Mes trajets → un trajet qui porte un billet** (publier un trajet avec un billet suffit) | un bloc **« Billet déposé »** avec son état et un **Retirer** par pièce. ⚠️ **l'avertissement change** : si c'est le dernier billet VÉRIFIÉ, il nomme la perte du badge et du classement ; sinon il dit seulement que le fichier part |
 | **R32.5** le mode maintenance | **mettre la plateforme en maintenance** (back-office → **État des services** `/status` → l'interrupteur de maintenance, permission `maintenance.write` = OPS ou SUPER_ADMIN ; ou `MAINTENANCE_MODE=on` dans `.env` puis relancer la passerelle), puis **tenter une écriture** sur le téléphone : publier un trajet, envoyer un message | un **bandeau mangue en haut**, avec le texte de l'administrateur et « Réessaie dans N minutes ». ⚠️ **il n'apparaît qu'APRÈS une tentative d'écriture** — c'est la décision du lot, l'app ne sonde pas ; et **la navigation continue de marcher** pendant qu'il est là. Il part **quand une écriture réussit**, pas à la main |
+| **R32.4** republier un trajet | **Activité → Mes trajets**, section **« Passés »**. ⚠️ **les trajets de seed n'y arrivent pas** (dette nommée : `seed-deals.ts` n'écrit pas `departureDateLocal`) — le chemin sûr est d'**annuler** un trajet publié, ce qui le range dans « Passés » | un bouton **« Republier »** sur la carte. Il ouvre le tunnel **tout présaisi** — prix, capacité, forfaits, familles, lieux de remise et de livraison — avec **les dates vides** et **la référence du billet vide**. ⚠️ **à vérifier au bout** : l'écran de fin dit **« Trajet publié »**, pas « mis à jour », et **le trajet d'origine est toujours là, intact** dans la liste |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
 
 ## R19 — Audit et correction des e-mails transactionnels

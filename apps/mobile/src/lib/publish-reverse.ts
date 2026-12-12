@@ -32,7 +32,17 @@ import {
   type TransportMode,
 } from '@/lib/publish-trip';
 
-/** Un trajet tel que l'API le rend : rien n'est garanti. */
+/**
+ * Un trajet tel que l'API le rend : rien n'est garanti.
+ *
+ * **R32.4 (D294) — et les trois PORTES prennent `unknown`, pas ce type.** Il
+ * dit « rien n'est garanti » tout en garantissant un objet non nul, ce qui
+ * rendait la garde d'entrée *inatteignable depuis une fiche* — et la donnée
+ * arrive d'un `response.json() as T`, qui ne garantit rien du tout. Le type
+ * reste la DOCUMENTATION de la forme attendue ; les entrées, elles, acceptent
+ * ce que le réseau peut rendre. *Un type qui promet plus que sa source rend la
+ * garde impossible à éprouver.*
+ */
 export type TrajetRelu = Record<string, unknown>;
 
 /* ── Lectures défensives ──────────────────────────────────────────────── */
@@ -194,7 +204,19 @@ export function lieuxRelus(valeur: unknown, mode: TransportMode | null): LieuBro
  * attachés au trajet côté serveur — les re-téléverser en créerait des
  * doublons. La RÉFÉRENCE, elle, revient : c'est un texte du trajet.
  */
-export function brouillonDepuisLeTrajet(trajet: TrajetRelu): PublishDraft {
+export function brouillonDepuisLeTrajet(brut: unknown): PublishDraft {
+  /**
+   * **LA LECTURE DÉFENSIVE COMMENCE À LA PORTE** (trouvé en écrivant la fiche
+   * de R32.4, D294). L'en-tête de ce fichier promet une lecture défensive « de
+   * bout en bout », et chaque CHAMP l'était — mais pas le trajet lui-même :
+   * `brouillonDepuisLeTrajet(null)` jetait sur `trajet.transportMode`.
+   *
+   * Aucun appelant ne pouvait le faire aujourd'hui (le type l'interdit, et les
+   * trois écrans gardent déjà leur valeur), donc ce n'était pas un défaut vu.
+   * Mais la donnée vient d'un `response.json() as T` : *une promesse de lecture
+   * défensive qui s'arrête au premier champ n'en est pas une.*
+   */
+  const trajet = objet(brut);
   const mode = modeRelu(trajet.transportMode);
 
   return {
@@ -274,11 +296,93 @@ export const ROUTE_DU_TUNNEL = '/publish-trip';
  * `gesteDuParcoursVoyageur` (D275), `gesteDuBouton` (D279), `suiteDeLExport`
  * (D279) : **une fonction pure qui DÉCIDE, un écran qui AGIT.**
  */
-export function repriseDuTrajet(trajet: TrajetRelu): {
+export function repriseDuTrajet(trajet: unknown): {
   brouillon: PublishDraft;
   route: typeof ROUTE_DU_TUNNEL;
 } {
   return { brouillon: brouillonDepuisLeTrajet(trajet), route: ROUTE_DU_TUNNEL };
+}
+
+/* ══ R32.4 / D294 — REPUBLIER, et non dupliquer ══════════════════════════ */
+
+/**
+ * **Ce que la republication VIDE, et rien d'autre.**
+ *
+ * Déclaré ici plutôt qu'écrit dans la fonction pour que la fiche puisse le
+ * LIRE : *une liste qu'on ne peut pas interroger est un commentaire* (D110).
+ *
+ * ── POURQUOI CHACUN ─────────────────────────────────────────────────────────
+ * · **`tripId`** — LE PIÈGE DU LOT. Le tunnel choisit son verbe sur ce seul
+ *   champ : `draft.tripId === null` → `POST /trips`, sinon `PUT /trips/:id`.
+ *   Le garder **écraserait le trajet qu'on voulait copier**, dates vidées.
+ * · **`statutDOrigine`** — `finDuParcours` le lit pour choisir entre « Trajet
+ *   publié » et « Trajet mis à jour ». Le garder annoncerait une mise à jour à
+ *   qui vient de publier un trajet neuf.
+ * · **les quatre champs de dates** — un trajet neuf a les siennes. C'est la
+ *   demande, mot pour mot : *« avec les dates vidées »*.
+ * · **`reference`** — un numéro de vol appartient à UN vol. Et la vérification
+ *   du billet (D129) compare la pièce au trajet : traîner l'ancienne référence
+ *   ferait refuser le billet suivant pour `DATES_MISMATCH`.
+ *
+ * `billet` ne figure pas dans cette liste parce qu'il est **déjà** `null` dans
+ * `brouillonDepuisLeTrajet` — ses documents sont attachés au trajet côté
+ * serveur, et les re-téléverser en créerait des doublons.
+ *
+ * *Deux de ces champs, oubliés, ne produisent AUCUNE erreur : seulement un
+ * mensonge et une perte.* C'est pourquoi ils sont nommés et non déduits.
+ */
+export const CHAMPS_VIDES_A_LA_REPUBLICATION = [
+  'tripId',
+  'statutDOrigine',
+  'dateDepart',
+  'heureDepart',
+  'dateArrivee',
+  'heureArrivee',
+  'reference',
+] as const;
+
+/**
+ * **Republier ce trajet : le même tunnel, le même lecteur, un trajet NEUF.**
+ *
+ * ── CE QU'ON NE FAIT PAS, ET POURQUOI ───────────────────────────────────────
+ * Le site « duplique » : il relit le trajet et POSTe un brouillon en recopiant
+ * **22 champs sur les 52** que le contrat accepte — il perd le prix au kilo, la
+ * capacité, les deux forfaits de bagage, les familles, les lieux de remise et
+ * de livraison. Or `publish: true` **exige** au moins un lieu de chaque côté :
+ * le doublon ne peut donc même pas être publié sans refaire ce travail.
+ *
+ * *Copier le widget de l'autre front est la mauvaise façon d'obtenir la parité*
+ * (D101) — ici, le copier aurait été une **régression** : le téléphone a déjà
+ * `brouillonDepuisLeTrajet`, qui lit **38 champs** et reconstruit tout, lieux
+ * éteints compris.
+ *
+ * ── LA MÊME FORME QUE SA VOISINE ────────────────────────────────────────────
+ * Elle **rend** au lieu d'agir, comme `repriseDuTrajet` : ce module est pur
+ * (frontière A223) et agir demanderait le magasin de brouillon et
+ * `expo-router`. **Une fonction pure qui DÉCIDE, un écran qui AGIT.**
+ *
+ * Et elle rend la **même route** : *une quatrième porte choisirait peut-être
+ * `/publish-trip/review`, et deux portes mèneraient au même tunnel par deux
+ * marches différentes* (D282 1G).
+ */
+export function republicationDuTrajet(trajet: unknown): {
+  brouillon: PublishDraft;
+  route: typeof ROUTE_DU_TUNNEL;
+} {
+  return {
+    brouillon: {
+      ...brouillonDepuisLeTrajet(trajet),
+      // L'ordre suit `CHAMPS_VIDES_A_LA_REPUBLICATION`, et la fiche le vérifie.
+      tripId: null,
+      statutDOrigine: null,
+      dateDepart: null,
+      heureDepart: '',
+      dateArrivee: null,
+      heureArrivee: '',
+      reference: '',
+    },
+    route: ROUTE_DU_TUNNEL,
+  };
 }
 
 /* ══ R25.5 / D283 — publication ou mise à jour ? ═════════════════════════ */
