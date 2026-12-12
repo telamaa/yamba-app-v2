@@ -2749,7 +2749,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > arbitraire**, que mon expression excluait parce qu'elle épargnait tout `text-mango` précédé d'un
 > `:`. *On vise un usage, jamais une orthographe* — huitième fois.
 >
-> **FAIT (PR #à venir)** — les six familles corrigées, **13 emplacements**. Mesuré dans Chrome :
+> **FAIT (PR #663)** — les six familles corrigées, **13 emplacements**. Mesuré dans Chrome :
 >
 > | écran | @390 | @1440 |
 > |---|---|---|

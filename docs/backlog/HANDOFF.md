@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (40)** — **tout est fusionné jusqu'à #662** (`7a33dada`,
-D248 → **D307** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39.3, **D308** — le couple
+D248 → **D307** + **A228**). **UNE PR attend ta fusion** : **#663** (R39.3, **D308** — le couple
 décide, pas la couleur : le site tombe à **zéro** élément sous AA sur les six écrans mesurés).
 
 > **R39.3 : UNE COULEUR JUSTE SUR BLANC DEVIENT FAUSSE SUR UN FOND TEINTÉ.** `slate-500` rend 4,76

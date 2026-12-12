@@ -49407,7 +49407,7 @@ trop malin.
 
 # R39.3 / D308 — Le couple décide, pas la couleur — et le site tombe à zéro
 
-> PR **#à venir** · branche `fix/r39-3-le-couple-couleur-fond` · 12/12/2026
+> PR **#663** · branche `fix/r39-3-le-couple-couleur-fond` · 12/12/2026
 > Registre : **D308** (gravée AVANT le code, `4beb862f`).
 
 ## Le relevé ne peut venir que du navigateur

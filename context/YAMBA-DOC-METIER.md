@@ -20298,7 +20298,7 @@ sémantiques** (ambre, émeraude, vert) restent renvoyées à `ton-du-statut.ts`
 
 # R39.3 / D308 — Tout texte du site se voit, sur n'importe quel fond
 
-> PR **#à venir** · 12/12/2026 · registre **D308**
+> PR **#663** · 12/12/2026 · registre **D308**
 
 ## Le besoin
 
