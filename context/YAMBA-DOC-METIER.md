@@ -19555,3 +19555,56 @@ choix de produit non tranché — ce lot traite la maintenance **en cours**.
 | 9 | maintenance **levée**, puis publier | l'écriture réussit et le bandeau **disparaît** |
 | 10 | un **503 sans code** (panne) | **aucun bandeau** de maintenance |
 | 11 | avec un lecteur d'écran | le bandeau est **annoncé** à son apparition |
+
+# D294 — Republier un trajet (R32.4) — 12/12/2026
+
+## Le besoin
+
+Un Voyageur régulier refait la même route : Paris → Brazzaville tous les mois. Sur le site, il
+clique « Dupliquer » et obtient un brouillon **sans prix, sans capacité, sans familles et sans
+points de rendez-vous** — donc pas publiable. Sur le téléphone, le geste n'existait pas du tout.
+
+## Les règles
+
+- **RG-R32-4-1** — Un Voyageur peut **republier** un de ses trajets : l'assistant s'ouvre
+  **présaisi** avec tout ce qui ne change pas d'un voyage à l'autre — la route, le mode de
+  transport, les escales, le prix au kilo, la capacité, les forfaits de bagage, les familles de
+  colis acceptées ou refusées, les points de remise et de livraison, la remise en main propre, la
+  réservation instantanée et les notes.
+- **RG-R32-4-2** — **Les dates sont vides** : un trajet neuf a les siennes.
+- **RG-R32-4-3** — **La référence du billet est vide** : un numéro de vol appartient à un vol, et la
+  vérification du billet compare la pièce au trajet.
+- **RG-R32-4-4** — Le **trajet d'origine n'est pas touché** : la republication en crée un nouveau.
+- **RG-R32-4-5** — À la fin, l'assistant annonce **« Trajet publié »**, jamais « mis à jour ».
+- **RG-R32-4-6** — Le geste est offert sur les trajets qui appartiennent au **passé** — terminés,
+  annulés, archivés, ou en ligne avec un départ déjà passé. Un trajet à venir n'a pas besoin d'être
+  republié : il a besoin d'être géré.
+- **RG-R32-4-7** — Le **droit** vient du serveur (`duplicate`), jamais du statut lu côté app.
+
+## Ce qui ne change pas
+
+- le geste **« Gérer »** (modifier le trajet lui-même), ni **« Continuer »** sur un brouillon ;
+- le classement en sections, partagé avec le site ;
+- la vérification du billet, le badge « Voyage vérifié », le classement du trajet ;
+- **aucune règle métier, aucune ligne de serveur, aucun contrat.**
+
+## Dette nommée
+
+**Les données de recette ne peuvent pas montrer ce lot.** `seed-deals.ts` écrit `departureAt` mais
+pas `departureDateLocal`, dont dépend le classement en sections : les trois trajets du Voyageur de
+seed — **dont deux déjà partis** — sont rangés « En ligne », sur le site comme sur le téléphone. La
+correction de D238 est dans le même cas.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | « Mes trajets » → **Passés** → un trajet | un bouton **« Republier »** |
+| 2 | le toucher | l'assistant s'ouvre **présaisi** : route, mode, prix, capacité, forfaits, familles, lieux |
+| 3 | regarder les dates | **vides**, à saisir |
+| 4 | regarder la référence du billet | **vide** |
+| 5 | aller jusqu'au bout | l'écran de fin dit **« Trajet publié »** |
+| 6 | revenir à « Mes trajets » | **DEUX** trajets : le nouveau, et **l'original intact** |
+| 7 | un trajet **à venir** | **aucun** bouton « Republier » — « Gérer » suffit |
+| 8 | un **brouillon** | **aucun** bouton « Republier » — « Continuer » est le geste |
+| 9 | un trajet dont le serveur ne sert pas `duplicate` | **aucun** bouton |

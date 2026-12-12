@@ -28,7 +28,8 @@
     "supprimer": "Delete",
     "annuler": "Cancel trip",
     "voir": "See listing",
-    "gerer": "Manage"
+    "gerer": "Manage",
+    "republier": "Republish"
   },
   "confirmCancelTitle": "Cancel this trip?",
   "confirmCancelBody": "It leaves the search. Shippers who spotted it will not find it any more.",

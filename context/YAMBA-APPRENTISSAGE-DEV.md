@@ -45811,3 +45811,188 @@ donnée ? »** — et elle ne se répond pas en lisant la garde.
   vérité, et la mauvaise* (D279, D290).
 - Classes de caractères niées et `\n` — MDN, *Regular expression character classes* : `[^x]`
   inclut les sauts de ligne, `.` non. Le drapeau `s` (`dotAll`) ne change que le second.
+
+# Chapitre D294 — Ce qu'un type promet, et ce qu'une fiche peut atteindre (R32.4) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. comment **mesurer** une fonctionnalité de l'autre front au lieu de la décrire ;
+2. une fiche qui garde **tout ce qui ne doit pas changer**, par différence ;
+3. `Record<string, unknown>` contre `unknown` — et pourquoi la différence est une **garde** ;
+4. Jest vert, `tsc` rouge : à quoi sert le neuvième job TypeScript ;
+5. deux pièges de lecture de sortie qui ont failli faire passer ce lot pour vert.
+
+## 1. Mesurer un geste de l'autre front
+
+La demande disait : *« le mobile ne sait pas dupliquer un trajet »*. On peut lire
+`useDuplicateTrip` et conclure « il relit et il recrée ». On peut aussi **compter**.
+
+```python
+champs_du_contrat = clés_de(createTripSchema)          # 52, spreads résolus
+champs_envoyés    = clés_de(useDuplicateTrip)          # 22
+manquants         = champs_du_contrat - champs_envoyés  # 30
+```
+
+Deux leçons tiennent dans ces trois lignes.
+
+**a) Résoudre les `spread`.** Mon premier détecteur a déclaré « `pricePerKgCents` absent du contrat
+propriétaire » — faux : il entre par `...tripPerKgPricingFields`. Un détecteur qui lit des
+déclarations ne voit pas ce qu'un spread apporte. C'est la même famille que les six faux positifs
+de l'audit R32 (`${BASE}` dans une constante).
+
+**b) Trouver la fin d'un bloc par sa FORME donne la première, pas la bonne.** Le détecteur corrigé
+cherchait la fermeture par `s.find("\n  })")` — et l'a trouvée **dans le premier champ**, parce
+qu'un `.meta({ … })` se ferme exactement comme ça. Résultat : un objet de cinq champs lu comme un
+objet d'un champ, et quatre faux « absents ».
+
+> *Un détecteur qui se trompe fait perdre plus de temps qu'un comptage à la main, parce qu'on le
+> croit.* Le remède appliqué ici : **vérifier la mesure sur l'API vivante.**
+
+```sh
+curl -s -b cookies.txt http://localhost:8080/api/trips/my   # 74 champs servis
+```
+
+Et là, le chiffre devient une démonstration : sur un **vrai** trajet, le « doublon » du site perd
+le prix (11,50 €/kg), la capacité (23 kg), le forfait soute (230 €), les deux stances de familles
+et **les deux points de rendez-vous** — et `publish: true` exigeant un lieu de chaque côté, **il
+n'est pas publiable**.
+
+### Pour aller plus loin
+
+La question qui a ouvert ce lot n'était pas « que fait le site ? » mais **« quelle information le
+geste doit-il transporter ? »**. C'est la même question que D293 posait d'un canal réseau. Sur
+`useDuplicateTrip`, la réponse est : *tout ce qui ne change pas d'un voyage à l'autre* — et le
+téléphone avait déjà le lecteur capable de la transporter (`brouillonDepuisLeTrajet`, 38 champs).
+
+## 2. Une fiche qui garde par DIFFÉRENCE
+
+La tentation est d'écrire « le prix revient, la capacité revient, les familles reviennent… ». On en
+oublie, et la fiche ne protège que ce qu'on a pensé à nommer.
+
+```ts
+const relu = brouillonDepuisLeTrajet(TRAJET) as Record<string, unknown>;
+const republie = republicationDuTrajet(TRAJET).brouillon as Record<string, unknown>;
+
+const differents = Object.keys(relu).filter(
+  (cle) => JSON.stringify(relu[cle]) !== JSON.stringify(republie[cle])
+);
+expect(differents.sort()).toEqual([...CHAMPS_VIDES_A_LA_REPUBLICATION].sort());
+expect(Object.keys(republie).sort()).toEqual(Object.keys(relu).sort());
+```
+
+Trois propriétés, et chacune compte :
+
+1. **la liste des différences est EXACTE**, pas incluse : vider un champ de plus rougit ;
+2. **la liste attendue est celle que le code déclare** — donc modifier le comportement sans
+   modifier la déclaration rougit, et modifier les deux ensemble est un geste **visible** en revue ;
+3. **les clés sont les mêmes des deux côtés** : une republication ne doit ni ajouter ni retirer de
+   champ au brouillon que six écrans savent remplir.
+
+`JSON.stringify` est utilisé comme comparaison profonde du pauvre. Il a une limite réelle — l'ordre
+des clés d'un sous-objet compte, et `undefined` disparaît — mais ici les deux valeurs viennent du
+**même constructeur**, donc l'ordre est identique par construction. *Un outil approximatif dont on
+connaît l'approximation vaut mieux qu'une dépendance de plus.*
+
+Et la fiche voisine nomme quand même les champs un par un (prix, capacité, forfait, familles,
+lieux) : la première est **structurelle**, la seconde se **lit** dans six mois sans rien dérouler.
+Les deux disent la même chose, et c'est voulu.
+
+## 3. `Record<string, unknown>` n'est pas `unknown`
+
+```ts
+/** Un trajet tel que l'API le rend : rien n'est garanti. */
+export type TrajetRelu = Record<string, unknown>;
+```
+
+Le commentaire dit « rien n'est garanti ». Le type, lui, **garantit un objet non nul**. Les deux ne
+peuvent pas être vrais.
+
+La conséquence s'est vue en écrivant la fiche défensive :
+
+```ts
+it.each([['un objet vide', {}], ['null', null], ['une chaîne', 'trajet']])(
+  'ne jette pas sur %s', (_quoi, brut) => { republicationDuTrajet(brut); }
+);
+```
+
+→ `TypeError: Cannot read properties of null (reading 'transportMode')`.
+
+**La garde d'entrée n'existait pas**, et personne ne pouvait le voir : le type l'interdisait à
+l'appel, et les trois écrans appelants gardent déjà leur valeur. Or la donnée arrive d'un
+`response.json() as T` — un **cast**, qui ne vérifie rien (la distinction cast / projection, c'est
+le chapitre D292).
+
+Deux corrections, et il fallait les deux :
+
+```ts
+export function brouillonDepuisLeTrajet(brut: unknown): PublishDraft {
+  const trajet = objet(brut);          // ← la garde
+  …
+```
+
+- `objet(brut)` rend `{}` pour tout ce qui n'est pas un objet : *un brouillon à demi relu vaut mieux
+  qu'un écran blanc*, ce que l'en-tête du fichier promettait déjà ;
+- **`unknown` sur la porte**, sans quoi la garde reste inatteignable depuis une fiche.
+
+> *Un type qui promet plus que sa source rend la garde impossible à éprouver.* Et une garde qu'on
+> ne peut pas éprouver est une garde qu'on supprimera un jour « parce qu'elle ne sert à rien ».
+
+`unknown` est le bon type d'une frontière : il n'autorise **aucune** opération avant un contrôle,
+là où `any` autorise tout et où `Record<string, unknown>` autorise l'accès aux propriétés. Le dépôt
+l'emploie déjà ainsi — `cEstUneMaintenance(erreur: unknown)`, `billetsDuTrajet(trajet: unknown)`,
+`cleDuRefus(code: unknown)`.
+
+## 4. Jest vert, `tsc` rouge
+
+Contre-essai ⑲ : remettre `TrajetRelu` sur la porte.
+
+```
+--- jest ---      Tests: 32 passed, 32 total
+--- typecheck --- error TS2345: Type 'null' is not assignable to type 'TrajetRelu'.
+```
+
+Pourquoi Jest ne voit rien : `ts-jest` transpile sans vérifier les types de la fiche, et au
+**runtime** `null` passe très bien dans un paramètre typé. Pourquoi les huit autres jobs TypeScript
+ne voient rien : leur `tsconfig.app.json` **exclut** `src/**/*.spec.ts`.
+
+**Il reste donc exactement un contrôle capable de le dire** : `TypeScript (fiches de test)`, qui
+joue `nx run-many --target=typecheck --all`. Ajouté le 18/09/2026 parce qu'un défaut vivant
+seulement dans un `.spec.ts` était invisible de toute la CI ; rendu **requis** le 28/11.
+
+> *Une fiche verte n'est pas une fiche correcte.*
+
+## 5. Deux pièges de lecture de sortie, dans la même minute
+
+**a) `| tail -4` cache l'erreur.** Nx imprime son résumé de durée **après** l'échec :
+
+```
+  Run duration:      13.7s
+  Critical path:     13.7s (1 task)
+```
+
+Ces lignes s'affichent aussi quand une tâche échoue. Mon premier typecheck de ce lot est passé pour
+vert pour cette seule raison. Le remède tient en un filtre : `grep -E "error TS|Successfully ran|failed"`,
+jamais un `tail` court sur un lanceur de tâches.
+
+**b) `slice(indexOf(x), …)` avec un `indexOf` à `-1`.** Une fiche découpait la rangée de boutons en
+s'ancrant sur `offreDeRepublication(trajet, maintenant)`. Un contre-essai a changé cette chaîne :
+`indexOf` rend `-1`, `slice(-1, 199)` rend une chaîne **vide**, et tous les `not.toContain`
+passent. Le défaut est nommé dans D98 ; il se prévient en une ligne :
+
+```ts
+expect(debut).toBeGreaterThanOrEqual(0);
+```
+
+> *Toute fiche qui découpe doit prouver son ancre, et toute fiche qui compte doit prouver qu'elle a
+> compté.* C'est la même phrase, et c'est la deuxième fois en deux lots qu'elle se paye.
+
+## Pour aller plus loin
+
+- `unknown` — TypeScript Handbook, *« unknown is the type-safe counterpart of any »*. Lire aussi
+  pourquoi un `type guard` est la seule façon d'en sortir.
+- `superRefine` de Zod — c'est lui qui porte la règle « publier exige un lieu de chaque côté », et
+  c'est pour ça que le doublon du site n'est pas publiable. Une validation **inter-champs** ne se
+  devine pas depuis la forme d'un champ.
+- Le chapitre **D292** du même document, pour la distinction **cast / projection** : c'est elle qui
+  explique pourquoi `GET /trips/my` sert 74 champs que le mobile reçoit déjà, et pourquoi il ne
+  fallait toucher aucun contrat ici.

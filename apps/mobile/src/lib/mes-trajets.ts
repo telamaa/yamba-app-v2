@@ -1,8 +1,15 @@
 /**
  * mes-trajets.ts — la liste des trajets du Voyageur, côté règles.
  * ================================================================
- * D111 quinquies. Zéro import : le harnais doit pouvoir jouer ces règles
- * (frontière A223), et il n'y a rien ici qui ait besoin d'un écran.
+ * D111 quinquies. **Aucun import d'infrastructure** : le harnais doit pouvoir
+ * jouer ces règles (frontière A223), et il n'y a rien ici qui ait besoin d'un
+ * écran.
+ *
+ * La seule dépendance est `sections-de-trajets.ts` — lui-même pur et sans
+ * import, **dupliqué à l'octet avec le site** (D238). Le fichier disait « zéro
+ * import » alors qu'il RÉ-EXPORTAIT déjà ce module depuis D238 : *une
+ * ré-exportation est une dépendance, et un en-tête qui l'oublie finit par
+ * interdire ce que le fichier fait déjà.*
  *
  * LE CLIENT NE DÉCIDE JAMAIS CE QU'IL PEUT FAIRE. Le serveur rend
  * `allowedActions` avec chaque trajet (`getMyTrips`), calculé par sa machine
@@ -15,6 +22,8 @@
  * la base contient des trajets écrits par le site, par d'anciennes versions
  * de l'app et par des seeds.
  */
+
+import { sectionDuTrajet } from '@/lib/sections-de-trajets';
 
 export type StatutTrajet =
   | 'DRAFT'
@@ -197,6 +206,44 @@ export {
 export function offreDeGestion(trajet: TrajetDeLaListe): boolean {
   if (trajet.statut === 'DRAFT') return false;
   return peut(trajet, 'edit');
+}
+
+/* ── R32.4 / D294 — l'offre de REPUBLICATION ──────────────────────────── */
+
+/**
+ * **« Republier » apparaît-il sur cette ligne ?**
+ *
+ * ── LE DROIT VIENT DU SERVEUR, ET IL ÉTAIT DÉJÀ LÀ ──────────────────────────
+ * `duplicate` est légal depuis **tous** les statuts (`TRANSITIONS.duplicate`,
+ * `from: ALL_STATUSES`, aucune garde) et servi dans `allowedActions`. Il était
+ * même **déjà déclaré** dans `ActionTrajet` ci-dessus — et c'était sa **seule
+ * occurrence dans toute l'app** : *le droit avait été porté, jamais le geste.*
+ *
+ * ── POURQUOI PAS PARTOUT, ALORS ─────────────────────────────────────────────
+ * Une carte `PUBLISHED` porte déjà **quatre** boutons (Pause, Gérer, Voir,
+ * Annuler). Un cinquième ferait de la liste un tableau de bord, et le lot
+ * précédent a payé assez cher la rangée d'actions pour qu'on ne l'alourdisse
+ * pas sans raison.
+ *
+ * La condition est donc la **section**, c'est-à-dire la règle que les deux
+ * fronts partagent à l'octet (D238) : *republier est le geste d'un trajet qui
+ * appartient au PASSÉ ; un trajet à venir n'a pas besoin d'être republié, il a
+ * besoin d'être géré.*
+ *
+ * ── CE N'EST PAS UNE LIMITE RECOPIÉE ────────────────────────────────────────
+ * Le serveur n'en pose **aucune** ici : republier, c'est créer un trajet, ce
+ * que tout Voyageur peut faire. Cacher le bouton ailleurs est une décision de
+ * **présentation**, de la même famille que `offreDeGestion`, qui cache
+ * « Gérer » sur un brouillon alors que `edit` est autorisé — *le front ne
+ * décide d'aucune limite, mais il choisit ce qu'il montre.*
+ *
+ * Les brouillons sont exclus **sans clause** : un `DRAFT` va dans
+ * « À finaliser », jamais dans « Passés ». *Une condition qu'une règle existante
+ * couvre déjà ne se réécrit pas.*
+ */
+export function offreDeRepublication(trajet: TrajetDeLaListe, maintenant: Date): boolean {
+  if (!peut(trajet, 'duplicate')) return false;
+  return sectionDuTrajet(trajet, maintenant) === 'passes';
 }
 
 /* ── L'action mise en avant ───────────────────────────────────────────── */

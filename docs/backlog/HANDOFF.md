@@ -6,13 +6,30 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (24)** — **tout est fusionné jusqu'à #646** (`4a63bd1b`,
-D248 → **D292**). **UNE PR attend ta fusion** : **#647** (R32.5, D293 — le mode maintenance sur le
-téléphone, en **réagissant** au refus 503 plutôt qu'en sondant).
+**Dernière mise à jour : 12/12/2026 (25)** — **tout est fusionné jusqu'à #647** (`cd3747fe`,
+D248 → **D293**). **UNE PR attend ta fusion** : **R32.4** (D294 — republier un trajet), et c'est le
+**DERNIER manque de parité de l'audit R32**.
 
-> **IL NE RESTE QU'UN MANQUE DE PARITÉ APRÈS CELUI-CI** : **R32.4** (republier un trajet — et la
-> forme du site n'est pas la bonne : l'app a déjà `memoriserLeRetour` / `repriseDuTrajet`, donc la
-> forme native est « republier ce trajet » avec les dates vidées, pas un doublon à éditer).
+> **R32.4 : LE GESTE DU SITE PERD LA MOITIÉ DU TRAJET, ET C'EST MESURÉ SUR UN VRAI TRAJET.**
+> « Dupliquer » recopie **22 champs sur les 52** que le contrat accepte. Huit des trente manquants
+> sont les dates, et c'est voulu ; les vingt-deux autres non. Sur le trajet du Voyageur de seed, le
+> doublon perd le **prix** (11,50 €/kg), la **capacité** (23 kg), le **forfait soute** (230 €), les
+> **deux stances de familles** et **les deux points de rendez-vous** — et comme `publish: true`
+> exige un lieu de chaque côté, **il n'est même pas publiable**.
+>
+> Le téléphone, lui, avait déjà le lecteur : `brouillonDepuisLeTrajet` lit **38 champs** et
+> reconstruit tout, lieux éteints compris. *Copier le widget de l'autre front est la mauvaise façon
+> d'obtenir la parité* — ici, le copier aurait été une **régression**.
+>
+> **Le piège du lot coûterait le trajet d'origine** : le tunnel choisit son verbe sur `tripId`
+> (`null` → POST, sinon PUT). Deux champs à remettre à `null`, dont l'oubli ne produit **aucune
+> erreur** — seulement un mensonge et une perte.
+>
+> ⚠️ **ET LA RECETTE DE CE LOT DEMANDE UN TRAJET DU PASSÉ, QUE LES SEEDS NE DONNENT PAS.**
+> `seed-deals.ts` écrit `departureAt` et **pas** `departureDateLocal`, dont dépend le classement en
+> sections : les trois trajets du Voyageur de seed, **dont deux déjà partis**, sont rangés « En
+> ligne », sur les deux fronts. **La correction de D238 est dans le même cas.** Chemin sûr pour la
+> recette : **annuler** un trajet publié, ce qui le range dans « Passés ». Dette nommée.
 
 > **R32.5 : LE CANAL ÉTAIT LA DÉCISION, PAS LE WIDGET.** Le site relit `GET /maintenance` toutes
 > les 60 s (15 s en maintenance). Transposer ce sondage sur un téléphone serait de la batterie
@@ -39,7 +56,7 @@ téléphone, en **réagissant** au refus 503 plutôt qu'en sondant).
 > corrigés et **revus dans le navigateur le jour même**. *Ce qu'une fiche ne peut pas garder, une
 > recette le joue.*
 >
-> **Reste la recette MOBILE — vingt-trois points, et elle demande ton appareil.** Deux ne se
+> **Reste la recette MOBILE — vingt-quatre points, et elle demande ton appareil.** Deux ne se
 > jouent pas autrement : **R31 demande VoiceOver**, **R27 ne se voit qu'au démarrage à froid**. Le
 > tableau 🔵 est ordonné par écran pour que ta passe soit courte : un passage dans **Réglages**
 > couvre R24.5 / R24.7 / R24.8 / R26 / R31 · une **fiche de trajet à soi** couvre R25.1 → R25.7 et
@@ -73,8 +90,8 @@ téléphone, en **réagissant** au refus 503 plutôt qu'en sondant).
 >   **livré** (D292, #646) ;
 > - 🔵 **le mode maintenance** — en **réagissant** au refus 503 `MAINTENANCE` et non en sondant :
 >   **livré** (D293, #647) ;
-> - 🟡 **republier un trajet** (le site « duplique » ; la forme native est autre) — **le seul qui
->   reste.**
+> - 🔵 **republier un trajet** — et « dupliquer » perd **22 champs sur 52** : **livré** (D294, PR
+>   ouverte). **L'audit R32 est donc clos.**
 >
 > Et trois sont tombés : **archiver** (geste irréversible pour ranger une liste déjà rangée — reste
 > une déclaration à aligner), **repasser en brouillon** (le site rembobine l'assistant là où la
@@ -132,13 +149,13 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **4a63bd1b** — D248 → **D292** (#646) |
-| PR ouvertes | **1** : **#647** (R32.5, D293 — le mode maintenance, en réagissant au refus 503) |
+| `dev` | **cd3747fe** — D248 → **D293** (#647) |
+| PR ouvertes | **1** : **R32.4** (D294 — republier un trajet, le dernier manque de parité) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
-| **R32 : deux des trois manques sont LIVRÉS** | **R32.3** (D292, #646) et **R32.5** (D293, #647) sont faits ; **R32.4** (republier un trajet) reste. Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
+| **R32 : LES TROIS manques sont LIVRÉS** | **R32.3** (D292, #646), **R32.5** (D293, #647) et **R32.4** (D294, PR ouverte). Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
 | **DÉCISION attendue : l'accueil** | **les deux pages sont EN LIGNE sur `dev`** (`/` et `/accueil-v2`). Les six défauts de `/` restent 🟡 tant qu'elle y est : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* La décision emporte la suppression de la perdante — dette **R33.9**, remboursement écrit d'avance |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
