@@ -2475,7 +2475,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > la veille** (les tuiles « ajouter une photo »). *Une pastille rapporte un état ; un bouton
 > demande une décision.*
 
-> **FAIT (PR #à venir)** — **39 littéraux remontés** à `text-xs`, **7 fonds de pastille déménagés
+> **FAIT (PR #658)** — **39 littéraux remontés** à `text-xs`, **7 fonds de pastille déménagés
 > du `style` vers une CLASSE** (`bg-mango/[0.12]`, `bg-teal-700/10` — rendu identique au pixel),
 > **2 `const TEAL = "#0F766E"` locaux supprimés** (il en reste 8), **6 libellés cliquables remontés
 > ailleurs**. La surface passe de **49 à 10** littéraux dans **11 → 5** fichiers, et les 10 sont des

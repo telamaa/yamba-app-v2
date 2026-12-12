@@ -48820,7 +48820,7 @@ correction du stepper.
 
 # R38.4 / D303 — Le tunnel de publication au plancher, et une pastille que le critère ne voyait pas
 
-> PR **#à venir** · branche `fix/r38-5-trips-create` · 12/12/2026
+> PR **#658** · branche `fix/r38-5-trips-create` · 12/12/2026
 > Registre : **D303** (gravée AVANT le code, `3bd7942d`).
 
 ## Le chiffre que j'avais annoncé était faux

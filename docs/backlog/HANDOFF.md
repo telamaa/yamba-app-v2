@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (35)** — **tout est fusionné jusqu'à #657** (`365cb0c3`,
-D248 → **D302** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.4, **D303** — le tunnel
+D248 → **D302** + **A228**). **UNE PR attend ta fusion** : **#658** (R38.4, **D303** — le tunnel
 de publication au plancher, et une pastille que le critère ne voyait pas).
 
 > **R38.4 : ET LE CHIFFRE QUE J'AVAIS ANNONCÉ ÉTAIT FAUX.** Les documents de #657 écrivaient

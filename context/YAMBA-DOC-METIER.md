@@ -20023,7 +20023,7 @@ pastilles** et **l'exception du stepper**. Les surfaces suivantes, comptées : `
 
 # R38.4 / D303 — Publier un trajet se lit
 
-> PR **#à venir** · 12/12/2026 · registre **D303**
+> PR **#658** · 12/12/2026 · registre **D303**
 
 ## Le besoin
 
