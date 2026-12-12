@@ -2504,6 +2504,28 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > scellé : refusé… » déborde de **145 px** à **13 px**, **identique sur `dev`** ; et **28** `rgba()`
 > de marque échappent au balayage des couleurs, qui vise l'hexadécimal.
 
+- R38.5 🔵 **LE FIL DE MESSAGES (D304) — et les deux garde-fous y sont les plus petits textes.**
+  14 littéraux dans 4 fichiers. **L'avertissement sur le code de livraison** (D43) et **l'alerte
+  « des coordonnées ont été détectées »** (D61) sont à **11 px** ; les **messages système** — le
+  procès-verbal de ce qui s'est passé — à **11,5 px** ; l'**horodatage** de chaque message à
+  **10,5 px**. *Un avertissement de sécurité écrit plus petit que ce qu'il protège n'avertit
+  personne.*
+> **ET LE CRITÈRE EST RESSERRÉ, PAS ÉLARGI** : sa troisième forme est documentée comme « une classe
+> conditionnelle dont le **fond** change avec l'état » et acceptait n'importe quelle condition — y
+> compris une qui ne change qu'une couleur de texte, d'où l'horodatage classé « pastille ».
+> **3 verdicts changent sur 136, tous « pastille → à lire »** : l'horodatage du fil, et le libellé
+> d'étape de `StatusStepper` (10 px / `md:` 11 px). *Un resserrement ne peut qu'exiger plus de
+> lisibilité — c'est le seul sens où un critère se corrige sans risque de faux positif.*
+>
+> **Deuxième fois en deux lots qu'un critère affûté rouvre une surface « faite »** :
+> `components/shared` est à la liste `FAITES` depuis D301. *Une surface n'est faite que relativement
+> à la question qu'on posait.*
+>
+> **Condition vérifiée AVANT** : 10 conversations côté Voyageur, un rendez-vous PROPOSED, un fil
+> DISPUTED dont le dernier message porte un numéro de téléphone — l'alerte de D61 est à l'écran.
+> **Mon premier relevé disait « 0 conversation » : je lisais la mauvaise clé de la charge utile.**
+> *Un relevé à zéro accuse d'abord celui qui le lit.*
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
