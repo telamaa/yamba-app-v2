@@ -2818,6 +2818,25 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > le total réel était **1 401**. *Un total qu'on calcule n'est pas un total qu'on mesure* — deuxième
 > fois dans la série.
 
+- R38.7 🔵 **LA NOTATION AU PLANCHER (D310) — et la forme du défaut est nouvelle.**
+  18 littéraux, dont **17 à lire**. Mais **cinq** sont des conditionnelles
+  `compact ? "text-[10px]" : "text-[11px]"` : **deux tailles, toutes deux sous le plancher**. *Une
+  variante compacte qui ne fait que rapetisser un texte déjà trop petit n'est pas une variante,
+  c'est une dette dupliquée.*
+> **ET LA DIFFÉRENCE AVEC L'EXCEPTION DE D302 EST TOUTE LA DÉCISION** : le libellé du `DealStepper`
+> est resté à 10 px parce qu'une **mesure** le justifiait (cinq étapes sur 328 px, « Versement » qui
+> débordait une boîte de 56 px). **Ici, aucune contrainte n'est nommée.** *Une exception se justifie
+> par une mesure ; sans mesure, ce n'est pas une exception, c'est une habitude.*
+>
+> **ET CE LOT HONORE UNE ÉCHÉANCE QU'IL S'ÉTAIT DONNÉE** : D305 avait laissé deux en-têtes de la
+> notation en exception nommée, avec sa date — « elle se prend quand la surface de la notation passe
+> au plancher (R38.7) ». C'est maintenant : les deux rejoignent le domicile, et **leur graisse
+> change** (`font-semibold` → `font-medium`). *Une exception datée qu'on ne reprend pas à sa date
+> devient une exception permanente.*
+>
+> **ET ELLE PAIE LES DEUX PREMIÈRES DES 204 TAILLES À LA DEMI-UNITÉ** (`10,5` / `11,5` px dans
+> `RatingCriteria`) — la dette nommée par D304.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
