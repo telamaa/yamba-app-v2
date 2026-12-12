@@ -46981,3 +46981,133 @@ pastilles « BETA » à 8 px, pied à 10-11 px, et `MobileSearchExperience.tsx` 
 | colonnes recensées dans le balayage D110 | **+5**, à leur place alphabétique |
 | lignes de serveur | **0** |
 | l'ancienne page | **intacte**, et une fiche le vérifie |
+
+---
+
+# D290 — Un cloisonnement écrit d'un seul côté perd la donnée (R34) — 12/12/2026
+
+## Le lot en une phrase
+
+Toucher une destination sur l'accueil n'avait plus aucun effet sur la recherche — **sur les deux
+pages d'accueil, depuis D254** — parce que l'écrivain du brouillon posait une clé que le lecteur ne
+cherchait pas.
+
+## Comment il a été trouvé
+
+**En jouant la recette de R33**, dans Chrome, aux deux largeurs. Le geste ⑦ de la liste —
+*« toucher une destination préremplit la recherche »* — a échoué.
+
+> *Une recette joue les gestes qu'on a écrits, et c'est là qu'elle sert.*
+
+Ce geste existe depuis WEB-ACC-9. Personne ne l'avait rejoué.
+
+## Le défaut, en deux clés
+
+```
+écrivain (seedPersistedFormState) →  yamba:form:trip-search
+lecteur  (usePersistedFormState)  →  u:anonyme:yamba:form:trip-search
+```
+
+**D254 (R00.5)** a cloisonné les clés par membre pour qu'un compte ne lise pas les brouillons d'un
+autre. Le lecteur l'applique. **L'écrivain ne l'a jamais appliqué.**
+
+> *Un cloisonnement ajouté au lecteur et pas à l'écrivain ne cloisonne rien : il perd la donnée.*
+
+### Pourquoi rien ne l'avait dit : un seul appelant
+
+Un défaut dans une fonction appelée dix fois se voit. Dans une fonction appelée **une** fois, il
+attend qu'on refasse le geste.
+
+## La mesure a réduit le lot
+
+Le site porte **20** écritures de stockage navigateur. **Dix-neuf sont correctes** :
+
+| famille | pourquoi |
+|---|---|
+| brouillon de réservation, paiement en attente | passent déjà par `cleCloisonnee` |
+| thème, langue, consentement | **clés d'appareil** (`CLES_DAPPAREIL`) — elles n'appartiennent à personne |
+| jetons, marqueur de session, message éclair | propriétés de la session ou de l'appareil |
+| formulaires d'avant-connexion | **aucun membre n'existe encore** |
+
+Les refuser toutes rougirait sur dix-neuf innocents : *un faux positif coûte autant qu'un trou,
+parce qu'on finit par l'éteindre* (D110).
+
+## Mon instruction était fausse, et le fait réel est plus net
+
+J'avais écrit : *« la fiche de D254 balaie les lecteurs, jamais les écrivains »*. **Faux** —
+`recensement-des-stockages.spec.ts` balaie les écrivains, avec exceptions nommées et raison
+obligatoire. **Deuxième fois en deux jours que j'instruis de mémoire au lieu de lire le module**
+(D287 1C était la première).
+
+Et le vrai fait est plus intéressant :
+
+```ts
+// le recensement, par FICHIER
+ecrivains.push({ fichier, cloisonne: nu.includes('cleCloisonnee') });
+```
+
+`usePersistedFormState.ts` **contenait** `cleCloisonnee` — dans le hook — donc le fichier passait
+au vert pendant que l'écrivain du même fichier posait la clé nue trois cents lignes plus bas.
+
+> *Un balayage par fichier ne voit pas un contournement dans un fichier qui, par ailleurs, se
+> conforme.*
+
+Il manquait une **granularité**, pas une fiche : le recensement dit **quels fichiers** écrivent, le
+nouveau groupe ⑥ dit **comment chaque écriture** construit sa clé. *Les deux granularités sont
+nécessaires, et aucune ne remplace l'autre.*
+
+## Le remède n'est pas une regex plus fine, c'est une extraction
+
+Mes deux premiers contre-essais muets passaient `cleCloisonnee(null, …)` et
+`cleCloisonnee('partage', …)` : la **forme** était satisfaite, la **propriété** non.
+
+> *Je gardais la forme de l'appel, pas la propriété qu'il doit tenir.*
+
+```ts
+// lib/cloisonnement-par-membre.ts — pur, donc INTERROGEABLE par une fiche
+export const PREFIXE_DE_FORMULAIRE = 'yamba:form:';
+export function cleDeFormulaire(idMembre, cle) {
+  return cleCloisonnee(idMembre, `${PREFIXE_DE_FORMULAIRE}${cle}`);
+}
+```
+
+Le hook **et** l'écrivain l'appellent ; la clé ne se construit plus qu'une fois.
+
+> *Un invariant qu'on vérifie en relisant du code n'est gardé que jusqu'à la prochaine réécriture.*
+
+Et l'identifiant devient un paramètre **requis** : un appel qui l'oublie **ne compile pas** — la
+forme de D105 (`BackButton` sans prop `size`) et de D288 la veille.
+
+## La limite, trouvée par deux contre-essais muets — deux fois
+
+Après l'extraction, `cleDeFormulaire(null, key)` et `cleDeFormulaire('partage', key)` passaient
+**encore** : la bonne fonction avec une mauvaise valeur produit une clé correcte qui désigne
+l'espace de quelqu'un d'autre.
+
+> *Une fiche prouve qu'un constructeur de clé est correct ; elle ne prouve pas que l'appelant lui a
+> passé le bon membre.*
+
+Deux outils restent, et on garde les deux : une assertion sur la **transmission** du paramètre
+(`cleDeFormulaire(idMembre, key)`, un ancrage précis et non une tournure), et **la recette**.
+
+> *Ce qu'une fiche ne peut pas garder, une recette le joue : les deux ne se remplacent pas.*
+
+## Vu dans le navigateur, le jour même
+
+```
+✅ ANCIENNE page — « Nantes→Paris »  → Départ "Nantes" · Arrivée "Paris"
+✅ nouvelle page — « Nantes→Paris »  → Départ "Nantes" · Arrivée "Paris"
+   clé en session : u:anonyme:yamba:form:trip-search   (une seule)
+```
+
+C'est le premier point de la session dont la recette est jouée **le jour même**.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+5** → user-ui **1 282 → 1 287** (80 suites) |
+| contre-essais | **8**, dont **2** qui ont trouvé une limite et **2** qui ont accusé ma fiche |
+| instructions de moi corrigées | **1** (la deuxième en deux jours) |
+| lignes de serveur | **0** · règles métier touchées : **0** |
+| recette | ✅ **jouée et vue**, aux deux largeurs, sur les deux pages |

@@ -1756,6 +1756,93 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   recherche et trente autres écrans pour juger un accueil : *une proposition qui déborde de son
   périmètre ne se compare plus à ce qu'elle remplace.*
 
+## R34 — Le préremplissage de la recherche est mort depuis D254 (12/12/2026, recette)
+
+> **TROUVÉ EN JOUANT LA RECETTE DE R33, dans un vrai navigateur.** Le geste ⑦ de la liste —
+> *« toucher une destination préremplit la recherche »* — a échoué. *Une recette joue les gestes
+> qu'on a écrits, et c'est là qu'elle sert : celui-ci était écrit depuis WEB-ACC-9 et plus personne
+> ne l'avait fait.*
+
+- R34.1 ✅ **LIVRÉ et VU (D290, #644)** — **Toucher un corridor n'a plus aucun effet sur la recherche, et c'est vrai
+  des DEUX pages d'accueil.** Mesuré dans Chrome, à 390 et à 1440 px : la page écrit bien un
+  brouillon, puis la page de résultats arrive **avec ses deux champs vides**.
+  **La cause est une clé qui ne se ressemble plus des deux côtés :**
+
+  | | clé |
+  |---|---|
+  | ce que l'**écrivain** pose (`seedPersistedFormState`) | `yamba:form:trip-search` |
+  | ce que le **lecteur** cherche (`usePersistedFormState`) | `u:anonyme:yamba:form:trip-search` |
+
+  **D254 a cloisonné les clés par membre** (`cleCloisonnee`, R00.5) pour qu'un compte ne lise pas
+  les brouillons d'un autre — une décision juste, et le lecteur l'applique. **L'écrivain ne l'a
+  jamais appliquée**, et comme il n'a qu'UN appelant, rien ne l'a dit. *Un cloisonnement ajouté au
+  lecteur et pas à l'écrivain ne cloisonne rien : il perd la donnée.*
+
+- R34.2 ✅ **LIVRÉ (D290, #644)** — **Un balayage des écrivains EXISTE, et sa granularité est le FICHIER :
+  c'est pour cela qu'il ne pouvait pas voir ce défaut.**
+
+> ⚠️ **MON INSTRUCTION DE CE POINT ÉTAIT FAUSSE, et je la corrige ici.** J'avais écrit *« la fiche
+> de D254 balaie les lecteurs, jamais les écrivains »*. **Faux** :
+> `recensement-des-stockages.spec.ts` balaie bien les écrivains du site, avec sa liste d'exceptions
+> nommées et une raison obligatoire. *Deuxième fois en deux jours que j'instruis un point de
+> mémoire au lieu de lire le module* (D287 1C était la première).
+>
+> **Et le fait réel est plus net que celui que j'avais imaginé** : ce recensement demande, pour
+> chaque FICHIER qui écrit, qu'il contienne `cleCloisonnee`. Or
+> `usePersistedFormState.ts` **le contenait** — dans le hook — donc il passait au vert pendant que
+> l'écrivain du même fichier posait la clé nue trois cents lignes plus bas.
+>
+> *Un balayage par fichier ne voit pas un contournement dans un fichier qui, par ailleurs, se
+> conforme.*
+>
+> Il manque donc une granularité, pas une fiche : le recensement dit **quels fichiers** écrivent,
+> et le nouveau groupe ⑥ de `cloisonnement-par-membre.spec.ts` dit **comment chaque écriture**
+> construit sa clé. *Les deux granularités sont nécessaires, et aucune ne remplace l'autre* —
+> c'est la leçon de D101 et D102 (*un contrat se vérifie dans les DEUX sens*) appliquée à l'échelle
+> d'un fichier.
+
+> **MESURÉ AVANT D'INSTRUIRE, et la mesure a RÉDUIT le lot.** Le site porte **20** écritures de
+> stockage navigateur. Dix-neuf sont correctes :
+>
+> | famille | pourquoi elle ne se cloisonne pas |
+> |---|---|
+> | brouillon de réservation, paiement en attente | elles **passent** par `cleCloisonnee` (vérifié ligne par ligne) |
+> | thème, langue, consentement | **clés d'appareil**, liste fermée `CLES_DAPPAREIL` — elles n'appartiennent à personne |
+> | jetons, marqueur de session, message éclair | propriétés de la session ou de l'appareil |
+> | formulaires d'avant-connexion (vérification, mot de passe oublié) | **aucun membre n'existe encore** à ce moment |
+>
+> **Le défaut tient donc en UNE fonction**, et un balayage des vingt serait un faux positif de
+> masse — *un faux positif coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110).
+> Le balayage à écrire est **ciblé** : dans la famille `yamba:form:`, l'écrivain et le lecteur
+> doivent construire la clé **de la même façon**.
+
+> **LIVRÉ ET VU LE 12/12/2026 (D290).** user-ui **1 282 → 1 287 fiches (80 suites)**, **8
+> contre-essais**, **zéro ligne de serveur**.
+>
+> | | |
+> |---|---|
+> | Web | ✅ **VU dans Chrome, sur les DEUX pages d'accueil** : « Nantes → Paris » remplit les deux champs, et une seule clé en session (`u:anonyme:yamba:form:trip-search`) |
+> | iOS / Android | ➖ hors sujet : le brouillon de recherche du téléphone a sa propre mémoire de processus |
+> | Backend | ✅ rien à faire |
+> | PR | 🟡 **#644 ouverte** |
+> | Tests | ✅ 5 fiches + 8 contre-essais · typecheck 11/11 |
+> | Reste à faire | ➖ **rien** : c'est le premier point de la session dont la recette est jouée le jour même |
+>
+> **LE REMÈDE N'EST PAS UNE EXPRESSION RÉGULIÈRE PLUS FINE, C'EST UNE EXTRACTION.** Mes deux
+> premiers contre-essais muets passaient `cleCloisonnee(null, …)` ou `cleCloisonnee('partage', …)`
+> : la forme était satisfaite, la propriété non. *Je gardais la FORME de l'appel, pas la PROPRIÉTÉ
+> qu'il doit tenir.* La construction de la clé vit maintenant dans **une** fonction pure
+> (`cleDeFormulaire`), que la fiche **interroge** au lieu de lire du code — *un invariant qu'on
+> vérifie en relisant du code n'est gardé que jusqu'à la prochaine réécriture.*
+>
+> **ET DEUX CONTRE-ESSAIS SONT RESTÉS MUETS UNE SECONDE FOIS, sur une LIMITE et non un oubli** :
+> appeler la bonne fonction avec une mauvaise valeur produit une clé correcte qui désigne l'espace
+> de quelqu'un d'autre, et **aucune fiche pure ne peut le voir**. *Une fiche prouve qu'un
+> constructeur de clé est correct ; elle ne prouve pas que l'appelant lui a passé le bon membre.*
+> D'où les deux outils gardés ensemble : une assertion sur la **transmission** du paramètre, et la
+> **recette** — qui est précisément ce qui a trouvé le défaut. *Ce qu'une fiche ne peut pas garder,
+> une recette le joue : les deux ne se remplacent pas.*
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**

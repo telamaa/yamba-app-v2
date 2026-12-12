@@ -54,9 +54,12 @@ type StoredState<T> = {
 };
 
 import useUser from "@/hooks/useUser";
-import { cleCloisonnee } from "@/lib/cloisonnement-par-membre";
+import { PREFIXE_DE_FORMULAIRE, cleDeFormulaire } from "@/lib/cloisonnement-par-membre";
 
-const PREFIX = "yamba:form:";
+/** R34 (D290) — le préfixe et la construction de la clé vivent dans le module
+ *  du cloisonnement : ils étaient écrits DEUX fois ici, et la seconde copie
+ *  oubliait le cloisonnement. */
+const PREFIX = PREFIXE_DE_FORMULAIRE;
 
 // ── Marqueurs de sérialisation pour les types non-JSON ──
 const DATE_MARKER = "__yamba_date__";
@@ -178,7 +181,7 @@ export function usePersistedFormState<T extends object>(
    * n'est pas perdu.
    */
   const { user } = useUser();
-  const storageKey = cleCloisonnee(user?.id ?? null, `${PREFIX}${key}`);
+  const storageKey = cleDeFormulaire(user?.id ?? null, key);
 
   const stateRef = useRef<T>(initialValue);
 
@@ -261,11 +264,39 @@ export function usePersistedFormState<T extends object>(
 
 /**
  * Écrit un brouillon SANS passer par le hook — pour préremplir un formulaire
- * depuis un autre écran (ex. : une puce corridor de l'accueil qui prépare la
- * recherche avant d'ouvrir `/search`). Même préfixe, même enveloppe
- * `{version, data}` : le hook relira ce brouillon comme un des siens.
+ * depuis un autre écran (ex. : une puce de destination de l'accueil qui prépare
+ * la recherche avant d'ouvrir `/search`). Même préfixe, même enveloppe
+ * `{version, data}`, **et le même cloisonnement** : le hook relira ce brouillon
+ * comme un des siens.
+ *
+ * ── CE QUE CETTE FONCTION A PERDU PENDANT DES MOIS (R34.1, D290) ────────────
+ * Elle écrivait `yamba:form:<clé>` **nu**, pendant que le hook lisait
+ * `cleCloisonnee(id, 'yamba:form:<clé>')` — soit `u:anonyme:yamba:form:<clé>`
+ * pour un visiteur. D254 (R00.5) a cloisonné les clés par membre pour qu'un
+ * compte ne lise pas les brouillons d'un autre : **le lecteur l'applique,
+ * l'écrivain ne l'a jamais appliqué.**
+ *
+ * *Un cloisonnement ajouté au lecteur et pas à l'écrivain ne cloisonne rien :
+ * il perd la donnée.* Mesuré dans Chrome aux deux largeurs : toucher une
+ * destination de l'accueil ouvrait `/search` **avec ses deux champs vides**,
+ * sur les deux pages d'accueil, depuis D254. Le geste existe depuis WEB-ACC-9,
+ * et **personne ne l'avait rejoué** — c'est la recette de R33 qui l'a trouvé.
+ *
+ * **Pourquoi rien ne l'avait dit : cette fonction n'a qu'UN appelant.** Un
+ * défaut dans une fonction appelée dix fois se voit ; dans une fonction appelée
+ * une fois, il attend qu'on refasse le geste.
+ *
+ * ── POURQUOI `idMembre` EST REQUIS, ET NON OPTIONNEL ────────────────────────
+ * Trois remèdes étaient possibles : écrire l'espace anonyme en dur (faux dès
+ * qu'un membre est connecté), faire RETOMBER le lecteur sur la clé nue (ce
+ * serait rouvrir la fuite que D254 a fermée), ou **passer l'identifiant**.
+ * Seul le troisième respecte la décision — et un paramètre **requis** fait
+ * qu'un appel qui l'oublie **ne compile pas**. *On rend l'usage fautif
+ * impossible à écrire plutôt que facile à trouver* (la forme de D105 et de
+ * D288).
  */
 export function seedPersistedFormState<T extends object>(
+  idMembre: string | null,
   key: string,
   data: Partial<T>,
   version = 1
@@ -273,7 +304,7 @@ export function seedPersistedFormState<T extends object>(
   if (typeof window === "undefined") return;
   try {
     const payload: StoredState<T> = { version, data };
-    sessionStorage.setItem(`${PREFIX}${key}`, safeStringify(payload));
+    sessionStorage.setItem(cleDeFormulaire(idMembre, key), safeStringify(payload));
   } catch {
     // sessionStorage peut échouer (mode privé, quota, etc.) — silencieux
   }
