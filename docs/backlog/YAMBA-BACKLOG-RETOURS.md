@@ -1457,6 +1457,181 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   page ? » n'est pas décidable par un balayage. *Une classe de défaut qu'on ne peut pas balayer se
   recette, ou elle ne se trouve pas.*
 
+## R32 — Audit de parité : tout le périmètre du site est-il sur le mobile ? (11/12/2026)
+
+> **Demandé avant de lancer la recette.** Mesuré le 11/12/2026 sur `dev` à `31fe31aa`
+> (D248 → **D288**), **avant** la recette et sans écrire une ligne de produit.
+
+> **LA MÉTHODE, ET POURQUOI CE N'EST PAS UNE COMPARAISON D'ÉCRANS.** Compter les écrans ne dit
+> rien : le site en a **46**, le mobile **72**, et l'écart ne mesure qu'un découpage — le tunnel de
+> réservation fait 4 pages sur le site et 7 écrans sur le téléphone (divergence assumée, revue UX
+> du 17/10). *La parité ne se mesure pas écran par écran, elle se mesure par le CONTRAT que chaque
+> front sait exercer* (D101, qui l'a payé sur `weightKg`). On relève donc les **chemins d'API**
+> que chaque front appelle vraiment.
+>
+> | | site | mobile |
+> |---|---|---|
+> | pages / écrans | **46** | **72** |
+> | chemins d'API distincts | **107** | **96** |
+> | chemins **communs** | **93** | **93** |
+> | chemins d'un seul côté | **14** | **3** |
+>
+> ⚠️ **MON PREMIER DÉTECTEUR A PRODUIT SIX FAUX POSITIFS, ET C'EST LA PARTIE À RETENIR.** Il
+> annonçait que le mobile ne savait appeler ni `/auth/google`, ni `/auth/logout`, ni
+> `/auth/refresh`, et que le site ignorait `/trips/:id/pause`, `/resume`, `/trips/my`. **Les six
+> étaient faux**, pour trois angles morts différents :
+>
+> | angle mort | exemple | front touché |
+> |---|---|---|
+> | chemin assemblé depuis une **constante de base** | `` `${BASE}/${tripId}/pause` `` | site |
+> | appel en `fetch` **brut** avec l'URL complète | `` fetch(`${apiBaseUrl()}/auth/refresh`) `` | mobile |
+> | chemin passé par une **variable** | `apiClient.get(url)` | site |
+>
+> *Un balayage qui vise une ORTHOGRAPHE au lieu d'un USAGE accuse des innocents* (D110, A224
+> lot 5) — et un audit à faux positifs est pire qu'un audit absent : il fait corriger ce qui
+> marche. **Chaque écart annoncé ci-dessous a donc été VÉRIFIÉ en lisant le code des deux côtés.**
+
+### ⚠️ CHALLENGE : le site n'est pas une valeur de vérité
+
+> **Demandé le 11/12, et c'est une meilleure question que celle que j'avais traitée.** Mon premier
+> jet listait six « manques » en prenant le site pour référence. *Une revue comparative doit
+> pouvoir conclure que le front qu'on soupçonnait est le bon* (D135, qui l'a mesuré : on cherchait
+> ce qui manquait au téléphone, et c'est le site qui était surchargé).
+>
+> Chaque écart a donc été repris avec la question inverse : **le mobile manque-t-il, ou le site
+> a-t-il tort ?** Deux verdicts sur six ont changé, et **un de mes constats était FAUX**.
+
+| # | écart | verdict après challenge |
+|---|---|---|
+| R32.1 | archiver un trajet | **pas un manque fonctionnel** — mais une déclaration à aligner |
+| R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
+| R32.3 | retirer un billet déposé | **manque RÉEL, et renforcé** : c'est un droit, pas un confort |
+| R32.4 | dupliquer un trajet | **manque réel, FORME à redessiner** |
+| R32.5 | mode maintenance | **manque réel, FORME à redessiner** : réagir, pas sonder |
+| R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
+| R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
+
+- R32.1 ➖ **PAS UN MANQUE FONCTIONNEL — une déclaration à aligner.** Mesuré dans la machine à
+  états : `archive` part **uniquement de `COMPLETED` ou `CANCELLED`**, est **sans retour** (« pas
+  de désarchivage MVP »), et ne sert donc qu'à **ranger un historique**. Or la liste du mobile
+  range déjà : `sections-de-trajets.ts` regroupe en **« à finaliser / en ligne / passés »**, et
+  tout trajet fini ou annulé tombe dans « passés », en bas, trié à l'envers. *Un geste
+  irréversible pour un gain cosmétique sur une liste qui se range déjà est un mauvais échange* —
+  et le dépôt l'a écrit autrement : *une sortie qui détruit se paie une fois, en silence, et sans
+  deuxième chance* (D283 1F).
+  **Le vrai défaut est ailleurs et il est petit** : `mes-trajets.ts` **déclare** `'archive'` (et
+  `'duplicate'`) dans son type d'actions, alors qu'aucun geste ne les propose. *Déclarer une
+  action qu'on n'exécute pas, c'est lire un droit sans pouvoir s'en servir.* À trancher : offrir,
+  ou cesser de déclarer.
+- R32.2 ➖ **DIVERGENCE DÉLIBÉRÉE, et c'est le site qu'on peut questionner.** `unpublish` ne fait
+  pas que dépublier : il écrit `status: DRAFT`, **`publishedAt: null`** et **`currentStep: 1`** —
+  il **rembobine l'assistant** et perd la date de publication. Le mobile expose `pause`, qui
+  n'écrit que `status: PAUSED` : réversible, et qui garde tout. Et depuis **D282** le mobile
+  **modifie un trajet publié directement**, sans repasser par le brouillon. *Le mobile offre le
+  geste réversible et se passe du destructeur ; c'est le site qui propose une remise à zéro là où
+  une pause suffit.*
+- R32.3 🟡 **MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
+  `DELETE /trips/:id/documents/:docId` et `DELETE /uploads/imagekit/:fileId` existent, le site les
+  offre, le mobile sait **déposer** et jamais **retirer**. Un billet d'avion porte un nom, un
+  numéro, un trajet : **c'est une pièce personnelle**, et ne pas pouvoir la retirer n'est pas un
+  manque de confort mais **un droit absent** — dans une app qui a par ailleurs tout un chapitre
+  RGPD (export, effacement). *Le seul des six qui touche ce qu'un membre peut faire de SES
+  données.*
+  Et l'objection fraude ne tient pas : si retirer un billet rejeté était un risque, le **site** ne
+  devrait pas l'offrir non plus. Le serveur l'autorise pour les deux.
+- R32.4 🟡 **MANQUE RÉEL, MAIS LA FORME DU SITE N'EST PAS LA BONNE — republier plutôt que
+  dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
+  à états le garde disponible même sur un trajet archivé : c'est **le geste du Voyageur régulier**.
+  Mais *copier le WIDGET de l'autre front est la mauvaise façon d'obtenir la parité* (D101) :
+  l'app a déjà `memoriserLeRetour` / `reprendreLeRetour`, qui propose **le retour** à la fin d'une
+  publication, et `repriseDuTrajet` (D282) sait reposer un brouillon complet. La forme native est
+  donc **« republier ce trajet »** depuis sa fiche, avec les dates vidées — pas un doublon à
+  éditer ensuite.
+- R32.5 🟡 **MANQUE RÉEL, FORME À REDESSINER — réagir au refus, pas sonder.** Le site sonde
+  `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
+  sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
+  temps en arrière-plan. Or la passerelle répond déjà **503 `MAINTENANCE` + `Retry-After`** sur
+  les écritures, et *un refus métier porte un `details.code` qui parvient au client* (A146) : le
+  mobile le **reçoit à chaque tentative** et ne le lit nulle part (zéro occurrence de
+  `MAINTENANCE` dans `apps/mobile`). La forme native est donc de **traduire ce refus quand il
+  arrive**. Lire `/maintenance` pour **prévenir avant** une maintenance planifiée est un choix de
+  produit, pas une exigence de parité.
+- R32.6 ➖ **MON CONSTAT ÉTAIT FAUX, et je le corrige ici.** J'avais écrit que l'app « collecte un
+  consentement qu'elle n'utilise pas » — *« une question posée pour rien »*. **C'est faux** :
+  `analytics-sink.ts` du notification-service filtre les destinataires sur `analyticsOptIn: true`
+  avant toute capture, **quel que soit le front**. Le consentement d'un membre mobile est donc
+  honoré pour tous les événements serveur.
+  Ce qui reste est autre chose, et bien plus discutable : le site mesure son **entonnoir côté
+  client** (`posthog-js`, importé dynamiquement **après** l'acceptation), le mobile non. Et sur un
+  natif on ne peut pas « ne pas embarquer » un SDK tiers selon la réponse : il est dans le bundle
+  pour tout le monde, y compris pour qui refuse. **La divergence est donc défendable**, et ce
+  point devient une **question de produit** — mesurer l'entonnoir natif, ou l'assumer non mesuré —
+  et non un manque de parité. *Je l'avais écrit comme un défaut parce que j'avais comparé deux
+  fronts sans lire le serveur qui les sert.*
+
+### Ce qui manque et qui était DÉJÀ inscrit
+
+- **R24.3 / R24.4 ⛔** — créer et utiliser une clé d'accès (4 chemins `passkeys` côté site).
+  Bloqués par cinq prérequis d'infrastructure, rien à faire côté code.
+- **R21.2** — la page publique de suivi `/track/:token`. Le mobile **crée** le lien
+  (`POST /deals/:id/tracking-link`, même endpoint que le site) mais ne rend pas la page : son
+  propre commentaire dit que *« le parcours natif se termine par va sur le site »*. Arbitrage en
+  attente.
+
+### Équivalent par un autre chemin — AUCUN écart
+
+> *Un chemin différent n'est pas une fonction manquante, et les confondre produit du travail
+> inutile.* Les quatre cas, vérifiés un par un :
+
+| le site appelle | le mobile fait | verdict |
+|---|---|---|
+| `POST /auth/google` | `` POST `/auth/${fournisseur}` `` (Apple / Google / Facebook) | identique |
+| `POST /trips/:id/publish` | `PUT /trips/:id` avec `publish: true` — son commentaire dit « les mêmes appels que le site » | identique |
+| `GET /messages/conversations/:id` | `GET /messages/conversations/by-deal/:id` | même donnée |
+| `GET /auth/me/sudo` (état de la fenêtre) | réagit au refus `SUDO_REQUIRED` au lieu de pré-lire | acceptable, le serveur reste juge |
+
+### Écrans du site qui ne sont PAS du périmètre
+
+`/share` (bouchon, « Share your trip (UI only) ») · `/dev/erreur` et `/bookings/dev-erreur`
+(pannes volontaires de recette, `⏭` en production) · `/become/carrier` et `/become/shipper`
+(redirections) · les six `/dashboard/*/preview` · `/(auth)/refresh` · `/[...rest]` (404).
+
+### R32.7 — UN DÉFAUT DU SITE TROUVÉ EN CHEMIN, et il dure depuis six mois
+
+- R32.7 🟡 **À FAIRE** — **`/carrier/deals/[dealId]/accepted` rend HTTP 500.** Son fichier
+  `page.tsx` fait **0 octet** — le seul fichier vide des deux fronts (balayage fait). Next refuse
+  à l'exécution : *« The default export is not a React Component »*, **mesuré** sur la pile locale.
+  Né le **17/06/2026** d'un commit de squelette (`chore(post-acceptance): scaffold dossiers Phase
+  2 + 3`), et **aucun lien de l'interface n'y mène** — ce qui explique qu'il ait survécu.
+  ⚠️ **`Build des fronts (next)` est VERT** : la construction ne valide pas l'export par défaut
+  d'une page dynamique, seule la requête le fait. *Un contrôle qui construit ne prouve pas qu'une
+  page s'affiche.* Deux issues, à trancher : supprimer la route, ou l'écrire.
+
+### L'autre sens : ce que le mobile a et le site non
+
+> **Mesuré aussi, parce qu'un audit à sens unique prend son référentiel pour la vérité.** Sur les
+> **3** chemins que seul le mobile appelle, **aucun** n'est une fonction absente du site : deux
+> sont les **endpoints explicites** là où le site utilise encore l'**alias de compatibilité**
+> (`DELETE /trips/:id` sans `?hard=true` est, mot pour mot dans le contrôleur, *« alias
+> backward-compat de cancel »*), le troisième est le gabarit social `/auth/${fournisseur}`.
+>
+> **Dette du SITE, nommée ici** : il appelle l'alias là où l'endpoint explicite existe
+> (`POST /trips/:id/cancel`). *Un alias de compatibilité qu'on continue d'appeler devient la
+> route principale par habitude* — et son commentaire d'origine dit qu'il existait pour ne pas
+> casser l'ancien client, pas pour rester.
+>
+> Au niveau des **écrans**, les 26 écrans mobiles sans page jumelle sont tous des **découpages de
+> navigation native** (sélecteurs de ville et de date poussés en modale, étapes du tunnel, écran
+> d'accueil de premier lancement) — vérifiés un par un : charte d'engagement, version du Voyageur
+> dans un litige, appareils connectés, membres bloqués, mes données, bilan, versements ont tous
+> leur équivalent sur le site, dans une page ou une carte.
+
+> **CE QUE CET AUDIT NE DIT PAS, et il faut le lire avant de s'en servir.** Il compare ce que
+> chaque front sait **appeler**, pas ce qu'il sait **montrer** : deux fronts qui appellent le même
+> endpoint peuvent en afficher deux choses différentes (c'est exactement ce que D99 → D102 ont
+> corrigé quatre fois de suite). *La parité des contrats est une condition nécessaire, jamais
+> suffisante* — le reste se voit en recette, et c'est à cela que sert le tableau 🔵.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
