@@ -19590,10 +19590,11 @@ points de rendez-vous** — donc pas publiable. Sur le téléphone, le geste n'e
 
 ## Dette nommée
 
-**Les données de recette ne peuvent pas montrer ce lot.** `seed-deals.ts` écrit `departureAt` mais
-pas `departureDateLocal`, dont dépend le classement en sections : les trois trajets du Voyageur de
-seed — **dont deux déjà partis** — sont rangés « En ligne », sur le site comme sur le téléphone. La
-correction de D238 est dans le même cas.
+⛔ **CE PARAGRAPHE ÉTAIT FAUX — corrigé par R35 / D295, conservé pour la trace.** J'avais écrit que
+« les données de recette ne peuvent pas montrer ce lot ». Vrai : `seed-deals.ts` écrit `departureAt`
+et pas `departureDateLocal`. Faux : la conclusion. Le jour local est **dérivé au bord de la
+lecture** (ANO-WEB-41), donc les trajets de seed déjà partis arrivent bien dans « Passés », là où
+« Republier » s'affiche. **La recette est jouable telle quelle.**
 
 ## Essais d'acceptation
 
