@@ -1530,7 +1530,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   **modifie un trajet publié directement**, sans repasser par le brouillon. *Le mobile offre le
   geste réversible et se passe du destructeur ; c'est le site qui propose une remise à zéro là où
   une pause suffit.*
-- R32.3 🔵 **LIVRÉ (D292) — MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
+- R32.3 🔵 **LIVRÉ (D292, #646) — MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
   `DELETE /trips/:id/documents/:docId` et `DELETE /uploads/imagekit/:fileId` existent, le site les
   offre, le mobile sait **déposer** et jamais **retirer**. Un billet d'avion porte un nom, un
   numéro, un trajet : **c'est une pièce personnelle**, et ne pas pouvoir la retirer n'est pas un
@@ -1573,7 +1573,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Android | 🔵 livré, **non vu en recette** |
 > | Web | ✅ l'offrait déjà |
 > | Backend | ✅ rien à faire : la route, l'idempotence et la synthèse du badge existaient |
-> | PR | 🟡 **ouverte** |
+> | PR | 🟡 **#646 ouverte** |
 > | Tests | ✅ 36 fiches + 13 contre-essais · typecheck 11/11 · i18n miroir parfait |
 > | Reste à faire | la **recette** : « Mes trajets » → un trajet avec un billet → « Retirer », et vérifier que l'avertissement nomme le badge quand c'est le dernier vérifié |
 >
