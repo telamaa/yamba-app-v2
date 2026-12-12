@@ -2818,6 +2818,53 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > le total réel était **1 401**. *Un total qu'on calcule n'est pas un total qu'on mesure* — deuxième
 > fois dans la série.
 
+- R38.7 🔵 **LA NOTATION AU PLANCHER (D310) — et la forme du défaut est nouvelle.**
+  18 littéraux, dont **17 à lire**. Mais **cinq** sont des conditionnelles
+  `compact ? "text-[10px]" : "text-[11px]"` : **deux tailles, toutes deux sous le plancher**. *Une
+  variante compacte qui ne fait que rapetisser un texte déjà trop petit n'est pas une variante,
+  c'est une dette dupliquée.*
+> **ET LA DIFFÉRENCE AVEC L'EXCEPTION DE D302 EST TOUTE LA DÉCISION** : le libellé du `DealStepper`
+> est resté à 10 px parce qu'une **mesure** le justifiait (cinq étapes sur 328 px, « Versement » qui
+> débordait une boîte de 56 px). **Ici, aucune contrainte n'est nommée.** *Une exception se justifie
+> par une mesure ; sans mesure, ce n'est pas une exception, c'est une habitude.*
+>
+> **ET CE LOT HONORE UNE ÉCHÉANCE QU'IL S'ÉTAIT DONNÉE** : D305 avait laissé deux en-têtes de la
+> notation en exception nommée, avec sa date — « elle se prend quand la surface de la notation passe
+> au plancher (R38.7) ». C'est maintenant : les deux rejoignent le domicile, et **leur graisse
+> change** (`font-semibold` → `font-medium`). *Une exception datée qu'on ne reprend pas à sa date
+> devient une exception permanente.*
+>
+> **ET ELLE PAIE LES DEUX PREMIÈRES DES 204 TAILLES À LA DEMI-UNITÉ** (`10,5` / `11,5` px dans
+> `RatingCriteria`) — la dette nommée par D304.
+>
+> **FAIT (PR #665)** — **17 littéraux remontés**, **1 pastille gardée**, **7 conditionnelles
+> vidées de leur taille**. La surface passe de **18 à 1**.
+>
+> **CE QUE CES TEXTES DISAIENT**, mesuré dans Chrome à 390 px avant le lot : « Deal terminé » et
+> « Ton retour aide la communauté » à 11 px, « POINTS SPÉCIFIQUES » et « COMMENTAIRE » à 10 px,
+> « Optionnel · max 280 » à 10 px, et **les trois questions de notation à 10,5 px** — le contenu
+> déclaré, la réponse de l'autre, sa ponctualité. *Ce qu'il faut lire pour juger quelqu'un.*
+>
+> | écran | @390 | @1440 |
+> |---|---|---|
+> | noter un deal terminé | 12 → **1** | 11 → **2** |
+>
+> Le « 1 » est « BETA » ; le second restant à 1440 est la pastille « Terminé ». **Zéro débordement,
+> zéro troncature.**
+>
+> **ET LES DEUX EXCEPTIONS DE D305 SONT REPRISES À LEUR DATE** : les en-têtes rejoignent le domicile
+> (8 appelants), leur graisse change, **la liste d'exceptions est vide**. *Une exception dont la
+> raison porte une échéance se referme toute seule ; une exception dont la raison est un coût est une
+> dette déguisée.*
+>
+> **ET DEUX FOIS MES GARDES ÉTAIENT TROP LARGES** : ma fiche interdisait TOUTE taille conditionnelle
+> (rouge sur `compact ? 15 : 16`, une escalade légitime), et ma garde de mesure a rejeté un écran de
+> notation **déjà faite** (7 textes). **Troisième fois** que je repose un seuil après l'avoir
+> remplacé par un témoin — *une leçon écrite n'est pas une leçon apprise ; ce qui empêche la
+> répétition, c'est la structure.*
+>
+> **Site : 92 → 75** littéraux, dans **48 → 44** fichiers. **Aucune règle métier touchée.**
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

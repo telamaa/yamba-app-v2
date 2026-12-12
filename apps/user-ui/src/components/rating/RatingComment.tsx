@@ -31,9 +31,11 @@ export default function RatingComment({
   const isWarning = count >= WARNING_THRESHOLD;
 
   const counterClass =
-    "mt-1.5 text-right " +
-    (compact ? "text-[10px]" : "text-[11px]") +
-    " " +
+    // **R38.7 / D310 — la taille EST SORTIE de la conditionnelle.** Elle valait
+    // `compact ? 10 : 11` : deux tailles toutes deux sous le plancher, donc rien
+    // à décider. *Sans mesure qui la justifie, une taille plus petite n'est pas
+    // une variante, c'est une habitude.*
+    "mt-1.5 text-right text-xs " +
     (isWarning
       ? "font-medium text-amber-700 dark:text-amber-400"
       : "text-slate-500 dark:text-slate-400");
@@ -43,16 +45,14 @@ export default function RatingComment({
       <div className="mb-2 flex items-baseline justify-between">
         <h3
           className={
-            "font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 " +
-            (compact ? "text-[10px]" : "text-[11px]")
+            "font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-xs"
           }
         >
           {compact ? t("comment.labelShort") : t("comment.label")}
         </h3>
         <span
           className={
-            "text-slate-500 dark:text-slate-400 " +
-            (compact ? "text-[10px]" : "text-[11px]")
+            "text-slate-500 dark:text-slate-400 text-xs"
           }
         >
           {compact

@@ -6,9 +6,38 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (41)** — **tout est fusionné jusqu'à #663** (`4e0e30ae`,
-D248 → **D308** + **A228**). **UNE PR attend ta fusion** : **#664** (R39.5, **D309** — l'arbitrage
-que je croyais à rendre était déjà rendu, sur l'autre front).
+**Dernière mise à jour : 12/12/2026 (42)** — **tout est fusionné jusqu'à #664** (`992234da`,
+D248 → **D309** + **A228**). **UNE PR attend ta fusion** : **#665** (R38.7, **D310** — la notation
+au plancher, et une variante compacte qui ne décidait rien).
+
+> **R38.7 : LES TROIS QUESTIONS QU'ON DOIT LIRE POUR NOTER QUELQU'UN ÉTAIENT À 10,5 px.** Mesuré dans
+> Chrome avant le lot : « Le contenu déclaré correspond… », « Est-ce que João a répondu… », « Est-ce
+> que João était à l'heure… ». Plus « POINTS SPÉCIFIQUES » et « COMMENTAIRE » à 10 px, et
+> « Optionnel · max 280 » à 10 px.
+>
+> **ET LA FORME DU DÉFAUT EST NOUVELLE** : **sept** des 18 littéraux étaient des conditionnelles
+> `compact ? "text-[10px]" : "text-[11px]"` — **deux tailles, toutes deux sous le plancher**. La
+> variante compacte avait été construite en rétrécissant un texte déjà trop petit. *Une variante
+> compacte qui ne fait que rapetisser un texte déjà trop petit n'est pas une variante, c'est une
+> dette dupliquée* — et **la taille sort de la conditionnelle**, elle n'y décidait rien.
+>
+> **LA DIFFÉRENCE AVEC L'EXCEPTION DE D302 EST TOUTE LA DÉCISION** : le libellé du `DealStepper` est
+> resté à 10 px parce qu'une **mesure** le justifiait (5 étapes sur 328 px, « Versement » qui
+> débordait 56 px). Ici, aucune contrainte n'est nommée. *Une exception se justifie par une mesure ;
+> sans mesure, ce n'est pas une exception, c'est une habitude.*
+>
+> **MESURÉ** : **12 → 1** texte sous 12 px à 390 px, **11 → 2** à 1440 (BETA, plus la pastille
+> « Terminé »). Zéro débordement, zéro troncature.
+>
+> **ET LES DEUX EXCEPTIONS DE D305 SONT REPRISES À LEUR DATE** — les en-têtes de la notation
+> rejoignent le domicile (8 appelants) et **leur graisse change**, comme annoncé. **La liste
+> d'exceptions est vide.** *Une exception dont la raison porte une échéance se referme toute seule.*
+>
+> **ET DEUX FOIS MES GARDES ÉTAIENT TROP LARGES** : ma fiche interdisait toute taille conditionnelle,
+> et ma garde de mesure a rejeté un écran légitimement sobre. **Troisième fois** que je repose un
+> seuil après l'avoir remplacé par un témoin.
+>
+> **Site : 92 → 75** littéraux, dans **48 → 44** fichiers. **Aucune règle métier touchée.**
 
 > **R39.5 : J'AVAIS ANNONCÉ UN ARBITRAGE DE DESIGN. IL ÉTAIT DÉJÀ RENDU.** D306 renvoyait les 16
 > occurrences sémantiques à `ton-du-statut.ts` « dont l'arbitrage est un autre lot » : ce module

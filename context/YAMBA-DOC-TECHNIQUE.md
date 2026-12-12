@@ -49627,3 +49627,97 @@ section R39.3.
 | fiches | user-ui **1 401 → 1 404** · mobile **4 365 → 4 371** |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert** — et le ④ a révélé un trou |
 | règles métier touchées | **aucune**, et le MOT du statut reste (WCAG 1.4.1) |
+
+---
+
+# R38.7 / D310 — La notation au plancher, et une variante compacte qui ne décidait rien
+
+> PR **#665** · branche `fix/r38-7-la-notation-au-plancher` · 12/12/2026
+> Registre : **D310** (gravée AVANT le code, `bcbf1b47`).
+
+## La forme du défaut est nouvelle dans cette série
+
+18 littéraux dans 5 fichiers, dont **17 à lire**. Mais ils ne sont pas dispersés : **sept** sont des
+conditionnelles
+
+```tsx
+(compact ? "text-[10px]" : "text-[11px]")      // ×5
+(compact ? "text-[11px]" : "text-[12px]")      // ×2 — une seule branche descend
+(compact ? "text-[10.5px]" : "text-[11.5px]")  // la demi-unité de D304
+```
+
+**Deux tailles, toutes deux sous le plancher.** La variante compacte a été construite en
+rétrécissant un texte qui était déjà trop petit.
+
+> *Une variante compacte qui ne fait que rapetisser un texte déjà trop petit n'est pas une variante,
+> c'est une dette dupliquée.*
+
+## Et la différence avec l'exception de D302 est toute la décision
+
+Le libellé du `DealStepper` est resté à 10 px parce qu'une **mesure** le justifiait : cinq étapes sur
+les 328 px d'une carte, « Versement » qui débordait une boîte de 56 px. **Ici, aucune contrainte
+n'est nommée** — rien ne dit pourquoi le compact serait plus petit.
+
+> *Une exception se justifie par une mesure ; sans mesure, ce n'est pas une exception, c'est une
+> habitude.*
+
+La taille **sort donc de la conditionnelle** : elle n'y décidait rien. Les cinq conditionnelles qui
+restent dans la surface escaladent **au-dessus** du plancher (15/16, 13/14, 12/13 px) — ce sont des
+choix légitimes, et la fiche les accepte.
+
+## Ce que ces textes disaient
+
+Mesuré dans Chrome **avant**, à 390 px :
+
+```
+11px   « Deal terminé »            11px   « Ton retour aide la communauté »
+10px   « POINTS SPÉCIFIQUES »      10px   « COMMENTAIRE »   10px « Optionnel · max 280 »
+10,5px « Le contenu déclaré correspond… »
+10,5px « Est-ce que João a répondu… »
+10,5px « Est-ce que João était à l'heure… »
+```
+
+**Les trois questions de notation — ce qu'il faut lire pour juger quelqu'un — étaient à 10,5 px.**
+
+| écran | @390 | @1440 |
+|---|---|---|
+| noter un deal terminé | 12 → **1** | 11 → **2** |
+
+Le « 1 » est « BETA » ; le second restant à 1440 est la pastille « Terminé » (fond émeraude, 11 px,
+au-dessus de son plancher). **Zéro débordement, zéro troncature.**
+
+## Et ce lot honore une échéance qu'il s'était donnée
+
+D305 avait laissé **deux exceptions nommées** — les en-têtes de `RatingBlocks` et `RatingStatusCard`,
+en `font-semibold` — avec leur raison **et leur date** : *« elle se prend quand la surface de la
+notation passe au plancher (R38.7) »*. Les deux ont rejoint le domicile
+`lib/layout/titre-de-section.ts` (ils sont **8 appelants** désormais), et **leur graisse a changé** :
+c'est le changement visible, nommé à l'avance.
+
+> *Une exception datée qu'on ne reprend pas à sa date devient une exception permanente* — et c'est la
+> fiche exigeant que toute exception porte encore son objet qui a obligé à la reprendre. **La liste
+> est vide.**
+
+## Et deux fois mes propres gardes étaient trop larges
+
+1. **Ma fiche interdisait TOUTE taille conditionnelle.** Elle a rougi sur `compact ? 15 : 16` — une
+   escalade légitime. Elle ne vise maintenant que les conditionnelles dont **une branche tombe sous
+   le plancher**. *Mon premier jet interdisait les deux, et il a rougi sur un code juste.*
+2. **Ma garde de mesure a rejeté un écran valide** : `feuilles > 8` sur un écran de notation **déjà
+   faite** (7 textes). **Troisième fois dans cette série** que je repose un seuil après l'avoir
+   remplacé par un témoin. *Le témoin dit QUEL écran ; le compte dit seulement qu'on a mesuré, et sa
+   valeur juste est « non nul ».*
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux traités | **17** → `text-xs`, **1 pastille** gardée |
+| conditionnelles vidées de leur taille | **7** |
+| demi-unités payées | **2** sur les 204 nommées par D304 |
+| exceptions de D305 reprises à leur date | **2** — la liste est vide |
+| la surface | **18 → 1** |
+| le site | **92 → 75**, dans **48 → 44** fichiers |
+| fiches | user-ui **1 404 → 1 406** (85 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

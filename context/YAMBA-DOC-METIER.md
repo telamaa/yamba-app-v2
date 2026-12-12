@@ -20389,3 +20389,47 @@ Session de l'Expéditrice, « mes envois » : « Expirée » et « Annulée » �
 | 5 | la même pastille **sur le téléphone** | **même ton, même cran** — les deux tables sont miroir |
 | 6 | thème sombre, les deux fronts | **inchangé**, et mesuré par fiche |
 | 7 | huit écrans du site, 390 et 1440 px | **zéro** élément sous AA |
+
+---
+
+# R38.7 / D310 — Les questions qu'on doit lire pour noter quelqu'un se lisent
+
+> PR **#665** · 12/12/2026 · registre **D310**
+
+## Le besoin
+
+Noter l'autre partie, c'est répondre à trois questions précises : le contenu déclaré
+correspondait-il, l'autre a-t-il répondu, était-il à l'heure. **Ces trois questions étaient écrites
+à 10,5 px** sur téléphone, sous un titre à 10 px, au-dessus d'un champ de commentaire dont la limite
+(« Optionnel · max 280 ») était aussi à 10 px.
+
+## Les règles
+
+- **RG-310.1** — Tout texte de l'écran de notation est au **plancher (12 px)** : les trois questions,
+  les titres de section, la limite du commentaire, le compteur de caractères, le rappel du deal.
+- **RG-310.2** — **Une variante « compacte » ne descend pas sous le plancher.** Si une place manque,
+  elle se **mesure** et l'exception se nomme (D302) ; sans mesure, les deux variantes sont au
+  plancher et la taille quitte la conditionnelle.
+- **RG-310.3** — Une escalade conditionnelle qui reste **au-dessus** du plancher (13 → 15 px) est un
+  choix légitime, et rien ne l'interdit.
+- **RG-310.4** — **Aucune règle métier ne change** : ni les critères, ni le plafond de 280
+  caractères, ni la fenêtre de notation, ni la couleur des étoiles.
+
+## Ce qui ne change pas
+
+Les trois critères, leur ordre, leur formulation ; les cinq étoiles et leur couleur (corrigée par
+D309) ; la pastille d'état du deal ; le plafond du commentaire.
+
+Deux en-têtes **changent de graisse** (`font-semibold` → `font-medium`) : c'était l'échéance écrite
+dans l'exception de D305, et c'est le seul changement visible au-delà de la taille.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir la notation d'un deal terminé, sur téléphone | **1** texte sous 12 px, et c'est « BETA » (12 avant) |
+| 2 | les trois questions de notation | elles se **lisent** (10,5 → 12 px) |
+| 3 | « Optionnel · max 280 » et le compteur | lisibles |
+| 4 | la pastille « Terminé » | **inchangée** (11 px, fond émeraude) |
+| 5 | les deux largeurs | **aucun débordement, aucune troncature** |
+| 6 | noter, commenter, publier | **comportement identique** |

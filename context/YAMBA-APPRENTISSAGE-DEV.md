@@ -48059,3 +48059,89 @@ comme « 11 littéraux »).
 - **D133** pour le miroir des tons entre les deux fronts, **D213** pour la couleur de la notation.
 - **D306 → D309** : la série du contraste, qui finit avec **zéro** élément sous AA sur huit écrans et
   **zéro** couleur de base fautive dans le code.
+
+---
+
+# Chapitre R38.7 / D310 — Une variante qui ne décide rien, et une exception qui arrive à sa date
+
+> Lot : la notation au plancher · 12/12/2026 · `fix/r38-7-la-notation-au-plancher`
+
+## 1. Reconnaître une fausse variante
+
+```tsx
+(compact ? "text-[10px]" : "text-[11px]")
+```
+
+Les deux branches sont sous le plancher. **La conditionnelle existe, mais elle ne décide rien** : elle
+choisit entre deux valeurs également fautives. Sept occurrences de cette forme dans une seule
+surface.
+
+**Technique de lecture** : devant une conditionnelle, demander *« que se passe-t-il si les deux
+branches sont fausses ? »* — la réponse n'est pas « il faut corriger la bonne », c'est « il faut
+supprimer la conditionnelle ». La taille sort, le ternaire garde ce qui varie vraiment (ici : les
+marges et les couleurs d'état).
+
+## 2. La mesure est ce qui sépare une exception d'une habitude
+
+Deux lots, deux textes à 10 px, deux verdicts opposés :
+
+| | D302, `DealStepper` | D310, la notation |
+|---|---|---|
+| la contrainte | **mesurée** : 5 étapes sur 328 px, « Versement » débordait 56 px | **aucune** |
+| le verdict | exception **nommée**, bornée à la variante compacte | les deux branches au plancher |
+
+> *Une exception se justifie par une mesure ; sans mesure, ce n'est pas une exception, c'est une
+> habitude.*
+
+C'est ce qui rend la série cohérente : le plancher n'est pas un dogme, c'est un défaut par défaut —
+et on en sort **avec un chiffre**.
+
+## 3. Une exception datée arrive à sa date, et c'est une fiche qui le rappelle
+
+D305 avait écrit :
+
+```ts
+"components/rating/RatingBlocks.tsx":
+  "même motif en font-semibold : un troisième variant, dont l'unification change l'apparence — lot de la notation",
+```
+
+…et la fiche exigeait que **chaque exception porte encore son objet**. Quand la surface de la
+notation est passée au plancher, l'exception n'avait plus de raison : la liste s'est vidée.
+
+**Ce qui fait tenir ce mécanisme** : la raison écrite n'est pas un coût (« ce serait long »), c'est
+une **propriété datée** (« cette décision se prend avec cette surface »). *Une exception dont la
+raison est un coût est une dette déguisée* (D109) ; une exception dont la raison porte une échéance
+se referme toute seule.
+
+## 4. Deux fois mes gardes étaient trop larges — et les deux fois un contre-essai l'a dit
+
+**(a)** Ma fiche interdisait *toute* taille conditionnelle :
+
+```ts
+expect(/compact\s*\?\s*"text-\[/.test(net)).toBe(false);   // rouge sur `compact ? 15 : 16`
+```
+
+Elle ne vise maintenant que les branches **sous le plancher** — la règle, pas sa forme.
+
+**(b)** Ma garde de mesure navigateur a rejeté un écran valide (`feuilles > 8` sur une notation déjà
+faite, 7 textes). **Troisième fois dans cette série** que je repose un seuil après l'avoir remplacé
+par un témoin : R37 l'avait appris, D305 l'a repayé, et le voilà.
+
+> *Le témoin dit QUEL écran ; le compte dit seulement qu'on a mesuré, et sa valeur juste est « non
+> nul », jamais un nombre choisi.*
+
+Il y a là une leçon sur la mémoire : **une leçon écrite n'est pas une leçon apprise ; ce qui empêche
+la répétition, c'est la structure** (D105). Un seuil est si facile à écrire qu'il revient tant qu'une
+fiche ne l'interdit pas.
+
+## 5. Et le lot paie ses deux premières demi-unités
+
+`compact ? "text-[10.5px]" : "text-[11.5px]"` — deux des **204** tailles à la demi-unité nommées par
+D304. *Une taille à la demi-unité n'a pas été choisie, elle a été ajustée pour faire tenir quelque
+chose* ; ici elle ne faisait rien tenir, elle rapetissait.
+
+## Pour aller plus loin
+
+- **D298** pour le plancher, **D302** pour l'exception mesurée qui sert de contre-exemple ici,
+  **D305** pour le domicile de l'en-tête et l'exception datée.
+- **D304** pour la dette des demi-unités, dont ce lot entame le remboursement.
