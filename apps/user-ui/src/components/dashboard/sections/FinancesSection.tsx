@@ -26,6 +26,7 @@ import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { isSudoRequired } from "@/services/account.api";
 import { PaymentRow, PayoutRow, formatCents } from "@/components/dashboard/finances/WalletRows";
 
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 type FinancesTab = "payments" | "wallet";
 
 export default function FinancesSection({ copy }: { copy: DashboardCopy }) {
@@ -109,7 +110,8 @@ function WalletTab({ data, isCarrier, locale, sudoCopy, onBecomeCarrierAction }:
       window.open(res.data.url, "_blank", "noopener,noreferrer");
     } catch (e) {
       if (isSudoRequired(e)) setStripeGate(true);
-      else if ((e as { response?: { data?: { details?: { code?: string } } } })?.response?.data?.details?.code === "STRIPE_ACCOUNT_MISSING") toast.info(t("stripeMissing"));
+      // R30.6 (D297) — un seul lecteur de refus pour tout le site.
+      else if (lireLeCodeDErreur(e) === "STRIPE_ACCOUNT_MISSING") toast.info(t("stripeMissing"));
       else toast.error(t("stripeError"));
     } finally {
       setOpening(false);

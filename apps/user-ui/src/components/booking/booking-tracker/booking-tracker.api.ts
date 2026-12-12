@@ -16,6 +16,7 @@
  */
 
 import apiClient from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { MAX_CODE_REGENERATIONS, type Booking } from "./booking-tracker.types";
 import { toBooking, type ShipperBookingViewDto } from "./booking-tracker.adapter";
 
@@ -73,7 +74,10 @@ function toBookingApiError(e: unknown): BookingApiError {
     response?: { status?: number; data?: { message?: string; details?: Record<string, unknown> } };
   };
   const status = err.response?.status ?? 0;
-  const detailCode = err.response?.data?.details?.code;
+  // R30.6 (D297) — le code vient du lecteur partagé : il lit `details.code` ET le
+  // `code` de premier niveau que la dette D-5 y recopie. *Lire une seule des deux,
+  // c'est dépendre d'un détail d'implémentation du serveur.*
+  const detailCode = lireLeCodeDErreur(e);
   const code: BookingApiErrorCode =
     detailCode === "CODE_REGENERATION_LIMIT" ||
     detailCode === "TRANSITION_NOT_ALLOWED" ||

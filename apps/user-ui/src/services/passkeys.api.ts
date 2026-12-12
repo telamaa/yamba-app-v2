@@ -14,6 +14,7 @@ import { startAuthentication, startRegistration, WebAuthnError } from "@simplewe
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 
 import apiClient from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { authApi, type LoginResponse } from "@/services/auth.api";
 
 /** La projection que le serveur rend — six champs, jamais la clé publique. */
@@ -34,7 +35,11 @@ export type Passkey = {
  * téléphone lisait le code, et rien ne gardait la bonne version).
  */
 export function codeDuServeur(e: unknown): unknown {
-  return (e as { response?: { data?: { details?: { code?: unknown } } } })?.response?.data?.details?.code;
+  // R30.6 (D297) — le déballage était écrit ici, donc aveugle au `code` que la
+  // dette D-5 recopie au premier niveau. Le lecteur partagé lit les deux, et il
+  // rend `null` quand il n'y a rien : on garde `undefined`, la valeur que les
+  // appelants de cette fonction comparent depuis toujours.
+  return lireLeCodeDErreur(e) ?? undefined;
 }
 
 /** Le code du NAVIGATEUR, porté par `WebAuthnError.code`. */

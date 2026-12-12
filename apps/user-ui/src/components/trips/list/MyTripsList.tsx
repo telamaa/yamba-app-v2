@@ -53,6 +53,7 @@ import { countryName } from "@/lib/country-name";
 import { libelleVilleEtPays } from "@/lib/ville-et-pays";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
+import { detailDuRefus, lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 /**
  * Mes trajets — vue réelle (trip-service + deal-service), identité
  * visuelle "Mes envois" : bande « À traiter » trans-trajets (A44 :
@@ -484,11 +485,15 @@ export default function MyTripsList() {
         onSuccess: () => ok(t("toasts.cancelled")),
         // D72 — un trajet ne s'annule pas tant qu'un deal est vivant : on dit pourquoi.
         onError: (err: unknown) => {
-          const details = (err as { response?: { data?: { details?: { code?: string; activeDeals?: number } } } })?.response?.data?.details;
-          if (details?.code === "TRIP_HAS_ACTIVE_DEALS") {
+          // R30.6 (D297) — le CODE par `lireLeCodeDErreur` (les deux places), et le
+          // DÉTAIL par `detailDuRefus`, qui ne lit QUE `details` : `activeDeals` n'est
+          // pas recopié au premier niveau, et l'y chercher ferait croire qu'il y est.
+          const code = lireLeCodeDErreur(err);
+          const actifs = detailDuRefus(err, "activeDeals");
+          if (code === "TRIP_HAS_ACTIVE_DEALS") {
             // Recette 01-WEB chapitre 7 (regard d'expert, WEB-NRG-9) : le refus disait où aller sans y mener.
             const tripId = modal.trip.id;
-            toast.error(t("toasts.cancelBlocked", { count: details.activeDeals ?? 1 }), {
+            toast.error(t("toasts.cancelBlocked", { count: typeof actifs === "number" ? actifs : 1 }), {
               ...toastOpts,
               action: { label: t("toasts.cancelBlockedCta"), onClick: () => router.push(`/dashboard/trips/${tripId}`) },
             });

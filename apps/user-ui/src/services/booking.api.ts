@@ -13,6 +13,7 @@
  */
 
 import axiosInstance from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { computeTotal, parseWeight, recipientPhoneE164 } from "@/components/booking/booking.config";
 import type {
   BookingApiErrorCode,
@@ -45,11 +46,24 @@ export class BookingApiError extends Error {
   }
 }
 
+/**
+ * **R30.6 (D297) — LE CODE SE LIT PAR LE LECTEUR PARTAGÉ.**
+ *
+ * Cette fonction déballait `response.data.details.code` elle-même, donc elle ne
+ * voyait que l'UNE des deux places où le serveur écrit le code : la dette D-5
+ * recopie le même code au premier niveau pour les clients historiques, et *lire
+ * une seule des deux, c'est dépendre d'un détail d'implémentation du serveur.*
+ * `lireLeCodeDErreur` est un **surensemble** de ce qui était lu ici.
+ *
+ * Le reste du `details` continue de passer au composant en bloc, parce que
+ * `BookingApiError` l'expose depuis toujours.
+ */
 function toBookingError(e: unknown): BookingApiError {
   const err = e as { response?: { status?: number; data?: { message?: string; details?: Record<string, unknown> } } };
   const status = err.response?.status ?? 0;
   const details = err.response?.data?.details ?? {};
-  const code = (typeof details.code === "string" ? details.code : status === 401 ? "UNAUTHENTICATED" : "GENERIC") as BookingApiErrorCode;
+  const duServeur = lireLeCodeDErreur(e);
+  const code = (duServeur ?? (status === 401 ? "UNAUTHENTICATED" : "GENERIC")) as BookingApiErrorCode;
   return new BookingApiError(code, status, err.response?.data?.message ?? "Booking request failed", details);
 }
 

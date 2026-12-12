@@ -19752,3 +19752,46 @@ décider.
 |---|---|---|
 | 4 | demander `/fr/accueil-v2` et lire son en-tête | `robots: noindex, nofollow` |
 | 5 | demander `/fr` et lire son en-tête | **aucune** directive `robots` : la porte reste trouvable |
+
+# D297 — Un refus de l'API se lit d'une seule façon (R30.6) — 12/12/2026
+
+## Le besoin
+
+Quand la plateforme refuse quelque chose, elle en dit la raison par un **code**. Le site traduisait
+ce code en phrase par un module unique — mais **dix-huit fichiers allaient le chercher eux-mêmes**,
+chacun à sa façon, et neuf d'entre eux ne regardaient qu'une des deux places où le serveur l'écrit.
+
+Rien n'était cassé aujourd'hui. Ce qui était en jeu : le jour où le serveur écrit un code
+**ailleurs**, neuf écrans deviennent muets en silence.
+
+## Les règles
+
+- **RG-R30-6-1** — Le **code** d'un refus se lit par **un seul lecteur**, qui connaît les deux places
+  où le serveur l'écrit. Aucun écran ne déballe la réponse lui-même.
+- **RG-R30-6-2** — Le **contexte** d'un refus (un délai, un nombre, une liste) se lit par un second
+  lecteur, qui ne regarde **que** la place où le serveur l'écrit : le laisser chercher ailleurs
+  ferait croire que le serveur l'y met.
+- **RG-R30-6-3** — Un écran qui ne peut pas encore passer au lecteur unique **figure dans un
+  recensement, avec sa raison**. La raison se vérifie : elle est écrite, et elle reste vraie.
+
+## Ce qui ne change pas
+
+- la phrase affichée pour chaque refus déjà traduit ;
+- le comportement des **sept** écrans qui restent recensés ;
+- **aucune règle métier, aucun contrat, aucune ligne de serveur.**
+
+## Dette nommée
+
+Sept écrans lisent encore le code eux-mêmes, parce qu'ils lisent **en même temps** le *type* du refus
+— qui est ce qui choisit la phrase. Les convertir demanderait de faire sortir la règle de chaque
+écran : un lot chacun. Le recensement passe de **dix-huit à neuf**, et un **dixième** rougit.
+
+## Essais d'acceptation
+
+| | situation | attendu |
+|---|---|---|
+| 1 | un refus dont le code est à la place de référence | l'écran dit la bonne phrase (inchangé) |
+| 2 | un refus dont le code est à l'**autre** place, seule | l'écran dit **aussi** la bonne phrase (nouveau) |
+| 3 | un refus sans code | la phrase **générique de l'écran**, jamais l'anglais du serveur |
+| 4 | un refus de réservation refusé avec un nombre (« une réservation est en cours ») | le **nombre** arrive encore à l'écran |
+| 5 | ajouter un dixième écran qui lit le code à la main | le contrôle **refuse** |

@@ -6,9 +6,32 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (28)** — **tout est fusionné jusqu'à #650** (`d4bd1135`,
-D248 → **D295** + **A228**) : **l'audit R32 est CLOS** et l'outil d'attente de la CI est versionné.
-**UNE PR attend ta fusion** : **#651** (R33.9, D296 — l'arbitrage de l'accueil, daté et chiffré).
+**Dernière mise à jour : 12/12/2026 (29)** — **tout est fusionné jusqu'à #651** (`0c2f7950`,
+D248 → **D296** + **A228**) : **l'audit R32 est CLOS**, l'outil d'attente de la CI est versionné, et
+l'arbitrage de l'accueil est daté. **UNE PR attend ta fusion** : **#652** (R30.6, D297 — un seul
+lecteur de refus : dix-huit deviennent neuf).
+
+> **R30.6 : « DIX-HUIT LECTEURS À LA MAIN » DÉCRIVAIT UNE FORME, PAS UN TORT.** Recompté : 26 accès
+> dans 18 fichiers, et **quatre familles** — **9** déballent la réponse axios eux-mêmes (convertis),
+> **7** lisent `.code` sur un objet déjà typé **et** branchent sur `details.type` (gardés, raison
+> écrite), **1** est la couche axios elle-même, **1 est un faux positif** (`auth-error-codes.ts` lit
+> son propre paramètre typé). *Convertir dix-huit choses qui n'en sont pas une seule installerait
+> dix-huit occasions de se tromper.*
+>
+> **Et le défaut n'était pas celui que j'attendais** : balayé dans la passerelle et les middlewares,
+> **zéro** réponse à la main porte un `code` sans `details`. Ce n'est donc pas un défaut vivant,
+> c'est une convention qui dépend d'un détail d'implémentation du serveur — écrit comme tel, parce
+> qu'*une dette qui n'a pas encore coûté se rembourse quand même, mais on écrit qu'elle n'a pas
+> encore coûté.*
+>
+> **CE QUE LE LOT A TROUVÉ EN PASSANT, ET QUI VAUT LE LOT** : `tsconfig.spec.json` du site
+> n'incluait **pas** `src/types/axios.d.ts`, l'augmentation qui ajoute `requireAuth` à axios. Sans
+> conséquence tant qu'aucune fiche ne tirait `lib/api-client.ts` — ma première fiche à importer une
+> couche API a révélé **81 erreurs** invisibles jusque-là. *Un programme de vérification qui ne voit
+> pas les mêmes déclarations que l'application ne vérifie pas la même chose qu'elle.*
+>
+> **Recensement : 18 → 9**, chacun avec sa raison vérifiée (longueur, fichier existant, fichier
+> non converti). Un **dixième** rougit.
 
 > ⚠️ **L'OUTIL QUI VÉRIFIAIT « CI OK » MENTAIT, ET LE DÉFAUT N'ÉTAIT PAS CELUI QUE JE CROYAIS.**
 > Il comptait `len(noms & requis)` — **la PRÉSENCE d'un nom**, jamais son résultat — et affichait
@@ -197,8 +220,8 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **d4bd1135** — D248 → **D295** + **A228** (#650) |
-| PR ouvertes | **1** : **#651** (R33.9, D296 — l'arbitrage de l'accueil : garder les deux, daté et chiffré) |
+| `dev` | **0c2f7950** — D248 → **D296** + **A228** (#651) |
+| PR ouvertes | **1** : **#652** (R30.6, D297 — un seul lecteur de refus : 18 lecteurs à la main deviennent 9) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |

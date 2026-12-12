@@ -5,6 +5,7 @@
  * reflète le contexte servi et affiche les refus traduits.
  */
 import apiClient from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import type { RatingContext, SubmitRatingPayload } from "./rating.types";
 
 export type RatingApiErrorCode = "TRANSITION_NOT_ALLOWED" | "VALIDATION" | "NOT_FOUND" | "UNAUTHENTICATED" | "GENERIC";
@@ -18,8 +19,11 @@ export class RatingApiError extends Error {
 function toRatingApiError(e: unknown): RatingApiError {
   const err = e as { response?: { status?: number; data?: { message?: string; details?: { code?: string } } } };
   const status = err.response?.status ?? 0;
+  // R30.6 (D297) — le code vient du lecteur partagé : il lit `details.code` ET le
+  // `code` de premier niveau que la dette D-5 y recopie. *Lire une seule des deux,
+  // c'est dépendre d'un détail d'implémentation du serveur.*
   const code: RatingApiErrorCode =
-    err.response?.data?.details?.code === "TRANSITION_NOT_ALLOWED"
+    lireLeCodeDErreur(e) === "TRANSITION_NOT_ALLOWED"
       ? "TRANSITION_NOT_ALLOWED"
       : status === 400
         ? "VALIDATION"

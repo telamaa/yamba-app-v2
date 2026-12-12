@@ -46472,3 +46472,159 @@ Enfin, le défaut d'instrument s'est reproduit une **troisième** fois ici : deu
 remplacé `index: false` **dans le commentaire** qui explique la clé, pas dans le code — parce que
 `replace(…, 1)` prend la première occurrence, et qu'un bon en-tête cite ce qu'il documente.
 *Un contre-essai qui n'injecte pas le défaut qu'il annonce ne prouve rien, dans les deux sens.*
+
+# Chapitre D297 — Classer avant de convertir, et vérifier l'instrument qui compte (R30.6) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi un **nombre de dette** se classe avant de se rembourser ;
+2. la **propriété d'inclusion**, et ce qu'elle dispense de tester ;
+3. piloter une couche API avec un **faux axios** — et ses trois pièges ;
+4. un **programme TypeScript de fiches** qui ne voit pas les mêmes déclarations que l'application ;
+5. `git stash push -- <chemin>` **n'isole pas** : le sixième instrument faux de la journée.
+
+## 1. Un nombre de dette se classe avant de se rembourser
+
+Le backlog disait : *« dix-huit fichiers du site lisent `details.code` à la main, pour vingt-six
+accès »*. Le chiffre était juste. **Il décrivait une forme, pas un tort.**
+
+```sh
+grep -rlE 'details\s*\??\s*\.\s*code' apps/user-ui/src   # 18 fichiers
+```
+
+En les lisant un par un, quatre familles apparaissent :
+
+| famille | ce qui les distingue |
+|---|---|
+| **9** déballent `(e as { response?: { data?: { details?: { code } } } })` | elles connaissent la **structure du transport**, ce qui n'est pas leur métier |
+| **7** lisent `.code` sur un objet **déjà typé** et branchent sur `details.type` | le `type` est ce qui choisit la phrase ; le code seul ne suffit pas |
+| **1** est la couche axios | elle lit **les deux** places, et vit **sous** le lecteur partagé |
+| **1** est un **faux positif** | elle lit `details.code` sur **son propre paramètre** |
+
+> *Convertir dix-huit choses qui n'en sont pas une seule installerait dix-huit occasions de se
+> tromper.*
+
+Et le faux positif enseigne quelque chose sur les **balayages de dette** : celui-ci cherchait une
+forme (`details.code`), donc il comptait une fonction qui **reçoit** un détail comme si elle le
+**lisait dans une réponse**. Il nommait un innocent — donc il **surestimait le remboursement**, ce
+qui est la pire façon de se tromper sur une dette : on croit avoir plus à gagner qu'il n'y en a.
+
+## 2. La propriété d'inclusion
+
+Convertir neuf appelants sans pouvoir rendre les composants, c'est accepter de ne pas tout essayer.
+Ce qui le rend acceptable n'est pas la prudence, c'est une **propriété** :
+
+```ts
+export function lireLeCodeDErreur(entree: unknown): string | null {
+  const dansDetails = /* details.code */;
+  const code = typeof dansDetails === "string" ? dansDetails : (data as { code?: unknown }).code;
+  return typeof code === "string" && code.length > 0 ? code : null;
+}
+```
+
+**C'est un surensemble** : pour toute entrée, si l'ancien code lisait une valeur, le nouveau lit la
+même ; là où l'ancien ne lisait rien, le nouveau peut lire quelque chose.
+
+> *Une conversion dont on peut énoncer la propriété d'inclusion ne demande pas d'essayer tous ses
+> appelants.*
+
+Corollaire à ne pas oublier : la propriété vaut pour **le code**, pas pour le reste du `details`.
+`detailDuRefus` ne lit donc **que** `details` — y ajouter le premier niveau « par symétrie » ferait
+croire que le serveur écrit `activeParcels` ou `nextAt` à la racine. *Une symétrie qu'aucun serveur
+ne promet est une invention.*
+
+## 3. Piloter une couche API avec un faux axios
+
+```ts
+const appel = jest.fn();
+jest.mock("@/lib/api-client", () => ({
+  __esModule: true,
+  default: { get: appel, post: appel, patch: appel, put: appel, delete: appel },
+}));
+```
+
+Deux détails qui font que ça marche : **`__esModule: true`** (sans quoi le `default` n'est pas vu
+comme un export par défaut), et **le même `jest.fn()` pour tous les verbes** — on ne veut pas savoir
+lequel la couche emploie.
+
+Et trois pièges, payés dans l'ordre :
+
+1. **un appelant mal appelé accuse le code.** `declineDeal("deal-1")` sans son second argument fait
+   jeter `payload.reason` **dans le `try`**, donc le mappeur rend « GENERIC » — à raison. *Un
+   contre-essai qui n'atteint pas le code visé accuse le code.*
+2. **un appel préparatoire consomme la rejection.** `createPaymentIntent` appelle d'abord
+   `fetchPricingParams()`, et `mockRejectedValueOnce` était pour lui. `mockRejectedValue` (sans
+   `Once`) le corrige, parce que l'appel préparatoire **avale** sa propre rejection
+   (`.catch(() => undefined)`).
+3. **et parfois l'appel visé n'a jamais lieu.** La trace l'a dit en une ligne :
+
+```
+appels au faux axios : 1 ["/trips/pricing/params"]
+```
+
+   La préparation du corps jetait avant le POST. L'atteindre demanderait de monter un brouillon de
+   réservation complet — *un montage plus gros que la règle qu'il éprouve finit par être ce qu'on
+   teste.* Cette couche est donc tenue par sa **source**, et la fiche **épingle la raison** (le
+   premier appel réseau est la tarification) au lieu d'un `expect(true)`. *Une limite qu'on écrit
+   sans la vérifier est un alibi.*
+
+## 4. Deux programmes TypeScript, deux jeux de déclarations
+
+```
+Found 81 errors in 7 files.
+  error TS2353: 'requireAuth' does not exist in type 'AxiosRequestConfig<any>'
+```
+
+Le dépôt ajoute `requireAuth` à axios par **augmentation de module** :
+
+```ts
+// src/types/axios.d.ts
+declare module "axios" {
+  export interface AxiosRequestConfig { requireAuth?: boolean; /* … */ }
+}
+```
+
+`tsconfig.json` l'inclut (`src/**/*.ts` attrape les `.d.ts`). `tsconfig.spec.json`, lui, n'incluait
+que `jest.config.ts` et les `*.spec.ts` — **et c'était sans conséquence tant qu'aucune fiche ne
+tirait `lib/api-client.ts`**. Ma fiche est la première à importer une couche API, donc la première à
+faire entrer ce fichier dans le programme des fiches, **sans son augmentation**.
+
+> *Un programme de vérification qui ne voit pas les mêmes déclarations que l'application ne vérifie
+> pas la même chose qu'elle.*
+
+C'est le frère du défaut d'A224 — là, les nouvelles fiches n'étaient pas typecheckées du tout parce
+que le **target** manquait ; ici le target existe et ce sont les **déclarations** qui manquent. Les
+deux se voient au même endroit : `TypeScript (fiches de test)`, le seul des neuf contrôles qui
+regarde les `.spec.ts`.
+
+### Pour aller plus loin
+
+Une augmentation de module est **globale au programme**, pas au fichier : il suffit qu'**un** fichier
+du programme la déclare. D'où la règle pratique : quand un programme TypeScript est construit par
+`include`, les `.d.ts` d'augmentation se déclarent **explicitement**, jamais par la grâce d'un motif
+qui les attrape au passage.
+
+## 5. `git stash push -- <chemin>` n'isole pas
+
+Pour savoir si les 81 erreurs venaient de mes changements :
+
+```sh
+git stash push -- apps/user-ui/src     # → 81 erreurs ENCORE là
+```
+
+Conclusion tirée : « elles préexistent ». **Conclusion fausse** : `git stash push` **ne déplace pas
+les fichiers non suivis** sans `--include-untracked`, et ma nouvelle fiche était non suivie. Elle est
+restée dans l'arbre, donc la cause aussi.
+
+> **Sixième instrument faux de la journée, et le plus coûteux.** Les cinq autres rendaient un verdict
+> douteux ; celui-là m'a fait **énoncer une conclusion fausse** et chercher la cause ailleurs
+> (le cache `.next`, `next-env.d.ts`, le serveur de développement) pendant plusieurs minutes.
+>
+> *Un test d'isolement se vérifie d'abord sur sa capacité à isoler.* En pratique :
+> `git stash push --include-untracked`, ou `git status --short` **après** le stash pour voir ce qui
+> reste.
+
+Et le bilan de la journée, puisqu'il fait leçon : **six instruments faux, et le code mesuré était
+juste les six fois** — deux injections (R35), une boucle de codes de sortie (A228), deux injections
+visant un commentaire (D296), ce stash. *Quand un résultat surprend, le premier suspect est
+l'instrument.*
