@@ -48051,3 +48051,71 @@ Les deux recettes de suppression sont au backlog, fichier par fichier, **pour le
 | mesures prises dans le navigateur | **2 pages × 8 indicateurs** |
 | mes propres mesures corrigées | **2** (le `curl`, et le motif trop court) |
 | conséquence trouvée en mesurant | **1** (`/accueil-v2` indexable) |
+
+## D296 bis — le `noindex`, posé dans le même lot
+
+Tu l'as demandé pendant le lot, donc il est posé — et le lot cesse d'être un pur arbitrage.
+
+```tsx
+// app/[locale]/(marketing)/accueil-v2/page.tsx
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
+```
+
+**Vérifié dans le HTML servi**, et c'est ici le bon point de mesure :
+
+```
+/fr/accueil-v2 → <meta name="robots" content="noindex, nofollow"/>
+/fr            → aucune directive robots
+```
+
+> **Une directive `robots` est un artefact SERVI, pas un rendu.** Le HTML est donc exactement où il
+> faut regarder — l'inverse du comptage de texte de D296 1B. Ce n'est pas « le navigateur plutôt que
+> `curl` » : c'est **« où est-ce que je mesure, et qu'est-ce qui se passe après ce point ? »**, et la
+> réponse change avec la question.
+
+`follow: false` accompagne `index: false` délibérément : tout ce que cette page lie est **déjà
+atteignable depuis `/`**, donc elle n'a pas à être un chemin d'exploration. L'API a été confrontée
+aux **docs installées** (`node_modules/next/dist/docs/app/api-reference/functions/generate-metadata.md`),
+comme l'exige `apps/user-ui/AGENTS.md` — `index` et `follow` y sont des booléens, et c'est bien
+`<meta name="robots">` qui en sort.
+
+### La fiche tient les DEUX sens de l'arbitrage
+
+Une fiche qui dirait « `accueil-v2` existe et porte un `noindex` » deviendrait **fausse le jour de la
+suppression**. Celle-ci affirme autre chose :
+
+```ts
+const ACCUEILS_DE_COMPARAISON = ["accueil-v2/page.tsx"];
+// ① `/` est indexable  ② tout accueil de comparaison ne l'est pas, et n'est pas un chemin
+// ③ aucune route nommée ici n'a disparu  ④ un accueil, ou deux — jamais trois
+```
+
+Le contre-essai qui le prouve est celui **dont on attend le vert** : supprimer la page **et** vider
+la liste — l'arbitrage complet — laisse la fiche verte, et la fiche ① continue de tenir la seule
+chose qui compte. *Une fiche qui ne survit pas à la décision qu'elle accompagne est une fiche qu'on
+supprimera avec la page.*
+
+### Et deux de mes huit contre-essais visaient le COMMENTAIRE
+
+```
+② `index: false` → `index: true`    ⚠ INATTENDU → 0 rouge(s)
+③ `follow: false` → `follow: true`  ⚠ INATTENDU → 0 rouge(s)
+```
+
+Le `replace(…, 1)` a remplacé la **première** occurrence — celle de l'en-tête de documentation, qui
+cite les deux clés pour les expliquer. Le code n'avait pas bougé, donc les fiches étaient vertes **à
+raison**. Rejoués en visant la ligne entière (`  robots: { index: false, follow: false },`) : rouges
+tous les deux, sur la fiche visée.
+
+> **Troisième fois de la journée qu'un de mes instruments se trompe** là où le code mesuré était
+> juste (deux injections dans R35, une boucle de mesure dans A228, celles-ci). *Un vert inattendu se
+> vérifie autant qu'un rouge : il accuse soit la fiche, soit l'injection, et il faut savoir
+> laquelle.*
+
+| | |
+|---|---|
+| fiches | **+5** → user-ui **1 291 → 1 296** (82 suites) |
+| contre-essais | **8**, dont **un attendu vert** (l'arbitrage complet) |
+| mes injections corrigées | **2** |

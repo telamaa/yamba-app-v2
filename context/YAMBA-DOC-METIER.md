@@ -19740,3 +19740,15 @@ décider.
 | 1 | ouvrir `/fr` et `/fr/accueil-v2` dans deux onglets, **à la même largeur** | les deux répondent ; la promesse est le plus gros texte sur la nouvelle, pas sur l'ancienne |
 | 2 | compter les « 1 trajet » **visibles** | **6** sur l'ancienne, **0** sur la nouvelle |
 | 3 | corriger un texte de l'accueil | il est corrigé **dans les deux** pages, ou l'écart est écrit |
+
+## D296 bis — la page de comparaison n'est plus trouvable
+
+- **RG-R33-9-4** — La page d'accueil de comparaison **refuse l'indexation** et n'est pas un chemin
+  d'exploration, tant qu'elle coexiste avec la porte d'entrée. Vérifié le 12/12/2026 dans la page
+  servie.
+- **RG-R33-9-5** — Il y a **une** porte d'entrée indexable. Jamais deux, jamais zéro.
+
+| | geste | attendu |
+|---|---|---|
+| 4 | demander `/fr/accueil-v2` et lire son en-tête | `robots: noindex, nofollow` |
+| 5 | demander `/fr` et lire son en-tête | **aucune** directive `robots` : la porte reste trouvable |

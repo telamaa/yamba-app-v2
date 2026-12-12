@@ -1905,9 +1905,14 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > ② **deux namespaces i18n** à maintenir (`home.json` 4 185 octets, `accueilV2.json` 3 265),
 > tous deux miroirés FR/EN par la CI — donc une clé ajoutée du mauvais côté passe.
 > ③ **le recensement de D110 porte dix lignes** dont cinq ne servent qu'à la comparaison.
-> ④ **`/accueil-v2` n'a AUCUN `noindex`** (vérifié dans le HTML servi). Rien n'est déployé
-> aujourd'hui, donc le risque est nul **tant que ça dure** : le jour d'une mise en ligne, ce sont
-> **deux portes d'entrée indexables**. Remède d'une ligne si tu le veux, dis-le.
+> ④ ~~**`/accueil-v2` n'a aucun `noindex`**~~ → ✅ **POSÉ LE 12/12, dans le même lot, à ta
+> demande.** La route déclare `robots: { index: false, follow: false }`, et c'est vérifié **dans le
+> HTML servi** : `<meta name="robots" content="noindex, nofollow"/>` sur `/fr/accueil-v2`, **zéro**
+> directive sur `/fr`. Une fiche (`accueils-indexables.spec.ts`, 5 fiches) tient les **deux sens** de
+> l'arbitrage : `/` reste indexable, tout accueil de comparaison ne l'est pas, la liste ne nomme
+> aucun fichier disparu, et le compte refuse un troisième accueil. **Le jour de la décision, cette
+> ligne part avec la page perdante** — ou, si c'est la nouvelle qui gagne, parce que `/` doit être
+> indexable.
 >
 > **LE REMBOURSEMENT, ÉCRIT D'AVANCE ET MESURÉ** (le 12/12, pour que ce soit mécanique) :
 >

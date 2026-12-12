@@ -46440,3 +46440,35 @@ Ce que le second doit contenir, et qui a été écrit ici :
 - Le chapitre **D295** du même document : la même classe de défaut, mesurée au bord du réseau au
   lieu de l'écran. **Deux fois le même jour, deux sujets sans rapport** — ce qui se retient n'est pas
   le cas, c'est la question : *où est-ce que je mesure, et qu'est-ce qui se passe après ce point ?*
+
+## 5. Le même jour, deux mesures, deux points justes différents
+
+Le `noindex` posé en fin de lot donne le contre-exemple de tout ce chapitre, et c'est lui qui en
+fixe la leçon.
+
+| ce qu'on mesure | le bon point | pourquoi |
+|---|---|---|
+| « combien de fois la page affiche-t-elle *1 trajet* ? » | le **DOM rendu**, feuilles visibles | le texte est produit **après** le HTML, par le rendu client et les données |
+| « la page refuse-t-elle l'indexation ? » | le **HTML servi** | une directive `robots` est un artefact **servi** : elle est dans la réponse, ou elle n'existe pas |
+
+```sh
+curl -s localhost:3000/fr/accueil-v2 | grep -oE '<meta name="robots"[^>]*>'
+# <meta name="robots" content="noindex, nofollow"/>
+curl -s localhost:3000/fr | grep -c '<meta name="robots"'
+# 0
+```
+
+> Ce n'est donc **pas** « le navigateur plutôt que `curl` ». C'est : **qu'est-ce qui se passe entre
+> mon point de mesure et la chose que je veux savoir ?** Pour un texte rendu, il se passe le rendu.
+> Pour un en-tête servi, il ne se passe rien.
+
+Et une fiche qui accompagne une décision doit **survivre à cette décision** : celle du `noindex`
+n'affirme pas « la page de comparaison existe et porte un `noindex` » — ce qui serait faux le jour
+de sa suppression — mais « il y a une porte indexable, et tout accueil de comparaison ne l'est
+pas ». Le contre-essai qui le prouve est celui **dont on attend le vert** : supprimer la page *et*
+vider la liste laisse la fiche verte.
+
+Enfin, le défaut d'instrument s'est reproduit une **troisième** fois ici : deux injections ont
+remplacé `index: false` **dans le commentaire** qui explique la clé, pas dans le code — parce que
+`replace(…, 1)` prend la première occurrence, et qu'un bon en-tête cite ce qu'il documente.
+*Un contre-essai qui n'injecte pas le défaut qu'il annonce ne prouve rien, dans les deux sens.*
