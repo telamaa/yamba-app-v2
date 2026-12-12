@@ -46894,3 +46894,112 @@ quand elle n'a rien vu.
 - Les commentaires JSX dans une expression conditionnelle : `{cond && (<>{/* … */}<div/></>)}`
   fonctionne (un fragment), `{cond && ({/* … */}<div/>)}` non. Le plus simple reste de **sortir le
   commentaire** au-dessus de la condition.
+
+# Chapitre D300 — Un état plutôt qu'un message, et une mémoire plutôt qu'une prédiction (R30.5) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. quand un refus mérite un **état** et non une phrase ;
+2. « connu d'avance » : ce que le serveur permet de savoir, et ce qu'il ne permet pas ;
+3. un état **dérivé** plutôt qu'entretenu — et pourquoi il expire tout seul ;
+4. un contre-essai **muet** : chercher un mot n'est pas lire une déclaration.
+
+## 1. Un état, ou une phrase ?
+
+Le critère est simple et il tient en une question : **le refus change-t-il ce que l'écran
+PROPOSE ?**
+
+| refus | ce qu'il mérite |
+|---|---|
+| « ce mot de passe est déjà le tien » | une **phrase** — le geste reste possible, autrement |
+| « réessaie dans 15 heures » | un **état** — le même geste est impossible jusque-là |
+
+Le site n'avait que des phrases. Résultat mesurable dans le code :
+
+```ts
+} catch (e) {
+  …setMsg({ tone: "err", text: phraseDuPlafond(e, …) });   // « réessaie dans 15 heures »
+} finally {
+  setBusy(false);                                          // et le bouton redevient cliquable
+}
+```
+
+> *Un bouton qui mène à un refus connu d'avance n'est pas un bouton, c'est un piège.* Le dépôt le
+> dit depuis D156 ; le téléphone l'applique depuis D279 ; le site ne l'appliquait pas.
+
+Et le corollaire, moins évident : **l'attente appartient au bouton**. Mise à côté, elle décrit ;
+mise sur le geste, elle l'explique. *Une information qui explique un geste impossible appartient au
+geste.*
+
+## 2. « Connu d'avance » : vérifier ce que le serveur permet de savoir
+
+La dette que j'avais inscrite disait *« le refus est connu d'avance »*. **C'était faux**, et je ne
+l'ai vu qu'en mesurant : le serveur ne sert `lastExportAt` sur **aucune** lecture. Personne — site
+ou téléphone — ne peut savoir avant d'essayer.
+
+Ce qui change tout pour la conception :
+
+| ce qu'on croyait | ce qu'on peut faire |
+|---|---|
+| une **prédiction** (griser avant tout clic) | demanderait un champ servi en lecture → lot de serveur |
+| une **mémoire** (se souvenir du refus reçu) | se fait côté client, aujourd'hui, sans toucher au serveur |
+
+> *Avant d'écrire « connu d'avance », demander : connu par qui, et à partir de quelle donnée
+> servie ?*
+
+## 3. Un état dérivé n'a pas besoin d'être entretenu
+
+```ts
+const [plafondJusquA, setPlafondJusquA] = useState<unknown>(null);   // la DATE servie
+const attente = attenteEnCours(plafondJusquA, Date.now());           // dérivée à chaque rendu
+const etat: EtatDeLExport = attente !== null ? "plafonne" : busy ? "en-cours" : "pret";
+```
+
+Trois décisions dans ces trois lignes :
+
+1. **on garde la date, pas un booléen.** Un booléen « plafonné » devrait être remis à `false` par
+   quelqu'un — une minuterie, un rechargement, un effet. La date, elle, **périme d'elle-même** ;
+2. **l'état se calcule, il ne se stocke pas.** Il n'existe donc aucun chemin où il soit faux par
+   oubli de mise à jour ;
+3. **un succès efface la mémoire** — *le signal de fin d'un état est souvent le succès de ce qu'il
+   empêchait* (D293 1E, où une écriture réussie levait la maintenance).
+
+> *Un écran qui garde un refus périmé est le même défaut dans l'autre sens.*
+
+## 4. Un contre-essai muet : chercher un mot n'est pas lire une déclaration
+
+Ma fiche de parité disait :
+
+```ts
+for (const etat of ["pret", "en-cours", "code", "plafonne", "remis"]) {
+  expect(phone).toContain(`'${etat}'`);
+}
+```
+
+Le contre-essai « le téléphone perd un de ses cinq états » est resté **vert**. Raison : retirer
+`plafonne` de l'**union de types** laisse le mot dans le **corps** de `gesteDuBouton`
+(`if (etat === 'plafonne') …`). La fiche cherchait une chaîne dans un fichier de 240 lignes.
+
+```ts
+function etatsDeclares(source: string): string[] {
+  const debut = source.indexOf("export type EtatDeLExport");
+  expect(debut).toBeGreaterThanOrEqual(0);          // l'ancre se prouve (D98)
+  const union = source.slice(debut, source.indexOf(";", debut));
+  return [...union.matchAll(/['"]([a-z-]+)['"]/g)].map((m) => m[1]).sort();
+}
+```
+
+Rejoué, il rougit **dans les deux sens** : un état retiré, et un sixième ajouté.
+
+> *Chercher un mot dans un fichier n'est pas lire une déclaration.* C'est la même famille que le
+> faux positif de D297 (un balayage qui visait la forme `details.code` et nommait une fonction qui
+> recevait un paramètre typé) : **dans les deux cas, le balayage avait raison sur la chaîne et tort
+> sur ce qu'elle désignait.**
+
+## Pour aller plus loin
+
+- Les cinq états du téléphone (`apps/mobile/src/lib/export-de-mes-donnees.ts`, D279) : lire
+  pourquoi `plafonne` est **testé avant** la règle sudo partagée — *un cas particulier placé après le
+  cas général n'est jamais atteint.*
+- `details.nextAt` et A146 : le refus porte ce qui permet de l'expliquer, et ce `details` **parvient
+  au client en production**. C'est ce qui rend l'état possible sans aucune constante côté client.

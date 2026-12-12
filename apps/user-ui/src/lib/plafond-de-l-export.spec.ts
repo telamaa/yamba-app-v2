@@ -20,7 +20,13 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { ARRONDI_VERS_LE_HAUT, delaiAvant, texteDuDelai } from "@/lib/plafond-de-l-export";
+import {
+  ARRONDI_VERS_LE_HAUT,
+  attenteEnCours,
+  delaiAvant,
+  gesteDuBouton,
+  texteDuDelai,
+} from "@/lib/plafond-de-l-export";
 
 const SRC = resolve(__dirname, "..");
 const MOBILE = resolve(__dirname, "../../..", "mobile");
@@ -574,5 +580,103 @@ describe("le serveur n'argumente plus une durée qui n'existe pas (R30.3)", () =
     const trouve = /EMAIL_CHANGE_TTL_MINUTES\s*=\s*(\d+)/.exec(contrat);
     expect(trouve).not.toBeNull();
     expect(Number(trouve?.[1])).not.toBe(30);
+  });
+});
+
+/* ══ ⑤ L'ÉTAT DE L'ÉCRAN (R30.5, D300) ════════════════════════════════════ */
+
+/** Le module du téléphone, lu ENTIER (le bloc ④ n'en lit qu'une tranche). */
+function sourcePhone(): string {
+  return readFileSync(join(MOBILE, "src/lib/export-de-mes-donnees.ts"), "utf8");
+}
+
+describe("l’état « plafonné » du site, miroir de celui du téléphone", () => {
+  /**
+   * **IL N'Y A PAS DE BRANCHE « RÉESSAYER » DEPUIS `plafonne`** — c'est tout
+   * l'intérêt de l'état, et c'est la phrase que porte le module du téléphone.
+   */
+  it.each([
+    ["pret", "demander"],
+    ["en-cours", "rien"],
+    ["code", "rien"],
+    ["plafonne", "attendre"],
+    ["remis", "demander"],
+  ] as const)("depuis %s, le bouton fait %s", (etat, attendu) => {
+    expect(gesteDuBouton(etat)).toBe(attendu);
+  });
+
+  /**
+   * **ON COMPARE LES DEUX UNIONS, PAS LA PRÉSENCE D'UN MOT DANS UN FICHIER.**
+   *
+   * Premier jet : `expect(phone).toContain("'plafonne'")`. Un contre-essai l'a
+   * trouvé MUET — retirer `plafonne` de l'union du téléphone ne rougissait pas,
+   * parce que le mot survit dans le corps de `gesteDuBouton`. *Chercher un mot
+   * dans un fichier n'est pas lire une déclaration.*
+   */
+  function etatsDeclares(source: string): string[] {
+    const debut = source.indexOf("export type EtatDeLExport");
+    expect(debut).toBeGreaterThanOrEqual(0);
+    const union = source.slice(debut, source.indexOf(";", debut));
+    return [...union.matchAll(/['"]([a-z-]+)['"]/g)].map((m) => m[1]).sort();
+  }
+
+  it("les cinq états sont les MÊMES des deux côtés", () => {
+    const attendus = ["code", "en-cours", "plafonne", "pret", "remis"];
+    expect(etatsDeclares(sourcePhone())).toEqual(attendus);
+    expect(etatsDeclares(lire("lib/plafond-de-l-export.ts"))).toEqual(attendus);
+  });
+
+  it("le téléphone n’a pas non plus de branche « réessayer »", () => {
+    const phone = sourcePhone();
+    const debut = phone.indexOf("export function gesteDuBouton");
+    expect(debut).toBeGreaterThanOrEqual(0);
+    const corps = phone.slice(debut, phone.indexOf("\n}", debut));
+    expect(corps).toContain("if (etat === 'plafonne') return 'attendre';");
+    expect(corps).not.toContain("reessayer");
+  });
+
+  /**
+   * **L'ÉTAT EXPIRE, et c'est la moitié de la règle.** *Un écran qui garde un
+   * refus périmé est le même défaut dans l'autre sens.*
+   */
+  it("l’attente se dérive de la date servie, et s’éteint quand elle passe", () => {
+    const maintenant = Date.parse("2026-12-12T10:00:00.000Z");
+    // Une date à venir : on attend.
+    expect(attenteEnCours("2026-12-12T23:00:00.000Z", maintenant)).toEqual({
+      unite: "heure",
+      valeur: 13,
+    });
+    // La même date, PASSÉE : plus rien à attendre.
+    expect(attenteEnCours("2026-12-12T09:00:00.000Z", maintenant)).toBeNull();
+    // Et rien du tout, c'est rien.
+    expect(attenteEnCours(null, maintenant)).toBeNull();
+    expect(attenteEnCours(undefined, maintenant)).toBeNull();
+  });
+
+  /**
+   * **AUCUNE DURÉE N'ENTRE CÔTÉ SITE** : le plafond reste au serveur. *Une
+   * limite recopiée côté client devient une seconde vérité, et la mauvaise.*
+   */
+  it("ni le module ni l’écran ne connaissent le plafond de 24 heures", () => {
+    const regleDuSite = lire("lib/plafond-de-l-export.ts");
+    const ecran = nu(lire("components/dashboard/sections/PrivacySection.tsx"));
+    // `JOUR` est l'unité d'affichage, pas le plafond : on interdit la DURÉE.
+    expect(ecran).not.toMatch(/\b24\s*\*\s*60/);
+    expect(ecran).not.toMatch(/86400|24h|24 heures/);
+    expect(regleDuSite).not.toMatch(/86400000/);
+  });
+
+  /**
+   * **ET L'ÉCRAN NE REPROPOSE PLUS LE GESTE.** C'est le défaut de R30.5, lu
+   * dans la source : le bouton ne doit plus dépendre du SEUL `busy`.
+   */
+  it("le bouton de l’export suit l’état, pas le seul « busy »", () => {
+    const ecran = lire("components/dashboard/sections/PrivacySection.tsx");
+    expect(ecran).toContain('disabled={gesteDuBouton(etatDeLExport) !== "demander"}');
+    expect(ecran).not.toContain('{flow === "export" && <button type="button" disabled={busy}');
+    // Le refus MÉMORISE la date servie…
+    expect(ecran).toContain('setPlafondJusquA(detailDuRefus(e, "nextAt"))');
+    // …et un succès la lève (D293 1E : le succès de ce qu'un état empêchait).
+    expect(ecran).toContain("setPlafondJusquA(null)");
   });
 });

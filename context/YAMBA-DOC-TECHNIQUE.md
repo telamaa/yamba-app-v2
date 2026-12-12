@@ -48503,3 +48503,95 @@ aussi sur la carte large, sans effet) : elle n'est pas comprise, donc elle n'est
 | fiches | **+1** → user-ui **1 354 → 1 355**, et la carte de dette est remise à jour |
 | diagnostics faux | **3 sur 4**, chacun invalidé par une mesure |
 | page blanche évitée | **1**, par la garde de la mesure |
+
+# D300 — Le site a son état « plafonné » (R30.5) — 12/12/2026
+
+**Branche** `fix/r30-5-etat-plafonne-du-site` · **décision gravée AVANT le code** · **zéro ligne de
+serveur, zéro contrat, zéro règle métier.** Lot de **produit** : il change ce que l'écran propose.
+
+## Le site disait le refus et le reproposait dans la même seconde
+
+```ts
+// PrivacySection.tsx — avant
+} catch (e) {
+  if (isSudoRequired(e)) setGate(true);
+  else if (lireLeCodeDErreur(e) === "EXPORT_RATE_LIMITED")
+    setMsg({ tone: "err", text: phraseDuPlafond(e, …) });   // « réessaie dans 15 heures »
+} finally {
+  setBusy(false);                                           // …et le bouton redevient cliquable
+}
+```
+
+Le seul `disabled` était `busy`. L'écran annonçait l'attente **et offrait de réessayer tout de
+suite**. *Un bouton qui mène à un refus connu d'avance n'est pas un bouton, c'est un piège* (D156,
+D279).
+
+## Et « connu d'avance » était inexact — la dette disait une chose de trop
+
+J'avais inscrit, en livrant D287 : *« le refus est connu d'avance »*. **Il ne l'est pas.** Le serveur
+ne sert `lastExportAt` sur aucune lecture : ni le site ni le téléphone ne peut savoir avant
+d'essayer. L'état `plafonne` du téléphone est atteint **après** un refus portant
+`EXPORT_RATE_LIMITED` et `details.nextAt`.
+
+> *Ce qui se corrige n'est pas une prédiction, c'est une **mémoire** : l'écran se souvient du refus
+> qu'il vient de recevoir.*
+
+## La règle se miroire plutôt que de se réinventer
+
+Le téléphone porte **cinq états** et `gesteDuBouton(etat)` depuis D279, dont l'en-tête dit : *« il
+n'y a pas de branche réessayer depuis `plafonne` : c'est tout l'intérêt de l'état »*. Le site les
+reçoit dans son module **jumeau** `lib/plafond-de-l-export.ts` — qui tenait déjà `delaiAvant` et
+`texteDuDelai`, et dont la parité est **déjà gardée par une fiche**.
+
+> *On n'ouvre pas un troisième domicile pour une règle qui en a deux* (D276, D279).
+
+## L'état se DÉRIVE, il ne s'entretient pas
+
+```ts
+const attente = attenteEnCours(plafondJusquA, Date.now());
+const etatDeLExport: EtatDeLExport = attente !== null ? "plafonne" : busy ? "en-cours" : "pret";
+```
+
+Pas de minuterie, pas de booléen « plafonné » : on garde **la date servie** et on la compare à
+chaque rendu. Passé `nextAt`, le bouton redevient actif **de lui-même**.
+
+> *Un écran qui garde un refus périmé est le même défaut dans l'autre sens.* Et *un état qui se
+> dérive d'une donnée n'a pas besoin d'être entretenu.*
+
+Un export qui **réussit** lève la mémoire — *le signal de fin d'un état est le succès de ce qu'il
+empêchait* (D293 1E).
+
+## Un état, pas un `disabled`
+
+L'attente devient **le libellé du bouton** (« Réessaie dans 15 heures »), c'est-à-dire la phrase que
+D287 avait déjà rendue juste : elle quitte le message rouge et vient sur le geste.
+
+> *Une information qui explique un geste impossible appartient au geste, pas à côté de lui.*
+
+Et **aucune durée de 24 h n'entre côté site** : le plafond reste au serveur, l'écran ne connaît que
+la date qu'on lui a servie. Une fiche l'interdit.
+
+## Un contre-essai muet, et ce qu'il a appris
+
+```
+⑨ le téléphone perd un de ses cinq états  ⚠ INATTENDU → 0 rouge(s)
+```
+
+Ma fiche de parité cherchait `expect(phone).toContain("'plafonne'")`. Retirer `plafonne` de l'**union
+de types** du téléphone ne rougissait pas, parce que le mot **survit dans le corps** de
+`gesteDuBouton`.
+
+> *Chercher un mot dans un fichier n'est pas lire une déclaration.*
+
+Corrigé : la fiche **découpe les deux unions** et compare les deux listes triées. Rejoué, le
+contre-essai rougit — dans les deux sens (un état retiré **et** un sixième ajouté).
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+10** → user-ui **1 355 → 1 365** (84 suites) |
+| contre-essais | **10**, dont **un muet corrigé** |
+| états du site | **0 → 5**, miroir du téléphone, parité gardée |
+| constantes de plafond côté site | **0**, et une fiche l'interdit |
+| lignes de serveur | **0** · contrats : **0** · règles métier : **0** |

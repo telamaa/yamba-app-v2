@@ -6,9 +6,33 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (31)** — **tout est fusionné jusqu'à #653** (`39a514be`,
-D248 → **D298** + **A228**). **UNE PR attend ta fusion** : **#654** (R37, D299 — la page de recherche au
-plancher : 40 textes sous 12 px, il en reste 6, et ce sont des pastilles).
+**Dernière mise à jour : 12/12/2026 (32)** — **tout est fusionné jusqu'à #654** (`4588e822`,
+D248 → **D299** + **A228**). **UNE PR attend ta fusion** : **R30.5** (D300 — le site a son état
+« plafonné » : le bouton d'export cesse de proposer l'impossible).
+
+> **R30.5 : LE SITE DISAIT LE REFUS ET LE REPROPOSAIT DANS LA MÊME SECONDE.** Mesuré dans
+> `PrivacySection.tsx` : le refus `EXPORT_RATE_LIMITED` posait un message rouge avec le délai (D287
+> l'avait rendu juste), puis `finally { setBusy(false) }` **rendait le bouton cliquable**. Le seul
+> `disabled` était `busy`.
+>
+> ⚠️ **ET « CONNU D'AVANCE » ÉTAIT INEXACT — je corrige ma propre dette.** Le serveur ne sert
+> `lastExportAt` sur aucune lecture : **personne** ne peut savoir avant d'essayer, ni le site ni le
+> téléphone. L'état `plafonne` est une **mémoire**, pas une prédiction — l'écran se souvient du refus
+> qu'il vient de recevoir. Griser le bouton **avant** le premier essai demanderait un champ servi en
+> lecture : lot de serveur, non demandé.
+>
+> **La règle se miroire** : les cinq états et `gesteDuBouton` viennent du téléphone (D279), dans le
+> module jumeau du site dont la parité était **déjà gardée**. L'état se **dérive** de la date servie
+> à chaque rendu — donc il expire tout seul, sans minuterie — et un export réussi l'efface.
+>
+> **L'attente est le LIBELLÉ du bouton**, pas une phrase à côté : *une information qui explique un
+> geste impossible appartient au geste.* Et **aucune durée de 24 h n'entre côté site** : une fiche
+> l'interdit.
+>
+> **UN CONTRE-ESSAI EST RESTÉ MUET, et il a appris quelque chose** : ma fiche de parité cherchait
+> `toContain("'plafonne'")`, donc retirer cet état de l'**union de types** du téléphone ne rougissait
+> pas — le mot survit dans le corps de la fonction. *Chercher un mot dans un fichier n'est pas lire
+> une déclaration.* La fiche découpe maintenant les deux unions et compare les deux listes.
 
 > **R37 : UNE CARTE DE RÉSULTAT EST UN ÉCRAN DE DÉCISION.** On y comparait un prix à **9 px**, une
 > capacité restante à 9, une durée à 10, une date à 11, et le pays de destination était **coupé**.
@@ -273,8 +297,8 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **39a514be** — D248 → **D298** + **A228** (#653) |
-| PR ouvertes | **1** : **#654** (R37, D299 — la page de recherche au plancher : 40 textes sous 12 px, il en reste 6) |
+| `dev` | **4588e822** — D248 → **D299** + **A228** (#654) |
+| PR ouvertes | **1** : **R30.5** (D300 — le site a son état « plafonné » : le bouton cesse de proposer l'impossible) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
