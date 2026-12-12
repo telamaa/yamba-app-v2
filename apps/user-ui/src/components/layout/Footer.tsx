@@ -163,7 +163,7 @@ function FooterMobile(): ReactNode {
       </div>
 
       {/* Copyright */}
-      <p className="mt-6 text-center text-[11px] text-slate-500 dark:text-slate-500">
+      <p className="mt-6 text-center text-xs text-slate-500 dark:text-slate-500">
         © {year} Yamba. {t("rightsReserved")}
       </p>
     </div>
@@ -198,7 +198,7 @@ function FooterColumn({
 
   return (
     <div className={alignClass}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
         {title}
       </h3>
       <ul className="mt-3 flex flex-col gap-2.5">
@@ -240,7 +240,7 @@ function FooterColumnMobile({
   if (inline) {
     return (
       <div className="text-center">
-        <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           {title}
         </h3>
         <ul className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
@@ -266,7 +266,7 @@ function FooterColumnMobile({
 
   return (
     <div>
-      <h3 className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
         {title}
       </h3>
       <ul className="mt-2.5 flex flex-col gap-2">

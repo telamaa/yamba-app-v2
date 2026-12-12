@@ -48249,3 +48249,127 @@ aussi.
 | contre-essais | **13**, dont **un attendu vert** |
 | défaut de harnais trouvé | **1** (`tsconfig.spec.json`, 81 erreurs invisibles jusqu'ici) |
 | lignes de serveur | **0** · contrats : **0** · règles métier : **0** |
+
+# D298 — Le plancher de lisibilité, et la dette qu'il révèle (R33.8) — 12/12/2026
+
+**Branche** `fix/r33-8-plancher-de-lisibilite` · **décision gravée AVANT le code** · **zéro ligne de
+serveur, zéro contrat, zéro règle métier.**
+
+## Le chiffre du chrome était juste, et il cachait le reste du site
+
+R33.8 disait « 24 textes sous 12 px dans le chrome partagé ». Recompté **sur les littéraux du code**
+— pas sur une page :
+
+| périmètre | littéraux `text-[Npx]` sous 12 | fichiers |
+|---|---|---|
+| le **chrome partagé** | **24** | **11** |
+| **tout le reste** | **489** | **159** |
+| **total** | **513** | **170** |
+
+Une à **8 px**, quatorze à 9, 137 à 10, dix à 10,5, **323 à 11**, vingt-huit à 11,5.
+
+> *Un chiffre vrai sur un périmètre devient faux dès qu'on croit qu'il décrit le tout.*
+
+## Le plancher existait, éprouvé, et ne gardait qu'un dossier
+
+`PLANCHER_DE_TEXTE_PX = 12` vivait dans `lib/accueil/regles-de-l-accueil.ts` depuis D289, **avec sa
+fiche** — qui balayait `components/accueil-v2/` et **rien d'autre**.
+
+> **D110 mot pour mot** : *une source de vérité que l'on n'importe pas est un commentaire.*
+
+Il déménage dans `lib/texte/plancher-de-lisibilite.ts` — **un module nommé d'après la règle, pas
+d'après l'écran qui l'a découverte** — et l'ancien le **ré-exporte** : *un déménagement qui casse ses
+appelants est un déménagement qu'on repousse* (D238).
+
+Le module porte trois choses, et la troisième est celle qui évitera le prochain écart :
+
+```ts
+export const PLANCHER_DE_TEXTE_PX = 12;        // un texte qu'on LIT
+export const PLANCHER_DES_PASTILLES_PX = 10;   // ce qui ne porte pas de phrase
+export function taillesSousLePlancher(source: string): number[]  // LA lecture, partagée
+```
+
+> *Deux balayages d'une même règle finissent par compter deux choses différentes.*
+
+## Les vingt-quatre du chrome, et pourquoi `text-xs`
+
+Onze fichiers : l'en-tête, le pied, la **barre de recherche partagée** (« Départ / Destination /
+Date » en 10 px capitales), les deux sélecteurs de date. `text-[10px]` devient **`text-xs`**, qui
+vaut exactement 12 px et qui est **la classe de la maison**.
+
+> *Une valeur arbitraire remplacée par une autre valeur arbitraire ne corrige que le nombre.*
+
+### « BETA » reste une exception, mais pas une dispense
+
+```tsx
+- const betaSize = mobile ? "text-[8px]" : "text-[10px]";
++ const betaSize = "text-[10px]";
+```
+
+D289 dit que le plancher ne régit pas ce qui ne porte pas de phrase, et « BETA » se lit **une fois**.
+Mais **8 px n'est une taille pour rien**. Elle passe au plancher des pastilles — **10 px,
+c'est-à-dire la taille qu'elle portait déjà sur grand écran** : *on ne choisit pas un nombre, on
+reprend celui qui était jugé acceptable là où quelqu'un l'avait regardé.*
+
+⚠️ **Effet visible sur le logo en version téléphone** : à regarder en recette (D98).
+
+## Mesuré dans le navigateur, avant et après
+
+| page (390 px) | avant | après |
+|---|---|---|
+| accueil (ancienne) | **33** | **16** |
+| **accueil-v2** | **18** | **1** — la seule pastille « BETA » |
+| recherche | **60** | **40** |
+| connexion | — | **2** |
+
+**Aucun débordement horizontal** sur aucune des quatre pages, à 390 comme à 1440 px — c'est le
+risque qu'une police agrandie fait courir à une barre compacte, et il est mesuré, pas supposé.
+
+> La nouvelle page d'accueil est donc **au plancher**, à sa pastille près. R33.8 disait « les 24 qui
+> restent ne viennent pas de la nouvelle page » ; après ce lot, **elle n'en porte plus qu'une**.
+
+## Les 489 autres : une carte qui ne peut que DÉCROÎTRE
+
+159 fichiers, aucun rendu possible dans le harnais (frontière A224), une recette manuelle.
+
+> *Une conversion de 489 littéraux qu'aucun contrôle ne peut voir à l'écran serait un pari, pas un
+> lot.*
+
+D'où une carte **fichier par fichier**, figée au 12/12, avec **quatre propriétés** :
+
+| propriété | ce qu'elle empêche |
+|---|---|
+| aucun fichier **nouveau** | la dette qui s'étend ailleurs |
+| aucun fichier n'en **gagne** | la dette qui s'épaissit sur place |
+| aucun fichier **déjà réglé** ne reste dans la carte | une dette qu'on promet et qui n'existe plus |
+| les deux totaux portent **leur date** | *un chiffre dans un document de gouvernance porte sa date, ou il ment* (D225) |
+
+> **Une carte qui ne peut que décroître rembourse ; une liste plate se contente de constater.**
+
+Le contre-essai qui compte est celui **dont on attend le vert** : corriger un fichier **et** le
+retirer de la carte laisse la fiche verte. *Un recensement qui punit le remboursement n'est pas un
+recensement, c'est un verrou.*
+
+## Le prochain lot est désigné par la mesure
+
+La page de recherche garde **40 textes sous 12 px**, dont du **9 px** : « Estimation pour 2,3 kg »,
+« 5 kg dispo », « Direct ». Et un relevé plus parlant que le compte :
+
+```
+"Congo-Brazzaville" · 10 px · classe `truncate` · dépasse son conteneur
+```
+
+**Un nom de pays à 10 px ET tronqué** — mesuré sur `/fr/search` à 390 px, dans
+`TripResultCardMobile.tsx`, que ce lot n'a pas touché. `TripResultCard` (17) et
+`TripResultCardMobile` (15) portent **32 littéraux à eux deux**.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux relevés au plancher | **23** (22 → `text-xs`, 1 → plancher des pastilles) |
+| chrome | **24 → 1** (l'exception nommée) |
+| site | **513 → 490**, dans **170 → 160** fichiers |
+| fiches | **+20** → user-ui **1 334 → 1 354** (83 → **84** suites) |
+| contre-essais | **10**, dont **un attendu vert** |
+| débordement introduit | **0**, mesuré sur 4 pages × 2 largeurs |

@@ -85,7 +85,7 @@ export default function HeaderUserMenuContent({
     const fg = item.badge === "notifications" ? "#fff" : "#1a1a1a";
     return (
       <span
-        className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold"
+        className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-xs font-semibold"
         style={{ backgroundColor: bg, color: fg }}
       >
         {count > 99 ? "99+" : count}
@@ -119,7 +119,7 @@ export default function HeaderUserMenuContent({
   };
 
   const renderSectionLabel = (labelKey: string) => (
-    <p className="px-4 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+    <p className="px-4 pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
       {t(`userMenu.sections.${labelKey}`)}
     </p>
   );
@@ -154,7 +154,7 @@ export default function HeaderUserMenuContent({
           )}
           {user.carrierState === "active" && (
             <span
-              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{
                 backgroundColor: `${HEADER_COLORS.tealDark}26`,
                 color: HEADER_COLORS.tealDark,
@@ -165,7 +165,7 @@ export default function HeaderUserMenuContent({
           )}
           {user.carrierState === "verified" && (
             <span
-              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{
                 backgroundColor: `${HEADER_COLORS.tealDark}26`,
                 color: HEADER_COLORS.tealDark,
@@ -176,7 +176,7 @@ export default function HeaderUserMenuContent({
           )}
           {user.carrierState === "pending" && (
             <span
-              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold"
+              className="mt-1.5 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold"
               style={{
                 backgroundColor: `${HEADER_COLORS.mango}26`,
                 color: HEADER_COLORS.mango,

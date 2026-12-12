@@ -9,7 +9,7 @@ import type { CarrierState } from "./useHeaderUserState";
 type Size = "sm" | "md" | "lg" | "xl";
 
 const SIZE_MAP: Record<Size, { box: string; font: string; indicator: number }> = {
-  sm: { box: "h-7 w-7", font: "text-[11px]", indicator: 12 },
+  sm: { box: "h-7 w-7", font: "text-xs", indicator: 12 },
   md: { box: "h-9 w-9", font: "text-[13px]", indicator: 14 },
   lg: { box: "h-10 w-10", font: "text-[14px]", indicator: 16 },
   xl: { box: "h-12 w-12", font: "text-[16px]", indicator: 18 },

@@ -188,7 +188,7 @@ function AnonymousContent({ onCloseAction }: AnonymousContentProps) {
 
       {/* Discover */}
       <div className="py-2">
-        <p className="px-4 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <p className="px-4 pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           {t("discover.sectionLabel")}
         </p>
         {DISCOVER_MENU_ITEMS.map((item, i) => renderItem(item, `disc-${i}`))}
@@ -198,7 +198,7 @@ function AnonymousContent({ onCloseAction }: AnonymousContentProps) {
 
       {/* Preferences */}
       <div className="py-2">
-        <p className="px-4 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <p className="px-4 pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           {t("userMenu.sections.preferences")}
         </p>
         <div className="flex items-center justify-between px-4 py-2.5">

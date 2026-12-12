@@ -442,7 +442,7 @@ function FieldRow({
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           {label}
         </span>
         <span
@@ -486,7 +486,7 @@ function SearchCard({
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {tCommon("fields.from")}
           </div>
           <div
@@ -507,7 +507,7 @@ function SearchCard({
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {tCommon("fields.to")}
           </div>
           <div
@@ -528,7 +528,7 @@ function SearchCard({
           <CalendarDays size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {tCommon("fields.date")}
           </div>
           <div

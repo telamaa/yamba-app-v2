@@ -65,7 +65,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
   const badge =
     count > 0 ? (
       <span
-        className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white px-1 text-[10px] font-semibold text-white dark:border-slate-950"
+        className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white px-1 text-xs font-semibold text-white dark:border-slate-950"
         style={{ backgroundColor: HEADER_COLORS.danger }}
       >
         {count > 99 ? "99+" : count}
@@ -159,7 +159,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                           {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
                         </span>
                         {copy.line && <span className="mt-0.5 block truncate text-[12px] text-slate-500 dark:text-slate-400">{copy.line}</span>}
-                        <span className="mt-0.5 block text-[11px] text-slate-400 dark:text-slate-500">{formatWhen(item.createdAt, nowMs, locale)}</span>
+                        <span className="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{formatWhen(item.createdAt, nowMs, locale)}</span>
                       </span>
                     </button>
                   </li>
