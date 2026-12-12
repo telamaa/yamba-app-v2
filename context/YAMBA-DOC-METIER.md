@@ -20340,3 +20340,52 @@ plutôt qu'un onzième rôle — l'unification est une décision de design, pas 
 | 5 | le jour sélectionné d'un calendrier | lisible (2,14 → 7,09) |
 | 6 | le compteur d'une facette active | lisible (4,05 → 5,72) |
 | 7 | thème sombre, partout | **inchangé** |
+
+---
+
+# R39.5 / D309 — La couleur d'un statut se lit, sur les deux fronts
+
+> PR **#à venir** · 12/12/2026 · registre **D309**
+
+## Le besoin
+
+Un statut se colorie pour qu'on le reconnaisse **sans le lire** : « En attente » en ambre, « Terminé »
+en vert, « Annulée » en gris. Seize endroits du site employaient la teinte d'**aplat** (-400/-500) là
+où il fallait l'**encre** (-700/-800) — jusqu'à **2,1:1**. Et le ton **neutre** était trop clair
+**sur les deux fronts**.
+
+## Les règles
+
+- **RG-309.1** — **L'encre d'un statut est le -700/-800 de sa famille.** Le -400/-500 est une couleur
+  d'aplat, jamais une encre.
+- **RG-309.2** — **La notation a sa propre couleur** (`etoile`, #BA7517, 3,72:1) : les étoiles ne
+  prennent pas une teinte de la palette.
+- **RG-309.3** — **Le ton neutre est au cran foncé** (`slate-600` sur `slate-100`, 6,92:1), sur le
+  site **comme** sur le téléphone — les deux tables sont miroir, elles se corrigent ensemble.
+- **RG-309.4** — **Chaque couple d'une table de statuts est mesuré par une fiche**, dans les deux
+  thèmes, fonds translucides composés.
+- **RG-309.5** — **Le MOT reste.** WCAG 1.4.1 : une information ne se porte jamais par la seule
+  couleur. Aucun libellé n'est modifié.
+
+## Ce qui ne change pas
+
+Les neuf statuts d'envoi, les six de trajet, leurs mots, leurs regroupements, les aplats de marque.
+Les **tons** gardent leur sens : ambre reste l'attente, vert la réussite, gris le neutre, rouge le
+refus.
+
+## Vérifié à l'écran
+
+Session de l'Expéditrice, « mes envois » : « Expirée » et « Annulée » à **6,92:1** (contre 4,34),
+« Terminé » et « Livré ✓ » à **7,29:1**, la pastille « 99+ » à **4,83:1**.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | « mes envois », n'importe quel statut | la pastille se lit (**≥ 4,5:1**), le **mot** est toujours là |
+| 2 | noter un Voyageur | les étoiles portent la couleur de la notation, pas une teinte de palette |
+| 3 | un document en attente de vérification | la mention ambre se lit (2,1 → 5,0) |
+| 4 | un Toast de réussite | le vert se lit (2,5 → 5,5) |
+| 5 | la même pastille **sur le téléphone** | **même ton, même cran** — les deux tables sont miroir |
+| 6 | thème sombre, les deux fronts | **inchangé**, et mesuré par fiche |
+| 7 | huit écrans du site, 390 et 1440 px | **zéro** élément sous AA |

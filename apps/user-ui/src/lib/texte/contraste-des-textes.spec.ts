@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import couleursDeTailwind from "tailwindcss/colors";
 
-import { JETONS_DU_MANGUE, MANGO } from "@/lib/charte-de-couleurs";
+import { JETONS_DU_MANGUE, MANGO, NOTATION } from "@/lib/charte-de-couleurs";
 
 import {
   CONTRASTE_MINIMAL,
@@ -160,18 +160,22 @@ describe("④ aucune couleur de texte n’échoue AA à l’état de base", () =
    * qui est une propriété du texte est une exception ; une raison qui est un coût
    * est une dette déguisée* (D109).
    */
-  const SEMANTIQUES: Readonly<Record<string, number>> = {
-    "components/carrier/CarrierOnboardingWizard.tsx": 1,
-    "components/dashboard/home/HomeClient.tsx": 1,
-    "components/dashboard/sections/BecomeYamber.tsx": 3,
-    "components/rating/RatingStars.tsx": 3,
-    "components/trips/create/DocumentUpload.tsx": 1,
-    "components/trips/create/TripDocumentsManager.tsx": 3,
-    "components/trips/create/TripPublicPreview.tsx": 1,
-    "components/trips/list/MyTripsShared.tsx": 2,
-    "components/ui/Toast.tsx": 1,
-  };
-  const TOTAL_AU_12_12 = 16;
+  /**
+   * **ELLE EST VIDE, ET C'EST LE POINT D'ARRIVÉE DE LA SÉRIE (R39.5, D309).**
+   *
+   * Elle portait **16 occurrences** sémantiques, renvoyées par D306 à « un autre
+   * arbitrage ». Mesuré : l'arbitrage était **déjà rendu** — `ton-du-statut.ts`
+   * (D133, sur le téléphone, miroité des tables du SITE) écrit que l'encre d'un
+   * statut est le **-700/-800** de sa famille, le -400/-500 étant une couleur
+   * d'**aplat**. Les 16 ont donc été corrigées sans qu'aucune décision nouvelle
+   * soit prise.
+   *
+   * *Une liste d'exceptions vide n'est pas une liste inutile : c'est la preuve
+   * qu'on l'a vidée plutôt que de l'oublier* — et la fiche « aucune exception
+   * n'est déjà réglée » est exactement ce qui a forcé à la vider.
+   */
+  const SEMANTIQUES: Readonly<Record<string, number>> = {};
+  const TOTAL_AU_12_12 = 0;
 
   function mesuree(): Record<string, number> {
     const carte: Record<string, number> = {};
@@ -265,6 +269,28 @@ describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
     // et la liste des jetons est bien peuplée : une garde qui compare à un
     // ensemble vide est verte pour la pire des raisons.
     expect(declares.size).toBeGreaterThan(8);
+  });
+
+  /**
+   * **R39.5 / D309 — `text-etoile` EST UNE CLASSE, DONC ELLE PEUT ÊTRE UNE
+   * CLASSE FANTÔME.** C'est exactement le défaut de `text-mango-on-light`
+   * (D307) : une classe dont le jeton n'est pas déclaré ne peint rien, et *rien
+   * ressemble à un choix*. Le jeton est entré dans `tailwind.config.ts` avec
+   * cette classe ; la fiche lie les deux.
+   */
+  it("la couleur de la notation a un jeton, une classe, et le contraste d’un graphique", () => {
+    const config = lire("../tailwind.config.ts");
+    expect(config).toContain("etoile: NOTATION.etoile");
+    // le jeton vaut bien la valeur arbitrée par D213…
+    expect(NOTATION.etoile.toUpperCase()).toBe("#BA7517");
+    // …et il passe le seuil d'un GRAPHIQUE sur blanc comme sur la teinte ambre
+    const ambre50 = (couleursDeTailwind as never as Record<string, Record<string, string>>).amber["50"];
+    expect(contraste(NOTATION.etoile, "#ffffff")).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL_DUN_GRAPHIQUE);
+    expect(contraste(NOTATION.etoile, ambre50)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL_DUN_GRAPHIQUE);
+    // et les étoiles l'emploient, elles ne repeignent pas une teinte de palette
+    const etoiles = lire("components/rating/RatingStars.tsx");
+    expect(etoiles).toContain("text-etoile");
+    expect(etoiles).not.toMatch(/(?<![\w:-])text-amber-500(?![\w-])/);
   });
 
   it("le mangue AU REPOS ne sert plus d’encre — ni en classe, ni en ligne", () => {
@@ -407,5 +433,54 @@ describe("⑥ le COUPLE décide, pas la couleur (R39.3, D308)", () => {
       expect({ fichier, inactif: /text-slate-600/.test(net) }).toEqual({ fichier, inactif: true });
     }
     expect(PISTES).toHaveLength(5);
+  });
+});
+
+describe("⑦ la table des pastilles de statut se MESURE, couple par couple (R39.5, D309)", () => {
+  /**
+   * **LE CONTRE-ESSAI A TROUVÉ LE TROU.** Remettre `text-slate-500` sur
+   * `bg-slate-100` dans `BADGE_CLASSES` ne rougissait **aucune** fiche : le
+   * recensement de D306 ne connaît que la COULEUR (`slate-500` passe sur blanc),
+   * et la liste de D308 nommait cinq pistes segmentées, pas cette table.
+   *
+   * *Une table de couleurs sans fiche de contraste est une table dont on sait
+   * seulement qu'elle est cohérente* — la même garde vient d'être ajoutée au
+   * module natif (`ton-du-statut.spec.ts`), dont cette table est le miroir.
+   */
+  const palette = couleursDeTailwind as never as Record<string, Record<string, string>>;
+  const teinte = (nom: string) => {
+    const [famille, niveau] = nom.split("-");
+    return palette[famille][niveau];
+  };
+
+  /** Les couples `bg-… text-…` d'un source, à l'état de base. */
+  function couples(source: string): { fond: string; encre: string }[] {
+    const trouves: { fond: string; encre: string }[] = [];
+    // `\d00` ne couvrirait pas `-50` : les teintes de FOND d'une pastille sont
+    // justement les plus claires. *Mon premier motif a rougi sur le code juste.*
+    for (const m of source.matchAll(/"bg-([a-z]+-\d{2,3})\s+text-([a-z]+-\d{2,3})/g)) {
+      trouves.push({ fond: m[1], encre: m[2] });
+    }
+    return trouves;
+  }
+
+  it("les cinq tons de la pastille d’un envoi passent AA sur leur propre fond", () => {
+    const table = lire("components/dashboard/shipments/ShipmentRow.tsx");
+    const bloc = table.slice(table.indexOf("const BADGE_CLASSES"), table.indexOf("const CTA_CLASSES"));
+    const mesures = couples(bloc).map(({ fond, encre }) => ({
+      couple: `${encre} sur ${fond}`,
+      passe: contraste(teinte(encre), teinte(fond)) >= CONTRASTE_MINIMAL,
+    }));
+    // la sonde a VU les cinq tons — sinon elle serait verte pour la pire des raisons
+    expect(mesures).toHaveLength(5);
+    expect(mesures.filter((m) => !m.passe)).toEqual([]);
+  });
+
+  it("et le ton NEUTRE est au cran foncé, comme sur le téléphone", () => {
+    const table = lire("components/dashboard/shipments/ShipmentRow.tsx");
+    expect(table).toContain("bg-slate-100 text-slate-600");
+    // `slate-500` rendrait 4,34 sur cette teinte : c'est le défaut corrigé.
+    expect(contraste(teinte("slate-500"), teinte("slate-100"))).toBeLessThan(CONTRASTE_MINIMAL);
+    expect(contraste(teinte("slate-600"), teinte("slate-100"))).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
   });
 });

@@ -228,7 +228,12 @@ describe('③ la famille du mangue a un domicile, et deux exceptions NOMMÉES', 
      */
     const config = readFileSync(join(SITE, 'tailwind.config.ts'), 'utf8');
     expect(config).toContain('from "./src/lib/charte-de-couleurs"');
-    expect(config).toContain('colors: { mango: JETONS_DU_MANGUE }');
+    // **R39.5 / D309 — on vise l'USAGE, pas l'orthographe.** La configuration
+    // porte désormais DEUX jetons du même domicile (`etoile` a reçu sa classe,
+    // parce qu'une couleur en ligne ne peut pas porter de variante sombre) : ce
+    // qui se garde est qu'elle les IMPORTE, pas la forme de la ligne.
+    expect(config).toMatch(/colors:\s*\{[^}]*mango:\s*JETONS_DU_MANGUE/);
+    expect(config).not.toMatch(/colors:\s*\{[^}]*#[0-9A-Fa-f]{6}/);
     // Et il ne porte AUCUN hexadécimal de la famille.
     for (const teinte of FAMILLE) expect(config.toUpperCase()).not.toContain(teinte);
   });

@@ -49510,7 +49510,120 @@ Il éclaircissait la piste (`bg-slate-100` → `bg-slate-50`, où `slate-600` re
 | défauts corrigés | **6 familles**, 13 emplacements |
 | éléments rendus sous AA (6 écrans) | **19 → 0** à 390 px · **17 → 0** à 1440 px |
 | pire rapport du site mesuré | **2,14 → 4,52** |
-| fiches | user-ui **1 396 → 1 404** (85 suites) |
+| fiches | user-ui **1 396 → ~~1 404~~ 1 401** (85 suites) — *corrigé le 12/12 par R39.5 : le lot a ajouté **5** fiches, pas 8 ; « 1 404 » était une ADDITION, pas une mesure* |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert — qui a corrigé une fiche** |
 | dette de parité nommée | le natif emploie #804D00 (5,40), le site #92400E (7,09) |
 | règles métier touchées | **aucune** |
+
+---
+
+# R39.5 / D309 — L'arbitrage que je croyais à rendre était déjà rendu, sur l'autre front
+
+> PR **#à venir** · branche `fix/r39-5-les-couleurs-semantiques` · 12/12/2026
+> Registre : **D309** (gravée AVANT le code, `46832053`).
+
+## J'avais écrit que ce lot demanderait un arbitrage de design. C'était faux.
+
+D306 renvoyait les 16 occurrences sémantiques à `ton-du-statut.ts`, « dont l'arbitrage est un autre
+lot ». Mesuré : **ce module existe, sur le téléphone** (`apps/mobile/src/lib/ton-du-statut.ts`,
+**D133**), ses valeurs sont **miroitées des tables du SITE** (`getShipmentPresentation`,
+`STATUS_CONFIG`), et une fiche compare déjà les deux fronts.
+
+La règle y est donc **déjà écrite** : `bg-amber-50 text-amber-800`, `bg-emerald-50
+text-emerald-800`, `bg-red-50 text-red-700` — **l'encre d'un statut est le -700/-800 de sa famille,
+le -400/-500 est une couleur d'APLAT.**
+
+| famille | -400 | -500 | **-700** | -800 |
+|---|---|---|---|---|
+| amber (blanc / `-50`) | 1,7 / 1,6 | 2,1 / 2,1 | **5,0 / 4,8** | 7,1 / 6,8 |
+| emerald | 1,9 / 1,8 | 2,5 / 2,4 | **5,5 / 5,2** | 7,7 / 7,3 |
+| green | 1,7 / 1,7 | 2,3 / 2,2 | **5,0 / 4,8** | 7,1 / 6,8 |
+
+> *Deux fois dans cette série j'ai annoncé « un arbitrage à rendre » là où le dépôt avait déjà
+> tranché. La différence avec R39.2 — où l'arbitrage était réel — est que là, trois options
+> changeaient l'apparence de la marque ; ici, une seule valeur était conforme à une règle déjà
+> écrite.*
+
+## Les 16, classées par ce qu'elles sont
+
+**6 icônes** (bouclier de vérification, carte bancaire, alerte, coche), **7 textes** (mentions de
+documents, d'onboarding, un Toast), et **3 étoiles de notation**.
+
+## Et les trois étoiles sont une incohérence avant d'être un contraste
+
+La charte porte `NOTATION.etoile = '#BA7517'`, créé par **D213** sur demande de D185, avec sa raison
+écrite : *« couleur des ÉTOILES de notation — un concept à elle »*. **Quatre** endroits l'emploient
+déjà (`fill`/`stroke`) ; ces trois-là écrivaient `text-amber-500`, soit **2,1 sur `amber-50`** — en
+dessous même du seuil d'un **graphique** (3:1). Le jeton rend **3,72** sur blanc, **3,5** sur la
+teinte ambre.
+
+> *Le défaut n'est pas qu'on ait mal choisi une couleur : c'est qu'on n'ait pas employé celle qui
+> existe.*
+
+Et le jeton **reçoit une classe Tailwind** (`text-etoile`), parce que l'étoile est peinte ici par
+`currentColor` et qu'**une couleur en ligne ne peut pas porter de variante sombre** (D307).
+
+## Et le ton neutre échouait sur les DEUX fronts
+
+`bg-slate-100 text-slate-500` = **4,34** — dans la table des pastilles du site (`ShipmentRow`) **et**
+dans `TONS.neutre` du téléphone. Les quatre autres tons passent (6,84 à 7,29) ; seul le neutre était
+resté au cran clair. C'est le **jumeau que D308 a laissé derrière lui**, et il se corrige des deux
+côtés — la fiche qui compare les deux tables l'exige.
+
+**Vérifié à l'écran** (session de l'Expéditrice, `/dashboard/shipments`) :
+
+```
+6,92:1 « Expirée »  rgb(71,85,105) sur rgb(241,245,249)      ← slate-600, était 4,34
+6,92:1 « Annulée »  idem
+7,29:1 « Terminé »  emerald-800 sur emerald-50
+4,83:1 « 99+ »      blanc sur rgb(220,38,38)                 ← red-600, la correction de D308
+```
+
+## Et la garde qui manquait, des deux côtés
+
+**La fiche du module natif ne mesurait pas ses propres couples.** Celles de D133 comparaient les deux
+fronts, couvraient les quinze statuts, vérifiaient que deux tons diffèrent — **jamais qu'un ton se
+LIT**. D'où un `it.each` sur les cinq tons × deux thèmes, avec **composition des fonds
+translucides** (la leçon d'instrument de D308, appliquée dès l'écriture). Contre-essai : l'encre
+claire remise, la fiche rougit.
+
+> *Une table de couleurs sans fiche de contraste est une table dont on sait seulement qu'elle est
+> cohérente.*
+
+**Et le contre-essai ④ a trouvé le même trou côté SITE** : remettre `text-slate-500` sur
+`bg-slate-100` dans `BADGE_CLASSES` ne rougissait **aucune** fiche — le recensement de D306 ne
+connaît que la couleur (`slate-500` passe sur blanc), et la liste de D308 nommait cinq pistes
+segmentées, pas cette table. Une fiche mesure maintenant ses cinq couples.
+
+**Et mon premier motif a rougi sur le code juste** : `bg-([a-z]+-\d00)` ne couvre pas `-50`, c'est-à-dire
+précisément les fonds de pastille. *Un motif qui exige trois chiffres ignore les teintes les plus
+claires, qui sont justement celles des fonds.*
+
+## La liste d'exceptions est vide, et c'est le point d'arrivée
+
+```ts
+const SEMANTIQUES: Readonly<Record<string, number>> = {};
+```
+
+Elle portait 16 entrées. *Une liste d'exceptions vide n'est pas une liste inutile : c'est la preuve
+qu'on l'a vidée plutôt que de l'oublier* — et c'est la fiche « aucune exception n'est déjà réglée »
+(D297) qui a forcé à la vider.
+
+## Correction d'un chiffre de la PR #663
+
+Elle annonçait « user-ui 1 396 → **1 404** ». Mesuré : le lot ajoutait **5** fiches, pas 8 — le total
+réel était **1 401**. *« 1 404 » était une ADDITION, pas une mesure.* Corrigé à la vue dans la
+section R39.3.
+
+## Chiffres
+
+| | |
+|---|---|
+| occurrences sémantiques | **16 → 0** |
+| fronts touchés | **2** (le ton neutre vivait dans les deux tables) |
+| jetons employés, aucun créé | `etoile` (D213), les -700/-800 des familles, `slate-600` |
+| gardes ajoutées | **4** : les 5 tons natifs × 2 thèmes, les 5 couples du site, le jeton de l'étoile, le ton neutre |
+| écrans à zéro sous AA | **8** (deux ajoutés au relevé : « mes envois », « mon profil ») |
+| fiches | user-ui **1 401 → 1 404** · mobile **4 365 → 4 371** |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert** — et le ④ a révélé un trou |
+| règles métier touchées | **aucune**, et le MOT du statut reste (WCAG 1.4.1) |

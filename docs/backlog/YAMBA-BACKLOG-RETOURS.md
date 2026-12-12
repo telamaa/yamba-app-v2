@@ -2798,6 +2798,25 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > `ShipmentRow` (site) **et** dans `TONS.neutre` (téléphone) : le jumeau que D308 a laissé derrière
 > lui. Les quatre autres tons passent (6,84 à 7,29). *Derrière une fiche qui compare les deux tables,
 > une copie se corrige des deux côtés ou pas du tout.*
+>
+> **FAIT (PR #à venir)** — **16 → 0** occurrences sémantiques, **aucun jeton créé** : les -700/-800
+> des familles, `etoile` (D213) pour les trois étoiles, `slate-600` pour le ton neutre **des deux
+> côtés**. La liste d'exceptions du recensement **est vide**.
+>
+> **VÉRIFIÉ À L'ÉCRAN** (session de l'Expéditrice, « mes envois ») : « Expirée » et « Annulée » à
+> **6,92:1** (contre 4,34), « Terminé » et « Livré ✓ » à **7,29:1**, « 99+ » à **4,83:1**. Et **huit
+> écrans du site à zéro** sous AA, deux ajoutés au relevé.
+>
+> **ET LA GARDE MANQUAIT DES DEUX CÔTÉS.** La fiche du module natif couvrait les quinze statuts,
+> comparait les deux fronts, vérifiait que deux tons diffèrent — **jamais qu'un ton se LIT**. Et côté
+> site, **c'est le contre-essai ④ qui a trouvé le trou** : remettre l'encre claire dans la table des
+> pastilles ne rougissait **aucune** fiche (le recensement ne connaît que la couleur ; la liste de
+> D308 nommait cinq pistes, pas cette table). *Un contre-essai n'éprouve pas le code : il éprouve
+> l'ENSEMBLE des gardes, et c'est entre elles que passent les défauts.* Quatre gardes ajoutées.
+>
+> **CORRECTION** : la PR #663 annonçait « 1 396 → 1 404 fiches ». Le lot en ajoutait **5**, pas 8 :
+> le total réel était **1 401**. *Un total qu'on calcule n'est pas un total qu'on mesure* — deuxième
+> fois dans la série.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

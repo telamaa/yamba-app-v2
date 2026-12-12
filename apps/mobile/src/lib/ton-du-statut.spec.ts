@@ -10,6 +10,7 @@ import {
   tonDuTrajet,
   type TonDeStatut,
 } from '@/lib/ton-du-statut';
+import { SEUIL_AA_TEXTE, contraste } from '@/lib/couleurs';
 
 /**
  * D133 — un statut se voit avant d'être lu, et il se voit PAREIL sur les deux fronts.
@@ -155,5 +156,54 @@ describe('D133 ④ — le pays traverse la projection', () => {
       expect(code).toContain('paysDepart');
       expect(code).toContain('paysArrivee');
     }
+  });
+});
+
+/**
+ * **R39.5 / D309 — CHAQUE COUPLE DE CETTE TABLE SE MESURE, ET C'EST LA GARDE QUI
+ * MANQUAIT.**
+ *
+ * Mesuré le 12/12/2026 : `TONS.neutre.clair` portait l'encre `#64748B` sur le
+ * fond `#F1F5F9`, soit **4,34:1** — sous AA. Les quatre autres tons passaient
+ * (6,84 à 7,29). **Et aucune fiche ne l'a dit** : celles de D133 comparaient les
+ * deux fronts, couvraient les quinze statuts et vérifiaient que deux tons
+ * diffèrent — jamais qu'un ton se LIT. *Une table de couleurs sans fiche de
+ * contraste est une table dont on sait seulement qu'elle est cohérente.*
+ *
+ * Un fond translucide est **composé** sur la page avant d'être mesuré : le défaut
+ * d'instrument payé en D308, ici dès l'écriture.
+ */
+describe('D309 — chaque ton se LIT, dans les deux thèmes', () => {
+  /** `rgba(r,g,b,a)` posé sur un fond opaque → la couleur réellement vue. */
+  function compose(couche: string, dessous: string): string {
+    const m = couche.match(/[\d.]+/g);
+    if (!m || m.length < 4) return couche;
+    const [r, g, b, a] = m.map(Number);
+    const n = Number.parseInt(dessous.slice(1), 16);
+    const [R, G, B] = [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+    const melange = (x: number, y: number) => Math.round(x * a + y * (1 - a));
+    const hex = (x: number) => x.toString(16).padStart(2, '0');
+    return `#${hex(melange(r, R))}${hex(melange(g, G))}${hex(melange(b, B))}`;
+  }
+
+  const PAGE = { clair: '#ffffff', sombre: '#000000' } as const;
+
+  it.each(Object.keys(TONS) as TonDeStatut[])(
+    'le ton « %s » passe AA sur son propre fond, en clair comme en sombre',
+    (ton) => {
+      for (const theme of ['clair', 'sombre'] as const) {
+        const { fond, encre } = TONS[ton][theme];
+        const fondVu = fond.startsWith('rgba') ? compose(fond, PAGE[theme]) : fond;
+        expect({ ton, theme, lisible: contraste(encre, fondVu) >= SEUIL_AA_TEXTE }).toEqual({
+          ton,
+          theme,
+          lisible: true,
+        });
+      }
+    }
+  );
+
+  it('et la table porte bien cinq tons — une fiche qui compte doit prouver qu’elle a compté', () => {
+    expect(Object.keys(TONS)).toHaveLength(5);
   });
 });

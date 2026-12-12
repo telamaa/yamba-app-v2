@@ -47953,3 +47953,109 @@ ce qu'elle AUTORISE.**
 - **D306** (les gris permutés) et **D307** (le mangue-encre) : ce lot est le troisième et dernier de
   la série du contraste. Reste **R39.5**, les 16 couleurs sémantiques, qui demandent un arbitrage de
   design et non une mesure.
+
+---
+
+# Chapitre R39.5 / D309 — Vérifier qu'un arbitrage est à rendre avant de le demander
+
+> Lot : les couleurs sémantiques · 12/12/2026 · `fix/r39-5-les-couleurs-semantiques`
+
+## 1. J'avais annoncé un arbitrage. Il était déjà rendu — sur l'autre front.
+
+D306 écrivait : *« les 16 occurrences sémantiques ne se corrigent pas par un échange — leur domicile
+est `ton-du-statut.ts` et leur arbitrage est un autre lot »*. Trois greps plus tard :
+
+```
+apps/mobile/src/lib/ton-du-statut.ts   ← le module existe, et c'est le TÉLÉPHONE
+```
+
+…avec la règle écrite dedans, **miroitée des tables du site** : `text-amber-800`,
+`text-emerald-800`, `text-red-700`. **L'encre d'un statut est le -700/-800.** Aucune décision à
+prendre : une seule valeur était conforme.
+
+**La leçon de méthode, et elle vaut au-delà de la couleur** : avant de demander un arbitrage à
+quelqu'un, chercher s'il a déjà été rendu — *y compris sur l'autre front, y compris dans un module
+qu'on ne cherchait pas là.* La différence avec R39.2 (où la question était légitime) est nette : là,
+**trois** options changeaient l'apparence de la marque ; ici, une seule respectait une règle déjà
+écrite.
+
+## 2. Classer, encore — et pour la troisième fois ça change le remède
+
+6 icônes (3:1), 7 textes (4,5:1), 3 **étoiles**. Et les étoiles ont leur propre histoire :
+
+```ts
+/** couleur des ÉTOILES de notation — un concept à elle (D213, demandé par D185) */
+etoile: '#BA7517',
+```
+
+**Quatre** endroits l'employaient déjà ; trois écrivaient `text-amber-500` — **2,1 sur `amber-50`**,
+sous le seuil d'un graphique. *Le défaut n'est pas qu'on ait mal choisi une couleur : c'est qu'on
+n'ait pas employé celle qui existe.*
+
+Et le jeton a dû **recevoir une classe** (`colors: { …, etoile: NOTATION.etoile }`) : l'étoile est
+peinte par `currentColor`, et **une couleur en ligne ne peut pas porter de variante sombre** (D307).
+*Une contrainte technique rencontrée dans un lot devient un argument dans le suivant.*
+
+## 3. Une table de couleurs sans fiche de contraste
+
+Le module natif avait des fiches excellentes : les quinze statuts couverts, la comparaison des deux
+fronts, « en cours » et « terminé » qui ne se confondent pas. **Aucune ne demandait qu'un ton se
+LISE** — d'où un `TONS.neutre` à **4,34** depuis des semaines.
+
+```ts
+it.each(Object.keys(TONS))('le ton « %s » passe AA sur son propre fond, en clair comme en sombre', …)
+```
+
+avec la **composition des fonds translucides**, parce que `sombre.fond` vaut
+`rgba(30,41,59,0.55)` — la leçon d'instrument de D308, appliquée dès l'écriture plutôt qu'après un
+faux positif.
+
+> *Une table de couleurs sans fiche de contraste est une table dont on sait seulement qu'elle est
+> cohérente.*
+
+## 4. Et c'est le contre-essai qui a trouvé le trou côté site
+
+Le contre-essai ④ remettait `text-slate-500` sur `bg-slate-100` dans la table du site. **Zéro
+rouge.** Pourquoi ?
+
+- le recensement de D306 ne connaît que la **couleur** (`slate-500` passe sur blanc) ;
+- la liste de D308 nommait **cinq pistes segmentées**, pas cette table.
+
+Deux gardes, un angle mort entre elles. *Un contre-essai n'éprouve pas le code : il éprouve
+l'ENSEMBLE des gardes, et c'est entre elles que passent les défauts.*
+
+## 5. Mon motif a rougi sur le code juste
+
+```js
+/"bg-([a-z]+-\d00)\s+text-([a-z]+-\d00)/   // ← ne voit pas `bg-amber-50`
+```
+
+`\d00` exige trois chiffres ; les fonds de pastille sont justement les teintes **-50**. La fiche a
+donc trouvé **un** couple au lieu de cinq, et son garde-fou (`toHaveLength(5)`) l'a dit aussitôt.
+*Une fiche qui compte doit prouver qu'elle a compté* — pour la cinquième fois de la série, c'est ce
+garde-fou qui a attrapé le motif de son auteur.
+
+## 6. Une liste d'exceptions qui se vide
+
+```ts
+const SEMANTIQUES: Readonly<Record<string, number>> = {};
+```
+
+Seize entrées, zéro. Et ce n'est pas la correction qui a vidé la liste : c'est la fiche **« aucune
+exception n'est déjà réglée »** (D297) qui a **refusé** de rester verte avec une liste périmée.
+
+> *Une liste d'exceptions vide n'est pas une liste inutile : c'est la preuve qu'on l'a vidée plutôt
+> que de l'oublier.*
+
+## 7. Et un chiffre de la PR précédente était une addition
+
+La PR #663 annonçait « 1 396 → **1 404** ». Le lot ajoutait **5** fiches : le total réel était
+**1 401**. J'avais additionné au lieu de mesurer. Corrigé à la vue — *un total qu'on calcule n'est
+pas un total qu'on mesure*, et c'est la deuxième fois dans cette série (après « 11 fichiers » lus
+comme « 11 littéraux »).
+
+## Pour aller plus loin
+
+- **D133** pour le miroir des tons entre les deux fronts, **D213** pour la couleur de la notation.
+- **D306 → D309** : la série du contraste, qui finit avec **zéro** élément sous AA sur huit écrans et
+  **zéro** couleur de base fautive dans le code.

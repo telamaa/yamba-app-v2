@@ -490,7 +490,7 @@ export default function CarrierOnboardingWizard() {
                       : "border-slate-200 focus:border-mango/80 focus:ring-mango/25 dark:border-slate-800 dark:focus:border-mango-focus-dark/70"
                   }`}
                 />
-                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-500 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"].join(" ")}>
+                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-700 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"].join(" ")}>
                   {profile.bio.length}/{copy.bioLimit}
                 </span>
               </div>

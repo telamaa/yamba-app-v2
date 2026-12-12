@@ -130,7 +130,7 @@ function ToastNotification({
   const styles = {
     success: {
       bg: "bg-emerald-50 dark:bg-emerald-950/80 border-emerald-200 dark:border-emerald-800",
-      icon: "text-emerald-500",
+      icon: "text-emerald-700",
       text: "text-emerald-800 dark:text-emerald-200",
       title: "text-emerald-900 dark:text-emerald-100",
     },

@@ -6,9 +6,40 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (40)** — **tout est fusionné jusqu'à #662** (`7a33dada`,
-D248 → **D307** + **A228**). **UNE PR attend ta fusion** : **#663** (R39.3, **D308** — le couple
-décide, pas la couleur : le site tombe à **zéro** élément sous AA sur les six écrans mesurés).
+**Dernière mise à jour : 12/12/2026 (41)** — **tout est fusionné jusqu'à #663** (`4e0e30ae`,
+D248 → **D308** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39.5, **D309** — l'arbitrage
+que je croyais à rendre était déjà rendu, sur l'autre front).
+
+> **R39.5 : J'AVAIS ANNONCÉ UN ARBITRAGE DE DESIGN. IL ÉTAIT DÉJÀ RENDU.** D306 renvoyait les 16
+> occurrences sémantiques à `ton-du-statut.ts` « dont l'arbitrage est un autre lot » : ce module
+> existe **sur le téléphone** (D133), ses valeurs sont **miroitées des tables du SITE**, et la règle y
+> est écrite — **l'encre d'un statut est le -700/-800 de sa famille**, le -400/-500 étant une couleur
+> d'**aplat**. Mesuré : amber-700 rend **5,0** sur blanc et **4,8** sur `amber-50` ; amber-500 rend
+> **2,1** et **2,1**. *Avant de demander un arbitrage, chercher s'il a déjà été rendu — y compris sur
+> l'autre front.*
+>
+> **LES 16, CLASSÉES** : 6 icônes (seuil 3:1), 7 textes (4,5:1), **3 étoiles de notation**. Et les
+> étoiles étaient une **incohérence** avant d'être un contraste : la charte porte
+> `NOTATION.etoile = '#BA7517'` (D213, « un concept à elle »), **quatre** endroits l'emploient déjà,
+> et ces trois-là écrivaient `text-amber-500` — **2,1 sur `amber-50`**, sous le seuil même d'un
+> graphique. *Le défaut n'est pas qu'on ait mal choisi une couleur : c'est qu'on n'ait pas employé
+> celle qui existe.*
+>
+> **ET LE TON NEUTRE ÉCHOUAIT SUR LES DEUX FRONTS** (4,34) : le jumeau que D308 a laissé derrière lui,
+> corrigé **des deux côtés** — la fiche qui compare les deux tables l'exige.
+>
+> **VÉRIFIÉ À L'ÉCRAN** : « Expirée » et « Annulée » à **6,92:1**, « Terminé » à **7,29**, « 99+ » à
+> **4,83**. **Huit écrans du site à ZÉRO** sous AA.
+>
+> **ET LA GARDE MANQUAIT DES DEUX CÔTÉS** : la fiche du module natif ne demandait jamais qu'un ton se
+> LISE, et côté site **c'est le contre-essai ④ qui a trouvé le trou** — remettre l'encre claire dans
+> la table des pastilles ne rougissait aucune fiche. *Un contre-essai n'éprouve pas le code : il
+> éprouve l'ENSEMBLE des gardes, et c'est entre elles que passent les défauts.*
+>
+> **CORRECTION** : #663 annonçait 1 404 fiches ; le total réel était **1 401** (j'avais additionné au
+> lieu de mesurer). Corrigé à la vue.
+>
+> **Aucune règle métier touchée, et le MOT du statut reste** (WCAG 1.4.1). **Aucun jeton créé.**
 
 > **R39.3 : UNE COULEUR JUSTE SUR BLANC DEVIENT FAUSSE SUR UN FOND TEINTÉ.** `slate-500` rend 4,76
 > sur blanc — il passe ; **4,34** sur `slate-100` et **4,44** sur la bande teintée — il échoue. *Le

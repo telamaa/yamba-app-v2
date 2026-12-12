@@ -103,7 +103,7 @@ export function OnboardingBanner({
   const t = useTranslations("myTrips");
   return (
     <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-500/10">
-      <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-amber-500" />
+      <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-amber-700" />
       <div className="flex-1">
         <p className="text-[13px] font-medium text-amber-800 dark:text-amber-300">
           {t("banner.title", { count: draftCount })}
@@ -124,7 +124,7 @@ export function OnboardingBanner({
       <button
         type="button"
         onClick={onDismiss}
-        className="flex-shrink-0 text-amber-400 hover:text-amber-600 dark:hover:text-amber-300"
+        className="flex-shrink-0 text-amber-700 hover:text-amber-600 dark:hover:text-amber-300"
       >
         <X size={16} />
       </button>
