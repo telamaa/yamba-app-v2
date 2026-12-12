@@ -333,7 +333,7 @@ export default function SearchFiltersSidebar({
                   >
                     {opt.label}
                     {opt.hint && (
-                      <span className="block text-[11px] font-normal leading-tight text-slate-400 dark:text-slate-500">
+                      <span className="block text-xs font-normal leading-tight text-slate-400 dark:text-slate-500">
                         {opt.hint}
                       </span>
                     )}
@@ -364,7 +364,7 @@ export default function SearchFiltersSidebar({
           role="group"
           aria-label={t("filters.trustSafety")}
         >
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             {t("filters.trustSafety")}
           </h3>
 
@@ -408,7 +408,7 @@ export default function SearchFiltersSidebar({
         {/*
         {onToggleDepartureBucket && (
           <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800/60">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {t("filters.departureTimes")}
             </h3>
 
@@ -434,7 +434,7 @@ export default function SearchFiltersSidebar({
                       {bucket.icon}
                       {bucket.label}
                     </span>
-                    <span className="text-[10px] text-slate-400 tabular-nums dark:text-slate-500">
+                    <span className="text-xs text-slate-400 tabular-nums dark:text-slate-500">
                       {bucket.range}
                     </span>
                   </button>
@@ -448,7 +448,7 @@ export default function SearchFiltersSidebar({
         {/* ── Votre colis (D33 V2) : le poids pilote prix, tri et capacité ── */}
         <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800/60">
           <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {t("filters.yourParcel")}
             </h3>
             {/* D101 5A — la mise en forme suit la LANGUE, et non un pays écrit
@@ -473,7 +473,7 @@ export default function SearchFiltersSidebar({
             onChange={(e) => onWeightChange(Number(e.target.value))}
             className="h-11 w-full cursor-pointer touch-pan-x"
           />
-          <p className="text-[11px] leading-snug text-slate-400 dark:text-slate-500">
+          <p className="text-xs leading-snug text-slate-400 dark:text-slate-500">
             {/* D99 3B — le curseur affichait 2 kg (`weightKg ?? 2`) alors que
                 son état réel était `null` : rien n'était envoyé au serveur, et
                 la carte retombait sur un exemple à 2 kg codé en dur. Les deux
@@ -484,14 +484,14 @@ export default function SearchFiltersSidebar({
               ? t("filters.weightHintActive", { kg: weightKg })
               : t("filters.weightHint", { kg: weightKg ?? 2 })}
           </p>
-          <p className="text-[11px] leading-snug text-slate-400 dark:text-slate-500">
+          <p className="text-xs leading-snug text-slate-400 dark:text-slate-500">
             {t("filters.lightParcel", { kg: BILLING_FLOOR_KG })}
           </p>
         </div>
 
         {/* ── Familles (D14/D33) : « Que voulez-vous envoyer ? » ── */}
         <div className="space-y-2.5 border-t border-slate-100 pt-4 dark:border-slate-800/60">
-          <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             {t("filters.families")}
           </h3>
 
@@ -512,7 +512,7 @@ export default function SearchFiltersSidebar({
                   onClick={() => onToggleFamily(family)}
                   style={isEmpty ? { opacity: EMPTY_FACET_OPACITY } : undefined}
                   className={[
-                    "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-medium transition-colors",
+                    "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "border-mango/40 bg-mango-tint text-amber-700 dark:border-mango/30 dark:bg-mango/10 dark:text-mango-on-dark"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800",
@@ -521,7 +521,7 @@ export default function SearchFiltersSidebar({
                   {FAMILY_ICONS[family]}
                   {t(`families.${family}`)}
                   {typeof count === "number" && (
-                    <span className="text-[10px] tabular-nums text-slate-400 dark:text-slate-500">{count}</span>
+                    <span className="text-xs tabular-nums text-slate-400 dark:text-slate-500">{count}</span>
                   )}
                 </button>
               );

@@ -2320,10 +2320,40 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > (`8 4 1 3`), les initiales d'un avatar, l'indice de débordement (« +2 »), les étiquettes de vues.
 > Ils ne portent pas de phrase (D289) et restent **au plancher des pastilles, 10 px**.
 
-- R37.2 🟡 **ET LE PAYS TRONQUÉ N'EST PAS QU'UNE AFFAIRE DE TAILLE.** « Congo-Brazzaville » dépasse
-  son conteneur à 390 px **en 10 px** : l'agrandir à 12 ne peut qu'empirer la troncature. La
-  mesure d'après-coup dira si la carte tient — *un texte agrandi dans une carte dense se vérifie à
-  l'écran, pas au raisonnement* (D98).
+- R37.2 🔵 **LE PAYS NE SE COUPE PLUS : IL SE REPLIE.** « Congo-Brazzaville » dépassait de **17 px**
+  à 10 px ; remis au plancher il ne tient dans aucune largeur de piste (65 px pour ~105 px de
+  texte), donc le `truncate` part et le pays **passe à la ligne**. *Un nom coupé informe moins qu'un
+  nom sur deux lignes*, et une carte grandit d'une ligne quand il le faut (D286).
+> **MESURÉ AVANT ET APRÈS, SUR LA MÊME PILE ET LES MÊMES DONNÉES :**
+>
+> | | avant | après |
+> |---|---|---|
+> | textes sous 12 px @ 390 | **40** | **6** — tous des pastilles |
+> | textes sous 12 px @ 1440 | **54** | **6** |
+> | débordement de page | 0 | **0** aux trois largeurs |
+> | tronqués @ 390 | **1** — le pays, **+17 px** | **1** — une ville, **+2 px** |
+> | tronqués @ 768 | **0** | **1** — « Bordeaux », 15 px, **+5 px** |
+>
+> **ET LA CAUSE ÉTAIT LA COLONNE DU PRIX, pas la grille.** Mesuré dans le navigateur :
+> `cols: 59.42px 59.44px 59.44px 125.70px` — la piste `auto` du prix prenait **125,7 des 328 px**,
+> parce qu'une piste `auto` est aussi large que sa plus longue ligne et que « Estimation pour
+> 2,3 kg » venait de passer de 9 à 12 px. Plafonnée, elle rend **6 px à chaque colonne de noms**.
+>
+> *Trois diagnostics sur quatre étaient faux, et chacun a été tué par une mesure* — y compris celui
+> que `CLAUDE.md` documente depuis #175 (`minmax(0,1fr)`), juste comme règle et sans effet ici.
+
+- R37.3 ⛔ **DETTE : À 768 px, « BORDEAUX » EST COUPÉ DE 5 px — il ne l'était pas avant ce lot.**
+  Plafonner la colonne du prix, qui a réglé le téléphone, **n'a rien changé** sur la carte large :
+  la cause n'est donc pas celle-là, et elle n'est pas comprise. *Une correction qu'on ne sait pas
+  expliquer est une coïncidence qu'on vient de figer* — donc rien n'est appliqué au jugé. **À
+  regarder à l'écran.**
+
+- R37.4 ⛔ **ET LA MESURE A FAILLI ME FAIRE LIVRER UNE PAGE BLANCHE.** Après le repli du pays, le
+  relevé disait *« sous 12 px : 0 · débordement : 0 · tronqués : 0 »* — parfait, et **faux** : un
+  commentaire JSX posé **à l'intérieur** d'un `{condition && ( … )}` fait deux expressions, et la
+  page ne rendait plus rien. Ce qui l'a dit est la **garde** de la mesure
+  (`expect(feuilles).toBeGreaterThan(40)`), pas le typecheck. *Un zéro est le plus beau des chiffres
+  et le plus facile à obtenir par accident.*
 
 ## R19 — Audit et correction des e-mails transactionnels
 

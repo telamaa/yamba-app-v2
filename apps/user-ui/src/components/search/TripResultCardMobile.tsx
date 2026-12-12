@@ -108,7 +108,15 @@ export default function YambaTripResultCardMobile({
 
         {/* ── Body : horaires + prix ── */}
         <div className="px-3.5 py-3">
-          <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-start gap-2">
+          {/* **R37 / D299 — `minmax(0,1fr)` ET NON `1fr`, et le dépôt avait déjà payé ce piège.**
+              Avec `1fr`, le minimum d'une piste est le **min-content** de son contenu :
+              agrandir « Direct » et la durée au plancher a élargi la colonne du milieu, qui
+              a mangé celle des villes — mesuré à 390 px, « Brazzaville » et « Bordeaux »
+              (14 px, INTOUCHÉS) sont devenus tronqués. `CLAUDE.md` nomme ce défaut depuis
+              #175 : *« declare `grid-cols-[minmax(0,1fr)]` on mobile too and `min-w-0` on
+              the cells »*. *Une correction de taille qui déborde sur la mise en page se
+              corrige dans la mise en page, pas en baissant le plancher.* */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-2">
             {/* From — la VILLE d'abord : c'est l'info de décision de l'Expéditeur,
                 l'heure est secondaire (le colis ne choisit pas son horaire).
                 Le prix reste le seul élément en 18px de la carte. */}
@@ -116,9 +124,18 @@ export default function YambaTripResultCardMobile({
               <div className="truncate text-[14px] font-semibold leading-tight text-slate-900 dark:text-white">
                 {item.fromCity}
               </div>
-              {/* Le pays COLLE à la ville (il la qualifie) ; l'heure vient après */}
+              {/* Le pays COLLE à la ville (il la qualifie) ; l'heure vient après.
+
+                  **R37 / D299 — ET IL SE REPLIE, IL NE SE COUPE PAS.** D99 bis
+                  avait FIXÉ le pays à 12 px (« un pays écrit à la taille de la
+                  ville ne diffère que par la couleur ») ; la carte avait dérivé
+                  à 10. Remis au plancher, « Congo-Brazzaville » ne tient pas
+                  dans un tiers de 390 px — mesuré : 65 px de piste pour ~105 px
+                  de texte. Alors il PASSE À LA LIGNE au lieu d'être tronqué :
+                  *un nom coupé informe moins qu'un nom sur deux lignes*, et une
+                  carte grandit d'une ligne quand il le faut (D286). */}
               {fromCountry && (
-                <div className="mt-0.5 truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+                <div className="mt-0.5 text-xs leading-snug text-slate-400 dark:text-slate-500">
                   {fromCountry}
                 </div>
               )}
@@ -130,7 +147,7 @@ export default function YambaTripResultCardMobile({
             {/* Duration */}
             <div className="pt-1 text-center">
               {typeof item.durationMinutes === "number" && (
-                <div className="mb-1 text-[10px] text-slate-400 dark:text-slate-500">
+                <div className="mb-1 text-xs text-slate-400 dark:text-slate-500">
                   {formatDuration(item.durationMinutes)}
                 </div>
               )}
@@ -138,7 +155,7 @@ export default function YambaTripResultCardMobile({
                 <span className="absolute left-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-slate-400" />
                 <span className="absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-mango" />
               </div>
-              <div className="mt-1 text-[9px] text-slate-400 dark:text-slate-500">
+              <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                 {item.stopovers && item.stopovers > 0
                   ? t("card.stopovers", { count: item.stopovers })
                   : t("card.direct")}
@@ -150,15 +167,16 @@ export default function YambaTripResultCardMobile({
               <div className="truncate text-[14px] font-semibold leading-tight text-slate-900 dark:text-white">
                 {item.toCity}
               </div>
+              {/* R37 / D299 — même règle qu'au départ : le pays se replie. */}
               {toCountry && (
-                <div className="mt-0.5 truncate text-[10px] leading-snug text-slate-400 dark:text-slate-500">
+                <div className="mt-0.5 text-xs leading-snug text-slate-400 dark:text-slate-500">
                   {toCountry}
                 </div>
               )}
               <div className="mt-0.5 text-[12px] leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.arrivalTime ?? ""}
                 {item.nextDay && (
-                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[9px] font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
+                  <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[10px] font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
                     +1
                   </sup>
                 )}
@@ -166,7 +184,21 @@ export default function YambaTripResultCardMobile({
             </div>
 
             {/* Price — PER_KG (D13) ou legacy */}
-            <div className="min-w-[50px] text-right">
+            {/* **R37 / D299 — LA COLONNE DU PRIX NE DOIT PAS DICTER LA LARGEUR DES VILLES.**
+
+                Mesuré à 390 px : la rangée fait 328 px et la piste `auto` du
+                prix en prenait **125,7**, laissant **59 px** à chacune des trois
+                colonnes de noms — de quoi tronquer « Congo-Brazzaville » de
+                45 px. La cause n'est pas la grille (`minmax(0,1fr)` était déjà
+                juste) mais le CONTENU de cette colonne : la mention
+                « Estimation pour 2,3 kg », remontée de 9 à 12 px, fixe la
+                largeur d'une piste `auto`.
+
+                `max-w-[108px]` la laisse donc REVENIR À LA LIGNE au lieu
+                d'élargir sa piste. *Une piste `auto` est aussi large que sa plus
+                longue ligne : ce qui ne doit pas la fixer doit pouvoir se
+                replier.* */}
+            <div className="min-w-[50px] max-w-[96px] justify-self-end text-right">
               {typeof item.pricePerKg === "number" && item.pricePerKg > 0 ? (
                 <>
                   {/* D99 3A — le gros chiffre est ce que l'envoi COÛTE ; le prix
@@ -175,7 +207,7 @@ export default function YambaTripResultCardMobile({
                   {/* D99 bis — le libellé passe SOUS le prix (ordre du
                       téléphone) : on lit le chiffre, puis pour quoi. */}
                   {totalPourLePoids === null && (
-                    <div className="text-[9px] leading-none text-slate-400 dark:text-slate-500">
+                    <div className="text-xs leading-none text-slate-400 dark:text-slate-500">
                       {t("card.perKg")}
                     </div>
                   )}
@@ -189,7 +221,7 @@ export default function YambaTripResultCardMobile({
                       </div>
                       {/* La mention dit une HYPOTHÈSE, jamais un seuil : « pour
                           2 kg » se lisait comme un minimum d'achat. */}
-                      <div className="text-[9px] leading-none text-slate-400 dark:text-slate-500">
+                      <div className="text-xs leading-none text-slate-400 dark:text-slate-500">
                         {poidsChoisi
                           ? t("card.totalForMyWeight", { kg: poidsAffiche as number })
                           : t("card.totalForWeight", { kg: poidsAffiche as number })}
@@ -198,11 +230,11 @@ export default function YambaTripResultCardMobile({
                   ) : (
                     <div className="mt-1 text-[18px] font-semibold leading-tight text-slate-900 dark:text-white">
                       {formatMoney(item.pricePerKg, localeTag, item.currency ?? undefined)}
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">/kg</span>
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/kg</span>
                     </div>
                   )}
                   {typeof item.remainingKg === "number" && item.remainingKg <= LOW_CAPACITY_KG && (
-                    <div className="text-[9px] font-medium text-teal-700 dark:text-teal-400">
+                    <div className="text-xs font-medium text-teal-700 dark:text-teal-400">
                       {t("card.remainingKg", { kg: item.remainingKg })}
                     </div>
                   )}
@@ -218,7 +250,7 @@ export default function YambaTripResultCardMobile({
                       e.stopPropagation();
                       open();
                     }}
-                    className="inline-flex items-center justify-end gap-0.5 text-[9px] leading-none text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                    className="inline-flex items-center justify-end gap-0.5 text-xs leading-none text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
                     aria-label={t("card.viewPricesByCategory")}
                   >
                     <HelpCircle size={9} strokeWidth={2} />
@@ -242,7 +274,7 @@ export default function YambaTripResultCardMobile({
                 {item.travelerFirstName}{" "}
                 {item.travelerLastName?.charAt(0)}.
               </div>
-              <div className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+              <div className="truncate text-xs leading-tight text-slate-500 dark:text-slate-400">
                 {/* D99 2A — plus de « Nouveau Voyageur » : c'était la branche
                     `else` de « a une note », donc toutes les cartes. */}
                 {typeof item.rating === "number" && (

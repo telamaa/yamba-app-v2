@@ -106,7 +106,7 @@ export default function TripPricingList({
         <p
           className={[
             "leading-relaxed text-slate-500 dark:text-slate-400",
-            isCompact ? "mt-3 text-[11px]" : "mt-4 text-[12px]",
+            isCompact ? "mt-3 text-xs" : "mt-4 text-[12px]",
           ].join(" ")}
         >
           {t("pricingSheet.disclaimer")}

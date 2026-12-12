@@ -48373,3 +48373,133 @@ La page de recherche garde **40 textes sous 12 px**, dont du **9 px** : « Estim
 | fiches | **+20** → user-ui **1 334 → 1 354** (83 → **84** suites) |
 | contre-essais | **10**, dont **un attendu vert** |
 | débordement introduit | **0**, mesuré sur 4 pages × 2 largeurs |
+
+# D299 — La page de recherche au plancher, et quatre diagnostics dont trois faux (R37) — 12/12/2026
+
+**Branche** `fix/r37-recherche-au-plancher` · **décision gravée AVANT le code** · **zéro ligne de
+serveur, zéro contrat, zéro règle métier.**
+
+## Ce que la recherche affichait
+
+Mesuré dans Chrome, sur la pile locale :
+
+| texte | taille | ce que c'est |
+|---|---|---|
+| « Estimation pour 2,3 kg » | **9 px** | la mention du prix, réécrite par D99 bis pour répondre à une question |
+| « 5 kg dispo » | **9 px** | la capacité restante |
+| « Direct » | **9 px** | le type de vol |
+| « Congo-Brazzaville » | **10 px**, et **tronqué de 17 px** | le pays |
+| « 6 h », « -21 h » | **10 px** | la durée |
+| « 25 décembre 2026 » | **11 px** | **la date du départ** |
+
+> **Une carte de résultat est un écran de DÉCISION** : on y compare un prix, une durée, une capacité,
+> une date. *Un chiffre qu'on doit comparer et qu'on lit à 9 px ne se compare pas, il se devine.*
+
+Et **D99 bis avait fixé le pays à 12 px sur cette carte même** (« un pays écrit à la taille de la
+ville ne diffère que par la couleur ») : trois mois plus tard il était à 10. *Une décision de
+typographie sans garde revient à son point de départ.*
+
+## La nature d'un texte se lit dans sa FORME CSS
+
+44 littéraux à classer. Les classer un par un, au jugement, aurait été 44 occasions de se tromper.
+Le critère est donc mécanique :
+
+```ts
+const estUnePastille = (classes: string) =>
+  /\bbg-/.test(classes) ||            // un fond
+  classes.includes("h-[18px]") ||     // une géométrie de puce
+  classes.includes("min-w-[") ||
+  classes.includes("${");             // une classe conditionnelle
+```
+
+Bilan : **29 textes** remontés à `text-xs`, **14 pastilles** gardées (dont trois remontées de 9 à
+10 px), **1 exception nommée** — l'indice de débordement « +2 », qui n'a ni fond ni géométrie et
+n'est pourtant pas une phrase.
+
+> *Un critère dont on connaît les angles morts vaut mieux qu'un critère qu'on croit total.* Les
+> quatre littéraux dont le fond vit dans une interpolation
+> (`${isPopular(…) ? "bg-mango-tint" : "bg-slate-100"}`) auraient été pris pour des textes par un
+> critère naïf.
+
+## QUATRE DIAGNOSTICS, DONT TROIS FAUX
+
+Agrandir 29 textes dans une carte dense a cassé la mise en page : **4 textes tronqués à 390 px** là
+où il y en avait **1**. La suite est instructive, parce que chaque étape a été mesurée.
+
+### ① « C'est la grille `1fr` » — FAUX, mais la règle était juste
+
+`CLAUDE.md` nomme ce piège depuis #175 : *une piste `1fr` a pour minimum le min-content de son
+contenu*. J'ai donc posé `minmax(0,1fr)`. **Mesure : rigoureusement identique.** La règle est bonne
+et ce n'était pas la cause.
+
+### ② « Le changement n'est pas arrivé au navigateur » — FAUX, et ma vérification était au mauvais endroit
+
+J'ai cherché la classe dans le HTML servi (`curl`) : absente. Conclusion tentante, et fausse — **les
+résultats sont rendus côté client**, donc le HTML de SSR ne contient aucune carte. La bonne mesure
+est le `grid-template-columns` **calculé** :
+
+```
+cols: 59.42px 59.44px 59.44px 125.70px   ← la piste du prix prenait 125,7 des 328 px
+```
+
+### ③ « C'est la colonne du prix » — VRAI, et c'était la cause
+
+La piste du prix est en `auto` : elle est aussi large que sa plus longue ligne, et « Estimation pour
+2,3 kg » venait de passer de 9 à 12 px. Plafonnée (`max-w-[96px]`), elle rend **65 px** à chaque
+colonne de noms au lieu de 59.
+
+### ④ « Le pays doit se replier, pas se couper » — et c'est ce qui a fini de régler le 390 px
+
+65 px de piste pour ~105 px de texte : « Congo-Brazzaville » ne tient pas, à aucune taille lisible.
+Le `truncate` part donc du pays, qui **passe à la ligne**.
+
+> *Un nom coupé informe moins qu'un nom sur deux lignes*, et une carte grandit d'une ligne quand il
+> le faut (D286).
+
+## ET LA MESURE QUI A FAILLI ME FAIRE LIVRER UNE PAGE BLANCHE
+
+Après le point ④, la mesure a donné :
+
+```
+sous 12 px : 0 · débordement : 0px · tronqués : 0
+```
+
+Un résultat parfait. **La page était blanche** : mon commentaire JSX était à l'intérieur d'un
+`{condition && ( … )}`, ce qui fait deux expressions là où il n'en faut qu'une.
+
+Ce qui l'a dit, c'est **la garde ajoutée à la mesure** :
+
+```ts
+expect(r.feuilles).toBeGreaterThan(40);   // la mesure a-t-elle vu une page ?
+expect(r.pays).toBeGreaterThan(0);
+```
+
+> **Toute mesure qui cherche une absence doit prouver qu'elle a regardé quelque chose.** C'est la
+> règle écrite trois fois aujourd'hui (R35, A228, D298) — et c'est la première fois qu'elle rattrape
+> un résultat *parfait* au lieu d'un résultat douteux. *Un zéro est le plus beau des chiffres et le
+> plus facile à obtenir par accident.*
+
+## Le bilan, mesuré avant ET après sur la même pile
+
+| | avant | après |
+|---|---|---|
+| textes sous 12 px @ 390 | **40** | **6** — tous des pastilles (BETA, 4 compteurs, initiales) |
+| textes sous 12 px @ 1440 | **54** | **6** |
+| débordement de page | 0 | **0** aux trois largeurs |
+| tronqués @ 390 | **1** — le pays, **+17 px** | **1** — une ville, **+2 px** |
+| tronqués @ 768 | **0** | **1** — « Bordeaux », 15 px, **+5 px** |
+
+**Le 768 est une régression, et elle est écrite.** La cause n'est pas la piste du prix (plafonnée
+aussi sur la carte large, sans effet) : elle n'est pas comprise, donc elle n'est pas corrigée.
+*Une correction qu'on ne sait pas expliquer est une coïncidence qu'on vient de figer.* Dette R37.2.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux traités | **44** → 29 textes au plancher, 14 pastilles, 1 exception |
+| la recherche | **44 → 14** littéraux, tous des puces |
+| le site | **490 → 461**, dans **160 → 158** fichiers |
+| fiches | **+1** → user-ui **1 354 → 1 355**, et la carte de dette est remise à jour |
+| diagnostics faux | **3 sur 4**, chacun invalidé par une mesure |
+| page blanche évitée | **1**, par la garde de la mesure |

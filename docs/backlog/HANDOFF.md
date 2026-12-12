@@ -6,9 +6,36 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (30)** — **tout est fusionné jusqu'à #652** (`fd2aca6d`,
-D248 → **D297** + **A228**). **UNE PR attend ta fusion** : **#653** (R33.8, D298 — le plancher de
-lisibilité : le chrome partagé remonte à 12 px, et la dette réelle est comptée).
+**Dernière mise à jour : 12/12/2026 (31)** — **tout est fusionné jusqu'à #653** (`39a514be`,
+D248 → **D298** + **A228**). **UNE PR attend ta fusion** : **R37** (D299 — la page de recherche au
+plancher : 40 textes sous 12 px, il en reste 6, et ce sont des pastilles).
+
+> **R37 : UNE CARTE DE RÉSULTAT EST UN ÉCRAN DE DÉCISION.** On y comparait un prix à **9 px**, une
+> capacité restante à 9, une durée à 10, une date à 11, et le pays de destination était **coupé**.
+> D99 bis avait pourtant FIXÉ le pays à 12 px sur cette carte même : trois mois plus tard il était à
+> 10. *Une décision de typographie sans garde revient à son point de départ.*
+>
+> **Mesuré avant/après, même pile, mêmes données** : sous 12 px **40 → 6** à 390 px (**54 → 6** à
+> 1440), et les six restants sont des pastilles (BETA, quatre compteurs, des initiales). **Zéro
+> débordement** aux trois largeurs.
+>
+> **La nature d'un texte se lit dans sa FORME CSS** : est une puce ce qui porte un fond, une
+> géométrie fixe ou une classe conditionnelle. 44 littéraux classés par un critère **rejouable**,
+> et ses deux angles morts nommés.
+>
+> ⚠️ **TROIS DIAGNOSTICS SUR QUATRE ÉTAIENT FAUX**, et chacun a été tué par une mesure — dont celui
+> que `CLAUDE.md` documente depuis #175 (`minmax(0,1fr)`), juste comme règle et sans effet ici. La
+> vraie cause : la piste `auto` du prix prenait **125,7 px sur 328**, parce qu'une piste `auto` est
+> aussi large que sa plus longue ligne.
+>
+> ⚠️ **ET DEUX CHOSES À REGARDER** : « Bordeaux » est coupé de **5 px à 768** — il ne l'était pas
+> avant, la cause n'est pas comprise, donc rien n'est appliqué au jugé (dette **R37.3**). Et le pays
+> **passe à la ligne** au lieu d'être tronqué : la carte grandit d'une ligne sur les noms longs.
+>
+> **ENFIN, LA MESURE A FAILLI ME FAIRE LIVRER UNE PAGE BLANCHE** : un relevé parfait
+> (« 0 · 0 · 0 ») sur une page qui ne rendait plus rien, à cause d'un commentaire JSX glissé dans un
+> `{condition && ( … )}`. C'est la **garde** de la mesure qui l'a dit, pas le typecheck. *Un zéro est
+> le plus beau des chiffres et le plus facile à obtenir par accident.*
 
 > **R33.8 : LE CHIFFRE DU CHROME ÉTAIT JUSTE, ET IL CACHAIT LE RESTE DU SITE.** La dette disait
 > « 24 textes sous 12 px dans le chrome partagé ». Recompté **sur les littéraux du code** :
@@ -246,8 +273,8 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **fd2aca6d** — D248 → **D297** + **A228** (#652) |
-| PR ouvertes | **1** : **#653** (R33.8, D298 — le plancher de lisibilité : le chrome remonte à 12 px, la dette réelle est comptée) |
+| `dev` | **39a514be** — D248 → **D298** + **A228** (#653) |
+| PR ouvertes | **1** : **R37** (D299 — la page de recherche au plancher : 40 textes sous 12 px, il en reste 6) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |

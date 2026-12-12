@@ -240,7 +240,7 @@ export default function TripResultCard({
           <TransportIcon mode={item.transportMode} />
           {transportLabel}
         </span>
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {formattedDate}
         </span>
 
@@ -258,7 +258,7 @@ export default function TripResultCard({
       </div>
 
       {/* ── Horaires + prix ── */}
-      <div className="grid items-center gap-4 px-4 py-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:gap-5">
+      <div className="grid items-center gap-4 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-5">
         {/* Départ */}
         <div className="min-w-0">
           <div className="truncate text-[15px] font-semibold leading-tight text-slate-950 dark:text-white">
@@ -274,7 +274,7 @@ export default function TripResultCard({
         {/* Route (durée + ligne + escales) */}
         <div className="flex flex-col items-center gap-1">
           {times.duration && (
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {times.duration}
             </div>
           )}
@@ -288,7 +288,7 @@ export default function TripResultCard({
             <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-mango" />
           </div>
           {stopsLabel && (
-            <div className="text-[10px] text-slate-400 dark:text-slate-500">
+            <div className="text-xs text-slate-400 dark:text-slate-500">
               {stopsLabel}
             </div>
           )}
@@ -305,7 +305,7 @@ export default function TripResultCard({
                 {times.arrival}
               </span>
               {times.nextDay && (
-                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-mango/15 px-1 text-[9px] font-bold text-amber-700 dark:text-mango-on-dark">
+                <sup className="inline-flex h-3.5 items-center rounded-[3px] bg-mango/15 px-1 text-[10px] font-bold text-amber-700 dark:text-mango-on-dark">
                   +1
                 </sup>
               )}
@@ -314,7 +314,20 @@ export default function TripResultCard({
         </div>
 
         {/* Prix avec popover trigger sur "Starting from" */}
-        <div className="whitespace-nowrap text-right">
+        {/* **R37 / D299 — LA COLONNE DU PRIX NE DICTE PAS LA LARGEUR DES VILLES.**
+            La piste est en `auto`, donc aussi large que sa plus longue ligne, et
+            la mention « Estimation pour 2,3 kg » remontée au plancher l'élargit.
+            `whitespace-nowrap` reste pour le PRIX (un montant ne se coupe pas) ;
+            la mention sous lui peut se replier — *ce qui ne doit pas fixer une
+            piste `auto` doit pouvoir revenir à la ligne.*
+
+            ⚠️ **ET CELA N'A PAS SUFFI À 768 px, c'est mesuré et c'est écrit** :
+            « Bordeaux » (15 px) y reste tronqué de **5 px**, là où la mesure
+            d'avant le lot n'en comptait aucun. La cause n'est donc pas (que)
+            cette piste. Dette nommée dans R37.2 plutôt que corrigée au jugé :
+            *une correction qu'on ne sait pas expliquer est une coïncidence qu'on
+            vient de figer.* */}
+        <div className="max-w-[160px] justify-self-end whitespace-nowrap text-right">
           {hasPricesByCategory ? (
             <button
               ref={pricingTriggerRef}
@@ -328,7 +341,7 @@ export default function TripResultCard({
               aria-expanded={pricingOpen}
               className={[
                 "group/price inline-flex items-center gap-1 rounded-md px-1 py-0.5 -mx-1",
-                "text-[10px] font-medium text-slate-400 dark:text-slate-500",
+                "text-xs font-medium text-slate-400 dark:text-slate-500",
                 "transition-colors",
                 "hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800/60 dark:hover:text-slate-300",
                 pricingOpen
@@ -340,7 +353,7 @@ export default function TripResultCard({
               <HelpCircle size={11} strokeWidth={2} />
             </button>
           ) : (
-            <div className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-medium text-slate-400 dark:text-slate-500">
               {/* D99 bis — quand la carte annonce un TOTAL, le libellé passe
                   SOUS le prix (ordre du téléphone) : on lit le chiffre, puis
                   pour quoi. Au-dessus, il ne reste que les cas legacy. */}
@@ -375,7 +388,7 @@ export default function TripResultCard({
               « tout compris » sort d'ici : il est réaffirmé au tunnel et sur
               la page du trajet, et la ligne doit répondre à UNE question. */}
           {totalPourLePoids !== null && (
-            <div className="mt-0.5 text-[10px] font-medium text-slate-400 dark:text-slate-500">
+            <div className="mt-0.5 whitespace-normal text-xs font-medium text-slate-400 dark:text-slate-500">
               {poidsChoisi
                 ? t("card.totalForMyWeight", { kg: poidsAffiche as number })
                 : t("card.totalForWeight", { kg: poidsAffiche as number })}
@@ -393,7 +406,7 @@ export default function TripResultCard({
               dire trois choses différentes dans la même colonne (le poids du
               colis, un prix unitaire, la place restante). */}
           {isPerKg && typeof item.remainingKg === "number" && item.remainingKg <= LOW_CAPACITY_KG && (
-            <div className="mt-1.5 text-[11px] font-semibold text-teal-700 dark:text-teal-400">
+            <div className="mt-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
               {t("card.remainingKg", { kg: item.remainingKg })}
             </div>
           )}
@@ -448,7 +461,7 @@ export default function TripResultCard({
                   onError={() => setAvatarError(true)}
                 />
               ) : (
-                <div className="grid h-full w-full place-items-center bg-slate-100 text-[9px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                <div className="grid h-full w-full place-items-center bg-slate-100 text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   {travelerInitials}
                 </div>
               )}
@@ -473,7 +486,7 @@ export default function TripResultCard({
                   défaut travaille contre le produit. Ceux qui ONT une note
                   gardent leur étoile — la différence se voit d'elle-même. */}
               {typeof item.rating === "number" && (
-                <span className="inline-flex items-center gap-0.5 text-[11px]">
+                <span className="inline-flex items-center gap-0.5 text-xs">
                   <Star
                     size={11}
                     className="fill-mango-on-dark text-mango-on-dark"
