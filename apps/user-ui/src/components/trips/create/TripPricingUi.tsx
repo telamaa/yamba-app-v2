@@ -123,7 +123,7 @@ export function InfoHint({ label, children }: { label: string; children: React.R
           e.stopPropagation();
           toggle();
         }}
-        className="-m-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+        className="-m-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300"
       >
         <Info size={15} />
       </button>
@@ -173,7 +173,7 @@ export function Accordion({
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {title}
             </div>
             {summary && (
@@ -342,7 +342,7 @@ export function FairPriceGauge({
         ).map(([v, label]) => (
           <span
             key={label}
-            className="absolute top-full -translate-x-1/2 whitespace-nowrap pt-1 text-xs text-slate-400 dark:text-slate-500"
+            className="absolute top-full -translate-x-1/2 whitespace-nowrap pt-1 text-xs text-slate-500 dark:text-slate-400"
             style={{ left: `${pct(v)}%` }}
           >
             {formatMoneyCompact(v, tag)} · {label}
@@ -441,7 +441,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
               "min-w-0 flex-1 truncate text-[13px] font-semibold",
               accepted
                 ? "text-slate-800 dark:text-slate-200"
-                : "text-slate-400 line-through dark:text-slate-500",
+                : "text-slate-500 line-through dark:text-slate-400",
             ].join(" ")}
           >
             {label}
@@ -454,7 +454,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
             </span>
           )}
           <div className="flex flex-shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-slate-400 sm:inline dark:text-slate-500">
+            <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400">
               {accepted ? labels.accepted : labels.refused}
             </span>
             <Toggle
@@ -498,7 +498,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
               type="button"
               aria-label={labels.removeSurcharge}
               onClick={() => onChangeAction({ ...condition, mode: "ACCEPT" })}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
             >
               <X size={14} />
             </button>
@@ -545,7 +545,7 @@ export function BagFlatRateRow({
         <IconBadge icon={Icon} muted={disabled} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{label}</div>
-          <div className="text-xs text-slate-400 dark:text-slate-500">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {disabled ? disabledReason : hint}
             {!disabled && equivalent && (
               <span className="ml-1.5 font-medium text-slate-500 dark:text-slate-400">
@@ -575,7 +575,7 @@ export function BagFlatRateRow({
                 : "border-slate-200 focus:border-mango dark:border-slate-700",
             ].join(" ")}
           />
-          <span className="text-[12px] text-slate-400">€</span>
+          <span className="text-[12px] text-slate-500 dark:text-slate-400">€</span>
         </div>
       </div>
       <FieldError error={error} />
@@ -599,7 +599,7 @@ export function NetGainCard({ title, amount, sub }: { title: string; amount: num
       <span className="text-[22px] font-bold tabular-nums dark:text-teal-400" style={{ color: TEAL }}>
         {formatMoney(amount, tag)}
       </span>
-      <span className="text-xs text-slate-400 dark:text-slate-500">{sub}</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400">{sub}</span>
     </div>
   );
 }

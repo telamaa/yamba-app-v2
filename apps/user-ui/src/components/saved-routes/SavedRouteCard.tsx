@@ -110,7 +110,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
           <span className="truncate">
             <VilleEtPays ville={savedRoute.originCity} codePays={savedRoute.originCountryCode} paysStocke={savedRoute.originCountry} locale={locale} />
           </span>
-          <ArrowRight size={13} className="shrink-0 text-slate-400" />
+          <ArrowRight size={13} className="shrink-0 text-slate-500 dark:text-slate-400" />
           <span className="truncate">
             <VilleEtPays ville={savedRoute.destinationCity} codePays={savedRoute.destinationCountryCode} paysStocke={savedRoute.destinationCountry} locale={locale} />
           </span>

@@ -2614,6 +2614,78 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > cartes, des libellés secondaires). C'est ce qui reste sous AA sur « mes trajets ». *Un lot entier,
 > et il se décide en regardant chaque fond.*
 
+## R39 — Le contraste des textes (12/12/2026, D306)
+
+> **Demande de l'utilisateur, 12/12/2026** : « enchaîne sur la dette de contraste » — la dette
+> nommée et mesurée par R38.6 / D305.
+
+- R39.1 🔵 **LE DÉPÔT A ÉCRIT SES PAIRES DE GRIS À L'ENVERS, 172 FOIS.** Relevé en partant d'un
+  **seuil**, pas d'une couleur : la table de Tailwind recalculée (WCAG 2.1) donne **sept** couleurs
+  de texte qui échouent AA (4,5:1) sur fond clair, **260 occurrences** — `slate-400` **218**
+  (2,56:1), `slate-300` **26** (1,48:1), puis six couleurs sémantiques.
+> **LES PAIRES EFFECTIVES, MESURÉES** :
+>
+> | base → sombre | n | clair | sombre |
+> |---|---|---|---|
+> | `slate-400` → `slate-500` | **144** | 2,56 ✗ | 4,24 ✗ |
+> | `slate-400` → (aucune) | 71 | 2,56 ✗ | 7,87 ✓ |
+> | `slate-300` → `slate-600` | 17 | 1,48 ✗ | 2,66 ✗ |
+> | `slate-300` → `slate-700` | 8 | 1,48 ✗ | 2,36 ✗ |
+> | `slate-400` → `slate-600` | 3 | 2,56 ✗ | 2,66 ✗ |
+>
+> **172 des 244 échouent dans les DEUX thèmes**, et le remède est un **échange** : `slate-500
+> dark:slate-400` rend **4,76 et 7,87**. *Deux valeurs justes posées du mauvais côté donnent un
+> défaut qu'aucune relecture de palette ne voit* — le dépôt l'a payé en D249 (barre d'onglets), en
+> D305 (seize textes du tableau de bord), et ici dans **86 fichiers**.
+>
+> **Les 89 icônes suivent le texte qu'elles accompagnent** (WCAG 1.4.11 : 3:1 pour un graphique
+> porteur de sens, dispense pour le décoratif) — *une icône assombrie d'un cran ne coûte rien ; une
+> icône à 2,56:1 coûte à qui la cherche.*
+>
+> **Dette laissée nommée** : les **16 occurrences sémantiques** (ambre, émeraude, vert) ne se
+> corrigent pas par un échange — leur domicile est `ton-du-statut.ts`, c'est un autre arbitrage.
+>
+> **FAIT (PR #661)** — **177 paires permutées échangées** (135 adjacentes, puis **42 par
+> tranche de `className`** : la première passe exigeait l'adjacence et les a manquées — *on vise un
+> usage, jamais une orthographe*, septième fois) et **72 bases seules appariées**, dans **87
+> fichiers**. Couleurs sous AA à l'état de base : **260 → 16**, toutes sémantiques.
+>
+> **MESURÉ DANS CHROME**, six écrans, contre le fond EFFECTIF :
+>
+> | écran | @390 | @1440 |
+> |---|---|---|
+> | accueil (public) | 58 → **28** | 24 → **15** |
+> | recherche | 87 → **34** | 49 → **9** |
+> | connexion | 4 → **3** | 4 → **3** |
+> | tableau de bord | 3 → **3** | 4 → **4** |
+> | mes trajets | 37 → **4** | 38 → **5** |
+> | publication | 9 → **5** | 14 → **9** |
+> | **total** | **198 → 77** | **133 → 45** |
+>
+> **ET LA FICHE A CORRIGÉ MON MODULE** : elle **recalcule** la table depuis `tailwindcss/colors`, et
+> a trouvé deux chiffres que j'avais estimés (`slate-700` : 1,95 et non 2,36 ; 10,35 et non 10,88),
+> deux fichiers absents de mon recensement et un compte faux. *Un chiffre qu'une fiche ne recalcule
+> pas est un chiffre qu'on finira par croire à tort.*
+>
+> **ET UNE FICHE DE R38.5 A ROUGI SUR UNE CORRECTION** : elle gardait la TAILLE de l'avertissement
+> du code de livraison en recopiant sa `className` entière, donc **la couleur du jour**. *Une fiche
+> doit épingler ce qui survit à un changement d'avis* (D98).
+
+- R39.2 **LE MANGUE COMME COULEUR DE TEXTE SUR BLANC : 2,14:1.** « Partager un trajet », « Tout
+  effacer », les flèches « → » des corridors. La charte réserve le mangue aux **aplats** — c'est un
+  lot d'identité, pas une permutation. **Révélé par le navigateur**, invisible au balayage de code.
+
+- R39.3 **`slate-500` SUR UN FOND TEINTÉ : 4,34:1.** 4,76 sur blanc, 4,55 sur `slate-50`, **4,34 sur
+  `slate-100`** — onglets de transport, compteurs de facettes, sélecteur de langue. *Une couleur ne
+  passe pas AA : c'est un COUPLE couleur-fond qui passe*, et un balayage de code en est
+  structurellement incapable.
+
+- R39.4 **TROIS SINGLETONS À REGARDER** : « 1 demande » à **1,00:1** (la couleur de son propre
+  fond), « Inscris-toi » à 2,05, le compteur « 7 » à 2,35.
+
+- R39.5 **LES 16 OCCURRENCES SÉMANTIQUES** (ambre ×11, émeraude ×3, vert ×3 — dont les étoiles de
+  notation) : leur domicile est `ton-du-statut.ts`, leur teinte est un arbitrage de design.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

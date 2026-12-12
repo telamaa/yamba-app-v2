@@ -198,7 +198,7 @@ function FooterColumn({
 
   return (
     <div className={alignClass}>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {title}
       </h3>
       <ul className="mt-3 flex flex-col gap-2.5">
@@ -240,7 +240,7 @@ function FooterColumnMobile({
   if (inline) {
     return (
       <div className="text-center">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {title}
         </h3>
         <ul className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
@@ -253,7 +253,7 @@ function FooterColumnMobile({
                 {t(`${labelGroup}.${link.labelKey}`)}
               </Link>
               {i < links.length - 1 && (
-                <span aria-hidden className="text-slate-300 dark:text-slate-700">
+                <span aria-hidden className="text-slate-700 dark:text-slate-300">
                   ·
                 </span>
               )}
@@ -266,7 +266,7 @@ function FooterColumnMobile({
 
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {title}
       </h3>
       <ul className="mt-2.5 flex flex-col gap-2">
@@ -303,7 +303,7 @@ function SocialIcon({ social }: { social: SocialLink }): ReactNode {
 
   const stateClass = isClickable
     ? "cursor-pointer text-slate-500 hover:scale-110 hover:border-mango hover:text-mango dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
-    : "cursor-not-allowed text-slate-300 dark:text-slate-700";
+    : "cursor-not-allowed text-slate-700 dark:text-slate-300";
 
   const className = baseClass + " " + stateClass;
 

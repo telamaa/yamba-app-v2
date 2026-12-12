@@ -159,7 +159,7 @@ export default function TrackingTimeline({
                     ? "bg-emerald-700 text-white dark:bg-emerald-600"
                     : step.state === "active"
                       ? "bg-mango text-white"
-                      : "border-[1.5px] border-dashed border-slate-300 bg-white text-slate-400 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-500"
+                      : "border-[1.5px] border-dashed border-slate-300 bg-white text-slate-500 dark:border-slate-600 dark:bg-slate-950 dark:text-slate-400"
                 }`}
                 aria-hidden="true"
               >
@@ -178,7 +178,7 @@ export default function TrackingTimeline({
                       compact ? "text-[13.5px]" : "text-[14px]"
                     } ${
                       step.state === "upcoming"
-                        ? "text-slate-400 dark:text-slate-500"
+                        ? "text-slate-500 dark:text-slate-400"
                         : "text-slate-900 dark:text-white"
                     }`}
                   >

@@ -47625,3 +47625,108 @@ chiffre de la décision à la vue plutôt que de restreindre la fiche.
   différence entre une exception et une dette déguisée.
 - **D298 → D305** pour la série du plancher, et la dette de contraste qu'elle laisse nommée : 240
   occurrences de `text-slate-400` comme couleur de texte.
+
+---
+
+# Chapitre R39 / D306 — Partir d'un seuil, et faire recalculer sa table par la fiche
+
+> Lot : le contraste des textes · 12/12/2026 · `fix/r39-contraste-des-textes`
+
+## 1. On ne cherche pas une couleur suspecte, on calcule un seuil
+
+Le lot précédent avait nommé « 240 occurrences de `text-slate-400` ». Partir de là aurait raté
+`slate-300` (1,48:1) et six couleurs sémantiques. La bonne entrée est le **seuil** :
+
+```js
+const lum = (h) => { /* luminance relative WCAG 2.1 */ };
+const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+// puis : toute la palette Tailwind confrontée au blanc et à slate-950
+```
+
+**260 occurrences, sept couleurs.** *Une dette nommée par sa cause se mesure ; une dette nommée par
+un symptôme se recopie.*
+
+## 2. La forme du défaut dicte le remède
+
+```
+text-slate-400 dark:text-slate-500   →  2,56 / 4,24   (les deux échouent)
+text-slate-500 dark:text-slate-400   →  4,76 / 7,87   (les deux passent)
+```
+
+Ce ne sont pas deux couleurs mal choisies : ce sont **les deux mêmes**, posées à l'envers. D'où un
+remède sans arbitrage de design — **un échange** — et une propriété qui le rend sûr : *le thème
+sombre garde exactement sa teinte, puisque l'ancienne base devient la variante sombre.*
+
+**Technique à retenir** : avant de corriger 244 sites, cherchez la **propriété** qui rend la
+correction mécanique. S'il n'y en a pas, ce n'est pas un balayage, c'est 244 décisions.
+
+## 3. Ma propre passe est tombée dans le piège que ce dépôt a payé six fois
+
+```python
+s = s.replace("text-slate-400 dark:text-slate-500", "text-slate-500 dark:text-slate-400")
+```
+
+135 remplacements… et **42 manqués**, parce que :
+
+```tsx
+className="text-slate-400 transition-colors dark:text-slate-500"
+```
+
+La paire est là, mais pas **adjacente**. La seconde passe travaille par **tranche de `className`** :
+elle localise la base, remonte au guillemet, descend au suivant, et cherche la variante **dans la
+tranche**. *On vise un usage, jamais une orthographe* — septième fois, et la première où c'est mon
+propre outil qui l'illustre.
+
+## 4. Une fiche qui recalcule corrige l'auteur du module
+
+Le module porte une table de contrastes. La fiche ne la croit pas :
+
+```ts
+import couleursDeTailwind from "tailwindcss/colors";
+for (const [nom, annonce] of Object.entries(SUR_FOND_CLAIR)) {
+  expect({ nom, mesure: Number(contraste(teinte(nom), BLANC).toFixed(2)) })
+    .toEqual({ nom, mesure: annonce });
+}
+```
+
+Elle a trouvé **deux chiffres faux** que j'avais estimés : `slate-700` sur fond sombre (2,36 écrit,
+**1,95** mesuré) et sur fond clair (10,88 écrit, **10,35** mesuré). Et, dans la même passe, deux
+fichiers absents de mon recensement.
+
+> *Un chiffre qu'une fiche ne recalcule pas est un chiffre qu'on finira par croire à tort.* Le
+> corollaire pratique : quand une constante est **dérivable**, la fiche la dérive — elle ne la
+> recopie pas.
+
+## 5. Une fiche qui épingle trop rougit sur une correction
+
+```ts
+// R38.5, la veille
+expect(fil).toMatch(/className="mt-1\.5 text-xs text-slate-400">\{t\("codeWarning"\)/);
+```
+
+Cette fiche garde la **taille** de l'avertissement sur le code de livraison. En recopiant la
+`className` entière, elle a aussi épinglé **la couleur du jour** — et elle a rougi quand R39 a remis
+les gris d'aplomb. *Une fiche doit épingler ce qui survit à un changement d'avis* (D98) : elle ne
+vérifie plus que `text-xs` et l'absence de taille en dur.
+
+## 6. Le navigateur voit des couches que le code ne montre pas
+
+Le code est propre : 260 → 16 (sémantiques). Le navigateur, lui, rend encore 77 éléments sous AA sur
+six écrans — et ce sont **d'autres familles** :
+
+- **le mangue comme couleur de texte sur blanc : 2,14:1** (« Partager un trajet », les flèches) ;
+- **`slate-500` sur un fond teinté : 4,34:1** — 4,76 sur blanc, **4,34 sur `slate-100`**.
+
+La seconde est la plus instructive : *une couleur ne passe pas AA, c'est un COUPLE couleur-fond qui
+passe.* Un balayage de code qui juge une couleur seule est structurellement incapable de la voir —
+il faut le fond effectif, donc un navigateur.
+
+**Les deux instruments sont complémentaires, et aucun ne remplace l'autre** : le code dit *ce qui
+est écrit partout*, le navigateur dit *ce qui est vu ici*.
+
+## Pour aller plus loin
+
+- **D249** pour la première permutation trouvée (barre d'onglets) et son module.
+- **D305** pour la deuxième (seize textes du tableau de bord) et l'instrument de contraste.
+- **D298 → D306** : la série passe de « assez grand » à « assez contrasté », avec la même
+  architecture — un domicile pur, une carte gelée asymétrique, un balayage qui prouve qu'il voit.

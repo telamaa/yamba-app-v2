@@ -605,7 +605,7 @@ export default function CityAutocomplete({
                 <div className="truncate text-sm text-slate-500 dark:text-slate-400">{subtitle}</div>
               )}
             </div>
-            <ChevronRight className="shrink-0 text-slate-300 dark:text-slate-600" size={18} />
+            <ChevronRight className="shrink-0 text-slate-600 dark:text-slate-300" size={18} />
           </button>
         );
       })}
@@ -662,7 +662,7 @@ export default function CityAutocomplete({
     <div ref={wrapRef} className="relative z-[20]">
       <div className="flex items-center gap-3">
         {!hideIcon && (
-          <MapPin className="shrink-0 text-slate-400 dark:text-slate-500" size={18} aria-hidden />
+          <MapPin className="shrink-0 text-slate-500 dark:text-slate-400" size={18} aria-hidden />
         )}
         <input
           ref={inputRef}
@@ -687,7 +687,7 @@ export default function CityAutocomplete({
           ].join(" ")}
         />
         {loading && (
-          <Loader2 className="shrink-0 animate-spin text-slate-400 dark:text-slate-500" size={16} aria-hidden />
+          <Loader2 className="shrink-0 animate-spin text-slate-500 dark:text-slate-400" size={16} aria-hidden />
         )}
         {showClear && !loading && (
           <button

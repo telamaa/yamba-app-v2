@@ -338,7 +338,7 @@ export default function PhoneInput({
             <span className="text-slate-600 dark:text-slate-400">{selectedCountry.dial}</span>
             <ChevronDown
               size={14}
-              className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`text-slate-500 dark:text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
             />
           </button>
 
@@ -347,7 +347,7 @@ export default function PhoneInput({
             <div className="absolute left-0 top-full z-[500] mt-1 w-[calc(100vw-2rem)] min-w-[256px] max-w-[320px] overflow-hidden rounded-xl bg-white shadow-xl sm:w-72 dark:bg-slate-950">
               {/* Inline search */}
               <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                <Search size={14} className="flex-shrink-0 text-slate-400" />
+                <Search size={14} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
                 <input
                   ref={searchRef}
                   value={search}
@@ -382,11 +382,11 @@ export default function PhoneInput({
                     >
                       <span className="text-base leading-none">{c.flag}</span>
                       <span className="flex-1 truncate text-slate-900 dark:text-white">{c.name}</span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500">{c.dial}</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{c.dial}</span>
                     </button>
                   ))
                 ) : (
-                  <p className="px-3 py-3 text-center text-sm text-slate-400">Aucun résultat</p>
+                  <p className="px-3 py-3 text-center text-sm text-slate-500 dark:text-slate-400">Aucun résultat</p>
                 )}
               </div>
             </div>
@@ -407,7 +407,7 @@ export default function PhoneInput({
         />
       </div>
 
-      {hint && <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
     </div>
   );
 }

@@ -6,9 +6,39 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (37)** — **tout est fusionné jusqu'à #659** (`52321aaf`,
-D248 → **D304** + **A228**). **UNE PR attend ta fusion** : **#660** (R38.6, **D305** — la chrome
-du tableau de bord, et une paire de gris posée du mauvais côté).
+**Dernière mise à jour : 12/12/2026 (38)** — **tout est fusionné jusqu'à #660** (`cc528385`,
+D248 → **D305** + **A228**). **UNE PR attend ta fusion** : **#661** (R39, **D306** — le dépôt
+avait écrit ses paires de gris à l'envers, 172 fois).
+
+> **R39 : LE GRIS CLAIR ÉTAIT DU CÔTÉ CLAIR, 172 FOIS.** Le relevé part d'un **seuil**, pas d'une
+> couleur : la table de Tailwind recalculée (WCAG 2.1) donne **sept** couleurs de texte qui échouent
+> AA à l'état de base, **260 occurrences**. Et la forme du défaut est une **permutation** —
+> `text-slate-400 dark:text-slate-500` rend **2,56** en clair et **4,24** en sombre, *les deux
+> échouent*, quand la paire inverse rend **4,76 et 7,87**. Le remède n'est donc pas une couleur
+> nouvelle : c'est un **échange**, et le thème sombre garde exactement sa teinte.
+>
+> **177 paires échangées + 72 bases appariées, dans 87 fichiers.** Couleurs sous AA à l'état de
+> base : **260 → 16**, toutes sémantiques.
+>
+> **MESURÉ DANS CHROME** (six écrans, fond effectif) : accueil **58 → 28**, recherche **87 → 34**,
+> mes trajets **37 → 4**, publication 9 → 5 à 390 px. **Total des six : 198 → 77** à 390 px et
+> **133 → 45** à 1440.
+>
+> **ET LA FICHE A CORRIGÉ MON MODULE** : elle **recalcule** la table depuis `tailwindcss/colors` au
+> lieu de la croire, et a trouvé deux chiffres que j'avais estimés (`slate-700` : **1,95** et non
+> 2,36 ; **10,35** et non 10,88), plus deux fichiers absents de mon recensement. *Un chiffre qu'une
+> fiche ne recalcule pas est un chiffre qu'on finira par croire à tort.*
+>
+> **MA PROPRE PASSE EST TOMBÉE DANS LE PIÈGE DU DÉPÔT** : elle remplaçait une chaîne **adjacente** et
+> a manqué 42 paires séparées par d'autres classes. La seconde travaille par **tranche de
+> `className`**. *On vise un usage, jamais une orthographe* — septième fois.
+>
+> **ET LE NAVIGATEUR RÉVÈLE DEUX COUCHES QUE LE CODE NE MONTRE PAS** (R39.2 et R39.3) : **le mangue
+> comme couleur de texte sur blanc à 2,14:1** (« Partager un trajet », les flèches des corridors) et
+> **`slate-500` sur un fond teinté à 4,34:1**. *Une couleur ne passe pas AA : c'est un COUPLE
+> couleur-fond qui passe* — un balayage de code en est structurellement incapable.
+>
+> **Aucune règle métier touchée** : on change la couleur d'un texte, jamais ce qu'il dit.
 
 > **R38.6 : DEUX VALEURS JUSTES POSÉES DU MAUVAIS CÔTÉ, ET AUCUNE RELECTURE DE PALETTE NE LE VOIT.**
 > L'en-tête de section du tableau de bord était recopié **cinq fois**, dont **deux** en

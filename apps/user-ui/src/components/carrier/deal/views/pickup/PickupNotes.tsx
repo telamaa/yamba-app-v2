@@ -39,7 +39,7 @@ export default function PickupNotes({
         <span>
           {t("notes.title")}{" "}
           <span
-            className={`font-normal text-slate-400 dark:text-slate-500 ${
+            className={`font-normal text-slate-500 dark:text-slate-400 ${
               compact ? "text-xs" : "text-[12px]"
             }`}
           >
@@ -68,7 +68,7 @@ export default function PickupNotes({
           champ vide est un avertissement sans objet. */}
       {value.trim().length > NOTES_MAX - 100 && (
         <p
-          className={`mt-1 text-right text-slate-400 dark:text-slate-500 ${
+          className={`mt-1 text-right text-slate-500 dark:text-slate-400 ${
             compact ? "text-xs" : "text-[12px]"
           }`}
           aria-live="polite"

@@ -140,7 +140,7 @@ export default function DeliverOtpInput({
           <span key={i} className="flex items-center">
             {i === 3 && (
               <span
-                className="mx-1 text-[20px] font-bold text-slate-300 dark:text-slate-600"
+                className="mx-1 text-[20px] font-bold text-slate-600 dark:text-slate-300"
                 aria-hidden="true"
               >
                 ·

@@ -109,7 +109,7 @@ export default function BookingBottomSheet({
               <div className="text-[12px] font-medium">
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <Star size={10} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                 <span>
                   {trip.carrier.dealCount > 0

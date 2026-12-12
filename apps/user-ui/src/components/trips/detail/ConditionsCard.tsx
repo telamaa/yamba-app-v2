@@ -37,7 +37,7 @@ export default function ConditionsCard() {
               <span>{t("conditions.cancellation.half")}</span>
             </li>
             <li className="flex items-start gap-2">
-              <X size={12} className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" />
+              <X size={12} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="text-slate-500 dark:text-slate-400">
                 {t("conditions.cancellation.none")}
               </span>

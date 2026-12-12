@@ -287,7 +287,7 @@ export function RatingPublishCard({
           {isSubmitting ? t("cta.publishing") : t("cta.publish")}
         </button>
         {!canPublish && (
-          <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
+          <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
             {t("sidebar.starsRequiredHint")}
           </p>
         )}

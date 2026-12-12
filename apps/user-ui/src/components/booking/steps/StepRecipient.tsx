@@ -152,7 +152,7 @@ export default function StepRecipient({
           <span className="flex-1">{t("step2.deliveryFlow.title")}</span>
           <ChevronDown
             size={15}
-            className="flex-shrink-0 text-slate-400 transition-transform group-open:rotate-180"
+            className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
           />
         </summary>
         <ul className="mt-2.5 list-disc space-y-1 pl-10 text-[12.5px] leading-[1.7] text-slate-600 dark:text-slate-300">

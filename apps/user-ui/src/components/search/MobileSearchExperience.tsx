@@ -371,7 +371,7 @@ export default function MobileSearchExperience({
           <div className="flex items-center gap-3">
             <Search
               size={18}
-              className="shrink-0 text-slate-400 dark:text-slate-500"
+              className="shrink-0 text-slate-500 dark:text-slate-400"
             />
             <div className="min-w-0">
               <div className="truncate text-[14px] font-semibold text-slate-900 dark:text-white">
@@ -442,14 +442,14 @@ function FieldRow({
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           {label}
         </span>
         <span
           className={[
             "truncate text-[15px] font-semibold leading-tight",
             isPlaceholder
-              ? "text-slate-400 dark:text-slate-500"
+              ? "text-slate-500 dark:text-slate-400"
               : "text-slate-900 dark:text-white",
           ].join(" ")}
         >
@@ -486,13 +486,13 @@ function SearchCard({
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {tCommon("fields.from")}
           </div>
           <div
             className={[
               "truncate text-[15px] font-semibold leading-tight",
-              from ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500",
+              from ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
             {from || tCommon("placeholders.cityFrom")}
@@ -507,13 +507,13 @@ function SearchCard({
           <MapPin size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {tCommon("fields.to")}
           </div>
           <div
             className={[
               "truncate text-[15px] font-semibold leading-tight",
-              to ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500",
+              to ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
             {to || tCommon("placeholders.cityTo")}
@@ -528,13 +528,13 @@ function SearchCard({
           <CalendarDays size={16} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {tCommon("fields.date")}
           </div>
           <div
             className={[
               "truncate text-[15px] font-semibold leading-tight",
-              dateLabel ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500",
+              dateLabel ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400",
             ].join(" ")}
           >
             {dateLabel ?? tCommon("datePicker.selectDate")}

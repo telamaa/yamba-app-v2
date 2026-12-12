@@ -86,7 +86,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
               <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t("offer.available")}
               </div>
-              <div className={`mt-1.5 text-2xl font-black tabular-nums leading-none ${notEnough ? "text-slate-400 dark:text-slate-500" : "text-teal-700 dark:text-teal-400"}`}>
+              <div className={`mt-1.5 text-2xl font-black tabular-nums leading-none ${notEnough ? "text-slate-500 dark:text-slate-400" : "text-teal-700 dark:text-teal-400"}`}>
                 {remaining.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}
                 <span className="ml-0.5 text-sm font-semibold text-slate-500 dark:text-slate-400">kg</span>
               </div>
@@ -118,7 +118,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
 
       {/* Familles */}
       <div className="px-5 pb-4">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t("offer.families")}
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -132,7 +132,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
                 className={[
                   "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                   refused
-                    ? "border-slate-200 bg-slate-50 text-slate-400 line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500"
+                    ? "border-slate-200 bg-slate-50 text-slate-500 line-through dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
                     : surcharged
                       ? "border-mango/40 text-slate-900 dark:text-mango-on-dark"
                       : "border-teal-700/25 text-slate-700 dark:text-slate-200",
@@ -158,7 +158,7 @@ export default function OfferCard({ trip, weightKg }: Props) {
       {/* Bagages entiers */}
       {(trip.checkedBag23PriceCents || trip.cabinBag12PriceCents) && (
         <div className="px-5 pb-4">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t("offer.bags")}
           </div>
           <div className="flex flex-wrap gap-2">

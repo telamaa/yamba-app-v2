@@ -20189,3 +20189,55 @@ renvoyée au lot de la notation.
 | 5 | « mes trajets », « mes envois », l'accueil, à 390 et 1440 px | **aucun débordement, aucune troncature** |
 | 6 | les pastilles « Brouillon » | **inchangées** (11 px, fond ambre) — ce ne sont pas des phrases |
 | 7 | tout geste du tableau de bord | **comportement identique** |
+
+---
+
+# R39 / D306 — Les textes secondaires du site se voient
+
+> PR **#661** · 12/12/2026 · registre **D306**
+
+## Le besoin
+
+Un texte secondaire — une date, un lieu, une mention sous un prix, l'aide d'un champ — porte
+souvent l'information qui **décide**. Le site les écrivait en gris clair **sur fond clair** :
+**2,56:1**, là où la norme demande **4,5:1**. Et dans **172** cas, la variante sombre était aussi du
+mauvais côté : les deux thèmes échouaient.
+
+## Les règles
+
+- **RG-306.1** — Un texte se lit à **4,5:1** au moins (WCAG 2.1 AA, petit texte), **dans les deux
+  thèmes**. Un graphique porteur de sens : **3:1**.
+- **RG-306.2** — **Le gris foncé va du côté clair.** `text-slate-500 dark:text-slate-400` (4,76 /
+  7,87) et non l'inverse (2,56 / 4,24). Les quatre paires permutées sont **interdites**.
+- **RG-306.3** — **Une couleur ne passe pas AA : c'est un couple couleur-fond qui passe.** La mesure
+  se prend contre le fond **effectif**, pas contre le blanc supposé.
+- **RG-306.4** — Les icônes suivent le texte qu'elles accompagnent.
+- **RG-306.5** — **Aucune règle métier ne change** : on change la couleur d'un texte, jamais ce
+  qu'il dit.
+
+## Ce qui ne change pas
+
+Aucun libellé, aucun montant, aucun geste. En **thème sombre**, les textes concernés gardent
+exactement la teinte qu'ils avaient (l'échange met l'ancienne base du côté sombre).
+
+## Dette nommée, mesurée
+
+1. **Le mangue comme couleur de texte sur blanc : 2,14:1** — « Partager un trajet », « Tout
+   effacer », les flèches des corridors. La charte réserve le mangue aux **aplats** : lot à part,
+   il touche l'identité.
+2. **`slate-500` sur un fond teinté : 4,34:1** (4,76 sur blanc, 4,55 sur `slate-50`, 4,34 sur
+   `slate-100`) — onglets de transport, compteurs de facettes, sélecteur de langue.
+3. **Trois singletons** : « 1 demande » à **1,00:1**, « Inscris-toi » à 2,05, « 7 » à 2,35.
+4. **16 occurrences sémantiques** (ambre, émeraude, vert) : leur domicile est `ton-du-statut.ts`.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | n'importe quelle page, **thème clair** | les textes secondaires passent **4,5:1** |
+| 2 | la même page, **thème sombre** | teintes **inchangées** par rapport à avant le lot |
+| 3 | la recherche, 390 px | éléments sous AA : **87 → 34** |
+| 4 | « mes trajets », 390 px | **37 → 4** |
+| 5 | l'accueil public, 1440 px | **24 → 15** (le reste est le mangue, nommé) |
+| 6 | les pastilles d'état | **inchangées** — leur teinte dit un statut |
+| 7 | tout parcours | **comportement identique** |

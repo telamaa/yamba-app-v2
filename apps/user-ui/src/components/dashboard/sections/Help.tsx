@@ -65,14 +65,14 @@ export default function Help({ copy, isFr }: { copy: DashboardCopy; isFr: boolea
       {rangees.map(({ titre, sous, href, externe, Icone }) => {
         const contenu = (
           <>
-            <Icone size={16} className="flex-shrink-0 text-slate-400" />
+            <Icone size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
                 {titre}
               </div>
               <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{sous}</div>
             </div>
-            <ChevronRight size={16} className="flex-shrink-0 text-slate-400" />
+            <ChevronRight size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
           </>
         );
         /**

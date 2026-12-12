@@ -299,7 +299,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                     aria-pressed={showPassword}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>

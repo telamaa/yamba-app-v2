@@ -60,7 +60,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "route",
       node: (
         <div className="flex items-center gap-1">
-          <MapPin size={13} className="text-slate-400" />
+          <MapPin size={13} className="text-slate-500 dark:text-slate-400" />
           <span className="text-[12px] text-slate-600 dark:text-slate-400">
             {draft.from} → {draft.to}
           </span>
@@ -74,7 +74,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "date",
       node: (
         <div className="flex items-center gap-1">
-          <CalendarDays size={13} className="text-slate-400" />
+          <CalendarDays size={13} className="text-slate-500 dark:text-slate-400" />
           <span className="text-[12px] text-slate-600 dark:text-slate-400">
             {formatDate(draft.departureDate)}
             {draft.arrivalDate &&
@@ -92,7 +92,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "pricing",
       node: (
         <div className="flex items-center gap-1">
-          <Weight size={13} className="text-slate-400" />
+          <Weight size={13} className="text-slate-500 dark:text-slate-400" />
           <span className="text-[12px] text-slate-600 dark:text-slate-400">
             {hasPricePerKg && formatPerKg(draft.pricePerKg as number, tag)}
             {hasPricePerKg && hasCapacity && " · "}
@@ -123,7 +123,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
       key: "cats",
       node: (
         <div className="flex items-center gap-1">
-          <Package size={13} className="text-slate-400" />
+          <Package size={13} className="text-slate-500 dark:text-slate-400" />
           <span className="text-[12px] text-slate-600 dark:text-slate-400">
             {catCount} cat.
           </span>
@@ -147,7 +147,7 @@ export default function TripLiveSummary({ draft }: { draft: Draft }) {
         <React.Fragment key={item.key}>
           {idx > 0 && (
             <span
-              className="text-slate-300 dark:text-slate-600"
+              className="text-slate-600 dark:text-slate-300"
               aria-hidden="true"
             >
               ·

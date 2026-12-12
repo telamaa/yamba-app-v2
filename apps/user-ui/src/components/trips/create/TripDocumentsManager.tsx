@@ -287,11 +287,11 @@ export default function TripDocumentsManager({
             </>
           ) : (
             <>
-              <Upload size={16} className="text-slate-400" />
+              <Upload size={16} className="text-slate-500 dark:text-slate-400" />
               <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
                 {isFr ? "Ajouter un billet ou justificatif" : "Add a ticket or proof"}
               </p>
-              <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {t("detail.documentsHint", { max: MAX_SIZE_MB })}
               </p>
             </>
@@ -347,7 +347,7 @@ export default function TripDocumentsManager({
                     </>
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-slate-100 dark:bg-slate-800">
-                      <Icon size={18} className="text-slate-400" />
+                      <Icon size={18} className="text-slate-500 dark:text-slate-400" />
                     </div>
                   )}
                 </button>
@@ -366,7 +366,7 @@ export default function TripDocumentsManager({
                         <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       {/* D130 1C — le point médian ne s'affiche QU'AVEC sa valeur.
                           `formatSize` rend "" quand la taille est absente, et la
                           ligne se lisait « · Rejeté ». RG-D127-3, troisième fois
@@ -394,7 +394,7 @@ export default function TripDocumentsManager({
                   href={doc.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   title={isFr ? "Ouvrir dans un nouvel onglet" : "Open in new tab"}
                 >
                   <ExternalLink size={12} />
@@ -405,7 +405,7 @@ export default function TripDocumentsManager({
                     type="button"
                     onClick={() => handleRemove(doc)}
                     disabled={removeDoc.isPending}
-                    className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-500/10"
+                    className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-40 dark:hover:bg-red-500/10"
                     aria-label="Remove"
                   >
                     {removeDoc.isPending ? (
@@ -421,14 +421,14 @@ export default function TripDocumentsManager({
         </div>
       ) : (
         !canAddMore && (
-          <p className="text-[12px] text-slate-400 dark:text-slate-500">
+          <p className="text-[12px] text-slate-500 dark:text-slate-400">
             {isFr ? "Aucun document" : "No documents"}
           </p>
         )
       )}
 
       {canEdit && (
-        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
+        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           {isFr
             ? "Un billet vérifié augmente ta fiabilité de 40%."
             : "A verified ticket increases your trust score by 40%."}

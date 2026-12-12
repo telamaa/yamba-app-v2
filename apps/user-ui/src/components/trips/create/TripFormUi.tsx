@@ -49,7 +49,7 @@ export function ErrorSummary({
 export function SectionLabel({ children, first }: { children: React.ReactNode; first?: boolean }) {
   return (
     <div className={[
-      "mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500",
+      "mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400",
       first
         ? "mt-0"
         : "mt-6 border-t border-slate-200/60 pt-6 dark:border-slate-800/60",
@@ -252,8 +252,8 @@ export function MiniChip({
         active
           ? "border-mango font-medium text-slate-900 dark:text-mango-on-dark"
           : hasError
-            ? "border-mango/50 text-slate-400"
-            : "border-slate-200 text-slate-400 hover:border-slate-300 dark:border-slate-700 dark:text-slate-500",
+            ? "border-mango/50 text-slate-500 dark:text-slate-400"
+            : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:text-slate-400",
       ].join(" ")}
       style={active ? { backgroundColor: MANGO_10 } : undefined}
     >
@@ -297,7 +297,7 @@ export function PriceInput({
               : "border-slate-200 focus:border-mango dark:border-slate-700",
           ].join(" ")}
         />
-        <span className="text-[12px] text-slate-400">€</span>
+        <span className="text-[12px] text-slate-500 dark:text-slate-400">€</span>
       </div>
       <FieldError error={error} />
     </div>
@@ -311,7 +311,7 @@ export function SwapButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-400 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-500 dark:hover:border-mango dark:hover:text-mango"
+      className="flex h-8 w-8 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
       aria-label="Swap"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -342,7 +342,7 @@ export function ReviewCard({
     <div className="mb-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
-          <div className="text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500">{label}</div>
+          <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</div>
           {value && (
             <div className="mt-1 text-[14px] font-medium text-slate-900 dark:text-white">{value}</div>
           )}

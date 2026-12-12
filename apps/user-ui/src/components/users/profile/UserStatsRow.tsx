@@ -34,7 +34,7 @@ export default function UserStatsRow({ user }: Props) {
               {formatRating(globalRating.average, intlTagFor(locale))}
             </span>
           ) : (
-            <span className="text-sm font-medium italic text-slate-400 dark:text-slate-500">
+            <span className="text-sm font-medium italic text-slate-500 dark:text-slate-400">
               {t("notRatedYet")}
             </span>
           )

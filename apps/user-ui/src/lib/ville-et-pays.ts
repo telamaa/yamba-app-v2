@@ -30,7 +30,7 @@ export const SEPARATEUR_VILLE_PAYS = ", ";
  * Les deux tons couvrent le clair et le sombre — un pays illisible en thème sombre est un
  * pays absent.
  */
-export const CLASSE_DU_PAYS = "text-[12px] font-normal text-slate-400 dark:text-slate-500";
+export const CLASSE_DU_PAYS = "text-[12px] font-normal text-slate-500 dark:text-slate-400";
 
 /**
  * La ligne complète, pour les usages HORS rendu React : un `aria-label`, un titre d'onglet,

@@ -7,8 +7,8 @@
  * **l'icône INACTIVE rendait 2,56:1 en thème clair**, sous le seuil de 3:1.
  *
  * Le défaut est instructif parce qu'il n'est pas une faute de goût : la PAIRE
- * était juste, les deux CÔTÉS étaient permutés — `text-slate-400
- * dark:text-slate-500`, c'est-à-dire le gris le plus clair sur le fond le plus
+ * était juste, les deux CÔTÉS étaient permutés — `text-slate-500
+ * dark:text-slate-400`, c'est-à-dire le gris le plus clair sur le fond le plus
  * clair. Inversée, la même paire rend **4,76:1** et **7,87:1**.
  *
  * > **Deux valeurs justes posées du mauvais côté donnent un défaut qu'aucune

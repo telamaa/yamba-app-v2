@@ -108,7 +108,7 @@ export default function StepReview({
       </p>
 
       {/* ⭐ Public preview */}
-      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {copy.publicPreview}
       </div>
       <div className="mb-6">
@@ -116,7 +116,7 @@ export default function StepReview({
       </div>
 
       {/* Edit-a-section header */}
-      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {isFr ? "Modifier une section" : "Edit a section"}
       </div>
 
@@ -191,7 +191,7 @@ export default function StepReview({
               >
                 <FileText
                   size={13}
-                  className="flex-shrink-0 text-slate-400"
+                  className="flex-shrink-0 text-slate-500 dark:text-slate-400"
                 />
                 <span className="truncate">{doc.name}</span>
               </div>
@@ -315,7 +315,7 @@ export default function StepReview({
       >
         <div className="space-y-2">
           <div>
-            <div className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {copy.pickupLocations}
             </div>
             <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">
@@ -323,7 +323,7 @@ export default function StepReview({
             </div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {copy.deliveryLocations}
             </div>
             <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">
@@ -361,7 +361,7 @@ export default function StepReview({
       <div className="mt-6">
         <SectionLabel first>
           {isFr ? "Ton billet" : "Your ticket"}{" "}
-          <span className="font-normal text-slate-400 dark:text-slate-500">
+          <span className="font-normal text-slate-500 dark:text-slate-400">
             · {isFr ? "facultatif" : "optional"}
           </span>
         </SectionLabel>

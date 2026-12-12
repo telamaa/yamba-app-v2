@@ -274,7 +274,7 @@ export default function TripResultCard({
         {/* Route (durée + ligne + escales) */}
         <div className="flex flex-col items-center gap-1">
           {times.duration && (
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {times.duration}
             </div>
           )}
@@ -288,7 +288,7 @@ export default function TripResultCard({
             <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-mango" />
           </div>
           {stopsLabel && (
-            <div className="text-xs text-slate-400 dark:text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {stopsLabel}
             </div>
           )}
@@ -341,7 +341,7 @@ export default function TripResultCard({
               aria-expanded={pricingOpen}
               className={[
                 "group/price inline-flex items-center gap-1 rounded-md px-1 py-0.5 -mx-1",
-                "text-xs font-medium text-slate-400 dark:text-slate-500",
+                "text-xs font-medium text-slate-500 dark:text-slate-400",
                 "transition-colors",
                 "hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800/60 dark:hover:text-slate-300",
                 pricingOpen
@@ -353,7 +353,7 @@ export default function TripResultCard({
               <HelpCircle size={11} strokeWidth={2} />
             </button>
           ) : (
-            <div className="text-xs font-medium text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {/* D99 bis — quand la carte annonce un TOTAL, le libellé passe
                   SOUS le prix (ordre du téléphone) : on lit le chiffre, puis
                   pour quoi. Au-dessus, il ne reste que les cas legacy. */}
@@ -388,7 +388,7 @@ export default function TripResultCard({
               « tout compris » sort d'ici : il est réaffirmé au tunnel et sur
               la page du trajet, et la ligne doit répondre à UNE question. */}
           {totalPourLePoids !== null && (
-            <div className="mt-0.5 whitespace-normal text-xs font-medium text-slate-400 dark:text-slate-500">
+            <div className="mt-0.5 whitespace-normal text-xs font-medium text-slate-500 dark:text-slate-400">
               {poidsChoisi
                 ? t("card.totalForMyWeight", { kg: poidsAffiche as number })
                 : t("card.totalForWeight", { kg: poidsAffiche as number })}
@@ -496,7 +496,7 @@ export default function TripResultCard({
                     {formatRating(item.rating, intlTagFor(locale))}
                   </span>
                   {typeof item.reviewCount === "number" && (
-                    <span className="text-slate-400 dark:text-slate-500">
+                    <span className="text-slate-500 dark:text-slate-400">
                       ({item.reviewCount})
                     </span>
                   )}
@@ -558,7 +558,7 @@ export default function TripResultCard({
 
           <ChevronRight
             size={16}
-            className="shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 dark:text-slate-600"
+            className="shrink-0 text-slate-600 transition-transform group-hover:translate-x-0.5 dark:text-slate-400"
           />
         </div>
       </div>

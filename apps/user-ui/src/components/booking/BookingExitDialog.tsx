@@ -76,7 +76,7 @@ export default function BookingExitDialog({
             type="button"
             onClick={onResumeAction}
             aria-label={t("resume")}
-            className="-mr-1 -mt-1 rounded-full p-1 text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
+            className="-mr-1 -mt-1 rounded-full p-1 text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-700 dark:hover:text-slate-200"
           >
             <X size={18} />
           </button>

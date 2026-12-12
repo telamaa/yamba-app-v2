@@ -548,8 +548,14 @@ describe("la dette des petits textes ne peut que décroître", () => {
    */
   it("l’avertissement du code et l’alerte des coordonnées sont au plancher", () => {
     const fil = lire("components/dashboard/messages/ConversationThread.tsx");
-    // L'avertissement « ne donne jamais le code ici » (D43).
-    expect(fil).toMatch(/className="mt-1\.5 text-xs text-slate-400">\{t\("codeWarning"\)/);
+    // L'avertissement « ne donne jamais le code ici » (D43). **On épingle la
+    // TAILLE, pas la couleur** : le premier jet de cette fiche recopiait
+    // `text-slate-400` dans son motif, et elle a rougi au lot suivant quand R39 a
+    // remis les gris d'aplomb — pour une correction, pas pour un défaut. *Une
+    // fiche doit épingler ce qui survit à un changement d'avis* (D98).
+    const avertissement = fil.slice(fil.indexOf('t("codeWarning")') - 220, fil.indexOf('t("codeWarning")'));
+    expect(avertissement).toContain("text-xs");
+    expect(avertissement).not.toMatch(/text-\[\d/);
     // L'alerte « des coordonnées ont été détectées » (D61), annoncée aux lecteurs
     // d'écran par `role="status"` — elle garde son rôle ET gagne sa taille.
     const alerte = fil.slice(fil.indexOf("avertirDesCoordonnees(m, conversation.role)"));

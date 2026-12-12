@@ -68,7 +68,7 @@ export default function RatingStars({
                   "flex h-12 w-12 items-center justify-center rounded-xl border transition-all " +
                   (filled
                     ? "scale-105 border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400"
-                    : "border-slate-200 bg-white text-slate-300 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600")
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                 }
               >
                 <Star
@@ -121,7 +121,7 @@ export default function RatingStars({
                     "flex h-9 w-9 items-center justify-center rounded-lg border transition-all " +
                     (filled
                       ? "border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400"
-                      : "border-slate-200 bg-white text-slate-300 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600")
+                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                   }
                 >
                   <Star
@@ -182,7 +182,7 @@ export default function RatingStars({
                 " " +
                 (filled
                   ? "scale-105 border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400"
-                  : "border-slate-200 bg-white text-slate-300 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-600")
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
               }
             >
               <Star

@@ -247,7 +247,7 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl bg-white px-6 py-12 text-center dark:bg-slate-950">
-      <Icon size={48} className="mb-4 text-slate-300 dark:text-slate-600" />
+      <Icon size={48} className="mb-4 text-slate-600 dark:text-slate-300" />
       <div className="text-[15px] font-medium text-slate-900 dark:text-white">{title}</div>
       <div className="mt-1 max-w-[280px] text-[13px] text-slate-500 dark:text-slate-400">
         {description}

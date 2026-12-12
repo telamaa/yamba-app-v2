@@ -159,7 +159,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
                           {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
                         </span>
                         {copy.line && <span className="mt-0.5 block truncate text-[12px] text-slate-500 dark:text-slate-400">{copy.line}</span>}
-                        <span className="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{formatWhen(item.createdAt, nowMs, locale)}</span>
+                        <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{formatWhen(item.createdAt, nowMs, locale)}</span>
                       </span>
                     </button>
                   </li>

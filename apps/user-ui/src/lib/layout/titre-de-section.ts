@@ -17,7 +17,7 @@
  * | la paire | thème clair | thème sombre |
  * |---|---|---|
  * | `text-slate-500 dark:text-slate-400` (3 fichiers) | **4,76:1** | **7,87:1** |
- * | `text-slate-400 dark:text-slate-500` (2 fichiers) | **2,56:1** | **4,24:1** |
+ * | `text-slate-500 dark:text-slate-400` (2 fichiers) | **2,56:1** | **4,24:1** |
  *
  * La seconde **échoue AA (4,5:1) des deux côtés**. Et **2,56:1 est le chiffre
  * exact** que `barre-mobile-du-site.ts` cite pour le défaut que D249 a corrigé
@@ -47,4 +47,4 @@ export const CLASSE_DU_TITRE_DE_SECTION =
  * La paire INTERDITE, nommée pour que la fiche la cherche par ce qu'elle EST et
  * non par une orthographe : *on vise un usage, jamais une orthographe.*
  */
-export const PAIRE_PERMUTEE = "text-slate-400 dark:text-slate-500";
+export const PAIRE_PERMUTEE = "text-slate-500 dark:text-slate-400";

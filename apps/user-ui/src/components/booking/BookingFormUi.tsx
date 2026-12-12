@@ -96,7 +96,7 @@ export function FormField({ label, hint, error, children, badge }: FormFieldProp
       </label>
       {children}
       {hint && !error && (
-        <div className="mt-1.5 text-[12px] leading-5 text-slate-400 dark:text-slate-500">
+        <div className="mt-1.5 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
           {hint}
         </div>
       )}
@@ -129,7 +129,7 @@ export function InfoTooltip({ content }: { content: string }) {
     <span className="group ml-1 inline-flex items-center">
       <button
         type="button"
-        className="inline-flex items-center text-slate-400 transition-colors hover:text-slate-600 focus:text-slate-600 focus:outline-none dark:hover:text-slate-300 dark:focus:text-slate-300"
+        className="inline-flex items-center text-slate-500 dark:text-slate-400 transition-colors hover:text-slate-600 focus:text-slate-600 focus:outline-none dark:hover:text-slate-300 dark:focus:text-slate-300"
         aria-label={content}
       >
         <Info size={13} />
@@ -608,7 +608,7 @@ export function LocationOption({
         strokeWidth={1.75}
         className={[
           "flex-shrink-0",
-          selected ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-400 dark:text-slate-500",
+          selected ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400",
         ].join(" ")}
       />
       <span className="min-w-0 flex-1">
@@ -629,7 +629,7 @@ export function LocationOption({
         )}
       </span>
       {location.addressShort && (
-        <span className="flex-shrink-0 text-xs text-slate-400 dark:text-slate-500">
+        <span className="flex-shrink-0 text-xs text-slate-500 dark:text-slate-400">
           {location.addressShort}
         </span>
       )}
@@ -678,7 +678,7 @@ type LocationDisplayProps = {
 export function LocationMissing({ text }: { text: string }) {
   return (
     <div className="flex items-start gap-2.5 py-2.5 text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-      <MapPin size={16} className="mt-0.5 flex-shrink-0 text-slate-400" />
+      <MapPin size={16} className="mt-0.5 flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <span>{text}</span>
     </div>
   );
@@ -693,7 +693,7 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
     // Un seul lieu : pas de choix, donc pas de pastille — mais la même carte,
     // pour que la page ne change pas de grammaire selon le trajet.
     <div className="flex items-center gap-3 rounded-2xl border border-slate-200 px-4 py-4 dark:border-slate-800">
-      <Icon size={17} strokeWidth={1.75} className="flex-shrink-0 text-slate-400 dark:text-slate-500" />
+      <Icon size={17} strokeWidth={1.75} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px] font-medium text-slate-800 dark:text-slate-100">
           {location.label}
@@ -704,13 +704,13 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
           </div>
         )}
         {hint && (
-          <div className="mt-0.5 text-xs italic text-slate-400 dark:text-slate-500">
+          <div className="mt-0.5 text-xs italic text-slate-500 dark:text-slate-400">
             {hint}
           </div>
         )}
       </div>
       {location.addressShort && (
-        <span className="flex-shrink-0 text-xs text-slate-400 dark:text-slate-500">
+        <span className="flex-shrink-0 text-xs text-slate-500 dark:text-slate-400">
           {location.addressShort}
         </span>
       )}

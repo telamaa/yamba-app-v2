@@ -113,12 +113,12 @@ export default function CorridorsSection() {
                 <span className="mx-1.5 text-mango">→</span>
                 {c.toCity}
               </span>
-              <span className="text-xs text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 {t("tripCount", { count: c.count })}
               </span>
               <ArrowRight
                 size={14}
-                className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-mango dark:text-slate-600"
+                className="text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-mango dark:text-slate-300"
               />
             </button>
           ))}

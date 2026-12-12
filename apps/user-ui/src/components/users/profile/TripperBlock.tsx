@@ -254,7 +254,7 @@ function ReviewCard({ review }: { review: PublicReview }) {
               className={
                 i < Math.round(review.rating)
                   ? "fill-mango text-mango"
-                  : "text-slate-300 dark:text-slate-700"
+                  : "text-slate-700 dark:text-slate-300"
               }
             />
           ))}
@@ -304,7 +304,7 @@ function ReportReviewLink({ reviewId }: { reviewId: string }) {
   return (
     <a
       href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300"
     >
       <Flag size={10} aria-hidden="true" />
       {t("report")}

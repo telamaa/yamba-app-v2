@@ -226,7 +226,7 @@ export default function TripPublicPreview({
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
               {TransportIcon && (
-                <TransportIcon size={11} className="text-slate-400" />
+                <TransportIcon size={11} className="text-slate-500 dark:text-slate-400" />
               )}
               <span>{transportLabel}</span>
               {dateLabel !== "—" && (

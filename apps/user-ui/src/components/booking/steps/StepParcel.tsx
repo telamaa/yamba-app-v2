@@ -68,7 +68,7 @@ function ChoiceChip({
         active
           ? "border-mango/60 bg-mango-tint text-slate-900 dark:bg-mango/10 dark:text-mango-on-dark"
           : disabled
-            ? "cursor-not-allowed border-slate-100 text-slate-300 line-through dark:border-slate-800 dark:text-slate-600"
+            ? "cursor-not-allowed border-slate-100 text-slate-600 line-through dark:border-slate-800 dark:text-slate-300"
             // Fond TRANSPARENT : rempli, la seule pastille non refusée d'une rangée
             // prenait l'air d'une seconde sélection (revue UX 17/10).
             : "border-slate-200 bg-transparent text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300",
@@ -357,7 +357,7 @@ export default function StepParcel({
       )}
       {/* L'indice appartient au CHAMP : rendu par `FormField`, il tombait sous la
           ligne des refus et se lisait comme un commentaire sur les refus. */}
-      <div className="mt-1.5 text-[12px] leading-5 text-slate-400 dark:text-slate-500">
+      <div className="mt-1.5 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
         {t("step1.family.hint")}
       </div>
       {refusedFamilies.length > 0 && (
@@ -727,7 +727,7 @@ export default function StepParcel({
         <span className="flex-1">{t("step1.goldenRules.title")}</span>
         <ChevronDown
           size={15}
-          className="flex-shrink-0 text-slate-400 transition-transform group-open:rotate-180"
+          className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
         />
       </summary>
       <ul className="mt-2.5 list-disc space-y-1 pl-10 text-[12.5px] leading-[1.7] text-slate-600 dark:text-slate-300">

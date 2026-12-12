@@ -275,7 +275,7 @@ export default function CreateTripMobile() {
           <div className="text-[13px] font-medium text-slate-900 dark:text-white">
             {isEditMode ? (isFr ? "Modifier le trajet" : "Edit trip") : copy.steps[step - 1]}
           </div>
-          <div className="text-xs text-slate-400 dark:text-slate-500">{step}/3</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">{step}/3</div>
         </div>
         <div className="w-9" />
       </div>

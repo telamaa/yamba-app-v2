@@ -332,7 +332,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
 
   const cancelBtnClass =
     "inline-flex items-center whitespace-nowrap rounded-lg px-3 py-1.5 " +
-    "text-xs text-slate-400 underline-offset-2 transition-colors " +
+    "text-xs text-slate-500 dark:text-slate-400 underline-offset-2 transition-colors " +
     "hover:text-slate-700 hover:underline dark:text-slate-500 dark:hover:text-slate-300";
 
   const rowClass =
@@ -344,7 +344,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
   const thumbClass =
     "grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl " +
     (presentation.muted
-      ? "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+      ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
       : "text-white");
 
   const badgeClass =
@@ -384,10 +384,10 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
         <div className="flex items-center gap-2">
           <span className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
             {item.originCity}
-            <span className="mx-1 font-normal text-slate-400">→</span>
+            <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
             {item.destinationCity}
           </span>
-          <span className="hidden truncate text-xs text-slate-400 lg:inline dark:text-slate-500">
+          <span className="hidden truncate text-xs text-slate-500 lg:inline dark:text-slate-400">
             {item.carrier.firstName} {item.carrier.lastInitial} · {labels.role}
           </span>
         </div>
@@ -446,7 +446,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
         </span>
         <ChevronRight
           size={16}
-          className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-400 dark:text-slate-600"
+          className="text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-600 dark:text-slate-300"
         />
       </div>
     </Link>

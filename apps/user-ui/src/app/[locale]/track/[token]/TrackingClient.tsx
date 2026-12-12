@@ -83,7 +83,7 @@ export default function TrackingClient({ token }: { token: string }) {
               const at = reached.get(key);
               const Icon = ICON[key];
               return (
-                <li key={key} className={`flex items-center gap-3 text-[13px] ${at ? "text-slate-900 dark:text-white" : "text-slate-400"}`}>
+                <li key={key} className={`flex items-center gap-3 text-[13px] ${at ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
                   <span className={`grid h-7 w-7 place-items-center rounded-full ${at ? "bg-teal-700/10 text-teal-700" : "bg-slate-100 dark:bg-slate-800"}`}><Icon size={14} /></span>
                   <span className="flex-1">{t(`milestones.${key}`, vars)}</span>
                   {at && <span className="text-[12px] text-slate-500">{fmt(at, true)}</span>}

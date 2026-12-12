@@ -135,7 +135,7 @@ export default function YambaTripResultCardMobile({
                   *un nom coupé informe moins qu'un nom sur deux lignes*, et une
                   carte grandit d'une ligne quand il le faut (D286). */}
               {fromCountry && (
-                <div className="mt-0.5 text-xs leading-snug text-slate-400 dark:text-slate-500">
+                <div className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                   {fromCountry}
                 </div>
               )}
@@ -147,7 +147,7 @@ export default function YambaTripResultCardMobile({
             {/* Duration */}
             <div className="pt-1 text-center">
               {typeof item.durationMinutes === "number" && (
-                <div className="mb-1 text-xs text-slate-400 dark:text-slate-500">
+                <div className="mb-1 text-xs text-slate-500 dark:text-slate-400">
                   {formatDuration(item.durationMinutes)}
                 </div>
               )}
@@ -155,7 +155,7 @@ export default function YambaTripResultCardMobile({
                 <span className="absolute left-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-slate-400" />
                 <span className="absolute right-0 top-1/2 h-1 w-1 -translate-y-1/2 rounded-full bg-mango" />
               </div>
-              <div className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {item.stopovers && item.stopovers > 0
                   ? t("card.stopovers", { count: item.stopovers })
                   : t("card.direct")}
@@ -169,7 +169,7 @@ export default function YambaTripResultCardMobile({
               </div>
               {/* R37 / D299 — même règle qu'au départ : le pays se replie. */}
               {toCountry && (
-                <div className="mt-0.5 text-xs leading-snug text-slate-400 dark:text-slate-500">
+                <div className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                   {toCountry}
                 </div>
               )}
@@ -207,7 +207,7 @@ export default function YambaTripResultCardMobile({
                   {/* D99 bis — le libellé passe SOUS le prix (ordre du
                       téléphone) : on lit le chiffre, puis pour quoi. */}
                   {totalPourLePoids === null && (
-                    <div className="text-xs leading-none text-slate-400 dark:text-slate-500">
+                    <div className="text-xs leading-none text-slate-500 dark:text-slate-400">
                       {t("card.perKg")}
                     </div>
                   )}
@@ -221,7 +221,7 @@ export default function YambaTripResultCardMobile({
                       </div>
                       {/* La mention dit une HYPOTHÈSE, jamais un seuil : « pour
                           2 kg » se lisait comme un minimum d'achat. */}
-                      <div className="text-xs leading-none text-slate-400 dark:text-slate-500">
+                      <div className="text-xs leading-none text-slate-500 dark:text-slate-400">
                         {poidsChoisi
                           ? t("card.totalForMyWeight", { kg: poidsAffiche as number })
                           : t("card.totalForWeight", { kg: poidsAffiche as number })}
@@ -250,7 +250,7 @@ export default function YambaTripResultCardMobile({
                       e.stopPropagation();
                       open();
                     }}
-                    className="inline-flex items-center justify-end gap-0.5 text-xs leading-none text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+                    className="inline-flex items-center justify-end gap-0.5 text-xs leading-none text-slate-500 transition-colors hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-300"
                     aria-label={t("card.viewPricesByCategory")}
                   >
                     <HelpCircle size={9} strokeWidth={2} />
@@ -282,7 +282,7 @@ export default function YambaTripResultCardMobile({
                     <span className="text-mango">★</span>{" "}
                     {formatRating(item.rating, intlTagFor(locale))}{" "}
                     {typeof item.reviewCount === "number" && (
-                      <span className="text-slate-400 dark:text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         ({item.reviewCount})
                       </span>
                     )}
@@ -305,7 +305,7 @@ export default function YambaTripResultCardMobile({
             <ChevronRight
               size={14}
               strokeWidth={2}
-              className="text-slate-400 dark:text-slate-500"
+              className="text-slate-500 dark:text-slate-400"
             />
           </div>
         </div>

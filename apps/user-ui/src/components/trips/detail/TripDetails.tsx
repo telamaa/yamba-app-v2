@@ -186,7 +186,7 @@ function useArchiveTrip() {
 function Section({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-      <div className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Icon size={16} className="text-slate-400" />{title}</div>
+      <div className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Icon size={16} className="text-slate-500 dark:text-slate-400" />{title}</div>
       {children}
     </div>
   );
@@ -195,7 +195,7 @@ function InfoRow({ label, value, sub }: { label: string; value: string | React.R
   return (
     <div className="flex items-start justify-between py-2">
       <span className="text-[13px] text-slate-500 dark:text-slate-400">{label}</span>
-      <div className="text-right"><span className="text-[13px] font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-xs text-slate-400 dark:text-slate-500">{sub}</div>}</div>
+      <div className="text-right"><span className="text-[13px] font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-xs text-slate-500 dark:text-slate-400">{sub}</div>}</div>
     </div>
   );
 }
@@ -382,7 +382,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
     }
   }, [modal, tripId, t, deleteTrip, cancelTrip, revertToDraftMut, router, ko]);
 
-  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-slate-400" /></div>;
+  if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-slate-500 dark:text-slate-400" /></div>;
   if (isError || !trip) return (
     <div className="py-20 text-center">
       <p className="text-[14px] text-slate-500 dark:text-slate-400">{t("detail.errorTitle")}</p>
@@ -441,7 +441,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
       <button type="button" onClick={() => router.push("/dashboard/trips")} className="mb-4 flex items-center gap-1.5 text-[13px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"><ArrowLeft size={16} />{t("detail.back")}</button>
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white">{originCity} <span className="text-slate-300 dark:text-slate-600">→</span> {destCity}</h1>
+        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-white">{originCity} <span className="text-slate-600 dark:text-slate-300">→</span> {destCity}</h1>
         <StatusBadge status={status} />
       </div>
 
@@ -467,8 +467,8 @@ export default function TripDetails({ tripId }: { tripId: string }) {
               <div className="flex-1 space-y-3">
                 {/* Pays localisé via le code ISO (le texte stocké est figé dans la locale du créateur),
                     et affiché même sans région — la garde `originRegion &&` masquait le pays seul */}
-                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.originLabel ?? originCity}</div>{(trip.originRegion || trip.originCountryCode || trip.originCountry) && <div className="text-[12px] text-slate-400">{[trip.originRegion, countryName(trip.originCountryCode, locale, trip.originCountry)].filter(Boolean).join(", ")}</div>}</div>
-                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.destinationLabel ?? destCity}</div>{(trip.destinationRegion || trip.destinationCountryCode || trip.destinationCountry) && <div className="text-[12px] text-slate-400">{[trip.destinationRegion, countryName(trip.destinationCountryCode, locale, trip.destinationCountry)].filter(Boolean).join(", ")}</div>}</div>
+                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.originLabel ?? originCity}</div>{(trip.originRegion || trip.originCountryCode || trip.originCountry) && <div className="text-[12px] text-slate-500 dark:text-slate-400">{[trip.originRegion, countryName(trip.originCountryCode, locale, trip.originCountry)].filter(Boolean).join(", ")}</div>}</div>
+                <div><div className="text-[14px] font-medium text-slate-900 dark:text-white">{trip.destinationLabel ?? destCity}</div>{(trip.destinationRegion || trip.destinationCountryCode || trip.destinationCountry) && <div className="text-[12px] text-slate-500 dark:text-slate-400">{[trip.destinationRegion, countryName(trip.destinationCountryCode, locale, trip.destinationCountry)].filter(Boolean).join(", ")}</div>}</div>
               </div>
             </div>
             {trip.tripType && <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"><InfoRow label={t("detail.type")} value={TRIP_TYPE_KEYS[trip.tripType] ? t(TRIP_TYPE_KEYS[trip.tripType]) : trip.tripType} /></div>}
@@ -483,7 +483,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
 
           <Section icon={transport === "PLANE" ? Plane : transport === "TRAIN" ? Train : Car} title={t("detail.transportTitle")}>
             <div className="space-y-0 divide-y divide-slate-100 dark:divide-slate-800">
-              <InfoRow label={t("detail.mode")} value={<span className="flex items-center gap-1.5">{TransportIcon && <TransportIcon size={14} className="text-slate-400" />}{transport ? t(TRANSPORT_LABEL_KEYS[transport]) : "—"}</span>} />
+              <InfoRow label={t("detail.mode")} value={<span className="flex items-center gap-1.5">{TransportIcon && <TransportIcon size={14} className="text-slate-500 dark:text-slate-400" />}{transport ? t(TRANSPORT_LABEL_KEYS[transport]) : "—"}</span>} />
               {subTypeKey && <InfoRow label={t("detail.tripTypeLabel")} value={t(subTypeKey)} />}
               {trip.flightLayoverCities?.length > 0 && <InfoRow label={t("detail.layovers")} value={trip.flightLayoverCities.join(", ")} />}
               {trip.trainStopCities?.length > 0 && <InfoRow label={t("detail.stops")} value={trip.trainStopCities.join(", ")} />}
@@ -525,7 +525,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
                       <PackagePlus size={12} className="text-mango" />
-                      <span className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {t("detail.pickup")}
                       </span>
                     </div>
@@ -541,7 +541,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
                       <PackageCheck size={12} className="text-mango" />
-                      <span className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {t("detail.delivery")}
                       </span>
                     </div>
@@ -623,8 +623,8 @@ export default function TripDetails({ tripId }: { tripId: string }) {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Package size={16} className="text-slate-400" />{t("detail.requestsTitle")}</div>
-            <div className="flex flex-col items-center py-6 text-center"><Package size={28} className="text-slate-300 dark:text-slate-600" /><p className="mt-2 text-[13px] text-slate-400 dark:text-slate-500">{t("detail.requestsEmpty")}</p></div>
+            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Package size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.requestsTitle")}</div>
+            <div className="flex flex-col items-center py-6 text-center"><Package size={28} className="text-slate-600 dark:text-slate-300" /><p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">{t("detail.requestsEmpty")}</p></div>
           </div>
 
           {["PUBLISHED", "PAUSED", "COMPLETED"].includes(status) && (
@@ -641,12 +641,12 @@ export default function TripDetails({ tripId }: { tripId: string }) {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/50">
-            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Info size={16} className="text-slate-400" />{t("detail.infoTitle")}</div>
+            <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-slate-900 dark:text-white"><Info size={16} className="text-slate-500 dark:text-slate-400" />{t("detail.infoTitle")}</div>
             <div className="space-y-0 divide-y divide-slate-100 text-[12px] dark:divide-slate-800">
               <InfoRow label={t("detail.createdAt")} value={formatTripDate(trip.createdAt?.slice(0, 10), locale)} />
               {trip.publishedAt && <InfoRow label={t("detail.publishedAt")} value={formatTripDate(trip.publishedAt.slice(0, 10), locale)} />}
               {trip.cancelledAt && <InfoRow label={t("detail.cancelledAt")} value={formatTripDate(trip.cancelledAt.slice(0, 10), locale)} />}
-              <InfoRow label="ID" value={<span className="font-mono text-xs text-slate-400">{tripId.slice(-8)}</span>} />
+              <InfoRow label="ID" value={<span className="font-mono text-xs text-slate-500 dark:text-slate-400">{tripId.slice(-8)}</span>} />
             </div>
           </div>
         </div>
