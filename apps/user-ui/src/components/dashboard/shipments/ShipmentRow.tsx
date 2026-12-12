@@ -29,7 +29,7 @@ type Props = {
 
 const BADGE_CLASSES: Record<ShipmentBadgeTone, string> = {
   slate:
-    "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+    "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
   teal: "bg-teal-50 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300",
   amber:
     "bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",

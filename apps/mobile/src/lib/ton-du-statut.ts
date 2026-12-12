@@ -42,7 +42,7 @@ export type HabillageDuTon = { fond: string; encre: string };
  */
 export const TONS: Record<TonDeStatut, { clair: HabillageDuTon; sombre: HabillageDuTon }> = {
   neutre: {
-    clair: { fond: '#F1F5F9', encre: '#64748B' },
+    clair: { fond: '#F1F5F9', encre: '#475569' },
     sombre: { fond: 'rgba(30,41,59,0.55)', encre: '#94A3B8' },
   },
   encours: {

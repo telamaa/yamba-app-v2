@@ -302,7 +302,7 @@ export default function DocumentUpload({
                       {doc.name}
                     </p>
                     {doc.verificationStatus === "verified" && (
-                      <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
+                      <ShieldCheck size={11} className="flex-shrink-0 text-green-700" />
                     )}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">

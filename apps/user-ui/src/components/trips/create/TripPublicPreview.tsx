@@ -240,7 +240,7 @@ export default function TripPublicPreview({
                   <span>·</span>
                   <Star
                     size={11}
-                    className="text-amber-500"
+                    className="text-amber-700"
                     fill="currentColor"
                   />
                   <span>{ratingText}</span>

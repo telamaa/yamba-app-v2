@@ -53,8 +53,8 @@ function isImage(mimeType: string | null): boolean {
 }
 
 const STATUS_COLOR: Record<"PENDING" | "VERIFIED" | "REJECTED", string> = {
-  PENDING: "text-amber-500",
-  VERIFIED: "text-green-500",
+  PENDING: "text-amber-700",
+  VERIFIED: "text-green-700",
   REJECTED: "text-red-500",
 };
 
@@ -363,7 +363,7 @@ export default function TripDocumentsManager({
                         {doc.originalName ?? "Document"}
                       </p>
                       {status === "VERIFIED" && (
-                        <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
+                        <ShieldCheck size={11} className="flex-shrink-0 text-green-700" />
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">

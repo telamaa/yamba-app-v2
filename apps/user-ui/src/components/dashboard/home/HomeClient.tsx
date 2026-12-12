@@ -104,7 +104,7 @@ function EmptyInbox() {
     <div className="rounded-xl bg-white px-6 py-10 text-center dark:bg-slate-950">
       <CheckCircle2
         size={36}
-        className="mx-auto text-emerald-400 dark:text-emerald-500"
+        className="mx-auto text-emerald-700 dark:text-emerald-500"
       />
       <p className="mt-3 text-[15px] font-medium text-slate-900 dark:text-white">
         {t("empty.title")}

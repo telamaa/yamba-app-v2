@@ -17,7 +17,7 @@ import defaultTheme from "tailwindcss/defaultTheme";
 // configuration ET par les rares composants qui ne peuvent pas employer de
 // classe. Tailwind 3.3+ accepte une configuration TypeScript — `postcss.config.js`
 // pointe désormais sur ce fichier.
-import { JETONS_DU_MANGUE } from "./src/lib/charte-de-couleurs";
+import { JETONS_DU_MANGUE, NOTATION } from "./src/lib/charte-de-couleurs";
 
 const config: Config = {
   darkMode: "class",
@@ -56,7 +56,13 @@ const config: Config = {
        * nombreux modificateurs d'opacité (`focus:ring-mango/20`,
        * `dark:bg-mango/10`) qu'une variable casserait.
        */
-      colors: { mango: JETONS_DU_MANGUE },
+      /**
+       * R39.5 / D309 — `etoile` entre ici parce que les étoiles de notation
+       * sont peintes par `currentColor` dans `RatingStars`, et qu'**une couleur
+       * en ligne ne peut pas porter de variante sombre** (D307). Le jeton
+       * existait depuis D213 ; il lui manquait une classe.
+       */
+      colors: { mango: JETONS_DU_MANGUE, etoile: NOTATION.etoile },
     },
   },
   // `@tailwindcss/line-clamp` est intégré à Tailwind ≥ 3.3 (le plugin avertissait à chaque démarrage)
