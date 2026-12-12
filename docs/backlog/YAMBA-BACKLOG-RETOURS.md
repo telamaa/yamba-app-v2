@@ -2513,8 +2513,10 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **ET LE CRITÈRE EST RESSERRÉ, PAS ÉLARGI** : sa troisième forme est documentée comme « une classe
 > conditionnelle dont le **fond** change avec l'état » et acceptait n'importe quelle condition — y
 > compris une qui ne change qu'une couleur de texte, d'où l'horodatage classé « pastille ».
-> **3 verdicts changent sur 136, tous « pastille → à lire »** : l'horodatage du fil, et le libellé
-> d'étape de `StatusStepper` (10 px / `md:` 11 px). *Un resserrement ne peut qu'exiger plus de
+> ~~3~~ **4 verdicts changent sur 136, tous « pastille → à lire »** : l'horodatage du fil, le libellé
+> d'étape de `StatusStepper` (10 px / `md:` 11 px) et **l'indicateur de charte** de
+> `DealActionsFooter`. *La sonde d'avant-gravure disait 3, parce qu'elle calculait la fenêtre de la
+> condition autrement que l'implémentation : c'est l'implémentation qui fait foi.* *Un resserrement ne peut qu'exiger plus de
 > lisibilité — c'est le seul sens où un critère se corrige sans risque de faux positif.*
 >
 > **Deuxième fois en deux lots qu'un critère affûté rouvre une surface « faite »** :
