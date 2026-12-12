@@ -77,7 +77,7 @@ export default function HeaderLocaleSwitcher({ variant = "header" }: Props) {
             className={`${itemBase} ${
               isActive
                 ? "bg-white text-slate-900 shadow-sm dark:bg-white dark:text-slate-900"
-                : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             } ${isPending ? "opacity-50" : ""}`}
           >
             {labels[loc as Locale].short}

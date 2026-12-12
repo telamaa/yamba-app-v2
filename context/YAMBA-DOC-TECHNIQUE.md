@@ -49402,3 +49402,115 @@ trop malin.
 | fiches | user-ui **1 390 → 1 396** (85 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R39.3 / D308 — Le couple décide, pas la couleur — et le site tombe à zéro
+
+> PR **#à venir** · branche `fix/r39-3-le-couple-couleur-fond` · 12/12/2026
+> Registre : **D308** (gravée AVANT le code, `4beb862f`).
+
+## Le relevé ne peut venir que du navigateur
+
+`slate-500` rend **4,76** sur blanc : il passe. Sur `slate-100` il rend **4,34**, sur
+`mango.fondClair` **4,44** : il échoue. *Le code ne connaît que la couleur ; seul le rendu connaît le
+fond.*
+
+| # | le défaut | mesuré | remède | après |
+|---|---|---|---|---|
+| ① | `slate-500` sur une **piste segmentée** (`bg-slate-100`) — « Je suis flexible », « EN », Avion/Train/Voiture, compteurs de facettes | **4,34** | `slate-600` | **6,92** |
+| ② | le compteur d'une pastille de facette **active** (#B45309 sur teinte mangue composée) | **4,05** | l'encre `on-tint` | **5,72** |
+| ③ | le jour **sélectionné** du calendrier (`#FF9900` sur blanc, 15 px) | **2,14** | l'encre `on-tint` | **7,09** |
+| ④ | le **libellé ACTIF de la barre basse** (#CC7A00 sur blanc) | **3,31** | l'encre, l'icône gardant `profond` | **7,09** |
+| ⑤ | la pastille « 99+ » (blanc sur `red-500`) | **3,76** | `red-600` | **4,83** |
+| ⑥ | l'aide d'une option de tri sélectionnée, sur la bande teintée | **4,44** | `slate-600` | **7,07** |
+
+## ④ est le plus instructif : un libellé et son icône n'ont pas le même seuil
+
+**D249** avait donné **une** couleur à l'onglet actif — `mango-deep`, choisi parce que le mangue pur
+rendait 2,14. Mais 3,31 est le seuil d'un **graphique** (WCAG 1.4.11), pas celui d'un **texte**
+(1.4.3). Le libellé « Accueil » rendait donc 3,31:1.
+
+```ts
+actifIcone:   'text-mango-deep dark:text-mango',          // 3,31 — un graphique se contente de 3
+actifLibelle: 'text-mango-on-tint dark:text-mango-on-dark', // 7,09 — un texte demande 4,5
+```
+
+**Et le téléphone l'avait déjà fait** : `LIBELLE_BARRE_ACTIF` vaut `MANGUE_SELECTION` **#804D00** à
+**5,40:1**, avec le motif écrit — « c'est du TEXTE (seuil 4,5:1) ». **C'était le site qui était en
+retard**, pas le natif. *Deux fronts, deux teintes pour un même rôle* reste une **dette de parité
+nommée** : le site emploie l'encre que sa charte possède déjà plutôt qu'un onzième rôle.
+
+## Et l'instrument a menti deux fois sur huit — quatrième affinage
+
+Il lisait `rgba(255,153,0,0.1)` comme **du mangue opaque** : deux textes parfaitement lisibles
+étaient accusés (« 1 demande » annoncé à 3,31, **6,6 réel**).
+
+```ts
+// on empile les couches traversées jusqu'au premier fond OPAQUE, puis on compose
+let [R, G, B] = couches[couches.length - 1];
+for (let k = couches.length - 2; k >= 0; k--) {
+  const [r, g, b, a] = couches[k];
+  R = r * a + R * (1 - a); G = g * a + G * (1 - a); B = b * a + B * (1 - a);
+}
+```
+
+> *Un fond translucide se COMPOSE, il ne se lit pas.* Après le fond effectif (D305), les ellipses
+> voulues (R38.5) et les composants inactifs (D307), c'est le **quatrième** affinage du même
+> instrument — **et chaque affinage change les chiffres**, d'où la règle déjà écrite : *mesurer les
+> deux côtés avec le MÊME instrument.*
+
+## Et ③ dit pourquoi R39.2 n'avait pas tout pris
+
+```tsx
+"[&>button]:font-bold [&>button]:text-mango [&>button]:ring-1 …"
+```
+
+Une **variante arbitraire**. Mon expression de R39.2 — `(?<![\w:-])text-mango(?![\w-])` — excluait
+tout `text-mango` précédé d'un `:` afin d'épargner `dark:text-mango-…`, et elle a épargné aussi
+celui-là. *On vise un usage, jamais une orthographe* — **huitième fois**, et la troisième où c'est ma
+propre expression qui se trompe. Une fiche interdit désormais `[&…]:text-mango`.
+
+## Mesuré dans Chrome, six écrans, deux largeurs
+
+| écran | @390 | @1440 |
+|---|---|---|
+| accueil (public) | 2 → **0** | 1 → **0** |
+| recherche | 8 → **0** | 6 → **0** |
+| connexion | 1 → **0** | 1 → **0** |
+| tableau de bord | 2 → **0** | 2 → **0** |
+| mes trajets | 2 → **0** | 2 → **0** |
+| publication | 4 → **0** | 5 → **0** |
+| **total des six** | **19 → 0** | **17 → 0** |
+
+**Et le pire rapport du site mesuré est 4,52:1** — au-dessus du seuil. *La série R39 part de 198
+éléments sous AA (390 px, avant D306) et finit à zéro.*
+
+## Deux fiches du dépôt ont rougi, et l'une avait raison contre moi
+
+1. **La fiche de D249** épinglait `CLASSES_BARRE.actif`, qui n'existe plus. La règle **s'est
+   affinée** : la fiche la suit, et vérifie désormais les deux seuils séparément. *Une fiche qu'on
+   met à jour parce que la règle est devenue plus fine n'est pas une fiche affaiblie.*
+2. **Le recensement des couleurs de D186** a rougi sur `#DC2626`, que j'avais introduit sans le
+   nommer. Il est inscrit avec sa raison. *Une garde écrite pour un autre lot attrape celui-ci* —
+   sixième fois dans la série.
+
+## Et mon contre-essai VERT a trouvé une fiche trop stricte
+
+Il éclaircissait la piste (`bg-slate-100` → `bg-slate-50`, où `slate-600` rend 7,24) — un remède
+**légitime**. Ma fiche a rougi, parce qu'elle épinglait `bg-slate-100`.
+
+> *Une fiche qui épingle la teinte du fond interdit la moitié des corrections possibles.* Elle
+> accepte maintenant toute piste teintée.
+
+## Chiffres
+
+| | |
+|---|---|
+| défauts corrigés | **6 familles**, 13 emplacements |
+| éléments rendus sous AA (6 écrans) | **19 → 0** à 390 px · **17 → 0** à 1440 px |
+| pire rapport du site mesuré | **2,14 → 4,52** |
+| fiches | user-ui **1 396 → 1 404** (85 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert — qui a corrigé une fiche** |
+| dette de parité nommée | le natif emploie #804D00 (5,40), le site #92400E (7,09) |
+| règles métier touchées | **aucune** |

@@ -333,6 +333,9 @@ describe('④ le RECENSEMENT : chaque teinte restante est nommée avec sa raison
     '#F59E0B': "amber-500 hors utilitaire — couleur d'alerte douce",
     '#FBBF24': 'amber-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
     '#EF4444': "red-500 hors utilitaire — couleur de refus ou d'annulation",
+    // R39.3 / D308 — le FOND de la pastille « 99+ », qui porte du blanc : `red-500`
+    // rendait 3,76:1, sous le seuil d'un texte ; `red-600` rend 4,83:1.
+    '#DC2626': "red-600 hors utilitaire — fond d'une pastille qui porte du blanc, choisi pour 4,83:1",
     '#F87171': 'red-400 dans un objet de constantes — conversion = modifier des composants, lot à part',
     '#BE185D': "pink-700 hors utilitaire — fond d'avatar d'exemple dans l'aperçu des messages",
 

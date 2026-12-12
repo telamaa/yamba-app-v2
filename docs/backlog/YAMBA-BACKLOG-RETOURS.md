@@ -2748,6 +2748,32 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **ET LE DÉFAUT ③ DIT POURQUOI R39.2 N'A PAS TOUT PRIS** : `[&>button]:text-mango` — une **variante
 > arbitraire**, que mon expression excluait parce qu'elle épargnait tout `text-mango` précédé d'un
 > `:`. *On vise un usage, jamais une orthographe* — huitième fois.
+>
+> **FAIT (PR #à venir)** — les six familles corrigées, **13 emplacements**. Mesuré dans Chrome :
+>
+> | écran | @390 | @1440 |
+> |---|---|---|
+> | accueil · recherche · connexion | 2 → **0** · 8 → **0** · 1 → **0** | 1 → **0** · 6 → **0** · 1 → **0** |
+> | tableau de bord · mes trajets · publication | 2 → **0** · 2 → **0** · 4 → **0** | 2 → **0** · 2 → **0** · 5 → **0** |
+> | **total** | **19 → 0** | **17 → 0** |
+>
+> **Le pire rapport du site mesuré passe de 2,14 à 4,52:1** — au-dessus du seuil. *La série R39 part
+> de 198 éléments sous AA (390 px) et finit à ZÉRO.*
+>
+> **LE PLUS INSTRUCTIF : un libellé et son icône n'ont pas le même seuil.** D249 donnait UNE couleur
+> à l'onglet actif (`mango-deep`, 3,31) — assez pour une **icône** (1.4.11 : 3:1), pas pour un
+> **texte** (1.4.3 : 4,5:1). **Et le téléphone l'avait déjà fait** (`LIBELLE_BARRE_ACTIF` = #804D00,
+> 5,40:1, avec le motif écrit) : *quand deux fronts divergent, le retard n'est pas toujours du côté
+> qu'on croit.* **Dette de parité nommée** : natif #804D00, site #92400E.
+>
+> **DEUX FICHES DU DÉPÔT ONT ROUGI** : celle de D249 (la règle s'est affinée — elle vérifie
+> maintenant les deux seuils) et le **recensement des couleurs de D186**, sur `#DC2626` introduit
+> sans être nommé. *Une garde écrite pour un autre lot attrape celui-ci.*
+>
+> **ET MON CONTRE-ESSAI VERT A CORRIGÉ MA PROPRE FICHE** : il éclaircissait la piste au lieu
+> d'assombrir le texte — un remède légitime — et ma fiche épinglait `bg-slate-100`. *Une fiche qui
+> épingle la teinte du fond interdit la moitié des corrections possibles.* Deuxième fois dans la
+> série qu'un contre-essai attendu vert révèle une fiche trop stricte, pas un code fautif.
 
 - R39.4 **TROIS SINGLETONS À REGARDER** : « 1 demande » à **1,00:1** (la couleur de son propre
   fond), « Inscris-toi » à 2,05, le compteur « 7 » à 2,35.

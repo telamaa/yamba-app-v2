@@ -6,9 +6,42 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (39)** — **tout est fusionné jusqu'à #661** (`595b8a23`,
-D248 → **D306** + **A228**). **UNE PR attend ta fusion** : **#662** (R39.2, **D307** — le mangue
-est un aplat, pas une encre).
+**Dernière mise à jour : 12/12/2026 (40)** — **tout est fusionné jusqu'à #662** (`7a33dada`,
+D248 → **D307** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39.3, **D308** — le couple
+décide, pas la couleur : le site tombe à **zéro** élément sous AA sur les six écrans mesurés).
+
+> **R39.3 : UNE COULEUR JUSTE SUR BLANC DEVIENT FAUSSE SUR UN FOND TEINTÉ.** `slate-500` rend 4,76
+> sur blanc — il passe ; **4,34** sur `slate-100` et **4,44** sur la bande teintée — il échoue. *Le
+> code ne connaît que la couleur ; seul le rendu connaît le fond*, donc **un audit de contraste ne
+> peut pas être statique.**
+>
+> **SIX FAMILLES, 13 EMPLACEMENTS** : les pistes segmentées (« Je suis flexible », « EN »,
+> Avion/Train/Voiture, compteurs de facettes, **4,34 → 6,92**), le compteur d'une facette active
+> (4,05 → 5,72), le **jour sélectionné** d'un calendrier (**2,14 → 7,09**), le **libellé actif de la
+> barre basse** (3,31 → 7,09), la pastille « 99+ » (3,76 → 4,83) et l'aide d'une option de tri
+> (4,44 → 7,07).
+>
+> **LE PLUS INSTRUCTIF : un libellé et son icône n'ont pas le même seuil.** D249 donnait UNE couleur
+> à l'onglet actif — 3,31, assez pour une **icône** (1.4.11 : 3:1), pas pour un **texte** (1.4.3 :
+> 4,5:1). **Et le téléphone l'avait déjà fait** : `LIBELLE_BARRE_ACTIF` = #804D00 à 5,40:1, avec le
+> motif écrit. *Quand deux fronts divergent, le retard n'est pas toujours du côté qu'on croit.*
+>
+> **MESURÉ DANS CHROME** : **19 → 0** éléments sous AA à 390 px, **17 → 0** à 1440, sur les six
+> écrans. **Le pire rapport du site passe de 2,14 à 4,52:1.** *La série R39 part de 198 et finit à
+> zéro.*
+>
+> **ET L'INSTRUMENT A MENTI DEUX FOIS SUR HUIT — quatrième affinage** : il lisait
+> `rgba(255,153,0,0.1)` comme du mangue **opaque**. *Un fond translucide se COMPOSE, il ne se lit
+> pas.* Après le fond effectif (D305), les ellipses voulues (R38.5) et les composants inactifs
+> (D307). **Chaque affinage change les chiffres** — d'où la règle : on remesure les deux côtés avec
+> l'instrument du jour, et les chiffres d'un lot ne se comparent pas à ceux d'un autre.
+>
+> **DEUX FICHES DU DÉPÔT ONT ROUGI** (celle de D249, dont la règle s'est affinée ; le recensement des
+> couleurs de D186, sur une teinte introduite sans être nommée) **et mon contre-essai VERT a corrigé
+> ma propre fiche** : elle épinglait la teinte du fond, ce qui interdisait l'autre remède légitime.
+>
+> **Aucune règle métier touchée, aucun aplat de marque modifié.** Dette de parité nommée : le natif
+> écrit le libellé actif en #804D00, le site en #92400E.
 
 > **R39.2 : LE MOT LE PLUS IMPORTANT DE L'ÉCRAN ÉTAIT LE MOINS LISIBLE.** `#FF9900` rend **2,14:1**
 > sur blanc, et il servait d'encre à 93 endroits : « Partager un trajet », « Tout effacer »,

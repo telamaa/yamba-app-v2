@@ -203,7 +203,7 @@ export default function MobileSmartDatePicker({
             "flex-1 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors",
             mode === "exact"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
-              : "text-slate-500 dark:text-slate-400",
+              : "text-slate-600 dark:text-slate-400",
           ].join(" ")}
         >
           {t("datePicker.exact")}
@@ -215,7 +215,7 @@ export default function MobileSmartDatePicker({
             "flex-1 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors",
             mode === "flex"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
-              : "text-slate-500 dark:text-slate-400",
+              : "text-slate-600 dark:text-slate-400",
           ].join(" ")}
         >
           {t("datePicker.flexible")}
@@ -317,7 +317,7 @@ export default function MobileSmartDatePicker({
           selected:
             "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
           today:
-            "[&>button]:font-bold [&>button]:text-mango [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
+            "[&>button]:font-bold [&>button]:text-mango-on-tint [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
           outside:
             "[&>button]:text-slate-300 [&>button]:opacity-50 dark:[&>button]:text-slate-700",
           disabled:

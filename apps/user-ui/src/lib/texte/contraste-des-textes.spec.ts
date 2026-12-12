@@ -321,3 +321,91 @@ describe("⑤ le mangue est un aplat, pas une encre (R39.2, D307)", () => {
     }
   });
 });
+
+describe("⑥ le COUPLE décide, pas la couleur (R39.3, D308)", () => {
+  const BLANC_ = "#ffffff";
+  const palette = couleursDeTailwind as never as Record<string, Record<string, string>>;
+
+  /**
+   * **UNE COULEUR JUSTE SUR BLANC DEVIENT FAUSSE SUR UN FOND TEINTÉ.** C'est
+   * l'arithmétique du lot, et elle est recalculée ici plutôt que citée.
+   */
+  it("`slate-500` passe sur blanc et ÉCHOUE sur une piste teintée", () => {
+    expect(contraste(palette.slate["500"], BLANC_)).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
+    expect(contraste(palette.slate["500"], palette.slate["100"])).toBeLessThan(CONTRASTE_MINIMAL);
+    // et le cran plus foncé passe, lui — c'est le remède du lot
+    expect(contraste(palette.slate["600"], palette.slate["100"])).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
+  });
+
+  it("un fond de pastille se choisit avec l’encre qu’il portera", () => {
+    // « 99+ » écrit du blanc : `red-500` échoue, `red-600` passe.
+    expect(contraste(BLANC_, palette.red["500"])).toBeLessThan(CONTRASTE_MINIMAL);
+    expect(contraste(BLANC_, palette.red["600"])).toBeGreaterThanOrEqual(CONTRASTE_MINIMAL);
+    expect(lire("components/layout/header/header.constants.ts")).toContain('danger: "#DC2626"');
+  });
+
+  /**
+   * **ET LE LIBELLÉ D'UN ONGLET N'A PAS LE MÊME SEUIL QUE SON ICÔNE.** D249
+   * donnait une seule couleur aux deux ; mesuré à l'écran, le libellé rendait
+   * 3,31:1 — assez pour un graphique (1.4.11), pas pour un texte (1.4.3).
+   */
+  it("l’icône et le libellé de l’onglet actif portent chacun leur seuil", () => {
+    const barre = lire("lib/barre-mobile-du-site.ts");
+    expect(barre).toContain("actifIcone: 'text-mango-deep dark:text-mango'");
+    expect(barre).toContain("actifLibelle: 'text-mango-on-tint dark:text-mango-on-dark'");
+    // le consommateur les emploie SÉPARÉMENT — sinon le partage ne sert à rien
+    const nav = lire("components/dashboard/mobile/DashboardMobileNav.tsx");
+    expect(nav).toContain("CLASSES_BARRE.actifIcone");
+    expect(nav).toContain("CLASSES_BARRE.actifLibelle");
+    expect(nav).not.toContain("CLASSES_BARRE.actif ");
+  });
+
+  /**
+   * **ET UNE VARIANTE ARBITRAIRE EST UNE PORTE QUE MON EXPRESSION LAISSAIT
+   * OUVERTE.** Le jour sélectionné du calendrier était peint par
+   * `[&>button]:text-mango` : mon balayage de R39.2 excluait tout `text-mango`
+   * précédé d'un `:`, pour épargner `dark:text-mango-…`, et il a épargné aussi
+   * celui-là. *On vise un usage, jamais une orthographe.*
+   */
+  it("le mangue au repos ne se cache pas derrière une variante arbitraire", () => {
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      const net = lire(fichier)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      for (const m of net.matchAll(/\[&[^\]]*\]:text-mango(?![\w-])/g)) {
+        fautifs.push(`${fichier} · ${m[0]}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  /**
+   * **LES CINQ PISTES SEGMENTÉES DU SITE, NOMMÉES.** Leur libellé INACTIF repose
+   * sur `bg-slate-100` : il porte donc `slate-600`, pas `slate-500`. *Une liste
+   * qui ne dit pas ce qui en est sorti ne prouve pas qu'on en est sorti* (D297).
+   */
+  it("aucune piste segmentée ne garde un libellé inactif en `slate-500`", () => {
+    const PISTES = [
+      "components/layout/header/HeaderLocaleSwitcher.tsx",
+      "components/layout/header/HeaderThemeToggle.tsx",
+      "components/search/MobileSmartDatePicker.tsx",
+      "components/search/TransportModeTabs.tsx",
+      "components/trips/create/TripFormUi.tsx",
+    ];
+    for (const fichier of PISTES) {
+      const net = lire(fichier)
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      // La piste existe bien — **une piste TEINTÉE, quelle que soit sa teinte**.
+      // Épingler `bg-slate-100` interdirait l'autre remède légitime (éclaircir le
+      // fond : `slate-600` sur `slate-50` rend 7,24). *Une fiche qui épingle la
+      // teinte du fond interdit la moitié des corrections possibles* — trouvé par
+      // le contre-essai qui attendait du VERT.
+      expect({ fichier, piste: /bg-slate-(50|100|200)/.test(net) }).toEqual({ fichier, piste: true });
+      // et son libellé inactif est au cran foncé
+      expect({ fichier, inactif: /text-slate-600/.test(net) }).toEqual({ fichier, inactif: true });
+    }
+    expect(PISTES).toHaveLength(5);
+  });
+});

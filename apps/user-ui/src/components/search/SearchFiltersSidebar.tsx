@@ -333,7 +333,7 @@ export default function SearchFiltersSidebar({
                   >
                     {opt.label}
                     {opt.hint && (
-                      <span className="block text-xs font-normal leading-tight text-slate-500 dark:text-slate-400">
+                      <span className="block text-xs font-normal leading-tight text-slate-600 dark:text-slate-400">
                         {opt.hint}
                       </span>
                     )}

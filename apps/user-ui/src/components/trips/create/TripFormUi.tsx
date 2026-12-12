@@ -92,7 +92,7 @@ export function SegmentedControl({
                 "whitespace-nowrap rounded-md px-4 py-2 text-[13px] transition-all",
                 isActive
                   ? "font-medium text-slate-900 shadow-sm dark:text-white"
-                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200",
+                  : "text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
               ].join(" ")}
               style={isActive ? { backgroundColor: MANGO.repos, color: "#1a1a1a" } : undefined}
             >

@@ -47848,3 +47848,108 @@ l'après d'aujourd'hui.
 - **D306** pour la permutation des gris, dont ce lot est la suite nommée (R39.2).
 - Ce qui reste : **R39.3** (`slate-500` sur fond teinté, 4,34:1), **R39.4** (trois singletons),
   **R39.5** (les 16 couleurs sémantiques).
+
+---
+
+# Chapitre R39.3 / D308 — Le couple décide, et quatre affinages d'un même instrument
+
+> Lot : le contraste contre le fond réel · 12/12/2026 · `fix/r39-3-le-couple-couleur-fond`
+
+## 1. Il existe des défauts qu'un balayage de code ne peut PAS voir
+
+```
+slate-500 sur blanc      → 4,76  ✓
+slate-500 sur slate-100  → 4,34  ✗
+slate-500 sur fondClair  → 4,44  ✗
+```
+
+La même classe, trois verdicts. *Le code ne connaît que la couleur ; seul le rendu connaît le fond.*
+D'où une conséquence de méthode qui dépasse ce lot : **un audit de contraste ne peut pas être
+statique**, et les deux instruments sont complémentaires — le code dit *ce qui est écrit partout*, le
+navigateur dit *ce qui est vu ici*.
+
+## 2. Un libellé et son icône ne sont pas soumis au même seuil
+
+C'est la trouvaille la plus transposable du lot.
+
+```ts
+actifIcone:   'text-mango-deep dark:text-mango',             // 3,31 — WCAG 1.4.11 : 3:1
+actifLibelle: 'text-mango-on-tint dark:text-mango-on-dark',  // 7,09 — WCAG 1.4.3  : 4,5:1
+```
+
+**D249** avait donné **une** couleur à l'onglet actif, et ce n'était pas une négligence : il avait
+mesuré 3,31 et constaté que ça passait — pour une **icône**. Le libellé a suivi par construction.
+
+**Et le téléphone, lui, avait distingué les deux** :
+
+```ts
+// apps/mobile/src/lib/couleurs.ts
+/** · libellé actif : 16,22:1 et 16,80:1 — c'est du TEXTE (seuil 4,5:1). */
+export const LIBELLE_BARRE_ACTIF = { clair: MANGUE_SELECTION, sombre: MANGUE } as const;
+```
+
+*Quand deux fronts divergent, le retard n'est pas toujours du côté qu'on croit* — ici le natif avait
+raison depuis D285, et c'est le site qui traînait.
+
+## 3. Quatre affinages d'un même instrument, et ce que ça enseigne
+
+| lot | ce que l'instrument ignorait | conséquence |
+|---|---|---|
+| D305 | le fond **effectif** (il supposait le blanc) | des faux négatifs |
+| R38.5 | les **ellipses voulues** (`truncate`) | des faux positifs |
+| D307 | les composants **inactifs** (WCAG les dispense) | des faux positifs |
+| **D308** | les fonds **translucides** | **2 faux positifs sur 8** |
+
+```ts
+// un rgba ne se lit pas, il se COMPOSE
+R = r * a + R * (1 - a);
+```
+
+**La règle qui en découle, et elle est méthodologique** : puisque chaque affinage change les
+chiffres, *on ne compare jamais l'avant d'hier à l'après d'aujourd'hui* — on remesure les deux côtés
+avec l'instrument du jour. C'est pour cela que ce chapitre et les trois précédents citent des chiffres
+différents pour le même écran : **ce ne sont pas des corrections, ce sont des mesures différentes**,
+et chacune porte son instrument.
+
+## 4. Une négation qui épargne trop
+
+```js
+/(?<![\w:-])text-mango(?![\w-])/   // épargne `dark:text-mango-on-dark`…
+                                   // …et aussi `[&>button]:text-mango`
+```
+
+La négation de gauche servait à ignorer les variantes connues ; elle a ignoré une **variante
+arbitraire**. *On vise un usage, jamais une orthographe* — huitième fois dans ce dépôt, et la
+troisième où c'est mon propre motif. La fiche interdit maintenant la forme explicitement :
+
+```ts
+for (const m of net.matchAll(/\[&[^\]]*\]:text-mango(?![\w-])/g)) fautifs.push(…);
+```
+
+## 5. Deux fiches du dépôt ont rougi — l'une avait raison contre moi
+
+- **La fiche de D249** épinglait `CLASSES_BARRE.actif`, qui n'existe plus : *une fiche qu'on met à
+  jour parce que la règle est devenue plus fine n'est pas une fiche affaiblie* — elle vérifie
+  maintenant **les deux** seuils séparément.
+- **Le recensement des couleurs de D186** a rougi sur `#DC2626`, introduit sans être nommé. Inscrit
+  avec sa raison. *Une garde écrite pour un autre lot attrape celui-ci.*
+
+## 6. Et le contre-essai VERT a corrigé ma propre fiche
+
+Il éclaircissait la piste au lieu d'assombrir le texte (`bg-slate-50`, où `slate-600` rend 7,24) —
+un remède **légitime**. Ma fiche a rougi, parce qu'elle épinglait `bg-slate-100`.
+
+> *Une fiche qui épingle la teinte du fond interdit la moitié des corrections possibles.*
+
+C'est la deuxième fois dans la série qu'un contre-essai **attendu vert** révèle non pas un code
+fautif mais une **fiche trop stricte** (la première : la carte de dette qui comptait les littéraux
+bruts, R38.3). **Le contre-essai vert n'est pas une formalité : c'est le seul qui teste la garde par
+ce qu'elle AUTORISE.**
+
+## Pour aller plus loin
+
+- **D249** pour la première permutation et la barre d'onglets, **D285** pour le libellé actif du
+  téléphone — qui avait raison avant le site.
+- **D306** (les gris permutés) et **D307** (le mangue-encre) : ce lot est le troisième et dernier de
+  la série du contraste. Reste **R39.5**, les 16 couleurs sémantiques, qui demandent un arbitrage de
+  design et non une mesure.
