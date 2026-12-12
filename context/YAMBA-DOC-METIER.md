@@ -20194,7 +20194,7 @@ renvoyée au lot de la notation.
 
 # R39 / D306 — Les textes secondaires du site se voient
 
-> PR **#à venir** · 12/12/2026 · registre **D306**
+> PR **#661** · 12/12/2026 · registre **D306**
 
 ## Le besoin
 

@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (38)** — **tout est fusionné jusqu'à #660** (`cc528385`,
-D248 → **D305** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39, **D306** — le dépôt
+D248 → **D305** + **A228**). **UNE PR attend ta fusion** : **#661** (R39, **D306** — le dépôt
 avait écrit ses paires de gris à l'envers, 172 fois).
 
 > **R39 : LE GRIS CLAIR ÉTAIT DU CÔTÉ CLAIR, 172 FOIS.** Le relevé part d'un **seuil**, pas d'une

@@ -49180,7 +49180,7 @@ en regardant chaque fond ; ce lot n'en corrige que ce qu'il a mesuré.*
 
 # R39 / D306 — Le dépôt avait écrit ses paires de gris à l'envers, 172 fois
 
-> PR **#à venir** · branche `fix/r39-contraste-des-textes` · 12/12/2026
+> PR **#661** · branche `fix/r39-contraste-des-textes` · 12/12/2026
 > Registre : **D306** (gravée AVANT le code, `3040d8cc`).
 
 ## Le relevé part d'un seuil, pas d'une couleur

@@ -2645,7 +2645,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **Dette laissée nommée** : les **16 occurrences sémantiques** (ambre, émeraude, vert) ne se
 > corrigent pas par un échange — leur domicile est `ton-du-statut.ts`, c'est un autre arbitrage.
 >
-> **FAIT (PR #à venir)** — **177 paires permutées échangées** (135 adjacentes, puis **42 par
+> **FAIT (PR #661)** — **177 paires permutées échangées** (135 adjacentes, puis **42 par
 > tranche de `className`** : la première passe exigeait l'adjacence et les a manquées — *on vise un
 > usage, jamais une orthographe*, septième fois) et **72 bases seules appariées**, dans **87
 > fichiers**. Couleurs sous AA à l'état de base : **260 → 16**, toutes sémantiques.
