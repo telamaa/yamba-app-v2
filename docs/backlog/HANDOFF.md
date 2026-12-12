@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (43)** — **tout est fusionné jusqu'à #665** (`a77e1227`,
-D248 → **D310** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.8, **D311** — la surface
+D248 → **D310** + **A228**). **UNE PR attend ta fusion** : **#666** (R38.8, **D311** — la surface
 demandée était faite, alors le lot ferme la dette du plancher).
 
 > **R38.8 : LA MESURE A DIT « RIEN À FAIRE », ET C'EST UN RÉSULTAT.** `components/trips/detail` porte

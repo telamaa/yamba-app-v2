@@ -49726,7 +49726,7 @@ c'est le changement visible, nommé à l'avance.
 
 # R38.8 / D311 — La surface demandée était faite : le lot devient la clôture de la dette
 
-> PR **#à venir** · branche `fix/r38-8-la-fiche-de-trajet` · 13/12/2026
+> PR **#666** · branche `fix/r38-8-la-fiche-de-trajet` · 13/12/2026
 > Registre : **D311** (gravée AVANT le code, `da4e6522`).
 
 ## La mesure a dit « rien à faire », et c'est un résultat

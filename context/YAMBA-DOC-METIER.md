@@ -20438,7 +20438,7 @@ dans l'exception de D305, et c'est le seul changement visible au-delà de la tai
 
 # R38.8 / D311 — Plus un seul texte du site n'est trop petit sans raison écrite
 
-> PR **#à venir** · 13/12/2026 · registre **D311**
+> PR **#666** · 13/12/2026 · registre **D311**
 
 ## Le besoin
 

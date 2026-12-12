@@ -2885,7 +2885,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > pastille au-dessus de son plancher, ou l'une des DEUX exceptions nommées.* **Une garde qui tient en
 > une phrase survit à ses auteurs.**
 >
-> **FAIT (PR #à venir)** — l'indice remonté, **l'excuse retirée** de la fiche de la recherche, et la
+> **FAIT (PR #666)** — l'indice remonté, **l'excuse retirée** de la fiche de la recherche, et la
 > garde de clôture en place. **La dette du plancher : 513 → 74**, dont **72 pastilles** et **2
 > exceptions nommées** ; **zéro** texte à lire non nommé.
 >
