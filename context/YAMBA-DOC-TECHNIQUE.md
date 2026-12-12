@@ -48946,7 +48946,7 @@ porte — **28 occurrences**. *On vise un usage, jamais une orthographe*, sixiè
 
 # R38.5 / D304 — Le fil de messages, et un critère qu'on resserre au lieu de l'élargir
 
-> PR **#à venir** · branche `fix/r38-6-messages` · 12/12/2026
+> PR **#659** · branche `fix/r38-6-messages` · 12/12/2026
 > Registre : **D304** (gravée AVANT le code, `919c099b` ; chiffre corrigé par `c20ff205`).
 
 ## Ce que ces textes disaient

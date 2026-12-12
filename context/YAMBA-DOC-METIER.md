@@ -20081,7 +20081,7 @@ Les trois étapes, leurs validations, le brouillon, l'édition d'un trajet publi
 
 # R38.5 / D304 — Le fil où l'on se donne rendez-vous se lit
 
-> PR **#à venir** · 12/12/2026 · registre **D304**
+> PR **#659** · 12/12/2026 · registre **D304**
 
 ## Le besoin
 

@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (36)** — **tout est fusionné jusqu'à #658** (`0257d680`,
-D248 → **D303** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.5, **D304** — le fil de
+D248 → **D303** + **A228**). **UNE PR attend ta fusion** : **#659** (R38.5, **D304** — le fil de
 messages au plancher, et un critère qu'on resserre au lieu de l'élargir).
 
 > **R38.5 : LES DEUX GARDE-FOUS DU FIL ÉTAIENT LES PLUS PETITS TEXTES DE L'ÉCRAN.** L'avertissement

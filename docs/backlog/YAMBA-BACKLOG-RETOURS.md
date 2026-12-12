@@ -2528,7 +2528,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **Mon premier relevé disait « 0 conversation » : je lisais la mauvaise clé de la charge utile.**
 > *Un relevé à zéro accuse d'abord celui qui le lit.*
 
-> **FAIT (PR #à venir)** — **14 littéraux remontés** dans **6** fichiers ; la surface passe de
+> **FAIT (PR #659)** — **14 littéraux remontés** dans **6** fichiers ; la surface passe de
 > **14 à 3** (deux puces de non-lus, une puce de rendez-vous). Le critère est **resserré** : sa
 > troisième forme exige désormais un **fond** conditionnel, et sa signature prend le **littéral**
 > pour qu'on ne puisse plus oublier la condition en silence (erreur de compilation, vue par
