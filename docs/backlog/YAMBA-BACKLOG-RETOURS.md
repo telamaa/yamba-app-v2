@@ -2370,7 +2370,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   (`expect(feuilles).toBeGreaterThan(40)`), pas le typecheck. *Un zéro est le plus beau des chiffres
   et le plus facile à obtenir par accident.*
 
-## R38 — Les textes sous le plancher, surface par surface (12/12/2026)
+## R38 — Les textes sous le plancher, surface par surface (12/12/2026, #656)
 
 > **Demande** : *« enchaîne sur les textes sous le plancher »* — les **461** littéraux comptés par
 > D298, dans 158 fichiers. *Une dette de 461 ne se rembourse pas en un lot : elle se rembourse par
