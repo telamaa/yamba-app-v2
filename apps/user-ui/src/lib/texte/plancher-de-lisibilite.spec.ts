@@ -9,7 +9,7 @@
  * ── LES TROIS CHOSES TENUES ICI ─────────────────────────────────────────────
  *   ① la **règle** : un plancher à 12 px, un plancher des pastilles à 10 ;
  *   ② le **chrome partagé** est AU plancher — il est sur toutes les pages ;
- *   ③ les **490 littéraux restants** sont comptés **fichier par fichier**, avec
+ *   ③ les **461 littéraux restants** sont comptés **fichier par fichier**, avec
  *      une règle ASYMÉTRIQUE : aucun fichier ne peut en gagner, aucun fichier
  *      nouveau ne peut apparaître. *Une carte qui ne peut que décroître
  *      rembourse ; une liste plate se contente de constater.*
@@ -138,8 +138,8 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
 /**
  * **CE QUE LE SITE PORTE ENCORE, AU 12/12/2026 — et la règle est ASYMÉTRIQUE.**
  *
- * Mesuré : **490 littéraux `text-[Npx]` sous 12 px dans 160 fichiers** (513 dans
- * 170 avant la correction du chrome). On ne les convertit pas ici : 160 fichiers,
+ * Mesuré : **461 littéraux `text-[Npx]` sous 12 px dans 158 fichiers** (513 dans
+ * 170 avant R33.8, 490 après le chrome, 461 après la recherche — *elle ne fait que décroître*). On ne les convertit pas ici : 160 fichiers,
  * aucun rendu possible dans ce harnais, une recette manuelle — *une conversion
  * de 490 littéraux qu'aucun contrôle ne peut voir à l'écran serait un pari, pas
  * un lot.*
@@ -149,9 +149,9 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
  *   · un fichier NOUVEAU → ROUGE ;
  *   · un fichier qui en perd → la carte est à mettre à jour, et la fiche le dit.
  *
- * Le prochain lot évident est la **page de recherche** : `TripResultCard` (17)
- * et `TripResultCardMobile` (15) en portent trente-deux à eux deux, dont huit à
- * **9 px** (« Estimation pour 2,3 kg », « 5 kg dispo »).
+ * **La page de recherche est faite** (R37, D299) : elle est passée de 32 littéraux
+ * dans ses deux cartes à **14**, tous des pastilles ou des indices. Mesuré dans
+ * Chrome : **40 → 6** textes sous 12 px à 390 px, et les six sont des pastilles.
  */
 const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "app/[locale]/error.tsx": 2,
@@ -280,11 +280,9 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/rating/RatingStatusCard.tsx": 1,
   "components/saved-routes/CreateSavedRouteModal.tsx": 3,
   "components/saved-routes/SavedRouteCard.tsx": 4,
-  "components/search/SearchFiltersSidebar.tsx": 10,
   "components/search/TransportModeTabs.tsx": 1,
-  "components/search/TripPricingList.tsx": 1,
-  "components/search/TripResultCard.tsx": 17,
-  "components/search/TripResultCardMobile.tsx": 15,
+  "components/search/TripResultCard.tsx": 9,
+  "components/search/TripResultCardMobile.tsx": 5,
   "components/shared/BlockDialog.tsx": 1,
   "components/shared/StatusStepper.tsx": 5,
   "components/shared/mediation/MediationDecisionCard.tsx": 3,
@@ -317,8 +315,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 490;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 160;
+const TOTAL_AU_12_12 = 461;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 158;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   function mesuree(): Record<string, number> {
@@ -352,6 +350,55 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const carte = mesuree();
     const regles = Object.keys(DETTE_PAR_FICHIER).filter((f) => !(f in carte));
     expect(regles).toEqual([]);
+  });
+
+  /**
+   * **R37 / D299 — LA RECHERCHE EST AU PLANCHER, ET SES PASTILLES SONT NOMMÉES.**
+   *
+   * Les cinq fichiers de la recherche portaient **44** littéraux sous 12 px ;
+   * il en reste **14**, et ce sont des pastilles (fond, géométrie fixe ou classe
+   * conditionnelle) ou l'indice de débordement. *La nature d'un texte se lit
+   * dans sa forme CSS* — le critère est mécanique, donc rejouable par un
+   * relecteur.
+   */
+  it("la recherche ne garde que des pastilles", () => {
+    const RESTANT: Readonly<Record<string, number>> = {
+      "components/search/TripResultCard.tsx": 9,
+      "components/search/TripResultCardMobile.tsx": 5,
+      "components/search/TransportModeTabs.tsx": 1,
+    };
+    const mesure = mesuree();
+    const recherche = Object.fromEntries(
+      Object.entries(mesure).filter(([f]) => f.startsWith("components/search/"))
+    );
+    expect(recherche).toEqual(RESTANT);
+    // Et chacun de ces restants porte la forme d'une puce, ou est l'indice de
+    // débordement nommé par D299 1C.
+    for (const fichier of Object.keys(RESTANT)) {
+      const source = lire(fichier);
+      for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
+        if (Number(m[1]) >= 12) continue;
+        const deb = Math.max(
+          source.lastIndexOf('"', m.index),
+          source.lastIndexOf("`", m.index),
+          source.lastIndexOf("'", m.index)
+        );
+        const classes = source.slice(deb + 1, source.indexOf('"', m.index! + m[0].length) + 1);
+        const estUnePuce =
+          /\bbg-/.test(classes) ||
+          classes.includes("h-[18px]") ||
+          classes.includes("min-w-[") ||
+          classes.includes("${") ||
+          classes.includes("px-1 text-[10px] font-semibold"); // l'indice « +2 »
+        expect({ fichier, classes: classes.slice(0, 70), estUnePuce }).toEqual({
+          fichier,
+          classes: classes.slice(0, 70),
+          estUnePuce: true,
+        });
+        // Et une puce ne descend jamais sous SON plancher.
+        expect(Number(m[1])).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+      }
+    }
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {

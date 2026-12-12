@@ -46768,3 +46768,129 @@ lot. *Un compte dit combien ; un relevé dit quoi.*
 - WCAG ne fixe **aucune** taille minimale de police (le critère 1.4.4 parle de **redimensionnement**
   à 200 %). Un plancher est donc une décision de produit, à écrire quelque part — et c'est exactement
   ce que fait ce module.
+
+# Chapitre D299 — Quatre diagnostics, trois faux, et un zéro qui mentait (R37) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. classer 44 cas par un **critère mécanique** plutôt qu'au jugement ;
+2. une piste de grille `auto` : ce qui la fixe, et comment l'empêcher ;
+3. trois diagnostics faux, et **la mesure qui a tranché chacun** ;
+4. pourquoi un résultat **parfait** se vérifie plus qu'un résultat douteux.
+
+## 1. Un critère mécanique, et ses angles morts
+
+D289 distingue le texte qu'on **lit** de la pastille qui **ne porte pas de phrase**. Sur 44
+littéraux, appliquer cette distinction « à l'œil » c'est 44 décisions non reproductibles. Le critère
+retenu lit la **forme CSS** :
+
+```ts
+const estUnePastille = (classes: string) =>
+  /\bbg-/.test(classes) || classes.includes("h-[18px]") ||
+  classes.includes("min-w-[") || classes.includes("${");
+```
+
+Pourquoi ces quatre marques : une puce a **un fond**, ou **une géométrie fixe** (`h-[18px]
+min-w-[20px]`, la forme d'un badge), ou **une classe conditionnelle** (son fond change selon
+l'état). Un texte n'a rien de tout cela.
+
+Les angles morts, nommés plutôt que lissés :
+
+- **le fond dans une interpolation** — `${isPopular(…) ? "bg-mango-tint" : "bg-slate-100"}` : le
+  `bg-` n'est pas dans la chaîne statique. D'où le `includes("${")` ;
+- **l'indice « +2 »** — ni fond ni géométrie, et pourtant pas une phrase. **Exception nommée.**
+
+> *Un critère dont on connaît les angles morts vaut mieux qu'un critère qu'on croit total.*
+
+Et surtout : un critère mécanique est **rejouable par un relecteur**, ce qu'un jugement ligne par
+ligne n'est jamais.
+
+## 2. Une piste `auto` est aussi large que sa plus longue ligne
+
+```
+grid-template-columns: 59.42px 59.44px 59.44px 125.70px
+                        ville     durée   ville    PRIX
+```
+
+Trois pistes `1fr` et une `auto`. La `auto` prend **tout ce que son contenu demande**, et le reste
+se partage. Agrandir « Estimation pour 2,3 kg » de 9 à 12 px a donc **volé 6 px à chaque colonne de
+noms** — un défaut à distance, dans une colonne qu'on n'a pas touchée.
+
+Deux remèdes, et le second est le bon :
+
+| remède | effet |
+|---|---|
+| `minmax(0,1fr)` sur les pistes flexibles | **aucun** ici (la règle est juste, la cause est ailleurs) |
+| `max-w-[96px]` sur la cellule `auto` | la piste rend 6 px à chaque voisine |
+
+> *Ce qui ne doit pas fixer une piste `auto` doit pouvoir revenir à la ligne.*
+
+## 3. Trois diagnostics faux, chacun tué par une mesure
+
+**① « C'est la grille `1fr` ».** `CLAUDE.md` nomme ce piège depuis #175, j'ai appliqué le remède
+documenté — et la mesure d'après est **rigoureusement identique**. *Une règle juste appliquée au
+mauvais symptôme ne corrige rien, et elle rassure.*
+
+**② « Le changement n'est pas arrivé au navigateur ».** J'ai cherché la classe dans le HTML servi :
+absente. Tentant — et faux : **les résultats sont rendus côté client**, donc le HTML de SSR ne
+contient aucune carte. Troisième fois aujourd'hui que je mesure au mauvais endroit (D295 au bord du
+réseau, D296 dans le HTML, ici encore). La bonne mesure est le **style calculé** :
+
+```js
+getComputedStyle(grille).gridTemplateColumns   // → « 59.42px 59.44px 59.44px 125.70px »
+```
+
+**③ « Plafonner le prix suffira ».** Vrai à 390 px (4 tronqués → 3, puis 1 après le repli du pays),
+**faux à 768** : « Bordeaux » y reste coupé de 5 px. Le même remède sur la carte large n'a rien
+changé — donc la cause y est autre, et elle n'est **pas comprise**.
+
+> *Une correction qu'on ne sait pas expliquer est une coïncidence qu'on vient de figer.* Elle est
+> donc inscrite en dette, pas appliquée.
+
+## 4. Un zéro se vérifie plus qu'un chiffre
+
+Après le repli du pays, la mesure a donné :
+
+```
+sous 12 px : 0 · débordement : 0px · tronqués : 0
+```
+
+**Parfait. Et faux** : la page était **blanche**. Le commentaire JSX que je venais d'écrire était
+*à l'intérieur* d'un `{condition && ( … )}` :
+
+```jsx
+{fromCountry && (
+  {/* un commentaire ici fait DEUX expressions */}
+  <div>{fromCountry}</div>
+)}
+```
+
+Ce qui l'a dit n'est pas le typecheck (il a passé — le fichier reste syntaxiquement analysable), ni
+l'absence d'erreur dans la sortie : c'est **la garde ajoutée à la mesure** :
+
+```ts
+expect(r.feuilles).toBeGreaterThan(40);   // la page a-t-elle rendu quelque chose ?
+expect(r.pays).toBeGreaterThan(0);        // et les cartes sont-elles là ?
+```
+
+> **Un zéro est le plus beau des chiffres et le plus facile à obtenir par accident.** La règle
+> « toute mesure qui cherche une absence doit prouver qu'elle a regardé quelque chose » a été écrite
+> trois fois aujourd'hui (R35, A228, D298) ; ici elle a rattrapé non pas un doute, mais **un
+> résultat parfait**.
+
+### Et la leçon de la journée, en une phrase
+
+Sept fois aujourd'hui, un instrument de mesure s'est trompé — deux injections, une boucle de codes de
+sortie, deux injections visant un commentaire, un `git stash` qui n'isolait pas, un `curl` qui
+mesurait un gabarit. **Dans les sept cas, le code mesuré était juste.** Ce qui a fini par marcher
+n'est pas d'être plus prudent : c'est de **mettre une garde dans chaque mesure**, pour qu'elle dise
+quand elle n'a rien vu.
+
+## Pour aller plus loin
+
+- `grid-template-columns` et le dimensionnement intrinsèque : `auto` ≈ `minmax(min-content,
+  max-content)`. Lire pourquoi `1fr` ≠ `minmax(0, 1fr)` (le premier a un **minimum implicite** à
+  `auto`) — c'est le piège de #175 dans ce dépôt, et il est réel même quand il n'est pas la cause.
+- Les commentaires JSX dans une expression conditionnelle : `{cond && (<>{/* … */}<div/></>)}`
+  fonctionne (un fragment), `{cond && ({/* … */}<div/>)}` non. Le plus simple reste de **sortir le
+  commentaire** au-dessus de la condition.

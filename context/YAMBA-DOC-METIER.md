@@ -19841,3 +19841,45 @@ visible, et c'est à juger à l'œil.
 | 4 | regarder le logo **sur téléphone** | « BETA » est un peu plus grand — **à juger** |
 | 5 | la page d'accueil reproposée, à 390 px | **un seul** texte sous 12 px : la pastille « BETA » |
 | 6 | toutes les pages, à 390 et 1440 px | **aucun débordement horizontal** |
+
+# D299 — La page de recherche se lit (R37) — 12/12/2026
+
+## Le besoin
+
+La page de résultats est l'écran où l'on **choisit** : on y compare un prix, une durée, une capacité
+restante, une date. Et on les lisait à **9, 10, 11 px** — le nom du pays de destination était même
+**coupé**.
+
+## Les règles
+
+- **RG-R37-1** — Sur une carte de résultat, **tout ce qui sert à comparer** (prix, mention du poids,
+  capacité restante, durée, date, pays, type de vol) se lit **au plancher du site**.
+- **RG-R37-2** — Ce qui ne sert pas à comparer (un compteur dans sa pastille, des initiales, un
+  indice « +2 ») reste au plancher des pastilles.
+- **RG-R37-3** — Un **nom de lieu** ne se coupe pas : s'il ne tient pas, il **passe à la ligne**. Un
+  nom coupé informe moins qu'un nom sur deux lignes.
+- **RG-R37-4** — La colonne du prix **ne décide pas** de la largeur des noms de villes.
+
+## Ce qui ne change pas
+
+- ce que la carte montre, et dans quel ordre ;
+- le prix, qui reste le seul grand chiffre de la carte ;
+- **aucune règle métier, aucun contrat, aucun parcours.**
+
+## Dette nommée
+
+**À 768 px, le nom « Bordeaux » est coupé de 5 px** — il ne l'était pas avant ce lot. La cause n'est
+pas comprise (plafonner la colonne du prix, qui a réglé le téléphone, n'a rien changé ici), donc
+elle n'est pas corrigée au jugé. **À regarder à l'écran.**
+
+Et **461 textes sous le plancher** subsistent ailleurs sur le site, comptés fichier par fichier.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | `/fr/search` **sur téléphone** | prix, durée, « Direct », capacité restante et date se **lisent** |
+| 2 | un trajet vers le **Congo-Brazzaville** | le pays s'affiche **en entier**, sur deux lignes s'il le faut — jamais coupé |
+| 3 | le panneau de filtres | les sur-titres et les phrases d'aide se lisent |
+| 4 | les compteurs de facettes, les initiales d'avatar | **inchangés** : ce ne sont pas des phrases |
+| 5 | à 390, 768 et 1440 px | **aucun débordement horizontal** |

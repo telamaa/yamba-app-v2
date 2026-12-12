@@ -2288,6 +2288,73 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   c'est écrit plutôt que sous-entendu — comme les 543 scénarios du harnais navigateur, qui ne sont
   pas une vérification de CI non plus.
 
+## R37 — La page de recherche se devine plus qu'elle ne se lit (12/12/2026, #654)
+
+> **Demande** : *« enchaîne sur la page de recherche »* — le lot que la mesure de R33.8 avait
+> désigné : **40 textes sous 12 px à 390 px**, dont du **9 px**, et un nom de pays **tronqué**.
+
+- R37.1 ✅ **LES TEXTES QU'ON LIT REMONTENT AU PLANCHER ; CEUX QU'ON NE LIT PAS GARDENT LE LEUR.**
+  44 littéraux sous 12 px dans cinq fichiers de la recherche. La nature se lit **dans la forme
+  CSS** : une pastille porte un fond (`bg-`), une géométrie fixe (`h-[18px] min-w-[20px]`) ou une
+  classe conditionnelle ; tout le reste est un texte. *Classer avant de convertir* (D297).
+> **CE QUE LA RECHERCHE AFFICHAIT, MESURÉ DANS CHROME LE 12/12 :**
+>
+> | texte | taille | ce que c'est |
+> |---|---|---|
+> | « Estimation pour 2,3 kg » | **9 px** | la mention du prix, réécrite par D99 bis pour qu'elle réponde à une question |
+> | « 5 kg dispo » | **9 px** | la capacité restante — une information de décision |
+> | « Direct » | **9 px** | le type de vol |
+> | « Congo-Brazzaville » | **10 px**, et **TRONQUÉ** | le pays de destination |
+> | « France », « Royaume-Uni » | **10 px** | le pays |
+> | « 6 h », « -21 h » | **10 px** | la durée du trajet |
+> | « 25 décembre 2026 » | **11 px** | **la date du départ** |
+> | « Que voulez-vous envoyer ? » | **10 px** CAPS | un sur-titre de filtre |
+> | « Prix affichés pour un colis de 2 kg… » | **11 px** | une phrase entière |
+>
+> **Une carte de résultat est un écran de DÉCISION** : on y compare un prix, une durée, une
+> capacité, une date. *Un chiffre qu'on doit comparer et qu'on lit à 9 px ne se compare pas, il se
+> devine* — et D99 bis avait déjà payé cette leçon sur la même carte, pour le pays écrit à la taille
+> de la ville.
+>
+> **CE QUI RESTE SOUS LE PLANCHER, ET POURQUOI** : les compteurs de facettes dans leur pastille
+> (`8 4 1 3`), les initiales d'un avatar, l'indice de débordement (« +2 »), les étiquettes de vues.
+> Ils ne portent pas de phrase (D289) et restent **au plancher des pastilles, 10 px**.
+
+- R37.2 🔵 **LE PAYS NE SE COUPE PLUS : IL SE REPLIE.** « Congo-Brazzaville » dépassait de **17 px**
+  à 10 px ; remis au plancher il ne tient dans aucune largeur de piste (65 px pour ~105 px de
+  texte), donc le `truncate` part et le pays **passe à la ligne**. *Un nom coupé informe moins qu'un
+  nom sur deux lignes*, et une carte grandit d'une ligne quand il le faut (D286).
+> **MESURÉ AVANT ET APRÈS, SUR LA MÊME PILE ET LES MÊMES DONNÉES :**
+>
+> | | avant | après |
+> |---|---|---|
+> | textes sous 12 px @ 390 | **40** | **6** — tous des pastilles |
+> | textes sous 12 px @ 1440 | **54** | **6** |
+> | débordement de page | 0 | **0** aux trois largeurs |
+> | tronqués @ 390 | **1** — le pays, **+17 px** | **1** — une ville, **+2 px** |
+> | tronqués @ 768 | **0** | **1** — « Bordeaux », 15 px, **+5 px** |
+>
+> **ET LA CAUSE ÉTAIT LA COLONNE DU PRIX, pas la grille.** Mesuré dans le navigateur :
+> `cols: 59.42px 59.44px 59.44px 125.70px` — la piste `auto` du prix prenait **125,7 des 328 px**,
+> parce qu'une piste `auto` est aussi large que sa plus longue ligne et que « Estimation pour
+> 2,3 kg » venait de passer de 9 à 12 px. Plafonnée, elle rend **6 px à chaque colonne de noms**.
+>
+> *Trois diagnostics sur quatre étaient faux, et chacun a été tué par une mesure* — y compris celui
+> que `CLAUDE.md` documente depuis #175 (`minmax(0,1fr)`), juste comme règle et sans effet ici.
+
+- R37.3 ⛔ **DETTE : À 768 px, « BORDEAUX » EST COUPÉ DE 5 px — il ne l'était pas avant ce lot.**
+  Plafonner la colonne du prix, qui a réglé le téléphone, **n'a rien changé** sur la carte large :
+  la cause n'est donc pas celle-là, et elle n'est pas comprise. *Une correction qu'on ne sait pas
+  expliquer est une coïncidence qu'on vient de figer* — donc rien n'est appliqué au jugé. **À
+  regarder à l'écran.**
+
+- R37.4 ⛔ **ET LA MESURE A FAILLI ME FAIRE LIVRER UNE PAGE BLANCHE.** Après le repli du pays, le
+  relevé disait *« sous 12 px : 0 · débordement : 0 · tronqués : 0 »* — parfait, et **faux** : un
+  commentaire JSX posé **à l'intérieur** d'un `{condition && ( … )}` fait deux expressions, et la
+  page ne rendait plus rien. Ce qui l'a dit est la **garde** de la mesure
+  (`expect(feuilles).toBeGreaterThan(40)`), pas le typecheck. *Un zéro est le plus beau des chiffres
+  et le plus facile à obtenir par accident.*
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
