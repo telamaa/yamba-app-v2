@@ -16,7 +16,6 @@ import { formatMoney, formatPerKg } from "@/lib/pricing-example";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
-const TEAL = "#0F766E";
 
 /* ── Public helpers (also used by StepReview) ─────── */
 
@@ -193,7 +192,7 @@ export default function TripPublicPreview({
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       {/* Hero */}
       <div
-        className="flex h-10 items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+        className="flex h-10 items-center justify-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
         style={{
           background:
             "linear-gradient(135deg, rgba(255,153,0,0.14) 0%, rgba(15,118,110,0.14) 100%)",
@@ -225,7 +224,7 @@ export default function TripPublicPreview({
             <div className="truncate text-[14px] font-medium text-slate-900 dark:text-white">
               {route}
             </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
               {TransportIcon && (
                 <TransportIcon size={11} className="text-slate-400" />
               )}
@@ -254,17 +253,11 @@ export default function TripPublicPreview({
         {/* Row 2 (PER_KG) : prix au kilo + capacité + familles refusées */}
         {typeof draft.pricePerKg === "number" && draft.pricePerKg > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span
-              className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold"
-              style={{ backgroundColor: "rgba(255,153,0,0.12)", color: MANGO.repos }}
-            >
+            <span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango">
               {formatPerKg(draft.pricePerKg, intlTagFor(isFr ? "fr" : "en"))}
             </span>
             {typeof draft.capacityKg === "number" && draft.capacityKg > 0 && (
-              <span
-                className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
-                style={{ backgroundColor: "rgba(15,118,110,0.1)", color: TEAL }}
-              >
+              <span className="inline-flex items-center rounded-full bg-teal-700/10 px-2 py-0.5 text-[10px] font-medium text-teal-700">
                 {copy.availableKg(draft.capacityKg)}
               </span>
             )}
@@ -274,13 +267,11 @@ export default function TripPublicPreview({
               return (
                 <span
                   key={f.key}
-                  className={[
-                    "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     refused
                       ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                      : "text-slate-900 dark:text-mango-on-dark",
-                  ].join(" ")}
-                  style={refused ? undefined : { backgroundColor: "rgba(255,153,0,0.12)" }}
+                      : "bg-mango/[0.12] text-slate-900 dark:text-mango-on-dark"
+                  }`}
                 >
                   {isFr ? f.labelFr : f.labelEn}
                   {refused ? ` · ${copy.refused.toLowerCase()}` : ` · ${copy.surchargeShort(c.surchargePct)}`}
@@ -300,11 +291,7 @@ export default function TripPublicPreview({
               return (
                 <span
                   key={catKey}
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-                  style={{
-                    backgroundColor: "rgba(15,118,110,0.1)",
-                    color: TEAL,
-                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-teal-700/10 px-2 py-0.5 text-[10px] font-medium text-teal-700"
                 >
                   {opt.label}
                   {price && <span>{price}</span>}
@@ -316,7 +303,7 @@ export default function TripPublicPreview({
 
         {/* Row 3: locations summary */}
         <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <div className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <MapPin
               size={12}
               className="mt-0.5 flex-shrink-0"
@@ -329,7 +316,7 @@ export default function TripPublicPreview({
               {summarizeLocations(draft.pickupLocations, copy, isFr)}
             </span>
           </div>
-          <div className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
             <Flag
               size={12}
               className="mt-0.5 flex-shrink-0"

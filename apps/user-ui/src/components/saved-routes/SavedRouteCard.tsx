@@ -153,7 +153,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
           type="button"
           onClick={handleToggleEmail}
           disabled={isUpdating}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
             savedRoute.emailEnabled
               ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
               : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-500"

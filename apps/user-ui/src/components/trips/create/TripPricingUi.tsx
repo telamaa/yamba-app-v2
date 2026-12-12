@@ -173,7 +173,7 @@ export function Accordion({
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
         >
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {title}
             </div>
             {summary && (
@@ -342,7 +342,7 @@ export function FairPriceGauge({
         ).map(([v, label]) => (
           <span
             key={label}
-            className="absolute top-full -translate-x-1/2 whitespace-nowrap pt-1 text-[10px] text-slate-400 dark:text-slate-500"
+            className="absolute top-full -translate-x-1/2 whitespace-nowrap pt-1 text-xs text-slate-400 dark:text-slate-500"
             style={{ left: `${pct(v)}%` }}
           >
             {formatMoneyCompact(v, tag)} · {label}
@@ -448,14 +448,13 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           </span>
           {surcharged && (
             <span
-              className="flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-slate-900 dark:text-mango-on-dark"
-              style={{ backgroundColor: MANGO_10 }}
+              className="flex-shrink-0 rounded-full bg-mango/10 px-2 py-0.5 text-[11px] font-bold text-slate-900 dark:text-mango-on-dark"
             >
               +{condition.surchargePct} %
             </span>
           )}
           <div className="flex flex-shrink-0 items-center gap-2">
-            <span className="hidden text-[11px] text-slate-400 sm:inline dark:text-slate-500">
+            <span className="hidden text-xs text-slate-400 sm:inline dark:text-slate-500">
               {accepted ? labels.accepted : labels.refused}
             </span>
             <Toggle
@@ -481,7 +480,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
 
         {surcharged && (
           <div className="ml-11 flex items-center gap-2 pb-1 animate-[fadeSlide_0.15s_ease]">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">{labels.surcharge}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{labels.surcharge}</span>
             <input
               type="range"
               min={surchargeRange.min}
@@ -546,7 +545,7 @@ export function BagFlatRateRow({
         <IconBadge icon={Icon} muted={disabled} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{label}</div>
-          <div className="text-[11px] text-slate-400 dark:text-slate-500">
+          <div className="text-xs text-slate-400 dark:text-slate-500">
             {disabled ? disabledReason : hint}
             {!disabled && equivalent && (
               <span className="ml-1.5 font-medium text-slate-500 dark:text-slate-400">
@@ -600,7 +599,7 @@ export function NetGainCard({ title, amount, sub }: { title: string; amount: num
       <span className="text-[22px] font-bold tabular-nums dark:text-teal-400" style={{ color: TEAL }}>
         {formatMoney(amount, tag)}
       </span>
-      <span className="text-[11px] text-slate-400 dark:text-slate-500">{sub}</span>
+      <span className="text-xs text-slate-400 dark:text-slate-500">{sub}</span>
     </div>
   );
 }

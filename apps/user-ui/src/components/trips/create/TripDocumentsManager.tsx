@@ -291,7 +291,7 @@ export default function TripDocumentsManager({
               <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
                 {isFr ? "Ajouter un billet ou justificatif" : "Add a ticket or proof"}
               </p>
-              <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                 {t("detail.documentsHint", { max: MAX_SIZE_MB })}
               </p>
             </>
@@ -366,7 +366,7 @@ export default function TripDocumentsManager({
                         <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500">
+                    <div className="flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
                       {/* D130 1C — le point médian ne s'affiche QU'AVEC sa valeur.
                           `formatSize` rend "" quand la taille est absente, et la
                           ligne se lisait « · Rejeté ». RG-D127-3, troisième fois
@@ -428,7 +428,7 @@ export default function TripDocumentsManager({
       )}
 
       {canEdit && (
-        <p className="mt-2 text-[10px] text-slate-400 dark:text-slate-500">
+        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
           {isFr
             ? "Un billet vérifié augmente ta fiabilité de 40%."
             : "A verified ticket increases your trust score by 40%."}

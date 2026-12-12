@@ -48815,3 +48815,129 @@ correction du stepper.
 | fiches | user-ui **1 367 → 1 368** (84 suites) — une remplacée par deux |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** — ni machine à états, ni montant, ni code |
+
+---
+
+# R38.4 / D303 — Le tunnel de publication au plancher, et une pastille que le critère ne voyait pas
+
+> PR **#658** · branche `fix/r38-5-trips-create` · 12/12/2026
+> Registre : **D303** (gravée AVANT le code, `3bd7942d`).
+
+## Le chiffre que j'avais annoncé était faux
+
+Les documents de la PR #657 écrivaient « `trips/create` **11** ». **11 est le nombre de
+FICHIERS ; la dette est de 49 littéraux.** Le relevé que j'avais lu comptait des fichiers, je l'ai
+reporté comme des littéraux — dans le backlog, le DOC-METIER et le corps de la PR. Corrigé à la
+vue, barré, jamais effacé (D225).
+
+**Et le bon chiffre était écrit deux cents lignes plus haut**, dans le tableau de dossier de R38 :
+`| trips/create | 49 | 11 | 10 px |` — littéraux, fichiers, plus petite taille. *Un chiffre qu'on
+recopie au lieu de le relire se trompe d'autant plus facilement que le juste est proche.*
+
+## Ce que la mesure a trouvé, et qui n'était pas attendu
+
+`estUnePastille` lit la **className**. Cette surface peint ses fonds dans le `style` :
+
+```tsx
+// AVANT — une pastille, et le critère ne la voit pas
+<span
+  className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold"
+  style={{ backgroundColor: "rgba(255,153,0,0.12)", color: MANGO.repos }}
+>
+```
+
+Parce que **D185/D213 ont fait des jetons de marque des constantes JS**. Mesuré : **10 pastilles
+sur les 181 littéraux du site sont invisibles au critère, dont 9 ici.** *Plus une surface respecte
+la charte de couleurs, moins le critère la voit.*
+
+## Le remède n'est pas un détecteur plus malin — essayé, mesuré, rejeté
+
+J'ai écrit la variante : elle lit l'**expression** className (tableaux, concaténations) **plus le
+`style`** de l'élément, avec une surcharge d'interactivité. Confrontée à l'ancienne sur les 181
+littéraux : **20 désaccords**, dont
+
+- des **faux positifs sur des textes à lire** — un sous-titre de section, le compteur d'étape
+  `{step}/3`, l'infobulle d'un curseur de prix ;
+- la **dissolution de l'exception nommée du `DealStepper`** (D302) en classement automatique.
+
+Elle est donc écartée. *Un faux positif dans un balayage coûte autant qu'un trou, parce qu'on finit
+par le désactiver* (D110) — et *une exception qui devient automatique n'est plus une exception,
+c'est un oubli qui se range tout seul.*
+
+**On apprend au CODE à se nommer** :
+
+```tsx
+// APRÈS — le fond est une CLASSE, le critère voit la pastille, le critère n'a pas changé
+<span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango">
+```
+
+Et ce n'est pas une invention de ce lot : **c'est la règle par défaut que la charte édicte
+elle-même** depuis D185 — « `className="bg-mango"` plutôt que `style={{ backgroundColor }}` — la
+classe suit le mode sombre, les variantes et les modificateurs d'opacité, un style en ligne non ».
+`#0F766E` **est** `teal-700`, `rgba(255,153,0,0.12)` **est** `bg-mango/[0.12]` : rendu identique au
+pixel, et **deux `const TEAL = "#0F766E"` locaux disparaissent** (il en reste 8 — dette déjà nommée
+au recensement de D186).
+
+## Mais l'extension a trouvé quelque chose de vrai, et on le garde
+
+**L'interactivité l'emporte sur la forme.** Un libellé sur lequel on **appuie pour décider** se
+lit, même porté par un fond :
+
+| le libellé | où | taille |
+|---|---|---|
+| « Ajouter une photo » ×4 | les tuiles de dépôt des **deux tunnels** | 11 px |
+| les trois choix de thème | `SettingsSection` | 11 px |
+| l'alerte e-mail d'une route | `SavedRouteCard` | 11 px |
+
+**Quatre d'entre eux vivaient dans les deux tunnels déclarés faits la veille** (D302) : la fiche de
+surface les acceptait parce qu'elle ne posait qu'une question de **forme**. *Une garde qui ne
+demande qu'une chose ne protège que celle-là.* La règle a donc un domicile — `estUnLibelleQuOnPresse`
+dans `lib/texte/plancher-de-lisibilite.ts` — et un balayage de **tout** le site.
+
+Son premier jet portait un défaut instructif : remonter au `<` le plus proche fait prendre un
+**générique TypeScript** (`Record<Cle, string>`) pour une balise, et une concaténation de classes
+pour un bouton. La lecture exige donc d'y trouver une `className`, et une fiche épingle ce cas.
+
+## Mesuré dans Chrome, session réelle, trois écrans, deux largeurs
+
+Brouillon complet créé par l'API (le geste du chapitre WEB-TRJ), puis l'assistant ouvert en
+édition. **Chaque écran a son témoin** — et il a servi deux fois.
+
+| écran | 390 px | 1440 px |
+|---|---|---|
+| 1 · Trajet | 6 → **1** | 5 → **1** |
+| 2 · Conditions | 26 → **1** | 25 → **1** |
+| 3 · Vérification | 26 → **7** | 25 → **7** |
+
+Le « 1 » est la pastille « BETA » nommée ; les « 7 » sont BETA plus les **six pastilles** de
+l'aperçu public et du récapitulatif (prix au kilo, capacité, familles). **Zéro débordement, zéro
+texte coupé introduit.**
+
+**Deux fois le témoin a dit non, et les deux fois il avait raison** : le premier relevé montrait un
+écran 1 impeccable parce que « Continuer » est inerte tant que l'itinéraire est vide ; le second
+annonçait **« 0 textes »** à 390 px parce que mon sélecteur visait `main *` et que l'assistant
+mobile (Double UI) ne rend pas de `<main>`. *Le témoin remplace le seuil ; il ne dispense pas de
+refuser un relevé VIDE* — la garde « au moins vingt textes » est revenue.
+
+## Dette nommée, non corrigée
+
+**Une troncature préexistante, mesurée des deux côtés** : à 390 px, étape 2, « Alimentaire sec &
+scellé : refusé… » déborde sa boîte de **145 px**, à **13 px** — donc hors du plancher, et
+identique sur `dev`. Elle n'est pas de ce lot, et elle est écrite ici pour ne pas se perdre.
+
+Et **le balayage des couleurs de D186 vise l'hexadécimal** : `rgba(255, 153, 0, 0.1)` passe la
+porte — **28 occurrences**. *On vise un usage, jamais une orthographe*, sixième fois.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux traités | **39** remontés à `text-xs` |
+| fonds de pastille déménagés en CLASSE | **7** (dont 6 rendent la pastille visible au critère) |
+| constantes locales supprimées | **2** `const TEAL = "#0F766E"` |
+| libellés cliquables remontés ailleurs | **6**, dont **4** dans les deux tunnels |
+| la surface | **49 → 10**, dans **11 → 5** fichiers |
+| le site | **181 → 136**, dans **69 → 62** fichiers |
+| fiches | user-ui **1 368 → 1 372** (84 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

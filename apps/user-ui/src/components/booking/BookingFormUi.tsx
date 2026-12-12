@@ -794,7 +794,7 @@ export function PhotoSlot({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-mango-on-tint dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
+        className="flex aspect-square w-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-mango hover:bg-mango-tint-strong hover:text-mango-on-tint dark:border-slate-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-[rgba(255,153,0,0.12)]"
       >
         <Plus size={20} />
         <span className="mt-1">{addLabel}</span>

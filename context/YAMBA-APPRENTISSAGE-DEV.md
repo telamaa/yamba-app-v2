@@ -47228,3 +47228,172 @@ l'ouvrir, et dans quels états »**. La réponse se mesure sur la base, pas sur 
 - **D289** pour la distinction texte-à-lire / pastille, dont tout ce lot découle.
 - Les **cinq contre-essais** de ce lot sont dans le scratchpad de la session, pas versionnés : ce
   qui se versionne est la fiche qu'ils ont éprouvée.
+
+---
+
+# Chapitre R38.4 / D303 — Quand un détecteur se trompe, on corrige le code, pas le détecteur
+
+> Lot : le tunnel de publication au plancher · 12/12/2026 · `fix/r38-5-trips-create`
+
+## 1. Un relevé sans unité se recopie faux
+
+J'ai annoncé « `trips/create` **11** » dans trois documents et dans le corps d'une PR. Le relevé
+que je lisais était :
+
+```python
+{'components/trips/create': 11, 'components/rating': 5, ...}
+```
+
+**C'était un compte de FICHIERS.** La dette est de **49 littéraux**. Et le chiffre juste existait
+deux cents lignes plus haut dans le backlog, dans un tableau qui, lui, nommait ses colonnes :
+`| trips/create | 49 | 11 | 10 px |`.
+
+**Technique, et elle tient en une ligne** : *un relevé se nomme avec son unité au moment où on
+l'imprime*, pas au moment où on le cite.
+
+```python
+print(f"{v:3d} littéraux dans {n:2d} fichiers · {k}")   # et non print(k, v)
+```
+
+Le coût n'est pas l'erreur, c'est sa **vitesse de diffusion** : quatre documents en une minute.
+
+## 2. Le point aveugle d'un critère vient souvent d'une autre bonne décision
+
+`estUnePastille` lit la `className` et cherche un fond :
+
+```ts
+export function estUnePastille(classes: string): boolean {
+  return /\bbg-/.test(classes) || /* … */ classes.includes("${");
+}
+```
+
+Dans cette surface, les fonds sont ailleurs :
+
+```tsx
+style={{ backgroundColor: "rgba(255,153,0,0.12)", color: MANGO.repos }}
+```
+
+parce que **D185/D213** ont fait des jetons de marque des **constantes JS** — une excellente
+décision, qui a supprimé ~700 hexadécimaux en dur. Elle a pour effet de bord que *plus une surface
+respecte la charte, moins le critère de lisibilité la voit* : **10 pastilles invisibles sur 181
+littéraux**.
+
+**Leçon généralisable** : quand un détecteur a un trou, cherchez **la décision qui l'a creusé**.
+Ce n'est presque jamais une négligence ; c'est une autre règle, appliquée correctement.
+
+## 3. J'ai écrit le détecteur plus malin, et je l'ai jeté — sur mesure, pas sur intuition
+
+La variante lit l'expression `className` complète **plus** le `style` de l'élément, avec une
+surcharge d'interactivité. Puis je l'ai **confrontée** à l'ancienne sur les 181 littéraux :
+
+```
+littéraux examinés : 181 · DÉSACCORDS : 20
+  lire→PUCE  components/trips/create/LocationsSection.tsx:71   (un SOUS-TITRE)
+  lire→PUCE  components/trips/create/CreateTripMobile.tsx:278  (le compteur « {step}/3 »)
+  lire→PUCE  components/carrier/deal/shared/DealStepper.tsx:133 (l'EXCEPTION NOMMÉE de D302)
+```
+
+Trois raisons de la jeter, et la troisième est la plus intéressante :
+
+1. elle classe des **textes à lire** en pastilles — *un faux positif coûte autant qu'un trou, parce
+   qu'on finit par désactiver le balayage* (D110) ;
+2. sa fenêtre doit remonter au `<` le plus proche, ce qui attrape un **générique TypeScript**
+   (`Record<Cle, string>`) et prend une concaténation de classes pour un bouton ;
+3. elle **dissout une exception nommée** en classement automatique. L'exception du `DealStepper`
+   est documentée, mesurée, bornée. Si le détecteur la range tout seul, *elle n'est plus une
+   exception, c'est un oubli qui se range tout seul.*
+
+**La méthode à retenir** : un changement de critère ne se juge pas sur un exemple, il se juge sur
+le **diff de ses verdicts** sur l'ensemble du corpus. Vingt lignes de script, et la décision est
+rendue par la mesure.
+
+## 4. Le remède : faire parler le code, dans l'orthographe de la maison
+
+```tsx
+<span className="inline-flex items-center rounded-full bg-mango/[0.12] px-2 py-0.5 text-[11px] font-bold text-mango">
+```
+
+Trois choses à comprendre ici :
+
+- **`bg-mango/[0.12]` existe** parce que `tailwind.config.ts` importe la charte
+  (`colors: { mango: JETONS_DU_MANGUE }` avec un `DEFAULT`), et Tailwind applique les modificateurs
+  d'opacité aux couleurs du thème. `rgba(255,153,0,0.12)` et `bg-mango/[0.12]` rendent le **même
+  pixel**.
+- **`#0F766E` *est* `teal-700`** de la palette par défaut : aucune configuration à ajouter, et deux
+  `const TEAL` locaux disparaissent.
+- Pour un fond **conditionnel**, la tranche que lit le critère s'arrête au guillemet ; une classe
+  posée dans une autre branche d'un `[...].join(" ")` ne la rejoint pas. On écrit donc le **gabarit**
+  — l'orthographe que `DealStepper` emploie déjà :
+
+```tsx
+className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+  refused ? "bg-slate-100 …" : "bg-mango/[0.12] …"
+}`}
+```
+
+*Une même intention écrite de deux façons finit par être lue de deux façons.*
+
+## 5. La règle que l'expérience ratée a quand même donnée
+
+**L'interactivité l'emporte sur la forme.** Six libellés de `<button>` étaient gardés sous le
+plancher **par leur `bg-`** — dont quatre dans les deux tunnels que j'avais déclarés faits la
+veille. La forme disait « pastille » ; le geste dit « décision ».
+
+```ts
+export function estUnLibelleQuOnPresse(source: string, index: number): boolean {
+  let debut = source.lastIndexOf("<", index);
+  while (debut > 0 && !/[A-Za-z]/.test(source[debut + 1] ?? "")) {
+    debut = source.lastIndexOf("<", debut - 1);           // un `<` n'est pas toujours une balise
+  }
+  // …
+  if (!balise.includes("className")) return false;        // sinon : un générique TypeScript
+}
+```
+
+Et sa fiche **prouve qu'elle sait voir** — quatre cas, dont celui que mon premier jet a raté :
+
+```ts
+const generique = 'const T: Record<Cle, string> = {};\nconst c = "px-2 text-[11px] " + labels.badge;';
+expect(estUnLibelleQuOnPresse(generique, generique.indexOf("text-["))).toBe(false);
+```
+
+*Un balayage qui ne prouve pas qu'il voit est vert pour la pire des raisons* — et ici le risque
+n'était pas théorique : le premier relevé portait ce faux positif.
+
+## 6. Le témoin remplace le seuil, il ne dispense pas de refuser le vide
+
+Deux fois dans ce lot, la mesure navigateur a annoncé un écran impeccable :
+
+- la première, « Continuer » était **inerte** (l'itinéraire est vide) : on mesurait l'étape 1 en
+  croyant mesurer les trois. Le **témoin** par écran l'a dit (`TEMOIN ABSENT`).
+- la seconde, le relevé disait **« 0 textes · sous 12 : 0 · tronqués 0 »** : mon sélecteur visait
+  `main *`, et l'assistant **mobile** (Double UI) ne rend pas de `<main>`.
+
+Le témoin avait détecté le premier cas et **pas** le second, parce qu'il lit `document.body` en
+repli. D'où la garde qui revient :
+
+```ts
+expect(vu).toBe(true);                        // le bon écran
+expect(releve.feuilles).toBeGreaterThan(20);  // et il a VRAIMENT été mesuré
+```
+
+*Un relevé à zéro n'est pas un bon relevé, c'est un relevé absent* — c'est le « 0 · 0 · 0 » de R37,
+réapparu dès que j'ai retiré la garde en la croyant remplacée.
+
+## 7. Un contre-essai qui éclaire une complémentarité
+
+Le contre-essai ② retire la classe de fond d'une pastille. Il rougit **« le tunnel ne garde que des
+pastilles »** — mais **pas** « les pastilles déclarent leur fond en CLASSE », parce que celle-ci
+fait `toContain("bg-mango/[0.12]")` et que la classe apparaît **deux fois** dans le fichier.
+
+*Un `toContain` ne garde pas une occurrence, il garde une présence.* La garde réelle est l'autre
+fiche, celle qui **classe** chaque littéral. Les deux existent pour des raisons différentes, et le
+contre-essai est ce qui l'a montré.
+
+## Pour aller plus loin
+
+- **D185/D213** pour la charte de couleurs et sa règle par défaut, **D186** pour le recensement
+  qui nomme déjà la dette des `const TEAL`.
+- **D298** pour la carte asymétrique, **D299/D301** pour le critère et son domicile, **D302** pour
+  l'exception nommée que ce lot a refusé de dissoudre.
+- La dette laissée en clair : **28** `rgba()` de marque que le balayage hexadécimal ne voit pas.

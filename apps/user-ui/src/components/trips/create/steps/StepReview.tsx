@@ -108,7 +108,7 @@ export default function StepReview({
       </p>
 
       {/* ⭐ Public preview */}
-      <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
         {copy.publicPreview}
       </div>
       <div className="mb-6">
@@ -116,7 +116,7 @@ export default function StepReview({
       </div>
 
       {/* Edit-a-section header */}
-      <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
         {isFr ? "Modifier une section" : "Edit a section"}
       </div>
 
@@ -201,7 +201,7 @@ export default function StepReview({
                 size={12}
                 className="text-emerald-600 dark:text-emerald-400"
               />
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs text-emerald-600 dark:text-emerald-400">
                 {copy.docPending}
               </span>
             </div>
@@ -240,13 +240,11 @@ export default function StepReview({
                 return (
                   <span
                     key={f.key}
-                    className={[
-                      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
                       refused
                         ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-                        : "text-slate-900 dark:text-mango-on-dark",
-                    ].join(" ")}
-                    style={refused ? undefined : { backgroundColor: "rgba(255,153,0,0.10)" }}
+                        : "bg-mango/10 text-slate-900 dark:text-mango-on-dark"
+                    }`}
                   >
                     {isFr ? f.labelFr : f.labelEn}
                     {refused ? ` · ${copy.refused.toLowerCase()}` : ` · ${copy.surchargeShort(c.surchargePct)}`}
@@ -317,7 +315,7 @@ export default function StepReview({
       >
         <div className="space-y-2">
           <div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
               {copy.pickupLocations}
             </div>
             <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">
@@ -325,7 +323,7 @@ export default function StepReview({
             </div>
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
+            <div className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
               {copy.deliveryLocations}
             </div>
             <div className="mt-0.5 text-[12px] text-slate-600 dark:text-slate-400">

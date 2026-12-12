@@ -424,7 +424,7 @@ export default function StepConditions({
               onChange={(v) => setField("handDeliveryOnly", v)}
             />
           </div>
-          <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500">{copy.responseWithin24h}</p>
+          <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">{copy.responseWithin24h}</p>
           <textarea
             value={draft.notes}
             onChange={(e) => setField("notes", e.target.value)}
