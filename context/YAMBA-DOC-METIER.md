@@ -19497,3 +19497,61 @@ deux, le fichier reste **orphelin** chez le fournisseur, et aucun nettoyage ne l
 | 4 | retirer, puis **retirer encore** (double tape) | aucune erreur : c'est un succès |
 | 5 | après un retrait | la liste est **relue** : l'état du billet suit le serveur |
 | 6 | un trajet **sans** billet | **aucun bloc** |
+
+# D293 — Le mode maintenance sur le téléphone (R32.5) — 12/12/2026
+
+## Le besoin
+
+Quand Yamba passe en lecture seule, le site le dit par une bannière. Le téléphone ne disait rien :
+le membre essayait de publier un trajet, de réserver, d'envoyer un message, et recevait un refus
+sans explication — **à chaque tentative**.
+
+## Les règles
+
+- **RG-R32-5-1** — Pendant une maintenance, le membre peut **naviguer, chercher et relire**. Seules
+  les **écritures** sont refusées. L'app ne s'arrête donc pas : elle **dit ce qui ne marche pas**.
+- **RG-R32-5-2** — Le message affiché est **celui de l'administrateur**, dans la langue du lecteur.
+  Si le texte de sa langue est vide, l'autre langue est lue plutôt que de ne rien dire. Si les deux
+  sont vides, l'app parle avec ses propres mots.
+- **RG-R32-5-3** — Le délai affiché est **celui que le serveur annonce** (`retryAfterSeconds`),
+  arrondi à la minute **supérieure**. Sans délai servi, l'app **ne promet aucune heure**.
+- **RG-R32-5-4** — Le bandeau **ne se ferme pas à la main**. Il disparaît quand la maintenance est
+  levée, c'est-à-dire **quand une écriture réussit**.
+- **RG-R32-5-5** — Un **503 sans code** n'est pas une maintenance : c'est une panne. L'app ne
+  promet alors aucun retour.
+- **RG-R32-5-6** — L'app **ne sonde jamais** l'état de maintenance : elle l'apprend par le refus
+  qu'elle reçoit déjà. Aucune requête réseau n'est ajoutée.
+
+## Ce qui ne change pas
+
+- la décision de passer en maintenance, et le texte annoncé : **côté administrateur** ;
+- ce que la passerelle bloque et ce qu'elle exempte (`/api/auth`, `/api/admin`,
+  `/api/maintenance`) ;
+- la bannière du **site**, et son sondage ;
+- **aucune règle métier, aucune ligne de serveur.**
+
+## Dette nommée
+
+Le refus de maintenance porte `messages` et `retryAfterSeconds` au **premier niveau** du corps,
+alors qu'A146 veut que ce qui est destiné au client vive dans `details`. Les y refléter serait
+additif, mais toucherait la forme d'un refus que le **site** lit aussi : ce n'est pas un lot de
+client.
+
+Et **prévenir AVANT** une maintenance planifiée (ce que `GET /maintenance` permettrait) reste un
+choix de produit non tranché — ce lot traite la maintenance **en cours**.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | maintenance en cours, tenter de **publier** un trajet | un bandeau mangue en haut, avec **le texte de l'administrateur** |
+| 2 | le même, en anglais | le texte **anglais** du serveur, pas le français |
+| 3 | texte de sa langue **vide**, l'autre renseignée | l'autre langue s'affiche |
+| 4 | les **deux** textes vides | la phrase de l'app : « tu peux consulter, mais rien ne peut être enregistré » |
+| 5 | `retryAfterSeconds: 300` | « Réessaie dans **5 minutes** » |
+| 6 | aucun `retryAfterSeconds` | le bandeau **ne dit aucune durée** |
+| 7 | pendant le bandeau, **chercher** un trajet | la recherche **fonctionne**, le bandeau reste |
+| 8 | chercher à **fermer** le bandeau | aucune croix, aucun geste |
+| 9 | maintenance **levée**, puis publier | l'écriture réussit et le bandeau **disparaît** |
+| 10 | un **503 sans code** (panne) | **aucun bandeau** de maintenance |
+| 11 | avec un lecteur d'écran | le bandeau est **annoncé** à son apparition |

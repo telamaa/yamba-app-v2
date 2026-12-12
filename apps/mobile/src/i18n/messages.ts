@@ -30,6 +30,7 @@ import myTripsEn from '../../messages/en/myTrips.json';
 import publishEn from '../../messages/en/publish.json';
 import searchEn from '../../messages/en/search.json';
 import shipmentEn from '../../messages/en/shipment.json';
+import maintenanceEn from '../../messages/en/maintenance.json';
 import tabsEn from '../../messages/en/tabs.json';
 import tripDetailEn from '../../messages/en/tripDetail.json';
 import profilEn from '../../messages/en/profil.json'; // D178 lot 2b
@@ -56,6 +57,7 @@ import myTripsFr from '../../messages/fr/myTrips.json';
 import publishFr from '../../messages/fr/publish.json';
 import searchFr from '../../messages/fr/search.json';
 import shipmentFr from '../../messages/fr/shipment.json';
+import maintenanceFr from '../../messages/fr/maintenance.json';
 import tabsFr from '../../messages/fr/tabs.json';
 import tripDetailFr from '../../messages/fr/tripDetail.json';
 import profilFr from '../../messages/fr/profil.json'; // D178 lot 2b
@@ -85,6 +87,7 @@ export const MESSAGES = {
     search: searchFr,
     shipment: shipmentFr,
     tabs: tabsFr,
+    maintenance: maintenanceFr,
     tripDetail: tripDetailFr,
     profil: profilFr,
     versements: versementsFr,
@@ -113,6 +116,7 @@ export const MESSAGES = {
     search: searchEn,
     shipment: shipmentEn,
     tabs: tabsEn,
+    maintenance: maintenanceEn,
     tripDetail: tripDetailEn,
     profil: profilEn,
     versements: versementsEn,

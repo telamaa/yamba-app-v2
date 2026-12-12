@@ -47319,3 +47319,172 @@ chance* (D283 1F).
 | affirmations d'audit corrigées | **2** |
 | écran changé en cours de route | **1**, et la raison est écrite |
 | lignes de serveur | **0** · règles métier touchées : **0** |
+
+# D293 — La maintenance se réagit, elle ne se sonde pas (R32.5) — 12/12/2026
+
+**Branche** `feat/r32-5-maintenance-mobile` · **décision gravée AVANT le code** (D293 1A → 1G) ·
+**zéro ligne de serveur, zéro règle métier touchée.**
+
+Le site affiche une bannière de maintenance. Le mobile n'en avait aucune : **zéro occurrence de
+`MAINTENANCE` dans tout `apps/mobile`**. La question n'était pourtant pas « porter la bannière »,
+elle était **« par quel canal ? »** — et la réponse du site est le mauvais canal pour un téléphone.
+
+## Ce que le site fait, et pourquoi on ne le copie pas
+
+```ts
+// apps/user-ui — la bannière relit GET /maintenance toutes les 60 s,
+// et toutes les 15 s dès qu'une maintenance est annoncée.
+```
+
+Sur un navigateur ouvert sur un onglet, c'est acceptable. Sur un téléphone, c'est **de la batterie
+dépensée dans une app qui passe l'essentiel de son temps en arrière-plan** — et pour une
+information qu'on **reçoit déjà** :
+
+```json
+503  Retry-After: 300
+{ "code": "MAINTENANCE", "message": "<fr>", "messages": { "fr": "…", "en": "…" },
+  "retryAfterSeconds": 300, "details": { "code": "MAINTENANCE" } }
+```
+
+La passerelle refuse **toute écriture** avec ce refus, et *un refus métier porte un `details.code`
+qui parvient au client* (A146). Le mobile le recevait **à chaque tentative** et ne le lisait nulle
+part.
+
+> *Copier le widget de l'autre front est la mauvaise façon d'obtenir la parité* (D101) : on prend
+> la même **information** par le canal que la plateforme offre déjà. **La maintenance se réagit,
+> elle ne se sonde pas.**
+
+## Trois mesures, et chacune change la FORME de l'écran
+
+### ① Les lectures passent — donc pas d'écran de panne
+
+Seules les écritures tombent (`POST`/`PUT`/`PATCH`/`DELETE`), et `/api/auth`, `/api/admin`,
+`/api/maintenance` sont exemptés. Le membre peut naviguer, chercher, relire ses trajets.
+
+> *On n'arrête pas une app qui marche à moitié, on dit ce qui ne marche pas.* D'où un **bandeau**,
+> et une fiche qui lui **interdit** `position: 'absolute'`, `flex: 1`, `absoluteFill` et toute
+> `height` — ce qui empêche l'écran de panne de revenir par glissement.
+
+### ② Le texte est écrit par un administrateur, dans les deux langues
+
+```ts
+export function messageDeMaintenance(corps: unknown, langue: string): string | null {
+  // la langue demandée, puis l'AUTRE, puis le `message` de premier niveau
+}
+```
+
+L'ordre est délibéré : *un texte dans la mauvaise langue vaut mieux qu'un écran muet sur une
+panne* — le même arbitrage que les e-mails, qui retombent sur la langue de la requête plutôt que
+de ne rien envoyer. Et `null` est un cas **normal** : `DEFAULT_MAINTENANCE_SNAPSHOT` porte
+`{ fr: '', en: '' }`, donc l'écran doit **savoir parler seul** (`maintenance.parDefaut`).
+
+Une fiche exige que `lib/maintenance.ts` **ne porte AUCUNE phrase** — aucune chaîne littérale
+contenant un espace. *Un module qui recopie une phrase est un dictionnaire clandestin.*
+
+### ③ `toApiError` PROJETAIT le corps — et cette fois c'était bien D102
+
+```ts
+-  return new ApiError(response.status, message, code, correlationId, details);
++  corps = body as Record<string, unknown>;
++  return new ApiError(response.status, message, code, correlationId, details, corps);
+```
+
+Le mobile ne gardait que `message`, `code` et `details` : **`messages` et `retryAfterSeconds`
+étaient perdus**. *Une projection jette ce qu'elle ne déclare pas.*
+
+> **Dette nommée, non corrigée** : A146 veut que ce qui est destiné au client vive dans `details` ;
+> la passerelle y met le code mais laisse `messages` et `retryAfterSeconds` au premier niveau. Les
+> y refléter serait additif — et toucherait la forme d'un refus que le **site** lit aussi. *Un lot
+> qui change la forme d'un refus partagé n'est pas un lot de client.*
+
+## La levée s'observe par le même canal, dans l'autre sens
+
+```ts
+if (cEstUneEcriture(options.method)) leverLaMaintenance();
+```
+
+Une **écriture qui réussit** prouve que la maintenance est finie : aucune requête ajoutée, aucun
+sondage. *Le signal de fin d'un état est souvent le succès de ce qu'il empêchait.*
+
+Les **lectures** ne comptent pas, et c'est le point : elles **passaient déjà** pendant la
+maintenance, donc leur succès ne prouve rien. *Un signal qui vaut dans les deux états n'est pas un
+signal* — le défaut compté trois fois dans ce dépôt (la pastille de filtres de D101, les vues
+`> 0` de D100, `filtersActive` de D100 bis).
+
+## Un seul endroit sait, un seul endroit le dit
+
+`client.ts` apprend la maintenance, et `client.ts` n'est pas un composant : la mémoire est donc un
+**module** avec `useSyncExternalStore`, comme `publish-draft.ts` et `search-draft.ts`. *Une donnée
+que du code non-React produit n'a pas sa place dans un contexte React.*
+
+```ts
+export function signalerUneMaintenance(nouveau: EtatDeMaintenance): void {
+  if (etat !== null && etat.message === nouveau.message && etat.minutes === nouveau.minutes) return;
+  …
+}
+export function leverLaMaintenance(): void {
+  if (etat === null) return;   // le cas ORDINAIRE : il n'y a presque jamais de maintenance
+  …
+}
+```
+
+Les deux gardes ont la même raison et ne sont pas du même ordre de grandeur : *une écriture qui
+repose la même valeur réveille tout l'arbre pour rien* (D286). La seconde se déclenche à **chaque
+écriture réussie de l'app** — sans elle, publier un trajet réveillerait l'arbre.
+
+Et le bandeau est monté **une fois**, à la racine (`_layout.tsx`) : trente écrans écrivent, les
+faire tous réagir serait trente copies d'un même message — *le défaut que D166 a compté sur
+dix-huit endroits*. Une fiche balaie `src/` et exige **exactement une** occurrence de
+`<BandeauDeMaintenance`.
+
+**Et ce balayage était faux à sa troisième relecture** : il excusait `*_layout.tsx`, donc un layout
+**niché** aurait pu monter un second bandeau en silence. Il n'excuse plus que `app/_layout.tsx`,
+par son chemin. *Une exception de balayage se nomme par son chemin, jamais par son motif* — un
+contre-essai le prouve (un bandeau ajouté dans `(tabs)/_layout.tsx` rougit).
+
+## Il ne se ferme pas à la main
+
+*Un bandeau qu'on peut fermer sur un état qui dure est un bandeau qu'on ferme puis qu'on oublie* —
+et le membre retrouverait un refus sans explication au geste suivant. Une fiche interdit `Pressable`
+et `onPress` dans le composant. Il part **quand une écriture réussit**.
+
+## Trois gardes existantes rougissent, et chacune reçoit une exception NOMMÉE
+
+| garde | pourquoi elle rougit | la raison écrite |
+|---|---|---|
+| `un-seul-bouton-principal.spec.ts` | une surface mangue qui n'est **pas** un bouton | le bandeau ne se touche pas : il informe |
+| `couleurs.spec.ts` | encre `#1A1206` en dur | le fond est mangue dans les **deux** thèmes, un jeton de thème serait illisible dans l'un |
+| `une-seule-sortie-de-session.spec.ts` | une mémoire de module non vidée à la déconnexion | **la maintenance est une propriété de la PLATEFORME, pas du membre** : la vider à la déconnexion serait mentir |
+
+> *Une exception sans raison est une omission déguisée* (A224 lot 5). La troisième est la plus
+> intéressante : la garde avait raison de poser la question, et la réponse est « non » — ce qui ne
+> se voit qu'en nommant à qui appartient la donnée.
+
+## Deux de MES fiches étaient fausses
+
+```ts
+-  const chaines = [...source.matchAll(/'([^']{4,})'/g)].map((m) => m[1]);
++  const chaines = [...source.matchAll(/'([^'\n]{4,})'/g)].map((m) => m[1]);
++  expect(chaines.filter((c) => c.includes(' '))).toEqual([]);
++  expect(chaines.length).toBeGreaterThan(0);
+```
+
+`[^']` **traverse les retours à la ligne** : le balayage voyait 68 « phrases » qui étaient des
+morceaux de code entre deux apostrophes éloignées. Et la correction s'accompagne d'une garde — *une
+fiche qui compte doit prouver qu'elle a compté*, sinon un jour elle balaie zéro chaîne en silence.
+
+Seconde : `not.toMatch(/flex: 1/)` sur **tout le fichier** rougissait sur la colonne de texte
+interne (`textes: { flex: 1 }`), qui est correcte. La fiche découpe maintenant le bloc `bandeau:`.
+
+> *Une fiche qui vise un fichier quand la règle vise un bloc est une fiche qui aura tort.*
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+58** → mobile **4 271 → 4 329** (183 → **184** suites) |
+| dont `lib/maintenance.spec.ts` | **54** |
+| dont les trois gardes étendues | **+4** |
+| contre-essais | **21**, tous rouges sur la fiche visée |
+| mes fiches corrigées en route | **3** |
+| requêtes réseau ajoutées | **0** · lignes de serveur : **0** · règles métier : **0** |

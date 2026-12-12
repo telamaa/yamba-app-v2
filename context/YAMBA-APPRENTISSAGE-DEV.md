@@ -45607,3 +45607,207 @@ Le bon écran était « Mes trajets », parce qu'il avait déjà **trois** chose
   commentaires : l'ordre base-puis-fichier, l'idempotence, la synthèse du badge ;
 - `apps/mobile/src/lib/billets-du-trajet.ts` — le lecteur défensif et `leBadgeTombe` ;
 - D129 — le bloc du billet refusé, et pourquoi son bouton est **dans** le bloc.
+
+# Chapitre D293 — Le canal d'une information, et pourquoi ce n'est pas un détail (R32.5) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi **la parité se mesure sur l'information, jamais sur le mécanisme** ;
+2. `useSyncExternalStore` : une mémoire hors de React, lue **dans** React ;
+3. comment un **état se lève sans être sondé** ;
+4. une regex qui **traverse les retours à la ligne** — et comment une fiche se prouve ;
+5. une garde qui rougit **à raison** : à qui appartient la donnée ?
+
+## 1. L'information, pas le mécanisme
+
+Le site tient sa bannière de maintenance en relisant `GET /maintenance` **toutes les 60 s** (15 s
+en maintenance). La demande était « le mode maintenance manque sur le mobile ». La tentation est de
+porter le sondage.
+
+Posons la question autrement : **de quelle information le bandeau a-t-il besoin ?**
+
+> « la plateforme est en lecture seule, voici le texte, voici le délai »
+
+Et **par quels canaux cette information passe-t-elle déjà ?**
+
+| canal | ce qu'il coûte sur un téléphone | ce qu'il apprend |
+|---|---|---|
+| `GET /maintenance` toutes les 60 s | un réveil réseau par minute, en arrière-plan | l'état **avant** toute tentative |
+| le refus `503 MAINTENANCE` d'une écriture | **rien** : la requête était déjà partie | l'état **au moment où il gêne** |
+
+Le second suffit, parce que **la maintenance ne gêne que les écritures**. D'où la décision gravée
+avant le code :
+
+> **LA MAINTENANCE SE RÉAGIT, ELLE NE SE SONDE PAS — ET ELLE NE DIT QUE CE QUI NE MARCHE PAS.**
+
+C'est D101 appliqué à un canal au lieu d'un widget : *copier le mécanisme de l'autre front est la
+mauvaise façon d'obtenir la parité.* Là-bas c'était un slider contre un stepper ; ici c'est un
+sondage contre une réaction. **Même règle, autre couche.**
+
+### Pour aller plus loin
+
+Ce raisonnement a un nom en architecture : **polling contre push**. Et il a une variante
+intéressante — ici il n'y a **ni l'un ni l'autre** : on ne reçoit pas de notification, on **lit ce
+qui arrivait déjà**. C'est gratuit, et c'est ce qui rend la décision facile à défendre.
+
+Sa limite est écrite dans le backlog : on ne peut pas **prévenir avant**. Une maintenance planifiée
+annoncée à l'avance demanderait le sondage — ou une notification poussée. *Une décision qui nomme
+sa limite est une décision ; une décision qui la cache est un oubli.*
+
+## 2. `useSyncExternalStore` : une mémoire hors de React
+
+Le refus arrive dans `lib/api/client.ts`. Ce fichier **n'est pas un composant** : il n'a ni hook,
+ni contexte, ni `setState`. Mettre l'état dans un `Context` React obligerait le client à appeler un
+`dispatch` qu'il ne peut pas voir.
+
+Le motif du dépôt (`publish-draft.ts`, `booking-draft.ts`, `search-draft.ts`) :
+
+```ts
+let etat: EtatDeMaintenance | null = null;
+const abonnes = new Set<() => void>();
+
+export function getMaintenance() { return etat; }
+export function subscribeMaintenance(a: () => void) {
+  abonnes.add(a);
+  return () => { abonnes.delete(a); };   // le retour est le DÉSABONNEMENT
+}
+export function useMaintenance() {
+  return useSyncExternalStore(subscribeMaintenance, getMaintenance, getMaintenance);
+}
+```
+
+Trois points de théorie que l'API impose, et qu'on ne devine pas :
+
+1. **`getSnapshot` doit rendre la MÊME référence** tant que rien n'a changé. React la compare par
+   `Object.is` à chaque rendu ; une fonction qui construirait `{ message, minutes }` à la volée
+   provoquerait une **boucle de rendu infinie**. Ici on rend `etat` lui-même, remplacé seulement
+   quand il change ;
+2. **`subscribe` doit rendre sa fonction de désabonnement**, et `React` la rappelle au démontage ;
+3. le **troisième** argument est `getServerSnapshot`, pour le rendu serveur. Sur Expo il n'y en a
+   pas, mais le passer coûte zéro et évite une exception si un jour un rendu statique arrive.
+
+> *Une donnée que du code non-React produit n'a pas sa place dans un contexte React.*
+
+### Et pourquoi un seul affichage
+
+Trente écrans écrivent. Les faire tous réagir, c'est trente copies d'un même message — **le défaut
+que D166 a compté sur dix-huit endroits** affichant l'anglais du serveur. Le bandeau est donc monté
+**une fois**, dans `_layout.tsx`, et une fiche balaie `src/` pour exiger **exactement une**
+occurrence :
+
+```ts
+const racine = nu(lire('app/_layout.tsx'));
+expect([...racine.matchAll(/<BandeauDeMaintenance \/>/g)]).toHaveLength(1);
+// …puis un balayage de tous les `.tsx` de `src/`, qui n'excuse QUE ce fichier-là :
+expect(ailleurs).toEqual([]);
+```
+
+Le découpage compte : n'excuser que `app/_layout.tsx`, et non « tout fichier nommé `_layout.tsx` »,
+parce qu'un layout **niché** qui monterait un second bandeau est précisément le défaut visé. *Une
+exception de balayage se nomme par son chemin, jamais par son motif.*
+
+*Une condition globale se dit à un seul endroit.*
+
+## 3. Un état qui se lève sans être sondé
+
+Si on ne sonde pas, **comment sait-on que c'est fini ?**
+
+```ts
+if (cEstUneEcriture(options.method)) leverLaMaintenance();
+```
+
+Une **écriture qui réussit** le prouve : c'est exactement ce que la maintenance empêchait.
+
+> *Le signal de fin d'un état est souvent le succès de ce qu'il empêchait.*
+
+Le piège est dans l'autre moitié. Pourquoi pas **toute** réponse réussie ? Parce que les
+**lectures passaient déjà** pendant la maintenance : leur succès ne distingue pas les deux états.
+
+> *Un signal qui vaut dans les deux états n'est pas un signal.*
+
+Ce dépôt l'a payé trois fois, et c'est la même phrase chaque fois : les vues affichées dès `> 0`
+(« 1 vue » = la preuve qu'une offre n'intéresse personne, D100), `filtersActive = sort !== 'earliest'`
+devenu **permanent** quand `relevance` est passé par défaut (D101), la pastille de filtres sur un
+écran vierge. **Un signal se définit par ce qu'il EXCLUT.**
+
+## 4. Une regex qui traverse les lignes
+
+Je voulais interdire toute phrase dans le module de règles — *un module qui recopie une phrase est
+un dictionnaire clandestin.* Premier jet :
+
+```ts
+const chaines = [...source.matchAll(/'([^']{4,})'/g)].map((m) => m[1]);
+```
+
+**68 fausses phrases.** La raison : en JavaScript, une classe de caractères niée comme `[^']`
+**inclut `\n`** — seul le `.` est arrêté par les retours à la ligne (et uniquement sans le drapeau
+`s`). Entre deux apostrophes situées trente lignes plus loin, la regex avale tout le code du
+milieu, espaces compris.
+
+```ts
+const chaines = [...source.matchAll(/'([^'\n]{4,})'/g)].map((m) => m[1]);
+expect(chaines.filter((c) => c.includes(' '))).toEqual([]);
+expect(chaines.length).toBeGreaterThan(0);   // ← elle a VU quelque chose
+```
+
+La seconde assertion est la plus importante, et elle est **nouvelle** : sans elle, une fiche qui ne
+trouverait plus aucune chaîne (un fichier renommé, une regex cassée dans l'autre sens) serait
+**verte pour la pire des raisons**. C'est la règle d'A224 lot 5 — *tout balayage qui compte doit
+prouver qu'il a compté* — et elle s'applique aussi aux balayages qui cherchent une **absence**.
+
+### La seconde fiche fausse : le fichier contre le bloc
+
+```ts
+expect(BANDEAU).not.toMatch(/flex: 1/);    // ROUGE, et à tort
+```
+
+`textes: { flex: 1 }` est la colonne de texte interne : elle **doit** s'étendre. La règle visait le
+conteneur, pas le fichier.
+
+```ts
+const debut = BANDEAU.indexOf('  bandeau: {');
+expect(debut).toBeGreaterThanOrEqual(0);        // ← le découpage se prouve aussi
+const style = BANDEAU.slice(debut, BANDEAU.indexOf('\n  },', debut));
+expect(style).not.toMatch(/absoluteFill|position: 'absolute'|flex: 1|height:/);
+```
+
+> *Une fiche qui vise un fichier quand la règle vise un bloc est une fiche qui aura tort.*
+
+Et le `expect(debut).toBeGreaterThanOrEqual(0)` n'est pas décoratif : **`slice(indexOf(x), …)` avec
+un `indexOf` à `-1` rend une chaîne qui passe tous les `not.toContain`** — le défaut nommé dans
+D98, replayé ici en prévention.
+
+## 5. Une garde qui rougit à raison, et la bonne question
+
+Trois gardes existantes sont devenues rouges. Deux sont des exceptions ordinaires (une surface
+mangue qui n'est pas un bouton ; une encre en dur sur un fond identique dans les deux thèmes). La
+troisième mérite le détour :
+
+```
+une-seule-sortie-de-session.spec.ts
+→ « toute mémoire de module doit être vidée à la déconnexion »
+```
+
+La garde a **raison de poser la question** : une mémoire oubliée à la déconnexion, c'est la donnée
+d'un membre qui survit à l'arrivée du suivant. Mais ici la réponse est **non** :
+
+> **la maintenance est une propriété de la PLATEFORME, pas du membre.**
+
+La vider à la déconnexion afficherait une app qui marche alors qu'elle ne marche pas. Donc une
+exception, **avec cette phrase comme raison** — parce que *une exception sans raison est une
+omission déguisée* (A224 lot 5), et qu'une exception dont la raison est un **coût** (« y toucher
+rouvrirait tel défaut ») est une dette déguisée en exception (D109).
+
+**La question utile n'est pas « cette garde a-t-elle tort ? » mais « à qui appartient cette
+donnée ? »** — et elle ne se répond pas en lisant la garde.
+
+## Pour aller plus loin
+
+- `useSyncExternalStore` — React : *« Subscribing to an external store »*. Lire en particulier
+  pourquoi `getSnapshot` **ne doit pas** construire d'objet.
+- `Retry-After` — RFC 9110 §10.2.3 : un **entier de secondes** ou une **date HTTP**. La passerelle
+  sert l'entier ; `secondesAvantReessai` refuse donc tout ce qui n'est pas un nombre fini positif
+  plutôt que de recopier un défaut, *parce qu'une durée recopiée côté client devient une seconde
+  vérité, et la mauvaise* (D279, D290).
+- Classes de caractères niées et `\n` — MDN, *Regular expression character classes* : `[^x]`
+  inclut les sauts de ligne, `.` non. Le drapeau `s` (`dotAll`) ne change que le second.

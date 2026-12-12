@@ -92,6 +92,11 @@ describe('① la mangue d’un BOUTON n’est posée qu’à un endroit', () => 
         "Le médaillon rond de 56 px qui confirme un signalement envoyé. Il porte une icône, aucun libellé, et ne se touche pas — c'est une marque de réussite.",
     },
     {
+      style: 'bandeau',
+      pourquoi:
+        "Le bandeau de maintenance (R32.5, D293) : un AVIS de la plateforme, posé une seule fois à la racine. Il n'a ni cible ni libellé d'action, et il ne se touche pas — il ne se ferme même pas à la main, parce qu'un bandeau qu'on ferme sur un état qui dure est un bandeau qu'on oublie. Le mangue y est le signal d'alerte de la charte, pas celui d'un geste.",
+    },
+    {
       style: 'wishActionPleine',
       pourquoi:
         "Le geste « Prolonger » d'une alerte (D198) vit dans une RANGÉE d'actions compactes, à côté de « E-mail » et « Supprimer ». Lui donner la géométrie d'un bouton de page casserait la rangée — grammaire différente, nommée et non alignée de force (D110).",

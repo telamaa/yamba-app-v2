@@ -9,6 +9,7 @@ import { useLinkingURL } from 'expo-linking';
 import { useFonts } from 'expo-font';
 
 import { AppSplash } from '@/components/app-splash';
+import { BandeauDeMaintenance } from '@/components/bandeau-de-maintenance';
 import { Brand } from '@/constants/theme';
 import { FONT_ASSETS } from '@/constants/typography';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
@@ -272,6 +273,12 @@ export default function RootLayout() {
             <Stack.Screen name="conversation" />
             <Stack.Screen name="user/[slug]" />
           </Stack>
+          {/* R32.5 (D293) — LE BANDEAU DE MAINTENANCE, monté UNE fois.
+              La passerelle refuse les écritures en 503 `MAINTENANCE` ; le
+              client le signale, et ce bandeau le dit. *Une condition globale se
+              dit à un seul endroit*, et *on n'arrête pas une app qui marche à
+              moitié : les lectures passent.* */}
+          <BandeauDeMaintenance />
           {/* Après la pile : le splash peint PAR-DESSUS pendant l'amorçage. */}
           <LaunchGate />
           {/* D154 — et PAR-DESSUS le splash (zIndex 20 contre 10) : le verrou est
