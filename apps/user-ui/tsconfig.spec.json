@@ -44,5 +44,20 @@
       "@packages/libs/maintenance": ["../../packages/libs/maintenance/index.ts"]
     }
   },
-  "include": ["jest.config.ts", "src/**/*.spec.ts", "src/**/*.spec.tsx"]
+  // R30.6 (D297) — `src/types/axios.d.ts` ENTRE dans le programme des fiches.
+  //
+  // Une fiche qui importe une couche `*.api.ts` tire `lib/api-client.ts` avec
+  // elle, et ce fichier passe `{ requireAuth: true }` à axios — une option que
+  // le dépôt ajoute par AUGMENTATION DE MODULE. Sans ce fichier, le programme
+  // des fiches voyait 81 erreurs `requireAuth does not exist` dans du code que
+  // l'application, elle, typait très bien.
+  //
+  // *Un programme de vérification qui ne voit pas les mêmes déclarations que
+  // l'application ne vérifie pas la même chose qu'elle.*
+  "include": [
+    "jest.config.ts",
+    "src/types/axios.d.ts",
+    "src/**/*.spec.ts",
+    "src/**/*.spec.tsx"
+  ]
 }

@@ -328,25 +328,74 @@ describe("combien de lecteurs de refus le site porte-t-il ?", () => {
    * Elle cherche l'ACCÈS, pas un nom de fonction : la prochaine copie ne
    * s'appellera pas `codeDe`.
    */
-  const LECTEURS_A_LA_MAIN: readonly string[] = [
-    "components/auth/forms/RegisterForm.tsx",
-    "components/auth/forms/ResetPasswordForm.tsx",
-    "components/auth/shared/GoogleSignInButton.tsx",
-    "components/auth/shared/OtpVerifyView.tsx",
-    "components/booking/booking-tracker/booking-tracker.api.ts",
-    "components/carrier/deal/deal.api.ts",
-    "components/dashboard/messages/ConversationThread.tsx",
-    "components/dashboard/messages/MeetupPanel.tsx",
-    "components/dashboard/sections/FinancesSection.tsx",
-    "components/favorites/FavoriteButton.tsx",
-    "components/rating/rating.api.ts",
-    "components/saved-routes/CreateSavedRouteModal.tsx",
-    "components/trips/list/MyTripsList.tsx",
-    "lib/api-client.ts",
-    "lib/auth/auth-error-codes.ts",
-    "services/account.api.ts",
-    "services/booking.api.ts",
-    "services/passkeys.api.ts",
+  /**
+   * **R30.6 / D297 — DIX-HUIT SONT DEVENUS NEUF, ET CHACUN PORTE SA RAISON.**
+   *
+   * Les **neuf** qui déballaient `response.data.details.code` eux-mêmes sont
+   * **convertis** (fiches de comportement dans
+   * `lib/api/un-seul-lecteur-de-refus.spec.ts`). Ceux qui restent ne sont pas
+   * un report : *une exception sans raison est une omission déguisée* (A224
+   * lot 5), et la raison se vérifie — elle dépasse vingt caractères, et le
+   * fichier qu'elle nomme doit exister ET lire encore `details.code`.
+   */
+  const LECTEURS_A_LA_MAIN: ReadonlyArray<{ fichier: string; raison: string }> = [
+    {
+      fichier: "components/auth/forms/RegisterForm.tsx",
+      raison:
+        "lit `.code` sur un objet DÉJÀ TYPÉ rendu par `readAuthErrorDetails`, et branche sur " +
+        "`details.type` (\"password\" / \"register\") : c'est le TYPE qui choisit la phrase, et le " +
+        "lecteur partagé ne le rend pas. Remède : faire sortir la règle du composant (D93, D110).",
+    },
+    {
+      fichier: "components/auth/forms/ResetPasswordForm.tsx",
+      raison:
+        "même geste que RegisterForm : `details.type === \"password\"` choisit la phrase. Le second " +
+        "accès (`RESET_SESSION_EXPIRED`) est un déballage à la main qui partira avec le premier.",
+    },
+    {
+      fichier: "components/auth/shared/GoogleSignInButton.tsx",
+      raison:
+        "trois branches sur `details.type === \"oauth\"` ET le code : séparer les deux ferait deux " +
+        "lectures là où il y en a une. La règle doit sortir du composant, pas se dédoubler.",
+    },
+    {
+      fichier: "components/auth/shared/OtpVerifyView.tsx",
+      raison:
+        "lit `details.code` ET `details.locked` / `details.lockUntilSeconds` sur le détail typé de " +
+        "l'OTP, pour armer un compte à rebours. Le code n'est qu'une des trois informations.",
+    },
+    {
+      fichier: "components/dashboard/messages/MeetupPanel.tsx",
+      raison:
+        "passe `details?.code` ET `details?.reason` à `cleDuRefusDuRendezVous` : deux clés d'un même " +
+        "détail, donc un seul déballage. La règle vit déjà dehors ; c'est l'ACCÈS qui reste ici.",
+    },
+    {
+      fichier: "components/favorites/FavoriteButton.tsx",
+      raison:
+        "branche sur `details.type === \"favorite\"` et le code, par `getApiErrorData` — déjà un " +
+        "lecteur partagé, pas un déballage à la main. Le `type` est ce qui distingue ses deux refus.",
+    },
+    {
+      fichier: "components/saved-routes/CreateSavedRouteModal.tsx",
+      raison:
+        "lit le code par `getApiErrorData(err).details` — un lecteur partagé lui aussi. La " +
+        "conversion est facile et son gain est nul tant que la règle reste dans le composant.",
+    },
+    {
+      fichier: "lib/api-client.ts",
+      raison:
+        "c'est la couche AXIOS elle-même, et elle lit DÉJÀ les deux places (`donnees?.code` et " +
+        "`donnees?.details?.code`) pour signaler la maintenance. Elle vit SOUS le lecteur partagé : " +
+        "l'y faire passer serait un cercle.",
+    },
+    {
+      fichier: "lib/auth/auth-error-codes.ts",
+      raison:
+        "FAUX POSITIF du balayage, nommé par D297 : `otpCodeMessage(fr, details)` lit `details.code` " +
+        "sur SON PROPRE PARAMÈTRE TYPÉ. Ce n'est pas un lecteur de refus d'API. Le balayage cherchait " +
+        "la FORME — on vise un usage, jamais une orthographe.",
+    },
   ];
 
   function lecteursALaMain(): string[] {
@@ -356,8 +405,42 @@ describe("combien de lecteurs de refus le site porte-t-il ?", () => {
       .sort();
   }
 
-  it("la dette est RECENSÉE, et un dix-neuvième lecteur rougit", () => {
-    expect(lecteursALaMain()).toEqual([...LECTEURS_A_LA_MAIN].sort());
+  it("la dette est RECENSÉE, et un DIXIÈME lecteur rougit", () => {
+    expect(lecteursALaMain()).toEqual(LECTEURS_A_LA_MAIN.map((e) => e.fichier).sort());
+  });
+
+  /**
+   * **CHAQUE EXCEPTION PORTE UNE RAISON, ET LA RAISON EST VRAIE.** Trois
+   * propriétés, et la troisième est celle qu'on oublie : une exception qui
+   * nomme un fichier **déjà converti** survit à son objet et devient un
+   * mensonge silencieux (R35, A224 lot 5).
+   */
+  it("aucune raison n’est vide, et aucune ne nomme un fichier converti", () => {
+    for (const { fichier, raison } of LECTEURS_A_LA_MAIN) {
+      expect(raison.length).toBeGreaterThan(20);
+      expect(lecteursALaMain()).toContain(fichier);
+    }
+  });
+
+  /**
+   * **ET LES NEUF CONVERTIES ONT QUITTÉ LA LISTE.** *Une liste qui ne dit pas ce
+   * qui vient d'en sortir ne prouve pas qu'on en est sorti* — la même assertion
+   * que pour « Mes données », appliquée au lot de D297.
+   */
+  it("les neuf converties ont quitté la liste", () => {
+    const converties = [
+      "components/booking/booking-tracker/booking-tracker.api.ts",
+      "components/carrier/deal/deal.api.ts",
+      "components/dashboard/messages/ConversationThread.tsx",
+      "components/dashboard/sections/FinancesSection.tsx",
+      "components/rating/rating.api.ts",
+      "components/trips/list/MyTripsList.tsx",
+      "services/account.api.ts",
+      "services/booking.api.ts",
+      "services/passkeys.api.ts",
+    ];
+    expect(converties).toHaveLength(9);
+    for (const fichier of converties) expect(lecteursALaMain()).not.toContain(fichier);
   });
 
   /**

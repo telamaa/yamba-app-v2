@@ -40,6 +40,7 @@ import {
 } from "@/lib/messaging/fil";
 import type { ChatMessage } from "./messaging.types";
 
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 function dayLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
 }
@@ -217,8 +218,10 @@ export default function ConversationThread({
     } catch (err) {
       // ANO-WEB-45 (recette 5.15) : le refus métier porte un `details.code` (A146) ; c'est lui qu'on traduit —
       // jamais le `message` anglais de l'API, qui s'affichait tel quel sous la saisie.
-      const details = (err as { response?: { data?: { details?: { code?: string } } } })?.response?.data?.details;
-      setError(details?.code === "DELIVERY_CODE_IN_MESSAGE" ? t("errors.deliveryCode") : details?.code === "CONVERSATION_READ_ONLY" ? t("closed.generic") : t("sendFailed"));
+      // R30.6 (D297) — le déballage était écrit ici, donc aveugle au `code` que la
+      // dette D-5 recopie au premier niveau. Le lecteur partagé lit les deux.
+      const code = lireLeCodeDErreur(err);
+      setError(code === "DELIVERY_CODE_IN_MESSAGE" ? t("errors.deliveryCode") : code === "CONVERSATION_READ_ONLY" ? t("closed.generic") : t("sendFailed"));
     }
   }
 

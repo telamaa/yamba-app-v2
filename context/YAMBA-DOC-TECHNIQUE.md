@@ -48119,3 +48119,133 @@ tous les deux, sur la fiche visée.
 | fiches | **+5** → user-ui **1 291 → 1 296** (82 suites) |
 | contre-essais | **8**, dont **un attendu vert** (l'arbitrage complet) |
 | mes injections corrigées | **2** |
+
+# D297 — Un seul lecteur de refus : dix-huit deviennent neuf (R30.6) — 12/12/2026
+
+**Branche** `fix/r30-6-un-seul-lecteur-de-refus` · **décision gravée AVANT le code** · **zéro ligne
+de serveur, zéro contrat, zéro règle métier.**
+
+## « Dix-huit lecteurs à la main » décrit une FORME, pas un tort
+
+Recompté : **26 accès dans 18 fichiers**. Classés un par un :
+
+| famille | combien | ce qu'on en fait |
+|---|---|---|
+| déballent eux-mêmes `(e as { response?: { data?: { details?: { code?: string } } } })` | **9** | **convertis** |
+| lisent `.code` sur un objet **déjà typé** et branchent sur `details.type` | **7** | **gardés**, raison écrite |
+| la couche axios elle-même (`lib/api-client.ts`), qui lit **les deux** places | **1** | **gardée** : elle vit SOUS le lecteur partagé |
+| **faux positif** | **1** | nommé comme tel dans le recensement |
+
+> *Une conversion partielle installerait deux conventions au lieu d'une — mais convertir dix-huit
+> choses qui n'en sont pas une seule installerait dix-huit occasions de se tromper.*
+
+### Le faux positif, et il est instructif
+
+```ts
+// lib/auth/auth-error-codes.ts
+export function otpCodeMessage(fr: boolean, details: Extract<AuthErrorDetails, { type: "otp" }>) {
+  switch (details.code) { … }      // ← son PROPRE paramètre typé
+}
+```
+
+Ce n'est pas un lecteur de refus d'API : c'est une fonction qui **reçoit** un détail déjà lu. Le
+recensement cherchait `/details\s*\??\s*\.\s*code/` — **la forme**.
+
+> *On vise un usage, jamais une orthographe* — et la règle s'applique au balayage **qui compte la
+> dette** : il nommait un innocent, donc il **surestimait le remboursement**.
+
+## Le défaut n'était pas celui que j'attendais
+
+L'hypothèse : la dette **D-5** existe parce que *« plusieurs middlewares écrivaient leur réponse
+eux-mêmes, avec le code en tête »*, donc un lecteur qui n'inspecte que `details` serait aveugle à
+ceux-là.
+
+**Balayé** dans la passerelle et les middlewares : **zéro** réponse écrite à la main porte un `code`
+sans `details` (les deux seules en portent les deux). Le tort n'est donc **pas un défaut vivant** :
+c'est une **convention qui dépend d'un détail d'implémentation du serveur**, et qui devient fausse au
+premier middleware qui écrira sa réponse autrement.
+
+> *Une dette qui n'a pas encore coûté se rembourse quand même — mais on écrit qu'elle n'a pas encore
+> coûté, sinon la correction se vend plus cher qu'elle ne vaut.*
+
+## La frontière du harnais décide de ce qu'on PROUVE
+
+```
+import('@/services/booking.api')        → ok
+import('@/components/favorites/FavoriteButton') → ÉCHEC : « Must use import to load ES Module »
+```
+
+Les **six couches `*.api.ts` se chargent** dans le harnais du site. Mieux : un faux axios les pilote.
+
+```ts
+const appel = jest.fn();
+jest.mock("@/lib/api-client", () => ({ __esModule: true, default: { get: appel, post: appel, … } }));
+appel.mockRejectedValueOnce({ response: { status: 409, data: { code: "CODE_REGENERATION_LIMIT" } } });
+// ← le code au SEUL premier niveau : avant la conversion, la couche rendait « VALIDATION »
+```
+
+**C'est la démonstration du lot** : le refus ci-dessus — code au seul premier niveau, pas de
+`details` — donne maintenant le code métier. Cinq couches sont éprouvées ainsi ; `services/booking.api.ts`
+ne l'est pas, et **la raison est mesurée** (voir plus bas).
+
+## La propriété qui rend la conversion sûre sans rendu
+
+`lireLeCodeDErreur` rend `details.code` quand il existe, **sinon** le `code` de premier niveau :
+c'est un **surensemble** de ce que chaque site lisait. Tout appelant qui obtenait une valeur obtient
+la même ; ceux qui n'obtenaient rien peuvent désormais obtenir quelque chose.
+
+> *Une conversion dont on peut énoncer la propriété d'inclusion ne demande pas d'essayer tous ses
+> appelants.*
+
+Et le **détail** garde son propre lecteur : `detailDuRefus(err, "activeDeals")` ne lit **que**
+`details`, parce que seul le `code` est recopié à la racine — *chercher `activeDeals` à la racine
+donnerait à croire que le serveur l'y écrit.*
+
+## Le find du lot : le programme des fiches ne voyait pas les mêmes déclarations que l'application
+
+```
+Found 81 errors in 7 files.
+  error TS2353: 'requireAuth' does not exist in type 'AxiosRequestConfig<any>'
+```
+
+Cause : le dépôt ajoute `requireAuth` à axios par **augmentation de module**
+(`src/types/axios.d.ts`), et `tsconfig.spec.json` n'incluait que `jest.config.ts` et les `*.spec.ts`.
+Tant qu'aucune fiche ne tirait `lib/api-client.ts`, personne ne s'en apercevait. **Ma nouvelle fiche
+est la première à importer une couche API** — donc la première à faire entrer `api-client.ts` dans
+le programme des fiches.
+
+```jsonc
+"include": ["jest.config.ts", "src/types/axios.d.ts", "src/**/*.spec.ts", "src/**/*.spec.tsx"]
+```
+
+> *Un programme de vérification qui ne voit pas les mêmes déclarations que l'application ne vérifie
+> pas la même chose qu'elle.* C'est le frère du défaut d'A224 (« les nouvelles fiches n'étaient pas
+> typecheckées ») : là c'était le TARGET qui manquait, ici ce sont les **déclarations**.
+
+## Et mon test d'isolement n'isolait pas
+
+Pour savoir si ces 81 erreurs venaient de mes changements, j'ai fait :
+
+```sh
+git stash push -- apps/user-ui/src    # → 81 erreurs encore là
+```
+
+et j'en ai conclu « elles préexistent ». **Faux** : `git stash push -- <chemin>` **ne déplace pas
+les fichiers non suivis**, et ma nouvelle fiche était non suivie. Elle est restée, donc les erreurs
+aussi.
+
+> **Sixième instrument faux de la journée, et le plus coûteux** : les cinq autres rendaient un
+> verdict douteux, celui-là m'a fait énoncer une conclusion **fausse**. *Un test d'isolement se
+> vérifie d'abord sur sa capacité à isoler.*
+
+## Chiffres
+
+| | |
+|---|---|
+| fichiers convertis | **9** (6 couches API + 3 composants) |
+| recensement | **18 → 9**, chacun avec sa raison vérifiée |
+| fiches | **+43** → user-ui **1 291 → 1 334** (82 → **83** suites) |
+| dont `un-seul-lecteur-de-refus.spec.ts` | **36** |
+| contre-essais | **13**, dont **un attendu vert** |
+| défaut de harnais trouvé | **1** (`tsconfig.spec.json`, 81 erreurs invisibles jusqu'ici) |
+| lignes de serveur | **0** · contrats : **0** · règles métier : **0** |

@@ -5,13 +5,19 @@
  * `verifySudo` l'ouvre ; un geste sensible sans fenêtre répond 403 `SUDO_REQUIRED`.
  */
 import apiClient from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 
 export type SudoStatus = { active: boolean; expiresAt: string | null };
 export type MemberSession = { jti: string; createdAt: string; lastActivityAt: string; rememberMe: boolean; device: string; ip: string | null; current: boolean };
 
+/**
+ * **R30.6 (D297)** — le statut reste lu ici (il n'est pas dans le corps), le
+ * CODE passe par le lecteur partagé : *lire une seule des deux places où le
+ * serveur écrit le code, c'est dépendre d'un détail d'implémentation.*
+ */
 export function isSudoRequired(e: unknown): boolean {
-  const r = (e as { response?: { status?: number; data?: { details?: { code?: string } } } })?.response;
-  return r?.status === 403 && r.data?.details?.code === "SUDO_REQUIRED";
+  const status = (e as { response?: { status?: number } })?.response?.status;
+  return status === 403 && lireLeCodeDErreur(e) === "SUDO_REQUIRED";
 }
 /**
  * **`apiMessage` A ÉTÉ SUPPRIMÉE** (même motif que `getApiErrorMessage` dans

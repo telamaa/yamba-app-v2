@@ -15,6 +15,7 @@
  */
 
 import apiClient from "@/lib/api-client";
+import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import type {
   AcceptPayload,
   ConfirmPickupApiPayload,
@@ -80,7 +81,10 @@ function toDealApiError(e: unknown): DealApiError {
   };
   const status = err.response?.status ?? 0;
   const details = err.response?.data?.details ?? {};
-  const detailCode = details.code;
+  // R30.6 (D297) — le code vient du lecteur partagé : il lit `details.code` ET le
+  // `code` de premier niveau que la dette D-5 y recopie. *Lire une seule des deux,
+  // c'est dépendre d'un détail d'implémentation du serveur.*
+  const detailCode = lireLeCodeDErreur(e);
   const code: DealApiErrorCode =
     typeof detailCode === "string" && (KNOWN_CODES as readonly string[]).includes(detailCode)
       ? (detailCode as DealApiErrorCode)
