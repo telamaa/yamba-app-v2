@@ -2865,6 +2865,26 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 >
 > **Site : 92 → 75** littéraux, dans **48 → 44** fichiers. **Aucune règle métier touchée.**
 
+- R38.8 🔵 **LA FICHE DE TRAJET ÉTAIT DÉJÀ FAITE — ET LE LOT DEVIENT LA CLÔTURE DE LA DETTE (D311).**
+  `components/trips/detail` porte **7** littéraux, **tous des pastilles**. Et la **fiche publique
+  d'un trajet**, mesurée dans Chrome : **1** texte sous 12 px (« BETA ») et **0** élément sous AA,
+  pire rapport **4,52:1**, aux deux largeurs. *Un lot dont la mesure dit « rien à faire » n'est pas
+  un lot vide : c'est un lot qui a vérifié.*
+> **LE VRAI ÉTAT DE LA DETTE, BALAYÉ SUR TOUT LE SITE** : sur les **75** littéraux restants,
+> **72 pastilles**, **2 exceptions nommées** (le libellé d'étape du `DealStepper`, mesuré par D302 ;
+> « BETA », nommé par D298) et **UN seul texte à lire** — l'indice de débordement `+{overflow}` de la
+> carte de recherche. *Une dette de 513 littéraux s'éteint quand il ne reste que ce qu'on a nommé.*
+>
+> **ET D301 AVAIT DÉJÀ ÉCRIT LE SORT DE CET INDICE** : « un indice à 12 px ne coûte rien ; une
+> exception de plus coûte une ligne à maintenir, pour toujours ». Il est remonté, et l'excuse qui le
+> portait dans la fiche de la recherche **disparaît**. *On applique la doctrine qu'on a écrite,
+> plutôt que de la citer.*
+>
+> **ET LA FICHE CHANGE DE FORME** : une carte gelée par fichier était l'outil d'une dette **qui
+> décroît**. La garde devient une propriété **site entier** — *tout littéral sous 12 px est une
+> pastille au-dessus de son plancher, ou l'une des DEUX exceptions nommées.* **Une garde qui tient en
+> une phrase survit à ses auteurs.**
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
