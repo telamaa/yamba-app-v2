@@ -1763,7 +1763,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > qu'on a écrits, et c'est là qu'elle sert : celui-ci était écrit depuis WEB-ACC-9 et plus personne
 > ne l'avait fait.*
 
-- R34.1 ✅ **LIVRÉ et VU (D290)** — **Toucher un corridor n'a plus aucun effet sur la recherche, et c'est vrai
+- R34.1 ✅ **LIVRÉ et VU (D290, #644)** — **Toucher un corridor n'a plus aucun effet sur la recherche, et c'est vrai
   des DEUX pages d'accueil.** Mesuré dans Chrome, à 390 et à 1440 px : la page écrit bien un
   brouillon, puis la page de résultats arrive **avec ses deux champs vides**.
   **La cause est une clé qui ne se ressemble plus des deux côtés :**
@@ -1778,7 +1778,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   jamais appliquée**, et comme il n'a qu'UN appelant, rien ne l'a dit. *Un cloisonnement ajouté au
   lecteur et pas à l'écrivain ne cloisonne rien : il perd la donnée.*
 
-- R34.2 ✅ **LIVRÉ (D290)** — **Un balayage des écrivains EXISTE, et sa granularité est le FICHIER :
+- R34.2 ✅ **LIVRÉ (D290, #644)** — **Un balayage des écrivains EXISTE, et sa granularité est le FICHIER :
   c'est pour cela qu'il ne pouvait pas voir ce défaut.**
 
 > ⚠️ **MON INSTRUCTION DE CE POINT ÉTAIT FAUSSE, et je la corrige ici.** J'avais écrit *« la fiche
@@ -1824,7 +1824,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | Web | ✅ **VU dans Chrome, sur les DEUX pages d'accueil** : « Nantes → Paris » remplit les deux champs, et une seule clé en session (`u:anonyme:yamba:form:trip-search`) |
 > | iOS / Android | ➖ hors sujet : le brouillon de recherche du téléphone a sa propre mémoire de processus |
 > | Backend | ✅ rien à faire |
-> | PR | 🟡 **ouverte** |
+> | PR | 🟡 **#644 ouverte** |
 > | Tests | ✅ 5 fiches + 8 contre-essais · typecheck 11/11 |
 > | Reste à faire | ➖ **rien** : c'est le premier point de la session dont la recette est jouée le jour même |
 >
