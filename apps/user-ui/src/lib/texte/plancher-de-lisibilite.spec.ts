@@ -210,7 +210,7 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/saved-routes/SavedRouteCard.tsx": 2,
   "components/search/TransportModeTabs.tsx": 1,
   "components/search/TripResultCard.tsx": 9,
-  "components/search/TripResultCardMobile.tsx": 5,
+  "components/search/TripResultCardMobile.tsx": 4,
   "components/shared/StatusStepper.tsx": 1,
   "components/trips/create/DocumentUpload.tsx": 2,
   "components/trips/create/TripDocumentsManager.tsx": 2,
@@ -226,7 +226,7 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 75;
+const TOTAL_AU_12_12 = 74;
 const NOMBRE_DE_FICHIERS_AU_12_12 = 44;
 
 describe("la dette des petits textes ne peut que décroître", () => {
@@ -284,7 +284,7 @@ describe("la dette des petits textes ne peut que décroître", () => {
   it("la recherche ne garde que des pastilles", () => {
     const RESTANT: Readonly<Record<string, number>> = {
       "components/search/TripResultCard.tsx": 9,
-      "components/search/TripResultCardMobile.tsx": 5,
+      "components/search/TripResultCardMobile.tsx": 4,
       "components/search/TransportModeTabs.tsx": 1,
     };
     const mesure = mesuree();
@@ -292,15 +292,16 @@ describe("la dette des petits textes ne peut que décroître", () => {
       Object.entries(mesure).filter(([f]) => f.startsWith("components/search/"))
     );
     expect(recherche).toEqual(RESTANT);
-    // Et chacun de ces restants porte la forme d'une puce, ou est l'indice de
-    // débordement nommé par D299 1C.
+    // **ET CHACUN DE CES RESTANTS EST UNE PUCE — L'EXCUSE DE L'INDICE A DISPARU**
+    // (R38.8, D311). D299 1C excusait l'indice « +2 » ; D301 avait écrit son sort
+    // (« un indice à 12 px ne coûte rien ; une exception de plus coûte une ligne à
+    // maintenir, pour toujours »), et R38.8 l'a remonté. *On applique la doctrine
+    // qu'on a écrite, plutôt que de la citer.*
     // R38 / D301 — le critère est IMPORTÉ, plus recopié ici : *deux copies d'un
     // critère finissent par classer deux choses différentes.*
     for (const fichier of Object.keys(RESTANT)) {
       for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
-        const puce =
-          estUnePastille({ classes, condition }) ||
-          classes.includes("px-1 text-[10px] font-semibold"); // l'indice « +2 », D299 1C
+        const puce = estUnePastille({ classes, condition });
         expect({ fichier, classes: classes.slice(0, 70), puce }).toEqual({
           fichier,
           classes: classes.slice(0, 70),
@@ -765,6 +766,62 @@ describe("la dette des petits textes ne peut que décroître", () => {
       expect(net).toContain("CLASSE_DU_TITRE_DE_SECTION");
       // et le motif n'est plus écrit à la main, en `font-semibold` ou autrement
       expect(net).not.toMatch(/text-\[11px\][^"`]*uppercase tracking-wider/);
+    }
+  });
+
+  /**
+   * **R38.8 / D311 — LA DETTE EST ÉTEINTE, ET VOICI LA PHRASE QUI LA GARDE.**
+   *
+   * *Tout littéral sous 12 px du site est une PASTILLE au-dessus de son propre
+   * plancher, ou l'une des DEUX exceptions nommées.*
+   *
+   * 513 littéraux au départ (D298), **74** à l'arrivée : **72 pastilles**, le
+   * libellé d'étape du `DealStepper` (exception **mesurée** par D302 — cinq étapes
+   * sur 328 px) et « BETA » (nommée par D298). Plus une seule liste par surface à
+   * tenir, plus une seule excuse par motif : *une carte gelée par fichier était
+   * l'outil d'une dette QUI DÉCROÎT ; une dette éteinte se garde par une
+   * propriété.*
+   *
+   * Les cartes et les listes de surfaces restent au-dessus — elles racontent
+   * comment on y est arrivé, et elles rougiraient d'abord. Mais c'est cette fiche
+   * qui tient le site : *une garde qui tient en une phrase survit à ses auteurs.*
+   */
+  it("tout petit texte du site est une pastille, ou l’une des DEUX exceptions nommées", () => {
+    const EXCEPTIONS_NOMMEES: Record<string, string> = {
+      "components/carrier/deal/shared/DealStepper.tsx":
+        "le libellé d'étape en variante compacte : cinq étapes sur les 328 px d'une carte, « Versement » débordait 56 px — mesuré (D302)",
+      "components/layout/header/HeaderLogo.tsx":
+        "« BETA » : une pastille de marque sur le logotype, au plancher des pastilles depuis D298",
+    };
+    const fautifs: string[] = [];
+    let vus = 0;
+    for (const fichier of sources()) {
+      // **DÉPOUILLÉ DES COMMENTAIRES**, comme la carte : *un littéral écrit dans un
+      // commentaire n'est pas un texte à 11 px* (R38.6). Trois documentations de
+      // cette série CITENT les tailles qu'elles corrigent.
+      for (const { px, classes, condition } of litterauxSousLePlancher(sansCommentaires(lire(fichier)))) {
+        vus += 1;
+        if (estUnePastille({ classes, condition })) {
+          if (px < PLANCHER_DES_PASTILLES_PX) {
+            fautifs.push(`${fichier} · puce à ${px}px, sous le plancher des pastilles`);
+          }
+          continue;
+        }
+        if (fichier in EXCEPTIONS_NOMMEES) continue;
+        fautifs.push(`${fichier} · ${px}px · ${classes.slice(0, 60)}`);
+      }
+    }
+    expect(fautifs).toEqual([]);
+    // *Toute fiche qui compte doit prouver qu'elle a compté.*
+    expect(vus).toBe(TOTAL_AU_12_12);
+    // *Une exception qui survit à son objet devient un mensonge* (A224 lot 5) :
+    // chacune doit encore porter un texte à lire, et dire pourquoi.
+    for (const [fichier, raison] of Object.entries(EXCEPTIONS_NOMMEES)) {
+      const aLire = litterauxSousLePlancher(sansCommentaires(lire(fichier))).filter(
+        (l) => !estUnePastille(l)
+      );
+      expect({ fichier, aLire: aLire.length }).toEqual({ fichier, aLire: 1 });
+      expect(raison.length).toBeGreaterThan(40);
     }
   });
 

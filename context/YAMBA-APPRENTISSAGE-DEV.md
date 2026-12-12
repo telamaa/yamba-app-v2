@@ -48145,3 +48145,96 @@ chose* ; ici elle ne faisait rien tenir, elle rapetissait.
 - **D298** pour le plancher, **D302** pour l'exception mesurée qui sert de contre-exemple ici,
   **D305** pour le domicile de l'en-tête et l'exception datée.
 - **D304** pour la dette des demi-unités, dont ce lot entame le remboursement.
+
+---
+
+# Chapitre R38.8 / D311 — Quand la mesure dit « rien à faire », et comment une garde change de forme
+
+> Lot : la clôture du plancher · 13/12/2026 · `fix/r38-8-la-fiche-de-trajet`
+
+## 1. Un lot qui vérifie est un lot
+
+La surface demandée (`trips/detail`) était déjà au plancher : 7 littéraux, 7 pastilles. J'aurais pu
+l'annoncer en citant R38.1. Je l'ai **mesurée** — dans le code et dans Chrome, sur les deux axes :
+
+```
+#### @390 fiche de trajet (temoin VU) -> 48 textes · sous 12 : 1 · sous AA : 0 · pire 4.52:1
+```
+
+> *Un lot dont la mesure dit « rien à faire » n'est pas un lot vide : c'est un lot qui a vérifié.* Et
+> c'est précisément ce que le **🔵** du backlog de ce dépôt existe pour imposer : un point « fait »
+> que personne n'a vu n'est pas un point fait.
+
+## 2. Reconnaître qu'une dette est éteinte
+
+Le balayage ne dit pas seulement « 75 restants ». Classé, il dit :
+
+```
+72 pastilles · 2 exceptions nommées · 1 texte à lire
+```
+
+**Un seul texte non nommé sur tout un site.** C'est ce chiffre — pas le total — qui dit que la dette
+est finie. *Une dette se mesure par ce qu'elle contient d'inexpliqué, pas par son volume.*
+
+## 3. Une garde change de forme quand la dette change de nature
+
+| | dette qui décroît | dette éteinte |
+|---|---|---|
+| l'outil | **carte gelée par fichier** (D298) : qui en gagne, qui est réglé, combien il reste | **une propriété** : tout littéral est une pastille ou une exception nommée |
+| ce qu'il coûte | un inventaire à tenir à chaque lot | rien |
+| ce qu'il dit | la trajectoire | l'invariant |
+
+```ts
+expect(fautifs).toEqual([]);          // l'invariant
+expect(vus).toBe(TOTAL_AU_12_12);     // et la fiche prouve qu'elle a compté
+```
+
+La carte **reste** : elle raconte la trajectoire et rougit plus précisément. Mais ce n'est plus elle
+qui tient le site.
+
+> *Une garde qui tient en une phrase survit à ses auteurs.*
+
+**Technique transposable** : à la fin d'une campagne de nettoyage, remplacer l'inventaire par
+l'invariant. Un inventaire se périme (D297 : une exception qui survit à son objet devient un
+mensonge) ; un invariant se vérifie.
+
+## 4. Appliquer sa doctrine plutôt que la citer
+
+D301 avait écrit, à propos des indices nus (« +2 ») :
+
+```
+« C'est assumé — un indice à 12 px ne coûte rien ; une exception de plus coûte
+  une ligne à maintenir, pour toujours. »
+```
+
+…et la fiche de la recherche portait pourtant une **excuse** pour cet indice. Les deux coexistaient
+depuis trois lots. Le remonter a coûté une ligne et a **supprimé** l'excuse.
+
+> *Entre une doctrine écrite et une excuse qui la contredit, c'est l'excuse qui gagne par défaut —
+> parce qu'elle est dans le code.*
+
+## 5. Deux pièges d'outillage, repayés le même jour
+
+**(a) Lire la source brute quand la carte dépouille les commentaires.** Ma garde comptait **77** au
+lieu de 74, parce que trois documentations de cette série **citent les tailles qu'elles corrigent**.
+C'est le défaut de D305, rejoué par une fiche neuve.
+
+**(b) Masquer les commentaires sans conserver les offsets.** Mon script de localisation imprimait un
+contexte faux :
+
+```python
+net = re.sub(r"/\*[\s\S]*?\*/", "", s)     # ← supprime : toutes les positions suivantes sont fausses
+net = re.sub(r"/\*[\s\S]*?\*/", lambda m: " " * len(m.group(0)), s)   # ← masque : les offsets tiennent
+```
+
+J'ai écrit cette leçon dans le chapitre D307 et je l'ai rejouée dans un script jetable huit lots plus
+tard. *Un script jetable mérite les mêmes règles qu'un script gardé — parce que c'est lui qui vous
+dit où regarder.*
+
+## Pour aller plus loin
+
+- **D298** pour le plancher et la carte asymétrique, **D299/D301** pour le critère et ses angles
+  morts, **D302** pour la seule exception **mesurée**, **D310** pour la différence entre une
+  exception et une habitude.
+- Ce qui reste nommé après cette clôture : **202 tailles à la demi-unité** (D304), les **sept
+  lecteurs de `details.code`**, et la parité de l'encre du libellé actif entre les deux fronts (D308).

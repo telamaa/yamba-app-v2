@@ -49721,3 +49721,94 @@ c'est le changement visible, nommé à l'avance.
 | fiches | user-ui **1 404 → 1 406** (85 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R38.8 / D311 — La surface demandée était faite : le lot devient la clôture de la dette
+
+> PR **#à venir** · branche `fix/r38-8-la-fiche-de-trajet` · 13/12/2026
+> Registre : **D311** (gravée AVANT le code, `da4e6522`).
+
+## La mesure a dit « rien à faire », et c'est un résultat
+
+`components/trips/detail` porte **7** littéraux sous 12 px, **tous des pastilles** (fonds orange,
+ardoise, bleu, un badge d'angle). Et la **fiche publique d'un trajet** — l'écran où l'Expéditeur
+décide de confier un colis — mesurée dans Chrome :
+
+| écran | textes | sous 12 px | sous AA | pire rapport |
+|---|---|---|---|---|
+| fiche de trajet @390 | 48 | **1** (« BETA ») | **0** | 4,52:1 |
+| fiche de trajet @1440 | 55 | **1** | **0** | 4,52:1 |
+
+> *Un lot dont la mesure dit « rien à faire » n'est pas un lot vide : c'est un lot qui a vérifié.*
+> L'alternative — annoncer « c'est fait » sur la foi d'un lot précédent — est exactement ce que le
+> 🔵 du backlog existe pour empêcher.
+
+## Alors le balayage donne le vrai état de la dette, et il appelle une clôture
+
+Sur les **75** littéraux restants du site :
+
+| | |
+|---|---|
+| pastilles (fond, géométrie, fond conditionnel) | **72** |
+| exceptions **nommées** | **2** — le libellé d'étape du `DealStepper` (mesuré, D302) et « BETA » (D298) |
+| textes à lire, non nommés | **1** — l'indice de débordement `+{overflow}` de la carte de recherche |
+
+> *Une dette de 513 littéraux s'éteint quand il ne reste que ce qu'on a nommé.*
+
+## Et D301 avait déjà écrit le sort de ce dernier indice
+
+```
+« Un indice nu (« +2 », « 01 ») n'a ni fond ni géométrie : le critère le classe
+  « à lire » et le remonte à 12 px. C'est assumé — un indice à 12 px ne coûte
+  rien ; une exception de plus coûte une ligne à maintenir, pour toujours. »
+```
+
+Il est remonté, et **l'excuse qui le portait dans la fiche de la recherche disparaît** (D299 1C
+l'avait inscrite comme motif toléré).
+
+> *On applique la doctrine qu'on a écrite, plutôt que de la citer.*
+
+## Et la fiche change de forme, parce que la dette a changé de nature
+
+Une **carte gelée par fichier** était l'outil d'une dette *qui décroît* : elle dit quel fichier en
+gagne, lequel est déjà réglé, combien il en reste. Pour une dette **éteinte**, elle devient un
+inventaire à tenir. La garde devient donc une **propriété du site entier** :
+
+```ts
+it("tout petit texte du site est une pastille, ou l’une des DEUX exceptions nommées", () => {
+  const EXCEPTIONS_NOMMEES = { "…/DealStepper.tsx": "…mesuré (D302)", "…/HeaderLogo.tsx": "…D298" };
+  // chaque littéral : pastille au-dessus de SON plancher, ou exception nommée
+  expect(fautifs).toEqual([]);
+  expect(vus).toBe(TOTAL_AU_12_12);                 // la fiche prouve qu'elle a compté
+  // et chaque exception porte ENCORE un texte à lire, sinon elle est périmée
+});
+```
+
+Les cartes et les listes de surfaces **restent** au-dessus : elles racontent comment on y est
+arrivé, et elles rougiraient d'abord. Mais c'est cette fiche qui tient le site.
+
+> *Une garde qui tient en une phrase survit à ses auteurs.*
+
+## Deux détails d'outillage, repayés
+
+1. **Ma garde lisait la source brute** là où la carte dépouille les commentaires : elle comptait 77
+   au lieu de 74, parce que **trois documentations de cette série citent les tailles qu'elles
+   corrigent**. Alignée. *Un littéral écrit dans un commentaire n'est pas un texte à 11 px.*
+2. **Mon script de localisation a imprimé le mauvais contexte** : il calculait la ligne sur la source
+   **dépouillée** et affichait l'originale. C'est le piège des offsets, que le chapitre D307 décrit —
+   et je l'ai rejoué dans un script jetable. *Un masquage qui ne conserve pas les offsets fausse
+   toutes les positions calculées ensuite.*
+
+## Chiffres
+
+| | |
+|---|---|
+| la dette du plancher | **513 → 74**, dont **72 pastilles** et **2 exceptions nommées** |
+| textes à lire non nommés | **1 → 0** |
+| excuses retirées des fiches | **1** (l'indice de débordement) |
+| `components/trips/detail` | **7 pastilles**, 0 texte à lire — vérifié, pas supposé |
+| la fiche de trajet, dans Chrome | **1** sous 12 px, **0** sous AA, pire **4,52:1** |
+| fiches | user-ui **1 406 → 1 407** (85 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

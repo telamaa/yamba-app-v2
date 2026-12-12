@@ -2884,6 +2884,19 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > décroît**. La garde devient une propriété **site entier** — *tout littéral sous 12 px est une
 > pastille au-dessus de son plancher, ou l'une des DEUX exceptions nommées.* **Une garde qui tient en
 > une phrase survit à ses auteurs.**
+>
+> **FAIT (PR #à venir)** — l'indice remonté, **l'excuse retirée** de la fiche de la recherche, et la
+> garde de clôture en place. **La dette du plancher : 513 → 74**, dont **72 pastilles** et **2
+> exceptions nommées** ; **zéro** texte à lire non nommé.
+>
+> **MESURÉ DANS CHROME** — fiche publique d'un trajet : **48/55 textes, 1 sous 12 px (« BETA »), 0
+> sous AA, pire 4,52:1**, à 390 comme à 1440 px.
+>
+> **ET DEUX PIÈGES D'OUTILLAGE REPAYÉS LE MÊME JOUR** : ma garde lisait la source **brute** là où la
+> carte dépouille les commentaires (77 au lieu de 74 — *trois documentations de cette série citent
+> les tailles qu'elles corrigent*) ; et mon script de localisation **masquait les commentaires sans
+> conserver les offsets**, donc imprimait un contexte faux. *Un script jetable mérite les mêmes
+> règles qu'un script gardé — parce que c'est lui qui vous dit où regarder.*
 
 ## R19 — Audit et correction des e-mails transactionnels
 

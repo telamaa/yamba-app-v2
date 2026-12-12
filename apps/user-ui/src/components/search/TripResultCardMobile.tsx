@@ -376,7 +376,7 @@ function CategoryPreview({
         </div>
       ))}
       {overflow > 0 && (
-        <span className="px-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+        <span className="px-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
           +{overflow}
         </span>
       )}
