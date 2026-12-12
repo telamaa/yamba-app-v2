@@ -34,7 +34,7 @@ export default function TripStepper({
                 className={[
                   "grid h-7 w-7 place-items-center rounded-full text-[12px] font-medium transition-all",
                   isUpcoming
-                    ? "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
+                    ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                     : "",
                 ].join(" ")}
                 style={
@@ -53,7 +53,7 @@ export default function TripStepper({
                     ? "font-medium text-slate-900 dark:text-white"
                     : isDone
                       ? "text-slate-600 dark:text-slate-400"
-                      : "text-slate-400 dark:text-slate-500",
+                      : "text-slate-500 dark:text-slate-400",
                 ].join(" ")}
               >
                 {label}

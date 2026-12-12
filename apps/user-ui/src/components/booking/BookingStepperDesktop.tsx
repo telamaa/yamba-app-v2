@@ -89,7 +89,7 @@ export default function BookingStepperDesktop({
                     ? "font-medium text-slate-900 dark:text-white"
                     : isDone
                       ? "text-slate-600 dark:text-slate-300"
-                      : "text-slate-400 dark:text-slate-500",
+                      : "text-slate-500 dark:text-slate-400",
                 ].join(" ")}
               >
                 {label}

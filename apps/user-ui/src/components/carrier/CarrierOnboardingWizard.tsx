@@ -431,10 +431,10 @@ export default function CarrierOnboardingWizard() {
               const isDone = i < currentIndex;
               return (
                 <div key={step.key} className="flex flex-1 items-center gap-2">
-                  <div className={["flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors", isDone ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : isActive ? "bg-mango text-slate-900" : "bg-slate-100 text-slate-400 dark:bg-slate-900 dark:text-slate-500"].join(" ")}>
+                  <div className={["flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors", isDone ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : isActive ? "bg-mango text-slate-900" : "bg-slate-100 text-slate-500 dark:bg-slate-900 dark:text-slate-400"].join(" ")}>
                     {isDone ? <Check size={16} /> : <Icon size={16} />}
                   </div>
-                  <span className={["text-sm font-medium", isActive ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-slate-500"].join(" ")}>{step.label}</span>
+                  <span className={["text-sm font-medium", isActive ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"].join(" ")}>{step.label}</span>
                   {i < steps.length - 1 && <div className="mx-2 h-px flex-1 bg-slate-200 dark:bg-slate-800" />}
                 </div>
               );
@@ -469,7 +469,7 @@ export default function CarrierOnboardingWizard() {
               />
               {errors.name
                 ? <FieldError message={errors.name} />
-                : <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{copy.nameHint}</p>}
+                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.nameHint}</p>}
             </div>
 
             {/* Bio */}
@@ -490,7 +490,7 @@ export default function CarrierOnboardingWizard() {
                       : "border-slate-200 focus:border-mango/80 focus:ring-mango/25 dark:border-slate-800 dark:focus:border-mango-focus-dark/70"
                   }`}
                 />
-                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-500 dark:text-amber-400" : "text-slate-400 dark:text-slate-500"].join(" ")}>
+                <span className={["absolute bottom-2.5 right-3 text-xs", profile.bio.length > copy.bioLimit * 0.9 ? "text-red-500 dark:text-red-400" : profile.bio.length > copy.bioLimit * 0.75 ? "text-amber-500 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"].join(" ")}>
                   {profile.bio.length}/{copy.bioLimit}
                 </span>
               </div>
@@ -529,7 +529,7 @@ export default function CarrierOnboardingWizard() {
               </div>
               {errors.address
                 ? <FieldError message={errors.address} />
-                : <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{copy.addressHint}</p>}
+                : <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.addressHint}</p>}
             </div>
 
             {/* Phone */}
@@ -576,7 +576,7 @@ export default function CarrierOnboardingWizard() {
               </button>
             </div>
 
-            <p className="text-xs text-slate-400 dark:text-slate-500">{copy.stripeSkipHint}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{copy.stripeSkipHint}</p>
 
             <div className="flex items-center justify-between gap-3 pt-4">
               <button type="button" onClick={() => setCurrentStep("profile")} className="inline-flex h-12 items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">

@@ -41,7 +41,7 @@ export default function DealParcelPhotos({ photos, shipperFirstName }: Props) {
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t("photos.title", { shipperFirstName })}
         </div>
-        <div className="hidden text-xs text-slate-400 dark:text-slate-500 md:block">
+        <div className="hidden text-xs text-slate-500 dark:text-slate-400 md:block">
           {t("photos.subtitle")}
         </div>
       </div>

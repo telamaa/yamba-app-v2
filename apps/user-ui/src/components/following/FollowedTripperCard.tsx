@@ -167,7 +167,7 @@ export default function FollowedTripperCard({ item }: Props) {
             <span className="truncate">
               <VilleEtPays ville={trip.originCity} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
             </span>
-            <ArrowRight size={11} className="shrink-0 text-slate-400" />
+            <ArrowRight size={11} className="shrink-0 text-slate-500 dark:text-slate-400" />
             <span className="truncate">
               <VilleEtPays ville={trip.destinationCity} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
             </span>

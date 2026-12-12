@@ -136,7 +136,7 @@ export default function BookingParcelChecklist({
                   compact ? "text-[12px]" : "text-[13px] sm:text-[14px]"
                 } ${
                   isChecked
-                    ? "text-slate-400 line-through dark:text-slate-600"
+                    ? "text-slate-600 line-through dark:text-slate-400"
                     : "text-slate-700 dark:text-slate-300"
                 }`}
               >

@@ -127,7 +127,7 @@ export default function PayoutCountdownCard({ booking, compact = false }: Props)
                 ? "font-semibold text-emerald-700 dark:text-emerald-400"
                 : "active" in step && step.active
                   ? "font-semibold text-slate-900 dark:text-white"
-                  : "text-slate-400 dark:text-slate-500"
+                  : "text-slate-500 dark:text-slate-400"
             }`}
           >
             {step.label}

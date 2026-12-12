@@ -36,7 +36,7 @@ export default function ConversationsList({
   if (items.length === 0) {
     return (
       <div className="p-6 text-center">
-        <MessageSquare size={22} className="mx-auto text-slate-300 dark:text-slate-600" />
+        <MessageSquare size={22} className="mx-auto text-slate-600 dark:text-slate-300" />
         <p className="mt-2 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{t("list.emptyTitle")}</p>
         <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">{t("list.emptyBody")}</p>
       </div>
@@ -61,7 +61,7 @@ export default function ConversationsList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-[13.5px] font-semibold text-slate-900 dark:text-white">{c.counterpart.firstName}</p>
-                  {c.lastMessage && <span className="shrink-0 text-xs text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
+                  {c.lastMessage && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
                 </div>
                 <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
                   {c.corridor.originCity} → {c.corridor.destinationCity}
@@ -72,7 +72,7 @@ export default function ConversationsList({
                     {c.lastMessage.body}
                   </p>
                 ) : (
-                  <p className="mt-0.5 truncate text-[12.5px] italic text-slate-400">{t("list.noMessage")}</p>
+                  <p className="mt-0.5 truncate text-[12.5px] italic text-slate-500 dark:text-slate-400">{t("list.noMessage")}</p>
                 )}
                 {c.nextMeetup && (
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">

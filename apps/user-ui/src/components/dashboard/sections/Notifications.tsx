@@ -174,7 +174,7 @@ export default function Notifications({ copy }: { copy: DashboardCopy }) {
                   {href && (
                     <ChevronRight
                       size={16}
-                      className="mt-2 shrink-0 text-slate-300 dark:text-slate-600"
+                      className="mt-2 shrink-0 text-slate-600 dark:text-slate-300"
                       aria-hidden
                     />
                   )}

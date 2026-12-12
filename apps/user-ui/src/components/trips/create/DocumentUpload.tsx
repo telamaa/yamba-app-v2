@@ -227,11 +227,11 @@ export default function DocumentUpload({
             </>
           ) : (
             <>
-              <Upload size={16} className="text-slate-400" />
+              <Upload size={16} className="text-slate-500 dark:text-slate-400" />
               <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
                 {hint}
               </p>
-              <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 PDF, JPG, PNG, HEIC · 5 Mo max
               </p>
             </>
@@ -284,7 +284,7 @@ export default function DocumentUpload({
                     </>
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-slate-100 dark:bg-slate-800">
-                      <Icon size={14} className="text-slate-400" />
+                      <Icon size={14} className="text-slate-500 dark:text-slate-400" />
                     </div>
                   )}
                 </button>
@@ -305,7 +305,7 @@ export default function DocumentUpload({
                       <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {formatSize(doc.size)}
                   </p>
                 </button>
@@ -316,7 +316,7 @@ export default function DocumentUpload({
                     e.stopPropagation();
                     handleRemove(doc);
                   }}
-                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
+                  className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10"
                   aria-label="Remove"
                 >
                   <X size={12} />
@@ -327,7 +327,7 @@ export default function DocumentUpload({
         </div>
       )}
 
-      <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
+      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
         Un billet vérifié augmente votre fiabilité de 40%.
       </p>
 

@@ -78,7 +78,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
                       ? "bg-emerald-500 text-white dark:bg-emerald-600"
                       : isActive
                         ? "bg-mango text-slate-950"
-                        : "border border-slate-300 bg-white text-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-500"
+                        : "border border-slate-300 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400"
                   }`}
                   aria-current={isActive ? "step" : undefined}
                 >
@@ -111,7 +111,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
                   {step.label}
                 </div>
                 {step.sublabel && (
-                  <div className="mt-0.5 hidden text-xs text-slate-400 md:block dark:text-slate-500">
+                  <div className="mt-0.5 hidden text-xs text-slate-500 md:block dark:text-slate-400">
                     {step.sublabel}
                   </div>
                 )}

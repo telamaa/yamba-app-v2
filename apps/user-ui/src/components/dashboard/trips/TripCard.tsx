@@ -96,7 +96,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
             <span className="truncate">
               {trip.originCity}
               {trip.originDetail ? " (" + trip.originDetail + ")" : ""}
-              <span className="mx-1 font-normal text-slate-400">→</span>
+              <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
               {trip.destinationCity}
               {trip.destinationDetail
                 ? " (" + trip.destinationDetail + ")"
@@ -154,7 +154,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
         <ChevronRight
           size={16}
           className={
-            "flex-shrink-0 text-slate-300 transition-transform dark:text-slate-600 " +
+            "flex-shrink-0 text-slate-600 transition-transform dark:text-slate-300 " +
             (open ? "rotate-90" : "")
           }
         />
@@ -241,7 +241,7 @@ export function TripHistoryRow({
       }}
       className="mb-1.5 flex items-center gap-3 rounded-lg bg-white px-4 py-3 opacity-70 transition-opacity hover:opacity-100 dark:bg-slate-950"
     >
-      <div className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500">
+      <div className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
         <Check size={15} strokeWidth={3} />
       </div>
       <div className="min-w-0 flex-1">

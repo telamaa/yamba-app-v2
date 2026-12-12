@@ -309,7 +309,7 @@ export default function ConversationThread({
         {grouped.length === 0 && <p className="py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">{t("empty")}</p>}
         {grouped.map((group) => (
           <div key={group.day}>
-            <p className="mb-2 text-center text-xs uppercase tracking-wide text-slate-400">{group.day}</p>
+            <p className="mb-2 text-center text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{group.day}</p>
             <div className="space-y-2">
               {group.items.map((m) => {
                 if (m.kind !== "TEXT") {
@@ -380,7 +380,7 @@ export default function ConversationThread({
                         onClick={() => setReporting(m)}
                         aria-label={t("report.action")}
                         title={t("report.action")}
-                        className="rounded-md p-1 text-slate-400 opacity-60 hover:bg-slate-100 hover:text-slate-600 group-hover:opacity-100 dark:hover:bg-slate-800"
+                        className="rounded-md p-1 text-slate-500 dark:text-slate-400 opacity-60 hover:bg-slate-100 hover:text-slate-600 group-hover:opacity-100 dark:hover:bg-slate-800"
                       >
                         <Flag size={12} />
                       </button>
@@ -464,7 +464,7 @@ export default function ConversationThread({
               <Send size={16} />
             </button>
           </form>
-          <p className="mt-1.5 text-xs text-slate-400">{t("codeWarning")}</p>
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t("codeWarning")}</p>
         </div>
       ) : (
         <div className="border-t border-slate-200 p-3 text-center text-[12.5px] text-slate-500 dark:border-slate-800 dark:text-slate-400">

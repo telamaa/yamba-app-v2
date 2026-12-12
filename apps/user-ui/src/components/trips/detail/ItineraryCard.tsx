@@ -144,7 +144,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
       {/* Header : Date à gauche, badges Vol direct + Réf. vol à droite */}
       <div className="mb-0.5 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 pt-1 text-sm">
-          <Calendar size={14} className="text-slate-400" />
+          <Calendar size={14} className="text-slate-500 dark:text-slate-400" />
           <span className="font-semibold text-slate-900 dark:text-white">{dateLabel}</span>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -196,7 +196,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
               <div className="text-base font-bold leading-tight text-slate-900 dark:text-white">
                 {trip.origin.city}
                 {trip.origin.cityCode && (
-                  <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">
+                  <span className="ml-1 text-sm font-normal text-slate-500 dark:text-slate-400">
               {trip.origin.cityCode}
             </span>
                 )}
@@ -212,7 +212,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
               <div className="text-base font-bold leading-tight text-slate-900 dark:text-white">
                 {trip.destination.city}
                 {trip.destination.cityCode && (
-                  <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">
+                  <span className="ml-1 text-sm font-normal text-slate-500 dark:text-slate-400">
               {trip.destination.cityCode}
             </span>
                 )}
@@ -289,7 +289,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                     >
                       {point.label}
                       {point.cityCode && (
-                        <span className="ml-1 text-sm font-normal text-slate-400 dark:text-slate-500">
+                        <span className="ml-1 text-sm font-normal text-slate-500 dark:text-slate-400">
                     {point.cityCode}
                   </span>
                       )}
@@ -370,12 +370,12 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                 <span className="font-semibold text-slate-900 dark:text-white">
                   {formatRating(trip.tripper.carrier!.ratingsAvg, intlTagFor(locale))}
                 </span>
-                <span className="text-slate-400 dark:text-slate-500">
+                <span className="text-slate-500 dark:text-slate-400">
                   · {t("reviewsCount", { count: trip.tripper.carrier!.ratingsCount })}
                 </span>
               </span>
             ) : (
-              <span className="text-xs text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 {t("newTripper")}
               </span>
             )}
@@ -402,13 +402,13 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
           </div>
         </div>
 
-        <ChevronRight size={16} className="shrink-0 text-slate-400" />
+        <ChevronRight size={16} className="shrink-0 text-slate-500 dark:text-slate-400" />
       </Link>
 
       {/* Note du voyageur */}
       {trip.notes && trip.notes.trim().length > 0 && (
         <div className="mt-4 flex items-start gap-2">
-          <Info size={13} className="mt-0.5 shrink-0 text-slate-400" />
+          <Info size={13} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" />
           <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">{trip.notes}</p>
         </div>
       )}
@@ -434,7 +434,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
           <button
             type="button"
             disabled
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500"
+            className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
           >
             <MessageCircle size={14} />
             {t("chatWith", { firstName: trip.tripper.firstName })}

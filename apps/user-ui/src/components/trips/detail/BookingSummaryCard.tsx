@@ -146,13 +146,13 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
       {/* Trust strip */}
       <div className="space-y-2 border-t border-slate-100 px-5 py-3 dark:border-slate-800">
         <div className="flex items-start gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
-          <Lock size={11} className="mt-0.5 shrink-0 text-slate-400" />
+          <Lock size={11} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" />
           <span>
             {t("booking.trust.noCharge", { firstName: trip.tripper.firstName })}
           </span>
         </div>
         <div className="flex items-start gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
-          <Shield size={11} className="mt-0.5 shrink-0 text-slate-400" />
+          <Shield size={11} className="mt-0.5 shrink-0 text-slate-500 dark:text-slate-400" />
           <span>{t("booking.trust.protection")}</span>
         </div>
         {co2Saved != null && co2Saved > 0 && (

@@ -36,7 +36,7 @@ export default function RatingComment({
     " " +
     (isWarning
       ? "font-medium text-amber-700 dark:text-amber-400"
-      : "text-slate-400 dark:text-slate-500");
+      : "text-slate-500 dark:text-slate-400");
 
   return (
     <div>
@@ -51,7 +51,7 @@ export default function RatingComment({
         </h3>
         <span
           className={
-            "text-slate-400 dark:text-slate-500 " +
+            "text-slate-500 dark:text-slate-400 " +
             (compact ? "text-[10px]" : "text-[11px]")
           }
         >

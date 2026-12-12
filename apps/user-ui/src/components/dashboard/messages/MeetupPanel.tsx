@@ -247,7 +247,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900"
             />
             {restantDuChamp(form.placeLabel, LIEU_MAX) !== null && (
-              <span className="mt-0.5 block text-xs text-slate-400">
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                 {t("meetup.remaining", { count: restantDuChamp(form.placeLabel, LIEU_MAX) ?? 0 })}
               </span>
             )}
@@ -270,7 +270,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900"
             />
             {restantDuChamp(form.placeDetails, DETAIL_MAX) !== null && (
-              <span className="mt-0.5 block text-xs text-slate-400">
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                 {t("meetup.remaining", { count: restantDuChamp(form.placeDetails, DETAIL_MAX) ?? 0 })}
               </span>
             )}

@@ -67,7 +67,7 @@ export default function LocationsSection({
               {title}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {subtitle}
           </p>
         </div>
@@ -77,7 +77,7 @@ export default function LocationsSection({
             "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
             hasEnabled
               ? "bg-teal-700 text-white"
-              : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500",
+              : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
           ].join(" ")}
         >
           {hasEnabled && <Check size={10} strokeWidth={3} />}
@@ -126,7 +126,7 @@ export default function LocationsSection({
           )}
         </>
       ) : (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500">
+        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
           {copy.emptyValue}
         </div>
       )}

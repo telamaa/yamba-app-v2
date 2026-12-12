@@ -144,7 +144,7 @@ export default function LocationCard({
             type="button"
             onClick={onRemoveAction}
             aria-label={`${copy.removePlace} — ${label}`}
-            className="-m-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="-m-2 flex h-9 w-9 items-center justify-center rounded-full text-slate-500 dark:text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X size={14} aria-hidden />
           </button>
@@ -195,7 +195,7 @@ export default function LocationCard({
             className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={80}
           />
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {copy.locationLabelScope}
           </p>
 
@@ -207,11 +207,11 @@ export default function LocationCard({
             className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={120}
           />
-          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {copy.locationDetailsScope}
           </p>
 
-          <div className="mt-2.5 text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="mt-2.5 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {copy.flexibility}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">

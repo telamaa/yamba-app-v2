@@ -113,7 +113,7 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
       ) : groupes.length === 0 ? (
         <CardSection>
           <div className="py-6 text-center">
-            <Package size={22} className="mx-auto mb-3 text-slate-400" />
+            <Package size={22} className="mx-auto mb-3 text-slate-500 dark:text-slate-400" />
             <p className="text-sm font-medium text-slate-900 dark:text-white">
               {copy.deals.emptyTitle}
             </p>
@@ -162,7 +162,7 @@ export default function MyDeals({ copy, isFr }: { copy: DashboardCopy; isFr: boo
                     {isFr ? "Aujourd'hui" : "Today"}
                   </span>
                 ) : null}
-                <ChevronRight size={16} className="flex-shrink-0 text-slate-400" />
+                <ChevronRight size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
               </Link>
             ))}
           </div>

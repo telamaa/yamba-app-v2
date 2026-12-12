@@ -49175,3 +49175,121 @@ en regardant chaque fond ; ce lot n'en corrige que ce qu'il a mesuré.*
 | fiches | user-ui **1 375 → 1 378** (84 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R39 / D306 — Le dépôt avait écrit ses paires de gris à l'envers, 172 fois
+
+> PR **#à venir** · branche `fix/r39-contraste-des-textes` · 12/12/2026
+> Registre : **D306** (gravée AVANT le code, `3040d8cc`).
+
+## Le relevé part d'un seuil, pas d'une couleur
+
+La table de contraste de Tailwind a été **recalculée** (WCAG 2.1, luminance relative) contre le
+blanc et contre `slate-950`. **Sept** couleurs de texte employées à l'état de base échouent AA
+(4,5:1) sur fond clair, pour **260 occurrences** : `slate-400` **218** (2,56:1), `slate-300` **26**
+(1,48:1), puis six couleurs sémantiques.
+
+> *On ne cherche pas une couleur suspecte : on calcule un seuil et on regarde qui tombe dessous.*
+
+## Et la forme du défaut est une permutation
+
+| base → variante sombre | n | clair | sombre |
+|---|---|---|---|
+| `slate-400` → `slate-500` | **144** | 2,56 ✗ | 4,24 ✗ |
+| `slate-400` → (aucune) | 71 | 2,56 ✗ | 7,87 ✓ |
+| `slate-300` → `slate-600` | 17 | 1,48 ✗ | 2,66 ✗ |
+| `slate-300` → `slate-700` | 8 | 1,48 ✗ | 1,95 ✗ |
+| `slate-400` → `slate-600` | 3 | 2,56 ✗ | 2,66 ✗ |
+
+**172 des 244 échouent dans les DEUX thèmes.** Le remède n'est donc pas une couleur nouvelle, c'est
+**l'échange des deux côtés** — *le gris foncé va du côté clair* :
+
+```ts
+"text-slate-400 dark:text-slate-500": "text-slate-500 dark:text-slate-400",  // 4,76 / 7,87
+"text-slate-300 dark:text-slate-600": "text-slate-600 dark:text-slate-300",  // 7,58 / 13,59
+```
+
+*Deux valeurs justes posées du mauvais côté donnent un défaut qu'aucune relecture de palette ne
+voit* (D249) — et le dépôt vient de le payer **trois fois** : la barre d'onglets (D249), cinq
+en-têtes et seize textes du tableau de bord (D305), puis **86 fichiers** ici.
+
+## Deux passes, parce que la première exigeait l'adjacence
+
+La première passe remplaçait la chaîne `text-slate-400 dark:text-slate-500`. Elle a traité 135
+occurrences et **manqué 42** — celles où d'autres classes séparent les deux moitiés :
+
+```tsx
+className="text-slate-400 transition-colors dark:text-slate-500"   // la paire, mais pas adjacente
+```
+
+La seconde passe travaille **par tranche de `className`**, pas par chaîne contiguë. *On vise un
+usage, jamais une orthographe* — septième fois dans ce dépôt, et la première où c'est **ma propre
+passe** qui est tombée dedans.
+
+## Ce que la fiche a corrigé dans mon module
+
+La fiche ① **recalcule** la table depuis `tailwindcss/colors` au lieu de croire le module. Elle a
+trouvé **deux chiffres faux dans mon premier jet** : `slate-700` sur fond sombre (écrit 2,36,
+mesuré **1,95**) et sur fond clair (écrit 10,88, mesuré **10,35**).
+
+> *Un chiffre qu'une fiche ne recalcule pas est un chiffre qu'on finira par croire à tort.*
+
+Elle a aussi trouvé **deux fichiers absents de mon recensement** (`RatingStars`, `TripPublicPreview`)
+et un compte faux (`MyTripsShared` : 2, pas 1).
+
+## Et une fiche du lot précédent a rougi — à tort
+
+« l'avertissement du code et l'alerte des coordonnées sont au plancher » (R38.5) épinglait :
+
+```ts
+expect(fil).toMatch(/className="mt-1\.5 text-xs text-slate-400">\{t\("codeWarning"\)/);
+```
+
+Elle garde une **taille** et recopiait la **couleur du jour** : elle a rougi sur une **correction**,
+pas sur un défaut. Corrigée pour n'épingler que ce qu'elle veut dire. *Une fiche doit épingler ce
+qui survit à un changement d'avis* (D98).
+
+## Mesuré dans Chrome, six écrans, deux largeurs
+
+Éléments rendus sous AA contre leur **fond effectif** :
+
+| écran | @390 | @1440 |
+|---|---|---|
+| accueil (public) | 58 → **28** | 24 → **15** |
+| recherche | 87 → **34** | 49 → **9** |
+| connexion | 4 → **3** | 4 → **3** |
+| tableau de bord | 3 → **3** | 4 → **4** |
+| mes trajets | 37 → **4** | 38 → **5** |
+| publication d'un trajet | 9 → **5** | 14 → **9** |
+| **total des six** | **198 → 77** | **133 → 45** |
+
+(Le tableau de bord ne bouge pas : D305 l'avait déjà fait.)
+
+## Dette nommée, mesurée — et le navigateur en révèle deux couches que le code ne montrait pas
+
+1. **Le mangue employé comme couleur de TEXTE sur blanc : 2,14:1.** « Partager un trajet », « Tout
+   effacer », et les flèches « → » des corridors. Ce n'est pas un gris permuté : c'est la couleur de
+   marque, dont la charte dit qu'elle sert d'**aplat**. Lot à part, et il touche l'identité.
+2. **`slate-500` sur un fond TEINTÉ : 4,34:1.** Juste sous le seuil — 4,76 sur blanc, 4,55 sur
+   `slate-50`, **4,34 sur `slate-100`**. *Une couleur ne passe pas AA : c'est un COUPLE
+   couleur-fond qui passe.* Les onglets de transport, les compteurs de facettes, le sélecteur de
+   langue sont dans ce cas.
+3. **Trois singletons à regarder** : « 1 demande » à **1,00:1** (la couleur de son propre fond),
+   « Inscris-toi » à 2,05, « 7 » à 2,35.
+
+Et les **16 occurrences sémantiques** (ambre, émeraude, vert) restent nommées : leur domicile est
+`ton-du-statut.ts`, leur teinte est un arbitrage de design, pas une permutation.
+
+## Chiffres
+
+| | |
+|---|---|
+| paires permutées échangées | **177** (135 adjacentes + 42 par tranche) |
+| bases seules appariées | **72** |
+| fichiers touchés | **87** |
+| couleurs sous AA à l'état de base | **260 → 16**, toutes sémantiques |
+| éléments rendus sous AA (6 écrans) | **198 → 77** à 390 px · **133 → 45** à 1440 px |
+| fiches | user-ui **1 378 → 1 390** (85 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

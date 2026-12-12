@@ -46,7 +46,7 @@ export default function DisputeInTransitLink({ booking, align = "left" }: Props)
   return (
     <div className={wrap}>
       <p
-        className="inline-flex items-start gap-1.5 text-[12px] leading-snug text-slate-400 dark:text-slate-500"
+        className="inline-flex items-start gap-1.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400"
         aria-disabled="true"
       >
         <Clock3 size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" />

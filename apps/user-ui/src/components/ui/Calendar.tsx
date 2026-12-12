@@ -66,7 +66,7 @@ export default function Calendar({
           month_grid: "w-full border-collapse",
           weekdays: "grid grid-cols-7 gap-1",
           weekday:
-            "h-10 text-center text-[0.78rem] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500",
+            "h-10 text-center text-[0.78rem] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400",
           week: "mt-1 grid grid-cols-7 gap-1",
 
           day: "flex h-11 items-center justify-center p-0 text-center",
@@ -88,8 +88,8 @@ export default function Calendar({
             "dark:[&>button]:bg-[#2A1E05] dark:[&>button]:text-white dark:[&>button]:ring-mango/40"
           ),
 
-          outside: "text-slate-300 opacity-50 dark:text-slate-700",
-          disabled: "text-slate-300 opacity-40 dark:text-slate-700",
+          outside: "text-slate-700 opacity-50 dark:text-slate-300",
+          disabled: "text-slate-700 opacity-40 dark:text-slate-300",
           hidden: "invisible",
           ...classNames,
         }}

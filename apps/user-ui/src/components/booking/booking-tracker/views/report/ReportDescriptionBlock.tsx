@@ -34,7 +34,7 @@ export default function ReportDescriptionBlock({
     " " +
     (isOk
       ? "font-medium text-emerald-700 dark:text-emerald-400"
-      : "text-slate-400 dark:text-slate-500");
+      : "text-slate-500 dark:text-slate-400");
 
   return (
     <div>

@@ -40,7 +40,7 @@ export default function BookingHeader({ subtitle, onCloseAction }: Props) {
           {t("title")}
         </div>
         {subtitle && (
-          <div className="text-xs text-slate-400 md:text-[12px] dark:text-slate-500">
+          <div className="text-xs text-slate-500 md:text-[12px] dark:text-slate-400">
             {subtitle}
           </div>
         )}

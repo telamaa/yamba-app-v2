@@ -133,7 +133,7 @@ function TripRow({
   const iconWrapperClass =
     "grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl " +
     (muted
-      ? "border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500"
+      ? "border border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400"
       : isDraft || isPaused
         ? "bg-amber-50 text-amber-700 dark:bg-amber-900/25 dark:text-amber-300"
         : "bg-teal-50 text-teal-700 dark:bg-teal-900/25 dark:text-teal-300");
@@ -212,7 +212,7 @@ function TripRow({
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
           <VilleEtPays ville={from} codePays={trip.originCountryCode} paysStocke={trip.originCountry} locale={locale} />
-          <span className="mx-1 font-normal text-slate-400">→</span>
+          <span className="mx-1 font-normal text-slate-500 dark:text-slate-400">→</span>
           <VilleEtPays ville={to} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -672,7 +672,7 @@ export default function MyTripsList() {
         <div className="rounded-xl bg-white px-6 py-12 text-center dark:bg-slate-950">
           <Plane
             size={40}
-            className="mx-auto text-slate-300 dark:text-slate-600"
+            className="mx-auto text-slate-600 dark:text-slate-300"
           />
           <p className="mt-3 text-[15px] font-medium text-slate-900 dark:text-white">
             {t("empty.title")}

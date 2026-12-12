@@ -305,7 +305,7 @@ export default function SmartDatePicker({
             aria-haspopup="dialog"
             className="mt-1 flex w-full items-center gap-3 rounded-lg px-1 py-1 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-900/40"
           >
-            <CalendarDays className="shrink-0 text-slate-400" size={18} />
+            <CalendarDays className="shrink-0 text-slate-500 dark:text-slate-400" size={18} />
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate font-medium text-slate-900 dark:text-slate-50">
                 {triggerContent.main}
@@ -313,7 +313,7 @@ export default function SmartDatePicker({
             </span>
             <ChevronDown
               size={14}
-              className={`shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+              className={`shrink-0 text-slate-500 dark:text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -325,11 +325,11 @@ export default function SmartDatePicker({
           aria-haspopup="dialog"
           className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-950 dark:hover:bg-slate-900"
         >
-          <CalendarDays size={16} className="text-slate-400" />
+          <CalendarDays size={16} className="text-slate-500 dark:text-slate-400" />
           <span className="font-medium text-slate-900 dark:text-white">{triggerContent.main}</span>
           <ChevronDown
             size={12}
-            className={`text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`text-slate-500 dark:text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
           />
         </button>
       )}
@@ -459,7 +459,7 @@ export default function SmartDatePicker({
                 month_grid: "w-full border-collapse",
                 weekdays: "grid grid-cols-7",
                 weekday:
-                  "h-7 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500",
+                  "h-7 text-center text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400",
                 week: "grid grid-cols-7 gap-0.5 mt-1",
                 day: "flex h-9 items-center justify-center p-0",
                 day_button:
@@ -471,7 +471,7 @@ export default function SmartDatePicker({
                 outside:
                   "[&>button]:text-slate-300 [&>button]:opacity-50 dark:[&>button]:text-slate-700",
                 disabled:
-                  "[&>button]:text-slate-300 [&>button]:opacity-30 dark:[&>button]:text-slate-700 [&>button]:cursor-not-allowed [&>button:hover]:bg-transparent [&>button:hover]:!text-slate-300 dark:[&>button:hover]:!text-slate-700",
+                  "[&>button]:text-slate-300 [&>button]:opacity-30 dark:[&>button]:text-slate-700 [&>button]:cursor-not-allowed [&>button:hover]:bg-transparent [&>button:hover]:!text-slate-500 dark:text-slate-300 dark:[&>button:hover]:!text-slate-700",
               }}
               modifiersClassNames={{
                 flexRange:

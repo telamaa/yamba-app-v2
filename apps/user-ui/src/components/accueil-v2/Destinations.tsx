@@ -140,7 +140,7 @@ export default function Destinations() {
                   {/* Aucun compte ici : c'était le défaut R33.1. */}
                   <ArrowRight
                     size={14}
-                    className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-mango dark:text-slate-600"
+                    className="text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-mango dark:text-slate-300"
                     aria-hidden
                   />
                 </button>

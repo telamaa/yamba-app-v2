@@ -163,7 +163,7 @@ export default function FollowSidebar({ user }: Props) {
               <button
                 type="button"
                 disabled
-                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500"
+                className="inline-flex w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
               >
                 <MessageCircle size={13} />
                 {t("chatWith", { firstName: user.firstName })}

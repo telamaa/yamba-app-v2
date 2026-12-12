@@ -119,7 +119,7 @@ export default function HeaderUserMenuContent({
   };
 
   const renderSectionLabel = (labelKey: string) => (
-    <p className="px-4 pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+    <p className="px-4 pb-1.5 pt-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
       {t(`userMenu.sections.${labelKey}`)}
     </p>
   );
