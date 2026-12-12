@@ -100,7 +100,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
               {/* Labels sous le cercle */}
               <div className="mt-2 text-center">
                 <div
-                  className={`text-[10px] font-medium leading-tight md:text-[11px] ${
+                  className={`text-xs font-medium leading-tight ${
                     isActive
                       ? "text-slate-900 dark:text-white"
                       : isCompleted

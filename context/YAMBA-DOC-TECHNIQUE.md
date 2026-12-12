@@ -48941,3 +48941,121 @@ porte — **28 occurrences**. *On vise un usage, jamais une orthographe*, sixiè
 | fiches | user-ui **1 368 → 1 372** (84 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R38.5 / D304 — Le fil de messages, et un critère qu'on resserre au lieu de l'élargir
+
+> PR **#à venir** · branche `fix/r38-6-messages` · 12/12/2026
+> Registre : **D304** (gravée AVANT le code, `919c099b` ; chiffre corrigé par `c20ff205`).
+
+## Ce que ces textes disaient
+
+14 littéraux sous 12 px dans 4 fichiers, et ce ne sont pas des décorations :
+
+| le texte | ce qu'il fait | taille |
+|---|---|---|
+| `codeWarning` | « le code de livraison ne se donne jamais ici » — la garde **D43** | **11 px** |
+| « Yamba a vu des coordonnées dans ce message. » | la garde **D61**, `role="status"` | **11 px** |
+| les messages **système** | le procès-verbal de ce qui s'est passé | **11,5 px** |
+| l'**horodatage** de chaque message | quand cela a été dit | **10,5 px** |
+| les séparateurs de jour, les compteurs du formulaire de rendez-vous | | 11 px |
+
+> *L'écran où l'on convient d'un lieu et d'une heure pour remettre un colis à un inconnu ne se lit
+> pas en devinant — et un avertissement de sécurité écrit plus petit que ce qu'il protège n'avertit
+> personne.*
+
+## Le critère disait « fond » et acceptait n'importe quelle condition
+
+La troisième forme d'`estUnePastille` est documentée depuis D299 comme *« une classe conditionnelle,
+dont le **fond** change avec l'état »*. Elle était écrite :
+
+```ts
+classes.includes("${")
+```
+
+…ce qui attrape aussi une condition ne changeant qu'une **couleur de texte**. C'est ainsi que
+l'horodatage d'un message était classé « pastille » et gardé à 10,5 px.
+
+```ts
+// APRÈS — la forme dit ce qu'elle dit
+(classes.includes("${") && /\bbg-/.test(condition))
+```
+
+**Mesuré avant de changer, sur les 136 littéraux : 4 verdicts changent, tous « pastille → à lire »**
+— l'horodatage du fil, le libellé d'étape de `StatusStepper` (10 px et `md:` 11 px, comptés deux
+fois parce qu'une même balise porte deux tailles), et l'**indicateur de charte** de
+`DealActionsFooter` (« tu as accepté la charte »), sur l'écran où le Voyageur accepte une demande.
+
+> *Un resserrement ne peut qu'exiger PLUS de lisibilité : c'est le seul sens dans lequel un critère
+> se corrige sans risque de faux positif* — à l'inverse de l'élargissement écrit, mesuré et jeté
+> en D303.
+
+**Et la signature prend désormais le littéral**, pas la seule liste de classes :
+
+```ts
+export function estUnePastille(litteral: { classes: string; condition?: string }): boolean
+```
+
+Oublier la condition redonnerait l'ancien comportement **en silence** ; ici c'est une erreur de
+compilation, vue par `TypeScript (fiches de test)`. *Ce qu'un contrôle requis peut attraper, il doit
+l'attraper* (D126).
+
+## Deuxième fois en deux lots qu'un critère affûté rouvre une surface « faite »
+
+`components/shared` figure à la liste `FAITES` de la fiche depuis D301, et il y portait **deux
+textes à lire** à 10 et 11 px. La veille, D303 avait trouvé quatre tuiles « Ajouter une photo » dans
+les deux tunnels clos l'avant-veille.
+
+> *Une surface n'est faite que relativement à la question qu'on posait ; affûter la question rouvre
+> la surface, et c'est le signe que la garde travaille.*
+
+## Mesuré dans Chrome, session réelle, trois écrans, deux largeurs
+
+| écran | 390 px | 1440 px |
+|---|---|---|
+| la **liste** des conversations | 9 → **7** | 13 → **6** |
+| le **fil** avec un rendez-vous proposé | 12 → **7** | 13 → **6** |
+| le **fil en litige** | 10 → **7** | 11 → **6** |
+
+Et l'alerte de D61, vue à l'écran : **11 px → 12 px**.
+
+**Le fil lui-même tombe à zéro texte sous le plancher.** Ce qui reste est **la navigation du tableau
+de bord** — « Accueil / Suivi / Messages / Finances / Plus » à 10 px sur téléphone, « Suivi /
+Communication / Mes listes / Réglages » à 11 px en barre latérale — plus « BETA ». *Un relevé qui
+nomme ce qui reste désigne la surface suivante.*
+
+## Trois instruments corrigés pendant la mesure
+
+1. **Mon relevé d'API disait « 0 conversation »** : je lisais `conversations` là où la charge utile
+   s'appelle `items`. J'ai failli graver un défaut produit qui n'existait pas. *Un relevé à zéro
+   accuse d'abord celui qui le lit.*
+2. **Mon détecteur de troncature comptait les ellipses VOULUES** : `truncate` produit exactement
+   `scrollWidth > clientWidth`, par dessein. Il exclut maintenant `text-overflow: ellipsis` et
+   `line-clamp`. *Un détecteur qui compte l'intention comme un défaut finit par être désactivé* —
+   et les « deux troncatures » des aperçus de conversation n'en étaient pas.
+3. **Mon contre-essai ② visait la mauvaise occurrence** : le fichier porte **trois** `role="status"`
+   et l'injection remplaçait le premier. La fiche avait raison, l'injection avait tort. *Une
+   injection qui vise « la première occurrence » ne vise pas l'élément voulu.*
+
+## Dette nommée
+
+- **Le seed ne déclenche aucune garde** : `flaggedContact` est **faux sur les 21 messages** de
+  recette, alors que deux d'entre eux portent « Appelle-moi au 06 12 34 56 78 » et « on peut régler
+  ça hors appli ». La garde s'applique à l'**écriture** (message-service) et le seed écrit
+  directement en base. L'alerte n'a donc pu être vue qu'en **postant un vrai message** par l'API.
+  *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à la recette.*
+- **204 tailles à la demi-unité** dans le site, dont 14 sous le plancher : une taille à la
+  demi-unité n'a pas été choisie, elle a été ajustée pour faire tenir quelque chose.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux remontés | **14**, dans **6** fichiers |
+| verdicts changés par le resserrement | **4**, tous « pastille → à lire » |
+| la surface | **14 → 3** (deux puces de non-lus, une puce de rendez-vous) |
+| le site | **136 → 122**, dans **62 → 59** fichiers |
+| fiches | user-ui **1 372 → 1 375** (84 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

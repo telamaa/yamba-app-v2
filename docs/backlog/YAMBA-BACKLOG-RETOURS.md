@@ -2528,6 +2528,37 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **Mon premier relevé disait « 0 conversation » : je lisais la mauvaise clé de la charge utile.**
 > *Un relevé à zéro accuse d'abord celui qui le lit.*
 
+> **FAIT (PR #à venir)** — **14 littéraux remontés** dans **6** fichiers ; la surface passe de
+> **14 à 3** (deux puces de non-lus, une puce de rendez-vous). Le critère est **resserré** : sa
+> troisième forme exige désormais un **fond** conditionnel, et sa signature prend le **littéral**
+> pour qu'on ne puisse plus oublier la condition en silence (erreur de compilation, vue par
+> `TypeScript (fiches de test)`).
+>
+> **MESURÉ DANS CHROME**, session réelle, un témoin par écran :
+>
+> | écran | 390 px | 1440 px |
+> |---|---|---|
+> | la liste des conversations | 9 → **7** | 13 → **6** |
+> | le fil + rendez-vous proposé | 12 → **7** | 13 → **6** |
+> | le fil **en litige** | 10 → **7** | 11 → **6** |
+>
+> Et **l'alerte de D61 vue à l'écran : 11 px → 12 px**. **Le fil lui-même tombe à zéro** : ce qui
+> reste petit sur cet écran est **la navigation du tableau de bord** (10 px sur téléphone, 11 px en
+> barre latérale) plus « BETA ». *Un relevé qui nomme ce qui reste désigne la surface suivante.*
+>
+> **TROIS INSTRUMENTS CORRIGÉS PENDANT LA MESURE** : mon relevé d'API lisait la mauvaise clé ; mon
+> détecteur de troncature comptait les **ellipses voulues** (`truncate` produit exactement
+> `scrollWidth > clientWidth`) ; et mon contre-essai visait **la première** des trois occurrences de
+> `role="status"` du fichier — la fiche avait raison, l'injection avait tort.
+>
+> **Site : 136 → 122** littéraux, dans **62 → 59** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE** : **le seed n'exerce aucune garde** — `flaggedContact` est faux sur les **21**
+> messages de recette, alors que deux portent « Appelle-moi au 06 12 34 56 78 » ; la garde vit à
+> l'écriture et le seed écrit directement en base. L'alerte n'a pu être **vue** qu'en postant un
+> vrai message par l'API. *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à
+> la recette.*
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

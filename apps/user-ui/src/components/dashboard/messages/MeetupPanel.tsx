@@ -181,7 +181,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
                   {current.placeDetails ? <span className="text-slate-500 dark:text-slate-400"> — {current.placeDetails}</span> : null}
                 </span>
               </p>
-              <p className="mt-1 text-[11.5px]">
+              <p className="mt-1 text-xs">
                 {current.status === "ACCEPTED" ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <Check size={11} /> {t("meetup.accepted")}
@@ -247,7 +247,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900"
             />
             {restantDuChamp(form.placeLabel, LIEU_MAX) !== null && (
-              <span className="mt-0.5 block text-[11px] text-slate-400">
+              <span className="mt-0.5 block text-xs text-slate-400">
                 {t("meetup.remaining", { count: restantDuChamp(form.placeLabel, LIEU_MAX) ?? 0 })}
               </span>
             )}
@@ -270,7 +270,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900"
             />
             {restantDuChamp(form.placeDetails, DETAIL_MAX) !== null && (
-              <span className="mt-0.5 block text-[11px] text-slate-400">
+              <span className="mt-0.5 block text-xs text-slate-400">
                 {t("meetup.remaining", { count: restantDuChamp(form.placeDetails, DETAIL_MAX) ?? 0 })}
               </span>
             )}

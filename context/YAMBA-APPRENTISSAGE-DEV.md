@@ -47397,3 +47397,121 @@ contre-essai est ce qui l'a montré.
 - **D298** pour la carte asymétrique, **D299/D301** pour le critère et son domicile, **D302** pour
   l'exception nommée que ce lot a refusé de dissoudre.
 - La dette laissée en clair : **28** `rgba()` de marque que le balayage hexadécimal ne voit pas.
+
+---
+
+# Chapitre R38.5 / D304 — Resserrer un critère, et trois instruments qui mentaient
+
+> Lot : le fil de messages au plancher · 12/12/2026 · `fix/r38-6-messages`
+
+## 1. Élargir et resserrer ne sont pas symétriques
+
+La veille (D303), j'ai écrit un critère **plus large**, mesuré ses verdicts, et je l'ai jeté : il
+classait des textes à lire en pastilles. Ici j'écris un critère **plus étroit**, et je le garde :
+
+```ts
+// AVANT : « une classe conditionnelle » — n'importe laquelle
+classes.includes("${")
+// APRÈS : « une classe conditionnelle dont le FOND change », ce que D299 écrivait déjà
+(classes.includes("${") && /\bbg-/.test(condition))
+```
+
+**La dissymétrie est la leçon.** Un élargissement peut produire un **faux positif** — il déclare
+« pastille » un texte à lire, et personne ne le remonte jamais. Un resserrement ne peut produire
+qu'un **faux négatif** — il déclare « à lire » une pastille, qu'on remonte à 12 px pour rien, ce qui
+coûte quelques pixels. *On n'affûte un critère que du côté où une erreur se paie en pixels, pas en
+lisibilité perdue.*
+
+Et dans les deux cas, la décision vient du **diff des verdicts** sur tout le corpus : 20 désaccords
+hier (rejeté), 4 aujourd'hui (gardé).
+
+## 2. Une signature qui empêche l'oubli
+
+Le resserrement a besoin d'une donnée de plus : la **condition**. Deux manières de l'ajouter :
+
+```ts
+estUnePastille(classes: string, condition = "")              // ← l'oubli redevient l'ancien comportement
+estUnePastille(litteral: { classes: string; condition?: string })  // ← l'oubli ne compile pas
+```
+
+J'ai pris la seconde, et les quatre appels de la fiche ont dû être réécrits. C'est le patron de
+`BackButton` (D105, « aucune prop `size` ») appliqué à une fonction pure : *une règle se protège par
+sa forme, pas par la mémoire de celui qui l'appelle.* Le garde-fou réel est
+`TypeScript (fiches de test)`, le seul des neuf contrôles qui voie les `.spec.ts`.
+
+## 3. Trois instruments ont menti, dans trois directions différentes
+
+**① Un relevé à zéro accuse d'abord celui qui le lit.** Mon script d'API annonçait « 0 conversation »
+pour le Voyageur. J'étais à deux doigts de graver un défaut produit — « le fil est invisible à l'un
+des deux participants » — avant de regarder la charge utile :
+
+```python
+l = d.get('conversations') or d.get('data') or []   # la clé réelle est `items`
+```
+
+Dix conversations, dont un rendez-vous proposé et un litige. **Le produit allait bien ; ma lecture
+était fausse.**
+
+**② Un détecteur qui compte l'intention comme un défaut finit par être désactivé.** Mon relevé
+navigateur signalait deux troncatures :
+
+```
+X 12.5px « Toi : Bonjour, parfait. Je pro » +511px
+```
+
+Ce sont les aperçus de conversation, en `truncate` — une **ellipse voulue** produit exactement
+`scrollWidth > clientWidth`. Le détecteur exclut désormais ce qui le déclare :
+
+```ts
+.filter((e) => {
+  const st = getComputedStyle(e);
+  return st.textOverflow !== "ellipsis" && !st.webkitLineClamp.match(/^[1-9]/);
+})
+```
+
+**③ Une injection qui vise « la première occurrence » ne vise pas l'élément voulu.** Mon
+contre-essai ② retirait `role="status"` de l'alerte… et le fichier en porte **trois**. Le
+contre-essai est resté vert, et j'ai d'abord cru la fiche trop faible. La fiche avait raison : sa
+fenêtre de 400 caractères après `avertirDesCoordonnees` couvre bien le bon élément. **C'est
+l'injection qu'il a fallu corriger** — en l'ancrant sur la `className` de l'alerte, qui est unique.
+
+*Trois instruments, trois mensonges, et le code mesuré juste à chaque fois* — c'est le motif de
+toute cette série, et il vaut d'être nommé plutôt que vécu.
+
+## 4. Voir une garde demande parfois de l'exercer
+
+L'alerte de D61 ne s'affiche que sur **son propre** message signalé (`estDeMoi`), et seulement si le
+serveur a posé `flaggedContact`. Mesuré en base : **zéro message signalé sur les 21 du seed**, alors
+que deux portent « Appelle-moi au 06 12 34 56 78 ». La garde vit à l'**écriture** ; le seed écrit
+directement en base et la contourne.
+
+Pour la voir, il a fallu **écrire un vrai message** :
+
+```sh
+curl -b jar -X POST .../conversations/<id>/messages \
+  -d '{"body":"Tu peux me joindre au 06 12 34 56 78 si besoin."}'
+# → {"flaggedContact":true, …}  puis à l'écran : 12px « Yamba a vu des coordonnées… »
+```
+
+**Technique transposable** : quand une garde ne se montre pas dans un jeu d'essai, demandez-vous si
+ce jeu a été **écrit par le produit** ou **posé à côté de lui**. Un seed qui contourne les règles
+d'écriture produit un état que le produit n'aurait jamais créé — et rend ses gardes invisibles à la
+recette.
+
+## 5. Un relevé qui nomme ce qui reste désigne la suite
+
+Après le lot, les écrans du fil gardent 7 textes sous 12 px à 390 px — et **aucun n'appartient au
+fil** : « Accueil / Suivi / Messages / Finances / Plus » (la barre du tableau de bord, 10 px),
+« BETA », et en grand écran la barre latérale à 11 px.
+
+*Une mesure qui dit « il en reste sept » informe ; une mesure qui dit « et les sept sont la
+navigation » planifie.*
+
+## Pour aller plus loin
+
+- **D299** pour la forme du critère, **D301** pour son domicile, **D303** pour l'élargissement
+  mesuré et jeté — ce chapitre est son revers.
+- **D43** (code de livraison) et **D61** (signalement des coordonnées) pour les deux gardes dont ce
+  lot ne change que la taille.
+- **D126** pour « ce qu'un contrôle requis peut attraper, il doit l'attraper », appliqué ici à une
+  signature.

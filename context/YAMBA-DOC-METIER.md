@@ -20076,3 +20076,61 @@ Les trois étapes, leurs validations, le brouillon, l'édition d'un trajet publi
 | 5 | une pastille, en mode sombre | rendu **identique** à avant — le fond est devenu une classe |
 | 6 | « Ajouter une photo » dans les deux tunnels | le libellé est à **12 px** : on appuie dessus |
 | 7 | publier un trajet complet | **comportement identique** — aucune règle touchée |
+
+---
+
+# R38.5 / D304 — Le fil où l'on se donne rendez-vous se lit
+
+> PR **#à venir** · 12/12/2026 · registre **D304**
+
+## Le besoin
+
+Le fil de messages est l'écran où l'Expéditeur et le Voyageur **conviennent d'un lieu et d'une
+heure** pour remettre un colis. Deux garde-fous y vivent : le **code de livraison ne doit jamais y
+circuler** (D43, refusé côté serveur par comparaison bcrypt) et les **coordonnées personnelles y
+sont signalées sans être bloquées** (D61). Les deux étaient écrits à **11 px**, c'est-à-dire plus
+petit que les messages qu'ils protègent.
+
+## Les règles
+
+- **RG-304.1** — Tout texte du fil est au **plancher de lisibilité (12 px)** : l'avertissement sur
+  le code, l'alerte des coordonnées, les messages système, l'horodatage, les séparateurs de jour,
+  les compteurs du formulaire de rendez-vous.
+- **RG-304.2** — **Un avertissement de sécurité n'est jamais plus petit que ce qu'il protège.**
+- **RG-304.3** — Une **pastille** est reconnue à son fond : un fond fixe, une géométrie de badge, ou
+  une **condition qui change le FOND**. Une condition qui ne change qu'une **couleur de texte** ne
+  fait pas d'un texte une pastille — c'est ainsi que l'horodatage d'un message était gardé à
+  10,5 px.
+- **RG-304.4** — **Aucune règle métier ne change** : ni le refus du code de livraison, ni le
+  signalement des coordonnées, ni la fenêtre d'écriture d'un fil, ni la révélation du numéro au plus
+  tôt 2 h avant le retrait.
+- **RG-304.5** — La carte de dette **ne fait que décroître** : **136 → 122**.
+
+## Ce qui ne change pas
+
+Le fil garde ses rôles d'accessibilité (`role="status"` sur l'alerte), ses régimes d'accès
+(`DISPUTE_OPEN`, `WRITE_WINDOW_OVER`), son infobulle d'heure exacte au survol, et le comportement du
+rendez-vous (proposer / accepter).
+
+## Dette nommée
+
+**Le jeu de recette n'exerce aucune garde** : `flaggedContact` est **faux sur les 21 messages**
+seedés, alors que deux portent visiblement des coordonnées. La garde s'applique à l'écriture, et le
+seed écrit directement en base — l'alerte de D61 n'a donc pu être **vue** qu'en postant un vrai
+message par l'API. *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à la
+recette.*
+
+**Ce qui reste petit sur cet écran n'est plus le fil** : c'est la **navigation du tableau de bord**
+(10 px sur téléphone, 11 px en barre latérale) — surface suivante, nommée.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir un fil, sur téléphone | l'avertissement sur le **code de livraison** se lit (11 → 12 px) |
+| 2 | envoyer un message contenant un numéro de téléphone | « Yamba a vu des coordonnées dans ce message. » à **12 px**, annoncé par `role="status"` |
+| 3 | un fil avec des messages système | le procès-verbal se lit (11,5 → 12 px) |
+| 4 | l'heure de chaque message | **12 px**, et l'heure exacte reste au survol |
+| 5 | la liste des conversations | aperçus, délais et puces lisibles ; les aperçus gardent leur **ellipse voulue** |
+| 6 | un fil **en litige** | lisible, et l'écriture reste fermée (`DISPUTE_OPEN`) |
+| 7 | les trois écrans, à 390 et 1440 px | **aucun débordement, aucune troncature non voulue** |

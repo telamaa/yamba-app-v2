@@ -6,9 +6,43 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (35)** — **tout est fusionné jusqu'à #657** (`365cb0c3`,
-D248 → **D302** + **A228**). **UNE PR attend ta fusion** : **#658** (R38.4, **D303** — le tunnel
-de publication au plancher, et une pastille que le critère ne voyait pas).
+**Dernière mise à jour : 12/12/2026 (36)** — **tout est fusionné jusqu'à #658** (`0257d680`,
+D248 → **D303** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.5, **D304** — le fil de
+messages au plancher, et un critère qu'on resserre au lieu de l'élargir).
+
+> **R38.5 : LES DEUX GARDE-FOUS DU FIL ÉTAIENT LES PLUS PETITS TEXTES DE L'ÉCRAN.** L'avertissement
+> « le code de livraison ne se donne jamais ici » (**D43**) et l'alerte « Yamba a vu des coordonnées
+> dans ce message » (**D61**, `role="status"`) étaient à **11 px** ; les messages système — le
+> procès-verbal de ce qui s'est passé — à 11,5 px ; l'horodatage de chaque message à 10,5 px. *Un
+> avertissement de sécurité écrit plus petit que ce qu'il protège n'avertit personne.*
+>
+> **LE CRITÈRE EST RESSERRÉ, PAS ÉLARGI — ET LES DEUX NE SONT PAS SYMÉTRIQUES.** Sa troisième forme
+> est documentée depuis D299 comme « une classe conditionnelle dont le **fond** change » et
+> acceptait n'importe quelle condition, y compris une qui ne change qu'une couleur de texte : d'où
+> l'horodatage classé « pastille ». **4 verdicts changent sur 136, tous « pastille → à lire »**
+> (l'horodatage, le libellé d'étape de `StatusStepper` ×2, l'indicateur de charte de
+> `DealActionsFooter`). *Un élargissement peut produire un faux positif, qu'on ne remonte jamais ; un
+> resserrement ne coûte que des pixels. On n'affûte un critère que de ce côté-là.*
+>
+> **ET C'EST LA DEUXIÈME FOIS EN DEUX LOTS QU'UN CRITÈRE AFFÛTÉ ROUVRE UNE SURFACE « FAITE »** :
+> `components/shared` est à la liste `FAITES` depuis D301. *Une surface n'est faite que relativement
+> à la question qu'on posait.*
+>
+> **MESURÉ DANS CHROME** (390 / 1440) : liste **9 → 7** / 13 → 6 · fil+rdv **12 → 7** / 13 → 6 ·
+> fil en litige **10 → 7** / 11 → 6. **L'alerte de D61 : 11 px → 12 px, vue à l'écran.** Le fil
+> lui-même tombe à **zéro** — ce qui reste est **la navigation du tableau de bord**, surface
+> suivante.
+>
+> **TROIS INSTRUMENTS ONT MENTI, LE CODE MESURÉ JUSTE À CHAQUE FOIS** : mon relevé d'API disait
+> « 0 conversation » (je lisais `conversations` au lieu d'`items` — j'ai failli graver un défaut qui
+> n'existait pas) ; mon détecteur de troncature comptait les **ellipses voulues** ; et mon
+> contre-essai visait la première des **trois** occurrences de `role="status"` du fichier.
+>
+> **Site : 136 → 122** littéraux, dans **62 → 59** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE** : **le seed n'exerce aucune garde** (`flaggedContact` faux sur les 21 messages,
+> dont deux portent un numéro de téléphone — la garde vit à l'écriture, le seed écrit en base) ;
+> **204** tailles à la demi-unité dans le site, dont 14 sous le plancher.
 
 > **R38.4 : ET LE CHIFFRE QUE J'AVAIS ANNONCÉ ÉTAIT FAUX.** Les documents de #657 écrivaient
 > « `trips/create` **11** » : **11 est le nombre de FICHIERS, la dette est de 49 littéraux** — et le
