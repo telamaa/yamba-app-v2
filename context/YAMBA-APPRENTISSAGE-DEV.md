@@ -46321,3 +46321,154 @@ recensement correct.
   deux. Comprendre `concurrency.group` et `cancel-in-progress` explique le défaut ④ en une ligne.
 - `required_status_checks` — API REST de GitHub : la liste des contextes obligatoires vit là, et
   **nulle part ailleurs**. Toute copie en dérivera (D110).
+
+# Chapitre D296 — Le point de mesure fait partie de la mesure (R33.9) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi le **HTML servi** ne dit pas ce qu'une page **affiche** ;
+2. mesurer les **feuilles visibles** du DOM, et pourquoi `textContent` trompe ;
+3. viser une **phrase entière** et non son début ;
+4. ce qu'un **arbitraire daté** doit contenir pour ne pas devenir un oubli.
+
+## 1. Le HTML servi n'est pas la page
+
+Première mesure, au `curl` :
+
+```sh
+curl -s localhost:3000/fr            | grep -c "1 trajet"   # 5
+curl -s localhost:3000/fr/accueil-v2 | grep -c "1 trajet"   # 5
+```
+
+Conclusion apparente : **aucune différence**. Conclusion réelle : la mesure était au mauvais
+endroit.
+
+Avec le routeur applicatif de Next, la réponse HTML contient le **payload RSC** — dont le
+dictionnaire next-intl, sérialisé :
+
+```js
+self.__next_f.push([1,"…\"routeCount\":\"{count, plural, one {1 trajet} other {# trajets}}\"…"])
+```
+
+C'est un **gabarit ICU**, identique sur les deux pages puisque le dictionnaire est global. Il ne
+s'affiche nulle part. Et il y en a autant de copies que de namespaces embarqués.
+
+> **Un gabarit n'est pas un rendu.** Compter des chaînes dans du HTML, c'est compter des
+> *possibilités* de texte, pas du texte.
+
+## 2. Mesurer les feuilles visibles
+
+Deuxième piège, plus vicieux : même **dans le navigateur**, ceci retombe dedans —
+
+```js
+document.body.textContent.match(/\b1 trajet\b/g).length   // 5 des deux côtés
+```
+
+parce que **`textContent` inclut le contenu des `<script>`**, qui sont des enfants de `<body>`.
+(`innerText` ne les inclut pas, mais il déclenche un recalcul de style et ignore ce qui est hors
+écran — ce n'est pas mieux pour compter.)
+
+La mesure juste descend aux **feuilles** et demande leur visibilité :
+
+```js
+const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
+const feuilles = [...document.querySelectorAll('body *')].filter((e) => e.children.length === 0);
+feuilles
+  .filter((e) => /\b1 trajet\b/.test(txt(e)))
+  .map((e) => ({ t: txt(e), visible: e.offsetParent !== null, ou: chemin(e) }));
+```
+
+Résultat : **6 visibles** sur l'ancienne, tous dans un `span.text-[11px].text-slate-400` ; **0** sur
+la nouvelle, et la seule occurrence restante est le `<script>`, `visible: false`.
+
+Trois détails qui font la différence :
+
+- **`children.length === 0`** : on ne compte pas un conteneur pour le texte de ses enfants, sinon
+  chaque ancêtre compte une fois de plus ;
+- **`offsetParent !== null`** : un `display: none` ou un parent caché se voit ici. (Limite connue :
+  `position: fixed` rend `offsetParent` nul — pour ce comptage-là, ce n'est pas un cas) ;
+- **le chemin CSS** du nœud trouvé : c'est lui qui a prouvé que les six venaient bien des cartes de
+  corridors, et qui a donné leur taille (`text-[11px]`) sans mesure supplémentaire.
+
+## 3. Viser une phrase entière
+
+Mon premier motif cherchait `Dis-nous`. Il attrapait aussi :
+
+```
+"Dis-nous ce qui ne va pas. Notre équipe regarde chaque signalement…"
+```
+
+— le dialogue de signalement, présent dans le chrome des **deux** pages. Deux pages « identiques »
+sur un indicateur qui ne parlait pas d'elles.
+
+> *On vise une phrase entière, pas un début de phrase* — variante de la règle du dépôt *« on vise
+> un usage, jamais une orthographe »*, et c'est la septième fois ce mois-ci qu'un motif trop court
+> coûte une conclusion.
+
+## 4. Un arbitrage daté
+
+L'utilisateur a choisi de **garder les deux pages encore un temps**. Un report peut se dire de deux
+façons, et une seule survit :
+
+| ce qu'on écrit | ce qu'il devient |
+|---|---|
+| « décision reportée » | un oubli, dans trois semaines |
+| « décision reportée le 12/12, voici ce que ça coûte à partir d'aujourd'hui, et voici la recette de remboursement » | une consigne |
+
+Ce que le second doit contenir, et qui a été écrit ici :
+
+1. **la mesure qui a servi à poser la question** — sinon la décision se rejoue sur des souvenirs ;
+2. **le coût, chiffré** : deux namespaces i18n (4 185 et 3 265 octets, tous deux miroirés FR/EN par
+   la CI — donc une clé du mauvais côté **passe**), dix lignes de recensement dont cinq ne servent
+   qu'à la comparaison, et une règle de travail (« toute correction va dans une page sur deux ») ;
+3. **la recette de suppression, pour les DEUX issues**, fichier par fichier — écrite le jour où l'on
+   a encore les deux pages sous les yeux ;
+4. **ce que la mesure a trouvé en passant** : `/accueil-v2` n'a aucun `noindex`. Sans conséquence
+   tant que rien n'est déployé, deux portes d'entrée indexables le jour d'une mise en ligne. Remède
+   d'une ligne, **proposé et non appliqué** — un lot d'arbitrage ne livre pas.
+
+> *Une dette dont le remboursement est écrit d'avance se rembourse ; une dette qu'on découvre se
+> discute.*
+
+## Pour aller plus loin
+
+- `offsetParent`, `textContent`, `innerText` — MDN. Les trois répondent à des questions
+  différentes, et seul le premier parle de **visibilité**.
+- Le payload RSC de Next (`self.__next_f`) — comprendre qu'il transporte **les données et les
+  dictionnaires**, pas seulement du balisage, explique pourquoi `curl | grep` sur une application
+  App Router donne des comptes qui n'ont aucun rapport avec l'écran.
+- Le chapitre **D295** du même document : la même classe de défaut, mesurée au bord du réseau au
+  lieu de l'écran. **Deux fois le même jour, deux sujets sans rapport** — ce qui se retient n'est pas
+  le cas, c'est la question : *où est-ce que je mesure, et qu'est-ce qui se passe après ce point ?*
+
+## 5. Le même jour, deux mesures, deux points justes différents
+
+Le `noindex` posé en fin de lot donne le contre-exemple de tout ce chapitre, et c'est lui qui en
+fixe la leçon.
+
+| ce qu'on mesure | le bon point | pourquoi |
+|---|---|---|
+| « combien de fois la page affiche-t-elle *1 trajet* ? » | le **DOM rendu**, feuilles visibles | le texte est produit **après** le HTML, par le rendu client et les données |
+| « la page refuse-t-elle l'indexation ? » | le **HTML servi** | une directive `robots` est un artefact **servi** : elle est dans la réponse, ou elle n'existe pas |
+
+```sh
+curl -s localhost:3000/fr/accueil-v2 | grep -oE '<meta name="robots"[^>]*>'
+# <meta name="robots" content="noindex, nofollow"/>
+curl -s localhost:3000/fr | grep -c '<meta name="robots"'
+# 0
+```
+
+> Ce n'est donc **pas** « le navigateur plutôt que `curl` ». C'est : **qu'est-ce qui se passe entre
+> mon point de mesure et la chose que je veux savoir ?** Pour un texte rendu, il se passe le rendu.
+> Pour un en-tête servi, il ne se passe rien.
+
+Et une fiche qui accompagne une décision doit **survivre à cette décision** : celle du `noindex`
+n'affirme pas « la page de comparaison existe et porte un `noindex` » — ce qui serait faux le jour
+de sa suppression — mais « il y a une porte indexable, et tout accueil de comparaison ne l'est
+pas ». Le contre-essai qui le prouve est celui **dont on attend le vert** : supprimer la page *et*
+vider la liste laisse la fiche verte.
+
+Enfin, le défaut d'instrument s'est reproduit une **troisième** fois ici : deux injections ont
+remplacé `index: false` **dans le commentaire** qui explique la clé, pas dans le code — parce que
+`replace(…, 1)` prend la première occurrence, et qu'un bon en-tête cite ce qu'il documente.
+*Un contre-essai qui n'injecte pas le défaut qu'il annonce ne prouve rien, dans les deux sens.*
