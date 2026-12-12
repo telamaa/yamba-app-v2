@@ -50,8 +50,30 @@ export const ENCRE_ACTIVE = { clair: MANGO.profond, sombre: MANGO.repos } as con
  * composant consomme ces chaînes, il ne les réécrit pas.
  */
 export const CLASSES_BARRE = {
-  /** L'onglet où l'on se trouve. `mango-deep` vaut `ENCRE_ACTIVE.clair`. */
-  actif: 'text-mango-deep dark:text-mango',
+  /**
+   * **L'ICÔNE de l'onglet où l'on se trouve.** `mango-deep` vaut
+   * `ENCRE_ACTIVE.clair` : **3,31:1** sur blanc, au-dessus du seuil de **3:1**
+   * d'un composant d'interface (WCAG 1.4.11).
+   */
+  actifIcone: 'text-mango-deep dark:text-mango',
+  /**
+   * **LE LIBELLÉ de l'onglet où l'on se trouve — et ce n'est pas le même seuil**
+   * (R39.3, D308).
+   *
+   * D249 avait donné UNE couleur à l'onglet actif, icône et libellé confondus :
+   * `mango-deep` à **3,31:1**, ce qui suffit à une icône (1.4.11 : 3:1) et **pas
+   * à un texte** (1.4.3 : 4,5:1). Mesuré à l'écran : « Accueil » et « Suivi »
+   * rendaient 3,31:1. *Un libellé et son icône ne sont pas soumis au même seuil,
+   * donc ils ne portent pas forcément la même couleur.*
+   *
+   * **ET LE TÉLÉPHONE L'AVAIT DÉJÀ FAIT** : `LIBELLE_BARRE_ACTIF`
+   * (`apps/mobile/src/lib/couleurs.ts`) vaut `MANGUE_SELECTION` **#804D00** à
+   * **5,40:1**, avec le motif écrit — « c'est du TEXTE (seuil 4,5:1) ». Le site
+   * emploie l'encre que SA charte possède déjà (`on-tint`, **7,09:1**) plutôt
+   * qu'un onzième rôle : *deux fronts, deux teintes pour un même rôle* reste une
+   * dette de parité NOMMÉE, pas un jeton de plus.
+   */
+  actifLibelle: 'text-mango-on-tint dark:text-mango-on-dark',
   /** Les autres. Le gris FONCÉ en clair, le gris CLAIR en sombre. */
   repos: 'text-slate-500 dark:text-slate-400',
 } as const;

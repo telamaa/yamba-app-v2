@@ -91,8 +91,8 @@ export default function TransportModeTabs({
                 className={[
                   "inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums",
                   isActive
-                    ? "bg-mango/20 text-amber-700 dark:bg-mango/25 dark:text-mango-on-dark"
-                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+                    ? "bg-mango/20 text-mango-on-tint dark:bg-mango/25 dark:text-mango-on-dark"
+                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
                 ].join(" ")}
               >
                 {tab.count}

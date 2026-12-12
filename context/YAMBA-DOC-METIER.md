@@ -20293,3 +20293,50 @@ sémantiques** (ambre, émeraude, vert) restent renvoyées à `ton-du-statut.ts`
 | 5 | « Ajouter un lieu » et le dépliant des conditions | **colorés** — ils héritaient d'une classe inexistante |
 | 6 | n'importe quel bouton plein mangue | **inchangé** : l'aplat, c'est la marque |
 | 7 | thème sombre, partout | teintes **inchangées** dans 51 cas sur 93 |
+
+---
+
+# R39.3 / D308 — Tout texte du site se voit, sur n'importe quel fond
+
+> PR **#663** · 12/12/2026 · registre **D308**
+
+## Le besoin
+
+Un gris jugé lisible **sur blanc** ne l'est plus sur une pastille, une piste d'onglets ou une bande
+teintée. Six endroits du produit étaient dans ce cas — dont le **libellé de l'onglet où l'on se
+trouve**, la **pastille « 99+ »** et le **jour sélectionné** d'un calendrier.
+
+## Les règles
+
+- **RG-308.1** — **Le couple décide.** Un texte passe **4,5:1** contre le fond qu'il a
+  **réellement**, pas contre le blanc supposé.
+- **RG-308.2** — Sur une **piste teintée**, le libellé inactif descend d'un cran (`slate-600`). Ou la
+  piste s'éclaircit : les deux remèdes sont permis, c'est le couple qui est jugé.
+- **RG-308.3** — **Un libellé et son icône n'ont pas le même seuil** : 4,5:1 pour le texte, 3:1 pour
+  le graphique. Ils ne portent donc pas forcément la même couleur.
+- **RG-308.4** — **Un fond de pastille se choisit avec l'encre qu'il portera**, jamais seul
+  (`red-600` et non `red-500` sous du blanc).
+- **RG-308.5** — **Aucune règle métier ne change**, aucun aplat de marque n'est modifié.
+
+## Ce qui ne change pas
+
+Les aplats mangue, les bordures, les libellés, les montants, les gestes. L'onglet actif reste
+**reconnaissable** : son icône garde la teinte de D249, seul son libellé s'assombrit.
+
+## Dette nommée
+
+**Deux fronts, deux teintes pour un même rôle** : le téléphone écrit le libellé actif en **#804D00**
+(5,40:1), le site en **#92400E** (7,09:1). Le site a préféré l'encre que sa charte possède déjà
+plutôt qu'un onzième rôle — l'unification est une décision de design, pas une correction.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | les six écrans mesurés, 390 et 1440 px, thème clair | **zéro** élément sous 4,5:1 |
+| 2 | l'onglet où l'on se trouve, en bas | **lisible** (3,31 → 7,09) et toujours reconnaissable |
+| 3 | « Je suis flexible », « EN », Avion/Train/Voiture | lisibles (4,34 → 6,92) |
+| 4 | la pastille « 99+ » | lisible (3,76 → 4,83) |
+| 5 | le jour sélectionné d'un calendrier | lisible (2,14 → 7,09) |
+| 6 | le compteur d'une facette active | lisible (4,05 → 5,72) |
+| 7 | thème sombre, partout | **inchangé** |

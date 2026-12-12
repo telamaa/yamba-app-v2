@@ -64,8 +64,18 @@ describe("② les classes disent la même chose que les valeurs mesurées", () =
     // défaut de D246 : *une fiche qui fabrique son sujet se vérifie elle-même.*
     expect(ENCRE_ACTIVE.clair.toUpperCase()).toBe(MANGO.profond.toUpperCase());
     expect(ENCRE_ACTIVE.sombre.toUpperCase()).toBe(MANGO.repos.toUpperCase());
-    expect(CLASSES_BARRE.actif).toContain("mango-deep");
-    expect(CLASSES_BARRE.actif).toContain("dark:text-mango");
+    // **R39.3 / D308 — LA RÈGLE S'EST AFFINÉE, ET CETTE FICHE LA SUIT.** D249
+    // donnait UNE couleur à l'onglet actif ; mesuré à l'écran, le LIBELLÉ rendait
+    // 3,31:1, ce qui suffit à une icône (1.4.11 : 3:1) et pas à un texte
+    // (1.4.3 : 4,5:1). L'icône garde donc `mango-deep` et le libellé prend
+    // l'encre. *Un libellé et son icône ne sont pas soumis au même seuil.*
+    expect(CLASSES_BARRE.actifIcone).toContain("mango-deep");
+    expect(CLASSES_BARRE.actifIcone).toContain("dark:text-mango");
+    expect(CLASSES_BARRE.actifLibelle).toContain("mango-on-tint");
+    expect(CLASSES_BARRE.actifLibelle).toContain("dark:text-mango-on-dark");
+    // et l'encre du libellé passe bien le seuil du TEXTE, là où `profond` échoue
+    expect(contraste(MANGO.encreSurFondClair, FOND_DE_BARRE.clair)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(ENCRE_ACTIVE.clair, FOND_DE_BARRE.clair)).toBeLessThan(4.5);
   });
 
   it("le gris FONCÉ est en clair et le CLAIR en sombre — l'ordre est la règle", () => {

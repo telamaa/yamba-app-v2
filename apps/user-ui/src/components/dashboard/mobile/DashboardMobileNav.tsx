@@ -62,10 +62,10 @@ export default function DashboardMobileNav() {
             // l'état au repos avait ses deux gris PERMUTÉS (2,56:1 en clair).
             className={[
               "flex flex-col items-center gap-0.5 px-2 py-1 text-xs",
-              isActive ? `font-medium ${CLASSES_BARRE.actif}` : CLASSES_BARRE.repos,
+              isActive ? "font-medium" : CLASSES_BARRE.repos,
             ].join(" ")}
           >
-            <span className="relative">
+            <span className={`relative ${isActive ? CLASSES_BARRE.actifIcone : ""}`}>
               <Icon size={22} />
               {tab.key === "activity" && activityBadge > 0 && (
                 <span
@@ -76,7 +76,9 @@ export default function DashboardMobileNav() {
                 </span>
               )}
             </span>
-            <span>{t(tab.labelKey)}</span>
+            <span className={isActive ? CLASSES_BARRE.actifLibelle : undefined}>
+              {t(tab.labelKey)}
+            </span>
           </Link>
         );
       })}

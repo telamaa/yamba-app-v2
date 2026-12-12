@@ -42,7 +42,7 @@ export default function HeaderThemeToggle({ variant = "icon" }: Props) {
           className={`flex h-7 w-9 items-center justify-center rounded-full transition-colors ${
             !isDark
               ? "bg-white text-slate-900 shadow-sm dark:bg-white dark:text-slate-900"
-              : "text-slate-500 dark:text-slate-400"
+              : "text-slate-600 dark:text-slate-400"
           }`}
         >
           <Sun size={14} />
@@ -54,7 +54,7 @@ export default function HeaderThemeToggle({ variant = "icon" }: Props) {
           className={`flex h-7 w-9 items-center justify-center rounded-full transition-colors ${
             isDark
               ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 dark:text-slate-400"
+              : "text-slate-600 dark:text-slate-400"
           }`}
         >
           <Moon size={14} />

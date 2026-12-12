@@ -467,7 +467,7 @@ export default function SmartDatePicker({
                 selected:
                   "[&>button]:bg-mango [&>button]:!text-slate-950 [&>button]:font-bold [&>button]:shadow-sm [&>button:hover]:bg-mango-hover [&>button:hover]:!text-slate-950 dark:[&>button]:bg-mango dark:[&>button]:!text-slate-950",
                 today:
-                  "[&>button]:font-bold [&>button]:text-mango [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
+                  "[&>button]:font-bold [&>button]:text-mango-on-tint [&>button]:ring-1 [&>button]:ring-mango/40 dark:[&>button]:text-mango-on-dark",
                 outside:
                   "[&>button]:text-slate-300 [&>button]:opacity-50 dark:[&>button]:text-slate-700",
                 disabled:

@@ -11,7 +11,13 @@ export const HEADER_COLORS = {
   mangoTint: MANGO.fondClair,
   teal: "#0F766E",
   tealDark: "#2DD4BF",
-  danger: "#EF4444",
+  /**
+   * **R39.3 / D308 — `red-600`, PAS `red-500`.** La pastille « 99+ » écrit du
+   * blanc dessus : `#EF4444` rend **3,76:1**, sous le seuil d'un texte (4,5:1).
+   * `#DC2626` rend **4,83:1**. *Un fond de pastille se choisit avec l'encre
+   * qu'il portera, jamais seul.*
+   */
+  danger: "#DC2626",
 } as const;
 
 /** Hauteur fixe du Header (matche `pt-[78px]` du layout). */
