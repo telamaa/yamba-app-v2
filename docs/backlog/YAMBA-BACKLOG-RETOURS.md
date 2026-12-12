@@ -2033,7 +2033,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R32.4** republier un trajet | **Activité → Mes trajets**, section **« Passés »** — **les trajets de seed déjà partis y sont** (vérifié par R35 : le jour local est dérivé au bord de la lecture, ANO-WEB-41). Avec le jeu de seed du Voyageur `thomas`, deux trajets sur trois y figurent | un bouton **« Republier »** sur la carte. Il ouvre le tunnel **tout présaisi** — prix, capacité, forfaits, familles, lieux de remise et de livraison — avec **les dates vides** et **la référence du billet vide**. ⚠️ **à vérifier au bout** : l'écran de fin dit **« Trajet publié »**, pas « mis à jour », et **le trajet d'origine est toujours là, intact** dans la liste |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
 
-## R35 — « La dette des seeds » (12/12/2026) — ET ELLE N'EXISTE PAS
+## R35 — « La dette des seeds » (12/12/2026, #649) — ET ELLE N'EXISTE PAS
 
 > **Demande** : *« enchaîne sur la dette des seeds »* — la dette que **j'ai nommée moi-même** en
 > livrant R32.4, dans le registre (D294 1G), le backlog, le HANDOFF et le document métier.
