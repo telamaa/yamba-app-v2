@@ -65,7 +65,7 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
         </div>
         <div
           className={`text-teal-800 dark:text-teal-300 ${
-            variant === "flush" ? "text-[11px]" : "mt-0.5 text-[12px] sm:text-[13px]"
+            variant === "flush" ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"
           }`}
         >
           {variant === "flush"
@@ -76,7 +76,7 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
       {diffMin > 0 && (
         <div
           className={`flex-shrink-0 rounded-full bg-teal-700 px-3 py-1 font-bold text-white dark:bg-teal-600 ${
-            variant === "flush" ? "text-[11px]" : "text-[12px]"
+            variant === "flush" ? "text-xs" : "text-[12px]"
           }`}
         >
           {countdown}

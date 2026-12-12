@@ -192,7 +192,7 @@ export default function SenderTrackingTimeline({
         (compact ? "p-4" : "p-4 sm:p-5")
       }
     >
-      <h3 className="mb-4 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+      <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
         {t("senderTracking.timeline.label")}
       </h3>
 
@@ -250,7 +250,7 @@ export default function SenderTrackingTimeline({
                   <div
                     className={
                       "mt-0.5 leading-snug " +
-                      (compact ? "text-[11px]" : "text-[12px]") +
+                      (compact ? "text-xs" : "text-[12px]") +
                       " " +
                       (step.state === "done"
                         ? "text-emerald-700 dark:text-emerald-400"

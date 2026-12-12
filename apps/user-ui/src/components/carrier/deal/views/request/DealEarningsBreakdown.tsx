@@ -33,7 +33,7 @@ export default function DealEarningsBreakdown({
   if (variant === "mobile") {
     return (
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t("earnings.detailTitle")}
         </div>
         <div className="mt-2.5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
@@ -45,7 +45,7 @@ export default function DealEarningsBreakdown({
               {formatMoney(earnings.netForCarrier, intlTagFor(locale))}
             </span>
           </div>
-          <div className="mt-1.5 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+          <div className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
             {t("earnings.payoutNote", { days: earnings.payoutDelayDays })}
           </div>
         </div>
@@ -56,7 +56,7 @@ export default function DealEarningsBreakdown({
   return (
     <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/30">
       <div className="px-5 pt-5 pb-4">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+        <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
           {t("earnings.hero")}
         </div>
         <div className="mt-1.5 flex items-baseline gap-0.5">
@@ -67,7 +67,7 @@ export default function DealEarningsBreakdown({
             {t("earnings.currency")}
           </span>
         </div>
-        <div className="mt-1.5 text-[11px] leading-snug text-emerald-700/80 dark:text-emerald-400/80">
+        <div className="mt-1.5 text-xs leading-snug text-emerald-700/80 dark:text-emerald-400/80">
           {t("earnings.payoutNote", { days: earnings.payoutDelayDays })}
         </div>
       </div>

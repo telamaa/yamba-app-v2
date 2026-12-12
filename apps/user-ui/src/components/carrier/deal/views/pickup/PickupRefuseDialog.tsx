@@ -74,7 +74,7 @@ export default function PickupRefuseDialog({
 
   const formBody = (
     <>
-      <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("refuse.reasonLabel")}
       </div>
       <div className="space-y-2">
@@ -97,7 +97,7 @@ export default function PickupRefuseDialog({
         ))}
       </div>
 
-      <div className="mt-3 flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+      <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
         <AlertTriangle size={12} aria-hidden="true" />
         <span>{t("refuse.finalWarning")}</span>
       </div>

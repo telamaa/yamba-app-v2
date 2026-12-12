@@ -39,7 +39,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
             {t("title", { recipientFirstName })}
           </div>
-          <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="truncate text-xs text-slate-500 dark:text-slate-400">
             {t("subtitleShort", { city })}
           </div>
         </div>
@@ -62,7 +62,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <div className="text-[13px] font-semibold text-teal-950 dark:text-teal-100">
             {t("banner.titleNoEvent")}
           </div>
-          <div className="text-[11px] text-teal-800 dark:text-teal-300">
+          <div className="text-xs text-teal-800 dark:text-teal-300">
             {t("banner.subtitleNoEvent", { recipientFirstName })}
           </div>
         </div>

@@ -62,7 +62,7 @@ export default function TrackingRecipientCard({ recipient, compact = false }: Pr
           </h3>
           <p
             className={`mt-0.5 leading-snug text-slate-500 dark:text-slate-400 ${
-              compact ? "text-[11px]" : "text-[12px]"
+              compact ? "text-xs" : "text-[12px]"
             }`}
           >
             {compact

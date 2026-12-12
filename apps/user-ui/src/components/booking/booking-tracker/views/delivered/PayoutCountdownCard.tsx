@@ -78,7 +78,7 @@ export default function PayoutCountdownCard({ booking, compact = false }: Props)
       <div className="flex items-center justify-between">
         <span
           className={`font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 ${
-            compact ? "text-[10px]" : "text-[11px]"
+            compact ? "text-xs" : "text-xs"
           }`}
         >
           {compact
@@ -116,7 +116,7 @@ export default function PayoutCountdownCard({ booking, compact = false }: Props)
       {/* Steps */}
       <div
         className={`flex items-center justify-between ${
-          compact ? "mt-2 text-[10px]" : "mt-2.5 text-[11px]"
+          compact ? "mt-2 text-xs" : "mt-2.5 text-xs"
         }`}
       >
         {steps.map((step) => (

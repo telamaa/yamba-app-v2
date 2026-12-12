@@ -44,7 +44,7 @@ export default function DealStepper({
   return (
     <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/50 sm:rounded-2xl sm:p-5">
       {title && (
-        <div className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
           {title}
         </div>
       )}
@@ -102,18 +102,36 @@ export default function DealStepper({
                   ) : (
                     <span
                       className={`font-semibold ${
-                        compact ? "text-[10px]" : "text-[12px]"
+                        compact ? "text-xs" : "text-[12px]"
                       }`}
                     >
                       {stepNumber}
                     </span>
                   )}
                 </span>
+                {/* **R38.3 / D302 — EXCEPTION NOMMÉE : LE LIBELLÉ D'UNE ÉTAPE RESTE
+                    AU PLANCHER DES PASTILLES (10 px).**
+
+                    Remonté à 12 px, « Versement » débordait sa boîte de 56 px —
+                    mesuré, et sur trois écrans du tunnel. Et l'élargir n'est pas
+                    possible : **cinq étapes doivent tenir sur les 328 px** d'une
+                    carte à 390 px, soit 65 px chacune.
+
+                    Un libellé d'étape nomme un REPÈRE sous un cercle numéroté,
+                    il ne porte pas de phrase (D289) — il relève donc du plancher
+                    des pastilles. *Quand un texte ne peut pas tenir au plancher,
+                    on dit lequel et pourquoi ; on ne baisse pas le plancher.*
+
+                    **ET L'EXCEPTION NE VAUT QUE LÀ OÙ LA PLACE MANQUE** : la
+                    variante large dispose de 72 px, où « Versement » tient à
+                    12 px — mesuré. Elle reste donc AU plancher. *Une exception
+                    qui s'étend au-delà de sa cause devient une règle par
+                    paresse.* */}
                 <span
                   className={`text-center leading-tight ${
                     compact
-                      ? "max-w-[56px] text-[9px]"
-                      : "max-w-[72px] text-[11px]"
+                      ? "max-w-[56px] text-[10px]"
+                      : "max-w-[72px] text-xs"
                   } ${
                     isActive
                       ? "font-semibold text-slate-900 dark:text-white"

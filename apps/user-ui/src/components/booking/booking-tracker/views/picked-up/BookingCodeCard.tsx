@@ -90,7 +90,7 @@ export default function BookingCodeCard({
         compact ? "p-4" : "p-5 sm:p-6"
       }`}
     >
-      <div className="text-center text-[10px] font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300 sm:text-[11px]">
+      <div className="text-center text-xs font-semibold uppercase tracking-widest text-amber-800 dark:text-amber-300 sm:text-xs">
         {t("pickedUp.code.label", {
           recipientFirstName: recipientFirstName.toUpperCase(),
         })}
@@ -177,7 +177,7 @@ export default function BookingCodeCard({
           </div>
         </div>
       ) : (
-        <p className="mx-auto mt-3 max-w-md text-center text-[11.5px] leading-snug text-amber-800/90 dark:text-amber-300/90 sm:text-[12px]">
+        <p className="mx-auto mt-3 max-w-md text-center text-xs leading-snug text-amber-800/90 dark:text-amber-300/90 sm:text-[12px]">
           {/* D135 2B — LA CARTE CESSE DE SE CONTREDIRE. Elle disait « garde ce
               code confidentiel » juste au-dessus d'un bloc qui demande de
               l'envoyer par WhatsApp. Le risque réel n'est pas la diffusion :

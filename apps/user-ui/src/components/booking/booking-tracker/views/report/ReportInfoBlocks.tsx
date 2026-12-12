@@ -137,7 +137,7 @@ export function ReportPledge({
         type="button"
         onClick={() => setWhyOpen((o) => !o)}
         aria-expanded={whyOpen}
-        className="mt-1.5 px-1 text-[11.5px] font-medium text-blue-700 hover:underline dark:text-blue-400"
+        className="mt-1.5 px-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
       >
         {t("report.pledge.whyLink")}
       </button>

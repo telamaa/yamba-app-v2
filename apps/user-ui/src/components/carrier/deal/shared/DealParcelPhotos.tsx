@@ -38,10 +38,10 @@ export default function DealParcelPhotos({ photos, shipperFirstName }: Props) {
   return (
     <section>
       <div className="mb-2.5 flex items-baseline justify-between">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t("photos.title", { shipperFirstName })}
         </div>
-        <div className="hidden text-[10px] text-slate-400 dark:text-slate-500 md:block">
+        <div className="hidden text-xs text-slate-400 dark:text-slate-500 md:block">
           {t("photos.subtitle")}
         </div>
       </div>
@@ -112,7 +112,7 @@ function PhotoThumbnail({
 
       {photo.label && (
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-1.5">
-          <div className="text-center text-[11px] font-medium text-white">
+          <div className="text-center text-xs font-medium text-white">
             {photo.label}
           </div>
         </div>

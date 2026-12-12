@@ -114,7 +114,7 @@ function RecapCard({
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06),0_2px_8px_-2px_rgba(0,0,0,0.04)] dark:border-slate-800 dark:bg-slate-950">
       <div className="px-5 pb-3 pt-5">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {currentStep === 4 ? t("summary.toPayTitle") : t("summary.tripSelectedTitle")}
         </div>
       </div>
@@ -132,7 +132,7 @@ function RecapCard({
               <div className="text-[14px] font-medium text-slate-900 dark:text-white">
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <Star size={11} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                 <span>
                   {trip.carrier.dealCount > 0
@@ -198,7 +198,7 @@ function RecapCard({
               plancher du trajet et le minimum de la taille ne se corrigent pas
               de la même façon (baisser le poids, ou changer de taille). */}
           {price.quote && price.quote.billableReason && price.quote.billableReason !== "ACTUAL" && (
-            <div className="-mt-0.5 mb-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="-mt-0.5 mb-1 text-xs text-slate-500 dark:text-slate-400">
               {price.quote.billableReason === "SIZE_MIN"
                 ? t("summary.billableSizeMin", { size: price.quote.sizeClass ?? "", kg: price.quote.billableWeightKg ?? 0 })
                 : t("summary.billableFloor", { kg: price.quote.billableWeightKg ?? 0 })}
@@ -216,7 +216,7 @@ function RecapCard({
             {formatPrice(price.total, locale)}
           </span>
         </div>
-        <div className="mt-1.5 text-[11px] leading-[1.5] text-slate-500 dark:text-slate-400">
+        <div className="mt-1.5 text-xs leading-[1.5] text-slate-500 dark:text-slate-400">
           {currentStep === 4 ? t("summary.totalNoteLong") : t("summary.totalNote")}
         </div>
       </div>

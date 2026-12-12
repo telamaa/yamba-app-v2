@@ -39,7 +39,7 @@ export default function DealShipperCard({
 
   return (
     <section>
-      <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("shipperCard.title")}
       </div>
 
@@ -65,7 +65,7 @@ export default function DealShipperCard({
               )}
             </div>
             {(hasStats || (showMemberSince && memberSinceLabel)) && (
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 md:text-[12px]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 md:text-[12px]">
                 {shipper.rating != null && (
                   <span className="flex items-center gap-1">
                     <Star size={11} fill={NOTATION.etoile} stroke={NOTATION.etoile} />

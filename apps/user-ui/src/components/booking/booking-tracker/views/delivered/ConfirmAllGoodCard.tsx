@@ -86,7 +86,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
       {/* Conseil (décision 6) : ouvrir avant de confirmer */}
       <p
         className={`mx-auto mt-3 flex max-w-md items-start justify-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-left leading-snug text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 ${
-          compact ? "text-[11.5px]" : "text-[12px]"
+          compact ? "text-xs" : "text-[12px]"
         }`}
       >
         <Lightbulb size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
@@ -133,7 +133,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
             <Check size={15} strokeWidth={3} aria-hidden="true" />
             {t("delivered.confirmCard.button")}
           </button>
-          <p className={`mt-3 text-slate-500 dark:text-slate-400 ${compact ? "text-[10.5px]" : "text-[11px]"}`}>
+          <p className={`mt-3 text-slate-500 dark:text-slate-400 ${compact ? "text-xs" : "text-xs"}`}>
             {compact ? t("delivered.confirmCard.warningShort") : t("delivered.confirmCard.warning")}
           </p>
         </>

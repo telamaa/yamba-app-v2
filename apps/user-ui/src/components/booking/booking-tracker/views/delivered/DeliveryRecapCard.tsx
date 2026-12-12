@@ -40,7 +40,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
         compact ? "p-4" : "p-4 sm:p-5"
       }`}
     >
-      <h3 className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
         {compact ? t("delivered.recap.labelShort") : t("delivered.recap.label")}
       </h3>
 
@@ -50,7 +50,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
           <Package size={14} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+          <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
             {t("delivered.recap.parcelLabel")}
           </div>
           <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white">
@@ -69,7 +69,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
           <User size={14} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+          <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
             {t("delivered.recap.recipientLabel", {
               name: recipientFullName.toUpperCase(),
             })}
@@ -92,7 +92,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
           <Camera size={14} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+          <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
             {compact
               ? t("delivered.recap.photosLabelShort")
               : t("delivered.recap.photosLabel")}
@@ -101,7 +101,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
             {/* Groupe pickup */}
             {booking.pickup && booking.pickup.photos.length > 0 && (
               <div>
-                <div className="mb-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="mb-1.5 text-xs text-slate-500 dark:text-slate-400">
                   {compact
                     ? t("delivered.recap.photosPickupShort", {
                       location: booking.pickup.locationName,
@@ -115,7 +115,7 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
             )}
             {/* Groupe livraison : badge code validé */}
             <div>
-              <div className="mb-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="mb-1.5 text-xs text-slate-500 dark:text-slate-400">
                 {compact
                   ? t("delivered.recap.photosDeliveryShort")
                   : t("delivered.recap.photosDelivery", {

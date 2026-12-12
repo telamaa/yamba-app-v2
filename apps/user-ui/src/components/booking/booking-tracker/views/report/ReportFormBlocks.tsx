@@ -231,7 +231,7 @@ export function ReportCtaBar(
       <p
         className={
           "leading-snug text-slate-500 dark:text-slate-400 " +
-          (isMobileBar ? "text-center text-[11px]" : "flex-1 text-[12px]")
+          (isMobileBar ? "text-center text-xs" : "flex-1 text-[12px]")
         }
       >
         {isMobileBar ? t("report.cta.infoShort") : t("report.cta.info")}
@@ -301,7 +301,7 @@ export function ReportEmpathyBanner({
           className={
             "text-blue-800 dark:text-blue-300 " +
             (variant === "flush"
-              ? "text-[11px]"
+              ? "text-xs"
               : "mt-0.5 text-[12px] sm:text-[13px]")
           }
         >

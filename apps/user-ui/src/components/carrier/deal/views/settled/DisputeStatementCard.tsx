@@ -110,20 +110,20 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
         placeholder={t("placeholder")}
         className="mt-3 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-amber-400 focus:outline-none dark:border-amber-900/40 dark:bg-slate-950 dark:text-white"
       />
-      <div className="mt-1 flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="mt-1 flex justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>{text.trim().length < MIN_LENGTH ? t("minHint", { min: MIN_LENGTH }) : ""}</span>
         <span>{text.length} / {MAX_LENGTH}</span>
       </div>
 
       <div className="mt-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{t("photosLabel", { max: MAX_PHOTOS })}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{t("photosLabel", { max: MAX_PHOTOS })}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {photos.map((p) => (
             <div key={p.id} className="relative h-16 w-16 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.previewUrl} alt="" className={`h-full w-full object-cover ${p.uploading || p.error ? "opacity-50" : ""}`} />
               {p.uploading && <Loader2 size={16} className="absolute inset-0 m-auto animate-spin text-slate-700" aria-hidden="true" />}
-              {p.error && <span className="absolute inset-x-0 bottom-0 bg-red-600 px-1 text-[9px] font-semibold text-white">{t("uploadError")}</span>}
+              {p.error && <span className="absolute inset-x-0 bottom-0 bg-red-600 px-1 text-[10px] font-semibold text-white">{t("uploadError")}</span>}
               <button type="button" onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== p.id))} className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-slate-700" aria-label={t("removePhoto")}>
                 <X size={11} />
               </button>
@@ -146,7 +146,7 @@ export default function DisputeStatementCard({ deal, compact }: { deal: DealRequ
       >
         {busy ? t("sending") : t("cta")}
       </button>
-      <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">{t("once")}</p>
+      <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">{t("once")}</p>
     </section>
   );
 }

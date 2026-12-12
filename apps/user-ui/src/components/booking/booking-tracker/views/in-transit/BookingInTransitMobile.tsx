@@ -59,7 +59,7 @@ export default function BookingInTransitMobile({
 
         <SenderTrackingTimeline booking={booking} compact />
 
-        <h3 className="pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h3 className="pt-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t("senderTracking.communication.label")}
         </h3>
         <SenderCarrierContact booking={booking} />

@@ -70,7 +70,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
           </h3>
           <p
             className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-              compact ? "text-[11px]" : "text-[12px] sm:text-[13px]"
+              compact ? "text-xs" : "text-[12px] sm:text-[13px]"
             }`}
           >
             {compact
@@ -101,7 +101,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
           {ratingFormatted !== null && (
             <div
               className={`text-slate-500 dark:text-slate-400 ${
-                compact ? "text-[11px]" : "text-[12px]"
+                compact ? "text-xs" : "text-[12px]"
               }`}
             >
               ⭐ {ratingFormatted} ·{" "}
@@ -116,7 +116,7 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
           type="button"
           onClick={handleViewProfile}
           className={`flex-shrink-0 font-semibold text-[#185FA5] hover:text-[#0C447C] hover:underline dark:text-blue-400 dark:hover:text-blue-300 ${
-            compact ? "text-[11px]" : "text-[12px]"
+            compact ? "text-xs" : "text-[12px]"
           }`}
         >
           {compact ? t("carrierCard.viewProfileShort") : t("carrierCard.viewProfile")}

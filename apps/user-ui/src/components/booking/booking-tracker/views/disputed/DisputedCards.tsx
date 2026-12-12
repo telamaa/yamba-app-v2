@@ -33,7 +33,7 @@ export function DisputedBanner({ booking, compact = false }: { booking: Booking;
         <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-[14px] sm:text-[15px]"}`}>
           {t("banner.title", { ticket: booking.disputeTicket ?? booking.dispute?.ticketNumber ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-[11px]" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
           {date ? t("banner.openedAt", { date }) : t("banner.openedNoDate")}
         </div>
       </div>
@@ -50,7 +50,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
   const totalPaid = formatMoney(booking.payment.totalPaidEur, intlTagFor(useLocale()));
   return (
     <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("disputed.file.label")}
       </h3>
       {!file ? (
@@ -63,7 +63,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
             value={t("report.category." + file.category + "_short", { recipientFirstName, carrierFirstName })}
           />
           <div>
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t("disputed.file.description")}</div>
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t("disputed.file.description")}</div>
             <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800 dark:text-slate-200">{file.description}</p>
           </div>
           {file.desiredOutcome && (
@@ -78,7 +78,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
           />
           {file.photoUrls.length > 0 && (
             <div>
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {t("disputed.file.photos", { count: file.photoUrls.length })}
               </div>
               <div className={`mt-2 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-5"}`}>
@@ -106,7 +106,7 @@ export function DisputeFileCard({ booking, compact = false }: { booking: Booking
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{label}</span>
+      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</span>
       <span className={`text-right text-[13px] text-slate-900 dark:text-white ${strong ? "font-black tabular-nums" : "font-medium"}`}>{value}</span>
     </div>
   );
@@ -169,7 +169,7 @@ export function DisputedPaymentCard({ booking, compact = false }: { booking: Boo
   const total = formatMoney(booking.payment.totalPaidEur, intlTagFor(useLocale()));
   return (
     <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("payment.title")}</h3>
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("payment.title")}</h3>
       <div className="flex items-baseline justify-between">
         <span className="text-[13px] text-slate-700 dark:text-slate-300">{t("payment.debitedLabel")}</span>
         <span className="text-[20px] font-black tabular-nums text-slate-900 dark:text-white">{total}</span>
@@ -179,7 +179,7 @@ export function DisputedPaymentCard({ booking, compact = false }: { booking: Boo
         <span className="text-slate-600 dark:text-slate-400">{t("delivered.payment.stateLabel")}</span>
         <span className="font-semibold text-slate-700 dark:text-slate-300">{t("disputed.payment.stateFrozen")}</span>
       </div>
-      <p className="mt-3 text-[11px] leading-snug text-slate-500 dark:text-slate-400">{t("disputed.payment.note", { carrierFirstName })}</p>
+      <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">{t("disputed.payment.note", { carrierFirstName })}</p>
     </section>
   );
 }

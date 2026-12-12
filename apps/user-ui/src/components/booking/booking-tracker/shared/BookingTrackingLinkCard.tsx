@@ -115,12 +115,12 @@ export default function BookingTrackingLinkCard({
         <button type="button" disabled={busy} onClick={() => share("sms")} className={btn}><MessageSquare size={13} />{t("sms")}</button>
         <button type="button" disabled={busy} onClick={() => share("copy")} className={btn}>{copied ? <Check size={13} /> : <Copy size={13} />}{copied ? t("copied") : t("copy")}</button>
       </div>
-      {link && <p className="mt-2 break-all text-[11.5px] text-slate-500">{link.url}</p>}
+      {link && <p className="mt-2 break-all text-xs text-slate-500">{link.url}</p>}
       {/* D138 2A — on ne propose de couper que s'il y a quelque chose à couper,
           et la phrase n'affirme que le vrai : le serveur sait qu'un lien a été
           CRÉÉ, pas que l'Expéditeur l'a envoyé. */}
       {lienActifDepuis && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-slate-500 dark:text-slate-400">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
           <span>{t("active", { date: formatDay(lienActifDepuis, locale) })}</span>
           {confirmeLaCoupure ? (
             <>

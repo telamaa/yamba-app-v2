@@ -41,7 +41,7 @@ export default function DealTrackingMobile(props: DealTrackingViewProps) {
           <div className="truncate text-[15px] font-semibold text-slate-900 dark:text-white">
             {t("title")}
           </div>
-          <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="truncate text-xs text-slate-500 dark:text-slate-400">
             {t("subtitleShort", { shipperFirstName: deal.shipper.firstName })}
           </div>
         </div>

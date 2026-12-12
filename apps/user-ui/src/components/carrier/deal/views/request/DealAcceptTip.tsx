@@ -41,7 +41,7 @@ export default function DealAcceptTip({ shipperFirstName, compact = false }: Pro
               {items.map((item, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-1.5 text-[11px] leading-snug text-blue-900/85 dark:text-blue-200/85"
+                  className="flex items-start gap-1.5 text-xs leading-snug text-blue-900/85 dark:text-blue-200/85"
                 >
                   <span className="mt-1 inline-block h-1 w-1 flex-shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" />
                   <span>{parseBold(item)}</span>

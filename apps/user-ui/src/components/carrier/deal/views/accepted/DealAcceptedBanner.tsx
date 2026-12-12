@@ -51,7 +51,7 @@ export default function DealAcceptedBanner({
         </div>
         <div
           className={`text-emerald-800 dark:text-emerald-300 ${
-            variant === "flush" ? "text-[11px]" : "mt-0.5 text-[12px] sm:text-[13px]"
+            variant === "flush" ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"
           }`}
         >
           {t(subtitleKey, { shipperFirstName })}

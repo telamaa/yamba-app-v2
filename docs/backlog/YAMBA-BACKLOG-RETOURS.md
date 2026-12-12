@@ -2407,9 +2407,50 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   trajets : **~60 littéraux** de plus, tous sur des écrans qu'on peut ouvrir et mesurer. *Une
   surface bornée qu'on peut regarder se rembourse le jour où on la compte.*
 
-- R38.3 ⛔ **DETTE, NOMMÉE ET CHIFFRÉE : LES DEUX TUNNELS (196 littéraux, 78 fichiers).** Ils se
-  prennent avec une session de recette et un deal dans chaque état — c'est un lot de recette autant
-  qu'un lot de code.
+- R38.3 🔵 **LES DEUX TUNNELS SONT PRIS (D302) — et la condition du lot était la pile, pas le code.**
+  196 littéraux, 78 fichiers : côté Voyageur `carrier/deal` (101 dans 42) et côté Expéditeur
+  `booking/booking-tracker` (95 dans 36).
+> **CE QUI A RENDU LE LOT POSSIBLE, MESURÉ AVANT D'ÉCRIRE UNE LIGNE** : les deux tunnels ne
+> s'ouvrent qu'avec une session ET une réservation vivante dans un état donné. Le jeu de seed en
+> fournit assez :
+>
+> | | réservations | états distincts |
+> |---|---|---|
+> | le **Voyageur** `thomas` (`/me/deals`) | **13** | **7** — EXPIRED, DECLINED, ACCEPTED, CANCELLED, DISPUTED, COMPLETED, PICKED_UP |
+> | l'**Expéditrice** `aminata` (`/me/bookings`) | **6** | **4** — EXPIRED, CANCELLED, COMPLETED, PICKED_UP |
+>
+> *Une surface qu'on ne peut pas regarder après l'avoir touchée n'est pas un lot, c'est un pari*
+> (D298) — et ce qui lève le pari ici n'est pas une idée, c'est **le jeu de données**. La pile de
+> recette devient la **condition** du lot, pas un confort.
+
+> **FAIT (PR #657)** — **200 littéraux traités** sur **83 fichiers** : **199 remontés à
+> `text-xs`**, **1 remonté de 9 px à 10 px**, **20 pastilles gardées** (reconnues par leur forme
+> CSS, critère de D299 employé une **troisième** fois sans variante). Le lot a pris **25 littéraux
+> de plus que les 196 nommés** : les six fichiers de `components/booking` hors tracker sont le même
+> écran une page plus tôt — *découper un tunnel au milieu produit deux moitiés qui ne se ressemblent
+> plus.*
+>
+> **MESURÉ DANS CHROME**, session réelle, chaque page confrontée à un témoin :
+>
+> | Voyageur, 390 px | avant → après | | Expéditeur, 390 px | avant → après |
+> |---|---|---|---|---|
+> | ACCEPTED | 19 → **6** | | PICKED_UP | 25 → **1** |
+> | PICKED_UP | 18 → **4** | | COMPLETED | 14 → **1** |
+> | DISPUTED | 25 → **9** | | CANCELLED | → **1** |
+> | COMPLETED | 15 → **6** | | | |
+>
+> À 1440 px : 1, 4, 4, 1. **Zéro débordement, zéro texte coupé** aux deux largeurs.
+>
+> **ET LE LOT A INTRODUIT SON PROPRE DÉFAUT, CORRIGÉ ET NOMMÉ** : à 12 px, « Versement » débordait
+> la boîte de **56 px** du stepper, sur trois écrans. Le libellé d'étape devient une **exception
+> nommée à 10 px**, et **seulement dans la variante compacte** — la large a 72 px, où le mot tient à
+> 12 px (mesuré). Il était à **9 px** : le lot le **remonte** au plancher des pastilles au lieu de
+> reconduire l'exception. *Une exception qui s'étend au-delà de sa cause devient une règle par
+> paresse.*
+>
+> **Site : 381 → 181** littéraux, dans **138 → 69** fichiers. **Aucune règle métier touchée.**
+> Reste, par surface : `trips/create` **11**, `carrier/deal` 9 (puces + l'exception), `rating` 5,
+> `dashboard/trips` 5, `dashboard/messages` 4, `users/profile` 4, `booking` 3, `booking-tracker` 3.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

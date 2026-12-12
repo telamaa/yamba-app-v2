@@ -112,7 +112,7 @@ export function FormField({ label, hint, error, children, badge }: FormFieldProp
 export function RequiredBadge({ label }: { label: string }) {
   return (
     <span
-      className="ml-1 rounded-full px-2 py-[2px] text-[11px] font-medium"
+      className="ml-1 rounded-full px-2 py-[2px] text-xs font-medium"
       style={{ backgroundColor: BADGE_REQUIRED_BG, color: BADGE_REQUIRED_TEXT }}
     >
       {label}
@@ -629,7 +629,7 @@ export function LocationOption({
         )}
       </span>
       {location.addressShort && (
-        <span className="flex-shrink-0 text-[11px] text-slate-400 dark:text-slate-500">
+        <span className="flex-shrink-0 text-xs text-slate-400 dark:text-slate-500">
           {location.addressShort}
         </span>
       )}
@@ -704,13 +704,13 @@ export function LocationDisplay({ location, hint }: LocationDisplayProps) {
           </div>
         )}
         {hint && (
-          <div className="mt-0.5 text-[11px] italic text-slate-400 dark:text-slate-500">
+          <div className="mt-0.5 text-xs italic text-slate-400 dark:text-slate-500">
             {hint}
           </div>
         )}
       </div>
       {location.addressShort && (
-        <span className="flex-shrink-0 text-[11px] text-slate-400 dark:text-slate-500">
+        <span className="flex-shrink-0 text-xs text-slate-400 dark:text-slate-500">
           {location.addressShort}
         </span>
       )}

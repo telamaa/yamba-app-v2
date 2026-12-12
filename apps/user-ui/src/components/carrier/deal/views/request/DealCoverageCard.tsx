@@ -31,7 +31,7 @@ export default function DealCoverageCard({
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
         <div className="flex items-start gap-2">
           <ShieldCheck size={14} className="mt-0.5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <p className="text-[11px] leading-snug text-emerald-900 dark:text-emerald-200">
+          <p className="text-xs leading-snug text-emerald-900 dark:text-emerald-200">
             {t("coverage.shipperNoteExtendedShort", { shipperFirstName })}
           </p>
         </div>
@@ -46,7 +46,7 @@ export default function DealCoverageCard({
         <span>{isExtended ? t("coverage.extended") : t("coverage.basic")}</span>
       </div>
       {isExtended && (
-        <p className="mt-1.5 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+        <p className="mt-1.5 text-xs leading-snug text-slate-600 dark:text-slate-400">
           {t("coverage.shipperNoteExtended", { shipperFirstName })}
         </p>
       )}

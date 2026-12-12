@@ -120,7 +120,7 @@ export default function BookingShareCode({ booking, compact = false }: Props) {
       </h3>
       <p
         className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-          compact ? "text-[11px]" : "text-[12px] sm:text-[13px]"
+          compact ? "text-xs" : "text-[12px] sm:text-[13px]"
         }`}
       >
         {t("pickedUp.share.subtitle")}
@@ -140,7 +140,7 @@ export default function BookingShareCode({ booking, compact = false }: Props) {
             >
               {c.icon}
             </span>
-            <span className="text-center text-[10.5px] font-medium leading-tight text-slate-700 dark:text-slate-300 sm:text-[11px]">
+            <span className="text-center text-xs font-medium leading-tight text-slate-700 dark:text-slate-300 sm:text-xs">
               {c.label}
             </span>
           </button>

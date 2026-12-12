@@ -19964,3 +19964,57 @@ chaque état** pour être regardés : c'est un lot de recette autant qu'un lot d
 | 3 | les pastilles colorées | **inchangées** : ce ne sont pas des phrases |
 | 4 | accueil, profil public, connexion, à 390 et 1440 px | **un seul** texte sous 12 px, et c'est « BETA » |
 | 5 | les quatre pages | **aucun débordement, aucun texte coupé** |
+
+---
+
+# R38.3 / D302 — Les deux tunnels se lisent
+
+> PR **#657** · 12/12/2026 · registre **D302**
+
+## Le besoin
+
+Un tunnel est l'écran où quelqu'un **agit sur de l'argent et sur un colis** : il accepte une
+demande, il déclare un retrait, il confirme une livraison, il ouvre un litige. C'est, dans tout le
+produit, le pire endroit pour un texte qu'on ne peut pas lire — et c'est là que la dette de D298
+était la plus lourde : **196 littéraux sous 12 px** dans les deux tunnels, soit **42 %** du site.
+
+## Les règles
+
+- **RG-302.1** — Tout texte qu'un membre doit **lire** dans un tunnel est au **plancher de
+  lisibilité (12 px)**. Les deux tunnels sont concernés : côté Voyageur (`carrier/deal`) et côté
+  Expéditeur (`booking` + `booking-tracker`).
+- **RG-302.2** — Une **pastille d'état** ne porte pas de phrase : elle peut rester sous le plancher,
+  **jamais sous 10 px**. Sa nature se lit dans sa **forme CSS** (fond, géométrie fixe, classe
+  conditionnelle) — critère mécanique, donc rejouable par un relecteur.
+- **RG-302.3** — **Le libellé d'une étape du stepper est une exception NOMMÉE**, à 10 px, et
+  **seulement dans la variante compacte** : cinq étapes doivent tenir sur 328 px. La variante large
+  dispose de 72 px et reste au plancher. *Quand un texte ne peut pas tenir au plancher, on dit
+  lequel et pourquoi ; on ne baisse pas le plancher.*
+- **RG-302.4** — **Aucune règle métier ne change.** Ni les machines à états, ni les montants, ni les
+  codes de refus, ni ce que le serveur autorise : on change la taille d'un texte.
+- **RG-302.5** — La carte de dette **ne fait que décroître** (D298) : **381 → 181**.
+
+## Ce qui ne change pas
+
+Les neuf statuts, les seize transitions, le code de livraison, l'empreinte de paiement, les
+délais : **rien**. Un membre qui connaissait son tunnel y retrouve les mêmes gestes aux mêmes
+endroits — il les lit.
+
+## Dette nommée
+
+**181 littéraux dans 69 fichiers** restent sur le site, dont **21 dans les deux tunnels** : **20
+pastilles** et **l'exception du stepper**. Les surfaces suivantes, comptées : `trips/create` **11**,
+`carrier/deal` 9, `rating` 5, `dashboard/trips` 5, `dashboard/messages` 4, `users/profile` 4,
+`booking` 3, `booking-tracker` 3.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir une demande **acceptée** côté Voyageur, sur téléphone | montants, délais, consignes de retrait et de remise se **lisent** |
+| 2 | ouvrir un **litige** côté Voyageur | la pièce du dossier et les motifs se lisent (25 → 9 textes sous 12 px, et les 9 sont des pastilles) |
+| 3 | suivre un colis **en transit** côté Expéditeur | **un seul** texte sous 12 px, et c'est une pastille d'état |
+| 4 | le **stepper** à 390 px, cinq étapes | aucun libellé tronqué, « Versement » compris |
+| 5 | le **stepper** à 1440 px | les libellés sont à **12 px**, pas à 10 |
+| 6 | les sept écrans mesurés, à 390 et 1440 px | **aucun débordement, aucun texte coupé** |
+| 7 | accepter, déclarer un retrait, confirmer | **comportement identique** — aucune règle touchée |

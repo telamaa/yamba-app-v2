@@ -81,7 +81,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
                 {photo.error && (
                   <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-red-900/80 px-1.5 text-center text-white" title={photo.error}>
                     <AlertCircle size={16} aria-hidden="true" />
-                    <span className="text-[10px] font-semibold leading-tight">{t("photos.uploadError")}</span>
+                    <span className="text-xs font-semibold leading-tight">{t("photos.uploadError")}</span>
                   </div>
                 )}
                 <button
@@ -108,7 +108,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
           );
         })}
       </div>
-      <p className={`mt-2.5 leading-snug text-slate-500 dark:text-slate-400 ${compact ? "text-[11px]" : "text-[12px]"}`}>
+      <p className={`mt-2.5 leading-snug text-slate-500 dark:text-slate-400 ${compact ? "text-xs" : "text-[12px]"}`}>
         {t("photos.hint", { max: DELIVERY_PHOTOS_MAX })}
       </p>
     </section>

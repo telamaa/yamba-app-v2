@@ -83,7 +83,7 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
             <div className="sticky top-[88px] space-y-4">
               {/* LE DEAL CONCERNÉ */}
               <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-                <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("report.sidebar.dealLabel")}
                 </h3>
                 <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
@@ -127,16 +127,16 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
 
               {/* PHOTOS DÉJÀ AU DOSSIER */}
               <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-                <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("report.sidebar.proofLabel")}
                 </h3>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {t("report.sidebar.proofDeclared")}
                 </p>
                 <PhotoThumbs photos={booking.parcel.photos} tone="violet" size="sm" className="mt-2" />
                 {booking.pickup && booking.pickup.photos.length > 0 && (
                   <>
-                    <p className="mt-3.5 text-[11.5px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-3.5 text-xs text-slate-500 dark:text-slate-400">
                       {t("report.sidebar.proofPickup", { carrierFirstName })}
                     </p>
                     <PhotoThumbs photos={booking.pickup.photos} tone="amber" size="sm" className="mt-2" />
@@ -147,7 +147,7 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
               {/* FENÊTRE — servie ; en transit (5A) : « non livré » seulement */}
               {(windowEndStr || props.lockedCategory) && (
                 <section className="rounded-2xl bg-slate-100 p-4 dark:bg-slate-900">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t("report.sidebar.windowLabel")}
                   </h3>
                   <p className="mt-1.5 text-[12.5px] leading-snug text-slate-600 dark:text-slate-400">
