@@ -2674,6 +2674,27 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 - R39.2 **LE MANGUE COMME COULEUR DE TEXTE SUR BLANC : 2,14:1.** « Partager un trajet », « Tout
   effacer », les flèches « → » des corridors. La charte réserve le mangue aux **aplats** — c'est un
   lot d'identité, pas une permutation. **Révélé par le navigateur**, invisible au balayage de code.
+> **RELEVÉ (D307)** : **93 occurrences dans 53 fichiers**, et **deux natures** — **36 icônes**
+> (seuil 3:1, WCAG 1.4.11) et **53 textes** (seuil 4,5:1, WCAG 1.4.3). *La nature de l'élément
+> décide du seuil, donc du remède.*
+>
+> **ET LES DEUX REMÈDES EXISTAIENT DÉJÀ DANS LA CHARTE** : `MANGO.profond` (#CC7A00, **3,31** clair /
+> **6,10** sombre), créé par **D186** « pour une petite icône sur fond clair » ; et
+> `MANGO.encreSurFondClair` (#92400E, **7,09**), créé par **D213** comme « l'encre d'un fond teinté
+> clair ». *La première question n'est pas « comment » mais « où est-ce déjà arbitré ? ».*
+>
+> **ARBITRAGE RENDU PAR L'UTILISATEUR** (trois options chiffrées) : **`encreSurFondClair`** —
+> 7,09:1, zéro jeton nouveau, teinte brun-ambre assumée. Écartées : un 11e rôle #B45309 (5,02, reste
+> orange mais ne vaut QUE sur blanc) et le mangue gardé **en aplat** (18,07, marque intacte, mais 53
+> textes deviendraient des pastilles).
+>
+> **Et le sombre exige sa variante** : #92400E sur `slate-950` ne rend que **2,85**, d'où la paire
+> `text-mango-on-tint dark:text-mango-on-dark` (**7,09 / 11,73**). **51 des 93** portaient déjà la
+> variante sombre : seul le côté clair échouait.
+>
+> **ET DEUX LIBELLÉS NE PEIGNENT RIEN** : `text-mango-on-light` est employé deux fois alors que
+> `on-light` **n'est pas un jeton déclaré** — Tailwind ne génère aucune règle et ces textes héritent.
+> *Une classe qui n'existe pas ne peint rien, et rien ressemble à un choix.*
 
 - R39.3 **`slate-500` SUR UN FOND TEINTÉ : 4,34:1.** 4,76 sur blanc, 4,55 sur `slate-50`, **4,34 sur
   `slate-100`** — onglets de transport, compteurs de facettes, sélecteur de langue. *Une couleur ne
