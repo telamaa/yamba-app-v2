@@ -8,7 +8,9 @@
     "generate:openapi": "tsx scripts/generate-openapi.ts",
     "admin-ui": "npx nx run-many --target=dev --all --projects=admin-ui",
     "settings-doc": "tsx scripts/generate-settings-doc.ts",
-    "legal-content": "node scripts/build-legal-content.mjs"
+    "legal-content": "node scripts/build-legal-content.mjs",
+    "attendre-ci": "node scripts/attendre-ci.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs"
   },
   "private": true,
   "dependencies": {

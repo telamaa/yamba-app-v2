@@ -46171,3 +46171,153 @@ qui rougirait sur tout appelant nouveau serait indistinguable d'un recensement c
 - Le chapitre **A224 lot 5** du même document, pour le patron du recensement : il y est appliqué aux
   modules non testés, ici aux appelants d'un endpoint. **La forme se transpose ; la question qu'elle
   pose est toujours « qui personne ne regarde ? ».**
+
+# Chapitre A228 — Vérifier l'instrument avant la mesure (R36) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi « compter les contrôles » peut vouloir dire **deux choses**, dont une fausse ;
+2. l'**ordre des tests** comme règle, et le piège symétrique de la condition d'arrêt ;
+3. rendre un script **éprouvable** : export pur + garde d'exécution ;
+4. `node:test` et `execFileSync` — deux outils intégrés et leurs pièges ;
+5. **trois instruments faux dans la même journée**, et ce que ça enseigne.
+
+## 1. « Compter les contrôles » a deux sens
+
+`CLAUDE.md` dit : *« CI OK se vérifie en COMPTANT les contrôles, pas à leur couleur seule »*. La
+règle est bonne. Son exécution disait :
+
+```python
+print(f'{len(noms & requis)}/{len(requis)} contextes requis, confrontés par nom')
+```
+
+`noms & requis` compte les noms **présents**. Or un contrôle peut être présent **et rouge**. La
+phrase « 21/21 contextes requis » était donc vraie et inutile, et le lecteur — moi — y lisait
+« tout va bien ».
+
+```js
+// ce qu'il faut compter
+const verts = requis.filter((nom) => verdictDuContexte(essaisDe(nom)) === 'vert');
+```
+
+> **Un indicateur se définit par ce qu'il EXCLUT.** C'est la même phrase que ce dépôt écrit sur les
+> signaux d'interface (*« un signal qui vaut dans les deux états n'est pas un signal »*, D100, D101,
+> D293), appliquée à un outil.
+
+La leçon généralisable : **quand une règle dit « compter », demander « compter quoi, et qu'est-ce
+qui ne doit PAS compter ? »**. Ici : un nom présent ne compte pas, un contrôle non requis ne compte
+pas (il est **nommé**), un contrôle annulé ne compte pas.
+
+## 2. L'ordre des tests est la règle
+
+```js
+export function verdictDuContexte(essais) {
+  if (essais.length === 0) return 'absent';                               // ① on ATTEND
+  if (essais.some((e) => e.statut !== 'completed')) return 'en cours';    //   on ATTEND
+  if (essais.some((e) => BONNES.has(e.conclusion))) return 'vert';        // ④ le plus favorable
+  if (essais.every((e) => e.conclusion === 'cancelled')) return 'annulé'; //   on ATTEND
+  return `échec:${mauvais?.conclusion || 'inconnu'}`;
+}
+```
+
+Trois décisions sont **dans l'ordre**, pas dans le code :
+
+- **`absent` et `en cours` avant tout** : un contexte qui n'a pas démarré n'est pas raté. Mon
+  premier jet l'oubliait, et la boucle d'attente concluait « PAS vert » **avant que la CI
+  démarre** — le défaut ① (« zéro pending peut vouloir dire pas encore démarré ») **rené avec le
+  signe opposé.** *Une condition d'arrêt qui confond « pas commencé » et « raté » rend un verdict
+  dans les deux cas, et les deux sont faux.*
+- **`vert` avant `annulé` et avant l'échec** : un même nom porte **deux runs** pour un même SHA
+  (`ci.yml` se déclenche sur `push` **et** sur `pull_request`, la concurrence annule l'un des
+  deux). Le plus favorable **concluant** gagne.
+- **`annulé` n'est ni vert ni rouge** : un push l'a remplacé, donc on attend le remplaçant — et
+  s'il ne vient pas, c'est **dit**.
+
+### Et le repli d'une conclusion vide
+
+`conclusion: null` sur un run terminé donnait `échec:` — un refus **sans raison**, exactement ce que
+ce dépôt interdit partout ailleurs. `mauvais?.conclusion || 'inconnu'` : noter le `||` et non `??`,
+parce que la chaîne **vide** doit aussi basculer sur le repli. *`??` ne rattrape pas `''`* — piège
+classique, et ici il produisait une ligne de verdict muette.
+
+## 3. Rendre un script éprouvable
+
+Deux lignes suffisent, et elles sont la raison pour laquelle ce lot existe.
+
+```js
+export function jugerLesControles({ requis, checkRuns = [], statuses = [] }) { … }
+
+// Importé par les fiches, il n'exécute rien ; lancé en ligne de commande, il attend.
+if (process.argv[1] && process.argv[1].endsWith('attendre-ci.mjs')) {
+  principal(process.argv.slice(2));
+}
+```
+
+- **l'export pur** : le juge ne lit ni le réseau ni l'horloge, il prend des données et rend un
+  bilan. *Une règle qu'on veut éprouver sort du script qui l'emploie* — c'est A223 (les 2 109
+  lignes pures du mobile) et A224 (les 35 modules du site), transposés à l'outillage ;
+- **la garde d'exécution** : sans elle, importer le module lancerait `gh` et terminerait le
+  processus. *Un module qui agit à l'import n'est pas testable.* En CommonJS on écrit
+  `require.main === module` ; en ESM, `import.meta.main` n'existe pas partout, d'où la comparaison
+  sur `process.argv[1]`.
+
+L'outil était auparavant un couple **bash + python**, et deux des défauts du jour venaient de cette
+frontière : un `heredoc` dont une injection cassait la syntaxe, et un juge qu'on ne pouvait nourrir
+que par un tube. **Une frontière de langage à l'intérieur d'un outil de cinquante lignes est une
+dette, pas une architecture.**
+
+## 4. Deux outils intégrés, et leurs pièges
+
+### `node:test`
+
+```sh
+node --test scripts/attendre-ci.test.mjs     # un fichier : OK
+node --test "scripts/*.test.mjs"             # un motif : OK
+node --test /chemin/vers/un/dossier          # → Cannot find module  ⚠
+```
+
+Passer un **dossier absolu hors du répertoire courant** le fait traiter comme un module. D'où
+`"test:scripts": "node --test scripts/*.test.mjs"` — un motif, pas un dossier. **Zéro dépendance** :
+ni jest, ni vitest, ni assert maison.
+
+### `execFileSync`
+
+```js
+execFileSync('gh', args, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+```
+
+Par défaut, `execFileSync` **hérite de stderr** : `gh` écrivait « GraphQL: Could not resolve to a
+PullRequest » juste avant notre message, et la sortie devenait illisible. *Un outil dit ce qui lui
+manque, il ne relaie pas l'erreur de son outil* — la phrase était déjà dans le fichier, et elle
+était à moitié fausse.
+
+Noter aussi `maxBuffer` : la réponse de `check-runs?per_page=100` dépasse le défaut de 1 Mio sur un
+dépôt bavard, et le dépassement lève une exception **silencieuse** une fois capturée par un
+`try/catch` de repli.
+
+## 5. Trois instruments faux dans la même journée
+
+| instrument | ce qu'il a dit | ce qui était vrai |
+|---|---|---|
+| une injection de contre-essai (R35) | « rouge » | la **syntaxe** était cassée : rouge de compilation, pas de fiche |
+| une autre injection (R35) | « vert » | elle ne retirait qu'une ligne sur quinze |
+| une boucle `for` mesurant les codes de sortie (ce lot) | « 2 partout, même sur le vert » | la boucle mangeait les arguments ; mesurés un à un : 0 / 1 / 2 |
+
+Et le code mesuré était **juste** les trois fois.
+
+> **Quand un résultat surprend, le premier suspect est l'instrument.** Corollaire pratique : un
+> **vert inattendu** se vérifie autant qu'un rouge — il accuse soit la fiche, soit l'injection, et
+> il faut savoir laquelle.
+
+C'est aussi pourquoi l'un des contre-essais de ce lot attend **le vert** : un quatrième appelant
+conforme ne doit pas rougir, sans quoi un recensement qui refuserait tout serait indistinguable d'un
+recensement correct.
+
+## Pour aller plus loin
+
+- `node:test` — documentation Node, *« Test runner »*. Lire en particulier la différence entre
+  `--test` avec un motif et avec un dossier, et `--test-reporter` pour une sortie lisible en CI.
+- GitHub Actions, **concurrency** : c'est elle qui produit deux runs par SHA et annule l'un des
+  deux. Comprendre `concurrency.group` et `cancel-in-progress` explique le défaut ④ en une ligne.
+- `required_status_checks` — API REST de GitHub : la liste des contextes obligatoires vit là, et
+  **nulle part ailleurs**. Toute copie en dérivera (D110).

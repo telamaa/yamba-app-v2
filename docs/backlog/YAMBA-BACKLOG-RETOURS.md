@@ -2110,6 +2110,66 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   délibérée qui ne se nomme pas sera lue comme un oubli* — et elle l'a été, par moi, dans quatre
   documents.
 
+## R36 — L'outil d'attente de la CI entre dans le dépôt (12/12/2026, #650)
+
+> **Demande** : *« corrige le script d'attente CI »*, puis *« mets-le dans `scripts/` et ouvre la
+> PR »*.
+
+- R36.1 ✅ **CINQ FAUX VERDICTS, ET LE PIRE N'ÉTAIT PAS CELUI QUE JE CROYAIS.** Le verdict comptait
+  `len(noms & requis)` — **la PRÉSENCE d'un nom**, jamais son résultat — et l'affichait
+  « 21/21 contextes requis ». **Un contrôle en échec y comptait pour un succès.** Les annulations ne
+  faisaient que rendre le mensonge visible.
+> **DÉMONTRÉ SUR UN COMMIT RÉELLEMENT ROUGE** (`d975e9cf`, celui qui a fait échouer #642) :
+>
+> ```
+> 20/21 contextes requis VERTS, confrontés par nom
+> ÉCHECS :
+>   ✗ Tests unitaires (mobile) — failure
+> VERDICT : PAS vert — voir ci-dessus      (code de sortie 1)
+> ```
+>
+> L'ancien script écrivait **« 21/21 »** sur ce même commit.
+>
+> *Un indicateur rassurant posé à côté de la vérité est pire qu'une absence d'indicateur : c'est
+> lui qu'on lit.*
+
+- R36.2 ✅ **HUIT DÉFAUTS CORRIGÉS, chacun ayant produit au moins un faux verdict.**
+> | défaut | correction |
+> |---|---|
+> | le compte portait sur les **noms présents** | il porte sur les **verts**, et l'outil sort **1** s'il en manque |
+> | un nom porte **deux runs** pour un même SHA (`push` + `pull_request`, l'un annulé par la concurrence) | on retient le résultat **le plus favorable CONCLUANT** ; `cancelled` n'en est jamais un |
+> | la liste requise vivait dans un fichier de `/tmp` | lue sur `branches/<base>/protection` **à chaque appel** |
+> | la base était supposée `dev` | lue sur la PR |
+> | la tête était figée au démarrage | relue **à chaque tour** : si elle bouge, l'attente **repart** |
+> | un contexte requis peut être un **statut de commit**, pas un check-run | les deux sources sont fusionnées |
+> | `mergeable: UNKNOWN` sur une PR fusionnée passait pour un conflit | l'état est interprété |
+> | hors du dépôt, l'outil relayait `fatal: not a git repository` | il dit ce qui lui manque, et accepte `DEPOT=owner/nom` |
+
+- R36.3 ✅ **ET DEUX DE MES CONTRE-ESSAIS ENCODAIENT LE DÉFAUT COMME ATTENDU.** Ils affirmaient
+  qu'un requis **jamais joué** vaut un échec — parce que c'est ce que mon code faisait. Conséquence
+  mesurée : **la boucle s'arrêtait avant que la CI démarre** et rendait « PAS vert ». C'est le
+  premier défaut rené **avec le signe opposé** : l'ancien concluait vert trop tôt, le nouveau
+  concluait rouge trop tôt.
+  *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126) — un contre-essai qui
+  recopie le comportement du code ne prouve rien, il le fige.
+
+- R36.4 ✅ **L'OUTIL ENTRE DANS `scripts/`, EN UN SEUL FICHIER, AVEC SES FICHES.** Il vivait dans un
+  répertoire de travail : **réparé cinq fois, perdu cinq fois**. *Un outil qui ne survit pas à la
+  session est un outil qu'on réécrira — et qu'on réécrira avec ses défauts.*
+  Un seul fichier `.mjs` et non un couple bash + python : **deux des défauts du jour venaient de la
+  frontière entre les deux** (un `heredoc` qui cassait la syntaxe, un juge impossible à nourrir
+  autrement que par un tube). Le juge est **exporté et pur**, et ses fiches tournent sous le
+  lanceur intégré de Node — **zéro dépendance nouvelle**.
+
+- R36.5 🟡 **DETTE NOMMÉE : aucun contrôle de la CI ne joue ces fiches.** `scripts/` n'est dans les
+  `roots` d'aucun projet Nx, et mesuré : un `*.spec.ts` de `user-ui` ne peut pas importer un `.mjs`
+  de `scripts/` (« Test suite failed to run »). Ajouter un job à `ci.yml` **n'est pas gratuit** :
+  il faut le cocher dans la protection de branche ET l'inscrire dans le tableau de `CLAUDE.md`, que
+  `la-gouvernance-dit-vrai.spec.ts` confronte nom par nom. *Un job ajouté à `ci.yml` ne devient
+  jamais requis tout seul.* Les fiches se jouent donc **à la main** (`npm run test:scripts`), et
+  c'est écrit plutôt que sous-entendu — comme les 543 scénarios du harnais navigateur, qui ne sont
+  pas une vérification de CI non plus.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

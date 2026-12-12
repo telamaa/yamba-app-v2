@@ -19655,3 +19655,46 @@ se trouve.
 | 2 | le compteur « en cours » en tête d'écran | il **ne compte pas** les trajets partis |
 | 3 | reprendre un **brouillon** venu du site, sans date saisie | l'assistant **redemande** la date, il n'en invente pas |
 | 4 | ajouter une lecture des trajets sans dérivation | le contrôle **refuse**, sauf raison écrite |
+
+# A228 — Vérifier que la CI est verte (R36) — 12/12/2026
+
+## Le besoin
+
+Une livraison n'est acceptée que si **tous** les contrôles obligatoires sont verts. L'outil qui
+répondait à cette question comptait les contrôles **présents** au lieu des contrôles **réussis** :
+il a annoncé « 21 sur 21 » sur une livraison qui portait un échec.
+
+## Les règles
+
+- **RG-R36-1** — « La CI est verte » veut dire : **chaque** contrôle obligatoire, nommé par la
+  protection de branche, a **réussi** sur le **dernier** commit de la demande de fusion.
+- **RG-R36-2** — Un contrôle **absent**, **en cours** ou **annulé** n'est pas un succès ; il n'est
+  pas non plus un échec. On attend.
+- **RG-R36-3** — La liste des contrôles obligatoires est **lue** sur la protection de branche à
+  chaque vérification, jamais recopiée.
+- **RG-R36-4** — Un contrôle joué **sans être obligatoire** est **nommé**, jamais compté : on
+  compare deux listes, jamais deux totaux.
+- **RG-R36-5** — L'outil **ne fusionne pas**. La fusion revient à l'utilisateur.
+
+## Ce qui ne change pas
+
+- la liste des 21 contextes obligatoires, et le fait que deux autres sont joués sans l'être ;
+- **aucune règle métier, aucun écran, aucun contrat.**
+
+## Dette nommée
+
+Les fiches de cet outil ne sont jouées par **aucun contrôle de la CI** : `scripts/` est hors des
+périmètres de test, et ajouter un contrôle obligatoire demande une action manuelle sur la protection
+de branche. Elles se jouent à la main, et c'est écrit.
+
+## Essais d'acceptation
+
+| | situation | attendu |
+|---|---|---|
+| 1 | tous les obligatoires réussis | « tout vert », sortie **0** |
+| 2 | un obligatoire en **échec** | le fautif est **nommé**, sortie **1** |
+| 3 | un obligatoire **jamais joué** | on **attend**, et il est nommé au verdict |
+| 4 | un obligatoire **annulé** par une nouvelle livraison | on **attend** son remplaçant |
+| 5 | un contrôle **non obligatoire** en échec | n'empêche pas « tout vert » |
+| 6 | une nouvelle livraison **pendant** l'attente | l'attente **repart**, et le dit |
+| 7 | demande de fusion déjà **fusionnée** | c'est dit, et « fusionnable » n'est pas interprété comme un conflit |

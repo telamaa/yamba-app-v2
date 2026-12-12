@@ -6,9 +6,32 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (26)** — **tout est fusionné jusqu'à #648** (`5eb6fb39`,
-D248 → **D294**) : **l'audit R32 est CLOS**, ses trois manques réels livrés (#646, #647, #648).
-**UNE PR attend ta fusion** : **#649** (R35, D295 — « la dette des seeds », et elle n'existe pas).
+**Dernière mise à jour : 12/12/2026 (27)** — **tout est fusionné jusqu'à #649** (`77b47d71`,
+D248 → **D295**) : **l'audit R32 est CLOS**, ses trois manques réels livrés (#646, #647, #648).
+**UNE PR attend ta fusion** : **#650** (R36, A228 — l'outil d'attente de la CI, corrigé et versionné).
+
+> ⚠️ **L'OUTIL QUI VÉRIFIAIT « CI OK » MENTAIT, ET LE DÉFAUT N'ÉTAIT PAS CELUI QUE JE CROYAIS.**
+> Il comptait `len(noms & requis)` — **la PRÉSENCE d'un nom**, jamais son résultat — et affichait
+> « 21/21 contextes requis » avec un contrôle en échec dans le lot. Démontré sur `d975e9cf`, le
+> commit rouge de #642 : le nouvel outil rend **20/21** et nomme `✗ Tests unitaires (mobile)`.
+>
+> **Il entre dans `scripts/attendre-ci.mjs`** : il vivait dans un répertoire de travail, réparé
+> cinq fois et perdu cinq fois. Un seul fichier (et non un couple bash + python : deux des défauts
+> du jour venaient de cette frontière), un juge **exporté et pur**, **25 fiches** sous le lanceur
+> intégré de Node, **zéro dépendance**. `npm run attendre-ci -- <PR>` et `npm run test:scripts`,
+> inscrits dans `CLAUDE.md`.
+>
+> **Ce qu'il faut en retenir à l'usage** : il sort **0** seulement si les 21 requis sont VERTS,
+> **1** sinon, **2** sur un usage ou un dépôt impossible — donc il est utilisable dans un `&&`.
+> Et il **ne fusionne pas**.
+>
+> ⚠️ **DETTE NOMMÉE : aucun contrôle de la CI ne joue ses fiches.** `scripts/` n'est dans les
+> `roots` d'aucun projet Nx, et mesuré : un `.spec.ts` de `user-ui` ne peut pas importer un `.mjs`
+> de `scripts/`. Ajouter un job demande **ton clic** dans la protection de branche ET une ligne
+> dans le tableau de `CLAUDE.md`, que `la-gouvernance-dit-vrai.spec.ts` confronte nom par nom.
+>
+> **Et une consigne qui coûte zéro ligne** : ne pas pousser pendant que la CI tourne. Le commit du
+> numéro de PR part avant l'ouverture, ou après le verdict.
 
 > **R35 : LE LOT LIVRE UNE RÉTRACTATION, ET C'EST SON RÉSULTAT.** Tu m'as demandé d'enchaîner sur la
 > dette des seeds que j'avais nommée en livrant R32.4. **Mesurée avant d'écrire une ligne, elle
@@ -164,8 +187,8 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **5eb6fb39** — D248 → **D294** (#648) |
-| PR ouvertes | **1** : **#649** (R35, D295 — « la dette des seeds » : elle n'existe pas, et le recensement qui manquait) |
+| `dev` | **77b47d71** — D248 → **D295** (#649) |
+| PR ouvertes | **1** : **#650** (R36, A228 — l'outil d'attente de la CI : il comptait les noms, il compte désormais les verts) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |

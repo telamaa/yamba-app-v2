@@ -47817,3 +47817,150 @@ doit **pas** écrire le champ.
 | contre-essais | **10**, dont **un vérifié VERT** (un appelant conforme ne doit pas rougir) |
 | affirmations fausses de moi, corrigées | **2** (dont une née dans ce lot) |
 | lignes de produit | **0** · contrats : **0** · règles métier : **0** |
+
+# A228 — L'outil qui vérifiait la CI mentait, et il entre dans le dépôt (R36) — 12/12/2026
+
+**Branche** `chore/a228-attendre-ci-versionne` · **décision gravée AVANT le code** · **outillage :
+zéro ligne de produit, zéro contrat, zéro règle métier, zéro dépendance nouvelle.**
+
+## Le défaut qui a menti le plus fort
+
+`CLAUDE.md` édicte que *« CI OK se vérifie en COMPTANT les contrôles, pas à leur couleur seule »*.
+L'outil qui exécutait cette règle comptait ceci :
+
+```python
+print(f'{len(noms & requis)}/{len(requis)} contextes requis, confrontés par nom')
+```
+
+`noms & requis`, c'est **la présence d'un nom**. Un contrôle en **échec** y comptait pour un
+succès. Démontré sur `d975e9cf` — le commit qui a fait échouer #642 :
+
+| | ancien outil | nouvel outil |
+|---|---|---|
+| verdict | `21/21 contextes requis` | `20/21 contextes requis VERTS` |
+| le fautif | invisible | `✗ Tests unitaires (mobile) — failure` |
+| code de sortie | `0` | `1` |
+
+> *Un indicateur rassurant posé à côté de la vérité est pire qu'une absence d'indicateur : c'est lui
+> qu'on lit.* Les annulations — que j'avais prises pour la cause — ne faisaient que rendre le
+> mensonge visible.
+
+## Les huit défauts, et ce que chacun a imposé
+
+| défaut | correction |
+|---|---|
+| le compte portait sur les **noms présents** | il porte sur les **verts**, et l'outil sort **1** s'il en manque |
+| un nom porte **deux runs** pour un même SHA (`push` + `pull_request`, l'un annulé par la concurrence) | le juge agrège les essais d'un nom et retient le **plus favorable CONCLUANT** ; `cancelled` n'en est jamais un |
+| la liste requise vivait dans `/tmp/requis.txt` | lue sur `branches/<base>/protection` **à chaque appel** |
+| la base était supposée `dev` | lue sur la PR |
+| la tête était figée au démarrage | relue **à chaque tour** : si elle bouge, l'attente **repart** et le dit |
+| un contexte requis peut être un **statut de commit** | les deux sources sont fusionnées (`DEPUIS_LE_STATUT`) |
+| `mergeable: UNKNOWN` sur une PR fusionnée | l'état est interprété, pas recopié |
+| hors du dépôt : `fatal: not a git repository` | il dit ce qui lui manque, et accepte `DEPOT=owner/nom` |
+
+Et `gh` écrivait sa propre erreur **avant** la nôtre, parce qu'`execFileSync` **hérite** de stderr
+par défaut :
+
+```js
+const gh = (args) => execFileSync('gh', args, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] });
+```
+
+> *Un outil dit ce qui lui manque, il ne relaie pas l'erreur de son outil* — la phrase était dans le
+> fichier, et elle était à moitié fausse.
+
+## Un seul fichier, et un juge exporté
+
+L'outil était un couple bash + python. **Deux des défauts du jour venaient de la frontière entre les
+deux** : un `heredoc` dont une injection de contre-essai cassait la syntaxe (« Test suite failed to
+run », donc un rouge qui ne prouvait rien), et un juge qu'on ne pouvait nourrir que par un tube.
+
+Un seul `.mjs`, et `jugerLesControles` **exporté et pur** : *une règle qu'on veut éprouver sort du
+script qui l'emploie* — la frontière A223/A224, transposée à l'outillage. Avec la garde qui va avec :
+
+```js
+if (process.argv[1] && process.argv[1].endsWith('attendre-ci.mjs')) principal(process.argv.slice(2));
+```
+
+*Un module qui agit à l'import n'est pas testable* — sans cette condition, le fichier de fiches
+lancerait `gh` et terminerait le processus.
+
+## L'ordre des tests EST la règle
+
+```js
+export function verdictDuContexte(essais) {
+  if (essais.length === 0) return 'absent';                                  // on ATTEND
+  if (essais.some((e) => e.statut !== 'completed')) return 'en cours';        // on ATTEND
+  if (essais.some((e) => BONNES.has(e.conclusion))) return 'vert';
+  if (essais.every((e) => e.conclusion === 'cancelled')) return 'annulé';    // on ATTEND
+  …
+}
+```
+
+`absent` et `en cours` **avant** toute conclusion, parce que le défaut ① (« zéro pending peut
+vouloir dire pas encore démarré ») se paie dans les deux sens.
+
+## Trois choses trouvées en écrivant les fiches
+
+### ① Deux de mes contre-essais encodaient le défaut comme attendu
+
+Ils affirmaient qu'un contexte **jamais joué** vaut un échec — parce que c'est ce que mon code
+faisait. Conséquence mesurée : **la boucle s'arrêtait avant que la CI démarre** et rendait « PAS
+vert ». **Le premier défaut, rené avec le signe opposé.**
+
+> *Un écart ouvert ne s'écrit jamais comme le résultat attendu* (D126). Un contre-essai qui recopie
+> le comportement du code ne prouve rien : il le **fige**.
+
+### ② Un échec sans raison
+
+```
+✗ Tests unitaires (mobile) —
+```
+
+`conclusion: null` sur un run terminé donnait `échec:` — *un refus qui ne dit pas pourquoi*, le
+défaut que ce dépôt refuse partout ailleurs. Trouvé par la fiche qui isole `verdictDuContexte`.
+Repli : `mauvais?.conclusion || 'inconnu'`.
+
+### ③ Et mon harnais de mesure était faux, pour la troisième fois de la journée
+
+```sh
+for essai in "649 1 2::vert" "642 1 2::rouge"; do … node … $args; echo $?; done
+# → 2 partout, y compris sur le cas vert
+```
+
+La boucle mangeait les arguments. Mesurés un appel à la fois : **0** sur vert, **1** sur rouge,
+**2** sur un usage ou un dépôt impossible.
+
+> C'est la troisième fois du jour qu'un **outil de mesure** se trompe là où le code mesuré était
+> juste (les deux injections de R35, cette boucle). *Quand un résultat surprend, le premier suspect
+> est l'instrument.*
+
+## Pourquoi il est versionné
+
+Il vivait dans un répertoire de travail : **réparé cinq fois, perdu cinq fois.**
+
+> *Un outil qui ne survit pas à la session est un outil qu'on réécrira — et qu'on réécrira avec ses
+> défauts.*
+
+Les copies du répertoire de travail ont été **supprimées** : deux exemplaires d'une même règle, c'est
+le défaut que D110 nomme.
+
+## Dette nommée : aucun contrôle de CI ne joue ces fiches
+
+`scripts/` n'est dans les `roots` d'aucun projet Nx, et **mesuré** : un `.spec.ts` de `user-ui` ne
+peut pas importer un `.mjs` de `scripts/` (« Test suite failed to run »). Ajouter un job à `ci.yml`
+n'est pas gratuit : il faut le **cocher** dans la protection ET l'inscrire dans le tableau de
+`CLAUDE.md`, que `la-gouvernance-dit-vrai.spec.ts` confronte nom par nom — et *un contexte requis
+qui ne tourne pas bloque toutes les PR.*
+
+Les fiches se jouent donc à la main (`npm run test:scripts`), **écrit dans `CLAUDE.md`** plutôt que
+sous-entendu — comme le harnais navigateur, qui n'est pas une vérification de CI non plus.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **25** (lanceur intégré de Node, zéro dépendance) |
+| défauts corrigés | **8**, chacun ayant produit au moins un faux verdict |
+| mes propres instruments corrigés | **3** (deux injections, une boucle de mesure) |
+| codes de sortie vérifiés | **0** vert · **1** rouge · **2** usage/dépôt |
+| lignes de produit | **0** · dépendances : **0** · `npm ci --dry-run` : **exit 0** |
