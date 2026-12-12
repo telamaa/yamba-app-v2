@@ -1689,7 +1689,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 ### La proposition
 
-- R33.7 🔵 **LIVRÉ (D289)** — **une seconde page d'accueil, à une AUTRE route, l'ancienne
+- R33.7 🔵 **LIVRÉ (D289, #642)** — **une seconde page d'accueil, à une AUTRE route, l'ancienne
   intacte.** Demandé explicitement. Les deux se comparent côte à côte sur la pile locale, ce qui
   est la seule façon d'arbitrer une refonte : *on ne choisit pas entre une page et le souvenir
   d'une page.*
@@ -1736,6 +1736,17 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > qui attend le premier cas réel*, et le plancher de facturation (D81) vaut 2,3 kg. Corrigé en
 > `{kg, number}`. *Une règle de présentation partagée se garde depuis les deux côtés, ou elle ne se
 > garde pas.*
+
+- R33.9 ⛔ **DETTE NÉE À LA FUSION, et elle court à partir de maintenant** — **`dev` porte DEUX
+  pages d'accueil** depuis #642 (12/12/2026) : `/` et `/accueil-v2`. C'était la condition de la
+  comparaison, et c'est désormais un coût qui s'accumule : *deux accueils qui vivent côte à côte un
+  mois divergent le premier jour* — une correction de texte, un lien ajouté, un changement de
+  charte ira dans l'un et pas dans l'autre.
+  **La décision à prendre n'est pas « fusionner ou non » mais « laquelle des deux »**, et elle
+  emporte mécaniquement la suppression de l'autre : les cinq lignes de recensement de D110
+  (`components/accueil-v2/*` ou `components/home/*`) partent **avec** les composants qu'elles
+  décrivent, et le namespace i18n de la perdante avec. *Une dette dont le remboursement est écrit
+  d'avance se rembourse ; une dette qu'on découvre se discute.*
 
 - R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
   PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et

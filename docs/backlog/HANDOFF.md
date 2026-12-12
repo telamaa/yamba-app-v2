@@ -6,15 +6,21 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (19)** — **tout est fusionné jusqu'à #641** (`4d9c295e`,
-D248 → **D288**, plus l'audit de parité **R32**). **UNE PR attend ta fusion** : **#642** (R33 —
-D289 : la page d'accueil mesurée et reproposée **à côté** de l'ancienne).
+**Dernière mise à jour : 12/12/2026 (20)** — **tout est fusionné jusqu'à #642** (`031abffd`,
+D248 → **D289**). **AUCUNE PR en attente.**
 
-> **CE QUI SE DÉCIDE SUR #642 N'EST PAS « FUSIONNER OU NON », C'EST « LAQUELLE DES DEUX PAGES ».**
-> Les deux répondent en même temps sur la pile locale — `/fr` et `/fr/accueil-v2` — et l'ancienne
-> n'est touchée d'une ligne. Le jour où l'une est adoptée, **l'autre part dans le même lot** :
-> *deux accueils qui vivent côte à côte un mois divergent le premier jour.* Les cinq lignes de
-> recensement de D110 partent alors avec les cinq `components/home/*` qu'elles remplacent.
+> ⚠️ **ET UNE DÉCISION EST MAINTENANT DUE, parce que la dette a commencé à courir.** `dev` porte
+> **DEUX pages d'accueil** : `/` (l'ancienne, ses six défauts mesurés intacts) et `/accueil-v2`.
+> C'était la condition de la comparaison — *on ne choisit pas entre une page et le souvenir d'une
+> page* — mais à partir d'ici chaque correction de texte, chaque lien, chaque évolution de charte
+> ira dans l'une et pas dans l'autre.
+>
+> **La question n'est pas « fusionner » mais « laquelle des deux ».** Elle emporte la suppression
+> de la perdante : ses composants, son namespace i18n, et ses cinq lignes dans le recensement de
+> D110. Dette **R33.9**, avec son remboursement écrit d'avance.
+>
+> **À comparer dans deux onglets, à la même largeur** : `/fr` contre `/fr/accueil-v2`. Le défaut
+> qui se voit en trois secondes : l'ancienne dit **six fois « 1 trajet »**, la nouvelle zéro.
 
 > **L'AUDIT DEMANDÉ AVANT LA RECETTE EST FAIT, ET IL A ÉTÉ CHALLENGÉ** — *le site n'est pas une
 > valeur de vérité*. Le mobile sait exercer **93 des 107** chemins d'API du site ; sur les 14
@@ -81,14 +87,14 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **4d9c295e** — D248 → **D288** + R32 (#641) |
-| PR ouvertes | **1** : **#642** (R33, D289 — la page d'accueil reproposée à `/accueil-v2`). Chaque PR ajoute au même endroit des documents cumulatifs, donc **chaque fusion conflitue la suivante** — l'outil de recousue vit dans le scratchpad de session (§ 10 bis) |
-| Branches | **8** distantes : `dev`, `main`, `feat/r33-accueil-v2` (#642), et **cinq branches dont les PR #636 → #641 sont FUSIONNÉES** (`fix/r25-1-geste-du-proprietaire`, `fix/r26-libelles-du-profil`, `fix/r29-familles-en-accordeon`, `fix/r30-ce-que-le-serveur-dit`, `fix/r31-nom-qui-dit-la-destination`, `chore/r32-audit-de-parite`) — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
+| `dev` | **031abffd** — D248 → **D289** (#642) |
+| PR ouvertes | **aucune**. La cascade des 11-12/12 est close : #636 → #642 sont toutes sur `dev`. *Chaque PR ajoutait au même endroit des documents cumulatifs, donc chaque fusion conflituait la suivante* — recousu neuf fois, l'outil vit dans le scratchpad de session (§ 10 bis) |
+| Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
 | **GO attendu sur R32** | Après challenge : **trois manques réels** (retirer un billet, republier un trajet, le mode maintenance réagissant au refus), **une déclaration à aligner**, **une divergence assumée**, **un constat de moi corrigé**, et **un défaut du site** (route à 500). Rien n'est codé : *inventaire et réponse structurée d'abord, GO ensuite* |
-| **DÉCISION attendue : l'accueil** | #642 propose une seconde page d'accueil, mesurée, **à côté** de l'ancienne. Les six défauts de `/` restent 🟡 tant qu'elle est en ligne : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* À comparer dans deux onglets, à la même largeur |
+| **DÉCISION attendue : l'accueil** | **les deux pages sont EN LIGNE sur `dev`** (`/` et `/accueil-v2`). Les six défauts de `/` restent 🟡 tant qu'elle y est : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* La décision emporte la suppression de la perdante — dette **R33.9**, remboursement écrit d'avance |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
 | Dette du SITE, nommée le 11/12 (3) | `account.api.ts` type `confirmEmailChange` comme rendant `{ email }` seul : **`revokedSessions` est jeté au typage** et `Security.tsx` ne dit jamais que les autres appareils ont été déconnectés — alors que `changePassword`, **vingt lignes plus haut dans le même fichier**, le déclare ET l'affiche. Une fiche du mobile constate l'écart |
