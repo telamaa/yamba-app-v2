@@ -40,7 +40,7 @@ export default function PickupNotes({
           {t("notes.title")}{" "}
           <span
             className={`font-normal text-slate-400 dark:text-slate-500 ${
-              compact ? "text-[11px]" : "text-[12px]"
+              compact ? "text-xs" : "text-[12px]"
             }`}
           >
             {t("notes.optional")}
@@ -69,7 +69,7 @@ export default function PickupNotes({
       {value.trim().length > NOTES_MAX - 100 && (
         <p
           className={`mt-1 text-right text-slate-400 dark:text-slate-500 ${
-            compact ? "text-[11px]" : "text-[12px]"
+            compact ? "text-xs" : "text-[12px]"
           }`}
           aria-live="polite"
         >

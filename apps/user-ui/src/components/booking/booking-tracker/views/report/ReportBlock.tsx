@@ -49,7 +49,7 @@ export default function ReportBlock({
 
   const badgeClass =
     "inline-flex items-center rounded-full px-2 py-0.5 font-medium " +
-    (compact ? "text-[10px]" : "text-[11px]") +
+    (compact ? "text-xs" : "text-xs") +
     " " +
     (badge === "required"
       ? "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-300"
@@ -82,7 +82,7 @@ export default function ReportBlock({
             <p
               className={
                 "mt-0.5 leading-snug text-slate-500 dark:text-slate-400 " +
-                (compact ? "text-[11px]" : "text-[12px]")
+                (compact ? "text-xs" : "text-[12px]")
               }
             >
               {sub}

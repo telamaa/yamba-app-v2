@@ -86,7 +86,7 @@ export default function PickupPhotosGrid({
           {t("photos.title")}
           <span
             className={`inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 font-medium text-red-800 dark:bg-red-950/50 dark:text-red-300 ${
-              compact ? "text-[10px]" : "text-[11px]"
+              compact ? "text-xs" : "text-xs"
             }`}
           >
             {compact ? t("photos.requiredBadgeShort") : t("photos.requiredBadge")}

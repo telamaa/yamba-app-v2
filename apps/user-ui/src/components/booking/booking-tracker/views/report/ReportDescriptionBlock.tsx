@@ -30,7 +30,7 @@ export default function ReportDescriptionBlock({
 
   const counterClass =
     "mt-1.5 text-right " +
-    (compact ? "text-[10.5px]" : "text-[11px]") +
+    (compact ? "text-xs" : "text-xs") +
     " " +
     (isOk
       ? "font-medium text-emerald-700 dark:text-emerald-400"

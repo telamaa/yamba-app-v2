@@ -22,7 +22,7 @@ export default function DealLocationsBlock({ pickup, delivery }: Props) {
 
   return (
     <section>
-      <div className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         <span className="md:hidden">{t("locations.titleShort")}</span>
         <span className="hidden md:inline">{t("locations.title")}</span>
       </div>
@@ -62,7 +62,7 @@ function LocationRow({
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 md:text-[11px]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 md:text-xs">
           {label}
         </div>
         <div className="mt-0.5 text-[14px] font-medium text-slate-900 dark:text-white md:text-[15px]">
@@ -74,7 +74,7 @@ function LocationRow({
           </div>
         )}
         {location.flexibilityNote && (
-          <div className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400 md:text-[12px]">
+          <div className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400 md:text-[12px]">
             {location.flexibilityNote}
           </div>
         )}

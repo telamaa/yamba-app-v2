@@ -67,7 +67,7 @@ export default function BookingDeliveredMobile({ booking, onCloseAction, onConfi
           <div className="text-[13px] font-semibold text-emerald-950 dark:text-emerald-100">
             {t("delivered.banner.title", { recipientFirstName })}
           </div>
-          <div className="text-[11px] text-emerald-800 dark:text-emerald-300">
+          <div className="text-xs text-emerald-800 dark:text-emerald-300">
             {t("delivered.banner.subtitleShort", {
               when: whenLabel,
               time: timeStr,

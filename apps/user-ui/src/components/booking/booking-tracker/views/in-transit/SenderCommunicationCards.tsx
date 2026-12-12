@@ -51,7 +51,7 @@ export function SenderCarrierContact({ booking }: { booking: Booking }) {
           <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
             {carrier.firstName} {carrier.lastInitial}.
           </div>
-          <div className="text-[11.5px] text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {t("senderTracking.communication.carrierRole")} · {status}
           </div>
         </div>
@@ -100,7 +100,7 @@ export function SenderRecipientContact({ booking }: { booking: Booking }) {
           <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
             {recipient.firstName} {recipient.lastName}
           </div>
-          <div className="text-[11.5px] text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {t("senderTracking.communication.recipientRole", {
               city: recipient.city,
             })}

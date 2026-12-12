@@ -27,7 +27,7 @@ export function TrackingPaymentCard({ deal }: { deal: DealRequest }) {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("payment.label")}
       </h3>
       <div className="flex items-baseline justify-between">
@@ -47,7 +47,7 @@ export function TrackingPaymentCard({ deal }: { deal: DealRequest }) {
           {t("payment.paidAtValue")}
         </span>
       </div>
-      <p className="mt-3 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+      <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
         {t("payment.note", { recipientFirstName })}
       </p>
     </section>
@@ -63,7 +63,7 @@ export function TrackingParcelCard({ deal }: { deal: DealRequest }) {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("parcelCard.label")}
       </h3>
       <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
@@ -95,7 +95,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("shipperCard.label")}
       </h3>
       <div className="flex items-center gap-3">
@@ -110,7 +110,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
           <div className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
             {shipper.firstName} {shipper.lastInitial}.
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {/* rating absent de l'API réelle — masqué alors */}
             {shipper.rating != null && <>⭐ {formatRating(shipper.rating, intlTagFor(locale))} · </>}
             {t("shipperCard.subtitle")}

@@ -121,7 +121,7 @@ export default function SenderCodeCard({
           <div
             className={
               "text-slate-500 dark:text-slate-400 " +
-              (compact ? "text-[11px]" : "text-[12px]")
+              (compact ? "text-xs" : "text-[12px]")
             }
           >
             {t("senderTracking.code.sub", { recipientFirstName })}
@@ -211,7 +211,7 @@ export default function SenderCodeCard({
                 </button>
               </div>
               {/* ANO-WEB-57 (recette 5.17) : le compteur est lisible hors de la boîte de confirmation. */}
-              <p className="mt-2.5 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
+              <p className="mt-2.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                 {!compact && <>{t("senderTracking.code.hint", { recipientFirstName })} </>}
                 <span className="whitespace-nowrap font-semibold">
                   {!compact && "· "}

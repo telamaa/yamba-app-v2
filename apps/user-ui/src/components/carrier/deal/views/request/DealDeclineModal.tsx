@@ -98,7 +98,7 @@ export default function DealDeclineModal({
           </p>
 
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {t("decline.reasonLabel")}
             </div>
             {REASONS.map((r) => (
@@ -120,7 +120,7 @@ export default function DealDeclineModal({
             ))}
           </div>
 
-          <div className="mt-4 flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+          <div className="mt-4 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
             <AlertTriangle size={12} />
             <span>{t("decline.finalWarning")}</span>
           </div>

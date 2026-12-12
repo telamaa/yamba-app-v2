@@ -81,7 +81,7 @@ export function DeliverRecipientRow({
     (compact ? "text-[13.5px]" : "text-[14px]");
   const metaClass =
     "truncate text-slate-500 dark:text-slate-400 " +
-    (compact ? "text-[11px]" : "text-[12px]");
+    (compact ? "text-xs" : "text-[12px]");
   const btnClass =
     "inline-flex flex-shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
     (compact ? "h-9 w-9" : "h-10 w-10");

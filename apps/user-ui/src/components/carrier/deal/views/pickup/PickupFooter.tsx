@@ -45,7 +45,7 @@ export default function PickupFooter({
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mb-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+        <div className="mb-2.5 flex items-center justify-center gap-1.5 text-center text-xs leading-snug text-slate-500 dark:text-slate-400">
           <Info size={12} className="flex-shrink-0" aria-hidden="true" />
           <span>{t("final.infoShort", { shipperFirstName })}</span>
         </div>
@@ -69,7 +69,7 @@ export default function PickupFooter({
           </button>
         </div>
         {!canConfirm && !isSubmitting && blockingHint && (
-          <p className="mt-2 text-center text-[11.5px] text-amber-700 dark:text-amber-400" role="status">{blockingHint}</p>
+          <p className="mt-2 text-center text-xs text-amber-700 dark:text-amber-400" role="status">{blockingHint}</p>
         )}
       </div>
     );

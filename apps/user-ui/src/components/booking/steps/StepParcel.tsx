@@ -338,7 +338,7 @@ export default function StepParcel({
         {/* CAP-01 — la place restante conditionne AUSSI le bagage entier (23 ou 12 kg) :
             elle n'était annoncée que sous le poids du colis, donc invisible pour un bagage. */}
         {draft.product !== "PARCEL" && typeof trip.remainingKg === "number" && (
-          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {t("step1.parcelDetails.remainingKg", { kg: trip.remainingKg })}
           </div>
         )}
@@ -366,7 +366,7 @@ export default function StepParcel({
             type="button"
             onClick={() => setShowRefused((v) => !v)}
             aria-expanded={showRefused}
-            className="inline-flex items-center gap-1 text-[11.5px] text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+            className="inline-flex items-center gap-1 text-xs text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
           >
             {t("step1.family.refusedToggle", {
               count: refusedFamilies.length,

@@ -119,7 +119,7 @@ export default function DeliverOtpInput({
           : "border-amber-300 dark:border-amber-800"
       } ${compact ? "p-4" : "p-5 sm:p-6"}`}
     >
-      <div className="text-center text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:text-[11px]">
+      <div className="text-center text-xs font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400 sm:text-xs">
         {compact
           ? t("otp.labelShort")
           : t("otp.label", { recipientFirstName: recipientFirstName.toUpperCase() })}

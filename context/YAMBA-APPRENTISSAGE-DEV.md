@@ -47114,3 +47114,117 @@ lecture — d'où le format `${fichier} · ${px}px · ${classes}` dans le messag
 - La garde de mesure, trois formes rencontrées en une journée : un **compte** (« le balayage a vu
   quelque chose »), un **seuil** (« la page a rendu assez de texte ») et un **témoin** (« ce mot-là
   est présent »). Le troisième est le seul qui ne suppose rien de la page.
+
+---
+
+# Chapitre R38.3 / D302 — Le troisième emploi d'un critère, et le contre-essai qui se trompe de vert
+
+> Lot : les deux tunnels au plancher de lisibilité · 12/12/2026 · `fix/r38-4-les-deux-tunnels`
+
+## 1. Un critère employé trois fois n'est plus un jugement
+
+`estUnePastille` est né en D299 **dans une fiche**, pour la page de recherche. D301 l'a fait
+déménager dans `apps/user-ui/src/lib/texte/plancher-de-lisibilite.ts` parce qu'il avait servi une
+deuxième fois. Ce lot est le **troisième emploi, sans une ligne de variante** :
+
+```ts
+// apps/user-ui/src/lib/texte/plancher-de-lisibilite.ts
+export function estUnePastille(classes: string): boolean {
+  return /\bbg-/.test(classes) || classes.includes("h-[18px]")
+      || classes.includes("min-w-[") || classes.includes("${");
+}
+```
+
+**La leçon de méthode** : un critère qui tient sur 221 littéraux dans 84 fichiers qu'il n'avait
+jamais vus n'est pas une heuristique, c'est une **règle** — et elle se vérifie par le fait qu'on ne
+l'a pas retouchée, pas par le fait qu'elle nous plaît. L'inverse se mesure aussi : si ce lot avait
+dû ajouter une cinquième branche, ce serait le signe que le critère **classe** au lieu de **lire**.
+
+## 2. J'ai introduit le défaut que le lot devait corriger
+
+Remonter les libellés du stepper de 9 px à 12 px a **tronqué « Versement »** sur trois écrans. Le
+code était « correct » : il appliquait la règle du lot. C'est l'écran qui disait non.
+
+```tsx
+// apps/user-ui/src/components/carrier/deal/shared/DealStepper.tsx
+compact ? "max-w-[56px] text-[10px]"   // 5 étapes × 65 px sur une carte de 328 px
+        : "max-w-[72px] text-xs"       // 72 px : « Versement » tient à 12 px
+```
+
+**Trois techniques dans ce remède, et elles se généralisent :**
+
+1. **Borner l'exception à sa cause.** L'exception vit dans la branche `compact` uniquement. Écrite
+   au-dessus du ternaire, elle aurait valu pour les deux variantes — dont une qui n'en a pas
+   besoin. *Une exception qui s'étend au-delà de sa cause devient une règle par paresse.*
+2. **Remonter l'exception à SON plancher.** Le libellé était à **9 px**, soit sous le plancher des
+   pastilles (10 px). Reconduire l'exception telle quelle aurait été plus simple et aurait gravé un
+   9 px dans la pierre. Une exception se **justifie**, elle ne s'hérite pas.
+3. **Écrire la mesure dans le code**, pas seulement dans le commit : les 56 px, les 328 px, les
+   cinq étapes et les 72 px sont dans le commentaire du composant. Le prochain qui lira « pourquoi
+   10 px ici » aura la réponse sans rejouer la mesure.
+
+C'est **D98 mot pour mot** : *un effet d'interface n'est pas raisonné, il est REGARDÉ.*
+
+## 3. La carte de dette asymétrique : ce qu'elle permet, et ce qu'elle interdit
+
+`apps/user-ui/src/lib/texte/plancher-de-lisibilite.spec.ts` gèle une carte `fichier → nombre` et
+pose **quatre propriétés asymétriques**, pas une égalité :
+
+```ts
+it("aucun fichier NOUVEAU ne porte de texte sous le plancher", …)  // ① rien n'apparaît
+it("aucun fichier n’en GAGNE", …)                                   // ② rien n'empire
+it("aucun fichier de la carte n’est déjà réglé", …)                 // ③ la carte ne survit pas à son objet
+it("le balayage a VU la dette, et elle ne grossit pas", …)          // ④ total ≤ total, et le balayage a vu
+```
+
+**Pourquoi quatre et pas un `toBe`** : un `toBe(181)` oblige à rééditer la fiche pour **améliorer**
+le code — donc on n'améliore pas. Ici une décroissance passe **sans toucher la fiche** ; seul le
+retour à zéro d'un fichier la rougit (③), et c'est voulu : une ligne de carte qui promet une dette
+éteinte est un mensonge silencieux.
+
+## 4. Un contre-essai qui attend du VERT, et le mien s'est trompé
+
+La discipline du dépôt demande **au moins un contre-essai vert** : une garde qui rougit sur tout ne
+garde rien, elle bloque. Mon premier jet a injecté une **pastille légitime à 10 px** dans un
+fichier du tunnel, en attendant du vert.
+
+Il a rougi — **et la fiche avait raison.** La carte compte les littéraux **BRUTS**, pastilles
+comprises ; le critère `estUnePastille` sert aux fiches de **surface** (« ce tunnel ne garde que des
+puces »), pas à la carte. Ajouter une pastille **fait grossir la dette**, et ② le refuse.
+
+Le contre-essai correct exerce ce que la garde **autorise** :
+
+```python
+# une surface encore en dette en paie un littéral : text-[11px] → text-xs
+# la carte autorise la DÉCROISSANCE sans être rééditée → VERT
+```
+→ `0 rouge(s)`, attendu.
+
+**La leçon, et c'est la vraie de ce lot** : *un contre-essai vert ne vérifie pas que la garde est
+gentille, il vérifie qu'on a compris sa GRANULARITÉ.* Je croyais que ma carte comptait des textes
+à lire ; elle compte des littéraux. Les deux lectures donnent le même nombre aujourd'hui et
+divergeraient au premier badge ajouté. **Un faux vert attendu est un malentendu qui se montre** —
+celui-ci a coûté un essai et aurait coûté un diagnostic faux dans six mois.
+
+## 5. La pile de recette comme condition d'un lot
+
+D302 1C a mesuré le jeu de seed **avant** d'écrire une ligne : 13 réservations / 7 états côté
+Voyageur, 6 / 4 côté Expéditeur. Sans ces états, le lot aurait été un **pari** : on touche 84
+fichiers d'un écran qu'on ne peut pas ouvrir.
+
+```sh
+# apps/e2e : la fixture qui ouvre un tunnel, parce qu'une URL ne suffit pas
+navigateurConnecte  # session réelle + réservation vivante dans l'état visé
+```
+
+**Technique transposable** : avant de planifier un lot sur une surface conditionnée (connexion,
+rôle, état d'une machine), la première question n'est pas « combien de fichiers » mais **« puis-je
+l'ouvrir, et dans quels états »**. La réponse se mesure sur la base, pas sur le code.
+
+## Pour aller plus loin
+
+- **D298** pour la carte asymétrique, **D299** pour le critère et ses angles morts, **D301** pour
+  son déménagement et pour le **témoin** préféré au seuil.
+- **D289** pour la distinction texte-à-lire / pastille, dont tout ce lot découle.
+- Les **cinq contre-essais** de ce lot sont dans le scratchpad de la session, pas versionnés : ce
+  qui se versionne est la fiche qu'ils ont éprouvée.

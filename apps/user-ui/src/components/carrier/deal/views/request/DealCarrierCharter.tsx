@@ -51,7 +51,7 @@ export default function DealCarrierCharter({
         <ScrollText size={16} className="text-amber-700 dark:text-amber-400" />
         <span>{t("charter.title")}</span>
       </div>
-      <p className="mb-3 text-[11px] uppercase tracking-wider text-amber-800/70 dark:text-amber-300/70">
+      <p className="mb-3 text-xs uppercase tracking-wider text-amber-800/70 dark:text-amber-300/70">
         {t("charter.subtitle")}
       </p>
 
@@ -71,7 +71,7 @@ export default function DealCarrierCharter({
         ))}
       </ul>
 
-      <p className="mb-4 text-[11px] italic leading-snug text-amber-800/80 dark:text-amber-300/80">
+      <p className="mb-4 text-xs italic leading-snug text-amber-800/80 dark:text-amber-300/80">
         {t("charter.disclaimer")}
       </p>
 

@@ -48713,3 +48713,105 @@ mon assertion qui demandait la mauvaise chose.
 | fiches | **+2** → user-ui **1 365 → 1 367** (84 suites) |
 | contre-essais | **7**, tous rouges sur la fiche visée |
 | dette nommée et chiffrée | **196** littéraux dans les deux tunnels (R38.3) |
+
+---
+
+# R38.3 / D302 — Les deux tunnels au plancher, et une exception qu'il faut nommer
+
+> PR **#à venir** · branche `fix/r38-4-les-deux-tunnels` · 12/12/2026
+> Registre : **D302** (gravée AVANT le code, `945ffb32`).
+
+## Le périmètre, et pourquoi il était reporté
+
+D298 avait compté **513** littéraux `text-[Npx]` sous 12 px dans le site. R38 en a remboursé
+une partie par surface. **Les deux tunnels restaient**, et pas par oubli : ils représentaient
+**42 %** de la dette et ils ne s'ouvrent **ni par une URL ni par un clic** — il faut une session
+**et** une réservation vivante **dans un état donné**.
+
+| | littéraux < 12 px | fichiers |
+|---|---|---|
+| `components/carrier/deal` (côté Voyageur) | **101** | 42 |
+| `components/booking/booking-tracker` (côté Expéditeur) | **95** | 36 |
+| **la dette nommée en R38.3** | **196** | **78** |
+| `components/booking` **hors** tracker (le tunnel de réservation lui-même) | +25 | +6 |
+| **balayé dans ce lot** | **221** | **84** |
+
+*Le lot a pris les six fichiers de plus parce qu'ils sont le MÊME écran vu une page plus tôt :
+découper un tunnel au milieu produit deux moitiés qui ne se ressemblent plus.*
+
+## Ce qui a levé le pari : le jeu de données, pas une idée
+
+D302 1C a mesuré la pile de recette **avant** d'écrire une ligne :
+
+| compte de seed | réservations | états distincts |
+|---|---|---|
+| `thomas.carrier@seed.yamba.dev` (`/me/deals`) | **13** | **7** — EXPIRED, DECLINED, ACCEPTED, CANCELLED, DISPUTED, COMPLETED, PICKED_UP |
+| `aminata.shipper@seed.yamba.dev` (`/me/bookings`) | **6** | **4** — EXPIRED, CANCELLED, COMPLETED, PICKED_UP |
+
+Sept états sur neuf d'un côté, quatre de l'autre : assez pour **ouvrir ce qu'on touche**.
+*Une surface qu'on ne peut pas regarder après l'avoir touchée n'est pas un lot, c'est un pari*
+(D298) — et ici la **condition** du lot est la pile, pas le code.
+
+## Le geste, et il est mécanique
+
+Le critère de D299, déménagé en `lib/texte/plancher-de-lisibilite.ts` par D301, a été appliqué
+tel quel — **troisième emploi sans une ligne de variante** :
+
+```ts
+export function estUnePastille(classes: string): boolean {
+  return /\bbg-/.test(classes) || classes.includes("h-[18px]")
+      || classes.includes("min-w-[") || classes.includes("${");
+}
+```
+
+Résultat du balayage sur les 84 fichiers : **200 littéraux traités** — **199 remontés à
+`text-xs`**, **1 remonté de 9 px à 10 px** (l'exception ci-dessous) — et **20 pastilles gardées**,
+toutes reconnues par leur forme CSS (fond, géométrie fixe, classe conditionnelle).
+
+## L'exception nommée, et elle est née d'un défaut que J'AI introduit
+
+Remonter le libellé d'étape de `DealStepper` à 12 px a **tronqué « Versement »** — mesuré, et sur
+**trois écrans** du tunnel. La boîte fait **56 px** et ne peut pas s'élargir : **cinq étapes
+doivent tenir sur les 328 px** d'une carte à 390 px, soit 65 px chacune.
+
+```tsx
+compact ? "max-w-[56px] text-[10px]"   // ← l'exception, et elle est bornée
+        : "max-w-[72px] text-xs"       // ← 72 px : « Versement » tient à 12 px, mesuré
+```
+
+Trois choses dans ces deux lignes :
+
+1. **Le libellé relève du plancher des PASTILLES** (10 px, D298), pas de celui du texte : il nomme
+   un repère sous un cercle numéroté, il ne porte pas de phrase (D289). Il était à **9 px** — donc
+   sous le plancher des exceptions lui-même : le lot le **remonte** au lieu de le reconduire.
+2. **L'exception ne vaut que là où la place manque.** La variante large dispose de 72 px, où
+   « Versement » tient à 12 px : elle reste **au** plancher. *Une exception qui s'étend au-delà de
+   sa cause devient une règle par paresse* — et une fiche l'interdit maintenant.
+3. **Son titre, lui, était à 10/11 px et n'avait aucune excuse** : il est à `text-xs`.
+
+## Mesuré dans Chrome, avec une session réelle
+
+Fixture `navigateurConnecte` d'`apps/e2e`, chaque page confrontée à un **témoin** (un mot qui
+prouve que la page a bien rendu — jamais un seuil : *un seuil rejette une page valide*, D301).
+
+| tunnel Voyageur, 390 px | avant | après | | tunnel Expéditeur, 390 px | avant | après |
+|---|---|---|---|---|---|---|
+| ACCEPTED | 19 | **6** | | PICKED_UP | 25 | **1** |
+| PICKED_UP | 18 | **4** | | COMPLETED | 14 | **1** |
+| DISPUTED | 25 | **9** | | CANCELLED | — | **1** |
+| COMPLETED | 15 | **6** | | | | |
+
+À **1440 px** : 1, 4, 4, 1. **Zéro débordement, zéro texte coupé** aux deux largeurs, après la
+correction du stepper.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux traités | **200** → 199 à `text-xs`, 1 de 9 px à 10 px |
+| pastilles gardées | **20**, reconnues par leur forme |
+| fichiers | **83** dans les deux tunnels, + la fiche |
+| le site | **381 → 181**, dans **138 → 69** fichiers |
+| fiches | user-ui **1 367 → 1 368** (84 suites) — une remplacée par deux |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** — ni machine à états, ni montant, ni code |

@@ -46,7 +46,7 @@ export default function BookingStepperMobile({ current }: Props) {
           return (
             <div key={step} className="flex items-center">
               <span
-                className="flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-medium"
+                className="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-medium"
                 style={{
                   backgroundColor: isActive
                     ? MANGO.repos
@@ -79,7 +79,7 @@ export default function BookingStepperMobile({ current }: Props) {
           );
         })}
       </div>
-      <div className="pb-3 text-center text-[11px] text-slate-500 dark:text-slate-400">
+      <div className="pb-3 text-center text-xs text-slate-500 dark:text-slate-400">
         {/* Le compte vit ici et NON à l'écran : `sr-only` le garde pour un lecteur
             d'écran (motif de la maison), là où un `aria-label` sur un <div> nu n'est
             annoncé par personne. */}

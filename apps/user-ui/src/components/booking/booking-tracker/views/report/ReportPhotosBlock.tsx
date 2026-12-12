@@ -112,7 +112,7 @@ export default function ReportPhotosBlock({
                     title={photo.error}
                   >
                     <AlertCircle size={16} aria-hidden="true" />
-                    <span className="text-[10px] font-semibold leading-tight">{t("report.photos.uploadError")}</span>
+                    <span className="text-xs font-semibold leading-tight">{t("report.photos.uploadError")}</span>
                   </div>
                 )}
                 {photo.label && !photo.uploading && !photo.error && (
@@ -148,7 +148,7 @@ export default function ReportPhotosBlock({
       <p
         className={
           "mt-2.5 leading-snug text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-[11px]" : "text-[12px]")
+          (compact ? "text-xs" : "text-[12px]")
         }
       >
         {t("report.photos.hint", {

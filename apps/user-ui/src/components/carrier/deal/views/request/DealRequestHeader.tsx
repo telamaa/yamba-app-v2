@@ -29,7 +29,7 @@ export default function DealRequestHeader({
       </IconButton>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[14px] font-medium">{t("title")}</div>
-        <div className="text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="text-xs text-slate-400 dark:text-slate-500">
           {t("receivedAgo", { time: receivedAgo })}
         </div>
       </div>

@@ -72,7 +72,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
         <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-[14px] sm:text-[15px]"}`}>
           {t(`settled.${key}.bannerTitle`, { recipientFirstName, ticket: deal.disputeTicket ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-[11px]" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
           {status === "DELIVERED"
             ? t("settled.delivered.bannerSub", { date: dateTime(deal.deliveredAt) })
             : status === "COMPLETED"
@@ -112,7 +112,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
 
       {deal.deliveryPhotos.length > 0 && (
         <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
-          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("settled.deliveryPhotos")}</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("settled.deliveryPhotos")}</h3>
           <PhotoThumbs photos={deal.deliveryPhotos} tone="amber" size="md" className="mt-2" />
         </section>
       )}
@@ -179,12 +179,12 @@ function DisputedCard({ deal, compact }: { deal: DealRequest; compact: boolean }
   return (
     <section className={`rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900 ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("ticketLabel")}</span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("ticketLabel")}</span>
         <span className="text-[15px] font-black tabular-nums text-slate-900 dark:text-white">{deal.disputeTicket ?? "—"}</span>
       </div>
       {label && (
         <div className="mt-2 flex items-baseline justify-between gap-3">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("categoryLabel")}</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("categoryLabel")}</span>
           <span className="text-[13px] font-medium text-slate-900 dark:text-white">{label}</span>
         </div>
       )}

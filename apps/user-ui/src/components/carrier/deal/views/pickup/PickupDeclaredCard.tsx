@@ -36,7 +36,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
         compact ? "p-4" : "p-5"
       }`}
     >
-      <h3 className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
         {t("declared.cardLabel", { shipperFirstName, queShipper: elider("que", shipperFirstName) })}
       </h3>
 
@@ -76,7 +76,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {label}
       </div>
       <div className="mt-0.5 text-[13px] font-semibold text-slate-900 dark:text-white">

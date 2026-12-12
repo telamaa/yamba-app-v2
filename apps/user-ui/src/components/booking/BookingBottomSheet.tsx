@@ -75,7 +75,7 @@ export default function BookingBottomSheet({
                 desktop : sur téléphone, le total s'affichait sans dire QUAND il
                 serait débité (revue UX 17/10). */}
             {price.quote !== null && (
-              <div className="mt-0.5 text-[10.5px] leading-tight text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs leading-tight text-slate-500 dark:text-slate-400">
                 {t("summary.totalNote")}
               </div>
             )}
@@ -83,7 +83,7 @@ export default function BookingBottomSheet({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex items-center gap-1 text-[11px]"
+            className="flex items-center gap-1 text-xs"
             style={{ color: "#185FA5" }}
             aria-expanded={expanded}
           >
@@ -100,7 +100,7 @@ export default function BookingBottomSheet({
         >
           <div className="mb-3 flex items-center gap-2.5 border-b border-slate-200 pb-2.5 dark:border-slate-700">
             <div
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-medium text-white"
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
               style={{ background: DEGRADE_DE_L_AVATAR }}
             >
               {initials}
@@ -109,7 +109,7 @@ export default function BookingBottomSheet({
               <div className="text-[12px] font-medium">
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-400 dark:text-slate-500">
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
                 <Star size={10} fill={NOTATION.etoile} stroke={NOTATION.etoile} />
                 <span>
                   {trip.carrier.dealCount > 0
@@ -143,7 +143,7 @@ export default function BookingBottomSheet({
               plancher du trajet et le minimum de la taille ne se corrigent pas
               de la même façon (baisser le poids, ou changer de taille). */}
           {price.quote && price.quote.billableReason && price.quote.billableReason !== "ACTUAL" && (
-            <div className="-mt-0.5 mb-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="-mt-0.5 mb-1 text-xs text-slate-500 dark:text-slate-400">
               {price.quote.billableReason === "SIZE_MIN"
                 ? t("summary.billableSizeMin", { size: price.quote.sizeClass ?? "", kg: price.quote.billableWeightKg ?? 0 })
                 : t("summary.billableFloor", { kg: price.quote.billableWeightKg ?? 0 })}
@@ -167,7 +167,7 @@ export default function BookingBottomSheet({
               {/* Un champ vide ne produit PAS de ligne : « Colis · 2 kg · — € » se lisait
                   comme un prix, juste sous le total (revue UX 17/10). */}
               {draft.weightKg && (
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                <div className="text-xs text-slate-500 dark:text-slate-400">
                   {t("summary.parcel")} · {draft.weightKg} kg
                   {draft.declaredValueEur ? ` · ${formatMoney(Number(draft.declaredValueEur), intlTagFor(locale))}` : ""}
                 </div>

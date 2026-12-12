@@ -56,7 +56,7 @@ export default function DealPaymentBlock({
   // Sidebar
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("payment.title")}
       </h3>
 
@@ -90,7 +90,7 @@ export default function DealPaymentBlock({
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+      <p className="mt-3 text-xs leading-snug text-slate-500 dark:text-slate-400">
         {t("payment.note")}
       </p>
     </section>

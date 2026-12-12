@@ -40,7 +40,7 @@ export default function ReportSuccess({
 
         {/* Numéro de dossier */}
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t("report.success.ticketLabel")}
           </div>
           <div className="mt-1 text-[28px] font-black tabular-nums tracking-wide text-slate-900 dark:text-white">

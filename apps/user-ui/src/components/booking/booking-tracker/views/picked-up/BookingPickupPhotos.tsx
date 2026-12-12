@@ -57,7 +57,7 @@ export default function BookingPickupPhotos({ booking, compact = false }: Props)
           </h3>
           <p
             className={`mt-0.5 text-slate-500 dark:text-slate-400 ${
-              compact ? "text-[11px]" : "text-[12px]"
+              compact ? "text-xs" : "text-[12px]"
             }`}
           >
             {compact

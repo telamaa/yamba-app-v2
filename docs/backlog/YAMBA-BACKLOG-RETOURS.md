@@ -2423,6 +2423,35 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > (D298) — et ce qui lève le pari ici n'est pas une idée, c'est **le jeu de données**. La pile de
 > recette devient la **condition** du lot, pas un confort.
 
+> **FAIT (PR #à venir)** — **200 littéraux traités** sur **83 fichiers** : **199 remontés à
+> `text-xs`**, **1 remonté de 9 px à 10 px**, **20 pastilles gardées** (reconnues par leur forme
+> CSS, critère de D299 employé une **troisième** fois sans variante). Le lot a pris **25 littéraux
+> de plus que les 196 nommés** : les six fichiers de `components/booking` hors tracker sont le même
+> écran une page plus tôt — *découper un tunnel au milieu produit deux moitiés qui ne se ressemblent
+> plus.*
+>
+> **MESURÉ DANS CHROME**, session réelle, chaque page confrontée à un témoin :
+>
+> | Voyageur, 390 px | avant → après | | Expéditeur, 390 px | avant → après |
+> |---|---|---|---|---|
+> | ACCEPTED | 19 → **6** | | PICKED_UP | 25 → **1** |
+> | PICKED_UP | 18 → **4** | | COMPLETED | 14 → **1** |
+> | DISPUTED | 25 → **9** | | CANCELLED | → **1** |
+> | COMPLETED | 15 → **6** | | | |
+>
+> À 1440 px : 1, 4, 4, 1. **Zéro débordement, zéro texte coupé** aux deux largeurs.
+>
+> **ET LE LOT A INTRODUIT SON PROPRE DÉFAUT, CORRIGÉ ET NOMMÉ** : à 12 px, « Versement » débordait
+> la boîte de **56 px** du stepper, sur trois écrans. Le libellé d'étape devient une **exception
+> nommée à 10 px**, et **seulement dans la variante compacte** — la large a 72 px, où le mot tient à
+> 12 px (mesuré). Il était à **9 px** : le lot le **remonte** au plancher des pastilles au lieu de
+> reconduire l'exception. *Une exception qui s'étend au-delà de sa cause devient une règle par
+> paresse.*
+>
+> **Site : 381 → 181** littéraux, dans **138 → 69** fichiers. **Aucune règle métier touchée.**
+> Reste, par surface : `trips/create` **11**, `carrier/deal` 9 (puces + l'exception), `rating` 5,
+> `dashboard/trips` 5, `dashboard/messages` 4, `users/profile` 4, `booking` 3, `booking-tracker` 3.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

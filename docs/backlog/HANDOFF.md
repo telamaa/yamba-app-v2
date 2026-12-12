@@ -6,9 +6,39 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (33)** — **tout est fusionné jusqu'à #655** (`62fd5652`,
-D248 → **D300** + **A228**). **UNE PR attend ta fusion** : **#656** (R38, D301 — la fiche publique d'un
-trajet au plancher, et onze surfaces avec elle).
+**Dernière mise à jour : 12/12/2026 (34)** — **tout est fusionné jusqu'à #656** (`4af2a6e0`,
+D248 → **D301** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.3, **D302** — les deux
+tunnels au plancher, et une exception nommée).
+
+> **R38.3 : LES DEUX TUNNELS SE LISENT, ET LE LOT A INTRODUIT SON PROPRE DÉFAUT.** Les deux tunnels
+> faisaient **42 %** de la dette de D298 et ne s'ouvrent **ni par une URL ni par un clic** : il faut
+> une session **et** une réservation vivante **dans un état donné**. D302 a donc mesuré la pile
+> AVANT d'écrire une ligne — `thomas` **13 réservations / 7 états**, `aminata` **6 / 4**. *Ce qui
+> lève un pari n'est pas une idée, c'est le jeu de données ; la pile de recette est la CONDITION du
+> lot, pas un confort.*
+>
+> **200 littéraux traités** sur **83 fichiers** — 199 à `text-xs`, 1 de 9 px à 10 px, **20 pastilles
+> gardées**. Le critère de D299 a servi une **troisième** fois **sans une ligne de variante** : *un
+> critère qui tient sur 221 littéraux dans 84 fichiers qu'il n'avait jamais vus n'est plus une
+> heuristique, c'est une règle.*
+>
+> **MESURÉ DANS CHROME**, 390 px : Voyageur ACCEPTED **19 → 6**, PICKED_UP **18 → 4**, DISPUTED
+> **25 → 9**, COMPLETED **15 → 6** ; Expéditeur PICKED_UP **25 → 1**, COMPLETED **14 → 1**. À
+> 1440 px : 1, 4, 4, 1. **Zéro débordement, zéro texte coupé.**
+>
+> **ET LE DÉFAUT EST DE MOI** : à 12 px, « Versement » débordait la boîte de **56 px** du stepper,
+> sur trois écrans — cinq étapes doivent tenir sur les **328 px** d'une carte à 390 px. Le libellé
+> devient une **exception nommée à 10 px, bornée à la variante compacte** (la large a 72 px, où le
+> mot tient à 12 px). Il était à **9 px** : on le **remonte** au plancher des pastilles au lieu de
+> reconduire l'exception. *Une exception qui s'étend au-delà de sa cause devient une règle par
+> paresse.*
+>
+> **ET MON CONTRE-ESSAI VERT S'ÉTAIT TROMPÉ** : j'attendais du vert en ajoutant une pastille
+> légitime à 10 px ; la fiche a rougi, **et elle avait raison** — la carte compte les littéraux
+> BRUTS, pastilles comprises. *Un contre-essai vert ne vérifie pas que la garde est gentille, il
+> vérifie qu'on a compris sa GRANULARITÉ.*
+>
+> **Site : 381 → 181** littéraux, dans **138 → 69** fichiers. **Aucune règle métier touchée.**
 
 > **R38 : LA DETTE DES PETITS TEXTES SE REMBOURSE PAR SURFACE, ET LA SURFACE SE CHOISIT SUR CE QU'ON
 > PEUT REGARDER.** Les 461 littéraux de D298, par dossier : `carrier/deal` **101** (42 fichiers),

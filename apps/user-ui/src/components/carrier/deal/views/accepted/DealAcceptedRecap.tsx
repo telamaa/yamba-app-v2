@@ -38,7 +38,7 @@ export default function DealAcceptedRecap({ deal }: Props) {
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-950 sm:rounded-2xl sm:px-5 sm:py-4">
-      <h3 className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
         {t("recap.title")}
       </h3>
 
@@ -119,7 +119,7 @@ function RecapRow({
         {icon}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-[11px]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
           {label}
         </div>
         <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white sm:text-[15px]">

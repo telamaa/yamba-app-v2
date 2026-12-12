@@ -64,7 +64,7 @@ export default function BookingInTransitDesktop({
             <SenderTrackingTimeline booking={booking} />
 
             <div>
-              <h3 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t("senderTracking.communication.label")}
               </h3>
               <div className="space-y-3">

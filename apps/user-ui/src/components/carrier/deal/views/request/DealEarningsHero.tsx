@@ -26,10 +26,10 @@ export default function DealEarningsHero({
     <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 dark:border-emerald-900/40 dark:bg-emerald-950/30">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
             {t("earnings.hero")}
           </div>
-          <div className="mt-0.5 text-[11px] leading-snug text-emerald-700/80 dark:text-emerald-400/80">
+          <div className="mt-0.5 text-xs leading-snug text-emerald-700/80 dark:text-emerald-400/80">
             {t("earnings.heroNoteShort", { days: payoutDelayDays })}
           </div>
         </div>

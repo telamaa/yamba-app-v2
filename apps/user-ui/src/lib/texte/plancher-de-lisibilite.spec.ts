@@ -9,7 +9,7 @@
  * ── LES TROIS CHOSES TENUES ICI ─────────────────────────────────────────────
  *   ① la **règle** : un plancher à 12 px, un plancher des pastilles à 10 ;
  *   ② le **chrome partagé** est AU plancher — il est sur toutes les pages ;
- *   ③ les **381 littéraux restants** sont comptés **fichier par fichier**, avec
+ *   ③ les **181 littéraux restants** sont comptés **fichier par fichier**, avec
  *      une règle ASYMÉTRIQUE : aucun fichier ne peut en gagner, aucun fichier
  *      nouveau ne peut apparaître. *Une carte qui ne peut que décroître
  *      rembourse ; une liste plate se contente de constater.*
@@ -140,9 +140,9 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
 /**
  * **CE QUE LE SITE PORTE ENCORE, AU 12/12/2026 — et la règle est ASYMÉTRIQUE.**
  *
- * Mesuré : **381 littéraux `text-[Npx]` sous 12 px dans 138 fichiers** (513 dans
+ * Mesuré : **181 littéraux `text-[Npx]` sous 12 px dans 69 fichiers** (513 dans
  * 170 avant R33.8, 490 après le chrome, 461 après la recherche, 381 après
- * la fiche de trajet et les petites surfaces — *elle ne fait que décroître*). On ne les convertit pas ici : 160 fichiers,
+ * la fiche de trajet et les petites surfaces, 181 après les deux tunnels — *elle ne fait que décroître*). On ne les convertit pas ici : 160 fichiers,
  * aucun rendu possible dans ce harnais, une recette manuelle — *une conversion
  * de 490 littéraux qu'aucun contrôle ne peut voir à l'écran serait un pari, pas
  * un lot.*
@@ -164,90 +164,21 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
  */
 const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/auth/shared/PasswordStrengthIndicator.tsx": 1,
-  "components/booking/BookingBottomSheet.tsx": 7,
-  "components/booking/BookingFormUi.tsx": 7,
-  "components/booking/BookingHeader.tsx": 1,
-  "components/booking/BookingStepperMobile.tsx": 2,
-  "components/booking/BookingSummarySidebar.tsx": 6,
-  "components/booking/booking-tracker/shared/BookingTrackingLinkCard.tsx": 2,
-  "components/booking/booking-tracker/views/accepted/BookingAcceptedBanner.tsx": 1,
-  "components/booking/booking-tracker/views/accepted/BookingAcceptedHeader.tsx": 1,
-  "components/booking/booking-tracker/views/accepted/BookingAcceptedRecap.tsx": 4,
-  "components/booking/booking-tracker/views/accepted/BookingCarrierCard.tsx": 3,
-  "components/booking/booking-tracker/views/accepted/BookingDeliveryCodeCard.tsx": 2,
-  "components/booking/booking-tracker/views/accepted/BookingParcelChecklist.tsx": 1,
-  "components/booking/booking-tracker/views/accepted/BookingPaymentBlock.tsx": 2,
-  "components/booking/booking-tracker/views/accepted/BookingTripSidebar.tsx": 1,
-  "components/booking/booking-tracker/views/completed/CompletedCards.tsx": 3,
-  "components/booking/booking-tracker/views/delivered/BookingDeliveredMobile.tsx": 1,
-  "components/booking/booking-tracker/views/delivered/ConfirmAllGoodCard.tsx": 3,
-  "components/booking/booking-tracker/views/delivered/DeliveredSideCards.tsx": 4,
-  "components/booking/booking-tracker/views/delivered/DeliveryRecapCard.tsx": 10,
-  "components/booking/booking-tracker/views/delivered/PayoutCountdownCard.tsx": 4,
-  "components/booking/booking-tracker/views/disputed/DisputedCards.tsx": 8,
-  "components/booking/booking-tracker/views/in-transit/BookingInTransitDesktop.tsx": 1,
-  "components/booking/booking-tracker/views/in-transit/BookingInTransitMobile.tsx": 1,
-  "components/booking/booking-tracker/views/in-transit/SenderCodeCard.tsx": 2,
-  "components/booking/booking-tracker/views/in-transit/SenderCommunicationCards.tsx": 2,
-  "components/booking/booking-tracker/views/in-transit/SenderTrackingBanner.tsx": 2,
-  "components/booking/booking-tracker/views/in-transit/SenderTrackingSideCards.tsx": 5,
-  "components/booking/booking-tracker/views/in-transit/SenderTrackingTimeline.tsx": 3,
-  "components/booking/booking-tracker/views/picked-up/BookingCodeCard.tsx": 3,
-  "components/booking/booking-tracker/views/picked-up/BookingPickedUpBanner.tsx": 1,
-  "components/booking/booking-tracker/views/picked-up/BookingPickupPhotos.tsx": 1,
-  "components/booking/booking-tracker/views/picked-up/BookingShareCode.tsx": 3,
-  "components/booking/booking-tracker/views/picked-up/BookingTrackingSidebar.tsx": 1,
-  "components/booking/booking-tracker/views/report/BookingReportDesktop.tsx": 5,
-  "components/booking/booking-tracker/views/report/BookingReportMobile.tsx": 1,
-  "components/booking/booking-tracker/views/report/ReportBlock.tsx": 3,
-  "components/booking/booking-tracker/views/report/ReportDescriptionBlock.tsx": 2,
-  "components/booking/booking-tracker/views/report/ReportFormBlocks.tsx": 2,
-  "components/booking/booking-tracker/views/report/ReportInfoBlocks.tsx": 2,
-  "components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx": 4,
-  "components/booking/booking-tracker/views/report/ReportSuccess.tsx": 1,
-  "components/booking/steps/StepParcel.tsx": 2,
-  "components/carrier/deal/shared/DealLocationsBlock.tsx": 4,
-  "components/carrier/deal/shared/DealParcelDetails.tsx": 4,
-  "components/carrier/deal/shared/DealParcelPhotos.tsx": 3,
-  "components/carrier/deal/shared/DealShipperCard.tsx": 3,
-  "components/carrier/deal/shared/DealStepper.tsx": 5,
-  "components/carrier/deal/views/accepted/DealAcceptedBanner.tsx": 1,
-  "components/carrier/deal/views/accepted/DealAcceptedHeader.tsx": 1,
-  "components/carrier/deal/views/accepted/DealAcceptedRecap.tsx": 4,
-  "components/carrier/deal/views/accepted/DealPaymentBlock.tsx": 2,
-  "components/carrier/deal/views/accepted/DealTripSidebar.tsx": 1,
-  "components/carrier/deal/views/deliver/DealDeliverDesktop.tsx": 4,
-  "components/carrier/deal/views/deliver/DealDeliverMobile.tsx": 2,
-  "components/carrier/deal/views/deliver/DeliverInfoBox.tsx": 1,
-  "components/carrier/deal/views/deliver/DeliverOtpInput.tsx": 2,
-  "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 4,
-  "components/carrier/deal/views/pickup/DealPickupCta.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupBlock.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupConfirmCard.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupContactCard.tsx": 2,
-  "components/carrier/deal/views/pickup/PickupDeclaredCard.tsx": 4,
-  "components/carrier/deal/views/pickup/PickupFooter.tsx": 2,
-  "components/carrier/deal/views/pickup/PickupHeader.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupNotes.tsx": 2,
-  "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 4,
-  "components/carrier/deal/views/pickup/PickupRefuseDialog.tsx": 2,
-  "components/carrier/deal/views/pickup/PickupWarningBanner.tsx": 1,
-  "components/carrier/deal/views/request/DealAcceptTip.tsx": 1,
+  "components/booking/BookingBottomSheet.tsx": 1,
+  "components/booking/BookingFormUi.tsx": 3,
+  "components/booking/BookingSummarySidebar.tsx": 2,
+  "components/booking/booking-tracker/views/disputed/DisputedCards.tsx": 1,
+  "components/booking/booking-tracker/views/report/ReportInfoBlocks.tsx": 1,
+  "components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx": 2,
+  "components/carrier/deal/shared/DealShipperCard.tsx": 1,
+  "components/carrier/deal/shared/DealStepper.tsx": 1,
+  "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 2,
+  "components/carrier/deal/views/pickup/PickupDeclaredCard.tsx": 1,
+  "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 2,
   "components/carrier/deal/views/request/DealActionsFooter.tsx": 1,
-  "components/carrier/deal/views/request/DealCarrierCharter.tsx": 2,
-  "components/carrier/deal/views/request/DealCoverageCard.tsx": 2,
-  "components/carrier/deal/views/request/DealDeclineModal.tsx": 2,
-  "components/carrier/deal/views/request/DealDeclineSheet.tsx": 2,
-  "components/carrier/deal/views/request/DealEarningsBreakdown.tsx": 4,
-  "components/carrier/deal/views/request/DealEarningsHero.tsx": 2,
-  "components/carrier/deal/views/request/DealRequestHeader.tsx": 1,
-  "components/carrier/deal/views/settled/DealSettledView.tsx": 5,
-  "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 4,
-  "components/carrier/deal/views/tracking/DealTrackingMobile.tsx": 1,
-  "components/carrier/deal/views/tracking/TrackingBanner.tsx": 2,
-  "components/carrier/deal/views/tracking/TrackingRecipientCard.tsx": 1,
-  "components/carrier/deal/views/tracking/TrackingSidebarCards.tsx": 5,
-  "components/carrier/deal/views/tracking/TrackingTimeline.tsx": 4,
+  "components/carrier/deal/views/settled/DealSettledView.tsx": 1,
+  "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 1,
+  "components/carrier/deal/views/tracking/TrackingTimeline.tsx": 1,
   "components/dashboard/DashboardUI.tsx": 3,
   "components/dashboard/desktop/DashboardSidebar.tsx": 2,
   "components/dashboard/finances/FinancesPreview.tsx": 1,
@@ -304,8 +235,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 381;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 138;
+const TOTAL_AU_12_12 = 181;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 69;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   function mesuree(): Record<string, number> {
@@ -429,16 +360,46 @@ describe("la dette des petits textes ne peut que décroître", () => {
    * *Une dette dont on connaît la forme se planifie ; une dette en vrac se
    * reporte.*
    */
-  it("les deux tunnels portent toujours leur part, et elle est chiffrée", () => {
+  /**
+   * **R38.3 / D302 — LES DEUX TUNNELS SONT FAITS**, et ce qui reste chez eux est
+   * une puce ou l'exception nommée du `DealStepper`. *Une liste qui ne dit pas ce
+   * qui vient d'en sortir ne prouve pas qu'on en est sorti* (D297).
+   */
+  it("les deux tunnels ne gardent que des puces et une exception nommée", () => {
     const mesure = mesuree();
     const part = (surface: string) =>
       Object.entries(mesure)
         .filter(([f]) => f.startsWith(`${surface}/`))
         .reduce((total, [, n]) => total + n, 0);
-    expect(part("components/carrier/deal")).toBe(101);
-    expect(part("components/booking/booking-tracker")).toBe(95);
-    // Soit 196 des 381 restants : on sait où aller, et c'est écrit.
-    expect(part("components/carrier/deal") + part("components/booking/booking-tracker")).toBe(196);
+    // Ils portaient 101 et 95 avant le lot ; il ne reste que des puces.
+    expect(part("components/carrier/deal")).toBeLessThan(15);
+    expect(part("components/booking/booking-tracker")).toBeLessThan(10);
+
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      if (!/^components\/(carrier\/deal|booking)\//.test(fichier)) continue;
+      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+        const excuse =
+          estUnePastille(classes) ||
+          // L'exception de D302 : cinq libellés d'étape sur 328 px.
+          (fichier.endsWith("DealStepper.tsx") && classes.includes("max-w-[56px]"));
+        if (!excuse || px < PLANCHER_DES_PASTILLES_PX) {
+          fautifs.push(`${fichier} · ${px}px · ${classes.slice(0, 60)}`);
+        }
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  /**
+   * **ET L'EXCEPTION DU `DealStepper` NE VAUT QUE LÀ OÙ LA PLACE MANQUE.** La
+   * variante large a 72 px, où « Versement » tient à 12 px — mesuré. *Une
+   * exception qui s'étend au-delà de sa cause devient une règle par paresse.*
+   */
+  it("le libellé d’étape n’est petit QUE dans la variante compacte", () => {
+    const stepper = lire("components/carrier/deal/shared/DealStepper.tsx");
+    expect(stepper).toContain('? "max-w-[56px] text-[10px]"');
+    expect(stepper).toContain(': "max-w-[72px] text-xs"');
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {
