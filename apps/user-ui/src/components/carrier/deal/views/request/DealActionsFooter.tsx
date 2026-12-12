@@ -34,7 +34,7 @@ export default function DealActionsFooter({
 
   const charterIndicator = (
     <div
-      className={`text-center text-[11px] font-medium ${
+      className={`text-center text-xs font-medium ${
         charterAccepted
           ? "text-emerald-700 dark:text-emerald-400"
           : "text-amber-700 dark:text-amber-400"

@@ -61,7 +61,7 @@ export default function ConversationsList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-[13.5px] font-semibold text-slate-900 dark:text-white">{c.counterpart.firstName}</p>
-                  {c.lastMessage && <span className="shrink-0 text-[11px] text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
+                  {c.lastMessage && <span className="shrink-0 text-xs text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
                 </div>
                 <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
                   {c.corridor.originCity} → {c.corridor.destinationCity}

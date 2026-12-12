@@ -2504,6 +2504,61 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > scellé : refusé… » déborde de **145 px** à **13 px**, **identique sur `dev`** ; et **28** `rgba()`
 > de marque échappent au balayage des couleurs, qui vise l'hexadécimal.
 
+- R38.5 🔵 **LE FIL DE MESSAGES (D304) — et les deux garde-fous y sont les plus petits textes.**
+  14 littéraux dans 4 fichiers. **L'avertissement sur le code de livraison** (D43) et **l'alerte
+  « des coordonnées ont été détectées »** (D61) sont à **11 px** ; les **messages système** — le
+  procès-verbal de ce qui s'est passé — à **11,5 px** ; l'**horodatage** de chaque message à
+  **10,5 px**. *Un avertissement de sécurité écrit plus petit que ce qu'il protège n'avertit
+  personne.*
+> **ET LE CRITÈRE EST RESSERRÉ, PAS ÉLARGI** : sa troisième forme est documentée comme « une classe
+> conditionnelle dont le **fond** change avec l'état » et acceptait n'importe quelle condition — y
+> compris une qui ne change qu'une couleur de texte, d'où l'horodatage classé « pastille ».
+> ~~3~~ **4 verdicts changent sur 136, tous « pastille → à lire »** : l'horodatage du fil, le libellé
+> d'étape de `StatusStepper` (10 px / `md:` 11 px) et **l'indicateur de charte** de
+> `DealActionsFooter`. *La sonde d'avant-gravure disait 3, parce qu'elle calculait la fenêtre de la
+> condition autrement que l'implémentation : c'est l'implémentation qui fait foi.* *Un resserrement ne peut qu'exiger plus de
+> lisibilité — c'est le seul sens où un critère se corrige sans risque de faux positif.*
+>
+> **Deuxième fois en deux lots qu'un critère affûté rouvre une surface « faite »** :
+> `components/shared` est à la liste `FAITES` depuis D301. *Une surface n'est faite que relativement
+> à la question qu'on posait.*
+>
+> **Condition vérifiée AVANT** : 10 conversations côté Voyageur, un rendez-vous PROPOSED, un fil
+> DISPUTED dont le dernier message porte un numéro de téléphone — l'alerte de D61 est à l'écran.
+> **Mon premier relevé disait « 0 conversation » : je lisais la mauvaise clé de la charge utile.**
+> *Un relevé à zéro accuse d'abord celui qui le lit.*
+
+> **FAIT (PR #659)** — **14 littéraux remontés** dans **6** fichiers ; la surface passe de
+> **14 à 3** (deux puces de non-lus, une puce de rendez-vous). Le critère est **resserré** : sa
+> troisième forme exige désormais un **fond** conditionnel, et sa signature prend le **littéral**
+> pour qu'on ne puisse plus oublier la condition en silence (erreur de compilation, vue par
+> `TypeScript (fiches de test)`).
+>
+> **MESURÉ DANS CHROME**, session réelle, un témoin par écran :
+>
+> | écran | 390 px | 1440 px |
+> |---|---|---|
+> | la liste des conversations | 9 → **7** | 13 → **6** |
+> | le fil + rendez-vous proposé | 12 → **7** | 13 → **6** |
+> | le fil **en litige** | 10 → **7** | 11 → **6** |
+>
+> Et **l'alerte de D61 vue à l'écran : 11 px → 12 px**. **Le fil lui-même tombe à zéro** : ce qui
+> reste petit sur cet écran est **la navigation du tableau de bord** (10 px sur téléphone, 11 px en
+> barre latérale) plus « BETA ». *Un relevé qui nomme ce qui reste désigne la surface suivante.*
+>
+> **TROIS INSTRUMENTS CORRIGÉS PENDANT LA MESURE** : mon relevé d'API lisait la mauvaise clé ; mon
+> détecteur de troncature comptait les **ellipses voulues** (`truncate` produit exactement
+> `scrollWidth > clientWidth`) ; et mon contre-essai visait **la première** des trois occurrences de
+> `role="status"` du fichier — la fiche avait raison, l'injection avait tort.
+>
+> **Site : 136 → 122** littéraux, dans **62 → 59** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE** : **le seed n'exerce aucune garde** — `flaggedContact` est faux sur les **21**
+> messages de recette, alors que deux portent « Appelle-moi au 06 12 34 56 78 » ; la garde vit à
+> l'écriture et le seed écrit directement en base. L'alerte n'a pu être **vue** qu'en postant un
+> vrai message par l'API. *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à
+> la recette.*
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

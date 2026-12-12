@@ -177,7 +177,6 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 1,
   "components/carrier/deal/views/pickup/PickupDeclaredCard.tsx": 1,
   "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 1,
-  "components/carrier/deal/views/request/DealActionsFooter.tsx": 1,
   "components/carrier/deal/views/settled/DealSettledView.tsx": 1,
   "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 1,
   "components/carrier/deal/views/tracking/TrackingTimeline.tsx": 1,
@@ -186,10 +185,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/dashboard/finances/FinancesPreview.tsx": 1,
   "components/dashboard/home/HomeClient.tsx": 3,
   "components/dashboard/home/HomeQuickLinks.tsx": 1,
-  "components/dashboard/messages/ConversationThread.tsx": 5,
-  "components/dashboard/messages/ConversationsList.tsx": 3,
-  "components/dashboard/messages/MeetupPanel.tsx": 3,
-  "components/dashboard/messages/MessagesPreview.tsx": 3,
+  "components/dashboard/messages/ConversationsList.tsx": 2,
+  "components/dashboard/messages/MessagesPreview.tsx": 1,
   "components/dashboard/mobile/DashboardMobileNav.tsx": 2,
   "components/dashboard/notifications/NotificationsPreview.tsx": 1,
   "components/dashboard/sections/MyDeals.tsx": 2,
@@ -215,7 +212,7 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/search/TransportModeTabs.tsx": 1,
   "components/search/TripResultCard.tsx": 9,
   "components/search/TripResultCardMobile.tsx": 5,
-  "components/shared/StatusStepper.tsx": 3,
+  "components/shared/StatusStepper.tsx": 1,
   "components/trips/create/DocumentUpload.tsx": 2,
   "components/trips/create/TripDocumentsManager.tsx": 2,
   "components/trips/create/TripPricingUi.tsx": 1,
@@ -230,8 +227,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 136;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 62;
+const TOTAL_AU_12_12 = 122;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 59;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   function mesuree(): Record<string, number> {
@@ -292,9 +289,9 @@ describe("la dette des petits textes ne peut que décroître", () => {
     // R38 / D301 — le critère est IMPORTÉ, plus recopié ici : *deux copies d'un
     // critère finissent par classer deux choses différentes.*
     for (const fichier of Object.keys(RESTANT)) {
-      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
         const puce =
-          estUnePastille(classes) ||
+          estUnePastille({ classes, condition }) ||
           classes.includes("px-1 text-[10px] font-semibold"); // l'indice « +2 », D299 1C
         expect({ fichier, classes: classes.slice(0, 70), puce }).toEqual({
           fichier,
@@ -333,8 +330,8 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const fautifs: string[] = [];
     for (const fichier of sources()) {
       if (!FAITES.some((surface) => fichier.startsWith(`${surface}/`))) continue;
-      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
-        const puce = estUnePastille(classes) || fichier.endsWith("HeaderLogo.tsx");
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
+        const puce = estUnePastille({ classes, condition }) || fichier.endsWith("HeaderLogo.tsx");
         if (!puce || px < PLANCHER_DES_PASTILLES_PX) {
           fautifs.push(`${fichier} · ${px}px · ${classes.slice(0, 60)}`);
         }
@@ -373,9 +370,9 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const fautifs: string[] = [];
     for (const fichier of sources()) {
       if (!/^components\/(carrier\/deal|booking)\//.test(fichier)) continue;
-      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
         const excuse =
-          estUnePastille(classes) ||
+          estUnePastille({ classes, condition }) ||
           // L'exception de D302 : cinq libellés d'étape sur 328 px.
           (fichier.endsWith("DealStepper.tsx") && classes.includes("max-w-[56px]"));
         if (!excuse || px < PLANCHER_DES_PASTILLES_PX) {
@@ -427,8 +424,8 @@ describe("la dette des petits textes ne peut que décroître", () => {
 
     for (const fichier of sources()) {
       if (!fichier.startsWith("components/trips/create/")) continue;
-      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
-        expect({ fichier, px, puce: estUnePastille(classes) }).toEqual({
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
+        expect({ fichier, px, puce: estUnePastille({ classes, condition }) }).toEqual({
           fichier,
           px,
           puce: true,
@@ -494,6 +491,90 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const generique =
       'const T: Record<Cle, string> = {};\nconst c = "px-2 text-[11px] " + labels.badge;';
     expect(estUnLibelleQuOnPresse(generique, generique.indexOf("text-["))).toBe(false);
+  });
+
+  /**
+   * **R38.5 / D304 — LE FIL DE MESSAGES, et ses deux garde-fous.**
+   *
+   * 14 littéraux dans 4 fichiers ; il en reste **3**, et ce sont des pastilles (la
+   * puce du prochain rendez-vous, les deux compteurs de non-lus).
+   *
+   * Ce que le lot a remonté n'est pas décoratif : **l'avertissement sur le code
+   * de livraison** (D43 — le code ne doit jamais circuler dans le fil) et
+   * **l'alerte « des coordonnées ont été détectées »** (D61) étaient à 11 px, les
+   * **messages système** à 11,5 px, l'**horodatage** de chaque message à 10,5 px.
+   * *Un avertissement de sécurité écrit plus petit que ce qu'il protège n'avertit
+   * personne.*
+   */
+  it("le fil de messages ne garde que des pastilles", () => {
+    const RESTANT: Readonly<Record<string, number>> = {
+      "components/dashboard/messages/ConversationsList.tsx": 2,
+      "components/dashboard/messages/MessagesPreview.tsx": 1,
+    };
+    const mesure = Object.fromEntries(
+      Object.entries(mesuree()).filter(([f]) => f.startsWith("components/dashboard/messages/"))
+    );
+    expect(mesure).toEqual(RESTANT);
+
+    for (const fichier of sources()) {
+      if (!fichier.startsWith("components/dashboard/messages/")) continue;
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
+        expect({ fichier, px, puce: estUnePastille({ classes, condition }) }).toEqual({
+          fichier,
+          px,
+          puce: true,
+        });
+        expect(px).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+      }
+    }
+  });
+
+  /**
+   * **ET LES DEUX GARDE-FOUS DU FIL SONT AU PLANCHER, NOMMÉMENT.** Ce sont les
+   * deux seuls textes de cet écran qui parlent de sécurité : *une fiche qui
+   * compte des littéraux ne dit pas lesquels comptaient.*
+   */
+  it("l’avertissement du code et l’alerte des coordonnées sont au plancher", () => {
+    const fil = lire("components/dashboard/messages/ConversationThread.tsx");
+    // L'avertissement « ne donne jamais le code ici » (D43).
+    expect(fil).toMatch(/className="mt-1\.5 text-xs text-slate-400">\{t\("codeWarning"\)/);
+    // L'alerte « des coordonnées ont été détectées » (D61), annoncée aux lecteurs
+    // d'écran par `role="status"` — elle garde son rôle ET gagne sa taille.
+    const alerte = fil.slice(fil.indexOf("avertirDesCoordonnees(m, conversation.role)"));
+    expect(alerte.slice(0, 400)).toContain("text-xs");
+    expect(alerte.slice(0, 400)).toContain('role="status"');
+    // Et plus aucun texte du fil n'est sous le plancher.
+    expect(taillesSousLePlancher(fil)).toEqual([]);
+  });
+
+  /**
+   * **R38.5 / D304 — LA TROISIÈME FORME DU CRITÈRE DIT « FOND ».**
+   *
+   * Elle acceptait n'importe quelle classe conditionnelle, et c'est ainsi qu'un
+   * **horodatage** était classé « pastille ». *Un resserrement ne peut qu'exiger
+   * plus de lisibilité — c'est le seul sens dans lequel un critère se corrige
+   * sans risque de faux positif.*
+   */
+  it("une condition qui ne change qu’une couleur de texte n’est PAS une pastille", () => {
+    // Le cas réel : l'horodatage d'un message, dont la condition ne porte que
+    // des `text-…`.
+    expect(
+      estUnePastille({
+        classes: "mt-0.5 text-right text-[10.5px] ${mine ?",
+        condition: '${mine ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}',
+      })
+    ).toBe(false);
+    // Et le cas qui RESTE une pastille : la condition porte un fond.
+    expect(
+      estUnePastille({
+        classes: "rounded-full px-2 py-0.5 text-[10px] ${",
+        condition: '${refused ? "bg-slate-100 text-slate-500" : "bg-mango/[0.12] text-slate-900"}',
+      })
+    ).toBe(true);
+    // Sans condition, la forme conditionnelle ne décide plus rien : la signature
+    // prend le LITTÉRAL pour qu'on ne puisse pas l'oublier en silence.
+    expect(estUnePastille({ classes: "text-[10px] ${" })).toBe(false);
+    expect(estUnePastille({ classes: "bg-mango text-[10px]" })).toBe(true);
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {

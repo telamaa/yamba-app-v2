@@ -85,12 +85,33 @@ export function tailleInterditeMemePourUnePastille(px: number): boolean {
  * ne coûte rien ; une exception de plus coûte une ligne à maintenir, pour
  * toujours.*
  */
-export function estUnePastille(classes: string): boolean {
+/**
+ * **R38.5 / D304 — LA TROISIÈME FORME DIT « FOND », ET ELLE ACCEPTAIT N'IMPORTE
+ * QUELLE CLASSE CONDITIONNELLE.**
+ *
+ * Elle était écrite `classes.includes("${")`, ce qui attrape aussi une condition
+ * ne changeant qu'une **couleur de texte** — c'est ainsi que l'**horodatage d'un
+ * message** était classé « pastille » à 10,5 px, et le **libellé d'étape** de
+ * `StatusStepper` à 10 px. La condition doit donc porter un **fond**.
+ *
+ * **Mesuré avant de changer** : sur les 136 littéraux du site, **3 verdicts
+ * changent, tous « pastille → à lire »**. *Un resserrement ne peut qu'exiger PLUS
+ * de lisibilité : c'est le seul sens dans lequel un critère se corrige sans
+ * risque de faux positif* — à l'inverse de l'élargissement écrit, mesuré et jeté
+ * en D303 (20 désaccords, dont des textes à lire et une exception dissoute).
+ *
+ * **Et la signature prend le LITTÉRAL, pas la seule liste de classes** : oublier
+ * la condition redeviendrait l'ancien comportement, en silence. Ici c'est une
+ * erreur de compilation, vue par `TypeScript (fiches de test)` — *ce qu'un
+ * contrôle requis peut attraper, il doit l'attraper* (D126).
+ */
+export function estUnePastille(litteral: { classes: string; condition?: string }): boolean {
+  const { classes, condition = "" } = litteral;
   return (
     /\bbg-/.test(classes) ||
     classes.includes("h-[18px]") ||
     classes.includes("min-w-[") ||
-    classes.includes("${")
+    (classes.includes("${") && /\bbg-/.test(condition))
   );
 }
 
@@ -103,8 +124,8 @@ export function estUnePastille(classes: string): boolean {
  */
 export function litterauxSousLePlancher(
   source: string
-): { px: number; classes: string }[] {
-  const trouves: { px: number; classes: string }[] = [];
+): { px: number; classes: string; condition: string }[] {
+  const trouves: { px: number; classes: string; condition: string }[] = [];
   for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
     const px = Number(m[1]);
     if (!tailleInterdite(px)) continue;
@@ -118,7 +139,20 @@ export function litterauxSousLePlancher(
     const fins = [source.indexOf('"', apres), source.indexOf("`", apres), source.indexOf("'", apres)]
       .filter((x) => x > 0);
     const fin = fins.length > 0 ? Math.min(...fins) : apres;
-    trouves.push({ px, classes: source.slice(deb + 1, fin).replace(/\s+/g, " ").trim() });
+    // **LA CONDITION, c'est-à-dire ce qui suit le `${`** — D304 en a besoin pour
+    // savoir si c'est un FOND qui change avec l'état, ou seulement une couleur
+    // de texte. Bornée à 400 caractères : au-delà, ce n'est plus la condition de
+    // ce littéral, c'est le reste du fichier.
+    const ouvre = source.indexOf("${", i);
+    const condition =
+      ouvre >= 0 && ouvre < fin + 4
+        ? source.slice(ouvre, ouvre + 400).replace(/\s+/g, " ")
+        : "";
+    trouves.push({
+      px,
+      classes: source.slice(deb + 1, fin).replace(/\s+/g, " ").trim(),
+      condition,
+    });
   }
   return trouves;
 }

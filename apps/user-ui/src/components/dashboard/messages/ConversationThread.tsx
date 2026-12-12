@@ -309,12 +309,12 @@ export default function ConversationThread({
         {grouped.length === 0 && <p className="py-8 text-center text-[13px] text-slate-500 dark:text-slate-400">{t("empty")}</p>}
         {grouped.map((group) => (
           <div key={group.day}>
-            <p className="mb-2 text-center text-[11px] uppercase tracking-wide text-slate-400">{group.day}</p>
+            <p className="mb-2 text-center text-xs uppercase tracking-wide text-slate-400">{group.day}</p>
             <div className="space-y-2">
               {group.items.map((m) => {
                 if (m.kind !== "TEXT") {
                   return (
-                    <p key={m.id} className="text-center text-[11.5px] text-slate-500 dark:text-slate-400">
+                    <p key={m.id} className="text-center text-xs text-slate-500 dark:text-slate-400">
                       {m.systemKey ? t(`system.${m.systemKey}` as never, { default: m.body } as never) : m.body}
                     </p>
                   );
@@ -335,7 +335,7 @@ export default function ConversationThread({
                     >
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
                       <p
-                        className={`mt-0.5 text-right text-[10.5px] ${mine ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}`}
+                        className={`mt-0.5 text-right text-xs ${mine ? "text-slate-800/70" : "text-slate-500 dark:text-slate-400"}`}
                         /* L'heure EXACTE au survol, et pas en second affichage
                            permanent : le relatif répond à la question qu'on se
                            pose (« c'est récent ? »), l'exacte à celle qu'on se
@@ -392,7 +392,7 @@ export default function ConversationThread({
                       vol d'un téléphone. */}
                   {avertirDesCoordonnees(m, conversation.role) && (
                     <p
-                      className="mt-0.5 flex items-start justify-end gap-1 text-right text-[11px] text-slate-500 dark:text-slate-400"
+                      className="mt-0.5 flex items-start justify-end gap-1 text-right text-xs text-slate-500 dark:text-slate-400"
                       role="status"
                     >
                       <Eye size={11} className="mt-0.5 shrink-0" />
@@ -464,7 +464,7 @@ export default function ConversationThread({
               <Send size={16} />
             </button>
           </form>
-          <p className="mt-1.5 text-[11px] text-slate-400">{t("codeWarning")}</p>
+          <p className="mt-1.5 text-xs text-slate-400">{t("codeWarning")}</p>
         </div>
       ) : (
         <div className="border-t border-slate-200 p-3 text-center text-[12.5px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
