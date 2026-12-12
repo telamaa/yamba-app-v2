@@ -1971,7 +1971,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > le DOM rendu, jamais dans le HTML servi* — c'est la deuxième fois de la journée que je mesure au
 > mauvais endroit (voir R35).
 
-- R33.8 🔵 **LE CHROME EST CORRIGÉ, ET LA DETTE RÉELLE EST VINGT FOIS PLUS GRANDE (D298)** — la
+- R33.8 🔵 **LE CHROME EST CORRIGÉ, ET LA DETTE RÉELLE EST VINGT FOIS PLUS GRANDE (D298, #653)** — la
   dette disait « 24 textes sous 12 px dans le chrome partagé ». **Le chiffre était juste, et il
   cachait le reste du site.**
 > **RECOMPTÉ LE 12/12 SUR LES LITTÉRAUX DU CODE, pas sur une page :**
