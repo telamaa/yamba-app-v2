@@ -2407,9 +2407,21 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   trajets : **~60 littéraux** de plus, tous sur des écrans qu'on peut ouvrir et mesurer. *Une
   surface bornée qu'on peut regarder se rembourse le jour où on la compte.*
 
-- R38.3 ⛔ **DETTE, NOMMÉE ET CHIFFRÉE : LES DEUX TUNNELS (196 littéraux, 78 fichiers).** Ils se
-  prennent avec une session de recette et un deal dans chaque état — c'est un lot de recette autant
-  qu'un lot de code.
+- R38.3 🔵 **LES DEUX TUNNELS SONT PRIS (D302) — et la condition du lot était la pile, pas le code.**
+  196 littéraux, 78 fichiers : côté Voyageur `carrier/deal` (101 dans 42) et côté Expéditeur
+  `booking/booking-tracker` (95 dans 36).
+> **CE QUI A RENDU LE LOT POSSIBLE, MESURÉ AVANT D'ÉCRIRE UNE LIGNE** : les deux tunnels ne
+> s'ouvrent qu'avec une session ET une réservation vivante dans un état donné. Le jeu de seed en
+> fournit assez :
+>
+> | | réservations | états distincts |
+> |---|---|---|
+> | le **Voyageur** `thomas` (`/me/deals`) | **13** | **7** — EXPIRED, DECLINED, ACCEPTED, CANCELLED, DISPUTED, COMPLETED, PICKED_UP |
+> | l'**Expéditrice** `aminata` (`/me/bookings`) | **6** | **4** — EXPIRED, CANCELLED, COMPLETED, PICKED_UP |
+>
+> *Une surface qu'on ne peut pas regarder après l'avoir touchée n'est pas un lot, c'est un pari*
+> (D298) — et ce qui lève le pari ici n'est pas une idée, c'est **le jeu de données**. La pile de
+> recette devient la **condition** du lot, pas un confort.
 
 ## R19 — Audit et correction des e-mails transactionnels
 
