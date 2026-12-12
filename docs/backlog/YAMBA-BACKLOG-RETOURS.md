@@ -2733,6 +2733,21 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   `slate-100`** — onglets de transport, compteurs de facettes, sélecteur de langue. *Une couleur ne
   passe pas AA : c'est un COUPLE couleur-fond qui passe*, et un balayage de code en est
   structurellement incapable.
+> **RELEVÉ (D308) — six défauts distincts, tous mesurés contre le fond EFFECTIF** : ① `slate-500` sur
+> `slate-100` = **4,34**, sur les **contrôles segmentés** (« Je suis flexible », « EN »,
+> Avion/Train/Voiture, compteurs de facettes) — la famille dominante ; ② le compteur d'une pastille
+> de facette active (**4,05**) ; ③ le jour **sélectionné** du calendrier (`#FF9900` sur blanc,
+> **2,14**, à 15 px) ; ④ le **libellé ACTIF de la barre basse** (#CC7A00, **3,31**) ; ⑤ la pastille
+> « 99+ » (blanc sur `red-500`, **3,76**) ; ⑥ un sous-titre sur la bande teintée (**4,44**).
+>
+> **ET L'INSTRUMENT A MENTI DEUX FOIS SUR HUIT** : il lisait `rgba(255,153,0,0.1)` comme du mangue
+> **opaque**, accusant deux textes parfaitement lisibles (« 1 demande » annoncé à 3,31, **6,6 réel**).
+> *Un fond translucide se COMPOSE, il ne se lit pas.* Quatrième affinage du même instrument, après le
+> fond effectif (D305), les ellipses voulues (R38.5) et les composants inactifs (D307).
+>
+> **ET LE DÉFAUT ③ DIT POURQUOI R39.2 N'A PAS TOUT PRIS** : `[&>button]:text-mango` — une **variante
+> arbitraire**, que mon expression excluait parce qu'elle épargnait tout `text-mango` précédé d'un
+> `:`. *On vise un usage, jamais une orthographe* — huitième fois.
 
 - R39.4 **TROIS SINGLETONS À REGARDER** : « 1 demande » à **1,00:1** (la couleur de son propre
   fond), « Inscris-toi » à 2,05, le compteur « 7 » à 2,35.
