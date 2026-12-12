@@ -1756,6 +1756,50 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   recherche et trente autres écrans pour juger un accueil : *une proposition qui déborde de son
   périmètre ne se compare plus à ce qu'elle remplace.*
 
+## R34 — Le préremplissage de la recherche est mort depuis D254 (12/12/2026, recette)
+
+> **TROUVÉ EN JOUANT LA RECETTE DE R33, dans un vrai navigateur.** Le geste ⑦ de la liste —
+> *« toucher une destination préremplit la recherche »* — a échoué. *Une recette joue les gestes
+> qu'on a écrits, et c'est là qu'elle sert : celui-ci était écrit depuis WEB-ACC-9 et plus personne
+> ne l'avait fait.*
+
+- R34.1 🟡 **À FAIRE** — **Toucher un corridor n'a plus aucun effet sur la recherche, et c'est vrai
+  des DEUX pages d'accueil.** Mesuré dans Chrome, à 390 et à 1440 px : la page écrit bien un
+  brouillon, puis la page de résultats arrive **avec ses deux champs vides**.
+  **La cause est une clé qui ne se ressemble plus des deux côtés :**
+
+  | | clé |
+  |---|---|
+  | ce que l'**écrivain** pose (`seedPersistedFormState`) | `yamba:form:trip-search` |
+  | ce que le **lecteur** cherche (`usePersistedFormState`) | `u:anonyme:yamba:form:trip-search` |
+
+  **D254 a cloisonné les clés par membre** (`cleCloisonnee`, R00.5) pour qu'un compte ne lise pas
+  les brouillons d'un autre — une décision juste, et le lecteur l'applique. **L'écrivain ne l'a
+  jamais appliquée**, et comme il n'a qu'UN appelant, rien ne l'a dit. *Un cloisonnement ajouté au
+  lecteur et pas à l'écrivain ne cloisonne rien : il perd la donnée.*
+
+- R34.2 🟡 **À FAIRE** — **La fiche de D254 balaie les LECTEURS, jamais les ÉCRIVAINS.**
+  `cloisonnement-par-membre.spec.ts` éprouve `cleCloisonnee`, l'effacement par préfixe, la
+  migration de l'espace anonyme — vingt fiches excellentes sur la **fonction**, et **aucune sur
+  ses appelants**. *Un contrat se vérifie dans les DEUX sens* : ce que chaque côté sait émettre et
+  ce que chaque côté sait lire (D101 et D102, à deux jours d'intervalle, sur le même défaut
+  symétrique).
+
+> **MESURÉ AVANT D'INSTRUIRE, et la mesure a RÉDUIT le lot.** Le site porte **20** écritures de
+> stockage navigateur. Dix-neuf sont correctes :
+>
+> | famille | pourquoi elle ne se cloisonne pas |
+> |---|---|
+> | brouillon de réservation, paiement en attente | elles **passent** par `cleCloisonnee` (vérifié ligne par ligne) |
+> | thème, langue, consentement | **clés d'appareil**, liste fermée `CLES_DAPPAREIL` — elles n'appartiennent à personne |
+> | jetons, marqueur de session, message éclair | propriétés de la session ou de l'appareil |
+> | formulaires d'avant-connexion (vérification, mot de passe oublié) | **aucun membre n'existe encore** à ce moment |
+>
+> **Le défaut tient donc en UNE fonction**, et un balayage des vingt serait un faux positif de
+> masse — *un faux positif coûte autant qu'un trou, parce qu'on finit par l'éteindre* (D110).
+> Le balayage à écrire est **ciblé** : dans la famille `yamba:form:`, l'écrivain et le lecteur
+> doivent construire la clé **de la même façon**.
+
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
 > **Cette section existe parce qu'un point marqué « fait » avait disparu de tous les états.**
