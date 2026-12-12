@@ -2110,7 +2110,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   délibérée qui ne se nomme pas sera lue comme un oubli* — et elle l'a été, par moi, dans quatre
   documents.
 
-## R36 — L'outil d'attente de la CI entre dans le dépôt (12/12/2026)
+## R36 — L'outil d'attente de la CI entre dans le dépôt (12/12/2026, #650)
 
 > **Demande** : *« corrige le script d'attente CI »*, puis *« mets-le dans `scripts/` et ouvre la
 > PR »*.
