@@ -13,7 +13,7 @@
  * leçon d'A224 lot 4 : quand on corrige une classe de défaut, la première
  * question n'est pas « comment » mais « où est-ce déjà corrigé ».
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import {
@@ -198,6 +198,118 @@ describe('⑤ où la normalisation est branchée, et où elle ne l’est PAS', (
     expect(readFileSync(join(MOBILE, 'src/lib/publish-reverse.ts'), 'utf8')).not.toContain(
       'trip-local-dates'
     );
+  });
+});
+
+/* ══ R35 / D295 — LE RECENSEMENT DES APPELANTS ════════════════════════════ */
+
+/**
+ * **CE QUI MANQUAIT N'ÉTAIT PAS LA RÈGLE, C'ÉTAIT SON RECENSEMENT.**
+ *
+ * Les deux fiches du bloc ⑤ visent **deux fichiers nommés**. Elles sont justes
+ * et elles ne disent rien du **troisième** appelant de `/trips/my`
+ * (`activite-context.tsx`), ni du quatrième que quelqu'un ajoutera.
+ *
+ * C'est le défaut de **R34**, replayé : *un balayage par FICHIER laisse passer
+ * un appelant conforme à côté d'un non-conforme.* Et le remède est celui
+ * d'A224 lot 5 : **chaque appelant normalise, ou figure ici avec sa raison.**
+ *
+ * Une liste de modules oubliés ne répond pas « combien de code tourne » mais
+ * **« qui personne ne regarde »** — et c'est la seconde question qui coûte.
+ */
+const APPELANTS_QUI_NE_NORMALISENT_PAS: ReadonlyArray<{ fichier: string; raison: string }> = [
+  {
+    fichier: 'lib/api/publish.api.ts',
+    raison:
+      'mesBrouillons() nourrit le TUNNEL de publication, et D111 quater 2C refuse délibérément ' +
+      'de déduire un jour local pour PUBLIER : publier un trajet à la mauvaise date est pire que ' +
+      'redemander la date. Afficher une ligne de liste et préremplir un formulaire ne se paient ' +
+      'pas pareil.',
+  },
+  {
+    fichier: 'lib/activite-context.tsx',
+    raison:
+      "il ne lit que `status` pour compter les brouillons et les pauses d'une pastille, et " +
+      "AUCUNE date : normaliser y serait une conversion de fuseau payée pour rien. Si un jour ce " +
+      'contexte affiche une date, il doit passer par `withLocalDates`.',
+  },
+];
+
+describe('⑤ bis — TOUT appelant de `/trips/my` est recensé (R35, D295)', () => {
+  /** Tous les fichiers de `src/` qui appellent l'endpoint, fiches exclues. */
+  function appelants(): string[] {
+    const trouves: string[] = [];
+    (function descendre(dossier: string) {
+      for (const entree of readdirSync(dossier, { withFileTypes: true })) {
+        const chemin = join(dossier, entree.name);
+        if (entree.isDirectory()) {
+          descendre(chemin);
+          continue;
+        }
+        if (!/\.tsx?$/.test(entree.name) || /\.spec\./.test(entree.name)) continue;
+        const source = readFileSync(chemin, 'utf8')
+          .replace(/\/\*[\s\S]*?\*\//g, ' ')
+          .replace(/^[ \t]*\/\/.*$/gm, ' ');
+        // L'APPEL, pas la mention : un commentaire qui cite la route n'est pas
+        // un appelant. *On vise un usage, jamais une orthographe.*
+        if (/apiFetch[^;]{0,200}['"`]\/trips\/my/.test(source)) {
+          trouves.push(chemin.slice(resolve(MOBILE, 'src').length + 1));
+        }
+      }
+    })(resolve(MOBILE, 'src'));
+    return trouves.sort();
+  }
+
+  it('le balayage a VU quelque chose', () => {
+    // *Toute fiche qui compte doit prouver qu'elle a compté* (A224 lot 5) :
+    // un balayage qui ne trouve plus personne serait vert pour la pire raison.
+    expect(appelants().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('chacun normalise, ou porte sa raison', () => {
+    const exceptions = new Map(APPELANTS_QUI_NE_NORMALISENT_PAS.map((e) => [e.fichier, e.raison]));
+    const oublies: string[] = [];
+    for (const fichier of appelants()) {
+      const source = readFileSync(join(MOBILE, 'src', fichier), 'utf8');
+      if (source.includes('trip-local-dates')) continue;
+      if (exceptions.has(fichier)) continue;
+      oublies.push(fichier);
+    }
+    expect(oublies).toEqual([]);
+  });
+
+  /**
+   * **UNE EXCEPTION SANS RAISON EST UNE OMISSION DÉGUISÉE** (A224 lot 5), et
+   * une exception qui nomme un fichier disparu **survit à son objet** : elle
+   * devient un mensonge silencieux.
+   */
+  it('aucune exception n’est vide, et aucune ne nomme un fichier disparu', () => {
+    for (const { fichier, raison } of APPELANTS_QUI_NE_NORMALISENT_PAS) {
+      expect(raison.length).toBeGreaterThan(20);
+      expect(appelants()).toContain(fichier);
+      // Et l'exception doit rester VRAIE : le fichier ne normalise pas.
+      expect(readFileSync(join(MOBILE, 'src', fichier), 'utf8')).not.toContain(
+        'trip-local-dates'
+      );
+    }
+  });
+
+  /**
+   * **ET L'OMISSION DU SEED EST NOMMÉE DANS LE SEED.** Remplir
+   * `departureDateLocal` dans `seed-deals.ts` serait le geste évident et il
+   * serait mauvais : c'est la **seule donnée de développement qui éprouve ce
+   * module**. *Une omission délibérée qui ne se nomme pas sera lue comme un
+   * oubli* — elle l'a été, dans quatre documents de gouvernance.
+   */
+  it('le seed dit son omission, et sa raison', () => {
+    const seed = readFileSync(
+      resolve(MOBILE, '../../packages/libs/prisma/scripts/seed-deals.ts'),
+      'utf8'
+    );
+    expect(seed).toContain('departureDateLocal');
+    expect(seed).toContain('ANO-WEB-41');
+    // Et il ne l'écrit PAS : c'est tout l'objet de l'omission.
+    expect(seed).not.toMatch(/^\s*departureDateLocal:/m);
   });
 });
 

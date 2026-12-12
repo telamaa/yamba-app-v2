@@ -45996,3 +45996,178 @@ expect(debut).toBeGreaterThanOrEqual(0);
 - Le chapitre **D292** du même document, pour la distinction **cast / projection** : c'est elle qui
   explique pourquoi `GET /trips/my` sert 74 champs que le mobile reçoit déjà, et pourquoi il ne
   fallait toucher aucun contrat ici.
+
+# Chapitre D295 — Où l'on mesure, et ce que la mesure prouve (R35) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi une mesure **au bord du réseau** ne dit rien de l'écran ;
+2. comment on **retire** une affirmation fausse sans la faire disparaître ;
+3. un **recensement** qui se garde lui-même, et ses quatre propriétés ;
+4. pourquoi **remplir un champ dans un jeu de données peut supprimer un test** ;
+5. deux contre-essais faux, et pourquoi l'un mentait en vert et l'autre en rouge.
+
+## 1. Le point de mesure fait partie de la mesure
+
+J'ai mesuré ceci :
+
+```sh
+curl -s -b cookies.txt http://localhost:8080/api/trips/my | jq '.trips[].departureDateLocal'
+# null, null, null
+```
+
+et j'en ai conclu que l'écran rangeait mal les trajets. **La conclusion ne suit pas**, parce qu'entre
+l'API et l'écran il y a une normalisation :
+
+```ts
+// lib/api/my-trips.api.ts
+const trajets = Array.isArray(reponse) ? reponse : (reponse.trips ?? []);
+return trajets.map((trajet) => withLocalDates(trajet));   // ANO-WEB-41
+```
+
+La mesure juste tient en quatre lignes, et elle passe **par le code de l'écran** :
+
+```ts
+const brut = trajetDeLApi(trajetServi);
+const vu   = trajetDeLApi(withLocalDates(trajetServi));
+sectionDuTrajet(brut, maintenant);  // 'enLigne'  ← ce que curl laissait croire
+sectionDuTrajet(vu,   maintenant);  // 'passes'   ← ce que le Voyageur voit
+```
+
+> *Une mesure prise au bord du réseau ne dit rien de ce que l'écran affiche, quand l'écran
+> normalise.* La question n'est pas « que sert le serveur ? » mais **« qu'est-ce qui transforme la
+> donnée entre le serveur et le pixel ? »**.
+
+### Comment on aurait pu le savoir sans mesurer deux fois
+
+En cherchant d'abord **où le problème est déjà résolu**. `grep -rn departureDateLocal apps/` ramène
+`trip-local-dates.ts` en première ligne, et son en-tête dit :
+
+> *« Un trajet venu d'un autre canal — API, **seed**, autre client — n'en a pas, et l'écran […]
+> rangeait un trajet parti dans « à venir » »*
+
+C'est la leçon d'A224 lot 4, écrite dans ce même document : **quand on reconnaît une classe de
+défaut, la première question n'est pas « comment » mais « où est-ce déjà corrigé ? »**. *La deuxième
+fois qu'un dépôt paie une leçon, c'est qu'on ne l'a pas cherchée.*
+
+## 2. Retirer une affirmation sans l'effacer
+
+L'affirmation vivait dans quatre documents. La tentation est de les corriger en place. **Non** :
+
+```md
+**(1G) ~~DETTE DES SEEDS~~ — ⛔ CE POINT ÉTAIT FAUX, VOIR D295 1A. Conservé barré, pas effacé :
+une affirmation retirée sans trace se redécouvre comme neuve.**
+Ce qui est vrai : … Ce qui était faux : la conclusion. …
+```
+
+Trois raisons, et la troisième est la vraie :
+
+1. un document de gouvernance se **relit** : une phrase disparue laisse un trou qu'on recomble de
+   mémoire ;
+2. la trace dit **comment** l'erreur a été possible, donc comment l'éviter ;
+3. **une dette imaginaire inscrite devient un lot**. Celui qui l'aurait prise aurait « corrigé » le
+   seed — et supprimé un jeu d'essai (voir §4).
+
+C'est la règle du backlog (*« ne jamais supprimer un point : le marquer ➖ avec sa raison »*)
+appliquée à une phrase au lieu d'une ligne.
+
+## 3. Un recensement, et ses quatre propriétés
+
+Le dépôt avait deux fiches sur ce sujet. Elles visent **deux fichiers nommés** : « celui-ci
+normalise », « celui-là ne doit pas ». Elles sont justes, et un **troisième** appelant existait, non
+nommé — et le quatrième serait faux en silence.
+
+Le remède n'est pas une troisième fiche nommée, c'est un **recensement** :
+
+```ts
+const APPELANTS_QUI_NE_NORMALISENT_PAS: ReadonlyArray<{ fichier: string; raison: string }> = [
+  { fichier: 'lib/api/publish.api.ts',   raison: '… D111 quater 2C refuse de déduire …' },
+  { fichier: 'lib/activite-context.tsx', raison: '… il ne lit que `status` … AUCUNE date …' },
+];
+```
+
+Les quatre propriétés, et ce que chacune empêche :
+
+| propriété | ce qu'elle empêche |
+|---|---|
+| chaque appelant normalise **ou** figure dans la liste | le quatrième appelant muet |
+| le balayage trouve **au moins trois** fichiers | une fiche verte parce qu'elle ne cherche plus rien |
+| chaque raison dépasse **vingt caractères** | l'exception « parce que » |
+| l'exception **existe encore** et reste **vraie** | une exception qui survit à son fichier, ou qui dort après que le fichier s'est mis à normaliser |
+
+La dernière est la moins évidente et la plus utile : une exception est une **affirmation sur le
+présent**, donc elle se vérifie dans les deux sens.
+
+```ts
+expect(appelants()).toContain(fichier);                       // il existe encore
+expect(lire(fichier)).not.toContain('trip-local-dates');       // et il ne normalise toujours pas
+```
+
+### Et le balayage vise un USAGE
+
+```ts
+if (/apiFetch[^;]{0,200}['"`]\/trips\/my/.test(source)) { … }
+```
+
+Les commentaires sont dépouillés d'abord, et le motif exige **`apiFetch` puis la route** : quatre
+fichiers du dépôt *citent* `GET /trips/my` dans une phrase explicative, et aucun n'est un appelant.
+*On vise un usage, jamais une orthographe* — la règle est dans `CLAUDE.md` et c'est la sixième fois
+qu'elle sert ce mois-ci.
+
+## 4. Remplir un champ dans un jeu de données peut supprimer un test
+
+Le geste évident était d'écrire `departureDateLocal` dans le seed. Voici pourquoi c'était un piège.
+
+Un jeu de données de développement a deux rôles contradictoires :
+
+- **ressembler à la production** — pour que la recette soit réaliste ;
+- **couvrir les cas tordus** — pour que les règles défensives soient exercées.
+
+Ici, le second gagne : `withLocalDates` existe **pour** les trajets sans jour local, et le seed est
+la **seule** source de tels trajets dans l'environnement de développement. Les remplir rendrait la
+règle inerte — verte parce que jamais sollicitée.
+
+> *Un fixture qui pose le champ ne prouve rien sur le vrai writer* (CLAUDE.md, payé six fois sur
+> Prisma). Sa réciproque est vraie aussi : **un fixture qui pose le champ supprime le test du cas
+> où personne ne le pose.**
+
+Donc : on garde l'omission, et **on l'écrit**. Quinze lignes de commentaire dans le seed, gardées
+par trois assertions (citer le champ, citer `ANO-WEB-41`, ne pas écrire le champ).
+
+> *Une omission délibérée qui ne se nomme pas sera lue comme un oubli.* Elle l'a été, par moi, dans
+> quatre documents — ce chapitre existe pour ça.
+
+## 5. Deux contre-essais faux, en vert et en rouge
+
+Sur dix injections, deux ne testaient pas ce qu'elles annonçaient :
+
+```
+④ une raison trop courte      → 1 rouge(s) ·  « Test suite failed to run »
+⑩ le seed perd son commentaire → 0 rouge(s) ·  ⚠ INATTENDU
+```
+
+- ④ avait cassé la **syntaxe** du fichier : la suite ne compilait plus, donc le rouge ne disait rien
+  de la règle visée. **Un rouge de compilation n'est pas un rouge de fiche** ;
+- ⑩ ne retirait que la **première ligne** du commentaire de quinze : le reste citait encore
+  `departureDateLocal` et `ANO-WEB-41`, donc la fiche était verte **à raison**.
+
+Rejoués correctement (découpage par `indexOf` des bornes réelles) : rouges tous les deux, sur la
+fiche visée.
+
+> *Un contre-essai qui n'injecte pas le défaut qu'il annonce ne prouve rien — dans les deux sens.*
+> Un vert inattendu se vérifie toujours : il accuse soit la fiche, soit l'injection, et il faut
+> savoir laquelle.
+
+Et une pratique qui a servi ici : **un contre-essai dont on attend le VERT**. L'injection ② ajoute
+un quatrième appelant **qui normalise** et vérifie que rien ne rougit — sans elle, un recensement
+qui rougirait sur tout appelant nouveau serait indistinguable d'un recensement correct.
+
+## Pour aller plus loin
+
+- `Intl.DateTimeFormat` avec `timeZone` — c'est ce qui rend la dérivation **exacte** plutôt que
+  devinée. Lire pourquoi `new Date('2026-11-23')` et `new Date('2026-11-23T00:00')` ne sont pas le
+  même instant (l'un est UTC, l'autre local) : c'est la source de la moitié des défauts de date de
+  ce dépôt.
+- Le chapitre **A224 lot 5** du même document, pour le patron du recensement : il y est appliqué aux
+  modules non testés, ici aux appelants d'un endpoint. **La forme se transpose ; la question qu'elle
+  pose est toujours « qui personne ne regarde ? ».**

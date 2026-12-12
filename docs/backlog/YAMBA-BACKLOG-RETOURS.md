@@ -2084,9 +2084,19 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > | `lib/activite-context.tsx` | non | il ne lit que `status` pour un compteur de pastille — **aucune date** |
 > | `lib/api/publish.api.ts` → `mesBrouillons()` | non | il nourrit le TUNNEL, où dériver un jour local est **refusé délibérément** (D111 quater 2C : *« publier un trajet à la mauvaise date est pire que redemander la date »*) |
 >
-> Les deux non-normalisés sont donc **corrects**, et **personne ne le disait**. C'est le défaut de
-> R34, replayé : *un balayage par FICHIER laisse passer un appelant conforme à côté d'un
-> non-conforme.* Un quatrième appelant qui afficherait une date serait faux en silence.
+> ⚠️ **ET J'AI SUR-AFFIRMÉ UNE SECONDE FOIS, DANS CE LOT MÊME — corrigé ici.** J'avais écrit que
+> « les deux non-normalisés sont corrects, et **personne ne le disait** ». **Faux pour l'un des
+> deux** : la fiche ⑤ de `trip-local-dates.spec.ts` dit **déjà** que `mesBrouillons()` ne doit PAS
+> normaliser, avec sa raison (D111 quater 2C), et elle l'exige (`not.toContain`). Le seul appelant
+> que **rien** ne nommait est `activite-context.tsx`.
+>
+> *Deux affirmations trop larges dans la même journée, sur le même sujet, et la même cause : avoir
+> affirmé une ABSENCE sans balayer.* C'est la raison d'être du lot, et elle vaut pour celui qui
+> l'écrit.
+>
+> Ce qui reste donc vrai, et qui est la livraison : **rien ne recense les appelants**. Les trois
+> d'aujourd'hui sont traités, le **quatrième** serait faux en silence. C'est le défaut de **R34**
+> replayé — *un balayage par FICHIER laisse passer un appelant conforme à côté d'un non-conforme.*
 >
 > Le lot livre donc un **recensement** : chaque appelant de `/trips/my` normalise, ou figure dans
 > une liste d'exceptions **avec sa raison** — le patron d'A224 lot 5, et pour la même raison.
