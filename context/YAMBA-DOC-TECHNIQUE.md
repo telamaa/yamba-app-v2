@@ -49064,7 +49064,7 @@ nomme ce qui reste désigne la surface suivante.*
 
 # R38.6 / D305 — La chrome du tableau de bord, et une paire de gris posée du mauvais côté
 
-> PR **#à venir** · branche `fix/r38-7-navigation-tableau-de-bord` · 12/12/2026
+> PR **#660** · branche `fix/r38-7-navigation-tableau-de-bord` · 12/12/2026
 > Registre : **D305** (gravée AVANT le code, `29d2d7ac` ; chiffre de 1B corrigé après mesure).
 
 ## Le périmètre, et il a été dit plutôt que pris en silence

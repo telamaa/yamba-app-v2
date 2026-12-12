@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (37)** — **tout est fusionné jusqu'à #659** (`52321aaf`,
-D248 → **D304** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.6, **D305** — la chrome
+D248 → **D304** + **A228**). **UNE PR attend ta fusion** : **#660** (R38.6, **D305** — la chrome
 du tableau de bord, et une paire de gris posée du mauvais côté).
 
 > **R38.6 : DEUX VALEURS JUSTES POSÉES DU MAUVAIS CÔTÉ, ET AUCUNE RELECTURE DE PALETTE NE LE VOIT.**

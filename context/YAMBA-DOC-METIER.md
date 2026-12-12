@@ -20139,7 +20139,7 @@ recette.*
 
 # R38.6 / D305 — La chrome du tableau de bord se lit, et elle passe AA
 
-> PR **#à venir** · 12/12/2026 · registre **D305**
+> PR **#660** · 12/12/2026 · registre **D305**
 
 ## Le besoin
 

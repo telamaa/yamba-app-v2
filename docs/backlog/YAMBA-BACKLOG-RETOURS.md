@@ -2581,7 +2581,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > pour un lot en attrape un autre.* Et deux en-têtes de la **notation** portent le même motif en
 > `font-semibold` : exception nommée, renvoyée au lot de la notation.
 >
-> **FAIT (PR #à venir)** — **25 littéraux remontés**, **5 en-têtes déménagés** au domicile
+> **FAIT (PR #660)** — **25 littéraux remontés**, **5 en-têtes déménagés** au domicile
 > (`lib/layout/titre-de-section.ts`), **16 occurrences** de la paire permutée remises du bon côté
 > dans **10** fichiers. La surface passe de **40 à 10**, et les 10 sont des pastilles.
 >
