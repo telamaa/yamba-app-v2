@@ -27,7 +27,7 @@ export function StatCard({
       <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
       <div className="mt-1 text-[22px] font-medium text-slate-900 dark:text-white">{value}</div>
       {change && (
-        <div className="mt-0.5 text-[11px]" style={{ color: COLORS.teal }}>
+        <div className="mt-0.5 text-xs" style={{ color: COLORS.teal }}>
           {change}
         </div>
       )}
@@ -104,7 +104,7 @@ export function ListRow({
       {badge && (
         <span
           className={[
-            "whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+            "whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium",
             badgeStyles[badgeVariant],
           ].join(" ")}
         >

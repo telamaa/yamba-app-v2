@@ -24,7 +24,7 @@ import {
 /* ── Badges deal (mapping statique) ─────────────────────────────── */
 
 export const BADGE_BASE =
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ";
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ";
 
 export const BADGE_TONES = {
   slate: "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400",
@@ -169,7 +169,7 @@ export default function TripDealRow({
     "flex-none text-[13px] font-medium " +
     (isEngaged
       ? "text-emerald-700 dark:text-emerald-300"
-      : "text-slate-400 dark:text-slate-500");
+      : "text-slate-500 dark:text-slate-400");
   const moneyLabel =
     (isEngaged ? "" : "+ ") + formatMoney(locale, deal.netEarningsEur);
 
@@ -188,7 +188,7 @@ export default function TripDealRow({
         <div className="truncate text-[13px] font-medium text-slate-900 dark:text-white">
           {line}
         </div>
-        <div className="mt-0.5 truncate text-[11.5px] text-slate-500 dark:text-slate-400">
+        <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
           {sub}
         </div>
       </div>

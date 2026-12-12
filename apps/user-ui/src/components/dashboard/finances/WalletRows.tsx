@@ -49,7 +49,7 @@ function Row({ href, icon: Icon, tone, title, sub, amount, muted = false }: {
         <span className="block truncate text-[13.5px] font-semibold text-slate-900 dark:text-white">{title}</span>
         <span className="block truncate text-[12px] text-slate-500 dark:text-slate-400">{sub}</span>
       </span>
-      <span className={`flex-shrink-0 text-[14px] font-black tabular-nums ${muted ? "text-slate-400 dark:text-slate-500" : "text-slate-900 dark:text-white"}`}>
+      <span className={`flex-shrink-0 text-[14px] font-black tabular-nums ${muted ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}>
         {amount}
       </span>
     </Link>

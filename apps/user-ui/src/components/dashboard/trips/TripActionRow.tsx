@@ -201,7 +201,7 @@ export default function TripActionRow({ action, nowMs }: Props) {
 
   const badgeClass =
     "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full " +
-    "px-2.5 py-0.5 text-[11px] font-medium " +
+    "px-2.5 py-0.5 text-xs font-medium " +
     labels.badgeClass;
 
   return (
@@ -229,7 +229,7 @@ export default function TripActionRow({ action, nowMs }: Props) {
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">
           {labels.title}
-          <span className="ml-1.5 font-normal text-slate-400 dark:text-slate-500">
+          <span className="ml-1.5 font-normal text-slate-500 dark:text-slate-400">
             · {labels.meta}
           </span>
         </div>

@@ -13,6 +13,7 @@ import {
   type SectionKey,
 } from "@/app/[locale]/dashboard/dashboard.config";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 
 export default function DashboardSidebar() {
@@ -87,7 +88,7 @@ export default function DashboardSidebar() {
           if (items.length === 0) return null;
           return (
             <div key={group.labelKey} className="mb-1">
-              <div className="pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className={`pb-1 pt-3 ${CLASSE_DU_TITRE_DE_SECTION}`}>
                 {t(`groups.${group.labelKey}`)}
               </div>
               {items.map((item) =>

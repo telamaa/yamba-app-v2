@@ -31,6 +31,20 @@ import {
 } from "@/lib/texte/plancher-de-lisibilite";
 
 const SRC = resolve(__dirname, "../..");
+/**
+ * **LE SOURCE DÉPOUILLÉ DE SES COMMENTAIRES.**
+ *
+ * Indispensable, et pas par prudence : la documentation de
+ * `lib/layout/titre-de-section.ts` **cite le motif qu'elle interdit**, dans le
+ * tableau qui explique pourquoi la paire permutée échoue AA. Sans ce dépouillage,
+ * la fiche rougirait sur l'explication de sa propre règle — *le défaut qu'A224
+ * lot 5 a trouvé dans son propre détecteur, et D110 dans le sien* (cinquième
+ * fois).
+ */
+function sansCommentaires(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
 const lire = (relatif: string) => readFileSync(join(SRC, relatif), "utf-8");
 
 /** Tous les fichiers de produit de `src/`, fiches exclues. */
@@ -180,25 +194,14 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/carrier/deal/views/settled/DealSettledView.tsx": 1,
   "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 1,
   "components/carrier/deal/views/tracking/TrackingTimeline.tsx": 1,
-  "components/dashboard/DashboardUI.tsx": 3,
-  "components/dashboard/desktop/DashboardSidebar.tsx": 2,
-  "components/dashboard/finances/FinancesPreview.tsx": 1,
-  "components/dashboard/home/HomeClient.tsx": 3,
-  "components/dashboard/home/HomeQuickLinks.tsx": 1,
+  "components/dashboard/DashboardUI.tsx": 1,
+  "components/dashboard/desktop/DashboardSidebar.tsx": 1,
+  "components/dashboard/home/HomeClient.tsx": 1,
   "components/dashboard/messages/ConversationsList.tsx": 2,
   "components/dashboard/messages/MessagesPreview.tsx": 1,
-  "components/dashboard/mobile/DashboardMobileNav.tsx": 2,
-  "components/dashboard/notifications/NotificationsPreview.tsx": 1,
+  "components/dashboard/mobile/DashboardMobileNav.tsx": 1,
   "components/dashboard/sections/MyDeals.tsx": 2,
-  "components/dashboard/sections/Profile.tsx": 5,
-  "components/dashboard/shipments/CancelShipmentModal.tsx": 3,
-  "components/dashboard/shipments/ShipmentRow.tsx": 2,
-  "components/dashboard/shipments/ShipmentsClient.tsx": 2,
-  "components/dashboard/trips/TripActionRow.tsx": 1,
-  "components/dashboard/trips/TripCard.tsx": 3,
-  "components/dashboard/trips/TripDealRow.tsx": 3,
-  "components/dashboard/trips/TripDealsSection.tsx": 1,
-  "components/dashboard/trips/TripsClient.tsx": 2,
+  "components/dashboard/trips/TripDealRow.tsx": 1,
   "components/favorites/FavoriteTripsList.tsx": 1,
   "components/following/FollowedTripperCard.tsx": 1,
   "components/layout/header/HeaderLogo.tsx": 1,
@@ -227,14 +230,23 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 122;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 59;
+const TOTAL_AU_12_12 = 92;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 48;
 
 describe("la dette des petits textes ne peut que décroître", () => {
+  /**
+   * **ET LE BALAYAGE DÉPOUILLE LES COMMENTAIRES** (R38.6) : *un littéral écrit
+   * dans un commentaire n'est pas un texte à 11 px.* `lib/layout/titre-de-section.ts`
+   * CITE le motif qu'il remplace, dans le tableau qui explique pourquoi la paire
+   * permutée échoue AA — sans ce dépouillage, la documentation d'une correction
+   * compterait comme la dette qu'elle corrige. **Mesuré avant de changer : sur les
+   * 92 littéraux du code suivi, brut et net sont ÉGAUX** — aucun chiffre des lots
+   * précédents ne bouge.
+   */
   function mesuree(): Record<string, number> {
     const carte: Record<string, number> = {};
     for (const fichier of sources()) {
-      const n = taillesSousLePlancher(lire(fichier)).length;
+      const n = taillesSousLePlancher(sansCommentaires(lire(fichier))).length;
       if (n > 0) carte[fichier] = n;
     }
     return carte;
@@ -575,6 +587,122 @@ describe("la dette des petits textes ne peut que décroître", () => {
     // prend le LITTÉRAL pour qu'on ne puisse pas l'oublier en silence.
     expect(estUnePastille({ classes: "text-[10px] ${" })).toBe(false);
     expect(estUnePastille({ classes: "bg-mango text-[10px]" })).toBe(true);
+  });
+
+  /**
+   * **R38.6 / D305 — LA CHROME DU TABLEAU DE BORD.**
+   *
+   * 40 littéraux dans 14 fichiers ; il en reste **10**, et ce sont des pastilles
+   * (compteurs de non-lus, puces d'état d'un deal, badge de la barre basse).
+   *
+   * Ce que le lot a remonté : **les cinq noms de destinations** de la barre basse
+   * (10 px, sous une icône de 22 px — la barre que TOUT écran connecté porte),
+   * les en-têtes de toutes les sections, les cinq lignes d'aide de la fiche de
+   * profil, et les **deux explications d'une annulation** (`CancelShipmentModal`,
+   * 11,5 px — l'écran où l'on renonce à un envoi payé).
+   */
+  it("la chrome du tableau de bord ne garde que des pastilles", () => {
+    const RESTANT: Readonly<Record<string, number>> = {
+      "components/dashboard/DashboardUI.tsx": 1,
+      "components/dashboard/desktop/DashboardSidebar.tsx": 1,
+      "components/dashboard/home/HomeClient.tsx": 1,
+      "components/dashboard/messages/ConversationsList.tsx": 2,
+      "components/dashboard/messages/MessagesPreview.tsx": 1,
+      "components/dashboard/mobile/DashboardMobileNav.tsx": 1,
+      "components/dashboard/sections/MyDeals.tsx": 2,
+      "components/dashboard/trips/TripDealRow.tsx": 1,
+    };
+    const mesure = Object.fromEntries(
+      Object.entries(mesuree()).filter(([f]) => f.startsWith("components/dashboard/"))
+    );
+    expect(mesure).toEqual(RESTANT);
+
+    for (const fichier of sources()) {
+      if (!fichier.startsWith("components/dashboard/")) continue;
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
+        expect({ fichier, px, puce: estUnePastille({ classes, condition }) }).toEqual({
+          fichier,
+          px,
+          puce: true,
+        });
+        expect(px).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+      }
+    }
+  });
+
+  /**
+   * **ET LES CINQ NOMS DE DESTINATIONS SONT AU PLANCHER.** C'est la barre que
+   * tout écran connecté porte sur téléphone ; D109 lui avait donné ses noms sur
+   * le téléphone parce qu'une icône seule ne nomme rien. *Le nom d'une
+   * destination n'est pas une légende d'icône.*
+   */
+  it("la barre basse nomme ses destinations au plancher", () => {
+    const barre = lire("components/dashboard/mobile/DashboardMobileNav.tsx");
+    expect(barre).toContain("flex flex-col items-center gap-0.5 px-2 py-1 text-xs");
+    // Le badge du compteur reste une pastille, à SON plancher.
+    const puces = litterauxSousLePlancher(barre);
+    expect(puces).toHaveLength(1);
+    expect(puces[0].px).toBe(PLANCHER_DES_PASTILLES_PX);
+    expect(estUnePastille(puces[0])).toBe(true);
+  });
+
+  /**
+   * **R38.6 / D305 — L'EN-TÊTE DE SECTION A UN DOMICILE, ET LA PAIRE PERMUTÉE EST
+   * INTERDITE.**
+   *
+   * Le motif vivait dans **cinq** fichiers, dont **deux** avec les gris permutés :
+   * **2,56:1** en clair et **4,24:1** en sombre, soit AA raté des deux côtés —
+   * tandis que la paire juste donne 4,76:1 et 7,87:1. *Un défaut corrigé dans un
+   * composant ne protège pas ses jumeaux : on COMPTE les copies.*
+   */
+  it("l’en-tête de section n’existe qu’à un seul endroit", () => {
+    /**
+     * **DEUX EXCEPTIONS NOMMÉES, ET LEUR RAISON EST UNE PROPRIÉTÉ DU TEXTE, PAS UN
+     * COÛT** (D109 : une exception dont la raison écrite est un coût est une dette
+     * déguisée). Ces deux en-têtes portent le même motif en **`font-semibold`** :
+     * un TROISIÈME variant. L'unifier change l'apparence de deux en-têtes, ce qui
+     * est une décision de design — elle se prend quand la surface de la notation
+     * passe au plancher (R38.7), pas en passant.
+     */
+    const EXCEPTIONS: Record<string, string> = {
+      "components/rating/RatingBlocks.tsx":
+        "même motif en font-semibold : un troisième variant, dont l'unification change l'apparence — lot de la notation",
+      "components/rating/RatingStatusCard.tsx":
+        "même motif en font-semibold : le jumeau du précédent, même raison, même lot",
+    };
+    const fautifs = sources().filter((f) => {
+      if (f in EXCEPTIONS) return false;
+      const src = sansCommentaires(lire(f));
+      return (
+        /text-\[11px\][^"`]*uppercase tracking-wider/.test(src) ||
+        /uppercase tracking-wider[^"`]*text-\[11px\]/.test(src)
+      );
+    });
+    expect(fautifs).toEqual([]);
+    // *Une exception qui survit à son objet devient un mensonge* (A224 lot 5) :
+    // chaque exception doit encore PORTER le motif, et dire pourquoi.
+    for (const [fichier, raison] of Object.entries(EXCEPTIONS)) {
+      expect(sansCommentaires(lire(fichier))).toContain("uppercase tracking-wider");
+      expect(raison.length).toBeGreaterThan(40);
+    }
+    // Et la chrome du tableau de bord n'emploie plus la paire qui échoue AA.
+    const permutes = sources().filter(
+      (f) =>
+        f.startsWith("components/dashboard/") &&
+        sansCommentaires(lire(f)).includes("text-slate-400 dark:text-slate-500")
+    );
+    expect(permutes).toEqual([]);
+    // Le domicile existe, et il porte la paire JUSTE.
+    const domicile = lire("lib/layout/titre-de-section.ts");
+    expect(domicile).toContain('GRIS_DU_TITRE = "text-slate-500 dark:text-slate-400"');
+    expect(domicile).toContain("text-xs font-medium uppercase tracking-wider");
+    // *Toute fiche qui compte doit prouver qu'elle a compté* : les cinq appelants
+    // IMPORTENT le domicile — on compte les consommateurs, jamais les porteurs du
+    // nom, sinon le domicile se compte lui-même (il déclare la constante).
+    const appelants = sources().filter((f) =>
+      lire(f).includes('from "@/lib/layout/titre-de-section"')
+    );
+    expect(appelants).toHaveLength(5);
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {

@@ -20134,3 +20134,58 @@ recette.*
 | 5 | la liste des conversations | aperçus, délais et puces lisibles ; les aperçus gardent leur **ellipse voulue** |
 | 6 | un fil **en litige** | lisible, et l'écriture reste fermée (`DISPUTE_OPEN`) |
 | 7 | les trois écrans, à 390 et 1440 px | **aucun débordement, aucune troncature non voulue** |
+
+---
+
+# R38.6 / D305 — La chrome du tableau de bord se lit, et elle passe AA
+
+> PR **#à venir** · 12/12/2026 · registre **D305**
+
+## Le besoin
+
+Le tableau de bord est l'endroit où un membre **retrouve ses affaires** : ses trajets, ses envois,
+son argent, ses messages. Sa chrome — la barre basse sur téléphone, la barre latérale en grand
+écran, les en-têtes de chaque section — était écrite plus petit que tout ce qu'elle coiffe, et deux
+de ses gris étaient posés **du mauvais côté** : **2,56:1** en thème clair, sous le seuil AA.
+
+## Les règles
+
+- **RG-305.1** — Les **noms des cinq destinations** de la barre basse sont au **plancher de
+  lisibilité (12 px)**. Le nom d'une destination n'est pas une légende d'icône.
+- **RG-305.2** — Tout texte de la chrome est au plancher : en-têtes de section, lignes d'aide de la
+  fiche de profil, explications d'une **annulation**, mentions des cartes de trajet et de deal.
+- **RG-305.3** — **Un texte secondaire passe AA (4,5:1) dans les DEUX thèmes.** La paire
+  `text-slate-500 dark:text-slate-400` donne 4,76:1 et 7,87:1 ; la paire inverse donne 2,56:1 et
+  4,24:1 et est **interdite** dans la chrome.
+- **RG-305.4** — L'en-tête d'une section a **un seul domicile** : une source de vérité qu'on
+  n'importe pas est un commentaire.
+- **RG-305.5** — **Aucune règle métier ne change** : ni les montants, ni les frais d'annulation, ni
+  les actions autorisées.
+- **RG-305.6** — La carte de dette **ne fait que décroître** : **122 → 92**.
+
+## Ce qui ne change pas
+
+Les cinq destinations et leur ordre, les compteurs de non-lus, les pastilles d'état (« Brouillon »,
+« Publié »…), les gestes de chaque carte. Le lot change **une taille, un domicile et deux gris**.
+
+## Dette nommée, mesurée
+
+**`text-slate-400` comme couleur de texte : 240 occurrences dans le site**, à **2,56:1** sur fond
+clair — la flèche entre deux villes, des mentions de cartes, des libellés secondaires. C'est ce qui
+reste sous AA sur « mes trajets » (**37** éléments). *Un lot entier, et il se décide en regardant
+chaque fond.*
+
+**Deux en-têtes de la notation** portent le même motif en `font-semibold` : exception nommée,
+renvoyée au lot de la notation.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir le tableau de bord sur téléphone | les cinq noms de la barre basse se **lisent** (10 → 12 px) |
+| 2 | les en-têtes de section, dans les deux thèmes | lisibles **et** au-dessus de 4,5:1 |
+| 3 | la fiche de profil | les cinq lignes d'aide se lisent |
+| 4 | **annuler un envoi** | les deux explications se lisent (11,5 → 12 px) |
+| 5 | « mes trajets », « mes envois », l'accueil, à 390 et 1440 px | **aucun débordement, aucune troncature** |
+| 6 | les pastilles « Brouillon » | **inchangées** (11 px, fond ambre) — ce ne sont pas des phrases |
+| 7 | tout geste du tableau de bord | **comportement identique** |

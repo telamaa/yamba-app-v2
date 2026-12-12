@@ -122,7 +122,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
                 </span>
               )}
             </div>
-            <div className="mt-0.5 text-[10.5px] text-slate-400 dark:text-slate-500">
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {pendingCount > 0
                 ? t("trip.kpiDealsRequest")
                 : isArrived
@@ -136,12 +136,12 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
                 "text-[14px] font-medium " +
                 (earnings > 0
                   ? "text-emerald-700 dark:text-emerald-300"
-                  : "text-slate-400 dark:text-slate-500")
+                  : "text-slate-500 dark:text-slate-400")
               }
             >
               {earnings > 0 ? formatMoney(locale, earnings) : "—"}
             </div>
-            <div className="mt-0.5 text-[10.5px] text-slate-400 dark:text-slate-500">
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {isArrived
                 ? t("trip.kpiEarningsUpcoming")
                 : earnings > 0
@@ -164,7 +164,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
       {open && (
         <div className="border-t border-slate-100 px-2 py-1.5 dark:border-slate-900">
           {trip.deals.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3 text-[12.5px] text-slate-400 dark:text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3 text-[12.5px] text-slate-500 dark:text-slate-400">
               <span>{t("trip.emptyDeals", { views: trip.viewsCount })}</span>
               <button
                 type="button"
@@ -186,7 +186,7 @@ export default function TripCard({ trip, nowMs, defaultOpen = false }: Props) {
 
       {/* Footer */}
       <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 dark:border-slate-900">
-        <span className="flex items-center gap-1.5 text-[11.5px] text-slate-400 dark:text-slate-500">
+        <span className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           <Eye size={13} />
           {t("trip.views", { count: trip.viewsCount })} ·{" "}
           {t("trip.publishedAgo", {

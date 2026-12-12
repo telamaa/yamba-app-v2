@@ -65,7 +65,7 @@ function MoneyRow({
       </div>
       <span
         className={
-          "hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium sm:inline-flex " +
+          "hidden whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium sm:inline-flex " +
           BADGE[badgeTone]
         }
       >

@@ -2574,6 +2574,45 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > chiffre exact** que le commentaire de D249 cite pour le défaut qu'il a corrigé dans la barre
 > d'onglets. *Un défaut corrigé dans un composant ne protège pas ses jumeaux — on COMPTE les
 > copies.* Le motif reçoit un domicile, et une fiche interdit le littéral ailleurs (D110).
+>
+> **ET LA FICHE A TROUVÉ BIEN PLUS QUE LES DEUX EN-TÊTES** : la paire permutée vivait ~~dans deux
+> fichiers~~ **16 fois dans 10 fichiers** du tableau de bord — horodatages, lignes de contexte, états
+> vides, un libellé secondaire et **une icône**. Les 16 sont remises du bon côté. *Une garde écrite
+> pour un lot en attrape un autre.* Et deux en-têtes de la **notation** portent le même motif en
+> `font-semibold` : exception nommée, renvoyée au lot de la notation.
+>
+> **FAIT (PR #à venir)** — **25 littéraux remontés**, **5 en-têtes déménagés** au domicile
+> (`lib/layout/titre-de-section.ts`), **16 occurrences** de la paire permutée remises du bon côté
+> dans **10** fichiers. La surface passe de **40 à 10**, et les 10 sont des pastilles.
+>
+> **MESURÉ DANS CHROME, et l'instrument gagne un deuxième axe** — le contraste contre le fond
+> EFFECTIF (on remonte jusqu'au premier fond opaque, ce que D249 recommande) :
+>
+> | écran | sous 12 px (390) | sous AA (390) | sous 12 px (1440) | sous AA (1440) |
+> |---|---|---|---|---|
+> | accueil | 11 → **2** | 8 → **3** | 18 → **10** | 13 → **4** |
+> | mes trajets | 10 → **3** | 42 → **37** | 9 → **2** | 47 → **38** |
+> | mes envois | 7 → **2** | 3 → **3** | 6 → **2** | 8 → **4** |
+>
+> **Zéro débordement, zéro troncature.** Les restes sous 12 px sont « BETA », le compteur de la barre
+> latérale et **huit pastilles « Brouillon »** (fond ambre) à 11 px.
+>
+> **ET J'AI ACCUSÉ L'INSTRUMENT AVANT D'AVOIR LU LE DOM** : ces huit pastilles m'ont fait croire à un
+> fragment périmé (`nx build` et `nx dev` partagent `.next/`). Serveur arrêté, `.next` supprimé,
+> relancé : **les huit étaient toujours là**. Une requête dans le DOM a donné la réponse en douze
+> secondes — c'est `HomeClient:288`, une pastille d'état correctement gardée. *Une hypothèse
+> plausible n'est pas une cause* (D107, troisième fois).
+>
+> **ET UNE GARDE DE MESURE TROP STRICTE A REJETÉ UN ÉCRAN VALIDE** : `> 20 textes` rougit sur « mes
+> envois » à 390 px, qui en rend 14. *Le témoin dit quel écran ; le compte dit seulement qu'on a
+> mesuré, et sa valeur juste est « non nul », pas « vingt ».*
+>
+> **Site : 122 → 92** littéraux, dans **59 → 48** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE, MESURÉE** : **`text-slate-400` comme couleur de TEXTE — 240 occurrences dans le
+> site**, chacune à **2,56:1** sur fond clair (la flèche « → » entre deux villes, des mentions de
+> cartes, des libellés secondaires). C'est ce qui reste sous AA sur « mes trajets ». *Un lot entier,
+> et il se décide en regardant chaque fond.*
 
 ## R19 — Audit et correction des e-mails transactionnels
 
