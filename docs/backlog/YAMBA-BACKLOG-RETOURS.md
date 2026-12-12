@@ -1596,7 +1596,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   publication, et `repriseDuTrajet` (D282) sait reposer un brouillon complet. La forme native est
   donc **« republier ce trajet »** depuis sa fiche, avec les dates vidées — pas un doublon à
   éditer ensuite.
-- R32.5 🟡 **MANQUE RÉEL, FORME À REDESSINER — réagir au refus, pas sonder.** Le site sonde
+- R32.5 🔵 **LIVRÉ (D293) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
   `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
   sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
   temps en arrière-plan. Or la passerelle répond déjà **503 `MAINTENANCE` + `Retry-After`** sur
@@ -1605,6 +1605,38 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   `MAINTENANCE` dans `apps/mobile`). La forme native est donc de **traduire ce refus quand il
   arrive**. Lire `/maintenance` pour **prévenir avant** une maintenance planifiée est un choix de
   produit, pas une exigence de parité.
+> **MESURÉ LE 12/12 AVANT D'ÉCRIRE UNE LIGNE — et le refus porte plus que son code.**
+>
+> La passerelle répond, sur toute écriture (`POST`/`PUT`/`PATCH`/`DELETE`) sauf `/api/auth`,
+> `/api/admin` et `/api/maintenance` :
+>
+> ```json
+> 503  Retry-After: 300
+> { "code": "MAINTENANCE", "message": "<fr>", "messages": { "fr": "…", "en": "…" },
+>   "retryAfterSeconds": 300, "details": { "code": "MAINTENANCE" } }
+> ```
+>
+> **Trois conséquences que la mesure impose, et aucune n'était dans mon audit :**
+>
+> ① **les LECTURES passent.** Le membre peut naviguer, chercher, lire ses trajets — seules les
+> écritures tombent. Un écran de panne plein cadre serait donc **faux** : *on n'arrête pas une app
+> qui marche à moitié, on dit ce qui ne marche pas.*
+>
+> ② **le message est écrit par un administrateur, dans les DEUX langues** (`messages.fr/en`).
+> Inventer une phrase côté client jetterait ce que quelqu'un a pris la peine d'écrire — *un texte
+> servi par le serveur se lit, il ne se remplace pas.* Avec un **repli** quand il est vide : le
+> `DEFAULT_MAINTENANCE_SNAPSHOT` porte `{ fr: "", en: "" }`, donc l'écran doit savoir parler seul.
+>
+> ③ **`toApiError` du mobile PROJETTE le corps** et ne garde que `message`, `code` (depuis
+> `details`) et `details`. Donc **`messages` et `retryAfterSeconds` sont perdus** — cette fois
+> c'est bien le défaut de D102, et pas une fausse reconnaissance : *une projection jette ce qu'elle
+> ne déclare pas.*
+>
+> **ET UNE DETTE DU SERVEUR, NOMMÉE SANS ÊTRE CORRIGÉE** : A146 dit que ce qui est destiné au
+> client vit dans `details` ; le code y est, mais `messages` et `retryAfterSeconds` sont restés au
+> premier niveau. Les y refléter serait additif — et ça touche la forme d'un refus que le site lit
+> aussi. *Un lot qui change la forme d'un refus partagé n'est pas un lot de client.*
+
 - R32.6 ➖ **MON CONSTAT ÉTAIT FAUX, et je le corrige ici.** J'avais écrit que l'app « collecte un
   consentement qu'elle n'utilise pas » — *« une question posée pour rien »*. **C'est faux** :
   `analytics-sink.ts` du notification-service filtre les destinataires sur `analyticsOptIn: true`
