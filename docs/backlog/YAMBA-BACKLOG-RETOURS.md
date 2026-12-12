@@ -1306,12 +1306,51 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
   change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
 
-- R30.6 ⛔ **DETTE COMPTÉE, hors de ce lot** — **dix-huit fichiers du site lisent `details.code`
-  à la main**, pour **vingt-six accès** (mesuré le 11/12, après le retrait de la copie de « Mes
-  données »). Le lecteur partagé existe, exporté et éprouvé ; ces dix-huit ne l'importent pas.
-  *Une conversion partielle installerait deux conventions au lieu d'une* — la dette est donc
-  **recensée par une fiche nominative** qui rougit au dix-neuvième, comme les neuf littéraux de
-  route de D282 1H. *Une dette comptée se rembourse ; une dette promise s'oublie.*
+- R30.6 🔵 **REMBOURSÉE EN PARTIE, ET LA PARTIE EST NOMMÉE (D297)** — la dette comptée le 11/12
+  disait « **dix-huit fichiers, vingt-six accès** ». **Le chiffre tient, et il cachait quatre
+  familles.** *Une conversion partielle installerait deux conventions au lieu d'une — mais
+  convertir dix-huit choses qui n'en sont pas une seule installerait dix-huit occasions de se
+  tromper.*
+> **CLASSÉ AVANT DE CONVERTIR, LE 12/12 :**
+>
+> | famille | combien | ce qu'on en fait |
+> |---|---|---|
+> | déballent eux-mêmes `(e as { response?: { data?: { details?: { code?: string } } } })` | **9** | **convertis** |
+> | lisent `.code` sur un objet **déjà typé** et branchent sur `details.type` | **7** | **gardés**, raison écrite |
+> | la couche axios elle-même (`lib/api-client.ts`), qui lit **les deux** places | **1** | **gardée** : elle vit SOUS le lecteur partagé |
+> | **faux positif** | **1** | **retiré du recensement** |
+>
+> ① **LE FAUX POSITIF EST INSTRUCTIF** : `lib/auth/auth-error-codes.ts` lit `details.code` sur
+> **son propre paramètre typé** (`otpCodeMessage(fr, details: Extract<AuthErrorDetails, {type:"otp"}>)`).
+> Ce n'est pas un lecteur de refus d'API. Le recensement cherchait `/details\s*\??\s*\.\s*code/`,
+> c'est-à-dire **la forme** — *on vise un usage, jamais une orthographe*, et la règle s'applique au
+> balayage qui compte la dette : il nommait un innocent, donc il **surestimait le remboursement**.
+>
+> ② **ET LE DÉFAUT N'EST PAS CELUI QUE J'ATTENDAIS.** L'hypothèse : la dette D-5 existe parce que
+> *« plusieurs middlewares écrivaient leur réponse eux-mêmes, avec le code en tête »*, donc un
+> lecteur qui n'inspecte que `details` serait aveugle à ceux-là. **Balayé dans la passerelle et les
+> middlewares : zéro** réponse écrite à la main porte un `code` **sans** `details`. Le tort n'est
+> donc pas un défaut vivant, c'est une **convention qui dépend d'un détail d'implémentation du
+> serveur** — et qui devient fausse au premier middleware qui écrira sa réponse autrement. *Une
+> dette qui n'a pas encore coûté se rembourse quand même, mais on écrit qu'elle n'a pas encore
+> coûté : sinon la correction se vend plus cher qu'elle ne vaut.*
+>
+> ③ **LA FRONTIÈRE DU HARNAIS DÉCIDE DE CE QU'ON PROUVE.** Mesuré : le harnais du site **charge les
+> six couches `*.api.ts`** (`import('@/services/booking.api')` passe) et **échoue sur un composant**
+> (« Must use import to load ES Module »). Six conversions sont donc **éprouvées par le
+> comportement**, trois seulement par leur source et le typecheck. C'est la frontière A224, nommée
+> au lieu d'être franchie.
+>
+> ④ **LA SUBSTITUTION EST SÛRE PAR CONSTRUCTION** : `lireLeCodeDErreur` rend `details.code` quand il
+> existe, **sinon** le `code` de premier niveau — un **surensemble** de ce que chaque site lisait.
+> *Une conversion dont on peut énoncer la propriété d'inclusion ne demande pas d'essayer tous ses
+> appelants.*
+>
+> ⑤ **LES SEPT QUI RESTENT ONT UNE RAISON, PAS UN REPORT** : ils branchent sur `details.type`
+> (`password`, `register`, `oauth`, `favorite`, `otp`), et remplacer l'accès au code y perdrait le
+> `type`, qui est l'information qui choisit la phrase. Le bon remède est de **faire sortir la règle
+> du composant** (D93, D110) — un lot chacun. Le recensement passe de **18 à 9**, toujours
+> nominatif : **un dixième rougit.**
 
 > ⚠️ **Et ce chiffre est une correction de ma propre fiche** : son premier jet affirmait « rien
 > d'autre que le module partagé ne déballe `details` », et la mesure a dit **dix-huit**. *Un total
