@@ -72,13 +72,18 @@ export function echelleDecroissante(echelle: EchelleDeTitres = ECHELLE_DE_TITRES
  * *Un sur-titre illisible n'introduit rien : il décore.* Le plancher vaut pour
  * tout texte que l'on doit LIRE ; il ne prétend pas régir une pastille d'icône
  * ou un indice numéroté, qui ne portent pas de phrase.
+ *
+ * **R33.8 / D298 — LE PLANCHER A DÉMÉNAGÉ, et il est RÉ-EXPORTÉ ici.** Il
+ * gardait `components/accueil-v2/` et rien d'autre, alors que le site portait
+ * **513 littéraux sous 12 px dans 170 fichiers**, dont un à **8 px**. Son
+ * domicile est désormais `lib/texte/plancher-de-lisibilite.ts` — un module nommé
+ * d'après la RÈGLE, pas d'après l'écran qui l'a découverte. *Une source de
+ * vérité que l'on n'importe pas est un commentaire* (D110).
+ *
+ * Le ré-export sert les appelants existants : *un déménagement qui casse ses
+ * appelants est un déménagement qu'on repousse* (D238).
  */
-export const PLANCHER_DE_TEXTE_PX = 12;
-
-/** Les tailles en dur interdites dans le dossier de l'accueil. */
-export function tailleInterdite(px: number): boolean {
-  return px < PLANCHER_DE_TEXTE_PX;
-}
+export { PLANCHER_DE_TEXTE_PX, tailleInterdite } from "@/lib/texte/plancher-de-lisibilite";
 
 /* ══ ③ NE JAMAIS PUBLIER SA PROPRE RARETÉ ═════════════════════════════════ */
 

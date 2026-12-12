@@ -46628,3 +46628,143 @@ Et le bilan de la journée, puisqu'il fait leçon : **six instruments faux, et l
 juste les six fois** — deux injections (R35), une boucle de codes de sortie (A228), deux injections
 visant un commentaire (D296), ce stash. *Quand un résultat surprend, le premier suspect est
 l'instrument.*
+
+# Chapitre D298 — Une règle qui ne garde qu'un dossier, et une dette qui ne peut que décroître (R33.8) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi un **chiffre de dette** se recompte sur le bon objet ;
+2. déménager une règle **sans casser ses appelants** ;
+3. remplacer une valeur arbitraire par **la classe de la maison**, pas par une autre valeur ;
+4. une **carte de dette asymétrique**, et ses quatre propriétés ;
+5. mesurer un changement **typographique** : ce qu'il faut regarder en plus du compte.
+
+## 1. Recompter sur le bon objet
+
+R33.8 disait « 24 textes sous 12 px dans le chrome partagé ». Ce chiffre venait d'une mesure **dans
+le DOM d'une page**. Pour décider d'un lot, il fallait l'autre mesure — **dans le code** :
+
+```sh
+grep -roE 'text-\[[0-9.]+px\]' apps/user-ui/src | ...   # 513 littéraux sous 12 px, 170 fichiers
+```
+
+Les deux sont justes et répondent à deux questions :
+
+| mesure | question |
+|---|---|
+| le **DOM** d'une page | qu'est-ce que le visiteur subit **ici** ? |
+| les **littéraux** du code | qu'est-ce qu'on peut garder, et où ? |
+
+Prendre la première pour la seconde fait croire la dette vingt fois plus petite qu'elle n'est. *Un
+chiffre vrai sur un périmètre devient faux dès qu'on croit qu'il décrit le tout.*
+
+Et la mesure dans le code a tranché le lot : **24 dans le chrome** (borné, sur toutes les pages,
+corrigeable aujourd'hui) contre **489 ailleurs** (159 fichiers, aucun rendu possible dans le
+harnais).
+
+## 2. Déménager une règle sans casser ses appelants
+
+```ts
+// lib/accueil/regles-de-l-accueil.ts
+export { PLANCHER_DE_TEXTE_PX, tailleInterdite } from "@/lib/texte/plancher-de-lisibilite";
+```
+
+Le `export … from` est l'outil exact : les appelants existants ne changent pas d'import, et il n'y a
+**qu'une** définition. Deux détails qui comptent :
+
+- **le nouveau nom dit la RÈGLE**, pas l'écran qui l'a découverte. `regles-de-l-accueil` était un
+  bon nom pour une règle d'accueil ; un plancher de lisibilité n'appartient pas à l'accueil ;
+- **une fiche interdit la redéfinition** (`not.toMatch(/export const PLANCHER_DE_TEXTE_PX\s*=/)`),
+  sinon le ré-export et une seconde définition pourraient coexister — et c'est précisément ce qu'on
+  déménageait.
+
+> *Un déménagement qui casse ses appelants est un déménagement qu'on repousse* (D238) — et un
+> déménagement qui laisse l'ancienne définition est un déménagement qui n'a pas eu lieu.
+
+## 3. La classe de la maison plutôt qu'une autre valeur
+
+```diff
+- text-[10px]
++ text-xs        /* 12 px, et c'est la classe que le reste du site emploie */
+```
+
+Écrire `text-[12px]` aurait corrigé le nombre et **gardé l'habitude** : une valeur arbitraire de
+plus, que le prochain développeur recopiera. Tailwind nomme déjà cette taille ; employer le nom
+supprime la question.
+
+> *Une valeur arbitraire remplacée par une autre valeur arbitraire ne corrige que le nombre.*
+
+### Et l'exception se chiffre, elle aussi
+
+La pastille « BETA » ne porte pas de phrase, donc le plancher ne la régit pas (D289). Mais **8 px
+n'est une taille pour rien**. D'où un second plancher, **nommé** :
+
+```ts
+export const PLANCHER_DES_PASTILLES_PX = 10;
+```
+
+10 px n'est pas un nombre choisi : c'est **celui que la pastille portait déjà sur grand écran**, donc
+celui que quelqu'un avait regardé et accepté. *Une exception au plancher n'est pas une dispense de
+lisibilité* — et une fiche vérifie que le plancher des pastilles reste **sous** celui des textes,
+sans quoi ce ne serait pas une exception mais une seconde règle.
+
+## 4. Une carte de dette asymétrique
+
+```ts
+const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
+  "components/search/TripResultCard.tsx": 17,
+  "components/search/TripResultCardMobile.tsx": 15,
+  … // 160 entrées
+};
+```
+
+Une **liste** de fichiers fautifs dirait « ceux-là sont fautifs ». Une **carte** avec un compte dit
+quelque chose de plus utile : *de combien*. D'où quatre propriétés, et la troisième est celle qu'on
+oublie :
+
+1. **aucun fichier nouveau** → la dette ne s'étend pas ailleurs ;
+2. **aucun fichier n'en gagne** → elle ne s'épaissit pas sur place ;
+3. **aucun fichier déjà réglé ne reste dans la carte** → sinon la carte promet une dette qui n'existe
+   plus, et devient un mensonge silencieux (A224 lot 5, R35, D297) ;
+4. **les totaux portent leur date** (D225).
+
+Et le contre-essai qui vaut tous les autres est celui **dont on attend le vert** : corriger un
+fichier **et** le retirer de la carte laisse la fiche verte.
+
+> *Un recensement qui punit le remboursement n'est pas un recensement, c'est un verrou.*
+
+## 5. Mesurer un changement typographique
+
+Le compte ne suffit pas. Agrandir un texte dans une barre compacte peut **déborder** ou **tronquer** —
+d'où trois mesures, sur quatre pages et deux largeurs :
+
+```js
+sous12       : feuilles visibles dont la police est < 12 px
+debordeALaPage: document.documentElement.scrollWidth > window.innerWidth
+tronques     : feuilles dont scrollWidth > clientWidth   // un ellipsis actif
+```
+
+Résultat : **accueil 33 → 16**, **accueil-v2 18 → 1**, **recherche 60 → 40**, et **zéro
+débordement** partout.
+
+La troisième mesure a donné le meilleur renseignement du lot, et il ne concerne pas ce que j'ai
+touché :
+
+```
+"Congo-Brazzaville" · 10 px · classe `truncate` · dépasse son conteneur
+```
+
+**Un nom de pays à 10 px et tronqué.** Il est dans la carte de dette, dans un fichier que ce lot
+n'ouvre pas — et c'est ce relevé, pas le compte, qui désigne la page de recherche comme prochain
+lot. *Un compte dit combien ; un relevé dit quoi.*
+
+## Pour aller plus loin
+
+- Tailwind, échelle de `font-size` : `text-xs` = 0,75 rem = 12 px avec la racine par défaut. Les
+  **valeurs arbitraires** (`text-[10px]`) sont une porte de sortie utile et une habitude coûteuse :
+  elles échappent à l'échelle, donc à toute relecture d'ensemble.
+- `scrollWidth` / `clientWidth` — MDN. C'est le seul moyen honnête de détecter un texte **tronqué par
+  un ellipsis** : la classe `truncate` ne dit pas si elle agit.
+- WCAG ne fixe **aucune** taille minimale de police (le critère 1.4.4 parle de **redimensionnement**
+  à 200 %). Un plancher est donc une décision de produit, à écrire quelque part — et c'est exactement
+  ce que fait ce module.

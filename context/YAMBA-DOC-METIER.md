@@ -19795,3 +19795,49 @@ Sept écrans lisent encore le code eux-mêmes, parce qu'ils lisent **en même te
 | 3 | un refus sans code | la phrase **générique de l'écran**, jamais l'anglais du serveur |
 | 4 | un refus de réservation refusé avec un nombre (« une réservation est en cours ») | le **nombre** arrive encore à l'écran |
 | 5 | ajouter un dixième écran qui lit le code à la main | le contrôle **refuse** |
+
+# D298 — La plus petite taille de texte du site (R33.8) — 12/12/2026
+
+## Le besoin
+
+Des textes à **8, 9, 10 px** dans l'interface : des étiquettes de la barre de recherche, les titres
+du pied de page, la mention de copyright, les en-têtes de jours d'un calendrier. On les devine plus
+qu'on ne les lit — et ils sont sur **toutes** les pages, puisqu'ils vivent dans le cadre partagé.
+
+## Les règles
+
+- **RG-R33-8-1** — Un texte que l'on doit **lire** ne descend jamais sous **12 px**.
+- **RG-R33-8-2** — Ce qui ne porte pas de phrase (une pastille d'état, un indice numéroté) peut
+  descendre sous 12 px, **jamais sous 10**. Une exception au plancher n'est pas une dispense de
+  lisibilité.
+- **RG-R33-8-3** — Le plancher a **un seul domicile**, et il vaut pour **tout le site** : une règle
+  qui ne garde qu'un écran ne garde rien.
+- **RG-R33-8-4** — Les écrans qui ne respectent pas encore le plancher sont **comptés un par un**, et
+  ce compte ne peut que **baisser** : aucun écran ne peut en gagner, aucun écran nouveau ne peut
+  apparaître dans la liste.
+
+## Ce qui ne change pas
+
+- les textes du contenu, les titres, les prix : ils étaient déjà au-dessus du plancher ;
+- la taille de la pastille « BETA » sur grand écran (elle y était déjà à 10 px) ;
+- **aucune règle métier, aucun contrat, aucun parcours.**
+
+## Dette nommée
+
+**490 textes sous le plancher dans 160 écrans**, après la correction du cadre partagé. La **page de
+recherche** est la plus touchée (40 textes sous 12 px à 390 px, dont du 9 px) : un nom de pays y est
+affiché à **10 px et tronqué**. C'est le prochain lot évident.
+
+⚠️ **Un effet à regarder** : la pastille « BETA » du logo passe de 8 à 10 px sur téléphone. C'est
+visible, et c'est à juger à l'œil.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | ouvrir n'importe quelle page **sur téléphone**, regarder la barre de recherche | « Départ / Destination / Date » se **lisent** (12 px, au lieu de 10) |
+| 2 | descendre au pied de page | les titres de colonnes et la mention de copyright se lisent |
+| 3 | ouvrir le sélecteur de date | les en-têtes de jours (lu, ma, me…) se lisent |
+| 4 | regarder le logo **sur téléphone** | « BETA » est un peu plus grand — **à juger** |
+| 5 | la page d'accueil reproposée, à 390 px | **un seul** texte sous 12 px : la pastille « BETA » |
+| 6 | toutes les pages, à 390 et 1440 px | **aucun débordement horizontal** |

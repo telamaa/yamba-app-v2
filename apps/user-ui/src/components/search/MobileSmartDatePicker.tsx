@@ -309,7 +309,7 @@ export default function MobileSmartDatePicker({
           month_grid: "w-full border-collapse",
           weekdays: "grid grid-cols-7",
           weekday:
-            "h-8 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500",
+            "h-8 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500",
           week: "grid grid-cols-7 gap-1 mt-1",
           day: "flex h-11 items-center justify-center p-0",
           day_button:

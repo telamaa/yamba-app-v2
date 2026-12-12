@@ -459,7 +459,7 @@ export default function SmartDatePicker({
                 month_grid: "w-full border-collapse",
                 weekdays: "grid grid-cols-7",
                 weekday:
-                  "h-7 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500",
+                  "h-7 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500",
                 week: "grid grid-cols-7 gap-0.5 mt-1",
                 day: "flex h-9 items-center justify-center p-0",
                 day_button:

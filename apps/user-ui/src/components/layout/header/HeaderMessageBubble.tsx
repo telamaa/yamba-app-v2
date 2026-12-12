@@ -35,7 +35,7 @@ export default function HeaderMessageBubble({ count = 0, variant = "desktop" }: 
       <MessageSquare size={variant === "desktop" ? 16 : 18} />
       {count > 0 && (
         <span
-          className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white px-1 text-[10px] font-semibold text-slate-950 dark:border-slate-950"
+          className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full border-2 border-white px-1 text-xs font-semibold text-slate-950 dark:border-slate-950"
           style={{ backgroundColor: HEADER_COLORS.mango }}
         >
           {count > 99 ? "99+" : count}
