@@ -1598,7 +1598,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 ### R32.7 — UN DÉFAUT DU SITE TROUVÉ EN CHEMIN, et il dure depuis six mois
 
-- R32.7 🟡 **À FAIRE** — **`/carrier/deals/[dealId]/accepted` rend HTTP 500.** Son fichier
+- R32.7 ✅ **LIVRÉ et VU (D291)** — **`/carrier/deals/[dealId]/accepted` rendait HTTP 500.** Son fichier
   `page.tsx` fait **0 octet** — le seul fichier vide des deux fronts (balayage fait). Next refuse
   à l'exécution : *« The default export is not a React Component »*, **mesuré** sur la pile locale.
   Né le **17/06/2026** d'un commit de squelette (`chore(post-acceptance): scaffold dossiers Phase
@@ -1625,6 +1625,24 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > d'accueil de premier lancement) — vérifiés un par un : charte d'engagement, version du Voyageur
 > dans un litige, appareils connectés, membres bloqués, mes données, bilan, versements ont tous
 > leur équivalent sur le site, dans une page ou une carte.
+
+> **R32.7 TRANCHÉ ET LIVRÉ LE 12/12/2026 (D291) : la route est SUPPRIMÉE, et ce n'était pas un
+> choix arbitraire entre « supprimer ou écrire ».**
+>
+> `DealClient.tsx` **choisit déjà la vue par STATUT** — son en-tête le dit, `ACCEPTED →
+> DealAcceptedDesktop/Mobile` — et les huit composants de `views/accepted/` existent et sont
+> montés. La fonctionnalité n'a jamais manqué : c'est **l'URL** qui doublait un état.
+>
+> **Et la distinction avec ses voisines est la décision à retenir** : `/pickup`, `/deliver` et
+> `/rate` sont de vraies pages, parce qu'elles nomment un **GESTE** qu'on peut vouloir partager,
+> reprendre ou lier. `/accepted` nommait un **ÉTAT**, que le serveur décide. *Une URL nomme un
+> geste ; un état choisit une vue. Confondre les deux crée une seconde vérité, et c'est le
+> serveur qui a raison.*
+>
+> **Mesuré avant de supprimer** : **55** fichiers de route dans le site, **un seul** sans export
+> par défaut — celui-là. Et une fiche garde désormais la classe : *un contrôle qui construit ne
+> prouve pas qu'une page s'affiche*, donc le balayage exige un export par défaut de chaque route,
+> ce que `Build des fronts (next)` ne fait pas.
 
 > **CE QUE CET AUDIT NE DIT PAS, et il faut le lire avant de s'en servir.** Il compare ce que
 > chaque front sait **appeler**, pas ce qu'il sait **montrer** : deux fronts qui appellent le même
