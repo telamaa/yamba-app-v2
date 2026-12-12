@@ -12,6 +12,7 @@
 import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CriterionId, CriterionVote } from "./rating.types";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 export type CriterionItem = {
   id: CriterionId;
@@ -42,8 +43,7 @@ export default function RatingCriteria({
     <div>
       <h3
         className={
-          "mb-2.5 font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-[10px]" : "text-[11px]")
+          `mb-2.5 ${CLASSE_DU_TITRE_DE_SECTION}`
         }
       >
         {compact ? t("criteria.labelShort") : t("criteria.label")}
@@ -84,8 +84,7 @@ export default function RatingCriteria({
                 </div>
                 <div
                   className={
-                    "mt-0.5 leading-snug text-slate-500 dark:text-slate-400 " +
-                    (compact ? "text-[10.5px]" : "text-[11.5px]")
+                    "mt-0.5 leading-snug text-slate-500 dark:text-slate-400 text-xs"
                   }
                 >
                   {item.desc}

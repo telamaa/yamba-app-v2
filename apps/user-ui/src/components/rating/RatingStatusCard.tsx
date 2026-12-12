@@ -14,6 +14,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { getRatingContext } from "./rating.api";
 import type { RatingContext } from "./rating.types";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 export type RatingState = {
   windowEndsAt: string | null;
@@ -79,7 +80,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
   if (revealed) {
     return (
       <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${pad}`}>
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("revealedTitle")}</h3>
+        <h3 className={CLASSE_DU_TITRE_DE_SECTION}>{t("revealedTitle")}</h3>
         <div className="mt-2 space-y-2">
           {ctx?.myRating ? (
             <div className="flex items-center justify-between gap-3 text-[13px]">

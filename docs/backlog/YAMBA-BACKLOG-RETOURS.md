@@ -2836,6 +2836,34 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 >
 > **ET ELLE PAIE LES DEUX PREMIÈRES DES 204 TAILLES À LA DEMI-UNITÉ** (`10,5` / `11,5` px dans
 > `RatingCriteria`) — la dette nommée par D304.
+>
+> **FAIT (PR #à venir)** — **17 littéraux remontés**, **1 pastille gardée**, **7 conditionnelles
+> vidées de leur taille**. La surface passe de **18 à 1**.
+>
+> **CE QUE CES TEXTES DISAIENT**, mesuré dans Chrome à 390 px avant le lot : « Deal terminé » et
+> « Ton retour aide la communauté » à 11 px, « POINTS SPÉCIFIQUES » et « COMMENTAIRE » à 10 px,
+> « Optionnel · max 280 » à 10 px, et **les trois questions de notation à 10,5 px** — le contenu
+> déclaré, la réponse de l'autre, sa ponctualité. *Ce qu'il faut lire pour juger quelqu'un.*
+>
+> | écran | @390 | @1440 |
+> |---|---|---|
+> | noter un deal terminé | 12 → **1** | 11 → **2** |
+>
+> Le « 1 » est « BETA » ; le second restant à 1440 est la pastille « Terminé ». **Zéro débordement,
+> zéro troncature.**
+>
+> **ET LES DEUX EXCEPTIONS DE D305 SONT REPRISES À LEUR DATE** : les en-têtes rejoignent le domicile
+> (8 appelants), leur graisse change, **la liste d'exceptions est vide**. *Une exception dont la
+> raison porte une échéance se referme toute seule ; une exception dont la raison est un coût est une
+> dette déguisée.*
+>
+> **ET DEUX FOIS MES GARDES ÉTAIENT TROP LARGES** : ma fiche interdisait TOUTE taille conditionnelle
+> (rouge sur `compact ? 15 : 16`, une escalade légitime), et ma garde de mesure a rejeté un écran de
+> notation **déjà faite** (7 textes). **Troisième fois** que je repose un seuil après l'avoir
+> remplacé par un témoin — *une leçon écrite n'est pas une leçon apprise ; ce qui empêche la
+> répétition, c'est la structure.*
+>
+> **Site : 92 → 75** littéraux, dans **48 → 44** fichiers. **Aucune règle métier touchée.**
 
 ## R19 — Audit et correction des e-mails transactionnels
 

@@ -17,6 +17,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { RatingContext } from "./rating.types";
 import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 // ── Banner amber ──────────────────────────────────────────
 
@@ -83,7 +84,7 @@ export function RatingBanner({
             "text-amber-800 dark:text-amber-300 " +
             (variant === "inset"
               ? "mt-0.5 text-[12px] sm:text-[13px]"
-              : "text-[11px]")
+              : "text-xs")
           }
         >
           {sub}
@@ -142,8 +143,7 @@ export function RatingPersonCard({
       </div>
       <div
         className={
-          "flex flex-wrap items-center justify-center gap-2 text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-[11px]" : "text-[12px]")
+          "flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400"
         }
       >
         <span className="inline-flex items-center rounded-full bg-slate-200 px-2 py-0.5 font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
@@ -183,8 +183,7 @@ export function RatingVisibilityNote({
       />
       <p
         className={
-          "leading-relaxed text-blue-800 dark:text-blue-300 " +
-          (compact ? "text-[11px]" : "text-[12px]")
+          "leading-relaxed text-xs text-blue-800 dark:text-blue-300"
         }
       >
         {parseBold(text)}
@@ -263,7 +262,7 @@ export function RatingPublishCard({
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950">
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h3 className={`mb-3 ${CLASSE_DU_TITRE_DE_SECTION}`}>
         {t("sidebar.publishLabel")}
       </h3>
 
@@ -287,7 +286,7 @@ export function RatingPublishCard({
           {isSubmitting ? t("cta.publishing") : t("cta.publish")}
         </button>
         {!canPublish && (
-          <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-center text-xs text-slate-500 dark:text-slate-400">
             {t("sidebar.starsRequiredHint")}
           </p>
         )}

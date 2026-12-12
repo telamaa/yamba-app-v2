@@ -205,11 +205,7 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/favorites/FavoriteTripsList.tsx": 1,
   "components/following/FollowedTripperCard.tsx": 1,
   "components/layout/header/HeaderLogo.tsx": 1,
-  "components/rating/RatingBlocks.tsx": 6,
-  "components/rating/RatingComment.tsx": 6,
-  "components/rating/RatingCriteria.tsx": 4,
-  "components/rating/RatingMobile.tsx": 1,
-  "components/rating/RatingStatusCard.tsx": 1,
+  "components/rating/RatingBlocks.tsx": 1,
   "components/saved-routes/CreateSavedRouteModal.tsx": 1,
   "components/saved-routes/SavedRouteCard.tsx": 2,
   "components/search/TransportModeTabs.tsx": 1,
@@ -230,8 +226,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 92;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 48;
+const TOTAL_AU_12_12 = 75;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 44;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   /**
@@ -663,19 +659,17 @@ describe("la dette des petits textes ne peut que décroître", () => {
    */
   it("l’en-tête de section n’existe qu’à un seul endroit", () => {
     /**
-     * **DEUX EXCEPTIONS NOMMÉES, ET LEUR RAISON EST UNE PROPRIÉTÉ DU TEXTE, PAS UN
-     * COÛT** (D109 : une exception dont la raison écrite est un coût est une dette
-     * déguisée). Ces deux en-têtes portent le même motif en **`font-semibold`** :
-     * un TROISIÈME variant. L'unifier change l'apparence de deux en-têtes, ce qui
-     * est une décision de design — elle se prend quand la surface de la notation
-     * passe au plancher (R38.7), pas en passant.
+     * **ET LA LISTE EST VIDE (R38.7, D310).** Elle portait les deux en-têtes de la
+     * notation, en `font-semibold`, avec leur raison ET LEUR DATE : *« elle se
+     * prend quand la surface de la notation passe au plancher (R38.7) »*. C'est
+     * fait : les deux ont rejoint le domicile, et leur graisse a changé — le
+     * changement visible, nommé à l'avance.
+     *
+     * *Une exception datée qu'on ne reprend pas à sa date devient une exception
+     * permanente* — et c'est cette fiche, en exigeant que toute exception porte
+     * encore son objet, qui a obligé à la reprendre.
      */
-    const EXCEPTIONS: Record<string, string> = {
-      "components/rating/RatingBlocks.tsx":
-        "même motif en font-semibold : un troisième variant, dont l'unification change l'apparence — lot de la notation",
-      "components/rating/RatingStatusCard.tsx":
-        "même motif en font-semibold : le jumeau du précédent, même raison, même lot",
-    };
+    const EXCEPTIONS: Record<string, string> = {};
     const fautifs = sources().filter((f) => {
       if (f in EXCEPTIONS) return false;
       const src = sansCommentaires(lire(f));
@@ -708,7 +702,70 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const appelants = sources().filter((f) =>
       lire(f).includes('from "@/lib/layout/titre-de-section"')
     );
-    expect(appelants).toHaveLength(5);
+    // **HUIT depuis R38.7** : les trois en-têtes de la notation ont rejoint le
+    // domicile, ce qui était l'échéance écrite dans l'exception de D305.
+    expect(appelants).toHaveLength(8);
+  });
+
+  /**
+   * **R38.7 / D310 — LA NOTATION, et une forme de défaut nouvelle.**
+   *
+   * 18 littéraux dans 5 fichiers ; il en reste **1**, et c'est une pastille. Mais
+   * **sept** d'entre eux étaient des conditionnelles `compact ? 10 : 11` (ou
+   * `11 : 12`) — **deux tailles, toutes deux sous le plancher**, ou une seule qui
+   * descend. *Une variante compacte qui ne fait que rapetisser un texte déjà trop
+   * petit n'est pas une variante, c'est une dette dupliquée.*
+   *
+   * **La taille a donc QUITTÉ la conditionnelle** : elle n'y décidait rien. C'est
+   * ce que la fiche garde — pas la valeur, mais l'absence de choix.
+   */
+  it("la notation ne garde qu’une pastille, et aucune taille conditionnelle", () => {
+    const RESTANT: Readonly<Record<string, number>> = {
+      "components/rating/RatingBlocks.tsx": 1,
+    };
+    const mesure = Object.fromEntries(
+      Object.entries(mesuree()).filter(([f]) => f.startsWith("components/rating/"))
+    );
+    expect(mesure).toEqual(RESTANT);
+
+    for (const fichier of sources()) {
+      if (!fichier.startsWith("components/rating/")) continue;
+      const net = sansCommentaires(lire(fichier));
+      // **Plus aucune taille CONDITIONNELLE ne tombe sous le plancher.** La fiche
+      // ne vise pas toute taille conditionnelle : une escalade qui reste au-dessus
+      // du plancher (13 → 15 px) est un choix légitime. *Mon premier jet
+      // interdisait les deux, et il a rougi sur un code juste.*
+      const fautives = [...net.matchAll(/compact\s*\?\s*"text-\[(\d+(?:\.\d+)?)px\]"\s*:\s*"text-\[(\d+(?:\.\d+)?)px\]"/g)]
+        .filter((m) => Number(m[1]) < PLANCHER_DE_TEXTE_PX || Number(m[2]) < PLANCHER_DE_TEXTE_PX)
+        .map((m) => m[0]);
+      expect({ fichier, fautives }).toEqual({ fichier, fautives: [] });
+      for (const { px, classes, condition } of litterauxSousLePlancher(lire(fichier))) {
+        expect({ fichier, px, puce: estUnePastille({ classes, condition }) }).toEqual({
+          fichier,
+          px,
+          puce: true,
+        });
+        expect(px).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+      }
+    }
+  });
+
+  /**
+   * **ET LES DEUX EN-TÊTES DE LA NOTATION ONT REJOINT LE DOMICILE.** C'était
+   * l'échéance écrite dans l'exception de D305. *Une exception datée qu'on ne
+   * reprend pas à sa date devient une exception permanente.*
+   */
+  it("les en-têtes de la notation importent le domicile, graisse comprise", () => {
+    const appelants = sources().filter((f) =>
+      lire(f).includes('from "@/lib/layout/titre-de-section"')
+    );
+    expect(appelants).toHaveLength(8);
+    for (const fichier of ["components/rating/RatingBlocks.tsx", "components/rating/RatingStatusCard.tsx"]) {
+      const net = sansCommentaires(lire(fichier));
+      expect(net).toContain("CLASSE_DU_TITRE_DE_SECTION");
+      // et le motif n'est plus écrit à la main, en `font-semibold` ou autrement
+      expect(net).not.toMatch(/text-\[11px\][^"`]*uppercase tracking-wider/);
+    }
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {
