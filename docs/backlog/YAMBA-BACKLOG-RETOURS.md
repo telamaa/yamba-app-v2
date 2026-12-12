@@ -1971,13 +1971,43 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > le DOM rendu, jamais dans le HTML servi* — c'est la deuxième fois de la journée que je mesure au
 > mauvais endroit (voir R35).
 
-- R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
-  PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et
-  les 24 se répartissent entre l'**en-tête** partagé (pastilles « BETA » à **8 px**), le **pied**
-  (10-11 px) et la **barre de recherche** partagée — `MobileSearchExperience.tsx` étiquette
-  « Départ / Destination / Date » en **10 px capitales**. Les toucher serait modifier la page de
-  recherche et trente autres écrans pour juger un accueil : *une proposition qui déborde de son
-  périmètre ne se compare plus à ce qu'elle remplace.*
+- R33.8 🔵 **LE CHROME EST CORRIGÉ, ET LA DETTE RÉELLE EST VINGT FOIS PLUS GRANDE (D298)** — la
+  dette disait « 24 textes sous 12 px dans le chrome partagé ». **Le chiffre était juste, et il
+  cachait le reste du site.**
+> **RECOMPTÉ LE 12/12 SUR LES LITTÉRAUX DU CODE, pas sur une page :**
+>
+> | périmètre | littéraux `text-[Npx]` sous 12 | fichiers |
+> |---|---|---|
+> | le **chrome partagé** (en-tête, pied, barre de recherche, sélecteurs de date) | **24** | **11** |
+> | **tout le reste** du site | **489** | **159** |
+> | **total** | **513** | **170** |
+>
+> Réparties : **une à 8 px**, quatorze à 9, 137 à 10, dix à 10,5, **323 à 11**, vingt-huit à 11,5.
+> *Un chiffre vrai sur un périmètre devient faux dès qu'on croit qu'il décrit le tout.*
+>
+> ① **LE PLANCHER EXISTAIT ET NE GARDAIT QU'UN DOSSIER.** `PLANCHER_DE_TEXTE_PX = 12` vit dans
+> `lib/accueil/regles-de-l-accueil.ts` depuis D289 — et sa fiche balaie `components/accueil-v2/` et
+> **rien d'autre**. C'est **D110 mot pour mot** : *une source de vérité que l'on n'importe pas est
+> un commentaire.*
+>
+> ② **CE QUI EST CORRIGÉ** : les **24** du chrome, parce qu'il est sur **toutes** les pages et qu'il
+> est borné. `text-[10px]` devient **`text-xs`** (12 px), la classe de la maison — *une valeur
+> arbitraire remplacée par une autre valeur arbitraire ne corrige que le nombre.*
+>
+> ③ **CE QUI NE L'EST PAS, ET POURQUOI** : 159 fichiers, aucun rendu possible dans le harnais
+> (frontière A224), une recette manuelle. *Une conversion de 489 littéraux qu'aucun contrôle ne peut
+> voir à l'écran serait un pari, pas un lot.* Ils sont **comptés fichier par fichier**, et la règle
+> est **asymétrique** : aucun fichier ne peut en gagner, aucun fichier nouveau ne peut apparaître.
+> **Une carte qui ne peut que décroître rembourse ; une liste plate se contente de constater.**
+>
+> ④ **LA PASTILLE « BETA » RESTE UNE EXCEPTION, MAIS PASSE DE 8 À 10 px.** D289 dit que le plancher
+> ne régit pas ce qui ne porte pas de phrase, et « BETA » se lit une fois. Mais *une exception au
+> plancher n'est pas une dispense de lisibilité.* ⚠️ **effet VISIBLE sur le logo** : à regarder en
+> recette.
+>
+> ⑤ **ET LA PAGE DE RECHERCHE EST LE PROCHAIN LOT ÉVIDENT** : mesuré dans le DOM à 390 px, **60
+> textes sous 12 px**, dont « Estimation pour 2,3 kg » et « 5 kg dispo » à **9 px**. Deux fichiers en
+> portent 32 à eux seuls (`TripResultCard` 17, `TripResultCardMobile` 15).
 
 ## R34 — Le préremplissage de la recherche est mort depuis D254 (12/12/2026, recette)
 
