@@ -2614,6 +2614,37 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > cartes, des libellés secondaires). C'est ce qui reste sous AA sur « mes trajets ». *Un lot entier,
 > et il se décide en regardant chaque fond.*
 
+## R39 — Le contraste des textes (12/12/2026, D306)
+
+> **Demande de l'utilisateur, 12/12/2026** : « enchaîne sur la dette de contraste » — la dette
+> nommée et mesurée par R38.6 / D305.
+
+- R39.1 🔵 **LE DÉPÔT A ÉCRIT SES PAIRES DE GRIS À L'ENVERS, 172 FOIS.** Relevé en partant d'un
+  **seuil**, pas d'une couleur : la table de Tailwind recalculée (WCAG 2.1) donne **sept** couleurs
+  de texte qui échouent AA (4,5:1) sur fond clair, **260 occurrences** — `slate-400` **218**
+  (2,56:1), `slate-300` **26** (1,48:1), puis six couleurs sémantiques.
+> **LES PAIRES EFFECTIVES, MESURÉES** :
+>
+> | base → sombre | n | clair | sombre |
+> |---|---|---|---|
+> | `slate-400` → `slate-500` | **144** | 2,56 ✗ | 4,24 ✗ |
+> | `slate-400` → (aucune) | 71 | 2,56 ✗ | 7,87 ✓ |
+> | `slate-300` → `slate-600` | 17 | 1,48 ✗ | 2,66 ✗ |
+> | `slate-300` → `slate-700` | 8 | 1,48 ✗ | 2,36 ✗ |
+> | `slate-400` → `slate-600` | 3 | 2,56 ✗ | 2,66 ✗ |
+>
+> **172 des 244 échouent dans les DEUX thèmes**, et le remède est un **échange** : `slate-500
+> dark:slate-400` rend **4,76 et 7,87**. *Deux valeurs justes posées du mauvais côté donnent un
+> défaut qu'aucune relecture de palette ne voit* — le dépôt l'a payé en D249 (barre d'onglets), en
+> D305 (seize textes du tableau de bord), et ici dans **86 fichiers**.
+>
+> **Les 89 icônes suivent le texte qu'elles accompagnent** (WCAG 1.4.11 : 3:1 pour un graphique
+> porteur de sens, dispense pour le décoratif) — *une icône assombrie d'un cran ne coûte rien ; une
+> icône à 2,56:1 coûte à qui la cherche.*
+>
+> **Dette laissée nommée** : les **16 occurrences sémantiques** (ambre, émeraude, vert) ne se
+> corrigent pas par un échange — leur domicile est `ton-du-statut.ts`, c'est un autre arbitrage.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
