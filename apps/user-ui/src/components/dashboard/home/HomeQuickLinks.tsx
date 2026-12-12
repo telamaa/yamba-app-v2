@@ -10,6 +10,7 @@ import {
   Wallet,
   Zap,
 } from "lucide-react";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 /** Raccourcis de la home — rétrogradés sous le feed d'actions. */
 export default function HomeQuickLinks() {
@@ -28,7 +29,7 @@ export default function HomeQuickLinks() {
     <section className="mt-8">
       <div className="mb-2 flex items-center gap-2 px-0.5">
         <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-        <h2 className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+        <h2 className={CLASSE_DU_TITRE_DE_SECTION}>
           {t("quickLinks.title")}
         </h2>
       </div>
@@ -39,7 +40,7 @@ export default function HomeQuickLinks() {
             href={href}
             className="flex items-center gap-2.5 rounded-lg bg-white px-4 py-3 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60"
           >
-            <Icon size={16} className="flex-shrink-0 text-slate-400 dark:text-slate-500" />
+            <Icon size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
             <span className="truncate">{label}</span>
           </Link>
         ))}

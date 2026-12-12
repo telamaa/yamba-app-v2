@@ -19,6 +19,7 @@ import {
 } from "./trips.types";
 import { formatMoney } from "./trips.format";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 
 /** Gains pas encore versés (deals engagés non COMPLETED) */
@@ -133,10 +134,10 @@ export default function TripsClient() {
   const groupHead = (dotClass: string, label: string, count: number) => (
     <div className="mb-2 mt-7 flex items-center gap-2 px-0.5 first:mt-0">
       <span className={"h-1.5 w-1.5 rounded-full " + dotClass} />
-      <h2 className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h2 className={CLASSE_DU_TITRE_DE_SECTION}>
         {label}
       </h2>
-      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+      <span className="text-xs text-slate-500 dark:text-slate-400">
         · {count}
       </span>
     </div>

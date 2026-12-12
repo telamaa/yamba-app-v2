@@ -41,7 +41,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
         </h2>
         {pending > 0 && (
           <span
-            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+            className="rounded-full px-2 py-0.5 text-xs font-medium"
             style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
           >
             {t("list.demands", { count: pending })}
@@ -56,7 +56,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
           ))}
         </div>
       ) : deals.length === 0 ? (
-        <p className="text-[12.5px] text-slate-400 dark:text-slate-500">{t("list.deals.empty")}</p>
+        <p className="text-[12.5px] text-slate-500 dark:text-slate-400">{t("list.deals.empty")}</p>
       ) : (
         <div className="-mx-2">
           {deals.map((deal) => (

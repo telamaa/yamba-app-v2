@@ -349,7 +349,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
 
   const badgeClass =
     "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full " +
-    "px-2.5 py-0.5 text-[11px] font-medium " +
+    "px-2.5 py-0.5 text-xs font-medium " +
     BADGE_CLASSES[presentation.badgeTone];
 
   const ctaClass =
@@ -387,7 +387,7 @@ export default function ShipmentRow({ item, nowMs, onCancelAction }: Props) {
             <span className="mx-1 font-normal text-slate-400">→</span>
             {item.destinationCity}
           </span>
-          <span className="hidden truncate text-[11.5px] text-slate-400 lg:inline dark:text-slate-500">
+          <span className="hidden truncate text-xs text-slate-400 lg:inline dark:text-slate-500">
             {item.carrier.firstName} {item.carrier.lastInitial} · {labels.role}
           </span>
         </div>

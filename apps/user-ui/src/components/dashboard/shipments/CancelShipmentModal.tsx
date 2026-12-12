@@ -110,11 +110,11 @@ export default function CancelShipmentModal({
                 </span>
               </div>
               {fullRefund ? (
-                <p className="mt-1.5 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                   {t("cancel.fullRefundNote")}
                 </p>
               ) : (
-                <p className="mt-1.5 text-[11.5px] leading-snug text-slate-500 dark:text-slate-400">
+                <p className="mt-1.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
                   {t("cancel.retentionNote", {
                     retention: formatCents(
                       preview.retentionCents,
@@ -128,7 +128,7 @@ export default function CancelShipmentModal({
             </div>
           )}
 
-          <div className="mt-3 flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
             <AlertTriangle size={12} />
             <span>{t("cancel.finalWarning")}</span>
           </div>

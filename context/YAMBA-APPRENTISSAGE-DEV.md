@@ -47515,3 +47515,113 @@ navigation » planifie.*
   lot ne change que la taille.
 - **D126** pour « ce qu'un contrôle requis peut attraper, il doit l'attraper », appliqué ici à une
   signature.
+
+---
+
+# Chapitre R38.6 / D305 — Deux valeurs justes du mauvais côté, et un instrument qui gagne un axe
+
+> Lot : la chrome du tableau de bord · 12/12/2026 · `fix/r38-7-navigation-tableau-de-bord`
+
+## 1. Un défaut de contraste ne se relit pas, il se mesure contre le fond
+
+Deux fichiers écrivaient `text-slate-400 dark:text-slate-500`, trois écrivaient l'inverse. **Aucune
+relecture de palette ne voit la différence** : les deux teintes sont les mêmes, seuls les côtés
+changent. Le calcul WCAG tranche :
+
+```python
+def lum(h):                                  # luminance relative, WCAG 2.1
+    c=[int(h[i:i+2],16)/255 for i in (1,3,5)]
+    c=[(x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4) for x in c]
+    return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+ratio = lambda a,b: (max(lum(a),lum(b))+0.05)/(min(lum(a),lum(b))+0.05)
+```
+
+| | clair | sombre |
+|---|---|---|
+| `slate-500` / `slate-400` | **4,76** | **7,87** |
+| `slate-400` / `slate-500` | **2,56** | **4,24** |
+
+Et **2,56:1 est le chiffre que `barre-mobile-du-site.ts` cite déjà** pour le défaut que D249 a
+corrigé dans la barre d'onglets. *Quand on corrige une classe de défaut, la première question n'est
+pas « comment » mais « où est-ce déjà corrigé ? »* — et la seconde : *combien de copies ?*
+
+## 2. L'instrument gagne un axe, et il mesure contre le fond EFFECTIF
+
+Mesurer la couleur d'un texte ne suffit pas : il faut le fond **réellement peint**, qui peut vivre
+trois parents plus haut.
+
+```ts
+const fondDe = (e: Element) => {
+  let n: Element | null = e;
+  while (n) {
+    const bg = getComputedStyle(n).backgroundColor;
+    if (bg && !bg.includes("rgba(0, 0, 0, 0)") && bg !== "transparent") return bg;
+    n = n.parentElement;                      // un fond transparent n'est pas un fond
+  }
+  return "rgb(255,255,255)";
+};
+```
+
+Le relevé rend maintenant **deux axes** par écran : *sous 12 px* et *sous AA*. Le second a trouvé,
+du premier coup, **240 occurrences** de `text-slate-400` employées comme couleur de texte dans le
+site — dont la flèche « → » entre deux villes d'une carte de trajet.
+
+**Leçon de méthode** : un instrument qui ne mesure qu'un axe donne une surface « faite » sur cet
+axe. Ajouter un axe rouvre les surfaces — et c'est le but.
+
+## 3. J'ai accusé l'instrument avant d'avoir lu le DOM
+
+Huit pastilles « Brouillon » restaient à 11 px après le lot. Mon code ne portait plus le littéral :
+j'ai conclu à un **fragment périmé** servi par le serveur de développement — hypothèse crédible,
+puisque `nx build` et `nx dev` partagent `.next/`. J'ai arrêté le serveur, supprimé `.next`,
+relancé. **Les huit étaient toujours là.**
+
+Une requête dans le DOM a répondu en douze secondes :
+
+```ts
+let n: Element | null = e;
+for (let i = 0; i < 4 && n; i++, n = n.parentElement) chaine.push(`${n.tagName}.${n.className}`);
+```
+
+```
+SPAN.hidden items-center gap-1.5 … rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] … sm:inline-flex
+```
+
+`HomeClient.tsx:288` — une **pastille d'état**, correctement gardée par le critère. Je cherchais
+dans `TripActionRow`, dont le badge commence par `inline-flex` et non par `hidden`.
+
+> *Quand une mesure surprend, demander au DOM ce qu'il rend coûte une requête ; accuser l'outil
+> coûte un redémarrage et un faux récit.* Et mon hypothèse « fragment périmé » était fausse, ce qui
+> vaut d'être écrit : **une hypothèse plausible n'est pas une cause** (D107), troisième fois.
+
+## 4. Un seuil réintroduit « au cas où » rejette une page valide
+
+```ts
+expect(r.feuilles).toBeGreaterThan(20);   // ← a rougi sur un écran qui rend 14 textes
+```
+
+C'est **R37 à l'envers** : j'avais remplacé un seuil par un **témoin** parce qu'un seuil rejetait une
+page de connexion valide… puis j'ai remis un seuil « pour refuser un relevé vide ». Les deux besoins
+sont réels mais ne se confondent pas :
+
+- le **témoin** répond « est-ce le bon écran ? » ;
+- le **compte** répond « a-t-on mesuré quelque chose ? », et sa valeur juste est **non nul**, pas
+  « vingt ».
+
+## 5. Une garde écrite pour un lot en attrape un autre
+
+Ma fiche interdisait le littéral de l'en-tête et, dans la même passe, la paire permutée dans la
+chrome. Elle a rougi sur **10 fichiers** là où la décision gravée en nommait **2**. J'ai corrigé le
+chiffre de la décision à la vue plutôt que de restreindre la fiche.
+
+> *Une garde qui trouve plus que ce qu'on cherchait fait son travail ; une garde qu'on rétrécit pour
+> qu'elle redevienne verte fait le contraire.*
+
+## Pour aller plus loin
+
+- **D249** pour la permutation des gris dans la barre d'onglets et son module `barre-mobile-du-site.ts`
+  (qui porte déjà les trois chiffres).
+- **D110** pour « une source de vérité qu'on n'importe pas est un commentaire », et **D109** pour la
+  différence entre une exception et une dette déguisée.
+- **D298 → D305** pour la série du plancher, et la dette de contraste qu'elle laisse nommée : 240
+  occurrences de `text-slate-400` comme couleur de texte.

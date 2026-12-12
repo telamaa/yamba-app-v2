@@ -61,7 +61,7 @@ export default function DashboardMobileNav() {
             // Le style en ligne posait une seule couleur pour les deux thèmes ; et
             // l'état au repos avait ses deux gris PERMUTÉS (2,56:1 en clair).
             className={[
-              "flex flex-col items-center gap-0.5 px-2 py-1 text-[10px]",
+              "flex flex-col items-center gap-0.5 px-2 py-1 text-xs",
               isActive ? `font-medium ${CLASSES_BARRE.actif}` : CLASSES_BARRE.repos,
             ].join(" ")}
           >

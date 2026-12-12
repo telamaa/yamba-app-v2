@@ -2559,6 +2559,61 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > vrai message par l'API. *Un jeu de recette qui n'exerce aucune garde rend ces gardes invisibles à
 > la recette.*
 
+- R38.6 🔵 **LA CHROME DU TABLEAU DE BORD (D305) — et deux en-têtes à 2,56:1.**
+  La surface demandée était « la navigation » (4 littéraux) ; `components/dashboard` en porte **40**,
+  dont **30 à lire**. *Découper une chrome par fichier produit des écrans qui ne se ressemblent
+  plus* — le lot prend les 30, et c'est dit plutôt que fait en silence.
+> **① LES CINQ NOMS DE DESTINATIONS SONT À 10 px** — « Accueil / Suivi / Messages / Finances /
+> Plus », sous une icône de 22 px, dans la barre que **tout écran connecté** porte sur téléphone.
+> D109 avait donné ses noms à la barre du téléphone parce qu'une icône seule ne nomme rien. *Le nom
+> d'une destination n'est pas une légende d'icône.*
+>
+> **② L'EN-TÊTE DE SECTION EST RECOPIÉ CINQ FOIS, LES DEUX GRIS PERMUTÉS DANS DEUX D'ENTRE EUX.**
+> Contrastes mesurés : la paire majoritaire donne **4,76:1** (clair) et **7,87:1** (sombre) ; la
+> paire permutée **2,56:1** et **4,24:1** — **elle échoue AA des deux côtés**. Et **2,56:1 est le
+> chiffre exact** que le commentaire de D249 cite pour le défaut qu'il a corrigé dans la barre
+> d'onglets. *Un défaut corrigé dans un composant ne protège pas ses jumeaux — on COMPTE les
+> copies.* Le motif reçoit un domicile, et une fiche interdit le littéral ailleurs (D110).
+>
+> **ET LA FICHE A TROUVÉ BIEN PLUS QUE LES DEUX EN-TÊTES** : la paire permutée vivait ~~dans deux
+> fichiers~~ **16 fois dans 10 fichiers** du tableau de bord — horodatages, lignes de contexte, états
+> vides, un libellé secondaire et **une icône**. Les 16 sont remises du bon côté. *Une garde écrite
+> pour un lot en attrape un autre.* Et deux en-têtes de la **notation** portent le même motif en
+> `font-semibold` : exception nommée, renvoyée au lot de la notation.
+>
+> **FAIT (PR #660)** — **25 littéraux remontés**, **5 en-têtes déménagés** au domicile
+> (`lib/layout/titre-de-section.ts`), **16 occurrences** de la paire permutée remises du bon côté
+> dans **10** fichiers. La surface passe de **40 à 10**, et les 10 sont des pastilles.
+>
+> **MESURÉ DANS CHROME, et l'instrument gagne un deuxième axe** — le contraste contre le fond
+> EFFECTIF (on remonte jusqu'au premier fond opaque, ce que D249 recommande) :
+>
+> | écran | sous 12 px (390) | sous AA (390) | sous 12 px (1440) | sous AA (1440) |
+> |---|---|---|---|---|
+> | accueil | 11 → **2** | 8 → **3** | 18 → **10** | 13 → **4** |
+> | mes trajets | 10 → **3** | 42 → **37** | 9 → **2** | 47 → **38** |
+> | mes envois | 7 → **2** | 3 → **3** | 6 → **2** | 8 → **4** |
+>
+> **Zéro débordement, zéro troncature.** Les restes sous 12 px sont « BETA », le compteur de la barre
+> latérale et **huit pastilles « Brouillon »** (fond ambre) à 11 px.
+>
+> **ET J'AI ACCUSÉ L'INSTRUMENT AVANT D'AVOIR LU LE DOM** : ces huit pastilles m'ont fait croire à un
+> fragment périmé (`nx build` et `nx dev` partagent `.next/`). Serveur arrêté, `.next` supprimé,
+> relancé : **les huit étaient toujours là**. Une requête dans le DOM a donné la réponse en douze
+> secondes — c'est `HomeClient:288`, une pastille d'état correctement gardée. *Une hypothèse
+> plausible n'est pas une cause* (D107, troisième fois).
+>
+> **ET UNE GARDE DE MESURE TROP STRICTE A REJETÉ UN ÉCRAN VALIDE** : `> 20 textes` rougit sur « mes
+> envois » à 390 px, qui en rend 14. *Le témoin dit quel écran ; le compte dit seulement qu'on a
+> mesuré, et sa valeur juste est « non nul », pas « vingt ».*
+>
+> **Site : 122 → 92** littéraux, dans **59 → 48** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE, MESURÉE** : **`text-slate-400` comme couleur de TEXTE — 240 occurrences dans le
+> site**, chacune à **2,56:1** sur fond clair (la flèche « → » entre deux villes, des mentions de
+> cartes, des libellés secondaires). C'est ce qui reste sous AA sur « mes trajets ». *Un lot entier,
+> et il se décide en regardant chaque fond.*
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

@@ -167,7 +167,7 @@ export default function Notifications({ copy }: { copy: DashboardCopy }) {
                         {sub}
                       </span>
                     )}
-                    <span className="mt-1 block text-xs text-slate-400 dark:text-slate-500">
+                    <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
                       {formatWhen(item.createdAt, nowMs, locale)}
                     </span>
                   </span>

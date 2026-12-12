@@ -6,9 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (36)** — **tout est fusionné jusqu'à #658** (`0257d680`,
-D248 → **D303** + **A228**). **UNE PR attend ta fusion** : **#659** (R38.5, **D304** — le fil de
-messages au plancher, et un critère qu'on resserre au lieu de l'élargir).
+**Dernière mise à jour : 12/12/2026 (37)** — **tout est fusionné jusqu'à #659** (`52321aaf`,
+D248 → **D304** + **A228**). **UNE PR attend ta fusion** : **#660** (R38.6, **D305** — la chrome
+du tableau de bord, et une paire de gris posée du mauvais côté).
+
+> **R38.6 : DEUX VALEURS JUSTES POSÉES DU MAUVAIS CÔTÉ, ET AUCUNE RELECTURE DE PALETTE NE LE VOIT.**
+> L'en-tête de section du tableau de bord était recopié **cinq fois**, dont **deux** en
+> `text-slate-400 dark:text-slate-500` : **2,56:1** en clair et **4,24:1** en sombre, soit **AA raté
+> des deux côtés** — là où la paire inverse donne 4,76 et 7,87. Et **2,56:1 est le chiffre exact** que
+> `barre-mobile-du-site.ts` cite pour le défaut que **D249** a corrigé dans la barre d'onglets.
+> *Un défaut corrigé dans un composant ne protège pas ses jumeaux : on COMPTE les copies.*
+>
+> **ET MA PROPRE FICHE A TROUVÉ 10 FICHIERS LÀ OÙ LA DÉCISION EN NOMMAIT 2** — 16 occurrences :
+> horodatages, lignes de contexte, états vides, un libellé secondaire, **une icône**. Chiffre corrigé
+> à la vue dans le registre. *Une garde qui trouve plus que ce qu'on cherchait fait son travail ; une
+> garde qu'on rétrécit pour qu'elle redevienne verte fait le contraire.*
+>
+> **LES CINQ NOMS DE DESTINATIONS ÉTAIENT À 10 px** — « Accueil / Suivi / Messages / Finances /
+> Plus », sous une icône de 22 px, dans la barre que tout écran connecté porte. D109 avait donné ses
+> noms à la barre du téléphone : *le nom d'une destination n'est pas une légende d'icône.*
+>
+> **L'INSTRUMENT GAGNE UN DEUXIÈME AXE** : le contraste contre le fond **effectif** (on remonte
+> jusqu'au premier fond opaque). Mesuré à 390 px — accueil **11 → 2** petits textes et **8 → 3** sous
+> AA ; mes trajets **10 → 3** et 42 → 37 ; mes envois **7 → 2**. À 1440 : 18 → 10, 9 → 2, 6 → 2.
+> Zéro débordement, zéro troncature.
+>
+> **ET J'AI ACCUSÉ L'INSTRUMENT AVANT D'AVOIR LU LE DOM** : huit pastilles « Brouillon » à 11 px
+> m'ont fait croire à un fragment périmé ; `.next` supprimé et serveur relancé, **elles étaient
+> toujours là**. Une requête dans le DOM a répondu en douze secondes (`HomeClient:288`, une pastille
+> correctement gardée). *Une hypothèse plausible n'est pas une cause* (D107, troisième fois).
+>
+> **Site : 122 → 92** littéraux, dans **59 → 48** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE, MESURÉE** : **240 occurrences de `text-slate-400` comme couleur de TEXTE**, à
+> **2,56:1** sur fond clair — c'est ce qui reste sous AA sur « mes trajets » (37 éléments). Un lot
+> entier. Plus deux en-têtes de la **notation** en `font-semibold` (exception nommée).
 
 > **R38.5 : LES DEUX GARDE-FOUS DU FIL ÉTAIENT LES PLUS PETITS TEXTES DE L'ÉCRAN.** L'avertissement
 > « le code de livraison ne se donne jamais ici » (**D43**) et l'alerte « Yamba a vu des coordonnées

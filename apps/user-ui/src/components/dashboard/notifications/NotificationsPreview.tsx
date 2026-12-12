@@ -76,7 +76,7 @@ export default function NotificationsPreview() {
               <div className="truncate text-[13.5px] font-medium text-slate-900 dark:text-white">{title}</div>
               <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{sub}</div>
             </div>
-            <span className="flex-none text-[11px] text-slate-400 dark:text-slate-500">{when}</span>
+            <span className="flex-none text-xs text-slate-500 dark:text-slate-400">{when}</span>
           </div>
         );
       })}

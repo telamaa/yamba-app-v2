@@ -29,6 +29,7 @@ import type { CarrierTripItem } from "@/components/dashboard/trips/trips.types";
 import { deriveHomeActions, type HomeAction } from "./home.types";
 import HomeQuickLinks from "./HomeQuickLinks";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 
 type Props = { source?: "live" | "preview" };
@@ -61,11 +62,11 @@ function GroupHead({ label, count }: { label: string; count?: number }) {
   return (
     <div className="mb-2 flex items-center gap-2 px-0.5">
       <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-      <h2 className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h2 className={CLASSE_DU_TITRE_DE_SECTION}>
         {label}
       </h2>
       {count !== undefined && (
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           · {count}
         </span>
       )}

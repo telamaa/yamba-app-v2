@@ -164,7 +164,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => onAvatarFile(e.target.files?.[0])} />
             {profile?.publicSlug && <Link href={`/u/${profile.publicSlug}`} className="rounded-lg bg-slate-900 px-3 py-1 font-semibold text-white dark:bg-white dark:text-slate-900">{c.viewPublic}</Link>}
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">{c.avatarHint}</p>
+          <p className="mt-1 text-xs text-slate-400">{c.avatarHint}</p>
         </div>
       </div>
 
@@ -174,7 +174,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
         <div className="grid gap-3 text-[13px] md:grid-cols-2">
           <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.firstName}</span><input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className={input} maxLength={40} />{err("firstName")}</label>
           <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.lastName}</span><input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className={input} maxLength={40} />{err("lastName")}</label>
-          <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.birthDate}</span><input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} className={input} />{err("birthDate")}<span className="text-[11px] text-slate-400">{c.birthDateHint}</span></label>
+          <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.birthDate}</span><input type="date" value={form.birthDate} onChange={(e) => setForm({ ...form, birthDate: e.target.value })} className={input} />{err("birthDate")}<span className="text-xs text-slate-400">{c.birthDateHint}</span></label>
 
           {/**
             * D178 — **PAYS PUIS VILLE, et la ville est RESTREINTE au pays.**
@@ -213,7 +213,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
               onClear={() => setForm({ ...form, country: "", countryCode: "", city: "", cityPlaceId: "" })}
             />
             {err("countryCode")}
-            <span className="text-[11px] text-slate-400">{c.locationClearHint}</span>
+            <span className="text-xs text-slate-400">{c.locationClearHint}</span>
           </label>
 
           <label className="block">
@@ -240,12 +240,12 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
               onClear={() => setForm({ ...form, city: "", cityPlaceId: "" })}
             />
             {err("city")}
-            <span className="text-[11px] text-slate-400">{c.locationHint}</span>
+            <span className="text-xs text-slate-400">{c.locationHint}</span>
           </label>
           {profile?.carrier && (
             <>
               <label className="block"><span className="text-slate-600 dark:text-slate-400">{c.displayName}</span><input value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className={input} maxLength={40} />{err("displayName")}</label>
-              <label className="block md:col-span-2"><span className="text-slate-600 dark:text-slate-400">{c.bio}</span><textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value.slice(0, 300) })} rows={3} className={input} />{err("bio")}<span className="text-[11px] text-slate-400">{form.bio.length}/300</span></label>
+              <label className="block md:col-span-2"><span className="text-slate-600 dark:text-slate-400">{c.bio}</span><textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value.slice(0, 300) })} rows={3} className={input} />{err("bio")}<span className="text-xs text-slate-400">{form.bio.length}/300</span></label>
             </>
           )}
         </div>

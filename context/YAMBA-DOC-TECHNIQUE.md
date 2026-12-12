@@ -49059,3 +49059,119 @@ nomme ce qui reste désigne la surface suivante.*
 | fiches | user-ui **1 372 → 1 375** (84 suites) |
 | contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |
+
+---
+
+# R38.6 / D305 — La chrome du tableau de bord, et une paire de gris posée du mauvais côté
+
+> PR **#660** · branche `fix/r38-7-navigation-tableau-de-bord` · 12/12/2026
+> Registre : **D305** (gravée AVANT le code, `29d2d7ac` ; chiffre de 1B corrigé après mesure).
+
+## Le périmètre, et il a été dit plutôt que pris en silence
+
+La surface demandée était « la navigation » — **4 littéraux**. Mesuré : `components/dashboard` en
+porte **40**, dont **30 à lire**, et le motif de l'en-tête de section traverse cinq de ses dossiers.
+*Découper une chrome par fichier produit des écrans qui ne se ressemblent plus* (D302 1B) : le lot
+prend les 30.
+
+## ① Les cinq noms de destinations étaient à 10 px
+
+« Accueil / Suivi / Messages / Finances / Plus », sous une icône de 22 px, dans la barre que **tout
+écran connecté** porte sur téléphone. **D109 avait donné ses noms à la barre d'onglets du
+téléphone** parce qu'une icône seule ne nomme rien ; le site les nomme et les écrit à la plus petite
+taille de sa chrome. *Le nom d'une destination n'est pas une légende d'icône, c'est l'étiquette de
+l'endroit où l'on va.*
+
+## ② L'en-tête de section était recopié cinq fois, les deux gris permutés dans deux d'entre eux
+
+```
+text-[11px] font-medium uppercase tracking-wider …
+  HomeClient · HomeQuickLinks · DashboardSidebar · TripsClient · ShipmentsClient
+```
+
+| la paire | thème clair | thème sombre |
+|---|---|---|
+| `text-slate-500 dark:text-slate-400` (3 fichiers) | **4,76:1** | **7,87:1** |
+| `text-slate-400 dark:text-slate-500` (2 fichiers) | **2,56:1** | **4,24:1** |
+
+La seconde **échoue AA (4,5:1) des deux côtés**. Et **2,56:1 est le chiffre exact** que
+`barre-mobile-du-site.ts` cite pour le défaut que **D249** a corrigé dans la barre d'onglets : *deux
+valeurs justes posées du mauvais côté donnent un défaut qu'aucune relecture de palette ne voit — il
+faut mesurer contre le FOND.* Un défaut corrigé dans un composant ne protège pas ses jumeaux : on
+**COMPTE** les copies (D88, A224 lot 4, quatrième fois).
+
+Le motif a donc un domicile — `lib/layout/titre-de-section.ts`, pur, zéro import — et une fiche
+interdit le littéral ailleurs (D110).
+
+## ③ Et ma propre fiche a trouvé bien plus que les deux en-têtes
+
+La paire permutée vivait **16 fois dans 10 fichiers** du tableau de bord : horodatages, lignes de
+contexte, états vides (« aucun deal »), un libellé secondaire et **une icône** (seuil 3:1, 2,56
+échoue aussi). Les 16 sont remises du bon côté — *il n'existe aucun cas où 2,56:1 est désirable*, et
+D249 avait déjà tranché cette question. **D305 1B en nommait deux : le chiffre est corrigé à la vue
+dans le registre.** *Une garde écrite pour un lot en attrape un autre* — cinquième fois dans cette
+série, et c'est exactement ce qu'on attend d'une garde.
+
+**Deux en-têtes de la NOTATION portent le même motif en `font-semibold`** — un troisième variant,
+dont l'unification change l'apparence de deux titres. **Exception nommée** dans la fiche, avec sa
+raison, et renvoyée au lot de la notation : *une raison qui est une propriété du texte est une
+exception ; une raison qui est un coût est une dette déguisée* (D109).
+
+## Mesuré dans Chrome, et l'instrument gagne un deuxième axe
+
+Le relevé mesure désormais aussi le **contraste contre le fond EFFECTIF** (on remonte la chaîne des
+parents jusqu'au premier fond opaque, exactement ce que D249 recommande).
+
+| écran | sous 12 px (390) | sous AA (390) | sous 12 px (1440) | sous AA (1440) |
+|---|---|---|---|---|
+| accueil | 11 → **2** | 8 → **3** | 18 → **10** | 13 → **4** |
+| mes trajets | 10 → **3** | 42 → **37** | 9 → **2** | 47 → **38** |
+| mes envois | 7 → **2** | 3 → **3** | 6 → **2** | 8 → **4** |
+
+**Zéro débordement, zéro troncature.** Les restes sous 12 px sont « BETA », le compteur de la barre
+latérale, et **huit pastilles « Brouillon »** (ambre, `bg-amber-50`) à 11 px — au-dessus de leur
+plancher.
+
+## J'ai accusé l'instrument avant d'avoir lu le DOM
+
+Ces huit « Brouillon » m'ont fait croire à un **fragment périmé** servi par le serveur de
+développement — hypothèse d'autant plus crédible que `nx build` et `nx dev` partagent `.next/`. J'ai
+arrêté le serveur, **supprimé `.next`**, relancé : **les huit étaient toujours là.**
+
+La réponse est venue d'une requête dans le DOM, qui donne la chaîne des classes :
+
+```
+SPAN.hidden items-center gap-1.5 … rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] … sm:inline-flex
+```
+
+C'est `HomeClient.tsx:288`, une pastille d'état, correctement gardée par le critère. Je cherchais
+dans `TripActionRow`, dont le badge commence par `inline-flex` et non par `hidden`. *Quand une
+mesure surprend, demander au DOM ce qu'il rend coûte une requête ; accuser l'outil coûte un
+redémarrage et un faux récit.*
+
+## Et une garde de mesure trop stricte a rejeté un écran valide
+
+`expect(r.feuilles).toBeGreaterThan(20)` a rougi sur « mes envois » à 390 px, qui rend **14** textes
+— un écran légitimement sobre. C'est **R37 à l'envers** : j'avais remplacé un seuil par un témoin,
+puis réintroduit un seuil « au cas où ». *Un relevé à zéro est un relevé absent ; « vingt » est un
+seuil, et un seuil rejette une page sobre.* La garde est à **8**, et c'est le témoin qui dit quel
+écran.
+
+## Dette nommée, mesurée, non corrigée
+
+**`text-slate-400` employé comme couleur de TEXTE : 240 occurrences dans le site**, chacune à
+**2,56:1** sur fond clair — par exemple la flèche « → » entre deux villes d'une carte de trajet.
+C'est ce qui explique les 37 restants sous AA sur « mes trajets ». *Un lot entier, et il se décide
+en regardant chaque fond ; ce lot n'en corrige que ce qu'il a mesuré.*
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux remontés | **25**, plus **5** en-têtes déménagés au domicile |
+| paire permutée remise du bon côté | **16** occurrences dans **10** fichiers |
+| la surface | **40 → 10**, et les 10 sont des pastilles |
+| le site | **122 → 92**, dans **59 → 48** fichiers |
+| fiches | user-ui **1 375 → 1 378** (84 suites) |
+| contre-essais | **5** : 4 rouges sur la fiche visée, **1 vert attendu et vert** |
+| règles métier touchées | **aucune** |

@@ -18,6 +18,7 @@ import {
   type ShipmentGroup,
   type ShipmentListItem,
 } from "./shipments.types";
+import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
 
 type Filter = "all" | ShipmentGroup;
 
@@ -222,14 +223,14 @@ export default function ShipmentsClient({
                 "h-1.5 w-1.5 rounded-full " + GROUP_DOT_CLASSES[group]
               }
             />
-            <h2 className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className={CLASSE_DU_TITRE_DE_SECTION}>
               {group === "action"
                 ? t("groups.action")
                 : group === "ongoing"
                   ? t("groups.ongoing")
                   : t("groups.done")}
             </h2>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               · {grouped[group].length}
             </span>
           </div>
