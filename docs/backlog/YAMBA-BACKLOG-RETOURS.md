@@ -1530,7 +1530,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   **modifie un trajet publié directement**, sans repasser par le brouillon. *Le mobile offre le
   geste réversible et se passe du destructeur ; c'est le site qui propose une remise à zéro là où
   une pause suffit.*
-- R32.3 🟡 **EN COURS (D292) — MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
+- R32.3 🔵 **LIVRÉ (D292) — MANQUE RÉEL, ET LE CHALLENGE LE RENFORCE — retirer un billet déposé.**
   `DELETE /trips/:id/documents/:docId` et `DELETE /uploads/imagekit/:fileId` existent, le site les
   offre, le mobile sait **déposer** et jamais **retirer**. Un billet d'avion porte un nom, un
   numéro, un trajet : **c'est une pièce personnelle**, et ne pas pouvoir la retirer n'est pas un
@@ -1563,6 +1563,30 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > `DELETE /trips/:id/documents/:docId`, et un endroit pour le geste. Le serveur est déjà complet,
 > **et sa suppression est IDEMPOTENTE** (dette D-3 : rejouée, elle répond 200 « déjà supprimé » au
 > lieu d'un 400 — *le second clic d'un Voyageur ne doit pas ressembler à une erreur de saisie*).
+
+> **LIVRÉ le 12/12/2026 (D292).** mobile **4 235 → 4 271 fiches (183 suites)**, **13
+> contre-essais**, **zéro ligne de serveur**.
+>
+> | | |
+> |---|---|
+> | iOS | 🔵 livré, **non vu en recette** |
+> | Android | 🔵 livré, **non vu en recette** |
+> | Web | ✅ l'offrait déjà |
+> | Backend | ✅ rien à faire : la route, l'idempotence et la synthèse du badge existaient |
+> | PR | 🟡 **ouverte** |
+> | Tests | ✅ 36 fiches + 13 contre-essais · typecheck 11/11 · i18n miroir parfait |
+> | Reste à faire | la **recette** : « Mes trajets » → un trajet avec un billet → « Retirer », et vérifier que l'avertissement nomme le badge quand c'est le dernier vérifié |
+>
+> **ET J'AI CHOISI LE MAUVAIS ÉCRAN D'ABORD.** Mon premier jet posait le bloc sur la **fiche du
+> trajet**, en s'appuyant sur l'appel propriétaire de D282 — sauf que cet appel vit dans la
+> **barre basse**, et *une barre ne porte pas une liste de pièces*. La remonter d'un cran aurait
+> été un refactor de R25 pour un bloc de huit rangées. Repris dans « Mes trajets », où l'objet
+> brut du serveur **était déjà là** (`bruts`) et où le bloc du billet refusé vit depuis D129 :
+> *une action se lit à côté de la chose sur laquelle elle porte*, et `actionMiseEnAvant` garde sa
+> règle d'une action par carte sans qu'on la touche.
+>
+> *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la
+> grammaire du geste.*
 
 - R32.4 🟡 **MANQUE RÉEL, MAIS LA FORME DU SITE N'EST PAS LA BONNE — republier plutôt que
   dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
@@ -1936,6 +1960,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
+| **R32.3** retirer un billet déposé | **Activité → Mes trajets → un trajet qui porte un billet** (publier un trajet avec un billet suffit) | un bloc **« Billet déposé »** avec son état et un **Retirer** par pièce. ⚠️ **l'avertissement change** : si c'est le dernier billet VÉRIFIÉ, il nomme la perte du badge et du classement ; sinon il dit seulement que le fichier part |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
 
 ## R19 — Audit et correction des e-mails transactionnels

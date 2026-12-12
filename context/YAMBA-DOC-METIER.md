@@ -19454,3 +19454,46 @@ l'aurait trouvée.
 |---|---|---|---|
 | 1 | ouvrir `/carrier/deals/<id>/accepted` | **404**, plus 500 | ✅ |
 | 2 | ouvrir `/carrier/deals/<id>` sur un deal ACCEPTÉ | la vue « accepté », comme avant | ✅ 200 |
+
+---
+
+# D292 — Retirer un billet déposé (R32.3) — 12/12/2026
+
+## Le besoin
+
+Un billet de transport porte un nom, un numéro, un trajet. Le téléphone savait le **déposer** et
+jamais le **retirer** : un billet envoyé par erreur y restait.
+
+## Les règles
+
+- **RG-R32-3-1** — Un membre peut **retirer** une pièce qu'il a déposée, depuis le téléphone comme
+  depuis le site. Le serveur supprime la ligne **et** le fichier.
+- **RG-R32-3-2** — La confirmation **nomme la conséquence** : si c'est le dernier billet vérifié,
+  le badge « Voyage vérifié » tombe et le trajet est moins bien classé. Sinon, elle dit seulement
+  que le fichier part.
+- **RG-R32-3-3** — Un retrait **rejoué** est un **succès**, pas une erreur : le serveur répond 200
+  « déjà supprimé ». Le client n'invente aucune garde.
+- **RG-R32-3-4** — Le retrait ne dépend **d'aucun état du trajet** : la machine à états n'en impose
+  aucun pour cette route, et le front ne recopie pas de condition.
+
+## Ce qui ne change pas
+
+- le **dépôt** et le **redépôt** d'un billet refusé (D129) ;
+- le badge et le classement, **calculés par le serveur** ;
+- **aucune règle métier, aucune ligne de serveur.**
+
+## Dette nommée
+
+Le mobile téléverse l'image **avant** de l'attacher au trajet. Si le membre abandonne entre les
+deux, le fichier reste **orphelin** chez le fournisseur, et aucun nettoyage ne le ramasse.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | « Mes trajets » → un trajet avec un billet | un bloc **« Billet déposé »**, son état, un **Retirer** |
+| 2 | retirer le **seul** billet vérifié | l'avertissement nomme **le badge et le classement** |
+| 3 | retirer un billet **en attente** ou **refusé** | l'avertissement dit seulement que le fichier part |
+| 4 | retirer, puis **retirer encore** (double tape) | aucune erreur : c'est un succès |
+| 5 | après un retrait | la liste est **relue** : l'état du billet suit le serveur |
+| 6 | un trajet **sans** billet | **aucun bloc** |
