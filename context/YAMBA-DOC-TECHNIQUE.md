@@ -47201,3 +47201,121 @@ niveau suffit — le seul défaut de cette classe en 55 routes était un fichier
 | contre-essais | **6**, tous rouges sur la fiche visée |
 | lignes supprimées | **1 fichier**, 0 octet, six mois de 500 |
 | lignes de serveur | **0** · règles métier touchées : **0** |
+
+---
+
+# D292 — Retirer une pièce qu'on a déposée (R32.3) — 12/12/2026
+
+## Le lot en une phrase
+
+Le téléphone savait **déposer** un billet et jamais le **retirer**. C'est le seul manque de parité
+de l'audit R32 qui touche un **droit** du membre sur ses propres pièces, et le serveur était déjà
+complet.
+
+## Le besoin est un droit, pas un confort
+
+Un billet de transport porte un nom, un numéro, un trajet : **c'est une pièce personnelle**. Ne
+pas pouvoir la retirer, dans une app qui a par ailleurs tout un chapitre RGPD (export, effacement),
+n'est pas un manque de confort.
+
+Et l'objection fraude ne tient pas : si retirer un billet rejeté était un risque, **le site ne
+devrait pas l'offrir non plus** — le serveur l'autorise pour les deux.
+
+## Deux de mes affirmations d'audit sont tombées à la lecture
+
+### ① « et l'image derrière » : le serveur s'en charge
+
+```ts
+// trip.controller.ts — removeTripDocument
+await prisma.tripDocument.delete({ where: { id: documentId } });
+if (doc.fileId) { try { await imagekit.deleteFile(doc.fileId); } catch { … } }
+```
+
+Et le commentaire justifie l'ordre : *« la base d'abord : elle est la source de vérité. Si l'appel
+à ImageKit échoue, il reste un fichier orphelin chez le fournisseur (sans conséquence) plutôt
+qu'une ligne qui pointe vers un fichier disparu. »*
+
+Le mobile n'a donc qu'**un** appel. `DELETE /uploads/imagekit/:fileId` sert l'**autre** cas, celui
+du tunnel du site : retirer une image **téléversée mais pas encore attachée**.
+
+### ② La donnée n'était pas « jetée à `JSON.parse` »
+
+J'avais rangé ce point sous **D102** par habitude. Vérifié :
+
+```ts
+export type TrajetDuProprietaire = Record<string, unknown> & { id: string; allowedActions?: unknown };
+//  « déclarer ici trente champs qu'on ne lit pas en ferait trente occasions de divergence »
+return (await response.json()) as T;   // apiFetch : un cast, aucune projection
+```
+
+Les documents **arrivaient déjà**, avec leurs identifiants. **C'était un geste absent, pas une
+donnée perdue** — et le lot s'en est trouvé réduit : aucun travail de contrat.
+
+> *Deux fois de suite dans ce lot, le défaut réel était plus simple que celui que j'avais rangé
+> sous une décision connue.* **Une classe de défaut qu'on reconnaît fait gagner du temps ;
+> appliquée sans vérifier, elle en fait perdre.**
+
+## J'ai choisi le mauvais écran d'abord
+
+Mon premier jet posait le bloc sur la **fiche du trajet**, en s'appuyant sur l'appel propriétaire
+de D282. Or cet appel vit dans la **barre basse** — et *une barre ne porte pas une liste de
+pièces*. Le remonter d'un cran aurait été un refactor de R25 pour un bloc de huit rangées.
+
+Repris dans **« Mes trajets »**, où :
+
+- l'objet brut du serveur **était déjà là** (`bruts`, gardé pour la reprise du brouillon) ;
+- le bloc du billet **refusé** vit depuis D129, avec son bouton de redépôt **dans** le bloc et non
+  dans la rangée d'actions — *une action se lit à côté de la phrase qui la motive* ;
+- `actionMiseEnAvant` garde donc sa règle d'**une** action par carte (D282 1H) sans qu'on y touche.
+
+> *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la
+> grammaire du geste.*
+
+## Ce que le client ne refait pas
+
+| le serveur garantit | ce que le client N'écrit donc PAS |
+|---|---|
+| la suppression est **idempotente** (dette D-3 : rejouée → 200 « déjà supprimé ») | aucune garde contre le double clic, et **aucune phrase** pour ce cas |
+| le fichier ImageKit est supprimé avec la ligne | aucun second appel |
+| la **synthèse** du billet est recalculée (`syncTripTicketStatus`) | aucun calcul de badge : l'écran **relit** |
+
+> *Un garde client qui réplique une garantie serveur est une seconde vérité qui finira par
+> diverger.* Et : *prévoir une phrase pour un cas que le serveur traite comme un succès
+> apprendrait au lecteur à s'en méfier.*
+
+## La confirmation nomme ce que ça coûte
+
+```ts
+export function leBadgeTombe(billets, idRetire) {
+  const avait = billets.some((b) => b.etat === 'VERIFIED');
+  if (!avait) return false;
+  return !billets.some((b) => b.id !== idRetire && b.etat === 'VERIFIED');
+}
+```
+
+**La question n'est pas « ce billet est-il vérifié ? »** mais « en restera-t-il un vérifié
+après ? » — parce que le serveur recalcule la **synthèse**, pas l'état du document retiré.
+
+> *Annoncer une conséquence que le serveur n'appliquera pas est pire que de ne rien annoncer : la
+> fois suivante, plus personne ne lit l'avertissement.*
+
+Deux phrases donc : la perte du badge **et** du classement quand elle arrive, et seulement le
+départ du fichier sinon. *Une sortie qui détruit se paie une fois, en silence, et sans deuxième
+chance* (D283 1F).
+
+## Ce que le lot ne fait pas, et c'est écrit
+
+- le **dépôt** (`attacherLeBillet`) n'est pas touché ;
+- le cas du site (image orpheline avant attachement) n'est pas porté ;
+- **dette nommée** : le mobile téléverse vers ImageKit **avant** d'attacher ; si le membre
+  abandonne entre les deux, le fichier reste orphelin et **aucun nettoyage ne le ramasse**.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+36** → mobile **4 235 → 4 271** (182 → **183** suites) |
+| contre-essais | **13**, tous rouges sur la fiche visée |
+| affirmations d'audit corrigées | **2** |
+| écran changé en cours de route | **1**, et la raison est écrite |
+| lignes de serveur | **0** · règles métier touchées : **0** |

@@ -179,3 +179,27 @@ export async function deposerLeBillet(tripId: string, document: BilletAEnvoyer):
     },
   });
 }
+
+/**
+ * **RETIRER un billet déposé (R32.3, D292).**
+ *
+ * `DELETE /trips/:id/documents/:documentId` — un seul appel, et c'est tout ce
+ * qu'il faut : le serveur supprime la ligne **puis** le fichier ImageKit
+ * (*« la base d'abord : elle est la source de vérité »*, commentaire du
+ * contrôleur). On ne touche donc PAS `/uploads/imagekit/:fileId`, qui sert
+ * l'autre cas — une image téléversée **pas encore attachée**.
+ *
+ * **Aucune garde contre le double appel** : la route est **idempotente**
+ * (dette D-3), elle répond 200 « déjà supprimé » plutôt qu'un 400. *Un garde
+ * client qui réplique une garantie serveur est une seconde vérité qui finira
+ * par diverger.*
+ *
+ * L'échec remonte, contrairement à `attacherLeBillet` : retirer est un geste
+ * **demandé**, seul, dont l'échec doit se voir — sinon l'écran laisse croire
+ * que la pièce est partie alors qu'elle est toujours là. C'est la distinction
+ * déjà écrite au-dessus pour le dépôt et le redépôt.
+ */
+export async function retirerLeBillet(tripId: string, documentId: string): Promise<void> {
+  await apiFetch(`/trips/${tripId}/documents/${documentId}`, { method: 'DELETE' });
+}
+

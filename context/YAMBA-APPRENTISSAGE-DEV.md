@@ -45487,3 +45487,123 @@ qui ne s'est jamais produit.
 - `apps/user-ui/src/components/carrier/deal/DealClient.tsx` — la vue choisie par le statut, qui
   rendait l'URL inutile depuis le début ;
 - D110 — la méthode du comptage, et pourquoi un constat se compte au lieu de se lire.
+
+---
+
+# Chapitre D292 — Reconnaître une classe de défaut, et la vérifier quand même (R32.3) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi une **classe de défaut reconnue** peut coûter du temps au lieu d'en gagner ;
+2. ce qu'un type `Record<string, unknown>` **n'empêche pas** d'arriver ;
+3. comment un client **ne réplique pas** une garantie du serveur ;
+4. comment annoncer une conséquence que **le serveur** calcule ;
+5. comment choisir l'écran d'un geste — et pourquoi je me suis trompé.
+
+## 1. Une classe reconnue se vérifie quand même
+
+### Le piège
+
+Devant « le mobile ne peut pas retirer un billet », j'ai écrit deux choses de mémoire :
+
+| ce que j'ai écrit | ce que la lecture a dit |
+|---|---|
+| « il faut aussi supprimer l'image » | **le serveur le fait**, et son commentaire dit dans quel ordre et pourquoi |
+| « la donnée est jetée à `JSON.parse` » (D102) | **elle arrive** : le type est ouvert et `apiFetch` ne projette rien |
+
+Les deux venaient de décisions **réelles** du dépôt — D102 existe, le site appelle bien
+`/uploads/imagekit/:fileId`. Mais aucune ne s'appliquait **ici**.
+
+> *Une classe de défaut qu'on reconnaît fait gagner du temps ; appliquée sans vérifier, elle en
+> fait perdre.*
+
+Et le coût n'est pas symétrique : une classe mal appliquée fait **écrire du code inutile** (un
+second appel réseau, un travail de contrat) qu'il faudra ensuite retirer.
+
+## 2. Ce qu'un type ouvert n'empêche pas
+
+```ts
+export type TrajetDuProprietaire = Record<string, unknown> & { id: string };
+return (await response.json()) as T;     // un CAST, pas une projection
+```
+
+Deux choses à distinguer, et ce dépôt a payé les deux :
+
+- **une projection** (Zod `parse`, un mapper qui recopie des champs) **jette** ce qu'elle ne
+  déclare pas → c'est D102, et le champ est **perdu** ;
+- **un cast** ne jette rien → le champ est **là**, et personne ne le lit.
+
+Le second n'est pas un défaut de contrat, c'est un **geste absent**. Le remède n'est pas de
+déclarer trente champs — l'en-tête du type dit pourquoi : *« trente champs qu'on ne lit pas en
+feraient trente occasions de divergence »* — c'est d'écrire un **lecteur défensif** pour ceux dont
+on a besoin.
+
+## 3. Ne pas répliquer une garantie du serveur
+
+Le contrôleur porte ceci, en commentaire :
+
+> *une suppression est IDEMPOTENTE : rejouée, elle répond 200 « déjà supprimé » au lieu d'un 400.
+> Le second clic d'un Voyageur, ou un rejeu réseau, ne doit pas ressembler à une erreur de
+> saisie.*
+
+Le réflexe serait d'ajouter côté client un `Set` des documents déjà retirés. Deux raisons de ne
+pas le faire :
+
+- cela **réplique** une garantie, et *un garde client qui réplique une garantie serveur est une
+  seconde vérité qui finira par diverger* ;
+- cela **cache** un cas que le serveur traite bien. Le jour où l'idempotence disparaîtrait côté
+  serveur, le garde client la masquerait un temps — puis cesserait.
+
+Et la même logique vaut pour les **textes** : aucune phrase n'est prévue pour « déjà supprimé ».
+*Prévoir une phrase pour un cas que le serveur traite comme un succès apprendrait au lecteur à
+s'en méfier.*
+
+## 4. Annoncer ce que le serveur va calculer
+
+```ts
+export function leBadgeTombe(billets, idRetire) {
+  const avait = billets.some((b) => b.etat === 'VERIFIED');
+  if (!avait) return false;
+  return !billets.some((b) => b.id !== idRetire && b.etat === 'VERIFIED');
+}
+```
+
+La question naïve est « ce billet est-il vérifié ? ». La bonne est **« en restera-t-il un vérifié
+après ? »** — parce que le serveur recalcule une **synthèse** (`syncTripTicketStatus`) et non
+l'état du document retiré.
+
+> *Annoncer une conséquence que le serveur n'appliquera pas est pire que de ne rien annoncer : la
+> fois suivante, plus personne ne lit l'avertissement.*
+
+Corollaire sur l'écran : après le retrait, on **relit** la liste.
+
+```ts
+await retirerLeBillet(tripId, billet.id);
+await recharger();        // et NON : filtrer la rangée à la main
+```
+
+> *Un écran qui déduit ce que le serveur recalcule invente une seconde vérité.*
+
+## 5. Choisir l'écran d'un geste
+
+**Je me suis trompé d'abord.** Le raisonnement initial : « la fiche du trajet fait déjà l'appel qui
+rapporte les documents, mettons le bloc là ». Vrai — mais cet appel vit dans la **barre basse**, et
+une barre ne porte pas une liste de pièces. Le remonter d'un cran aurait été un refactor d'un lot
+récent pour un bloc de huit rangées.
+
+Le bon écran était « Mes trajets », parce qu'il avait déjà **trois** choses :
+
+1. l'objet brut du serveur (`bruts`, gardé pour reprendre un brouillon) ;
+2. un **bloc de billet** existant (le refus et son redépôt, D129) ;
+3. une règle déjà écrite pour ne pas surcharger la rangée d'actions
+   (`actionMiseEnAvant`, *une action par carte*).
+
+> *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la
+> grammaire du geste.*
+
+## Pour aller plus loin
+
+- `apps/trip-service/src/controllers/trip.controller.ts` — `removeTripDocument` et ses trois
+  commentaires : l'ordre base-puis-fichier, l'idempotence, la synthèse du badge ;
+- `apps/mobile/src/lib/billets-du-trajet.ts` — le lecteur défensif et `leBadgeTombe` ;
+- D129 — le bloc du billet refusé, et pourquoi son bouton est **dans** le bloc.

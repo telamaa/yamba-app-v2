@@ -64,6 +64,14 @@ import {
   remettreEnLigne,
   restaurerLeTrajet,
 } from '@/lib/api/my-trips.api';
+import { retirerLeBillet } from '@/lib/api/publish.api';
+import {
+  billetsDuTrajet,
+  cleDuRefus as cleDuRefusDuBillet,
+  leBadgeTombe,
+  offreDeRetrait,
+  type BilletDuTrajet,
+} from '@/lib/billets-du-trajet';
 import { deposerLeBillet, supprimerLeBrouillon } from '@/lib/api/publish.api';
 import {
   actionMiseEnAvant,
@@ -109,10 +117,72 @@ function MesTrajetsContent() {
    */
   const [choisie, setChoisie] = useState<SectionDeTrajet | null>(null);
 
+  /**
+   * **LE RETRAIT D'UN BILLET (R32.3, D292).** Un seul identifiant en vol : on ne
+   * retire qu'une pièce à la fois, et c'est celle dont le bouton tourne.
+   * `null` = aucun retrait en cours — *« rien » et « on ne sait pas » ne sont
+   * pas le même « rien »* (D156), mais ici il n'y a rien à ignorer : un retrait
+   * est un geste, pas un état du serveur.
+   */
+  const [retraitEnVol, setRetraitEnVol] = useState<string | null>(null);
+  const [erreurDuRetrait, setErreurDuRetrait] = useState<string | null>(null);
+
   const recharger = useCallback(async () => {
     const trajets = await mesTrajets();
     setBruts(trajets as Record<string, unknown>[]);
   }, []);
+
+  /**
+   * **RETIRER UN BILLET DÉPOSÉ.**
+   *
+   * La confirmation **nomme la conséquence** plutôt que de demander « es-tu
+   * sûr » : si c'était le dernier billet vérifié, le badge « Voyage vérifié »
+   * tombe — c'est le serveur qui le recalcule (`syncTripTicketStatus`), et
+   * *une sortie qui détruit se paie une fois, en silence, et sans deuxième
+   * chance* (D283 1F).
+   *
+   * **Aucune garde contre le double appel** : la route est idempotente (dette
+   * D-3, elle répond 200 « déjà supprimé »). *Un garde client qui réplique une
+   * garantie serveur est une seconde vérité qui finira par diverger.*
+   *
+   * On **relit la liste** au lieu de retirer la rangée à la main : la synthèse
+   * du billet et le badge sont calculés par le serveur, et *un écran qui déduit
+   * ce que le serveur recalcule invente une seconde vérité.*
+   */
+  const retirerCeBillet = useCallback(
+    (tripId: string, billet: BilletDuTrajet, billets: readonly BilletDuTrajet[]) => {
+      const perteDuBadge = leBadgeTombe(billets, billet.id);
+      Alert.alert(
+        t('ticket.removeTitle'),
+        perteDuBadge ? t('ticket.removeBadgeWarning') : t('ticket.removeBody'),
+        [
+          { text: t('ticket.removeCancel'), style: 'cancel' },
+          {
+            text: t('ticket.removeConfirm'),
+            style: 'destructive',
+            onPress: () => {
+              setErreurDuRetrait(null);
+              setRetraitEnVol(billet.id);
+              void (async () => {
+                try {
+                  await retirerLeBillet(tripId, billet.id);
+                  await recharger();
+                } catch (e) {
+                  const cle = cleDuRefusDuBillet(
+                    (e as { details?: { code?: unknown } })?.details?.code
+                  );
+                  setErreurDuRetrait(cle === null ? t('ticket.removeError') : t(cle));
+                } finally {
+                  setRetraitEnVol(null);
+                }
+              })();
+            },
+          },
+        ]
+      );
+    },
+    [recharger, t]
+  );
 
   // À chaque RETOUR sur l'écran, pas au seul montage : on en revient après
   // avoir publié, repris ou supprimé un trajet.
@@ -296,6 +366,8 @@ function MesTrajetsContent() {
     const habillage = habillageDuTon(tonDuTrajet(trajet.statut), sombre);
     const enCours = occupe === trajet.id;
     const brut = (bruts ?? []).find((t) => t.id === trajet.id) ?? {};
+    /* Les `TICKET_PROOF` de CE trajet, lus dans l'objet du serveur. */
+    const billets = billetsDuTrajet(brut);
 
     const route =
       trajet.depart.length > 0 && trajet.arrivee.length > 0
@@ -372,6 +444,53 @@ function MesTrajetsContent() {
               principal
               onPressAction={() => void redeposerLeBillet(trajet)}
             />
+          </View>
+        ) : null}
+
+        {/* R32.3 (D292) — **LES BILLETS DÉPOSÉS, ET LE DROIT DE LES RETIRER.**
+            Un billet porte un nom, un numéro, un trajet : c'est une pièce
+            personnelle, et le téléphone savait la déposer sans jamais la
+            retirer. Le bloc vit ICI, dans la même famille que le refus et son
+            redépôt : *une action se lit à côté de la chose sur laquelle elle
+            porte*, et `actionMiseEnAvant` garde sa règle d'UNE action par carte
+            (D282 1H) — la rangée du cycle de vie n'est pas touchée.
+
+            Les documents ARRIVAIENT DÉJÀ : `brut` est l'objet du serveur, non
+            projeté. *Un geste absent n'est pas une donnée perdue.* */}
+        {offreDeRetrait(billets) ? (
+          <View style={[styles.billets, { borderColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">{t('ticket.removeSection')}</ThemedText>
+            {billets.map((billet, rang) => (
+              <View key={billet.id} style={styles.billetRangee}>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.billetNom}>
+                  {t('ticket.removeItem', {
+                    rang: rang + 1,
+                    etat:
+                      billet.etat === null
+                        ? t('ticket.stateUnknown')
+                        : t(`ticket.state.${billet.etat}`),
+                  })}
+                </ThemedText>
+                {retraitEnVol === billet.id ? (
+                  <ActivityIndicator size="small" color={Brand.mango} />
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('ticket.removeAccessible', { rang: rang + 1 })}
+                    onPress={() => retirerCeBillet(trajet.id, billet, billets)}
+                    style={({ pressed }) => [styles.billetRetirer, pressed && styles.pressee]}>
+                    <ThemedText type="smallBold" style={{ color: Brand.mango }}>
+                      {t('ticket.removeConfirm')}
+                    </ThemedText>
+                  </Pressable>
+                )}
+              </View>
+            ))}
+            {erreurDuRetrait !== null ? (
+              <ThemedText type="small" style={{ color: Brand.mango }}>
+                {erreurDuRetrait}
+              </ThemedText>
+            ) : null}
           </View>
         ) : null}
 
@@ -553,6 +672,23 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     gap: Spacing.one,
   },
+  /* R32.3 — le bloc des billets, même grammaire que celui du refus : un filet,
+     de l'air, aucune boîte pleine. */
+  billets: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: Spacing.three,
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  billetRangee: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  billetNom: { flex: 1, minWidth: 0 },
+  billetRetirer: { minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  pressee: { opacity: 0.6 },
   route: {
     flex: 1,
     minWidth: 0,

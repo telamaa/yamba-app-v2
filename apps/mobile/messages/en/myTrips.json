@@ -59,9 +59,29 @@
     "errorTOO_LARGE": "Image too large ({max, number} MB max).",
     "errorFAILED": "Upload failed. Try again.",
     "permissionTitle": "Photo access",
-    "permissionBody": "Allow access to choose your ticket."
+    "permissionBody": "Allow access to choose your ticket.",
+    "removeSection": "Submitted ticket",
+    "removeItem": "Ticket {rang} · {etat}",
+    "state": {
+      "PENDING": "being checked",
+      "VERIFIED": "verified",
+      "REJECTED": "refused"
+    },
+    "stateUnknown": "unknown state",
+    "removeConfirm": "Remove",
+    "removeAccessible": "Remove ticket {rang}",
+    "removeTitle": "Remove this ticket?",
+    "removeBody": "The file is deleted from Yamba. You can submit another one afterwards.",
+    "removeBadgeWarning": "This is your only verified ticket: the “Verified trip” badge will disappear from this trip, and it will rank lower in results. You can submit another one afterwards.",
+    "removeCancel": "Cancel",
+    "removeError": "The removal did not go through. Try again."
   },
   "filterLabel": "Filter trips",
   "sectionWithCount": "{section} ({count, number})",
-  "sectionEmpty": "Nothing in this section."
+  "sectionEmpty": "Nothing in this section.",
+  "erreurs": {
+    "TRIP_NOT_FOUND": "This trip no longer exists.",
+    "NOT_TRIP_OWNER": "This trip is not yours.",
+    "UNAUTHENTICATED": "Your session has expired. Sign in again."
+  }
 }

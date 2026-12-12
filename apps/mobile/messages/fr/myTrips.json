@@ -59,9 +59,29 @@
     "errorTOO_LARGE": "Image trop lourde ({max, number} Mo max).",
     "errorFAILED": "L'envoi a échoué. Réessaie.",
     "permissionTitle": "Accès aux photos",
-    "permissionBody": "Autorise l'accès pour choisir ton billet."
+    "permissionBody": "Autorise l'accès pour choisir ton billet.",
+    "removeSection": "Billet déposé",
+    "removeItem": "Billet {rang} · {etat}",
+    "state": {
+      "PENDING": "en vérification",
+      "VERIFIED": "vérifié",
+      "REJECTED": "refusé"
+    },
+    "stateUnknown": "état inconnu",
+    "removeConfirm": "Retirer",
+    "removeAccessible": "Retirer le billet {rang}",
+    "removeTitle": "Retirer ce billet ?",
+    "removeBody": "Le fichier est supprimé de Yamba. Tu peux en déposer un autre ensuite.",
+    "removeBadgeWarning": "C'est ton seul billet vérifié : le badge « Voyage vérifié » disparaîtra de ce trajet, et il sera moins bien classé dans les résultats. Tu peux en déposer un autre ensuite.",
+    "removeCancel": "Annuler",
+    "removeError": "Le retrait n'a pas abouti. Réessaie."
   },
   "filterLabel": "Filtrer les trajets",
   "sectionWithCount": "{section} ({count, number})",
-  "sectionEmpty": "Rien dans cette section."
+  "sectionEmpty": "Rien dans cette section.",
+  "erreurs": {
+    "TRIP_NOT_FOUND": "Ce trajet n'existe plus.",
+    "NOT_TRIP_OWNER": "Ce trajet n'est pas le tien.",
+    "UNAUTHENTICATED": "Ta session a expiré. Reconnecte-toi."
+  }
 }
