@@ -20003,7 +20003,7 @@ endroits — il les lit.
 ## Dette nommée
 
 **181 littéraux dans 69 fichiers** restent sur le site, dont **21 dans les deux tunnels** : **20
-pastilles** et **l'exception du stepper**. Les surfaces suivantes, comptées : `trips/create` **11**,
+pastilles** et **l'exception du stepper**. Les surfaces suivantes, comptées : `trips/create` ~~11~~ **49** (« 11 » comptait les FICHIERS, corrigé par R38.4),
 `carrier/deal` 9, `rating` 5, `dashboard/trips` 5, `dashboard/messages` 4, `users/profile` 4,
 `booking` 3, `booking-tracker` 3.
 

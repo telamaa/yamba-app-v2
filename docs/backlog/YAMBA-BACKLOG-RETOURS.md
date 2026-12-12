@@ -2449,8 +2449,31 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > paresse.*
 >
 > **Site : 381 → 181** littéraux, dans **138 → 69** fichiers. **Aucune règle métier touchée.**
-> Reste, par surface : `trips/create` **11**, `carrier/deal` 9 (puces + l'exception), `rating` 5,
+> Reste, par surface : `trips/create` ~~11~~ **49** (« 11 » comptait les FICHIERS — corrigé le 12/12, R38.4), `carrier/deal` 9 (puces + l'exception), `rating` 5,
 > `dashboard/trips` 5, `dashboard/messages` 4, `users/profile` 4, `booking` 3, `booking-tracker` 3.
+
+- R38.4 🔵 **LE TUNNEL DE PUBLICATION D'UN TRAJET (D303), et le chiffre que j'avais annoncé était
+  faux.** **49 littéraux dans 11 fichiers** — et les quatre documents de la PR #657 écrivaient
+  « 11 », qui est le nombre de **fichiers**. *Un relevé dont on ne nomme pas l'unité se recopie
+  dans quatre documents en une minute.*
+> **Et le bon chiffre était écrit deux cents lignes plus haut**, dans le tableau de dossier de R38
+> (`| trips/create | 49 | 11 | 10 px |` — littéraux, fichiers, plus petite taille). *Un chiffre
+> qu'on recopie au lieu de le relire se trompe d'autant plus facilement que le juste est proche.*
+> **CE QUE LA MESURE A TROUVÉ, ET QUI N'ÉTAIT PAS ATTENDU** : **10 pastilles du site sont
+> INVISIBLES au critère** (9 ici), parce qu'elles peignent leur fond dans le `style`
+> (`backgroundColor: TEAL`, `MANGO_10`) et que le critère lit la `className`. *Plus une surface
+> respecte la charte de couleurs, moins le critère la voit.*
+>
+> **Et le remède n'est pas un détecteur plus malin** : une variante lisant l'expression className
+> plus le `style` donne **20 désaccords sur 181**, dont des faux positifs sur des textes à lire
+> (un sous-titre, le compteur `{step}/3`, l'infobulle d'un curseur) et la **dissolution de
+> l'exception nommée du stepper**. Écartée. Les 8 pastilles déclarent leur fond **en classe**
+> (`bg-mango/[0.12]`, `bg-teal-700/10`) — la règle par défaut que la charte édicte depuis D185.
+>
+> **ET L'INTERACTIVITÉ L'EMPORTE SUR LA FORME** : un libellé sur lequel on **appuie pour décider**
+> se lit, même sur un fond — **2 ici** et **6 ailleurs, dont 4 dans les deux tunnels déclarés faits
+> la veille** (les tuiles « ajouter une photo »). *Une pastille rapporte un état ; un bouton
+> demande une décision.*
 
 ## R19 — Audit et correction des e-mails transactionnels
 
