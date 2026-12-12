@@ -90,7 +90,7 @@ export default function CorridorsSection() {
   return (
     <section className="bg-white py-12 dark:bg-slate-950 md:py-16">
       <div className="mx-auto max-w-5xl px-4 text-center">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
           {t("label")}
         </span>
         <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-3xl">
@@ -113,7 +113,7 @@ export default function CorridorsSection() {
                 <span className="mx-1.5 text-mango">→</span>
                 {c.toCity}
               </span>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 {t("tripCount", { count: c.count })}
               </span>
               <ArrowRight

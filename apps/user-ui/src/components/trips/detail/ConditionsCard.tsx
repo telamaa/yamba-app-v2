@@ -24,7 +24,7 @@ export default function ConditionsCard() {
 
       <div className="space-y-4 px-5 pb-4">
         <div>
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t("conditions.cancellation.title")}
           </div>
           <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-300">
@@ -46,7 +46,7 @@ export default function ConditionsCard() {
         </div>
 
         <div>
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {tInterdits(CLE_TITRE_DES_INTERDITS)}
           </div>
           {/* D259 — la liste vient de sa SOURCE, elle n'est plus une phrase

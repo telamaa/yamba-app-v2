@@ -612,7 +612,7 @@ export default function RegisterForm({ heroVisual }: Props) {
               fonctionne. */}
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-            <span className="text-[10px] font-normal uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span className="text-xs font-normal uppercase tracking-wider text-slate-400 dark:text-slate-500">
               {copy.orSocial}
             </span>
             <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />

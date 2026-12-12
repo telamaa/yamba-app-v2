@@ -48595,3 +48595,121 @@ contre-essai rougit — dans les deux sens (un état retiré **et** un sixième 
 | états du site | **0 → 5**, miroir du téléphone, parité gardée |
 | constantes de plafond côté site | **0**, et une fiche l'interdit |
 | lignes de serveur | **0** · contrats : **0** · règles métier : **0** |
+
+# D301 — La fiche publique d'un trajet au plancher, et le critère qui déménage (R38) — 12/12/2026
+
+**Branche** `fix/r38-fiche-de-trajet-au-plancher` · **décision gravée AVANT le code** · **zéro ligne
+de serveur, zéro contrat, zéro règle métier.**
+
+## Le choix de la surface est mesuré, pas préféré
+
+Les **461** littéraux comptés par D298, répartis par dossier :
+
+| surface | littéraux | fichiers | plus petit |
+|---|---|---|---|
+| `carrier/deal` — le tunnel du Voyageur | **101** | 42 | 9 px |
+| `booking/booking-tracker` — le tunnel de l'Expéditeur | **95** | 36 | 10 px |
+| `trips/create` | 49 | 11 | 10 px |
+| **`trips/detail`** — la fiche publique | **42** | **9** | **9 px** |
+| `booking` | 23 | 5 | 10 px |
+| `users/profile` | 21 | 4 | 9 px |
+| … vingt-cinq surfaces plus petites | | | |
+
+Les deux tunnels font **42 % de la dette** et ce sont les écrans où de l'argent et un code de
+livraison sont en jeu. Mais ils demandent **une session connectée et un deal vivant dans un état
+donné** pour être mesurés à l'écran.
+
+> *Une surface qu'on ne peut pas regarder après l'avoir touchée n'est pas un lot, c'est un pari*
+> (D298 1D).
+
+Ce lot prend donc la **fiche publique d'un trajet**, qui s'ouvre sans session (`/fr/trips/<id>`), plus
+**dix petites surfaces** également atteignables.
+
+## Ce que la fiche d'un trajet affichait
+
+Mesuré dans Chrome : **21 textes sous 12 px à 390 px, 26 à 1440**. Et ce ne sont ni des pastilles ni
+des décorations :
+
+```
+11px « Nouveau Voyageur »              10px « Prix au kilo »
+11px « Membre depuis avril 2026 »      10px « Disponible »
+11px « 411,3 kg de CO₂ évités »        10px « Estimation pour un colis de 2 kg »
+11px « Le prix définitif est fixé… »   10px « Familles de colis »
+11px « Colis léger (enveloppe, pas… »
+```
+
+Le **prix**, la **disponibilité**, **ce qu'on peut envoyer** et **à qui on le confie**.
+
+> *La page qu'on lit avant de confier un colis à un inconnu ne se lit pas à 10 px.*
+
+## Mesuré avant et après, avec une garde meilleure
+
+| page | avant | après |
+|---|---|---|
+| fiche de trajet @ 390 | **21** | **1** — la pastille « BETA » |
+| fiche de trajet @ 1440 | **26** | **1** |
+| profil public | 3 | **1** |
+| accueil @ 390 | 16 | **1** |
+| connexion | 2 | **1** |
+
+**Zéro débordement, zéro texte tronqué** sur les quatre pages, aux deux largeurs.
+
+Et la garde de la mesure a changé de nature. D299 utilisait un **seuil** (`feuilles > 40`) ; il a
+rejeté une page de connexion **parfaitement rendue** (9 textes visibles à 390 px). Elle utilise
+maintenant un **témoin** propre à chaque page :
+
+```ts
+temoinVu: f.some((e) => txt(e).includes(mot))   // « Prix au kilo » sur la fiche, etc.
+```
+
+> *Un seuil au hasard rejette une page juste ; un témoin dit si la page est là.*
+
+## Le critère déménage, et c'est le point du lot
+
+Le critère de D299 — *est une pastille ce qui porte un fond, une géométrie fixe ou une classe
+conditionnelle* — avait été écrit **dans une fiche**. Il a servi ici **sans une ligne de
+changement**, sur onze surfaces.
+
+```ts
+// lib/texte/plancher-de-lisibilite.ts
+export function estUnePastille(classes: string): boolean { … }
+export function litterauxSousLePlancher(source: string): { px: number; classes: string }[] { … }
+```
+
+Les **deux** fiches l'importent désormais.
+
+> *Un critère qui ne sert qu'une fois est un jugement déguisé en règle.* Et *deux copies d'un critère
+> finissent par classer deux choses différentes* — c'est D110 appliqué à un outil de classement.
+
+`litterauxSousLePlancher` déménage avec lui parce que **remonter au guillemet ouvrant est la partie
+fragile** : elle n'a plus qu'un domicile.
+
+## L'angle mort du critère est assumé, pas corrigé
+
+Un **indice nu** (« 01 », « 02 » des étapes de l'accueil) n'a ni fond ni géométrie : le critère le
+classe « à lire » et le remonte à 12 px, alors que D289 dit que le plancher ne régit pas un indice
+numéroté.
+
+> C'est **assumé** : *un indice à 12 px ne coûte rien ; une exception de plus coûte une ligne à
+> maintenir, pour toujours.*
+
+## Et ma fiche s'est trompée sur ce qu'elle gardait
+
+Premier jet : *« les surfaces faites restent à zéro »* — **rouge, avec 12 littéraux**. En les listant,
+tous étaient des **pastilles** (`rounded-full` + un fond) : le critère avait bien travaillé, c'est
+mon assertion qui demandait la mauvaise chose.
+
+> *Une surface « faite » n'est pas une surface sans littéral : c'est une surface où il ne reste que
+> des puces.* La fiche demande maintenant exactement cela — et qu'aucune puce ne descende sous **son**
+> plancher.
+
+## Chiffres
+
+| | |
+|---|---|
+| littéraux traités | **105** → 80 textes au plancher, 25 puces gardées (3 remontées à 10 px) |
+| fichiers | **30**, sur **11 surfaces** |
+| le site | **461 → 381**, dans **158 → 138** fichiers |
+| fiches | **+2** → user-ui **1 365 → 1 367** (84 suites) |
+| contre-essais | **7**, tous rouges sur la fiche visée |
+| dette nommée et chiffrée | **196** littéraux dans les deux tunnels (R38.3) |

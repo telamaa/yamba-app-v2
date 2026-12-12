@@ -173,7 +173,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             </div>
             <div className="flex flex-1 items-center py-2">
               {duration && (
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
             {duration}
           </span>
               )}
@@ -248,7 +248,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                         {point.time}
                       </div>
                     ) : showDurationOnPoint ? (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {duration}
                       </div>
                     ) : null}
@@ -307,7 +307,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                   <div className="flex items-center gap-x-4">
                     <div className="w-12 shrink-0 text-right">
                       {showDurationOnConnector && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {duration}
                         </span>
                       )}
@@ -375,12 +375,12 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
                 </span>
               </span>
             ) : (
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 {t("newTripper")}
               </span>
             )}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
             {memberSince && <span>{t("memberSince", { date: memberSince })}</span>}
             {trip.tripper.carrier?.isVerified && (
               <span className="inline-flex items-center gap-1">
@@ -417,7 +417,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
       {co2Saved != null && co2Saved > 0 && (
         <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 dark:bg-green-950/30">
           <Leaf size={11} className="shrink-0 text-green-600 dark:text-green-500" />
-          <span className="text-[11px] text-slate-600 dark:text-slate-400">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             {t("co2.label")}{" "}
             <span className="font-semibold text-green-700 dark:text-green-400">
               {t("co2.saved", { kg: roundToTenth(co2Saved) })}
@@ -439,7 +439,7 @@ export default function ItineraryCard({ trip, isOwner = false, weightKg = null }
             <MessageCircle size={14} />
             {t("chatWith", { firstName: trip.tripper.firstName })}
           </button>
-          <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+          <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
             <Sparkles size={8} />
             {t("comingSoon")}
           </span>

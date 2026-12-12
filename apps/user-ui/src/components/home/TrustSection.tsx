@@ -23,7 +23,7 @@ export default function TrustSection() {
     <section className="bg-white py-14 dark:bg-slate-950 md:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mx-auto mb-10 max-w-xl text-center">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
             {t("label")}
           </span>
           <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-4xl">

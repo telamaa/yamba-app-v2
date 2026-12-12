@@ -168,7 +168,7 @@ export default function FollowSidebar({ user }: Props) {
                 <MessageCircle size={13} />
                 {t("chatWith", { firstName: user.firstName })}
               </button>
-              <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+              <span className="absolute -right-1 -top-1.5 inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 <Sparkles size={8} />
                 {t("comingSoon")}
               </span>
@@ -224,7 +224,7 @@ export default function FollowSidebar({ user }: Props) {
             <Ban size={13} />
             {tBlocage("etatBloque")}
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-red-700/90 dark:text-red-200/80">
+          <p className="mt-1 text-xs leading-relaxed text-red-700/90 dark:text-red-200/80">
             {tBlocage("etatBloqueAide")}
           </p>
         </div>
@@ -240,7 +240,7 @@ export default function FollowSidebar({ user }: Props) {
             <button
               type="button"
               onClick={handleReport}
-              className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             >
               <Flag size={12} />
               {t("reportProfile")}
@@ -250,7 +250,7 @@ export default function FollowSidebar({ user }: Props) {
             <button
               type="button"
               onClick={() => setBlockOpen(true)}
-              className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             >
               <Ban size={12} />
               {tBlocage("bloquer")}
@@ -262,7 +262,7 @@ export default function FollowSidebar({ user }: Props) {
               onClick={() => void handleUnblock()}
               aria-busy={unblocking}
               disabled={unblocking}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-700 transition-colors hover:text-teal-800 disabled:opacity-70 dark:text-teal-400"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 transition-colors hover:text-teal-800 disabled:opacity-70 dark:text-teal-400"
             >
               <Ban size={12} />
               {unblocking ? tBlocage("enCours") : tBlocage("debloquer")}
@@ -334,10 +334,10 @@ function NotifyToggle({
         />
       </button>
       <div className="flex-1">
-        <p className="text-[11px] font-semibold leading-tight text-slate-900 dark:text-white">
+        <p className="text-xs font-semibold leading-tight text-slate-900 dark:text-white">
           {t("notifyNextTrip")}
         </p>
-        <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {t("notifyNextTripHint", { firstName })}
         </p>
       </div>

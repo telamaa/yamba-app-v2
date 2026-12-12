@@ -195,7 +195,7 @@ function InfoRow({ label, value, sub }: { label: string; value: string | React.R
   return (
     <div className="flex items-start justify-between py-2">
       <span className="text-[13px] text-slate-500 dark:text-slate-400">{label}</span>
-      <div className="text-right"><span className="text-[13px] font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-[11px] text-slate-400 dark:text-slate-500">{sub}</div>}</div>
+      <div className="text-right"><span className="text-[13px] font-medium text-slate-900 dark:text-white">{value}</span>{sub && <div className="text-xs text-slate-400 dark:text-slate-500">{sub}</div>}</div>
     </div>
   );
 }
@@ -272,7 +272,7 @@ function LocationRow({
           )}
           {flexLabel && (
             <div
-              className="mt-1.5 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
+              className="mt-1.5 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
               style={{ backgroundColor: "rgba(15,118,110,0.1)", color: TEAL }}
             >
               {flexLabel}
@@ -525,7 +525,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
                       <PackagePlus size={12} className="text-mango" />
-                      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      <span className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         {t("detail.pickup")}
                       </span>
                     </div>
@@ -541,7 +541,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
                       <PackageCheck size={12} className="text-mango" />
-                      <span className="text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                      <span className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
                         {t("detail.delivery")}
                       </span>
                     </div>
@@ -646,7 +646,7 @@ export default function TripDetails({ tripId }: { tripId: string }) {
               <InfoRow label={t("detail.createdAt")} value={formatTripDate(trip.createdAt?.slice(0, 10), locale)} />
               {trip.publishedAt && <InfoRow label={t("detail.publishedAt")} value={formatTripDate(trip.publishedAt.slice(0, 10), locale)} />}
               {trip.cancelledAt && <InfoRow label={t("detail.cancelledAt")} value={formatTripDate(trip.cancelledAt.slice(0, 10), locale)} />}
-              <InfoRow label="ID" value={<span className="font-mono text-[11px] text-slate-400">{tripId.slice(-8)}</span>} />
+              <InfoRow label="ID" value={<span className="font-mono text-xs text-slate-400">{tripId.slice(-8)}</span>} />
             </div>
           </div>
         </div>

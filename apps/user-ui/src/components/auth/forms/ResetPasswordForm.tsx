@@ -262,7 +262,7 @@ export default function ResetPasswordForm({ heroVisual }: Props) {
                 et elle dit POUR QUEL compte on change le mot de passe. */}
             {resetEmail && (
               <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/40">
-                <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <p className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("forAccount")}
                 </p>
                 <p className="mt-0.5 break-all font-mono text-sm text-slate-900 dark:text-white">

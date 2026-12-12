@@ -223,7 +223,7 @@ function TripRow({
           <StatusBadge status={trip.status} needsOnboarding={needsOnboarding} />
           {demands > 0 && (
             <span
-              className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              className="rounded-full px-2 py-0.5 text-xs font-medium"
               style={{ background: "rgba(255,153,0,0.10)", color: MANGO.repos }}
             >
               {t("list.demands", { count: demands })}
@@ -590,10 +590,10 @@ export default function MyTripsList() {
   const groupHead = (dotClass: string, label: string, count: number) => (
     <div className="mb-2 mt-7 flex items-center gap-2 px-0.5 first:mt-0">
       <span className={"h-1.5 w-1.5 rounded-full " + dotClass} />
-      <h2 className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <h2 className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {label}
       </h2>
-      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+      <span className="text-xs text-slate-500 dark:text-slate-400">
         · {count}
       </span>
     </div>

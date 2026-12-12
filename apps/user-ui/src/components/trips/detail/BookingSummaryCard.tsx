@@ -72,7 +72,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
     >
       {/* Prix */}
       <div className="px-5 pt-5 pb-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {perKgCents ? t("booking.perKg") : t("booking.startingFrom")}
         </div>
         <div className="mt-1 text-2xl font-black tabular-nums leading-none text-slate-900 dark:text-white">
@@ -81,7 +81,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
             <span className="text-base font-semibold text-slate-500 dark:text-slate-400">/kg</span>
           )}
         </div>
-        <div className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
           {perKgCents
             ? typeof trip.remainingKg === "number"
               ? t("booking.perKgHint", { kg: trip.remainingKg })
@@ -89,7 +89,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
             : t("booking.priceHint")}
         </div>
         {perKgCents && (
-          <div className="mt-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+          <div className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
             {t("booking.example", {
               kg: weightKg ?? 2,
               price: formatPrice(estimateShipperTotalCents(perKgCents, weightKg ?? 2).totalCents, trip.currencyCode, locale),
@@ -128,7 +128,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
               <Ban size={13} />
               {tBlocage("etatBloque")}
             </p>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-red-700/90 dark:text-red-200/80">
+            <p className="mt-1 text-xs leading-relaxed text-red-700/90 dark:text-red-200/80">
               {tBlocage("reservationRetiree")}
             </p>
             {trip.tripper.publicSlug && (
@@ -145,18 +145,18 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
 
       {/* Trust strip */}
       <div className="space-y-2 border-t border-slate-100 px-5 py-3 dark:border-slate-800">
-        <div className="flex items-start gap-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+        <div className="flex items-start gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
           <Lock size={11} className="mt-0.5 shrink-0 text-slate-400" />
           <span>
             {t("booking.trust.noCharge", { firstName: trip.tripper.firstName })}
           </span>
         </div>
-        <div className="flex items-start gap-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+        <div className="flex items-start gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
           <Shield size={11} className="mt-0.5 shrink-0 text-slate-400" />
           <span>{t("booking.trust.protection")}</span>
         </div>
         {co2Saved != null && co2Saved > 0 && (
-          <div className="flex items-start gap-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+          <div className="flex items-start gap-2 text-xs leading-snug text-slate-600 dark:text-slate-400">
             <Leaf
               size={11}
               className="mt-0.5 shrink-0 text-green-600 dark:text-green-500"

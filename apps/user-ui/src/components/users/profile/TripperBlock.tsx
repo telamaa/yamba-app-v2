@@ -209,7 +209,7 @@ function TripPreviewCard({ trip }: { trip: PublicTripPreview }) {
           <p className="truncate text-sm font-semibold">
             {trip.originCity} → {trip.destinationCity}
           </p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {trip.departureAt && formatShortTripDate(trip.departureAt, locale)}
           </p>
         </div>
@@ -240,7 +240,7 @@ function ReviewCard({ review }: { review: PublicReview }) {
           <p className="text-xs font-semibold text-slate-900 dark:text-white">
             {review.author.firstName} {review.author.lastInitial}.
           </p>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {formatRelativeDate(review.createdAt, locale)}
           </p>
         </div>
@@ -304,7 +304,7 @@ function ReportReviewLink({ reviewId }: { reviewId: string }) {
   return (
     <a
       href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-      className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
+      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300"
     >
       <Flag size={10} aria-hidden="true" />
       {t("report")}
@@ -327,7 +327,7 @@ function ReputationFacts({ reputation }: { reputation: PublicReputation }) {
         })}
       </p>
       {nextKey && (
-        <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{t(`carrier.${nextKey}`)}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(`carrier.${nextKey}`)}</p>
       )}
     </div>
   );

@@ -120,7 +120,7 @@ export default function PasswordStrengthIndicator({
           );
         })}
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-[10px]">
+      <div className="mt-1.5 flex items-center justify-between text-xs">
         <span className="text-slate-500 dark:text-slate-400">{copy.level}</span>
         <span className="font-semibold text-slate-700 dark:text-slate-300">{levelLabel}</span>
       </div>
