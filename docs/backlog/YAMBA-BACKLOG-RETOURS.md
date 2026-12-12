@@ -2780,6 +2780,24 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 - R39.5 **LES 16 OCCURRENCES SÉMANTIQUES** (ambre ×11, émeraude ×3, vert ×3 — dont les étoiles de
   notation) : leur domicile est `ton-du-statut.ts`, leur teinte est un arbitrage de design.
+> **ET C'ÉTAIT FAUX : L'ARBITRAGE ÉTAIT DÉJÀ RENDU** (D309). `ton-du-statut.ts` existe **sur le
+> téléphone** (D133), ses valeurs sont **miroitées des tables du SITE**, et une fiche compare déjà
+> les deux fronts. La règle y est écrite : **l'encre d'un statut est le -700/-800 de sa famille**, le
+> -400/-500 étant une couleur d'**aplat**. Mesuré : amber-700 rend **5,0** sur blanc et **4,8** sur
+> `amber-50` ; amber-500 rend **2,1** et **2,1**.
+>
+> **LES 16, CLASSÉES** : 6 icônes, 7 textes, **3 étoiles de notation**.
+>
+> **ET LES TROIS ÉTOILES SONT UNE INCOHÉRENCE AVANT D'ÊTRE UN CONTRASTE** : la charte porte
+> `NOTATION.etoile = '#BA7517'` (D213, « un concept à elle »), **quatre** endroits l'emploient déjà,
+> et ces trois-là écrivent `text-amber-500` — **2,1 sur `amber-50`**, sous le seuil même d'un
+> graphique. *Le défaut n'est pas qu'on ait mal choisi une couleur : c'est qu'on n'ait pas employé
+> celle qui existe.*
+>
+> **ET LE TON NEUTRE ÉCHOUE SUR LES DEUX FRONTS** — `bg-slate-100 text-slate-500` = **4,34**, dans
+> `ShipmentRow` (site) **et** dans `TONS.neutre` (téléphone) : le jumeau que D308 a laissé derrière
+> lui. Les quatre autres tons passent (6,84 à 7,29). *Derrière une fiche qui compare les deux tables,
+> une copie se corrige des deux côtés ou pas du tout.*
 
 ## R19 — Audit et correction des e-mails transactionnels
 
