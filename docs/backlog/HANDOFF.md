@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (39)** — **tout est fusionné jusqu'à #661** (`595b8a23`,
-D248 → **D306** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R39.2, **D307** — le mangue
+D248 → **D306** + **A228**). **UNE PR attend ta fusion** : **#662** (R39.2, **D307** — le mangue
 est un aplat, pas une encre).
 
 > **R39.2 : LE MOT LE PLUS IMPORTANT DE L'ÉCRAN ÉTAIT LE MOINS LISIBLE.** `#FF9900` rend **2,14:1**

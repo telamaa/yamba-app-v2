@@ -20246,7 +20246,7 @@ exactement la teinte qu'ils avaient (l'échange met l'ancienne base du côté so
 
 # R39.2 / D307 — Le mangue se voit, parce qu'il devient une encre quand il porte un texte
 
-> PR **#à venir** · 12/12/2026 · registre **D307**
+> PR **#662** · 12/12/2026 · registre **D307**
 
 ## Le besoin
 

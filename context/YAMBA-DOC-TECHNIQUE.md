@@ -49298,7 +49298,7 @@ Et les **16 occurrences sémantiques** (ambre, émeraude, vert) restent nommées
 
 # R39.2 / D307 — Le mangue est un aplat, pas une encre
 
-> PR **#à venir** · branche `fix/r39-2-le-mangue-n-est-pas-une-encre` · 12/12/2026
+> PR **#662** · branche `fix/r39-2-le-mangue-n-est-pas-une-encre` · 12/12/2026
 > Registre : **D307** (gravée après l'arbitrage de l'utilisateur et AVANT le code, `7c19231e`).
 
 ## Le relevé : 93 occurrences, et deux natures

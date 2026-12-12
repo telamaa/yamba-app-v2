@@ -2696,7 +2696,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > `on-light` **n'est pas un jeton déclaré** — Tailwind ne génère aucune règle et ces textes héritent.
 > *Une classe qui n'existe pas ne peint rien, et rien ressemble à un choix.*
 >
-> **FAIT (PR #à venir)** — **42 textes** passés à l'encre en classe, **23** sortis d'un `style` en
+> **FAIT (PR #662)** — **42 textes** passés à l'encre en classe, **23** sortis d'un `style` en
 > ligne, **27 icônes** au jeton des graphiques, **4 alias d'en-tête** rattrapés (dont « BETA » et les
 > deux CTA « Partager un trajet »), **2 classes fantômes** corrigées, **5 imports** devenus inutiles
 > retirés. **Mangue-encre restant : 0.**
