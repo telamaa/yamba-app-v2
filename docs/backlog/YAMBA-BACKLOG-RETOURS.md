@@ -1306,7 +1306,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
   change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
 
-- R30.6 🔵 **REMBOURSÉE EN PARTIE, ET LA PARTIE EST NOMMÉE (D297)** — la dette comptée le 11/12
+- R30.6 🔵 **REMBOURSÉE EN PARTIE, ET LA PARTIE EST NOMMÉE (D297, #652)** — la dette comptée le 11/12
   disait « **dix-huit fichiers, vingt-six accès** ». **Le chiffre tient, et il cachait quatre
   familles.** *Une conversion partielle installerait deux conventions au lieu d'une — mais
   convertir dix-huit choses qui n'en sont pas une seule installerait dix-huit occasions de se
