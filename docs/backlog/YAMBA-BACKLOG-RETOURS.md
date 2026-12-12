@@ -1506,7 +1506,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | R32.1 | archiver un trajet | **pas un manque fonctionnel** — mais une déclaration à aligner |
 | R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
 | R32.3 | retirer un billet déposé | 🔵 **LIVRÉ (D292, #646)** — un droit, pas un confort |
-| R32.4 | dupliquer un trajet | 🔵 **LIVRÉ (D294)** — et « dupliquer » du site perd **22 champs** |
+| R32.4 | dupliquer un trajet | 🔵 **LIVRÉ (D294, #648)** — et « dupliquer » du site perd **22 champs** |
 | R32.5 | mode maintenance | 🔵 **LIVRÉ (D293, #647)** — manque réel, FORME redessinée : réagir, pas sonder |
 | R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
 | R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
@@ -1588,7 +1588,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > *Le bon écran n'est pas celui qui a la donnée la plus fraîche, c'est celui qui a déjà la
 > grammaire du geste.*
 
-- R32.4 🔵 **LIVRÉ (D294) — MANQUE RÉEL, ET LA FORME DU SITE EST PIRE QUE JE NE LE CROYAIS —
+- R32.4 🔵 **LIVRÉ (D294, #648) — MANQUE RÉEL, ET LA FORME DU SITE EST PIRE QUE JE NE LE CROYAIS —
   republier plutôt que dupliquer.** Le site fait « relire le trajet, puis recréer » (`useDuplicateTrip`), et la machine
   à états le garde disponible même sur un trajet archivé : c'est **le geste du Voyageur régulier**.
   Mais *copier le WIDGET de l'autre front est la mauvaise façon d'obtenir la parité* (D101) :

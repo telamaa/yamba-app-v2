@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (25)** — **tout est fusionné jusqu'à #647** (`cd3747fe`,
-D248 → **D293**). **UNE PR attend ta fusion** : **R32.4** (D294 — republier un trajet), et c'est le
+D248 → **D293**). **UNE PR attend ta fusion** : **#648** (R32.4, D294 — republier un trajet), et c'est le
 **DERNIER manque de parité de l'audit R32**.
 
 > **R32.4 : LE GESTE DU SITE PERD LA MOITIÉ DU TRAJET, ET C'EST MESURÉ SUR UN VRAI TRAJET.**
@@ -90,8 +90,7 @@ D248 → **D293**). **UNE PR attend ta fusion** : **R32.4** (D294 — republier 
 >   **livré** (D292, #646) ;
 > - 🔵 **le mode maintenance** — en **réagissant** au refus 503 `MAINTENANCE` et non en sondant :
 >   **livré** (D293, #647) ;
-> - 🔵 **republier un trajet** — et « dupliquer » perd **22 champs sur 52** : **livré** (D294, PR
->   ouverte). **L'audit R32 est donc clos.**
+> - 🔵 **republier un trajet** — et « dupliquer » perd **22 champs sur 52** : **livré** (D294, #648). **L'audit R32 est donc clos.**
 >
 > Et trois sont tombés : **archiver** (geste irréversible pour ranger une liste déjà rangée — reste
 > une déclaration à aligner), **repasser en brouillon** (le site rembobine l'assistant là où la
@@ -150,12 +149,12 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 | | |
 |---|---|
 | `dev` | **cd3747fe** — D248 → **D293** (#647) |
-| PR ouvertes | **1** : **R32.4** (D294 — republier un trajet, le dernier manque de parité) |
+| PR ouvertes | **1** : **#648** (R32.4, D294 — republier un trajet, le dernier manque de parité) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
-| **R32 : LES TROIS manques sont LIVRÉS** | **R32.3** (D292, #646), **R32.5** (D293, #647) et **R32.4** (D294, PR ouverte). Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
+| **R32 : LES TROIS manques sont LIVRÉS** | **R32.3** (D292, #646), **R32.5** (D293, #647) et **R32.4** (D294, #648). Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
 | **DÉCISION attendue : l'accueil** | **les deux pages sont EN LIGNE sur `dev`** (`/` et `/accueil-v2`). Les six défauts de `/` restent 🟡 tant qu'elle y est : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* La décision emporte la suppression de la perdante — dette **R33.9**, remboursement écrit d'avance |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |
