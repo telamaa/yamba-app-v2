@@ -62,6 +62,67 @@ export function tailleInterditeMemePourUnePastille(px: number): boolean {
  * **même** lecture : *deux balayages d'une même règle finissent par compter deux
  * choses différentes.*
  */
+/**
+ * **LA FORME D'UNE PUCE — et c'est le critère de D299, qui entre ici (R38, D301).**
+ *
+ * D289 distingue le texte qu'on LIT de la pastille qui ne porte pas de phrase.
+ * Appliquer cette distinction au jugement, littéral par littéral, ce sont autant
+ * d'occasions de se tromper ; elle se lit donc **dans la forme CSS** :
+ *
+ *   · un **fond** (`bg-…`) ;
+ *   · une **géométrie fixe** (`h-[18px]`, `min-w-[…]`) — la forme d'un badge ;
+ *   · une classe **conditionnelle** (`${…}`), dont le fond change avec l'état.
+ *
+ * Il a été écrit pour la page de recherche et a servi tel quel pour la fiche de
+ * trajet et dix autres surfaces : *un critère qui ne sert qu'une fois est un
+ * jugement déguisé en règle.* Il vit donc **au même endroit que le plancher**, et
+ * ses deux fiches l'importent au lieu de le recopier — *deux copies d'un critère
+ * finissent par classer deux choses différentes.*
+ *
+ * ── SES ANGLES MORTS, NOMMÉS ────────────────────────────────────────────────
+ * Un **indice nu** (« +2 », « 01 ») n'a ni fond ni géométrie : le critère le
+ * classe « à lire » et le remonte à 12 px. C'est **assumé** — *un indice à 12 px
+ * ne coûte rien ; une exception de plus coûte une ligne à maintenir, pour
+ * toujours.*
+ */
+export function estUnePastille(classes: string): boolean {
+  return (
+    /\bbg-/.test(classes) ||
+    classes.includes("h-[18px]") ||
+    classes.includes("min-w-[") ||
+    classes.includes("${")
+  );
+}
+
+/**
+ * **Les littéraux sous le plancher d'un source, AVEC leur liste de classes.**
+ *
+ * Exportée pour que les fiches puissent classer sans recopier le découpage :
+ * remonter au guillemet ouvrant est la partie fragile, et elle n'a qu'un
+ * domicile.
+ */
+export function litterauxSousLePlancher(
+  source: string
+): { px: number; classes: string }[] {
+  const trouves: { px: number; classes: string }[] = [];
+  for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
+    const px = Number(m[1]);
+    if (!tailleInterdite(px)) continue;
+    const i = m.index ?? 0;
+    const deb = Math.max(
+      source.lastIndexOf('"', i),
+      source.lastIndexOf("`", i),
+      source.lastIndexOf("'", i)
+    );
+    const apres = i + m[0].length;
+    const fins = [source.indexOf('"', apres), source.indexOf("`", apres), source.indexOf("'", apres)]
+      .filter((x) => x > 0);
+    const fin = fins.length > 0 ? Math.min(...fins) : apres;
+    trouves.push({ px, classes: source.slice(deb + 1, fin).replace(/\s+/g, " ").trim() });
+  }
+  return trouves;
+}
+
 export function taillesSousLePlancher(source: string): number[] {
   return [...source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)]
     .map((m) => Number(m[1]))

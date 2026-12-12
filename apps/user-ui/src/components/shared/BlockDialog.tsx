@@ -148,7 +148,7 @@ export default function BlockDialog({
 function Moitie({ titre, children }: { titre: string; children: React.ReactNode }) {
   return (
     <div className="mt-3">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titre}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titre}</p>
       <ul className="mt-1.5 space-y-1.5 text-[12.5px] leading-relaxed text-slate-700 dark:text-slate-300">
         {children}
       </ul>

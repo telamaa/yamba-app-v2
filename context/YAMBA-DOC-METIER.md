@@ -19923,3 +19923,44 @@ Le rendre possible demanderait un champ servi en lecture — un lot de serveur, 
 | 2 | rester sur l'écran | passé la date annoncée, le bouton **redevient actif** sans recharger |
 | 3 | un export qui aboutit | l'attente disparaît |
 | 4 | comparer avec le téléphone | **même comportement** : pas de « réessayer » pendant l'attente |
+
+# D301 — La page d'un trajet se lit (R38) — 12/12/2026
+
+## Le besoin
+
+La page publique d'un trajet est celle qu'on lit **avant de confier un colis à un inconnu**. On y
+lisait à **10 et 11 px** : le prix au kilo, la disponibilité, l'estimation pour un colis de 2 kg, la
+mention « le prix définitif est fixé à la réservation », les familles de colis acceptées, et depuis
+quand le Voyageur est membre.
+
+## Les règles
+
+- **RG-R38-1** — Sur la page d'un trajet, **tout ce qui sert à décider** se lit au plancher du site :
+  le prix, la disponibilité, les conditions, ce qu'on peut envoyer, qui est le Voyageur.
+- **RG-R38-2** — La dette des textes trop petits se rembourse **surface par surface**, et une surface
+  ne se touche que si l'on peut la **regarder avant et après**.
+- **RG-R38-3** — Une surface « faite » n'est pas une surface sans petit texte : c'est une surface où
+  il ne reste que des **pastilles**, et aucune sous leur propre plancher.
+
+## Ce qui ne change pas
+
+- ce que la page montre, et dans quel ordre ;
+- les pastilles d'état (« Nouveau », « Vérifié », les étiquettes colorées) ;
+- **aucune règle métier, aucun contrat, aucun parcours.**
+
+## Dette nommée
+
+**Les deux tunnels d'une réservation** — côté Voyageur (101 textes, 42 écrans) et côté Expéditeur
+(95 textes, 36 écrans) — portent **196** des 381 textes restants. Ce sont les écrans où de l'argent
+et un code de livraison sont en jeu, et ils demandent **une session et une réservation vivante dans
+chaque état** pour être regardés : c'est un lot de recette autant qu'un lot de code.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | ouvrir une page de trajet **sur téléphone** | prix au kilo, disponibilité, estimation et familles de colis se **lisent** |
+| 2 | la carte du Voyageur | « Nouveau Voyageur », « Membre depuis… », le CO₂ évité se lisent |
+| 3 | les pastilles colorées | **inchangées** : ce ne sont pas des phrases |
+| 4 | accueil, profil public, connexion, à 390 et 1440 px | **un seul** texte sous 12 px, et c'est « BETA » |
+| 5 | les quatre pages | **aucun débordement, aucun texte coupé** |

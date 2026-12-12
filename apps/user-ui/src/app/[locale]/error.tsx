@@ -94,7 +94,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
         <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider text-slate-500">{t("referenceLabel")}</div>
+              <div className="text-xs uppercase tracking-wider text-slate-500">{t("referenceLabel")}</div>
               <code className="text-[13px] font-semibold text-slate-800 dark:text-slate-200">{reference}</code>
             </div>
             <button type="button" onClick={copy} aria-label={t("referenceLabel")} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[12px] dark:border-slate-700 dark:bg-slate-950">
@@ -102,7 +102,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
               {copied ? t("copied") : t("referenceLabel")}
             </button>
           </div>
-          <p className="mt-1 text-[11.5px] text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {t("referenceHelp")}{" "}
             <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Incident ${reference}`)}`} className="underline underline-offset-2">
               {t("support")}

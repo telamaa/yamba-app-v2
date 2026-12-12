@@ -2370,6 +2370,47 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   (`expect(feuilles).toBeGreaterThan(40)`), pas le typecheck. *Un zéro est le plus beau des chiffres
   et le plus facile à obtenir par accident.*
 
+## R38 — Les textes sous le plancher, surface par surface (12/12/2026, #656)
+
+> **Demande** : *« enchaîne sur les textes sous le plancher »* — les **461** littéraux comptés par
+> D298, dans 158 fichiers. *Une dette de 461 ne se rembourse pas en un lot : elle se rembourse par
+> SURFACE, et chaque surface se mesure.*
+
+- R38.1 ✅ **LA FICHE PUBLIQUE D'UN TRAJET, c'est-à-dire l'écran où l'Expéditeur DÉCIDE.** Mesuré
+  dans Chrome : **21 textes sous 12 px à 390 px, 26 à 1440**, et ce ne sont pas des décorations —
+  « Prix au kilo », « Disponible », « Estimation pour un colis de 2 kg », « Le prix définitif est
+  fixé à la réservation », « Familles de colis », « Membre depuis avril 2026 », « 411,3 kg de CO₂
+  évités », « Nouveau Voyageur ». *C'est la page qu'on lit avant de confier un colis à un inconnu.*
+> **LE CHOIX DE LA SURFACE EST MESURÉ, PAS PRÉFÉRÉ.** Les 461 littéraux par surface :
+>
+> | surface | littéraux | fichiers | plus petit |
+> |---|---|---|---|
+> | `carrier/deal` (le tunnel du Voyageur) | **101** | 42 | 9 px |
+> | `booking/booking-tracker` (le tunnel de l'Expéditeur) | **95** | 36 | 10 px |
+> | `trips/create` | 49 | 11 | 10 px |
+> | **`trips/detail`** (la fiche publique) | **42** | **9** | **9 px** |
+> | `booking` | 23 | 5 | 10 px |
+> | `users/profile` | 21 | 4 | 9 px |
+> | … et vingt-cinq surfaces plus petites | | | |
+>
+> **Les deux tunnels font 42 % de la dette à eux seuls** — et ce sont les écrans où de l'argent et
+> un code de livraison sont en jeu. Mais ils demandent **une session connectée et un deal vivant
+> dans un état donné** pour être mesurés à l'écran : *une surface qu'on ne peut pas regarder après
+> l'avoir touchée n'est pas un lot, c'est un pari* (D298). Ils sont donc nommés, comptés, et pris
+> ensuite.
+>
+> **La fiche de trajet, elle, s'ouvre sans session** (`/fr/trips/<id>`) : on peut la mesurer avant
+> et après, ce qui est la condition pour y toucher.
+
+- R38.2 ✅ **ET LES PETITES SURFACES ATTEIGNABLES SUIVENT DANS LE MÊME LOT** — accueil, formulaires
+  d'authentification, profil public, routes sauvegardées, abonnements, pages d'erreur, liste de mes
+  trajets : **~60 littéraux** de plus, tous sur des écrans qu'on peut ouvrir et mesurer. *Une
+  surface bornée qu'on peut regarder se rembourse le jour où on la compte.*
+
+- R38.3 ⛔ **DETTE, NOMMÉE ET CHIFFRÉE : LES DEUX TUNNELS (196 littéraux, 78 fichiers).** Ils se
+  prennent avec une session de recette et un deal dans chaque état — c'est un lot de recette autant
+  qu'un lot de code.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,

@@ -251,7 +251,7 @@ export default function CreateSavedRouteModal({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-3">
               {/* DÉPART */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   Départ
                 </label>
@@ -289,7 +289,7 @@ export default function CreateSavedRouteModal({
 
               {/* ARRIVÉE */}
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                   Arrivée
                 </label>
@@ -428,7 +428,7 @@ function PresetButton({ active, onClick, label, recommended }: {
     >
       {label}
       {recommended && (
-        <span className="absolute -right-1 -top-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
+        <span className="absolute -right-1 -top-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
           ★
         </span>
       )}

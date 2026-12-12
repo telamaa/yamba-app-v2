@@ -130,7 +130,7 @@ export default function SavedRouteCard({ savedRoute, onRetirerAction }: Props) {
       </div>
 
       {/* Statut expiration */}
-      <p className="mb-4 text-[11px] text-slate-500 dark:text-slate-400">
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
         {formatExpiresIn(savedRoute.expiresAt, locale)}
       </p>
 

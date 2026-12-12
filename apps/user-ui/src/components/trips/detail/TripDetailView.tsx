@@ -231,7 +231,7 @@ function OwnerCard({ tripId, compact }: { tripId: string; compact?: boolean }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-mango/30 bg-white p-5 shadow-[0_4px_24px_-4px_rgba(0,0,0,0.06)] dark:border-mango/25 dark:bg-slate-950">
       <div className="text-[13px] font-semibold text-slate-900 dark:text-white">{t("owner.title")}</div>
-      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{t("owner.subtitle")}</p>
+      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("owner.subtitle")}</p>
       <button
         type="button"
         onClick={edit}

@@ -62,7 +62,7 @@ function LocationItem({
           )}
           {flexLabel && (
             <div
-              className="mt-1.5 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
+              className="mt-1.5 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
               style={{ backgroundColor: "rgba(15,118,110,0.1)", color: TEAL }}
             >
               {flexLabel}
@@ -104,7 +104,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
           <div>
             <div className="mb-2 flex items-center gap-1.5">
               <PackagePlus size={12} style={{ color: MANGO.repos }} />
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {isFr ? "Remise" : "Pickup"}
               </span>
             </div>
@@ -120,7 +120,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
           <div>
             <div className="mb-2 flex items-center gap-1.5">
               <PackageCheck size={12} style={{ color: MANGO.repos }} />
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {isFr ? "Livraison" : "Delivery"}
               </span>
             </div>

@@ -9,7 +9,7 @@
  * ── LES TROIS CHOSES TENUES ICI ─────────────────────────────────────────────
  *   ① la **règle** : un plancher à 12 px, un plancher des pastilles à 10 ;
  *   ② le **chrome partagé** est AU plancher — il est sur toutes les pages ;
- *   ③ les **461 littéraux restants** sont comptés **fichier par fichier**, avec
+ *   ③ les **381 littéraux restants** sont comptés **fichier par fichier**, avec
  *      une règle ASYMÉTRIQUE : aucun fichier ne peut en gagner, aucun fichier
  *      nouveau ne peut apparaître. *Une carte qui ne peut que décroître
  *      rembourse ; une liste plate se contente de constater.*
@@ -19,6 +19,8 @@ import { join, resolve } from "node:path";
 
 import {
   CLASSE_DU_PLANCHER,
+  estUnePastille,
+  litterauxSousLePlancher,
   PLANCHER_DES_PASTILLES_PX,
   PLANCHER_DE_TEXTE_PX,
   tailleInterdite,
@@ -138,8 +140,9 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
 /**
  * **CE QUE LE SITE PORTE ENCORE, AU 12/12/2026 — et la règle est ASYMÉTRIQUE.**
  *
- * Mesuré : **461 littéraux `text-[Npx]` sous 12 px dans 158 fichiers** (513 dans
- * 170 avant R33.8, 490 après le chrome, 461 après la recherche — *elle ne fait que décroître*). On ne les convertit pas ici : 160 fichiers,
+ * Mesuré : **381 littéraux `text-[Npx]` sous 12 px dans 138 fichiers** (513 dans
+ * 170 avant R33.8, 490 après le chrome, 461 après la recherche, 381 après
+ * la fiche de trajet et les petites surfaces — *elle ne fait que décroître*). On ne les convertit pas ici : 160 fichiers,
  * aucun rendu possible dans ce harnais, une recette manuelle — *une conversion
  * de 490 littéraux qu'aucun contrôle ne peut voir à l'écran serait un pari, pas
  * un lot.*
@@ -149,17 +152,18 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
  *   · un fichier NOUVEAU → ROUGE ;
  *   · un fichier qui en perd → la carte est à mettre à jour, et la fiche le dit.
  *
- * **La page de recherche est faite** (R37, D299) : elle est passée de 32 littéraux
- * dans ses deux cartes à **14**, tous des pastilles ou des indices. Mesuré dans
- * Chrome : **40 → 6** textes sous 12 px à 390 px, et les six sont des pastilles.
+ * **Trois surfaces sont faites** : le chrome partagé (R33.8), la page de recherche
+ * (R37) et la **fiche publique d'un trajet** plus onze petites surfaces (R38).
+ * Mesuré dans Chrome : la fiche de trajet passe de **21 à 1** texte sous 12 px à
+ * 390 px, et ce qui reste est la pastille « BETA » nommée.
+ *
+ * **CE QUI RESTE EST CONCENTRÉ** : les deux tunnels d'un deal — `carrier/deal`
+ * (101 littéraux, 42 fichiers) et `booking/booking-tracker` (95, 36) — font
+ * **42 %** de la dette d'origine. Ils demandent une session connectée et un deal
+ * vivant dans chaque état pour être mesurés à l'écran : dette **R38.3**.
  */
 const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
-  "app/[locale]/error.tsx": 2,
-  "app/[locale]/track/[token]/TrackingClient.tsx": 1,
-  "components/auth/forms/LoginForm.tsx": 1,
-  "components/auth/forms/RegisterForm.tsx": 1,
-  "components/auth/forms/ResetPasswordForm.tsx": 1,
-  "components/auth/shared/PasswordStrengthIndicator.tsx": 2,
+  "components/auth/shared/PasswordStrengthIndicator.tsx": 1,
   "components/booking/BookingBottomSheet.tsx": 7,
   "components/booking/BookingFormUi.tsx": 7,
   "components/booking/BookingHeader.tsx": 1,
@@ -267,25 +271,19 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/dashboard/trips/TripDealsSection.tsx": 1,
   "components/dashboard/trips/TripsClient.tsx": 2,
   "components/favorites/FavoriteTripsList.tsx": 1,
-  "components/following/FollowedTripperCard.tsx": 5,
-  "components/home/CorridorsSection.tsx": 2,
-  "components/home/FinalCtaSection.tsx": 2,
-  "components/home/HowItWorksSection.tsx": 2,
-  "components/home/TrustSection.tsx": 1,
+  "components/following/FollowedTripperCard.tsx": 1,
   "components/layout/header/HeaderLogo.tsx": 1,
   "components/rating/RatingBlocks.tsx": 6,
   "components/rating/RatingComment.tsx": 6,
   "components/rating/RatingCriteria.tsx": 4,
   "components/rating/RatingMobile.tsx": 1,
   "components/rating/RatingStatusCard.tsx": 1,
-  "components/saved-routes/CreateSavedRouteModal.tsx": 3,
-  "components/saved-routes/SavedRouteCard.tsx": 4,
+  "components/saved-routes/CreateSavedRouteModal.tsx": 1,
+  "components/saved-routes/SavedRouteCard.tsx": 3,
   "components/search/TransportModeTabs.tsx": 1,
   "components/search/TripResultCard.tsx": 9,
   "components/search/TripResultCardMobile.tsx": 5,
-  "components/shared/BlockDialog.tsx": 1,
-  "components/shared/StatusStepper.tsx": 5,
-  "components/shared/mediation/MediationDecisionCard.tsx": 3,
+  "components/shared/StatusStepper.tsx": 3,
   "components/trips/create/AdresseDuLieu.tsx": 3,
   "components/trips/create/CreateTripMobile.tsx": 1,
   "components/trips/create/DocumentUpload.tsx": 5,
@@ -297,26 +295,17 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/trips/create/TripPublicPreview.tsx": 8,
   "components/trips/create/steps/StepConditions.tsx": 1,
   "components/trips/create/steps/StepReview.tsx": 6,
-  "components/trips/detail/BookingMobileBar.tsx": 1,
-  "components/trips/detail/BookingSummaryCard.tsx": 7,
-  "components/trips/detail/CategoriesCard.tsx": 1,
-  "components/trips/detail/ConditionsCard.tsx": 2,
-  "components/trips/detail/ItineraryCard.tsx": 10,
-  "components/trips/detail/LocationsCard.tsx": 3,
-  "components/trips/detail/OfferCard.tsx": 9,
-  "components/trips/detail/TripDetailView.tsx": 4,
-  "components/trips/detail/TripDetails.tsx": 5,
-  "components/trips/list/MyTripsList.tsx": 3,
-  "components/trips/list/MyTripsShared.tsx": 2,
-  "components/users/profile/FollowSidebar.tsx": 7,
-  "components/users/profile/ShipperBlock.tsx": 5,
-  "components/users/profile/TripperBlock.tsx": 6,
+  "components/trips/detail/ItineraryCard.tsx": 4,
+  "components/trips/detail/TripDetailView.tsx": 3,
+  "components/users/profile/FollowSidebar.tsx": 1,
+  "components/users/profile/ShipperBlock.tsx": 2,
+  "components/users/profile/TripperBlock.tsx": 2,
   "components/users/profile/UserHero.tsx": 3,
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 461;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 158;
+const TOTAL_AU_12_12 = 381;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 138;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   function mesuree(): Record<string, number> {
@@ -374,31 +363,82 @@ describe("la dette des petits textes ne peut que décroître", () => {
     expect(recherche).toEqual(RESTANT);
     // Et chacun de ces restants porte la forme d'une puce, ou est l'indice de
     // débordement nommé par D299 1C.
+    // R38 / D301 — le critère est IMPORTÉ, plus recopié ici : *deux copies d'un
+    // critère finissent par classer deux choses différentes.*
     for (const fichier of Object.keys(RESTANT)) {
-      const source = lire(fichier);
-      for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
-        if (Number(m[1]) >= 12) continue;
-        const deb = Math.max(
-          source.lastIndexOf('"', m.index),
-          source.lastIndexOf("`", m.index),
-          source.lastIndexOf("'", m.index)
-        );
-        const classes = source.slice(deb + 1, source.indexOf('"', m.index! + m[0].length) + 1);
-        const estUnePuce =
-          /\bbg-/.test(classes) ||
-          classes.includes("h-[18px]") ||
-          classes.includes("min-w-[") ||
-          classes.includes("${") ||
-          classes.includes("px-1 text-[10px] font-semibold"); // l'indice « +2 »
-        expect({ fichier, classes: classes.slice(0, 70), estUnePuce }).toEqual({
+      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+        const puce =
+          estUnePastille(classes) ||
+          classes.includes("px-1 text-[10px] font-semibold"); // l'indice « +2 », D299 1C
+        expect({ fichier, classes: classes.slice(0, 70), puce }).toEqual({
           fichier,
           classes: classes.slice(0, 70),
-          estUnePuce: true,
+          puce: true,
         });
-        // Et une puce ne descend jamais sous SON plancher.
-        expect(Number(m[1])).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+        expect(px).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
       }
     }
+  });
+
+  /**
+   * **R38 / D301 — LES SURFACES FAITES SONT NOMMÉES, et elles ne reviennent pas.**
+   *
+   * Une carte qui ne dit pas ce qui en est SORTI ne prouve pas qu'on en est
+   * sorti (D297). Ces onze surfaces sont à zéro ; si l'une en regagne un, c'est
+   * la fiche « aucun fichier nouveau » qui le dira — et celle-ci dit lesquelles
+   * étaient censées être propres.
+   */
+  it("les surfaces faites ne gardent que des PUCES, jamais un texte à lire", () => {
+    const FAITES = [
+      "components/trips/detail",
+      "components/trips/list",
+      "components/home",
+      "components/users/profile",
+      "components/auth/forms",
+      "components/auth/shared",
+      "components/saved-routes",
+      "components/following",
+      "components/shared",
+      "components/favorites",
+      "components/layout",
+    ];
+    // Ce qui RESTE dans ces surfaces doit être une puce, et au-dessus de SON
+    // plancher. Le critère est importé, pas recopié (D301).
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      if (!FAITES.some((surface) => fichier.startsWith(`${surface}/`))) continue;
+      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+        const puce = estUnePastille(classes) || fichier.endsWith("HeaderLogo.tsx");
+        if (!puce || px < PLANCHER_DES_PASTILLES_PX) {
+          fautifs.push(`${fichier} · ${px}px · ${classes.slice(0, 60)}`);
+        }
+      }
+    }
+    expect(fautifs).toEqual([]);
+    expect(FAITES).toHaveLength(11);
+    // *Toute fiche qui compte doit prouver qu'elle a compté* : ces surfaces
+    // portent bien des puces, sinon la boucle ci-dessus ne verrait rien.
+    const vues = sources()
+      .filter((f) => FAITES.some((s2) => f.startsWith(`${s2}/`)))
+      .flatMap((f) => litterauxSousLePlancher(lire(f)));
+    expect(vues.length).toBeGreaterThan(20);
+  });
+
+  /**
+   * **ET CE QUI RESTE EST CONCENTRÉ DANS LES DEUX TUNNELS** — la dette R38.3.
+   * *Une dette dont on connaît la forme se planifie ; une dette en vrac se
+   * reporte.*
+   */
+  it("les deux tunnels portent toujours leur part, et elle est chiffrée", () => {
+    const mesure = mesuree();
+    const part = (surface: string) =>
+      Object.entries(mesure)
+        .filter(([f]) => f.startsWith(`${surface}/`))
+        .reduce((total, [, n]) => total + n, 0);
+    expect(part("components/carrier/deal")).toBe(101);
+    expect(part("components/booking/booking-tracker")).toBe(95);
+    // Soit 196 des 381 restants : on sait où aller, et c'est écrit.
+    expect(part("components/carrier/deal") + part("components/booking/booking-tracker")).toBe(196);
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {

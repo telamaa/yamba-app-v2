@@ -46,7 +46,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
       {title && (
-        <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {title}
         </div>
       )}
@@ -111,7 +111,7 @@ export default function StatusStepper({ steps, currentStep, title }: Props) {
                   {step.label}
                 </div>
                 {step.sublabel && (
-                  <div className="mt-0.5 hidden text-[9px] text-slate-400 md:block dark:text-slate-500">
+                  <div className="mt-0.5 hidden text-xs text-slate-400 md:block dark:text-slate-500">
                     {step.sublabel}
                   </div>
                 )}

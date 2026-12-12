@@ -57,7 +57,7 @@ export default function BookingMobileBar({ trip }: Props) {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-950 lg:hidden">
       <div className="mx-auto flex max-w-md items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {perKgCents ? t("booking.perKg") : t("booking.startingFrom")}
           </div>
           <div className="text-xl font-black tabular-nums text-slate-900 dark:text-white">

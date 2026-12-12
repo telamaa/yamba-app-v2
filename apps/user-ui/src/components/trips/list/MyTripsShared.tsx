@@ -71,14 +71,14 @@ export function StatusBadge({
     <div className="flex flex-col items-start gap-1">
       <span
         style={{ background: c.bg, color: c.text }}
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium"
       >
         <span style={{ background: c.dot }} className="h-1.5 w-1.5 rounded-full" />
         {t(c.labelKey)}
       </span>
       {needsOnboarding && status === "DRAFT" && (
         <span
-          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
           style={{ background: "rgba(245,158,11,0.12)", color: "#f59e0b" }}
         >
           <AlertCircle size={10} />

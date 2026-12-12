@@ -47003,3 +47003,114 @@ Rejoué, il rougit **dans les deux sens** : un état retiré, et un sixième ajo
   cas général n'est jamais atteint.*
 - `details.nextAt` et A146 : le refus porte ce qui permet de l'expliquer, et ce `details` **parvient
   au client en production**. C'est ce qui rend l'état possible sans aucune constante côté client.
+
+# Chapitre D301 — Rembourser une dette par surface, et faire déménager un critère (R38) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. choisir une surface sur **ce qu'on peut regarder**, pas sur sa taille ;
+2. un **témoin** plutôt qu'un seuil, pour garder une mesure ;
+3. faire **déménager un critère** d'une fiche vers un module, et pourquoi ;
+4. une fiche qui demandait la mauvaise chose — et comment on s'en aperçoit.
+
+## 1. Choisir la surface sur ce qu'on peut regarder
+
+461 littéraux, 158 fichiers. Le réflexe est de commencer par le plus gros tas : les deux tunnels
+d'une réservation, **196 littéraux à eux deux**, c'est-à-dire 42 % de la dette.
+
+C'est le mauvais réflexe, et pour une raison vérifiable : **ces écrans demandent une session
+connectée et une réservation vivante dans un état donné** pour être ouverts. Les toucher, c'est
+modifier 78 fichiers qu'aucune mesure ne pourra confronter avant/après dans la foulée.
+
+> *Une surface qu'on ne peut pas regarder après l'avoir touchée n'est pas un lot, c'est un pari.*
+
+La fiche publique d'un trajet, elle, s'ouvre avec une URL. **42 littéraux, 9 fichiers, mesurables.**
+Et ce qu'elle porte vaut plus que son rang dans le tableau : le prix, la disponibilité, les familles
+de colis, l'ancienneté du Voyageur.
+
+**La règle qui en sort** : classer les surfaces par *mesurabilité* d'abord, par volume ensuite — et
+**chiffrer celles qu'on repousse**, pour qu'elles se planifient au lieu de se reporter.
+
+## 2. Un témoin plutôt qu'un seuil
+
+D299 gardait ses mesures ainsi :
+
+```ts
+expect(r.feuilles).toBeGreaterThan(40);   // la page a-t-elle rendu quelque chose ?
+```
+
+Cette garde a **sauvé** le lot précédent (un relevé parfait sur une page blanche). Et elle a **rejeté
+une page juste** dans celui-ci : la page de connexion, à 390 px, n'a que **9 textes visibles** — un
+formulaire, c'est peu de mots.
+
+```ts
+temoinVu: f.some((e) => txt(e).includes("Prix au kilo"))   // un mot propre À CETTE page
+expect(r.temoinVu).toBe(true);
+```
+
+> *Un seuil au hasard rejette une page juste ; un témoin dit si la page est là.* Un seuil encode une
+> hypothèse sur la densité d'une page ; un témoin encode **ce qu'on sait d'elle**.
+
+## 3. Faire déménager un critère
+
+Le critère de D299 vivait **dans une fiche** :
+
+```ts
+const estUnePastille = (classes: string) => /\bbg-/.test(classes) || … ;
+```
+
+Il a servi tel quel sur onze surfaces nouvelles. À ce moment-là, deux choix :
+
+| choix | ce qu'il produit |
+|---|---|
+| le recopier dans la seconde fiche | deux copies, qui classeront deux choses différentes un jour |
+| le faire **déménager** dans le module | un domicile, deux importateurs |
+
+> *Un critère qui ne sert qu'une fois est un jugement déguisé en règle* — et réciproquement, **un
+> critère qui sert deux fois a droit à un domicile.**
+
+Et le déménagement emmène **ce qui l'accompagne** : `litterauxSousLePlancher`, qui remonte au
+guillemet ouvrant pour retrouver la liste de classes d'un littéral. C'est la partie fragile du
+classement ; elle n'a plus qu'un exemplaire.
+
+```ts
+export function litterauxSousLePlancher(source: string): { px: number; classes: string }[]
+```
+
+### Et son angle mort reste écrit
+
+Un **indice nu** (« 01 », « 02 ») n'a ni fond ni géométrie : le critère le classe « à lire ».
+D289 dit que le plancher ne régit pas un indice. Le critère est donc **généreux**, et c'est assumé :
+
+> *Un indice à 12 px ne coûte rien ; une exception de plus coûte une ligne à maintenir, pour
+> toujours.*
+
+## 4. Une fiche qui demandait la mauvaise chose
+
+Premier jet de la fiche des surfaces faites :
+
+```ts
+it("les surfaces faites restent à zéro", … );   // → ROUGE, 12 littéraux
+```
+
+En listant les douze, tous étaient des **pastilles** : `rounded-full` + un fond. Le critère avait
+bien travaillé ; **l'assertion demandait autre chose que ce que le lot promettait.**
+
+```ts
+it("les surfaces faites ne gardent que des PUCES, jamais un texte à lire", … );
+```
+
+> *Une surface « faite » n'est pas une surface sans littéral : c'est une surface où il ne reste que
+> des puces.*
+
+Ce qui l'a révélé n'est pas une relecture : c'est **le rouge, puis la liste**. Une fiche qui échoue
+en affichant *ce qu'elle a trouvé* (et non seulement « attendu 0, reçu 12 ») se diagnostique en une
+lecture — d'où le format `${fichier} · ${px}px · ${classes}` dans le message d'échec.
+
+## Pour aller plus loin
+
+- Le chapitre **D299** pour le critère lui-même et ses angles morts, et **D298** pour la carte de
+  dette asymétrique que ce lot fait décroître (461 → 381).
+- La garde de mesure, trois formes rencontrées en une journée : un **compte** (« le balayage a vu
+  quelque chose »), un **seuil** (« la page a rendu assez de texte ») et un **témoin** (« ce mot-là
+  est présent »). Le troisième est le seul qui ne suppose rien de la page.

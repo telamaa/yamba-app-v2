@@ -104,7 +104,7 @@ export default function CategoriesCard({ trip }: Props) {
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             {t("categories.title", { firstName: trip.tripper.firstName })}
           </h2>
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {t("categories.hint")}
           </p>
         </header>

@@ -44,7 +44,7 @@ export default function HowItWorksSection() {
     <section className="bg-slate-50 py-14 dark:bg-slate-900 md:py-20">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mx-auto mb-8 max-w-xl text-center">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
             {t("label")}
           </span>
           <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-4xl">
@@ -83,7 +83,7 @@ export default function HowItWorksSection() {
                 <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 text-mango dark:from-orange-950/40 dark:to-orange-900/40">
                   {step.icon}
                 </div>
-                <span className="text-[11px] font-bold tracking-[0.15em] text-mango">
+                <span className="text-xs font-bold tracking-[0.15em] text-mango">
                   0{i + 1}
                 </span>
               </div>

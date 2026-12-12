@@ -128,7 +128,7 @@ export default function FollowedTripperCard({ item }: Props) {
 
           {/* Stats Tripper */}
           {user.isCarrier && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
               {user.carrierRatingAvg !== null &&
                 user.carrierRatingCount > 0 && (
                   <span className="inline-flex items-center gap-1">
@@ -157,7 +157,7 @@ export default function FollowedTripperCard({ item }: Props) {
           href={`/trips/${trip.id}`}
           className="mb-4 block rounded-xl border border-orange-200 bg-orange-50/60 p-3 transition-colors hover:bg-orange-50 dark:border-orange-500/20 dark:bg-orange-500/5 dark:hover:bg-orange-500/10"
         >
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-mango-on-dark">
+          <p className="mb-1 text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-mango-on-dark">
             {t("nextTripLabel")}
           </p>
           <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
@@ -172,13 +172,13 @@ export default function FollowedTripperCard({ item }: Props) {
               <VilleEtPays ville={trip.destinationCity} codePays={trip.destinationCountryCode} paysStocke={trip.destinationCountry} locale={locale} />
             </span>
           </div>
-          <p className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-400">
+          <p className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
             <Calendar size={10} />
             {formatTripDate(trip.departureAt)}
           </p>
         </Link>
       ) : (
-        <p className="mb-4 rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-[11px] italic text-slate-500 dark:border-slate-800 dark:text-slate-500">
+        <p className="mb-4 rounded-xl border border-dashed border-slate-200 px-3 py-2.5 text-xs italic text-slate-500 dark:border-slate-800 dark:text-slate-500">
           {t("noUpcomingTrip")}
         </p>
       )}
