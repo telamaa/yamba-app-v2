@@ -2288,7 +2288,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   c'est écrit plutôt que sous-entendu — comme les 543 scénarios du harnais navigateur, qui ne sont
   pas une vérification de CI non plus.
 
-## R37 — La page de recherche se devine plus qu'elle ne se lit (12/12/2026)
+## R37 — La page de recherche se devine plus qu'elle ne se lit (12/12/2026, #654)
 
 > **Demande** : *« enchaîne sur la page de recherche »* — le lot que la mesure de R33.8 avait
 > désigné : **40 textes sous 12 px à 390 px**, dont du **9 px**, et un nom de pays **tronqué**.
