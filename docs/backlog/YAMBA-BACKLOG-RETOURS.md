@@ -1625,13 +1625,13 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > les statuts et le sert dans `allowedActions` ; `'duplicate'` est **déjà** dans `ActionTrajet` du
 > mobile — **sa seule occurrence dans toute l'app**.
 >
-> **ET UNE DETTE DES SEEDS, NOMMÉE SANS ÊTRE CORRIGÉE** : `seed-deals.ts` écrit `departureAt` et
-> **pas** `departureDateLocal`, dont `sectionDuTrajet` a besoin. Mesuré : les trois trajets du
-> Voyageur de seed, **dont deux partis** (23/11 et 09/12), sont tous rangés « En ligne », **sur les
-> deux fronts**. La correction de D238 comme l'offre de republication sont donc indémontrables avec
-> les seules données de seed — la recette passe par un trajet **annulé** (voir la section 🔵).
-> *Un correctif qu'aucune donnée de recette ne peut montrer est un correctif qu'on redécouvrira
-> comme un défaut.*
+> ⛔ **ET UNE « DETTE DES SEEDS » QUI N'EXISTE PAS — CORRIGÉ PAR R35 / D295, voir sa section.**
+> Ce qui est vrai : `seed-deals.ts` écrit `departureAt` et **pas** `departureDateLocal`, et le
+> serveur ne le calcule jamais. Ce qui était **faux** : en conclure que les trajets partis restent
+> « En ligne ». `trip-local-dates.ts` (ANO-WEB-41) dérive le jour local **au bord de la lecture**,
+> et mesuré à travers elle les trajets du 23/11 et du 09/12 arrivent dans **« Passés »** — donc la
+> recette de ce lot est jouable **telle quelle**, sans annuler de trajet.
+> *J'avais mesuré au bord du RÉSEAU et conclu sur ce que l'ÉCRAN affiche.*
 - R32.5 🔵 **LIVRÉ ET FUSIONNÉ (D293, #647) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
   `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
   sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
@@ -2030,8 +2030,85 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 | **R32.3** retirer un billet déposé | **Activité → Mes trajets → un trajet qui porte un billet** (publier un trajet avec un billet suffit) | un bloc **« Billet déposé »** avec son état et un **Retirer** par pièce. ⚠️ **l'avertissement change** : si c'est le dernier billet VÉRIFIÉ, il nomme la perte du badge et du classement ; sinon il dit seulement que le fichier part |
 | **R32.5** le mode maintenance | **mettre la plateforme en maintenance** (back-office → **État des services** `/status` → l'interrupteur de maintenance, permission `maintenance.write` = OPS ou SUPER_ADMIN ; ou `MAINTENANCE_MODE=on` dans `.env` puis relancer la passerelle), puis **tenter une écriture** sur le téléphone : publier un trajet, envoyer un message | un **bandeau mangue en haut**, avec le texte de l'administrateur et « Réessaie dans N minutes ». ⚠️ **il n'apparaît qu'APRÈS une tentative d'écriture** — c'est la décision du lot, l'app ne sonde pas ; et **la navigation continue de marcher** pendant qu'il est là. Il part **quand une écriture réussit**, pas à la main |
-| **R32.4** republier un trajet | **Activité → Mes trajets**, section **« Passés »**. ⚠️ **les trajets de seed n'y arrivent pas** (dette nommée : `seed-deals.ts` n'écrit pas `departureDateLocal`) — le chemin sûr est d'**annuler** un trajet publié, ce qui le range dans « Passés » | un bouton **« Republier »** sur la carte. Il ouvre le tunnel **tout présaisi** — prix, capacité, forfaits, familles, lieux de remise et de livraison — avec **les dates vides** et **la référence du billet vide**. ⚠️ **à vérifier au bout** : l'écran de fin dit **« Trajet publié »**, pas « mis à jour », et **le trajet d'origine est toujours là, intact** dans la liste |
+| **R32.4** republier un trajet | **Activité → Mes trajets**, section **« Passés »** — **les trajets de seed déjà partis y sont** (vérifié par R35 : le jour local est dérivé au bord de la lecture, ANO-WEB-41). Avec le jeu de seed du Voyageur `thomas`, deux trajets sur trois y figurent | un bouton **« Republier »** sur la carte. Il ouvre le tunnel **tout présaisi** — prix, capacité, forfaits, familles, lieux de remise et de livraison — avec **les dates vides** et **la référence du billet vide**. ⚠️ **à vérifier au bout** : l'écran de fin dit **« Trajet publié »**, pas « mis à jour », et **le trajet d'origine est toujours là, intact** dans la liste |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
+
+## R35 — « La dette des seeds » (12/12/2026, #649) — ET ELLE N'EXISTE PAS
+
+> **Demande** : *« enchaîne sur la dette des seeds »* — la dette que **j'ai nommée moi-même** en
+> livrant R32.4, dans le registre (D294 1G), le backlog, le HANDOFF et le document métier.
+>
+> **MESURÉ AVANT D'ÉCRIRE UNE LIGNE : MON CONSTAT ÉTAIT FAUX.** Je le corrige partout où je l'ai
+> écrit, et le lot livre à la place le garde qui empêche de le réécrire.
+
+- R35.1 ➖ **MON CONSTAT ÉTAIT FAUX — la recette de R32.4 et de D238 est DÉMONTRABLE avec les
+  données de seed.** J'avais écrit : *« `seed-deals.ts` écrit `departureAt` et pas
+  `departureDateLocal`, donc les trois trajets du Voyageur de seed, dont deux déjà partis, sont
+  rangés « En ligne » sur les deux fronts »*. La première moitié est vraie, la conclusion est
+  fausse.
+> **CE QUI MANQUAIT À MA MESURE : LA NORMALISATION AU BORD DE LA LECTURE.**
+>
+> `apps/mobile/src/lib/trip-local-dates.ts` existe depuis **ANO-WEB-41**, dupliqué à l'octet sur
+> les deux fronts, et fait exactement ce que je décrivais comme manquant : il dérive le jour et
+> l'heure locaux de `departureAt` **dans le fuseau du lieu**, quand personne ne les a écrits. Son
+> en-tête nomme même le cas : *« un trajet venu d'un autre canal — API, seed, autre client — n'en a
+> pas, et l'écran […] rangeait un trajet parti dans à venir »*.
+>
+> Il est branché **au bord de la lecture** : `mesTrajets()` (`lib/api/my-trips.api.ts`) sur le
+> téléphone, `useTrip` / `useMyTrips` sur le site. Et son commentaire portait **déjà** ma propre
+> mesure : *« trois trajets sur cinq ne l'avaient pas, dont deux PUBLIÉS »*.
+>
+> **Mesuré sur le corps VIVANT de `GET /trips/my`, puis à travers la normalisation :**
+>
+> | trajet | au bord du réseau | tel que l'ÉCRAN le voit |
+> |---|---|---|
+> | Paris→Brazzaville, départ 14/12 | `null` → « En ligne » | `2026-12-14 03:13` → **« En ligne »** |
+> | Paris→Brazzaville, départ 23/11 | `null` → « En ligne » | `2026-11-23 03:13` → **« Passés »** |
+> | Paris→Brazzaville, départ 09/12 | `null` → « En ligne » | `2026-12-09 03:13` → **« Passés »** |
+>
+> **Deux des trois trajets de seed arrivent donc bien dans « Passés », c'est-à-dire exactement là
+> où « Republier » s'affiche.** La recette est jouable telle quelle, sans annuler de trajet.
+>
+> **L'ERREUR DE MÉTHODE, NOMMÉE** : j'ai mesuré avec `curl` au **bord du réseau** et conclu sur ce
+> que l'**écran** voit. *Une mesure prise au bord du réseau ne dit pas ce que l'écran affiche, quand
+> l'écran normalise.* Et le dépôt avait déjà payé cette leçon sous un autre nom (ANO-WEB-41) : *la
+> deuxième fois qu'un dépôt paie une leçon, c'est qu'on ne l'a pas cherchée.*
+
+- R35.2 ✅ **CE QUI RESTAIT VRAI, ET QUI DEVIENT LE LOT : RIEN NE RECENSE LES APPELANTS DE
+  `/trips/my`.** La fiche d'ANO-WEB-41 vérifie que **`my-trips.api.ts`** appelle `withLocalDates`,
+  et que les hooks du site l'appellent. Elle regarde **un fichier**. Or l'endpoint a **trois**
+  appelants côté mobile, et deux ne normalisent pas :
+> | appelant | normalise ? | pourquoi, et est-ce grave |
+> |---|---|---|
+> | `lib/api/my-trips.api.ts` → `mesTrajets()` | **oui** | c'est lui qui sert l'écran « Mes trajets » |
+> | `lib/activite-context.tsx` | non | il ne lit que `status` pour un compteur de pastille — **aucune date** |
+> | `lib/api/publish.api.ts` → `mesBrouillons()` | non | il nourrit le TUNNEL, où dériver un jour local est **refusé délibérément** (D111 quater 2C : *« publier un trajet à la mauvaise date est pire que redemander la date »*) |
+>
+> ⚠️ **ET J'AI SUR-AFFIRMÉ UNE SECONDE FOIS, DANS CE LOT MÊME — corrigé ici.** J'avais écrit que
+> « les deux non-normalisés sont corrects, et **personne ne le disait** ». **Faux pour l'un des
+> deux** : la fiche ⑤ de `trip-local-dates.spec.ts` dit **déjà** que `mesBrouillons()` ne doit PAS
+> normaliser, avec sa raison (D111 quater 2C), et elle l'exige (`not.toContain`). Le seul appelant
+> que **rien** ne nommait est `activite-context.tsx`.
+>
+> *Deux affirmations trop larges dans la même journée, sur le même sujet, et la même cause : avoir
+> affirmé une ABSENCE sans balayer.* C'est la raison d'être du lot, et elle vaut pour celui qui
+> l'écrit.
+>
+> Ce qui reste donc vrai, et qui est la livraison : **rien ne recense les appelants**. Les trois
+> d'aujourd'hui sont traités, le **quatrième** serait faux en silence. C'est le défaut de **R34**
+> replayé — *un balayage par FICHIER laisse passer un appelant conforme à côté d'un non-conforme.*
+>
+> Le lot livre donc un **recensement** : chaque appelant de `/trips/my` normalise, ou figure dans
+> une liste d'exceptions **avec sa raison** — le patron d'A224 lot 5, et pour la même raison.
+
+- R35.3 ✅ **ET L'OMISSION DU SEED EST NOMMÉE DANS LE SEED, au lieu d'être corrigée.** Remplir
+  `departureDateLocal` dans `seed-deals.ts` serait le geste évident, et il serait **mauvais** :
+  c'est la **seule donnée de l'environnement de développement qui éprouve le cas d'ANO-WEB-41**.
+  La remplir supprimerait le jeu d'essai d'une règle réelle — exactement le contraire de
+  *« un fixture qui pose le champ ne prouve rien sur le vrai writer »*.
+  Le seed porte donc désormais le commentaire qui dit l'omission et sa raison. *Une omission
+  délibérée qui ne se nomme pas sera lue comme un oubli* — et elle l'a été, par moi, dans quatre
+  documents.
 
 ## R19 — Audit et correction des e-mails transactionnels
 

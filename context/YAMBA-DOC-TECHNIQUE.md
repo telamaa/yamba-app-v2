@@ -47685,3 +47685,135 @@ seul instant pour l'écran.
 | champs perdus par le geste du site, sur un vrai trajet | **7** (dont le prix, la capacité et les deux lieux) |
 | champs du brouillon republié que la fiche compare un par un | **tous**, par différence |
 | lignes de serveur | **0** · règles métier : **0** · contrats : **0** |
+
+# D295 — Une dette qui n'existait pas, et le recensement qui manquait (R35) — 12/12/2026
+
+**Branche** `fix/r35-la-dette-des-seeds-nexiste-pas` · **décision gravée AVANT le code** ·
+**zéro ligne de produit, zéro contrat, zéro règle métier.** Ce lot livre une **rétractation**, un
+**recensement** et un **commentaire**.
+
+## Ce qu'on m'avait demandé, et pourquoi la réponse est « non »
+
+En livrant R32.4, j'avais gravé ceci dans le registre (D294 1G), le backlog, le HANDOFF et
+`YAMBA-DOC-METIER.md` :
+
+> *« `seed-deals.ts` écrit `departureAt` et pas `departureDateLocal` […] les trois trajets du
+> Voyageur de seed, dont deux partis, sont tous rangés « En ligne », sur les DEUX fronts. La
+> correction de D238 et l'offre de republication sont donc indémontrables avec les seules données de
+> seed. »*
+
+**La prémisse est vraie. La conclusion est fausse.**
+
+```ts
+// apps/mobile/src/lib/trip-local-dates.ts — ANO-WEB-41, dupliqué à l'octet sur les deux fronts
+// « un trajet venu d'un autre canal — API, seed, autre client — n'en a pas, et l'écran
+//   affichait « jeu. 1 janv. », rangeait un trajet parti dans « à venir », et trompait le tri »
+export function localDateTime(iso, timeZone) { /* Intl.DateTimeFormat + timeZone */ }
+export function withLocalDates(trip) { /* ne comble que ce qui manque */ }
+```
+
+Branché **au bord de la lecture** : `mesTrajets()` côté téléphone, `useTrip` / `useMyTrips` côté
+site. Et son commentaire de branchement portait **déjà ma propre mesure** : *« trois trajets sur
+cinq ne l'avaient pas, dont deux PUBLIÉS »*.
+
+### Mesuré deux fois, et la seconde mesure est la bonne
+
+| trajet de seed | au bord du réseau (`curl`) | tel que l'ÉCRAN le voit |
+|---|---|---|
+| départ 14/12 | `null` → « En ligne » | `2026-12-14 03:13` → **« En ligne »** |
+| départ 23/11 | `null` → « En ligne » | `2026-11-23 03:13` → **« Passés »** |
+| départ 09/12 | `null` → « En ligne » | `2026-12-09 03:13` → **« Passés »** |
+
+**Deux des trois trajets de seed arrivent dans « Passés »**, exactement là où « Republier »
+s'affiche. La recette de R32.4 est jouable telle quelle.
+
+> **J'ai mesuré au bord du RÉSEAU et conclu sur ce que l'ÉCRAN affiche.** *Une mesure prise au bord
+> du réseau ne dit rien de ce que l'écran affiche, quand l'écran normalise.*
+
+Et le dépôt avait déjà payé cette leçon sous un autre nom — ANO-WEB-41, dont l'en-tête nomme le cas
+du seed mot pour mot. *La deuxième fois qu'un dépôt paie une leçon, c'est qu'on ne l'a pas
+cherchée.*
+
+## La rétractation est BARRÉE, pas effacée
+
+Les quatre endroits portent désormais la correction **à côté** de l'affirmation d'origine, et non à
+sa place.
+
+> *Une affirmation retirée sans trace se redécouvre comme neuve.* C'est la règle du backlog
+> (« ne jamais supprimer un point : le marquer ➖ avec sa raison ») appliquée à une phrase.
+
+## Et j'ai sur-affirmé une SECONDE fois, dans ce lot
+
+J'avais écrit, en ouvrant R35 : *« les deux appelants non normalisés sont corrects, et personne ne
+le disait »*. **Faux pour l'un des deux** : la fiche ⑤ de `trip-local-dates.spec.ts` exige **déjà**
+que `mesBrouillons()` ne normalise pas, raison écrite (D111 quater 2C). Le seul appelant que rien ne
+nommait est `activite-context.tsx`.
+
+> **Deux affirmations trop larges le même jour, sur le même sujet, et la même cause : avoir affirmé
+> une ABSENCE sans balayer.** C'est l'objet du lot, et la règle vaut pour celui qui l'écrit.
+
+## Ce qui restait vrai : rien ne RECENSE les appelants
+
+`/trips/my` a **trois** appelants côté mobile ; les deux fiches existantes visent **deux fichiers
+nommés**.
+
+| appelant | normalise ? | pourquoi |
+|---|---|---|
+| `lib/api/my-trips.api.ts` | **oui** | il sert l'écran « Mes trajets » |
+| `lib/api/publish.api.ts` | non | il nourrit le **tunnel**, où D111 quater 2C refuse de déduire un jour local pour PUBLIER |
+| `lib/activite-context.tsx` | non | il ne lit que `status` pour un compteur de pastille — **aucune date** |
+
+**Le quatrième appelant serait faux en silence.** C'est le défaut de R34 replayé : *un balayage par
+FICHIER laisse passer un appelant conforme à côté d'un non-conforme.*
+
+```ts
+const APPELANTS_QUI_NE_NORMALISENT_PAS: ReadonlyArray<{ fichier: string; raison: string }> = [ … ];
+```
+
+Quatre propriétés, chacune avec son contre-essai :
+
+1. **chaque appelant normalise, ou figure dans la liste** ;
+2. **le balayage a vu quelque chose** (`>= 3`) — *toute fiche qui compte doit prouver qu'elle a
+   compté* ;
+3. **aucune raison de moins de vingt caractères** — *une exception sans raison est une omission
+   déguisée* (A224 lot 5) ;
+4. **aucune exception ne nomme un fichier disparu, et aucune n'est devenue fausse** : si le fichier
+   se met à normaliser, l'exception rougit au lieu de survivre à son objet.
+
+Le balayage vise **l'appel** et non la mention (`/apiFetch[^;]{0,200}['"`]\/trips\/my/`, commentaires
+dépouillés) : *on vise un usage, jamais une orthographe* — et un commentaire qui cite la route n'est
+pas un appelant.
+
+## L'omission du seed est NOMMÉE dans le seed, pas corrigée
+
+Remplir `departureDateLocal` dans `seed-deals.ts` était le geste évident. Il aurait été **mauvais** :
+
+> c'est la **seule donnée de l'environnement de développement qui éprouve le cas d'ANO-WEB-41**.
+> La remplir supprimerait le jeu d'essai d'une règle réelle — l'inverse exact de *« un fixture qui
+> pose le champ ne prouve rien sur le vrai writer »*.
+
+Le seed porte donc un commentaire de quinze lignes qui dit l'omission, sa raison, et la mesure du
+12/12. Trois fiches le gardent : il doit **citer** `departureDateLocal` et `ANO-WEB-41`, et il ne
+doit **pas** écrire le champ.
+
+> *Une omission délibérée qui ne se nomme pas sera lue comme un oubli* — elle l'a été, par moi,
+> dans quatre documents de gouvernance.
+
+## Deux de mes dix contre-essais étaient faux
+
+- l'un produisait du TypeScript **invalide** → « Test suite failed to run », donc le rouge ne
+  prouvait rien ;
+- l'autre ne retirait que la **première ligne** du commentaire visé → vert, et le vert ne prouvait
+  rien non plus.
+
+> *Un contre-essai qui n'injecte pas le défaut qu'il annonce ne prouve rien — dans les deux sens.*
+> Rejoués correctement : rouges tous les deux, sur la fiche visée.
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+4** → mobile **4 361 → 4 365** (185 suites, inchangé) |
+| contre-essais | **10**, dont **un vérifié VERT** (un appelant conforme ne doit pas rougir) |
+| affirmations fausses de moi, corrigées | **2** (dont une née dans ce lot) |
+| lignes de produit | **0** · contrats : **0** · règles métier : **0** |

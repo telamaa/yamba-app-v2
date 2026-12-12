@@ -414,6 +414,22 @@ async function main() {
         destinationTimezone: t.destinationTimezone,
         destinationLabel: `${t.destinationCity} (${t.destinationCountryCode})`,
         departureAt: t.departureAt,
+        // ⚠️ R35 / D295 — `departureDateLocal` / `departureTimeLocal` et leurs pendants
+        // d'arrivée sont ABSENTS **DÉLIBÉRÉMENT**, et ce n'est pas un oubli.
+        //
+        // Ces quatre chaînes ne sont écrites que par un formulaire de création (le serveur
+        // ne les calcule jamais : `data.departureDateLocal ?? null`). Les deux fronts les
+        // dérivent de `departureAt` et du fuseau du lieu **au bord de la lecture**
+        // (`trip-local-dates.ts`, ANO-WEB-41) — donc un trajet de seed s'affiche et se
+        // classe correctement sans elles.
+        //
+        // Les remplir ici supprimerait **la seule donnée de l'environnement de développement
+        // qui éprouve ce cas**, c'est-à-dire le jeu d'essai d'une règle réelle : l'inverse
+        // exact de « un fixture qui pose le champ ne prouve rien sur le vrai writer ».
+        //
+        // Mesuré le 12/12/2026 : j'avais écrit cette absence comme une DETTE dans quatre
+        // documents de gouvernance, en mesurant au bord du réseau au lieu de l'écran. Une
+        // omission délibérée qui ne se nomme pas sera lue comme un oubli.
         // Sans lieu de remise ni de livraison, l'écran de réservation n'avait rien à afficher
         // (il lisait `pickupOptions[0]` et plantait). Un aéroport de part et d'autre : c'est
         // le cas courant d'un trajet en avion, et cela rend le parcours de recette réaliste.

@@ -19590,10 +19590,11 @@ points de rendez-vous** — donc pas publiable. Sur le téléphone, le geste n'e
 
 ## Dette nommée
 
-**Les données de recette ne peuvent pas montrer ce lot.** `seed-deals.ts` écrit `departureAt` mais
-pas `departureDateLocal`, dont dépend le classement en sections : les trois trajets du Voyageur de
-seed — **dont deux déjà partis** — sont rangés « En ligne », sur le site comme sur le téléphone. La
-correction de D238 est dans le même cas.
+⛔ **CE PARAGRAPHE ÉTAIT FAUX — corrigé par R35 / D295, conservé pour la trace.** J'avais écrit que
+« les données de recette ne peuvent pas montrer ce lot ». Vrai : `seed-deals.ts` écrit `departureAt`
+et pas `departureDateLocal`. Faux : la conclusion. Le jour local est **dérivé au bord de la
+lecture** (ANO-WEB-41), donc les trajets de seed déjà partis arrivent bien dans « Passés », là où
+« Republier » s'affiche. **La recette est jouable telle quelle.**
 
 ## Essais d'acceptation
 
@@ -19608,3 +19609,49 @@ correction de D238 est dans le même cas.
 | 7 | un trajet **à venir** | **aucun** bouton « Republier » — « Gérer » suffit |
 | 8 | un **brouillon** | **aucun** bouton « Republier » — « Continuer » est le geste |
 | 9 | un trajet dont le serveur ne sert pas `duplicate` | **aucun** bouton |
+
+# D295 — « La dette des seeds » (R35) — 12/12/2026
+
+## Le besoin
+
+Aucun. **C'est le résultat du lot.** La dette à traiter était une affirmation que j'avais écrite
+moi-même en livrant R32.4 ; mesurée avant d'écrire une ligne, elle n'existe pas.
+
+## Ce qui est vrai, et ce qui était faux
+
+- **vrai** : le jeu de données de recette n'écrit pas le jour et l'heure de départ « locaux », et le
+  serveur ne les calcule jamais ;
+- **faux** : en conclure qu'un trajet déjà parti s'affiche comme « en ligne ». Les deux fronts
+  **dérivent** ce jour de l'instant de départ et du fuseau du lieu, à la lecture. Les trajets de
+  recette déjà partis apparaissent donc bien dans « Passés ».
+
+## Les règles
+
+- **RG-R35-1** — Le jour et l'heure « locaux » d'un trajet sont **ceux du lieu**. Quand personne ne
+  les a saisis, ils sont dérivés de l'instant de départ et du fuseau — ce n'est pas une
+  approximation, c'est une conversion exacte.
+- **RG-R35-2** — Cette dérivation sert à **AFFICHER**, jamais à **PUBLIER** : un formulaire de
+  publication redemande la date plutôt que de la déduire, parce que publier un trajet à la mauvaise
+  date est pire que poser une question.
+- **RG-R35-3** — Toute lecture de la liste des trajets d'un Voyageur passe par cette dérivation, ou
+  **dit par écrit pourquoi elle n'en a pas besoin**.
+
+## Ce qui ne change pas
+
+**Rien.** Aucune règle métier, aucune ligne de produit, aucun contrat, aucun écran.
+
+## Dette nommée
+
+Le jeu de données de recette **continue** de ne pas écrire ces champs, **délibérément** : c'est la
+seule donnée de l'environnement de développement qui éprouve la dérivation. La remplir
+supprimerait le jeu d'essai d'une règle réelle. L'omission est désormais écrite à l'endroit où elle
+se trouve.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | « Mes trajets » avec le jeu de recette | les trajets **déjà partis** sont dans **« Passés »**, pas dans « En ligne » |
+| 2 | le compteur « en cours » en tête d'écran | il **ne compte pas** les trajets partis |
+| 3 | reprendre un **brouillon** venu du site, sans date saisie | l'assistant **redemande** la date, il n'en invente pas |
+| 4 | ajouter une lecture des trajets sans dérivation | le contrôle **refuse**, sauf raison écrite |
