@@ -19883,3 +19883,43 @@ Et **461 textes sous le plancher** subsistent ailleurs sur le site, comptés fic
 | 3 | le panneau de filtres | les sur-titres et les phrases d'aide se lisent |
 | 4 | les compteurs de facettes, les initiales d'avatar | **inchangés** : ce ne sont pas des phrases |
 | 5 | à 390, 768 et 1440 px | **aucun débordement horizontal** |
+
+# D300 — Le bouton d'export cesse de proposer l'impossible (R30.5) — 12/12/2026
+
+## Le besoin
+
+L'export de ses données est plafonné à un par 24 heures. Quand le plafond tombe, le site affichait
+« réessaie dans 15 heures » **et laissait le bouton cliquable** : le membre pouvait réessayer tout de
+suite, pour recevoir le même refus. Le téléphone, lui, cesse de proposer le geste depuis D279.
+
+## Les règles
+
+- **RG-R30-5-1** — Après un refus pour plafond, l'écran **cesse de proposer** l'export jusqu'à la
+  date annoncée. Il ne propose pas un geste dont il connaît le refus.
+- **RG-R30-5-2** — L'attente est **le libellé du bouton**, pas un message à côté : une information
+  qui explique un geste impossible appartient au geste.
+- **RG-R30-5-3** — Passé la date annoncée, le bouton **redevient actif sans rechargement**.
+- **RG-R30-5-4** — Un export qui **réussit** efface l'attente.
+- **RG-R30-5-5** — Le site **ne connaît pas** le plafond : il n'affiche que la date que le serveur
+  lui a donnée.
+
+## Ce qui ne change pas
+
+- le plafond lui-même (un export par 24 heures), qui reste **au serveur** ;
+- la fenêtre de confirmation par code, et l'effacement de compte ;
+- **aucune règle métier, aucun contrat.**
+
+## Dette nommée
+
+Aucune. Le serveur ne communique pas l'état du plafond **avant** une tentative (il ne sert pas
+`lastExportAt`) : ni le site ni le téléphone ne peut donc griser le bouton **avant** le premier essai.
+Le rendre possible demanderait un champ servi en lecture — un lot de serveur, non demandé.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | demander un export **deux fois de suite** | le second refus **grise** le bouton, dont le libellé devient « Réessaie dans N heures » |
+| 2 | rester sur l'écran | passé la date annoncée, le bouton **redevient actif** sans recharger |
+| 3 | un export qui aboutit | l'attente disparaît |
+| 4 | comparer avec le téléphone | **même comportement** : pas de « réessayer » pendant l'attente |

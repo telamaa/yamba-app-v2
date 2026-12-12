@@ -98,3 +98,59 @@ export function texteDuDelai(delai: DelaiAvant, fr: boolean): string {
   const [singulier, pluriel] = fr ? MOTS[delai.unite].fr : MOTS[delai.unite].en;
   return `${delai.valeur} ${delai.valeur === 1 ? singulier : pluriel}`;
 }
+
+/* ══ L'ÉTAT DE L'ÉCRAN (R30.5, D300) ═════════════════════════════════════ */
+
+/**
+ * **CINQ ÉTATS, MIROIR DE CEUX DU TÉLÉPHONE** (`export-de-mes-donnees.ts`,
+ * D279), parce que le site n'en avait aucun : il affichait le refus et
+ * reproposait le geste dans la même seconde.
+ *
+ *   · `pret`      — on peut demander ;
+ *   · `en-cours`  — la demande est partie ;
+ *   · `code`      — le serveur veut la fenêtre sudo : la porte est ouverte ;
+ *   · `plafonne`  — refusé jusqu'à `nextAt` ;
+ *   · `remis`     — le fichier est arrivé.
+ *
+ * `plafonne` est un **état** et non un message, parce qu'il change ce que
+ * l'écran PROPOSE : redemander n'a aucun sens avant `nextAt`. *Un bouton qui
+ * mène à un refus connu d'avance n'est pas un bouton, c'est un piège* (D156).
+ *
+ * ── CE QU'IL N'EST PAS : UNE PRÉDICTION ─────────────────────────────────────
+ * Le serveur ne sert `lastExportAt` sur aucune lecture : personne ne sait avant
+ * d'essayer. `plafonne` est donc une **mémoire** — l'écran se souvient du refus
+ * qu'il vient de recevoir, et cesse de proposer le geste jusqu'à la date SERVIE.
+ */
+export type EtatDeLExport = "pret" | "en-cours" | "code" | "plafonne" | "remis";
+
+/**
+ * **Le geste du bouton, selon l'état.** Il n'y a **pas** de branche
+ * « réessayer » depuis `plafonne` : c'est tout l'intérêt de l'état.
+ *
+ * Même signature et mêmes valeurs que `gesteDuBouton` du téléphone — une fiche
+ * compare les deux fichiers.
+ */
+export function gesteDuBouton(etat: EtatDeLExport): "demander" | "attendre" | "rien" {
+  if (etat === "plafonne") return "attendre";
+  if (etat === "en-cours" || etat === "code") return "rien";
+  return "demander";
+}
+
+/** Le code que le serveur sert quand le plafond tombe. */
+export const CODE_DU_PLAFOND = "EXPORT_RATE_LIMITED";
+
+/**
+ * **L'ÉTAT PLAFONNÉ EXPIRE, et c'est la moitié de la règle.**
+ *
+ * Passé `nextAt`, le bouton redevient actif **sans rechargement** : *un écran
+ * qui garde un refus périmé est le même défaut dans l'autre sens.* On le
+ * calcule à chaque rendu depuis la date servie plutôt que de poser une
+ * minuterie — *un état qui se dérive d'une donnée n'a pas besoin d'être
+ * entretenu.*
+ *
+ * Rend `null` quand il n'y a rien à attendre : l'appelant retombe alors sur
+ * `pret`.
+ */
+export function attenteEnCours(nextAt: unknown, maintenantMs: number): DelaiAvant | null {
+  return delaiAvant(nextAt, maintenantMs);
+}

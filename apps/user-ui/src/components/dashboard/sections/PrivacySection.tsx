@@ -17,7 +17,14 @@ import useUser from "@/hooks/useUser";
 import { ErasureBlockedError, downloadMyData, eraseMyAccount, fetchErasureBlockers, updateMyPreferences, type ErasureBlocker } from "@/services/privacy.api";
 import { isSudoRequired } from "@/services/account.api";
 import { detailDuRefus, lireLeCodeDErreur, messageDuRefus } from "@/lib/api/refus-de-l-api";
-import { delaiAvant, texteDuDelai } from "@/lib/plafond-de-l-export";
+import {
+  CODE_DU_PLAFOND,
+  attenteEnCours,
+  delaiAvant,
+  gesteDuBouton,
+  texteDuDelai,
+  type EtatDeLExport,
+} from "@/lib/plafond-de-l-export";
 import { useLocale, useTranslations } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";
@@ -41,6 +48,13 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [blockers, setBlockers] = useState<ErasureBlocker[] | null>(null);
+  /**
+   * **R30.5 / D300 — LA MÉMOIRE DU PLAFOND.** On garde la date SERVIE par le
+   * refus (`details.nextAt`), jamais un booléen « plafonné » : *un état dérivé
+   * d'une donnée n'a pas besoin d'être entretenu*, et passé cette date le bouton
+   * redevient actif sans rechargement. Aucune durée n'est écrite ici.
+   */
+  const [plafondJusquA, setPlafondJusquA] = useState<unknown>(null);
   const [reminders, setReminders] = useState<boolean>(true);
   const [analytics, setAnalytics] = useState<boolean>(false); // D66
 
@@ -70,17 +84,33 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
     }
   }
 
+  /**
+   * **R30.5 / D300 — L'ÉTAT SE DÉRIVE À CHAQUE RENDU.** Il n'y a pas de
+   * minuterie : passé `nextAt`, `attenteEnCours` rend `null` et le bouton
+   * redevient actif de lui-même. *Un écran qui garde un refus périmé est le même
+   * défaut dans l'autre sens.*
+   */
+  const attente = attenteEnCours(plafondJusquA, Date.now());
+  const etatDeLExport: EtatDeLExport = attente !== null ? "plafonne" : busy ? "en-cours" : "pret";
+
   async function runExport() {
     setBusy(true);
     setMsg(null);
     try {
       const { filename } = await downloadMyData();
       setMsg({ tone: "ok", text: `${p.exportDone} (${filename})` });
+      // Un export qui RÉUSSIT lève la mémoire : le signal de fin d'un état est
+      // le succès de ce qu'il empêchait (D293 1E).
+      setPlafondJusquA(null);
       setFlow("idle");
     } catch (e) {
       if (isSudoRequired(e)) setGate(true);
-      else if (lireLeCodeDErreur(e) === "EXPORT_RATE_LIMITED")
+      else if (lireLeCodeDErreur(e) === CODE_DU_PLAFOND) {
+        // R30.5 / D300 — on MÉMORISE la date servie : l'écran cessera de
+        // proposer le geste jusque-là, au lieu de le reproposer aussitôt.
+        setPlafondJusquA(detailDuRefus(e, "nextAt"));
         setMsg({ tone: "err", text: phraseDuPlafond(e, locale === "fr", p) });
+      }
       else setMsg({ tone: "err", text: messageDuRefus(locale === "fr", e, p.error) });
     } finally {
       setBusy(false);
@@ -232,7 +262,24 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
                   </label>
                 )}
                 <div className="flex gap-2">
-                  {flow === "export" && <button type="button" disabled={busy} onClick={runExport} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{p.exportConfirm}</button>}
+                  {/* **R30.5 / D300 — LE BOUTON SUIT L'ÉTAT, pas le seul `busy`.**
+                      `gesteDuBouton` est le miroir de celui du téléphone (D279) :
+                      il n'a **pas** de branche « réessayer » depuis `plafonne`.
+                      Et l'attente est le LIBELLÉ du bouton, pas une phrase à
+                      côté : *une information qui explique un geste impossible
+                      appartient au geste.* */}
+                  {flow === "export" && (
+                    <button
+                      type="button"
+                      disabled={gesteDuBouton(etatDeLExport) !== "demander"}
+                      onClick={runExport}
+                      className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900"
+                    >
+                      {attente === null
+                        ? p.exportConfirm
+                        : p.exportRateLimitedIn.replace("{delai}", texteDuDelai(attente, locale === "fr"))}
+                    </button>
+                  )}
                   {flow === "erase" && <button type="button" disabled={busy || confirmation !== "SUPPRIMER"} onClick={runErase} className="rounded-lg bg-red-700 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-40">{p.eraseConfirm}</button>}
                   <button type="button" onClick={() => setFlow("idle")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] dark:border-slate-700">{p.cancel}</button>
                 </div>

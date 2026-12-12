@@ -1301,10 +1301,25 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > interdit dans l'explication de l'interdit. Les nombres y sont maintenant **en mots**, et le
 > commentaire **nomme la constante** au lieu de la recopier.
 
-- R30.5 ⛔ **DETTE INSCRITE, hors de ce lot** — **le site n'a pas l'état « plafonné »** : son
-  bouton d'export reste actif alors que le refus est connu d'avance. Le téléphone a cet état
-  depuis D279. *Un bouton qui mène à un refus connu d'avance est un piège*, mais le corriger
-  change ce que l'écran PROPOSE — c'est un lot de produit, pas une correction de vérité.
+- R30.5 🔵 **LIVRÉ (D300, #655) — LE SITE A SON ÉTAT « PLAFONNÉ », et la dette disait une chose de trop.**
+  Mesuré dans `PrivacySection.tsx` : `runExport` attrape `EXPORT_RATE_LIMITED`, affiche le délai…
+  puis `finally { setBusy(false) }` **rend le bouton cliquable**. L'écran annonçait « réessaie dans
+  15 heures » et offrait de réessayer tout de suite.
+> ⚠️ **ET « CONNU D'AVANCE » ÉTAIT INEXACT — je le corrige ici.** La dette disait « le refus est
+> connu d'avance ». **Il ne l'est pas** : le serveur ne sert `lastExportAt` sur aucune lecture, donc
+> ni le site ni le téléphone ne peut savoir avant d'essayer. L'état `plafonne` du téléphone est
+> atteint **après** un refus, et il cesse alors de proposer le geste jusqu'à `nextAt`.
+> *Ce qui se corrige n'est pas une prédiction, c'est une MÉMOIRE : l'écran se souvient du refus
+> qu'il vient de recevoir.*
+>
+> **LA RÈGLE SE MIROIRE PLUTÔT QUE DE SE RÉINVENTER** : `lib/plafond-de-l-export.ts` tient déjà
+> `delaiAvant` et `texteDuDelai`, et sa parité avec le téléphone est **déjà gardée par une fiche**.
+> On y ajoute les cinq états et `gesteDuBouton` — *on n'ouvre pas un troisième domicile pour une
+> règle qui en a deux* (D276, D279).
+>
+> **ET L'ÉTAT EXPIRE** : passé `nextAt`, le bouton redevient actif sans rechargement. *Un écran qui
+> garde un refus périmé est le même défaut dans l'autre sens.* Aucune constante de 24 h n'entre côté
+> site : le plafond reste au serveur.
 
 - R30.6 🔵 **REMBOURSÉE EN PARTIE, ET LA PARTIE EST NOMMÉE (D297, #652)** — la dette comptée le 11/12
   disait « **dix-huit fichiers, vingt-six accès** ». **Le chiffre tient, et il cachait quatre
