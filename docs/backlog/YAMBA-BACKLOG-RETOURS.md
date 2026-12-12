@@ -1505,9 +1505,9 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 |---|---|---|
 | R32.1 | archiver un trajet | **pas un manque fonctionnel** — mais une déclaration à aligner |
 | R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
-| R32.3 | retirer un billet déposé | **manque RÉEL, et renforcé** : c'est un droit, pas un confort |
+| R32.3 | retirer un billet déposé | 🔵 **LIVRÉ (D292, #646)** — un droit, pas un confort |
 | R32.4 | dupliquer un trajet | **manque réel, FORME à redessiner** |
-| R32.5 | mode maintenance | **manque réel, FORME à redessiner** : réagir, pas sonder |
+| R32.5 | mode maintenance | 🔵 **LIVRÉ (D293)** — manque réel, FORME redessinée : réagir, pas sonder |
 | R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
 | R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
 
@@ -1993,6 +1993,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
 | **R32.3** retirer un billet déposé | **Activité → Mes trajets → un trajet qui porte un billet** (publier un trajet avec un billet suffit) | un bloc **« Billet déposé »** avec son état et un **Retirer** par pièce. ⚠️ **l'avertissement change** : si c'est le dernier billet VÉRIFIÉ, il nomme la perte du badge et du classement ; sinon il dit seulement que le fichier part |
+| **R32.5** le mode maintenance | **mettre la plateforme en maintenance** (back-office → **État des services** `/status` → l'interrupteur de maintenance, permission `maintenance.write` = OPS ou SUPER_ADMIN ; ou `MAINTENANCE_MODE=on` dans `.env` puis relancer la passerelle), puis **tenter une écriture** sur le téléphone : publier un trajet, envoyer un message | un **bandeau mangue en haut**, avec le texte de l'administrateur et « Réessaie dans N minutes ». ⚠️ **il n'apparaît qu'APRÈS une tentative d'écriture** — c'est la décision du lot, l'app ne sonde pas ; et **la navigation continue de marcher** pendant qu'il est là. Il part **quand une écriture réussit**, pas à la main |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
 
 ## R19 — Audit et correction des e-mails transactionnels

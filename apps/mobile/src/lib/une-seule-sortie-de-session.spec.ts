@@ -267,6 +267,14 @@ const EXCEPTIONS: Record<string, string> = {
     + "(D217), donc deux membres qui s'y succèdent y lisent la même chose, comme pour le thème. "
     + "La vider à la déconnexion rallumerait les vibrations de quelqu'un qui les a éteintes, "
     + "jusqu'à la relecture du trousseau. Même raison que `stripe-sheet.ts`. Ajouté par D217.",
+  'maintenance-store.ts':
+    "L'état de maintenance de la PLATEFORME, signalé par un refus 503 et levé par "
+    + "la première écriture qui réussit (R32.5, D293). Ce n'est pas un fait sur la "
+    + "personne : deux membres qui se succèdent sur le même téléphone pendant une "
+    + "maintenance doivent lire le même bandeau. Le vider à la déconnexion ferait "
+    + "disparaître l'explication au moment précis où le suivant va se heurter au "
+    + "même refus — et il reviendrait de lui-même à la tentative d'après, donc "
+    + "l'effacement ne gagnerait rien et perdrait une information vraie.",
   'publish-sauvegarde.ts':
     "Une file de sérialisation (`let enVol: Promise<void>`) qui empêche deux « Continuer » rapprochés de créer deux brouillons. Elle ne porte aucune donnée — seulement l'enchaînement des appels — et la remettre à zéro pendant une sauvegarde en vol romprait la garantie qu'elle existe pour tenir.",
 };

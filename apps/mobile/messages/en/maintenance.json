@@ -1,0 +1,5 @@
+{
+  "titre": "Maintenance",
+  "parDefaut": "Yamba is under maintenance: you can browse, but nothing can be saved right now.",
+  "reessai": "Try again in {minutes, plural, one {# minute} other {# minutes}}."
+}

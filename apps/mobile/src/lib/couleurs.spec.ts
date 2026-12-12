@@ -149,6 +149,11 @@ const EXCEPTIONS: ReadonlyArray<{ fichier: string; raison: string }> = [
       'Palette `Accents` avec ses DEUX apparences (clair et sombre), déjà arbitrée : elle fait ce que D208 demande, dans son fichier.',
   },
   {
+    fichier: 'components/bandeau-de-maintenance.tsx',
+    raison:
+      'Une encre sombre FIXE (#1A1206) sur un fond mangue identique dans les deux thèmes : une couleur de thème y serait illisible dans l’un des deux. Même raison que les encres posées sur les aplats mangue de la charte, et c’est le fond qui impose l’encre, pas l’inverse (R32.5, D293).',
+  },
+  {
     fichier: 'lib/charte-de-couleurs.ts',
     raison:
       'LE domicile de la famille du mangue (D213), jumeau de celui du site : c’est lui qui porte les valeurs, pas qui les recopie.',

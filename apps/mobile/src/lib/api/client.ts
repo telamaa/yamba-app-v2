@@ -12,6 +12,12 @@
  */
 import { currentLocale } from '@/i18n/locale-state';
 import { REFUS_DU_SERVEUR } from '@/lib/issue-de-la-session'; // R18
+import {
+  cEstUneEcriture,
+  cEstUneMaintenance,
+  etatDepuisLeRefus,
+} from '@/lib/maintenance'; // R32.5 (D293)
+import { leverLaMaintenance, signalerUneMaintenance } from '@/lib/maintenance-store';
 
 import { apiBaseUrl } from './base-url';
 import {
@@ -32,16 +38,32 @@ export class ApiError extends Error {
   /** Le `details` COMPLET du refus (A146 : destiné au client) — les parcours
    *  OTP y lisent `attemptsLeft`, `locked`, `lockUntilSeconds`. */
   readonly details: Record<string, unknown> | null;
+  /**
+   * **Le CORPS du refus, pour ce qu'un serveur met en dehors de `details`.**
+   *
+   * A146 veut que ce qui est destiné au client vive dans `details`, et c'est la
+   * règle. Mais le refus de maintenance de la passerelle porte `messages`
+   * (le texte de l'administrateur, dans les deux langues) et
+   * `retryAfterSeconds` au **premier niveau** — dette nommée dans D293, non
+   * corrigée ici parce qu'elle touche la forme d'un refus que le **site** lit
+   * aussi.
+   *
+   * *Une projection jette ce qu'elle ne déclare pas* (D102) : sans ce champ, le
+   * mobile recevait le refus et perdait le texte et le délai.
+   */
+  readonly corps: Record<string, unknown> | null;
 
   constructor(
     status: number,
     message: string,
     code: string | null,
     correlationId: string | null,
-    details: Record<string, unknown> | null = null
+    details: Record<string, unknown> | null = null,
+    corps: Record<string, unknown> | null = null
   ) {
     super(message);
     this.name = 'ApiError';
+    this.corps = corps;
     this.status = status;
     this.code = code;
     this.correlationId = correlationId;
@@ -206,11 +228,13 @@ async function toApiError(response: Response, correlationId: string): Promise<Ap
   let message = `HTTP ${response.status}`;
   let code: string | null = null;
   let details: Record<string, unknown> | null = null;
+  let corps: Record<string, unknown> | null = null;
   try {
     const body = (await response.json()) as {
       message?: string;
       details?: Record<string, unknown>;
     };
+    corps = body as Record<string, unknown>;
     if (typeof body.message === 'string') message = body.message;
     if (body.details !== null && typeof body.details === 'object') {
       details = body.details;
@@ -219,7 +243,7 @@ async function toApiError(response: Response, correlationId: string): Promise<Ap
   } catch {
     // Corps non-JSON (504 du gateway…) : on garde le statut.
   }
-  return new ApiError(response.status, message, code, correlationId, details);
+  return new ApiError(response.status, message, code, correlationId, details, corps);
 }
 
 /**
@@ -237,7 +261,33 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     response = await rawFetch(path, options, correlationId);
   }
 
-  if (!response.ok) throw await toApiError(response, correlationId);
+  if (!response.ok) {
+    const erreur = await toApiError(response, correlationId);
+    /**
+     * **R32.5 (D293) — LA MAINTENANCE SE RÉAGIT, ELLE NE SE SONDE PAS.**
+     *
+     * La passerelle refuse toute écriture avec 503 `MAINTENANCE` ; ce refus
+     * arrive ici, et c'était le seul endroit de l'app qui le voyait sans le
+     * lire. *Copier le sondage du site (60 s, 15 s en maintenance) serait de
+     * la batterie dépensée pour une information qu'on reçoit déjà.*
+     *
+     * Le texte vient du serveur, dans la langue du lecteur — *un texte servi
+     * par le serveur se lit, il ne se remplace pas.*
+     */
+    if (cEstUneMaintenance(erreur)) {
+      signalerUneMaintenance(etatDepuisLeRefus(erreur.corps, currentLocale()));
+    }
+    throw erreur;
+  }
+
+  /**
+   * **ET LA LEVÉE S'OBSERVE PAR LE MÊME CANAL.** Une ÉCRITURE qui réussit
+   * prouve que la maintenance est finie. Les lectures ne comptent pas : elles
+   * passaient déjà pendant la maintenance, donc leur succès ne prouve rien —
+   * *un signal qui vaut dans les deux états n'est pas un signal.*
+   */
+  if (cEstUneEcriture(options.method)) leverLaMaintenance();
+
   return (await response.json()) as T;
 }
 

@@ -6,20 +6,40 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (23)** — **tout est fusionné jusqu'à #645** (`85273d61`,
-D248 → **D291**). **UNE PR attend ta fusion** : **R32.3** (D292 — retirer un billet déposé, le
-seul manque de parité qui touche un DROIT du membre).
+**Dernière mise à jour : 12/12/2026 (24)** — **tout est fusionné jusqu'à #646** (`4a63bd1b`,
+D248 → **D292**). **UNE PR attend ta fusion** : **R32.5** (D293 — le mode maintenance sur le
+téléphone, en **réagissant** au refus 503 plutôt qu'en sondant).
 
-> **DEUX DES TROIS MANQUES DE PARITÉ RESTENT APRÈS CELUI-CI** : **R32.4** (republier un trajet —
-> et la forme du site n'est pas la bonne : l'app a déjà `memoriserLeRetour`) et **R32.5** (le mode
-> maintenance, en RÉAGISSANT au refus 503 plutôt qu'en sondant toutes les 60 s comme le site).
+> **IL NE RESTE QU'UN MANQUE DE PARITÉ APRÈS CELUI-CI** : **R32.4** (republier un trajet — et la
+> forme du site n'est pas la bonne : l'app a déjà `memoriserLeRetour` / `repriseDuTrajet`, donc la
+> forme native est « republier ce trajet » avec les dates vidées, pas un doublon à éditer).
+
+> **R32.5 : LE CANAL ÉTAIT LA DÉCISION, PAS LE WIDGET.** Le site relit `GET /maintenance` toutes
+> les 60 s (15 s en maintenance). Transposer ce sondage sur un téléphone serait de la batterie
+> dépensée pour une information **qu'on reçoit déjà** : la passerelle refuse toute écriture avec
+> **503 `MAINTENANCE`**, texte de l'administrateur **dans les deux langues** et
+> `retryAfterSeconds` dans le corps. Le mobile recevait ce refus à chaque tentative et ne le lisait
+> **nulle part** (zéro occurrence de `MAINTENANCE` dans `apps/mobile`).
+>
+> Trois conséquences mesurées, et aucune n'était dans l'audit : **les lectures passent** (donc un
+> bandeau, pas un écran de panne) · **le texte est écrit par un humain** (donc on le lit, avec un
+> repli quand il est vide) · **`toApiError` projetait le corps** et perdait `messages` et
+> `retryAfterSeconds` — *cette fois c'était bien D102.*
+>
+> **La levée s'observe par le même canal** : une **écriture qui réussit** prouve que c'est fini.
+> Les lectures ne comptent pas — elles passaient déjà. *Un signal qui vaut dans les deux états
+> n'est pas un signal.* **Zéro requête réseau ajoutée, zéro ligne de serveur.**
+>
+> **Dette nommée, non corrigée** : `messages` et `retryAfterSeconds` vivent au premier niveau du
+> refus alors qu'A146 veut `details`. Les y refléter toucherait la forme d'un refus que le **site**
+> lit aussi — *un lot qui change la forme d'un refus partagé n'est pas un lot de client.*
 
 > **LA RECETTE DU SITE EST JOUÉE, et elle a rendu deux défauts en deux lots.** R34 (le
 > préremplissage mort depuis D254) et R32.7 (une route à 500 depuis six mois) sont trouvés,
 > corrigés et **revus dans le navigateur le jour même**. *Ce qu'une fiche ne peut pas garder, une
 > recette le joue.*
 >
-> **Reste la recette MOBILE — vingt-et-un points, et elle demande ton appareil.** Deux ne se
+> **Reste la recette MOBILE — vingt-trois points, et elle demande ton appareil.** Deux ne se
 > jouent pas autrement : **R31 demande VoiceOver**, **R27 ne se voit qu'au démarrage à froid**. Le
 > tableau 🔵 est ordonné par écran pour que ta passe soit courte : un passage dans **Réglages**
 > couvre R24.5 / R24.7 / R24.8 / R26 / R31 · une **fiche de trajet à soi** couvre R25.1 → R25.7 et
@@ -49,10 +69,12 @@ seul manque de parité qui touche un DROIT du membre).
 > valeur de vérité*. Le mobile sait exercer **93 des 107** chemins d'API du site ; sur les 14
 > restants, mon premier jet annonçait **six manques**, et la reprise en a laissé **trois** :
 >
-> - 🟡 **retirer un billet déposé** — le seul qui touche un **droit** sur ses propres pièces ;
-> - 🟡 **republier un trajet** (le site « duplique » ; la forme native est autre) ;
-> - 🟡 **le mode maintenance** — mais en **réagissant** au refus 503 `MAINTENANCE`, pas en sondant
->   toutes les 60 s comme le site.
+> - 🔵 **retirer un billet déposé** — le seul qui touche un **droit** sur ses propres pièces :
+>   **livré** (D292, #646) ;
+> - 🔵 **le mode maintenance** — en **réagissant** au refus 503 `MAINTENANCE` et non en sondant :
+>   **livré** (D293, PR ouverte) ;
+> - 🟡 **republier un trajet** (le site « duplique » ; la forme native est autre) — **le seul qui
+>   reste.**
 >
 > Et trois sont tombés : **archiver** (geste irréversible pour ranger une liste déjà rangée — reste
 > une déclaration à aligner), **repasser en brouillon** (le site rembobine l'assistant là où la
@@ -110,13 +132,13 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **85273d61** — D248 → **D291** (#645) |
-| PR ouvertes | **1** : **#646** (R32.3, D292 — retirer un billet déposé) |
+| `dev` | **4a63bd1b** — D248 → **D292** (#646) |
+| PR ouvertes | **1** : **R32.5** (D293 — le mode maintenance, en réagissant au refus 503) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
-| **GO attendu sur R32** | Après challenge : **trois manques réels** (retirer un billet, republier un trajet, le mode maintenance réagissant au refus), **une déclaration à aligner**, **une divergence assumée**, **un constat de moi corrigé**, et **un défaut du site** (route à 500). Rien n'est codé : *inventaire et réponse structurée d'abord, GO ensuite* |
+| **R32 : deux des trois manques sont LIVRÉS** | **R32.3** (D292, #646) et **R32.5** (D293, PR ouverte) sont faits ; **R32.4** (republier un trajet) reste. Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |
 | **DÉCISION attendue : l'accueil** | **les deux pages sont EN LIGNE sur `dev`** (`/` et `/accueil-v2`). Les six défauts de `/` restent 🟡 tant qu'elle y est : *un défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.* La décision emporte la suppression de la perdante — dette **R33.9**, remboursement écrit d'avance |
 | En attente de TOI | **R15.6** · **Favoris/Alertes/Voyageurs côté site** · **l'échelle de poids** · **R21.2** (`/track/[token]` : parcours natif ou lien seul ?) · **R23.3 / R23.5** (que garder d'un e-mail, et qui peut le lire) · **R19.3 / R19.5 / R19.6 / R19.9** (il faut l'e-mail reçu, et des yeux sur 3 clients) |
 | Blocages ⛔ | **R00.4** : le push n'existe pas, il demande un build de développement. **R24.3 / R24.4** (créer et gérer une clé d'accès en natif) : **cinq prérequis d'infrastructure mesurés**, aucun contournable par du code — module natif WebAuthn absent, Expo Go ne charge aucun module natif arbitraire, pas d'`associatedDomains`, rien n'est déployé, et `rpID` refuse une adresse IP (§ 5.4.2 de la spécification) |

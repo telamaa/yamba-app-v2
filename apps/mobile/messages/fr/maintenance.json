@@ -1,0 +1,5 @@
+{
+  "titre": "Maintenance",
+  "parDefaut": "Yamba est en maintenance : tu peux consulter, mais rien ne peut être enregistré pour le moment.",
+  "reessai": "Réessaie dans {minutes, plural, one {# minute} other {# minutes}}."
+}
