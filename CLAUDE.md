@@ -93,6 +93,9 @@ npx nx typecheck <project>         # TS typecheck
 npx nx test <project>              # jest tests for one project
 npx nx test <project> -- --testPathPatterns=<pattern>   # single test file (jest 30)
 
+npm run attendre-ci -- <PR>         # attend la CI d'une PR et rend un verdict confronté PAR NOM à la protection de branche (A228). Sort 0 SEULEMENT si les 21 requis sont VERTS — il ne compte pas les noms présents, défaut qui a produit cinq faux « 21/21 ». `DEPOT=owner/nom` pour l'appeler hors du dépôt ; il ne fusionne pas
+npm run test:scripts               # les fiches des scripts (lanceur intégré de Node, zéro dépendance). ⚠️ AUCUN contrôle de CI ne les joue — `scripts/` n'est dans les roots d'aucun projet Nx (dette A228 1G)
+
 bash scripts/smoke-services.sh     # EVERY bundle actually boots? (ports +900, no clash with `npm run dev`) — run after any toolchain change
 npx nx e2e e2e                     # recette navigateur (Playwright, apps/e2e) — needs the six services + both fronts + Mailpit up; NOT in CI. Parcours need deal-service on the FAKE provider (`PAYMENT_PROVIDER=fake` in the root .env, A220) and RATE_LIMIT_ANONYMOUS_MAX raised — see the latest handoff
 npx prisma generate                # after editing prisma/schema.prisma (schema at repo ROOT)
