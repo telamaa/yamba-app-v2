@@ -12,7 +12,7 @@ export function FieldError({ error }: { error?: string }) {
   if (!error) return null;
   return (
     <div className="mt-1 animate-[fadeSlide_0.2s_ease]">
-      <span className="text-[11px]" style={{ color: MANGO.repos }}>{error}</span>
+      <span className="text-xs" style={{ color: MANGO.repos }}>{error}</span>
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function ErrorSummary({
 export function SectionLabel({ children, first }: { children: React.ReactNode; first?: boolean }) {
   return (
     <div className={[
-      "mb-2.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500",
+      "mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500",
       first
         ? "mt-0"
         : "mt-6 border-t border-slate-200/60 pt-6 dark:border-slate-800/60",
@@ -248,7 +248,7 @@ export function MiniChip({
       type="button"
       onClick={onClick}
       className={[
-        "rounded-full border px-2.5 py-1 text-[11px] transition-all",
+        "rounded-full border px-2.5 py-1 text-xs transition-all",
         active
           ? "border-mango font-medium text-slate-900 dark:text-mango-on-dark"
           : hasError
@@ -342,7 +342,7 @@ export function ReviewCard({
     <div className="mb-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500">{label}</div>
+          <div className="text-xs uppercase tracking-wider text-slate-400 dark:text-slate-500">{label}</div>
           {value && (
             <div className="mt-1 text-[14px] font-medium text-slate-900 dark:text-white">{value}</div>
           )}

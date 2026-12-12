@@ -128,3 +128,61 @@ export function taillesSousLePlancher(source: string): number[] {
     .map((m) => Number(m[1]))
     .filter((px) => tailleInterdite(px));
 }
+
+/**
+ * **R38.4 / D303 — L'INTERACTIVITÉ L'EMPORTE SUR LA FORME.**
+ *
+ * `estUnePastille` lit une FORME : un fond, une géométrie, une classe
+ * conditionnelle. Cette forme ne dit rien de ce que le texte DEMANDE au membre.
+ *
+ * Mesuré le 12/12 : **six libellés de `<button>` étaient gardés à 11 px par leur
+ * `bg-`** — « Ajouter une photo » sur quatre tuiles de dépôt, les trois choix de
+ * thème, l'alerte e-mail d'une route sauvegardée. *Une pastille RAPPORTE un
+ * état ; un bouton DEMANDE une décision — seul le second a besoin d'être lu.*
+ *
+ * Quatre d'entre eux vivaient dans les deux tunnels **déclarés faits la veille**
+ * (D302) : la fiche de surface les acceptait parce qu'elle ne posait qu'une
+ * question de forme. *Une garde qui ne demande qu'une chose ne protège que
+ * celle-là.*
+ *
+ * ── CE QUE LA LECTURE FAIT, ET CE QU'ELLE REFUSE DE FAIRE ───────────────────
+ * Elle remonte à la **balise ouvrante** qui porte le littéral et n'en sort pas.
+ * Elle exige d'y trouver une `className` — sans quoi un générique TypeScript
+ * (`Record<Cle, string>`) fait office de balise et le relevé devient faux : *le
+ * premier jet de ce détecteur a classé une concaténation de classes comme un
+ * bouton, parce qu'un `<` ne commence pas toujours une balise.*
+ */
+const MARQUES_DU_GESTE = ["onClick", "aria-pressed", 'role="button"'] as const;
+
+export function estUnLibelleQuOnPresse(source: string, index: number): boolean {
+  let debut = source.lastIndexOf("<", index);
+  while (debut > 0 && !/[A-Za-z]/.test(source[debut + 1] ?? "")) {
+    debut = source.lastIndexOf("<", debut - 1);
+  }
+  if (debut < 0) return false;
+  const brut = source.slice(debut, index + 600);
+  const coupe = brut.indexOf(">");
+  const balise = coupe > 0 ? brut.slice(0, coupe) : brut;
+  // Sans `className`, ce n'est pas la balise du littéral : c'est un générique.
+  if (!balise.includes("className")) return false;
+  const nom = balise.replace("<", "").split(/[\s>]/)[0];
+  return (
+    nom === "button" ||
+    nom === "a" ||
+    MARQUES_DU_GESTE.some((marque) => balise.includes(marque))
+  );
+}
+
+/** Les libellés qu'on PRESSE et qui sont pourtant sous le plancher. */
+export function libellesQuOnPresseSousLePlancher(
+  source: string
+): { px: number; classes: string }[] {
+  const fautifs: { px: number; classes: string }[] = [];
+  for (const m of source.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)) {
+    const px = Number(m[1]);
+    if (!tailleInterdite(px)) continue;
+    if (!estUnLibelleQuOnPresse(source, m.index ?? 0)) continue;
+    fautifs.push({ px, classes: "" });
+  }
+  return fautifs;
+}

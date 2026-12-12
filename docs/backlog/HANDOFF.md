@@ -6,9 +6,41 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (34)** — **tout est fusionné jusqu'à #656** (`4af2a6e0`,
-D248 → **D301** + **A228**). **UNE PR attend ta fusion** : **#657** (R38.3, **D302** — les deux
-tunnels au plancher, et une exception nommée).
+**Dernière mise à jour : 12/12/2026 (35)** — **tout est fusionné jusqu'à #657** (`365cb0c3`,
+D248 → **D302** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.4, **D303** — le tunnel
+de publication au plancher, et une pastille que le critère ne voyait pas).
+
+> **R38.4 : ET LE CHIFFRE QUE J'AVAIS ANNONCÉ ÉTAIT FAUX.** Les documents de #657 écrivaient
+> « `trips/create` **11** » : **11 est le nombre de FICHIERS, la dette est de 49 littéraux** — et le
+> chiffre juste était écrit deux cents lignes plus haut dans le dossier R38. Corrigé à la vue,
+> barré. *Un relevé dont on ne nomme pas l'unité se recopie dans quatre documents en une minute.*
+>
+> **CE QUE LA MESURE A TROUVÉ** : **10 pastilles du site sont INVISIBLES au critère** (9 ici), parce
+> qu'elles peignent leur fond dans le `style` — D185/D213 ont fait des jetons de marque des
+> constantes JS. *Plus une surface respecte la charte de couleurs, moins le critère la voit. Quand
+> un détecteur a un trou, cherche la DÉCISION qui l'a creusé.*
+>
+> **ET LE REMÈDE N'EST PAS UN DÉTECTEUR PLUS MALIN — écrit, mesuré, jeté** : la variante donne **20
+> désaccords sur 181**, dont des faux positifs sur des textes à lire (un sous-titre, le compteur
+> `{step}/3`, l'infobulle d'un curseur) et la **dissolution de l'exception nommée du stepper**.
+> *Un changement de critère se juge sur le DIFF de ses verdicts, pas sur un exemple.* Les fonds
+> deviennent des **classes** (`bg-mango/[0.12]`, `bg-teal-700/10`, identiques au pixel) — la règle
+> par défaut que la charte édicte depuis D185 — et **le critère ne change pas d'une ligne**.
+>
+> **MAIS L'EXPÉRIENCE RATÉE A DONNÉ UNE VRAIE RÈGLE : l'interactivité l'emporte sur la forme.** Six
+> libellés de `<button>` étaient gardés sous le plancher par leur `bg-`, **dont 4 dans les deux
+> tunnels déclarés faits la veille**. *Une pastille rapporte un état ; un bouton demande une
+> décision — seul le second a besoin d'être lu.* Balayage de tout le site, et sa fiche prouve qu'elle
+> sait voir (un `<` n'est pas toujours une balise).
+>
+> **MESURÉ DANS CHROME** (390 / 1440) : étape 1 **6 → 1** / 5 → 1 · étape 2 **26 → 1** / 25 → 1 ·
+> étape 3 **26 → 7** / 25 → 7. Zéro débordement, zéro troncature introduite.
+>
+> **Site : 181 → 136** littéraux, dans **69 → 62** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE** : une troncature **préexistante** (390 px, étape 2, « Alimentaire sec & scellé :
+> refusé… » +145 px à 13 px, identique sur `dev`) ; **8** `const TEAL = "#0F766E"` locaux restants ;
+> **28** `rgba()` de marque invisibles au balayage des couleurs, qui vise l'hexadécimal.
 
 > **R38.3 : LES DEUX TUNNELS SE LISENT, ET LE LOT A INTRODUIT SON PROPRE DÉFAUT.** Les deux tunnels
 > faisaient **42 %** de la dette de D298 et ne s'ouvrent **ni par une URL ni par un clic** : il faut

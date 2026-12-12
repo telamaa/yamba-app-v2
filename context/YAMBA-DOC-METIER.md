@@ -20018,3 +20018,61 @@ pastilles** et **l'exception du stepper**. Les surfaces suivantes, comptées : `
 | 5 | le **stepper** à 1440 px | les libellés sont à **12 px**, pas à 10 |
 | 6 | les sept écrans mesurés, à 390 et 1440 px | **aucun débordement, aucun texte coupé** |
 | 7 | accepter, déclarer un retrait, confirmer | **comportement identique** — aucune règle touchée |
+
+---
+
+# R38.4 / D303 — Publier un trajet se lit
+
+> PR **#à venir** · 12/12/2026 · registre **D303**
+
+## Le besoin
+
+`/trips/create` est l'écran où un Voyageur **engage ses kilos** : il y fixe un prix, une capacité,
+les familles de colis qu'il refuse ou surtaxe, les lieux de remise. C'était la plus grosse dette de
+petits textes du site — **49 littéraux sous 12 px dans 11 fichiers** — et elle comprenait l'**aperçu
+public**, l'écran qui montre au Voyageur ce que l'Expéditeur verra.
+
+## Les règles
+
+- **RG-303.1** — Tout texte qu'un Voyageur doit **lire** pour publier est au **plancher de
+  lisibilité (12 px)** : barème, capacité, conditions par famille, lieux, récapitulatif, aperçu.
+- **RG-303.2** — **L'interactivité l'emporte sur la forme.** Un libellé sur lequel on **appuie pour
+  décider** est un texte à lire (12 px), **même porté par un fond**. Une pastille **rapporte** un
+  état ; un bouton **demande** une décision — seul le second a besoin d'être lu. La règle vaut pour
+  **tout le site**, et un balayage l'exige.
+- **RG-303.3** — Une **pastille déclare son fond en CLASSE** (`bg-mango/10`), pas dans un style en
+  ligne : c'est la règle par défaut de la charte de couleurs depuis D185, et c'est aussi ce qui rend
+  la pastille **reconnaissable** par le plancher. *Un fond écrit en ligne ne suit ni le mode sombre,
+  ni les variantes, ni l'opacité.*
+- **RG-303.4** — **Aucune règle métier ne change** : ni le barème, ni le poids facturé, ni les
+  familles, ni ce que le serveur accepte à la publication.
+- **RG-303.5** — La carte de dette **ne fait que décroître** (D298) : **181 → 136**.
+
+## Ce qui ne change pas
+
+Les trois étapes, leurs validations, le brouillon, l'édition d'un trajet publié, le justificatif de
+« Voyage vérifié » : **rien**. Le rendu des pastilles est **identique au pixel** — `#0F766E` *est*
+`teal-700`, `rgba(255,153,0,0.12)` *est* `bg-mango/[0.12]`.
+
+## Dette nommée
+
+- **Une troncature préexistante** : à 390 px, étape 2, « Alimentaire sec & scellé : refusé… »
+  déborde de **145 px** à **13 px** — mesurée **identique sur `dev`**, donc hors de ce lot, et
+  écrite pour ne pas se perdre.
+- **136 littéraux dans 62 fichiers** restent sur le site : `dashboard/messages` **14**,
+  `dashboard/trips` 10, `trips/create` 10 (toutes pastilles), `carrier/deal` 9, `search` 14,
+  `users/profile` 8, `dashboard/sections` 7, `dashboard/shipments` 7, `rating` 18.
+- **Huit** `const TEAL = "#0F766E"` locaux subsistent (deux supprimés ici) et **28** `rgba()` de
+  marque échappent au balayage des couleurs, qui vise l'hexadécimal.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir `/trips/create` sur téléphone, étape 1 | itinéraire, dates et horaires se **lisent** (6 → 1 texte sous 12 px) |
+| 2 | étape 2, « Conditions » | barème, capacité, familles et surtaxes se lisent (26 → **1**) |
+| 3 | étape 3, « Vérification » + aperçu public | récapitulatif lisible ; les **6** restants sont des pastilles (prix au kilo, capacité, familles) |
+| 4 | les trois écrans, à 390 et 1440 px | **aucun débordement, aucune troncature introduite** |
+| 5 | une pastille, en mode sombre | rendu **identique** à avant — le fond est devenu une classe |
+| 6 | « Ajouter une photo » dans les deux tunnels | le libellé est à **12 px** : on appuie dessus |
+| 7 | publier un trajet complet | **comportement identique** — aucune règle touchée |

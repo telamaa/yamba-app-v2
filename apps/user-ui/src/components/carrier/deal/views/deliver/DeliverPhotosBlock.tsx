@@ -100,7 +100,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
               key={"empty_" + i}
               type="button"
               onClick={openPicker}
-              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-500 transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:bg-amber-950/30"
+              className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-800 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:bg-amber-950/30"
             >
               <Camera size={compact ? 16 : 20} aria-hidden="true" />
               <span>{t("photos.add")}</span>

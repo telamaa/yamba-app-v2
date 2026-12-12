@@ -174,12 +174,12 @@ export default function LocationCard({
             }
           />
           {location.addressLine && (
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {location.addressLine}
             </p>
           )}
           {autreVille && (
-            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {copy.otherCity(location.city ?? "", autreVille)}
             </p>
           )}
@@ -195,7 +195,7 @@ export default function LocationCard({
             className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={80}
           />
-          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
             {copy.locationLabelScope}
           </p>
 
@@ -207,11 +207,11 @@ export default function LocationCard({
             className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={120}
           />
-          <p className="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
+          <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
             {copy.locationDetailsScope}
           </p>
 
-          <div className="mt-2.5 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <div className="mt-2.5 text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {copy.flexibility}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -223,7 +223,7 @@ export default function LocationCard({
                   type="button"
                   onClick={() => updateFlexibility(opt)}
                   className={[
-                    "rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-colors",
+                    "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
                     active
                       ? "border-transparent text-white"
                       : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600",

@@ -20,6 +20,8 @@ import { join, resolve } from "node:path";
 import {
   CLASSE_DU_PLANCHER,
   estUnePastille,
+  estUnLibelleQuOnPresse,
+  libellesQuOnPresseSousLePlancher,
   litterauxSousLePlancher,
   PLANCHER_DES_PASTILLES_PX,
   PLANCHER_DE_TEXTE_PX,
@@ -165,16 +167,16 @@ describe("le chrome partagé est AU plancher — il est sur toutes les pages", (
 const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/auth/shared/PasswordStrengthIndicator.tsx": 1,
   "components/booking/BookingBottomSheet.tsx": 1,
-  "components/booking/BookingFormUi.tsx": 3,
+  "components/booking/BookingFormUi.tsx": 2,
   "components/booking/BookingSummarySidebar.tsx": 2,
   "components/booking/booking-tracker/views/disputed/DisputedCards.tsx": 1,
   "components/booking/booking-tracker/views/report/ReportInfoBlocks.tsx": 1,
-  "components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx": 2,
+  "components/booking/booking-tracker/views/report/ReportPhotosBlock.tsx": 1,
   "components/carrier/deal/shared/DealShipperCard.tsx": 1,
   "components/carrier/deal/shared/DealStepper.tsx": 1,
-  "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 2,
+  "components/carrier/deal/views/deliver/DeliverPhotosBlock.tsx": 1,
   "components/carrier/deal/views/pickup/PickupDeclaredCard.tsx": 1,
-  "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 2,
+  "components/carrier/deal/views/pickup/PickupPhotosGrid.tsx": 1,
   "components/carrier/deal/views/request/DealActionsFooter.tsx": 1,
   "components/carrier/deal/views/settled/DealSettledView.tsx": 1,
   "components/carrier/deal/views/settled/DisputeStatementCard.tsx": 1,
@@ -192,7 +194,6 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/dashboard/notifications/NotificationsPreview.tsx": 1,
   "components/dashboard/sections/MyDeals.tsx": 2,
   "components/dashboard/sections/Profile.tsx": 5,
-  "components/dashboard/sections/SettingsSection.tsx": 1,
   "components/dashboard/shipments/CancelShipmentModal.tsx": 3,
   "components/dashboard/shipments/ShipmentRow.tsx": 2,
   "components/dashboard/shipments/ShipmentsClient.tsx": 2,
@@ -210,22 +211,16 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
   "components/rating/RatingMobile.tsx": 1,
   "components/rating/RatingStatusCard.tsx": 1,
   "components/saved-routes/CreateSavedRouteModal.tsx": 1,
-  "components/saved-routes/SavedRouteCard.tsx": 3,
+  "components/saved-routes/SavedRouteCard.tsx": 2,
   "components/search/TransportModeTabs.tsx": 1,
   "components/search/TripResultCard.tsx": 9,
   "components/search/TripResultCardMobile.tsx": 5,
   "components/shared/StatusStepper.tsx": 3,
-  "components/trips/create/AdresseDuLieu.tsx": 3,
-  "components/trips/create/CreateTripMobile.tsx": 1,
-  "components/trips/create/DocumentUpload.tsx": 5,
-  "components/trips/create/LocationCard.tsx": 6,
-  "components/trips/create/LocationsSection.tsx": 3,
-  "components/trips/create/TripDocumentsManager.tsx": 5,
-  "components/trips/create/TripFormUi.tsx": 4,
-  "components/trips/create/TripPricingUi.tsx": 7,
-  "components/trips/create/TripPublicPreview.tsx": 8,
-  "components/trips/create/steps/StepConditions.tsx": 1,
-  "components/trips/create/steps/StepReview.tsx": 6,
+  "components/trips/create/DocumentUpload.tsx": 2,
+  "components/trips/create/TripDocumentsManager.tsx": 2,
+  "components/trips/create/TripPricingUi.tsx": 1,
+  "components/trips/create/TripPublicPreview.tsx": 4,
+  "components/trips/create/steps/StepReview.tsx": 1,
   "components/trips/detail/ItineraryCard.tsx": 4,
   "components/trips/detail/TripDetailView.tsx": 3,
   "components/users/profile/FollowSidebar.tsx": 1,
@@ -235,8 +230,8 @@ const DETTE_PAR_FICHIER: Readonly<Record<string, number>> = {
 } as const;
 
 /** Les deux totaux du 12/12/2026 — *un chiffre porte sa date, ou il ment* (D225). */
-const TOTAL_AU_12_12 = 181;
-const NOMBRE_DE_FICHIERS_AU_12_12 = 69;
+const TOTAL_AU_12_12 = 136;
+const NOMBRE_DE_FICHIERS_AU_12_12 = 62;
 
 describe("la dette des petits textes ne peut que décroître", () => {
   function mesuree(): Record<string, number> {
@@ -400,6 +395,105 @@ describe("la dette des petits textes ne peut que décroître", () => {
     const stepper = lire("components/carrier/deal/shared/DealStepper.tsx");
     expect(stepper).toContain('? "max-w-[56px] text-[10px]"');
     expect(stepper).toContain(': "max-w-[72px] text-xs"');
+  });
+
+  /**
+   * **R38.4 / D303 — LE TUNNEL DE PUBLICATION, et ses fonds sont des CLASSES.**
+   *
+   * 49 littéraux dans 11 fichiers ; il en reste **10**, et ce sont des pastilles.
+   * **Six d'entre elles étaient INVISIBLES au critère** : elles peignaient leur
+   * fond dans le `style` (`backgroundColor: TEAL`, `MANGO_10`), et le critère lit
+   * la `className`. *Plus une surface respecte la charte de couleurs, moins le
+   * critère la voit.*
+   *
+   * **Le remède n'est pas un détecteur plus malin** (essayé : 20 désaccords sur
+   * 181, des faux positifs sur des textes à lire, et l'exception nommée du
+   * stepper dissoute en classement automatique) : c'est **le code qui se nomme**,
+   * et c'est la règle par défaut que la charte édicte depuis D185 — `bg-mango/10`
+   * plutôt que `style={{ backgroundColor }}`.
+   */
+  it("le tunnel de publication ne garde que des pastilles", () => {
+    const RESTANT: Readonly<Record<string, number>> = {
+      "components/trips/create/DocumentUpload.tsx": 2,
+      "components/trips/create/TripDocumentsManager.tsx": 2,
+      "components/trips/create/TripPricingUi.tsx": 1,
+      "components/trips/create/TripPublicPreview.tsx": 4,
+      "components/trips/create/steps/StepReview.tsx": 1,
+    };
+    const mesure = Object.fromEntries(
+      Object.entries(mesuree()).filter(([f]) => f.startsWith("components/trips/create/"))
+    );
+    expect(mesure).toEqual(RESTANT);
+
+    for (const fichier of sources()) {
+      if (!fichier.startsWith("components/trips/create/")) continue;
+      for (const { px, classes } of litterauxSousLePlancher(lire(fichier))) {
+        expect({ fichier, px, puce: estUnePastille(classes) }).toEqual({
+          fichier,
+          px,
+          puce: true,
+        });
+        expect(px).toBeGreaterThanOrEqual(PLANCHER_DES_PASTILLES_PX);
+      }
+    }
+  });
+
+  /**
+   * **ET LES FONDS DÉMÉNAGÉS NE REVIENNENT PAS EN LIGNE.** Un fond écrit dans le
+   * `style` ne suit ni le mode sombre, ni les variantes, ni les modificateurs
+   * d'opacité — et il rend la pastille invisible au plancher. *Une correction qui
+   * n'est pas gardée est une correction qu'on refera.*
+   */
+  it("les pastilles du tunnel déclarent leur fond en CLASSE", () => {
+    const apercu = lire("components/trips/create/TripPublicPreview.tsx");
+    expect(apercu).toContain("bg-mango/[0.12]");
+    expect(apercu).toContain("bg-teal-700/10");
+    // `#0F766E` EST `teal-700` : la constante locale n'a plus de raison d'être.
+    expect(apercu).not.toContain('const TEAL = "#0F766E"');
+    expect(lire("components/trips/create/LocationsSection.tsx")).not.toContain(
+      'const TEAL = "#0F766E"'
+    );
+    expect(lire("components/trips/create/steps/StepReview.tsx")).toContain("bg-mango/10");
+    expect(lire("components/trips/create/TripPricingUi.tsx")).toContain("bg-mango/10");
+  });
+
+  /**
+   * **R38.4 / D303 — L'INTERACTIVITÉ L'EMPORTE SUR LA FORME, et c'est un
+   * balayage de TOUT le site.**
+   *
+   * Six libellés de `<button>` étaient gardés sous le plancher par leur `bg-`,
+   * dont **quatre dans les deux tunnels déclarés faits la veille**. *Une garde
+   * qui ne demande qu'une chose ne protège que celle-là.*
+   */
+  it("aucun libellé qu’on PRESSE n’est sous le plancher", () => {
+    const fautifs: string[] = [];
+    for (const fichier of sources()) {
+      if (!fichier.endsWith(".tsx")) continue;
+      for (const _ of libellesQuOnPresseSousLePlancher(lire(fichier))) {
+        fautifs.push(fichier);
+      }
+    }
+    expect(fautifs).toEqual([]);
+  });
+
+  /**
+   * **ET LE DÉTECTEUR PROUVE QU'IL SAIT VOIR** — sans quoi la fiche ci-dessus est
+   * verte pour la pire des raisons. Le dernier cas est celui que mon premier jet a
+   * raté : *un `<` ne commence pas toujours une balise.*
+   */
+  it("la lecture du geste voit un bouton, et pas un générique TypeScript", () => {
+    const bouton = '<button type="button" onClick={f} className="text-[10px]">Choisir</button>';
+    expect(estUnLibelleQuOnPresse(bouton, bouton.indexOf("text-["))).toBe(true);
+
+    const pastille = '<span className="bg-mango px-2 text-[10px]">payé</span>';
+    expect(estUnLibelleQuOnPresse(pastille, pastille.indexOf("text-["))).toBe(false);
+
+    const tuile = '<div onClick={f} className="text-[11px] text-slate-500">ajouter</div>';
+    expect(estUnLibelleQuOnPresse(tuile, tuile.indexOf("text-["))).toBe(true);
+
+    const generique =
+      'const T: Record<Cle, string> = {};\nconst c = "px-2 text-[11px] " + labels.badge;';
+    expect(estUnLibelleQuOnPresse(generique, generique.indexOf("text-["))).toBe(false);
   });
 
   it("le balayage a VU la dette, et elle ne grossit pas", () => {

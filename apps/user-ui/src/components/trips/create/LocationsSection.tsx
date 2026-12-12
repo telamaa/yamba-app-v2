@@ -10,7 +10,6 @@ import type {
 import { FieldError } from "./TripFormUi";
 import LocationCard from "./LocationCard";
 
-const TEAL = "#0F766E";
 
 export default function LocationsSection({
                                            context,
@@ -64,23 +63,22 @@ export default function LocationsSection({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
             <Icon size={14} className="text-mango flex-shrink-0" />
-            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
               {title}
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
             {subtitle}
           </p>
         </div>
 
         <span
           className={[
-            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors",
+            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
             hasEnabled
-              ? "text-white"
+              ? "bg-teal-700 text-white"
               : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500",
           ].join(" ")}
-          style={hasEnabled ? { backgroundColor: TEAL } : undefined}
         >
           {hasEnabled && <Check size={10} strokeWidth={3} />}
           {copy.locationsCount(enabledCount)}

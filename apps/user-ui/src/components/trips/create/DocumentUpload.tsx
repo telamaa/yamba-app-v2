@@ -231,7 +231,7 @@ export default function DocumentUpload({
               <p className="mt-1.5 text-[12px] font-medium text-slate-600 dark:text-slate-400">
                 {hint}
               </p>
-              <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                 PDF, JPG, PNG, HEIC · 5 Mo max
               </p>
             </>
@@ -305,7 +305,7 @@ export default function DocumentUpload({
                       <ShieldCheck size={11} className="flex-shrink-0 text-green-500" />
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
                     {formatSize(doc.size)}
                   </p>
                 </button>
@@ -327,7 +327,7 @@ export default function DocumentUpload({
         </div>
       )}
 
-      <p className="mt-1.5 text-[10px] text-slate-400 dark:text-slate-500">
+      <p className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">
         Un billet vérifié augmente votre fiabilité de 40%.
       </p>
 

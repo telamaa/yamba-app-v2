@@ -2475,6 +2475,35 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > la veille** (les tuiles « ajouter une photo »). *Une pastille rapporte un état ; un bouton
 > demande une décision.*
 
+> **FAIT (PR #à venir)** — **39 littéraux remontés** à `text-xs`, **7 fonds de pastille déménagés
+> du `style` vers une CLASSE** (`bg-mango/[0.12]`, `bg-teal-700/10` — rendu identique au pixel),
+> **2 `const TEAL = "#0F766E"` locaux supprimés** (il en reste 8), **6 libellés cliquables remontés
+> ailleurs**. La surface passe de **49 à 10** littéraux dans **11 → 5** fichiers, et les 10 sont des
+> pastilles.
+>
+> **MESURÉ DANS CHROME**, brouillon complet créé par l'API puis ouvert en édition, un témoin par
+> écran :
+>
+> | écran | 390 px | 1440 px |
+> |---|---|---|
+> | 1 · Trajet | 6 → **1** | 5 → **1** |
+> | 2 · Conditions | 26 → **1** | 25 → **1** |
+> | 3 · Vérification | 26 → **7** | 25 → **7** |
+>
+> Le « 1 » est « BETA » ; les « 7 » sont BETA plus les six pastilles de l'aperçu public. **Zéro
+> débordement, zéro troncature introduite.**
+>
+> **ET LE TÉMOIN A DIT NON DEUX FOIS, À RAISON** : « Continuer » était inerte (on mesurait l'étape 1
+> en croyant mesurer les trois) ; puis le relevé a annoncé **« 0 textes »** parce que le sélecteur
+> visait `main *` et que l'assistant **mobile** ne rend pas de `<main>`. *Le témoin remplace le
+> seuil ; il ne dispense pas de refuser un relevé VIDE.*
+>
+> **Site : 181 → 136** littéraux, dans **69 → 62** fichiers. **Aucune règle métier touchée.**
+>
+> **DETTE NOMMÉE** : une **troncature préexistante** — à 390 px, étape 2, « Alimentaire sec &
+> scellé : refusé… » déborde de **145 px** à **13 px**, **identique sur `dev`** ; et **28** `rgba()`
+> de marque échappent au balayage des couleurs, qui vise l'hexadécimal.
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
