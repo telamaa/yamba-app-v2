@@ -150,7 +150,24 @@ function balayer(racine: string, ecritures: readonly string[]) {
   for (const complet of tous) {
     const nu = sansCommentaires(readFileSync(complet, 'utf8'));
     if (!ecritures.some((e) => nu.includes(e))) continue;
-    ecrivains.push({ fichier: relative(racine, complet), cloisonne: nu.includes('cleCloisonnee') });
+    /**
+     * **`cleDeFormulaire` COMPTE COMME CLOISONNÉ, et c'est une correction de
+     * R34 (D290) : elle DÉLÈGUE à `cleCloisonnee`.**
+     *
+     * ⚠️ **ET CE BALAYAGE N'AURAIT PAS PU ATTRAPER LE DÉFAUT DE R34, parce que
+     * sa granularité est le FICHIER.** `usePersistedFormState.ts` contenait
+     * `cleCloisonnee` — dans le hook — donc il passait au vert, pendant que
+     * l'écrivain du même fichier posait la clé NUE trois cents lignes plus bas.
+     *
+     * *Un balayage par fichier ne voit pas un contournement dans un fichier qui,
+     * par ailleurs, se conforme.* C'est pourquoi la famille `yamba:form:` est
+     * désormais gardée **par écriture** dans `cloisonnement-par-membre.spec.ts`
+     * (groupe ⑥) : ce recensement dit QUELS FICHIERS écrivent, l'autre dit
+     * COMMENT chaque écriture construit sa clé. Les deux granularités sont
+     * nécessaires, et aucune ne remplace l'autre.
+     */
+    const cloisonne = nu.includes('cleCloisonnee') || nu.includes('cleDeFormulaire');
+    ecrivains.push({ fichier: relative(racine, complet), cloisonne });
   }
   return { ecrivains, fichiersLus: tous.length };
 }

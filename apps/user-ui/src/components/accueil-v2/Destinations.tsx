@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BellPlus } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import useUser from "@/hooks/useUser";
 import { searchTrips } from "@/services/trip.api";
 import {
   TRIP_SEARCH_STORAGE_KEY,
@@ -52,6 +53,10 @@ import {
 export default function Destinations() {
   const t = useTranslations("accueilV2.destinations");
   const router = useRouter();
+  /* R34.1 (D290) — le brouillon s'écrit dans l'espace du MEMBRE. Le geste était
+     MORT sur les deux pages d'accueil : l'écrivain posait la clé nue, le lecteur
+     cherchait la clé cloisonnée. Trouvé en jouant la recette de R33. */
+  const { user } = useUser();
 
   const { data, isSuccess, isError } = useQuery({
     queryKey: ["accueil-v2-offre", POIDS_DE_REFERENCE_KG],
@@ -69,6 +74,7 @@ export default function Destinations() {
 
   const ouvrir = (c: Corridor) => {
     seedPersistedFormState<TripSearchValue>(
+      user?.id ?? null,
       TRIP_SEARCH_STORAGE_KEY,
       { from: c.depart, to: c.arrivee, dateValue: null },
       SEARCH_VERSION

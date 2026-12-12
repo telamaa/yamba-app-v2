@@ -45215,3 +45215,166 @@ même lot.
   liste triée ;
 - D135 — la revue comparative qui a conclu que c'était le **site** qui était surchargé, et pas le
   front qu'on soupçonnait.
+
+---
+
+# Chapitre D290 — Un contrat interne se vérifie dans les deux sens (R34) — 12/12/2026
+
+## Ce que ce chapitre apprend
+
+1. pourquoi un **espace de noms** ajouté d'un seul côté perd la donnée ;
+2. ce qu'une **fonction à un seul appelant** ne garantit pas ;
+3. la différence entre garder une **forme** et garder une **propriété** ;
+4. pourquoi un balayage **par fichier** laisse passer un contournement interne ;
+5. ce qu'une fiche **ne peut pas** garder — et ce qui prend le relais.
+
+## 1. Un espace de noms a deux côtés
+
+### La théorie
+
+Cloisonner une donnée locale, c'est préfixer sa clé par l'identité de son propriétaire :
+
+```
+yamba:form:trip-search          →  u:<idMembre>:yamba:form:trip-search
+```
+
+L'intérêt est réel : sur un appareil partagé, B ne peut pas lire le brouillon de A — il ne cherche
+jamais sa clé.
+
+**Mais une clé est un contrat entre deux fonctions.** Si l'une préfixe et l'autre pas, il n'y a pas
+de fuite : il y a une **perte**. L'écriture va quelque part que personne ne lit.
+
+```ts
+// ce que l'écrivain posait
+sessionStorage.setItem(`${PREFIX}${key}`, …);              // yamba:form:trip-search
+// ce que le lecteur cherchait
+cleCloisonnee(user?.id ?? null, `${PREFIX}${key}`);        // u:anonyme:yamba:form:trip-search
+```
+
+> *Un cloisonnement ajouté au lecteur et pas à l'écrivain ne cloisonne rien : il perd la donnée.*
+
+### Comment on le voit
+
+Pas en lisant les deux fonctions — elles se ressemblent trop. **En jouant le geste**, et en
+regardant les clés réellement présentes :
+
+```js
+for (let i = 0; i < sessionStorage.length; i++) console.log(sessionStorage.key(i));
+// u:anonyme:yamba:form:trip-search   ← ce que le lecteur a créé, vide
+// yamba:form:trip-search             ← ce que l'écrivain a posé, jamais lu
+```
+
+**Deux clés pour une donnée** : le diagnostic est dans la liste, pas dans le code.
+
+## 2. Une fonction à un seul appelant n'est pas couverte par l'usage
+
+C'est la raison pour laquelle ce défaut a vécu des mois. Un bug dans une fonction appelée dix fois
+se manifeste dix fois ; dans une fonction appelée une fois, il attend **qu'on refasse le geste**.
+
+> *Une fonction à un seul appelant a besoin d'une fiche ou d'une recette — l'usage ne la couvre
+> pas.* Celle-ci n'avait ni l'une ni l'autre.
+
+## 3. Garder une forme n'est pas garder une propriété
+
+Premier jet de fiche :
+
+```ts
+expect(cle).toContain('cleCloisonnee');   // ← la FORME
+```
+
+Deux contre-essais passent au vert avec un défaut réel :
+
+```ts
+cleCloisonnee(null, key)        // tout le monde écrit dans l'espace du visiteur
+cleCloisonnee('partage', key)   // tout le monde écrit au même endroit
+```
+
+> *Je gardais la forme de l'appel, pas la propriété qu'il doit tenir.*
+
+**Le remède n'est pas une expression régulière plus fine : c'est une extraction.** On sort la
+construction de la clé dans une fonction **pure**, que la fiche peut **interroger** :
+
+```ts
+// lib/cloisonnement-par-membre.ts — zéro import
+export function cleDeFormulaire(idMembre, cle) {
+  return cleCloisonnee(idMembre, `${PREFIXE_DE_FORMULAIRE}${cle}`);
+}
+```
+
+```ts
+expect(cleDeFormulaire(A, k)).not.toBe(cleDeFormulaire(B, k));      // la PROPRIÉTÉ
+expect(cleDeFormulaire(A, k)).not.toBe(cleDeFormulaire(null, k));
+expect(estCloisonnee(cleDeFormulaire(null, k))).toBe(true);
+```
+
+> *Un invariant qu'on vérifie en relisant du code n'est gardé que jusqu'à la prochaine
+> réécriture.*
+
+## 4. Un balayage par fichier ne voit pas un contournement interne
+
+Le dépôt avait **déjà** un balayage des écrivains — je l'avais oublié, et j'ai instruit le lot en
+affirmant le contraire (deuxième fois en deux jours ; la règle est : *instruire un lot, c'est lire
+le module, pas se souvenir de lui*).
+
+Mais il n'aurait pas pu attraper ce défaut :
+
+```ts
+ecrivains.push({ fichier, cloisonne: nu.includes('cleCloisonnee') });
+```
+
+Le fichier **contenait** `cleCloisonnee` — dans le hook — donc il passait, pendant que l'écrivain du
+même fichier posait la clé nue trois cents lignes plus bas.
+
+> *Un balayage par fichier ne voit pas un contournement dans un fichier qui, par ailleurs, se
+> conforme.*
+
+**Il manquait une granularité, pas une fiche** : l'un dit *quels fichiers écrivent*, l'autre dit
+*comment chaque écriture construit sa clé*. Les deux sont nécessaires.
+
+## 5. Ce qu'une fiche ne peut pas garder
+
+Après l'extraction, deux contre-essais restent muets :
+
+```ts
+cleDeFormulaire(null, key)        // la bonne fonction, la mauvaise valeur
+cleDeFormulaire('partage', key)
+```
+
+La clé est **correctement construite** et désigne l'espace de quelqu'un d'autre. Aucune fiche pure
+ne peut le voir, parce que le défaut n'est pas dans la fonction : il est dans **ce qu'on lui
+passe**.
+
+> *Une fiche prouve qu'un constructeur de clé est correct ; elle ne prouve pas que l'appelant lui a
+> passé le bon membre.*
+
+Deux outils restent :
+
+| outil | ce qu'il attrape |
+|---|---|
+| une assertion sur la **transmission** (`cleDeFormulaire(idMembre, key)`) | un appelant qui passe une constante au lieu de son paramètre |
+| la **recette** | tout le reste — et c'est elle qui a trouvé le défaut d'origine |
+
+> *Ce qu'une fiche ne peut pas garder, une recette le joue : les deux ne se remplacent pas.*
+
+## 6. Et la leçon de méthode sur la signature
+
+```ts
+export function seedPersistedFormState<T>(idMembre: string | null, key: string, …)
+//                                        ^ requis : un appel qui l'oublie ne compile pas
+```
+
+Trois remèdes étaient possibles — écrire l'espace anonyme en dur (faux dès qu'un membre est
+connecté), faire retomber le lecteur sur la clé nue (ce serait rouvrir la fuite que D254 a fermée),
+ou passer l'identifiant. Seul le troisième respecte la décision.
+
+> *Un remède qui rétablit un geste en réouvrant la faille qu'une décision a fermée n'est pas un
+> remède.*
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/cloisonnement-par-membre.ts` — la décision de D254 et, depuis R34, la
+  construction de la clé de formulaire ;
+- `apps/user-ui/src/lib/recensement-des-stockages.spec.ts` — le balayage par fichier, et le
+  commentaire qui dit désormais ce qu'il **ne peut pas** voir ;
+- D101 et D102 — le même défaut symétrique à deux jours d'intervalle : *un contrat se vérifie dans
+  les deux sens.*

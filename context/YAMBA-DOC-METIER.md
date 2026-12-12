@@ -19392,3 +19392,35 @@ ne donnait **aucun prix**, et son dernier bloc criait **33 % plus fort** que sa 
 | 5 | toucher une destination | la recherche est **préremplie** et la page de résultats s'ouvre |
 | 6 | au clavier seul, parcourir les onglets du parcours | un lecteur d'écran annonce **deux onglets** et le panneau sélectionné |
 | 7 | ouvrir `/fr` | **l'ancienne page, inchangée** |
+
+---
+
+# D290 — Le préremplissage de la recherche (R34) — 12/12/2026
+
+## Le besoin
+
+Toucher une destination sur la page d'accueil doit ouvrir la recherche **déjà remplie**. C'est le
+geste qui transforme une vitrine en départ de parcours, et il ne faisait plus rien.
+
+## Les règles
+
+- **RG-R34-1** — Un brouillon écrit depuis un écran et relu depuis un autre **appartient au
+  membre** : les deux côtés construisent la clé par la **même** fonction.
+- **RG-R34-2** — Un visiteur non connecté a son propre espace (`anonyme`), qui **migre** dans
+  celui du membre à la connexion (D254) : son brouillon n'est pas perdu parce qu'il se connecte.
+- **RG-R34-3** — La clé **nue** n'existe nulle part : elle serait lisible par le compte suivant sur
+  le même appareil.
+
+## Ce qui ne change pas
+
+- le cloisonnement de D254, qui reste la décision ;
+- le geste, qui existait depuis WEB-ACC-9 — il est **réparé**, pas inventé ;
+- **aucune règle métier, aucune ligne de serveur.**
+
+## Essai d'acceptation — joué et vu le 12/12/2026
+
+| | geste | attendu | résultat |
+|---|---|---|---|
+| 1 | accueil → toucher « Nantes → Paris » | la recherche s'ouvre avec **Départ = Nantes** et **Destination = Paris** | ✅ aux deux largeurs, sur les **deux** pages d'accueil |
+| 2 | inspecter la session | **une seule** clé, cloisonnée | ✅ `u:anonyme:yamba:form:trip-search` |
+| 3 | se connecter après avoir préparé une recherche | le brouillon **suit** le membre | ➖ couvert par les fiches de migration de D254 |

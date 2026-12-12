@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
+import useUser from "@/hooks/useUser";
 import { searchTrips } from "@/services/trip.api";
 import { countryName } from "@/lib/country-name";
 import {
@@ -58,6 +59,9 @@ export default function CorridorsSection() {
   const t = useTranslations("home.corridors");
   const locale = useLocale();
   const router = useRouter();
+  /* R34.1 (D290) — le brouillon s'écrit dans l'espace du MEMBRE, comme le hook
+     le relit : sans cela la clé posée ici n'était jamais retrouvée. */
+  const { user } = useUser();
 
   const { data } = useQuery({
     queryKey: ["home-corridors"],
@@ -75,6 +79,7 @@ export default function CorridorsSection() {
   const openSearch = (c: Corridor) => {
     // Le brouillon partagé de la recherche (WEB-ACC-9) : /search le relit en arrivant.
     seedPersistedFormState<TripSearchValue>(
+      user?.id ?? null,
       TRIP_SEARCH_STORAGE_KEY,
       { from: c.fromCity, to: c.toCity, dateValue: null },
       SEARCH_VERSION

@@ -88,6 +88,31 @@ export function cleCloisonnee(idMembre: string | null | undefined, cle: string):
   return `${PREFIXE_DE_MEMBRE}${espace}:${cle}`;
 }
 
+/**
+ * **LA FAMILLE DES ÉTATS DE FORMULAIRE, et sa clé construite UNE fois (R34, D290).**
+ *
+ * Le préfixe vivait dans `usePersistedFormState.ts`, et la clé s'y construisait
+ * **deux fois** : une dans le hook (cloisonnée) et une dans l'écrivain
+ * (`seedPersistedFormState`, NUE). Les deux expressions se ressemblaient assez
+ * pour qu'on ne les compare jamais, et la seconde a perdu le préremplissage de
+ * la recherche pendant des mois.
+ *
+ * *Deux expressions qui doivent produire la même chaîne et qui vivent à deux
+ * endroits finissent par ne plus la produire* — c'est le constat de D110 sur une
+ * classe recopiée 51 fois, à l'échelle de deux lignes.
+ *
+ * Elle est ICI et non dans le hook parce que c'est **le module du
+ * cloisonnement** qui a autorité sur la forme d'une clé — et parce qu'ici elle
+ * est **pure**, donc une fiche peut l'INTERROGER au lieu de lire le code qui
+ * l'emploie. *Un invariant qu'on vérifie en relisant du code n'est gardé que
+ * jusqu'à la prochaine réécriture.*
+ */
+export const PREFIXE_DE_FORMULAIRE = 'yamba:form:';
+
+export function cleDeFormulaire(idMembre: string | null | undefined, cle: string): string {
+  return cleCloisonnee(idMembre, `${PREFIXE_DE_FORMULAIRE}${cle}`);
+}
+
 /** Cette clé appartient-elle à un espace de membre (le sien ou celui d'un autre) ? */
 export function estCloisonnee(cle: string): boolean {
   return cle.startsWith(PREFIXE_DE_MEMBRE) && cle.slice(PREFIXE_DE_MEMBRE.length).includes(':');
