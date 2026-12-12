@@ -1507,7 +1507,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | R32.2 | repasser en brouillon | **divergence délibérée**, et c'est le site qu'on peut questionner |
 | R32.3 | retirer un billet déposé | 🔵 **LIVRÉ (D292, #646)** — un droit, pas un confort |
 | R32.4 | dupliquer un trajet | **manque réel, FORME à redessiner** |
-| R32.5 | mode maintenance | 🔵 **LIVRÉ (D293)** — manque réel, FORME redessinée : réagir, pas sonder |
+| R32.5 | mode maintenance | 🔵 **LIVRÉ (D293, #647)** — manque réel, FORME redessinée : réagir, pas sonder |
 | R32.6 | mesure d'usage | **mon constat était faux** — le consentement SERT |
 | R32.7 | la route qui rend 500 | défaut **du site**, inchangé |
 
@@ -1596,7 +1596,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   publication, et `repriseDuTrajet` (D282) sait reposer un brouillon complet. La forme native est
   donc **« republier ce trajet »** depuis sa fiche, avec les dates vidées — pas un doublon à
   éditer ensuite.
-- R32.5 🔵 **LIVRÉ (D293) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
+- R32.5 🔵 **LIVRÉ (D293, #647) — MANQUE RÉEL, FORME REDESSINÉE — réagir au refus, pas sonder.** Le site sonde
   `GET /maintenance` toutes les 60 s (15 s en maintenance) pour sa bannière. **Transposer ce
   sondage sur un téléphone serait un défaut** : batterie, et une app passe l'essentiel de son
   temps en arrière-plan. Or la passerelle répond déjà **503 `MAINTENANCE` + `Retry-After`** sur
