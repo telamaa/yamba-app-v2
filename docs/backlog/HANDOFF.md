@@ -6,9 +6,20 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (21)** — **tout est fusionné jusqu'à #643** (`7724fe5b`,
-D248 → **D289**). **UNE PR attend ta fusion** : **R34** (D290 — le préremplissage de la recherche,
-mort depuis D254, **trouvé en jouant la recette**).
+**Dernière mise à jour : 12/12/2026 (22)** — **tout est fusionné jusqu'à #644** (`f0ba311d`,
+D248 → **D290**). **UNE PR attend ta fusion** : **R32.7** (D291 — la route qui rendait 500 depuis
+le 17/06, supprimée).
+
+> **LA RECETTE DU SITE EST JOUÉE, et elle a rendu deux défauts en deux lots.** R34 (le
+> préremplissage mort depuis D254) et R32.7 (une route à 500 depuis six mois) sont trouvés,
+> corrigés et **revus dans le navigateur le jour même**. *Ce qu'une fiche ne peut pas garder, une
+> recette le joue.*
+>
+> **Reste la recette MOBILE — vingt-et-un points, et elle demande ton appareil.** Deux ne se
+> jouent pas autrement : **R31 demande VoiceOver**, **R27 ne se voit qu'au démarrage à froid**. Le
+> tableau 🔵 est ordonné par écran pour que ta passe soit courte : un passage dans **Réglages**
+> couvre R24.5 / R24.7 / R24.8 / R26 / R31 · une **fiche de trajet à soi** couvre R25.1 → R25.7 et
+> R29 · la **barre d'onglets** en clair puis en sombre couvre R17.1 / R17.2 / R28.
 
 > **LA RECETTE A COMMENCÉ, ET ELLE A SERVI DÈS LE PREMIER GESTE.** Le geste ⑦ de la liste de R33
 > — *« toucher une destination préremplit la recherche »* — a échoué dans Chrome, aux deux
@@ -95,8 +106,8 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **7724fe5b** — D248 → **D289** (#643) |
-| PR ouvertes | **1** : **#644** (R34, D290 — le préremplissage de la recherche, trouvé en recette) |
+| `dev` | **f0ba311d** — D248 → **D290** (#644) |
+| PR ouvertes | **1** : **#645** (R32.7, D291 — la route qui rendait 500, supprimée) |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
 | Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |

@@ -19424,3 +19424,33 @@ geste qui transforme une vitrine en départ de parcours, et il ne faisait plus r
 | 1 | accueil → toucher « Nantes → Paris » | la recherche s'ouvre avec **Départ = Nantes** et **Destination = Paris** | ✅ aux deux largeurs, sur les **deux** pages d'accueil |
 | 2 | inspecter la session | **une seule** clé, cloisonnée | ✅ `u:anonyme:yamba:form:trip-search` |
 | 3 | se connecter après avoir préparé une recherche | le brouillon **suit** le membre | ➖ couvert par les fiches de migration de D254 |
+
+---
+
+# D291 — Une route qui ne rend rien (R32.7) — 12/12/2026
+
+## Le besoin
+
+Aucun membre n'était affecté — **aucun lien n'y menait**. Mais une route de l'application
+répondait **500** depuis six mois, et un lien partagé, un favori ou un robot d'indexation
+l'aurait trouvée.
+
+## Les règles
+
+- **RG-R32-7-1** — **Une URL nomme un geste**, pas un état. Un état est servi par l'API et
+  **choisit** la vue ; lui donner une URL crée une seconde vérité.
+- **RG-R32-7-2** — **Toute route de l'application rend quelque chose.** Un fichier de route vide
+  ou sans export par défaut est un défaut, même si rien n'y mène.
+
+## Ce qui ne change pas
+
+- la vue « deal accepté » **reste** : c'est `deal.status` qui la choisit, comme avant ;
+- `/pickup`, `/deliver` et `/rate` **restent** : elles nomment des gestes ;
+- **aucune règle métier, aucune ligne de serveur.**
+
+## Essai d'acceptation — joué le 12/12/2026
+
+| | geste | attendu | résultat |
+|---|---|---|---|
+| 1 | ouvrir `/carrier/deals/<id>/accepted` | **404**, plus 500 | ✅ |
+| 2 | ouvrir `/carrier/deals/<id>` sur un deal ACCEPTÉ | la vue « accepté », comme avant | ✅ 200 |
