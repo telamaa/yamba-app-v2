@@ -1598,7 +1598,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 
 ### R32.7 — UN DÉFAUT DU SITE TROUVÉ EN CHEMIN, et il dure depuis six mois
 
-- R32.7 ✅ **LIVRÉ et VU (D291)** — **`/carrier/deals/[dealId]/accepted` rendait HTTP 500.** Son fichier
+- R32.7 ✅ **LIVRÉ et VU (D291, #645)** — **`/carrier/deals/[dealId]/accepted` rendait HTTP 500.** Son fichier
   `page.tsx` fait **0 octet** — le seul fichier vide des deux fronts (balayage fait). Next refuse
   à l'exécution : *« The default export is not a React Component »*, **mesuré** sur la pile locale.
   Né le **17/06/2026** d'un commit de squelette (`chore(post-acceptance): scaffold dossiers Phase
