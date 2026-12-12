@@ -49632,7 +49632,7 @@ section R39.3.
 
 # R38.7 / D310 — La notation au plancher, et une variante compacte qui ne décidait rien
 
-> PR **#à venir** · branche `fix/r38-7-la-notation-au-plancher` · 12/12/2026
+> PR **#665** · branche `fix/r38-7-la-notation-au-plancher` · 12/12/2026
 > Registre : **D310** (gravée AVANT le code, `bcbf1b47`).
 
 ## La forme du défaut est nouvelle dans cette série

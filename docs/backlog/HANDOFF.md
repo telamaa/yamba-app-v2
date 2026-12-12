@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (42)** — **tout est fusionné jusqu'à #664** (`992234da`,
-D248 → **D309** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.7, **D310** — la notation
+D248 → **D309** + **A228**). **UNE PR attend ta fusion** : **#665** (R38.7, **D310** — la notation
 au plancher, et une variante compacte qui ne décidait rien).
 
 > **R38.7 : LES TROIS QUESTIONS QU'ON DOIT LIRE POUR NOTER QUELQU'UN ÉTAIENT À 10,5 px.** Mesuré dans

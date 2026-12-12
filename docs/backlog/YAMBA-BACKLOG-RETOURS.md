@@ -2837,7 +2837,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > **ET ELLE PAIE LES DEUX PREMIÈRES DES 204 TAILLES À LA DEMI-UNITÉ** (`10,5` / `11,5` px dans
 > `RatingCriteria`) — la dette nommée par D304.
 >
-> **FAIT (PR #à venir)** — **17 littéraux remontés**, **1 pastille gardée**, **7 conditionnelles
+> **FAIT (PR #665)** — **17 littéraux remontés**, **1 pastille gardée**, **7 conditionnelles
 > vidées de leur taille**. La surface passe de **18 à 1**.
 >
 > **CE QUE CES TEXTES DISAIENT**, mesuré dans Chrome à 390 px avant le lot : « Deal terminé » et

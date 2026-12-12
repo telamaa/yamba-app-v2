@@ -20394,7 +20394,7 @@ Session de l'Expéditrice, « mes envois » : « Expirée » et « Annulée » �
 
 # R38.7 / D310 — Les questions qu'on doit lire pour noter quelqu'un se lisent
 
-> PR **#à venir** · 12/12/2026 · registre **D310**
+> PR **#665** · 12/12/2026 · registre **D310**
 
 ## Le besoin
 
