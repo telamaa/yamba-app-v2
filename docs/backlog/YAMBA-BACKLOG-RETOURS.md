@@ -1631,6 +1631,119 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > endpoint peuvent en afficher deux choses différentes (c'est exactement ce que D99 → D102 ont
 > corrigé quatre fois de suite). *La parité des contrats est une condition nécessaire, jamais
 > suffisante* — le reste se voit en recette, et c'est à cela que sert le tableau 🔵.
+## R33 — La page d'accueil du site, challengée et reproposée (11/12/2026)
+
+> Verbatim : *« challenge aussi la page d'accueil du site en tant qu'expert ux/ui, certains
+> éléments ne sont pas ok, fais une meilleure proposition de la page d'accueil. n'écrase pas
+> l'ancienne, place-la dans une autre branche »*
+
+> **MESURÉ DANS LE NAVIGATEUR AVANT DE PROPOSER QUOI QUE CE SOIT** (Chrome système, pile locale,
+> `getBoundingClientRect` + `getComputedStyle`, 390×844 et 1440×900) — *un effet d'interface ne se
+> raisonne pas, il se REGARDE* (D98), et un reproche d'UX sans mesure est un avis.
+
+> ⚠️ **LES SIX POINTS CI-DESSOUS RESTENT 🟡 TANT QUE L'ANCIENNE PAGE EST EN LIGNE, et ce n'est
+> pas un oubli de statut.** La proposition ne les corrige **que sur `/accueil-v2`** : `/` affiche
+> toujours les six. Ils ne passeront ✅ que le jour où l'une des deux pages est adoptée — *un
+> défaut corrigé à côté de l'écran qui le porte n'est pas corrigé.*
+
+### Les six défauts, et chacun porte son chiffre
+
+- R33.1 🟡 **LA PAGE PUBLIE SA PROPRE RARETÉ, et le dépôt avait déjà écrit la règle.** Les puces
+  de corridors affichent le nombre de trajets par corridor. **Mesuré sur la pile locale : 8
+  trajets publiés, 8 corridors, donc `1 trajet` pour les 8** — la page d'accueil dit donc **six
+  fois « 1 trajet »**. Or `lib/trip-signals.ts` édicte mot pour mot, pour cette classe exacte de
+  défaut : *« Publier un compteur à 1, c'est publier l'impopularité d'une offre »* (D100 4A,
+  `MIN_SHOWN_VIEWS = 15`). **La règle existe, elle a un domicile, et l'accueil ne l'applique
+  pas.**
+- R33.2 🟡 **LA HIÉRARCHIE EST INVERSÉE, mesurée en pixels.** `h1` = **24 px** (téléphone) /
+  **36 px** (bureau). Le titre du dernier bloc (`h2` du CTA final) = **30 px / 48 px**, soit
+  **+25 % et +33 %** : *le dernier bloc crie plus fort que la promesse de la page.* Et deux autres
+  `h2` valent **exactement** la taille du `h1` sur bureau (36 px). **Quatre titres pèsent autant
+  ou plus que la promesse** — *une page où quatre titres pèsent autant que la promesse n'a pas de
+  promesse.*
+- R33.3 🟡 **UN SQUELETTE QUI NE CHARGE RIEN.** `FinalCtaSection` porte
+  `const SKELETON_DURATION = 300` et un `setTimeout` : il affiche des rectangles pulsés pendant
+  300 ms **sur un bloc entièrement statique**, à chaque visite. *Un état de chargement qui ne
+  charge rien apprend au visiteur à ne pas croire les états de chargement* — et c'est la forme
+  inverse du défaut déjà payé ici (« un signal toujours présent n'est pas un signal »).
+- R33.4 🟡 **LES MÊMES TROIS MÉCANISMES SONT DITS DEUX FOIS, avec les mêmes icônes.** Séquestre,
+  code de livraison, profils vérifiés : une fois en ligne de confiance sous la barre de recherche
+  (`ShieldCheck`, `KeyRound`, `BadgeCheck`), une seconde fois en bloc « Confiance et sécurité »
+  (les mêmes trois, plus la médiation). *La page montre, puis se ré-explique* — défaut nommé et
+  mesuré par **D135** sur le suivi de réservation, où une consigne apparaissait cinq fois.
+- R33.5 🟡 **TRENTE-NEUF TEXTES À 11 PX OU MOINS**, dont des sur-titres à **10 px capitales avec
+  0,2 em d'interlettrage**. Compté dans le DOM, nœuds feuilles non vides. *Un sur-titre illisible
+  n'introduit rien : il décore.*
+- R33.6 🟡 **AUCUN PRIX, NULLE PART.** La première question d'un Expéditeur est *« combien ça
+  coûte ? »*, et la page ne répond pas une seule fois — alors que le produit a un moteur de prix
+  partagé (`lib/pricing-example.ts`, `estimateShipperTotalCents`) et que la carte de résultat
+  sait afficher « ≈ 24,85 € ». *Une place de marché qui ne montre pas son prix fait cliquer pour
+  savoir si elle est trop chère.*
+
+> **ET DEUX CHOSES QUE LE CHALLENGE NE RETIENT PAS, parce qu'elles sont justes.** La barre de
+> recherche **collante en pleine taille** (74 px mesurés, sous l'en-tête, sur toute la hauteur) est
+> le bon choix : sur une place de marché, l'action ne doit jamais remonter. Et les quatre
+> mécanismes de confiance **existent dans le code** — séquestre Stripe, code à six chiffres,
+> billets vérifiés, médiation : *ce bloc ne promet rien qu'on ne tienne*, et c'est rare. Le défaut
+> n'est pas qu'ils soient là, c'est qu'ils soient dits deux fois.
+
+### La proposition
+
+- R33.7 🔵 **LIVRÉ (D289)** — **une seconde page d'accueil, à une AUTRE route, l'ancienne
+  intacte.** Demandé explicitement. Les deux se comparent côte à côte sur la pile locale, ce qui
+  est la seule façon d'arbitrer une refonte : *on ne choisit pas entre une page et le souvenir
+  d'une page.*
+
+> **MESURÉ APRÈS, DANS LE MÊME NAVIGATEUR ET AUX MÊMES LARGEURS** — c'est la seule comparaison
+> qui vaille :
+>
+> | | ancienne | nouvelle |
+> |---|---|---|
+> | `h1` (téléphone / bureau) | 24 / 36 px | **30 / 48 px** |
+> | plus gros titre de section | 30 / 48 px | **22 / 30 px** |
+> | titres qui égalent ou dépassent le `h1` | **4** et 3 | **0** |
+> | écrans de défilement (téléphone / bureau) | 5,6 / 3,3 | **4,7 / 2,8** |
+> | « 1 trajet » affichés | **6** | **0** |
+> | un prix visible | **non** | **oui** (« À partir de 11,05 € pour 2 kg ») |
+> | vrai groupe d'onglets (`role="tablist"`) | 0 | **1** |
+> | débordement horizontal | 0 | 0 |
+>
+> **ET DEUX DÉFAUTS DE MON PROPRE CODE, trouvés par la mesure et par `tsc`, pas par moi.**
+>
+> ① **Un éclair d'état vide.** Mon premier jet ne distinguait pas « pas encore répondu » de « rien
+> à montrer » : **mesuré dans le HTML servi**, le serveur rendait *« Dis-nous où tu envoies »* à
+> chaque première visite, puis la page basculait sur les pastilles. *Un éclair d'état vide dit au
+> visiteur qu'il n'y a rien, puis se contredit* — le piège de **D106**, et le trou
+> null-contre-absent du dépôt transposé à un rendu. Trois états désormais, et le type **porte** les
+> corridors pour supprimer la double condition que le compilateur exigeait.
+>
+> ② **Une fonction dite interrogeable que son type refusait d'interroger.** `echelleDecroissante`
+> prenait son défaut d'un objet `as const` : la fiche ne pouvait donc **pas** lui passer l'échelle
+> de l'ancienne page pour vérifier qu'elle est refusée. **Jest était vert, `TypeScript (fiches de
+> test)` rouge** — exactement le trou pour lequel ce contrôle existe.
+>
+> **ET MON TROISIÈME DÉTECTEUR MENTEUR DE LA JOURNÉE** : ma mesure annonçait « aucun prix » sur la
+> nouvelle page alors qu'il s'affichait. La cause est dans mon expression régulière :
+> `/\bÀ partir de\b/` — en JavaScript, `\b` est **ASCII**, donc il ne reconnaît pas la frontière
+> devant un `À`. *Un outil de mesure se vérifie sur un cas qu'on connaît avant de lui faire dire
+> quelque chose qu'on ignore.*
+
+> **ET UNE FICHE DU TÉLÉPHONE A REFUSÉ MON TEXTE, ce qui est le dispositif qui fonctionne.**
+> Mon gabarit de prix écrivait `{kg}` nu ; `nombres-dans-la-langue.spec.ts` (D108, harnais
+> **mobile**) balaie les dictionnaires des DEUX fronts et l'a rougi : un gabarit nu échappe à la
+> locale et rendrait « 2.3 » là où le français écrit « 2,3 ». **Le défaut ne se voit pas sur le
+> poids de référence, qui est entier** — *un défaut invisible sur le cas par défaut est un défaut
+> qui attend le premier cas réel*, et le plancher de facturation (D81) vaut 2,3 kg. Corrigé en
+> `{kg, number}`. *Une règle de présentation partagée se garde depuis les deux côtés, ou elle ne se
+> garde pas.*
+
+- R33.8 ⛔ **DETTE NOMMÉE, hors périmètre** — **les 24 textes sous 12 px qui restent ne viennent
+  PAS de la nouvelle page.** Mesuré : **zéro** dans les cinq composants (une fiche l'interdit), et
+  les 24 se répartissent entre l'**en-tête** partagé (pastilles « BETA » à **8 px**), le **pied**
+  (10-11 px) et la **barre de recherche** partagée — `MobileSearchExperience.tsx` étiquette
+  « Départ / Destination / Date » en **10 px capitales**. Les toucher serait modifier la page de
+  recherche et trente autres écrans pour juger un accueil : *une proposition qui déborde de son
+  périmètre ne se compare plus à ce qu'elle remplace.*
 
 ## 🔵 LIVRÉ MAIS JAMAIS VU — où regarder, à l'écran
 
@@ -1682,6 +1795,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R30.1** le délai de l'export | **site → `/dashboard/security`** (menu « Sécurité ») → carte **« Mes données »** → « Télécharger mes données », **deux fois de suite** | le refus annonce **des heures** (« dans 15 heures »), plus jamais « demain ». ⚠️ il faut un export **déjà fait dans les 24 h** pour le voir — `lastExportAt` côté serveur |
 | **R30.2** sessions fermées par un changement d'adresse | **site → `/dashboard/security`** → bloc **« Adresse email »**, avec **un second appareil connecté** | la confirmation dit **« — N autre(s) session(s) fermée(s) »**, comme le changement de mot de passe. Sans second appareil, le compte vaut 0 et la phrase courte s'affiche : **c'est correct, pas un défaut** |
 | **R31** ce que la carte de compte promet | **avatar → Réglages**, carte du haut, **avec VoiceOver (ou TalkBack) ACTIVÉ** | elle annonce **« <nom> — Profil »**, le titre de l'écran qu'elle ouvre — plus « voir mon profil public ». ⚠️ **à l'œil il n'y a RIEN à voir** : cette chaîne ne s'affiche pas, c'est le seul point du backlog qui demande un lecteur d'écran |
+| **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
 
 ## R19 — Audit et correction des e-mails transactionnels
 

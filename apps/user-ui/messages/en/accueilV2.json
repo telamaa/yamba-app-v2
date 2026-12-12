@@ -1,0 +1,93 @@
+{
+  "promesse": {
+    "titre": "Someone is heading to",
+    "titreAccent": "your destination",
+    "titreFin": ". Your parcel can travel with them.",
+    "sousTitre": "Verified Travelers have room in their luggage.",
+    "preuve": "Your payment is held until delivery",
+    "prixDepuis": "From {prix} for {kg, number} kg, all included",
+    "prixAide": "Transport and service fee included. The price shown is the price paid.",
+    "voyageur": "Traveling soon?",
+    "voyageurAction": "Put your spare kilos to work"
+  },
+  "destinations": {
+    "titre": "These destinations are served right now",
+    "sousTitre": "Tap one to see the departures you can book.",
+    "vide": "Tell us where you are sending: we'll let you know as soon as a Traveler publishes that route.",
+    "videAction": "Create an alert"
+  },
+  "parcours": {
+    "titre": "How it works",
+    "ongletEnvoyer": "I'm sending a parcel",
+    "ongletVoyager": "I'm traveling",
+    "envoyer": {
+      "trouver": {
+        "titre": "Find a trip",
+        "corps": "Your destination, the date, the kilos: the Travelers heading there show it all."
+      },
+      "reserver": {
+        "titre": "Book it",
+        "corps": "You pay when booking. The money stays held at Stripe until delivery."
+      },
+      "remettre": {
+        "titre": "Hand over your parcel",
+        "corps": "You agree on the meeting point in the chat, before departure."
+      },
+      "livre": {
+        "titre": "Delivered",
+        "corps": "Your recipient gives the code only you know. The money then goes to the Traveler."
+      }
+    },
+    "voyager": {
+      "publier": {
+        "titre": "Publish your trip",
+        "corps": "Destination, date, spare kilos, your price per kilo: two minutes."
+      },
+      "accepter": {
+        "titre": "Accept what you want",
+        "corps": "You see the declared contents and you choose. Nothing is forced on you."
+      },
+      "livrer": {
+        "titre": "Carry and deliver",
+        "corps": "You hand the parcel over against the delivery code: that is your proof."
+      },
+      "gagner": {
+        "titre": "Get paid",
+        "corps": "After delivery, your earnings are paid out to your account."
+      }
+    }
+  },
+  "confiance": {
+    "titre": "What protects every shipment",
+    "sousTitre": "Four mechanisms, all in the app — not promises.",
+    "escrow": {
+      "titre": "The money is held",
+      "corps": "Paid at booking, held at Stripe, released only after delivery."
+    },
+    "code": {
+      "titre": "The delivery code",
+      "corps": "Six digits only you know. Without it, the handover is not validated and the money stays put."
+    },
+    "verified": {
+      "titre": "Verified profiles and tickets",
+      "corps": "Identity checked through Stripe, travel ticket verifiable: the badge shows it on the trip."
+    },
+    "support": {
+      "titre": "A team if something goes wrong",
+      "corps": "Reporting, mediation and refunds according to the cancellation policy."
+    }
+  },
+  "porte": {
+    "titre": "Ready to start?",
+    "expediteur": {
+      "titre": "I'm sending a parcel",
+      "corps": "Search your destination: it's free, and you see prices before creating an account.",
+      "action": "Search a trip"
+    },
+    "voyageur": {
+      "titre": "I'm carrying",
+      "corps": "Your spare kilos help pay for your ticket. You choose what you accept.",
+      "action": "Become a Traveler"
+    }
+  }
+}

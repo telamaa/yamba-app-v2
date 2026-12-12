@@ -173,6 +173,19 @@ describe("largeur-de-page — le balayage : aucun contournement", () => {
       "app/[locale]/share/page.tsx",
       "app/[locale]/u/[slug]/UserProfileClient.tsx",
       "app/[locale]/u/[slug]/not-found.tsx",
+      // R33 (D289) — les cinq blocs de la proposition d'accueil. Même raison que
+      // le groupe ci-dessus, et une de plus qui lui est propre : une page
+      // d'atterrissage se lit en colonne CENTRÉE, pas sur 1 280 px — la
+      // promesse, les destinations et les quatre mécanismes perdraient leur
+      // alignement de lecture. Recensées, donc COMPTÉES : si la proposition est
+      // adoptée, ces cinq lignes partent AVEC les cinq `components/home/*`
+      // qu'elles remplacent — *deux accueils qui vivent côte à côte un mois
+      // divergent le premier jour.*
+      "components/accueil-v2/Confiance.tsx",
+      "components/accueil-v2/Destinations.tsx",
+      "components/accueil-v2/Parcours.tsx",
+      "components/accueil-v2/Porte.tsx",
+      "components/accueil-v2/Promesse.tsx",
       // D115 bis / D116 bis — le message d'une lecture qui échoue, à la
       // place d'un squelette perpétuel. Colonne étroite ASSUMÉE : trois
       // lignes et un bouton se lisent mal sur 1 280 px.

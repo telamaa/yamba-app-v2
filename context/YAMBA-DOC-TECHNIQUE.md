@@ -46818,3 +46818,166 @@ borne sans sa raison serait l'inverse : une fiche qu'on désarme.
 | clés i18n supprimées | **2** (fr + en), et l'exception qui les citait |
 | lignes de serveur | **0** |
 | batterie | typecheck **11/11** · mobile **182/182** · i18n miroir parfait |
+
+---
+
+# D289 — La page d'accueil du site, challengée en pixels et reproposée à côté (R33) — 11/12/2026
+
+## Le lot en une phrase
+
+Six défauts **mesurés** sur l'accueil du site, et une seconde page d'accueil à **sa propre
+route**, l'ancienne intacte — demandé ainsi, et c'est aussi la seule façon d'arbitrer.
+
+## Pourquoi on mesure avant de proposer
+
+> *Un reproche d'UX sans mesure est un avis*, et deux personnes peuvent en discuter une heure sans
+> parler de la même chose.
+
+Chrome système, pile locale, `getComputedStyle` + `getBoundingClientRect`, à 390×844 et 1440×900 —
+la méthode de D110 (qui avait mesuré 0 px d'écart logo/contenu après correction) et de D98 (*un
+effet d'interface ne se raisonne pas, il se REGARDE*).
+
+## Les six défauts, chacun avec son chiffre
+
+| # | défaut | mesure |
+|---|---|---|
+| R33.1 | la page **publie sa rareté** | **8 corridors sur 8 à 1 trajet** → six « 1 trajet » |
+| R33.2 | **hiérarchie inversée** | `h1` 24/36 px vs `h2` de fin 30/48 px (**+33 %**), 4 titres ≥ `h1` |
+| R33.3 | **squelette qui ne charge rien** | `SKELETON_DURATION = 300` sur un bloc statique |
+| R33.4 | **mêmes mécanismes dits deux fois** | 3 items, mêmes icônes, deux emplacements |
+| R33.5 | **texte sous le plancher** | **39** nœuds ≤ 11 px, sur-titres à **10 px capitales** |
+| R33.6 | **aucun prix** | 0 occurrence, alors que le moteur partagé existe |
+
+### Le plus grave est celui dont la règle existait déjà
+
+```ts
+// apps/user-ui/src/lib/trip-signals.ts — écrit pour cette classe EXACTE de défaut
+//   « Publier un compteur à 1, c'est publier l'impopularité d'une offre »  (D100 4A)
+export const MIN_SHOWN_VIEWS = 15;
+```
+
+La règle est **écrite, domiciliée, éprouvée**, et le téléphone la tenait depuis le début. Elle
+n'était pas appliquée à **la page la plus vue du site**.
+
+> *Une source de vérité que l'on n'importe pas est un commentaire* (D110) — troisième fois en deux
+> jours.
+
+## Deux choses que le challenge ne retient PAS
+
+Parce qu'une revue doit pouvoir conclure que ce qu'elle soupçonnait est bon (D135) :
+
+- **la barre de recherche collante en pleine taille** (74 px mesurés, enfant direct du flux, pas du
+  hero) : sur une place de marché, *l'action ne doit jamais remonter*. Elle est **reprise telle
+  quelle** ;
+- **les quatre mécanismes de confiance** : séquestre Stripe, code à six chiffres, billets
+  vérifiés, médiation — *ce bloc ne promet rien qu'on ne tienne*, et c'est rare. Le défaut n'est
+  pas qu'ils soient là, c'est qu'ils soient dits deux fois.
+
+## Les règles vivent dans un module pur, pas dans les composants
+
+```ts
+// apps/user-ui/src/lib/accueil/regles-de-l-accueil.ts — zéro import (frontière A224)
+export const ECHELLE_DE_TITRES = { promesse: {…}, section: {…}, carte: {…} };
+export const PLANCHER_DE_TEXTE_PX = 12;
+export const MINIMUM_DE_CORRIDORS = 3;
+export const AU_DESSUS_DU_PLI = ['promesse', 'recherche', 'preuve'] as const;
+export function corridorsAMontrer(trajets, minimum, maximum): Corridor[] | null
+export function etatDesDestinations(repondu, corridors): EtatDesDestinations
+export function prixDAppel(montants): number | null
+```
+
+> *Une hiérarchie qui dépend de la vigilance de chaque composant ne tient pas un mois* — la leçon
+> de D110 (le gabarit de largeur recopié 51 fois) transposée au texte et aux seuils.
+
+Et un **balayage du dossier** garde ce qui n'est pas encore écrit : aucune taille en dur sous
+12 px, aucun compte de trajets, aucun `setTimeout` de confort, la liste des mécanismes **importée**
+et non recopiée, l'ancienne page **intacte** et jamais importée.
+
+## Deux défauts de mon propre code, trouvés par la mesure et par `tsc`
+
+### ① Un éclair d'état vide — le piège de D106
+
+Mon premier jet n'avait que `corridorsAMontrer`, qui rend `null` sur une liste vide. **Mesuré dans
+le HTML servi** :
+
+```
+Dis-nous où tu envoies                   rendu par le serveur : OUI
+Créer une alerte                         rendu par le serveur : OUI
+```
+
+Le serveur annonçait donc « il n'y a rien », puis le client basculait sur huit pastilles.
+
+> *Un éclair d'état vide dit au visiteur qu'il n'y a rien, puis se contredit.*
+
+C'est **D106** mot pour mot : *« quand tu persistes un état, demande ce que son VIDE veut dire »* —
+ici il voulait dire **« pas encore chargé »** ET **« rien à montrer »**, le trou null-contre-absent
+du dépôt transposé à un rendu. Trois états désormais.
+
+**Et le type porte la preuve**, parce que la première correction ne suffisait pas :
+
+```ts
+// l'écran devait écrire ceci pour satisfaire le compilateur :
+{etat === 'vide' || corridors === null ? … }
+```
+
+*Une condition que le compilateur exige mais que le raisonnement a déjà écartée est un pansement :
+elle apprend au lecteur à se méfier d'un invariant qui tient.* L'union discriminée transporte les
+corridors avec l'état, et plus personne ne re-vérifie.
+
+### ② Une fonction dite interrogeable que son type refusait d'interroger
+
+```ts
+export function echelleDecroissante(echelle = ECHELLE_DE_TITRES): boolean
+```
+
+`ECHELLE_DE_TITRES` est `as const` : le paramètre prenait le type des **valeurs**
+(`mobile: 30`), donc la fiche ne pouvait **pas** lui passer l'échelle de l'ancienne page pour
+vérifier qu'elle est refusée. **Jest vert, `TypeScript (fiches de test)` rouge** — exactement le
+trou pour lequel ce contrôle existe (*un défaut vivant seulement dans un `.spec.ts` était invisible
+à toute la CI*).
+
+> *Une fonction qu'on dit interrogeable et dont le type refuse les questions n'est interrogeable
+> que sur le papier.*
+
+## Et mon troisième détecteur menteur de la journée
+
+Ma mesure annonçait « aucun prix » sur la nouvelle page alors qu'il s'affichait. La cause :
+
+```js
+/\bÀ partir de\b/   // en JavaScript, \b est ASCII : pas de frontière devant « À »
+```
+
+> *Un outil de mesure se vérifie sur un cas qu'on connaît avant de lui faire dire quelque chose
+> qu'on ignore.*
+
+## Le résultat, mesuré dans le même navigateur
+
+| | ancienne | nouvelle |
+|---|---|---|
+| `h1` (téléphone / bureau) | 24 / 36 px | **30 / 48 px** |
+| plus gros titre de section | 30 / 48 px | **22 / 30 px** |
+| titres ≥ `h1` | **4** et 3 | **0** |
+| écrans de défilement | 5,6 / 3,3 | **4,7 / 2,8** |
+| « 1 trajet » affichés | **6** | **0** |
+| prix visible | **non** | **oui** |
+| `role="tablist"` | 0 | **1** |
+
+## Ce que ce lot ne touche pas, et c'est écrit
+
+L'en-tête, le pied et la barre de recherche sont **partagés** avec tout le site. Les 24 textes
+restants sous 12 px viennent **tous** de là (mesuré : **zéro** dans les cinq nouveaux composants) —
+pastilles « BETA » à 8 px, pied à 10-11 px, et `MobileSearchExperience.tsx` qui étiquette
+« Départ / Destination / Date » en **10 px capitales**. Dette **R33.8**.
+
+> *Une proposition qui déborde de son périmètre ne se compare plus à ce qu'elle remplace.*
+
+## Chiffres
+
+| | |
+|---|---|
+| fiches | **+28** → user-ui **1 254 → 1 282** (79 → **80** suites) |
+| défauts de mon code trouvés par la mesure | **2** |
+| détecteurs menteurs corrigés | **1** (`\b` ASCII) |
+| colonnes recensées dans le balayage D110 | **+5**, à leur place alphabétique |
+| lignes de serveur | **0** |
+| l'ancienne page | **intacte**, et une fiche le vérifie |

@@ -9,6 +9,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const [
     common,
     home,
+    accueilV2, // R33 (D289) — la seconde page d'accueil, à côté de l'ancienne
     auth,
     dashboard,
     carrier,
@@ -42,6 +43,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   ] = await Promise.all([
     import(`../../messages/${locale}/common.json`),
     import(`../../messages/${locale}/home.json`),
+    import(`../../messages/${locale}/accueilV2.json`),
     import(`../../messages/${locale}/auth.json`),
     import(`../../messages/${locale}/dashboard.json`),
     import(`../../messages/${locale}/carrier.json`),
@@ -78,6 +80,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
     messages: {
       common: common.default,
       home: home.default,
+      accueilV2: accueilV2.default,
       auth: auth.default,
       dashboard: dashboard.default,
       carrier: carrier.default,

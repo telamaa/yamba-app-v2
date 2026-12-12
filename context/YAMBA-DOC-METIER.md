@@ -19335,3 +19335,60 @@ par la voix.**
 | 2 | le même geste en anglais | **« <name> — Profile »** |
 | 3 | à l'œil, sans lecteur d'écran | **rien ne change** : la carte montre nom, adresse, chevron |
 | 4 | renommer le titre de l'écran Profil | la carte l'annonce **aussitôt**, sans toucher à Réglages |
+
+---
+
+# D289 — Ce qu'une page d'accueil doit dire, et ce qu'elle ne doit jamais dire (R33) — 11/12/2026
+
+## Le besoin
+
+La page d'accueil est la page la plus vue du site. Mesurée, elle disait **six fois « 1 trajet »**,
+ne donnait **aucun prix**, et son dernier bloc criait **33 % plus fort** que sa propre promesse.
+
+## Les règles
+
+- **RG-R33-1** — **Jamais de compteur de rareté.** On n'affiche pas le nombre de trajets d'un
+  corridor : le visiteur veut savoir si **sa** destination existe, pas combien d'offres s'y
+  trouvent. *Publier un compteur à 1, c'est publier l'impopularité d'une offre* (D100 4A).
+- **RG-R33-2** — **Sous trois destinations servies, on ne montre pas de vitrine** : on propose
+  l'alerte de trajet. *Un corridor qu'on ne peut pas remplir ne se montre pas, il se demande.*
+- **RG-R33-3** — **La promesse est le plus gros texte de la page**, à toutes les largeurs. Aucun
+  titre de section ne l'égale.
+- **RG-R33-4** — **Tout texte à lire fait au moins 12 px.** Un sur-titre de 10 px en capitales
+  n'introduit rien : il décore.
+- **RG-R33-5** — **Le prix affiché vient du serveur et de l'offre réelle**, et son **poids est
+  nommé** à côté. Aucune offre → aucun prix. *Un prix sans son poids est un piège* (D99 bis).
+- **RG-R33-6** — **Aucun état de chargement qui ne charge rien.** *Un faux squelette apprend au
+  visiteur à ne pas croire les états de chargement.*
+- **RG-R33-7** — **Chaque mécanisme de confiance est dit une fois dans un même regard.** Au-dessus
+  du pli, un seul : celui qui lève le frein du geste en cours (le paiement bloqué).
+- **RG-R33-8** — **Le premier écran ne propose que trois choses** : la promesse, la recherche, une
+  preuve. *Un premier écran qui propose cinq choses n'en propose aucune.*
+
+## Ce qui ne change pas
+
+- **l'ancienne page d'accueil reste en ligne, intacte**, à `/` — une fiche le vérifie ;
+- la **barre de recherche** partagée, collante en pleine taille, est reprise telle quelle : *sur
+  une place de marché, l'action ne doit jamais remonter* ;
+- les **quatre mécanismes de confiance** sont les mêmes, parce qu'ils existent tous dans le code ;
+- **aucune règle métier, aucune ligne de serveur.**
+
+## Ce qui reste à décider
+
+- **l'adoption.** Les deux pages répondent en même temps, à la même largeur, avec les mêmes
+  données. Le jour où l'une est choisie, l'autre part **dans le même lot** — *deux accueils qui
+  vivent côte à côte un mois divergent le premier jour.*
+- **R33.8 ⛔** — les 24 textes sous 12 px de l'en-tête, du pied et de la barre de recherche
+  partagée. Hors périmètre d'une proposition d'accueil.
+
+## Essais d'acceptation
+
+| | geste | attendu |
+|---|---|---|
+| 1 | ouvrir `/fr/accueil-v2` | la promesse est le plus gros texte ; **aucun « 1 trajet »** |
+| 2 | lire sous la recherche | **« À partir de X € pour 2 kg, tout compris »**, et le poids est nommé |
+| 3 | vider l'offre (aucun trajet publié) | la section propose **« Créer une alerte »**, et aucun prix n'est affiché |
+| 4 | recharger la page | **aucun éclair** de « Dis-nous où tu envoies » avant les destinations |
+| 5 | toucher une destination | la recherche est **préremplie** et la page de résultats s'ouvre |
+| 6 | au clavier seul, parcourir les onglets du parcours | un lecteur d'écran annonce **deux onglets** et le panneau sélectionné |
+| 7 | ouvrir `/fr` | **l'ancienne page, inchangée** |
