@@ -48718,7 +48718,7 @@ mon assertion qui demandait la mauvaise chose.
 
 # R38.3 / D302 — Les deux tunnels au plancher, et une exception qu'il faut nommer
 
-> PR **#à venir** · branche `fix/r38-4-les-deux-tunnels` · 12/12/2026
+> PR **#657** · branche `fix/r38-4-les-deux-tunnels` · 12/12/2026
 > Registre : **D302** (gravée AVANT le code, `945ffb32`).
 
 ## Le périmètre, et pourquoi il était reporté

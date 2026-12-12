@@ -2423,7 +2423,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > (D298) — et ce qui lève le pari ici n'est pas une idée, c'est **le jeu de données**. La pile de
 > recette devient la **condition** du lot, pas un confort.
 
-> **FAIT (PR #à venir)** — **200 littéraux traités** sur **83 fichiers** : **199 remontés à
+> **FAIT (PR #657)** — **200 littéraux traités** sur **83 fichiers** : **199 remontés à
 > `text-xs`**, **1 remonté de 9 px à 10 px**, **20 pastilles gardées** (reconnues par leur forme
 > CSS, critère de D299 employé une **troisième** fois sans variante). Le lot a pris **25 littéraux
 > de plus que les 196 nommés** : les six fichiers de `components/booking` hors tracker sont le même

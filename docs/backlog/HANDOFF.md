@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 12/12/2026 (34)** — **tout est fusionné jusqu'à #656** (`4af2a6e0`,
-D248 → **D301** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R38.3, **D302** — les deux
+D248 → **D301** + **A228**). **UNE PR attend ta fusion** : **#657** (R38.3, **D302** — les deux
 tunnels au plancher, et une exception nommée).
 
 > **R38.3 : LES DEUX TUNNELS SE LISENT, ET LE LOT A INTRODUIT SON PROPRE DÉFAUT.** Les deux tunnels
