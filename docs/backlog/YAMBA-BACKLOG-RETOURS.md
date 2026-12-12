@@ -2288,6 +2288,43 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
   c'est écrit plutôt que sous-entendu — comme les 543 scénarios du harnais navigateur, qui ne sont
   pas une vérification de CI non plus.
 
+## R37 — La page de recherche se devine plus qu'elle ne se lit (12/12/2026)
+
+> **Demande** : *« enchaîne sur la page de recherche »* — le lot que la mesure de R33.8 avait
+> désigné : **40 textes sous 12 px à 390 px**, dont du **9 px**, et un nom de pays **tronqué**.
+
+- R37.1 ✅ **LES TEXTES QU'ON LIT REMONTENT AU PLANCHER ; CEUX QU'ON NE LIT PAS GARDENT LE LEUR.**
+  44 littéraux sous 12 px dans cinq fichiers de la recherche. La nature se lit **dans la forme
+  CSS** : une pastille porte un fond (`bg-`), une géométrie fixe (`h-[18px] min-w-[20px]`) ou une
+  classe conditionnelle ; tout le reste est un texte. *Classer avant de convertir* (D297).
+> **CE QUE LA RECHERCHE AFFICHAIT, MESURÉ DANS CHROME LE 12/12 :**
+>
+> | texte | taille | ce que c'est |
+> |---|---|---|
+> | « Estimation pour 2,3 kg » | **9 px** | la mention du prix, réécrite par D99 bis pour qu'elle réponde à une question |
+> | « 5 kg dispo » | **9 px** | la capacité restante — une information de décision |
+> | « Direct » | **9 px** | le type de vol |
+> | « Congo-Brazzaville » | **10 px**, et **TRONQUÉ** | le pays de destination |
+> | « France », « Royaume-Uni » | **10 px** | le pays |
+> | « 6 h », « -21 h » | **10 px** | la durée du trajet |
+> | « 25 décembre 2026 » | **11 px** | **la date du départ** |
+> | « Que voulez-vous envoyer ? » | **10 px** CAPS | un sur-titre de filtre |
+> | « Prix affichés pour un colis de 2 kg… » | **11 px** | une phrase entière |
+>
+> **Une carte de résultat est un écran de DÉCISION** : on y compare un prix, une durée, une
+> capacité, une date. *Un chiffre qu'on doit comparer et qu'on lit à 9 px ne se compare pas, il se
+> devine* — et D99 bis avait déjà payé cette leçon sur la même carte, pour le pays écrit à la taille
+> de la ville.
+>
+> **CE QUI RESTE SOUS LE PLANCHER, ET POURQUOI** : les compteurs de facettes dans leur pastille
+> (`8 4 1 3`), les initiales d'un avatar, l'indice de débordement (« +2 »), les étiquettes de vues.
+> Ils ne portent pas de phrase (D289) et restent **au plancher des pastilles, 10 px**.
+
+- R37.2 🟡 **ET LE PAYS TRONQUÉ N'EST PAS QU'UNE AFFAIRE DE TAILLE.** « Congo-Brazzaville » dépasse
+  son conteneur à 390 px **en 10 px** : l'agrandir à 12 ne peut qu'empirer la troncature. La
+  mesure d'après-coup dira si la carte tient — *un texte agrandi dans une carte dense se vérifie à
+  l'écran, pas au raisonnement* (D98).
+
 ## R19 — Audit et correction des e-mails transactionnels
 
 > **Pourquoi R19 et non R18** : `R18` **et** `R18.1` sont déjà pris (« au rechargement de l'app,
