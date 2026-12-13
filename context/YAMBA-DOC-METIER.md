@@ -20525,7 +20525,7 @@ produit — avec les chiffres en main.
 
 # R40.2 / D313 — Les tailles du site portent le nom de ce qu'elles servent
 
-> PR **#à venir** · 13/12/2026 · registre **D313**
+> PR **#668** · 13/12/2026 · registre **D313**
 
 ## Le besoin
 

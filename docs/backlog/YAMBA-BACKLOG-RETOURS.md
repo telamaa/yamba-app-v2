@@ -2954,7 +2954,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > proposer de réduire une échelle, chercher si quelqu'un l'a dessinée* — troisième fois dans cette
 > série qu'une recherche de dix secondes change la nature d'un lot.
 >
-> **FAIT (PR #à venir)** — **809 littéraux → 15 rôles nommés**, relevés balise par balise : `corps`
+> **FAIT (PR #668)** — **809 littéraux → 15 rôles nommés**, relevés balise par balise : `corps`
 > (13 px, **401 emplois**), `aide` (12,5 ×140), `intertitre` (15 ×86), `corpsAppuye` (13,5 ×49),
 > `puce` (10 ×39), `mention` (11 ×35), quatre titres, et **cinq pas pour le code de livraison**. Le
 > module les déclare, `tailwind.config.ts` les **importe** (patron de D185). **229 fichiers.**

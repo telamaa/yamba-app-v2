@@ -49933,7 +49933,7 @@ export function tailleEnPx(classes: string): number | null  // text-[13px] OU te
 
 # R40.2 / D313 — L'échelle descend du mockup : on la nomme, et plus un seul littéral ne subsiste
 
-> PR **#à venir** · branche `fix/r40-2-l-echelle-nommee` · 13/12/2026
+> PR **#668** · branche `fix/r40-2-l-echelle-nommee` · 13/12/2026
 > Registre : **D313** (gravée AVANT le code, `cac26e7d`).
 
 ## La mesure a changé la question

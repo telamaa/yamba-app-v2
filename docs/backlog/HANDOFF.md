@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (45)** — **tout est fusionné jusqu'à #667** (`037caf1e`,
-D248 → **D312** + **A228**). **UNE PR attend ta fusion** : **#à venir** (R40.2, **D313** — l'échelle
+D248 → **D312** + **A228**). **UNE PR attend ta fusion** : **#668** (R40.2, **D313** — l'échelle
 descend du mockup, alors on la nomme : plus un seul littéral de taille dans le site).
 
 > **R40.2 : LA MESURE A CHANGÉ LA QUESTION.** J'allais te soumettre « faut-il ramener 13 px à
