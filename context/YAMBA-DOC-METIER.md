@@ -20567,7 +20567,7 @@ Fusionner deux rôles ne coûte désormais qu'**une constante**.
 
 ---
 
-# R40.3 — Le titre de carte rejoint le corps, et le gras hiérarchise (D314, PR #___)
+# R40.3 — Le titre de carte rejoint le corps, et le gras hiérarchise (D314, PR #669)
 
 ## Le besoin
 

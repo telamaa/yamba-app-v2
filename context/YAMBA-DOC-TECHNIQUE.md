@@ -50041,7 +50041,7 @@ périme ; un invariant se vérifie.*
 
 ---
 
-# R40.3 — Les trois anomalies de l'échelle, dont deux étaient mes noms (D314, PR #___)
+# R40.3 — Les trois anomalies de l'échelle, dont deux étaient mes noms (D314, PR #669)
 
 ## Le point de départ
 

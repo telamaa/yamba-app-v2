@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (46)** — **tout est fusionné jusqu'à #668** (`38ad835a`,
-D248 → **D313** + **A228**). **UNE PR attend ta fusion** : **#___** (R40.3, **D314** — les trois
+D248 → **D313** + **A228**). **UNE PR attend ta fusion** : **#669** (R40.3, **D314** — les trois
 anomalies de l'échelle, dont deux étaient mes noms).
 
 > **R40.3 : DEUX DES TROIS ANOMALIES ÉTAIENT MES NOMS, PAS LE CODE.** D313 en avait épinglé trois.

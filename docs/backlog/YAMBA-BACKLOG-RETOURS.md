@@ -2995,7 +2995,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > marche, mais 49 titres grandissent de 1,5 px avec un risque de débordement à 390) et garder 13,5 en
 > renommant (zéro pixel). *Une hiérarchie d'un demi-pixel n'est pas une hiérarchie* — écho de D99 5C.
 >
-> **FAIT (PR #___)** — **16 rôles** (et non 14 : la question d'arbitrage annonçait « 15 → 14 », juste
+> **FAIT (PR #669)** — **16 rôles** (et non 14 : la question d'arbitrage annonçait « 15 → 14 », juste
 > pour la fusion seule ; les deux réemplois reçoivent un nom propre, donc 15 − 1 + 2 = 16), **100
 > fichiers**, 228 lignes. `mention` → `badge`, `aide` → `secondaire`, `code*` → `codeRappel*` /
 > `codeAMontrer*`, plus `reference` et `montantEnAvant`. *Deux rôles peuvent partager une valeur ; ce
