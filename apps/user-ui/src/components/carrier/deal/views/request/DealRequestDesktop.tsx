@@ -33,6 +33,7 @@ import DealDeclineModal from "./DealDeclineModal";
 import DealEarningsBreakdown from "./DealEarningsBreakdown";
 import DealExpiryBanner from "./DealExpiryBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   deal: DealRequest;
@@ -104,7 +105,7 @@ export default function DealRequestDesktop({
           <button
             type="button"
             onClick={onCloseAction}
-            className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className={`${HAUTEUR_DE_CIBLE} mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
           >
             <ArrowLeft size={14} />
             {t("back")}

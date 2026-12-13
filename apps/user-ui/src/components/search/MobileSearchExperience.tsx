@@ -16,6 +16,7 @@ import type { DateValue } from "@/components/ui/SmartDatePicker";
 import CityAutocomplete from "@/components/search/CityAutocomplete";
 import MobileFieldFullScreen from "@/components/search/MobileFieldFullScreen";
 import MobileSmartDatePicker from "@/components/search/MobileSmartDatePicker";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   from: string;
@@ -199,7 +200,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={closeSheet}
-            className="text-sm font-medium text-slate-600 dark:text-slate-400"
+            className={`${CIBLE_TACTILE} text-sm font-medium text-slate-600 dark:text-slate-400`}
           >
             {tCommon("actions.cancel")}
           </button>
@@ -209,7 +210,7 @@ export default function MobileSearchExperience({
           <button
             type="button"
             onClick={handleClearAll}
-            className="text-sm font-semibold text-mango-on-tint dark:text-mango-on-dark"
+            className={`${CIBLE_TACTILE} text-sm font-semibold text-mango-on-tint dark:text-mango-on-dark`}
           >
             {tSearch("filters.clearAll")}
           </button>

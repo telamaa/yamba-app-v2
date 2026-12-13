@@ -3087,6 +3087,55 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > remède a sa forme dans ce dépôt depuis D105 : un composant qui **n'expose pas de prop `size`**, avec
 > des variantes portant chacune sa raison écrite. *Une charte ne se défait pas par malice, elle se
 > défait par une prop de trop.*
+>
+> **➖ LE SUJET A CHANGÉ, ET TU L'AS TRANCHÉ (D316).** La taille du libellé reste **à arbitrer** ; ce
+> lot a payé d'abord la **cible tactile**, parce qu'elle a une réponse publiée et pas un goût. Voir
+> ci-dessous.
+
+- R40.5 🔵 **LA CIBLE D'UN DOIGT — et douze corrections d'instrument (D316).** Tu as choisi le
+  plancher plutôt que l'échelle du libellé : *quand un lot peut porter un goût ou une conformité, on
+  paie la conformité d'abord.*
+> **LE CRITÈRE A ÉTÉ LU DANS SA DOC, ET SES EXCEPTIONS ONT RENVERSÉ LE LOT.** `WCAG 2.5.8 Target Size
+> (Minimum)`, niveau AA : **24 × 24 px CSS**, *« except when: Spacing, Equivalent, Inline, User agent
+> control, Essential »*. J'avais annoncé **sept échecs**. Mesuré sur **22 écrans à 390 px : 452
+> cibles, 20 sous 24 px, ZÉRO hors critère** — quatre des sept étaient les mêmes deux contrôles
+> **dupliqués** dans une feuille **`inert`** (fermée, hors écran), les trois autres sont **absous par
+> l'exception « Spacing »**. *Un défaut que des corrections d'instrument font disparaître n'était pas
+> un défaut.*
+>
+> **ET LES VRAIS DÉFAUTS, DEUX, N'ONT ÉTÉ VUS QU'À LA DOUZIÈME CORRECTION** : « Retour aux
+> résultats » et « Signaler cette annonce », sur la fiche de trajet, **rendus à 16 px de haut**. Le
+> balayage les exemptait au motif qu'une icône donne sa hauteur (la leur fait `size={12}`), puis
+> qu'`inline-flex` est une hauteur — **or un parent `flex` étire son enfant, tandis qu'un bouton QUI
+> EST une boîte flex ne gagne pas un pixel.**
+>
+> **LE SEUIL NE S'EST PAS CHOISI, IL S'EST RELEVÉ** : `min-h-[44px]` est écrit **36 fois** dans le
+> site et `minHeight: 44` **42 fois** sur le téléphone — **78 occurrences sur deux fronts**, plus
+> D105 et A207. *On ne choisit pas un nombre, on reprend celui que quelqu'un avait déjà jugé
+> acceptable.*
+>
+> **FAIT (PR #___)** — **53 boutons** reçoivent une cible, **42 fichiers**, trois écritures d'une même
+> valeur (`CIBLE_TACTILE`, `CIBLE_TACTILE_CENTREE`, `HAUTEUR_DE_CIBLE`) **importées** et non recopiées.
+> Mesuré avant/après sur onze écrans : **deux boutons grandissent (16 → 44 px), rien d'autre ne
+> bouge**, et **les boutons sous 24 px passent de 2 à 0**. Les 51 autres corrections vivent derrière
+> un deal, un tunnel ou une boîte de dialogue — *la couverture est écrite plutôt que lissée.*
+>
+> **ET LA SONDE EST PROMUE DANS LE CAHIER PLUTÔT QUE JETÉE** (`web-cib.spec.ts`, WEB-CIB-1 et 2),
+> avec ses **douze** leçons écrites là où elles s'appliquent. Les sept premières produisaient des faux
+> POSITIFS (un `<button>` lu dans un commentaire, une variable locale non résolue — **46 annoncés, 30
+> réels**, un garde-fou placé APRÈS la sortie anticipée…), la huitième et la douzième des faux
+> NÉGATIFS. *Un détecteur qui rassure à tort est pire qu'un détecteur absent.*
+>
+> **ET UN CONTRE-ESSAI A TROUVÉ UN DÉFAUT DANS MA PROPRE FICHE** : elle cherchait le NOM de chaque
+> exception, et « Spacing » apparaît aussi dans la phrase qui raconte la mesure — débaptiser
+> l'exception la laissait **verte**. Elle vise désormais la **phrase normative**, et du coup elle a
+> révélé que le module n'en citait que trois sur cinq.
+>
+> **DETTES NOMMÉES, NON CORRIGÉES.** ① **82 boutons rendus sous 44 px** qui **déclarent** une hauteur :
+> c'est un choix, pas un oubli, et le ramener au standard est **ton arbitrage**. ② **La taille du
+> libellé** reste sans règle (R40.5 initial, ci-dessus). ③ **`MobileSearchExperience` est monté deux
+> fois** sur la page de résultats — inoffensif tant que la feuille fermée porte `inert`, mais c'est du
+> poids mort et deux copies de chaque contrôle dans l'arbre.
 
 - R40.3 ➖ **CE QUE LA NOMINATION REND VISIBLE — à arbitrer. TRAITÉ CI-DESSUS, et deux des trois
   anomalies n'en étaient pas.** ~~`corps` (13) et `corpsAppuye` (13,5) sont à un **demi-pixel** l'un

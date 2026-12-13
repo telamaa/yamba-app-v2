@@ -19,6 +19,7 @@ import {
   getTripDetailHref,
 } from "@/lib/public-user.helpers";
 import { formatRating, intlTagFor } from "@/lib/number-format";
+import { CIBLE_TACTILE, HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   tripper: PublicTripperBlock;
@@ -83,7 +84,7 @@ export default function TripperBlock({
           {tripper.availableTripsCount > tripper.availableTripsPreview.length && (
             <button
               type="button"
-              className="text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover"
+              className={`${CIBLE_TACTILE} text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover`}
             >
               {t("viewAllTrips")}
             </button>
@@ -124,7 +125,7 @@ export default function TripperBlock({
           {tripper.reviewsCount > tripper.reviewsPreview.length && (
             <button
               type="button"
-              className="text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover"
+              className={`${CIBLE_TACTILE} text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover`}
             >
               {t("viewAllReviews")}
             </button>
@@ -169,7 +170,7 @@ function EmptyState({
         <button
           type="button"
           onClick={onCtaClick}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover"
+          className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-xs font-semibold text-mango-on-tint dark:text-mango-on-dark transition-colors hover:text-mango-hover`}
         >
           {ctaIcon}
           {ctaLabel}

@@ -20,6 +20,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import LoginForm from "@/components/auth/forms/LoginForm";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { CIBLE_TACTILE_CENTREE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   open: boolean;
@@ -139,7 +140,7 @@ export default function AuthGateModal({ open, onCloseAction, title, subtitle, re
         <button
           type="button"
           onClick={onCloseAction}
-          className="mt-4 block w-full text-center text-xs font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400"
+          className={`${CIBLE_TACTILE_CENTREE} mt-4 block w-full text-center text-xs font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400`}
         >
           {t("later")}
         </button>

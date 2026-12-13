@@ -32,6 +32,7 @@ import {
   revoquerUneClef,
   type Passkey,
 } from "@/services/passkeys.api";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
   const t = useTranslations(NAMESPACE_DES_MESSAGES);
@@ -223,10 +224,10 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    <button type="button" onClick={() => setRenomme({ id: clef.id, nom: clef.name })} className="text-corps underline">
+                    <button type="button" onClick={() => setRenomme({ id: clef.id, nom: clef.name })} className={`${CIBLE_TACTILE} text-corps underline`}>
                       {t("rename")}
                     </button>
-                    <button type="button" disabled={occupe} onClick={() => retirer(clef)} className="text-corps text-red-700 underline disabled:opacity-40 dark:text-red-400">
+                    <button type="button" disabled={occupe} onClick={() => retirer(clef)} className={`${CIBLE_TACTILE} text-corps text-red-700 underline disabled:opacity-40 dark:text-red-400`}>
                       {t("revoke")}
                     </button>
                   </div>

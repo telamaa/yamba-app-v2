@@ -23,6 +23,7 @@ import { useGoogleIdentity } from "@/hooks/useGoogleIdentity";
 import { googleSignIn, getApiErrorData, type GoogleSignInResponse } from "@/services/auth.api";
 import { resetAuthRefreshCircuitBreaker } from "@/lib/api-client";
 import { LEGAL_VERSIONS } from "@packages/legal/versions";
+import { CIBLE_TACTILE_CENTREE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   /** Chemin interne de retour après connexion (null → accueil). */
@@ -182,7 +183,7 @@ export default function GoogleSignInButton({ redirectTo, rememberMe = false, tex
               <button
                 type="button"
                 onClick={() => setPending(null)}
-                className="text-center text-xs font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400"
+                className={`${CIBLE_TACTILE_CENTREE} text-center text-xs font-medium text-slate-500 underline-offset-4 hover:underline dark:text-slate-400`}
               >
                 {t("consent.cancel")}
               </button>

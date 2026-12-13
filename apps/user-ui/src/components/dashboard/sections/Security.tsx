@@ -19,6 +19,7 @@ import useUser from "@/hooks/useUser";
 import { messageDuRefus } from "@/lib/api/refus-de-l-api";
 import { useLocale } from "next-intl";
 import { changePassword, confirmEmailChange, fetchMySessions, isSudoRequired, requestEmailChange, revokeAllSessions, revokeOtherSessions, revokeSession, type MemberSession } from "@/services/account.api";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Flow = "idle" | "password" | "email";
 
@@ -211,7 +212,7 @@ export default function Security({ copy }: { copy: DashboardCopy }) {
                 <p className="font-medium text-slate-900 dark:text-white">{sess.device}{sess.current ? ` · ${s.thisDevice}` : ""}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">{s.lastActivity} {new Date(sess.lastActivityAt).toLocaleString()}{sess.ip ? ` · ${sess.ip}` : ""}{sess.rememberMe ? ` · ${s.remembered}` : ""}</p>
               </div>
-              <button type="button" onClick={() => doRevoke(sess)} className="text-corps text-red-700 underline dark:text-red-400">{sess.current ? s.logoutHere : s.revoke}</button>
+              <button type="button" onClick={() => doRevoke(sess)} className={`${CIBLE_TACTILE} text-corps text-red-700 underline dark:text-red-400`}>{sess.current ? s.logoutHere : s.revoke}</button>
             </li>
           ))}
         </ul>

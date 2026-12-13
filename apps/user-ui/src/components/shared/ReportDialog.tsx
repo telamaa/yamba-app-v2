@@ -21,6 +21,7 @@ import { usePathname } from "@/i18n/navigation";
 import useUser from "@/hooks/useUser";
 import AuthGateModal from "@/components/auth/shared/AuthGateModal";
 import { createReport, REPORT_REASONS_BY_TARGET, type ReportReason, type ReportTargetType } from "@/services/report.api";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 export type ReportTarget = { type: ReportTargetType; ref: string; label: string };
 
@@ -90,7 +91,7 @@ export default function ReportDialog({
                 <button
                   type="button"
                   onClick={onAlsoBlockAction}
-                  className="text-corps font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400"
+                  className={`${CIBLE_TACTILE} text-corps font-semibold text-teal-700 hover:text-teal-800 dark:text-teal-400`}
                 >
                   {tBlocage("signalerEtBloquer")}
                 </button>

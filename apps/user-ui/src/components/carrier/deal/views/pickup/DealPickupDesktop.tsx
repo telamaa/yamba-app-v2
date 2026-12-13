@@ -23,6 +23,7 @@ import PickupPhotosGrid from "./PickupPhotosGrid";
 import PickupRefuseDialog from "./PickupRefuseDialog";
 import PickupWarningBanner from "./PickupWarningBanner";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 export default function DealPickupDesktop(props: DealPickupViewProps) {
   const t = useTranslations("carrierDealPickup");
@@ -46,7 +47,7 @@ export default function DealPickupDesktop(props: DealPickupViewProps) {
           <button
             type="button"
             onClick={props.onBackAction}
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className={`${HAUTEUR_DE_CIBLE} mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-white`}
           >
             <ArrowLeft size={14} />
             {t("back")}

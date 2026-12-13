@@ -54,6 +54,7 @@ import { libelleVilleEtPays } from "@/lib/ville-et-pays";
 import { MANGO } from "@/lib/charte-de-couleurs";
 
 import { detailDuRefus, lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 /**
  * Mes trajets — vue réelle (trip-service + deal-service), identité
  * visuelle "Mes envois" : bande « À traiter » trans-trajets (A44 :
@@ -550,7 +551,7 @@ export default function MyTripsList() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark"
+          className={`${CIBLE_TACTILE} mt-3 text-corps font-medium text-mango-on-tint dark:text-mango-on-dark`}
           
         >
           {t("list.retry")}

@@ -15,6 +15,7 @@ import { Check, Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Booking } from "@/components/booking/booking-tracker/booking-tracker.types";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   booking: Booking;
@@ -132,7 +133,7 @@ export default function BookingParcelChecklist({
               <button
                 type="button"
                 onClick={() => toggleItem(item.id)}
-                className={`flex-1 text-left leading-snug transition-colors ${
+                className={`${CIBLE_TACTILE} flex-1 text-left leading-snug transition-colors ${
                   compact ? "text-xs" : "text-corps sm:text-sm"
                 } ${
                   isChecked

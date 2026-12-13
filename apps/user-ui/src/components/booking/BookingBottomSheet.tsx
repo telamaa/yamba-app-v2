@@ -14,6 +14,7 @@ import { MANGO, DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
 import type { Draft, PriceBreakdown, Step, TripContext } from "./booking.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { formatMoney } from "@/lib/pricing-example";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   trip: TripContext;
@@ -83,7 +84,7 @@ export default function BookingBottomSheet({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex items-center gap-1 text-xs"
+            className={`${HAUTEUR_DE_CIBLE} flex items-center gap-1 text-xs`}
             style={{ color: "#185FA5" }}
             aria-expanded={expanded}
           >

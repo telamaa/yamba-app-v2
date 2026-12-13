@@ -17,6 +17,7 @@ import { DayPicker } from "react-day-picker";
 import { enUS, fr } from "date-fns/locale";
 import { useTranslations, useFormatter, useLocale } from "next-intl";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 /**
  * SmartDatePicker — Composant de sélection de date intelligent.
@@ -485,7 +486,7 @@ export default function SmartDatePicker({
             <button
               type="button"
               onClick={handleClear}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className={`${CIBLE_TACTILE} text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200`}
             >
               {t("datePicker.clear")}
             </button>

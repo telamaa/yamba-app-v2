@@ -6,9 +6,50 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (47)** — **tout est fusionné jusqu'à #669** (`48850127`,
-D248 → **D314** + **A228**). **UNE PR attend ta fusion** : **#670** (R40.4, **D315** — le second
-demi-pixel, et la mesure a réfuté l'énoncé de ma propre dette).
+**Dernière mise à jour : 13/12/2026 (48)** — **tout est fusionné jusqu'à #670** (`0ba396fa`,
+D248 → **D315** + **A228**). **UNE PR attend ta fusion** : **#___** (R40.5, **D316** — la cible d'un
+doigt, et douze corrections d'instrument).
+
+> **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un
+> goût ou une conformité, on paie la conformité d'abord.*
+>
+> **LE CRITÈRE A ÉTÉ LU DANS SA DOC, ET SES EXCEPTIONS ONT RENVERSÉ LE LOT.** `WCAG 2.5.8`, niveau
+> AA : **24 × 24 px**, *sauf* « Spacing · Equivalent · Inline · User agent control · Essential ».
+> J'avais annoncé **sept échecs**. Mesuré sur **22 écrans à 390 px : 452 cibles, 20 sous 24 px, ZÉRO
+> hors critère** — quatre des sept étaient deux contrôles **dupliqués** dans une feuille **`inert`**,
+> les trois autres sont **absous par « Spacing »**. *Un défaut que des corrections d'instrument font
+> disparaître n'était pas un défaut.*
+>
+> **ET LES DEUX VRAIS DÉFAUTS N'ONT ÉTÉ VUS QU'À LA DOUZIÈME CORRECTION** : « Retour aux résultats »
+> et « Signaler cette annonce », sur la fiche de trajet, **rendus à 16 px de haut**. Le balayage les
+> exemptait au motif qu'une icône les grandit (la leur fait `size={12}`), puis qu'`inline-flex` est
+> une hauteur — **or un parent `flex` étire son enfant, tandis qu'un bouton QUI EST une boîte flex ne
+> gagne pas un pixel.** *Une classe ne dit pas ce qu'un parent fait au nœud qui la porte.*
+>
+> **DOUZE CORRECTIONS, ET ELLES SONT LE VRAI LIVRABLE.** Les sept premières donnaient des faux
+> POSITIFS (un `<button>` lu dans un commentaire, une variable locale non résolue — **46 annoncés,
+> 30 réels** —, un garde-fou placé APRÈS la sortie anticipée…), la huitième et la douzième des faux
+> NÉGATIFS. *Un détecteur qui rassure à tort est pire qu'un détecteur absent.* La sonde est **promue
+> dans le cahier** (`web-cib.spec.ts`, WEB-CIB-1 et 2) plutôt que jetée.
+>
+> **LE SEUIL NE S'EST PAS CHOISI, IL S'EST RELEVÉ** : `min-h-[44px]` ×36 dans le site et
+> `minHeight: 44` ×42 sur le téléphone — **78 occurrences sur deux fronts**, plus D105 et A207.
+>
+> **FAIT** : **53 boutons**, 42 fichiers, trois écritures d'une même valeur **importées** (le premier
+> jet avait écrit la constante puis collé sa valeur 24 fois — *le défaut que D110 nomme, commis dans
+> le lot qui le cite*). Mesuré avant/après : **deux boutons grandissent, rien d'autre ne bouge**, et
+> les boutons **sous 24 px passent de 2 à 0**.
+>
+> **ET UN CONTRE-ESSAI A TROUVÉ UN DÉFAUT DANS MA FICHE** : elle cherchait le NOM de chaque
+> exception, et « Spacing » apparaît aussi dans la phrase qui raconte la mesure — débaptiser
+> l'exception la laissait **verte**. Elle vise désormais la **phrase normative**, et a révélé que le
+> module n'en citait que trois sur cinq.
+>
+> **CE QUI RESTE EST POUR TOI.** ① **82 boutons rendus sous 44 px qui DÉCLARENT une hauteur** : c'est
+> un choix, pas un oubli. ② **La taille du libellé** reste sans règle — quatre tailles rendues, le
+> primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé**.
+> ③ `MobileSearchExperience` est **monté deux fois** sur la page de résultats (inoffensif grâce à
+> `inert`, mais c'est du poids mort).
 
 > **R40.4 : LA MESURE A RÉFUTÉ MA PROPRE DETTE, ET C'EST LE MEILLEUR DU LOT.** D314 écrivait que
 > *« la couleur ne porte pas la distinction : 39 % contre 24 % »*. **Ce pourcentage compte des lignes
@@ -35,7 +76,8 @@ demi-pixel, et la mesure a réfuté l'énoncé de ma propre dette).
 > d'au moins un pixel, **ou pas du tout***. Deux rôles qui valent exactement la même chose restent
 > permis (28 px et 32 px en portent deux chacun) — c'est le contre-essai VERT.
 >
-> **CE QUI RESTE EST POUR TOI, ET C'EST PLUS GROS QUE LE DEMI-PIXEL (R40.5).** En relevant ce que
+> **CE QUI RESTAIT (R40.5) EST TRAITÉ — mais sur un autre sujet, que tu as choisi : la CIBLE plutôt
+> que le libellé. Voir en tête de ce fichier.** L'état des lieux ci-dessous reste exact : En relevant ce que
 > `secondaire` servait — **51 boutons sur 140 emplois** — le balayage a changé de question : **un
 > libellé de bouton n'a aucune règle de taille sur ce site.** 296 boutons déclarent une taille, et
 > **le bouton primaire en mangue, le contrôle qui réserve et qui paie, est écrit en SIX tailles**

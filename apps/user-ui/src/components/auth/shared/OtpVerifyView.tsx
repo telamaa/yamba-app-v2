@@ -57,6 +57,7 @@ import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
 import { webmailUrl } from "@/lib/auth/webmail";
 import AuthHeroVisual from "@/components/auth/visual/AuthHeroVisual";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 const OTP_LENGTH = 6;
 
@@ -441,7 +442,7 @@ export default function OtpVerifyView({
                   type="button"
                   onClick={onChangeEmailAction}
                   disabled={changeEmailPending}
-                  className="flex-shrink-0 text-xs font-medium text-teal-600 underline underline-offset-2 decoration-teal-600/40 hover:decoration-teal-600 disabled:opacity-50 dark:text-teal-400 dark:decoration-teal-400/40 dark:hover:decoration-teal-400"
+                  className={`${HAUTEUR_DE_CIBLE} flex-shrink-0 text-xs font-medium text-teal-600 underline underline-offset-2 decoration-teal-600/40 hover:decoration-teal-600 disabled:opacity-50 dark:text-teal-400 dark:decoration-teal-400/40 dark:hover:decoration-teal-400`}
                 >
                   {changeEmailPending ? "…" : t("changeEmail")}
                 </button>

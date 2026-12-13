@@ -12,6 +12,7 @@ import { AlertTriangle, Clock3 } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import type { Booking } from "../booking-tracker.types";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   booking: Booking;
@@ -32,7 +33,7 @@ export default function DisputeInTransitLink({ booking, align = "left" }: Props)
         <button
           type="button"
           onClick={() => router.push("/bookings/" + booking.id + "/report")}
-          className="inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+          className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400`}
         >
           <AlertTriangle size={13} aria-hidden="true" />
           {t("senderTracking.reportNotDelivered")}

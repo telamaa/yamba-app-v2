@@ -14,6 +14,7 @@ import DeliverHelpCard from "./DeliverHelpCard";
 import { DeliverInfoBox, DeliverRecipientRow } from "./DeliverInfoBox";
 import DeliverOtpInput from "./DeliverOtpInput";
 import DeliverPhotosBlock from "./DeliverPhotosBlock";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 export default function DealDeliverMobile(props: DealDeliverViewProps) {
   const t = useTranslations("carrierDealDeliver");
@@ -114,7 +115,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <button
             type="button"
             onClick={() => console.info("[deliver] report issue")}
-            className="inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
+            className={`${HAUTEUR_DE_CIBLE} inline-flex items-center gap-1.5 text-corps font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400`}
           >
             <AlertTriangle size={13} aria-hidden="true" />
             {t("reportShort")}

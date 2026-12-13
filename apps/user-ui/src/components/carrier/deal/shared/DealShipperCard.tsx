@@ -14,6 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import type { DealShipper } from "../deal.types";
 import { formatRating, intlTagFor } from "@/lib/number-format";
 import { DEGRADE_DE_L_AVATAR } from "@/lib/charte-de-couleurs";
+import { HAUTEUR_DE_CIBLE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   shipper: DealShipper;
@@ -92,7 +93,7 @@ export default function DealShipperCard({
             <button
               type="button"
               onClick={onViewProfileAction}
-              className="flex items-center gap-0.5 text-xs font-medium text-[#185FA5] hover:underline dark:text-blue-400"
+              className={`${HAUTEUR_DE_CIBLE} flex items-center gap-0.5 text-xs font-medium text-[#185FA5] hover:underline dark:text-blue-400`}
             >
               <span>{t("shipperCard.viewProfile")}</span>
               <ChevronRight size={13} />

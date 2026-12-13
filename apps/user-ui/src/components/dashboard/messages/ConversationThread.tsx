@@ -41,6 +41,7 @@ import {
 import type { ChatMessage } from "./messaging.types";
 
 import { lireLeCodeDErreur } from "@/lib/api/refus-de-l-api";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 function dayLabel(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
 }
@@ -276,7 +277,7 @@ export default function ConversationThread({
           ) : monte && phone.opensAt && new Date(phone.opensAt).getTime() <= Date.now() ? (
             <>
               <span>{t("phone.banner.available")}</span>
-              <button onClick={() => reveal.mutate()} disabled={reveal.isPending} className="font-semibold underline disabled:opacity-60">
+              <button onClick={() => reveal.mutate()} disabled={reveal.isPending} className={`${CIBLE_TACTILE} font-semibold underline disabled:opacity-60`}>
                 {t("phone.reveal")}
               </button>
             </>

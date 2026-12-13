@@ -84,6 +84,7 @@ import { readLoginErrorCode, isLoginErrorCode } from "@/lib/auth/auth-error-code
 import type { HeroVisual } from "@/lib/auth/hero-visuals";
 import AuthHeroVisual from "@/components/auth/visual/AuthHeroVisual";
 import { conteneurDePage } from "@/lib/layout/largeur-de-page";
+import { CIBLE_TACTILE_CENTREE } from "@/lib/boutons/cible-tactile";
 
 /** Le miroir de `isValidEmail` du mobile, elle-même miroir de la regex serveur. */
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -646,7 +647,7 @@ export default function LoginForm({ heroVisual, variant = "page", redirectOverri
           onClick={onDemanderUnCode}
           disabled={codePending}
           aria-busy={codePending}
-          className="mx-auto block text-corps font-medium text-teal-700 hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300"
+          className={`${CIBLE_TACTILE_CENTREE} mx-auto block text-corps font-medium text-teal-700 hover:underline hover:underline-offset-[3px] disabled:opacity-60 dark:text-teal-300`}
         >
           {codePending ? t("codeSending") : t("codeEntry")}
         </button>

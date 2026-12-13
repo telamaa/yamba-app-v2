@@ -16,6 +16,7 @@ import {
   type SearchFamily,
   type SortOption,
 } from "./search-results.types";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Props = {
   // ── Sort ──
@@ -284,7 +285,7 @@ export default function SearchFiltersSidebar({
             <button
               type="button"
               onClick={onClear}
-              className="text-xs font-semibold text-mango-on-tint transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
+              className={`${CIBLE_TACTILE} text-xs font-semibold text-mango-on-tint transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango`}
             >
               {t("filters.clearAll")}
             </button>
