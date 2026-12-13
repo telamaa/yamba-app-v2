@@ -4160,7 +4160,33 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | ⬜ | — | — | `payout.delayDays` au catalogue (D62) · fermeture anticipée sur confirmation · **date d'arrivée réelle** affichée · délai lié à la réputation (optionnel) |
+> ### ✅ ANGLE ① LIVRÉ LE 14/12/2026 (D323) — et le défaut doublait l'enjeu
+>
+> La clé entre au catalogue sous **`dispute.verificationWindowDays`** (et non `payout.delayDays`) :
+> *on nomme un paramètre par la question à laquelle il répond, pas par le symptôme qu'il soigne* — elle
+> EST la fenêtre de litige, le versement l'attend. Groupe `dispute` **existant**, délibérément :
+> **A229, livré quelques heures plus tôt, venait de montrer ce que coûte un groupe neuf.**
+>
+> **ET LE FRONT VOYAGEUR INVENTAIT LE DÉLAI** : `PAYOUT_DELAY_DAYS = 4` était déclaré **dans
+> `deal.adapter.ts`** et affiché à **quatre endroits**, dont `DeliverSuccess` qui en dérivait une DATE.
+> *Servir le réglage au front sans que le serveur le lise aurait créé un NOUVEAU mensonge* — l'écran
+> suivant l'admin et le calcul non. **Donc les deux, ou aucun.**
+>
+> **Deux consommateurs sur trois faisaient DÉJÀ juste**, avec leur raison écrite : le suivi Expéditeur
+> (« la fin de fenêtre est SERVIE — jamais recalculée ici ») et la remise native (« lu dans la réponse
+> du serveur »). *C'est D97 à l'envers : les jumeaux avaient raison en premier.*
+>
+> **La distinction qui tient le lot** : là où l'écran énonce une **règle** (avant la remise), c'est le
+> NOMBRE qui est juste, désormais servi ; là où il énonce une **date**, c'est `payoutDueAt` —
+> `DeliverResult` le portait déjà et l'écran le **jetait**. La prop est rendue **obligatoire** : *un
+> repli qui recalculerait serait le défaut qui revient.*
+>
+> **Non rétroactif** : l'échéance est lue au moment de la remise et écrite dans la MÊME transition
+> (A172, PRC-08). Une fiche pin l'ORDRE plutôt que l'effet.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ➖ déjà juste (`remise.ts`) | ➖ | ✅ le front cesse d'inventer | ✅ clé de catalogue + lecture au moment de la remise | PR à venir | ✅ `fenetre-de-verification.spec.ts` (13) · deal **881 / 60** mesuré · 5 `openapi.json` + `YAMBA-PARAMETRES.md` regénérés | **② la fermeture anticipée** sur confirmation de l'Expéditeur — *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée* · **③ la date d'arrivée RÉELLE** (le calendrier Stripe s'ajoute au nôtre ; le dire demande de lire `settings.payouts.schedule`) · ④ le délai lié à la réputation |
 
 - **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
 

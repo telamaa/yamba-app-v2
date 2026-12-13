@@ -38,6 +38,8 @@ export type CarrierBookingViewDto = {
   id: string;
   tripId: string;
   status: DealStatus;
+  /** R41.14 / D323 — la fenêtre de vérification, SERVIE par le serveur. */
+  payoutDelayDays: number;
   trip: {
     originCity: string;
     destinationCity: string;
@@ -98,8 +100,20 @@ export type CarrierBookingViewDto = {
   retentionDecision?: DealRequest["retentionDecision"] | null;
 };
 
-/** J+4 : fenêtre de vérification avant versement (payoutDueAt = deliveredAt + 4j). */
-export const PAYOUT_DELAY_DAYS = 4;
+/**
+ * **R41.14 / D323 — la constante locale est SUPPRIMÉE.**
+ *
+ * `PAYOUT_DELAY_DAYS = 4` vivait ici, dans l'adaptateur du front, et était
+ * affiché à quatre endroits — pendant que `booking-state-machine.ts` en portait
+ * sa propre copie côté serveur. *Deux copies d'une même constante sont deux
+ * constantes*, et celle-ci aurait menti dès qu'un administrateur aurait touché
+ * au réglage (la fenêtre est désormais `dispute.verificationWindowDays`).
+ *
+ * Le front la **reçoit** maintenant (`view.payoutDelayDays`), exactement comme
+ * le suivi Expéditeur reçoit déjà `payoutDueAt` — et son commentaire disait
+ * depuis le début *« la fin de fenêtre est SERVIE — jamais recalculée ici »*.
+ * Le jumeau avait raison en premier ; celui-ci le rejoint.
+ */
 
 const PLACE_KIND_TO_LOCATION_TYPE: Record<string, DealLocation["type"]> = {
   AIRPORT: "AIRPORT",
@@ -185,7 +199,8 @@ export function toDealRequest(view: CarrierBookingViewDto): DealRequest {
 
     earnings: {
       netForCarrier: view.pricing.transportCents / 100,
-      payoutDelayDays: PAYOUT_DELAY_DAYS,
+      // R41.14 — servi par le serveur, jamais déclaré ici.
+      payoutDelayDays: view.payoutDelayDays,
     },
 
     pickup: view.pickup

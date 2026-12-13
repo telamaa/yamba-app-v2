@@ -24,10 +24,18 @@ import { canIssueTrackingLink } from "../lib/tracking-link.rules"; // D137 2A
 
 /** D62 — ce que les vues lisent dans les paramètres (défauts = les anciennes constantes). */
 import { placeForParty } from "../lib/place-minimisation";
-export type ViewParams = { cancellation: CancellationParams; disputeResponseDelayHours: number };
-export const DEFAULT_VIEW_PARAMS: ViewParams = { cancellation: DEFAULT_CANCELLATION_PARAMS, disputeResponseDelayHours: DISPUTE_RESPONSE_DELAY_HOURS };
+import { PAYOUT_DELAY_DAYS } from "./booking-state-machine"; // R41.14 — le défaut reste la constante
+export type ViewParams = { cancellation: CancellationParams; disputeResponseDelayHours: number; payoutDelayDays: number };
+export const DEFAULT_VIEW_PARAMS: ViewParams = { cancellation: DEFAULT_CANCELLATION_PARAMS, disputeResponseDelayHours: DISPUTE_RESPONSE_DELAY_HOURS, payoutDelayDays: PAYOUT_DELAY_DAYS };
 export function viewParamsFromSettings(v: PlatformSettingsValues): ViewParams {
-  return { cancellation: cancellationParamsFromSettings(v), disputeResponseDelayHours: v["dispute.responseDelayHours"] };
+  return {
+    cancellation: cancellationParamsFromSettings(v),
+    disputeResponseDelayHours: v["dispute.responseDelayHours"],
+    // R41.14 / D323 — le front Voyageur déclarait sa PROPRE copie de 4 jours
+    // (`deal.adapter.ts`) et l'affichait à quatre endroits. Il la reçoit
+    // désormais, comme le suivi Expéditeur reçoit déjà `payoutDueAt`.
+    payoutDelayDays: v["dispute.verificationWindowDays"],
+  };
 }
 
 /**
@@ -543,6 +551,9 @@ export function toCarrierBookingView(
     rating: toRatingState(booking, "CARRIER", now),
     // A75 — cause GROSSIÈRE d'un versement bloqué (jamais le message Stripe).
     payoutBlocker: toPayoutBlocker(booking),
+    // R41.14 / D323 — la fenêtre de vérification, telle que le SERVEUR la
+    // connaît. Le front la déclarait lui-même et l'affichait à quatre endroits.
+    payoutDelayDays: params.payoutDelayDays,
     // D50/A82 — le montant réellement versé (net, ou compensation ANN-01) et le sort de la retenue.
     payoutAmountCents: booking.payoutAmountCents ?? null,
     retentionDisposition: (booking.retentionDisposition as CarrierBookingView["retentionDisposition"]) ?? null,

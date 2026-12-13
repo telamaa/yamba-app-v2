@@ -21221,3 +21221,34 @@ Le badge « Super Voyageur » (réputation), le badge « Billet vérifié » (co
 | 6 | chercher « Profil vérifié » ou « Identité vérifiée » dans tout le site, FR et EN | **introuvables** |
 | 7 | lire la page d'accueil en anglais | elle ne promet ni « verified profiles » ni « identity checked » ; elle nomme Stripe **et** Yamba |
 | 8 | la fiche de réservation en anglais | le badge est en **anglais** (il était écrit en français en dur) |
+
+---
+
+# R41.14 — La fenêtre de vérification est réglable, et l'écran dit la vérité du serveur (D323, PR à venir)
+
+## Le besoin
+
+Tu demandais : *« 4 jours n'est-ce pas trop ? peux-tu challenger ? »*. Trois angles ont été rendus ; celui-ci livre le premier — rendre la fenêtre **réglable** et faire cesser l'invention côté écran.
+
+## Les règles
+
+- **RG-PAY-30 — La fenêtre de vérification est un paramètre de plateforme.** Nombre de jours, après la remise, pendant lesquels l'Expéditeur peut ouvrir un litige ; le versement du Voyageur l'attend. **Défaut : 4 jours**, inchangé. Modifiable par un SUPER_ADMIN avec un motif.
+- **RG-PAY-31 — Jamais rétroactif.** Une réservation déjà remise garde l'échéance **figée à l'instant de sa remise**. Changer le réglage n'avance ni ne recule aucun versement déjà programmé.
+- **RG-PAY-32 — L'écran n'invente aucun délai.** Avant la remise il affiche la règle **servie** par le serveur ; après la remise il affiche la **date servie**, jamais une date recalculée.
+- **RG-PAY-33 — Les bornes du réglage protègent le séquestre.** Minimum 1 jour (zéro supprimerait la fenêtre de litige), maximum 30.
+
+## Ce qui ne change pas
+
+Le moment où l'argent part (toujours à la fin de la fenêtre), la capture à l'acceptation, le droit de litige, le montant versé, et le fait qu'un litige gèle le versement.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | une remise aujourd'hui, réglage à 4 | versement annoncé **4 jours** plus tard, même date côté Voyageur et côté Expéditeur |
+| 2 | un SUPER_ADMIN passe le réglage à 7, avec un motif | accepté, journalisé |
+| 3 | la réservation **déjà remise** de l'essai 1 | son échéance **ne bouge pas** |
+| 4 | une **nouvelle** remise après le changement | versement annoncé **7 jours** plus tard |
+| 5 | l'écran de succès de remise | il affiche la date **servie** — identique à celle du suivi Expéditeur |
+| 6 | tenter 0 jour | **refusé** par les bornes |
+| 7 | la page des paramètres | la clé figure sous « Litiges », avec son exemple |

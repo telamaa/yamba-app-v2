@@ -8,7 +8,7 @@
 
 ## Trois classes (D62 2A)
 
-- **A — réglable en ligne** : 51 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
+- **A — réglable en ligne** : 52 clés ci-dessous. Portée **métier** = super administrateur seul ; portée **exploitation** = profil Exploitation (OPS) ou super administrateur. Lecture ouverte à tous les profils.
 - **B — modifiable par déploiement seulement** : les invariants de sécurité (liste en fin de document).
 - **C — prévue, pas encore lue par le code** : nommée au §13 des règles métier, absente de la page tant qu'aucun consommateur n'existe.
 
@@ -66,8 +66,10 @@ Règles communes : motif ≥ 20 caractères, une ligne de journal par clé (avan
 
 | Clé | Libellé | Défaut | Bornes | Portée | Règle | Lu par |
 |---|---|---|---|---|---|---|
+| `dispute.verificationWindowDays` | Fenêtre de vérification avant versement | **4 j** | 1 j → 30 j | métier | B4 · D323 | deal-service |
 | `dispute.responseDelayHours` | Délai de réponse au litige | **72 h** | 12 h → 336 h | métier | D55 1A · RG-MED-02 | deal-service |
 
+- **Fenêtre de vérification avant versement** (`dispute.verificationWindowDays`) — Jours APRÈS LA REMISE pendant lesquels l'Expéditeur peut ouvrir un litige. Le versement du Voyageur attend la fin de cette fenêtre : c'est elle qui rend le séquestre utile. ⚠️ Jamais rétroactif — une réservation déjà remise garde l'échéance figée à sa remise. *Exemple : Remise le 2 à 14 h avec 4 jours → versement le 6 à 14 h.*
 - **Délai de réponse au litige** (`dispute.responseDelayHours`) — Heures laissées au Voyageur pour donner sa version avant que le litige devienne décidable sans elle. *Exemple : Litige ouvert lundi 9 h → décidable jeudi 9 h.*
 
 ## Réputation
