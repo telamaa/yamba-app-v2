@@ -49985,6 +49985,7 @@ diff avant après → IDENTIQUES — aucun pixel n'a bougé
 | les **six** fiches du plancher | `taillesSousLePlancher` cherchait `text-[Npx]` : plus un seul n'existe |
 | « BETA » et le libellé d'étape | elles épinglaient `'const betaSize = "text-[10px]"'` — **l'orthographe**, pas la valeur |
 | la fiche de D127 (deux fois) | son énumération listait les pas de Tailwind, pas les **rôles** |
+| **trois fiches de PARITÉ du téléphone** | elles lisaient `text-[13px]` dans le source du SITE — et la CI l'a dit, pas ma batterie locale |
 
 Le remède n'est pas de renoncer aux jetons, c'est **un lecteur unique** :
 
@@ -50033,7 +50034,7 @@ périme ; un invariant se vérifie.*
 | rôles nommés, relevés par l'usage | **15** |
 | fichiers touchés | **229** |
 | pixels déplacés | **0** — empreinte identique sur 8 couples écran/largeur |
-| fiches réparées pour lire l'échelle | **8**, dans **3** fichiers |
-| fiches | user-ui **1 416 → 1 415** (86 suites) — l'inventaire devient un invariant |
+| fiches réparées pour lire l'échelle | **11**, dans **5** fichiers — dont **3 de parité**, trouvées par la CI |
+| fiches | user-ui **1 416 → 1 415** (86 suites) · mobile **4 371/4 371** (185) |
 | contre-essais | **5** : 4 rouges (dont un à **13 fiches**), **1 vert attendu et vert** |
 | règles métier touchées | **aucune** |

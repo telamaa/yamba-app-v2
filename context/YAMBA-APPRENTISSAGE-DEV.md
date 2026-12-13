@@ -48408,6 +48408,22 @@ corrigé aussitôt — *deux copies d'un critère finissent par classer deux cho
 Le contre-essai ④ le prouve : retirer les rôles du lecteur rougit **13 fiches dans trois fichiers**.
 C'est la signature d'une pièce porteuse.
 
+## 4 bis. Et c'est la CI qui a trouvé les trois dernières — sur l'AUTRE front
+
+Ma batterie locale était verte : `typecheck` 11/11, `nx test user-ui` 1 415/1 415, build compilé.
+**`Tests unitaires (mobile)` a échoué.** Trois **fiches de parité** du téléphone lisent le source du
+SITE avec `readFileSync` (jamais un `import` — D93 : *un import à travers une frontière de projet est
+une dépendance de build*) et y cherchaient `text-[13px]`.
+
+> *Une garde de parité qui épingle l'orthographe du front voisin lui interdit de progresser.*
+
+Le remède garde la frontière : un lecteur **côté téléphone** (`lib/echelle-du-site.ts`) qui **extrait
+la table du module du site depuis son source** — *la table n'a qu'un domicile, et c'est celui du
+site* ; la dupliquer recréerait la divergence que D133 a payée sur les tons de statut.
+
+**Et la leçon de méthode** : une batterie locale qui ne joue qu'un projet ne voit pas les fiches de
+l'autre. *Un changement qui touche un front peut rougir sur l'autre, et c'est la CI qui le dit.*
+
 ## 5. L'inventaire devient un invariant — deuxième fois en deux lots
 
 | | D312 | D313 |

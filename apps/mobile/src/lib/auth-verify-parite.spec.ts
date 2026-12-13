@@ -20,6 +20,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { rolesDuSite, tailleDuSite } from './echelle-du-site';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
@@ -36,6 +37,8 @@ const WEB = resolve(MOBILE, '../user-ui');
  * règle PAR SON LIEU : elle ne se tait pas, elle réclame.
  */
 const FORMULAIRE_WEB = join(WEB, 'src/components/auth/shared/OtpVerifyView.tsx');
+/** Le domicile de l'échelle du site — lu, jamais importé (D93). */
+const ECHELLE_WEB = FORMULAIRE_WEB.replace(/src\/components.*$/, 'src/lib/texte/echelle-des-tailles.ts');
 /** L'appelant du parcours d'inscription — il ne porte plus que SON parcours. */
 const APPELANT_WEB = join(WEB, 'src/components/auth/forms/RegisterVerifyForm.tsx');
 const VUE_MOBILE = join(MOBILE, 'src/components/auth/otp-verify-view.tsx');
@@ -319,7 +322,16 @@ describe('⑥ bis — un seul élément en 700 : le bouton (D91 5A)', () => {
   });
 
   it('les deux fronts traitent « saisis ton code » comme un LIBELLÉ', () => {
-    expect(lire(FORMULAIRE_WEB)).toContain('text-[13px] font-medium text-slate-500');
+    /**
+     * **R40.2 / D313 — la taille se LIT dans l'échelle du site.** Cette ligne
+     * épinglait `text-[13px] font-medium text-slate-500` ; le site a nommé ses
+     * pas, et `text-corps` vaut le même pixel. *Ce qui s'aligne ici est la
+     * GRAISSE ; la taille, on la mesure.*
+     */
+    const web = lire(FORMULAIRE_WEB);
+    const classe = /className="([^"]*font-medium text-slate-500[^"]*)"/.exec(web)?.[1] ?? '';
+    expect(classe).not.toBe('');
+    expect(tailleDuSite(classe, rolesDuSite(lire(ECHELLE_WEB)))).toBe(13);
     // Côté mobile le libellé vaut 15 px : même rôle, autre distance de
     // lecture (D91 5A). Ce qui s'aligne est la GRAISSE, pas la taille.
     expect(/enterCode: \{[\s\S]*?fontFamily: Font\.medium/.test(lire(VUE_MOBILE))).toBe(true);

@@ -38,9 +38,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { FooterLine, Font } from '@/constants/typography';
+import { rolesDuSite, tailleDuSite } from './echelle-du-site';
 
 const MOBILE = resolve(__dirname, '../..');
 const WEB = resolve(MOBILE, '../user-ui');
+/** Le domicile de l'échelle du site — lu, jamais importé (D93). */
+const ECHELLE_WEB = resolve(WEB, 'src/lib/texte/echelle-des-tailles.ts');
 
 /** Les trois pieds d'écran du natif : le fichier, et la clé de style. */
 const PIEDS_MOBILE: ReadonlyArray<[string, string, string]> = [
@@ -155,10 +158,18 @@ describe('③ le site compose ses deux pieds comme le téléphone', () => {
   ])('%s porte la taille du gabarit, en clair dans la classe', (_quoi, chemin, ancre) => {
     const paragraphe = paragrapheWeb(lire(chemin), ancre);
     expect(paragraphe).not.toBe('');
-    // `text-[13px]` plutôt que `text-sm` : 13 n'existe pas dans l'échelle de
-    // Tailwind, et c'est le seul moyen d'écrire LE nombre du gabarit.
-    expect(paragraphe).toContain(`text-[${FooterLine.fontSize}px]`);
-    expect(paragraphe).not.toContain('text-sm');
+    /**
+     * **R40.2 / D313 — ON COMPARE LA VALEUR, PAS SON ÉCRITURE.** Cette fiche
+     * exigeait `text-[13px]` : 13 n'existe pas dans l'échelle de Tailwind, et le
+     * littéral était alors le seul moyen d'écrire LE nombre du gabarit. Le site a
+     * depuis **nommé ses quinze pas** (`text-corps` vaut 13 px) et cette fiche a
+     * rougi **pour une adoption, pas pour un défaut**.
+     *
+     * *Une garde de PARITÉ qui épingle l'orthographe du front voisin lui interdit
+     * de progresser* — elle lit donc la table du site, sans l'importer (D93).
+     */
+    const roles = rolesDuSite(lire(ECHELLE_WEB));
+    expect(tailleDuSite(paragraphe, roles)).toBe(FooterLine.fontSize);
   });
 
   it.each([
