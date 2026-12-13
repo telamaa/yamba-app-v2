@@ -3912,6 +3912,203 @@ réessayable, et le cron des empreintes orphelines.)
 |---|---|---|---|---|---|---|
 | 🟡 | 🟡 | 🟡 | 🟡 | — | — | en cours |
 
+> ### ⚠️ R41.12 → R41.15 — INSCRITS LE 13/12/2026 AU SOIR, APRÈS AVOIR ÉTÉ PERDUS UNE FOIS
+>
+> Les quatre points ci-dessous sortent d'un échange du **13/12/2026, 20:57 → 21:37**, validé par
+> l'utilisateur (« ok valide, inscris tout au backlog », 21:37:37). **Le Mac a redémarré dans la
+> minute qui a suivi**, et l'inscription n'a jamais eu lieu — seul R41.11 était déjà commité (21:38).
+> Récupérés depuis la transcription de session, qui elle a survécu.
+>
+> *Une mesure qui ne vit que dans une conversation n'existe pas* — c'est la phrase qui ouvre le
+> `CLAUDE.md` de ce dépôt, et elle vient d'être vérifiée par l'expérience plutôt que par la lecture.
+>
+> **Les mesures ci-dessous datent du 13/12/2026 et seront RECONFRONTÉES au code au moment
+> d'implémenter chaque lot**, jamais recopiées : *un chiffre dans un document de gouvernance porte sa
+> date, ou il ment* (D225).
+>
+> **Ordre validé** : R41.13, puis R41.15, puis R41.14, puis R41.12 — et il n'est pas l'ordre de la
+> friction ressentie, il est celui du **risque sur l'argent**.
+
+- **R41.13** ⬜ **OÙ EST L'ARGENT, DE BOUT EN BOUT — et l'idempotence de tout appel sortant.**
+
+> **Demande de l'utilisateur, 13/12/2026** : *« Il faut des statuts précis dans Yamba pour savoir où
+> se trouve l'argent, si c'est bloqué chez Yamba Stripe, en cours de versement dans le compte, c'est
+> versé… de bout en bout… et s'assurer aussi de l'idempotent sur tout Yamba. »*
+>
+> ### LE DÉFAUT CENTRAL : `SENT` NE DIT PAS OÙ EST L'ARGENT
+>
+> ```
+> carte -> [capture] -> solde YAMBA -> [transfers.create] -> solde VOYAGEUR -> [payout] -> banque
+>                        4 jours        payoutStatus = SENT      SENT S'ARRÊTE ICI
+> ```
+>
+> `payoutStatus` vaut `PENDING · SENT · FAILED · FROZEN · REVERSED`. **`SENT` veut dire « le transfert
+> est parti », pas « l'argent est à la banque ».** Et les webhooks écoutent **`payout.failed`** mais
+> **PAS `payout.paid`** : Yamba apprend qu'un virement bancaire a échoué, **jamais qu'il a réussi**.
+> Trois endroits, un seul statut.
+>
+> ### LA SUBTILITÉ QUI COMMANDE LA SOLUTION — mesurée, pas supposée
+>
+> **Le virement bancaire n'est pas par réservation.** Stripe **agrège** : un seul virement vers la
+> banque couvre plusieurs transferts. Poser un statut bancaire sur le `Booking` serait donc **faux** —
+> on écrirait N fois le même fait. *Le transfert appartient à la réservation ; le virement bancaire
+> appartient au Voyageur.*
+>
+> ### LE MODÈLE : DEUX AXES, UN LIBELLÉ DÉRIVÉ
+>
+> **Axe A — par réservation** : `payoutStatus`, **inchangé**. **Axe B — par Voyageur** (nouveau,
+> petit) : `payoutsBlockedReason` (`null | AWAITING_BANK_ACCOUNT | BANK_VERIFICATION | BANK_REJECTED
+> | REQUIREMENTS_DUE | ACCOUNT_RESTRICTED`), `bankAccountLast4`, `bankAccountChangedAt`,
+> `lastBankPayoutAt / lastBankPayoutStatus`. Et **un libellé unique dérivé des deux** par une règle
+> pure — c'est lui qu'on affiche, jamais les deux statuts bruts.
+>
+> **⚠️ LE PIÈGE QUI COÛTERAIT DEUX FOIS** : quand la banque rejette, **l'argent n'est pas perdu, il
+> revient sur le solde Stripe du Voyageur**. Donc `payoutStatus` ne doit **surtout pas** passer à
+> `FAILED` : le transfert, lui, a réussi. *Confondre les deux ferait croire à Yamba qu'elle doit
+> re-transférer, et elle paierait deux fois.*
+>
+> ### L'IDEMPOTENCE — ce qui est couvert, et les TROIS TROUS
+>
+> **Couvert** : le transfert (`payout:<bookingId>`, clé **stable** → un rejeu rend le **même**
+> transfert), le renvoi (clé **neuve** à dessein — l'ancienne rendrait le transfert renversé), les
+> remboursements (`refundIdempotencyKey` par geste), la double réservation (`PAYMENT_ALREADY_USED`
+> **dans la transaction**), les consommateurs d'outbox (dédup par `eventId`).
+>
+> **① Les webhooks Stripe ne dédupent PAS par `event.id`** — ils le **journalisent** sans s'en servir,
+> alors que Stripe redélivre *au moins une fois*. `account.updated` peut donc relancer **deux fois**
+> une reprise de versement. **C'est le seul trou qui puisse faire AGIR DEUX FOIS SUR DE L'ARGENT**, et
+> c'est pourquoi ce lot passe premier. *Et le dépôt a déjà le bon motif* : la dédup par `eventId`
+> existe dans notification-service pour l'outbox — *un motif employé à un endroit et oublié chez le
+> voisin.* Correctif : table `ProcessedStripeEvent`, insertion **dans la transaction** du traitement.
+>
+> **② `authorize` n'a aucune clé** — un double `POST /deals/payment-intents` crée **deux empreintes**
+> sur la carte ; le cron des orphelines nettoie *après coup*, mais l'Expéditeur voit **deux blocages**
+> sur son relevé entre-temps.
+>
+> **③ `capture` n'a pas de clé** — Stripe refuse la seconde, donc l'effet est **borné**, mais le refus
+> remonte en `PAYMENT_STATE_CONFLICT`, qui se lit comme une erreur métier alors que c'est un **rejeu**.
+>
+> **④ LA GARDE** : un balayage exigeant qu'**aucun appel sortant à Stripe ne parte sans clé
+> d'idempotence** — *ce qui prévient la répétition est la structure, pas la mémoire.*
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | tout — **lot n° 1 de l'ordre validé** |
+
+- **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
+
+> **Trouvé le 13/12/2026 en répondant à la question KYC de l'utilisateur**, pas cherché.
+>
+> `CarrierPage.isVerified` est lu à **plusieurs endroits** — profil public (`UserHero`), cartes de
+> trajet (`ItineraryCard`), fiche de réservation (`BookingCarrierCard` : « · Vérifié »), fiche de
+> demande (`DealShipperCard`, `DealAcceptedRecap` : « · Vérifiée ») — **et rien dans tout le dépôt ne
+> le pose jamais à `true`** : toutes les occurrences d'écriture sont des `select` Prisma.
+>
+> **⚠️ ET CE N'EST PAS QU'UN AFFICHAGE — mesuré le 13/12 au soir** : `feed-ranking.ts:136` fait
+> `if (trip.carrierPage?.isVerified) score += 3`. **Le badge que personne n'écrit donne trois points
+> de classement** dans le flux d'atterrissage. *Un champ mort qui pèse sur un tri n'est pas mort, il
+> est endormi* — le jour où quelqu'un le posera à la main en base, il changera l'ordre des résultats
+> sans que personne ait décidé d'une règle.
+>
+> *Un badge sans écrivain est pire qu'un badge absent : il finira par être posé sans règle.*
+>
+> ### CE QU'IL FAUT TRANCHER (et la décision est au propriétaire)
+>
+> Le retirer, ou dire **ce qu'il vérifie** : « **Compte de paiement vérifié** » (le KYC Stripe) ou
+> « **Billet vérifié par Yamba** » (`TripDocument.verifiedAt`, qui a un vrai écrivain admin) —
+> **jamais « identité vérifiée »**, qui promet plus que ce que quiconque a vérifié. Et la question du
+> recours à un service externe de vérification d'identité est traitée **en amont de ce lot**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | **une décision d'abord**, puis le retrait ou le renommage + le sort des +3 points |
+
+- **R41.14** ⬜ **LE DÉLAI DE VERSEMENT — 4 jours codés en dur, et trois angles de challenge.**
+
+> **Question de l'utilisateur, 13/12/2026** : *« 4 jours n'est-ce pas trop ? qu'en penses-tu ? peux-tu
+> challenger ? »* — oui, sur trois angles.
+>
+> `PAYOUT_DELAY_DAYS = 4` est **codé en dur** (`booking-state-machine.ts:90`, revérifié le
+> 13/12/2026). Et l'incohérence : `alerts.payoutFailedHours` **est**, lui, un paramètre de plateforme
+> réglable par un admin. *Le seuil qui déclenche une alerte est réglable ; le délai qui retient
+> l'argent de quelqu'un ne l'est pas.*
+>
+> **① Yamba mesure 4 jours, le Voyageur en vit davantage.** Après le transfert, **le calendrier de
+> versement de Stripe ajoute le sien** — typiquement plusieurs jours pour un compte français récent.
+> Le Voyageur attend **4 jours + Stripe**, et **rien dans le produit ne lui annonce le total**. C'est
+> le défaut le plus facile à corriger : afficher la **date d'arrivée réelle**, pas celle de Yamba.
+>
+> **② Le délai ne devrait pas être une constante.** Le produit calcule déjà un TrustScore et un niveau
+> de réputation (D71, REP-03). *Un délai uniforme fait payer aux fiables le risque des inconnus.*
+>
+> **③ Le plus fort — la fenêtre devrait se fermer tôt quand l'Expéditeur a dit que tout allait bien.**
+> Aujourd'hui l'argent attend quatre jours **même si l'Expéditeur a déjà confirmé la remise et noté le
+> Voyageur**. Or la notation existe déjà. *La grande majorité des livraisons se passent bien : retenir
+> l'argent de tout le monde pour le cas minoritaire est un coût payé par les honnêtes.*
+>
+> ### ⚠️ RÈGLE MÉTIER TOUCHÉE — à signaler, pas à faire en silence
+>
+> B4 fixe la fenêtre de litige. La rendre **réglable** et **fermable par anticipation** change une
+> règle de paiement : à inscrire au registre **avant** le code, et le défaut doit rester **4 jours**.
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | `payout.delayDays` au catalogue (D62) · fermeture anticipée sur confirmation · **date d'arrivée réelle** affichée · délai lié à la réputation (optionnel) |
+
+- **R41.12** ⬜ **L'ENRÔLEMENT DU VOYAGEUR — quatre points Stripe, zéro saut d'argent déplacé.**
+
+> **Demande de l'utilisateur, 13/12/2026** : *« Est-ce possible d'avoir une solution où l'utilisateur
+> ajoute juste son RIB sur l'appli et que Yamba se charge de verser directement dans son compte ? »*
+> puis *« comment font les autres services comme Airbnb, BlaBlaCar… ? »*
+>
+> ### LA RÉPONSE, ET ELLE EST INCONFORTABLE
+>
+> **Airbnb et BlaBlaCar font exactement ce que la demande décrit — parce qu'elles sont, ou louent, un
+> établissement de paiement agréé.** Leur formulaire léger n'est pas une astuce technique, c'est une
+> **conséquence réglementaire**. Yamba est **déjà dans le bon modèle** (louer l'agrément) ; Stripe
+> Connect Express est simplement, de cette famille, **celui dont l'enrôlement est le plus dirigiste**.
+>
+> **Et leur secret, c'est la vérification DIFFÉRÉE** : l'hôte n'échappe pas au KYC, il le rencontre
+> **quand il a déjà gagné de l'argent**.
+>
+> ### LES QUATRE POINTS, AUCUN NE TOUCHE AU CIRCUIT DE L'ARGENT
+>
+> **① `transfers` seul, plus `card_payments`** — le compte du Voyageur ne fait que **recevoir** ;
+> demander `card_payments` en fait un *marchand* et relève ce que Stripe exige d'emblée. Un fichier.
+> **② Lire `requirements.eventually_due`** — `statut-de-versement.rules.ts` lit `currently_due`,
+> `past_due` et `pending_verification`, **pas** `eventually_due`. *Le code lit ce qui bloque, jamais
+> ce qui attend* — il ne peut donc pas dire « tu peux être payé, un justificatif viendra plus tard »,
+> alors que Stripe le lui répond déjà.
+> **③ Le navigateur intégré** (`WebBrowser.openAuthSessionAsync` sur le téléphone, même onglet sur le
+> site) — la page reste celle de Stripe, **donc Stripe garde la charge du KYC**, mais le Voyageur ne
+> quitte plus l'app ; la route de retour existe déjà.
+> **④ Le verrou passe de l'acceptation à la PRISE EN CHARGE** — aujourd'hui `CARRIER_ONBOARDING_REQUIRED`
+> bloque l'acceptation, donc le Voyageur remplit un formulaire **avant de savoir s'il transportera**.
+> **Risque nommé** : il transporte et n'achève jamais son dossier → les fonds restent chez Yamba. Mais
+> **Yamba les détient de toute façon pendant les 4 jours**, et la machinerie existe (`payoutStatus`,
+> `payoutNextRetryAt`, relances A148). *Le pire cas est un versement en attente, pas un trou.*
+>
+> ### CE QUI EST ÉCARTÉ, ET POURQUOI
+>
+> **Verser depuis le compte bancaire de Yamba** : ce serait exercer un service de paiement réglementé
+> (agrément), hériter de la **LCB-FT**, verser vers un IBAN non vérifié (fraude par prise de contrôle
+> de compte), contrevenir aux conditions de Stripe, **et reconstruire en moins bien** ce qui existe —
+> *le virement SEPA manuel n'a ni réessai, ni réconciliation, ni preuve, ni renversement.*
+>
+> **Migrer vers MangoPay ou Lemonway** : nommé comme **alternative différée**. Ce serait le bon
+> arbitrage **si** l'enrôlement restait bloquant après les quatre points ci-dessus ; c'est le mauvais
+> **avant** de les avoir essayés — cela réécrirait l'encaissement, le séquestre, les versements, les
+> remboursements et la réconciliation.
+>
+> ### OUVERT
+>
+> **Où placer exactement le verrou** : au **versement** (friction minimale, risque maximal) ou à la
+> **prise en charge** (recommandé — le dernier moment où un refus ne coûte rien à l'Expéditeur).
+
+| iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+|---|---|---|---|---|---|---|
+| ⬜ | ⬜ | ⬜ | ⬜ | — | — | les quatre points · **le PDF `docs/YAMBA-PROCESSUS-ARGENT.pdf` sert de référence du circuit** |
+
 ### Méthode imposée par la demande
 
 1. **Audit sans modifier un fichier** : les écrans du parcours sur iOS, Android et web, les calculs de
