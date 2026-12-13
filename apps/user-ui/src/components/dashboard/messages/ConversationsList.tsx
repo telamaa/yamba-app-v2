@@ -38,7 +38,7 @@ export default function ConversationsList({
       <div className="p-6 text-center">
         <MessageSquare size={22} className="mx-auto text-slate-600 dark:text-slate-300" />
         <p className="mt-2 text-corps font-semibold text-slate-700 dark:text-slate-200">{t("list.emptyTitle")}</p>
-        <p className="mt-1 text-secondaire text-slate-500 dark:text-slate-400">{t("list.emptyBody")}</p>
+        <p className="mt-1 text-corps text-slate-500 dark:text-slate-400">{t("list.emptyBody")}</p>
       </div>
     );
   }
@@ -67,12 +67,12 @@ export default function ConversationsList({
                   {c.corridor.originCity} → {c.corridor.destinationCity}
                 </p>
                 {c.lastMessage ? (
-                  <p className="mt-0.5 truncate text-secondaire text-slate-600 dark:text-slate-300">
+                  <p className="mt-0.5 truncate text-corps text-slate-600 dark:text-slate-300">
                     {c.lastMessage.authorRole === c.role ? `${t("list.you")} ` : ""}
                     {c.lastMessage.body}
                   </p>
                 ) : (
-                  <p className="mt-0.5 truncate text-secondaire italic text-slate-500 dark:text-slate-400">{t("list.noMessage")}</p>
+                  <p className="mt-0.5 truncate text-corps italic text-slate-500 dark:text-slate-400">{t("list.noMessage")}</p>
                 )}
                 {c.nextMeetup && (
                   <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-badge text-slate-600 dark:bg-slate-800 dark:text-slate-300">

@@ -158,7 +158,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
         <div className="min-w-0 flex-1">
           <div className="text-base font-medium text-slate-900 dark:text-white">{profile ? `${profile.firstName} ${profile.lastName}` : "—"}</div>
           <div className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">{user?.email ?? "—"}{user?.phoneE164 ? ` · ${user.phoneE164}` : ""}</div>
-          <div className="mt-2 flex flex-wrap gap-2 text-secondaire">
+          <div className="mt-2 flex flex-wrap gap-2 text-corps">
             <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="rounded-lg border border-slate-300 px-3 py-1 font-medium dark:border-slate-700">{profile?.avatarUrl ? c.avatarChange : c.avatarAdd}</button>
             {profile?.avatarUrl && <button type="button" disabled={busy} onClick={removeAvatar} className="rounded-lg border border-slate-300 px-3 py-1 dark:border-slate-700">{c.avatarRemove}</button>}
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => onAvatarFile(e.target.files?.[0])} />
@@ -168,7 +168,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
         </div>
       </div>
 
-      {msg && <p className={`mb-4 rounded-lg px-3 py-2 text-secondaire ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
+      {msg && <p className={`mb-4 rounded-lg px-3 py-2 text-corps ${msg.tone === "ok" ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200"}`}>{msg.text}</p>}
 
       <CardSection>
         <div className="grid gap-3 text-corps md:grid-cols-2">
@@ -249,7 +249,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
             </>
           )}
         </div>
-        <div className="mt-3"><button type="button" disabled={busy || !profile} onClick={save} className="rounded-lg bg-slate-900 px-3 py-1.5 text-secondaire font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{c.save}</button></div>
+        <div className="mt-3"><button type="button" disabled={busy || !profile} onClick={save} className="rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{c.save}</button></div>
       </CardSection>
 
       <CardSection>

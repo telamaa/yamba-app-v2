@@ -65,7 +65,7 @@ export function ReportProcessInfo({
             key={i}
             className={
               "flex items-start gap-2.5 leading-relaxed text-blue-800 dark:text-blue-300 " +
-              (compact ? "text-xs" : "text-secondaire")
+              (compact ? "text-xs" : "text-corps")
             }
           >
             <span
@@ -108,7 +108,7 @@ export function ReportPledge({
       : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950");
   const textClass =
     "leading-relaxed " +
-    (compact ? "text-secondaire" : "text-corps") +
+    (compact ? "text-corps" : "text-corps") +
     " " +
     (checked
       ? "text-emerald-950 dark:text-emerald-100"

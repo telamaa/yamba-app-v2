@@ -109,7 +109,7 @@ export function taillesEnDur(source: string): string[] {
  * | ce que D313 a cru voir | ce que l'usage dit |
  * |---|---|
  * | « cinq pas pour UN rôle » | **deux rôles** (`codeRappel`, `codeAMontrer`) et **deux réemplois** (un n° de dossier, un montant) |
- * | « `aide` et `mention` se ressemblent » | `badge` = le texte DANS une pastille (34/34), `secondaire` = la ligne d'aide (3/140 en pastille) |
+ * | « `aide` et `mention` se ressemblent » | `badge` = le texte DANS une pastille (34/34), `secondaire` = la ligne d'aide (3/140 en pastille) — *et `secondaire` a depuis rejoint `corps`, R40.4* |
  * | « `corps` et `corpsAppuye` à un demi-pixel » | **la seule vraie**, tranchée par le propriétaire du produit |
  *
  * *Un nom qui dit la taille rend un rôle indiscernable d'un autre : on ne peut
@@ -124,9 +124,14 @@ export const ROLES_DE_TAILLE = {
   puce: "10px",
   /** **Le texte À L'INTÉRIEUR d'une pastille** : compteurs, facettes, états. 34 emplois, **34 dans un contexte de pastille**. */
   badge: "11px",
-  /** **La ligne secondaire** : aides, précisions, légendes sous un champ. **140 emplois**, 3 seulement en pastille. */
-  secondaire: "12.5px",
-  /** **LE CORPS DU SITE** : boutons, liens, paragraphes, **et les titres de carte depuis R40.3**. 452 emplois. */
+  /**
+   * **LE CORPS DU SITE** : boutons, liens, paragraphes, les titres de carte
+   * (R40.3) **et la ligne secondaire (R40.4)**. **592 emplois.**
+   *
+   * *Ce qui distingue une ligne secondaire du corps n'est pas sa taille : c'est
+   * sa graisse et sa couleur* — mesuré dans le DOM, 17 paires sur 18 l'étaient
+   * déjà, et la 18e ne l'était par rien de visible (D315).
+   */
   corps: "13px",
   /** Sous-titres, jalons d'un suivi, prix. 87 emplois. */
   intertitre: "15px",

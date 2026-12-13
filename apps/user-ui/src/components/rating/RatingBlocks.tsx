@@ -226,7 +226,7 @@ export function RatingPersonDealCard({ context }: { context: RatingContext }) {
 
       {/* Deal fusionné */}
       <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
-        <div className="flex items-center justify-between text-secondaire">
+        <div className="flex items-center justify-between text-corps">
           <span className="text-slate-600 dark:text-slate-400">
             {context.originCity} → {context.destinationCity}
           </span>
@@ -294,7 +294,7 @@ export function RatingPublishCard({
           type="button"
           onClick={onLaterAction}
           disabled={isSubmitting}
-          className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl text-secondaire font-semibold text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-50 dark:text-slate-400 dark:hover:text-white"
+          className="inline-flex min-h-[40px] w-full items-center justify-center rounded-xl text-corps font-semibold text-slate-500 transition-colors hover:text-slate-900 disabled:opacity-50 dark:text-slate-400 dark:hover:text-white"
         >
           {t("cta.later")}
         </button>

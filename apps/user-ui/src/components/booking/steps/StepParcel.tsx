@@ -351,7 +351,7 @@ export default function StepParcel({
       {acceptedFamilies.length > 0 ? (
         <div className="flex flex-wrap gap-2">{acceptedFamilies.map((f) => familyChip(f, false))}</div>
       ) : (
-        <p className="text-secondaire text-amber-700 dark:text-mango-on-dark">
+        <p className="text-corps text-amber-700 dark:text-mango-on-dark">
           {t("step1.family.noneAccepted", { carrierFirstName: trip.carrier.firstName })}
         </p>
       )}
@@ -730,7 +730,7 @@ export default function StepParcel({
           className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
         />
       </summary>
-      <ul className="mt-2.5 list-disc space-y-1 pl-10 text-secondaire leading-[1.7] text-slate-600 dark:text-slate-300">
+      <ul className="mt-2.5 list-disc space-y-1 pl-10 text-corps leading-[1.7] text-slate-600 dark:text-slate-300">
         {goldenRules.map((rule, i) => (
           <li key={i}>
             <RenderBoldText text={rule} />

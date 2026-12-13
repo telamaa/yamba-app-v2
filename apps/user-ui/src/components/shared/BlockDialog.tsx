@@ -96,7 +96,7 @@ export default function BlockDialog({
           </button>
         </div>
 
-        <p className="mt-2 text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">{t("invite")}</p>
+        <p className="mt-2 text-corps leading-relaxed text-slate-600 dark:text-slate-400">{t("invite")}</p>
 
         <Moitie titre={t("ceQuiChange")}>
           {faites.map((c) => (
@@ -116,7 +116,7 @@ export default function BlockDialog({
           ))}
         </Moitie>
 
-        {error && <p className="mt-3 text-secondaire text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p className="mt-3 text-corps text-red-600 dark:text-red-400">{error}</p>}
 
         <div className="mt-4 flex gap-2">
           <button
@@ -149,7 +149,7 @@ function Moitie({ titre, children }: { titre: string; children: React.ReactNode 
   return (
     <div className="mt-3">
       <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titre}</p>
-      <ul className="mt-1.5 space-y-1.5 text-secondaire leading-relaxed text-slate-700 dark:text-slate-300">
+      <ul className="mt-1.5 space-y-1.5 text-corps leading-relaxed text-slate-700 dark:text-slate-300">
         {children}
       </ul>
     </div>

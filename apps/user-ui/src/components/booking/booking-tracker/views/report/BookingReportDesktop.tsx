@@ -150,7 +150,7 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t("report.sidebar.windowLabel")}
                   </h3>
-                  <p className="mt-1.5 text-secondaire leading-snug text-slate-600 dark:text-slate-400">
+                  <p className="mt-1.5 text-corps leading-snug text-slate-600 dark:text-slate-400">
                     {props.lockedCategory
                       ? t("report.sidebar.inTransitText", { carrierFirstName })
                       : t("report.sidebar.windowText", { date: windowEndStr })}
@@ -175,7 +175,7 @@ function SideRow({
   highlight?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between text-secondaire">
+    <div className="flex items-center justify-between text-corps">
       <span className="text-slate-600 dark:text-slate-400">{label}</span>
       <span
         className={

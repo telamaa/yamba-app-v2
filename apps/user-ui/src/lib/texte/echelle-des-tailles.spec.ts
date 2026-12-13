@@ -121,7 +121,7 @@ describe("③ la dette est ÉTEINTE : plus un seul littéral de taille (R40.2, D
     const config = lire("../tailwind.config.ts");
     expect(config).toContain('from "./src/lib/texte/echelle-des-tailles"');
     expect(config).toContain("fontSize: ROLES_DE_TAILLE");
-    expect(Object.keys(ROLES_DE_TAILLE)).toHaveLength(16);
+    expect(Object.keys(ROLES_DE_TAILLE)).toHaveLength(15);
     // le corps du site est bien le pas le plus employé, et il vaut 13 px
     expect(ROLES_DE_TAILLE.corps).toBe("13px");
   });
@@ -247,20 +247,61 @@ describe("③ la dette est ÉTEINTE : plus un seul littéral de taille (R40.2, D
   });
 
   /**
-   * **DETTE NOMMÉE, NON CORRIGÉE : le SECOND demi-pixel.**
+   * **PLUS AUCUNE DEMI-UNITÉ DANS L'ÉCHELLE — R40.4, D315.**
    *
-   * `secondaire` (12,5 px, 140 emplois) et `corps` (13 px, 452) sont eux aussi à
-   * un demi-pixel l'un de l'autre, et la couleur ne porte pas la distinction —
-   * mesuré le 13/12/2026 : **54 des 140** emplois de `secondaire` portent une
-   * couleur atténuée, contre **109 des 451** de `corps`, soit 39 % contre 24 %.
-   * Ce n'est donc ni la taille ni la couleur qui hiérarchise ces deux rôles.
+   * `secondaire` (12,5 px, 140 emplois) rejoint `corps` : c'est la réponse
+   * symétrique de D314. *Si la graisse et la couleur hiérarchisent déjà, le
+   * demi-pixel ne hiérarchise rien.*
    *
-   * *Un lot n'arbitre qu'une fois à la place du propriétaire du produit.* La
-   * dette est donc ÉCRITE ici plutôt que corrigée — et cette fiche rougira le
-   * jour où l'écart changera, dans un sens ou dans l'autre.
+   * ── ET C'EST LA MESURE QUI A RÉFUTÉ L'ÉNONCÉ DE LA DETTE ───────────────────
+   * D314 écrivait ici même que *« la couleur ne porte pas la distinction : 54 des
+   * 140 contre 109 des 451, 39 % contre 24 % »*. **Ce pourcentage compte des
+   * lignes de code.** Mesuré dans le DOM, sur les paires que l'œil lit ENSEMBLE
+   * (boîtes qui se recouvrent en largeur, séparées de moins de 28 px) :
+   *
+   * | paires voisines à l'écran | 18 |
+   * |---|---|
+   * | distinguées par la graisse **et** la couleur | **17** |
+   * | distinguées par rien d'autre que le demi-pixel | **1** |
+   *
+   * *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil
+   * lit* — et le relevé du SOURCE disait le contraire (32 paires à moins de six
+   * lignes, dont 18 sans graisse du côté `corps`), parce que la proximité dans le
+   * FICHIER n'est pas la proximité à l'ÉCRAN.
+   *
+   * **Une dette mal énoncée est pire qu'une dette tue : elle oriente le lot
+   * suivant vers la mauvaise question.**
    */
-  it("le second demi-pixel est nommé, pas corrigé", () => {
-    const px = (r: keyof typeof ROLES_DE_TAILLE) => Number.parseFloat(ROLES_DE_TAILLE[r]);
-    expect(px("corps") - px("secondaire")).toBe(0.5);
+  it("l’échelle ne porte plus aucune demi-unité", () => {
+    for (const [nom, px] of Object.entries(ROLES_DE_TAILLE)) {
+      expect({ nom, entier: Number.isInteger(Number.parseFloat(px)) }).toEqual({
+        nom,
+        entier: true,
+      });
+    }
+    expect(Object.keys(ROLES_DE_TAILLE)).not.toContain("secondaire");
+  });
+
+  /**
+   * **ET LES PAS DE L'ÉCHELLE SONT SÉPARÉS D'AU MOINS UN PIXEL** — l'invariant qui
+   * remplace les deux dettes de demi-pixel (D314 puis D315), *un inventaire se
+   * périme ; un invariant se vérifie* (quatrième fois de la série).
+   *
+   * Il ne dit pas « un pixel suffit » : il dit qu'**en-dessous, ce n'est plus une
+   * marche**. Deux rôles qui partagent exactement une valeur sont permis et
+   * gardés par la fiche voisine ; c'est l'écart de 0,5 px qui ne veut rien dire.
+   */
+  it("deux pas voisins diffèrent d’au moins un pixel, ou pas du tout", () => {
+    const valeurs = [...new Set(Object.values(ROLES_DE_TAILLE).map(Number.parseFloat))].sort(
+      (a, b) => a - b
+    );
+    for (let i = 1; i < valeurs.length; i += 1) {
+      const ecart = valeurs[i] - valeurs[i - 1];
+      expect({ de: valeurs[i - 1], a: valeurs[i], suffisant: ecart >= 1 }).toEqual({
+        de: valeurs[i - 1],
+        a: valeurs[i],
+        suffisant: true,
+      });
+    }
   });
 });

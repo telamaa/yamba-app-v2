@@ -103,7 +103,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
       )}
 
       {status === "DELIVERED" && (
-        <p className="rounded-xl bg-slate-50 px-4 py-3 text-secondaire leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-corps leading-snug text-slate-600 dark:bg-slate-900 dark:text-slate-400">
           {t("settled.delivered.verificationNote", { shipperFirstName, date: format.dateTime(new Date(deal.payoutDueAt ?? deal.deliveredAt ?? Date.now()), { day: "numeric", month: "long" }) })}
         </p>
       )}
@@ -191,7 +191,7 @@ function DisputedCard({ deal, compact }: { deal: DealRequest; compact: boolean }
       <p className="mt-3 text-corps leading-relaxed text-slate-700 dark:text-slate-300">{t("notADecision")}</p>
       <ol className="mt-3 space-y-1.5">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start gap-2 text-secondaire leading-snug text-slate-600 dark:text-slate-400">
+          <li key={i} className="flex items-start gap-2 text-corps leading-snug text-slate-600 dark:text-slate-400">
             <span className="mt-0.5 flex h-4.5 w-4.5 min-w-[18px] items-center justify-center rounded-full bg-slate-700 text-puce font-bold text-white dark:bg-slate-600">{i + 1}</span>
             <span>{step}</span>
           </li>

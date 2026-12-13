@@ -155,7 +155,7 @@ export default function StepRecipient({
             className="flex-shrink-0 text-slate-500 dark:text-slate-400 transition-transform group-open:rotate-180"
           />
         </summary>
-        <ul className="mt-2.5 list-disc space-y-1 pl-10 text-secondaire leading-[1.7] text-slate-600 dark:text-slate-300">
+        <ul className="mt-2.5 list-disc space-y-1 pl-10 text-corps leading-[1.7] text-slate-600 dark:text-slate-300">
           {deliveryFlow.map((item, i) => (
             <li key={i}>
               <RenderBoldText text={item} />

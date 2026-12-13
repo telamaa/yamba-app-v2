@@ -677,7 +677,7 @@ type LocationDisplayProps = {
 /** Le Voyageur n'a pas précisé de lieu : la réservation reste possible, le lieu se convient au fil. */
 export function LocationMissing({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-2.5 py-2.5 text-secondaire leading-relaxed text-slate-500 dark:text-slate-400">
+    <div className="flex items-start gap-2.5 py-2.5 text-corps leading-relaxed text-slate-500 dark:text-slate-400">
       <MapPin size={16} className="mt-0.5 flex-shrink-0 text-slate-500 dark:text-slate-400" />
       <span>{text}</span>
     </div>

@@ -3020,6 +3020,73 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > 140 emplois de `secondaire` sont atténués contre 109 des 451 de `corps`, soit 39 % contre 24 %. Ni
 > la taille ni la couleur ne hiérarchise ces deux rôles. *Un lot n'arbitre qu'une fois à ta place* —
 > c'est donc écrit, avec une fiche qui rougira le jour où l'écart bougera.
+>
+> **➖ CET ÉNONCÉ EST FAUX, ET R40.4 L'A MESURÉ (D315).** ~~la couleur ne porte pas la distinction :
+> 39 % contre 24 %~~ — **ce pourcentage compte des lignes de code.** Mesuré dans le DOM, sur les
+> paires que l'œil lit ENSEMBLE : **17 sur 18 sont déjà distinguées par la graisse ET la couleur.**
+> *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil lit.* Voir R40.4.
+
+- R40.4 🔵 **LE SECOND DEMI-PIXEL — et la mesure a réfuté l'énoncé de ma propre dette (D315).** Tu as
+  tranché : **« 13 px — il rejoint le corps »**. L'échelle passe de **16 à 15 rôles**, et ne porte
+  **plus aucune demi-unité**.
+> **CE QUE LE DOM A DIT, CONTRE CE QUE J'AVAIS ÉCRIT.** D314 énonçait la dette avec un pourcentage
+> calculé sur des **lignes de code** (39 % contre 24 %). Mesuré sur les paires que l'œil lit
+> ensemble — boîtes qui se recouvrent en largeur, séparées de moins de 28 px :
+>
+> | paires voisines à l'écran | 18 |
+> |---|---|
+> | distinguées par la graisse **et** la couleur | **17** |
+> | distinguées par rien d'autre que le demi-pixel | **1** |
+>
+> *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil lit* — et **une dette
+> mal énoncée est pire qu'une dette tue : elle oriente le lot suivant vers la mauvaise question.**
+>
+> **ET LE RELEVÉ DU SOURCE DISAIT LE CONTRAIRE** : 32 paires à moins de six lignes l'une de l'autre,
+> dont 18 sans graisse du côté `corps`. Le DOM en a trouvé **zéro** en tant que frères. *La proximité
+> dans le FICHIER n'est pas la proximité à l'ÉCRAN.*
+>
+> **ET LE COÛT A ÉTÉ MESURÉ AVANT DE T'ÊTRE PROPOSÉ**, par bascule du seul chiffre dans Chrome
+> (patron D110) : on passe tous les 12,5 px à 13 px **dans le navigateur**, on recompte les
+> débordements, on remet les anciennes valeurs. **12 sections × 2 largeurs, 29 textes rendus,
+> débordements 0 → 0.** Descendre à 12 px a été écarté pour une raison chiffrée : **51 des 140
+> emplois sont des libellés de BOUTON**, qui atterriraient sur le plancher de lisibilité — *un
+> plancher est un minimum, pas une cible.*
+>
+> **FAIT (PR #670)** — **140 emplois, 62 fichiers**, `corps` passe de 452 à **592 emplois**. Et
+> l'invariant remplace les deux dettes de demi-pixel : **deux pas voisins diffèrent d'au moins un
+> pixel, ou pas du tout.** Il ne dit pas « un pixel suffit » : il dit qu'en-dessous, ce n'est plus une
+> marche. Deux rôles qui partagent exactement une valeur restent permis — c'est le contre-essai VERT.
+>
+> **ET L'INSTRUMENT FAISAIT GROSSIR CE QU'IL MESURE.** Le comptage par écran a donné 77 → 81 sur la
+> page sécurité, **de façon reproductible** : chaque connexion du harnais ajoute une ligne d'appareil
+> à la liste des sessions (mesuré : 1 × 12 px + 2 × 13 px par ligne), et quatre sondes avaient tourné
+> entre les deux relevés. L'empreinte compare donc désormais les **(texte, taille)**, pas les totaux :
+> **764 textes de part et d'autre, 68 basculés de 12,5 à 13 px, rien d'autre.** *Quand une mesure
+> dérive, demander d'abord si c'est l'instrument qui a bougé le sujet.*
+
+- R40.5 **UN LIBELLÉ DE BOUTON N'A AUCUNE RÈGLE DE TAILLE — à arbitrer, et c'est plus gros que le
+  demi-pixel.** Trouvé en relevant ce que `secondaire` servait : **51 de ses 140 emplois étaient des
+  boutons.** Mesuré le 13/12/2026 — **296 boutons déclarent une taille**, 157 autres héritent :
+>
+> | genre de bouton | nombre | tailles employées |
+> |---|---|---|
+> | ① **primaire (mangue)** | 71 | **six** — 12 ×8 · 12,5 ×2 · 13 ×24 · 14 ×33 · 15 ×3 · 16 ×1 |
+> | ② secondaire (fond clair) | 114 | cinq — 12 ×29 · 12,5 ×22 · 13 ×36 · 14 ×26 · 15 ×1 |
+> | ③ contour | 22 | quatre — 12 ×2 · 12,5 ×12 · 13 ×7 · 14 ×1 |
+> | ④ coloré (état) | 13 | quatre — 12 ×3 · 12,5 ×2 · 13 ×7 · 14 ×1 |
+> | ⑤ nu (lien-bouton) | 85 | cinq — 12 ×38 · 12,5 ×14 · 13 ×20 · 14 ×11 · 15 ×2 |
+>
+> **Le bouton primaire en mangue — le contrôle le plus important du produit — est écrit en SIX
+> tailles.** C'est **D105 à l'échelle du site** : le bouton retour portait quatre costumes, et *une
+> incohérence de charte ne se lit pas, elle se COMPTE.* La taille suit vaguement la hauteur (12,5 →
+> `py-1.5`, 13 → `py-2`, 14 → `py-2.5`, 15 → `h-12`), mais la hauteur dominante ne tient que **22 à
+> 48 %** des cas : la variation est **directionnelle et sans règle**.
+>
+> **Et personne n'a tranché avant toi** : ni `context/mockup-pricing-yamba.html` (il ne déclare qu'un
+> `.fbtn` à 11 px) ni le téléphone — **aucun des deux fronts n'a de composant bouton partagé.** Le
+> remède a sa forme dans ce dépôt depuis D105 : un composant qui **n'expose pas de prop `size`**, avec
+> des variantes portant chacune sa raison écrite. *Une charte ne se défait pas par malice, elle se
+> défait par une prop de trop.*
 
 - R40.3 ➖ **CE QUE LA NOMINATION REND VISIBLE — à arbitrer. TRAITÉ CI-DESSUS, et deux des trois
   anomalies n'en étaient pas.** ~~`corps` (13) et `corpsAppuye` (13,5) sont à un **demi-pixel** l'un

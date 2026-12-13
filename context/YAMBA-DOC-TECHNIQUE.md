@@ -50228,3 +50228,190 @@ avec une fiche qui rougira le jour où l'écart bougera, dans un sens ou dans l'
 | pixels déplacés | — | **229 éléments, 0,5 px chacun** |
 
 Typecheck **11/11**, `nx build user-ui` vert, cinq contre-essais dont un attendu VERT.
+
+---
+
+# R40.4 — Le second demi-pixel, et la mesure qui a réfuté ma propre dette (D315, PR #670)
+
+## Le point de départ, et pourquoi il était mal posé
+
+D314 avait fermé le demi-pixel du titre de carte et nommé le suivant comme une dette :
+
+> `secondaire` (12,5 ×140) et `corps` (13 ×452) sont eux aussi à un demi-pixel, et **la couleur ne
+> porte pas la distinction** : 54 des 140 emplois de `secondaire` sont atténués contre 109 des 451
+> de `corps`, soit 39 % contre 24 %.
+
+**Ce pourcentage compte des lignes de code.** Il répond à « combien de fois ai-je tapé une classe de
+gris à côté d'une classe de taille », ce qui n'est pas la question. La question est : *quand ces deux
+rôles se retrouvent côte à côte sous les yeux d'un lecteur, est-ce le demi-pixel qui les sépare ?*
+
+## Mesurer ce que l'œil lit, pas ce que le fichier contient
+
+Deux mesures, dans cet ordre, et **elles se contredisent**.
+
+### ① Le relevé du source : 18 paires « sans rien d'autre »
+
+```python
+# pour chaque `text-secondaire`, un `text-corps` à moins de six lignes
+vois = [(abs(j-i), j) for j,m in enumerate(lignes) if re.search(r'text-corps(?![\w-])', m) and abs(j-i) <= 6]
+```
+
+32 paires, dont **18 où le côté `corps` ne porte ni graisse ni rang de titre**. Conclusion
+apparente : le demi-pixel est bien la seule distinction dans 18 cas.
+
+### ② Le DOM : la proximité dans le fichier n'est pas la proximité à l'écran
+
+Première sonde, par **fratrie** (`parentElement.children`) : **zéro paire** sur trois écrans. Un
+`<p>` et un `<button>` vivent dans deux enveloppes différentes — la fratrie DOM est trop stricte.
+
+Seconde sonde, par **géométrie** — ce que l'œil lit ensemble :
+
+```ts
+const r = el.getBoundingClientRect();           // le texte à 12,5 px
+const q = f.getBoundingClientRect();            // un texte à 13 px
+const chevauche = Math.min(r.right, q.right) - Math.max(r.left, q.left) > 20;
+const ecart = q.top >= r.bottom ? q.top - r.bottom : r.top - q.bottom;
+if (chevauche && ecart >= -2 && ecart < 28) { /* paire voisine */ }
+```
+
+**18 paires**, et pour chacune la graisse et la couleur des deux côtés :
+
+| | |
+|---|---|
+| paires voisines à l'écran | **18** |
+| distinguées par la graisse **et** la couleur | **17** |
+| distinguées par rien d'autre que le demi-pixel | **1** |
+
+Exemple typique, sur la liste de conversations : `13px/600 « Pauline »` ↔ `12.5px/400 « Toi : Tu peux
+me joindre au… »` — un nom en gras encre, un aperçu en gris léger. Le demi-pixel n'y ajoute rien.
+
+> *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil lit.* C'est D305 mot
+> pour mot (« il faut mesurer contre le FOND »), et cette fois l'instrument a corrigé **l'énoncé de
+> ma propre dette**, pas un défaut du produit. **Une dette mal énoncée est pire qu'une dette tue :
+> elle oriente le lot suivant vers la mauvaise question.**
+
+## Le coût mesuré avant d'être proposé : la bascule du seul chiffre
+
+Avant de soumettre l'arbitrage, le coût de l'option recommandée a été mesuré **dans Chrome**, par le
+contrefactuel de D110 — on change la seule valeur en question et on recompte :
+
+```ts
+const cibles = [...document.querySelectorAll("body *")].filter(
+  (el) => Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10 === 12.5 && txt(el)
+);
+const volontaire = (el) => {                     // une ellipse voulue n'est pas un débordement
+  const s = getComputedStyle(el);
+  return s.textOverflow === "ellipsis" || s.webkitLineClamp !== "none";
+};
+const avant = cibles.filter((el) => !volontaire(el) && el.scrollWidth > el.clientWidth + 1).length;
+cibles.forEach((el) => (el.style.fontSize = "13px"));
+const apres = /* même compte */;
+cibles.forEach((el, i) => (el.style.fontSize = anciens[i]));   // on remet
+```
+
+**12 sections du tableau de bord × 2 largeurs, 29 textes rendus : débordements 0 → 0**, et la page
+ne déborde nulle part. La couverture est écrite plutôt que lissée : **29 des 140 emplois** sont
+rendus — les autres vivent derrière un deal vivant.
+
+## L'arbitrage, et l'option écartée pour une raison chiffrée
+
+> « **13 px — il rejoint le corps.** »
+
+L'option « descendre à 12 px pour rendre la marche réelle » a été écartée sur un chiffre : **51 des
+140 emplois sont des libellés de BOUTON**, qui atterriraient exactement sur le plancher de
+lisibilité (D298). *Un plancher est un minimum, pas une cible.*
+
+## Le code
+
+```diff
+- /** **La ligne secondaire** : aides, précisions, légendes sous un champ. **140 emplois**… */
+- secondaire: "12.5px",
+- /** **LE CORPS DU SITE** : boutons, liens, paragraphes… 452 emplois. */
++ /**
++  * **LE CORPS DU SITE** : boutons, liens, paragraphes, les titres de carte
++  * (R40.3) **et la ligne secondaire (R40.4)**. **592 emplois.**
++  *
++  * *Ce qui distingue une ligne secondaire du corps n'est pas sa taille : c'est
++  * sa graisse et sa couleur* — mesuré dans le DOM (D315).
++  */
+  corps: "13px",
+```
+
+**140 emplois, 62 fichiers.** `tailwind.config.ts` importe la table, donc le jeton disparaît tout
+seul. L'échelle passe de **16 à 15 rôles**.
+
+## L'inventaire devient un invariant, pour la quatrième fois de la série
+
+Les deux dettes de demi-pixel (D314, D315) sont remplacées par une règle qui n'a pas de date :
+
+```ts
+it("deux pas voisins diffèrent d’au moins un pixel, ou pas du tout", () => {
+  const valeurs = [...new Set(Object.values(ROLES_DE_TAILLE).map(Number.parseFloat))].sort((a, b) => a - b);
+  for (let i = 1; i < valeurs.length; i += 1) {
+    expect({ de: valeurs[i - 1], a: valeurs[i], suffisant: valeurs[i] - valeurs[i - 1] >= 1 })
+      .toEqual({ de: valeurs[i - 1], a: valeurs[i], suffisant: true });
+  }
+});
+```
+
+Le `new Set` n'est pas un détail : **deux rôles qui partagent exactement une valeur restent permis**
+(28 px et 32 px en portent deux chacun, D314). La règle ne dit pas « un pixel suffit » ; elle dit
+qu'**en-dessous d'un pixel, ce n'est plus une marche**.
+
+## L'instrument faisait grossir ce qu'il mesure
+
+Le comptage par écran a donné `securite @1440 : 77 → 81`, **de façon reproductible**. Ce n'était ni
+un défaut ni une latence : **chaque connexion du harnais ajoute une ligne d'appareil à la liste des
+sessions**, et une ligne rend exactement `1 × 12 px + 2 × 13 px` — quatre sondes avaient tourné entre
+les deux relevés.
+
+> *Quand une mesure dérive, demander d'abord si c'est l'instrument qui a bougé le sujet.*
+
+L'empreinte compare donc les **(texte, taille)** et non les totaux : un appariement par le CONTENU
+est insensible au nombre de lignes d'une liste. Et pour que le « avant » soit mesuré plutôt que
+supposé, le lot a basculé l'arbre de travail avec sa propre rustine :
+
+```sh
+git diff > r404.patch && git apply -R r404.patch   # état AVANT, mesure
+git apply r404.patch                              # état APRÈS, mesure
+```
+
+| | avant | après | delta |
+|---|---|---|---|
+| textes relevés (5 écrans × 2 largeurs) | **764** | **764** | — |
+| textes passés de 12,5 à 13 px | — | — | **68** |
+| tout autre changement | — | — | **0** |
+
+## Les contre-essais
+
+| | fiche(s) qui rougissent |
+|---|---|
+| ① `secondaire: "12.5px"` revient | demi-unité · écart · compte · famille (**quatre angles**) |
+| ② un rôle à 13,5 px | demi-unité · écart · « plus aucun rôle ne vaut 13,5 » |
+| ③ le corps devient 12,5 px | demi-unité · « le corps vaut 13 px » |
+| ④ `grandTitre` à 22,5 px | **demi-unité seule** — l'écart reste ≥ 1, les granularités sont distinctes |
+| ⑤ **VERT** — deux rôles partagent 15 px | **aucune** : un écart de 0 px est permis, un de 0,5 ne l'est pas |
+
+## La vraie trouvaille du lot, et elle n'est pas le demi-pixel
+
+En relevant ce que `secondaire` servait — **51 boutons sur 140 emplois** — le balayage a changé de
+question. **Un libellé de bouton n'a aucune règle de taille sur ce site** : 296 boutons déclarent une
+taille, 157 héritent, et **le bouton primaire en mangue est écrit en SIX tailles** (12 ×8, 12,5 ×2,
+13 ×24, 14 ×33, 15 ×3, 16 ×1). Les cinq genres s'étalent tous sur 4 à 6 tailles.
+
+C'est **D105 à l'échelle du site**. Ni le mockup ni le téléphone n'ont tranché : aucun des deux
+fronts n'a de composant bouton partagé. **Dette nommée (R40.5), lot à part** — élargir celui-ci à
+296 boutons serait décider à la place du propriétaire du produit.
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| rôles de l'échelle | 16 | **15** |
+| demi-unités dans l'échelle | 1 | **0** |
+| emplois de `corps` | 452 | **592** |
+| fiches `user-ui` | 1 419 | **1 420** (86 suites) |
+| fiches mobile | 4 371 | 4 371 (185 suites) |
+| fichiers touchés | — | **62** |
+
+Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.

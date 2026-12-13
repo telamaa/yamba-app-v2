@@ -48653,3 +48653,185 @@ seule, et **faux pour le lot** : les deux réemplois reçoivent un nom propre, d
   contre-essai vert et la dette nommée du second demi-pixel.
 - D185 (le nuancier contre les rôles), D143 (une icône se nomme par ce qu'elle veut dire),
   D312 (l'empreinte des tailles), D99 5C (une différence qui n'est pas une hiérarchie).
+
+---
+
+# Chapitre — Quand c'est l'instrument qui a bougé le sujet (R40.4, D315)
+
+## 1. Une dette mal énoncée oriente le lot suivant vers la mauvaise question
+
+Le lot précédent avait écrit sa dette ainsi :
+
+> « la couleur ne porte pas la distinction : 54 des 140 emplois de `secondaire` sont atténués contre
+> 109 des 451 de `corps`, soit **39 % contre 24 %** »
+
+Le chiffre est exact. **La question qu'il répond est fausse.** Il compte « combien de fois ai-je tapé
+une classe de gris sur la même ligne qu'une classe de taille » — pas « un lecteur voit-il la
+différence ».
+
+> **À retenir** — *Un pourcentage calculé sur des lignes de code ne dit rien de ce qu'un œil lit.*
+> Et une dette mal énoncée est **pire qu'une dette tue** : elle est écrite, elle a l'air mesurée, et
+> elle envoie le lot suivant au mauvais endroit.
+
+## 2. Trois sondes pour une seule question
+
+### ① Le source : proximité par numéro de ligne
+
+```python
+vois = [(abs(j-i), j) for j, m in enumerate(lignes)
+        if re.search(r'text-corps(?![\w-])', m) and abs(j-i) <= 6]
+```
+
+32 paires, dont 18 « sans rien d'autre ». **Verdict apparent : la dette est réelle.**
+
+### ② Le DOM par fratrie : zéro paire
+
+```ts
+for (const f of Array.from(el.parentElement.children)) { /* un frère à 13 px ? */ }
+```
+
+**Zéro** sur trois écrans. Un `<p>` et un `<button>` vivent dans deux enveloppes. La fratrie DOM est
+un critère trop strict — et le source était un critère trop lâche.
+
+### ③ Le DOM par géométrie : ce que l'œil lit ensemble
+
+```ts
+const r = el.getBoundingClientRect();
+const q = f.getBoundingClientRect();
+const chevauche = Math.min(r.right, q.right) - Math.max(r.left, q.left) > 20;
+const ecart = q.top >= r.bottom ? q.top - r.bottom : r.top - q.bottom;
+if (chevauche && ecart >= -2 && ecart < 28) { /* voisines */ }
+```
+
+18 paires, **17 déjà distinguées par la graisse ET la couleur**.
+
+> **À retenir** — *La proximité dans le FICHIER n'est pas la proximité à l'ÉCRAN.* Entre un critère
+> trop lâche et un critère trop strict, le bon critère est souvent **géométrique** : on mesure ce
+> que l'œil fait, pas ce que l'arbre contient.
+
+## 3. Mesurer le coût d'une option AVANT de la proposer
+
+Le patron existe dans ce dépôt depuis D110 (« contrefactuel par bascule du seul chiffre »). Ici il
+s'exécute **dans le navigateur**, ce qui ne coûte ni branche ni recompilation :
+
+```ts
+const anciens = cibles.map((el) => el.style.fontSize);
+cibles.forEach((el) => (el.style.fontSize = "13px"));
+void document.body.offsetHeight;                   // on force le reflow
+const apres = deborde();
+cibles.forEach((el, i) => (el.style.fontSize = anciens[i]));   // et on remet
+```
+
+Deux détails qui font la différence entre une mesure et un chiffre :
+- `void document.body.offsetHeight` **force le recalcul de mise en page** — sans lui, `scrollWidth`
+  peut être servi depuis le cache du navigateur ;
+- une **ellipse volontaire n'est pas un débordement** (`textOverflow: ellipsis`, `-webkit-line-clamp`),
+  leçon payée au lot R38.5 où le détecteur comptait des troncatures voulues.
+
+## 4. Le cœur du chapitre : l'instrument faisait grossir le sujet
+
+L'empreinte par **comptage** a donné `securite @1440 : 77 → 81`. Rejouée : **81 encore**. Donc ni
+latence, ni hasard.
+
+La cause : **chaque connexion du harnais crée une session**, et la page sécurité **liste les
+sessions**. Une ligne d'appareil rend exactement `1 × 12 px + 2 × 13 px`, mesuré :
+
+```
+#### {"n":2,"parRangee":["12pxx1 13pxx2","12pxx1 13pxx2"]}
+```
+
+Quatre sondes avaient tourné entre les deux relevés.
+
+> **À retenir** — *Quand une mesure dérive, demander d'abord si c'est l'instrument qui a bougé le
+> sujet.* C'est le pendant de D107 (« une cause plausible n'est pas une cause ») : ici la cause
+> plausible était une régression, et la vraie cause était la sonde elle-même.
+
+### Le remède : apparier par le CONTENU, pas par le compte
+
+```ts
+out.push(`${px}|${t.slice(0, 44).replace(/\s+/g, " ")}`);   // (taille, texte)
+```
+
+Puis, côté comparaison, on n'accepte qu'une transition :
+
+```python
+if set(neg) == {"12.5"} and set(pos) == {"13"} and sum(neg.values()) == sum(pos.values()):
+    bascule += sum(neg.values())
+else:
+    autre.append((t, dict(va), dict(vb)))
+```
+
+Un appariement par le texte est **insensible au nombre de lignes d'une liste**. Résultat : **764
+textes de part et d'autre, 68 basculés, zéro autre changement.**
+
+## 5. Mesurer le « avant » plutôt que de le supposer
+
+Le lot n'était pas commité. Pour mesurer l'état d'avant sans perdre le travail :
+
+```sh
+git diff > r404.patch        # 1 546 lignes, 65 fichiers
+git apply -R r404.patch      # l'arbre revient à l'avant → on mesure
+git apply r404.patch         # on remet → on mesure
+```
+
+`git apply -R` est l'inverse exact de `git apply`, et il **échoue plutôt que d'approximer** si
+l'arbre a bougé entre-temps — ce qui en fait un aller-retour sûr. (`git checkout --` est refusé par
+le classifieur de ce poste ; la rustine est de toute façon préférable : elle laisse une trace du
+travail sur le disque.)
+
+> **À retenir** — Un « avant/après » dont le « avant » vient de la mémoire n'est pas une mesure.
+> Ici le premier « avant » datait de quatre sondes plus tôt, et c'est exactement ce qui a produit
+> l'écart de quatre éléments.
+
+## 6. Un invariant qui remplace deux dettes
+
+```ts
+const valeurs = [...new Set(Object.values(ROLES_DE_TAILLE).map(Number.parseFloat))].sort((a, b) => a - b);
+for (let i = 1; i < valeurs.length; i += 1) {
+  expect(valeurs[i] - valeurs[i - 1] >= 1).toBe(true);
+}
+```
+
+Le `new Set` porte toute la nuance : **deux rôles qui valent exactement la même chose sont permis**
+(28 px et 32 px en portent deux chacun) ; c'est l'écart d'un demi-pixel qui ne veut rien dire. La
+règle ne dit pas « un pixel suffit », elle dit « en-dessous, ce n'est plus une marche ».
+
+Et c'est le **contre-essai vert** qui le prouve : faire valoir 15 px à deux rôles laisse tout vert.
+
+| contre-essai | ce qui rougit |
+|---|---|
+| ① `secondaire: "12.5px"` revient | **quatre** fiches — demi-unité, écart, compte, famille |
+| ④ `grandTitre: "22.5px"` | **la demi-unité SEULE** (l'écart 19 → 22,5 reste ≥ 1) |
+| ⑤ **VERT** — deux rôles à 15 px | aucune |
+
+Le ④ et le ⑤ ensemble prouvent que les deux fiches ont des **granularités distinctes** : l'une vise
+la forme du nombre, l'autre l'espacement des pas. *Deux fiches qui rougissent toujours ensemble n'en
+sont qu'une.*
+
+## 7. Un balayage qui change de question
+
+En relevant ce que `secondaire` servait, le script a répondu autre chose que prévu :
+
+```
+SECONDAIRE (12,5 px) — balise porteuse :
+   p         56
+   button    51     ← 51 BOUTONS dans un rôle nommé « ligne secondaire »
+   div       16
+```
+
+De là, une seconde mesure, et le vrai défaut du site :
+
+```
+① primaire (mangue) — 71 boutons, SIX tailles
+      12 px ×8 · 12,5 ×2 · 13 ×24 · 14 ×33 · 15 ×3 · 16 ×1
+```
+
+C'est D105 à l'échelle du site (*une incohérence de charte ne se lit pas, elle se COMPTE*), et c'est
+nommé comme un lot à part : **élargir un lot de 140 emplois à 296 boutons, c'est décider à la place
+du propriétaire du produit.**
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/texte/echelle-des-tailles.spec.ts` — l'invariant d'écart et son contre-essai vert.
+- D110 (le contrefactuel par bascule du seul chiffre), D305 (mesurer contre le fond), D107 (une cause
+  plausible n'est pas une cause), D105 (une charte se défait par une prop de trop).

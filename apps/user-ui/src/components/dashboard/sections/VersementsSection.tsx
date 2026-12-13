@@ -237,7 +237,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
                 techniques de Stripe que le membre ne doit pas lire (D83), et que
                 Stripe peut renommer sans nous prévenir. */}
             {exigences > 0 && (
-              <p className="mt-2 text-secondaire font-semibold">
+              <p className="mt-2 text-corps font-semibold">
                 {t("exigences.compte", { nombre: exigences })}
               </p>
             )}
@@ -294,7 +294,7 @@ export default function VersementsSection({ copy }: { copy: DashboardCopy }) {
           phrase nomme la raison, l'obligation légale, et ce que Yamba ne voit
           pas. *Un parcours de vérification sans sa raison se lit comme une
           intrusion.* */}
-      <p className="mt-8 max-w-prose text-secondaire leading-relaxed text-slate-500 dark:text-slate-400">
+      <p className="mt-8 max-w-prose text-corps leading-relaxed text-slate-500 dark:text-slate-400">
         {t("aQuoiCaSert")}
       </p>
     </div>

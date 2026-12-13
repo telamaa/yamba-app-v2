@@ -64,7 +64,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
     return (
       <section className={`rounded-2xl border border-amber-200 bg-amber-50 text-center dark:border-amber-900/40 dark:bg-amber-950/25 ${pad}`}>
         <h3 className="text-sm font-bold text-amber-950 dark:text-amber-100">{t("promptTitle", { name: counterpartFirstName })}</h3>
-        <p className="mx-auto mt-1 max-w-sm text-secondaire leading-snug text-amber-900/85 dark:text-amber-200/85">{windowEnd ? t("promptText", { date: windowEnd }) : t("promptTextNoDate")}</p>
+        <p className="mx-auto mt-1 max-w-sm text-corps leading-snug text-amber-900/85 dark:text-amber-200/85">{windowEnd ? t("promptText", { date: windowEnd }) : t("promptTextNoDate")}</p>
         <button
           type="button"
           onClick={() => router.push(rateHref)}
@@ -88,7 +88,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
               <Stars value={ctx.myRating.rating} />
             </div>
           ) : (
-            <p className="text-secondaire text-slate-500 dark:text-slate-400">{t("mineMissing")}</p>
+            <p className="text-corps text-slate-500 dark:text-slate-400">{t("mineMissing")}</p>
           )}
           {ctx?.counterpartRating ? (
             <div className="flex items-center justify-between gap-3 text-corps">
@@ -96,10 +96,10 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
               <Stars value={ctx.counterpartRating.rating} />
             </div>
           ) : (
-            <p className="text-secondaire text-slate-500 dark:text-slate-400">{t("theirsMissing", { name: counterpartFirstName })}</p>
+            <p className="text-corps text-slate-500 dark:text-slate-400">{t("theirsMissing", { name: counterpartFirstName })}</p>
           )}
           {ctx?.counterpartRating?.comment && (
-            <p className="rounded-xl bg-slate-50 px-3 py-2 text-secondaire leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-corps leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
               « {ctx.counterpartRating.comment} »
             </p>
           )}
@@ -115,7 +115,7 @@ export default function RatingStatusCard({ dealId, rating, counterpartFirstName,
           <h3 className="text-corps font-bold text-slate-900 dark:text-white">{t("sentTitle")}</h3>
           {ctx?.myRating && <Stars value={ctx.myRating.rating} />}
         </div>
-        <p className="mt-1 text-secondaire leading-snug text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-corps leading-snug text-slate-600 dark:text-slate-400">
           {rating.counterpartHasRated ? t("sentTextBoth") : t("sentText", { name: counterpartFirstName, date: windowEnd })}
         </p>
       </section>

@@ -124,7 +124,7 @@ export default function BookingSummaryCard({ trip, weightKg = null }: Props) {
           </button>
         ) : (
           <div className="rounded-xl border border-red-200 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-500/10">
-            <p className="flex items-center gap-1.5 text-secondaire font-semibold text-red-800 dark:text-red-300">
+            <p className="flex items-center gap-1.5 text-corps font-semibold text-red-800 dark:text-red-300">
               <Ban size={13} />
               {tBlocage("etatBloque")}
             </p>
