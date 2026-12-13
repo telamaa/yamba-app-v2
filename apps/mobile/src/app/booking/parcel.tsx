@@ -37,6 +37,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useLocale, useTranslations } from 'use-intl';
+// R41.1 — la règle RG-B-29 et le choix du MOT vivent dans le module partagé
+// (D228, dupliqué à l'octet près avec le site). Le tunnel ne les appelait ni
+// l'une ni l'autre : *une source de vérité que l'on n'importe pas est un
+// commentaire* (D110).
+import { BAG_FRANCHISE_KG, bagActive, bagLabelKey, type BagProduct } from '@/lib/bag-products';
 
 import type { SupportedLocale } from '@packages/api-contracts/locale';
 
@@ -88,6 +93,9 @@ function weightStep(kg: number): number {
 export default function BookingParcelScreen() {
   const { tripId } = useLocalSearchParams<{ tripId?: string }>();
   const t = useTranslations('booking');
+  // Les noms de franchise vivent dans `tripDetail` et y restent : les recopier
+  // dans `booking.json` ferait DEUX domiciles pour huit libellés (D110).
+  const tBag = useTranslations('tripDetail');
   const theme = useTheme();
   const locale = useLocale() as SupportedLocale;
 
@@ -265,6 +273,33 @@ export default function BookingParcelScreen() {
     .join(' → ');
   const products = offeredProducts(trip);
   const remainingKg = typeof trip.remainingKg === 'number' ? trip.remainingKg : null;
+  /**
+   * **R41.1 — un bagage entier consomme sa franchise NOMINALE** (23 ou 12 kg,
+   * PRC-04). Il était proposé sur un trajet qui ne pouvait plus la contenir, et
+   * le refus n'arrivait qu'au bouton « Continuer » — alors que la règle
+   * existait déjà sur les trois (`booking-rules.ts` ici, `booking.config.ts`
+   * côté site, garde atomique de CAP-01 au serveur). *Ce qui manquait n'était
+   * pas la règle, c'était l'affordance.*
+   */
+  // ⚠️ **PAS DE `useCallback` ICI, ET C'EST UNE CORRECTION.** Le premier jet en
+  // posait un — placé APRÈS la sortie anticipée de l'écran, ce qui viole les
+  // règles des hooks : l'ordre des hooks change d'un rendu à l'autre. Le
+  // balayage `hooks-avant-sortie.spec.ts` (D83) l'a attrapé, et c'est
+  // exactement le défaut qu'il existe pour attraper — celui-là était « arrivé
+  // jusqu'au simulateur ».
+  //
+  // Et il n'avait aucune raison d'être un hook : la fonction est appelée dans
+  // un `.map` du rendu courant, mémoriser ne gagne rien. *Un hook qu'on pose
+  // par réflexe est un hook qu'on place mal.*
+  const franchiseTientEncore = (product: ParcelProduct): boolean =>
+    product === 'PARCEL' ||
+    bagActive(prixDuForfait(trip, product), BAG_FRANCHISE_KG[product as BagProduct], remainingKg);
+  // Le mode que le module partagé sait nommer ; tout autre rend le libellé
+  // NEUTRE, « qui n'est jamais faux » (doc de `bagLabelKey`).
+  const modeConnuDuModule =
+    trip.transportMode === 'PLANE' || trip.transportMode === 'TRAIN' || trip.transportMode === 'CAR'
+      ? trip.transportMode
+      : null;
   const priceLabel =
     quote?.ok === true ? formatPrice(quote.quote.totalShipperCents, trip.currencyCode, locale) : null;
   // Les causes qu'on sait NOMMER. La liste est explicite et non dérivée du code
@@ -298,16 +333,29 @@ export default function BookingParcelScreen() {
       {products.length > 1 ? (
         <Section title={t('parcel.productTitle')}>
           <View style={styles.cards}>
-            {products.map((product) => (
-              <ProductCard
-                key={product}
-                active={draft.product === product}
-                title={t(`parcel.products.${product}`)}
-                hint={t(`parcel.productHints.${product}`)}
-                price={productPrice(trip, product, locale)}
-                onPressAction={() => setBookingDraft({ product })}
-              />
-            ))}
+            {products.map((product) => {
+              const disponible = franchiseTientEncore(product);
+              return (
+                <ProductCard
+                  key={product}
+                  active={disponible && draft.product === product}
+                  disabled={!disponible}
+                  // **LE NOM SUIT LE MODE DE TRANSPORT (D228)** — « Coffre (23 kg) » en
+                  // voiture, « Grande valise » en train. `bagLabelKey` était appelé sur la
+                  // fiche du trajet et à la création, JAMAIS ici : le même bagage portait
+                  // deux noms à deux écrans d'intervalle. *Après avoir corrigé un écran,
+                  // grep son jumeau* (D97) — le tunnel était celui qu'on n'avait pas regardé.
+                  title={
+                    product === 'PARCEL'
+                      ? t(`parcel.products.${product}`)
+                      : tBag(`offer.bagNames.${bagLabelKey(product as BagProduct, modeConnuDuModule)}`)
+                  }
+                  hint={disponible ? t(`parcel.productHints.${product}`) : t('parcel.errors.NOT_ENOUGH_CAPACITY', { kg: remainingKg ?? 0 })}
+                  price={productPrice(trip, product, locale)}
+                  onPressAction={() => setBookingDraft({ product })}
+                />
+              );
+            })}
           </View>
           {showErrors && errors.product ? <ErrorLine message={t(`parcel.errors.${errors.product}`, { kg: remainingKg ?? 0 })} /> : null}
         </Section>
@@ -540,14 +588,31 @@ function ErrorLine({ message }: { message: string }) {
   );
 }
 
+/**
+ * **R41.1 — UN ÉTAT DÉSACTIVÉ, ET POURQUOI IL N'EST PAS « ESTOMPÉ MAIS TAPABLE ».**
+ *
+ * La maison a déjà une règle pour « une option qui existe et ne donne rien » :
+ * D100 garde les facettes à zéro estompées **et tapables**, parce qu'*une
+ * facette à zéro est la porte de SORTIE d'un filtre qui ne rend rien*. Elle ne
+ * transfère pas ici, et la raison se nomme : **un bagage sans place n'est la
+ * sortie de rien** — le taper ne défait aucun filtre, il mène à un refus. On
+ * désactive donc, et l'indice porte la raison. *Une justification de mise en
+ * page vaut pour le contexte qui l'a motivée* (D104).
+ *
+ * `accessibilityState.disabled` est posé en plus de l'opacité : *une cible
+ * grisée qu'un lecteur d'écran annonce comme active est un piège* — l'œil voit
+ * le refus, VoiceOver ne le voit pas.
+ */
 function ProductCard({
   active,
+  disabled,
   title,
   hint,
   price,
   onPressAction,
 }: {
   active: boolean;
+  disabled?: boolean;
   title: string;
   hint: string;
   price: string | null;
@@ -557,13 +622,15 @@ function ProductCard({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected: active }}
+      accessibilityState={{ selected: active, disabled: disabled === true }}
+      disabled={disabled === true}
       onPress={onPressAction}
       style={[
         styles.card,
         {
           backgroundColor: active ? `${Brand.mango}14` : theme.backgroundElement,
           borderColor: active ? Brand.mango : 'transparent',
+          opacity: disabled === true ? 0.45 : 1,
         },
       ]}>
       <ThemedText type="smallBold">{title}</ThemedText>
@@ -715,6 +782,19 @@ function FamilyChip({
 // ============================================================
 // Mise en forme
 // ============================================================
+
+/**
+ * Le forfait posé par le Voyageur pour un produit, en cents — `null` pour le
+ * colis au kilo, qui n'en a pas.
+ *
+ * `bagActive` ne regarde du prix que `> 0`, donc l'unité lui est indifférente ;
+ * on passe néanmoins les CENTS, qui sont la seule unité monétaire du dépôt.
+ */
+function prixDuForfait(trip: PublicTrip, product: ParcelProduct): number | null {
+  if (product === 'CHECKED_BAG_23KG') return trip.checkedBag23PriceCents ?? null;
+  if (product === 'CABIN_BAG_12KG') return trip.cabinBag12PriceCents ?? null;
+  return null;
+}
 
 function productPrice(
   trip: PublicTrip,

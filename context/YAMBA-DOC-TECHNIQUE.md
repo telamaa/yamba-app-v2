@@ -51069,3 +51069,137 @@ Plafond d'indemnisation  Aucun plafond configuré pour ce niveau
 | lignes versées automatiquement | 0 | **0** *(nommé, pas comblé)* |
 
 Typecheck **11/11** + `admin-ui`, smoke **6/6**, build des deux fronts, **cinq `openapi.json` régénérés (69 ajouts chacun, zéro suppression — aucune dérive de zod)**.
+
+---
+
+# R41.1 — Le tunnel demande enfin si la franchise tient ENCORE (D319, PR #679)
+
+## Le défaut, et la vraie forme de sa cause
+
+Le bloc « Un colis, ou un bagage entier ? » ne posait **qu'une** question :
+
+```tsx
+.filter(([k, , cents]) => k === "PARCEL" || !!cents)   // « le Voyageur propose-t-il ce bagage ? »
+```
+
+Un bagage en soute consomme sa **franchise nominale** de 23 kg (PRC-04). Il était donc proposé sur un trajet où il ne restait que 20,7 kg, et le refus n'arrivait qu'au clic sur « Continuer ».
+
+**Et la règle existait déjà.** `bagActive(price, franchiseKg, capacityKg)` — RG-B-29, dans `bag-products.ts`, **dupliqué à l'octet près entre les deux fronts** depuis D228. Relevé de ses appelants :
+
+```
+create-trip.mapper.ts      ← création du trajet, contre capacityKg
+create-trip.config.ts      ← adaptateur `isBagActive` ("" → null)
+publish-pricing.ts         ← adaptateur natif `forfaitActif`
+StepConditions / StepReview ← création, encore
+booking/StepParcel.tsx     ← RIEN
+booking/parcel.tsx         ← RIEN
+```
+
+**Deux questions, deux nombres, un seul appel** : « ce trajet peut-il *un jour* offrir ce bagage ? » (`capacityKg`, à la création) et « le peut-il *encore maintenant* ? » (`remainingKg`, à la réservation). *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+
+**Ce lot n'écrit donc aucune règle neuve** — il appelle celle qui existe, avec l'autre nombre.
+
+> **Et une vérification a évité un faux constat.** `isBagActive` et `forfaitActif` ressemblent à des doublons ; leurs en-têtes disent qu'ils **délèguent** à `bagActive`, avec leur raison (`""` contre `null`). D228 avait déjà payé cette dette. *Avant d'annoncer un doublon, on lit ce que la fonction FAIT.*
+
+## Ce qui manquait n'était pas la règle, c'était l'affordance
+
+Le refus est écrit sur **les trois** : `booking.config.ts:281` (site), `booking-rules.ts:134` avec son code `NOT_ENOUGH_CAPACITY` (téléphone), et la garde atomique de CAP-01 (serveur). *Un refus qui n'existe qu'à la validation est un refus qu'on découvre trop tard.*
+
+## Désactivé, et non estompé-mais-tapable — la divergence est NOMMÉE
+
+Le dépôt a déjà une règle pour « une option qui existe et ne donne rien » : D100 garde les facettes à zéro **estompées et tapables**, et sa raison est écrite — *« une facette à zéro reste le chemin de SORTIE d'un filtre qui ne rend rien. La désactiver enferme. »*
+
+Elle **ne transfère pas** ici : un bagage sans place n'est la sortie de rien, le taper ne défait aucun filtre et mène à un refus. *Une justification de mise en page vaut pour le contexte qui l'a motivée* (D104). Deux traitements, chacun avec sa raison, plutôt qu'une uniformité qui tromperait.
+
+**Et le refus est ÉCRIT, pas seulement survolé** : un `title` ne se lit ni au doigt ni au lecteur d'écran. La carte native pose en plus `accessibilityState.disabled` — *une cible grisée qu'un lecteur d'écran annonce comme active est un piège.*
+
+## Le second défaut du même bloc
+
+`bagLabelKey` (D228) choisit le mot selon le mode de transport :
+
+| | avion | train | voiture |
+|---|---|---|---|
+| 23 kg | Soute (23 kg) | Grande valise (23 kg) | **Coffre (23 kg)** |
+| 12 kg | Cabine (12 kg) | Bagage à main (12 kg) | **Habitacle (12 kg)** |
+
+Il était appelé sur la fiche du trajet et à la création, **jamais dans le tunnel** — qui annonçait « Un bagage en soute 23 kg » sur un trajet en voiture. **Le même bagage, deux noms, deux écrans d'intervalle.** *Après avoir corrigé un écran, grep son jumeau* (D97).
+
+Les huit libellés **restent dans `tripDetail`** : les recopier dans `booking.json` ferait deux domiciles pour huit chaînes. Un second traducteur ne coûte rien ; une copie coûte une divergence.
+
+## Le typechecker a trouvé un mode fantôme
+
+```
+TS2345: Argument of type '"PLANE" | "TRAIN" | "CAR" | "BUS" | null'
+        is not assignable to parameter of type 'TransportModeKey | null | undefined'.
+```
+
+`booking.types.ts` déclare **`BUS`**, qui n'existe **ni au contrat Zod ni au schéma Prisma** : il est entré par le `as` du mapper et vit dans les deux dictionnaires. Entrée délibérément anticipée — donc **non retirée ici** (hors périmètre, non mesuré) mais **nommée comme dette**.
+
+On rétrécit au point d'appel, et le résultat est **juste, pas un repli** : la doc de `bagLabelKey` dit qu'un mode inconnu rend le libellé **neutre** (« Bagage 23 kg »), *« qui n'est jamais faux »*. Pour un bus, neutre est le bon mot.
+
+## Un hook posé par réflexe est un hook mal placé
+
+Mon premier jet mettait un `useCallback` **après la sortie anticipée** de l'écran natif. Le balayage `hooks-avant-sortie.spec.ts` (D83) l'a rougi — *exactement* le défaut qu'il existe pour attraper, et qui était « arrivé jusqu'au simulateur ».
+
+Et le hook n'avait **aucune raison d'être** : la fonction est appelée dans le `.map` du rendu courant, mémoriser ne gagne rien. Retiré des **deux** côtés, pour aligner les fronts sur la forme qui ne peut pas mal se placer.
+
+## Deux faux NÉGATIFS dans ma propre fiche, et seuls les contre-essais les ont trouvés
+
+| | le contre-essai | attendu | **obtenu au premier jet** |
+|---|---|---|---|
+| ① | le site passe un nombre fixe au lieu de `remainingKg` | rouge | **VERT** |
+| ③ | on retire la ligne écrite du refus | rouge | **VERT** |
+
+**① La fenêtre attrapait le voisinage.** La fiche prenait 160 caractères après `bagActive(` et y cherchait le mot — or le **tableau de dépendances** du `useCallback` (`[trip.remainingKg]`) tombait dans cette fenêtre. On lit désormais les **arguments** de l'appel, jusqu'à sa parenthèse fermante (`argumentsDe`).
+
+**③ L'assertion trouvait le voisin.** `text-amber-700` existe aussi dans le bloc des **familles**, et la clé du refus reste dans le `title=`. On **COMPTE** désormais : la clé doit paraître **au moins deux fois** — une pour l'infobulle, une pour la ligne lisible. *Un compte ne se laisse pas satisfaire par un voisin* (D281 ②).
+
+*Un détecteur qui rassure à tort est pire qu'un détecteur absent.*
+
+## Et un piège d'API, entre deux bibliothèques du même nom
+
+```
+Expect takes at most one argument.
+```
+
+J'avais écrit `expect(valeur, "le message")` — la signature de **Playwright**, que **Jest refuse**. Ce dépôt se sert des deux, sous le même nom importé. Le remède est `it.each`, qui met le nom du front dans le nom du **test** : il apparaît dans l'échec sans qu'aucun argument ne le porte.
+
+## Les contre-essais, après correction
+
+Sept, tout restauré — **et le septième est VERT**.
+
+| | l'essai | attendu | obtenu |
+|---|---|---|---|
+| ① | le site passe un nombre fixe au lieu de `remainingKg` | rouge | **ROUGE** |
+| ② | le natif reprend l'ancien libellé (`parcel.products`) | rouge | **ROUGE** |
+| ③ | on retire la ligne écrite du refus | rouge | **ROUGE** |
+| ④ | le libellé de refus disparaît du dictionnaire français | rouge | **ROUGE** |
+| ⑤ | la carte native cesse d'annoncer son refus au lecteur d'écran | rouge | **ROUGE** |
+| ⑥ | les deux copies du module partagé divergent d'un octet | rouge | **ROUGE** |
+| ⑦ | un calcul sans rapport est ajouté au composant | **vert** | **VERT** |
+
+## Vu à l'écran, sur le cas RÉEL
+
+`WEB-RSV-R41-1` fabrique la situation, parce qu'elle n'existe pas au repos : `bzv-perkg` offre 23 kg pour une capacité de 23 kg, donc **à vide le forfait tient exactement** et le proposer est juste.
+
+```
+à vide           → pastille « Soute (23 kg) » ACTIVE        ← le libellé suit le mode (D228)
+on réserve 2,5 kg
+on rouvre        → pastille DÉSACTIVÉE
+                 + « Plus assez de place sur ce trajet pour ce bagage »
+                 + « Un colis (au kilo) » reste choisissable  ← on ferme une option, pas l'écran
+```
+
+**VERT avec le correctif, ROUGE sans lui**, et il rougit exactement sur « la franchise nominale ne tient plus ».
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| appelants de `bagActive` dans le tunnel | **0** | **2** (les deux fronts) |
+| appelants de `bagLabelKey` dans le tunnel | **0** | **2** |
+| ternaires `isFr` ajoutés | — | **0** *(le refus passe par le dictionnaire)* |
+| fiches `user-ui` | 1 444 (88 suites) | **1 453** (89 suites) |
+| fiches `mobile` | 4 371 | **4 371** *(inchangé — et le balayage de D83 l'a vérifié)* |
+
+Tests **8/8 projets**, typecheck **11/11**, aucune ligne serveur, aucune règle métier touchée.

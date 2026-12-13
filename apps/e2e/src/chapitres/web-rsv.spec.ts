@@ -143,3 +143,60 @@ test.describe("WEB-RSV — après le paiement, le tunnel n'est plus dans l'histo
     await expect(page.getByRole("button", { name: /^Payer / })).toHaveCount(0);
   });
 });
+
+/* ══ R41.1 — un bagage dont la franchise ne tient plus ══════════════════════════════════════ */
+
+test.describe("WEB-RSV — le bagage entier qui ne tient plus (R41.1)", () => {
+  /**
+   * **CE SCÉNARIO FABRIQUE LA SITUATION, PARCE QU'ELLE N'EXISTE PAS AU REPOS.** `bzv-perkg` offre un
+   * bagage en soute de **23 kg** pour une capacité de **23 kg** : à vide, le forfait tient EXACTEMENT,
+   * et le proposer est juste. Le défaut n'apparaît qu'une fois qu'une première demande a consommé des
+   * kilos — ce qui est précisément le cas décrit par la demande (« 23 kg proposés alors qu'il n'en
+   * reste que 20,7 »).
+   *
+   * On crée donc une demande de 2,5 kg (qui en réserve davantage : le poids FACTURÉ est le plus grand
+   * des trois, D81), puis on rouvre le tunnel et on regarde la pastille.
+   *
+   * ⚠️ **Le jeu d'essai est remis à zéro dans le `finally`** : sans cela, ce scénario rend le suivant
+   * faux en lui laissant un trajet entamé.
+   */
+  test("WEB-RSV-R41-1 · la pastille du bagage est DÉSACTIVÉE, avec sa raison", async ({
+    navigateurConnecte,
+    jeuEssai,
+  }) => {
+    test.setTimeout(6 * 60_000);
+    const { page } = await navigateurConnecte("aminata");
+    const trajet = jeuEssai.trajet("bzv-perkg");
+    const assistant = new AssistantReservation(page);
+    const COLIS = { famille: "Vêtements & textile" as const, taille: "S" as const, poidsKg: "2,5", valeurEuros: "150", description: "3 t-shirts, 1 pull, du chocolat" };
+    const CLARISSE = { prenom: "Clarisse", nom: "Mabiala", indicatif: "+242", telephone: "061234567" };
+
+    try {
+      // À vide, la franchise tient : la pastille doit être ACTIVE. On le vérifie,
+      // sinon le scénario pourrait passer sur un trajet déjà plein et ne rien prouver.
+      await assistant.ouvrir(trajet);
+      const soute = page.getByRole("button", { name: /Soute \(23 kg\)/ });
+      await expect(soute, "le libellé suit le MODE de transport (D228) : avion → « Soute »").toBeVisible({ timeout: 60_000 });
+      await expect(soute).toBeEnabled();
+
+      // On consomme de la place.
+      await assistant.reserver(trajet, COLIS, CLARISSE);
+      await expect.poll(() => page.url(), { timeout: 60_000 }).toMatch(/\/bookings\/[0-9a-f]{24}/);
+
+      // Et on rouvre le tunnel : la franchise de 23 kg ne tient plus.
+      await assistant.ouvrir(trajet);
+      const souteApres = page.getByRole("button", { name: /Soute \(23 kg\)/ });
+      await expect(souteApres).toBeVisible({ timeout: 60_000 });
+      await expect(souteApres, "la franchise nominale ne tient plus : la pastille est désactivée").toBeDisabled();
+
+      // **LA RAISON EST ÉCRITE, pas seulement survolée** : un `title` ne se lit ni au doigt ni au
+      // lecteur d'écran.
+      await expect(page.getByText("Plus assez de place sur ce trajet pour ce bagage")).toBeVisible();
+
+      // Et le colis au kilo, lui, reste choisissable : on ne ferme pas l'écran, on ferme une option.
+      await expect(page.getByRole("button", { name: /Un colis \(au kilo\)/ })).toBeEnabled();
+    } finally {
+      jeuEssai.rejouer();
+    }
+  });
+});

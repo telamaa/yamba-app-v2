@@ -50,7 +50,8 @@
       "label": "A parcel, or a whole bag?",
       "parcel": "A parcel (per kg)",
       "checkedBag": "A checked bag 23 kg",
-      "cabinBag": "A cabin bag 12 kg"
+      "cabinBag": "A cabin bag 12 kg",
+      "noRoom": "Not enough room left on this trip for this bag"
     },
     "family": {
       "label": "What are you sending?",

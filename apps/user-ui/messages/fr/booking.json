@@ -50,7 +50,8 @@
       "label": "Un colis, ou un bagage entier ?",
       "parcel": "Un colis (au kilo)",
       "checkedBag": "Un bagage en soute 23 kg",
-      "cabinBag": "Un bagage cabine 12 kg"
+      "cabinBag": "Un bagage cabine 12 kg",
+      "noRoom": "Plus assez de place sur ce trajet pour ce bagage"
     },
     "family": {
       "label": "Qu'est-ce que tu envoies ?",

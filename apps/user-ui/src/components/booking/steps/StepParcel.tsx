@@ -17,6 +17,11 @@ import { toast } from "sonner";
 import { usePricingParams } from "@/hooks/usePricingParams";
 import { formatMoney } from "@/lib/pricing-example";
 import { intlTagFor } from "@/lib/number-format";
+// R41.1 — LA RÈGLE EXISTE DÉJÀ, PARTAGÉE ET DUPLIQUÉE À L'OCTET PRÈS AVEC LE
+// TÉLÉPHONE (D228). Elle n'était appelée qu'à la CRÉATION du trajet, contre
+// `capacityKg` ; la réservation pose la même question contre `remainingKg`.
+// *Une source de vérité que l'on n'importe pas est un commentaire* (D110).
+import { BAG_FRANCHISE_KG, bagActive, bagLabelKey, type BagProduct } from "@/lib/bag-products";
 import {
   FormField,
   FormInput,
@@ -97,6 +102,13 @@ export default function StepParcel({
                                    }: Props) {
   const pricingParams = usePricingParams(); // D62 7A
   const t = useTranslations("booking");
+  /**
+   * R41.1 — les noms de franchise vivent dans `tripDetail`, et ils y restent.
+   * Les recopier dans `booking.json` ferait **deux domiciles pour huit
+   * libellés** — exactement la dette que D110 nomme. Un second traducteur ne
+   * coûte rien ; une copie coûte une divergence.
+   */
+  const tBag = useTranslations("tripDetail");
   /**
    * **D259 — CE COMMENTAIRE AVAIT RAISON ET NE SUFFISAIT PAS.** Il disait déjà
    * « UNE source, pas une copie qui divergera », et désignait le dictionnaire
@@ -312,7 +324,62 @@ export default function StepParcel({
     );
   };
 
-  /** PRC-04 — colis au kilo ou bagage entier (seulement si le Voyageur en propose un) */
+  /**
+   * PRC-04 — colis au kilo ou bagage entier (seulement si le Voyageur en propose un).
+   *
+   * ── R41.1 — DEUX DÉFAUTS DANS CE SEUL BLOC, ET UNE SEULE CAUSE ─────────────
+   * Il ne posait qu'UNE question — « le Voyageur propose-t-il ce bagage ? » —
+   * là où il y en a deux.
+   *
+   * **① LA PLACE.** Un bagage en soute consomme sa franchise NOMINALE de 23 kg
+   * (PRC-04) ; il était proposé sur un trajet où il ne restait que 20,7 kg, et
+   * le refus n'arrivait qu'au clic sur « Continuer ». *La règle existait sur
+   * les TROIS* — ici (`booking.config.ts`), sur le téléphone
+   * (`booking-rules.ts`) et au serveur (garde atomique de CAP-01) : **ce qui
+   * manquait n'était pas la règle, c'était l'affordance.**
+   *
+   * **② LE NOM.** `bagLabelKey` (D228) choisit le mot selon le mode de
+   * transport — « Coffre (23 kg) » en voiture, « Grande valise (23 kg) » en
+   * train. Il était appelé sur la fiche du trajet et à la création, **jamais
+   * ici** : le même bagage portait donc deux noms à deux écrans d'intervalle,
+   * et le tunnel annonçait « soute » sur un trajet en voiture. *Après avoir
+   * corrigé un écran, grep son jumeau* (D97) — le tunnel était le jumeau que
+   * D228 n'a pas regardé.
+   *
+   * ── POURQUOI DÉSACTIVÉ ET NON ESTOMPÉ-MAIS-TAPABLE ────────────────────────
+   * La maison a déjà une règle pour « une option qui existe et ne donne rien » :
+   * D100 garde les facettes à zéro **estompées et tapables**, parce qu'*une
+   * facette à zéro est la porte de SORTIE d'un filtre qui ne rend rien*. Elle
+   * ne transfère pas ici, et la raison est nommée : **un bagage sans place
+   * n'est la sortie de rien** — le taper ne défait aucun filtre, il mène à un
+   * refus. On désactive donc, AVEC la raison visible. *Une justification de
+   * mise en page vaut pour le contexte qui l'a motivée* (D104).
+   */
+  /**
+   * **LE TUNNEL CONNAÎT UN MODE QUE LE MODULE PARTAGÉ IGNORE — et c'est le
+   * typechecker qui l'a dit.** `booking.types.ts` déclare
+   * `travelMode: "PLANE" | "TRAIN" | "CAR" | "BUS" | null`, alors que **`BUS`
+   * n'existe ni au contrat Zod ni au schéma Prisma** : il est entré par le `as`
+   * du mapper (`trip-context.mapper.ts:55`) et vit dans les deux dictionnaires.
+   * Entrée délibérément anticipée, donc **on ne la retire pas ici** — ce serait
+   * hors du périmètre de ce lot et non mesuré ; elle est NOMMÉE comme dette.
+   *
+   * On rétrécit donc au point d'appel, et le résultat est **juste et non un
+   * repli** : la doc de `bagLabelKey` dit qu'un mode inconnu rend le libellé
+   * **neutre** (« Bagage 23 kg »), *« qui n'est jamais faux, plutôt que le
+   * vocabulaire de l'avion, qui l'est deux fois sur trois »*. Pour un bus,
+   * neutre est exactement le bon mot.
+   */
+  const modeConnuDuModule = trip.travelMode === "PLANE" || trip.travelMode === "TRAIN" || trip.travelMode === "CAR" ? trip.travelMode : null;
+
+  // Pas de `useCallback` : la fonction est appelée dans le `.map` du rendu
+  // courant, donc mémoriser ne gagne rien — et sur le jumeau natif, le même
+  // hook était tombé APRÈS une sortie anticipée (le balayage de D83 l'a
+  // attrapé). *On aligne les deux fronts sur la forme qui ne peut pas mal se
+  // placer.*
+  const franchiseTientEncore = (k: ParcelProduct, cents: number | null): boolean =>
+    k === "PARCEL" || bagActive(cents, BAG_FRANCHISE_KG[k as BagProduct], trip.remainingKg);
+
   const productBlock =
     trip.checkedBag23PriceCents || trip.cabinBag12PriceCents ? (
       <FormField label={t("step1.product.label")} error={errors.product}>
@@ -320,22 +387,35 @@ export default function StepParcel({
           {(
             [
               ["PARCEL", t("step1.product.parcel"), null],
-              ["CHECKED_BAG_23KG", t("step1.product.checkedBag"), trip.checkedBag23PriceCents],
-              ["CABIN_BAG_12KG", t("step1.product.cabinBag"), trip.cabinBag12PriceCents],
+              ["CHECKED_BAG_23KG", tBag(`offer.bagNames.${bagLabelKey("CHECKED_BAG_23KG", modeConnuDuModule)}`), trip.checkedBag23PriceCents],
+              ["CABIN_BAG_12KG", tBag(`offer.bagNames.${bagLabelKey("CABIN_BAG_12KG", modeConnuDuModule)}`), trip.cabinBag12PriceCents],
             ] as Array<[ParcelProduct, string, number | null]>
           )
             .filter(([k, , cents]) => k === "PARCEL" || !!cents)
-            .map(([k, label, cents]) => (
-              <ChoiceChip
-                key={k}
-                active={draft.product === k}
-                onClickAction={() => setDraftAction((prev) => ({ ...prev, product: k }))}
-              >
-                {label}
-                {cents ? <span className="ml-1 font-bold">{formatMoney(cents / 100, intlTagFor(locale))}</span> : null}
-              </ChoiceChip>
-            ))}
+            .map(([k, label, cents]) => {
+              const disponible = franchiseTientEncore(k, cents);
+              return (
+                <ChoiceChip
+                  key={k}
+                  active={disponible && draft.product === k}
+                  disabled={!disponible}
+                  title={disponible ? undefined : t("step1.product.noRoom")}
+                  onClickAction={() => setDraftAction((prev) => ({ ...prev, product: k }))}
+                >
+                  {label}
+                  {cents ? <span className="ml-1 font-bold">{formatMoney(cents / 100, intlTagFor(locale))}</span> : null}
+                </ChoiceChip>
+              );
+            })}
         </div>
+        {/* R41.1 — LA RAISON EST ÉCRITE, PAS SEULEMENT SURVOLÉE. Un `title` ne
+            se lit ni au doigt ni au lecteur d'écran : *un refus qui n'existe
+            que dans une infobulle est un refus que personne ne lit.* */}
+        {[["CHECKED_BAG_23KG", trip.checkedBag23PriceCents], ["CABIN_BAG_12KG", trip.cabinBag12PriceCents]].some(
+          ([k, cents]) => !!cents && !franchiseTientEncore(k as ParcelProduct, cents as number | null)
+        ) && (
+          <div className="mt-1.5 text-xs text-amber-700 dark:text-mango-on-dark">{t("step1.product.noRoom")}</div>
+        )}
         {/* CAP-01 — la place restante conditionne AUSSI le bagage entier (23 ou 12 kg) :
             elle n'était annoncée que sous le poids du colis, donc invisible pour un bagage. */}
         {draft.product !== "PARCEL" && typeof trip.remainingKg === "number" && (
