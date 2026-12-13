@@ -50365,3 +50365,96 @@ Une clé de catalogue en plus, et **six fichiers générés** changent : cinq `o
 - **Paramètres et instantanés** : la règle « jamais rétroactif » se décline partout où un prix, un barème ou une échéance est figé à un instant. Cherche les snapshots avant de rendre quoi que ce soit réglable.
 - **Fail-safe d'un lecteur de configuration** : un document absent doit rendre les défauts, jamais lever. Sinon un incident de base devient une panne produit.
 - **Nommer les clés** : préfixe par domaine (`dispute.`, `pricing.`), suffixe par unité (`Days`, `Hours`, `Cents`, `Pct`). L'unité dans le nom évite la moitié des erreurs de conversion.
+
+---
+
+# Chapitre — R41.13 ⑤⑥ : la clé d'idempotence qu'il ne faut PAS poser
+
+## 1. Ce qu'une clé d'idempotence fait vraiment
+
+Dire « la clé rend l'appel idempotent » est trop vague. Précisément : **le fournisseur mémorise la première réponse et la REJOUE** pour toute requête portant la même clé, pendant une durée limitée (24 h chez Stripe).
+
+Deux conséquences, et la seconde est celle qu'on oublie :
+
+1. le même geste rejoué ne produit pas deux effets — c'est le bénéfice ;
+2. **la réponse rejouée est celle d'alors**, pas celle de maintenant — et c'est un piège.
+
+## 2. Le piège, sur un cas réel
+
+On veut éviter qu'un double envoi du formulaire crée deux empreintes sur la carte. Clé évidente : `intent:<trajet>:<expéditeur>:<montant>`.
+
+Déroulons ce qui se passe vraiment :
+
+```
+10 h 00   POST → empreinte pi_A créée, réponse mémorisée sous la clé
+10 h 05   l'Expéditeur abandonne le tunnel  → pi_A ANNULÉE
+10 h 30   il revient, même colis            → POST avec LA MÊME CLÉ
+          → Stripe rejoue la réponse de 10 h 00 : clientSecret de pi_A
+          → le front tente de confirmer une empreinte MORTE → échec
+```
+
+Et cela dure **jusqu'à 24 h**. Le remède serait pire que le mal :
+
+| | sans clé | avec clé |
+|---|---|---|
+| double envoi | deux blocages passagers, nettoyés par un cron | un seul |
+| retour après abandon | fonctionne | **paiement impossible, 24 h** |
+
+> **La leçon**, et elle vaut pour toute API idempotente : *une clé est sûre quand l'effet qu'elle protège est **définitif**, dangereuse quand l'objet peut CHANGER D'ÉTAT entre deux tentatives.*
+
+Capturer, annuler, rembourser, transférer : des actes **définitifs** — la clé est sûre. Créer une empreinte : l'objet créé **vit**, il expire, il s'annule — la clé y mémorise un état périmé.
+
+## 3. Le bon remède pour ce cas : demander, ne pas se souvenir
+
+Le dépôt avait déjà résolu le même problème pour les transferts, et l'avait écrit :
+
+> *« la clé d'idempotence ne protège que 24 h (Stripe), le rejeu quotidien la dépasse. Fournisseur injoignable → on n'émet rien (un versement retardé vaut mieux qu'un versement double). »*
+
+C'est le motif **lookup-then-create** : avant d'émettre, on **demande au fournisseur** si l'objet existe déjà, et on le réutilise. Plus coûteux (un appel de plus), mais il lit l'état **réel** au lieu de rejouer un souvenir.
+
+> **Règle de choix** : clé d'idempotence pour un acte **ponctuel et définitif** ; relevé côté fournisseur pour un objet **qui a une vie**.
+
+## 4. Deux fiches qui ont eu tort, et ce que chaque tort enseigne
+
+**① Ne jamais viser une forme de signature.**
+
+```ts
+const signature = new RegExp(`${methode}\\([^)]*idempotencyKey`);   // ❌
+```
+
+Rouge sur `transfer`, qui porte sa clé **dans son objet d'entrée** et la transmet parfaitement. La fiche mesurait le **style d'API**, pas le comportement. La bonne assertion vise la propriété : *la clé passée au fournisseur vient d'un paramètre* (`input.` ou `options?.`), jamais d'une valeur fabriquée sur place.
+
+**② Ne jamais découper sur un nombre d'octets.**
+
+```ts
+const bloc = source.slice(pos, pos + 400);   // ❌
+```
+
+Rouge encore sur `transfer`, dont la clé arrive **au-delà de 400 caractères** parce que son corps est plus long. Une fenêtre arbitraire mesure la **longueur du code**. On découpe sur une **frontière** — ici, la méthode suivante — et on vérifie que le bloc n'est pas vide.
+
+> Ces deux erreurs ont le même parent : **une fiche doit exprimer la propriété qu'elle garde**, pas la forme qu'avait le code le jour où on l'a écrite.
+
+## 5. Une clé stable se dérive de l'OBJET, pas de l'appelant
+
+```ts
+idempotencyKey: `cancel:${intentId}`
+```
+
+Les **trois** appelants de `cancel` utilisent la même expression. Ce n'est pas une répétition malheureuse, c'est **le point** : l'abandon du tunnel et le cron d'orphelines peuvent viser la même empreinte, et ils doivent produire **une seule** annulation. *Une clé dérivée de l'appelant aurait donné deux clés pour un seul fait.*
+
+Corollaire utile : quand tu écris une clé, demande-toi **« quel fait unique identifie-t-elle ? »**. Si la réponse contient « qui appelle » ou « quand », ce n'est pas une clé.
+
+## 6. Mettre à jour une fiche qui rougit — en la renforçant
+
+Deux fiches existantes épinglaient les arguments exacts (`toHaveBeenCalledWith("pi_x", "abandoned")`) et sont passées au rouge. Deux façons de les réparer :
+
+- relâcher l'assertion (`expect.anything()`) — elle cesse alors de garder quoi que ce soit ;
+- **exiger la clé** — la fiche passe de « cet appel a lieu » à « cet appel est idempotent ».
+
+*Quand un changement fait rougir une fiche, demande d'abord si elle ne devrait pas en dire PLUS.*
+
+## Pour aller plus loin
+
+- **Stripe : `idempotency_key_in_use`** — même clé, corps différent : l'appel échoue. La clé doit donc capturer tout ce qui varie dans le corps.
+- **Lookup-then-create et conditions de course** : le relevé ne supprime pas la fenêtre entre la lecture et l'écriture ; il la réduit. Pour la fermer, il faut un verrou côté base — c'est ce que fait l'insertion `create` + P2002 du chapitre R41.13 ②.
+- **Clé naturelle contre clé technique** : préfère une clé dérivée d'identifiants métier stables (`capture:<intentId>`) à un UUID stocké — elle se recalcule, donc elle survit à une perte de contexte.

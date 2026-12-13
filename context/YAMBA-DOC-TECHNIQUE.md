@@ -51681,3 +51681,53 @@ deal-service **868 → 881 / 60 suites**, mesuré · typecheck **11/11** · **ci
 **① La fermeture anticipée sur confirmation de l'Expéditeur** — l'angle le plus fort du challenge : l'argent attend quatre jours *même quand l'Expéditeur a déjà confirmé la remise et noté le Voyageur*. Lot séparé : *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée.*
 
 **② La date d'arrivée RÉELLE** — après le transfert, **le calendrier de versement de Stripe ajoute le sien**, et rien ne l'annonce. Le dire demande de lire `settings.payouts.schedule` du compte connecté. *Un délai annoncé plus court que le délai vécu est une promesse non tenue, même quand chaque moitié est exacte.*
+
+---
+
+# R41.13 ⑤⑥ — Les clés d'idempotence, et celle qu'il ne faut PAS poser (PR à venir)
+
+## Ce qui est posé, et pourquoi c'est sûr
+
+| l'appel | avant | après |
+|---|---|---|
+| `paymentIntents.capture` | aucune clé | `capture:<intentId>` — stable **à vie** |
+| `paymentIntents.cancel` | aucune clé | `cancel:<intentId>` — stable, **aux trois appelants** |
+| `refunds.create` | `refundIdempotencyKey` par geste | inchangé |
+| `transfers.create` | `payout:<bookingId>` stable | inchangé |
+
+**Pourquoi `capture` était un vrai manque** : sans clé, Stripe refuse une seconde capture et le refus remonte en `PAYMENT_STATE_CONFLICT`. L'effet est **borné** — personne n'est débité deux fois — mais **un rejeu se lit comme une erreur métier**. *Un rejeu doit ressembler à un succès, pas à un conflit.*
+
+**Pourquoi `cancel` comptait aussi, et c'est le cas le plus concret** : deux chemins distincts peuvent viser **la même empreinte** — l'abandon du tunnel (`deal-request.service`) et le cron d'orphelines (`orphan-holds.service`, D82). Ils portent donc **la même clé**, dérivée de l'empreinte et non de l'appelant : *deux chemins, une seule annulation.*
+
+## ⛔ La clé qu'il ne faut PAS poser — et le backlog la prescrivait
+
+L'entrée R41.13 ④ demandait une clé sur `authorize`. **Mesuré avant d'écrire une ligne : elle serait pire que le défaut.**
+
+| | le défaut | ce que la clé introduirait |
+|---|---|---|
+| effet | deux blocages passagers sur le relevé, nettoyés par le cron | **paiement impossible**, jusqu'à 24 h |
+| gravité | gênant | **bloquant** |
+
+*Un rejeu idempotent rend la **réponse d'origine*** — c'est sa définition, et le dépôt l'écrit déjà (A165 : « le même geste rejoué rend le MÊME remboursement »). Si l'empreinte a été **annulée** entre-temps — par le cron d'orphelines ou par l'abandon du tunnel —, le rejeu renvoie le `clientSecret` d'une empreinte **morte**, et le paiement échoue. Et la clé Stripe vit **24 h** : le commentaire d'A164 le dit noir sur blanc, et c'est **la raison d'être de `findTransfers`**.
+
+> *Échanger deux blocages passagers contre un paiement impossible n'est pas une correction.*
+
+**Le vrai remède est celui d'A164** : demander au fournisseur si une empreinte vivante existe déjà, et la réutiliser. `listAuthorizedHolds` existe mais liste les empreintes **anciennes** (il filtre `created.lte`, pour le cron) — il faudrait une lecture par métadonnées. **Lot à part, non livré**, et `authorize` devient l'**exception nommée** du balayage.
+
+## Le balayage ⑥, et deux fiches qui ont eu tort avant d'avoir raison
+
+`aucun-appel-sans-cle.spec.ts` (**9 fiches**) : tout appel sortant qui **écrit** chez le fournisseur transmet une clé venue de son **appelant**, ou figure dans une liste d'exceptions **avec sa raison** (> 100 caractères, et la méthode doit encore exister — *une exception qui survit à son objet devient un mensonge silencieux*). Il interdit aussi **toute clé construite sur un aléa ou une horloge** — le défaut exact corrigé par ② dans les notifications.
+
+**Deux faux rouges, instructifs tous les deux :**
+
+**① Une fiche qui impose une forme de signature mesure le style.** Le premier jet exigeait `methode(… idempotencyKey …)` et rougissait sur `transfer`, qui porte sa clé **dans son input** (`TransferInput.idempotencyKey`) et la transmet parfaitement. *On vise un usage, jamais une orthographe* — sixième fois ce mois-ci.
+
+**② Une fenêtre arbitraire mesure la longueur du code.** Le deuxième jet prenait `slice(pos, pos + 400)` et rougissait encore sur `transfer`, dont la clé arrive **au-delà de 400 caractères**. La découpe se fait désormais sur une **frontière de méthode**, et la fiche vérifie que son bloc n'est pas vide.
+
+## Deux fiches existantes renforcées plutôt que subies
+
+`orphan-holds.service.spec.ts` et `deal-lifecycle.service.spec.ts` épinglaient les arguments **exacts** de `cancel` et `capture` — elles sont donc passées au rouge. Elles **exigent maintenant la clé** : *une fiche qui constate un appel devient une fiche qui garantit son idempotence.*
+
+## Chiffres
+
+deal-service **881 → 890 / 61 suites**, mesuré · typecheck **11/11** · **8 projets de tests verts**.

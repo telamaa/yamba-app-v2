@@ -345,7 +345,11 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
         // La place a été perdue (ou l'intent réutilisé) : on libère l'empreinte —
         // jamais d'argent bloqué sans deal. Best effort : l'intent expirerait de toute façon.
         if (e instanceof BookingRequestError && e.code === "CAPACITY_EXCEEDED") {
-          await provider.cancel(auth.intentId, "abandoned").catch(() => undefined);
+          // R41.13 ⑤ — clé STABLE par empreinte : le cron d'orphelines (D82) peut
+          // viser la MÊME empreinte que cet abandon. Deux chemins, une seule annulation.
+          await provider
+            .cancel(auth.intentId, "abandoned", { idempotencyKey: `cancel:${auth.intentId}` })
+            .catch(() => undefined);
         }
         throw e;
       }

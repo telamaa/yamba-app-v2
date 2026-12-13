@@ -4026,6 +4026,33 @@ réessayable, et le cron des empreintes orphelines.)
 > sur la carte ; le cron des orphelines nettoie *après coup*, mais l'Expéditeur voit **deux blocages**
 > sur son relevé entre-temps.
 >
+> > ### ⛔ CORRECTION DU 14/12 — LA PRESCRIPTION DE CE POINT EST ÉCARTÉE, ET MESURÉE
+> >
+> > Cette entrée prescrivait une clé `intent:<tripId>:<userId>:<empreinte du devis>`. **Vérifié avant
+> > d'écrire une ligne : la clé serait PIRE que le défaut qu'elle soigne.**
+> >
+> > *Un rejeu idempotent rend la RÉPONSE D'ORIGINE* — c'est sa définition, et A165 l'écrit déjà
+> > (« le même geste rejoué rend le MÊME remboursement »). Si l'empreinte a été **annulée** entre-temps
+> > — par le cron d'orphelines (D82) ou par l'abandon du tunnel —, le rejeu renvoie le `clientSecret`
+> > d'une empreinte **morte** et le paiement **échoue**. Et comme la clé Stripe vit **24 h** (le
+> > commentaire d'A164 le dit noir sur blanc), l'Expéditeur serait **bloqué jusqu'à une journée pour le
+> > même colis**.
+> >
+> > | | le défaut | ce que la clé introduirait |
+> > |---|---|---|
+> > | effet | deux blocages passagers sur le relevé, nettoyés par le cron | **paiement impossible**, jusqu'à 24 h |
+> > | gravité | gênant | **bloquant** |
+> >
+> > *Échanger deux blocages passagers contre un paiement impossible n'est pas une correction.*
+> >
+> > **Le vrai remède est celui d'A164** : **DEMANDER au fournisseur** si une empreinte vivante existe
+> > déjà pour ce trajet et cet Expéditeur, et la réutiliser — exactement ce que `findTransfers` fait
+> > pour les transferts, et pour la même raison (« la clé ne protège que 24 h, le rejeu la dépasse »).
+> > `listAuthorizedHolds` existe mais liste les empreintes **anciennes** (il filtre `created.lte`, pour
+> > le cron) : il faudrait une lecture par métadonnées. **Lot à part, non livré.**
+> >
+> > `authorize` est donc l'**exception nommée** du balayage ⑥, avec cette raison écrite dans le code.
+>
 > **⑤ `capture` n'a pas de clé** — Stripe refuse la seconde, donc l'effet est **borné**, mais le refus
 > remonte en `PAYMENT_STATE_CONFLICT`, qui se lit comme une erreur métier alors que c'est un **rejeu**.
 >
@@ -4034,7 +4061,7 @@ réessayable, et le cron des empreintes orphelines.)
 
 | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 |---|---|---|---|---|---|---|
-| ⬜ | ⬜ | ⬜ | 🟡 **② fait** | PR à venir | ✅ `notification-sans-doublon.spec.ts` (7) · deal **857 / 58** mesuré | **② la clé de déduplication : FAIT** · ① la table générique `ProcessedStripeEvent` · ③ `payout.paid` écouté + axe B par Voyageur · ④⑤ les clés sur `authorize` et `capture` · ⑥ le balayage « aucun appel Stripe sans clé » |
+| ⬜ | ⬜ | ⬜ | 🟡 **②⑤⑥ faits** | **#683** ② | ✅ `notification-sans-doublon.spec.ts` (7) · `aucun-appel-sans-cle.spec.ts` (9) · deal **890 / 61** mesuré | **② la clé de déduplication : FAIT** (#683) · **⑤ les clés sur `capture` et `cancel` : FAIT** · **⑥ le balayage : FAIT**, avec `authorize` en exception nommée · **④ ÉCARTÉ et remplacé** par le relevé côté fournisseur (A164) — voir la correction ci-dessus · ① la table générique `ProcessedStripeEvent` · ③ `payout.paid` écouté + axe B par Voyageur |
 
 - **R41.15** ⬜ **`isVerified` : UN BADGE SANS ÉCRIVAIN — le décider ou le retirer.**
 

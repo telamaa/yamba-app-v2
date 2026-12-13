@@ -215,7 +215,12 @@ describe("A — accept (capture D39, gate D31)", () => {
       });
       const provider = stripeStub();
       await makeService(provider).accept(CARRIER, BOOKING_ID, { charterAccepted: true });
-      expect(provider.capture).toHaveBeenCalledWith("pi_fake_default");
+      // R41.13 ⑤ — on ne capture qu'une fois par empreinte, pour toujours : la
+      // clé est stable à vie, pour qu'un rejeu rende la MÊME capture au lieu
+      // d'un PAYMENT_STATE_CONFLICT qui se lit comme une erreur métier.
+      expect(provider.capture).toHaveBeenCalledWith("pi_fake_default", {
+        idempotencyKey: "capture:pi_fake_default",
+      });
     });
   });
 

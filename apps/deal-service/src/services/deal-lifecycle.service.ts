@@ -119,7 +119,10 @@ export function makeDealLifecycleService(
   async function releaseAuthorization(paymentIntentId: string | null): Promise<void> {
     if (!paymentIntentId) return;
     try {
-      await provider.cancel(paymentIntentId, "requested_by_customer");
+      // R41.13 ⑤ — clé stable par empreinte (voir orphan-holds et deal-request).
+      await provider.cancel(paymentIntentId, "requested_by_customer", {
+        idempotencyKey: `cancel:${paymentIntentId}`,
+      });
     } catch {
       // Course avec accept (déjà capturé) ou intent déjà annulé : Stripe
       // tranche, le webhook D40 réconcilie. Rien à faire ici.
@@ -179,7 +182,13 @@ export function makeDealLifecycleService(
       // ── D39 : capture MAINTENANT (l'argent d'abord, la base ensuite).
       let captured;
       try {
-        captured = await provider.capture(booking.paymentIntentId);
+        // R41.13 ⑤ — clé STABLE : on ne capture qu'une fois par empreinte, pour
+        // toujours. Un rejeu (double clic, reprise après une panne entre l'argent
+        // et la base) rend la MÊME capture au lieu d'un PAYMENT_STATE_CONFLICT,
+        // qui se lit comme une erreur métier alors que c'est un rejeu.
+        captured = await provider.capture(booking.paymentIntentId, {
+          idempotencyKey: `capture:${booking.paymentIntentId}`,
+        });
       } catch {
         throw new BookingLifecycleError("PAYMENT_STATE_CONFLICT", "The payment could not be captured.");
       }

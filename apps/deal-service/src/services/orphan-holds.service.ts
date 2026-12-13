@@ -71,7 +71,9 @@ export function makeOrphanHoldsService(
           // `abandoned` est le motif exact : le membre est parti payer et n'est pas revenu.
           // L'annulation déclenche `payment_intent.canceled` ; le webhook cherche une
           // réservation à annuler, n'en trouve aucune, et ne fait rien — c'est voulu.
-          await provider.cancel(o.intentId, "abandoned");
+          // R41.13 ⑤ — la MÊME clé que l'abandon du tunnel : les deux chemins
+          // peuvent viser cette empreinte, et un rejeu rend la même annulation.
+          await provider.cancel(o.intentId, "abandoned", { idempotencyKey: `cancel:${o.intentId}` });
           canceled += 1;
         } catch {
           failed += 1;
