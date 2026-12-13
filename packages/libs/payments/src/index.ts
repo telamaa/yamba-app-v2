@@ -161,8 +161,26 @@ export interface PaymentProvider {
   readonly name: PaymentProviderName;
   authorize(input: AuthorizeInput): Promise<PaymentAuthorization>;
   retrieve(intentId: string): Promise<PaymentAuthorization>;
-  capture(intentId: string): Promise<PaymentAuthorization>;
-  cancel(intentId: string, reason?: string): Promise<PaymentAuthorization>;
+  /**
+   * **R41.13 ⑤ — `idempotencyKey` : une clé STABLE par empreinte.**
+   *
+   * Sans clé, Stripe refuse une seconde capture et le refus remonte en
+   * `PAYMENT_STATE_CONFLICT` : l'effet est borné, mais **un REJEU se lit comme
+   * une erreur métier**. Avec une clé, le rejeu rend la MÊME capture, et
+   * l'appelant poursuit normalement — *un rejeu doit ressembler à un succès,
+   * pas à un conflit.*
+   *
+   * La clé est stable à vie (`capture:<intentId>`) : on ne capture qu'une fois
+   * par empreinte, pour toujours. Stripe l'honore 24 h ; le Fake toujours.
+   */
+  capture(intentId: string, options?: { idempotencyKey?: string }): Promise<PaymentAuthorization>;
+  /**
+   * **R41.13 ⑤ — `idempotencyKey`, même raison que `capture`.** Annuler une
+   * empreinte déjà annulée est une erreur chez Stripe ; avec une clé, le rejeu
+   * rend l'annulation d'origine. Le cas se produit vraiment : le cron
+   * d'orphelines (D82) et l'abandon du tunnel peuvent viser la MÊME empreinte.
+   */
+  cancel(intentId: string, reason?: string, options?: { idempotencyKey?: string }): Promise<PaymentAuthorization>;
   /**
    * Recette 02-ADMIN § 5.15 (A165) — `idempotencyKey` : une clé STABLE par geste (deal + nature + état lu), pour que le
    * même geste rejoué (double clic, reprise après une panne entre l'argent et la base) rende le MÊME remboursement au lieu
@@ -267,15 +285,23 @@ export class StripePaymentProvider implements PaymentProvider {
       }));
   }
 
-  async capture(intentId: string): Promise<PaymentAuthorization> {
-    return fromStripe(await this.stripe.paymentIntents.capture(intentId));
+  async capture(intentId: string, options?: { idempotencyKey?: string }): Promise<PaymentAuthorization> {
+    return fromStripe(
+      await this.stripe.paymentIntents.capture(
+        intentId,
+        undefined,
+        options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
+      )
+    );
   }
 
-  async cancel(intentId: string, reason?: string): Promise<PaymentAuthorization> {
+  async cancel(intentId: string, reason?: string, options?: { idempotencyKey?: string }): Promise<PaymentAuthorization> {
     return fromStripe(
-      await this.stripe.paymentIntents.cancel(intentId, {
-        cancellation_reason: reason === "abandoned" ? "abandoned" : "requested_by_customer",
-      })
+      await this.stripe.paymentIntents.cancel(
+        intentId,
+        { cancellation_reason: reason === "abandoned" ? "abandoned" : "requested_by_customer" },
+        options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined
+      )
     );
   }
 
@@ -421,11 +447,14 @@ export class FakePaymentProvider implements PaymentProvider {
     return next;
   }
 
-  async capture(intentId: string) {
+  /** Le Fake est idempotent par nature : capturer une empreinte déjà capturée
+   *  rend le même état. La clé est acceptée pour que les appelants l'écrivent
+   *  partout de la même façon. */
+  async capture(intentId: string, _options?: { idempotencyKey?: string }) {
     return this.setStatus(intentId, "CAPTURED");
   }
 
-  async cancel(intentId: string) {
+  async cancel(intentId: string, _reason?: string, _options?: { idempotencyKey?: string }) {
     return this.setStatus(intentId, "CANCELED");
   }
 

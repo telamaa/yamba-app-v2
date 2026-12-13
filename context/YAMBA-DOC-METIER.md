@@ -21270,3 +21270,31 @@ Le moment où l'argent part (toujours à la fin de la fenêtre), la capture à l
 | 5 | l'écran de succès de remise | il affiche la date **servie** — identique à celle du suivi Expéditeur |
 | 6 | tenter 0 jour | **refusé** par les bornes |
 | 7 | la page des paramètres | la clé figure sous « Litiges », avec son exemple |
+
+---
+
+# R41.13 ⑤⑥ — Un geste rejoué ne compte qu'une fois (PR à venir)
+
+## Le besoin
+
+Ta demande du 13/12 : *« s'assurer aussi de l'idempotent sur tout Yamba »*. Après les notifications (#683), les gestes d'argent eux-mêmes.
+
+## Les règles
+
+- **RG-PAY-40 — Encaisser un paiement deux fois est impossible, et un rejeu n'est pas une erreur.** Rejouer l'encaissement d'une même réservation rend le **même** encaissement, et le parcours continue normalement.
+- **RG-PAY-41 — Libérer une empreinte deux fois est impossible.** Deux mécanismes peuvent viser la même empreinte (l'abandon du tunnel et le ménage automatique) : ils produisent **une seule** libération.
+- **RG-PAY-42 — Aucun geste d'argent ne porte une référence tirée au hasard.** Les références de rejeu sont dérivées de la réservation ou de l'empreinte, jamais d'une horloge ni d'un aléa.
+- **RG-PAY-43 — Et une exception à cette règle porte sa raison.** Un geste qui ne peut pas être rendu idempotent doit dire pourquoi, par écrit, dans le code.
+
+## ⚠️ Une prescription écartée, et c'est signalé
+
+La création d'une empreinte (le tout premier blocage sur la carte) **ne reçoit pas** de référence de rejeu, contrairement à ce qui était inscrit. Mesuré : cela créerait un défaut **pire**. Si l'empreinte a été libérée entre-temps, le rejeu renverrait une empreinte **morte** et **le paiement échouerait**, pendant 24 heures, pour le même colis. Le remède correct est de **demander au prestataire** si une empreinte vivante existe déjà — un chantier séparé, inscrit.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | le Voyageur accepte, et la requête est rejouée (double clic, reprise réseau) | **un seul** encaissement, et le parcours continue — aucune erreur affichée |
+| 2 | l'Expéditeur abandonne le tunnel, puis le ménage automatique passe sur la même empreinte | **une seule** libération |
+| 3 | chercher une référence de rejeu construite sur l'heure ou le hasard | **introuvable** |
+| 4 | double envoi du formulaire de paiement | deux blocages **passagers** possibles sur le relevé, nettoyés par le ménage — **documenté**, et le paiement reste possible |

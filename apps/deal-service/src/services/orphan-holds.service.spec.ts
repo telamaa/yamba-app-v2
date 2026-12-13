@@ -49,7 +49,12 @@ describe("empreintes orphelines — A. le nominal", () => {
 
     expect(r).toEqual({ examined: 2, canceled: 1, kept: 1, failed: 0 });
     expect(cancel).toHaveBeenCalledTimes(1);
-    expect(cancel).toHaveBeenCalledWith("pi_orpheline", "abandoned");
+    // R41.13 ⑤ — la clé est STABLE et porte l'empreinte : le cron et l'abandon
+    // du tunnel peuvent viser la MÊME empreinte, et un rejeu doit rendre la
+    // même annulation plutôt qu'une erreur.
+    expect(cancel).toHaveBeenCalledWith("pi_orpheline", "abandoned", {
+      idempotencyKey: "cancel:pi_orpheline",
+    });
   });
 
   it("n'interroge la base QU'UNE fois pour toute la fenêtre, sur les ids lus", async () => {
