@@ -49015,3 +49015,246 @@ trompée douze fois, elle vaut plus que ce qu'elle a trouvé.*
 - D105 (une charte se défait par une prop de trop), D110 (une source de vérité qu'on n'importe
   pas), D298 (on reprend le nombre que quelqu'un avait déjà jugé acceptable), D83 (un garde-fou
   après la sortie anticipée).
+
+---
+
+# Chapitre — Neuf valeurs, c'est l'absence de règle (R40.6, D317)
+
+## 1. Le sujet : une dette que j'avais mal énoncée
+
+Le lot précédent s'est terminé sur cette phrase, écrite par moi, dans trois documents :
+
+> *« 82 boutons rendus sous 44 px qui **déclarent** une hauteur — c'est un choix, pas un oubli. »*
+
+Elle contient une inférence jamais vérifiée : **déclarer, c'est choisir**. Il a suffi de compter.
+
+```
+MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
+CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
+```
+
+> **À retenir** — *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de
+> règle.* Et surtout : **une dette mal énoncée est pire qu'une dette tue, parce qu'elle oriente le
+> lot suivant vers la mauvaise question.** Énoncée « 82 boutons à relever », elle appelle un
+> arbitrage sur un nombre ; énoncée « neuf valeurs », elle appelle une charte.
+
+C'est la **deuxième fois de la série** que la mesure réfute une dette que j'avais écrite
+moi-même : R40.4 avait réfuté le *« 39 % contre 24 % »* de D314, qui comptait des **lignes de
+code** et prétendait parler de ce qu'un œil lit.
+
+### Le plus important du chapitre : la leçon existait déjà
+
+D105 l'avait écrite, trente-sept jours plus tôt, sur **neuf boutons retour** portant quatre
+costumes :
+
+> *Une incohérence de charte ne se lit pas, elle se **COMPTE**.*
+>
+> ```sh
+> grep -o 'size={[0-9]*}' | sort | uniq -c   # le diagnostic en trois secondes
+> ```
+
+Elle n'avait jamais été appliquée **au reste des boutons**. *Une règle qu'on applique à un
+domaine et qu'on oublie dans le domaine voisin n'est pas apprise* — la phrase est de R40.3, qui
+la payait sur les noms de rôles typographiques. Troisième domaine, même oubli.
+
+## 2. Deux comptages justes qui donnent des nombres différents
+
+Le message de commit du lot dit `44 ×26`. Le relevé ci-dessus dit `44 ×79`. **Aucun des deux
+n'est faux** :
+
+| l'instrument | ce qu'il lit | le nombre |
+|---|---|---|
+| `grep -roh "min-h-\[44px\]"` | les **littéraux** écrits dans le source | 26 (puis 41) |
+| le balayage du lot | la classe **résolue** d'un `<button>` | 79 |
+
+La différence, ce sont les `` className={`${CIBLE_TACTILE} …`} `` que R40.5 venait de poser :
+`classeResolue` les développe, `grep` non.
+
+```ts
+texte = texte
+  .replace(/\$\{CIBLE_TACTILE_CENTREE\}/g, CIBLE_TACTILE_CENTREE)
+  .replace(/\$\{CIBLE_TACTILE\}/g, CIBLE_TACTILE)
+  .replace(/\$\{HAUTEUR_DE_CIBLE\}/g, HAUTEUR_DE_CIBLE);
+```
+
+> **À retenir** — *Un chiffre sans son instrument n'est pas une mesure.* Deux nombres qui se
+> contredisent dans un même document coûtent plus cher qu'un nombre absent (D225) : ici on les
+> garde tous les deux **en nommant ce que chacun compte**.
+
+## 3. Dériver la liste au lieu de la réécrire
+
+Le réflexe naturel aurait été :
+
+```ts
+export const HAUTEUR_DUNE_ACTION_PX = 44;
+export const HAUTEUR_DUNE_COMMANDE_COMPACTE_PX = 36;
+export const HAUTEURS_DE_BOUTON = [36, 44];   // ⟵ TROIS endroits où 36 et 44 sont écrits
+```
+
+Ce qui a été écrit :
+
+```ts
+export const HAUTEURS_DE_BOUTON: readonly number[] = [
+  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX,
+  HAUTEUR_DUNE_ACTION_PX,
+];
+```
+
+**Pourquoi c'est autre chose qu'un détail de style** : avec le littéral, changer
+`HAUTEUR_DUNE_ACTION_PX` laisse la garde accepter l'ancienne valeur — *la garde et la règle
+divergent en silence, et c'est la garde qui gagne.* C'est le défaut que D110 nomme (« une source
+de vérité qu'on n'importe pas est un commentaire ») et que R40.5 avait commis dans le lot même
+qui le cite : la constante écrite, puis sa valeur collée dans 24 fichiers.
+
+> **À retenir** — *Une valeur dérivée ne peut pas dériver.* Quand deux déclarations doivent
+> toujours s'accorder, la seconde se calcule à partir de la première, ou l'accord est une
+> intention.
+
+## 4. Une cible n'est pas un visuel
+
+Six croix de suppression de photo faisaient 20 px — sous le minimum opposable. Les grandir aurait
+**couvert la vignette** qu'elles surmontent. Le réflexe « le bouton est trop petit, grandissons
+le bouton » était donc une impasse, et c'est là que le lot se joue :
+
+```tsx
+<button className="group inline-flex h-9 w-9 shrink-0 items-center justify-center">
+  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/70
+                   transition-colors group-hover:bg-slate-900">
+    <X size={12} />
+  </span>
+</button>
+```
+
+Trois choses à voir :
+
+1. **le bouton porte la cible** (36 px) et **le `<span>` porte le dessin** (20 px) : deux
+   responsabilités, deux nœuds ;
+2. `group` / `group-hover:` fait réagir le dessin au survol de **toute** la cible — sans quoi on
+   offre un doigt 36 px de zone cliquable dont l'œil n'en voit que 20 ;
+3. la fiche épingle **les deux** — l'enveloppe `h-9 w-9` **et** le rond `h-5 w-5 … rounded-full`.
+   *Une fiche qui n'épingle que le remède laisse remplacer le remède par sa suppression.*
+
+> **À retenir** — *Une cible et un visuel ne sont pas le même objet.* Le remède d'une charte
+> n'est pas toujours d'uniformiser ce qu'on voit ; c'est souvent de nommer ce qu'on touche.
+
+**Technique Tailwind à connaître** : `group` sur un parent + `group-hover:` sur un descendant est
+la seule façon de faire réagir un enfant au survol du parent **sans JavaScript ni état React**.
+Le pendant pour le focus clavier est `group-focus-visible:`.
+
+## 5. L'exception « Equivalent », ou comment ne PAS corriger
+
+La troisième exception du lot mérite son paragraphe. Une case à cocher de la liste de colisage est
+un rond de 20 px — en dessous du minimum. Elle n'a **pas** été corrigée, et c'est la bonne
+réponse :
+
+> **Equivalent** — *« the function can be achieved through a different control on the same page
+> that meets this criterion »*
+
+Le **libellé voisin** bascule exactement le même élément, et il fait 44 px depuis R40.5. La
+fonction est atteignable par un contrôle conforme sur la même page : le critère est satisfait.
+
+> **À retenir** — *Une exception lue dans sa doc est une réponse, pas une tolérance.* R40.5 avait
+> payé le prix de citer les cinq exceptions **en entier** plutôt que de les résumer ; c'est ce
+> qui permet, un lot plus tard, de ne pas abîmer un écran pour rien.
+
+## 6. Le contre-essai VERT : une charte, pas un gel
+
+Quatre injections doivent rougir. La cinquième doit **rester verte** :
+
+```
+⑤  un carré passe de `h-9 w-9` à `h-11 w-11`   →  aucune fiche ne rougit
+```
+
+C'est le contre-essai qui prouve que la garde tient une **règle à deux valeurs** et non un
+inventaire figé. Une garde qui interdirait aussi ce mouvement-là transformerait la charte en
+gel : promouvoir une commande compacte en action deviendrait impossible sans toucher la fiche.
+
+**Et le ④ mérite d'être lu pour ce qu'il imprime** : en retirant l'exception des étoiles, la
+fiche rougit **en nommant le fichier et la valeur** —
+
+```
+RatingStars.tsx:59 — 48px
+RatingStars.tsx:171 — 40px
+```
+
+*Un échec qui ne nomme pas son objet coûte une demi-heure à chaque fois qu'il tombe.* D'où la
+forme `expect({ bouton, exempte }).toEqual({ bouton, exempte: true })` employée partout dans ce
+module : Jest imprime alors la **clé** avec le booléen, au lieu d'un `expected true, got false`
+anonyme.
+
+## 7. Restaurer à l'octet près, et le prouver
+
+Un contre-essai qui modifie le dépôt doit le rendre **identique**, pas « équivalent » :
+
+```bash
+cp "$F" "$TMP/$(basename $F).sauv"       # avant
+perl -pi -e 's/min-h-\[44px\]/min-h-[42px]/' "$F"
+# … on joue la fiche …
+cp "$TMP/$(basename $F).sauv" "$F"       # après
+diff -q "$TMP/$(basename $F).sauv" "$F" || exit 1
+```
+
+Et à la fin du script, `git status --short` : *un arbre propre est la seule preuve qu'on n'a rien
+laissé derrière.* Le « avant » du tableau de mesures se refait de la même façon, par aller-retour
+de la rustine du lot plutôt que de mémoire (D315) :
+
+```bash
+git diff 3a0739bb..ac2e8dcb -- apps/user-ui > p
+git apply -R p   # état AVANT → on mesure
+git apply p      # état APRÈS → on mesure
+```
+
+`3a0739bb` est le commit de **gravure de la décision**, juste avant la première ligne de code :
+c'est ce qui rend l'aller-retour possible. *Graver la décision avant le code n'est pas une
+formalité de gouvernance, c'est ce qui donne un point de mesure.*
+
+## 8. Mesurer dans un harnais qui ne rend rien
+
+Le relevé des neuf valeurs n'a pas demandé de navigateur. Il a demandé **le code de la fiche**,
+réemployé dans un fichier jetable :
+
+```ts
+it("relevé", () => {
+  const minh = new Map<number, number>();
+  for (const f of ecrans()) {
+    const source = lire(f);
+    for (const b of boutons(source)) {
+      const cl = classeResolue(source, b.balise);
+      for (const m of cl.matchAll(/min-h-\[(\d+)px\]/g))
+        minh.set(+m[1], (minh.get(+m[1]) ?? 0) + 1);
+    }
+  }
+  console.log(`MIN-H (${minh.size} valeurs) : ${tri(minh)}`);
+});
+```
+
+Posé, joué, **supprimé** — et l'arbre vérifié propre. C'est la façon la moins chère de faire
+parler un instrument déjà écrit : un `it` qui `console.log` plutôt qu'un script autonome qui
+devrait réimplémenter la lecture des `<button>`, le masquage des commentaires et la résolution
+des variables locales.
+
+> **À retenir** — *Quand on veut une statistique sur du code, le meilleur outil est souvent la
+> fiche qui garde déjà ce code.* Et le piège du cache : `nx test` sert le résultat mémorisé, donc
+> une mesure sur un état modifié du dépôt a besoin de `--skip-nx-cache`, sans quoi on relit la
+> veille en croyant mesurer aujourd'hui.
+
+## 9. La dette qu'on NOMME au lieu de la deviner
+
+15 boutons restent rendus **entre** les deux valeurs de la charte (38, 40, 42 px). Leur hauteur
+ne vient ni d'un `min-h` ni d'un carré mais de leur **padding seul** — ils sont parmi 206 boutons
+dans ce cas. Et le source **ne permet pas de les classer** : `rounded-full` sert aussi bien à une
+pastille de filtre qu'au bouton primaire du tunnel de réservation.
+
+> **À retenir** — *Quand une règle demande l'écran, une expression régulière ne la rendra pas.*
+> Écrire la dette avec son chiffre et sa raison vaut mieux que l'appliquer à l'aveugle — et
+> mieux que de la taire, parce qu'une dette tue se redécouvre.
+
+## Pour aller plus loin
+
+- `apps/user-ui/src/lib/boutons/cible-tactile.ts` — les deux hauteurs, leur provenance, et la
+  liste dérivée.
+- `apps/user-ui/src/lib/boutons/cible-tactile.spec.ts`, describe ⑤ — la garde et ses exceptions.
+- D105 (une incohérence de charte se COMPTE ; une charte se défait par une prop de trop), D110
+  (une source de vérité qu'on n'importe pas est un commentaire), D298 et D316 (on reprend le
+  nombre que quelqu'un avait déjà jugé acceptable), D315 (un « avant » qui vient de la mémoire
+  n'est pas une mesure), D225 (deux chiffres contradictoires coûtent plus qu'un chiffre absent).

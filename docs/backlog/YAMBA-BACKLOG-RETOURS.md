@@ -2165,6 +2165,8 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 | **R32.5** le mode maintenance | **mettre la plateforme en maintenance** (back-office → **État des services** `/status` → l'interrupteur de maintenance, permission `maintenance.write` = OPS ou SUPER_ADMIN ; ou `MAINTENANCE_MODE=on` dans `.env` puis relancer la passerelle), puis **tenter une écriture** sur le téléphone : publier un trajet, envoyer un message | un **bandeau mangue en haut**, avec le texte de l'administrateur et « Réessaie dans N minutes ». ⚠️ **il n'apparaît qu'APRÈS une tentative d'écriture** — c'est la décision du lot, l'app ne sonde pas ; et **la navigation continue de marcher** pendant qu'il est là. Il part **quand une écriture réussit**, pas à la main |
 | **R32.4** republier un trajet | **Activité → Mes trajets**, section **« Passés »** — **les trajets de seed déjà partis y sont** (vérifié par R35 : le jour local est dérivé au bord de la lecture, ANO-WEB-41). Avec le jeu de seed du Voyageur `thomas`, deux trajets sur trois y figurent | un bouton **« Republier »** sur la carte. Il ouvre le tunnel **tout présaisi** — prix, capacité, forfaits, familles, lieux de remise et de livraison — avec **les dates vides** et **la référence du billet vide**. ⚠️ **à vérifier au bout** : l'écran de fin dit **« Trajet publié »**, pas « mis à jour », et **le trajet d'origine est toujours là, intact** dans la liste |
 | **R33.7** la page d'accueil reproposée | **site → `/fr/accueil-v2`**, et `/fr` dans un second onglet, **à la même largeur** | la promesse est le plus gros texte · **aucun « 1 trajet »** · un prix sous la recherche avec son poids nommé · au rechargement, **aucun éclair** de « Dis-nous où tu envoies ». ⚠️ **se juge en COMPARANT les deux onglets** — *on ne choisit pas entre une page et le souvenir d'une page* |
+| **R40.1 → R40.5** l'échelle des tailles de texte | **site, n'importe quel écran connecté** — la fiche d'un trajet et `/dashboard/security` sont les plus denses | rien ne doit avoir CHANGÉ, sauf deux demi-pixels devenus des pixels (13,5 → 13 et 12,5 → 13) : c'est un lot de **neutralité**, et ce qu'il faut chercher est l'absence de défaut. ⚠️ **ces cinq lignes étaient 🔵 sans figurer ici** — le trou que cette section existe pour boucher, trouvé en ajoutant R40.6 |
+| **R40.6** les deux hauteurs de bouton | **site, à 390 px de large** : la fiche d'un trajet (actions), la page de résultats (pastilles de filtre), l'en-tête (cloche et thème), et le tunnel de réservation (ajout de photo) | **deux hauteurs et pas une troisième** : 44 px pour ce qu'on vient accomplir, 36 px pour ce qu'on désigne dans une rangée. ⚠️ **le point à VOIR est la croix de suppression d'une photo** : son rond fait toujours 20 px, mais la zone qui répond fait 36 px — *survoler à côté du rond doit le faire réagir quand même*. Si seul le rond réagit, le `group-hover` est tombé |
 
 ## R35 — « La dette des seeds » (12/12/2026, #649) — ET ELLE N'EXISTE PAS
 
@@ -3131,11 +3133,82 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > l'exception la laissait **verte**. Elle vise désormais la **phrase normative**, et du coup elle a
 > révélé que le module n'en citait que trois sur cinq.
 >
-> **DETTES NOMMÉES, NON CORRIGÉES.** ① **82 boutons rendus sous 44 px** qui **déclarent** une hauteur :
-> c'est un choix, pas un oubli, et le ramener au standard est **ton arbitrage**. ② **La taille du
+> **DETTES NOMMÉES, NON CORRIGÉES.** ① ➖ ~~**82 boutons rendus sous 44 px** qui **déclarent** une
+> hauteur : c'est un choix, pas un oubli, et le ramener au standard est **ton arbitrage**.~~
+> **TRAITÉ PAR R40.6 (D317) — ET L'ÉNONCÉ ÉTAIT FAUX : « déclarer » n'était pas « choisir ».** Le
+> relevé a trouvé **NEUF valeurs** de hauteur et **NEUF tailles de carré**, pas un choix répété.
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle.* Deuxième
+> fois de la série qu'une dette écrite de ma main est réfutée par la mesure (voir R40.4). ② **La taille du
 > libellé** reste sans règle (R40.5 initial, ci-dessus). ③ **`MobileSearchExperience` est monté deux
 > fois** sur la page de résultats — inoffensif tant que la feuille fermée porte `inert`, mais c'est du
 > poids mort et deux copies de chaque contrôle dans l'arbre.
+
+- R40.6 🔵 **DEUX HAUTEURS NOMMÉES, ET LES NEUF VALEURS DISPARAISSENT (D317).** Tu as tranché entre
+  trois options chiffrées : **44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet,
+  pastille de filtre, bouton à icône). Les deux écartées : une seule hauteur partout (**+141 px** de
+  hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px déplacé, mais six valeurs
+  resteraient).
+> **LE RELEVÉ A RÉFUTÉ LE DIAGNOSTIC DE R40.5, ET C'EST LE CŒUR DU LOT.** La dette était nommée
+> « 82 boutons sous 44 px qui **déclarent** une hauteur, donc un choix ». Mesuré avec l'instrument de
+> R40.5 (`<button>` seuls, variables locales résolues, commentaires masqués) :
+>
+> ```
+> MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
+> CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
+> ```
+>
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle* — **D105 à
+> l'échelle de tous les boutons**, dont la leçon (« une incohérence de charte ne se lit pas, elle se
+> COMPTE ») n'avait jamais été appliquée hors du bouton retour. *Une règle qu'on applique à un domaine
+> et qu'on oublie dans le domaine voisin n'est pas apprise.*
+>
+> **LES DEUX VALEURS SE RELÈVENT, ELLES NE SE CHOISISSENT PAS** : 44 px est écrit 26 fois en `min-h`
+> dans le site et 45 fois sur le téléphone (D105, A207) ; 36 px est déjà la taille dominante du carré
+> d'icône (`h-9 w-9`, **72 emplois**). Et `HAUTEURS_DE_BOUTON` est **dérivé** des deux constantes et
+> non écrit `[36, 44]` — *une valeur dérivée ne peut pas dériver* (D110).
+>
+> **FAIT** — **60 fichiers de composants**, 40 `min-h` et 25 carrés normalisés. Mesuré par
+> aller-retour de la rustine du lot, 13 écrans à 390 px :
+>
+> | | avant | après |
+> |---|---|---|
+> | valeurs de `min-h` sur un bouton | **9** | **2** |
+> | tailles de carré (hors exceptions) | **9** | **2** |
+> | boutons rendus sous **24 px** | 0 | **0** |
+> | boutons rendus sous **36 px** | **37** | **0** ← le plancher de la charte est tenu |
+> | boutons rendus sous 44 px | 82 | 72 *(ce sont les commandes compactes : c'est la règle)* |
+>
+> **ET UNE CIBLE N'EST PAS UN VISUEL.** Six croix de 20 px — sous le minimum opposable — surmontent
+> une vignette de photo : les grandir l'aurait couverte. Leur **cible** passe à 36 px **autour** d'un
+> rond resté à 20, et le survol passe par `group-hover` pour que **toute** la cible réagisse. Même
+> remède pour les **trois interrupteurs** de 24 × 44 px. *Le remède d'une charte n'est pas toujours
+> d'uniformiser ce qu'on voit ; c'est souvent de nommer ce qu'on touche.*
+>
+> **TROIS EXCEPTIONS NOMMÉES, chacune avec sa raison** : les cinq étoiles de la notation (la taille
+> EST le contrôle, D310) ; le carré de 64 px d'une pièce jointe de litige (une vignette) ; et le rond
+> de 20 px d'une case à cocher, par l'exception **« Equivalent »** de WCAG 2.5.8 — son libellé voisin
+> bascule le même élément et fait 44 px depuis R40.5. *Une exception lue dans sa doc est une réponse,
+> pas une tolérance.*
+>
+> **CINQ CONTRE-ESSAIS, DONT UN VERT**, module et fiche restaurés à l'octet près : ① la liste des
+> hauteurs devient `[36, 40, 44]` ② un bouton reprend `min-h-[42px]` ③ un carré repasse à `h-8 w-8`
+> ④ on retire l'exception des étoiles — la fiche rougit **en nommant** `RatingStars.tsx:59 — 48px`
+> ⑤ **VERT** : un carré passe de `h-9 w-9` à `h-11 w-11`, et **rien ne rougit** — les deux valeurs
+> sont permises. *Une garde qui interdit aussi le mouvement permis n'est pas une charte, c'est un
+> gel.*
+>
+> **DETTES NOMMÉES, NON CORRIGÉES.** ① **15 boutons sont rendus entre les deux valeurs** (38, 40 ou
+> 42 px) : leur hauteur ne vient **ni d'un `min-h` ni d'un carré** mais de leur **padding seul**, et
+> ils font partie de **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). *Le source ne
+> permet pas de les classer* — `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton
+> primaire du tunnel. **Les trancher demande l'écran, pas une expression régulière.** ② **L'interrupteur
+> vit en TROIS copies** (`Profile.tsx`, `PrivacySection.tsx` ×2) — *un contrôle recopié trois fois est
+> une décision qui n'a pas de domicile* (D110) ; un composant partagé est un lot à part. ③ **La taille
+> du libellé** reste sans règle (R40.5 ②, inchangé).
+>
+> | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
+> |---|---|---|---|---|---|---|
+> | ➖ | ➖ | ✅ | ➖ | #___ | `cible-tactile.spec.ts` ⑤, 5 fiches (19 au fichier) · user-ui 1 434 → **1 439** / 87 suites | **recette non jouée** — les deux hauteurs n'ont jamais été VUES à l'écran ; voir « 🔵 LIVRÉ MAIS JAMAIS VU » |
 
 - R40.3 ➖ **CE QUE LA NOMINATION REND VISIBLE — à arbitrer. TRAITÉ CI-DESSUS, et deux des trois
   anomalies n'en étaient pas.** ~~`corps` (13) et `corpsAppuye` (13,5) sont à un **demi-pixel** l'un
