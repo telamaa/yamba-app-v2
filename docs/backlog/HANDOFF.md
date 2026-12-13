@@ -6,9 +6,38 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 12/12/2026 (42)** — **tout est fusionné jusqu'à #664** (`992234da`,
-D248 → **D309** + **A228**). **UNE PR attend ta fusion** : **#665** (R38.7, **D310** — la notation
-au plancher, et une variante compacte qui ne décidait rien).
+**Dernière mise à jour : 13/12/2026 (43)** — **tout est fusionné jusqu'à #665** (`a77e1227`,
+D248 → **D310** + **A228**). **UNE PR attend ta fusion** : **#666** (R38.8, **D311** — la surface
+demandée était faite, alors le lot ferme la dette du plancher).
+
+> **R38.8 : LA MESURE A DIT « RIEN À FAIRE », ET C'EST UN RÉSULTAT.** `components/trips/detail` porte
+> 7 littéraux sous 12 px, **tous des pastilles**, et la **fiche publique d'un trajet** rend **1**
+> texte sous 12 px (« BETA ») et **0** élément sous AA, pire rapport **4,52:1**, aux deux largeurs.
+> *Un lot dont la mesure dit « rien à faire » n'est pas un lot vide : c'est un lot qui a vérifié* —
+> et c'est exactement ce que le 🔵 de ce backlog existe pour imposer.
+>
+> **ALORS LE BALAYAGE DONNE LE VRAI ÉTAT DE LA DETTE** : sur les 75 restants, **72 pastilles**, **2
+> exceptions nommées** (le libellé d'étape du `DealStepper`, **mesuré** par D302 ; « BETA », D298) et
+> **UN** seul texte à lire — l'indice `+{overflow}` de la carte de recherche. *Une dette se mesure
+> par ce qu'elle contient d'inexpliqué, pas par son volume.*
+>
+> **ET D301 AVAIT DÉJÀ ÉCRIT LE SORT DE CET INDICE** (« un indice à 12 px ne coûte rien ; une
+> exception de plus coûte une ligne à maintenir, pour toujours ») — pendant que la fiche de la
+> recherche portait une **excuse** pour lui, depuis trois lots. *Entre une doctrine écrite et une
+> excuse qui la contredit, c'est l'excuse qui gagne par défaut, parce qu'elle est dans le code.*
+> Il est remonté, l'excuse est retirée.
+>
+> **ET LA GARDE CHANGE DE FORME** : une carte gelée par fichier était l'outil d'une dette **qui
+> décroît** ; pour une dette **éteinte**, elle devient un inventaire à tenir. La garde est désormais
+> une **propriété du site entier** — *tout littéral sous 12 px est une pastille au-dessus de son
+> plancher, ou l'une des DEUX exceptions nommées.* La carte reste au-dessus : elle raconte la
+> trajectoire. **Une garde qui tient en une phrase survit à ses auteurs.**
+>
+> **BILAN DE LA SÉRIE DU PLANCHER : 513 → 74**, dont 72 pastilles et 2 exceptions. **Zéro texte à
+> lire non nommé.**
+>
+> **Aucune règle métier touchée.** Reste nommé : **202 tailles à la demi-unité** (D304), les sept
+> lecteurs de `details.code`, et la parité de l'encre du libellé actif entre les deux fronts (D308).
 
 > **R38.7 : LES TROIS QUESTIONS QU'ON DOIT LIRE POUR NOTER QUELQU'UN ÉTAIENT À 10,5 px.** Mesuré dans
 > Chrome avant le lot : « Le contenu déclaré correspond… », « Est-ce que João a répondu… », « Est-ce

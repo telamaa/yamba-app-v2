@@ -20433,3 +20433,43 @@ dans l'exception de D305, et c'est le seul changement visible au-delà de la tai
 | 4 | la pastille « Terminé » | **inchangée** (11 px, fond émeraude) |
 | 5 | les deux largeurs | **aucun débordement, aucune troncature** |
 | 6 | noter, commenter, publier | **comportement identique** |
+
+---
+
+# R38.8 / D311 — Plus un seul texte du site n'est trop petit sans raison écrite
+
+> PR **#666** · 13/12/2026 · registre **D311**
+
+## Le besoin
+
+La série du plancher a commencé avec **513** textes écrits sous 12 px, dont une partie sur les écrans
+où l'on décide : la fiche d'un trajet, les deux tunnels, la notation, le fil de messages. Il fallait
+savoir où elle s'arrête — et le prouver, plutôt que de l'annoncer.
+
+## Les règles
+
+- **RG-311.1** — **Tout texte du site se lit à 12 px au moins.** Ce qui reste sous ce plancher est
+  une **pastille** (elle ne porte pas de phrase) au-dessus de **son** plancher de 10 px, ou l'une des
+  **deux exceptions nommées**.
+- **RG-311.2** — **Les deux exceptions, et leur raison** : le libellé d'une étape du parcours
+  Voyageur en variante compacte (cinq étapes doivent tenir sur 328 px — **mesuré**), et la pastille
+  « BETA » du logotype.
+- **RG-311.3** — **Une exception sans mesure n'existe pas.** Une troisième exception ne peut
+  apparaître qu'avec son chiffre.
+- **RG-311.4** — **Aucune règle métier ne change** : l'indice de débordement annonce toujours le même
+  nombre de familles masquées.
+
+## Ce qui a été vérifié plutôt que supposé
+
+`components/trips/detail` et la **fiche publique d'un trajet** : **7 pastilles**, **1** texte sous
+12 px à l'écran (« BETA »), **0** élément sous AA, pire rapport **4,52:1**, aux deux largeurs.
+
+## Essais d'acceptation
+
+| # | geste | attendu |
+|---|---|---|
+| 1 | ouvrir la fiche publique d'un trajet, 390 et 1440 px | **1** texte sous 12 px, et c'est « BETA » |
+| 2 | la carte de résultat, sur téléphone | l'indice « +2 » se **lit** (10 → 12 px) |
+| 3 | n'importe quel écran du site | tout texte ≥ 12 px, hors pastilles et deux exceptions |
+| 4 | les pastilles d'état, partout | **inchangées**, et jamais sous 10 px |
+| 5 | le parcours Voyageur, variante compacte | le libellé d'étape reste à 10 px — **exception mesurée** |
