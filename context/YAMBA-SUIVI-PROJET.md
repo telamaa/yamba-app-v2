@@ -1,4 +1,52 @@
 # YAMBA — SUIVI DE PROJET DE BOUT EN BOUT
+
+### État au 13 décembre 2026 · `dev` = merge de **#671** · **#672 ouverte, verte, en attente de fusion**
+
+> **Ce bloc est en tête parce que celui du 28/11 était lu comme l'état courant.** Il ne mentait
+> pas — il porte sa date — mais un état vieux de quinze jours placé au-dessus de quinze jours
+> d'histoire se lit comme le présent. *Un document d'état se lit du haut ; l'histoire se lit du
+> bas.* Le bloc du 28/11 est **laissé mot pour mot** en dessous, avec sa date.
+
+**CHIFFRES REMESURÉS LE 13/12/2026**, `nx run-many --target=test --all --skip-nx-cache`, sur
+`fix/r40-6-les-82-boutons` (= `dev` + #672) :
+
+| projet | fiches | suites | écart / 10-12 (`CLAUDE.md`) |
+|---|---|---|---|
+| mobile | **4 371** | 185 | **+498** |
+| user-ui | **1 439** | 87 | **+240** |
+| auth-service | **934** | 85 | **+92** |
+| deal-service | **819** | 56 | — |
+| trip-service | **657** | 42 | — |
+| message-service | **157** | 23 | — |
+| notification-service | **137** | 12 | — |
+| api-gateway | **76** | 4 | — |
+| **total** | **8 590** | **494** | **+830 fiches, +28 suites** |
+
+> **Sur `dev` seul, le total est 8 585** : #672 ajoute cinq fiches à `user-ui` et rien d'autre.
+> L'écart est **dérivable au lieu d'être supposé**, parce que le lot ne touche qu'un projet.
+>
+> **Et les cinq services qui ne bougent pas disent le sujet de la quinzaine mieux qu'une phrase** :
+> trip, deal, message, notification et la passerelle sont à **zéro fiche près** depuis le 10/12.
+> Les 830 nouvelles sont **toutes** sur les deux fronts et sur auth — *une ligne de référence dit
+> aussi où l'on a travaillé.*
+>
+> La ligne de `CLAUDE.md` (**7 760 / 466**, mesurée le 10/12 à `ebe175a1`) est donc périmée de
+> **830**. Elle se **remesure**, elle ne se recopie pas (D225) — et elle porte sa date, ce qui est
+> exactement ce qui rend l'écart visible au lieu de silencieux.
+
+**OÙ EN EST LE PRODUIT** : `dev` porte **D248 → D316 + A228**. La dernière quinzaine n'a pas ajouté
+de fonction au produit — elle a fermé **la parité site → mobile** (audit R32, clos), **la recette du
+site** (deux défauts trouvés et revus le jour même) et surtout **la campagne lisibilité** : plancher
+de texte, contraste, échelle des tailles, cible tactile. Voir la section du 11–13/12 en bas de ce
+fichier.
+
+**CE QUI ATTEND UNE MAIN HUMAINE** : la fusion de **#672** ; la **recette mobile** (vingt-quatre
+points, dont R31 qui demande VoiceOver et R27 qui ne se voit qu'au démarrage à froid) ; et
+**R24.3 / R24.4** (créer et utiliser une clé d'accès), qui demandent un module natif WebAuthn, un
+build de développement et un domaine.
+
+---
+
 ### État au 28 novembre 2026 (nuit) · `dev` = merge de **#441** · zéro PR ouverte
 
 **Le produit entier existe en natif**, et la pile ouverte le matin est **close** : neuf PR fusionnées dans la journée, de #427 à #439.
@@ -1508,3 +1556,148 @@ aucun des deux*), l'autre trouvait le nom d'une constante dans le paragraphe de 
 (*une assertion qui cherche dans un bloc trouve le voisin* — onzième fois ce mois-ci). **Dettes
 inscrites** : **R30.5** (le site n'a pas l'état « plafonné » du téléphone, donc son bouton reste
 actif devant un refus connu d'avance) et **R30.6**.
+
+---
+
+## 11 → 13/12/2026 — trente-trois lots : la parité mobile close, la recette du site jouée, et la campagne lisibilité (D288 → D317 + A228)
+
+> **Ce chapitre comble un trou de deux jours dans ce fichier.** La dernière entrée était D287
+> (11/12) ; `dev` portait déjà D316 au moment de l'écrire. *Un suivi qui saute deux jours ne se
+> rattrape pas en résumant : il se rattrape en nommant chaque lot, parce qu'un lot absent d'ici
+> est un lot qu'on redécouvrira.* Les trois documents cumulatifs et le HANDOFF portent le détail ;
+> ce chapitre porte **l'ordre, la mesure et ce que la série a appris**.
+
+### Les trente-trois lots, dans l'ordre où ils sont entrés dans `dev`
+
+| PR | Décision | Ce qu'il a fermé |
+|---|---|---|
+| #640 | **D288** | la carte de compte annonce **la page qu'elle ouvre** (« `<nom>` — Profil »), plus « voir mon profil public » |
+| #641 | — | audit de parité **site → mobile**, challengé : 93 des 107 chemins d'API, six manques annoncés, **trois** retenus |
+| #642 | **D289** | une page d'accueil **mesurée**, proposée **à côté** de l'ancienne (`/accueil-v2`), six défauts chacun avec son chiffre |
+| #643 | — | statuts après #642, et une dette qui **commence à courir** |
+| #644 | **D290** | le **préremplissage** de la recherche, mort depuis D254 — trouvé **en jouant la recette** |
+| #645 | **D291** | la route du site qui rendait **500 depuis six mois**, supprimée (0 octet, seule sur 55) |
+| #646 | **D292** | **retirer un billet déposé** : le droit qui manquait au téléphone |
+| #647 | **D293** | la **maintenance se réagit**, elle ne se sonde pas — zéro requête réseau ajoutée |
+| #648 | **D294** | on **republie** un trajet, on ne le duplique pas — « dupliquer » perdait 22 champs sur 52 |
+| #649 | **D295** | le recensement des appelants de `/trips/my`, et **deux de mes affirmations retirées** |
+| #650 | **A228** | l'outil qui vérifiait « CI OK » **comptait les noms, pas les verts** |
+| #651 | **D296** | garder les **deux** accueils est un choix, alors il porte une **date** (+ `noindex`) |
+| #652 | **D297** | un seul lecteur de refus : **dix-huit deviennent neuf** |
+| #653 | **D298** | le **plancher de lisibilité** (12 px), et la dette qu'il révèle : **513 littéraux** |
+| #654 | **D299** | la page de **recherche** au plancher, et **trois diagnostics faux** sur quatre |
+| #655 | **D300** | le site a son état **« plafonné »** (le refus ne se repropose plus dans la seconde) |
+| #656 | **D301** | la **fiche publique d'un trajet** au plancher, et le critère qui **déménage** (461 → 381) |
+| #657 | **D302** | les **deux tunnels** au plancher (381 → 181), et une exception qu'il faut **nommer** |
+| #658 | **D303** | le tunnel de **publication** (181 → 136), et une pastille que le critère **ne voyait pas** |
+| #659 | **D304** | le **fil de messages** (136 → 122), et un critère qu'on **resserre** au lieu de l'élargir |
+| #660 | **D305** | la **chrome du tableau de bord** (122 → 92), et une paire de gris posée du mauvais côté |
+| #661 | **D306** | le dépôt avait écrit ses **paires de gris à l'envers, 172 fois** |
+| #662 | **D307** | le **mangue est un aplat, pas une encre** (`#FF9900` = 2,14:1 sur blanc, 93 emplois) |
+| #663 | **D308** | **le couple décide, pas la couleur** — et le site tombe à zéro sous AA |
+| #664 | **D309** | l'arbitrage que je croyais à rendre **était déjà rendu, sur l'autre front** |
+| #665 | **D310** | la **notation** au plancher, et une variante compacte **qui ne décidait rien** |
+| #666 | **D311** | la surface demandée était faite, alors le lot **ferme la dette du plancher** (513 → 74) |
+| #667 | **D312** | le site **n'avait pas d'échelle**, et **513 de ses 1 323 tailles en dur** étaient déjà des jetons |
+| #668 | **D313** | l'échelle descend du **mockup**, alors on la **nomme** — plus un seul littéral de taille |
+| #669 | **D314** | **deux des trois anomalies de l'échelle étaient mes noms**, pas le code |
+| #670 | **D315** | le second demi-pixel, et **la mesure a réfuté l'énoncé de ma propre dette** |
+| #671 | **D316** | la **cible d'un doigt** (WCAG 2.5.8), et **douze corrections d'instrument** |
+| **#672** | **D317** | **un bouton n'a que deux hauteurs** — 44 px action, 36 px commande compacte *(ouverte, verte)* |
+
+### La campagne lisibilité — vingt lots, quatre dettes, et une seule méthode
+
+Du #653 au #672, le sujet n'a jamais changé de nature : **le site affichait des choses qu'on ne
+peut pas lire**, et chaque couche s'est révélée en remboursant la précédente.
+
+| la dette | au départ | à l'arrivée |
+|---|---|---|
+| **textes sous 12 px** (D298 → D311) | **513** littéraux, 159 fichiers | **74**, dont 72 pastilles et **2 exceptions nommées** — *zéro texte à lire non nommé* |
+| **couleurs sous AA** (D306 → D309) | **260** occurrences, 7 couleurs, et **198** éléments mesurés sur six écrans | **16** sémantiques dans le code, **0** à l'écran sur huit écrans |
+| **tailles anonymes** (D312 → D315) | **1 323** littéraux sur **24** valeurs, aucune nommée | **15 rôles**, zéro littéral, **zéro demi-unité** |
+| **hauteurs de bouton** (D316 → D317) | **9 + 9** valeurs, et 2 boutons rendus à **16 px** | **2 + 2**, et **0** bouton sous 36 px |
+
+**Et chaque couche n'était visible qu'une fois la précédente payée.** On ne voit pas qu'une couleur
+échoue tant qu'on lit le texte à la loupe ; on ne voit pas qu'une échelle est anonyme tant qu'on
+corrige des valeurs une par une ; on ne voit pas qu'un bouton fait 16 px tant que son libellé n'a
+pas de taille nommée. *Une dette en cache une autre, et l'ordre n'est pas négociable : c'est la
+mesure qui désigne le lot suivant, pas le plan.*
+
+### Ce que la série a appris, et qui vaut pour la suite
+
+**① Un balayage de code ne peut pas juger un contraste.** *Une couleur ne passe pas AA : c'est un
+COUPLE couleur-fond qui passe.* `slate-500` rend 4,76 sur blanc et **4,34** sur `slate-100` — le
+code ne connaît que la couleur, seul le rendu connaît le fond. D'où un instrument de navigateur,
+**affiné quatre fois** (le fond effectif, les ellipses voulues, les composants inactifs, et les
+fonds translucides qu'il lisait comme opaques). **Chaque affinage change les chiffres** — règle qui
+en sort : *on remesure les deux côtés avec l'instrument du jour, et les chiffres d'un lot ne se
+comparent jamais à ceux d'un autre.*
+
+**② La mesure a réfuté une dette écrite de ma main, trois fois.** D304 disait « 204 tailles à la
+demi-unité, donc des ajustements » : `12,5` est employé **140 fois** — *une valeur employée 140 fois
+n'est pas un ajustement, c'est une convention que personne n'a nommée.* D314 disait « la couleur ne
+porte pas la distinction : 39 % contre 24 % » : **ce pourcentage comptait des lignes de code**, et le
+DOM a trouvé 17 paires sur 18 déjà distinguées. D316 disait « 82 boutons qui déclarent une hauteur,
+donc un choix » : **neuf valeurs**. *Une dette mal énoncée est pire qu'une dette tue : elle oriente
+le lot suivant vers la mauvaise question.*
+
+**③ « Où est-ce déjà arbitré ? » avant « comment faire ? », et la réponse est souvent sur l'autre
+front.** D309 allait demander un arbitrage de design : il était rendu depuis D133, **sur le
+téléphone**, avec sa raison écrite. D307 allait inventer une couleur : `MANGO.encreSurFondClair`
+existait depuis D213. D287 allait calculer un délai : le téléphone lisait `nextAt` depuis D279.
+*Quand deux fronts divergent, le retard n'est pas toujours du côté qu'on croit.*
+
+**④ Un inventaire devient un invariant.** Quatre fois dans la série, une carte gelée fichier par
+fichier a été remplacée par **une propriété du site entier** une fois la dette éteinte — *tout
+littéral sous 12 px est une pastille au-dessus de son plancher, ou l'une des deux exceptions
+nommées.* **Une garde qui tient en une phrase survit à ses auteurs** ; un inventaire est un verrou
+qu'il faut tenir.
+
+**⑤ Et c'est l'instrument qui a été le vrai livrable.** D316 s'est trompé **douze fois** avant de
+trouver deux boutons rendus à 16 px : sept faux positifs (un `<button>` lu dans un commentaire, une
+variable locale non résolue — 46 annoncés, 30 réels —, un garde-fou placé APRÈS la sortie
+anticipée), et **deux faux négatifs**, dont celui qui cachait les vrais défauts. *Un détecteur qui
+rassure à tort est pire qu'un détecteur absent*, et la sonde est **promue dans le cahier** plutôt
+que jetée.
+
+**⑥ A228 — « CI OK » se vérifie par NOM.** L'outil comptait `len(noms ∩ requis)` : **la présence
+d'un nom, jamais son résultat**, et affichait « 21/21 » avec un contrôle en échec dans le lot.
+Démontré sur le commit rouge de #642 : le nouvel outil rend **20/21** et nomme `✗ Tests unitaires
+(mobile)`. *On compare deux LISTES, jamais deux totaux* (D164). Il vit désormais dans
+`scripts/attendre-ci.mjs`, juge **pur et exporté**, **25 fiches**, zéro dépendance.
+
+### La recette a servi dès le premier geste
+
+**Deux défauts trouvés en jouant la recette du site, et revus dans le navigateur le jour même** :
+R34 (le préremplissage d'une destination, **mort depuis D254** sur les deux accueils — un
+cloisonnement ajouté au lecteur et pas à l'écrivain) et R32.7 (une route à **500 depuis le 17/06**,
+invisible à la CI). *Ce qu'une fiche ne peut pas garder, une recette le joue.*
+
+Et la leçon la plus utile du second : **`Build des fronts (next)` était VERT sur une page qui rend
+500**, parce que la page est dynamique — seule une requête la casse. *Un contrôle qui construit ne
+prouve pas qu'on peut servir.*
+
+### Dettes NOMMÉES, ouvertes au 13/12 au soir
+
+| dette | ce qui a été mesuré |
+|---|---|
+| **15 boutons rendus entre les deux hauteurs** (38, 40, 42 px) | leur hauteur vient de leur **padding seul**, et ils font partie de **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). Le source **ne permet pas de les classer** — les trancher demande l'écran |
+| **l'interrupteur vit en TROIS copies** | `Profile.tsx`, `PrivacySection.tsx` ×2 — *un contrôle recopié trois fois est une décision qui n'a pas de domicile* (D110) |
+| **la taille du libellé d'un bouton** | quatre tailles rendues, le primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé** |
+| **`scripts/` n'est joué par aucun contrôle de CI** | `scripts/` n'est dans les `roots` d'aucun projet Nx, et un `.spec.ts` de `user-ui` ne peut pas importer un `.mjs`. Ajouter le job demande un clic dans la protection de branche (A228 1G) |
+| **`Tests unitaires (api-gateway)` joué, pas requis** | 22 jobs dans `ci.yml` pour **21 requis** (A227) — *un job ajouté à `ci.yml` ne devient jamais requis tout seul* |
+| **les deux accueils coexistent, et le coût court depuis le 12/12** | toute correction de l'accueil va dans les **DEUX** pages, et l'oubli ne se voit pas : la page oubliée est celle qu'on ne regarde pas ce jour-là. Les deux recettes de suppression sont écrites et chiffrées |
+| **`PhoneInput.tsx`** | 182 noms de pays français en dur dans un composant — et 182 contre 20 pays entre les deux fronts *(inchangé depuis le 09/12)* |
+| **parité d'encre du libellé actif** | le natif écrit `#804D00`, le site `#92400E` (D308) |
+| **`MobileSearchExperience` monté deux fois** | sur la page de résultats — inoffensif grâce à `inert`, mais c'est du poids mort |
+
+### Ce qui n'est PAS vérifié
+
+- **Aucun des lots de la campagne n'a été vu par l'utilisateur à l'écran.** Les mesures sont celles
+  de Chrome piloté, sur la pile locale. La section **🔵 LIVRÉ MAIS JAMAIS VU** du backlog dit pour
+  chaque point l'écran et le geste — *un point qu'on ne peut pas retrouver est un point perdu, même
+  s'il est écrit.*
+- **La recette mobile reste entière** : vingt-quatre points, dont deux qui ne se jouent pas
+  autrement (R31 demande VoiceOver, R27 ne se voit qu'au démarrage à froid).
+- **Le cahier navigateur n'est pas un contrôle de CI**, donc une dérive de fiche y reste invisible
+  jusqu'à la prochaine passe manuelle — mesuré une fois à **dix-sept jours**.
