@@ -28,6 +28,8 @@ import { withRefund } from "../lib/booking-refunds"; // A166
 import prisma from "@packages/libs/prisma";
 import { ForbiddenError } from "@packages/error-handler";
 import type { PaymentProvider } from "@packages/payments";
+import { platformSettings } from "@packages/libs/settings/default"; // R41.14 / D323
+import type { SettingsReader } from "@packages/libs/settings";
 import type {
   BookingActor,
   ConfirmPickupRequest,
@@ -59,7 +61,25 @@ function machineView(booking: BookingForWrite) {
   };
 }
 
-export function makeDealTransportService(provider: PaymentProvider, clock: () => Date = () => new Date()) {
+/**
+ * **R41.14 / D323 — la fenêtre de vérification devient un paramètre.**
+ *
+ * Le défaut reste `PAYOUT_DELAY_DAYS` : *une règle pure garde sa constante en
+ * ARGUMENT PAR DÉFAUT, les services lisent `await settings.get()`* — la règle
+ * de recâblage du dépôt (D62). Le lecteur est injectable pour les fiches, et
+ * son défaut est le singleton lié à Prisma, comme dans `deal-request.service`.
+ *
+ * **Ce que ce paramètre ne fait PAS** : il n'est jamais rétroactif. Une
+ * réservation déjà remise garde l'échéance figée à l'instant de sa remise —
+ * c'est la même doctrine que le barème d'annulation (A172) et que le snapshot
+ * de prix (PRC-08). *Un paramètre qui réécrirait des échéances déjà posées
+ * déplacerait de l'argent sans qu'aucune transition ne l'ait décidé.*
+ */
+export function makeDealTransportService(
+  provider: PaymentProvider,
+  clock: () => Date = () => new Date(),
+  settings: SettingsReader = platformSettings()
+) {
   function assertTransition(
     booking: BookingForWrite,
     action: BookingTransitionAction,
@@ -325,7 +345,9 @@ export function makeDealTransportService(provider: PaymentProvider, clock: () =>
       }
 
       const attemptsUsed = booking.deliveryAttempts + 1;
-      const payoutDueAt = new Date(now.getTime() + PAYOUT_DELAY_DAYS * 24 * 3_600_000);
+      // R41.14 / D323 — lu au MÊME instant que la remise, et figé avec elle.
+      const fenetreJours = (await settings.get())["dispute.verificationWindowDays"] ?? PAYOUT_DELAY_DAYS;
+      const payoutDueAt = new Date(now.getTime() + fenetreJours * 24 * 3_600_000);
 
       await applyBookingTransition({
         booking,

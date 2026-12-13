@@ -16,6 +16,8 @@ import { intlTagFor } from "@/lib/number-format";
 type Props = {
   deal: DealRequest;
   deliveredAt: string;
+  /** R41.14 — l'échéance SERVIE par le serveur, jamais recalculée. */
+  payoutDueAt: string;
   onBackToDealAction: () => void;
   onBackToDashboardAction: () => void;
 };
@@ -23,6 +25,7 @@ type Props = {
 export default function DeliverSuccess({
                                          deal,
                                          deliveredAt,
+                                         payoutDueAt,
                                          onBackToDealAction,
                                          onBackToDashboardAction,
                                        }: Props) {
@@ -32,10 +35,15 @@ export default function DeliverSuccess({
   const recipientFirstName = deal.recipient?.firstName ?? "";
   const shipperFirstName = deal.shipper.firstName;
 
-  const payoutDate = new Date(
-    new Date(deliveredAt).getTime() +
-    deal.earnings.payoutDelayDays * 24 * 3600 * 1000
-  );
+  /**
+   * **R41.14 / D323 — la date est SERVIE, jamais recalculée.** Cet écran
+   * dérivait l'échéance de `deliveredAt + payoutDelayDays`, c'est-à-dire d'une
+   * constante que le front déclarait lui-même. Le serveur, lui, pose
+   * `payoutDueAt` dans la même transaction que la remise et le renvoie dans sa
+   * réponse — *seul le serveur sait quelle fenêtre était en vigueur à cet
+   * instant*, et elle est figée avec la remise (jamais rétroactive).
+   */
+  const payoutDate = new Date(payoutDueAt);
 
   const amount = formatMoney(deal.earnings.netForCarrier, intlTagFor(locale));
   const dateStr = formatLongDate(payoutDate, locale);

@@ -64,6 +64,8 @@ export default function DealDeliverClient({ dealId }: Props) {
   const [lockCountdown, setLockCountdown] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deliveredAt, setDeliveredAt] = useState<string | null>(null);
+  // R41.14 — l'échéance vient du serveur, dans la MÊME réponse que la remise.
+  const [payoutDueAt, setPayoutDueAt] = useState<string | null>(null);
   // A76 — photos OPTIONNELLES de la remise : upload direct signé (D42), dossier dédié.
   const [photos, setPhotos] = useState<DeliveryPhotoDraft[]>([]);
   const { uploadDetailed } = useImageKitUpload("/deals/delivery", {
@@ -160,6 +162,7 @@ export default function DealDeliverClient({ dealId }: Props) {
       try {
         const result = await validateDeliveryCode(deal.id, code, urlsDeLaRemise(photos));
         setDeliveredAt(result.deliveredAt);
+        setPayoutDueAt(result.payoutDueAt);
         // La vérité est en base : la page Deal relira DELIVERED.
         void queryClient.invalidateQueries({ queryKey: dealQueryKey(deal.id) });
         void queryClient.invalidateQueries({ queryKey: MY_DEALS_QUERY_KEY });
@@ -231,11 +234,12 @@ export default function DealDeliverClient({ dealId }: Props) {
 
   // Écran de succès 🎉
   // Écran de succès 🎉
-  if (deliveredAt) {
+  if (deliveredAt && payoutDueAt) {
     return (
       <DeliverSuccess
         deal={deal}
         deliveredAt={deliveredAt}
+        payoutDueAt={payoutDueAt}
         onBackToDealAction={handleBack}
         onBackToDashboardAction={() => router.push("/")}
       />

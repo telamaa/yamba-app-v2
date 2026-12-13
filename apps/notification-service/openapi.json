@@ -6047,6 +6047,12 @@
             ],
             "description": "Coarse cause when payoutStatus = FAILED (A75): ACCOUNT_NOT_READY → finish the Stripe onboarding (CTA) · RETRYING → provider-side error, retried automatically, nothing to do. Never the raw provider message. null otherwise."
           },
+          "payoutDelayDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Days after handover during which the shipper can dispute; the payout waits for the end of that window (B4). Served because it is a RULE the screen states before any date exists — after handover, payoutDueAt is the truth."
+          },
           "allowedActions": {
             "type": "array",
             "items": {
@@ -6074,6 +6080,7 @@
           "trackingEvents",
           "rating",
           "payoutBlocker",
+          "payoutDelayDays",
           "allowedActions"
         ],
         "additionalProperties": false,
@@ -18430,6 +18437,12 @@
             "maximum": 60,
             "description": "Fenêtre de notation (days) — D53 · RG-NOTE-01"
           },
+          "dispute.verificationWindowDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30,
+            "description": "Fenêtre de vérification avant versement (days) — B4 · D323"
+          },
           "dispute.responseDelayHours": {
             "type": "number",
             "minimum": 12,
@@ -18678,6 +18691,7 @@
           "cancellation.fullRefundUntilHours",
           "cancellation.lateRetentionPct",
           "rating.windowDays",
+          "dispute.verificationWindowDays",
           "dispute.responseDelayHours",
           "reputation.carrier.confirmedMinDeals",
           "reputation.carrier.topMinDeals",

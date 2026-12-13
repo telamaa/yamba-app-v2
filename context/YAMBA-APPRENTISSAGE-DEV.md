@@ -50273,3 +50273,95 @@ Sans ce passage, rien ne distingue une fiche qui garde une règle d'une fiche qu
 - **`tsconfig` `paths` et héritage** : ils s'écrasent, ils ne fusionnent pas. Même piège avec `include`, `exclude` et `compilerOptions.types`.
 - **Exhaustivité d'une union** : `Record<Union, T>` force la complétude, `Union[]` non. Quand l'ordre compte ET la complétude, on peut dériver l'ordre d'un `Record` (`Object.keys`) pour n'avoir qu'une seule source.
 - **Détecter les listes qui pilotent un rendu** : cherche les `.map(` sur une constante locale suivis d'un `.filter(` sur une collection externe. C'est la signature du motif.
+# Chapitre — R41.14 : rendre une constante réglable sans créer un nouveau mensonge
+
+## 1. Le piège qui commande tout le lot
+
+Le front affichait « 4 jours » depuis sa propre constante. Le réflexe est de rendre la constante réglable côté serveur, puis de servir la valeur au front. **Mais l'ordre compte, et faire une moitié est pire que n'en faire aucune.**
+
+| ce qu'on fait | ce qui se passe |
+|---|---|
+| on sert le réglage au front, le serveur garde sa constante | l'écran suit l'administrateur, le calcul non → **nouveau mensonge** |
+| le serveur lit le réglage, le front garde sa constante | le calcul suit, l'écran non → **le mensonge d'origine** |
+| les deux | correct |
+
+> **Règle générale** : quand une valeur est affichée *et* appliquée, **les deux chemins changent ensemble ou aucun**. Un paramétrage livré à moitié transforme une incohérence statique en incohérence dynamique — plus difficile à diagnostiquer, parce qu'elle dépend de ce qu'un administrateur a fait un jour.
+
+## 2. Le défaut par DÉFAUT : une constante en argument
+
+La règle de recâblage du dépôt tient en une phrase : *une règle pure garde sa constante en argument par défaut, les services lisent `await settings.get()`.*
+
+```ts
+const fenetreJours = (await settings.get())["dispute.verificationWindowDays"] ?? PAYOUT_DELAY_DAYS;
+```
+
+Le `??` n'est pas de la superstition : le lecteur de paramètres est **fail-safe** (document absent ou illisible → les défauts du catalogue, jamais d'exception). Le repli garde le service debout si une clé disparaît du catalogue sans migration.
+
+**Et la fiche qui compte le plus est celle-ci** :
+
+```ts
+expect(SETTINGS_DEFAULTS[CLE]).toBe(PAYOUT_DELAY_DAYS);
+```
+
+*Un défaut de catalogue différent de l'ancienne constante serait un changement de règle déguisé en paramétrage.* Le paramétrage doit être **transparent** le jour où on le livre : personne ne doit rien voir changer.
+
+## 3. Nommer la clé par ce qu'elle EST, pas par son effet
+
+Deux noms possibles : `payout.delayDays` (l'effet : l'argent attend) ou `dispute.verificationWindowDays` (la cause : l'Expéditeur peut contester).
+
+Le second a gagné, pour deux raisons :
+
+- **le sens** : le délai de versement est la *conséquence* de la fenêtre, pas l'inverse. Si demain la fenêtre sert à autre chose, le nom tient toujours ;
+- **le coût** : un nouveau groupe `payout` aurait demandé quatre déclarations dans deux applications — et quelques heures plus tôt, A229 venait de montrer ce que coûte un groupe oublié dans l'une de ces listes (deux réglages invisibles).
+
+> *On nomme un paramètre par la question auquel il répond, pas par le symptôme qu'il soigne.*
+
+## 4. Servir un nombre ou servir une date : les deux, et pas au même endroit
+
+C'est la distinction la plus utile du chapitre.
+
+- Avant la remise, l'écran énonce une **règle** : « ton versement part 4 jours après la remise ». Il n'existe aucune date. C'est le **nombre** qu'il faut servir.
+- Après la remise, l'écran énonce une **date**. Le serveur l'a posée dans la transition. C'est la **date** qu'il faut servir — *seul le serveur sait quelle fenêtre était en vigueur à cet instant*.
+
+Le code avait les deux sous la main et utilisait ni l'un ni l'autre :
+
+```ts
+setDeliveredAt(result.deliveredAt);      // et result.payoutDueAt était jeté
+…
+const payoutDate = new Date(new Date(deliveredAt).getTime() + deal.earnings.payoutDelayDays * 24 * 3600 * 1000);
+```
+
+La forme juste tient en une ligne — `new Date(payoutDueAt)` — et la prop est rendue **obligatoire** : *un repli qui recalculerait serait le défaut qui revient.*
+
+## 5. Non-rétroactivité : la tester par l'ORDRE, pas par l'effet
+
+Comment garantir qu'un changement de réglage ne déplace pas des versements déjà programmés ? En vérifiant que la valeur est lue **au moment de la remise** et écrite **dans la même transition** :
+
+```ts
+const pos = src.indexOf("const payoutDueAt = new Date(now.getTime()");
+const transition = src.indexOf("applyBookingTransition", pos);
+expect(transition).toBeGreaterThan(pos);
+expect(src.slice(pos, transition)).toMatch(/payoutDueAt/);
+```
+
+Tester l'effet demanderait une base, deux instants et un changement de réglage entre les deux. Tester l'**ordre** demande de lire la source. *Une propriété structurelle se garde par la structure.*
+
+## 6. Ce que `TypeScript (fiches de test)` a attrapé, et pourquoi lui seul
+
+Ajouter un champ **obligatoire** à `ViewParams` a cassé trois littéraux… dans un fichier `.spec.ts`. Les neuf autres contrôles TypeScript de la CI **excluent** `src/**/*.spec.ts` : ils étaient tous verts.
+
+> **La leçon de méthode** : quand tu élargis un type partagé, les appels de production remontent tout de suite ; **les fixtures de test remontent dans un autre programme TypeScript**. Lance le programme des fiches (`tsc --build` / `-p tsconfig.spec.json`) avant de pousser, sinon la CI le fera pour toi.
+
+Et le correctif de ces trois littéraux dit ce qu'il fait : *« cette fiche ne teste pas ce champ, elle le renseigne pour rester un `ViewParams` complet »*. **Une valeur ajoutée à une fixture sans commentaire ressemble à une intention.**
+
+## 7. Les artefacts dérivés qu'on oublie
+
+Une clé de catalogue en plus, et **six fichiers générés** changent : cinq `openapi.json` (le champ de contrat) et `context/YAMBA-PARAMETRES.md` (la documentation des réglages). La CI les compare.
+
+> *Un dry-run dit ce qui sera installé ; il ne dit jamais ce que ton code va ÉCRIRE.* Après toute modification d'un contrat ou d'un catalogue : régénère, puis `git status`.
+
+## Pour aller plus loin
+
+- **Paramètres et instantanés** : la règle « jamais rétroactif » se décline partout où un prix, un barème ou une échéance est figé à un instant. Cherche les snapshots avant de rendre quoi que ce soit réglable.
+- **Fail-safe d'un lecteur de configuration** : un document absent doit rendre les défauts, jamais lever. Sinon un incident de base devient une panne produit.
+- **Nommer les clés** : préfixe par domaine (`dispute.`, `pricing.`), suffixe par unité (`Days`, `Hours`, `Cents`, `Pct`). L'unité dans le nom évite la moitié des erreurs de conversion.

@@ -395,6 +395,18 @@ export const CarrierBookingViewSchema = z
         "RETRYING → provider-side error, retried automatically, nothing to do. Never the raw provider message. null otherwise.",
     }),
 
+    /**
+     * R41.14 / D323 — the verification window, in days, as the SERVER knows it.
+     * The carrier front used to declare its own copy of `4` and show it on four
+     * screens; the day an admin changes the setting, those screens would lie.
+     * Where a DATE exists (after handover), read `payoutDueAt` instead.
+     */
+    payoutDelayDays: z.number().int().min(1).meta({
+      description:
+        "Days after handover during which the shipper can dispute; the payout waits for the end of that window (B4). " +
+        "Served because it is a RULE the screen states before any date exists — after handover, payoutDueAt is the truth.",
+    }),
+
     allowedActions: z.array(BookingTransitionActionSchema).meta({
       description: "getAllowedActions(booking, 'CARRIER') — drives the frontend CTAs",
     }),

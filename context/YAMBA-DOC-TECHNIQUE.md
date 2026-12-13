@@ -51618,3 +51618,66 @@ Elle **lit la source** d'admin-ui plutôt que de l'importer : *un `import` à tr
 ## Chiffres
 
 user-ui **1 494 → 1 500 / 93 suites**, mesuré · typecheck **11/11** · admin-ui typecheck vert avec la copie complétée.
+# R41.14 — La fenêtre de vérification devient un paramètre, et le front cesse de l'inventer (D323, PR à venir)
+
+## Le challenge demandé, et sa réponse mesurée
+
+Question de l'utilisateur : *« 4 jours n'est-ce pas trop ? peux-tu challenger ? »* — trois angles ont été rendus (voir D323). Ce lot livre **le premier**, et laisse les deux autres ouverts avec ce qui leur manque.
+
+## L'incohérence qui motive le réglage
+
+`PAYOUT_DELAY_DAYS = 4` était **codé en dur** (`booking-state-machine.ts:90`) pendant que `alerts.payoutFailedHours` était, lui, réglable en ligne par un administrateur.
+
+> *Le seuil qui déclenche une alerte était réglable ; celui qui retient l'argent de quelqu'un ne l'était pas.*
+
+La clé entre au catalogue sous le nom de **ce qu'elle est** — `dispute.verificationWindowDays`, groupe `dispute` — et non sous celui de son effet. Elle EST la fenêtre pendant laquelle l'Expéditeur peut contester ; le versement l'attend. Le choix du groupe existant est délibéré : **A229, livré quelques heures plus tôt, venait de montrer ce que coûte un groupe neuf** — quatre déclarations dans deux applications, dont une qui ne peut pas importer les contrats.
+
+## Le défaut qui doublait l'enjeu : le front l'inventait
+
+```ts
+// apps/user-ui/src/components/carrier/deal/deal.adapter.ts — AVANT
+export const PAYOUT_DELAY_DAYS = 4;
+```
+
+Déclaré **dans le front**, affiché à **quatre endroits** (`DealPaymentBlock` ×2, `DealNextStepsTip`, `DeliverSuccess`), et `DeliverSuccess` en dérivait une **date**.
+
+**Et c'est ici que le piège se referme** : servir le réglage au front *sans* que le serveur le lise aurait créé un **nouveau** mensonge — l'écran aurait suivi l'administrateur, le calcul non. *Donc les deux, ou aucun.*
+
+## Deux consommateurs sur trois faisaient DÉJÀ juste
+
+| le consommateur | ce qu'il fait |
+|---|---|
+| suivi **Expéditeur** (site) | lit `payoutDueAt` **servi**, et le dit : *« la fin de fenêtre est SERVIE — jamais recalculée ici »* |
+| remise **native** | `remise.ts` : *« l'instant du VERSEMENT, lu dans la réponse du serveur »* |
+| vue **Voyageur** (site) | **recalculait** depuis sa propre constante |
+
+> *La doctrine était écrite deux fois, avec sa raison, et le troisième écran n'a jamais suivi.* C'est **D97 à l'envers** : d'habitude on corrige un écran puis on oublie son jumeau ; ici les jumeaux avaient raison en premier.
+
+## Ce qui est servi, et pourquoi deux choses différentes
+
+La distinction tient tout le lot :
+
+- là où l'écran énonce une **règle** (avant la remise : « ton versement part 4 jours après »), c'est le **nombre** qui est juste — il est désormais **servi** (`payoutDelayDays` dans `CarrierBookingView`) au lieu d'être déclaré ;
+- là où l'écran énonce une **date** (après la remise), c'est **`payoutDueAt`** qui est juste — *seul le serveur sait quelle fenêtre était en vigueur à cet instant*.
+
+`DeliverResult` portait déjà `payoutDueAt` et l'écran le jetait : `setDeliveredAt(result.deliveredAt)` sans son voisin. La date traverse maintenant les props, et **`DeliverSuccess` l'exige** (prop obligatoire) : *un repli qui recalculerait serait le défaut qui revient*.
+
+## Non rétroactif, et c'est la garde qui compte
+
+L'échéance est calculée depuis `now` **au moment de la remise** et écrite **dans la même transition**. Un paramètre qui réécrirait des échéances déjà posées déplacerait de l'argent sans qu'aucune transition ne l'ait décidé — même doctrine que le barème d'annulation (A172) et le snapshot de prix (PRC-08). Une fiche pin l'ordre : le calcul précède `applyBookingTransition`, et la valeur y entre.
+
+## Les fiches
+
+`fenetre-de-verification.spec.ts` (**13**) : la clé existe en portée BUSINESS avec l'unité `days` · **son défaut est EXACTEMENT l'ancienne constante** (un défaut différent serait un changement de règle déguisé en paramétrage) · les bornes interdisent une fenêtre absurde · la clé déclare un consommateur réel (sinon classe C) · les vues la lisent · elle n'est déclarée qu'une fois · le serveur la lit et **garde la constante en repli** · l'échéance se calcule depuis la remise et est écrite avec elle · l'adaptateur ne déclare plus de constante · l'écran de succès lit la date servie **sans aucun calcul** · **et les deux consommateurs déjà justes le restent**.
+
+## Chiffres
+
+deal-service **868 → 881 / 60 suites**, mesuré · typecheck **11/11** · **cinq `openapi.json` regénérés** (un champ de contrat et une clé de paramètre) · `context/YAMBA-PARAMETRES.md` regénéré : **52 clés de classe A**.
+
+**Trouvé par `TypeScript (fiches de test)`, et c'est sa raison d'être** : trois littéraux `ViewParams` d'une fiche existante et un import inutile dans la mienne — invisibles aux neuf autres contrôles TypeScript, qui excluent les `*.spec.ts`.
+
+## Ce qui reste ouvert, nommé avec ce qui lui manque
+
+**① La fermeture anticipée sur confirmation de l'Expéditeur** — l'angle le plus fort du challenge : l'argent attend quatre jours *même quand l'Expéditeur a déjà confirmé la remise et noté le Voyageur*. Lot séparé : *une règle qui déplace le moment où l'argent sort se regarde à l'écran avant d'être livrée.*
+
+**② La date d'arrivée RÉELLE** — après le transfert, **le calendrier de versement de Stripe ajoute le sien**, et rien ne l'annonce. Le dire demande de lire `settings.payouts.schedule` du compte connecté. *Un délai annoncé plus court que le délai vécu est une promesse non tenue, même quand chaque moitié est exacte.*
