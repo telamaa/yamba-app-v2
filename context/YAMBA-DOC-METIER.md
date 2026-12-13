@@ -21221,3 +21221,29 @@ Le badge « Super Voyageur » (réputation), le badge « Billet vérifié » (co
 | 6 | chercher « Profil vérifié » ou « Identité vérifiée » dans tout le site, FR et EN | **introuvables** |
 | 7 | lire la page d'accueil en anglais | elle ne promet ni « verified profiles » ni « identity checked » ; elle nomme Stripe **et** Yamba |
 | 8 | la fiche de réservation en anglais | le badge est en **anglais** (il était écrit en français en dur) |
+
+---
+
+# A229 — Un réglage annoncé modifiable doit être trouvable (PR à venir)
+
+## Le besoin
+
+Trouvé en préparant R41.14 : deux réglages de la plateforme, déclarés modifiables en ligne par un administrateur, **n'apparaissaient nulle part** dans la page des paramètres.
+
+## Les règles
+
+- **RG-ADM-30 — Tout réglage du catalogue est atteignable dans la page des paramètres.** Un réglage déclaré modifiable et introuvable à l'écran est un réglage qu'on croit pouvoir changer.
+- **RG-ADM-31 — Et réciproquement, aucune section ne survit à son contenu.** Une rubrique dont plus aucun réglage ne dépend disparaît : une section vide suggère un réglage perdu.
+
+## Ce qui ne change pas
+
+Les portées (BUSINESS = SUPER_ADMIN, OPERATIONS = OPS), le motif obligatoire de 20 caractères, la journalisation d'un changement par clé et l'e-mail aux SUPER_ADMIN. Aucune valeur de réglage n'est modifiée.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | ouvrir la page des paramètres en SUPER_ADMIN | la rubrique « **Alertes trajet des membres** » existe |
+| 2 | y chercher « Durée d'une prolongation » et « Préavis avant expiration » | les deux sont présents et modifiables |
+| 3 | compter les rubriques affichées et les groupes du catalogue | **mêmes groupes**, dans les deux sens |
+| 4 | changer « Préavis avant expiration » avec un motif de 20 caractères | accepté, journalisé, e-mail envoyé |
