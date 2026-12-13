@@ -50418,7 +50418,7 @@ Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.
 
 ---
 
-# R40.5 — La cible d'un doigt, et douze corrections d'instrument (D316, PR #___)
+# R40.5 — La cible d'un doigt, et douze corrections d'instrument (D316, PR #671)
 
 ## Le sujet du lot a changé, et c'est le propriétaire du produit qui l'a tranché
 

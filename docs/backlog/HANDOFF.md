@@ -7,7 +7,7 @@
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
 **Dernière mise à jour : 13/12/2026 (48)** — **tout est fusionné jusqu'à #670** (`0ba396fa`,
-D248 → **D315** + **A228**). **UNE PR attend ta fusion** : **#___** (R40.5, **D316** — la cible d'un
+D248 → **D315** + **A228**). **UNE PR attend ta fusion** : **#671** (R40.5, **D316** — la cible d'un
 doigt, et douze corrections d'instrument).
 
 > **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un

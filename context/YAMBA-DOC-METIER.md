@@ -20733,7 +20733,7 @@ des deux n'a de composant bouton partagé. *Une incohérence de charte ne se lit
 
 ---
 
-# R40.5 — Un doigt doit pouvoir atteindre ce qu'il vise (D316, PR #___)
+# R40.5 — Un doigt doit pouvoir atteindre ce qu'il vise (D316, PR #671)
 
 ## Le besoin
 

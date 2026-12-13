@@ -3114,7 +3114,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > D105 et A207. *On ne choisit pas un nombre, on reprend celui que quelqu'un avait déjà jugé
 > acceptable.*
 >
-> **FAIT (PR #___)** — **53 boutons** reçoivent une cible, **42 fichiers**, trois écritures d'une même
+> **FAIT (PR #671)** — **53 boutons** reçoivent une cible, **42 fichiers**, trois écritures d'une même
 > valeur (`CIBLE_TACTILE`, `CIBLE_TACTILE_CENTREE`, `HAUTEUR_DE_CIBLE`) **importées** et non recopiées.
 > Mesuré avant/après sur onze écrans : **deux boutons grandissent (16 → 44 px), rien d'autre ne
 > bouge**, et **les boutons sous 24 px passent de 2 à 0**. Les 51 autres corrections vivent derrière
