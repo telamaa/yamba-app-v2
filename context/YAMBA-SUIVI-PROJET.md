@@ -1,6 +1,6 @@
 # YAMBA — SUIVI DE PROJET DE BOUT EN BOUT
 
-### État au 13 décembre 2026 · `dev` = merge de **#671** · **#672 ouverte, verte, en attente de fusion**
+### État au 13 décembre 2026 (soir) · `dev` = merge de **#672** (`58b369e2`) · **zéro PR ouverte**
 
 > **Ce bloc est en tête parce que celui du 28/11 était lu comme l'état courant.** Il ne mentait
 > pas — il porte sa date — mais un état vieux de quinze jours placé au-dessus de quinze jours
@@ -8,7 +8,8 @@
 > bas.* Le bloc du 28/11 est **laissé mot pour mot** en dessous, avec sa date.
 
 **CHIFFRES REMESURÉS LE 13/12/2026**, `nx run-many --target=test --all --skip-nx-cache`, sur
-`fix/r40-6-les-82-boutons` (= `dev` + #672) :
+`fix/r40-6-les-82-boutons` — **branche depuis FUSIONNÉE (#672), donc ces chiffres sont ceux de
+`dev`** :
 
 | projet | fiches | suites | écart / 10-12 (`CLAUDE.md`) |
 |---|---|---|---|
@@ -22,8 +23,10 @@
 | api-gateway | **76** | 4 | — |
 | **total** | **8 590** | **494** | **+830 fiches, +28 suites** |
 
-> **Sur `dev` seul, le total est 8 585** : #672 ajoute cinq fiches à `user-ui` et rien d'autre.
-> L'écart est **dérivable au lieu d'être supposé**, parce que le lot ne touche qu'un projet.
+> **Au moment de la mesure, `dev` en était à 8 585** : #672 ajoutait cinq fiches à `user-ui` et rien
+> d'autre, donc l'écart était **dérivable au lieu d'être supposé**. La PR a été fusionnée dans la
+> foulée (`58b369e2`), **vérifiée par le contenu et non par l'étiquette** : le total de `dev` est
+> donc bien **8 590**.
 >
 > **Et les cinq services qui ne bougent pas disent le sujet de la quinzaine mieux qu'une phrase** :
 > trip, deal, message, notification et la passerelle sont à **zéro fiche près** depuis le 10/12.
@@ -34,13 +37,13 @@
 > **830**. Elle se **remesure**, elle ne se recopie pas (D225) — et elle porte sa date, ce qui est
 > exactement ce qui rend l'écart visible au lieu de silencieux.
 
-**OÙ EN EST LE PRODUIT** : `dev` porte **D248 → D316 + A228**. La dernière quinzaine n'a pas ajouté
+**OÙ EN EST LE PRODUIT** : `dev` porte **D248 → D317 + A228**. La dernière quinzaine n'a pas ajouté
 de fonction au produit — elle a fermé **la parité site → mobile** (audit R32, clos), **la recette du
 site** (deux défauts trouvés et revus le jour même) et surtout **la campagne lisibilité** : plancher
 de texte, contraste, échelle des tailles, cible tactile. Voir la section du 11–13/12 en bas de ce
 fichier.
 
-**CE QUI ATTEND UNE MAIN HUMAINE** : la fusion de **#672** ; la **recette mobile** (vingt-quatre
+**CE QUI ATTEND UNE MAIN HUMAINE** : la **recette mobile** (vingt-quatre
 points, dont R31 qui demande VoiceOver et R27 qui ne se voit qu'au démarrage à froid) ; et
 **R24.3 / R24.4** (créer et utiliser une clé d'accès), qui demandent un module natif WebAuthn, un
 build de développement et un domaine.
@@ -1603,7 +1606,7 @@ actif devant un refus connu d'avance) et **R30.6**.
 | #669 | **D314** | **deux des trois anomalies de l'échelle étaient mes noms**, pas le code |
 | #670 | **D315** | le second demi-pixel, et **la mesure a réfuté l'énoncé de ma propre dette** |
 | #671 | **D316** | la **cible d'un doigt** (WCAG 2.5.8), et **douze corrections d'instrument** |
-| **#672** | **D317** | **un bouton n'a que deux hauteurs** — 44 px action, 36 px commande compacte *(ouverte, verte)* |
+| #672 | **D317** | **un bouton n'a que deux hauteurs** — 44 px action, 36 px commande compacte |
 
 ### La campagne lisibilité — vingt lots, quatre dettes, et une seule méthode
 

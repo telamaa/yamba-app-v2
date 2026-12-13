@@ -3167,7 +3167,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > d'icône (`h-9 w-9`, **72 emplois**). Et `HAUTEURS_DE_BOUTON` est **dérivé** des deux constantes et
 > non écrit `[36, 44]` — *une valeur dérivée ne peut pas dériver* (D110).
 >
-> **FAIT (PR #672)** — **60 fichiers de composants**, 40 `min-h` et 25 carrés normalisés. Mesuré par
+> **FAIT — PR #672 FUSIONNÉE le 13/12** (`58b369e2`) — **60 fichiers de composants**, 40 `min-h` et 25 carrés normalisés. Mesuré par
 > aller-retour de la rustine du lot, 13 écrans à 390 px :
 >
 > | | avant | après |
@@ -3208,7 +3208,7 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 >
 > | iOS | Android | Web | Backend | PR | Tests | Reste à faire |
 > |---|---|---|---|---|---|---|
-> | ➖ | ➖ | ✅ | ➖ | #672 | `cible-tactile.spec.ts` ⑤, 5 fiches (19 au fichier) · user-ui 1 434 → **1 439** / 87 suites | **recette non jouée** — les deux hauteurs n'ont jamais été VUES à l'écran ; voir « 🔵 LIVRÉ MAIS JAMAIS VU » |
+> | ➖ | ➖ | ✅ | ➖ | **#672 FUSIONNÉE** le 13/12 (`58b369e2`, vérifiée par le CONTENU sur `dev`) | `cible-tactile.spec.ts` ⑤, 5 fiches (19 au fichier) · user-ui 1 434 → **1 439** / 87 suites · CI **21/21 requis verts, confrontés par nom** | **recette non jouée** — les deux hauteurs n'ont jamais été VUES à l'écran ; voir « 🔵 LIVRÉ MAIS JAMAIS VU » |
 
 - R40.3 ➖ **CE QUE LA NOMINATION REND VISIBLE — à arbitrer. TRAITÉ CI-DESSUS, et deux des trois
   anomalies n'en étaient pas.** ~~`corps` (13) et `corpsAppuye` (13,5) sont à un **demi-pixel** l'un
