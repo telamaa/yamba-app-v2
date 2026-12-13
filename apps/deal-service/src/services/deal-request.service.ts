@@ -43,6 +43,7 @@ import {
 } from "@packages/api-contracts";
 import {
   BookingRequestError,
+  checkProtectionOfferte, // R41.11 / D321
   fenceShipperAccount,
   assertQuoteMatches,
   buildBookingSnapshots,
@@ -168,6 +169,9 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
         declaredValueCents: input.declaredValueCents ?? 0,
         weightKg: input.product === "PARCEL" ? input.weightKg ?? null : null,
       });
+      // R41.11 / D321 — AVANT le devis et AVANT l'empreinte : refuser après avoir
+      // pré-autorisé une carte, c'est faire payer un refus.
+      checkProtectionOfferte(input.protection);
       const quote = quoteOr400(trip, input, pricingParamsFromSettings(await settings.get())); // D62
       assertQuoteMatches(quote, input.expectedTotalCents);
       checkCapacity(trip, kgToReserve(quote)); // refus précoce, avant de poser une empreinte
@@ -206,6 +210,7 @@ export function makeDealRequestService(provider: PaymentProvider, clock: () => D
       checkTripBookable(trip, user.id, now);
       await refuserSiBloques(user.id, trip.userId); // D244 / BLO-02
       await trust.assertWithinCaps(user.id, { declaredValueCents: input.declaredValueCents, weightKg: input.product === "PARCEL" ? input.weightKg ?? null : null }); // D71 — plafonds CNF-06 (valeur déclarée comprise)
+      checkProtectionOfferte(input.protection); // R41.11 / D321 — la SECONDE porte
       const settingsNow = await settings.get();
       const quote = quoteOr400(trip, input, pricingParamsFromSettings(settingsNow)); // D62
       // A172 — les conditions d'annulation lues au MÊME instant que le prix, figées avec lui dans la réservation.

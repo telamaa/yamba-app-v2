@@ -124,9 +124,6 @@ export default function StepParcel({
   const locale = useLocale();
   const [showProhibited, setShowProhibited] = useState(false);
   const [showRefused, setShowRefused] = useState(false);
-  // Le lien « Voir les conditions » n'écrivait que dans la console : une promesse
-  // d'interface qui ne menait nulle part (même défaut que les objets interdits).
-  const [showIpid, setShowIpid] = useState(false);
 
   const photoTagContent = t("step1.photos.tagContent");
   const photoTagPackaged = t("step1.photos.tagPackaged");
@@ -180,7 +177,21 @@ export default function StepParcel({
     [setDraftAction]
   );
 
-  const photosRequired = draft.insurance === "EXTENDED_500";
+  /**
+   * **R41.11 — CONSÉQUENCE NOMMÉE, PAS DÉCISION.** Les photos n'étaient
+   * obligatoires **que** sous la garantie payante (D22). Celle-ci retirée, elles
+   * redeviennent facultatives — ce qu'elles sont déjà pour toute réservation
+   * d'aujourd'hui, qui est en protection de base.
+   *
+   * ⚠️ **Signalé plutôt que tranché** : les photos sont ce qu'un médiateur
+   * regarde. Les rendre obligatoires POUR TOUS serait une décision de produit,
+   * pas la conséquence de ce lot. Inscrite au backlog.
+   *
+   * Il n'y a donc **plus de variable du tout** : un `photosRequired = false`
+   * avec sa branche de rendu serait du style mort qui a l'air d'une règle —
+   * c'est le défaut que D100 a trouvé dans `SearchFiltersSidebar`
+   * (`const disabled = false` et ses quatre branches inatteignables).
+   */
   const perKg = isPerKgTrip(trip);
 
   const categoryOptions = trip.acceptedCategories.map((cat) => ({
@@ -238,12 +249,9 @@ export default function StepParcel({
     }
   }, [perKg, draft.product, draft.weightKg, draft.family, draft.insurance, trip.familyStances, trip.pricePerKgCents, pricingParams]);
 
-  // « +6 € » et « 500 € » étaient écrits en dur dans les traductions : un admin
-  // qui change le paramètre (D62) faisait mentir la page. Ils viennent du moteur.
-  const guaranteeCap = formatMoney(pricingParams.protectionExtendedCapCents / 100, intlTagFor(locale));
-  const guaranteePremium = t("insurance.extended.price", {
-    amount: formatMoney(pricingParams.protectionExtendedPremiumCents / 100, intlTagFor(locale)),
-  });
+  // R41.11 — `guaranteeCap` et `guaranteePremium` sont partis avec le palier
+  // payant. Ils lisaient les paramètres de la plateforme pour qu'un admin ne
+  // fasse pas mentir la page ; il n'y a plus de page à faire mentir.
 
   const sizeIsFlat =
     sizeDeltaCents !== null &&
@@ -788,34 +796,30 @@ export default function StepParcel({
     <>
       <SectionTitle>{t("insurance.title")}</SectionTitle>
       <InsuranceOption
-        selected={draft.insurance === "BASIC"}
+        selected
         onSelectAction={() => setDraftAction((prev) => ({ ...prev, insurance: "BASIC" }))}
         title={t("insurance.basic.title")}
         price={t("insurance.basic.price")}
         priceVariant="free"
         description={t("insurance.basic.description")}
       />
-      <InsuranceOption
-        selected={draft.insurance === "EXTENDED_500"}
-        onSelectAction={() => setDraftAction((prev) => ({ ...prev, insurance: "EXTENDED_500" }))}
-        title={t("insurance.extended.title", { cap: guaranteeCap })}
-        price={guaranteePremium}
-        description={t("insurance.extended.description", { cap: guaranteeCap })}
-        extraLink={{
-          label: t("insurance.extended.ipidLink"),
-          onClickAction: () => setShowIpid((v) => !v),
-        }}
-      />
-      {/* GAR-05 — « les exclusions sont présentées à l'Expéditeur AVANT le choix
-          du niveau de protection » : un lien à cliquer ne présente rien. Choisir
-          la Garantie les ouvre d'office (la saisie douanière d'un colis non
-          conforme en fait partie), et le lien reste pour qui veut les lire sans
-          avoir choisi. */}
-      {(showIpid || draft.insurance === "EXTENDED_500") && (
-        <p className="-mt-2 mb-5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          {t("insurance.extended.ipidText")}
-        </p>
-      )}
+      {/* R41.11 / D321 — LE PALIER PAYANT EST RETIRÉ, ET SON DÉPLIANT D'EXCLUSIONS
+          AVEC LUI. Il vendait 500 € de couverture pour 6 € sans aucun mécanisme
+          de versement (mesuré par R41.10 : le plafond n'avait que des
+          consommateurs d'AFFICHAGE), et le § 6.1 des CGU exclut la
+          responsabilité pour « perte, vol ou détérioration » — *Yamba excluait
+          par contrat ce qu'elle vendait par ailleurs.*
+
+          Garder la liste des exclusions ferait croire qu'il reste une couverture
+          dont ce serait le périmètre : il n'y a plus rien à exclure.
+
+          ⚠️ Et PAS de palier grisé « bientôt » : dans un tunnel de paiement,
+          « bientôt » pose la question qu'il veut éviter — « donc je suis couvert
+          de quoi, là, maintenant ? » — et la réponse honnête est moins bonne que
+          le silence (D100, R41.1).
+
+          Le jour où un assureur est contractualisé, le palier revient AVEC SON
+          NOM : c'est le plan de GAR-02, et le schéma est prêt (GAR-03). */}
     </>
   );
 
@@ -840,7 +844,6 @@ export default function StepParcel({
       label={t("step1.photos.label")}
       hint={t("step1.photos.hint", { max: MAX_PHOTOS })}
       error={errors.photos}
-      badge={photosRequired ? <RequiredBadge label={t("step1.photos.requiredBadge")} /> : undefined}
     >
       <PhotoGrid
         photos={draft.photos}

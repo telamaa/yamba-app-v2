@@ -1,19 +1,26 @@
 /**
  * booking/protection.tsx — LA VALEUR ET LA PROTECTION (étape ②, A217).
  * =====================================================================
- * L'ordre de cet écran EST la décision d'A217 : la valeur d'abord, la
- * protection ensuite. La valeur déclarée fixe le plafond d'indemnisation que
- * la garantie utilise — poser le choix à +6 € avant le montant qu'il couvre,
- * c'est le faire prendre à l'aveugle.
+ * **R41.11 / D321 — YAMBA N'ASSURE RIEN, ET CET ÉCRAN NE LE DIT PLUS.** Le
+ * palier payant « Garantie Yamba 500 € — +6 € » est RETIRÉ : il vendait une
+ * couverture sans aucun mécanisme pour la verser, et le § 6.1 des CGU excluait
+ * déjà la responsabilité pour « perte, vol ou détérioration ».
  *
- * GAR-04 — la prime et la commission ne se mélangent JAMAIS : la ligne de
- * garantie vit à part dans le total, et rien ici ne parle de « frais ».
- * GAR-05 — les exclusions sont PRÉSENTÉES avant le choix : choisir la Garantie
- * les ouvre d'office. Un lien à cliquer ne présente rien.
- * ANO-WEB-33 — le mot « assurance » ne s'affiche nulle part : c'est une garantie.
+ * Ce qui reste est la protection du PAIEMENT — séquestre à capture manuelle
+ * (D31) et médiation —, qui est vraie et implémentée. Et **ce n'est pas une
+ * assurance** : aucun régime, aucun agrément, aucune promesse sur la valeur du
+ * contenu. ANO-WEB-33 tient donc toujours, et pour une raison plus forte.
  *
- * Le plafond et la prime viennent du MOTEUR (paramètres D62), jamais des
- * traductions : un administrateur qui change un curseur faisait mentir la page.
+ * ── L'ORDRE DE L'ÉCRAN NE BOUGE PAS, MAIS SA RAISON CHANGE ─────────────────
+ * A217 posait la valeur AVANT la protection parce que la valeur fixait le
+ * plafond d'indemnisation. Ce motif a disparu avec le palier ; l'ordre garde
+ * les autres (on déclare ce qu'on envoie, puis on lit comment on est protégé),
+ * donc il reste — *mais on ne laisse pas un commentaire justifier une
+ * disposition par une raison morte.*
+ *
+ * **La valeur déclarée reste exigée** : elle alimente les plafonds de confiance
+ * (D71) et c'est ce qu'un médiateur regarde. GAR-04 reste vrai aussi — la prime
+ * et la commission ne se mélangent jamais —, simplement la prime vaut zéro.
  */
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -104,9 +111,9 @@ export default function BookingProtectionScreen() {
   }
 
   const quote = quoteDraft(draft, trip, params);
-  const cap = formatPrice(params.protectionExtendedCapCents, trip.currencyCode, locale);
-  const premium = formatPrice(params.protectionExtendedPremiumCents, trip.currencyCode, locale);
-  const extendedChosen = draft.protection === 'EXTENDED_500';
+  // R41.11 / D321 — `cap` et `premium` sont partis avec le palier payant. Ils
+  // lisaient les paramètres de la plateforme pour qu'un admin ne fasse pas
+  // mentir l'écran ; il n'y a plus d'écran à faire mentir.
 
   return (
     <BookingStepFrame
@@ -164,29 +171,23 @@ export default function BookingProtectionScreen() {
           description={t('protection.basic.description')}
           price={t('protection.basic.price')}
         />
-        <View style={[styles.hairline, { backgroundColor: theme.backgroundElement }]} />
-        <TierRow
-          tier="EXTENDED_500"
-          title={t('protection.extended.title', { cap })}
-          description={t('protection.extended.description', { cap })}
-          price={t('protection.extended.price', { amount: premium })}
-        />
-        {/* GAR-05 — choisir la Garantie OUVRE les exclusions. Un lien à cliquer
-            ne « présente » rien : ce qui n'est pas couvert doit se lire AVANT
-            que le choix soit acquis. */}
-        {extendedChosen ? (
-          <>
-            <View style={[styles.hairline, { backgroundColor: theme.backgroundElement }]} />
-            <View style={styles.exclusions}>
-              <ThemedText type="smallBold" themeColor="textSecondary">
-                {t('protection.extended.exclusionsTitle')}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('protection.extended.exclusionsText')}
-              </ThemedText>
-            </View>
-          </>
-        ) : null}
+        {/* R41.11 / D321 — LE PALIER PAYANT EST RETIRÉ, ET SON DÉPLIANT
+            D'EXCLUSIONS AVEC LUI. Il vendait 500 € de couverture pour 6 € sans
+            aucun mécanisme de versement (R41.10 : le plafond n'avait que des
+            consommateurs d'AFFICHAGE), et le § 6.1 des CGU exclut la
+            responsabilité pour « perte, vol ou détérioration » — *Yamba
+            excluait par contrat ce qu'elle vendait par ailleurs.*
+
+            Garder la liste des exclusions ferait croire qu'il reste une
+            couverture dont ce serait le périmètre : il n'y a plus rien à
+            exclure.
+
+            Et PAS de palier grisé « bientôt » : dans un tunnel de paiement,
+            « bientôt » pose la question qu'il veut éviter — « donc je suis
+            couvert de quoi, là, maintenant ? » (D100, R41.1).
+
+            Le jour où un assureur est contractualisé, le palier revient AVEC
+            SON NOM : c'est le plan de GAR-02, le schéma est prêt (GAR-03). */}
       </View>
     </BookingStepFrame>
   );
@@ -239,5 +240,4 @@ const styles = StyleSheet.create({
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  exclusions: { paddingVertical: Spacing.four, gap: Spacing.one },
 });

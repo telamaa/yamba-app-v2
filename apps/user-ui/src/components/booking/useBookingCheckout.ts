@@ -62,6 +62,10 @@ const KNOWN_CODES = new Set([
   "BLOCKED", // D244 / BLO-02 — refus neutre, il ne nomme personne
   "UNAUTHENTICATED",
   "QUOTE_UNAVAILABLE",
+  // R41.11 / D321 — le palier payant de garantie n'est plus souscriptible.
+  // Un brouillon ouvert avant le retrait peut encore le demander : le refus
+  // doit se LIRE, pas retomber sur GENERIC.
+  "PROTECTION_TIER_NOT_OFFERED",
 ]);
 
 export function useBookingCheckout(args: { draft: Draft; trip: TripContext; step: Step; clear: () => void }) {

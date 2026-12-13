@@ -33,6 +33,7 @@ import type {
   CreateBookingRequest,
   ParcelFamily,
 } from "@packages/api-contracts";
+import { PROTECTION_TIERS_SOUSCRIPTIBLES, protectionSouscriptible } from "@packages/api-contracts"; // R41.11
 import { effectiveAccountStatus, type SanctionState } from "@packages/middleware/account-status";
 import type { PaymentAuthorizationStatus } from "@packages/payments";
 
@@ -191,6 +192,32 @@ export function capacityReservationWhere(trip: TripForBooking, kg: number) {
     status: "PUBLISHED" as const,
     reservedKg: { lte: trip.capacityKg - kg },
   };
+}
+
+/**
+ * **R41.11 / D321 — LE PALIER PAYANT DE GARANTIE N'EST PLUS SOUSCRIPTIBLE.**
+ *
+ * `EXTENDED_500` reste au contrat et au schéma — le snapshot d'une réservation
+ * est **immuable** (PRC-08), donc les réservations passées doivent se relire, et
+ * GAR-03 veut que la bascule vers une vraie assurance soit « un changement de
+ * `provider`, pas de schéma ». *On retire l'OFFRE, jamais le type.*
+ *
+ * **ET C'EST ICI QUE ÇA SE REFUSE, PAS SEULEMENT À L'ÉCRAN.** Les deux fronts
+ * ont cessé d'afficher l'option ; cela n'empêche personne de la DEMANDER par
+ * l'API. *Toute limite est appliquée côté serveur, le front n'est qu'indicatif*
+ * — règle non négociable du dépôt.
+ *
+ * Appelée aux **deux** portes : avant de poser une empreinte, et avant de créer
+ * la réservation. La première est celle qui compte — *refuser après avoir
+ * pré-autorisé une carte, c'est faire payer un refus.*
+ */
+export function checkProtectionOfferte(tier: string | null | undefined): void {
+  if (protectionSouscriptible(tier)) return;
+  throw new BookingRequestError(
+    "PROTECTION_TIER_NOT_OFFERED",
+    "This protection tier is no longer offered.",
+    { tier: tier ?? null, offered: [...PROTECTION_TIERS_SOUSCRIPTIBLES] }
+  );
 }
 
 /** Vérification en mémoire (la garantie atomique est l'updateMany conditionnel de la transaction). */

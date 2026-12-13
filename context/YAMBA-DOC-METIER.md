@@ -21108,3 +21108,51 @@ Aucun prix, aucune capacité, aucune commission. **Zéro ligne serveur** : la r�
 | 5 | le même, quand le colis **ne tient plus** | la phrase d'action s'ajoute (réduire le poids, ou autre trajet) |
 | 6 | un refus qui **restitue** des kilos | aucun message : une hausse n'est pas une baisse |
 | 7 | envoyer malgré tout au-delà de la place | refus **serveur**, atomique, inchangé |
+
+---
+
+# R41.11 — Yamba n'assure rien, et ne l'annonce plus (D321, PR à venir)
+
+## Le besoin
+
+Ta demande, le 13/12/2026 : *« à long terme l'idée c'est d'intégrer un service assurance, contracter donc une assurance, mais pour l'instant je n'ai pas encore assez de moyens. Je ne peux pas non plus prendre le risque de laisser Yamba assurer quoi que ce soit. »*
+
+Première proposition : garder l'option avec la mention « bientôt ». **Challengée, et ton arbitrage rendu : RETIRER, pas griser.**
+
+## Ce que le produit promettait sans pouvoir le tenir
+
+| ce que l'Expéditeur lisait | ce que le produit savait faire |
+|---|---|
+| « Garantie Yamba 500 € » pour **+6 €** | **rien** : aucun chemin de résolution n'appliquait ce plafond |
+| « Valeur du contenu : fixe le plafond de l'indemnisation » | il n'y a **aucune** indemnisation |
+| « Protection de base, incluse » | ✅ vrai : séquestre + médiation |
+
+Et le § 6.1 des CGU excluait déjà la responsabilité pour « perte, vol ou détérioration » : *Yamba excluait par contrat ce qu'elle vendait par ailleurs.*
+
+## Les règles
+
+- **RG-GAR-10 — Aucun niveau de protection payant n'est proposé.** Jusqu'à contractualisation d'un assureur, Yamba **ne couvre pas la valeur du contenu et ne l'annonce nulle part**. *(GAR-01 révisée, D321)*
+- **RG-GAR-11 — Ce qui est offert est la protection du PAIEMENT.** L'argent n'est versé au Voyageur qu'**après la remise confirmée** ; si le colis n'arrive pas, un litige peut rembourser l'Expéditeur **jusqu'au montant payé**. *Et ce n'est pas une assurance* : aucun régime, aucun agrément, aucune promesse sur la valeur du contenu.
+- **RG-GAR-12 — Le niveau retiré reste lisible, jamais souscriptible.** Une réservation passée qui porte l'ancien palier se relit telle quelle (PRC-08) ; une **nouvelle** réservation ne peut plus le demander, et le serveur le refuse — y compris par l'API, y compris depuis un brouillon ouvert avant le retrait.
+- **RG-GAR-13 — Le refus se lit.** Il porte un code que les deux fronts traduisent, et la phrase dit **la suite** plutôt que le problème : « Ta réservation passe en protection de base, incluse. »
+- **RG-GAR-14 — Aucune mention « bientôt ».** Une protection future ne s'annonce pas dans un tunnel de paiement. *Une chose qui n'existe pas encore n'est pas une option.*
+- **RG-GAR-15 — La valeur du contenu reste demandée**, pour les plafonds de compte (D71) et pour la médiation. **Seule sa phrase change** : elle ne fixe plus aucun plafond d'indemnisation.
+- **RG-GAR-16 — Les photos du colis sont facultatives.** Elles ne l'étaient que sous la garantie payante. *(Les rendre obligatoires pour tous reste une décision ouverte, inscrite au backlog.)*
+
+## Ce qui ne change pas
+
+Le prix du transport, la commission, la capacité, l'annulation, le séquestre, la médiation, le code de remise. La prime existe toujours comme **ligne comptable distincte** de la commission (GAR-04) — elle vaut simplement **zéro**.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | ouvrir le tunnel sur iOS, Android et le site | **un seul niveau** de protection, « incluse », sans prix barré ni mention « bientôt » |
+| 2 | chercher le mot « 500 € », « +6 € », « exclusions » dans les trois écrans | **introuvables** |
+| 3 | lire la ligne sous « Valeur du contenu » | elle parle de **litige et de plafonds**, jamais d'indemnisation |
+| 4 | envoyer par l'API une réservation avec `protection: "EXTENDED_500"` | **refus serveur**, code `PROTECTION_TIER_NOT_OFFERED`, **avant** toute empreinte de carte |
+| 5 | le même appel sans champ `protection` | **accepté**, en protection de base |
+| 6 | rouvrir un brouillon enregistré **avant** le retrait, qui porte l'ancien palier | aucune photo exigée · l'envoi est refusé avec une phrase **lisible**, pas un message générique |
+| 7 | ouvrir une réservation **passée** qui porte l'ancien palier (fiche d'envoi, back-office) | elle s'affiche **telle quelle** — le snapshot est immuable |
+| 8 | réserver sans aucune photo | **passe** |
+| 9 | le total payé | inchangé **moins** la prime : plus aucun 6 € |

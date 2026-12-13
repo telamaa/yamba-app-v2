@@ -35,6 +35,39 @@ export const ProtectionTierSchema = z
   .enum(["BASIC", "EXTENDED_500"])
   .meta({ id: "ProtectionTier", description: "GAR-02 — Yamba Guarantee tier (D22)" });
 
+/**
+ * **LES NIVEAUX QU'UNE NOUVELLE RÉSERVATION PEUT SOUSCRIRE — R41.11, D321.**
+ *
+ * `EXTENDED_500` reste dans l'énumération et **n'en sortira pas** : le snapshot
+ * d'une réservation est **immuable** (PRC-08), donc toute réservation passée qui
+ * le porte doit continuer à se relire, et **GAR-03 veut précisément que la
+ * bascule vers une vraie assurance soit « un changement de `provider` et de
+ * contenu, pas de schéma »**. *On retire l'OFFRE, jamais le type.*
+ *
+ * ── POURQUOI L'OFFRE EST RETIRÉE ────────────────────────────────────────────
+ * Le palier payant vendait **500 € de couverture pour 6 €** sans aucun
+ * mécanisme de versement : R41.10 a mesuré que `protectionExtendedCapCents`
+ * n'avait que des consommateurs d'**AFFICHAGE** et qu'aucun chemin de
+ * résolution de litige ne l'appliquait. Et le § 6.1 des CGU exclut la
+ * responsabilité pour « perte, vol ou détérioration » — *Yamba excluait par
+ * contrat ce qu'elle vendait par ailleurs.*
+ *
+ * **Jusqu'à contractualisation d'un assureur, Yamba ne couvre pas la valeur du
+ * contenu** (GAR-01 révisée). Ce qui est offert est la protection du
+ * **PAIEMENT** : séquestre à capture manuelle (D31) et médiation.
+ *
+ * ── ET C'EST LE SERVEUR QUI REFUSE, PAS SEULEMENT L'ÉCRAN ───────────────────
+ * Règle non négociable du dépôt : *toute limite est appliquée côté serveur, le
+ * front n'est qu'indicatif.* Deux fronts qui cessent d'afficher une option ne
+ * l'empêchent pas d'être demandée par un client d'API.
+ */
+export const PROTECTION_TIERS_SOUSCRIPTIBLES = ["BASIC"] as const;
+
+/** Une nouvelle réservation peut-elle souscrire ce niveau ? */
+export function protectionSouscriptible(tier: string | null | undefined): boolean {
+  return (PROTECTION_TIERS_SOUSCRIPTIBLES as readonly string[]).includes(tier ?? "BASIC");
+}
+
 /** La partie « colis » qui détermine le prix (commune aux deux appels). */
 export const BookingQuoteInputSchema = z
   .object({
@@ -143,6 +176,10 @@ export const BOOKING_REQUEST_ERROR_CODES = [
   "QUOTE_DIVERGENCE",
   "CAPACITY_EXCEEDED",
   "FAMILY_REFUSED",
+  // R41.11 / D321 — le palier payant de garantie n'est plus souscriptible.
+  // Le code atteint le client (details.type = "booking") pour qu'il TRADUISE au
+  // lieu d'afficher un identifiant technique (D83).
+  "PROTECTION_TIER_NOT_OFFERED",
   "TRIP_NOT_BOOKABLE",
   "OWN_TRIP",
   "PAYMENT_NOT_AUTHORIZED",

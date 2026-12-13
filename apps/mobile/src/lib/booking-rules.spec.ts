@@ -12,6 +12,9 @@
  * serveur (D34) : aucune formule n'est réécrite dans l'app, et ces fiches le
  * prouvent en comparant au moteur, pas à des nombres copiés à la main.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { PRICING_PARAMS, quoteShipperPrice } from '@packages/pricing';
 
 import {
@@ -359,8 +362,8 @@ describe('validateValueStep — sans valeur déclarée, la garantie n’a rien �
   });
 });
 
-describe('validateContentStep — la photo n’est exigée que SOUS garantie', () => {
-  it('une description de cinq caractères suffit en protection de base', () => {
+describe('validateContentStep — R41.11 : plus AUCUNE photo n’est exigée', () => {
+  it('une description de cinq caractères suffit', () => {
     expect(validateContentStep(aDraft({ description: 'Pulls' }))).toEqual({});
   });
 
@@ -373,31 +376,37 @@ describe('validateContentStep — la photo n’est exigée que SOUS garantie', (
     );
   });
 
-  it('la Garantie SANS photo bloque — c’est la raison pour laquelle la protection se choisit avant', () => {
-    expect(validateContentStep(aDraft({ protection: 'EXTENDED_500' })).photos).toBe(
-      'PHOTOS_REQUIRED_WITH_GUARANTEE'
-    );
+  it('sans photo, la validation passe — la seule règle restante porte sur la description', () => {
+    expect(validateContentStep(aDraft({ photos: [] }))).toEqual({});
   });
 
-  it('la Garantie AVEC une photo passe', () => {
-    const draft = aDraft({
-      protection: 'EXTENDED_500',
-      photos: [
-        {
-          id: 'file:///tmp/colis.jpg',
-          uri: 'file:///tmp/colis.jpg',
-          context: 'DECLARED_CONTENT',
-          mimeType: 'image/jpeg',
-          fileName: 'colis.jpg',
-          sizeBytes: 120_000,
-        },
-      ],
-    });
-    expect(validateContentStep(draft)).toEqual({});
+  /**
+   * **LE CAS QUI COMPTE, ET IL N’EST PAS THÉORIQUE.** Le brouillon est
+   * PERSISTÉ : un Expéditeur qui avait choisi la Garantie avant son retrait
+   * garde `protection: 'EXTENDED_500'` dans son brouillon et le rouvre après la
+   * mise à jour. S’il restait la moindre règle lisant ce niveau, il se
+   * retrouverait bloqué par une exigence née d’une option qui n’existe plus —
+   * *une option retirée ne doit pas laisser ses conséquences derrière elle.*
+   */
+  it('même un brouillon qui porte ENCORE l’ancien palier n’exige aucune photo', () => {
+    expect(validateContentStep(aDraft({ protection: 'EXTENDED_500', photos: [] }))).toEqual({});
   });
 
-  it('la protection de base n’exige aucune photo', () => {
-    expect(validateContentStep(aDraft({ protection: 'BASIC', photos: [] })).photos).toBeUndefined();
+  /**
+   * La règle ne doit plus LIRE le niveau de protection du tout. Un test de
+   * sortie ne le dirait pas : il resterait vert avec une branche morte. On lit
+   * donc la source — même doctrine que les fiches de parité, qui comparent les
+   * règles et non les résultats.
+   */
+  it('la règle ne mentionne plus aucun niveau de protection', () => {
+    const source = readFileSync(join(__dirname, 'booking-rules.ts'), 'utf8');
+    const debut = source.indexOf('export function validateContentStep');
+    const suite = source.indexOf('export function', debut + 10);
+    expect(debut).toBeGreaterThan(-1);
+    const corps = source.slice(debut, suite > debut ? suite : source.length);
+    expect(corps).toContain('DESCRIPTION_TOO_SHORT');
+    expect(corps).not.toMatch(/EXTENDED_500/);
+    expect(corps).not.toMatch(/PHOTOS_REQUIRED/);
   });
 });
 

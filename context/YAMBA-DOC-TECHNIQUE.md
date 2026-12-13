@@ -51314,3 +51314,98 @@ Huit, tout restauré — **et le huitième est VERT**.
 | lignes serveur | — | **0** |
 
 Tests **8/8 projets**, typecheck **11/11**, i18n miroir parfait, build des deux fronts.
+
+---
+
+# R41.11 — Le palier payant de garantie est retiré (D321, PR à venir)
+
+## Ce qui était affiché, et ce qui était vrai
+
+| affiché dans le tunnel | vrai ? |
+|---|---|
+| « Protection de base — Inclus » · l'argent bloqué jusqu'à la livraison | ✅ **vrai et implémenté** — séquestre à capture manuelle (D31) + médiation |
+| « Garantie Yamba 500 € — +6 € » · perte, vol ou casse remboursés | ❌ **vendu et jamais payable** — R41.10 avait mesuré que `protectionExtendedCapCents` n'avait que **deux consommateurs, tous deux d'AFFICHAGE** |
+| « Valeur du contenu » · « fixe le plafond de l'indemnisation » | ❌ il n'y avait **aucune** indemnisation |
+
+Le produit **assurait déjà** : il encaissait 6 €, annonçait 500 €, et n'avait aucun mécanisme pour verser. Ce n'était pas un risque futur, c'était un risque en cours.
+
+## Pourquoi maintenant est le moment le moins cher
+
+Le snapshot d'une réservation est **immuable** (PRC-08) : **chaque réservation qui porte une prime porte une promesse pour toujours**. Rien n'est déployé, aucun Expéditeur réel n'a payé cette prime. *Cet ensemble est vide aujourd'hui ; il ne le sera plus dans six mois.*
+
+## On retire l'OFFRE, jamais le TYPE
+
+C'est la décision structurante du lot, et elle tient en une distinction.
+
+```ts
+// packages/libs/api-contracts/src/booking/booking-request.schema.ts
+export const ProtectionTierSchema = z.enum(["BASIC", "EXTENDED_500"]);   // INCHANGÉ
+export const PROTECTION_TIERS_SOUSCRIPTIBLES = ["BASIC"] as const;        // NOUVEAU
+export function protectionSouscriptible(tier: string | null | undefined): boolean {
+  return (PROTECTION_TIERS_SOUSCRIPTIBLES as readonly string[]).includes(tier ?? "BASIC");
+}
+```
+
+`EXTENDED_500` **ne sortira pas de l'énumération** : une réservation passée qui le porte doit continuer à se relire (PRC-08), et **GAR-03 veut précisément que la bascule vers une vraie assurance soit « un changement de `provider`, pas de schéma »**. *La liste des types et la liste des offres sont deux listes* — les confondre obligerait à une migration le jour où l'assureur signe, c'est-à-dire exactement le jour où l'on veut aller vite.
+
+Noter le `?? "BASIC"` : côté service, `protection: input.protection ?? "BASIC"`. **L'absence n'est donc pas un refus** — refuser sur l'absence casserait toute requête qui ne nomme pas son niveau, c'est-à-dire la majorité.
+
+## Et c'est le serveur qui refuse, pas seulement l'écran
+
+Deux fronts qui cessent d'afficher une option ne l'empêchent pas d'être **demandée par un client d'API**. Règle non négociable du dépôt : *toute limite est appliquée côté serveur, le front n'est qu'indicatif.*
+
+```ts
+// apps/deal-service/src/services/booking-request.ts
+export function checkProtectionOfferte(tier: string | null | undefined): void {
+  if (protectionSouscriptible(tier)) return;
+  throw new BookingRequestError(
+    "PROTECTION_TIER_NOT_OFFERED",
+    "This protection tier is no longer offered.",
+    { tier: tier ?? null, offered: [...PROTECTION_TIERS_SOUSCRIPTIBLES] }
+  );
+}
+```
+
+Appelé aux **deux portes** de `deal-request.service.ts` — à la création de l'empreinte et à la création de la réservation —, et **avant le devis** dans les deux cas. *Refuser après avoir pré-autorisé une carte, c'est faire payer un refus.* Une fiche lit la **source** pour compter les deux appels et vérifier leur ordre : un essai de sortie dirait que le refus marche, jamais **où** il se trouve.
+
+## Pas de palier grisé « bientôt »
+
+Première proposition envisagée : garder l'option avec la mention « bientôt ». Écartée, trois raisons par ordre de poids.
+
+1. **Dans un tunnel de paiement, « bientôt » pose la question qu'il veut éviter** — « donc je suis couvert de quoi, là, maintenant ? » — et *la réponse honnête est moins bonne que le silence*.
+2. **Annoncer une assurance, c'est encore parler d'assurance** : le risque du mot sans le bénéfice du produit.
+3. **Le dépôt avait déjà tranché ce motif deux fois** : D100 (« l'écran sans mensonge » : un contrôle qui ASSERTE ce que le produit ne fait pas) et R41.1 (*une chose qui n'existe pas encore n'est pas une option*).
+
+## Le balayage de D244 3B a rougi, et il avait raison
+
+Deux fiches sont passées au rouge sur un lot qui ne les visait pas : les deux fronts tiennent chacun une **liste blanche** `KNOWN_CODES` des refus qu'ils savent nommer, et retombent sur un message générique pour le reste. **Un code ajouté au contrat et absent des listes serait un refus illisible.**
+
+Le cas n'est pas théorique : **le brouillon est persisté**. Un Expéditeur qui avait choisi la Garantie avant la mise à jour rouvre son brouillon avec `protection: 'EXTENDED_500'` — le serveur refuse, et il faut que ce refus se **lise**. D'où `PROTECTION_TIER_NOT_OFFERED` dans les deux listes blanches et les **quatre** dictionnaires, avec une phrase qui dit la suite plutôt que le problème : *« Ta réservation passe en protection de base, incluse. »*
+
+## La conséquence est NOMMÉE, pas décidée
+
+Les photos n'étaient obligatoires **que** sous la garantie payante (D22). Le palier retiré, elles redeviennent facultatives — ce qu'elles sont déjà pour toute réservation d'aujourd'hui.
+
+**Les rendre obligatoires POUR TOUS serait une décision de produit** (les photos sont ce qu'un médiateur regarde), pas la conséquence de ce lot : inscrite au backlog plutôt que glissée dedans.
+
+Et le `photosRequired = false` qui subsistait côté site a été **supprimé**, pas laissé : `badge={photosRequired ? <RequiredBadge … /> : undefined}` est du style mort qui a l'air d'une règle — **le défaut exact que D100 avait trouvé dans `SearchFiltersSidebar`** (`const disabled = false` et ses quatre branches inatteignables).
+
+## Ce qui RESTE, et pourquoi
+
+Le champ « Valeur du contenu » **ne bouge pas** : il alimente les plafonds de confiance (D71, cap `DECLARED_VALUE`) et c'est ce qu'un médiateur regarde. **Seule sa phrase change** : elle ne « fixe » plus aucun plafond d'indemnisation.
+
+L'**ordre** de l'écran natif ne bouge pas non plus, mais sa **raison** change : A217 posait la valeur avant la protection parce que la valeur fixait le plafond. Ce motif a disparu ; l'ordre garde les autres. *On ne laisse pas un commentaire justifier une disposition par une raison morte* — l'en-tête de `protection.tsx` a donc été réécrit en même temps que le code.
+
+## Les fiches
+
+| fiche | ce qu'elle épingle |
+|---|---|
+| `booking-request.spec.ts` (+9) | BASIC passe · EXTENDED_500 **refusé** · l'absence vaut BASIC · un niveau inconnu refusé pareil · le refus porte `type: "booking"`, le code, le niveau et **ce qui EST offert** · `EXTENDED_500` reste valide au contrat · **les deux portes lues dans la source, et leur ordre avant le devis** |
+| `protection-retiree.spec.ts` (19, nouvelle) | le contrat · l'écran natif (aucun `EXTENDED_500`, aucun `exclusions`, plus aucune lecture des deux paramètres) · l'écran web (idem + `photosRequired` disparu) · **les quatre dictionnaires**, clés mortes comprises |
+| `booking-rules.spec.ts` (réécrite) | plus aucune photo exigée · **le brouillon PERSISTÉ qui porte encore l'ancien palier** · et la règle ne **mentionne** plus aucun niveau (lu dans la source : un essai de sortie resterait vert avec une branche morte) |
+
+**Ce que les fiches n'épinglent PAS, à dessein** : « il y a un seul palier pour toujours ». Le jour où un assureur signe, le palier revient avec son nom (GAR-02). Elles épinglent la **cohérence des trois sources** et le fait que **le type survit à l'offre** — *une fiche épingle ce qui survit à un changement d'avis* (D98).
+
+## Chiffres
+
+deal-service **842 → 845** · mobile **4 371 → 4 401** (dont 19 nouvelles et le bloc contenu réécrit) · i18n miroir parfait · typecheck **11/11** · `generate:openapi` **sans diff** (le code d'erreur est une constante TS, pas un schéma Zod).
