@@ -43,7 +43,7 @@ export default function ReportSuccess({
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t("report.success.ticketLabel")}
           </div>
-          <div className="mt-1 text-code font-black tabular-nums tracking-wide text-slate-900 dark:text-white">
+          <div className="mt-1 text-reference font-black tabular-nums tracking-wide text-slate-900 dark:text-white">
             {ticketNumber}
           </div>
         </div>
@@ -56,7 +56,7 @@ export default function ReportSuccess({
               className="mt-0.5 flex-shrink-0 text-slate-600 dark:text-slate-400"
               aria-hidden="true"
             />
-            <p className="text-aide leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">
               {t("report.success.frozenNote", { carrierFirstName })}
             </p>
           </div>
@@ -66,7 +66,7 @@ export default function ReportSuccess({
               className="mt-0.5 flex-shrink-0 text-slate-600 dark:text-slate-400"
               aria-hidden="true"
             />
-            <p className="text-aide leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-secondaire leading-relaxed text-slate-600 dark:text-slate-400">
               {t("report.success.emailNote")}
             </p>
           </div>

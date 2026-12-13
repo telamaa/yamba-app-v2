@@ -200,7 +200,7 @@ export default function TrackingSpotlight({
       <button
         type="button"
         onClick={() => handleConfirmEvent(next)}
-        className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 text-corpsAppuye font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
+        className="mt-3.5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-white px-4 text-corps font-bold text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/40"
       >
         <Check size={14} strokeWidth={3} aria-hidden="true" />
         {t(`spotlight.${next}.button`)}
@@ -210,7 +210,7 @@ export default function TrackingSpotlight({
           obligatoires pour atteindre l'écran du code. Le chemin direct reste toujours ouvert. */}
       <p
         className={`mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-slate-600 dark:text-slate-400 ${
-          compact ? "text-xs" : "text-aide"
+          compact ? "text-xs" : "text-secondaire"
         }`}
       >
         <span>{t("spotlight.deliverEarly", { recipientFirstName })}</span>

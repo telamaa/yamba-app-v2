@@ -134,7 +134,7 @@ export default function RatingStars({
             })}
           </div>
           <span
-            className="min-w-[76px] text-right text-aide font-semibold text-amber-700 dark:text-amber-400"
+            className="min-w-[76px] text-right text-secondaire font-semibold text-amber-700 dark:text-amber-400"
             aria-live="polite"
           >
             {label}

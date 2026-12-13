@@ -32,7 +32,7 @@ export default function DisputeInTransitLink({ booking, align = "left" }: Props)
         <button
           type="button"
           onClick={() => router.push("/bookings/" + booking.id + "/report")}
-          className="inline-flex items-center gap-1.5 text-aide font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+          className="inline-flex items-center gap-1.5 text-secondaire font-semibold text-slate-500 transition-colors hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
         >
           <AlertTriangle size={13} aria-hidden="true" />
           {t("senderTracking.reportNotDelivered")}

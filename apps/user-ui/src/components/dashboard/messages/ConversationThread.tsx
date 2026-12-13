@@ -243,7 +243,7 @@ export default function ConversationThread({
           onClick={() => reveal.mutate()}
           disabled={reveal.isPending || phone.revealed}
           title={phone.revealed ? (phone.phoneE164 ?? "") : phone.opensAt ? t("phone.opensAt", { time: `${dayLabel(phone.opensAt, locale)} ${timeLabel(phone.opensAt, locale)}` }) : ""}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-aide font-medium disabled:opacity-70 dark:border-slate-700"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-secondaire font-medium disabled:opacity-70 dark:border-slate-700"
         >
           <Phone size={13} />
           {phone.revealed ? phone.phoneE164 ?? t("phone.hidden") : t("phone.reveal")}
@@ -253,7 +253,7 @@ export default function ConversationThread({
       {/* ANO-WEB-85 (recette 5.25) : un refus de révélation (400 TOO_EARLY, contrepartie effacée) ne disait RIEN —
           le motif ne vivait que dans l'attribut `title` du bouton, et le bandeau n'apparaît qu'en arrivant par « Appeler ». */}
       {reveal.isError && !focusPhone && (
-        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-aide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100" role="status">
+        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-secondaire text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100" role="status">
           <Phone size={13} className="shrink-0" />
           <span>
             {phone.opensAt
@@ -264,7 +264,7 @@ export default function ConversationThread({
       )}
 
       {focusPhone && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-aide text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-secondaire text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
           <Phone size={13} className="shrink-0" />
           {phone.revealed && phone.phoneE164 ? (
             <>
@@ -293,7 +293,7 @@ export default function ConversationThread({
           prévenir, et c'est la même famille que le bouton muet (A209). */}
       {preavis !== null && (
         <div
-          className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 text-aide text-slate-600 dark:border-slate-800 dark:text-slate-300"
+          className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 text-secondaire text-slate-600 dark:border-slate-800 dark:text-slate-300"
           role="status"
         >
           <AlertTriangle size={13} className="shrink-0" />
@@ -329,7 +329,7 @@ export default function ConversationThread({
                   <div key={m.id}>
                   <div className={`group flex items-end gap-1 ${mine ? "justify-end" : "justify-start"}`}>
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-corpsAppuye ${
+                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-corps ${
                         mine ? "bg-mango text-slate-950" : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
                       }`}
                     >
@@ -430,7 +430,7 @@ export default function ConversationThread({
             </div>
           )}
           {error && (
-            <p className="mb-2 flex items-start gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-aide text-red-800 dark:bg-red-950/40 dark:text-red-200">
+            <p className="mb-2 flex items-start gap-1.5 rounded-lg bg-red-50 px-2.5 py-2 text-secondaire text-red-800 dark:bg-red-950/40 dark:text-red-200">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" />
               {error}
             </p>
@@ -454,7 +454,7 @@ export default function ConversationThread({
               }}
               rows={1}
               placeholder={t("placeholder")}
-              className="max-h-32 min-h-[38px] flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-corpsAppuye dark:border-slate-700 dark:bg-slate-900"
+              className="max-h-32 min-h-[38px] flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2 text-corps dark:border-slate-700 dark:bg-slate-900"
             />
             <button
               disabled={post.isPending || !body.trim()}
@@ -467,7 +467,7 @@ export default function ConversationThread({
           <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t("codeWarning")}</p>
         </div>
       ) : (
-        <div className="border-t border-slate-200 p-3 text-center text-aide text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <div className="border-t border-slate-200 p-3 text-center text-secondaire text-slate-500 dark:border-slate-800 dark:text-slate-400">
           {/* Une clé INCONNUE ferme quand même : `motifDeFermeture` rend
               « autre » plutôt que `null`, pour ne pas prétendre que c'est
               ouvert quand le serveur dit que non. */}

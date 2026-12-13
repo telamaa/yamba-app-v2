@@ -52,7 +52,7 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
     <section className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${compact ? "p-4" : "p-5"}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-corpsAppuye font-bold text-slate-900 dark:text-white">{t("photos.title")}</h3>
+          <h3 className="text-corps font-bold text-slate-900 dark:text-white">{t("photos.title")}</h3>
           <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400">
             {compact ? t("photos.subShort") : t("photos.sub")}
           </p>

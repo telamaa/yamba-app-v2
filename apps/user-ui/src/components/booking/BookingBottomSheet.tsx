@@ -135,7 +135,7 @@ export default function BookingBottomSheet({
             locale={locale}
           />
           {price.quote === null && price.quoteError && (
-            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-mention text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
+            <div className="mb-1 rounded-md bg-mango-tint px-2.5 py-1.5 text-badge text-amber-700 dark:bg-mango/10 dark:text-mango-on-dark">
               {t(`summary.quoteHint.${price.quoteError}`)}
             </div>
           )}

@@ -47,7 +47,7 @@ export default function UserHero({ user }: Props) {
             </h1>
 
             {isCarrier && user.tripper?.badges.isVerified && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-mention font-semibold text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-badge font-semibold text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300">
                 <ShieldCheck size={11} strokeWidth={2.5} />
                 {t("badges.verified")}
               </span>
@@ -57,7 +57,7 @@ export default function UserHero({ user }: Props) {
             {isCarrier && user.reputation?.carrier && (
               <span
                 title={t(`reputation.carrier.${user.reputation.carrier.level}.criteria`)}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-mention font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-badge font-semibold ${
                   user.reputation.carrier.level === "TOP"
                     ? "bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
                     : user.reputation.carrier.level === "CONFIRMED"
@@ -72,7 +72,7 @@ export default function UserHero({ user }: Props) {
             {!isCarrier && user.reputation?.shipper && user.reputation.shipper.level !== "NEW" && (
               <span
                 title={t(`reputation.shipper.${user.reputation.shipper.level}.criteria`)}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-mention font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-badge font-semibold ${
                   user.reputation.shipper.level === "TOP"
                     ? "bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
                     : "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300"

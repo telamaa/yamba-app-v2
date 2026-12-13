@@ -448,7 +448,7 @@ export const FamilyConditionRow = memo(function FamilyConditionRow({
           </span>
           {surcharged && (
             <span
-              className="flex-shrink-0 rounded-full bg-mango/10 px-2 py-0.5 text-mention font-bold text-slate-900 dark:text-mango-on-dark"
+              className="flex-shrink-0 rounded-full bg-mango/10 px-2 py-0.5 text-badge font-bold text-slate-900 dark:text-mango-on-dark"
             >
               +{condition.surchargePct} %
             </span>

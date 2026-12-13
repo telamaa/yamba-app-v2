@@ -175,7 +175,7 @@ export default function TrackingTimeline({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`font-semibold ${
-                      compact ? "text-corpsAppuye" : "text-sm"
+                      compact ? "text-corps" : "text-sm"
                     } ${
                       step.state === "upcoming"
                         ? "text-slate-500 dark:text-slate-400"

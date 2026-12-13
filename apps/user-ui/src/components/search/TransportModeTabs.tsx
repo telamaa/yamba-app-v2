@@ -89,7 +89,7 @@ export default function TransportModeTabs({
               <span>{tab.label}</span>
               <span
                 className={[
-                  "inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-mention font-bold tabular-nums",
+                  "inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full px-1.5 text-badge font-bold tabular-nums",
                   isActive
                     ? "bg-mango/20 text-mango-on-tint dark:bg-mango/25 dark:text-mango-on-dark"
                     : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",

@@ -101,7 +101,7 @@ export default function RatingMobile(props: RatingViewProps) {
           <button
             type="button"
             onClick={props.onBackAction}
-            className="inline-flex min-h-[46px] items-center justify-center rounded-xl px-4 text-aide font-semibold text-slate-500 dark:text-slate-400"
+            className="inline-flex min-h-[46px] items-center justify-center rounded-xl px-4 text-secondaire font-semibold text-slate-500 dark:text-slate-400"
           >
             {t("cta.later")}
           </button>

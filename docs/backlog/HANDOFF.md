@@ -6,9 +6,48 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (45)** — **tout est fusionné jusqu'à #667** (`037caf1e`,
-D248 → **D312** + **A228**). **UNE PR attend ta fusion** : **#668** (R40.2, **D313** — l'échelle
-descend du mockup, alors on la nomme : plus un seul littéral de taille dans le site).
+**Dernière mise à jour : 13/12/2026 (46)** — **tout est fusionné jusqu'à #668** (`38ad835a`,
+D248 → **D313** + **A228**). **UNE PR attend ta fusion** : **#669** (R40.3, **D314** — les trois
+anomalies de l'échelle, dont deux étaient mes noms).
+
+> **R40.3 : DEUX DES TROIS ANOMALIES ÉTAIENT MES NOMS, PAS LE CODE.** D313 en avait épinglé trois.
+> Le relevé d'usage en a dissous deux — et **la règle que j'avais enfreinte est écrite dans ce dépôt
+> depuis D185** : *« `mango600` aurait été un nuancier, c'est-à-dire une invitation à inventer
+> `mango650`. Les rôles, eux, se lisent dans les usages. »* J'avais écrit `codeMoyen`, `codeGrand`,
+> `codeTresGrand`, `codeEnorme`. *Une règle qu'on applique à un domaine et qu'on oublie dans le
+> domaine voisin n'est pas apprise.*
+>
+> | ce que D313 a cru voir | ce que l'usage dit |
+> |---|---|
+> | « cinq pas pour UN rôle » | **deux rôles** (le code qu'on se **rappelle**, replié dans un bloc qu'on déplie ; le code qu'on **montre**, avec un `aria-label` qui épelle les chiffres) **plus deux réemplois** (un n° de dossier, un **montant**) |
+> | « `aide` et `mention` se ressemblent » | `badge` = le texte **dans** une pastille (**34/34**), `secondaire` = la ligne d'aide (**3/140**) |
+> | « un demi-pixel » | **la seule vraie** — et tu l'as tranchée |
+>
+> **TON ARBITRAGE, RENDU : « 13 px — c'est le gras qui hiérarchise ».** Le titre de carte (13,5 px,
+> 49 emplois) rejoint le corps et **garde sa graisse** : **37 de ses 49 emplois** en portaient déjà
+> une. *Une hiérarchie d'un demi-pixel n'est pas une hiérarchie* (écho de D99 5C).
+>
+> **L'ÉCHELLE PASSE À 16 RÔLES, et non 14** — la question annonçait « 15 → 14 », juste pour la fusion
+> seule : les deux réemplois reçoivent un nom propre. *Un chiffre annoncé dans une question décrit la
+> question, pas le lot.* **100 fichiers**, 228 lignes, zéro règle métier touchée.
+>
+> **ET CE LOT DÉPLACE DES PIXELS, pour la première fois de la série.** L'empreinte des tailles ne
+> prouve donc plus « identique » mais **« la différence est exactement celle qu'on a décidée »** :
+> 6 écrans × 2 largeurs, **12 relevés, un seul delta `13,5 px → 13 px`, 229 éléments, tous les totaux
+> identiques**. *Une preuve de neutralité devient une preuve de PORTÉE quand on a choisi de changer
+> quelque chose.*
+>
+> **DEUX CONTRE-ESSAIS ONT ÉCRIT LA GARDE**, de sens opposés : un faux négatif (vert en retirant la
+> phrase d'un rôle, qui empruntait celle du voisin) puis un faux positif (rouge sur trois pas
+> légitimes). Le critère juste : **leur radical commun est lui-même un rôle**. *Un contre-essai vert
+> vérifie qu'on a compris la granularité de sa garde.*
+>
+> **ET UN RENOMMAGE GLOBAL TRAVERSE LES COMMENTAIRES** : il a failli réécrire « Mesuré le 12/12/2026 :
+> `text-[11px]` » — et R40.2 l'avait **déjà fait une fois**. *Un commentaire daté n'est pas du code.*
+>
+> **CE QUI RESTE EST POUR TOI — le SECOND demi-pixel** : `secondaire` (12,5 ×140) et `corps`
+> (13 ×452) sont eux aussi à un demi-pixel, et **la couleur ne porte pas la distinction** (39 % contre
+> 24 % d'emplois atténués). Écrit, pas corrigé : *un lot n'arbitre qu'une fois à ta place.*
 
 > **R40.2 : LA MESURE A CHANGÉ LA QUESTION.** J'allais te soumettre « faut-il ramener 13 px à
 > `text-sm` ? ». Avant, j'ai cherché si quelqu'un avait dessiné l'échelle :
@@ -35,9 +74,8 @@ descend du mockup, alors on la nomme : plus un seul littéral de taille dans le 
 >
 > **ET L'INVENTAIRE DEVIENT UN INVARIANT, pour la deuxième fois en deux lots.**
 >
-> **CE QUI RESTE EST POUR TOI (R40.3)** : `corps` 13 et `corpsAppuye` 13,5 à un **demi-pixel** l'un
-> de l'autre, `aide` 12,5 et `mention` 11 pour deux rôles voisins, et **cinq pas pour un seul code de
-> livraison**. Une fiche épingle les trois ; fusionner deux rôles ne coûte plus qu'une constante.
+> **CE QUI RESTAIT (R40.3) EST TRAITÉ** — et deux des trois anomalies n'en étaient pas : voir en tête
+> de ce fichier. Seul le demi-pixel du titre de carte était réel, et tu l'as arbitré.
 
 > **R40 : LA DETTE ÉTAIT MAL NOMMÉE, ET C'EST MOI QUI L'AVAIS NOMMÉE.** D304 l'avait inscrite comme
 > « 204 tailles à la demi-unité », au motif qu'*« une taille à la demi-unité n'a pas été choisie, elle

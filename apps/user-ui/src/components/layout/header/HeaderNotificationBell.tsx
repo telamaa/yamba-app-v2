@@ -170,7 +170,7 @@ export default function HeaderNotificationBell({ count = 0, variant = "desktop" 
           <Link
             href="/dashboard/notifications"
             onClick={() => setOpen(false)}
-            className="block border-t border-slate-100 px-4 py-2.5 text-center text-aide font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
+            className="block border-t border-slate-100 px-4 py-2.5 text-center text-secondaire font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-900"
           >
             {tn("viewAll")}
           </Link>

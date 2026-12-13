@@ -216,7 +216,7 @@ function ReputationFacts({ reputation }: { reputation: PublicReputation }) {
   const nextKey = reputation.level === "NEW" ? "nextConfirmed" : reputation.level === "CONFIRMED" ? "nextTop" : null;
   return (
     <div className="mb-5 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
-      <p className="text-aide text-slate-700 dark:text-slate-300">
+      <p className="text-secondaire text-slate-700 dark:text-slate-300">
         {t("facts", {
           deals: reputation.completedDealsCount,
           avg: reputation.ratingsCount > 0 ? formatRating(reputation.ratingsAvg, intlTagFor(locale)) : "—",

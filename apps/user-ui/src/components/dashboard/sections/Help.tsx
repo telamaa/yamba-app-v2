@@ -67,7 +67,7 @@ export default function Help({ copy, isFr }: { copy: DashboardCopy; isFr: boolea
           <>
             <Icone size={16} className="flex-shrink-0 text-slate-500 dark:text-slate-400" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
+              <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
                 {titre}
               </div>
               <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{sous}</div>

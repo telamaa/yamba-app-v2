@@ -93,7 +93,7 @@ export function ListRow({
       )}
 
       <div className="min-w-0 flex-1">
-        <div className="truncate text-corpsAppuye font-medium text-slate-900 dark:text-white">
+        <div className="truncate text-corps font-medium text-slate-900 dark:text-white">
           {title}
         </div>
         <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -114,7 +114,7 @@ export function ListRow({
 
       {rightBadge !== undefined && (
         <span
-          className="min-w-[20px] rounded-full px-1.5 py-px text-center text-mention font-medium text-slate-900"
+          className="min-w-[20px] rounded-full px-1.5 py-px text-center text-badge font-medium text-slate-900"
           style={{ backgroundColor: COLORS.mango }}
         >
           {rightBadge}
@@ -150,7 +150,7 @@ export function ToggleRow({
   return (
     <div className="flex items-center justify-between py-3">
       <div>
-        <div className="text-corpsAppuye text-slate-900 dark:text-white">{label}</div>
+        <div className="text-corps text-slate-900 dark:text-white">{label}</div>
         <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</div>
       </div>
       <button
@@ -202,7 +202,7 @@ export function SettingRow({
   return (
     <div className="flex items-center justify-between gap-3 py-3">
       <div>
-        <div className="text-corpsAppuye text-slate-900 dark:text-white">{label}</div>
+        <div className="text-corps text-slate-900 dark:text-white">{label}</div>
         <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</div>
       </div>
       {control ??

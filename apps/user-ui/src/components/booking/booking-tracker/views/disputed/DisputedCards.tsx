@@ -118,14 +118,14 @@ export function DisputeProcessCard({ booking, compact = false }: { booking: Book
   const steps = [1, 2, 3, 4].map((n) => t(`report.process.step${n}${compact ? "Short" : ""}`, { carrierFirstName }));
   return (
     <section className={`rounded-2xl border border-blue-200 bg-blue-50 dark:border-blue-900/40 dark:bg-blue-950/25 ${compact ? "p-4" : "p-5"}`}>
-      <h3 className="text-corpsAppuye font-bold text-blue-950 dark:text-blue-100">{t("disputed.process.title")}</h3>
+      <h3 className="text-corps font-bold text-blue-950 dark:text-blue-100">{t("disputed.process.title")}</h3>
       {/* C-PR2 (D55) — la version du Voyageur : reçue ou attendue (jamais son contenu). */}
       <p className="mt-1.5 text-xs font-semibold text-blue-900 dark:text-blue-200">
         {booking.dispute?.carrierRespondedAt ? t("disputed.carrierSide.received", { carrierFirstName }) : t("disputed.carrierSide.pending", { carrierFirstName })}
       </p>
       <ol className="mt-2.5 space-y-2">
         {steps.map((step, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-aide leading-snug text-blue-900 dark:text-blue-200">
+          <li key={i} className="flex items-start gap-2.5 text-secondaire leading-snug text-blue-900 dark:text-blue-200">
             <span className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-blue-700 text-puce font-bold text-white dark:bg-blue-600">
               {i + 1}
             </span>
@@ -149,13 +149,13 @@ export function DisputeSupportCard({ booking, compact = false }: { booking: Book
   return (
     <section className={`rounded-2xl border border-slate-200 bg-slate-50 text-center dark:border-slate-800 dark:bg-slate-900 ${compact ? "p-4" : "p-5"}`}>
       <LifeBuoy size={18} className="mx-auto text-slate-500 dark:text-slate-400" aria-hidden="true" />
-      <h3 className="mt-2 text-corpsAppuye font-bold text-slate-900 dark:text-white">{t("support.title")}</h3>
+      <h3 className="mt-2 text-corps font-bold text-slate-900 dark:text-white">{t("support.title")}</h3>
       <p className="mx-auto mt-1 max-w-xs text-xs leading-snug text-slate-600 dark:text-slate-400">
         {t("support.text", { ticket })}
       </p>
       <a
         href={`mailto:${SUPPORT_EMAIL}?subject=${subject}`}
-        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-aide font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+        className="mt-3 inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-secondaire font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
       >
         {SUPPORT_EMAIL}
       </a>

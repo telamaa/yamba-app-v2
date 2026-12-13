@@ -236,7 +236,7 @@ export default function TripResultCard({
           (et un seul `<Link>`), les groupes se lisent par la proximité et la
           graisse. Le survol et le focus portent seuls le signal « cliquable ». */}
       <div className="flex min-h-[44px] items-center gap-3 px-4 pt-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-mention font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-badge font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
           <TransportIcon mode={item.transportMode} />
           {transportLabel}
         </span>

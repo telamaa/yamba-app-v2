@@ -181,7 +181,7 @@ export default function TripDealRow({
       href={"/carrier/deals/" + deal.id}
       className="flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:hover:bg-slate-100 dark:hover:bg-slate-800/60"
     >
-      <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-teal-700 text-mention font-bold text-white">
+      <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-teal-700 text-badge font-bold text-white">
         {initials.toUpperCase()}
       </div>
       <div className="min-w-0 flex-1">

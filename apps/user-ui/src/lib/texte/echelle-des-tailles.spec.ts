@@ -114,27 +114,153 @@ describe("③ la dette est ÉTEINTE : plus un seul littéral de taille (R40.2, D
   });
 
   /**
-   * **ET LES QUINZE RÔLES SONT CEUX QUE LA MESURE A RELEVÉS**, pas une intention :
-   * la configuration de Tailwind les IMPORTE, elle ne les recopie pas (D110/D185).
+   * **ET LES RÔLES SONT CEUX QUE LA MESURE A RELEVÉS**, pas une intention : la
+   * configuration de Tailwind les IMPORTE, elle ne les recopie pas (D110/D185).
    */
   it("les rôles ont un domicile, et la configuration l’importe", () => {
     const config = lire("../tailwind.config.ts");
     expect(config).toContain('from "./src/lib/texte/echelle-des-tailles"');
     expect(config).toContain("fontSize: ROLES_DE_TAILLE");
-    expect(Object.keys(ROLES_DE_TAILLE)).toHaveLength(15);
+    expect(Object.keys(ROLES_DE_TAILLE)).toHaveLength(16);
     // le corps du site est bien le pas le plus employé, et il vaut 13 px
     expect(ROLES_DE_TAILLE.corps).toBe("13px");
   });
 
   /**
-   * **ET LA NOMINATION REND VISIBLE CE QUE L'ARBITRAGE DEVRA TRANCHER** (R40.3) :
-   * deux rôles à un demi-pixel l'un de l'autre, et cinq pas pour un seul code.
-   * *Une échelle à quinze pas dont deux diffèrent d'un demi-pixel n'est pas une
-   * échelle, c'est une collection — mais on ne le voit qu'une fois les pas nommés.*
+   * **UN NOM DE RÔLE NE DIT PAS UNE TAILLE — R40.3, D314.**
+   *
+   * D313 avait écrit `codeMoyen`, `codeGrand`, `codeTresGrand`, `codeEnorme`,
+   * c'est-à-dire un **nuancier**, pendant que D185 écrivait dans ce même dépôt
+   * que *« `mango600` aurait été un nuancier, c'est-à-dire une invitation à
+   * inventer `mango650` »* et que `lib/icones.ts` nomme une icône par ce qu'elle
+   * VEUT DIRE (D143). *Une règle qu'on applique à un domaine et qu'on oublie dans
+   * le domaine voisin n'est pas apprise — alors on la fait tenir par une fiche.*
+   *
+   * ── CE QUE LA GARDE VISE, ET CE QU'ELLE LAISSE PASSER ─────────────────────
+   * **Le nuancier se reconnaît à ce qu'il TERMINE un nom par une grandeur.** D'où
+   * l'ancre de fin, et elle n'est pas un détail :
+   *
+   * | nom | verdict | ce que le nom dit |
+   * |---|---|---|
+   * | `codeGrand` | **refusé** | la taille du TEXTE |
+   * | `grandTitre` | permis | **lequel** des titres (22 px, rôle établi) |
+   * | `codeAMontrerSurGrandEcran` | permis | **l'écran**, pas le texte |
+   *
+   * *Un premier jet visait le mot n'importe où dans le nom et refusait les trois :
+   * on vise un USAGE, jamais une orthographe* — cinquième fois dans ce dépôt.
    */
-  it("la collection se voit : deux rôles à un demi-pixel, cinq pas pour un code", () => {
+  it("aucun rôle ne se nomme par sa grandeur", () => {
+    const NUANCIER = /(Moyen|Grand|Petit|Enorme|Mini|Minuscule|Gros|Micro|XL)$/;
+    for (const nom of Object.keys(ROLES_DE_TAILLE)) {
+      expect({ nom, nuancier: NUANCIER.test(nom) }).toEqual({ nom, nuancier: false });
+    }
+  });
+
+  /**
+   * **ET CHAQUE RÔLE DIT CE QU'IL SERT** — la forme du recensement d'A224 lot 5 :
+   * *une exception sans raison est une omission déguisée*, et un rôle sans phrase
+   * est un rôle que le prochain emploiera au hasard.
+   *
+   * ── UNE PHRASE PEUT COUVRIR UNE FAMILLE, ET SON NOM LE PROUVE ─────────────
+   * `codeRappel` n'a pas de phrase à lui : il suit celle de `codeRappelCompact`,
+   * dont il **partage le radical** — même rôle, autre contexte. La garde accepte
+   * cet héritage-là et refuse l'autre, celui où un rôle emprunte la phrase d'un
+   * VOISIN qui ne lui ressemble pas. Et le critère n'est pas « l'un préfixe
+   * l'autre » (`codeAMontrerAuLarge` et `codeAMontrerCompact` sont frères, aucun
+   * n'est le préfixe de l'autre) mais : **leur radical commun est lui-même un
+   * rôle de la table.** `titreDePage` et `titreDEcran` partagent `titreD`, qui
+   * n'en est pas un — ils n'héritent donc de rien.
+   *
+   * **Deux contre-essais ont écrit cette règle, pas un raisonnement.** Le premier
+   * jet prenait le dernier `/**` rencontré : retirer la phrase de `titreDePage`
+   * laissait la fiche VERTE. Le second, qui exigeait une phrase collée au rôle,
+   * rougissait sur les trois pas légitimes d'un code. *Un contre-essai vert
+   * vérifie qu'on a compris la GRANULARITÉ de sa garde* — ici il a fallu les deux
+   * pour la trouver.
+   */
+  it("chaque rôle dit ce qu’il sert, seul ou par sa famille", () => {
+    const source = readFileSync(resolve(__dirname, "echelle-des-tailles.ts"), "utf-8");
+    const table = source.slice(source.indexOf("export const ROLES_DE_TAILLE"));
+    for (const nom of Object.keys(ROLES_DE_TAILLE)) {
+      const avant = table.slice(0, table.indexOf(`${nom}: "`));
+      // la prose du commentaire le plus proche, étoiles et délimiteurs retirés
+      const prose = avant
+        .slice(avant.lastIndexOf("/**"))
+        .replace(/\/\*\*|\*\//g, "")
+        .replace(/^\s*\*/gm, "")
+        .trim();
+      // **VINGT CARACTÈRES, le seuil du recensement d'A224 lot 5** — et pas un de
+      // plus : un seuil de SOIXANTE a rougi sur « Sous-titres, jalons d'un suivi,
+      // prix. 87 emplois. », qui dit exactement ce qu'il faut. *Une fiche qui
+      // mesure la LONGUEUR d'une phrase au lieu de son existence sur-spécifie.*
+      expect({ nom, decrit: prose.length >= 20 }).toEqual({ nom, decrit: true });
+
+      // et ce commentaire parle bien de LUI, ou de sa famille
+      const apres = table.slice(table.lastIndexOf("*/", table.indexOf(`${nom}: "`)) + 2);
+      const documente = /^\s*(\w+):\s*"/.exec(apres)?.[1] ?? "";
+      let radical = "";
+      while (radical.length < Math.min(nom.length, documente.length)) {
+        const suivant = nom.slice(0, radical.length + 1);
+        if (suivant !== documente.slice(0, radical.length + 1)) break;
+        radical = suivant;
+      }
+      const memeFamille = documente === nom || radical in ROLES_DE_TAILLE;
+      expect({ nom, documente, radical, memeFamille }).toEqual({
+        nom,
+        documente,
+        radical,
+        memeFamille: true,
+      });
+    }
+  });
+
+  /**
+   * **LE DEMI-PIXEL DU TITRE DE CARTE EST FERMÉ — l'arbitrage du propriétaire.**
+   *
+   * `corpsAppuye` (13,5 px, 49 emplois) rejoint `corps` (13 px) et garde sa
+   * graisse : **37 de ses 49 emplois portaient déjà `font-bold`/`semibold`**.
+   * *Une hiérarchie d'un demi-pixel n'est pas une hiérarchie : c'est la graisse
+   * qui la porte* — écho de D99 5C sur le pays écrit à la taille de la ville.
+   */
+  it("plus aucun rôle ne vaut 13,5 px", () => {
+    const valeurs = Object.values(ROLES_DE_TAILLE);
+    expect(valeurs).not.toContain("13.5px");
+    expect(Object.keys(ROLES_DE_TAILLE)).not.toContain("corpsAppuye");
+  });
+
+  /**
+   * **CONTRE-ESSAI VERT : deux rôles ONT LE DROIT de partager une valeur.**
+   *
+   * `codeRappelCompact` et `reference` valent 28 px, `codeRappel` et
+   * `montantEnAvant` valent 32 px — et les fusionner serait l'erreur que D314
+   * nomme : *changer l'un changerait l'autre par accident.* Cette fiche existe
+   * pour qu'un futur nettoyage se heurte à une garde plutôt qu'à un silence, et
+   * elle **teste ce que la règle PERMET**, pas ce qu'elle interdit.
+   */
+  it("deux rôles partagent une valeur, et c’est voulu", () => {
+    const parValeur = new Map<string, string[]>();
+    for (const [nom, px] of Object.entries(ROLES_DE_TAILLE)) {
+      parValeur.set(px, [...(parValeur.get(px) ?? []), nom]);
+    }
+    expect(parValeur.get("28px")).toEqual(["codeRappelCompact", "reference"]);
+    expect(parValeur.get("32px")).toEqual(["codeRappel", "montantEnAvant"]);
+  });
+
+  /**
+   * **DETTE NOMMÉE, NON CORRIGÉE : le SECOND demi-pixel.**
+   *
+   * `secondaire` (12,5 px, 140 emplois) et `corps` (13 px, 452) sont eux aussi à
+   * un demi-pixel l'un de l'autre, et la couleur ne porte pas la distinction —
+   * mesuré le 13/12/2026 : **54 des 140** emplois de `secondaire` portent une
+   * couleur atténuée, contre **109 des 451** de `corps`, soit 39 % contre 24 %.
+   * Ce n'est donc ni la taille ni la couleur qui hiérarchise ces deux rôles.
+   *
+   * *Un lot n'arbitre qu'une fois à la place du propriétaire du produit.* La
+   * dette est donc ÉCRITE ici plutôt que corrigée — et cette fiche rougira le
+   * jour où l'écart changera, dans un sens ou dans l'autre.
+   */
+  it("le second demi-pixel est nommé, pas corrigé", () => {
     const px = (r: keyof typeof ROLES_DE_TAILLE) => Number.parseFloat(ROLES_DE_TAILLE[r]);
-    expect(px("corpsAppuye") - px("corps")).toBe(0.5);
-    expect(Object.keys(ROLES_DE_TAILLE).filter((r) => r.startsWith("code"))).toHaveLength(5);
+    expect(px("corps") - px("secondaire")).toBe(0.5);
   });
 });

@@ -46,7 +46,7 @@ function Row({ href, icon: Icon, tone, title, sub, amount, muted = false }: {
         <Icon size={16} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-corpsAppuye font-semibold text-slate-900 dark:text-white">{title}</span>
+        <span className="block truncate text-corps font-semibold text-slate-900 dark:text-white">{title}</span>
         <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{sub}</span>
       </span>
       <span className={`flex-shrink-0 text-sm font-black tabular-nums ${muted ? "text-slate-500 dark:text-slate-400" : "text-slate-900 dark:text-white"}`}>

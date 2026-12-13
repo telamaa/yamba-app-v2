@@ -4,7 +4,10 @@
  * **Pur, zéro import** : frontière A224.
  *
  * ── POURQUOI CE FICHIER EXISTE ───────────────────────────────────────────────
- * Mesuré le 12/12/2026 : `text-mention font-medium uppercase tracking-wider`
+ * Mesuré le 12/12/2026 : `text-[11px] font-medium uppercase tracking-wider`
+ * — le littéral tel qu'il était CE JOUR-LÀ. R40.2 l'avait réécrit en `text-mention`
+ * et R40.3 l'aurait réécrit en `text-badge` : *un renommage global traverse les
+ * commentaires, et réécrire une mesure DATÉE la falsifie.*
  * vivait dans **cinq** fichiers du tableau de bord — `HomeClient`,
  * `HomeQuickLinks`, `DashboardSidebar`, `TripsClient`, `ShipmentsClient` — et
  * **deux d'entre eux portaient les deux gris PERMUTÉS**.

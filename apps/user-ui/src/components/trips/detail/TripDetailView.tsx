@@ -113,14 +113,14 @@ export default function TripDetailView({ trip }: Props) {
           {((typeof trip.viewsCount === "number" && trip.viewsCount > 0) || trip.ticketVerified) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {typeof trip.viewsCount === "number" && trip.viewsCount > 0 && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-mention font-semibold ${isPopular(trip.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-badge font-semibold ${isPopular(trip.viewsCount) ? "bg-mango-tint text-amber-700 dark:bg-mango/15 dark:text-mango-on-dark" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   <Eye size={12} strokeWidth={2.5} />
                   {t("views", { count: trip.viewsCount })}
                   {isPopular(trip.viewsCount) && <span className="ml-1 rounded-full bg-mango px-1.5 text-puce text-white">{t("badges.popular")}</span>}
                 </span>
               )}
               {trip.ticketVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-mention font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-badge font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                   <Ticket size={12} strokeWidth={2.5} />
                   {t("badges.verifiedTicket")}
                 </span>

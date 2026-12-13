@@ -239,7 +239,7 @@ export default function StepReview({
                 return (
                   <span
                     key={f.key}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-mention font-medium ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-badge font-medium ${
                       refused
                         ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                         : "bg-mango/10 text-slate-900 dark:text-mango-on-dark"

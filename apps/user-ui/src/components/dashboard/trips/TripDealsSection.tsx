@@ -55,7 +55,7 @@ export default function TripDealsSection({ tripId }: { tripId: string }) {
           ))}
         </div>
       ) : deals.length === 0 ? (
-        <p className="text-aide text-slate-500 dark:text-slate-400">{t("list.deals.empty")}</p>
+        <p className="text-secondaire text-slate-500 dark:text-slate-400">{t("list.deals.empty")}</p>
       ) : (
         <div className="-mx-2">
           {deals.map((deal) => (

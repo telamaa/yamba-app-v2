@@ -114,7 +114,7 @@ export default function DealDeliverMobile(props: DealDeliverViewProps) {
           <button
             type="button"
             onClick={() => console.info("[deliver] report issue")}
-            className="inline-flex items-center gap-1.5 text-aide font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
+            className="inline-flex items-center gap-1.5 text-secondaire font-semibold text-slate-500 hover:text-red-700 dark:text-slate-400"
           >
             <AlertTriangle size={13} aria-hidden="true" />
             {t("reportShort")}
