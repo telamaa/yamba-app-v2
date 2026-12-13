@@ -337,7 +337,7 @@ export default function CreateTripMobile() {
         <div className="fixed inset-0 z-[300] flex items-end bg-black/40">
           <div className="w-full rounded-t-2xl bg-white px-6 pb-8 pt-6 dark:bg-slate-900">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
-            <h3 className="text-[16px] font-medium text-slate-900 dark:text-white">{copy.almostDone}</h3>
+            <h3 className="text-base font-medium text-slate-900 dark:text-white">{copy.almostDone}</h3>
             <p className="mt-1 text-[13px] text-slate-500 dark:text-slate-400">{copy.almostDoneSub}</p>
             <div className="mt-5 flex gap-3">
               <button type="button" onClick={() => { setShowExitGuard(false); revenir(); }} className="flex-1 rounded-lg border border-slate-200 py-3 text-[13px] text-slate-600 dark:border-slate-700 dark:text-slate-400">{copy.leave}</button>

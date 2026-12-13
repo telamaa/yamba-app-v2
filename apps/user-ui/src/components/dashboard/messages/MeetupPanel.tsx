@@ -165,7 +165,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
       <div className="mt-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <CalendarClock size={13} />
             {t("meetup.title")}
           </p>
@@ -224,7 +224,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
 
       {open && (
         <form onSubmit={submit} className="mt-3 grid gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-2">
-          <label className="text-[12px] text-slate-600 dark:text-slate-300">
+          <label className="text-xs text-slate-600 dark:text-slate-300">
             {t("meetup.kind")}
             <select
               value={form.kind}
@@ -235,7 +235,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               <option value="DELIVERY">{t("meetup.delivery")}</option>
             </select>
           </label>
-          <label className="text-[12px] text-slate-600 dark:text-slate-300">
+          <label className="text-xs text-slate-600 dark:text-slate-300">
             {t("meetup.place")}
             <input
               required
@@ -252,15 +252,15 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               </span>
             )}
           </label>
-          <label className="text-[12px] text-slate-600 dark:text-slate-300">
+          <label className="text-xs text-slate-600 dark:text-slate-300">
             {t("meetup.start")}
             <input required type="datetime-local" value={form.startAt} onChange={(e) => setForm({ ...form, startAt: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900" />
           </label>
-          <label className="text-[12px] text-slate-600 dark:text-slate-300">
+          <label className="text-xs text-slate-600 dark:text-slate-300">
             {t("meetup.end")}
             <input required type="datetime-local" value={form.endAt} onChange={(e) => setForm({ ...form, endAt: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-[13px] dark:border-slate-700 dark:bg-slate-900" />
           </label>
-          <label className="text-[12px] text-slate-600 dark:text-slate-300 sm:col-span-2">
+          <label className="text-xs text-slate-600 dark:text-slate-300 sm:col-span-2">
             {t("meetup.details")}
             <input
               maxLength={DETAIL_MAX}
@@ -275,7 +275,7 @@ export default function MeetupPanel({ thread }: { thread: ConversationThread }) 
               </span>
             )}
           </label>
-          {error && <p className="text-[12px] text-red-600 sm:col-span-2">{error}</p>}
+          {error && <p className="text-xs text-red-600 sm:col-span-2">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <button disabled={propose.isPending} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900">
               {propose.isPending ? t("meetup.sending") : t("meetup.send")}

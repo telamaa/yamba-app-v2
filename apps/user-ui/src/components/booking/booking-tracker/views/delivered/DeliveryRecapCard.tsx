@@ -53,11 +53,11 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
           <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 sm:text-xs">
             {t("delivered.recap.parcelLabel")}
           </div>
-          <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white">
+          <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
             {tBooking("categories." + booking.parcel.category)} ·{" "}
             {formatNumber(booking.parcel.weightKg, locale)} kg
           </div>
-          <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+          <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {booking.parcel.description}
           </div>
         </div>
@@ -74,11 +74,11 @@ export default function DeliveryRecapCard({ booking, compact = false }: Props) {
               name: recipientFullName.toUpperCase(),
             })}
           </div>
-          <div className="mt-0.5 text-[14px] font-semibold text-slate-900 dark:text-white">
+          <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
             {recipient.city}
             {whenStr ? " · " + whenStr : ""}
           </div>
-          <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+          <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {compact
               ? t("delivered.recap.recipientSubShort", { carrierFirstName })
               : t("delivered.recap.recipientSub", { carrierFirstName })}

@@ -42,7 +42,7 @@ export default function PickupContactCard({ deal }: Props) {
           {initials}
         </div>
         <div className="min-w-0">
-          <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+          <div className="text-sm font-semibold text-slate-900 dark:text-white">
             {shipper.firstName} {shipper.lastInitial}.
           </div>
           {/* Stats absentes de l'API réelle (BookingCounterpart) — masquées */}

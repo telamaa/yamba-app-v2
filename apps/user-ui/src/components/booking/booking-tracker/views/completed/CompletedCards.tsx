@@ -39,10 +39,10 @@ export function CompletedBanner({ booking, compact = false }: { booking: Booking
         <CheckCircle2 size={compact ? 15 : 18} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold text-teal-950 dark:text-teal-100 ${compact ? "text-[13px]" : "text-[14px] sm:text-[15px]"}`}>
+        <div className={`font-semibold text-teal-950 dark:text-teal-100 ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           {t("banner.title")}
         </div>
-        <div className={`text-teal-800 dark:text-teal-300 ${compact ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
+        <div className={`text-teal-800 dark:text-teal-300 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"}`}>
           {byShipper ? t("banner.byShipper", { date }) : byMediation ? t("banner.byMediation", { date }) : t("banner.bySystem", { date })}
         </div>
       </div>
@@ -70,7 +70,7 @@ export function PaymentReleasedCard({ booking, compact = false }: { booking: Boo
       <h3 className={`mt-3 font-bold text-slate-900 dark:text-white ${compact ? "text-[15px]" : "text-[17px]"}`}>
         {t("released.title", { carrierFirstName })}
       </h3>
-      <p className={`mx-auto mt-1 max-w-md leading-relaxed text-slate-600 dark:text-slate-400 ${compact ? "text-[12px]" : "text-[13px]"}`}>
+      <p className={`mx-auto mt-1 max-w-md leading-relaxed text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "text-[13px]"}`}>
         {t("released.text", { carrierFirstName })}
       </p>
       <p className={`mt-3 text-slate-500 dark:text-slate-400 ${compact ? "text-xs" : "text-xs"}`}>

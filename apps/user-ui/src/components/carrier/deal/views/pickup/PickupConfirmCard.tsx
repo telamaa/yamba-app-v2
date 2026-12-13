@@ -72,7 +72,7 @@ export default function PickupConfirmCard({
       </div>
 
       {/* Info code */}
-      <div className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-4 text-[12px] leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+      <div className="mt-4 flex items-start gap-2 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
         <Info
           size={14}
           className="mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400"
@@ -87,14 +87,14 @@ export default function PickupConfirmCard({
           type="button"
           onClick={onConfirmAction}
           disabled={!canConfirm || isSubmitting}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
         >
           <Check size={15} strokeWidth={3} aria-hidden="true" />
           {isSubmitting ? t("final.submitting") : t("final.confirm")}
         </button>
         {/* ANO-WEB-51 (recette 5.16) : un bouton inactif dit ce qui manque — les textes existaient, personne ne les rendait. */}
         {!canConfirm && !isSubmitting && blockingHint && (
-          <p className="text-center text-[12px] text-amber-700 dark:text-amber-400" role="status">
+          <p className="text-center text-xs text-amber-700 dark:text-amber-400" role="status">
             {blockingHint}
           </p>
         )}

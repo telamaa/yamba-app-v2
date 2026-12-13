@@ -61,7 +61,7 @@ export default function TrackingClient({ token }: { token: string }) {
   return (
     <div className="mx-auto max-w-xl px-4 pb-16 pt-8">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">{t("title", vars)}</h1>
-      <p className="mt-2 text-[14px] text-slate-600 dark:text-slate-400">{t("subtitle", vars)}</p>
+      <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{t("subtitle", vars)}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-3 text-[13px]">
         <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800"><div className="text-slate-500">{t("departure")}</div><div className="font-medium text-slate-900 dark:text-white">{fmt(v.departureAt)}</div></div>
@@ -86,7 +86,7 @@ export default function TrackingClient({ token }: { token: string }) {
                 <li key={key} className={`flex items-center gap-3 text-[13px] ${at ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-slate-400"}`}>
                   <span className={`grid h-7 w-7 place-items-center rounded-full ${at ? "bg-teal-700/10 text-teal-700" : "bg-slate-100 dark:bg-slate-800"}`}><Icon size={14} /></span>
                   <span className="flex-1">{t(`milestones.${key}`, vars)}</span>
-                  {at && <span className="text-[12px] text-slate-500">{fmt(at, true)}</span>}
+                  {at && <span className="text-xs text-slate-500">{fmt(at, true)}</span>}
                 </li>
               );
             })}
@@ -94,7 +94,7 @@ export default function TrackingClient({ token }: { token: string }) {
         )}
       </section>
 
-      <p className="mt-5 text-[12px] text-slate-500 dark:text-slate-400">
+      <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
         {t("privacy", vars)}{" "}
         <Link href="/legal/privacy" className="underline underline-offset-2">{t("privacyLink")}</Link>
       </p>
@@ -107,7 +107,7 @@ function Acquisition() {
   const t = useTranslations("tracking.acquisition");
   return (
     <section className="mt-10 rounded-2xl bg-mango/10 p-5">
-      <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">{t("title")}</h2>
+      <h2 className="text-base font-bold text-slate-900 dark:text-white">{t("title")}</h2>
       <p className="mt-1 text-[13px] text-slate-700 dark:text-slate-300">{t("text")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link href="/search" className="rounded-full bg-mango px-4 py-2 text-[13px] font-bold text-slate-950">{t("send")}</Link>

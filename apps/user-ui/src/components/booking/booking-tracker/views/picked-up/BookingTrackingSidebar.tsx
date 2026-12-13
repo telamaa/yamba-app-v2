@@ -35,7 +35,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
         {t("pickedUp.tracking.label")}
       </h3>
 
-      <div className="mb-3 flex items-center gap-2 text-[14px] font-semibold text-slate-900 dark:text-white">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
         <Plane size={14} aria-hidden="true" />
         <span>
           {t("trip.route", {
@@ -47,7 +47,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
 
       <div className="space-y-1.5">
         {pickedUpAt && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("pickedUp.tracking.pickedUpLabel")}
             </span>
@@ -57,7 +57,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
             </span>
           </div>
         )}
-        <div className="flex items-center justify-between text-[12px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="text-slate-600 dark:text-slate-400">
             {t("pickedUp.tracking.departureLabel")}
           </span>
@@ -66,7 +66,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
           </span>
         </div>
         {arrivalDate && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("pickedUp.tracking.arrivalLabel")}
             </span>
@@ -78,7 +78,7 @@ export default function BookingTrackingSidebar({ booking }: Props) {
       </div>
 
       <div className="mt-3 flex items-center justify-between rounded-xl bg-blue-50 px-3.5 py-2.5 dark:bg-blue-950/30">
-        <span className="text-[12px] font-semibold text-blue-900 dark:text-blue-200">
+        <span className="text-xs font-semibold text-blue-900 dark:text-blue-200">
           {t("pickedUp.tracking.estimatedLabel")}
         </span>
         <span className="text-[13px] font-bold text-blue-900 dark:text-blue-100">

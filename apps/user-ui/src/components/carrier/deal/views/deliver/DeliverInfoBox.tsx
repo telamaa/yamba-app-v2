@@ -35,7 +35,7 @@ export function DeliverInfoBox({
     (compact ? "p-3.5" : "p-4");
   const textClass =
     "leading-relaxed text-amber-900 dark:text-amber-200 " +
-    (compact ? "text-[12px]" : "text-[13px]");
+    (compact ? "text-xs" : "text-[13px]");
 
   return (
     <div className={boxClass}>
@@ -75,13 +75,13 @@ export function DeliverRecipientRow({
     (compact ? "p-3" : "p-3.5 sm:p-4");
   const avatarClass =
     "flex flex-shrink-0 items-center justify-center rounded-full bg-teal-700 font-semibold text-white dark:bg-teal-600 " +
-    (compact ? "h-9 w-9 text-[12px]" : "h-10 w-10 text-[13px]");
+    (compact ? "h-9 w-9 text-xs" : "h-10 w-10 text-[13px]");
   const nameClass =
     "truncate font-semibold text-slate-900 dark:text-white " +
-    (compact ? "text-[13.5px]" : "text-[14px]");
+    (compact ? "text-[13.5px]" : "text-sm");
   const metaClass =
     "truncate text-slate-500 dark:text-slate-400 " +
-    (compact ? "text-xs" : "text-[12px]");
+    (compact ? "text-xs" : "text-xs");
   const btnClass =
     "inline-flex flex-shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 " +
     (compact ? "h-9 w-9" : "h-10 w-10");

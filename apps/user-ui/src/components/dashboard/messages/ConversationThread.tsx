@@ -234,8 +234,8 @@ export default function ConversationThread({
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold text-slate-900 dark:text-white">{conversation.counterpart.firstName}</p>
-          <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{conversation.counterpart.firstName}</p>
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {conversation.corridor.originCity} → {conversation.corridor.destinationCity}
           </p>
         </div>
@@ -422,7 +422,7 @@ export default function ConversationThread({
                     setBody(q.text.slice(0, MESSAGE_MAX));
                     composerRef.current?.focus();
                   }}
-                  className="shrink-0 rounded-full border border-slate-300 px-2.5 py-1 text-[12px] text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="shrink-0 rounded-full border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   {q.text}
                 </button>

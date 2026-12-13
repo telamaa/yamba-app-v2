@@ -70,12 +70,12 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
       >
         <HeartHandshake size={compact ? 18 : 22} />
       </div>
-      <h3 className={`mt-3 font-bold text-slate-900 dark:text-white ${compact ? "text-[16px]" : "text-[18px]"}`}>
+      <h3 className={`mt-3 font-bold text-slate-900 dark:text-white ${compact ? "text-base" : "text-lg"}`}>
         {t("delivered.confirmCard.title")}
       </h3>
       <p
         className={`mx-auto mt-1.5 max-w-md leading-relaxed text-slate-600 dark:text-slate-400 ${
-          compact ? "text-[12px]" : "text-[13px]"
+          compact ? "text-xs" : "text-[13px]"
         }`}
       >
         {compact
@@ -86,7 +86,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
       {/* Conseil (décision 6) : ouvrir avant de confirmer */}
       <p
         className={`mx-auto mt-3 flex max-w-md items-start justify-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-left leading-snug text-amber-900 dark:bg-amber-950/30 dark:text-amber-200 ${
-          compact ? "text-xs" : "text-[12px]"
+          compact ? "text-xs" : "text-xs"
         }`}
       >
         <Lightbulb size={14} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
@@ -98,7 +98,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
           <div className="text-[13px] font-semibold text-emerald-950 dark:text-emerald-100">
             {t("delivered.confirmCard.inlineTitle")}
           </div>
-          <p className="mt-1 text-[12px] leading-snug text-emerald-900/80 dark:text-emerald-200/80">
+          <p className="mt-1 text-xs leading-snug text-emerald-900/80 dark:text-emerald-200/80">
             {t("delivered.confirmCard.inlineText", { carrierFirstName })}
           </p>
           <div className="mt-2.5 flex gap-2">
@@ -106,7 +106,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
               type="button"
               onClick={() => setConfirming(false)}
               disabled={isSubmitting}
-              className="flex-1 rounded-full border border-emerald-300 bg-white px-3 py-2 text-[12px] font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-200"
+              className="flex-1 rounded-full border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-200"
             >
               {t("delivered.confirmCard.inlineCancel")}
             </button>
@@ -114,7 +114,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
               type="button"
               onClick={handleConfirm}
               disabled={isSubmitting}
-              className="flex-1 rounded-full bg-emerald-700 px-3 py-2 text-[12px] font-bold text-white hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-600"
+              className="flex-1 rounded-full bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50 dark:bg-emerald-600"
             >
               {isSubmitting ? t("delivered.confirmCard.submitting") : t("delivered.confirmCard.inlineYes")}
             </button>
@@ -127,7 +127,7 @@ export default function ConfirmAllGoodCard({ booking, onConfirmedAction, compact
             type="button"
             onClick={() => setConfirming(true)}
             className={`mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-800 dark:bg-transparent dark:text-emerald-200 dark:hover:bg-emerald-950/40 ${
-              compact ? "min-h-[44px] w-full px-4 text-[13.5px]" : "min-h-[46px] px-6 text-[14px]"
+              compact ? "min-h-[44px] w-full px-4 text-[13.5px]" : "min-h-[46px] px-6 text-sm"
             }`}
           >
             <Check size={15} strokeWidth={3} aria-hidden="true" />

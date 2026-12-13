@@ -47,7 +47,7 @@ export default function Promesse() {
       <div className={conteneurDePage("relative pb-6 pt-10 md:pb-8 md:pt-14")}>
         <div className="mx-auto max-w-3xl text-center">
           {/* La promesse — 30 px / 48 px, le plus gros texte de la page */}
-          <h1 className="text-[30px] font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white md:text-5xl">
+          <h1 className="text-3xl font-extrabold leading-[1.08] tracking-tight text-slate-900 dark:text-white md:text-5xl">
             {t("titre")} <span className="yamba-grad-text">{t("titreAccent")}</span>
             {t("titreFin")}
           </h1>
@@ -128,7 +128,7 @@ export function AncrageDePrix() {
               kg: POIDS_DE_REFERENCE_KG,
             })}
           </p>
-          <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">{t("prixAide")}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t("prixAide")}</p>
         </div>
       )}
 

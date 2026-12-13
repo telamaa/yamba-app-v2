@@ -37,7 +37,7 @@ export default function DealEarningsHero({
           <span className="text-[26px] font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
             {formatAmount(netForCarrier, locale)}
           </span>
-          <span className="text-[14px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
             {t("earnings.currency")}
           </span>
         </div>

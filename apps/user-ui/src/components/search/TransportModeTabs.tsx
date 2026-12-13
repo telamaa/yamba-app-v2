@@ -103,7 +103,7 @@ export default function TransportModeTabs({
       </div>
 
       {/* Compteur total (caché si trop peu de place) */}
-      <div className="hidden text-[12px] text-slate-500 dark:text-slate-400 md:block">
+      <div className="hidden text-xs text-slate-500 dark:text-slate-400 md:block">
         <span className="font-semibold text-slate-900 dark:text-white">
           {safeCounts.all}
         </span>{" "}

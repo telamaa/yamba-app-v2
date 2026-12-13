@@ -100,7 +100,7 @@ export default function BookingAcceptedDesktop({
                 {/* ANO-WEB-70 : un bouton qui n'écrivait que dans la console — le suivi RAMÈNE vers « Mes envois » (5.20, ANN-8). */}
                 <Link
                   href="/dashboard/shipments"
-                  className="text-[12px] font-semibold text-[#185FA5] hover:text-[#0C447C] dark:text-blue-400 dark:hover:text-blue-300"
+                  className="text-xs font-semibold text-[#185FA5] hover:text-[#0C447C] dark:text-blue-400 dark:hover:text-blue-300"
                 >
                   {t("dashboardLink")}
                 </Link>

@@ -474,7 +474,7 @@ export default function TripResultCard({
           </div>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
               <span className="font-semibold text-slate-900 dark:text-white">
                 {travelerDisplayName}
               </span>

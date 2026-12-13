@@ -140,7 +140,7 @@ export default function DeliverOtpInput({
           <span key={i} className="flex items-center">
             {i === 3 && (
               <span
-                className="mx-1 text-[20px] font-bold text-slate-600 dark:text-slate-300"
+                className="mx-1 text-xl font-bold text-slate-600 dark:text-slate-300"
                 aria-hidden="true"
               >
                 ·
@@ -164,7 +164,7 @@ export default function DeliverOtpInput({
               className={`rounded-xl border-2 bg-white text-center font-black tabular-nums text-slate-900 transition-colors focus:outline-none disabled:opacity-40 dark:bg-slate-900 dark:text-white ${
                 compact
                   ? "h-12 w-10 text-[22px]"
-                  : "h-14 w-11 text-[26px] sm:h-16 sm:w-12 sm:text-[30px]"
+                  : "h-14 w-11 text-[26px] sm:h-16 sm:w-12 sm:text-3xl"
               } ${
                 errorMessage
                   ? "border-red-300 focus:border-red-500 dark:border-red-800"
@@ -184,7 +184,7 @@ export default function DeliverOtpInput({
             {t("otp.locked", { minutes: 15 })}
           </p>
           {lockCountdown && (
-            <p className="mt-1 text-[12px] text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {t("otp.lockedCountdown", { countdown: lockCountdown })}
             </p>
           )}
@@ -196,12 +196,12 @@ export default function DeliverOtpInput({
           </p>
           {/* ANO-WEB-61 (recette 5.18) : « {n} tentatives restantes » / « Dernière tentative » existait au
               catalogue et n'était jamais rendu — le Voyageur ne savait pas qu'il jouait sa dernière chance. */}
-          <p className="mt-1 text-[12px] font-semibold text-amber-800 dark:text-amber-300">
+          <p className="mt-1 text-xs font-semibold text-amber-800 dark:text-amber-300">
             {t("otp.attemptsLeft", { count: maxAttempts - attemptsUsed })}
           </p>
         </div>
       ) : (
-        <p className="mt-3 text-center text-[12px] text-slate-500 dark:text-slate-400">
+        <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
           {t("otp.attempt", { current: attemptsUsed + 1, max: maxAttempts })}
           {attemptsUsed > 0 && (
             <>
@@ -220,7 +220,7 @@ export default function DeliverOtpInput({
         onClick={() => onSubmitAction(code)}
         disabled={!isComplete || isSubmitting || isLocked || photoHint !== null}
         className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${
-          compact ? "min-h-[48px] text-[14px]" : "min-h-[50px] text-[14.5px]"
+          compact ? "min-h-[48px] text-sm" : "min-h-[50px] text-sm"
         }`}
       >
         <Check size={15} strokeWidth={3} aria-hidden="true" />
@@ -230,7 +230,7 @@ export default function DeliverOtpInput({
           bouton inactif que rien n'explique est un cul-de-sac (A209). */}
       {photoHint !== null && !isSubmitting && (
         <p
-          className="mt-2 text-center text-[12px] text-amber-700 dark:text-amber-400"
+          className="mt-2 text-center text-xs text-amber-700 dark:text-amber-400"
           role="status"
         >
           {photoHint}

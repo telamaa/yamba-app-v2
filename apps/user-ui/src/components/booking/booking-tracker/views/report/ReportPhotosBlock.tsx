@@ -148,7 +148,7 @@ export default function ReportPhotosBlock({
       <p
         className={
           "mt-2.5 leading-snug text-slate-500 dark:text-slate-400 " +
-          (compact ? "text-xs" : "text-[12px]")
+          (compact ? "text-xs" : "text-xs")
         }
       >
         {t("report.photos.hint", {

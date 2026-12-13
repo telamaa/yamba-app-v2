@@ -126,7 +126,7 @@ function RightMeta({
   return (
     <span className="flex items-center gap-2.5 text-slate-500 dark:text-slate-400">
       {typeof count === "number" && (
-        <span className="min-w-[18px] text-right text-[12px] font-semibold tabular-nums">
+        <span className="min-w-[18px] text-right text-xs font-semibold tabular-nums">
           {count}
         </span>
       )}
@@ -284,7 +284,7 @@ export default function SearchFiltersSidebar({
             <button
               type="button"
               onClick={onClear}
-              className="text-[12px] font-semibold text-mango-on-tint transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
+              className="text-xs font-semibold text-mango-on-tint transition-colors hover:text-mango-hover dark:text-mango-on-dark dark:hover:text-mango"
             >
               {t("filters.clearAll")}
             </button>
@@ -428,7 +428,7 @@ export default function SearchFiltersSidebar({
                     ].join(" ")}
                   >
                     <span className={[
-                      "inline-flex items-center gap-1.5 text-[12px] font-semibold",
+                      "inline-flex items-center gap-1.5 text-xs font-semibold",
                       isActive ? "text-amber-700 dark:text-mango-on-dark" : "text-slate-700 dark:text-slate-300",
                     ].join(" ")}>
                       {bucket.icon}

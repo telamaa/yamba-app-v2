@@ -63,7 +63,7 @@ export default function ConversationsList({
                   <p className="truncate text-[13.5px] font-semibold text-slate-900 dark:text-white">{c.counterpart.firstName}</p>
                   {c.lastMessage && <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">{relative(c.lastMessage.createdAt, locale)}</span>}
                 </div>
-                <p className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                   {c.corridor.originCity} → {c.corridor.destinationCity}
                 </p>
                 {c.lastMessage ? (

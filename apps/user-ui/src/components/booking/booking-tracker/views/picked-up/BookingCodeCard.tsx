@@ -151,7 +151,7 @@ export default function BookingCodeCard({
           <div className="text-[13px] font-semibold text-amber-950 dark:text-amber-100">
             {t("pickedUp.code.confirmTitle")}
           </div>
-          <p className="mt-1 text-[12px] leading-snug text-amber-900/80 dark:text-amber-200/80">
+          <p className="mt-1 text-xs leading-snug text-amber-900/80 dark:text-amber-200/80">
             {t("pickedUp.code.confirmText", { recipientFirstName })} ·{" "}
             {t("pickedUp.code.regenerationsLeft", { count: regenerationsLeft })}
           </p>
@@ -160,7 +160,7 @@ export default function BookingCodeCard({
               type="button"
               onClick={() => setConfirmingRegen(false)}
               disabled={isRegenerating}
-              className="flex-1 rounded-full border border-amber-300 bg-white px-3 py-2 text-[12px] font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
+              className="flex-1 rounded-full border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-800 dark:bg-transparent dark:text-amber-200"
             >
               {t("pickedUp.code.confirmCancel")}
             </button>
@@ -168,7 +168,7 @@ export default function BookingCodeCard({
               type="button"
               onClick={handleRegenerate}
               disabled={isRegenerating}
-              className="flex-1 rounded-full bg-amber-600 px-3 py-2 text-[12px] font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+              className="flex-1 rounded-full bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
             >
               {isRegenerating
                 ? t("pickedUp.code.regenerating")
@@ -177,7 +177,7 @@ export default function BookingCodeCard({
           </div>
         </div>
       ) : (
-        <p className="mx-auto mt-3 max-w-md text-center text-xs leading-snug text-amber-800/90 dark:text-amber-300/90 sm:text-[12px]">
+        <p className="mx-auto mt-3 max-w-md text-center text-xs leading-snug text-amber-800/90 dark:text-amber-300/90 sm:text-xs">
           {/* D135 2B — LA CARTE CESSE DE SE CONTREDIRE. Elle disait « garde ce
               code confidentiel » juste au-dessus d'un bloc qui demande de
               l'envoyer par WhatsApp. Le risque réel n'est pas la diffusion :

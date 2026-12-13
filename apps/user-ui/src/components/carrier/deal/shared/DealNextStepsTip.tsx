@@ -54,7 +54,7 @@ export default function DealNextStepsTip({
           className="flex-shrink-0 text-blue-700 dark:text-blue-400"
           aria-hidden="true"
         />
-        <span className="flex-1 text-[13px] font-semibold text-blue-900 dark:text-blue-200 sm:text-[14px]">
+        <span className="flex-1 text-[13px] font-semibold text-blue-900 dark:text-blue-200 sm:text-sm">
           {t("nextSteps.title")}
         </span>
         <ChevronDown
@@ -71,7 +71,7 @@ export default function DealNextStepsTip({
           {items.map((item, i) => (
             <li
               key={i}
-              className="flex items-start gap-2 text-[12px] leading-relaxed text-blue-800 dark:text-blue-300 sm:text-[13px]"
+              className="flex items-start gap-2 text-xs leading-relaxed text-blue-800 dark:text-blue-300 sm:text-[13px]"
             >
               <span className="mt-1.5 inline-block h-1 w-1 flex-shrink-0 rounded-full bg-blue-700 dark:bg-blue-400" />
               <span>{parseBold(item)}</span>

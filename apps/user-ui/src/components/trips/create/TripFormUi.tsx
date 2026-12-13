@@ -35,7 +35,7 @@ export function ErrorSummary({
 
   return (
     <div className="mb-4 rounded-lg px-3 py-2 animate-[fadeSlide_0.2s_ease]" style={{ backgroundColor: MANGO_10 }}>
-      <span className="text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark" >{label}</span>
+      <span className="text-xs font-medium text-mango-on-tint dark:text-mango-on-dark" >{label}</span>
     </div>
   );
 }
@@ -121,7 +121,7 @@ export function FormField({
 }) {
   return (
     <div className={className}>
-      <label className="mb-1.5 block text-[12px] text-slate-500 dark:text-slate-400">
+      <label className="mb-1.5 block text-xs text-slate-500 dark:text-slate-400">
         {label}
       </label>
       {children}
@@ -218,7 +218,7 @@ export function CategoryChip({
       type="button"
       onClick={onClick}
       className={[
-        "rounded-full border px-3.5 py-1.5 text-[12px] transition-all",
+        "rounded-full border px-3.5 py-1.5 text-xs transition-all",
         active
           ? "border-mango font-medium text-slate-900 dark:text-mango-on-dark"
           : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:text-slate-400 dark:hover:border-slate-600",
@@ -297,7 +297,7 @@ export function PriceInput({
               : "border-slate-200 focus:border-mango dark:border-slate-700",
           ].join(" ")}
         />
-        <span className="text-[12px] text-slate-500 dark:text-slate-400">€</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">€</span>
       </div>
       <FieldError error={error} />
     </div>
@@ -344,16 +344,16 @@ export function ReviewCard({
         <div className="min-w-0 flex-1">
           <div className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">{label}</div>
           {value && (
-            <div className="mt-1 text-[14px] font-medium text-slate-900 dark:text-white">{value}</div>
+            <div className="mt-1 text-sm font-medium text-slate-900 dark:text-white">{value}</div>
           )}
           {sub && (
-            <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">{sub}</div>
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{sub}</div>
           )}
         </div>
         <button
           type="button"
           onClick={onEdit}
-          className="flex-shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors text-mango-on-tint dark:text-mango-on-dark"
+          className="flex-shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors text-mango-on-tint dark:text-mango-on-dark"
           style={{ backgroundColor: MANGO_10 }}
         >
           {editLabel}
@@ -383,7 +383,7 @@ export function RevenueBadge({
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F766E" strokeWidth="2">
         <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
       </svg>
-      <span className="text-[12px] font-medium text-emerald-700 dark:text-emerald-400">
+      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
         {label} : {formatMoneyCompact(min, tag)} – {formatMoneyCompact(max, tag)}
       </span>
     </div>

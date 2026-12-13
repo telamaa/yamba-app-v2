@@ -51,7 +51,7 @@ export default function DeliverSuccess({
         <h1 className="mt-6 text-[22px] font-bold tracking-tight text-slate-900 dark:text-white sm:text-[26px]">
           {t("success.title")}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {t("success.subtitle", { recipientFirstName, shipperFirstName })}
         </p>
 
@@ -63,7 +63,7 @@ export default function DeliverSuccess({
               className="text-emerald-700 dark:text-emerald-400"
               aria-hidden="true"
             />
-            <h2 className="text-[14px] font-bold text-emerald-950 dark:text-emerald-100">
+            <h2 className="text-sm font-bold text-emerald-950 dark:text-emerald-100">
               {t("success.payoutTitle")}
             </h2>
           </div>

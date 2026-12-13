@@ -53,7 +53,7 @@ export default function BookingDeliveryCodeCard({
         <div className="flex flex-wrap items-center gap-2">
           <h3
             className={`font-semibold text-slate-900 dark:text-white ${
-              compact ? "text-[14px]" : "text-[14px] sm:text-[15px]"
+              compact ? "text-sm" : "text-sm sm:text-[15px]"
             }`}
           >
             {t("deliveryCode.title")}
@@ -70,7 +70,7 @@ export default function BookingDeliveryCodeCard({
         </div>
         <p
           className={`mt-1 leading-snug text-slate-600 dark:text-slate-400 ${
-            compact ? "text-[12px]" : "text-[12px] sm:text-[13px]"
+            compact ? "text-xs" : "text-xs sm:text-[13px]"
           }`}
         >
           {compact

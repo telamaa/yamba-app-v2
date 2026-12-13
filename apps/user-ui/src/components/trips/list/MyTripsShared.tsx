@@ -108,13 +108,13 @@ export function OnboardingBanner({
         <p className="text-[13px] font-medium text-amber-800 dark:text-amber-300">
           {t("banner.title", { count: draftCount })}
         </p>
-        <p className="mt-0.5 text-[12px] text-amber-600 dark:text-amber-400">
+        <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">
           {t("banner.subtitle")}
         </p>
         <button
           type="button"
           onClick={onAction}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white transition-colors hover:opacity-90"
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:opacity-90"
           style={{ backgroundColor: MANGO.repos }}
         >
           {t("banner.cta")}

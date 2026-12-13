@@ -44,16 +44,16 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
     return (
       <section className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900/50">
         <div className="flex items-center justify-between">
-          <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
+          <span className="text-sm font-semibold text-slate-900 dark:text-white">
             {t("payment.debitedLabel")}
           </span>
-          <span className="text-[16px] font-black tabular-nums text-slate-900 dark:text-white">
+          <span className="text-base font-black tabular-nums text-slate-900 dark:text-white">
             {formatMoney(payment.totalPaidEur, intlTagFor(locale))}
           </span>
         </div>
         <div className="mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5 dark:border-slate-700">
           {paymentMode && (
-            <div className="flex items-center justify-between text-[12px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-slate-600 dark:text-slate-400">
                 {t("payment.modeLabel")}
               </span>
@@ -63,7 +63,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
             </div>
           )}
           {isExtendedInsurance && (
-            <div className="flex items-center justify-between text-[12px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-slate-600 dark:text-slate-400">
                 {t("payment.insuranceLabel")}
               </span>
@@ -88,7 +88,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
         <span className="text-[13px] text-slate-700 dark:text-slate-300">
           {t("payment.debitedLabel")}
         </span>
-        <span className="text-[20px] font-black tabular-nums text-slate-900 dark:text-white">
+        <span className="text-xl font-black tabular-nums text-slate-900 dark:text-white">
           {formatMoney(payment.totalPaidEur, intlTagFor(locale))}
         </span>
       </div>
@@ -97,7 +97,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
 
       <div className="space-y-1.5">
         {paymentMode && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("payment.modeLabel")}
             </span>
@@ -107,7 +107,7 @@ export default function BookingPaymentBlock({ booking, variant }: Props) {
           </div>
         )}
         {payment.statementDescriptor && (
-          <div className="flex items-center justify-between text-[12px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-slate-600 dark:text-slate-400">
               {t("payment.statementLabel")}
             </span>

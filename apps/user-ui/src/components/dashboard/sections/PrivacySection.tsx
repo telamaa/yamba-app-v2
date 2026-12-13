@@ -169,13 +169,13 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
     <div className="space-y-4">
       <CardSection>
         <div className="px-4 py-3">
-          <h3 className="text-[14px] font-bold text-slate-900 dark:text-white">{p.title}</h3>
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">{p.title}</h3>
           <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">{p.sub}</p>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.reminders}</p>
-            <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.remindersSub}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{p.remindersSub}</p>
           </div>
           <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className={`relative h-6 w-11 shrink-0 rounded-full transition ${reminders ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
             <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${reminders ? "left-[22px]" : "left-0.5"}`} />
@@ -187,7 +187,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
           <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
             <div>
               <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.analytics}</p>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.analyticsSub}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{p.analyticsSub}</p>
             </div>
             <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className={`relative h-6 w-11 shrink-0 rounded-full transition ${analytics ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${analytics ? "left-[22px]" : "left-0.5"}`} />
@@ -210,7 +210,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{tBlocage("reglages.rangee")}</p>
-            <p className="text-[12px] text-slate-500 dark:text-slate-400">{tBlocage("liste.description")}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{tBlocage("liste.description")}</p>
           </div>
           <Link
             href="/dashboard/blocked"
@@ -222,14 +222,14 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-[13.5px] font-medium text-slate-900 dark:text-white">{p.export}</p>
-            <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.exportSub}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{p.exportSub}</p>
           </div>
           <button type="button" onClick={() => start("export")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] font-medium dark:border-slate-700">{p.exportAction}</button>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-[13.5px] font-medium text-red-700 dark:text-red-400">{p.erase}</p>
-            <p className="text-[12px] text-slate-500 dark:text-slate-400">{p.eraseSub}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{p.eraseSub}</p>
           </div>
           <button type="button" onClick={() => start("erase")} className="rounded-lg border border-red-300 px-3 py-1.5 text-[12.5px] font-medium text-red-700 dark:border-red-800 dark:text-red-400">{p.eraseAction}</button>
         </div>
@@ -240,7 +240,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
       {flow !== "idle" && (
         <CardSection>
           <div className="space-y-3 px-4 py-4 text-[13px]">
-            <h3 className="text-[14px] font-bold text-slate-900 dark:text-white">{flow === "export" ? p.export : p.erase}</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{flow === "export" ? p.export : p.erase}</h3>
             {flow === "erase" && (
               <>
                 <p className="text-slate-700 dark:text-slate-300">{p.eraseExplain}</p>

@@ -40,7 +40,7 @@ export default function PickupNotes({
           {t("notes.title")}{" "}
           <span
             className={`font-normal text-slate-500 dark:text-slate-400 ${
-              compact ? "text-xs" : "text-[12px]"
+              compact ? "text-xs" : "text-xs"
             }`}
           >
             {t("notes.optional")}
@@ -61,7 +61,7 @@ export default function PickupNotes({
             : t("notes.placeholder", { shipperFirstName })
         }
         className={`w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white ${
-          compact ? "min-h-[60px] text-[13px]" : "min-h-[80px] text-[14px]"
+          compact ? "min-h-[60px] text-[13px]" : "min-h-[80px] text-sm"
         }`}
       />
       {/* Le compteur n'apparaît qu'une fois UTILE : un plafond annoncé sur un
@@ -69,7 +69,7 @@ export default function PickupNotes({
       {value.trim().length > NOTES_MAX - 100 && (
         <p
           className={`mt-1 text-right text-slate-500 dark:text-slate-400 ${
-            compact ? "text-xs" : "text-[12px]"
+            compact ? "text-xs" : "text-xs"
           }`}
           aria-live="polite"
         >

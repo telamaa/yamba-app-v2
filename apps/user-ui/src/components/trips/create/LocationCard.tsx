@@ -192,7 +192,7 @@ export default function LocationCard({
             value={location.label ?? ""}
             onChange={(e) => onChangeAction({ ...location, label: e.target.value })}
             placeholder={copy.locationLabelPlaceholder}
-            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={80}
           />
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -204,7 +204,7 @@ export default function LocationCard({
             value={location.details ?? ""}
             onChange={(e) => updateDetails(e.target.value)}
             placeholder={copy.locationDetailsPlaceholder}
-            className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+            className="mt-2 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
             maxLength={120}
           />
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">

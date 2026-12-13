@@ -98,7 +98,7 @@ export default function BookingExitDialog({
                 <Heart size={13} className="flex-shrink-0 text-mango-deep" />
                 {t("favorite")}
               </span>
-              <span className="mt-0.5 block text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+              <span className="mt-0.5 block text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {t("favoriteHint")}
               </span>
             </span>
@@ -114,7 +114,7 @@ export default function BookingExitDialog({
           <button
             type="button"
             onClick={() => onLeaveAction(!alreadyFavorite && keepFavorite)}
-            className="rounded-lg border border-slate-200 px-4 py-2.5 text-[14px] font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {t("leave")}
           </button>
@@ -122,7 +122,7 @@ export default function BookingExitDialog({
             type="button"
             onClick={onResumeAction}
             autoFocus
-            className="rounded-lg px-4 py-2.5 text-[14px] font-semibold text-white"
+            className="rounded-lg px-4 py-2.5 text-sm font-semibold text-white"
             style={{ backgroundColor: MANGO.repos }}
           >
             {t("resume")}

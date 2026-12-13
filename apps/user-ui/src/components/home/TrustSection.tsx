@@ -46,7 +46,7 @@ export default function TrustSection() {
               <h3 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
                 {t(`items.${item.id}.title`)}
               </h3>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                 {t(`items.${item.id}.description`)}
               </p>
             </div>
@@ -58,7 +58,7 @@ export default function TrustSection() {
           <p className="text-[15px] font-bold text-slate-900 dark:text-white">
             {t("pricing.promise")}
           </p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
             {t("pricing.detail")}
           </p>
         </div>

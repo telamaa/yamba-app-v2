@@ -2925,6 +2925,30 @@ sont la liste exhaustive de ce que le site atteint et le téléphone pas.
 > d'emplacements : **ce lot ne le fait pas**, il la nomme et la compte. *Un lot qui mesure une dette
 > et en rembourse la part sans risque vaut mieux qu'un lot qui arbitre à la place de son
 > propriétaire.*
+>
+> **FAIT (PR #à venir)** — **516 occurrences** passées au jeton dans **183 fichiers**, les deux
+> singletons rangés. Les tailles en dur passent de **1 323 à 808**, de **24 à 15** valeurs.
+>
+> **ET LA PREUVE QUE RIEN N'A BOUGÉ : L'EMPREINTE DES TAILLES.** Pour chaque écran, le
+> **multiensemble des `font-size` réellement rendus**, relevé avant et après sur 4 écrans × 2
+> largeurs : **identiques**. *Une équivalence annoncée se prouve dans le rendu, pas dans la table* —
+> et c'est la forme générale d'une preuve de neutralité : au lieu de vérifier 516 remplacements un
+> par un, on vérifie une **signature** du résultat.
+>
+> **ET L'ADOPTION DE L'ÉCHELLE A CASSÉ UNE FICHE — la bonne leçon du lot.** `ville-et-pays.spec.ts`
+> (D127) comparait la taille du pays à celle de la ville en lisant `text-[Npx]` ; `CLASSE_DU_PAYS`
+> est devenu `text-xs` (même pixel) et la fiche est devenue **aveugle**. Le module expose désormais
+> `tailleEnPx(classes)`, qui lit **les deux formes**. *Une garde qui ne comprend qu'une écriture
+> punit celui qui adopte l'autre* — neuvième occurrence de « on vise un usage, jamais une
+> orthographe », et la première où l'orthographe fautive était **celle que la fiche exigeait**.
+
+- R40.2 **LES 808 OCCURRENCES HORS ÉCHELLE — arbitrage de design.** `13 px` **401 fois**, `12,5`
+  140, `15` 86, `13,5` 49, `10` 39, `11` 34, puis neuf valeurs rares (`17`, `19`, `22`, `26`, `28`,
+  `32`, `38`, `44`, `52`). Les réduire change l'apparence du produit sur un millier d'emplacements :
+  **la décision t'appartient**, avec les chiffres en main. Le recensement est gelé et **ne peut que
+  décroître** (`lib/texte/echelle-des-tailles.ts`).
+
+
 
 ## R19 — Audit et correction des e-mails transactionnels
 

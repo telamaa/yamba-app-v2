@@ -248,7 +248,7 @@ export default function StepConditions({
       {/* D227 ④ — le prix vu d'EN FACE. Le gain ne bouge pas d'un centime :
           la commission est payée par l'Expéditeur EN SUS (D16/COM-01), le
           prix du Voyageur est déjà son net. */}
-      <p className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         {copy.shipperPays(
           PRICING_EXAMPLE_PARAMS.exampleWeightKg,
           formatMoneyFromCents(
@@ -258,7 +258,7 @@ export default function StepConditions({
           )
         )}
       </p>
-      <div className="-mt-1 flex items-center gap-1 text-[12px] text-slate-500 dark:text-slate-400">
+      <div className="-mt-1 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
         {copy.priceAnchor(formatPerKg(suggestion.median, tag), formatMoney(suggestion.low, tag), formatPerKg(suggestion.high, tag))}
         <InfoHint label={copy.whyThisPrice}>
           <span className="block font-semibold text-slate-800 dark:text-slate-100">{copy.whyThisPrice}</span>
@@ -292,7 +292,7 @@ export default function StepConditions({
       </div>
 
       {/* D32 — le plancher par colis, dit au Voyageur (pas seulement appliqué) */}
-      <p className="mt-1.5 text-[12px] text-slate-500 dark:text-slate-400">
+      <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
         {copy.minParcelPrice(BILLING_FLOOR_KG)}
       </p>
 
@@ -343,7 +343,7 @@ export default function StepConditions({
 
         {/* D228 — le lien vers ce qui est INTERDIT. Il ne quitte pas le
             formulaire : le tunnel de création perdrait son brouillon de vue. */}
-        <details className="mt-2 text-[12px] text-slate-500 dark:text-slate-400">
+        <details className="mt-2 text-xs text-slate-500 dark:text-slate-400">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-semibold text-mango-on-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:text-mango-on-dark">
             {copy.prohibitedLink}
           </summary>

@@ -87,10 +87,10 @@ export default function DealDeclineSheet({
         </div>
 
         <div className="px-5 pb-2 pt-1">
-          <h2 className="text-[16px] font-bold text-slate-900 dark:text-white">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
             {t("decline.dialogTitle")}
           </h2>
-          <p className="mt-1 text-[12px] text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             {t("decline.dialogIntro", { shipperFirstName })}
           </p>
         </div>

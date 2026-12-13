@@ -37,14 +37,14 @@ export default function PickupWarningBanner({
       <div className="min-w-0 flex-1">
         <div
           className={`font-semibold text-amber-950 dark:text-amber-100 ${
-            compact ? "text-[13px]" : "text-[14px]"
+            compact ? "text-[13px]" : "text-sm"
           }`}
         >
           {compact ? t("warning.titleShort") : t("warning.title")}
         </div>
         <div
           className={`mt-0.5 leading-snug text-amber-900/85 dark:text-amber-200/85 ${
-            compact ? "text-xs" : "text-[12px]"
+            compact ? "text-xs" : "text-xs"
           }`}
         >
           {compact ? t("warning.textShort") : t("warning.text")}

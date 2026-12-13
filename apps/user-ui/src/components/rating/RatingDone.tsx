@@ -26,7 +26,7 @@ function RatingLine({ label, rating }: { label: string; rating: MyRating }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-left dark:border-slate-800 dark:bg-slate-950">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">{label}</span>
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</span>
         <Stars value={rating.rating} />
       </div>
       {rating.comment && <p className="mt-2 text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">{rating.comment}</p>}
@@ -51,10 +51,10 @@ export function RatingDone({ context, onBackAction }: { context: RatingContext; 
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-500 text-white shadow-lg">
           {revealed ? <Star size={30} fill="currentColor" aria-hidden="true" /> : <Lock size={26} aria-hidden="true" />}
         </div>
-        <h1 className="mt-5 text-[24px] font-black tracking-tight text-slate-900 dark:text-white">
+        <h1 className="mt-5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">
           {revealed ? t("revealedTitle") : context.myRating ? t("sentTitle") : indisponible ? t("unavailableTitle") : t("closedTitle")}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {revealed
             ? t("revealedText", { name })
             : context.myRating
@@ -73,7 +73,7 @@ export function RatingDone({ context, onBackAction }: { context: RatingContext; 
         <button
           type="button"
           onClick={onBackAction}
-          className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 hover:bg-mango-hover"
+          className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 hover:bg-mango-hover"
         >
           {t("back")}
         </button>
@@ -87,7 +87,7 @@ export function RatingUnavailable({ onBackAction }: { onBackAction: () => void }
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
       <div className="max-w-sm text-center">
-        <p className="text-[14px] text-slate-600 dark:text-slate-400">{t("unavailable")}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{t("unavailable")}</p>
         <button type="button" onClick={onBackAction} className="mt-4 inline-flex items-center justify-center rounded-full bg-mango px-5 py-2 text-[13px] font-bold text-slate-950 hover:bg-mango-hover">
           {t("back")}
         </button>

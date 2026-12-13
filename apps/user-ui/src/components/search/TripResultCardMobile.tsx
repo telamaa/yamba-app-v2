@@ -86,11 +86,11 @@ export default function YambaTripResultCardMobile({
         {/* ── Header : transport + date + alerte ── */}
         <div className="flex items-center justify-between gap-2 px-3.5 pt-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300">
               <TransportIcon size={12} strokeWidth={2} />
               {transportLabel}
             </span>
-            <span className="truncate text-[12px] text-slate-500 dark:text-slate-400">
+            <span className="truncate text-xs text-slate-500 dark:text-slate-400">
               {item.travelDate}
             </span>
           </div>
@@ -121,7 +121,7 @@ export default function YambaTripResultCardMobile({
                 l'heure est secondaire (le colis ne choisit pas son horaire).
                 Le prix reste le seul élément en 18px de la carte. */}
             <div className="min-w-0">
-              <div className="truncate text-[14px] font-semibold leading-tight text-slate-900 dark:text-white">
+              <div className="truncate text-sm font-semibold leading-tight text-slate-900 dark:text-white">
                 {item.fromCity}
               </div>
               {/* Le pays COLLE à la ville (il la qualifie) ; l'heure vient après.
@@ -139,7 +139,7 @@ export default function YambaTripResultCardMobile({
                   {fromCountry}
                 </div>
               )}
-              <div className="mt-0.5 text-[12px] leading-snug tabular-nums text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.departureTime}
               </div>
             </div>
@@ -164,7 +164,7 @@ export default function YambaTripResultCardMobile({
 
             {/* To */}
             <div className="min-w-0 text-right">
-              <div className="truncate text-[14px] font-semibold leading-tight text-slate-900 dark:text-white">
+              <div className="truncate text-sm font-semibold leading-tight text-slate-900 dark:text-white">
                 {item.toCity}
               </div>
               {/* R37 / D299 — même règle qu'au départ : le pays se replie. */}
@@ -173,7 +173,7 @@ export default function YambaTripResultCardMobile({
                   {toCountry}
                 </div>
               )}
-              <div className="mt-0.5 text-[12px] leading-snug tabular-nums text-slate-500 dark:text-slate-400">
+              <div className="mt-0.5 text-xs leading-snug tabular-nums text-slate-500 dark:text-slate-400">
                 {item.arrivalTime ?? ""}
                 {item.nextDay && (
                   <sup className="ml-1 inline-block rounded bg-orange-100 px-1 py-px align-super text-[10px] font-medium text-orange-800 dark:bg-mango/20 dark:text-mango-on-dark">
@@ -216,7 +216,7 @@ export default function YambaTripResultCardMobile({
                       restante ne se dit que lorsqu'elle contraint. */}
                   {totalPourLePoids !== null ? (
                     <>
-                      <div className="mt-1 text-[18px] font-semibold leading-tight text-slate-900 dark:text-white">
+                      <div className="mt-1 text-lg font-semibold leading-tight text-slate-900 dark:text-white">
                         {totalPourLePoids}
                       </div>
                       {/* La mention dit une HYPOTHÈSE, jamais un seuil : « pour
@@ -228,7 +228,7 @@ export default function YambaTripResultCardMobile({
                       </div>
                     </>
                   ) : (
-                    <div className="mt-1 text-[18px] font-semibold leading-tight text-slate-900 dark:text-white">
+                    <div className="mt-1 text-lg font-semibold leading-tight text-slate-900 dark:text-white">
                       {formatMoney(item.pricePerKg, localeTag, item.currency ?? undefined)}
                       <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/kg</span>
                     </div>
@@ -256,7 +256,7 @@ export default function YambaTripResultCardMobile({
                     <HelpCircle size={9} strokeWidth={2} />
                     <span>{t("card.fromPrice")}</span>
                   </button>
-                  <div className="mt-1 text-[18px] font-semibold leading-tight text-slate-900 dark:text-white">
+                  <div className="mt-1 text-lg font-semibold leading-tight text-slate-900 dark:text-white">
                     {formatMoney(item.minPrice, localeTag, item.currency ?? undefined)}
                   </div>
                 </>

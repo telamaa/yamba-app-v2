@@ -26,7 +26,7 @@ export default async function TripsPreviewPage({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
-      <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2.5 text-[12px] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+      <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-2.5 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
         <FlaskConical size={14} className="flex-shrink-0" />
         <span>
           {locale === "fr"

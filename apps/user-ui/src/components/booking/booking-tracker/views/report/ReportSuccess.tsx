@@ -31,10 +31,10 @@ export default function ReportSuccess({
           <Check size={38} strokeWidth={3} aria-hidden="true" />
         </div>
 
-        <h1 className="mt-6 text-[26px] font-black tracking-tight text-slate-900 dark:text-white sm:text-[30px]">
+        <h1 className="mt-6 text-[26px] font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
           {t("report.success.title")}
         </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {t("report.success.subtitle")}
         </p>
 
@@ -75,7 +75,7 @@ export default function ReportSuccess({
         <button
           type="button"
           onClick={onBackToTrackingAction}
-          className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-mango px-4 text-[14px] font-bold text-slate-950 transition-colors hover:bg-mango-hover"
+          className="mt-6 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-mango px-4 text-sm font-bold text-slate-950 transition-colors hover:bg-mango-hover"
         >
           {t("report.success.backToTracking")}
         </button>

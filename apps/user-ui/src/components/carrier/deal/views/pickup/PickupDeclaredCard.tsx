@@ -64,7 +64,7 @@ export default function PickupDeclaredCard({ deal, compact = false }: Props) {
       )}
 
       {!compact && (
-        <div className="mt-3.5 flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2.5 text-[11.5px] leading-snug text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
+        <div className="mt-3.5 flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2.5 text-xs leading-snug text-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
           <Eye size={13} className="mt-px flex-shrink-0" aria-hidden="true" />
           <span>{t("declared.compareHint")}</span>
         </div>

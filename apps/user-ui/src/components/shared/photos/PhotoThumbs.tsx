@@ -79,7 +79,7 @@ export default function PhotoThumbs({ photos, tone, size = "md", max, className 
             onClick={() => setActive(visible.length)}
             className={
               SIZE[size].box +
-              " flex flex-shrink-0 items-center justify-center bg-slate-100 text-[12px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+              " flex flex-shrink-0 items-center justify-center bg-slate-100 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
             }
             aria-label={t("more", { count: hidden })}
           >

@@ -300,7 +300,7 @@ function EmptyState({
       <div className="mb-4 grid h-16 w-16 place-items-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-400">
         <Search size={28} strokeWidth={1.5} />
       </div>
-      <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white">
+      <h3 className="text-base font-semibold text-slate-900 dark:text-white">
         {t("emptyState.title")}
       </h3>
       <p className="mt-1 max-w-md text-[13px] text-slate-500 dark:text-slate-400">
@@ -324,7 +324,7 @@ function ErrorState({ onRetry }: { onRetry: () => void }) {
 
   return (
     <div className="flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-6 py-12 text-center dark:border-red-900/40 dark:bg-red-950/20">
-      <h3 className="text-[16px] font-semibold text-red-900 dark:text-red-200">
+      <h3 className="text-base font-semibold text-red-900 dark:text-red-200">
         {t("errorState.title")}
       </h3>
       <p className="mt-1 max-w-md text-[13px] text-red-700 dark:text-red-300">

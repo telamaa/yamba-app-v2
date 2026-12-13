@@ -34,12 +34,12 @@ export function TrackingPaymentCard({ deal }: { deal: DealRequest }) {
         <span className="text-[13px] text-slate-700 dark:text-slate-300">
           {t("payment.netLabel")}
         </span>
-        <span className="text-[20px] font-black tabular-nums text-emerald-700 dark:text-emerald-400">
+        <span className="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">
           {formatMoney(deal.earnings.netForCarrier, intlTagFor(locale))}
         </span>
       </div>
       <div className="my-3 border-t border-slate-100 dark:border-slate-800" />
-      <div className="flex items-center justify-between text-[12px]">
+      <div className="flex items-center justify-between text-xs">
         <span className="text-slate-600 dark:text-slate-400">
           {t("payment.paidAtLabel")}
         </span>
@@ -66,13 +66,13 @@ export function TrackingParcelCard({ deal }: { deal: DealRequest }) {
       <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
         {t("parcelCard.label")}
       </h3>
-      <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+      <div className="text-sm font-semibold text-slate-900 dark:text-white">
         {t("parcelCard.summary", {
           category: tBooking(`categories.${deal.parcel.category}`),
           weight: formatNumber(deal.parcel.weightKg, locale),
         })}
       </div>
-      <p className="mt-1 text-[12px] leading-snug text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-xs leading-snug text-slate-600 dark:text-slate-400">
         {deal.parcel.description}
       </p>
       {deal.pickup && deal.pickup.photos.length > 0 && (
@@ -100,7 +100,7 @@ export function TrackingShipperCard({ deal }: { deal: DealRequest }) {
       </h3>
       <div className="flex items-center gap-3">
         <div
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-white"
+          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
           style={{ background: DEGRADE_DE_L_AVATAR }}
           aria-hidden="true"
         >

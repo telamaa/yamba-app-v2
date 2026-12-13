@@ -60,7 +60,7 @@ export default function Confiance() {
                 {ICONES[id]}
               </div>
               <div className="min-w-0">
-                <h3 className="text-[16px] font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
                   {t(`${id}.titre`)}
                 </h3>
                 <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">

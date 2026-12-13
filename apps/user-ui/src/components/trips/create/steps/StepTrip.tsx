@@ -63,7 +63,7 @@ function CityField({
   if (hasFilled) {
     return (
       <div>
-        <label className="mb-1.5 block text-[12px] text-slate-500 dark:text-slate-400">
+        <label className="mb-1.5 block text-xs text-slate-500 dark:text-slate-400">
           {label}
         </label>
         <button
@@ -91,7 +91,7 @@ function CityField({
 
   return (
     <div>
-      <label className="mb-1.5 block text-[12px] text-slate-500 dark:text-slate-400">
+      <label className="mb-1.5 block text-xs text-slate-500 dark:text-slate-400">
         {label}
       </label>
       <CityAutocomplete

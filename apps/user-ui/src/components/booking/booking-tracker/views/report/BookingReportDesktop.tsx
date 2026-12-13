@@ -86,11 +86,11 @@ export default function BookingReportDesktop(props: BookingReportViewProps) {
                 <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t("report.sidebar.dealLabel")}
                 </h3>
-                <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
                   {booking.trip.originCity} → {booking.trip.destinationCity}
                 </div>
                 {deliveredDate && (
-                  <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+                  <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {t("report.sidebar.deliveredAt", {
                       date: deliveredDateStr,
                       time: formatTime(deliveredDate, locale),

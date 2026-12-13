@@ -58,14 +58,14 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
       <div className="min-w-0 flex-1">
         <div
           className={`font-semibold text-teal-950 dark:text-teal-100 ${
-            variant === "flush" ? "text-[13px]" : "text-[14px] sm:text-[15px]"
+            variant === "flush" ? "text-[13px]" : "text-sm sm:text-[15px]"
           }`}
         >
           {t("banner.title", { destinationCity: deal.trip.destinationCity })}
         </div>
         <div
           className={`text-teal-800 dark:text-teal-300 ${
-            variant === "flush" ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"
+            variant === "flush" ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"
           }`}
         >
           {variant === "flush"
@@ -76,7 +76,7 @@ export default function TrackingBanner({ deal, variant = "inset" }: Props) {
       {diffMin > 0 && (
         <div
           className={`flex-shrink-0 rounded-full bg-teal-700 px-3 py-1 font-bold text-white dark:bg-teal-600 ${
-            variant === "flush" ? "text-xs" : "text-[12px]"
+            variant === "flush" ? "text-xs" : "text-xs"
           }`}
         >
           {countdown}

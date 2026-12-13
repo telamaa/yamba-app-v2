@@ -64,7 +64,7 @@ function ChoiceChip({
       title={title}
       onClick={onClickAction}
       className={[
-        "inline-flex min-h-[40px] items-center rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors",
+        "inline-flex min-h-[40px] items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
         active
           ? "border-mango/60 bg-mango-tint text-slate-900 dark:bg-mango/10 dark:text-mango-on-dark"
           : disabled
@@ -357,7 +357,7 @@ export default function StepParcel({
       )}
       {/* L'indice appartient au CHAMP : rendu par `FormField`, il tombait sous la
           ligne des refus et se lisait comme un commentaire sur les refus. */}
-      <div className="mt-1.5 text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+      <div className="mt-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
         {t("step1.family.hint")}
       </div>
       {refusedFamilies.length > 0 && (
@@ -409,11 +409,11 @@ export default function StepParcel({
             phrase survit à n'importe quel écran, une jauge non. */}
         <div className="flex items-center gap-3 py-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+            <div className="text-sm font-semibold text-slate-900 dark:text-white">
               {t("step1.parcelDetails.weightLabel")}
             </div>
             <div
-              className={`text-[12px] ${
+              className={`text-xs ${
                 capacityTight ? "font-medium text-amber-700 dark:text-mango-on-dark" : "text-slate-500 dark:text-slate-400"
               }`}
             >
@@ -440,7 +440,7 @@ export default function StepParcel({
                 aria-label={t("step1.parcelDetails.weightLabel")}
                 className="w-10 border-0 bg-transparent p-0 text-center text-[17px] font-bold text-slate-900 outline-none dark:text-white"
               />
-              <span className="text-[12px] text-slate-500 dark:text-slate-400">kg</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">kg</span>
             </div>
             <StepperButton
               direction="plus"
@@ -479,11 +479,11 @@ export default function StepParcel({
                 className="flex w-full items-center gap-3 border-t border-slate-100 py-4 text-left transition-opacity hover:opacity-80 dark:border-slate-800/70"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[14px] font-semibold text-slate-900 dark:text-white">
+                  <span className="block text-sm font-semibold text-slate-900 dark:text-white">
                     {sz} · {t(`step1.size.${sz}`)}
                   </span>
                   {detail && (
-                    <span className="block text-[12px] text-slate-500 dark:text-slate-400">{detail}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{detail}</span>
                   )}
                 </span>
                 <span
@@ -500,19 +500,19 @@ export default function StepParcel({
       </div>
 
       {errors.weightKg && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+        <div className="mt-1.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.weightKg}
         </div>
       )}
       {errors.sizeClass && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+        <div className="mt-1.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.sizeClass}
         </div>
       )}
 
       {/* D81 sous la carte, comme « Annulation gratuite » sous le récapitulatif
           de la référence : la conséquence, en gris, au contact de la décision. */}
-      <div className="mt-2 text-[12px] leading-[1.5] text-slate-500 dark:text-slate-400">
+      <div className="mt-2 text-xs leading-[1.5] text-slate-500 dark:text-slate-400">
         {billedNote ?? sizeHint}
       </div>
     </div>
@@ -539,10 +539,10 @@ export default function StepParcel({
       <div className="rounded-2xl border border-slate-200 px-4 dark:border-slate-800">
         <div className="flex items-center gap-3 py-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+            <div className="text-sm font-semibold text-slate-900 dark:text-white">
               {t("step1.parcelDetails.valueLabel")}
             </div>
-            <div className="text-[12px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {t("step1.parcelDetails.valueHint")}
             </div>
           </div>
@@ -565,7 +565,7 @@ export default function StepParcel({
         </div>
       </div>
       {errors.declaredValueEur && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+        <div className="mt-1.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
           {errors.declaredValueEur}
         </div>
       )}
@@ -674,7 +674,7 @@ export default function StepParcel({
           conforme en fait partie), et le lien reste pour qui veut les lire sans
           avoir choisi. */}
       {(showIpid || draft.insurance === "EXTENDED_500") && (
-        <p className="-mt-2 mb-5 text-[12px] leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="-mt-2 mb-5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           {t("insurance.extended.ipidText")}
         </p>
       )}
@@ -752,7 +752,7 @@ export default function StepParcel({
       {showProhibited && (
         /* D259 — TROISIÈME rendu de la même liste sur ce front, et il tire
            maintenant de la source plutôt que du dictionnaire du trajet. */
-        <p className="mt-2 pl-10 text-[12px] leading-relaxed text-slate-600 dark:text-slate-300">
+        <p className="mt-2 pl-10 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
           <span className="font-semibold">{tInterdits(CLE_TITRE_DES_INTERDITS)} : </span>
           {ligneDesInterdits(tInterdits)}
         </p>
@@ -764,7 +764,7 @@ export default function StepParcel({
           « vu et identifié chaque article ». *On demandait une inspection que
           rien n'avait rendue possible* — et c'est ici, au moment où l'on pense
           à son emballage, que la phrase sert. */}
-      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
         {tInterdits(CLE_COLIS_OUVERT_EXPEDITEUR)}
       </p>
     </details>
@@ -778,7 +778,7 @@ export default function StepParcel({
       <h1 className="mb-1.5 text-[19px] font-medium tracking-tight md:text-[22px]">
         {t("step1.title")}
       </h1>
-      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-[14px] md:mb-6">
+      <p className="mb-5 text-[13px] text-slate-500 dark:text-slate-400 md:text-sm md:mb-6">
         {t("step1.subtitle")}
       </p>
 
@@ -858,7 +858,7 @@ function FormFieldWithTooltip({
       </label>
       {children}
       {error && (
-        <div className="mt-1.5 text-[12px] font-medium text-mango-on-tint dark:text-mango-on-dark">
+        <div className="mt-1.5 text-xs font-medium text-mango-on-tint dark:text-mango-on-dark">
           {error}
         </div>
       )}

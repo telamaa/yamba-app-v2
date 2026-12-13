@@ -53,7 +53,7 @@ export default function DealContactShipperCard({ deal, compact = false }: Props)
         <div className="min-w-0 flex-1">
           <h3
             className={`font-semibold text-amber-950 dark:text-amber-100 ${
-              compact ? "text-[14px]" : "text-[15px] sm:text-[16px]"
+              compact ? "text-sm" : "text-[15px] sm:text-base"
             }`}
           >
             {compact
@@ -62,7 +62,7 @@ export default function DealContactShipperCard({ deal, compact = false }: Props)
           </h3>
           <p
             className={`leading-relaxed text-amber-900/85 dark:text-amber-200/85 ${
-              compact ? "mt-1 text-[12px]" : "mt-1.5 text-[13px] sm:text-[14px]"
+              compact ? "mt-1 text-xs" : "mt-1.5 text-[13px] sm:text-sm"
             }`}
           >
             {compact

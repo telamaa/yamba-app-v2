@@ -188,7 +188,7 @@ export function ReportCtaBar(
   if (props.confirming) {
     return (
       <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
-        <div className="text-[14px] font-semibold text-amber-950 dark:text-amber-100">
+        <div className="text-sm font-semibold text-amber-950 dark:text-amber-100">
           {t("report.cta.confirmTitle")}
         </div>
         <p className="mt-1 text-[12.5px] leading-snug text-amber-900/85 dark:text-amber-200/85">
@@ -231,7 +231,7 @@ export function ReportCtaBar(
       <p
         className={
           "leading-snug text-slate-500 dark:text-slate-400 " +
-          (isMobileBar ? "text-center text-xs" : "flex-1 text-[12px]")
+          (isMobileBar ? "text-center text-xs" : "flex-1 text-xs")
         }
       >
         {isMobileBar ? t("report.cta.infoShort") : t("report.cta.info")}
@@ -292,7 +292,7 @@ export function ReportEmpathyBanner({
         <div
           className={
             "font-semibold text-blue-950 dark:text-blue-100 " +
-            (variant === "flush" ? "text-[13px]" : "text-[14px] sm:text-[15px]")
+            (variant === "flush" ? "text-[13px]" : "text-sm sm:text-[15px]")
           }
         >
           {t("report.banner.title")}
@@ -302,7 +302,7 @@ export function ReportEmpathyBanner({
             "text-blue-800 dark:text-blue-300 " +
             (variant === "flush"
               ? "text-xs"
-              : "mt-0.5 text-[12px] sm:text-[13px]")
+              : "mt-0.5 text-xs sm:text-[13px]")
           }
         >
           {variant === "flush"

@@ -32,7 +32,7 @@ export default function TripStepper({
             >
               <div
                 className={[
-                  "grid h-7 w-7 place-items-center rounded-full text-[12px] font-medium transition-all",
+                  "grid h-7 w-7 place-items-center rounded-full text-xs font-medium transition-all",
                   isUpcoming
                     ? "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                     : "",

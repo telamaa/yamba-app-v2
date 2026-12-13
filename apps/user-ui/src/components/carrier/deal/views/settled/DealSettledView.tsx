@@ -69,10 +69,10 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
         {status === "DISPUTED" ? <ShieldAlert size={compact ? 15 : 18} aria-hidden /> : status === "COMPLETED" ? <CheckCircle2 size={compact ? 15 : 18} aria-hidden /> : <PackageCheck size={compact ? 15 : 18} aria-hidden />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-[14px] sm:text-[15px]"}`}>
+        <div className={`font-semibold text-slate-900 dark:text-white ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           {t(`settled.${key}.bannerTitle`, { recipientFirstName, ticket: deal.disputeTicket ?? "" })}
         </div>
-        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-[12px] sm:text-[13px]"}`}>
+        <div className={`text-slate-600 dark:text-slate-400 ${compact ? "text-xs" : "mt-0.5 text-xs sm:text-[13px]"}`}>
           {status === "DELIVERED"
             ? t("settled.delivered.bannerSub", { date: dateTime(deal.deliveredAt) })
             : status === "COMPLETED"
@@ -129,7 +129,7 @@ export default function DealSettledView({ deal, variant, onCloseAction }: Props)
         type="button"
         onClick={onCloseAction}
         className={`inline-flex items-center justify-center rounded-full bg-mango font-bold text-slate-950 hover:bg-mango-hover ${
-          compact ? "min-h-[46px] w-full rounded-xl px-4 text-[14px]" : "min-h-[44px] px-6 py-2.5 text-[13px]"
+          compact ? "min-h-[46px] w-full rounded-xl px-4 text-sm" : "min-h-[44px] px-6 py-2.5 text-[13px]"
         }`}
       >
         {t("settled.backToTrips")}

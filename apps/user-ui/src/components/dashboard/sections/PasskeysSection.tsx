@@ -134,7 +134,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
     <CardSection>
       <div className="flex items-start justify-between gap-3 px-1 py-1">
         <div>
-          <h3 className="flex items-center gap-2 text-[14px] font-bold text-slate-900 dark:text-white">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
             <KeyRound size={15} aria-hidden="true" />
             {t("title")}
           </h3>
@@ -215,7 +215,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
                 <>
                   <div className="min-w-0">
                     <p className="truncate font-medium text-slate-900 dark:text-white">{clef.name}</p>
-                    <p className="text-[12px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {/* **`formatRelativeDate` EXISTE DÉJÀ, et il est durci** (A224
                           lot 4 : sans son garde, une date illisible rendait « il y a
                           NaN mois »). On le réutilise, on ne le recopie pas. */}

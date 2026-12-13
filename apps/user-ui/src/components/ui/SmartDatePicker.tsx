@@ -389,7 +389,7 @@ export default function SmartDatePicker({
                       type="button"
                       onClick={() => handleFlexChipClick(ft)}
                       className={[
-                        "rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors",
+                        "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                         active
                           ? "border-mango bg-mango text-slate-950"
                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-900",
@@ -417,7 +417,7 @@ export default function SmartDatePicker({
             >
               <ChevronLeft size={16} strokeWidth={2.5} />
             </button>
-            <div className="text-[14px] font-semibold text-slate-900 dark:text-white">
+            <div className="text-sm font-semibold text-slate-900 dark:text-white">
               {capitalizeFirst(
                 format.dateTime(displayMonth, { month: "long", year: "numeric" }),
                 localeTag
@@ -485,7 +485,7 @@ export default function SmartDatePicker({
             <button
               type="button"
               onClick={handleClear}
-              className="text-[12px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              className="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             >
               {t("datePicker.clear")}
             </button>

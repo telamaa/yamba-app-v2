@@ -24,6 +24,7 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CLASSE_DU_PAYS, SEPARATEUR_VILLE_PAYS, libelleVilleEtPays } from "./ville-et-pays";
+import { tailleEnPx } from "./texte/echelle-des-tailles";
 
 const RACINE = join(__dirname, "..", "..");  /* = apps/user-ui, comme directive-client.spec.ts et alias.spec.ts */
 const lire = (chemin: string) => readFileSync(join(RACINE, chemin), "utf-8");
@@ -227,7 +228,11 @@ describe("D127 — la mesure n'a qu'un domicile", () => {
 
 describe("D127 — le pays qualifie la ville, il ne la concurrence pas", () => {
   it("le pays est plus petit que la ville des surfaces qui l'affichent en ligne", () => {
-    const tailleDuPays = Number(/text-\[(\d+(?:\.\d+)?)px\]/.exec(CLASSE_DU_PAYS)?.[1]);
+    /* **R40 / D312 — ON LIT L'ÉCHELLE, PAS UNE ORTHOGRAPHE.** Cette fiche lisait
+       `text-[Npx]` ; `CLASSE_DU_PAYS` est devenu `text-xs` (le jeton rend le même
+       pixel) et la fiche est devenue aveugle. *Une garde qui ne comprend qu'une
+       écriture punit celui qui adopte l'autre.* */
+    const tailleDuPays = tailleEnPx(CLASSE_DU_PAYS) ?? 0;
     expect(tailleDuPays).toBeGreaterThan(0);
     /* D99 bis : « un pays écrit à la taille de la ville ne diffère d'elle que par la couleur,
        et une différence de couleur n'est pas une hiérarchie ». On lit la taille de la VILLE
@@ -235,7 +240,9 @@ describe("D127 — le pays qualifie la ville, il ne la concurrence pas", () => {
     for (const surface of ["src/components/search/TripResultCard.tsx", "src/components/trips/list/MyTripsList.tsx"]) {
       const src = lire(surface);
       const avant = src.slice(0, src.indexOf("<VilleEtPays"));
-      const tailles = [...avant.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => Number(m[1]));
+      const tailles = [...avant.matchAll(/(?<![\w:-])text-(?:\[\d+(?:\.\d+)?px\]|xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)]
+        .map((m) => tailleEnPx(m[0]))
+        .filter((t): t is number => t !== null);
       const tailleDeLaVille = tailles[tailles.length - 1];
       expect({ surface, tailleDeLaVille: tailleDeLaVille > 0 }).toEqual({ surface, tailleDeLaVille: true });
       expect({ surface, pays: tailleDuPays, ville: tailleDeLaVille, plusPetit: tailleDuPays < tailleDeLaVille })

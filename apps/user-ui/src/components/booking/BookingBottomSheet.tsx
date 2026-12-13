@@ -60,13 +60,13 @@ export default function BookingBottomSheet({
       <div className="px-4 pb-3 pt-1">
         <div className="mb-2.5 flex items-center justify-between">
           <div>
-            <div className="text-[12px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {t("summary.totalLabel")}
             </div>
-            <div className="text-[18px] font-medium">
+            <div className="text-lg font-medium">
               {/* ANO-WEB-37 — devis indisponible : l'indice, jamais « 0 € » */}
               {price.quote === null && price.quoteError ? (
-                <span className="text-[12px] font-normal text-amber-700 dark:text-mango-on-dark">{t(`summary.quoteHint.${price.quoteError}`)}</span>
+                <span className="text-xs font-normal text-amber-700 dark:text-mango-on-dark">{t(`summary.quoteHint.${price.quoteError}`)}</span>
               ) : (
                 formatPrice(price.total, locale)
               )}
@@ -106,7 +106,7 @@ export default function BookingBottomSheet({
               {initials}
             </div>
             <div className="flex-1">
-              <div className="text-[12px] font-medium">
+              <div className="text-xs font-medium">
                 {trip.carrier.firstName} {trip.carrier.lastInitial}.
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
@@ -211,7 +211,7 @@ function PriceRow({
   locale: string;
 }) {
   return (
-    <div className="flex justify-between py-1 text-[12px] text-slate-500 dark:text-slate-400">
+    <div className="flex justify-between py-1 text-xs text-slate-500 dark:text-slate-400">
       <span>{label}</span>
       <span>{formatPrice(amount, locale)}</span>
     </div>

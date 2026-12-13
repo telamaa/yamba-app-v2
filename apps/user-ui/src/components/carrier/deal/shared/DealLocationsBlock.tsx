@@ -65,16 +65,16 @@ function LocationRow({
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 md:text-xs">
           {label}
         </div>
-        <div className="mt-0.5 text-[14px] font-medium text-slate-900 dark:text-white md:text-[15px]">
+        <div className="mt-0.5 text-sm font-medium text-slate-900 dark:text-white md:text-[15px]">
           {location.name}
         </div>
         {(location.detail || fallbackDetail) && (
-          <div className="mt-0.5 text-[12px] leading-snug text-slate-500 dark:text-slate-400 md:text-[13px]">
+          <div className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-slate-400 md:text-[13px]">
             {location.detail || fallbackDetail}
           </div>
         )}
         {location.flexibilityNote && (
-          <div className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400 md:text-[12px]">
+          <div className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400 md:text-xs">
             {location.flexibilityNote}
           </div>
         )}

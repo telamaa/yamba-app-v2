@@ -80,7 +80,7 @@ export default function PickupHeader({
           <div className="text-[15px] font-semibold text-slate-900 dark:text-white">
             {t("title")}
           </div>
-          <div className="text-[12px] text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {subtitle}
           </div>
         </div>

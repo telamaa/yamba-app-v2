@@ -200,7 +200,7 @@ export default function MobileSmartDatePicker({
           type="button"
           onClick={() => handleModeChange("exact")}
           className={[
-            "flex-1 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors",
+            "flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
             mode === "exact"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
               : "text-slate-600 dark:text-slate-400",
@@ -212,7 +212,7 @@ export default function MobileSmartDatePicker({
           type="button"
           onClick={() => handleModeChange("flex")}
           className={[
-            "flex-1 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors",
+            "flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
             mode === "flex"
               ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
               : "text-slate-600 dark:text-slate-400",

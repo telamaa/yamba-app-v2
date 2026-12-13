@@ -111,11 +111,11 @@ export default function Parcours() {
                 </div>
                 {/* Le rang est un REPÈRE, pas une phrase : il échappe au
                     plancher de 12 px, et c'est écrit dans la règle. */}
-                <span className="text-[12px] font-bold tabular-nums text-mango-on-tint dark:text-mango-on-dark" aria-hidden>
+                <span className="text-xs font-bold tabular-nums text-mango-on-tint dark:text-mango-on-dark" aria-hidden>
                   {rang + 1}/4
                 </span>
               </div>
-              <h3 className="text-[16px] font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+              <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
                 {t(`${face}.${etape.id}.titre`)}
               </h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-400">

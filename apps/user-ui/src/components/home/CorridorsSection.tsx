@@ -108,7 +108,7 @@ export default function CorridorsSection() {
               onClick={() => openSearch(c)}
               className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-mango/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-mango/40"
             >
-              <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
+              <span className="text-sm font-semibold text-slate-900 dark:text-white">
                 {c.fromCity}
                 <span className="mx-1.5 text-mango-on-tint dark:text-mango-on-dark">→</span>
                 {c.toCity}

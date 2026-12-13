@@ -67,7 +67,7 @@ export default function BookingInTransitMobile({
 
         {/* Recap compact */}
         <section className="rounded-xl bg-slate-100 p-4 dark:bg-slate-900">
-          <div className="space-y-1.5 text-[12px]">
+          <div className="space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400">
                 {t("senderTracking.sidebar.parcelLabel")}

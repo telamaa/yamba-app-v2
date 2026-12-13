@@ -60,7 +60,7 @@ export default function Porte() {
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-50 text-mango-on-tint dark:text-mango-on-dark dark:bg-orange-950/40">
                   {porte.icone}
                 </div>
-                <h3 className="text-[16px] font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
+                <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white md:text-[17px]">
                   {t(`${porte.id}.titre`)}
                 </h3>
               </div>
@@ -69,7 +69,7 @@ export default function Porte() {
               </p>
               <Link
                 href={porte.href}
-                className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-[14px] font-semibold transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango ${
+                className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango ${
                   porte.principal
                     ? "bg-mango text-slate-950"
                     : "border border-slate-300 text-slate-800 dark:border-slate-600 dark:text-white"

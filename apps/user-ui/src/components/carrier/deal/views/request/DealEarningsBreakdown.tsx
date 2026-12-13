@@ -38,10 +38,10 @@ export default function DealEarningsBreakdown({
         </div>
         <div className="mt-2.5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
           <div className="flex items-center justify-between">
-            <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
+            <span className="text-sm font-semibold text-slate-900 dark:text-white">
               {t("earnings.net")}
             </span>
-            <span className="text-[18px] font-black tabular-nums text-emerald-600 dark:text-emerald-400">
+            <span className="text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400">
               {formatMoney(earnings.netForCarrier, intlTagFor(locale))}
             </span>
           </div>
@@ -63,7 +63,7 @@ export default function DealEarningsBreakdown({
           <span className="text-[32px] font-black leading-none tabular-nums text-emerald-700 dark:text-emerald-300">
             {formatAmountNoUnit(earnings.netForCarrier, locale)}
           </span>
-          <span className="text-[16px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="text-base font-bold text-emerald-700 dark:text-emerald-300">
             {t("earnings.currency")}
           </span>
         </div>

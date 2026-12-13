@@ -53,7 +53,7 @@ export function ReportProcessInfo({
         <h3
           className={
             "font-semibold text-blue-900 dark:text-blue-200 " +
-            (compact ? "text-[13px]" : "text-[14px]")
+            (compact ? "text-[13px]" : "text-sm")
           }
         >
           {compact ? t("report.process.titleShort") : t("report.process.title")}
@@ -65,7 +65,7 @@ export function ReportProcessInfo({
             key={i}
             className={
               "flex items-start gap-2.5 leading-relaxed text-blue-800 dark:text-blue-300 " +
-              (compact ? "text-[12px]" : "text-[12.5px]")
+              (compact ? "text-xs" : "text-[12.5px]")
             }
           >
             <span
@@ -142,7 +142,7 @@ export function ReportPledge({
         {t("report.pledge.whyLink")}
       </button>
       {whyOpen && (
-        <p className="mt-1 px-1 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <p className="mt-1 px-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {t("report.pledge.whyText")}
         </p>
       )}

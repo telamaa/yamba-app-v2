@@ -235,7 +235,7 @@ export function AdresseDuLieu({
           onBlur={() => setTimeout(() => setOuvert(false), 150)}
           placeholder={copy.pickAddressPlaceholder}
           aria-label={copy.pickAddress}
-          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
+          className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-mango focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500"
           maxLength={80}
         />
       </div>
@@ -272,7 +272,7 @@ export function AdresseDuLieu({
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => choisir(item)}
-                    className="block w-full px-3 py-2 text-left text-[12px] text-slate-900 hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none dark:text-white dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800"
+                    className="block w-full px-3 py-2 text-left text-xs text-slate-900 hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none dark:text-white dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800"
                   >
                     <span className="font-medium">{item.nom}</span>
                     {item.contexte && (
@@ -313,8 +313,8 @@ export function AdresseDuLieu({
                   "inline-flex items-center gap-1.5 rounded-lg text-left transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600",
                   misEnAvant
-                    ? "text-[12px] font-semibold text-teal-700 dark:text-teal-300"
-                    : "text-[12px] font-semibold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-300",
+                    ? "text-xs font-semibold text-teal-700 dark:text-teal-300"
+                    : "text-xs font-semibold text-slate-900 hover:text-teal-700 dark:text-white dark:hover:text-teal-300",
                 ].join(" ")}
               >
                 <Pencil size={13} aria-hidden />

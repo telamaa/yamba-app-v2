@@ -51,7 +51,7 @@ function LocationItem({
             {kindLabel}
           </div>
           {location.details && (
-            <div className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {location.details}
             </div>
           )}
@@ -87,7 +87,7 @@ export default function LocationsCard({ trip }: { trip: PublicTrip }) {
         <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
           {isFr ? "Lieux de remise & livraison" : "Pickup & delivery"}
         </h2>
-        <p className="mt-0.5 text-[12px] text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           {isFr
             ? "Où retrouver le Voyageur pour la remise et la livraison"
             : "Where to meet the Traveler for handoff and delivery"}

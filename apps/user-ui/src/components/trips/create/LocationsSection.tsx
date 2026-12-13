@@ -118,7 +118,7 @@ export default function LocationsSection({
             <button
               type="button"
               onClick={() => handleCardChange({ ...aAjouter, enabled: true })}
-              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-[12px] font-semibold text-mango-on-tint transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-600 dark:text-mango-on-dark dark:hover:bg-slate-800"
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 text-xs font-semibold text-mango-on-tint transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-600 dark:text-mango-on-dark dark:hover:bg-slate-800"
             >
               <Plus size={14} aria-hidden />
               {copy.addAlternatePlace}
@@ -126,7 +126,7 @@ export default function LocationsSection({
           )}
         </>
       ) : (
-        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
           {copy.emptyValue}
         </div>
       )}

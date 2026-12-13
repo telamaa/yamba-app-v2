@@ -116,7 +116,7 @@ export default function Destinations() {
            */
           <Link
             href="/dashboard/saved-routes"
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-mango px-5 py-2.5 text-[14px] font-semibold text-slate-950 transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango"
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-mango px-5 py-2.5 text-sm font-semibold text-slate-950 transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango"
           >
             <BellPlus size={16} aria-hidden />
             {t("videAction")}
@@ -132,7 +132,7 @@ export default function Destinations() {
                   onClick={() => ouvrir(c)}
                   className="group flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-mango/60 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mango dark:border-slate-800 dark:bg-slate-900 dark:hover:border-mango/50"
                 >
-                  <span className="text-[14px] font-semibold text-slate-900 dark:text-white">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
                     {c.depart}
                     <span className="mx-1.5 text-mango-on-tint dark:text-mango-on-dark">→</span>
                     {c.arrivee}
