@@ -50602,3 +50602,206 @@ orthographe* — septième fois dans ce dépôt, et cette fois le défaut était
 | chapitres du cahier navigateur | — | **+1** (WEB-CIB, 2 scénarios) |
 
 Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.
+
+---
+
+# R40.6 — Deux hauteurs nommées, et les neuf valeurs disparaissent (D317, PR #672)
+
+## Le diagnostic du lot précédent était faux, et c'est le relevé qui l'a dit
+
+R40.5 laissait cette dette, écrite noir sur blanc : *« 82 boutons rendus sous 44 px qui
+**déclarent** une hauteur — c'est un choix, pas un oubli. »* La phrase contenait une inférence
+qui n'avait jamais été vérifiée : **déclarer, c'est choisir**.
+
+Le relevé, fait avec l'instrument du lot précédent (`<button>` seuls, variables locales
+résolues, commentaires masqués) :
+
+```
+MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
+CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
+```
+
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle.*
+
+C'est **D105 à l'échelle de tous les boutons** — le bouton retour portait quatre costumes
+(20, 22, 26 px et un lien texte), et la leçon de D105 était déjà écrite : *une incohérence de
+charte ne se lit pas, elle se COMPTE.* Elle n'avait simplement jamais été appliquée au reste.
+
+**Et une dette mal énoncée est pire qu'une dette tue : elle oriente le lot suivant vers la
+mauvaise question.** Énoncée « 82 boutons à relever », elle appelait un arbitrage sur un
+nombre ; énoncée « neuf valeurs », elle appelle une **charte**. Deuxième fois de la série que la
+mesure réfute une dette que j'avais écrite moi-même (R40.4 a réfuté le « 39 % contre 24 % »).
+
+### Pourquoi les deux comptages ne donnent pas les mêmes nombres
+
+Le message de commit du lot porte `44 ×26` là où le relevé ci-dessus dit `44 ×79`. **Les deux
+sont justes et ne mesurent pas la même chose** : un `grep` brut lit les littéraux écrits dans le
+source, l'instrument lit la classe **résolue** d'un `<button>` — donc aussi les
+`` className={`${CIBLE_TACTILE} …`} `` que R40.5 venait de poser. *Un chiffre sans son
+instrument n'est pas une mesure* — les nombres de cette page sont tous ceux de l'instrument,
+remesurés, jamais recopiés.
+
+## Les deux hauteurs ne se sont pas choisies, elles se sont relevées
+
+La question a été posée avec **trois options chiffrées**. L'arbitrage rendu : **deux hauteurs**.
+
+| | la valeur | ce qui l'atteste dans le dépôt |
+|---|---|---|
+| une **action** | **44 px** | 26 `min-h` écrits dans le site, 45 `minHeight` sur le téléphone, D105, A207 |
+| une **commande compacte** | **36 px** | `h-9 w-9`, **72 emplois** — la taille dominante du carré d'icône |
+
+Une commande compacte est un **onglet**, une **pastille de filtre**, un **bouton à icône** :
+quelque chose qu'on désigne dans une rangée dense, pas une action qu'on vient accomplir.
+
+Les deux options écartées, avec leur chiffre — *une option écartée se chiffre, sinon elle
+revient* :
+
+1. **une seule hauteur, 44 px partout** → **+141 px** de hauteur de page cumulés sur 13 écrans ;
+2. **les quasi-manqués seuls** (38, 40, 42 → 44) → **0 px** de déplacement, mais la même
+   question serait revenue au lot suivant, avec six valeurs au lieu de neuf.
+
+> *On ne choisit pas un nombre, on reprend celui qui était jugé acceptable là où quelqu'un
+> l'avait regardé* (D298, puis D316).
+
+## Le code
+
+`apps/user-ui/src/lib/boutons/cible-tactile.ts` — le module de R40.5, **complété**, pur et sans
+import. Les deux hauteurs y ont **un seul domicile**, et la liste des valeurs permises se
+**dérive** d'elles plutôt que d'être réécrite :
+
+```ts
+export const HAUTEUR_DUNE_ACTION_PX = 44;
+export const HAUTEUR_DUNE_COMMANDE_COMPACTE_PX = 36;
+
+/** Les deux seules hauteurs qu'un bouton a le droit de déclarer. */
+export const HAUTEURS_DE_BOUTON: readonly number[] = [
+  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX,
+  HAUTEUR_DUNE_ACTION_PX,
+];
+
+export const COMMANDE_COMPACTE = "inline-flex items-center min-h-[36px]";
+export const CARRE_COMPACT = "h-9 w-9";
+```
+
+**`HAUTEURS_DE_BOUTON` est écrit à partir des deux constantes, pas `[36, 44]`.** Écrire le
+littéral aurait permis aux trois nombres de diverger en silence — *le défaut que D110 nomme,
+et que R40.5 avait commis dans le lot qui le cite.*
+
+**60 fichiers de composants touchés** : 40 occurrences de `min-h` et 25 carrés normalisés.
+
+## Et une cible n'est pas un visuel
+
+Six boutons faisaient **20 px** — sous le minimum opposable de 24 px. Les grandir aurait
+**couvert la vignette qu'ils surmontent** (une croix de suppression de photo). La réponse n'est
+donc pas de grandir le rond :
+
+```tsx
+<button className="group inline-flex h-9 w-9 shrink-0 items-center justify-center">
+  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/70
+                   transition-colors group-hover:bg-slate-900">
+    <X size={12} />
+  </span>
+</button>
+```
+
+La **cible** fait 36 px, le **rond** reste à 20, et le survol passe par `group-hover` pour que
+**toute** la cible réagisse — sans quoi on offre un doigt une zone qui ne répond pas à l'œil.
+
+> *Une cible et un visuel ne sont pas le même objet.* C'est la même forme que D105 : le remède
+> n'est pas d'uniformiser ce qu'on voit, c'est de nommer ce qu'on touche.
+
+**Même remède pour les trois interrupteurs** de 24 × 44 px (`h-6 w-11`) : la pastille garde sa
+forme — c'est elle qui dit l'état — et la cible fait 36 px.
+
+## Trois exceptions nommées
+
+*Une exception sans raison est une omission déguisée* (A224 lot 5) — chacune est dans la fiche,
+avec sa phrase :
+
+| le fichier | la raison |
+|---|---|
+| `rating/RatingStars.tsx` | les cinq étoiles : **la taille EST le contrôle**, et D310 a déjà arbitré sa variante compacte |
+| `…/settled/DisputeStatementCard.tsx` | un carré de 64 px qui est une **vignette** de pièce jointe, pas un bouton |
+| `…/accepted/BookingParcelChecklist.tsx` | le rond de 20 px d'une case à cocher — l'exception **« Equivalent »** du critère : le libellé voisin bascule le même élément et fait 44 px depuis R40.5 |
+
+La troisième est la plus intéressante : elle n'est pas une tolérance mais **l'application de la
+doc**. R40.5 avait lu les cinq exceptions de 2.5.8 en entier ; c'est ce qui permet ici de ne pas
+grandir un rond pour rien.
+
+## La garde
+
+`apps/user-ui/src/lib/boutons/cible-tactile.spec.ts`, **describe ⑤** (5 fiches, 19 au total
+dans le fichier) :
+
+1. **les deux hauteurs sont celles que le dépôt employait déjà** — 44, 36, et `[36, 44]` ;
+2. **aucun bouton ne déclare une autre hauteur minimale** — balayage des `min-h-[Npx]` sur la
+   classe **résolue** de chaque `<button>` ;
+3. **un bouton carré fait 36 ou 44 px**, ou figure dans les exceptions ;
+4. **chaque exception nomme un fichier qui existe, avec sa raison** (≥ 20 caractères) ;
+5. **les six ronds de 20 px ont une cible de 36 px autour d'eux**, et un `group-hover`.
+
+La fiche ⑤ ne vérifie pas seulement l'enveloppe : elle exige aussi que **le rond survive**
+(`h-5 w-5 … rounded-full`). *Une fiche qui n'épingle que le remède laisse remplacer le remède
+par sa suppression.*
+
+## Ce que le lot déplace, mesuré
+
+Aller-retour de la rustine du lot (`git diff > p && git apply -R p` … `git apply p`), relevé par
+l'instrument sur les `<button>` du site, et mesure de rendu sur 13 écrans à 390 px :
+
+| | avant | après |
+|---|---|---|
+| valeurs de `min-h` sur un bouton | **9** | **2** |
+| tailles de carré sur un bouton (hors exceptions) | **9** | **2** |
+| boutons rendus sous **24 px** | 0 | **0** |
+| boutons rendus sous **36 px** | **37** | **0** ← le plancher de la charte est tenu |
+| boutons rendus sous 44 px | 82 | 72 *(ce sont des commandes compactes : c'est la règle)* |
+
+Le détail du déplacement, par valeur rendue : `32 ×18 → 0` · `26 ×4 → 0` · `34 ×5 → 0` ·
+`24 ×8 → 0` · `36 ×27 → 57` · `44 ×3 → 13`.
+
+> **Les 72 boutons restants sous 44 px ne sont pas une dette : ce sont les commandes
+> compactes.** *Un chiffre qui baisse n'est pas un objectif ; c'est la règle qui l'est.*
+
+## Les contre-essais
+
+Module et fiche restaurés **à l'octet près** après chaque injection (`cp` avant, `diff -q`
+après — et l'arbre vérifié propre à la fin).
+
+| | injection | fiche qui rougit |
+|---|---|---|
+| ① | `HAUTEURS_DE_BOUTON = [36, 40, 44]` | « les deux hauteurs sont celles que le dépôt employait déjà » |
+| ② | `RatingStatusCard` reprend `min-h-[42px]` | « aucun bouton ne déclare une autre hauteur minimale » |
+| ③ | `HeaderNotificationBell` repasse à `h-8 w-8` | « un bouton carré fait 36 ou 44 px » |
+| ④ | on retire l'exception des étoiles | la même, **en nommant** `RatingStars.tsx:59 — 48px` |
+| ⑤ | **VERT** — un carré passe de `h-9 w-9` à `h-11 w-11` | **aucune** : les deux valeurs sont permises |
+
+Le ⑤ est celui qui compte : il prouve que la fiche garde une **charte à deux valeurs** et non un
+inventaire figé. *Une garde qui interdit aussi le mouvement permis n'est pas une charte, c'est
+un gel.*
+
+## Dettes nommées, non corrigées
+
+1. **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la
+   charte**. Leur hauteur ne vient **ni d'un `min-h` ni d'un carré** mais de leur **padding
+   seul**, et ils font partie des **206 boutons** dans ce cas (137 « action », 69
+   `rounded-full`). *Et le source ne permet pas de les classer* : `rounded-full` sert aussi bien
+   à une pastille de filtre qu'au bouton primaire du tunnel de réservation. **Les trancher
+   demande l'écran, pas une expression régulière** — c'est pourquoi ce lot ne l'a pas fait.
+2. **L'interrupteur vit en TROIS copies** (`Profile.tsx`, `PrivacySection.tsx` ×2) — *un
+   contrôle recopié trois fois est une décision qui n'a pas de domicile* (D110). Un composant
+   partagé est un lot à part.
+3. **La taille du libellé reste sans règle** (dette ② de R40.5, inchangée) — et toujours
+   **aucun composant bouton partagé** sur aucun des deux fronts.
+
+## Chiffres
+
+| | avant | après |
+|---|---|---|
+| valeurs de hauteur déclarées par un bouton | **9 + 9** | **2 + 2** |
+| boutons rendus sous 36 px (13 écrans, 390 px) | **37** | **0** |
+| fichiers de composants touchés | — | **60** |
+| fichiers important `@/lib/boutons/cible-tactile` | 42 | **49** |
+| fiches `user-ui` | 1 434 | **1 439** (87 suites) |
+
+Typecheck **11/11**, `nx build user-ui` vert, aucune règle métier touchée.

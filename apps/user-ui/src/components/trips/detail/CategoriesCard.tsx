@@ -168,7 +168,7 @@ export default function CategoriesCard({ trip }: Props) {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="grid h-9 w-9 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                 aria-label={t("close")}
               >
                 <X size={16} />

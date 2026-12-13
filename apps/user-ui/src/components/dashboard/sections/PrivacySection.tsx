@@ -28,6 +28,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import SudoGate from "@/components/dashboard/sections/SudoGate";
 import { analyticsConfigured, disableAnalytics, ensureAnalytics, readConsent, writeConsent } from "@/lib/analytics";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 type Flow = "idle" | "export" | "erase";
 
@@ -177,8 +178,10 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
             <p className="text-corps font-medium text-slate-900 dark:text-white">{p.reminders}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.remindersSub}</p>
           </div>
-          <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className={`relative h-6 w-11 shrink-0 rounded-full transition ${reminders ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
-            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${reminders ? "left-[22px]" : "left-0.5"}`} />
+          <button type="button" role="switch" aria-checked={reminders} onClick={toggleReminders} className="flex h-9 shrink-0 items-center">
+            <span className={`relative block h-6 w-11 rounded-full transition ${reminders ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${reminders ? "left-[22px]" : "left-0.5"}`} />
+            </span>
           </button>
         </div>
         {/* ANO-WEB-81 : la bascule était masquée sans clé PostHog côté FRONT, alors que `analyticsOptIn` gouverne aussi la
@@ -189,9 +192,11 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
               <p className="text-corps font-medium text-slate-900 dark:text-white">{p.analytics}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{p.analyticsSub}</p>
             </div>
-            <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className={`relative h-6 w-11 shrink-0 rounded-full transition ${analytics ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
+            <button type="button" role="switch" aria-checked={analytics} onClick={toggleAnalytics} className="flex h-9 shrink-0 items-center">
+            <span className={`relative block h-6 w-11 rounded-full transition ${analytics ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${analytics ? "left-[22px]" : "left-0.5"}`} />
-            </button>
+            </span>
+          </button>
           </div>
         )}
         {/* **D245 — la liste des membres bloqués se RELIT, et elle est ICI.**
@@ -214,7 +219,7 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
           </div>
           <Link
             href="/dashboard/blocked"
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700"
+            className={`${CIBLE_TACTILE} shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700`}
           >
             {tBlocage("liste.titre")}
           </Link>
@@ -224,14 +229,14 @@ export default function PrivacySection({ copy }: { copy: DashboardCopy }) {
             <p className="text-corps font-medium text-slate-900 dark:text-white">{p.export}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.exportSub}</p>
           </div>
-          <button type="button" onClick={() => start("export")} className="rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700">{p.exportAction}</button>
+          <button type="button" onClick={() => start("export")} className={`${CIBLE_TACTILE} rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700`}>{p.exportAction}</button>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800">
           <div>
             <p className="text-corps font-medium text-red-700 dark:text-red-400">{p.erase}</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">{p.eraseSub}</p>
           </div>
-          <button type="button" onClick={() => start("erase")} className="rounded-lg border border-red-300 px-3 py-1.5 text-corps font-medium text-red-700 dark:border-red-800 dark:text-red-400">{p.eraseAction}</button>
+          <button type="button" onClick={() => start("erase")} className={`${CIBLE_TACTILE} rounded-lg border border-red-300 px-3 py-1.5 text-corps font-medium text-red-700 dark:border-red-800 dark:text-red-400`}>{p.eraseAction}</button>
         </div>
       </CardSection>
 

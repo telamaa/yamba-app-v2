@@ -18,6 +18,7 @@ import useUser from "@/hooks/useUser";
 import { deleteMyAvatar, fetchMyProfile, fieldErrors, setMyAvatar, updateMyProfile, type MyProfile } from "@/services/profile.api";
 import CityAutocomplete from "@/components/search/CityAutocomplete";
 import { MANGO } from "@/lib/charte-de-couleurs";
+import { CIBLE_TACTILE } from "@/lib/boutons/cible-tactile";
 
 const AVATAR_MAX = 2 * 1024 * 1024;
 
@@ -159,7 +160,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
           <div className="text-base font-medium text-slate-900 dark:text-white">{profile ? `${profile.firstName} ${profile.lastName}` : "—"}</div>
           <div className="mt-0.5 text-corps text-slate-500 dark:text-slate-400">{user?.email ?? "—"}{user?.phoneE164 ? ` · ${user.phoneE164}` : ""}</div>
           <div className="mt-2 flex flex-wrap gap-2 text-corps">
-            <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="rounded-lg border border-slate-300 px-3 py-1 font-medium dark:border-slate-700">{profile?.avatarUrl ? c.avatarChange : c.avatarAdd}</button>
+            <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className={`${CIBLE_TACTILE} rounded-lg border border-slate-300 px-3 py-1 font-medium dark:border-slate-700`}>{profile?.avatarUrl ? c.avatarChange : c.avatarAdd}</button>
             {profile?.avatarUrl && <button type="button" disabled={busy} onClick={removeAvatar} className="rounded-lg border border-slate-300 px-3 py-1 dark:border-slate-700">{c.avatarRemove}</button>}
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => onAvatarFile(e.target.files?.[0])} />
             {profile?.publicSlug && <Link href={`/u/${profile.publicSlug}`} className="rounded-lg bg-slate-900 px-3 py-1 font-semibold text-white dark:bg-white dark:text-slate-900">{c.viewPublic}</Link>}
@@ -249,7 +250,7 @@ export default function Profile({ copy }: { copy: DashboardCopy }) {
             </>
           )}
         </div>
-        <div className="mt-3"><button type="button" disabled={busy || !profile} onClick={save} className="rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900">{c.save}</button></div>
+        <div className="mt-3"><button type="button" disabled={busy || !profile} onClick={save} className={`${CIBLE_TACTILE} rounded-lg bg-slate-900 px-3 py-1.5 text-corps font-semibold text-white disabled:opacity-40 dark:bg-white dark:text-slate-900`}>{c.save}</button></div>
       </CardSection>
 
       <CardSection>
@@ -328,8 +329,10 @@ function ToggleLine({ label, description, on, onToggleAction }: { label: string;
         <p className="text-corps font-medium text-slate-900 dark:text-white">{label}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
       </div>
-      <button type="button" role="switch" aria-checked={on} onClick={onToggleAction} className={`relative h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${on ? "left-[22px]" : "left-0.5"}`} />
+      <button type="button" role="switch" aria-checked={on} onClick={onToggleAction} className="flex h-9 shrink-0 items-center">
+        <span className={`relative block h-6 w-11 rounded-full transition ${on ? "bg-teal-700" : "bg-slate-300 dark:bg-slate-700"}`}>
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${on ? "left-[22px]" : "left-0.5"}`} />
+        </span>
       </button>
     </div>
   );

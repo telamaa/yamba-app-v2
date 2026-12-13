@@ -235,7 +235,7 @@ export default function TripSearchBar({
                     "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400",
                     "dark:hover:border-mango dark:hover:text-mango-on-dark",
                     "transition-all duration-300 ease-out",
-                    isCompact ? "h-7 w-7" : "h-8 w-8",
+                    isCompact ? "h-9 w-9" : "h-9 w-9",
                   ].join(" ")}
                   style={{ transform: `rotate(${swapRotation}deg)` }}
                 >

@@ -220,7 +220,7 @@ export default function DeliverOtpInput({
         onClick={() => onSubmitAction(code)}
         disabled={!isComplete || isSubmitting || isLocked || photoHint !== null}
         className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-mango px-4 font-bold text-slate-950 transition-colors hover:bg-mango-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${
-          compact ? "min-h-[48px] text-sm" : "min-h-[50px] text-sm"
+          compact ? "min-h-[44px] text-sm" : "min-h-[44px] text-sm"
         }`}
       >
         <Check size={15} strokeWidth={3} aria-hidden="true" />

@@ -50,7 +50,7 @@ export default function HeaderMobileTrigger({ user, onOpenAction }: Props) {
       type="button"
       onClick={onOpenAction}
       aria-label={t("openMenu")}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-4 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-4 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
       style={{ outlineColor: `${HEADER_COLORS.mango}40` }}
     >
       <Menu size={18} />

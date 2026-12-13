@@ -148,7 +148,7 @@ export default function PasskeysSection({ copy }: { copy: DashboardCopy }) {
             onClick={ajouter}
             disabled={occupe}
             aria-busy={occupe}
-            className="shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium disabled:opacity-40 dark:border-slate-700"
+            className={`${CIBLE_TACTILE} shrink-0 rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium disabled:opacity-40 dark:border-slate-700`}
           >
             {occupe ? t("adding") : t("add")}
           </button>

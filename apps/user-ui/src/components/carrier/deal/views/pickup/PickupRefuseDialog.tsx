@@ -190,7 +190,7 @@ export default function PickupRefuseDialog({
             onClick={() => !isSubmitting && onCloseAction()}
             disabled={isSubmitting}
             aria-label={t("refuse.cancel")}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
           >
             <X size={18} aria-hidden="true" />
           </button>

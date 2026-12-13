@@ -311,7 +311,7 @@ export function SwapButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
+      className="flex h-9 w-9 items-center justify-center self-end mb-1.5 rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-mango hover:text-mango dark:border-slate-700 dark:text-slate-400 dark:hover:border-mango dark:hover:text-mango"
       aria-label="Swap"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

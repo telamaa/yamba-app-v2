@@ -6,9 +6,88 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (48)** — **tout est fusionné jusqu'à #670** (`0ba396fa`,
-D248 → **D315** + **A228**). **UNE PR attend ta fusion** : **#671** (R40.5, **D316** — la cible d'un
-doigt, et douze corrections d'instrument).
+**Dernière mise à jour : 13/12/2026 (50)** — **tout est fusionné jusqu'à #671** (`27021607`,
+D248 → **D316** + **A228**). **LA PR #672 (R40.6, D317) ATTEND TA FUSION — CI 21/21 verts.**
+
+> # ✅ R40.6 EST LIVRÉ — PR #672, CI 21/21, **EN ATTENTE DE TA FUSION**
+>
+> **La fusion te revient** (consigne permanente). Rien d'autre n'est en cours.
+>
+> ```sh
+> npm run attendre-ci -- 672   # déjà joué : 21/21 requis VERTS, confrontés par nom
+> ```
+>
+> Les deux contrôles non requis joués sont bien les deux attendus : `Branches sans PR` et
+> `Tests unitaires (api-gateway)`. État de la PR : **OPEN · MERGEABLE · CLEAN**.
+>
+> ## CE QUE LE LOT A FAIT, ET POURQUOI LE DIAGNOSTIC A CHANGÉ
+>
+> **TON ARBITRAGE, APPLIQUÉ** (question posée avec trois options chiffrées) : **deux hauteurs de
+> bouton, nommées — 44 px pour une ACTION, 36 px pour une COMMANDE COMPACTE** (onglet, pastille de
+> filtre, bouton à icône). Les deux autres options étaient : une seule hauteur (44 partout,
+> **+141 px** de hauteur de page sur 13 écrans) et les quasi-manqués seuls (0 px, mais la même
+> question serait revenue).
+>
+> **LE RELEVÉ A RÉFUTÉ LE DIAGNOSTIC DE R40.5.** La dette était nommée « 82 boutons sous 44 px qui
+> **déclarent** une hauteur, donc un choix ». Remesuré avec l'instrument du lot :
+>
+> ```
+> MIN-H  (9 valeurs) : 32×1 · 36×2 · 38×1 · 40×9 · 42×12 · 44×79 · 46×9 · 48×8 · 50×1
+> CARRÉS (9 valeurs) : 20×6 · 24×2 · 28×1 · 32×13 · 36×20 · 40×11 · 44×17 · 48×2 · 64×1
+> ```
+>
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle* — **D105 à
+> l'échelle de tous les boutons.** Et **une dette mal énoncée est pire qu'une dette tue : elle
+> oriente le lot suivant vers la mauvaise question.**
+>
+> **MESURÉ** (aller-retour de la rustine, 13 écrans à 390 px) :
+>
+> | | avant | après |
+> |---|---|---|
+> | boutons sous **24 px** | 0 | **0** |
+> | boutons sous **36 px** | **37** | **0** ← le plancher de la charte est tenu |
+> | boutons sous 44 px | 82 | 72 *(ce sont des commandes compactes : c'est la règle)* |
+> | valeurs de `min-h` sur un bouton | **9** | **2** |
+> | tailles de carré sur un bouton | **9** | **2** |
+>
+> **ET UNE CIBLE N'EST PAS UN VISUEL.** Six ronds de **20 px** — sous le minimum opposable — surmontent
+> une vignette : les grandir l'aurait couverte. Leur cible passe à 36 px **autour** d'un rond resté à
+> 20, et le survol passe par `group-hover` pour que **toute** la cible réagisse. Même remède pour les
+> **trois interrupteurs** de 24 × 44.
+>
+> **TROIS EXCEPTIONS NOMMÉES** : les cinq étoiles de la notation (la taille EST le contrôle, D310) ;
+> le carré de 64 px d'une pièce jointe de litige (une vignette) ; et le rond de 20 px d'une case à
+> cocher, par l'exception **« Equivalent »** du critère — son libellé voisin bascule le même élément
+> et fait 44 px depuis R40.5.
+>
+> **CINQ CONTRE-ESSAIS, DONT UN VERT**, module et fiche restaurés **à l'octet près** : ① la liste des
+> hauteurs devient `[36, 40, 44]` ② un bouton reprend `min-h-[42px]` ③ un carré repasse à `h-8 w-8`
+> ④ on retire l'exception des étoiles — la fiche rougit **en nommant** `RatingStars.tsx:59 — 48px`
+> ⑤ **VERT** : un carré passe de `h-9 w-9` à `h-11 w-11`, et **rien ne rougit**. *Une garde qui
+> interdit aussi le mouvement permis n'est pas une charte, c'est un gel.*
+>
+> **TROUVÉ EN RÉDIGEANT, ET CORRIGÉ** : la section « 🔵 LIVRÉ MAIS JAMAIS VU » du backlog **n'avait
+> aucune ligne R40** — cinq points marqués 🔵 dans le corps n'y figuraient pas, c'est-à-dire exactement
+> le trou que cette section existe pour boucher. Une ligne est ajoutée pour R40.1 → R40.5 aussi, avec
+> l'écran et le geste.
+>
+> **CHIFFRES** : 60 fichiers de composants · 49 fichiers importent le module (42 avant) · user-ui
+> **1 434 → 1 439 fiches** (87 suites) · typecheck **11/11** · `nx build user-ui` vert · aucune règle
+> métier touchée.
+>
+> ### CE QUE CE LOT LAISSE, MESURÉ — le prochain sujet si tu veux l'enchaîner
+> **15 boutons sont rendus à 38, 40 ou 42 px** — c'est-à-dire **entre les deux valeurs de la charte**.
+> Leur hauteur ne vient ni d'un `min-h` ni d'un carré mais de leur **padding seul**, et ils font partie
+> des **206 boutons** dans ce cas (137 « action », 69 `rounded-full`). *Et le source ne permet PAS de
+> les classer : `rounded-full` sert aussi bien à une pastille de filtre qu'au bouton primaire du
+> tunnel de réservation.* Les trancher demande l'écran, pas une expression régulière.
+>
+> **Et l'interrupteur vit en TROIS copies** (`Profile`, `PrivacySection` ×2) — *un contrôle recopié
+> trois fois est une décision qui n'a pas de domicile* (D110). Un composant partagé est un lot à part.
+>
+> **Et la taille du libellé d'un bouton reste sans règle** (dette ② de R40.5, inchangée) : quatre
+> tailles rendues, le primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton
+> partagé**.
 
 > **R40.5 : TU AS CHOISI LE PLANCHER PLUTÔT QUE L'ÉCHELLE DU LIBELLÉ.** *Quand un lot peut porter un
 > goût ou une conformité, on paie la conformité d'abord.*
@@ -45,9 +124,10 @@ doigt, et douze corrections d'instrument).
 > l'exception la laissait **verte**. Elle vise désormais la **phrase normative**, et a révélé que le
 > module n'en citait que trois sur cinq.
 >
-> **CE QUI RESTE EST POUR TOI.** ① **82 boutons rendus sous 44 px qui DÉCLARENT une hauteur** : c'est
-> un choix, pas un oubli. ② **La taille du libellé** reste sans règle — quatre tailles rendues, le
-> primaire en mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé**.
+> **CE QUI RESTAIT.** ① ~~82 boutons rendus sous 44 px qui DÉCLARENT une hauteur~~ → **traité par
+> R40.6, en cours ci-dessus — et le diagnostic était faux : ce n'était pas « un choix », c'étaient
+> NEUF valeurs.** ② **La taille du libellé** reste sans règle — quatre tailles rendues, le primaire en
+> mangue sur trois, et **aucun des deux fronts n'a de composant bouton partagé**.
 > ③ `MobileSearchExperience` est **monté deux fois** sur la page de résultats (inoffensif grâce à
 > `inert`, mais c'est du poids mort).
 
@@ -814,10 +894,10 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **62fd5652** — D248 → **D300** + **A228** (#655) |
-| PR ouvertes | **1** : **#656** (R38, D301 — la fiche publique d'un trajet au plancher, et onze surfaces : 461 → 381) |
+| `dev` | **27021607** — D248 → **D316** + **A228** (#671) |
+| PR ouvertes | **1** : **#672** (R40.6, **D317** — un bouton n'a que deux hauteurs : 44 px action, 36 px commande compacte). **CI 21/21 requis verts, confrontés par nom. En attente de TA fusion.** |
 | Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
-| Ligne de référence | **7 760 fiches / 466 suites**, mesurée sur `dev` à `ebe175a1` (`CLAUDE.md`). **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
+| Ligne de référence | **REMESURÉE le 13/12 sans cache, 8 projets : 8 590 fiches / 494 suites** sur `fix/r40-6-les-82-boutons` (= `dev` + #672 ; **8 585 sur `dev` seul**, #672 n'ajoutant que cinq fiches à `user-ui`). Soit **+830** sur la ligne de `CLAUDE.md` (7 760 / 466, mesurée le 10/12 à `ebe175a1`), **et les cinq services sont à zéro fiche près** — les 830 sont toutes sur les deux fronts et sur auth. Détail par projet : § tête de `context/YAMBA-SUIVI-PROJET.md`. **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
 | **R32 : LES TROIS manques sont LIVRÉS** | **R32.3** (D292, #646), **R32.5** (D293, #647) et **R32.4** (D294, #648) — **l'audit est CLOS**. Le reste du lot est tranché : une déclaration à aligner (R32.1), une divergence assumée (R32.2), **un constat de moi corrigé** (R32.6), et un défaut du site **corrigé** (R32.7, D291, #645) |

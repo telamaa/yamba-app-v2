@@ -20804,3 +20804,81 @@ Sur les onze écrans relevés, **deux boutons grandissent et rien d'autre ne bou
 | chaque bouton déclare sa cible, ou est exempté avec sa raison | 53 corrigés, 4 exemptés | ✅ |
 | les cinq exceptions du critère sont citées **en entier** | 5/5 | ✅ (3/5 au premier jet) |
 | un simple `p-2` suffit — la garde ne sur-spécifie pas | contre-essai VERT | ✅ |
+
+---
+
+# R40.6 — Un bouton n'a que deux hauteurs (D317, PR #672)
+
+## Le besoin
+
+R40.5 laissait une phrase dans ce document : *« 82 boutons sont rendus sous 44 px alors qu'ils
+déclarent une hauteur. C'est un choix, pas un oubli. »*
+
+**Ce n'était pas un choix.** En allant compter, on trouve **neuf hauteurs différentes** déclarées
+par les boutons du site (32, 36, 38, 40, 42, 44, 46, 48, 50 px) et **neuf tailles de carré**
+pour les boutons à icône (20, 24, 28, 32, 36, 40, 44, 48, 64 px).
+
+> *Un choix ne se répète pas en neuf valeurs : neuf valeurs, c'est l'absence de règle.*
+
+Le besoin n'est donc pas « relever 82 boutons », c'est **donner une charte** : combien de
+hauteurs un bouton a-t-il le droit d'avoir, et lesquelles.
+
+## L'arbitrage qui t'a été demandé, et ce que tu as tranché
+
+Trois options, chacune avec son chiffre :
+
+| | l'option | ce qu'elle coûte |
+|---|---|---|
+| | **deux hauteurs nommées — 44 px et 36 px** ← **retenue** | la charte est écrite une fois |
+| | une seule hauteur, 44 px partout | **+141 px** de hauteur de page sur 13 écrans |
+| | les quasi-manqués seuls (38, 40, 42 → 44) | 0 px déplacé, mais **six valeurs** resteraient |
+
+## Les règles
+
+- **RG-BTN-06 — Un bouton a exactement deux hauteurs possibles.** **44 px** pour une **action**
+  (ce qu'on vient accomplir : réserver, payer, envoyer, confirmer) et **36 px** pour une
+  **commande compacte** (un onglet, une pastille de filtre, un bouton à icône : ce qu'on désigne
+  dans une rangée dense). Il n'y en a pas de troisième.
+- **RG-BTN-07 — Les deux valeurs se relèvent, elles ne s'inventent pas.** 44 px était déjà écrit
+  26 fois dans le site et 45 fois sur le téléphone ; 36 px est déjà la taille dominante du carré
+  d'un bouton à icône (72 emplois). *On reprend le nombre que quelqu'un avait déjà jugé
+  acceptable* (RG-BTN-02, étendue).
+- **RG-BTN-08 — Une cible et un visuel ne sont pas le même objet.** Quand grandir le dessin
+  abîmerait l'écran — une croix de suppression posée sur une vignette de photo —, on grandit **la
+  zone qu'on touche**, pas le dessin. Le rond reste à 20 px, la cible fait 36 px, et **toute la
+  cible réagit au survol** : offrir une zone qui ne répond pas à l'œil serait pire que ne rien
+  offrir.
+- **RG-BTN-09 — Trois exceptions, et chacune porte sa raison.** Les cinq étoiles de la notation
+  (leur taille **est** le contrôle), la vignette de 64 px d'une pièce jointe de litige (ce n'est
+  pas un bouton d'action), et le rond de 20 px d'une case à cocher — celui-ci par l'exception
+  **« Equivalent »** de WCAG 2.5.8 : **le libellé voisin bascule le même élément et fait 44 px**.
+  *Une exception sans raison est une omission déguisée.*
+
+## Ce qui ne change pas
+
+Aucune règle métier, aucun texte, aucun libellé, aucun parcours, aucun montant. Aucun bouton ne
+devient plus petit que ce que le critère exige : **le plancher de 24 px est tenu avant comme
+après, et celui de 36 px l'est désormais aussi.**
+
+## Ce qu'il te reste, et qui est écrit
+
+1. **15 boutons sont rendus entre les deux valeurs de la charte** (38, 40 ou 42 px). Leur hauteur
+   ne vient ni d'une hauteur déclarée ni d'un carré, mais de leur **marge intérieure seule** — ils
+   font partie de 206 boutons dans ce cas. **Les classer demande de les voir à l'écran** : dans le
+   code, la même écriture sert à une pastille de filtre et au bouton qui réserve.
+2. **L'interrupteur du profil et celui de la confidentialité sont trois copies du même contrôle.**
+   Un composant partagé est un lot à part — c'est la même leçon que la largeur de page (D110).
+3. **La taille du libellé reste sans règle** (inchangé depuis R40.5) : quatre tailles rendues, le
+   primaire en mangue sur trois, et aucun des deux fronts n'a de composant bouton partagé.
+
+## Essais d'acceptation
+
+| | attendu | résultat |
+|---|---|---|
+| un bouton ne déclare qu'une des deux hauteurs de la charte | 2 valeurs | ✅ 9 → **2** |
+| un bouton carré ne fait que 36 ou 44 px, hors exceptions nommées | 2 valeurs | ✅ 9 → **2** |
+| aucun bouton rendu sous 36 px (13 écrans, 390 px) | 0 | ✅ 37 → **0** |
+| aucun bouton rendu sous 24 px | 0 | ✅ 0 → **0** |
+| les six croix de 20 px gardent leur dessin et gagnent une cible de 36 px | 6/6 | ✅ avec `group-hover` |
+| chaque exception nomme un fichier qui existe, avec sa raison | 3/3 | ✅ |
+| les deux hauteurs permises restent **interchangeables** — agrandir un carré compact en action ne doit rien casser | contre-essai VERT | ✅ |

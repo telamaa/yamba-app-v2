@@ -19,6 +19,7 @@ import {
   type ShipmentListItem,
 } from "./shipments.types";
 import { CLASSE_DU_TITRE_DE_SECTION } from "@/lib/layout/titre-de-section";
+import { COMMANDE_COMPACTE } from "@/lib/boutons/cible-tactile";
 
 type Filter = "all" | ShipmentGroup;
 
@@ -180,7 +181,7 @@ export default function ShipmentsClient({
   }
 
   const chipBase =
-    "rounded-full border px-3 py-1 text-xs font-medium transition-colors ";
+    `${COMMANDE_COMPACTE} rounded-full border px-3 py-1 text-xs font-medium transition-colors `;
   const chipInactive =
     "border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 " +
     "dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-white";

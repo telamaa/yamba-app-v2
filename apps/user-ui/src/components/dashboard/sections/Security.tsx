@@ -236,7 +236,7 @@ function Row({ label, description, action, onAction }: { label: string; descript
         <p className="text-corps font-medium text-slate-900 dark:text-white">{label}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
       </div>
-      <button type="button" onClick={onAction} className="rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700">{action}</button>
+      <button type="button" onClick={onAction} className={`${CIBLE_TACTILE} rounded-lg border border-slate-300 px-3 py-1.5 text-corps font-medium dark:border-slate-700`}>{action}</button>
     </div>
   );
 }

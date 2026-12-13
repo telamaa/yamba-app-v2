@@ -98,7 +98,7 @@ export default function BookingTrackingLinkCard({
     }
   }
 
-  const btn = "inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-corps font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
+  const btn = "inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-corps font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800";
   /**
    * D135 2A — `sansCadre` : le bloc vit DANS celui du partage du code quand il
    * y a un code (état « pris en charge »), et seul quand il n'y en a pas encore

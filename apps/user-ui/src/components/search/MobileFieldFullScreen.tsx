@@ -73,7 +73,7 @@ export default function MobileFieldFullScreen({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
         >
           <ChevronLeft size={22} strokeWidth={2.4} />
         </button>

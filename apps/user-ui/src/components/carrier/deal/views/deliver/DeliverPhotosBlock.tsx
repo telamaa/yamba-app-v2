@@ -88,9 +88,11 @@ export default function DeliverPhotosBlock({ photos, onAddAction, onRemoveAction
                   type="button"
                   onClick={() => onRemoveAction(photo.id)}
                   aria-label={t("photos.remove")}
-                  className="absolute right-1.5 top-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/70"
+                  className="group absolute right-0 top-0 z-20 flex h-9 w-9 items-center justify-center"
                 >
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/50 text-white transition-colors group-hover:bg-black/70">
                   <X size={12} aria-hidden="true" />
+                  </span>
                 </button>
               </div>
             );

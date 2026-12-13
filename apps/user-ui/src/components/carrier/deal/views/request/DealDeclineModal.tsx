@@ -85,7 +85,7 @@ export default function DealDeclineModal({
             type="button"
             onClick={() => !isSubmitting && onCloseAction()}
             disabled={isSubmitting}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-50 dark:hover:bg-slate-800"
             aria-label={t("close")}
           >
             <X size={18} />

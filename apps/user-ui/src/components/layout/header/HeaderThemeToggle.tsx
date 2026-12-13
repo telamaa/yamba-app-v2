@@ -69,7 +69,7 @@ export default function HeaderThemeToggle({ variant = "icon" }: Props) {
       onClick={toggle}
       aria-label={t("toggleTheme")}
       title={t("toggleTheme")}
-      className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-4 dark:text-slate-200 dark:hover:bg-slate-900"
+      className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-4 dark:text-slate-200 dark:hover:bg-slate-900"
       style={{ outlineColor: HEADER_COLORS.mango }}
     >
       {!mounted ? (

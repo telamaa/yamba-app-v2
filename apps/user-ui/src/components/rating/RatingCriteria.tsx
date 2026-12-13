@@ -37,7 +37,7 @@ export default function RatingCriteria({
 
   const thumbBase =
     "flex flex-shrink-0 items-center justify-center rounded-full border transition-colors " +
-    (compact ? "h-9 w-9" : "h-10 w-10");
+    (compact ? "h-9 w-9" : "h-11 w-11");
 
   return (
     <div>
