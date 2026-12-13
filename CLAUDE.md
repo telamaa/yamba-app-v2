@@ -104,7 +104,7 @@ npx prisma db push                 # sync schema to MongoDB (no migrations — M
 npm run generate:openapi           # regenerate the FIVE openapi.json (trip, deal, notification, message, auth — A145) from the global Zod registry; CI diffs them
 ```
 
-Test platform baseline — **RE-MEASURED 13/12/2026 without cache, 8 projects: 8 590 fiches / 494 suites** on `fix/r40-6-les-82-boutons` (= `dev` + #672; **8 585 on `dev` alone**, that PR adding five fiches to user-ui and nothing else) — auth-service **934** (85) · trip-service **657** (42) · deal-service **819** (56) · notification-service **137** (12) · message-service **157** (23) · user-ui **1 439** (87) · mobile **4 371** (185) · api-gateway **76** (4).
+Test platform baseline — **RE-MEASURED 13/12/2026 without cache, 8 projects: 8 590 fiches / 494 suites**, measured on `fix/r40-6-les-82-boutons` and **since merged as #672 (`58b369e2`), so this IS `dev`** — auth-service **934** (85) · trip-service **657** (42) · deal-service **819** (56) · notification-service **137** (12) · message-service **157** (23) · user-ui **1 439** (87) · mobile **4 371** (185) · api-gateway **76** (4).
 
 > **The previous line read 7 760 / 466, measured on `dev` 10/12 after #613 (`ebe175a1`), and it was short by 830 in three days** — auth 842 → 934, user-ui 1 199 → 1 439, mobile 3 873 → 4 371. **The five other projects are unchanged to the fiche** (trip, deal, message, notification, api-gateway), which is the useful part: *a baseline also says where the work went.* Thirty-three lots (D288 → D317 + A228) landed in that window and not one touched a service — the whole stretch is the two fronts. Per-lot history: `context/YAMBA-SUIVI-PROJET.md`, chapter « 11 → 13/12/2026 ».
 

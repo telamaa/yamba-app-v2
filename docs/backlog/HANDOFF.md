@@ -6,19 +6,23 @@
 > Ce fichier dit **où on en est**, pas ce qui a été fait — l'historique vit dans
 > `context/YAMBA-SUIVI-PROJET.md`, le détail des demandes dans le backlog.
 
-**Dernière mise à jour : 13/12/2026 (50)** — **tout est fusionné jusqu'à #671** (`27021607`,
-D248 → **D316** + **A228**). **LA PR #672 (R40.6, D317) ATTEND TA FUSION — CI 21/21 verts.**
+**Dernière mise à jour : 13/12/2026 (51)** — **tout est fusionné jusqu'à #672** (`58b369e2`,
+D248 → **D317** + **A228**). **AUCUNE PR n'attend ta fusion.**
 
-> # ✅ R40.6 EST LIVRÉ — PR #672, CI 21/21, **EN ATTENTE DE TA FUSION**
+> # ✅ R40.6 EST FUSIONÉ — PR #672, `dev` = `58b369e2`. **Rien n'attend ta fusion.**
 >
-> **La fusion te revient** (consigne permanente). Rien d'autre n'est en cours.
+> **ET LA FUSION A ÉTÉ VÉRIFIÉE PAR LE CONTENU, PAS PAR L'ÉTIQUETTE** — *une PR empilée peut se
+> fusionner dans le vide* :
 >
 > ```sh
-> npm run attendre-ci -- 672   # déjà joué : 21/21 requis VERTS, confrontés par nom
+> git cat-file -e origin/dev:apps/user-ui/src/lib/boutons/cible-tactile.spec.ts   # présent
+> git show origin/dev:apps/user-ui/src/lib/boutons/cible-tactile.ts | grep HAUTEUR_DUNE_
+> #   HAUTEUR_DUNE_ACTION_PX = 44  ·  HAUTEUR_DUNE_COMMANDE_COMPACTE_PX = 36
 > ```
 >
-> Les deux contrôles non requis joués sont bien les deux attendus : `Branches sans PR` et
-> `Tests unitaires (api-gateway)`. État de la PR : **OPEN · MERGEABLE · CLEAN**.
+> Les **six** documents sont à jour sur `dev` : les trois cumulatifs, le backlog, le suivi de projet
+> et `CLAUDE.md`. CI avant fusion : **21/21 requis verts, confrontés par nom** ; les deux non requis
+> joués étaient bien `Branches sans PR` et `Tests unitaires (api-gateway)`.
 >
 > ## CE QUE LE LOT A FAIT, ET POURQUOI LE DIAGNOSTIC A CHANGÉ
 >
@@ -894,9 +898,9 @@ relancer, et **ce qu'il faut vérifier avant** (les e-mails).
 
 | | |
 |---|---|
-| `dev` | **27021607** — D248 → **D316** + **A228** (#671) |
-| PR ouvertes | **1** : **#672** (R40.6, **D317** — un bouton n'a que deux hauteurs : 44 px action, 36 px commande compacte). **CI 21/21 requis verts, confrontés par nom. En attente de TA fusion.** |
-| Branches | **9** distantes : `dev`, `main`, et **sept branches dont les PR #636 → #642 sont FUSIONNÉES** — elles survivent parce que le classifieur refuse `--delete-branch` ; `Branches sans PR` les nommera, et c'est ce qu'on lui demande |
+| `dev` | **58b369e2** — D248 → **D317** + **A228** (#672) |
+| PR ouvertes | **AUCUNE.** #672 est fusionnée, **vérifiée par le contenu** sur `dev` |
+| Branches | **39** distantes, mesuré le 13/12 : `dev`, `main`, et **37 branches dont la PR est FUSIONNÉE** (`fix/r40-6-les-82-boutons` comprise, #672). Elles survivent parce que le classifieur refuse `--delete-branch` — mais **`git push origin --delete <branche>` PASSE**, donc le ménage est faisable à la demande. ⚠️ **Le chiffre était resté à 9 pendant trente branches** : *un compteur qu'on n'a pas de raison de relire dérive sans bruit*, et c'est précisément ce que `Branches sans PR` existe pour dire à notre place |
 | Ligne de référence | **REMESURÉE le 13/12 sans cache, 8 projets : 8 590 fiches / 494 suites** sur `fix/r40-6-les-82-boutons` (= `dev` + #672 ; **8 585 sur `dev` seul**, #672 n'ajoutant que cinq fiches à `user-ui`). Soit **+830** sur la ligne de `CLAUDE.md` (7 760 / 466, mesurée le 10/12 à `ebe175a1`), **et les cinq services sont à zéro fiche près** — les 830 sont toutes sur les deux fronts et sur auth. Détail par projet : § tête de `context/YAMBA-SUIVI-PROJET.md`. **auth-service remesuré à CHAQUE fusion : 887 → 894 (#619) → 906 (#620) → 918 / 84 suites (#621)** — et **trois chiffres de chapitre étaient faux**, dont un **propagé**, voir § 10 ter |
 | Livré **et jamais vu** | tout ce qui suit D257 — voir la section 🔵 du backlog. **S'y ajoutent D274 → D281** : le parcours Devenir Voyageur en natif, la porte du Voyageur déplacée, le changement de mot de passe, les appareils connectés, le renommage d'une clé, l'export de ses données **le dossier de médiation côté Voyageur** (qui demande un deal EN LITIGE pour être vu) et **le changement d'adresse e-mail** (qui demande DEUX boîtes : le code sudo arrive à l'adresse actuelle, celui de confirmation à la nouvelle) **ET D282 / D283, fusionnées aujourd'hui** : le bouton « Gérer » et l'assistant en mode modification, la croix de sortie du tunnel, « Trajet mis à jour ». Les sept rangées ajoutées au tableau 🔵 disent l'écran ET le geste, **avec les libellés lus dans les dictionnaires** — mes quatre premiers chemins étaient DEVINÉS et trois étaient faux (« Profil → Confidentialité » n'existe pas : c'est « Réglages → Notifications et données »). *Un chemin de recette qui n'existe pas coûte plus qu'une ligne absente : il envoie chercher là où il n'y a rien.* |
 | **R31 ✅ corrigé** (D288) | La carte de compte lit désormais le **titre de l'écran qu'elle ouvre**, comme ses trois voisines depuis D177 ; la prop permissive `action` devient `titreDeLaDestination`, et la clé périmée part des deux dictionnaires. **Reste R31.2 ⛔** : la **recette au LECTEUR D'ÉCRAN** n'a jamais été jouée ici, et c'est le seul moyen de trouver les suivants — *une classe de défaut qu'on ne peut pas balayer se recette, ou elle ne se trouve pas* |
