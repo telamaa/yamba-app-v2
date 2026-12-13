@@ -21187,3 +21187,37 @@ Le contenu du message (le motif brut de la banque n'est **jamais** montré), le 
 | 2 | le **même** événement redélivré par Stripe | **rien de plus** — aucune seconde notification, aucun second e-mail |
 | 3 | deux refus **différents** | deux notifications, deux e-mails |
 | 4 | deux redélivrances **simultanées** | une seule notification : c'est la base qui tranche, pas une lecture préalable |
+
+---
+
+# R41.15 — Un badge dit ce qui a été vérifié, et par qui (D322, PR à venir)
+
+## Le besoin
+
+Trouvé en répondant à ta question sur le KYC : le badge « Profil vérifié » promettait l'identité d'une personne, **et personne ne le posait jamais**. La page d'accueil, elle, promettait que « le badge le montre sur chaque trajet ».
+
+## Les règles
+
+- **RG-CNF-20 — Le badge de vérification nomme son objet et son vérificateur.** Il dit « **Paiement vérifié** », et sa phrase complète « **Compte de paiement vérifié par Stripe** ». **Jamais « Profil vérifié » ni « Identité vérifiée ».**
+- **RG-CNF-21 — Il se mérite par un fait, pas par une saisie.** Il est posé automatiquement quand Stripe accepte de verser de l'argent sur le compte du Voyageur **et** que celui-ci a rempli son dossier. Aucun administrateur ne le pose à la main.
+- **RG-CNF-22 — Les deux chemins le posent pareil.** Qu'il vienne du rafraîchissement de l'onboarding ou d'une notification de Stripe, le calcul est **le même** : le badge ne peut pas apparaître par un chemin et pas par l'autre.
+- **RG-CNF-23 — Il se retire aussi.** Si Stripe cesse d'accepter les versements (dossier incomplet, compte restreint), le badge disparaît au prochain passage. *Un badge qui ne sait que s'allumer ment la moitié du temps.*
+- **RG-CNF-24 — Le classement peut s'en servir.** Les +3 points qu'il donnait dans le flux **deviennent légitimes** : ils récompensent un fait vérifié, et non un champ mort.
+- **RG-CNF-25 — « Identité vérifiée » est réservé** au contrôle de pièce de l'échelon 4, qui n'existe pas encore. Aucun écran ne l'emploie.
+
+## Ce qui ne change pas
+
+Le badge « Super Voyageur » (réputation), le badge « Billet vérifié » (contrôle humain d'un administrateur Yamba), et le fait qu'**aucun Expéditeur n'est vérifié** — ce qui le protège reste la carte payée d'avance et les plafonds de compte neuf.
+
+## Essais d'acceptation
+
+| | l'essai | l'attendu |
+|---|---|---|
+| 1 | un Voyageur dont le compte Stripe est prêt à recevoir | le badge « **Paiement vérifié** » apparaît sur son profil, ses cartes de trajet et la fiche de réservation |
+| 2 | survoler le badge, ou l'écouter au lecteur d'écran | « **Compte de paiement vérifié par Stripe** » |
+| 3 | un Voyageur inscrit mais dont le dossier Stripe est incomplet | **aucun badge** |
+| 4 | un Voyageur dont Stripe autorise déjà les versements **mais** dont le dossier n'est pas soumis | **aucun badge** — il faut les deux |
+| 5 | Stripe restreint le compte, puis l'app rafraîchit | le badge **disparaît** |
+| 6 | chercher « Profil vérifié » ou « Identité vérifiée » dans tout le site, FR et EN | **introuvables** |
+| 7 | lire la page d'accueil en anglais | elle ne promet ni « verified profiles » ni « identity checked » ; elle nomme Stripe **et** Yamba |
+| 8 | la fiche de réservation en anglais | le badge est en **anglais** (il était écrit en français en dur) |

@@ -54,7 +54,9 @@
     "viewProfile": "Voir profil →",
     "viewProfileShort": "Profil →",
     "messageButton": "Envoyer un message à {carrierFirstName}",
-    "messageButtonShort": "Message à {carrierFirstName}"
+    "messageButtonShort": "Message à {carrierFirstName}",
+    "verified": "Paiement vérifié",
+    "verifiedTitle": "Compte de paiement vérifié par Stripe"
   },
   "recap": {
     "title": "Récap de l''envoi",

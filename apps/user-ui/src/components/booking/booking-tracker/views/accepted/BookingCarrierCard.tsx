@@ -109,7 +109,9 @@ export default function BookingCarrierCard({ booking, compact = false }: Props) 
               {booking.carrier.dealCount === 1
                 ? `${booking.carrier.dealCount} deal`
                 : `${booking.carrier.dealCount} deals`}
-              {booking.carrier.isVerified && " · Vérifié"}
+              {/* R41.15 — la chaîne était CODÉE EN DUR en français sur un site
+                  bilingue : un lecteur anglophone lisait « Vérifié ». */}
+              {booking.carrier.isVerified && ` · ${t("carrierCard.verified")}`}
             </div>
           )}
         </div>

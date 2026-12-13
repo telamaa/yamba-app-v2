@@ -22,7 +22,8 @@
     "instant": "Instant",
     "instantBooking": "Réservation instantanée",
     "verifiedTicket": "Billet vérifié",
-    "profileVerified": "Profil vérifié"
+    "profileVerified": "Paiement vérifié",
+    "profileVerifiedTitle": "Compte de paiement vérifié par Stripe"
   },
   "filters": {
     "title": "Filtres",

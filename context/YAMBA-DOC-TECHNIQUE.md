@@ -51485,3 +51485,75 @@ deal-service **857 fiches / 58 suites**, MESURÉ le 13/12 au soir après ce lot 
 > « 845 → 852 » — obtenu en ajoutant les fiches écrites à une base lue dans un autre document.
 > La mesure dit **857**. Un delta n'est pas une mesure : il hérite de l'erreur de sa base, et
 > cette base-là datait d'un autre jour (D225).*
+
+---
+
+# R41.15 — Le badge a enfin un écrivain (D322, PR à venir)
+
+## Le constat se compte, il ne se lit pas
+
+`CarrierPage.isVerified` : `@default(false)`, **indexé** (`@@index([isVerified])`), lu sur le profil public (`UserHero`), les cartes de trajet (`ItineraryCard`), la fiche de réservation (`BookingCarrierCard`) et la fiche de demande (`DealShipperCard`, `DealAcceptedRecap`) — **et il donne +3 points de classement** (`feed-ranking.ts:136`).
+
+**Rien, dans tout le dépôt, ne le posait jamais à `true`.** Toutes les occurrences d'écriture étaient des `select` Prisma.
+
+> *Un badge sans écrivain est pire qu'un badge absent : il finira par être posé à la main en base, sans règle.*
+
+**Le contraste qui sert de preuve** : son voisin de la ligne suivante, `isSuperCarrier`, **a** un écrivain (`reputation.service.ts` : `level === "TOP"`) et il est lu par la **même** fonction de classement, pour +5 points. Deux champs côte à côte, même usage, un seul écrit — *lis les lignes voisines ensemble : toute différence est soit une décision, soit un bug.*
+
+## Le correctif est plus petit que D322 ne l'annonçait
+
+D322 disait qu'il faudrait extraire `individual.verification.status` d'`account.updated`. La mesure dit mieux : **les trois drapeaux déjà extraits suffisent** à dire ce que le badge promet.
+
+```ts
+export function comptePaiementVerifie(d: DrapeauxDuCompteStripe): boolean {
+  return d.payoutsEnabled === true && d.detailsSubmitted === true;
+}
+```
+
+**Et `payoutsEnabled` seul ne suffit pas** : Stripe autorise des versements **avant** la fin des contrôles, jusqu'à certains seuils — c'est la vérification **différée**, le mécanisme même que R41.12 veut exploiter. Un badge posé sur ce seul drapeau dirait « vérifié » d'un dossier incomplet.
+
+`charges_enabled` n'entre pas dans la règle : il concerne l'**encaissement**, que le compte d'un Voyageur ne fait jamais. Une fiche le vérifie par contrefactuel (le résultat est identique avec et sans).
+
+## Le vrai défaut de structure : DEUX écrivains, deux copies du calcul
+
+Les trois drapeaux étaient écrits **à deux endroits** :
+
+| l'écrivain | quand |
+|---|---|
+| `auth-service/carrier.controller.ts` | rafraîchissement d'onboarding — il appelle `accounts.retrieve` |
+| `deal-service/stripe-webhook.controller.ts` | webhook `account.updated` (A87) |
+
+Deux copies de la même dérivation **finissent par diverger** : ce dépôt l'a payé six fois (`pricing-example`, `search-facets`, `parcel-weight`, `price-gauge`, `bag-products`, `capacite-restante`). **Et ici, écrire `isVerified` dans un seul des deux aurait fait apparaître le badge par un chemin et pas par l'autre** — un badge intermittent, c'est-à-dire pire qu'absent.
+
+D'où une règle **pure, partagée, zéro import** : `packages/libs/api-contracts/src/auth/compte-de-paiement.ts`, importée par les deux. *Une source de vérité que l'on n'importe pas est un commentaire* (D110). Le barrel l'exporte à côté de `booking-refunds` et `redact-contacts`, ses précédents.
+
+## Pourquoi une projection stockée plutôt qu'un calcul à la lecture
+
+`isVerified` est **dérivé**. On pourrait le recalculer à chaque lecture — mais il est lu par la **recherche** et par le **classement**, qui sélectionnent ce seul champ : le recalculer obligerait chaque lecteur à sélectionner les deux colonnes et à refaire la conjonction, soit **autant de copies de la règle que de lecteurs**. La projection reste donc en base, et c'est le module partagé qui garantit que les deux écrivains la calculent pareil.
+
+## Trois défauts trouvés en chemin
+
+**① Deux chaînes françaises codées en dur.** `BookingCarrierCard.tsx` rendait `" · Vérifié"` et `DealAcceptedRecap.tsx` `" · Vérifiée"` — **en clair dans le JSX d'un site bilingue**. Un anglophone lisait « Vérifié ».
+
+> Ni `tsc` (une chaîne littérale se type très bien), ni le contrôle i18n de la CI (**il compare FR et EN entre eux**, et une chaîne absente des deux dictionnaires n'existe pour lui pas) ne pouvaient le voir. *Ce qu'aucun contrôle requis ne regarde, une fiche doit le regarder.*
+
+**② Le libellé promettait l'identité.** « **Profil vérifié** » (recherche, fiche de trajet) et « **Vérifié** » (profil public) promettent la personne. Ils deviennent « **Paiement vérifié** », avec la phrase complète en infobulle et en nom accessible : « **Compte de paiement vérifié par Stripe** ». *Un badge dit ce qui a été vérifié et par qui, jamais un « vérifié » nu* — et « identité vérifiée » reste réservé à l'échelon 4, qui n'existe pas.
+
+**③ La page d'accueil promettait ce badge**, mot pour mot : « Identité contrôlée via Stripe, billets de transport vérifiables — **le badge le montre sur chaque trajet** ». Il n'avait aucun écrivain : il ne pouvait **jamais** s'afficher. Et « **Profils** vérifiés » englobait les Expéditeurs, que personne ne vérifie. Réécrit pour ne nommer que les **deux contrôles réels** : le compte de paiement par Stripe, les billets par Yamba (`TripDocument.verifiedAt`, qui a un vrai écrivain admin).
+
+## Ce qui reste dormant, et pourquoi ce n'est pas un défaut
+
+`shipper.isVerified` n'est **pas servi** par l'API : c'est une **dégradation assumée et documentée** dans `deal.adapter.ts` (confidentialité, en attente de B5). *Un manque documenté avec sa raison n'est pas un oubli* — seule sa chaîne en dur est corrigée.
+
+## Les fiches
+
+| fiche | ce qu'elle épingle |
+|---|---|
+| `compte-de-paiement.spec.ts` (11, deal-service) | la conjonction des **deux** drapeaux · l'indépendance à `charges_enabled` (contrefactuel) · une valeur douteuse n'est pas un oui · les **quatre** champs toujours rendus ensemble · **les deux écrivains appellent la règle**, et **aucun n'écrit `isVerified` à la main** (sources lues) |
+| `badge-de-verification.spec.ts` (12, user-ui) | **aucun « Vérifié » littéral** dans quatre composants · le libellé parle de **paiement**, jamais de profil ni d'identité, dans les **deux** langues · l'infobulle **nomme Stripe** · la page d'accueil ne promet plus ni « profils vérifiés » ni « identité contrôlée », et nomme les deux contrôles réels |
+
+## Chiffres
+
+deal-service **868 / 59** · user-ui **1 494 / 92** · auth-service **934 / 85** — **mesurés**. Typecheck **11/11**, i18n miroir parfait, `generate:openapi` sans diff.
+
+**Non vu à l'écran** : le badge doit être vu **apparaître**, et la largeur des pastilles vérifiée — c'est pourquoi le libellé visible est resté court. *Une largeur ne se décide pas sans écran.*

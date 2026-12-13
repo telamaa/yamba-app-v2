@@ -150,5 +150,8 @@
         "cta": "Give my side"
       }
     }
+  },
+  "shipper": {
+    "verified": "Payment verified"
   }
 }

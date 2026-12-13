@@ -8,7 +8,7 @@
     "trust": {
       "escrow": "Paiement bloqué jusqu'à la livraison (Stripe)",
       "code": "Remise contre code confidentiel",
-      "verified": "Profils et billets vérifiés"
+      "verified": "Voyageurs et billets vérifiés"
     },
     "travelerLink": "Tu voyages bientôt ? Rentabilise tes kilos"
   },
@@ -76,8 +76,8 @@
         "description": "Six chiffres connus de toi seul : sans lui, la remise n'est pas validée et l'argent ne bouge pas."
       },
       "verified": {
-        "title": "Profils et billets vérifiés",
-        "description": "Identité contrôlée via Stripe, billets de transport vérifiables — le badge le montre sur chaque trajet."
+        "title": "Voyageurs et billets vérifiés",
+        "description": "Le compte de paiement de chaque Voyageur est vérifié par Stripe, et ses billets de transport sont contrôlés par Yamba — les deux badges le montrent sur son profil."
       },
       "support": {
         "title": "Une équipe en cas de pépin",

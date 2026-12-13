@@ -150,5 +150,8 @@
         "cta": "Donner ma version"
       }
     }
+  },
+  "shipper": {
+    "verified": "Paiement vérifié"
   }
 }
